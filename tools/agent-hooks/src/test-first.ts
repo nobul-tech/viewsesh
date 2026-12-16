@@ -94,7 +94,7 @@ function readBypassReason(root: string, relPath: string): string | null {
 const REGEX_KEYWORDS = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'in', 'instanceof', 'new', 'of', 'await', 'yield', 'else', 'do']);
 
 function canStartRegex(prev: string): boolean {
-  return prev === '${' || '([{,;:?!~=+-*/%&|^<>'.includes(prev) || REGEX_KEYWORDS.has(prev);
+  return prev === '${' || prev === 'control)' || '([{,;:?!~=+-*/%&|^<>'.includes(prev) || REGEX_KEYWORDS.has(prev);
 }
 
 // Braces and backticks inside a regexp belong to its pattern. A slash in a character class keeps the pattern open.
@@ -112,6 +112,8 @@ function regexEnd(s: string, start: number): number {
 function hasReqTestCall(s: string): boolean {
   // Each template substitution has its own brace depth, including in nested templates.
   const interpolationBraces: number[] = [];
+  // A control condition can be followed by a new statement, unlike a call or grouped expression.
+  const controlParens: boolean[] = [];
   for (let i = 0, state = 0, prev = ''; i < s.length; ) {
     const c = s[i];
     const resumeTemplate = c === '}' && interpolationBraces.at(-1) === 0;
@@ -134,10 +136,18 @@ function hasReqTestCall(s: string): boolean {
     } else if (/[A-Za-z_$]/.test(c)) {
       const start = i;
       while (i < s.length && /[A-Za-z0-9_$]/.test(s[i])) i += 1;
-      [state, prev] = [prev !== '.' && /^(?:test|it|describe)$/.test(s.slice(start, i)) ? 1 : 0, s.slice(start, i)];
+      const word = prev === '.' ? 'property' : s.slice(start, i);
+      [state, prev] = [/^(?:test|it|describe)$/.test(word) ? 1 : 0, word];
+    } else if ((c === '+' || c === '-') && s[i + 1] === c) {
+      [state, prev, i] = [0, c + c, i + 2];
     } else {
-      if (interpolationBraces.length && (c === '{' || c === '}')) interpolationBraces[interpolationBraces.length - 1] += c === '{' ? 1 : -1;
-      [state, prev, i] = [state === 1 && c === '(' ? 2 : 0, c, i + 1];
+      let token = c;
+      if (interpolationBraces.length) {
+        if (c === '{' || c === '}') interpolationBraces[interpolationBraces.length - 1] += c === '{' ? 1 : -1;
+        else if (c === '(') controlParens.push(/^(?:if|while|for|with)$/.test(prev));
+        else if (c === ')' && controlParens.pop()) token = 'control)';
+      }
+      [state, prev, i] = [state === 1 && c === '(' ? 2 : 0, token, i + 1];
     }
   }
   return false;
