@@ -8,6 +8,10 @@
 
 Versions:
 
+- v1.22 (2026-12-16, mission 2882-111-pr-title-contract) links the
+  planned hook and `pr-ship` guidance to RFC-0016's title checks
+  (D2882-044).
+
 - v1.21 (2026-12-16, mission 2882-109-governance) aligns the RFC writing
   invariants with the proof tags in RFC-0000 (D65ce-039, D65ce-064)
   and distinguishes required CI enforcement from current coverage
@@ -1331,7 +1335,7 @@ their verdict on a rules change counts for less; Bugbot is not evaluated
 | ----- | --------- | -------- |
 | `verify` | Run `npm run verify` (REQ-HRN-060) and report each failure and each `test-first` entry it prints | Claude Code's commit instructions tell Claude to run a project `verify` skill "right before each commit, except for changes to docs or tests" (v2.1.286 and later, [skills](https://code.claude.com/docs/en/skills.md)) |
 | `tdd` | For one requirement: a first subagent writes, from the RFC alone, the failing test and commits it; a second, given only the requirement ID and the test's path, writes the code; the agent then checks that the test failed at the first commit and passes at the second | "the LLM subconsciously designs tests around the implementation it’s already planning." ([alexop.dev](https://alexop.dev/posts/custom-tdd-workflow-claude-code-vue/)) |
-| `pr-ship` | Prepare, open and squash-merge a pull request: record the review verdicts in the body, run `npm run pr:preflight` before `gh pr create`, then merge and check the attestation, as [RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract) governs it (REQ-DLV-005, 013, 080; D65ce-023) | In note [65ce-7](../docs/research/65ce-7-pr-process.md), section 3.5, missions 65ce-1 and 65ce-2, told to run the `pr.yml` body checks locally before opening, passed the first time; 65ce-6, given no such step, failed |
+| `pr-ship` | Prepare, open and squash-merge a pull request: record the review verdicts in the body, run `npm run pr:preflight` before `gh pr create` and follow the [title checks](0016-change-delivery-lifecycle.md#title-checks) on edits, then merge and check the attestation, as [RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract) governs it (REQ-DLV-005, 013, 015, 080; D65ce-023) | In note [65ce-7](../docs/research/65ce-7-pr-process.md), section 3.5, missions 65ce-1 and 65ce-2, told to run the `pr.yml` body checks locally before opening, passed the first time; 65ce-6, given no such step, failed |
 
 Skills carry procedure; invariants live in area rules and checks, since
 an agent may skip a skill ("In 56% of eval cases, the skill was never
@@ -1373,11 +1377,11 @@ One implementation per hook, run as `node tools/agent-hooks/src/<hook>.ts`
 | `test-first` | `PreToolUse` (Write, Edit, Bash) | `preToolUse`, matcher `Write`; `beforeShellExecution` | `PreToolUse` (`write_file\|edit_file\|run_command`), exit-0 `{"decision":"deny"}` in `enforce` mode | allow |
 | `pr-preflight` (planned) | `PreToolUse` (Bash) | `beforeShellExecution` | `PreToolUse` (`run_command` and REQ-DLV-022's GitHub MCP tools), exit-0 `{"decision":"deny"}`, once an RFC-0014 probe shows it fires (REQ-DLV-023) | allow with a warning; CI stays authoritative (REQ-DLV-021) |
 
-The `pr-preflight` hook runs `npm run pr:preflight` on `gh pr create` and
-`gh pr edit` with `--body-file` (or `-F`) and denies with its findings
-([RFC-0016, "Pre-flight, parser and hook"](0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook),
-REQ-DLV-020 to 023; D65ce-021); mission 65ce-12-5 adds it after RFC-0016
-merges, and this table names its file then.
+The planned `pr-preflight` hook applies
+[RFC-0016's title checks](0016-change-delivery-lifecycle.md#title-checks)
+to `gh pr create` and `gh pr edit` (REQ-DLV-020 to 023, D65ce-021).
+Issue #314 tracks implementation and proof. Add the hook's file to
+the table when it ships.
 
 Turn-end `Stop` hooks run neither `npm run check` nor unit tests across any
 supported harness (D717a-018, REQ-HRN-285). Run the full check locally

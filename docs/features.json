@@ -2438,6 +2438,14 @@
         "tools/ci/test/pr-preflight.test.ts",
         "tools/ci/test/integration/pr-preflight.test.ts"
       ]
+    },
+    {
+      "id": "F-DLV-015",
+      "title": "Pre-flight for pull request edits (RFC-0016)",
+      "requirements": ["REQ-DLV-015"],
+      "status": "failing",
+      "note": "Issue #314 tracks edit mode and its real CLI evidence. F-DLV-010 covers the existing creation command and workflow comparison.",
+      "tests": []
     }
   ]
 }
