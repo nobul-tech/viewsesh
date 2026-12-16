@@ -12,7 +12,6 @@ const profile = `(version 1)
 (allow file-write* (subpath (param "PRIVATE")) (literal "/dev/null"))`;
 
 async function run(suite: string): Promise<void> {
-  if (process.platform !== 'darwin') throw new Error(`protection unverified on ${process.platform}`);
   // Ignore inherited TMPDIR: a caller can point it inside the source .git.
   const root = fs.mkdtempSync('/private/tmp/viewsesh-protected-');
   try {
@@ -46,8 +45,12 @@ async function run(suite: string): Promise<void> {
     child.stdout.pipe(process.stdout, { end: false });
     child.stderr.pipe(process.stderr, { end: false });
     const [status, signal] = await once(child, 'close');
-    if (!fs.existsSync(path.join(dir, 'verified'))) throw new Error('cannot verify the macOS write boundary or private checkout');
-    if (status !== 0) throw new Error(`${suite} failed under protection (${signal ?? status})`);
+    if (!fs.existsSync(path.join(dir, 'verified'))) throw new Error('unverified preparation');
+    if (status !== 0) {
+      console.error(`REQ-BLD-219: ${suite} failed under protection (${signal ?? status}).`);
+      console.error(`Isolate the failing test and rerun npm run test:protected -- ${suite}.`);
+      process.exitCode = 1;
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 });
   }
@@ -58,12 +61,15 @@ if ((suite !== 'test' && suite !== 'test:unit') || extra.length > 0) {
   const reason = extra.length > 0 ? 'Unexpected arguments' : 'Missing or invalid suite';
   console.error(`REQ-BLD-219: ${reason}. Use npm run test:protected -- test:unit or npm run test:protected -- test.`);
   process.exitCode = 2;
+} else if (process.platform !== 'darwin') {
+  console.error(`REQ-BLD-219: Protection unverified on ${process.platform}. Rerun npm run test:protected -- ${suite} on a verified macOS host.`);
+  process.exitCode = 1;
 } else {
   try {
     await run(suite);
-  } catch (err) {
-    console.error(`REQ-BLD-219: ${err instanceof Error ? err.message : String(err)}`);
-    console.error(`Isolate the failing test and rerun npm run test:protected -- ${suite} on a host with verified macOS protection.`);
+  } catch {
+    console.error('REQ-BLD-219: Cannot verify the macOS write boundary or private checkout. Check the sandbox and temporary directory.');
+    console.error(`Rerun npm run test:protected -- ${suite} on a verified macOS host.`);
     process.exitCode = 1;
   }
 }
