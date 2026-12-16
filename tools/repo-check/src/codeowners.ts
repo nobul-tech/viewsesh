@@ -1,11 +1,13 @@
 // Governance file checks for agents/risk-tiers.json (RFC-0015 REQ-PRC-006),
 // .github/CODEOWNERS (RFC-0008 REQ-BLD-070) and .github/PULL_REQUEST_TEMPLATE.md
-// (RFC-0015 REQ-PRC-005).
+// (RFC-0015 REQ-PRC-005). The template's headings and comments are read through
+// the shared PR-body parser (RFC-0016 REQ-DLV-010, REQ-DLV-011; D65ce-020).
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { nearMatchMessage, parsePrBody, REQUIRED_SECTIONS, stripHtmlComments } from '../../ci/src/pr-body.ts';
 import { isMacosMetadata } from './macos-metadata.ts';
 import { abs, isObject, readManifest } from './repo.ts';
 import type { CheckResult, Finding } from './types.ts';
@@ -59,35 +61,6 @@ function splitTokens(line: string): string[] {
     tokens.push(line.slice(start, i));
   }
   return tokens;
-}
-
-function stripHtmlComments(text: string): string {
-  let out = '';
-  for (let pos = 0; pos < text.length; ) {
-    const start = text.indexOf('<!--', pos);
-    if (start === -1) return out + text.slice(pos);
-    out += text.slice(pos, start);
-    const end = text.indexOf('-->', start + 4);
-    if (end === -1) return out;
-    pos = end + 3;
-  }
-  return out;
-}
-
-function extractHeadings(text: string): Set<string> {
-  const headings = new Set<string>();
-  for (const raw of text.split('\n')) {
-    const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
-    let i = 0;
-    while (i < line.length && i < 3 && line[i] === ' ') i += 1;
-    const start = i;
-    while (i < line.length && line[i] === '#') i += 1;
-    if (i - start < 1 || i - start > 6 || (line[i] !== ' ' && line[i] !== '\t')) continue;
-    let title = line.slice(i).trim();
-    while (title.endsWith('#')) title = title.slice(0, -1).trimEnd();
-    if (title.length > 0) headings.add(title.toLowerCase());
-  }
-  return headings;
 }
 
 function extractNumbers(text: string): Set<number> {
@@ -193,10 +166,14 @@ export function checkPrTemplate(root: string): CheckResult {
   const general = posInt(thr?.general, 1500);
   const tier3 = posInt(thr?.tier3, 800);
   const stripped = stripHtmlComments(text);
-  const headings = extractHeadings(stripped);
-  for (const h of ['Summary', 'Test changes', 'Review after', 'Evidence', 'Doc review', 'Compliance review'])
-    if (!headings.has(h.toLowerCase())) add(`missing required heading "${h}"`);
-  for (const p of ['Depends on:', 'Agent-Session:']) if (!stripped.includes(p)) add(`missing required prompt "${p}"`);
+  const parsed = parsePrBody(text);
+  for (const name of REQUIRED_SECTIONS) {
+    if (parsed.sections.has(name)) continue;
+    const near = parsed.nearMisses.find((miss) => miss.section === name);
+    add(`missing required heading "## ${name}"${near === undefined ? '' : `: ${nearMatchMessage(near)}`}`);
+  }
+  if (parsed.depends.length === 0) add('missing required prompt "Depends on:"');
+  if (parsed.sessions.length === 0) add('missing required prompt "Agent-Session:"');
   const allNums = extractNumbers(stripped);
   if (!allNums.has(general)) add(`expected general threshold ${general} from ${RISK_TIERS}`);
   if (!allNums.has(tier3)) add(`expected Tier-3 threshold ${tier3} from ${RISK_TIERS}`);

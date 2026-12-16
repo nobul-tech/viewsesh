@@ -25,7 +25,7 @@ Generated from `rfcs/` and repository test files.
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 53 | 40 | 13 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 41 | 15 | 26 |
-| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
+| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 9 | 28 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 12 | 8 | 4 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted | 24 | 0 | 24 |
 | [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 24 | 24 | 0 |
@@ -76,7 +76,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-051 | 0008 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-052 | 0008 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-BLD-053 | 0008 | `tools/repo-check/test/workflows.test.ts` |
-| REQ-BLD-055 | 0008 | `tools/agent-hooks/test/attest-check-commit.test.ts`, `tools/ci/test/pr-metadata.test.ts` |
+| REQ-BLD-055 | 0008 | `tools/agent-hooks/test/attest-check-commit.test.ts`, `tools/ci/test/pr-metadata.test.ts`, `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-BLD-056 | 0008 | `tools/repo-settings/test/repo-settings.test.ts` |
 | REQ-BLD-057 | 0008 | `tools/repo-settings/test/repo-settings.test.ts` |
 | REQ-BLD-058 | 0008 | `tools/repo-settings/test/repo-settings.test.ts` |
@@ -187,6 +187,15 @@ Generated from `rfcs/` and repository test files.
 | REQ-DED-010 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-DED-011 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-DED-012 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-DLV-001 | 0016 | `tools/ci/test/pr-body.test.ts` |
+| REQ-DLV-002 | 0016 | `tools/ci/test/pr-body-contract.test.ts`, `tools/ci/test/pr-body.test.ts` |
+| REQ-DLV-003 | 0016 | `tools/md-lint/test/pr-review-check.test.ts` |
+| REQ-DLV-004 | 0016 | `tools/md-lint/test/pr-review-check.test.ts` |
+| REQ-DLV-010 | 0016 | `tools/ci/test/pr-body-contract.test.ts`, `tools/ci/test/pr-body-property.test.ts`, `tools/ci/test/pr-body.test.ts` |
+| REQ-DLV-011 | 0016 | `tools/ci/test/pr-body-contract.test.ts`, `tools/ci/test/pr-body.test.ts` |
+| REQ-DLV-012 | 0016 | `tools/ci/test/pr-body-contract.test.ts`, `tools/ci/test/pr-body.test.ts` |
+| REQ-DLV-013 | 0016 | `tools/ci/test/integration/pr-preflight.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
+| REQ-DLV-014 | 0016 | `tools/ci/test/pr-preflight.test.ts` |
 | REQ-EXP-005 | 0001 | `packages/core/test/export.test.ts` |
 | REQ-EXP-006 | 0001 | `packages/core/test/export.test.ts` |
 | REQ-EXP-007 | 0001 | `packages/core/test/export.test.ts` |
@@ -231,7 +240,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HCD-017 | 0023 | `tools/agent-hooks/test/codex-identity.test.ts` |
 | REQ-HCD-018 | 0023 | `tools/harness-eval/test/codex-drift.test.ts`, `tools/harness-eval/test/codex-evidence.test.ts` |
 | REQ-HCD-019 | 0023 | `tools/harness-eval/test/codex-evidence.test.ts` |
-| REQ-HCD-020 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts`, `tools/agent-sync/test/codex-reading.test.ts`, `tools/harness-eval/test/codex-reading.test.ts` |
+| REQ-HCD-020 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts`, `tools/agent-sync/test/codex-native.test.ts`, `tools/agent-sync/test/codex-reading.test.ts`, `tools/harness-eval/test/codex-reading.test.ts` |
 | REQ-HCD-021 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts` |
 | REQ-HCD-022 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts` |
 | REQ-HCD-023 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts` |

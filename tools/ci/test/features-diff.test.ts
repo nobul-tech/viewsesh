@@ -93,7 +93,7 @@ test('REQ-BLD-048 changed tests paths fail unless listed under Test changes', (t
   const failed = runCli(['--repo', repo, '--base', base, '--head', tip]);
   assertViolation(failed, 'F-TST-001');
   assert.match(failed.stderr, /tests/i, out(failed));
-  const body = writeTmp(t, 'pr.md', '### Test changes\n- F-TST-001: renamed test path\n');
+  const body = writeTmp(t, 'pr.md', '## Test changes\n- F-TST-001: renamed test path\n');
   const listed = runCli(['--repo', repo, '--base', base, '--head', tip, '--pr-body-file', body]);
   assert.equal(listed.status, 0, out(listed));
 });
