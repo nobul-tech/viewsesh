@@ -1,18 +1,20 @@
 # viewsesh design principles: version history
 
-**Intent**: **Purpose**: Keep the record of how
-[design-principles.md](design-principles.md) changed, version by version,
-so that file holds only its latest entry and its always-loaded text stays
-within budget (RFC-0005 REQ-HRN-265, RFC-0014 REQ-HRN-152). **Scope**: The
-principles' earlier version entries, newest first, each as it was written;
-the latest entry and the principles stay in
-[design-principles.md](design-principles.md), and the decisions they cite
-in [decisions.md](decisions.md). **Audience**: Maintainers and agents
-tracing when and why a principle changed.
+This archive helps maintainers and agents trace when and why the
+[design principles](design-principles.md) changed. The principles file
+keeps only the latest version entry (RFC-0005 REQ-HRN-265). The
+[decision log](decisions.md) records the decisions each principle cites.
 
-Each paragraph below is one version's entry, newest first; new entries go on
-top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
-in one paragraph; here each has its own, with its words unchanged.
+Keeping earlier entries here reduces the text loaded at session start.
+Under D2432-003, the context budget in RFC-0014 REQ-HRN-152 now serves
+only as a planning estimate.
+
+The [docs guide](AGENTS.md) calls for the original wording, newest first.
+Each version has its own paragraph here, including v1.0 through v1.32,
+which shared a single paragraph in the v1.32 principles file.
+
+v1.54 (2026-12-16, mission 2882-109-governance) updates P8, P12, P14,
+P16, P18 and P19 for D2882-014 to 023 and 034 to 044. See history for v1.53.
 
 v1.53 (2026-12-16, mission 2882-101-windows-and-delivery) updates P16
 for delegation (D2882-033). See history for v1.52.
