@@ -5,7 +5,7 @@
   "description": "Cross-platform desktop viewer for AI coding-agent transcripts, with per-line provenance",
   "license": "MIT",
   "type": "module",
-  "packageManager": "npm@12.2.2",
+  "packageManager": "npm@12.2.3",
   "engines": {
     "node": ">=26"
   },

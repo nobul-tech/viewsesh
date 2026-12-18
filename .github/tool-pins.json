@@ -602,7 +602,7 @@
   "npm": {
     "approvedLine": 12,
     "record": "docs/engineering/tool-evaluations/npm-sbom.md",
-    "version": "12.2.2"
+    "version": "12.2.3"
   },
   "python": {
     "approvedLine": "3.15",
