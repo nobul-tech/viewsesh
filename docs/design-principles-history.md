@@ -14,6 +14,9 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.54 (2026-12-16, mission 2882-109-governance) updates P8, P12, P14,
+P16, P18 and P19 for D2882-014 to 023 and 034 to 044. See history for v1.53.
+
 v1.53 (2026-12-16, mission 2882-101-windows-and-delivery) updates P16
 for delegation (D2882-033). See history for v1.52.
 

@@ -162,7 +162,7 @@
       "requirements": ["REQ-HRN-001", "REQ-HRN-002", "REQ-HRN-003", "REQ-HRN-004"],
       "status": "failing",
       "tests": ["tools/agent-sync/test/guides.test.ts"],
-      "note": "The root guide test checks REQ-HRN-001, an explicit direction to read the principles and the D2882-013 citation. It checks the file only. REQ-HRN-002 to 004 and live delivery need separate evidence."
+      "note": "The root guide test checks REQ-HRN-001, an explicit direction to read the principles and the D2882-013 citation. It checks the file only. REQ-HRN-002 to 004 and live delivery need separate evidence. Issue #356 tracks the missing tools guides and their delivery tests for v0.0 (D2432-010)."
     },
     {
       "id": "F-HRN-002",

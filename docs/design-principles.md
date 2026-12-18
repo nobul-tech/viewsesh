@@ -9,12 +9,12 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.54 (2026-12-16, mission 2882-109-governance) updates P8, P12, P14,
-P16, P18 and P19 for D2882-014 to 023 and 034 to 044. See history for v1.53.
+v1.55 (2026-12-18, session 2432) updates P16 and P19 and adds P22 to P24
+for D2432-001 through D2432-010. See history for v1.54.
 
 Earlier entries: [design-principles-history.md](design-principles-history.md).
 
-A principle changes only through a new decision that supersedes its source.
+Apply the precedence rule in P19 when sources disagree.
 
 ## Product
 
@@ -233,8 +233,9 @@ A principle changes only through a new decision that supersedes its source.
 
 - **P16 One guide for every agent.** `AGENTS.md` is canonical, tool files
   only add to it, and these principles load in every session. RFCs define
-  always-loaded context, reading budgets and over-budget actions; single-area
-  detail moves to `agents/rules/` while every principle and citation stays here.
+  always-loaded context and recovery. Keep area guidance scoped and retain
+  every principle and citation here. Use the root guide and matching rules
+  while the tools guides await restoration and verification (D2432-010).
   At every level, name delegates in the sidebar with the mission number
   and descriptive name from the brief (D2882-028). Work is delegated,
   and delegates read task RFCs (or role profiles once on `main`). Name
@@ -320,8 +321,13 @@ A principle changes only through a new decision that supersedes its source.
   D40ff-009, D717a-012, D65ce-019, D65ce-020, D65ce-021, D65ce-022,
   D65ce-023, D65ce-038, D65ce-050;
   [RFC-0007](../rfcs/0007-agent-attestation.md)).
-- **P19 Settled words stay settled.** Carry decisions into affected
-  specifications, code, guidance, tests, issues and active work (D2882-020).
+- **P19 Apply the latest governing instruction.** Resolve conflicts by the
+  original adoption date of each applicable decision, requirement or
+  principle. Preserve unaffected clauses and their sources. Ask when
+  precedence is unclear. Record full and partial replacements at the source
+  and generate a checked index (D2432-001, D2432-002). Carry decisions into
+  affected specifications, code, guidance, tests, issues and active work
+  (D2882-020).
   Log decisions as `D<sid4>-<nnn>` with their source. Preserve their
   meaning. Mark agent decisions for review after and wider decisions as
   `(user)` or `(cross-repo)`. Pair failure conditions with actions.
@@ -333,3 +339,18 @@ A principle changes only through a new decision that supersedes its source.
 - **P21 Instructions for agents are plain and positive.** Guides, rules, saved
   prompts, skills and hook messages say what to do, without booster words or
   negated scope lines, and a check enforces it (D7141-125, D7141-138).
+- **P22 Preserve required context.** Select by task and authority. Measure
+  cumulative size for planning. Pass every selection and its treatment to
+  descendants. Read fresh sources at session start, after compaction and
+  at child start. Report each cut and recover missing text before dependent
+  work. Keep area guidance separate. If guidance arrives late, report the
+  gap and preserve ordinary write handling (D2432-003, D2432-004, D2432-005).
+- **P23 Give each hook one purpose.** Specify its events, matchers and
+  native input and output in one RFC. Test concurrent effects. Validate
+  before emission and fail qualification on truncation. Check receipt,
+  self-report and behaviour separately (D2432-006, D2432-007).
+- **P24 Verify equivalent outcomes across harnesses.** Deliver both context
+  hooks on all four harnesses in v0.0. Prove each replacement on its surface
+  before retiring the old path. Generate the file and directory inventory
+  from naming patterns and exceptions and trace each artifact to its owner,
+  purpose, evidence and history (D2432-008, D2432-009).

@@ -3,6 +3,29 @@
 Where work stands: each entry lists done, next and blocked. Entry order,
 format and when to add one: [docs/AGENTS.md](AGENTS.md).
 
+## 2026-12-18: session 01a286f1 (Codex, 2432)
+
+- **Done:**
+  - Reviewed the 2882 handoff and restored missing repository reading.
+    Recorded precedence, context delivery and naming decisions in
+    [the decision log](decisions.md) and [principles](design-principles.md).
+  - Prepared ten discovery assignments with inherited reading and
+    separate evidence requirements. This records preparation only.
+- **Next:**
+  - [#354](https://github.com/nobul-tech/viewsesh/issues/354) covers the
+    shared hook architecture and both context hooks across four harnesses.
+    [#355](https://github.com/nobul-tech/viewsesh/issues/355) tracks
+    inconsistent path fields and the native input evidence still needed.
+  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks a
+    checked index of full and partial replacements across decisions,
+    requirements and principles.
+  - [#356](https://github.com/nobul-tech/viewsesh/issues/356) covers the
+    missing tools guides and proof of delivery.
+- **Blocked:**
+  - [#334](https://github.com/nobul-tech/viewsesh/issues/334) requires
+    independent evidence of recovery across compaction and delegation.
+    Manual reading alone leaves that evidence outstanding.
+
 ## 2026-12-14 to 2026-12-16: session 01a2767a (Codex, 2882)
 
 - **Done:**
