@@ -18,9 +18,8 @@ in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
 v1.55 (2026-12-18, session 2432) updates P16 and P19 and adds P22 to P24
-for D2432-001 through D2432-010. See history for v1.54.
-
-Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
+for D2432-001 through D2432-010. See the
+[version history](docs/design-principles-history.md) for v1.54 and earlier.
 
 Apply the precedence rule in P19 when sources disagree.
 
@@ -239,14 +238,15 @@ Apply the precedence rule in P19 when sources disagree.
 
 ## Agents and documentation
 
-- **P16 One guide for every agent.** `AGENTS.md` is canonical, tool files
-  only add to it, and these principles load in every session. RFCs define
-  always-loaded context and recovery. Keep area guidance scoped and retain
-  every principle and citation here. Use the root guide and matching rules
-  while the tools guides await restoration and verification (D2432-010).
+- **P16 One guide for every agent.** Tool files supplement the canonical
+  `AGENTS.md`. Load these principles in every session. RFCs define
+  always-loaded context and recovery. Keep single-area details in their
+  governing rules and every principle and citation here. For `tools/`,
+  use the root guide and matching rules until both directory guides are
+  restored and their delivery verified (D2432-010).
   At every level, name delegates in the sidebar with the mission number
-  and descriptive name from the brief (D2882-028). Work is delegated,
-  and delegates read task RFCs (or role profiles once on `main`). Name
+  and descriptive name from the brief (D2882-028). Delegate work and
+  use role profiles and P22 to select the governing RFCs to read. Name
   affected feature and requirement IDs in each prompt and brief. Verify
   that ownership continues through review, authorized delivery, CI,
   remediation, analysis and handback (D2882-018).
@@ -265,18 +265,17 @@ Apply the precedence rule in P19 when sources disagree.
   the superseded RFC-0016 branch's work is preserved before deleting the
   branch (D2882-006). Repository decisions and RFCs override aitools and
   superpowers artifacts.
-  In v0.0, harness artifacts, RFCs and docs treat Claude Code, Cursor (its
-  agent CLI 2.x), Antigravity (App and `agy` CLI) and Codex as equal
-  first-class development harnesses (or name a generic harness). Add others
-  when a maintainer uses them. Generate native artifacts from shared
-  sources and verify their delivery and behaviour on each supported
-  surface. Prioritize hooks that preserve context fidelity through
-  compaction in every supported harness (D2882-029).
-  Compaction hooks restore an extensible list specifying what
-  to read from each source. Reopen missing selections before dependent
-  work (D2882-030). Rules are instructional guidance. Use guides and
-  hooks for new Codex work and preserve credential protection through
-  the transition away from Codex `.rules` command policies (D2882-031, D2882-032).
+  In v0.0, treat Claude Code, Cursor (agent CLI 2.x), Antigravity (App
+  and `agy` CLI) and Codex as first-class development harnesses. In
+  harness artifacts, RFCs and docs, name supported harnesses together
+  or use a generic term. Add others when a maintainer uses them.
+  Generate native artifacts from shared sources and verify
+  delivery and behaviour on each supported surface. Prioritize hooks
+  that preserve context through compaction across harnesses (D2882-029).
+  Restore an extensible list of selections per source and recover missing
+  text under P22 (D2882-030). Rules are instructions. Use guides and hooks
+  for new Codex work. Preserve credential protections when retiring Codex
+  `.rules` command policies (D2882-031, D2882-032).
   For Codex, qualify CLI and Desktop independently and record
   their limits. Carry over repository restrictions and use the approved
   sign-in and evaluation profile for model trials (D2882-024, D2882-025,
@@ -287,10 +286,11 @@ Apply the precedence rule in P19 when sources disagree.
   after the detail and immediately before all open RFIs (D2882-014).
   Judge all authors by the same evidence and test that exchanging author
   labels leaves findings unchanged.
-  Shared requirements stay in RFC-0005, 0014 and 0015. Each harness gets
-  its own engineering RFC with its exact evaluation launch, and a generated,
-  checked matrix maps each artifact to each harness (D7141-019,
-  D7141-048, D7141-073, D7141-074, D7141-092, D7141-140, D7141-151,
+  RFC-0005, 0014 and 0015 cover shared artifacts, evaluation and process.
+  Assign the hook lifecycle and template to proposed RFC-0017 (D2432-006).
+  Specify each harness's exact evaluation launch in its own engineering
+  RFC. Generate and check a matrix mapping each artifact to each harness
+  (D7141-019, D7141-048, D7141-073, D7141-074, D7141-092, D7141-140, D7141-151,
   D7141-157, D40ff-001, D40ff-005, D717a-003, D65ce-003, D65ce-007,
   D65ce-008, D65ce-009, D65ce-011, D65ce-013, D65ce-016, D65ce-025,
   D65ce-026, D65ce-028, D65ce-030, D65ce-031, D65ce-032, D65ce-033,
@@ -329,16 +329,18 @@ Apply the precedence rule in P19 when sources disagree.
   D40ff-009, D717a-012, D65ce-019, D65ce-020, D65ce-021, D65ce-022,
   D65ce-023, D65ce-038, D65ce-050;
   [RFC-0007](rfcs/0007-agent-attestation.md)).
-- **P19 Apply the latest governing instruction.** Resolve conflicts by the
-  original adoption date of each applicable decision, requirement or
-  principle. Preserve unaffected clauses and their sources. Ask when
-  precedence is unclear. Record full and partial replacements at the source
-  and generate a checked index (D2432-001, D2432-002). Carry decisions into
-  affected specifications, code, guidance, tests, issues and active work
-  (D2882-020).
-  Log decisions as `D<sid4>-<nnn>` with their source. Preserve their
-  meaning. Mark agent decisions for review after and wider decisions as
-  `(user)` or `(cross-repo)`. Pair failure conditions with actions.
+- **P19 Apply the latest governing instruction.** Where decisions,
+  requirements or principles conflict, the most recently adopted one
+  governs only the overlap. Use original adoption dates and exclude
+  unaccepted proposals. Preserve prior meaning, sources and unaffected
+  clauses. If precedence is unclear, pause affected work and ask for a
+  ruling. Record full and partial replacements in machine-readable form
+  at the source and generate a checked index (D2432-001, D2432-002).
+  Carry decisions into affected specifications, code, guidance, tests,
+  issues and active work (D2882-020).
+  Log each decision as `D<sid4>-<nnn>` with its source. Mark agent decisions
+  for review after and wider decisions as `(user)` or `(cross-repo)`.
+  Pair failure conditions with actions.
   Cursor and its agent CLI keep those names whatever the vendor calls them
   (D7141-036, D7141-051, D7141-096, D40ff-008; [decisions.md](docs/decisions.md)).
 - **P20 Principles and decisions check each other.** Every decision is
@@ -347,18 +349,25 @@ Apply the precedence rule in P19 when sources disagree.
 - **P21 Instructions for agents are plain and positive.** Guides, rules, saved
   prompts, skills and hook messages say what to do, without booster words or
   negated scope lines, and a check enforces it (D7141-125, D7141-138).
-- **P22 Preserve required context.** Select by task and authority. Measure
-  cumulative size for planning. Pass every selection and its treatment to
-  descendants. Read fresh sources at session start, after compaction and
-  at child start. Report each cut and recover missing text before dependent
-  work. Keep area guidance separate. If guidance arrives late, report the
-  gap and preserve ordinary write handling (D2432-003, D2432-004, D2432-005).
+- **P22 Preserve required context.** Select repository, session and
+  subagent reading by task, authority, dependencies and proof.
+  Measure the full set, including inherited reading, for planning only.
+  Pass selections, treatment, corrections and recovery duties to each child.
+  Read fresh sources at session start, after compaction and at child start.
+  Report each truncation and recover missing text before dependent work.
+  Keep area guidance separate. If it arrives late, let the write proceed
+  under existing protections, report the gap and assign a retest
+  (D2432-003, D2432-004, D2432-005).
 - **P23 Give each hook one purpose.** Specify its events, matchers and
   native input and output in one RFC. Test concurrent effects. Validate
-  before emission and fail qualification on truncation. Check receipt,
-  self-report and behaviour separately (D2432-006, D2432-007).
-- **P24 Verify equivalent outcomes across harnesses.** Deliver both context
-  hooks on all four harnesses in v0.0. Prove each replacement on its surface
-  before retiring the old path. Generate the file and directory inventory
-  from naming patterns and exceptions and trace each artifact to its owner,
-  purpose, evidence and history (D2432-008, D2432-009).
+  references, instructions and serialized output before sending them.
+  Truncation fails qualification. Report the loss, fix delivery and
+  repeat the trial. Check receipt, self-report and behaviour separately
+  (D2432-006, D2432-007).
+- **P24 Verify equivalent outcomes across harnesses.** Deliver
+  `required-context` and `area-context` on all four harnesses in v0.0.
+  Verify each replacement on its surface and migrate every consumer
+  before retiring the old path.
+  Generate the file and directory inventory from naming patterns and
+  explicit exceptions. Trace each artifact to its owner, purpose, evidence
+  and history (D2432-008, D2432-009).

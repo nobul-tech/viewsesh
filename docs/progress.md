@@ -1,26 +1,32 @@
 # Progress log
 
-Where work stands: each entry lists done, next and blocked. Entry order,
-format and when to add one: [docs/AGENTS.md](AGENTS.md).
+This log records what each session finished, what comes next and what
+blocks progress. [docs/AGENTS.md](AGENTS.md) defines the entry format,
+order and timing.
 
 ## 2026-12-18: session 01a286f1 (Codex, 2432)
 
 - **Done:**
-  - Reviewed the 2882 handoff and restored missing repository reading.
-    Recorded precedence, context delivery and naming decisions in
-    [the decision log](decisions.md) and [principles](design-principles.md).
-  - Prepared ten discovery assignments with inherited reading and
-    separate evidence requirements. This records preparation only.
+  - Reviewed the 2882 handoff and restored omitted reading assignments.
+    Recorded [D2432-001 through D2432-010](decisions.md) and updated the
+    [principles](design-principles.md) on precedence, context delivery,
+    hook design and naming.
+  - Launched ten discovery assignments with inherited reading lists and
+    separate evidence requirements. All ten agents reported completing the
+    v5 reading list, but delivery of the selected text to each agent still
+    needs independent verification.
 - **Next:**
   - [#354](https://github.com/nobul-tech/viewsesh/issues/354) covers the
-    shared hook architecture and both context hooks across four harnesses.
-    [#355](https://github.com/nobul-tech/viewsesh/issues/355) tracks
-    inconsistent path fields and the native input evidence still needed.
+    shared hook architecture and the `required-context` and `area-context`
+    hooks across all four harnesses in v0.0.
+  - [#355](https://github.com/nobul-tech/viewsesh/issues/355) tracks
+    inconsistent handling of file paths across hooks. Verify which path
+    fields each harness sends.
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks a
     checked index of full and partial replacements across decisions,
     requirements and principles.
   - [#356](https://github.com/nobul-tech/viewsesh/issues/356) covers the
-    missing tools guides and proof of delivery.
+    missing `tools/` guides and tests for their presence and delivery.
 - **Blocked:**
   - [#334](https://github.com/nobul-tech/viewsesh/issues/334) requires
     independent evidence of recovery across compaction and delegation.
