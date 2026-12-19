@@ -6,7 +6,11 @@ order and timing.
 
 ## 2026-12-19: session 01a28ba7 (Codex, 560b)
 
-The full entry is in `docs/progress.md` if the startup summary cuts it.
+Phases 1–3 merged. See the
+[phase handoff](plans/357-rfc-consolidation.md#phase-handoff),
+[plans and waves](plans/357-rfc-consolidation.md#plans-and-waves) and
+[29 selections and instructions](plans/357-rfc-consolidation.md#session-560b-reading-and-instructions).
+If startup output cuts this entry, read it in full in `docs/progress.md`.
 
 - **Done:**
   - [#384](https://github.com/nobul-tech/viewsesh/pull/384)
@@ -27,11 +31,28 @@ The full entry is in `docs/progress.md` if the startup summary cuts it.
   - Verified [the source attestations](#renderer-merge-recovery) for
     session 65ce’s renderer work after a title-only squash.
   - [#389](https://github.com/nobul-tech/viewsesh/pull/389)
-    (squash SHA once merged) records acceptance of RFC-0016 v1.4
-    (D0ea4-001) and revises RFC-0007 and RFC-0015. The
+    (`4c6af032`) recorded acceptance of RFC-0016 v1.4
+    (D0ea4-001) and revised RFC-0007 and RFC-0015. The
     [delivery plan](plans/357-rfc-consolidation.md#phase-3-results-and-ownership)
     traces the three replacements and remaining proof.
+  - Reviewed the Phase 3–11 briefs against b518’s research. Phase 4
+    stopped during reading when the launch narrowed to Phase 3.
+    Phases 5–11 remain unlaunched.
+  - All four post-merge workflows passed for #389. The ledger now has
+    34 passing and 123 failing features. The nine new delivery groups
+    track missing proof.
 - **Next:**
+  - [#343](https://github.com/nobul-tech/viewsesh/issues/343) covers
+    shared API policy and budgets in the reserved RFC-0022.
+  - [#201](https://github.com/nobul-tech/viewsesh/issues/201) tracks
+    shared and native harness enrollment. Preserve the recovered work
+    and verify each ruling in
+    [#275](https://github.com/nobul-tech/viewsesh/issues/275) against
+    merged provisions.
+  - [#204](https://github.com/nobul-tech/viewsesh/issues/204) tracks
+    remaining work on desktop hosts and workers after #293.
+    [#261](https://github.com/nobul-tech/viewsesh/issues/261) tracks
+    the range inversion test and tool-call source ranges after #304.
   - [#172](https://github.com/nobul-tech/viewsesh/issues/172) covers
     independent auditor tooling and first checks of passing
     features in their operating environments.
@@ -50,14 +71,18 @@ The full entry is in `docs/progress.md` if the startup summary cuts it.
     offline test that `red-first` keeps the full job summary and skips
     the PR comment with a read-only token.
   - [#354](https://github.com/nobul-tech/viewsesh/issues/354) covers
-    hook migration and both v0.0 context hooks.
+    the repository inventory, artifact and hook migration, and both
+    v0.0 context hooks.
   - [#342](https://github.com/nobul-tech/viewsesh/issues/342) tracks
     recursive ownership, receipt and handback.
-  - [#252](https://github.com/nobul-tech/viewsesh/issues/252) asks when
-    unreleased adapters need a version bump. [Df9cf-049](decisions.md)
-    ties it to changes in stored records. Corrective versions and the
-    treatment of existing libraries remain open.
+  - [#252](https://github.com/nobul-tech/viewsesh/issues/252) needs
+    corrective versions and a disposition for older libraries.
+    [Df9cf-049](decisions.md) settled the stored-record trigger.
 - **Blocked:**
+  - [#176](https://github.com/nobul-tech/viewsesh/issues/176) needs
+    the launch, isolation, Git object format and scheduling provisions
+    of [#201](https://github.com/nobul-tech/viewsesh/issues/201) for
+    its runner self-test and heartbeat.
   - [#220](https://github.com/nobul-tech/viewsesh/issues/220) folds
     mission-specific ID ranges into the owning RFC rows. It needs the
     change delivery reservations released by
