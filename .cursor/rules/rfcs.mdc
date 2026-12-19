@@ -14,20 +14,26 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 `docs/engineering/rfc-summary.md`, `docs/decisions.md`, and
 `agents/prompts/rfc-writer.md` before drafting or amending an RFC. Check
 `D7141-003`, `041`, `056`, `071`, `086`, `125`, `151`, `D65ce-039` and
-`D65ce-064` (`P12`, `P17`, `P19`, `P20`). Follow the Sources standard in
-`rfcs/0021-developer-experience-and-releases.md` (`REQ-DOC-001` to `012`,
-`D65ce-060` to `062`).
+`D65ce-064` (`P12`, `P17`, `P19`, `P20`). Follow the sources standard in
+[RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
+(`REQ-DOC-001` to `012`, `D65ce-060` to `062`).
+
+Use [RFC-0000](../../rfcs/0000-rfc-process.md#design) for full and partial
+replacements (`D2432-001`, `D2432-002`) and
+[RFC-0008](../../rfcs/0008-repository-build-release.md#traceability) for
+`npm run trace` and `npm run trace -- --check` (`REQ-BLD-037` to `042`).
 
 - `RFC-1` (`review`): Allocate a fresh ID for any changed Accepted requirement
-  and start the prior row with `Superseded by <new-id>`. When the only
-  change adds `[environment]` alongside `[example]` or `[property]`, retain
-  the ID and name each retagged requirement in the RFC version entry
-  (`D65ce-064`).
+  and start the old requirement cell with `Superseded by` followed by
+  every direct successor ID. When the only change adds `[environment]`
+  alongside `[example]` or `[property]`, retain the ID and name each retagged
+  requirement in the RFC version entry (`D65ce-064`).
 - `RFC-2` (`REQ-BLD-039`) and `RFC-3` (`REQ-BLD-038`): Pick unique IDs within
-  the range reserved for that RFC in `rfcs/README.md`.
-- `RFC-4` (`REQ-HRN-259`): Preserve `# RFC-<NNNN>: <title>`, `- Status:`, and
-  the `## Summary` lead paragraph so `rfc-summary.md` generates within its
-  caps (`REQ-HRN-260`).
+  the RFC's [reserved range](../../rfcs/README.md#requirement-id-ranges).
+- `RFC-4` (`REQ-HRN-259`): Preserve `# RFC-<NNNN>: <title>`, `- Status:` and
+  the `## Summary` lead paragraph. Keep the
+  [generated summary](../../rfcs/0005-agent-harness.md#rfc-summary)
+  within its entry and file limits (`REQ-HRN-260`).
 - `RFC-5` (`review`): Add one version entry naming the mission and changes,
   leaving older version entries intact.
 - `RFC-6` (`review`): Keep precise EARS clauses in requirement tables and write
@@ -37,7 +43,10 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
   acceptance or escalation.
 - `RFC-8` (`review`): Tag each requirement `[example]` or `[property]`,
   adding `[environment]` beside that tag when its subject runs outside the
-  test process (`D65ce-039`, `rfcs/0000-rfc-process.md#Proof tags`).
+  test process (`D65ce-039`,
+  [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)).
   Prove both `[property]` and `[environment]` when both appear.
-  `features:check` holds `passing` features to those tags (`REQ-BLD-138`,
-  `139`, `201`).
+  For `passing` features, `npm run features:check` matches test names to
+  tags and runs the listed files (`REQ-BLD-049`, `138`, `139`, `201`). Review
+  [what the tests prove](../../rfcs/0000-rfc-process.md#traceability)
+  independently.

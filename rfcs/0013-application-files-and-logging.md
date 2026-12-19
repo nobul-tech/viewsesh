@@ -9,6 +9,9 @@
 
 Versions:
 
+- v1.7 (2026-12-19, mission 6105-4-former-amendments) links the
+  consolidated RFC process and ID ranges (#195), updates related changes
+  and sources, separates closed questions and fixes table spacing.
 - v1.6 (2026-12-10, mission 7141-83-accept, writer 745c-10): conformance review
   745c-5 (accept after fixes) applied; W10 is RFC-0004's. M1 (745c-18), by the
   commander's decision D7141-154 (RFI 7141-131): the app asks at every open of
@@ -182,13 +185,13 @@ platform uniform.
 The commander asked whether the RFCs say where temporary files, logs and
 other app data live, and how they are named, on every platform, and how
 to keep the platforms uniform (2026-12-09, objectives of mission
-7141-74). Research 7141-69 answered "partly": names sat in five RFCs,
+7141-74). Research 7141-69 found gaps (S9). Names sat in five RFCs,
 there was no logging design, Windows kept a library of tens of gigabytes
 (D7141-114) in the roaming profile, and Linux kept it in the configuration
-directory. It proposed this RFC and asked nine questions, which the
-commander answered "103-111) yes" (2026-12-09), recorded in
-[docs/decisions.md](../docs/decisions.md) and applied where this RFC
-cites them:
+directory. On 2026-12-09 the commander adopted the nine proposals in
+[section 10](../docs/research/7141-69-paths-logging.md#10-questions-for-the-commander)
+with “103-111) yes”. The [decision log](../docs/decisions.md) records
+the choices (S13).
 
 - D7141-127: every Windows file under `%LOCALAPPDATA%\nobul\viewsesh`.
 - D7141-128: Linux by XDG role.
@@ -208,6 +211,12 @@ never in logs), 047 (one SQLite library), 061 (the update process), 085
 and 101 (platforms), 114 (libraries of tens of gigabytes), 116 (the
 search index in `index/`), 123 (indexing always runs) and 125 (plain,
 positive instructions); principles P4, P6, P9, P11 and P14.
+
+The original design drew on the
+[eight runner probes](../docs/research/7141-74-runner-spikes.md#1-summary)
+(S10), fact check fef5-2 (S11), the
+[Node permission study](../docs/research/7141-32-node-perm-spike.md#42-nodesqlite-under-the-model)
+(S12) and the RFC versions listed in Sources (S16).
 
 ## Requirements
 
@@ -235,7 +244,7 @@ Terms:
 ### Roles and locations
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-PTH-001 | Every file and directory viewsesh's code creates, outside the destinations a user names, shall be a role's directory or one of its missing ancestors, or be under a role's directory or in the library. [example] |
 | REQ-PTH-002 | The paths module shall resolve each role to the directory Design, "Locations", gives for the platform it is passed. [property] |
 | REQ-PTH-003 | The paths module's resolver shall take as inputs only a platform, an environment, a home directory and the build flavour, and read no other state. [property] |
@@ -263,14 +272,14 @@ Terms:
 ### Names
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-PTH-018 | Each name viewsesh's code chooses for a file or directory below a role's directory or in the library shall match `[a-z0-9][a-z0-9._-]{0,127}`, except `CACHEDIR.TAG` and `.trackerignore`, whose names their tools fix, and update files, which RFC-0010 REQ-SEC-316 names. [property] |
 | REQ-PTH-019 | Each name the paths module gives to an entry below a role's directory shall be the same on every OS. [property] |
 
 ### Writing whole files
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-PTH-020 | viewsesh shall replace each whole file it keeps outside a SQLite database (`settings.json`, pending custody entries, `update-state.json`) through one helper that writes a new file beside it, tries to flush it, closes it and renames it over the old one. [example] |
 | REQ-PTH-021 | If the helper's flush fails with `ERR_ACCESS_DENIED` (Node's permission model), then the helper shall complete the write without the flush. [example] |
 | REQ-PTH-034 | When the helper first completes a write without the flush in a process, it shall log `file.flush-refused`. [example] |
@@ -280,7 +289,7 @@ Terms:
 ### Uniformity
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-PTH-024 | The paths module shall export the tables of Design, "Locations", with all their columns. [example] |
 | REQ-PTH-025 | `npm run check` shall fail when the paths module's exported tables differ from this RFC's "Locations" tables. [example] |
 | REQ-PTH-026 | `npm run check` shall fail when `docs/files-and-logs.md` differs from what a repository tool generates from the paths module's tables and the event registry. [example] |
@@ -292,7 +301,7 @@ Terms:
 ### Log records
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-LOG-001 | Each product log file shall be UTF-8 JSON Lines: one JSON object per line, each line ending in one `\n`, with no byte order mark. [property] |
 | REQ-LOG-002 | Each log record shall hold the fields `v`, `ts`, `level`, `sev`, `proc`, `pid`, `run` and `event` of Design, "Log records", and no field but those, `job` and `attrs`. [property] |
 | REQ-LOG-003 | Each record's `ts` shall be its UTC time to the millisecond, in the form `YYYY-MM-DDTHH:MM:SS.mmmZ`. [property] |
@@ -308,7 +317,7 @@ Terms:
 ### Writers and relays
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-LOG-010 | Only the main process, the core's utility process and the CLI's process shall write product log files. [example] |
 | REQ-LOG-011 | Each other process (parse, update, search, index, renderer and export window) shall send its records, over the IPC it already has, to the process that started it, a renderer and an export window to the main process. [example] |
 | REQ-LOG-012 | A writer shall set a relayed record's `proc` and `pid` from the channel the record arrived on, and keep the record's `run`. [example] |
@@ -320,7 +329,7 @@ Terms:
 ### Log files
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-LOG-015 | Each writer shall write only log files it creates itself. [example] |
 | REQ-LOG-040 | Each writer shall create each log file exclusively. [example] |
 | REQ-LOG-041 | Each writer shall name each log file `viewsesh-<UTC date>-<process kind>-<pid>[-<n>].jsonl`, where `<n>`, from 2, is added only when the name without it exists. [example] |
@@ -341,7 +350,7 @@ Terms:
 ### Failures and diagnostics
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-LOG-026 | If a writer meets an uncaught exception or an unhandled rejection, then it shall log `process.fatal` before it exits. [example] |
 | REQ-LOG-027 | When a child process exits unexpectedly, the process that started it shall log `process.gone` with the child's process kind, its exit code or signal and Electron's reason where there is one. [example] |
 | REQ-LOG-028 | Where the process may flush (REQ-PTH-021), the logger shall flush each `fatal` record before the process exits. [example] |
@@ -353,7 +362,7 @@ Terms:
 ### Command line output
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-CLI-100 | The CLI shall write to standard output only the command's result: its JSON lines, listings, verification results and the paths of the files it wrote. [example] |
 | REQ-CLI-101 | The CLI shall write its messages, progress, warnings and errors to standard error. [example] |
 | REQ-CLI-102 | While `--debug` is not given, the CLI's lines on standard error shall carry no level label, timestamp or process ID. [example] |
@@ -374,7 +383,7 @@ Terms:
 IDs REQ-SEC-500 to 549 ([ranges](README.md#requirement-id-ranges)).
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-SEC-500 | Where the OS is macOS or Linux, viewsesh's code shall create each role's directory, each missing ancestor of a role's directory and each directory under a role or in the library with mode 0700, passed to the call that creates it. [example] |
 | REQ-SEC-501 | Where the OS is macOS or Linux, viewsesh's code shall create each file under a role or in the library with mode 0600, passed to the call that creates it. [example] |
 | REQ-SEC-530 | Where the OS is macOS or Linux, each viewsesh process that runs Node (main, utility, parse, update, search, index and CLI) shall set its umask to 077 on its main thread at startup, before it creates any file, so that the files SQLite creates are owner-only. [example] |
@@ -418,10 +427,11 @@ IDs REQ-SEC-500 to 549 ([ranges](README.md#requirement-id-ranges)).
 
 ### Amendments to RFC-0000
 
-As RFC-0008 did for `BLD`: `PTH` (application paths and files) and `LOG`
-(product logging) join RFC-0000's requirement areas, and RFC-0013 takes
-`REQ-CLI-100` to `149` from the `REQ-CLI` area that `rfcs/README.md`
-reserved whole for RFC-0001.
+This RFC introduced `PTH` (application paths and files) and `LOG`
+(product logging). Its command-line output IDs came from RFC-0001's
+former `CLI` range (S21). See [RFC-0000](0000-rfc-process.md#requirements)
+for the ID rules and the [RFC index](README.md#requirement-id-ranges)
+for the allocations (S17).
 
 ### Locations
 
@@ -430,7 +440,7 @@ module is passed; on Linux each `$XDG_*` stands for the variable or its
 default (REQ-PTH-004).
 
 | Role | macOS | Windows | Linux |
-|------|-------|---------|-------|
+| --- | --- | --- | --- |
 | `config` | `~/Library/Application Support/viewsesh` | `%LOCALAPPDATA%\nobul\viewsesh` | `$XDG_CONFIG_HOME/viewsesh` (`~/.config/viewsesh`) |
 | `data` | `~/Library/Application Support/viewsesh` | `%LOCALAPPDATA%\nobul\viewsesh` | `$XDG_DATA_HOME/viewsesh` (`~/.local/share/viewsesh`) |
 | `state` | `~/Library/Application Support/viewsesh` | `%LOCALAPPDATA%\nobul\viewsesh` | `$XDG_STATE_HOME/viewsesh` (`~/.local/state/viewsesh`) |
@@ -444,7 +454,7 @@ directory an account lacks, such as `~/.local/state`.
 Entries below the roles:
 
 | Entry | Role | Written by | Kept | Backed up | Record content |
-|-------|------|------------|------|-----------|----------------|
+| --- | --- | --- | --- | --- | --- |
 | `settings.json` | config | main process; the CLI (RFC-0012's `index --pause` and `--resume`) | until changed | yes | no |
 | `updates-off` (RFC-0010 REQ-UPD-004) | config | the user | until removed | yes | no |
 | `update-state.json`: the highest verified version per key ID (RFC-0010, "Process") | config | main process, for the update process | until changed | yes | no |
@@ -464,7 +474,7 @@ all is the user's and the OS's choice.
 Entries this RFC adds in the library (RFC-0002 names the others):
 
 | Entry | Written by | Purpose |
-|-------|------------|---------|
+| --- | --- | --- |
 | `.trackerignore` | `Store` module, after the rename that completes a creation | GNOME LocalSearch skips the library (REQ-SEC-519) |
 | `index/CACHEDIR.TAG` | RFC-0012's `SearchIndex` module | backups that honour the tag skip the search index (REQ-SEC-518) |
 | `work/CACHEDIR.TAG` | `Store` module, after the rename that completes a creation | backups that honour the tag skip working copies (REQ-SEC-518) |
@@ -474,7 +484,7 @@ Files other components write for viewsesh's processes (REQ-PTH-014;
 spike S6 of [7141-74](../docs/research/7141-74-runner-spikes.md)):
 
 | OS | Path | Written by |
-|----|------|------------|
+| --- | --- | --- |
 | all | `Local State` and Chromium's caches under `sessionData` | Chromium, in `--cli` mode too |
 | Linux | `$XDG_CACHE_HOME/fontconfig/` | fontconfig |
 | Linux | `$XDG_CACHE_HOME/mesa_shader_cache/` | Mesa |
@@ -601,10 +611,10 @@ Working copies of RFC-0002 REQ-PRV-050 stay in the open library's
 - Release builds never start the crash reporter (REQ-SEC-509): Crashpad
   then starts only on request, writes no dump and registers no Windows
   Error Reporting helper (research 7141-69 section 3.4; fact check
-  fef5-2, Q5). On Linux, Crashpad still writes `Crashpad/client_id`
-  under `userData` (S6), a 36-byte identifier, listed above. Nothing calls
-  `app.getPath('crashDumps')` or `app.getPath('logs')`, each of which
-  creates a directory (fef5-2, Q5; REQ-PTH-027).
+  fef5-2, Q5). On Linux, runner probe 6 (S10) found that Crashpad still
+  writes a 36-byte identifier to `Crashpad/client_id` under `userData`.
+  No process calls `app.getPath('crashDumps')` or `app.getPath('logs')`
+  because each creates a directory (fef5-2, Q5 and REQ-PTH-027).
 - Chromium's logging switches and variables (REQ-SEC-510) would write
   Chromium's own log to a file; a release build treats them as RFC-0001
   REQ-SEC-019 treats debugging switches.
@@ -615,7 +625,7 @@ Working copies of RFC-0002 REQ-PRV-050 stay in the open library's
   step.
 - Spellcheck stays off (RFC-0001 REQ-SEC-001): left on, Electron on
   Linux downloads a dictionary by default (research 7141-69 section 11),
-  and one appeared in `sessionData` within 5 seconds (S6).
+  and runner probe 6 (S10) found one in `sessionData` within 5 seconds.
 
 ### Location checks
 
@@ -624,7 +634,7 @@ location's nearest existing ancestor, finds the mount that holds it, and
 classes the location by the mount's file-system type:
 
 | Class | macOS | Windows | Linux | Outcome |
-|-------|-------|---------|-------|---------|
+| --- | --- | --- | --- | --- |
 | network | type `smbfs`, `nfs`, `afpfs` or `webdav` in `/sbin/mount`'s list; `statfs` type 2 (NFS) | the real path starts with `\\` (a share, or a mapped network drive) | type `nfs`, `nfs4`, `cifs`, `smb3`, `smbfs`, `9p`, `afs`, `ceph`, `coda`, `ncpfs`, `fuse.sshfs`, `fuse.rclone` or `fuse.gvfsd-fuse` in `/proc/self/mountinfo` | refused (REQ-SEC-512 to 514) |
 | synced | under `~/Library/Mobile Documents/`, `~/Library/CloudStorage/`, `~/Desktop` or `~/Documents` | under the value of `OneDrive`, `OneDriveConsumer` or `OneDriveCommercial`, where set and absolute | none known | confirmed (REQ-SEC-515 to 517, 534 to 537) |
 | unknown | any other type but `apfs` and `hfs`, such as an external `exfat` disk or a FUSE mount | none | any other `fuse.*` type | confirmed |
@@ -709,7 +719,7 @@ child process, set by the app's main process and by the CLI outside
 Node's permission model:
 
 | Mechanism | Where | Honoured by | Evidence |
-|-----------|-------|-------------|----------|
+| --- | --- | --- | --- |
 | `CACHEDIR.TAG` | `index/`, `work/`, the cache role | Déjà Dup (Ubuntu's backup tool) and other tools of the Cache Directory Tagging Specification | research 7141-69 section 3.3 |
 | `.trackerignore` | the library | GNOME LocalSearch, which skips the directory | research 7141-69 section 3.3 |
 | `tmutil addexclusion <dir>` | `index/`, `work/` | Time Machine; sticky, no administrator rights, covers items created later; took 11 s on a runner | spike S4; fact check fef5-2, Q3 |
@@ -725,7 +735,8 @@ What each OS still sees (the first-run notice says it; RFC-0001
 REQ-UI-115):
 
 - **macOS**: no marker with the same name on every OS keeps Spotlight
-  out of the library, and viewsesh adds no macOS-only one (D7141-146).
+  out of the library, and viewsesh adds no macOS-only one under
+  D7141-146 (S14).
   Spotlight indexes the file names and sizes in Application Support; it
   extracts no text, as neither `viewsesh.db` nor `.jsonl` has an
   importer (spike S4).
@@ -738,9 +749,9 @@ REQ-UI-115):
   LocalSearch skips the hidden XDG directories and, by `.trackerignore`,
   a library placed elsewhere.
 
-A backup of a live library may hold a database that does not open;
-RFC-0002's hand-over (`VACUUM INTO`) is the supported copy, which the
-methodology gains ("Changes other documents need").
+A backup of a live library may hold a database that does not open.
+The [methodology](../docs/methodology.md#files-logs-and-copies-of-a-library)
+identifies RFC-0002's hand-over (`VACUUM INTO`) as the supported copy.
 
 ### Permissions
 
@@ -756,10 +767,11 @@ arguments leave no trace in the ACL, and Node can neither set nor read
 an ACL without `icacls`, a child process (spike S3; research 7141-69
 section 3.2). Each entry inherits its folder's ACL: under
 `%LOCALAPPDATA%` on the runners that was SYSTEM, Administrators and the
-user, each with full control (S3, under an elevated administrator
-account). That is RFC-0002 REQ-SEC-094, split from 061 (D7141-135). A
-library outside the profile inherits that folder's ACL, which may grant
-other users access, so the app asks first (REQ-SEC-504).
+user, each with full control. Runner probe 3 (S10) used an elevated
+administrator account. RFC-0002 REQ-SEC-094, split from 061, specifies
+inheritance (D7141-135). A library outside the profile inherits that
+folder's ACL, which may grant other users access, so the app asks first
+(REQ-SEC-504).
 
 ### Log records
 
@@ -768,7 +780,7 @@ other users access, so the app asks first (REQ-SEC-504).
 ```
 
 | Field | Holds |
-|-------|-------|
+| --- | --- |
 | `v` | the record format's version, `1` |
 | `ts` | UTC time to the millisecond, `Z` suffix |
 | `level`, `sev` | the event's level and its OpenTelemetry severity number |
@@ -794,7 +806,7 @@ version of viewsesh, its library or its runtimes. A record's own fields
 attribute has one of these types (REQ-LOG-006):
 
 | Type | Values |
-|------|--------|
+| --- | --- |
 | `count`, `bytes`, `ms` | a non-negative safe integer |
 | `bool` | `true` or `false` |
 | `enum` | one of the attribute's listed strings |
@@ -919,7 +931,7 @@ fixture (REQ-PTH-030). Each rule's `includes` names first-party code
 allows:
 
 | Ban | Allowed in |
-|-----|------------|
+| --- | --- |
 | `node:os` `tmpdir` and `homedir` (named, default and namespace imports) | `paths/inputs.ts` |
 | `app.getPath`, `app.setAppLogsPath` | none |
 | `app.setPath` | the main process's startup module, with the resolver's results (REQ-PTH-009, 010) |
@@ -969,8 +981,8 @@ Five pieces keep the platforms alike:
   300,000-row sort's peak memory from 60 to 86 MiB to 374 to 476 MiB,
   four to six times as much, against RFC-0002 REQ-SEC-066's 512 MiB
   (spike S2).
-- `PRAGMA temp_store_directory`: rejected; it works but is deprecated,
-  process-wide and not thread-safe (S2; REQ-SEC-507).
+- `PRAGMA temp_store_directory` works in runner probe 2 (S10) but is
+  deprecated, process-wide and unsafe across threads (REQ-SEC-507).
 - A keyed hash for paths in logs: rejected by D7141-134; the key would
   need custody of its own.
 - Setting ACLs with `icacls`: rejected by D7141-135.
@@ -984,8 +996,8 @@ Five pieces keep the platforms alike:
 
 ## Security and privacy
 
-This RFC's subject is record text leaving the library by side doors, a
-threat RFC-0004 gains ("Changes other documents need"):
+[RFC-0004](0004-threat-model.md) maps the ways record text could leave
+the library to threats T20 and T25. The following controls limit that risk.
 
 - **Logs** hold typed events only, each attribute from a declared source
   that is never a record's text, with paths and locator bytes hashed and
@@ -1022,7 +1034,7 @@ threat RFC-0004 gains ("Changes other documents need"):
 ## Test plan
 
 | Layer | Proves |
-|-------|--------|
+| --- | --- |
 | Unit in the Linux pull-request job, table-driven over generated environments (each XDG variable and `LOCALAPPDATA` unset, empty, relative and absolute; home directories with spaces and non-ASCII names) for all three platforms and both flavours: each role's path; the same inputs give the same output; no read of any other state (a spy on `process.env`, `os` and `fs`) | REQ-PTH-002 to 006 |
 | Property over generated inputs: names below the roles and in the library match the pattern, update files and the two marker names aside, and are the same on every platform | REQ-PTH-018, 019 |
 | Property over generated platforms, environments, home directories and flavours: the CLI's entry and the main process's startup module resolve equal tables; a spy shows no `app.getPath` call and `process.env` and `os.homedir()` read only in `paths/inputs.ts` | REQ-PTH-007, 008 |
@@ -1050,10 +1062,9 @@ threat RFC-0004 gains ("Changes other documents need"):
 | Property over hostile fixtures and injected errors whose messages and paths hold sentinel strings: no log record holds a path, a locator's bytes, an error message or stack text, or a sentinel; frames are relative; a unit test reads the privacy text's sentence on path hashes | REQ-SEC-525 to 528 |
 | Spy over a hand-over, an export and `verify`: no product log is read or written into them | REQ-SEC-529 |
 
-## Unresolved questions
+## Resolved questions
 
-Answered in v1.5 and closed in v1.6; the open questions keep the numbers
-other files cite:
+Version 1.5 answered these questions. Version 1.6 closed them.
 
 - **Question 3, first part: does a mapped network drive resolve to a
   `\\` path?** Yes: with `fs.realpathSync.native`, a loopback share
@@ -1066,7 +1077,9 @@ other files cite:
   index the library's file names and sizes in Application Support and
   extracts no text (RFC-0001 REQ-UI-115).
 
-Open:
+## Unresolved questions
+
+The open questions retain the numbers other files cite.
 
 1. **How does iCloud's Desktop and Documents option show on disk?**
    Suggested answer: the commander checks on a Mac with it on (`ls -ld`,
@@ -1122,12 +1135,11 @@ Open:
 
 ## Changes other documents need
 
-Pull request 34, mission 7141-74's second, made these, after the open
-pull requests on the same files had merged, RFC-0004's rows included, so
-this RFC's security requirements map to threats. Accepted RFCs change by
-pull request (D7141-056); a changed accepted requirement gets a new ID in
-its RFC's range and the old one is marked superseded (RFC-0000). Version
-1.6's items follow the list.
+Mission 7141-74's second pull request (#34) made the following changes,
+including the RFC-0004 threat mappings, after the other open changes to
+those files merged. Status labels describe the RFCs at the time (S20).
+See [RFC-0000](0000-rfc-process.md#amendments) for the amendment process
+(D7141-056). The v1.6 changes follow the list.
 
 - **[RFC-0008](0008-repository-build-release.md)** (Accepted): "Naming
   conventions" replaces the user-data rows with the roles of "Locations",
@@ -1214,16 +1226,16 @@ its RFC's range and the old one is marked superseded (RFC-0000). Version
   that logs are not evidence and are deleted after 30 days; what a backup
   of a live library holds; that the hand-over is the supported copy and
   that its hash covers a logical copy, not the library's bytes.
-- **`PRIVACY.md`**: crash data left to the OS's handlers, and path hashes
-  as pseudonymous (D7141-130, 134; REQ-SEC-528); downloaded updates
-  readable only by the OS user on macOS and Linux, keeping the folder's
-  inherited ACL on Windows; the confirmation only for the sync folders
-  viewsesh detects, the first-run notice naming the others; what
-  Spotlight may index (D7141-146); and, under deleting everything, the
+- **[PRIVACY.md](../PRIVACY.md)** describes OS crash handling and
+  pseudonymous path hashes (D7141-130, 134 and REQ-SEC-528). It covers
+  user-only read access to downloaded updates on macOS and Linux and
+  inherited folder ACLs on Windows. It explains which sync folders
+  trigger confirmation, which others the first-run notice names and
+  what Spotlight may index (D7141-146). Its deletion instructions list
   files other components write for viewsesh.
 
-Version 1.6 adds these, for review 745c-5's M6 and the commander's
-D7141-154, and makes them in the same change:
+Version 1.6 incorporated the following changes for review 745c-5's M6
+and the commander's decision D7141-154 (S15).
 
 - **RFC-0004**: T25 maps REQ-PTH-033, and T20 maps REQ-SEC-534 to 537
   and REQ-CLI-113.
@@ -1239,45 +1251,59 @@ D7141-154, and makes them in the same change:
   which anyone who guesses the path can match; the CLI refuses an
   unconfirmed location unless given `--allow-synced`.
 
-Still to make, by mission 7141-78 in RFC-0011 (Proposed): the library
-dialogs ask at each open of an unconfirmed synced or unknown location
-(REQ-SEC-515), and declining opens no library there (REQ-SEC-537); the
-Settings table gains a key for REQ-SEC-534's confirmations, a list of
-SHA-256 hex strings, so REQ-SEC-352 accepts it.
+[RFC-0011's library dialogs](0011-user-interface.md#screens) now cover
+REQ-SEC-515 and 537. Its [settings schema](0011-user-interface.md#settings-1)
+defines `confirmedLocations` for REQ-SEC-534 and 352 (S18).
 
-Follow-ups, not this RFC's edits: `docs/features.json` gains this RFC's
-features once it is accepted, and its RFC-0010 feature cites REQ-SEC-316
-in place of the superseded 307 (mission 7141-70); `docs/progress.md` its
-entry (mission 7141-72); the scaffolding builds the paths module, the
-logger and the lint bans before any code reads a path or writes a log
-(research 7141-69 section 9).
+The [feature list](../docs/features.json) tracks this RFC's requirements.
+F-SEC-304 cites RFC-0010's REQ-SEC-316 in place of REQ-SEC-307 (S19).
+The [progress log](../docs/progress.md) records acceptance (S20).
+[Research 7141-69, section 9](../docs/research/7141-69-paths-logging.md#9-order-against-the-running-missions)
+gives the implementation order for the paths module, logger and lint
+rules (S9). At `c53166dc`, the
+[logger and event registry](../packages/core/src/logging/index.ts) share
+one module (S22). The generated file guide and its check remain open
+under F-PTH-001 (#381).
 
 ## Sources
 
-- Research [7141-69](../docs/research/7141-69-paths-logging.md), sections
-  1 to 11, and its verification (68 claims confirmed), read 2026-12-09.
-- Runner spikes S1 to S8,
-  [7141-74](../docs/research/7141-74-runner-spikes.md) v1.3: runs
-  48409986532 (S1 to S6, on `ubuntu-24.04`, `ubuntu-26.04`, `xcode-27`,
-  `windows-2025` and `windows-11-arm`) and 48423372802 (S7 on the two
-  Windows runners, S8 on the two Ubuntu runners), 2026-12-09.
-- Fact check fef5-2 for mission 7141-74, 2026-12-09, questions Q1 to Q10
-  (Node's `statfs` and libuv, `linux/magic.h`, xnu and SMBClient sources,
-  Microsoft's file attribute and `attrib` pages, `man tmutil`, Electron
-  45.6.2 and Chromium sources, Electron Forge 8.0.1 and
-  electron-winstaller 5.4.4, SQLite 3.54.1 in Node 26.15.0, Node 26 `fs`
-  and permissions pages, VS Code, GitHub Desktop and Signal Desktop
-  sources, clig.dev and no-color.org); its findings are in the mission's
-  report to the session commander.
-- [Research 7141-32](../docs/research/7141-32-node-perm-spike.md): Node's
-  permission model and `node:sqlite`.
-- [docs/decisions.md](../docs/decisions.md) on `main` at `1f225e1`: the
-  decisions named in Motivation, D7141-127 to 135 among them; D7141-146
-  on `main` at `cc577b6` (pull request 36); D7141-154 (RFI 7141-131),
-  recorded in the same change as v1.6.
-- [RFC-0001](0001-architecture.md) v1.14,
-  [RFC-0002](0002-data-model-provenance-dedup.md) v1.12,
-  [RFC-0008](0008-repository-build-release.md) v1.11,
-  [RFC-0010](0010-updates.md), [RFC-0011](0011-user-interface.md) v1.4 and
-  [RFC-0012](0012-search.md) v1.14, on `main` at `1f225e1`, read
-  2026-12-09.
+- S9: `docs/research/7141-69-paths-logging.md` at `e1bb7e0f`, sections
+  1 to 11 and
+  [Verification](../docs/research/7141-69-paths-logging.md#verification).
+  The original authors read both on 2026-12-09. Verifier ccea-6-verify
+  confirmed 68 claims in the underlying findings.
+- S10: `docs/research/7141-74-runner-spikes.md` at `e1bb7e0f`, v1.3.
+  On 2026-12-09, run 48409986532 covered probes 1 to 6 across
+  `ubuntu-24.04`, `ubuntu-26.04`, `xcode-27`, `windows-2025` and
+  `windows-11-arm`. Run 48423372802 covered probe 7 on both Windows
+  runners and probe 8 on both Ubuntu runners.
+- S11: `rfcs/0013-application-files-and-logging.md` at `e1bb7e0f`,
+  v1.6, Sources. It records the 2026-12-09 fact check fef5-2 for mission
+  7141-74, questions Q1 to Q10. These covered Node's `statfs`, libuv,
+  `linux/magic.h`, xnu, SMBClient, Microsoft's file attribute and
+  `attrib` pages, `man tmutil`, Electron 45.6.2, Chromium, Electron
+  Forge 8.0.1, electron-winstaller 5.4.4, SQLite 3.54.1 in Node 26.15.0,
+  Node 26's `fs` and permissions pages, VS Code, GitHub Desktop,
+  Signal Desktop, clig.dev and no-color.org. The original mission report
+  to the session commander is outside the repository.
+- S12: `docs/research/7141-32-node-perm-spike.md` at `e1bb7e0f`,
+  Node's permission model and `node:sqlite`.
+- S13: `docs/decisions.md` at `1f225e1`, including D7141-127 to D7141-135.
+- S14: `docs/decisions.md` at `cc577b6` (#36), D7141-146.
+- S15: `docs/decisions.md` at `e1bb7e0f` (#50), D7141-154 (RFI 7141-131)
+  and D7141-162, recorded with v1.6.
+- S16: `rfcs/0001-architecture.md` v1.14,
+  `rfcs/0002-data-model-provenance-dedup.md` v1.12,
+  `rfcs/0008-repository-build-release.md` v1.11, `rfcs/0010-updates.md`
+  v1.6, `rfcs/0011-user-interface.md` v1.4 and `rfcs/0012-search.md` v1.14 at
+  `1f225e1`, read by the original authors on 2026-12-09.
+- S17: `rfcs/README.md` at `c53166dc`, Requirement ID ranges.
+- S18: `rfcs/0011-user-interface.md` at `c53166dc`, Screens and Settings.
+- S19: `docs/features.json` at `c53166dc`, F-PTH-001, F-LOG-001,
+  F-CLI-100, F-SEC-500 and F-SEC-304.
+- S20: `docs/progress.md` at `c53166dc`, session 7141, pull requests
+  #34 and #50. See `rfcs/README.md` at `b74a0392` for the statuses at #34.
+- S21: `rfcs/README.md` at `b9a86b7c` and `a7070d36` (#29), the original
+  `CLI` reservation and the transfer of `REQ-CLI-100` to `149`.
+- S22: `packages/core/src/logging/index.ts` at `c53166dc`,
+  `ProductLogger` and `LOG_EVENT_REGISTRY`.

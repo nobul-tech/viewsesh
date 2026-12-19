@@ -10,27 +10,43 @@ The full entry is in `docs/progress.md` if the startup summary cuts it.
 
 - **Done:**
   - [#384](https://github.com/nobul-tech/viewsesh/pull/384)
-    (squash SHA once merged) establishes the
-    [baseline](engineering/357-baseline.md) and
-    [plan](plans/357-rfc-consolidation.md). It reconciles 386 decisions
-    with 24 principles and all 1,475 active Accepted requirements with
-    feature records.
-  - Recorded the adapter version rule, partial replacements and missing
-    proof. Kept 39 Proposed rows separate for acceptance review. The
-    revised ledger has 34 passing and 113 failing features.
+    (`b3f705b9`) established the [baseline](engineering/357-baseline.md)
+    and [plan](plans/357-rfc-consolidation.md). It reconciled 386 decisions
+    with 24 principles and mapped all 1,475 active Accepted requirements
+    to features.
+  - The baseline recorded the adapter version rule, partial replacements
+    and gaps in proof. It listed 34 passing and 113 failing features,
+    leaving 39 Proposed requirements unmapped pending acceptance review.
+  - [#388](https://github.com/nobul-tech/viewsesh/pull/388)
+    (squash SHA once merged) consolidates the
+    [RFC process](../rfcs/0000-rfc-process.md) for
+    [#195](https://github.com/nobul-tech/viewsesh/issues/195) and adds
+    the [allocation and recovery register](../rfcs/README.md).
+    The [source records](../rfcs/0000-rfc-process.md#source-records)
+    trace replacements to affected artifacts.
+  - Verified [the source attestations](#renderer-merge-recovery) for
+    session 65ce’s renderer work after a title-only squash.
 - **Next:**
-  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) requires
-    populated replacement links, impact through affected artifacts and
-    an independently verified index.
-    [#195](https://github.com/nobul-tech/viewsesh/issues/195) tracks the
-    incorporation of RFC-0008’s amendments into RFC-0000.
+  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) needs
+    repairs to missing links and a checked index. F-GOV-001 remains
+    `failing` pending implementation and independent proof.
+  - [#273](https://github.com/nobul-tech/viewsesh/issues/273) extends
+    coverage to every Accepted RFC before v0.1.
+  - [#385](https://github.com/nobul-tech/viewsesh/issues/385) tracks
+    the mobile squash failure and verification of safe merge paths.
+  - [#386](https://github.com/nobul-tech/viewsesh/issues/386) requires
+    both release and desktop tools to verify the same signed manifest.
+  - [#387](https://github.com/nobul-tech/viewsesh/issues/387) needs an
+    offline test that `red-first` keeps the full job summary and skips
+    the PR comment with a read-only token.
   - [#354](https://github.com/nobul-tech/viewsesh/issues/354) covers
     hook migration and both v0.0 context hooks.
-    [#342](https://github.com/nobul-tech/viewsesh/issues/342) tracks
+  - [#342](https://github.com/nobul-tech/viewsesh/issues/342) tracks
     recursive ownership, receipt and handback.
-  - [#252](https://github.com/nobul-tech/viewsesh/issues/252) needs
-    treatment of prior libraries and corrective adapter versions. The
-    stored-record trigger applies before release.
+  - [#252](https://github.com/nobul-tech/viewsesh/issues/252) asks when
+    unreleased adapters need a version bump. [Df9cf-049](decisions.md)
+    ties it to changes in stored records. Corrective versions and the
+    treatment of existing libraries remain open.
 - **Blocked:**
   - [#220](https://github.com/nobul-tech/viewsesh/issues/220) folds
     mission-specific ID ranges into the owning RFC rows. It needs the
@@ -38,6 +54,28 @@ The full entry is in `docs/progress.md` if the startup summary cuts it.
     [#200](https://github.com/nobul-tech/viewsesh/issues/200) and the
     harness reservations released by
     [#201](https://github.com/nobul-tech/viewsesh/issues/201).
+
+### Renderer merge recovery
+
+[#304](https://github.com/nobul-tech/viewsesh/pull/304) (`9c4c7b42`)
+delivered renderer source ranges and gutter markers. The mobile squash
+retained only the title. In the
+[trailers job](https://github.com/nobul-tech/viewsesh/actions/runs/50438338140/job/155628292016),
+`attest check-commit` exited 1 on REQ-HRN-022 and REQ-BLD-111. Where
+the body was lost remains unknown. History stays intact under
+[RFC-0007](../rfcs/0007-agent-attestation.md#failure-recovery).
+
+All [eight commits](https://github.com/nobul-tech/viewsesh/pull/304/commits)
+use the repository agent identity. The `attest squash-body` replay
+recovered three distinct attestations in session
+`00401494-29b9-4f51-a7ad-c2526cd165ce`. Each recorded v1, Claude Code
+2.1.346, `claude-opus-5-5`, `local`, `darwin-arm64` and `role=subagent`.
+
+| Agent | Source commits |
+| --- | --- |
+| `65ce-24-10-1-test-author` | `8906f1ef` |
+| `65ce-24-10-2-implementer` | `8f92c7d6` |
+| `65ce-24-10-render-followups` | `1a2e1700`, `eba32bb1`, `8cf6faf8`, `1c390c89`, `ab21bb05`, `ebd39f4e` |
 
 ## 2026-12-19: session 01a28baf (Codex, 0471)
 
@@ -493,10 +531,10 @@ The full entry is in `docs/progress.md` if the startup summary cuts it.
     (an Antigravity subagent's `Agent-Session`). Missions 65ce-11, 14, 15,
     16, 17, 18, 20, 22, 23 and 25 to 30 finished. Missions 65ce-12, 13,
     24 and 31 handed off their remaining work.
-  - [#293](https://github.com/nobul-tech/viewsesh/pull/293) (squash SHA once merged)
+  - [#293](https://github.com/nobul-tech/viewsesh/pull/293) (`2ffb6410`)
     was open at handoff with main-process and preload support for folder
     drops and File > Add Folder. It replaced the closed #280 and #287.
-  - [#304](https://github.com/nobul-tech/viewsesh/pull/304) (squash SHA once merged)
+  - [#304](https://github.com/nobul-tech/viewsesh/pull/304) (`9c4c7b42`)
     was open at handoff with source ranges for each renderer node and
     markers for gutter labels.
 - **Next:** At handoff, the following work remained. See the

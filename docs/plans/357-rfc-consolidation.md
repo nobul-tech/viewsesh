@@ -7,6 +7,12 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.1 (2026-12-19, mission 560b-3-specification-governance) extends the
+four maps from [#384](https://github.com/nobul-tech/viewsesh/pull/384)
+(`b3f705b9`) with the [source records][records], the
+[allocation register][ranges] and the Phase 7 coverage proposal.
+Keep the existing observations at their cited revisions.
+
 v1.0 (2026-12-19, mission 560b-1-phase-one-baseline) covers the review
 at [21dbd5fc][base] through the v0.0 governance decisions, v0.1 product
 contracts and named v0.2 extensions. It preserves the scope of the
@@ -36,27 +42,46 @@ contracts and named v0.2 extensions. It preserves the scope of the
 
 ## Next owners and acceptance criteria
 
+### Phase 2 acceptance cases
+
+These cases compare the text and records at `c53166dc` with the intended
+v0.0 contract. See [the Phase 2 results](#changes-after-the-baseline).
+Mission 65ce-29-A identified the conflict in [#195][195]. Its prerequisite
+[#256](https://github.com/nobul-tech/viewsesh/pull/256) merged as
+`20b763f1`. Review the [RFC process][rfc0] separately from its
+implementation tests.
+
+| Case | Expected | Observed at the base |
+| --- | --- | --- |
+| REQ-GOV-001, REQ-PRC-012 | Retain Proposed status after merge until acceptance takes effect. After two design rounds, record unresolved blockers and ask the commander for a ruling. | Fails. RFC-0000 says merging accepts it. RFC-0017 and 0023 remain Proposed. |
+| REQ-GOV-002 to 004 | Apply the latest adoption only to the overlap. Hold disputed clauses for a ruling. Give a changed Accepted obligation a fresh ID. Keep the ID for an environment-only retag and list it in the version entry. | Partial. RFC-0000 v1.1 preserves the retag but limits amendments to a new RFC or a status change. |
+| REQ-GOV-005 to 010 | Traverse REQ-BLD-065 and 096 to all seven direct successors. Follow D65ce-078 to Df9cf-049 without discarding #167’s history. For each path identify artifact, action, owner and proof. | Fails. The [relationship map](../engineering/357-replacements.csv) lists the successors but the [area map](../engineering/357-impact.csv) groups actions by subject. |
+| REQ-GOV-011 to 015 | Reject missing survivors, a stale feature link, conflicting targets, a cycle or stale output. Give the owner a repair and retest. | Fails as a specification. RFC-0000 defines no checked replacement index. [#357][357] retains implementation and independent verification. |
+| REQ-BLD-037 to 042 | Reject dangling, duplicate and out-of-range IDs. List untested Accepted rows. Fail missing tests on Implemented RFCs or passing features. | The [trace tests](../../tools/trace/test/trace.test.ts) pass. RFC-0000 still says every untested Accepted row fails. |
+| REQ-BLD-138, 139 and 201 | Require proof of both kinds for a property tested in its real environment. | The [feature tests](../../tools/features/test/features-check.test.ts) reject missing kinds. They skip superseded rows, leaving stale membership to a separate check. |
+| REQ-HEN-002 and 008 to 010 | Keep a release review alongside a named test and hold Proposed work outside Accepted coverage. | The [recovered checker](#phase-7-coverage-proposal-for-v01) rejected both a review for a Proposed requirement and a release gate beside a test. [#273][273] covers enrollment before v0.1. |
+
 ### Governance and delivery, v0.0
 
-1. The process owner reconciles [#195][195], incorporating RFC-0008’s
-   amendments into RFC-0000. Preserve adopted meaning, the two-round
-   design review cap, frozen Accepted IDs and the
-   [exception for adding only `[environment]`][tags].
-   Under #357 and Df9cf-050, specify full and partial replacement links at
-   each canonical source. Populate every confirmed relationship, with
-   authority, date, evidence, changed scope and retained obligations.
-2. For each relationship, trace decisions to requirements, features and
-   affected artifacts. Give every affected path an action to create,
-   amend or remove it, an owner and remaining proof. Distinguish work
-   already delivered from a change still owed. Recheck both ends and
-   all successors of a split. Preserve downstream exceptions. Resolve
-   ambiguities before depending on a link.
-3. Keep [#357][357] open for implementation and independent proof of the
-   generated index. Test lost and conflicting links, cycles, stale
-   generation, false revival by later repetition, partial replacement,
-   approved exceptions and missing owners. A finding names both records
-   and directs the owner to repair or seek a ruling. Repeat the check
-   and verify the actual downstream behavior separately.
+1. [RFC-0000][rfc0] incorporates the process amendments in [#195][195].
+   [Its test plan][tests] specifies the full and partial replacements,
+   checked index and failure cases. The process stays Accepted.
+   Adding F-GOV-001 brings the ledger to 34 passing and 114 failing.
+   Keep it failing until the checker and its independent proof land
+   in [#357][357].
+2. The change delivery owner takes the [actions][actions] into Proposed
+   RFC-0016 under #200. Verify each relationship, surviving clause,
+   branch and dependency before changing its status. Coordinate the exact
+   action IDs with the affected owners, including shared artifacts,
+   active work and generated copies. Keep verified and planned steps
+   separate. Confirm rollout and retirement on the affected surface
+   before closing a path.
+3. The #357 implementation owner supplies the generator and offline
+   comparison. Reproduce each invalid case independently, including
+   stale feature links ignored by the current missing-test check.
+   Before relying on the result, the Phase 11 reviewer compares the
+   effective obligations with the sources and follows the paths in both
+   directions. Carry unproved work in failing features and issues.
 4. The evaluation owner defines how to classify evidence and compare
    work regardless of authorship in #344. Measure cost, rework and
    effectiveness before simplifying governance. Under #172, define the
@@ -74,16 +99,63 @@ contracts and named v0.2 extensions. It preserves the scope of the
    transition and #319 needs separately authorized live proof. Keep new
    paid execution inactive pending that approval.
 
+### Phase 7 coverage proposal for v0.1
+
+[RFC-0017][hen] and RFC-0023 remain Proposed. The Phase 7 owner should
+review this amendment to REQ-HEN-008 to 010 under F-HEN-001. [#201][201]
+covers the harness RFCs, evaluation launches and generated matrix.
+[#273][273] extends coverage to every Accepted RFC before v0.1.
+The [RFC process][rfc0] governs proof regardless of enrollment.
+
+In the 65ce matrix at `73f83565`, `agents/requirement-checks.json`
+declares a review of REQ-HEN-002 while its RFC is Proposed. Session b518
+reproduced the rejection in an isolated copy. Simulating Accepted status
+cleared that error. Adding the release gate from REQ-HEN-010’s test plan
+then failed REQ-HEN-009 because a named test existed. The experiment
+tested declarations. The actual release gate remains unproved.
+
+Use `checks` for a fallback only when an active Accepted requirement in
+scope lacks a named test. Retain the [existing kinds and fields][hen]
+(`id`, `kind`, `ref` and `reason`). Record independently required reviews
+and release gates in a separate `obligations` list keyed by ID, kind and
+reference. Recheck their references and outcomes after any fallback
+change. A supplementary obligation alone leaves coverage open. Keep
+planned checks outside both active lists.
+
+| Transition or case | Expected coverage result and action |
+| --- | --- |
+| Proposed, including REQ-HEN-002 | Keep the review in the test plan. Reject a live declaration. The owner removes it and retests without changing the actual RFC status. At acceptance, register the required review and verify coverage separately. |
+| Accepted, active and in scope | A named test, a valid fallback or membership in a failing feature accounts for the row. If none applies, fail and have the author supply one in the same change. The separate feature and proof rules still apply. |
+| First named test | Reject a stale fallback. Remove it and rerun the check, retaining and rechecking each independent gate. Confirm the test's subject, tags and result separately. |
+| REQ-HEN-010 with both obligations | While Proposed, plan the release review. After acceptance, allow the named unit test alongside the supplementary release gate. Reject the same pair if the gate is a fallback. A missing or failed required gate holds release until the release owner repairs and reruns it. |
+| Implemented RFC or passing feature | Require passing tests of the right kinds for each active row, even for a passing feature of a Proposed RFC. Retain applicable gates. A fallback or failing feature cannot clear a missing-test failure. The owner restores proof or corrects the status and reruns both checks. |
+| Partial or full replacement | Trace all active survivors, including every split target. Retire declarations only for fully displaced obligations. Reject stale references, remap each active clause and rerun. |
+| Invalid input | Reject missing or repeated scope numbers, unknown or out-of-scope IDs, duplicate declarations, missing fields, unknown kinds or probes and unresolved workflow jobs, reviews or gates. Identify the entry and reason. The owner repairs the reference, list or file and repeats validation. |
+
+The [initial scope][hen] covers 0005, 0007, 0014, 0015, 0017 to 0020 and
+0023. Retain 0023 despite its omission from #273 and the older branch.
+At `c53166dc`, only Codex has a harness file. The coverage file and
+RFC-0018 to 0020 are absent.
+
+1. Show pending enrollment separately. Under #201, introduce each
+   missing RFC with its harness file, checks and scope entry.
+2. Reject a missing file named in the effective list. The owner restores
+   it or corrects the list, records any remaining gap and retests.
+3. Add one RFC at a time with the checks or failing features its
+   untested Accepted requirements need. At release review the session
+   commander checks every Accepted and Implemented RFC against the list,
+   holds v0.1 for omissions and repeats the review after restoring them.
+
 ### Shared harness and hook engineering
 
 - **v0.0.** [#354][354] owns the shared architecture, both context hooks
   for all four harnesses, the dedicated writer, generation, inventory,
   native integration and independent trials. Use the approved
-  [allocations](../engineering/357-baseline.md#hook-allocations). Verify
-  availability before registration. #355 owns field parity and native
-  effects. Confirm each sender separately, including #190’s Claude Code
-  event capture. Recheck sign-in separately. The latest #151 probe
-  failure concerns ingest guidance.
+  [allocations](../engineering/357-baseline.md#hook-allocations) in the
+  [register][ranges]. Recheck availability before defining rows. #355
+  owns field parity and native effects. Confirm each sender, including
+  #190’s Claude Code event capture. Recheck sign-in separately. The #151
+  probe at `257a7795` failed on ingest guidance.
 - **v0.0.** Under #356, restore both `tools/` guides and test presence and
   receipt. Until then, use the root guide and applicable rules. #258
   covers profile growth and #334 covers complete recovery. Keep every
@@ -181,12 +253,97 @@ a dependency or deleting any branch.
   preflight and shared-template slices delivered in #333, #341 and #326
   leave separate work outstanding. Preserve the previous RFC-0016 refs
   until all material, beyond a matching tree alone, is accounted for.
-- The seven open PRs at the snapshot were separate work. #293 covers
-  desktop folder intake (`92bef5b8`), #304 renderer ranges (`ebd39f4e`).
-  #320 updates Vite, #351 Biome, #352 Playwright and axe-core, #353
-  GitHub CLI and #359 npm. Refresh overlapping lock and pin files and
-  verify each reviewed head before merging. These PRs are outside this
-  documentation change.
+- At the snapshot, seven PRs were open. #293 covered desktop folder
+  intake (`92bef5b8`), #304 renderer ranges (`ebd39f4e`). #320 updated
+  Vite, #351 Biome, #352 Playwright and axe-core, #353
+  GitHub CLI and #359 npm. The original plan called for refreshing
+  overlapping lock and pin files and verifying each reviewed head before
+  merge. Those PRs were separate from the documentation change.
+
+### Changes after the baseline
+
+All seven PRs open at `21dbd5fc` had merged by `c53166dc`.
+[#293](https://github.com/nobul-tech/viewsesh/pull/293) (`2ffb6410`)
+delivered folder intake. Check #263 and #305 on that code before
+changing dependencies. The worker, runner and live checks remain open
+under #204 and #205.
+[#304](https://github.com/nobul-tech/viewsesh/pull/304) (`9c4c7b42`)
+delivered renderer ranges. [#385][385] tracks its title-only squash
+and v0.0 recovery. The number of active requirements with named tests rose
+from 926 to 937. The feature ledger stayed unchanged between #384
+and `c53166dc`.
+
+The five pin updates reached `main` separately. Recheck the pins and
+lockfile before crediting the gate evidence in #376.
+
+| PR | Squash | Updated pin |
+| --- | --- | --- |
+| #320 | `9527d34e` | Vite 8.3.8 |
+| #351 | `903363c7` | Biome 2.6.8 |
+| #352 | `aac475ef` | Playwright 1.65.1 and axe-core 4.14.1 |
+| #353 | `9029f847` | GitHub CLI 2.108.0 |
+| #359 | `c53166dc` | npm 12.2.3 |
+
+Mission 65ce-12-4’s unmerged `388d2a7b` holds the advisory workflow,
+runner, named REQ-DLV-070 to 075 tests and Anthropic skill evaluation.
+Preserve that work. Reconcile its opt-in switch, separate authorization
+job and configurable model with Proposed RFC-0016 under #236 and #318.
+Recheck the skill against D2882-010 under #343. The tests on that branch
+leave trusted execution unproved (#319).
+
+The [extended maps](../engineering/357-baseline.md#reading-the-extended-maps)
+keep the original observations. Phase 2 checked the following changes
+against those records. Each row credits only the artifacts named here.
+After merge, confirm the receiving revision in the
+[progress log](../progress.md) before crediting downstream work.
+
+| Action IDs | Phase 2 evidence | Still open |
+| --- | --- | --- |
+| A0110–0112, A0143–0144, A1954–1957, A1964 | RFC-0000 v1.2 specifies the acceptance, amendment and trace results above. The older homes point to it. Existing requirement rows and versions remain intact. | Behavioral proof, including the two-round escalation, belongs to #372. |
+| A0114–0117, A0161, A0163–0165 | The writer, RFC rule, generated copies, register and template cover revisions, retags and source links. The environment exception in A0113 was already present. | #178 covers retagging actual external subjects. #354 retains receiver qualification. |
+| A0118–0127, A0138–0139, A0148, A0154, A0158, A0162 | RFC-0000 defines precedence, impact and evidence stages. The replacement map retains all 47 direct RFC links including intermediate targets. This plan and F-GOV-001 track remaining proof. | #357 still needs the checker, rejection cases and independent proof. Hold claims that depend on the eight unknown adoption dates. |
+| A0147, A0157, A1958–1963 | Regeneration keeps all active IDs, lists the untested Accepted rows and refreshes the summary, profile measurements, rule text and both principle copies. | #348 still covers a scanner defect. #383 tracks incomplete profile reports. |
+| A0453, A0813, A0891, A1900 | This plan records the five pin updates, issue dependencies, unmerged advisory work and partial delivery of folder intake. | The owners still need gate evidence (#376), authorized API proof (#319) and host checks (#204, #205). |
+| A1965–1974, A1977, A1979–1980 | The conduct RFC records the limited changes and remaining obligations. The research index, coverage proposal and recovery evidence identify current and earlier sources. | #200, #201 and #354 retain the formal replacements, enrollment and runtime checks. |
+| A1898, A1907, A1975–1976, A1978 | Four failing groups now link the folder-intake tests, which added the first named tests for eleven IDs. F-UI-002 adds renderer examples for previously tested IDs. | #204 and #205 retain live host and end-to-end checks. All prior feature statuses remain unchanged. |
+
+The impact review covered 35 areas. Of 22 actions without requirement
+IDs, 17 await individual requirements for API policy (#343) or
+inventory (#354). Five document a historical or user-specific limit.
+Some Proposed rows have no feature pending acceptance. Follow the
+specific owner and repair in [the action record][actions]. Recheck
+every path, including empty cells and new work, before reporting closure.
+
+Use the [recovered proposals][recovery] and [seven rulings][rulings]
+for #201 and #275. Keep all three tips in place. Reconcile each
+receiving revision with its reviewed source and earlier tests. Phase 7
+owns shared obligations and Phase 9 the native ones. The extra pending
+replacement of REQ-HRN-202 by 161 would change deny examples, matchers
+and handling of an unsupported form. Keep the Accepted checks pending
+adoption. Include that pair in Phase 11’s transfer review.
+
+Under #361, Phase 6 should narrow the open-ended allocation in
+[Proposed RFC-0006](../../rfcs/0006-exports-and-bates-numbering.md#productions)
+to REQ-EXP-100 through 199. RFC-0009 owns 200 through 299. The
+[register][ranges] already separates the two. No definition overlaps.
+
+Under #201, Phase 7 should correct
+[RFC-0014’s range description](../../rfcs/0014-harness-evaluation.md#requirements).
+Include REQ-HRN-310 and keep 153 through 169 reserved for recovery.
+Verify the relevant #176 prerequisites and remaining numbers before
+allocating installation and heartbeat checks.
+
+[#386](https://github.com/nobul-tech/viewsesh/issues/386) tracks the
+v0.1 release tool’s `assets` map and the updater’s `files` array. Phase 4
+and Phase 6 share the manifest contract. Verify the same signed bytes
+through both paths before claiming compatibility.
+
+[#387](https://github.com/nobul-tech/viewsesh/issues/387) covers an
+offline v0.0 test with a read-only token on a same-repository PR.
+At `c53166dc`, the [`red-first` job][red-first] passes no token to its
+test step. Without granting additional access, Phase 3 should verify that a
+read-only token produces no comment request and preserves the full
+summary (REQ-BLD-128).
 
 ## Delegation and verification
 
@@ -230,10 +387,21 @@ only for the behavior it checks.
 
 [357]: https://github.com/nobul-tech/viewsesh/issues/357
 [195]: https://github.com/nobul-tech/viewsesh/issues/195
+[201]: https://github.com/nobul-tech/viewsesh/issues/201
+[273]: https://github.com/nobul-tech/viewsesh/issues/273
 [354]: https://github.com/nobul-tech/viewsesh/issues/354
+[385]: https://github.com/nobul-tech/viewsesh/issues/385
+[red-first]: ../../.github/workflows/pr.yml
 [queue]: https://github.com/nobul-tech/viewsesh/issues
 [base]: https://github.com/nobul-tech/viewsesh/commit/21dbd5fcace2dd241158a8dbe2e61ba8bdf00630d4419e23d1326e051b461cd6
 [baseline]: ../engineering/357-baseline.md
 [plans]: ../../rfcs/0015-agentic-development.md#work-queue-progress-citations-and-plans
-[tags]: ../../rfcs/0000-rfc-process.md#proof-tags
+[rfc0]: ../../rfcs/0000-rfc-process.md
+[records]: ../../rfcs/0000-rfc-process.md#source-records
+[tests]: ../../rfcs/0000-rfc-process.md#test-plan
+[ranges]: ../../rfcs/README.md#requirement-id-ranges
+[actions]: ../engineering/357-artifacts.csv
+[hen]: ../../rfcs/0017-harness-engineering.md#coverage-check
+[recovery]: ../../rfcs/README.md#harness-recovery-for-201
+[rulings]: ../../rfcs/README.md#rulings-awaiting-review
 [delivery]: ../../AGENTS.md#process-for-every-task

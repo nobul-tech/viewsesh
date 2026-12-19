@@ -2,57 +2,81 @@
 
 - Status: Proposed
 - Created: YYYY-MM-DD
-- Authors:
+- Authors: Mission and author
 - Supersedes:
 - Superseded by:
 
+Versions:
+
+- v1.0 (YYYY-MM-DD, mission name) states the first proposal and target.
+
 ## Summary
 
-One paragraph: what changes and why.
+Use this template for a numbered RFC. Summarize the change and its
+purpose in one paragraph.
+
+Match the number, title and status in the [index](README.md). Follow
+[Lifecycle](0000-rfc-process.md#lifecycle) for status and supersession.
+Keep the header order for the [reader](0036-rfc-reader.md) and
+[summary generator](0005-agent-harness.md#rfc-summary). Add each dated
+version above earlier entries, naming the mission and changes.
 
 ## Motivation
 
-The problem, with evidence. Link the decisions it builds on
-([docs/decisions.md](../docs/decisions.md)).
+Describe the problem, evidence, scope and intended users. Cite the
+governing [decisions](../docs/decisions.md).
 
 ## Requirements
 
-EARS patterns and area codes: [RFC-0000](0000-rfc-process.md#requirements).
+Reserve [IDs](README.md#requirement-id-ranges). Replace the example with
+one testable [EARS](0000-rfc-process.md#requirements) sentence per ID.
+Give each planned change a target version. State applicable invariants,
+prohibited outcomes, edge cases and tie-breaking rules. For each failure,
+specify the recovery action or cite its exact rule.
 
-Each requirement states, where applicable: invariants, what must not happen,
-edge cases, tie-breaking and error handling. Tag it `[example]` or
-`[property]`, and add `[environment]` beside that tag when its subject runs
-outside the test process; each tag names the kind of test that proves it
-([RFC-0000, "Proof tags"](0000-rfc-process.md#proof-tags)).
+End each requirement with `[example]` or `[property]`. Add `[environment]`
+beside it for subjects outside the test process. See
+[Proof tags](0000-rfc-process.md#proof-tags).
 
-| ID | Requirement (EARS) |
-| --- | --- |
-| REQ-AREA-001 | When ..., viewsesh shall ... [example] |
+| ID | Requirement (EARS) | Target |
+| --- | --- | --- |
+| REQ-AREA-001 | When a reader selects a record, the viewer shall display its source line number. [example] | v0.1 |
 
 ## Design
 
-How it works. Only what a reviewer needs to judge the requirements.
+Describe inputs, behavior and exceptions. Identify the diagnostic,
+owner and retest for each failure.
+
+For [amendments](0000-rfc-process.md#amendments), link replaced and
+surviving obligations in the
+[source records](0000-rfc-process.md#source-records) and trace their
+[impact](0000-rfc-process.md#impact) through features to artifacts.
 
 ## Alternatives
 
-Options rejected, one line each with the reason.
+Give each rejected option and its reason in one line.
 
 ## Security and privacy
 
-Effects on untrusted input, stored data, provenance and network use.
+Identify untrusted input, stored data, provenance and network effects.
+Name the controls and residual risks.
 
 ## Test plan
 
-Which test layers prove which requirements (see
-[test strategy](../docs/engineering/agentic-development.md#d-test-strategy-tests-are-the-oracle)).
+Map each requirement ID to a feature, test tier, proof type, input,
+expected outcome and negative control. Identify the actual environment
+where applicable. Link open issues for missing proof.
 
 ## Unresolved questions
 
-Each with a suggested answer.
+List each question as a `-` bullet, followed by its owner and suggested
+resolution. Record remaining design blockers here and follow
+[Writing and review](0000-rfc-process.md#writing-and-review).
 
 ## Sources
 
-End with an entry for each source cited as `(S<n>)`. Assign IDs unique
-within the RFC. Use the fields for each source type and follow the quote,
-permalink and public archive rules in
-[RFC-0021](0021-developer-experience-and-releases.md#sources-standard).
+Replace these instructions with entries for the `(S<n>)` citations.
+Use unique IDs within the file and retain them across amendments. Follow
+[RFC-0021](0021-developer-experience-and-releases.md#sources-standard)
+for source fields, quotation limits, permalinks, indexing, private
+evidence and public archives.

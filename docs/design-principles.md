@@ -5,9 +5,12 @@ Apply these principles to every viewsesh change (D7141-048). See
 requirements and [AGENTS.md](../AGENTS.md) for the process. Personal
 style defaults stay in user instructions. Resolve conflicts under P19.
 
-v1.56 (2026-12-19, mission 560b-1-phase-one-baseline) reconciles
-provenance, proof, delivery and context under Df9cf-001 through Df9cf-062.
-See the [version history](design-principles-history.md) for v1.55 and earlier.
+Trace changes by principle ID and revision (such as `P19@257a7795`) in
+[Replacement records](engineering/357-replacements.csv).
+[Source selectors](engineering/357-endpoints.csv) locate the cited text.
+
+v1.57 (2026-12-19, mission 6105-6-canonical-links) adds source links (#357).
+See [version history](design-principles-history.md) through v1.56.
 
 ## Product
 

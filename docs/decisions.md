@@ -9,6 +9,14 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
+To trace a decision in [Replacement records](engineering/357-replacements.csv),
+match its exact ID in `From` or `To` for direct links and in `Decision IDs`
+for context. If all three searches are empty, the file records no relationship
+for that decision. Check `Effect` and both scope fields for each match.
+Use [Source selectors](engineering/357-endpoints.csv) to find each cited clause.
+
+v1.64 (2026-12-19, mission 6105-6-canonical-links) adds both links for #357.
+
 v1.63 (2026-12-19, mission 560b-1-phase-one-baseline) records Df9cf-001
 through Df9cf-062 with their original adoption dates in UTC. Follow the
 [baseline](engineering/357-baseline.md) for scope and outstanding work.

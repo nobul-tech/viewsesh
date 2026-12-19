@@ -10,6 +10,9 @@
 
 Versions:
 
+- v1.2 (2026-12-19, mission 560b-3-specification-governance) links the
+  consolidated process and allocation register (#195 and #220), separates
+  reservations from defined IDs and identifies pending source checks.
 - v1.1 (2026-12-15, mission 2882-53-rfc21, #173) resolves RFIs 65ce-14-1
   to 8 under [D65ce-056 to D65ce-063](../docs/decisions.md). Aligns the
   watch entry with Forge, keeps beta data separate, drops staged rollouts
@@ -26,22 +29,12 @@ Versions:
 
 ## Summary
 
-This RFC defines viewsesh's developer experience (DX) for the people and
-coding agents who build it: one command, `npm run dev`, that builds the
-desktop app in watch mode and runs it through the same `app://` loading path
-as a release; how development builds differ from general releases; the
-release channels a `release` build can belong to (`stable` in v0.1, release
-candidates as GitHub prereleases, `beta` in v0.2, nightlies only as workflow
-artifacts); and one standard for storing, indexing and citing the sources
-that research notes, tool evaluations and RFCs rely on. It declares the
-requirement area `DEV` (developer experience, development builds and release
-channels), beside the areas of [RFC-0000](0000-rfc-process.md#requirements),
-and takes `REQ-DOC-001` to `049` of RFC-0000's `DOC` area.
-
-Requirements live here; how-to text lives where contributors look for it
-(Design, "Where each thing is defined"). The lifecycle of a change (the
-software development life cycle, the Definition of Done and the delivery
-pipeline) belongs to RFC-0016, which this RFC links to and leaves undefined.
+This RFC specifies `npm run dev` for watch builds through the release
+`app://` loading path and explains how those builds differ from releases.
+It defines stable releases in v0.1, candidates as GitHub prereleases,
+a separate beta in v0.2 and nightlies as workflow artifacts only.
+It also sets the standard for storing, indexing and citing sources in
+research notes, tool evaluations and RFCs.
 
 ## Motivation
 
@@ -73,10 +66,10 @@ versions).
 
 ## Requirements
 
-`REQ-DEV-001` and up are this RFC's own area; `REQ-DOC-001` to `049` are
-reserved for it in [README.md](README.md#requirement-id-ranges) (mission
-65ce-11, PR #153). The Target column gives each requirement's version
-(D717a-005).
+Mission 65ce-11 reserved the `DEV` area from `REQ-DEV-001` onward and
+`REQ-DOC-001` to `049` for this RFC in the
+[register](README.md#requirement-id-ranges) (PR #153, S30). The Target
+column gives each requirement's version (D717a-005).
 
 ### Development loop
 
@@ -341,9 +334,10 @@ suits a tool meant for legal use; it lands before the first general release
 (REQ-DOC-012).
 
 **Checks.** Use TypeScript in `tools/md-lint/` for both link checks
-(D65ce-062). Issue #174 runs the offline check through `npm run check`
-even while #159 tracks the missing `lint:md` step. Issue #225 adds the
-scheduled online check in v0.1. Both use the existing toolchain.
+(D65ce-062). The [feature records](../docs/features.json) track pending
+proof for the v0.0 offline checks (F-DOC-001, #174) and the v0.1 archive,
+citation and scheduled checks (F-DOC-005, #225). The offline check belongs
+in `npm run check` independently of the missing `lint:md` step (#159, S32).
 
 | Check | Requirements | Runs in | Target |
 | --- | --- | --- | --- |
@@ -355,10 +349,10 @@ scheduled online check in v0.1. Both use the existing toolchain.
 | External links, cached and rate-limited | REQ-DOC-010 | a scheduled workflow | v0.1 |
 | `CITATION.cff` keys | REQ-DOC-012 | `npm run check` | v0.1 |
 
-A legacy list in `tools/md-lint/` names every file that predates acceptance.
-REQ-DOC-001 to 006 skip listed files. REQ-DOC-007 covers every note.
-REQ-DOC-009 checks every tracked Markdown file. REQ-DOC-011 applies to new
-text, so existing spike names stay intact (D65ce-060).
+The planned legacy list in `tools/md-lint/` names every file that predates
+acceptance. REQ-DOC-001 to 006 skip listed files. REQ-DOC-007 covers all
+notes and REQ-DOC-009 covers all tracked Markdown. REQ-DOC-011 applies to
+new text, so existing spike names stay intact (D65ce-060).
 Research notes keep their form and take corrections only as `Erratum` and
 `Since` markers (`docs/AGENTS.md`). An RFC or record leaves the list in the
 change that gives it a version adding or changing a source, which brings its
@@ -371,22 +365,25 @@ web text extraction. REQ-DOC-005 adds public archive copies in v0.1.
 
 ### Relationship to other RFCs
 
-- [RFC-0000](0000-rfc-process.md): owns the `DOC` area; this RFC declares
-  `DEV` beside it.
+- [RFC-0000](0000-rfc-process.md#requirements) defines the process.
+  The [reservation history](README.md#reservation-history) records which
+  ranges returned to their owning RFCs after mission 65ce-14.
 - [RFC-0001](0001-architecture.md): REQ-SEC-003, 004 and 006 bind the
   development build unchanged; REQ-STO-003 gives it its library.
 - [RFC-0008](0008-repository-build-release.md): toolchain, script contract,
   build identity, the release workflow, release-please and signing. The
   mechanisms of REQ-DEV-007, 020, 021 and 023 live in its workflows and
-  `tools/ci`; its amendments take `REQ-BLD-140` to `159`.
+  `tools/ci`. PR #332 defined REQ-BLD-140 and 141 (S31) within the earlier
+  reservation of 140 to 159 (S30).
 - [RFC-0010](0010-updates.md): the feed, REQ-SEC-305's precedence and the
-  separate v0.2 beta. Its release-channel amendments use the range
-  `REQ-UPD-020` to `029`.
+  separate v0.2 beta. PR #332 defined REQ-UPD-020 (S31) within the earlier
+  reservation of 020 to 029 (S30).
 - [RFC-0012](0012-search.md): keeps its spike names `S1` to `S8`
   (REQ-DOC-011).
 - [RFC-0015](0015-agentic-development.md): the binding agentic process;
   `npm run check` before every push.
-- RFC-0016 (mission 65ce-12): the change lifecycle and its terms.
+- Proposed [RFC-0016](0016-change-delivery-lifecycle.md#lifecycle-and-terms)
+  covers the change lifecycle and its terms (mission 65ce-12).
 
 ### Companion changes
 
@@ -531,8 +528,8 @@ set the acceptance condition for 65ce-14-8 under D7141-071.
 - S5: CLI; Electron Forge; <https://www.electronforge.io/cli>; no version
   shown; read 2026-12-13 in a real browser.
 - S6: Building for Production ("Rebuild on Files Changes"); Vite;
-  <https://vite.dev/guide/build>; documentation v8.4.2 (viewsesh pins
-  8.3.7); read 2026-12-13 in a real browser.
+  <https://vite.dev/guide/build>; documentation v8.4.2 (viewsesh pinned
+  8.3.7 at the revision in S27); read 2026-12-13 in a real browser.
 - S7: Server Options; Vite; <https://vite.dev/config/server-options>;
   documentation v8.4.2; read 2026-12-13 in a real browser.
 - S8: Security; Electron;
@@ -599,3 +596,8 @@ set the acceptance condition for 65ce-14-8 under D7141-071.
   v17.11.2. Read the source text through the web on 2026-12-15.
 - S29: Google, [release-please prerelease strategy](https://github.com/googleapis/release-please/blob/v17.11.2/src/versioning-strategies/prerelease.ts#L226-L234),
   v17.11.2. Read the source text through the web on 2026-12-15.
+- S30: `rfcs/README.md` at `aca02cdb` and `c53166dc`, Requirement ID ranges.
+- S31: `rfcs/0008-repository-build-release.md` and `rfcs/0010-updates.md`
+  at `f8e85e2b`, PR #332.
+- S32: `docs/features.json` and `package.json` at `c53166dc`, F-DOC-001,
+  F-DOC-005 and the `check` script.

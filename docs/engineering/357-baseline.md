@@ -5,11 +5,77 @@ This review covers the whole repository at [21dbd5fc][base] on
 [principles](../design-principles.md), [RFC index](../../rfcs/README.md),
 [features](../features.json) and [test associations](../traceability.md).
 Use the [plan](../plans/357-rfc-consolidation.md) for ownership and handoff.
-The sources retain their authority. [#357][357] remains open for links
-at the canonical sources, a checked index and proof of its correctness.
+The sources retain their authority. [#357][357] remains open for missing
+evidence, a checked index and independent verification.
+
+v1.1 (2026-12-19, mission 560b-3-specification-governance) adds a
+[guide to the extended maps](#reading-the-extended-maps). From
+[How to trace a clause](#how-to-trace-a-clause) onward, the text preserves
+the review in [#384](https://github.com/nobul-tech/viewsesh/pull/384)
+(`b3f705b9`), including RFC-0008’s amendments and the hook allocations
+that were unregistered then.
 
 v1.0 (2026-12-19, mission 560b-1-phase-one-baseline) covers the 21 RFCs
 through [#360][360] and the feature corrections in this change.
+
+## Reading the extended maps
+
+[RFC-0000](../../rfcs/0000-rfc-process.md#source-records) defines the
+contract. The [register](../../rfcs/README.md#requirement-id-ranges)
+holds the current reservations. The four maps retain the original cells
+from #384. Use the added rows and columns to trace changes in
+either direction.
+
+1. Read `Relationship IDs` in the [decision map](357-decisions.csv).
+   The list covers the group. Match the individual decision against
+   `Decision IDs` in [replacement records](357-replacements.csv).
+   A decision can govern a change without being either endpoint.
+   Check `Effect`, both scope fields and `Authority exceptions`
+   alongside the earlier classification. Resolve `From` and each `To` in the
+   [source selectors](357-endpoints.csv). Selectors may reference
+   historical revisions or unmerged proposals. Only adopted changes
+   can displace the prior meaning.
+2. Find the relationship ID in the
+   [artifact actions](357-artifacts.csv). Read the requirement and
+   feature IDs for that action with its exact path and member. Check
+   actual membership in [features](../features.json). The
+   [area map](357-impact.csv) and [requirement map](357-requirements.csv)
+   list related `Action IDs`. For a shared path, check every matching
+   action and follow each relationship back to its sources.
+3. Read the action status at `c53166dc` unless the record dates that
+   status separately. In `Evidence`, resolve each file path and line
+   number at `c53166dc` unless the citation explicitly ties that path to
+   another revision. A historical PR in the same field leaves this
+   default unchanged. For example, A1055 cites #109 and A1072 cites #140,
+   but both give line numbers at `c53166dc`.
+4. Check later [delivery evidence](../plans/357-rfc-consolidation.md#changes-after-the-baseline)
+   before acting. If the requirement map’s `Action IDs` cell is blank,
+   check `No action reason`. For any missing link, name the owner, issue
+   and repair. Keep the gap open until the owner verifies the repair.
+
+For example, R107 connects D65ce-078 to Df9cf-049. A1831 plans a successor
+to RFC-0003’s REQ-ING-021 in F-ING-001. A1836 calls for a conformance test
+that reopens the library to compare stored records. A1851 tracks the
+proposed update to [#252][252] on library handling and corrective versions.
+R214 and R215 have four and three direct signing successors respectively.
+R200 and R201 trace REQ-BLD-087 through REQ-BLD-130 to REQ-BLD-194.
+
+The [requirement map](357-requirements.csv) counts IDs with named tests
+using the tests at `c53166dc` and the corrected Phase 2 feature lists.
+[RFC-0000 v1.2](../../rfcs/0000-rfc-process.md#governance-for-v00) added
+REQ-GOV-001 to 015 after `c53166dc`, so its two earlier counts are blank.
+F-GOV-001 remains failing. The `Untested active Accepted IDs` column and
+the [trace report](../traceability.md#untested-accepted-rfc-requirements)
+list the same 601 IDs. Of 937 active IDs with named tests, 936 have a
+test in a file their feature lists. REQ-PRV-017 still needs a test that
+compares each adapter’s field catalog with the research catalog.
+
+Of 421 relationship records, 42 mark superseded RFC rows, with 47
+direct links. The [42 recovered proposals](201-recovery.csv) remain
+separate. Dates of adoption remain unknown for REQ-BLD-117,
+REQ-HRN-054, 055, 056, 254, 256 and 257, and REQ-SEC-316. Their selectors
+identify the public evidence, RFC owner and repair under #357. Hold
+precedence claims that depend on those dates.
 
 ## How to trace a clause
 

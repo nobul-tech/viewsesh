@@ -1,0 +1,586 @@
+ID,File,Member,Revision,Adopted UTC,Authority,Public evidence
+D2432-001,docs/decisions.md,D2432-001,b3f705b9,Date,By,Source
+D2432-002,docs/decisions.md,D2432-002,b3f705b9,Date,By,Source
+D2432-003,docs/decisions.md,D2432-003,b3f705b9,Date,By,Source
+D2432-004,docs/decisions.md,D2432-004,b3f705b9,Date,By,Source
+D2432-005,docs/decisions.md,D2432-005,b3f705b9,Date,By,Source
+D2432-006,docs/decisions.md,D2432-006,b3f705b9,Date,By,Source
+D2432-007,docs/decisions.md,D2432-007,b3f705b9,Date,By,Source
+D2432-008,docs/decisions.md,D2432-008,b3f705b9,Date,By,Source
+D2432-009,docs/decisions.md,D2432-009,b3f705b9,Date,By,Source
+D2432-010,docs/decisions.md,D2432-010,b3f705b9,Date,By,Source
+D2882-001,docs/decisions.md,D2882-001,b3f705b9,Date,By,Source
+D2882-002,docs/decisions.md,D2882-002,b3f705b9,Date,By,Source
+D2882-003,docs/decisions.md,D2882-003,b3f705b9,Date,By,Source
+D2882-004,docs/decisions.md,D2882-004,b3f705b9,Date,By,Source
+D2882-005,docs/decisions.md,D2882-005,b3f705b9,Date,By,Source
+D2882-006,docs/decisions.md,D2882-006,b3f705b9,Date,By,Source
+D2882-007,docs/decisions.md,D2882-007,b3f705b9,Date,By,Source
+D2882-008,docs/decisions.md,D2882-008,b3f705b9,Date,By,Source
+D2882-009,docs/decisions.md,D2882-009,b3f705b9,Date,By,Source
+D2882-010,docs/decisions.md,D2882-010,b3f705b9,Date,By,Source
+D2882-011,docs/decisions.md,D2882-011,b3f705b9,Date,By,Source
+D2882-012,docs/decisions.md,D2882-012,b3f705b9,Date,By,Source
+D2882-013,docs/decisions.md,D2882-013,b3f705b9,Date,By,Source
+D2882-014,docs/decisions.md,D2882-014,b3f705b9,Date,By,Source
+D2882-015,docs/decisions.md,D2882-015,b3f705b9,Date,By,Source
+D2882-016,docs/decisions.md,D2882-016,b3f705b9,Date,By,Source
+D2882-017,docs/decisions.md,D2882-017,b3f705b9,Date,By,Source
+D2882-018,docs/decisions.md,D2882-018,b3f705b9,Date,By,Source
+D2882-019,docs/decisions.md,D2882-019,b3f705b9,Date,By,Source
+D2882-020,docs/decisions.md,D2882-020,b3f705b9,Date,By,Source
+D2882-021,docs/decisions.md,D2882-021,b3f705b9,Date,By,Source
+D2882-022,docs/decisions.md,D2882-022,b3f705b9,Date,By,Source
+D2882-023,docs/decisions.md,D2882-023,b3f705b9,Date,By,Source
+D2882-024,docs/decisions.md,D2882-024,b3f705b9,Date,By,Source
+D2882-025,docs/decisions.md,D2882-025,b3f705b9,Date,By,Source
+D2882-026,docs/decisions.md,D2882-026,b3f705b9,Date,By,Source
+D2882-027,docs/decisions.md,D2882-027,b3f705b9,Date,By,Source
+D2882-028,docs/decisions.md,D2882-028,b3f705b9,Date,By,Source
+D2882-029,docs/decisions.md,D2882-029,b3f705b9,Date,By,Source
+D2882-030,docs/decisions.md,D2882-030,b3f705b9,Date,By,Source
+D2882-031,docs/decisions.md,D2882-031,b3f705b9,Date,By,Source
+D2882-032,docs/decisions.md,D2882-032,b3f705b9,Date,By,Source
+D2882-033,docs/decisions.md,D2882-033,b3f705b9,Date,By,Source
+D2882-034,docs/decisions.md,D2882-034,b3f705b9,Date,By,Source
+D2882-035,docs/decisions.md,D2882-035,b3f705b9,Date,By,Source
+D2882-036,docs/decisions.md,D2882-036,b3f705b9,Date,By,Source
+D2882-037,docs/decisions.md,D2882-037,b3f705b9,Date,By,Source
+D2882-038,docs/decisions.md,D2882-038,b3f705b9,Date,By,Source
+D2882-039,docs/decisions.md,D2882-039,b3f705b9,Date,By,Source
+D2882-040,docs/decisions.md,D2882-040,b3f705b9,Date,By,Source
+D2882-041,docs/decisions.md,D2882-041,b3f705b9,Date,By,Source
+D2882-042,docs/decisions.md,D2882-042,b3f705b9,Date,By,Source
+D2882-043,docs/decisions.md,D2882-043,b3f705b9,Date,By,Source
+D2882-044,docs/decisions.md,D2882-044,b3f705b9,Date,By,Source
+D40ff-001,docs/decisions.md,D40ff-001,b3f705b9,Date,By,Source
+D40ff-002,docs/decisions.md,D40ff-002,b3f705b9,Date,By,Source
+D40ff-003,docs/decisions.md,D40ff-003,b3f705b9,Date,By,Source
+D40ff-004,docs/decisions.md,D40ff-004,b3f705b9,Date,By,Source
+D40ff-005,docs/decisions.md,D40ff-005,b3f705b9,Date,By,Source
+D40ff-006,docs/decisions.md,D40ff-006,b3f705b9,Date,By,Source
+D40ff-007,docs/decisions.md,D40ff-007,b3f705b9,Date,By,Source
+D40ff-008,docs/decisions.md,D40ff-008,b3f705b9,Date,By,Source
+D40ff-009,docs/decisions.md,D40ff-009,b3f705b9,Date,By,Source
+D40ff-010,docs/decisions.md,D40ff-010,b3f705b9,Date,By,Source
+D40ff-011,docs/decisions.md,D40ff-011,b3f705b9,Date,By,Source
+D65ce-001,docs/decisions.md,D65ce-001,b3f705b9,Date,By,Source
+D65ce-002,docs/decisions.md,D65ce-002,b3f705b9,Date,By,Source
+D65ce-003,docs/decisions.md,D65ce-003,b3f705b9,Date,By,Source
+D65ce-004,docs/decisions.md,D65ce-004,b3f705b9,Date,By,Source
+D65ce-005,docs/decisions.md,D65ce-005,b3f705b9,Date,By,Source
+D65ce-006,docs/decisions.md,D65ce-006,b3f705b9,Date,By,Source
+D65ce-007,docs/decisions.md,D65ce-007,b3f705b9,Date,By,Source
+D65ce-008,docs/decisions.md,D65ce-008,b3f705b9,Date,By,Source
+D65ce-009,docs/decisions.md,D65ce-009,b3f705b9,Date,By,Source
+D65ce-010,docs/decisions.md,D65ce-010,b3f705b9,Date,By,Source
+D65ce-011,docs/decisions.md,D65ce-011,b3f705b9,Date,By,Source
+D65ce-012,docs/decisions.md,D65ce-012,b3f705b9,Date,By,Source
+D65ce-013,docs/decisions.md,D65ce-013,b3f705b9,Date,By,Source
+D65ce-014,docs/decisions.md,D65ce-014,b3f705b9,Date,By,Source
+D65ce-015,docs/decisions.md,D65ce-015,b3f705b9,Date,By,Source
+D65ce-016,docs/decisions.md,D65ce-016,b3f705b9,Date,By,Source
+D65ce-017,docs/decisions.md,D65ce-017,b3f705b9,Date,By,Source
+D65ce-018,docs/decisions.md,D65ce-018,b3f705b9,Date,By,Source
+D65ce-019,docs/decisions.md,D65ce-019,b3f705b9,Date,By,Source
+D65ce-020,docs/decisions.md,D65ce-020,b3f705b9,Date,By,Source
+D65ce-021,docs/decisions.md,D65ce-021,b3f705b9,Date,By,Source
+D65ce-022,docs/decisions.md,D65ce-022,b3f705b9,Date,By,Source
+D65ce-023,docs/decisions.md,D65ce-023,b3f705b9,Date,By,Source
+D65ce-024,docs/decisions.md,D65ce-024,b3f705b9,Date,By,Source
+D65ce-025,docs/decisions.md,D65ce-025,b3f705b9,Date,By,Source
+D65ce-026,docs/decisions.md,D65ce-026,b3f705b9,Date,By,Source
+D65ce-027,docs/decisions.md,D65ce-027,b3f705b9,Date,By,Source
+D65ce-028,docs/decisions.md,D65ce-028,b3f705b9,Date,By,Source
+D65ce-029,docs/decisions.md,D65ce-029,b3f705b9,Date,By,Source
+D65ce-030,docs/decisions.md,D65ce-030,b3f705b9,Date,By,Source
+D65ce-031,docs/decisions.md,D65ce-031,b3f705b9,Date,By,Source
+D65ce-032,docs/decisions.md,D65ce-032,b3f705b9,Date,By,Source
+D65ce-034,docs/decisions.md,D65ce-034,b3f705b9,Date,By,Source
+D65ce-035,docs/decisions.md,D65ce-035,b3f705b9,Date,By,Source
+D65ce-036,docs/decisions.md,D65ce-036,b3f705b9,Date,By,Source
+D65ce-037,docs/decisions.md,D65ce-037,b3f705b9,Date,By,Source
+D65ce-038,docs/decisions.md,D65ce-038,b3f705b9,Date,By,Source
+D65ce-039,docs/decisions.md,D65ce-039,b3f705b9,Date,By,Source
+D65ce-040,docs/decisions.md,D65ce-040,b3f705b9,Date,By,Source
+D65ce-042,docs/decisions.md,D65ce-042,b3f705b9,Date,By,Source
+D65ce-043,docs/decisions.md,D65ce-043,b3f705b9,Date,By,Source
+D65ce-044,docs/decisions.md,D65ce-044,b3f705b9,Date,By,Source
+D65ce-045,docs/decisions.md,D65ce-045,b3f705b9,Date,By,Source
+D65ce-046,docs/decisions.md,D65ce-046,b3f705b9,Date,By,Source
+D65ce-047,docs/decisions.md,D65ce-047,b3f705b9,Date,By,Source
+D65ce-048,docs/decisions.md,D65ce-048,b3f705b9,Date,By,Source
+D65ce-049,docs/decisions.md,D65ce-049,b3f705b9,Date,By,Source
+D65ce-052,docs/decisions.md,D65ce-052,b3f705b9,Date,By,Source
+D65ce-054,docs/decisions.md,D65ce-054,b3f705b9,Date,By,Source
+D65ce-055,docs/decisions.md,D65ce-055,b3f705b9,Date,By,Source
+D65ce-058,docs/decisions.md,D65ce-058,b3f705b9,Date,By,Source
+D65ce-059,docs/decisions.md,D65ce-059,b3f705b9,Date,By,Source
+D65ce-064,docs/decisions.md,D65ce-064,b3f705b9,Date,By,Source
+D65ce-066,docs/decisions.md,D65ce-066,b3f705b9,Date,By,Source
+D65ce-069,docs/decisions.md,D65ce-069,b3f705b9,Date,By,Source
+D65ce-072,docs/decisions.md,D65ce-072,b3f705b9,Date,By,Source
+D65ce-073,docs/decisions.md,D65ce-073,b3f705b9,Date,By,Source
+D65ce-075,docs/decisions.md,D65ce-075,b3f705b9,Date,By,Source
+D65ce-076,docs/decisions.md,D65ce-076,b3f705b9,Date,By,Source
+D65ce-077,docs/decisions.md,D65ce-077,b3f705b9,Date,By,Source
+D65ce-078,docs/decisions.md,D65ce-078,b3f705b9,Date,By,Source
+D65ce-079,docs/decisions.md,D65ce-079,b3f705b9,Date,By,Source
+D7141-004,docs/decisions.md,D7141-004,b3f705b9,Date,By,Source
+D7141-005,docs/decisions.md,D7141-005,b3f705b9,Date,By,Source
+D7141-006,docs/decisions.md,D7141-006,b3f705b9,Date,By,Source
+D7141-010,docs/decisions.md,D7141-010,b3f705b9,Date,By,Source
+D7141-012,docs/decisions.md,D7141-012,b3f705b9,Date,By,Source
+D7141-013,docs/decisions.md,D7141-013,b3f705b9,Date,By,Source
+D7141-015,docs/decisions.md,D7141-015,b3f705b9,Date,By,Source
+D7141-016,docs/decisions.md,D7141-016,b3f705b9,Date,By,Source
+D7141-017,docs/decisions.md,D7141-017,b3f705b9,Date,By,Source
+D7141-018,docs/decisions.md,D7141-018,b3f705b9,Date,By,Source
+D7141-019,docs/decisions.md,D7141-019,b3f705b9,Date,By,Source
+D7141-021,docs/decisions.md,D7141-021,b3f705b9,Date,By,Source
+D7141-022,docs/decisions.md,D7141-022,b3f705b9,Date,By,Source
+D7141-023,docs/decisions.md,D7141-023,b3f705b9,Date,By,Source
+D7141-024,docs/decisions.md,D7141-024,b3f705b9,Date,By,Source
+D7141-025,docs/decisions.md,D7141-025,b3f705b9,Date,By,Source
+D7141-029,docs/decisions.md,D7141-029,b3f705b9,Date,By,Source
+D7141-033,docs/decisions.md,D7141-033,b3f705b9,Date,By,Source
+D7141-035,docs/decisions.md,D7141-035,b3f705b9,Date,By,Source
+D7141-041,docs/decisions.md,D7141-041,b3f705b9,Date,By,Source
+D7141-043,docs/decisions.md,D7141-043,b3f705b9,Date,By,Source
+D7141-047,docs/decisions.md,D7141-047,b3f705b9,Date,By,Source
+D7141-048,docs/decisions.md,D7141-048,b3f705b9,Date,By,Source
+D7141-050,docs/decisions.md,D7141-050,b3f705b9,Date,By,Source
+D7141-053,docs/decisions.md,D7141-053,b3f705b9,Date,By,Source
+D7141-056,docs/decisions.md,D7141-056,b3f705b9,Date,By,Source
+D7141-058,docs/decisions.md,D7141-058,b3f705b9,Date,By,Source
+D7141-059,docs/decisions.md,D7141-059,b3f705b9,Date,By,Source
+D7141-061,docs/decisions.md,D7141-061,b3f705b9,Date,By,Source
+D7141-062,docs/decisions.md,D7141-062,b3f705b9,Date,By,Source
+D7141-064,docs/decisions.md,D7141-064,b3f705b9,Date,By,Source
+D7141-065,docs/decisions.md,D7141-065,b3f705b9,Date,By,Source
+D7141-066,docs/decisions.md,D7141-066,b3f705b9,Date,By,Source
+D7141-070,docs/decisions.md,D7141-070,b3f705b9,Date,By,Source
+D7141-071,docs/decisions.md,D7141-071,b3f705b9,Date,By,Source
+D7141-073,docs/decisions.md,D7141-073,b3f705b9,Date,By,Source
+D7141-074,docs/decisions.md,D7141-074,b3f705b9,Date,By,Source
+D7141-076,docs/decisions.md,D7141-076,b3f705b9,Date,By,Source
+D7141-077,docs/decisions.md,D7141-077,b3f705b9,Date,By,Source
+D7141-079,docs/decisions.md,D7141-079,b3f705b9,Date,By,Source
+D7141-080,docs/decisions.md,D7141-080,b3f705b9,Date,By,Source
+D7141-081,docs/decisions.md,D7141-081,b3f705b9,Date,By,Source
+D7141-083,docs/decisions.md,D7141-083,b3f705b9,Date,By,Source
+D7141-084,docs/decisions.md,D7141-084,b3f705b9,Date,By,Source
+D7141-085,docs/decisions.md,D7141-085,b3f705b9,Date,By,Source
+D7141-086,docs/decisions.md,D7141-086,b3f705b9,Date,By,Source
+D7141-087,docs/decisions.md,D7141-087,b3f705b9,Date,By,Source
+D7141-089,docs/decisions.md,D7141-089,b3f705b9,Date,By,Source
+D7141-090,docs/decisions.md,D7141-090,b3f705b9,Date,By,Source
+D7141-092,docs/decisions.md,D7141-092,b3f705b9,Date,By,Source
+D7141-094,docs/decisions.md,D7141-094,b3f705b9,Date,By,Source
+D7141-095,docs/decisions.md,D7141-095,b3f705b9,Date,By,Source
+D7141-097,docs/decisions.md,D7141-097,b3f705b9,Date,By,Source
+D7141-100,docs/decisions.md,D7141-100,b3f705b9,Date,By,Source
+D7141-101,docs/decisions.md,D7141-101,b3f705b9,Date,By,Source
+D7141-102,docs/decisions.md,D7141-102,b3f705b9,Date,By,Source
+D7141-103,docs/decisions.md,D7141-103,b3f705b9,Date,By,Source
+D7141-104,docs/decisions.md,D7141-104,b3f705b9,Date,By,Source
+D7141-105,docs/decisions.md,D7141-105,b3f705b9,Date,By,Source
+D7141-106,docs/decisions.md,D7141-106,b3f705b9,Date,By,Source
+D7141-107,docs/decisions.md,D7141-107,b3f705b9,Date,By,Source
+D7141-108,docs/decisions.md,D7141-108,b3f705b9,Date,By,Source
+D7141-109,docs/decisions.md,D7141-109,b3f705b9,Date,By,Source
+D7141-110,docs/decisions.md,D7141-110,b3f705b9,Date,By,Source
+D7141-111,docs/decisions.md,D7141-111,b3f705b9,Date,By,Source
+D7141-112,docs/decisions.md,D7141-112,b3f705b9,Date,By,Source
+D7141-113,docs/decisions.md,D7141-113,b3f705b9,Date,By,Source
+D7141-114,docs/decisions.md,D7141-114,b3f705b9,Date,By,Source
+D7141-115,docs/decisions.md,D7141-115,b3f705b9,Date,By,Source
+D7141-116,docs/decisions.md,D7141-116,b3f705b9,Date,By,Source
+D7141-117,docs/decisions.md,D7141-117,b3f705b9,Date,By,Source
+D7141-118,docs/decisions.md,D7141-118,b3f705b9,Date,By,Source
+D7141-119,docs/decisions.md,D7141-119,b3f705b9,Date,By,Source
+D7141-120,docs/decisions.md,D7141-120,b3f705b9,Date,By,Source
+D7141-121,docs/decisions.md,D7141-121,b3f705b9,Date,By,Source
+D7141-122,docs/decisions.md,D7141-122,b3f705b9,Date,By,Source
+D7141-123,docs/decisions.md,D7141-123,b3f705b9,Date,By,Source
+D7141-124,docs/decisions.md,D7141-124,b3f705b9,Date,By,Source
+D7141-125,docs/decisions.md,D7141-125,b3f705b9,Date,By,Source
+D7141-126,docs/decisions.md,D7141-126,b3f705b9,Date,By,Source
+D7141-127,docs/decisions.md,D7141-127,b3f705b9,Date,By,Source
+D7141-128,docs/decisions.md,D7141-128,b3f705b9,Date,By,Source
+D7141-129,docs/decisions.md,D7141-129,b3f705b9,Date,By,Source
+D7141-130,docs/decisions.md,D7141-130,b3f705b9,Date,By,Source
+D7141-131,docs/decisions.md,D7141-131,b3f705b9,Date,By,Source
+D7141-132,docs/decisions.md,D7141-132,b3f705b9,Date,By,Source
+D7141-133,docs/decisions.md,D7141-133,b3f705b9,Date,By,Source
+D7141-134,docs/decisions.md,D7141-134,b3f705b9,Date,By,Source
+D7141-135,docs/decisions.md,D7141-135,b3f705b9,Date,By,Source
+D7141-136,docs/decisions.md,D7141-136,b3f705b9,Date,By,Source
+D7141-138,docs/decisions.md,D7141-138,b3f705b9,Date,By,Source
+D7141-139,docs/decisions.md,D7141-139,b3f705b9,Date,By,Source
+D7141-140,docs/decisions.md,D7141-140,b3f705b9,Date,By,Source
+D7141-141,docs/decisions.md,D7141-141,b3f705b9,Date,By,Source
+D7141-142,docs/decisions.md,D7141-142,b3f705b9,Date,By,Source
+D7141-143,docs/decisions.md,D7141-143,b3f705b9,Date,By,Source
+D7141-144,docs/decisions.md,D7141-144,b3f705b9,Date,By,Source
+D7141-145,docs/decisions.md,D7141-145,b3f705b9,Date,By,Source
+D7141-146,docs/decisions.md,D7141-146,b3f705b9,Date,By,Source
+D7141-147,docs/decisions.md,D7141-147,b3f705b9,Date,By,Source
+D7141-148,docs/decisions.md,D7141-148,b3f705b9,Date,By,Source
+D7141-149,docs/decisions.md,D7141-149,b3f705b9,Date,By,Source
+D7141-150,docs/decisions.md,D7141-150,b3f705b9,Date,By,Source
+D7141-151,docs/decisions.md,D7141-151,b3f705b9,2026-12-09,By,Source. docs/engineering/357-baseline.md records RFI 7141-127 on 9 December at 23:48 UTC. Preserve the log’s 10 December date.
+D7141-152,docs/decisions.md,D7141-152,b3f705b9,2026-12-09,By,Source. docs/engineering/357-baseline.md records RFI 7141-127 on 9 December at 23:48 UTC. Preserve the log’s 10 December date.
+D7141-153,docs/decisions.md,D7141-153,b3f705b9,Date,By,Source
+D7141-154,docs/decisions.md,D7141-154,b3f705b9,Date,By,Source
+D7141-155,docs/decisions.md,D7141-155,b3f705b9,Date,By,Source
+D7141-156,docs/decisions.md,D7141-156,b3f705b9,Date,By,Source
+D7141-157,docs/decisions.md,D7141-157,b3f705b9,Date,By,Source
+D7141-162,docs/decisions.md,D7141-162,b3f705b9,Date,By,Source
+D717a-001,docs/decisions.md,D717a-001,b3f705b9,Date,By,Source
+D717a-002,docs/decisions.md,D717a-002,b3f705b9,Date,By,Source
+D717a-003,docs/decisions.md,D717a-003,b3f705b9,Date,By,Source
+D717a-004,docs/decisions.md,D717a-004,b3f705b9,Date,By,Source
+D717a-005,docs/decisions.md,D717a-005,b3f705b9,Date,By,Source
+D717a-006,docs/decisions.md,D717a-006,b3f705b9,Date,By,Source
+D717a-007,docs/decisions.md,D717a-007,b3f705b9,Date,By,Source
+D717a-011,docs/decisions.md,D717a-011,b3f705b9,Date,By,Source
+D717a-012,docs/decisions.md,D717a-012,b3f705b9,Date,By,Source
+D717a-013,docs/decisions.md,D717a-013,b3f705b9,Date,By,Source
+D717a-014,docs/decisions.md,D717a-014,b3f705b9,Date,By,Source
+D717a-015,docs/decisions.md,D717a-015,b3f705b9,Date,By,Source
+D717a-016,docs/decisions.md,D717a-016,b3f705b9,Date,By,Source
+D717a-017,docs/decisions.md,D717a-017,b3f705b9,Date,By,Source
+D717a-018,docs/decisions.md,D717a-018,b3f705b9,Date,By,Source
+D717a-019,docs/decisions.md,D717a-019,b3f705b9,Date,By,Source
+Df9cf-001,docs/decisions.md,Df9cf-001,b3f705b9,Date,By,Source
+Df9cf-002,docs/decisions.md,Df9cf-002,b3f705b9,Date,By,Source
+Df9cf-006,docs/decisions.md,Df9cf-006,b3f705b9,Date,By,Source
+Df9cf-010,docs/decisions.md,Df9cf-010,b3f705b9,Date,By,Source
+Df9cf-011,docs/decisions.md,Df9cf-011,b3f705b9,Date,By,Source
+Df9cf-015,docs/decisions.md,Df9cf-015,b3f705b9,Date,By,Source
+Df9cf-016,docs/decisions.md,Df9cf-016,b3f705b9,Date,By,Source
+Df9cf-017,docs/decisions.md,Df9cf-017,b3f705b9,Date,By,Source
+Df9cf-019,docs/decisions.md,Df9cf-019,b3f705b9,Date,By,Source
+Df9cf-020,docs/decisions.md,Df9cf-020,b3f705b9,Date,By,Source
+Df9cf-021,docs/decisions.md,Df9cf-021,b3f705b9,Date,By,Source
+Df9cf-022,docs/decisions.md,Df9cf-022,b3f705b9,Date,By,Source
+Df9cf-023,docs/decisions.md,Df9cf-023,b3f705b9,Date,By,Source
+Df9cf-024,docs/decisions.md,Df9cf-024,b3f705b9,Date,By,Source
+Df9cf-025,docs/decisions.md,Df9cf-025,b3f705b9,Date,By,Source
+Df9cf-026,docs/decisions.md,Df9cf-026,b3f705b9,Date,By,Source
+Df9cf-027,docs/decisions.md,Df9cf-027,b3f705b9,Date,By,Source
+Df9cf-028,docs/decisions.md,Df9cf-028,b3f705b9,Date,By,Source
+Df9cf-029,docs/decisions.md,Df9cf-029,b3f705b9,Date,By,Source
+Df9cf-030,docs/decisions.md,Df9cf-030,b3f705b9,Date,By,Source
+Df9cf-031,docs/decisions.md,Df9cf-031,b3f705b9,Date,By,Source
+Df9cf-032,docs/decisions.md,Df9cf-032,b3f705b9,Date,By,Source
+Df9cf-033,docs/decisions.md,Df9cf-033,b3f705b9,Date,By,Source
+Df9cf-034,docs/decisions.md,Df9cf-034,b3f705b9,Date,By,Source
+Df9cf-035,docs/decisions.md,Df9cf-035,b3f705b9,Date,By,Source
+Df9cf-036,docs/decisions.md,Df9cf-036,b3f705b9,Date,By,Source
+Df9cf-037,docs/decisions.md,Df9cf-037,b3f705b9,Date,By,Source
+Df9cf-038,docs/decisions.md,Df9cf-038,b3f705b9,Date,By,Source
+Df9cf-039,docs/decisions.md,Df9cf-039,b3f705b9,Date,By,Source
+Df9cf-041,docs/decisions.md,Df9cf-041,b3f705b9,Date,By,Source
+Df9cf-042,docs/decisions.md,Df9cf-042,b3f705b9,Date,By,Source
+Df9cf-043,docs/decisions.md,Df9cf-043,b3f705b9,Date,By,Source
+Df9cf-044,docs/decisions.md,Df9cf-044,b3f705b9,Date,By,Source
+Df9cf-045,docs/decisions.md,Df9cf-045,b3f705b9,Date,By,Source
+Df9cf-046,docs/decisions.md,Df9cf-046,b3f705b9,Date,By,Source
+Df9cf-047,docs/decisions.md,Df9cf-047,b3f705b9,Date,By,Source
+Df9cf-048,docs/decisions.md,Df9cf-048,b3f705b9,Date,By,Source
+Df9cf-049,docs/decisions.md,Df9cf-049,b3f705b9,Date,By,Source
+Df9cf-050,docs/decisions.md,Df9cf-050,b3f705b9,Date,By,Source
+Df9cf-051,docs/decisions.md,Df9cf-051,b3f705b9,Date,By,Source
+Df9cf-052,docs/decisions.md,Df9cf-052,b3f705b9,Date,By,Source
+Df9cf-053,docs/decisions.md,Df9cf-053,b3f705b9,Date,By,Source
+Df9cf-054,docs/decisions.md,Df9cf-054,b3f705b9,Date,By,Source
+Df9cf-055,docs/decisions.md,Df9cf-055,b3f705b9,Date,By,Source
+Df9cf-056,docs/decisions.md,Df9cf-056,b3f705b9,Date,By,Source
+Df9cf-057,docs/decisions.md,Df9cf-057,b3f705b9,Date,By,Source
+Df9cf-058,docs/decisions.md,Df9cf-058,b3f705b9,Date,By,Source
+Df9cf-059,docs/decisions.md,Df9cf-059,b3f705b9,Date,By,Source
+Df9cf-060,docs/decisions.md,Df9cf-060,b3f705b9,Date,By,Source
+Df9cf-061,docs/decisions.md,Df9cf-061,b3f705b9,Date,By,Source
+Df9cf-062,docs/decisions.md,Df9cf-062,b3f705b9,Date,By,Source
+History.DelegationDeferral,docs/decisions.md,D2882-033 / RFI 2882-6,b3f705b9,2026-12-15,Commander on delegation,D2882-033 identifies the prior deferral and its reversal on 16 December. #342 tracks delivery.
+History.LocalBranch,docs/decisions.md,D65ce-034,b3f705b9,2026-12-13,Commander via D65ce-034,D65ce-034 covers local cleanup only on an exact merged head match. D2882-006 separately governs the superseded RFC-0016 branch.
+History.MaintenanceM1,docs/research/65ce-9-maintenance.md,8.1 Proposals / M1,3ef96d9a,2026-12-13,Commander via D65ce-030,D65ce-030 to D65ce-032. Local classification only under Df9cf-025.
+History.MaintenanceM5,docs/research/65ce-9-maintenance.md,8.1 Proposals / M5,3ef96d9a,2026-12-13,Commander via D65ce-030,D65ce-030 and D65ce-034. RFI 65ce-9-5 delegates timing.
+History.ParentTrigger,docs/engineering/357-replacements.csv,2882 parent launch trigger,b3f705b9,2026-12-16,Commander on the earlier activation set,Historical direction recorded here. D2432-004 identifies the trigger correction in RFI 2882-18. #354 is an earlier issue snapshot. The #357 owner must confirm the earlier scope before any wider use.
+History.ProfileTransition,rfcs/0005-agent-harness.md,Context profiles / Moving to profiles,a71d4b86,2026-12-09,Session commander 7141 interpretation of D7141-151,RFI 7141-127 in docs/engineering/357-baseline.md. RFC-0005 v1.7 records the probe and separate decision steps.
+History.ReferenceMachine,rfcs/0001-architecture.md,Requirements / Reference machine,6a5e3a60,2026-12-09,Session commander 7141 ruling,docs/progress.md #33 and #38. The 9 December 7141 ruling on ade7-1 preceded RFI 7141-126 that day. RFC-0001 v1.15 was Proposed.
+History.SingleFeature,AGENTS.md,Process for every task / One feature per session.,96d35d3b,2026-12-08,"Session commander 7141 practice under D7141-015, review after","The guide and docs/engineering/agentic-development.md record the adopted practice at d505f5d4, the first public revision on 9 December UTC. Df9cf-015 and #67 remove it on 11 December."
+History.SmokeEffort,docs/decisions.md,D2882-027 / medium effort,b3f705b9,2026-12-15,Commander on the smoke trial,D2882-027 records the earlier setting and its replacement for future trials. #216 owns verification of the effective setting.
+History.StagedRollout,rfcs/0010-updates.md,Versions / staged rollouts,cad54375,2026-12-09,RFC-0010 plan under D7141-097,d505f5d4 Versions lists future work. D717a-005 and #77 assign v0.2. D65ce-059 drops it before #332.
+P10@257a7795,docs/design-principles.md,P10,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P10@b3f705b9,docs/design-principles.md,P10,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P11@388d046c,docs/design-principles.md,P11,388d046c,Date,By,v1.49. Use the cited decision rows for the applicable clauses.
+P11@5287e893,docs/design-principles.md,P11,5287e893,Date,By,v1.35. Use the cited decision rows for the applicable clauses.
+P11@9b33cbab,docs/design-principles.md,P11,9b33cbab,Date,By,v1.28. Use the cited decision rows for the applicable clauses.
+P11@e1bb7e0f,docs/design-principles.md,P11,e1bb7e0f,Date,By,v1.34. Use the cited decision rows for the applicable clauses.
+P11@f7587cae,docs/design-principles.md,P11,f7587cae,Date,By,v1.29. Use the cited decision rows for the applicable clauses.
+P12@3f1e7846,docs/design-principles.md,P12,3f1e7846,Date,By,v1.37. Use the cited decision rows for the applicable clauses.
+P12@5287e893,docs/design-principles.md,P12,5287e893,Date,By,v1.35. Use the cited decision rows for the applicable clauses.
+P12@729857be,docs/design-principles.md,P12,729857be,Date,By,v1.36. Use the cited decision rows for the applicable clauses.
+P12@8f4ce509,docs/design-principles.md,P12,8f4ce509,Date,By,v1.46. Use the cited decision rows for the applicable clauses.
+P12@a37efaa5,docs/design-principles.md,P12,a37efaa5,Date,By,v1.54. Use the cited decision rows for the applicable clauses.
+P12@b3f705b9,docs/design-principles.md,P12,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P12@e1bb7e0f,docs/design-principles.md,P12,e1bb7e0f,Date,By,v1.34. Use the cited decision rows for the applicable clauses.
+P12@eb95e393,docs/design-principles.md,P12,eb95e393,Date,By,v1.45. Use the cited decision rows for the applicable clauses.
+P13@257a7795,docs/design-principles.md,P13,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P13@378f07ec,docs/design-principles.md,P13,378f07ec,Date,By,v1.30. Use the cited decision rows for the applicable clauses.
+P13@646dbadd,docs/design-principles.md,P13,646dbadd,Date,By,v1.27. PR #11 commit 646dbaddfa97421dd5c33edfe556534829cac69b281bc55ee4c38f02505e9f7e. Use the cited decision rows for the applicable clauses.
+P13@6e203319,docs/design-principles.md,P13,6e203319,Date,By,v1.26. Use the cited decision rows for the applicable clauses.
+P13@b3f705b9,docs/design-principles.md,P13,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P13@bc2ef530,docs/design-principles.md,P13,bc2ef530,Date,By,v1.39. Use the cited decision rows for the applicable clauses.
+P13@c95c8416,docs/design-principles.md,P13,c95c8416,Date,By,v1.25. PR #10 commit c95c8416369ff822ef75859b75b69f59773011a9d78c665e3d75c143f98a19f1. Use the cited decision rows for the applicable clauses.
+P13@cc577b6b,docs/design-principles.md,P13,cc577b6b,Date,By,v1.31. Use the cited decision rows for the applicable clauses.
+P13@cc5f919f,docs/design-principles.md,P13,cc5f919f,Date,By,v1.38. Use the cited decision rows for the applicable clauses.
+P13@e1bb7e0f,docs/design-principles.md,P13,e1bb7e0f,Date,By,v1.34. Use the cited decision rows for the applicable clauses.
+P13@eb95e393,docs/design-principles.md,P13,eb95e393,Date,By,v1.45. Use the cited decision rows for the applicable clauses.
+P13@f7587cae,docs/design-principles.md,P13,f7587cae,Date,By,v1.29. Use the cited decision rows for the applicable clauses.
+P14@378f07ec,docs/design-principles.md,P14,378f07ec,Date,By,v1.30. Use the cited decision rows for the applicable clauses.
+P14@388d046c,docs/design-principles.md,P14,388d046c,Date,By,v1.49. Use the cited decision rows for the applicable clauses.
+P14@3f1e7846,docs/design-principles.md,P14,3f1e7846,Date,By,v1.37. Use the cited decision rows for the applicable clauses.
+P14@525377ba,docs/design-principles.md,P14,525377ba,Date,By,v1.42. Use the cited decision rows for the applicable clauses.
+P14@5287e893,docs/design-principles.md,P14,5287e893,Date,By,v1.35. Use the cited decision rows for the applicable clauses.
+P14@63098e8c,docs/design-principles.md,P14,63098e8c,Date,By,v1.44. Use the cited decision rows for the applicable clauses.
+P14@729857be,docs/design-principles.md,P14,729857be,Date,By,v1.36. Use the cited decision rows for the applicable clauses.
+P14@85331595,docs/design-principles.md,P14,85331595,Date,By,v1.40. Use the cited decision rows for the applicable clauses.
+P14@8f4ce509,docs/design-principles.md,P14,8f4ce509,Date,By,v1.46. Use the cited decision rows for the applicable clauses.
+P14@9b33cbab,docs/design-principles.md,P14,9b33cbab,Date,By,v1.28. Use the cited decision rows for the applicable clauses.
+P14@a37efaa5,docs/design-principles.md,P14,a37efaa5,Date,By,v1.54. Use the cited decision rows for the applicable clauses.
+P14@a71d4b86,docs/design-principles.md,P14,a71d4b86,Date,By,v1.33. Use the cited decision rows for the applicable clauses.
+P14@b3f705b9,docs/design-principles.md,P14,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P14@bc2ef530,docs/design-principles.md,P14,bc2ef530,Date,By,v1.39. Use the cited decision rows for the applicable clauses.
+P14@cc577b6b,docs/design-principles.md,P14,cc577b6b,Date,By,v1.31. Use the cited decision rows for the applicable clauses.
+P14@e1bb7e0f,docs/design-principles.md,P14,e1bb7e0f,Date,By,v1.34. Use the cited decision rows for the applicable clauses.
+P14@eb95e393,docs/design-principles.md,P14,eb95e393,Date,By,v1.45. Use the cited decision rows for the applicable clauses.
+P14@f7587cae,docs/design-principles.md,P14,f7587cae,Date,By,v1.29. Use the cited decision rows for the applicable clauses.
+P15@8f4ce509,docs/design-principles.md,P15,8f4ce509,Date,By,v1.46. Use the cited decision rows for the applicable clauses.
+P15@b3f705b9,docs/design-principles.md,P15,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P15@eb95e393,docs/design-principles.md,P15,eb95e393,Date,By,v1.45. Use the cited decision rows for the applicable clauses.
+P16@0b9b69de,docs/design-principles.md,P16,0b9b69de,Date,By,v1.43. Use the cited decision rows for the applicable clauses.
+P16@20abfa65,docs/design-principles.md,P16,20abfa65,Date,By,v1.51. Use the cited decision rows for the applicable clauses.
+P16@257a7795,docs/design-principles.md,P16,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P16@295573a7,docs/design-principles.md,P16,295573a7,Date,By,v1.47. Use the cited decision rows for the applicable clauses.
+P16@378f07ec,docs/design-principles.md,P16,378f07ec,Date,By,v1.30. Use the cited decision rows for the applicable clauses.
+P16@388d046c,docs/design-principles.md,P16,388d046c,Date,By,v1.49. Use the cited decision rows for the applicable clauses.
+P16@3f1e7846,docs/design-principles.md,P16,3f1e7846,Date,By,v1.37. Use the cited decision rows for the applicable clauses.
+P16@525377ba,docs/design-principles.md,P16,525377ba,Date,By,v1.42. Use the cited decision rows for the applicable clauses.
+P16@5287e893,docs/design-principles.md,P16,5287e893,Date,By,v1.35. Use the cited decision rows for the applicable clauses.
+P16@537fa566,docs/design-principles.md,P16,537fa566,Date,By,v1.52. PR #338 commit 537fa566a772ec20cab85fb513f85fe3ddc8785ea1c50849de741dce4c18ee5b. Use the cited decision rows for the applicable clauses.
+P16@63098e8c,docs/design-principles.md,P16,63098e8c,Date,By,v1.44. Use the cited decision rows for the applicable clauses.
+P16@700c128c,docs/design-principles.md,P16,700c128c,Date,By,v1.53. Use the cited decision rows for the applicable clauses.
+P16@8f4ce509,docs/design-principles.md,P16,8f4ce509,Date,By,v1.46. Use the cited decision rows for the applicable clauses.
+P16@a37efaa5,docs/design-principles.md,P16,a37efaa5,Date,By,v1.54. Use the cited decision rows for the applicable clauses.
+P16@a71d4b86,docs/design-principles.md,P16,a71d4b86,Date,By,v1.33. Use the cited decision rows for the applicable clauses.
+P16@b3f705b9,docs/design-principles.md,P16,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P16@b43aeb2a,docs/design-principles.md,P16,b43aeb2a,Date,By,v1.48. Use the cited decision rows for the applicable clauses.
+P16@dae33cd2,docs/design-principles.md,P16,dae33cd2,Date,By,v1.50. Use the cited decision rows for the applicable clauses.
+P16@e1bb7e0f,docs/design-principles.md,P16,e1bb7e0f,Date,By,v1.34. Use the cited decision rows for the applicable clauses.
+P16@e3a9fdb7,docs/design-principles.md,P16,e3a9fdb7,Date,By,v1.41. Use the cited decision rows for the applicable clauses.
+P16@eb95e393,docs/design-principles.md,P16,eb95e393,Date,By,v1.45. Use the cited decision rows for the applicable clauses.
+P16@f7587cae,docs/design-principles.md,P16,f7587cae,Date,By,v1.29. Use the cited decision rows for the applicable clauses.
+P17@257a7795,docs/design-principles.md,P17,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P17@3f1e7846,docs/design-principles.md,P17,3f1e7846,Date,By,v1.37. Use the cited decision rows for the applicable clauses.
+P17@729857be,docs/design-principles.md,P17,729857be,Date,By,v1.36. Use the cited decision rows for the applicable clauses.
+P17@b3f705b9,docs/design-principles.md,P17,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P18@1165455b,docs/design-principles.md,P18,1165455b,Date,By,v1.21. Use the cited decision rows for the applicable clauses.
+P18@5287e893,docs/design-principles.md,P18,5287e893,Date,By,v1.35. Use the cited decision rows for the applicable clauses.
+P18@729857be,docs/design-principles.md,P18,729857be,Date,By,v1.36. Use the cited decision rows for the applicable clauses.
+P18@83f2e029,docs/design-principles.md,P18,83f2e029,2026-12-09,Commander via RFI 7141-89,"v1.24. D7141-104, corrected after RFI 83. See docs/progress.md #5."
+P18@854b1a99,docs/design-principles.md,P18,854b1a99,2026-12-09,Commander via RFI 7141-83,v1.23. PR #5 commit 854b1a99a33a0ac30459347a1bcbec58de4a22837f2a5aec4cfb3e84ef62fd9c. Read D7141-104 at this revision before the correction in RFI 89.
+P18@8f4ce509,docs/design-principles.md,P18,8f4ce509,Date,By,v1.46. Use the cited decision rows for the applicable clauses.
+P18@a37efaa5,docs/design-principles.md,P18,a37efaa5,Date,By,v1.54. Use the cited decision rows for the applicable clauses.
+P18@b3f705b9,docs/design-principles.md,P18,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P18@b7ee042f,docs/design-principles.md,P18,b7ee042f,Date,By,v1.22. PR #5 commit b7ee042fc0fddcd69bf1939fd4c3db55f60cd347faa96c02c5119551f48eb645. Use the cited decision rows for the applicable clauses.
+P18@bc2ef530,docs/design-principles.md,P18,bc2ef530,Date,By,v1.39. Use the cited decision rows for the applicable clauses.
+P18@eb95e393,docs/design-principles.md,P18,eb95e393,Date,By,v1.45. Use the cited decision rows for the applicable clauses.
+P19@257a7795,docs/design-principles.md,P19,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P19@5287e893,docs/design-principles.md,P19,5287e893,Date,By,v1.35. Use the cited decision rows for the applicable clauses.
+P19@a37efaa5,docs/design-principles.md,P19,a37efaa5,Date,By,v1.54. Use the cited decision rows for the applicable clauses.
+P19@b3f705b9,docs/design-principles.md,P19,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P19@e1bb7e0f,docs/design-principles.md,P19,e1bb7e0f,Date,By,v1.34. Use the cited decision rows for the applicable clauses.
+P1@6e203319,docs/design-principles.md,P1,6e203319,Date,By,v1.26. Use the cited decision rows for the applicable clauses.
+P1@83f2e029,docs/design-principles.md,P1,83f2e029,Date,By,v1.24. Use the cited decision rows for the applicable clauses.
+P1@85331595,docs/design-principles.md,P1,85331595,Date,By,v1.40. Use the cited decision rows for the applicable clauses.
+P1@c95c8416,docs/design-principles.md,P1,c95c8416,Date,By,v1.25. PR #10 commit c95c8416369ff822ef75859b75b69f59773011a9d78c665e3d75c143f98a19f1. Use the cited decision rows for the applicable clauses.
+P1@cc577b6b,docs/design-principles.md,P1,cc577b6b,Date,By,v1.31. Use the cited decision rows for the applicable clauses.
+P1@e3a9fdb7,docs/design-principles.md,P1,e3a9fdb7,Date,By,v1.41. Use the cited decision rows for the applicable clauses.
+P1@f7587cae,docs/design-principles.md,P1,f7587cae,Date,By,v1.29. Use the cited decision rows for the applicable clauses.
+P20@d505f5d4,docs/design-principles.md,P20,d505f5d4,2026-12-08,Commander via D7141-050,docs/design-principles-history.md v1.3. First public text in v1.20.
+P21@257a7795,docs/design-principles.md,P21,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P21@b3f705b9,docs/design-principles.md,P21,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P21@f7587cae,docs/design-principles.md,P21,f7587cae,Date,By,v1.29. Use the cited decision rows for the applicable clauses.
+P22@257a7795,docs/design-principles.md,P22,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P22@b3f705b9,docs/design-principles.md,P22,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P23@257a7795,docs/design-principles.md,P23,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P23@b3f705b9,docs/design-principles.md,P23,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P24@257a7795,docs/design-principles.md,P24,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P24@b3f705b9,docs/design-principles.md,P24,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P2@257a7795,docs/design-principles.md,P2,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P2@63098e8c,docs/design-principles.md,P2,63098e8c,Date,By,v1.44. Use the cited decision rows for the applicable clauses.
+P2@b3f705b9,docs/design-principles.md,P2,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P2@eb95e393,docs/design-principles.md,P2,eb95e393,Date,By,v1.45. Use the cited decision rows for the applicable clauses.
+P3@646dbadd,docs/design-principles.md,P3,646dbadd,Date,By,v1.27. PR #11 commit 646dbaddfa97421dd5c33edfe556534829cac69b281bc55ee4c38f02505e9f7e. Use the cited decision rows for the applicable clauses.
+P3@6e203319,docs/design-principles.md,P3,6e203319,Date,By,v1.26. Use the cited decision rows for the applicable clauses.
+P3@9b33cbab,docs/design-principles.md,P3,9b33cbab,Date,By,v1.28. Use the cited decision rows for the applicable clauses.
+P4@257a7795,docs/design-principles.md,P4,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P4@498d4b5b,docs/design-principles.md,P4,498d4b5b,Date,By,v1.32. Use the cited decision rows for the applicable clauses.
+P4@6e203319,docs/design-principles.md,P4,6e203319,Date,By,v1.26. Use the cited decision rows for the applicable clauses.
+P4@83f2e029,docs/design-principles.md,P4,83f2e029,Date,By,v1.24. Use the cited decision rows for the applicable clauses.
+P4@b3f705b9,docs/design-principles.md,P4,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P4@c95c8416,docs/design-principles.md,P4,c95c8416,Date,By,v1.25. PR #10 commit c95c8416369ff822ef75859b75b69f59773011a9d78c665e3d75c143f98a19f1. Use the cited decision rows for the applicable clauses.
+P4@cc577b6b,docs/design-principles.md,P4,cc577b6b,Date,By,v1.31. Use the cited decision rows for the applicable clauses.
+P4@d505f5d4,docs/design-principles.md,P4,d505f5d4,2026-12-09,Commander via D7141-061,docs/design-principles-history.md v1.6 update exception. First public text in v1.20.
+P4@e1bb7e0f,docs/design-principles.md,P4,e1bb7e0f,Date,By,v1.34. Use the cited decision rows for the applicable clauses.
+P4@f7587cae,docs/design-principles.md,P4,f7587cae,Date,By,v1.29. Use the cited decision rows for the applicable clauses.
+P5@9b33cbab,docs/design-principles.md,P5,9b33cbab,Date,By,v1.28. Use the cited decision rows for the applicable clauses.
+P5@e3a9fdb7,docs/design-principles.md,P5,e3a9fdb7,Date,By,v1.41. Use the cited decision rows for the applicable clauses.
+P5@f7587cae,docs/design-principles.md,P5,f7587cae,Date,By,v1.29. Use the cited decision rows for the applicable clauses.
+P6@257a7795,docs/design-principles.md,P6,257a7795,Date,By,v1.55. Use the cited decision rows for the applicable clauses.
+P6@b3f705b9,docs/design-principles.md,P6,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P8@388d046c,docs/design-principles.md,P8,388d046c,Date,By,v1.49. Use the cited decision rows for the applicable clauses.
+P8@498d4b5b,docs/design-principles.md,P8,498d4b5b,Date,By,v1.32. Use the cited decision rows for the applicable clauses.
+P8@525377ba,docs/design-principles.md,P8,525377ba,Date,By,v1.42. Use the cited decision rows for the applicable clauses.
+P8@63098e8c,docs/design-principles.md,P8,63098e8c,Date,By,v1.44. Use the cited decision rows for the applicable clauses.
+P8@8f4ce509,docs/design-principles.md,P8,8f4ce509,Date,By,v1.46. Use the cited decision rows for the applicable clauses.
+P8@a37efaa5,docs/design-principles.md,P8,a37efaa5,Date,By,v1.54. Use the cited decision rows for the applicable clauses.
+P8@b3f705b9,docs/design-principles.md,P8,b3f705b9,Date,By,v1.56. Use the cited decision rows for the applicable clauses.
+P8@cc577b6b,docs/design-principles.md,P8,cc577b6b,Date,By,v1.31. Use the cited decision rows for the applicable clauses.
+P8@e3a9fdb7,docs/design-principles.md,P8,e3a9fdb7,Date,By,v1.41. Use the cited decision rows for the applicable clauses.
+P8@eb95e393,docs/design-principles.md,P8,eb95e393,Date,By,v1.45. Use the cited decision rows for the applicable clauses.
+P9@6e203319,docs/design-principles.md,P9,6e203319,Date,By,v1.26. Use the cited decision rows for the applicable clauses.
+P9@c95c8416,docs/design-principles.md,P9,c95c8416,Date,By,v1.25. PR #10 commit c95c8416369ff822ef75859b75b69f59773011a9d78c665e3d75c143f98a19f1. Use the cited decision rows for the applicable clauses.
+P9@f7587cae,docs/design-principles.md,P9,f7587cae,Date,By,v1.29. Use the cited decision rows for the applicable clauses.
+REQ-BLD-036,rfcs/0008-repository-build-release.md,REQ-BLD-036,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-044,rfcs/0008-repository-build-release.md,REQ-BLD-044,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-054,rfcs/0008-repository-build-release.md,REQ-BLD-054,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-065,rfcs/0008-repository-build-release.md,REQ-BLD-065,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-068,rfcs/0008-repository-build-release.md,REQ-BLD-068,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-073,rfcs/0008-repository-build-release.md,REQ-BLD-073,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-086,rfcs/0008-repository-build-release.md,REQ-BLD-086,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-087,rfcs/0008-repository-build-release.md,REQ-BLD-087,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-088,rfcs/0008-repository-build-release.md,REQ-BLD-088,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-093,rfcs/0008-repository-build-release.md,REQ-BLD-093,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-094,rfcs/0008-repository-build-release.md,REQ-BLD-094,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-096,rfcs/0008-repository-build-release.md,REQ-BLD-096,6e203319,2026-12-09,session commander 7141 via D7141-107,Accepted RFC-0008 v1.9 under D7141-107.
+REQ-BLD-110,rfcs/0008-repository-build-release.md,REQ-BLD-110,af656ce4,2026-12-09,RFC-0008 amendment under D7141-149,"#41. See the original ruling, including retained behavior."
+REQ-BLD-111,rfcs/0008-repository-build-release.md,REQ-BLD-111,55cb4e44,2026-12-10,RFC-0008 amendment under D40ff-009,#59. The 10 December merge decision precedes the RFC amendment.
+REQ-BLD-112,rfcs/0008-repository-build-release.md,REQ-BLD-112,55cb4e44,2026-12-10,RFC-0008 amendment under D40ff-009,#59. The 10 December merge decision precedes the RFC amendment.
+REQ-BLD-113,rfcs/0008-repository-build-release.md,REQ-BLD-113,55cb4e44,2026-12-10,RFC-0008 amendment under D40ff-009,#59. The 10 December merge decision precedes the RFC amendment.
+REQ-BLD-114,rfcs/0008-repository-build-release.md,REQ-BLD-114,55cb4e44,2026-12-10,RFC-0008 amendment under D40ff-009,#59. The 10 December merge decision precedes the RFC amendment.
+REQ-BLD-115,rfcs/0008-repository-build-release.md,REQ-BLD-115,55cb4e44,2026-12-10,RFC-0008 amendment under D40ff-009,#59. The 10 December merge decision precedes the RFC amendment.
+REQ-BLD-116,rfcs/0008-repository-build-release.md,REQ-BLD-116,3f1e7846,2026-12-12,RFC-0008 amendment under D717a-002,"#71. The permission, parity and skill rulings apply only to their own clauses."
+REQ-BLD-117,rfcs/0008-repository-build-release.md,REQ-BLD-117,cad54375,unknown,RFC-0008 v1.21 under D7141-056,D7141-107 accepted the prior Windows signing condition on 9 December. D40ff-008 requires failure actions. Neither dates this specific remedy. First verified ID in cea5bb51 on 2026-12-12T21:57:01Z. #77 merged 2026-12-12T22:35:48Z. Presence only. The RFC-0008 owner must verify adoption under #357 before using the date to resolve a conflict.
+REQ-BLD-118,rfcs/0008-repository-build-release.md,REQ-BLD-118,cad54375,2026-12-10,RFC-0008 amendment under D7141-156,#77 separates local macOS signing from conditional Windows signing. D7141-062 defers SignPath.
+REQ-BLD-120,rfcs/0008-repository-build-release.md,REQ-BLD-120,cad54375,2026-12-10,RFC-0008 amendment under D7141-156,#77 separates local macOS signing from conditional Windows signing. D7141-062 defers SignPath.
+REQ-BLD-121,rfcs/0008-repository-build-release.md,REQ-BLD-121,cad54375,2026-12-10,RFC-0008 amendment under D7141-156,#77 separates local macOS signing from conditional Windows signing. D7141-062 defers SignPath.
+REQ-BLD-124,rfcs/0008-repository-build-release.md,REQ-BLD-124,cad54375,2026-12-10,RFC-0008 amendment under D7141-156,#77 separates local macOS signing from conditional Windows signing. D7141-062 defers SignPath.
+REQ-BLD-125,rfcs/0008-repository-build-release.md,REQ-BLD-125,cad54375,2026-12-10,RFC-0008 amendment under D7141-156,#77 separates local macOS signing from conditional Windows signing. D7141-062 defers SignPath.
+REQ-BLD-127,rfcs/0008-repository-build-release.md,REQ-BLD-127,cad54375,2026-12-10,RFC-0008 amendment under D7141-156,#77 separates local macOS signing from conditional Windows signing. D7141-062 defers SignPath.
+REQ-BLD-128,rfcs/0008-repository-build-release.md,REQ-BLD-128,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-016,#96. Apply the recorded scope and its review-after details.
+REQ-BLD-129,rfcs/0008-repository-build-release.md,REQ-BLD-129,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-013,#96. Apply the recorded scope and its review-after details.
+REQ-BLD-130,rfcs/0008-repository-build-release.md,REQ-BLD-130,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-013,#96. Apply the recorded scope and its review-after details.
+REQ-BLD-131,rfcs/0008-repository-build-release.md,REQ-BLD-131,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-013,#96. Apply the recorded scope and its review-after details.
+REQ-BLD-132,rfcs/0008-repository-build-release.md,REQ-BLD-132,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-013,#96. Apply the recorded scope and its review-after details.
+REQ-BLD-133,rfcs/0008-repository-build-release.md,REQ-BLD-133,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-013,#96. Apply the recorded scope and its review-after details.
+REQ-BLD-134,rfcs/0008-repository-build-release.md,REQ-BLD-134,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-012,#96. Apply the recorded scope and its review-after details.
+REQ-BLD-135,rfcs/0008-repository-build-release.md,REQ-BLD-135,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-012,#96. Apply the recorded scope and its review-after details.
+REQ-BLD-136,rfcs/0008-repository-build-release.md,REQ-BLD-136,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-012,#96. Apply the recorded scope and its review-after details.
+REQ-BLD-194,rfcs/0008-repository-build-release.md,REQ-BLD-194,afb2c598,2026-12-14,RFC-0008 amendment under D65ce-069,#299. D65ce-018 on 13 December approves the exact tree. D65ce-069 assigns the version-specific amendment.
+REQ-DLV-052,rfcs/0016-change-delivery-lifecycle.md,REQ-DLV-052,c53166dc,unadopted,Proposed RFC-0016,#255. Resolve #200 and #236 before acceptance.
+REQ-DLV-060,rfcs/0016-change-delivery-lifecycle.md,REQ-DLV-060,c53166dc,unadopted,Proposed RFC-0016,#255. Resolve #200 and #236 before acceptance.
+REQ-HCD-003,rfcs/0023-harness-codex.md,REQ-HCD-003,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
+REQ-HCD-010,rfcs/0023-harness-codex.md,REQ-HCD-010,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
+REQ-HCD-012,rfcs/0023-harness-codex.md,REQ-HCD-012,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
+REQ-HCD-020,rfcs/0023-harness-codex.md,REQ-HCD-020,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
+REQ-HCD-022,rfcs/0023-harness-codex.md,REQ-HCD-022,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
+REQ-HCD-023,rfcs/0023-harness-codex.md,REQ-HCD-023,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
+REQ-HCD-025,rfcs/0023-harness-codex.md,REQ-HCD-025,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
+REQ-HCD-026,rfcs/0023-harness-codex.md,REQ-HCD-026,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
+REQ-HCU-014,rfcs/0019-harness-cursor-agent-cli.md,REQ-HCU-014,34f37b3e,unadopted,65ce-13 proposal,"#201 and docs/plans/357-rfc-consolidation.md, Recovered work and dependencies. Historical tip only. Phases 7 and 9 must publish and reconcile the exact row before use."
+REQ-HCU-015,rfcs/0019-harness-cursor-agent-cli.md,REQ-HCU-015,34f37b3e,unadopted,65ce-13 proposal,"#201 and docs/plans/357-rfc-consolidation.md, Recovered work and dependencies. Historical tip only. Phases 7 and 9 must publish and reconcile the exact row before use."
+REQ-HCU-016,rfcs/0019-harness-cursor-agent-cli.md,REQ-HCU-016,34f37b3e,unadopted,65ce-13 proposal,"#201 and docs/plans/357-rfc-consolidation.md, Recovered work and dependencies. Historical tip only. Phases 7 and 9 must publish and reconcile the exact row before use."
+REQ-HEN-002,rfcs/0017-harness-engineering.md,REQ-HEN-002,c53166dc,unadopted,Proposed RFC-0017,#326 and #331. Complete #201 and verify the applicable surface.
+REQ-HEN-005,rfcs/0017-harness-engineering.md,REQ-HEN-005,c53166dc,unadopted,Proposed RFC-0017,#326 and #331. Complete #201 and verify the applicable surface.
+REQ-HEN-007,rfcs/0017-harness-engineering.md,REQ-HEN-007,c53166dc,unadopted,Proposed RFC-0017,#326 and #331. Complete #201 and verify the applicable surface.
+REQ-HEN-012,rfcs/0017-harness-engineering.md,REQ-HEN-012,c53166dc,unadopted,Proposed RFC-0017,#326 and #331. Complete #201 and verify the applicable surface.
+REQ-HRN-009,rfcs/0005-agent-harness.md,REQ-HRN-009,d505f5d4,2026-12-09,session commander 7141 via D7141-098,Accepted RFC-0005 v1.4 under D7141-098.
+REQ-HRN-010,rfcs/0005-agent-harness.md,REQ-HRN-010,d505f5d4,2026-12-09,session commander 7141 via D7141-098,Accepted RFC-0005 v1.4 under D7141-098.
+REQ-HRN-026,rfcs/0005-agent-harness.md,REQ-HRN-026,d505f5d4,2026-12-09,session commander 7141 via D7141-098,Accepted RFC-0005 v1.4 under D7141-098.
+REQ-HRN-042,rfcs/0005-agent-harness.md,REQ-HRN-042,d505f5d4,2026-12-09,session commander 7141 via D7141-098,Accepted RFC-0005 v1.4 under D7141-098.
+REQ-HRN-045,rfcs/0005-agent-harness.md,REQ-HRN-045,10ff5b0a,2026-12-09,Session commander 7141 under D7141-071,"RFC-0005 v1.5 and docs/progress.md, 7141-54 and #4. The existing scaffolding verdict at d505f5d4 preceded its formal replacement ID. First verified ID in 1e12ae29 on 2026-12-09T16:27:28Z. #4 merged 2026-12-09T16:42:28Z."
+REQ-HRN-054,rfcs/0005-agent-harness.md,REQ-HRN-054,1ffb57ef,unknown,RFC-0005 v1.6 under D7141-056,RFI 05fc-1 on 9 December commissioned the amendment. Research 7141-71 A3 identifies the base-review proposal. First verified ID in 21e24a9d on 2026-12-09T21:15:36Z. #23 merged 2026-12-09T21:50:53Z. Presence only. The RFC-0005 owner must verify adoption under #357 before using the date to resolve a conflict.
+REQ-HRN-055,rfcs/0005-agent-harness.md,REQ-HRN-055,1ffb57ef,unknown,RFC-0005 v1.6 under D7141-056,RFI 05fc-1 on 9 December commissioned the amendment. Research 7141-71 A4 identifies the child-context proposal. First verified ID in 21e24a9d on 2026-12-09T21:15:36Z. #23 merged 2026-12-09T21:50:53Z. Presence only. The RFC-0005 owner must verify adoption under #357 before using the date to resolve a conflict.
+REQ-HRN-056,rfcs/0005-agent-harness.md,REQ-HRN-056,1ffb57ef,unknown,RFC-0005 v1.6 under D7141-056,RFI 05fc-1 on 9 December commissioned the amendment. Research 7141-71 A4 and A5 identify the facts-only proposal. First verified ID in 21e24a9d on 2026-12-09T21:15:36Z. #23 merged 2026-12-09T21:50:53Z. Presence only. The RFC-0005 owner must verify adoption under #357 before using the date to resolve a conflict.
+REQ-HRN-080,rfcs/0005-agent-harness.md,REQ-HRN-080,22a4c63e,2026-12-13,RFC-0005 amendment under D65ce-021,RFC-0005 v1.17 in #255. The adjacent RFC-0016 remains Proposed.
+REQ-HRN-081,rfcs/0005-agent-harness.md,REQ-HRN-081,22a4c63e,2026-12-13,RFC-0005 amendment under D65ce-029,RFC-0005 v1.17 in #255. The adjacent RFC-0016 remains Proposed.
+REQ-HRN-082,rfcs/0005-agent-harness.md,REQ-HRN-082,22a4c63e,2026-12-13,RFC-0005 amendment under D65ce-029,RFC-0005 v1.17 in #255. The adjacent RFC-0016 remains Proposed.
+REQ-HRN-100,rfcs/0007-agent-attestation.md,REQ-HRN-100,83f2e029,2026-12-09,RFC-0007 amendment under D7141-103,"RFC-0007 v1.3, #5. D7141-104 sets the agent-PR author rule."
+REQ-HRN-101,rfcs/0007-agent-attestation.md,REQ-HRN-101,83f2e029,2026-12-09,RFC-0007 amendment under D7141-103,"RFC-0007 v1.3, #5. D7141-104 sets the agent-PR author rule."
+REQ-HRN-102,rfcs/0007-agent-attestation.md,REQ-HRN-102,55cb4e44,2026-12-10,RFC-0007 amendment under D40ff-009,#59. The 10 December merge decision precedes the RFC amendment.
+REQ-HRN-105,rfcs/0007-agent-attestation.md,REQ-HRN-105,bc2ef530,2026-12-13,RFC-0007 amendment under D717a-013,#96. Apply the recorded scope and its review-after details.
+REQ-HRN-152,rfcs/0014-harness-evaluation.md,REQ-HRN-152,525377ba,2026-12-13,RFC-0014 amendment under D65ce-011,#140. Historical amounts remain subject to the later planning rule.
+REQ-HRN-156,rfcs/0014-harness-evaluation.md,REQ-HRN-156,34f37b3e,unadopted,65ce-13 proposal,"#201 and docs/plans/357-rfc-consolidation.md, Recovered work and dependencies. Historical tip only. Phases 7 and 9 must publish and reconcile the exact row before use."
+REQ-HRN-157,rfcs/0014-harness-evaluation.md,REQ-HRN-157,34f37b3e,unadopted,65ce-13 proposal,"#201 and docs/plans/357-rfc-consolidation.md, Recovered work and dependencies. Historical tip only. Phases 7 and 9 must publish and reconcile the exact row before use."
+REQ-HRN-161,rfcs/0014-harness-evaluation.md,REQ-HRN-161,34f37b3e,unadopted,65ce-13 proposal,"#201 and docs/plans/357-rfc-consolidation.md, Recovered work and dependencies. Historical tip only. Phases 7 and 9 must publish and reconcile the exact row before use."
+REQ-HRN-170,rfcs/0005-agent-harness.md,REQ-HRN-170,34f37b3e,unadopted,65ce-13 proposal,"#201 and docs/plans/357-rfc-consolidation.md, Recovered work and dependencies. Historical tip only. Phases 7 and 9 must publish and reconcile the exact row before use."
+REQ-HRN-202,rfcs/0014-harness-evaluation.md,REQ-HRN-202,cc5f919f,2026-12-12,session commander 717a via D717a-010,Accepted RFC-0014 v1.5 under D717a-010.
+REQ-HRN-204,rfcs/0014-harness-evaluation.md,REQ-HRN-204,cc5f919f,2026-12-12,session commander 717a via D717a-010,Accepted RFC-0014 v1.5 under D717a-010.
+REQ-HRN-207,rfcs/0014-harness-evaluation.md,REQ-HRN-207,cc5f919f,2026-12-12,session commander 717a via D717a-010,Accepted RFC-0014 v1.5 under D717a-010.
+REQ-HRN-213,rfcs/0014-harness-evaluation.md,REQ-HRN-213,cc5f919f,2026-12-12,session commander 717a via D717a-010,Accepted RFC-0014 v1.5 under D717a-010.
+REQ-HRN-219,rfcs/0014-harness-evaluation.md,REQ-HRN-219,cc5f919f,2026-12-12,session commander 717a via D717a-010,Accepted RFC-0014 v1.5 under D717a-010.
+REQ-HRN-245,rfcs/0014-harness-evaluation.md,REQ-HRN-245,cc5f919f,2026-12-12,session commander 717a via D717a-010,Accepted RFC-0014 v1.5 under D717a-010.
+REQ-HRN-246,rfcs/0014-harness-evaluation.md,REQ-HRN-246,cc5f919f,2026-12-12,session commander 717a via D717a-010,Accepted RFC-0014 v1.5 under D717a-010.
+REQ-HRN-254,rfcs/0005-agent-harness.md,REQ-HRN-254,a71d4b86,unknown,RFC-0005 v1.7 under D7141-056,The 9 December profile decision precedes the specific size failure. #44 Review after covers budget choices. First verified ID in 4543ad55 on 2026-12-10T00:11:58Z. #44 merged 2026-12-10T00:51:59Z. Presence only. The RFC-0005 owner must verify adoption under #357 before using the date to resolve a conflict.
+REQ-HRN-255,rfcs/0005-agent-harness.md,REQ-HRN-255,a71d4b86,2026-12-10,"7141-81 delegated profile direction, review after",RFC-0005 v1.7 and #44 record the new profile paths and replacement. D7141-151 governs the prior intent. First verified ID in 4543ad55 on 2026-12-10T00:11:58Z. #44 merged 2026-12-10T00:51:59Z.
+REQ-HRN-256,rfcs/0005-agent-harness.md,REQ-HRN-256,a71d4b86,unknown,RFC-0005 v1.7 under D7141-056,D7141-151 dates the profile direction to 9 December. The exact startup fields appear in #44. First verified ID in 4543ad55 on 2026-12-10T00:11:58Z. #44 merged 2026-12-10T00:51:59Z. Presence only. The RFC-0005 owner must verify adoption under #357 before using the date to resolve a conflict.
+REQ-HRN-257,rfcs/0005-agent-harness.md,REQ-HRN-257,a71d4b86,unknown,RFC-0005 v1.7 under D7141-056,D7141-151 dates the profile direction to 9 December. #44 B1 discusses the generated reviewer bodies. First verified ID in 4543ad55 on 2026-12-10T00:11:58Z. #44 merged 2026-12-10T00:51:59Z. Presence only. The RFC-0005 owner must verify adoption under #357 before using the date to resolve a conflict.
+REQ-HRN-262,rfcs/0005-agent-harness.md,REQ-HRN-262,a71d4b86,2026-12-10,"7141-81 delegated field and scope ruling, review after",RFC-0005 v1.7. #44 review item 5 limits the gate check to observe mode. The correction appears at 6848d7e5. First verified ID in 4543ad55 on 2026-12-10T00:11:58Z. #44 merged 2026-12-10T00:51:59Z.
+REQ-HRN-264,rfcs/0005-agent-harness.md,REQ-HRN-264,a71d4b86,2026-12-09,"7141-81 delegated trigger design, review after",The 9 December trigger and seven-day action implement D7141-152. See #44 Gate decisions and RFC-0005 v1.7. First verified ID in 4543ad55 on 2026-12-10T00:11:58Z. #44 merged 2026-12-10T00:51:59Z.
+REQ-HRN-266,rfcs/0005-agent-harness.md,REQ-HRN-266,a71d4b86,2026-12-10,"7141-81 delegated profile review ruling, review after",RFC-0005 v1.7. #44 B1 adds profiles to base review. The recheck records its resolution in issuecomment-7570718183. First verified ID in 6848d7e5 on 2026-12-10T00:31:50Z. #44 merged 2026-12-10T00:51:59Z.
+REQ-HRN-272,rfcs/0005-agent-harness.md,REQ-HRN-272,a0362519,2026-12-10,RFC-0005 amendment under D40ff-001,"RFC-0005 v1.9, #60. The direction predates the amendment."
+REQ-HRN-273,rfcs/0005-agent-harness.md,REQ-HRN-273,a0362519,2026-12-10,RFC-0005 amendment under D40ff-001,"RFC-0005 v1.9, #60. The direction predates the amendment."
+REQ-HRN-275,rfcs/0005-agent-harness.md,REQ-HRN-275,a0362519,2026-12-10,RFC-0005 amendment under D40ff-005,"RFC-0005 v1.9, #60. The direction predates the amendment."
+REQ-HRN-277,rfcs/0005-agent-harness.md,REQ-HRN-277,a0362519,2026-12-10,RFC-0005 amendment under D40ff-010,"RFC-0005 v1.9, #60. The direction predates the amendment."
+REQ-HRN-279,rfcs/0005-agent-harness.md,REQ-HRN-279,a0362519,2026-12-10,RFC-0005 amendment under D40ff-001,"RFC-0005 v1.9, #60. The direction predates the amendment."
+REQ-HRN-282,rfcs/0005-agent-harness.md,REQ-HRN-282,3f1e7846,2026-12-12,RFC-0005 amendment under D717a-002,"#71. The permission, parity and skill rulings apply only to their own clauses."
+REQ-HRN-283,rfcs/0005-agent-harness.md,REQ-HRN-283,3f1e7846,2026-12-12,RFC-0005 amendment under D717a-003,"#71. The permission, parity and skill rulings apply only to their own clauses."
+REQ-HRN-284,rfcs/0005-agent-harness.md,REQ-HRN-284,3f1e7846,2026-12-12,RFC-0005 amendment under D717a-006,"#71. The permission, parity and skill rulings apply only to their own clauses."
+REQ-HRN-285,rfcs/0005-agent-harness.md,REQ-HRN-285,85331595,2026-12-13,RFC-0005 amendment under D717a-018,#109. Preserve the later CI correction under D2882-043.
+REQ-HRN-286,rfcs/0005-agent-harness.md,REQ-HRN-286,85331595,2026-12-13,RFC-0005 amendment under D717a-018,#109. Preserve the later CI correction under D2882-043.
+REQ-HRN-287,rfcs/0005-agent-harness.md,REQ-HRN-287,85331595,2026-12-13,RFC-0005 amendment under D717a-018,#109. Preserve the later CI correction under D2882-043.
+REQ-HRN-288,rfcs/0005-agent-harness.md,REQ-HRN-288,85331595,2026-12-13,RFC-0005 amendment under D717a-019,#109. Preserve the later CI correction under D2882-043.
+REQ-HRN-289,rfcs/0005-agent-harness.md,REQ-HRN-289,525377ba,2026-12-13,RFC-0005 amendment under D65ce-011,#140. Historical amounts remain subject to the later planning rule.
+REQ-HRN-290,rfcs/0005-agent-harness.md,REQ-HRN-290,525377ba,2026-12-13,RFC-0005 amendment under D65ce-011,#140. Historical amounts remain subject to the later planning rule.
+REQ-HRN-291,rfcs/0005-agent-harness.md,REQ-HRN-291,525377ba,2026-12-13,RFC-0005 amendment under D65ce-011,#140. Historical amounts remain subject to the later planning rule.
+REQ-HRN-292,rfcs/0005-agent-harness.md,REQ-HRN-292,525377ba,2026-12-13,RFC-0005 amendment under D65ce-011,#140. Historical amounts remain subject to the later planning rule.
+REQ-PRC-018,rfcs/0015-agentic-development.md,REQ-PRC-018,cc5f919f,2026-12-12,session commander 717a via D717a-011,Accepted RFC-0015 v1.1 under D717a-011.
+REQ-PRC-020,rfcs/0015-agentic-development.md,REQ-PRC-020,cc5f919f,2026-12-12,session commander 717a via D717a-011,Accepted RFC-0015 v1.1 under D717a-011.
+REQ-PRC-021,rfcs/0015-agentic-development.md,REQ-PRC-021,cc5f919f,2026-12-12,session commander 717a via D717a-011,Accepted RFC-0015 v1.1 under D717a-011.
+REQ-PRC-022,rfcs/0015-agentic-development.md,REQ-PRC-022,cc5f919f,2026-12-12,session commander 717a via D717a-011,Accepted RFC-0015 v1.1 under D717a-011.
+REQ-PRC-027,rfcs/0015-agentic-development.md,REQ-PRC-027,cc5f919f,2026-12-12,session commander 717a via D717a-011,Accepted RFC-0015 v1.1 under D717a-011.
+REQ-PRC-098,rfcs/0015-agentic-development.md,REQ-PRC-098,295573a7,2026-12-14,RFC-0015 amendment under D65ce-046,"RFC-0015 v1.4, #281. The queue decision precedes delivery."
+REQ-PRC-100,rfcs/0015-agentic-development.md,REQ-PRC-100,295573a7,2026-12-14,RFC-0015 amendment under D65ce-045,"RFC-0015 v1.4, #281. The queue decision precedes delivery."
+REQ-PRC-101,rfcs/0015-agentic-development.md,REQ-PRC-101,295573a7,2026-12-14,RFC-0015 amendment under D65ce-045,"RFC-0015 v1.4, #281. The queue decision precedes delivery."
+REQ-PRC-103,rfcs/0015-agentic-development.md,REQ-PRC-103,295573a7,2026-12-14,RFC-0015 amendment under D65ce-045,"RFC-0015 v1.4, #281. The queue decision precedes delivery."
+REQ-SEC-151,rfcs/0004-threat-model.md,REQ-SEC-151,e1bb7e0f,2026-12-10,session commander 7141 via D7141-161,Accepted RFC-0004 v1.20 under D7141-161.
+REQ-SEC-162,rfcs/0004-threat-model.md,REQ-SEC-162,e1bb7e0f,2026-12-10,session commander 7141 via D7141-161,Accepted RFC-0004 v1.20 under D7141-161.
+REQ-SEC-165,rfcs/0004-threat-model.md,REQ-SEC-165,cad54375,2026-12-10,RFC-0004 amendment under D7141-156,#77 separates local macOS signing from conditional Windows signing. D7141-062 defers SignPath.
+REQ-SEC-166,rfcs/0004-threat-model.md,REQ-SEC-166,bc2ef530,2026-12-13,RFC-0004 amendment under D717a-013,#96. Apply the recorded scope and its review-after details.
+REQ-SEC-199,rfcs/0004-threat-model.md,REQ-SEC-199,afb2c598,2026-12-14,RFC-0004 amendment under D65ce-069,#299. D65ce-018 on 13 December approves the exact tree. D65ce-069 assigns the version-specific amendment.
+REQ-SEC-257,rfcs/0009-session-exports.md,REQ-SEC-257,d505f5d4,2026-12-09,session commander 7141 via D7141-099,Accepted RFC-0009 v1.5 under D7141-099.
+REQ-SEC-265,rfcs/0009-session-exports.md,REQ-SEC-265,af656ce4,2026-12-09,RFC-0009 amendment under Df9cf-010,"#41. See the original ruling, including retained behavior."
+REQ-SEC-307,rfcs/0010-updates.md,REQ-SEC-307,d505f5d4,2026-12-09,session commander 7141 via D7141-097,Accepted RFC-0010 v1.3 under D7141-097.
+REQ-SEC-316,rfcs/0010-updates.md,REQ-SEC-316,b74a0392,unknown,RFC-0010 v1.7 under D7141-056,"The cache change precedes D7141-162. D7141-135 governs inherited Windows permissions, corrected here at bbc4c2a2. First verified ID in 602f97f4 on 2026-12-09T22:59:58Z. #34 merged 2026-12-09T23:43:40Z. Presence only. The RFC-0010 owner must verify adoption under #357 before using the date to resolve a conflict."
+RFC-0000.Accepted,rfcs/0000-rfc-process.md,Lifecycle / Accepted,d505f5d4,2026-12-08,Session commander 7141 via D7141-076,RFC-0000 v1.0. RFC-0008 v1.9 Acceptance identifies the replaced wording.
+RFC-0000.Amendment,rfcs/0000-rfc-process.md,Lifecycle / An accepted RFC changes,d505f5d4,2026-12-08,Session commander 7141 via D7141-076,RFC-0000 v1.0. RFC-0008 v1.7 explicitly addresses amendment of Accepted RFCs.
+RFC-0000.Implemented,rfcs/0000-rfc-process.md,Lifecycle / Implemented,d505f5d4,2026-12-08,Session commander 7141 via D7141-076,RFC-0000 v1.0. RFC-0008 v1.9 Traceability excludes superseded requirements.
+RFC-0000.Merge,rfcs/0000-rfc-process.md,Writing and review / 3,d505f5d4,2026-12-08,Session commander 7141 via D7141-076,RFC-0000 v1.0. D7141-016 authorized merges. D7141-056 controls acceptance.
+RFC-0000.Trace,rfcs/0000-rfc-process.md,Traceability / npm run trace,d505f5d4,2026-12-08,Session commander 7141 via D7141-076,RFC-0000 v1.0. RFC-0008 v1.9 Traceability identifies the prior failure condition.
+RFC-0008.Acceptance,rfcs/0008-repository-build-release.md,Amendments to RFC-0000 / Acceptance,6e203319,2026-12-09,Commander via D7141-056 and D7141-071,D7141-086 limits review rounds. D7141-107 accepts v1.9 after v1.1 and v1.7 amendments.
+RFC-0008.Traceability,rfcs/0008-repository-build-release.md,Amendments to RFC-0000 / Traceability,6e203319,2026-12-09,Session commander 7141 via D7141-107,RFC-0008 v1.9 and REQ-BLD-041 and REQ-BLD-042. D7141-071 delegates acceptance.

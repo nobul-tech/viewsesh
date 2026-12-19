@@ -5,14 +5,19 @@
 
 ## RFC-0000: RFC-lite process
 
-Status: Accepted | Version: v1.1 | Size: 5143 chars | Open questions: none
+Status: Accepted (2026-12-08, D7141-076) | Version: v1.2 | Size: 20715 chars |
+Open questions: 1
 
-Requirements: none
+Requirements: REQ-GOV-001 to 015
 
-Links out: none | Linked by: 0008, 0010, 0012, 0015, 0016, 0017, 0021, 0023
+Links out: 0005, 0008, 0015, 0016, 0017, 0021, 0036 | Linked by: 0005, 0008,
+0010, 0012, 0013, 0015, 0016, 0017, 0021, 0023
 
-Non-trivial changes start as a short RFC: a numbered Markdown file in `rfcs/`
-that states testable requirements before any code is written.
+Write testable requirements before code. Use this RFC to propose, accept, amend
+and trace each obligation through implementation and proof.
+
+- How should [RFC-0017](../../rfcs/0017-harness-engineering.md#coverage-check)
+  retain a release review when its requirement gains a named test?
 
 ## RFC-0001: Architecture
 
@@ -140,13 +145,13 @@ viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.23 | Size: 195820 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.24 | Size: 197015 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292, 306 to 307
 
-Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015, 0016,
-0023 | Linked by: 0004, 0007, 0008, 0014, 0015, 0016, 0023
+Links out: 0000, 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015,
+0016, 0021, 0023 | Linked by: 0000, 0004, 0007, 0008, 0014, 0015, 0016, 0023
 
 Repo-level and directory-level guides, path-scoped rules, hooks and saved doc,
 code and compliance reviewers keep every coding agent (Claude Code, Cursor,
@@ -222,32 +227,28 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.32 | Size: 332461 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.33 | Size: 333031 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to
 203, 210 to 219
 
-Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0016,
-0021 | Linked by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015,
-0016, 0021
+Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0015,
+0016, 0021 | Linked by: 0000, 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013,
+0014, 0015, 0016, 0021
 
-viewsesh is one git repository of npm workspaces (D7141-057): the core, the CLI,
-the desktop app and the repository tools, installed from one lockfile with one
-pinned Node and npm. Its code is TypeScript; independent test oracles may be
-Python 3 with the standard library only (D7141-058). One set of npm scripts runs
-every check the same way on a laptop, in an agent hook and in CI. CI proves each
-change on Linux before it merges and on macOS and Windows after (D7141-095),
-enforces test-first work and requirement traceability, and guards `main` with
-committed rulesets. Automated pull requests move every exact pin as new releases
-qualify (D7141-094). One desktop app builds every OS's artifacts. Releases carry
-one version for the whole repository, a build identity that names the commit,
-and an artifact set per supported OS and architecture, published only with the
-maintainer's approval. This RFC fixes the project's naming conventions and
-amends the accepted [RFC-0000](../../rfcs/0000-rfc-process.md), which by its own
-rule changes only through a new RFC (Design, "Amendments to RFC-0000"): how an
-RFC is accepted, the requirement area `BLD` (repository, build, CI and release),
-and the traceability rule (REQ-BLD-041, 042).
+This RFC specifies how viewsesh organizes, checks, builds and releases the core,
+CLI, desktop app and repository tools. Their npm workspaces share one Git
+repository, lockfile and pinned Node and npm versions (D7141-057). The code is
+TypeScript. Independent test oracles may use Python 3 with its standard library
+only (D7141-058). Common npm scripts support local checks, hooks and CI,
+including test-first checks and [RFC-0000's traceability
+rules](../../rfcs/0000-rfc-process.md#traceability). Linux jobs gate merges to
+`main` under committed rulesets. macOS and Windows jobs run after merges
+(D7141-095). Automated pull requests move eligible pins (D7141-094). The naming
+conventions cover one desktop app for every supported OS. Each release has one
+version, a build identity that names the commit and artifacts for each supported
+OS and architecture. Publication requires the maintainer's approval.
 
 - Which installers ship in v0.1?
 - How does the Linux `.zip` start with Chromium's sandbox on, since a zip cannot
@@ -382,14 +383,14 @@ that found it. A result opens in its session, in context.
 
 ## RFC-0013: Application files and logging
 
-Status: Accepted (2026-12-10, D7141-162) | Version: v1.6 | Size: 98322 chars |
-Open questions: 14
+Status: Accepted (2026-12-10, D7141-162) | Version: v1.7 | Size: 99696 chars |
+Open questions: 12
 
 Requirements: REQ-CLI-100 to 113; REQ-LOG-001 to 041; REQ-PTH-001 to 037;
 REQ-SEC-500 to 537
 
-Links out: 0001, 0002, 0004, 0008, 0010, 0011, 0012 | Linked by: 0001, 0002,
-0004, 0005, 0008, 0010, 0011, 0012
+Links out: 0000, 0001, 0002, 0004, 0008, 0010, 0011, 0012 | Linked by: 0001,
+0002, 0004, 0005, 0008, 0010, 0011, 0012
 
 Besides a library the user places, viewsesh writes four kinds of file: settings,
 data (the default library and pending custody entries), logs written while no
@@ -404,15 +405,15 @@ indexes skip, which library locations viewsesh refuses or asks about, and how
 lint rules, a file-tree probe and generated documents keep every platform
 uniform.
 
-- **Question 3, first part: does a mapped network drive resolve to a `\\`
-  path?**
-- **Question 13, macOS indexing.**
 - **How does iCloud's Desktop and Documents option show on disk?**
 - **Which variables does OneDrive set?**
 - **Does a drive mapped in Explorer by a standard user resolve to a `\\` path?**
 - **What ACL does a standard user's `%LOCALAPPDATA%` pass down?**
 - **Do Windows 11 26H2's default Windows Search rules exclude `AppData`?**
 - **Squirrel's layout and its own files.**
+- **Does a main-process crash on Linux leave a Crashpad dump** when
+  `crashReporter.start()` was never called, given `Crashpad/client_id` exists?
+- **Do working copies get a Spotlight importer** by their names?
 
 ## RFC-0014: Harness evaluation
 
@@ -455,32 +456,20 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.7 | Size: 86894 chars |
-Open questions: 3
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.8 | Size: 88104 chars |
+Open questions: 2
 
 Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106, 120
 
-Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0005, 0016,
-0021, 0023
+Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0000, 0005,
+0008, 0016, 0021, 0023
 
-This RFC formalizes viewsesh's binding agentic engineering workflow as testable
-EARS requirements under the new `PRC` requirement area (amending
-[RFC-0000](../../rfcs/0000-rfc-process.md)'s area list). It replaces the
-informal authority of [agentic development](agentic-development.md), which
-becomes non-authoritative reference material (D40ff-006). It covers pull request
-provenance and metadata, risk tiers with raised soft size thresholds,
-independent review and compliance verification gates, actionable failure
-conditions, oracle discipline, delegation, worktree isolation, progress logging,
-session handoff and the work queue of GitHub issues, while linking to
-[RFC-0005](../../rfcs/0005-agent-harness.md),
-[RFC-0007](../../rfcs/0007-agent-attestation.md),
-[RFC-0008](../../rfcs/0008-repository-build-release.md) and
-[RFC-0014](../../rfcs/0014-harness-evaluation.md) for harness, attestation, CI
-and evaluation mechanics.
+This RFC sets the engineering process for agents working on viewsesh. It covers
+pull request provenance, metadata and size thresholds by risk tier, independent
+reviews, compliance checks, failure actions, test oracles, delegation, worktree
+isolation, progress, handoffs and the GitHub issue queue. [Agentic
+development](agentic-development.md) provides background (D40ff-006).
 
-- Should `ci:pr-metadata` (REQ-PRC-001 to 004) and `ci:doc-review` (RFC-0005
-  REQ-HRN-016, REQ-HRN-278 and REQ-PRC-026, in
-  `tools/md-lint/src/pr-review-check.ts...
 - Should REQ-PRC-002 accept a top-level session ID in `Agent-Session:` when
   commits carry child delegate session IDs?
 - Should REQ-PRC-026's CI `Compliance review` check expand beyond governance and
@@ -494,7 +483,7 @@ Requirements: REQ-DLV-001 to 007, 010 to 015, 020 to 023, 030 to 032, 040 to
 044, 050 to 052, 060 to 062, 070 to 075, 080
 
 Links out: 0000, 0004, 0005, 0007, 0008, 0010, 0014, 0015, 0017, 0021, 0023 |
-Linked by: 0004, 0005, 0007, 0008, 0015, 0023
+Linked by: 0000, 0004, 0005, 0007, 0008, 0015, 0021, 0023
 
 This RFC specifies how a viewsesh change travels from a branch to `main` and how
 its worktree and branch are retired afterwards: the software development life
@@ -515,7 +504,7 @@ Status: Proposed | Version: v1.3 | Size: 37945 chars | Open questions: 4
 
 Requirements: REQ-HEN-001 to 012
 
-Links out: 0000, 0023 | Linked by: 0016, 0023
+Links out: 0000, 0023 | Linked by: 0000, 0016, 0023
 
 Each supported development harness gets its own engineering RFC, and this RFC is
 their template and boundary: what a harness RFC holds, the Design sections it
@@ -531,25 +520,20 @@ every Accepted requirement in scope to a test or a declared check.
 
 ## RFC-0021: Developer experience, development builds and releases
 
-Status: Accepted (2026-12-15, D65ce-063, D7141-071) | Version: v1.1 | Size:
-44298 chars | Open questions: none
+Status: Accepted (2026-12-15, D65ce-063, D7141-071) | Version: v1.2 | Size:
+44472 chars | Open questions: none
 
 Requirements: REQ-DEV-001 to 007, 020 to 024; REQ-DOC-001 to 012
 
-Links out: 0000, 0001, 0004, 0008, 0010, 0012, 0015 | Linked by: 0001, 0004,
-0008, 0010, 0016
+Links out: 0000, 0001, 0004, 0008, 0010, 0012, 0015, 0016 | Linked by: 0000,
+0001, 0004, 0005, 0008, 0010, 0016
 
-This RFC defines viewsesh's developer experience (DX) for the people and coding
-agents who build it: one command, `npm run dev`, that builds the desktop app in
-watch mode and runs it through the same `app://` loading path as a release; how
-development builds differ from general releases; the release channels a
-`release` build can belong to (`stable` in v0.1, release candidates as GitHub
-prereleases, `beta` in v0.2, nightlies only as workflow artifacts); and one
-standard for storing, indexing and citing the sources that research notes, tool
-evaluations and RFCs rely on. It declares the requirement area `DEV` (developer
-experience, development builds and release channels), beside the areas of
-[RFC-0000](../../rfcs/0000-rfc-process.md#requirements), and takes `REQ-DOC-001`
-to `049` of RFC-0000's `DOC` area.
+This RFC specifies `npm run dev` for watch builds through the release `app://`
+loading path and explains how those builds differ from releases. It defines
+stable releases in v0.1, candidates as GitHub prereleases, a separate beta in
+v0.2 and nightlies as workflow artifacts only. It also sets the standard for
+storing, indexing and citing sources in research notes, tool evaluations and
+RFCs.
 
 ## RFC-0023: Codex harness
 
@@ -571,7 +555,7 @@ Status: Proposed | Version: v1.0 | Size: 3623 chars | Open questions: none
 
 Requirements: REQ-RDR-001 to 005
 
-Links out: none | Linked by: none
+Links out: none | Linked by: 0000
 
 Read an RFC with a short header and the original text from Summary onward.
 Retrieve the original header or the complete file on demand.

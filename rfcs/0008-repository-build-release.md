@@ -31,6 +31,10 @@
 
 Versions:
 
+- v1.33 (2026-12-19, mission 6105-4-former-amendments) moves the process
+  rules to RFC-0000 following 65ce-29-A's finding in #195 (S12). It
+  clarifies coverage checks and the status of RFC-0014 and RFC-0016.
+
 - v1.32 (2026-12-16, mission 2882-111-pr-title-contract) links
   the local command and workflow to RFC-0016's title checks (D2882-044).
   REQ-BLD-052 and 053 stay unchanged.
@@ -791,24 +795,19 @@ Versions:
 
 ## Summary
 
-viewsesh is one git repository of npm workspaces (D7141-057): the core,
-the CLI, the desktop app and the repository tools, installed from one
-lockfile with one pinned Node and npm. Its code is TypeScript; independent
-test oracles may be Python 3 with the standard library only (D7141-058).
-One set of npm scripts runs every check the same way on a laptop, in an
-agent hook and in CI. CI proves each change on Linux before it merges
-and on macOS and Windows after (D7141-095), enforces test-first work and
-requirement traceability, and guards `main` with committed rulesets.
-Automated pull requests move every exact pin as new releases qualify
-(D7141-094). One desktop app builds every OS's artifacts.
-Releases carry one version for the whole repository, a build identity that
-names the commit, and an artifact set per supported OS and architecture,
-published only with the maintainer's approval. This RFC fixes the
-project's naming conventions and amends the accepted
-[RFC-0000](0000-rfc-process.md), which by its own rule changes only
-through a new RFC (Design, "Amendments to RFC-0000"): how an RFC is
-accepted, the requirement area `BLD` (repository, build, CI and release),
-and the traceability rule (REQ-BLD-041, 042).
+This RFC specifies how viewsesh organizes, checks, builds and releases
+the core, CLI, desktop app and repository tools. Their npm workspaces
+share one Git repository, lockfile and pinned Node and npm versions
+(D7141-057). The code is TypeScript. Independent test oracles may use
+Python 3 with its standard library only (D7141-058). Common npm scripts
+support local checks, hooks and CI, including test-first checks and
+[RFC-0000's traceability rules](0000-rfc-process.md#traceability).
+Linux jobs gate merges to `main` under committed rulesets. macOS and
+Windows jobs run after merges (D7141-095). Automated pull requests move
+eligible pins (D7141-094). The naming conventions cover one desktop app
+for every supported OS. Each release has one version, a build identity
+that names the commit and artifacts for each supported OS and architecture.
+Publication requires the maintainer's approval.
 
 ## Motivation
 
@@ -1053,9 +1052,6 @@ check leaves out.
 
 ### Traceability
 
-These add to and refine
-[RFC-0000, "Traceability"](0000-rfc-process.md#traceability).
-
 | ID | Requirement (EARS) |
 | --- | --- |
 | REQ-BLD-037 | `npm run trace` shall read requirement IDs from the requirement tables of `rfcs/*.md` and test IDs from the names of tests in every workspace and in the fixture generators, and shall fail on a test name that cites an ID no RFC defines. [example] |
@@ -1208,37 +1204,15 @@ named `.DS_Store` or whose name starts with `._` (an AppleDouble file).
 
 ### Amendments to RFC-0000
 
-[RFC-0000](0000-rfc-process.md) is Accepted (D7141-076), so by its own
-rule it changes only through a new RFC; this RFC is that RFC, and
-RFC-0000 is read with these changes:
-
-- **Acceptance.** An RFC is accepted by the commander's word in a
-  session, or by the session commander under his delegation once it meets
-  RFC-0000 and every decision and principle, after at most two rounds of
-  design review (D7141-086). Each acceptance is recorded as a decision
-  citing those words, and the status change is committed on `main`
-  (D7141-056, D7141-071, D7141-076). Every later change to an
-  accepted RFC goes through a pull request (D7141-056). This replaces
-  RFC-0000's "Merging the PR accepts the RFC (D7141-016)", the "Merged"
-  meaning of Accepted in its lifecycle table, and its "An accepted RFC
-  changes only through a new RFC or a status update".
-- **Areas.** `BLD` (repository, build, CI and release), `SRC` (search,
-  RFC-0012), `PTH` (application paths and files, RFC-0013) and `LOG`
-  (product logging, RFC-0013) join RFC-0000's requirement areas.
-- **Traceability.** `npm run trace` fails for a requirement without a test
-  only once its RFC is Implemented or its feature is `passing`, and lists
-  the untested requirements of Accepted RFCs; it neither fails on nor
-  lists a requirement its RFC marks superseded, which owes no test
-  (REQ-BLD-041, 042), so an RFC is Implemented once every requirement it
-  does not mark superseded has a passing test. This replaces RFC-0000's
-  "fails when an accepted requirement has no test" and the Implemented
-  meaning in its lifecycle table, "Every requirement has a passing test".
-- **Proof tags.** RFC-0000 v1.1 states the proof tags in its own
-  ["Proof tags"](0000-rfc-process.md#proof-tags) section: the `[property]`
-  and `[example]` tags this bullet defined in v1.23 (REQ-BLD-137 to 139;
-  D65ce-027, P8), and `[environment]` beside them (REQ-BLD-200, 201;
-  D65ce-039). Design, "Script contract" says how a test's name declares
-  its kind.
+RFC-0000 now incorporates the amendments formerly recorded here (S4).
+See [Lifecycle](0000-rfc-process.md#lifecycle) for acceptance and status,
+[Writing and review](0000-rfc-process.md#writing-and-review) for review,
+[Requirements](0000-rfc-process.md#requirements) for IDs,
+[Amendments](0000-rfc-process.md#amendments) for changes to accepted rows,
+[Proof tags](0000-rfc-process.md#proof-tags) for test kinds and
+[Traceability](0000-rfc-process.md#traceability) for coverage.
+The [RFC index](README.md#requirement-id-ranges) assigns the `BLD`, `SRC`,
+`PTH` and `LOG` ranges (S5).
 
 ### Repository model
 
@@ -1699,9 +1673,10 @@ notarized app (REQ-BLD-127).
 
 ### Script contract
 
-[AGENTS.md](../AGENTS.md#commands) lists the commands agents run; this
-table specifies them. Each script names a behaviour, not a tool, so a
-runner or linter can change without changing the contract.
+[AGENTS.md](../AGENTS.md#commands) lists the commands agents run.
+The table specifies the required behaviour of each script, independent
+of the runner or linter. See [feature status](../docs/features.json) for
+implementation and proof gaps, including the full CI check in #244 (S13).
 
 | Script | Steps |
 | --- | --- |
@@ -1718,9 +1693,9 @@ runner or linter can change without changing the contract.
 | `lint`, `format`, `format:check`, `typecheck` | REQ-BLD-016 to 021 |
 | `lint:md`, `lint:instructions`, `agents:sync`, `verify` | RFC-0005 (`lint:instructions` REQ-HRN-067, `verify` REQ-HRN-060) |
 | `mutation` | REQ-BLD-099, once its tool is approved; `-- --all` mutates every `src/` file of `packages/core` for the nightly run (REQ-BLD-102) |
-| `harness:live`, `harness:eval` | [RFC-0014](0014-harness-evaluation.md)'s live-loading and behavioural tiers, once RFC-0014 is accepted |
-| `harness:scheduled` | RFC-0014's local scheduled run, on the maintainer's Mac and outside CI, started each day by the LaunchAgent installed by the maintainer or an agent (D717a-007; REQ-HRN-238, 239, 241 to 243); `-- --print-launchd [--at <HH:MM>]` prints that LaunchAgent on any OS (REQ-HRN-240); once RFC-0014 is accepted |
-| `harness:status` | Writes RFC-0014's `status.json` from the status, outcome, gate and REQ-BLD-095 issues, on any OS where `gh` is signed in (REQ-HRN-243); `-- --issues`, in `harness-eval.yml`'s `harness-status` job, writes the outcome issues from the `harness-eval` job's artifact, rewrites that job's comment on `Harness evaluation status`, runs the overdue check on the weekly run and opens `Harness review due: <UTC date>` when it is due (REQ-HRN-238, 241, 242, 249); `-- --release <tag>`, in `release.yml`'s `harness-review` job, opens that issue for the release, or comments on the open one (REQ-HRN-208; "CI workflows"); once RFC-0014 is accepted |
+| `harness:live`, `harness:eval` | [RFC-0014](0014-harness-evaluation.md)'s live-loading and behavioural tiers (D717a-010) |
+| `harness:scheduled` | RFC-0014's local scheduled run, on the maintainer's Mac and outside CI, started each day by the LaunchAgent installed by the maintainer or an agent (D717a-007; REQ-HRN-238, 239, 241 to 243); `-- --print-launchd [--at <HH:MM>]` prints that LaunchAgent on any OS (REQ-HRN-240) |
+| `harness:status` | Writes RFC-0014's `status.json` from the status, outcome, gate and REQ-BLD-095 issues, on any OS where `gh` is signed in (REQ-HRN-243); `-- --issues`, in `harness-eval.yml`'s `harness-status` job, writes the outcome issues from the `harness-eval` job's artifact, rewrites that job's comment on `Harness evaluation status`, runs the overdue check on the weekly run and opens `Harness review due: <UTC date>` when it is due (REQ-HRN-238, 241, 242, 249); `-- --release <tag>`, in `release.yml`'s `harness-review` job, opens that issue for the release, or comments on the open one (REQ-HRN-208; "CI workflows") |
 | `gates:review` | RFC-0005 REQ-HRN-263: each observe-mode gate's count and threshold; `-- --issues`, in `gates.yml`'s `gate-review` job, opens or comments on `Gate decision due: <gate>` (RFC-0005 REQ-HRN-081) |
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
 | `trace` | RFC-0000; REQ-BLD-037 to 042 |
@@ -1737,23 +1712,30 @@ runner or linter can change without changing the contract.
 | `ci:versions` | Prints the Node, bundled SQLite and Python releases the job runs, and checks them against `.node-version` (with `--floor`, the floor in `tool-pins.json`), the SQLite `tool-pins.json` records for that Node and `.python-version`'s minor version (REQ-BLD-104) |
 | `ci:release` | Runs the pinned release-please CLI with the release tool's GitHub App token: the release pull request, then a draft release with forced tag creation (D7141-122) |
 | `release:sign` | Local macOS signing, notarization, stapling, verification, `SHA256SUMS` and `viewsesh-update.json` update, Ed25519 manifest signing and draft upload (`tools/ci/src/release-sign.ts`, invoked as `npm run release:sign -- <tag>`); runs only on the maintainer's Mac, never in CI, passes only the Developer ID identity selector and `viewsesh-notary` profile name to Apple's tools, and optionally dispatches `release.yml` Stage 2 with `--ref <tag>` (REQ-BLD-118, 122 to 126; "macOS signing"; D7141-153, D7141-156) |
-| `ci:merge` | Runs `.github/workflows/merge.yml`'s `/merge`-only squash-merge stages: `--authorize` (read-only actor, PR state and live `main` required-check verification, and the `Depends on:` gate of [RFC-0016](0016-change-delivery-lifecycle.md#merging) REQ-DLV-030), `--report-block` (remediation comment) and `--execute` (`attest squash-body`, `head` SHA match, `viewsesh-bot` token without `workflows: write` and REST squash-merge; REQ-BLD-134 to 136, D40ff-009, D717a-012, D717a-015) |
+| `ci:merge` | Runs `.github/workflows/merge.yml`'s `/merge`-only squash-merge stages: `--authorize` (read-only actor, PR state and live `main` required-check verification), `--report-block` (remediation comment) and `--execute` (`attest squash-body`, `head` SHA match, `viewsesh-bot` token without `workflows: write` and REST squash-merge; REQ-BLD-134 to 136, D40ff-009, D717a-012, D717a-015). REQ-PRC-013 requires the merging agent to verify prerequisites. Df9cf-019 also requires an automated `Depends on:` check (S6). Proposed [RFC-0016](0016-change-delivery-lifecycle.md#merging) describes it in REQ-DLV-030. Implementation and proof remain open in #200. |
 | `ci:pr-metadata`, `ci:pr-size`, `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-title`, `ci:pr-provenance`, `ci:doc-review`, `ci:dependency-gate` | The `pr.yml` jobs of "CI workflows"; `ci:pr-metadata` runs `pr-base` (`--base-only`) and `pr-metadata` (RFC-0015 REQ-PRC-001 to 004), `ci:pr-size` is RFC-0015 REQ-PRC-007, `ci:pr-provenance` is RFC-0007 REQ-HRN-104 (`Depends on:` and full `Agent-Session:`), `ci:doc-review` is RFC-0005 REQ-HRN-016, `ci:dependency-gate` RFC-0004 REQ-SEC-199 and REQ-BLD-081, 131, 190 and 194. `ci.yml`'s `trailers` job runs `attest -- check-commit` |
 | `pr:preflight` | Runs the body and title jobs locally with CI's code (REQ-DLV-013, 014). The proposed edit mode follows [RFC-0016's title checks](0016-change-delivery-lifecycle.md#title-checks) (REQ-DLV-015, #314). |
 | `maint:worktrees`, planned | The scheduled worktree and branch maintenance, report-only in CI ([RFC-0016](0016-change-delivery-lifecycle.md#scheduled-maintenance) REQ-DLV-050, 051) |
 
-`pr-api-review.yml` runs its logic through a contract script that mission
-65ce-12-4 adds to this table with the workflow (REQ-BLD-030; RFC-0016
-REQ-DLV-070 to 075).
+The planned `pr-api-review.yml` needs a contract script (REQ-BLD-030).
+Mission 65ce-12-4 covers the workflow and script in Proposed RFC-0016
+(REQ-DLV-070 to 075).
 
-Tests in `packages/` and `apps/` run under Vitest (D7141-069); `tools/` keeps
-`node --test`, which needs no dependency and which the corpus guard's tests use
-(mission 7141-26). `trace` finds test IDs statically: the first string argument
-of each `test`, `it` or `describe` call that starts with `REQ-`. An RFC marks a
-requirement superseded, as RFC-0000 "Requirements" asks of a changed one, by
-starting its requirement cell with `Superseded by` and the new ID (RFC-0005's
-REQ-HRN-042 reads "Superseded by REQ-HRN-045"); such a requirement owes no
-test, and `trace` neither fails on it nor lists it (REQ-BLD-041, 042).
+The design uses Vitest for `packages/` and `apps/` (D7141-069) and keeps
+`node --test` for `tools/`, as in the corpus guard tests (mission 7141-26).
+At `c53166dc`, `npm test` and `npm run test:unit` use `node --test` for all
+workspaces and the fixture generators (S14).
+
+`trace` scans the first string argument of `test`, `it` and `describe`
+calls for leading requirement IDs. It maps IDs to files without running
+the tests.
+`trace` checks every definition for duplicate IDs and range errors
+(REQ-BLD-038, 039). Under REQ-BLD-041 and 042, it excludes rows whose
+requirement cells start with `Superseded by` from missing-test checks
+and the report of active requirements (S8).
+Follow [RFC-0000](0000-rfc-process.md#amendments) to name each replacement
+ID. For a partial replacement, keep every surviving obligation traceable
+through an active requirement under D2432-001 and D2432-002 (S6).
 
 `trace` and `features:check` read a test's proof kind from the same name
 (REQ-BLD-137): `test('REQ-HRN-007 property: no generated transcript is
@@ -1763,14 +1745,13 @@ an example test of both IDs. A property test runs its assertions over
 generated inputs: a seeded generator, so that a failing case replays, or a
 property-testing library once one passes its tool evaluation
 ([agentic development, section D](../docs/engineering/agentic-development.md#d-test-strategy-tests-are-the-oracle)).
-For each `passing` feature, `features:check` reads each listed requirement's
-proof tag from the requirement-table row that defines it (`[property]`
-governs a row that carries both tags; a tag inside an inline code span is a
-mention, not a tag, as in REQ-BLD-138's own row) and looks for a test of
-that kind only in the files the feature lists, the files it runs; a
-property test also proves an `[example]` requirement. It checks no
-requirement its RFC marks superseded, which owes no test (REQ-BLD-041), and
-no `failing` feature (REQ-BLD-138, 139).
+For each `passing` feature, `features:check` reads the proof tags of the
+feature's listed active requirements. It ignores tags inside code spans,
+as in REQ-BLD-138. If both `[property]` and `[example]` appear,
+`[property]` governs. The check looks for the test kind in the files the
+feature lists and runs those files. A property test also counts as an
+example. The proof check skips superseded rows and `failing` features
+under REQ-BLD-041, 138 and 139 (S15).
 
 An environment test is named the same way with `environment:` after its
 IDs (REQ-BLD-200), as in `test('REQ-HRN-240 environment: the printed
@@ -1782,12 +1763,13 @@ the platform-skip helper (REQ-BLD-080) for an OS service such as launchd,
 which `platforms.yml` runs on that OS (REQ-BLD-079). `features:check`
 reads `[environment]` beside a row's `[example]` or `[property]` tag and
 looks for an environment test of that requirement in the files the feature
-lists, besides the test its other tag asks for; an environment test also
-proves `[example]` (REQ-BLD-201). `features:check` runs those files on
-its own host (REQ-BLD-049), where the helper skips an environment test for
-another OS and the skipped test passes, so only the run on the test's own
-OS shows that it works. When that run fails on `main`, `platforms.yml`
-opens its failure issue (REQ-BLD-095, D7141-095).
+lists. That test also counts as an example. A row with `[property]` and
+`[environment]` needs both kinds of test (REQ-BLD-201). `features:check`
+runs on its own host (REQ-BLD-049). A test skipped on that host leaves
+execution on the target OS unverified. Reviewers check the subject and
+the result on the tested revision separately from the test name
+under P8 and D2882-019 (S6). When the target run fails on `main`,
+`platforms.yml` opens its failure issue (REQ-BLD-095, D7141-095).
 
 ### Test isolation and the leak check
 
@@ -2017,7 +1999,7 @@ Every OS stays tested, only not before a merge.
 | | `trailers` (on a pull request, the commits it adds: RFC-0007 REQ-HRN-020 to 022, REQ-BLD-111, 112, arriving with the scaffolding and skipped until then; on a push to `main`, `npm run attest -- check-commit "$AFTER_SHA" --author-login "$ACTOR"`, with `AFTER_SHA: ${{ github.sha }}`, `ACTOR: ${{ github.actor }}` and `GH_TOKEN: ${{ github.token }}` in the step's `env:` (REQ-BLD-053) and read-only `permissions: contents: read` and `pull-requests: read`; `gh` is the pinned release from `ci:fetch-tool gh` (D7141-113); Option B multi-paragraph parsing accepts GitHub web `COMMIT_MESSAGES` merges, fails loudly with recovery steps on blank or title-only bodies for non-bot commits, and resolves the merged PR's author when `$ACTOR` matches a `"merge_app": true` entry in `.github/bot-authors.json`: RFC-0007 REQ-HRN-102, REQ-BLD-111, 112, D7141-104, D40ff-002, D40ff-008, D40ff-009) | Linux |
 | | `workflow-lint` (zizmor's pinned Action with the pedantic persona, gating by exit code; `ci:fetch-tool actionlint`, then `ci:workflow-lint`; approved by D7141-063) | Linux |
 | | `ci-ok` | Linux |
-| `pr.yml`: pull request to any base (`opened`, `synchronize`, `reopened`, `edited`), so `pr-base` can reject a base other than `main` | `pr-base` (`ci:pr-metadata -- --base-only`, RFC-0015 REQ-PRC-004), `pr-title`, `pr-provenance` (RFC-0007 REQ-HRN-104), `pr-metadata` (RFC-0015 REQ-PRC-001 to 003), `pr-size` (advisory, exits 0; RFC-0015 REQ-PRC-007), `red-first`, `test-integrity`, `features-diff`, `doc-review` (RFC-0005 REQ-HRN-016, RFC-0015 REQ-PRC-026), `dependency-gate`, and `pr-ok` over all ten; the body grammar these jobs read is [RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract)'s, and `pr-title` checks the event title even on `edited` under REQ-BLD-052 and 053, independently of [local pre-flight](0016-change-delivery-lifecycle.md#title-checks) | Linux |
+| `pr.yml`: pull request to any base (`opened`, `synchronize`, `reopened`, `edited`), so `pr-base` can reject a base other than `main` | `pr-base` (`ci:pr-metadata -- --base-only`, RFC-0015 REQ-PRC-004), `pr-title`, `pr-provenance` (RFC-0007 REQ-HRN-104), `pr-metadata` (RFC-0015 REQ-PRC-001 to 003), `pr-size` (advisory, exits 0; RFC-0015 REQ-PRC-007), `red-first`, `test-integrity`, `features-diff`, `doc-review` (RFC-0005 REQ-HRN-016, RFC-0015 REQ-PRC-026), `dependency-gate`, and `pr-ok` over all ten. Proposed [RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract) describes the body grammar. `pr-title` checks the event title even on `edited` under REQ-BLD-052 and 053, independently of [local pre-flight](0016-change-delivery-lifecycle.md#title-checks) | Linux |
 | `codeql.yml`: pull request, push to `main`, weekly | CodeQL for `javascript-typescript` and `actions` | Linux |
 | `platforms.yml`: push to `main`, nightly (03:17 UTC), manual (`workflow_dispatch`) | `check` and `test`, as in `ci.yml`. The macOS test job also requires `npm run test:git-preservation` (REQ-BLD-219). | `xcode-27` and `windows-2025` |
 | | `floor` (REQ-BLD-013) | the platform matrix |
@@ -2034,8 +2016,8 @@ Every OS stays tested, only not before a merge.
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102; its mutant list uploaded as an artifact, "Mutation gate decision") | `ubuntu-24.04` |
 | `gates.yml`: weekly (Monday 06:17 UTC), manual; its jobs run only for `main` of `nobul-tech/viewsesh` | `gate-review` (`npm run gates:review -- --issues`, RFC-0005 REQ-HRN-263, 081; checkout with full history and `persist-credentials: false`; `contents: read`, `actions: read` and `issues: write` only) | Linux |
 | | `maintenance`, planned (`npm run maint:worktrees`, report-only: it lists the worktree and branch maintenance items in its weekly issue and deletes nothing; [RFC-0016, "Scheduled maintenance"](0016-change-delivery-lifecycle.md#scheduled-maintenance), REQ-DLV-050, 051) | Linux |
-| `pr-api-review.yml`, planned (mission 65ce-12-4): `workflow_run` after `pr.yml` completes, and `issue_comment` (`created`) `/api-review` from an `OWNER`, `MEMBER` or `COLLABORATOR`, both `main`-ref events | the advisory API review ([RFC-0016, "Automated API review"](0016-change-delivery-lifecycle.md#automated-api-review); D65ce-024): runs only for a pull request whose head repository is this repository, and for a fork's pull request exits with no OIDC exchange and no comment (RFC-0004 REQ-SEC-160); never checks out or runs pull-request code; `contents: read`, `pull-requests: write` and `id-token: write` only; its Anthropic credential by GitHub OIDC federation under the `main`-scoped rule, with no API key secret; one comment per pull request, updated per head SHA, never a required check; input, cost and failure rules in REQ-DLV-070 to 075; threat RFC-0004 T27 | Linux |
-| `harness-eval.yml`, once RFC-0014 is accepted: push to `main` that changes a harness artifact (RFC-0014, "Harness artifacts"), weekly (Monday 05:17 UTC), manual; its jobs run only for `main` of `nobul-tech/viewsesh`, in no environment | `harness-eval`, gated by `vars.HARNESS_EVAL_CI_ENABLED != 'false'` (Plan B contingency, D717a-017, RFC-0014 REQ-HRN-150), once Claude Code has its tool-evaluation record and pin (Claude Code's `harness:live`, then `harness:eval`, with `--compare` against the cached last run after a push that changes a harness artifact; signed in through GitHub OIDC federation under the immutable subject saved 2026-12-10, threat RFC-0004 T26, with no Anthropic or harness secret, D7141-142, D7141-143; `contents: read` and `id-token: write` only, its checkout with `persist-credentials: false`; figures and costs in its job summary, and its results, figures only, uploaded as an artifact; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235, 237) | Linux |
+| `pr-api-review.yml`, planned (mission 65ce-12-4): `workflow_run` after `pr.yml` completes, and `issue_comment` (`created`) `/api-review` from an `OWNER`, `MEMBER` or `COLLABORATOR`, both `main`-ref events | the advisory API review (Proposed [RFC-0016, "Automated API review"](0016-change-delivery-lifecycle.md#automated-api-review); D65ce-024): runs only for a pull request whose head repository is this repository, and for a fork's pull request exits with no OIDC exchange and no comment (RFC-0004 REQ-SEC-160); never checks out or runs pull-request code. A read-only job authorizes the review before the privileged job runs (Df9cf-028). The latter holds `contents: read`, `pull-requests: write` and `id-token: write` only; its Anthropic credential by GitHub OIDC federation under the `main`-scoped rule, with no API key secret; one comment per pull request, updated per head SHA, never a required check; input, cost and failure rules in REQ-DLV-070 to 075; threat RFC-0004 T27 | Linux |
+| `harness-eval.yml`: push to `main` that changes a harness artifact (RFC-0014, "Harness artifacts"), weekly (Monday 05:17 UTC), manual; its jobs run only for `main` of `nobul-tech/viewsesh`, in no environment | `harness-eval`, gated by `vars.HARNESS_EVAL_CI_ENABLED != 'false'` (Plan B contingency, D717a-017, RFC-0014 REQ-HRN-150), once Claude Code has its tool-evaluation record and pin (Claude Code's `harness:live`, then `harness:eval`, with `--compare` against the cached last run after a push that changes a harness artifact; signed in through GitHub OIDC federation under the immutable subject saved 2026-12-10, threat RFC-0004 T26, with no Anthropic or harness secret, D7141-142, D7141-143; `contents: read` and `id-token: write` only, its checkout with `persist-credentials: false`; figures and costs in its job summary, and its results, figures only, uploaded as an artifact; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235, 237) | Linux |
 | | `harness-status`, which lands with `harness:scheduled`, before `harness-eval` (`npm run harness:status -- --issues`, after `harness-eval` under `!cancelled()`; runs no harness; `contents: read` and `issues: write` only; RFC-0014 REQ-HRN-238, 241, 242, 249) | Linux |
 | `release.yml`: push to `main` (Stage 1) and `workflow_dispatch` on `--ref <tag>` with `<tag>` (Stage 2) | **Stage 1** (`push` to `main`): release pull request; on its merge, tag and draft release, then `harness-review` (`npm run harness:status -- --release <tag>`, RFC-0014 REQ-HRN-208; `contents: read` and `issues: write` only, needed by no release job), beside `package` per OS and architecture (Windows signed if Windows signing secrets are configured, REQ-BLD-117; macOS arm64 packaged unsigned as `.zip` with `signedBuild` read from `.github/release-config.json` at `<tag>`, REQ-BLD-120, and no Apple signing secrets or steps, REQ-BLD-119); smoke suites and RFC-0010 network runs for Windows and Linux (plus macOS when `macosSigned: false`, REQ-BLD-062); **only after** those smoke jobs pass, Stage 1 emits `actions/attest` SLSA build-provenance attestations (REQ-SEC-153) for all Stage 1 artifacts and Stage 1's macOS `Resources/app.asar` SHA-256 and build-identity record, uploads the release artifacts, SBOMs, initial `SHA256SUMS` and initial `viewsesh-update.json` (with `key`, RFC-0010 "Feed") to the draft release (strictly within REQ-BLD-084), and uploads the attested macOS build record as a Stage 1 GitHub Actions workflow artifact (off the draft release). **Local step** (maintainer on Mac): when `macosSigned: true`, `npm run release:sign -- <tag>` runs preflight (including Ed25519 key checks), signs, notarizes, staples, verifies, updates `SHA256SUMS` and `viewsesh-update.json`, signs and verifies `viewsesh-update.json.sig` locally before uploading, uploads to the draft release, and dispatches Stage 2 with `--ref <tag>` ("macOS signing", REQ-BLD-118, 122 to 126; D7141-153, D7141-156); when `macosSigned: false`, the maintainer signs and uploads `viewsesh-update.json.sig` locally (RFC-0010 REQ-SEC-311) and dispatches Stage 2 with `--ref <tag>`. **Stage 2** (`workflow_dispatch` pinned to `--ref <tag>`, `persist-credentials: false`, `inputs.tag` validated via `env:` per REQ-BLD-053; draft-reading jobs hold `contents: write` or the scoped release App token because GitHub hides drafts from `contents: read`, plus `actions: read` to fetch Stage 1's build-record workflow artifact): fails closed if `github.ref !== refs/tags/<tag>` or `<tag>` is not an unpublished draft; verifies every non-macOS draft asset (plus the unsigned macOS draft asset when `macosSigned: false`, and Stage 1's macOS build-record workflow artifact when `macosSigned: true`) with `gh attestation verify` against Stage 1's attestation at `refs/tags/<tag>` (never re-attesting Stage 1 assets); on `xcode-27`, when `.github/release-config.json` at `<tag>` sets `macosSigned: true`, verifies Developer ID signature, pinned `macosTeamId`, bundle ID, hardened runtime, `Timestamp`, `xcrun stapler validate`, `spctl --assess` and Stage 1 attested `Resources/app.asar` SHA-256 and build-identity match (REQ-BLD-121), then runs the macOS packaging test (`signedBuild` match), smoke suite (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on the verified macOS artifact (REQ-BLD-127); updates and verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), verifies RFC-0010 REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084, attaches GitHub artifact attestations for the verified signed macOS asset(s) only (`id-token: write`, `attestations: write`, REQ-SEC-153), then `publish` in the `release` environment (`contents: write`, `id-token: write`, REQ-BLD-064) publishes the release with explicit `make_latest` and publishes `viewsesh` to npm with provenance (REQ-BLD-083) | per artifact |
 
@@ -2054,17 +2036,24 @@ saved by the commander on 2026-12-10 and untested on `main` until the first
 repository variable `HARNESS_EVAL_CI_ENABLED=false` skips the OIDC
 `harness-eval` job while keeping `harness-status` and local
 `harness:scheduled` active (Plan B contingency, D717a-017, REQ-HRN-150).
-Pull request reviews stay session-driven, with no second federation rule
-(D717a-001, settling D7141-017 and narrowing D7141-142). D65ce-024 partly
-reverses D717a-001: `pr-api-review.yml` adds one advisory review through
-the Anthropic API on `main`-ref events under the same rule, for pull
-requests from this repository only (none for a fork's), reading PR
-text, comments, changed-file names and the rules, never code
-([RFC-0016](0016-change-delivery-lifecycle.md#automated-api-review)). If
-the rule refuses that job's token, the job summary names the cause, and
-the commander adds a rule for a GitHub environment `pr-api-review` in the
-Anthropic Console (REQ-DLV-074; RFC-0004 T27). RFC-0001's performance run
-(REQ-UI-009, 032, 105, 114) is no CI job: it runs on the reference
+Pull request reviews run in sessions (D717a-001, settling D7141-017
+and narrowing D7141-142). D65ce-024 adds a planned advisory review
+through the Anthropic API. Keep it off until provider and per-operation
+controls are verified and the commander approves activation and sets
+`PR_API_REVIEW_ENABLED=true` (Df9cf-028, Df9cf-030). If pricing is
+missing, skip the call and report why (S6).
+
+Proposed [RFC-0016](0016-change-delivery-lifecycle.md#automated-api-review)
+describes `pr-api-review.yml` for this repository's own PRs after trusted
+checks or an authorized `/api-review`. Use the existing `main`-scoped
+federation rule. Exclude forks, PR code and stored API keys. Limit input
+to PR text, comments, changed-file names and rules. If the exchange
+fails, the job summary reports the cause and the review stays off.
+The session commander asks the commander to rule on a separate Anthropic
+Console rule for the `pr-api-review` GitHub environment (Df9cf-021,
+REQ-DLV-074, RFC-0004 T27).
+
+RFC-0001's performance run (REQ-UI-009, 032, 105, 114) uses the reference
 machine, the commander's Mac (D7141-149), and GitHub's runners run the
 same tests for function only.
 The maintainer applies for the OpenSSF Best Practices badge before v0.1,
@@ -2334,21 +2323,21 @@ pending. Order:
 
 ### Branches and merging
 
-[RFC-0016](0016-change-delivery-lifecycle.md) governs how a change travels
-from its branch to `main`: the pull request contract, the pre-flight, the
-merge path ([Merging](0016-change-delivery-lifecycle.md#merging)) and the
-worktree and branch lifecycle
-([Worktree and branch lifecycle](0016-change-delivery-lifecycle.md#worktree-and-branch-lifecycle)).
-This section keeps the repository's side: bases, merge paths, the GitHub
-sign-in and release approval.
+[RFC-0015](0015-agentic-development.md#review-matrix-and-compliance-verification)
+sets the review and merge conditions in REQ-PRC-013 (S9). This RFC and
+[RFC-0007](0007-agent-attestation.md#squash-merges) govern the merge paths
+(S10). Proposed [RFC-0016](0016-change-delivery-lifecycle.md) describes
+the pull request contract, pre-flight,
+[merging](0016-change-delivery-lifecycle.md#merging) and
+[worktree and branch lifecycle](0016-change-delivery-lifecycle.md#worktree-and-branch-lifecycle)
+(S11).
 
 - Branches follow "Naming conventions". Every pull request's base is
   `main`; no stacked pull requests.
-- Agents merge whenever a merge makes sense, before and after the first
-  push (D7141-087), once the required checks pass and the reviewer's
-  verdict is posted (D7141-016), and only by squash (D7141-103). Three
-  paths land a valid squash commit on `main` (D40ff-002, D40ff-009;
-  [RFC-0007, "Squash merges"](0007-agent-attestation.md#squash-merges)):
+- Agents merge when appropriate, before and after the first push
+  (D7141-087), once required checks and independent reviews pass, verdicts
+  are recorded and prerequisites have merged (D7141-016, REQ-PRC-013).
+  Use one of three squash paths (D7141-103, D40ff-002, D40ff-009).
   1. **CLI.** `attest squash-body` with `--author jose@nobul.tech`
      (D7141-104, D40ff-004) builds the squash commit's subject, message
      and author; `gh pr merge --squash --author-email` merges under that
@@ -2388,15 +2377,15 @@ sign-in and release approval.
   identity/token RBAC (D7141-084) enforce release and repository-admin
   controls instead of checked-in harness deny rules (REQ-BLD-116,
   superseding REQ-BLD-073 and D7141-102; D717a-002). Across every
-  supported harness (Claude Code, Cursor, Antigravity and any harness
-  added later, D717a-003), checked-in `permissions.allow` settings for
-  release actions, `npm run repo:settings`, `gh pr create` and
+  supported harness (D717a-003, D2882-001), checked-in
+  `permissions.allow` settings where needed for release actions,
+  `npm run repo:settings`, `gh pr create` and
   `gh pr merge` are owned by [RFC-0005](0005-agent-harness.md)
   REQ-HRN-080 (superseding REQ-HRN-282), while agents keep configuring the
   GitHub MCP server as `github` across harnesses, with its tools that
-  create or edit pull requests denied so `gh` stays the one path (RFC-0016
-  REQ-DLV-022). Residual risk while agents share the
-  maintainer's GitHub sign-in (D7141-084) lives in "Security and
+  create or edit pull requests denied so `gh` stays the one path
+  (D65ce-021, Proposed RFC-0016 REQ-DLV-022). Residual risk while agents
+  share the maintainer's GitHub sign-in (D7141-084) lives in "Security and
   privacy" and [RFC-0004](0004-threat-model.md) T13 and T16.
 - Historical MCP deny probe (2026-12-09, before D717a-002 superseded
   REQ-BLD-073): mission 7141-54-followups probed MCP deny rules with a
@@ -2466,11 +2455,13 @@ that App's credentials are configured.
        `/commits/<head.sha>/status` on `head.sha`. Output `authorized=true`,
        `pr_number` and `head_sha` when all pass, or `cleanup=true` with
        `reason` and `remediation` when any check fails.
-     - **Dependencies.** Every pull request that `Depends on:` lists is
-       merged before this one; otherwise the step replies naming the
-       unmerged ones and stops without merging
-       ([RFC-0016](0016-change-delivery-lifecycle.md#merging) REQ-DLV-030,
-       planned with mission 65ce-12-3).
+     - **Dependencies.** The merging agent verifies that every prerequisite
+       in `Depends on:` has merged (REQ-PRC-013). Df9cf-019 also requires
+       `/merge` to stop and list every unmet dependency (S6). The author
+       resolves or drops each one before retrying. Proposed
+       [RFC-0016](0016-change-delivery-lifecycle.md#merging) describes the
+       automated check in REQ-DLV-030 (mission 65ce-12-3). The check is
+       absent at `c53166dc` (S16). Issue #200 tracks implementation and proof.
   2. **`report-block`** (no secrets; `contents: read`,
      `pull-requests: write`, never `issues: write`, preserving "CI
      workflows"'s five issue-writing jobs; `needs: [authorize]`,
@@ -2875,7 +2866,8 @@ REQ-STO-004 and 005 follow this RFC), RFC-0004 v1.6 (REQ-SEC-151's
 security-fix exception, D7141-070; its threat table maps this RFC's,
 RFC-0009's and RFC-0010's security requirements), RFC-0007 v1.2
 (D7141-065, D7141-077), agentic development v1.6 and methodology v0.7
-(the build hash). RFC-0000 is amended here ("Amendments to RFC-0000").
+(the build hash). RFC-0000 now incorporates the
+[former amendments](#amendments-to-rfc-0000).
 
 Made since by mission 7141-44 (on `main`): RFC-0002 v1.7 to v1.9 (the
 library's file names, gap G19 of audit 7141-34; the line-hash recipe in
@@ -3051,11 +3043,12 @@ Made by missions 65ce-31-test-isolation and 2882-56-isolation in v1.29
 `TST-6`) and `docs/features.json` (`F-BLD-210` lists REQ-BLD-210 to 218
 and RFC-0005 REQ-HRN-306 and 307, `failing` pending the proof below).
 
+Mission 65ce-30 added the
+[proof-tag check](../agents/prompts/compliance-verifier.md#verify-in-this-order)
+to the compliance review (S7).
+
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
-- `agents/prompts/compliance-verifier.md` (v0.0, mission 65ce-30): its RFC
-  conformance step checks `[environment]` beside the tag where RFC-0000
-  "Proof tags" asks for it.
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
   the ID, D65ce-064) and `dependsOn` (issue #179), each proved by its
   "Test plan" row.
@@ -3121,7 +3114,7 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `harness:status`'s `--issues` and `--release <tag>` modes
   (REQ-HRN-208, 249).
 - Follow-ups that need a requirement, targeted for v0.1 in a later
-  amendment of this RFC (none is added here, the RFC being Accepted):
+  amendment of this RFC:
   - F1, `report-failure`'s issue body. REQ-BLD-095 asks only that it name
     the run, its event and the commit, and its test checks only those, so
     the action, owner and due date this version adds are design text.
@@ -3450,8 +3443,8 @@ as `viewsesh`), required approvals, the badge and Discussions (D7141-062)
 and the security settings (D7141-075); his turn-46 answers settled the
 linter, the test runner and the packager (D7141-069: Biome, Vitest,
 Electron Forge), the security-release exception to the age rule
-(D7141-070, "Toolchain") and acceptance (D7141-071, "Amendments to
-RFC-0000", which also settles the trace refinement). The changes made
+(D7141-070, "Toolchain") and
+[RFC acceptance](0000-rfc-process.md#lifecycle) (D7141-071). The changes made
 with v1.1 settled RFC-0007's bot exemptions (RFC-0007 v1.2) and the
 methodology's build-hash sentence (v0.7), and GitHub's runner list
 settled the hosted runners: `xcode-27` runs macOS 27, `windows-11-arm`
@@ -3558,9 +3551,9 @@ v1.22 closes one more: D717a-014 bars unapproved `<30d` transitives in v0.0.
   they break it.
 - Should mutation testing reach the other tier-3 paths (`apps/desktop`
   main and preload, `tools/agent-hooks`)? Suggested answer: yes, in v0.2
-  (D717a-005), once the `packages/core` gate has a baseline; the
-  desktop code runs under Vitest like the core, while `tools/` runs
-  `node:test`, which StrykerJS reaches only through its
+  (D717a-005), once the `packages/core` gate has a baseline. The
+  [script contract](#script-contract) specifies Vitest for the desktop
+  app and core. For `tools/`, StrykerJS reaches `node:test` through its
   [tap runner](https://stryker-mutator.io/docs/stryker-js/tap-runner/),
   one test file at a time.
 - What notices a `gates.yml` schedule that GitHub stopped? GitHub
@@ -3596,3 +3589,23 @@ v1.22 closes one more: D717a-014 bars unapproved `<30d` transitives in v0.0.
 - S3: `tools/repo-check/src/git-preservation.ts` and
   `tools/repo-check/src/git-preservation-worker.ts` at `cd4d10bd`,
   launcher and worker for the two explicit suites.
+- S4: `rfcs/0008-repository-build-release.md` at `c53166dc`, v1.32,
+  Amendments to RFC-0000.
+- S5: `rfcs/README.md` at `c53166dc`, Requirement ID ranges.
+- S6: `docs/decisions.md` at `c53166dc`, D2432-001, D2432-002, D2882-019,
+  Df9cf-019, Df9cf-021, Df9cf-028 and Df9cf-030.
+- S7: `agents/prompts/compliance-verifier.md` at `c53166dc`, step 3.
+- S8: `tools/trace/src/trace.ts` at `c53166dc`, lines 150–193, 284 and 326–426.
+- S9: `rfcs/0015-agentic-development.md` at `c53166dc`, REQ-PRC-013 and
+  Review matrix and compliance verification.
+- S10: `rfcs/0007-agent-attestation.md` at `c53166dc`, Squash merges.
+- S11: `rfcs/0016-change-delivery-lifecycle.md` at `c53166dc`, status and
+  Boundaries with other RFCs, REQ-DLV-030 and REQ-DLV-074.
+- S12: [rfcs: fold RFC-0008's Amendments to RFC-0000 into RFC-0000 (v0.0)](https://github.com/nobul-tech/viewsesh/issues/195),
+  nobul-tech/viewsesh on GitHub, 2026-12-14. Read with `gh issue view`
+  on 2026-12-19. Archive: none (v0.1 archive work in #225).
+- S13: `docs/features.json` at `c53166dc`, F-BLD-029, 037, 043 and 050.
+- S14: `package.json` at `c53166dc`, scripts `test` and `test:unit`.
+- S15: `tools/features/src/features-check.ts` at `c53166dc`, `checkProofs`
+  and the test file runner.
+- S16: `tools/ci/src/merge.ts` at `c53166dc`, authorization checks.
