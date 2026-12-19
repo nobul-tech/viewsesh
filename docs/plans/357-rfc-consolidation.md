@@ -36,6 +36,25 @@ contracts and named v0.2 extensions. It preserves the scope of the
 
 ## Next owners and acceptance criteria
 
+### Phase 2 acceptance cases
+
+These manual checks compare the governing text and source records at
+`c53166dc` with the intended v0.0 contract. Run them again on the change.
+Mission 65ce-29-A identified the conflict in [#195][195]. Its prerequisite
+[#256](https://github.com/nobul-tech/viewsesh/pull/256) merged as
+`20b763f1`. The [RFC process](../../rfcs/0000-rfc-process.md) is the
+test subject. An implementation test needs its own result.
+
+| Case | Expected | Observed at the base |
+| --- | --- | --- |
+| REQ-GOV-001, REQ-PRC-012 | After merging a proposal, require a recorded acceptance and stop design review by round two. | Fails. RFC-0000 says merging accepts it. RFC-0017 and 0023 remain Proposed. |
+| REQ-GOV-002 to 004 | Apply only the latest adopted overlap. Give changed Accepted text a fresh ID. Keep an environment-only retag and list it in the version entry. | Partial. RFC-0000 v1.1 preserves the retag but limits amendments to a new RFC or a status change. |
+| REQ-GOV-005 to 010 | Traverse REQ-BLD-065 and 096 to all seven direct successors. Follow D65ce-078 to Df9cf-049 without discarding #167’s history. For each path identify artifact, action, owner and proof. | Fails. The [relationship map](../engineering/357-replacements.csv) lists the successors but the [area map](../engineering/357-impact.csv) groups actions by subject. |
+| REQ-GOV-011 to 015 | Reject missing survivors, a stale feature link, conflicting targets, a cycle or stale output. Give the owner a repair and retest. | Fails as a specification. RFC-0000 defines no checked replacement index. [#357][357] retains implementation and independent verification. |
+| REQ-BLD-037 to 042 | Reject dangling, duplicate and out-of-range IDs. List untested Accepted rows. Fail missing tests on Implemented RFCs or passing features. | The [trace tests](../../tools/trace/test/trace.test.ts) pass. RFC-0000 still says every untested Accepted row fails. |
+| REQ-BLD-138, 139 and 201 | Require proof of both kinds for a property tested in its real environment. | The [feature tests](../../tools/features/test/features-check.test.ts) reject missing kinds. They skip superseded rows, leaving stale membership to a separate check. |
+| REQ-HEN-002 and 008 to 010 | Keep a release review alongside a named test and hold Proposed work outside Accepted coverage. | Conflict. The recovered checker rejected both a Proposed review and a release gate beside a test. [#273](https://github.com/nobul-tech/viewsesh/issues/273) covers enrollment before v0.1. |
+
 ### Governance and delivery, v0.0
 
 1. The process owner reconciles [#195][195], incorporating RFC-0008’s
