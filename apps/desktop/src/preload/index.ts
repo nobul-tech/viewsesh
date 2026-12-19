@@ -1,8 +1,32 @@
 // Hardened Electron preload bridge: frozen allow-listed API, File-only drop resolution via webUtils,
-// zero raw ipcRenderer exposure, zero main-world path strings, and zero node:sqlite imports (REQ-SEC-015, 026..028, 401; REQ-STO-006).
-import { type FieldWindowRequest, IPC_CHANNELS, type PreloadBridgeApi } from '../shared/ipc-contracts.ts';
+// zero raw ipcRenderer exposure, zero main-world path strings, and zero node:sqlite imports (REQ-SEC-015, 026..028, 401; REQ-STO-006;
+// ingest results, dialog answers, events, file lists and cancel: REQ-UI-001, 013 to 015, 064, REQ-SEC-012, REQ-STO-037, 038).
+import {
+  DROP_REFUSALS,
+  type DropItemResult,
+  type FieldWindowRequest,
+  IPC_CHANNELS,
+  MAX_DROP_PATHS,
+  type PreloadBridgeApi,
+  readIngestEvent,
+  readIngestFilesRequest,
+  readJobCancelRequest,
+} from '../shared/ipc-contracts.ts';
 
 const TOKEN_RE = /^[0-9a-f]{32}$/;
+const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+const asRecord = (v: unknown): Record<string, unknown> | null =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+const readRefusal = (v: unknown): (DropItemResult & Readonly<{ kind: 'refused' }>) | null => {
+  const item = asRecord(v);
+  const reason = DROP_REFUSALS.find((r) => r === item?.reason);
+  return item?.kind === 'refused' && reason ? { kind: 'refused', reason } : null;
+};
+const readDropItem = (v: unknown): DropItemResult | null => {
+  const item = asRecord(v);
+  if (item?.kind === 'folder' && typeof item.token === 'string' && TOKEN_RE.test(item.token)) return { kind: 'folder', token: item.token };
+  return readRefusal(v);
+};
 export type ContextBridgeLike = { exposeInMainWorld(apiKey: string, api: unknown): void };
 export type IpcRendererLike = {
   invoke(channel: string, ...args: unknown[]): Promise<unknown>;
@@ -66,6 +90,64 @@ export function createPreloadBridge(deps: Omit<PreloadDeps, 'contextBridge'>): P
       };
       ipcRenderer.on(IPC_CHANNELS.COMMAND_INVOKE, wrapped);
       return () => ipcRenderer.removeListener(IPC_CHANNELS.COMMAND_INVOKE, wrapped);
+    },
+    async resolveDrop(files) {
+      if (!Array.isArray(files) || !files.every(isFile)) throw new Error('REQ-SEC-015: drop API accepts only an array of File objects.');
+      const items = files.map((file: unknown) => {
+        const name = (file as { name?: unknown }).name;
+        const p = webUtils.getPathForFile(file);
+        return { name: typeof name === 'string' ? name : '', path: typeof p === 'string' && p.trim().length > 0 ? p : null };
+      });
+      const paths = items.flatMap((item) => (item.path === null ? [] : [item.path]));
+      const resolved: DropItemResult[] = [];
+      // DROP_RESOLVE takes at most MAX_DROP_PATHS paths, so a larger drop goes in chunks, answers joined in order (contract v1.1 section 4.7).
+      for (let start = 0; start < paths.length; start += MAX_DROP_PATHS) {
+        const chunk = paths.slice(start, start + MAX_DROP_PATHS);
+        const answer = await ipcRenderer.invoke(IPC_CHANNELS.DROP_RESOLVE, chunk);
+        const results = Array.isArray(answer) && answer.length === chunk.length ? answer.map(readDropItem) : [null];
+        for (const result of results) {
+          if (result === null) throw new Error('REQ-UI-015: the drop-resolution answer is not one valid result per path.');
+          resolved.push(result);
+        }
+      }
+      let next = 0;
+      return items.map(({ name, path }) => {
+        if (path === null) return { kind: 'refused' as const, reason: 'not-a-folder' as const, name };
+        const result = resolved[next];
+        next += 1;
+        return { ...(result as DropItemResult), name };
+      });
+    },
+    onIngestEvent(listener) {
+      const wrapped = (_event: unknown, payload: unknown): void => {
+        const event = readIngestEvent(payload);
+        if (event !== null) listener(event);
+      };
+      ipcRenderer.on(IPC_CHANNELS.INGEST_EVENT, wrapped);
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.INGEST_EVENT, wrapped);
+    },
+    async listIngestFiles(request) {
+      const checked = readIngestFilesRequest(request);
+      if (!checked) throw new Error('REQ-SEC-002: invalid ingest file-list request.');
+      const answer = asRecord(await ipcRenderer.invoke(IPC_CHANNELS.INGEST_FILES, checked));
+      const relPaths = answer?.relPaths;
+      if (!answer || !isCount(answer.total) || !Array.isArray(relPaths) || !relPaths.every((p) => typeof p === 'string'))
+        throw new Error('REQ-SEC-012: invalid ingest file-list answer.');
+      return { total: answer.total, relPaths: [...relPaths] };
+    },
+    async pickIngestFolder() {
+      const answer = await ipcRenderer.invoke(IPC_CHANNELS.DIALOG_PICK_FOLDER);
+      if (answer === null || (typeof answer === 'string' && TOKEN_RE.test(answer))) return answer;
+      const refusal = readRefusal(answer);
+      if (refusal === null) throw new Error('REQ-UI-015: the folder dialog answer is neither a token, a refusal nor null.');
+      return refusal;
+    },
+    async cancelJob(jobId) {
+      const request = readJobCancelRequest({ jobId });
+      if (request === null) throw new Error('REQ-STO-038: cancelJob takes one job ID string.');
+      const answer = asRecord(await ipcRenderer.invoke(IPC_CHANNELS.JOB_CANCEL, request));
+      if (typeof answer?.cancelled !== 'boolean') throw new Error('REQ-STO-038: invalid job-cancel answer.');
+      return answer.cancelled;
     },
   });
 }

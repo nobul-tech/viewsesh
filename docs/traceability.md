@@ -10,8 +10,8 @@ Generated from `rfcs/` and repository test files.
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
-| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 146 | 92 |
-| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
+| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
+| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 100 | 81 | 19 |
@@ -534,25 +534,25 @@ Generated from `rfcs/` and repository test files.
 | REQ-RDR-004 | 0036 | `tools/trace/test/rfc-reader.test.ts` |
 | REQ-RDR-005 | 0036 | `tools/trace/test/rfc-pipe.test.ts` |
 | REQ-SEC-001 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
-| REQ-SEC-002 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-002 | 0001 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-003 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-004 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-005 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-006 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
-| REQ-SEC-007 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-007 | 0001 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-008 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-009 | 0001 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-SEC-011 | 0001 | `apps/desktop/test/notices.test.ts`, `apps/desktop/test/session-view.test.ts`, `tools/repo-check/test/typecheck-lint-format.test.ts` |
-| REQ-SEC-012 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
-| REQ-SEC-015 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-012 | 0001 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-015 | 0001 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-017 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-019 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-020 | 0001 | `apps/desktop/test/renderer-security.test.ts`, `packages/core/test/logging.test.ts` |
 | REQ-SEC-022 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
-| REQ-SEC-023 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
-| REQ-SEC-024 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
-| REQ-SEC-025 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
-| REQ-SEC-026 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-023 | 0001 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-024 | 0001 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-025 | 0001 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-026 | 0001 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-027 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-028 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-029 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
@@ -643,7 +643,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-351 | 0011 | `apps/desktop/test/ui-security.test.ts` |
 | REQ-SEC-352 | 0011 | `apps/desktop/test/ui-security.test.ts` |
 | REQ-SEC-353 | 0011 | `apps/desktop/test/ui-security.test.ts` |
-| REQ-SEC-401 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-401 | 0001 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-450 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-452 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-453 | 0012 | `packages/core/test/search.test.ts` |
@@ -812,6 +812,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-018 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-STO-020 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-STO-021 | 0002 | `packages/cli/test/cli.test.ts` |
+| REQ-STO-022 | 0002 | `apps/desktop/test/ingest-main.test.ts` |
 | REQ-STO-024 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-STO-025 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-026 | 0002 | `packages/core/test/store.test.ts` |
@@ -821,6 +822,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-034 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-035 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-STO-036 | 0002 | `packages/cli/test/cli.test.ts` |
+| REQ-STO-037 | 0002 | `apps/desktop/test/ingest-main.test.ts` |
+| REQ-STO-038 | 0002 | `apps/desktop/test/ingest-main.test.ts` |
 | REQ-STO-040 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-STO-042 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-044 | 0002 | `packages/core/test/store.test.ts` |
@@ -831,6 +834,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-055 | 0001 | `apps/desktop/test/renderer-security.test.ts`, `packages/cli/test/cli.test.ts` |
 | REQ-STO-056 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-STO-101 | 0002 | `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
+| REQ-UI-001 | 0001 | `apps/desktop/test/ingest-main.test.ts` |
 | REQ-UI-002 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-003 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-004 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
@@ -839,6 +843,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-007 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-008 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-010 | 0001 | `apps/desktop/test/notices.test.ts` |
+| REQ-UI-013 | 0001 | `apps/desktop/test/ingest-main.test.ts` |
+| REQ-UI-014 | 0001 | `apps/desktop/test/ingest-main.test.ts` |
+| REQ-UI-015 | 0001 | `apps/desktop/test/ingest-main.test.ts` |
 | REQ-UI-019 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-020 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-021 | 0001 | `apps/desktop/test/session-view.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts` |
@@ -858,6 +865,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-039 | 0001 | `apps/desktop/test/notices.test.ts` |
 | REQ-UI-040 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-041 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-042 | 0001 | `apps/desktop/test/ingest-main.test.ts` |
 | REQ-UI-043 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-044 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-047 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
@@ -872,6 +880,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-059 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-060 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-061 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-063 | 0001 | `apps/desktop/test/ingest-main.test.ts` |
+| REQ-UI-064 | 0001 | `apps/desktop/test/ingest-main.test.ts` |
+| REQ-UI-065 | 0001 | `apps/desktop/test/ingest-main.test.ts` |
 | REQ-UI-075 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-076 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-077 | 0001 | `apps/desktop/test/session-view.test.ts` |
@@ -952,7 +963,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-UPD-006 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
 | REQ-UPD-007 | 0010 | `apps/desktop/test/signed-build.test.ts`, `apps/desktop/test/update-install.test.ts` |
 | REQ-UPD-008 | 0010 | `apps/desktop/test/update-install.test.ts` |
-| REQ-UPD-009 | 0010 | `apps/desktop/test/update-install.test.ts` |
+| REQ-UPD-009 | 0010 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/update-install.test.ts` |
 | REQ-UPD-010 | 0010 | `apps/desktop/test/update-install.test.ts` |
 | REQ-UPD-011 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
 | REQ-UPD-012 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
@@ -1491,14 +1502,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-014 | 0002 |
 | REQ-STO-017 | 0002 |
 | REQ-STO-019 | 0002 |
-| REQ-STO-022 | 0002 |
 | REQ-STO-023 | 0002 |
 | REQ-STO-028 | 0002 |
 | REQ-STO-030 | 0002 |
 | REQ-STO-031 | 0002 |
 | REQ-STO-033 | 0002 |
-| REQ-STO-037 | 0002 |
-| REQ-STO-038 | 0002 |
 | REQ-STO-039 | 0002 |
 | REQ-STO-041 | 0002 |
 | REQ-STO-043 | 0002 |
@@ -1511,11 +1519,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-057 | 0001 |
 | REQ-STO-100 | 0002 |
 | REQ-STO-102 | 0002 |
-| REQ-UI-001 | 0001 |
 | REQ-UI-009 | 0001 |
-| REQ-UI-013 | 0001 |
-| REQ-UI-014 | 0001 |
-| REQ-UI-015 | 0001 |
 | REQ-UI-016 | 0001 |
 | REQ-UI-017 | 0001 |
 | REQ-UI-018 | 0001 |
@@ -1523,16 +1527,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-031 | 0001 |
 | REQ-UI-032 | 0001 |
 | REQ-UI-033 | 0001 |
-| REQ-UI-042 | 0001 |
 | REQ-UI-045 | 0001 |
 | REQ-UI-046 | 0001 |
 | REQ-UI-054 | 0001 |
 | REQ-UI-055 | 0001 |
 | REQ-UI-056 | 0001 |
 | REQ-UI-062 | 0001 |
-| REQ-UI-063 | 0001 |
-| REQ-UI-064 | 0001 |
-| REQ-UI-065 | 0001 |
 | REQ-UI-066 | 0001 |
 | REQ-UI-067 | 0001 |
 | REQ-UI-068 | 0001 |
