@@ -301,3 +301,40 @@ test('REQ-UI-029 REQ-UI-104 REQ-PTH-015 claims-discipline wording, in-memory sta
       assert.equal(src.includes(api), false, `${name} must not use ${api}`);
   }
 });
+
+test('REQ-UI-008 REQ-UI-023 REQ-UI-026 later-acquisition label renders as an observed RenderValue whose marked code points show as markers', () => {
+  const ver = [mkVer('v1', 1, '2026-12-01T10:00:00Z')];
+  const marked = makeRecord({ laterAcquisitionLabel: 'acquisition #3 \u202Erun-b\u200B first record' });
+  const html = render(createElement(sv.SessionView, { transcripts: [mkTr(marked.transcriptIdentity)], records: [marked], versions: ver }));
+  const rvOpen = '<span class="vs-later-acq"><span class="vs-render-value" data-rv-kind="field" data-field-class="observed">';
+  assert.ok(html.includes(`${rvOpen}acquisition #3 [U+202E]run-b[U+200B] first record</span></span>`), html);
+  assert.equal(html.includes('\u202E') || html.includes('\u200B'), false, 'no raw REQ-UI-026 code point reaches the markup');
+  const plain = makeRecord({ laterAcquisitionLabel: 'acquisition #2 first record' });
+  const plainHtml = render(createElement(sv.SessionView, { transcripts: [mkTr(plain.transcriptIdentity)], records: [plain], versions: ver }));
+  assert.ok(plainHtml.includes(`${rvOpen}acquisition #2 first record</span></span>`), plainHtml);
+});
+
+test('REQ-UI-008 REQ-UI-041 REQ-UI-080 REQ-UI-026 open observation text renders as a computed RenderValue whose marked code points show as markers', () => {
+  const ver = [mkVer('v1', 1, '2026-12-01T10:00:00Z')];
+  const obs = [{ id: 'obs-7', kind: 'same-id', detail: 'Two stored records share natural key msg-\u20662 with differing bytes.' }];
+  const rec = makeRecord({ uninterpretedPaths: ['$.extra.\u202Efield', '$.b'], observations: obs });
+  const viewOf = (id: string): string =>
+    render(
+      createElement(sv.SessionView, {
+        transcripts: [mkTr(rec.transcriptIdentity)],
+        records: [rec],
+        versions: ver,
+        state: sv.createSessionViewState().openObservation(id),
+      }),
+    );
+  const rvOpen = '<span class="vs-render-value" data-rv-kind="computed" data-field-class="computed">';
+  const detailOpen = (id: string): string => `<div class="vs-observation-detail" role="region" data-open-observation="${id}">${rvOpen}`;
+  const pathsId = `${rec.rowHash}:uninterpreted`;
+  const pathsHtml = viewOf(pathsId);
+  assert.ok(pathsHtml.includes(`${detailOpen(pathsId)}Observed uninterpreted paths: $.extra.[U+202E]field, $.b.</span></div>`), pathsHtml);
+  assert.equal(pathsHtml.includes('\u202E'), false, 'no raw REQ-UI-026 code point reaches the markup');
+  const obsHtml = viewOf('obs-7');
+  assert.ok(obsHtml.includes(`${detailOpen('obs-7')}Two stored records share natural key msg-[U+2066]2 with differing bytes.</span></div>`), obsHtml);
+  assert.equal(obsHtml.includes('\u2066'), false, 'no raw REQ-UI-026 code point reaches the markup');
+  assert.ok(hasAll(obsHtml, ['data-observation-id="obs-7"', 'data-open-observation="obs-7"', 'observation: same-id', 'uninterpreted paths']));
+});
