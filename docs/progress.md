@@ -17,9 +17,11 @@ The full entry is in `docs/progress.md` if the startup summary cuts it.
   - The baseline recorded the adapter version rule, partial replacements
     and gaps in proof. It listed 34 passing and 113 failing features,
     leaving 39 Proposed requirements unmapped pending acceptance review.
-  - Phase 2 consolidated the [RFC process](../rfcs/0000-rfc-process.md)
-    for [#195](https://github.com/nobul-tech/viewsesh/issues/195) and
-    added the [allocation and recovery register](../rfcs/README.md).
+  - [#388](https://github.com/nobul-tech/viewsesh/pull/388)
+    (squash SHA once merged) consolidates the
+    [RFC process](../rfcs/0000-rfc-process.md) for
+    [#195](https://github.com/nobul-tech/viewsesh/issues/195) and adds
+    the [allocation and recovery register](../rfcs/README.md).
     The [source records](../rfcs/0000-rfc-process.md#source-records)
     trace replacements to affected artifacts.
   - Verified [the source attestations](#renderer-merge-recovery) for
