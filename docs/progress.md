@@ -9,8 +9,10 @@ order and timing.
 The full entry is in `docs/progress.md` if the startup summary cuts it.
 
 - **Done:**
-  - Established the [baseline](engineering/357-baseline.md) and
-    [plan](plans/357-rfc-consolidation.md). Reconciled 386 decisions
+  - [#384](https://github.com/nobul-tech/viewsesh/pull/384)
+    (squash SHA once merged) establishes the
+    [baseline](engineering/357-baseline.md) and
+    [plan](plans/357-rfc-consolidation.md). It reconciles 386 decisions
     with 24 principles and all 1,475 active Accepted requirements with
     feature records.
   - Recorded the adapter version rule, partial replacements and missing
