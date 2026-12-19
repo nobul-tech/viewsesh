@@ -42,8 +42,13 @@ either direction.
    [area map](357-impact.csv) and [requirement map](357-requirements.csv)
    list related `Action IDs`. For a shared path, check every matching
    action and follow each relationship back to its sources.
-3. Read the action status at `c53166dc` unless its evidence names another
-   revision. Check later [delivery evidence](../plans/357-rfc-consolidation.md#changes-after-the-baseline)
+3. Read the action status at `c53166dc` unless the record dates that
+   status separately. In `Evidence`, resolve each file path and line
+   number at `c53166dc` unless the citation explicitly ties that path to
+   another revision. A historical PR in the same field leaves this
+   default unchanged. For example, A1055 cites #109 and A1072 cites #140,
+   but both give line numbers at `c53166dc`.
+4. Check later [delivery evidence](../plans/357-rfc-consolidation.md#changes-after-the-baseline)
    before acting. If the requirement map’s `Action IDs` cell is blank,
    check `No action reason`. For any missing link, name the owner, issue
    and repair. Keep the gap open until the owner verifies the repair.
@@ -57,7 +62,8 @@ R200 and R201 trace REQ-BLD-087 through REQ-BLD-130 to REQ-BLD-194.
 
 The [requirement map](357-requirements.csv) counts IDs with named tests
 using the tests at `c53166dc` and the corrected Phase 2 feature lists.
-The two earlier counts for RFC-0000 are blank because its 15 rows are new.
+[RFC-0000 v1.2](../../rfcs/0000-rfc-process.md#governance-for-v00) added
+REQ-GOV-001 to 015 after `c53166dc`, so its two earlier counts are blank.
 F-GOV-001 remains failing. The `Untested active Accepted IDs` column and
 the [trace report](../traceability.md#untested-accepted-rfc-requirements)
 list the same 601 IDs. Of 937 active IDs with named tests, 936 have a
