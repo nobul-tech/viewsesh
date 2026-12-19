@@ -13,6 +13,9 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.57 (2026-12-19, mission 6105-6-canonical-links) adds source links (#357).
+See [version history](design-principles-history.md) through v1.56.
+
 v1.56 (2026-12-19, mission 560b-1-phase-one-baseline) reconciles
 provenance, proof, delivery and context under Df9cf-001 through Df9cf-062.
 See the [version history](design-principles-history.md) for v1.55 and earlier.

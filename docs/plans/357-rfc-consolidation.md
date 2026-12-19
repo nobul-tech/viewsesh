@@ -7,6 +7,9 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.2 (2026-12-19, mission 560b-4-engineering-delivery) adds the
+[delivery cases](#phase-3-acceptance-cases) for #200, #236 and #342.
+
 v1.1 (2026-12-19, mission 560b-3-specification-governance) extends the
 four maps from [#384](https://github.com/nobul-tech/viewsesh/pull/384)
 (`b3f705b9`) with the [source records][records], the
@@ -61,6 +64,101 @@ implementation tests.
 | REQ-BLD-138, 139 and 201 | Require proof of both kinds for a property tested in its real environment. | The [feature tests](../../tools/features/test/features-check.test.ts) reject missing kinds. They skip superseded rows, leaving stale membership to a separate check. |
 | REQ-HEN-002 and 008 to 010 | Keep a release review alongside a named test and hold Proposed work outside Accepted coverage. | The [recovered checker](#phase-7-coverage-proposal-for-v01) rejected both a review for a Proposed requirement and a release gate beside a test. [#273][273] covers enrollment before v0.1. |
 
+### Phase 3 acceptance cases
+
+Inspect the obligations and test plans against the following cases.
+The observations refer to `275a7ba8`, before the amendments. These are
+document checks. Execution and proof have separate owners.
+
+| Case | Expected result | Gap at the base |
+| --- | --- | --- |
+| REQ-PRC-018, 020, 103 | Keep active worktrees, preserve the full reading selection and move only the offline counts to engineering-status. | All three rows still contain the earlier rules. RFC-0015 v1.8 explains the corrections in prose. |
+| REQ-PRC-009, 013, 014, 017, 023 | An interrupted parent checks every child and the actual outputs, then restores ownership through independent review, CI, squash and any failed platform job. | The handback row addresses vague returns. It lacks the interrupted roster and missing-proof cases of #342. |
+| REQ-DLV-005, 013, 015, 020 to 023, 030 | Distinguish creation, omission, blank titles and failed checks. Stop on an unmerged prerequisite. Require separate proof of native reach and denial. | #347 specifies titles. #314 still lacks edit-mode proof. #310 needs distinct Antigravity cases. |
+| REQ-DLV-041, 051, 052, 060 to 062, 080 | Require verified archival, apply the two additional done tests only to classification, assign rollout by artifact and keep deadlines for gates and security. | The proposal rejects ancestry evidence outright, still requires ordinary dates and lacks the environment evidence and auditor steps in #236. |
+| REQ-DLV-070 to 075 | Keep paid calls inactive without authority. Reject forks before privileged work and skip on missing prices. | The proposal omits the read-only authorization job and still suggests a hard monthly ceiling. |
+| REQ-HRN-023, 102, 105 | After a clean PR with a title-only squash, compare all distinct source attestations and recover without rewriting history. | #388 restored #304’s source evidence. #385 still needs the native mobile comparison and loss-point investigation. |
+| REQ-BLD-128, 210 to 219 | A read-only token preserves the report with no comment attempt. Stop an unverified protected run before tests start. | #387 needs the same-repository case. #333 covers leak detection and #339 explicit macOS runs. #244 and #329 remain open. |
+
+### Phase 3 results and ownership
+
+The RFCs specify tests and recovery for the document cases.
+
+- [RFC-0015](../../rfcs/0015-agentic-development.md#verification)
+  covers assignment, verification and handback.
+- [RFC-0007](../../rfcs/0007-agent-attestation.md#confirming-the-body)
+  covers squash checks and recovery.
+- [RFC-0016](../../rfcs/0016-change-delivery-lifecycle.md#definition-of-done)
+  covers delivery. Track acceptance, implementation and proof separately.
+
+Preserve the [four original maps](../engineering/357-baseline.md#reading-the-extended-maps)
+at their cited revisions. For active obligations, follow the
+[replacements][replacements] under the [source record rules][records].
+Check the changed and retained clauses against the current
+[feature list](../features.json) and [artifact actions][actions].
+Use `09b91754` for the three RFC-0015 successors below.
+
+| Relationship | Original → active | What survives |
+| --- | --- | --- |
+| R422 | REQ-PRC-018 → REQ-PRC-121 | Dedicated worktrees, collision stops and archival. Verified completion replaces session-end waiting. |
+| R423 | REQ-PRC-020 → REQ-PRC-122 | Full selections and recovery. Sizes guide planning. |
+| R424 | REQ-PRC-103 → REQ-PRC-123 | The local snapshot, one-day threshold and recovery. Only the startup counts move to `engineering-status`. |
+
+Check the `Record basis` of each [requirement row][requirements].
+Revision `59c6d1d0` first specified REQ-PRC-124 to 132. At #384, 28 of
+38 delivery rows lacked a feature. RFC-0016 v1.4 withdrew REQ-DLV-052
+under D65ce-048, leaving 27. Include the nine delivery requirements
+recorded at `845bfc86` (REQ-DLV-053 to 056, 063, 064, 076, 081 and
+082). REQ-DLV-053 specifies a new weekly queue report. The withdrawn
+due-date proposal has no successor.
+
+Session commander 560b accepted v1.4 on 19 December 2026 at 16:11 UTC
+(D0ea4-001). R425 adds the P12 citation and R426 updates P18’s
+delivery status. Follow A2023 to A2040 for the affected paths.
+All 46 active rows are registered. The 36 newly
+mapped rows in F-DLV-005, 020, 030, 040, 050, 054, 060, 070 and 080
+remain unproved. The other ten retain separate parser, preflight and
+edit-mode evidence. Apply the current feature list to the dated
+RFC-0016 proposal groups. Acceptance leaves rollout, the initial
+operational audit and paid activation outstanding.
+
+| 65ce-12 owner | Verified contribution | Disposition and next action |
+| --- | --- | --- |
+| 1, RFCs | #255 (`22a4c63e`) delivered v1.2 and sibling amendments. The local `8fc91c46` includes later compliance fixes than remote `039dd581`. | Keep both refs under D2882-006. Compare every unique change against its receiving revision before considering retirement. D0ea4-001 resolves the #236 acceptance check. |
+| 2, parser | #341 (`ccad3541`) recovered `45d0015a` with corrections. #347 (`90fb54c3`) specified the title distinction. | Retain passing F-DLV-001, 003 and 010 for their tested scope. F-DLV-015 awaits the edit command and native proof under #314. #340 covers a misleading diagnostic. |
+| 3, dependencies | `9501702c` and `d185d2f8` contain tests. `aed29f1c` checks the actual merged flag. | Preserve the unmerged work. Under #200 the CI owner must exercise open, closed-unmerged, missing and inaccessible prerequisites and verify no merge, then retest with a merged dependency. |
+| 4, advisory review | Remote `388d2a7b` and local `03459533` retain the workflow and reporting corrections. | Keep both. #318 covers the model variable and cost example. Phase 4 owns policy under #343 and workflow checks under #313. #319 requires separate approval and live proof. |
+| 5, PR hook | The worktree at `afb2c598` also holds an untracked `tools/agent-hooks/test/pr-preflight.test.ts`. | Preserve the file and order (D2882-041). #349 fixed one scanner case. #348 remains separate. Phase 8 takes the cases under #309, #310 and #314, including proof of reach before enforcement. |
+| 6, shipping | `6972b196` holds the unmerged guide, skill, template and review fixes. | Preserve the branch. Phase 10 reconciles the guide and prompts under #316. #317 needs raw template and guide checks. |
+
+The 65ce-16 investigation and #172 inform the
+[audit design](../../rfcs/0016-change-delivery-lifecycle.md#independent-audit).
+The first operational pass remains open. The evaluation owner takes
+the nested launch, missing proof and author-swap controls in #342 and
+issue #344. A parent interruption requires roster recovery. For the separate
+issue #218 case, classify cancellation of the outer CI job independently
+of child timeouts. Preserve partial results and test retry and repeated
+overrun escalation against the recovered HCC-005 proposal
+(`34f37b3e`, RFC-0018 line 108). Keep the #201 transfer record intact.
+
+### CI and protection handoff for v0.0
+
+The RFC-0008 owner takes the following cases. Each requires separate
+execution evidence on the affected revision.
+
+| Requirement and issue | Setup, expected effect and recovery |
+| --- | --- |
+| REQ-BLD-043, 128, #387 | In an offline fake transport supply a same-repository PR and an explicitly read-only synthetic token. Assert the complete red and green summary and zero comment requests. Retain no-token, fork, authorized write, API refusal and failed summary controls. On mismatch fix capability handling and repeat. Keep `pr.yml` read-only. The earlier audit observed no external write. |
+| REQ-BLD-111, #282 | Check the PR’s own commits, including a branch merge with missing trailers, separately from the actual squash and push actor. Block invalid source commits and repeat the range check. |
+| REQ-BLD-210 to 218, #244 and #330 | Compare the exact outgoing revision with the local check and CI jobs. #333 (`32ea3650`) isolates test homes, strips Git variables and detects watched additions. Separate CI steps leave the full leak comparison open. Reproduce the live pre-push environment under #276. Track temporary exemptions under #253 and existing home files under #300. |
+| REQ-BLD-219, #329 | Use a disposable repository and descendants to test creation, edits, deletion, directory entries and transient attempts. Require prevention and independent observation. Stop on unverified protection, name the affected paths safely, isolate the writer and retest. #339 (`d92ec227`) covers explicit macOS runs. Ordinary tests, historical replays (#246), Windows and Linux need independent proof. |
+
+Retain the [per-item checks](../../rfcs/README.md#rulings-awaiting-review)
+for #275. The missing launch, isolation, object-format and scheduling
+proofs under #176 remain separate. #220 still requires both #200 and
+issue #201 to release their own reservations. Preserve each dependency link
+until its particular condition has merged evidence.
+
 ### Governance and delivery, v0.0
 
 1. [RFC-0000][rfc0] incorporates the process amendments in [#195][195].
@@ -69,8 +167,8 @@ implementation tests.
    Adding F-GOV-001 brings the ledger to 34 passing and 114 failing.
    Keep it failing until the checker and its independent proof land
    in [#357][357].
-2. The change delivery owner takes the [actions][actions] into Proposed
-   RFC-0016 under #200. Verify each relationship, surviving clause,
+2. The delivery owner follows the [actions][actions] under RFC-0016
+   and #200. Verify each relationship, surviving clause,
    branch and dependency before changing its status. Coordinate the exact
    action IDs with the affected owners, including shared artifacts,
    active work and generated copies. Keep verified and planned steps
@@ -84,14 +182,12 @@ implementation tests.
    directions. Carry unproved work in failing features and issues.
 4. The evaluation owner defines how to classify evidence and compare
    work regardless of authorship in #344. Measure cost, rework and
-   effectiveness before simplifying governance. Under #172, define the
-   independent auditor’s role, scope, timing and evidence before checking
-   passing features where they run. Keep F-HRN-238 passing pending that
-   audit (D65ce-044).
-5. Under #200 and #236, reconcile RFC-0016’s proposal, incorporating the
-   outstanding maintenance, environment, gate and verification clauses.
-   Keep #200 waiting on #172. Check v1.4 against the adopted decisions
-   before acceptance. Preserve both copies of the older RFC-0016 branch
+   effectiveness before simplifying governance. Under #172, apply the
+   independent auditor’s role and evidence criteria. Keep F-HRN-238
+   passing pending that audit (D65ce-044).
+5. Under #200, verify each remaining delivery implementation before
+   claiming it. RFC-0016 v1.4 resolves the specification review under
+   #236. Preserve both copies of the older RFC-0016 branch
    until transfer of the full work is verified under D2882-006.
 6. Under #343, specify shared API policy, skill adoption by reference and
    spending controls. #318 covers model and estimate wording. #313 needs
@@ -162,7 +258,8 @@ RFC-0018 to 0020 are absent.
   selected body even where the old budget guidance suggests trimming.
   #383 tracks missing file sizes across profile layers and a test of
   the full report against an independent snapshot (REQ-HRN-253).
-  Reconcile REQ-PRC-020, REQ-HRN-245, 246 and 254 with D2432-003.
+  Align REQ-HRN-245, 246 and 254 with D2432-003 and REQ-PRC-122,
+  which replaced REQ-PRC-020 (R423).
 - **v0.0.** #216 requires separate Codex CLI and Desktop evidence. Recheck
   clean installations, actual event delivery, child identity, approved
   and absent controls, changed builds, worktrees and compaction. Preserve
@@ -287,7 +384,7 @@ lockfile before crediting the gate evidence in #376.
 Mission 65ce-12-4’s unmerged `388d2a7b` holds the advisory workflow,
 runner, named REQ-DLV-070 to 075 tests and Anthropic skill evaluation.
 Preserve that work. Reconcile its opt-in switch, separate authorization
-job and configurable model with Proposed RFC-0016 under #236 and #318.
+job and configurable model with RFC-0016 v1.4 under #318.
 Recheck the skill against D2882-010 under #343. The tests on that branch
 leave trusted execution unproved (#319).
 
@@ -341,14 +438,14 @@ through both paths before claiming compatibility.
 [#387](https://github.com/nobul-tech/viewsesh/issues/387) covers an
 offline v0.0 test with a read-only token on a same-repository PR.
 At `c53166dc`, the [`red-first` job][red-first] passes no token to its
-test step. Without granting additional access, Phase 3 should verify that a
-read-only token produces no comment request and preserves the full
-summary (REQ-BLD-128).
+test step. The [CI handoff](#ci-and-protection-handoff-for-v00)
+specifies the read-only case for the RFC-0008 owner (REQ-BLD-128).
 
 ## Delegation and verification
 
-Use F-PRC-018 (REQ-PRC-018 to 020 and 023), F-PRC-009
-(REQ-PRC-009 to 014 and 026) and F-PRC-095 (REQ-PRC-095 to 101).
+Use F-PRC-018 (REQ-PRC-019, 023 to 025, 121, 122 and 124 to 132),
+F-PRC-009 (REQ-PRC-009 to 014 and 026) and F-PRC-095 (REQ-PRC-095
+to 101).
 Apply [P16, P19 and P22](../design-principles.md#agents-and-documentation)
 at every level. The commander specified these steps for this consolidation.
 
@@ -398,6 +495,8 @@ only for the behavior it checks.
 [plans]: ../../rfcs/0015-agentic-development.md#work-queue-progress-citations-and-plans
 [rfc0]: ../../rfcs/0000-rfc-process.md
 [records]: ../../rfcs/0000-rfc-process.md#source-records
+[replacements]: ../engineering/357-replacements.csv
+[requirements]: ../engineering/357-requirements.csv
 [tests]: ../../rfcs/0000-rfc-process.md#test-plan
 [ranges]: ../../rfcs/README.md#requirement-id-ranges
 [actions]: ../engineering/357-artifacts.csv

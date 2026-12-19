@@ -15,6 +15,9 @@ for context. If all three searches are empty, the file records no relationship
 for that decision. Check `Effect` and both scope fields for each match.
 Use [Source selectors](engineering/357-endpoints.csv) to find each cited clause.
 
+v1.65 (2026-12-19, mission 560b-4-engineering-delivery) records the
+session commander’s acceptance of RFC-0016 v1.4 (D0ea4-001).
+
 v1.64 (2026-12-19, mission 6105-6-canonical-links) adds both links for #357.
 
 v1.63 (2026-12-19, mission 560b-1-phase-one-baseline) records Df9cf-001
@@ -577,3 +580,4 @@ decision, then its number in that session (D7141-051).
 | Df9cf-060 | Use the strongest suitable native instruction channel for short retrieval directions. Preserve source authority. Verify alternatives independently. Persistent user settings or permission changes require separate approval. | 2026-12-18 | commander | 2882, §2.1 and RFI 20, “Adopt verified alternatives”. The corrective order §8 keeps approval boundaries. |
 | Df9cf-061 | For D2432-002 record implementation and verification separately. Track prior obligations, replacement, specification, implementation, tests, evaluations and operations from the decision’s original adoption. | 2026-12-18 | commander | 2432, expanded governance proposal §4, “4. expand it” and RFI 6, “6) yes”. |
 | Df9cf-062 | Include field repairs, generation, hook-writer artifacts, native integrations, behavioral trials and independent verification in the v0.0 architecture and context work. Keep #177, #202 and #314 in v0.0. Complete other migrations, enrollment and coverage in v0.1. Set formal performance budgets from measurements in v0.2. | 2026-12-18 | commander | 2432, delivery plan §5, “5. accepted”, confirming RFI 2882-25 and D2432-008. |
+| D0ea4-001 | Accept RFC-0016 v1.4, including the independent auditor design and REQ-DLV-040 supplementing REQ-PRC-121. Keep the operational audit, unproved features and advisory API activation pending. | 2026-12-19 | session commander 560b | Review after. D7141-071 and D7141-056, 16:11 UTC ruling on the reviewed v1.4 specification under #236. The first design review was applied in v1.1. Issue #172 retains execution. |

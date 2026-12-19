@@ -492,8 +492,8 @@ REQ-BLD-134,rfcs/0008-repository-build-release.md,REQ-BLD-134,bc2ef530,2026-12-1
 REQ-BLD-135,rfcs/0008-repository-build-release.md,REQ-BLD-135,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-012,#96. Apply the recorded scope and its review-after details.
 REQ-BLD-136,rfcs/0008-repository-build-release.md,REQ-BLD-136,bc2ef530,2026-12-13,RFC-0008 amendment under D717a-012,#96. Apply the recorded scope and its review-after details.
 REQ-BLD-194,rfcs/0008-repository-build-release.md,REQ-BLD-194,afb2c598,2026-12-14,RFC-0008 amendment under D65ce-069,#299. D65ce-018 on 13 December approves the exact tree. D65ce-069 assigns the version-specific amendment.
-REQ-DLV-052,rfcs/0016-change-delivery-lifecycle.md,REQ-DLV-052,c53166dc,unadopted,Proposed RFC-0016,#255. Resolve #200 and #236 before acceptance.
-REQ-DLV-060,rfcs/0016-change-delivery-lifecycle.md,REQ-DLV-060,c53166dc,unadopted,Proposed RFC-0016,#255. Resolve #200 and #236 before acceptance.
+REQ-DLV-052,rfcs/0016-change-delivery-lifecycle.md,REQ-DLV-052,c53166dc,unadopted,Proposed RFC-0016,#255. Resolve #200 and #236 before acceptance. D0ea4-001 excludes the withdrawn proposal.
+REQ-DLV-060,rfcs/0016-change-delivery-lifecycle.md,REQ-DLV-060,c53166dc,unadopted,Proposed RFC-0016,#255. Resolve #200 and #236 before acceptance. See D0ea4-001 for the amended v1.4 acceptance.
 REQ-HCD-003,rfcs/0023-harness-codex.md,REQ-HCD-003,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
 REQ-HCD-010,rfcs/0023-harness-codex.md,REQ-HCD-010,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
 REQ-HCD-012,rfcs/0023-harness-codex.md,REQ-HCD-012,c53166dc,unadopted,Proposed RFC-0023,"#326, #331, #338 and #350. #216 retains separate CLI and Desktop evidence."
@@ -584,3 +584,9 @@ RFC-0000.Merge,rfcs/0000-rfc-process.md,Writing and review / 3,d505f5d4,2026-12-
 RFC-0000.Trace,rfcs/0000-rfc-process.md,Traceability / npm run trace,d505f5d4,2026-12-08,Session commander 7141 via D7141-076,RFC-0000 v1.0. RFC-0008 v1.9 Traceability identifies the prior failure condition.
 RFC-0008.Acceptance,rfcs/0008-repository-build-release.md,Amendments to RFC-0000 / Acceptance,6e203319,2026-12-09,Commander via D7141-056 and D7141-071,D7141-086 limits review rounds. D7141-107 accepts v1.9 after v1.1 and v1.7 amendments.
 RFC-0008.Traceability,rfcs/0008-repository-build-release.md,Amendments to RFC-0000 / Traceability,6e203319,2026-12-09,Session commander 7141 via D7141-107,RFC-0008 v1.9 and REQ-BLD-041 and REQ-BLD-042. D7141-071 delegates acceptance.
+REQ-PRC-121,rfcs/0015-agentic-development.md,REQ-PRC-121,09b91754,2026-12-13,RFC-0015 v1.9 implementing adopted decisions,D65ce-003 and 032 govern finished work. Df9cf-025 adds two classification tests on 14 December.
+REQ-PRC-122,rfcs/0015-agentic-development.md,REQ-PRC-122,09b91754,2026-12-18,RFC-0015 v1.9 implementing adopted decisions,D2432-003 displaces the over-budget response. Df9cf-051 is temporary compatibility only.
+REQ-PRC-123,rfcs/0015-agentic-development.md,REQ-PRC-123,09b91754,2026-12-18,RFC-0015 v1.9 implementing adopted decisions,D2432-007 governs the reader. D65ce-045 keeps the producer.
+D0ea4-001,docs/decisions.md,D0ea4-001,845bfc86,Date,By,Source
+P12@845bfc86,docs/design-principles.md,P12,845bfc86,Date,By,v1.58. See D0ea4-001 and the retained decision citations.
+P18@845bfc86,docs/design-principles.md,P18,845bfc86,Date,By,v1.58. See D0ea4-001 and the retained decision citations.

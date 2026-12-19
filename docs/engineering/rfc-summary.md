@@ -5,7 +5,7 @@
 
 ## RFC-0000: RFC-lite process
 
-Status: Accepted (2026-12-08, D7141-076) | Version: v1.2 | Size: 20715 chars |
+Status: Accepted (2026-12-08, D7141-076) | Version: v1.3 | Size: 20826 chars |
 Open questions: 1
 
 Requirements: REQ-GOV-001 to 015
@@ -116,7 +116,7 @@ Requirements: REQ-SEC-150 to 156, 158 to 166, 199
 
 Links out: 0001, 0002, 0003, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012,
 0013, 0014, 0016, 0021 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014,
-0015, 0016, 0021
+0015, 0021
 
 One table names every threat to viewsesh, its users and the repository, and maps
 each to the requirements that defend against it or to the risk that remains. It
@@ -197,27 +197,17 @@ reports a page that was edited, dropped, repeated or reordered.
 
 ## RFC-0007: Agent provenance attestation
 
-Status: Accepted (2026-12-09, D7141-078) | Version: v1.6 | Size: 54787 chars |
+Status: Accepted (2026-12-09, D7141-078) | Version: v1.7 | Size: 58961 chars |
 Open questions: 4
 
 Requirements: REQ-HRN-018 to 024, 100 to 105
 
-Links out: 0005, 0008, 0016 | Linked by: 0003, 0004, 0005, 0008, 0014, 0015,
-0016, 0023
+Links out: 0005, 0008, 0016, 0023 | Linked by: 0003, 0004, 0005, 0008, 0014,
+0015, 0016, 0023
 
-Every commit an agent writes carries the same three git trailers, whatever the
-model, harness or environment: `Assisted-by` (the Linux kernel's form, for
-interoperability), `Agent-Session`, and a versioned, extensible
-`Agent-Attestation` that records harness, model, settings such as effort,
-environment and OS. A `commit-msg` hook fills them from what the harness exposes
-and marks every value the agent only declared. People commit under their own
-address with `Signed-off-by` instead, and allow-listed bots carry neither. Pull
-requests merge by squash, through CLI `attest squash-body`, GitHub web's
-`COMMIT_MESSAGES` default, or the curated `.github/workflows/merge.yml`
-workflow; agent pull request bodies record prerequisite pull requests and the
-filing agent's full session ID, and post-merge CI verifies every squash commit
-on `main`. viewsesh reads the same trailers to link commits to the sessions that
-produced them.
+Record agent work with three Git trailers, `Assisted-by`, `Agent-Session` and
+`Agent-Attestation`. Keep the source attestations through squash and check the
+resulting commit on `main`.
 
 - Which values does each harness expose to hooks (model, effort, mode, session
   ID)?
@@ -227,7 +217,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.33 | Size: 333031 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.34 | Size: 333423 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to
@@ -456,10 +446,10 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.8 | Size: 88104 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.9 | Size: 98625 chars |
 Open questions: 2
 
-Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106, 120
+Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106, 120 to 132
 
 Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0000, 0005,
 0008, 0016, 0021, 0023
@@ -470,33 +460,27 @@ reviews, compliance checks, failure actions, test oracles, delegation, worktree
 isolation, progress, handoffs and the GitHub issue queue. [Agentic
 development](agentic-development.md) provides background (D40ff-006).
 
-- Should REQ-PRC-002 accept a top-level session ID in `Agent-Session:` when
-  commits carry child delegate session IDs?
+- How should a filing agent without a matching commit proceed?
 - Should REQ-PRC-026's CI `Compliance review` check expand beyond governance and
   harness paths to all product code PRs?
 
 ## RFC-0016: Change delivery lifecycle
 
-Status: Proposed | Version: v1.3 | Size: 100109 chars | Open questions: 2
+Status: Accepted (2026-12-19, D0ea4-001) | Version: v1.4 | Size: 98649 chars |
+Open questions: 2
 
 Requirements: REQ-DLV-001 to 007, 010 to 015, 020 to 023, 030 to 032, 040 to
-044, 050 to 052, 060 to 062, 070 to 075, 080
+044, 050 to 051, 053 to 056, 060 to 064, 070 to 076, 080 to 082
 
-Links out: 0000, 0004, 0005, 0007, 0008, 0010, 0014, 0015, 0017, 0021, 0023 |
-Linked by: 0000, 0004, 0005, 0007, 0008, 0015, 0021, 0023
+Links out: 0000, 0005, 0007, 0008, 0010, 0014, 0015, 0017, 0021, 0023 | Linked
+by: 0000, 0004, 0005, 0007, 0008, 0015, 0021, 0023
 
-This RFC specifies how a viewsesh change travels from a branch to `main` and how
-its worktree and branch are retired afterwards: the software development life
-cycle (SDLC), the commander's "document it, test it, ship it". It holds the one
-pull request contract that CI code and four RFCs held in pieces, a local
-pre-flight and a hook that run CI's body checks before a pull request opens, the
-merge path, worktree and branch maintenance, how a decision rolls out into
-artifacts, how a gate moves from observe to enforce, and a limited automated
-pull request review through the Anthropic API.
+Follow a change from its branch through review, verified squash on `main` and
+worktree retirement. This RFC defines the PR contract, maintenance, decision
+rollout, gate transitions and independent audit.
 
-- What monthly ceiling should the API review stay under?
-- Should the `pr-preflight` hook also check `gh pr merge`, and the MCP merge
-  tool be denied?
+- Which surfaces supply reliable interception?
+- Which provider limits apply on activation?
 
 ## RFC-0017: Harness engineering template and boundary
 
@@ -520,8 +504,8 @@ every Accepted requirement in scope to a test or a declared check.
 
 ## RFC-0021: Developer experience, development builds and releases
 
-Status: Accepted (2026-12-15, D65ce-063, D7141-071) | Version: v1.2 | Size:
-44472 chars | Open questions: none
+Status: Accepted (2026-12-15, D65ce-063, D7141-071) | Version: v1.3 | Size:
+44596 chars | Open questions: none
 
 Requirements: REQ-DEV-001 to 007, 020 to 024; REQ-DOC-001 to 012
 
@@ -541,8 +525,8 @@ Status: Proposed | Version: v1.8 | Size: 36203 chars | Open questions: none
 
 Requirements: REQ-HCD-001 to 026
 
-Links out: 0000, 0005, 0007, 0014, 0015, 0016, 0017 | Linked by: 0005, 0016,
-0017
+Links out: 0000, 0005, 0007, 0014, 0015, 0016, 0017 | Linked by: 0005, 0007,
+0016, 0017
 
 Codex joins the development harnesses under the key `codex`. A local fixture
 sends fixed responses to the installed CLI. This lets contributors check

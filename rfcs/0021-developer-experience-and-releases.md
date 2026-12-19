@@ -10,6 +10,8 @@
 
 Versions:
 
+- v1.3 (2026-12-19, mission 560b-4-engineering-delivery) links the
+  development and release terms to Accepted RFC-0016 (D0ea4-001).
 - v1.2 (2026-12-19, mission 560b-3-specification-governance) links the
   consolidated process and allocation register (#195 and #220), separates
   reservations from defined IDs and identifies pending source checks.
@@ -382,7 +384,7 @@ web text extraction. REQ-DOC-005 adds public archive copies in v0.1.
   (REQ-DOC-011).
 - [RFC-0015](0015-agentic-development.md): the binding agentic process;
   `npm run check` before every push.
-- Proposed [RFC-0016](0016-change-delivery-lifecycle.md#lifecycle-and-terms)
+- [RFC-0016](0016-change-delivery-lifecycle.md#lifecycle-and-terms)
   covers the change lifecycle and its terms (mission 65ce-12).
 
 ### Companion changes

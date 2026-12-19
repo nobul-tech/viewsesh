@@ -309,7 +309,7 @@
       "title": "Squash attestation and post-merge checks",
       "requirements": ["REQ-HRN-023", "REQ-HRN-102", "REQ-HRN-105"],
       "status": "failing",
-      "note": "Check Option B multi-paragraph parsing, the merge_app PR-author fallback and recovery guidance in attest squash-body and check-commit. The seeded property test checks preservation of trailers. The examples use synthetic pull requests. Add the recorded CLI output cases for REQ-HRN-023 and REQ-HRN-105 from the RFC-0007 test plan (#376).",
+      "note": "Check Option B multi-paragraph parsing, the merge_app PR-author fallback and recovery guidance in attest squash-body and check-commit. The seeded property test checks preservation of trailers. Verify complete landed bodies independently on all four paths after the title-only #304 squash (#385). The examples use synthetic pull requests. Add the recorded CLI output cases for REQ-HRN-023 and REQ-HRN-105 from the RFC-0007 test plan (#376).",
       "tests": ["tools/agent-hooks/test/attest-squash.test.ts", "tools/agent-hooks/test/attest-check-commit.test.ts"]
     },
     {
@@ -774,7 +774,7 @@
         "REQ-BLD-201"
       ],
       "status": "failing",
-      "note": "The feature and proof-tag checks have examples. The red-first and test-integrity checks still miss tests named by a constant (#222). Resolve listed platform skips under #303 and recheck REQ-BLD-043 and 045.",
+      "note": "The feature and proof-tag checks have examples. The red-first and test-integrity checks still miss tests named by a constant (#222). Resolve listed platform skips under #303 and recheck REQ-BLD-043 and 045. Verify the read-only token case for REQ-BLD-128 offline (#387).",
       "tests": [
         "tools/ci/test/red-first.test.ts",
         "tools/ci/test/test-integrity.test.ts",
@@ -2582,10 +2582,26 @@
     {
       "id": "F-PRC-018",
       "title": "Worktree isolation, delegation, handback, flaky tests and repeated process mistakes (RFC-0015)",
-      "requirements": ["REQ-PRC-018", "REQ-PRC-019", "REQ-PRC-020", "REQ-PRC-023", "REQ-PRC-024", "REQ-PRC-025"],
+      "requirements": [
+        "REQ-PRC-019",
+        "REQ-PRC-023",
+        "REQ-PRC-024",
+        "REQ-PRC-025",
+        "REQ-PRC-121",
+        "REQ-PRC-122",
+        "REQ-PRC-124",
+        "REQ-PRC-125",
+        "REQ-PRC-126",
+        "REQ-PRC-127",
+        "REQ-PRC-128",
+        "REQ-PRC-129",
+        "REQ-PRC-130",
+        "REQ-PRC-131",
+        "REQ-PRC-132"
+      ],
       "status": "failing",
       "tests": [],
-      "note": "F-PRC-095 covers progress, plans and handoffs. Preserve worktree isolation under REQ-PRC-018 and apply the later cleanup decisions pending RFC-0016 acceptance (#236). Verify delegation and recovery under #342 and #334. Issue #372 covers quarantine and repeated mistakes."
+      "note": "Verify dedicated worktrees and preserved work (#200), delegation through handback (#342), context recovery (#334), independent tests and escalation (#372), and comparable measurements and impartial assessment (#344)."
     },
     {
       "id": "F-PRC-080",
@@ -2607,7 +2623,7 @@
         "REQ-PRC-100",
         "REQ-PRC-101",
         "REQ-PRC-102",
-        "REQ-PRC-103",
+        "REQ-PRC-123",
         "REQ-PRC-104",
         "REQ-PRC-105",
         "REQ-PRC-106"
@@ -2615,6 +2631,78 @@
       "status": "failing",
       "tests": [],
       "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). The monthly archive, status command and tracker review remain open in #241, #242 and #243."
+    },
+    {
+      "id": "F-DLV-005",
+      "title": "PR body preparation, template and review delivery",
+      "requirements": ["REQ-DLV-005", "REQ-DLV-006", "REQ-DLV-007"],
+      "status": "failing",
+      "tests": [],
+      "note": "Verify the raw template, all author steps and both verdict locations under #200, #316 and #317."
+    },
+    {
+      "id": "F-DLV-020",
+      "title": "PR hook reach, input validation, MCP restrictions and recovery",
+      "requirements": ["REQ-DLV-020", "REQ-DLV-021", "REQ-DLV-022", "REQ-DLV-023"],
+      "status": "failing",
+      "tests": [],
+      "note": "Run creation and editing controls under #314 and prove each surface's reach and enforcement under #309 and #310."
+    },
+    {
+      "id": "F-DLV-030",
+      "title": "Merge prerequisites, reviewed head and post-merge verification",
+      "requirements": ["REQ-DLV-030", "REQ-DLV-031", "REQ-DLV-032"],
+      "status": "failing",
+      "tests": [],
+      "note": "Verify merged dependencies through the real workflow under #200 and compare each landed squash with its sources under #385."
+    },
+    {
+      "id": "F-DLV-040",
+      "title": "Worktree ownership, completion, archival and retirement",
+      "requirements": ["REQ-DLV-040", "REQ-DLV-041", "REQ-DLV-042", "REQ-DLV-043", "REQ-DLV-044"],
+      "status": "failing",
+      "tests": [],
+      "note": "Prove the done tests and locked archive and retirement steps with disposable worktrees before enabling the tooling under #202."
+    },
+    {
+      "id": "F-DLV-050",
+      "title": "Scheduled maintenance and issue hygiene",
+      "requirements": ["REQ-DLV-050", "REQ-DLV-051", "REQ-DLV-053"],
+      "status": "failing",
+      "tests": [],
+      "note": "Under #202 test daily local eligibility and weekly reporting with the new queue checks. Keep CI report-only."
+    },
+    {
+      "id": "F-DLV-054",
+      "title": "Independent operational audits",
+      "requirements": ["REQ-DLV-054", "REQ-DLV-055", "REQ-DLV-056"],
+      "status": "failing",
+      "tests": [],
+      "note": "Under #172 verify conflict detection, actual execution and failing-feature recovery. F-HRN-238 retains its specific hold pending audit."
+    },
+    {
+      "id": "F-DLV-060",
+      "title": "Decision rollout, gate transitions and retirement",
+      "requirements": ["REQ-DLV-060", "REQ-DLV-061", "REQ-DLV-062", "REQ-DLV-063", "REQ-DLV-064"],
+      "status": "failing",
+      "tests": [],
+      "note": "#316 covers rollout review. Prove each scheduled gate, configuration, reach check and state migration under #254 and #354."
+    },
+    {
+      "id": "F-DLV-070",
+      "title": "Advisory review authorization, costs and reporting",
+      "requirements": ["REQ-DLV-070", "REQ-DLV-071", "REQ-DLV-072", "REQ-DLV-073", "REQ-DLV-074", "REQ-DLV-075", "REQ-DLV-076"],
+      "status": "failing",
+      "tests": [],
+      "note": "Check the proposed workflow and model controls in #313, #315, #318 and #343. Live evidence needs separate approval under #319."
+    },
+    {
+      "id": "F-DLV-080",
+      "title": "Definition of Done, environment evidence and handback",
+      "requirements": ["REQ-DLV-080", "REQ-DLV-081", "REQ-DLV-082"],
+      "status": "failing",
+      "tests": [],
+      "note": "Under #317 verify the guide references, under #200 the environment section and under #342 the owner's verified handback."
     },
     {
       "id": "F-DLV-001",
