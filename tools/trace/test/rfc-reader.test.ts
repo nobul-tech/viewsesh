@@ -194,6 +194,7 @@ test('REQ-RDR-003 environment: nested metadata, extra fields, invalid bytes, mix
     nested: Buffer.from(header.replace('  and a second author', '  - New field: retain this') + body),
     supersession: Buffer.from(header.replace('  and a second author', '  - Supersedes: RFC-0035') + body),
     extra: Buffer.from(header.replace('Versions:', '- New field: retain this\r\n\r\nVersions:') + body),
+    trailing: Buffer.from(header.replace('- Superseded by: RFC-0050', '- Superseded by: RFC-0050\r\n- New field: retain this') + body),
     invalid,
     mixed: Buffer.from(header.replace('Superseded\r\n', 'Superseded\n') + body),
     malformed: Buffer.from(header.replace('# RFC-0042:', '# Note:') + body),
