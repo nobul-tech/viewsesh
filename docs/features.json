@@ -282,10 +282,10 @@
     },
     {
       "id": "F-HRN-010",
-      "title": "attest squash-body and check-commit: Option B multi-paragraph squash parsing, merge_app PR-author fallback, recovery guidance and post-merge check",
+      "title": "Squash attestation and post-merge checks",
       "requirements": ["REQ-HRN-023", "REQ-HRN-102", "REQ-HRN-105"],
       "status": "failing",
-      "note": "The seeded property test checks preservation of trailers. The examples use synthetic pull requests. Add the recorded CLI output cases for REQ-HRN-023 and REQ-HRN-105 from the RFC-0007 test plan (#376).",
+      "note": "Check Option B multi-paragraph parsing, the merge_app PR-author fallback and recovery guidance in attest squash-body and check-commit. The seeded property test checks preservation of trailers. The examples use synthetic pull requests. Add the recorded CLI output cases for REQ-HRN-023 and REQ-HRN-105 from the RFC-0007 test plan (#376).",
       "tests": ["tools/agent-hooks/test/attest-squash.test.ts", "tools/agent-hooks/test/attest-check-commit.test.ts"]
     },
     {
@@ -392,8 +392,8 @@
       "id": "F-HRN-058",
       "title": "Repository skills generation and required verify and tdd skills (RFC-0005)",
       "requirements": ["REQ-HRN-058", "REQ-HRN-059"],
-      "status": "passing",
-      "note": "The generator copies agents/skills/ into .claude/skills/ and .agents/skills/. The sync tests check recursive copies and the required verify and tdd skills.",
+      "status": "failing",
+      "note": "The generator copies agents/skills/ into .claude/skills/ and .agents/skills/. The sync tests check recursive copies and skill presence. REQ-HRN-059 still needs positive and negative behavioral cases and pass^3 of 1 under RFC-0014 REQ-HRN-236 (#371, #372).",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
     },
     {
@@ -436,8 +436,8 @@
       "id": "F-HRN-250",
       "title": "Context profiles and generated docs/engineering/context-profiles.md (RFC-0005)",
       "requirements": ["REQ-HRN-250", "REQ-HRN-251", "REQ-HRN-252", "REQ-HRN-253", "REQ-HRN-254"],
-      "status": "passing",
-      "note": "The temporary 405,000-character session-commander setting preserves the reading list (Df9cf-051). The generator still checks profile budgets. D2432-003 makes reading measurements planning-only and preserves physical limits (#258, #354).",
+      "status": "failing",
+      "note": "The full layer measurements and snapshot evidence for REQ-HRN-253 remain open (#383). The temporary 405,000-character session-commander setting preserves the reading list (Df9cf-051). The generator still checks profile budgets. D2432-003 makes reading measurements planning-only and preserves physical limits (#258, #354).",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
     },
     {
@@ -725,11 +725,11 @@
     },
     {
       "id": "F-BLD-037",
-      "title": "`npm run trace`: requirement and test IDs, duplicate and out-of-range IDs, the generated docs/traceability.md, untested and superseded requirements (RFC-0008)",
+      "title": "Requirement and test traceability (RFC-0008)",
       "requirements": ["REQ-BLD-037", "REQ-BLD-038", "REQ-BLD-039", "REQ-BLD-040", "REQ-BLD-041", "REQ-BLD-042"],
       "status": "failing",
       "tests": ["tools/trace/test/trace.test.ts"],
-      "note": "The current test files agree with an independent syntax scan. A synthetic case still reverses two REQ-BLD-037 associations. Add both regressions and verify the corrected trace under #348."
+      "note": "The npm run trace report in docs/traceability.md joins requirement and test IDs. Check duplicate and out-of-range IDs, superseded rows and untested requirements separately. The current test files agree with an independent syntax scan. A synthetic case still reverses two REQ-BLD-037 associations. Add both regressions and verify the corrected trace under #348."
     },
     {
       "id": "F-BLD-043",
@@ -967,10 +967,10 @@
     },
     {
       "id": "F-BLD-190",
-      "title": "Electron Forge packaging under D65ce-018: version-scoped age exceptions in ci:dependency-gate and approvedPackages, the packager's Vite entries exist (RFC-0008)",
+      "title": "Forge age exceptions and Vite entries (RFC-0008)",
       "requirements": ["REQ-BLD-190", "REQ-BLD-191", "REQ-BLD-193"],
       "status": "failing",
-      "note": "Recorded npm data covers version selection and the Forge tests check Vite entries. Complete the approval record checks for REQ-BLD-191 and verify the supporting decisions (#186, #292, #376). Keep packaged-app proof in F-BLD-022 (#290).",
+      "note": "D65ce-018 limits the ci:dependency-gate exception in approvedPackages to exact dependency versions in the Electron Forge 8.0.1 tree. Recorded npm data covers version selection and the Forge tests check Vite entries. Complete the approval record checks for REQ-BLD-191 and verify the supporting decisions (#186, #292, #376). Keep packaged-app proof in F-BLD-022 (#290).",
       "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/repo-check/test/tool-pins.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {

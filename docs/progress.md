@@ -6,6 +6,8 @@ order and timing.
 
 ## 2026-12-19: session 01a28ba7 (Codex, 560b)
 
+The full entry is in `docs/progress.md` if the startup summary cuts it.
+
 - **Done:**
   - Established the [baseline](engineering/357-baseline.md) and
     [plan](plans/357-rfc-consolidation.md). Reconciled 386 decisions
@@ -13,7 +15,7 @@ order and timing.
     feature records.
   - Recorded the adapter version rule, partial replacements and missing
     proof. Kept 39 Proposed rows separate for acceptance review. The
-    revised ledger has 36 passing and 111 failing features.
+    revised ledger has 34 passing and 113 failing features.
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) requires
     populated replacement links, impact through affected artifacts and

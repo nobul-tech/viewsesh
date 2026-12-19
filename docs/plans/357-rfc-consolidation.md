@@ -29,8 +29,8 @@ contracts and named v0.2 extensions. It preserves the scope of the
   and affected files. No RFC acquired Accepted status through this review.
 - Corrected six obsolete references in the [feature list](../features.json)
   and linked five previously unmapped Accepted requirements. Two new
-  failing groups and 20 changes from passing to failing leave 36 passing
-  and 111 failing. Preserve the evidence for each tested clause while
+  failing groups and 22 changes from passing to failing leave 34 passing
+  and 113 failing. Preserve the evidence for each tested clause while
   the rest of the feature awaits proof. The independent operational
   audit in #172 remains open.
 
@@ -88,6 +88,8 @@ contracts and named v0.2 extensions. It preserves the scope of the
   receipt. Until then, use the root guide and applicable rules. #258
   covers profile growth and #334 covers complete recovery. Keep every
   selected body even where the old budget guidance suggests trimming.
+  #383 tracks missing file sizes across profile layers and a test of
+  the full report against an independent snapshot (REQ-HRN-253).
   Reconcile REQ-PRC-020, REQ-HRN-245, 246 and 254 with D2432-003.
 - **v0.0.** #216 requires separate Codex CLI and Desktop evidence. Recheck
   clean installations, actual event delivery, child identity, approved

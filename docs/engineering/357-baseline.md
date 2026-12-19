@@ -116,6 +116,18 @@ in intent identified in session 2432.
 | 290, 291 | Replace the capped combined report with explicit retrieval instructions. | Retain failing features, full latest progress and profile IDs, paths and totals. Verify missing middle and end independently. |
 | 292 | Move readiness out of the startup summary. | Preserve installed metadata comparison, platform exceptions, actionable repair and the independent missing-Node diagnostic. |
 
+In a local check with `{}` as input, [session-context][startup] printed
+all seven profile summaries and all 113 failing feature IDs for
+`--via claude`, `--via cursor` and `--via agy`. The IDs matched the ledger.
+Delivery was incomplete. Each output ended during Done, before Next and
+Blocked, with the `...(truncated)` marker required by REQ-HRN-290.
+
+Report the cut and read the newest entry in [docs/progress.md](../progress.md)
+directly, from its `##` heading up to the next `##` heading or end of file.
+Restore every required selection from its source before resuming affected
+work. [#354][migration] covers the `required-context` replacement. Verify
+receipt on each surface under [#334][recovery].
+
 Shared capabilities remain in RFC-0005. Keep RFC-0017’s filename and
 expand its proposal to cover both lifecycles and templates, registration,
 classification, installation, activation, monitoring, qualification,
@@ -168,8 +180,8 @@ remain open. The earlier 23-stage checklist is a test design.
 | Decision rows | 324 | 386 |
 | Principles | 24 | 24 |
 | Feature records | 145 | 147 |
-| Passing features | 56 | 36 |
-| Failing features | 89 | 111 |
+| Passing features | 56 | 34 |
+| Failing features | 89 | 113 |
 | Active Accepted requirements with a feature | 1,470 / 1,475 | 1,475 / 1,475 |
 | Active Proposed requirements with a feature | 53 / 92 | 53 / 92 |
 | Obsolete feature references | 6 | 0 |
@@ -234,11 +246,11 @@ features. These measures answer different questions.
 Two new failing groups cover environment retags and dependency checks
 (F-BLD-202 and F-BLD-203, #178 and #179). F-PRC-018 drops REQ-PRC-021,
 022 and 027. Their replacements 098, 100 and 101 already belong to
-F-PRC-095. The following 20 groups return to failing. The feature notes
+F-PRC-095. The following 22 groups return to failing. The feature notes
 preserve partial credit and identify the missing evidence.
 
 Count each status change once by primary reason. Eight reflect observed
-discrepancies, two replace obsolete links, six lack specified proof and
+discrepancies, two replace obsolete links, eight lack specified proof and
 four await resolution of competing readings. The disputed cases concern
 REQ-HRN-050, REQ-HRN-064, REQ-SEC-199 and REQ-BLD-194. Their status
 withholds credit pending proof. It leaves the disputed wording open.
@@ -248,6 +260,8 @@ withholds credit pending proof. It leaves the disputed wording open.
 | F-HRN-014, F-HRN-262 | The old tests cite 282, 262 and 264. The current permission and date obligations have no named test. Counting under 263 survives. | REQ-HRN-080 to 082, #309, #254 |
 | F-HRN-003, F-HRN-061 | Internal error reporting and the definition of a checked write remain incomplete or disputed. | REQ-HRN-012 and 064, #177, #375 |
 | F-HRN-010, F-BLD-056, F-BLD-073, F-SEC-154 | Synthetic and historical successes leave recorded default-client, independent control and cross-harness evidence incomplete. | RFC-0007 and RFC-0008 test plans, #376 |
+| F-HRN-058 | Tests check generation and skill presence. The `tdd` procedure still needs [RFC-0014’s trials](../../rfcs/0014-harness-evaluation.md#model-judged-requirements) for when to apply it and when to skip it. | REQ-HRN-059 and 236, #371, #372 |
+| F-HRN-250 | The [profile report](context-profiles.md#session-commander) totals the session commander’s fixed readings correctly. It omits file sizes for some layers, and the test checks only part of the report. | REQ-HRN-253, #383 |
 | F-HRN-046 | REQ-HRN-050 uses trace associations where a reader could infer passing execution. | #344 separates the evidence classes. |
 | F-BLD-037, F-BLD-043 | Isolated positive and negative controls reproduced known trace and gate discrepancies. | #348, #222, #303 |
 | F-SEC-151, F-BLD-081, F-BLD-091, F-BLD-190 | Reconcile approval scope across RFCs 0004 and 0008 and complete required pin-field and recorded-feed proof. | #186, #291, #292, #376 |
@@ -356,3 +370,6 @@ original assertions and obtain a ruling on the contract.
 [catalog]: ../../fixtures/synthetic/generators/test/claude-code.test.ts
 [cli]: ../../packages/cli/src/index.ts
 [conflicts]: ../../rfcs/0015-agentic-development.md#actionable-failure-conditions-and-oracle-discipline
+[startup]: ../../tools/agent-hooks/src/session-context.ts
+[migration]: https://github.com/nobul-tech/viewsesh/issues/354
+[recovery]: https://github.com/nobul-tech/viewsesh/issues/334
