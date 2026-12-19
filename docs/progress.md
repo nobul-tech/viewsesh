@@ -4,6 +4,15 @@ This log records what each session finished, what comes next and what
 blocks progress. [docs/AGENTS.md](AGENTS.md) defines the entry format,
 order and timing.
 
+## 2026-12-19: session 01a28baf (Codex, 0471)
+
+- **Done:**
+  - Added the [RFC reader](../rfcs/0036-rfc-reader.md) and tests for
+    compact headers, unchanged bodies and options to retrieve the original
+    header or full file.
+- **Next:** None.
+- **Blocked:** None.
+
 ## 2026-12-18: session 01a286f1 (Codex, 2432)
 
 - **Done:**
