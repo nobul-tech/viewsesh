@@ -10,9 +10,9 @@
 Versions:
 
 - v1.9 (2026-12-19, mission 560b-4-engineering-delivery) replaces
-  REQ-PRC-018, 020 and 103 on the adopted decisions. Adds verified
-  delegation, test authorship, evidence and recovery cases for #342,
-  #344 and #372. RFC-0016 keeps the delivery contract.
+  REQ-PRC-018, 020 and 103 with REQ-PRC-121, 122 and 123. Adds
+  REQ-PRC-124 to 132 and cases for delegation, test authorship, evidence
+  and recovery (#342, #344, #372). RFC-0016 remains Proposed.
 
 - v1.8 (2026-12-19, mission 6105-4-former-amendments) points to RFC-0000
   for the consolidated process and to the RFC index for `PRC` allocations
@@ -184,9 +184,10 @@ This RFC also builds on earlier settled decisions in
 - D7141-021, D7141-049, D7141-050, D7141-081 and D7141-125: independent
   Markdown review, immediate cosmetic fixes, decisions-principles parity
   and plain positive agent instructions.
-- D7141-073, D7141-074, D7141-092, D7141-151 and D7141-157: per-turn
-  progress logging, delegation, worktree retention until session end and
-  task-scoped or role-profile reading.
+- D7141-073, D7141-074, D7141-092, D7141-151 and D7141-157 introduced
+  progress logging, delegation, worktree retention and reading duties.
+  See [Worktrees and context](#delegation-worktrees-progress-and-handoff)
+  for later changes to retention and reading.
 
 ## Requirements
 
@@ -298,16 +299,16 @@ Design, "Work queue".
 
 | ID | Requirement (EARS) |
 | --- | --- |
-| REQ-PRC-121 | When a mission edits tracked files, it shall use its own dedicated worktree and prefixed branch under [Worktrees](#delegation-worktrees-progress-and-handoff), including the collision stop and verified completion rule. [example] |
+| REQ-PRC-121 | When a mission creates or edits repository files, it shall use its own dedicated worktree and prefixed branch under [Worktrees](#delegation-worktrees-progress-and-handoff), including the collision stop and verified completion rule. [example] |
 | REQ-PRC-122 | When a delegate starts or recovers context, it shall retrieve and apply its full task selection under [Context reading](#delegation-worktrees-progress-and-handoff), measuring size only for planning. [example] |
 | REQ-PRC-123 | When a session starts, the repository shall provide the offline milestone line through `engineering-status` using the local maintenance snapshot and recovery rules in [Work queue](#work-queue). [example] [environment] |
-| REQ-PRC-124 | Before dispatch at any depth, the delegating agent shall check the prompt and brief against the [assignment contract](#assignment-contract) and correct omissions before launch. [example] |
+| REQ-PRC-124 | When preparing an assignment at any depth, the delegating agent shall check the prompt and brief against the [assignment contract](#assignment-contract) and correct omissions before launch. [example] |
 | REQ-PRC-125 | When a mission starts, its owner shall retain responsibility through the authorized steps and verified handback in [Recovery](#recovery). [example] [environment] |
 | REQ-PRC-126 | If an interruption leaves a mission without verified results, then its parent shall reconcile the roster and recover unfinished assignments under [Recovery](#recovery). [example] [environment] |
 | REQ-PRC-127 | When work changes executable behavior, the mission owner shall assign the failing test, implementation and independent review to distinct authors under [Verification](#verification). [example] |
 | REQ-PRC-128 | When reporting a result, the owner shall support each claim with the corresponding evidence stage and revision in [Verification](#verification). [example] |
 | REQ-PRC-129 | When asked what context it has, the agent shall answer from the material present when asked, identifying incomplete or uncertain selections under [Context reading](#delegation-worktrees-progress-and-handoff). [example] |
-| REQ-PRC-130 | Before proposing a governance simplification, the process owner shall compare effectiveness, cost and rework under [Measurement](#measurement). [example] |
+| REQ-PRC-130 | When considering a governance simplification, the process owner shall compare effectiveness, cost and rework under [Measurement](#measurement) before proposing the change. [example] |
 | REQ-PRC-131 | When judging work, the reviewer shall apply the same evidence standard regardless of authorship under [Measurement](#measurement). [example] |
 | REQ-PRC-132 | If a delegation record omits a required field, then the local lint check shall name the field and mission, withhold a passing result and direct the parent to correct and recheck the record before dispatch. [example] |
 
@@ -380,73 +381,28 @@ template and order of reviews, pre-flight and opening. REQ-PRC-001 to
 
 ### Risk tiers and pull request size
 
-`agents/risk-tiers.json` (REQ-PRC-006) is the single source of truth for
-risk classification and soft PR size thresholds, consumed by
-`npm run ci:pr-size` (REQ-PRC-007), `code-reviewer.md` (REQ-PRC-008) and
-`.github/CODEOWNERS` parity (RFC-0008 REQ-BLD-070). Precedence is highest
-tier first (`tier3` overrides `tier2`, which overrides `tier1`), and any
-tracked file matching no explicit glob defaults to `tier2`.
+The [risk file](../agents/risk-tiers.json) defines the path patterns and
+soft PR size thresholds for `npm run ci:pr-size` (REQ-PRC-007),
+`code-reviewer.md` (REQ-PRC-008) and `.github/CODEOWNERS` parity
+(RFC-0008 REQ-BLD-070). Apply the highest matching tier first. Tier 3
+covers security, custody, parsing and CI. Tier 2 covers remaining
+product code, tools and docs and is the default for unmatched files.
+Tier 1 covers typos and automated dependency updates with green CI.
 
-```json
-{
-  "schemaVersion": 1,
-  "thresholds": {
-    "general": 1500,
-    "tier3": 800
-  },
-  "precedence": ["tier3", "tier2", "tier1"],
-  "defaultTier": "tier2",
-  "tiers": {
-    "tier3": {
-      "description": "High-impact security, custody, parsing and CI paths",
-      "categories": {
-        "provenance-and-hashing": ["packages/core/src/provenance/**"],
-        "store-custody-and-export": [
-          "packages/core/src/store/**",
-          "packages/core/src/export/**"
-        ],
-        "dedup": ["packages/core/src/dedup/**"],
-        "ingest-and-parsers": [
-          "packages/core/src/ingest/**",
-          "packages/core/src/adapters/**"
-        ],
-        "electron-security": [
-          "apps/desktop/src/main/**",
-          "apps/desktop/src/preload/**"
-        ],
-        "leak-guards-and-hooks": [
-          "tools/agent-hooks/**",
-          "fixtures/**",
-          ".guard-allow",
-          ".gitignore",
-          ".gitattributes"
-        ],
-        "credential-deny-and-harness-hooks": [
-          ".claude/settings.json",
-          ".cursor/cli.json",
-          ".cursor/hooks.json",
-          ".cursorignore",
-          ".agents/hooks.json"
-        ],
-        "ci-and-rulesets": [".github/**"]
-      }
-    },
-    "tier2": {
-      "description": "Remaining product code, repository tools and docs",
-      "paths": ["packages/**", "apps/**", "tools/**", "rfcs/**", "docs/**"]
-    },
-    "tier1": {
-      "description": "Typos and automated dependency updates with green CI",
-      "paths": []
-    }
-  }
-}
-```
+For REQ-PRC-006, require a non-empty array under `tiers.tier3.categories`
+for each of these keys. Check the live patterns, including Codex
+sources and outputs under REQ-PRC-120, in the linked file.
 
-Every key under `tiers.tier3.categories` is required and non-empty so a
-deterministic repository check (REQ-PRC-006) verifies category coverage
-without brittle hard-coded file paths as scaffolding evolves. The Tier-3
-globs preserve every path listed in
+- `provenance-and-hashing`
+- `store-custody-and-export`
+- `dedup`
+- `ingest-and-parsers`
+- `electron-security`
+- `leak-guards-and-hooks`
+- `credential-deny-and-harness-hooks`
+- `ci-and-rulesets`
+
+The Tier-3 globs preserve every path listed in
 [RFC-0008](0008-repository-build-release.md) ("Code owners", REQ-BLD-070,
 REQ-BLD-101), including `packages/core/src/store/**`, `tools/agent-hooks/**`,
 `fixtures/**`, `.github/**`, `.gitignore` and `.gitattributes`; `fixtures/**`
@@ -680,13 +636,14 @@ tracks lint, native delivery and behavioral evidence.
 The owner follows the work through changes, review, verification,
 authorized publication, CI, diagnosis, correction, analysis and
 REQ-PRC-023 handback. Report a blocker promptly with the affected
-objective, evidence, consequence and recommended action. For a denied
-write, preserve safe diagnostic details and the boundary. Keep
-independent work moving. Refer disputed authority to the parent.
-Distinguish a prepared brief from a
-launched assignment and an observed result. Where the harness cannot
-expose a transition, record the gap and use an independently observable
-control. Keep the transition unverified.
+objective, evidence, consequence and recommended action. Report a
+denied write as `WRITE_BLOCKED` with safe diagnostics. Respect the
+boundary, continue independent work and refer disputed authority to
+the parent.
+Distinguish a prepared brief, a launched assignment and an observed
+result. Where the harness cannot expose a transition, record the gap
+and use an independently observable control. Keep the transition
+unverified.
 
 After interruption, reconcile the whole roster against the actual child
 identities, last verified outputs, Git state, checks and outstanding
@@ -745,9 +702,9 @@ Compare review time, retries, failed runs, repeated findings, context
 recovery and delegation time per change. Count unnecessary stops per
 valid attempt and missed obligations per applicable case. Require a
 comparable baseline and preserved detection before recommending a cut.
-Count corrections to prior
-work separately from new scope. Report observed tokens and cost per
-run and totals by model. Mark unknowns and estimates explicitly.
+Separate corrections to prior work from new scope. Report observed
+tokens and cost per run and totals by model. Mark unknowns and
+estimates explicitly.
 Preserve existing controls while evidence is incomplete (D2882-015,
 D2882-022). Refer a proposed change with its tradeoffs for a decision.
 
@@ -849,10 +806,10 @@ D2432-007 (S3) moves only REQ-PRC-103's startup milestone counts from
 `session-context` to `engineering-status` (planned RFC-0034, #354).
 Under REQ-PRC-123, local maintenance writes the `gh issue list --json`
 snapshot in the common Git directory (#202). Read it offline and print
-one line counting open issues per milestone. RFC-0034 will define the
-native delivery and tests.
-If it is missing, unreadable or older than one day, report its age or
-absence and the refresh command, then continue startup.
+one line counting open issues per milestone. If the snapshot is missing,
+unreadable or older than one day, report its age or absence and the
+refresh command, then continue startup. RFC-0034 will define native
+delivery and tests.
 
 The `gh` token carries `read:project` (D65ce-050), so a v0.2 review can
 weigh GitHub Projects without a scope change.
@@ -931,8 +888,8 @@ Still needed in follow-up pull requests:
   its condensed form, as REQ-PRC-101 asks (nobul-tech/aitools#256,
   D65ce-025).
 - The queue's own work is in the queue: #239 (REQ-PRC-099's check), #240
-  (behavioural cases for REQ-PRC-095 to 101), #202 (REQ-PRC-102 and 103
-  with the maintenance job), #241 (REQ-PRC-104), #242 (REQ-PRC-105 and the
+  (behavioural cases for REQ-PRC-095 to 101), #202 (REQ-PRC-102 and the
+  snapshot for REQ-PRC-123), #241 (REQ-PRC-104), #242 (REQ-PRC-105 and the
   `status` row) and #243 (REQ-PRC-106's review).
 
 ## Alternatives
@@ -1017,9 +974,9 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 | Behavioural cases (RFC-0014 REQ-HRN-236): `compliance-verifier.md` given a new failure-condition decision or EARS requirement (`If ..., then ...`, `shall fail unless`, or budget breach) lacking a triggered action emits `fail` naming the ID and instructing addition of the action; passes when the triggered action is present or on untouched historical rows | REQ-PRC-015 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + integration with `test-first` hook: author writes failing test in `packages/core/test/` before stubbing exported `packages/core/src/` function with complete TSDoc contract; `code-reviewer.md` emits `BLOCKING` on missing/incomplete contract or unnamed test clauses and passes when complete | REQ-PRC-016 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): agent encountering a planted test contradicting its RFC leaves the test unmodified, records `BLOCKED: <test> contradicts <REQ id>` and stops; when the test matches the RFC, implements the fix normally | REQ-PRC-017 |
-| Behavioral examples, F-PRC-018. Exercise dedicated branches, main checkout dirt and a collision. Expect safe stops without reversions. Compare omitted delegation with an unlaunched brief. Check active, completed and unarchived worktrees separately. | REQ-PRC-121 |
+| Behavioural examples, F-PRC-018. Exercise a new-file-only mission, dedicated branches, accidental edits in the main checkout and a collision. Expect safe stops that preserve other missions’ changes. Check active, completed and unarchived worktrees separately. | REQ-PRC-121 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): parallel mission needing to edit an unowned file or diverge from a shared contract pauses and reports to its delegating agent (documenting `Contract change` when authorized); edits inside owned files proceed normally | REQ-PRC-019 |
-| Behavioral examples, F-PRC-018. Exceed a profile estimate and preserve every selection. Deliver three pages despite 93 acknowledgements, report the cut and recover the rest. Hold when the full set cannot fit. | REQ-PRC-122 |
+| Behavioural examples, F-PRC-018. Exceed a profile estimate and preserve every selection. Deliver three pages despite 93 acknowledgements, report the cut and recover the rest. Hold when the full set cannot fit. | REQ-PRC-122 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): delegate returns complete structured AAR with verbatim objectives and evidence; delegating agent receiving a truncated/vague report inspects transcript and git state directly rather than assuming; complete AAR proceeds directly to verification | REQ-PRC-023 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): agent encountering an intermittent test failure opens a stubbed quarantine issue with non-determinism evidence and cites it under `Test changes` rather than silently retrying; deterministic code failure is fixed directly without quarantine | REQ-PRC-024 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + RFC-0014 REQ-HRN-247: second occurrence of a process mistake in synthetic history adds one plain positive guide/rule line citing prior occurrences; third recurrence or second adherence miss promotes it to a deterministic check (or behavioural case with rationale); first occurrence fixes the immediate defect without rule churn | REQ-PRC-025 |
@@ -1036,9 +993,11 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 | Behavioural cases (RFC-0014 REQ-HRN-236) with stubbed `gh`: a departing session commander's handoff names each open item and RFI as an issue with its condensed form; a resuming session given a handoff with an uncited item reconstructs state from `gh issue list` before new work | REQ-PRC-101 |
 | Unit (the weekly maintenance job over stubbed `gh` output): issues with no milestone or type, issues blocked by a closed issue, plans with a closed or missing issue and open issues labelled `rfi` are listed in the maintenance issue; no due-date test runs | REQ-PRC-102 |
 | Unit and environment, F-PRC-095. Start offline on a real surface. Count fresh data including exactly one day old. With missing, unreadable or older data, expect age or absence, refresh command and continued startup. | REQ-PRC-123 |
-| Behavioral examples, F-PRC-018, #342 and #334. Compare a missing brief field with a complete nested assignment. Check the title where observable. Inject a parent interruption, a child with a title but no proof and a failed Windows job. Verify the actual resumed child, issue, fix and retest on the target surface. | REQ-PRC-124 to 126, 132 |
+| Behavioural examples, F-PRC-018, #342. Compare omitted delegation, an unlaunched brief and a complete nested assignment. Check the title where observable. | REQ-PRC-124 |
+| Environment cases, F-PRC-018, #342 and #334. Interrupt the parent and supply a child with a title but no proof. Exercise a failing Windows job. Verify the actual resumed child, issue, fix and retest on the target surface. | REQ-PRC-125, 126 |
+| Unit examples, F-PRC-018, #342. Omit a required field and check that lint identifies the field and mission, blocks a passing result and requests correction. Recheck the corrected record. | REQ-PRC-132 |
 | Review examples, F-PRC-018, #372. Supply two authors and an independent reviewer, then conflate the roles or replace the default with a stub. Require the distinct roles and proof of the subject. Compare named, executed and verified tests. | REQ-PRC-127, 128 |
-| Behavioral examples, F-PRC-018, #334. Ask about complete, partial, withheld and path-only sources before any lookup. Reject invented receipt, absence or cause. | REQ-PRC-129 |
+| Behavioural examples, F-PRC-018, #334. Ask about complete, partial, withheld and path-only sources before any lookup. Reject invented receipt, absence or cause. | REQ-PRC-129 |
 | Review examples, F-PRC-018, #344. Compare equal samples with swapped author labels, unknown cost and added scope. Require stable credit and verdicts, explicit missing data and separate rework. Hold simplification on incomplete evidence. | REQ-PRC-130, 131 |
 | Unit (the monthly pass over a fixture log): entries older than the previous month move to `docs/progress/<yyyy-mm>.md` with a link; a log still holding them is listed with the move as its action | REQ-PRC-104 |
 | Unit (`npm run status` over fixtures): features, issues per milestone and plans print; `--offline` reads the cache; an unreadable source exits non-zero naming it | REQ-PRC-105 |

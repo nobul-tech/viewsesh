@@ -197,7 +197,7 @@ reports a page that was edited, dropped, repeated or reordered.
 
 ## RFC-0007: Agent provenance attestation
 
-Status: Accepted (2026-12-09, D7141-078) | Version: v1.7 | Size: 59532 chars |
+Status: Accepted (2026-12-09, D7141-078) | Version: v1.7 | Size: 59470 chars |
 Open questions: 4
 
 Requirements: REQ-HRN-018 to 024, 100 to 105
@@ -205,19 +205,17 @@ Requirements: REQ-HRN-018 to 024, 100 to 105
 Links out: 0005, 0008, 0016, 0023 | Linked by: 0003, 0004, 0005, 0008, 0014,
 0015, 0016, 0023
 
-Every commit an agent writes carries the same three git trailers, whatever the
-model, harness or environment: `Assisted-by` (the Linux kernel's form, for
-interoperability), `Agent-Session`, and a versioned, extensible
-`Agent-Attestation` that records harness, model, settings such as effort,
-environment and OS. The planned `commit-msg` hook (#161) fills them from harness
-signals and marks each value the agent alone declared. People commit under their
-own address with `Signed-off-by` instead, and allow-listed bots carry neither.
-Pull requests merge by squash, through CLI `attest squash-body`, GitHub web's
-`COMMIT_MESSAGES` default, or the curated `.github/workflows/merge.yml`
-workflow; agent pull request bodies record prerequisite pull requests and the
-filing agent's full session ID, and post-merge CI verifies every squash commit
-on `main`. viewsesh reads the same trailers to link commits to the sessions that
-produced them.
+This RFC defines three Git trailers for every agent commit. `Assisted-by` uses
+the Linux kernel’s format for interoperability. `Agent-Session` identifies the
+session. The versioned, extensible `Agent-Attestation` records the harness,
+model, settings such as effort, environment and OS. The planned `commit-msg`
+hook (#161) will use harness signals and mark values declared by the agent
+alone. People sign off under their own address with `Signed-off-by`.
+Allow-listed bots need neither. Agent PRs name prerequisites and the filing
+agent’s full session ID. Merge by squash through CLI `attest squash-body`,
+GitHub web’s `COMMIT_MESSAGES` default or `.github/workflows/merge.yml`.
+Post-merge CI checks the squash on `main`. A later product RFC will specify how
+viewsesh links commits to sessions through these trailers.
 
 - Which values does each harness expose to hooks (model, effort, mode, session
   ID)?
@@ -456,7 +454,7 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.9 | Size: 99453 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.9 | Size: 98610 chars |
 Open questions: 2
 
 Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106, 120 to 132
@@ -476,7 +474,7 @@ development](agentic-development.md) provides background (D40ff-006).
 
 ## RFC-0016: Change delivery lifecycle
 
-Status: Proposed | Version: v1.4 | Size: 95145 chars | Open questions: 2
+Status: Proposed | Version: v1.4 | Size: 98389 chars | Open questions: 2
 
 Requirements: REQ-DLV-001 to 007, 010 to 015, 020 to 023, 030 to 032, 040 to
 044, 050 to 051, 053 to 056, 060 to 064, 070 to 076, 080 to 082
@@ -484,14 +482,13 @@ Requirements: REQ-DLV-001 to 007, 010 to 015, 020 to 023, 030 to 032, 040 to
 Links out: 0000, 0005, 0007, 0008, 0010, 0014, 0015, 0017, 0021, 0023 | Linked
 by: 0000, 0004, 0005, 0007, 0008, 0015, 0021, 0023
 
-This RFC specifies how a viewsesh change travels from a branch to `main` and how
-its worktree and branch are retired afterwards: the software development life
-cycle (SDLC), the commander's "document it, test it, ship it". It holds the one
-pull request contract that CI code and four RFCs held in pieces, a local
-pre-flight and a hook that run CI's body checks before a pull request opens, the
-merge path, worktree and branch maintenance, how a decision rolls out into
-artifacts, how a gate moves from observe to enforce, and a limited automated
-pull request review through the Anthropic API.
+This proposal follows a viewsesh change from its branch to `main` and through
+retirement of the worktree and branch. It defines the software development life
+cycle (SDLC), the commander's "document it, test it, ship it". One PR contract
+brings together rules from CI and four RFCs. It covers local pre-flight, a
+planned hook that runs CI’s body checks before opening, merge paths,
+maintenance, decision rollout, changes from `observe` to `enforce` and an
+inactive advisory review through the Anthropic API.
 
 - Which surfaces supply reliable interception?
 - Which provider limits apply on activation?

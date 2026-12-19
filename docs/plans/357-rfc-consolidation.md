@@ -82,16 +82,36 @@ document checks. Execution and proof have separate owners.
 
 ### Phase 3 results and ownership
 
-The document cases above now have explicit tests and recovery paths in
-[RFC-0015](../../rfcs/0015-agentic-development.md#verification),
-[RFC-0007](../../rfcs/0007-agent-attestation.md#confirming-the-body)
-and [RFC-0016](../../rfcs/0016-change-delivery-lifecycle.md#definition-of-done).
-Check the three formal replacements and retained clauses in the
-[records][records]. The original 28 unmapped delivery rows at #384
-remain distinct from the parser, preflight and edit-mode groups.
-Of the 28, v1.4 withdraws REQ-DLV-052 under D65ce-048 and retains 27.
-Nine additional proposed obligations bring the remaining total to 36.
-Keep implementation and environmental proof separate from acceptance.
+The RFCs specify tests and recovery for the document cases.
+
+- [RFC-0015](../../rfcs/0015-agentic-development.md#verification)
+  covers assignment, verification and handback.
+- [RFC-0007](../../rfcs/0007-agent-attestation.md#confirming-the-body)
+  covers squash checks and recovery.
+- [Proposed RFC-0016](../../rfcs/0016-change-delivery-lifecycle.md#definition-of-done)
+  covers delivery. Track acceptance, implementation and proof separately.
+
+Preserve the original [map cells](../engineering/357-baseline.md#reading-the-extended-maps)
+at their cited revisions. For active obligations, follow the
+[replacements][replacements] under the [source record rules][records].
+Check the changed and retained clauses against the current
+[feature list](../features.json) and [artifact actions][actions].
+
+| Relationship | Original → active | What survives |
+| --- | --- | --- |
+| R422 | REQ-PRC-018 → REQ-PRC-121 | Dedicated worktrees, collision stops and archival. Verified completion replaces session-end waiting. |
+| R423 | REQ-PRC-020 → REQ-PRC-122 | Full selections and recovery. Sizes guide planning. |
+| R424 | REQ-PRC-103 → REQ-PRC-123 | The local snapshot, one-day threshold and recovery. Only the startup counts move to `engineering-status`. |
+
+Include the [requirement rows][requirements] with `Record basis`
+`59c6d1d0` for REQ-PRC-124 to 132 and the nine new delivery proposals.
+At #384, 28 of 38 delivery rows lacked a feature. RFC-0016 v1.4
+withdraws REQ-DLV-052 under D65ce-048, leaving 27. It adds REQ-DLV-053
+to 056, 063, 064, 076, 081 and 082. REQ-DLV-053 specifies a new weekly
+queue report. The withdrawn due-date proposal has no successor.
+Of 46 proposed rows, 36 now await mapping at acceptance. The ten
+already mapped rows retain their separate parser, preflight and
+edit-mode evidence.
 
 | 65ce-12 owner | Verified contribution | Disposition and next action |
 | --- | --- | --- |
@@ -231,7 +251,8 @@ RFC-0018 to 0020 are absent.
   selected body even where the old budget guidance suggests trimming.
   #383 tracks missing file sizes across profile layers and a test of
   the full report against an independent snapshot (REQ-HRN-253).
-  Reconcile REQ-PRC-020, REQ-HRN-245, 246 and 254 with D2432-003.
+  Align REQ-HRN-245, 246 and 254 with D2432-003 and REQ-PRC-122,
+  which replaced REQ-PRC-020 (R423).
 - **v0.0.** #216 requires separate Codex CLI and Desktop evidence. Recheck
   clean installations, actual event delivery, child identity, approved
   and absent controls, changed builds, worktrees and compaction. Preserve
@@ -410,15 +431,14 @@ through both paths before claiming compatibility.
 [#387](https://github.com/nobul-tech/viewsesh/issues/387) covers an
 offline v0.0 test with a read-only token on a same-repository PR.
 At `c53166dc`, the [`red-first` job][red-first] passes no token to its
-test step. Without granting additional access, Phase 3 should verify that a
-read-only token produces no comment request and preserves the full
-summary (REQ-BLD-128).
+test step. The [CI handoff](#ci-and-protection-handoff-for-v00)
+specifies the read-only case for the RFC-0008 owner (REQ-BLD-128).
 
 ## Delegation and verification
 
 Use F-PRC-018 (REQ-PRC-019, 023 to 025, 121, 122 and 124 to 132),
-F-PRC-009
-(REQ-PRC-009 to 014 and 026) and F-PRC-095 (REQ-PRC-095 to 101).
+F-PRC-009 (REQ-PRC-009 to 014 and 026) and F-PRC-095 (REQ-PRC-095
+to 101).
 Apply [P16, P19 and P22](../design-principles.md#agents-and-documentation)
 at every level. The commander specified these steps for this consolidation.
 
@@ -468,6 +488,8 @@ only for the behavior it checks.
 [plans]: ../../rfcs/0015-agentic-development.md#work-queue-progress-citations-and-plans
 [rfc0]: ../../rfcs/0000-rfc-process.md
 [records]: ../../rfcs/0000-rfc-process.md#source-records
+[replacements]: ../engineering/357-replacements.csv
+[requirements]: ../engineering/357-requirements.csv
 [tests]: ../../rfcs/0000-rfc-process.md#test-plan
 [ranges]: ../../rfcs/README.md#requirement-id-ranges
 [actions]: ../engineering/357-artifacts.csv
