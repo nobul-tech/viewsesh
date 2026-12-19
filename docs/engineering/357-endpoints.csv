@@ -584,3 +584,6 @@ RFC-0000.Merge,rfcs/0000-rfc-process.md,Writing and review / 3,d505f5d4,2026-12-
 RFC-0000.Trace,rfcs/0000-rfc-process.md,Traceability / npm run trace,d505f5d4,2026-12-08,Session commander 7141 via D7141-076,RFC-0000 v1.0. RFC-0008 v1.9 Traceability identifies the prior failure condition.
 RFC-0008.Acceptance,rfcs/0008-repository-build-release.md,Amendments to RFC-0000 / Acceptance,6e203319,2026-12-09,Commander via D7141-056 and D7141-071,D7141-086 limits review rounds. D7141-107 accepts v1.9 after v1.1 and v1.7 amendments.
 RFC-0008.Traceability,rfcs/0008-repository-build-release.md,Amendments to RFC-0000 / Traceability,6e203319,2026-12-09,Session commander 7141 via D7141-107,RFC-0008 v1.9 and REQ-BLD-041 and REQ-BLD-042. D7141-071 delegates acceptance.
+REQ-PRC-121,rfcs/0015-agentic-development.md,REQ-PRC-121,59c6d1d0,2026-12-13,RFC-0015 v1.9 implementing adopted decisions,D65ce-003 and 032 govern finished work. Df9cf-025 adds two classification tests on 14 December.
+REQ-PRC-122,rfcs/0015-agentic-development.md,REQ-PRC-122,59c6d1d0,2026-12-18,RFC-0015 v1.9 implementing adopted decisions,D2432-003 displaces the over-budget response. Df9cf-051 is temporary compatibility only.
+REQ-PRC-123,rfcs/0015-agentic-development.md,REQ-PRC-123,59c6d1d0,2026-12-18,RFC-0015 v1.9 implementing adopted decisions,D2432-007 governs the reader. D65ce-045 keeps the producer.
