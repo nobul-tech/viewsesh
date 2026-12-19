@@ -23,7 +23,11 @@ function compactHeader(header: Buffer, number: string): string | undefined {
   if (!/^- Status: \S/.test(status) || !/^- Created: \d{4}-\d{2}-\d{2}$/.test(created) || !/^- Authors: \S/.test(authors)) return;
   const kept = [title, '', status];
   let index = 0;
-  while (rest[index]?.startsWith('  ')) index++;
+  // An indented list item may introduce another field. Only omit plain author continuations.
+  while (rest[index]?.startsWith('  ')) {
+    if (/^\s*(?:[-+*]|\d+[.)])(?:\s|$)/.test(rest[index])) return;
+    index++;
+  }
   for (const field of ['- Supersedes:', '- Superseded by:']) {
     const line = rest[index];
     if (line?.startsWith(field)) {
@@ -58,6 +62,29 @@ function readRfc(number: string): Buffer {
   return fs.readFileSync(path.join('rfcs', matches[0].name));
 }
 
+function summaryOffset(source: Buffer): number | undefined {
+  // Latin-1 keeps line indices equal to byte offsets, including for UTF-8 and malformed headers.
+  let fence = '';
+  let comment = false;
+  for (const match of source.toString('latin1').matchAll(/^.*$/gm)) {
+    const line = match[0];
+    if (comment) {
+      if (line.includes('-->')) comment = false;
+      continue;
+    }
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (marker?.[1].startsWith(fence) && !marker[2].trim()) fence = '';
+    } else if (marker) {
+      fence = marker[1];
+    } else if (/^ {0,3}<!--/.test(line)) {
+      comment = !line.includes('-->');
+    } else if (/^ {0,3}##(?:[ \t]|$)/.test(line)) {
+      return line === '## Summary' ? match.index : undefined;
+    }
+  }
+}
+
 function view(args: string[]): Buffer | string {
   if (args.length === 1 && args[0] === '--help') return usage;
   const mode = args.find((arg) => arg === '--header' || arg === '--full');
@@ -73,13 +100,12 @@ function view(args: string[]): Buffer | string {
   }
   if (mode === '--full') return source;
 
-  // Latin-1 maps each byte to one character, so the match index is a byte offset even for UTF-8.
-  const heading = /^ {0,3}##(?:[ \t].*)?$/m.exec(source.toString('latin1'));
-  if (heading?.[0] === '## Summary') {
-    const header = source.subarray(0, heading.index);
+  const offset = summaryOffset(source);
+  if (offset !== undefined) {
+    const header = source.subarray(0, offset);
     if (mode === '--header') return header;
     const compact = compactHeader(header, number);
-    if (compact) return Buffer.concat([Buffer.from(compact), source.subarray(heading.index)]);
+    if (compact) return Buffer.concat([Buffer.from(compact), source.subarray(offset)]);
   } else if (mode === '--header') {
     throw new Error(`RFC-${number} has no safe Summary boundary. Use --full.`);
   }
