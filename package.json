@@ -31,6 +31,7 @@
     "ci:doc-review": "node tools/md-lint/src/pr-review-check.ts",
     "guard": "node tools/agent-hooks/src/corpus-guard.ts",
     "agents:sync": "node tools/agent-sync/src/sync.ts",
+    "rfc": "node tools/trace/src/rfc-reader.ts",
     "trace": "node tools/trace/src/trace.ts",
     "features:check": "node --import ./tools/repo-check/src/test-isolation.ts tools/features/src/features-check.ts",
     "check:threat-table": "node tools/repo-check/src/threat-table.ts",
