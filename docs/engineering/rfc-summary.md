@@ -217,7 +217,7 @@ resulting commit on `main`.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.34 | Size: 333350 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.34 | Size: 333423 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to
@@ -446,7 +446,7 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.9 | Size: 98630 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.9 | Size: 98625 chars |
 Open questions: 2
 
 Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106, 120 to 132

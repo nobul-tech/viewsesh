@@ -560,9 +560,9 @@ See [Work queue](#work-queue) for the milestone line.
   full applicable selections afresh and restore active area guidance.
   Preserve repository, session and child sources, treatment, corrections
   and additions down every level. Check that each intended recipient saw
-  the content. Report each cut and recover smaller ranges. If the set
-  cannot fit, report the gap and hold dependent work until restored.
-  Recover individual cuts immediately. For other errors, warnings,
+  the content. Report each cut and immediately recover the missing
+  text in smaller ranges. If the set cannot fit, report the gap and
+  hold dependent work until restored. For other errors, warnings,
   ambiguity or conflict, give the effect and recommended resolution
   and await direction on that scope (D2432-003 to 005, Df9cf-036).
   Answer existing-context questions before any retrieval. Distinguish

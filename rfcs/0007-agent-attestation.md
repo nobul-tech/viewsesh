@@ -121,10 +121,9 @@ prerequisites and the filing agent. For the three merge paths, see
 Under [D7141-031](../docs/decisions.md), agents commit with
 `info@nobul.tech` (D7141-022). Record harness, model, known settings
 and execution environment consistently across platforms (S1).
-Before this RFC, agent
-commits carried only `Agent-Session` (kept by D7141-033) and
-`Co-Authored-By`. Neither named the model, harness version or where
-the agent ran.
+Before this RFC, agent commits carried only `Agent-Session`
+(kept by D7141-033) and `Co-Authored-By`. Neither named the model,
+harness version or where the agent ran.
 
 [D7141-065](../docs/decisions.md), from the commander's turn 45 answer:
 agents commit as the agent identity with the attestation, the maintainer

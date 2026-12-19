@@ -2019,7 +2019,7 @@ Every OS stays tested, only not before a merge.
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101; its mutant list uploaded as an artifact, "Mutation gate decision") | Linux |
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102; its mutant list uploaded as an artifact, "Mutation gate decision") | `ubuntu-24.04` |
 | `gates.yml`: weekly (Monday 06:17 UTC), manual; its jobs run only for `main` of `nobul-tech/viewsesh` | `gate-review` (`npm run gates:review -- --issues`, RFC-0005 REQ-HRN-263, 081; checkout with full history and `persist-credentials: false`; `contents: read`, `actions: read` and `issues: write` only) | Linux |
-| | `maintenance`, planned (`npm run maint:worktrees`, report-only: it lists the worktree and branch maintenance items in its weekly issue and deletes nothing; [RFC-0016, "Scheduled maintenance"](0016-change-delivery-lifecycle.md#scheduled-maintenance), REQ-DLV-050, 051) | Linux |
+| | `maintenance`, planned (`npm run maint:worktrees`, report-only). The weekly issue lists worktree, branch and queue items under [RFC-0016, "Scheduled maintenance"](0016-change-delivery-lifecycle.md#scheduled-maintenance), REQ-DLV-050 and 053. REQ-DLV-051 limits automatic removal to the daily local run. | Linux |
 | `pr-api-review.yml`, planned (mission 65ce-12-4): `workflow_run` after `pr.yml` completes, and `issue_comment` (`created`) `/api-review` from an `OWNER`, `MEMBER` or `COLLABORATOR`, both `main`-ref events | the advisory API review ([RFC-0016, "Automated API review"](0016-change-delivery-lifecycle.md#automated-api-review); D65ce-024): runs only for a pull request whose head repository is this repository, and for a fork's pull request exits with no OIDC exchange and no comment (RFC-0004 REQ-SEC-160); never checks out or runs pull-request code. A read-only job authorizes the review before the privileged job runs (Df9cf-028). The latter holds `contents: read`, `pull-requests: write` and `id-token: write` only; its Anthropic credential by GitHub OIDC federation under the `main`-scoped rule, with no API key secret; one comment per pull request, updated per head SHA, never a required check; input, cost and failure rules in REQ-DLV-070 to 076; threat RFC-0004 T27 | Linux |
 | `harness-eval.yml`: push to `main` that changes a harness artifact (RFC-0014, "Harness artifacts"), weekly (Monday 05:17 UTC), manual; its jobs run only for `main` of `nobul-tech/viewsesh`, in no environment | `harness-eval`, gated by `vars.HARNESS_EVAL_CI_ENABLED != 'false'` (Plan B contingency, D717a-017, RFC-0014 REQ-HRN-150), once Claude Code has its tool-evaluation record and pin (Claude Code's `harness:live`, then `harness:eval`, with `--compare` against the cached last run after a push that changes a harness artifact; signed in through GitHub OIDC federation under the immutable subject saved 2026-12-10, threat RFC-0004 T26, with no Anthropic or harness secret, D7141-142, D7141-143; `contents: read` and `id-token: write` only, its checkout with `persist-credentials: false`; figures and costs in its job summary, and its results, figures only, uploaded as an artifact; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235, 237) | Linux |
 | | `harness-status`, which lands with `harness:scheduled`, before `harness-eval` (`npm run harness:status -- --issues`, after `harness-eval` under `!cancelled()`; runs no harness; `contents: read` and `issues: write` only; RFC-0014 REQ-HRN-238, 241, 242, 249) | Linux |
@@ -2115,15 +2115,15 @@ date (D7141-152):
 Five jobs write issues, each running no harness: `report-failure` of
 `platforms.yml` (REQ-BLD-095, whose one-job limit covers that workflow
 alone), `gate-review` and the planned `maintenance` of `gates.yml`
-(RFC-0016 REQ-DLV-050, its weekly report issue), `harness-status` of
+(RFC-0016 REQ-DLV-050 and 053, weekly report), `harness-status` of
 `harness-eval.yml` and `harness-review` of `release.yml`. Each is the one
 job of its workflow that holds `issues: write`, except in `gates.yml`,
 which has two. Give every issue its action and owner. Use target versions
 for ordinary maintenance (REQ-DLV-053, D65ce-048). Keep the deadlines
 for gates, security, evaluation outcomes and failure reports (D65ce-055).
 Limit evidence to figures, IDs, commits and dates without log or record text
-(D7141-029); their fixed titles (or prefix for the dated review issue,
-"Naming conventions") let each find its open issue.
+(D7141-029). Each job finds its open issue by the fixed title or the
+dated review prefix in [Naming conventions](#naming-conventions).
 
 The mutation jobs report surviving mutants of the lines a branch changes.
 The candidate tool, StrykerJS, shapes them as follows. Its tool evaluation
@@ -2332,12 +2332,11 @@ pending. Order:
 [RFC-0015](0015-agentic-development.md#review-matrix-and-compliance-verification)
 sets the review and merge conditions in REQ-PRC-013 (S9). This RFC
 defines workflow mechanics. [RFC-0007](0007-agent-attestation.md#squash-merges)
-defines the author, message and checks
-(S10). [RFC-0016](0016-change-delivery-lifecycle.md) governs
-the pull request contract, pre-flight,
-[merging](0016-change-delivery-lifecycle.md#merging) and
+defines the author, message and checks (S10).
+[RFC-0016](0016-change-delivery-lifecycle.md) governs the PR contract,
+pre-flight, [merging](0016-change-delivery-lifecycle.md#merging) and
 [worktree and branch lifecycle](0016-change-delivery-lifecycle.md#worktree-and-branch-lifecycle)
-(S11).
+(D0ea4-001). See the earlier proposal (S11).
 
 - Branches follow "Naming conventions". Every pull request's base is
   `main`; no stacked pull requests.

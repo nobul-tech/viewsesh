@@ -91,11 +91,12 @@ The RFCs specify tests and recovery for the document cases.
 - [RFC-0016](../../rfcs/0016-change-delivery-lifecycle.md#definition-of-done)
   covers delivery. Track acceptance, implementation and proof separately.
 
-Preserve the original [map cells](../engineering/357-baseline.md#reading-the-extended-maps)
+Preserve the [four original maps](../engineering/357-baseline.md#reading-the-extended-maps)
 at their cited revisions. For active obligations, follow the
 [replacements][replacements] under the [source record rules][records].
 Check the changed and retained clauses against the current
 [feature list](../features.json) and [artifact actions][actions].
+Use `09b91754` for the three RFC-0015 successors below.
 
 | Relationship | Original → active | What survives |
 | --- | --- | --- |
@@ -103,14 +104,18 @@ Check the changed and retained clauses against the current
 | R423 | REQ-PRC-020 → REQ-PRC-122 | Full selections and recovery. Sizes guide planning. |
 | R424 | REQ-PRC-103 → REQ-PRC-123 | The local snapshot, one-day threshold and recovery. Only the startup counts move to `engineering-status`. |
 
-Include the [requirement rows][requirements] with `Record basis`
-`59c6d1d0` for REQ-PRC-124 to 132 and the nine new delivery proposals.
-At #384, 28 of 38 delivery rows lacked a feature. RFC-0016 v1.4
-withdraws REQ-DLV-052 under D65ce-048, leaving 27. It adds REQ-DLV-053
-to 056, 063, 064, 076, 081 and 082. REQ-DLV-053 specifies a new weekly
-queue report. The withdrawn due-date proposal has no successor.
-Under D0ea4-001 session commander 560b accepted v1.4 on 19 December
-2026 at 16:11 UTC. All 46 active rows are registered. The 36 newly
+Check the `Record basis` of each [requirement row][requirements].
+Revision `59c6d1d0` first specified REQ-PRC-124 to 132. At #384, 28 of
+38 delivery rows lacked a feature. RFC-0016 v1.4 withdrew REQ-DLV-052
+under D65ce-048, leaving 27. Include the nine delivery requirements
+recorded at `845bfc86` (REQ-DLV-053 to 056, 063, 064, 076, 081 and
+082). REQ-DLV-053 specifies a new weekly queue report. The withdrawn
+due-date proposal has no successor.
+
+Session commander 560b accepted v1.4 on 19 December 2026 at 16:11 UTC
+(D0ea4-001). R425 adds the P12 citation and R426 updates P18’s
+delivery status. Follow A2023 to A2040 for the affected paths.
+All 46 active rows are registered. The 36 newly
 mapped rows in F-DLV-005, 020, 030, 040, 050, 054, 060, 070 and 080
 remain unproved. The other ten retain separate parser, preflight and
 edit-mode evidence. Apply the current feature list to the dated
