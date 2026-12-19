@@ -13,6 +13,10 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.55 (2026-12-18, session 2432) updates P16 and P19 and adds P22 to P24
+for D2432-001 through D2432-010. See the
+[version history](design-principles-history.md) for v1.54 and earlier.
+
 v1.54 (2026-12-16, mission 2882-109-governance) updates P8, P12, P14,
 P16, P18 and P19 for D2882-014 to 023 and 034 to 044. See history for v1.53.
 

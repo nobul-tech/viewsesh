@@ -1,0 +1,224 @@
+Source,Successor or overriding direction,Relationship,Changed scope,Retained scope,Impact areas,Related decisions,Current features
+D7141-004,D7141-059,refinement,Identify supported OS releases and architectures.,The three OS families remain.,platforms,,
+D7141-059,D7141-085,partial,Replace Ubuntu 22.04 with 26.04 and restrict Mac to Apple silicon.,"Ubuntu 24.04, latest macOS and Windows 11 remain.",platforms,,
+D7141-059,D7141-101,refinement,"Windows 11 means the two newest feature updates, with x64 and arm64.","The Windows family, Mac and Ubuntu scope remain.",platforms,,
+D7141-085,D7141-101,refinement,"Windows 11 means the two newest feature updates, with x64 and arm64.","The Windows family, Mac and Ubuntu scope remain.",platforms,,
+D7141-012,D7141-062,partial,Defer the SignPath decision until after v0.1.,Windows builds remain unsigned pending a signing decision.,signing,,
+D7141-012,D7141-090,partial,Enable macOS signing and automatic updates from the first signed build. Require Windows spike success for unsigned automatic updates.,Windows and Linux may ship unsigned. Notify fallback and one separately signed update manifest remain.,signing updates,,
+D7141-090,D7141-100,refinement,Use a separate GPG key for the v0.2 apt repository.,Keep one update-manifest key. The maintainer retains both keys locally.,signing updates,,
+D7141-012,D7141-156,partial,"Replace generic signing-secret plans for Mac with local Developer ID signing, notarization and stapling.",CI builds unsigned and verifies before publishing. Conditional Windows signing survives.,signing,,
+D7141-090,D7141-156,refinement,Automate the local Apple signing and notarization path without CI-held Mac credentials.,The keychain profile and local manifest-signing responsibility remain.,signing,,
+D7141-153,D7141-156,refinement,Automate the local Apple signing and notarization path without CI-held Mac credentials.,The keychain profile and local manifest-signing responsibility remain.,signing,,
+D7141-015,D40ff-006,partial,Demote the catalog to reference and move binding practices to RFC-0015.,Adopted practices and independent requirements retain their authority.,engineering,,
+D7141-017,D7141-142,partial,Replace the contemplated repository API key with short-lived OIDC credentials.,Keep session review and isolate trusted events.,api scheduler,,
+D7141-017,D717a-001,partial,Withdraw the immediate CI review path under a second rule.,PR review stays session-driven except later limited advisory review.,api scheduler,,
+D7141-142,D717a-001,partial,Narrow main-or-environment federation to one main-only rule.,No repository API keys or subscription tokens.,api scheduler,,
+D7141-124,D7141-143,partial,Separate CI-paid evaluation via OIDC from local subscriptions.,"Local print-mode trials, cadence and model economy remain.",scheduler,,
+D717a-001,D717a-017,refinement,Retain the main-scoped CI evaluation trial and add a billing fallback.,"Keep a single federation rule, local subscription runs and offline status checks.",scheduler,,
+D717a-001,D65ce-024,partial,Permit a narrow advisory API review of PR text and governing instructions.,"Keep manual session code review, the one main-scoped rule and least privilege.",api,,
+D65ce-024,D2882-010,partial,Adopt the Anthropic skill by reference and create a separate provider-neutral repository skill.,"Preserve the advisory scope, documentation and measurement.",api,,
+D7141-019,D40ff-001,extension,Add Antigravity App and CLI as supported development surfaces.,"Claude Code, Cursor and their native control differences remain.",qualification permissions,,
+D7141-140,D40ff-001,extension,Add Antigravity App and CLI as supported development surfaces.,"Claude Code, Cursor and their native control differences remain.",qualification permissions,,
+D40ff-001,D717a-003,refinement,Require equivalent Antigravity treatment and generic or complete supported-harness lists.,Preserve implementation differences and individual qualification.,qualification,,
+D40ff-001,D65ce-009,extension,Schedule Codex as a supported development harness.,"Existing harnesses, evaluation and shared design requirements remain.",qualification,,
+D65ce-009,D2882-001,partial,Advance Codex development from v0.2 to v0.0.,Tool evaluation and engineering RFC duties remain. The product adapter stays v0.1.,qualification,,
+D2882-001,D2882-024,refinement,Separate Codex CLI and Desktop qualification.,"Keep support from v0.0, recording gaps independently.",qualification,,
+D7141-140,D65ce-035,partial,Select Cursor agent CLI 2.x for development and retire 1.x evaluation.,Preserve 1.x and 2.x transcript ingest and all other harness support.,qualification permissions imports,,
+D40ff-001,D65ce-035,partial,Select Cursor agent CLI 2.x for development and retire 1.x evaluation.,Preserve 1.x and 2.x transcript ingest and all other harness support.,qualification permissions imports,,
+D65ce-035,D65ce-066,refinement,Keep generated Cursor editor artifacts outside evaluation while migrating 1.x CLI support.,Retain 2.x evaluation and product ingest. Resolve still-active HRN-080 before removal.,qualification permissions,,
+D7141-021,D7141-081,exception,Review generated agents:sync and trace outputs through their sources.,Every other non-exempt Markdown source still gets independent review.,markdown,,
+D7141-033,D7141-079,extension,Exempt tool evaluations from duplicate checks alongside research.,"Keep their source review, separate decision trailer and v0.2 tamper backlog.",markdown,,
+D7141-022,D7141-065,exception,Allow people to commit under their own address with sign-off.,Agents retain project identity and attestation.,authorship,,
+D7141-022,D7141-077,refinement,Explicitly scope the personal-address exception to commander commits at that date.,Retain private-address restrictions and agent identity.,authorship,,
+D7141-065,D7141-104,partial,Apply the merging account’s identity to agent-involved squashes.,"Preserve original agent commit identity, all attestations and signed human commits.",authorship,,
+D7141-077,D40ff-004,partial,Permit the named commander address in tracked viewsesh material and on merges.,Keep other personal addresses private and the agent identity unchanged.,authorship,,
+D7141-104,D40ff-004,partial,Permit the named commander address in tracked viewsesh material and on merges.,Keep other personal addresses private and the agent identity unchanged.,authorship,,
+D7141-104,D40ff-009,exception,Allow the App workflow to default to the PR author with a verified merge association.,"Preserve the CLI author rule, provenance and post-merge checks.",authorship merge,,
+D7141-024,D7141-061,exception,Permit verified GitHub Releases update access from the desktop update process.,The product stays free of usage telemetry. All other paths including CLI and search remain offline.,updates,,
+D7141-035,D7141-058,extension,"Include product, app and CLI code, standard-library Python oracles and three-OS testing.",Use Node-executed TypeScript for repository scripts.,language,,
+D7141-058,D7141-083,exception,"Allow bootstrap twins, tool-required allow-listed JavaScript and one-line launchers.",No general alternative language permission.,language,,
+D7141-041,D65ce-064,exception,Keep an Accepted ID when adding only an environment tag alongside its proof kind.,Record retags in version history. Changed obligations still require new IDs.,source-order proof,,
+D7141-056,D7141-071,extension,Permit the session commander to accept compliant RFCs.,"Keep original authority, explicit record, status change and PR process.",source-order,,
+D7141-047,D7141-116,exception,Allow a separate rebuildable search index with its own lock.,Source evidence remains singular and rendered HTML stays out of storage.,index,,
+D7141-070,D7141-080,extension,Apply the age and security exception rules to runtimes and Actions.,Keep Phase 2 tool records and qualifying security evidence.,dependencies,,
+D7141-070,D717a-014,partial,Require explicit v0.0 approval for unapproved transitives younger than 30 days.,Eligible approved security updates still follow the documented fast path.,dependencies,,
+D7141-094,D7141-117,exception,Exclude model pins from automated updates.,Change models by release PR with a one-release transition. Preserve automated updates elsewhere.,dependencies model,,
+D7141-094,D717a-013,refinement,"Use one live pin manifest, daily update jobs and a fail-closed dependency gate.","Keep exact pins, age policy, human evaluations and model exclusion.",dependencies,,
+D7141-094,D65ce-018,exception,Allow only the exact installed Forge 8.0.1 dependency tree covered by the approval.,Keep known-advisory blocks and normal policy for later versions.,dependencies,,
+D717a-014,D65ce-018,exception,Allow only the exact installed Forge 8.0.1 dependency tree covered by the approval.,Keep known-advisory blocks and normal policy for later versions.,dependencies,,
+D65ce-018,D65ce-069,refinement,Enforce the exact approval in both checks via SEC-199 and BLD-190/191/194.,Preserve the bounded approval and failure outside it.,dependencies,,
+D7141-073,D65ce-016,extension,"Add linked PR number, squash SHA and one- or two-sentence overview.",Keep updates at the end of each prompt turn.,queue,,
+D7141-073,D65ce-046,partial,Require linked issue numbers and condensed summaries for Next and Blocked.,Preserve prompt-turn timing and the separate PR overview format.,queue,,
+D7141-074,D7141-151,refinement,Confine universal all-RFC reading to the original session pending replacement.,Retain subagent-first delegation and operational learning.,context delegation,,
+D7141-074,D7141-157,partial,Replace the every-RFC rule with governing materials and role profile selection.,"Preserve required governance, task coverage and search access to other RFCs.",context delegation,,
+D7141-151,D7141-157,partial,Replace the every-RFC rule with governing materials and role profile selection.,"Preserve required governance, task coverage and search access to other RFCs.",context delegation,,
+D7141-089,D717a-002,partial,"Add explicit required release, admin and PR command permissions.",Preserve credential denials and remote controls.,permissions,,
+D7141-102,D717a-002,full,Replace the deferred local release-action denial policy with affirmative harness access and server-side restrictions.,No pending implementation of BLD-073 remains. Credential-read protection is independent.,permissions,,
+D717a-002,D65ce-021,exception,Deny MCP PR creation and edits so gh preflight is the one path.,Keep other authenticated GitHub use and server-side controls.,permissions delivery,,
+D7141-084,D65ce-021,exception,Deny MCP PR creation and edits so gh preflight is the one path.,Keep other authenticated GitHub use and server-side controls.,permissions delivery,,
+D7141-092,D65ce-003,partial,Remove finished work after the done test and archive instead of waiting until session end.,"Preserve active worktrees, ownership and scratch.",worktrees,,
+D65ce-003,D65ce-031,refinement,Apply the M1 safeguards and allow any agent to remove verified done work.,Keep active and unarchived work untouched and require a recorded successor for dirty work.,worktrees,,
+D65ce-003,D65ce-032,refinement,Apply the M1 safeguards and allow any agent to remove verified done work.,Keep active and unarchived work untouched and require a recorded successor for dirty work.,worktrees,,
+D7141-103,D40ff-002,partial,Permit native web and app squash without the CLI builder.,Require one commit and valid provenance.,merge,,
+D40ff-002,D40ff-009,refinement,"Adopt multi-paragraph trailer blocks, explicit recovery and an App workflow.",Reject title-only non-bot bodies. Keep CLI and web paths.,merge authorship,,
+D40ff-009,D717a-012,partial,Remove label and pull_request_target triggers in favor of /merge comments.,"Keep trusted authorization, main checkout, checks, App scope and provenance.",merge,,
+D7141-105,D7141-108,partial,Set the semantic alpha for v0.1 on all supported platforms with an explicit query switch.,"Keep forgiving keyword search, contextual results and offline model choice.",search model,,
+D7141-106,D7141-108,partial,Set the semantic alpha for v0.1 on all supported platforms with an explicit query switch.,"Keep forgiving keyword search, contextual results and offline model choice.",search model,,
+D7141-106,D7141-109,refinement,Choose the multilingual model and conditional English fallback.,Bundle and verify each approved model offline.,model,,
+D7141-108,D7141-123,partial,Limit the switch to query use. Keep loaded model and maintenance active independently.,Explicit indexing pause remains a distinct action.,search index,,
+D7141-108,D7141-147,refinement,Enable semantic query use by default and label the alpha.,Keep the setting and available keyword path.,search,,
+D7141-108,D7141-148,refinement,Set v0.1 modular fusion and result model before deeper v0.2 design.,Keep semantic and keyword legs distinct and usable.,search,,
+D7141-114,D7141-129,exception,Exclude capped product logs from the v0.1 no-content-deletion rule.,Stored records remain protected. Log deletion needs an audit record.,index storage,,
+D7141-132,D7141-154,refinement,"Include unknown paths, path-hash confirmation persistence and CLI override semantics.",Network locations remain refused. Diagnostics remains available.,storage,,
+D7141-133,D7141-146,exception,Omit any Mac-only Spotlight marker and disclose metadata indexing.,"Keep derived-data exclusions, common names and evidence backups.",storage,,
+D7141-139,D65ce-029,partial,"Move only test-first to enforce, overriding the original wait.",Keep mutation separate and preserve scheduled decision duties.,gates,,
+D7141-157,D2432-003,refinement,"Select task-relevant readings before measuring cumulative volume, preserving inherited treatment.",Keep roles as aids and source fidelity as the obligation.,context,,
+D40ff-005,D65ce-011,partial,Raise affected always-loaded and profile limits and increase session output budget.,"Keep separate area detail, principles, citations and native limits.",context,,
+D717a-019,D65ce-011,partial,"Replace the 10,000-character combined startup cap with 15,000 at that time.",Preserve dependency checks and physical delivery constraints.,context,,
+D65ce-011,D65ce-013,partial,Count resolved placeholders and extend profile increases to four more roles.,Keep measurement and native limits.,context,,
+D65ce-011,D65ce-052,partial,"Raise the then-applicable Cursor 2.x amount to 48,000.",Other harness settings and actual delivery limits remain.,context,,
+D40ff-005,D2432-003,partial,Remove administrative reading caps as grounds to cut required material.,"Measure the cumulative set, preserve native limits, recover real cuts and hold incomplete work.",context,,
+D65ce-011,D2432-003,partial,Remove administrative reading caps as grounds to cut required material.,"Measure the cumulative set, preserve native limits, recover real cuts and hold incomplete work.",context,,
+D65ce-013,D2432-003,partial,Remove administrative reading caps as grounds to cut required material.,"Measure the cumulative set, preserve native limits, recover real cuts and hold incomplete work.",context,,
+D65ce-052,D2432-003,partial,Remove administrative reading caps as grounds to cut required material.,"Measure the cumulative set, preserve native limits, recover real cuts and hold incomplete work.",context,,
+D40ff-007,D40ff-011,refinement,"Set 1,500 and 800 as non-blocking review thresholds with defined response.",PR #47’s exception remains historical.,engineering,,
+D40ff-010,D717a-006,partial,Replace general skill deferral with v0.0 or v0.1 delivery of high-value skills.,Keep separate verifier and writer prompts.,engineering,,
+D717a-007,D65ce-040,partial,"Require install verification, smoke, heartbeat and sentinel checks.","Permit agent installation, preserving scope and scheduler intent.",scheduler,,
+D717a-018,D2882-043,partial,Correct only the claim about CI enforcement and require the exact outgoing revision.,"Keep the local check, full CI goal, safeguards and turn-end removal.",pipeline,,
+D717a-019,D2432-006,partial,Replace the combined session-context location with the separate dependency-check owner.,Keep actionable freshness and toolchain diagnostics. Clarify timing targets separately.,hooks context,,
+D65ce-001,D65ce-006,exception,Keep single-file ingest in the v0.1 CLI.,Desktop single-file import remains v0.2. Folder workflows remain v0.1.,imports,,
+D65ce-007,D2432-006,partial,Place hook lifecycle and template in RFC-0017 and give each hook a distinct contract.,"Keep shared capabilities, evaluation and conduct in their existing RFCs and surface-specific delivery in native RFCs.",qualification hooks,,
+D65ce-008,D2432-006,partial,Place hook lifecycle and template in RFC-0017 and give each hook a distinct contract.,"Keep shared capabilities, evaluation and conduct in their existing RFCs and surface-specific delivery in native RFCs.",qualification hooks,,
+D65ce-008,D2432-008,partial,Move instructional guidance into verified hooks and qualify each surface before retirement.,Keep the two-stage coverage principle and compensating mechanisms. Retain v0.1 enrollment beyond earlier commitments.,qualification,,
+D65ce-012,D65ce-014,refinement,Resolve the strategy in favor of reviewed generated fixtures as the sole exemption.,Preserve intentional bytes and reject covered hidden characters elsewhere.,hidden,,
+D65ce-014,D65ce-015,extension,"Add LRM, RLM and ALM to the same covered set.","Retain the five modes, fixture exception and safe failure report.",hidden,,
+D65ce-030,D65ce-048,partial,Remove generic due dates from the maintenance and trigger proposals.,"Keep targeted milestones, dated-trigger tracking and the separate gate/security exception.",queue,,
+D65ce-030,D65ce-049,extension,Add four queue hygiene items and a maintainer pass.,Retain earlier maintenance items and remove generic due-date checks.,queue,,
+D65ce-036,D65ce-037,exception,Record an unopened skipped occurrence for each metadata entry during ingest.,"The file is never claimed, opened, hashed or stored. Other tool exclusions remain.",metadata,,
+D65ce-027,D65ce-039,extension,Add environment as a distinct proof dimension and v0.1 dependency controls.,Existing example or property obligations continue.,proof,,
+D65ce-043,D2882-007,extension,"Protect creation, modification and deletion of real Git contents and entries.","Keep temporary HOME, stripped Git variables and additions checks.",isolation,,
+D2882-007,D2882-017,refinement,Require prevention for tests and descendants with independent verification.,"Keep reporting, isolation, retest and stop-on-unprovable-boundary duties.",isolation,,
+D65ce-043,D2882-036,refinement,Reject the proposed report-only local split. Fail watched additions locally.,Preserve CI follow-up and scoped exclusions.,isolation,,
+D65ce-043,D2882-037,exception,Retain only LEAK-X1/X2 temporarily with path and exclusion reporting.,Remove them after full isolation or attribute writers. Real Git preservation remains binding.,isolation,,
+D65ce-044,D65ce-054,refinement,Research the auditor's role before starting the audit.,Keep F-HRN-238's specific interim treatment. No final role chosen.,proof,,
+D65ce-048,D65ce-055,exception,"Retain gate, security, outcome and failure deadlines.",Release versions and ordinary planned work stay deadline-free.,queue gates scheduler,,
+D65ce-072,D2882-011,scope-closed,Restrict the scope lock and no-fix order to the originating session.,"Retain the issue queue, delivery duties and specific Windows exception as history.",delegation queue,,
+D65ce-075,D2882-011,scope-closed,Restrict the scope lock and no-fix order to the originating session.,"Retain the issue queue, delivery duties and specific Windows exception as history.",delegation queue,,
+D65ce-077,Df9cf-049,refinement,"Define a changed stored record to include membership, order, locator and field changes.",Keep per-adapter bumps and the actual #193 distinction. Parser-only differences are insufficient.,adapters,,
+D65ce-078,Df9cf-049,partial,Remove the prerelease rationale for leaving changed stored records at the same version.,"Preserve the historical behavior of #167, prior parses and unresolved collision response.",adapters,,
+D2882-004,D2882-016,refinement,Reject a transactional monthly ledger and reconfirm adjustable planning estimates.,"Keep provider enforcement, per-operation controls, reporting and exhaustion recovery.",api scheduler,,
+D2882-005,D2882-016,refinement,Reject a transactional monthly ledger and reconfirm adjustable planning estimates.,"Keep provider enforcement, per-operation controls, reporting and exhaustion recovery.",api scheduler,,
+D2882-012,D2882-016,refinement,Reject a transactional monthly ledger and reconfirm adjustable planning estimates.,"Keep provider enforcement, per-operation controls, reporting and exhaustion recovery.",api scheduler,,
+D2882-018,D2882-033,extension,"Mandate RFC, harness, prompt and lint engineering to support and check delegation.",Retain lifecycle ownership without approving a particular hook or role-permission pilot.,delegation,,
+D2882-029,D2432-004,refinement,"Set three scopes and require model retrieval at startup, child start and after compaction. Remove ordinary-tool acknowledgement enforcement.","Keep extensible source selections, correction inheritance and independent safeguards.",context,,
+D2882-030,D2432-004,refinement,"Set three scopes and require model retrieval at startup, child start and after compaction. Remove ordinary-tool acknowledgement enforcement.","Keep extensible source selections, correction inheritance and independent safeguards.",context,,
+D2882-030,D2432-005,refinement,"Separate assignment-specific area guidance, explicit promotion and first-write recovery.",Keep compaction recovery and independent protections.,context,,
+D2882-026,D2882-032,partial,Stop using Codex command policies for new work and plan verified replacement.,Keep all credential restrictions and the existing file until migration is proven.,permissions,,
+D2882-020,D2432-002,extension,Require machine-readable full and partial links and a checked index.,"Keep material propagation to requirements, issues, active work and evidence.",source-order,,
+7141 ade7-1,D7141-149,full,Replace the slowest CI runner as the product performance reference with the commander’s Mac.,Functional CI and check-duration warnings remain separate.,perf,,
+Df9cf-011,D717a-007,partial,Allow agent installation of the generated LaunchAgent.,The daily local default and clock override remain.,scheduler,,
+Df9cf-016,D65ce-011,partial,"Raise the 400,000 and 240,000 profiles to 600,000 and 360,000.","Keep role scoping and measurements, subject to later planning-only treatment.",context,,
+65ce-9 M5,Df9cf-020,partial,Replace the v0.1 clean-month wait with the strict v0.0 daily-local subset once tools are tested.,"All other cases report only, with no CI deletion, no automatic deletion of merely closed branches and full archival safeguards.",worktrees,,
+65ce-9 M1,Df9cf-025,extension,"Add squash tree plus parent/merge-base identity, or tip ancestry of a merged PR head, as local classification tests.","Keep stricter force-deletion, automated removal and branch-preservation conditions.",worktrees,,
+REQ-PRC-018,D65ce-003,pending-amendment,Replace session-end retention for verified done work only.,Preserve dedicated worktrees and collision response. Proposed DLV-040 to 044 are not formal successors yet.,worktrees,,
+REQ-HRN-045,D2882-008,pending-amendment,Add followed for named sibling proof outstanding on a Proposed requirement.,Retain scaffolding and independent reviewer obligations. Neither case earns passing proof.,proof,,
+REQ-HRN-080,D65ce-035 D65ce-066,pending-reconciliation,"Reconcile active Cursor file requirements with the 1.x retirement decision. The later Accepted HRN-080 still names the file, so the replacement scope needs review.",Protect credentials and permissions in the 2.x path. Proposed HRN-172 is not active.,permissions,,
+REQ-HRN-152,D2432-003,pending-amendment,Remove administrative over-budget failure or required downgrading of inherited selections.,"Keep full measurement, guidance coverage and verified native limits.",context,,
+REQ-HRN-245,D2432-003,pending-amendment,Retire failure based solely on the profile total.,"Verify each selected source, hook event, recipient and reading before action.",context,Df9cf-051,F-HRN-210
+REQ-HRN-246,D2432-003,pending-amendment,Make size measurements planning-only on native surfaces.,"Preserve delivery checks, missing-file diagnostics, native evidence and retest.",context,Df9cf-051,F-HRN-210
+REQ-HRN-254,D2432-003,pending-amendment,Remove administrative over-budget failure or required downgrading of inherited selections.,"Keep full measurement, guidance coverage and verified native limits.",context,,
+REQ-HRN-289,D2432-003,pending-amendment,Remove administrative over-budget failure or required downgrading of inherited selections.,"Keep full measurement, guidance coverage and verified native limits.",context,,
+REQ-PRC-020,D2432-003,pending-amendment,Remove administrative over-budget failure or required downgrading of inherited selections.,"Keep full measurement, guidance coverage and verified native limits.",context,,
+REQ-HRN-056,D2432-004,pending-amendment,Permit explicit retrieval instructions where facts-only delivery was required.,"Preserve the source authority, recovery guidance and safe access.",context,,
+REQ-HRN-255,D2432-003,pending-amendment,Replace arbitrary child caps with complete delivery of selected context.,"Keep actual child invocation, surface-specific routing and role information where available.",context,,
+REQ-HRN-279,D2432-003,pending-amendment,Replace arbitrary child caps with complete delivery of selected context.,"Keep actual child invocation, surface-specific routing and role information where available.",context,,
+REQ-HRN-290,D2432-004,pending-amendment,"Replace combined, truncating startup summaries with complete instructions and fresh retrieval.","Keep profile totals, failing features and the complete latest progress entry accessible.",context,,
+REQ-HRN-291,D2432-004,pending-amendment,"Replace combined, truncating startup summaries with complete instructions and fresh retrieval.","Keep profile totals, failing features and the complete latest progress entry accessible.",context,,
+REQ-HRN-292,D2432-006,pending-amendment,Move dependency checking out of session-context into its own contract.,"Preserve absent, optional and stale package handling, safe diagnostics and actionable repair.",context hooks,,
+REQ-HRN-026,D2432-006,pending-amendment,Replace a compulsory shared input shape with native per-hook processing.,"Retain native empty and deny semantics, platform details, aliases and original results.",hooks,,
+REQ-HRN-287,D2432-006,pending-amendment,Replace a compulsory shared input shape with native per-hook processing.,"Retain native empty and deny semantics, platform details, aliases and original results.",hooks,,
+REQ-PRC-103,D2432-007,pending-amendment,Move the milestone line only to engineering-status under planned RFC-0034.,"Retain offline snapshot writer, one-day threshold, refresh guidance and fail-open behavior.",status,,
+REQ-HCD-020,D2432-004,proposal-conflict,Remove proposed pre-compact or checkout-only triggers and ordinary-tool acknowledgement enforcement where asserted.,"Keep invalidation and recovery duties, current safeguards and child-start delivery. The RFC remains Proposed.",context,,
+REQ-HCD-022,D2432-004,proposal-conflict,Remove proposed pre-compact or checkout-only triggers and ordinary-tool acknowledgement enforcement where asserted.,"Keep invalidation and recovery duties, current safeguards and child-start delivery. The RFC remains Proposed.",context,,
+REQ-HCD-023,D2432-004,proposal-conflict,Remove proposed pre-compact or checkout-only triggers and ordinary-tool acknowledgement enforcement where asserted.,"Keep invalidation and recovery duties, current safeguards and child-start delivery. The RFC remains Proposed.",context,,
+REQ-HCD-026,D2432-004,proposal-conflict,Remove proposed pre-compact or checkout-only triggers and ordinary-tool acknowledgement enforcement where asserted.,"Keep invalidation and recovery duties, current safeguards and child-start delivery. The RFC remains Proposed.",context,,
+REQ-HEN-002,D2432-006,proposal-conflict,Add individual hook RFC ownership and a common hook engineering home.,"Keep shared capability, evaluation, process and native boundaries.",qualification hooks,,
+REQ-HEN-005,D2432-008,proposal-conflict,Reconcile proposed category-level checks with individual surface proof and verified migration.,Keep a generated human-readable summary. Do not treat category coverage alone as receipt or proof.,qualification,,
+REQ-HEN-007,D2432-008,proposal-conflict,Reconcile proposed category-level checks with individual surface proof and verified migration.,Keep a generated human-readable summary. Do not treat category coverage alone as receipt or proof.,qualification,,
+REQ-HEN-012,D2432-008,proposal-conflict,Reconcile proposed category-level checks with individual surface proof and verified migration.,Keep a generated human-readable summary. Do not treat category coverage alone as receipt or proof.,qualification,,
+REQ-DLV-052,D65ce-048,proposal-conflict,Remove unconditional Due fields from ordinary planned work.,Retain deadlines for security and gates under D65ce-055 and versioned follow-ups.,queue,,
+REQ-DLV-060,D65ce-048,proposal-conflict,Remove unconditional Due fields from ordinary planned work.,Retain deadlines for security and gates under D65ce-055 and versioned follow-ups.,queue,,
+REQ-BLD-044,D717a-016,implemented-amendment,Replace mandatory PR comments with conditional comments and a required summary.,"Preserve red and green evidence, read-only workflow and formal successor BLD-128.",red,,
+REQ-HRN-009,D717a-018,implemented-amendment,Retire turn-end check-on-stop across the original harnesses.,Preserve format and corpus controls and the later CI clarification.,pipeline hooks,,
+REQ-HRN-272,D717a-018,implemented-amendment,Retire turn-end check-on-stop across the original harnesses.,Preserve format and corpus controls and the later CI clarification.,pipeline hooks,,
+REQ-HRN-273,D717a-018,implemented-amendment,Retire turn-end check-on-stop across the original harnesses.,Preserve format and corpus controls and the later CI clarification.,pipeline hooks,,
+7141 previous profile directive,D7141-157,refinement,Adopt profiles after they land instead of awaiting a separate probe-based handover decision.,"Governance and other selected materials remain required, subject to newer task selection.",context,,
+v0.2 staged rollout plan,D65ce-059,full,Remove staged rollout from the v0.2 plan.,"Preserve isolated beta installs, stable and candidate upgrade rules.",updates,,
+65ce local branch deletion permission,D2882-006,partial,Require preservation proof before deleting either copy of the superseded RFC-0016 branch.,No deletion in the absence of proof.,worktrees,,
+scope rule in root guide,Df9cf-015,full,Remove one-feature-per-session restriction.,"Retain multi-session plans, single-owner files and concurrent scoped missions.",delegation worktrees,,
+initial Codex evaluation effort,D2882-027,partial,Replace medium smoke effort with the approved Light setting in future engineering trials.,Use existing sign-in and verify actual runtime settings.,qualification,,
+2882 RFI 6 deferral,D2882-033,full,Remove the deferral of delegation engineering.,No specific hook count or new role permissions were approved.,delegation,,
+D7141-066,Df9cf-001,refinement,Use GitHub’s Git object format.,Preserve the first public tree and single root.,isolation,,
+D7141-103,Df9cf-002,extension,Disable other merge methods.,Keep attestations and one commit per PR.,merge,,
+D7141-126,Df9cf-006,refinement,Separate embedding pause from transactional keyword work.,Keep background indexing and the existing generation during rebuild.,index,,
+D7141-135,Df9cf-010,extension,Apply inherited Windows permissions to exports.,Keep restricted Unix modes and exclusive creation.,storage,,
+D65ce-008,Df9cf-017,extension,Expose harness-only risks.,Retain independent enforcement.,qualification,,
+D65ce-022,Df9cf-019,extension,Check every dependency before the workflow merges.,Keep pre-opening verdicts in the body.,merge,,
+D65ce-039,Df9cf-023,refinement,An environment test also covers examples.,A property tag still needs its own kind of proof.,proof,,
+D65ce-024,Df9cf-028,refinement,Activation requires the commander and a read-only authorization step.,Keep reviews advisory and spending controls in force.,api,,
+D65ce-021,Df9cf-029,exception,The observe-only grant was specific to one mission.,The general preflight gate still stands.,delivery,,
+D2882-012,Df9cf-030,refinement,Verify controls before new paid work.,Preserve per-operation controls and already authorized trials.,api,,
+D2882-013,Df9cf-031,extension,Investigate discrepancies and correct own errors equally.,Retain neutral attribution and matched controls.,proof,,
+D2882-018,Df9cf-032,extension,Check each brief before dispatch at every depth.,Keep ownership through verified handback.,delegation,,
+D2882-025,Df9cf-033,refinement,Qualify each consumed artifact on its intended surface.,Retain shared sources and independent proof.,qualification,,
+D2882-030,Df9cf-052,extension,Carry applicable additions to descendants.,Retain extensible selections and original authority.,context,,
+Df9cf-034,Df9cf-054,extension,Use the three shared scopes.,Keep session additions initially empty.,context,,
+2882 parent launch trigger,D2432-004,partial,Omit the parent launch trigger.,Recover at actual child start.,context,,
+D717a-019,Df9cf-042,partial,Readiness moves to dependency-check.,Keep actionable lock and pin diagnostics.,hooks,,
+D2432-009,Df9cf-044,extension,Specify naming paths and migration state.,Preserve explicit exceptions and individual provenance.,qualification,,
+Df9cf-044,Df9cf-045,refinement,"Keep path and artifact records separate, joined by ID.",Preserve unique ownership of path facts.,qualification,,
+Df9cf-036,Df9cf-047,partial,Remove reading checksums and byte counts.,"Keep treatment, provenance and independent measurements.",context,,
+D2432-002,Df9cf-050,extension,Populate every confirmed relationship and artifact action.,"Keep authority, scope, retained clauses and proof distinct.",source-order,,
+D65ce-011,Df9cf-051,partial,Adjust only the live session commander setting.,Keep D2432-003 planning semantics and all reading.,context,,
+REQ-HRN-009,REQ-HRN-285,RFC replacement,Remove turn-end checks.,Run full checks before pushing.,pipeline,D717a-018 D2882-043,F-HRN-004
+REQ-HRN-010,REQ-HRN-290,RFC replacement,"Raise startup limit to 15,000 with a marker, pending D2432-004.",Keep failing features and current progress accessible.,context,D65ce-011 D2432-004,F-HRN-004
+REQ-HRN-042,REQ-HRN-045,RFC replacement,Add followed for unavailable scaffolding.,"Preserve read-only verdicts, with the sibling-proof extension pending.",proof,D7141-016 D2882-008,F-HRN-008
+REQ-HRN-054,REQ-HRN-266,RFC replacement,Include context profiles in base review.,Report policy changes in the verdict.,proof,D7141-151,F-HRN-053
+REQ-HRN-055,REQ-HRN-255,RFC replacement,"Add profile routes, pending new reading contracts.",Reach the actual child with applicable sources.,context,D7141-151 D2432-004,F-HRN-255
+REQ-HRN-256,REQ-HRN-291,RFC replacement,Move profile totals to the larger startup block.,"Preserve profile IDs, paths and totals under guided retrieval.",context,D65ce-011 D2432-003,F-HRN-255
+REQ-HRN-257,REQ-HRN-283,RFC replacement,Add Antigravity alongside other native reviewers.,Preserve prompt and profile bodies.,qualification,D717a-003,F-HRN-015
+REQ-HRN-262,REQ-HRN-082,RFC replacement,Add valid decide-by dates.,Validate the since commit and positive trigger count.,gates,D65ce-029 D65ce-055,F-HRN-262
+REQ-HRN-264,REQ-HRN-081,RFC replacement,"Act on date or count, whichever comes first.","Retain the issue, owner, seven-day action and counted evidence.",gates,D65ce-029 D65ce-055,F-HRN-262
+REQ-HRN-272,REQ-HRN-286,RFC replacement,Remove the Stop registration.,Preserve the two hook blocks and native paths.,hooks,D717a-018,F-HRN-013
+REQ-HRN-273,REQ-HRN-287,RFC replacement,Remove Stop continuation fields.,"Preserve native exits, denial and original results.",hooks,D717a-018,F-HRN-012
+REQ-HRN-275,REQ-HRN-289,RFC replacement,"Raise the old soft allowance to 36,000.","Preserve the independent 24,000-byte limit and measurements.",context,D65ce-011 D2432-003,F-HRN-013
+REQ-HRN-277,REQ-HRN-284,RFC replacement,Set v0.0 or v0.1 skill targets.,Keep both saved prompts.,engineering,D717a-005 D717a-006,F-HRN-015
+REQ-HRN-282,REQ-HRN-080,RFC replacement,Permit the narrow PR creation and edit tool restriction.,Keep explicit allows and credential protection.,permissions,D65ce-021,F-HRN-014
+REQ-HRN-288,REQ-HRN-292,RFC replacement,Use the larger startup block pending the independent command.,Check dependency freshness with platform exceptions.,hooks,D65ce-011 Df9cf-042,F-HRN-004
+REQ-HRN-100,REQ-HRN-105,RFC replacement,Select the signed person in eligible mixed bot and human PRs.,"Keep every distinct trailer, validate authors and explain failures.",authorship,D717a-013,F-HRN-010
+REQ-HRN-101,REQ-HRN-102,RFC replacement,Support multiple trailer blocks and App fallback.,"Check author and trailers on main, including recovery from a blank body.",authorship,D40ff-009,F-HRN-010
+REQ-HRN-204,REQ-HRN-152,RFC replacement,Align the deterministic check with the larger soft allowance.,Keep file measurements and physical limits.,context,D65ce-011 D2432-003,F-HRN-200
+REQ-BLD-087,REQ-BLD-130,RFC replacement,Move lockfile approvals to the live registry.,Retain age and same-line security conditions.,dependencies,D717a-013 D717a-014,F-BLD-081
+REQ-BLD-130,REQ-BLD-194,RFC replacement,Admit exact approved versions.,Keep ordinary checks on other versions.,dependencies,D65ce-018 D65ce-069,F-BLD-081
+REQ-BLD-088,REQ-BLD-131,RFC replacement,Apply toolchain release checks against the pin registry.,Keep age and verified security criteria.,dependencies,D717a-013,F-BLD-081
+REQ-BLD-093,REQ-BLD-132,RFC replacement,Centralize pins and approved-package record links.,Maintain exact versions and human-owned evaluations.,dependencies,D717a-013,F-BLD-091
+REQ-BLD-094,REQ-BLD-133,RFC replacement,Automate eligible pin updates with scoped tokens.,Preserve the model exclusion and release checks.,dependencies,D717a-013 D717a-015,F-BLD-091
+REQ-BLD-068,REQ-BLD-129,RFC replacement,Adopt grouped daily updates with cooldown.,Keep major updates and model changes under separate review.,dependencies,D717a-013 D7141-117,F-BLD-068
+REQ-BLD-036,REQ-BLD-110,RFC replacement,Move product performance checks to the designated Mac.,Keep the CI tooling duration warning.,perf,D7141-149,F-BLD-029
+REQ-BLD-044,REQ-BLD-128,RFC replacement,Make PR comments conditional on token rights.,Keep a mandatory red and green job summary.,red,D717a-016,F-BLD-043
+REQ-BLD-054,REQ-BLD-111,RFC replacement,Account for the verified squash author and App fallback.,Keep the commit identity and attestation checks.,authorship,D40ff-009,F-BLD-054
+REQ-BLD-086,REQ-BLD-112,RFC replacement,Align trailer checks with web and workflow merges.,Check the PR’s own commits and the new main commit.,authorship,D40ff-009,F-BLD-054
+REQ-BLD-113,REQ-BLD-134,RFC replacement,Use only a newly created /merge comment.,Keep trusted main checkout and skip unrelated events.,merge,D717a-012,F-BLD-113
+REQ-BLD-114,REQ-BLD-135,RFC replacement,Authorize the comment and recheck the reviewed SHA.,Keep maintainer and check gates.,merge,D717a-012,F-BLD-113
+REQ-BLD-115,REQ-BLD-136,RFC replacement,Limit token use to an authorized comment-triggered merge.,"Keep squash-only delivery, recovery and post-merge CI.",merge,D717a-012,F-BLD-113
+REQ-BLD-073,REQ-BLD-116,RFC replacement,Move release controls to the server and identities.,Keep least privilege and verify settings drift.,permissions,D717a-002,F-BLD-073
+REQ-BLD-065,REQ-BLD-117 REQ-BLD-118 REQ-BLD-124 REQ-BLD-125,RFC replacement,Separate Windows signing from local macOS signing and upload.,Keep provenance and verify before publishing.,signing,D7141-156,F-BLD-061
+REQ-BLD-096,REQ-BLD-120 REQ-BLD-121 REQ-BLD-127,RFC replacement,"Split build identity, Mac verification and smoke checks.",Preserve the build flag and release-artifact tests.,signing,D7141-156,F-BLD-061
+REQ-SEC-151,REQ-SEC-166,RFC replacement,Move dependencies to a machine-checked approval policy.,"Keep exact pins, age and security conditions.",dependencies,D717a-013,F-SEC-151
+REQ-SEC-166,REQ-SEC-199,RFC replacement,Allow scoped exact versions under explicit approval.,Preserve ordinary checks and advisory blocks outside the exception.,dependencies,D65ce-018 D65ce-069,F-SEC-151
+REQ-SEC-162,REQ-SEC-165,RFC replacement,Permit local macOS signing of a CI artifact.,Keep the tag build and independent release verification.,signing,D7141-156,F-SEC-153
+REQ-SEC-257,REQ-SEC-265,RFC replacement,Use inherited ACLs for Windows exports.,"Keep exclusive creation, Unix modes and unsupported-mode reporting.",storage,Df9cf-010,F-SEC-250
+REQ-SEC-307,REQ-SEC-316,RFC replacement,Move downloaded updates to cache.,"Keep platform permissions, restricted names and cleanup.",updates,D7141-135 D7141-162,F-SEC-304
+REQ-PRC-021,REQ-PRC-098,RFC replacement,Require issue references and concise next and blocked items.,"Keep turn-end timing, newest-first order and recovery.",queue,D65ce-046,F-PRC-095
+REQ-PRC-022,REQ-PRC-100,RFC replacement,Require issue-linked plan names and summaries.,"Keep steps, decisions, requirement IDs and completion archive.",queue,D65ce-045,F-PRC-095
+REQ-PRC-027,REQ-PRC-101,RFC replacement,Require numbered issues and summaries for every open item.,"Keep the handoff’s revision, PRs, dependencies, worktrees and session.",queue,D65ce-045,F-PRC-095

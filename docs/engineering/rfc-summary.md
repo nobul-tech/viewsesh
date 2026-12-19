@@ -140,7 +140,7 @@ viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.22 | Size: 195172 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.23 | Size: 195820 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292, 306 to 307

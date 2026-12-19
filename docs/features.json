@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Status changes to passing only when every listed test passes. Source of requirements: rfcs/.",
+  "note": "Requirements come from rfcs/. Tests list existing evidence, including partial coverage for failing groups. Passing requires the right proof for every listed requirement. See docs/engineering/357-baseline.md for the reconciliation.",
   "features": [
     {
       "id": "F-RDR-001",
@@ -27,7 +27,7 @@
       "requirements": ["REQ-HCD-004", "REQ-HCD-005", "REQ-HCD-006", "REQ-HCD-007", "REQ-HCD-008", "REQ-HCD-009"],
       "status": "failing",
       "tests": ["tools/harness-eval/test/codex-probe.test.ts", "tools/harness-eval/test/codex-receipts.test.ts", "tools/agent-hooks/test/attest-codex.test.ts"],
-      "note": "With the reader from 67c5bd22 the CLI completed a shortened reading list after compaction in a read-only shell. Desktop still needs a verified restart and guarded tool effect under #334 and #216. Manual trailers are verified independently."
+      "note": "The classifier and isolated trailer command have tests. REQ-HCD-004, 006, 008 and 009 still need environment tests. Verify installed CLI and Desktop recovery separately under #216 and #334."
     },
     {
       "id": "F-HCD-010",
@@ -42,7 +42,12 @@
       "title": "Codex context delivery and tool event handling",
       "requirements": ["REQ-HCD-012", "REQ-HCD-013", "REQ-HCD-014", "REQ-HCD-015", "REQ-HCD-016"],
       "status": "passing",
-      "tests": ["tools/agent-hooks/test/codex.test.ts", "tools/agent-hooks/test/test-first-templates.test.ts"],
+      "tests": [
+        "tools/agent-hooks/test/codex.test.ts",
+        "tools/agent-hooks/test/test-first-templates.test.ts",
+        "tools/agent-hooks/test/codex-compact-skills.test.ts",
+        "tools/agent-sync/test/codex-policy.test.ts"
+      ],
       "note": "Adapter examples use temporary projects. Native execution by build belongs to #216."
     },
     {
@@ -55,11 +60,11 @@
         "tools/harness-eval/test/codex-evidence.test.ts",
         "tools/harness-eval/test/codex-drift.test.ts"
       ],
-      "note": "The Desktop guide trials matched all six expected replies. The typed skill token gave no body receipt in three installed cases. CLI and Desktop still need independent qualification under #216."
+      "note": "Isolated commit tests exercise REQ-HCD-017. REQ-HCD-018 and 019 still need environment tests. Verify deployed controls, child results and matched behavioural trials on CLI and Desktop separately (#216, #334)."
     },
     {
       "id": "F-HCD-020",
-      "title": "Codex reading baseline, scoped local recovery and acknowledgement before tool use",
+      "title": "Codex generator and local reading adapter for the existing acknowledgement gate",
       "requirements": ["REQ-HCD-020", "REQ-HCD-021", "REQ-HCD-022", "REQ-HCD-023", "REQ-HCD-024", "REQ-HCD-025", "REQ-HCD-026"],
       "status": "passing",
       "tests": [
@@ -69,15 +74,15 @@
         "tools/agent-sync/test/codex-native.test.ts",
         "tools/harness-eval/test/codex-reading.test.ts"
       ],
-      "note": "Local generator and adapter examples cover read-only acknowledgement, fresh selected skill bodies and overflow. Installed behaviour has separate evidence under #334 and #216."
+      "note": "Local examples cover selection, acknowledgement and skill overflow. D2432-004 retires the reading acknowledgement gate on ordinary tool calls. Verify fresh delivery and migrate consumers before removing the existing path (#334, #354, #216)."
     },
     {
       "id": "F-HEN-012",
-      "title": "Per-surface operational qualification checks",
+      "title": "Matrix checks for declared qualification fields and references by surface",
       "requirements": ["REQ-HEN-012"],
       "status": "passing",
       "tests": ["tools/agent-sync/test/harness-matrix.test.ts"],
-      "note": "The matrix checks declarations and references. Independent review judges their evidence."
+      "note": "The checker validates paths, named tests and declared stages. Its synthetic case uses a test with an empty body and one file for evidence and review. Verify effects and review independence separately. Codex CLI and Desktop remain pending (#216, #354)."
     },
     {
       "id": "F-PRC-120",
@@ -93,7 +98,7 @@
       "requirements": ["REQ-HRN-310"],
       "status": "passing",
       "tests": ["tools/harness-eval/test/codex-evidence.test.ts"],
-      "note": "Explicit empty tiers fail. Combined runs report skipped proof separately."
+      "note": "The evaluator fails explicit empty tiers and excludes them from combined pass totals. A nonempty replay can still lack selected cases, repetitions or a comparison arm. Those obligations remain with F-HRN-220."
     },
     {
       "id": "F-HEN-001",
@@ -129,7 +134,7 @@
       "requirements": ["REQ-DEV-007", "REQ-DEV-020", "REQ-DEV-021", "REQ-DEV-023", "REQ-BLD-140", "REQ-BLD-141"],
       "status": "failing",
       "tests": [],
-      "note": "RFC-0021 and RFC-0008 v0.1. Packaging, publication and candidate version checks await implementation and evidence in the release tools and workflows."
+      "note": "For v0.1, verify workflow-only artifacts, release flags and candidate version checks in the actual packaging and release workflows (#327)."
     },
     {
       "id": "F-DEV-022",
@@ -137,7 +142,7 @@
       "requirements": ["REQ-DEV-022", "REQ-UPD-020"],
       "status": "failing",
       "tests": [],
-      "note": "RFC-0021 and RFC-0010 v0.1. SemVer properties and a candidate checking the stable feed need separate tests."
+      "note": "For v0.1, test generated SemVer pairs and an installed candidate upgrading through the stable feed on each OS (#327)."
     },
     {
       "id": "F-DEV-024",
@@ -145,7 +150,7 @@
       "requirements": ["REQ-DEV-024"],
       "status": "failing",
       "tests": [],
-      "note": "RFC-0021 v0.2. Verify both installations together before claiming isolation."
+      "note": "v0.2. Install beta and stable together and verify their distinct identities, data directories and libraries during upgrades (#328)."
     },
     {
       "id": "F-DOC-001",
@@ -180,11 +185,20 @@
     },
     {
       "id": "F-HRN-003",
-      "title": "Corpus guard hook",
+      "title": "Corpus guard and shared hook error handling",
       "requirements": ["REQ-HRN-007", "REQ-HRN-011", "REQ-HRN-012"],
-      "status": "passing",
-      "tests": ["tools/agent-hooks/test/corpus-guard.test.ts", "tools/agent-hooks/test/format-on-edit.test.ts"],
-      "note": "Wired across Claude Code, Cursor and Antigravity (PR #90, 4df6080); all corpus-guard hook tests pass. REQ-HRN-011's tests are in format-on-edit.test.ts, listed so features:check finds them (REQ-BLD-139, D65ce-027)."
+      "status": "failing",
+      "tests": [
+        "tools/agent-hooks/test/corpus-guard.test.ts",
+        "tools/agent-hooks/test/format-on-edit.test.ts",
+        "tools/agent-hooks/test/session-context.test.ts",
+        "tools/repo-check/test/harness-hooks.test.ts",
+        "tools/agent-hooks/test/agy-hooks.test.ts",
+        "tools/agent-hooks/test/corpus-guard-git.test.ts",
+        "tools/agent-hooks/test/subagent-context.test.ts",
+        "tools/agent-hooks/test/test-first.test.ts"
+      ],
+      "note": "Generated cases cover REQ-HRN-007. REQ-HRN-012 still needs consistent error reporting across hooks. Verify the session hook under #177 and test native inputs separately under #355."
     },
     {
       "id": "F-HRN-004",
@@ -194,9 +208,13 @@
       "tests": [
         "tools/agent-hooks/test/format-on-edit.test.ts",
         "tools/agent-hooks/test/session-context.test.ts",
-        "tools/repo-check/test/harness-hooks.test.ts"
+        "tools/repo-check/test/harness-hooks.test.ts",
+        "tools/agent-hooks/test/agy-hooks.test.ts",
+        "tools/agent-hooks/test/corpus-guard.test.ts",
+        "tools/agent-hooks/test/subagent-context.test.ts",
+        "tools/agent-hooks/test/test-first.test.ts"
       ],
-      "note": "Removed check-on-stop Stop hook across Claude Code, Cursor and Antigravity (D717a-018, REQ-HRN-285) and added <10 ms SessionStart stale-deps check in session-context (D717a-019, REQ-HRN-288); output cap raised to 15,000 characters (D65ce-011, REQ-HRN-290 and 292 supersede 010 and 288); all three suites pass. Set back to failing under D65ce-027: REQ-HRN-044 is tagged [property] (rfcs/0005-agent-harness.md) and its listed tests are example tests only, so it stays failing until a REQ-HRN-044 property test over generated hook inputs lands (v0.1)."
+      "note": "The listed suites cover existing handlers. REQ-HRN-044 still needs property tests covering all hook logs (#221). Verify the path and reminder cases in #355 and the replacement context and dependency contracts in #354."
     },
     {
       "id": "F-HRN-005",
@@ -204,7 +222,7 @@
       "requirements": ["REQ-HRN-013", "REQ-HRN-014", "REQ-HRN-016"],
       "status": "failing",
       "tests": ["tools/md-lint/test/lint-md.test.ts", "tools/md-lint/test/dupes.test.ts", "tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "All three listed unit test files pass and .github/workflows/pr.yml wires npm run ci:doc-review (PR #86, 9b0c4f1); stays failing until repository Markdown passes npm run lint:md and lint:dupes."
+      "note": "PR #86 wired the document review check. The duplicate scan passes. The full Markdown run and its inclusion in npm run check remain open under #159 and #259."
     },
     {
       "id": "F-HRN-006",
@@ -223,7 +241,7 @@
         "REQ-HRN-040"
       ],
       "status": "failing",
-      "note": "Wired in lefthook.yml pre-commit (PR #98, 40ca9d7) and the CI guard job; all three listed suites pass. Set back to failing under D65ce-027: REQ-HRN-032 is tagged [property] (rfcs/0005-agent-harness.md) and its listed tests are fixed-case example tests only, so it stays failing until a REQ-HRN-032 property test over generated record shapes and wrappings lands (v0.1).",
+      "note": "The staged and CI guard tests use fixed examples for REQ-HRN-032. Add a property test over generated record shapes and wrappers (#221). The REQ-HRN-007 write-hook property covers a different obligation.",
       "tests": ["tools/agent-hooks/test/corpus-guard-git.test.ts", "tools/agent-hooks/test/corpus-guard.test.ts", "tools/repo-check/test/lefthook.test.ts"]
     },
     {
@@ -231,35 +249,43 @@
       "title": "Agent provenance attestation trailers and DCO checks",
       "requirements": ["REQ-HRN-018", "REQ-HRN-019", "REQ-HRN-020", "REQ-HRN-021", "REQ-HRN-022", "REQ-HRN-024"],
       "status": "failing",
-      "tests": ["tools/agent-hooks/test/attest.test.ts", "tools/agent-hooks/test/dco-check.test.ts"]
+      "tests": [
+        "tools/agent-hooks/test/attest-agy.test.ts",
+        "tools/agent-hooks/test/attest-check-commit.test.ts",
+        "tools/agent-hooks/test/attest-squash.test.ts"
+      ],
+      "note": "Tests inspect trailer formatting, validation and selected Antigravity values. The commit-msg hook and its property tests remain open under #161. PR commit checks need separate proof under #282."
     },
     {
       "id": "F-HRN-008",
       "title": "Saved code reviewer, generated as Claude Code, Cursor and Antigravity subagents",
       "requirements": ["REQ-HRN-041", "REQ-HRN-045"],
       "status": "failing",
-      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-hooks/test/integration/code-reviewer.test.ts"]
+      "tests": ["tools/agent-sync/test/sync.test.ts"],
+      "note": "Generator examples cover REQ-HRN-041. Add the headless review for REQ-HRN-045 and verify unchanged Git state and the verdict (#372). Include the D2882-008 case where another mission owns the proof for a Proposed requirement."
     },
     {
       "id": "F-HRN-009",
       "title": "Synthetic fixture generators, manifest and markers (byte-exact fixtures on every OS)",
       "requirements": ["REQ-BLD-006", "REQ-HRN-030", "REQ-HRN-031"],
       "status": "passing",
-      "note": "Every listed test passes on all three OSes on main at 4be661f (2026-12-09): ci run 48368434523 (jobs test (ubuntu-26.04) and test (ubuntu-24.04)) and platforms run 48368434429 (jobs test (xcode-27) and test (windows-2025)), each job 362 of 362 tests passing (D7141-095, docs/AGENTS.md).",
+      "note": "The generator suites check fixture bytes, manifest entries and synthetic markers. The guard suite checks that invalid manifests and missing record markers trigger G2 and G3.",
       "tests": [
         "fixtures/synthetic/generators/test/core.test.ts",
         "fixtures/synthetic/generators/test/claude-code.test.ts",
         "fixtures/synthetic/generators/test/cursor-cli.test.ts",
         "fixtures/synthetic/generators/test/antigravity.test.ts",
-        "fixtures/synthetic/generators/test/codex.test.ts"
+        "fixtures/synthetic/generators/test/codex.test.ts",
+        "tools/agent-hooks/test/corpus-guard.test.ts",
+        "tools/agent-hooks/test/corpus-guard-git.test.ts"
       ]
     },
     {
       "id": "F-HRN-010",
       "title": "attest squash-body and check-commit: Option B multi-paragraph squash parsing, merge_app PR-author fallback, recovery guidance and post-merge check",
       "requirements": ["REQ-HRN-023", "REQ-HRN-102", "REQ-HRN-105"],
-      "status": "passing",
-      "note": "Updated for RFC-0007 v1.5 REQ-HRN-105 (superseding REQ-HRN-100: bot + one person Signed-off-by author rule and D40ff-008 recovery) and v1.4 REQ-HRN-102 (Option B multi-paragraph parsing, loud blank/title-only failure with recovery guidance, and merge_app PR-author fallback). Verified on local macOS and PR Linux CI; macOS and Windows run post-merge via platforms.yml (D7141-095).",
+      "status": "failing",
+      "note": "The seeded property test checks preservation of trailers. The examples use synthetic pull requests. Add the recorded CLI output cases for REQ-HRN-023 and REQ-HRN-105 from the RFC-0007 test plan (#376).",
       "tests": ["tools/agent-hooks/test/attest-squash.test.ts", "tools/agent-hooks/test/attest-check-commit.test.ts"]
     },
     {
@@ -268,14 +294,21 @@
       "requirements": ["REQ-HRN-103"],
       "status": "passing",
       "tests": ["tools/agent-hooks/test/attest-agy.test.ts"],
-      "note": "RFC-0007's REQ-HRN-103 test row scopes the proof to the adapter, so it stays passing (Session Commander ruling on RFI 65ce-26-2-1, review after); the live commit-msg failure clause waits on #161, which wires the adapters into a commit-msg hook (v0.1). attest-agy.test.ts also guards against writes into a git hook's repository (#135, 65ce-26)."
+      "note": "D65ce-068 keeps the Antigravity adapter passing. The tests check computed fields and the missing-field diagnostic. The live commit-msg failure case in REQ-HRN-103 still needs the hook and its test under #161 (v0.1)."
     },
     {
       "id": "F-HRN-012",
       "title": "Antigravity --via agy hooks and credential-guard (RFC-0005, RFC-0004)",
       "requirements": ["REQ-HRN-287", "REQ-HRN-274", "REQ-HRN-279", "REQ-SEC-164"],
       "status": "passing",
-      "tests": ["tools/agent-hooks/test/agy-hooks.test.ts", "tools/agent-hooks/test/credential-guard.test.ts"]
+      "tests": [
+        "tools/agent-hooks/test/agy-hooks.test.ts",
+        "tools/agent-hooks/test/credential-guard.test.ts",
+        "tools/repo-check/test/harness-hooks.test.ts",
+        "tools/agent-hooks/test/session-context.test.ts",
+        "tools/agent-hooks/test/test-first.test.ts"
+      ],
+      "note": "The examples check the Antigravity adapter and configuration, including missing --via agy. Preserve exit-zero denials and original post-edit results during migration. Verify App and CLI delivery separately (#354, #355)."
     },
     {
       "id": "F-HRN-013",
@@ -293,14 +326,15 @@
         "REQ-HRN-289"
       ],
       "status": "passing",
-      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-sync/test/harness-scope.test.ts"]
+      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-sync/test/harness-scope.test.ts", "tools/repo-check/test/harness-hooks.test.ts"],
+      "note": "Generation checks cover the version-entry limit, history link, source equivalence, native wrapper and per-rule byte limit. Actual delivery to a running harness remains separate (#354)."
     },
     {
       "id": "F-HRN-014",
-      "title": "Checked-in harness permissions.allow rules and uniform cross-harness allow intent (RFC-0005 REQ-HRN-282)",
-      "requirements": ["REQ-HRN-282"],
-      "status": "passing",
-      "note": "Verifies .claude/settings.json and .cursor/cli.json required permissions.allow entries, preserved Read(...) credential denies and zero release-action denies; Antigravity follows the same allow intent under turbo mode without a checked-in permissions.allow file (D717a-002, D717a-003, D717a-004).",
+      "title": "Harness allow rules and the pull request tool exception",
+      "requirements": ["REQ-HRN-080"],
+      "status": "failing",
+      "note": "The earlier permission tests cover the shared allow rules. Reconcile the pull request tool exception and test the current REQ-HRN-080 contract alongside the retained controls (#309).",
       "tests": ["tools/repo-check/test/harness-permissions.test.ts"]
     },
     {
@@ -334,8 +368,8 @@
         "REQ-HRN-069",
         "REQ-HRN-261"
       ],
-      "status": "passing",
-      "note": "The sync suite and agents:sync -- --check cover generation and structural checks. The RFC-1 exception for adding [environment] is guidance enforced by review. Generation alone does not verify an author's choice of requirement ID.",
+      "status": "failing",
+      "note": "Generation and structural checks run. The map labels an association in the trace as passing without observing the run. Reconcile REQ-HRN-050’s evidence labels under #344 and keep REQ-HRN-044 property proof separate (#221).",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
     },
     {
@@ -343,23 +377,23 @@
       "title": "Code reviewer base-commit rules, prompt, profile loading and rules-change reporting (RFC-0005)",
       "requirements": ["REQ-HRN-053", "REQ-HRN-068", "REQ-HRN-266", "REQ-HRN-267"],
       "status": "failing",
-      "note": "Targeted for v0.0 (RFC-0005, RFC-0014); requires behavioural and integration evaluation harness (tools/harness-eval).",
-      "tests": ["tools/harness-eval/test/integration/code-reviewer-base.test.ts"]
+      "note": "Add the base-commit prompt and profile integration checks for REQ-HRN-068 and 267 and the behavioural cases for REQ-HRN-053 and 266. Verify the verdict against the base rules (#372, with related reviewer cases in #237).",
+      "tests": []
     },
     {
       "id": "F-HRN-057",
       "title": "Root AGENTS.md links every file printed by session-context (RFC-0005)",
       "requirements": ["REQ-HRN-057"],
       "status": "failing",
-      "note": "Targeted for v0.0 (RFC-0005). The guide suite still needs a REQ-HRN-057 test and the root guide needs the docs/engineering/context-profiles.md link.",
-      "tests": ["tools/agent-sync/test/guides.test.ts"]
+      "note": "Add a v0.0 check that the root guide links every file whose content the startup hook prints. The current guide test covers REQ-HRN-001. Reconcile the replacement startup contract under #354.",
+      "tests": []
     },
     {
       "id": "F-HRN-058",
       "title": "Repository skills generation and required verify and tdd skills (RFC-0005)",
       "requirements": ["REQ-HRN-058", "REQ-HRN-059"],
       "status": "passing",
-      "note": "agents/skills/{verify,tdd}/SKILL.md exist and tools/agent-sync generates .claude/skills/, .cursor/skills/ and .agents/skills/, verified by tools/agent-sync/test/sync.test.ts.",
+      "note": "The generator copies agents/skills/ into .claude/skills/ and .agents/skills/. The sync tests check recursive copies and the required verify and tdd skills.",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
     },
     {
@@ -367,15 +401,15 @@
       "title": "Branch verification script npm run verify and test-first log reporting (RFC-0005)",
       "requirements": ["REQ-HRN-060", "REQ-HRN-065"],
       "status": "failing",
-      "note": "Targeted for v0.0 (RFC-0005); awaits npm run verify script and integration tests.",
-      "tests": ["tools/ci/test/verify.test.ts"]
+      "note": "The root package has no verify script. Implement the branch checks and their integration tests for REQ-HRN-060 and 065 (#373). Issue #224 adds unknown-tool reporting once the command exists.",
+      "tests": []
     },
     {
       "id": "F-HRN-061",
       "title": "Test-first hook: observe and enforce modes, shell write detection, bypasses and sanitized logging (RFC-0005)",
       "requirements": ["REQ-HRN-061", "REQ-HRN-062", "REQ-HRN-063", "REQ-HRN-064"],
-      "status": "passing",
-      "note": "The hook uses the merge-base mode, defaulting to observe when the mode is absent. The template tests exercise the shared gate and the Codex adapter with synthetic events in temporary Git repositories. Live harness checks remain separate under #166 and #216.",
+      "status": "failing",
+      "note": "Clarify which checked writes require a log under REQ-HRN-064 and align the tests with that scope (#375). Verify error handling under #354. Native probes and other-repository diagnostics remain separate (#166, #216, #284).",
       "tests": [
         "tools/agent-hooks/test/test-first.test.ts",
         "tools/agent-hooks/test/test-first-templates.test.ts",
@@ -387,7 +421,7 @@
       "title": "Reviewers fail stand-in-only proofs and silent validators; default-dependency coverage check (RFC-0005, D65ce-042)",
       "requirements": ["REQ-HRN-070", "REQ-HRN-071", "REQ-HRN-072", "REQ-HRN-073", "REQ-HRN-074"],
       "status": "failing",
-      "note": "The saved code-reviewer (v1.2) and compliance-verifier (v1.4) prompts carry REQ-HRN-070 to 073; RFC-0014 behavioural cases (REQ-HRN-236) prove them (v0.0, issue #237). REQ-HRN-074 is the tools/ coverage check (v0.1, issue #238). Session Commander ruling (review after, D65ce-073).",
+      "note": "The reviewer prompts contain REQ-HRN-070 to 073. Add and run the missing behavioural cases under #237. Issue #238 covers the v0.1 default-dependency check for REQ-HRN-074.",
       "tests": []
     },
     {
@@ -395,7 +429,7 @@
       "title": "Pull request provenance check: Depends on and full Agent-Session (RFC-0007)",
       "requirements": ["REQ-HRN-104"],
       "status": "passing",
-      "note": "npm run ci:pr-provenance is implemented in tools/ci/src/pr-metadata.ts, wired in .github/workflows/pr.yml (pr-provenance job), and verified by both listed suites.",
+      "note": "The provenance CLI tests check the dependency and session fields. The workflow tests check the job and script declarations. PR commit trailer validation is a separate obligation under #282.",
       "tests": ["tools/ci/test/pr-metadata.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {
@@ -403,7 +437,7 @@
       "title": "Context profiles and generated docs/engineering/context-profiles.md (RFC-0005)",
       "requirements": ["REQ-HRN-250", "REQ-HRN-251", "REQ-HRN-252", "REQ-HRN-253", "REQ-HRN-254"],
       "status": "passing",
-      "note": "All 7 profiles under agents/profiles/ and generated docs/engineering/context-profiles.md pass budget and cross-reference checks in tools/agent-sync/test/sync.test.ts and npm run agents:sync -- --check.",
+      "note": "The temporary 405,000-character session-commander setting preserves the reading list (Df9cf-051). The generator still checks profile budgets. D2432-003 makes reading measurements planning-only and preserves physical limits (#258, #354).",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
     },
     {
@@ -411,7 +445,7 @@
       "title": "Subagent context hook and session-context context-profile facts (RFC-0005)",
       "requirements": ["REQ-HRN-056", "REQ-HRN-255", "REQ-HRN-291"],
       "status": "passing",
-      "note": "subagent-context and session-context hooks implement profile routing, facts-only output and size caps, wired across harnesses and verified by all three listed suites.",
+      "note": "The examples cover legacy profile routing, facts-only output and message limits. The replacement needs fresh reading on session start, compaction recovery and actual child start under D2432-003 and D2432-004 (#334, #354).",
       "tests": [
         "tools/agent-hooks/test/subagent-context.test.ts",
         "tools/agent-hooks/test/session-context.test.ts",
@@ -428,10 +462,10 @@
     },
     {
       "id": "F-HRN-262",
-      "title": "Gate decisions configuration agents/gate-modes.json and npm run gates:review (RFC-0005)",
-      "requirements": ["REQ-HRN-262", "REQ-HRN-263", "REQ-HRN-264"],
-      "status": "passing",
-      "note": "agents/gate-modes.json, its agents:sync validation (REQ-HRN-262) and tools/agent-gates (npm run gates:review; REQ-HRN-263, REQ-HRN-264) landed in PR #91 (0ca257d); both listed suites pass.",
+      "title": "Observe-mode gate validation, event counts and decision deadlines",
+      "requirements": ["REQ-HRN-082", "REQ-HRN-263", "REQ-HRN-081"],
+      "status": "failing",
+      "note": "Tests cover event counts and the earlier threshold trigger. Add date validation under REQ-HRN-082 and exercise both triggers and API failures with the required environment proof for REQ-HRN-081 (#254).",
       "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-gates/test/review.test.ts"]
     },
     {
@@ -454,16 +488,16 @@
       "id": "F-SEC-151",
       "title": "Dependency gate: registry, lockfile, evaluation record, 30-day age",
       "requirements": ["REQ-SEC-199"],
-      "status": "passing",
-      "note": "Wired in .github/workflows/pr.yml (dependency-gate job, PR #107, 655ddbf; updated in PR #116, 9f495f6); tools/ci/test/dependency-gate.test.ts passes. REQ-SEC-199 (RFC-0004 v1.26, D65ce-018) supersedes REQ-SEC-166 with the version-scoped exception; the REQ-SEC-166 tests prove its unchanged part.",
+      "status": "failing",
+      "note": "Tests exercise the version-specific exception. Verify the full dependency approval and installation requirements, including the scope of each decision (#186, #292, #376).",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
     {
       "id": "F-SEC-152",
-      "title": "Workflow lint: Actions pinned by SHA, fork jobs read-only, no pull_request_target checkout",
+      "title": "Full commit SHA pins for remote GitHub Actions in workflows and composite actions",
       "requirements": ["REQ-SEC-152"],
       "status": "passing",
-      "note": "ci.yml runs pinned zizmor and ci:workflow-lint; all Actions across .github/workflows/ and .github/actions/ are SHA-pinned and verified by both listed suites.",
+      "note": "The workflow checks test committed files and reject unpinned Actions. F-BLD-113 tracks the separate fork and checkout requirements REQ-SEC-160 and REQ-SEC-161.",
       "tests": ["tools/ci/test/workflow-lint.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {
@@ -471,91 +505,106 @@
       "title": "Release checksums, artifact attestations, SBOM and CI tag-built artifacts",
       "requirements": ["REQ-SEC-153", "REQ-SEC-165"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/release-workflow.test.ts"]
+      "tests": ["tools/ci/test/release.test.ts"],
+      "note": "The release helper tests cover checksums and both SBOM formats. End-to-end publication and verification of the tag-built artifacts, attestations and signed macOS bundle remain unproved. Coordinate release evidence with #214, #290 and #327."
     },
     {
       "id": "F-SEC-154",
       "title": "Secret scan in the pre-commit hook and CI, with a synthetic-token allow-list",
       "requirements": ["REQ-SEC-154"],
-      "status": "passing",
-      "note": "Configured with .gitleaks.toml, wired in lefthook.yml pre-commit (PR #98, 40ca9d7) and the CI guard job; all three listed suites pass.",
+      "status": "failing",
+      "note": "Tests cover hook configuration and scanner runs. Add the remaining synthetic control in the RFC-0004 test plan and verify the pre-commit and CI paths (#376).",
       "tests": ["tools/ci/test/secret-scan.test.ts", "tools/ci/test/integration/secret-scan.test.ts", "tools/repo-check/test/lefthook.test.ts"]
     },
     {
       "id": "F-SEC-155",
-      "title": "Credential deny rules in the checked-in harness settings (Claude Code, Cursor and Antigravity; see F-HRN-012 for REQ-SEC-164)",
+      "title": "Credential read restrictions in Claude Code and Cursor settings",
       "requirements": ["REQ-SEC-155"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/deny-rules.test.ts"]
+      "tests": [],
+      "note": "REQ-SEC-155 still needs named tests of the settings and scripted reads in both harnesses. Reconcile Cursor agent CLI 2.x coverage under #270 and #308. F-HRN-012 tracks Antigravity separately."
     },
     {
       "id": "F-SEC-156",
-      "title": "Corpus-tier output confinement: counts, hashes, byte offsets and error codes only (RFC-0004)",
+      "title": "Corpus output limited to counts, hashes, byte offsets, locators and catalogue vocabulary",
       "requirements": ["REQ-SEC-156"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/corpus-tier.test.ts"]
+      "tests": [],
+      "note": "The root test:corpus command and the REQ-SEC-156 property test are absent. Check output, logs and files with generated synthetic sentinel data (#381)."
     },
     {
       "id": "F-SEC-158",
       "title": "SECURITY.md reporting channels and synthetic-reproduction guidance (RFC-0004)",
       "requirements": ["REQ-SEC-158", "REQ-SEC-163"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/security-md.test.ts"]
+      "tests": [],
+      "note": "SECURITY.md names both reporting channels and asks for a synthetic reproduction. Named tests for REQ-SEC-158 and REQ-SEC-163 are still missing (#376)."
     },
     {
       "id": "F-UPD-001",
       "title": "Update checks: schedule, modes, off switches, first-run notice and About view (RFC-0010)",
       "requirements": ["REQ-UPD-001", "REQ-UPD-002", "REQ-UPD-003", "REQ-UPD-004", "REQ-UPD-005", "REQ-UPD-006", "REQ-UPD-015"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) landed update-scheduler.test.ts and update-network.test.ts unit coverage; stays failing until Settings, First-run and About UI screens (Wave 5F-4) and apps/desktop/test/e2e/update-off-switch.test.ts (Wave 5F-5b) land (v0.1).",
-      "tests": ["apps/desktop/test/update-scheduler.test.ts", "apps/desktop/test/e2e/update-off-switch.test.ts"]
+      "note": "PR #131 added scheduler tests and #142 added the first-run, Settings and About views. Verify the connected controls and both off switches on each OS in v0.1 (#204, #205).",
+      "tests": ["apps/desktop/test/update-scheduler.test.ts", "apps/desktop/test/update-network.test.ts"]
     },
     {
       "id": "F-UPD-002",
       "title": "Install routes: automatic restart, notify route, waiting for writing jobs, failures and resumed downloads (RFC-0010)",
       "requirements": ["REQ-UPD-007", "REQ-UPD-008", "REQ-UPD-009", "REQ-UPD-010", "REQ-UPD-011", "REQ-UPD-012", "REQ-UPD-013", "REQ-UPD-019"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) landed update-install.test.ts, signed-build.test.ts, update-scheduler.test.ts and update-network.test.ts unit coverage; stays failing until desktop update controls and apps/desktop/test/e2e/update.test.ts (Wave 5F-4/5F-5b) land (v0.1).",
-      "tests": ["apps/desktop/test/update-install.test.ts", "apps/desktop/test/e2e/update.test.ts"]
+      "note": "PR #131 covers installation decisions and simulated downloads. PR #138 made the writing-job wait deterministic. Verify the actual install and notification routes, including restart and failure recovery, on supported platforms in v0.1 (#204, #205).",
+      "tests": [
+        "apps/desktop/test/update-install.test.ts",
+        "apps/desktop/test/signed-build.test.ts",
+        "apps/desktop/test/update-network.test.ts",
+        "apps/desktop/test/update-scheduler.test.ts"
+      ]
     },
     {
       "id": "F-UPD-003",
       "title": "The CLI never checks for, downloads or installs updates (RFC-0010)",
       "requirements": ["REQ-UPD-014"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) added a scheduler CLI-mode guard unit assertion; stays failing until packages/cli/test/integration/no-update.test.ts and packaged --cli mode (Wave 5F-5/5F-6) land (v0.1).",
-      "tests": ["packages/cli/test/integration/no-update.test.ts"]
+      "note": "The scheduler unit test checks its CLI-mode guard. Observe real CLI invocations under plain Node and packaged --cli to verify that no update starts in v0.1 (#204, #290).",
+      "tests": ["apps/desktop/test/update-scheduler.test.ts"]
     },
     {
       "id": "F-UPD-004",
       "title": "Release feed: manifest, signature file, one embedded key, key changes and release notes (RFC-0010)",
       "requirements": ["REQ-UPD-016", "REQ-UPD-017", "REQ-UPD-018", "REQ-SEC-311", "REQ-SEC-312", "REQ-SEC-315"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) landed update-verify.test.ts and signed-build.test.ts covering 4 of 6 requirements; stays failing until REQ-UPD-016, REQ-UPD-018 and release-workflow feed tests (Wave 5F-6) land (v0.1).",
-      "tests": ["tools/repo-check/test/update-feed.test.ts", "tools/repo-check/test/release-workflow.test.ts"]
+      "note": "PR #131 added manifest and key-record examples. The v0.1 workflow still needs publication, signing and release-note checks, including REQ-UPD-016 and REQ-UPD-018 (#208, #214, #327).",
+      "tests": ["apps/desktop/test/signed-build.test.ts", "apps/desktop/test/update-verify.test.ts"]
     },
     {
       "id": "F-SEC-300",
       "title": "Update process network confinement: one process, two hosts, fixed headers, timeouts, no DNS-over-HTTPS (RFC-0010)",
       "requirements": ["REQ-SEC-300", "REQ-SEC-301", "REQ-SEC-302", "REQ-SEC-303", "REQ-SEC-309", "REQ-SEC-310", "REQ-SEC-313", "REQ-SEC-314"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) landed update-network.test.ts and REQ-SEC-309 Biome lint rules in typecheck-lint-format.test.ts; stays failing until live Electron utilityProcess and configureHostResolver wiring, packaging REQ-SEC-303 and OS-level network accounting E2E (Wave 5F-5b/5F-6) land (v0.1).",
-      "tests": ["apps/desktop/test/update-network.test.ts"]
+      "note": "PR #131 added transport examples and import checks. Add generated REQ-SEC-301 cases, connect the real update worker and verify packaged network activity per OS in v0.1 (#204, #205, #290). Issue #312 tracks the timeout test.",
+      "tests": [
+        "apps/desktop/test/update-network.test.ts",
+        "apps/desktop/test/update-install.test.ts",
+        "apps/desktop/test/update-scheduler.test.ts",
+        "tools/repo-check/test/typecheck-lint-format.test.ts"
+      ]
     },
     {
       "id": "F-SEC-304",
-      "title": "Update verification: signed manifest, versions, file hashes, owner-only update directory, local install only (RFC-0010)",
+      "title": "Update verification, cache directory permissions and local installation (RFC-0010)",
       "requirements": ["REQ-SEC-304", "REQ-SEC-305", "REQ-SEC-306", "REQ-SEC-316", "REQ-SEC-308"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) landed update-verify.test.ts (REQ-SEC-304..306), update-network.test.ts (REQ-SEC-316) and update-install.test.ts (REQ-SEC-308); stays failing until cleanupStaleUpdates is wired into main-process startup (REQ-SEC-316) and local-installer E2E (REQ-SEC-308, Wave 5F-5b) lands (v0.1).",
-      "tests": ["apps/desktop/test/update-verify.test.ts"]
+      "note": "PR #131 added verification and cleanup examples. Add property tests for REQ-SEC-305, REQ-SEC-306 and REQ-SEC-316. Verify startup cleanup in the cache role, platform permissions and local installation in v0.1 (#204, #205).",
+      "tests": ["apps/desktop/test/update-verify.test.ts", "apps/desktop/test/update-install.test.ts", "apps/desktop/test/update-network.test.ts"]
     },
     {
       "id": "F-EXP-200",
       "title": "File > Export: selection, export dialog, progress and cancel (RFC-0009)",
       "requirements": ["REQ-EXP-200", "REQ-EXP-201", "REQ-EXP-202", "REQ-EXP-225"],
       "status": "failing",
-      "tests": ["apps/desktop/test/e2e/export-dialog.test.ts"]
+      "tests": [],
+      "note": "For v0.1, verify session selection, the export dialog, keyboard access, progress and cancellation in the app (#204, #205)."
     },
     {
       "id": "F-EXP-203",
@@ -573,25 +622,28 @@
         "REQ-EXP-226"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/integration/export-set.test.ts"]
+      "tests": ["packages/cli/test/cli-commands.test.ts", "packages/core/test/export.test.ts"],
+      "note": "PRs #113 and #120 added core and CLI examples. Generate session and transcript order cases for REQ-EXP-205 and REQ-EXP-208. Verify each export set and its custody chain independently in v0.1 (#205, #380)."
     },
     {
       "id": "F-EXP-212",
       "title": "Export formats: Markdown, HTML and JSON session files (RFC-0009)",
       "requirements": ["REQ-EXP-212", "REQ-EXP-213", "REQ-EXP-214", "REQ-EXP-215", "REQ-EXP-216", "REQ-EXP-217", "REQ-EXP-218", "REQ-EXP-219"],
       "status": "failing",
-      "tests": ["packages/core/test/conformance/export-formats.test.ts"]
+      "tests": ["packages/cli/test/cli-commands.test.ts", "packages/core/test/export.test.ts"],
+      "note": "Core and CLI examples cover the three formats. v0.1 needs the shared renderer (#262), browser checks (#205) and generated cases for REQ-EXP-213 and REQ-EXP-217."
     },
     {
       "id": "F-EXP-220",
       "title": "Export determinism, `viewsesh export` and `viewsesh verify` of exports (RFC-0009)",
       "requirements": ["REQ-EXP-220", "REQ-EXP-221", "REQ-EXP-222", "REQ-EXP-223", "REQ-EXP-224"],
       "status": "failing",
-      "tests": ["packages/cli/test/integration/export.test.ts", "packages/cli/test/integration/verify-export.test.ts"]
+      "tests": ["packages/cli/test/cli-commands.test.ts", "packages/core/test/export.test.ts"],
+      "note": "The runtime comparison uses two calls to the core writer. Compare actual app, CLI and packaged exports over generated inputs and verify exported data and Markdown independently under REQ-EXP-220, REQ-EXP-223 and REQ-EXP-224 in v0.1 (#380)."
     },
     {
       "id": "F-SEC-250",
-      "title": "Export safety: names, zip entries, inert Markdown, escapes, owner-only writes, atomic custody, bounded memory, hostile exports (RFC-0009)",
+      "title": "Export safety, atomic custody, bounded memory and platform-specific file permissions (RFC-0009)",
       "requirements": [
         "REQ-SEC-250",
         "REQ-SEC-251",
@@ -610,14 +662,21 @@
         "REQ-SEC-264"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/export-safety.test.ts", "packages/core/test/integration/export-safety.test.ts"]
+      "tests": [
+        "packages/cli/test/cli-commands.test.ts",
+        "packages/cli/test/cli-logging.test.ts",
+        "packages/core/test/export.test.ts",
+        "packages/core/test/logging-events.test.ts",
+        "packages/core/test/render-perf.test.ts"
+      ],
+      "note": "For v0.1, complete property tests, destination and permission checks, export verification and peak memory measurements (#380). Issue #247 tracks whole-library reads during selected exports."
     },
     {
       "id": "F-BLD-001",
       "title": "Workspaces: npm workspaces, one lockfile, package boundaries, private workspaces and their names, bootstrap-only scripts/, LF line endings (RFC-0008)",
       "requirements": ["REQ-BLD-001", "REQ-BLD-002", "REQ-BLD-003", "REQ-BLD-004", "REQ-BLD-005", "REQ-BLD-007", "REQ-BLD-074"],
       "status": "passing",
-      "note": "Both workspace and line-ending checks test synthetic fixtures and the live repository, and pass in npm run check and npm test across Linux, macOS and Windows.",
+      "note": "Tests check workspace declarations, dependencies, tracked files and line endings. Both Linux jobs, macOS and Windows ran npm ci and npm test at 21dbd5fc. Full npm run check in CI remains open under #244.",
       "tests": ["tools/repo-check/test/workspaces.test.ts", "tools/repo-check/test/line-endings.test.ts"]
     },
     {
@@ -625,12 +684,8 @@
       "title": "Toolchain: exact Node and npm pins, checksum-verified official Node in CI, engines fields, floor job, exact dependency versions, install-script allow-list (RFC-0008)",
       "requirements": ["REQ-BLD-008", "REQ-BLD-009", "REQ-BLD-010", "REQ-BLD-011", "REQ-BLD-012", "REQ-BLD-013", "REQ-BLD-014", "REQ-BLD-015"],
       "status": "failing",
-      "tests": [
-        "tools/repo-check/test/toolchain.test.ts",
-        "tools/repo-check/test/workflows.test.ts",
-        "tools/repo-check/test/integration/setup-node.test.ts",
-        "tools/repo-check/test/integration/allow-scripts.test.ts"
-      ]
+      "tests": ["tools/repo-check/test/toolchain.test.ts", "tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/integration/setup-node.test.ts"],
+      "note": "The Node, npm and workflow checks cover parts of the toolchain contract. Named tests are still missing for the core and CLI engine floor, the floor job and the install-script policy. Check toolchain setup with #191 and #232."
     },
     {
       "id": "F-BLD-016",
@@ -644,21 +699,16 @@
       "title": "Build outputs: JavaScript in dist/, no .ts file shipped, the viewsesh npm package, release fuses (RFC-0008)",
       "requirements": ["REQ-BLD-022", "REQ-BLD-023", "REQ-BLD-082", "REQ-BLD-089", "REQ-BLD-192"],
       "status": "failing",
-      "note": "REQ-BLD-023, 089 and 192 ([environment]) wait for environment tests of the packaged app (issue #290); .ts files under .vite/ are #188.",
-      "tests": [
-        "tools/repo-check/test/integration/build-output.test.ts",
-        "packages/cli/test/integration/npm-package.test.ts",
-        "apps/desktop/test/fuses.test.ts",
-        "apps/desktop/test/forge-config.test.ts",
-        "apps/desktop/test/e2e/packaging.test.ts"
-      ]
+      "note": "Forge configuration and generated-binary tests cover exclusion rules and fuses. Only REQ-BLD-192 carries the environment tag. Packaged checks for REQ-BLD-023, 089 and 192 are open under #188 and #290. Build output and the npm package also lack tests.",
+      "tests": ["apps/desktop/test/fuses.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {
       "id": "F-BLD-024",
       "title": "Build identity: one generated module with no host, user or path, the only source of version and build hash, equal across clean builds, clean-tree release builds (RFC-0008)",
       "requirements": ["REQ-BLD-024", "REQ-BLD-025", "REQ-BLD-026", "REQ-BLD-027", "REQ-BLD-028"],
       "status": "failing",
-      "tests": ["tools/build-info/test/build-info.test.ts", "tools/repo-check/test/lint-rules.test.ts"]
+      "tests": ["tools/build-info/test/build-info.test.ts"],
+      "note": "The generator tests cover build fields, clean-tree checks and repeatability. REQ-BLD-026 still needs proof that the app, CLI and custody log read the version and hash only from the generated module. Coordinate release evidence with #214, #290 and #327."
     },
     {
       "id": "F-BLD-029",
@@ -666,18 +716,20 @@
       "requirements": ["REQ-BLD-029", "REQ-BLD-030", "REQ-BLD-031", "REQ-BLD-032", "REQ-BLD-033", "REQ-BLD-034", "REQ-BLD-035", "REQ-BLD-110"],
       "status": "failing",
       "tests": [
-        "tools/repo-check/test/script-contract.test.ts",
         "tools/repo-check/test/test-layout.test.ts",
-        "tools/repo-check/test/corpus-tier.test.ts",
-        "tools/ci/test/ci-check.test.ts"
-      ]
+        "tools/repo-check/test/git-preservation.test.ts",
+        "tools/repo-check/test/typecheck-lint-format.test.ts",
+        "tools/repo-check/test/workflows.test.ts"
+      ],
+      "note": "The current tests cover script use in workflows, test placement and tier selection. The full script contract, corpus checks and CI timing job remain incomplete. Issues #159, #259 and #244 track the Markdown and CI check gaps."
     },
     {
       "id": "F-BLD-037",
       "title": "`npm run trace`: requirement and test IDs, duplicate and out-of-range IDs, the generated docs/traceability.md, untested and superseded requirements (RFC-0008)",
       "requirements": ["REQ-BLD-037", "REQ-BLD-038", "REQ-BLD-039", "REQ-BLD-040", "REQ-BLD-041", "REQ-BLD-042"],
-      "status": "passing",
-      "tests": ["tools/trace/test/trace.test.ts"]
+      "status": "failing",
+      "tests": ["tools/trace/test/trace.test.ts"],
+      "note": "The current test files agree with an independent syntax scan. A synthetic case still reverses two REQ-BLD-037 associations. Add both regressions and verify the corrected trace under #348."
     },
     {
       "id": "F-BLD-043",
@@ -696,8 +748,8 @@
         "REQ-BLD-200",
         "REQ-BLD-201"
       ],
-      "status": "passing",
-      "note": "REQ-BLD-128 (RFC-0008 v1.22, D717a-016) supersedes REQ-BLD-044 and unblocks read-only pr.yml red-first (REQ-SEC-160); package.json and .github/workflows/pr.yml wire ci:red-first, ci:test-integrity, ci:features-diff and features:check, and all listed test suites pass. REQ-BLD-137 to 139 (RFC-0008 v1.23, D65ce-027) make features:check prove each requirement as its RFC tags it. REQ-BLD-200 and 201 (RFC-0008 v1.25, D65ce-039) add the [environment] tag and its environment tests.",
+      "status": "failing",
+      "note": "The feature and proof-tag checks have examples. The red-first and test-integrity checks still miss tests named by a constant (#222). Resolve listed platform skips under #303 and recheck REQ-BLD-043 and 045.",
       "tests": [
         "tools/ci/test/red-first.test.ts",
         "tools/ci/test/test-integrity.test.ts",
@@ -711,7 +763,8 @@
       "title": "CI workflows: events, jobs and runners, ci-ok and pr-ok, pr-title, no pull request text in run lines, the platforms failure issue (RFC-0008)",
       "requirements": ["REQ-BLD-050", "REQ-BLD-051", "REQ-BLD-052", "REQ-BLD-053", "REQ-BLD-095"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/workflows.test.ts", "tools/ci/test/pr-title.test.ts", "tools/repo-check/test/report-failure.test.ts"]
+      "tests": ["tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/report-failure.test.ts", "tools/ci/test/pr-metadata.test.ts"],
+      "note": "All five IDs have named examples. Verify individual matrix cancellations under #374 and complete the remaining jobs in RFC-0008. Issue #244 tracks the CI leak check."
     },
     {
       "id": "F-BLD-054",
@@ -719,18 +772,19 @@
       "requirements": ["REQ-BLD-055", "REQ-BLD-111", "REQ-BLD-112"],
       "status": "failing",
       "tests": [
-        "tools/ci/test/trailers.test.ts",
-        "tools/ci/test/bot-pull-requests.test.ts",
         "tools/agent-hooks/test/attest-check-commit.test.ts",
-        "tools/repo-check/test/workflows.test.ts"
-      ]
+        "tools/repo-check/test/workflows.test.ts",
+        "tools/ci/test/pr-metadata.test.ts",
+        "tools/md-lint/test/pr-review-check.test.ts"
+      ],
+      "note": "The push job verifies the commit on main. Tests also check bot exemptions in pull request metadata and review. The trailers job skips pull requests, leaving per-commit range verification open under #282."
     },
     {
       "id": "F-BLD-056",
       "title": "Rulesets and repository settings: committed rulesets, repo:settings and its --check (RFC-0008)",
       "requirements": ["REQ-BLD-056", "REQ-BLD-057", "REQ-BLD-058"],
-      "status": "passing",
-      "note": ".github/rulesets/{main,tags}.json, .github/settings.json and @viewsesh/repo-settings landed in PR #83 (815f0a8) and were applied live with zero drift (D717a-004); all three requirements are verified by repo-settings.test.ts.",
+      "status": "failing",
+      "note": "The tests check committed rulesets and exercise apply and drift logic through an injected client. Session 717a reported a successful live application. The suite still needs a contract test for the default GitHub client with recorded responses (#376).",
       "tests": ["tools/repo-settings/test/repo-settings.test.ts"]
     },
     {
@@ -738,13 +792,8 @@
       "title": "Versions and release notes: one repository version, generated changelog, not smoke-tested and unsigned artifacts named, README platform table, per-platform smoke status (RFC-0008)",
       "requirements": ["REQ-BLD-059", "REQ-BLD-060", "REQ-BLD-063", "REQ-BLD-066", "REQ-BLD-067", "REQ-BLD-085"],
       "status": "failing",
-      "tests": [
-        "tools/repo-check/test/versions.test.ts",
-        "tools/repo-check/test/integration/changelog.test.ts",
-        "tools/repo-check/test/release-workflow.test.ts",
-        "tools/repo-check/test/release-notes.test.ts",
-        "tools/repo-check/test/readme-platforms.test.ts"
-      ]
+      "tests": ["tools/repo-check/test/versions.test.ts", "tools/repo-check/test/readme-platforms.test.ts", "tools/ci/test/release.test.ts"],
+      "note": "Version and README tests exist. Release helper tests check rendered notes using default platform data. Changelog generation and evidence from an actual release smoke matrix remain open. Coordinate release evidence with #214, #290 and #327."
     },
     {
       "id": "F-BLD-061",
@@ -768,12 +817,12 @@
         "REQ-BLD-127"
       ],
       "status": "failing",
-      "note": "REQ-BLD-065 and REQ-BLD-096 replaced by RFC-0008 v1.21 REQ-BLD-117 to 127. REQ-BLD-061, 062 and 064 are also proven by the first release's hosted run, recorded in the validation report (RFC-0008, Test plan).",
+      "note": "The tests cover release settings, asset names, signing restrictions and the signed-build flag. The two-stage release, local signing and verified publication remain incomplete. The first hosted release must record REQ-BLD-061, 062 and 064 in the validation report. Coordinate release evidence with #214, #290 and #327.",
       "tests": [
-        "tools/repo-check/test/release-workflow.test.ts",
-        "tools/repo-check/test/release-assets.test.ts",
         "apps/desktop/test/signed-build.test.ts",
-        "apps/desktop/test/e2e/packaging.test.ts"
+        "tools/build-info/test/build-info.test.ts",
+        "tools/ci/test/release.test.ts",
+        "tools/repo-check/test/workflows.test.ts"
       ]
     },
     {
@@ -781,8 +830,8 @@
       "title": "Maintenance: daily grouped Dependabot updates with the age cooldown, an owner for every path, tier-3 lines in CODEOWNERS (RFC-0008)",
       "requirements": ["REQ-BLD-129", "REQ-BLD-069", "REQ-BLD-070"],
       "status": "passing",
-      "note": "Daily grouped .github/dependabot.yml (REQ-BLD-129, PR #111, dfc2235) and .github/CODEOWNERS (REQ-BLD-069, 070, PR #86, 9b0c4f1) are verified against the live repository by both listed suites.",
-      "tests": ["tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/codeowners.test.ts"]
+      "note": "Checks cover the committed Dependabot schedule, cooldown and groups, tracked path ownership and explicit owners for tier-3 paths, including Codex policy and reading files.",
+      "tests": ["tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/codeowners.test.ts", "tools/md-lint/test/codex-review.test.ts"]
     },
     {
       "id": "F-BLD-071",
@@ -796,8 +845,8 @@
       "id": "F-BLD-073",
       "title": "Server-side release and repository-admin controls and absence of harness release-action deny rules across all supported harnesses (RFC-0008)",
       "requirements": ["REQ-BLD-116"],
-      "status": "passing",
-      "note": "Supersedes REQ-BLD-073 and D7141-102 per D717a-002 and D717a-004: checked-in harness settings carry zero release-action denies (harness-permissions.test.ts) and @viewsesh/repo-settings verifies server-side ruleset and protected release-environment controls (PR #83, 815f0a8).",
+      "status": "failing",
+      "note": "Tests exercise selected harness files and simulated settings changes. Verify REQ-BLD-116 across all supported harnesses and independently confirm the server-side controls (#376).",
       "tests": ["tools/repo-check/test/harness-permissions.test.ts", "tools/repo-settings/test/repo-settings.test.ts"]
     },
     {
@@ -805,26 +854,23 @@
       "title": "Product name, app ID and user-data directory from one core module, in every packaged app (RFC-0008)",
       "requirements": ["REQ-BLD-075"],
       "status": "failing",
-      "tests": ["apps/desktop/test/e2e/packaging.test.ts", "tools/repo-check/test/lint-rules.test.ts", "apps/desktop/test/forge-config.test.ts"]
+      "tests": ["apps/desktop/test/forge-config.test.ts", "apps/desktop/test/renderer-security.test.ts"],
+      "note": "Tests check the Forge configuration, core constants and path setup. Issue #290 tracks reading the product name, app ID and user-data location from packaged builds on every OS. The single-source lint check is also missing."
     },
     {
       "id": "F-BLD-076",
       "title": "Languages and OS coverage: TypeScript but for the listed exceptions, standard-library Python oracles run isolated, every workspace tested on three OSes, the platform-skip helper (RFC-0008)",
       "requirements": ["REQ-BLD-076", "REQ-BLD-077", "REQ-BLD-078", "REQ-BLD-079", "REQ-BLD-080"],
       "status": "failing",
-      "tests": [
-        "tools/repo-check/test/languages.test.ts",
-        "fixtures/synthetic/generators/test/integration/oracle.test.ts",
-        "tools/repo-check/test/workflows.test.ts",
-        "tools/repo-check/test/platform-skip.test.ts"
-      ]
+      "tests": ["fixtures/synthetic/generators/test/integration/oracle.test.ts"],
+      "note": "The fixture oracle exercises isolated Python. The language and import checks, workspace job coverage and platform-skip helper still need named tests. Issues #232 and #244 cover the Python workflow and CI check gaps."
     },
     {
       "id": "F-BLD-081",
       "title": "Dependency gate: the record's Platforms section, the age of added and changed lockfile entries, toolchain pin changes (RFC-0008)",
       "requirements": ["REQ-BLD-081", "REQ-BLD-194", "REQ-BLD-131"],
-      "status": "passing",
-      "note": "Implemented in tools/ci/src/dependency-gate.ts and wired in .github/workflows/pr.yml (PR #107, 655ddbf; PR #116, 9f495f6); all three requirements pass in tools/ci/test/dependency-gate.test.ts. REQ-BLD-194 (RFC-0008 v1.27, D65ce-018) supersedes REQ-BLD-130 with the version-scoped exception; the REQ-BLD-130 tests prove its unchanged part.",
+      "status": "failing",
+      "note": "Tests cover selected platform, age and version cases. Reconcile the evaluation record requirements, complete the diagnostic checks and verify retries for toolchain changes (#291, #292, #376).",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
     {
@@ -836,10 +882,10 @@
     },
     {
       "id": "F-BLD-091",
-      "title": "Toolchain pins: ci:fetch-tool, pins that agree with tool-pins.json and the records, daily pin-bump pull requests (RFC-0008)",
+      "title": "Toolchain downloads, live pin consistency and daily updates from tool-pins.json",
       "requirements": ["REQ-BLD-091", "REQ-BLD-132", "REQ-BLD-133"],
-      "status": "passing",
-      "note": "ci:fetch-tool (REQ-BLD-091), single-source .github/tool-pins.json and check:pins (REQ-BLD-132, PR #107, 655ddbf), and daily ci:pin-bump with pins.yml (REQ-BLD-133, PR #111, dfc2235) pass across all seven listed suites.",
+      "status": "failing",
+      "note": "Tests cover pinned downloads and simulated update runs. Complete the consistency checks for REQ-BLD-132 and add the recorded feed tests that RFC-0008 specifies for REQ-BLD-133 (#376).",
       "tests": [
         "tools/ci/test/fetch-tool.test.ts",
         "tools/ci/test/archive.test.ts",
@@ -855,24 +901,24 @@
       "title": "Code reviewer test-integrity and oracle-independence behavioural checks (RFC-0008)",
       "requirements": ["REQ-BLD-097", "REQ-BLD-098"],
       "status": "failing",
-      "note": "Targeted for v0.0 (RFC-0008, RFC-0014); requires behavioural evaluation cases in tools/harness-eval.",
-      "tests": ["tools/harness-eval/test/integration/code-reviewer-tests.test.ts"]
+      "note": "RFC-0008 requires behavioural cases for the reviewer's handling of weakened tests and dependent oracles. The required REQ-BLD-097 and 098 cases remain open for v0.0 (#372).",
+      "tests": []
     },
     {
       "id": "F-BLD-099",
       "title": "Mutation testing gate: npm run mutation, tier-3 survivor enforcement and nightly full run (RFC-0008)",
       "requirements": ["REQ-BLD-099", "REQ-BLD-100", "REQ-BLD-101", "REQ-BLD-102"],
       "status": "failing",
-      "note": "Targeted for v0.1 (RFC-0008); waits for mutation testing tool evaluation approval and packages/core.",
-      "tests": ["tools/ci/test/mutation.test.ts"]
+      "note": "The v0.1 mutation jobs depend on evaluation and approval of a mutation tool. The script, jobs and named tests remain open (#382).",
+      "tests": []
     },
     {
       "id": "F-BLD-103",
       "title": "Model release workflow guard: prerelease enforcement and manifest asset verification (RFC-0008)",
       "requirements": ["REQ-BLD-103"],
       "status": "failing",
-      "note": "Targeted for v0.1 (RFC-0008, RFC-0012); awaits model release workflow and manifest asset check.",
-      "tests": ["tools/repo-check/test/model-release.test.ts"]
+      "note": "The v0.1 model release check needs a workflow and tests enforcing the prerelease flag and asset list (#379). Automated toolchain pin updates exclude model changes under D7141-117.",
+      "tests": []
     },
     {
       "id": "F-BLD-104",
@@ -886,7 +932,7 @@
       "title": "Curated web and mobile merge workflow (.github/workflows/merge.yml, npm run ci:merge) and repo-wide REQ-SEC-160/REQ-SEC-161 workflow checks (RFC-0008, RFC-0004)",
       "requirements": ["REQ-BLD-134", "REQ-BLD-135", "REQ-BLD-136", "REQ-SEC-160", "REQ-SEC-161"],
       "status": "passing",
-      "note": "Updated for RFC-0008 v1.22 REQ-BLD-134 to 136 (/merge-only trigger per D717a-012 and workflows: write scope per D717a-015, superseding REQ-BLD-113 to 115); both listed suites pass.",
+      "note": "The workflow tests check the /merge trigger and job permissions. The command tests simulate GitHub responses. GitHub Actions completed the squash for #299. The independent operational audit remains open under #172.",
       "tests": ["tools/ci/test/merge.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {
@@ -894,7 +940,7 @@
       "title": "macOS metadata files ignored by git, npm, CI, the fixture generators and the lint, format and test commands (RFC-0008, D65ce-036)",
       "requirements": ["REQ-BLD-180", "REQ-BLD-181", "REQ-BLD-182", "REQ-BLD-183", "REQ-BLD-185"],
       "status": "passing",
-      "note": "The product's folder ingest is RFC-0003's (D65ce-037); the repository-tool walkers are F-BLD-184.",
+      "note": "Tests cover Git ignore rules, the tracked-file check, npm packaging, fixture generators and tool commands. CI runs the tracked-file check through npm test. Issue #244 tracks the separate full check job.",
       "tests": [
         "tools/repo-check/test/macos-metadata.test.ts",
         "tools/repo-check/test/integration/npm-pack-metadata.test.ts",
@@ -907,27 +953,45 @@
       "title": "Repository-tool directory walkers skip macOS metadata files (RFC-0008, D65ce-036)",
       "requirements": ["REQ-BLD-184"],
       "status": "failing",
-      "note": "Failing until the last two walkers skip metadata files with their REQ-BLD-184 tests (target v0.1, D717a-005): tools/repo-check/src/tool-pins.ts collectYamlFiles (mission 65ce-23, after 65ce-27's Forge PR merges, Session Commander ruling 2026-12-14) and tools/repo-check/src/workflows.ts workflowFiles (mission 65ce-24). Every other walker passes the tests listed here.",
+      "note": "Issue #184 tracks two v0.1 walkers in tools/repo-check/src. The listed owners are 65ce-23 for collectYamlFiles in tool-pins.ts and 65ce-24 for workflowFiles in workflows.ts. Both still need the metadata skip and regression tests.",
       "tests": [
         "tools/repo-check/test/macos-metadata.test.ts",
         "tools/md-lint/test/macos-metadata.test.ts",
         "tools/trace/test/macos-metadata.test.ts",
         "tools/ci/test/macos-metadata.test.ts",
         "tools/agent-sync/test/macos-metadata.test.ts",
-        "tools/harness-eval/test/macos-metadata.test.ts"
+        "tools/harness-eval/test/macos-metadata.test.ts",
+        "tools/agent-sync/test/harness-matrix.test.ts",
+        "tools/repo-check/test/leak-check.test.ts"
       ]
     },
     {
       "id": "F-BLD-190",
       "title": "Electron Forge packaging under D65ce-018: version-scoped age exceptions in ci:dependency-gate and approvedPackages, the packager's Vite entries exist (RFC-0008)",
       "requirements": ["REQ-BLD-190", "REQ-BLD-191", "REQ-BLD-193"],
-      "status": "passing",
-      "note": "RFC-0008 v1.27 (D65ce-018): the gate (including packuments recorded from registry.npmjs.org), check:pins and the packager's Vite entries pass all three listed suites. REQ-BLD-192 ([environment], D65ce-036) is in F-BLD-022 until the packaged-app test of issue #290 lands; npm run make on macOS arm64 read back the configured fuses (electron-forge.md, \"D65ce-018 install\").",
+      "status": "failing",
+      "note": "Recorded npm data covers version selection and the Forge tests check Vite entries. Complete the approval record checks for REQ-BLD-191 and verify the supporting decisions (#186, #292, #376). Keep packaged-app proof in F-BLD-022 (#290).",
       "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/repo-check/test/tool-pins.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {
+      "id": "F-BLD-202",
+      "title": "Environment proof tags for requirements that run outside the test process",
+      "requirements": ["REQ-BLD-202"],
+      "status": "failing",
+      "tests": [],
+      "note": "Issue #178 tracks the v0.1 retags and a test over the committed RFCs. Start with the RFC-0005 hooks and REQ-HRN-225, 239, 240, 241 and 244. Preserve the IDs when adding only the environment tag (D65ce-064)."
+    },
+    {
+      "id": "F-BLD-203",
+      "title": "Feature dependency checks for unknown and failing prerequisites",
+      "requirements": ["REQ-BLD-203"],
+      "status": "failing",
+      "tests": [],
+      "note": "Issue #179 tracks the v0.1 dependsOn field and checks for missing or failing prerequisites. Coordinate F-HRN-238 with the operational audit under #172 (D65ce-044)."
+    },
+    {
       "id": "F-BLD-210",
-      "title": "Every test process runs with no GIT_* variables and a temporary HOME, and npm run check ends with a leak check of the working tree, the common git directory and the real HOME (RFC-0008, RFC-0005 REQ-HRN-306, 307; D65ce-043, D65ce-051)",
+      "title": "Test environments, leak checks, attestation files and Git state preservation",
       "requirements": [
         "REQ-BLD-210",
         "REQ-BLD-211",
@@ -943,7 +1007,7 @@
         "REQ-HRN-307"
       ],
       "status": "failing",
-      "note": "The explicit macOS runner exercises a private checkout (#329). Ordinary test and replay paths, caught attempts and protection on Windows and Linux remain open. REQ-BLD-213 still needs real pre-push evidence (#276). Tests cover metadata (#288), XDG, LOCALAPPDATA and Git errors (#301), and the denied HOME read under Windows short paths (#335).",
+      "note": "The tests cover temporary homes, added paths and attestation filenames. REQ-BLD-213 still needs a real pre-push hook test (#276). The protected macOS suites exercise private checkouts. Ordinary tests, replays, caught attempts and protection on Windows and Linux remain open (#246, #329). CI leak checks and temporary exclusions are tracked in #244 and #253.",
       "tests": [
         "tools/repo-check/test/test-isolation.test.ts",
         "tools/repo-check/test/leak-check.test.ts",
@@ -1003,7 +1067,8 @@
         "REQ-UI-074"
       ],
       "status": "failing",
-      "tests": ["apps/desktop/test/e2e/ingest-library.test.ts", "packages/core/test/integration/library.test.ts"]
+      "tests": ["apps/desktop/test/renderer-security.test.ts", "packages/cli/test/cli.test.ts", "packages/core/test/paths.test.ts"],
+      "note": "Path and bootstrap examples cover part of library setup. Exercise folder drops, the folder dialog, progress, library changes and hand-over handling in the running app in v0.1 (#204, #205). Desktop single-file import targets v0.2 (#210)."
     },
     {
       "id": "F-UI-002",
@@ -1078,8 +1143,15 @@
         "REQ-UI-033"
       ],
       "status": "failing",
-      "note": "PR #133 (5e8f179) landed renderer core unit tests in apps/desktop/test/session-view.test.ts (55 of 67 requirements traced); stays failing until browser token/geometry/performance tests and apps/desktop/test/e2e/session-view.test.ts (Wave 5F-4/5F-5) land (v0.1).",
-      "tests": ["apps/desktop/test/session-view.test.ts", "apps/desktop/test/e2e/session-view.test.ts"]
+      "note": "PRs #133 and #142 added renderer and token examples. v0.1 needs generated record round trips, browser layout and interaction tests, and measurements on the reference Mac (#205, #261, #262).",
+      "tests": [
+        "apps/desktop/test/session-view.test.ts",
+        "apps/desktop/test/appearance-tokens.test.ts",
+        "apps/desktop/test/provenance-band.test.ts",
+        "packages/cli/test/cli-commands.test.ts",
+        "packages/cli/test/cli.test.ts",
+        "packages/core/test/render-perf.test.ts"
+      ]
     },
     {
       "id": "F-UI-003",
@@ -1105,15 +1177,16 @@
         "REQ-UI-038"
       ],
       "status": "failing",
-      "note": "PR #133 (5e8f179) landed apps/desktop/test/provenance-band.test.ts (16 of 18 requirements traced); stays failing until REQ-UI-005, REQ-UI-109 and apps/desktop/test/e2e/provenance-band.test.ts (Wave 5F-4/5F-5) land (v0.1).",
-      "tests": ["apps/desktop/test/provenance-band.test.ts", "apps/desktop/test/e2e/provenance-band.test.ts"]
+      "note": "PR #133 added band and scroll-controller tests. Token tests now name REQ-UI-005 and REQ-UI-109. Verify painted frames and the updating marker under real input for REQ-UI-034 and REQ-UI-106 in v0.1 (#205).",
+      "tests": ["apps/desktop/test/provenance-band.test.ts", "apps/desktop/test/appearance-tokens.test.ts"]
     },
     {
       "id": "F-UI-010",
       "title": "Notices and bundled documents: methodology, notices and offline help (RFC-0001)",
       "requirements": ["REQ-UI-010", "REQ-UI-110", "REQ-UI-056", "REQ-UI-111", "REQ-UI-112", "REQ-UI-039"],
       "status": "failing",
-      "tests": ["apps/desktop/test/notices.test.ts"]
+      "tests": ["apps/desktop/test/notices.test.ts"],
+      "note": "PR #142 uses temporary summaries under D65ce-004. Test the actual documents, build-time HTML and app:// delivery for REQ-UI-056 and REQ-UI-111 in v0.1 (#204, #306)."
     },
     {
       "id": "F-EXP-001",
@@ -1145,7 +1218,8 @@
         "REQ-EXP-007"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/integration/range-export.test.ts", "apps/desktop/test/e2e/range-export.test.ts"]
+      "tests": ["packages/core/test/export.test.ts"],
+      "note": "Core session-export examples exercise shared HTML and custody behaviour. v0.1 still needs range selection, PNG and PDF output, generated rendering tests and end-to-end checks (#205). Page verification remains proposed for v0.2 (#361)."
     },
     {
       "id": "F-CLI-001",
@@ -1180,7 +1254,8 @@
         "REQ-CLI-027"
       ],
       "status": "failing",
-      "tests": ["packages/cli/test/integration/cli.test.ts"]
+      "tests": ["packages/cli/test/cli-commands.test.ts", "packages/cli/test/cli.test.ts"],
+      "note": "PRs #117 and #120 cover seven commands. REQ-CLI-001 also requires reparse, handover, index and verify --session. Complete generated output tests and verify the packaged launcher and release smoke results in v0.1 (#377)."
     },
     {
       "id": "F-SEC-001",
@@ -1239,7 +1314,15 @@
         "REQ-SEC-400"
       ],
       "status": "failing",
-      "tests": ["apps/desktop/test/renderer-security.test.ts", "apps/desktop/test/e2e/security.test.ts"]
+      "tests": [
+        "apps/desktop/test/renderer-security.test.ts",
+        "apps/desktop/test/notices.test.ts",
+        "apps/desktop/test/session-view.test.ts",
+        "apps/desktop/test/update-scheduler.test.ts",
+        "packages/core/test/logging.test.ts",
+        "tools/repo-check/test/typecheck-lint-format.test.ts"
+      ],
+      "note": "Desktop unit tests and lint cover parts of the app boundary. v0.1 still needs live process, IPC, recovery, network and release-bundle checks (#204, #205, #290)."
     },
     {
       "id": "F-PRV-001",
@@ -1278,7 +1361,17 @@
         "REQ-STO-031"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/integration/acquisition.test.ts"]
+      "tests": [
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/hash.test.ts",
+        "packages/core/test/router.test.ts",
+        "packages/core/test/store-dedup-verify.test.ts",
+        "packages/core/test/store.test.ts"
+      ],
+      "note": "For v0.1, test acquisition retries, source-set transactions and rollback, occurrence history, interruptions and reported counts. Apply the metadata exception before credential opt-in (#230)."
     },
     {
       "id": "F-STO-010",
@@ -1311,7 +1404,16 @@
         "REQ-PRV-038"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/integration/storage-records.test.ts"]
+      "tests": [
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/hash.test.ts",
+        "packages/core/test/store-dedup-verify.test.ts",
+        "packages/core/test/store.test.ts"
+      ],
+      "note": "Add generated round-trip, ingest-order, locator and time tests for v0.1. The fixture check for REQ-PRV-017 covers example keys. Compare every adapter catalog with its research catalog (#378), check unknown paths (#233) and verify storage limits. Deletion targets v0.2 (#367)."
     },
     {
       "id": "F-DED-001",
@@ -1329,7 +1431,8 @@
         "REQ-DED-007"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/dedup.test.ts"]
+      "tests": ["packages/core/test/claude-code-adapter.test.ts", "packages/core/test/codex-adapter.test.ts", "packages/core/test/store-dedup-verify.test.ts"],
+      "note": "For v0.1, generate repeated and reordered ingests to test deduplication and relations. Verify first-acquisition attribution and the run that wrote each record under REQ-DED-006 (#378)."
     },
     {
       "id": "F-PRV-041",
@@ -1352,7 +1455,8 @@
         "REQ-PRV-069"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/integration/adapter-upgrades.test.ts"]
+      "tests": [],
+      "note": "For v0.1, verify user-requested reparsing, preservation of earlier records and custody, newest-parse selection and verification of historical roots (#377, #378). Issue #252 covers adapter version history."
     },
     {
       "id": "F-STO-019",
@@ -1387,7 +1491,14 @@
         "REQ-STO-049"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/integration/library-store.test.ts"]
+      "tests": [
+        "packages/cli/test/cli-commands.test.ts",
+        "packages/cli/test/cli.test.ts",
+        "packages/core/test/search.test.ts",
+        "packages/core/test/store-dedup-verify.test.ts",
+        "packages/core/test/store.test.ts"
+      ],
+      "note": "Core schema and lock examples leave concurrent writers, reader snapshots, desktop queueing, packaged CLI and migration behaviour to verify in v0.1 (#204, #205)."
     },
     {
       "id": "F-PRV-020",
@@ -1436,7 +1547,21 @@
         "REQ-PRV-091"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/integration/integrity-custody.test.ts"]
+      "tests": [
+        "apps/desktop/test/provenance-band.test.ts",
+        "packages/cli/test/cli-commands.test.ts",
+        "packages/cli/test/cli-verify-blobs.test.ts",
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/export.test.ts",
+        "packages/core/test/hash.test.ts",
+        "packages/core/test/store-dedup-verify.test.ts",
+        "packages/core/test/store.test.ts",
+        "packages/core/test/verify-native-blobs.test.ts"
+      ],
+      "note": "For v0.1, verify content and custody roots with independent vectors, re-derive supported parses, identify older parses, and check hand-overs, exported rows and migration history (#377, #380). Native hash checks also depend on REQ-ING-016 (#378)."
     },
     {
       "id": "F-SEC-050",
@@ -1493,7 +1618,15 @@
         "REQ-SEC-093"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/hostile-input.test.ts", "packages/core/test/integration/hostile-input.test.ts"]
+      "tests": [
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/router.test.ts",
+        "packages/core/test/store.test.ts"
+      ],
+      "note": "For v0.1, add generated input and resource-limit tests and complete cross-platform checks for acquisition, storage and recovery. Issue #234 tracks parse-worker and generated-input edge cases."
     },
     {
       "id": "F-ING-001",
@@ -1512,7 +1645,16 @@
         "REQ-ING-024"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/ingest-router.test.ts", "packages/core/test/conformance/claim-rules.test.ts"]
+      "tests": [
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/conformance/adapters.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/ingest-record-properties.test.ts",
+        "packages/core/test/router.test.ts"
+      ],
+      "note": "For v0.1, add the REQ-ING-003 claim property and compare stored outputs per adapter version across systems and runtimes for REQ-ING-002 and REQ-ING-021. The unreleased record changes in #167 and the Cursor timestamp fix in #193 need separate treatment (#252, #378)."
     },
     {
       "id": "F-ING-006",
@@ -1531,8 +1673,8 @@
         "REQ-ING-030",
         "REQ-ING-011"
       ],
-      "status": "passing",
-      "note": "Mission 65ce-25-1 (D65ce-005, D65ce-027): packages/core/test/ingest-record-properties.test.ts proves the [property] requirements REQ-ING-006, 008, 011, 026 and 028 by property tests over seeded generated JSON Lines files (all four adapters) and SQLite sets (cursor-cli 1.x and 2.x, antigravity), with JSON keys that hold `.`, `[`, `]`, `\\` or nothing and pairs that once shared a raw-number path; the four adapter suites prove its [example] requirements. Defects the tests exposed and #167 or this change fixed: user tables named sqlite plus a character were dropped; a rowid table whose CREATE text says WITHOUT ROWID was read in key order; parseJsonObjectBounded gave two numbers one raw-number path (keys are now escaped).",
+      "status": "failing",
+      "note": "PRs #167 and #193 added generated checks of record order, counts, types and exact parsed numbers. A SQLite row-order case still fails REQ-ING-026 (#234). Recheck unknown paths and conformance (#233, #378) and assess each stored-record change under REQ-ING-021 (#252) in v0.1.",
       "tests": [
         "packages/core/test/claude-code-adapter.test.ts",
         "packages/core/test/codex-adapter.test.ts",
@@ -1561,8 +1703,8 @@
         "REQ-ING-020",
         "REQ-ING-036"
       ],
-      "status": "passing",
-      "note": "Mission 65ce-25-2: the RFC-0003 conformance runner (one test per adapter over every fixture case, identities checked against the standard-library Python oracle packages/core/test/oracles/transcript_identity.py and on a renamed copy) proves REQ-ING-012; ingest-identity-properties.test.ts proves REQ-ING-013 [property] over generated sessionId and agentId multisets (ties and UTF-8 byte order included) and checks REQ-ING-032; the other 13 [example] requirements are named by tests in the listed files (PR #125, b78ec80, wired REQ-ING-016/017).",
+      "status": "failing",
+      "note": "PR #169 checks identity against an independent oracle. PR #125 tests native hashes through core and CLI. Complete the numeric serialization checks under REQ-ING-016 and rerun verification in v0.1 (#378). Issue #231 tracks separate identity choices.",
       "tests": [
         "packages/core/test/conformance/adapters.test.ts",
         "packages/core/test/ingest-identity-properties.test.ts",
@@ -1578,10 +1720,11 @@
     },
     {
       "id": "F-ING-039",
-      "title": "macOS metadata files skipped at ingest (RFC-0003, D65ce-036)",
+      "title": "Skip macOS metadata files unopened and record each skipped occurrence (RFC-0003, D65ce-036 and D65ce-037)",
       "requirements": ["REQ-ING-039", "REQ-ING-040"],
-      "status": "passing",
-      "tests": ["packages/core/test/router.test.ts"]
+      "status": "failing",
+      "tests": ["packages/core/test/router.test.ts"],
+      "note": "PR #165 verifies ordinary metadata names and persisted skip outcomes. Complete the platform-specific filename checks for REQ-ING-039 and REQ-ING-040 in v0.1 (#378). Issue #230 covers the separate documentation work."
     },
     {
       "id": "F-SEC-100",
@@ -1598,14 +1741,15 @@
         "REQ-SEC-108",
         "REQ-SEC-109"
       ],
-      "status": "passing",
-      "note": "Credential-list precedence, leading-dot exclusion, key detection and hostile payload guards landed with the router and v0.1 adapters (PR #102, #106, #108, #110); all 10 requirements pass across the five listed suites.",
+      "status": "failing",
+      "note": "Tests cover imports, credential precedence and selected field counts. Complete field reporting and catalog checks and verify adapter activity throughout ingest under REQ-SEC-103 to 105 and 108 to 109 in v0.1 (#378).",
       "tests": [
         "packages/core/test/router.test.ts",
         "packages/core/test/claude-code-adapter.test.ts",
         "packages/core/test/codex-adapter.test.ts",
         "packages/core/test/antigravity-adapter.test.ts",
-        "packages/core/test/cursor-cli-adapter.test.ts"
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "tools/repo-check/test/typecheck-lint-format.test.ts"
       ]
     },
     {
@@ -1651,7 +1795,8 @@
         "REQ-PTH-030"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/paths.test.ts", "packages/core/test/integration/file-writes.test.ts"]
+      "tests": ["packages/core/test/paths.test.ts", "apps/desktop/test/session-view.test.ts", "packages/cli/test/cli.test.ts"],
+      "note": "For v0.1, generate platform and environment cases, test the full process and file lifecycle, and check the role tables and generated file guide against RFC-0013 (#381)."
     },
     {
       "id": "F-LOG-001",
@@ -1700,8 +1845,13 @@
         "REQ-LOG-036"
       ],
       "status": "failing",
-      "note": "PR #100 (80d06d1) and PR #132 (6c545b8) landed logging.test.ts, logging-events.test.ts and cli-logging.test.ts, which with packages/cli/test/cli.test.ts trace 34 of 41 requirements; stays failing until the remaining 7 requirements and packages/core/test/integration/log-files.test.ts land (v0.1).",
-      "tests": ["packages/core/test/logging.test.ts", "packages/core/test/integration/log-files.test.ts"]
+      "note": "PRs #100 and #132 added logger and event examples. v0.1 needs generated record, relay, pruning and diagnostics tests plus checks of real process failures and logging controls (#204, #250, #381).",
+      "tests": [
+        "packages/core/test/logging.test.ts",
+        "packages/cli/test/cli-logging.test.ts",
+        "packages/cli/test/cli.test.ts",
+        "packages/core/test/logging-events.test.ts"
+      ]
     },
     {
       "id": "F-CLI-100",
@@ -1723,8 +1873,8 @@
         "REQ-CLI-111"
       ],
       "status": "failing",
-      "note": "Implemented in @viewsesh/cli (PR #117, 7c499cc); all 14 RFC-0013 CLI stream, formatting, verbosity, --allow-synced and diagnostics requirements pass in packages/cli/test/cli.test.ts. Set back to failing under D65ce-027: REQ-CLI-106 and REQ-CLI-107 are tagged [property] (rfcs/0013-application-files-and-logging.md) and one example test covers them, so it stays failing until property tests over generated stream, environment and flag combinations and stderr lines land (v0.1).",
-      "tests": ["packages/cli/test/cli.test.ts"]
+      "note": "The CLI tests exercise example streams and flags. Add generated terminal, environment, flag and stderr cases for REQ-CLI-106 and REQ-CLI-107 in v0.1 (#221, #381).",
+      "tests": ["packages/cli/test/cli.test.ts", "packages/cli/test/cli-logging.test.ts"]
     },
     {
       "id": "F-SEC-500",
@@ -1770,7 +1920,14 @@
         "REQ-SEC-529"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/files-logging-security.test.ts", "packages/core/test/integration/files-logging-security.test.ts"]
+      "tests": [
+        "packages/cli/test/cli-logging.test.ts",
+        "packages/cli/test/cli.test.ts",
+        "packages/core/test/logging-events.test.ts",
+        "packages/core/test/logging.test.ts",
+        "packages/core/test/paths.test.ts"
+      ],
+      "note": "For v0.1, verify platform permissions, file locations, backup and indexer exclusions, and app confirmations. Add generated log tests for REQ-SEC-525 to REQ-SEC-527 (#381)."
     },
     {
       "id": "F-UI-200",
@@ -1793,7 +1950,8 @@
         "REQ-UI-214"
       ],
       "status": "failing",
-      "tests": ["apps/desktop/test/window-screens.test.ts", "apps/desktop/test/commands-menus.test.ts", "apps/desktop/test/e2e/window-screens.test.ts"]
+      "tests": ["apps/desktop/test/window-screens.test.ts", "apps/desktop/test/commands-menus.test.ts", "apps/desktop/test/notices.test.ts"],
+      "note": "PR #142 added screen and command examples. v0.1 needs live menu, focus, status and window title checks, including REQ-UI-207 (#204, #205, #212)."
     },
     {
       "id": "F-UI-215",
@@ -1814,7 +1972,8 @@
         "REQ-UI-237"
       ],
       "status": "failing",
-      "tests": ["apps/desktop/test/accessibility.test.ts", "apps/desktop/test/e2e/keyboard-accessibility.test.ts"]
+      "tests": ["apps/desktop/test/accessibility.test.ts", "apps/desktop/test/appearance-tokens.test.ts"],
+      "note": "v0.1 release gate under D65ce-017. Hold release until REQ-UI-236 passes over every view in light and dark. Verify keyboard reach, focus, pointer targets, accessibility trees and manual screen-reader results separately (#205, #214)."
     },
     {
       "id": "F-UI-225",
@@ -1832,21 +1991,23 @@
         "REQ-UI-234"
       ],
       "status": "failing",
-      "tests": ["apps/desktop/test/appearance-tokens.test.ts", "apps/desktop/test/e2e/settings-appearance.test.ts"]
+      "tests": ["apps/desktop/test/appearance-tokens.test.ts", "apps/desktop/test/ui-security.test.ts", "apps/desktop/test/window-screens.test.ts"],
+      "note": "Token and settings tests exercise examples. v0.1 needs REQ-UI-229 property proof and live checks for persistence, theme changes, zoom, spacing and forced colours (#205, #212)."
     },
     {
       "id": "F-UI-238",
       "title": "Record actions and search results presentation component (RFC-0011)",
       "requirements": ["REQ-UI-238", "REQ-UI-239", "REQ-UI-240", "REQ-UI-241", "REQ-UI-242"],
       "status": "failing",
-      "tests": ["apps/desktop/test/search-results-view.test.ts", "apps/desktop/test/e2e/record-actions.test.ts"]
+      "tests": ["apps/desktop/test/search-results-view.test.ts", "apps/desktop/test/commands-menus.test.ts", "apps/desktop/test/window-screens.test.ts"],
+      "note": "Examples cover command handlers and recorded result models. In v0.1 verify clipboard output, navigation, focus and the connected results view in the app (#205, #212)."
     },
     {
       "id": "F-SEC-350",
       "title": "User interface security: release menus, OS chrome isolation and settings IPC validation (RFC-0011)",
       "requirements": ["REQ-SEC-350", "REQ-SEC-353", "REQ-SEC-351", "REQ-SEC-352"],
       "status": "failing",
-      "note": "Implemented in apps/desktop/src/main/{window-menu,ipc-guard,index}.ts (Wave 5F-1, 717a-49) and verified by apps/desktop/test/ui-security.test.ts. Set back to failing under D65ce-027: REQ-SEC-351 and REQ-SEC-352 are tagged [property] (rfcs/0011-user-interface.md) and their tests check fixed hostile lists only, so it stays failing until property tests over generated transcript-derived values and settings messages land (v0.1).",
+      "note": "Menu and IPC examples use fixed input lists. Generate OS chrome and settings cases for REQ-SEC-351 and REQ-SEC-352 in v0.1 (#221).",
       "tests": ["apps/desktop/test/ui-security.test.ts"]
     },
     {
@@ -1916,11 +2077,8 @@
         "REQ-SRC-154"
       ],
       "status": "failing",
-      "tests": [
-        "packages/core/test/search-keyword.test.ts",
-        "packages/core/test/integration/search-filters.test.ts",
-        "apps/desktop/test/e2e/search-results.test.ts"
-      ]
+      "tests": ["apps/desktop/test/search-results-view.test.ts", "packages/cli/test/cli-commands.test.ts", "packages/core/test/search.test.ts"],
+      "note": "Core and CLI examples cover query syntax, filters and snippets. Renderer examples check result fields and labels. v0.1 still needs generated property tests, newest-parse filtering, and end-to-end checks of navigation and focus (#205, #212, #379)."
     },
     {
       "id": "F-SRC-020",
@@ -1999,11 +2157,8 @@
         "REQ-SRC-354"
       ],
       "status": "failing",
-      "tests": [
-        "packages/core/test/search-semantic.test.ts",
-        "packages/core/test/search-fusion.test.ts",
-        "packages/core/test/integration/search-relevance.test.ts"
-      ]
+      "tests": ["apps/desktop/test/search-results-view.test.ts", "packages/core/test/search.test.ts"],
+      "note": "Core examples use an injected embedder and fixed ranking lists. The renderer checks late request IDs in isolation. v0.1 needs the bundled model, property tests, a shared result model and the relevance harness (#379). #369 covers the v0.2 design review."
     },
     {
       "id": "F-SRC-110",
@@ -2055,7 +2210,8 @@
         "REQ-SRC-237"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/integration/search-process.test.ts", "apps/desktop/test/e2e/search-process.test.ts"]
+      "tests": ["packages/core/test/search.test.ts"],
+      "note": "Core examples exercise read-only searches, index refusal and a keyword timeout with an injected clock. The v0.1 search process and worker still need integration, recovery tests (#204, #205) and scale measurements on the reference Mac (#379)."
     },
     {
       "id": "F-SRC-040",
@@ -2123,7 +2279,8 @@
         "REQ-SRC-315"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/integration/search-indexing.test.ts", "packages/core/test/integration/search-workers.test.ts"]
+      "tests": ["packages/core/test/search.test.ts"],
+      "note": "Core examples exercise the derived index, writer lock, batch commits and recovery after an embedding error. v0.1 needs worker integration (#204), tests of batch limits and ordering, and proof that only the newest parse appears during indexing (#379). Issue #367 covers v0.2 deletion."
     },
     {
       "id": "F-SRC-060",
@@ -2181,11 +2338,8 @@
         "REQ-SRC-299"
       ],
       "status": "failing",
-      "tests": [
-        "packages/core/test/search-generations.test.ts",
-        "packages/core/test/integration/search-deletion.test.ts",
-        "packages/core/test/integration/search-maintenance.test.ts"
-      ]
+      "tests": ["packages/core/test/search.test.ts"],
+      "note": "Core examples exercise generation selection, in-memory pause and resume, reindexing and deletion helpers. v0.1 needs property tests, persistent controls and keyword indexing in the record transaction (#251, #379). #248 tracks a suspected interruption gap. #367 covers v0.2 deletion."
     },
     {
       "id": "F-SRC-090",
@@ -2229,7 +2383,8 @@
         "REQ-SRC-260"
       ],
       "status": "failing",
-      "tests": ["packages/cli/test/integration/search.test.ts", "packages/cli/test/integration/index.test.ts"]
+      "tests": ["packages/cli/test/cli-commands.test.ts"],
+      "note": "CLI examples cover keyword queries, settings, output, errors and fallback. v0.1 still needs the index command, checked model loading and cross-platform packaged CLI tests. Reconcile the no-model warning with REQ-SRC-255 and the scope of library writes with REQ-SRC-258 (#377, #379)."
     },
     {
       "id": "F-SEC-450",
@@ -2261,14 +2416,16 @@
         "REQ-SEC-473"
       ],
       "status": "failing",
-      "tests": ["packages/core/test/search-security.test.ts", "packages/core/test/integration/search-security.test.ts"]
+      "tests": ["packages/cli/test/cli-logging.test.ts", "packages/core/test/logging-events.test.ts", "packages/core/test/search.test.ts"],
+      "note": "Examples exercise bundle checks, index refusal and logging. v0.1 needs build and runtime verification, OS-level offline checks, generated property tests and logging assertions aligned with REQ-SEC-472 (#379)."
     },
     {
       "id": "F-HRN-200",
       "title": "Harness evaluation deterministic tier: snapshots, must-fail proofs, deny/allow examples, skill lint, budget and grader tests (RFC-0014)",
       "requirements": ["REQ-HRN-152", "REQ-HRN-200", "REQ-HRN-201", "REQ-HRN-202", "REQ-HRN-203", "REQ-HRN-205", "REQ-HRN-206"],
       "status": "failing",
-      "tests": ["tools/harness-eval/test/deterministic.test.ts"]
+      "tests": ["tools/harness-eval/test/eval.test.ts", "tools/agent-sync/test/codex-native.test.ts", "tools/agent-sync/test/codex-policy.test.ts"],
+      "note": "The current tests cover skill lint, the existing size check, offline runs and Codex snapshots. Complete the remaining snapshots, rule-specific negative cases, permission examples and grader checks (#223, #354)."
     },
     {
       "id": "F-HRN-210",
@@ -2289,12 +2446,8 @@
         "REQ-HRN-209"
       ],
       "status": "failing",
-      "tests": [
-        "tools/harness-eval/test/integration/live-probes.test.ts",
-        "tools/agent-hooks/test/session-context.test.ts",
-        "tools/harness-eval/test/stream.test.ts",
-        "tools/harness-eval/test/live.test.ts"
-      ]
+      "tests": ["tools/harness-eval/test/stream.test.ts", "tools/harness-eval/test/live.test.ts"],
+      "note": "The live runner and stream parser have examples. Verify installed versions and directory, permission and profile probes (#215, #223). Reconcile the older Cursor assumptions with D65ce-035 and prove 2.x loading (#201, #219)."
     },
     {
       "id": "F-HRN-220",
@@ -2325,12 +2478,12 @@
       ],
       "status": "failing",
       "tests": [
-        "tools/harness-eval/test/cases.test.ts",
-        "tools/harness-eval/test/integration/behavioural-eval.test.ts",
+        "tools/harness-eval/test/eval.test.ts",
         "tools/repo-check/test/workflows.test.ts",
         "tools/harness-eval/test/stream.test.ts",
         "tools/harness-eval/test/live.test.ts"
-      ]
+      ],
+      "note": "The evaluator tests use injected trials and recorded results. Add the default runner (#371), complete case and comparison coverage, the property oracle for REQ-HRN-229 and CI launch proof (#218, #237, #354)."
     },
     {
       "id": "F-HRN-238",
@@ -2348,7 +2501,7 @@
         "REQ-HRN-151"
       ],
       "status": "passing",
-      "note": "Wired harness-status in .github/workflows/harness-eval.yml (REQ-HRN-238, 241, 242, 249, D717a-017 Plan B) and non-blocking harness-review in .github/workflows/release.yml (REQ-HRN-208) alongside harness:scheduled, harness:status, and session-context reporting; all five listed suites pass, session-context-git-env.test.ts proving the session-context tests write nothing into a git hook's repository (65ce-10).",
+      "note": "D65ce-044 keeps this feature passing pending the documented operational audit (#172). Tests cover scheduling, reports and workflow wiring. The Git-environment regression compares newly added paths only. Verify installed execution and default status handling separately (#176, #215, #307).",
       "tests": [
         "tools/harness-eval/test/scheduled.test.ts",
         "tools/harness-eval/test/status.test.ts",
@@ -2370,35 +2523,43 @@
       "title": "Risk tiers configuration and advisory pull request size guidelines (RFC-0015)",
       "requirements": ["REQ-PRC-006", "REQ-PRC-007", "REQ-PRC-008"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/risk-tiers.test.ts", "tools/ci/test/pr-size.test.ts", "tools/harness-eval/test/integration/prc-review.test.ts"]
+      "tests": ["tools/repo-check/test/codeowners.test.ts", "tools/ci/test/pr-size.test.ts"],
+      "note": "The tests cover the risk tiers and size notices. REQ-PRC-008 still needs behavioural cases for the reviewer's response to large pull requests (#372)."
     },
     {
       "id": "F-PRC-009",
       "title": "Independent compliance, code and doc review gates, design-review cap and merge readiness (RFC-0015)",
       "requirements": ["REQ-PRC-009", "REQ-PRC-026", "REQ-PRC-010", "REQ-PRC-011", "REQ-PRC-012", "REQ-PRC-013", "REQ-PRC-014"],
       "status": "failing",
-      "tests": ["tools/md-lint/test/pr-review-check.test.ts", "tools/harness-eval/test/integration/prc-review.test.ts"]
+      "tests": ["tools/md-lint/test/pr-review-check.test.ts"],
+      "note": "The review check covers REQ-PRC-026. REQ-PRC-009 to 014 still need evidence of independent review, escalation, merge decisions and CI follow-up (#372)."
     },
     {
       "id": "F-PRC-015",
       "title": "Actionable failure conditions, core contract TSDoc and contradicting-test escalation (RFC-0015)",
       "requirements": ["REQ-PRC-015", "REQ-PRC-016", "REQ-PRC-017"],
       "status": "failing",
-      "tests": ["tools/harness-eval/test/integration/prc-discipline.test.ts"]
+      "tests": [
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/verify-native-blobs.test.ts"
+      ],
+      "note": "The core tests check for TSDoc tags. REQ-PRC-015 to 017 still need behavioural evidence of failure actions, test order, contract review and escalation of conflicting tests (#372)."
     },
     {
       "id": "F-PRC-018",
-      "title": "Delegation, worktrees, progress logging, session handoff, flaky quarantine and mistake promotion (RFC-0015)",
-      "requirements": ["REQ-PRC-018", "REQ-PRC-019", "REQ-PRC-020", "REQ-PRC-021", "REQ-PRC-022", "REQ-PRC-023", "REQ-PRC-027", "REQ-PRC-024", "REQ-PRC-025"],
+      "title": "Worktree isolation, delegation, handback, flaky tests and repeated process mistakes (RFC-0015)",
+      "requirements": ["REQ-PRC-018", "REQ-PRC-019", "REQ-PRC-020", "REQ-PRC-023", "REQ-PRC-024", "REQ-PRC-025"],
       "status": "failing",
-      "tests": ["tools/harness-eval/test/integration/prc-workflow.test.ts"]
+      "tests": [],
+      "note": "F-PRC-095 covers progress, plans and handoffs. Preserve worktree isolation under REQ-PRC-018 and apply the later cleanup decisions pending RFC-0016 acceptance (#236). Verify delegation and recovery under #342 and #334. Issue #372 covers quarantine and repeated mistakes."
     },
     {
       "id": "F-PRC-080",
       "title": "Progress entry format check (RFC-0015)",
       "requirements": ["REQ-PRC-080", "REQ-PRC-081", "REQ-PRC-082", "REQ-PRC-083"],
-      "status": "passing",
-      "note": "D65ce-016 sets the progress-entry format and D65ce-026 enforces it: npm run check runs check:progress, and npm test runs its repository test in CI.",
+      "status": "failing",
+      "note": "The check covers pull request bullets in the newest Done list. REQ-PRC-082 still needs the sentence count in nested-bullet diagnostics (#370). Full history in CI is tracked separately in #311.",
       "tests": ["tools/repo-check/test/progress.test.ts"]
     },
     {
@@ -2419,7 +2580,8 @@
         "REQ-PRC-106"
       ],
       "status": "failing",
-      "tests": ["tools/repo-check/test/progress.test.ts", "tools/harness-eval/test/integration/prc-workflow.test.ts"]
+      "tests": [],
+      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). The monthly archive, status command and tracker review remain open in #241, #242 and #243."
     },
     {
       "id": "F-DLV-001",
@@ -2434,7 +2596,7 @@
       "title": "Per-file document review and governed compliance verdicts",
       "requirements": ["REQ-DLV-003", "REQ-DLV-004"],
       "status": "passing",
-      "note": "Shared readers, rejected lines, required review blocks and the Codex path trigger are checked by the review CLI tests.",
+      "note": "The CLI tests exercise the review checks and the Codex path trigger. Issue #340 covers the extra diagnostic on a valid compliance verdict.",
       "tests": ["tools/md-lint/test/pr-review-check.test.ts", "tools/md-lint/test/codex-review.test.ts"]
     },
     {

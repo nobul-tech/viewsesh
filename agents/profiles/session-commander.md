@@ -11,7 +11,7 @@ search:
   - docs/progress.md
   - docs/features.json
   - docs/research/README.md
-budget: 270000
+budget: 405000
 ---
 
 # Context profile: session-commander
@@ -29,6 +29,10 @@ records decisions and coordinates repository work.
 - **Search on demand:** Look up individual RFC sections by requirement ID,
   earlier `docs/progress.md` entries, `docs/features.json` records and
   `docs/research/README.md` notes only when a decision or review requires them.
-- **Budget (270,000 chars):** Keep full reads within the budget tracked in
-  `docs/engineering/context-profiles.md` so room stays open for decision-log
-  growth and active RFC review.
+- **Planning:** Keep every selection and respect physical delivery limits
+  (D2432-003). Use the
+  [profile total](../../docs/engineering/context-profiles.md#session-commander)
+  only for planning. To accommodate the expanded decision log, the generator
+  temporarily allows 405,000 characters for this profile (Df9cf-051). If the
+  total exceeds that limit, report the total and the excess, then seek a
+  ruling before changing the profile.
