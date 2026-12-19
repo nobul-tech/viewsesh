@@ -87,6 +87,12 @@ function view(args: string[]): Buffer | string {
   return source;
 }
 
+process.stdout.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code === 'EPIPE') return;
+  process.stderr.write(`Cannot write RFC output. Check the destination. ${error}\n`);
+  process.exitCode = 1;
+});
+
 try {
   process.stdout.write(view(process.argv.slice(2)));
 } catch (error) {
