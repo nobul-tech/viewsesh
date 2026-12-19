@@ -185,3 +185,46 @@ test('REQ-RDR-004 environment: missing, ambiguous and unreadable RFCs and missin
   fs.writeFileSync(path.join(cwd, 'rfcs', '0042-other.md'), header + body);
   expectFailure(cwd, ['42'], /0042/, /ambiguous|multiple|more than one|found 2|two|duplicate/i);
 });
+
+test('REQ-RDR-003 environment: nested metadata, extra fields, invalid bytes, mixed endings and unsafe titles preserve the entire file', (t) => {
+  const cwd = temporaryRepo(t);
+  const invalid = Buffer.from(header + body);
+  invalid[invalid.indexOf('mission example')] = 0xff;
+  const sources = {
+    nested: Buffer.from(header.replace('  and a second author', '  - New field: retain this') + body),
+    supersession: Buffer.from(header.replace('  and a second author', '  - Supersedes: RFC-0035') + body),
+    extra: Buffer.from(header.replace('Versions:', '- New field: retain this\r\n\r\nVersions:') + body),
+    invalid,
+    mixed: Buffer.from(header.replace('Superseded\r\n', 'Superseded\n') + body),
+    malformed: Buffer.from(header.replace('# RFC-0042:', '# Note:') + body),
+    mismatched: Buffer.from(header.replace('RFC-0042', 'RFC-0043') + body),
+  };
+  for (const [name, source] of Object.entries(sources)) {
+    fs.writeFileSync(path.join(cwd, 'rfcs', filename), source);
+    const { status, stdout, stderr } = read(cwd, ['42']);
+    assert.equal(status, 0, stderr);
+    assert.ok(stdout.equals(source), name);
+    assert.match(stderr, /0042/);
+    assert.match(stderr, /header|structure|format|utf-?8|encoding|line endings|title/i);
+    assert.match(stderr, /fall(?:ing)?[ -]?back|full|entire|whole|unshortened/i);
+  }
+});
+
+const literalHeadings = ['```md\r\n## Summary\r\n```\r\n\r\n', '~~~\r\n## Summary\r\n~~~\r\n\r\n', '<!--\r\n## Summary\r\n-->\r\n\r\n'];
+
+test('REQ-RDR-002 environment: --header preserves fenced and commented Summary examples before the real heading', (t) => {
+  const cwd = temporaryRepo(t);
+  for (const example of literalHeadings) {
+    const prefix = header + example;
+    fs.writeFileSync(path.join(cwd, 'rfcs', filename), prefix + body);
+    assert.ok(success(cwd, '42', '--header').equals(Buffer.from(prefix)), example);
+  }
+});
+
+test('REQ-RDR-004 environment: --header rejects a file whose only Summary is in a fence or comment', (t) => {
+  const cwd = temporaryRepo(t);
+  for (const example of literalHeadings) {
+    fs.writeFileSync(path.join(cwd, 'rfcs', filename), header + example);
+    expectFailure(cwd, ['42', '--header'], /0042/, /summary|boundary/i);
+  }
+});
