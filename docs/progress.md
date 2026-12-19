@@ -41,6 +41,11 @@ If startup output cuts this entry, read it in full in `docs/progress.md`.
   - All four post-merge workflows passed for #389. The ledger now has
     34 passing and 123 failing features. The nine new delivery groups
     track missing proof.
+  - [#390](https://github.com/nobul-tech/viewsesh/pull/390)
+    (squash SHA once merged) indexes the phases, waves and reading set
+    in `docs/plans/357-rfc-consolidation.md`. The queue review updated
+    28 issue descriptions, filled four missing issue types and cleared
+    three satisfied dependencies.
 - **Next:**
   - [#343](https://github.com/nobul-tech/viewsesh/issues/343) covers
     shared API policy and budgets in the reserved RFC-0022.
