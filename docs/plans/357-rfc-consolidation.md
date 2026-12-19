@@ -109,13 +109,13 @@ contracts and named v0.2 extensions. It preserves the scope of the
   #224 adds unknown-tool reporting in v0.1.
 - **v0.1.** #354 completes the other hook migrations, preserving the
   narrower v0.0 commitments. #201 completes enrollment and #273 extends
-  declared coverage
-  to all Accepted RFCs. Support in v0.0 and later enrollment are distinct.
+  declared coverage to all Accepted RFCs. Support in v0.0 and later
+  enrollment are distinct.
   #219 retests Cursor 2.x hook discovery, #267 the exact launches, #268
   timeouts, #269 model and cost declarations and #270 credential cases.
   #271 covers probes and skipped results. #274 covers Antigravity
-  user-scope isolation. #213
-  adds the hidden-character guard while preserving generated fixtures.
+  user-scope isolation. #213 adds the hidden-character guard while
+  preserving generated fixtures.
 - **v0.2.** #354 sets formal hook budgets from measured performance.
   Respect native timeouts throughout. A post-delivery validator remains
   deferred, with no reservation or activation decision.
