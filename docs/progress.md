@@ -4,11 +4,46 @@ This log records what each session finished, what comes next and what
 blocks progress. [docs/AGENTS.md](AGENTS.md) defines the entry format,
 order and timing.
 
+## 2026-12-19: session 01a28ba7 (Codex, 560b)
+
+The full entry is in `docs/progress.md` if the startup summary cuts it.
+
+- **Done:**
+  - [#384](https://github.com/nobul-tech/viewsesh/pull/384)
+    (squash SHA once merged) establishes the
+    [baseline](engineering/357-baseline.md) and
+    [plan](plans/357-rfc-consolidation.md). It reconciles 386 decisions
+    with 24 principles and all 1,475 active Accepted requirements with
+    feature records.
+  - Recorded the adapter version rule, partial replacements and missing
+    proof. Kept 39 Proposed rows separate for acceptance review. The
+    revised ledger has 34 passing and 113 failing features.
+- **Next:**
+  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) requires
+    populated replacement links, impact through affected artifacts and
+    an independently verified index.
+    [#195](https://github.com/nobul-tech/viewsesh/issues/195) tracks the
+    incorporation of RFC-0008’s amendments into RFC-0000.
+  - [#354](https://github.com/nobul-tech/viewsesh/issues/354) covers
+    hook migration and both v0.0 context hooks.
+    [#342](https://github.com/nobul-tech/viewsesh/issues/342) tracks
+    recursive ownership, receipt and handback.
+  - [#252](https://github.com/nobul-tech/viewsesh/issues/252) needs
+    treatment of prior libraries and corrective adapter versions. The
+    stored-record trigger applies before release.
+- **Blocked:**
+  - [#220](https://github.com/nobul-tech/viewsesh/issues/220) folds
+    mission-specific ID ranges into the owning RFC rows. It needs the
+    change delivery reservations released by
+    [#200](https://github.com/nobul-tech/viewsesh/issues/200) and the
+    harness reservations released by
+    [#201](https://github.com/nobul-tech/viewsesh/issues/201).
+
 ## 2026-12-19: session 01a28baf (Codex, 0471)
 
 - **Done:**
   - [#360](https://github.com/nobul-tech/viewsesh/pull/360)
-    (squash SHA once merged) adds the [RFC reader](../rfcs/0036-rfc-reader.md)
+    (`21dbd5fc`) added the [RFC reader](../rfcs/0036-rfc-reader.md)
     and tests for compact headers, unchanged bodies and options to retrieve
     the original header or full file.
 - **Next:** None.
@@ -17,10 +52,11 @@ order and timing.
 ## 2026-12-18: session 01a286f1 (Codex, 2432)
 
 - **Done:**
+  - [#358](https://github.com/nobul-tech/viewsesh/pull/358) (`257a7795`)
+    recorded [D2432-001 through D2432-010](decisions.md) on precedence,
+    context recovery, hook design, migration and naming. It updated the
+    [principles](design-principles.md) and generated rules.
   - Reviewed the 2882 handoff and restored omitted reading assignments.
-    Recorded [D2432-001 through D2432-010](decisions.md) and updated the
-    [principles](design-principles.md) on precedence, context delivery,
-    hook design and naming.
   - Launched ten discovery assignments with inherited reading lists and
     separate evidence requirements. All ten agents reported completing the
     v5 reading list, but delivery of the selected text to each agent still
@@ -123,8 +159,10 @@ order and timing.
     [#294](https://github.com/nobul-tech/viewsesh/issues/294)). It finds
     requirement tests after interpolation and ignores test calls written
     as text inside a template.
-  - Moved receipt preparation into the Codex pre-tool hook and restored
-    selected skill bodies on compact restart. Before the skill change,
+  - [#350](https://github.com/nobul-tech/viewsesh/pull/350) (`24d8f6a2`)
+    moved receipt preparation into the Codex pre-tool hook and restored
+    selected skill bodies on compact restart.
+  - Before the skill change,
     three forced [CLI trials](plans/216-codex-bootstrap.md#read-only-recovery-on-2026-12-16)
     with shortened inputs and explicit reads took the corrected action.
 - **Next:**

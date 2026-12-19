@@ -8,6 +8,10 @@
 
 Versions:
 
+- v1.23 (2026-12-19, mission 560b-1-phase-one-baseline) temporarily raises
+  the `session-commander` profile budget from 270,000 to 405,000 characters
+  (Df9cf-051). Reading selections and requirement rows stay unchanged.
+
 - v1.22 (2026-12-16, mission 2882-111-pr-title-contract) links the
   planned hook and `pr-ship` guidance to RFC-0016's title checks
   (D2882-044).
@@ -956,7 +960,7 @@ What each role needs, and so what it reads:
 
 | Profile | Always loaded | Added by a hook | Added by an area rule | Read in full | Searched on demand | Budget | Claude Code | Cursor | Antigravity |
 | --------- | --------------- | ----------------- | ----------------------- | -------------- | -------------------- | -------: | ------------- | -------- | ------------- |
-| `session-commander` | root guides, principles | `session-context`: failing features, latest progress entry, profiles | each file's area rule and guide; `rfcs.md` when it edits an RFC | `docs/decisions.md`, `docs/engineering/rfc-summary.md`, `docs/engineering/agentic-development.md`, RFC-0000, `rfcs/README.md` | RFCs by section and ID, `docs/progress.md` history, research, `docs/features.json` | 270,000 | session at the root; `session-context`; the root `AGENTS.md` names the profile once D7141-151 ends | `sessionStart`; in a cloud agent, which has none, the root `AGENTS.md` | `SessionStart` (`conversationId === rootConversationId`) and `AGENTS.md` + `always_on` principles |
+| `session-commander` | root guides, principles | `session-context`: failing features, latest progress entry, profiles | each file's area rule and guide; `rfcs.md` when it edits an RFC | `docs/decisions.md`, `docs/engineering/rfc-summary.md`, `docs/engineering/agentic-development.md`, RFC-0000, `rfcs/README.md` | RFCs by section and ID, `docs/progress.md` history, research, `docs/features.json` | 405,000 | session at the root; `session-context`; the root `AGENTS.md` names the profile once D7141-151 ends | `sessionStart`; in a cloud agent, which has none, the root `AGENTS.md` | `SessionStart` (`conversationId === rootConversationId`) and `AGENTS.md` + `always_on` principles |
 | `mission-commander` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/decisions.md`, `rfc-summary.md`, RFC-0000, `rfcs/README.md`, `{named}` RFCs | other RFCs by section and ID, research, `docs/progress.md` | 450,000 | Agent-tool delegate: the delegation prompt; `subagent-context` | subagent: its parent's prompt alone | `invoke_subagent`: parent prompt + inherited `AGENTS.md`/`always_on` + `SessionStart` `subagent-context` (REQ-HRN-279) |
 | `rfc-writer` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | `rfcs.md` and `rfcs/AGENTS.md` | `{rfc}`, RFC-0000, `rfcs/TEMPLATE.md`, `rfcs/README.md`, `docs/decisions.md`, `rfc-summary.md`, `{brief}`, the sections it changes in other RFCs | the RFCs its RFC links and is linked by; research its RFC cites | 600,000 per RFC | the prompt; `rfcs.md` by `paths` | the prompt; `rfcs.mdc` by `globs` where it reaches a subagent (RFC-0014 open probe) | the prompt (`agents/prompts/rfc-writer.md`); `.agents/rules/rfcs.md` (`trigger: model_decision`) |
 | `code-agent` | root guides, principles | `session-context` or `subagent-context` | its area's rule and directory guide | `{area}`, `{brief}`, its execution plan | `docs/decisions.md` by the IDs its rule names, `docs/features.json`, other RFCs by ID | 360,000 per area | the area rule by `paths`; the prompt | the `.mdc` rule by `globs`; a subagent's prompt | `.agents/rules/<area>.md` (`trigger: model_decision`); the prompt |
@@ -964,7 +968,14 @@ What each role needs, and so what it reads:
 | `doc-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | its file's directory guide | `{file}` | the sections it links; canonical homes, by key terms | 300,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/doc-reviewer.md` (`tools` with `edit_file`) with profile (REQ-HRN-271, 283) |
 | `researcher` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/research/README.md`, `{named}` notes and sections | other notes, RFCs and decisions by ID; web pages through a browser | 225,000 | the prompt | the prompt | the prompt + `SessionStart` `subagent-context` (REQ-HRN-279) |
 
-The budgets, in characters, come from the files' sizes at `ce3e010`
+The expanded decision log pushed the `session-commander` profile's
+read-in-full total above the generator's 270,000-character limit
+(REQ-HRN-254). Df9cf-051 temporarily raises that limit to 405,000.
+Use sizes only for planning and keep every selection (D2432-003).
+Physical delivery limits still apply. If the total exceeds the new limit,
+report the measured excess and seek a ruling before changing the profile.
+
+The historical budgets below, in characters, come from file sizes at `ce3e010`
 (2026-12-10), before v1.7's own growth, counting what is fixed or
 resolved and leaving room for what the delegating agent adds. With v1.7,
 RFC-0005 is about 107,000 and the decision log about 57,800, so the
