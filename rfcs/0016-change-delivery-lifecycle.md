@@ -1,9 +1,10 @@
 # RFC-0016: Change delivery lifecycle
 
-- Status: Proposed
+- Status: Accepted (2026-12-19, D0ea4-001)
 - Created: 2026-12-13
 - Authors: mission 65ce-12-1-rfc-0016 for session commander 65ce (Claude
-  Code), for the maintainer
+  Code), for the maintainer. Mission 560b-4-engineering-delivery revised
+  v1.4 for session commander 560b.
 - Supersedes:
 - Superseded by:
 
@@ -13,6 +14,7 @@ Versions:
   Withdraws the unadopted REQ-DLV-052. Adds REQ-DLV-053 to 056, 063,
   064, 076, 081 and 082 for maintenance, audit, rollout, authorization
   and proof. Retains the first design review and earlier parser work.
+  Accepted under D7141-071 (D0ea4-001). Execution remains separate.
 
 - v1.3 revision (2026-12-16, mission 2882-111-pr-title-contract)
   distinguishes creation from edits under D2882-044. REQ-DLV-015
@@ -99,14 +101,12 @@ Versions:
 
 ## Summary
 
-This proposal follows a viewsesh change from its branch to `main` and
-through retirement of the worktree and branch. It defines the software
-development life cycle (SDLC), the commander's "document it, test it,
-ship it". One PR contract brings together rules from CI and four RFCs.
-It covers local pre-flight, a planned hook that runs CI’s body checks
-before opening, merge paths, maintenance, decision rollout, changes from
-`observe` to `enforce` and an inactive advisory review through the
-Anthropic API.
+Follow a change from its branch through review, verified squash on
+`main` and worktree retirement. This RFC defines the PR contract,
+maintenance, decision rollout, gate transitions and independent audit.
+
+The software development life cycle (SDLC) includes local pre-flight,
+a planned PR hook and a separately controlled advisory API review.
 
 Trailers and squash bodies stay in
 [RFC-0007](0007-agent-attestation.md), workflows, scripts and rulesets in
@@ -325,16 +325,17 @@ terms, its own design choice (review after):
 | [RFC-0007](0007-agent-attestation.md) | Trailers, `attest squash-body`, `attest check-commit`, the `Depends on:` and `Agent-Session:` grammar (REQ-HRN-104) | Specifies where the parser looks for the two fields. |
 | [RFC-0008](0008-repository-build-release.md) | Workflow inventory, script contract, rulesets, `merge.yml`, releases | Names new jobs and scripts; RFC-0008 lists them |
 | [RFC-0014](0014-harness-evaluation.md) | Harness evaluation and probes | The Antigravity probe of REQ-DLV-023 |
-| [RFC-0015](0015-agentic-development.md) | Review gates, risk tiers, delegation, progress, handoffs and worktree isolation | Proposes the PR body grammar, merge path and worktree lifecycle. REQ-PRC-001 to 005 stay frozen. REQ-PRC-121 governs isolation. |
+| [RFC-0015](0015-agentic-development.md) | Review gates, risk tiers, delegation, progress, handoffs and worktree isolation | Defines the PR body grammar, merge path and worktree lifecycle. REQ-PRC-001 to 005 stay frozen. REQ-PRC-121 governs isolation. |
 | [RFC-0017](0017-harness-engineering.md) and per-harness RFCs including [RFC-0023](0023-harness-codex.md#hooks) | Native wiring and proof on each surface | Refer to the shared hook contract of REQ-DLV-020 to 023 |
 | [RFC-0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | The delivery pipeline after merge |
 
 ### Pull request contract
 
 This section defines the PR body grammar for the template, `AGENTS.md`
-step 6, `pr-ship` and the proposed API review. The comparison below
+step 6, `pr-ship` and the inactive API review. The comparison below
 starts from `8a736cd`. The shared parser shipped in #341 (S7). The
-conditional environment section remains a separate proposal.
+conditional environment section is required under REQ-DLV-081.
+Implementation and proof remain open under #200.
 
 **Order.** Run each required review and record all doc-review and
 compliance verdicts in the body file before opening the PR. Include
@@ -358,6 +359,9 @@ validation. The author supplies the section and repeats preflight.
 Keep an unproved feature failing. Apply REQ-HRN-070 to 073 to claims
 of implementation. Extend the shared parser for this conditional
 section alongside its six existing headings (#236, D65ce-038, S10).
+REQ-DLV-081 owns missing and near-match diagnostics for this heading.
+Apply REQ-DLV-001 and 011 to the six standard headings. For a near
+match show the expected literal heading and request a correction.
 
 **Skeleton.** Start from `.github/PULL_REQUEST_TEMPLATE.md` (REQ-DLV-006).
 Its extra headings (`## Requirements`, `## Tests`, `## AI assistance`,
@@ -965,7 +969,7 @@ Report omissions and truncation by count. On failed publication, report
 the failure and have the owner check access and retry. Keep human and
 agent reviews independent of this optional result.
 
-**Per-run proposal.** Use `PR_API_REVIEW_MODEL` with the approved
+**Per-run controls.** Use `PR_API_REVIEW_MODEL` with the approved
 default and dated prices. Skip unpriced models and identify the missing
 price. Estimate input as UTF-8 bytes divided by three, rounded up.
 Over 32,000 estimated tokens, skip and report the estimate and cap.

@@ -12,7 +12,8 @@ Versions:
 - v1.9 (2026-12-19, mission 560b-4-engineering-delivery) replaces
   REQ-PRC-018, 020 and 103 with REQ-PRC-121, 122 and 123. Adds
   REQ-PRC-124 to 132 and cases for delegation, test authorship, evidence
-  and recovery (#342, #344, #372). RFC-0016 remains Proposed.
+  and recovery (#342, #344, #372). Links the Accepted delivery
+  contract (D0ea4-001).
 
 - v1.8 (2026-12-19, mission 6105-4-former-amendments) points to RFC-0000
   for the consolidated process and to the RFC index for `PRC` allocations
@@ -333,7 +334,7 @@ home (P17):
 | [RFC-0008](0008-repository-build-release.md) | Repository layout, workspaces, toolchain pins, CI workflows (`ci.yml`, `pr.yml`, `platforms.yml`, `merge.yml`, `gates.yml`), `red-first`, `test-integrity`, `features-diff`, `mutation`, `dependency-gate`, rulesets and releases |
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
 | This RFC (`RFC-0015`) | Binding rules for PR provenance and metadata (REQ-PRC-001 to 005), risk tiers and PR size, review and compliance gates, failure actions, test oracles, delegation and parallel file ownership, progress logging, handoffs and the GitHub issue queue |
-| [RFC-0016](0016-change-delivery-lifecycle.md) (Proposed) | Proposed change delivery lifecycle, including the [pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle, scheduled maintenance, decision rollout, gate modes and the automated API review |
+| [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle, including the [pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle, scheduled maintenance, decision rollout, gate modes and the automated API review |
 | [agentic-development.md](../docs/engineering/agentic-development.md) | Non-authoritative reference material: suggestions, rationale, candidate tools and backlog ideas (D40ff-006) |
 
 ### Pull request metadata and bot exemptions
@@ -346,9 +347,9 @@ contract scripts `npm run ci:pr-metadata` and `npm run ci:pr-size`
 (REQ-BLD-030), so editing a PR body re-triggers them immediately.
 
 The [PR contract](0016-change-delivery-lifecycle.md#pull-request-contract)
-in Proposed RFC-0016 (S2) describes the section headings, verdict lines,
-template and order of reviews, pre-flight and opening. REQ-PRC-001 to
-005 remain frozen under D7141-041 (S3).
+in RFC-0016 (D0ea4-001) specifies the section headings, verdict lines,
+template and order of reviews, pre-flight and opening. The earlier
+proposal (S2) left REQ-PRC-001 to 005 frozen under D7141-041 (S3).
 
 - **`Depends on:` and `Agent-Session:` (REQ-PRC-001, REQ-PRC-002):** one
   grammar, RFC-0007 REQ-HRN-104 (Design,
@@ -493,9 +494,8 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
   CodeQL), all required independent reviews and any prerequisite PR listed
   in `Depends on:` are satisfied (D7141-016, D7141-087, D7141-095,
   D7141-103). The merge path (squash by `/merge`, CLI or GitHub web, with
-  attestation by RFC-0007) moves to
-  [RFC-0016, "Merging"](0016-change-delivery-lifecycle.md#merging) once
-  RFC-0016 is accepted; until then RFC-0007 and RFC-0008 hold it.
+  attestation by RFC-0007) follows
+  [RFC-0016, "Merging"](0016-change-delivery-lifecycle.md#merging).
 
 ### Failure remedies and oracle discipline
 
@@ -562,7 +562,8 @@ See [Work queue](#work-queue) for the milestone line.
   and additions down every level. Check that each intended recipient saw
   the content. Report each cut and recover smaller ranges. If the set
   cannot fit, report the gap and hold dependent work until restored.
-  On ambiguity or conflict, give the effect and recommended resolution
+  Recover individual cuts immediately. For other errors, warnings,
+  ambiguity or conflict, give the effect and recommended resolution
   and await direction on that scope (D2432-003 to 005, Df9cf-036).
   Answer existing-context questions before any retrieval. Distinguish
   complete, partial, missing and uncertain material. For an inventory,

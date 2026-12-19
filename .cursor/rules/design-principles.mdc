@@ -17,8 +17,9 @@ Trace changes by principle ID and revision (such as `P19@257a7795`) in
 [Replacement records](docs/engineering/357-replacements.csv).
 [Source selectors](docs/engineering/357-endpoints.csv) locate the cited text.
 
-v1.57 (2026-12-19, mission 6105-6-canonical-links) adds source links (#357).
-See [version history](docs/design-principles-history.md) through v1.56.
+v1.58 (2026-12-19, mission 560b-4-engineering-delivery) records
+RFC-0016 acceptance in P12 and updates P18. See
+[version history](docs/design-principles-history.md) through v1.57.
 
 ## Product
 
@@ -137,7 +138,8 @@ See [version history](docs/design-principles-history.md) through v1.56.
   D7141-160, D7141-161, D7141-162, D40ff-008, D40ff-010, D717a-005, D717a-006,
   D717a-008, D717a-009, D717a-010, D717a-011, D65ce-048, D65ce-055, D65ce-063,
   D65ce-064, D2882-021, D2882-034, D2882-035, D2882-040, D2882-041, D2882-042,
-  Df9cf-002, Df9cf-027, Df9cf-058, [RFC-0000](rfcs/0000-rfc-process.md)).
+  Df9cf-002, Df9cf-027, Df9cf-058, D0ea4-001,
+  [RFC-0000](rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** Use MIT and prefer free, open-source
   tools. Evaluate and approve tools, with explicit exceptions for open
   advisories. Keep exact pins and approvals in `.github/tool-pins.json`.
@@ -280,7 +282,7 @@ See [version history](docs/design-principles-history.md) through v1.56.
   Record review verdicts in the PR body before opening. Require independent
   qualification and native execution evidence for harness, hook and workflow
   changes. Verify each dependency separately. Run `npm run pr:preflight` with a
-  title on creation. Proposed RFC-0016 specifies a hook and allows edits
+  title on creation. RFC-0016 specifies a planned hook and allows edits
   omitting an unchanged title. Support every claim to the commander with
   evidence.
   Merge when appropriate, squashing to one attested commit on `main` after an
@@ -297,7 +299,7 @@ See [version history](docs/design-principles-history.md) through v1.56.
   D7141-065, D7141-084, D7141-087, D7141-103, D7141-104, D40ff-002, D40ff-003,
   D40ff-004, D40ff-009, D717a-012, D65ce-019, D65ce-020, D65ce-021, D65ce-022,
   D65ce-023, D65ce-038, D65ce-050, D2882-039, D2882-044, Df9cf-019, Df9cf-029,
-  Df9cf-046, [RFC-0007](rfcs/0007-agent-attestation.md)).
+  Df9cf-046, D0ea4-001, [RFC-0007](rfcs/0007-agent-attestation.md)).
 - **P19 Apply the latest governing instruction.** An accepted recommendation is
   a decision. Honor the original proposal, exceptions and corrections. Separate
   adoption from execution authority. When decisions, requirements or principles

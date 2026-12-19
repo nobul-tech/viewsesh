@@ -88,7 +88,7 @@ The RFCs specify tests and recovery for the document cases.
   covers assignment, verification and handback.
 - [RFC-0007](../../rfcs/0007-agent-attestation.md#confirming-the-body)
   covers squash checks and recovery.
-- [Proposed RFC-0016](../../rfcs/0016-change-delivery-lifecycle.md#definition-of-done)
+- [RFC-0016](../../rfcs/0016-change-delivery-lifecycle.md#definition-of-done)
   covers delivery. Track acceptance, implementation and proof separately.
 
 Preserve the original [map cells](../engineering/357-baseline.md#reading-the-extended-maps)
@@ -109,13 +109,17 @@ At #384, 28 of 38 delivery rows lacked a feature. RFC-0016 v1.4
 withdraws REQ-DLV-052 under D65ce-048, leaving 27. It adds REQ-DLV-053
 to 056, 063, 064, 076, 081 and 082. REQ-DLV-053 specifies a new weekly
 queue report. The withdrawn due-date proposal has no successor.
-Of 46 proposed rows, 36 now await mapping at acceptance. The ten
-already mapped rows retain their separate parser, preflight and
-edit-mode evidence.
+Under D0ea4-001 session commander 560b accepted v1.4 on 19 December
+2026 at 16:11 UTC. All 46 active rows are registered. The 36 newly
+mapped rows in F-DLV-005, 020, 030, 040, 050, 054, 060, 070 and 080
+remain unproved. The other ten retain separate parser, preflight and
+edit-mode evidence. Apply the current feature list to the dated
+RFC-0016 proposal groups. Acceptance leaves rollout, the initial
+operational audit and paid activation outstanding.
 
 | 65ce-12 owner | Verified contribution | Disposition and next action |
 | --- | --- | --- |
-| 1, RFCs | #255 (`22a4c63e`) delivered v1.2 and sibling amendments. The local `8fc91c46` includes later compliance fixes than remote `039dd581`. | Keep both refs under D2882-006. Compare every unique change against its receiving revision before considering retirement. #236 retains the acceptance check. |
+| 1, RFCs | #255 (`22a4c63e`) delivered v1.2 and sibling amendments. The local `8fc91c46` includes later compliance fixes than remote `039dd581`. | Keep both refs under D2882-006. Compare every unique change against its receiving revision before considering retirement. D0ea4-001 resolves the #236 acceptance check. |
 | 2, parser | #341 (`ccad3541`) recovered `45d0015a` with corrections. #347 (`90fb54c3`) specified the title distinction. | Retain passing F-DLV-001, 003 and 010 for their tested scope. F-DLV-015 awaits the edit command and native proof under #314. #340 covers a misleading diagnostic. |
 | 3, dependencies | `9501702c` and `d185d2f8` contain tests. `aed29f1c` checks the actual merged flag. | Preserve the unmerged work. Under #200 the CI owner must exercise open, closed-unmerged, missing and inaccessible prerequisites and verify no merge, then retest with a merged dependency. |
 | 4, advisory review | Remote `388d2a7b` and local `03459533` retain the workflow and reporting corrections. | Keep both. #318 covers the model variable and cost example. Phase 4 owns policy under #343 and workflow checks under #313. #319 requires separate approval and live proof. |
@@ -158,8 +162,8 @@ until its particular condition has merged evidence.
    Adding F-GOV-001 brings the ledger to 34 passing and 114 failing.
    Keep it failing until the checker and its independent proof land
    in [#357][357].
-2. The change delivery owner takes the [actions][actions] into Proposed
-   RFC-0016 under #200. Verify each relationship, surviving clause,
+2. The delivery owner follows the [actions][actions] under RFC-0016
+   and #200. Verify each relationship, surviving clause,
    branch and dependency before changing its status. Coordinate the exact
    action IDs with the affected owners, including shared artifacts,
    active work and generated copies. Keep verified and planned steps
@@ -173,14 +177,12 @@ until its particular condition has merged evidence.
    directions. Carry unproved work in failing features and issues.
 4. The evaluation owner defines how to classify evidence and compare
    work regardless of authorship in #344. Measure cost, rework and
-   effectiveness before simplifying governance. Under #172, define the
-   independent auditor’s role, scope, timing and evidence before checking
-   passing features where they run. Keep F-HRN-238 passing pending that
-   audit (D65ce-044).
-5. Under #200 and #236, reconcile RFC-0016’s proposal, incorporating the
-   outstanding maintenance, environment, gate and verification clauses.
-   Keep #200 waiting on #172. Check v1.4 against the adopted decisions
-   before acceptance. Preserve both copies of the older RFC-0016 branch
+   effectiveness before simplifying governance. Under #172, apply the
+   independent auditor’s role and evidence criteria. Keep F-HRN-238
+   passing pending that audit (D65ce-044).
+5. Under #200, verify each remaining delivery implementation before
+   claiming it. RFC-0016 v1.4 resolves the specification review under
+   #236. Preserve both copies of the older RFC-0016 branch
    until transfer of the full work is verified under D2882-006.
 6. Under #343, specify shared API policy, skill adoption by reference and
    spending controls. #318 covers model and estimate wording. #313 needs
@@ -377,7 +379,7 @@ lockfile before crediting the gate evidence in #376.
 Mission 65ce-12-4’s unmerged `388d2a7b` holds the advisory workflow,
 runner, named REQ-DLV-070 to 075 tests and Anthropic skill evaluation.
 Preserve that work. Reconcile its opt-in switch, separate authorization
-job and configurable model with Proposed RFC-0016 under #236 and #318.
+job and configurable model with RFC-0016 v1.4 under #318.
 Recheck the skill against D2882-010 under #343. The tests on that branch
 leave trusted execution unproved (#319).
 

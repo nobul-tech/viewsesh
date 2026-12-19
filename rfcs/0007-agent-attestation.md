@@ -105,26 +105,23 @@ Versions:
 
 ## Summary
 
-This RFC defines three Git trailers for every agent commit.
-`Assisted-by` uses the Linux kernel’s format for interoperability.
-`Agent-Session` identifies the session. The versioned, extensible
-`Agent-Attestation` records the harness, model, settings such as effort,
-environment and OS. The planned `commit-msg` hook (#161) will use harness
-signals and mark values declared by the agent alone. People sign off
-under their own address with `Signed-off-by`. Allow-listed bots need
-neither. Agent PRs name prerequisites and the filing agent’s full
-session ID. Merge by squash through CLI `attest squash-body`, GitHub
-web’s `COMMIT_MESSAGES` default or `.github/workflows/merge.yml`.
-Post-merge CI checks the squash on `main`. A later product RFC will
-specify how viewsesh links commits to sessions through these trailers.
+Record agent work with three Git trailers, `Assisted-by`,
+`Agent-Session` and `Agent-Attestation`. Keep the source attestations
+through squash and check the resulting commit on `main`.
+
+The [trailer format](#trailers) distinguishes observed values from
+agent declarations. The `commit-msg` hook is planned under #161.
+People sign off under their own address. Allow-listed bots are exempt.
+The [PR metadata](#pull-request-provenance-metadata) identifies
+prerequisites and the filing agent. For the three merge paths, see
+[Squash merges](#squash-merges).
 
 ## Motivation
 
-[D7141-031](../docs/decisions.md), from the commander's turn 6 answer:
-agent commits use `info@nobul.tech` (D7141-022), the agent identity below,
-and "include the harness and model in provenance, and ... settings such as
-thinking effort level", standardized "across all models, harnesses and
-environments (cloud, local, operating system)". Before this RFC, agent
+Under [D7141-031](../docs/decisions.md), agents commit with
+`info@nobul.tech` (D7141-022). Record harness, model, known settings
+and execution environment consistently across platforms (S1).
+Before this RFC, agent
 commits carried only `Agent-Session` (kept by D7141-033) and
 `Co-Authored-By`. Neither named the model, harness version or where
 the agent ran.
@@ -312,9 +309,8 @@ Keep an independent record of each step (Df9cf-024, D2882-018, S1).
 
 ### Squash merges
 
-This RFC and RFC-0008 govern merges and PR bodies pending acceptance
-of Proposed RFC-0016. Its [merge rules](0016-change-delivery-lifecycle.md#merging)
-cover timing and paths (REQ-DLV-030 to 032), and its
+[RFC-0016](0016-change-delivery-lifecycle.md#merging) governs merge
+timing and paths (REQ-DLV-030 to 032, D0ea4-001). Its
 [PR contract](0016-change-delivery-lifecycle.md#pull-request-contract)
 covers the body. This section defines the squash commit for each path
 and the `attest` commands that build and check it.
@@ -368,7 +364,7 @@ agent commit, here and in REQ-HRN-105, is a commit that carries
 2. `gh pr merge` takes those three values, so GitHub sets the author the
    tool chose, not the merging account's default email, and refuses the
    merge if the branch moved after the body was built: `--match-head-commit`
-   takes the `head` line, as RFC-0016 REQ-DLV-032 (Proposed) asks of the CLI path,
+   takes the `head` line, as RFC-0016 REQ-DLV-032 requires,
    so a push after review cannot merge unreviewed. For a pull request
    with any agent commit, `<author-email>` is `<a>` (`jose@nobul.tech`).
 3. `check-commit` checks the commit the merge adds to `main`
@@ -790,6 +786,6 @@ value and unavailable field under REQ-HRN-018 to 022 and REQ-HRN-024.
 
 ## Sources
 
-- S1: `docs/decisions.md` at `275a7ba8`, D7141-103, D40ff-009,
+- S1: `docs/decisions.md` at `275a7ba8`, D7141-031, D7141-103, D40ff-009,
   D717a-012, D65ce-051, D65ce-068 and Df9cf-024.
 - S2: `docs/progress.md` at `275a7ba8`, Renderer merge recovery.

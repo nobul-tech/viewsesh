@@ -8,6 +8,8 @@
 
 Versions:
 
+- v1.3 (2026-12-19, mission 560b-4-engineering-delivery) updates the
+  RFC-0016 reference after acceptance (D0ea4-001).
 - v1.2 (2026-12-19, mission 560b-3-specification-governance) incorporates
   the amendments from RFC-0008, 0013 and 0015 (#195). Adds the v0.0
   replacement, impact and verification contract (#357), REQ-GOV-001 to 015.
@@ -245,7 +247,7 @@ Explain inapplicable branches. For missing links record gap, owner,
 issue and repair. Recheck both directions. Verify replacement and
 consumer migration before deleting a protection. Send action IDs and
 evidence to the owner of
-[Proposed RFC-0016](0016-change-delivery-lifecycle.md#decision-rollout)
+[RFC-0016](0016-change-delivery-lifecycle.md#decision-rollout)
 (D2882-020, Df9cf-046, Df9cf-050, Df9cf-061).
 
 ### Evidence model

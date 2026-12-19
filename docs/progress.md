@@ -27,17 +27,16 @@ The full entry is in `docs/progress.md` if the startup summary cuts it.
   - Verified [the source attestations](#renderer-merge-recovery) for
     session 65ce’s renderer work after a title-only squash.
   - Recorded the [delivery cases](plans/357-rfc-consolidation.md#phase-3-acceptance-cases)
-    and revised RFC-0007, RFC-0015 and Proposed RFC-0016. The
-    [results](plans/357-rfc-consolidation.md#phase-3-results-and-ownership)
+    and revised RFC-0007 and RFC-0015. The session commander accepted
+    RFC-0016 v1.4 under D0ea4-001 for [#236](https://github.com/nobul-tech/viewsesh/issues/236).
+    The [results](plans/357-rfc-consolidation.md#phase-3-results-and-ownership)
     identify the three replacement requirements and remaining proof.
 - **Next:**
   - [#172](https://github.com/nobul-tech/viewsesh/issues/172) covers
-    the independent auditor’s role, tooling and first checks of passing
+    independent auditor tooling and first checks of passing
     features in their operating environments.
   - [#200](https://github.com/nobul-tech/viewsesh/issues/200) tracks
     change delivery, including the PR hook, merge checks and maintenance.
-    [#236](https://github.com/nobul-tech/viewsesh/issues/236) tracks
-    the RFC-0016 v1.4 acceptance decision after the auditor review.
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) needs
     repairs to missing links and a checked index. F-GOV-001 remains
     `failing` pending implementation and independent proof.
