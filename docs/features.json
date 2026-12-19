@@ -3,6 +3,13 @@
   "note": "Status changes to passing only when every listed test passes. Source of requirements: rfcs/.",
   "features": [
     {
+      "id": "F-RDR-001",
+      "title": "Local RFC reader with a compact header and byte-exact body, header and full views",
+      "requirements": ["REQ-RDR-001", "REQ-RDR-002", "REQ-RDR-003", "REQ-RDR-004", "REQ-RDR-005"],
+      "status": "passing",
+      "tests": ["tools/trace/test/rfc-reader.test.ts", "tools/trace/test/rfc-pipe.test.ts"]
+    },
+    {
       "id": "F-HCD-001",
       "title": "Codex evaluation registration, local opt-in selection and generated artifact column",
       "requirements": ["REQ-HCD-001", "REQ-HCD-002", "REQ-HCD-003"],

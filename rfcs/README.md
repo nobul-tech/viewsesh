@@ -3,6 +3,11 @@
 Index of viewsesh design proposals. Process: [RFC-0000](0000-rfc-process.md).
 Template: [TEMPLATE.md](TEMPLATE.md).
 
+Run `npm run --silent rfc -- 8` to read RFC-0008 with a short header
+and the full text from Summary onward. Append `--header` for only the
+original header and change log. Use `--full` for the complete file
+whenever a full read is required.
+
 | RFC | Title | Status |
 | --- | ----- | ------ |
 | [0000](0000-rfc-process.md) | RFC-lite process | Accepted |
@@ -25,6 +30,7 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 | [0017](0017-harness-engineering.md) | Harness engineering template and boundary | Proposed |
 | [0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted |
 | [0023](0023-harness-codex.md) | Codex harness | Proposed |
+| [0036](0036-rfc-reader.md) | Reading RFCs without the change log | Proposed |
 
 ## Requirement ID ranges
 
@@ -93,3 +99,4 @@ the mission it names:
 | `REQ-HAG-001` and up | 0020 (Antigravity harness; the area is declared there) |
 | `REQ-DEV-001` and up | 0021 (developer experience, development builds and releases; the area is declared there) |
 | `REQ-HCD-001` and up | 0023 (Codex development harness, D2882-001) |
+| `REQ-RDR-001` and up | 0036 (local RFC reader) |

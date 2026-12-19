@@ -564,3 +564,14 @@ Codex joins the development harnesses under the key `codex`. A local fixture
 sends fixed responses to the installed CLI. This lets contributors check
 instruction delivery, child results and isolation without signing in or paying
 for inference. Desktop and hosted behaviour need separate proof.
+
+## RFC-0036: Reading RFCs without the change log
+
+Status: Proposed | Version: v1.0 | Size: 3623 chars | Open questions: none
+
+Requirements: REQ-RDR-001 to 005
+
+Links out: none | Linked by: none
+
+Read an RFC with a short header and the original text from Summary onward.
+Retrieve the original header or the complete file on demand.

@@ -29,6 +29,7 @@ Generated from `rfcs/` and repository test files.
 | [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 12 | 8 | 4 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted | 24 | 0 | 24 |
 | [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 26 | 26 | 0 |
+| [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 5 | 5 | 0 |
 
 ## Tested requirements
 
@@ -527,6 +528,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-PTH-021 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-022 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-023 | 0013 | `packages/core/test/paths.test.ts` |
+| REQ-RDR-001 | 0036 | `tools/trace/test/rfc-reader.test.ts` |
+| REQ-RDR-002 | 0036 | `tools/trace/test/rfc-reader.test.ts` |
+| REQ-RDR-003 | 0036 | `tools/trace/test/rfc-reader.test.ts` |
+| REQ-RDR-004 | 0036 | `tools/trace/test/rfc-reader.test.ts` |
+| REQ-RDR-005 | 0036 | `tools/trace/test/rfc-pipe.test.ts` |
 | REQ-SEC-001 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-002 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-003 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
