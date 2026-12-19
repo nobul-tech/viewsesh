@@ -7,9 +7,10 @@ order and timing.
 ## 2026-12-19: session 01a28baf (Codex, 0471)
 
 - **Done:**
-  - Added the [RFC reader](../rfcs/0036-rfc-reader.md) and tests for
-    compact headers, unchanged bodies and options to retrieve the original
-    header or full file.
+  - [#360](https://github.com/nobul-tech/viewsesh/pull/360)
+    (squash SHA once merged) adds the [RFC reader](../rfcs/0036-rfc-reader.md)
+    and tests for compact headers, unchanged bodies and options to retrieve
+    the original header or full file.
 - **Next:** None.
 - **Blocked:** None.
 
