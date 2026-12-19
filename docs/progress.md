@@ -26,11 +26,11 @@ The full entry is in `docs/progress.md` if the startup summary cuts it.
     trace replacements to affected artifacts.
   - Verified [the source attestations](#renderer-merge-recovery) for
     session 65ce’s renderer work after a title-only squash.
-  - Recorded the [delivery cases](plans/357-rfc-consolidation.md#phase-3-acceptance-cases)
-    and revised RFC-0007 and RFC-0015. The session commander accepted
-    RFC-0016 v1.4 under D0ea4-001 for [#236](https://github.com/nobul-tech/viewsesh/issues/236).
-    The [results](plans/357-rfc-consolidation.md#phase-3-results-and-ownership)
-    identify the three replacement requirements and remaining proof.
+  - [#389](https://github.com/nobul-tech/viewsesh/pull/389)
+    (squash SHA once merged) records acceptance of RFC-0016 v1.4
+    (D0ea4-001) and revises RFC-0007 and RFC-0015. The
+    [delivery plan](plans/357-rfc-consolidation.md#phase-3-results-and-ownership)
+    traces the three replacements and remaining proof.
 - **Next:**
   - [#172](https://github.com/nobul-tech/viewsesh/issues/172) covers
     independent auditor tooling and first checks of passing
