@@ -650,39 +650,39 @@
     "gh": {
       "platforms": {
         "darwin-arm64": {
-          "path": "gh_2.106.0_macOS_arm64/bin/gh",
+          "path": "gh_2.108.0_macOS_arm64/bin/gh",
           "pathTemplate": "gh_{version}_macOS_arm64/bin/gh",
-          "sha256": "22b2b723dfbc69b6022b1b08604ff51c0db5aa8b6774b4ced1a47b8413a995d6",
-          "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_macOS_arm64.zip"
+          "sha256": "1d64e18a3b08c9c22109179b4c7e71efee59851afdcf36a67f0dbedbb77dc509",
+          "url": "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_macOS_arm64.zip"
         },
         "linux-arm64": {
-          "path": "gh_2.106.0_linux_arm64/bin/gh",
+          "path": "gh_2.108.0_linux_arm64/bin/gh",
           "pathTemplate": "gh_{version}_linux_arm64/bin/gh",
-          "sha256": "5e8a0c51e1a8345f36bd0b8bb88604b6a5388df16f3ab3e3b9b6d794fa223a67",
-          "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_arm64.tar.gz"
+          "sha256": "46bb1b078dc84ce817b6a14dc1eeb3e1d7c7e6c16f61a84b73ed8a2f4466df02",
+          "url": "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_arm64.tar.gz"
         },
         "linux-x64": {
-          "path": "gh_2.106.0_linux_amd64/bin/gh",
+          "path": "gh_2.108.0_linux_amd64/bin/gh",
           "pathTemplate": "gh_{version}_linux_amd64/bin/gh",
-          "sha256": "a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033",
-          "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_amd64.tar.gz"
+          "sha256": "09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e",
+          "url": "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz"
         },
         "win32-arm64": {
           "path": "bin/gh.exe",
           "pathTemplate": "bin/gh.exe",
-          "sha256": "6099b15d88eb96b7955050e84bd002432f9572857402d7f342c87cfaeaa83082",
-          "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_arm64.zip"
+          "sha256": "b5c83ab9c836e89ebbe779902495565903b9eddf98688c7bf4af8898693c087e",
+          "url": "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_windows_arm64.zip"
         },
         "win32-x64": {
           "path": "bin/gh.exe",
           "pathTemplate": "bin/gh.exe",
-          "sha256": "d406f442ca0baa3d3e9c695e9cded1aa48e67dad3294b8947e5ab84f980b4844",
-          "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_amd64.zip"
+          "sha256": "fbf16c540c4c167fd0b55da15e52cd62ee47a36bdb54e3092583699eff301ef7",
+          "url": "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_windows_amd64.zip"
         }
       },
       "record": "docs/engineering/tool-evaluations/gh.md",
       "repo": "cli/cli",
-      "version": "2.106.0"
+      "version": "2.108.0"
     },
     "gitleaks": {
       "platforms": {
