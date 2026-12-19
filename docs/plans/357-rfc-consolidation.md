@@ -7,6 +7,9 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.2 (2026-12-19, mission 560b-4-engineering-delivery) adds the
+[delivery cases](#phase-3-acceptance-cases) for #200, #236 and #342.
+
 v1.1 (2026-12-19, mission 560b-3-specification-governance) extends the
 four maps from [#384](https://github.com/nobul-tech/viewsesh/pull/384)
 (`b3f705b9`) with the [source records][records], the
@@ -60,6 +63,22 @@ implementation tests.
 | REQ-BLD-037 to 042 | Reject dangling, duplicate and out-of-range IDs. List untested Accepted rows. Fail missing tests on Implemented RFCs or passing features. | The [trace tests](../../tools/trace/test/trace.test.ts) pass. RFC-0000 still says every untested Accepted row fails. |
 | REQ-BLD-138, 139 and 201 | Require proof of both kinds for a property tested in its real environment. | The [feature tests](../../tools/features/test/features-check.test.ts) reject missing kinds. They skip superseded rows, leaving stale membership to a separate check. |
 | REQ-HEN-002 and 008 to 010 | Keep a release review alongside a named test and hold Proposed work outside Accepted coverage. | The [recovered checker](#phase-7-coverage-proposal-for-v01) rejected both a review for a Proposed requirement and a release gate beside a test. [#273][273] covers enrollment before v0.1. |
+
+### Phase 3 acceptance cases
+
+Inspect the obligations and test plans against the following cases.
+The observations refer to `275a7ba8`, before the amendments. These are
+document checks. Execution and proof have separate owners.
+
+| Case | Expected result | Gap at the base |
+| --- | --- | --- |
+| REQ-PRC-018, 020, 103 | Keep active worktrees, preserve the full reading selection and move only the offline counts to engineering-status. | All three rows still contain the earlier rules. RFC-0015 v1.8 explains the corrections in prose. |
+| REQ-PRC-009, 013, 014, 017, 023 | An interrupted parent checks every child and the actual outputs, then restores ownership through independent review, CI, squash and any failed platform job. | The handback row addresses vague returns. It lacks the interrupted roster and missing-proof cases of #342. |
+| REQ-DLV-005, 013, 015, 020 to 023, 030 | Distinguish creation, omission, blank titles and failed checks. Stop on an unmerged prerequisite. Require separate proof of native reach and denial. | #347 specifies titles. #314 still lacks edit-mode proof. #310 needs distinct Antigravity cases. |
+| REQ-DLV-041, 051, 052, 060 to 062, 080 | Require verified archival, apply the two additional done tests only to classification, assign rollout by artifact and keep deadlines for gates and security. | The proposal rejects ancestry evidence outright, still requires ordinary dates and lacks the environment evidence and auditor steps in #236. |
+| REQ-DLV-070 to 075 | Keep paid calls inactive without authority. Reject forks before privileged work and skip on missing prices. | The proposal omits the read-only authorization job and still suggests a hard monthly ceiling. |
+| REQ-HRN-023, 102, 105 | After a clean PR with a title-only squash, compare all distinct source attestations and recover without rewriting history. | #388 restored #304’s source evidence. #385 still needs the native mobile comparison and loss-point investigation. |
+| REQ-BLD-128, 210 to 219 | A read-only token preserves the report with no comment attempt. Stop an unverified protected run before tests start. | #387 needs the same-repository case. #333 covers leak detection and #339 explicit macOS runs. #244 and #329 remain open. |
 
 ### Governance and delivery, v0.0
 
