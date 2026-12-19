@@ -8,6 +8,11 @@
 
 Versions:
 
+- v1.24 (2026-12-19, mission 6105-5-author-guidance) updates RFC writing
+  guidance for the process consolidation (#195, reported by 65ce-29-A)
+  and full and partial supersession (#357). It corrects the example of
+  an unversioned RFC. Accepted requirement rows stay unchanged.
+
 - v1.23 (2026-12-19, mission 560b-1-phase-one-baseline) temporarily raises
   the `session-commander` profile budget from 270,000 to 405,000 characters
   (Df9cf-051). Reading selections and requirement rows stay unchanged.
@@ -781,19 +786,19 @@ names, so an RFC that lands reaches the agents who work under it.
 | Build, release and CI | `build.md` | root configuration, `.github/`, `tools/` except the harness tools | RFC-0008 |
 | Agent harness | `harness.md` | `agents/`, `.claude/`, `.cursor/`, `.agents/`, `tools/agent-*`, `tools/md-lint`, `tools/harness-eval` | RFC-0005, RFC-0007, RFC-0014, [RFC-0015](0015-agentic-development.md) |
 | Fixtures and tests | `tests.md` | `fixtures/`, every `test/` directory | RFC-0005 REQ-HRN-029 to 040; RFC-0008 REQ-BLD-029 to 043, 045 to 049, 076 to 081, 128 |
-| RFC writing | `rfcs.md` (REQ-HRN-261) | `rfcs/**`, which holds no code | RFC-0000; RFC-0008 "Amendments to RFC-0000"; this RFC, "RFC summary" |
+| RFC writing | `rfcs.md` (REQ-HRN-261) | `rfcs/**`, which holds no code | [RFC-0000](0000-rfc-process.md) for the process, [supersession](0000-rfc-process.md#design) and [proof tags](0000-rfc-process.md#proof-tags), [ID ranges](README.md#requirement-id-ranges), [RFC-0008 trace checks](0008-repository-build-release.md#traceability), [RFC-0021 sources](0021-developer-experience-and-releases.md#sources-standard) and [RFC summary](#rfc-summary) |
 
 The `rfcs` rule serves RFC writers, who need the process, the ID ranges
 and the decisions every RFC must meet (P12) more than any one area's
 invariants. Its `read-first` names RFC-0000, `rfcs/TEMPLATE.md`,
 `rfcs/README.md`, `docs/engineering/rfc-summary.md` and
 `docs/decisions.md`. Its decisions are D7141-003, 041, 056, 071, 086, 125,
-151, D65ce-039 and D65ce-060 to 064. Its principles are P12, P17, P19
-and P20. The rule carries these invariants.
+151, D65ce-039, D65ce-060 to 064, D2432-001 and D2432-002 (S1).
+Its principles are P12, P17, P19 and P20. The rule carries these invariants.
 
 | ID | Invariant | Check |
 | ---- | ----------- | ------- |
-| RFC-1 | A changed requirement of an Accepted RFC takes a new ID, and the old row starts `Superseded by` with the new ID (D7141-041). Adding only `[environment]` beside the existing proof tag preserves the ID. List each such retag in the version entry (D65ce-064). | `review` |
+| RFC-1 | A changed requirement of an Accepted RFC takes a new ID. Start the old requirement cell with `Superseded by` and all direct successor IDs (D7141-041). Adding only `[environment]` beside the existing proof tag preserves the ID. List each such retag in the version entry (D65ce-064). | `review` |
 | RFC-2 | Each new ID lies in the range `rfcs/README.md` reserves for its RFC | REQ-BLD-039 |
 | RFC-3 | Each ID is defined in one requirement table | REQ-BLD-038 |
 | RFC-4 | The RFC keeps the parts its summary entry needs ("RFC summary") | REQ-HRN-259 |
@@ -1116,13 +1121,14 @@ RFC of the index:
 - the RFCs it links and the RFCs that link it;
 - its size in characters, so a reader can plan a full read.
 
-An entry needs from its RFC (REQ-HRN-259) a first line
-`# RFC-<NNNN>: <title>`, a `- Status:` line and a `## Summary` section
-with a first paragraph. The rest may be absent: an RFC with no
-`- v<major>.<minor>` item under a line that starts `Versions` shows
-"unversioned" (RFC-0000), and one with no list item under
-`## Unresolved questions` shows none. Requirement IDs come from the first
-column of its requirement tables, as `npm run trace` reads them (RFC-0008
+Each RFC needs `# RFC-<NNNN>: <title>` on its first line, a `- Status:`
+line and a lead paragraph under `## Summary` (REQ-HRN-259). The generator
+uses the first `- v<major>.<minor>` item between a line starting with
+`Versions` and the next level-two heading. It shows `unversioned` if it
+finds none. Under `## Unresolved questions`, it skips list items that say
+`None` or `None.` in any case and reports `none` if no items remain (S2).
+Like `npm run trace`, it reads requirement IDs from the first column of
+requirement tables ([RFC-0008](0008-repository-build-release.md#traceability)
 REQ-BLD-037).
 
 The caps (REQ-HRN-260) keep it a summary: 3,500 characters an entry and
@@ -1809,11 +1815,13 @@ or in its own change with the review that file requires:
   in this pull request.
 - `docs/features.json`: features for REQ-HRN-046 to 069, `failing` until
   their tests pass.
-- `rfcs/AGENTS.md`: also point to RFC-0008's amendments of RFC-0000
-  (research 7141-71, section 3).
 - [Agentic development](../docs/engineering/agentic-development.md): the
   backlog's "Agent Skills" row moves to the catalog under REQ-HRN-058;
   section E gains rows for the `test-first` hook and `lint:instructions`.
+
+The [RFC directory guide](AGENTS.md) reaches the full process through
+[RFC-0000](0000-rfc-process.md). Consolidating the amendments there
+resolves the gap noted in research 7141-71, section 3 (S3).
 
 Made with v1.7, in the same pull request: decisions D7141-151 and 152,
 principles v1.33 (P14, P16), `docs/design-principles-history.md`, the
@@ -2257,3 +2265,11 @@ fulfils is proved by its behavioural cases.
   (documented;
   [mission 7141-14](../docs/research/7141-14-cursor-mech-mechanisms.md),
   section 2).
+
+## Sources
+
+| ID | Repository file | Revision |
+| --- | --- | --- |
+| S1 | `docs/decisions.md` | `c53166dc` |
+| S2 | `tools/agent-sync/src/sync.ts`, `generateRfcSummary` | `c53166dc` |
+| S3 | `docs/research/7141-71-agent-harness.md`, [section 3](../docs/research/7141-71-agent-harness.md#3-what-exists-and-what-is-missing) | `c53166dc` |

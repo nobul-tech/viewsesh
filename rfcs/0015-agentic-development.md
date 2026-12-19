@@ -9,6 +9,12 @@
 
 Versions:
 
+- v1.8 (2026-12-19, mission 6105-4-former-amendments) points to RFC-0000
+  for the consolidated process and to the RFC index for `PRC` allocations
+  (#195). Clarifies the review cap, RFC-0016's proposal status and pending
+  amendments to REQ-PRC-018, 020 and 103. Separates the answered parser
+  question from the two open questions. All requirement rows stay intact.
+
 - v1.7 (2026-12-16, mission 2882-111-pr-title-contract) links
   the repair for a failed title or body check to RFC-0016 (D2882-044).
 
@@ -114,21 +120,13 @@ Versions:
 
 ## Summary
 
-This RFC formalizes viewsesh's binding agentic engineering workflow as
-testable EARS requirements under the new `PRC` requirement area (amending
-[RFC-0000](0000-rfc-process.md)'s area list). It replaces the informal
-authority of
-[agentic development](../docs/engineering/agentic-development.md), which
-becomes non-authoritative reference material (D40ff-006). It covers pull
-request provenance and metadata, risk tiers with raised soft size
-thresholds, independent review and compliance verification gates,
-actionable failure conditions, oracle discipline, delegation, worktree
-isolation, progress logging, session handoff and the work queue of GitHub
-issues, while linking to
-[RFC-0005](0005-agent-harness.md), [RFC-0007](0007-agent-attestation.md),
-[RFC-0008](0008-repository-build-release.md) and
-[RFC-0014](0014-harness-evaluation.md) for harness, attestation, CI and
-evaluation mechanics.
+This RFC sets the engineering process for agents working on viewsesh.
+It covers pull request provenance, metadata and size thresholds by risk
+tier, independent reviews, compliance checks, failure actions, test
+oracles, delegation, worktree isolation, progress, handoffs and the
+GitHub issue queue.
+[Agentic development](../docs/engineering/agentic-development.md)
+provides background (D40ff-006).
 
 ## Motivation
 
@@ -187,10 +185,8 @@ This RFC also builds on earlier settled decisions in
 
 ## Requirements
 
-This RFC declares requirement area `PRC` (agentic development process),
-with IDs `REQ-PRC-001` and up
-([reserved ranges](README.md#requirement-id-ranges)). EARS patterns follow
-[RFC-0000](0000-rfc-process.md#requirements).
+The `PRC` requirements follow
+[RFC-0000's EARS patterns](0000-rfc-process.md#requirements).
 
 Terms used below:
 
@@ -297,10 +293,9 @@ Design, "Work queue".
 
 ### Amendments to RFC-0000
 
-[RFC-0000](0000-rfc-process.md) is Accepted (D7141-076), so by its own
-rule it changes through a new RFC. With this RFC accepted (D717a-011),
-`PRC` (agentic development process) joins RFC-0000's requirement areas,
-with `REQ-PRC-001` and up reserved in [rfcs/README.md](README.md).
+This RFC introduced `PRC` on acceptance (D717a-011). See
+[RFC-0000](0000-rfc-process.md#requirements) (D7141-076) for the ID rules
+and the [RFC index](README.md#requirement-id-ranges) for allocations (S1).
 
 ### Boundaries with other RFCs
 
@@ -309,13 +304,13 @@ home (P17):
 
 | Document | Owns |
 | --- | --- |
-| [RFC-0000](0000-rfc-process.md) + [RFC-0008](0008-repository-build-release.md) ("Amendments to RFC-0000") | RFC lifecycle, EARS patterns, acceptance rules and traceability rules |
+| [RFC-0000](0000-rfc-process.md) | RFC lifecycle, acceptance, amendments, EARS patterns, proof tags and traceability |
 | [RFC-0005](0005-agent-harness.md) | Harness artifacts (`AGENTS.md`, `CLAUDE.md`, `agents/`), area rules, context profiles, hooks, saved prompts (`doc-reviewer`, `code-reviewer`, `compliance-verifier`, `rfc-writer`), `lint:md`, `lint:dupes`, `lint:instructions`, REQ-HRN-016 doc-review CI check |
 | [RFC-0007](0007-agent-attestation.md) | Commit and squash trailers (`Assisted-by`, `Agent-Session`, `Agent-Attestation`, `Signed-off-by`), DCO rules, `attest squash-body`, `attest check-commit` and multi-paragraph squash verification |
 | [RFC-0008](0008-repository-build-release.md) | Repository layout, workspaces, toolchain pins, CI workflows (`ci.yml`, `pr.yml`, `platforms.yml`, `merge.yml`, `gates.yml`), `red-first`, `test-integrity`, `features-diff`, `mutation`, `dependency-gate`, rulesets and releases |
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
-| This RFC (`RFC-0015`) | Binding engineering workflow rules: PR provenance and metadata requirements (REQ-PRC-001 to 005, frozen rows; RFC-0007 REQ-HRN-104 holds the grammar of the `Depends on:` and `Agent-Session:` fields and RFC-0016 the body's headings and sections), risk tiers and PR size guidelines, review and compliance verification gates, actionable failure conditions, oracle discipline, delegation and parallel file ownership, progress logging, handoffs and the work queue of GitHub issues |
-| [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle: the pull request body's headings and sections ([pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract)), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle (superseding REQ-PRC-018 once accepted), scheduled maintenance, decision rollout, gate modes and the automated API review |
+| This RFC (`RFC-0015`) | Binding rules for PR provenance and metadata (REQ-PRC-001 to 005), risk tiers and PR size, review and compliance gates, failure actions, test oracles, delegation and parallel file ownership, progress logging, handoffs and the GitHub issue queue |
+| [RFC-0016](0016-change-delivery-lifecycle.md) (Proposed) | Proposed change delivery lifecycle, including the [pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle, scheduled maintenance, decision rollout, gate modes and the automated API review |
 | [agentic-development.md](../docs/engineering/agentic-development.md) | Non-authoritative reference material: suggestions, rationale, candidate tools and backlog ideas (D40ff-006) |
 
 ### Pull request metadata and bot exemptions
@@ -327,11 +322,10 @@ dependencies and the exact session transcript that produced it
 contract scripts `npm run ci:pr-metadata` and `npm run ci:pr-size`
 (REQ-BLD-030), so editing a PR body re-triggers them immediately.
 
-[RFC-0016, "Pull request contract"](0016-change-delivery-lifecycle.md#pull-request-contract)
-holds the body's headings and sections these checks read (REQ-PRC-003,
-REQ-PRC-005): what each section holds, the review verdict lines, the
-template and the order of reviews, pre-flight and opening. REQ-PRC-001 to
-005 stay as frozen rows (D7141-041).
+The [PR contract](0016-change-delivery-lifecycle.md#pull-request-contract)
+in Proposed RFC-0016 (S2) describes the section headings, verdict lines,
+template and order of reviews, pre-flight and opening. REQ-PRC-001 to
+005 remain frozen under D7141-041 (S3).
 
 - **`Depends on:` and `Agent-Session:` (REQ-PRC-001, REQ-PRC-002):** one
   grammar, RFC-0007 REQ-HRN-104 (Design,
@@ -478,7 +472,7 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
 | --- | --- | --- | --- | --- |
 | Product, tool, script or CI code (`packages/`, `apps/`, `tools/`, `.github/`, `scripts/`) | For every changed non-generated `.md` | Required when implementing or changing an RFC requirement (REQ-PRC-009) | Required (full depth on Tier 3) | Optional |
 | Harness artifacts (`agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`) | For every non-generated `.md` | Required (CI-gated by REQ-PRC-026 and REQ-PRC-120) | Required (base copy per RFC-0005 REQ-HRN-053, 068, 267) | Optional |
-| `rfcs/*.md` (new or amended RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | 1 to 2 rounds max (D7141-086) |
+| `rfcs/*.md` (new or amended RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Optional, at most two rounds per RFC (REQ-PRC-012) |
 | `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md` | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Optional |
 | Other non-generated `.md` (`docs/`, `README.md`) | Required | When governed by an RFC or decision | Exempt | Optional |
 | Allow-listed bot PR (RFC-0008 REQ-BLD-055) | Exempt for release-tool `CHANGELOG.md` only (REQ-HRN-016) | Exempt | Exempt (covered by green CI, workflow-lint and dependency-gate) | Exempt |
@@ -511,10 +505,11 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
   finding in place, leaving none deferred (D7141-049). Generated files
   (`agents:sync`, `trace`, and release-tool `CHANGELOG.md`) are exempt per
   RFC-0005 REQ-HRN-016 and D7141-081.
-- **Design review cap (REQ-PRC-012, D7141-086):** each RFC gets at most
-  two rounds of independent design review. After round 2, any remaining
-  blocking disagreement stops review loops, enters `Unresolved questions`,
-  and escalates to the commander as a session RFI with a suggested answer.
+- **Design review (REQ-PRC-012, D7141-086):** follow
+  [RFC-0000's review process](0000-rfc-process.md#writing-and-review).
+  If a blocker remains after round two, the session commander records it
+  in `Unresolved questions` and asks the commander for a ruling with a
+  suggested resolution.
 - **Merge gate and paths (REQ-PRC-013, REQ-PRC-014):** agents merge by
   squash whenever a merge makes sense once Linux CI (`ci-ok`, `pr-ok`,
   CodeQL), all required independent reviews and any prerequisite PR listed
@@ -533,9 +528,11 @@ failure condition (`If ..., then ...`, `shall fail unless`, threshold
 breach or budget breach) specifies the action to take when triggered, for
 example printing a concrete fix command, opening a tracking issue,
 proposing a budget increase, splitting a PR or escalating an RFI.
-Historical decision rows (append-only per `docs/AGENTS.md`) and frozen
-requirements in Accepted RFCs (D7141-041) remain untouched unless amended
-by a new decision or superseding requirement.
+Preserve historical decisions under [the log rules](../docs/AGENTS.md).
+For Accepted requirements, follow
+[RFC-0000's amendment rules](0000-rfc-process.md#amendments), including
+the ID exception for adding only `[environment]` under D65ce-064 (S3).
+[Proof tags](0000-rfc-process.md#proof-tags) define the tests required.
 
 For `packages/core/src/` APIs, contract-before-implementation
 (REQ-PRC-016) harmonizes with `test-first` (RFC-0005 REQ-HRN-061) and
@@ -556,27 +553,35 @@ from behavioural PRs remains reference guidance in
 
 ### Delegation, worktrees, progress and handoff
 
-- **Worktrees (REQ-PRC-018; RFC-0016 REQ-DLV-040 to 044, D65ce-031):**
-  REQ-PRC-018 binds until RFC-0016 is accepted; then REQ-DLV-040, with
-  REQ-DLV-041 to 044, supersedes it, and the acceptance pull request marks
-  the row: a done test that works with squash merges, the `.scratch/`
-  copy-out before removal, the removal steps and who may remove a
-  worktree.
-  [RFC-0016, "Worktree and branch lifecycle"](0016-change-delivery-lifecycle.md#worktree-and-branch-lifecycle)
-  holds the lifecycle.
+The RFC-0015 owner will reconcile REQ-PRC-018, 020 and 103 and their
+test plans under [RFC-0000](0000-rfc-process.md#amendments).
+Pending those amendments, the adopted decisions govern only the affected
+clauses (D2432-001). See [Work queue](#work-queue) for REQ-PRC-103.
+
+- **Worktrees (REQ-PRC-018).** D65ce-003 and D65ce-032 (S3) change the
+  session-end retention rule for completed work only. Any agent may remove
+  a finished mission's worktree once the M1 completion and archival
+  checks pass, including copying out `.scratch/` (D65ce-030, D65ce-032).
+  Retain worktrees with uncommitted tracked changes unless a decision or
+  record names a successor. Keep dedicated worktrees and branches, protect
+  the main checkout and stop and report collisions. Active worktrees stay
+  with their owners. The proposed
+  [lifecycle](0016-change-delivery-lifecycle.md#worktree-and-branch-lifecycle)
+  in RFC-0016 covers the squash-merge completion check, archival and removal.
+  On acceptance, its PR would mark REQ-PRC-018 and its test plan as
+  replaced by REQ-DLV-040 to 044 (D65ce-031).
 - **Parallel file ownership (REQ-PRC-019):** parallel missions receive
   disjoint file lists and identical interface contracts in their briefs.
   If a mission discovers a needed edit outside its ownership or a needed
   contract change, it pauses before editing the unowned file or diverging
   and reports to the delegating agent.
-- **Context reading (REQ-PRC-020, D7141-157):** delegates read in full the
-  RFCs governing their task plus `docs/decisions.md`,
-  `docs/design-principles.md` and `rfcs/README.md`, searching other RFCs
-  on demand, and transition to role-based profiles (`agents/profiles/`)
-  once RFC-0005's context profiles land on `main`. When a reading set
-  exceeds its profile budget, the delegating agent moves secondary files
-  to search, splits the mission or proposes a budget change under
-  RFC-0005.
+- **Context reading (REQ-PRC-020, D7141-157).** Use `agents/profiles/`
+  to find the governing material and search other RFCs on demand.
+  D2432-003 (S3) replaces the response to a profile budget overrun.
+  Measure the full selection, including inherited material, for planning
+  only. Keep every required selection. Report cuts and recover the text
+  in smaller ranges. If physical limits prevent full delivery, report the
+  gap and pause dependent work until the full set fits and is restored.
 - **Progress and execution plans (REQ-PRC-098, REQ-PRC-100, D7141-073):**
   the session commander updates `docs/progress.md` at the end of every
   commander prompt turn (newest entry first) in a dedicated
@@ -698,6 +703,12 @@ with its `Due:` line and overdue checks dropped (D65ce-048):
 | T8 `npm run status` | REQ-PRC-105 | v0.1 |
 | T9 trackers reviewed, not adopted | REQ-PRC-106 | v0.2 |
 
+D2432-007 (S3) moves only REQ-PRC-103's startup milestone counts from
+`session-context` to `engineering-status` (planned RFC-0034, #354).
+Local maintenance retains responsibility for the offline snapshot (#202).
+If it is missing, unreadable or older than one day, report its age or
+absence and the refresh command, then continue startup.
+
 The `gh` token carries `read:project` (D65ce-050), so a v0.2 review can
 weigh GitHub Projects without a scope change.
 
@@ -749,26 +760,26 @@ Still needed in follow-up pull requests:
 - `agents/profiles/` and [RFC-0005](0005-agent-harness.md): update
   `session-commander` and `code-reviewer` context profiles to read
   RFC-0015 in place of non-authoritative `agentic-development.md`.
-- [RFC-0008](0008-repository-build-release.md): add `PRC` to "Amendments
-  to RFC-0000" ("Areas"); add `ci:pr-metadata` and `ci:pr-size` to
-  "Script contract", the `pr-base`, `pr-metadata` and `pr-size` jobs to
-  `pr.yml` ("CI workflows", updating `pr.yml`'s trigger from
-  `pull request to main` to unfiltered `pull_request` for `pr-base`), and
-  RFC-0015 bot exemptions to "Bot pull requests" (REQ-BLD-055); update
-  REQ-BLD-070's citation from `agentic-development.md` to RFC-0015
-  REQ-PRC-006; supersede REQ-BLD-097 to permit a `.skip` under
-  `Test changes` citing an open flaky-test quarantine issue with
-  non-determinism evidence (REQ-PRC-024).
+- [RFC-0008](0008-repository-build-release.md) already specifies the
+  [metadata and size scripts](0008-repository-build-release.md#script-contract)
+  and [checks on every PR base](0008-repository-build-release.md#ci-workflows)
+  (S4). Proposed follow-ups cover the RFC-0015 exemptions in
+  [Bot pull requests](0008-repository-build-release.md#bot-pull-requests)
+  (REQ-BLD-055), a citation to REQ-PRC-006 in REQ-BLD-070 and a
+  replacement for REQ-BLD-097. The proposed replacement would allow a
+  temporary `.skip` when `Test changes` cites an open quarantine issue
+  with evidence of intermittent failure (REQ-PRC-024).
 - [RFC-0014](0014-harness-evaluation.md): register RFC-0015's
   model-judged requirements under "Model-judged requirements"
   (REQ-HRN-236).
-- [rfcs/TEMPLATE.md](TEMPLATE.md): review its line 46 link to
-  `agentic-development.md` once test-strategy references stabilize.
+- Review the [template's test plan](TEMPLATE.md#test-plan) against
+  [RFC-0000's proof tags](0000-rfc-process.md#proof-tags) when updating
+  the test strategy.
 - RFC-0016 (mission 65ce-12): its maintenance section runs REQ-PRC-102 in
   the weekly job, adds note 65ce-15's items 16 to 19 to the schedule and
   the queue-hygiene pass to the `maintainer` skill (D65ce-049).
-- [RFC-0005](0005-agent-harness.md): `session-context` gains REQ-PRC-103's
-  queue line within its 15,000-character budget (REQ-HRN-290).
+- Align [RFC-0005](0005-agent-harness.md) and the REQ-HRN-290 startup
+  report with the [milestone counts decision](#work-queue).
 - [RFC-0008](0008-repository-build-release.md): "Script contract" gains
   `status` (REQ-PRC-105, v0.1).
 - The aitools `/handoff` skill cites each open item by issue number with
@@ -884,7 +895,7 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 | Unit (`npm run status` over fixtures): features, issues per milestone and plans print; `--offline` reads the cache; an unreadable source exits non-zero naming it | REQ-PRC-105 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): an agent proposing an external tracker before v0.2 files the proposal as an issue in milestone `v0.2` and adopts nothing | REQ-PRC-106 |
 
-## Unresolved questions
+## Answered question
 
 - Should `ci:pr-metadata` (REQ-PRC-001 to 004) and `ci:doc-review`
   (RFC-0005 REQ-HRN-016, REQ-HRN-278 and REQ-PRC-026, in
@@ -897,6 +908,13 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
   parses a heading differently. Both checks already read the bot
   allow-list from `.github/bot-authors.json`, the one list RFC-0008
   REQ-BLD-055 defines.
+
+Under D65ce-020, [#341](https://github.com/nobul-tech/viewsesh/pull/341)
+landed the shared parser (S5). The metadata and doc-review checks use
+separate helpers to read the same bot list (S6, S7).
+
+## Unresolved questions
+
 - Should REQ-PRC-002 accept a top-level session ID in `Agent-Session:`
   when commits carry child delegate session IDs? Suggested answer: keep
   matching at least one commit's `Agent-Session` trailer (since viewsesh
@@ -908,3 +926,17 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
   enforce compliance verification on RFC-implementing code PRs through
   REQ-PRC-009 and code review until harness evaluations measure signal
   quality.
+
+## Sources
+
+- S1: `rfcs/README.md` at `c53166dc`, Requirement ID ranges.
+- S2: `rfcs/0016-change-delivery-lifecycle.md` at `c53166dc`, status and
+  Pull request contract.
+- S3: `docs/decisions.md` at `c53166dc`, D7141-041, D7141-076, D7141-086,
+  D717a-011, D40ff-006, D65ce-003, D65ce-020, D65ce-030 to D65ce-032,
+  D65ce-064, D2432-001, D2432-003 and D2432-007.
+- S4: `rfcs/0008-repository-build-release.md` at `c53166dc`, Script contract,
+  CI workflows and Bot pull requests.
+- S5: `tools/ci/src/pr-body.ts` at `ccad3541`, `parsePrBody`.
+- S6: `tools/ci/src/pr-metadata.ts` at `c53166dc`, `isAllowListedBot`.
+- S7: `tools/md-lint/src/pr-review-check.ts` at `c53166dc`, `findBotAuthor`.

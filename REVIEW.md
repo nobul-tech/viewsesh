@@ -116,9 +116,9 @@ Paths: `fixtures/**`, `**/test/**`
 Paths: `rfcs/**`
 
 - `RFC-1` (`review`): Give a revised Accepted requirement a new ID and start the
-  old row with Superseded by and the new ID (D7141-041). When only adding
-  [environment] beside the proof tag, keep the ID and list the retag in the
-  version entry (D65ce-064).
+  old requirement cell with Superseded by and all direct successor IDs
+  (D7141-041). When only adding [environment] beside the proof tag, keep the ID
+  and list the retag in the version entry (D65ce-064).
 - `RFC-5` (`review`): Name the mission and changes in every new RFC version
   entry while keeping earlier version entries unchanged.
 - `RFC-6` (`review`): Keep exact EARS wording in requirement rows and write all

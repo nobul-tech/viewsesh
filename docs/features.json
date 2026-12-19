@@ -3,6 +3,30 @@
   "note": "Requirements come from rfcs/. Tests list existing evidence, including partial coverage for failing groups. Passing requires the right proof for every listed requirement. See docs/engineering/357-baseline.md for the reconciliation.",
   "features": [
     {
+      "id": "F-GOV-001",
+      "title": "RFC lifecycle, full and partial replacement records and checked impact index",
+      "requirements": [
+        "REQ-GOV-001",
+        "REQ-GOV-002",
+        "REQ-GOV-003",
+        "REQ-GOV-004",
+        "REQ-GOV-005",
+        "REQ-GOV-006",
+        "REQ-GOV-007",
+        "REQ-GOV-008",
+        "REQ-GOV-009",
+        "REQ-GOV-010",
+        "REQ-GOV-011",
+        "REQ-GOV-012",
+        "REQ-GOV-013",
+        "REQ-GOV-014",
+        "REQ-GOV-015"
+      ],
+      "status": "failing",
+      "tests": [],
+      "note": "RFC-0000 v1.2 defines the v0.0 contract. The #357 source records and manual reviews leave the checker, generation, adverse cases and independent proof outstanding."
+    },
+    {
       "id": "F-RDR-001",
       "title": "Local RFC reader with a compact header and byte-exact body, header and full views",
       "requirements": ["REQ-RDR-001", "REQ-RDR-002", "REQ-RDR-003", "REQ-RDR-004", "REQ-RDR-005"],
@@ -118,7 +142,7 @@
       ],
       "status": "failing",
       "tests": ["tools/agent-sync/test/harness-matrix.test.ts"],
-      "note": "The v0.0 slice checks the Codex column. The remaining harness definitions, shared coverage check and release gate belong to #201 and #273."
+      "note": "The v0.0 slice checks the Codex column. #201 and #273 retain the sibling definitions, coverage check and release gate. The #357 plan proposes resolving the HEN-009 and HEN-010 conflict. RFC-0017 remains Proposed."
     },
     {
       "id": "F-DEV-001",
@@ -553,8 +577,9 @@
       "title": "Install routes: automatic restart, notify route, waiting for writing jobs, failures and resumed downloads (RFC-0010)",
       "requirements": ["REQ-UPD-007", "REQ-UPD-008", "REQ-UPD-009", "REQ-UPD-010", "REQ-UPD-011", "REQ-UPD-012", "REQ-UPD-013", "REQ-UPD-019"],
       "status": "failing",
-      "note": "PR #131 covers installation decisions and simulated downloads. PR #138 made the writing-job wait deterministic. Verify the actual install and notification routes, including restart and failure recovery, on supported platforms in v0.1 (#204, #205).",
+      "note": "PR #131 covers installation decisions and simulated downloads. PR #138 made the writing-job wait deterministic. PR #293 checks queued jobs and drain callbacks. Verify actual install and notification routes, including restart and failure recovery, on supported platforms in v0.1 (#204, #205).",
       "tests": [
+        "apps/desktop/test/ingest-main.test.ts",
         "apps/desktop/test/update-install.test.ts",
         "apps/desktop/test/signed-build.test.ts",
         "apps/desktop/test/update-network.test.ts",
@@ -1067,8 +1092,13 @@
         "REQ-UI-074"
       ],
       "status": "failing",
-      "tests": ["apps/desktop/test/renderer-security.test.ts", "packages/cli/test/cli.test.ts", "packages/core/test/paths.test.ts"],
-      "note": "Path and bootstrap examples cover part of library setup. Exercise folder drops, the folder dialog, progress, library changes and hand-over handling in the running app in v0.1 (#204, #205). Desktop single-file import targets v0.2 (#210)."
+      "tests": [
+        "apps/desktop/test/ingest-main.test.ts",
+        "apps/desktop/test/renderer-security.test.ts",
+        "packages/cli/test/cli.test.ts",
+        "packages/core/test/paths.test.ts"
+      ],
+      "note": "Path and bootstrap examples cover part of library setup. PR #293 checks folder intake, dialog results and job events. Exercise those paths, library changes and hand-over in the running app in v0.1 (#204, #205). Desktop single-file import targets v0.2 (#210)."
     },
     {
       "id": "F-UI-002",
@@ -1143,8 +1173,9 @@
         "REQ-UI-033"
       ],
       "status": "failing",
-      "note": "PRs #133 and #142 added renderer and token examples. v0.1 needs generated record round trips, browser layout and interaction tests, and measurements on the reference Mac (#205, #261, #262).",
+      "note": "PRs #133 and #142 added renderer and token examples. PR #304 checks source ranges and gutter markers. v0.1 needs generated record round trips, browser layout and interaction tests, and measurements on the reference Mac (#205, #261, #262).",
       "tests": [
+        "apps/desktop/test/content-ast-ranges.test.ts",
         "apps/desktop/test/session-view.test.ts",
         "apps/desktop/test/appearance-tokens.test.ts",
         "apps/desktop/test/provenance-band.test.ts",
@@ -1315,6 +1346,7 @@
       ],
       "status": "failing",
       "tests": [
+        "apps/desktop/test/ingest-main.test.ts",
         "apps/desktop/test/renderer-security.test.ts",
         "apps/desktop/test/notices.test.ts",
         "apps/desktop/test/session-view.test.ts",
@@ -1322,7 +1354,7 @@
         "packages/core/test/logging.test.ts",
         "tools/repo-check/test/typecheck-lint-format.test.ts"
       ],
-      "note": "Desktop unit tests and lint cover parts of the app boundary. v0.1 still needs live process, IPC, recovery, network and release-bundle checks (#204, #205, #290)."
+      "note": "Desktop unit tests and lint cover parts of the app boundary, including PR #293’s sender, token and preload examples. v0.1 still needs live process, IPC, recovery, network and release-bundle checks (#204, #205, #290)."
     },
     {
       "id": "F-PRV-001",
@@ -1492,13 +1524,14 @@
       ],
       "status": "failing",
       "tests": [
+        "apps/desktop/test/ingest-main.test.ts",
         "packages/cli/test/cli-commands.test.ts",
         "packages/cli/test/cli.test.ts",
         "packages/core/test/search.test.ts",
         "packages/core/test/store-dedup-verify.test.ts",
         "packages/core/test/store.test.ts"
       ],
-      "note": "Core schema and lock examples leave concurrent writers, reader snapshots, desktop queueing, packaged CLI and migration behaviour to verify in v0.1 (#204, #205)."
+      "note": "PR #293 added queue ordering and cancellation examples to the schema and lock evidence. Verify concurrent writers, reader snapshots, live desktop queueing, packaged CLI and migration behaviour in v0.1 (#204, #205)."
     },
     {
       "id": "F-PRV-020",

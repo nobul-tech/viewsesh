@@ -1,7 +1,11 @@
 # RFCs
 
-Index of viewsesh design proposals. Process: [RFC-0000](0000-rfc-process.md).
-Template: [TEMPLATE.md](TEMPLATE.md).
+Use this index to find a specification and reserve requirement IDs. Follow
+[the RFC process](0000-rfc-process.md) and [template](TEMPLATE.md).
+[Replacement records](../docs/engineering/357-replacements.csv) describe
+changes to obligations.
+[Source selectors](../docs/engineering/357-endpoints.csv) locate both
+ends of each relationship.
 
 Run `npm run --silent rfc -- 8` to read RFC-0008 with a short header
 and the full text from Summary onward. Append `--header` for only the
@@ -34,12 +38,23 @@ whenever a full read is required.
 
 ## Requirement ID ranges
 
-Reserved so that RFCs and missions written in parallel never collide; a row
-that repeats part of a wider row for the same RFC sets that part aside for
-the mission it names:
+A narrower range within an RFC reserves those numbers for the named work.
+Check definitions, including superseded rows, pending PRs and recovered
+proposals under [RFC-0000](0000-rfc-process.md#requirements). Resolve
+collisions with the owner before assigning an ID. Check definition,
+acceptance and proof separately from reservation.
+
+Phase 8 uses `NNNN-hook-<name>.md` for the twelve contracts under
+[Df9cf-040](../docs/engineering/357-baseline.md#hook-allocations).
+RFC-0017 owns the shared hook lifecycle and template. Under D2432-008
+the architecture, 0024 and 0025 target v0.0 on all four harnesses.
+Other migrations target v0.1, preserving v0.0 commitments
+including #177, #202 and #314. The deferred post-delivery validator has
+no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 
 | Range | RFC |
 | ----- | --- |
+| `REQ-GOV-001` to `049` | 0000 (process and supersession, Phase 2, #195 and #357, v0.0) |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
 | `REQ-SEC-100` to `149` | 0003 |
@@ -55,48 +70,144 @@ the mission it names:
 | `REQ-EXP-001` to `099` | 0001 (v0.1 exports) |
 | `REQ-EXP-100` to `199` | 0006 |
 | `REQ-EXP-200` to `299` | 0009 (session exports) |
-| `REQ-UPD-001` and up | 0010 (updates; the area is declared there) |
-| `REQ-UPD-020` to `029` | 0010 (release-channel amendments from RFC-0021, mission 65ce-14) |
-| `REQ-SRC-001` and up | 0012 (search; the area is declared there) |
-| `REQ-PTH-001` and up, `REQ-LOG-001` and up | 0013 (application files and logging; the areas are declared there) |
+| `REQ-UPD-001` and up | 0010 (updates) |
+| `REQ-SRC-001` and up | 0012 (search) |
+| `REQ-PTH-001` and up, `REQ-LOG-001` and up | 0013 (application files and logging) |
 | `REQ-UI-001` to `199` | 0001 |
 | `REQ-UI-200` to `299` | 0011 |
-| `REQ-UI-243` to `259` | 0011 (Wave 5F-5a, mission 65ce-24) |
+| `REQ-UI-243` to `259` | 0011 (desktop work, 65ce-24, #204, v0.1) |
 | `REQ-CLI-001` to `099` | 0001 |
 | `REQ-CLI-100` to `149` | 0013 (command-line output) |
 | `REQ-PRV`, `REQ-DED` | 0002 |
 | `REQ-ING` | 0003 |
-| `REQ-ING-039` to `049` | 0003 (ingest conformance and skipping OS metadata files, mission 65ce-25) |
-| `REQ-DOC-001` to `049` | 0021 (sources: how they are stored, indexed and cited; mission 65ce-14) |
-| `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `309` | 0005 |
-| `REQ-HRN-070` to `079` | 0005 (reviewer rules, mission 65ce-30) |
-| `REQ-HRN-080` to `099` | 0005 (PR hooks and `pr-ship`, mission 65ce-12) |
-| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, mission 65ce-13) |
-| `REQ-HRN-300` to `309` | 0005 (attestation leaks, mission 65ce-22) |
-| `REQ-HRN-306` to `307` | 0005 (the attestation directory check, mission 65ce-31) |
+| `REQ-DOC-001` to `049` | 0021 (sources, indexing and citations) |
+| `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `309` | 0005 (shared harness capabilities) |
+| `REQ-HRN-083` to `099` | 0005 (PR hooks and `pr-ship`, 65ce-12, #200, v0.0) |
+| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, 65ce-13, Phase 7, #201, v0.1) |
+| `REQ-HRN-300` to `305` | 0005 (attestation probes and writes, 65ce-22, #177, v0.0) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
-| `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation; carved from 0005's range; `200` to `249` full) |
-| `REQ-HRN-153` to `169` | 0014 (harness amendments, mission 65ce-13) |
+| `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation, 200–249 full) |
+| `REQ-HRN-153` to `169` | 0014 (harness amendments, 65ce-13, Phase 7, #201 before #176) |
 | `REQ-HRN-310` to `310` | 0014 (empty evaluation results) |
-| `REQ-BLD-001` and up | 0008 (repository, build, CI and release; the area is declared there) |
-| `REQ-BLD-137` to `139` | 0008 (feature proof check, mission 65ce-18) |
-| `REQ-BLD-140` to `159` | 0008 (development builds and releases, mission 65ce-14) |
-| `REQ-BLD-160` to `179` | 0008 (change delivery, mission 65ce-12) |
-| `REQ-BLD-180` to `189` | 0008 (macOS metadata files ignored, mission 65ce-23) |
-| `REQ-BLD-190` to `199` | 0008 (Electron Forge, Wave 5F-6, mission 65ce-27) |
-| `REQ-BLD-200` to `209` | 0008 (the `[environment]` proof tag, mission 65ce-29) |
-| `REQ-BLD-210` to `219` | 0008 (test isolation and the leak check, mission 65ce-31) |
-| `REQ-PRC-001` and up | 0015 (agentic development process; the area is declared there) |
-| `REQ-PRC-028` to `079` | 0015 (change delivery and M1, mission 65ce-12) |
-| `REQ-PRC-080` to `089` | 0015 (gate enforcement and the progress-format check, mission 65ce-17) |
-| `REQ-PRC-090` to `094` | 0015 (attestation leaks, mission 65ce-22) |
-| `REQ-PRC-095` to `119` | 0015 (the issue queue and the progress log's form, mission 65ce-28) |
+| `REQ-BLD-001` and up | 0008 (repository, build, CI and release) |
+| `REQ-BLD-160` to `179` | 0008 (change delivery, 65ce-12, #200, v0.0) |
+| `REQ-BLD-195` to `199` | 0008 (Forge packaging, 65ce-27, #206, v0.1) |
+| `REQ-PRC-001` and up | 0015 (agentic development process) |
+| `REQ-PRC-028` to `079` | 0015 (change delivery and maintenance, 65ce-12, #200, v0.0) |
 | `REQ-PRC-120` to `120` | 0015 (native harness change review) |
-| `REQ-DLV-001` and up | 0016 (change-delivery lifecycle; the area is declared there) |
-| `REQ-HEN-001` and up | 0017 (harness engineering template; the area is declared there) |
-| `REQ-HCC-001` and up | 0018 (Claude Code harness; the area is declared there) |
-| `REQ-HCU-001` and up | 0019 (Cursor agent CLI 2.x harness; the area is declared there) |
-| `REQ-HAG-001` and up | 0020 (Antigravity harness; the area is declared there) |
-| `REQ-DEV-001` and up | 0021 (developer experience, development builds and releases; the area is declared there) |
-| `REQ-HCD-001` and up | 0023 (Codex development harness, D2882-001) |
+| `REQ-DLV-001` and up | 0016 (change delivery lifecycle, #200) |
+| `REQ-HEN-001` and up | 0017 (shared harness and hook engineering, Phase 7, #201 and #354) |
+| `REQ-HCC-001` and up | 0018 (Claude Code harness, Phase 9, #201, v0.1) |
+| `REQ-HCU-001` and up | 0019 (Cursor agent CLI 2.x harness, Phase 9, #201, v0.1) |
+| `REQ-HAG-001` and up | 0020 (Antigravity harness, Phase 9, #201, v0.1) |
+| `REQ-DEV-001` and up | 0021 (developer experience, development builds and releases) |
+| `REQ-API-001` to `049` | 0022 (shared provider policy and budgets, Phase 4, #343, D2882-012, v0.0) |
+| `REQ-HCD-001` and up | 0023 (Codex development harness, D2882-001, Phase 9, #216, v0.0) |
+| `REQ-HOK-001` to `049` | 0024 (`required-context`, #334) |
+| `REQ-HOK-050` to `099` | 0025 (`area-context`, #354) |
+| `REQ-HOK-100` to `149` | 0026 (`dependency-check`, #354) |
+| `REQ-HOK-150` to `199` | 0027 (`credential-guard`, #216) |
+| `REQ-HOK-200` to `249` | 0028 (`corpus-guard`, #355) |
+| `REQ-HOK-250` to `299` | 0029 (`test-first`, #285) |
+| `REQ-HOK-300` to `349` | 0030 (`format-on-edit`, #355) |
+| `REQ-HOK-350` to `399` | 0031 (`lint-on-edit`, #355) |
+| `REQ-HOK-400` to `449` | 0032 (`decision-consistency`, #354) |
+| `REQ-HOK-450` to `499` | 0033 (`session-attestation`, #177) |
+| `REQ-HOK-500` to `549` | 0034 (`engineering-status`, #202) |
+| `REQ-HOK-550` to `599` | 0035 (`pr-preflight`, #314) |
 | `REQ-RDR-001` and up | 0036 (local RFC reader) |
+| `REQ-MCP-001` to `049` | 0037 (read-only stdio MCP server, Phase 6, #368, D7141-118, v0.2) |
+
+## Reservation history
+
+[Issue #220](https://github.com/nobul-tech/viewsesh/issues/220) tracks
+the mission reservations from #153, #160 and #170. Completed assignments
+return to their RFCs. Defined IDs stay occupied. Check proof and issue
+closure separately.
+
+| Mission | Ranges folded into the owning RFC | Evidence and remaining holds |
+| --- | --- | --- |
+| 65ce-12 | HRN-080–082 | #255 defined these rows. #341 and #347 leave #200’s remaining HRN, BLD and PRC reservations open. |
+| 65ce-14 | UPD-020–029, BLD-140–159 | #164 and #332 resolved #173. RFC-0021 retains the DOC range. |
+| 65ce-17, 18 | PRC-080–089, BLD-137–139 | #198 and #157 respectively. |
+| 65ce-22, 31 | HRN-306–309, PRC-090–094, BLD-210–219 | [Note 65ce-22](../docs/research/65ce-22-attestation-leaks.md#6-prevention-proposals) proposed PRC-090/091. #177 retains HRN-300–305. #170 assigned HRN-306/307 to 65ce-31, then #333 defined them and BLD-210–218. #339 added BLD-219. |
+| 65ce-23, 25 | BLD-180–189, ING-039–049 | #171 left proof open in #184. #165, #169 and #193 resolved #209. |
+| 65ce-27 | BLD-190–194 | #299 defined these rows. [#206](https://github.com/nobul-tech/viewsesh/issues/206) retains BLD-195–199 pending [packaging checks](https://github.com/nobul-tech/viewsesh/issues/206#issuecomment-7755240390). |
+| 65ce-28, 29, 30 | PRC-095–119, BLD-200–209, HRN-070–079 | #281, #256 and #257 respectively. |
+
+Keep 65ce-24’s #204 reservation after #293 and #304. Keep 65ce-13’s
+[#201](https://github.com/nobul-tech/viewsesh/issues/201) reservations
+through the recovery below. Both #200 and #201 still block #220.
+For #176, verify launch, isolation, Git object format and scheduling
+individually before requesting unused HRN-153–169 numbers from #201.
+
+Phase 6 coordinates v0.2 placement with Phase 5. Use #210’s planned changes
+to 0001, 0003 and 0011 for single-file import. Check placement for #211
+and #362–367 before reserving more numbers. For timestamping (#362),
+preserve RFC-0002’s offline manifest verification. Any new network permission
+needs its own decision (D7141-024, D7141-061).
+
+## Harness recovery for #201
+
+The [42 proposals](../docs/engineering/201-recovery.csv) come from
+Claude Code session 65ce, with Antigravity probes and a comparison by
+session b518. At `c53166dc`, none had a defining row on `main`. The
+[three branch histories](../docs/plans/216-codex-bootstrap.md#recover-the-three-contributions)
+supply the following evidence.
+
+- Use `rfc_path` for the source and destination. The line columns locate
+  each row by revision. The Cursor work at `52d5d790` descends from the
+  matrix at `73f83565`. Their 42 rows match. Both share ancestor
+  `31ac843b` with the reviewed proposal at `34f37b3e`. In that proposal
+  21 rows match, 15 add only `[environment]` and six change wording.
+  Test plan and review line numbers refer to `34f37b3e`.
+- Keep the first review’s corrections, including the Cursor profiles
+  (0005 lines 946–949), outcome deadlines (0014 lines 984–990), gap
+  actions, launch placeholders and the 65ce-13-3 probe note. Reconcile
+  them with current decisions, RFC-0017 and Codex. One design review
+  round remains. Twenty-two rows cite decisions beyond D40ff-008,
+  14 cite only that failure-action rule and six cite none directly.
+  Check the authority for each technical choice separately.
+- Keep the five active RFC-0014 predecessors until their replacements
+  are adopted. The version and rule probes moved from HRN-154/155 at
+  `cd50a050` to HCU-014/015 at `1262cd03`. Keep each topic once.
+  HRN-172 (#308, #309) and HAG-011 (isolation work in #274) remain
+  suggested IDs without defining rows.
+- Phase 7 owns the nine shared proposals and Phase 9 the 33 native ones.
+  Enter the receiving revision after merge. A blank revision means transfer
+  is pending. Phase 11 checks every retained clause, difference and test
+  against that revision before crediting transfer. Preserve all three
+  histories and keep unproved work visible in the issue queue.
+
+### Historical test evidence
+
+The CSV lists each historical feature and pairs named tests with
+implementation commits. A blank pair means the review found no named
+test for that ID. The following commit reports leave native proof and
+current feature status open.
+
+| Subject | Test commit → implementation | Reported result |
+| --- | --- | --- |
+| Matrix, then Markdown escaping | `de5e9999` → `fb35719f`, `93d65d5a` → `8ec070c2` | 35 matrix tests passed. The repository sync check failed. After escaping, 68 tests passed across matrix, coverage and Cursor suites. |
+| Coverage | `40b26bc6` → `17358533` | 23 passed. The full suite failed the repository sync check. The later `148aadbb` simulation assumed Accepted RFCs. |
+| HCU-008 and 016 | `929f9eac` → `6e7fa868` | 9 passed. The full suite failed HRN-006 and 066. `2f5f1e0c` adjusted the HRN-066 fixture. |
+| HRN-170 | `7a3be3f8` → `4cbc7654` | 37 passed across permissions and settings. The added settings test starts with BLD-116. Two sync tests still failed on the HEN-002 declaration. |
+| HCU-014 and 015 | `60eb2b26` → `3a6588e0`, `7bc5f302` → `4edb9111` | 44 live and status tests passed, then 43 live tests. The wider runs still failed HRN-006 and BLD-184 on the HEN-002 declaration. |
+
+### Rulings awaiting review
+
+[Issue #275](https://github.com/nobul-tech/viewsesh/issues/275) and its
+[seventh item](https://github.com/nobul-tech/viewsesh/issues/275#issuecomment-7755178340)
+track the 65ce rulings for review after. Verify each corresponding
+merged provision before recording it. Compare the reviewed text at
+`34f37b3e` (14 December 2026 UTC) with `main` at `c53166dc`.
+
+| Item and origin | Provision or correction | Remaining check |
+| --- | --- | --- |
+| 1 · 65ce-13 | Cursor agent CLI 2.0.15 used Claude Code hooks with `cursor_hook_entries` off in SHA-1 repositories. It loaded no project hooks in SHA-256 repositories (0019 lines 389–399). HRN-025 handles the editor signal. | Verify each hook fires once per event, by build, Git format and shim (#219). |
+| 2 · 65ce-13 | Cursor startup output did not reach the tested model (0019 lines 400 and 532). HRN-057 requires links to the files. | Verify actual receipt, recovery and action under D2432-004/005/007 (#334). |
+| 3 · 65ce-13, RFI 65ce-13-7-1 | HRN-202 and 207 still apply. HRN-157/161/171 propose reporting only the declared unsupported deny form as information. | Correct HCU-010’s inverted allow case. Prove denial and benign access under every reader before closing #270. |
+| 4 · session commander 65ce | The proposal replaced `--trust` with `GROK_FOLDER_TRUST=0` and the `ccprobe` naming convention with an empty `HOME` and resolved `GROK_HOME` (0019 lines 492–507). #180 detects Antigravity quota errors. | Check independent repositories, unchanged user state and effective isolation (#267, #274). Reconcile HRN-160 and HAG-004 on issue titles and verify rescheduling (#271). |
+| 5 · session commander 65ce | The later ruling kept `auto` in `tools/harness-eval/models.json` (0014 lines 1579–1582). #269 tracks the deferred `composer-2.5` and cost-reporting changes. | Check the actual model and unavailable costs separately before changing the registration and tests. |
+| 6 · 65ce-13 interpretation of D65ce-008 | #326 added the failing-feature alternative to Proposed HEN-008 and 010. It accounts for a gap. | Reconcile HEN-009 and the release check. Retain 0023 and verify coverage before v0.1 (#273). |
+| 7 · session commander 65ce, coordination item 34 | HRN-080 supersedes HRN-282. T16 already cites 080. HRN-170 competes. Suggested 172 would remove the legacy file while retaining DLV-022’s PR tool exception. | Resolve #308 and #309 against the current settings and checker. Preserve D2882-026 protections and verify each surface. |

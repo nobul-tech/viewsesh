@@ -9,7 +9,7 @@ Generated from `rfcs/` and repository test files.
 
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
-| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
+| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 15 | 0 | 15 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
@@ -1072,6 +1072,21 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-223 | 0009 |
 | REQ-EXP-224 | 0009 |
 | REQ-EXP-225 | 0009 |
+| REQ-GOV-001 | 0000 |
+| REQ-GOV-002 | 0000 |
+| REQ-GOV-003 | 0000 |
+| REQ-GOV-004 | 0000 |
+| REQ-GOV-005 | 0000 |
+| REQ-GOV-006 | 0000 |
+| REQ-GOV-007 | 0000 |
+| REQ-GOV-008 | 0000 |
+| REQ-GOV-009 | 0000 |
+| REQ-GOV-010 | 0000 |
+| REQ-GOV-011 | 0000 |
+| REQ-GOV-012 | 0000 |
+| REQ-GOV-013 | 0000 |
+| REQ-GOV-014 | 0000 |
+| REQ-GOV-015 | 0000 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
 | REQ-HRN-004 | 0005 |

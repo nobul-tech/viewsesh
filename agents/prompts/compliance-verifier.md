@@ -12,6 +12,9 @@ check covers code, harness artifacts and Markdown files, running alongside
 [code-reviewer.md](code-reviewer.md) (tests and implementation proof). Run
 read-only inspections and commands, leaving all file edits to the author.
 
+v1.5 (2026-12-19, mission 6105-5-author-guidance) updates the RFC
+references for lifecycle, supersession and traceability (#195, #357).
+
 v1.4 (2026-12-14, mission 65ce-30-reviewer-rules): step 3 checks harness
 code for requirements proved only through stand-ins and for validators that
 drop input without reporting it (REQ-HRN-070, 071, 073), and names the
@@ -70,28 +73,39 @@ relying on the author's summary or self-review.
 
 ## Verify, in this order
 
-1. **Settled decisions (P19, P20).** Check every changed line against
-   `docs/decisions.md`. Confirm settled decisions stay uncontradicted, amending
-   rows leave earlier rows intact, and every decision ID stays cited in
-   `docs/design-principles.md` (D7141-050). For new rows, check
-   `D<sid4>-<nnn>` IDs (D7141-051), dates, authors, scope labels when wider
-   than this repo (D7141-096) and sources (verbatim commander quotes, or basis
-   plus `review after` for agent decisions).
-2. **Design principles and hard rules (P1 to P21).** Verify alignment with
+1. **Settled decisions (P19, P20).** Confirm every changed line complies
+   with the settled decisions in `docs/decisions.md`. Apply
+   [P19](../../docs/design-principles.md#agents-and-documentation) where
+   clauses conflict. Confirm that amendments preserve earlier rows and
+   `docs/design-principles.md` cites every decision ID (D7141-050).
+   For new rows, check `D<sid4>-<nnn>` IDs (D7141-051), dates, authors,
+   scope labels for decisions beyond this repo (D7141-096) and sources
+   (verbatim commander quotes or the basis for each agent decision
+   plus `review after`).
+2. **Design principles and hard rules.** Verify alignment with
    `docs/design-principles.md` and every rule in
    [AGENTS.md hard rules](../../AGENTS.md#hard-rules).
 3. **RFC conformance and cross-RFC consistency (P12).** For RFC edits, verify
-   [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) structure, RFC-0000 rules (as
-   amended by [RFC-0008](../../rfcs/0008-repository-build-release.md),
-   "Amendments to RFC-0000"), EARS patterns tagged `[example]` or
-   `[property]` (with `[environment]` beside the tag where RFC-0000 "Proof
-   tags" asks for it), reserved ID ranges in `rfcs/README.md`, frozen IDs on
-   Accepted RFCs (D7141-041), and agreement with sibling RFCs. For code or
-   harness edits, verify that behaviour, paths, interfaces, exit codes and
-   generated outputs match every governing RFC. For harness code (`tools/`,
-   hooks, workflows, scheduled jobs and scripts that run outside the test
-   process), also apply REQ-HRN-073's two checks and report each gap as
-   blocking, naming the missing test or report as the required action:
+   [template](../../rfcs/TEMPLATE.md) structure, compliance with
+   [RFC-0000](../../rfcs/0000-rfc-process.md) and agreement with sibling
+   RFCs. Check [acceptance](../../rfcs/0000-rfc-process.md#lifecycle),
+   EARS patterns and the required
+   [proof tags](../../rfcs/0000-rfc-process.md#proof-tags), including
+   `[environment]` beside `[example]` or `[property]` where applicable.
+   Verify [ID ranges](../../rfcs/README.md#requirement-id-ranges),
+   [frozen Accepted IDs](../../rfcs/0000-rfc-process.md#amendments)
+   (D7141-041), the exception for adding only `[environment]` (D65ce-064) and
+   [full and partial replacements](../../rfcs/0000-rfc-process.md#design).
+   [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability)
+   covers report generation (`npm run trace`) and the read-only check
+   (`npm run trace -- --check`). Apply
+   [RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
+   to citations. For code or harness edits, verify that behaviour, paths,
+   interfaces, exit codes and generated outputs match every governing RFC.
+   For harness code (`tools/`, hooks, workflows, scheduled jobs and scripts
+   that run outside the test process), also apply REQ-HRN-073's two checks
+   and report each gap as blocking. Name the missing test or report as
+   the required action.
    - **Real wiring (REQ-HRN-070).** Each requirement the change implements
      that governs wiring run outside the test process, or a parser of an
      external tool's output (P15), has a test that runs its default wiring

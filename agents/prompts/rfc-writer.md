@@ -11,6 +11,10 @@ Markdown file (`AGENTS.md`, `CLAUDE.md`, `docs/decisions.md`,
 complies with [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions,
 design principles, D7141-125 and D40ff-008 on the first pass (D40ff-010).
 
+v1.4 (2026-12-19, mission 6105-5-author-guidance) points writers to
+RFC-0000 for acceptance and supersession and RFC-0008 for trace checks
+(#195, #357).
+
 v1.3 (2026-12-16, mission 2882-109-governance) clarifies the retag
 exception in step 3 (D65ce-064).
 
@@ -28,10 +32,11 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 2. Full copies of [docs/decisions.md](../../docs/decisions.md) and
    [docs/design-principles.md](../../docs/design-principles.md) so new text
    aligns with settled choices.
-3. [RFC-0000](../../rfcs/0000-rfc-process.md) (with
-   [RFC-0008](../../rfcs/0008-repository-build-release.md) "Amendments to
-   RFC-0000"), [rfcs/README.md](../../rfcs/README.md) and
-   [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) when writing or amending an RFC.
+3. When writing or amending an RFC, read the
+   [RFC-0000 process](../../rfcs/0000-rfc-process.md),
+   [index](../../rfcs/README.md) and [template](../../rfcs/TEMPLATE.md).
+   Consult [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability)
+   for `npm run trace` and `npm run trace -- --check`.
 4. The target file in full, every file it links to and any sibling RFCs
    sharing interfaces, IDs or constraints.
 5. [docs/methodology.md](../../docs/methodology.md) when touching ingest,
@@ -41,8 +46,9 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 ## Authoring RFCs
 
 1. **Template and metadata.** Start new RFCs from
-   [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md), reserve the next free number
-   in [rfcs/README.md](../../rfcs/README.md) and keep every template section.
+   [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) and keep every section.
+   Use the assigned RFC number or reserve the next free number in
+   [rfcs/README.md](../../rfcs/README.md).
    Record amendments in a concise version list with date, mission and summary,
    leaving earlier entries as written.
 2. **EARS requirements and tags.** State each requirement as one testable
@@ -53,23 +59,32 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    Keep requirement text precise (EARS allows explicit unwanted-behaviour
    clauses).
 3. **ID ranges and immutability (D7141-041).** Take IDs from the range
-   reserved in [rfcs/README.md](../../rfcs/README.md) or reserve a new range
-   there in the same pull request. While an RFC is `Proposed`, IDs may change;
-   once `Accepted`, keep existing IDs frozen, allocate fresh IDs for changes
-   and additions and start each replaced row with `Superseded by` the new ID.
+   [reserved for the RFC](../../rfcs/README.md#requirement-id-ranges)
+   or reserve a new range there in the same pull request. IDs may change
+   while an RFC is `Proposed`, even after merge. Freeze them on
+   [acceptance](../../rfcs/0000-rfc-process.md#lifecycle). From then on,
+   give each new or changed obligation a fresh ID.
    If the only change adds `[environment]` beside the existing proof tag,
    keep the ID and list each retagged ID in the version entry (D65ce-064).
+   Follow [RFC-0000](../../rfcs/0000-rfc-process.md#design) for full and
+   partial replacements. Keep the old row intact while its replacement
+   is `Proposed`. On adoption, carry surviving clauses into active rows,
+   then start the old requirement cell with `Superseded by` followed by
+   every direct successor ID.
 4. **Actionable failure conditions (D40ff-008).** Pair every failure
    condition, error exit, budget cap, threshold or gate with the exact action
    to take when it triggers (who acts, what runs or changes and how recovery
    works). Include an owner and deadline for scheduled harness evaluations
    (D7141-152).
 5. **Decision and principle alignment.** Ground motivation and design in
-   settled `D*` IDs from [docs/decisions.md](../../docs/decisions.md). When a
-   change needs a new decision or amends an existing one, raise an RFI or
-   append a row to `docs/decisions.md` and update `docs/design-principles.md`
-   together (D7141-050). Keep each RFC brief by recording requirements and
-   design decisions while linking instead of duplicating sibling documents.
+   settled `D*` IDs from [docs/decisions.md](../../docs/decisions.md).
+   If authority, timing or scope is unclear, pause the disputed change
+   and raise an RFI (P19). Record new or amended decisions once adopted.
+   Append a row to the log and update `docs/design-principles.md` in the
+   same change (D7141-050). Trace the
+   [impact](../../rfcs/0000-rfc-process.md#impact) of each replacement.
+   Keep the RFC brief by linking to sibling documents. Follow the
+   [RFC-0021 source standard][sources].
 6. **Test plan and unresolved questions.** Map every requirement ID to its
    test layer in `Test plan` and give every item in `Unresolved questions` a
    concrete suggested answer.
@@ -117,3 +132,5 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    `Review after` (old -> new), pull request dependencies and your full
    session ID in the pull request body (`AGENTS.md` step 6, D40ff-003,
    D40ff-010).
+
+[sources]: ../../rfcs/0021-developer-experience-and-releases.md#sources-standard

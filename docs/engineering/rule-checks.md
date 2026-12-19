@@ -104,7 +104,7 @@
 | `tests` | `TST-5` | `REQ-BLD-077` | untested | Restrict Python test oracles to Python 3 standard-library modules and local test/oracles/ helpers run in isolated mode. |
 | `tests` | `TST-6` | `REQ-BLD-210` | passing | Run tests through the test scripts, which load tools/repo-check/src/test-isolation.ts, and report a suite that needs the real HOME as a finding with a suggested exemption. |
 | `tests` | `TST-7` | `review` | review | Exercise Git writes in disposable copies and record the limits of the explicit macOS trials. |
-| `rfcs` | `RFC-1` | `review` | review | Give a revised Accepted requirement a new ID and start the old row with Superseded by and the new ID (D7141-041). When only adding [environment] beside the proof tag, keep the ID and list the retag in the version entry (D65ce-064). |
+| `rfcs` | `RFC-1` | `review` | review | Give a revised Accepted requirement a new ID and start the old requirement cell with Superseded by and all direct successor IDs (D7141-041). When only adding [environment] beside the proof tag, keep the ID and list the retag in the version entry (D65ce-064). |
 | `rfcs` | `RFC-2` | `REQ-BLD-039` | passing | Allocate each new requirement ID inside the range reserved for its RFC in rfcs/README.md. |
 | `rfcs` | `RFC-3` | `REQ-BLD-038` | passing | Define each requirement ID in exactly one requirement table across the repository. |
 | `rfcs` | `RFC-4` | `REQ-HRN-259` | passing | Maintain the title line, Status line, and Summary first paragraph required to generate docs/engineering/rfc-summary.md. |
