@@ -7,6 +7,11 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.3 (2026-12-19, session 560b) adds the [phase handoff](#phase-handoff),
+[reading set](#session-560b-reading-and-instructions) and
+[wave references](#plans-and-waves). The dated snapshots retain their
+original evidence. See [later changes](#changes-after-the-baseline).
+
 v1.2 (2026-12-19, mission 560b-4-engineering-delivery) adds the
 [delivery cases](#phase-3-acceptance-cases) for #200, #236 and #342.
 
@@ -20,6 +25,99 @@ v1.0 (2026-12-19, mission 560b-1-phase-one-baseline) covers the review
 at [21dbd5fc][base] through the v0.0 governance decisions, v0.1 product
 contracts and named v0.2 extensions. It preserves the scope of the
 [65ce recovery](226-65ce-work-plan.md) and [Codex plan](216-codex-bootstrap.md).
+
+## Phase handoff
+
+Phases 1–3 merged through [#389][phase3] (`4c6af032`). Phase 4 stopped
+during reading when the commander limited the launch to Phase 3.
+If authorized, recover any missing context before resuming Phase 4.
+Phases 5–11 have plans only. Each launch requires authorization.
+The [queue][queue] gives release targets. This plan covers all 163 issues
+open at the 19 December handoff.
+
+After Phase 2, Phases 3, 4, 5 and 7 can proceed independently on agreed
+paths. Phase 6 needs Phase 5’s evidence contracts. Phases 8 and 9 share
+Phase 7’s harness design. Phase 10 integrates Phases 3, 4 and 7–9.
+Phase 11 checks all ten handbacks.
+
+| Phase | Status and owner’s next check |
+| --- | --- |
+| 1 · Baseline | [#384][phase1] (`b3f705b9`) reconciled the decision log, principles, RFCs, features and inherited work. Keep the original four maps as dated evidence. |
+| 2 · Governance | [#388][phase2] (`275a7ba8`) closed #195 and registered the allocations and recovery sources. #357 still needs validation, index generation and independent proof. |
+| 3 · Delivery | [#389][phase3] closed #236. RFC-0016 v1.4 is Accepted under D0ea4-001. #200 owns implementation, #172 the operational audit and #344 the evidence and measurement work. |
+| 4 · Repository and services | Use #343 for RFC-0022 and shared API policy, #354 for naming and inventory, #308 for threat alignment and #386 for the release manifest contract with Phase 6. Activation under #319 requires separate authorization. |
+| 5 · Product architecture | Under #252 and #378, reconcile stored records, prior parses, upgrades and custody. Agree on the logging and timestamp interfaces for #379 and #362 with Phase 6. |
+| 6 · Product capabilities | Build on Phase 5. Credit #293 and #304, then distinguish #263, #305 and #261 from completed slices. Reconcile #377 commands, #379 search, #380 exports, #386 updates and #368’s reserved RFC-0037. See [product targets](#product-specifications-and-proof) for the v0.2 work. |
+| 7 · Shared harness | Coordinate #201, #273 and #354. Reconcile the nine shared proposals and RFC-0017, including [coverage transitions](#phase-7-coverage-proposal-for-v01). Align inventory keys with Phase 4 before settling member qualification. |
+| 8 · Hooks | Use the [twelve hook allocations][hooks] under #354. Check field parity under #355. Seek separate rulings on external corpus writes, foreign-repository diagnostics (#284, #285) and in-scope logging (#375). |
+| 9 · Native harnesses | Reconcile the 33 native proposals from #201 with the Codex work under #216. Coordinate native bindings with Phase 8. Check each #275 item, the remaining design review and surface-specific proof separately. |
+| 10 · Agent guidance | Align the approved contracts from Phases 3, 4 and 7–9 with guides, prompts, profiles and skills. Restore #356’s tools guides, reconcile #316 and #317, and verify delivery under #334, #342 and #372. |
+| 11 · Independent reconciliation | Check all earlier handbacks, authority, issue ownership, transfers and downstream actions under #357. Report specification readiness, operational proof and unresolved work separately. Preserve inherited work pending verified transfer. |
+
+The [Phase 3 changes](#phase-3-results-and-ownership) bring the register
+to 426 relationships, 591 source selectors and 2,040 artifact actions.
+All 46 delivery requirements have feature entries. The current
+[ledger](../features.json) has 34 passing and 123 failing groups, including
+nine new groups awaiting proof. The failing count was 113 after #384
+and 114 after #388. The [evidence guide][baseline] explains
+how to trace a decision through requirements and features to each artifact
+to create, amend or delete.
+
+## Plans and waves
+
+Paths start at the viewsesh repository root. Earlier plans preserve
+what was known at their stated revision. Recheck current issue state and
+merged provisions before treating a prerequisite as satisfied.
+
+| Repository path | Use |
+| --- | --- |
+| [`docs/plans/357-rfc-consolidation.md`](#phase-handoff) | This eleven-phase program, owners, dependencies and evidence handoffs under #357. |
+| [`docs/plans/216-codex-bootstrap.md`](216-codex-bootstrap.md#wave-1-integration) | Wave 1, Codex integration and separate CLI and Desktop qualification under #216. |
+| [`docs/plans/226-65ce-work-plan.md`](226-65ce-work-plan.md#missions) | The #226 mission history. Wave 5F-5a (#204) owns the host, 5F-5b (#205) owns end-to-end tests and 5F-6 (#206) owns packaging. |
+| [`docs/plans/rfc-v1.6-minor-findings.md`](rfc-v1.6-minor-findings.md) | Earlier design findings under #227. Verify each against the live clauses. |
+| [`docs/engineering/357-baseline.md`][baseline] | Entry point for the source, replacement and impact records under `docs/engineering/357-*`. |
+| [`docs/engineering/201-recovery.csv`](../engineering/201-recovery.csv) | Reviewed proposals, earlier copies, tests and receiving revisions for #201. |
+| [`rfcs/README.md`][ranges] | RFC statuses, owner ranges and outstanding reservations, including #220. |
+| [`docs/progress.md`](../progress.md) | Merged work, current tasks and blockers. Read the complete top entry when startup output cuts it. |
+
+## Session 560b reading and instructions
+
+These 29 full-file selections apply to this session and its descendants.
+The checkpoint is historical. Use current merged text for the working
+revision and evaluate later decisions under [RFC-0000][rfc0].
+Local paths and the private source key stay with the session commander.
+
+| Count | Root and selections |
+| ---: | --- |
+| 1 | aitools `shared/skills/delegate/SKILL.md`. Start here. |
+| 3 | Private 2432 checkpoint worktree. The RFC consolidation handoff v3.0, `docs/decisions.md` and `docs/progress.md`. |
+| 3 | viewsesh `agents/skills/`. Read `SKILL.md` in `pr-ship`, `tdd` and `verify`. |
+| 3 | superpowers `skills/`. Read `SKILL.md` in `subagent-driven-development`, `test-driven-development` and `writing-skills`. |
+| 15 | viewsesh `agents/rules/`. Read `app-security.md`, `build.md`, `cli.md`, `exports.md`, `files-logging.md`, `harness.md`, `ingest.md`, `markdown.md`, `provenance.md`, `rfcs.md`, `search.md`, `store.md`, `tests.md`, `ui.md` and `updates.md`. |
+| 2 | aitools `shared/rules/delegation.md` and `shared/rules/prompt-turn.md`. |
+| 2 | viewsesh `agents/profiles/rfc-writer.md` and `agents/profiles/session-commander.md`. |
+
+Each recipient chooses any additional reading. Follow
+[REQ-PRC-122](../../rfcs/0015-agentic-development.md#delegation-worktrees-progress-and-handoff)
+at startup and recovery. Within the same context, reuse complete
+material already present. Report each cut and reread smaller ranges
+from the source before dependent work. Answer context-only questions
+from existing context. Treat sizes as planning measurements.
+
+Follow [delegation and verification](#delegation-and-verification) and
+[RFC-0015’s assignment contract](../../rfcs/0015-agentic-development.md#assignment-contract).
+Include the applicable
+[trailer block](../../rfcs/0007-agent-attestation.md#trailers)
+and pass the reading set and corrections to every descendant.
+Each commander owns authorized delivery through review, CI, recovery
+and handback. Serialize integration against the latest reviewed base.
+The session commander samples new transcript entries from each active
+phase commander every five minutes. Phase commanders check their teams.
+
+[phase1]: https://github.com/nobul-tech/viewsesh/pull/384
+[phase2]: https://github.com/nobul-tech/viewsesh/pull/388
+[phase3]: https://github.com/nobul-tech/viewsesh/pull/389
+[hooks]: ../engineering/357-baseline.md#hook-allocations
 
 ## Completed baseline work
 
@@ -315,7 +413,7 @@ RFC-0018 to 0020 are absent.
 | v0.0 | #371 supplies a default trial runner. #372’s behavioral cases depend on it. Coordinate reviewer cases under #237 and queue cases under #240. #342 checks delegation and ownership. #370 fixes nested-bullet reporting and #239 extends progress validation to Next and Blocked. |
 | v0.0 | #147 is the standing status issue. #130 covers evaluation review, #148 and #151 original probe failures, #322 and #325 later run failures. #166 needs live enforcement probes. #215 covers runner and status follow-ups, #218 CI trial execution. #176’s installation and heartbeat need the relevant native provisions. |
 | v0.0 | #202 waits on #200 for maintenance and the offline issue snapshot. #177 waits on the PR hook work in #200 before session attestation probes and failed-write diagnostics. #220 requires reservation releases by both #200 and #201. #275’s native rulings need their own merged evidence. |
-| v0.0 | #226 keeps the earlier work plan. Reconcile its older #314, #252 and #258 descriptions. #174 adds the offline source and link checks after #173. Verify that completed prerequisite before changing historical links. |
+| v0.0 | #226 keeps the earlier work plan. Use the updated #314, #252 and #258 scope alongside that history. #174 adds the offline source and link checks. See [dependency changes](#changes-after-the-baseline). |
 | v0.1 | #161 supplies the commit hook. #178 retags external subjects and #179 verifies feature dependencies. #221 adds missing property tests. #238 covers default dependencies. #223 addresses live probes and #189 log privacy. #217 covers smaller harness findings and #150 the old CLI-line probe. |
 | v0.1 | #185 and #186 cover advisory scans and prior approvals. #291 and #292 address dependency diagnostics and validation. #207 tracks the dated hook-tool update. #382 covers mutation evaluation before implementation. |
 | v0.1 | #222 concerns constant test names, #266 merge-range findings and #277 multi-ID names. #276 checks real Git-hook execution. #289 concerns conflict text in attestations. #300 covers changes to existing home files and #302 further isolation work. #235 and #272 cover check duration. |
@@ -340,9 +438,9 @@ a dependency or deleting any branch.
   credit. Acceptance, implementation, the other five rulings and the
   proposed HRN-172 reconciliation remain separate. #176 still needs
   launch, isolation, Git object-format and scheduling evidence.
-- Check #174 and #225 against the closed issue #173. Check #275’s textual
-  dependency against actual merged provisions. Keep active links until
-  their particular prerequisite has evidence. The initial queue scan
+- The initial queue scan found #174 and #225 still linked to closed #173.
+  Check #275’s textual dependency against actual merged provisions.
+  Keep active links until each prerequisite has evidence. The scan also
   found four milestone issues without types (#290, #305, #306 and #312).
   The standing status issue #147 lacks both a type and a milestone.
 - Retain the unmerged dependency, advisory review, PR hook and shipping
@@ -358,6 +456,17 @@ a dependency or deleting any branch.
   merge. Those PRs were separate from the documentation change.
 
 ### Changes after the baseline
+
+The 19 December [queue][queue] check confirmed these changes.
+
+- [#332](https://github.com/nobul-tech/viewsesh/pull/332) closed #173,
+  clearing that dependency for #174 and #225. The online checks and
+  archives in #225 still depend on the offline checks in #174.
+- [#389][phase3] supplied the auditor design that #200 needed.
+  The first operational audit remains open under #172.
+- #290 (packaged app tests) and #306 (bundled documents) now have type
+  Task. #305 (ingest job ownership) and #312 (update test timing) now
+  have type Bug. All four issues remain open.
 
 All seven PRs open at `21dbd5fc` had merged by `c53166dc`.
 [#293](https://github.com/nobul-tech/viewsesh/pull/293) (`2ffb6410`)
@@ -449,12 +558,10 @@ to 101).
 Apply [P16, P19 and P22](../design-principles.md#agents-and-documentation)
 at every level. The commander specified these steps for this consolidation.
 
-1. Use the same selected checkpoint, decision and progress logs, seven
-   skills, fifteen area rules, two session rules and two profiles in each
-   assignment. Load the delegation skill first among skills. Apply user
-   instructions, repository policy, aitools and Superpowers in that order.
-   Keep the checkpoint as evidence. Each agent selects further sources
-   for its own task.
+1. Pass on the [session reading set](#session-560b-reading-and-instructions).
+   Resolve conflicts in order of authority, starting with the user,
+   followed by the repository, aitools and superpowers. Apply adopted
+   decisions to planned work even while implementation is pending.
 2. Review the brief and send it once as the complete launch prompt.
    Match the task and sidebar title to its mission. Include objective,
    ownership, interfaces, applicable feature and requirement IDs, prior
@@ -465,7 +572,8 @@ at every level. The commander specified these steps for this consolidation.
    Report each cut and recover the missing text from its source. A
    recorded response can be longer than the display. A stored title
    cannot prove sidebar rendering. Keep these limits in the handback.
-4. Spot-check new progress in a small rotating sample of agent records.
+4. Follow the [session monitoring instructions](#session-560b-reading-and-instructions).
+   Phase commanders rotate their sample of team records.
    Reconcile the roster after an interruption. Check worktrees and
    outputs, resume the original owner where possible and recover missing
    selections before resuming dependent work. An interruption during
