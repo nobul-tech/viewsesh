@@ -18,7 +18,7 @@ The full entry is in `docs/progress.md` if the startup summary cuts it.
     and gaps in proof. It listed 34 passing and 113 failing features,
     leaving 39 Proposed requirements unmapped pending acceptance review.
   - [#388](https://github.com/nobul-tech/viewsesh/pull/388)
-    (squash SHA once merged) consolidates the
+    (`275a7ba8`) consolidated the
     [RFC process](../rfcs/0000-rfc-process.md) for
     [#195](https://github.com/nobul-tech/viewsesh/issues/195) and adds
     the [allocation and recovery register](../rfcs/README.md).
@@ -26,7 +26,15 @@ The full entry is in `docs/progress.md` if the startup summary cuts it.
     trace replacements to affected artifacts.
   - Verified [the source attestations](#renderer-merge-recovery) for
     session 65ce’s renderer work after a title-only squash.
+  - Recorded the [delivery cases](plans/357-rfc-consolidation.md#phase-3-acceptance-cases)
+    and revised the conduct, provenance and delivery specifications.
 - **Next:**
+  - [#172](https://github.com/nobul-tech/viewsesh/issues/172) tracks
+    auditor tooling and the independent runs of passing features in
+    their operating environments.
+  - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
+    [#236](https://github.com/nobul-tech/viewsesh/issues/236) track
+    acceptance and remaining change delivery work.
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) needs
     repairs to missing links and a checked index. F-GOV-001 remains
     `failing` pending implementation and independent proof.

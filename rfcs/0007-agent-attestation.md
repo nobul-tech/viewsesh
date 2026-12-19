@@ -11,6 +11,10 @@
 
 Versions:
 
+- v1.7 (2026-12-19, mission 560b-4-engineering-delivery) separates
+  assignment and commit evidence. Adds squash verification and recovery
+  cases for #385. Keeps REQ-HRN-023, 102 and 105 unchanged.
+
 - v1.6 (2026-12-13, mission 65ce-12-1-rfc-0016; by pull request,
   D7141-056): links [RFC-0016](0016-change-delivery-lifecycle.md), which
   will govern the pull request body and the merge path once accepted
@@ -106,8 +110,8 @@ Every commit an agent writes carries the same three git trailers, whatever
 the model, harness or environment: `Assisted-by` (the Linux kernel's form,
 for interoperability), `Agent-Session`, and a versioned, extensible
 `Agent-Attestation` that records harness, model, settings such as effort,
-environment and OS. A `commit-msg` hook fills them from what the harness
-exposes and marks every value the agent only declared. People commit under
+environment and OS. The planned `commit-msg` hook (#161) fills them from
+harness signals and marks each value the agent alone declared. People commit under
 their own address with `Signed-off-by` instead, and allow-listed bots carry
 neither. Pull requests merge by squash, through CLI `attest squash-body`,
 GitHub web's `COMMIT_MESSAGES` default, or the curated
@@ -294,6 +298,18 @@ non-zero, names the missing fields and instructs the agent to set the
 corresponding `VIEWSESH_AGENT_*` variables (or start a fresh session so
 `SessionStart` writes `<conversationId>.json`) before retrying the commit
 (D40ff-008).
+
+### Assignment evidence
+
+Keep an independent record of each step (Df9cf-024, D2882-018, S1).
+
+| Subject | Evidence and limit |
+| --- | --- |
+| Parent and actual child | Match the dispatch and child-start evidence to the assignment and child result. A title or shared parent session alone cannot identify the actor. For Codex, check CLI and Desktop separately under [RFC-0023](0023-harness-codex.md). Retain REQ-HRN-103’s Antigravity-specific mapping. |
+| Session capture | The planned session-attestation hook (RFC-0033, #177) needs a write-free probe, UUID-only state files and safe diagnostics on failed writes. A session file alone proves neither a commit nor a successful hook installation. |
+| Committing agent | Put the applicable [trailer block](#trailers) in every brief. For each commit, including branch merges, take the committing agent’s own values. Distinguish observed fields from declarations under `self`. Keep unavailable optional fields absent. Repair missing required values before committing. |
+| Commit enforcement | Until #161 delivers the live hook, provide the trailers manually. Test conflicting child identifiers and missing values under a real Git hook separately from adapter tests. F-HRN-011 retains only the adapter credit under D65ce-068. |
+| Filing and merging | Check the filing ID against a commit under REQ-PRC-002. Verify every source commit separately (#282). Confirm the resulting squash author and complete trailer set even after a clean PR. |
 
 ### Squash merges
 
@@ -551,6 +567,29 @@ to 136), and the `main` ruleset's one merge method ("Rulesets"). Which
 address GitHub accepts as `--author-email` is recorded in Unresolved
 questions.
 
+#### Confirming the body
+
+For web squash, inspect the actual title and body and confirm the
+reviewed head. On mobile, use a standalone `/merge` comment on an
+eligible PR to request the curated workflow. Tapping native squash
+takes a separate path. If the complete body cannot be verified, warn
+the merger and use the curated workflow or the head-pinned CLI path
+before submitting. A configured default cannot guarantee the result.
+
+Compare every distinct source attestation with the body on `main` in
+addition to running `attest check-commit`. A valid paragraph can survive
+while another is lost. A mismatch requires the same recovery as exit 1.
+Keep the post-merge CI and platform results separate.
+
+[Issue #385](https://github.com/nobul-tech/viewsesh/issues/385) records
+the native mobile report for #304. All eight source commits carried
+three distinct attestations. The resulting `9c4c7b42` had only a title.
+The author resolved correctly but the trailers check failed. The
+[recovery record](../docs/progress.md#renderer-merge-recovery) in #388
+preserves the source identities. It leaves the renderer work intact
+and the squash failure visible. The available evidence cannot locate
+the loss in prefill, submission or server processing (S2).
+
 #### Failure recovery
 
 Every failure condition specifies the action to take when it triggers
@@ -563,12 +602,11 @@ commander's reading, review after):
   1. Never rewrite `main` history (`main`'s ruleset blocks force pushes).
   2. Inspect the merged pull request's commits with
      `gh pr view <pr> --json commits,mergeCommit,author` to verify every
-     squashed commit's trailers and author before merge (or identify which
-     commit lacked valid trailers).
+     source commit's trailers and author against the landed body.
   3. Record the incident and verified commit provenance (pull request
      number, `main` commit SHA, squashed commit SHAs and attestations, and
-     root cause) in `docs/progress.md`, and open a GitHub issue if a
-     tooling or workflow defect caused it.
+     known cause or unresolved stage) in `docs/progress.md`. Open or
+     update the issue for a defect or unresolved loss.
   4. Use GitHub web's `COMMIT_MESSAGES` squash default, CLI
      `attest squash-body`, or `.github/workflows/merge.yml` for future
      merges.
@@ -694,6 +732,26 @@ commit's author by GitHub login, so CI needs no hardcoded personal address.
 | Unit: `tools/agent-hooks/src/attest/agy.ts` fed recorded `ANTIGRAVITY_*` env vars and `SessionStart` files: `cli-1.5.28` yields `agy/1.5.28`, `hub-2.39.0` yields `antigravity-app/2.39.0`; top-level session sets `role=session` and `Agent-Session=ANTIGRAVITY_CONVERSATION_ID`; subagent (`conversationId != rootConversationId`, both non-empty) sets `role=subagent`, `agent=ANTIGRAVITY_CONVERSATION_ID` and `Agent-Session=rootConversationId`; malformed or empty `ANTIGRAVITY_SOURCE_METADATA` falls back to `role=session`; `env` is `ci` when `CI` is set and `local` otherwise (overridable via `VIEWSESH_AGENT_ENV` under `self`); `modelName` with effort suffix keeps the full slug in `model` and sets `effort`, while `"auto"` is omitted; `ANTIGRAVITY_APP_DATA_DIR` and internal paths/IDs never appear in any trailer; missing/unrecognized `ANTIGRAVITY_LS_VERSION`, missing `ANTIGRAVITY_CONVERSATION_ID` or missing/unreadable session file omits only unavailable keys and marks `VIEWSESH_AGENT_*` fallbacks under `self`; absent required fields (`harness`, `model`, `Agent-Session`) fail `commit-msg` naming the missing fields and actionable recovery steps | REQ-HRN-103 |
 | Unit over generated pull request bodies for `ci:pr-provenance`: a body with `Depends on: #55 (merged), #57 (merged)` (or `Depends on: none`, with or without a `-` or `*` list marker or `**` Markdown framing) and `Agent-Session: <full-uuid>` (or >=16-char opaque ID, with optional trailing parenthetical mission note) passes; a body omitting `Depends on:`, giving an empty or invalid `Depends on:`, omitting `Agent-Session:`, or supplying a 4- to 8-char truncated session ID fails and prints the instruction to edit the pull request body; allow-listed bot pull requests (REQ-BLD-055) pass without either line | REQ-HRN-104 |
 
+### Delivery cases for v0.0
+
+Use a disposable repository with synthetic multi-commit PRs (#385).
+Capture the build, OS, head, separate title and body where visible,
+resulting author, distinct trailer comparison and actual validator exit.
+Keep scrubbed recorded CLI tests under #376 separate from these runs.
+
+| Route | Negative control and recovery for REQ-HRN-023, 102 and 105 |
+| --- | --- |
+| Native mobile | Compare the visible default with the resulting commit. For a missing or unverifiable body, warn and route to `/merge`. Reproduce a title-only failure separately in isolation. |
+| Web | Preserve multiple valid trailer paragraphs with intervening prose. Delete one paragraph to test the independent set comparison. A non-bot title alone fails validation. |
+| CLI | Change the head after building the body. Expect refusal, renewed checks and review, then a rebuilt body and verified squash. |
+| Curated workflow | Reject an unauthorized comment and an unmet dependency before mutation. On an authorized eligible PR, verify the App author exception, complete body and resulting push jobs. |
+
+For each failed squash, verify the [recovery record](#failure-recovery)
+and unchanged history. Leave unobserved routes unverified. F-HRN-010
+retains the gap. For F-HRN-007, compare two children of one parent and
+a manual commit with an observed hook invocation (#161). Check each
+identity, declared value and unavailable field under REQ-HRN-018 to 024.
+
 ## Unresolved questions
 
 - Which values does each harness expose to hooks (model, effort, mode,
@@ -724,3 +782,11 @@ commit's author by GitHub login, so CI needs no hardcoded personal address.
   bypass `--author-email` altogether. If GitHub refuses `jose@nobul.tech`
   or lands a commit under an unexpected author on CLI merge, the merging
   agent stops, reports the error, and merges no other way.
+
+## Sources
+
+- S1: `docs/decisions.md` at `275a7ba8`, D7141-103, D40ff-009,
+  D717a-012, D65ce-051, D65ce-068 and Df9cf-024.
+- S2: `docs/progress.md` at `275a7ba8`, Renderer merge recovery.
+  Compare [the source commits](https://github.com/nobul-tech/viewsesh/pull/304/commits)
+  and [the trailers job](https://github.com/nobul-tech/viewsesh/actions/runs/50438338140/job/155628292016).
