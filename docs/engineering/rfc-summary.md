@@ -850,14 +850,14 @@ with a warning to CI on internal errors.
 
 ## RFC-0036: Reading RFCs without the change log
 
-Status: Proposed | Version: v1.0 | Size: 3623 chars | Open questions: none
+Status: Proposed | Version: v1.1 | Size: 12024 chars | Open questions: none
 
-Requirements: REQ-RDR-001 to 005
+Requirements: REQ-RDR-001 to 013
 
 Links out: none | Linked by: 0000
 
-Read an RFC with a short header and the original text from Summary onward.
-Retrieve the original header or the complete file on demand.
+Read RFCs and companion supplements losslessly via compact headers, addressable
+slices, JSON output, and a zero-REQ supplement table guard.
 
 ## RFC-0037: Read-only stdio MCP server
 
