@@ -7,7 +7,7 @@
 
 Accepted (2026-12-08, D7141-076); v1.3; 20826c; Q:1; REQ-GOV-001 to 015;
 Out:0005,0008,0015,0016,0017,0021,0036;
-In:0005,0008,0010,0012,0013,0015,0016,0017,0018,0019,0020,0021,0022,0023,0026,0027,0028,0029,0032,0034,0035
+In:0005,0008,0010,0012,0013,0015,0016,0017,0018,0019,0020,0021,0022,0023,0026,0027,0028,0029,0032,0034,0035,0038
 
 Write testable requirements before code. Use this RFC to propose, accept, amend
 and trace each obligation through implementation and proof.
@@ -172,7 +172,7 @@ resulting commit on `main`.
 Accepted (2026-12-09, D7141-107); v1.35; 290811c; Q:11; REQ-BLD-001 to 104, 110
 to 141, 180 to 185, 190 to 194, 200 to 203, 210 to 233;
 Out:0000,0001,0004,0005,0007,0010,0013,0014,0015,0016,0017,0021,0022;
-In:0000,0002,0004,0005,0007,0010,0011,0012,0013,0014,0015,0016,0021,0022
+In:0000,0002,0004,0005,0007,0010,0011,0012,0013,0014,0015,0016,0021,0022,0038
 
 This RFC specifies how viewsesh organizes, checks, builds and releases the core,
 CLI, desktop app and repository tools. Their npm workspaces share one Git
@@ -367,7 +367,7 @@ D7141-143).
 
 Accepted (2026-12-12, D717a-011); v1.9; 98625c; Q:2; REQ-PRC-001 to 027, 080 to
 083, 095 to 106, 120 to 132; Out:0000,0004,0005,0007,0008,0014,0016;
-In:0000,0005,0008,0016,0017,0021,0023,0034
+In:0000,0005,0008,0016,0017,0021,0023,0034,0038
 
 This RFC sets the engineering process for agents working on viewsesh. It covers
 pull request provenance, metadata and size thresholds by risk tier, independent
@@ -384,7 +384,7 @@ provides background (D40ff-006).
 Accepted (2026-12-19, D0ea4-001); v1.4; 98649c; Q:2; REQ-DLV-001 to 007, 010 to
 015, 020 to 023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 064, 070
 to 076, 080 to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023;
-In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035
+In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035,0038
 
 Follow a change from its branch through review, verified squash on `main` and
 worktree retirement. This RFC defines the PR contract, maintenance, decision
@@ -397,7 +397,7 @@ rollout, gate transitions and independent audit.
 
 Proposed; v1.6; 43109c; Q:4; REQ-HEN-001 to 022;
 Out:0000,0005,0014,0015,0016,0023;
-In:0000,0005,0008,0014,0016,0018,0019,0020,0023,0024,0025,0026,0027,0028,0029,0030,0031,0032,0034,0035
+In:0000,0005,0008,0014,0016,0018,0019,0020,0023,0024,0025,0026,0027,0028,0029,0030,0031,0032,0034,0035,0038
 
 This RFC establishes the engineering standard for supported development
 harnesses and repository hooks: boundaries across shared, per-harness and
@@ -607,7 +607,7 @@ and pull-request CI.
 
 ## RFC-0029: Hook — test-first
 
-Proposed; v1.0; 20732c; Q:2; REQ-HOK-250 to 261; Out:0000,0017,0023; In:none
+Proposed; v1.0; 20732c; Q:2; REQ-HOK-250 to 261; Out:0000,0017,0023; In:0038
 
 This RFC specifies the `test-first` hook (`REQ-HOK-250`–`261`), enforcing
 requirement-named tests before source edits across four supported harnesses with
@@ -693,7 +693,7 @@ with a warning to CI on internal errors.
 
 ## RFC-0036: Reading RFCs without the change log
 
-Proposed; v1.1; 12024c; Q:none; REQ-RDR-001 to 013; Out:none; In:0000
+Proposed; v1.1; 12024c; Q:none; REQ-RDR-001 to 013; Out:none; In:0000,0038
 
 Read RFCs and companion supplements losslessly via compact headers, addressable
 slices, JSON output, and a zero-REQ supplement table guard.
@@ -722,3 +722,17 @@ deletion awareness (#363, #367).
   flag for unredacted MCP reads, or keep `viewsesh mcp` permanently redacted?
 - How should multiple concurrent `viewsesh mcp` processes behave against a
   library in SQLite WAL mode while the desktop app writes?
+
+## RFC-0038: Test-driven development and verification architecture
+
+Proposed; v1.0; 33178c; Q:2; REQ-TDD-001 to 036;
+Out:0000,0008,0015,0016,0017,0029,0036; In:none
+
+Unified TDD and verification architecture (`REQ-TDD-001`–`036`): separates
+normative RFC requirements (WHAT) from `-test-plan.md` verification catalogs
+(HOW), enforces a four-stage independent adversarial pipeline, specifies
+machine-checked bidirectional `REQ <-> Test` provenance and integrates
+`D2882-019` evidence separation, `RFC-0029` (`D8326-015`) and `RFC-0036` v2.
+
+- **Stage 2 prompt artifact:** Owner: Harness maintainers (`v0.1`).
+- **Reverse-provenance syntax:** Owner: Trace tooling owner (`v0.1`).

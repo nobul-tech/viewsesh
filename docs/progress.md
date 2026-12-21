@@ -165,6 +165,13 @@ reconciliation through `2efcf6b8`.
     (402/402 `P20` parity), tightened `design-principles.md` and
     `rfc-summary.md` for cap headroom (`D8326-013`), and archived stale plans
     under `docs/plans/completed/`.
+  - Mission `M8326-014-rfc0038-tdd-architecture` authored Proposed
+    [RFC-0038](../rfcs/0038-tdd-and-verification.md) (`REQ-TDD-001` to `036`,
+    `D8326-010`, `D8326-012` to `015`) with four companion supplements
+    (`diagrams`, `examples`, `reference`, `test-plan`) under
+    `docs/engineering/rfcs/`, registered `0038` in `rfcs/README.md`, added
+    failing feature groups `F-TDD-001` through `F-TDD-004` in
+    `docs/features.json` and refreshed generated traceability and summaries.
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:
