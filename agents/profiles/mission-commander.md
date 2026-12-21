@@ -17,17 +17,28 @@ budget: 450000
 
 # Context profile: mission-commander
 
-Use this reading set when coordinating a multi-part mission and writing briefs
-that quote governing specifications for sub-delegates.
+Use this reading set when coordinating a multi-part mission and briefing
+sub-delegates with governing specifications and active handoffs.
 
-- **Always loaded and hook layer:** Start from the root guides, design
-  principles and `subagent-context` paths, then let each touched path pull in
-  its area rule and directory guide.
+- **Always loaded and hook layer:** Start from root guides, design principles
+  and `required-context` (`subagent-context` during migration) at child start
+  and after compaction (`D2432-004`). Let each touched path load its area rule
+  and directory guide through `area-context` (`D2432-005`).
 - **Read in full:** Your `{brief}`, `docs/decisions.md`,
   `docs/engineering/rfc-summary.md`, `rfcs/0000-rfc-process.md`,
-  `rfcs/README.md` and every RFC or reference in `{named}`.
-- **Search on demand:** Query sibling RFCs by requirement ID, `docs/progress.md`,
-  `docs/features.json` and `docs/research/README.md` as questions arise.
-- **Budget (450,000 chars):** Sum `{brief}` and `{named}` sizes against the
-  remaining room in `docs/engineering/context-profiles.md`, moving overflow
-  files to the brief's search list before launch.
+  `rfcs/README.md` and every RFC or reference listed in `{named}`.
+- **Search on demand:** Query sibling RFCs by requirement ID or `npm run rfc`
+  (`D8326-005`), check `docs/engineering/rfcs/` supplements (`D8326-004`), and
+  consult `docs/progress.md` Entry 0, `docs/plans/`, GitHub issues
+  (`D8326-008`), `docs/features.json` and `docs/research/README.md`.
+- **Planning and recursive hand-down (`REQ-HRN-173`):** Determine each child's
+  obligations from mission scope, authority, dependencies and proof before
+  summing `{brief}` and `{named}` against `docs/engineering/context-profiles.md`
+  (`D2432-003`). Carry inherited selections, treatment, corrections and
+  recovery instructions to every sub-delegate and verify receipt (`Df9cf-052`),
+  keeping manifests free of checksums and byte counts (`Df9cf-047`). When a
+  read truncates, report the gap and reload missing slices in smaller ranges
+  before briefing or writing. Reply to context-inventory queries strictly from
+  present context, flagging partial or uncertain entries (`Df9cf-048`), and
+  apply equal evidence across all authors (`D2882-013`). If a child's full
+  reading exceeds physical capacity, report the shortfall and request direction.

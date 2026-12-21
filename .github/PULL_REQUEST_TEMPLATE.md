@@ -1,3 +1,10 @@
+<!-- Start your PR body file from a copy of this file and keep every level-2
+heading exactly as written. The rules for each section, the field lines and
+the verdict grammar are in RFC-0016, "Pull request contract":
+https://github.com/nobul-tech/viewsesh/blob/main/rfcs/0016-change-delivery-lifecycle.md#pull-request-contract
+Run npm run pr:preflight -- --body-file <file> --title "<title>" until it
+passes, then gh pr create --body-file <file> (pr-ship skill). -->
+
 ## Summary
 
 <!-- What changes and why. Keep real transcript content out of PR text. -->
@@ -20,30 +27,39 @@ BLOCKED: <test> contradicts <REQ id>, and stop. -->
 <!-- Each test file edited after its first passing commit, each assertion
 removed or weakened, each .only, .skip or todo added, and each
 docs/features.json feature removed or with changed requirement IDs or test
-paths (REQ-BLD-048): what and why. Or "None". -->
-
-## Evidence
-
-<!-- A link to the CI run. For UI changes, screenshots of synthetic
-fixtures. -->
+paths (REQ-BLD-048): one line per item with a reason. Or "None". -->
 
 ## Review after
 
 <!-- Each change to a decision, rule, guide or other governed text:
 old -> new. Or "None". -->
 
+## Evidence
+
+<!-- Local results and a link to the CI run. For UI changes, screenshots
+of synthetic fixtures. -->
+
+## Environment evidence
+
+<!-- Required for changes under tools/harness-eval/, tools/agent-hooks/,
+.github/workflows/, agents/, generated harness trees, or lefthook.yml
+(RFC-0016 REQ-DLV-081, D65ce-038): command, revision, surface, exit status
+and a safe log line, or a named follow-up issue, owner and retest. Or
+"N/A". -->
+
 ## Doc review
 
-<!-- One line per changed non-generated .md file: its path and the verdict
-of an independent review with agents/prompts/doc-reviewer.md (pass, fixed
-or needs-author). -->
+<!-- One line per changed non-generated .md file, "- <path>: pass" or
+"- <path>: fixed", from an independent review with
+agents/prompts/doc-reviewer.md, recorded before the PR opens. -->
 
 ## Compliance review
 
-<!-- Full verdict block from an independent compliance verification with
-agents/prompts/compliance-verifier.md (pass, fail or needs-author) for PRs
-touching rfcs/, docs/decisions.md, docs/design-principles.md, **/AGENTS.md,
-agents/ or applicable code and harness changes (D40ff-010). Or "N/A". -->
+<!-- When a governed path changes (RFC-0016, "Pull request contract",
+"Governed paths"), the full passing block from an independent
+agents/prompts/compliance-verifier.md run: VERDICT: pass alone on its line,
+with its TARGET: and AUTHORITIES: lines and no blank line inside, recorded
+before the PR opens (D40ff-010). Or "N/A". -->
 
 ## AI assistance
 

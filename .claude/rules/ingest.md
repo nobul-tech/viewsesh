@@ -11,7 +11,7 @@ paths:
 
 Read `docs/methodology.md` before changing acquisition or adapter code
 (D7141-018). Governing specs live in `rfcs/0003-ingest-adapters.md`
-(`REQ-ING-001` to `REQ-ING-038`, `REQ-SEC-100` to `REQ-SEC-109`) and
+(`REQ-ING-001` to `REQ-ING-041`, `REQ-SEC-100` to `REQ-SEC-109`) and
 `rfcs/0002-data-model-provenance-dedup.md` ("Acquisition", "Adapter
 upgrades", "Hostile input").
 
@@ -30,3 +30,9 @@ upgrades", "Hostile input").
 - Build adapter field maps from vendor field names as facts and verify
   formats against synthetic or local-only real harness output (D7141-053,
   P15).
+- Skip `.DS_Store` and `._*` at any depth without opening them, recording each
+  as `skipped` with reason `os-metadata` (`REQ-ING-039`, `REQ-ING-040`,
+  `D65ce-036`, `D65ce-037`).
+- Bump an adapter version (including `0.1.1` for `antigravity` and
+  `cursor-cli`) whenever identical input produces different stored records
+  (`REQ-ING-041`, `Df9cf-049`, `D8326-001`).

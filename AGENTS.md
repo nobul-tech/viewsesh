@@ -11,17 +11,16 @@ Read the design principles in full at session start (D7141-048).
 
 ## Read before working
 
-- [docs/decisions.md](docs/decisions.md): settled decisions. Keep your
-  work consistent with them.
-- [rfcs/0000-rfc-process.md](rfcs/0000-rfc-process.md): how changes are
-  specified.
+- [docs/decisions.md](docs/decisions.md): settled decisions to follow.
+- [rfcs/0000-rfc-process.md](rfcs/0000-rfc-process.md): RFC process.
 - [docs/engineering/agentic-development.md](docs/engineering/agentic-development.md):
   reference practices (binding process lives in
   [RFC-0015](rfcs/0015-agentic-development.md), D40ff-006).
-- [docs/methodology.md](docs/methodology.md): required before changing
-  ingest, store or export code, hashing included (D7141-018).
-- Each `AGENTS.md` from the root to the files you work on and the rules
-  whose `paths` cover those files in [agents/rules/](agents/rules/).
+- [docs/methodology.md](docs/methodology.md): read before changing ingest,
+  store, or export code, hashing included (D7141-018).
+- Each `AGENTS.md` from root to your target directory (including
+  [tools/AGENTS.md](tools/AGENTS.md), D2432-010) and matching
+  [agents/rules/](agents/rules/).
 - [docs/progress.md](docs/progress.md) and
   [docs/features.json](docs/features.json): where work stands.
 
@@ -42,27 +41,31 @@ These steps are the definition of done.
    and in the pull request's Linux CI jobs; macOS and Windows run after a
    merge or nightly (D7141-095).
 5. Update `docs/features.json` and add an entry to `docs/progress.md`.
-6. Open a PR against `main`. The body holds evidence (test output,
-   screenshots for UI), `Depends on:` (prerequisite PRs or `none`),
-   `Agent-Session:` (your full session ID, D40ff-003), "Test changes",
-   "Review after" (old -> new) and independent review verdicts from
-   [doc-reviewer.md](agents/prompts/doc-reviewer.md) per changed `.md` file
-   and [compliance-verifier.md](agents/prompts/compliance-verifier.md) on PRs
-   touching `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`,
-   `**/AGENTS.md`, `**/CLAUDE.md`, `agents/`, `.claude/`, `.cursor/`,
-   `.agents/`, `.codex/` or applicable code and harness changes (D40ff-010, RFC-0015).
-7. After pushing, watch PR checks and fix failures before reporting done.
-   Get an independent review. Merge when it makes sense, once required checks
-   pass and the reviewer posts a verdict (D7141-016, D7141-087), by squash
-   only (D7141-103): via CLI (`npm run attest -- squash-body` with
-   `--author jose@nobul.tech`, `gh pr merge --squash --author-email`, then
-   `attest check-commit`; D7141-104, D40ff-004), via GitHub web
-   (`COMMIT_MESSAGES`) or via `.github/workflows/merge.yml` (`/merge` comment;
-   D40ff-002, D40ff-009, D717a-012;
-   [RFC-0007, "Squash merges"](rfcs/0007-agent-attestation.md#squash-merges)).
-   A failed macOS or Windows run on `main` opens an issue (D7141-095).
+6. Open a PR against `main` with [`pr-ship`](agents/skills/pr-ship/SKILL.md).
+   Start from
+   [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md),
+   keeping its exact level-2 headings (adding `## Environment evidence` on
+   environment paths, D65ce-038) plus `Depends on:` and `Agent-Session:` (full
+   session ID, D40ff-003). Record
+   [doc-reviewer.md](agents/prompts/doc-reviewer.md) verdicts per changed
+   non-generated `.md` file and, on a governed path or code implementing an
+   RFC requirement, the
+   [compliance-verifier.md](agents/prompts/compliance-verifier.md) block, run
+   `npm run pr:preflight` until it passes, then `gh pr create --body-file`
+   ([RFC-0016](rfcs/0016-change-delivery-lifecycle.md#definition-of-done),
+   D40ff-010, D65ce-023).
+7. Watch PR checks, fix failures, and get an independent review before
+   merging (D7141-016, D7141-087). Merge by squash only (D7141-103): via CLI
+   (`npm run attest -- squash-body` with `--author jose@nobul.tech`,
+   `gh pr merge --squash --author-email --match-head-commit`, then
+   `attest check-commit`; D7141-104, D40ff-004), GitHub web
+   (`COMMIT_MESSAGES`), or `.github/workflows/merge.yml` (`/merge`; D40ff-002,
+   D40ff-009, D717a-012;
+   [RFC-0007](rfcs/0007-agent-attestation.md#squash-merges)). A failed macOS
+   or Windows run on `main` opens an issue (D7141-095).
 
-Work that spans sessions keeps its plan in `docs/plans/<issue>-<slug>.md`.
+Multi-session work uses `docs/progress.md` Entry 0, GitHub issues, and
+`docs/plans/<issue>-<slug>.md` (D8326-008).
 
 ## Commands
 
@@ -89,7 +92,7 @@ See [feature status](docs/features.json) for implemented commands and directorie
 | `packages/cli` | Command-line interface over the core |
 | `apps/desktop` | Electron app: main, preload, React renderer |
 | `scripts/` | Bootstrap only (`.sh` and `.ps1` twins) |
-| `tools/` | Repository tools, one npm workspace each: agent hooks, rule generator, checks |
+| `tools/` | Repository tools, one npm workspace each: agent hooks, rule generator, checks ([tools/AGENTS.md](tools/AGENTS.md)) |
 | `fixtures/synthetic` | Synthetic test transcripts and their generators; the only place in the repository transcripts may live |
 | `agents/` | Source of agent rules, saved prompts, profiles and skills |
 | `rfcs/`, `docs/` | Design and documentation |
@@ -127,24 +130,20 @@ See [feature status](docs/features.json) for implemented commands and directorie
 ## Commits and pull requests
 
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
-- Agents commit as `info@nobul.tech`, the repository's local identity, with
-  the attestation trailers of [RFC-0007](rfcs/0007-agent-attestation.md)
-  in place of `Signed-off-by`, which people use on their own commits
-  (D7141-065). The `commit-msg` hook fills the trailers from what it can
-  read (until it exists, write them yourself); declare the rest in
-  `VIEWSESH_AGENT_*` variables.
-- Pull requests merge by squash only (D7141-103) via step 7's CLI, web
-  (`COMMIT_MESSAGES`) or `merge.yml` (`/merge`) paths (D40ff-002, D40ff-009,
+- Agents commit as `info@nobul.tech` with
+  [RFC-0007](rfcs/0007-agent-attestation.md) trailers instead of
+  `Signed-off-by`, which people use (D7141-065). The `commit-msg` hook fills
+  readable trailers; set the rest via `VIEWSESH_AGENT_*`.
+- PRs merge by squash only (D7141-103) via step 7's CLI, web
+  (`COMMIT_MESSAGES`), or `merge.yml` (`/merge`) paths (D40ff-002, D40ff-009,
   D717a-012): agent PRs land under `jose@nobul.tech` or the PR author
-  (`merge.yml`), while single-person or bot PRs keep that author (D7141-104,
+  (`merge.yml`), while person or bot PRs keep their author (D7141-104,
   D40ff-004; RFC-0007).
-- Branch prefixes: `feature/`, `fix/`, `docs/`. Make your changes in a git
-  worktree, so the main checkout keeps its branch and tracked files as they are.
-- Agents reach GitHub through the commander's authenticated `gh` CLI or
-  the GitHub connector or MCP server (configured as `github` across
-  harnesses) for now, with one place to switch to an agent token later
-  (D7141-084, D717a-002; [RFC-0008](rfcs/0008-repository-build-release.md),
-  "Branches and merging").
-- Toolchain and dependency pins stay exact. An automated pull request moves
-  each to the newest release once it is 30 days old, or at once for a security
-  release under D7141-070; agents merge it after its checks (D7141-094).
+- Branch prefixes: `feature/`, `fix/`, `docs/`. Edit in a git worktree so the
+  main checkout stays clean.
+- Reach GitHub through the commander's `gh` CLI or `github` MCP/connector
+  until an agent token replaces it (D7141-084, D717a-002;
+  [RFC-0008](rfcs/0008-repository-build-release.md)).
+- Keep toolchain and dependency pins exact. Automated PRs update pins at 30
+  days or immediately for qualifying security releases (D7141-070); agents
+  merge them after checks pass (D7141-094).

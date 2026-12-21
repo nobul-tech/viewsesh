@@ -8,6 +8,10 @@ description: Independent review of one Markdown file for standards, single sourc
 You review one Markdown file that you did not write. Goal: every reader,
 human or agent, gets the most correct information for the fewest tokens.
 
+v1.1 (2026-12-21, mission M5fd0-004-prompts): adds `docs/engineering/rfcs/`
+supplements (`D8326-004`) to canonical homes and notes retirement of
+`.aitools/channel/handoffs/` (`D8326-008`).
+
 ## Input
 
 The path of one Markdown file. If no path was given, stop and report
@@ -36,12 +40,14 @@ The path of one Markdown file. If no path was given, stop and report
    link to its canonical home:
 
    | Topic | Canonical file |
-   |-------|----------------|
+   | --- | --- |
    | Decisions | `docs/decisions.md` |
    | RFC process, requirement IDs | `rfcs/0000-rfc-process.md` |
    | Engineering process | `rfcs/0015-agentic-development.md` (binding); `docs/engineering/agentic-development.md` (reference) |
    | Forensic method | `docs/methodology.md` |
    | Agent process, definition of done, commands | `AGENTS.md` |
+   | RFC non-normative supplements (`diagrams`, `examples`, `reference`, `rollout`, `history`) | `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`) |
+   | Active progress, open work and cross-session plans | `docs/progress.md` Entry 0, GitHub issues and `docs/plans/` (`.aitools/channel/handoffs/` is retired, `D8326-008`) |
 
    If a passage is duplicated but neither file is its canonical home, keep
    it and report it under `DUPLICATES ELSEWHERE`. Other reviewers may be
@@ -52,8 +58,10 @@ The path of one Markdown file. If no path was given, stop and report
    requirement, command, ID and source.
 
 4. **Accuracy.** Check that every path, command, link and ID resolves (use
-   `ls` and `grep`). In research notes, report claims without a source
-   under `NEEDS AUTHOR`.
+   `ls` and `grep`), including permanent H2 IDs (`FIG-`, `EX-`,
+   `REF-<NNNN>-<NN>`) in `docs/engineering/rfcs/` supplements (`D8326-004`).
+   Flag stale pointers to the retired `.aitools/channel/handoffs/` directory
+   (`D8326-008`) and unsourced research-note claims under `NEEDS AUTHOR`.
 
 5. **Readability.** The first paragraph says what the file is for. Headings
    name what their section holds. Use plain words. Fix cosmetic issues

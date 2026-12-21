@@ -50,7 +50,7 @@
 | `provenance` | `PRV-5` | `review` | review | Describe provenance and verification output strictly by bytes since ingest, leaving admissibility and forensic soundness to those who judge them (REQ-PRV-027, D7141-038). |
 | `search` | `SRC-1` | `REQ-SEC-464` | passing | Run search and indexing offline using only manifest-verified bundled models and WASM runtime (REQ-SEC-009, REQ-SEC-450, REQ-SEC-464). |
 | `search` | `SRC-2` | `REQ-SRC-084` | passing | Keep search queries read-only against the library and search index and stop at the 2 s bound (REQ-SRC-084, REQ-SRC-258). |
-| `search` | `SRC-3` | `REQ-SEC-456` | passing | Keep query text, snippets, record text, and vectors out of product logs and settings, logging only leg counts and durations (REQ-SEC-456, REQ-SEC-472). |
+| `search` | `SRC-3` | `REQ-SEC-456` | passing | Keep query text, snippets, record text, and vectors out of product logs and settings, logging search.completed with only its seven typed aggregate and status attributes (REQ-SEC-456, REQ-SEC-474). |
 | `search` | `SRC-4` | `REQ-SEC-457` | passing | Pass query-mapper output to FTS5 exclusively as one bound MATCH parameter and filter values as bound parameters (REQ-SEC-457, REQ-SEC-473). |
 | `search` | `SRC-5` | `REQ-SEC-455` | passing | Open the derived search index with defensive mode on and trusted_schema off while excluding native inference addons in v0.1 (REQ-SEC-453, REQ-SEC-455). |
 | `search` | `SRC-6` | `REQ-SRC-111` | passing | Open viewsesh.db read-only from search and index processes without acquiring the writer lock (REQ-SRC-111, REQ-SRC-198). |

@@ -5,7 +5,7 @@ paths:
   - "packages/core/src/index/**"
 rfcs:
   - "rfcs/0012-search.md"
-decisions: [D7141-105, D7141-106, D7141-108, D7141-109, D7141-110, D7141-111, D7141-114, D7141-116, D7141-117, D7141-123, D7141-126, D7141-147, D7141-148, D7141-149, D7141-150]
+decisions: [D7141-105, D7141-106, D7141-108, D7141-109, D7141-110, D7141-111, D7141-114, D7141-116, D7141-117, D7141-123, D7141-126, D7141-147, D7141-148, D7141-149, D7141-150, D8326-002]
 principles: [P1, P3, P4, P8, P9]
 read-first: []
 invariants:
@@ -16,7 +16,7 @@ invariants:
     rule: "Keep search queries read-only against the library and search index and stop at the 2 s bound (REQ-SRC-084, REQ-SRC-258)."
     check: REQ-SRC-084
   - id: SRC-3
-    rule: "Keep query text, snippets, record text, and vectors out of product logs and settings, logging only leg counts and durations (REQ-SEC-456, REQ-SEC-472)."
+    rule: "Keep query text, snippets, record text, and vectors out of product logs and settings, logging search.completed with only its seven typed aggregate and status attributes (REQ-SEC-456, REQ-SEC-474)."
     check: REQ-SEC-456
   - id: SRC-4
     rule: "Pass query-mapper output to FTS5 exclusively as one bound MATCH parameter and filter values as bound parameters (REQ-SEC-457, REQ-SEC-473)."
@@ -31,8 +31,8 @@ invariants:
 
 # Search and indexing
 
-Governing spec: `rfcs/0012-search.md` (`REQ-SRC-001` to `REQ-SRC-356`,
-`REQ-SEC-450` to `REQ-SEC-473`). Search design background lives in
+Governing spec: `rfcs/0012-search.md` (`REQ-SRC-001` to `REQ-SRC-357`,
+`REQ-SEC-450` to `REQ-SEC-474`). Search design background lives in
 `docs/research/7141-61-search-research.md` (consult on demand to stay
 within context budgets).
 
@@ -47,8 +47,10 @@ within context budgets).
   and Reindex (`SRC-6`, D7141-116, D7141-123, D7141-126).
 - Bound every query at 2 s with read-only execution (`SRC-2`) and pass
   every FTS5 query and filter strictly as bound parameters (`SRC-4`).
-- Log only search leg counts and durations (`SRC-3`) and harden the
-  search SQLite connection with defensive mode on (`SRC-5`).
+- Log `search.completed` with strictly its seven typed aggregate and status
+  attributes (`SRC-3`, `REQ-SEC-474`), send CLI unavailable-semantic warnings
+  to standard error rather than product logs (`REQ-SRC-357`, `D8326-002`), and
+  harden the search SQLite connection with defensive mode on (`SRC-5`).
 - Keep `search.semantic` on by default as a modular alpha in v0.1 and
   judge performance on the commander's Mac (D7141-147, D7141-148,
   D7141-149, D7141-150).
