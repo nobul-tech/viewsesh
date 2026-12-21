@@ -177,11 +177,11 @@ actionable decision triggers.
 
 ## RFC-0006: Exports and Bates numbering
 
-Status: Proposed | Version: v1.2 | Size: 12343 chars | Open questions: 2
+Status: Proposed | Version: v1.3 | Size: 17254 chars | Open questions: 2
 
 Requirements: REQ-EXP-100 to 108; REQ-SEC-200 to 201
 
-Links out: 0001, 0002 | Linked by: 0004
+Links out: 0001, 0002, 0009 | Linked by: 0004, 0009
 
 viewsesh v0.2 adds productions: a numbered package of PDFs and native files with
 a load file, in the form e-discovery platforms take in. Every page carries a
@@ -253,12 +253,12 @@ OS and architecture. Publication requires the maintainer's approval.
 
 ## RFC-0009: Session exports
 
-Status: Accepted (2026-12-09, D7141-099) | Version: v1.10 | Size: 58060 chars |
+Status: Accepted (2026-12-09, D7141-099) | Version: v1.11 | Size: 64787 chars |
 Open questions: 11
 
 Requirements: REQ-EXP-200 to 226; REQ-SEC-250 to 265
 
-Links out: 0001, 0002 | Linked by: 0001, 0002, 0004, 0011
+Links out: 0001, 0002, 0006 | Linked by: 0001, 0002, 0004, 0006, 0011
 
 File > Export writes one or many whole sessions as HTML, Markdown or JSON. One
 session becomes one folder; several become one folder inside one zip file.
@@ -286,7 +286,7 @@ and custody fields it can hold.
 
 ## RFC-0010: Updates
 
-Status: Accepted (2026-12-09, D7141-097) | Version: v1.10 | Size: 64475 chars |
+Status: Accepted (2026-12-09, D7141-097) | Version: v1.11 | Size: 72771 chars |
 Open questions: 3
 
 Requirements: REQ-SEC-300 to 316; REQ-UPD-001 to 020
@@ -309,7 +309,7 @@ storage.
 
 ## RFC-0011: User interface
 
-Status: Accepted (2026-12-12, D717a-008) | Version: v1.8 | Size: 66949 chars |
+Status: Accepted (2026-12-12, D717a-008) | Version: v1.9 | Size: 74904 chars |
 Open questions: 7
 
 Requirements: REQ-SEC-350 to 353; REQ-UI-200 to 242
@@ -338,12 +338,12 @@ desktop software through W3C's WCAG2ICT note.
 
 ## RFC-0012: Search
 
-Status: Accepted (2026-12-12, D717a-009) | Version: v1.20 | Size: 237225 chars |
+Status: Accepted (2026-12-12, D717a-009) | Version: v1.21 | Size: 215642 chars |
 Open questions: 10
 
-Requirements: REQ-SEC-450 to 473; REQ-SRC-001 to 033, 040 to 053, 060 to 066,
+Requirements: REQ-SEC-450 to 474; REQ-SRC-001 to 033, 040 to 053, 060 to 066,
 070 to 074, 080 to 084, 090 to 095, 100 to 107, 110 to 160, 162 to 255, 258 to
-356
+357
 
 Links out: 0000, 0001, 0002, 0003, 0004, 0008, 0010, 0011, 0013 | Linked by:
 0001, 0002, 0003, 0004, 0005, 0011, 0013, 0014, 0021
@@ -573,3 +573,32 @@ Links out: none | Linked by: 0000
 
 Read an RFC with a short header and the original text from Summary onward.
 Retrieve the original header or the complete file on demand.
+
+## RFC-0037: Read-only stdio MCP server
+
+Status: Proposed | Version: v1.0 | Size: 35162 chars | Open questions: 4
+
+Requirements: REQ-MCP-001 to 020
+
+Links out: none | Linked by: none
+
+This RFC specifies `viewsesh mcp`, a read-only Model Context Protocol (MCP)
+server over standard input and standard output (`stdio`) that lets coding agents
+list, inspect and search transcripts in a local viewsesh library without opening
+a local HTTP, TCP or WebSocket port (D7141-118, D7141-024). It defines the CLI
+entry point, JSON-RPC 2.0 stdio framing, strict read-only access to
+`viewsesh.db` and `index/search.db`, five read-only tools (`list_sessions`,
+`get_session`, `get_record`, `search_records` and `library_status`),
+hostile-data envelopes with provenance and escaping, bounded responses and 2 s
+search limits, aggregate-only logging (D8326-002) and v0.2 redaction and
+deletion awareness (#363, #367).
+
+- Should `viewsesh mcp` implement its JSON-RPC 2.0 stdio transport with zero
+  third-party runtime dependencies or adopt the official
+  `@modelcontextprotocol/sdk`...
+- Should `viewsesh mcp` expose MCP `resources` (for example
+  `viewsesh://session/<id>`) alongside the five tools in v0.2?
+- Should a future v0.2 redaction amendment (`#363`) add an explicit CLI opt-in
+  flag for unredacted MCP reads, or keep `viewsesh mcp` permanently redacted?
+- How should multiple concurrent `viewsesh mcp` processes behave against a
+  library in SQLite WAL mode while the desktop app writes?

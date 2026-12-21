@@ -2410,7 +2410,7 @@
         "REQ-SRC-252",
         "REQ-SRC-253",
         "REQ-SRC-254",
-        "REQ-SRC-255",
+        "REQ-SRC-357",
         "REQ-SRC-095",
         "REQ-SRC-258",
         "REQ-SRC-259",
@@ -2418,7 +2418,7 @@
       ],
       "status": "failing",
       "tests": ["packages/cli/test/cli-commands.test.ts"],
-      "note": "CLI examples cover keyword queries, settings, output, errors and fallback. v0.1 still needs the index command, checked model loading and cross-platform packaged CLI tests. Reconcile the no-model warning with REQ-SRC-255 and the scope of library writes with REQ-SRC-258 (#377, #379)."
+      "note": "CLI examples cover keyword queries, settings, output, errors and fallback. D8326-002 reconciled the no-model stderr warning (REQ-SRC-357 superseding REQ-SRC-255) and REQ-SRC-258 read-only library/index vs search.completed product-log boundary in RFC-0012 v1.21. v0.1 still needs the index command, checked model loading and cross-platform packaged CLI tests (#377, #379)."
     },
     {
       "id": "F-SEC-450",
@@ -2445,13 +2445,13 @@
         "REQ-SEC-470",
         "REQ-SEC-471",
         "REQ-SEC-456",
-        "REQ-SEC-472",
+        "REQ-SEC-474",
         "REQ-SEC-457",
         "REQ-SEC-473"
       ],
       "status": "failing",
       "tests": ["packages/cli/test/cli-logging.test.ts", "packages/core/test/logging-events.test.ts", "packages/core/test/search.test.ts"],
-      "note": "Examples exercise bundle checks, index refusal and logging. v0.1 needs build and runtime verification, OS-level offline checks, generated property tests and logging assertions aligned with REQ-SEC-472 (#379)."
+      "note": "Examples exercise bundle checks, index refusal and logging. D8326-002 reconciled seven-field aggregate-only search.completed logging in RFC-0012 v1.21 (REQ-SEC-474 superseding REQ-SEC-472). v0.1 needs build and runtime verification, OS-level offline checks and generated property tests (#379)."
     },
     {
       "id": "F-HRN-200",
@@ -2843,6 +2843,35 @@
       ],
       "status": "failing",
       "note": "Proposed RFC-0017 v1.6 specifies shared harness and hook lifecycles, hook RFC template, agents/harness-artifacts.json registry (converged Phase 4/Phase 7 inventoryRefs join keys), consolidated tools/agent-hooks/ shims, per-hook I/O contract, pre-emission validation, compliance logging, member-level qualification, migration/rollback/retirement and twelve hook allocations (#354). Acceptance, implementation and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-MCP-001",
+      "title": "Read-only stdio MCP server (viewsesh mcp, RFC-0037)",
+      "requirements": [
+        "REQ-MCP-001",
+        "REQ-MCP-002",
+        "REQ-MCP-003",
+        "REQ-MCP-004",
+        "REQ-MCP-005",
+        "REQ-MCP-006",
+        "REQ-MCP-007",
+        "REQ-MCP-008",
+        "REQ-MCP-009",
+        "REQ-MCP-010",
+        "REQ-MCP-011",
+        "REQ-MCP-012",
+        "REQ-MCP-013",
+        "REQ-MCP-014",
+        "REQ-MCP-015",
+        "REQ-MCP-016",
+        "REQ-MCP-017",
+        "REQ-MCP-018",
+        "REQ-MCP-019",
+        "REQ-MCP-020"
+      ],
+      "status": "failing",
+      "note": "Proposed RFC-0037 v1.0 specifies the v0.2 read-only stdio MCP server (viewsesh mcp), five read-only tools, hostile-data containment envelopes, aggregate-only search logging (D8326-002) and v0.2 redaction/deletion awareness (#368, D7141-118). Acceptance, implementation and proof remain open.",
       "tests": []
     }
   ]
