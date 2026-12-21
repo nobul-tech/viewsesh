@@ -180,3 +180,14 @@ test('REQ-HRN-014 exempts docs/progress-history/*.md archive shards from duplica
   assert.deepEqual(result.findings, []);
   assert.deepEqual(result.checked, ['docs/progress.md']);
 });
+
+test('REQ-HRN-014 exempts generated docs/engineering/research-summary.md (D8326-007)', (t) => {
+  const dir = makeTempTree(t, {
+    'docs/guide.md': `# Guide\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/research-summary.md': `# Research summary\n\n${TWELVE_WORD_SENTENCE}\n`,
+  });
+  const result = checkDupes(dir);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.findings, []);
+  assert.deepEqual(result.checked, ['docs/guide.md']);
+});
