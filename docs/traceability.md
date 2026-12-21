@@ -33,6 +33,18 @@ Generated from `rfcs/` and repository test files.
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted | 24 | 0 | 24 |
 | [0022](../rfcs/0022-api-policy-and-budgets.md) | Shared API policy and budgets | Proposed | 19 | 0 | 19 |
 | [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 26 | 26 | 0 |
+| [0024](../rfcs/0024-hook-required-context.md) | Hook — required-context | Proposed | 15 | 0 | 15 |
+| [0025](../rfcs/0025-hook-area-context.md) | Hook — area-context | Proposed | 14 | 0 | 14 |
+| [0026](../rfcs/0026-hook-dependency-check.md) | Hook — dependency-check | Proposed | 11 | 0 | 11 |
+| [0027](../rfcs/0027-hook-credential-guard.md) | Hook — credential-guard | Proposed | 11 | 0 | 11 |
+| [0028](../rfcs/0028-hook-corpus-guard.md) | Hook — corpus-guard | Proposed | 12 | 0 | 12 |
+| [0029](../rfcs/0029-hook-test-first.md) | Hook — test-first | Proposed | 12 | 0 | 12 |
+| [0030](../rfcs/0030-hook-format-on-edit.md) | Hook — format-on-edit | Proposed | 10 | 0 | 10 |
+| [0031](../rfcs/0031-hook-lint-on-edit.md) | Hook — lint-on-edit | Proposed | 10 | 0 | 10 |
+| [0032](../rfcs/0032-hook-decision-consistency.md) | Hook — decision-consistency | Proposed | 7 | 0 | 7 |
+| [0033](../rfcs/0033-hook-session-attestation.md) | Hook — session-attestation | Proposed | 10 | 0 | 10 |
+| [0034](../rfcs/0034-hook-engineering-status.md) | Hook — engineering-status | Proposed | 10 | 0 | 10 |
+| [0035](../rfcs/0035-hook-pr-preflight.md) | Hook — pr-preflight | Proposed | 11 | 0 | 11 |
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 5 | 5 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 

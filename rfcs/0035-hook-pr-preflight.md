@@ -20,10 +20,9 @@ Versions:
 
 ## Summary
 
-This RFC specifies the `pr-preflight` pre-tool hook, which gates `gh pr create`
-and `gh pr edit` with offline `npm run pr:preflight` and title checks, pairs
-with GitHub MCP PR-mutation denials for single-path enforcement, fails open
-with a warning on internal errors, and keeps CI authoritative.
+Specifies `pr-preflight`, a pre-tool hook gating `gh pr create` and `gh pr edit`
+with offline title/body checks and MCP PR-mutation denials while failing open
+with a warning to CI on internal errors.
 
 ## Motivation
 
@@ -223,12 +222,10 @@ with isolated `HOME` directories and stripped `GIT_*` variables.
 
 ## Unresolved questions
 
-- **Exact GitHub MCP tool names (`#309`):** Owner: `#309` implementer. Suggest:
-  confirm `create_pull_request` and `update_pull_request` against the pinned
-  GitHub MCP server manifest before accepting `REQ-HOK-554`.
-- **Codex Desktop `PreToolUse` shell reach:** Owner: Phase 9 Codex owner
-  (`RFC-0023`). Suggest: qualify CLI and Desktop separately and retain `pr.yml`
-  as authoritative fallback where Desktop lacks shell `PreToolUse` reach.
+- **GitHub MCP tool names (`#309`):** Owner: `#309` owner. Suggest confirming
+  `create_pull_request` and `update_pull_request` before acceptance.
+- **Codex Desktop shell reach:** Owner: Phase 9 (`RFC-0023`). Suggest separate
+  CLI/Desktop qualification with `pr.yml` as authoritative fallback.
 
 ## Sources
 

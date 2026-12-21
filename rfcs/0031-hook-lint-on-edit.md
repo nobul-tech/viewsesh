@@ -17,10 +17,8 @@ Versions:
 
 ## Summary
 
-This RFC specifies `lint-on-edit`, a single-purpose read-only post-edit hook
-that reports Biome and Markdown lint diagnostics for edited repository files
-across Claude Code, Cursor agent CLI 2.x, Antigravity and Codex. It delivers
-sanitized findings through each harness's native context channel without
+Specifies `lint-on-edit`, a read-only post-edit hook reporting Biome and
+Markdown diagnostics through each harness's native context channel without
 mutating files or altering tool results.
 
 ## Motivation
@@ -224,13 +222,10 @@ git repositories (`REQ-BLD-211`–`213`, `D7141-058`).
 
 ## Unresolved questions
 
-- **Antigravity `overwriteResult` strict protojson behavior:** Local built-in
-  docs document `overwriteResult` on `PostToolUse` while web docs document `{}`
-  only (S1, `tool-ops-antigravity.md`). Suggest: qualify `overwriteResult` in
-  Phase 9 native Antigravity trials and retain a declared fallback if rejected.
-- **Compliance log sink path:** Shared with `RFC-0017` `REQ-HEN-019` and
-  `RFC-0030`. Suggest: converge on `tools/agent-hooks/src/shared/logging.ts`
-  before v0.1 implementation.
+- **Antigravity `overwriteResult` protojson:** Owner: Phase 9 (`RFC-0020`).
+  Suggest qualifying `overwriteResult` on live builds with a declared fallback.
+- **Lint compliance log sink:** Owner: harness engineering. Suggest converging
+  on `tools/agent-hooks/src/shared/logging.ts` in v0.1.
 
 ## Sources
 

@@ -18,10 +18,9 @@ Versions:
 
 ## Summary
 
-This RFC specifies the area-context hook across Claude Code, Cursor,
-Antigravity and Codex: co-located JSON and Markdown definitions for fourteen
-areas plus Markdown, operation and static shell matching, assignment
-activation, late-guidance reporting and verified v0.0 migration.
+Specifies the `area-context` hook across all four harnesses: co-located JSON
+and Markdown definitions for fourteen areas plus Markdown, static shell
+matching, late-guidance reporting and v0.0 migration.
 
 ## Motivation
 
@@ -271,13 +270,10 @@ regression tiers:
 
 ## Unresolved questions
 
-- **Area-context promotion trigger UX:** Owner: `#354` `area-context`
-  implementer. Suggest exposing explicit session promotion through a structured
-  command or session-list entry update in `tools/agent-hooks` rather than
-  implicit auto-promotion.
-- **Directory guide (`**/AGENTS.md`) restoration:** Owner: Phase 10 (`#356`)
-  guidance migration owner. Suggest restoring both `tools/AGENTS.md` and
-  `tools/agent-hooks/AGENTS.md` before final `area-rules` retirement (`P16`).
+- **Session promotion UX:** Owner: `#354` owner. Suggest explicit session-list
+  update rather than auto-promotion.
+- **Directory guides (`**/AGENTS.md`):** Owner: Phase 10 (`#356`). Suggest
+  restoring `tools/AGENTS.md` before retiring `area-rules` (`P16`).
 
 ## Sources
 

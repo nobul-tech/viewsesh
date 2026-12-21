@@ -17,11 +17,9 @@ Versions:
 
 ## Summary
 
-This RFC specifies `format-on-edit`, a single-purpose post-edit hook that
-formats eligible repository source and configuration files with Biome across
-Claude Code, Cursor agent CLI 2.x, Antigravity and Codex. It splits formatting
-out of the legacy monolithic edit hook while preserving neighboring files and
-native tool results.
+Specifies `format-on-edit`, a post-edit hook formatting eligible repository
+files with Biome across all four harnesses while preserving neighboring files
+and native tool results.
 
 ## Motivation
 
@@ -222,13 +220,10 @@ git repositories (`REQ-BLD-211`–`213`, `D7141-058`).
 
 ## Unresolved questions
 
-- **Multi-file edit payloads (`MultiEdit` / `apply_patch`):** Some harnesses
-  expose an array of edited paths in one post-edit event. Suggest: normalize
-  single-path events in v0.1 and specify bounded multi-path arrays as a
-  follow-up row if Phase 9 harness RFCs expose array payloads.
-- **Compliance log sink path:** Aligns with `RFC-0017` `REQ-HEN-019`
-  unresolved question before implementation. Suggest: share the common hook
-  compliance logger in `tools/agent-hooks/src/shared/logging.ts`.
+- **Multi-file edit payloads:** Owner: Phase 9/hook owner. Suggest normalizing
+  single paths in v0.1 and adding bounded arrays if harnesses expose them.
+- **Compliance log sink:** Owner: harness engineering. Suggest sharing
+  `tools/agent-hooks/src/shared/logging.ts` (`RFC-0017 REQ-HEN-019`).
 
 ## Sources
 

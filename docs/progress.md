@@ -91,7 +91,8 @@ architecture, shared harness engineering and product capabilities off
     untracked local files to `.aitools/channel/handoffs-archived-2026-12-21/`
     and recorded `D8326-008` in [decisions.md](decisions.md) and
     [design-principles.md](design-principles.md) (v1.60).
-  - Phase 9 (`M8326-006-native-harnesses`) recovered Proposed
+  - [#406](https://github.com/nobul-tech/viewsesh/pull/406) (`9c3f6035`,
+    Phase 9 `M8326-006-native-harnesses`) recovered Proposed
     [RFC-0018](../rfcs/0018-harness-claude-code.md) (v1.1, `REQ-HCC-001` to
     `007`), Proposed [RFC-0019](../rfcs/0019-harness-cursor-agent-cli.md)
     (v1.1, `REQ-HCU-001` to `016`), Proposed
@@ -104,11 +105,19 @@ architecture, shared harness engineering and product capabilities off
     [#275](https://github.com/nobul-tech/viewsesh/issues/275) items. It
     updated `rfcs/README.md`, generated summaries and traceability, and
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.8).
+  - Phase 8 (`M8326-005-hook-specifications`) authored all twelve Proposed
+    individual hook RFCs ([RFC-0024](../rfcs/0024-hook-required-context.md)
+    through [RFC-0035](../rfcs/0035-hook-pr-preflight.md),
+    `REQ-HOK-001` to `599`) and twelve `D8326-004` diagram supplements under
+    `docs/engineering/rfcs/`, codified `D8326-009` pointer-only hook output
+    and preserved `RFI 2432-10`, `RFI 2432-11` and #375 under `REQ-PRC-017`.
+    It registered `0024` to `0035` in `rfcs/README.md`, refreshed generated
+    summaries and traceability, and updated
+    [the consolidation plan](plans/357-rfc-consolidation.md) (v1.9).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
-    remaining consolidation phases: Phases 8 to 11 (using Phase 7's hook
-    templates, ten artifact categories and `inventoryRefs` registry
-    contract) and independent reconciliation across Phases 1 to 10.
+    remaining consolidation phases: Phases 10 and 11 (agent guidance
+    migration and independent reconciliation across Phases 1 to 10).
   - [#204](https://github.com/nobul-tech/viewsesh/issues/204),
     [#205](https://github.com/nobul-tech/viewsesh/issues/205),
     [#208](https://github.com/nobul-tech/viewsesh/issues/208),

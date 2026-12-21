@@ -18,10 +18,9 @@ Versions:
 
 ## Summary
 
-This RFC specifies the required-context hook across Claude Code, Cursor,
-Antigravity and Codex: repository, session and subagent reading lists,
-lifecycle triggers, model-directed fresh retrieval, manifest fields,
-pre-emission validation, truncation recovery and v0.0 migration.
+Specifies the `required-context` hook across all four harnesses: three reading
+scopes, lifecycle triggers, model-directed fresh retrieval, pre-emission
+validation and v0.0 migration.
 
 ## Motivation
 
@@ -287,14 +286,10 @@ measurements, compliance logging and regression suites:
 
 ## Unresolved questions
 
-- **Codex `PostCompact` native event availability:** Owner: Phase 9 (`RFC-0023`)
-  harness maintainer. Suggest binding both `SessionStart` (`source: "compact"`)
-  and `PostCompact` in `required-context-cd.ts` once the active Codex build's
-  event name is confirmed.
-- **Cursor `subagentStart` context injection:** Owner: Phase 9 (`RFC-0019`)
-  harness maintainer. Suggest retaining manual subagent prompt verification as
-  the documented compensating control until a Cursor release supports
-  `additional_context` on `subagentStart` (`#219`).
+- **Codex `PostCompact` event:** Owner: Phase 9 (`RFC-0023`). Suggest binding
+  `SessionStart` (`compact`) and `PostCompact` once confirmed.
+- **Cursor `subagentStart` injection:** Owner: Phase 9 (`RFC-0019`). Suggest
+  retaining manual subagent prompt verification until supported (`#219`).
 
 ## Sources
 

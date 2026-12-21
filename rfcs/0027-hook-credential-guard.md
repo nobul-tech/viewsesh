@@ -18,10 +18,9 @@ Versions:
 
 ## Summary
 
-This RFC specifies the `credential-guard` pre-tool hook (`REQ-HOK-150` to `160`,
-target `v0.1`), protecting repository and home credential paths across file,
-shell, patch, and MCP tools with fail-closed error handling, sanitized
-diagnostics, maintainer bypass isolation, and verified cross-harness layering.
+Specifies the `credential-guard` pre-tool hook (`REQ-HOK-150`–`160`, v0.1)
+blocking credential access across file, shell, patch and MCP tools with
+fail-closed handling and bypass isolation.
 
 ## Motivation
 
@@ -230,15 +229,11 @@ synthetic-only rules).
 
 ## Unresolved questions
 
-- **Cursor agent CLI 2.x `.grok/config.toml` permission rules:** Coordinate
-  native `[permission]` deny syntax with Phase 9 (`RFC-0019`, `#308`) once 2.x
-  native probes run. Owner: Phase 9 Cursor author. Suggest: keep
-  `credential-guard-cu` active as the primary hook layer and add native
-  `[permission]` rules as Layer 1 once verified.
-- **Unapproved Codex hook fallback:** Confirm how Codex Desktop handles
-  `.codex/rules/viewsesh.rules` when project hooks remain unapproved (`#216`).
-  Owner: Codex harness owner. Suggest: retain `.codex/rules/viewsesh.rules`
-  until both CLI and Desktop prove equivalent protection.
+- **Cursor 2.x `.grok/config.toml` rules:** Owner: Phase 9 (`RFC-0019`, `#308`).
+  Suggest keeping `credential-guard-cu` primary and layering `[permission]`
+  denies once verified.
+- **Unapproved Codex hook fallback:** Owner: Codex owner (`#216`). Suggest
+  retaining `.codex/rules/viewsesh.rules` until CLI and Desktop prove parity.
 
 ## Sources
 

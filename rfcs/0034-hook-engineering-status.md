@@ -19,11 +19,9 @@ Versions:
 
 ## Summary
 
-This RFC specifies the `engineering-status` session-start hook, which reads
-a scheduled local issue snapshot offline to print open-issue counts per
-milestone and an optional overdue pin-update notice while keeping startup
-non-blocking, network-free, and separate from required reading and evaluation
-status.
+Specifies `engineering-status`, an offline session-start hook reporting open
+issues per milestone from `#202`'s local snapshot without blocking startup or
+mixing required reading and evaluation status.
 
 ## Motivation
 
@@ -213,13 +211,11 @@ temporary `HOME` directories and stripped `GIT_*` variables (`RFC-0008`).
 
 ## Unresolved questions
 
-- **Snapshot filename and refresh command name (`#202`):** Owner: `#202`
-  implementer. Suggest: finalize `<git-common-dir>/viewsesh/issue-snapshot.json`
-  and `npm run maintenance:issues` in `#202` and mirror both literals here
-  before moving this RFC to `Accepted`.
-- **Overdue pins notice source (`REQ-HOK-503`):** Owner: Phase 8/10 harness
-  maintainers. Suggest: read `.github/tool-pins.json` alongside local
-  maintenance timestamp metadata in v0.1 without adding a new network probe.
+- **Snapshot path and command (`#202`):** Owner: `#202` owner. Suggest
+  `<git-common-dir>/viewsesh/issue-snapshot.json` and
+  `npm run maintenance:issues`.
+- **Overdue pins source (`REQ-HOK-503`):** Owner: harness maintainers. Suggest
+  reading `.github/tool-pins.json` with local maintenance metadata in v0.1.
 
 ## Sources
 

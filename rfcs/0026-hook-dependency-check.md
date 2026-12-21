@@ -18,10 +18,9 @@ Versions:
 
 ## Summary
 
-This RFC specifies the `dependency-check` startup hook (`REQ-HOK-100` to `110`,
-target `v0.1`), separating pinned Node, npm, isolated Python oracle, and
-`node_modules/` freshness checks from `session-context` while keeping
-independent bootstrap scripts responsible for missing Node diagnostics.
+Specifies the `dependency-check` startup hook (`REQ-HOK-100`–`110`, v0.1) for
+pinned Node, npm, Python oracle and `node_modules/` freshness checks while
+keeping bootstrap scripts independent.
 
 ## Motivation
 
@@ -234,13 +233,10 @@ variables.
 
 ## Unresolved questions
 
-- **Python oracle strictness on contributor machines:** Should `dependency-check`
-  match `python.approvedLine` (`3.15`) or exact `python.version` (`3.15.3`)?
-  Owner: harness engineering. Suggest: warn on `approvedLine` mismatch in v0.1
-  and log exact-patch drift as informational.
-- **Compliance log retention path:** Coordinated with `RFC-0017` open question
-  before v0.1 implementation (`REQ-HEN-019`). Owner: harness engineering.
-  Suggest: align with `RFC-0013` 30-day local rotation.
+- **Python oracle strictness:** Owner: harness engineering. Suggest warning on
+  `python.approvedLine` (`3.15`) mismatch in v0.1 and logging patch drift.
+- **Compliance log retention:** Owner: harness engineering. Suggest aligning
+  with `RFC-0013` 30-day rotation (`RFC-0017` `REQ-HEN-019`).
 
 ## Sources
 

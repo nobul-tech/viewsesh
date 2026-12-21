@@ -7,6 +7,15 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.9 (2026-12-21, session 8326, mission M8326-005-hook-specifications)
+records Phase 9’s squash merge ([#406](https://github.com/nobul-tech/viewsesh/pull/406),
+`9c3f6035`) and Phase 8 completion: authored all twelve Proposed
+individual hook RFCs (`RFC-0024` through `RFC-0035`, `REQ-HOK-001`–`599`),
+twelve `D8326-004` diagram supplements under `docs/engineering/rfcs/`
+preserving `2432` hook ASCII art, and `D8326-009` pointer-only hook
+output in `RFC-0024`, `0025` and `0034`, keeping `RFI 2432-10` (#355),
+`RFI 2432-11` (#284/#285) and #375 held under `REQ-PRC-017`.
+
 v1.8 (2026-12-21, session 8326, mission M8326-006-native-harnesses)
 records Phase 9 completion: recovered Proposed RFC-0018 v1.1
 (`REQ-HCC-001`–`007`), Proposed RFC-0019 v1.1 (`REQ-HCU-001`–`016`) and
@@ -70,14 +79,15 @@ contracts and named v0.2 extensions. It preserves the scope of the
 
 ## Phase handoff
 
-Phases 1–5 and 7 merged through [#398][phase7] (`0e75f277`), after
-[#397][phase5] (`3a14a95d`), [#396][phase4] (`26028c4a`),
-[#389][phase3] (`4c6af032`) and #390 (`29400c66`). Phases 6
-(`M8326-003-product-capabilities`) and 9 (`M8326-006-native-harnesses`)
-completed specification consolidation in session 8326 (pending merge).
-Phases 8, 10 and 11 have plans or in-flight work; each launch requires
-authorization. The [queue][queue] gives release targets. This plan covers
-all 163 issues open at the 19 December handoff.
+Phases 1–7 and 9 merged through
+[#406](https://github.com/nobul-tech/viewsesh/pull/406) (`9c3f6035`),
+after [#398][phase7] (`0e75f277`), [#397][phase5] (`3a14a95d`),
+[#396][phase4] (`26028c4a`), [#389][phase3] (`4c6af032`) and #390
+(`29400c66`). Phase 8 (`M8326-005-hook-specifications`) completed
+specification authoring in session 8326 (pending merge). Phases 10 and 11
+have plans or in-flight work; each launch requires authorization. The
+[queue][queue] gives release targets. This plan covers all 163 issues
+open at the 19 December handoff.
 
 After Phase 2, Phases 3, 4, 5 and 7 can proceed independently on agreed
 paths. Phase 6 needs Phase 5’s evidence contracts. Phases 8 and 9 share
@@ -93,7 +103,7 @@ Phase 11 checks all ten handbacks.
 | 5 · Product architecture | [#397][phase5] (`3a14a95d`) consolidated RFC-0001 v1.21, RFC-0002 v1.18, RFC-0003 v1.8 (`REQ-ING-041` superseding `REQ-ING-021`), RFC-0004 v1.28 (integrating Phase 4’s `T13`, `T16`, `T21`, `T26` and `T27` clauses), RFC-0013 v1.8 and `docs/methodology.md` v0.15, and recorded D8326-001 through D8326-005. Delivered offline-first v0.2 timestamp (#362), deletion (#367) and search-logging (#379) interfaces to Phase 6; implementation and proof remain open under #230, #231, #233, #234, #252, #378 and #381. |
 | 6 · Product capabilities | `M8326-003-product-capabilities` consolidated Proposed RFC-0006 v1.3 (`REQ-EXP-100`–`199`, #361), RFC-0009 v1.11 (#380), RFC-0010 v1.11 (#386 aligned with RFC-0008 v1.35 `EX-0008-01`), RFC-0011 v1.9 (crediting #142, #293 and #304 while keeping #204, #205, #212, #214, #261, #263, #305, #306 and #385 open), RFC-0012 v1.21 (`D8326-002` `REQ-SRC-357`/`REQ-SEC-474` and `D8326-004` `0012-search-history.md`, #379) and authored Proposed RFC-0037 v1.0 (`REQ-MCP-001`–`020`, #368). Reconciled all ten CLI commands (#377) and designated all eleven v0.2 product items (#210, #211, #328, #362–369) with offline and authority guardrails; RFC-0006/0037 acceptance, implementation and proof remain open. |
 | 7 · Shared harness | [#398][phase7] (`0e75f277`) consolidated RFC-0005 v1.27 (`REQ-HRN-171`–`178`, folding `170` into `172`), RFC-0014 v1.11 (`REQ-HRN-153`, `156`–`165`) and Proposed RFC-0017 v1.6 (`REQ-HEN-001`–`022`, settling `HEN-008`–`010` coverage and locking `inventoryRefs` join keys with Phase 4), and applied `D8326-004` across eleven typed supplemental docs with zero profile budget bumps. Delivered hook templates, ten artifact categories, member qualification and `2432` ASCII diagrams to Phases 8–10; RFC-0017 acceptance, implementation and proof remain open under #201, #273, #275, #334, #354 and #356. |
-| 8 · Hooks | Use the [twelve hook allocations][hooks] under #354. Check field parity under #355. Seek separate rulings on external corpus writes, foreign-repository diagnostics (#284, #285) and in-scope logging (#375). |
+| 8 · Hooks | `M8326-005-hook-specifications` authored all [twelve Proposed hook RFCs][hooks] (`0024`–`0035`, `REQ-HOK-001`–`599`) and twelve `D8326-004` diagram supplements preserving `2432` hook ASCII art, codified `D8326-009` pointer-only output (`0024`, `0025`, `0034`) and aligned native contracts with Phase 9. `RFI 2432-10` (#355), `RFI 2432-11` (#284, #285) and #375 stay held in Unresolved questions under `REQ-PRC-017`; acceptance, implementation and proof remain open under #177, #191, #202, #216, #308–#310, #314, #334, #342, #354 and #355. |
 | 9 · Native harnesses | `M8326-006-native-harnesses` recovered Proposed RFC-0018 v1.1 (`REQ-HCC-001`–`007`), Proposed RFC-0019 v1.1 (`REQ-HCU-001`–`016`) and Proposed RFC-0020 v1.1 (`REQ-HAG-001`–`010`), and reconciled Proposed RFC-0023 v1.9 (`REQ-HCD-001`–`026`) with four `D8326-004` companion docs, aligning `0`/`1`/`many` allow-list transport (`REQ-HRN-153`), quota/timeout precedence (`REQ-HRN-160`/`164`), Phase 8 twelve-hook `-cc`/`-cu`/`-ag`/`-cd` shims and all seven #275 items. All four RFCs remain Proposed; acceptance, remaining design review round, #201, #216, #275 and #354 implementation and surface-specific proof remain open. |
 | 10 · Agent guidance | Align the approved contracts from Phases 3, 4 and 7–9 with guides, prompts, profiles and skills. Restore #356’s tools guides, reconcile #316 and #317, and verify delivery under #334, #342 and #372. |
 | 11 · Independent reconciliation | Check all earlier handbacks, authority, issue ownership, transfers and downstream actions under #357. Report specification readiness, operational proof and unresolved work separately. Preserve inherited work pending verified transfer. |
