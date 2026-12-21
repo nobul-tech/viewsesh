@@ -7,6 +7,13 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.6 (2026-12-21, session 8326, mission M8326-004-shared-harness)
+records Phase 5’s squash merge ([#397][phase5], `3a14a95d`) and Phase 7
+completion (RFC-0005 v1.27, RFC-0014 v1.11, Proposed RFC-0017 v1.6,
+eleven `D8326-004` typed supplemental docs under `docs/engineering/rfcs/`,
+settled `REQ-HEN-008`–`010` coverage and converged Phase 4/Phase 7
+`inventoryRefs` join keys for Phases 8–10).
+
 v1.5 (2026-12-21, session 8326, mission M8326-002-product-architecture)
 records Phase 4’s squash merge ([#396][phase4], `26028c4a`), Phase 5
 completion (RFC-0001 v1.21, RFC-0002 v1.18, RFC-0003 v1.8 with
@@ -46,13 +53,13 @@ contracts and named v0.2 extensions. It preserves the scope of the
 
 ## Phase handoff
 
-Phases 1–4 merged through [#396][phase4] (`26028c4a`), after
-[#389][phase3] (`4c6af032`) and #390 (`29400c66`). Phase 5
-(`M8326-002-product-architecture`) completed specification consolidation
-in session 8326 (pending merge). Phases 6–11 have plans or in-flight
-work; each launch requires authorization. The [queue][queue] gives
-release targets. This plan covers all 163 issues open at the 19 December
-handoff.
+Phases 1–5 merged through [#397][phase5] (`3a14a95d`), after
+[#396][phase4] (`26028c4a`), [#389][phase3] (`4c6af032`) and #390
+(`29400c66`). Phase 7 (`M8326-004-shared-harness`) completed
+specification consolidation in session 8326 (pending merge). Phases 6
+and 8–11 have plans or in-flight work; each launch requires
+authorization. The [queue][queue] gives release targets. This plan
+covers all 163 issues open at the 19 December handoff.
 
 After Phase 2, Phases 3, 4, 5 and 7 can proceed independently on agreed
 paths. Phase 6 needs Phase 5’s evidence contracts. Phases 8 and 9 share
@@ -65,9 +72,9 @@ Phase 11 checks all ten handbacks.
 | 2 · Governance | [#388][phase2] (`275a7ba8`) closed #195 and registered the allocations and recovery sources. #357 still needs validation, index generation and independent proof. |
 | 3 · Delivery | [#389][phase3] closed #236. RFC-0016 v1.4 is Accepted under D0ea4-001. #200 owns implementation, #172 the operational audit and #344 the evidence and measurement work. |
 | 4 · Repository and services | [#396][phase4] (`26028c4a`) specified RFC-0008 v1.35 (REQ-BLD-220–233 for #354, #386, #186, #291 and #292), RFC-0021 v1.4 and Proposed RFC-0022 v1.0 (REQ-API-001–043 for #343), relayed RFC-0004 clauses to Phase 5 and locked `inventoryRefs` join keys with Phase 7. Implementation, RFC-0022 acceptance and paid activation under #319 remain open. |
-| 5 · Product architecture | `M8326-002-product-architecture` consolidated RFC-0001 v1.21, RFC-0002 v1.18, RFC-0003 v1.8 (`REQ-ING-041` superseding `REQ-ING-021`), RFC-0004 v1.28 (integrating Phase 4’s `T13`, `T16`, `T21`, `T26` and `T27` clauses), RFC-0013 v1.8 and `docs/methodology.md` v0.15, and recorded D8326-001 through D8326-005. Delivered offline-first v0.2 timestamp (#362), deletion (#367) and search-logging (#379) interfaces to Phase 6; implementation and proof remain open under #230, #231, #233, #234, #252, #378 and #381. |
+| 5 · Product architecture | [#397][phase5] (`3a14a95d`) consolidated RFC-0001 v1.21, RFC-0002 v1.18, RFC-0003 v1.8 (`REQ-ING-041` superseding `REQ-ING-021`), RFC-0004 v1.28 (integrating Phase 4’s `T13`, `T16`, `T21`, `T26` and `T27` clauses), RFC-0013 v1.8 and `docs/methodology.md` v0.15, and recorded D8326-001 through D8326-005. Delivered offline-first v0.2 timestamp (#362), deletion (#367) and search-logging (#379) interfaces to Phase 6; implementation and proof remain open under #230, #231, #233, #234, #252, #378 and #381. |
 | 6 · Product capabilities | Build on Phase 5. Credit #293 and #304, then distinguish #263, #305 and #261 from completed slices. Reconcile #377 commands, #379 search, #380 exports, #386 updates and #368’s reserved RFC-0037. See [product targets](#product-specifications-and-proof) for the v0.2 work. |
-| 7 · Shared harness | Coordinate #201, #273 and #354. Reconcile the nine shared proposals and RFC-0017, including [coverage transitions](#phase-7-coverage-proposal-for-v01). Align inventory keys with Phase 4 before settling member qualification. |
+| 7 · Shared harness | `M8326-004-shared-harness` consolidated RFC-0005 v1.27 (`REQ-HRN-171`–`178`, folding `170` into `172`), RFC-0014 v1.11 (`REQ-HRN-153`, `156`–`165`) and Proposed RFC-0017 v1.6 (`REQ-HEN-001`–`022`, settling `HEN-008`–`010` coverage and locking `inventoryRefs` join keys with Phase 4), and applied `D8326-004` across eleven typed supplemental docs with zero profile budget bumps. Delivered hook templates, ten artifact categories, member qualification and `2432` ASCII diagrams to Phases 8–10; RFC-0017 acceptance, implementation and proof remain open under #201, #273, #275, #334, #354 and #356. |
 | 8 · Hooks | Use the [twelve hook allocations][hooks] under #354. Check field parity under #355. Seek separate rulings on external corpus writes, foreign-repository diagnostics (#284, #285) and in-scope logging (#375). |
 | 9 · Native harnesses | Reconcile the 33 native proposals from #201 with the Codex work under #216. Coordinate native bindings with Phase 8. Check each #275 item, the remaining design review and surface-specific proof separately. |
 | 10 · Agent guidance | Align the approved contracts from Phases 3, 4 and 7–9 with guides, prompts, profiles and skills. Restore #356’s tools guides, reconcile #316 and #317, and verify delivery under #334, #342 and #372. |
@@ -77,8 +84,9 @@ Phase 5 brings the register to 430 relationships, 603 source selectors and
 2,040 artifact actions (up from 429 relationships and 596 source selectors
 after Phase 4 and 426 / 591 after [Phase 3](#phase-3-results-and-ownership)).
 All 46 delivery requirements have feature entries. The current
-[ledger](../features.json) has 34 passing and 125 failing groups, retaining
-F-ING-001 as failing with `REQ-ING-041` replacing superseded `REQ-ING-021`.
+[ledger](../features.json) has 34 passing and 129 failing groups, retaining
+F-ING-001 as failing with `REQ-ING-041` replacing superseded `REQ-ING-021`
+and adding `F-HRN-170`, `F-HRN-173`, `F-HRN-153` and `F-HEN-013`.
 The [evidence guide][baseline] explains how to trace a decision through
 requirements and features to each artifact to create, amend or delete.
 
@@ -142,6 +150,7 @@ wakeup replaces 5-minute transcript polling.
 [phase2]: https://github.com/nobul-tech/viewsesh/pull/388
 [phase3]: https://github.com/nobul-tech/viewsesh/pull/389
 [phase4]: https://github.com/nobul-tech/viewsesh/pull/396
+[phase5]: https://github.com/nobul-tech/viewsesh/pull/397
 [hooks]: ../engineering/357-baseline.md#hook-allocations
 
 ## Completed baseline work
@@ -345,7 +354,7 @@ planned checks outside both active lists.
 | --- | --- |
 | Proposed, including REQ-HEN-002 | Keep the review in the test plan. Reject a live declaration. The owner removes it and retests without changing the actual RFC status. At acceptance, register the required review and verify coverage separately. |
 | Accepted, active and in scope | A named test, a valid fallback or membership in a failing feature accounts for the row. If none applies, fail and have the author supply one in the same change. The separate feature and proof rules still apply. |
-| First named test | Reject a stale fallback. Remove it and rerun the check, retaining and rechecking each independent gate. Confirm the test's subject, tags and result separately. |
+| First named test | Reject a stale fallback. Remove it and rerun the check, retaining and rechecking each independent gate. Confirm the test’s subject, tags and result separately. |
 | REQ-HEN-010 with both obligations | While Proposed, plan the release review. After acceptance, allow the named unit test alongside the supplementary release gate. Reject the same pair if the gate is a fallback. A missing or failed required gate holds release until the release owner repairs and reruns it. |
 | Implemented RFC or passing feature | Require passing tests of the right kinds for each active row, even for a passing feature of a Proposed RFC. Retain applicable gates. A fallback or failing feature cannot clear a missing-test failure. The owner restores proof or corrects the status and reruns both checks. |
 | Partial or full replacement | Trace all active survivors, including every split target. Retire declarations only for fully displaced obligations. Reject stale references, remap each active clause and rerun. |

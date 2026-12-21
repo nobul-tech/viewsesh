@@ -31,7 +31,7 @@ whenever a full read is required.
 | [0014](0014-harness-evaluation.md) | Harness evaluation | Accepted |
 | [0015](0015-agentic-development.md) | Agentic development process | Accepted |
 | [0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted |
-| [0017](0017-harness-engineering.md) | Harness engineering template and boundary | Proposed |
+| [0017](0017-harness-engineering.md) | Harness and hook engineering standards | Proposed |
 | [0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted |
 | [0022](0022-api-policy-and-budgets.md) | Shared API policy and budgets | Proposed |
 | [0023](0023-harness-codex.md) | Codex harness | Proposed |
@@ -84,11 +84,11 @@ no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 | `REQ-DOC-001` to `049` | 0021 (sources, indexing and citations) |
 | `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `309` | 0005 (shared harness capabilities) |
 | `REQ-HRN-083` to `099` | 0005 (PR hooks and `pr-ship`, 65ce-12, #200, v0.0) |
-| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, 65ce-13, Phase 7, #201, v0.1) |
+| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, Phase 7: `171`–`178` defined, `170` folded into `172`; `179`–`199` and `293`–`299` open, #201) |
 | `REQ-HRN-300` to `305` | 0005 (attestation probes and writes, 65ce-22, #177, v0.0) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation, 200–249 full) |
-| `REQ-HRN-153` to `169` | 0014 (harness amendments, 65ce-13, Phase 7, #201 before #176) |
+| `REQ-HRN-153` to `169` | 0014 (harness amendments, Phase 7: `153` and `156`–`165` defined, `154`–`155` retired to `HCU-014`/`015`, `166`–`169` open for #176) |
 | `REQ-HRN-310` to `310` | 0014 (empty evaluation results) |
 | `REQ-BLD-001` and up | 0008 (repository, build, CI and release) |
 | `REQ-BLD-160` to `179` | 0008 (change delivery, 65ce-12, #200, v0.0) |
@@ -97,7 +97,7 @@ no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 | `REQ-PRC-028` to `079` | 0015 (change delivery and maintenance, 65ce-12, #200, v0.0) |
 | `REQ-PRC-120` to `120` | 0015 (native harness change review) |
 | `REQ-DLV-001` and up | 0016 (change delivery lifecycle, #200) |
-| `REQ-HEN-001` and up | 0017 (shared harness and hook engineering, Phase 7, #201 and #354) |
+| `REQ-HEN-001` and up | 0017 (shared harness and hook engineering, Phase 7: `001`–`022` defined, #201 and #354) |
 | `REQ-HCC-001` and up | 0018 (Claude Code harness, Phase 9, #201, v0.1) |
 | `REQ-HCU-001` and up | 0019 (Cursor agent CLI 2.x harness, Phase 9, #201, v0.1) |
 | `REQ-HAG-001` and up | 0020 (Antigravity harness, Phase 9, #201, v0.1) |
@@ -172,8 +172,9 @@ supply the following evidence.
 - Keep the five active RFC-0014 predecessors until their replacements
   are adopted. The version and rule probes moved from HRN-154/155 at
   `cd50a050` to HCU-014/015 at `1262cd03`. Keep each topic once.
-  HRN-172 (#308, #309) and HAG-011 (isolation work in #274) remain
-  suggested IDs without defining rows.
+  Phase 7 defines HRN-172 (#308, #309, folding HRN-170) in RFC-0005;
+  HAG-011 (isolation work in #274) remains a suggested ID without a
+  defining row.
 - Phase 7 owns the nine shared proposals and Phase 9 the 33 native ones.
   Enter the receiving revision after merge. A blank revision means transfer
   is pending. Phase 11 checks every retained clause, difference and test

@@ -6,8 +6,8 @@ order and timing.
 
 ## 2026-12-21: session efcf58c7 (Antigravity, 8326)
 
-Phases 4 and 5 consolidated repository services and product architecture
-off `29400c66` and `26028c4a`.
+Phases 4, 5 and 7 consolidated repository services, product architecture
+and shared harness engineering off `29400c66`, `26028c4a` and `3a14a95d`.
 
 - **Done:**
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
@@ -37,7 +37,8 @@ off `29400c66` and `26028c4a`.
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.4) and
     recorded [#390](https://github.com/nobul-tech/viewsesh/pull/390)'s
     squash SHA (`29400c66`).
-  - Phase 5 (`M8326-002-product-architecture`) consolidated
+  - [#397](https://github.com/nobul-tech/viewsesh/pull/397) (`3a14a95d`,
+    Phase 5 `M8326-002-product-architecture`) consolidated
     [RFC-0001](../rfcs/0001-architecture.md) (v1.21),
     [RFC-0002](../rfcs/0002-data-model-provenance-dedup.md) (v1.18),
     [RFC-0003](../rfcs/0003-ingest-adapters.md) (v1.8, adding `REQ-ING-041`
@@ -49,14 +50,38 @@ off `29400c66` and `26028c4a`.
     [decisions.md](decisions.md) and
     [design-principles.md](design-principles.md) (v1.59) and updated
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.5).
+  - Phase 7 (`M8326-004-shared-harness`) consolidated
+    [RFC-0005](../rfcs/0005-agent-harness.md) (v1.27, `REQ-HRN-171` to
+    `178`, folding `170` into `172`),
+    [RFC-0014](../rfcs/0014-harness-evaluation.md) (v1.11, `REQ-HRN-153`
+    and `156` to `165`) and Proposed
+    [RFC-0017](../rfcs/0017-harness-engineering.md) (v1.6, `REQ-HEN-001`
+    to `022`, settling `REQ-HEN-008` to `010` coverage and locking
+    `inventoryRefs` join keys with Phase 4). It applied `D8326-004` across
+    eleven typed supplemental docs under `docs/engineering/rfcs/` with
+    zero profile budget bumps, added failing feature groups `F-HRN-170`,
+    `F-HRN-173`, `F-HRN-153` and `F-HEN-013`, updated
+    [the consolidation plan](plans/357-rfc-consolidation.md) (v1.6) and
+    repaired [harness-parity.md](engineering/harness-parity.md)'s link to
+    RFC-0017's `#artifact-categories` anchor.
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
-    remaining consolidation phases: complete Phase 7's serialized
-    integration turn, launch Phase 6 (using Phase 5's offline-first
+    remaining consolidation phases: launch Phase 6 (using Phase 5's
+    offline-first
     [#362](https://github.com/nobul-tech/viewsesh/issues/362) timestamp,
     [#367](https://github.com/nobul-tech/viewsesh/issues/367) deletion and
     [#379](https://github.com/nobul-tech/viewsesh/issues/379) search-logging
-    interfaces), and proceed to Phases 8 to 11.
+    interfaces) and Phases 8 to 11 (using Phase 7's hook templates, ten
+    artifact categories and `inventoryRefs` registry contract).
+  - [#201](https://github.com/nobul-tech/viewsesh/issues/201),
+    [#273](https://github.com/nobul-tech/viewsesh/issues/273),
+    [#275](https://github.com/nobul-tech/viewsesh/issues/275),
+    [#334](https://github.com/nobul-tech/viewsesh/issues/334),
+    [#354](https://github.com/nobul-tech/viewsesh/issues/354) and
+    [#356](https://github.com/nobul-tech/viewsesh/issues/356) retain
+    Phase 7 acceptance (Proposed RFC-0017), implementation and native
+    proof gaps (`F-HRN-170`, `F-HRN-173`, `F-HRN-153`, `F-HEN-001` and
+    `F-HEN-013` remain `failing`).
   - [#230](https://github.com/nobul-tech/viewsesh/issues/230),
     [#231](https://github.com/nobul-tech/viewsesh/issues/231),
     [#233](https://github.com/nobul-tech/viewsesh/issues/233),
