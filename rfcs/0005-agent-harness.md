@@ -8,6 +8,25 @@
 
 Versions:
 
+- v1.27 (2026-12-21, mission M8326-004-shared-harness / Mae92-019-d8326-004-0005):
+  adopts `D8326-004` typed supplemental documents, splitting the retired
+  supplement and archived `v1.0` to `v1.24` version entries into
+  [0005-agent-harness-diagrams.md](../docs/engineering/rfcs/0005-agent-harness-diagrams.md),
+  [0005-agent-harness-reference.md](../docs/engineering/rfcs/0005-agent-harness-reference.md),
+  [0005-agent-harness-rollout.md](../docs/engineering/rfcs/0005-agent-harness-rollout.md)
+  and
+  [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md)
+  under permanent `FIG-0005-*` and `REF-0005-*` headings. Accepted
+  `REQ-HRN-*` rows stay unchanged (`D7141-041`).
+
+- v1.26 (2026-12-21, mission M8326-004-shared-harness / Mae92-010-extract-0005):
+  moves the preserved `2432` ASCII diagrams (`fig-0005-01`, `fig-0005-02`),
+  historical size-measurement snapshots, historical `v1.6` to `v1.18`
+  document-change records and resolved historical questions into
+  `docs/engineering/rfcs/0005-agent-harness-supplement.md`
+  (`D8326-003`). Every normative `REQ-HRN-*` requirement row and Design rule
+  stays intact (`D7141-041`).
+
 - v1.25 (2026-12-21, mission M8326-004-shared-harness / Mae92-003-rfc0005):
   consolidates RFC-0005 as the owner of shared harness capabilities across
   Claude Code, Cursor agent CLI 2.x, Antigravity and Codex (D2882-001,
@@ -39,368 +58,21 @@ Versions:
   questions and Sources. Earlier Accepted requirement rows stay unchanged
   (`D7141-041`).
 
-- v1.24 (2026-12-19, mission 6105-5-author-guidance) updates RFC writing
-  guidance for the process consolidation (#195, reported by 65ce-29-A)
-  and full and partial supersession (#357). It corrects the example of
-  an unversioned RFC. Accepted requirement rows stay unchanged.
-
-- v1.23 (2026-12-19, mission 560b-1-phase-one-baseline) temporarily raises
-  the `session-commander` profile budget from 270,000 to 405,000 characters
-  (Df9cf-051). Reading selections and requirement rows stay unchanged.
-
-- v1.22 (2026-12-16, mission 2882-111-pr-title-contract) links the
-  planned hook and `pr-ship` guidance to RFC-0016's title checks
-  (D2882-044).
-
-- v1.21 (2026-12-16, mission 2882-109-governance) aligns the RFC writing
-  invariants with the proof tags in RFC-0000 (D65ce-039, D65ce-064)
-  and distinguishes required CI enforcement from current coverage
-  (D2882-043). Accepted requirement rows stay unchanged.
-
-- v1.20 (2026-12-15, missions 65ce-31-test-isolation and
-  2882-56-isolation), by pull request
-  (D7141-056): D65ce-051 (commander, RFI 65ce-30: "30) yes as suggested")
-  adopts P3 of note [65ce-22](../docs/research/65ce-22-attestation-leaks.md)
-  into [RFC-0008](0008-repository-build-release.md)'s leak check
-  (REQ-BLD-214 to 218, D65ce-043). Adds REQ-HRN-306, under which
-  `check:leaks -- --after` fails on each file in
-  `<git-common-dir>/agent-attestation/`, macOS metadata files aside
-  (D65ce-036), that is not a `<UUID>.json` session file or has a
-  test-pattern UUID, naming the command that removes it, and
-  REQ-HRN-307, which reports session files older than 30 days as
-  information only; with them, a Hooks paragraph and two Test plan rows.
-  Note 65ce-22's P1 and P2 are tracked in issue #177.
-
-- v1.19 (2026-12-15, mission 2882, review after) maps the existing
-  cross-harness reviewer obligation to Codex (D2882-025).
-
-- v1.18 (2026-12-14, mission 65ce-30-reviewer-rules), by pull request
-  (D7141-056); earlier accepted requirements stay frozen (D7141-041), and
-  the new IDs take `REQ-HRN-070` to `074` from the range `rfcs/README.md`
-  reserves for this mission. D65ce-042 (note
-  [65ce-16](../docs/research/65ce-16-shipped-broken-harness.md), E5 and
-  E9):
-  - Allocates REQ-HRN-070: the code reviewer fails a requirement that
-    governs wiring run outside the test process, or a parser of an
-    external tool's output (P15), when every test reaches it through a
-    stand-in.
-  - Allocates REQ-HRN-071: the code reviewer blocks a validator that
-    drops input without a report a test asserts. Counting a default that
-    replaces a missing value as a rejection is this mission's reading of
-    D65ce-042 (note 65ce-16, section 4.7, pattern D: a runner whose zeros
-    look like data), review after.
-  - Allocates REQ-HRN-072 (the reviewer's `Subject` column) and
-    REQ-HRN-073 (the compliance verifier applies both checks to harness
-    code).
-  - Allocates REQ-HRN-074, target v0.1: a coverage check over `tools/**`
-    lists default dependencies no test executes.
-  - Updates Motivation, "Code reviewer", "Compliance verifier and RFC
-    writer prompts", Changes other documents need and Test plan. Numbered
-    v1.18 because mission 65ce-13's branch carries v1.17.
-- v1.17 (2026-12-13, mission 65ce-12-1-rfc-0016, writer
-  65ce-12-1-3-amend-0005-0008-0004), by pull request (D7141-056); earlier
-  accepted requirements stay frozen (D7141-041), and new IDs start at
-  REQ-HRN-080. Links [RFC-0016](0016-change-delivery-lifecycle.md), the
-  change delivery lifecycle (D65ce-019, recorded by mission 65ce-11):
-  - Supersedes REQ-HRN-282 with REQ-HRN-080, which keeps every allow entry
-    and credential-read deny and admits the GitHub MCP pull-request tool
-    denies that RFC-0016 REQ-DLV-022 requires (D65ce-021, recorded by
-    mission 65ce-11), so `gh` stays the one path ("Harness permissions and
-    allow rules", Layout, Test plan).
-  - Hooks: the table gains RFC-0016's planned `pr-preflight` hook
-    (REQ-DLV-020 to 023).
-  - Supersedes REQ-HRN-264 with REQ-HRN-081, which opens
-    `Gate decision due: <gate>` at the `decide-after` threshold or the
-    `decide-by` date, whichever comes first, and REQ-HRN-262 with
-    REQ-HRN-082, which also requires `decide-by` for every observe gate
-    (RFC-0016 REQ-DLV-061; design review 65ce-12-1-4, round 1);
-    REQ-HRN-081 carries `[environment]`, since `gates:review --issues`
-    runs against GitHub (RFC-0000 "Proof tags").
-  - "Gate decisions": the `gate-modes.json` example and text gain
-    `decide-by`; links RFC-0016's due date, reach check and one-PR move
-    (REQ-DLV-061, 062) and records that D65ce-029 (recorded by mission
-    65ce-11) moved `test-first` to `enforce` by the commander's word,
-    overriding the evidence default. Layout and Test plan follow.
-  - Skills: the table gains `pr-ship`, rewritten around
-    `npm run pr:preflight` (D65ce-023, recorded by mission 65ce-11) and
-    governed by RFC-0016.
-  - Adds the v1.17 list to "Changes other documents need".
-  - Spaces every table separator row, so `npm run lint:md` passes MD060
-    on this file, and keeps the requirement rows in numeric order
-    (cosmetic, D7141-049).
-- v1.16 (2026-12-13, mission 65ce-4-budgets-and-decisions), by pull request
-  (D7141-056); no requirement row changes (D7141-041):
-  - Raises the `mission-commander`, `doc-reviewer`, `researcher` and
-    `code-reviewer` profile budgets from 300,000, 200,000, 150,000 and
-    120,000 to 450,000, 300,000, 225,000 and 180,000 characters under
-    D65ce-013, which counts placeholder files toward "being hit" and
-    amends D65ce-011 for these four ("Context profiles": the profile
-    table, the budget-derivation table and the paragraph after it).
-  - Orders `session-context`'s top-level output so the failing features
-    print before the latest progress entry, and a cut at REQ-HRN-290's cap
-    drops progress text while the failing features stay whole (Hooks, Test
-    plan; Session Commander ruling on RFI 65ce-4-2).
-  - Adds the v1.16 list to "Changes other documents need".
-- v1.15 (2026-12-13, mission 65ce-4-budgets-and-decisions), by pull request
-  (D7141-056); earlier accepted requirements stay frozen (D7141-041), and
-  new IDs start at REQ-HRN-289. Each context-size budget within 10% of its
-  cap at `e3a9fdb` rises by 50% (D65ce-011, D40ff-008):
-  - Supersedes REQ-HRN-275 with REQ-HRN-289, raising the always-loaded soft
-    budget of Claude Code, Cursor and Antigravity from 24,000 to 36,000
-    characters.
-  - Supersedes REQ-HRN-010 with REQ-HRN-290, raising the `session-context`
-    output cap from 10,000 to 15,000 characters and cutting longer text to
-    fit with a truncation marker; supersedes REQ-HRN-256 with REQ-HRN-291
-    and REQ-HRN-288 with REQ-HRN-292, which keep their text within
-    REQ-HRN-290's 15,000 characters.
-  - Raises the `session-commander`, `rfc-writer` and `code-agent` profile
-    budgets from 180,000, 400,000 and 240,000 to 270,000, 600,000 and
-    360,000 characters ("Context profiles").
-  - Keeps the limits a harness imposes: Antigravity's 24,000-byte per-file
-    rule truncation (REQ-HRN-276, unchanged), its 20,000-token aggregate
-    rules budget and Claude Code's per-call Read output limit.
-  - Updates Motivation, Context profiles, Always-loaded text (the `e3a9fdb`
-    measurement, the cost trade-off and REQ-HRN-276 under the new budget),
-    Hooks, Changes other documents need, Alternatives, Test plan and
-    Unresolved questions.
-- v1.14 (2026-12-13, mission 717a-39-remove-stop-hook-and-stale-deps-check),
-  by pull request (D7141-056); earlier accepted requirements stay frozen
-  (D7141-041), and new IDs start at REQ-HRN-285:
-  - Supersedes REQ-HRN-009 with REQ-HRN-285, removing the `check-on-stop`
-    turn-end `Stop` hook across Claude Code, Cursor and Antigravity
-    (D717a-018, D40ff-008): full `npm run check` remains enforced by
-    `lefthook` `pre-push` and CI (`ci.yml`), while `PostToolUse`
-    `format-on-edit`, `PreToolUse` `corpus-guard` and `lefthook` `pre-commit`
-    remain active.
-  - Supersedes REQ-HRN-272 with REQ-HRN-286 (generating `.agents/hooks.json`
-    with two top-level blocks and zero `Stop` hooks) and supersedes
-    REQ-HRN-273 with REQ-HRN-287 (`--via agy` normalization and protojson
-    emitters without `Stop` continuation fields) (D717a-018, D40ff-008).
-  - Allocates REQ-HRN-288 for a fast (`<10 ms`) `SessionStart` dependency
-    check in `session-context` comparing `package-lock.json` against
-    `node_modules/.package-lock.json` and checking `node_modules/` presence,
-    emitting one factual status line directing `npm ci` when missing,
-    unreadable or stale (D717a-019, D40ff-008).
-  - Updates Motivation, What reaches each agent, Hooks, Changes other
-    documents need, Alternatives and Test plan.
-- v1.13 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions), by
-  pull request (D7141-056); zero changes to frozen `REQ-HRN-*` requirement rows
-  (D7141-041):
-  - Adds `agents/profiles/` to "Plain and positive instructions" alongside
-    `agents/rules/`, `agents/prompts/` and `agents/skills/` (717a-21).
-  - Syncs "Area rules", "Hooks", "Test-first hook" and "Doc reviewer" with
-    D717a-013 (`ci:pin-bump` edits zero `.md` files, so REQ-HRN-016 needs no
-    bot `.md` exemption), D717a-016 (`REQ-BLD-128` superseding `REQ-BLD-044`)
-    and RFC-0014 REQ-HRN-151 (`session-context` surfaces overdue `pins.yml`
-    runs across Claude Code, Cursor and Antigravity, D717a-003).
-- v1.12 (2026-12-12, mission 717a-17-accept-rfcs), by pull request
-  (D7141-056); zero changes to frozen `REQ-HRN-*` requirement rows
-  (D7141-041):
-  - Aligns the Requirements intro range prose with `rfcs/README.md` to
-    note that `REQ-HRN-150` to `169` (as well as `200` to `249`) belong
-    to [RFC-0014](0014-harness-evaluation.md).
-  - Doc review 39bc-1-docrev-rfcs-a: updates Design Layout and "Area
-    rules" citations for accepted RFC-0012, RFC-0014 and RFC-0015
-    (D717a-009 to 011) and aligns the UI and CLI rows with their area
-    rules (`REQ-UI-001` to `121`; RFC-0013 `REQ-CLI-100` to `113`).
-- v1.11 (2026-12-12, mission 717a-10-rules-profiles-skills), by pull request
-  (D7141-056); zero changes to frozen `REQ-HRN-*` requirement rows (D7141-041):
-  - Raises the `rfc-writer` context profile budget in Design, "Context
-    profiles" and Alternatives from 320,000 to 400,000 characters based on
-    `cad5437` measurements (`docs/decisions.md` 80,545,
-    `rfcs/0008-repository-build-release.md` 264,023 and
-    `rfcs/0012-search.md` 235,226).
-- v1.10 (2026-12-12, mission 717a-2-decisions-allow-rules, delegate
-  104d-3-rfc5-rfc4-rfc14), by pull request (D7141-056); earlier accepted
-  requirements stay frozen (D7141-041), and new IDs start at REQ-HRN-282:
-  - Allocates REQ-HRN-282 for uniform cross-harness allow-rule intent and
-    checked-in `permissions.allow` rules in `.claude/settings.json` and
-    `.cursor/cli.json` (amending D7141-089) with zero release-action denies,
-    preserving credential-read denies (RFC-0004 REQ-SEC-155, REQ-SEC-164)
-    and relying on server-side rulesets, protected environments and token
-    RBAC (RFC-0008 REQ-BLD-116, superseding REQ-BLD-073 and D7141-102),
-    while Antigravity follows the same allow intent under turbo mode without
-    a checked-in allow file (D717a-002, D717a-003, D717a-004, D40ff-008).
-  - Supersedes REQ-HRN-257 with REQ-HRN-283 for first-class Antigravity
-    parity across generated `code-reviewer` and `doc-reviewer` subagents
-    alongside REQ-HRN-271 (D717a-003, D40ff-008).
-  - Supersedes REQ-HRN-277 with REQ-HRN-284, keeping `compliance-verifier.md`
-    and `rfc-writer.md` as saved prompts in `agents/prompts/` while
-    scheduling high-leverage repository skills in `agents/skills/` with
-    explicit `v0.0` or `v0.1` target versions and no unversioned deferred
-    bucket (amending D40ff-010; D717a-005, D717a-006, D40ff-008).
-  - Adds Design subsection "Harness permissions and allow rules", updates
-    Motivation, Layout, Context profiles, Skills, Compliance verifier and
-    RFC writer prompts, Changes other documents need (including D717a-003
-    parity), Alternatives and Test plan.
-- v1.9 (2026-12-11, mission 40ff-12-rfc5-4-14-agy), by pull request
-  (D7141-056); earlier requirements stay as they were (D7141-041), and
-  new IDs start at REQ-HRN-268.
-  - Antigravity (Antigravity 2.0 App and `agy` CLI) joins Claude Code and
-    Cursor as a supported harness (D40ff-001; research
-    [40ff-1](../docs/research/40ff-1-agy-mech-mechanisms.md)).
-    `npm run agents:sync` generates `.agents/rules/design-principles.md`
-    (`trigger: always_on`), `.agents/rules/<area>.md`
-    (`trigger: model_decision` with `paths` in `description`, since
-    `trigger: glob` did not inject in `agy` 1.5.28; missing frontmatter
-    or `paths` fails sync), `.agents/skills/<name>/`, `.agents/agents/`
-    custom subagents with explicit `tools` allowlists, and
-    `.agents/hooks.json` (`cwd` is `.agents/`, separate
-    `"viewsesh-credential-guard"` and `"viewsesh-harness"` blocks,
-    `--via agy` camelCase normalization, exit-0 JSON deny for
-    `corpus-guard` and `credential-guard` including MCP argument-path
-    scanning, `SessionStart` `rootConversationId` subagent dispatch
-    omitting `agent_type`, `PostToolUse` `overwriteResult`, and `Stop`
-    continuation gated on `fullyIdle`) (REQ-HRN-268 to 274, 276, 279,
-    280).
-  - Always-loaded context and actionable over-budget policy (D40ff-005,
-    D40ff-008): defines the exact always-loaded file set per harness
-    (Claude Code, Cursor, Antigravity), updates counts at `729857b` after
-    principles v1.36, and specifies the three allowed actions when over
-    the 24,000-character soft budget (REQ-HRN-275) plus Antigravity's
-    24,000-byte per-file rule cap (REQ-HRN-276).
-  - Saved prompts (D40ff-010): adds `agents/prompts/compliance-verifier.md`
-    (generated as a read-only subagent across Claude Code, Cursor and
-    Antigravity; PR-body `VERDICT: pass` required on governance and
-    harness paths including `**/AGENTS.md`) and
-    `agents/prompts/rfc-writer.md` (saved prompt; skills deferred), both
-    covered by `lint:instructions` (REQ-HRN-277, 278, 281; REQ-HRN-067).
-  - Design review 2b3f-1-desrev-agy round 1 (accept after fixes) applied:
-    split compound obligations (REQ-HRN-269/280 and REQ-HRN-277/281),
-    clarified MCP argument-path scanning and the isolated
-    `"viewsesh-credential-guard"` block, specified Claude Code and Cursor
-    read-only subagent config and `compliance-verifier.md`'s passing
-    verdict check, removed `agent_type` from Antigravity `SessionStart`
-    (REQ-HRN-279), rewrote REQ-HRN-275 as EARS Unwanted, and updated stale
-    two-harness prose. Compliance verification 2b3f-6-compver-agy: added
-    explicit REQ-HRN-012 exception clause to REQ-HRN-274 for
-    `credential-guard --via agy`. Every new failure condition states its
-    required or recommended action (D40ff-008), with matching Test plan
-    rows.
-- v1.8 (2026-12-10, mission 7141-83-accept), by pull request (D7141-056),
-  citation only: the "Area rules" row for files and logging cites
-  [RFC-0013](0013-application-files-and-logging.md), accepted in the same
-  change, in place of "the RFC research 7141-69 proposes, once on `main`".
-  No requirement changed.
-- v1.7 (2026-12-10, mission ba50-1-rfc5-profiles of 7141-81-context-evals),
-  by pull request (D7141-056); earlier requirements stay as they were, and
-  new IDs start at REQ-HRN-250.
-  - The commander's RFI 7141-127 (D7141-151, D7141-152). "Context profiles"
-    gives seven kinds of agent each a reading set in five layers with a
-    budget, generated into `docs/engineering/context-profiles.md` and
-    checked (REQ-HRN-250 to 254, 256, 257). REQ-HRN-255 supersedes
-    REQ-HRN-055 and adds the profile paths to `subagent-context`.
-  - "RFC summary": a generated, capped and checked entry per RFC for
-    orchestrators (REQ-HRN-258 to 260). "Area rules" gains a fourteenth
-    rule, `rfcs.md`, for RFC writers (REQ-HRN-261).
-  - "Gate decisions": each observe-mode gate has a decision trigger in
-    `agents/gate-modes.json`, and `npm run gates:review` opens a decision
-    issue naming its action, owner and due date (REQ-HRN-262 to 264). It
-    answers the `test-first` question of "Unresolved questions".
-  - "Always-loaded text": each always-loaded file holds at most one version
-    entry (REQ-HRN-265). The principles' earlier entries move to
-    `docs/design-principles-history.md`, which brings the always-loaded
-    text from 26,876 to 23,273 characters in Claude Code and from 27,118 to
-    23,505 in Cursor, under RFC-0014's 24,000 (REQ-HRN-204).
-  - Design review ba50-3 round 1 (accept after fixes) applied: REQ-HRN-266
-    supersedes REQ-HRN-054 and lists `agents/profiles/`, and REQ-HRN-267
-    has a change to the code reviewer's profile judged by the base copy;
-    D7141-152 and P14 keep the commander's "every harness artifact is
-    evaluated"; its notes 1 to 8 and 10 to 14 applied (who `read-first`
-    binds, Cursor subagents, the room check, the gate issue's lifecycle
-    and evidence, the summary's estimate and eight questions, figures,
-    the session commander's own profile). Note 9 (citation groups as
-    ranges) was left out: profiles search decisions by their full ID.
-  - Doc review ba50-6-docrev-1: wording and layout; no requirement
-    changed.
-- v1.6 (2026-12-09, mission 7141-73-harness-rfcs), by pull request
-  (D7141-056); earlier requirements stay as they were.
-  - Research [7141-71](../docs/research/7141-71-agent-harness.md)'s
-    proposals A1 to A8, as REQ-HRN-046 to 066: an area rule per product
-    area that carries its specification, decisions, principles and
-    invariants to agents working there, each invariant with the check that
-    holds it ("Area rules"); the rule-to-check map and `REVIEW.md`,
-    generated from them and read by the code reviewer from the base commit
-    ("Review rules"); a `subagent-context` hook; the project skills
-    `verify` and `tdd` ("Skills"); a `test-first` hook, in observe mode
-    until a decision (RFI 05fc-3, "Test-first hook"); generated files
-    marked `linguist-generated`.
-  - The commander's D7141-125 (instructions plain and positive), as
-    REQ-HRN-067's `lint:instructions` ("Plain and positive
-    instructions").
-  - Design review e44a-3's findings (round 1, accept after fixes): the
-    code reviewer runs from the base commit's prompt (REQ-HRN-068), every
-    Accepted RFC maps to an area rule (REQ-HRN-069), the `test-first` mode
-    is read from the merge base, and model-judged requirements are proved
-    by RFC-0014's behavioural cases.
-  - "What reaches each agent" says which of these reach each kind of
-    Claude Code and Cursor agent. The tests and evaluations of every
-    harness artifact are [RFC-0014](0014-harness-evaluation.md)'s, which
-    takes `REQ-HRN-200` to `249` from this RFC's range.
-  - Doc review e44a-5a: wording and layout; no requirement changed.
-- v1.5 (2026-12-09, mission 7141-59-accepted-fixes), by pull request
-  (D7141-056): REQ-HRN-045 supersedes REQ-HRN-042, whose ID stays frozen
-  (D7141-041), and adds the code reviewer's `followed` result for a
-  claimed requirement whose test arrives with the scaffolding, as
-  `code-reviewer.md` already reports it; "Code reviewer", the test plan
-  and the `readonly` question name REQ-HRN-045. Layout: RFC-0008
-  REQ-BLD-073's release-action deny rules are not in the agent settings
-  until the commander decides (D7141-102).
-- v1.4 (2026-12-09, mission 7141-51-accept-fixes): requirement fixes from
-  acceptance review 7141-50 (RFIs 7141-50-1 to 3). Files that
-  `npm run agents:sync` or `npm run trace` generates leave `lint:dupes`
-  (REQ-HRN-014) and the pull-request review check (REQ-HRN-016), their
-  sources being reviewed instead (D7141-081), and REQ-HRN-006 also fails a
-  file in a generated directory that has no source; REQ-HRN-001 names the
-  root guide's required sections in place of "no prose overview";
-  REQ-HRN-005's brace-expansion clause becomes REQ-HRN-043, and
-  REQ-HRN-026's log clause REQ-HRN-044, which also names emails and home
-  paths; MD013 skips code blocks. `format-on-edit` gives REQ-HRN-028's
-  reminder; Layout gains `tools/md-lint/` and names the guides that carry
-  REQ-HRN-004's pointer, and `.cursor/cli.json`'s allow list stays empty
-  (D7141-089); a probe in a Cursor session, not the generator's test,
-  settles the code reviewer's `readonly` question. Design reviews 6868-1
-  and 6868-3; doc review 6868-4 (Motivation's decisions as a list, Hooks'
-  paragraphs regrouped, REQ-HRN-044 in Security and privacy).
-- v1.3 (2026-12-09, mission 7141-50-accept-review): wording fixes from
-  acceptance review 806b-1 and doc review 806b-7, no requirement changed.
-  The Summary names the code reviewer; Motivation cites the decisions the
-  RFC already follows; Hooks says the `session-context` hook also writes
-  RFC-0007's attestation values; the D7141-010 guarantee covers committed
-  transcripts, and RFC-0004 REQ-SEC-154 the secret scan; the guard's
-  rules refine research 7141-5's; the reminder test names both files.
-- v1.2 (2026-12-09, mission 7141-44-rfc-sync): the saved code reviewer
-  (REQ-HRN-041, 042; D7141-016); REQ-HRN-016 exempts the release tool's
-  generated `CHANGELOG.md` (RFC-0008 REQ-BLD-055); Layout rows for the
-  credential deny rules (D7141-064); the synthetic marker's fields as the
-  fixtures guide fixes them; lefthook and markdownlint-cli2 are approved
-  (D7141-063), and lefthook's wiring follows in the scaffolding;
-  `lint:dupes` also skips `docs/engineering/tool-evaluations/`
-  (D7141-079).
-- v1.1 (2026-12-09, mission 7141-26): REQ-HRN-029 to 040 (the corpus
-  guard's rules, allowlist, output and modes) and the Design section
-  "Corpus guard".
-- v1.0 (2026-12-08): first version.
+- v1.0 to v1.24: earlier version entries live in
+  [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md#ref-0005-05).
 
 ## Summary
 
-Repo-level and directory-level guides, path-scoped rules, hooks and saved
-doc, code and compliance reviewers keep every coding agent (Claude Code,
-Cursor agent CLI 2.x, Antigravity and Codex) on the project's process.
-This RFC owns shared harness capabilities; [RFC-0014](0014-harness-evaluation.md)
-owns evaluation, [RFC-0017](0017-harness-engineering.md) owns shared
-lifecycles, templates and qualification, native harness RFCs own surface
-mechanics, and planned Phase 8 RFCs (`0024` to `0035`) own per-hook
-contracts. An area rule per product area brings that area's RFCs,
-decisions, principles and invariants into context when an agent touches its
-files, and names the check that holds each invariant; area guidance
-migrates to `area-context` (`0025`) with verified retirement. Rules,
-skills, context profiles and saved prompts are authored once in `agents/`
-and generated for each harness, with `hook-writer` as a narrow non-reviewer
-agent exception. Selection happens before measurement for reading lists,
-with character totals used for planning and truncation recovered before
-dependent work. Each gate that starts in observe mode has a decision
-trigger that opens an issue with its action, owner and due date.
+Guides, rules, hooks, skills, profiles and saved reviewers keep Claude Code,
+Cursor agent CLI 2.x, Antigravity and Codex on the project's process. This RFC
+owns shared capabilities; [RFC-0014](0014-harness-evaluation.md) owns
+evaluation, [RFC-0017](0017-harness-engineering.md) owns lifecycles, templates
+and qualification, harness RFCs own surface mechanics, and Phase 8 RFCs
+(`0024` to `0035`) own per-hook contracts. Canonical sources in `agents/`
+generate per-harness outputs (`hook-writer` is the sole non-reviewer agent
+exception), area guidance migrates to `area-context` (`0025`), reading selects
+before measuring with truncation recovery, and observe-mode gates carry
+actionable decision triggers.
 
 ## Motivation
 
@@ -1105,84 +777,13 @@ complete, partial, missing and uncertain sources (`Df9cf-048`). On any
 truncation, the agent reports the cut and re-reads missing ranges in
 smaller batches before dependent work resumes; when a demonstrated physical
 constraint prevents loading the full set, the agent reports the impact,
-recommends a resolution and requests direction before proceeding:
+recommends a resolution and requests direction before proceeding. See the
+selection-before-measurement flow in
+[FIG-0005-01](../docs/engineering/rfcs/0005-agent-harness-diagrams.md#fig-0005-01).
 
-```text
-Mission objectives
-        |
-        v
-Determine applicable obligations
-        |
-        v
-Construct complete reading list
-        |
-        v
-Measure cumulative context requirements
-        |
-        v
-Demonstrated physical constraint?
-        |
-   +----+----+
-   |         |
-  Yes        No
-   |         |
-   v         v
-Report     Read everything
-impact     required
-   |
-   v
-Recommend resolution
-and request direction
-```
-
-The historical budgets below, in characters, come from file sizes at `ce3e010`
-(2026-12-10), before v1.7's own growth, counting what is fixed or
-resolved and leaving room for what the delegating agent adds. With v1.7,
-RFC-0005 is about 107,000 and the decision log about 57,800, so the
-harness resolution is about 180,000 and the `session-commander` total
-about 140,100, each still under its budget. The Budget column gives each
-budget as v1.16 sets it (D65ce-011, D65ce-013), and Room is counted
-against it:
-
-| Profile | Counted | Total | Budget | Room |
-| --------- | --------- | ------: | -------: | ------ |
-| `session-commander` | decisions 56,265; summary cap 40,000; agentic development 37,024; RFC-0000 2,495; index 2,855 | 138,639 | 270,000 | 131,361 at `ce3e010` (102,441 at `e3a9fdb`), for the decision log's growth |
-| `mission-commander` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 450,000 | 348,385 at `ce3e010` for the largest RFC (RFC-0012, 168,730) and its brief; 51,368 at `e3a9fdb` with RFC-0008 (272,208) named |
-| `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 600,000 | 328,466 at `ce3e010` (200,179 at `e3a9fdb` for RFC-0008), for its brief and the sections it changes |
-| `code-agent` | its area's specification, largest for search: RFC-0012 168,730 and research 7141-61 37,106 | 205,836 | 360,000 | 154,164 at `ce3e010` (122,775 at `e3a9fdb` for `search`), for its plan and brief |
-| `code-reviewer` | agentic development D, G, H and I 13,651; methodology 17,877; `REVIEW.md` and `hard-rules.json`, estimated at 11,000 until generated | 42,528 | 180,000 | 137,472 at `ce3e010`: a 400-line diff (about 40,000) and the claimed requirements' sections; at `525377b` the review of PR #140 (39,270 plus a 181,797-character diff with context) reached 221,067 |
-| `doc-reviewer` | the file under review, at most RFC-0012's 168,730 | 168,730 | 300,000 | 131,270 at `ce3e010` (27,792 at `e3a9fdb` for RFC-0008, 272,208), for linked sections |
-| `researcher` | research index 19,928 | 19,928 | 225,000 | 205,072 at `ce3e010`: research 7141-71 and 7141-61 together are 119,095; 80,268 at `e3a9fdb` with both named (119,109) |
-
-The other area resolutions are smaller, each counted as the whole RFCs
-its rule's row names (an upper bound until the rules name sections):
-build 159,996; harness 141,717 before v1.7 (RFC-0005, 0007, 0014);
-exports 87,318 (RFC-0009, RFC-0006, RFC-0001 "Exports", the
-methodology); files and logging 86,255; store 27,505 (three RFC-0002
-sections and the methodology). D7141-074's set was 1,132,719: progress
-42,909, decisions 56,265, principles 17,715 and the RFCs 1,015,830. At
-`cad5437` (2026-12-12, v1.11), `docs/decisions.md` reached 80,545
-characters, `rfcs/0008-repository-build-release.md` 264,023 and
-`rfcs/0012-search.md` 235,226, raising `rfc-writer`'s budget from 320,000
-to 400,000.
-
-At `e3a9fdb` (2026-12-13), `docs/engineering/context-profiles.md` gave
-three totals within 10% of their budgets: `session-commander` 167,559 of
-180,000, `rfc-writer` 399,821 of 400,000 (RFC-0008) and `code-agent`
-237,225 of 240,000 (`search`). D65ce-011 raises each by 50%, to 270,000,
-600,000 and 360,000. The generated totals leave out the placeholder files
-the delegating agent fills, and D65ce-013 counts them toward "being hit":
-counted as the table above counts them, a review of RFC-0008 (272,208
-characters at `e3a9fdb`) passed `doc-reviewer`'s 200,000, and
-`mission-commander` (126,424 before its `{named}` RFCs) naming RFC-0008
-reached 398,632 of 300,000, and `researcher` (25,623 before its `{named}`
-notes) naming research 7141-71 and 7141-61 reached 144,732 of 150,000. At
-`525377b`, `code-reviewer` (39,270 before its `{diff}`) reviewing PR #140,
-whose diff with context is 181,797 characters, reached 221,067 of 120,000.
-D65ce-013 raises those four by 50%, to 300,000, 450,000, 225,000 and
-180,000, so every profile's budget has risen under D65ce-011 or D65ce-013.
-A review of a diff as large as PR #140's still passes 180,000 by 41,067.
-The largest budget, 600,000, is about 53% of D7141-074's set.
+Historical profile size snapshots (`ce3e010`, `cad5437`, `e3a9fdb`, `525377b`)
+live in
+[REF-0005-01](../docs/engineering/rfcs/0005-agent-harness-reference.md#ref-0005-01).
 
 **Profile files.** `agents/profiles/<profile>.md` holds a profile
 (REQ-HRN-250): frontmatter `profile`, `description`, `read-full` and
@@ -1321,27 +922,9 @@ implementation detail belongs in its governing area rule under
 `agents/rules/`, leaving every principle statement and every `D*` citation
 intact in `docs/design-principles.md` (D40ff-005, D7141-048, P20).
 
-Measured sizes, newest first. The `729857b` figures are history, kept as
-measured against the 24,000-character budget of the time.
-
-| File | `e3a9fdb` (2026-12-13, principles v1.41) | `729857b` (2026-12-11, principles v1.36) |
-| --- | ---: | ---: |
-| `CLAUDE.md` | 559 | 684 |
-| `AGENTS.md` | 8,527 | 8,477 |
-| `docs/design-principles.md` | 14,654 | 12,970 |
-| `.cursor/rules/design-principles.mdc` | 14,875 | 13,189 |
-| `.agents/rules/design-principles.md` | 14,876 (14,876 bytes) | ~13,130 (estimated until generated) |
-| Claude Code total | 23,740 (260 under 24,000; 12,260 under 36,000) | 22,131 (1,869 under 24,000) |
-| Cursor total | 23,961 (39 under 24,000; 12,039 under 36,000) | 22,350 (1,650 under 24,000) |
-| Antigravity total | 23,403 (597 under 24,000; 12,597 under 36,000) | ~21,607 (~2,393 under 24,000, estimated) |
-
-At `e3a9fdb` every harness stood within 10% of the 24,000-character
-budget, and D65ce-011 raised it by 50%, to 36,000 characters. The cost
-trade-off is accepted: context files raise inference cost "by over 20% on
-average" (Gloaguen et al.,
-[arXiv 2602.11988](https://arxiv.org/abs/2602.11988); "Area rules"), and
-the 36,000-character budget accepts up to 12,000 more always-loaded
-characters in every session.
+Historical always-loaded size snapshots (`729857b`, `e3a9fdb`) and the
+`D65ce-011` budget trade-off note live in
+[REF-0005-02](../docs/engineering/rfcs/0005-agent-harness-reference.md#ref-0005-02).
 
 **Over-budget policy and required actions (D40ff-005, D40ff-008).** The
 36,000-character limit is a soft budget checked by
@@ -1970,288 +1553,18 @@ design (`Df9cf-038`, `Df9cf-062`, S4). Its canonical sources live in
 `agents/prompts/hook-writer.md` (role mission). `npm run agents:sync`
 generates native `hook-writer` agent definitions across Claude Code (`CC`),
 Antigravity (`AG`), Cursor agent CLI 2.x (`CU`) and Codex (`CD`). Each
-surface requires separate launch evidence before activation:
-
-```text
-  Hook-writer skill
-  How to perform the work
-           |
-  Hook-writer profile
-  What context is required
-           |
-  Hook-writer prompt
-  What the role must accomplish
-           |
-           v
-     npm run agents:sync
-           |
-     +-----+-----+-----+
-     |     |     |     |
-    CC    AG    CU    CD
-     |     |     |     |
-  Native agent definitions
-           |
-           v
-  Mission-specific assignment
-           |
-           v
-  Running hook-writer agent
-```
+surface requires separate launch evidence before activation. See the
+source-to-agent flow in
+[FIG-0005-02](../docs/engineering/rfcs/0005-agent-harness-diagrams.md#fig-0005-02).
 
 ### Changes other documents need
 
-Made with v1.6, in the same pull request: RFC-0008 v1.10 (the `verify`
-and `lint:instructions` scripts, the code reviewer's test rules
-REQ-BLD-097 and 098), RFC-0014 v1.0 and the RFC index (its range).
-
-Still needed, each with the scaffolding that builds it (mission 7141-70)
-or in its own change with the review that file requires:
-
-- `agents/`: the fourteen area rules ("Area rules"), `rfcs.md` among them
-  since v1.7, into which the tests and fixtures file-type rules fold;
-  `hard-rules.json`; `gate-modes.json` with `test-first` and `mutation` at
-  `observe` and their decision triggers ("Gate decisions"); the seven
-  profiles of "Context profiles"; the `verify` and `tdd` skills;
-  `deny-examples.json`; `instructions-allow.json`.
-- `agents/prompts/code-reviewer.md`: rules from the base commit
-  (REQ-HRN-053, 266) and RFC-0008 REQ-BLD-097 and 098; the callers'
-  step that runs the base prompt and profile when a change edits either
-  (REQ-HRN-068, 267); and its step 2's name for section D's rule, "No
-  silent fixes to the oracle", which agentic development v1.16 calls "The
-  oracle changes in the open".
-- `.gitignore`: `.test-first-bypass`; `.gitattributes`: the generated
-  paths (REQ-HRN-066).
-- `AGENTS.md`: step 4 runs `npm run verify` before each push, and the
-  Commands table lists it.
-- Every agent-facing file of "Plain and positive instructions", rewritten
-  without booster words or negated lines, in the change that adds
-  `lint:instructions` to `npm run check` (D7141-125). On 2026-12-09 such
-  lines were in the root `AGENTS.md` (its decisions link and three hard
-  rules), the root `CLAUDE.md`, `fixtures/AGENTS.md` (its "Never"
-  section), the intent statement of `docs/design-principles.md` and both
-  saved prompts. `docs/engineering/agentic-development.md` is rewritten
-  in this pull request.
-- `docs/features.json`: features for REQ-HRN-046 to 069, `failing` until
-  their tests pass.
-- [Agentic development](../docs/engineering/agentic-development.md): the
-  backlog's "Agent Skills" row moves to the catalog under REQ-HRN-058;
-  section E gains rows for the `test-first` hook and `lint:instructions`.
+Historical document-change records for `v1.6` to `v1.18` live in
+[REF-0005-04](../docs/engineering/rfcs/0005-agent-harness-rollout.md#ref-0005-04).
 
 The [RFC directory guide](AGENTS.md) reaches the full process through
 [RFC-0000](0000-rfc-process.md). Consolidating the amendments there
 resolves the gap noted in research 7141-71, section 3 (S3).
-
-Made with v1.7, in the same pull request: decisions D7141-151 and 152,
-principles v1.33 (P14, P16), `docs/design-principles-history.md`, the
-regenerated `.cursor/rules/design-principles.mdc`, and the
-`design-principles.md` row of `docs/AGENTS.md`, which says that each new
-version moves its predecessor's entry to the history file (REQ-HRN-265).
-
-Still needed for v1.7, each in its own change:
-
-- The root `AGENTS.md` "Read before working" points to `agents/profiles/`
-  and `docs/engineering/context-profiles.md` once the commander replaces
-  D7141-074's reading ("Moving to profiles"); until then it stays as it
-  is (D7141-151).
-- `agents/prompts/doc-reviewer.md`, "Read first" step 3: read the section
-  each link targets and search for other files on the topic, as the
-  `doc-reviewer` profile says, in place of every linked file in full.
-- [RFC-0008](0008-repository-build-release.md), Design: the
-  `gates:review` row of "Script contract"; a weekly `gates.yml` workflow
-  whose one job runs `npm run gates:review -- --issues` on `main` with
-  `contents: read`, `actions: read` and `issues: write`; the mutation
-  gate's trigger, evidence and default in "Gate decisions" terms; the
-  `check` job checks out with full history (`fetch-depth: 0`), so
-  `agents:sync -- --check` can test that each `since` is on `main`
-  (REQ-HRN-262).
-- [RFC-0004](0004-threat-model.md): T14, which maps REQ-BLD-095's one
-  issue-writing job, gains `gates.yml`'s job as a second.
-- [RFC-0014](0014-harness-evaluation.md): a live probe per context
-  profile on all supported harnesses (Claude Code, Cursor and Antigravity;
-  D717a-003), in its live tier and schedule; in its
-  "Always-loaded text", this RFC's figures in place of v1.1's 19,400 and
-  19,600; the profile-budget outcome in its actions; `session-context`
-  reports open and overdue `Gate decision due` issues (its pull
-  request #45: REQ-HRN-243, 244); REQ-HRN-214 cites REQ-HRN-255 in place
-  of REQ-HRN-055, and "Model-judged requirements" REQ-HRN-266 in place of
-  REQ-HRN-054.
-- `docs/features.json`: features for REQ-HRN-250 to 267, `failing` until
-  their tests pass.
-- Mission 7141-70 builds `agents/profiles/`, the generator's profile,
-  summary and gate checks, `tools/agent-gates/` and the hooks' new output,
-  and a script that prints the total size of a delegate's placeholder
-  files against the room `context-profiles.md` gives its profile.
-
-Made alongside v1.9, in the same pull request (mission
-40ff-12-rfc5-4-14-agy): [RFC-0004](0004-threat-model.md) v1.21
-(REQ-SEC-164 and Antigravity fail-open residual risk in T15, T16 and T24),
-[credential deny rules](../docs/engineering/credential-deny-rules.md) v1.5
-and [RFC-0014](0014-harness-evaluation.md) v1.3 (Antigravity evaluation
-tiers, REQ-HRN-209 and always-loaded over-budget actions). Already on
-`main` (`729857b`, pull request #57): decisions D40ff-009 to 011,
-principles v1.36, `agents/prompts/compliance-verifier.md` and
-`agents/prompts/rfc-writer.md`. In parallel missions:
-40ff-11-rfc7-8-merge updates RFC-0007, RFC-0008 and root `AGENTS.md`;
-40ff-13-rfc15-process creates Proposed RFC-0015.
-
-Still needed for v1.9, in Phase 3 implementation:
-
-- `tools/agent-sync/`: generate `.agents/rules/design-principles.md`,
-  `.agents/rules/<area>.md`, `.agents/skills/<name>/`,
-  `.agents/agents/{doc-reviewer,code-reviewer,compliance-verifier}.md`,
-  `.claude/agents/compliance-verifier.md`,
-  `.cursor/agents/compliance-verifier.md` and `.agents/hooks.json`, and
-  enforce source-rule frontmatter validation, the 24,000-character
-  always-loaded check and the 24,000-byte Antigravity rule cap
-  (REQ-HRN-268 to 272, 275 to 277, 280, 281).
-- `tools/agent-hooks/`: add `--via agy` normalization, `credential-guard`
-  and top-level fail-closed JSON deny wrapper, `SessionStart`
-  `rootConversationId` subagent dispatch, `PostToolUse` `overwriteResult`
-  and `Stop` `fullyIdle` gating (REQ-HRN-273, 274, 279).
-- `tools/md-lint/`: add the PR-body `compliance-verifier.md` `VERDICT: pass`
-  check for governance and harness paths (REQ-HRN-278).
-- `.gitattributes`: mark `.agents/rules/**`, `.agents/agents/**`,
-  `.agents/skills/**` and `.agents/hooks.json` as `linguist-generated=true`
-  (REQ-HRN-066).
-- `docs/features.json`: features for REQ-HRN-268 to 281, `failing` until
-  their tests pass.
-
-Made alongside v1.10 (mission 717a-2-decisions-allow-rules, in the same pull
-request): `docs/decisions.md` v1.45 (D717a-001 to 007),
-`docs/design-principles.md` v1.37 (with `docs/design-principles-history.md`
-and regenerated `.cursor/rules/design-principles.mdc` and
-`.agents/rules/design-principles.md`),
-[RFC-0008](0008-repository-build-release.md) v1.20 (REQ-BLD-116 superseding
-REQ-BLD-073 and D7141-102), [RFC-0010](0010-updates.md) v1.8,
-[RFC-0004](0004-threat-model.md) v1.22,
-[RFC-0014](0014-harness-evaluation.md) v1.4,
-[credential deny rules](../docs/engineering/credential-deny-rules.md) v1.6,
-`.claude/settings.json`, `.cursor/cli.json`, the REQ-HRN-282 and
-REQ-BLD-116 check (`tools/repo-check/src/harness-permissions.ts` and its
-test), and `docs/features.json` (`F-HRN-014` `passing`, `F-HRN-015` `failing`
-for REQ-HRN-283 and 284).
-
-Still needed for v1.10, in implementation:
-
-- `tools/agent-sync/`: enforce REQ-HRN-283 (cross-harness reviewer profile
-  body check) and REQ-HRN-284 (required saved prompts check), moving
-  `F-HRN-015` to `passing` once its tests pass.
-
-Made alongside v1.14 (mission 717a-39-remove-stop-hook-and-stale-deps-check,
-in the same pull request): `docs/decisions.md` v1.48 (`D717a-018`,
-`D717a-019`), `docs/design-principles.md` v1.40
-(`docs/design-principles-history.md`), `AGENTS.md`, `CLAUDE.md`,
-`agents/rules/harness.md`,
-[credential deny rules](../docs/engineering/credential-deny-rules.md) v1.7,
-removal of `tools/agent-hooks/src/check-on-stop.ts`,
-`tools/agent-hooks/test/check-on-stop.test.ts` and `Stop` hook wiring across
-`.claude/settings.json`, `.cursor/hooks.json` and generated
-`.agents/hooks.json` (`tools/agent-sync/src/sync.ts`),
-`tools/agent-hooks/src/agy-hook.ts`,
-`tools/repo-check/src/harness-hooks.ts` (`REQ-HRN-285` to `287`),
-`tools/agent-hooks/src/session-context.ts` (`REQ-HRN-288`),
-`docs/features.json` and `docs/progress.md`.
-
-Made alongside v1.15 (mission 65ce-4-budgets-and-decisions, in the same
-pull request; D65ce-011):
-
-- `docs/decisions.md` records D65ce-011, and `docs/design-principles.md`
-  cites it (D7141-050).
-- [RFC-0014](0014-harness-evaluation.md): REQ-HRN-152 supersedes
-  REQ-HRN-204, raising its always-loaded budget from 24,000 to 36,000
-  characters to match REQ-HRN-289.
-- `agents/profiles/session-commander.md`, `rfc-writer.md` and
-  `code-agent.md`: `budget` 270,000, 600,000 and 360,000, and any budget
-  their bodies state (such as `rfc-writer.md`'s 400,000); regenerated
-  `docs/engineering/context-profiles.md` and
-  `docs/engineering/rfc-summary.md`.
-- `tools/agent-sync/`: the always-loaded check at 36,000 characters
-  (REQ-HRN-289), keeping the 24,000-byte Antigravity rule cap
-  (REQ-HRN-276).
-- `tools/agent-hooks/src/session-context.ts`: the 15,000-character cap with
-  its truncation marker (REQ-HRN-290 to 292).
-- `tools/harness-eval/src/eval.ts`: the deterministic tier's always-loaded
-  budget at 36,000 characters, tagged RFC-0014 REQ-HRN-152 in place of
-  REQ-HRN-204.
-- `agents/rules/harness.md` (`HRN-5`) and `agents/prompts/rfc-writer.md`:
-  the 36,000-character budget and REQ-HRN-289 in place of 24,000 and
-  REQ-HRN-275.
-- `agents/prompts/compliance-verifier.md`: the 36,000-character budget
-  and REQ-HRN-289 in place of 24,000 and REQ-HRN-275.
-- `tools/repo-check/src/harness-hooks.ts`: `session-context` bindings
-  tagged REQ-HRN-290 in place of REQ-HRN-010.
-- `docs/engineering/agentic-development.md`: REQ-HRN-290 in place of
-  REQ-HRN-010.
-- `docs/traceability.md`: regenerated for REQ-HRN-289 to 292 and RFC-0014
-  REQ-HRN-152.
-- `docs/features.json`: features for REQ-HRN-289 to 292, `failing` until
-  their tests pass.
-
-Made alongside v1.16 (mission 65ce-4-budgets-and-decisions, in the same
-pull request; D65ce-013):
-
-- `docs/decisions.md` records D65ce-013, and `docs/design-principles.md`
-  P16 cites it (D7141-050), its v1.42 entry moved to
-  `docs/design-principles-history.md`.
-- `agents/profiles/mission-commander.md`, `doc-reviewer.md`,
-  `researcher.md` and `code-reviewer.md`: `budget` 450,000, 300,000,
-  225,000 and 180,000; regenerated `docs/engineering/context-profiles.md`,
-  `docs/engineering/rfc-summary.md` and the generated `doc-reviewer` and
-  `code-reviewer` subagents.
-- `tools/agent-hooks/src/session-context.ts` and its tests: the failing
-  features print before the latest progress entry (REQ-HRN-290).
-- `docs/progress.md`: the follow-up's entry.
-
-Made alongside or after v1.17 (mission 65ce-12-1-rfc-0016 and the
-missions of RFC-0016, "Changes other documents need"):
-
-- `tools/repo-check/src/harness-permissions.ts` and its test: accept the
-  GitHub MCP pull-request tool denies of RFC-0016 REQ-DLV-022 and keep
-  failing every other `mcp__github__` deny (REQ-HRN-080), in the same pull
-  request that adds those denies to `agents/` and the generated settings
-  (mission 65ce-12-5).
-- Every other file citing REQ-HRN-282 as current (`docs/features.json`,
-  `docs/engineering/credential-deny-rules.md`, RFC-0014,
-  `tools/repo-check`): REQ-HRN-080 in its place (mission 65ce-12-5, v0.0,
-  with its settings change); `agents/rules/harness.md` (`HRN-4`) and
-  RFC-0004 v1.25 (T13, T14, T16 and T24) already do so.
-- `tools/agent-hooks/`: the `pr-preflight` hook and its wiring in
-  `.claude/settings.json`, `.cursor/hooks.json` and, after its probe,
-  `.agents/hooks.json`; the Hooks table names its file (mission
-  65ce-12-5).
-- `agents/skills/pr-ship/SKILL.md`: rewritten around
-  `npm run pr:preflight` (D65ce-023, mission 65ce-12-6).
-- `agents/gate-modes.json`, `tools/agent-gates/`, `tools/agent-sync/` and
-  their tests (issue #254, since mission 65ce-17's pull requests merged
-  first): `decide-by` for every observe gate, the
-  date trigger in `gates:review`, the `decide-by` check in `agents:sync`,
-  and the gates tests renamed from REQ-HRN-262 and 264 to REQ-HRN-082 and
-  081.
-- `docs/engineering/context-profiles.md`, `docs/engineering/rfc-summary.md`
-  and `docs/traceability.md`: regenerated.
-
-Made alongside v1.18 (mission 65ce-30-reviewer-rules, in the same pull
-request; D65ce-042): `agents/prompts/code-reviewer.md` v1.2
-(REQ-HRN-070 to 072), `agents/prompts/compliance-verifier.md` v1.4
-(REQ-HRN-073, and the `[environment]` tag relayed from mission 65ce-29),
-their generated subagents in `.claude/agents/`, `.cursor/agents/` and
-`.agents/agents/`, the regenerated `docs/engineering/rfc-summary.md`,
-`docs/engineering/context-profiles.md` and `docs/traceability.md`, and
-`docs/features.json` F-HRN-070 (`failing`, REQ-HRN-070 to 074; Session
-Commander ruling under D65ce-073, review after). `docs/decisions.md`
-records D65ce-042 and `docs/design-principles.md` P8 and P15 cite it
-(pull request #199). `agents/profiles/code-reviewer.md` is unchanged:
-the rules need no new reading.
-
-Still needed for v1.18, each tracked in the issue queue (D65ce-045) with
-the owner the Session Commander assigns there:
-
-- [RFC-0014](0014-harness-evaluation.md): the behavioural cases of the
-  Test plan rows for REQ-HRN-070 to 073 (v0.0, issue #237), which move
-  F-HRN-070's first four requirements to proved.
-- `tools/`: the REQ-HRN-074 coverage check (v0.1, issue #238), with its
-  row in [RFC-0008](0008-repository-build-release.md)'s script contract,
-  since it joins `npm run check`.
 
 Still needed for v1.25 (tracked across Phases 7 to 11):
 
@@ -2441,20 +1754,9 @@ fulfils is proved by its behavioural cases.
 
 ## Unresolved questions
 
-- When does the `test-first` hook move to `enforce`? Answered in v1.7
-  ("Gate decisions", REQ-HRN-262 to 264): `gates:review` makes the
-  decision due after ten feature pull requests (D7141-139), with its
-  action, owner and due date; `red-first` stays the guarantee either way.
-- What makes room next when always-loaded text approaches 36,000
-  characters? Answered by the commander (D40ff-005, D40ff-008;
-  "Always-loaded text", REQ-HRN-289): move single-area implementation
-  detail into governing area rules under `agents/rules/` (applied in
-  principles v1.35 and held in v1.36 at 22,131 characters in Claude Code,
-  22,350 in Cursor and ~21,607 in Antigravity at `729857b`), trim prose
-  without removing any principle statement or decision citation, or record a
-  justified budget-increase decision or RFI when genuinely needed. The third
-  action raised 24,000 to 36,000 in v1.15 (D65ce-011; figures in
-  "Always-loaded text").
+Resolved historical questions live in
+[REF-0005-03](../docs/engineering/rfcs/0005-agent-harness-reference.md#ref-0005-03).
+
 - When does Antigravity's `trigger: glob` replace `trigger: model_decision`
   for `.agents/rules/<area>.md`? Suggested answer: keep
   `trigger: model_decision` (REQ-HRN-269) while `agy` fails to inject
@@ -2466,37 +1768,14 @@ fulfils is proved by its behavioural cases.
   then revisit them at the first harness review with their figures.
   D65ce-011 raised the three within 10% of their caps at `e3a9fdb`
   (`session-commander`, `rfc-writer`, `code-agent`) by 50% in v1.15.
-- When does role-based reading replace D7141-074's every-RFC reading?
-  Settled (mission 7141-81's coordinator, review after): as "Moving to
-  profiles" says, once the profiles generate within budget and their
-  probes pass on all three supported harnesses (D40ff-001), the session
-  commander reports it and asks the commander by RFI; D7141-151 holds
-  until he answers.
 - Is 4,000 characters the right area-rule budget? Suggested answer: keep
   it until RFC-0014's behavioural tier compares one area rule at two
   sizes.
-- Should the guides drop boosters and negations, as Anthropic now
-  advises? Answered by the commander (RFI 05fc-4, asked as RFI 7141-113,
-  D7141-125): yes; "Plain and positive instructions" and REQ-HRN-067.
 - Should the Cursor code-reviewer subagent set `readonly: true`? Suggested
   answer: yes, if a read-only Cursor subagent can still run tests in a
   temporary checkout; a probe in a Cursor session settles whether it can,
   the generator's golden file follows the result, and REQ-HRN-045 holds
   either way.
-- Does Claude Code resolve `@AGENTS.md` imports in nested `CLAUDE.md`
-  files? Answered yes, on first access to the directory:
-  [mission 7141-13](../docs/research/7141-13-claude-mech-mechanisms.md),
-  probe A. The fallback (generated nested `CLAUDE.md` content) is not needed.
-- Cursor hook events, input and subagent format: answered by
-  [mission 7141-14](../docs/research/7141-14-cursor-mech-mechanisms.md) and
-  its verifier (54 of 58 rows confirmed, 2 refuted, 2 unverifiable); see
-  the Hooks and Doc reviewer sections.
-- Should the generator also write agent CLI 2.x files (`.grok/rules`,
-  `.grok/agents`, `.grok/hooks`)? Answered by `D65ce-035` and `D65ce-066`:
-  Cursor agent CLI 2.x is the supported Cursor development harness,
-  `.cursor/cli.json` retires under `REQ-HRN-172`, and generated `.cursor/`
-  editor files remain unevaluated; 2.x native generation and probe details
-  belong to planned `RFC-0019` (Phase 9, S5).
 - When does `hook-writer` (`REQ-HRN-174`) activate on each supported
   harness? Suggested answer: activate `hook-writer` per surface only after
   `npm run agents:sync` generates its native definition and an independent

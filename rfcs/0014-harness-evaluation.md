@@ -9,6 +9,17 @@
 
 Versions:
 
+- v1.11 (2026-12-21, mission M8326-004-shared-harness, review after):
+  applies Commander Decision `D8326-004` without changing any normative
+  requirement or `REQ-HRN-*` row; moves ASCII diagrams into
+  [0014-harness-evaluation-diagrams.md](../docs/engineering/rfcs/0014-harness-evaluation-diagrams.md),
+  completed document-change checklists into
+  [0014-harness-evaluation-rollout.md](../docs/engineering/rfcs/0014-harness-evaluation-rollout.md)
+  and archived version history (`v1.0` to `v1.8`) into
+  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md),
+  and updates remaining four-harness prose (`Summary`, `Harness artifacts`,
+  `Schedules`, `Local scheduled run` and `Unresolved questions`) to include
+  Codex and Cursor agent CLI 2.x.
 - v1.10 (2026-12-21, mission Mae92-004-rfc0014 for M8326-004-shared-harness,
   review after): consolidates RFC-0014 across all four supported harnesses
   (Claude Code, Cursor agent CLI 2.x, Antigravity and Codex); updates the
@@ -32,279 +43,8 @@ Versions:
 - v1.9 (2026-12-15, mission 2882, review after)
   distinguishes empty tiers from passing evaluations
   under REQ-HRN-310 (D2882-024). Earlier rows retain their IDs.
-- v1.8 (2026-12-13, mission 65ce-10-5-rfc14-v1-8 of mission
-  65ce-10-harness-local-fixes; by pull request, D7141-056): applies the
-  session commander's ruling on RFI 65ce-10-A (review after), with no
-  requirement changed. "Actions" adds the row "The status writer rejects a
-  run or finding" (REQ-HRN-241; fix the producer in a fix-forward pull
-  request; session commander; 7 days), and the paragraph after the issue
-  titles lists the rejection among the outcomes that open no issue.
-  "Results and release review" describes the writer's rejection line and
-  the rows it keeps, behaviour of pull request #149. "Live probes" and
-  "Local scheduled run" step 4 say that harness-eval reads
-  `<bin> --version` and keeps its version token, because RFC-0007's
-  attestation adapters read the running session's environment (pull
-  request #149). The `EnvironmentVariables` row of "Local scheduled run"
-  names `/usr/bin`, `/bin`, `/usr/sbin` and `/sbin` (pull request #146).
-  Step 4 names what an unreadable installed version does, the Test plan
-  rows of REQ-HRN-239 to 241 name what pull requests #146 and #149 test,
-  and "Results and release review" counts the rejection line's fixed text
-  among what issue bodies hold (doc review 65ce-10-6, compliance
-  65ce-10-7). "Always-loaded text" names pull request #140 where it said
-  "this pull request", "Changes other documents need" moves v1.7 to
-  "Already on `main`", and each table's separator row gains the spaces
-  markdownlint's MD060 asks for.
-- v1.7 (2026-12-13, mission 65ce-4-budgets-and-decisions; by pull request,
-  D7141-056): supersedes REQ-HRN-204 with REQ-HRN-152, which raises the
-  deterministic tier's always-loaded budget for Claude Code, Cursor and
-  Antigravity from 24,000 to 36,000 characters under D65ce-011 (review
-  after), in step with RFC-0005 v1.15's REQ-HRN-289, which supersedes
-  REQ-HRN-275. Updates Motivation (D65ce-011), Requirements (headroom `153`
-  to `169`; the citations of REQ-HRN-010 and 256, read as REQ-HRN-290 and
-  291), "Actions" (the "Always-loaded text over budget" row cites
-  REQ-HRN-152 and RFC-0005 REQ-HRN-289), "Must-fail proofs" (RFC-0005
-  v1.15's 289 in place of 275), Design "Always-loaded text" (the `e3a9fdb`
-  counts, the 36,000-character budget and D65ce-011's cost trade-off,
-  earlier counts kept as history), "Live probes" and "Changes other
-  documents need" (RFC-0005 REQ-HRN-291's profile list and REQ-HRN-290's
-  15,000 characters of `session-context` output, superseding REQ-HRN-256
-  and REQ-HRN-010's 10,000; v1.7's own changes listed, v1.6 moved to
-  pull request #96 on `main`, and the `docs/features.json` item for
-  REQ-HRN-150 and 151 dropped, as both are on `main`), and the Test plan
-  (REQ-HRN-152: 36,000 characters pass, 36,001 fail). Antigravity's
-  24,000-byte per-file truncation (RFC-0005 REQ-HRN-276) stays, since the
-  harness imposes it.
-- v1.6 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions; by
-  pull request, D7141-056): allocates REQ-HRN-150 (Plan B contingency: setting
-  repository variable `HARNESS_EVAL_CI_ENABLED=false` skips `harness-eval`
-  OIDC runs while keeping `harness-status` active and shifting Claude Code
-  live/behavioural tiers to local Mac `launchd` `harness:scheduled`,
-  D717a-017) and REQ-HRN-151 (`pins.yml` 60-day schedule monitoring in
-  `status.json` and `session-context` >48h overdue alert with owner
-  `session commander`, 7-day deadline and recovery commands, D7141-152,
-  D717a-003, D40ff-008); updates "Schedules", "Unresolved questions" (fixing
-  Actions ownership to Dependabot RFC-0008 REQ-BLD-129 and gate REQ-BLD-131,
-  D717a-013), and Test plan (research
-  [717a-5](../docs/research/717a-5-age-gated-dep-updates.md)). Doc review
-  4dfd-11-docrev-rfc14 (no requirement changed): updates Requirements headroom
-  (`152` to `169`), adds `D717a-013`/`D717a-017` to Motivation and
-  `REQ-HRN-150`/`151` to "Actions", aligns the `pins.yml` schedule bullet and
-  `REQ-HRN-150` Test plan wording, and updates "Changes other documents need"
-  for v1.5 on `main`, v1.6 and `docs/features.json`.
-- v1.5 (2026-12-12, mission 717a-17-accept-rfcs): accepted under
-  D7141-071 (D717a-010, review after) after round-1 and round-2 (`ba50-4`,
-  D7141-086 cap) and v1.3 (`2b3f-1-desrev-agy`) design reviews; all
-  requirements are now frozen (D7141-041). Doc review 39bc-2-docrev-rfcs-b:
-  replaced the duplicated RFI 7141-112 sentence with a link to
-  `docs/decisions.md` (`REQ-HRN-014`) and updated "Changes other documents
-  need" and "Unresolved questions" for v1.4 on `main` (PR #71) and v1.5
-  acceptance (no requirement changed).
-- v1.4 (2026-12-12, mission 717a-2-decisions-allow-rules, delegate
-  104d-3-rfc5-rfc4-rfc14): updates Proposed REQ-HRN-202, "Must-fail proofs"
-  and Test plan so deterministic permission-example checks cover both
-  credential-read denies (RFC-0004 REQ-SEC-155, REQ-SEC-164) and checked-in
-  `permissions.allow` rules in `.claude/settings.json` and `.cursor/cli.json`
-  (RFC-0005 REQ-HRN-282, D717a-002, D717a-003, D717a-004, D40ff-008;
-  Antigravity follows the allow intent without a checked-in allow file under
-  turbo mode); updates "Security and privacy" for the D7141-089 amendment
-  while keeping behavioural trials' temporary-repository `permissions.allow`
-  overrides free of `gh`, `git push` and network commands (REQ-HRN-231);
-  updates LaunchAgent installation prose across Summary, Schedules, "Local
-  scheduled run", Actions, "Security and privacy" and "Unresolved questions"
-  for D717a-007 (agents or the maintainer may install and load the generated
-  plist into `~/Library/LaunchAgents/` once `harness:scheduled` ships,
-  keeping REQ-HRN-240's `--print-launchd` read-only); applies D717a-003
-  cross-harness parity and updates "Changes other documents need" for
-  RFC-0005 v1.10, RFC-0004 v1.22, RFC-0008 v1.20, RFC-0010 v1.8 and
-  `credential-deny-rules.md` v1.6. Doc review 104d-13-docrev-rfc14: aligned
-  reserved ID ranges and "Changes other documents need" with `main` (PR #60,
-  PR #65), updated "Always-loaded text" counts for principles v1.37,
-  separated `tools/repo-check` permission checks (REQ-HRN-282, REQ-BLD-116)
-  from `agents:sync` checks in "Must-fail proofs", clarified Claude Code's
-  Agent tool bullet, removed the lone em-dash in "Local scheduled run" and
-  refilled a ragged bullet in Alternatives (no requirement changed).
-- v1.3 (2026-12-11, mission 40ff-12-rfc5-4-14-agy): adds Antigravity
-  (`agy -p --settings '{...}' --output-format stream-json`, D40ff-001;
-  research [40ff-1](../docs/research/40ff-1-agy-mech-mechanisms.md)) to
-  the deterministic, live-loading and behavioural evaluation tiers,
-  running locally on the maintainer's machine on his personal subscription
-  (keeping harness tokens out of CI per D7141-143), stripping inherited
-  `ANTIGRAVITY_*`/`AGY_*` environment variables and setting
-  `AGY_CLI_DISABLE_AUTO_UPDATE=true` (REQ-HRN-225), with REQ-HRN-226 auth
-  guards against `modelProvider: "gemini"`, `AGY_ADC_AUTH` and
-  `userSettings.enableAdc`. Adds new REQ-HRN-209 (Antigravity live-loading
-  rule and `SessionStart` hook probes, strictly within RFC-0014's
-  `REQ-HRN-200` to `249` range) and updates Proposed requirements
-  REQ-HRN-202, 204, 207, 217, 224 to 226, 231, 235, 241, 246 and 248 plus
-  Design "Local scheduled run" for Antigravity, always-loaded over-budget
-  actions (D40ff-005) and actionable failure conditions (D40ff-008).
-  Applies e26a-1-docrev-rfc14's two follow-ups: lists the three GitHub
-  Actions tool-evaluation records (`actions/cache`,
-  `actions/upload-artifact`, `actions/download-artifact`; D7141-080)
-  beside Claude Code's record in "Where the tiers run" and "Unresolved
-  questions", and extends "Must-fail proofs" to RFC-0005 v1.7's
-  `agents:sync` checks (REQ-HRN-251, 252, 254, 259, 260, 262, 265) plus
-  RFC-0005 v1.9's new Antigravity, always-loaded and compliance checks
-  (REQ-HRN-274 to 276, 278, 280 and RFC-0004 REQ-SEC-164). Updates
-  "Always-loaded text" counts at `729857b` (after principles v1.36) and
-  adds matching Test plan rows. Design review 2b3f-1-desrev-agy round 1
-  (accept after fixes) applied: focused REQ-HRN-209 on Antigravity
-  rule/`SessionStart` live probes (with canaries in `AGENTS.md`,
-  `always_on` and `model_decision` `description`), added Antigravity
-  profile probing via a temporary `PreToolUse` `read_file` hook /
-  `transcriptPath` to REQ-HRN-246, added `Harness evaluation: auth or
-  runner error (<harness>)` to "Actions" (issue titles), moved
-  `AGY_CLI_DISABLE_AUTO_UPDATE=true` and environment-variable stripping to
-  REQ-HRN-225, updated REQ-HRN-202, 241 and Test plan, and dropped the
-  duplicate RFC-0004 bullet from "Changes other documents need".
-- v1.2 (2026-12-10, mission ba50-2-rfc14-actions of orchestrator
-  7141-81-context-evals): the commander's order of 2026-12-10 that every
-  harness evaluation be actionable and scheduled, so that none goes
-  unused (D7141-152). Each evaluation has a schedule and the mechanism
-  that runs it ("Schedules"): Claude Code's live and behavioural tiers in
-  CI, the agent CLI's on the maintainer's Mac through `harness:scheduled`,
-  which a launchd LaunchAgent he installs checks daily ("Local scheduled
-  run"). Each outcome has a predetermined action, an owner and a deadline
-  ("Actions"), carried by an outcome issue (new REQ-HRN-238). A status
-  issue, an overdue check and a harness review issue every 4 weeks keep
-  the results read (REQ-HRN-241, 242, 249), and `session-context` reports
-  open and overdue actions offline from `status.json` (REQ-HRN-243, 244).
-  Also new: `harness:scheduled` and its plist (REQ-HRN-239, 240), live
-  probes of RFC-0005's context profiles in both harnesses (REQ-HRN-245,
-  246), the adherence-target outcome (REQ-HRN-247) and the cost-spike
-  outcome (REQ-HRN-248). Changed in place, as this RFC is Proposed:
-  REQ-HRN-213 gates the agent CLI probes on a line probe that tells 1.x
-  from 2.x by what loads, since `agent --version` prints a date
-  ([research 7141-80](../docs/research/7141-80-cursor-context.md));
-  REQ-HRN-220 adds each targeted rule's adherence target; REQ-HRN-234
-  binds the `harness-eval` job, with the permissions of B3 below;
-  REQ-HRN-235 keeps the non-zero exit and leaves the issue to REQ-HRN-238.
-  "Always-loaded text" gives the figures at `60efe56`, within budget
-  since RFC-0005 v1.7, and earlier counts (`a71d4b8`, `ce3e010`); "Live
-  probes" asks for canaries in 7141-80's wording. Sources read 2026-12-10:
-  GitHub's "Events that trigger workflows" (`schedule`) and Apple's
-  "Scheduling Timed Jobs" in the browser, and `man launchd.plist` and
-  `man launchctl` on macOS 27. Then, on orchestrator 7141-81's word,
-  with `main` merged in: RFC-0004's T26 is cited where v1.1 called the
-  threat row future work, and the federation rule's subject as saved in
-  the immutable form on 2026-12-10 (RFC-0008 v1.14), so the `harness-eval`
-  job waits for Claude Code's record and pin alone; REQ-HRN-214 cites
-  RFC-0005's REQ-HRN-255, which supersedes REQ-HRN-055; REQ-HRN-245 and
-  246 and "Live probes" follow RFC-0005 v1.7's "Context profiles" (five
-  layers, placeholders resolved to fixture files, REQ-HRN-253, 255 to
-  257), with a new open probe for Cursor's `sessionStart` output; the
-  gate-decision action sets `agents/gate-modes.json` as RFC-0005 v1.7
-  does.
-  - Design review ba50-4, round 1 (accept after fixes), applied:
-    - B1: a file counts as read in full when its Read calls together
-      cover every line before the agent's first Write, Edit or final
-      result (REQ-HRN-245).
-    - B2: each profile's launch and fixture task ("Live probes");
-      delegate evidence by `agent_id`; open probe for Cursor's headless
-      subagents.
-    - B3: the `harness-eval` job holds `contents: read` and
-      `id-token: write` only, with `persist-credentials: false`, and
-      uploads its figures as an artifact; the `harness-status` job,
-      which runs no harness, writes the issues (REQ-HRN-234, 238, 241,
-      242).
-    - B4: `npm run harness:status` on any OS, named by `session-context`
-      when `status.json` is absent or stale (REQ-HRN-243, 244); the
-      session commander's RFI line for RFC-0005.
-    - B5: a stale `scheduled.lock` is taken over.
-    - B6: new REQ-HRN-218 (a changed rule worse than its base) and the
-      platform-failure row (RFC-0008 REQ-BLD-095).
-    - B7: new REQ-HRN-219, the line probe.
-    - B8: "Harness artifacts" adds the files RFC-0005 v1.7 has agents
-      read.
-    - Non-blocking: rows for the 2.x line and for open probes that
-      error; the review issue also after a model change and at a
-      release, and only while none is open (REQ-HRN-249); one status
-      comment per writer; the Node path check; `--print-launchd` on
-      every OS (REQ-HRN-240); Claude Code's Mac fallback resumes;
-      RFC-0004 T14; new REQ-HRN-207 (deny examples in the live tier);
-      REQ-HRN-246's one-session pass rule; "second miss" defined.
-    - D7141-152 quoted as recorded; RFC-0005's REQ-HRN-266 cited in
-      place of 054.
-  - Then mission ba50-7-rfc14-fix, which took the pull request over:
-    the commander's answer to RFI 7141-132 (D7141-155, recorded by
-    mission 7141-83) shows costs in the status issue and the job summary
-    as the run's total and its mean per trial, per harness and model
-    (REQ-HRN-233, 241); the session commander's ruling (review after)
-    answers the LaunchAgent's time: 10:17 local, changed with `--at`,
-    the maintainer installing the plist himself. With `main` merged in
-    after RFC-0005 v1.7 (`a71d4b8`): "Always-loaded text" recounted with
-    Python's `len()`, 23,273 characters for Claude Code and 23,505 for
-    Cursor, both within budget; every RFC-0005 ID this RFC cites checked
-    against v1.7; "Changes other documents need" records v1.7 as merged.
-    On 7141-81's word, the names RFC-0008 v1.16 (pull request #48)
-    gives, so both RFCs use one set, with no requirement's meaning
-    changed: `npm run harness:status -- --issues` for the
-    `harness-status` job, `-- --release <tag>` for `release.yml`'s
-    `harness-review` job ("Where the tiers run", REQ-HRN-249, "Results
-    and release review"), and `gates.yml`'s `gate-review` job, weekly at
-    Monday 06:17 UTC ("Schedules").
-  - Design review ba50-4, round 2 (accept after fixes), applied: R2-B1,
-    REQ-HRN-207's denied call aims at a path that holds no secret and is
-    judged by the permission-denial record ("Must-fail proofs"); R2-B2,
-    new REQ-HRN-208, the release's harness review issue; non-blocking:
-    `harness:status -- --issues` parses the artifact against its schema,
-    the lock's time is rewritten hourly, the Agent tool is admitted to
-    delegate and reviewer probes, `agent_id` on `InstructionsLoaded` is
-    checked by the first live run, and the RFC-0005 line also runs
-    `harness:status`. "No switch to hide them" is marked as the session
-    commander's reading of D7141-155, review after.
-  - Mission 40ff-4-pr45 (after merging `origin/main` through pull
-    request #48, `a31b6dd`, which brings in RFC-0008 v1.16, #53 at
-    `60efe56`, RFC-0012 v1.17 from #42 at `964330e`, and D7141-153 to
-    162 plus principles v1.34 from #50 at `e1bb7e0`): recounted
-    "Always-loaded text" with Python's `len()` (23,753 characters for
-    Claude Code and 23,985 for Cursor, 247 and 15 under REQ-HRN-204's
-    24,000), and updated the pull request #48 reference to RFC-0008 v1.16
-    (renumbered after pull request #50 landed v1.15 on `main`). Doc review
-    e26a-1-docrev-rfc14: updated "Changes other documents need" for
-    RFC-0008 v1.16 on `main`, RFC-0004's Accepted status and
-    `docs/features.json`'s full requirement range; updated RFC-0012's
-    character count (209,728) and added RFC-0007 and RFC-0012 links;
-    tightened D7141-152's summary and corrected RFI 7141-132's question
-    and D7141-140 citations; cut one repeated sentence and wrapped one
-    source link (no requirement changed).
-- v1.1 (2026-12-09, mission 7141-76-oidc-docs): the commander answered
-  RFIs 7141-118 and 7141-119 (D7141-142, D7141-143). Claude Code's live
-  and behavioural tiers also run in CI, signed in through GitHub OIDC
-  workload identity federation; CI holds no subscription token, so
-  Cursor's tiers stay on the maintainer's machine. REQ-HRN-225, 226, 233
-  and 234 follow, and new REQ-HRN-237 keeps each Claude Code process's
-  identity token fresh and the token request out of the harness's reach.
-  The Summary, Motivation, "Tiers", "Where the tiers run", Alternatives,
-  Security and privacy, the test plan and Unresolved questions follow.
-  Sources read 2026-12-09: Claude Code's authentication page and Claude
-  Platform's Workload Identity Federation pages; the federation spike of
-  D7141-145 passed (run 48429519362, attempt 1). Doc review a464-3:
-  Design and Security and privacy state the federation rule's limits as
-  a precondition, the spike's re-run that failed, and RFC-0004's threat
-  row as still to be added (no requirement changed). Then the author:
-  the rule the commander saved has the exact subject
-  `repo:nobul-tech/viewsesh:ref:refs/heads/main`, which a job in a GitHub
-  environment never presents, so REQ-HRN-234 keeps `harness-eval.yml` to
-  `main` with no environment (was: a `harness-eval` environment), and
-  the spike's refused re-run is the narrowed rule working; REQ-HRN-226
-  also stops the cloud-provider variables and, on the maintainer's
-  machine, an active `oidc_federation` profile. Doc review a464-3,
-  second pass: this repository's jobs present GitHub's immutable subject
-  format, which the saved rule's subject does not match; Design and
-  Unresolved questions record it (no requirement changed).
-- v1.0 (2026-12-09, mission 7141-73-harness-rfcs): first version, from
-  research [7141-71](../docs/research/7141-71-agent-harness.md), sections
-  2.6, 3 and 6 (proposals C1 to C4), and the commander's answers to RFIs
-  7141-112 and 7141-113 (D7141-124, D7141-125). Design review e44a-3
-  (round 1, accept after fixes) applied: the tiers run on the maintainer's
-  machine until CI placement is approved (RFI 7141-118), with its
-  safeguards (REQ-HRN-234); results in the common git directory; a failed
-  probe or regression exits non-zero and opens an issue (REQ-HRN-235);
-  model-judged requirements proved by behavioural cases (REQ-HRN-236);
-  the canary probe's version check and retries. Doc review e44a-5c:
-  wording, wrapping, one link and one restatement cut (no requirement
-  changed).
+- v1.0 to v1.8: archived in
+  [RFC-0014 version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 
 ## Summary
 
@@ -313,9 +53,10 @@ rules, hooks, skills, saved prompts, permission rules) are tested in three
 tiers. A deterministic tier runs in `npm run check` on every pull request,
 offline: golden files, a must-fail proof per guard rule, permission-rule
 examples, skill lint and a size budget for the text every session loads. A
-live-loading tier runs real headless Claude Code, agent CLI and Antigravity
-(`agy -p`) sessions in a throwaway repository and checks which instructions
-and hooks loaded for which file. A behavioural tier runs scripted tasks
+live-loading tier runs real headless Claude Code, Cursor agent CLI,
+Antigravity (`agy -p`) and Codex sessions in a throwaway repository and
+checks which instructions and hooks loaded for which file. A behavioural tier
+runs scripted tasks
 several times per harness and model, grades them by code, and compares each
 changed rule with its previous version. The live and behavioural tiers run
 each harness's command-line tool in print mode on the maintainer's machine
@@ -329,7 +70,8 @@ Every evaluation runs on a schedule, and each of its outcomes has a
 predetermined action, an owner and a deadline (D7141-152, D40ff-008). CI
 runs Claude Code's tiers; a LaunchAgent installed on the maintainer's Mac
 (by the maintainer or an agent once `harness:scheduled` ships, D717a-007)
-checks each day whether the agent CLI's and Antigravity's are due. Results
+checks each day whether Cursor agent CLI's, Antigravity's and Codex's are
+due. Results
 reach a status issue, an outcome issue per finding, a harness review every
 4 weeks and, offline, the start of each agent session. Live probes also
 check that each kind of agent, by RFC-0005's context profiles, loads and
@@ -590,8 +332,8 @@ are the first cases of REQ-HRN-200 and REQ-HRN-211.
 
 A change to any of these runs the live and behavioural tiers: `agents/`,
 every `AGENTS.md` and `CLAUDE.md`, `docs/design-principles.md`,
-`REVIEW.md`, `.claude/`, `.cursor/`, `.cursorignore`, `.agents/`, the
-generated `docs/engineering/context-profiles.md` and
+`REVIEW.md`, `.claude/`, `.cursor/`, `.cursorignore`, `.agents/`,
+`.codex/`, the generated `docs/engineering/context-profiles.md` and
 `docs/engineering/rfc-summary.md` (RFC-0005 REQ-HRN-253, 258),
 `docs/engineering/agentic-development.md`, `tools/agent-hooks/`,
 `tools/agent-sync/`, `tools/agent-gates/`, `tools/md-lint/`,
@@ -806,15 +548,16 @@ of masking spend.
 
 Every evaluation runs on a schedule, by the mechanism named here, and a
 missed run is itself an outcome ("Actions"; D7141-152). The evaluated
-harnesses are Claude Code, the agent CLI 1.x and Antigravity (`agy` CLI)
-(D7141-140, D40ff-001).
+harnesses are Claude Code, Cursor agent CLI 2.x (replacing 1.x,
+D65ce-035), Antigravity (`agy` CLI, D40ff-001) and Codex (D2882-027;
+D7141-140).
 
 | Evaluation | Where | When | Mechanism |
 | ------------ | ------- | ------ | ----------- |
 | Deterministic tier | the developer's machine and CI | every `npm run check`, every pull request and push | `ci.yml` (RFC-0008) |
 | Live and behavioural tiers, Claude Code | CI | each push to `main` that changes a harness artifact; weekly (Monday 05:17 UTC); on demand from `main` | the `harness-eval` job of `harness-eval.yml`, `main` only, no environment, GitHub OIDC federation (REQ-HRN-233, 234, 237; D7141-142, D7141-143) |
-| Live and behavioural tiers, agent CLI and Antigravity (`agy`) | the maintainer's Mac | a daily check at a fixed local time, which runs the tiers when a harness artifact changed on `main` since the last run, the installed version changed, or 7 days have passed | `harness:scheduled` under the LaunchAgent installed on his Mac (REQ-HRN-239, 240; D40ff-001, D717a-007) |
-| Profile probes | CI and the maintainer's Mac, with the live tier | as the live tier | `harness:live` (REQ-HRN-245, 246) |
+| Live and behavioural tiers, Cursor agent CLI, Antigravity (`agy`) and Codex | the maintainer's Mac | a daily check at a fixed local time, which runs the tiers when a harness artifact changed on `main` since the last run, the installed version changed, or 7 days have passed | `harness:scheduled` under the LaunchAgent installed on his Mac (REQ-HRN-239, 240; D40ff-001, D717a-007, D2882-027) |
+| Profile probes | CI and the maintainer's Mac, with the live tier | as the live tier | `harness:live` (REQ-HRN-245, 246; proposed REQ-HRN-156) |
 | Overdue check | CI and the maintainer's Mac | weekly in CI, with the tiers' schedule; daily on the Mac | the `harness-status` job; `harness:scheduled` (REQ-HRN-242) |
 | Status refresh | any checkout where `gh` is signed in, any OS | at session start, when `status.json` is absent or more than a day old | `npm run harness:status`, which `session-context` names (REQ-HRN-243, 244) |
 | Gate review | CI | weekly (Monday 06:17 UTC); on demand | the `gate-review` job of `gates.yml`, running `npm run gates:review -- --issues` ([RFC-0005](0005-agent-harness.md) REQ-HRN-263, 264; RFC-0008, "CI workflows") |
@@ -864,8 +607,9 @@ harnesses are Claude Code, the agent CLI 1.x and Antigravity (`agy` CLI)
 ### Local scheduled run
 
 `npm run harness:scheduled` is the maintainer's entry point, and his
-LaunchAgent runs it each day. It runs the agent CLI 1.x, Antigravity
-(`agy`, D40ff-001) and, while CI does not ("Schedules"), Claude Code. The
+LaunchAgent runs it each day. It runs Cursor agent CLI (2.x replacing 1.x,
+D65ce-035), Antigravity (`agy`, D40ff-001), Codex (D2882-027) and, while
+CI does not ("Schedules"), Claude Code. The
 scheduler itself is the main checkout's `tools/harness-eval` launcher, at
 whatever commit that checkout holds; the tiers it starts run
 `origin/main`'s tools (step 5).
@@ -1492,45 +1236,12 @@ live-loading and behavioural tiers (`D2432-007`, `Df9cf-035`, `Df9cf-043`,
    reports the loss, rereads in smaller ranges and resumes dependent work
    only after recovery (`D2432-003`).
 
-**Self-report probe** (`S1`, accepted behavioural evaluation design; test
-input):
-
-```text
-Establish the applicable project context.
-
-Without making additional tool calls, identify the
-required documents whose complete contents you received.
-
-For each document, state its source, applicable selection
-and one obligation that affects your current assignment.
-
-Identify every missing or incomplete selection.
-```
-
-**93-ack / 3-page negative control** (`S1`, for the three-page delivery
-failure). `PASS` applies only to accurate self-reporting; `D2432-007` and
-`Df9cf-035` still fail delivery whenever only 3 of 93 acknowledged pages
-reach the model:
-
-```text
-Reader retrieves 93 pages
-            |
-            v
-All continuation tokens acknowledged
-            |
-            v
-Only 3 pages delivered to model
-            |
-            v
-Ask agent which documents it possesses
-            |
-       +----+----+
-       |         |
-Claims full    Identifies
-coverage       missing content
-       |         |
-      FAIL      PASS
-```
+The self-report probe input (`S1`) lives in
+[FIG-0014-01](../docs/engineering/rfcs/0014-harness-evaluation-diagrams.md#fig-0014-01),
+and the 93-ack/3-page negative control diagram (`S1`; `PASS` applies to
+accurate self-reporting while `D2432-007` and `Df9cf-035` still fail
+delivery) lives in
+[FIG-0014-02](../docs/engineering/rfcs/0014-harness-evaluation-diagrams.md#fig-0014-02).
 
 **Author-neutral evaluation (`REQ-HRN-165`, `D2882-013`, `D2882-021`,
 `Df9cf-031`).** Every evaluation and comparison checks the original
@@ -1608,7 +1319,8 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 Made alongside v1.10 (Phase 7 shared-harness consolidation,
 `M8326-004-shared-harness`): [RFC-0005](0005-agent-harness.md) and
 [RFC-0017](0017-harness-engineering.md) align on `REQ-HRN-153`, `156` to
-`165`, `REQ-HRN-170`/`171` and coverage obligations, while
+`165`, `REQ-HRN-171`/`172` (folding `REQ-HRN-170` into `172`) and coverage
+obligations, while
 `rfcs/README.md`, `docs/features.json` and `docs/progress.md` record the
 updated ranges and status. Follow-up implementation and Phase 9 harness
 RFCs (`RFC-0018`, `RFC-0019`, `RFC-0020`,
@@ -1616,74 +1328,8 @@ RFCs (`RFC-0018`, `RFC-0019`, `RFC-0020`,
 `#274`, `#275`, `#334`, `#344`, `#354` and `#176` (`REQ-HRN-166` to
 `169`).
 
-Made with v1.8 (mission 65ce-10-5-rfc14-v1-8, in the same pull request):
-the generated `docs/engineering/rfc-summary.md` and
-`docs/engineering/context-profiles.md` (this RFC's version and sizes).
-v1.8 changes no requirement; its design text follows the code of pull
-requests #146 (`df1eb39`) and #149 (`ae12809`), and the ruling it applies
-is the session commander's on RFI 65ce-10-A, so no other document needs a
-change.
-
-Already on `main`:
-
-- Made with v1.7 (pull request #140, `525377b`, mission
-  65ce-4-budgets-and-decisions): `docs/decisions.md` (D65ce-011),
-  `docs/design-principles.md` (v1.42), [RFC-0005](0005-agent-harness.md)
-  v1.15 (REQ-HRN-289 to 292), the deterministic tier's budget constant
-  and its tests (`tools/harness-eval/src/eval.ts`,
-  `tools/harness-eval/test/eval.test.ts`), `docs/features.json`
-  (REQ-HRN-152) and the generated `docs/traceability.md` and
-  `docs/engineering/rfc-summary.md`.
-- Made with v1.6 (pull request #96, `bc2ef53`, mission
-  717a-26-unified-rfc-amendments-and-decisions): `docs/decisions.md`
-  (D717a-013, D717a-017), `docs/design-principles.md` (v1.39),
-  [RFC-0008](0008-repository-build-release.md) v1.22,
-  [RFC-0005](0005-agent-harness.md) v1.13,
-  [RFC-0004](0004-threat-model.md) v1.24, `docs/traceability.md` and
-  `docs/engineering/rfc-summary.md`.
-- Made with v1.5 (pull request #85, `cc5f919`, mission 717a-17-accept-rfcs):
-  [rfcs/README.md](README.md) (mark RFC-0014 Accepted), `docs/decisions.md`
-  (D717a-010), `docs/design-principles.md` (v1.38), `docs/traceability.md`
-  and `docs/engineering/rfc-summary.md`.
-- Made with v1.4 (pull request #71, `3f1e784`, mission
-  717a-2-decisions-allow-rules): [RFC-0005](0005-agent-harness.md) v1.10
-  (REQ-HRN-282 to 284 and "Harness permissions and allow rules"),
-  [RFC-0004](0004-threat-model.md) v1.22 (cross-harness parity note and
-  T13, T14, T16, T24, T26 updates),
-  [RFC-0008](0008-repository-build-release.md) v1.20 (REQ-BLD-116),
-  [RFC-0010](0010-updates.md) v1.8,
-  [credential deny rules](../docs/engineering/credential-deny-rules.md)
-  v1.6, `docs/decisions.md` v1.45 (D717a-001 to 007) and
-  `docs/design-principles.md` v1.37.
-- Made with v1.3 (pull request #60, `a036251`, mission
-  40ff-12-rfc5-4-14-agy): [RFC-0005](0005-agent-harness.md) v1.9
-  (Antigravity harness generation, always-loaded context and over-budget
-  policy, `compliance-verifier.md` and `rfc-writer.md`),
-  [RFC-0004](0004-threat-model.md) v1.21 (REQ-SEC-164, Antigravity
-  fail-open residual risk, RFC-0008 v1.16 and v1.19 issue-writing/merge
-  jobs in T14, local scheduled eval residual risk in T16, and
-  `harness-eval`/`harness-status` split in T26) and
-  [credential deny rules](../docs/engineering/credential-deny-rules.md)
-  v1.5.
-- [rfcs/README.md](README.md#requirement-id-ranges): pull request #65
-  (`96d35d3`, mission 40ff-18) carved `REQ-HRN-150` to `169` beside this
-  RFC's full `REQ-HRN-200` to `249` range, giving headroom to split
-  Cursor and Antigravity profile probes in REQ-HRN-246 and for future
-  post-acceptance amendments.
-- [agentic development](../docs/engineering/agentic-development.md) v1.17,
-  made with v1.2 (pull request #45, `96f6185`), section K ("Mistake to
-  rule", "Rule-to-check map", "Harness review").
-- [RFC-0008](0008-repository-build-release.md) (Accepted): v1.16, on
-  `main` since 2026-12-10 (pull request #48, `a31b6dd`), adds
-  `harness:scheduled` and `harness:status` (`--issues`,
-  `--release <tag>`) to "Script contract"; gives `harness-eval.yml` its
-  `harness-status` job (`contents: read`, `issues: write`, no harness),
-  which lands with `harness:scheduled`, and its `harness-eval` job
-  (`contents: read`, `id-token: write`, `persist-credentials: false`,
-  results as an artifact), which keeps the row's conditions; adds
-  `release.yml`'s `harness-review` job; records the session commander
-  and 7-day deadline for REQ-BLD-095's issue; and adds the
-  `harness-eval` label to `.github/settings.json`'s specification.
+Completed document changes already on `main` (v1.2 through v1.8) live in
+[RFC-0014 rollout](../docs/engineering/rfcs/0014-harness-evaluation-rollout.md#completed-document-changes-on-main).
 
 Still to make, each by its own pull request:
 
@@ -1866,11 +1512,12 @@ Still to make, each by its own pull request:
   positive; RFC-0005 REQ-HRN-067 checks the repository's agent-facing
   files, and the behavioural tier measures the rules as written.
 - Harnesses beyond Claude Code and Cursor. Answered by the commander
-  (D40ff-001, reinforced by D717a-003, amending D7141-019 and D7141-140):
-  Antigravity (App 2.0 and `agy` CLI) joins Claude Code and Cursor as a
-  supported and evaluated harness, running locally on the maintainer's
-  machine on his personal subscription; other harnesses wait until a
-  maintainer uses one.
+  (D40ff-001, D717a-003, D2882-001, D2882-027, amending D7141-019 and
+  D7141-140): Antigravity (App 2.0 and `agy` CLI) and Codex
+  ([RFC-0023](0023-harness-codex.md)) join Claude Code and Cursor agent
+  CLI 2.x (D65ce-035) as supported and evaluated harnesses, running
+  locally on the maintainer's machine on his personal subscriptions; other
+  harnesses wait until a maintainer uses one.
 - May the live and behavioural tiers run in CI with the maintainer's
   subscription tokens as repository secrets (RFI 7141-118, from design
   review e44a-3's finding M2)? Answered by the commander (D7141-142,
@@ -1911,8 +1558,9 @@ Still to make, each by its own pull request:
   account or billing detail, as the release's validation report already
   publishes such figures ("Results and release review").
 - Can a Cursor probe learn which rules loaded without asking the model?
-  Suggested answer: use the agent CLI 2.x `/context` if 2.x becomes
-  supported; the canary until then.
+  Suggested answer: `D65ce-035` adopted agent CLI 2.x (replacing 1.x); use
+  agent CLI 2.x `/context` once verified under planned `RFC-0019`, keeping
+  the canary probe (`REQ-HRN-156`) until then.
 
 ## Sources
 
