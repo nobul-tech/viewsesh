@@ -11,7 +11,8 @@ Open questions: 1
 Requirements: REQ-GOV-001 to 015
 
 Links out: 0005, 0008, 0015, 0016, 0017, 0021, 0036 | Linked by: 0005, 0008,
-0010, 0012, 0013, 0015, 0016, 0017, 0018, 0019, 0020, 0021, 0022, 0023
+0010, 0012, 0013, 0015, 0016, 0017, 0018, 0019, 0020, 0021, 0022, 0023, 0026,
+0027, 0028, 0029, 0032, 0034, 0035
 
 Write testable requirements before code. Use this RFC to propose, accept, amend
 and trace each obligation through implementation and proof.
@@ -202,7 +203,7 @@ Open questions: 4
 Requirements: REQ-HRN-018 to 024, 100 to 105
 
 Links out: 0005, 0008, 0016, 0023 | Linked by: 0003, 0004, 0005, 0008, 0014,
-0015, 0016, 0020, 0023
+0015, 0016, 0020, 0023, 0033
 
 Record agent work with three Git trailers, `Assisted-by`, `Agent-Session` and
 `Agent-Attestation`. Keep the source attestations through squash and check the
@@ -412,7 +413,7 @@ Open questions: 8
 Requirements: REQ-HRN-150 to 153, 156 to 165, 200 to 249, 310
 
 Links out: 0004, 0005, 0007, 0008, 0012, 0017, 0023 | Linked by: 0004, 0005,
-0008, 0015, 0016, 0017, 0019, 0020, 0022, 0023
+0008, 0015, 0016, 0017, 0019, 0020, 0022, 0023, 0034
 
 The harness artifacts of [RFC-0005](../../rfcs/0005-agent-harness.md) (guides,
 area rules, hooks, skills, saved prompts, permission rules) are tested in three
@@ -451,7 +452,7 @@ Open questions: 2
 Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106, 120 to 132
 
 Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0000, 0005,
-0008, 0016, 0017, 0021, 0023
+0008, 0016, 0017, 0021, 0023, 0034
 
 This RFC sets the engineering process for agents working on viewsesh. It covers
 pull request provenance, metadata and size thresholds by risk tier, independent
@@ -472,7 +473,7 @@ Requirements: REQ-DLV-001 to 007, 010 to 015, 020 to 023, 030 to 032, 040 to
 044, 050 to 051, 053 to 056, 060 to 064, 070 to 076, 080 to 082
 
 Links out: 0000, 0005, 0007, 0008, 0010, 0014, 0015, 0017, 0021, 0023 | Linked
-by: 0000, 0004, 0005, 0007, 0008, 0015, 0017, 0021, 0022, 0023
+by: 0000, 0004, 0005, 0007, 0008, 0015, 0017, 0021, 0022, 0023, 0035
 
 Follow a change from its branch through review, verified squash on `main` and
 worktree retirement. This RFC defines the PR contract, maintenance, decision
@@ -488,7 +489,8 @@ Status: Proposed | Version: v1.6 | Size: 43109 chars | Open questions: 4
 Requirements: REQ-HEN-001 to 022
 
 Links out: 0000, 0005, 0014, 0015, 0016, 0023 | Linked by: 0000, 0005, 0008,
-0014, 0016, 0018, 0019, 0020, 0023
+0014, 0016, 0018, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028, 0029, 0030,
+0031, 0032, 0034, 0035
 
 This RFC establishes the engineering standard for supported development
 harnesses and repository hooks: boundaries across shared, per-harness and
@@ -653,12 +655,198 @@ Status: Proposed | Version: v1.9 | Size: 42807 chars | Open questions: none
 Requirements: REQ-HCD-001 to 026
 
 Links out: 0000, 0005, 0007, 0014, 0015, 0016, 0017 | Linked by: 0005, 0007,
-0014, 0016, 0017
+0014, 0016, 0017, 0026, 0028, 0029, 0032, 0033
 
 Codex joins the development harnesses under the key `codex`. A local fixture
 sends fixed responses to the installed CLI. This lets contributors check
 instruction delivery, child results and isolation without signing in or paying
 for inference. Desktop and hosted behaviour need separate proof.
+
+## RFC-0024: Hook — required-context
+
+Status: Proposed | Version: v1.0 | Size: 25169 chars | Open questions: 2
+
+Requirements: REQ-HOK-001 to 015
+
+Links out: 0017, 0025 | Linked by: 0025
+
+Specifies the `required-context` hook across all four harnesses: three reading
+scopes, lifecycle triggers, model-directed fresh retrieval, pre-emission
+validation and v0.0 migration.
+
+- **Codex `PostCompact` event:** Owner: Phase 9 (`RFC-0023`).
+- **Cursor `subagentStart` injection:** Owner: Phase 9 (`RFC-0019`).
+
+## RFC-0025: Hook — area-context
+
+Status: Proposed | Version: v1.0 | Size: 22425 chars | Open questions: 2
+
+Requirements: REQ-HOK-050 to 063
+
+Links out: 0017, 0024 | Linked by: 0024
+
+Specifies the `area-context` hook across all four harnesses: co-located JSON and
+Markdown definitions for fourteen areas plus Markdown, static shell matching,
+late-guidance reporting and v0.0 migration.
+
+- **Session promotion UX:** Owner: `#354` owner.
+- **Directory guides (`**/AGENTS.md`):** Owner: Phase 10 (`#356`).
+
+## RFC-0026: Hook — dependency-check
+
+Status: Proposed | Version: v1.0 | Size: 19646 chars | Open questions: 2
+
+Requirements: REQ-HOK-100 to 110
+
+Links out: 0000, 0017, 0023 | Linked by: none
+
+Specifies the `dependency-check` startup hook (`REQ-HOK-100`–`110`, v0.1) for
+pinned Node, npm, Python oracle and `node_modules/` freshness checks while
+keeping bootstrap scripts independent.
+
+- **Python oracle strictness:** Owner: harness engineering.
+- **Compliance log retention:** Owner: harness engineering.
+
+## RFC-0027: Hook — credential-guard
+
+Status: Proposed | Version: v1.0 | Size: 20920 chars | Open questions: 2
+
+Requirements: REQ-HOK-150 to 160
+
+Links out: 0000, 0017 | Linked by: none
+
+Specifies the `credential-guard` pre-tool hook (`REQ-HOK-150`–`160`, v0.1)
+blocking credential access across file, shell, patch and MCP tools with
+fail-closed handling and bypass isolation.
+
+- **Cursor 2.x `.grok/config.toml` rules:** Owner: Phase 9 (`RFC-0019`, `#308`).
+- **Unapproved Codex hook fallback:** Owner: Codex owner (`#216`).
+
+## RFC-0028: Hook — corpus-guard
+
+Status: Proposed | Version: v1.0 | Size: 20220 chars | Open questions: 1
+
+Requirements: REQ-HOK-200 to 211
+
+Links out: 0000, 0017, 0023 | Linked by: none
+
+This RFC specifies the `corpus-guard` hook (`REQ-HOK-200`–`211`), preventing
+real transcripts, private identities and hidden bidirectional or zero-width
+characters from entering the repository across agent pre-write hooks, Git hooks
+and pull-request CI.
+
+- **`RFI 2432-10` (`#355`) — External writes outside the repository:** Owner:
+  Commander (ruling pending).
+
+## RFC-0029: Hook — test-first
+
+Status: Proposed | Version: v1.0 | Size: 20732 chars | Open questions: 2
+
+Requirements: REQ-HOK-250 to 261
+
+Links out: 0000, 0017, 0023 | Linked by: none
+
+This RFC specifies the `test-first` hook (`REQ-HOK-250`–`261`), enforcing
+requirement-named tests before source edits across four supported harnesses with
+merge-base mode resolution, git common-directory scoping, reasoned bypasses and
+worktree-local audit logs.
+
+- **`RFI 2432-11` (`#284`/`#285`) — Diagnostics for verified foreign
+  repositories:** Owner: Commander (ruling pending).
+- **`#375` — Checked-write logging when a matching workspace test exists:**
+  Owner: Commander (ruling pending).
+
+## RFC-0030: Hook — format-on-edit
+
+Status: Proposed | Version: v1.0 | Size: 16387 chars | Open questions: 2
+
+Requirements: REQ-HOK-300 to 309
+
+Links out: 0017, 0031, 0032 | Linked by: 0031, 0032
+
+Specifies `format-on-edit`, a post-edit hook formatting eligible repository
+files with Biome across all four harnesses while preserving neighboring files
+and native tool results.
+
+- **Multi-file edit payloads:** Owner: Phase 9/hook owner.
+- **Compliance log sink:** Owner: harness engineering.
+
+## RFC-0031: Hook — lint-on-edit
+
+Status: Proposed | Version: v1.0 | Size: 16844 chars | Open questions: 2
+
+Requirements: REQ-HOK-350 to 359
+
+Links out: 0017, 0030, 0032 | Linked by: 0030, 0032
+
+Specifies `lint-on-edit`, a read-only post-edit hook reporting Biome and
+Markdown diagnostics through each harness's native context channel without
+mutating files or altering tool results.
+
+- **Antigravity `overwriteResult` protojson:** Owner: Phase 9 (`RFC-0020`).
+- **Lint compliance log sink:** Owner: harness engineering.
+
+## RFC-0032: Hook — decision-consistency
+
+Status: Proposed | Version: v1.0 | Size: 14316 chars | Open questions: 1
+
+Requirements: REQ-HOK-400 to 406
+
+Links out: 0000, 0017, 0023, 0030, 0031 | Linked by: 0030, 0031
+
+Specify the single-purpose `decision-consistency` hook that emits a plain,
+positive reciprocal reminder whenever an agent writes `docs/decisions.md` or
+`docs/design-principles.md`, separated from formatting and linting under P20 and
+P23.
+
+- **Codex post-write advisory channel:** Owner: Phase 9 Codex author
+  (`RFC-0023`).
+
+## RFC-0033: Hook — session-attestation
+
+Status: Proposed | Version: v1.0 | Size: 17194 chars | Open questions: 1
+
+Requirements: REQ-HOK-450 to 459
+
+Links out: 0007, 0023 | Linked by: none
+
+Specify the single-purpose `session-attestation` hook that captures
+harness-reported session identity and metadata into the common Git directory for
+RFC-0007 commit attestation, with write-free probe mode, strict UUID filtering
+and safe diagnostics.
+
+- **Cursor `sessionStart` session ID format:** Owner: Phase 9 Cursor author
+  (`RFC-0019`, note `65ce-22` P2).
+
+## RFC-0034: Hook — engineering-status
+
+Status: Proposed | Version: v1.0 | Size: 17807 chars | Open questions: 2
+
+Requirements: REQ-HOK-500 to 509
+
+Links out: 0000, 0014, 0015, 0017 | Linked by: none
+
+Specifies `engineering-status`, an offline session-start hook reporting open
+issues per milestone from `#202`'s local snapshot without blocking startup or
+mixing required reading and evaluation status.
+
+- **Snapshot path and command (`#202`):** Owner: `#202` owner.
+- **Overdue pins source (`REQ-HOK-503`):** Owner: harness maintainers.
+
+## RFC-0035: Hook — pr-preflight
+
+Status: Proposed | Version: v1.0 | Size: 18948 chars | Open questions: 2
+
+Requirements: REQ-HOK-550 to 560
+
+Links out: 0000, 0016, 0017 | Linked by: none
+
+Specifies `pr-preflight`, a pre-tool hook gating `gh pr create` and `gh pr edit`
+with offline title/body checks and MCP PR-mutation denials while failing open
+with a warning to CI on internal errors.
+
+- **GitHub MCP tool names (`#309`):** Owner: `#309` owner.
+- **Codex Desktop shell reach:** Owner: Phase 9 (`RFC-0023`).
 
 ## RFC-0036: Reading RFCs without the change log
 

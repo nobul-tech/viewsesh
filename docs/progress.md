@@ -6,9 +6,9 @@ order and timing.
 
 ## 2026-12-21: session efcf58c7 (Antigravity, 8326)
 
-Phases 4, 5, 7 and 6 consolidated repository services, product
-architecture, shared harness engineering and product capabilities off
-`29400c66`, `26028c4a`, `3a14a95d` and `0e75f277`.
+Phases 4 to 9 consolidated repository services, product architecture and
+capabilities, shared and native harnesses, and individual hook
+specifications through `9c3f6035`.
 
 - **Done:**
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
@@ -66,7 +66,8 @@ architecture, shared harness engineering and product capabilities off
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.6) and
     repaired [harness-parity.md](engineering/harness-parity.md)'s link to
     RFC-0017's `#artifact-categories` anchor.
-  - Phase 6 (`M8326-003-product-capabilities`) consolidated Proposed
+  - [#404](https://github.com/nobul-tech/viewsesh/pull/404) (`159d1ddf`,
+    Phase 6 `M8326-003-product-capabilities`) consolidated Proposed
     [RFC-0006](../rfcs/0006-exports-and-bates-numbering.md) (v1.3,
     `REQ-EXP-100` to `199`, #361),
     [RFC-0009](../rfcs/0009-session-exports.md) (v1.11, #380),
@@ -81,9 +82,10 @@ architecture, shared harness engineering and product capabilities off
     `docs/features.json` (`F-SRC-090`, `F-SEC-450`, `F-MCP-001`), the `357`
     CSV maps and [the consolidation plan](plans/357-rfc-consolidation.md)
     (v1.7).
-  - Mission `M8326-013-handoff-audit-and-retire` audited all three stale files
-    in `.aitools/channel/handoffs/` (110 items: 52 implemented, 39 tracked, 11
-    superseded, 8 missed), filed
+  - [#405](https://github.com/nobul-tech/viewsesh/pull/405) (`ae1e2e63`,
+    mission `M8326-013-handoff-audit-and-retire`) audited all three stale
+    files in `.aitools/channel/handoffs/` (110 items: 52 implemented, 39
+    tracked, 11 superseded, 8 missed), filed
     [#399](https://github.com/nobul-tech/viewsesh/issues/399) through
     [#403](https://github.com/nobul-tech/viewsesh/issues/403), posted recovery
     notes on [#201](https://github.com/nobul-tech/viewsesh/issues/201) and
@@ -91,7 +93,8 @@ architecture, shared harness engineering and product capabilities off
     untracked local files to `.aitools/channel/handoffs-archived-2026-12-21/`
     and recorded `D8326-008` in [decisions.md](decisions.md) and
     [design-principles.md](design-principles.md) (v1.60).
-  - Phase 9 (`M8326-006-native-harnesses`) recovered Proposed
+  - [#406](https://github.com/nobul-tech/viewsesh/pull/406) (`9c3f6035`,
+    Phase 9 `M8326-006-native-harnesses`) recovered Proposed
     [RFC-0018](../rfcs/0018-harness-claude-code.md) (v1.1, `REQ-HCC-001` to
     `007`), Proposed [RFC-0019](../rfcs/0019-harness-cursor-agent-cli.md)
     (v1.1, `REQ-HCU-001` to `016`), Proposed
@@ -104,11 +107,19 @@ architecture, shared harness engineering and product capabilities off
     [#275](https://github.com/nobul-tech/viewsesh/issues/275) items. It
     updated `rfcs/README.md`, generated summaries and traceability, and
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.8).
+  - Phase 8 (`M8326-005-hook-specifications`) authored all twelve Proposed
+    individual hook RFCs ([RFC-0024](../rfcs/0024-hook-required-context.md)
+    through [RFC-0035](../rfcs/0035-hook-pr-preflight.md),
+    `REQ-HOK-001` to `599`) and twelve `D8326-004` diagram supplements under
+    `docs/engineering/rfcs/`, codified `D8326-009` pointer-only hook output
+    and preserved `RFI 2432-10`, `RFI 2432-11` and #375 under `REQ-PRC-017`.
+    It registered `0024` to `0035` in `rfcs/README.md`, refreshed generated
+    summaries and traceability, and updated
+    [the consolidation plan](plans/357-rfc-consolidation.md) (v1.9).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
-    remaining consolidation phases: Phases 8 to 11 (using Phase 7's hook
-    templates, ten artifact categories and `inventoryRefs` registry
-    contract) and independent reconciliation across Phases 1 to 10.
+    remaining consolidation phases: Phases 10 and 11 (agent guidance
+    migration and independent reconciliation across Phases 1 to 10).
   - [#204](https://github.com/nobul-tech/viewsesh/issues/204),
     [#205](https://github.com/nobul-tech/viewsesh/issues/205),
     [#208](https://github.com/nobul-tech/viewsesh/issues/208),

@@ -38,6 +38,18 @@ whenever a full read is required.
 | [0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted |
 | [0022](0022-api-policy-and-budgets.md) | Shared API policy and budgets | Proposed |
 | [0023](0023-harness-codex.md) | Codex harness | Proposed |
+| [0024](0024-hook-required-context.md) | Hook — required-context | Proposed |
+| [0025](0025-hook-area-context.md) | Hook — area-context | Proposed |
+| [0026](0026-hook-dependency-check.md) | Hook — dependency-check | Proposed |
+| [0027](0027-hook-credential-guard.md) | Hook — credential-guard | Proposed |
+| [0028](0028-hook-corpus-guard.md) | Hook — corpus-guard | Proposed |
+| [0029](0029-hook-test-first.md) | Hook — test-first | Proposed |
+| [0030](0030-hook-format-on-edit.md) | Hook — format-on-edit | Proposed |
+| [0031](0031-hook-lint-on-edit.md) | Hook — lint-on-edit | Proposed |
+| [0032](0032-hook-decision-consistency.md) | Hook — decision-consistency | Proposed |
+| [0033](0033-hook-session-attestation.md) | Hook — session-attestation | Proposed |
+| [0034](0034-hook-engineering-status.md) | Hook — engineering-status | Proposed |
+| [0035](0035-hook-pr-preflight.md) | Hook — pr-preflight | Proposed |
 | [0036](0036-rfc-reader.md) | Reading RFCs without the change log | Proposed |
 | [0037](0037-mcp-server.md) | Read-only stdio MCP server | Proposed |
 

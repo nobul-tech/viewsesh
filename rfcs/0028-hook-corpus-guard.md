@@ -1,0 +1,269 @@
+# RFC-0028: Hook — corpus-guard
+
+- Status: Proposed
+- Created: 2026-12-21
+- Authors: mission Mb34e-003-corpus-tdd-hooks for M8326-005-hook-specifications
+  (Antigravity)
+- Supersedes:
+- Superseded by:
+
+Versions:
+
+- v1.0 (2026-12-21, mission Mb34e-003-corpus-tdd-hooks for
+  M8326-005-hook-specifications) specifies the standalone `corpus-guard` hook
+  contract (`REQ-HOK-200`–`211`, target `v0.1`), consolidating `RFC-0005`
+  corpus-protection obligations, `#213` hidden bidirectional and zero-width
+  character rules (`D65ce-014`, `D65ce-015`), `#355` native field parity,
+  `RFC-0017` four-shim architecture and pre-emission validation, and recording
+  `RFI 2432-10` under `REQ-PRC-017`.
+
+## Summary
+
+This RFC specifies the `corpus-guard` hook (`REQ-HOK-200`–`211`), preventing
+real transcripts, private identities and hidden bidirectional or zero-width
+characters from entering the repository across agent pre-write hooks, Git hooks
+and pull-request CI.
+
+## Motivation
+
+**Intent.** `corpus-guard` enforces `D7141-010`, `D7141-014` and `D7141-029` by
+keeping real coding-agent transcripts, private identities and hostile hidden
+Unicode characters out of tracked repository history while allowing verified
+synthetic fixtures under `fixtures/synthetic/`.
+
+**Problem and evidence.** Agents read real local transcripts during QA and
+debugging; an accidental write or paste outside `fixtures/synthetic/` would
+expose private paths, emails or session content in a public repository (`P11`).
+In addition, `#213` (`D65ce-014`, `D65ce-015`) requires rejecting hidden
+bidirectional, directional and zero-width characters outside generated fixtures,
+and `#355` identified payload alias drift across Claude Code, Cursor,
+Antigravity and Codex.
+
+**Use case.** Before an agent writes, edits or patches a repository file,
+`corpus-guard` inspects the destination path and incoming text, denying unsafe
+writes with a sanitized finding while independent Git and CI layers verify
+staged bytes and commit ranges.
+
+**Scope and exclusions.** This RFC covers the `corpus-guard` hook command, its
+four generated harness shims, its native input/output contracts, its layered Git
+and CI CLI modes and its migration from `--via`. Credential-read blocking lives
+in `RFC-0027`, and shared hook standards live in
+[RFC-0017](0017-harness-engineering.md).
+
+## Requirements
+
+This RFC defines `REQ-HOK-200`–`211` inside its reserved range
+(`REQ-HOK-200`–`249`, [rfcs/README.md](README.md#requirement-id-ranges)) using
+[RFC-0000](0000-rfc-process.md#requirements) EARS patterns and proof tags. All
+rows target `v0.1`.
+
+| ID | Requirement (EARS) | Target |
+| --- | --- | --- |
+| REQ-HOK-200 | `corpus-guard` shall run as one shared TypeScript command under `tools/agent-hooks/src/corpus-guard/` invoked by four thin generated shims (`corpus-guard-cc`, `corpus-guard-ag`, `corpus-guard-cu`, `corpus-guard-cd`) passing `--harness <id>`, preserving CLI modes (`--staged`, `--pre-push`, `--range`, `--tree`) alongside agent hook execution (`RFC-0005 REQ-HRN-040`, `RFC-0017 REQ-HEN-016`). [example] [environment] | v0.1 |
+| REQ-HOK-201 | If an agent write, edit or multi-file patch targets a repository path (including linked worktrees) inside a real-data directory, with a banned transcript or database extension outside `fixtures/synthetic/*.jsonl`, or holding an unmarked harness record shape on one line or multi-line block, then `corpus-guard` shall deny the write and report the rule and sanitized location (`D7141-010`, `RFC-0005 REQ-HRN-007`, `029`, `031`, `032`). [property] | v0.1 |
+| REQ-HOK-202 | When scanning paths under `fixtures/synthetic/`, `corpus-guard` shall allow synthetic `.jsonl` fixtures carrying the designated synthetic marker and matching `fixtures/synthetic/MANIFEST.json` (`"synthetic": true`, non-empty `generator` and matching SHA-256) while denying unmarked or unmanifested fixtures (`RFC-0005 REQ-HRN-030`, `031`). [example] | v0.1 |
+| REQ-HOK-203 | If a written or scanned file outside generated fixtures registered in `fixtures/synthetic/MANIFEST.json` contains hidden bidirectional, directional or zero-width Unicode characters, then `corpus-guard` shall deny or report the file while preserving verbatim byte fidelity for generated manifest fixtures (`D65ce-014`, `D65ce-015`, `#213`). [property] | v0.1 |
+| REQ-HOK-204 | Across Claude Code, Cursor, Antigravity, Codex CLI and Codex Desktop native pre-write payloads, `corpus-guard` shall accept documented path aliases (`Path`, `filePath`, `file_path`, `path`) and content or patch fields (`Content`, `Replacement`, `Edits`, `content`, `contents`, `new_string`, `newString`, `edits` and multi-file patches), failing closed when required path fields are missing, malformed or conflicting across aliases (`#355`, `RFC-0017 REQ-HEN-017`). [example] | v0.1 |
+| REQ-HOK-205 | When invoked through `corpus-guard-cc` on input carrying `cursor_version`, `corpus-guard` shall exit `0` with empty stdout (`RFC-0005 REQ-HRN-025`); on denial, `corpus-guard-ag` shall exit `0` with `{"decision":"deny","reason":"..."}` (`RFC-0005 REQ-HRN-274`), while `corpus-guard-cc`, `corpus-guard-cu` and `corpus-guard-cd` shall emit their documented native block payloads and exit codes (`RFC-0017 REQ-HEN-017`). [example] [environment] | v0.1 |
+| REQ-HOK-206 | If `corpus-guard` encounters a JSON parse error, missing runtime feature, unreadable stream or uncaught internal exception during hook execution, then it shall fail closed by denying the tool call with a sanitized diagnostic directing the operator to inspect the hook and run `npm run check`, using exit `0` JSON deny on Antigravity and native block status elsewhere (`RFC-0005 REQ-HRN-012`, `274`, `D40ff-008`). [example] [environment] | v0.1 |
+| REQ-HOK-207 | `corpus-guard` shall report each finding using only the repository-relative path (or `path-sha256:<12-hex>` when the path matches G7 or G8), 1-based line number, rule ID, 12-hex SHA-256 prefix of matched bytes and byte offset, omitting matched text, raw hook payloads, email addresses and home-directory paths from hook messages, stderr and compliance logs (`RFC-0005 REQ-HRN-039`, `044`, `RFC-0017 REQ-HEN-019`). [property] | v0.1 |
+| REQ-HOK-208 | Before writing stdout in hook mode, `corpus-guard` shall run the five-step pre-emission validation pipeline of `RFC-0017 REQ-HEN-018`, withholding invalid JSON or truncated byte streams and failing qualification on any partial output or split Unicode sequence (`D2432-007`, `Df9cf-057`). [property] [environment] | v0.1 |
+| REQ-HOK-209 | Independent of agent hooks, `corpus-guard` CLI modes (`--staged`, `--pre-push`, `--range`, `--tree`) shall enforce rules G1 through G9, `.guard-allow` validation and hidden bidirectional/zero-width checks in Git pre-commit, pre-push and pull-request CI, exiting `0` when clean, `1` on findings, `2` on usage errors and `3` on internal errors (`RFC-0005 REQ-HRN-017`, `033`–`038`, `040`). [example] [environment] | v0.1 |
+| REQ-HOK-210 | `corpus-guard` and its four shims shall pass unit, integration, concurrent-hook and native binary qualification tests across macOS (Apple silicon), Windows 11 and Ubuntu LTS without assuming relative hook execution order (`D7141-058`, `RFC-0017 REQ-HEN-016`, `020`). [example] [environment] | v0.1 |
+| REQ-HOK-211 | Migration from `--hook --via <harness>` to generated `-cc`/`-ag`/`-cu`/`-cd` shims shall keep repository, Git and CI corpus protections active throughout transition, verify rollback on every surface and retain the legacy CLI entry until every consumer migrates (`RFC-0017 REQ-HEN-021`). [example] [environment] | v0.1 |
+
+## Design
+
+### Hook identity and ownership
+
+- **Artifact ID:** `art:hooks:corpus-guard` (registered in
+  `agents/harness-artifacts.json` per `RFC-0017 REQ-HEN-015`).
+- **Owner:** Harness engineering maintainers (`tools/agent-hooks/`).
+- **Target version:** `v0.1` (migrating the existing `v0.0` implementation onto
+  the `RFC-0017` shared hook architecture while keeping `v0.0` protection active).
+- **Workspace paths:** `tools/agent-hooks/src/corpus-guard/index.ts`,
+  `hook.json`, and four generated shims `corpus-guard-cc.ts`,
+  `corpus-guard-ag.ts`, `corpus-guard-cu.ts`, `corpus-guard-cd.ts`.
+
+### Architecture and execution flow
+
+`corpus-guard` separates its pure scanning engine from native harness adapters
+and Git/CI CLI entrypoints (`S2`). Two informative ASCII diagrams document the
+flows under `D8326-004`:
+
+- Hook scanning, alias validation, hidden Unicode checks and fail-closed
+  emission:
+  [FIG-0028-01](../docs/engineering/rfcs/0028-hook-corpus-guard-diagrams.md#fig-0028-01).
+- Layered defense across agent pre-write hooks, Lefthook Git hooks and CI:
+  [FIG-0028-02](../docs/engineering/rfcs/0028-hook-corpus-guard-diagrams.md#fig-0028-02).
+
+### Events and matching conditions
+
+In hook mode, `corpus-guard` binds pre-write tool events across every supported
+harness: file creation, single/multi-edit replacements and multi-file patch
+tools. It resolves the target path against the payload working directory and
+repository root (including linked Git worktrees). Paths inside the repository
+undergo G1 path checks, G3/G4 transcript-shape checks (including nested JSON
+values and multi-line blocks), whole-file synthetic-marker verification for
+`fixtures/synthetic/*.jsonl` and `#213` hidden bidirectional/directional/zero-width
+Unicode scanning outside `MANIFEST.json` generated fixtures. External-write
+coverage beyond repository boundaries remains held under `RFI 2432-10`.
+
+### Native input and output contract
+
+Following `RFC-0017`
+[FIG-0017-10](../docs/engineering/rfcs/0017-harness-engineering-diagrams.md#fig-0017-10):
+
+- **Input:** Pre-write stdin JSON object (`PreToolUse` on Claude Code,
+  Antigravity, Cursor and Codex; `beforeWrite`/`apply_patch` equivalents where
+  registered). Required fields: target path via one non-empty string alias
+  (`Path`, `filePath`, `file_path`, `path`) or structured multi-file patch
+  header paths. Optional fields: `cwd`, `workspaceRoot`, `workspace_roots`,
+  `cursor_version`, `conversationId`, `hookEventName`/`hook_event_name`,
+  content fields (`Content`, `Replacement`, `Edits`, `content`, `contents`,
+  `new_string`, `newString`, `edits`, `Append`).
+- **Missing, malformed and conflicting fields:** Non-object stdin, invalid
+  JSON, absent path aliases or conflicting non-empty path aliases pointing to
+  different destinations fail closed as internal or malformed-input denials
+  (`REQ-HOK-204`, `206`). Non-string edit elements are skipped only after a
+  valid path and content container exist; malformed patch headers fail closed.
+- **Normalization:** Shared parser normalizes each harness's raw payload to
+  canonical `{ harness, baseDir, targets[] }` where each target holds its
+  resolved path, content fragments and `wholeFile` flag.
+- **Output:** Clean allow emits empty stdout and exit `0` across all harnesses.
+  Denials pass the five-step pre-emission validator (`REQ-HOK-208`) before
+  emitting complete UTF-8 JSON without split code points:
+  - **Claude Code (`-cc`):** Exit `2`, stdout
+    `{"permission":"deny","user_message":"...","agent_message":"..."}` and
+    sanitized stderr line; exits `0` silently when `cursor_version` is present
+    (`REQ-HOK-205`).
+  - **Cursor (`-cu`):** Exit `2`, same `permission: "deny"` JSON on stdout and
+    sanitized stderr line.
+  - **Antigravity (`-ag`):** Exit `0`, strict protojson
+    `{"decision":"deny","reason":"..."}` on stdout and empty stderr so workspace
+    hooks fail closed (`REQ-HRN-274`).
+  - **Codex CLI and Codex Desktop (`-cd`):** Native pre-write deny JSON and
+    blocking exit status matching [RFC-0023](0023-harness-codex.md); Desktop
+    and CLI qualify independently (`REQ-HEN-020`).
+
+### Runtime, state and acceptable behaviour
+
+`corpus-guard` runs as zero-dependency TypeScript under Node 24.2+ (type
+stripping and `import.meta.main`; missing `import.meta.main` fails closed).
+Hook mode is stateless and performs read-only checks against incoming payload
+bytes and `fixtures/synthetic/MANIFEST.json`. In CLI modes (`--staged`,
+`--pre-push`, `--range`, `--tree`), it reads Git index/commit blobs via
+`git cat-file --batch`, `.guard-allow`, optional gitignored
+`.viewsesh-guard.local` (G7) and `VIEWSESH_CORPUS` (G8), leaving repository
+state unchanged. Acceptable behaviour allows clean repository code, properly
+marked and manifested synthetic fixtures and valid `.guard-allow` exceptions
+for G4, G5 and G6 (up to 64 MiB).
+
+### Failure behaviour, budgets and compliance
+
+Every failure mode pairs with an owner, diagnostic and recovery action
+(`D40ff-008`):
+
+| Failure condition | Behavior | Owner and recovery action |
+| --- | --- | --- |
+| G1, G3, G4 or `#213` match in hook mode | Deny write with rule, file/line, 12-hex SHA-256 prefix and offset | Author removes real transcript or hidden Unicode, or moves synthetic fixture into `fixtures/synthetic/` with marker and manifest entry, then retries |
+| Malformed stdin, conflicting aliases or caught exception | Fail closed: deny call (`exit 0` JSON on Antigravity; `exit 2` JSON elsewhere) | Harness maintainer inspects sanitized error, fixes hook or shim, runs `npm run check` and retests |
+| Pre-emission validation or truncation defect | Withhold invalid emission; fail qualification (`REQ-HEN-018`) | Hook owner repairs serialization/delivery path and repeats affected trial |
+| Harness native timeout expiry | Apply fail-closed block where supported; record timeout | Hook owner profiles scanner hot path and retests on affected surface |
+
+Formal per-hook latency and context budgets are set from measured evaluation
+data in `v0.2` (`Df9cf-062`). Each execution emits a structured compliance
+record (hook ID, harness, surface, event, decision, validation status, duration
+ms) stripping raw payloads, matched bytes, emails and home paths
+(`REQ-HOK-207`, `RFC-0017 REQ-HEN-019`).
+
+### Harness integrations and platform compatibility
+
+- **Claude Code (`corpus-guard-cc`):** Registered on `PreToolUse` for
+  `Write|Edit|MultiEdit` in `.claude/settings.json`; steps aside on
+  `cursor_version`.
+- **Antigravity (`corpus-guard-ag`):** Registered on `PreToolUse` for
+  `write_file|edit_file` in `.agents/hooks.json`; emits exit `0` protojson
+  denials (`REQ-HRN-274`).
+- **Cursor (`corpus-guard-cu`):** Registered on `PreToolUse` for
+  `Write|Edit|MultiEdit|write|search_replace` in `.cursor/hooks.json`.
+- **Codex CLI and Desktop (`corpus-guard-cd`):** Registered on Codex pre-write
+  and patch events per [RFC-0023](0023-harness-codex.md), with CLI and Desktop
+  qualified separately.
+- **Platforms:** Tested across macOS (Apple silicon), Windows 11 (UTF-16, CRLF,
+  backslash separators, case-insensitive paths) and Ubuntu 24.04/26.04 LTS
+  (`P4`, `REQ-HOK-210`).
+
+### Dependencies, deployment and rollback
+
+`corpus-guard` has zero external runtime packages and depends only on Node
+built-ins and shared helpers in `tools/agent-hooks/src/shared/`. It runs
+concurrently with `credential-guard` (`RFC-0027`) and `test-first` (`RFC-0029`)
+without assuming execution order; any hook's denial blocks the write.
+`npm run agents:sync` deploys registrations and shims. During `v0.1` migration,
+the legacy `--hook --via` entrypoint stays functional until all four shims pass
+native qualification; on regression, rollback restores the prior registration
+while Git (`lefthook`) and CI guards remain active (`REQ-HOK-211`).
+
+## Alternatives
+
+- Fail open on internal errors like advisory hooks: rejected (`RFC-0005
+  REQ-HRN-012`); a broken guard could let real transcripts enter a public repo.
+- Run G5–G8 identity and denylist rules inside agent pre-write hooks: rejected
+  in `v0.1` (`RFC-0005` Design) so agents can write local scratch notes while
+  Git pre-commit, pre-push and CI enforce G1–G9 on every tracked commit.
+- Strip hidden Unicode characters automatically on write: rejected (`D65ce-014`,
+  `D65ce-015`); silent mutation hides hostile input and breaks fixture byte
+  fidelity.
+
+## Security and privacy
+
+All stdin payloads and file contents are untrusted hostile input (`P10`).
+Findings report only 12-hex SHA-256 prefixes, byte offsets and rule IDs,
+omitting matched text; G7/G8 path matches report `path-sha256:<12-hex>` so
+private usernames, emails and corpus paths stay out of logs and PR output
+(`REQ-HOK-207`). `corpus-guard` performs zero network calls (`P4`). Residual
+risk: a harness crash or process kill before the hook runs bypasses agent-hook
+blocking, mitigated by independent Git `pre-commit`/`pre-push` and CI layers
+([FIG-0028-02](../docs/engineering/rfcs/0028-hook-corpus-guard-diagrams.md#fig-0028-02)).
+
+## Test plan
+
+Tests live in `tools/agent-hooks/test/` and run in isolated temporary
+directories with stripped `GIT_*` variables and temporary `HOME`.
+
+| Requirement | Feature, tier and verification cases |
+| --- | --- |
+| REQ-HOK-200 | `F-HRN-007` unit/env: golden check of four generated shims (`-cc`/`-ag`/`-cu`/`-cd`), CLI mode parity (`--staged`, `--pre-push`, `--range`, `--tree`) and native binary dispatch |
+| REQ-HOK-201 | `F-HRN-007` property: generated unmarked Claude Code, Cursor, Antigravity and Codex records in repository paths, linked worktrees and mixed multi-file patches are denied; clean code passes |
+| REQ-HOK-202 | `F-HRN-007` unit: marked manifested `.jsonl` fixture under `fixtures/synthetic/` passes; unmarked, unmanifested or hash-mismatched fixture fails with G2/G3 |
+| REQ-HOK-203 | `F-HRN-007` property: generated bidi override (`U+202E`), directional isolate (`U+2066`) and zero-width (`U+200B`) characters outside `MANIFEST.json` fixtures fail; registered generated fixture passes verbatim (`#213`) |
+| REQ-HOK-204 | `F-HRN-007` conformance: recorded payloads across all five surfaces exercising `Path`, `filePath`, `file_path`, `path`, multi-file patches, missing paths and conflicting aliases (`#355`) |
+| REQ-HOK-205 | `F-HRN-007` unit/env: `-cc` with `cursor_version` exits `0` silently; `-ag` exits `0` with protojson deny; `-cc`/`-cu`/`-cd` emit native block status on real binaries |
+| REQ-HOK-206 | `F-HRN-007` unit/env: malformed JSON, missing `import.meta.main` and injected exception fail closed with sanitized `npm run check` guidance; `-ag` exits `0` with JSON deny |
+| REQ-HOK-207 | `F-HRN-007` property: planted sentinel text, email and home path never appear in hook output, stderr or compliance logs; G7/G8 paths emit `path-sha256:<12-hex>` |
+| REQ-HOK-208 | `F-HRN-007` property/env: boundary, overflow, partial JSON and split-Unicode mutants fail pre-emission check; live trial fails on truncated output |
+| REQ-HOK-209 | `F-HRN-007` integration/env: throwaway repos test `--staged`, `--pre-push`, `--range`, `--tree` across G1–G9, `.guard-allow` and `#213` Unicode rules, verifying exit codes `0`/`1`/`2`/`3` |
+| REQ-HOK-210 | `F-HRN-007` integration/env: concurrent `corpus-guard` + `test-first` + `credential-guard` conflict tests (both orders) and native runs across macOS, Windows 11 and Ubuntu LTS |
+| REQ-HOK-211 | `F-HRN-007` integration/env: shim cutover and rollback rehearsal preserve repository, Git and CI protections with zero gap |
+
+## Unresolved questions
+
+- **`RFI 2432-10` (`#355`) — External writes outside the repository:** Owner:
+  Commander (ruling pending). Question: Should `corpus-guard` extend
+  `REQ-HRN-007` / `REQ-HOK-201` enforcement to writes outside the repository
+  root (beyond linked worktrees)? Suggested resolution: Keep `corpus-guard`
+  scoped to repository destinations including linked worktrees while retaining
+  independent synthetic, Git and CI layers, and require an explicit commander
+  ruling before expanding to external filesystem paths. Disputed external-write
+  test assertions remain held under `RFC-0015 REQ-PRC-017` (`S3`).
+
+## Sources
+
+- S1. `rfcs/0005-agent-harness.md` (`REQ-HRN-007`, `012`, `017`, `025`,
+  `029`–`040`, `044`, `274`) and `rfcs/0017-harness-engineering.md`
+  (`REQ-HEN-014`–`022`).
+- S2. `tools/agent-hooks/src/corpus-guard.ts` and `agy-hook.ts` at worktree
+  base `0e75f277`, current hook and CLI scanning implementation.
+- S3. `docs/engineering/357-baseline.md` at `29400c66`, Phase 8 allocations
+  (`Df9cf-040`) and `RFI 2432-10` (`#355`) conflict hold.
