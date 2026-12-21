@@ -17,7 +17,7 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 100 | 81 | 19 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 145 | 105 | 40 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 156 | 102 | 54 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
@@ -28,6 +28,7 @@ Generated from `rfcs/` and repository test files.
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted | 46 | 9 | 37 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 12 | 8 | 4 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted | 24 | 0 | 24 |
+| [0022](../rfcs/0022-api-policy-and-budgets.md) | Shared API policy and budgets | Proposed | 19 | 0 | 19 |
 | [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 26 | 26 | 0 |
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 5 | 5 | 0 |
 
@@ -123,11 +124,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-183 | 0008 | `fixtures/synthetic/generators/test/macos-metadata.test.ts` |
 | REQ-BLD-184 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/leak-check.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
 | REQ-BLD-185 | 0008 | `tools/repo-check/test/integration/macos-metadata-commands.test.ts` |
-| REQ-BLD-190 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
-| REQ-BLD-191 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
 | REQ-BLD-192 | 0008 | `apps/desktop/test/forge-config.test.ts` |
 | REQ-BLD-193 | 0008 | `apps/desktop/test/forge-config.test.ts` |
-| REQ-BLD-194 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-200 | 0008 | `tools/features/test/features-check.test.ts`, `tools/trace/test/trace.test.ts` |
 | REQ-BLD-201 | 0008 | `tools/features/test/features-check.test.ts` |
 | REQ-BLD-210 | 0008 | `tools/repo-check/test/git-preservation.test.ts`, `tools/repo-check/test/test-isolation.test.ts` |
@@ -1017,6 +1015,20 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-141 | 0008 |
 | REQ-BLD-202 | 0008 |
 | REQ-BLD-203 | 0008 |
+| REQ-BLD-220 | 0008 |
+| REQ-BLD-221 | 0008 |
+| REQ-BLD-222 | 0008 |
+| REQ-BLD-223 | 0008 |
+| REQ-BLD-224 | 0008 |
+| REQ-BLD-225 | 0008 |
+| REQ-BLD-226 | 0008 |
+| REQ-BLD-227 | 0008 |
+| REQ-BLD-228 | 0008 |
+| REQ-BLD-229 | 0008 |
+| REQ-BLD-230 | 0008 |
+| REQ-BLD-231 | 0008 |
+| REQ-BLD-232 | 0008 |
+| REQ-BLD-233 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
 | REQ-CLI-026 | 0001 |

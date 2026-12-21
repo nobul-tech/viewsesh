@@ -590,3 +590,8 @@ REQ-PRC-123,rfcs/0015-agentic-development.md,REQ-PRC-123,09b91754,2026-12-18,RFC
 D0ea4-001,docs/decisions.md,D0ea4-001,845bfc86,Date,By,Source
 P12@845bfc86,docs/design-principles.md,P12,845bfc86,Date,By,v1.58. See D0ea4-001 and the retained decision citations.
 P18@845bfc86,docs/design-principles.md,P18,845bfc86,Date,By,v1.58. See D0ea4-001 and the retained decision citations.
+REQ-BLD-190,rfcs/0008-repository-build-release.md,REQ-BLD-190,afb2c598,2026-12-14,RFC-0008 amendment under D65ce-069,#299. Superseded by REQ-BLD-231 in RFC-0008 v1.35.
+REQ-BLD-191,rfcs/0008-repository-build-release.md,REQ-BLD-191,afb2c598,2026-12-14,RFC-0008 amendment under D65ce-069,#299. Superseded by REQ-BLD-232 in RFC-0008 v1.35.
+REQ-BLD-231,rfcs/0008-repository-build-release.md,REQ-BLD-231,29400c66,2026-12-21,RFC-0008 v1.35 implementing #186 and #292,Supersedes REQ-BLD-190 under D65ce-018 and D40ff-008.
+REQ-BLD-232,rfcs/0008-repository-build-release.md,REQ-BLD-232,29400c66,2026-12-21,RFC-0008 v1.35 implementing #186 and #292,Supersedes REQ-BLD-191 under D65ce-018 and D40ff-008.
+REQ-BLD-233,rfcs/0008-repository-build-release.md,REQ-BLD-233,29400c66,2026-12-21,RFC-0008 v1.35 implementing #291 and #292,Supersedes REQ-BLD-194 under D717a-013 D717a-014 D65ce-018 and D40ff-008.
