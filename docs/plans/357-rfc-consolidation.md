@@ -13,7 +13,7 @@ independent reconciliation: backfilled `docs/engineering/201-recovery.csv`
 (`0e75f277` and `9c3f6035`), recorded `D8326-006`, `D8326-007` and `D8326-009`
 through `D8326-012` in `docs/decisions.md` (v1.68) and
 `docs/design-principles.md` (v1.61), registered queued `REQ-TDD-001`–`049`
-for RFC-0038 in `rfcs/README.md`, aligned RFC-0013 lines 943–951 with Phase 6
+for RFC-0038 in `rfcs/README.md`, aligned RFC-0013 v1.9 with Phase 6
 (`159d1ddf`), audited all 26 `2432` ASCII diagrams (24/26 preserved; two
 RFC-0000 diagrams flagged for follow-up) and published the
 [final consolidation report and roadmap](../engineering/357-consolidation-report.md).

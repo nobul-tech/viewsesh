@@ -134,15 +134,16 @@ reconciliation through `2efcf6b8`.
     recorded `D8326-006`, `D8326-007` and `D8326-009` through `D8326-012` in
     [decisions.md](decisions.md) (v1.68) and
     [design-principles.md](design-principles.md) (v1.61), registered queued
-    RFC-0038 (`REQ-TDD-001`–`049`) in `rfcs/README.md`, aligned RFC-0013 with
-    Phase 6 (`159d1ddf`), audited all 26 `2432` ASCII diagrams (24/26
+    RFC-0038 (`REQ-TDD-001` to `049`) in `rfcs/README.md`, aligned RFC-0013
+    with Phase 6 (`159d1ddf`), audited all 26 `2432` ASCII diagrams (24/26
     preserved; two RFC-0000 diagrams flagged) and published
     [357-consolidation-report.md](engineering/357-consolidation-report.md).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
-    remaining implementation and proof work after Phase 11: `npm run
-    supersession` and independent verification (`F-GOV-001`), plus preserving
-    the two omitted `2432` governance ASCII diagrams in an RFC-0000 supplement.
+    remaining implementation and proof work after Phase 11:
+    `npm run supersession` and independent verification (`F-GOV-001`), plus
+    preserving the two omitted `2432` governance ASCII diagrams in an
+    RFC-0000 supplement.
   - [#204](https://github.com/nobul-tech/viewsesh/issues/204),
     [#205](https://github.com/nobul-tech/viewsesh/issues/205),
     [#208](https://github.com/nobul-tech/viewsesh/issues/208),

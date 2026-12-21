@@ -87,7 +87,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0010-updates.md` | 362168 | 600000 | 237832 |
 | `rfcs/0011-user-interface.md` | 364301 | 600000 | 235699 |
 | `rfcs/0012-search.md` | 505039 | 600000 | 94961 |
-| `rfcs/0013-application-files-and-logging.md` | 393220 | 600000 | 206780 |
+| `rfcs/0013-application-files-and-logging.md` | 393450 | 600000 | 206550 |
 | `rfcs/0014-harness-evaluation.md` | 444091 | 600000 | 155909 |
 | `rfcs/0015-agentic-development.md` | 388022 | 600000 | 211978 |
 | `rfcs/0016-change-delivery-lifecycle.md` | 388046 | 600000 | 211954 |
@@ -130,7 +130,7 @@ area.
 | `store` | `rfcs/0002-data-model-provenance-dedup.md#Storage and records` (4472), `rfcs/0002-data-model-provenance-dedup.md#Dedup and versions` (1861), `rfcs/0002-data-model-provenance-dedup.md#Library, writers and schema` (4944), `rfcs/0001-architecture.md#Ingest and library` (8427), `docs/methodology.md` (26399) | 46103 | 360000 | 313897 |
 | `provenance` | `rfcs/0002-data-model-provenance-dedup.md#Integrity and custody` (7324), `rfcs/0002-data-model-provenance-dedup.md#Hash definitions` (2748), `rfcs/0001-architecture.md#Provenance band` (1759), `docs/methodology.md` (26399) | 38230 | 360000 | 321770 |
 | `search` | `rfcs/0012-search.md` (215642) | 215642 | 360000 | 144358 |
-| `files-logging` | `rfcs/0013-application-files-and-logging.md` (103823), `rfcs/0001-architecture.md#Security` (10385) | 114208 | 360000 | 245792 |
+| `files-logging` | `rfcs/0013-application-files-and-logging.md` (104053), `rfcs/0001-architecture.md#Security` (10385) | 114438 | 360000 | 245562 |
 | `exports` | `rfcs/0009-session-exports.md` (64787), `rfcs/0006-exports-and-bates-numbering.md` (17254), `rfcs/0001-architecture.md#Exports` (2367), `docs/methodology.md` (26399) | 110807 | 360000 | 249193 |
 | `ui` | `rfcs/0001-architecture.md#Session view` (11790), `rfcs/0001-architecture.md#Content rendering (D7141-072)` (5442), `rfcs/0011-user-interface.md` (74904) | 92136 | 360000 | 267864 |
 | `cli` | `rfcs/0001-architecture.md#Command line` (4192), `rfcs/0013-application-files-and-logging.md#Requirements` (24083) | 28275 | 360000 | 331725 |

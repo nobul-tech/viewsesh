@@ -9,9 +9,9 @@ Trace changes by principle ID and revision (such as `P19@257a7795`) in
 [Replacement records](engineering/357-replacements.csv).
 [Source selectors](engineering/357-endpoints.csv) locate the cited text.
 
-v1.61 (2026-12-21, M8326-008) adds D8326-006, 007 and 009–012 across P12, P16,
-P17, P22 and P23. See [version history](design-principles-history.md) through
-v1.60.
+v1.61 (2026-12-21, M8326-008) adds D8326-006, 007 and 009 to 012 across P12,
+P16, P17, P22 and P23. See [version history](design-principles-history.md)
+through v1.60.
 
 ## Product
 
@@ -125,15 +125,15 @@ v1.60.
   [compliance-verifier.md](../agents/prompts/compliance-verifier.md) for
   governed changes. Move bulky non-normative RFC supplements and `## Test plan`
   tables to `docs/engineering/rfcs/` with permanent H2 IDs, keeping only three
-  `Versions:` entries inline. Queue Proposed RFC-0038 (`REQ-TDD-001`–`049`) for
-  TDD architecture. Schedule high-leverage skills in `agents/skills/` for v0.0
-  or v0.1 (D7141-003, D7141-041, D7141-056, D7141-071, D7141-076, D7141-078,
-  D7141-086, D7141-097, D7141-098, D7141-099, D7141-107, D7141-158, D7141-159,
-  D7141-160, D7141-161, D7141-162, D40ff-008, D40ff-010, D717a-005, D717a-006,
-  D717a-008, D717a-009, D717a-010, D717a-011, D65ce-048, D65ce-055, D65ce-063,
-  D65ce-064, D2882-021, D2882-034, D2882-035, D2882-040, D2882-041, D2882-042,
-  Df9cf-002, Df9cf-027, Df9cf-058, D0ea4-001, D8326-004, D8326-010, D8326-012,
-  [RFC-0000](../rfcs/0000-rfc-process.md)).
+  `Versions:` entries inline. Queue Proposed RFC-0038 (`REQ-TDD-001` to `049`)
+  for TDD architecture. Schedule high-leverage skills in `agents/skills/` for
+  v0.0 or v0.1 (D7141-003, D7141-041, D7141-056, D7141-071, D7141-076,
+  D7141-078, D7141-086, D7141-097, D7141-098, D7141-099, D7141-107, D7141-158,
+  D7141-159, D7141-160, D7141-161, D7141-162, D40ff-008, D40ff-010, D717a-005,
+  D717a-006, D717a-008, D717a-009, D717a-010, D717a-011, D65ce-048, D65ce-055,
+  D65ce-063, D65ce-064, D2882-021, D2882-034, D2882-035, D2882-040, D2882-041,
+  D2882-042, Df9cf-002, Df9cf-027, Df9cf-058, D0ea4-001, D8326-004, D8326-010,
+  D8326-012, [RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** Use MIT and prefer free, open-source
   tools. Evaluate and approve tools, with explicit open-advisory exceptions.
   Keep exact pins and approvals in `.github/tool-pins.json`. Require 30-day age
@@ -252,18 +252,17 @@ v1.60.
   swapping author labels. Use RFC-0005, 0014 and 0015 for shared capabilities,
   evaluation and conduct, expand RFC-0017 for lifecycles and templates, specify
   eval launches in each harness RFC, and generate/check an artifact matrix by
-  harness (D7141-019, D7141-048,
-  D7141-073, D7141-074, D7141-092, D7141-140, D7141-151, D7141-157, D40ff-001,
-  D40ff-005, D717a-003, D65ce-003, D65ce-007, D65ce-008, D65ce-009, D65ce-011,
-  D65ce-013, D65ce-016, D65ce-025, D65ce-026, D65ce-028, D65ce-030, D65ce-031,
-  D65ce-032, D65ce-033, D65ce-034, D65ce-035, D65ce-041, D65ce-045, D65ce-046,
-  D65ce-047, D65ce-049, D65ce-052, D65ce-053, D65ce-054, D65ce-066, D65ce-072,
-  D65ce-075, D2882-001, D2882-002, D2882-006, D2882-011, D2882-013, D2882-014,
-  D2882-018, D2882-023, D2882-024, D2882-025, D2882-026, D2882-027, D2882-028,
-  D2882-029, D2882-030, D2882-031, D2882-032, D2882-033, D2432-006, D2432-010,
-  Df9cf-015, Df9cf-016, Df9cf-020, Df9cf-024, Df9cf-025, Df9cf-032, Df9cf-033,
-  Df9cf-034, Df9cf-039, Df9cf-052, D8326-003, D8326-006, D8326-008,
-  [RFC-0005](../rfcs/0005-agent-harness.md)).
+  harness (D7141-019, D7141-048, D7141-073, D7141-074, D7141-092, D7141-140,
+  D7141-151, D7141-157, D40ff-001, D40ff-005, D717a-003, D65ce-003, D65ce-007,
+  D65ce-008, D65ce-009, D65ce-011, D65ce-013, D65ce-016, D65ce-025, D65ce-026,
+  D65ce-028, D65ce-030, D65ce-031, D65ce-032, D65ce-033, D65ce-034, D65ce-035,
+  D65ce-041, D65ce-045, D65ce-046, D65ce-047, D65ce-049, D65ce-052, D65ce-053,
+  D65ce-054, D65ce-066, D65ce-072, D65ce-075, D2882-001, D2882-002, D2882-006,
+  D2882-011, D2882-013, D2882-014, D2882-018, D2882-023, D2882-024, D2882-025,
+  D2882-026, D2882-027, D2882-028, D2882-029, D2882-030, D2882-031, D2882-032,
+  D2882-033, D2432-006, D2432-010, Df9cf-015, Df9cf-016, Df9cf-020, Df9cf-024,
+  Df9cf-025, Df9cf-032, Df9cf-033, Df9cf-034, Df9cf-039, Df9cf-052, D8326-003,
+  D8326-006, D8326-008, [RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Maintain one source.** Link to clear, concise Markdown and structured
   data. Fix cosmetic issues immediately. Use independent review per file across
   harnesses, reviewing generated files through their sources. Apply the

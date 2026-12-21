@@ -32,10 +32,10 @@ on `origin/main`.
 | --- | --- | --- | --- |
 | 1 · Baseline | [#384](https://github.com/nobul-tech/viewsesh/pull/384) (`b3f705b9`) | Reconciled 386 decisions, 24 principles, 1,609 requirement rows, 34 passing / 113 failing features (22 demotions). | Dated snapshot preserved; superseded by live counts below. |
 | Interlude | `c53166dc` (7 PRs) | `#293`, `#304`, `#320`, `#351`–`#353`, `#359`; named active IDs rose 926 -> 937. | `#385` mobile title-only squash incident remains open (v0.0). |
-| 2 · Governance | [#388](https://github.com/nobul-tech/viewsesh/pull/388) (`275a7ba8`) | Closed `#195`; RFC-0000 v1.2 (`REQ-GOV-001`–`015`, `F-GOV-001`); 421 replacements, 585 endpoints, 1,989 actions. | `#357` `npm run supersession` checker/index open; 2 `2432` ASCII diagrams omitted (see §5). |
+| 2 · Governance | [#388](https://github.com/nobul-tech/viewsesh/pull/388) (`275a7ba8`) | Closed `#195`; RFC-0000 v1.2 (`REQ-GOV-001`–`015`, `F-GOV-001`); 421 replacements, 585 endpoints, 1,989 actions. | `#357` `npm run supersession` checker/index open; 2 `2432` ASCII diagrams omitted (see §4). |
 | 3 · Delivery | [#389](https://github.com/nobul-tech/viewsesh/pull/389) (`4c6af032`), [#390](https://github.com/nobul-tech/viewsesh/pull/390) (`29400c66`) | `D0ea4-001` accepted RFC-0016 v1.4; all 46 delivery rows mapped (34 passing / 123 failing); 426 / 591 / 2,040 maps. | `#200` implementation, `#172` operational audit, `#344` evidence/measurement open. |
 | 4 · Repo & services | [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`) | RFC-0008 v1.35 (`REQ-BLD-220`–`233`), RFC-0021 v1.4, Proposed RFC-0022 v1.0 (`REQ-API-001`–`043`), `inventoryRefs` contract, `2432` Git-isolation diagram. | RFC-0022 acceptance, `#343`/`#354`/`#386` implementation, `#319` paid activation open. |
-| 5 · Product arch | [#397](https://github.com/nobul-tech/viewsesh/pull/397) (`3a14a95d`) | RFC-0001 v1.21, RFC-0002 v1.18, RFC-0003 v1.8 (`REQ-ING-041`), RFC-0004 v1.28, RFC-0013 v1.8, `methodology.md` v0.15, `D8326-001`–`005`. | RFC-0013 lines 943–951 reconciled in Phase 11; `#252`/`#378`/`#381` proof open. |
+| 5 · Product arch | [#397](https://github.com/nobul-tech/viewsesh/pull/397) (`3a14a95d`) | RFC-0001 v1.21, RFC-0002 v1.18, RFC-0003 v1.8 (`REQ-ING-041`), RFC-0004 v1.28, RFC-0013 v1.8, `methodology.md` v0.15, `D8326-001`–`005`. | RFC-0013 v1.9 reconciled in Phase 11; `#252`/`#378`/`#381` proof open. |
 | 6 · Product caps | [#404](https://github.com/nobul-tech/viewsesh/pull/404) (`159d1ddf`) | Proposed RFC-0006 v1.3, RFC-0009 v1.11, RFC-0010 v1.11 (`#386`), RFC-0011 v1.9, RFC-0012 v1.21 (`D8326-002`), Proposed RFC-0037 v1.0 (`#368`), `357` maps (432 / 607 / 2,042). | RFC-0006/0037 acceptance, `#204`/`#205`/`#377`/`#379`/`#380` proof open. |
 | 7 · Shared harness | [#398](https://github.com/nobul-tech/viewsesh/pull/398) (`0e75f277`) | RFC-0005 v1.27 (`REQ-HRN-171`–`178`, folding `170` into `172`), RFC-0014 v1.11 (`REQ-HRN-153`, `156`–`165`), Proposed RFC-0017 v1.6 (`REQ-HEN-001`–`022`), 11 `D8326-004` supplements. | RFC-0017 acceptance; `201-recovery.csv` backfilled with `0e75f277` in Phase 11. |
 | Handoff audit | [#405](https://github.com/nobul-tech/viewsesh/pull/405) (`ae1e2e63`) | Audited 110 stale handoff items, filed `#399`–`#403`, recorded `D8326-008` retiring `.aitools/channel/handoffs/`. | `#399`–`#403` tracked in issue queue. |
@@ -64,7 +64,7 @@ newly recorded Session `8326` decisions (`D8326-006`, `007`, `009`–`012`):
 | Feature groups (`passing` / `failing`) | 147 (34 / 113) | 157 (34 / 123) | 164 (34 / 130) |
 | Undefined or superseded IDs in `features.json` | 0 | 0 | 0 |
 | Absent test file paths in `features.json` | 0 | 0 | 0 |
-| `docs/traceability.md` named-test / untested Accepted rows | 926 / 597 | 937 / 601 | 931 / 683 |
+| `docs/traceability.md` named-test (all) / untested Accepted rows | 926 / 597 | 937 / 601 | 931 / 683 |
 | `357` CSV maps (replacements / endpoints / actions) | 417 / 579 / 1,989 | 426 / 591 / 2,040 | 432 / 607 / 2,042 |
 
 Preserved special dispositions (acceptance criteria):
@@ -108,8 +108,8 @@ Preserved special dispositions (acceptance criteria):
 ## 4. Handoff ASCII-diagram preservation audit (2432 lines 1097–1857)
 
 Every one of the 26 fenced diagrams in `357-rfc-consolidation-handoff-2432.md`
-lines 1097–1857 was verified line by line against `rfcs/`,
-`docs/engineering/rfcs/` and `agents/`:
+(private 2432 checkpoint worktree, lines 1097–1857) was verified line by line
+against `rfcs/`, `docs/engineering/rfcs/` and `agents/`:
 
 - **24 of 26 diagrams preserved verbatim** in their owning RFCs or `D8326-004`
   diagram supplements:
