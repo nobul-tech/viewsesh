@@ -138,6 +138,16 @@ reconciliation through `2efcf6b8`.
     with Phase 6 (`159d1ddf`), audited all 26 `2432` ASCII diagrams (24/26
     preserved; two RFC-0000 diagrams flagged) and published
     [357-consolidation-report.md](engineering/357-consolidation-report.md).
+  - Mission `M8326-011-rfc0036-reader-v2` amended Proposed
+    [RFC-0036](../rfcs/0036-rfc-reader.md) (v1.1, `REQ-RDR-006` to `013`),
+    implemented lossless addressable `npm run rfc` v2 in
+    `tools/trace/src/rfc-reader.ts` (`--toc`, `--section`, `--req`,
+    `--reqs --active`, `--range`, `--lines`, `--json`, `--root`, multi-RFC
+    queries, companion supplement and permanent H2 ID discovery, resilient
+    `Versions:` archive-pointer compaction) and the automated zero-`REQ-*`
+    supplement table guard in `tools/trace/src/trace.ts` (`D8326-004`,
+    `D8326-005`, `D8326-010`), and recorded passing feature `F-RDR-002` in
+    `docs/features.json`.
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:

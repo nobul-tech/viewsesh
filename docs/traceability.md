@@ -45,7 +45,7 @@ Generated from `rfcs/` and repository test files.
 | [0033](../rfcs/0033-hook-session-attestation.md) | Hook — session-attestation | Proposed | 10 | 0 | 10 |
 | [0034](../rfcs/0034-hook-engineering-status.md) | Hook — engineering-status | Proposed | 10 | 0 | 10 |
 | [0035](../rfcs/0035-hook-pr-preflight.md) | Hook — pr-preflight | Proposed | 11 | 0 | 11 |
-| [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 5 | 5 | 0 |
+| [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 
 ## Tested requirements
@@ -546,6 +546,14 @@ Generated from `rfcs/` and repository test files.
 | REQ-RDR-003 | 0036 | `tools/trace/test/rfc-reader.test.ts` |
 | REQ-RDR-004 | 0036 | `tools/trace/test/rfc-reader.test.ts` |
 | REQ-RDR-005 | 0036 | `tools/trace/test/rfc-pipe.test.ts` |
+| REQ-RDR-006 | 0036 | `tools/trace/test/rfc-reader-v2.test.ts` |
+| REQ-RDR-007 | 0036 | `tools/trace/test/rfc-reader-v2.test.ts` |
+| REQ-RDR-008 | 0036 | `tools/trace/test/rfc-reader-v2.test.ts` |
+| REQ-RDR-009 | 0036 | `tools/trace/test/rfc-reader-v2.test.ts` |
+| REQ-RDR-010 | 0036 | `tools/trace/test/rfc-reader-v2.test.ts` |
+| REQ-RDR-011 | 0036 | `tools/trace/test/rfc-reader-v2.test.ts` |
+| REQ-RDR-012 | 0036 | `tools/trace/test/rfc-reader-v2.test.ts` |
+| REQ-RDR-013 | 0036 | `tools/trace/test/trace-supplements.test.ts` |
 | REQ-SEC-001 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-002 | 0001 | `apps/desktop/test/ingest-main.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-003 | 0001 | `apps/desktop/test/renderer-security.test.ts` |

@@ -1,4 +1,4 @@
-// Requirement traceability check and generator (RFC-0000, RFC-0008 REQ-BLD-037 to 042, 137, 200).
+// Requirement traceability check and generator (RFC-0000, RFC-0008 REQ-BLD-037 to 042, 137, 200; RFC-0036 REQ-RDR-013).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 
 export type RfcStatus = 'Proposed' | 'Accepted' | 'Implemented' | 'Rejected' | 'Superseded';
-export type FindingCode = 'REQ-BLD-037' | 'REQ-BLD-038' | 'REQ-BLD-039' | 'REQ-BLD-040' | 'REQ-BLD-041';
+export type FindingCode = 'REQ-BLD-037' | 'REQ-BLD-038' | 'REQ-BLD-039' | 'REQ-BLD-040' | 'REQ-BLD-041' | 'REQ-RDR-013';
 export type Finding = { code: FindingCode; message: string; action: string };
 // REQ-BLD-137, 200: a test is a property test of its leading IDs when the rest of its name begins `property:`,
 // and an environment test when it begins `environment:`.
@@ -293,6 +293,57 @@ export function parseRfcs(root: string): RfcDoc[] {
   });
 }
 
+// RFC-0036 REQ-RDR-013 (D8326-004, D8326-010): companion supplements under docs/engineering/rfcs/ must hold zero normative REQ-* tables or rows.
+export function scanSupplements(root: string): Finding[] {
+  const supplementsDir = path.join(root, 'docs', 'engineering', 'rfcs');
+  if (!isDir(supplementsDir)) return [];
+  const names = fs
+    .readdirSync(supplementsDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md') && !isMacosMetadata(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+  const findings: Finding[] = [];
+  for (const name of names) {
+    const file = `docs/engineering/rfcs/${name}`;
+    const lines = fs.readFileSync(path.join(supplementsDir, name), 'utf8').split(/\r?\n/);
+    let fence: [string, number] | null = null;
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      const fm = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+      if (fence !== null) {
+        if (fm && fm[1][0] === fence[0] && fm[1].length >= fence[1] && /^\s{0,3}(?:`{3,}|~{3,})\s*$/.test(line)) fence = null;
+        continue;
+      }
+      if (fm) {
+        fence = [fm[1][0], fm[1].length];
+        continue;
+      }
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('|')) continue;
+      const cells = splitRow(line);
+      if (cells.length >= 2 && cells[0].toLowerCase() === 'id' && /^requirement\b/i.test(cells[1]) && /^\|\s*:?-{3,}/.test((lines[i + 1] ?? '').trim())) {
+        findings.push({
+          code: 'REQ-RDR-013',
+          message: `Normative requirement table header in companion supplement ${file}:${i + 1}.`,
+          action: `Move normative requirement tables out of ${file} into the owning RFC under rfcs/.`,
+        });
+        continue;
+      }
+      if (cells.length >= 2) {
+        const firstCell = (cells[0] ?? '').replace(/^`|`$/g, '').trim();
+        if (VALID_REQ_ID.test(firstCell)) {
+          findings.push({
+            code: 'REQ-RDR-013',
+            message: `First-column requirement ID ${firstCell} in companion supplement ${file}:${i + 1}.`,
+            action: `Move normative requirement ${firstCell} out of ${file} into the owning RFC under rfcs/.`,
+          });
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 function discoverTestFiles(root: string): string[] {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as { workspaces?: unknown };
   const patterns = Array.isArray(pkg.workspaces) ? pkg.workspaces.filter((w): w is string => typeof w === 'string') : [];
@@ -419,6 +470,7 @@ export function runTrace(options: TraceOptions): TraceResult {
         }
       }
     }
+    for (const finding of scanSupplements(root)) findings.push(finding);
     const untestedDefs = rfcs
       .filter((r) => r.status === 'Accepted')
       .flatMap((r) => r.reqs.filter((q) => !q.superseded && !testsByReq.has(q.id)))
