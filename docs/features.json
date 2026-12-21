@@ -2892,16 +2892,7 @@
     {
       "id": "F-TDD-002",
       "title": "Four-stage independent adversarial verification pipeline (RFC-0038)",
-      "requirements": [
-        "REQ-TDD-007",
-        "REQ-TDD-008",
-        "REQ-TDD-009",
-        "REQ-TDD-010",
-        "REQ-TDD-011",
-        "REQ-TDD-012",
-        "REQ-TDD-013",
-        "REQ-TDD-014"
-      ],
+      "requirements": ["REQ-TDD-007", "REQ-TDD-008", "REQ-TDD-009", "REQ-TDD-010", "REQ-TDD-011", "REQ-TDD-012", "REQ-TDD-013", "REQ-TDD-014"],
       "status": "failing",
       "note": "Proposed RFC-0038 v1.0 specifies Stage 1 spec review, Stage 2 pre-implementation test authoring and adversarial test review, Stage 3 isolated implementation with REQ-PRC-017 holds and Stage 4 independent review. Acceptance and proof remain open.",
       "tests": []
@@ -2909,16 +2900,7 @@
     {
       "id": "F-TDD-003",
       "title": "Machine-checked bidirectional provenance, features:check, oracle independence and RFC-0036 v2 integration (RFC-0038)",
-      "requirements": [
-        "REQ-TDD-015",
-        "REQ-TDD-016",
-        "REQ-TDD-017",
-        "REQ-TDD-018",
-        "REQ-TDD-019",
-        "REQ-TDD-020",
-        "REQ-TDD-021",
-        "REQ-TDD-022"
-      ],
+      "requirements": ["REQ-TDD-015", "REQ-TDD-016", "REQ-TDD-017", "REQ-TDD-018", "REQ-TDD-019", "REQ-TDD-020", "REQ-TDD-021", "REQ-TDD-022"],
       "status": "failing",
       "note": "Proposed RFC-0038 v1.0 specifies forward and reverse REQ <-> Test provenance, deterministic trace --json, -test-plan.md TC-* linkage, features:check dependency gating, independent oracles and test isolation. Acceptance, v0.1 trace tooling and proof remain open.",
       "tests": []
