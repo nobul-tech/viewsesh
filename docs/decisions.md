@@ -15,6 +15,11 @@ for context. If all three searches are empty, the file records no relationship
 for that decision. Check `Effect` and both scope fields for each match.
 Use [Source selectors](engineering/357-endpoints.csv) to find each cited clause.
 
+v1.67 (2026-12-21, mission M8326-013-handoff-audit-and-retire) records
+D8326-008 retiring `.aitools/channel/handoffs/` in viewsesh in favor of
+`docs/progress.md` Entry 0, the GitHub issue queue and `docs/plans/`
+(IDs D8326-006 and D8326-007 reserved for parallel session 8326 missions).
+
 v1.66 (2026-12-21, mission M8326-002-product-architecture) records D8326-001
 through D8326-005 on adapter provenance (`0.1.1`), search logging and CLI
 stderr warnings, REQ-HRN-254 profile budgets, RFC supplements and `npm run rfc`
@@ -591,3 +596,4 @@ decision, then its number in that session (D7141-051).
 | D8326-003 | Retain the REQ-HRN-254 character budgets (600,000 for `rfc-writer` and 360,000 for `code-agent`); keep RFCs lean through supplemental engineering documents and lossless reader tooling rather than raising the profile caps. | 2026-12-21 | commander | 8326, RFI 8326-3, "NO" on raising REQ-HRN-254 budgets. |
 | D8326-004 | Place bulky non-normative RFC reference material in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`diagrams`, `examples`, `reference`, `rollout`, `history`) with permanent H2 IDs (`FIG-`, `EX-`, `REF-<NNNN>-<NN>`) cited from the owning RFC, and keep only the latest three `Versions:` entries inline. | 2026-12-21 | commander | 8326, RFC supplement convention paired with D8326-003. |
 | D8326-005 | Queue `npm run rfc` v2 as a lossless addressable reader under RFC-0036, informed directly by D8326-004 and the full-corpus lean-RFC refactor. | 2026-12-21 | commander | 8326, RFC-0036 v2 follow-up paired with D8326-003 and D8326-004. |
+| D8326-008 | Retire `.aitools/channel/handoffs/` in viewsesh in favor of `docs/progress.md` Entry 0, the single GitHub issue queue (D65ce-045) and `docs/plans/`, after auditing all stale handoff files and filing GitHub issues for missed work (#399 to #403, plus recovery notes on #201 and #204). | 2026-12-21 | commander | 8326, RFI 8326-8 (step 313, 2026-12-21T19:36:18Z): "8: launch mission to audit those handoffs and see if anyrhing was missed. ... mission should retire handoff, produce findings, file gh issue with any work not implemented not planned (missed)". Mission M8326-013-handoff-audit-and-retire; untracked local files archived outside `.aitools/channel/handoffs/`. |
