@@ -69,12 +69,13 @@ export function isGeneratedMarkdownPath(relPath: string): boolean {
   return GENERATED_PREFIXES.some((prefix) => p.startsWith(prefix));
 }
 
-/** True when `relPath` is exempt from `lint:dupes` (D7141-033, D7141-079, D7141-081). */
+/** True when `relPath` is exempt from `lint:dupes` (D7141-033, D7141-079, D7141-081, D8326-006). */
 export function isDupesExempt(relPath: string): boolean {
   const p = toPosix(relPath);
   if (isGeneratedMarkdownPath(p)) return true;
   if (p.startsWith('docs/research/')) return true;
   if (p.startsWith('docs/engineering/tool-evaluations/')) return true;
+  if (p.startsWith('docs/progress-history/')) return true;
   return false;
 }
 

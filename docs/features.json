@@ -2638,7 +2638,7 @@
       ],
       "status": "failing",
       "tests": [],
-      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). The monthly archive, status command and tracker review remain open in #241, #242 and #243."
+      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). Monthly rotation (#241, REQ-PRC-104, D8326-006) is implemented and verified in tools/repo-check/test/progress-rotate.test.ts and tools/ci/test/progress-rotate-pr.test.ts; the status command and tracker review remain open in #242 and #243."
     },
     {
       "id": "F-DLV-005",

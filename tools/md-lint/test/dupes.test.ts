@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { checkDupes } from '../src/dupes.ts';
+import { isDupesExempt } from '../src/generated.ts';
 
 const DUPES_CLI = path.resolve(import.meta.dirname, '..', 'src', 'dupes.ts');
 
@@ -163,4 +164,19 @@ test('REQ-HRN-014 CLI exits 1 naming both locations and remediation on duplicate
   });
   const okRun = spawnSync(process.execPath, [DUPES_CLI, '--root', cleanDir], { encoding: 'utf8' });
   assert.equal(okRun.status, 0, okRun.stderr);
+});
+
+test('REQ-HRN-014 exempts docs/progress-history/*.md archive shards from duplicate-sentence checks (D8326-006)', (t) => {
+  assert.equal(isDupesExempt('docs/progress-history/2026-12.md'), true);
+  assert.equal(isDupesExempt('docs/progress.md'), false);
+
+  const dir = makeTempTree(t, {
+    'docs/progress.md': `# Progress log\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/progress-history/2026-12.md': `# Archive 2026-12\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/progress-history/2026-11.md': `# Archive 2026-11\n\n${TWELVE_WORD_SENTENCE}\n`,
+  });
+  const result = checkDupes(dir);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.findings, []);
+  assert.deepEqual(result.checked, ['docs/progress.md']);
 });

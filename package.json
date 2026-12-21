@@ -15,7 +15,7 @@
     "tools/*"
   ],
   "scripts": {
-    "check": "npm run check:leaks -- --before && npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins && npm run check:progress && npm run check:leaks -- --after",
+    "check": "npm run check:leaks -- --before && npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins && npm run check:progress && npm run progress:rotate -- --check && npm run check:leaks -- --after",
     "smoke": "npm run typecheck && npm run test:unit",
     "lint": "node --import ./tools/repo-check/src/test-isolation.ts tools/repo-check/src/lint-format.ts lint",
     "format": "biome format --write",
@@ -40,9 +40,11 @@
     "check:pins": "node tools/repo-check/src/tool-pins.ts",
     "check:leaks": "node tools/repo-check/src/leak-check.ts",
     "check:progress": "node tools/repo-check/src/progress.ts",
+    "progress:rotate": "node tools/repo-check/src/progress-rotate.ts",
     "attest": "node tools/agent-hooks/src/attest/cli.ts",
     "ci:fetch-tool": "node tools/ci/src/fetch-tool.ts",
     "ci:pin-bump": "node tools/ci/src/pin-bump.ts",
+    "ci:progress-rotate": "node tools/ci/src/progress-rotate-pr.ts",
     "ci:secret-scan": "node tools/ci/src/secret-scan.ts",
     "secret-scan": "node tools/ci/src/secret-scan.ts --staged",
     "ci:workflow-lint": "node tools/ci/src/workflow-lint.ts",
