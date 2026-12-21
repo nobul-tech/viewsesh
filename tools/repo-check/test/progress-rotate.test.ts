@@ -162,9 +162,9 @@ test('REQ-PRC-104 protects entries with inbound progress.md#<slug> anchor refere
 test('REQ-PRC-104 rebases relative Markdown links while preserving external URLs, anchors, absolute paths, inline code, and fenced code blocks', async () => {
   const { rebaseMarkdownLinks } = await load();
   const input = [
-    'See [guide](AGENTS.md), [plan](plans/x.md), [rfc](../rfcs/0007.md), and [dec](./decisions.md#a).',
+    'See [guide](AGENTS.md), [`AGENTS.md`](AGENTS.md), [plan](plans/x.md), [rfc](../rfcs/0007.md), and [dec](./decisions.md#a).',
     'Keep [web](https://example.test/pr/1), [mail](mailto:info@nobul.tech), [local](#anchor), and [abs](/abs/path.md).',
-    'Inline code `[ignored](AGENTS.md)` stays untouched.',
+    'Inline code `[ignored](AGENTS.md)` and `[AGENTS.md](AGENTS.md)` stay untouched.',
     '',
     '```md',
     '[fenced](plans/x.md)',
@@ -174,9 +174,10 @@ test('REQ-PRC-104 rebases relative Markdown links while preserving external URLs
   ].join('\n');
 
   const res = rebaseMarkdownLinks(input);
-  assert.equal(res.rebasedCount, 4);
-  assert.equal(res.links.length, 4);
+  assert.equal(res.rebasedCount, 5);
+  assert.equal(res.links.length, 5);
   assert.ok(res.text.includes('[guide](../AGENTS.md)'), 'AGENTS.md -> ../AGENTS.md');
+  assert.ok(res.text.includes('[`AGENTS.md`](../AGENTS.md)'), 'link with inline-code label rebased cleanly');
   assert.ok(res.text.includes('[plan](../plans/x.md)'), 'plans/x.md -> ../plans/x.md');
   assert.ok(res.text.includes('[rfc](../../rfcs/0007.md)'), '../rfcs/0007.md -> ../../rfcs/0007.md');
   assert.ok(res.text.includes('[dec](../decisions.md#a)'), './decisions.md#a -> ../decisions.md#a');
@@ -185,6 +186,7 @@ test('REQ-PRC-104 rebases relative Markdown links while preserving external URLs
   assert.ok(res.text.includes('[local](#anchor)'), '#anchor untouched');
   assert.ok(res.text.includes('[abs](/abs/path.md)'), '/abs untouched');
   assert.ok(res.text.includes('`[ignored](AGENTS.md)`'), 'inline code span untouched');
+  assert.ok(res.text.includes('`[AGENTS.md](AGENTS.md)`'), 'inline code span with AGENTS.md untouched');
   assert.ok(res.text.includes('```md\n[fenced](plans/x.md)\n[fenced-parent](../rfcs/0007.md)\n```'), 'fenced code block untouched');
 });
 
@@ -249,8 +251,16 @@ test('REQ-PRC-104 maintains trailing ## Archive index table and verifies it with
   assert.match(help.out.join(''), /--write/);
   assert.match(help.out.join(''), /--keep-entries/);
 
-  // Unknown option exits 2.
+  // Unknown option and invalid --root / --keep-entries exit 2 with actionable errors.
   assert.equal(runCli(['--not-a-real-flag'], capture().io), 2);
+  const badRoot = capture();
+  assert.equal(runCli(['--root'], badRoot.io), 2);
+  assert.match(badRoot.err.join(''), /--root requires a directory path/);
+  assert.match(badRoot.err.join(''), /Action: Pass --root <dir>/);
+  const badKeep = capture();
+  assert.equal(runCli(['--keep-entries', '0'], badKeep.io), 2);
+  assert.match(badKeep.err.join(''), /--keep-entries requires a positive integer/);
+  assert.match(badKeep.err.join(''), /Action: Pass --keep-entries <n>/);
 
   // --dry-run writes nothing and reports plan.
   const dry = capture();
@@ -258,9 +268,18 @@ test('REQ-PRC-104 maintains trailing ## Archive index table and verifies it with
   assert.equal(fs.existsSync(path.join(dir, 'docs', 'progress-history', '2026-11.md')), false, '--dry-run creates no shard');
   assert.equal(fs.readFileSync(path.join(dir, PROGRESS_FILE), 'utf8'), doc, '--dry-run leaves docs/progress.md untouched');
 
-  // --check --strict fails while unarchived older entries remain.
-  const strictBefore = checkProgressArchive(dir, { strict: true });
-  assert.equal(strictBefore.ok, false, '--strict fails when >3 entries remain unarchived');
+  // Default --check (without --strict) fails while >3 entries remain unarchived (D8326-006).
+  const checkBefore = checkProgressArchive(dir);
+  assert.equal(checkBefore.ok, false, 'default --check fails when >3 entries remain unarchived');
+  const excessFinding = checkBefore.findings.find((f) => f.reason === 'excess-entries');
+  assert.ok(excessFinding, 'reports excess-entries finding');
+  assert.equal(excessFinding.path, PROGRESS_FILE);
+  assert.match(excessFinding.message ?? '', /1 excess entry\/entries beyond the 3-entry limit/);
+  assert.match(excessFinding.message ?? '', /Action: Run npm run progress:rotate -- --write\./);
+  const cliCheckBefore = capture();
+  assert.equal(runCli(['--check', '--root', dir], cliCheckBefore.io), 1);
+  assert.match(cliCheckBefore.err.join(''), /1 excess entry\/entries/);
+  assert.match(cliCheckBefore.err.join(''), /Action: Run npm run progress:rotate -- --write\./);
   assert.equal(runCli(['--check', '--strict', '--root', dir], capture().io), 1);
 
   // --write performs rotation and writes trailing ## Archive table.
@@ -275,15 +294,110 @@ test('REQ-PRC-104 maintains trailing ## Archive index table and verifies it with
   assert.equal(runCli(['--check', '--root', dir], capture().io), 0);
   assert.equal(runCli(['--check', '--strict', '--root', dir], capture().io), 0);
 
-  // Broken shard link in ## Archive fails --check.
+  // Broken shard link in ## Archive fails --check with exact item, reason, and action.
   const broken = rotated.replace('progress-history/2026-11.md', 'progress-history/2026-99.md');
   fs.writeFileSync(path.join(dir, PROGRESS_FILE), broken, 'utf8');
-  assert.equal(checkProgressArchive(dir).ok, false, 'broken shard link fails check');
+  const brokenRes = checkProgressArchive(dir);
+  assert.equal(brokenRes.ok, false, 'broken shard link fails check');
+  const brokenFinding = brokenRes.findings.find((f) => f.reason === 'broken-shard-link');
+  assert.ok(brokenFinding, 'reports broken-shard-link');
+  assert.equal(brokenFinding.path, PROGRESS_FILE);
+  assert.match(brokenFinding.message ?? '', /docs\/progress-history\/2026-99\.md/);
+  assert.match(brokenFinding.message ?? '', /Action: Run npm run progress:rotate -- --write/);
+  const unindexedFinding = brokenRes.findings.find((f) => f.reason === 'unindexed-shard');
+  assert.ok(unindexedFinding, 'reports unindexed-shard for 2026-11.md');
+  assert.equal(unindexedFinding.path, 'docs/progress-history/2026-11.md');
+  assert.match(unindexedFinding.message ?? '', /docs\/progress-history\/2026-11\.md/);
+  assert.match(unindexedFinding.message ?? '', /Action: Run npm run progress:rotate -- --write\./);
   assert.equal(runCli(['--check', '--root', dir], capture().io), 1);
 
   // Missing ## Archive table when shards exist fails --check.
   const withoutArchive = rotated.slice(0, rotated.indexOf('## Archive')).trimEnd() + '\n';
   fs.writeFileSync(path.join(dir, PROGRESS_FILE), withoutArchive, 'utf8');
-  assert.equal(checkProgressArchive(dir).ok, false, 'missing ## Archive table fails check when shards exist');
+  const missingArchiveRes = checkProgressArchive(dir);
+  assert.equal(missingArchiveRes.ok, false, 'missing ## Archive table fails check when shards exist');
+  const missingArchiveFinding = missingArchiveRes.findings.find((f) => f.reason === 'missing-archive-section');
+  assert.ok(missingArchiveFinding, 'reports missing-archive-section');
+  assert.match(missingArchiveFinding.message ?? '', /Action: Run npm run progress:rotate -- --write\./);
   assert.equal(runCli(['--check', '--root', dir], capture().io), 1);
+});
+
+test('REQ-PRC-104 validator reports missing-progress-file, undated entries, unexpected shard files, invalid keepEntries, and anchor-scan errors with remediation actions', async (t) => {
+  const { checkProgressArchive, planProgressRotation } = await load();
+
+  // keepEntries < 1 throws RangeError instead of silently clamping.
+  const validDir = fixtureRepo(t, {
+    [PROGRESS_FILE]: makeProgressDoc([makeEntry('2026-12-21', 'k1', '- **Done:**\n  - Entry 0.')]),
+  });
+  assert.throws(() => planProgressRotation(validDir, { keepEntries: 0 }), RangeError);
+  assert.throws(() => checkProgressArchive(validDir, { keepEntries: -2 }), RangeError);
+  assert.throws(() => checkProgressArchive(validDir, { keepEntries: 1.5 }), RangeError);
+
+  // missing-progress-file reports exact path, reason, and remediation action.
+  const emptyDir = fixtureRepo(t, { 'README.md': '# Empty\n' });
+  const missingRes = checkProgressArchive(emptyDir);
+  assert.equal(missingRes.ok, false);
+  assert.equal(missingRes.findings.length, 1);
+  assert.equal(missingRes.findings[0]?.path, PROGRESS_FILE);
+  assert.equal(missingRes.findings[0]?.reason, 'missing-progress-file');
+  assert.match(missingRes.findings[0]?.message ?? '', /Action: Restore docs\/progress\.md or pass --root <repo-root>\./);
+
+  // Undated ## entry emits warning/finding with heading (no raw body) and remediation action.
+  const secretSentinel = 'RAW_BODY_MUST_NOT_APPEAR_IN_WARNING';
+  const undatedDoc = makeProgressDoc([
+    makeEntry('2026-12-21', 'u1', '- **Done:**\n  - Dated entry.'),
+    `## Undated session notes\n\n- **Done:**\n  - ${secretSentinel}\n`,
+  ]);
+  const undatedDir = fixtureRepo(t, {
+    [PROGRESS_FILE]: undatedDoc,
+    'docs/progress-history/notes.md': '# Unexpected shard\n',
+  });
+  const plan = planProgressRotation(undatedDir);
+  const undatedWarn = plan.warnings.find((w) => w.includes('Undated session notes'));
+  assert.ok(undatedWarn, 'plan emits warning naming undated entry heading');
+  assert.equal(undatedWarn.includes(secretSentinel), false, 'undated warning excludes raw record body');
+  assert.match(undatedWarn, /Action: Prefix the heading with YYYY-MM-DD so progress:rotate can assign a monthly shard\./);
+
+  const unexpectedWarn = plan.warnings.find((w) => w.includes('docs/progress-history/notes.md'));
+  assert.ok(unexpectedWarn, 'plan emits warning naming unexpected shard file');
+  assert.match(unexpectedWarn, /Action: Rename to YYYY-MM\.md or move out of docs\/progress-history\/\./);
+
+  const checkRes = checkProgressArchive(undatedDir);
+  assert.equal(checkRes.ok, false);
+  const undatedFinding = checkRes.findings.find((f) => f.reason === 'undated-entry');
+  assert.ok(undatedFinding, 'check reports undated-entry');
+  assert.equal(undatedFinding.path, PROGRESS_FILE);
+  assert.ok((undatedFinding.message ?? '').includes('Undated session notes'));
+  assert.equal((undatedFinding.message ?? '').includes(secretSentinel), false);
+  assert.match(undatedFinding.message ?? '', /Action: Prefix the heading with YYYY-MM-DD so progress:rotate can assign a monthly shard\./);
+
+  const unexpectedFinding = checkRes.findings.find((f) => f.reason === 'unexpected-history-file');
+  assert.ok(unexpectedFinding, 'check reports unexpected-history-file');
+  assert.equal(unexpectedFinding.path, 'docs/progress-history/notes.md');
+  assert.match(unexpectedFinding.message ?? '', /Action: Rename to YYYY-MM\.md or move out of docs\/progress-history\/\./);
+
+  // Non-ENOENT anchor-scan read errors are surfaced with path and remediation action.
+  if (process.platform !== 'win32' && process.getuid?.() !== 0) {
+    const scanDir = fixtureRepo(t, {
+      [PROGRESS_FILE]: makeProgressDoc([makeEntry('2026-12-21', 's1', '- **Done:**\n  - Entry 0.')]),
+      'docs/unreadable.md': '# Cannot read\n',
+    });
+    const unreadableAbs = path.join(scanDir, 'docs', 'unreadable.md');
+    fs.chmodSync(unreadableAbs, 0o000);
+    try {
+      const scanPlan = planProgressRotation(scanDir);
+      assert.ok(
+        scanPlan.warnings.some((w) => w.includes('docs/unreadable.md') && w.includes('Action:')),
+        `expected anchor-scan warning for docs/unreadable.md; got ${JSON.stringify(scanPlan.warnings)}`,
+      );
+      const scanCheck = checkProgressArchive(scanDir);
+      assert.equal(scanCheck.ok, false);
+      const scanFinding = scanCheck.findings.find((f) => f.reason === 'anchor-scan-error');
+      assert.ok(scanFinding, 'check reports anchor-scan-error');
+      assert.equal(scanFinding.path, 'docs/unreadable.md');
+      assert.match(scanFinding.message ?? '', /Action:/);
+    } finally {
+      fs.chmodSync(unreadableAbs, 0o644);
+    }
+  }
 });

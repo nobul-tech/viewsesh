@@ -1,5 +1,5 @@
 // Automated progress-rotation PR job (`npm run ci:progress-rotate`,
-// RFC-0015 REQ-PRC-104, RFC-0008 REQ-BLD-133; D7141-122, D8326-006).
+// RFC-0015 REQ-PRC-104; D7141-122, D717a-015, D8326-006).
 // Modeled on tools/ci/src/pin-bump.ts; zero third-party dependencies.
 
 import fs from 'node:fs';
@@ -102,26 +102,44 @@ async function defaultOpenOrUpdatePr(fetchImpl: typeof globalThis.fetch, op: Pro
   const baseSha = str(obj(await api('git/ref/heads/main'), 'object')?.sha);
   if (!baseSha) throw new Error('unable to resolve refs/heads/main SHA');
   const baseTree = str(obj(await api(`git/commits/${baseSha}`), 'tree')?.sha);
+  if (!baseTree) throw new Error(`unable to resolve base tree SHA for commit ${baseSha}`);
   const blobs = await Promise.all(
     Object.entries(op.files).map(async ([p, content]) => {
       const sha = str((await api('git/blobs', 'POST', { content, encoding: 'utf-8' })).sha);
+      if (!sha) throw new Error(`unable to create git blob SHA for ${p}`);
       return { path: p, mode: '100644', type: 'blob', sha };
     }),
   );
   const treeSha = str((await api('git/trees', 'POST', { base_tree: baseTree, tree: blobs })).sha);
+  if (!treeSha) throw new Error('unable to create git tree SHA');
   const commitSha = str((await api('git/commits', 'POST', { message: op.title, tree: treeSha, parents: [baseSha] })).sha);
-  const encBranch = encodeURIComponent(op.branch);
-  const refCheck = await fetchImpl(`${GH}/repos/${op.repo}/git/ref/heads/${encBranch}`, { headers: ghHdr(op.token) });
+  if (!commitSha) throw new Error('unable to create git commit SHA');
+  const encBranch = op.branch.split('/').map(encodeURIComponent).join('/');
+  const refUrl = `${GH}/repos/${op.repo}/git/ref/heads/${encBranch}`;
+  const refCheck = await fetchImpl(refUrl, { headers: ghHdr(op.token) });
   if (refCheck.ok) {
     await api(`git/refs/heads/${encBranch}`, 'PATCH', { sha: commitSha, force: true });
-  } else {
+  } else if (refCheck.status === 404) {
     await api('git/refs', 'POST', { ref: `refs/heads/${op.branch}`, sha: commitSha });
+  } else {
+    const refText = await refCheck.text();
+    throw new Error(
+      `HTTP ${refCheck.status} on GET ${refUrl}: ${refText}. Remediation: Verify GitHub App contents:write permissions and network connectivity, then re-run npm run ci:progress-rotate.`,
+    );
   }
   const headQuery = encodeURIComponent(`${op.repo.split('/')[0]}:${op.branch}`);
-  const existingRes = await fetchImpl(`${GH}/repos/${op.repo}/pulls?state=open&head=${headQuery}&base=main`, {
+  const pullsUrl = `${GH}/repos/${op.repo}/pulls?state=open&head=${headQuery}&base=main`;
+  const existingRes = await fetchImpl(pullsUrl, {
     headers: ghHdr(op.token),
   });
-  const existing = existingRes.ok ? ((await existingRes.json()) as Json[]) : [];
+  if (!existingRes.ok) {
+    const pullsText = await existingRes.text();
+    throw new Error(
+      `HTTP ${existingRes.status} on GET ${pullsUrl}: ${pullsText}. Remediation: Verify GitHub App pull_requests:write permissions and re-run npm run ci:progress-rotate.`,
+    );
+  }
+  const existingParsed: unknown = await existingRes.json();
+  const existing = Array.isArray(existingParsed) ? (existingParsed as Json[]) : [];
   if (existing.length > 0 && typeof existing[0].number === 'number') {
     const updated = await api(`pulls/${existing[0].number}`, 'PATCH', { title: op.title, body: op.body });
     return { url: str(updated.html_url) ?? '', action: 'updated' };
@@ -184,7 +202,7 @@ function buildSummary(plan: RotationPlan, inactive: boolean, pr?: PrRes & { bran
   return `${lines.join('\n')}\n`;
 }
 
-/** Plans docs/progress.md rotation and opens or updates the rolling chore/progress-rotate PR (REQ-PRC-104, REQ-BLD-133). */
+/** Plans docs/progress.md rotation and opens or updates the rolling chore/progress-rotate PR (REQ-PRC-104; D7141-122, D717a-015, D8326-006). */
 export async function runProgressRotatePr(opts: ProgressRotatePrOptions, deps?: ProgressRotatePrDeps): Promise<ProgressRotatePrResult> {
   const fetchImpl = deps?.fetch ?? globalThis.fetch;
   const env = opts.env ?? process.env;
@@ -233,10 +251,12 @@ export async function runProgressRotatePr(opts: ProgressRotatePrOptions, deps?: 
     writeStepSummary(summaryMarkdown);
     return { exitCode: 0, inactive: false, summaryMarkdown, pr, plan };
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    const summaryMarkdown = buildSummary(plan, false, undefined, msg);
+    const rawMsg = e instanceof Error ? e.message : String(e);
+    const remediation = 'Remediation: Verify VIEWSESH_APP_ID / VIEWSESH_APP_PRIVATE_KEY and GitHub API status, then re-run npm run ci:progress-rotate.';
+    const fullMsg = rawMsg.includes('Remediation:') ? rawMsg : `${rawMsg} ${remediation}`;
+    const summaryMarkdown = buildSummary(plan, false, undefined, fullMsg);
     writeStepSummary(summaryMarkdown);
-    (deps?.stderr ?? ((t) => process.stderr.write(t)))(`ci:progress-rotate: ${msg}\n`);
+    (deps?.stderr ?? ((t) => process.stderr.write(t)))(`ci:progress-rotate: ${fullMsg}\n`);
     return { exitCode: 1, inactive: false, summaryMarkdown, plan };
   }
 }

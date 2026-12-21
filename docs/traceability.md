@@ -127,7 +127,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-129 | 0008 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-131 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-132 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
-| REQ-BLD-133 | 0008 | `tools/ci/test/pin-bump.test.ts`, `tools/ci/test/progress-rotate-pr.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-BLD-133 | 0008 | `tools/ci/test/pin-bump.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-134 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-135 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-136 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |

@@ -153,7 +153,7 @@ export function checkPrComplianceReview(input: PrDocReviewInput): PrComplianceRe
   return { ok: findings.length === 0, required: true, exemptBot: false, triggerFiles, verdicts, rejected, findings };
 }
 
-const PROGRESS_HISTORY_RE = /^docs\/progress-history\/[^/]+\.md$/;
+const PROGRESS_HISTORY_RE = /^docs\/progress-history\/\d{4}-\d{2}\.md$/;
 
 function isProgressRotationPath(file: string): boolean {
   return file === 'docs/progress.md' || PROGRESS_HISTORY_RE.test(file);

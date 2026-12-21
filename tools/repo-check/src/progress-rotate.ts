@@ -72,8 +72,8 @@ const IGNORED_WALK_DIRS: ReadonlySet<string> = new Set([
 const USAGE =
   'Usage: node tools/repo-check/src/progress-rotate.ts [--check | --dry-run | --write] [--strict] [--root <dir>] [--keep-entries <n>] [--help]\n' +
   '  Rotates older entries from docs/progress.md into docs/progress-history/YYYY-MM.md (RFC-0015 REQ-PRC-104, D8326-006).\n' +
-  '  --check             Verify archive table integrity and shard links (default mode).\n' +
-  '  --strict            With --check, also fail when unarchived older entries remain.\n' +
+  '  --check             Verify archive table integrity, shard links, and the 3-entry inline limit (default mode).\n' +
+  '  --strict            Deprecated alias for --check (default --check enforces the inline limit).\n' +
   '  --dry-run           Plan rotation without modifying files.\n' +
   '  --write             Apply rotation and update docs/progress.md and monthly shards.\n' +
   '  --root <dir>        Repository root directory.\n' +
@@ -101,40 +101,92 @@ function rebaseTarget(target: string, prefix: string): string {
   return `${prefix}${cleaned}`;
 }
 
+function findClosingBackticks(line: string, openStart: number): number {
+  let tickEnd = openStart;
+  while (tickEnd < line.length && line[tickEnd] === '`') tickEnd += 1;
+  const tickLen = tickEnd - openStart;
+  let pos = tickEnd;
+  while (pos < line.length) {
+    if (line[pos] === '`') {
+      let runEnd = pos;
+      while (runEnd < line.length && line[runEnd] === '`') runEnd += 1;
+      if (runEnd - pos === tickLen) return runEnd;
+      pos = runEnd;
+    } else {
+      pos += 1;
+    }
+  }
+  return -1;
+}
+
 function rebaseOutsideInlineCode(line: string, prefix: string, links: string[]): { text: string; count: number } {
   let out = '';
   let count = 0;
   let i = 0;
 
-  const processPlain = (segment: string): string =>
-    segment.replace(/(\[[^\]\n]*\]\()([^)\s]+)([^)\n]*\))/g, (match, open: string, target: string, close: string) => {
-      if (!isRelativeLinkTarget(target)) return match;
-      const rebased = rebaseTarget(target, prefix);
-      links.push(rebased);
-      count += 1;
-      return `${open}${rebased}${close}`;
-    });
-
-  let plainStart = 0;
   while (i < line.length) {
     if (line[i] === '`') {
-      let tickEnd = i;
-      while (tickEnd < line.length && line[tickEnd] === '`') tickEnd += 1;
-      const ticks = line.slice(i, tickEnd);
-      const closeIdx = line.indexOf(ticks, tickEnd);
-      if (closeIdx !== -1) {
-        if (i > plainStart) out += processPlain(line.slice(plainStart, i));
-        out += line.slice(i, closeIdx + ticks.length);
-        i = closeIdx + ticks.length;
-        plainStart = i;
+      const closeEnd = findClosingBackticks(line, i);
+      if (closeEnd !== -1) {
+        out += line.slice(i, closeEnd);
+        i = closeEnd;
         continue;
       }
+      let tickEnd = i;
+      while (tickEnd < line.length && line[tickEnd] === '`') tickEnd += 1;
+      out += line.slice(i, tickEnd);
       i = tickEnd;
       continue;
     }
+
+    if (line[i] === '[') {
+      let j = i + 1;
+      let depth = 1;
+      while (j < line.length && depth > 0) {
+        if (line[j] === '\\' && j + 1 < line.length) {
+          j += 2;
+          continue;
+        }
+        if (line[j] === '`') {
+          const closeEnd = findClosingBackticks(line, j);
+          if (closeEnd !== -1) {
+            j = closeEnd;
+            continue;
+          }
+        }
+        if (line[j] === '[') {
+          depth += 1;
+        } else if (line[j] === ']') {
+          depth -= 1;
+          if (depth === 0) break;
+        }
+        j += 1;
+      }
+      if (depth === 0 && line[j + 1] === '(') {
+        const rest = line.slice(j + 2);
+        const destMatch = /^([^)\s]+)([^)\n]*)\)/.exec(rest);
+        if (destMatch !== null) {
+          const target = destMatch[1];
+          const suffix = destMatch[2];
+          const open = line.slice(i, j + 2);
+          if (isRelativeLinkTarget(target)) {
+            const rebased = rebaseTarget(target, prefix);
+            links.push(rebased);
+            count += 1;
+            out += `${open}${rebased}${suffix})`;
+          } else {
+            out += `${open}${target}${suffix})`;
+          }
+          i = j + 2 + destMatch[0].length;
+          continue;
+        }
+      }
+    }
+
+    out += line[i];
     i += 1;
   }
-  if (plainStart < line.length) out += processPlain(line.slice(plainStart));
+
   return { text: out, count };
 }
 
@@ -270,13 +322,25 @@ function parseProgressDocument(text: string): ParsedProgress {
   return { header, entries, archiveSection };
 }
 
-function walkMarkdownFallback(root: string): string[] {
+type ScanError = {
+  path: string;
+  message: string;
+};
+
+function walkMarkdownFallback(root: string, scanErrors: ScanError[]): string[] {
   const results: string[] = [];
   const visit = (absDir: string, relPrefix: string): void => {
     let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(absDir, { withFileTypes: true });
-    } catch {
+    } catch (err) {
+      if ((err as { code?: unknown }).code === 'ENOENT') return;
+      const display = relPrefix === '' ? '.' : relPrefix;
+      const detail = err instanceof Error ? err.message : String(err);
+      scanErrors.push({
+        path: display,
+        message: `Unable to scan directory "${display}" for inbound progress.md anchors: ${detail}. Action: Check permissions on ${display} and re-run npm run progress:rotate.`,
+      });
       return;
     }
     entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
@@ -296,24 +360,31 @@ function walkMarkdownFallback(root: string): string[] {
   return results;
 }
 
-function listMarkdownFiles(root: string): string[] {
+function listMarkdownFiles(root: string, scanErrors: ScanError[]): string[] {
   try {
     return trackedFiles(root)
       .filter((rel) => rel.toLowerCase().endsWith('.md') && !isMacosMetadata(rel))
       .sort();
   } catch {
-    return walkMarkdownFallback(root);
+    return walkMarkdownFallback(root, scanErrors);
   }
 }
 
-function collectInboundProgressAnchors(root: string): Map<string, string[]> {
+function collectInboundProgressAnchors(root: string): { refs: Map<string, string[]>; scanErrors: ScanError[] } {
   const refs = new Map<string, Set<string>>();
-  for (const rel of listMarkdownFiles(root)) {
+  const scanErrors: ScanError[] = [];
+  for (const rel of listMarkdownFiles(root, scanErrors)) {
     if (rel === PROGRESS_FILE || rel.startsWith(`${HISTORY_DIR}/`)) continue;
     let content: string;
     try {
       content = fs.readFileSync(abs(root, rel), 'utf8');
-    } catch {
+    } catch (err) {
+      if ((err as { code?: unknown }).code === 'ENOENT') continue;
+      const detail = err instanceof Error ? err.message : String(err);
+      scanErrors.push({
+        path: rel,
+        message: `Unable to read "${rel}" while scanning inbound progress.md anchors: ${detail}. Action: Check permissions on ${rel} and re-run npm run progress:rotate.`,
+      });
       continue;
     }
     for (const m of content.matchAll(/\bprogress\.md#([A-Za-z0-9_-]+)/g)) {
@@ -328,23 +399,39 @@ function collectInboundProgressAnchors(root: string): Map<string, string[]> {
   }
   const out = new Map<string, string[]>();
   for (const [slug, files] of refs.entries()) out.set(slug, [...files].sort());
-  return out;
+  return { refs: out, scanErrors };
 }
 
-function listExistingShards(root: string): string[] {
+function scanHistoryDir(root: string): { shards: string[]; unexpected: string[] } {
   const dir = abs(root, HISTORY_DIR);
   let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
   } catch (err) {
-    if ((err as { code?: unknown }).code === 'ENOENT') return [];
+    if ((err as { code?: unknown }).code === 'ENOENT') return { shards: [], unexpected: [] };
     throw err;
   }
-  return entries
-    .filter((e) => e.isFile() && !isMacosMetadata(e.name) && /^\d{4}-\d{2}\.md$/.test(e.name))
-    .map((e) => e.name)
-    .sort()
-    .reverse();
+  const shards: string[] = [];
+  const unexpected: string[] = [];
+  for (const e of entries) {
+    if (isMacosMetadata(e.name)) continue;
+    if (e.isFile() && /^\d{4}-\d{2}\.md$/.test(e.name)) {
+      shards.push(e.name);
+    } else {
+      unexpected.push(e.name);
+    }
+  }
+  shards.sort().reverse();
+  unexpected.sort();
+  return { shards, unexpected };
+}
+
+function resolveKeepEntries(raw?: number): number {
+  const keepEntries = raw ?? DEFAULT_KEEP_ENTRIES;
+  if (!Number.isInteger(keepEntries) || keepEntries < 1) {
+    throw new RangeError(`keepEntries must be an integer >= 1 (received ${String(keepEntries)}). Action: Pass --keep-entries <n> with a positive integer.`);
+  }
+  return keepEntries;
 }
 
 function compareEntriesDesc(a: ProgressEntry, b: ProgressEntry): number {
@@ -391,20 +478,27 @@ function formatProgressDocument(header: string, entries: ProgressEntry[], archiv
  * entry protected by an inbound `progress.md#<slug>` reference.
  */
 export function planProgressRotation(root: string, opts?: { keepEntries?: number }): RotationPlan {
-  const keepEntries = Math.max(1, opts?.keepEntries ?? DEFAULT_KEEP_ENTRIES);
+  const keepEntries = resolveKeepEntries(opts?.keepEntries);
   const progressAbs = abs(root, PROGRESS_FILE);
   const originalProgress = fs.readFileSync(progressAbs, 'utf8');
   const parsed = parseProgressDocument(originalProgress);
-  const inboundAnchors = collectInboundProgressAnchors(root);
+  const { refs: inboundAnchors, scanErrors } = collectInboundProgressAnchors(root);
 
   const kept: ProgressEntry[] = [];
   const rotated: ProgressEntry[] = [];
-  const warnings: string[] = [];
+  const warnings: string[] = scanErrors.map((e) => e.message);
   let pinnedCount = 0;
 
   for (let i = 0; i < parsed.entries.length; i += 1) {
     const entry = parsed.entries[i];
-    if (i === 0 || i < keepEntries || entry.period === undefined) {
+    if (entry.period === undefined) {
+      kept.push(entry);
+      warnings.push(
+        `Undated entry "${entry.heading}" in ${PROGRESS_FILE}: missing leading YYYY-MM-DD date. Action: Prefix the heading with YYYY-MM-DD so progress:rotate can assign a monthly shard.`,
+      );
+      continue;
+    }
+    if (i === 0 || i < keepEntries) {
       kept.push(entry);
       continue;
     }
@@ -426,7 +520,13 @@ export function planProgressRotation(root: string, opts?: { keepEntries?: number
 
   const shardsByPeriod = new Map<string, ProgressEntry[]>();
   const existingShardContent = new Map<string, string>();
-  for (const fileName of listExistingShards(root)) {
+  const historyScan = scanHistoryDir(root);
+  for (const name of historyScan.unexpected) {
+    warnings.push(
+      `Unexpected entry "${HISTORY_DIR}/${name}": filename does not match YYYY-MM.md. Action: Rename to YYYY-MM.md or move out of docs/progress-history/.`,
+    );
+  }
+  for (const fileName of historyScan.shards) {
     const period = fileName.slice(0, 7);
     const rel = `${HISTORY_DIR}/${fileName}`;
     const raw = fs.readFileSync(abs(root, rel), 'utf8');
@@ -492,25 +592,44 @@ export function applyProgressRotation(root: string, opts?: { keepEntries?: numbe
 }
 
 /**
- * Checks docs/progress.md archive table integrity and shard links.
- * When `strict` is true, also fails if unarchived older entries remain.
+ * Checks docs/progress.md archive table integrity, shard links, shard naming,
+ * entry dates, and the inline entry limit (D8326-006).
  */
 export function checkProgressArchive(root: string, opts?: { keepEntries?: number; strict?: boolean }): RotationCheckResult {
+  const keepEntries = resolveKeepEntries(opts?.keepEntries);
   const findings: RotationCheckFinding[] = [];
   const progressAbs = abs(root, PROGRESS_FILE);
   if (!fs.existsSync(progressAbs)) {
     findings.push({
       path: PROGRESS_FILE,
       reason: 'missing-progress-file',
-      message: `${PROGRESS_FILE} does not exist.`,
+      message: `${PROGRESS_FILE} does not exist. Action: Restore docs/progress.md or pass --root <repo-root>.`,
     });
     return { ok: false, findings };
   }
 
   const raw = fs.readFileSync(progressAbs, 'utf8');
   const parsed = parseProgressDocument(raw);
-  const existingShards = listExistingShards(root);
+  const { shards: existingShards, unexpected } = scanHistoryDir(root);
   const archiveLinks = new Set<string>();
+
+  for (const entry of parsed.entries) {
+    if (entry.period === undefined) {
+      findings.push({
+        path: PROGRESS_FILE,
+        reason: 'undated-entry',
+        message: `Undated entry "${entry.heading}" in ${PROGRESS_FILE}: missing leading YYYY-MM-DD date. Action: Prefix the heading with YYYY-MM-DD so progress:rotate can assign a monthly shard.`,
+      });
+    }
+  }
+
+  for (const name of unexpected) {
+    findings.push({
+      path: `${HISTORY_DIR}/${name}`,
+      reason: 'unexpected-history-file',
+      message: `Unexpected entry "${HISTORY_DIR}/${name}": filename does not match YYYY-MM.md. Action: Rename to YYYY-MM.md or move out of docs/progress-history/.`,
+    });
+  }
 
   if (parsed.archiveSection !== '') {
     for (const m of parsed.archiveSection.matchAll(/\]\((progress-history\/[^)\s]+)\)/g)) {
@@ -521,7 +640,7 @@ export function checkProgressArchive(root: string, opts?: { keepEntries?: number
         findings.push({
           path: PROGRESS_FILE,
           reason: 'broken-shard-link',
-          message: `## Archive links to missing shard docs/${target}. Run npm run progress:rotate -- --write to regenerate the archive index.`,
+          message: `## Archive links to missing shard docs/${target}. Action: Run npm run progress:rotate -- --write to regenerate the archive index.`,
         });
       }
     }
@@ -529,7 +648,7 @@ export function checkProgressArchive(root: string, opts?: { keepEntries?: number
     findings.push({
       path: PROGRESS_FILE,
       reason: 'missing-archive-section',
-      message: `${PROGRESS_FILE} is missing a trailing ## Archive table while ${existingShards.length} shard(s) exist in ${HISTORY_DIR}/. Run npm run progress:rotate -- --write.`,
+      message: `${PROGRESS_FILE} is missing a trailing ## Archive table while ${existingShards.length} shard(s) exist in ${HISTORY_DIR}/. Action: Run npm run progress:rotate -- --write.`,
     });
   }
 
@@ -539,20 +658,27 @@ export function checkProgressArchive(root: string, opts?: { keepEntries?: number
       findings.push({
         path: `${HISTORY_DIR}/${fileName}`,
         reason: 'unindexed-shard',
-        message: `Archive shard ${HISTORY_DIR}/${fileName} is not linked from ## Archive in ${PROGRESS_FILE}. Run npm run progress:rotate -- --write.`,
+        message: `Archive shard ${HISTORY_DIR}/${fileName} is not linked from ## Archive in ${PROGRESS_FILE}. Action: Run npm run progress:rotate -- --write.`,
       });
     }
   }
 
-  if (opts?.strict === true) {
-    const plan = planProgressRotation(root, { keepEntries: opts.keepEntries });
-    if (plan.rotatedCount > 0) {
-      findings.push({
-        path: PROGRESS_FILE,
-        reason: 'unarchived-entries',
-        message: `${PROGRESS_FILE} has ${plan.rotatedCount} unarchived older entry/entries beyond the ${opts.keepEntries ?? DEFAULT_KEEP_ENTRIES}-entry limit (D8326-006). Run npm run progress:rotate -- --write.`,
-      });
-    }
+  const { scanErrors } = collectInboundProgressAnchors(root);
+  for (const scanError of scanErrors) {
+    findings.push({
+      path: scanError.path,
+      reason: 'anchor-scan-error',
+      message: scanError.message,
+    });
+  }
+
+  const plan = planProgressRotation(root, { keepEntries });
+  if (plan.rotatedCount > 0) {
+    findings.push({
+      path: PROGRESS_FILE,
+      reason: 'excess-entries',
+      message: `${PROGRESS_FILE} has ${plan.rotatedCount} excess entry/entries beyond the ${keepEntries}-entry limit (D8326-006). Action: Run npm run progress:rotate -- --write.`,
+    });
   }
 
   return { ok: findings.length === 0, findings };
@@ -585,7 +711,7 @@ export function runCli(argv: readonly string[], io?: CliIo): number {
     } else if (arg === '--root') {
       const next = argv[i + 1];
       if (!next || next.startsWith('-')) {
-        err('progress-rotate: --root requires a directory path.\n');
+        err('progress-rotate: --root requires a directory path. Action: Pass --root <dir> with a repository root path.\n');
         return 2;
       }
       root = path.resolve(next);
@@ -594,7 +720,7 @@ export function runCli(argv: readonly string[], io?: CliIo): number {
       const next = argv[i + 1];
       const parsedNum = next !== undefined && /^\d+$/.test(next) ? Number(next) : Number.NaN;
       if (!Number.isInteger(parsedNum) || parsedNum < 1) {
-        err('progress-rotate: --keep-entries requires a positive integer.\n');
+        err('progress-rotate: --keep-entries requires a positive integer. Action: Pass --keep-entries <n> with an integer >= 1.\n');
         return 2;
       }
       keepEntries = parsedNum;
