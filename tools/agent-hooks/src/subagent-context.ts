@@ -20,6 +20,7 @@ const BASE_LINES = [
   '- Decision log: docs/decisions.md',
   '- RFC index: rfcs/README.md',
   '- RFC summary: docs/engineering/rfc-summary.md',
+  '- Research summary: docs/engineering/research-summary.md (full research index: docs/research/README.md)',
   '- Review rules: REVIEW.md',
   '- Area rules: agents/rules/ (each path area rule holds that area RFCs, decisions and invariants)',
   '- Context profiles: agents/profiles/ (index and budgets: docs/engineering/context-profiles.md)',

@@ -11,6 +11,7 @@ read-full:
   - "{brief}"
 search:
   - docs/research/README.md
+  - docs/engineering/research-summary.md
   - docs/methodology.md
   - "{named}"
 budget: 600000

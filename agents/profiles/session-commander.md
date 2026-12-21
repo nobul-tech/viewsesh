@@ -11,6 +11,7 @@ search:
   - docs/progress.md
   - docs/features.json
   - docs/research/README.md
+  - docs/engineering/research-summary.md
 budget: 405000
 ---
 

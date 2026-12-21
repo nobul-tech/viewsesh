@@ -1434,12 +1434,10 @@ Use this index to find each mission's dated findings.
   // REQ-HRN-066: .gitattributes must mark docs/engineering/research-summary.md as linguist-generated=true
   const baseAttrs =
     '* text=auto eol=lf\n.agents/** linguist-generated=true\n.claude/agents/** linguist-generated=true\n.cursor/agents/** linguist-generated=true\n.cursor/rules/** linguist-generated=true\n';
-  failTree(
-    t,
-    baseTree({ 'docs/research/README.md': researchReadme, '.gitattributes': baseAttrs }),
-    'unmarked research-summary.md in .gitattributes',
-    ['REQ-HRN-066', 'docs/engineering/research-summary.md'],
-  );
+  failTree(t, baseTree({ 'docs/research/README.md': researchReadme, '.gitattributes': baseAttrs }), 'unmarked research-summary.md in .gitattributes', [
+    'REQ-HRN-066',
+    'docs/engineering/research-summary.md',
+  ]);
   const markedAttrs = `${baseAttrs}docs/engineering/research-summary.md linguist-generated=true\n`;
   assert.equal(
     syncTree(t, baseTree({ 'docs/research/README.md': researchReadme, '.gitattributes': markedAttrs })).ok,

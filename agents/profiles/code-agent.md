@@ -9,6 +9,7 @@ search:
   - docs/features.json
   - rfcs/README.md
   - docs/engineering/rfc-summary.md
+  - docs/engineering/research-summary.md
 budget: 360000
 ---
 

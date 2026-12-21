@@ -28,7 +28,7 @@ entries map each split.
 ## RFC-0001
 
 | # | Finding | State | v1.6 change |
-|---|---------|-------|-------------|
+| --- | --------- | ------- | ------------- |
 | m1 | The band has no range when one record is taller than the screen | fixed | REQ-UI-044: the locator of the record covering the viewport and the visible byte range |
 | m2 | No default version when versions extend or diverge | done | REQ-UI-052: open the longest version of an extends chain, else the one with the earliest first acquisition; show "version k of n"; never merge |
 | m3 | The raw panel calls a `sqlite-row` record's canonical JSON its bytes | done | REQ-UI-025: a `sqlite-row` record is labelled as viewsesh's canonical form, with table, rowid and file hash |
@@ -52,7 +52,7 @@ entries map each split.
 ## RFC-0002
 
 | # | Finding | State | v1.6 change |
-|---|---------|-------|-------------|
+| --- | --------- | ------- | ------------- |
 | m21 | Owner, mode, inode, volume and extended attributes are not recorded (high: lost after ingest) | done | The `occurrence` form adds `owner`, `mode`, `os_file_id`, `os_volume_id` and `xattrs` (names and value hashes), null where the OS has none |
 | m22 | The methodology does not say the acquiring clock is unverified or that builds are not reproducible | done | Methodology v0.5 states both |
 | m23, m29 | Long tokens in the search index and long uninterpreted paths break REQ-STO-014 | fixed | The shadow-table exception and `[offset, length]` references (fixed); v1.6 also stores `record.meta` values of 64 bytes or more as hashes |

@@ -13,6 +13,7 @@ search:
   - docs/decisions.md
   - rfcs/README.md
   - docs/engineering/rfc-summary.md
+  - docs/engineering/research-summary.md
 budget: 360000
 ---
 

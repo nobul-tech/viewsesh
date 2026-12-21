@@ -11,6 +11,7 @@ search:
   - docs/methodology.md
   - AGENTS.md
   - rfcs/README.md
+  - docs/engineering/research-summary.md
 budget: 300000
 ---
 

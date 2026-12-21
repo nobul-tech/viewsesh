@@ -37,6 +37,7 @@ const GENERATED_EXACT: ReadonlySet<string> = new Set([
   'docs/engineering/rule-checks.md',
   'docs/engineering/context-profiles.md',
   'docs/engineering/harness-matrix.md',
+  'docs/engineering/research-summary.md',
   'docs/engineering/rfc-summary.md',
   'docs/traceability.md',
 ]);

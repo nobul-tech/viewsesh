@@ -3,9 +3,10 @@ profile: researcher
 description: Context profile for research delegates investigating technical questions, harness behaviour or external tools.
 read-full:
   - "{brief}"
-  - docs/research/README.md
+  - docs/engineering/research-summary.md
   - "{named}"
 search:
+  - docs/research/README.md
   - docs/decisions.md
   - docs/engineering/rfc-summary.md
   - rfcs/README.md
@@ -21,12 +22,13 @@ tool behaviour or writing dated notes under `docs/research/`.
   and `required-context` (`subagent-context` during migration), loading area
   rules through `area-context` only for files you inspect (`D2432-004`,
   `D2432-005`).
-- **Read in full:** Your `{brief}`, `docs/research/README.md` and every prior
-  note or section listed in `{named}`.
-- **Search on demand:** Query related notes, `docs/decisions.md`,
-  `docs/engineering/rfc-summary.md`, `rfcs/README.md`, `docs/engineering/rfcs/`
-  (`D8326-004`) and `npm run rfc` (`D8326-005`) by ID or keyword; inspect
-  external web pages through a real browser rather than search summaries.
+- **Read in full:** Your `{brief}`, `docs/engineering/research-summary.md` and
+  every prior note or section listed in `{named}`.
+- **Search on demand:** Query `docs/research/README.md`, related notes,
+  `docs/decisions.md`, `docs/engineering/rfc-summary.md`, `rfcs/README.md`,
+  `docs/engineering/rfcs/` (`D8326-004`) and `npm run rfc` (`D8326-005`) by ID
+  or keyword; inspect external web pages through a real browser rather than
+  search summaries.
 - **Evidence and planning (`REQ-HRN-173`, `D2882-013`):** Select every source
   the question requires before checking `{brief}` and `{named}` volume against
   the 225,000-character planning room in `docs/engineering/context-profiles.md`

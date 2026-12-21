@@ -2,7 +2,7 @@
 
 One list of this session's decisions, delivered work, missions and open
 work, so no detail is lost across missions and sessions (D65ce-030).
-Decisions live in [decisions.md](../decisions.md); this plan points to them.
+Decisions live in [decisions.md](../../decisions.md); this plan points to them.
 It is [issue #226](https://github.com/nobul-tech/viewsesh/issues/226) and
 moves to `docs/plans/completed/` when that issue closes. The scope lock
 applied to session 65ce (D65ce-072, D65ce-075, D2882-011).
@@ -14,7 +14,7 @@ v1.4 (2026-12-16, mission 2882-109-governance) reconciles the handoff,
 merged work and remaining dependencies with the issue queue.
 
 v1.3 (2026-12-15), session 2882: clarify the scope lock, remove private
-names (D2882-009) and link the [Codex recovery plan](216-codex-bootstrap.md).
+names (D2882-009) and link the [Codex recovery plan](../216-codex-bootstrap.md).
 
 v1.2 (2026-12-14), session 2882: move #216 to v0.0 under D2882-001.
 
@@ -68,13 +68,13 @@ own; the file takes its issue's number (RFC-0015 REQ-PRC-100). v1.0
 Merged pull requests: #134, #136, #138 to #146, #149, #152 to #154, #156
 to #158, #160, #163 to #165, #167, #169 to #171, #180, #182, #192 to #194, #197
 to #199, #255 to #257, #281, #286 and #299.
-Details: the 65ce entry of [progress.md](../progress.md).
+Details: the 65ce entry of [progress.md](../../progress.md).
 
 ## Missions
 
 The state column records the end of session 65ce. Later work appears in
-the [recovery record](216-codex-bootstrap.md) and below. The
-[decision log](../decisions.md) records the session commander's rulings
+the [recovery record](../216-codex-bootstrap.md) and below. The
+[decision log](../../decisions.md) records the session commander's rulings
 on the Windows fix, temporary exceptions and merge order (D2882-034
 through D2882-042).
 

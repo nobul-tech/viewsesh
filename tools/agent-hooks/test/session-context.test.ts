@@ -58,11 +58,24 @@ test('REQ-HRN-290 REQ-HRN-056 session-context --via claude prints a 1-line featu
   // Emits a single 1-line feature summary with passing/failing counts and failing counts by area (D8326-011).
   const summaryLines = s.split('\n').filter((line) => line.includes('docs/features.json') && /\b2 passing\b/.test(line) && /\b3 failing\b/.test(line));
   assert.equal(summaryLines.length, 1, `expected 1-line feature summary with passing/failing counts; got:\n${s}`);
-  assert.ok(summaryLines[0].includes('HRN: 2') && summaryLines[0].includes('CLI: 1'), `expected failing area counts HRN: 2 and CLI: 1; got:\n${summaryLines[0]}`);
+  assert.ok(
+    summaryLines[0].includes('HRN: 2') && summaryLines[0].includes('CLI: 1'),
+    `expected failing area counts HRN: 2 and CLI: 1; got:\n${summaryLines[0]}`,
+  );
   assert.equal(summaryLines[0].includes('BLD:'), false, `passing-only area BLD should not appear in failing counts; got:\n${summaryLines[0]}`);
 
   // Omits individual feature bullet lines, AGENTS.md content, and raw docs/progress.md body text (D8326-009, D8326-011).
-  for (const forbidden of ['F-HRN-001', 'F-HRN-002', 'F-HRN-003', 'F-CLI-001', 'F-BLD-001', 'AGENTS_SENTINEL', 'PROGRESS_BODY_SENTINEL', 'OLD_PROGRESS_SENTINEL', '2026-12-12: latest']) {
+  for (const forbidden of [
+    'F-HRN-001',
+    'F-HRN-002',
+    'F-HRN-003',
+    'F-CLI-001',
+    'F-BLD-001',
+    'AGENTS_SENTINEL',
+    'PROGRESS_BODY_SENTINEL',
+    'OLD_PROGRESS_SENTINEL',
+    '2026-12-12: latest',
+  ]) {
     assert.equal(s.includes(forbidden), false, `unexpected raw content ${forbidden} in session-context output:\n${s}`);
   }
 
@@ -70,24 +83,30 @@ test('REQ-HRN-290 REQ-HRN-056 session-context --via claude prints a 1-line featu
   assert.ok(s.includes('docs/progress.md') && /entry\s*0/i.test(s), `expected docs/progress.md Entry 0 pointer; got:\n${s}`);
   assert.ok(s.includes('docs/plans/'), `expected active docs/plans/ pointer; got:\n${s}`);
   assert.match(s, /github\s+milestones?/i, `expected GitHub milestones pointer; got:\n${s}`);
-  assert.match(s, /no active sprint/i, `expected reading instruction to inspect failing docs/features.json entries only when there is no active sprint or plan; got:\n${s}`);
+  assert.match(
+    s,
+    /no active sprint/i,
+    `expected reading instruction to inspect failing docs/features.json entries only when there is no active sprint or plan; got:\n${s}`,
+  );
 
   // Plain, positive wording (P21, REQ-HRN-056).
   assert.doesNotMatch(s, BOOSTER_RE);
   assert.doesNotMatch(s, /^(?:-\s*)?(?:do not|don't|never|avoid)\b/im);
 
   // Zero failing features still emits a clean 1-line summary.
-  fs.writeFileSync(
-    path.join(root, 'docs', 'features.json'),
-    JSON.stringify({ features: [{ id: 'F-HRN-001', title: 'Passing', status: 'passing' }] }),
-  );
+  fs.writeFileSync(path.join(root, 'docs', 'features.json'), JSON.stringify({ features: [{ id: 'F-HRN-001', title: 'Passing', status: 'passing' }] }));
   const allPass = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-2', cwd: root });
   assert.deepEqual([allPass.exitCode, allPass.stderr], [0, '']);
-  const passSummary = allPass.stdout.split('\n').filter((line) => line.includes('docs/features.json') && /\b1 passing\b/.test(line) && /\b0 failing\b/.test(line));
+  const passSummary = allPass.stdout
+    .split('\n')
+    .filter((line) => line.includes('docs/features.json') && /\b1 passing\b/.test(line) && /\b0 failing\b/.test(line));
   assert.equal(passSummary.length, 1, `expected 1-line all-passing summary; got:\n${allPass.stdout}`);
 
   // 15,000-character cap safety still truncates oversized non-progress sections cleanly (REQ-HRN-290).
-  const hugeRows = Array.from({ length: 260 }, (_, i) => `| \`profile-${i}\` | \`agents/profiles/profile-${String(i).padStart(4, '0')}-${'a'.repeat(40)}.md\` | 12,345 | 200,000 | 187,655 |`).join('\n');
+  const hugeRows = Array.from(
+    { length: 260 },
+    (_, i) => `| \`profile-${i}\` | \`agents/profiles/profile-${String(i).padStart(4, '0')}-${'a'.repeat(40)}.md\` | 12,345 | 200,000 | 187,655 |`,
+  ).join('\n');
   fs.mkdirSync(path.join(root, 'docs', 'engineering'), { recursive: true });
   fs.writeFileSync(
     path.join(root, 'docs', 'engineering', 'context-profiles.md'),
@@ -205,7 +224,13 @@ test('REQ-HRN-279 REQ-HRN-012 REQ-HRN-044 session-context --via agy subagent inj
 
   const cc = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-top', cwd: root });
   assert.equal(cc.exitCode, 0);
-  assert.ok(!cc.stdout.trim().startsWith('{') && !cc.stdout.includes('injectSteps') && cc.stdout.includes('docs/features.json') && cc.stdout.includes('TOP: 1') && !cc.stdout.includes('F-TOP-001'));
+  assert.ok(
+    !cc.stdout.trim().startsWith('{') &&
+      !cc.stdout.includes('injectSteps') &&
+      cc.stdout.includes('docs/features.json') &&
+      cc.stdout.includes('TOP: 1') &&
+      !cc.stdout.includes('F-TOP-001'),
+  );
 
   const bad = runMain(['--via', 'claude'], `{ bad ${EMAIL} ${HOME}`);
   assert.deepEqual([bad.exitCode, bad.stdout], [0, '']);

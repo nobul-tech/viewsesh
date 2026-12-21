@@ -52,10 +52,7 @@ test('REQ-HRN-255 subagent-context emits a single pointer line naming docs/engin
   assert.ok(ctx.length > 0 && ctx.length < 2000, `expected < 2000 chars, got ${ctx.length}`);
   const researchLines = ctx.split('\n').filter((line) => line.includes('docs/engineering/research-summary.md'));
   assert.equal(researchLines.length, 1, `expected 1 pointer line for docs/engineering/research-summary.md; got:\n${ctx}`);
-  assert.ok(
-    researchLines[0].includes('docs/research/README.md'),
-    `expected pointer line to also name docs/research/README.md; got:\n${researchLines[0]}`,
-  );
+  assert.ok(researchLines[0].includes('docs/research/README.md'), `expected pointer line to also name docs/research/README.md; got:\n${researchLines[0]}`);
   assert.doesNotMatch(researchLines[0], BOOSTER_RE);
   assert.doesNotMatch(researchLines[0], /^(?:-\s*)?(?:do not|don't|never|avoid)\b/i);
 });
