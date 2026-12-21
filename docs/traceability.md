@@ -47,6 +47,7 @@ Generated from `rfcs/` and repository test files.
 | [0035](../rfcs/0035-hook-pr-preflight.md) | Hook — pr-preflight | Proposed | 11 | 0 | 11 |
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
+| [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Proposed | 36 | 0 | 36 |
 
 ## Tested requirements
 

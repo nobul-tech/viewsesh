@@ -2880,6 +2880,53 @@
       "status": "failing",
       "note": "Proposed RFC-0037 v1.0 specifies the v0.2 read-only stdio MCP server (viewsesh mcp), five read-only tools, hostile-data containment envelopes, aggregate-only search logging (D8326-002) and v0.2 redaction/deletion awareness (#368, D7141-118). Acceptance, implementation and proof remain open.",
       "tests": []
+    },
+    {
+      "id": "F-TDD-001",
+      "title": "WHAT-vs-HOW RFC separation, supplement rules and ISO 29119-3 test-plan catalog (RFC-0038)",
+      "requirements": ["REQ-TDD-001", "REQ-TDD-002", "REQ-TDD-003", "REQ-TDD-004", "REQ-TDD-005", "REQ-TDD-006"],
+      "status": "failing",
+      "note": "Proposed RFC-0038 v1.0 specifies WHAT-vs-HOW separation (D8326-010), supplement structure (D8326-004, D8326-014) and IEEE 29148 / ISO 29119-3 test-plan fields. Acceptance, validator checks and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-TDD-002",
+      "title": "Four-stage independent adversarial verification pipeline (RFC-0038)",
+      "requirements": ["REQ-TDD-007", "REQ-TDD-008", "REQ-TDD-009", "REQ-TDD-010", "REQ-TDD-011", "REQ-TDD-012", "REQ-TDD-013", "REQ-TDD-014"],
+      "status": "failing",
+      "note": "Proposed RFC-0038 v1.0 specifies Stage 1 spec review, Stage 2 pre-implementation test authoring and adversarial test review, Stage 3 isolated implementation with REQ-PRC-017 holds and Stage 4 independent review. Acceptance and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-TDD-003",
+      "title": "Machine-checked bidirectional provenance, features:check, oracle independence and RFC-0036 v2 integration (RFC-0038)",
+      "requirements": ["REQ-TDD-015", "REQ-TDD-016", "REQ-TDD-017", "REQ-TDD-018", "REQ-TDD-019", "REQ-TDD-020", "REQ-TDD-021", "REQ-TDD-022"],
+      "status": "failing",
+      "note": "Proposed RFC-0038 v1.0 specifies forward and reverse REQ <-> Test provenance, deterministic trace --json, -test-plan.md TC-* linkage, features:check dependency gating, independent oracles and test isolation. Acceptance, v0.1 trace tooling and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-TDD-004",
+      "title": "Seven-stage evidence separation, test-first hook D8326-015 alignment and verification governance (RFC-0038)",
+      "requirements": [
+        "REQ-TDD-023",
+        "REQ-TDD-024",
+        "REQ-TDD-025",
+        "REQ-TDD-026",
+        "REQ-TDD-027",
+        "REQ-TDD-028",
+        "REQ-TDD-029",
+        "REQ-TDD-030",
+        "REQ-TDD-031",
+        "REQ-TDD-032",
+        "REQ-TDD-033",
+        "REQ-TDD-034",
+        "REQ-TDD-035",
+        "REQ-TDD-036"
+      ],
+      "status": "failing",
+      "note": "Proposed RFC-0038 v1.0 specifies D2882-019 seven-stage evidence separation, Df9cf-035 evidence challenges, seeded property replay, D8326-015 test-first foreign-repo warning and REQ-HRN-064 logging, and CLI exit-code governance. Acceptance, v0.1 tooling and proof remain open.",
+      "tests": []
     }
   ]
 }
