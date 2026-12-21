@@ -373,7 +373,7 @@ that found it. A result opens in its session, in context.
 
 ## RFC-0013: Application files and logging
 
-Status: Accepted (2026-12-10, D7141-162) | Version: v1.8 | Size: 103763 chars |
+Status: Accepted (2026-12-10, D7141-162) | Version: v1.8 | Size: 103823 chars |
 Open questions: 12
 
 Requirements: REQ-CLI-100 to 113; REQ-LOG-001 to 041; REQ-PTH-001 to 037;

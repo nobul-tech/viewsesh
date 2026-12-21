@@ -6,9 +6,10 @@ order and timing.
 
 ## 2026-12-21: session efcf58c7 (Antigravity, 8326)
 
-Phases 4 to 10 consolidated repository services, product architecture and
-capabilities, shared and native harnesses, individual hook specifications
-and agent-facing engineering artifacts through `dc0a9062`.
+Phases 4 to 11 consolidated repository services, product architecture and
+capabilities, shared and native harnesses, individual hook specifications,
+agent-facing engineering artifacts and independent repository-wide
+reconciliation through `2efcf6b8`.
 
 - **Done:**
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
@@ -117,7 +118,8 @@ and agent-facing engineering artifacts through `dc0a9062`.
     It registered `0024` to `0035` in `rfcs/README.md`, refreshed generated
     summaries and traceability, and updated
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.9).
-  - Phase 10 (`M8326-007-agent-artifacts`) reconciled root and directory
+  - [#408](https://github.com/nobul-tech/viewsesh/pull/408) (`2efcf6b8`,
+    Phase 10 `M8326-007-agent-artifacts`) reconciled root and directory
     guides (restoring #356 `tools/AGENTS.md` and `tools/CLAUDE.md`),
     `.github/PULL_REQUEST_TEMPLATE.md` (`6972b196`, `## Environment evidence`),
     ten area rules (including Phase 5/6 deferred updates), all eight context
@@ -126,10 +128,21 @@ and agent-facing engineering artifacts through `dc0a9062`.
     skills (adding `hook-writer` and `viewsesh-api` for #343). It
     regenerated synced outputs via `npm run agents:sync` and updated
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.10).
+  - Phase 11 (`M8326-008-independent-reconciliation`) audited Phases 1 to 10
+    against `2efcf6b8`, backfilled
+    [201-recovery.csv](engineering/201-recovery.csv) (`0e75f277`/`9c3f6035`),
+    recorded `D8326-006`, `D8326-007` and `D8326-009` through `D8326-012` in
+    [decisions.md](decisions.md) (v1.68) and
+    [design-principles.md](design-principles.md) (v1.61), registered queued
+    RFC-0038 (`REQ-TDD-001`–`049`) in `rfcs/README.md`, aligned RFC-0013 with
+    Phase 6 (`159d1ddf`), audited all 26 `2432` ASCII diagrams (24/26
+    preserved; two RFC-0000 diagrams flagged) and published
+    [357-consolidation-report.md](engineering/357-consolidation-report.md).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
-    remaining consolidation phase: Phase 11 (independent reconciliation
-    across Phases 1 to 10).
+    remaining implementation and proof work after Phase 11: `npm run
+    supersession` and independent verification (`F-GOV-001`), plus preserving
+    the two omitted `2432` governance ASCII diagrams in an RFC-0000 supplement.
   - [#204](https://github.com/nobul-tech/viewsesh/issues/204),
     [#205](https://github.com/nobul-tech/viewsesh/issues/205),
     [#208](https://github.com/nobul-tech/viewsesh/issues/208),

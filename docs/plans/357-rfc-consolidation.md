@@ -7,6 +7,17 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.11 (2026-12-21, session 8326, mission M8326-008-independent-reconciliation)
+records Phase 10’s squash merge ([#408][phase10], `2efcf6b8`) and Phase 11
+independent reconciliation: backfilled `docs/engineering/201-recovery.csv`
+(`0e75f277` and `9c3f6035`), recorded `D8326-006`, `D8326-007` and `D8326-009`
+through `D8326-012` in `docs/decisions.md` (v1.68) and
+`docs/design-principles.md` (v1.61), registered queued `REQ-TDD-001`–`049`
+for RFC-0038 in `rfcs/README.md`, aligned RFC-0013 lines 943–951 with Phase 6
+(`159d1ddf`), audited all 26 `2432` ASCII diagrams (24/26 preserved; two
+RFC-0000 diagrams flagged for follow-up) and published the
+[final consolidation report and roadmap](../engineering/357-consolidation-report.md).
+
 v1.10 (2026-12-21, session 8326, mission M8326-007-agent-artifacts)
 records Phase 8’s squash merge ([#407][phase8], `dc0a9062`) and Phase 10
 completion: reconciled root and directory guides (restoring #356
@@ -92,15 +103,18 @@ contracts and named v0.2 extensions. It preserves the scope of the
 
 ## Phase handoff
 
-Phases 1–9 merged through [#407][phase8] (`dc0a9062`), after
-[#406][phase9] (`9c3f6035`), [#404][phase6] (`159d1ddf`),
-[#398][phase7] (`0e75f277`), [#397][phase5] (`3a14a95d`),
-[#396][phase4] (`26028c4a`), [#389][phase3] (`4c6af032`) and #390
-(`29400c66`). Phase 10 (`M8326-007-agent-artifacts`) completed
-agent-facing artifact alignment in session 8326 (pending merge).
-Phase 11 (`M8326-008-independent-reconciliation`) launches next upon
-authorization. The [queue][queue] gives release targets. This plan covers
-all 163 issues open at the 19 December handoff.
+Phases 1–10 merged through [#408][phase10] (`2efcf6b8`), after
+[#407][phase8] (`dc0a9062`), [#406][phase9] (`9c3f6035`),
+[#405](https://github.com/nobul-tech/viewsesh/pull/405) (`ae1e2e63`),
+[#404][phase6] (`159d1ddf`), [#398][phase7] (`0e75f277`),
+[#397][phase5] (`3a14a95d`), [#396][phase4] (`26028c4a`),
+[#389][phase3] (`4c6af032`) and #390 (`29400c66`). Phase 11
+(`M8326-008-independent-reconciliation`) completed repository-wide
+reconciliation and published the
+[consolidation report and roadmap](../engineering/357-consolidation-report.md).
+The [queue][queue] holds 171 open issues (75 `v0.0`, 82 `v0.1`, 13 `v0.2` and
+standing status #147); #357 remains open for `npm run supersession`
+implementation and independent proof (`F-GOV-001`).
 
 After Phase 2, Phases 3, 4, 5 and 7 can proceed independently on agreed
 paths. Phase 6 needs Phase 5’s evidence contracts. Phases 8 and 9 share
@@ -118,8 +132,8 @@ Phase 11 checks all ten handbacks.
 | 7 · Shared harness | [#398][phase7] (`0e75f277`) consolidated RFC-0005 v1.27 (`REQ-HRN-171`–`178`, folding `170` into `172`), RFC-0014 v1.11 (`REQ-HRN-153`, `156`–`165`) and Proposed RFC-0017 v1.6 (`REQ-HEN-001`–`022`, settling `HEN-008`–`010` coverage and locking `inventoryRefs` join keys with Phase 4), and applied `D8326-004` across eleven typed supplemental docs with zero profile budget bumps. Delivered hook templates, ten artifact categories, member qualification and `2432` ASCII diagrams to Phases 8–10; RFC-0017 acceptance, implementation and proof remain open under #201, #273, #275, #334, #354 and #356. |
 | 8 · Hooks | [#407][phase8] (`dc0a9062`) authored all [twelve Proposed hook RFCs][hooks] (`0024`–`0035`, `REQ-HOK-001`–`599`) and twelve `D8326-004` diagram supplements preserving `2432` hook ASCII art, codified `D8326-009` pointer-only output (`0024`, `0025`, `0034`) and aligned native contracts with Phase 9. `RFI 2432-10` (#355), `RFI 2432-11` (#284, #285) and #375 stay held in Unresolved questions under `REQ-PRC-017`; acceptance, implementation and proof remain open under #177, #191, #202, #216, #308–#310, #314, #334, #342, #354 and #355. |
 | 9 · Native harnesses | [#406][phase9] (`9c3f6035`) recovered Proposed RFC-0018 v1.1 (`REQ-HCC-001`–`007`), Proposed RFC-0019 v1.1 (`REQ-HCU-001`–`016`) and Proposed RFC-0020 v1.1 (`REQ-HAG-001`–`010`), and reconciled Proposed RFC-0023 v1.9 (`REQ-HCD-001`–`026`) with four `D8326-004` companion docs, aligning `0`/`1`/`many` allow-list transport (`REQ-HRN-153`), quota/timeout precedence (`REQ-HRN-160`/`164`), Phase 8 twelve-hook `-cc`/`-cu`/`-ag`/`-cd` shims and all seven #275 items. All four RFCs remain Proposed; acceptance, remaining design review round, #201, #216, #275 and #354 implementation and surface-specific proof remain open. |
-| 10 · Agent guidance | `M8326-007-agent-artifacts` reconciled root and directory guides (restoring #356 `tools/AGENTS.md` + `tools/CLAUDE.md`), `.github/PULL_REQUEST_TEMPLATE.md` (`6972b196`, `## Environment evidence`), area rules (including Phase 5/6 deferred updates and 11-consumer-family map), all eight context profiles (adding `hook-writer.md`), all five saved prompts (adding `hook-writer.md` with the `2432` ASCII diagram) and all five repository skills (adding `hook-writer` and `viewsesh-api` for #343), synced via `npm run agents:sync` while keeping legacy static routes (`D2432-008`) and `#172`/`#203` role boundaries intact. Native delivery, launch and behavioral proofs remain open under #316, #317, #334, #342, #343, #354, #356, #371 and #372. |
-| 11 · Independent reconciliation | Check all earlier handbacks, authority, issue ownership, transfers and downstream actions under #357. Report specification readiness, operational proof and unresolved work separately. Preserve inherited work pending verified transfer. |
+| 10 · Agent guidance | [#408][phase10] (`2efcf6b8`) reconciled root and directory guides (restoring #356 `tools/AGENTS.md` + `tools/CLAUDE.md`), `.github/PULL_REQUEST_TEMPLATE.md` (`6972b196`, `## Environment evidence`), area rules (including Phase 5/6 deferred updates and 11-consumer-family map), all eight context profiles (adding `hook-writer.md`), all five saved prompts (adding `hook-writer.md` with the `2432` ASCII diagram) and all five repository skills (adding `hook-writer` and `viewsesh-api` for #343), synced via `npm run agents:sync` while keeping legacy static routes (`D2432-008`) and `#172`/`#203` role boundaries intact. Native delivery, launch and behavioral proofs remain open under #316, #317, #334, #342, #343, #354, #356, #371 and #372. |
+| 11 · Independent reconciliation | `M8326-008-independent-reconciliation` audited Phases 1–10 against `2efcf6b8`, verified all joins (399 decisions = 399 principle citations, 38 RFCs, 1,895 requirement rows, 164 features with 34 passing / 130 failing and 1,575/1,575 active Accepted mapped), backfilled `201-recovery.csv` (`0e75f277`/`9c3f6035`), recorded `D8326-006`/`007`/`009`–`012`, aligned RFC-0013, audited all 26 `2432` ASCII diagrams (24/26 preserved; two RFC-0000 diagrams flagged) and published the [consolidation report and roadmap](../engineering/357-consolidation-report.md). #357 remains open for `npm run supersession` and independent proof (`F-GOV-001`). |
 
 Phase 6 brings the register to 432 relationships, 607 source selectors and
 2,042 artifact actions (up from 430 / 603 / 2,040 after Phases 5 and 7).
@@ -196,6 +210,7 @@ wakeup replaces 5-minute transcript polling.
 [phase7]: https://github.com/nobul-tech/viewsesh/pull/398
 [phase8]: https://github.com/nobul-tech/viewsesh/pull/407
 [phase9]: https://github.com/nobul-tech/viewsesh/pull/406
+[phase10]: https://github.com/nobul-tech/viewsesh/pull/408
 [hooks]: ../engineering/357-baseline.md#hook-allocations
 
 ## Completed baseline work
