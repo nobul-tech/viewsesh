@@ -73,11 +73,11 @@ requirements, test-plan cases, executable tests and features.
                |                                      |
                | Forward: REQ -> Tests, TCs           | Linkage check
                v                                      v
-  +----------------------------------------------------------------------+
-  |        npm run trace -- --json (traceability-index.json v1)          |
-  |  Forward: reqId -> { rfc, tags, tcIds[], testFiles[], features[] }   |
-  |  Reverse: testId -> { file, line, reqIds[], area, tier, oracleType } |
-  +----------------------------------------------------------------------+
+  +---------------------------------------------------------------------------------+
+  |              npm run trace -- --json (traceability-index.json v1)               |
+  |  Forward: reqId -> { rfc, proofTags[], tcIds[], tests[], features[] }           |
+  |  Reverse: testId -> { file, line, reqIds[], area, tier, oracleType, proofKind } |
+  +---------------------------------------------------------------------------------+
                ^                                      ^
                | Reverse: Test -> [REQ-*, Area,       | Feature proof gate
                |          Tier, Oracle, ProofKind]    | (REQ-BLD-138/139/201/203)

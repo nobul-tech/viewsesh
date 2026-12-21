@@ -135,7 +135,7 @@ no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 | `REQ-HOK-550` to `599` | 0035 (`pr-preflight`, #314) |
 | `REQ-RDR-001` and up | 0036 (local RFC reader) |
 | `REQ-MCP-001` to `049` | 0037 (read-only stdio MCP server, Phase 6, #368, D7141-118, v0.2) |
-| `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, queued under D8326-012, v0.0) |
+| `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, `001`–`036` defined, `037`–`049` open, D8326-012, v0.0 and v0.1) |
 
 ## Reservation history
 

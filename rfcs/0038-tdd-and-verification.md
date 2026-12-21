@@ -25,7 +25,7 @@ machine-checked bidirectional `REQ <-> Test` provenance and integrates
 
 ## Motivation
 
-`viewsesh` builds legal-grade transcript provenance (`P2`, `P8`). Prior sessions
+viewsesh builds legal-grade transcript provenance (`P2`, `P8`). Prior sessions
 established strong individual controls — EARS requirements and proof tags
 ([RFC-0000](0000-rfc-process.md)), `npm run trace` and `npm run features:check`
 ([RFC-0008](0008-repository-build-release.md)), independent review prompts
@@ -42,8 +42,8 @@ established strong individual controls — EARS requirements and proof tags
    negative controls and stand-in environment checks surfaced only at final PR
    review, after implementation was complete (`REQ-HRN-070`, `071`).
 3. **One-way traceability:** `npm run trace` mapped `REQ-* -> file` without
-   checking reverse `Test -> [REQ-*, Area, Tier, Oracle]` metadata or `-test-plan.md`
-   coverage (`S4`, `S5`).
+   checking reverse `Test -> [REQ-*, Area, Tier, Oracle]` metadata or
+   `-test-plan.md` coverage (`S4`, `S5`).
 4. **Fragmented evidence rules:** Seven-stage evidence separation (`D2882-019`),
    five evidence challenges (`Df9cf-035`, `D2432-005`) and `D8326-015`
    `test-first` clarifications lacked one architectural home (`D8326-012`).
@@ -119,9 +119,9 @@ All IDs live inside the reserved range `REQ-TDD-001` to `049`
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-TDD-032 | This RFC shall serve as the single architectural reference for `viewsesh` TDD and verification (`P17`), linking rather than duplicating [RFC-0000](0000-rfc-process.md), [RFC-0008](0008-repository-build-release.md), [RFC-0015](0015-agentic-development.md), [RFC-0016](0016-change-delivery-lifecycle.md), [RFC-0017](0017-harness-engineering.md), [RFC-0029](0029-hook-test-first.md) and [RFC-0036](0036-rfc-reader.md); if a sibling document duplicates normative TDD rules instead of linking this RFC, then `doc-reviewer` and `lint:dupes` shall flag the duplication and direct replacing it with a link. [example] | v0.0 |
+| REQ-TDD-032 | This RFC shall serve as the single architectural reference for viewsesh TDD and verification (`P17`), linking rather than duplicating [RFC-0000](0000-rfc-process.md), [RFC-0008](0008-repository-build-release.md), [RFC-0015](0015-agentic-development.md), [RFC-0016](0016-change-delivery-lifecycle.md), [RFC-0017](0017-harness-engineering.md), [RFC-0029](0029-hook-test-first.md) and [RFC-0036](0036-rfc-reader.md); if a sibling document duplicates normative TDD rules instead of linking this RFC, then `doc-reviewer` and `lint:dupes` shall flag the duplication and direct replacing it with a link. [example] | v0.0 |
 | REQ-TDD-033 | Every verification CLI (`npm run check`, `npm run trace -- --check`, `npm run features:check`, `npm run verify`, `npm run pr:preflight`) shall exit `0` on pass, `1` on findings, `2` on usage error and `3` on internal or I/O error, printing offending file or ID, reason, owner and remediation action without leaving partial generated artifacts on disk (`D40ff-008`); if a command exits non-zero without an actionable diagnostic or mutates an artifact on failure, then its tests shall fail naming the defect. [example] | v0.1 |
-| REQ-TDD-034 | Every pull request shall pass Linux CI (`ci.yml`: `red-first`, `pr/test-integrity`, `lint:md`, `lint:instructions`, `trace -- --check`, `agents:sync -- --check`, `features:check`, `test:unit`), while post-merge and nightly macOS and Windows runs (`platforms.yml`, `D7141-095`) shall open a tracked issue on failure; if a PR skips `red-first` without an approved `Test changes` rationale, then Stage 4 review shall fail naming the unbacked commit and direct restoring test-first ordering. [example] [environment] | v0.0 |
+| REQ-TDD-034 | Every pull request shall pass Linux CI (`pr.yml`: `red-first`, `test-integrity`, `doc-review`; `ci.yml`: `guard`, `test`, `workflow-lint`) and local verification (`npm run check` covering `lint:instructions`, `trace -- --check`, `agents:sync -- --check`, `features:check`, `test:unit`, plus `npm run lint:md`), while post-merge and nightly macOS and Windows runs (`platforms.yml`, `D7141-095`) shall open a tracked issue on failure; if a PR skips `red-first` without an approved `Test changes` rationale, then Stage 4 review shall fail naming the unbacked commit and direct restoring test-first ordering. [example] [environment] | v0.0 |
 | REQ-TDD-035 | RFCs adopting `D8326-010` shall keep `## Summary` and `## Unresolved questions` concise and telegraphic so `docs/engineering/rfc-summary.md` stays within its 40 KB limit (`REQ-HRN-260`, `D8326-013`) and context profiles remain within `REQ-HRN-254` caps (`D8326-003`); if `npm run agents:sync -- --check` reports a cap breach, then the author shall tighten summary prose or move bulky tables to companion supplements before merge. [example] | v0.0 |
 | REQ-TDD-036 | This RFC shall land as `Status: Proposed` (`D7141-071`, `REQ-GOV-001`) with `F-TDD-001` through `F-TDD-004` registered as `failing` in `docs/features.json`; after commander acceptance, `v0.0` process requirements bind immediately while `v0.1` tooling requirements track implementation and proof under dedicated GitHub issues. [example] | v0.0 |
 
@@ -129,7 +129,7 @@ All IDs live inside the reserved range `REQ-TDD-001` to `049`
 
 ### Architectural overview and WHAT-vs-HOW separation
 
-`viewsesh` separates **specification (WHAT)** from **verification design
+viewsesh separates **specification (WHAT)** from **verification design
 (HOW)** across two canonical document layers (`D8326-004`, `D8326-010`,
 `D8326-014`). See
 [FIG-0038-01](../docs/engineering/rfcs/0038-tdd-and-verification-diagrams.md#fig-0038-01)
