@@ -7,6 +7,16 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.4 (2026-12-21, session 8326, mission M8326-001-repository-services)
+records session 8326’s pickup on `origin/main` at `29400c66` (#390),
+replaces session 560b’s 29-file reading list with `<300K`-token per-phase
+reading lists (D2432-003), notes Antigravity’s reactive `send_message`
+wakeup in place of 5-minute transcript polling, and records Phase 4
+completion (RFC-0008 v1.35, RFC-0021 v1.4, Proposed RFC-0022 v1.0,
+RFC-0004 clauses handed to Phase 5, `agents/harness-artifacts.json`
+`inventoryRefs` contract locked with Phase 7 and #386 canonical manifest
+contract for Phase 6).
+
 v1.3 (2026-12-19, session 560b) adds the [phase handoff](#phase-handoff),
 [reading set](#session-560b-reading-and-instructions) and
 [wave references](#plans-and-waves). The dated snapshots retain their
@@ -28,12 +38,12 @@ contracts and named v0.2 extensions. It preserves the scope of the
 
 ## Phase handoff
 
-Phases 1–3 merged through [#389][phase3] (`4c6af032`). Phase 4 stopped
-during reading when the commander limited the launch to Phase 3.
-If authorized, recover any missing context before resuming Phase 4.
-Phases 5–11 have plans only. Each launch requires authorization.
-The [queue][queue] gives release targets. This plan covers all 163 issues
-open at the 19 December handoff.
+Phases 1–3 merged through [#389][phase3] (`4c6af032`), and #390
+(`29400c66`) recorded the session 560b handoff. Phase 4
+(`M8326-001-repository-services`) completed specification consolidation in
+session 8326 (pending merge). Phases 5–11 have plans only; each launch
+requires authorization. The [queue][queue] gives release targets. This
+plan covers all 163 issues open at the 19 December handoff.
 
 After Phase 2, Phases 3, 4, 5 and 7 can proceed independently on agreed
 paths. Phase 6 needs Phase 5’s evidence contracts. Phases 8 and 9 share
@@ -45,7 +55,7 @@ Phase 11 checks all ten handbacks.
 | 1 · Baseline | [#384][phase1] (`b3f705b9`) reconciled the decision log, principles, RFCs, features and inherited work. Keep the original four maps as dated evidence. |
 | 2 · Governance | [#388][phase2] (`275a7ba8`) closed #195 and registered the allocations and recovery sources. #357 still needs validation, index generation and independent proof. |
 | 3 · Delivery | [#389][phase3] closed #236. RFC-0016 v1.4 is Accepted under D0ea4-001. #200 owns implementation, #172 the operational audit and #344 the evidence and measurement work. |
-| 4 · Repository and services | Use #343 for RFC-0022 and shared API policy, #354 for naming and inventory, #308 for threat alignment and #386 for the release manifest contract with Phase 6. Activation under #319 requires separate authorization. |
+| 4 · Repository and services | `M8326-001-repository-services` specified RFC-0008 v1.35 (REQ-BLD-220–233 for #354, #386, #186, #291 and #292), RFC-0021 v1.4 and Proposed RFC-0022 v1.0 (REQ-API-001–043 for #343), relayed RFC-0004 clauses to Phase 5 and locked `inventoryRefs` join keys with Phase 7. Implementation, RFC-0022 acceptance and paid activation under #319 remain open. |
 | 5 · Product architecture | Under #252 and #378, reconcile stored records, prior parses, upgrades and custody. Agree on the logging and timestamp interfaces for #379 and #362 with Phase 6. |
 | 6 · Product capabilities | Build on Phase 5. Credit #293 and #304, then distinguish #263, #305 and #261 from completed slices. Reconcile #377 commands, #379 search, #380 exports, #386 updates and #368’s reserved RFC-0037. See [product targets](#product-specifications-and-proof) for the v0.2 work. |
 | 7 · Shared harness | Coordinate #201, #273 and #354. Reconcile the nine shared proposals and RFC-0017, including [coverage transitions](#phase-7-coverage-proposal-for-v01). Align inventory keys with Phase 4 before settling member qualification. |
@@ -54,14 +64,14 @@ Phase 11 checks all ten handbacks.
 | 10 · Agent guidance | Align the approved contracts from Phases 3, 4 and 7–9 with guides, prompts, profiles and skills. Restore #356’s tools guides, reconcile #316 and #317, and verify delivery under #334, #342 and #372. |
 | 11 · Independent reconciliation | Check all earlier handbacks, authority, issue ownership, transfers and downstream actions under #357. Report specification readiness, operational proof and unresolved work separately. Preserve inherited work pending verified transfer. |
 
-The [Phase 3 changes](#phase-3-results-and-ownership) bring the register
-to 426 relationships, 591 source selectors and 2,040 artifact actions.
-All 46 delivery requirements have feature entries. The current
-[ledger](../features.json) has 34 passing and 123 failing groups, including
-nine new groups awaiting proof. The failing count was 113 after #384
-and 114 after #388. The [evidence guide][baseline] explains
-how to trace a decision through requirements and features to each artifact
-to create, amend or delete.
+Phase 4 brings the register to 429 relationships, 596 source selectors and
+2,040 artifact actions (up from 426 relationships and 591 source selectors
+after [Phase 3](#phase-3-results-and-ownership)). All 46 delivery
+requirements have feature entries. The current [ledger](../features.json)
+has 34 passing and 125 failing groups, adding F-BLD-220 and F-API-001 to
+the 123 failing groups after #389 (113 after #384, 114 after #388). The
+[evidence guide][baseline] explains how to trace a decision through
+requirements and features to each artifact to create, amend or delete.
 
 ## Plans and waves
 
@@ -113,6 +123,11 @@ Each commander owns authorized delivery through review, CI, recovery
 and handback. Serialize integration against the latest reviewed base.
 The session commander samples new transcript entries from each active
 phase commander every five minutes. Phase commanders check their teams.
+
+From session 8326 (`origin/main` at `29400c66`, #390), per-phase reading
+lists targeting `<300K` tokens (planning size under D2432-003) replace
+session 560b’s 29-file bundle, and Antigravity’s reactive `send_message`
+wakeup replaces 5-minute transcript polling.
 
 [phase1]: https://github.com/nobul-tech/viewsesh/pull/384
 [phase2]: https://github.com/nobul-tech/viewsesh/pull/388

@@ -4,6 +4,57 @@ This log records what each session finished, what comes next and what
 blocks progress. [docs/AGENTS.md](AGENTS.md) defines the entry format,
 order and timing.
 
+## 2026-12-21: session efcf58c7 (Antigravity, 8326)
+
+Phase 4 (`M8326-001-repository-services`) consolidated repository
+architecture and supporting services off `29400c66`.
+
+- **Done:**
+  - Revised [RFC-0008](../rfcs/0008-repository-build-release.md) (v1.35)
+    with `REQ-BLD-220` to `229` (repository naming, generated inventory,
+    separate `--audit` envelope, `inventoryRefs` join check, `historyRefs`
+    validation and missing-owner stop/routing for
+    [#354](https://github.com/nobul-tech/viewsesh/issues/354)) and
+    `REQ-BLD-230` (canonical [RFC-0010](../rfcs/0010-updates.md)
+    `files`-array manifest contract and verified synthetic Ed25519 test
+    vector for [#386](https://github.com/nobul-tech/viewsesh/issues/386)).
+    Added `REQ-BLD-231` to `233` (superseding `REQ-BLD-190`, `191`, `194`
+    for [#186](https://github.com/nobul-tech/viewsesh/issues/186),
+    [#291](https://github.com/nobul-tech/viewsesh/issues/291) and
+    [#292](https://github.com/nobul-tech/viewsesh/issues/292)), preserved
+    the `2432` Git-isolation diagram and reconciled delivered pins and CI
+    handoffs.
+  - Revised [RFC-0021](../rfcs/0021-developer-experience-and-releases.md)
+    (v1.4) for #386, Vite `8.3.8` and Proposed RFC-0022, and authored
+    Proposed [RFC-0022](../rfcs/0022-api-policy-and-budgets.md) (v1.0,
+    `REQ-API-001` to `043` for
+    [#343](https://github.com/nobul-tech/viewsesh/issues/343)).
+  - Relayed [RFC-0004](../rfcs/0004-threat-model.md) threat clauses
+    (`T13`, `T16`, `T21`, `T26`, `T27`) to Phase 5, locked `inventoryRefs`
+    join keys with Phase 7, updated
+    [the consolidation plan](plans/357-rfc-consolidation.md) (v1.4) and
+    recorded [#390](https://github.com/nobul-tech/viewsesh/pull/390)'s
+    squash SHA (`29400c66`).
+- **Next:**
+  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
+    remaining consolidation phases: complete Phases 5 and 7 serialized
+    integration turns, then proceed to Phase 6 and Phases 8 to 11.
+  - [#343](https://github.com/nobul-tech/viewsesh/issues/343),
+    [#354](https://github.com/nobul-tech/viewsesh/issues/354),
+    [#386](https://github.com/nobul-tech/viewsesh/issues/386),
+    [#186](https://github.com/nobul-tech/viewsesh/issues/186),
+    [#291](https://github.com/nobul-tech/viewsesh/issues/291) and
+    [#292](https://github.com/nobul-tech/viewsesh/issues/292) need
+    separate acceptance for Proposed RFC-0022 (`F-API-001`) and
+    implementation proof for `F-BLD-220`, `F-BLD-061`, `F-BLD-190` and
+    `F-BLD-081` ([#319](https://github.com/nobul-tech/viewsesh/issues/319)
+    paid activation remains off pending explicit authorization).
+- **Blocked:**
+  - [#319](https://github.com/nobul-tech/viewsesh/issues/319) (paid API
+    activation) and
+    [#343](https://github.com/nobul-tech/viewsesh/issues/343) (Proposed
+    RFC-0022 acceptance) await explicit commander approval.
+
 ## 2026-12-19: session 01a28ba7 (Codex, 560b)
 
 Phases 1–3 merged. See the
@@ -42,7 +93,7 @@ If startup output cuts this entry, read it in full in `docs/progress.md`.
     34 passing and 123 failing features. The nine new delivery groups
     track missing proof.
   - [#390](https://github.com/nobul-tech/viewsesh/pull/390)
-    (squash SHA once merged) indexes the phases, waves and reading set
+    (`29400c66`) indexes the phases, waves and reading set
     in `docs/plans/357-rfc-consolidation.md`. The queue review updated
     28 issue descriptions, filled four missing issue types and cleared
     three satisfied dependencies.

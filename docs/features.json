@@ -839,10 +839,11 @@
         "REQ-BLD-124",
         "REQ-BLD-125",
         "REQ-BLD-126",
-        "REQ-BLD-127"
+        "REQ-BLD-127",
+        "REQ-BLD-230"
       ],
       "status": "failing",
-      "note": "The tests cover release settings, asset names, signing restrictions and the signed-build flag. The two-stage release, local signing and verified publication remain incomplete. The first hosted release must record REQ-BLD-061, 062 and 064 in the validation report. Coordinate release evidence with #214, #290 and #327.",
+      "note": "The tests cover release settings, asset names, signing restrictions and the signed-build flag. The two-stage release, local signing, canonical files-array manifest interoperability (#386, REQ-BLD-230) and verified publication remain incomplete. The first hosted release must record REQ-BLD-061, 062 and 064 in the validation report. Coordinate release evidence with #214, #290, #327 and #386.",
       "tests": [
         "apps/desktop/test/signed-build.test.ts",
         "tools/build-info/test/build-info.test.ts",
@@ -893,7 +894,7 @@
     {
       "id": "F-BLD-081",
       "title": "Dependency gate: the record's Platforms section, the age of added and changed lockfile entries, toolchain pin changes (RFC-0008)",
-      "requirements": ["REQ-BLD-081", "REQ-BLD-194", "REQ-BLD-131"],
+      "requirements": ["REQ-BLD-081", "REQ-BLD-233", "REQ-BLD-131"],
       "status": "failing",
       "note": "Tests cover selected platform, age and version cases. Reconcile the evaluation record requirements, complete the diagnostic checks and verify retries for toolchain changes (#291, #292, #376).",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
@@ -993,9 +994,9 @@
     {
       "id": "F-BLD-190",
       "title": "Forge age exceptions and Vite entries (RFC-0008)",
-      "requirements": ["REQ-BLD-190", "REQ-BLD-191", "REQ-BLD-193"],
+      "requirements": ["REQ-BLD-231", "REQ-BLD-232", "REQ-BLD-193"],
       "status": "failing",
-      "note": "D65ce-018 limits the ci:dependency-gate exception in approvedPackages to exact dependency versions in the Electron Forge 8.0.1 tree. Recorded npm data covers version selection and the Forge tests check Vite entries. Complete the approval record checks for REQ-BLD-191 and verify the supporting decisions (#186, #292, #376). Keep packaged-app proof in F-BLD-022 (#290).",
+      "note": "D65ce-018 limits the ci:dependency-gate exception in approvedPackages to exact dependency versions in the Electron Forge 8.0.1 tree. Recorded npm data covers version selection and the Forge tests check Vite entries. Complete the merge-base commander decision, malformed-versions and lockfile-presence checks for REQ-BLD-231 and REQ-BLD-232 (#186, #292, #376). Keep packaged-app proof in F-BLD-022 (#290).",
       "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/repo-check/test/tool-pins.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {
@@ -2740,6 +2741,53 @@
       "requirements": ["REQ-DLV-015"],
       "status": "failing",
       "note": "Issue #314 tracks edit mode and its real CLI evidence. F-DLV-010 covers the existing creation command and workflow comparison.",
+      "tests": []
+    },
+    {
+      "id": "F-BLD-220",
+      "title": "Repository naming, generated inventory, separate audit record and missing-owner routing (RFC-0008)",
+      "requirements": [
+        "REQ-BLD-220",
+        "REQ-BLD-221",
+        "REQ-BLD-222",
+        "REQ-BLD-223",
+        "REQ-BLD-224",
+        "REQ-BLD-225",
+        "REQ-BLD-226",
+        "REQ-BLD-227",
+        "REQ-BLD-228",
+        "REQ-BLD-229"
+      ],
+      "status": "failing",
+      "note": "RFC-0008 v1.35 specifies naming.json, generated docs/engineering/repo-inventory.json, separate --audit output, agents/harness-artifacts.json inventoryRefs join checks, historyRefs validation and missing-owner stop/routing (#354). Implementation and cross-OS tests remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-API-001",
+      "title": "Shared engineering API policy, budgets, provider controls and advisory PR review (RFC-0022)",
+      "requirements": [
+        "REQ-API-001",
+        "REQ-API-002",
+        "REQ-API-003",
+        "REQ-API-010",
+        "REQ-API-011",
+        "REQ-API-012",
+        "REQ-API-013",
+        "REQ-API-020",
+        "REQ-API-021",
+        "REQ-API-022",
+        "REQ-API-023",
+        "REQ-API-024",
+        "REQ-API-030",
+        "REQ-API-031",
+        "REQ-API-032",
+        "REQ-API-040",
+        "REQ-API-041",
+        "REQ-API-042",
+        "REQ-API-043"
+      ],
+      "status": "failing",
+      "note": "Proposed RFC-0022 v1.0 specifies shared provider policy, OIDC-only CI with Plan B launchd fallback, Haiku 5.5 advisory PR review, unpriced-request stop/routing, /claude-api by reference and viewsesh-api (#343). Acceptance, implementation, synthetic tests and separately authorized live activation (#319) remain open.",
       "tests": []
     }
   ]

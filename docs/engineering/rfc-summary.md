@@ -11,7 +11,7 @@ Open questions: 1
 Requirements: REQ-GOV-001 to 015
 
 Links out: 0005, 0008, 0015, 0016, 0017, 0021, 0036 | Linked by: 0005, 0008,
-0010, 0012, 0013, 0015, 0016, 0017, 0021, 0023
+0010, 0012, 0013, 0015, 0016, 0017, 0021, 0022, 0023
 
 Write testable requirements before code. Use this RFC to propose, accept, amend
 and trace each obligation through implementation and proof.
@@ -85,7 +85,7 @@ Open questions: 6
 
 Requirements: REQ-ING-001 to 040; REQ-SEC-100 to 109
 
-Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0008, 0012
+Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
 
 An adapter turns one harness's files into the records of
 [RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md). viewsesh v0.1 ships
@@ -116,7 +116,7 @@ Requirements: REQ-SEC-150 to 156, 158 to 166, 199
 
 Links out: 0001, 0002, 0003, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012,
 0013, 0014, 0016, 0021 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014,
-0015, 0021
+0015, 0021, 0022
 
 One table names every threat to viewsesh, its users and the repository, and maps
 each to the requirements that defend against it or to the risk that remains. It
@@ -151,7 +151,8 @@ Open questions: 11
 Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292, 306 to 307
 
 Links out: 0000, 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015,
-0016, 0021, 0023 | Linked by: 0000, 0004, 0007, 0008, 0014, 0015, 0016, 0023
+0016, 0021, 0023 | Linked by: 0000, 0004, 0007, 0008, 0014, 0015, 0016, 0022,
+0023
 
 Repo-level and directory-level guides, path-scoped rules, hooks and saved doc,
 code and compliance reviewers keep every coding agent (Claude Code, Cursor,
@@ -217,15 +218,15 @@ resulting commit on `main`.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.34 | Size: 333423 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.35 | Size: 290811 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to
-203, 210 to 219
+203, 210 to 233
 
-Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0015,
-0016, 0021 | Linked by: 0000, 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013,
-0014, 0015, 0016, 0021
+Links out: 0000, 0001, 0004, 0005, 0007, 0010, 0013, 0014, 0015, 0016, 0017,
+0021, 0022 | Linked by: 0000, 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013,
+0014, 0015, 0016, 0021, 0022
 
 This RFC specifies how viewsesh organizes, checks, builds and releases the core,
 CLI, desktop app and repository tools. Their npm workspaces share one Git
@@ -347,7 +348,7 @@ Requirements: REQ-SEC-450 to 473; REQ-SRC-001 to 033, 040 to 053, 060 to 066,
 356
 
 Links out: 0000, 0001, 0002, 0003, 0004, 0008, 0010, 0011, 0013 | Linked by:
-0001, 0002, 0003, 0004, 0005, 0008, 0011, 0013, 0014, 0021
+0001, 0002, 0003, 0004, 0005, 0011, 0013, 0014, 0021
 
 The app and the CLI search a library in two legs. The keyword leg is
 Google-style and forgiving: exact words first, then accent and word-form
@@ -413,7 +414,7 @@ Open questions: 8
 Requirements: REQ-HRN-150 to 152, 200 to 249, 310
 
 Links out: 0004, 0005, 0007, 0008, 0010, 0012 | Linked by: 0004, 0005, 0008,
-0015, 0016, 0023
+0015, 0016, 0022, 0023
 
 The harness artifacts of [RFC-0005](../../rfcs/0005-agent-harness.md) (guides,
 area rules, hooks, skills, saved prompts, permission rules) are tested in three
@@ -473,7 +474,7 @@ Requirements: REQ-DLV-001 to 007, 010 to 015, 020 to 023, 030 to 032, 040 to
 044, 050 to 051, 053 to 056, 060 to 064, 070 to 076, 080 to 082
 
 Links out: 0000, 0005, 0007, 0008, 0010, 0014, 0015, 0017, 0021, 0023 | Linked
-by: 0000, 0004, 0005, 0007, 0008, 0015, 0021, 0023
+by: 0000, 0004, 0005, 0007, 0008, 0015, 0021, 0022, 0023
 
 Follow a change from its branch through review, verified squash on `main` and
 worktree retirement. This RFC defines the PR contract, maintenance, decision
@@ -488,7 +489,7 @@ Status: Proposed | Version: v1.3 | Size: 37945 chars | Open questions: 4
 
 Requirements: REQ-HEN-001 to 012
 
-Links out: 0000, 0023 | Linked by: 0000, 0016, 0023
+Links out: 0000, 0023 | Linked by: 0000, 0008, 0016, 0023
 
 Each supported development harness gets its own engineering RFC, and this RFC is
 their template and boundary: what a harness RFC holds, the Design sections it
@@ -504,13 +505,13 @@ every Accepted requirement in scope to a test or a declared check.
 
 ## RFC-0021: Developer experience, development builds and releases
 
-Status: Accepted (2026-12-15, D65ce-063, D7141-071) | Version: v1.3 | Size:
-44596 chars | Open questions: none
+Status: Accepted (2026-12-15, D65ce-063, D7141-071) | Version: v1.4 | Size:
+45368 chars | Open questions: none
 
 Requirements: REQ-DEV-001 to 007, 020 to 024; REQ-DOC-001 to 012
 
-Links out: 0000, 0001, 0004, 0008, 0010, 0012, 0015, 0016 | Linked by: 0000,
-0001, 0004, 0005, 0008, 0010, 0016
+Links out: 0000, 0001, 0004, 0008, 0010, 0012, 0015, 0016, 0022 | Linked by:
+0000, 0001, 0004, 0005, 0008, 0010, 0016, 0022
 
 This RFC specifies `npm run dev` for watch builds through the release `app://`
 loading path and explains how those builds differ from releases. It defines
@@ -518,6 +519,30 @@ stable releases in v0.1, candidates as GitHub prereleases, a separate beta in
 v0.2 and nightlies as workflow artifacts only. It also sets the standard for
 storing, indexing and citing sources in research notes, tool evaluations and
 RFCs.
+
+## RFC-0022: Shared API policy and budgets
+
+Status: Proposed | Version: v1.0 | Size: 39552 chars | Open questions: 3
+
+Requirements: REQ-API-001 to 003, 010 to 013, 020 to 024, 030 to 032, 040 to 043
+
+Links out: 0000, 0004, 0005, 0008, 0014, 0016, 0021 | Linked by: 0008, 0021
+
+This RFC specifies the shared policy for metered external AI provider APIs used
+in viewsesh engineering workflows, keeping all paid API integration outside the
+offline product. It establishes adjustable monthly planning estimates paired
+with provider-enforced spending controls, stateless per-operation checks for
+pricing, input size and worst-case cost, safe stop-and-continue recovery when
+pricing is missing or funds run out, adoption of Anthropic's `/claude-api` skill
+by reference, the contract for the harness-independent `viewsesh-api` skill and
+reconciliation with the inactive Haiku 5.5 advisory PR review.
+
+- Which repository path should hold the shared dated price table and policy
+  helper (`tools/ci/src/api-policy.ts` versus a dedicated `tools/api-policy/`
+  workspa...
+- What authentication method should future OpenAI CI workloads use once an
+  OpenAI CI job is proposed?
+- When should `pr.yml` add `ready_for_review` for draft PRs (`#315`)?
 
 ## RFC-0023: Codex harness
 

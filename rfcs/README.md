@@ -33,6 +33,7 @@ whenever a full read is required.
 | [0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted |
 | [0017](0017-harness-engineering.md) | Harness engineering template and boundary | Proposed |
 | [0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted |
+| [0022](0022-api-policy-and-budgets.md) | Shared API policy and budgets | Proposed |
 | [0023](0023-harness-codex.md) | Codex harness | Proposed |
 | [0036](0036-rfc-reader.md) | Reading RFCs without the change log | Proposed |
 

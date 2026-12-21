@@ -10,6 +10,11 @@
 
 Versions:
 
+- v1.4 (2026-12-21, mission M8326-001-repository-services) reconciles the
+  release-channel and signing cross-links with RFC-0008 v1.35 (`REQ-BLD-230`
+  canonical `files`-array update manifest contract for #386), notes live
+  Vite `8.3.8` (#320) alongside historical snapshot `8.3.7` (S6), and links
+  Proposed RFC-0022 (#343) for engineering API policy.
 - v1.3 (2026-12-19, mission 560b-4-engineering-delivery) links the
   development and release terms to Accepted RFC-0016 (D0ea4-001).
 - v1.2 (2026-12-19, mission 560b-3-specification-governance) links the
@@ -376,7 +381,10 @@ web text extraction. REQ-DOC-005 adds public archive copies in v0.1.
   build identity, the release workflow, release-please and signing. The
   mechanisms of REQ-DEV-007, 020, 021 and 023 live in its workflows and
   `tools/ci`. PR #332 defined REQ-BLD-140 and 141 (S31) within the earlier
-  reservation of 140 to 159 (S30).
+  reservation of 140 to 159 (S30). RFC-0008 v1.35 (`REQ-BLD-230`, #386)
+  aligns `tools/ci/src/release.ts` and `npm run release:sign` to RFC-0010's
+  canonical `files`-array manifest bytes, and PR #320 updated Vite to `8.3.8`
+  (historical S6 retains `8.3.7` at `2b358c5`).
 - [RFC-0010](0010-updates.md): the feed, REQ-SEC-305's precedence and the
   separate v0.2 beta. PR #332 defined REQ-UPD-020 (S31) within the earlier
   reservation of 020 to 029 (S30).
@@ -386,6 +394,9 @@ web text extraction. REQ-DOC-005 adds public archive copies in v0.1.
   `npm run check` before every push.
 - [RFC-0016](0016-change-delivery-lifecycle.md#lifecycle-and-terms)
   covers the change lifecycle and its terms (mission 65ce-12).
+- [RFC-0022](0022-api-policy-and-budgets.md) (Proposed, #343): shared
+  engineering API policy and provider budgets, kept outside the offline
+  product and its release channels.
 
 ### Companion changes
 
