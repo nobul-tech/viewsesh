@@ -9,6 +9,13 @@
 Versions (undated entries refer to 2026-12-08, with design review by
 mission 7141-19 for v1.1 through v1.6)
 
+- v1.21 (2026-12-21, mission Mcdf7-004-consolidate-rfc0001-rfc0013):
+  documents the v0.1 vs v0.2 desktop and CLI intake boundary (D65ce-001,
+  D65ce-006, #210) under Design ("CLI in packaged builds"), and reconciles
+  CLI dispatch (#377), renderer and bundled-document status (#204, #205,
+  #306, D65ce-004) and RFC-0002 upgrade, timestamp and deletion interfaces
+  (#252, #362, #367) at `29400c66` under Test plan. Accepted requirement
+  IDs and obligations remain unchanged.
 - v1.20 (2026-12-15, mission 2882-53-rfc21, #173) clarifies the renderer
   directory in development builds under D65ce-056 and fixes Markdown table
   spacing and the display of REQ-UI-031's message. Obligations stand.
@@ -941,6 +948,14 @@ RFC-0009's session data file (REQ-EXP-217), which meets REQ-EXP-012. PNG
 and PDF exports need a rendered page, so they stay in the app
 (REQ-CLI-001).
 
+Intake scope splits between desktop and CLI in v0.1 (D65ce-001, D65ce-006).
+The v0.1 desktop app accepts folder drops and File > Add Folder
+(REQ-UI-001, 013) as its primary workflow. The v0.1 CLI keeps
+`viewsesh ingest <file>` alongside folder paths as a documented v0.1
+capability, with formal single-file requirements deferred to v0.2 (#210).
+That v0.2 work specifies desktop single-file import and CLI single-file
+intake across this RFC, RFC-0003 and RFC-0011.
+
 ### Library location
 
 REQ-STO-001 (release) and REQ-STO-003 (dev, test) set the lookup order.
@@ -1149,6 +1164,31 @@ second exits.
 | Lint over first-party source (Biome, approved under D7141-069: `noRestrictedImports`, `noRestrictedGlobals`, `noDangerouslySetInnerHtml`, `noRestrictedElements` and GritQL plugins, each with a must-fail fixture), since bundled libraries such as React contain the banned sinks; a bundle scan for network modules only, which finds them only in the modules RFC-0010 REQ-SEC-309 names; startup replaces the globals in every process but the update process and in each worker thread before any module loads (RFC-0012 REQ-SEC-463's test) | REQ-SEC-009, 011, 032 |
 | OS-level network accounting (Linux: a network namespace with no route and a connect audit; macOS and Windows: firewall or ETW audit) over a scripted app session and a CLI ingest, verify and export, the CLI run under the `tool-pins.json` floor Node (`floor` job; Node 24, whose `--permission` does not block network connects) and under the current release: with updates off, no connection and no DNS query; with updates on, against the release artifact (RFC-0010 test plan), connections and DNS queries only by or for the update process, to RFC-0010 REQ-SEC-301's hosts, and none by the CLI | REQ-SEC-010 |
 | Unit: page caps; kill the utility process mid-ingest, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only on macOS and Linux and, on Windows, read only inherited ACEs (`Get-Acl`); kill the update process mid-check and find no custody entry; a parse process killed by the watchdog is reported as a limit outcome and writes no `process-exit` entry | REQ-SEC-012, 013, 016, 033 to 046 |
+
+### Implementation and evidence status (29400c66)
+
+At revision `29400c66`, specification, implementation, test existence and
+proof stay distinct (D2882-019, P8), and all seven RFC-0001 feature groups
+(`F-CLI-001`, `F-EXP-001`, `F-SEC-001`, `F-UI-001`, `F-UI-002`, `F-UI-003`,
+`F-UI-010`) remain `failing` in `docs/features.json`:
+
+- **CLI dispatch (#377, REQ-CLI-001):** Seven of the ten commands
+  (`ingest`, `list`, `show`, `export`, `search`, `verify`, `diagnostics`)
+  are wired in `packages/cli/src/index.ts`. The remaining commands and
+  selectors (`reparse`, `handover`, `index` and `verify --session`) stay
+  unimplemented and tracked under #377.
+- **Desktop renderer and bundled documents (#204, #205, #306, D65ce-004):**
+  Bundled documents (`docs/methodology.md` and "Preserving agent sessions")
+  ship as static stand-in summaries until build-time HTML rendering
+  (REQ-UI-056, 111) lands under D65ce-004 and `F-UI-010` passes. Live
+  desktop wiring, end-to-end verification and reference-machine
+  performance runs remain open under #204, #205 and #306.
+- **RFC-0002 interfaces (#252, #362, #367):** Explicit user-driven adapter
+  upgrades and historical-parse preservation follow
+  [RFC-0002](0002-data-model-provenance-dedup.md) ("Adapter upgrades",
+  #252, `F-PRV-041`). Optional RFC 3161 timestamping (#362, D7141-011) and
+  authorized content deletion (#367, D7141-114) are v0.2 interfaces
+  outside the v0.1 offline and append-only boundaries.
 
 ## Unresolved questions
 
