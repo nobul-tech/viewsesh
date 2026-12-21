@@ -725,14 +725,12 @@ deletion awareness (#363, #367).
 
 ## RFC-0038: Test-driven development and verification architecture
 
-Proposed; v1.0; 33178c; Q:2; REQ-TDD-001 to 036;
+Proposed; v1.0; 32874c; Q:2; REQ-TDD-001 to 036;
 Out:0000,0008,0015,0016,0017,0029,0036; In:none
 
-Unified TDD and verification architecture (`REQ-TDD-001`–`036`): separates
-normative RFC requirements (WHAT) from `-test-plan.md` verification catalogs
-(HOW), enforces a four-stage independent adversarial pipeline, specifies
-machine-checked bidirectional `REQ <-> Test` provenance and integrates
-`D2882-019` evidence separation, `RFC-0029` (`D8326-015`) and `RFC-0036` v2.
+Unified TDD architecture: WHAT/HOW `-test-plan.md` split, four-stage adversarial
+pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
+`RFC-0029` and `RFC-0036` v2.
 
-- **Stage 2 prompt artifact:** Owner: Harness maintainers (`v0.1`).
-- **Reverse-provenance syntax:** Owner: Trace tooling owner (`v0.1`).
+- **Stage 2 prompt:** Owner: Harness (`v0.1`).
+- **Reverse provenance:** Owner: Trace (`v0.1`).

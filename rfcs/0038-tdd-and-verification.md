@@ -17,11 +17,9 @@ Versions:
 
 ## Summary
 
-Unified TDD and verification architecture (`REQ-TDD-001`–`036`): separates
-normative RFC requirements (WHAT) from `-test-plan.md` verification catalogs
-(HOW), enforces a four-stage independent adversarial pipeline, specifies
-machine-checked bidirectional `REQ <-> Test` provenance and integrates
-`D2882-019` evidence separation, `RFC-0029` (`D8326-015`) and `RFC-0036` v2.
+Unified TDD architecture: WHAT/HOW `-test-plan.md` split, four-stage
+adversarial pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019`
+evidence, `RFC-0029` and `RFC-0036` v2.
 
 ## Motivation
 
@@ -262,15 +260,14 @@ types, fixtures and negative controls live in
 
 ## Unresolved questions
 
-- **Stage 2 prompt artifact:** Owner: Harness maintainers (`v0.1`). Create a
-  dedicated `agents/prompts/test-reviewer.md` vs. adding a `--stage 2` mode to
+- **Stage 2 prompt:** Owner: Harness (`v0.1`). Create
+  `agents/prompts/test-reviewer.md` vs. adding `--stage 2` to
   `agents/prompts/code-reviewer.md`? Suggested: dedicated `test-reviewer.md`
   with its own `VERDICT:` block so PR preflight can check Stage 2 separately.
-- **Reverse-provenance syntax:** Owner: Trace tooling owner (`v0.1`). Prefer
-  structured comment pragma (`// @tdd area=... tier=... oracle=...`) vs. a
-  typed helper wrapper around `node:test`? Suggested: lightweight structured
-  comment pragma parsed by `tools/trace/src/trace.ts` so existing `node:test`
-  files adopt incrementally without runtime wrapper coupling.
+- **Reverse provenance:** Owner: Trace (`v0.1`). Prefer structured comment
+  pragma (`// @tdd area=... tier=... oracle=...`) vs. a typed wrapper around
+  `node:test`? Suggested: structured comment pragma parsed by
+  `tools/trace/src/trace.ts` for incremental adoption without wrapper coupling.
 
 ## Supplements
 
