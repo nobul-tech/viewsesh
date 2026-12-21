@@ -27,6 +27,9 @@ Generated from `rfcs/` and repository test files.
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 50 | 15 | 35 |
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted | 46 | 9 | 37 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness and hook engineering standards | Proposed | 22 | 8 | 14 |
+| [0018](../rfcs/0018-harness-claude-code.md) | Claude Code harness engineering | Proposed | 7 | 0 | 7 |
+| [0019](../rfcs/0019-harness-cursor-agent-cli.md) | Cursor agent CLI harness engineering | Proposed | 16 | 0 | 16 |
+| [0020](../rfcs/0020-harness-antigravity.md) | Antigravity harness engineering | Proposed | 10 | 0 | 10 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted | 24 | 0 | 24 |
 | [0022](../rfcs/0022-api-policy-and-budgets.md) | Shared API policy and budgets | Proposed | 19 | 0 | 19 |
 | [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 26 | 26 | 0 |

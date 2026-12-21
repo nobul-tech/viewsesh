@@ -91,6 +91,19 @@ architecture, shared harness engineering and product capabilities off
     untracked local files to `.aitools/channel/handoffs-archived-2026-12-21/`
     and recorded `D8326-008` in [decisions.md](decisions.md) and
     [design-principles.md](design-principles.md) (v1.60).
+  - Phase 9 (`M8326-006-native-harnesses`) recovered Proposed
+    [RFC-0018](../rfcs/0018-harness-claude-code.md) (v1.1, `REQ-HCC-001` to
+    `007`), Proposed [RFC-0019](../rfcs/0019-harness-cursor-agent-cli.md)
+    (v1.1, `REQ-HCU-001` to `016`), Proposed
+    [RFC-0020](../rfcs/0020-harness-antigravity.md) (v1.1, `REQ-HAG-001` to
+    `010`) and reconciled Proposed
+    [RFC-0023](../rfcs/0023-harness-codex.md) (v1.9, `REQ-HCD-001` to `026`)
+    with four `D8326-004` companion docs, aligning Phase 7 RFC-0017 v1.6
+    categories, `0`/`1`/`many` allow-list transport, quota/timeout
+    precedence, Phase 8 twelve-hook shims and
+    [#275](https://github.com/nobul-tech/viewsesh/issues/275) items. It
+    updated `rfcs/README.md`, generated summaries and traceability, and
+    [the consolidation plan](plans/357-rfc-consolidation.md) (v1.8).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining consolidation phases: Phases 8 to 11 (using Phase 7's hook
