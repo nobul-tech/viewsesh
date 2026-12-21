@@ -9,6 +9,9 @@
 
 Versions:
 
+- v1.9 (2026-12-21, mission M8326-008-independent-reconciliation): aligns CLI
+  output prose with merged Phase 6 RFC-0012 v1.21 (`159d1ddf`, REQ-SRC-357 and
+  REQ-SEC-474 under D8326-002). Accepted requirement IDs remain unchanged.
 - v1.8 (2026-12-21, mission Mcdf7-004-consolidate-rfc0001-rfc0013):
   clarifies the logger implementation path
   (`packages/core/src/logging/index.ts` at `29400c66`, S23) relative to
@@ -941,14 +944,15 @@ The CLI parses its arguments before it opens a log, so a usage error
 concerns standard output only.
 
 User-facing warnings (such as unavailable semantic search under RFC-0012
-REQ-SRC-255) go to CLI standard error (REQ-CLI-101, 103) rather than
-product logs (D8326-002, #379). Product logs record search activity through
-the `search.completed` registry event with seven typed aggregate and status
-attributes only (`keyword_count`, `semantic_count`, `total_results`,
-`keyword_ms`, `semantic_ms`, `total_ms`, `incomplete`), carrying zero
-query or record text (REQ-LOG-006, RFC-0012 REQ-SEC-472). Under D8326-002,
-Phase 6 amends RFC-0012's wording for REQ-SRC-255 and REQ-SEC-472 rather
-than altering existing passing tests (`#379`, RFC-0015 REQ-PRC-017).
+REQ-SRC-357, superseding REQ-SRC-255) go to CLI standard error (REQ-CLI-101,
+103) rather than product logs (D8326-002, #379). Product logs record search
+activity through the `search.completed` registry event with seven typed
+aggregate and status attributes only (`keyword_count`, `semantic_count`,
+`total_results`, `keyword_ms`, `semantic_ms`, `total_ms`, `incomplete`),
+carrying zero query or record text (REQ-LOG-006, RFC-0012 REQ-SEC-474,
+superseding REQ-SEC-472). Under D8326-002, Phase 6 (`159d1ddf`) amended
+RFC-0012 v1.21 for REQ-SRC-357 and REQ-SEC-474 rather than altering existing
+passing tests (#379, RFC-0015 REQ-PRC-017).
 
 ### Lint rules
 

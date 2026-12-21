@@ -13,6 +13,9 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
+[version history](design-principles-history.md) through v1.59.
+
 v1.59 (2026-12-21, M8326-002-product-architecture) adds D8326-001 to 005 in
 P2, P4, P12, P14, P16, P17 and P22. See
 [version history](design-principles-history.md) through v1.58.

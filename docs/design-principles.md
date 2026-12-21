@@ -9,8 +9,9 @@ Trace changes by principle ID and revision (such as `P19@257a7795`) in
 [Replacement records](engineering/357-replacements.csv).
 [Source selectors](engineering/357-endpoints.csv) locate the cited text.
 
-v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
-[version history](design-principles-history.md) through v1.59.
+v1.61 (2026-12-21, M8326-008) adds D8326-006, 007 and 009 to 012 across P12,
+P16, P17, P22 and P23. See [version history](design-principles-history.md)
+through v1.60.
 
 ## Product
 
@@ -40,20 +41,20 @@ v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
   indexes may use a separate file in a library subdirectory and hold no source
   line (D7141-007, D7141-008, D7141-037, D7141-047, D7141-116).
 - **P4 Everywhere, offline.** Support latest macOS on Apple silicon, the two
-  newest Windows 11 updates, and Ubuntu 26.04 and 24.04 LTS. Test by OS and
-  architecture. Only updates touch the network, via GitHub Releases. Verify
-  downloads against manifests signed on the maintainer's machine; sign the v0.2
-  apt repo there too. Bundle the search model at build time. Ingest, embed and
-  index incrementally in the background with pause, resume and reindex. Target
-  tens of GB in v0.1 and hundreds later. See [RFC-0012](../rfcs/0012-search.md)
-  and `agents/rules/search.md` (blink-8M measured on commander's Mac only).
-  Follow [RFC-0013](../rfcs/0013-application-files-and-logging.md) and
+  newest Windows 11 updates, and Ubuntu 26.04 and 24.04 LTS; test by OS and
+  arch. Only updates use the network, via GitHub Releases, verified against
+  manifests signed on the maintainer's Mac (sign v0.2 apt repo there too).
+  Bundle the search model at build time. Ingest, embed and index incrementally
+  in the background with pause, resume and reindex; target tens of GB in v0.1
+  and hundreds later. See [RFC-0012](../rfcs/0012-search.md) and
+  `agents/rules/search.md` (blink-8M measured on commander's Mac only), and
+  [RFC-0013](../rfcs/0013-application-files-and-logging.md) and
   `agents/rules/files-logging.md` for paths, backups, indexer exclusions,
-  synced/network locations and Windows ACLs. Keep search warnings on CLI stderr
+  synced/network folders and Windows ACLs. Keep search warnings on CLI stderr
   and limit `search.completed` logs to seven typed aggregate/status fields with
-  zero query or record text. Keep usage telemetry out. Rely on OS encryption at
-  rest (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061, D7141-085,
-  D7141-090, D7141-100, D7141-101, D7141-106, D7141-109, D7141-111, D7141-114,
+  zero query or record text. Keep telemetry out; rely on OS encryption at rest
+  (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061, D7141-085, D7141-090,
+  D7141-100, D7141-101, D7141-106, D7141-109, D7141-111, D7141-114,
   D7141-123, D7141-126, D7141-127, D7141-128, D7141-131, D7141-132, D7141-133,
   D7141-135, D7141-146, D7141-150, D7141-154, D40ff-005, D65ce-056, D65ce-058,
   D65ce-059, Df9cf-003, Df9cf-006, Df9cf-009, Df9cf-010, D8326-002).
@@ -75,18 +76,17 @@ v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
   and operational verification. `npm run features:check` runs listed suites for
   passing features and matches test names to tags. Verify each subject
   independently; stand-ins leave it unproved. Separate self-reports, delivery,
-  understanding, actions and operational proof. Require a property test for
-  `[property]`, an actual-environment test for `[environment]`, and both when
-  both tags appear. Keep features failing with a linked issue until every
-  requirement is proved. For Proposed rows awaiting sibling-mission proof, a
-  `followed` verdict names the mission and gap. Audit passing features outside
-  `npm test` in their own environments. Measure product performance on the
-  commander's Mac. Run functional CI on every platform. Replace flaky delays
-  with event waits. Pass the accessibility statement's automated check before
-  any v0.1 release (D7141-030, D7141-038, D7141-149, D65ce-004, D65ce-005,
-  D65ce-010, D65ce-017, D65ce-027, D65ce-039, D65ce-042, D65ce-044, D65ce-064,
-  D65ce-068, D65ce-073, D2882-008, D2882-019, D2882-038, Df9cf-023, Df9cf-031,
-  Df9cf-033, Df9cf-035, methodology principle 5).
+  understanding, actions and proof. Require a property test for `[property]`,
+  an actual-environment test for `[environment]`, and both when both appear.
+  Keep features failing with a linked issue until proved. For Proposed rows
+  awaiting sibling-mission proof, a `followed` verdict names the mission and
+  gap. Audit passing features outside `npm test` where they run. Measure
+  product performance on the commander's Mac; run functional CI on every OS.
+  Replace flaky delays with event waits. Pass the accessibility statement's
+  automated check before any v0.1 release (D7141-030, D7141-038, D7141-149,
+  D65ce-004, D65ce-005, D65ce-010, D65ce-017, D65ce-027, D65ce-039, D65ce-042,
+  D65ce-044, D65ce-064, D65ce-068, D65ce-073, D2882-008, D2882-019, D2882-038,
+  Df9cf-023, Df9cf-031, Df9cf-033, Df9cf-035, methodology principle 5).
 - **P9 Preserve stored content until v0.2.** Report secrets without blocking.
   Introduce logged, non-destructive redaction overlays and content deletion in
   v0.2. Design indexes for deletion in v0.1. Cap product logs in v0.1 and
@@ -114,26 +114,26 @@ v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
 ## Engineering
 
 - **P12 RFC-lite and test-driven.** The commander accepts RFCs or delegates
-  compliant RFC acceptance to the session commander. Cap design review at two
+  compliant acceptance to the session commander. Cap design review at two
   rounds. Freeze Accepted IDs; adding only `[environment]` retains the ID.
-  Start with an ID, failing test, then code. Separate test authoring,
-  implementation and review on every harness. Cover hook instructions, data,
+  Start with an ID, failing test, then code, separating test authoring,
+  implementation and review across harnesses. Cover hook instructions, data,
   behavior and platform differences. Confine scanner exceptions to approved
   edits, preserving test order and review. Pair failures with actions. Assign
-  target versions to planned work; keep deadlines for gates and security
-  parameters only. Use [rfc-writer.md](../agents/prompts/rfc-writer.md) and
+  target versions to planned work; keep deadlines for gates and security only.
+  Use [rfc-writer.md](../agents/prompts/rfc-writer.md) and
   [compliance-verifier.md](../agents/prompts/compliance-verifier.md) for
-  governed changes. Put bulky non-normative RFC supplements in
-  `docs/engineering/rfcs/` with permanent H2 IDs and keep only the latest three
-  `Versions:` entries inline. Schedule high-leverage skills in
-  `agents/skills/` for v0.0 or v0.1 (D7141-003, D7141-041, D7141-056,
-  D7141-071, D7141-076, D7141-078, D7141-086, D7141-097, D7141-098,
-  D7141-099, D7141-107, D7141-158, D7141-159, D7141-160, D7141-161,
-  D7141-162, D40ff-008, D40ff-010, D717a-005, D717a-006, D717a-008,
-  D717a-009, D717a-010, D717a-011, D65ce-048, D65ce-055, D65ce-063,
-  D65ce-064, D2882-021, D2882-034, D2882-035, D2882-040, D2882-041,
-  D2882-042, Df9cf-002, Df9cf-027, Df9cf-058, D0ea4-001, D8326-004,
-  [RFC-0000](../rfcs/0000-rfc-process.md)).
+  governed changes. Move bulky non-normative RFC supplements and `## Test plan`
+  tables to `docs/engineering/rfcs/` with permanent H2 IDs, keeping only three
+  `Versions:` entries inline. Queue Proposed RFC-0038 (`REQ-TDD-001` to `049`)
+  for TDD architecture. Schedule high-leverage skills in `agents/skills/` for
+  v0.0 or v0.1 (D7141-003, D7141-041, D7141-056, D7141-071, D7141-076,
+  D7141-078, D7141-086, D7141-097, D7141-098, D7141-099, D7141-107, D7141-158,
+  D7141-159, D7141-160, D7141-161, D7141-162, D40ff-008, D40ff-010, D717a-005,
+  D717a-006, D717a-008, D717a-009, D717a-010, D717a-011, D65ce-048, D65ce-055,
+  D65ce-063, D65ce-064, D2882-021, D2882-034, D2882-035, D2882-040, D2882-041,
+  D2882-042, Df9cf-002, Df9cf-027, Df9cf-058, D0ea4-001, D8326-004, D8326-010,
+  D8326-012, [RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** Use MIT and prefer free, open-source
   tools. Evaluate and approve tools, with explicit open-advisory exceptions.
   Keep exact pins and approvals in `.github/tool-pins.json`. Require 30-day age
@@ -153,33 +153,31 @@ v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
   D717a-015, D65ce-018, D65ce-036, D65ce-067, D65ce-069, Df9cf-005, Df9cf-007,
   Df9cf-022, Df9cf-042).
 - **P14 The tooling gets the product's discipline.**
-  [RFC-0015](../rfcs/0015-agentic-development.md) governs engineering.
-  [Agentic development](engineering/agentic-development.md) is background
-  reading. Report excess PR size as `NON-BLOCKING` above 1,500 changed lines
-  or 800 tier-3 lines, excluding generated files and fixtures (PR #47 had a
-  one-time exception). Write hooks and scripts in TypeScript and test on every
-  OS.
-  Allow only standard-library Python test oracles, bootstrap twins,
-  tool-required JS and one-line launchers as exceptions. From v0.1, the corpus
-  guard rejects hidden bidirectional, directional and zero-width characters
-  outside generated fixtures without losing fidelity. Git, npm, CI, tools and
-  folder ingest ignore `.DS_Store` and `._*`. Ingest records each skip without
-  opening the file.
-  Strip Git variables and give tests temporary `HOME` directories. In v0.0
-  block unauthorized test/descendant edits to real Git files or entries and
-  verify independently. Fail local leak checks on watched additions, with
-  temporary product-log and SQLite worker exceptions (#253). Run
-  `npm run check` before every push (`lefthook` `pre-push`). Keep full checks
-  and unit tests off `Stop` hooks. Fast Linux checks gate PRs; CI runs
-  `npm test` and guards separately (full CI and leak enforcement open in #244).
-  Run macOS and Windows after merge or nightly.
-  Move startup readiness from `session-context` to `dependency-check`; report
-  missing or stale `node_modules` with `npm ci`. Agents run unsandboxed for
-  now, may run `npm run repo:settings`, and may install and load the macOS
-  `launchd` eval job (counted after a passing smoke run). Deny credential
-  reads. Explicitly allow releases, admin, and PR creation/merging where
-  needed; enforce limits server-side and via token/identity roles. Keep PR
-  workflows read-only; `red-first` comments only with write access.
+  [RFC-0015](../rfcs/0015-agentic-development.md) governs engineering;
+  [Agentic development](engineering/agentic-development.md) is background.
+  Report excess PR size as `NON-BLOCKING` above 1,500 changed lines or 800
+  tier-3 lines, excluding generated files and fixtures (PR #47 had a one-time
+  exception). Write hooks and scripts in TypeScript and test on every OS,
+  allowing only stdlib Python oracles, bootstrap twins, tool-required JS and
+  one-line launchers. From v0.1, corpus-guard rejects hidden bidirectional,
+  directional and zero-width characters outside generated fixtures without
+  losing fidelity. Git, npm, CI, tools and ingest ignore `.DS_Store` and `._*`;
+  ingest logs each skip without opening the file.
+  Strip Git variables and give tests temporary `HOME` dirs. In v0.0 block
+  unauthorized test/descendant edits to real Git state and verify
+  independently. Fail local leak checks on watched additions, with temporary
+  product-log and SQLite worker exceptions (#253). Run `npm run check` before
+  every push (`lefthook` `pre-push`). Keep full checks and unit tests off
+  `Stop` hooks. Fast Linux checks gate PRs; CI runs `npm test` and guards
+  separately (full CI and leak enforcement open in #244); macOS and Windows run
+  post-merge or nightly.
+  Move startup readiness from `session-context` to `dependency-check`,
+  reporting missing/stale `node_modules` with `npm ci`. Agents run unsandboxed,
+  may run `npm run repo:settings`, and may install/load the macOS `launchd`
+  eval job (counted after a passing smoke run). Deny credential reads.
+  Explicitly allow releases, admin, and PR creation/merging where needed;
+  enforce limits server-side and via token/identity roles. Keep PR workflows
+  read-only; `red-first` comments only with write access.
   Test one `main`-scoped Anthropic OIDC rule for CI evals; keep API keys and
   subscription tokens out of CI secrets, falling back to local `launchd`
   (`HARNESS_EVAL_CI_ENABLED=false`). Review code in sessions. Planned advisory
@@ -189,8 +187,8 @@ v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
   controls before activation. Providers enforce monthly caps; plan with
   estimates, keep per-run controls and continue independent work on exhaustion.
   Measure effectiveness, cost and rework before simplifying governance.
-  Evaluate harness artifacts on schedule with actions, owners and deadlines.
-  Promote gates from `observe` to `enforce` by decision (`test-first`
+  Evaluate harness artifacts on schedule with actions, owners and deadlines;
+  promote gates from `observe` to `enforce` by decision (`test-first`
   enforces). See [RFC-0014](../rfcs/0014-harness-evaluation.md),
   `agents/rules/harness.md` and `agents/rules/build.md` (D7141-015, D7141-020,
   D7141-035, D7141-052, D7141-058, D7141-064, D7141-083, D7141-089, D7141-095,
@@ -232,55 +230,57 @@ v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
   ([note 65ce-9](research/65ce-9-maintenance.md)). Verify preservation before
   deleting the superseded RFC-0016 branch. Session 65ce's scope lock and
   file-only bug rule ended with that session. Update progress each prompt turn
-  with linked PRs, squash SHAs and checked 1-2 sentence overviews. Keep one
-  GitHub issue queue with version milestones; cite open items by number and a
-  1-3 sentence summary in progress and plans; retire `.aitools/channel/handoffs/`
-  for progress, issues and plans. Repo decisions and RFCs override aitools and
+  with linked PRs, squash SHAs and checked 1-2 sentence overviews; rotate older
+  entries to `docs/progress-history/YYYY-MM.md` (#241, v0.0) keeping only three
+  entries inline. Keep one GitHub issue queue with version milestones; cite
+  open items by number and a 1-3 sentence summary in progress and plans; retire
+  `.aitools/channel/handoffs/`. Repo decisions and RFCs override aitools and
   superpowers.
   Give Claude Code, Cursor agent CLI 2.x, Antigravity App and `agy`, and Codex
   first-class v0.0 support. Name them together or use a generic term. Add
   others when a maintainer uses them. Generate native artifacts from shared
   sources. Verify delivery and behavior by surface. Track requirements relying
   only on harnesses as risks. Prioritize compaction recovery of extensible
-  selections. Rules are instructions. Use guides and hooks for new Codex work.
-  Apply existing restrictions where supported. Keep credential protections
-  during retirement of Codex `.rules` policies. Qualify CLI and Desktop
-  separately, record limits and use the approved sign-in and trial profile.
-  Codex onboarding demonstrates the improved process. Wave 1 in session 2882
-  covered Codex engineering, excluding viewer work.
-  Give detailed analytical answers with executive bullets and sub-bullets
-  immediately before all open RFIs. Apply the same evidence standard to every
-  author. Test findings by swapping author labels. Use RFC-0005, 0014 and 0015
-  for shared capabilities, evaluation and conduct. Expand proposed RFC-0017 for
-  lifecycles and templates. Specify exact evaluation launches in each harness
-  RFC. Generate and check an artifact matrix by harness (D7141-019, D7141-048,
-  D7141-073, D7141-074, D7141-092, D7141-140, D7141-151, D7141-157, D40ff-001,
-  D40ff-005, D717a-003, D65ce-003, D65ce-007, D65ce-008, D65ce-009, D65ce-011,
-  D65ce-013, D65ce-016, D65ce-025, D65ce-026, D65ce-028, D65ce-030, D65ce-031,
-  D65ce-032, D65ce-033, D65ce-034, D65ce-035, D65ce-041, D65ce-045, D65ce-046,
-  D65ce-047, D65ce-049, D65ce-052, D65ce-053, D65ce-054, D65ce-066, D65ce-072,
-  D65ce-075, D2882-001, D2882-002, D2882-006, D2882-011, D2882-013, D2882-014,
-  D2882-018, D2882-023, D2882-024, D2882-025, D2882-026, D2882-027, D2882-028,
-  D2882-029, D2882-030, D2882-031, D2882-032, D2882-033, D2432-006, D2432-010,
-  Df9cf-015, Df9cf-016, Df9cf-020, Df9cf-024, Df9cf-025, Df9cf-032, Df9cf-033,
-  Df9cf-034, Df9cf-039, Df9cf-052, D8326-003, D8326-008,
-  [RFC-0005](../rfcs/0005-agent-harness.md)).
+  selections. Rules are instructions; use guides and hooks for new Codex work,
+  applying existing restrictions where supported and keeping credential guards
+  while retiring Codex `.rules` policies. Qualify CLI and Desktop separately,
+  record limits and use the approved sign-in and trial profile. Codex
+  onboarding demonstrates the improved process; Wave 1 in session 2882 covered
+  Codex engineering only.
+  Give detailed answers with executive bullets immediately before open RFIs.
+  Apply the same evidence standard to every author and test findings by
+  swapping author labels. Use RFC-0005, 0014 and 0015 for shared capabilities,
+  evaluation and conduct, expand RFC-0017 for lifecycles and templates, specify
+  eval launches in each harness RFC, and generate/check an artifact matrix by
+  harness (D7141-019, D7141-048, D7141-073, D7141-074, D7141-092, D7141-140,
+  D7141-151, D7141-157, D40ff-001, D40ff-005, D717a-003, D65ce-003, D65ce-007,
+  D65ce-008, D65ce-009, D65ce-011, D65ce-013, D65ce-016, D65ce-025, D65ce-026,
+  D65ce-028, D65ce-030, D65ce-031, D65ce-032, D65ce-033, D65ce-034, D65ce-035,
+  D65ce-041, D65ce-045, D65ce-046, D65ce-047, D65ce-049, D65ce-052, D65ce-053,
+  D65ce-054, D65ce-066, D65ce-072, D65ce-075, D2882-001, D2882-002, D2882-006,
+  D2882-011, D2882-013, D2882-014, D2882-018, D2882-023, D2882-024, D2882-025,
+  D2882-026, D2882-027, D2882-028, D2882-029, D2882-030, D2882-031, D2882-032,
+  D2882-033, D2432-006, D2432-010, Df9cf-015, Df9cf-016, Df9cf-020, Df9cf-024,
+  Df9cf-025, Df9cf-032, Df9cf-033, Df9cf-034, Df9cf-039, Df9cf-052, D8326-003,
+  D8326-006, D8326-008, [RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Maintain one source.** Link to clear, concise Markdown and structured
   data. Fix cosmetic issues immediately. Use independent review per file across
-  harnesses, reviewing generated files through their sources. Exempt dated
-  research, tool records and generated files from duplicate-sentence checks
-  (D7141-021, D7141-023, D7141-033, D7141-049, D7141-079, D7141-081, D717a-003,
-  D65ce-060, D65ce-061, D65ce-062, Df9cf-004, Df9cf-041, D8326-004).
+  harnesses, reviewing generated files through their sources. Apply the
+  supplemental history convention to top-level governance and index docs with a
+  `<= 8 KB` `research-summary.md`. Exempt dated research, tool records and
+  generated files from duplicate-sentence checks (D7141-021, D7141-023,
+  D7141-033, D7141-049, D7141-079, D7141-081, D717a-003, D65ce-060, D65ce-061,
+  D65ce-062, Df9cf-004, Df9cf-041, D8326-004, D8326-007).
 - **P18 Agents merge, review and attest.** Coordinate overlapping changes.
   Record review verdicts in the PR body before opening. Require independent
   qualification and native execution evidence for harness, hook and workflow
   changes. Verify each dependency separately. Run `npm run pr:preflight` with a
-  title on creation. RFC-0016 specifies a planned hook and allows edits
+  title on creation; RFC-0016 specifies a planned hook and allows edits
   omitting an unchanged title. Support every claim to the commander with
   evidence.
   Merge when appropriate, squashing to one attested commit on `main` after an
-  independent reviewer posts a passing verdict, required CI passes and all
-  prerequisites are resolved. Verify trailers anywhere in multi-paragraph
+  independent reviewer posts a passing verdict, required CI passes and
+  prerequisites resolve. Verify trailers anywhere in multi-paragraph
   `COMMIT_MESSAGES` with `attest check-commit`; reject blank or title-only
   bodies with RFC-0007 recovery steps. `/merge` runs `merge.yml` with
   `attest squash-body` and the GitHub App token so web/mobile merges trigger
@@ -293,21 +293,19 @@ v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
   D717a-012, D65ce-019, D65ce-020, D65ce-021, D65ce-022, D65ce-023, D65ce-038,
   D65ce-050, D2882-039, D2882-044, Df9cf-019, Df9cf-029, Df9cf-046, D0ea4-001,
   [RFC-0007](../rfcs/0007-agent-attestation.md)).
-- **P19 Apply the latest governing instruction.** An accepted recommendation is
-  a decision. Honor the original proposal, exceptions and corrections. Separate
-  adoption from execution authority. When decisions, requirements or principles
-  conflict, the latest adoption governs only the overlap. Preserve original
-  dates, sources, meaning and unaffected clauses. Exclude proposals until
-  adopted. Pause disputed work and request a ruling. Record full and partial
-  replacements at their sources in machine-readable form and generate a checked
-  index. Trace each decision through requirements and features to artifacts to
-  create, amend or delete. Update affected specifications, code, guidance,
-  tests, issues and active work.
-  Log each decision with its source as `D<sid4>-<nnn>`. Mark agent rulings for
-  review after and wider decisions `(user)` or `(cross-repo)`. Pair failure
-  conditions with actions. Retain the names Cursor and agent CLI (D7141-036,
-  D7141-051, D7141-096, D40ff-008, D2882-020, D2432-001, D2432-002, Df9cf-037,
-  Df9cf-050, Df9cf-061, [decisions.md](decisions.md)).
+- **P19 Apply the latest governing instruction.** Accepted recommendations are
+  decisions; honor original proposals, exceptions and corrections, separating
+  adoption from execution authority. On conflict, the latest adoption governs
+  only the overlap while preserving dates, sources, meaning and unaffected
+  clauses. Exclude proposals until adopted; pause disputed work for a ruling.
+  Record full and partial replacements in machine-readable form at their
+  sources, generate a checked index, trace decisions through requirements and
+  features to artifacts (create, amend or delete), and update specs, code,
+  guidance, tests, issues and active work. Log decisions with sources as
+  `D<sid4>-<nnn>`; mark agent rulings review-after and wider ones `(user)` or
+  `(cross-repo)`. Pair failures with actions. Keep the names Cursor and agent
+  CLI (D7141-036, D7141-051, D7141-096, D40ff-008, D2882-020, D2432-001,
+  D2432-002, Df9cf-037, Df9cf-050, Df9cf-061, [decisions.md](decisions.md)).
 - **P20 Check principles and decisions both ways.** Cite every decision from a
   principle. If either file changes, update and cross-check both together
   (D7141-050, Df9cf-050).
@@ -315,29 +313,29 @@ v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
   skills, hook messages and area guidance for booster words and negated
   openings (D7141-125, D7141-138, Df9cf-058).
 - **P22 Preserve required context.** Select by task, authority, dependencies
-  and proof. Measure the cumulative set only for planning, including during the
-  temporary 405,000-character adjustment to the session commander profile.
-  Agents choose additional sources for their tasks. Parents verify receipt by
-  each child. Pass applicable repository, session and child selections,
+  and proof; measure cumulative sets only for planning (including the temporary
+  405,000-character session-commander cap). Agents add task sources; parents
+  verify child receipt and pass repository, session and child selections,
   treatment, corrections and recovery duties down every level. Retrieve fresh
-  sources at session start, after compaction and at child start. Report each
-  cut and recover missing text in smaller ranges before dependent work. If the
-  full set cannot fit, report the gap and obtain enough capacity. Answer
-  questions about existing context directly from what was present. Keep
-  `rfc-writer` (600,000) and `code-agent` (360,000) character budgets intact
-  via RFC supplements and the planned RFC-0036 `npm run rfc` v2 lossless
-  addressable reader. Keep area guidance separate. If it arrives late, let the
-  operation proceed under existing protections, report the gap and assign a
+  sources at session start, after compaction and at child start. Report cuts
+  and recover missing text in smaller ranges before dependent work, or obtain
+  capacity when full sets exceed limits. Answer context-only questions directly
+  from present text. Emit a one-line feature summary plus pointers in
+  `session-context`, inspecting failing features only without an active sprint.
+  Keep `rfc-writer` (600,000) and `code-agent` (360,000) budgets intact via RFC
+  supplements and planned RFC-0036 `npm run rfc` v2. Keep area guidance
+  separate; if late, proceed under existing protections, report the gap and
   retest (D2432-003, D2432-004, D2432-005, Df9cf-035, Df9cf-036, Df9cf-047,
   Df9cf-048, Df9cf-051, Df9cf-052, Df9cf-053, Df9cf-054, Df9cf-060, D8326-003,
-  D8326-005).
-- **P23 Give each hook one purpose.** Specify events, matchers and native input
-  and output in its own RFC. Test concurrent effects. Validate references,
-  instructions and serialized output before emission. Truncation fails
-  qualification. Report it, fix delivery and repeat the trial. Separate
-  receipt, reporting, comprehension and application (D2432-006, D2432-007,
-  Df9cf-038, Df9cf-039, Df9cf-040, Df9cf-041, Df9cf-042, Df9cf-055, Df9cf-056,
-  Df9cf-057).
+  D8326-005, D8326-011).
+- **P23 Give each hook one purpose.** Specify events, matchers and native I/O
+  in its own RFC. Emit concise pointers, counts and reading instructions rather
+  than large or unbounded file contents. Test concurrent effects. Validate
+  references, instructions and serialized output before emission; truncation
+  fails qualification and triggers repair and retest. Separate receipt,
+  reporting, comprehension and application (D2432-006, D2432-007, Df9cf-038,
+  Df9cf-039, Df9cf-040, Df9cf-041, Df9cf-042, Df9cf-055, Df9cf-056, Df9cf-057,
+  D8326-009).
 - **P24 Verify equivalent outcomes across harnesses.** Deliver shared
   architecture and both context hooks (`required-context` and `area-context`)
   on all four harnesses in v0.0. Preserve protections, verify replacements and
