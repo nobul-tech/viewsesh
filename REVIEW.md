@@ -90,9 +90,9 @@ Paths: `package.json`, `packages/*/package.json`, `packages/*/tsconfig.json`,
 `apps/*/package.json`, `apps/*/tsconfig.json`, `apps/*/AGENTS.md`,
 `apps/*/CLAUDE.md`, `apps/*/vite.*.config.mts`, `apps/*/forge.config.ts`,
 `apps/desktop/index.html`, `biome.jsonc`, `lefthook.yml`, `tsconfig.base.json`,
-`scripts/**`, `.github/**`, `tools/build-info/**`, `tools/ci/**`,
-`tools/repo-check/**`, `tools/repo-settings/**`, `tools/trace/**`,
-`tools/features/**`
+`scripts/**`, `.github/**`, `tools/AGENTS.md`, `tools/CLAUDE.md`,
+`tools/build-info/**`, `tools/ci/**`, `tools/repo-check/**`,
+`tools/repo-settings/**`, `tools/trace/**`, `tools/features/**`
 
 - None.
 

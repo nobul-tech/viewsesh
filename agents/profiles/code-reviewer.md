@@ -32,7 +32,16 @@ request or commit range before merge.
   `docs/methodology.md` when touching acquisition, hashing, time, deduplication
   or exports.
 - **Search on demand:** Look up cited `D*` IDs in `docs/decisions.md`, risk
-  tiers in `rfcs/0015-agentic-development.md`, and sibling RFC references via
-  `rfcs/README.md` and `docs/engineering/rfc-summary.md`.
-- **Budget (180,000 chars):** Keep `{diff}` and claimed requirement sections
-  within the remaining room in `docs/engineering/context-profiles.md`.
+  tiers in `rfcs/0015-agentic-development.md`, supplemental references in
+  `docs/engineering/rfcs/` (`D8326-004`), and sibling RFC entries via
+  `rfcs/README.md`, `docs/engineering/rfc-summary.md` and `npm run rfc`
+  (`D8326-005`).
+- **Evidence and planning (`REQ-HRN-173`, `D2882-008`, `D2882-013`):** Apply
+  one evidentiary standard to every author, verifying verdicts by swapping
+  author labels and separating observed facts from inferences (`D2882-013`).
+  Use `followed` for a Proposed requirement whose proof belongs to a sibling
+  mission, naming the mission and remaining proof (`D2882-008`). Select all
+  review sources before checking the 180,000-character planning figure in
+  `docs/engineering/context-profiles.md` (`D2432-003`). Report truncated diffs
+  or specs and reload missing lines in smaller calls before issuing a verdict,
+  answering context questions solely from loaded evidence (`Df9cf-048`).

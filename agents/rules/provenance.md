@@ -7,7 +7,7 @@ rfcs:
   - "rfcs/0002-data-model-provenance-dedup.md#Integrity and custody"
   - "rfcs/0002-data-model-provenance-dedup.md#Hash definitions"
   - "rfcs/0001-architecture.md#Provenance band"
-decisions: [D7141-006, D7141-011, D7141-018, D7141-030, D7141-038]
+decisions: [D7141-006, D7141-011, D7141-018, D7141-030, D7141-038, D8326-001]
 principles: [P2, P6, P7, P8]
 read-first: ["docs/methodology.md"]
 invariants:
@@ -48,5 +48,5 @@ definitions") and `rfcs/0001-architecture.md` ("Provenance band").
 - Preserve per-line metadata and field classes so every displayed record
   traces back to its source (`REQ-PRV-018`, D7141-006, P2).
 - State verification outcomes only in terms of bytes matching ingest
-  hashes, omitting admissibility or forensic-soundness claims (`PRV-5`,
-  P8, D7141-038).
+  hashes, reporting ambiguous `0.1.0` producer provenance (`D8326-001`) while
+  omitting admissibility or forensic-soundness claims (`PRV-5`, P8, D7141-038).

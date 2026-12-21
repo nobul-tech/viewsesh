@@ -9,9 +9,10 @@
 | `mission-commander` | 282642 | 450000 | 167358 | {brief}, {named} |
 | `rfc-writer` | 576248 (max RFC) | 600000 | 23752 | {rfc}, {brief} |
 | `code-agent` | 324908 (max area) | 360000 | 35092 | {area}, {brief} |
-| `code-reviewer` | 47016 | 180000 | 132984 | {diff} |
+| `code-reviewer` | 47054 | 180000 | 132946 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
 | `researcher` | 47207 | 225000 | 177793 | {brief}, {named} |
+| `hook-writer` | 59740 | 360000 | 300260 | {brief}, {named} |
 
 ## session-commander
 
@@ -153,7 +154,7 @@ against base-commit rules.
 
 | Read-in-full file | Chars |
 | --- | ---: |
-| `REVIEW.md` | 3967 |
+| `REVIEW.md` | 4005 |
 | `agents/hard-rules.json` | 2218 |
 | `docs/engineering/agentic-development.md#D. Test strategy: tests are the oracle` | 6365 |
 | `docs/engineering/agentic-development.md#G. Parallel agents and risk` | 1389 |
@@ -161,7 +162,7 @@ against base-commit rules.
 | `docs/engineering/agentic-development.md#I. Security: the product and the agents that build it` | 3302 |
 | `docs/methodology.md` | 26399 |
 
-Read-in-full total: 47016 chars | Budget: 180000 chars | Room: 132984 chars
+Read-in-full total: 47054 chars | Budget: 180000 chars | Room: 132946 chars
 
 ## doc-reviewer
 
@@ -193,3 +194,23 @@ harness behaviour or external tools.
 | `docs/research/README.md` | 47207 |
 
 Read-in-full total: 47207 chars | Budget: 225000 chars | Room: 177793 chars
+
+## hook-writer
+
+Context profile for authoring, qualifying and maintaining cross-harness hooks,
+shims and compliance logging.
+
+- Always loaded: root guides and design principles.
+- Added by hook: `session-context` or `subagent-context`.
+- Added by area rule: area rule and directory guide for touched files.
+- Search on demand: `rfcs/0024-hook-required-context.md`,
+  `rfcs/0025-hook-area-context.md`, `docs/decisions.md`, `rfcs/README.md`,
+  `docs/engineering/rfc-summary.md`.
+
+| Read-in-full file | Chars |
+| --- | ---: |
+| `rfcs/0005-agent-harness.md#Hooks` | 11296 |
+| `rfcs/0017-harness-engineering.md` | 43109 |
+| `agents/rules/harness.md` | 5335 |
+
+Read-in-full total: 59740 chars | Budget: 360000 chars | Room: 300260 chars

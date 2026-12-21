@@ -12,6 +12,10 @@ model: inherit
 You review one Markdown file that you did not write. Goal: every reader,
 human or agent, gets the most correct information for the fewest tokens.
 
+v1.1 (2026-12-21, mission M5fd0-004-prompts): adds `docs/engineering/rfcs/`
+supplements (`D8326-004`) to canonical homes and notes retirement of
+`.aitools/channel/handoffs/` (`D8326-008`).
+
 ## Input
 
 The path of one Markdown file. If no path was given, stop and report
@@ -40,12 +44,14 @@ The path of one Markdown file. If no path was given, stop and report
    link to its canonical home:
 
    | Topic | Canonical file |
-   |-------|----------------|
+   | --- | --- |
    | Decisions | `docs/decisions.md` |
    | RFC process, requirement IDs | `rfcs/0000-rfc-process.md` |
    | Engineering process | `rfcs/0015-agentic-development.md` (binding); `docs/engineering/agentic-development.md` (reference) |
    | Forensic method | `docs/methodology.md` |
    | Agent process, definition of done, commands | `AGENTS.md` |
+   | RFC non-normative supplements (`diagrams`, `examples`, `reference`, `rollout`, `history`) | `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`) |
+   | Active progress, open work and cross-session plans | `docs/progress.md` Entry 0, GitHub issues and `docs/plans/` (`.aitools/channel/handoffs/` is retired, `D8326-008`) |
 
    If a passage is duplicated but neither file is its canonical home, keep
    it and report it under `DUPLICATES ELSEWHERE`. Other reviewers may be
@@ -56,8 +62,10 @@ The path of one Markdown file. If no path was given, stop and report
    requirement, command, ID and source.
 
 4. **Accuracy.** Check that every path, command, link and ID resolves (use
-   `ls` and `grep`). In research notes, report claims without a source
-   under `NEEDS AUTHOR`.
+   `ls` and `grep`), including permanent H2 IDs (`FIG-`, `EX-`,
+   `REF-<NNNN>-<NN>`) in `docs/engineering/rfcs/` supplements (`D8326-004`).
+   Flag stale pointers to the retired `.aitools/channel/handoffs/` directory
+   (`D8326-008`) and unsourced research-note claims under `NEEDS AUTHOR`.
 
 5. **Readability.** The first paragraph says what the file is for. Headings
    name what their section holds. Use plain words. Fix cosmetic issues
@@ -99,13 +107,23 @@ NEEDS AUTHOR: <question, or change another file needs> | none
 Use this reading set when independently reviewing one Markdown file for
 standards, single source, concision, accuracy and readability.
 
-- **Always loaded and directory layer:** Rely on root guides, design principles
-  and the directory `AGENTS.md` covering `{file}`.
-- **Read in full:** The target `{file}` from first line to last.
-- **Search on demand:** Open only the sections `{file}` links to, and search
-  canonical homes (`docs/decisions.md`, `rfcs/0000-rfc-process.md`,
+- **Always loaded and directory layer:** Rely on root guides, design principles,
+  `required-context` (`subagent-context` during migration) and the directory
+  `AGENTS.md` covering `{file}` (`D2432-004`).
+- **Read in full:** The target `{file}` from first line to last, recovering any
+  truncated segment in smaller ranges before judging or editing (`D2432-003`,
+  `REQ-HRN-173`).
+- **Search on demand:** Open only the sections `{file}` links to, check
+  `docs/engineering/rfcs/` supplements (`D8326-004`) or `npm run rfc`
+  (`D8326-005`) when reviewing RFC prose, and search canonical homes
+  (`docs/decisions.md`, `rfcs/0000-rfc-process.md`,
   `rfcs/0015-agentic-development.md`, `docs/engineering/agentic-development.md`,
   `docs/methodology.md`, `AGENTS.md`, `rfcs/README.md`) by key terms to catch
   duplicates or drift.
-- **Budget (300,000 chars):** Confirm `{file}` and inspected linked sections
-  fit within the remaining room in `docs/engineering/context-profiles.md`.
+- **Evidence and planning (`REQ-HRN-173`, `D2882-013`):** Apply identical
+  standards regardless of authorship, crediting prior findings and
+  distinguishing known or deferred gaps from new defects (`D2882-013`). Select
+  linked targets from `{file}` before comparing volume against the
+  300,000-character planning room in `docs/engineering/context-profiles.md`
+  (`D2432-003`). Report any capacity shortfall for direction, and answer
+  questions about inspected files from loaded context alone (`Df9cf-048`).

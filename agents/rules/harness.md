@@ -19,8 +19,8 @@ rfcs:
   - "rfcs/0016-change-delivery-lifecycle.md#Requirements"
   - "rfcs/0017-harness-engineering.md"
   - "rfcs/0023-harness-codex.md#Requirements"
-decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021", "D2882-001", "D2882-024", "D2882-025", "D2882-028", "D2882-029"]
-principles: ["P14", "P16", "P17", "P18", "P19", "P20", "P21"]
+decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021", "D2882-001", "D2882-024", "D2882-025", "D2882-028", "D2882-029", "D2432-003", "D2432-004", "D2432-005", "D2432-006", "D2432-007", "D2432-008", "D2432-009", "D2432-010", "Df9cf-038", "Df9cf-041", "Df9cf-043", "Df9cf-051", "Df9cf-058", "Df9cf-059", "Df9cf-062", "D8326-003", "D8326-004", "D8326-008"]
+principles: ["P14", "P16", "P17", "P18", "P19", "P20", "P21", "P22", "P23", "P24"]
 read-first: []
 invariants:
   - id: HRN-1
@@ -47,9 +47,11 @@ Read `rfcs/0005-agent-harness.md`,
 `rfcs/0014-harness-evaluation.md#Requirements`,
 `rfcs/0015-agentic-development.md#Requirements`, and
 `rfcs/0016-change-delivery-lifecycle.md#Requirements` before editing harness
-sources or tools. Check principles `P14`, `P16` to `P21` and decisions
+sources or tools. Check principles `P14`, `P16` to `P24` and decisions
 `D40ff-001`, `005`, `008`, `010`, `D717a-002`, `003`, `005`, `006`, `018`,
-`019`, `D65ce-007`, `008`, `009`, `011`, `021` and `D2882-001`.
+`019`, `D65ce-007`, `008`, `009`, `011`, `021`, `D2882-001`, `D2432-003` to
+`010`, `Df9cf-038`, `041`, `043`, `051`, `058`, `059`, `062`, and `D8326-003`,
+`004`, `008`.
 
 For Codex changes, read `rfcs/0017-harness-engineering.md` and
 `rfcs/0023-harness-codex.md`. Keep CLI fixture observations,
@@ -68,7 +70,13 @@ mission identity when resuming work. Pass this rule to each delegate.
 
 Prioritize compaction hooks that preserve context fidelity across all
 supported harnesses (D2882-029). Check for missing instructions after
-compaction and reopen the required sources before resuming work.
+compaction and reopen the required sources before resuming work. Keep legacy
+static `agents/rules/` routes active across all four harnesses until every
+consumer migrates to `area-context` (`RFC-0025`) and surface qualification
+passes (`D2432-008`, `Df9cf-041`, `Df9cf-059`). Generate native `hook-writer`
+definitions across all four surfaces (`REQ-HRN-174`, `Df9cf-038`, `Df9cf-062`),
+and record session handoffs in `docs/progress.md`, GitHub issues, and
+`docs/plans/` rather than `.aitools/channel/handoffs/` (`D8326-008`).
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
   `agents/` and sync `.claude/`, `.cursor/`, `.agents/` and `.codex/` with
@@ -79,7 +87,7 @@ compaction and reopen the required sources before resuming work.
   (`REQ-HRN-012`) and Antigravity `credential-guard`, printing an exit-0 JSON
   deny under `--via agy`.
 - `HRN-4` (`REQ-HRN-080`): Preserve credential-read denies (`REQ-SEC-155`,
-  `164`) and uniform allow intent across Claude Code, Cursor, Antigravity and Codex,
-  keeping the GitHub MCP pull-request denies of `REQ-DLV-022`.
+  `164`) and uniform allow intent across Claude Code, Cursor, Antigravity and
+  Codex, keeping the GitHub MCP pull-request denies of `REQ-DLV-022`.
 - `HRN-5` (`REQ-HRN-067`): Run `npm run lint:instructions` and keep
   always-loaded context within the 36,000-character budget (`REQ-HRN-289`).

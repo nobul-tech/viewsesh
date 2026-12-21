@@ -18,12 +18,21 @@ Use this reading set when investigating technical questions, verifying external
 tool behaviour or writing dated notes under `docs/research/`.
 
 - **Always loaded and hook layer:** Start from root guides, design principles
-  and `subagent-context`, opening area rules only for files you inspect.
+  and `required-context` (`subagent-context` during migration), loading area
+  rules through `area-context` only for files you inspect (`D2432-004`,
+  `D2432-005`).
 - **Read in full:** Your `{brief}`, `docs/research/README.md` and every prior
   note or section listed in `{named}`.
 - **Search on demand:** Query related notes, `docs/decisions.md`,
-  `docs/engineering/rfc-summary.md` and `rfcs/README.md` by ID or keyword; read
+  `docs/engineering/rfc-summary.md`, `rfcs/README.md`, `docs/engineering/rfcs/`
+  (`D8326-004`) and `npm run rfc` (`D8326-005`) by ID or keyword; inspect
   external web pages through a real browser rather than search summaries.
-- **Budget (225,000 chars):** Size `{brief}` and `{named}` notes against the
-  remaining room in `docs/engineering/context-profiles.md`, shifting extra
-  background notes to search on demand.
+- **Evidence and planning (`REQ-HRN-173`, `D2882-013`):** Select every source
+  the question requires before checking `{brief}` and `{named}` volume against
+  the 225,000-character planning room in `docs/engineering/context-profiles.md`
+  (`D2432-003`). When a note or log truncates, record the cut and fetch missing
+  ranges in smaller steps before drawing conclusions. Separate verified
+  observations from inferences under one standard for every author
+  (`D2882-013`), distinguish complete from partial or uncertain sources when
+  reporting context (`Df9cf-048`) and pass inherited selections to any child
+  researcher (`Df9cf-052`).

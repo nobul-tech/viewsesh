@@ -5,7 +5,7 @@ paths:
 rfcs:
   - "rfcs/0001-architecture.md#Command line"
   - "rfcs/0013-application-files-and-logging.md#Requirements"
-decisions: [D7141-040, D7141-112, D7141-118, D7141-154]
+decisions: [D7141-040, D7141-112, D7141-118, D7141-154, D8326-002]
 principles: [P4, P5, P10]
 read-first: []
 invariants:
@@ -42,8 +42,9 @@ Governing specs: `rfcs/0001-architecture.md` ("Command line",
   `0, 2, 3, 6, 5, 4, then 1 or 7` across every command and keep `--help`
   exiting 0 (`CLI-1`, `REQ-CLI-011`, `REQ-CLI-028`).
 - Keep stdout reserved for command results (including versioned JSON Lines
-  on `--json`) and send diagnostics, progress, warnings, and errors to
-  stderr (`CLI-3`, `REQ-CLI-003`, P5).
+  on `--json`) and send diagnostics, progress, warnings (including
+  unavailable-semantic search notices under `RFC-0012 REQ-SRC-357`,
+  `D8326-002`), and errors to stderr (`CLI-3`, `REQ-CLI-003`, P5).
 - Escape control, invisible, and bidirectional characters as `REQ-UI-026`
   markers on terminals and `\uXXXX` escapes in JSON, rejecting `--raw` on
   a terminal (`CLI-2`, `CLI-5`, P10).

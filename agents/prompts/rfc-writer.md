@@ -11,13 +11,15 @@ Markdown file (`AGENTS.md`, `CLAUDE.md`, `docs/decisions.md`,
 complies with [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions,
 design principles, D7141-125 and D40ff-008 on the first pass (D40ff-010).
 
-v1.4 (2026-12-19, mission 6105-5-author-guidance) points writers to
+v1.5 (2026-12-21, mission M5fd0-004-prompts): adds lean-RFC supplement placement
+(`docs/engineering/rfcs/`), the latest-three-versions inline rule, `npm run rfc`
+reader guidance (`D8326-003`–`005`), `RFC-0000` v1.3 acceptance updates, and the
+`RFC-0017` hook RFC template pointer.
+v1.4 (2026-12-19, mission 6105-5-author-guidance): points writers to
 RFC-0000 for acceptance and supersession and RFC-0008 for trace checks
 (#195, #357).
-
-v1.3 (2026-12-16, mission 2882-109-governance) clarifies the retag
+v1.3 (2026-12-16, mission 2882-109-governance): clarifies the retag
 exception in step 3 (D65ce-064).
-
 v1.2 (2026-12-14, mission 65ce-29-environment-proof-tag): the EARS step
 names `[environment]` beside the proof tag (RFC-0000 v1.1, "Proof tags").
 v1.1 (2026-12-13): always-loaded target raised to 36,000 characters
@@ -33,8 +35,13 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    [docs/design-principles.md](../../docs/design-principles.md) so new text
    aligns with settled choices.
 3. When writing or amending an RFC, read the
-   [RFC-0000 process](../../rfcs/0000-rfc-process.md),
-   [index](../../rfcs/README.md) and [template](../../rfcs/TEMPLATE.md).
+   [RFC-0000 process](../../rfcs/0000-rfc-process.md) (v1.3),
+   [index](../../rfcs/README.md) and [template](../../rfcs/TEMPLATE.md). Use
+   `npm run --silent rfc -- <N>` for a concise header and full body from Summary
+   onward, `--header` for the header and log, or `--full` whenever a complete
+   read is needed (`D8326-005`, `RFC-0036`). For hook RFCs
+   (`rfcs/NNNN-hook-<name>.md`), also read the
+   [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template).
    Consult [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability)
    for `npm run trace` and `npm run trace -- --check`.
 4. The target file in full, every file it links to and any sibling RFCs
@@ -45,12 +52,19 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 
 ## Authoring RFCs
 
-1. **Template and metadata.** Start new RFCs from
-   [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) and keep every section.
-   Use the assigned RFC number or reserve the next free number in
+1. **Template, metadata and lean supplements.** Start new RFCs from
+   [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) (or the
+   [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template)
+   for per-hook RFCs `0024`–`0035`) and keep every section. Use the assigned RFC
+   number or reserve the next free number in
    [rfcs/README.md](../../rfcs/README.md).
    Record amendments in a concise version list with date, mission and summary,
-   leaving earlier entries as written.
+   keeping only the latest three `Versions:` entries inline (`D8326-004`). Place
+   older history and bulky non-normative material (`diagrams`, `examples`,
+   `reference`, `rollout`, `history`) in
+   `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` with permanent H2 IDs
+   (`FIG-`, `EX-`, `REF-<NNNN>-<NN>`) cited from the owning RFC (`D8326-003`,
+   `D8326-004`).
 2. **EARS requirements and tags.** State each requirement as one testable
    sentence in an [RFC-0000](../../rfcs/0000-rfc-process.md#requirements)
    EARS pattern, tagged `[example]` or `[property]`, with `[environment]`
@@ -103,16 +117,18 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    the file's purpose in its opening paragraph and follow the Markdown
    standards in [doc-reviewer.md](doc-reviewer.md) (80-character prose wrap,
    fenced code languages, blank lines around blocks).
-3. **Paired updates and always-loaded budgets.** Keep `docs/decisions.md`
+3. **Paired updates and context budgets.** Keep `docs/decisions.md`
    append-only (`D<sid4>-<nnn>`, D7141-051) and update
    `docs/design-principles.md` in the same change (D7141-050). Keep
    always-loaded files to one latest version entry (`REQ-HRN-265`), move
    superseded principle entries verbatim to the top of
-   `docs/design-principles-history.md`, stay within the 36,000-character
-   always-loaded target (`REQ-HRN-289`) or follow the documented over-budget
-   action (D40ff-005), and update derived files (such as
-   `.cursor/rules/design-principles.mdc` per `REQ-HRN-027`) in the same pull
-   request.
+   `docs/design-principles-history.md`, apply `D2432-003`
+   selection-before-measurement planning while keeping RFCs lean within
+   `REQ-HRN-254` profile budgets
+   (`D8326-003`: 600,000 characters for `rfc-writer`, 360,000 for `code-agent`),
+   and regenerate derived files across `.claude/`, `.cursor/`, `.agents/` and
+   `.codex/` via `npm run agents:sync` (`REQ-HRN-006`, `REQ-HRN-027`,
+   `REQ-HRN-268`).
 4. **Public repository hygiene (P11).** Use synthetic examples only, keep
    other personal addresses out of tracked files (`info@nobul.tech` for
    project contact and agent commits; `jose@nobul.tech` permitted per

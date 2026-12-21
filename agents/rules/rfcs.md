@@ -7,7 +7,7 @@ rfcs:
   - "rfcs/0000-rfc-process.md"
   - "rfcs/0008-repository-build-release.md#Traceability"
   - "rfcs/0005-agent-harness.md#RFC summary"
-decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D2432-002"]
+decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D2432-002", "D8326-003", "D8326-004", "D8326-005"]
 principles: ["P12", "P17", "P19", "P20"]
 read-first:
   - "rfcs/0000-rfc-process.md"
@@ -55,7 +55,11 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 Use [RFC-0000](../../rfcs/0000-rfc-process.md#design) for full and partial
 replacements (`D2432-001`, `D2432-002`) and
 [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability) for
-`npm run trace` and `npm run trace -- --check` (`REQ-BLD-037` to `042`).
+`npm run trace` and `npm run trace -- --check` (`REQ-BLD-037` to `042`). Keep
+RFCs lean within the `REQ-HRN-254` budgets (`600,000` for `rfc-writer`,
+`360,000` for `code-agent`, `D8326-003`), placing bulky reference material in
+`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`, `RFC-0036`,
+`D8326-005`).
 
 - `RFC-1` (`review`): Allocate a fresh ID for any changed Accepted requirement
   and start the old requirement cell with `Superseded by` followed by

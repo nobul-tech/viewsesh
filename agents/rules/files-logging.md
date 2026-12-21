@@ -7,7 +7,7 @@ paths:
 rfcs:
   - "rfcs/0013-application-files-and-logging.md"
   - "rfcs/0001-architecture.md#Security"
-decisions: [D7141-024, D7141-029, D7141-127, D7141-128, D7141-129, D7141-130, D7141-131, D7141-132, D7141-133, D7141-134, D7141-135, D7141-146, D7141-154]
+decisions: [D7141-024, D7141-029, D7141-127, D7141-128, D7141-129, D7141-130, D7141-131, D7141-132, D7141-133, D7141-134, D7141-135, D7141-146, D7141-154, D8326-002]
 principles: [P4, P9, P10, P11]
 read-first: []
 invariants:
@@ -47,8 +47,10 @@ to `REQ-PTH-037`, `REQ-LOG-001` to `REQ-LOG-041`, `REQ-SEC-500` to
   `%LOCALAPPDATA%\nobul\viewsesh`, Linux on XDG roles, and dev or test
   builds in `viewsesh-dev` (`LOG-4`, D7141-127, D7141-128).
 - Keep all product logs in UTF-8 JSON Lines inside the library `logs/`
-  directory or the `state` role `logs/`, with zero record content and
-  plain SHA-256 path hashes (`LOG-1`, `LOG-2`, D7141-131, D7141-134).
+  directory or the `state` role `logs/`, with zero record content, plain
+  SHA-256 path hashes, and strictly the seven aggregate/status attributes on
+  `search.completed` (`LOG-1`, `LOG-2`, `RFC-0012 REQ-SEC-474`, `D7141-131`,
+  `D7141-134`, `D8326-002`).
 - Route all first-party logging through the core logger (`LOG-3`) and
   enforce the 16 MiB file cap, 128 MiB directory cap, and 30-day pruning
   with `log.pruned` records (`LOG-7`, D7141-129).

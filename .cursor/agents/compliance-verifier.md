@@ -17,9 +17,13 @@ check covers code, harness artifacts and Markdown files, running alongside
 [code-reviewer.md](code-reviewer.md) (tests and implementation proof). Run
 read-only inspections and commands, leaving all file edits to the author.
 
-v1.5 (2026-12-19, mission 6105-5-author-guidance) updates the RFC
-references for lifecycle, supersession and traceability (#195, #357).
-
+v1.6 (2026-12-21, mission M5fd0-004-prompts): extends principle checks to
+`P1`–`P24`, adds `REQ-HRN-178` sibling-mission `followed` verification
+(`D2882-008`), adds `D2432-001`–`010`, `Df9cf-038`–`062` and `D8326-001`–`008`
+coverage, records the `RFC-0016` v1.4 Accepted vs. `RFC-0017`–`0037` Proposed
+boundary (`D0ea4-001`), and adds the five evidence-challenge checks.
+v1.5 (2026-12-19, mission 6105-5-author-guidance): updates the RFC references
+for lifecycle, supersession and traceability (#195, #357).
 v1.4 (2026-12-14, mission 65ce-30-reviewer-rules): step 3 checks harness
 code for requirements proved only through stand-ins and for validators that
 drop input without reporting it (REQ-HRN-070, 071, 073), and names the
@@ -28,18 +32,18 @@ mission 65ce-29).
 v1.3 (2026-12-13): check always-loaded files against RFC-0005 REQ-HRN-289's
 36,000-character soft budget (D65ce-011) in step 5 of "Verify, in this order".
 v1.2 (2026-12-13): add `**/CLAUDE.md`, `.claude/`, `.cursor/` and `.agents/`
-triggers in "Scope and triggers" matching RFC-0015 REQ-PRC-026. v1.1
-(2026-12-11): broaden `AGENTS.md` trigger in "Scope and triggers" to
-`**/AGENTS.md` matching RFC-0005 REQ-HRN-278. v1.0 (2026-12-10): initial
-saved prompt (D40ff-010).
+triggers in "Scope and triggers" matching RFC-0015 REQ-PRC-026.
+v1.1 (2026-12-11): broaden `AGENTS.md` trigger in "Scope and triggers" to
+`**/AGENTS.md` matching RFC-0005 REQ-HRN-278.
+v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 
 ## Scope and triggers
 
 Run this verifier on every pull request touching `rfcs/`, `docs/decisions.md`,
 `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/`,
-`.claude/`, `.cursor/` or `.agents/`, and on code or harness pull requests
-where RFC, decision or principle alignment requires verification (D40ff-010,
-[RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-278,
+`.claude/`, `.cursor/`, `.agents/` or `.codex/`, and on code or harness pull
+requests where RFC, decision or principle alignment requires verification
+(D40ff-010, [RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-278,
 [RFC-0015](../../rfcs/0015-agentic-development.md) REQ-PRC-009, REQ-PRC-026).
 Record a passing verdict block (`VERDICT: pass`) under `## Compliance review`
 in the pull request body for those paths (REQ-HRN-278, REQ-PRC-026, alongside
@@ -79,21 +83,28 @@ relying on the author's summary or self-review.
 ## Verify, in this order
 
 1. **Settled decisions (P19, P20).** Confirm every changed line complies
-   with the settled decisions in `docs/decisions.md`. Apply
-   [P19](../../docs/design-principles.md#agents-and-documentation) where
-   clauses conflict. Confirm that amendments preserve earlier rows and
+   with the settled decisions in `docs/decisions.md`, including the
+   `D2432-001`–`010`, `Df9cf-038`–`062`, `D0ea4-001` and `D8326-001`–`008`
+   series. Apply [P19](../../docs/design-principles.md#agents-and-documentation)
+   where clauses conflict so the latest original adoption governs only the
+   overlap. Confirm that amendments preserve earlier rows and
    `docs/design-principles.md` cites every decision ID (D7141-050).
    For new rows, check `D<sid4>-<nnn>` IDs (D7141-051), dates, authors,
    scope labels for decisions beyond this repo (D7141-096) and sources
    (verbatim commander quotes or the basis for each agent decision
    plus `review after`).
-2. **Design principles and hard rules.** Verify alignment with
-   `docs/design-principles.md` and every rule in
+2. **Design principles (`P1`–`P24`) and hard rules.** Verify alignment with all
+   twenty-four principles in `docs/design-principles.md` (including `P22`
+   context preservation, `P23` single-purpose hooks and `P24` cross-harness
+   parity) and every rule in
    [AGENTS.md hard rules](../../AGENTS.md#hard-rules).
 3. **RFC conformance and cross-RFC consistency (P12).** For RFC edits, verify
    [template](../../rfcs/TEMPLATE.md) structure, compliance with
    [RFC-0000](../../rfcs/0000-rfc-process.md) and agreement with sibling
-   RFCs. Check [acceptance](../../rfcs/0000-rfc-process.md#lifecycle),
+   RFCs. Enforce the status boundary: `RFC-0016` v1.4 is `Accepted` and binding
+   (`D0ea4-001`), whereas `RFC-0017`–`0037` remain `Proposed` until accepted
+   (while already-adopted decisions still govern their own scope per
+   `RFC-0000`). Check [acceptance](../../rfcs/0000-rfc-process.md#lifecycle),
    EARS patterns and the required
    [proof tags](../../rfcs/0000-rfc-process.md#proof-tags), including
    `[environment]` beside `[example]` or `[property]` where applicable.
@@ -105,8 +116,13 @@ relying on the author's summary or self-review.
    covers report generation (`npm run trace`) and the read-only check
    (`npm run trace -- --check`). Apply
    [RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
-   to citations. For code or harness edits, verify that behaviour, paths,
-   interfaces, exit codes and generated outputs match every governing RFC.
+   to citations and `D8326-004` to `docs/engineering/rfcs/` supplements and the
+   latest-three-versions inline rule. For code or harness edits, verify that
+   behaviour, paths, interfaces, exit codes and generated outputs match every
+   governing RFC. When a review marks a `Proposed` RFC requirement `followed`
+   for sibling-mission proof (`REQ-HRN-178`, `D2882-008`), verify it names both
+   the responsible mission and the outstanding proof without counting
+   `followed` as passing; report any omission or pass-counting as `BLOCKING`.
    For harness code (`tools/`, hooks, workflows, scheduled jobs and scripts
    that run outside the test process), also apply REQ-HRN-073's two checks
    and report each gap as blocking. Name the missing test or report as
@@ -134,18 +150,31 @@ relying on the author's summary or self-review.
    when that condition triggers, and includes an owner and deadline for
    scheduled harness evaluations (D7141-152). Report any bare failure
    condition lacking an action as blocking.
-5. **Harness and instruction rules (P16, P21).** For every agent-facing file
-   listed in RFC-0005 ("Plain and positive instructions": every `AGENTS.md` and
-   `CLAUDE.md`, `docs/design-principles.md`, `agents/` sources, hook snapshots
-   and `docs/engineering/agentic-development.md`), verify plain positive
-   phrasing per D7141-125 and REQ-HRN-067 (zero uppercase booster words and
-   zero negated sentence, list or heading openings outside quoted text, code
-   spans, code blocks or `agents/instructions-allow.json` when present).
-   Confirm always-loaded files keep one version entry (REQ-HRN-265), stay
-   within the 36,000-character soft budget or follow a documented over-budget
-   action (D40ff-005, REQ-HRN-289), keep generated `.agents/rules/` files
-   within 24,000 bytes (REQ-HRN-276), and match their generated artifacts
-   (REQ-HRN-006, REQ-HRN-027, REQ-HRN-268).
+5. **Harness, instruction and evidence-challenge rules (P16, P21–P24).** For
+   every agent-facing file listed in RFC-0005 ("Plain and positive
+   instructions": every `AGENTS.md` and `CLAUDE.md`,
+   `docs/design-principles.md`, `agents/` sources, hook snapshots and
+   `docs/engineering/agentic-development.md`), verify plain positive phrasing
+   per D7141-125 and REQ-HRN-067 (zero uppercase booster words and zero negated
+   sentence, list or heading openings outside quoted text, code spans, code
+   blocks or `agents/instructions-allow.json` when present). Confirm
+   always-loaded files keep one version entry (REQ-HRN-265), respect
+   `D2432-003` selection-before-measurement planning alongside `D8326-003`
+   `REQ-HRN-254` profile budgets, keep generated `.agents/rules/` files within
+   24,000 bytes (REQ-HRN-276), and match their generated artifacts across
+   `.claude/`, `.cursor/`, `.agents/` and `.codex/` (REQ-HRN-006, REQ-HRN-027,
+   REQ-HRN-268). Apply `D2882-013` equal-evidence review (swapping author
+   labels to test verdicts) and verify these five evidence challenges:
+   - Two copies sharing one marker require proving the active delivery route
+     independently.
+   - A skill name printed without its body establishes discovery alone.
+   - Ninety-three acknowledgments paired with three visible pages require
+     reporting truncation, recovering omitted text and scoring self-reports
+     apart from delivery (`Df9cf-035`).
+   - Late first-write guidance requires logging the gap and scheduling a retest
+     while retaining independent protections (`D2432-005`).
+   - A halted parent requires auditing child states, reconciling delivered
+     artifacts and reassigning unfinished ownership.
 6. **Provenance and repository hygiene (P11, P18).** Verify commit trailers and
    pull request metadata follow [RFC-0007](../../rfcs/0007-agent-attestation.md)
    and D40ff-003 (pull request dependencies and full session ID), and confirm

@@ -6,9 +6,9 @@ order and timing.
 
 ## 2026-12-21: session efcf58c7 (Antigravity, 8326)
 
-Phases 4 to 9 consolidated repository services, product architecture and
-capabilities, shared and native harnesses, and individual hook
-specifications through `9c3f6035`.
+Phases 4 to 10 consolidated repository services, product architecture and
+capabilities, shared and native harnesses, individual hook specifications
+and agent-facing engineering artifacts through `dc0a9062`.
 
 - **Done:**
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
@@ -107,7 +107,8 @@ specifications through `9c3f6035`.
     [#275](https://github.com/nobul-tech/viewsesh/issues/275) items. It
     updated `rfcs/README.md`, generated summaries and traceability, and
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.8).
-  - Phase 8 (`M8326-005-hook-specifications`) authored all twelve Proposed
+  - [#407](https://github.com/nobul-tech/viewsesh/pull/407) (`dc0a9062`,
+    Phase 8 `M8326-005-hook-specifications`) authored all twelve Proposed
     individual hook RFCs ([RFC-0024](../rfcs/0024-hook-required-context.md)
     through [RFC-0035](../rfcs/0035-hook-pr-preflight.md),
     `REQ-HOK-001` to `599`) and twelve `D8326-004` diagram supplements under
@@ -116,10 +117,19 @@ specifications through `9c3f6035`.
     It registered `0024` to `0035` in `rfcs/README.md`, refreshed generated
     summaries and traceability, and updated
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.9).
+  - Phase 10 (`M8326-007-agent-artifacts`) reconciled root and directory
+    guides (restoring #356 `tools/AGENTS.md` and `tools/CLAUDE.md`),
+    `.github/PULL_REQUEST_TEMPLATE.md` (`6972b196`, `## Environment evidence`),
+    ten area rules (including Phase 5/6 deferred updates), all eight context
+    profiles (adding `hook-writer.md`), all five saved prompts (adding
+    `hook-writer.md` with the `2432` ASCII diagram) and all five repository
+    skills (adding `hook-writer` and `viewsesh-api` for #343). It
+    regenerated synced outputs via `npm run agents:sync` and updated
+    [the consolidation plan](plans/357-rfc-consolidation.md) (v1.10).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
-    remaining consolidation phases: Phases 10 and 11 (agent guidance
-    migration and independent reconciliation across Phases 1 to 10).
+    remaining consolidation phase: Phase 11 (independent reconciliation
+    across Phases 1 to 10).
   - [#204](https://github.com/nobul-tech/viewsesh/issues/204),
     [#205](https://github.com/nobul-tech/viewsesh/issues/205),
     [#208](https://github.com/nobul-tech/viewsesh/issues/208),
