@@ -13,6 +13,10 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.58 (2026-12-19, mission 560b-4-engineering-delivery) records
+RFC-0016 acceptance in P12 and updates P18. See
+[version history](design-principles-history.md) through v1.57.
+
 v1.57 (2026-12-19, mission 6105-6-canonical-links) adds source links (#357).
 See [version history](design-principles-history.md) through v1.56.
 

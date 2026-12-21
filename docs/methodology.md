@@ -4,6 +4,19 @@ How viewsesh acquires, preserves, verifies and presents AI-agent
 transcripts, written so an examiner or expert can describe and reproduce it.
 Not legal advice.
 
+v0.15 (2026-12-21, mission Mcdf7-005-consolidate-methodology): records the
+macOS metadata skip under "Acquisition record" (#230; RFC-0003 REQ-ING-039,
+040; D65ce-036, 037), per-adapter stored-record version bumps including
+pre-release changes and the #167 `0.1.0` producer ambiguity under "Builds
+that change between acquisitions" (#252; Df9cf-049), non-blocking secret
+reporting (D7141-043) and v0.1 append-only evidence retention separate from
+30-day product-log pruning (D7141-129) and v0.2 deletion (D7141-114, #367),
+a "Current implementation and validation status" section separating
+implemented capabilities from specification-ahead-of-code items at `29400c66`
+(P8, D2882-019), and the offline-first v0.2 trusted-timestamp note in
+"Planned additions" (#362; D7141-011, 024, 061). Doc review
+Mcdf7-007-docrev-methodology: cites REQ-ING-041 (superseding REQ-ING-021 in
+RFC-0003 v1.8) and aligns the status table separator.
 v0.14 (2026-12-13, mission 717a-35-core-session-exports): adds the
 `min-max-parsed-ts` row to "Derived values and their methods" (RFC-0009
 REQ-EXP-209, 219) with its first export test. Doc review 0f91-5-doc-review:
@@ -94,6 +107,15 @@ custodian, viewsesh version and build hash. The full lists are RFC-0002's
 `acquisition` and `occurrence` row forms; the end time is that of the
 ingest's outcome entry in the custody log.
 
+macOS folder metadata (`.DS_Store`) and AppleDouble (`._*`) files are
+recorded from their directory entry only, as skipped with reason
+`os-metadata`: viewsesh never opens, hashes or stores them
+([RFC-0003](../rfcs/0003-ingest-adapters.md) REQ-ING-039, 040; D65ce-036,
+D65ce-037).
+
+Ingest scans stored text for secret-like strings and reports counts without
+blocking or delaying commit (D7141-043; RFC-0002 REQ-PRV-012, 056, 057).
+
 Every acquisition and custody time comes from the clock of the machine
 that recorded it, which viewsesh does not verify. Builds are not yet
 reproducible: the build hash names the commit a build was made from, and
@@ -122,12 +144,27 @@ acquisitions made by several builds:
   logging each step with the library's content root before and after; no
   step changes a row hash (RFC-0002 REQ-STO-026, 043 to 045, REQ-PRV-037,
   091).
-- A newer adapter re-parses stored sources only when the user asks. Its
-  records, a new parse, sit beside the older ones, which are never
-  replaced; the reparse is logged with each session's content root before
-  and after, so a root recorded before an update still verifies
-  (RFC-0002, "Adapter upgrades"). Every view, search, export and content
-  root uses each version's newest parse (REQ-PRV-043).
+- Each adapter bumps its version when, and only when, identical input
+  produces different stored records (membership, order, locators or fields),
+  including before release (Df9cf-049; RFC-0003 REQ-ING-041); parser-only
+  changes that leave stored records unchanged keep the same version
+  (D65ce-077). Pre-release PR #167 changed stored records in `cursor-cli`
+  and `antigravity` while keeping version `0.1.0`, so version `0.1.0` alone
+  does not distinguish those two historical producers; under D8326-001
+  (#252), `antigravity` adopts corrective version `0.1.1`, `cursor-cli`
+  stays at `0.1.1` until #233 and #234 land, and `viewsesh verify` reports
+  ambiguous producer provenance for historical `0.1.0` parses of
+  `cursor-cli` and `antigravity` while reparse stays user-controlled
+  (implementation and proof remain open under #252 and #378).
+- A newer adapter re-parses stored sources only when the user asks, never
+  automatically on startup, update or repeat acquisition (REQ-PRV-063). Its
+  records, a new parse, sit beside the older ones, which stay preserved; the
+  reparse is logged with each session's content root before and after, so a
+  root recorded before an update still verifies (RFC-0002, "Adapter
+  upgrades"). Every view, search, export and content root uses each version's
+  newest parse (REQ-PRV-043), while verification checks older parses by their
+  hashes and roots when an earlier adapter version is no longer carried
+  (REQ-PRV-035, 081).
 - A lab that must keep one version for a matter turns updates off
   (RFC-0010 REQ-UPD-003, 004).
 
@@ -152,9 +189,12 @@ misses (RFC-0013, "Location checks").
   typed events (counts, hashes, codes), with no record text and paths
   only as plain SHA-256 hashes, which anyone who guesses a path can match
   (D7141-134). Each log file and each log directory is capped, and files
-  older than 30 days are deleted, each deletion logged (D7141-129). The
-  custody log in `viewsesh.db` is the record of what happened to the
-  evidence; a product log helps diagnose a failure.
+  older than 30 days are deleted, each deletion logged (D7141-129). That
+  30-day pruning applies only to product logs: in v0.1, stored evidence and
+  custody records in `viewsesh.db` remain append-only (REQ-STO-016),
+  separate from product-log pruning and from v0.2 user-controlled content
+  deletion (D7141-114, #367). The custody log in `viewsesh.db` is the record
+  of what happened to the evidence; a product log helps diagnose a failure.
 - **Copying a library.** A backup or file copy taken while viewsesh runs
   can hold `viewsesh.db` and its write-ahead log from different moments
   and then may not open
@@ -323,6 +363,32 @@ list is fixed here rather than taken from one.
 - Keyword search folds case by Unicode 6.1, stems English only, and does
   not split Chinese, Japanese or Thai runs into words (RFC-0012).
 
+## Current implementation and validation status
+
+This document describes the v0.1 methodology design alongside its current
+implementation state at revision `29400c66` (P8, D2882-019). Specification,
+implementation, test existence, test execution, proof and operational
+verification are tracked separately: all 15 core ingest, storage, provenance,
+file-path and logging features remain `failing` in
+[features.json](features.json) pending complete property, cross-OS and
+operational verification.
+
+| Capability | Status at `29400c66` | Notes |
+| ---------- | -------------------- | ----- |
+| Library store, byte-for-byte rebuild, SHA-256 hashing, custody chain and library verification (`viewsesh verify`) | Implemented (validation in progress) | `packages/core/src/store/`, `provenance/`, `packages/cli/src/commands-verify.ts`; independent vectors and cross-OS proof remain open (#377, #378, #380) |
+| Ingest router, macOS metadata skip (`os-metadata`), isolated SQLite worker and v0.1 adapters (`claude-code`, `cursor-cli`, `antigravity`, `codex`) | Implemented (validation in progress) | `packages/core/src/ingest/`, `adapters/`; SQLite edge cases (#234), D8326-001 implementation (#252) and cross-OS conformance (#378) remain open |
+| Core keyword and local semantic search (`search-exact-v1`, `search-variants-v1`, `search-spelling-v1`, `search-near-spelling-v1`, `search-filter-v1`, `search-semantic-v1`, `search-fusion-rrf-v1`, `search-collapse-v1`) | Implemented (validation in progress) | `packages/core/src/search/`; supersedes the v0.10 note for core search; CLI `index`/`--reindex` and bundled-model verification remain open (#379) |
+| Text and content renderers (`json-unescape`, `code-point-marker`, `invalid-byte-marker`, `markdown`, `html-as-text`, `link-inert`, `tab-stop`, `sgr-style`, `json-indent`) and HTML, Markdown (`markdown-export-v1`, `min-max-parsed-ts`) and JSON session exports | Implemented (validation in progress) | `packages/core/src/export/`, `apps/desktop/src/renderer/`; generated round-trip and end-to-end checks remain open (#205, #380) |
+| Structured product logging (`ProductLogger`, caps, 30-day pruning, pseudonymous path hashes) and OS path resolution / synced-location checks | Implemented (validation in progress) | `packages/core/src/logging/`, `paths/`, `packages/cli/src/location.ts`; platform ACLs, crash wiring and property tests remain open (#250, #381) |
+| Full OS occurrence metadata (`fsType`, `ctime`, `btime`, `atime`, `xattrs`, start/copy/end hashes, live-growth retries) | Partial (schema only) | Columns exist in `viewsesh.db`, while ingest currently records size, one file hash and attempt count (`F-PRV-001`) |
+| Derived-data OS backup and indexer exclusions | Partial (`index/CACHEDIR.TAG` only) | `search/index.ts` writes `index/CACHEDIR.TAG`; `work/CACHEDIR.TAG` and macOS/Windows exclusion markers are not yet implemented (#381) |
+| User-requested `reparse`, newest-parse selection and older-parse "not re-derived" verification | Specification ahead of code | Tables exist in `viewsesh.db`; core reparse API, CLI command and verification support are unimplemented (`F-PRV-041`, #377, #378) |
+| `viewsesh handover` (`VACUUM INTO` logical copy) | Specification ahead of code | Not yet implemented in core or CLI (`REQ-PRV-036`, #377, #380) |
+| `viewsesh verify <export>`, `verify --session` and Markdown re-render check | Specification ahead of code | `verify` checks libraries only; export and session verification are unimplemented (`REQ-EXP-224`, #377, #380) |
+| PDF export and `pdf-line-continuation` | Specification ahead of code | Label is registered for `REQ-UI-103`, while PDF export and line continuation are not yet implemented (`F-EXP-001`) |
+| `search-more-like-this-v1` | Specification ahead of code | Method ID is registered for `REQ-UI-103`, while no more-like-this query path exists in `packages/core/src/search/` |
+| `npm run test:corpus` real-corpus tier and fused release-binary forensic smoke suite | Specification ahead of code | `test:corpus` command (`F-SEC-156`, #381) and release-binary smoke suite (#214, #377) remain unimplemented |
+
 ## Planned additions
 
 | Topic | Where |
@@ -330,6 +396,6 @@ list is fixed here rather than taken from one.
 | Data model, dedup rules and their proofs | RFC-0002 |
 | Time zones and clock sources | RFC-0002 |
 | Bates numbering, export formats and the `page-text-v1` method | RFC-0006 |
-| Trusted timestamps (RFC 3161) | v0.2 RFC (D7141-011) |
+| Trusted timestamps (RFC 3161) | v0.2 RFC (#362): offline-first interface compatible with RFC-0002; offline manifest verification stays intact, and any new network access requires its own decision (D7141-011, D7141-024, D7141-061) |
 | Non-destructive redaction | v0.2 RFC (D7141-013) |
 | Applicable standards and how viewsesh meets them | v1.0 of this document, from mission 7141-10 |

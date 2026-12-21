@@ -1670,7 +1670,7 @@
         "REQ-ING-037",
         "REQ-ING-038",
         "REQ-ING-002",
-        "REQ-ING-021",
+        "REQ-ING-041",
         "REQ-ING-003",
         "REQ-ING-004",
         "REQ-ING-022",
@@ -1688,7 +1688,7 @@
         "packages/core/test/ingest-record-properties.test.ts",
         "packages/core/test/router.test.ts"
       ],
-      "note": "For v0.1, add the REQ-ING-003 claim property and compare stored outputs per adapter version across systems and runtimes for REQ-ING-002 and REQ-ING-021. The unreleased record changes in #167 and the Cursor timestamp fix in #193 need separate treatment (#252, #378)."
+      "note": "PR #209 delivered the initial adapter conformance runner and property checks. RFC-0003 v1.8 supersedes REQ-ING-021 with REQ-ING-041 (Df9cf-049, A1831), and D8326-001 adopts antigravity 0.1.1, retains cursor-cli 0.1.1 until #233/#234, and has verify report ambiguous 0.1.0 producer provenance while reparse stays user-controlled. For v0.1, add the REQ-ING-003 claim property, implement D8326-001 (#252), and compare reopened stored outputs per adapter version across systems and runtimes for REQ-ING-002 and REQ-ING-041 (A1836, #378)."
     },
     {
       "id": "F-ING-006",

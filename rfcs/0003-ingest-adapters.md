@@ -8,6 +8,19 @@
 
 Versions:
 
+- v1.8 (2026-12-21, by pull request (D7141-056), mission
+  Mcdf7-003-consolidate-rfc0002-rfc0003 for M8326-002-product-architecture):
+  adds REQ-ING-041 superseding REQ-ING-021 under Df9cf-049 (A1831), applying
+  the per-adapter stored-record version-bump rule before and after release
+  with its conformance failure action (D40ff-008) while preserving D65ce-076,
+  077, 079 and #167/#193 history and recording D8326-001 (#252: `antigravity`
+  `0.1.1`, `cursor-cli` retained at `0.1.1` until #233/#234, and `verify`
+  reporting ambiguous `0.1.0` producer provenance). Documents the four
+  shared identity readings (#231) in Design "Identity" and the unified
+  escaped field-path grammar for `rawNumbers` and `uninterpretedPaths`
+  (#233) in Design "Field maps and catalogs". Updates "Test plan" and
+  "Unresolved questions" to credit #209 and retain #230, #231, #233, #234,
+  #252, and #378 proof gaps.
 - v1.7 (2026-12-13, mission 65ce-25-ingest-conformance, writer
   65ce-25-3-os-metadata-skip; by pull request, D7141-056): follows
   D65ce-036 and D65ce-037 (the commander, 2026-12-13; recorded by mission
@@ -135,7 +148,8 @@ The format research shapes the design:
 | REQ-ING-037 | Each field catalog shall give every field exactly one render role (`message-text`, `tool-name`, `tool-arguments`, `command-line`, `tool-result`, `command-output` or `other`; Design, "Field maps and catalogs"), `other` where the adapter states none; RFC-0001 "Content rendering" shows an `other` field as one code block. [example] |
 | REQ-ING-038 | Where an adapter states a field's tab width, its field catalog shall give that width in columns; a field without one has the default of 8 columns (RFC-0001 REQ-UI-095). [example] |
 | REQ-ING-002 | For the same input bytes, an adapter shall produce byte-identical records at the same adapter version on every OS and runtime. [example] |
-| REQ-ING-021 | When a change to an adapter changes a record it produces, the adapter shall take a new adapter version (RFC-0002, "Adapter upgrades"). [example] |
+| REQ-ING-021 | Superseded by REQ-ING-041 (v1.8). When a change to an adapter changes a record it produces, the adapter shall take a new adapter version (RFC-0002, "Adapter upgrades"). [example] |
+| REQ-ING-041 | Even before release, a change to an adapter shall take a new adapter version if and only if identical input produces different stored records (including membership, order, locators, or fields); if the golden-output conformance test detects different stored records under an unchanged version, it shall fail and direct the author to bump the affected adapter version and verify the reopened library (Df9cf-049, D40ff-008; RFC-0002, "Adapter upgrades"). [example] |
 | REQ-ING-003 | Ingest shall decide whether a directory entry is claimed, by which adapter and as what (transcript candidate, source set, preserved file or sidecar), from the entry's path (relative to the chosen root for claim rules, and as RFC-0002, "Credential list", matches paths for that list), its name and its type only (Design, "Claim rules"), never from its content. [property] |
 | REQ-ING-004 | The JSON Lines router shall test the first 64 lines of each file it receives, in order, against the content signatures (Design, "Content signatures") and give the file to the adapter whose signature the first matching line satisfies. [example] |
 | REQ-ING-022 | If a line the router tests is over the parse limit (REQ-SEC-055), then the router shall count it toward the 64 lines and not parse it. [example] |
@@ -260,6 +274,24 @@ Later adapters:
   section 9), and readers for Entire checkpoints and Git AI notes
   ([7141-12](../docs/research/7141-12-critic-gaps.md) row 13).
 
+### Adapter versioning
+
+Under REQ-ING-041 (Df9cf-049), each adapter takes a new version before or
+after release if and only if identical input produces different stored
+records (membership, order, locators, or fields), checked by reopening
+synthetic libraries. Parser-only changes that preserve stored records (such
+as exact parsed numbers in `rawNumbers`, D65ce-076, and keeping the final
+member of a repeated JSON key, D65ce-079) require no bump. Historically,
+PR #167 altered SQLite stored rows and locators in `cursor-cli` and
+`antigravity` while keeping `0.1.0` under D65ce-078 (rationale now
+superseded), whereas PR #193 moved `cursor-cli` to `0.1.1` for its top-level
+timestamp fix and left `claude-code` at `0.1.0` (D65ce-077). Under D8326-001
+(#252), `antigravity` takes corrective version `0.1.1`, `cursor-cli` remains
+at `0.1.1` until #233 and #234 land, and `viewsesh verify` flags historical
+`0.1.0` parses of `cursor-cli` and `antigravity` as ambiguous producer
+provenance while reparse remains user-controlled (see RFC-0002, "Adapter
+upgrades"; implementation and proof remain tracked under #252 and #378).
+
 ### Claim rules
 
 Patterns match the path relative to the chosen root: `**/` is any number of
@@ -356,6 +388,18 @@ and `transcript_full.jsonl` share line 1 and differ only in how tool
 arguments are typed (7141-17 section 6.3), so they are two divergent
 versions of one transcript.
 
+Four shared identity readings currently align the adapters and conformance
+oracle (tracked for formal requirement rows and a committed generator-made
+CR-only line fixture under #231):
+
+- An empty `sessionId`, `agentId`, or Codex `payload.id` names no value.
+- Codex identity comes from the first `session-meta` record whose
+  `payload.id` is non-empty.
+- `cursor-cli` reads the 1.x `meta` row `'0'` as hex after trimming
+  surrounding whitespace.
+- A SQLite source set holding both the 1.x and 2.x required tables reads as
+  1.x.
+
 ### Links
 
 All links are derived values (RFC-0001, "Session view rendering").
@@ -390,6 +434,15 @@ adapters, its `fieldmap.json`.
   recorded as a fact with none of its text, D7141-053) or `inferred`. A
   dev-only script refreshes the `descriptor` names; nothing is extracted at
   runtime.
+- **Escaped field-path grammar (#233):** Both `rawNumbers` and
+  `uninterpretedPaths` share one field-path grammar: escape literal `\`, `.`,
+  `[`, and `]` inside object key segments with a leading `\` (`\\`, `\.`,
+  `\[`, `\]`), omit a leading dot on top-level keys, separate nested object
+  keys with `.`, and index array elements as `[i]`. Today `rawNumbers` uses
+  this escaped grammar while `uninterpretedPaths` still filters on unescaped
+  first segments; moving `uninterpretedPaths` and span-path filters onto this
+  grammar under #233 changes stored `uninterpreted` offsets and therefore
+  bumps each affected adapter version under REQ-ING-041.
 
 ### Time
 
@@ -471,7 +524,7 @@ find them (REQ-SEC-108).
 | --- | --- |
 | Conformance suite over [`fixtures/synthetic/`](../fixtures/synthetic/README.md): each case `<harness>/<case>/` holds its `input/` and a `case.json` naming the requirements it proves, and is listed in `MANIFEST.json`; the expected records (JSON Lines) and manifest replace the `case.json` placeholder once the adapter exists; one runner per adapter | REQ-ING-006, 007, 011, 012 |
 | Property tests over generated inputs: generated paths, names and types get the same claim whatever their bytes, and a spy shows no content read; generated JSON Lines files and SQLite sets (some tables `WITHOUT ROWID`) give one record per line or row, none merged, reordered or dropped, a set's records in table-name then rowid or primary-key order; generated JSON numbers and type-ambiguous strings (`"true"`, `"1"`, `"null"`) keep their source text and type; generated `sessionId` and `agentId` multisets, ties included, give the most-named value, the smallest in byte order on a tie | REQ-ING-003, 006, 008, 011, 013, 026, 028 |
-| Golden outputs stored per adapter version: a changed output under an unchanged version fails; the suite runs on the three-OS matrix under Node and Electron | REQ-ING-002, 021 |
+| Golden outputs stored per adapter version: independently reopened synthetic libraries compare stored membership, order, locators, and fields across #167, #193, unchanged parser-only controls, and pre-release versions; a changed stored output under an unchanged version fails and directs a version bump; the suite runs on the three-OS matrix under Node and Electron (A1836) | REQ-ING-002, 041 |
 | Declarations: each adapter's data validates against one schema; every research-catalog path is in its catalog; every field carries one search role and one render role, `other` where the adapter states none; a field with a stated tab width keeps it and every other field has 8; every catalog marks its key and credential fields and its personal-data fields | REQ-ING-001, 037, 038, REQ-SEC-102, 108 |
 | `router/claim-patterns`: every claim pattern and credential name, `unified-install-secret` included, near misses (`store.db.bak`, `x.pb.tmp`, a database in a nested `conversations/` folder, and `conversations/store.db`, which two source-set rows match and the first in table order claims), credential names with a leading dot, in upper case and inside claimed directories, a credential name that a claim rule also matches (`.env.x.jsonl`), left unclaimed and, on opt-in, stored as bytes with no records and a `no-identity` observation, and a sidecar `journal.jsonl`; a spy asserts that no entry is opened before its claim is decided; `backup/.gemini/config/config.json` is excluded, since credential paths match as suffixes (RFC-0002, "Credential list") | REQ-ING-003, 015, REQ-SEC-101, 106, 107 |
 | `router/os-metadata` (built at test time): `.DS_Store` and `._*` files at the root and nested, among them `._s.jsonl`, `conversations/._c.db`, `conversations/._c.pb`, `subagents/._a.meta.json` and `keys/._k.pem`, which a claim rule or the credential list would otherwise match, ingested with credential opt-in; a spy shows none opened, and each is an occurrence `skipped` with reason `os-metadata`, as returned and as stored; `ingestFile` on `._s.jsonl` opens nothing; `x._y.jsonl`, `a.DS_Store.jsonl` and `._d/inner.jsonl` are still claimed | REQ-ING-039, 040 |
@@ -489,6 +542,26 @@ find them (REQ-SEC-108).
 | Static rule: adapter modules import no file-system, network, process or worker API and no `createDecipheriv`; a spy over a full ingest shows no adapter opening a path, starting a process or opening a connection | REQ-SEC-100, 103 to 105 |
 | `cursor-cli/meta-encryption-key`: a `meta` row with `blobEncryptionKey` is marked a key field, counted once under its field ID and never printed | REQ-SEC-102, 109 |
 | Corpus tier: every archive file routes to its adapter (the two non-Claude-Code archive files to `cursor-cli`); 966 of 966 agent CLI 1.x blobs verify; the throwaway agent CLI 2.x and `agy` sessions parse with no `unknown` record | REQ-ING-004, 017, 018 |
+
+Delivery credit and open proof gaps: issue #209 (PRs #165, #167, #169
+and #193) delivered the initial conformance runner, macOS metadata skip
+tests and property suites. Remaining counterexamples and missing proof
+stay tracked by issue:
+
+- #230: cross-OS filename/case checks and metadata-precedence alignment.
+- #231: formalizing the four shared identity readings and committing a
+  generator-made CR-only line fixture.
+- #233: migrating `uninterpretedPaths` and span-path filters onto the
+  escaped field-path grammar.
+- #234: SQLite `WITHOUT ROWID` locator position, shadowed-rowid
+  counterexample failing REQ-ING-026 and missing property-generator cases
+  for invalid UTF-8, lone CR, over-limit lines, empty files and `._` names.
+- #252: implementing D8326-001 (`antigravity` `0.1.1` bump, keeping
+  `cursor-cli` at `0.1.1`, and `verify` flagging ambiguous `0.1.0` producer
+  provenance).
+- #378: missing REQ-ING-003 claim property, REQ-ING-016 numeric
+  serialization, REQ-SEC-103 to 105 and 108 to 109 catalog/activity checks
+  and cross-OS/runtime reopened-library conformance under A1836.
 
 ## Unresolved questions
 
@@ -510,3 +583,10 @@ find them (REQ-SEC-108).
   Suggested answer: claims by shape work on any OS; verify discovery and the
   agent CLI 1.x workspace directory hash (7141-2 section 2) on one Windows
   and one Linux machine before release.
+- Four shared identity readings and CR-only fixture (#231)? Suggested answer:
+  adopt the four readings in Design "Identity" as formal rows in `REQ-ING-042`
+  to `049` and commit a generator-made CR-only line fixture.
+- Escaped field-path grammar migration (#233)? Suggested answer: move
+  `uninterpretedPaths` and span-path filters onto the escaped grammar in
+  Design "Field maps and catalogs" and bump affected adapter versions under
+  REQ-ING-041.

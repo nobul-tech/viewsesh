@@ -9,6 +9,16 @@
 
 Versions:
 
+- v1.8 (2026-12-21, mission Mcdf7-004-consolidate-rfc0001-rfc0013):
+  clarifies the logger implementation path
+  (`packages/core/src/logging/index.ts` at `29400c66`, S23) relative to
+  Terms and Event registry, records D8326-002 (#379) confirming the CLI
+  stderr warning vs aggregate-only `search.completed` product-log boundary
+  (with Phase 6 amending RFC-0012), separates product-log pruning
+  (D7141-129) from v0.1 append-only evidence retention and v0.2 deletion
+  (D7141-114, `#367`), and reconciles implemented vs open proof items across
+  platforms (`#381`, `#250`, D2882-019) under Test plan. Accepted
+  requirement IDs and obligations remain unchanged.
 - v1.7 (2026-12-19, mission 6105-4-former-amendments) links the
   consolidated RFC process and ID ranges (#195), updates related changes
   and sources, separates closed questions and fixes table spacing.
@@ -229,8 +239,10 @@ Terms:
   Electron's `userData`. The other RFCs' "user-data directory" means it.
 - **Paths module**: `packages/core/src/paths/`, the one module that knows
   where each role lives.
-- **Logger**: `packages/core/src/log/`, with the event registry
-  `packages/core/src/log/events.ts`.
+- **Logger**: specified at `packages/core/src/log/` (with registry
+  `packages/core/src/log/events.ts`); at `29400c66`, both `ProductLogger`
+  and `LOG_EVENT_REGISTRY` live in `packages/core/src/logging/index.ts`
+  (S22, S23).
 - **Writer**: a process that writes product log files: the main process,
   the core's utility process (RFC-0001, "Components") or the CLI process.
 - **Destination a user names**: an export folder, a hand-over file, a
@@ -736,10 +748,9 @@ REQ-UI-115):
 
 - **macOS**: no marker with the same name on every OS keeps Spotlight
   out of the library, and viewsesh adds no macOS-only one under
-  D7141-146 (S14).
-  Spotlight indexes the file names and sizes in Application Support; it
-  extracts no text, as neither `viewsesh.db` nor `.jsonl` has an
-  importer (spike S4).
+  D7141-146 (S14). Spotlight indexes the file names and sizes in
+  Application Support; it extracts no text, as neither `viewsesh.db` nor
+  `.jsonl` has an importer (spike S4).
 - **Windows**: no Windows backup honours `CACHEDIR.TAG`. File History and
   Windows Backup cover the user's folders, not `AppData`, so a library in
   the default place is not backed up by them; a library the user places
@@ -797,13 +808,14 @@ severity numbers are OpenTelemetry's (research 7141-69 section 4).
 
 ### Event registry
 
-`packages/core/src/log/events.ts` lists each event with its name, level,
-meaning, the process kinds that may send it, and its attributes. Each
-attribute declares its source, and no source is a record's text: a count
-or size viewsesh measured, a hash, a value from a fixed list, or a
-version of viewsesh, its library or its runtimes. A record's own fields
-(a harness version, a time in a record) never become an attribute. An
-attribute has one of these types (REQ-LOG-006):
+The event registry (`packages/core/src/log/events.ts`, implemented in
+`packages/core/src/logging/index.ts` at `29400c66`, S22, S23) lists each
+event with its name, level, meaning, the process kinds that may send it,
+and its attributes. Each attribute declares its source, and no source is a
+record's text: a count or size viewsesh measured, a hash, a value from a
+fixed list, or a version of viewsesh, its library or its runtimes. A
+record's own fields (a harness version, a time in a record) never become
+an attribute. An attribute has one of these types (REQ-LOG-006):
 
 | Type | Values |
 | --- | --- |
@@ -877,6 +889,11 @@ Each deletion is recorded in the deleting writer's current file, which is
 the next log file to be written (REQ-LOG-024). Other desktop apps cap
 their logs too (fact check fef5-2, Q9).
 
+Log pruning under D7141-129 (30-day age limit and 128 MiB directory cap)
+applies strictly to non-evidence product logs. Stored evidence and
+custody records stay append-only in v0.1 (RFC-0002 REQ-STO-016), and
+user-controlled content deletion belongs to v0.2 (D7141-114, `#367`).
+
 ### Verbose logging
 
 Help > Verbose Logging turns `debug` records on until the user turns it
@@ -922,6 +939,16 @@ The CLI parses its arguments before it opens a log, so a usage error
 (exit 2) writes no log file and ends with its usage message (REQ-CLI-108,
 112). The exit codes stay RFC-0001's, and `--raw` (RFC-0001 REQ-CLI-022)
 concerns standard output only.
+
+User-facing warnings (such as unavailable semantic search under RFC-0012
+REQ-SRC-255) go to CLI standard error (REQ-CLI-101, 103) rather than
+product logs (D8326-002, #379). Product logs record search activity through
+the `search.completed` registry event with seven typed aggregate and status
+attributes only (`keyword_count`, `semantic_count`, `total_results`,
+`keyword_ms`, `semantic_ms`, `total_ms`, `incomplete`), carrying zero
+query or record text (REQ-LOG-006, RFC-0012 REQ-SEC-472). Under D8326-002,
+Phase 6 amends RFC-0012's wording for REQ-SRC-255 and REQ-SEC-472 rather
+than altering existing passing tests (`#379`, RFC-0015 REQ-PRC-017).
 
 ### Lint rules
 
@@ -1061,6 +1088,38 @@ the library to threats T20 and T25. The following controls limit that risk.
 | Packaging test: the macOS `Info.plist` holds the five usage descriptions | REQ-SEC-524 |
 | Property over hostile fixtures and injected errors whose messages and paths hold sentinel strings: no log record holds a path, a locator's bytes, an error message or stack text, or a sentinel; frames are relative; a unit test reads the privacy text's sentence on path hashes | REQ-SEC-525 to 528 |
 | Spy over a hand-over, an export and `verify`: no product log is read or written into them | REQ-SEC-529 |
+
+### Implementation and evidence status (29400c66)
+
+At revision `29400c66`, all four RFC-0013 feature groups (`F-PTH-001`,
+`F-LOG-001`, `F-CLI-100`, `F-SEC-500`) remain `failing` in
+`docs/features.json` (S23), keeping specification, implementation, test
+existence and operational proof separate (D2882-019, P8; `#381`, `#250`):
+
+- **Paths, atomic writes and location checks (`F-PTH-001`, `F-SEC-500`):**
+  `packages/core/src/paths/index.ts`, `inputs.ts` and
+  `packages/cli/src/location.ts` implement pure path resolution across
+  macOS, Windows and Linux, atomic whole-file writes with
+  `ERR_ACCESS_DENIED` flush fallback and Windows rename retries,
+  synced-folder detection, plain SHA-256 path hashing and mount or UNC
+  refusal. Exported role tables, generated `docs/files-and-logs.md`
+  verification (`REQ-PTH-024` to `026`), full process-lifecycle probes
+  and cross-platform property tests remain open under `#381`.
+- **Backups, indexers and OS permissions (`F-SEC-500`, `#381`):**
+  `packages/core/src/search/index.ts` writes `index/CACHEDIR.TAG`, and
+  core and CLI writers pass `0700` and `0600` modes on Unix.
+  `work/CACHEDIR.TAG`, `.trackerignore`, macOS `tmutil addexclusion`,
+  Windows `attrib +I`, Windows ACL inheritance verification and
+  release-build crash-switch checks remain open under `#381`.
+- **Structured logging and CLI output (`F-LOG-001`, `F-CLI-100`, `#250`,
+  `#381`):** `packages/core/src/logging/index.ts` and
+  `packages/cli/src/index.ts` implement `ProductLogger`, the 20-event
+  `LOG_EVENT_REGISTRY`, writer and relay validation with throttling,
+  `0o700` and `0o600` exclusive creation, UTC midnight rollover, 16 MiB
+  and 128 MiB caps, and 30-day pruning with `log.pruned`. Generated log
+  property tests (`REQ-SEC-525` to `527`), real child-process
+  `process.gone` and `process.fatal` wiring, and desktop Verbose Logging
+  and Show Logs Folder controls remain open under `#250` and `#381`.
 
 ## Resolved questions
 
@@ -1307,3 +1366,9 @@ under F-PTH-001 (#381).
   `CLI` reservation and the transfer of `REQ-CLI-100` to `149`.
 - S22: `packages/core/src/logging/index.ts` at `c53166dc`,
   `ProductLogger` and `LOG_EVENT_REGISTRY`.
+- S23: `docs/features.json` (`F-PTH-001`, `F-LOG-001`, `F-CLI-100`,
+  `F-SEC-500`), `packages/core/src/paths/index.ts`,
+  `packages/core/src/paths/inputs.ts`, `packages/cli/src/location.ts`,
+  `packages/core/src/search/index.ts`,
+  `packages/core/src/logging/index.ts` and `packages/cli/src/index.ts`
+  at `29400c66`.

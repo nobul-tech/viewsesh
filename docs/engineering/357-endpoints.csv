@@ -595,3 +595,10 @@ REQ-BLD-191,rfcs/0008-repository-build-release.md,REQ-BLD-191,afb2c598,2026-12-1
 REQ-BLD-231,rfcs/0008-repository-build-release.md,REQ-BLD-231,29400c66,2026-12-21,RFC-0008 v1.35 implementing #186 and #292,Supersedes REQ-BLD-190 under D65ce-018 and D40ff-008.
 REQ-BLD-232,rfcs/0008-repository-build-release.md,REQ-BLD-232,29400c66,2026-12-21,RFC-0008 v1.35 implementing #186 and #292,Supersedes REQ-BLD-191 under D65ce-018 and D40ff-008.
 REQ-BLD-233,rfcs/0008-repository-build-release.md,REQ-BLD-233,29400c66,2026-12-21,RFC-0008 v1.35 implementing #291 and #292,Supersedes REQ-BLD-194 under D717a-013 D717a-014 D65ce-018 and D40ff-008.
+REQ-ING-021,rfcs/0003-ingest-adapters.md,REQ-ING-021,26028c4a,2026-12-10,RFC-0003 v1.0–v1.7,Superseded by REQ-ING-041 in RFC-0003 v1.8 under Df9cf-049.
+REQ-ING-041,rfcs/0003-ingest-adapters.md,REQ-ING-041,26028c4a,2026-12-21,RFC-0003 v1.8 implementing Df9cf-049 and D8326-001,Supersedes REQ-ING-021 (A1831); #252 and #378 track implementation and reopened-library proof.
+D8326-001,docs/decisions.md,D8326-001,26028c4a,2026-12-21,commander,8326 RFI 8326-1 (#252 corrective adapter versions and ambiguous 0.1.0 verify reporting).
+D8326-002,docs/decisions.md,D8326-002,26028c4a,2026-12-21,commander,8326 RFI 8326-2 (#379 CLI stderr warnings vs seven-field search.completed product logs).
+D8326-003,docs/decisions.md,D8326-003,26028c4a,2026-12-21,commander,8326 RFI 8326-3 (retain REQ-HRN-254 character budgets).
+D8326-004,docs/decisions.md,D8326-004,26028c4a,2026-12-21,commander,8326 RFC supplement convention under docs/engineering/rfcs/ and latest-3 inline Versions.
+D8326-005,docs/decisions.md,D8326-005,26028c4a,2026-12-21,commander,8326 queue npm run rfc v2 lossless addressable reader under RFC-0036.

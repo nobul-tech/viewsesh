@@ -9,6 +9,27 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.18 (2026-12-21, by pull request (D7141-056), mission
+  Mcdf7-003-consolidate-rfc0002-rfc0003 for M8326-002-product-architecture):
+  consolidates acquisition, storage, dedup, provenance, and adapter-upgrade
+  semantics. Adds "End-to-end synthetic source trace" covering all eight
+  edge-case flows and "Trusted timestamp interface (v0.2)" (#362, D7141-011)
+  preserving offline verification and flagging any new network access for a
+  separate commander decision (D7141-024, D7141-061). "Credential list" adds
+  the macOS metadata precedence clause (#230; RFC-0003 REQ-ING-039, 040;
+  D65ce-036, D65ce-037). "Adapter upgrades" applies Df9cf-049 (RFC-0003
+  REQ-ING-041) and D8326-001 (#252), recording the #167 and #193 chronology,
+  setting the corrective `antigravity` version to `0.1.1`, keeping
+  `cursor-cli` at `0.1.1` until #233 and #234 land, and having
+  `viewsesh verify` report ambiguous producer provenance for historical
+  `0.1.0` parses of `cursor-cli` and `antigravity` while preserving earlier
+  parses and user-controlled reparse. "Locators" and "Unresolved questions"
+  note #234 (`WITHOUT ROWID` locator position and shadowed-rowid columns).
+  "Storage" and "Unresolved questions" separate v0.1 append-only evidence (REQ-STO-016),
+  RFC-0013 30-day product-log pruning (D7141-129), and v0.2 content deletion
+  (#367, D7141-114, RFC-0012 REQ-SRC-228). "Local disks only" removes the
+  stale `(Proposed)` label on Accepted RFC-0013 (D7141-162). "Test plan"
+  credits #209 and retains #230, #231, #233, #234, #252, and #378 proof gaps.
 - v1.17 (2026-12-10, by pull request 42 (D7141-056), mission
   8070-14-rfc12-pr for orchestrator 7141-75-spike-amendments): new
   REQ-STO-101, the `Store` module reads every write statement's results
@@ -270,7 +291,7 @@ Terms are defined under [Design](#design).
 ### Acquisition
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-PRV-001 | viewsesh shall create, delete and modify no file or directory entry in a source tree, access times excepted ([methodology](../docs/methodology.md#principles) principle 2). [example] |
 | REQ-PRV-002 | Ingest shall treat a SQLite database with its `-wal`, `-shm` and `-journal` files as one source set. [example] |
 | REQ-PRV-003 | Ingest shall record each file's size, modification time and SHA-256 at the start of an attempt. [example] |
@@ -306,7 +327,7 @@ Terms are defined under [Design](#design).
 ### Storage and records
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-STO-010 | The store shall keep each distinct line once, keyed by its line hash. [example] |
 | REQ-STO-032 | The store shall keep each non-line source file whole, keyed by its file hash. [example] |
 | REQ-STO-017 | The store shall keep a value larger than 16 MiB as ordered 16 MiB chunks under the value's key, so a line or file of any size round-trips. [example] |
@@ -336,7 +357,7 @@ Terms are defined under [Design](#design).
 ### Dedup and versions
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-DED-001 | When sources with identical bytes are ingested again, the store shall add no line, file, version or record. [property] |
 | REQ-DED-010 | When sources with identical bytes are ingested again, the store shall add one acquisition, its occurrences and its custody entries. [property] |
 | REQ-DED-002 | When one version of a transcript extends another (file versions: its bytes start with the other's, a completed partial last line included; set versions: it holds every native record of the other with equal record bytes), the store shall record "extends" from the shorter to the longer. [property] |
@@ -351,7 +372,7 @@ Terms are defined under [Design](#design).
 ### Adapter upgrades
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-STO-028 | The store shall keep every parse of a version beside the others, its records keyed by version, locator, adapter and adapter version. [example] |
 | REQ-STO-100 | A newer parse shall replace or delete no record (REQ-STO-016). [example] |
 | REQ-PRV-041 | While the build's adapter for a harness has a higher version than the newest parse of a stored version of that harness, viewsesh shall report the number of such versions. [example] |
@@ -371,7 +392,7 @@ Terms are defined under [Design](#design).
 ### Library, writers and schema
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-STO-019 | The library directory shall hold its database, lock, working copies and logs under the names of Design, "Library files". [example] |
 | REQ-STO-034 | A directory shall count as a viewsesh library only when its `viewsesh.db` carries viewsesh's `application_id`. [example] |
 | REQ-STO-020 | A process shall write to the library (commit a transaction that changes rows of `viewsesh.db`) only while it holds the writer lock, for the span that Design, "One writer", gives each writing job. [example] |
@@ -403,7 +424,7 @@ Terms are defined under [Design](#design).
 ### Integrity and custody
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-PRV-020 | The custody log shall record every ingest start and outcome, reparse start and outcome, schema migration, library hand-over, library location change, unexpected process exit, every verification, export and export set (RFC-0009 `export-batch`), with the fields under Design, "Custody chain". [example] |
 | REQ-PRV-021 | Each custody entry shall include the hash of the entry before it. [example] |
 | REQ-PRV-039 | Each ingest or reparse outcome entry shall record its acquisition or reparse row hash and its custody root. [example] |
@@ -451,7 +472,7 @@ Terms are defined under [Design](#design).
 IDs REQ-SEC-050 to 099 ([ranges](README.md#requirement-id-ranges)).
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-SEC-050 | If a path met during ingest (an entry, a symlink or junction target, or a path read from a record) resolves outside the chosen root, then ingest shall not read it. [example] |
 | REQ-SEC-069 | If a path met during ingest (an entry, a symlink or junction target, or a path read from a record) resolves outside the chosen root, then ingest shall record it as an occurrence marked "outside root, not followed". [example] |
 | REQ-SEC-051 | Ingest shall not follow symlinks. [example] |
@@ -567,14 +588,17 @@ All hashes are SHA-256, written as 64 lowercase hex characters.
 ### Locators
 
 | Kind | Locator | Record bytes |
-|------|---------|--------------|
+| ------ | --------- | -------------- |
 | `line` | `{"line": n, "offset": o}` | The line without its ending |
 | `sqlite-row` | `{"table": hex, "rowid": decimal}` | Canonical JSON of the row: `[{"name": hex, "t": "int"\|"real"\|"text"\|"blob"\|"null", "v": value}]` in column order; int as decimal, real as IEEE-754 hex, text and blob as hex, null as null |
 | `sqlite-kv` | `{"table": hex, "key": hex}` | The value's bytes |
 | `byte-range` | `{"start": decimal, "length": decimal}` | That range of the file |
 
 Native locators resolve in a working copy rebuilt from the members of the
-record's source set.
+record's source set. For `WITHOUT ROWID` tables, the `sqlite-row` locator
+position value and parse-worker handling of rowid tables whose columns shadow
+`rowid`, `_rowid_`, and `oid` remain tracked under #234 (Unresolved
+questions).
 
 ### Row forms (v1)
 
@@ -589,7 +613,7 @@ by its `reparse-started` entry. Ingests and reparses are the runs that
 write records.
 
 | Form | Key: type (absent value) |
-|------|--------------------------|
+| ------ | -------------------------- |
 | `record` | `v`: int; `source`: version key; `locator`: object; `seq`: int (1-based position in the source); `record`: hash (null when SQLite refuses the row under its limits, REQ-PRV-093); `kind`, `role`: ascii; `natural_key`: hex or hash (null); `ts_raw`: hex (null); `ts_utc`: ascii RFC 3339 (null); `ts_precision`, `ts_zone_source`, `ts_source`: ascii; `harness_version`: hex (null); `adapter`, `adapter_version`: ascii; `uninterpreted`: list of `[dec, dec]` |
 | `record_acquisition` | `v`; `record`: record row hash; `acquisition`: ascii `started` of the acquisition that first supplied the record's bytes; `by`: ascii `started` of the ingest or reparse that wrote this row |
 | `acquisition` | `v`; `started`: ascii; `started_utc`: ascii; `method`: ascii; `host`, `os`, `os_version`, `os_user`, `root`: hex; `zone`: ascii IANA; `custodian`: hex (hex of `unspecified`); `credential_opt_in`: bool (false); `tool_version`, `build_hash`, `runtime`, `sqlite`, `zlib`, `icu`, `tzdata`: ascii |
@@ -681,7 +705,7 @@ Each entry has these keys, with `os_user` and `host` as hex:
 of its canonical JSON, and `prev_hash` of entry 1 is 64 `0` characters.
 
 | Event | Outputs |
-|-------|---------|
+| ------- | --------- |
 | `ingest-started` | root path (hex), method |
 | `ingest-completed`, `-failed`, `-cancelled`, `-interrupted` | the started entry's seq; the acquisition row hash; the acquisition custody root; stored file hashes, version keys and the content root of each session changed; `watchdog`: the set hashes the watchdog stopped; the secret counts of REQ-PRV-056; for an entry-cap failure, the cap and the count. An interrupted acquisition covers the sets committed before the interruption |
 | `reparse-started` | adapter name and the build's adapter version |
@@ -751,7 +775,7 @@ it holds an OS error. The panel fields "first acquisition" and "occurrences" of
 gives them. A reparse's observed keys are observed when it ran.
 
 | Form | Computed by viewsesh | Asserted by the writer | Observed at acquisition | Asserted by the operator |
-|------|----------------------|------------------------|-------------------------|--------------------------|
+| ------ | ---------------------- | ------------------------ | ------------------------- | -------------------------- |
 | `record` | `v`, `source`, `locator`, `seq`, `record`, `kind`, `role`, `ts_utc`, `ts_precision`, `ts_zone_source`, `ts_source`, `adapter`, `adapter_version`, `uninterpreted` | `natural_key`, `ts_raw`, `harness_version` | none | none |
 | `occurrence` | `v`, `acquisition`, `file`, `set`, `outcome`, `reason` (observed when it holds an OS error), `hash_start`, `hash_copy`, `hash_end`, `attempts`, `flag`, `adapter`, `adapter_version` | none | `path`, `type`, `link_target`, `link_count`, `fs_type`, `size_start`, `size_end`, `mtime`, `ctime`, `btime`, `atime`, `owner`, `mode`, `os_file_id`, `os_volume_id`, `xattrs`, `placeholder` | none |
 | `acquisition` | `v`, `started`, `method`, `tool_version`, `build_hash`, `runtime`, `sqlite`, `zlib`, `icu`, `tzdata` | none | `started_utc` (acquiring clock), `host`, `os`, `os_version`, `os_user`, `root`, `zone` | `custodian`, `credential_opt_in` |
@@ -778,7 +802,10 @@ suffix (`**/.gemini/config/config.json`): when its segments equal the last
 segments of the entry's absolute path, the chosen root's own path included,
 so a copy under `backup/` and a dropped `.gemini` folder both match.
 Matching files are recorded with outcome "excluded: credential list (rule
-`<id>`)" unless the operator opts in.
+`<id>`)" unless the operator opts in. A file that RFC-0003 REQ-ING-039 skips
+(`.DS_Store`, `._*`) is recorded as skipped with reason `os-metadata` instead,
+and remains unopened and unstored on opt-in (REQ-ING-040; D65ce-036,
+D65ce-037).
 
 The repository's agent settings deny coding agents reads of these files, in
 the forms the [deny rules](../docs/engineering/credential-deny-rules.md)
@@ -827,6 +854,14 @@ custody_log(seq PK, entry_json, entry_hash)
 
 - Triggers raise an error on `UPDATE` or `DELETE` of every table above
   except `record_fts` (REQ-STO-016).
+- Retention boundaries stay strictly separate across three scopes: v0.1
+  stored evidence in `viewsesh.db` (source bytes, records, custody rows, and
+  custody entries) stays append-only (REQ-STO-016); product logs under
+  `logs/` follow RFC-0013's 30-day and 128 MiB pruning exception (D7141-129,
+  RFC-0013 REQ-LOG-020 to 024); and v0.2 authorized content deletion
+  (D7141-114, #367) will be specified separately from both log pruning and
+  v0.2 redaction overlays (#363), using monotonic `record.id` values and an
+  ordered deletion log consumed by RFC-0012 REQ-SRC-228.
 - Identities, native IDs, natural keys, record-read paths and `record.meta`
   values of 64 bytes or more are stored as their SHA-256 with a reference
   into the line (REQ-STO-014, 033). The index's shadow tables hold whole
@@ -859,7 +894,7 @@ from its folder on Windows (REQ-SEC-094), named after the conventions of
 [RFC-0008](0008-repository-build-release.md), "Naming conventions":
 
 | Name | Holds |
-|------|-------|
+| ------ | ------- |
 | `viewsesh.db`, `viewsesh.db-wal`, `viewsesh.db-shm` | The database of "Storage", in WAL mode; `PRAGMA application_id` is `0x76736573` (ASCII `vses`), which marks a folder as a viewsesh library and is read only through SQLite (REQ-STO-029, 034, 049, REQ-SEC-067), and `PRAGMA user_version` is the schema version (REQ-STO-025) |
 | `viewsesh.lock`, `viewsesh.lock-journal` | The writer lock ("One writer") and the journal SQLite keeps beside it |
 | `index/search.db`, `index/search.db-wal`, `index/search.db-shm`; `index/search.lock`, `index/search.lock-journal` | RFC-0012's search index and its writer lock, which only its `SearchIndex` module opens (REQ-STO-102): derived data, rebuildable from `viewsesh.db`, in no root, hand-over or verification (RFC-0012 REQ-SRC-041, 196, D7141-116); `application_id` `0x76737263` (ASCII `vsrc`) |
@@ -926,7 +961,7 @@ from its folder on Windows (REQ-SEC-094), named after the conventions of
   a migration then follows "Schema versions".
 
   | Job | Holds the writer lock |
-  |-----|-----------------------|
+  | ----- | ----------------------- |
   | Ingest, reparse | From before its started entry until its outcome entry commits |
   | Migration, location change | For the whole job |
   | Hand-over | From before its `VACUUM INTO` until its entry commits, so the roots it logs are the file's |
@@ -975,7 +1010,7 @@ from its folder on Windows (REQ-SEC-094), named after the conventions of
   a network filesystem" ([WAL](https://www.sqlite.org/wal.html), read
   2026-12-09), and the lock relies on local file locks, so viewsesh
   refuses a library on a network file system (D7141-132);
-  [RFC-0013](0013-application-files-and-logging.md) (Proposed) specifies
+  [RFC-0013](0013-application-files-and-logging.md) specifies
   the check in "Location checks" (REQ-SEC-512 to 514). Node's
   `fs.statfs()` gives a usable type on Linux only, the `statfs(2)` magic
   number (ext4 `0xef53`); on macOS it gives a bare `f_type` number (APFS
@@ -986,11 +1021,33 @@ from its folder on Windows (REQ-SEC-094), named after the conventions of
 ### Adapter upgrades
 
 An adapter's output changes only with its version (RFC-0003 REQ-ING-002,
-021). Adapter versions are `MAJOR.MINOR.PATCH`, with an optional
-pre-release and no build metadata, and a version's parses compare by the
-SemVer 2.0.0 precedence of their adapter's versions (REQ-PRV-043). A newer
-build's adapter does not rewrite stored records:
+041, superseding REQ-ING-021 under Df9cf-049). Adapter versions are
+`MAJOR.MINOR.PATCH`, with an optional pre-release and no build metadata, and
+a version's parses compare by the SemVer 2.0.0 precedence of their adapter's
+versions (REQ-PRV-043). Per adapter, including before release, a change takes
+a new adapter version if and only if identical input produces different stored
+records (membership, order, locators, or fields), verified by comparing
+independently reopened libraries (A1836). Parser-only updates that leave
+stored records identical, such as `rawNumbers` representation (D65ce-076) or
+last-member duplicate-key retention (D65ce-079), keep the existing adapter
+version. A newer build's adapter preserves all stored records:
 
+- **Historical collision chronology (#167, #193, #252):** PR #167 changed
+  stored output in both `cursor-cli` (1.x and 2.x) and `antigravity` from
+  four to five records and shifted two locators (from `1, 2` to `10, 20`)
+  while leaving both adapters at `0.1.0` under the superseded pre-release
+  rationale (D65ce-078, rationale superseded by Df9cf-049). PR #193 moved
+  `cursor-cli` to `0.1.1` for its top-level timestamp fix while keeping
+  `claude-code` at `0.1.0` (D65ce-077). Because two historical `0.1.0`
+  behaviors exist for `cursor-cli` and `antigravity`, adapter version alone
+  cannot identify which stored behavior an older `0.1.0` library received.
+  Earlier parses remain preserved beside later parses (REQ-STO-028, 100),
+  and reparse stays strictly user-controlled (`viewsesh reparse`,
+  REQ-PRV-063). Under D8326-001 (#252), `antigravity` adopts corrective
+  version `0.1.1`, `cursor-cli` stays at `0.1.1` until #233 and #234 land,
+  and `viewsesh verify` reports ambiguous producer provenance for historical
+  `0.1.0` parses of `cursor-cli` and `antigravity`; implementation and
+  conformance proof remain tracked under #252 and #378.
 - After an update, the app's library view and `viewsesh list` (on standard
   error) report the versions whose newest parse is older than the build's
   adapter, and viewsesh re-parses them only on the user's request: the
@@ -1099,6 +1156,150 @@ Computed at read time from stored records, labelled derived, with a method
 ID and a test (RFC-0001); split usage is REQ-PRV-038, with the per-record
 values shown on demand.
 
+### End-to-end synthetic source trace
+
+A synthetic source moves through seven stages: acquisition (read-only walk,
+start/copy/end hashing, and occurrence recording), deterministic adapter
+mapping (bytes to records, locators, and observations), deduplication (line
+and file content addressing plus version relations), custody (append-only
+`custody_log` entry and grouped custody root), verification (offline rebuild
+and root recomputation), display (newest-parse view with provenance band),
+and export (self-contained bundle with custody sidecar). The eight cases
+below fix the stored effect, recovery path, custody/log/user-visible
+consequences, and evidence limits across that pipeline:
+
+1. **Duplicate copy (REQ-DED-001, 006, 010):**
+   - *Stored effect:* Adds zero lines, files, versions, or records; adds one
+     `acquisition`, its `occurrence` rows, and custody entries while keeping
+     first-acquisition attribution on existing records.
+   - *Recovery path:* Re-verify against stored hashes; content roots remain
+     unchanged.
+   - *Custody, log, and user-visible:* Custody log appends `ingest-started`
+     and `ingest-completed` with the new acquisition custody root; provenance
+     band lists every occurrence; UI and CLI report zero newly stored records.
+   - *Evidence limits:* Shows identical bytes at two observed paths and times;
+     attests nothing about origin prior to ingest (REQ-PRV-027).
+2. **Same-key different record (REQ-DED-003, 005, 012, REQ-STO-015, 018):**
+   - *Stored effect:* Both distinct byte sequences become distinct stored
+     files and versions, both records stay stored, a `same-id` observation
+     names both places and the shared natural key, and `version_relation`
+     records `divergent` at the first differing byte offset or locator.
+   - *Recovery path:* Re-derive relations and observations from stored bytes
+     during `verify` (REQ-PRV-035) and compare both versions side by side.
+   - *Custody, log, and user-visible:* The `same-id` observation enters the
+     session or library content root (REQ-PRV-075); the provenance band and
+     verification report display it as a factual observation.
+   - *Evidence limits:* Records byte divergence only, leaving cause and
+     admissibility to human reviewers (D7141-038).
+3. **Unreadable claimed data (REQ-DED-009, REQ-PRV-010, 014, 059, 060,
+   REQ-SEC-057, 081):**
+   - *Stored effect:* An OS-unreadable file records an `occurrence` with
+     outcome `unreadable` and the OS error, storing zero bytes while ingest
+     continues. A readable but undecodable claimed file (encrypted `.pb`,
+     `.jsonl.zst`) stores its raw bytes under identity `preserved:<file hash>`
+     with one `byte-range` record and a `preserved` observation. Corrupt lines
+     in a readable JSONL file become `unparsed` records that mark that parse
+     `damaged`, whereas parse-limit `unparsed` records leave `damaged` clear.
+   - *Recovery path:* Re-acquire once OS permissions allow, or reparse from
+     preserved bytes in a future release (such as v0.2 `.pb` decryption).
+   - *Custody, log, and user-visible:* Occurrence errors and `preserved` or
+     `parse-limit` observations appear in custody and manifest roots and in
+     UI/CLI summaries without halting unaffected files.
+   - *Evidence limits:* OS-unreadable files carry zero content hashes;
+     preserved files attest only to exact acquired bytes, leaving decoded
+     semantics unproved.
+4. **Unopened OS metadata (`.DS_Store`, `._*`; RFC-0003 REQ-ING-039, 040;
+   D65ce-036, D65ce-037):**
+   - *Stored effect:* Matched ahead of the credential list and all claim
+     rules; the file stays unopened, unhashed, and unstored even on credential
+     opt-in, producing one `occurrence` with outcome `skipped`, reason
+     `os-metadata`, and null file hash.
+   - *Recovery path:* Inspect OS metadata externally if needed; directories
+     named `._*` remain traversable.
+   - *Custody, log, and user-visible:* Enters the acquisition's `{"none":
+     true}` custody group and acquisition custody root; absent from content
+     roots, session views, and exports.
+   - *Evidence limits:* Records directory-entry presence only, with zero file
+     content or hash evidence.
+5. **Failed rebuild (REQ-PRV-007, 008, 052, 053, REQ-STO-013, 030, 031):**
+   - *Stored effect:* When rebuilt bytes hash differently from bytes as read,
+     ingest rolls back the file (and its entire SQLite source set when part of
+     a set), leaving zero partial rows committed.
+   - *Recovery path:* Diagnose the splitter, store, or storage fault and
+     re-ingest from the untouched source tree.
+   - *Custody, log, and user-visible:* The ingest outcome entry records the
+     failure (REQ-PRV-053), the product log records the diagnostic error, and
+     unaffected files or sets continue.
+   - *Evidence limits:* Prevents corruptly split bytes from entering
+     `viewsesh.db`, while leaving the failed source unstored until re-ingested.
+6. **Foreign SQLite isolation (REQ-PRV-002, 006, 050, 051, REQ-SEC-059, 060,
+   084 to 086, 095):**
+   - *Stored effect:* Source `.db`, `-wal`, `-shm`, and `-journal` files are
+     acquired as one source set, stored byte-for-byte, and rebuilt into a
+     process-private `work/<id>/` copy; an isolated parse process holding no
+     library handle runs `PRAGMA quick_check` and queries under SQLite limits.
+     Failed `quick_check` keeps the set unparsed; row-budget overflow stores
+     zero records (`not parsed: <limit>`); a 60 s watchdog SIGKILL rolls back
+     the set and marks affected sessions `incomplete`.
+   - *Recovery path:* Inspect preserved raw SQLite bytes offline; working
+     copies delete after use or via stale `owner.lock` cleanup after 60 s
+     (REQ-SEC-091).
+   - *Custody, log, and user-visible:* A watchdog stop lists the set hash
+     under `watchdog` in the ingest outcome entry (without a `process-exit`
+     entry); `verify --expect-root` exits 7 on incomplete roots while other
+     sets proceed.
+   - *Evidence limits:* SQLite queries read live rows only; freelist pages,
+     deleted rows, and superseded WAL frames remain in stored bytes without
+     records.
+7. **Symlink controls (REQ-SEC-050, 051, 063, 069, 070, 072, 073):**
+   - *Stored effect:* Ingest opens files without following links and skips
+     symlinks and out-of-root targets, recording each as an `occurrence` with
+     `type: symlink`, `link_target` text, and outcome `outside root, not
+     followed` where applicable; handle device/inode mismatch aborts read with
+     `changed during read`.
+   - *Recovery path:* Ingest the target directory explicitly as its own chosen
+     root when its files belong in scope.
+   - *Custody, log, and user-visible:* Symlink occurrences enter the
+     acquisition custody root; zero target bytes enter the store, views, or
+     exports.
+   - *Evidence limits:* Records link target text as observed at acquisition
+     only; target existence and bytes at that time stay unverified.
+8. **Record-derived timestamps (REQ-PRV-019, 062; RFC-0003 REQ-ING-010,
+   030):**
+   - *Stored effect:* Primary timestamps come strictly from the record's own
+     bytes, keeping `ts_raw`, `ts_precision`, `ts_zone_source`, and
+     `ts_source`; timestamps without a written zone store `ts_utc` as null.
+   - *Recovery path:* Display and exports show `ts_raw` with explicit
+     precision, zone labels, and `tzdata` version while OS file times remain
+     separate on `occurrence`.
+   - *Custody, log, and user-visible:* The provenance band and exports
+     distinguish `ts_raw` (asserted by writer) from `ts_utc` (computed by
+     viewsesh) and OS times (observed at acquisition).
+   - *Evidence limits:* Record timestamps reflect the writer's clock at write
+     time rather than an independently trusted clock.
+
+### Trusted timestamp interface (v0.2)
+
+Issue #362 (D7141-011) defers RFC 3161 trusted timestamps to a v0.2 RFC. This
+interface reserves the boundary so Phase 6 can specify the feature without
+altering v0.1 manifests or custody chains:
+
+- **Timestamped object:** The SHA-256 digest of a session, export, or library
+  content root paired with its custody anchor (`<seq>:<entry_hash>`), keeping
+  existing v1 manifest canonical JSON unchanged.
+- **Trust evidence attachment:** An offline RFC 3161 timestamp response
+  (`.tsr`) and its certificate chain stored beside the manifest or export
+  custody sidecar, naming the exact content root and anchor it covers.
+- **Verification and failure behavior:** Offline verification validates the
+  token signature, message imprint, and certificate chain against a
+  user-supplied trust anchor; any missing, malformed, expired, or mismatched
+  token fails verification closed with an explicit reason.
+- **Offline boundary:** Existing v0.1 manifests and custody chains stay
+  verifiable offline without change. Submitting digests to a network Time
+  Stamping Authority lies outside v0.1's offline boundary and requires a
+  separate commander decision before any network permission is added
+  (D7141-024, D7141-061).
+
 ## Alternatives
 
 - A wall-clock limit on ingest statements as a budget: rejected; a slower
@@ -1165,7 +1366,7 @@ REQ-PRV-091). Coding agents are denied reads of the credential list
 ## Test plan
 
 | Layer | Proves |
-|-------|--------|
+| ------- | -------- |
 | Conformance: a static synthetic tree (files, a WAL-only SQLite set, directories) has the same hashes, sizes, mtimes, entries and directory mtimes after ingest; a spy asserts no source path reaches `node:sqlite` | REQ-PRV-001, 002, 006 |
 | Unit with an injectable reader: append during copy, in-place edit, truncation, a `-wal` that grows while `-shm` is touched; expected attempts, flags, sizes and hashes for each | REQ-PRV-003 to 005, 032, 047 to 049, REQ-SEC-054 |
 | Unit: a faulty splitter (drops a lone CR) makes ingest roll back the file; a faulty store write of one member of a WAL set (its rebuild hashes differently) rolls back the whole set | REQ-PRV-007, 008, 052, 053 |
@@ -1210,6 +1411,19 @@ REQ-PRV-091). Coding agents are denied reads of the credential list
 | Non-UTF-8 Linux names and lone-surrogate Windows names round-trip; export paths never come from stored paths; two rowids differing only above bit 53 give two records | REQ-SEC-062, 093, REQ-PRV-013 |
 | Corpus tier over a pinned, gitignored list of the archive's paths and SHA-256s (2026-12-08): exact distinct-line count and uncompressed distinct-line bytes over the list; every source round-trips; a second ingest adds 0 lines, files, versions and records and 1 acquisition; the count of `same-id` observations is reported, so each adapter can list the benign causes it measures | REQ-STO-011, REQ-DED-001, 010 |
 
+Delivery credit and open proof gaps: issue #209 (PRs #165, #167, #169,
+and #193) delivered the initial ingest conformance runner, macOS metadata
+skip examples, and property checks. Open proof gaps remain tracked by
+owner: issue #230 (macOS metadata precedence documentation and cross-OS
+filename checks), issue #231 (four shared identity readings and committed
+CR-only fixture), issue #233 (unified escaped field-path grammar for
+`rawNumbers` and `uninterpretedPaths`), issue #234 (`WITHOUT ROWID` locator
+position, shadowed-rowid columns, and generator edge cases), issue #252
+(implementing and proving D8326-001's `antigravity` `0.1.1` bump and
+`verify` reporting of ambiguous `0.1.0` producer provenance), and
+issue #378 (remaining adapter conformance, cross-OS/runtime reopened-library
+verification under A1836, and `F-PRV-041` upgrade proof).
+
 ## Unresolved questions
 
 - Should a build re-parse versions it could not parse before (no parse,
@@ -1246,10 +1460,17 @@ REQ-PRV-091). Coding agents are denied reads of the credential list
   (7141-1 question 8)? Suggested answer: `usage-last-of-group` until the
   corpus tier settles it; another method gets a new method ID and a new
   requirement that supersedes REQ-PRV-038.
-- v0.2 content deletion? Suggested answer: its own change to this RFC,
-  defining its custody events, an ordered log of deleted record IDs that
-  RFC-0012 REQ-SRC-228 reads, and `secure_delete` or a vacuum for
-  `viewsesh.db`.
+- v0.2 content deletion (#367, D7141-114)? Suggested answer: its own change
+  to this RFC, strictly separate from v0.1 append-only evidence
+  (REQ-STO-016), RFC-0013 30-day product-log pruning (D7141-129), and v0.2
+  redaction overlays (#363), defining custody events, an ordered log of
+  deleted monotonic `record.id` values that RFC-0012 REQ-SRC-228 reads, and
+  `secure_delete` or a vacuum for `viewsesh.db`.
+- `WITHOUT ROWID` locator position and shadowed-rowid columns (#234)?
+  Suggested answer: define the `sqlite-row` locator position for true
+  `WITHOUT ROWID` tables and handle rowid tables whose columns shadow
+  `rowid`, `_rowid_`, and `oid` in the parse worker, bumping affected adapter
+  versions under RFC-0003 REQ-ING-041 if stored records change.
 - Which process opens the foreign SQLite of a `verify` target (another
   library, a hand-over, an export's working copy), and should "Storage"
   list it among the importers of `node:sqlite`? Suggested answer: the parse
