@@ -12,7 +12,7 @@ This role is a narrow exception to the reviewer-only generated subagent design
 
 v1.0 (2026-12-21, mission M5fd0-004-prompts): initial canonical hook-writer
 prompt (`REQ-HRN-174`, `Df9cf-038`, `Df9cf-062`), preserving the hook-writer
-relationships diagram (`8326-RC016`).
+relationships diagram (session 2432).
 
 ## Role relationships
 

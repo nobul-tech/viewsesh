@@ -44,7 +44,7 @@ These steps are the definition of done.
 6. Open a PR against `main` with [`pr-ship`](agents/skills/pr-ship/SKILL.md).
    Start from
    [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md),
-   keeping its exact level-2 headings (adding `## Environment evidence` on
+   keeping its exact level-2 headings (filling `## Environment evidence` on
    environment paths, D65ce-038) plus `Depends on:` and `Agent-Session:` (full
    session ID, D40ff-003). Record
    [doc-reviewer.md](agents/prompts/doc-reviewer.md) verdicts per changed

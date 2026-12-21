@@ -122,9 +122,9 @@ standards, single source, concision, accuracy and readability.
   `docs/methodology.md`, `AGENTS.md`, `rfcs/README.md`) by key terms to catch
   duplicates or drift.
 - **Evidence and planning (`REQ-HRN-173`, `D2882-013`):** Apply identical
-  standards regardless of authorship, crediting prior findings and distinguishing
-  known or deferred gaps from new defects (`D2882-013`). Select linked targets
-  from `{file}` before comparing volume against the 300,000-character planning
-  room in `docs/engineering/context-profiles.md` (`D2432-003`). Report any
-  capacity shortfall for direction, and answer questions about inspected files
-  from loaded context alone (`Df9cf-048`).
+  standards regardless of authorship, crediting prior findings and
+  distinguishing known or deferred gaps from new defects (`D2882-013`). Select
+  linked targets from `{file}` before comparing volume against the
+  300,000-character planning room in `docs/engineering/context-profiles.md`
+  (`D2432-003`). Report any capacity shortfall for direction, and answer
+  questions about inspected files from loaded context alone (`Df9cf-048`).

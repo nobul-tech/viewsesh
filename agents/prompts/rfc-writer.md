@@ -15,14 +15,11 @@ v1.5 (2026-12-21, mission M5fd0-004-prompts): adds lean-RFC supplement placement
 (`docs/engineering/rfcs/`), the latest-three-versions inline rule, `npm run rfc`
 reader guidance (`D8326-003`–`005`), `RFC-0000` v1.3 acceptance updates, and the
 `RFC-0017` hook RFC template pointer.
-
-v1.4 (2026-12-19, mission 6105-5-author-guidance) points writers to
+v1.4 (2026-12-19, mission 6105-5-author-guidance): points writers to
 RFC-0000 for acceptance and supersession and RFC-0008 for trace checks
 (#195, #357).
-
-v1.3 (2026-12-16, mission 2882-109-governance) clarifies the retag
+v1.3 (2026-12-16, mission 2882-109-governance): clarifies the retag
 exception in step 3 (D65ce-064).
-
 v1.2 (2026-12-14, mission 65ce-29-environment-proof-tag): the EARS step
 names `[environment]` beside the proof tag (RFC-0000 v1.1, "Proof tags").
 v1.1 (2026-12-13): always-loaded target raised to 36,000 characters
@@ -59,7 +56,8 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) (or the
    [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template)
    for per-hook RFCs `0024`–`0035`) and keep every section. Use the assigned RFC
-   number or reserve the next free number in [rfcs/README.md](../../rfcs/README.md).
+   number or reserve the next free number in
+   [rfcs/README.md](../../rfcs/README.md).
    Record amendments in a concise version list with date, mission and summary,
    keeping only the latest three `Versions:` entries inline (`D8326-004`). Place
    older history and bulky non-normative material (`diagrams`, `examples`,
@@ -124,8 +122,9 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    `docs/design-principles.md` in the same change (D7141-050). Keep
    always-loaded files to one latest version entry (`REQ-HRN-265`), move
    superseded principle entries verbatim to the top of
-   `docs/design-principles-history.md`, apply `D2432-003` selection-before-measurement
-   planning while keeping RFCs lean within `REQ-HRN-254` profile budgets
+   `docs/design-principles-history.md`, apply `D2432-003`
+   selection-before-measurement planning while keeping RFCs lean within
+   `REQ-HRN-254` profile budgets
    (`D8326-003`: 600,000 characters for `rfc-writer`, 360,000 for `code-agent`),
    and regenerate derived files across `.claude/`, `.cursor/`, `.agents/` and
    `.codex/` via `npm run agents:sync` (`REQ-HRN-006`, `REQ-HRN-027`,

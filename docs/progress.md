@@ -128,8 +128,8 @@ and agent-facing engineering artifacts through `dc0a9062`.
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.10).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
-    remaining consolidation phases: Phases 10 and 11 (agent guidance
-    migration and independent reconciliation across Phases 1 to 10).
+    remaining consolidation phase: Phase 11 (independent reconciliation
+    across Phases 1 to 10).
   - [#204](https://github.com/nobul-tech/viewsesh/issues/204),
     [#205](https://github.com/nobul-tech/viewsesh/issues/205),
     [#208](https://github.com/nobul-tech/viewsesh/issues/208),

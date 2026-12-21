@@ -22,10 +22,8 @@ v1.6 (2026-12-21, mission M5fd0-004-prompts): extends principle checks to
 (`D2882-008`), adds `D2432-001`–`010`, `Df9cf-038`–`062` and `D8326-001`–`008`
 coverage, records the `RFC-0016` v1.4 Accepted vs. `RFC-0017`–`0037` Proposed
 boundary (`D0ea4-001`), and adds the five evidence-challenge checks.
-
-v1.5 (2026-12-19, mission 6105-5-author-guidance) updates the RFC
-references for lifecycle, supersession and traceability (#195, #357).
-
+v1.5 (2026-12-19, mission 6105-5-author-guidance): updates the RFC references
+for lifecycle, supersession and traceability (#195, #357).
 v1.4 (2026-12-14, mission 65ce-30-reviewer-rules): step 3 checks harness
 code for requirements proved only through stand-ins and for validators that
 drop input without reporting it (REQ-HRN-070, 071, 073), and names the
@@ -34,10 +32,10 @@ mission 65ce-29).
 v1.3 (2026-12-13): check always-loaded files against RFC-0005 REQ-HRN-289's
 36,000-character soft budget (D65ce-011) in step 5 of "Verify, in this order".
 v1.2 (2026-12-13): add `**/CLAUDE.md`, `.claude/`, `.cursor/` and `.agents/`
-triggers in "Scope and triggers" matching RFC-0015 REQ-PRC-026. v1.1
-(2026-12-11): broaden `AGENTS.md` trigger in "Scope and triggers" to
-`**/AGENTS.md` matching RFC-0005 REQ-HRN-278. v1.0 (2026-12-10): initial
-saved prompt (D40ff-010).
+triggers in "Scope and triggers" matching RFC-0015 REQ-PRC-026.
+v1.1 (2026-12-11): broaden `AGENTS.md` trigger in "Scope and triggers" to
+`**/AGENTS.md` matching RFC-0005 REQ-HRN-278.
+v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 
 ## Scope and triggers
 
@@ -154,8 +152,8 @@ relying on the author's summary or self-review.
    condition lacking an action as blocking.
 5. **Harness, instruction and evidence-challenge rules (P16, P21–P24).** For
    every agent-facing file listed in RFC-0005 ("Plain and positive
-   instructions": every `AGENTS.md` and `CLAUDE.md`, `docs/design-principles.md`,
-   `agents/` sources, hook snapshots and
+   instructions": every `AGENTS.md` and `CLAUDE.md`,
+   `docs/design-principles.md`, `agents/` sources, hook snapshots and
    `docs/engineering/agentic-development.md`), verify plain positive phrasing
    per D7141-125 and REQ-HRN-067 (zero uppercase booster words and zero negated
    sentence, list or heading openings outside quoted text, code spans, code
