@@ -6,9 +6,9 @@ order and timing.
 
 ## 2026-12-21: session efcf58c7 (Antigravity, 8326)
 
-Phases 4, 5, 7 and 6 consolidated repository services, product
-architecture, shared harness engineering and product capabilities off
-`29400c66`, `26028c4a`, `3a14a95d` and `0e75f277`.
+Phases 4 to 9 consolidated repository services, product architecture and
+capabilities, shared and native harnesses, and individual hook
+specifications through `9c3f6035`.
 
 - **Done:**
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
@@ -66,7 +66,8 @@ architecture, shared harness engineering and product capabilities off
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.6) and
     repaired [harness-parity.md](engineering/harness-parity.md)'s link to
     RFC-0017's `#artifact-categories` anchor.
-  - Phase 6 (`M8326-003-product-capabilities`) consolidated Proposed
+  - [#404](https://github.com/nobul-tech/viewsesh/pull/404) (`159d1ddf`,
+    Phase 6 `M8326-003-product-capabilities`) consolidated Proposed
     [RFC-0006](../rfcs/0006-exports-and-bates-numbering.md) (v1.3,
     `REQ-EXP-100` to `199`, #361),
     [RFC-0009](../rfcs/0009-session-exports.md) (v1.11, #380),
@@ -81,9 +82,10 @@ architecture, shared harness engineering and product capabilities off
     `docs/features.json` (`F-SRC-090`, `F-SEC-450`, `F-MCP-001`), the `357`
     CSV maps and [the consolidation plan](plans/357-rfc-consolidation.md)
     (v1.7).
-  - Mission `M8326-013-handoff-audit-and-retire` audited all three stale files
-    in `.aitools/channel/handoffs/` (110 items: 52 implemented, 39 tracked, 11
-    superseded, 8 missed), filed
+  - [#405](https://github.com/nobul-tech/viewsesh/pull/405) (`ae1e2e63`,
+    mission `M8326-013-handoff-audit-and-retire`) audited all three stale
+    files in `.aitools/channel/handoffs/` (110 items: 52 implemented, 39
+    tracked, 11 superseded, 8 missed), filed
     [#399](https://github.com/nobul-tech/viewsesh/issues/399) through
     [#403](https://github.com/nobul-tech/viewsesh/issues/403), posted recovery
     notes on [#201](https://github.com/nobul-tech/viewsesh/issues/201) and
