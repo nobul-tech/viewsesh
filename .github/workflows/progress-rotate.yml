@@ -1,0 +1,41 @@
+# Automated docs/progress.md archive rotation (RFC-0015 REQ-PRC-104, RFC-0008 REQ-BLD-133; D7141-122, D8326-006).
+name: progress-rotate
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - docs/progress.md
+  schedule:
+    - cron: "11 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: progress-rotate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  progress-rotate:
+    name: progress-rotate
+    if: github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Install dependencies
+        run: npm ci
+      - name: Rotate historical progress entries
+        env:
+          GH_REPO: ${{ github.repository }}
+          VIEWSESH_APP_ID: ${{ secrets.VIEWSESH_APP_ID }}
+          VIEWSESH_APP_PRIVATE_KEY: ${{ secrets.VIEWSESH_APP_PRIVATE_KEY }}
+        run: npm run ci:progress-rotate

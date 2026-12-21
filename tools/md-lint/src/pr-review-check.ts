@@ -153,6 +153,12 @@ export function checkPrComplianceReview(input: PrDocReviewInput): PrComplianceRe
   return { ok: findings.length === 0, required: true, exemptBot: false, triggerFiles, verdicts, rejected, findings };
 }
 
+const PROGRESS_HISTORY_RE = /^docs\/progress-history\/[^/]+\.md$/;
+
+function isProgressRotationPath(file: string): boolean {
+  return file === 'docs/progress.md' || PROGRESS_HISTORY_RE.test(file);
+}
+
 /** Verifies every changed non-exempt Markdown file has a passing doc-review verdict in `prBody` (REQ-HRN-016). */
 export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
   const root = input.root ?? REPO_ROOT;
@@ -161,7 +167,9 @@ export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
   const verdicts = docReviewEntries(input.prBody, rejected);
   const nearSuffix = nearMatchSuffix(input.prBody, 'Doc review');
 
-  const mdFiles = [...new Set(input.changedFiles.map(toPosix).filter((f) => f.toLowerCase().endsWith('.md')))].sort();
+  const allFiles = [...new Set(input.changedFiles.map(toPosix))].sort();
+  const mechanicalProgressRotation = releaseToolPr && allFiles.length > 0 && allFiles.every(isProgressRotationPath);
+  const mdFiles = allFiles.filter((f) => f.toLowerCase().endsWith('.md'));
   const checkedFiles: string[] = [];
   const exemptFiles: string[] = [];
   const findings: PrDocReviewFinding[] = [];
@@ -172,6 +180,10 @@ export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
       continue;
     }
     if (file === 'CHANGELOG.md' && releaseToolPr) {
+      exemptFiles.push(file);
+      continue;
+    }
+    if (mechanicalProgressRotation && isProgressRotationPath(file)) {
       exemptFiles.push(file);
       continue;
     }
