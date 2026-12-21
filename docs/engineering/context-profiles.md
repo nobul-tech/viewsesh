@@ -77,7 +77,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0001-architecture.md` | 389344 | 600000 | 210656 |
 | `rfcs/0002-data-model-provenance-dedup.md` | 400236 | 600000 | 199764 |
 | `rfcs/0003-ingest-adapters.md` | 317752 | 600000 | 282248 |
-| `rfcs/0004-threat-model.md` | 341149 | 600000 | 258851 |
+| `rfcs/0004-threat-model.md` | 341329 | 600000 | 258671 |
 | `rfcs/0005-agent-harness.md` | 450883 | 600000 | 149117 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 288976 | 600000 | 311024 |
 | `rfcs/0007-agent-attestation.md` | 330683 | 600000 | 269317 |
@@ -119,7 +119,7 @@ area.
 | `ui` | `rfcs/0001-architecture.md#Session view` (11790), `rfcs/0001-architecture.md#Content rendering (D7141-072)` (5442), `rfcs/0011-user-interface.md` (74904) | 92136 | 360000 | 267864 |
 | `cli` | `rfcs/0001-architecture.md#Command line` (4192), `rfcs/0013-application-files-and-logging.md#Requirements` (24083) | 28275 | 360000 | 331725 |
 | `updates` | `rfcs/0010-updates.md` (72771) | 72771 | 360000 | 287229 |
-| `app-security` | `rfcs/0004-threat-model.md` (69427) | 69427 | 360000 | 290573 |
+| `app-security` | `rfcs/0004-threat-model.md` (69607) | 69607 | 360000 | 290393 |
 | `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10781), `rfcs/0008-repository-build-release.md#Requirements` (78009), `rfcs/0008-repository-build-release.md#Design` (138096), `rfcs/0008-repository-build-release.md#Security and privacy` (7583) | 234469 | 360000 | 125531 |
 | `harness` | `rfcs/0005-agent-harness.md` (179161), `rfcs/0007-agent-attestation.md#Requirements` (6828), `rfcs/0014-harness-evaluation.md#Requirements` (37159), `rfcs/0015-agentic-development.md#Requirements` (31406), `rfcs/0016-change-delivery-lifecycle.md#Requirements` (19841), `rfcs/0017-harness-engineering.md` (43109), `rfcs/0023-harness-codex.md#Requirements` (6880) | 324384 | 360000 | 35616 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5697), `rfcs/0008-repository-build-release.md#Test-first gates` (9851), `rfcs/0008-repository-build-release.md#Test isolation` (4711), `fixtures/AGENTS.md` (1758) | 22017 | 360000 | 337983 |

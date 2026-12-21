@@ -111,7 +111,7 @@ harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.28 | Size: 69427 chars |
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.29 | Size: 69607 chars |
 Open questions: 2
 
 Requirements: REQ-SEC-150 to 156, 158 to 166, 199
