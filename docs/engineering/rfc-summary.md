@@ -17,7 +17,7 @@ and trace each obligation through implementation and proof.
 
 ## RFC-0001: Architecture
 
-Accepted (2026-12-10, D7141-158); v1.21; 117622c; Q:6; REQ-CLI-001, 003 to 028;
+Accepted (2026-12-10, D7141-158); v1.21; 117634c; Q:6; REQ-CLI-001, 003 to 028;
 REQ-EXP-001 to 009, 011 to 025; REQ-SEC-001 to 049, 400 to 401; REQ-STO-001 to
 009, 050 to 057; REQ-UI-001 to 010, 013 to 121;
 Out:0002,0009,0010,0012,0013,0021;
@@ -42,7 +42,7 @@ one network access the product makes (D7141-061): one update process does it
 
 ## RFC-0002: Data model, provenance and dedup
 
-Accepted (2026-12-10, D7141-159); v1.18; 128514c; Q:12; REQ-DED-001 to 012;
+Accepted (2026-12-10, D7141-159); v1.18; 128526c; Q:12; REQ-DED-001 to 012;
 REQ-PRV-001 to 094; REQ-SEC-050 to 098; REQ-STO-010 to 049, 100 to 102;
 Out:0008,0009,0010,0012,0013; In:0001,0003,0004,0006,0009,0011,0012,0013
 

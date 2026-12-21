@@ -31,8 +31,8 @@ records decisions and coordinates repository work.
 - **Search on demand:** Inspect individual RFC sections via `npm run rfc`
   (`D8326-005`), supplemental notes in `docs/engineering/rfcs/` (`D8326-004`),
   earlier `docs/progress.md` Entry 0 handoffs and history (`D8326-008`),
-  `docs/features.json` records, GitHub issues, `docs/plans/` and
-  `docs/research/README.md`.
+  `docs/features.json` records, GitHub issues, `docs/plans/`,
+  `docs/research/README.md` and `docs/engineering/research-summary.md`.
 - **Selection, inheritance and planning (`REQ-HRN-173`):** Select required
   reading from objectives, governing material, dependencies and proof before
   measuring volume (`D2432-003`). Pass applicable selections, treatment,

@@ -1,7 +1,7 @@
 // Tests for session-context hook (RFC-0005 REQ-HRN-012, 025, 026, 044, 056, 279, 290, 291, 292).
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,8 @@ import { test } from 'node:test';
 import { cleanGitEnv } from '../src/agy-hook.ts';
 import * as sessionContext from '../src/session-context.ts';
 import { main } from '../src/session-context.ts';
+
+const SESSION_CONTEXT_SCRIPT = path.resolve(import.meta.dirname, '..', 'src', 'session-context.ts');
 
 const EMAIL = 'alice.smith' + '@' + 'corp-mail.io';
 const HOME = '/' + 'Users' + '/' + 'alice';
@@ -400,4 +402,56 @@ test('REQ-HRN-292 session-context checks node_modules presence and lockfile stal
   }
   times.sort((a, b) => a - b);
   assert.ok(times[2] < 10, `expected median checkDepsStatus < 10 ms on 160-package lockfile, got ${times[2].toFixed(3)} ms`);
+});
+
+test('REQ-HRN-070 REQ-HRN-073 REQ-HRN-290 session-context spawned child process exercises default import.meta.main wiring', (t) => {
+  const root = setupRepo(t, 'sc-spawn-', {
+    'docs/features.json': JSON.stringify({
+      features: [
+        { id: 'F-HRN-001', title: 'Passing', status: 'passing' },
+        { id: 'F-CLI-001', title: 'Failing CLI', status: 'failing' },
+      ],
+    }),
+    'docs/progress.md': '# Progress\n\n## 2026-12-21: spawn check\n\n- Done: BODY_SENTINEL.\n',
+  });
+  const run = spawnSync(process.execPath, [SESSION_CONTEXT_SCRIPT, '--via', 'claude'], {
+    input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'spawn-1', cwd: root }),
+    env: cleanGitEnv(),
+    encoding: 'utf8',
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stderr, '');
+  assert.ok(run.stdout.includes('Features (docs/features.json): 1 passing, 1 failing (CLI: 1).'), `got:\n${run.stdout}`);
+  assert.ok(run.stdout.includes('docs/progress.md') && run.stdout.includes('docs/plans/'));
+  assert.equal(run.stdout.includes('F-CLI-001'), false);
+  assert.equal(run.stdout.includes('BODY_SENTINEL'), false);
+});
+
+test('REQ-HRN-071 REQ-HRN-073 session-context emits sanitized stderr diagnostics with remediation for malformed docs/features.json and unrecognized failing IDs', (t) => {
+  const badJsonRoot = setupRepo(t, 'sc-badjson-', {
+    'docs/features.json': `{ invalid json ${EMAIL} ${HOME}`,
+  });
+  const badJson = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'diag-1', cwd: badJsonRoot });
+  assert.equal(badJson.exitCode, 0);
+  assert.ok(badJson.stdout.includes('Session pointers:'));
+  assert.ok(badJson.stderr.includes('docs/features.json') && badJson.stderr.includes('features:check'), `got:\n${badJson.stderr}`);
+  assert.equal(badJson.stderr.includes(EMAIL), false);
+  assert.equal(badJson.stderr.includes(HOME), false);
+
+  const badShapeRoot = setupRepo(t, 'sc-badshape-', {
+    'docs/features.json': JSON.stringify({ notFeatures: [] }),
+  });
+  const badShape = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'diag-2', cwd: badShapeRoot });
+  assert.equal(badShape.exitCode, 0);
+  assert.ok(badShape.stderr.includes('docs/features.json') && badShape.stderr.includes('features array') && badShape.stderr.includes('features:check'));
+
+  const badIdRoot = setupRepo(t, 'sc-badid-', {
+    'docs/features.json': JSON.stringify({
+      features: [{ id: 'UNKNOWN-1', title: 'Malformed ID', status: 'failing' }],
+    }),
+  });
+  const badId = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'diag-3', cwd: badIdRoot });
+  assert.equal(badId.exitCode, 0);
+  assert.ok(badId.stdout.includes('OTHER: 1'));
+  assert.ok(badId.stderr.includes('docs/features.json') && badId.stderr.includes('F-<AREA>-<NNN>') && badId.stderr.includes('features:check'));
 });

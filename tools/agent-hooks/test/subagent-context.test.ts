@@ -1,9 +1,14 @@
 // Tests for subagent-context hook (RFC-0005 REQ-HRN-255, 056, 025, 012, 044).
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
 import { test } from 'node:test';
 
+import { cleanGitEnv } from '../src/agy-hook.ts';
 import { KNOWN_PROFILES, main, runSubagentContext } from '../src/subagent-context.ts';
+
+const SUBAGENT_CONTEXT_SCRIPT = path.resolve(import.meta.dirname, '..', 'src', 'subagent-context.ts');
 
 const AT = '@';
 const SLASH = '/';
@@ -93,4 +98,17 @@ test('REQ-HRN-012 REQ-HRN-044 subagent-context fails open on malformed stdin and
   assert.deepEqual([code, out.join('')], [0, '']);
   assert.ok(errText.length > 0, 'main fail-open error must be reported on stderr');
   assert.ok(!errText.includes(PLANTED_EMAIL) && !errText.includes(PLANTED_HOME));
+});
+
+test('REQ-HRN-070 REQ-HRN-073 REQ-HRN-255 subagent-context spawned child process exercises default import.meta.main wiring', () => {
+  const run = spawnSync(process.execPath, [SUBAGENT_CONTEXT_SCRIPT, '--via', 'claude'], {
+    input: JSON.stringify({ hook_event_name: 'SubagentStart', agent_id: 'spawn-sub-1', agent_type: 'researcher' }),
+    env: cleanGitEnv(),
+    encoding: 'utf8',
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stderr, '');
+  const ctx = parseAdditionalContext(run.stdout);
+  assert.ok(ctx.includes('docs/engineering/research-summary.md') && ctx.includes('docs/research/README.md'));
+  assert.ok(ctx.includes('agents/profiles/researcher.md'));
 });

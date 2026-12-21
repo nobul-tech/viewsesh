@@ -31,7 +31,8 @@ sub-delegates with governing specifications and active handoffs.
 - **Search on demand:** Query sibling RFCs by requirement ID or `npm run rfc`
   (`D8326-005`), check `docs/engineering/rfcs/` supplements (`D8326-004`), and
   consult `docs/progress.md` Entry 0, `docs/plans/`, GitHub issues
-  (`D8326-008`), `docs/features.json` and `docs/research/README.md`.
+  (`D8326-008`), `docs/features.json`, `docs/research/README.md` and
+  `docs/engineering/research-summary.md`.
 - **Planning and recursive hand-down (`REQ-HRN-173`):** Determine each child's
   obligations from mission scope, authority, dependencies and proof before
   summing `{brief}` and `{named}` against `docs/engineering/context-profiles.md`

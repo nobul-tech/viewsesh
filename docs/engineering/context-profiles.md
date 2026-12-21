@@ -76,8 +76,8 @@ Context profile for authors drafting or amending RFC specifications.
 | RFC | Total | Budget | Room |
 | --- | ---: | ---: | ---: |
 | `rfcs/0000-rfc-process.md` | 275258 | 600000 | 324742 |
-| `rfcs/0001-architecture.md` | 392880 | 600000 | 207120 |
-| `rfcs/0002-data-model-provenance-dedup.md` | 403772 | 600000 | 196228 |
+| `rfcs/0001-architecture.md` | 392892 | 600000 | 207108 |
+| `rfcs/0002-data-model-provenance-dedup.md` | 403784 | 600000 | 196216 |
 | `rfcs/0003-ingest-adapters.md` | 321288 | 600000 | 278712 |
 | `rfcs/0004-threat-model.md` | 344865 | 600000 | 255135 |
 | `rfcs/0005-agent-harness.md` | 454419 | 600000 | 145581 |

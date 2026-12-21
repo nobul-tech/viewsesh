@@ -218,8 +218,9 @@ mission 7141-19):
   event's added outputs (RFC-0009). The credential list holds the names
   the agent deny rules hold (D7141-064). The split-usage method is named.
 - v1.6: round-2 minor findings m21 and m31 ([triage
-  plan](../docs/plans/rfc-v1.6-minor-findings.md)): occurrences record owner,
-  mode, file and volume IDs and extended attributes; empty lines are unparsed; a
+  plan](../docs/plans/completed/rfc-v1.6-minor-findings.md)): occurrences record
+  owner, mode, file and volume IDs and extended attributes; empty lines are
+  unparsed; a
   parse limit does not mark a file damaged; a failed rebuild rolls back the
   whole set. The v1 row forms gain keys only while this RFC is Proposed and are
   frozen from acceptance on. Then m24, m35 and m28: one class for every row-form

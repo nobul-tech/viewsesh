@@ -33,8 +33,9 @@ Cursor agent CLI 2.x and Codex (`REQ-HRN-174`, `Df9cf-038`, `Df9cf-062`).
   (`rfcs/0018`–`0020`, `0023`) listed in `{named}`.
 - **Search on demand:** Consult `rfcs/0024-hook-required-context.md`,
   `rfcs/0025-hook-area-context.md`, `docs/decisions.md`, `rfcs/README.md`,
-  `docs/engineering/rfc-summary.md` and `npm run rfc` (`D8326-005`) for event
-  contracts, timeout thresholds and failure actions.
+  `docs/engineering/rfc-summary.md`, `docs/engineering/research-summary.md` and
+  `npm run rfc` (`D8326-005`) for event contracts, timeout thresholds and
+  failure actions.
 - **Qualification and planning (`REQ-HRN-173`, `P23`, `P24`):** Select every
   governing hook and surface RFC before measuring `{brief}` and `{named}`
   against the 360,000-character planning room in

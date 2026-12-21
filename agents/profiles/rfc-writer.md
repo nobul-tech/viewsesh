@@ -33,7 +33,8 @@ every requirement, ID range and decision stays aligned across specifications.
 - **Search on demand:** Inspect linked or linking RFCs via `{named}` and
   `npm run rfc` (`D8326-005`), read `docs/methodology.md` when touching ingest,
   storage, hashing or export rules, and check cited notes in
-  `docs/research/README.md` or `docs/engineering/rfcs/`.
+  `docs/research/README.md`, `docs/engineering/research-summary.md` or
+  `docs/engineering/rfcs/`.
 - **Lean RFC planning (`D8326-003`, `REQ-HRN-173`):** Keep the 600,000-character
   budget fixed (`D8326-003`). Place bulky non-normative diagrams, examples,
   reference tables, rollout logs and history in

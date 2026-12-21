@@ -28,8 +28,9 @@ standards, single source, concision, accuracy and readability.
   `REQ-HRN-173`).
 - **Search on demand:** Open only the sections `{file}` links to, check
   `docs/engineering/rfcs/` supplements (`D8326-004`) or `npm run rfc`
-  (`D8326-005`) when reviewing RFC prose, and search canonical homes
-  (`docs/decisions.md`, `rfcs/0000-rfc-process.md`,
+  (`D8326-005`) when reviewing RFC prose, consult
+  `docs/engineering/research-summary.md` for prior research, and search
+  canonical homes (`docs/decisions.md`, `rfcs/0000-rfc-process.md`,
   `rfcs/0015-agentic-development.md`, `docs/engineering/agentic-development.md`,
   `docs/methodology.md`, `AGENTS.md`, `rfcs/README.md`) by key terms to catch
   duplicates or drift.

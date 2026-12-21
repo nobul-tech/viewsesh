@@ -281,8 +281,9 @@ mission 7141-19 for v1.1 through v1.6)
   the user-data name from REQ-BLD-075's module. REQ-UI-057 states the
   32-level nesting bound.
 - v1.6 (round-2 minor findings m4, m8, m9, m10, m13, m18 and m20, per the
-  [triage plan](../docs/plans/rfc-v1.6-minor-findings.md)): inversions compared
-  within a file at the coarser precision; more marked code points; one more fuse
+  [triage plan](../docs/plans/completed/rfc-v1.6-minor-findings.md)): inversions
+  compared within a file at the coarser precision; more marked code points; one
+  more fuse
   and no debugging switches; CLI JSON escapes; exact JSON escapes in exports;
   product logs inside the library, with rejected paths and blocked hosts logged
   as hashes; fonts in HTML exports. Then m2, m3, m6, m11, m14 and m15: a default
