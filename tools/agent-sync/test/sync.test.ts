@@ -1376,3 +1376,197 @@ test('REQ-HRN-262 allows historical since SHA beyond shallow clone boundary whil
   );
   assertFail(runSync(shallow, { check: true }), 'shallow bad trigger', ['REQ-HRN-262', 'test-first']);
 });
+
+// D8326-007: generated docs/engineering/research-summary.md (<= 8,000 chars)
+
+test('REQ-HRN-006 REQ-HRN-066 generates docs/engineering/research-summary.md from docs/research/README.md with 8000-char cap, --check drift detection, and .gitattributes coverage (D8326-007)', (t) => {
+  const researchReadme = `# Research notes
+
+Use this index to find each mission's dated findings.
+
+## Index
+
+| Note | Mission | Date | What it is | Verification | Corrections in the text | Cited by |
+| ---- | ------- | ---- | ---------- | ------------ | ----------------------- | -------- |
+| [7141-1](7141-1-cc-format-claude-code-format.md) | 7141-1-cc-format | 2026-12-08 | Claude Code JSONL transcripts: record types, field paths, provenance fields | 7141-6-verify-1: 17 / 4 / 7 | none | [RFC-0002][rfc2], [RFC-0003][rfc3] |
+| [2882-8](2882-8-codex-capabilities.md) | 2882-8-capability-research | 2026-12-15 | Codex CLI discovery, compaction and delegation with a synthetic provider | 2882-11 reproduced 9 rows | None | [RFC-0023][rfc23] |
+
+## Review credits
+
+| Notes | Evidence review | Document review |
+| --- | --- | --- |
+| Original 7141 studies | 7141-6 | 7141-16 |
+
+[rfc2]: ../../rfcs/0002-data-model-provenance-dedup.md
+[rfc3]: ../../rfcs/0003-ingest-adapters.md
+[rfc23]: ../../rfcs/0023-harness-codex.md
+`;
+
+  const dir = createFixtureRepo(t, baseTree({ 'docs/research/README.md': researchReadme }));
+  const r = runSync(dir, { check: false });
+  assert.equal(r.ok, true, `expected sync to succeed; errors: ${r.errors.join('\n')}`);
+
+  const summaryPath = path.join(dir, 'docs/engineering/research-summary.md');
+  assert.equal(fs.existsSync(summaryPath), true, 'generates docs/engineering/research-summary.md');
+  const summary = readRel(dir, 'docs/engineering/research-summary.md');
+
+  assert.ok(summary.includes('<!-- Generated from'), 'includes generated-file comment header');
+  assert.match(summary, /^# Research summary$/m, 'includes # Research summary heading');
+  assert.match(summary, /\.\.\/research\/README\.md|docs\/research\/README\.md/, 'points to docs/research/README.md');
+  assert.ok(summary.includes('../research/7141-1-cc-format-claude-code-format.md'), 'links 7141-1 relative to docs/engineering/');
+  assert.ok(summary.includes('../research/2882-8-codex-capabilities.md'), 'links 2882-8 relative to docs/engineering/');
+  assert.ok(summary.includes('7141-1') && summary.includes('2026-12-08'), 'preserves 7141-1 ID and date');
+  assert.ok(summary.includes('2882-8') && summary.includes('2026-12-15'), 'preserves 2882-8 ID and date');
+  assert.ok(summary.includes('Claude Code JSONL') && summary.includes('RFC-0002'), 'preserves 7141-1 finding and citation');
+  assert.ok(summary.includes('Codex CLI') && summary.includes('RFC-0023'), 'preserves 2882-8 finding and citation');
+  assert.ok(!summary.includes('Original 7141 studies'), 'ignores non-Index tables such as Review credits');
+  assert.ok(summary.length <= 8000, `expected research-summary.md <= 8000 chars; got ${summary.length}`);
+
+  // --check passes when synced, fails when drifted or missing
+  assert.equal(runSync(dir, { check: true }).ok, true, '--check passes right after sync');
+
+  fs.writeFileSync(summaryPath, '# Stale research summary\n', 'utf8');
+  assertFail(runSync(dir, { check: true }), 'drifted research-summary.md', ['docs/engineering/research-summary.md']);
+
+  fs.rmSync(summaryPath);
+  assertFail(runSync(dir, { check: true }), 'missing research-summary.md', ['docs/engineering/research-summary.md']);
+
+  // REQ-HRN-066: .gitattributes must mark docs/engineering/research-summary.md as linguist-generated=true
+  const baseAttrs =
+    '* text=auto eol=lf\n.agents/** linguist-generated=true\n.claude/agents/** linguist-generated=true\n.cursor/agents/** linguist-generated=true\n.cursor/rules/** linguist-generated=true\n';
+  failTree(
+    t,
+    baseTree({ 'docs/research/README.md': researchReadme, '.gitattributes': baseAttrs }),
+    'unmarked research-summary.md in .gitattributes',
+    ['REQ-HRN-066', 'docs/engineering/research-summary.md'],
+  );
+  const markedAttrs = `${baseAttrs}docs/engineering/research-summary.md linguist-generated=true\n`;
+  assert.equal(
+    syncTree(t, baseTree({ 'docs/research/README.md': researchReadme, '.gitattributes': markedAttrs })).ok,
+    true,
+    '.gitattributes marking docs/engineering/research-summary.md passes',
+  );
+
+  // D8326-007 + D40ff-008: overflow > 8,000 chars fails with actionable error naming the file and directing trimming
+  const overflowRows = Array.from(
+    { length: 160 },
+    (_, i) =>
+      `| [9999-${i + 1}](9999-${i + 1}-overflow-research-note.md) | 9999-${i + 1} | 2026-12-21 | Overflow note ${i + 1} documenting findings for cap enforcement | verified | none | [RFC-0005][rfc5] |`,
+  ).join('\n');
+  const overflowReadme = `# Research notes\n\n## Index\n\n| Note | Mission | Date | What it is | Verification | Corrections in the text | Cited by |\n| ---- | ------- | ---- | ---------- | ------------ | ----------------------- | -------- |\n${overflowRows}\n\n[rfc5]: ../../rfcs/0005-agent-harness.md\n`;
+  failTree(t, baseTree({ 'docs/research/README.md': overflowReadme }), 'research-summary.md > 8000 chars', [
+    'docs/engineering/research-summary.md',
+    /8,?000/,
+    /trim|shorten|compact|reduce/i,
+  ]);
+});
+
+test('REQ-HRN-006 generates docs/engineering/research-summary.md <= 8000 chars covering every indexed note in the real docs/research/README.md (D8326-007)', (t) => {
+  const realReadme = fs.readFileSync(path.join(REPO_ROOT, 'docs/research/README.md'), 'utf8');
+  const lines = realReadme.replace(/\r\n/g, '\n').split('\n');
+  const indexStart = lines.indexOf('## Index');
+  assert.ok(indexStart !== -1, 'real docs/research/README.md has a ## Index section');
+  const indexedTargets: string[] = [];
+  for (let i = indexStart + 1; i < lines.length; i += 1) {
+    if (/^##\s/.test(lines[i])) break;
+    const m = /^\|\s*\[([^\]]+)\]\(([^)\s]+)\)\s*\|/.exec(lines[i]);
+    if (m !== null) indexedTargets.push(m[2]);
+  }
+  assert.ok(indexedTargets.length > 0, 'real docs/research/README.md ## Index lists notes');
+
+  const dir = createFixtureRepo(t, baseTree({ 'docs/research/README.md': realReadme }));
+  const r = runSync(dir, { check: false });
+  assert.equal(r.ok, true, `expected sync on real docs/research/README.md to succeed; errors: ${r.errors.join('\n')}`);
+
+  const summaryPath = path.join(dir, 'docs/engineering/research-summary.md');
+  assert.equal(fs.existsSync(summaryPath), true, 'generates docs/engineering/research-summary.md for real index');
+  const summary = readRel(dir, 'docs/engineering/research-summary.md');
+  assert.ok(summary.length <= 8000, `expected research-summary.md <= 8000 chars on real index; got ${summary.length}`);
+  assert.ok(Buffer.byteLength(summary, 'utf8') <= 8000, `expected research-summary.md <= 8000 bytes; got ${Buffer.byteLength(summary, 'utf8')}`);
+  for (const target of indexedTargets) {
+    assert.ok(summary.includes(`../research/${target}`), `expected research-summary.md to link ../research/${target}`);
+  }
+});
+
+// D8326-013: compact docs/engineering/rfc-summary.md formatting preserving REQ-HRN-258..260 fields with >= 4,000 B headroom
+
+test('REQ-HRN-258 REQ-HRN-260 compacts docs/engineering/rfc-summary.md to <= 36000 chars (>= 4000 B headroom) on real rfcs/ while preserving all required fields (D8326-013)', (t) => {
+  const rfcsDir = path.join(REPO_ROOT, 'rfcs');
+  const codexReadingRaw = fs.readFileSync(path.join(REPO_ROOT, 'agents/codex-reading.json'), 'utf8');
+  const codexReading = JSON.parse(codexReadingRaw) as { items: { path: string }[] };
+  const realRfcs: Tree = {
+    'agents/codex-reading.json': codexReadingRaw,
+    'agents/codex.json': fs.readFileSync(path.join(REPO_ROOT, 'agents/codex.json'), 'utf8'),
+  };
+  for (const item of codexReading.items) {
+    if (item.path !== 'AGENTS.md' && item.path !== 'docs/design-principles.md' && !item.path.startsWith('rfcs/')) {
+      realRfcs[item.path] = fs.readFileSync(path.join(REPO_ROOT, item.path), 'utf8');
+    }
+  }
+  for (const entry of fs.readdirSync(rfcsDir, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.md')) {
+      realRfcs[`rfcs/${entry.name}`] = fs.readFileSync(path.join(rfcsDir, entry.name), 'utf8');
+    }
+  }
+
+  const indexText = realRfcs['rfcs/README.md'];
+  assert.ok(indexText !== undefined, 'real rfcs/README.md exists');
+  const indexed: { num: string; filename: string }[] = [];
+  const seen = new Set<string>();
+  for (const line of indexText.replace(/\r\n/g, '\n').split('\n')) {
+    const m = /^\|\s*\[(\d{4})\]\(([^)\s]+\.md)\)\s*\|/.exec(line);
+    if (m !== null && !seen.has(m[1])) {
+      seen.add(m[1]);
+      indexed.push({ num: m[1], filename: m[2] });
+    }
+  }
+  indexed.sort((a, b) => Number.parseInt(a.num, 10) - Number.parseInt(b.num, 10));
+  assert.ok(indexed.length >= 30, `expected real rfcs/README.md to index RFCs; got ${indexed.length}`);
+
+  const dir = createFixtureRepo(t, baseTree(realRfcs));
+  const r = runSync(dir, { check: false });
+  assert.equal(r.ok, true, `expected sync on real rfcs/ to succeed; errors: ${r.errors.join('\n')}`);
+
+  const sum = readRel(dir, 'docs/engineering/rfc-summary.md');
+  assert.ok(sum.length <= 36000, `expected compact rfc-summary.md <= 36000 chars (>= 4000 B headroom under 40000); got ${sum.length}`);
+  assert.ok(
+    Buffer.byteLength(sum, 'utf8') <= 36000,
+    `expected compact rfc-summary.md <= 36000 bytes (>= 4000 B headroom under 40000); got ${Buffer.byteLength(sum, 'utf8')}`,
+  );
+
+  // Every indexed RFC stays present in ascending order with required metadata fields preserved
+  let prevIdx = -1;
+  for (const rfc of indexed) {
+    const raw = realRfcs[`rfcs/${rfc.filename}`];
+    assert.ok(raw !== undefined, `rfcs/${rfc.filename} exists`);
+    const lines = raw.replace(/\r\n/g, '\n').split('\n');
+    const titleM = /^# RFC-\d{4}:\s+(.+)$/.exec(lines[0] ?? '');
+    const statusLine = lines.find((l) => /^- Status:\s*\S/.test(l));
+    assert.ok(titleM !== null && statusLine !== undefined, `rfcs/${rfc.filename} has title and status`);
+    const status = statusLine.replace(/^- Status:\s*/, '').trim();
+
+    const heading = `## RFC-${rfc.num}: ${titleM[1].trim()}`;
+    const idx = sum.indexOf(heading);
+    assert.ok(idx > prevIdx, `expected "${heading}" in ascending RFC order`);
+    prevIdx = idx;
+
+    const nextIdx = sum.indexOf('\n## RFC-', idx + heading.length);
+    const section = sum.slice(idx, nextIdx === -1 ? sum.length : nextIdx);
+    assert.ok(section.includes(status), `RFC-${rfc.num} preserves status "${status}"`);
+    assert.ok(section.includes(String(raw.length)), `RFC-${rfc.num} preserves size ${raw.length}`);
+  }
+
+  // Spot-check requirement ranges, two-way links, lead summary, and open questions on RFC-0000 and RFC-0001
+  const rfc0Start = sum.indexOf('## RFC-0000:');
+  const rfc1Start = sum.indexOf('## RFC-0001:');
+  const rfc2Start = sum.indexOf('## RFC-0002:');
+  const sec0 = sum.slice(rfc0Start, rfc1Start);
+  const sec1 = sum.slice(rfc1Start, rfc2Start);
+  assert.ok(sec0.includes('REQ-GOV-001 to 015'), 'RFC-0000 preserves joined requirement ranges');
+  assert.ok(sec0.includes('0005'), 'RFC-0000 preserves RFC cross-links');
+  assert.ok(sec0.includes('Write testable requirements before code'), 'RFC-0000 preserves lead summary');
+  assert.ok(sec1.includes('REQ-CLI-001') && sec1.includes('REQ-UI-001'), 'RFC-0001 preserves requirement ranges');
+  assert.ok(sec1.includes('0002') && sec1.includes('0003'), 'RFC-0001 preserves out/in links');
+  assert.ok(sec1.includes('viewsesh is an Electron desktop app'), 'RFC-0001 preserves lead summary');
+  assert.match(sec1, /^- /m, 'RFC-0001 preserves open question bullets');
+});

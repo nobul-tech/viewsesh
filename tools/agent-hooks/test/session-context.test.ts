@@ -15,7 +15,7 @@ const EMAIL = 'alice.smith' + '@' + 'corp-mail.io';
 const HOME = '/' + 'Users' + '/' + 'alice';
 const BOOSTER_RE = /\b(MUST|ALWAYS|NEVER|NOT|CRITICAL|IMPORTANT|REQUIRED)\b/;
 const FIXED_PATHS =
-  'docs/design-principles.md docs/decisions.md rfcs/README.md docs/engineering/rfc-summary.md REVIEW.md agents/rules/ agents/profiles/ docs/engineering/context-profiles.md';
+  'docs/design-principles.md docs/decisions.md rfcs/README.md docs/engineering/rfc-summary.md docs/engineering/research-summary.md docs/research/README.md REVIEW.md agents/rules/ agents/profiles/ docs/engineering/context-profiles.md';
 
 function setupRepo(t: { after: (fn: () => void) => void }, prefix: string, files: Record<string, string>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -38,78 +38,103 @@ function runMain(argv: string[], input: string | Record<string, unknown>): { exi
   return { exitCode: main(argv, {}, read, wOut, wErr), stdout: out.join(''), stderr: err.join('') };
 }
 
-test('REQ-HRN-290 REQ-HRN-056 session-context --via claude prints plain stdout with failing features, latest progress, truncation and facts only', (t) => {
-  const features = '{"features":[{"id":"F-PASS-001","title":"Pass","status":"passing"},{"id":"F-FAIL-001","title":"Ctx","status":"failing"}]}';
-  const progress = '# Progress\n\n## 2026-12-12: latest\n\n- Done: a.\n\n## 2026-12-11: older\n\n- Done: b.\n';
+test('REQ-HRN-290 REQ-HRN-056 session-context --via claude prints a 1-line feature summary with area counts, concise pointers and reading instructions, omits raw file bodies, and enforces the 15,000-char cap', (t) => {
+  const features = JSON.stringify({
+    features: [
+      { id: 'F-HRN-001', title: 'Passing harness feature', status: 'passing' },
+      { id: 'F-BLD-001', title: 'Passing build feature', status: 'passing' },
+      { id: 'F-HRN-002', title: 'Failing harness one', status: 'failing' },
+      { id: 'F-HRN-003', title: 'Failing harness two', status: 'failing' },
+      { id: 'F-CLI-001', title: 'Failing CLI feature', status: 'failing' },
+    ],
+  });
+  const progress = '# Progress\n\n## 2026-12-12: latest\n\n- Done: PROGRESS_BODY_SENTINEL.\n\n## 2026-12-11: older\n\n- Done: OLD_PROGRESS_SENTINEL.\n';
   const root = setupRepo(t, 'sc-cc-', { 'AGENTS.md': '# Guide\nAGENTS_SENTINEL\n', 'docs/features.json': features, 'docs/progress.md': progress });
   const r = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-1', cwd: root });
   assert.deepEqual([r.exitCode, r.stderr], [0, '']);
   const s = r.stdout;
   assert.ok(s.length > 0 && s.length < 15000 && !s.trim().startsWith('{') && !s.includes('injectSteps'), 'expected plain stdout');
-  assert.ok(s.includes('F-FAIL-001') && !s.includes('F-PASS-001') && !s.includes('AGENTS_SENTINEL'));
-  assert.ok(s.includes('2026-12-12: latest') && !s.includes('2026-12-11: older'));
+
+  // Emits a single 1-line feature summary with passing/failing counts and failing counts by area (D8326-011).
+  const summaryLines = s.split('\n').filter((line) => line.includes('docs/features.json') && /\b2 passing\b/.test(line) && /\b3 failing\b/.test(line));
+  assert.equal(summaryLines.length, 1, `expected 1-line feature summary with passing/failing counts; got:\n${s}`);
+  assert.ok(summaryLines[0].includes('HRN: 2') && summaryLines[0].includes('CLI: 1'), `expected failing area counts HRN: 2 and CLI: 1; got:\n${summaryLines[0]}`);
+  assert.equal(summaryLines[0].includes('BLD:'), false, `passing-only area BLD should not appear in failing counts; got:\n${summaryLines[0]}`);
+
+  // Omits individual feature bullet lines, AGENTS.md content, and raw docs/progress.md body text (D8326-009, D8326-011).
+  for (const forbidden of ['F-HRN-001', 'F-HRN-002', 'F-HRN-003', 'F-CLI-001', 'F-BLD-001', 'AGENTS_SENTINEL', 'PROGRESS_BODY_SENTINEL', 'OLD_PROGRESS_SENTINEL', '2026-12-12: latest']) {
+    assert.equal(s.includes(forbidden), false, `unexpected raw content ${forbidden} in session-context output:\n${s}`);
+  }
+
+  // Emits concise pointers and reading instructions for progress Entry 0, active plans, GitHub milestones, and conditional feature inspection (D8326-009, D8326-011).
+  assert.ok(s.includes('docs/progress.md') && /entry\s*0/i.test(s), `expected docs/progress.md Entry 0 pointer; got:\n${s}`);
+  assert.ok(s.includes('docs/plans/'), `expected active docs/plans/ pointer; got:\n${s}`);
+  assert.match(s, /github\s+milestones?/i, `expected GitHub milestones pointer; got:\n${s}`);
+  assert.match(s, /no active sprint/i, `expected reading instruction to inspect failing docs/features.json entries only when there is no active sprint or plan; got:\n${s}`);
+
+  // Plain, positive wording (P21, REQ-HRN-056).
   assert.doesNotMatch(s, BOOSTER_RE);
+  assert.doesNotMatch(s, /^(?:-\s*)?(?:do not|don't|never|avoid)\b/im);
 
-  // A 12,000-character progress entry fits under the 15,000-character cap: printed whole, with no truncation marker.
-  const body12k = 'x'.repeat(12000);
-  fs.writeFileSync(path.join(root, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-12: huge\n\n${body12k}\n`);
-  const whole = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-2', cwd: root });
-  assert.deepEqual([whole.exitCode, whole.stderr], [0, '']);
-  assert.ok(!whole.stdout.trim().startsWith('{') && whole.stdout.length < 15000, `expected plain stdout under 15000 chars, got ${whole.stdout.length}`);
-  assert.equal(whole.stdout.includes('truncated'), false, `12,000-character entry must print without a truncation marker (length ${whole.stdout.length})`);
-  assert.ok(whole.stdout.includes(body12k) && whole.stdout.includes('F-FAIL-001'), 'prints the whole 12,000-character entry and the failing features');
-  const cur = { hook_event_name: 'sessionStart', cursor_version: '0.50.0', conversation_id: 'cc-cur-12k', workspace_roots: [root] };
-  const curCtx = String((JSON.parse(runMain([], cur).stdout) as { additional_context?: unknown }).additional_context ?? '');
-  assert.ok(curCtx.length < 15000 && curCtx.includes(body12k) && !curCtx.includes('truncated'), 'Cursor prints the whole 12,000-character entry');
+  // Zero failing features still emits a clean 1-line summary.
+  fs.writeFileSync(
+    path.join(root, 'docs', 'features.json'),
+    JSON.stringify({ features: [{ id: 'F-HRN-001', title: 'Passing', status: 'passing' }] }),
+  );
+  const allPass = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-2', cwd: root });
+  assert.deepEqual([allPass.exitCode, allPass.stderr], [0, '']);
+  const passSummary = allPass.stdout.split('\n').filter((line) => line.includes('docs/features.json') && /\b1 passing\b/.test(line) && /\b0 failing\b/.test(line));
+  assert.equal(passSummary.length, 1, `expected 1-line all-passing summary; got:\n${allPass.stdout}`);
 
-  // A progress entry that would reach 15,000 characters is cut to fit and ends with the truncation marker.
-  fs.writeFileSync(path.join(root, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-12: huge\n\n${'x'.repeat(20000)}\n`);
+  // 15,000-character cap safety still truncates oversized non-progress sections cleanly (REQ-HRN-290).
+  const hugeRows = Array.from({ length: 260 }, (_, i) => `| \`profile-${i}\` | \`agents/profiles/profile-${String(i).padStart(4, '0')}-${'a'.repeat(40)}.md\` | 12,345 | 200,000 | 187,655 |`).join('\n');
+  fs.mkdirSync(path.join(root, 'docs', 'engineering'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, 'docs', 'engineering', 'context-profiles.md'),
+    `# Context profiles\n| Profile | Path | Read-in-full | Budget | Room |\n|---|---|---:|---:|---:|\n${hugeRows}\n`,
+  );
   const huge = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-3', cwd: root });
   assert.equal(huge.exitCode, 0);
   assert.ok(!huge.stdout.trim().startsWith('{') && huge.stdout.length < 15000, `expected cut output under 15000 chars, got ${huge.stdout.length}`);
   assert.match(huge.stdout.trimEnd(), /truncated\)?$/, 'cut output ends with the truncation marker');
 });
 
-test('REQ-HRN-290 session-context prints failing features before the latest progress entry so a cut falls in the progress text (Claude Code, Cursor)', (t) => {
+test('REQ-HRN-290 session-context stays compact and untruncated across Claude Code, Cursor and Antigravity with 40 failing features and a 20,000-char progress Entry 0', (t) => {
   const failing = Array.from({ length: 40 }, (_, i) => {
     const n = String(i + 1).padStart(3, '0');
     return { id: `F-ORD-${n}`, title: `Ordered feature ${n}`, status: 'failing' };
   });
   const features = JSON.stringify({ features: [{ id: 'F-ORD-PASS', title: 'Passing', status: 'passing' }, ...failing] });
-  const progress = '# Progress\n\n## 2026-12-13: latest\n\n- Done: ordered.\n';
+  const progress = `# Progress\n\n## 2026-12-13: huge\n\n${'x'.repeat(20000)}\n`;
   const root = setupRepo(t, 'sc-order-', { 'docs/features.json': features, 'docs/progress.md': progress });
-  const outputs = (sid: string): Array<[string, string]> => {
-    const cc = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: sid, cwd: root });
-    assert.deepEqual([cc.exitCode, cc.stderr], [0, '']);
-    const cur = runMain([], { hook_event_name: 'sessionStart', cursor_version: '0.50.0', conversation_id: `${sid}-cur`, workspace_roots: [root] });
-    assert.deepEqual([cur.exitCode, cur.stderr], [0, '']);
-    return [
-      ['Claude Code', cc.stdout],
-      ['Cursor', String((JSON.parse(cur.stdout) as { additional_context?: unknown }).additional_context ?? '')],
-    ];
-  };
+  const cc = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'ord-cc', cwd: root });
+  assert.deepEqual([cc.exitCode, cc.stderr], [0, '']);
+  const cur = runMain([], { hook_event_name: 'sessionStart', cursor_version: '0.50.0', conversation_id: 'ord-cur', workspace_roots: [root] });
+  assert.deepEqual([cur.exitCode, cur.stderr], [0, '']);
+  const agy = runMain(['--via', 'agy'], { hookEventName: 'SessionStart', conversationId: 'ord-agy', rootConversationId: 'ord-agy', cwd: root });
+  assert.deepEqual([agy.exitCode, agy.stderr], [0, '']);
 
-  // Short progress entry: both sections print, failing features first.
-  for (const [harness, out] of outputs('ord-1')) {
-    const feat = out.indexOf('Failing features (');
-    const prog = out.indexOf('Latest progress entry (');
-    assert.ok(feat >= 0 && prog >= 0, `${harness}: expected both sections; got:\n${out}`);
-    assert.ok(feat < prog, `${harness}: failing features (at ${feat}) must print before the latest progress entry (at ${prog})`);
-  }
+  const outputs: Array<[string, string]> = [
+    ['Claude Code', cc.stdout],
+    ['Cursor', String((JSON.parse(cur.stdout) as { additional_context?: unknown }).additional_context ?? '')],
+    ['Antigravity', String((JSON.parse(agy.stdout) as { injectSteps: Array<{ systemMessage: string }> }).injectSteps[0].systemMessage)],
+  ];
 
-  // A progress entry that pushes the output past the cut: every failing feature line stays whole,
-  // and the cut and its truncation marker fall in the progress text.
-  fs.writeFileSync(path.join(root, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-13: huge\n\n${'x'.repeat(20000)}\n`);
-  for (const [harness, out] of outputs('ord-2')) {
-    assert.ok(out.length < 15000, `${harness}: expected output under 15000 chars, got ${out.length}`);
-    for (const f of failing) {
-      assert.ok(out.includes(f.id) && out.includes(f.title), `${harness}: failing feature ${f.id} missing after the cut`);
-    }
-    assert.equal(out.includes('F-ORD-PASS'), false, `${harness}: passing feature printed`);
-    const lines = out.trimEnd().split('\n');
-    assert.match(lines[lines.length - 1], /truncated/, `${harness}: output ends with the truncation marker`);
-    assert.match(lines[lines.length - 2], /^x+$/, `${harness}: the cut falls in the progress text`);
-    assert.ok(out.indexOf('Failing features (') < out.indexOf('Latest progress entry ('), `${harness}: failing features print before the progress entry`);
+  for (const [harness, out] of outputs) {
+    assert.ok(out.length > 0 && out.length < 4000, `${harness}: expected compact output under 4000 chars, got ${out.length}`);
+    assert.equal(out.includes('truncated'), false, `${harness}: compact pointer output must not truncate`);
+    assert.equal(out.includes('F-ORD-001'), false, `${harness}: must not dump failing feature IDs`);
+    assert.equal(out.includes('F-ORD-040'), false, `${harness}: must not dump failing feature IDs`);
+    assert.equal(out.includes('F-ORD-PASS'), false, `${harness}: must not dump passing feature IDs`);
+    assert.equal(out.includes('xxxxxxxxxx'), false, `${harness}: must not inject raw docs/progress.md body`);
+    const summaryLines = out.split('\n').filter((line) => line.includes('docs/features.json') && /\b1 passing\b/.test(line) && /\b40 failing\b/.test(line));
+    assert.equal(summaryLines.length, 1, `${harness}: expected 1-line feature summary; got:\n${out}`);
+    assert.ok(summaryLines[0].includes('ORD: 40'), `${harness}: expected ORD: 40 on feature summary line; got:\n${summaryLines[0]}`);
+    assert.ok(out.includes('docs/progress.md') && /entry\s*0/i.test(out), `${harness}: missing docs/progress.md Entry 0 pointer`);
+    assert.ok(out.includes('docs/plans/'), `${harness}: missing docs/plans/ pointer`);
+    assert.match(out, /github\s+milestones?/i, `${harness}: missing GitHub milestones pointer`);
+    assert.match(out, /no active sprint/i, `${harness}: missing conditional docs/features.json reading instruction`);
+    assert.doesNotMatch(out, BOOSTER_RE);
   }
 });
 
@@ -144,11 +169,17 @@ test('REQ-HRN-291 REQ-HRN-026 REQ-HRN-044 session-context Cursor sessionStart em
   const noProf = runMain([], cur);
   assert.deepEqual([noProf.exitCode, noProf.stderr], [0, '']);
   assert.ok(noProf.stdout.trim().startsWith('{'));
-  assert.ok(String((JSON.parse(noProf.stdout) as { additional_context?: unknown }).additional_context ?? '').includes('F-CUR-001'));
+  const noProfCtx = String((JSON.parse(noProf.stdout) as { additional_context?: unknown }).additional_context ?? '');
+  assert.ok(noProfCtx.includes('docs/features.json') && noProfCtx.includes('CUR: 1') && !noProfCtx.includes('F-CUR-001'));
 
   const cli2 = runMain([], { hookEventName: 'session_start', sessionId: 'cli2-sc-1', workspaceRoot: root });
   assert.deepEqual([cli2.exitCode, cli2.stderr], [0, '']);
-  assert.ok(cli2.stdout.includes('F-CUR-001') && fs.existsSync(path.join(commonDir, 'agent-attestation', 'cli2-sc-1.json')));
+  assert.ok(
+    cli2.stdout.includes('docs/features.json') &&
+      cli2.stdout.includes('CUR: 1') &&
+      !cli2.stdout.includes('F-CUR-001') &&
+      fs.existsSync(path.join(commonDir, 'agent-attestation', 'cli2-sc-1.json')),
+  );
 });
 
 test('REQ-HRN-025 session-context --via claude steps aside on cursor_version input with empty stdout and stderr', (t) => {
@@ -174,7 +205,7 @@ test('REQ-HRN-279 REQ-HRN-012 REQ-HRN-044 session-context --via agy subagent inj
 
   const cc = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-top', cwd: root });
   assert.equal(cc.exitCode, 0);
-  assert.ok(!cc.stdout.trim().startsWith('{') && !cc.stdout.includes('injectSteps') && cc.stdout.includes('F-TOP-001'));
+  assert.ok(!cc.stdout.trim().startsWith('{') && !cc.stdout.includes('injectSteps') && cc.stdout.includes('docs/features.json') && cc.stdout.includes('TOP: 1') && !cc.stdout.includes('F-TOP-001'));
 
   const bad = runMain(['--via', 'claude'], `{ bad ${EMAIL} ${HOME}`);
   assert.deepEqual([bad.exitCode, bad.stdout], [0, '']);
