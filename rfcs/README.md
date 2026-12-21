@@ -32,6 +32,9 @@ whenever a full read is required.
 | [0015](0015-agentic-development.md) | Agentic development process | Accepted |
 | [0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted |
 | [0017](0017-harness-engineering.md) | Harness and hook engineering standards | Proposed |
+| [0018](0018-harness-claude-code.md) | Claude Code harness engineering | Proposed |
+| [0019](0019-harness-cursor-agent-cli.md) | Cursor agent CLI harness engineering | Proposed |
+| [0020](0020-harness-antigravity.md) | Antigravity harness engineering | Proposed |
 | [0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted |
 | [0022](0022-api-policy-and-budgets.md) | Shared API policy and budgets | Proposed |
 | [0023](0023-harness-codex.md) | Codex harness | Proposed |

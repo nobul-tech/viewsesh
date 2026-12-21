@@ -11,7 +11,7 @@ Open questions: 1
 Requirements: REQ-GOV-001 to 015
 
 Links out: 0005, 0008, 0015, 0016, 0017, 0021, 0036 | Linked by: 0005, 0008,
-0010, 0012, 0013, 0015, 0016, 0017, 0021, 0022, 0023
+0010, 0012, 0013, 0015, 0016, 0017, 0018, 0019, 0020, 0021, 0022, 0023
 
 Write testable requirements before code. Use this RFC to propose, accept, amend
 and trace each obligation through implementation and proof.
@@ -155,7 +155,7 @@ Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 171 to 178, 250 to
 
 Links out: 0000, 0001, 0003, 0004, 0007, 0008, 0012, 0013, 0014, 0015, 0016,
 0017, 0021, 0023 | Linked by: 0000, 0004, 0007, 0008, 0014, 0015, 0016, 0017,
-0022, 0023
+0019, 0020, 0022, 0023
 
 Guides, rules, hooks, skills, profiles and saved reviewers keep Claude Code,
 Cursor agent CLI 2.x, Antigravity and Codex on the project's process. This RFC
@@ -202,7 +202,7 @@ Open questions: 4
 Requirements: REQ-HRN-018 to 024, 100 to 105
 
 Links out: 0005, 0008, 0016, 0023 | Linked by: 0003, 0004, 0005, 0008, 0014,
-0015, 0016, 0023
+0015, 0016, 0020, 0023
 
 Record agent work with three Git trailers, `Assisted-by`, `Agent-Session` and
 `Agent-Attestation`. Keep the source attestations through squash and check the
@@ -379,7 +379,7 @@ Requirements: REQ-CLI-100 to 113; REQ-LOG-001 to 041; REQ-PTH-001 to 037;
 REQ-SEC-500 to 537
 
 Links out: 0000, 0001, 0002, 0004, 0008, 0010, 0011, 0012 | Linked by: 0001,
-0002, 0004, 0005, 0008, 0010, 0011, 0012
+0002, 0004, 0005, 0008, 0010, 0011, 0012, 0020
 
 Besides a library the user places, viewsesh writes four kinds of file: settings,
 data (the default library and pending custody entries), logs written while no
@@ -412,7 +412,7 @@ Open questions: 8
 Requirements: REQ-HRN-150 to 153, 156 to 165, 200 to 249, 310
 
 Links out: 0004, 0005, 0007, 0008, 0012, 0017, 0023 | Linked by: 0004, 0005,
-0008, 0015, 0016, 0017, 0022, 0023
+0008, 0015, 0016, 0017, 0019, 0020, 0022, 0023
 
 The harness artifacts of [RFC-0005](../../rfcs/0005-agent-harness.md) (guides,
 area rules, hooks, skills, saved prompts, permission rules) are tested in three
@@ -488,7 +488,7 @@ Status: Proposed | Version: v1.6 | Size: 43109 chars | Open questions: 4
 Requirements: REQ-HEN-001 to 022
 
 Links out: 0000, 0005, 0014, 0015, 0016, 0023 | Linked by: 0000, 0005, 0008,
-0014, 0016, 0023
+0014, 0016, 0018, 0019, 0020, 0023
 
 This RFC establishes the engineering standard for supported development
 harnesses and repository hooks: boundaries across shared, per-harness and
@@ -507,6 +507,103 @@ checks.
   resolution in v0.1 once `RFC-0016` checklist items have stable IDs.
 - **Status for a removed harness RFC:** Suggest: keep existing status and log
   removal in the version list (`REQ-HEN-011`).
+
+## RFC-0018: Claude Code harness engineering
+
+Status: Proposed | Version: v1.1 | Size: 49166 chars | Open questions: 5
+
+Requirements: REQ-HCC-001 to 007
+
+Links out: 0000, 0017 | Linked by: none
+
+This RFC specifies Claude Code's native harness engineering under
+[RFC-0017](../../rfcs/0017-harness-engineering.md): execution surfaces, loading
+order, sign-in, permissions, subagent channel, attestation adapter, ten-category
+artifact delivery (including all twelve Phase 8 hooks via `-cc` shims),
+evaluation launch configuration, and gaps with compensating controls. Its seven
+requirements (`REQ-HCC-001` to `007`) govern `claude -p` invocation arguments
+and environment isolation, per-session and outer CI timeouts,
+authentication-failure precedence, `InstructionsLoaded` probe logging, and
+Claude Code commit attestation reconciled with `RFC-0033`.
+
+- **Excluding user instructions on Mac:** Probe once after `#151` sign-in
+  whether `CLAUDE_CONFIG_DIR` set to an empty temporary directory preserves
+  macOS subsc...
+- **Permission prompt handling in `-p`:** Suggest: keep `--permission-mode
+  default` until the first live run; add `--permission-prompts none` in v0.1
+  only if a...
+- **Live probe for project skills:** Suggest: add a v0.1 live probe reading the
+  `system/init` skill list once a recorded stream confirms its schema.
+- **Asynchronous `InstructionsLoaded` flush race:** Suggest: compare the probe
+  log against stream `Read` calls on the first live run and add a bounded
+  2-second...
+- **Minimum version enforcement (`2.1.295`):** Suggest: rely on `REQ-HRN-217`
+  startup notices in v0.1 and add a hard version gate only if an older build
+  appear...
+
+## RFC-0019: Cursor agent CLI harness engineering
+
+Status: Proposed | Version: v1.1 | Size: 53428 chars | Open questions: 7
+
+Requirements: REQ-HCU-001 to 016
+
+Links out: 0000, 0005, 0014, 0017 | Linked by: none
+
+This RFC specifies Cursor agent CLI 2.x as the supported and evaluated Cursor
+development harness (`D65ce-035`), while the product's `cursor-cli` ingest
+adapter continues reading 1.x and 2.x transcripts (`D65ce-002`) and Cursor
+editor `.cursor/` files remain unevaluated (`D65ce-066`). It defines how 2.x
+delivers viewsesh's ten artifact categories and twelve Phase 8 hooks, how
+`tools/harness-eval` launches `agent -p` on the maintainer's Mac with isolated
+user state, and each native gap paired with its compensating control and failure
+action.
+
+- **Keeping `[compat.cursor] rules = false` in development**: suggest adding a
+  note to root `AGENTS.md` once `REQ-HCU-008` lands so principles load once.
+- **Calibrating 300-second timeout and 40-turn cap**: suggest keeping both until
+  the first harness review measures durations (`REQ-HRN-224`), then setting
+  twic...
+- **Allow-list syntax `Bash(gh pr create:*)`**: unverified in 2.x; suggest
+  adding an allowed example in the first `REQ-HRN-157` run and adding 2.x twins
+  in RFC...
+- **Keeping evaluation sessions out of `GROK_HOME` without copying
+  `auth.json`**: suggest probing `GROK_AUTH_PATH` with an empty temporary
+  `GROK_HOME` in v0.1...
+- **2.x quota/usage-limit signature**: unobserved; suggest recording the first
+  stderr and exit code under `REQ-HRN-160` (`#271`) and adding the signature
+  here...
+- **Pinning reviewer subagent models**: run `p5b` picked `fast` over `model:
+  inherit`; suggest probing concrete `model:` frontmatter in v0.1.
+- **Skills and subagent loading in SHA-256 repositories**: suggest confirming
+  during the first `REQ-HCU-013` and `REQ-HRN-156` runs under `REQ-HRN-158`.
+
+## RFC-0020: Antigravity harness engineering
+
+Status: Proposed | Version: v1.1 | Size: 46545 chars | Open questions: 4
+
+Requirements: REQ-HAG-001 to 010
+
+Links out: 0000, 0005, 0007, 0013, 0014, 0017 | Linked by: none
+
+This RFC specifies Antigravity's engineering integration across both the
+Antigravity App (`Antigravity 2.0`) and the Antigravity CLI (`agy`): native
+loading order, sign-in, permissions, subagent channels, attestation, delivery of
+all ten `RFC-0017` artifact categories and twelve Phase 8 hooks, exact `agy -p`
+evaluation launch parameters on the maintainer's Mac, verified per-surface
+evidence, outstanding qualification and compensating controls.
+
+- **Empty-`HOME` isolation (`#274`):** Once `REQ-HAG-008` runs after quota reset
+  and returns `loaded`, suggest adopting empty `HOME` in `evaluationLaunch`
+  and...
+- **`invoke_subagent` allow-list necessity:** Suggest letting the first
+  `REQ-HRN-156(b)` run on the maintainer's Mac determine whether
+  `request-review` require...
+- **Session and run timeout calibration:** Suggest keeping 900s per session and
+  4h per run until the first harness review inspects recorded durations
+  (`REQ-HRN...
+- **Parent `stream-json` visibility of child tool steps on `agy` 1.5.30:**
+  Suggest verifying during the first `REQ-HRN-156(b)` run; until confirmed,
+  profile pr...
 
 ## RFC-0021: Developer experience, development builds and releases
 
@@ -551,7 +648,7 @@ reconciliation with the inactive Haiku 5.5 advisory PR review.
 
 ## RFC-0023: Codex harness
 
-Status: Proposed | Version: v1.8 | Size: 36203 chars | Open questions: none
+Status: Proposed | Version: v1.9 | Size: 42807 chars | Open questions: none
 
 Requirements: REQ-HCD-001 to 026
 
