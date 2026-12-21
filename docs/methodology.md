@@ -150,8 +150,12 @@ acquisitions made by several builds:
   changes that leave stored records unchanged keep the same version
   (D65ce-077). Pre-release PR #167 changed stored records in `cursor-cli`
   and `antigravity` while keeping version `0.1.0`, so version `0.1.0` alone
-  does not distinguish those two historical producers; corrective version
-  numbers and historical-library handling remain open under #252.
+  does not distinguish those two historical producers; under D8326-001
+  (#252), `antigravity` adopts corrective version `0.1.1`, `cursor-cli`
+  stays at `0.1.1` until #233 and #234 land, and `viewsesh verify` reports
+  ambiguous producer provenance for historical `0.1.0` parses of
+  `cursor-cli` and `antigravity` while reparse stays user-controlled
+  (implementation and proof remain open under #252 and #378).
 - A newer adapter re-parses stored sources only when the user asks, never
   automatically on startup, update or repeat acquisition (REQ-PRV-063). Its
   records, a new parse, sit beside the older ones, which stay preserved; the
@@ -372,7 +376,7 @@ operational verification.
 | Capability | Status at `29400c66` | Notes |
 | ---------- | -------------------- | ----- |
 | Library store, byte-for-byte rebuild, SHA-256 hashing, custody chain and library verification (`viewsesh verify`) | Implemented (validation in progress) | `packages/core/src/store/`, `provenance/`, `packages/cli/src/commands-verify.ts`; independent vectors and cross-OS proof remain open (#377, #378, #380) |
-| Ingest router, macOS metadata skip (`os-metadata`), isolated SQLite worker and v0.1 adapters (`claude-code`, `cursor-cli`, `antigravity`, `codex`) | Implemented (validation in progress) | `packages/core/src/ingest/`, `adapters/`; SQLite edge cases (#234), adapter version disposition (#252) and cross-OS conformance (#378) remain open |
+| Ingest router, macOS metadata skip (`os-metadata`), isolated SQLite worker and v0.1 adapters (`claude-code`, `cursor-cli`, `antigravity`, `codex`) | Implemented (validation in progress) | `packages/core/src/ingest/`, `adapters/`; SQLite edge cases (#234), D8326-001 implementation (#252) and cross-OS conformance (#378) remain open |
 | Core keyword and local semantic search (`search-exact-v1`, `search-variants-v1`, `search-spelling-v1`, `search-near-spelling-v1`, `search-filter-v1`, `search-semantic-v1`, `search-fusion-rrf-v1`, `search-collapse-v1`) | Implemented (validation in progress) | `packages/core/src/search/`; supersedes the v0.10 note for core search; CLI `index`/`--reindex` and bundled-model verification remain open (#379) |
 | Text and content renderers (`json-unescape`, `code-point-marker`, `invalid-byte-marker`, `markdown`, `html-as-text`, `link-inert`, `tab-stop`, `sgr-style`, `json-indent`) and HTML, Markdown (`markdown-export-v1`, `min-max-parsed-ts`) and JSON session exports | Implemented (validation in progress) | `packages/core/src/export/`, `apps/desktop/src/renderer/`; generated round-trip and end-to-end checks remain open (#205, #380) |
 | Structured product logging (`ProductLogger`, caps, 30-day pruning, pseudonymous path hashes) and OS path resolution / synced-location checks | Implemented (validation in progress) | `packages/core/src/logging/`, `paths/`, `packages/cli/src/location.ts`; platform ACLs, crash wiring and property tests remain open (#250, #381) |

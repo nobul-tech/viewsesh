@@ -12,13 +12,13 @@ Versions:
 - v1.8 (2026-12-21, mission Mcdf7-004-consolidate-rfc0001-rfc0013):
   clarifies the logger implementation path
   (`packages/core/src/logging/index.ts` at `29400c66`, S23) relative to
-  Terms and Event registry, documents the CLI stderr warning vs
-  aggregate-only search logging boundary (`#379`, Phase 6 coordination),
-  separates product-log pruning (D7141-129) from v0.1 append-only evidence
-  retention and v0.2 deletion (D7141-114, `#367`), and reconciles
-  implemented vs open proof items across platforms (`#381`, `#250`,
-  D2882-019) under Test plan. Accepted requirement IDs and obligations
-  remain unchanged.
+  Terms and Event registry, records D8326-002 (#379) confirming the CLI
+  stderr warning vs aggregate-only `search.completed` product-log boundary
+  (with Phase 6 amending RFC-0012), separates product-log pruning
+  (D7141-129) from v0.1 append-only evidence retention and v0.2 deletion
+  (D7141-114, `#367`), and reconciles implemented vs open proof items across
+  platforms (`#381`, `#250`, D2882-019) under Test plan. Accepted
+  requirement IDs and obligations remain unchanged.
 - v1.7 (2026-12-19, mission 6105-4-former-amendments) links the
   consolidated RFC process and ID ranges (#195), updates related changes
   and sources, separates closed questions and fixes table spacing.
@@ -942,13 +942,13 @@ concerns standard output only.
 
 User-facing warnings (such as unavailable semantic search under RFC-0012
 REQ-SRC-255) go to CLI standard error (REQ-CLI-101, 103) rather than
-product logs. Product logs record search activity through the
-`search.completed` registry event with typed aggregate and status
+product logs (D8326-002, #379). Product logs record search activity through
+the `search.completed` registry event with seven typed aggregate and status
 attributes only (`keyword_count`, `semantic_count`, `total_results`,
 `keyword_ms`, `semantic_ms`, `total_ms`, `incomplete`), carrying zero
-query or record text (REQ-LOG-006, RFC-0012 REQ-SEC-472). Reconciling
-RFC-0012's wording for REQ-SRC-255 and REQ-SEC-472 stays with Phase 6
-under `#379` (RFC-0015 REQ-PRC-017).
+query or record text (REQ-LOG-006, RFC-0012 REQ-SEC-472). Under D8326-002,
+Phase 6 amends RFC-0012's wording for REQ-SRC-255 and REQ-SEC-472 rather
+than altering existing passing tests (`#379`, RFC-0015 REQ-PRC-017).
 
 ### Lint rules
 

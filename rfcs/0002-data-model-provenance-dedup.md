@@ -18,12 +18,14 @@ mission 7141-19):
   separate commander decision (D7141-024, D7141-061). "Credential list" adds
   the macOS metadata precedence clause (#230; RFC-0003 REQ-ING-039, 040;
   D65ce-036, D65ce-037). "Adapter upgrades" applies Df9cf-049 (RFC-0003
-  REQ-ING-041), records the #167 and #193 chronology and ambiguous `0.1.0`
-  producer attribution, preserves earlier parses and user-controlled reparse,
-  and leaves corrective version numbers and historical-library disposition
-  open under #252. "Locators" and "Unresolved questions" note #234 (`WITHOUT
-  ROWID` locator position and shadowed-rowid columns). "Storage" and
-  "Unresolved questions" separate v0.1 append-only evidence (REQ-STO-016),
+  REQ-ING-041) and D8326-001 (#252), recording the #167 and #193 chronology,
+  setting the corrective `antigravity` version to `0.1.1`, keeping
+  `cursor-cli` at `0.1.1` until #233 and #234 land, and having
+  `viewsesh verify` report ambiguous producer provenance for historical
+  `0.1.0` parses of `cursor-cli` and `antigravity` while preserving earlier
+  parses and user-controlled reparse. "Locators" and "Unresolved questions"
+  note #234 (`WITHOUT ROWID` locator position and shadowed-rowid columns).
+  "Storage" and "Unresolved questions" separate v0.1 append-only evidence (REQ-STO-016),
   RFC-0013 30-day product-log pruning (D7141-129), and v0.2 content deletion
   (#367, D7141-114, RFC-0012 REQ-SRC-228). "Local disks only" removes the
   stale `(Proposed)` label on Accepted RFC-0013 (D7141-162). "Test plan"
@@ -1040,9 +1042,12 @@ version. A newer build's adapter preserves all stored records:
   behaviors exist for `cursor-cli` and `antigravity`, adapter version alone
   cannot identify which stored behavior an older `0.1.0` library received.
   Earlier parses remain preserved beside later parses (REQ-STO-028, 100),
-  reparse stays strictly user-controlled (REQ-PRV-063), and corrective
-  version numbers plus any historical-library disposition or observation
-  kind remain open for ruling under #252.
+  and reparse stays strictly user-controlled (`viewsesh reparse`,
+  REQ-PRV-063). Under D8326-001 (#252), `antigravity` adopts corrective
+  version `0.1.1`, `cursor-cli` stays at `0.1.1` until #233 and #234 land,
+  and `viewsesh verify` reports ambiguous producer provenance for historical
+  `0.1.0` parses of `cursor-cli` and `antigravity`; implementation and
+  conformance proof remain tracked under #252 and #378.
 - After an update, the app's library view and `viewsesh list` (on standard
   error) report the versions whose newest parse is older than the build's
   adapter, and viewsesh re-parses them only on the user's request: the
@@ -1414,7 +1419,8 @@ filename checks), issue #231 (four shared identity readings and committed
 CR-only fixture), issue #233 (unified escaped field-path grammar for
 `rawNumbers` and `uninterpretedPaths`), issue #234 (`WITHOUT ROWID` locator
 position, shadowed-rowid columns, and generator edge cases), issue #252
-(corrective adapter versions and ambiguous `0.1.0` producer policy), and
+(implementing and proving D8326-001's `antigravity` `0.1.1` bump and
+`verify` reporting of ambiguous `0.1.0` producer provenance), and
 issue #378 (remaining adapter conformance, cross-OS/runtime reopened-library
 verification under A1836, and `F-PRV-041` upgrade proof).
 
@@ -1465,11 +1471,6 @@ verification under A1836, and `F-PRV-041` upgrade proof).
   `WITHOUT ROWID` tables and handle rowid tables whose columns shadow
   `rowid`, `_rowid_`, and `oid` in the parse worker, bumping affected adapter
   versions under RFC-0003 REQ-ING-041 if stored records change.
-- Corrective adapter versions and ambiguous `0.1.0` libraries (#252)?
-  Suggested answer: await commander ruling on corrective SemVer bumps for
-  `cursor-cli` and `antigravity` and on how `verify` and user-controlled
-  reparse flag historical libraries holding pre-#167 or post-#167 `0.1.0`
-  rows.
 - Which process opens the foreign SQLite of a `verify` target (another
   library, a hand-over, an export's working copy), and should "Storage"
   list it among the importers of `node:sqlite`? Suggested answer: the parse

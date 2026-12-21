@@ -13,12 +13,14 @@ Versions:
   adds REQ-ING-041 superseding REQ-ING-021 under Df9cf-049 (A1831), applying
   the per-adapter stored-record version-bump rule before and after release
   with its conformance failure action (D40ff-008) while preserving D65ce-076,
-  077, 079 and #167/#193 history and keeping unsettled corrective versions
-  open under #252. Documents the four shared identity readings (#231) in
-  Design "Identity" and the unified escaped field-path grammar for
-  `rawNumbers` and `uninterpretedPaths` (#233) in Design "Field maps and
-  catalogs". Updates "Test plan" and "Unresolved questions" to credit #209
-  and retain #230, #231, #233, #234, #252, and #378 proof gaps.
+  077, 079 and #167/#193 history and recording D8326-001 (#252: `antigravity`
+  `0.1.1`, `cursor-cli` retained at `0.1.1` until #233/#234, and `verify`
+  reporting ambiguous `0.1.0` producer provenance). Documents the four
+  shared identity readings (#231) in Design "Identity" and the unified
+  escaped field-path grammar for `rawNumbers` and `uninterpretedPaths`
+  (#233) in Design "Field maps and catalogs". Updates "Test plan" and
+  "Unresolved questions" to credit #209 and retain #230, #231, #233, #234,
+  #252, and #378 proof gaps.
 - v1.7 (2026-12-13, mission 65ce-25-ingest-conformance, writer
   65ce-25-3-os-metadata-skip; by pull request, D7141-056): follows
   D65ce-036 and D65ce-037 (the commander, 2026-12-13; recorded by mission
@@ -283,9 +285,12 @@ member of a repeated JSON key, D65ce-079) require no bump. Historically,
 PR #167 altered SQLite stored rows and locators in `cursor-cli` and
 `antigravity` while keeping `0.1.0` under D65ce-078 (rationale now
 superseded), whereas PR #193 moved `cursor-cli` to `0.1.1` for its top-level
-timestamp fix and left `claude-code` at `0.1.0` (D65ce-077). Corrective
-version numbers for `cursor-cli` and `antigravity` and historical `0.1.0`
-library handling remain open under #252 (see RFC-0002, "Adapter upgrades").
+timestamp fix and left `claude-code` at `0.1.0` (D65ce-077). Under D8326-001
+(#252), `antigravity` takes corrective version `0.1.1`, `cursor-cli` remains
+at `0.1.1` until #233 and #234 land, and `viewsesh verify` flags historical
+`0.1.0` parses of `cursor-cli` and `antigravity` as ambiguous producer
+provenance while reparse remains user-controlled (see RFC-0002, "Adapter
+upgrades"; implementation and proof remain tracked under #252 and #378).
 
 ### Claim rules
 
@@ -551,8 +556,9 @@ stay tracked by issue:
 - #234: SQLite `WITHOUT ROWID` locator position, shadowed-rowid
   counterexample failing REQ-ING-026 and missing property-generator cases
   for invalid UTF-8, lone CR, over-limit lines, empty files and `._` names.
-- #252: corrective version selection for `cursor-cli` and `antigravity` plus
-  ambiguous `0.1.0` producer handling.
+- #252: implementing D8326-001 (`antigravity` `0.1.1` bump, keeping
+  `cursor-cli` at `0.1.1`, and `verify` flagging ambiguous `0.1.0` producer
+  provenance).
 - #378: missing REQ-ING-003 claim property, REQ-ING-016 numeric
   serialization, REQ-SEC-103 to 105 and 108 to 109 catalog/activity checks
   and cross-OS/runtime reopened-library conformance under A1836.
@@ -584,6 +590,3 @@ stay tracked by issue:
   `uninterpretedPaths` and span-path filters onto the escaped grammar in
   Design "Field maps and catalogs" and bump affected adapter versions under
   REQ-ING-041.
-- Corrective adapter versions for #167 collision (#252)? Suggested answer:
-  await commander ruling on corrective SemVer bumps for `cursor-cli` and
-  `antigravity` and historical `0.1.0` library disposition.
