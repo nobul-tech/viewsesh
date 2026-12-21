@@ -9,6 +9,15 @@
 
 Versions:
 
+- v1.11 (2026-12-21, mission Mb3e6-003-consolidate-rfc0006-0009-0010), by pull
+  request (D7141-056); no requirement ID or obligation changed: aligns the
+  `viewsesh-update.json` contract with RFC-0008 v1.35 (`REQ-BLD-230`, `#386`)
+  and cites the verified synthetic Ed25519 test vector (`EX-0008-01`),
+  reconciles key-transition rules (`REQ-UPD-017`, `REQ-SEC-312`, `315`, `#208`)
+  and portable-build notify routing, preserves v0.2 channel decisions
+  (D65ce-058 `#328`, D65ce-059, D7141-090/100 `#366`), adds a signed-update
+  user path and mismatch recovery case, and records implementation and evidence
+  status at `3a14a95d` (D2882-019).
 - v1.10 (2026-12-15, mission 2882-53-rfc21, #173) adds candidate
   discovery (REQ-UPD-020) and records the separate v0.2 beta and removal
   of staged rollouts (D65ce-058, D65ce-059). Repairs table spacing.
@@ -308,7 +317,10 @@ services (below) are not hosting, and the v0.2 apt repository stays on GitHub
 
 The app learns its route from how it was installed: Squirrel's install layout on
 Windows, and the package manager's record on Linux (the REQ-UPD-007 unit tests
-over install layouts check each). On macOS it reads a build-time constant that
+over install layouts check each). Portable `.zip` builds on Windows and Linux,
+unsigned macOS builds, and macOS locations Squirrel.Mac cannot update from stay
+on the notify route (REQ-UPD-007, 010), downloading no installer files and
+leaving replacement to the user. On macOS it reads a build-time constant that
 `release.yml` Stage 1 sets from the committed `.github/release-config.json` at
 the release tag (`"macosSigned": true`) only for a release artifact built for
 local Developer ID signing, notarization and stapling by `npm run release:sign`
@@ -414,9 +426,24 @@ before it names a file. `key` serves the release workflow (REQ-SEC-312,
 315); the app does not act on it. Prereleases and drafts are never latest
 (S25), so v0.1 has one channel.
 
+This `files`-array schema is the sole canonical wire format for
+`viewsesh-update.json` across both the release producer
+(`tools/ci/src/release.ts`, `npm run release:sign`,
+[RFC-0008, "Canonical update manifest contract (#386)"](0008-repository-build-release.md#canonical-update-manifest-contract-386),
+REQ-BLD-230) and the desktop updater (`apps/desktop/src/updates/verify.ts`,
+REQ-SEC-304, 305, `#386`): UTF-8 without BOM, LF endings, 2-space indentation,
+one trailing LF, fixed top-level and entry key order, entries sorted ascending
+by `(platform, arch, route, role, asset)` with unique `asset` and
+`(platform, arch, route, role)` tuples, and rejection of any legacy
+`assets`-map JSON. Both paths verify `viewsesh-update.json.sig` over the exact
+raw manifest bytes against the shared public synthetic Ed25519 test vector in
+[RFC-0008 examples, EX-0008-01](../docs/engineering/rfcs/0008-repository-build-release-examples.md#ex-0008-01)
+(`key` ID `fe812c12f3ab4ce6`, 1,172-byte manifest, SHA-256
+`64b5e981e0702ba80e1362ea1b3d5960f32318c8b7813ff0947dcccd9eb26cbc`, P11).
+
 A user installs a candidate by hand. Its `-rc.N` tag stays off the stable
 feed ([RFC-0021](0021-developer-experience-and-releases.md#release-channels),
-REQ-DEV-020). Under REQ-UPD-020 the candidate follows that feed, where
+REQ-DEV-020, `#327`). Under REQ-UPD-020 the candidate follows that feed, where
 `X.Y.Z` outranks `X.Y.Z-rc.N` (REQ-DEV-022). The highest verified version
 still applies. A failed verification follows REQ-UPD-011.
 
@@ -574,7 +601,11 @@ with no mark.
   the old key and the new one, and each later manifest carries the old
   key's signature until 12 months after the last release that embedded it
   (REQ-SEC-312), so a build that skipped releases still verifies. A build
-  older than that falls back to REQ-UI-039's notice.
+  older than that falls back to REQ-UI-039's notice. Together, REQ-UPD-017,
+  REQ-SEC-312 and REQ-SEC-315 reject any missing required signature, any extra
+  unknown signature and any unmarked key transition before publication; before
+  the first v0.1 release, the maintainer replaces the placeholder key in
+  `apps/desktop/src/main/update-keys.json` with the production key (`#208`).
 
 ### What GitHub sees
 
@@ -649,8 +680,63 @@ follows Microsoft (S9, S15, S19).
 The v0.2 plan retains delta packages and in-app attestation checks, each
 by its own amendment (D717a-005). The beta installs beside stable with its
 own product name, application ID, user data and library (D65ce-058,
-RFC-0021 REQ-DEV-024). Its v0.2 amendment will specify discovery. D65ce-059
-removes staged rollouts from the plan.
+RFC-0021 REQ-DEV-024, `#328`). Its v0.2 amendment will specify discovery.
+D65ce-059 removes staged rollouts from the plan.
+
+### User path and recovery case
+
+- **User path — Background signed update on an automatic route.**
+  - *Platform and version:* macOS (Apple silicon, Developer ID signed and
+    notarized build) and Windows 11 (x64/arm64 Squirrel install where the
+    spikes pass); v0.1.
+  - *Flow:* After the first-run notice (REQ-UPD-005), the scheduler waits 60 s
+    after startup and 24 h between checks (REQ-UPD-002) and launches the
+    isolated update `utilityProcess` with running version, platform,
+    architecture, route, highest verified version under the embedded key and
+    cache directory (REQ-SEC-300). The update process reads the latest tag from
+    `github.com` (REQ-SEC-301, 302, 314), fetches `viewsesh-update.json` and
+    `viewsesh-update.json.sig` under size bounds, verifies the Ed25519
+    signature over the exact raw bytes against the single embedded key before
+    parsing (REQ-SEC-304, 312, RFC-0008 REQ-BLD-230), checks repository, tag,
+    SemVer progression and matching `files` entry (REQ-SEC-305), downloads
+    each asset into RFC-0013's cache `updates/<version>/` (resuming partials
+    up to 7 days old, REQ-UPD-019), verifies exact byte size and SHA-256
+    (REQ-SEC-306, 316), records the high-water mark in `update-state.json` and
+    exits. The app shows a non-blocking "Restart to update to `<version>`"
+    control (REQ-UPD-008); when the user restarts or quits in automatic mode,
+    active or queued writing jobs finish first while the app states that it
+    waits (REQ-UPD-009, D65ce-010), and the install module hands the verified
+    local directory to `autoUpdater` (REQ-SEC-308, 309). On next launch, the
+    updated build logs old and new versions and build hashes (REQ-UPD-013).
+  - *Requirement IDs and test layer:* REQ-UPD-001 to 003, 005, 007 to 009,
+    013, 019 and REQ-SEC-300 to 306, 308, 309, 312, 314, 316; unit and property
+    tests, cross-reader `EX-0008-01` interoperability test, OS-level network
+    accounting and platform E2E ([Test plan](#test-plan)).
+  - *Remaining owner:* `#386` (canonical manifest alignment), `#208`
+    (production key) and `#204`/`#205`/`#290` (per-OS E2E and network proof).
+- **Recovery case — Manifest signature or SHA-256 mismatch with notify
+  fallback.**
+  - *Target surface:* All v0.1 desktop platforms (macOS Apple silicon,
+    Windows 11, Ubuntu 24.04 and 26.04 LTS).
+  - *Flow and recovery:* When `viewsesh-update.json.sig` fails Ed25519
+    verification against the embedded key (such as after a lost-key rotation or
+    tampered manifest, REQ-SEC-304, 312), or a downloaded file fails its signed
+    size or SHA-256 check (REQ-SEC-306), the update process deletes the invalid
+    file immediately, hands zero files to the installer (REQ-SEC-308) and
+    reports failure. The app keeps running without a blocking dialog, writes a
+    product log line, shows the result in the About view and retries at the
+    next scheduled check (REQ-UPD-006, 011, 012). For persistent mismatch or a
+    lost key, the About view and 90-day build-age notice (RFC-0001 REQ-UI-039)
+    direct the user to the verified GitHub Releases page (the notify/manual
+    route, REQ-UPD-010, REQ-SEC-310) to inspect release notes for key-change or
+    schema-migration warnings (REQ-UPD-018, REQ-SEC-315) and reinstall by hand;
+    on startup the app removes leftover failed files from the cache directory
+    (REQ-SEC-316).
+  - *Requirement IDs and test layer:* REQ-UPD-006, 010, 011, 012, 018 and
+    REQ-SEC-304, 306, 308, 310, 312, 315, 316; property tests over tampered
+    manifests and downloads, fault-injection tests and key-rotation unit tests
+    ([Test plan](#test-plan)).
+  - *Remaining owner:* `#386`, `#208`, `#312`, `#204` and `#205`.
 
 ### Linux in v0.2
 
@@ -665,11 +751,11 @@ v0.2 spike settles which. Updates then arrive with the user's system
 updates, as Slack's and Spotify's do (S12), but not unattended: Ubuntu's
 unattended-upgrades ignores third-party repositories unless the user adds
 them (S23). v0.2's own change to this RFC specifies the repository and its
-signing key (D7141-100).
+signing key (D7141-100, `#366`).
 
 ### Changes other documents need
 
-Made through 2026-12-12, each at its source:
+Made through 2026-12-21, each at its source:
 
 - [rfcs/README.md](README.md): this RFC's index row, its ID ranges and
   the `UPD` area it declares (Summary).
@@ -696,7 +782,10 @@ Made through 2026-12-12, each at its source:
   REQ-BLD-118 to 127 replace REQ-BLD-065 and 096 for local macOS signing,
   notarization, stapling and manifest signing with
   `npm run release:sign -- <tag>` and Stage 2 CI verification (D7141-153,
-  D7141-156).
+  D7141-156). Its v1.35 (`#386`): REQ-BLD-230 aligns `tools/ci/src/release.ts`
+  and `npm run release:sign` with this RFC's `files`-array schema and publishes
+  synthetic Ed25519 test vector `EX-0008-01` in
+  `docs/engineering/rfcs/0008-repository-build-release-examples.md`.
 - The [methodology](../docs/methodology.md) v0.8: a tool version can
   change between acquisitions.
 - [PRIVACY.md](../PRIVACY.md) and [README.md](../README.md) (missions
@@ -827,6 +916,40 @@ process for changing an accepted RFC.
   quit as well as at a restart, and for an app run from the mounted
   `.dmg` or from a translocated location. Where it cannot, that install
   keeps the notify route.
+
+### Implementation and evidence status
+
+Evidence separated per D2882-019 at revision `3a14a95d`:
+
+- **Specification and acceptance:** Accepted at v1.0/v1.3 (D7141-097) and
+  consolidated at v1.11 with all active `REQ-UPD-001` to `020` and
+  `REQ-SEC-300` to `316` IDs intact (`REQ-SEC-307` superseded by
+  `REQ-SEC-316`).
+- **Implementation and named tests:** PR `#131` added initial scheduler,
+  transport, verification, key-record and import-rule examples; PR `#138`
+  replaced fixed `REQ-UPD-009` `setTimeout` waits with deterministic waits
+  (D65ce-010); PR `#142` added first-run, Settings and About views; PR `#293`
+  added queued-job and drain-callback checks. Named test files at `3a14a95d`:
+  `apps/desktop/test/update-scheduler.test.ts`,
+  `apps/desktop/test/update-network.test.ts`,
+  `apps/desktop/test/update-install.test.ts`,
+  `apps/desktop/test/update-verify.test.ts`,
+  `apps/desktop/test/signed-build.test.ts`,
+  `apps/desktop/test/ingest-main.test.ts` and
+  `tools/repo-check/test/typecheck-lint-format.test.ts`.
+- **Execution, proof and open gaps:** All seven RFC-0010 features (`F-UPD-001`
+  to `004`, `F-SEC-300`, `F-SEC-304`, `F-DEV-022`) remain `failing` in
+  `docs/features.json`. Remaining v0.1 proof and operational verification are
+  tracked under `#386` (canonical `files`-array manifest alignment and
+  `EX-0008-01` cross-reader proof), `#208` (replacing the placeholder key in
+  `apps/desktop/src/main/update-keys.json` with the maintainer's production
+  key), `#214` (release publication, signing and release-note checks), `#312`
+  (update network-timeout test timing), `#327` (candidate publication and
+  `REQ-UPD-020` stable-upgrade proof) and `#204`/`#205`/`#290` (real update
+  worker wiring, property tests for `REQ-SEC-301`, `305`, `306` and `316`,
+  packaged per-OS network accounting, CLI non-update observation and platform
+  E2E). Deferred v0.2 work is tracked under `#328` (separate beta app,
+  D65ce-058) and `#366` (signed Ubuntu apt repository, D7141-090, D7141-100).
 
 ## Unresolved questions
 

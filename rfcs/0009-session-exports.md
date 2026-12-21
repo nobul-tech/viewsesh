@@ -9,6 +9,13 @@
 
 Versions:
 
+- v1.11 (2026-12-21, mission Mb3e6-003-consolidate-rfc0006-0009-0010), by pull
+  request (D7141-056); no requirement ID or obligation changed: reconciles v0.1
+  release gates (`#380`, `#247`, `#249`, `#250`) against v0.2 design choices
+  (direct zip verification, whole-session PDF/PNG, all-versions export, `#361`
+  productions and `#363` `REDACTED` overlays), adds a multi-session user path
+  and `.partial`/concurrent-ingest recovery case, and records implementation
+  and evidence status at `3a14a95d` (D2882-019).
 - v1.10 (2026-12-13, mission 717a-30-merge-only-and-features-sync), by pull
   request (D7141-056); no requirement changed: updates the unresolved-question
   citation from superseded REQ-SEC-151 to REQ-SEC-166 per RFC-0004 v1.24 and
@@ -277,6 +284,83 @@ IDs REQ-SEC-250 to 299 ([ranges](README.md#requirement-id-ranges)).
   keys of the `export` event ("Custody chain"); since its v1.14,
   REQ-SEC-094, the inherited ACL that REQ-SEC-265 keeps on Windows.
 - **RFC-0006** (v0.2) keeps productions and page checks.
+
+### v0.1 release gates and v0.2 design choices
+
+This section separates v0.1 release-blocking obligations from v0.2 design
+choices so implementation and evidence stay scoped cleanly:
+
+- **v0.1 release gates:** Whole-session exports in HTML, Markdown and JSON
+  (REQ-EXP-200 to 226), single-session folder and multi-session zip output
+  (REQ-EXP-203, 204), byte-identical session, data and index files across the
+  app, Node CLI and packaged `--cli` (REQ-EXP-220), shared content rendering
+  (`#262`, D7141-072), streaming peak memory under 512 MiB with bounded
+  selected-session reads avoiding whole-library scans (REQ-SEC-260, `#247`),
+  atomic `.partial` staging and single-transaction custody commits
+  (REQ-SEC-258, 259), platform-specific permissions (REQ-SEC-265), structured
+  CLI JSON lines, logging and diagnostics (REQ-EXP-222, `#249`, `#250`), and
+  offline verification of extracted export folders and handover evidence
+  (REQ-EXP-223, 224, `#380`, `#204`, `#205`).
+- **v0.2 design choices (outside v0.1 release gates):** Direct verification of
+  `.zip` files without extraction inside RFC-0006 REQ-SEC-200 limits (v0.1
+  compares the zip SHA-256 with `export-batch` and verifies the extracted
+  folder); whole-session PDF and PNG from `File > Export` (v0.1 keeps range
+  PDF/PNG in RFC-0001); all-versions session export (v0.1 exports shown
+  versions only and prints `version k of n`); Bates-numbered productions, load
+  files and `page-text-v1` page checks ([RFC-0006](0006-exports-and-bates-numbering.md),
+  `#361`); non-destructive `REDACTED` and privilege overlays in exports
+  (`#363`, D7141-013); and offline-first RFC 3161 `.tsr` timestamp sidecars
+  (`#362`, [RFC-0002](0002-data-model-provenance-dedup.md#trusted-timestamp-interface-v02)).
+
+### User path and recovery case
+
+- **User path — Multi-session zip export and offline `viewsesh verify`.**
+  - *Platform and version:* macOS (Apple silicon), Windows 11 and Ubuntu 26.04
+    and 24.04 LTS; v0.1.
+  - *Flow:* The user selects multiple sessions in the library view
+    (REQ-EXP-201), chooses `File > Export` (REQ-EXP-200), selects HTML,
+    Markdown or JSON and a destination folder (REQ-EXP-202), reviews the
+    non-blocking secret-count and custody-data notice (REQ-SEC-261) and starts
+    the utility-process export (REQ-EXP-225, REQ-SEC-262) — or runs
+    `viewsesh export --format ... --session ... --out ...` (REQ-EXP-221).
+    viewsesh streams each data file, session file and custody sidecar into
+    `viewsesh-export-<stamp>.partial/` using bounded selected-session reads
+    (`#247`, REQ-SEC-260), writes `index.*`, builds the zip with Zip64 where
+    needed (REQ-SEC-251), commits all `export` entries and the `export-batch`
+    entry in one transaction (REQ-SEC-259), renames the `.partial` zip to its
+    final name, removes the staging folder and outputs the zip SHA-256
+    (REQ-EXP-210, 222). On an offline host with no library, the recipient
+    extracts the zip and runs `viewsesh verify` on the folder: every data file,
+    sidecar hash, set chain, index row and Markdown re-render verifies
+    (REQ-EXP-223, 224, REQ-SEC-263).
+  - *Requirement IDs and test layer:* REQ-EXP-200 to 226 and REQ-SEC-250 to
+    256, 258 to 265; core/CLI unit and property tests, Python `zipfile` and
+    `json` oracles, Playwright HTML checks and cross-OS E2E
+    ([Test plan](#test-plan)).
+  - *Remaining owner:* `#380` (with `#204`, `#205`, `#247`, `#249`, `#250` and
+    `#262`).
+- **Recovery case — Interrupted `.partial` export or mid-export ingest
+  custody-head advance.**
+  - *Platform and version:* macOS (Apple silicon), Windows 11 and Ubuntu 26.04
+    and 24.04 LTS; v0.1.
+  - *Flow and recovery:* When an export is cancelled (REQ-EXP-225), encounters
+    a write fault or sees the custody log head move past the set anchor during
+    a concurrent ingest (REQ-SEC-259) before custody commits, viewsesh appends
+    zero custody entries, deletes `.partial` files, leaves zero final names,
+    writes a content-free diagnostic log line (`#249`, `#250`) and exits `1` in
+    the CLI (REQ-EXP-222, REQ-SEC-258); any `.partial` path it cannot delete is
+    reported explicitly. If a rename or staging-folder removal fails after the
+    custody commit, viewsesh reports the `.partial` path so the user can
+    inspect or finish cleanup while keeping the committed custody record
+    (REQ-SEC-258). To recover, let the concurrent ingest complete or resolve
+    destination space and permissions, remove any reported leftover `.partial`
+    path and re-run the export under a fresh set anchor and timestamp
+    (REQ-EXP-204).
+  - *Requirement IDs and test layer:* REQ-EXP-204, 222, 225, REQ-SEC-258 and
+    259; step-by-step fault-injection, concurrent-ingest and CLI exit-code
+    tests ([Test plan](#test-plan)).
+  - *Remaining owner:* `#380` (with `#249` and `#250` for CLI log and
+    diagnostic coverage).
 
 ### Flow
 
@@ -662,6 +746,31 @@ attacks `verify` (REQ-SEC-263).
 | Two sessions sharing a line with fake tokens, each exported alone: the dialog and the CLI's standard error count the tokens for each, with the pattern-list version and the custody-data notice, never a token; the export proceeds without input | REQ-SEC-261 |
 | IPC contract test: the export channel rejects path strings and file names and accepts only a dialog token | REQ-SEC-262 |
 | Verify over hostile export folders: names outside the stem grammar, deep nesting, huge strings, `__proto__` keys, index values with `..` and absolute paths, a data file replaced by a link, and a valid 100,000-record export with a 1 GiB record: limits hold, the valid export verifies, no prototype is polluted, no path outside the folder is opened | REQ-SEC-263 |
+
+### Implementation and evidence status
+
+Evidence separated per D2882-019 at revision `3a14a95d`:
+
+- **Specification and acceptance:** Accepted at v1.5 (D7141-099) and
+  consolidated at v1.11 with all active `REQ-EXP-200` to `226` and
+  `REQ-SEC-250` to `265` IDs intact (`REQ-SEC-257` superseded by
+  `REQ-SEC-265`).
+- **Implementation and named tests:** PRs `#113` and `#120` added initial core
+  and CLI export code and examples exercised by
+  `packages/core/test/export.test.ts`,
+  `packages/cli/test/cli-commands.test.ts`,
+  `packages/cli/test/cli-logging.test.ts`,
+  `packages/core/test/logging-events.test.ts` and
+  `packages/core/test/render-perf.test.ts`.
+- **Execution, proof and open gaps:** All five RFC-0009 features (`F-EXP-200`,
+  `F-EXP-203`, `F-EXP-212`, `F-EXP-220`, `F-SEC-250`) remain `failing` in
+  `docs/features.json`. Remaining proof and operational verification are
+  tracked under `#380` (independent export/Markdown verification, cross-runtime
+  byte-identical app/CLI/packaged proof, property tests, destination/permission
+  checks and peak memory), `#247` (bounded selected-session reads), `#249`
+  (CLI log output), `#250` (diagnostics), `#262` (shared content renderer) and
+  `#204`/`#205` (desktop selection, export dialog, keyboard/accessibility,
+  progress/cancel and cross-OS E2E).
 
 ## Unresolved questions
 
