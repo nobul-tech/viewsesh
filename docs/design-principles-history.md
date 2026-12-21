@@ -13,6 +13,10 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.61 (2026-12-21, M8326-008) adds D8326-006, 007 and 009 to 012 across P12,
+P16, P17, P22 and P23. See [version history](design-principles-history.md)
+through v1.60.
+
 v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
 [version history](design-principles-history.md) through v1.59.
 

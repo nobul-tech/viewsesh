@@ -1,9 +1,14 @@
 // Tests for subagent-context hook (RFC-0005 REQ-HRN-255, 056, 025, 012, 044).
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
 import { test } from 'node:test';
 
+import { cleanGitEnv } from '../src/agy-hook.ts';
 import { KNOWN_PROFILES, main, runSubagentContext } from '../src/subagent-context.ts';
+
+const SUBAGENT_CONTEXT_SCRIPT = path.resolve(import.meta.dirname, '..', 'src', 'subagent-context.ts');
 
 const AT = '@';
 const SLASH = '/';
@@ -11,7 +16,7 @@ const PLANTED_EMAIL = 'alice.smith' + AT + 'corp-mail.io';
 const PLANTED_HOME = SLASH + 'Users' + SLASH + 'alice';
 const BOOSTER_RE = /\b(MUST|ALWAYS|NEVER|NOT|CRITICAL|IMPORTANT|REQUIRED)\b/;
 const FIXED_PATHS =
-  'docs/design-principles.md docs/decisions.md rfcs/README.md docs/engineering/rfc-summary.md REVIEW.md agents/rules/ agents/profiles/ docs/engineering/context-profiles.md'.split(
+  'docs/design-principles.md docs/decisions.md rfcs/README.md docs/engineering/rfc-summary.md docs/engineering/research-summary.md docs/research/README.md REVIEW.md agents/rules/ agents/profiles/ docs/engineering/context-profiles.md'.split(
     ' ',
   );
 
@@ -42,6 +47,19 @@ test('REQ-HRN-255 REQ-HRN-056 subagent-context --via claude emits fixed paths, a
   assert.ok(gpCtx.length > 0 && gpCtx.length < 2000);
   assert.doesNotMatch(gpCtx, BOOSTER_RE);
   assert.doesNotMatch(gpCtx, /agents\/profiles\/[a-z0-9-]+\.md/);
+});
+
+test('REQ-HRN-255 subagent-context emits a single pointer line naming docs/engineering/research-summary.md and docs/research/README.md', () => {
+  const payload = JSON.stringify({ hook_event_name: 'SubagentStart', agent_id: 'a3', agent_type: 'researcher' });
+  const res = runSubagentContext(payload, {}, ['--via', 'claude']);
+  assert.deepEqual([res.exitCode, res.stderr], [0, '']);
+  const ctx = parseAdditionalContext(res.stdout);
+  assert.ok(ctx.length > 0 && ctx.length < 2000, `expected < 2000 chars, got ${ctx.length}`);
+  const researchLines = ctx.split('\n').filter((line) => line.includes('docs/engineering/research-summary.md'));
+  assert.equal(researchLines.length, 1, `expected 1 pointer line for docs/engineering/research-summary.md; got:\n${ctx}`);
+  assert.ok(researchLines[0].includes('docs/research/README.md'), `expected pointer line to also name docs/research/README.md; got:\n${researchLines[0]}`);
+  assert.doesNotMatch(researchLines[0], BOOSTER_RE);
+  assert.doesNotMatch(researchLines[0], /^(?:-\s*)?(?:do not|don't|never|avoid)\b/i);
 });
 
 test('REQ-HRN-025 subagent-context --via claude emits for Claude Code and steps aside on cursor_version or Cursor subagentStart', () => {
@@ -80,4 +98,17 @@ test('REQ-HRN-012 REQ-HRN-044 subagent-context fails open on malformed stdin and
   assert.deepEqual([code, out.join('')], [0, '']);
   assert.ok(errText.length > 0, 'main fail-open error must be reported on stderr');
   assert.ok(!errText.includes(PLANTED_EMAIL) && !errText.includes(PLANTED_HOME));
+});
+
+test('REQ-HRN-070 REQ-HRN-073 REQ-HRN-255 subagent-context spawned child process exercises default import.meta.main wiring', () => {
+  const run = spawnSync(process.execPath, [SUBAGENT_CONTEXT_SCRIPT, '--via', 'claude'], {
+    input: JSON.stringify({ hook_event_name: 'SubagentStart', agent_id: 'spawn-sub-1', agent_type: 'researcher' }),
+    env: cleanGitEnv(),
+    encoding: 'utf8',
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stderr, '');
+  const ctx = parseAdditionalContext(run.stdout);
+  assert.ok(ctx.includes('docs/engineering/research-summary.md') && ctx.includes('docs/research/README.md'));
+  assert.ok(ctx.includes('agents/profiles/researcher.md'));
 });

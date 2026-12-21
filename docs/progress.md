@@ -155,6 +155,16 @@ reconciliation through `2efcf6b8`.
     `D8326-006`), keeping the latest three entries inline and archiving ten
     historical entries into
     [docs/progress-history/2026-12.md](progress-history/2026-12.md).
+  - Mission `M8326-016-sdlc-context-hardening` made `session-context.ts`
+    pointer-only with a one-line area feature summary and sanitized diagnostics
+    (`D8326-009`, `D8326-011`, `REQ-HRN-070`, `071`, `073`, `290`), generated
+    `docs/engineering/research-summary.md` (`<= 8 KB`) with profile and
+    `subagent-context.ts` pointers (`D8326-007`), split version histories from
+    `docs/decisions.md`, `docs/research/README.md` and
+    `docs/engineering/tool-evaluations/README.md`, logged `D8326-013` to `015`
+    (402/402 `P20` parity), tightened `design-principles.md` and
+    `rfc-summary.md` for cap headroom (`D8326-013`), and archived stale plans
+    under `docs/plans/completed/`.
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:

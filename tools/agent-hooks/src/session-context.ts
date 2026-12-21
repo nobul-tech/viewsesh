@@ -48,49 +48,56 @@ function writeAttestationFile(baseDir: string, conversationId: string, rootConve
   }
 }
 
-function readFailingFeatures(repoRoot: string): string[] {
+const POINTER_LINES = [
+  'Session pointers:',
+  '- Progress: read docs/progress.md Entry 0 for current session state.',
+  '- Active work: check active docs/plans/ and GitHub milestones for current tasks.',
+  '- Features: inspect failing docs/features.json entries only when there is no active sprint or plan.',
+];
+
+function readFeaturesSummary(repoRoot: string, diagnostics: string[]): string | null {
   const featuresPath = path.join(repoRoot, 'docs', 'features.json');
-  if (!fs.existsSync(featuresPath)) return [];
+  if (!fs.existsSync(featuresPath)) return null;
   try {
     const parsed: unknown = JSON.parse(fs.readFileSync(featuresPath, 'utf8'));
     if (parsed === null || typeof parsed !== 'object' || !Array.isArray((parsed as { features?: unknown }).features)) {
-      return [];
+      diagnostics.push('session-context: docs/features.json lacks a features array; restore a valid features array and re-run npm run features:check.');
+      return null;
     }
-    const lines: string[] = [];
+    let passing = 0;
+    let failing = 0;
+    let unrecognizedIds = 0;
+    const failingByArea = new Map<string, number>();
     for (const item of (parsed as { features: unknown[] }).features) {
       if (item === null || typeof item !== 'object') continue;
-      const f = item as { id?: unknown; title?: unknown; status?: unknown; requirements?: unknown };
-      if (f.status !== 'failing') continue;
-      const id = typeof f.id === 'string' ? f.id : '';
-      const title = typeof f.title === 'string' ? f.title : '';
-      const reqs = Array.isArray(f.requirements) ? f.requirements.filter((r): r is string => typeof r === 'string') : [];
-      const reqText = reqs.length === 0 ? '' : reqs.length <= 3 ? ` [${reqs.join(', ')}]` : ` (${reqs.length} reqs)`;
-      lines.push(`- ${id}: ${title}${reqText}`);
-    }
-    return lines;
-  } catch {
-    return [];
-  }
-}
-
-function readLatestProgressEntry(repoRoot: string): string {
-  const progressPath = path.join(repoRoot, 'docs', 'progress.md');
-  if (!fs.existsSync(progressPath)) return '';
-  try {
-    const text = fs.readFileSync(progressPath, 'utf8').replace(/\r\n/g, '\n');
-    const lines = text.split('\n');
-    const start = lines.findIndex((l) => l.startsWith('## '));
-    if (start === -1) return '';
-    let end = lines.length;
-    for (let i = start + 1; i < lines.length; i++) {
-      if (lines[i].startsWith('## ')) {
-        end = i;
-        break;
+      const f = item as { id?: unknown; status?: unknown };
+      if (f.status === 'passing') {
+        passing += 1;
+      } else if (f.status === 'failing') {
+        failing += 1;
+        const id = typeof f.id === 'string' ? f.id : '';
+        const areaMatch = /^F-([A-Z0-9]+)-/.exec(id);
+        if (!areaMatch) unrecognizedIds += 1;
+        const area = areaMatch ? areaMatch[1] : 'OTHER';
+        failingByArea.set(area, (failingByArea.get(area) ?? 0) + 1);
       }
     }
-    return lines.slice(start, end).join('\n').trim();
+    if (unrecognizedIds > 0) {
+      diagnostics.push(
+        `session-context: docs/features.json has ${unrecognizedIds} failing entry(ies) without an F-<AREA>-<NNN> ID; fix the IDs and re-run npm run features:check.`,
+      );
+    }
+    if (failing === 0) {
+      return `Features (docs/features.json): ${passing} passing, 0 failing.`;
+    }
+    const areas = [...failingByArea.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([area, count]) => `${area}: ${count}`)
+      .join(', ');
+    return `Features (docs/features.json): ${passing} passing, ${failing} failing (${areas}).`;
   } catch {
-    return '';
+    diagnostics.push('session-context: docs/features.json could not be parsed as JSON; fix its JSON syntax and re-run npm run features:check.');
+    return null;
   }
 }
 
@@ -195,8 +202,9 @@ export function checkDepsStatus(repoRoot: string): string | null {
   return null;
 }
 
-function buildTopLevelContext(repoRoot: string): string {
+function buildTopLevelContext(repoRoot: string): { message: string; stderr: string } {
   const sections: string[] = [];
+  const diagnostics: string[] = [];
   const depsStatus = checkDepsStatus(repoRoot);
   if (depsStatus !== null) sections.push(depsStatus);
   const profiles = readContextProfilesSummary(repoRoot);
@@ -208,20 +216,17 @@ function buildTopLevelContext(repoRoot: string): string {
     const status = formatOfflineStatusReport(path.join(commonDir, 'viewsesh', 'harness-eval', 'status.json')).trimEnd();
     if (status !== '') sections.push(status);
   }
-  // Failing features print before the progress entry, so a cut drops progress text (REQ-HRN-290).
-  const failing = readFailingFeatures(repoRoot);
-  if (failing.length > 0) {
-    sections.push(`Failing features (docs/features.json, ${failing.length}):\n${failing.join('\n')}`);
+  const featuresSummary = readFeaturesSummary(repoRoot, diagnostics);
+  if (featuresSummary !== null) {
+    sections.push(featuresSummary);
   }
-  const latest = readLatestProgressEntry(repoRoot);
-  if (latest !== '') {
-    sections.push(`Latest progress entry (docs/progress.md):\n${latest}`);
-  }
+  sections.push(POINTER_LINES.join('\n'));
   let combined = sections.join('\n\n');
   if (combined.length > MAX_TOP_LEVEL_CHARS) {
     combined = combined.slice(0, MAX_TOP_LEVEL_CHARS - 16) + '\n...(truncated)';
   }
-  return combined;
+  const stderr = diagnostics.length > 0 ? `${diagnostics.join('\n')}\n` : '';
+  return { message: combined, stderr };
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -250,11 +255,11 @@ export function runSessionContext(stdin: string, env: Record<string, string | un
     }
 
     const repoRoot = findRepoRoot(baseDir);
-    const message = buildTopLevelContext(repoRoot);
-    if (message === '') return agyAllow();
-    if (harness === 'agy') return agySessionInject(message);
-    if (harness === 'cursor') return { exitCode: 0, stdout: JSON.stringify({ additional_context: message }) + '\n', stderr: '' };
-    return { exitCode: 0, stdout: message + '\n', stderr: '' };
+    const { message, stderr } = buildTopLevelContext(repoRoot);
+    if (message === '') return { ...agyAllow(), stderr };
+    if (harness === 'agy') return { ...agySessionInject(message), stderr };
+    if (harness === 'cursor') return { exitCode: 0, stdout: JSON.stringify({ additional_context: message }) + '\n', stderr };
+    return { exitCode: 0, stdout: message + '\n', stderr };
   } catch (e) {
     return { exitCode: 0, stdout: '', stderr: `session-context: ${sanitizeErrorMessage(e)}\n` };
   }

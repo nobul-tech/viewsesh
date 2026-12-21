@@ -5,32 +5,23 @@
 
 ## RFC-0000: RFC-lite process
 
-Status: Accepted (2026-12-08, D7141-076) | Version: v1.3 | Size: 20826 chars |
-Open questions: 1
-
-Requirements: REQ-GOV-001 to 015
-
-Links out: 0005, 0008, 0015, 0016, 0017, 0021, 0036 | Linked by: 0005, 0008,
-0010, 0012, 0013, 0015, 0016, 0017, 0018, 0019, 0020, 0021, 0022, 0023, 0026,
-0027, 0028, 0029, 0032, 0034, 0035
+Accepted (2026-12-08, D7141-076); v1.3; 20826c; Q:1; REQ-GOV-001 to 015;
+Out:0005,0008,0015,0016,0017,0021,0036;
+In:0005,0008,0010,0012,0013,0015,0016,0017,0018,0019,0020,0021,0022,0023,0026,0027,0028,0029,0032,0034,0035
 
 Write testable requirements before code. Use this RFC to propose, accept, amend
 and trace each obligation through implementation and proof.
 
-- How should [RFC-0017](../../rfcs/0017-harness-engineering.md#coverage-check)
-  retain a release review when its requirement gains a named test?
+- How should RFC-0017 retain a release review when its requirement gains a named
+  test?
 
 ## RFC-0001: Architecture
 
-Status: Accepted (2026-12-10, D7141-158) | Version: v1.21 | Size: 117622 chars |
-Open questions: 6
-
-Requirements: REQ-CLI-001, 003 to 028; REQ-EXP-001 to 009, 011 to 025;
-REQ-SEC-001 to 049, 400 to 401; REQ-STO-001 to 009, 050 to 057; REQ-UI-001 to
-010, 013 to 121
-
-Links out: 0002, 0009, 0010, 0012, 0013, 0021 | Linked by: 0003, 0004, 0005,
-0006, 0008, 0009, 0010, 0011, 0012, 0013, 0021
+Accepted (2026-12-10, D7141-158); v1.21; 117634c; Q:6; REQ-CLI-001, 003 to 028;
+REQ-EXP-001 to 009, 011 to 025; REQ-SEC-001 to 049, 400 to 401; REQ-STO-001 to
+009, 050 to 057; REQ-UI-001 to 010, 013 to 121;
+Out:0002,0009,0010,0012,0013,0021;
+In:0003,0004,0005,0006,0008,0009,0010,0011,0012,0013,0021
 
 viewsesh is an Electron desktop app and a command-line tool over one TypeScript
 core (D7141-046). The core parses, deduplicates, stores and verifies transcripts
@@ -39,7 +30,7 @@ with React and a virtualized list, formats message Markdown through an
 allow-list of elements, and shows provenance on every line and in an on-screen
 band for screenshots. Fetching updates from the project's GitHub Releases is the
 one network access the product makes (D7141-061): one update process does it
-([RFC-0010](../../rfcs/0010-updates.md)), and the CLI never touches the network.
+(RFC-0010), and the CLI never touches the network.
 
 - Does `webUtils.getPathForFile` return a dropped directory's path?
 - Are 1 s and 500 ms right for the reference machine?
@@ -51,14 +42,9 @@ one network access the product makes (D7141-061): one update process does it
 
 ## RFC-0002: Data model, provenance and dedup
 
-Status: Accepted (2026-12-10, D7141-159) | Version: v1.18 | Size: 128514 chars |
-Open questions: 12
-
-Requirements: REQ-DED-001 to 012; REQ-PRV-001 to 094; REQ-SEC-050 to 098;
-REQ-STO-010 to 049, 100 to 102
-
-Links out: 0008, 0009, 0010, 0012, 0013 | Linked by: 0001, 0003, 0004, 0006,
-0009, 0011, 0012, 0013
+Accepted (2026-12-10, D7141-159); v1.18; 128526c; Q:12; REQ-DED-001 to 012;
+REQ-PRV-001 to 094; REQ-SEC-050 to 098; REQ-STO-010 to 049, 100 to 102;
+Out:0008,0009,0010,0012,0013; In:0001,0003,0004,0006,0009,0011,0012,0013
 
 viewsesh keeps the exact bytes of every source once, content-addressed by
 SHA-256, and can rebuild every source byte for byte. Every source line or native
@@ -81,22 +67,17 @@ kept and every place it was found is recorded. Two roots answer two questions:
 
 ## RFC-0003: Ingest adapters
 
-Status: Accepted (2026-12-10, D7141-160) | Version: v1.8 | Size: 46030 chars |
-Open questions: 8
+Accepted (2026-12-10, D7141-160); v1.8; 46030c; Q:8; REQ-ING-001 to 041;
+REQ-SEC-100 to 109; Out:0001,0002,0007,0012; In:0004,0005,0012
 
-Requirements: REQ-ING-001 to 041; REQ-SEC-100 to 109
-
-Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
-
-An adapter turns one harness's files into the records of
-[RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md). viewsesh v0.1 ships
-four: Claude Code, the Cursor agent CLI (1.x and 2.x), Antigravity and Codex
-CLI. Path rules decide which files are claimed, without opening any; content
-decides which adapter parses a claimed file. Each adapter maps every line or
-SQLite row to exactly one record, derives transcript identity from content,
-publishes a field catalog, verifies the hashes its harness writes, and keeps
-what it cannot interpret. Adapters open no path, decrypt nothing and call no
-harness.
+An adapter turns one harness's files into the records of RFC-0002. viewsesh v0.1
+ships four: Claude Code, the Cursor agent CLI (1.x and 2.x), Antigravity and
+Codex CLI. Path rules decide which files are claimed, without opening any;
+content decides which adapter parses a claimed file. Each adapter maps every
+line or SQLite row to exactly one record, derives transcript identity from
+content, publishes a field catalog, verifies the hashes its harness writes, and
+keeps what it cannot interpret. Adapters open no path, decrypt nothing and call
+no harness.
 
 - Records for compressed Codex rollouts?
 - Two plain transcripts that begin with the same line share an anonymous
@@ -112,34 +93,18 @@ harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.29 | Size: 69607 chars |
-Open questions: 2
-
-Requirements: REQ-SEC-150 to 156, 158 to 166, 199
-
-Links out: 0001, 0002, 0003, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012,
-0013, 0014, 0016, 0021 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014,
-0015, 0021, 0022
+Accepted (2026-12-10, D7141-161); v1.29; 69607c; Q:2; REQ-SEC-150 to 156, 158 to
+166, 199;
+Out:0001,0002,0003,0005,0006,0007,0008,0009,0010,0011,0012,0013,0014,0016,0021;
+In:0005,0008,0010,0011,0012,0013,0014,0015,0021,0022
 
 One table names every threat to viewsesh, its users and the repository, and maps
 each to the requirements that defend against it or to the risk that remains. It
-cross-checks the security requirements of
-[RFC-0001](../../rfcs/0001-architecture.md),
-[RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md),
-[RFC-0003](../../rfcs/0003-ingest-adapters.md),
-[RFC-0006](../../rfcs/0006-exports-and-bates-numbering.md),
-[RFC-0009](../../rfcs/0009-session-exports.md),
-[RFC-0010](../../rfcs/0010-updates.md),
-[RFC-0011](../../rfcs/0011-user-interface.md),
-[RFC-0012](../../rfcs/0012-search.md) and
-[RFC-0013](../../rfcs/0013-application-files-and-logging.md), maps the
-repository requirements of [RFC-0005](../../rfcs/0005-agent-harness.md),
-[RFC-0007](../../rfcs/0007-agent-attestation.md),
-[RFC-0008](../../rfcs/0008-repository-build-release.md),
-[RFC-0014](../../rfcs/0014-harness-evaluation.md) and
-[RFC-0016](../../rfcs/0016-change-delivery-lifecycle.md), and adds requirements
-for two areas they leave open: the supply chain, and the agents that build
-viewsesh.
+cross-checks the security requirements of RFC-0001, RFC-0002, RFC-0003,
+RFC-0006, RFC-0009, RFC-0010, RFC-0011, RFC-0012 and RFC-0013, maps the
+repository requirements of RFC-0005, RFC-0007, RFC-0008, RFC-0014 and RFC-0016,
+and adds requirements for two areas they leave open: the supply chain, and the
+agents that build viewsesh.
 
 - Should issue and PR comments be scanned for transcript content (T15)?
 - Should the workflow lint that proves REQ-SEC-161 also fail a `workflow_run` or
@@ -148,20 +113,14 @@ viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.27 | Size: 179161 chars |
-Open questions: 5
-
-Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 171 to 178, 250 to
-292, 306 to 307
-
-Links out: 0000, 0001, 0003, 0004, 0007, 0008, 0012, 0013, 0014, 0015, 0016,
-0017, 0021, 0023 | Linked by: 0000, 0004, 0007, 0008, 0014, 0015, 0016, 0017,
-0019, 0020, 0022, 0023
+Accepted (2026-12-09, D7141-098); v1.27; 179161c; Q:5; REQ-HRN-001 to 017, 025
+to 074, 080 to 082, 171 to 178, 250 to 292, 306 to 307;
+Out:0000,0001,0003,0004,0007,0008,0012,0013,0014,0015,0016,0017,0021,0023;
+In:0000,0004,0007,0008,0014,0015,0016,0017,0019,0020,0022,0023
 
 Guides, rules, hooks, skills, profiles and saved reviewers keep Claude Code,
 Cursor agent CLI 2.x, Antigravity and Codex on the project's process. This RFC
-owns shared capabilities; [RFC-0014](../../rfcs/0014-harness-evaluation.md) owns
-evaluation, [RFC-0017](../../rfcs/0017-harness-engineering.md) owns lifecycles,
+owns shared capabilities; RFC-0014 owns evaluation, RFC-0017 owns lifecycles,
 templates and qualification, harness RFCs own surface mechanics, and Phase 8
 RFCs (`0024` to `0035`) own per-hook contracts. Canonical sources in `agents/`
 generate per-harness outputs (`hook-writer` is the sole non-reviewer agent
@@ -178,11 +137,8 @@ actionable decision triggers.
 
 ## RFC-0006: Exports and Bates numbering
 
-Status: Proposed | Version: v1.3 | Size: 17254 chars | Open questions: 2
-
-Requirements: REQ-EXP-100 to 108; REQ-SEC-200 to 201
-
-Links out: 0001, 0002, 0009 | Linked by: 0004, 0009
+Proposed; v1.3; 17254c; Q:2; REQ-EXP-100 to 108; REQ-SEC-200 to 201;
+Out:0001,0002,0009; In:0004,0009
 
 viewsesh v0.2 adds productions: a numbered package of PDFs and native files with
 a load file, in the form e-discovery platforms take in. Every page carries a
@@ -197,13 +153,9 @@ reports a page that was edited, dropped, repeated or reordered.
 
 ## RFC-0007: Agent provenance attestation
 
-Status: Accepted (2026-12-09, D7141-078) | Version: v1.7 | Size: 58961 chars |
-Open questions: 4
-
-Requirements: REQ-HRN-018 to 024, 100 to 105
-
-Links out: 0005, 0008, 0016, 0023 | Linked by: 0003, 0004, 0005, 0008, 0014,
-0015, 0016, 0020, 0023, 0033
+Accepted (2026-12-09, D7141-078); v1.7; 58961c; Q:4; REQ-HRN-018 to 024, 100 to
+105; Out:0005,0008,0016,0023;
+In:0003,0004,0005,0008,0014,0015,0016,0020,0023,0033
 
 Record agent work with three Git trailers, `Assisted-by`, `Agent-Session` and
 `Agent-Attestation`. Keep the source attestations through squash and check the
@@ -217,28 +169,22 @@ resulting commit on `main`.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.35 | Size: 290811 chars |
-Open questions: 11
-
-Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to
-203, 210 to 233
-
-Links out: 0000, 0001, 0004, 0005, 0007, 0010, 0013, 0014, 0015, 0016, 0017,
-0021, 0022 | Linked by: 0000, 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013,
-0014, 0015, 0016, 0021, 0022
+Accepted (2026-12-09, D7141-107); v1.35; 290811c; Q:11; REQ-BLD-001 to 104, 110
+to 141, 180 to 185, 190 to 194, 200 to 203, 210 to 233;
+Out:0000,0001,0004,0005,0007,0010,0013,0014,0015,0016,0017,0021,0022;
+In:0000,0002,0004,0005,0007,0010,0011,0012,0013,0014,0015,0016,0021,0022
 
 This RFC specifies how viewsesh organizes, checks, builds and releases the core,
 CLI, desktop app and repository tools. Their npm workspaces share one Git
 repository, lockfile and pinned Node and npm versions (D7141-057). The code is
 TypeScript. Independent test oracles may use Python 3 with its standard library
 only (D7141-058). Common npm scripts support local checks, hooks and CI,
-including test-first checks and [RFC-0000's traceability
-rules](../../rfcs/0000-rfc-process.md#traceability). Linux jobs gate merges to
-`main` under committed rulesets. macOS and Windows jobs run after merges
-(D7141-095). Automated pull requests move eligible pins (D7141-094). The naming
-conventions cover one desktop app for every supported OS. Each release has one
-version, a build identity that names the commit and artifacts for each supported
-OS and architecture. Publication requires the maintainer's approval.
+including test-first checks and RFC-0000's traceability rules. Linux jobs gate
+merges to `main` under committed rulesets. macOS and Windows jobs run after
+merges (D7141-095). Automated pull requests move eligible pins (D7141-094). The
+naming conventions cover one desktop app for every supported OS. Each release
+has one version, a build identity that names the commit and artifacts for each
+supported OS and architecture. Publication requires the maintainer's approval.
 
 - Which installers ship in v0.1?
 - How does the Linux `.zip` start with Chromium's sandbox on, since a zip cannot
@@ -254,25 +200,20 @@ OS and architecture. Publication requires the maintainer's approval.
 
 ## RFC-0009: Session exports
 
-Status: Accepted (2026-12-09, D7141-099) | Version: v1.11 | Size: 64787 chars |
-Open questions: 11
-
-Requirements: REQ-EXP-200 to 226; REQ-SEC-250 to 265
-
-Links out: 0001, 0002, 0006 | Linked by: 0001, 0002, 0004, 0006, 0011
+Accepted (2026-12-09, D7141-099); v1.11; 64787c; Q:11; REQ-EXP-200 to 226;
+REQ-SEC-250 to 265; Out:0001,0002,0006; In:0001,0002,0004,0006,0011
 
 File > Export writes one or many whole sessions as HTML, Markdown or JSON. One
 session becomes one folder; several become one folder inside one zip file.
 Inside, every session is one file, all in one directory, with each session's
 data and custody files in a `data/` subdirectory. Each session is its own export
-in the sense of [RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md), so a
-session file with its `data/` files verifies without the rest. HTML and Markdown
-show message content formatted by the app's own renderer (D7141-072); Markdown
-carries it as Markdown that cannot run, load or forge anything in the viewers
-this RFC's tests cover. The CLI writes the same session, data and index files as
-the app, byte for byte (REQ-EXP-220). File and entry names come only from fixed
-parts and computed values (REQ-SEC-250), and every format carries the provenance
-and custody fields it can hold.
+in the sense of RFC-0002, so a session file with its `data/` files verifies
+without the rest. HTML and Markdown show message content formatted by the app's
+own renderer (D7141-072); Markdown carries it as Markdown that cannot run, load
+or forge anything in the viewers this RFC's tests cover. The CLI writes the same
+session, data and index files as the app, byte for byte (REQ-EXP-220). File and
+entry names come only from fixed parts and computed values (REQ-SEC-250), and
+every format carries the provenance and custody fields it can hold.
 
 - Which zip writer?
 - Export every version of a session, not only the shown ones?
@@ -287,13 +228,9 @@ and custody fields it can hold.
 
 ## RFC-0010: Updates
 
-Status: Accepted (2026-12-09, D7141-097) | Version: v1.11 | Size: 72771 chars |
-Open questions: 3
-
-Requirements: REQ-SEC-300 to 316; REQ-UPD-001 to 020
-
-Links out: 0000, 0001, 0004, 0008, 0013, 0021 | Linked by: 0001, 0002, 0004,
-0008, 0011, 0012, 0013, 0016, 0021
+Accepted (2026-12-09, D7141-097); v1.11; 72771c; Q:3; REQ-SEC-300 to 316;
+REQ-UPD-001 to 020; Out:0000,0001,0004,0008,0013,0021;
+In:0001,0002,0004,0008,0011,0012,0013,0016,0021
 
 The desktop app keeps itself up to date from the project's GitHub Releases
 (D7141-061). One short-lived update process, the product's only network client,
@@ -310,17 +247,12 @@ storage.
 
 ## RFC-0011: User interface
 
-Status: Accepted (2026-12-12, D717a-008) | Version: v1.9 | Size: 74904 chars |
-Open questions: 7
-
-Requirements: REQ-SEC-350 to 353; REQ-UI-200 to 242
-
-Links out: 0001, 0002, 0004, 0008, 0009, 0010, 0012, 0013 | Linked by: 0004,
-0012, 0013
+Accepted (2026-12-12, D717a-008); v1.9; 74904c; Q:7; REQ-SEC-350 to 353;
+REQ-UI-200 to 242; Out:0001,0002,0004,0008,0009,0010,0012,0013;
+In:0004,0012,0013
 
 The desktop app is one main window: a library pane that lists sessions, the
-session view with its provenance band
-([RFC-0001](../../rfcs/0001-architecture.md)), a detail panel for a record's
+session view with its provenance band (RFC-0001), a detail panel for a record's
 provenance and raw bytes, a toolbar and a status bar. This RFC names the screens
 and how the user moves between them, the application menu on each OS, the
 keyboard model, the settings and where they are kept, light, dark and
@@ -339,15 +271,11 @@ desktop software through W3C's WCAG2ICT note.
 
 ## RFC-0012: Search
 
-Status: Accepted (2026-12-12, D717a-009) | Version: v1.21 | Size: 215642 chars |
-Open questions: 10
-
-Requirements: REQ-SEC-450 to 474; REQ-SRC-001 to 033, 040 to 053, 060 to 066,
-070 to 074, 080 to 084, 090 to 095, 100 to 107, 110 to 160, 162 to 255, 258 to
-357
-
-Links out: 0000, 0001, 0002, 0003, 0004, 0008, 0010, 0011, 0013 | Linked by:
-0001, 0002, 0003, 0004, 0005, 0011, 0013, 0014, 0021
+Accepted (2026-12-12, D717a-009); v1.21; 215642c; Q:10; REQ-SEC-450 to 474;
+REQ-SRC-001 to 033, 040 to 053, 060 to 066, 070 to 074, 080 to 084, 090 to 095,
+100 to 107, 110 to 160, 162 to 255, 258 to 357;
+Out:0000,0001,0002,0003,0004,0008,0010,0011,0013;
+In:0001,0002,0003,0004,0005,0011,0013,0014,0021
 
 The app and the CLI search a library in two legs. The keyword leg is
 Google-style and forgiving: exact words first, then accent and word-form
@@ -373,14 +301,10 @@ that found it. A result opens in its session, in context.
 
 ## RFC-0013: Application files and logging
 
-Status: Accepted (2026-12-10, D7141-162) | Version: v1.9 | Size: 104053 chars |
-Open questions: 12
-
-Requirements: REQ-CLI-100 to 113; REQ-LOG-001 to 041; REQ-PTH-001 to 037;
-REQ-SEC-500 to 537
-
-Links out: 0000, 0001, 0002, 0004, 0008, 0010, 0011, 0012 | Linked by: 0001,
-0002, 0004, 0005, 0008, 0010, 0011, 0012, 0020
+Accepted (2026-12-10, D7141-162); v1.9; 104053c; Q:12; REQ-CLI-100 to 113;
+REQ-LOG-001 to 041; REQ-PTH-001 to 037; REQ-SEC-500 to 537;
+Out:0000,0001,0002,0004,0008,0010,0011,0012;
+In:0001,0002,0004,0005,0008,0010,0011,0012,0020
 
 Besides a library the user places, viewsesh writes four kinds of file: settings,
 data (the default library and pending custody entries), logs written while no
@@ -407,34 +331,29 @@ uniform.
 
 ## RFC-0014: Harness evaluation
 
-Status: Accepted (2026-12-12, D717a-010) | Version: v1.11 | Size: 154694 chars |
-Open questions: 8
+Accepted (2026-12-12, D717a-010); v1.11; 154694c; Q:8; REQ-HRN-150 to 153, 156
+to 165, 200 to 249, 310; Out:0004,0005,0007,0008,0012,0017,0023;
+In:0004,0005,0008,0015,0016,0017,0019,0020,0022,0023,0034
 
-Requirements: REQ-HRN-150 to 153, 156 to 165, 200 to 249, 310
-
-Links out: 0004, 0005, 0007, 0008, 0012, 0017, 0023 | Linked by: 0004, 0005,
-0008, 0015, 0016, 0017, 0019, 0020, 0022, 0023, 0034
-
-The harness artifacts of [RFC-0005](../../rfcs/0005-agent-harness.md) (guides,
-area rules, hooks, skills, saved prompts, permission rules) are tested in three
-tiers. A deterministic tier runs in `npm run check` on every pull request,
-offline: golden files, a must-fail proof per guard rule, permission-rule
-examples, skill lint and a size budget for the text every session loads. A
-live-loading tier runs real headless Claude Code, Cursor agent CLI, Antigravity
-(`agy -p`) and Codex sessions in a throwaway repository and checks which
-instructions and hooks loaded for which file. A behavioural tier runs scripted
-tasks several times per harness and model, grades them by code, and compares
-each changed rule with its previous version. The live and behavioural tiers run
-each harness's command-line tool in print mode on the maintainer's machine and
-subscriptions, with the most cost-efficient model that serves the case, after
-every change to a harness artifact and weekly (D7141-124, D40ff-001). Claude
-Code's also run in CI, signed in through GitHub OIDC workload identity
-federation, since CI holds no subscription token (D7141-142, D7141-143).
+The harness artifacts of RFC-0005 (guides, area rules, hooks, skills, saved
+prompts, permission rules) are tested in three tiers. A deterministic tier runs
+in `npm run check` on every pull request, offline: golden files, a must-fail
+proof per guard rule, permission-rule examples, skill lint and a size budget for
+the text every session loads. A live-loading tier runs real headless Claude
+Code, Cursor agent CLI, Antigravity (`agy -p`) and Codex sessions in a throwaway
+repository and checks which instructions and hooks loaded for which file. A
+behavioural tier runs scripted tasks several times per harness and model, grades
+them by code, and compares each changed rule with its previous version. The live
+and behavioural tiers run each harness's command-line tool in print mode on the
+maintainer's machine and subscriptions, with the most cost-efficient model that
+serves the case, after every change to a harness artifact and weekly (D7141-124,
+D40ff-001). Claude Code's also run in CI, signed in through GitHub OIDC workload
+identity federation, since CI holds no subscription token (D7141-142,
+D7141-143).
 
 - Budget, cadence and credentials (RFI 05fc-2, asked as RFI 7141-112).
 - Anthropic's advice to "Avoid boosters (IMPORTANT, MUST, CRITICAL)"
-  ([unhobbling](https://claude.dev/blog/unhobbling-agent-harnesses/)) against
-  the commander'...
+  (unhobbling) against the commander'...
 - Harnesses beyond Claude Code and Cursor.
 - May the live and behavioural tiers run in CI with the maintainer's
   subscription tokens as repository secrets (RFI 7141-118, from design review
@@ -446,19 +365,15 @@ federation, since CI holds no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.9 | Size: 98625 chars |
-Open questions: 2
-
-Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106, 120 to 132
-
-Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0000, 0005,
-0008, 0016, 0017, 0021, 0023, 0034
+Accepted (2026-12-12, D717a-011); v1.9; 98625c; Q:2; REQ-PRC-001 to 027, 080 to
+083, 095 to 106, 120 to 132; Out:0000,0004,0005,0007,0008,0014,0016;
+In:0000,0005,0008,0016,0017,0021,0023,0034
 
 This RFC sets the engineering process for agents working on viewsesh. It covers
 pull request provenance, metadata and size thresholds by risk tier, independent
 reviews, compliance checks, failure actions, test oracles, delegation, worktree
-isolation, progress, handoffs and the GitHub issue queue. [Agentic
-development](agentic-development.md) provides background (D40ff-006).
+isolation, progress, handoffs and the GitHub issue queue. Agentic development
+provides background (D40ff-006).
 
 - How should a filing agent without a matching commit proceed?
 - Should REQ-PRC-026's CI `Compliance review` check expand beyond governance and
@@ -466,14 +381,10 @@ development](agentic-development.md) provides background (D40ff-006).
 
 ## RFC-0016: Change delivery lifecycle
 
-Status: Accepted (2026-12-19, D0ea4-001) | Version: v1.4 | Size: 98649 chars |
-Open questions: 2
-
-Requirements: REQ-DLV-001 to 007, 010 to 015, 020 to 023, 030 to 032, 040 to
-044, 050 to 051, 053 to 056, 060 to 064, 070 to 076, 080 to 082
-
-Links out: 0000, 0005, 0007, 0008, 0010, 0014, 0015, 0017, 0021, 0023 | Linked
-by: 0000, 0004, 0005, 0007, 0008, 0015, 0017, 0021, 0022, 0023, 0035
+Accepted (2026-12-19, D0ea4-001); v1.4; 98649c; Q:2; REQ-DLV-001 to 007, 010 to
+015, 020 to 023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 064, 070
+to 076, 080 to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023;
+In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035
 
 Follow a change from its branch through review, verified squash on `main` and
 worktree retirement. This RFC defines the PR contract, maintenance, decision
@@ -484,13 +395,9 @@ rollout, gate transitions and independent audit.
 
 ## RFC-0017: Harness and hook engineering standards
 
-Status: Proposed | Version: v1.6 | Size: 43109 chars | Open questions: 4
-
-Requirements: REQ-HEN-001 to 022
-
-Links out: 0000, 0005, 0014, 0015, 0016, 0023 | Linked by: 0000, 0005, 0008,
-0014, 0016, 0018, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028, 0029, 0030,
-0031, 0032, 0034, 0035
+Proposed; v1.6; 43109c; Q:4; REQ-HEN-001 to 022;
+Out:0000,0005,0014,0015,0016,0023;
+In:0000,0005,0008,0014,0016,0018,0019,0020,0023,0024,0025,0026,0027,0028,0029,0030,0031,0032,0034,0035
 
 This RFC establishes the engineering standard for supported development
 harnesses and repository hooks: boundaries across shared, per-harness and
@@ -512,21 +419,16 @@ checks.
 
 ## RFC-0018: Claude Code harness engineering
 
-Status: Proposed | Version: v1.1 | Size: 49166 chars | Open questions: 5
+Proposed; v1.1; 49166c; Q:5; REQ-HCC-001 to 007; Out:0000,0017; In:none
 
-Requirements: REQ-HCC-001 to 007
-
-Links out: 0000, 0017 | Linked by: none
-
-This RFC specifies Claude Code's native harness engineering under
-[RFC-0017](../../rfcs/0017-harness-engineering.md): execution surfaces, loading
-order, sign-in, permissions, subagent channel, attestation adapter, ten-category
-artifact delivery (including all twelve Phase 8 hooks via `-cc` shims),
-evaluation launch configuration, and gaps with compensating controls. Its seven
-requirements (`REQ-HCC-001` to `007`) govern `claude -p` invocation arguments
-and environment isolation, per-session and outer CI timeouts,
-authentication-failure precedence, `InstructionsLoaded` probe logging, and
-Claude Code commit attestation reconciled with `RFC-0033`.
+This RFC specifies Claude Code's native harness engineering under RFC-0017:
+execution surfaces, loading order, sign-in, permissions, subagent channel,
+attestation adapter, ten-category artifact delivery (including all twelve Phase
+8 hooks via `-cc` shims), evaluation launch configuration, and gaps with
+compensating controls. Its seven requirements (`REQ-HCC-001` to `007`) govern
+`claude -p` invocation arguments and environment isolation, per-session and
+outer CI timeouts, authentication-failure precedence, `InstructionsLoaded` probe
+logging, and Claude Code commit attestation reconciled with `RFC-0033`.
 
 - **Excluding user instructions on Mac:** Probe once after `#151` sign-in
   whether `CLAUDE_CONFIG_DIR` set to an empty temporary directory preserves
@@ -545,11 +447,8 @@ Claude Code commit attestation reconciled with `RFC-0033`.
 
 ## RFC-0019: Cursor agent CLI harness engineering
 
-Status: Proposed | Version: v1.1 | Size: 53428 chars | Open questions: 7
-
-Requirements: REQ-HCU-001 to 016
-
-Links out: 0000, 0005, 0014, 0017 | Linked by: none
+Proposed; v1.1; 53428c; Q:7; REQ-HCU-001 to 016; Out:0000,0005,0014,0017;
+In:none
 
 This RFC specifies Cursor agent CLI 2.x as the supported and evaluated Cursor
 development harness (`D65ce-035`), while the product's `cursor-cli` ingest
@@ -581,11 +480,8 @@ action.
 
 ## RFC-0020: Antigravity harness engineering
 
-Status: Proposed | Version: v1.1 | Size: 46545 chars | Open questions: 4
-
-Requirements: REQ-HAG-001 to 010
-
-Links out: 0000, 0005, 0007, 0013, 0014, 0017 | Linked by: none
+Proposed; v1.1; 46545c; Q:4; REQ-HAG-001 to 010;
+Out:0000,0005,0007,0013,0014,0017; In:none
 
 This RFC specifies Antigravity's engineering integration across both the
 Antigravity App (`Antigravity 2.0`) and the Antigravity CLI (`agy`): native
@@ -609,13 +505,10 @@ evidence, outstanding qualification and compensating controls.
 
 ## RFC-0021: Developer experience, development builds and releases
 
-Status: Accepted (2026-12-15, D65ce-063, D7141-071) | Version: v1.4 | Size:
-45368 chars | Open questions: none
-
-Requirements: REQ-DEV-001 to 007, 020 to 024; REQ-DOC-001 to 012
-
-Links out: 0000, 0001, 0004, 0008, 0010, 0012, 0015, 0016, 0022 | Linked by:
-0000, 0001, 0004, 0005, 0008, 0010, 0016, 0022
+Accepted (2026-12-15, D65ce-063, D7141-071); v1.4; 45368c; Q:none; REQ-DEV-001
+to 007, 020 to 024; REQ-DOC-001 to 012;
+Out:0000,0001,0004,0008,0010,0012,0015,0016,0022;
+In:0000,0001,0004,0005,0008,0010,0016,0022
 
 This RFC specifies `npm run dev` for watch builds through the release `app://`
 loading path and explains how those builds differ from releases. It defines
@@ -626,11 +519,8 @@ RFCs.
 
 ## RFC-0022: Shared API policy and budgets
 
-Status: Proposed | Version: v1.0 | Size: 39552 chars | Open questions: 3
-
-Requirements: REQ-API-001 to 003, 010 to 013, 020 to 024, 030 to 032, 040 to 043
-
-Links out: 0000, 0004, 0005, 0008, 0014, 0016, 0021 | Linked by: 0008, 0021
+Proposed; v1.0; 39552c; Q:3; REQ-API-001 to 003, 010 to 013, 020 to 024, 030 to
+032, 040 to 043; Out:0000,0004,0005,0008,0014,0016,0021; In:0008,0021
 
 This RFC specifies the shared policy for metered external AI provider APIs used
 in viewsesh engineering workflows, keeping all paid API integration outside the
@@ -650,12 +540,9 @@ reconciliation with the inactive Haiku 5.5 advisory PR review.
 
 ## RFC-0023: Codex harness
 
-Status: Proposed | Version: v1.9 | Size: 42807 chars | Open questions: none
-
-Requirements: REQ-HCD-001 to 026
-
-Links out: 0000, 0005, 0007, 0014, 0015, 0016, 0017 | Linked by: 0005, 0007,
-0014, 0016, 0017, 0026, 0028, 0029, 0032, 0033
+Proposed; v1.9; 42807c; Q:none; REQ-HCD-001 to 026;
+Out:0000,0005,0007,0014,0015,0016,0017;
+In:0005,0007,0014,0016,0017,0026,0028,0029,0032,0033
 
 Codex joins the development harnesses under the key `codex`. A local fixture
 sends fixed responses to the installed CLI. This lets contributors check
@@ -664,11 +551,7 @@ for inference. Desktop and hosted behaviour need separate proof.
 
 ## RFC-0024: Hook — required-context
 
-Status: Proposed | Version: v1.0 | Size: 25169 chars | Open questions: 2
-
-Requirements: REQ-HOK-001 to 015
-
-Links out: 0017, 0025 | Linked by: 0025
+Proposed; v1.0; 25169c; Q:2; REQ-HOK-001 to 015; Out:0017,0025; In:0025
 
 Specifies the `required-context` hook across all four harnesses: three reading
 scopes, lifecycle triggers, model-directed fresh retrieval, pre-emission
@@ -679,11 +562,7 @@ validation and v0.0 migration.
 
 ## RFC-0025: Hook — area-context
 
-Status: Proposed | Version: v1.0 | Size: 22425 chars | Open questions: 2
-
-Requirements: REQ-HOK-050 to 063
-
-Links out: 0017, 0024 | Linked by: 0024
+Proposed; v1.0; 22425c; Q:2; REQ-HOK-050 to 063; Out:0017,0024; In:0024
 
 Specifies the `area-context` hook across all four harnesses: co-located JSON and
 Markdown definitions for fourteen areas plus Markdown, static shell matching,
@@ -694,11 +573,7 @@ late-guidance reporting and v0.0 migration.
 
 ## RFC-0026: Hook — dependency-check
 
-Status: Proposed | Version: v1.0 | Size: 19646 chars | Open questions: 2
-
-Requirements: REQ-HOK-100 to 110
-
-Links out: 0000, 0017, 0023 | Linked by: none
+Proposed; v1.0; 19646c; Q:2; REQ-HOK-100 to 110; Out:0000,0017,0023; In:none
 
 Specifies the `dependency-check` startup hook (`REQ-HOK-100`–`110`, v0.1) for
 pinned Node, npm, Python oracle and `node_modules/` freshness checks while
@@ -709,11 +584,7 @@ keeping bootstrap scripts independent.
 
 ## RFC-0027: Hook — credential-guard
 
-Status: Proposed | Version: v1.0 | Size: 20920 chars | Open questions: 2
-
-Requirements: REQ-HOK-150 to 160
-
-Links out: 0000, 0017 | Linked by: none
+Proposed; v1.0; 20920c; Q:2; REQ-HOK-150 to 160; Out:0000,0017; In:none
 
 Specifies the `credential-guard` pre-tool hook (`REQ-HOK-150`–`160`, v0.1)
 blocking credential access across file, shell, patch and MCP tools with
@@ -724,11 +595,7 @@ fail-closed handling and bypass isolation.
 
 ## RFC-0028: Hook — corpus-guard
 
-Status: Proposed | Version: v1.0 | Size: 20220 chars | Open questions: 1
-
-Requirements: REQ-HOK-200 to 211
-
-Links out: 0000, 0017, 0023 | Linked by: none
+Proposed; v1.0; 20220c; Q:1; REQ-HOK-200 to 211; Out:0000,0017,0023; In:none
 
 This RFC specifies the `corpus-guard` hook (`REQ-HOK-200`–`211`), preventing
 real transcripts, private identities and hidden bidirectional or zero-width
@@ -740,11 +607,7 @@ and pull-request CI.
 
 ## RFC-0029: Hook — test-first
 
-Status: Proposed | Version: v1.0 | Size: 20732 chars | Open questions: 2
-
-Requirements: REQ-HOK-250 to 261
-
-Links out: 0000, 0017, 0023 | Linked by: none
+Proposed; v1.0; 20732c; Q:2; REQ-HOK-250 to 261; Out:0000,0017,0023; In:none
 
 This RFC specifies the `test-first` hook (`REQ-HOK-250`–`261`), enforcing
 requirement-named tests before source edits across four supported harnesses with
@@ -758,11 +621,8 @@ worktree-local audit logs.
 
 ## RFC-0030: Hook — format-on-edit
 
-Status: Proposed | Version: v1.0 | Size: 16387 chars | Open questions: 2
-
-Requirements: REQ-HOK-300 to 309
-
-Links out: 0017, 0031, 0032 | Linked by: 0031, 0032
+Proposed; v1.0; 16387c; Q:2; REQ-HOK-300 to 309; Out:0017,0031,0032;
+In:0031,0032
 
 Specifies `format-on-edit`, a post-edit hook formatting eligible repository
 files with Biome across all four harnesses while preserving neighboring files
@@ -773,11 +633,8 @@ and native tool results.
 
 ## RFC-0031: Hook — lint-on-edit
 
-Status: Proposed | Version: v1.0 | Size: 16844 chars | Open questions: 2
-
-Requirements: REQ-HOK-350 to 359
-
-Links out: 0017, 0030, 0032 | Linked by: 0030, 0032
+Proposed; v1.0; 16844c; Q:2; REQ-HOK-350 to 359; Out:0017,0030,0032;
+In:0030,0032
 
 Specifies `lint-on-edit`, a read-only post-edit hook reporting Biome and
 Markdown diagnostics through each harness's native context channel without
@@ -788,11 +645,8 @@ mutating files or altering tool results.
 
 ## RFC-0032: Hook — decision-consistency
 
-Status: Proposed | Version: v1.0 | Size: 14316 chars | Open questions: 1
-
-Requirements: REQ-HOK-400 to 406
-
-Links out: 0000, 0017, 0023, 0030, 0031 | Linked by: 0030, 0031
+Proposed; v1.0; 14316c; Q:1; REQ-HOK-400 to 406; Out:0000,0017,0023,0030,0031;
+In:0030,0031
 
 Specify the single-purpose `decision-consistency` hook that emits a plain,
 positive reciprocal reminder whenever an agent writes `docs/decisions.md` or
@@ -804,11 +658,7 @@ P23.
 
 ## RFC-0033: Hook — session-attestation
 
-Status: Proposed | Version: v1.0 | Size: 17194 chars | Open questions: 1
-
-Requirements: REQ-HOK-450 to 459
-
-Links out: 0007, 0023 | Linked by: none
+Proposed; v1.0; 17194c; Q:1; REQ-HOK-450 to 459; Out:0007,0023; In:none
 
 Specify the single-purpose `session-attestation` hook that captures
 harness-reported session identity and metadata into the common Git directory for
@@ -820,11 +670,8 @@ and safe diagnostics.
 
 ## RFC-0034: Hook — engineering-status
 
-Status: Proposed | Version: v1.0 | Size: 17807 chars | Open questions: 2
-
-Requirements: REQ-HOK-500 to 509
-
-Links out: 0000, 0014, 0015, 0017 | Linked by: none
+Proposed; v1.0; 17807c; Q:2; REQ-HOK-500 to 509; Out:0000,0014,0015,0017;
+In:none
 
 Specifies `engineering-status`, an offline session-start hook reporting open
 issues per milestone from `#202`'s local snapshot without blocking startup or
@@ -835,11 +682,7 @@ mixing required reading and evaluation status.
 
 ## RFC-0035: Hook — pr-preflight
 
-Status: Proposed | Version: v1.0 | Size: 18948 chars | Open questions: 2
-
-Requirements: REQ-HOK-550 to 560
-
-Links out: 0000, 0016, 0017 | Linked by: none
+Proposed; v1.0; 18948c; Q:2; REQ-HOK-550 to 560; Out:0000,0016,0017; In:none
 
 Specifies `pr-preflight`, a pre-tool hook gating `gh pr create` and `gh pr edit`
 with offline title/body checks and MCP PR-mutation denials while failing open
@@ -850,22 +693,14 @@ with a warning to CI on internal errors.
 
 ## RFC-0036: Reading RFCs without the change log
 
-Status: Proposed | Version: v1.1 | Size: 12024 chars | Open questions: none
-
-Requirements: REQ-RDR-001 to 013
-
-Links out: none | Linked by: 0000
+Proposed; v1.1; 12024c; Q:none; REQ-RDR-001 to 013; Out:none; In:0000
 
 Read RFCs and companion supplements losslessly via compact headers, addressable
 slices, JSON output, and a zero-REQ supplement table guard.
 
 ## RFC-0037: Read-only stdio MCP server
 
-Status: Proposed | Version: v1.0 | Size: 35162 chars | Open questions: 4
-
-Requirements: REQ-MCP-001 to 020
-
-Links out: none | Linked by: none
+Proposed; v1.0; 35162c; Q:4; REQ-MCP-001 to 020; Out:none; In:none
 
 This RFC specifies `viewsesh mcp`, a read-only Model Context Protocol (MCP)
 server over standard input and standard output (`stdio`) that lets coding agents

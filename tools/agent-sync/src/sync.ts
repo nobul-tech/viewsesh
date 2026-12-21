@@ -19,6 +19,7 @@ const AREA_BODY_MAX_CHARS = 4_000;
 const PROFILE_BODY_MAX_CHARS = 2_000;
 const RFC_ENTRY_MAX = 3_500;
 const RFC_FILE_MAX = 40_000;
+const RESEARCH_SUMMARY_MAX = 8_000;
 const REQ_ID_RE = /^REQ-[A-Z]+-\d{3,}$/;
 const AREA_RULES: readonly string[] = [
   'ingest',
@@ -750,6 +751,74 @@ function extractBullets(section: string): string[] {
   return items;
 }
 
+function stripMdLinks(text: string): string {
+  return text.replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1').replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1');
+}
+
+function truncateCell(text: string, maxLen: number): string {
+  const clean = escapeCell(text);
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 3).trimEnd()}...`;
+}
+
+function compactCitations(raw: string): string {
+  const ids = new Set<string>();
+  for (const m of raw.matchAll(/\b(?:RFC-\d{4}|D[0-9a-zA-Z]{4}-\d{3})\b/g)) ids.add(m[0]);
+  if (ids.size > 0) {
+    const list = [...ids];
+    return list.length <= 2 ? list.join(', ') : `${list.slice(0, 2).join(', ')} +${list.length - 2}`;
+  }
+  const plain = stripMdLinks(raw).trim();
+  return plain === '' ? 'none' : truncateCell(plain, 18);
+}
+
+function generateResearchSummary(root: string, expected: Map<string, Buffer>, errors: string[]): void {
+  const indexFull = absPath(root, 'docs/research/README.md');
+  if (!fs.existsSync(indexFull)) return;
+  const lines = fs.readFileSync(indexFull, 'utf8').replace(/\r\n/g, '\n').split('\n');
+  const indexStart = lines.findIndex((l) => /^##\s+Index\s*$/.test(l));
+  if (indexStart === -1) return;
+
+  const rows: string[][] = [];
+  for (let i = indexStart + 1; i < lines.length; i += 1) {
+    if (/^##\s/.test(lines[i])) break;
+    const m = /^\|\s*\[([^\]]+)\]\(([^)\s]+)\)\s*\|/.exec(lines[i]);
+    if (m === null) continue;
+    const cells = lines[i]
+      .trim()
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split(/(?<!\\)\|/)
+      .map((c) => c.trim());
+    const label = escapeCell(m[1]);
+    const target = m[2].trim();
+    const date = escapeCell(cells[2] ?? '');
+    const what = truncateCell(stripMdLinks(cells[3] ?? ''), 34);
+    const cited = compactCitations(cells[6] ?? '');
+    rows.push([`[${label}](../research/${target})`, date, what, cited]);
+  }
+  if (rows.length === 0) return;
+
+  const doc = [
+    generatedComment('docs/research/README.md', 'D8326-007'),
+    '',
+    '# Research summary',
+    '',
+    'Full index, verification and errata: [docs/research/README.md](../research/README.md).',
+    '',
+    ...mdTable(['Note', 'Date', 'Summary', 'Cited'], ['l', 'l', 'l', 'l'], rows),
+    '',
+  ].join('\n');
+
+  const byteLen = Buffer.byteLength(doc, 'utf8');
+  if (doc.length > RESEARCH_SUMMARY_MAX || byteLen > RESEARCH_SUMMARY_MAX) {
+    errors.push(
+      `D8326-007 docs/engineering/research-summary.md: file ${doc.length} chars (${byteLen} bytes) exceeds 8,000-char cap (${rows.length} indexed notes). Trim or compact note descriptions in docs/research/README.md before running npm run agents:sync.`,
+    );
+  }
+  expected.set('docs/engineering/research-summary.md', Buffer.from(doc, 'utf8'));
+}
+
 function generateRfcSummary(root: string, expected: Map<string, Buffer>, errors: string[]): IndexedRfc[] {
   const indexFull = absPath(root, 'rfcs/README.md');
   if (!fs.existsSync(indexFull)) return [];
@@ -867,23 +936,19 @@ function generateRfcSummary(root: string, expected: Map<string, Buffer>, errors:
       incoming.set(t, a);
     }
   const entries = parsed.map((p) => {
-    const outLinks = p.out.length === 0 ? 'none' : p.out.join(', ');
+    const outLinks = p.out.length === 0 ? 'none' : p.out.join(',');
     const inArr = (incoming.get(p.rfc.num) ?? []).sort();
-    const inLinks = inArr.length === 0 ? 'none' : inArr.join(', ');
+    const inLinks = inArr.length === 0 ? 'none' : inArr.join(',');
     const lines = [
       `## RFC-${p.rfc.num}: ${p.title}`,
       '',
-      wrapText(`Status: ${p.status} | Version: ${p.version} | Size: ${p.chars} chars | Open questions: ${p.totalQ === 0 ? 'none' : p.totalQ}`),
+      wrapText(`${p.status}; ${p.version}; ${p.chars}c; Q:${p.totalQ === 0 ? 'none' : p.totalQ}; ${p.reqs}; Out:${outLinks}; In:${inLinks}`),
       '',
-      wrapText(`Requirements: ${p.reqs}`),
-      '',
-      wrapText(`Links out: ${outLinks} | Linked by: ${inLinks}`),
-      '',
-      wrapText(rewriteLinksRelativeToTarget(p.summary, 'rfcs', 'docs/engineering')),
+      wrapText(stripMdLinks(p.summary)),
       '',
     ];
     if (p.qs.length > 0) {
-      for (const q of p.qs) lines.push(wrapText(rewriteLinksRelativeToTarget(q, 'rfcs', 'docs/engineering'), 80, '- ', '  '));
+      for (const q of p.qs) lines.push(wrapText(stripMdLinks(q), 80, '- ', '  '));
       lines.push('');
     }
     return { num: p.rfc.num, text: lines.join('\n') };
@@ -1441,8 +1506,9 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
     }
   }
 
-  // 3. RFC summary (REQ-HRN-258..260) generated before read-first and profile checks
+  // 3. RFC summary (REQ-HRN-258..260) and research summary (D8326-007) generated before read-first and profile checks
   const indexedRfcs = generateRfcSummary(root, expected, errors);
+  generateResearchSummary(root, expected, errors);
 
   // 4. Source rules in agents/rules/*.md (REQ-HRN-043, REQ-HRN-269, REQ-HRN-280)
   const parsedRules = new Map<string, ParsedRule>();

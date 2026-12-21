@@ -1,0 +1,184 @@
+# viewsesh decision log: version history
+
+This archive preserves earlier version entries from the
+[decision log](decisions.md) so maintainers and agents can trace when rows were
+added or corrected (D8326-007). The decision log retains only its latest three
+version entries inline. Entries appear newest first with their original wording.
+
+v1.66 (2026-12-21, mission M8326-002-product-architecture) records D8326-001
+through D8326-005 on adapter provenance (`0.1.1`), search logging and CLI
+stderr warnings, REQ-HRN-254 profile budgets, RFC supplements and `npm run rfc`
+v2.
+
+v1.65 (2026-12-19, mission 560b-4-engineering-delivery) records the
+session commander’s acceptance of RFC-0016 v1.4 (D0ea4-001).
+
+v1.64 (2026-12-19, mission 6105-6-canonical-links) adds both links for #357.
+
+v1.63 (2026-12-19, mission 560b-1-phase-one-baseline) records Df9cf-001
+through Df9cf-062 with their original adoption dates in UTC. Follow the
+[baseline](engineering/357-baseline.md) for scope and outstanding work.
+
+v1.62 (2026-12-18, session 2432) records D2432-001 through D2432-010 on
+precedence, reading, hook migration, naming and the tools guides.
+
+v1.61 (2026-12-16, mission 2882-109-governance) fills the reserved
+D2882-014 through D2882-023 from the 15 December assessment and response.
+D2882-034 through D2882-042 record the 65ce rulings in #278 under this
+recording session's IDs. D2882-043 clarifies current CI coverage (#279)
+and D2882-044 settles the title question for pull request edits (#314).
+
+v1.60 (2026-12-16, mission 2882-101-windows-and-delivery) records
+D2882-033 on engineering support for delegation.
+
+v1.59 (2026-12-15, mission 2882-100-reading-recovery) records
+D2882-030 through D2882-032 on reading scope and instructional rules.
+
+v1.58 (2026-12-15, mission 2882) records D2882-024 through 027.
+IDs 014 through 023 are reserved for prior session decisions.
+
+v1.57 (2026-12-15, mission 2882-6) records D2882-002 to 013 on Codex
+onboarding, advisory review, API budgets and skills, branch cleanup,
+test isolation, outstanding proof, privacy, scope and neutral evaluation.
+v1.56 (2026-12-14): D2882-001 moves Codex development support to v0.0.
+v1.55 (2026-12-14): D65ce-075 (under the scope lock, bugs become issues,
+not fixes, while missions still land their own passing PRs) and D65ce-076 to
+079 (mission 65ce-25's ingest rulings, review after), recorded by mission
+65ce-28 (D7141-051). D65ce-074 is held for RFC-0016's acceptance.
+v1.54 (2026-12-14): D65ce-038 to 053 (the commander's answers to RFIs 65ce-12
+and 65ce-18 to 31: real-environment proof, the `[environment]` tag, the
+scheduled runner's self-test, untested default wiring, test isolation, the
+feature audit, one GitHub issue queue cited by number and condensed form, no
+due dates, `read:project`, the attestation-leak fixes, Cursor 2.x's 48,000
+budget and its SHA-256 hooks gap), D65ce-054 to 063 (his answers to RFIs
+65ce-32 to 41: an auditor, deadlines kept only for gates and security,
+RFC-0021's development builds, beta and sources, and its acceptance, a call he
+delegated to the session commander, review after), D65ce-064 (RFI 65ce-42: a
+retag keeps its ID), D65ce-065 to 071 (session commander rulings, review
+after), D65ce-072 (the scope lock) and D65ce-073 (a session commander ruling
+on partly met requirements, review after), recorded by mission 65ce-28
+(D7141-051). D65ce-037's date stays 2026-12-14, the UTC date of its Source's
+timestamp. Note on D65ce-033, its meaning unchanged: GitHub held 15 spike
+workflow registrations, not 16, and mission 65ce-19 disabled all 15.
+v1.53 (2026-12-14): D65ce-018 to 037, session 65ce's answers in its turn
+"Forge exception and RFIs" (the Forge `8.0.1` dependency exception, RFC-0016
+and the PR contract, the limited Anthropic API PR review, aitools artifacts
+as suggestions a repository may overrule, progress-format and feature-proof
+checks, harness evaluation launches, the `test-first` gate to `enforce`, note
+65ce-9's maintenance design, the Cursor agent CLI 2.x, and macOS metadata
+files ignored everywhere and logged as skipped by folder ingest), recorded
+by mission 65ce-11 (D7141-051).
+v1.52 (2026-12-13): D65ce-014 and 015 (the commander's answers to RFIs
+65ce-6-1 and 6-2: hidden code points rejected outside the generated fixtures,
+the three directional marks added to the set), D65ce-016 (RFI 65ce-4-6:
+each progress entry lists its PRs with a short overview) and D65ce-017 (RFI
+65ce-3-1: REQ-UI-236's accessibility check gates v0.1), recorded by mission
+65ce-8 (D7141-051).
+v1.51 (2026-12-13): D65ce-013 (placeholder files count toward a budget being
+hit; `doc-reviewer`, `mission-commander`, `researcher` and `code-reviewer`
+raised by 50%), the session commander's rulings on RFIs 65ce-4-1 and 4-4,
+recorded by mission 65ce-4 (D7141-051).
+v1.50 (2026-12-13): D65ce-007 to 012 (session 65ce's answers to RFIs 65ce-4,
+5, 6, 1-2 and 1-3 and its order to raise the context budgets being hit by
+50%), recorded by mission 65ce-4 (D7141-051).
+v1.49 (2026-12-13): D65ce-001 to 005 (session 717a's last decisions) and
+D65ce-006 (RFI 65ce-1), recorded by session 65ce (D7141-051); doc review
+a600-2 fixed D7141-022, 031, 051, 055 and D40ff-004 (cosmetic).
+v1.48 (2026-12-13): D717a-018 (remove `check-on-stop` turn-end `Stop` hook
+across Claude Code, Cursor and Antigravity; supersede RFC-0005 `REQ-HRN-009`,
+`272` and `273` with `REQ-HRN-285` to `287`) and D717a-019 (fast `<10 ms`
+`SessionStart` dependency staleness check in `session-context`, `REQ-HRN-288`);
+D717a-018 aligns its failure action with `checkHarnessHooks` and RFC-0005
+`REQ-HRN-285` and `286`, and D717a-019 names RFC-0005 and removes a repeated
+clause (doc review 8ebe-4).
+v1.47 (2026-12-13): D717a-012 (`/merge`-only `merge.yml`), D717a-013 (30-day
+age-gated updates as RFC-0008/0004 amendments with `.github/tool-pins.json`),
+D717a-014 (strict v0.0 approval for `<30d` transitive security updates),
+D717a-015 (`viewsesh-bot` down-scoping for `pins.yml`), D717a-016 (`red-first`
+conditional comment) and D717a-017 (trial CI Anthropic OIDC with Plan B toggle);
+D717a-012, 016 and 017 align failure actions and Plan B CI scope with RFC-0008
+REQ-BLD-128 and 134 to 136 and RFC-0014 REQ-HRN-150 (doc review 4dfd-5).
+v1.46 (2026-12-12): D717a-008 to 011 (RFC-0011, 0012, 0014 and 0015 accepted
+under D7141-071, review after); this paragraph refilled (doc review 39bc-3,
+cosmetic). v1.45 (2026-12-12): D717a-001 (keep single `main`-scoped Anthropic
+OIDC federation rule; reviews stay session-driven), D717a-002 (explicitly allow
+release, repo-admin and PR create/merge actions across harnesses where settings
+require allow entries; server-side and RBAC enforcement), D717a-003 (Antigravity
+first-class harness parity across RFCs and docs), D717a-004 (agents run
+`npm run repo:settings`), D717a-005 (explicit target version on every planned
+and backlog item), D717a-006 (author high-leverage repo skills in v0.0 or v0.1)
+and D717a-007 (agents install and load the generated macOS `launchd` plist);
+D717a-001 adds item-7 context and D717a-002 and 003 mark the session commander's
+reading after a semicolon in Source, as earlier rows do (doc review 104d-4).
+v1.44 (2026-12-10): D40ff-009 (Option B multi-paragraph trailer parsing in
+`attest check-commit` plus curated `merge.yml` GitHub Actions workflow using the
+GitHub App token), D40ff-010 (`compliance-verifier.md` and `rfc-writer.md` saved
+prompts; skills deferred) and D40ff-011 (RFC-0015 soft PR size thresholds of
+1,500 general and 800 tier-3 changed lines with `NON-BLOCKING` reviewer action);
+D40ff-009 to 011 fix the session turn in Source (turn 8 -> 10) and this
+paragraph refilled (doc review 6dbb-1). v1.43 (2026-12-10): D40ff-001
+(Antigravity added as a supported harness), D40ff-002 (GitHub web and app merges
+pass post-merge attestation), D40ff-003 (pull requests record dependencies and
+full session ID), D40ff-004 (`jose@nobul.tech` is the merging and commander
+email and may be logged), D40ff-005 (RFCs define always-loaded context and
+over-budget actions; single-area detail moves out of the principles into area
+rules), D40ff-006 (`agentic-development.md` is non-authoritative reference;
+binding practices move to RFC-0015), D40ff-007 (pull request line-count limits
+raised; one-time exception for PR #47) and D40ff-008 (every failure condition
+specifies the action to take when it triggers); D40ff-006 notes D7141-015,
+D40ff-004 and 008 mark the session commander's reading in Source, and this
+paragraph refilled (doc review 4161-1, cosmetic). v1.42 (2026-12-10): D7141-153
+(the notarization credential stays in the commander's keychain), D7141-154
+(synced and unknown library locations are confirmed at every open until
+confirmed; the CLI needs that confirmation or `--allow-synced`), D7141-155 (how
+evaluation costs are shown), D7141-156 (macOS signing and notarization run on
+the commander's Mac), D7141-157 (delegates read the RFCs that govern their task
+in full and search the rest) and D7141-158 to 162 (RFC-0001, 0002, 0003, 0004
+and 0013 accepted); the Sources of D7141-155 and 156 mark the session
+commander's reading after a semicolon, as the other rows do (doc review 745c-11,
+cosmetic), and D7141-153's Source marks "login" and its D7141-064 clause as his
+reading (RFI 745c-11-1); doc review 745c-13 reorders D7141-160's Source
+(cosmetic). v1.41 (2026-12-10): D7141-151 (session 64a39e81's delegates keep
+reading every RFC until the commander adopts RFC-0005's context profiles) and
+D7141-152 (every harness artifact is evaluated, every evaluation runs on a
+schedule, each outcome with a predetermined action, an owner and a deadline).
+v1.40 (2026-12-09): D7141-149 (performance is judged on the commander's Mac,
+never on GitHub's CI runners) and D7141-150 (blink-8M's test as a fast first
+pass runs on his Mac); this paragraph refilled (doc review a464-4, cosmetic).
+v1.39: D7141-142 (CI reaches Anthropic's API through GitHub OIDC federation),
+D7141-143 (harness subscription tokens stay out of CI), D7141-144
+(`@types/node`), D7141-145 (the OIDC federation spike), D7141-146 (no Spotlight
+marker), D7141-147 (semantic search on by default, alpha) and D7141-148 (result
+aggregation and presentation designed in v0.2, modular in v0.1); D7141-138
+worded as RFC-0005 REQ-HRN-067 specifies the check (it skips quoted text and
+code, and its allow-list holds the other exceptions), its meaning unchanged.
+v1.38: D7141-138 (the `lint:instructions` check enforces D7141-125) and
+D7141-139 to 141 (observe mode for the `test-first` hook and the mutation gate,
+harness targets, no hosted review bot for now). v1.37: D7141-115 (axe-core,
+test-only) and D7141-118 to 137 (an MCP server in v0.2, the CodeQL and
+attestation Actions, Sigstore entries, `yaml`, release-please, the semantic
+search backend, harness evals, plain positive instructions for agents, pausing,
+resuming and reindexing embeddings, file locations on Windows and Linux, logs,
+crash data, synced and network folders, backups and indexers, path hashes,
+Windows access control, CPython for the test oracles); D7141-105's Source gives
+the time of its first quotation; the Intent states its scope positively
+(D7141-125). v1.36: D7141-116 (a separate derived search index file; D7141-115
+is reserved for another row) and D7141-117 (the search model's pin moves only by
+a release decision). v1.35: D7141-108 to 114 (search in v0.1, model, runtime,
+pins, scale); the version and ID rules moved to their own paragraph (doc review
+9deb-14, cosmetic). v1.34: D7141-105 to 107 (search; RFC-0008 accepted); this
+paragraph refilled (doc review 9deb-11, cosmetic). v1.33: D7141-104, with squash
+commits under the commander's own address for now (RFI 7141-89; GitHub refused
+the merging account's noreply address), scoped to pull requests with any agent
+commit by the session commander (RFI 9615-a; review after); D7141-103 and 104
+cite RFIs 7141-82 and 83, renumbered from 7141-57 and 58, which turn 45's RFIs
+had already used. v1.32: D7141-103. v1.31: D7141-102. v1.30: D7141-090's Source
+marks the session commander's reading (doc review 2c6d-6, RFI 7141-54-3). v1.29:
+D7141-101. v1.28: D7141-100. v1.27: D7141-098 and 099 (RFC-0005 and RFC-0009
+accepted). v1.26: D7141-097 (RFC-0010 accepted). v1.25: D7141-093 to 096; scope
+labels on D7141-026, 027, 034, 036, 037, 039 and 042 (D7141-096). v1.24:
+D7141-082 to 092. v1.23: D7141-081. v1.22: D7141-080. v1.21: D7141-079. v1.20:
+D7141-078 (RFC-0007 accepted). v1.19: the Source cells of D7141-001 to 013, 017
+to 019, 021 to 023, 031 and 032 quote the commander's words, D7141-030 marks its
+renamed ID, and D7141-016 says where its conditions come from (decision audit
+7141-39); no decision changed. v1.18: D7141-073 to 077.

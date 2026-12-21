@@ -418,7 +418,7 @@ test('REQ-HRN-279 session-context --via agy injects REQ-HRN-255 fixed paths unde
   assert.doesNotMatch(msg, /\b(MUST|ALWAYS|NEVER|NOT|CRITICAL|IMPORTANT|REQUIRED)\b/);
 });
 
-test('REQ-HRN-287 REQ-HRN-290 session-context --via agy injects failing features and latest progress entry under 15,000 chars for top-level sessions and fails open on error', (t) => {
+test('REQ-HRN-287 REQ-HRN-290 session-context --via agy injects 1-line feature summary and concise pointers under 15,000 chars for top-level sessions and fails open on error', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-top-');
   fs.mkdirSync(path.join(root, 'docs', 'engineering'), { recursive: true });
   fs.writeFileSync(
@@ -453,29 +453,28 @@ test('REQ-HRN-287 REQ-HRN-290 session-context --via agy injects failing features
   assert.deepEqual(Object.keys(out), ['injectSteps']);
   const msg = String(out.injectSteps[0].systemMessage);
   assert.ok(msg.length > 0 && msg.length < 15000, `expected < 15000 chars, got ${msg.length}`);
-  assert.ok(msg.includes('F-FAIL-001'));
+  assert.ok(msg.includes('docs/features.json') && /\b1 passing\b/.test(msg) && /\b1 failing\b/.test(msg) && msg.includes('FAIL: 1'));
+  assert.ok(!msg.includes('F-FAIL-001'));
   assert.ok(!msg.includes('F-PASS-001'));
-  assert.ok(msg.includes('2026-12-11: latest entry'));
+  assert.ok(msg.includes('docs/progress.md') && /Entry 0/i.test(msg));
+  assert.ok(!msg.includes('2026-12-11: latest entry'));
   assert.ok(!msg.includes('2026-12-10: older entry'));
   assert.ok(msg.includes('code-agent'));
 
-  // A 12,000-character progress entry fits under the 15,000-character cap: injected whole, with no truncation marker.
+  // Oversized non-progress sections still truncate cleanly under the 15,000-character cap (REQ-HRN-290).
   const hugeRoot = makeTempGitRepo(t, 'viewsesh-agy-top-huge-');
-  fs.mkdirSync(path.join(hugeRoot, 'docs'), { recursive: true });
-  const body12k = 'x'.repeat(12000);
-  fs.writeFileSync(path.join(hugeRoot, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-11: huge entry\n\n${body12k}\n`);
+  fs.mkdirSync(path.join(hugeRoot, 'docs', 'engineering'), { recursive: true });
   const topLevel = (id: string): string => JSON.stringify({ hookEventName: 'SessionStart', conversationId: id, rootConversationId: id, cwd: hugeRoot });
-  const agyMsg = (res: { stdout: string }): string =>
-    String((JSON.parse(res.stdout) as { injectSteps: Array<Record<string, unknown>> }).injectSteps[0].systemMessage);
-  const wholeRes = runSessionContext(topLevel('root-12k-1'));
-  assert.equal(wholeRes.exitCode, 0);
-  const wholeMsg = agyMsg(wholeRes);
-  assert.ok(wholeMsg.length < 15000, `expected output < 15000 chars, got ${wholeMsg.length}`);
-  assert.equal(wholeMsg.includes('truncated'), false, `12,000-character entry must be injected without a truncation marker (length ${wholeMsg.length})`);
-  assert.ok(wholeMsg.includes(body12k), 'injects the whole 12,000-character entry');
-
-  // A progress entry that would reach 15,000 characters is cut below 15,000 and ends with the truncation marker.
-  fs.writeFileSync(path.join(hugeRoot, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-11: huge entry\n\n${'x'.repeat(20000)}\n`);
+  const agyMsg = (r: { stdout: string }): string =>
+    String((JSON.parse(r.stdout) as { injectSteps: Array<Record<string, unknown>> }).injectSteps[0].systemMessage);
+  const hugeRows = Array.from(
+    { length: 260 },
+    (_, i) => `| \`profile-${i}\` | \`agents/profiles/profile-${String(i).padStart(4, '0')}-${'a'.repeat(40)}.md\` | 12,345 | 200,000 | 187,655 |`,
+  ).join('\n');
+  fs.writeFileSync(
+    path.join(hugeRoot, 'docs', 'engineering', 'context-profiles.md'),
+    `# Context profiles\n\n| Profile | Path | Read-in-full | Budget | Room |\n| --- | --- | ---: | ---: | ---: |\n${hugeRows}\n`,
+  );
   const hugeRes = runSessionContext(topLevel('root-huge-1'));
   assert.equal(hugeRes.exitCode, 0);
   const hugeMsg = agyMsg(hugeRes);
@@ -491,7 +490,7 @@ test('REQ-HRN-287 REQ-HRN-290 session-context --via agy injects failing features
   assert.ok(!bad.stderr.includes(PLANTED_MAC_HOME));
 });
 
-test('REQ-HRN-290 session-context --via agy injects failing features before the latest progress entry so a cut falls in the progress text', (t) => {
+test('REQ-HRN-290 session-context --via agy stays compact and untruncated with 40 failing features and a 20,000-char progress Entry 0', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-order-');
   fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
   const failing = Array.from({ length: 40 }, (_, i) => {
@@ -502,30 +501,19 @@ test('REQ-HRN-290 session-context --via agy injects failing features before the 
     path.join(root, 'docs', 'features.json'),
     JSON.stringify({ features: [{ id: 'F-ORD-PASS', title: 'Passing', status: 'passing' }, ...failing] }),
   );
-  fs.writeFileSync(path.join(root, 'docs', 'progress.md'), '# Progress\n\n## 2026-12-13: latest\n\n- Done: ordered.\n');
-  const inject = (id: string): string => {
-    const res = runSessionContext(JSON.stringify({ hookEventName: 'SessionStart', conversationId: id, rootConversationId: id, cwd: root }));
-    assert.equal(res.exitCode, 0);
-    return String((JSON.parse(res.stdout) as { injectSteps: Array<Record<string, unknown>> }).injectSteps[0].systemMessage);
-  };
-
-  // Short progress entry: both sections print, failing features first.
-  const msg = inject('root-order-1');
-  const feat = msg.indexOf('Failing features (');
-  const prog = msg.indexOf('Latest progress entry (');
-  assert.ok(feat >= 0 && prog >= 0, `expected both sections; got:\n${msg}`);
-  assert.ok(feat < prog, `failing features (at ${feat}) must print before the latest progress entry (at ${prog})`);
-
-  // A progress entry that pushes the output past the cut: every failing feature line stays whole,
-  // and the cut and its truncation marker fall in the progress text.
   fs.writeFileSync(path.join(root, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-13: huge\n\n${'x'.repeat(20000)}\n`);
-  const huge = inject('root-order-2');
-  assert.ok(huge.length < 15000, `expected output under 15000 chars, got ${huge.length}`);
-  for (const f of failing) assert.ok(huge.includes(f.id) && huge.includes(f.title), `failing feature ${f.id} missing after the cut`);
-  assert.equal(huge.includes('F-ORD-PASS'), false, 'passing feature printed');
-  const lines = huge.trimEnd().split('\n');
-  assert.match(lines[lines.length - 1], /truncated/, 'output ends with the truncation marker');
-  assert.match(lines[lines.length - 2], /^x+$/, 'the cut falls in the progress text');
+  const res = runSessionContext(
+    JSON.stringify({ hookEventName: 'SessionStart', conversationId: 'root-order-2', rootConversationId: 'root-order-2', cwd: root }),
+  );
+  assert.equal(res.exitCode, 0);
+  const msg = String((JSON.parse(res.stdout) as { injectSteps: Array<Record<string, unknown>> }).injectSteps[0].systemMessage);
+  assert.ok(msg.length < 4000, `expected compact output under 4000 chars, got ${msg.length}`);
+  assert.equal(msg.includes('truncated'), false, 'pointer-only output must not truncate');
+  assert.ok(msg.includes('docs/features.json') && /\b1 passing\b/.test(msg) && /\b40 failing\b/.test(msg) && msg.includes('ORD: 40'));
+  assert.equal(msg.includes('F-ORD-001'), false, 'individual failing feature ID printed');
+  assert.equal(msg.includes('F-ORD-PASS'), false, 'passing feature printed');
+  assert.equal(msg.includes('x'.repeat(50)), false, 'raw progress body leaked');
+  assert.ok(msg.includes('docs/progress.md') && msg.includes('docs/plans/'));
 });
 
 // ---------------------------------------------------------------- REQ-HRN-287 REQ-HRN-008 REQ-HRN-028 format-on-edit

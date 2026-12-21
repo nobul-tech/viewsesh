@@ -99,7 +99,8 @@ Keep the existing observations at their cited revisions.
 v1.0 (2026-12-19, mission 560b-1-phase-one-baseline) covers the review
 at [21dbd5fc][base] through the v0.0 governance decisions, v0.1 product
 contracts and named v0.2 extensions. It preserves the scope of the
-[65ce recovery](226-65ce-work-plan.md) and [Codex plan](216-codex-bootstrap.md).
+[65ce recovery](completed/226-65ce-work-plan.md) and
+[Codex plan](216-codex-bootstrap.md).
 
 ## Phase handoff
 
@@ -155,8 +156,8 @@ merged provisions before treating a prerequisite as satisfied.
 | --- | --- |
 | [`docs/plans/357-rfc-consolidation.md`](#phase-handoff) | This eleven-phase program, owners, dependencies and evidence handoffs under #357. |
 | [`docs/plans/216-codex-bootstrap.md`](216-codex-bootstrap.md#wave-1-integration) | Wave 1, Codex integration and separate CLI and Desktop qualification under #216. |
-| [`docs/plans/226-65ce-work-plan.md`](226-65ce-work-plan.md#missions) | The #226 mission history. Wave 5F-5a (#204) owns the host, 5F-5b (#205) owns end-to-end tests and 5F-6 (#206) owns packaging. |
-| [`docs/plans/rfc-v1.6-minor-findings.md`](rfc-v1.6-minor-findings.md) | Earlier design findings under #227. Verify each against the live clauses. |
+| [`docs/plans/completed/226-65ce-work-plan.md`](completed/226-65ce-work-plan.md#missions) | The #226 mission history. Wave 5F-5a (#204) owns the host, 5F-5b (#205) owns end-to-end tests and 5F-6 (#206) owns packaging. |
+| [`docs/plans/completed/rfc-v1.6-minor-findings.md`](completed/rfc-v1.6-minor-findings.md) | Earlier design findings under #227. Verify each against the live clauses. |
 | [`docs/engineering/357-baseline.md`][baseline] | Entry point for the source, replacement and impact records under `docs/engineering/357-*`. |
 | [`docs/engineering/201-recovery.csv`](../engineering/201-recovery.csv) | Reviewed proposals, earlier copies, tests and receiving revisions for #201. |
 | [`rfcs/README.md`][ranges] | RFC statuses, owner ranges and outstanding reservations, including #220. |

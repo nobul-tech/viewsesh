@@ -9,6 +9,7 @@ search:
   - docs/features.json
   - rfcs/README.md
   - docs/engineering/rfc-summary.md
+  - docs/engineering/research-summary.md
 budget: 360000
 ---
 
@@ -27,7 +28,8 @@ product or tooling area.
 - **Search on demand:** Look up decision IDs named by your area rule in
   `docs/decisions.md`, feature status in `docs/features.json`, cross-area
   requirement IDs via `rfcs/README.md`, `docs/engineering/rfc-summary.md` and
-  `npm run rfc` (`D8326-005`), and supplemental figures or tables in
+  `npm run rfc` (`D8326-005`), prior research in
+  `docs/engineering/research-summary.md` and supplemental figures or tables in
   `docs/engineering/rfcs/` (`D8326-004`). Track open items in `docs/progress.md`
   Entry 0 and GitHub issues (`D8326-008`).
 - **Planning and recovery (`D8326-003`, `REQ-HRN-173`):** Keep the

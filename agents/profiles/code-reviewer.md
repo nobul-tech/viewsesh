@@ -14,6 +14,7 @@ search:
   - docs/decisions.md
   - rfcs/README.md
   - docs/engineering/rfc-summary.md
+  - docs/engineering/research-summary.md
   - rfcs/0015-agentic-development.md
 budget: 180000
 ---
@@ -32,7 +33,8 @@ request or commit range before merge.
   `docs/methodology.md` when touching acquisition, hashing, time, deduplication
   or exports.
 - **Search on demand:** Look up cited `D*` IDs in `docs/decisions.md`, risk
-  tiers in `rfcs/0015-agentic-development.md`, supplemental references in
+  tiers in `rfcs/0015-agentic-development.md`, research summaries in
+  `docs/engineering/research-summary.md`, supplemental references in
   `docs/engineering/rfcs/` (`D8326-004`), and sibling RFC entries via
   `rfcs/README.md`, `docs/engineering/rfc-summary.md` and `npm run rfc`
   (`D8326-005`).
