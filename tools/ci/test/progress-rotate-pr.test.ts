@@ -316,7 +316,10 @@ test('REQ-PRC-104 default wiring mints App token with RSA key, creates branch/PR
   );
   assert.equal(fs.existsSync(summaryPath), true, 'writes real GITHUB_STEP_SUMMARY file on disk');
   const summaryOnDisk = fs.readFileSync(summaryPath, 'utf8');
-  assert.ok(summaryOnDisk.includes('https://github.com/nobul-tech/viewsesh/pull/1001'));
+  assert.equal(
+    summaryOnDisk.split('\n').some((line) => line === '- PR (created) on `chore/progress-rotate`: https://github.com/nobul-tech/viewsesh/pull/1001'),
+    true,
+  );
 });
 
 test('REQ-PRC-104 default wiring updates existing chore/progress-rotate branch and PR via PATCH', async (t) => {
