@@ -81,6 +81,16 @@ architecture, shared harness engineering and product capabilities off
     `docs/features.json` (`F-SRC-090`, `F-SEC-450`, `F-MCP-001`), the `357`
     CSV maps and [the consolidation plan](plans/357-rfc-consolidation.md)
     (v1.7).
+  - Mission `M8326-013-handoff-audit-and-retire` audited all three stale files
+    in `.aitools/channel/handoffs/` (110 items: 52 implemented, 39 tracked, 11
+    superseded, 8 missed), filed
+    [#399](https://github.com/nobul-tech/viewsesh/issues/399) through
+    [#403](https://github.com/nobul-tech/viewsesh/issues/403), posted recovery
+    notes on [#201](https://github.com/nobul-tech/viewsesh/issues/201) and
+    [#204](https://github.com/nobul-tech/viewsesh/issues/204), archived the
+    untracked local files to `.aitools/channel/handoffs-archived-2026-12-21/`
+    and recorded `D8326-008` in [decisions.md](decisions.md) and
+    [design-principles.md](design-principles.md) (v1.60).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining consolidation phases: Phases 8 to 11 (using Phase 7's hook

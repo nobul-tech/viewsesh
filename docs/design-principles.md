@@ -9,9 +9,8 @@ Trace changes by principle ID and revision (such as `P19@257a7795`) in
 [Replacement records](engineering/357-replacements.csv).
 [Source selectors](engineering/357-endpoints.csv) locate the cited text.
 
-v1.59 (2026-12-21, M8326-002-product-architecture) adds D8326-001 to 005 in
-P2, P4, P12, P14, P16, P17 and P22. See
-[version history](design-principles-history.md) through v1.58.
+v1.60 (2026-12-21, M8326-013) adds D8326-008 in P16. See
+[version history](design-principles-history.md) through v1.59.
 
 ## Product
 
@@ -235,8 +234,9 @@ P2, P4, P12, P14, P16, P17 and P22. See
   file-only bug rule ended with that session. Update progress each prompt turn
   with linked PRs, squash SHAs and checked 1-2 sentence overviews. Keep one
   GitHub issue queue with version milestones; cite open items by number and a
-  1-3 sentence summary in progress, plans and handoffs. Repo decisions and RFCs
-  override aitools and superpowers.
+  1-3 sentence summary in progress and plans; retire `.aitools/channel/handoffs/`
+  for progress, issues and plans. Repo decisions and RFCs override aitools and
+  superpowers.
   Give Claude Code, Cursor agent CLI 2.x, Antigravity App and `agy`, and Codex
   first-class v0.0 support. Name them together or use a generic term. Add
   others when a maintainer uses them. Generate native artifacts from shared
@@ -263,7 +263,7 @@ P2, P4, P12, P14, P16, P17 and P22. See
   D2882-018, D2882-023, D2882-024, D2882-025, D2882-026, D2882-027, D2882-028,
   D2882-029, D2882-030, D2882-031, D2882-032, D2882-033, D2432-006, D2432-010,
   Df9cf-015, Df9cf-016, Df9cf-020, Df9cf-024, Df9cf-025, Df9cf-032, Df9cf-033,
-  Df9cf-034, Df9cf-039, Df9cf-052, D8326-003,
+  Df9cf-034, Df9cf-039, Df9cf-052, D8326-003, D8326-008,
   [RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Maintain one source.** Link to clear, concise Markdown and structured
   data. Fix cosmetic issues immediately. Use independent review per file across
