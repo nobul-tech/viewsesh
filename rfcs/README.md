@@ -52,6 +52,7 @@ whenever a full read is required.
 | [0035](0035-hook-pr-preflight.md) | Hook — pr-preflight | Proposed |
 | [0036](0036-rfc-reader.md) | Reading RFCs without the change log | Proposed |
 | [0037](0037-mcp-server.md) | Read-only stdio MCP server | Proposed |
+| [0038](0038-tdd-and-verification.md) | Test-driven development and verification architecture | Proposed |
 
 ## Requirement ID ranges
 
