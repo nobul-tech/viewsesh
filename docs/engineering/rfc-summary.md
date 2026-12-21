@@ -21,15 +21,15 @@ and trace each obligation through implementation and proof.
 
 ## RFC-0001: Architecture
 
-Status: Accepted (2026-12-10, D7141-158) | Version: v1.20 | Size: 115215 chars |
+Status: Accepted (2026-12-10, D7141-158) | Version: v1.21 | Size: 117622 chars |
 Open questions: 6
 
 Requirements: REQ-CLI-001, 003 to 028; REQ-EXP-001 to 009, 011 to 025;
 REQ-SEC-001 to 049, 400 to 401; REQ-STO-001 to 009, 050 to 057; REQ-UI-001 to
 010, 013 to 121
 
-Links out: 0009, 0010, 0012, 0013, 0021 | Linked by: 0003, 0004, 0005, 0006,
-0008, 0009, 0010, 0011, 0012, 0013, 0021
+Links out: 0002, 0009, 0010, 0012, 0013, 0021 | Linked by: 0003, 0004, 0005,
+0006, 0008, 0009, 0010, 0011, 0012, 0013, 0021
 
 viewsesh is an Electron desktop app and a command-line tool over one TypeScript
 core (D7141-046). The core parses, deduplicates, stores and verifies transcripts
@@ -50,14 +50,14 @@ one network access the product makes (D7141-061): one update process does it
 
 ## RFC-0002: Data model, provenance and dedup
 
-Status: Accepted (2026-12-10, D7141-159) | Version: v1.17 | Size: 113856 chars |
-Open questions: 11
+Status: Accepted (2026-12-10, D7141-159) | Version: v1.18 | Size: 128514 chars |
+Open questions: 12
 
 Requirements: REQ-DED-001 to 012; REQ-PRV-001 to 094; REQ-SEC-050 to 098;
 REQ-STO-010 to 049, 100 to 102
 
-Links out: 0008, 0009, 0010, 0012, 0013 | Linked by: 0003, 0004, 0006, 0009,
-0011, 0012, 0013
+Links out: 0008, 0009, 0010, 0012, 0013 | Linked by: 0001, 0003, 0004, 0006,
+0009, 0011, 0012, 0013
 
 viewsesh keeps the exact bytes of every source once, content-addressed by
 SHA-256, and can rebuild every source byte for byte. Every source line or native
@@ -80,10 +80,10 @@ kept and every place it was found is recorded. Two roots answer two questions:
 
 ## RFC-0003: Ingest adapters
 
-Status: Accepted (2026-12-10, D7141-160) | Version: v1.7 | Size: 40539 chars |
-Open questions: 6
+Status: Accepted (2026-12-10, D7141-160) | Version: v1.8 | Size: 46030 chars |
+Open questions: 8
 
-Requirements: REQ-ING-001 to 040; REQ-SEC-100 to 109
+Requirements: REQ-ING-001 to 041; REQ-SEC-100 to 109
 
 Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
 
@@ -106,10 +106,12 @@ harness.
 - Key fields such as `blobEncryptionKey` show on screen and in exports in v0.1
   (D7141-013, D7141-043).
 - Agent CLI and Antigravity store paths on Windows and Linux are inferred.
+- Four shared identity readings and CR-only fixture (#231)?
+- Escaped field-path grammar migration (#233)?
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.27 | Size: 65698 chars |
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.28 | Size: 69427 chars |
 Open questions: 2
 
 Requirements: REQ-SEC-150 to 156, 158 to 166, 199
@@ -374,7 +376,7 @@ that found it. A result opens in its session, in context.
 
 ## RFC-0013: Application files and logging
 
-Status: Accepted (2026-12-10, D7141-162) | Version: v1.7 | Size: 99696 chars |
+Status: Accepted (2026-12-10, D7141-162) | Version: v1.8 | Size: 103763 chars |
 Open questions: 12
 
 Requirements: REQ-CLI-100 to 113; REQ-LOG-001 to 041; REQ-PTH-001 to 037;

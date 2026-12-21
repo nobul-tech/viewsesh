@@ -7,6 +7,14 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.5 (2026-12-21, session 8326, mission M8326-002-product-architecture)
+records Phase 4’s squash merge ([#396][phase4], `26028c4a`), Phase 5
+completion (RFC-0001 v1.21, RFC-0002 v1.18, RFC-0003 v1.8 with
+`REQ-ING-041`, RFC-0004 v1.28 integrating Phase 4’s threat clauses,
+RFC-0013 v1.8 and `docs/methodology.md` v0.15), commander rulings
+D8326-001 through D8326-005 and the Phase 6 evidence, logging, timestamp
+(#362) and deletion (#367) interfaces.
+
 v1.4 (2026-12-21, session 8326, mission M8326-001-repository-services)
 records session 8326’s pickup on `origin/main` at `29400c66` (#390),
 replaces session 560b’s 29-file reading list with `<300K`-token per-phase
@@ -38,12 +46,13 @@ contracts and named v0.2 extensions. It preserves the scope of the
 
 ## Phase handoff
 
-Phases 1–3 merged through [#389][phase3] (`4c6af032`), and #390
-(`29400c66`) recorded the session 560b handoff. Phase 4
-(`M8326-001-repository-services`) completed specification consolidation in
-session 8326 (pending merge). Phases 5–11 have plans only; each launch
-requires authorization. The [queue][queue] gives release targets. This
-plan covers all 163 issues open at the 19 December handoff.
+Phases 1–4 merged through [#396][phase4] (`26028c4a`), after
+[#389][phase3] (`4c6af032`) and #390 (`29400c66`). Phase 5
+(`M8326-002-product-architecture`) completed specification consolidation
+in session 8326 (pending merge). Phases 6–11 have plans or in-flight
+work; each launch requires authorization. The [queue][queue] gives
+release targets. This plan covers all 163 issues open at the 19 December
+handoff.
 
 After Phase 2, Phases 3, 4, 5 and 7 can proceed independently on agreed
 paths. Phase 6 needs Phase 5’s evidence contracts. Phases 8 and 9 share
@@ -55,8 +64,8 @@ Phase 11 checks all ten handbacks.
 | 1 · Baseline | [#384][phase1] (`b3f705b9`) reconciled the decision log, principles, RFCs, features and inherited work. Keep the original four maps as dated evidence. |
 | 2 · Governance | [#388][phase2] (`275a7ba8`) closed #195 and registered the allocations and recovery sources. #357 still needs validation, index generation and independent proof. |
 | 3 · Delivery | [#389][phase3] closed #236. RFC-0016 v1.4 is Accepted under D0ea4-001. #200 owns implementation, #172 the operational audit and #344 the evidence and measurement work. |
-| 4 · Repository and services | `M8326-001-repository-services` specified RFC-0008 v1.35 (REQ-BLD-220–233 for #354, #386, #186, #291 and #292), RFC-0021 v1.4 and Proposed RFC-0022 v1.0 (REQ-API-001–043 for #343), relayed RFC-0004 clauses to Phase 5 and locked `inventoryRefs` join keys with Phase 7. Implementation, RFC-0022 acceptance and paid activation under #319 remain open. |
-| 5 · Product architecture | Under #252 and #378, reconcile stored records, prior parses, upgrades and custody. Agree on the logging and timestamp interfaces for #379 and #362 with Phase 6. |
+| 4 · Repository and services | [#396][phase4] (`26028c4a`) specified RFC-0008 v1.35 (REQ-BLD-220–233 for #354, #386, #186, #291 and #292), RFC-0021 v1.4 and Proposed RFC-0022 v1.0 (REQ-API-001–043 for #343), relayed RFC-0004 clauses to Phase 5 and locked `inventoryRefs` join keys with Phase 7. Implementation, RFC-0022 acceptance and paid activation under #319 remain open. |
+| 5 · Product architecture | `M8326-002-product-architecture` consolidated RFC-0001 v1.21, RFC-0002 v1.18, RFC-0003 v1.8 (`REQ-ING-041` superseding `REQ-ING-021`), RFC-0004 v1.28 (integrating Phase 4’s `T13`, `T16`, `T21`, `T26` and `T27` clauses), RFC-0013 v1.8 and `docs/methodology.md` v0.15, and recorded D8326-001 through D8326-005. Delivered offline-first v0.2 timestamp (#362), deletion (#367) and search-logging (#379) interfaces to Phase 6; implementation and proof remain open under #230, #231, #233, #234, #252, #378 and #381. |
 | 6 · Product capabilities | Build on Phase 5. Credit #293 and #304, then distinguish #263, #305 and #261 from completed slices. Reconcile #377 commands, #379 search, #380 exports, #386 updates and #368’s reserved RFC-0037. See [product targets](#product-specifications-and-proof) for the v0.2 work. |
 | 7 · Shared harness | Coordinate #201, #273 and #354. Reconcile the nine shared proposals and RFC-0017, including [coverage transitions](#phase-7-coverage-proposal-for-v01). Align inventory keys with Phase 4 before settling member qualification. |
 | 8 · Hooks | Use the [twelve hook allocations][hooks] under #354. Check field parity under #355. Seek separate rulings on external corpus writes, foreign-repository diagnostics (#284, #285) and in-scope logging (#375). |
@@ -64,13 +73,13 @@ Phase 11 checks all ten handbacks.
 | 10 · Agent guidance | Align the approved contracts from Phases 3, 4 and 7–9 with guides, prompts, profiles and skills. Restore #356’s tools guides, reconcile #316 and #317, and verify delivery under #334, #342 and #372. |
 | 11 · Independent reconciliation | Check all earlier handbacks, authority, issue ownership, transfers and downstream actions under #357. Report specification readiness, operational proof and unresolved work separately. Preserve inherited work pending verified transfer. |
 
-Phase 4 brings the register to 429 relationships, 596 source selectors and
-2,040 artifact actions (up from 426 relationships and 591 source selectors
-after [Phase 3](#phase-3-results-and-ownership)). All 46 delivery
-requirements have feature entries. The current [ledger](../features.json)
-has 34 passing and 125 failing groups, adding F-BLD-220 and F-API-001 to
-the 123 failing groups after #389 (113 after #384, 114 after #388). The
-[evidence guide][baseline] explains how to trace a decision through
+Phase 5 brings the register to 430 relationships, 603 source selectors and
+2,040 artifact actions (up from 429 relationships and 596 source selectors
+after Phase 4 and 426 / 591 after [Phase 3](#phase-3-results-and-ownership)).
+All 46 delivery requirements have feature entries. The current
+[ledger](../features.json) has 34 passing and 125 failing groups, retaining
+F-ING-001 as failing with `REQ-ING-041` replacing superseded `REQ-ING-021`.
+The [evidence guide][baseline] explains how to trace a decision through
 requirements and features to each artifact to create, amend or delete.
 
 ## Plans and waves
@@ -132,6 +141,7 @@ wakeup replaces 5-minute transcript polling.
 [phase1]: https://github.com/nobul-tech/viewsesh/pull/384
 [phase2]: https://github.com/nobul-tech/viewsesh/pull/388
 [phase3]: https://github.com/nobul-tech/viewsesh/pull/389
+[phase4]: https://github.com/nobul-tech/viewsesh/pull/396
 [hooks]: ../engineering/357-baseline.md#hook-allocations
 
 ## Completed baseline work

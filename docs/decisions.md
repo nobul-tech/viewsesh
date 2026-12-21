@@ -15,6 +15,11 @@ for context. If all three searches are empty, the file records no relationship
 for that decision. Check `Effect` and both scope fields for each match.
 Use [Source selectors](engineering/357-endpoints.csv) to find each cited clause.
 
+v1.66 (2026-12-21, mission M8326-002-product-architecture) records D8326-001
+through D8326-005 on adapter provenance (`0.1.1`), search logging and CLI
+stderr warnings, REQ-HRN-254 profile budgets, RFC supplements and `npm run rfc`
+v2.
+
 v1.65 (2026-12-19, mission 560b-4-engineering-delivery) records the
 session commander’s acceptance of RFC-0016 v1.4 (D0ea4-001).
 
@@ -581,3 +586,8 @@ decision, then its number in that session (D7141-051).
 | Df9cf-061 | For D2432-002 record implementation and verification separately. Track prior obligations, replacement, specification, implementation, tests, evaluations and operations from the decision’s original adoption. | 2026-12-18 | commander | 2432, expanded governance proposal §4, “4. expand it” and RFI 6, “6) yes”. |
 | Df9cf-062 | Include field repairs, generation, hook-writer artifacts, native integrations, behavioral trials and independent verification in the v0.0 architecture and context work. Keep #177, #202 and #314 in v0.0. Complete other migrations, enrollment and coverage in v0.1. Set formal performance budgets from measurements in v0.2. | 2026-12-18 | commander | 2432, delivery plan §5, “5. accepted”, confirming RFI 2882-25 and D2432-008. |
 | D0ea4-001 | Accept RFC-0016 v1.4, including the independent auditor design and REQ-DLV-040 supplementing REQ-PRC-121. Keep the operational audit, unproved features and advisory API activation pending. | 2026-12-19 | session commander 560b | Review after. D7141-071 and D7141-056, 16:11 UTC ruling on the reviewed v1.4 specification under #236. The first design review was applied in v1.1. Issue #172 retains execution. |
+| D8326-001 | Adopt corrective adapter version `0.1.1` for `antigravity`, keep `cursor-cli` at `0.1.1` until #233 and #234 land, and have `viewsesh verify` report ambiguous producer provenance for historical `0.1.0` parses of `cursor-cli` and `antigravity` while keeping reparsing strictly user-controlled (`viewsesh reparse`). | 2026-12-21 | commander | 8326, RFI 8326-1, "YES AS SUGGESTED". #252, RFC-0002, RFC-0003, `docs/methodology.md`. |
+| D8326-002 | Keep user-facing search warnings on CLI standard error (RFC-0013 REQ-CLI-101, 103) and permit the seven typed aggregate and status attributes (`keyword_count`, `semantic_count`, `total_results`, `keyword_ms`, `semantic_ms`, `total_ms`, `incomplete`, zero query or record text) in `search.completed` product logs; Phase 6 amends RFC-0012 (REQ-SRC-255, REQ-SEC-472) rather than altering existing passing tests. | 2026-12-21 | commander | 8326, RFI 8326-2, "YES AS SUGGESTED". #379, RFC-0013, RFC-0012, RFC-0015 REQ-PRC-017. |
+| D8326-003 | Retain the REQ-HRN-254 character budgets (600,000 for `rfc-writer` and 360,000 for `code-agent`); keep RFCs lean through supplemental engineering documents and lossless reader tooling rather than raising the profile caps. | 2026-12-21 | commander | 8326, RFI 8326-3, "NO" on raising REQ-HRN-254 budgets. |
+| D8326-004 | Place bulky non-normative RFC reference material in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`diagrams`, `examples`, `reference`, `rollout`, `history`) with permanent H2 IDs (`FIG-`, `EX-`, `REF-<NNNN>-<NN>`) cited from the owning RFC, and keep only the latest three `Versions:` entries inline. | 2026-12-21 | commander | 8326, RFC supplement convention paired with D8326-003. |
+| D8326-005 | Queue `npm run rfc` v2 as a lossless addressable reader under RFC-0036, informed directly by D8326-004 and the full-corpus lean-RFC refactor. | 2026-12-21 | commander | 8326, RFC-0036 v2 follow-up paired with D8326-003 and D8326-004. |

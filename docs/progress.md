@@ -6,11 +6,13 @@ order and timing.
 
 ## 2026-12-21: session efcf58c7 (Antigravity, 8326)
 
-Phase 4 (`M8326-001-repository-services`) consolidated repository
-architecture and supporting services off `29400c66`.
+Phases 4 and 5 consolidated repository services and product architecture
+off `29400c66` and `26028c4a`.
 
 - **Done:**
-  - Revised [RFC-0008](../rfcs/0008-repository-build-release.md) (v1.35)
+  - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
+    Phase 4 `M8326-001-repository-services`) revised
+    [RFC-0008](../rfcs/0008-repository-build-release.md) (v1.35)
     with `REQ-BLD-220` to `229` (repository naming, generated inventory,
     separate `--audit` envelope, `inventoryRefs` join check, `historyRefs`
     validation and missing-owner stop/routing for
@@ -35,10 +37,35 @@ architecture and supporting services off `29400c66`.
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.4) and
     recorded [#390](https://github.com/nobul-tech/viewsesh/pull/390)'s
     squash SHA (`29400c66`).
+  - Phase 5 (`M8326-002-product-architecture`) consolidated
+    [RFC-0001](../rfcs/0001-architecture.md) (v1.21),
+    [RFC-0002](../rfcs/0002-data-model-provenance-dedup.md) (v1.18),
+    [RFC-0003](../rfcs/0003-ingest-adapters.md) (v1.8, adding `REQ-ING-041`
+    superseding `REQ-ING-021` under `Df9cf-049`),
+    [RFC-0004](../rfcs/0004-threat-model.md) (v1.28, integrating Phase 4's
+    threat clauses), [RFC-0013](../rfcs/0013-application-files-and-logging.md)
+    (v1.8) and [methodology.md](methodology.md) (v0.15). It recorded
+    commander decisions `D8326-001` through `D8326-005` in
+    [decisions.md](decisions.md) and
+    [design-principles.md](design-principles.md) (v1.59) and updated
+    [the consolidation plan](plans/357-rfc-consolidation.md) (v1.5).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
-    remaining consolidation phases: complete Phases 5 and 7 serialized
-    integration turns, then proceed to Phase 6 and Phases 8 to 11.
+    remaining consolidation phases: complete Phase 7's serialized
+    integration turn, launch Phase 6 (using Phase 5's offline-first
+    [#362](https://github.com/nobul-tech/viewsesh/issues/362) timestamp,
+    [#367](https://github.com/nobul-tech/viewsesh/issues/367) deletion and
+    [#379](https://github.com/nobul-tech/viewsesh/issues/379) search-logging
+    interfaces), and proceed to Phases 8 to 11.
+  - [#230](https://github.com/nobul-tech/viewsesh/issues/230),
+    [#231](https://github.com/nobul-tech/viewsesh/issues/231),
+    [#233](https://github.com/nobul-tech/viewsesh/issues/233),
+    [#234](https://github.com/nobul-tech/viewsesh/issues/234),
+    [#252](https://github.com/nobul-tech/viewsesh/issues/252),
+    [#378](https://github.com/nobul-tech/viewsesh/issues/378) and
+    [#381](https://github.com/nobul-tech/viewsesh/issues/381) retain
+    Phase 5 implementation and conformance proof gaps (`F-ING-001` and
+    sibling core, files and logging features remain `failing`).
   - [#343](https://github.com/nobul-tech/viewsesh/issues/343),
     [#354](https://github.com/nobul-tech/viewsesh/issues/354),
     [#386](https://github.com/nobul-tech/viewsesh/issues/386),
