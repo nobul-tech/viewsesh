@@ -142,7 +142,7 @@
       ],
       "status": "failing",
       "tests": ["tools/agent-sync/test/harness-matrix.test.ts"],
-      "note": "The v0.0 slice checks the Codex column. #201 and #273 retain the sibling definitions, coverage check and release gate. The #357 plan proposes resolving the HEN-009 and HEN-010 conflict. RFC-0017 remains Proposed."
+      "note": "The v0.0 slice checks the Codex column. RFC-0017 v1.6 settles the REQ-HEN-008 to 010 coverage contract (checks vs obligations, Proposed exclusion, RFC-0023 inclusion). #201, #273 and #354 retain implementation, coverage enforcement and acceptance. RFC-0017 remains Proposed."
     },
     {
       "id": "F-DEV-001",
@@ -2788,6 +2788,61 @@
       ],
       "status": "failing",
       "note": "Proposed RFC-0022 v1.0 specifies shared provider policy, OIDC-only CI with Plan B launchd fallback, Haiku 5.5 advisory PR review, unpriced-request stop/routing, /claude-api by reference and viewsesh-api (#343). Acceptance, implementation, synthetic tests and separately authorized live activation (#319) remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-HRN-170",
+      "title": "Cross-reader credential-deny parity and reconciled settings files (RFC-0005)",
+      "requirements": ["REQ-HRN-171", "REQ-HRN-172"],
+      "status": "failing",
+      "note": "RFC-0005 v1.27 reconciles #201/#275 item 7: REQ-HRN-171 enforces cross-reader credential-deny parity and REQ-HRN-172 (folding REQ-HRN-170 while keeping active REQ-HRN-080) retires .cursor/cli.json while retaining REQ-DLV-022 PR tool denies and D2882-026/D2882-032 Codex protections (#201, #270, #275, #308, #309). Implementation and cross-reader proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-HRN-173",
+      "title": "Context selection-before-measurement, hook-writer exception, area-rules migration and tools guides (RFC-0005)",
+      "requirements": ["REQ-HRN-173", "REQ-HRN-174", "REQ-HRN-175", "REQ-HRN-176", "REQ-HRN-177", "REQ-HRN-178"],
+      "status": "failing",
+      "note": "RFC-0005 v1.27 specifies D2432-003 selection-before-measurement and truncation recovery, the narrow hook-writer exception, area-rules migration and retirement, tools/ guides restoration, Phase 8 hook transitions and D2882-008 sibling-mission followed verdicts (#258, #334, #354, #356). Implementation and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-HRN-153",
+      "title": "Cross-harness launch checks, child profile probes, isolation and seven-stage grading (RFC-0014)",
+      "requirements": [
+        "REQ-HRN-153",
+        "REQ-HRN-156",
+        "REQ-HRN-157",
+        "REQ-HRN-158",
+        "REQ-HRN-159",
+        "REQ-HRN-160",
+        "REQ-HRN-161",
+        "REQ-HRN-162",
+        "REQ-HRN-163",
+        "REQ-HRN-164",
+        "REQ-HRN-165"
+      ],
+      "status": "failing",
+      "note": "RFC-0014 v1.11 reconciles #201 shared evaluation proposals (REQ-HRN-153, 156 to 161) and adds REQ-HRN-162 to 165 (seven-stage self-report and 93-ack/3-page negative-control grading, physical-limit enforcement, outcome/quota/timeout/auth precedence and author-neutral swap testing) (#201, #218, #219, #267, #268, #269, #270, #271, #274, #275, #334, #344). Implementation and native proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-HEN-013",
+      "title": "Shared harness and hook lifecycles, artifact registry, shims and member qualification (RFC-0017)",
+      "requirements": [
+        "REQ-HEN-013",
+        "REQ-HEN-014",
+        "REQ-HEN-015",
+        "REQ-HEN-016",
+        "REQ-HEN-017",
+        "REQ-HEN-018",
+        "REQ-HEN-019",
+        "REQ-HEN-020",
+        "REQ-HEN-021",
+        "REQ-HEN-022"
+      ],
+      "status": "failing",
+      "note": "Proposed RFC-0017 v1.6 specifies shared harness and hook lifecycles, hook RFC template, agents/harness-artifacts.json registry (converged Phase 4/Phase 7 inventoryRefs join keys), consolidated tools/agent-hooks/ shims, per-hook I/O contract, pre-emission validation, compliance logging, member-level qualification, migration/rollback/retirement and twelve hook allocations (#354). Acceptance, implementation and proof remain open.",
       "tests": []
     }
   ]

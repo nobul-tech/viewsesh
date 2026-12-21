@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 100 | 81 | 19 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 81 | 27 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 156 | 102 | 54 |
@@ -23,10 +23,10 @@ Generated from `rfcs/` and repository test files.
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
-| [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 53 | 40 | 13 |
+| [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 64 | 40 | 24 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 50 | 15 | 35 |
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted | 46 | 9 | 37 |
-| [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 12 | 8 | 4 |
+| [0017](../rfcs/0017-harness-engineering.md) | Harness and hook engineering standards | Proposed | 22 | 8 | 14 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted | 24 | 0 | 24 |
 | [0022](../rfcs/0022-api-policy-and-budgets.md) | Shared API policy and budgets | Proposed | 19 | 0 | 19 |
 | [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 26 | 26 | 0 |
@@ -1156,6 +1156,25 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-080 | 0005 |
 | REQ-HRN-081 | 0005 |
 | REQ-HRN-082 | 0005 |
+| REQ-HRN-153 | 0014 |
+| REQ-HRN-156 | 0014 |
+| REQ-HRN-157 | 0014 |
+| REQ-HRN-158 | 0014 |
+| REQ-HRN-159 | 0014 |
+| REQ-HRN-160 | 0014 |
+| REQ-HRN-161 | 0014 |
+| REQ-HRN-162 | 0014 |
+| REQ-HRN-163 | 0014 |
+| REQ-HRN-164 | 0014 |
+| REQ-HRN-165 | 0014 |
+| REQ-HRN-171 | 0005 |
+| REQ-HRN-172 | 0005 |
+| REQ-HRN-173 | 0005 |
+| REQ-HRN-174 | 0005 |
+| REQ-HRN-175 | 0005 |
+| REQ-HRN-176 | 0005 |
+| REQ-HRN-177 | 0005 |
+| REQ-HRN-178 | 0005 |
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |
 | REQ-HRN-205 | 0014 |

@@ -147,37 +147,33 @@ viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.24 | Size: 197015 chars |
-Open questions: 11
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.27 | Size: 179161 chars |
+Open questions: 5
 
-Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292, 306 to 307
+Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 171 to 178, 250 to
+292, 306 to 307
 
-Links out: 0000, 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015,
-0016, 0021, 0023 | Linked by: 0000, 0004, 0007, 0008, 0014, 0015, 0016, 0022,
-0023
+Links out: 0000, 0001, 0003, 0004, 0007, 0008, 0012, 0013, 0014, 0015, 0016,
+0017, 0021, 0023 | Linked by: 0000, 0004, 0007, 0008, 0014, 0015, 0016, 0017,
+0022, 0023
 
-Repo-level and directory-level guides, path-scoped rules, hooks and saved doc,
-code and compliance reviewers keep every coding agent (Claude Code, Cursor,
-Antigravity and others) on the project's process. An area rule per product area
-brings that area's RFCs, decisions, principles and invariants into context when
-an agent touches its files, and names the check that holds each invariant.
-Rules, skills and saved prompts are written once in `agents/` and generated for
-each tool. Hooks are TypeScript, tested like product code; a `test-first` hook
-watches for source written before its test. Each kind of agent has a context
-profile that says what it reads in full and what it searches, within a budget;
-orchestrators read a generated summary of every RFC in place of the RFCs
-themselves. Each gate that starts in observe mode has a decision trigger that
-opens an issue with its action, owner and due date.
+Guides, rules, hooks, skills, profiles and saved reviewers keep Claude Code,
+Cursor agent CLI 2.x, Antigravity and Codex on the project's process. This RFC
+owns shared capabilities; [RFC-0014](../../rfcs/0014-harness-evaluation.md) owns
+evaluation, [RFC-0017](../../rfcs/0017-harness-engineering.md) owns lifecycles,
+templates and qualification, harness RFCs own surface mechanics, and Phase 8
+RFCs (`0024` to `0035`) own per-hook contracts. Canonical sources in `agents/`
+generate per-harness outputs (`hook-writer` is the sole non-reviewer agent
+exception), area guidance migrates to `area-context` (`0025`), reading selects
+before measuring with truncation recovery, and observe-mode gates carry
+actionable decision triggers.
 
-- When does the `test-first` hook move to `enforce`?
-- What makes room next when always-loaded text approaches 36,000 characters?
 - When does Antigravity's `trigger: glob` replace `trigger: model_decision` for
   `.agents/rules/<area>.md`?
 - Are the profile budgets right?
-- When does role-based reading replace D7141-074's every-RFC reading?
 - Is 4,000 characters the right area-rule budget?
-- Should the guides drop boosters and negations, as Anthropic now advises?
 - Should the Cursor code-reviewer subagent set `readonly: true`?
+- When does `hook-writer` (`REQ-HRN-174`) activate on each supported harness?
 
 ## RFC-0006: Exports and Bates numbering
 
@@ -296,7 +292,7 @@ Open questions: 3
 Requirements: REQ-SEC-300 to 316; REQ-UPD-001 to 020
 
 Links out: 0000, 0001, 0004, 0008, 0013, 0021 | Linked by: 0001, 0002, 0004,
-0005, 0008, 0011, 0012, 0013, 0014, 0016, 0021
+0008, 0011, 0012, 0013, 0016, 0021
 
 The desktop app keeps itself up to date from the project's GitHub Releases
 (D7141-061). One short-lived update process, the product's only network client,
@@ -410,29 +406,29 @@ uniform.
 
 ## RFC-0014: Harness evaluation
 
-Status: Accepted (2026-12-12, D717a-010) | Version: v1.9 | Size: 140105 chars |
+Status: Accepted (2026-12-12, D717a-010) | Version: v1.11 | Size: 154694 chars |
 Open questions: 8
 
-Requirements: REQ-HRN-150 to 152, 200 to 249, 310
+Requirements: REQ-HRN-150 to 153, 156 to 165, 200 to 249, 310
 
-Links out: 0004, 0005, 0007, 0008, 0010, 0012 | Linked by: 0004, 0005, 0008,
-0015, 0016, 0022, 0023
+Links out: 0004, 0005, 0007, 0008, 0012, 0017, 0023 | Linked by: 0004, 0005,
+0008, 0015, 0016, 0017, 0022, 0023
 
 The harness artifacts of [RFC-0005](../../rfcs/0005-agent-harness.md) (guides,
 area rules, hooks, skills, saved prompts, permission rules) are tested in three
 tiers. A deterministic tier runs in `npm run check` on every pull request,
 offline: golden files, a must-fail proof per guard rule, permission-rule
 examples, skill lint and a size budget for the text every session loads. A
-live-loading tier runs real headless Claude Code, agent CLI and Antigravity
-(`agy -p`) sessions in a throwaway repository and checks which instructions and
-hooks loaded for which file. A behavioural tier runs scripted tasks several
-times per harness and model, grades them by code, and compares each changed rule
-with its previous version. The live and behavioural tiers run each harness's
-command-line tool in print mode on the maintainer's machine and subscriptions,
-with the most cost-efficient model that serves the case, after every change to a
-harness artifact and weekly (D7141-124, D40ff-001). Claude Code's also run in
-CI, signed in through GitHub OIDC workload identity federation, since CI holds
-no subscription token (D7141-142, D7141-143).
+live-loading tier runs real headless Claude Code, Cursor agent CLI, Antigravity
+(`agy -p`) and Codex sessions in a throwaway repository and checks which
+instructions and hooks loaded for which file. A behavioural tier runs scripted
+tasks several times per harness and model, grades them by code, and compares
+each changed rule with its previous version. The live and behavioural tiers run
+each harness's command-line tool in print mode on the maintainer's machine and
+subscriptions, with the most cost-efficient model that serves the case, after
+every change to a harness artifact and weekly (D7141-124, D40ff-001). Claude
+Code's also run in CI, signed in through GitHub OIDC workload identity
+federation, since CI holds no subscription token (D7141-142, D7141-143).
 
 - Budget, cadence and credentials (RFI 05fc-2, asked as RFI 7141-112).
 - Anthropic's advice to "Avoid boosters (IMPORTANT, MUST, CRITICAL)"
@@ -455,7 +451,7 @@ Open questions: 2
 Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106, 120 to 132
 
 Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0000, 0005,
-0008, 0016, 0021, 0023
+0008, 0016, 0017, 0021, 0023
 
 This RFC sets the engineering process for agents working on viewsesh. It covers
 pull request provenance, metadata and size thresholds by risk tier, independent
@@ -476,7 +472,7 @@ Requirements: REQ-DLV-001 to 007, 010 to 015, 020 to 023, 030 to 032, 040 to
 044, 050 to 051, 053 to 056, 060 to 064, 070 to 076, 080 to 082
 
 Links out: 0000, 0005, 0007, 0008, 0010, 0014, 0015, 0017, 0021, 0023 | Linked
-by: 0000, 0004, 0005, 0007, 0008, 0015, 0021, 0022, 0023
+by: 0000, 0004, 0005, 0007, 0008, 0015, 0017, 0021, 0022, 0023
 
 Follow a change from its branch through review, verified squash on `main` and
 worktree retirement. This RFC defines the PR contract, maintenance, decision
@@ -485,25 +481,32 @@ rollout, gate transitions and independent audit.
 - Which surfaces supply reliable interception?
 - Which provider limits apply on activation?
 
-## RFC-0017: Harness engineering template and boundary
+## RFC-0017: Harness and hook engineering standards
 
-Status: Proposed | Version: v1.3 | Size: 37945 chars | Open questions: 4
+Status: Proposed | Version: v1.6 | Size: 43109 chars | Open questions: 4
 
-Requirements: REQ-HEN-001 to 012
+Requirements: REQ-HEN-001 to 022
 
-Links out: 0000, 0023 | Linked by: 0000, 0008, 0016, 0023
+Links out: 0000, 0005, 0014, 0015, 0016, 0023 | Linked by: 0000, 0005, 0008,
+0014, 0016, 0023
 
-Each supported development harness gets its own engineering RFC, and this RFC is
-their template and boundary: what a harness RFC holds, the Design sections it
-has, the per-harness JSON file the generated harness matrix is built from, the
-exact evaluation launch each harness records, and the coverage check that holds
-every Accepted requirement in scope to a test or a declared check.
+This RFC establishes the engineering standard for supported development
+harnesses and repository hooks: boundaries across shared, per-harness and
+per-hook specifications, lifecycles and RFC templates for both, ten artifact
+categories, individual artifact registration joined to the repository inventory,
+shared hook architecture and shims, pre-emission validation, member-level
+qualification, evaluation launches, generated matrices and requirement coverage
+checks.
 
-- Should the coverage scope grow to every Accepted RFC?
-- Should the check compare the values of a harness RFC's "Evaluation launch"
-  table with its harness file?
-- Should `review` and `release-gate` refs resolve to IDs?
-- What status does a removed harness's RFC take?
+- **Compliance log retention and storage:** Finalize with Phase 8 before
+  implementation (`REQ-HEN-019`, S2).
+- **Automated launch table value comparison:** Suggest: keep row-label
+  (`REQ-HEN-003`), field (`REQ-HEN-006`) and compliance-verifier checks in v0.1;
+  automate...
+- **Stable IDs for `review`/`release-gate` refs:** Suggest: enforce ID
+  resolution in v0.1 once `RFC-0016` checklist items have stable IDs.
+- **Status for a removed harness RFC:** Suggest: keep existing status and log
+  removal in the version list (`REQ-HEN-011`).
 
 ## RFC-0021: Developer experience, development builds and releases
 
@@ -553,7 +556,7 @@ Status: Proposed | Version: v1.8 | Size: 36203 chars | Open questions: none
 Requirements: REQ-HCD-001 to 026
 
 Links out: 0000, 0005, 0007, 0014, 0015, 0016, 0017 | Linked by: 0005, 0007,
-0016, 0017
+0014, 0016, 0017
 
 Codex joins the development harnesses under the key `codex`. A local fixture
 sends fixed responses to the installed CLI. This lets contributors check

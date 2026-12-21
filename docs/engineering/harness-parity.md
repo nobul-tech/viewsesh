@@ -184,7 +184,7 @@ hosted model calls or changes to local trust.
 [322]: https://github.com/nobul-tech/viewsesh/issues/322
 [status]: https://github.com/nobul-tech/viewsesh/issues/147#issuecomment-7681739568
 [actions]: ../../rfcs/0014-harness-evaluation.md#actions
-[template]: ../../rfcs/0017-harness-engineering.md#artifact-types
+[template]: ../../rfcs/0017-harness-engineering.md#artifact-categories
 [sync]: ../../tools/agent-sync/src/sync.ts
 [hooks]: ../../tools/agent-hooks/src/
 [settings]: ../../.claude/settings.json
