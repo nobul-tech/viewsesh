@@ -36,6 +36,7 @@ whenever a full read is required.
 | [0022](0022-api-policy-and-budgets.md) | Shared API policy and budgets | Proposed |
 | [0023](0023-harness-codex.md) | Codex harness | Proposed |
 | [0036](0036-rfc-reader.md) | Reading RFCs without the change log | Proposed |
+| [0037](0037-mcp-server.md) | Read-only stdio MCP server | Proposed |
 
 ## Requirement ID ranges
 

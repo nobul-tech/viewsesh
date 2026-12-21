@@ -8,6 +8,12 @@
 
 Versions:
 
+- v1.3 (2026-12-21, mission Mb3e6-003-consolidate-rfc0006-0009-0010): narrows
+  the EXP range wording to `REQ-EXP-100` to `199` (preserving RFC-0009's `200`
+  to `299`), reconciles v0.2 redaction overlays (`#363`, D7141-013) and
+  offline-first trusted timestamp sidecars (`#362`, RFC-0002 v1.18), and adds
+  a production user path and tampered-PDF recovery case while keeping
+  `Status: Proposed` (`#361`).
 - v1.2 (2026-12-09): the extractor question names pdf.js 6.5.438 from its
   tool evaluation (mission 7141-29).
 - v1.1 (2026-12-08): doc-review answers: a SQLite set is one native with
@@ -48,10 +54,12 @@ never that a production is admissible ([D7141-038](../docs/decisions.md)).
 
 ### Productions
 
-IDs REQ-EXP-100 and up ([ranges](README.md#requirement-id-ranges)).
+IDs REQ-EXP-100 to 199 ([ranges](README.md#requirement-id-ranges)), keeping
+`REQ-EXP-200` to `299` reserved for
+[RFC-0009](0009-session-exports.md).
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-EXP-100 | When a user produces sessions or a range, viewsesh shall number every page of every PDF in the production with one prefix and a zero-padded sequence (Bates number), with no gap or repeat across the production, and print the number on its page. [property] |
 | REQ-EXP-101 | A production shall include the native source files of every produced record: each file version as one native, and each source set as one native whose members share its number and keep their role suffixes, each native with a slip-sheet page that prints its number and the SHA-256 and role of every file in it. [example] |
 | REQ-EXP-102 | A production shall include a load file in CSV, and in Concordance DAT on request, with one row per document: first and last number, custodian, every occurrence path, SHA-256, MD5 and SHA-1 (labelled as matching fields only), the first and last primary timestamps as written with their zone source, and the session content root. [example] |
@@ -63,7 +71,7 @@ IDs REQ-EXP-100 and up ([ranges](README.md#requirement-id-ranges)).
 ### Page checks
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-EXP-107 | The export renderer shall compute each page's canonical text by the `page-text-v1` method of `docs/methodology.md` (the rendered transformation of the record byte ranges on that page, then its footer fields as canonical JSON) and list each page's SHA-256, in page order, in the export manifest's content. [property] |
 | REQ-EXP-108 | `viewsesh verify` on a PDF export shall recompute each page's canonical text from the export data and compare its hash with the manifest, extract each page's text, apply `page-text-v1`, and report by page number every page that differs, is missing, is repeated or is out of order. [property] |
 
@@ -72,7 +80,7 @@ IDs REQ-EXP-100 and up ([ranges](README.md#requirement-id-ranges)).
 IDs REQ-SEC-200 to 249 ([ranges](README.md#requirement-id-ranges)).
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-SEC-200 | `viewsesh verify` shall treat a PDF or HTML export as hostile: it shall read it in a separate process that holds no library handle, with memory under 512 MiB, at most 100,000 pages and at most 64 MiB decompressed per stream by default, evaluating no code and loading no embedded font; if a limit is reached or the process fails, then it shall report "not checked: `<limit>`" for the pages concerned and exit 3. [example] |
 | REQ-SEC-201 | Every file and directory name in a production shall be built only from the prefix, numbers, the fixed names of Design, "Production layout" and an extension set by the file's role, never from a stored path or a record value. [property] |
 
@@ -106,8 +114,77 @@ IDs REQ-SEC-200 to 249 ([ranges](README.md#requirement-id-ranges)).
   line sources, `.db` and its role suffixes for sets, `.bin` otherwise.
 - MD5 and SHA-1 are computed at export time from the rebuilt bytes and
   never used for integrity (7141-10 F20).
-- A redacted record (D7141-013) appears as its overlay, marked REDACTED
-  with the unredacted record's hash.
+
+### Integration with v0.2 overlays and timestamps
+
+Productions sit on top of v0.1 session exports
+([RFC-0009](0009-session-exports.md)) and range exports
+([RFC-0001](0001-architecture.md#exports)), keeping stored evidence append-only
+while adding two v0.2 legal-delivery interfaces:
+
+- **Redaction and privilege overlays (`#363`, D7141-013, REQ-EXP-105).**
+  Non-destructive overlays preserve stored bytes in `viewsesh.db` (RFC-0002
+  REQ-STO-016), remaining separate from v0.2 content deletion (`#367`,
+  D7141-114). A redacted record renders through its overlay marked `REDACTED`
+  beside the unredacted record's SHA-256; a privileged or withheld record
+  renders as a numbered slip sheet carrying its Bates number and record hash,
+  paired with `privilege-log.csv` (number range, date, participants and an
+  empty basis column for counsel).
+- **Offline-first trusted timestamp sidecars (`#362`, D7141-011).** Following
+  [RFC-0002, "Trusted timestamp interface (v0.2)"](0002-data-model-provenance-dedup.md#trusted-timestamp-interface-v02),
+  a production or export may include an offline RFC 3161 `.tsr` response and
+  certificate chain beside `manifest.json` or `<name>.custody.json`, covering
+  the SHA-256 digest of the export content root paired with its custody anchor
+  (`<seq>:<entry_hash>`). `viewsesh verify` checks the token signature, message
+  imprint and certificate chain offline against a user-supplied trust anchor
+  and fails closed with an explicit reason on any missing, malformed, expired
+  or mismatched token. Existing v0.1 manifests remain verifiable offline without
+  change; contacting a network Time Stamping Authority lies outside viewsesh's
+  offline boundary and waits on a separate commander decision before any
+  network permission is added (D7141-024, D7141-061).
+
+### User path and recovery case
+
+- **User path — Production export with Bates numbering, slip sheets, load file
+  and page verification.**
+  - *Platform and version:* macOS (Apple silicon), Windows 11 and Ubuntu 26.04
+    and 24.04 LTS; target v0.2 (`Status: Proposed`, `#361`).
+  - *Flow:* The user selects sessions or a range, enters a matter prefix
+    matching `[A-Z0-9_-]{1,20}`, an optional confidentiality legend and a
+    destination folder. viewsesh reads the highest prior number for that prefix
+    from the custody log (REQ-EXP-103), numbers every PDF page without gaps or
+    repeats (REQ-EXP-100), prints the legend on every page (REQ-EXP-104),
+    replaces privileged or withheld records with slip sheets and
+    `privilege-log.csv` (REQ-EXP-105), exports rebuilt natives with slip sheets
+    (REQ-EXP-101), writes `loadfile.csv` (and `loadfile.dat` on request,
+    REQ-EXP-102) using only fixed safe names (REQ-SEC-201), hashes each page
+    with `page-text-v1` into the manifest (REQ-EXP-107) and records the prefix
+    and number range in the `export` custody entry (REQ-EXP-103).
+  - *Requirement IDs and test layer:* REQ-EXP-100 to 105, 107 and REQ-SEC-201;
+    golden production integration tests, property tests for numbering, naming
+    and `page-text-v1`, and cross-OS E2E (`Test plan`).
+  - *Remaining owner:* `#361` (paired with `#363` for overlays and `#362` for
+    optional `.tsr` sidecars).
+- **Recovery case — Tampered PDF or extractor limit failure in
+  `viewsesh verify`.**
+  - *Platform and version:* macOS (Apple silicon), Windows 11 and Ubuntu 26.04
+    and 24.04 LTS; target v0.2 (`Status: Proposed`, `#361`).
+  - *Flow and recovery:* `viewsesh verify` extracts PDF page text inside an
+    isolated process holding no library handle (REQ-SEC-200). When a page is
+    edited, dropped, duplicated or reordered, `viewsesh verify` reports every
+    affected page number against its manifest `page-text-v1` hash
+    (REQ-EXP-108). When a hostile PDF hits the 512 MiB memory cap, 100,000-page
+    cap or 64 MiB decompressed-stream cap, or crashes the extractor,
+    `viewsesh verify` reports `not checked: <limit>` for the affected pages and
+    exits `3` (REQ-SEC-200). To recover, verify the export's `manifest.json`,
+    `rows/` and `records/` data layer without PDF parsing and request a fresh
+    production from the source library, leaving unchecked or mismatched PDFs
+    unverified (D7141-038).
+  - *Requirement IDs and test layer:* REQ-EXP-108 and REQ-SEC-200; tampered-PDF
+    and hostile-PDF fault-injection suites across macOS, Windows and Linux
+    (`Test plan`).
+  - *Remaining owner:* `#361` (gated on the `pdfjs-dist` 6.5.438 extraction
+    spike before acceptance).
 
 ### Page text and page hashes
 
@@ -162,7 +239,7 @@ matches its data") changes for exports that carry them.
 
 `verify` now parses PDFs and HTML that may come from the other side, so
 REQ-SEC-200 confines the extractor. Production file names never come from
-stored values (REQ-SEC-201, as RFC-0002 REQ-SEC-062). A production carries
+stored values (REQ-SEC-201, as RFC-0002 REQ-SEC-093). A production carries
 only the produced records and their custody data; withheld records leave
 only their hashes. Legacy hashes are matching fields, never integrity
 claims.
@@ -170,7 +247,7 @@ claims.
 ## Test plan
 
 | Layer | Proves |
-|-------|--------|
+| ------- | -------- |
 | Golden production of three synthetic sessions, two natives and a SQLite set: page numbers run from the first to the last with no gap or repeat; slip sheets print each native's number, hash and role; the load file matches golden rows | REQ-EXP-100, 101, 102 |
 | Two productions with one prefix: the second starts after the first's last number, read from the custody log; the custody entries hold both ranges | REQ-EXP-103 |
 | A legend and two withheld records: every page prints the legend; slip sheets and the privilege log carry the numbers and hashes | REQ-EXP-104, 105 |

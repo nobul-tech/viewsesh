@@ -21,7 +21,7 @@ Generated from `rfcs/` and repository test files.
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
-| [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
+| [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 140 | 206 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 64 | 40 | 24 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 50 | 15 | 35 |
@@ -31,6 +31,7 @@ Generated from `rfcs/` and repository test files.
 | [0022](../rfcs/0022-api-policy-and-budgets.md) | Shared API policy and budgets | Proposed | 19 | 0 | 19 |
 | [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 26 | 26 | 0 |
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 5 | 5 | 0 |
+| [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 
 ## Tested requirements
 
@@ -656,7 +657,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-469 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-470 | 0012 | `packages/core/test/logging-events.test.ts`, `packages/core/test/search.test.ts` |
 | REQ-SEC-471 | 0012 | `packages/core/test/search.test.ts` |
-| REQ-SEC-472 | 0012 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/logging-events.test.ts`, `packages/core/test/search.test.ts` |
 | REQ-SEC-473 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-500 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-501 | 0013 | `packages/core/test/logging.test.ts`, `packages/core/test/paths.test.ts` |
@@ -768,7 +768,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-252 | 0012 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-SRC-253 | 0012 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-SRC-254 | 0012 | `packages/cli/test/cli-commands.test.ts` |
-| REQ-SRC-255 | 0012 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-SRC-258 | 0012 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-SRC-259 | 0012 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-SRC-260 | 0012 | `packages/cli/test/cli-commands.test.ts` |
@@ -1364,6 +1363,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-462 | 0012 |
 | REQ-SEC-463 | 0012 |
 | REQ-SEC-466 | 0012 |
+| REQ-SEC-474 | 0012 |
 | REQ-SEC-502 | 0013 |
 | REQ-SEC-503 | 0013 |
 | REQ-SEC-504 | 0013 |
@@ -1587,6 +1587,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-353 | 0012 |
 | REQ-SRC-354 | 0012 |
 | REQ-SRC-355 | 0012 |
+| REQ-SRC-357 | 0012 |
 | REQ-STO-002 | 0001 |
 | REQ-STO-005 | 0001 |
 | REQ-STO-012 | 0002 |

@@ -6,8 +6,9 @@ order and timing.
 
 ## 2026-12-21: session efcf58c7 (Antigravity, 8326)
 
-Phases 4, 5 and 7 consolidated repository services, product architecture
-and shared harness engineering off `29400c66`, `26028c4a` and `3a14a95d`.
+Phases 4, 5, 7 and 6 consolidated repository services, product
+architecture, shared harness engineering and product capabilities off
+`29400c66`, `26028c4a`, `3a14a95d` and `0e75f277`.
 
 - **Done:**
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
@@ -50,7 +51,8 @@ and shared harness engineering off `29400c66`, `26028c4a` and `3a14a95d`.
     [decisions.md](decisions.md) and
     [design-principles.md](design-principles.md) (v1.59) and updated
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.5).
-  - Phase 7 (`M8326-004-shared-harness`) consolidated
+  - [#398](https://github.com/nobul-tech/viewsesh/pull/398) (`0e75f277`,
+    Phase 7 `M8326-004-shared-harness`) consolidated
     [RFC-0005](../rfcs/0005-agent-harness.md) (v1.27, `REQ-HRN-171` to
     `178`, folding `170` into `172`),
     [RFC-0014](../rfcs/0014-harness-evaluation.md) (v1.11, `REQ-HRN-153`
@@ -64,15 +66,42 @@ and shared harness engineering off `29400c66`, `26028c4a` and `3a14a95d`.
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.6) and
     repaired [harness-parity.md](engineering/harness-parity.md)'s link to
     RFC-0017's `#artifact-categories` anchor.
+  - Phase 6 (`M8326-003-product-capabilities`) consolidated Proposed
+    [RFC-0006](../rfcs/0006-exports-and-bates-numbering.md) (v1.3,
+    `REQ-EXP-100` to `199`, #361),
+    [RFC-0009](../rfcs/0009-session-exports.md) (v1.11, #380),
+    [RFC-0010](../rfcs/0010-updates.md) (v1.11, #386 aligned with
+    RFC-0008 v1.35 `EX-0008-01`),
+    [RFC-0011](../rfcs/0011-user-interface.md) (v1.9) and
+    [RFC-0012](../rfcs/0012-search.md) (v1.21, applying `D8326-002` with
+    `REQ-SRC-357` and `REQ-SEC-474` and archiving `v1.0` to `v1.18` in
+    [0012-search-history.md](engineering/rfcs/0012-search-history.md)), and
+    authored Proposed [RFC-0037](../rfcs/0037-mcp-server.md) (v1.0,
+    `REQ-MCP-001` to `020`, #368). It updated `rfcs/README.md`,
+    `docs/features.json` (`F-SRC-090`, `F-SEC-450`, `F-MCP-001`), the `357`
+    CSV maps and [the consolidation plan](plans/357-rfc-consolidation.md)
+    (v1.7).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
-    remaining consolidation phases: launch Phase 6 (using Phase 5's
-    offline-first
-    [#362](https://github.com/nobul-tech/viewsesh/issues/362) timestamp,
-    [#367](https://github.com/nobul-tech/viewsesh/issues/367) deletion and
-    [#379](https://github.com/nobul-tech/viewsesh/issues/379) search-logging
-    interfaces) and Phases 8 to 11 (using Phase 7's hook templates, ten
-    artifact categories and `inventoryRefs` registry contract).
+    remaining consolidation phases: Phases 8 to 11 (using Phase 7's hook
+    templates, ten artifact categories and `inventoryRefs` registry
+    contract) and independent reconciliation across Phases 1 to 10.
+  - [#204](https://github.com/nobul-tech/viewsesh/issues/204),
+    [#205](https://github.com/nobul-tech/viewsesh/issues/205),
+    [#208](https://github.com/nobul-tech/viewsesh/issues/208),
+    [#214](https://github.com/nobul-tech/viewsesh/issues/214),
+    [#261](https://github.com/nobul-tech/viewsesh/issues/261),
+    [#263](https://github.com/nobul-tech/viewsesh/issues/263),
+    [#305](https://github.com/nobul-tech/viewsesh/issues/305),
+    [#361](https://github.com/nobul-tech/viewsesh/issues/361),
+    [#368](https://github.com/nobul-tech/viewsesh/issues/368),
+    [#377](https://github.com/nobul-tech/viewsesh/issues/377),
+    [#379](https://github.com/nobul-tech/viewsesh/issues/379),
+    [#380](https://github.com/nobul-tech/viewsesh/issues/380) and
+    [#386](https://github.com/nobul-tech/viewsesh/issues/386) retain
+    Phase 6 acceptance (Proposed RFC-0006 and RFC-0037), implementation
+    and proof gaps (`F-UI-*`, `F-CLI-001`, `F-SRC-*`, `F-SEC-450`,
+    `F-EXP-*`, `F-UPD-*` and `F-MCP-001` remain `failing`).
   - [#201](https://github.com/nobul-tech/viewsesh/issues/201),
     [#273](https://github.com/nobul-tech/viewsesh/issues/273),
     [#275](https://github.com/nobul-tech/viewsesh/issues/275),

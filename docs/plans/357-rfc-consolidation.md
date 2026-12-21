@@ -7,6 +7,14 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.7 (2026-12-21, session 8326, mission M8326-003-product-capabilities)
+records Phase 7’s squash merge ([#398][phase7], `0e75f277`) and Phase 6
+completion (Proposed RFC-0006 v1.3, RFC-0009 v1.11, RFC-0010 v1.11 aligned
+with RFC-0008 v1.35 `EX-0008-01`, RFC-0011 v1.9, RFC-0012 v1.21 with
+`D8326-002` `REQ-SRC-357`/`REQ-SEC-474` and `D8326-004`
+`0012-search-history.md`, Proposed RFC-0037 v1.0 for #368, CLI #377
+reconciliation and the 11-item v0.2 designation roadmap).
+
 v1.6 (2026-12-21, session 8326, mission M8326-004-shared-harness)
 records Phase 5’s squash merge ([#397][phase5], `3a14a95d`) and Phase 7
 completion (RFC-0005 v1.27, RFC-0014 v1.11, Proposed RFC-0017 v1.6,
@@ -53,13 +61,13 @@ contracts and named v0.2 extensions. It preserves the scope of the
 
 ## Phase handoff
 
-Phases 1–5 merged through [#397][phase5] (`3a14a95d`), after
-[#396][phase4] (`26028c4a`), [#389][phase3] (`4c6af032`) and #390
-(`29400c66`). Phase 7 (`M8326-004-shared-harness`) completed
-specification consolidation in session 8326 (pending merge). Phases 6
-and 8–11 have plans or in-flight work; each launch requires
-authorization. The [queue][queue] gives release targets. This plan
-covers all 163 issues open at the 19 December handoff.
+Phases 1–5 and 7 merged through [#398][phase7] (`0e75f277`), after
+[#397][phase5] (`3a14a95d`), [#396][phase4] (`26028c4a`),
+[#389][phase3] (`4c6af032`) and #390 (`29400c66`). Phase 6
+(`M8326-003-product-capabilities`) completed specification consolidation
+in session 8326 (pending merge). Phases 8–11 have plans or in-flight
+work; each launch requires authorization. The [queue][queue] gives release
+targets. This plan covers all 163 issues open at the 19 December handoff.
 
 After Phase 2, Phases 3, 4, 5 and 7 can proceed independently on agreed
 paths. Phase 6 needs Phase 5’s evidence contracts. Phases 8 and 9 share
@@ -73,20 +81,20 @@ Phase 11 checks all ten handbacks.
 | 3 · Delivery | [#389][phase3] closed #236. RFC-0016 v1.4 is Accepted under D0ea4-001. #200 owns implementation, #172 the operational audit and #344 the evidence and measurement work. |
 | 4 · Repository and services | [#396][phase4] (`26028c4a`) specified RFC-0008 v1.35 (REQ-BLD-220–233 for #354, #386, #186, #291 and #292), RFC-0021 v1.4 and Proposed RFC-0022 v1.0 (REQ-API-001–043 for #343), relayed RFC-0004 clauses to Phase 5 and locked `inventoryRefs` join keys with Phase 7. Implementation, RFC-0022 acceptance and paid activation under #319 remain open. |
 | 5 · Product architecture | [#397][phase5] (`3a14a95d`) consolidated RFC-0001 v1.21, RFC-0002 v1.18, RFC-0003 v1.8 (`REQ-ING-041` superseding `REQ-ING-021`), RFC-0004 v1.28 (integrating Phase 4’s `T13`, `T16`, `T21`, `T26` and `T27` clauses), RFC-0013 v1.8 and `docs/methodology.md` v0.15, and recorded D8326-001 through D8326-005. Delivered offline-first v0.2 timestamp (#362), deletion (#367) and search-logging (#379) interfaces to Phase 6; implementation and proof remain open under #230, #231, #233, #234, #252, #378 and #381. |
-| 6 · Product capabilities | Build on Phase 5. Credit #293 and #304, then distinguish #263, #305 and #261 from completed slices. Reconcile #377 commands, #379 search, #380 exports, #386 updates and #368’s reserved RFC-0037. See [product targets](#product-specifications-and-proof) for the v0.2 work. |
-| 7 · Shared harness | `M8326-004-shared-harness` consolidated RFC-0005 v1.27 (`REQ-HRN-171`–`178`, folding `170` into `172`), RFC-0014 v1.11 (`REQ-HRN-153`, `156`–`165`) and Proposed RFC-0017 v1.6 (`REQ-HEN-001`–`022`, settling `HEN-008`–`010` coverage and locking `inventoryRefs` join keys with Phase 4), and applied `D8326-004` across eleven typed supplemental docs with zero profile budget bumps. Delivered hook templates, ten artifact categories, member qualification and `2432` ASCII diagrams to Phases 8–10; RFC-0017 acceptance, implementation and proof remain open under #201, #273, #275, #334, #354 and #356. |
+| 6 · Product capabilities | `M8326-003-product-capabilities` consolidated Proposed RFC-0006 v1.3 (`REQ-EXP-100`–`199`, #361), RFC-0009 v1.11 (#380), RFC-0010 v1.11 (#386 aligned with RFC-0008 v1.35 `EX-0008-01`), RFC-0011 v1.9 (crediting #142, #293 and #304 while keeping #204, #205, #212, #214, #261, #263, #305, #306 and #385 open), RFC-0012 v1.21 (`D8326-002` `REQ-SRC-357`/`REQ-SEC-474` and `D8326-004` `0012-search-history.md`, #379) and authored Proposed RFC-0037 v1.0 (`REQ-MCP-001`–`020`, #368). Reconciled all ten CLI commands (#377) and designated all eleven v0.2 product items (#210, #211, #328, #362–369) with offline and authority guardrails; RFC-0006/0037 acceptance, implementation and proof remain open. |
+| 7 · Shared harness | [#398][phase7] (`0e75f277`) consolidated RFC-0005 v1.27 (`REQ-HRN-171`–`178`, folding `170` into `172`), RFC-0014 v1.11 (`REQ-HRN-153`, `156`–`165`) and Proposed RFC-0017 v1.6 (`REQ-HEN-001`–`022`, settling `HEN-008`–`010` coverage and locking `inventoryRefs` join keys with Phase 4), and applied `D8326-004` across eleven typed supplemental docs with zero profile budget bumps. Delivered hook templates, ten artifact categories, member qualification and `2432` ASCII diagrams to Phases 8–10; RFC-0017 acceptance, implementation and proof remain open under #201, #273, #275, #334, #354 and #356. |
 | 8 · Hooks | Use the [twelve hook allocations][hooks] under #354. Check field parity under #355. Seek separate rulings on external corpus writes, foreign-repository diagnostics (#284, #285) and in-scope logging (#375). |
 | 9 · Native harnesses | Reconcile the 33 native proposals from #201 with the Codex work under #216. Coordinate native bindings with Phase 8. Check each #275 item, the remaining design review and surface-specific proof separately. |
 | 10 · Agent guidance | Align the approved contracts from Phases 3, 4 and 7–9 with guides, prompts, profiles and skills. Restore #356’s tools guides, reconcile #316 and #317, and verify delivery under #334, #342 and #372. |
 | 11 · Independent reconciliation | Check all earlier handbacks, authority, issue ownership, transfers and downstream actions under #357. Report specification readiness, operational proof and unresolved work separately. Preserve inherited work pending verified transfer. |
 
-Phase 5 brings the register to 430 relationships, 603 source selectors and
-2,040 artifact actions (up from 429 relationships and 596 source selectors
-after Phase 4 and 426 / 591 after [Phase 3](#phase-3-results-and-ownership)).
+Phase 6 brings the register to 432 relationships, 607 source selectors and
+2,042 artifact actions (up from 430 / 603 / 2,040 after Phases 5 and 7).
 All 46 delivery requirements have feature entries. The current
-[ledger](../features.json) has 34 passing and 129 failing groups, retaining
-F-ING-001 as failing with `REQ-ING-041` replacing superseded `REQ-ING-021`
-and adding `F-HRN-170`, `F-HRN-173`, `F-HRN-153` and `F-HEN-013`.
+[ledger](../features.json) has 34 passing and 130 failing groups,
+updating `F-SRC-090` (`REQ-SRC-357` replacing `REQ-SRC-255`) and
+`F-SEC-450` (`REQ-SEC-474` replacing `REQ-SEC-472`) under `D8326-002` and
+adding `F-MCP-001` (`REQ-MCP-001`–`020`, #368, v0.2).
 The [evidence guide][baseline] explains how to trace a decision through
 requirements and features to each artifact to create, amend or delete.
 
@@ -151,6 +159,7 @@ wakeup replaces 5-minute transcript polling.
 [phase3]: https://github.com/nobul-tech/viewsesh/pull/389
 [phase4]: https://github.com/nobul-tech/viewsesh/pull/396
 [phase5]: https://github.com/nobul-tech/viewsesh/pull/397
+[phase7]: https://github.com/nobul-tech/viewsesh/pull/398
 [hooks]: ../engineering/357-baseline.md#hook-allocations
 
 ## Completed baseline work
