@@ -636,3 +636,81 @@ test('REQ-HRN-278 REQ-PRC-026 CLI runs doc and compliance checks by default, sup
   });
   assert.equal(actorSpoof.status, 1);
 });
+
+const BOT_AUTHORS_WITH_VIEWSESH_BOT = JSON.stringify(
+  {
+    version: 1,
+    bots: [
+      {
+        role: 'dependabot',
+        login: 'dependabot[bot]',
+        author_name: 'dependabot[bot]',
+        author_email: '49699333+dependabot[bot]@users.noreply.github.com',
+      },
+      {
+        role: 'release',
+        login: 'viewsesh-bot[bot]',
+        author_name: 'viewsesh-bot[bot]',
+        author_email: '368325104+viewsesh-bot[bot]@users.noreply.github.com',
+        merge_app: true,
+      },
+    ],
+  },
+  null,
+  2,
+);
+
+test('REQ-HRN-016 REQ-BLD-055 exempts viewsesh-bot[bot] mechanical progress-rotation PRs touching only docs/progress.md and docs/progress-history/*.md', (t) => {
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': BOT_AUTHORS_WITH_VIEWSESH_BOT,
+  });
+
+  const botRotationPass = checkPrDocReviews({
+    root: dir,
+    changedFiles: ['docs/progress.md', 'docs/progress-history/2026-12.md'],
+    prBody: '## Summary\n\nAutomated progress archive rotation.\n',
+    prAuthorLogin: 'viewsesh-bot[bot]',
+  });
+  assert.equal(botRotationPass.ok, true);
+  assert.deepEqual(botRotationPass.findings, []);
+  assert.deepEqual(botRotationPass.exemptFiles, ['docs/progress-history/2026-12.md', 'docs/progress.md']);
+
+  // Touching any extra non-progress file cancels the mechanical progress-rotation exemption.
+  const botExtraFileFail = checkPrDocReviews({
+    root: dir,
+    changedFiles: ['docs/progress.md', 'README.md'],
+    prBody: '## Summary\n\nAutomated progress archive rotation plus extra doc.\n',
+    prAuthorLogin: 'viewsesh-bot[bot]',
+  });
+  assert.equal(botExtraFileFail.ok, false);
+  assert.deepEqual(
+    botExtraFileFail.findings.map((f) => f.file),
+    ['README.md', 'docs/progress.md'],
+  );
+
+  // Non-bot authors are never exempt from doc review on progress rotation files.
+  const humanFail = checkPrDocReviews({
+    root: dir,
+    changedFiles: ['docs/progress.md', 'docs/progress-history/2026-12.md'],
+    prBody: '## Summary\n\nManual progress archive rotation.\n',
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(humanFail.ok, false);
+  assert.deepEqual(
+    humanFail.findings.map((f) => f.file),
+    ['docs/progress-history/2026-12.md', 'docs/progress.md'],
+  );
+
+  // Dependabot is not a release-tool bot and is also not exempt.
+  const dependabotFail = checkPrDocReviews({
+    root: dir,
+    changedFiles: ['docs/progress.md', 'docs/progress-history/2026-12.md'],
+    prBody: '## Summary\n\nDependabot PR.\n',
+    prAuthorLogin: 'dependabot[bot]',
+  });
+  assert.equal(dependabotFail.ok, false);
+  assert.deepEqual(
+    dependabotFail.findings.map((f) => f.file),
+    ['docs/progress-history/2026-12.md', 'docs/progress.md'],
+  );
+});
