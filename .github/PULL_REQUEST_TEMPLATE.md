@@ -74,8 +74,15 @@ BLOCKING: none, EVIDENCE). Purely mechanical edits to an existing RFC (zero
 
 ## AI assistance
 
-<!-- The tool and how much of the change it wrote. Or "None". An outside
-contributor's AI-assisted PR also links the issue a maintainer accepted. -->
+<!-- Required on non-bot PRs (RFC-0016 REQ-DLV-008, REQ-DLV-009). On PRs with
+any Agent-Attestation commit trailer, provide structured Harness, Model and
+Scope lines matching the commit trailers ("None" is rejected):
+- Harness: <harness-name[/version]>
+- Model: <model-id>
+- Scope: <what the agent wrote and verified>
+Human PRs with zero Agent-Attestation commit trailers may write "None". An
+outside contributor's AI-assisted PR also links the issue a maintainer
+accepted. -->
 
 ## Checklist
 

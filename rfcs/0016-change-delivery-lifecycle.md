@@ -4,11 +4,21 @@
 - Created: 2026-12-13
 - Authors: mission 65ce-12-1-rfc-0016 for session commander 65ce (Claude
   Code), for the maintainer. Mission 560b-4-engineering-delivery revised
-  v1.4 for session commander 560b.
+  v1.4 for session commander 560b. Mission M942c-001-rfc-and-governance
+  revised v1.6.
 - Supersedes:
 - Superseded by:
 
 Versions:
+
+- v1.6 (2026-12-22, mission M942c-001-rfc-and-governance) adds `REQ-DLV-008`
+  (lint-enforced `## Requirements`, `## Tests` and structured
+  `## AI assistance` with `Harness:`, `Model:` and `Scope:`) and `REQ-DLV-009`
+  (commit-trailer cross-check in `ci:pr-metadata` / `pr:preflight` and local
+  `<git-common-dir>/agent-attestation/<id>.json` model cross-check in
+  `pr:preflight`; `RFI 8326-23`), updates "Pull request contract", archives
+  the `2882-111` `v1.3` revision in `-history.md` and adds `TC-0016-02` rows.
+  All 46 existing Accepted requirement rows stay unchanged.
 
 - v1.5 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   the PR body skeleton (`EX-0016-01`), drift and RFI logs (`REF-0016-01`,
@@ -22,12 +32,6 @@ Versions:
   064, 076, 081 and 082 for maintenance, audit, rollout, authorization
   and proof. Retains the first design review and earlier parser work.
   Accepted under D7141-071 (D0ea4-001). Execution remains separate.
-
-- v1.3 revision (2026-12-16, mission 2882-111-pr-title-contract)
-  distinguishes creation from edits under D2882-044. REQ-DLV-015
-  adds edit pre-flight to the proposal. The hook, repair steps and tests
-  follow the same [title checks](#title-checks). Implementation and
-  evidence remain open in #314. Issue #236 retains v1.4 and acceptance.
 
 - Older versions (v1.0 to v1.3): see
   [version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md#versions).
@@ -139,6 +143,8 @@ Terms used below:
 | REQ-DLV-005 | When an agent prepares a pull request, it shall follow “Pull request contract” to review, check and submit the title and body and, if `pr.yml` fails on either, correct each failed field and repeat the applicable checks before resubmitting while the session commander counts one process failure per failed run under RFC-0015 REQ-PRC-025 (D65ce-022, D2882-044, D40ff-008). Target v0.0. [example] |
 | REQ-DLV-006 | The pull request template (`.github/PULL_REQUEST_TEMPLATE.md`) shall carry the six standard headings of REQ-DLV-001 as exact level-2 lines, the `Depends on:` and `Agent-Session:` lines and a link to this RFC's "Pull request contract", and authors shall start each body file from a copy of it (D65ce-019); if the template lacks a heading, either field line or the link, then the template check in `tools/repo-check` (RFC-0015 REQ-PRC-005) shall exit non-zero, name the missing item and instruct the author to restore it (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-007 | When a PR needs code review, the author shall record the verdict in the body before opening and ensure the independent reviewer’s full verdict is also posted as a comment, keeping document and compliance verdicts in the body under [Pull request contract](#pull-request-contract) (D65ce-022). Target v0.0. [example] |
+| REQ-DLV-008 | When a non-bot pull request is opened or edited against `main`, the shared parser (`tools/ci/src/pr-body.ts`), `ci:pr-metadata`, `npm run pr:preflight` and `checkPrTemplate` in `tools/repo-check` shall require exact level-2 headings `## Requirements`, `## Tests` and `## AI assistance` (letter case ignored, with `REQ-DLV-011` near-match diagnostics), substantive text other than `None` or `N/A` under `## Requirements` and `## Tests`, and under `## AI assistance`: structured `Harness:`, `Model:` and `Scope:` lines with non-empty, non-placeholder values (`None` rejected) on any pull request whose commits carry an `Agent-Attestation` trailer, or either those structured lines or `None` on a human pull request with zero `Agent-Attestation` commit trailers; allow-listed bot pull requests (`RFC-0008 REQ-BLD-055`) remain exempt; if a heading is missing, a section is empty or placeholder, or `## AI assistance` breaks this format, then the owning check shall exit 1 naming the section or field and instructing the author to repair the pull request body and re-run `npm run pr:preflight` (`RFI 8326-23`, `D40ff-008`). Target v0.0. [example] |
+| REQ-DLV-009 | When `ci:pr-metadata` or `npm run pr:preflight` checks a non-bot pull request whose commit range carries one or more `Agent-Attestation` trailers, it shall cross-check `## AI assistance` `Harness:` and `Model:` values against the distinct `harness=` and `model=` values of those commit trailers under Design, "AI assistance and provenance cross-checks", and when `npm run pr:preflight` runs locally and `<git-common-dir>/agent-attestation/<id>.json` exists for a branch commit's `agent=` or `Agent-Session` ID with a non-empty `model` or `modelName` other than `"auto"`, it shall also cross-check that commit's `Agent-Attestation` `model=` against the local file's recorded model; on any mismatch, the check shall exit 1 naming the divergent field (or 12-character commit short SHA), the pull request body or trailer value and the expected commit-trailer or local-session value without printing absolute home paths (`RFC-0007 REQ-HRN-024`), and instructing the author to update `## AI assistance` or amend the commit via `commit-msg` / `npm run attest -- agy-trailers` and re-run `npm run pr:preflight` (`RFI 8326-23`, `D40ff-008`). Target v0.0. [example] |
 
 ### Parser and pre-flight
 
@@ -297,28 +303,84 @@ Apply REQ-DLV-001 and 011 to the six standard headings. For a near
 match show the expected literal heading and request a correction.
 
 **Skeleton.** Start from `.github/PULL_REQUEST_TEMPLATE.md` (REQ-DLV-006).
-Its extra headings (`## Requirements`, `## Tests`, `## AI assistance`,
-`## Checklist`) may stay. See
+`## Requirements`, `## Tests` and `## AI assistance` are required by
+`REQ-DLV-008`; `## Checklist` may stay. See
 [EX-0016-01](../docs/engineering/rfcs/0016-change-delivery-lifecycle-examples.md#ex-0016-01)
 for a synthetic pull request body outside the environment paths.
 
 **Headings.** A section is the lines after its level-2 heading up to the
 next level-1 or level-2 heading; HTML comments are removed first, so the
 template's comments count as empty. Heading text matches with letter case
-ignored and nothing else added (REQ-DLV-001).
+ignored and nothing else added (REQ-DLV-001, REQ-DLV-008).
 
 | Heading | Required | Content rule | Checked by |
 | --- | --- | --- | --- |
 | `## Summary` | always | Substantive text; `None` or `N/A` alone fails; the field lines do not count as content | `pr-metadata` |
+| `## Requirements` | always | Substantive text; `None` or `N/A` alone fails (`REQ-DLV-008`) | `pr-metadata` |
+| `## Tests` | always | Substantive text; `None` or `N/A` alone fails (`REQ-DLV-008`) | `pr-metadata` |
 | `## Test changes` | always | Text or `None`; one line per flagged item with the item and a reason (below) | `pr-metadata`, `red-first`, `test-integrity`, `features-diff` |
 | `## Review after` | always | Each governed change `old -> new`, or `None` | `pr-metadata` |
 | `## Evidence` | always | Substantive text: local results, CI links, synthetic screenshots | `pr-metadata` |
 | `## Environment evidence` | an environment path changed | A verified execution or explicit follow-up | Planned `pr-metadata` check |
 | `## Doc review` | a non-exempt `.md` file changed | One entry per such file. The parser also accepts complete verdict blocks elsewhere in the body. | `doc-review` |
 | `## Compliance review` | a governed path changed | A passing verdict block (below) | `doc-review` |
+| `## AI assistance` | always | Structured `Harness:`, `Model:` and `Scope:` on agent PRs (`None` rejected); structured fields or `None` on human PRs (`REQ-DLV-008`, `REQ-DLV-009`) | `pr-metadata`, `pr:preflight` |
 
 Bots on the allow-list of RFC-0008 REQ-BLD-055 are exempt as RFC-0015's
 "Pull request metadata and bot exemptions" says.
+
+**AI assistance and provenance cross-checks (`REQ-DLV-008`, `REQ-DLV-009`).**
+Inside `## AI assistance` (outside fenced blocks and after HTML comment
+stripping), each structured field stands on its own line in the form
+`[marker] [**]Key[**]: [**] <value>`, where the optional list marker is
+`-`, `*` or `+` followed by whitespace, optional bold `**` framing and
+surrounding backticks on `<value>` are stripped, and `Key` matches
+`Harness`, `Model` or `Scope` without regard to case. Repeating a key
+fails naming the repeated key.
+
+- **`Harness:`** holds one or more comma-separated harness identifiers
+  (`<name>` or `<name>/<version>`). Empty values and placeholders (`none`,
+  `n/a`, `na`, `tbd`, `todo` or dashes) fail.
+- **`Model:`** holds one or more comma-separated model IDs. Empty values
+  and placeholders fail.
+- **`Scope:`** holds substantive non-placeholder text of at least five
+  characters after trimming whitespace and surrounding punctuation (the
+  same reason rule as `Test changes`).
+- **Human vs agent PRs:** when the checked commit range holds zero
+  `Agent-Attestation` trailers, `## AI assistance` passes with a single
+  non-blank line matching `None` (optional leading `-`, `*` or `+` and
+  trailing `.`, case-insensitive) or with all three structured fields.
+  When the range holds one or more `Agent-Attestation` trailers, `None`
+  is rejected and all three structured fields are required.
+- **Commit-trailer cross-check (`ci:pr-metadata` and `pr:preflight`):**
+  collect the distinct `harness=` and `model=` values across every
+  last-paragraph `Agent-Attestation` trailer in the checked commit range
+  (matching `readCommitProvenance`). Compare case-insensitively: a PR-body
+  `Harness:` token `t` matches commit value `c` when `t === c` or when `t`
+  contains no `/` and equals `c`'s base name before `/`. The check passes
+  when every distinct commit `harness=` is matched by at least one
+  `Harness:` token and every `Harness:` token matches at least one commit
+  `harness=`, and when the set of trimmed lowercase `Model:` tokens equals
+  the set of trimmed lowercase commit `model=` values. On mismatch, exit 1
+  naming the divergent field (`Harness:` or `Model:`), the PR body
+  value(s), the commit trailer value(s), and instructing the author to
+  repair `## AI assistance` (or amend inaccurate commit trailers) and
+  re-run `npm run pr:preflight` (`D40ff-008`).
+- **Local session-file cross-check (`npm run pr:preflight` only):** for
+  each commit in the checked range carrying an `Agent-Attestation` trailer
+  with `model=`, check candidate IDs in order — the trailer's `agent=`
+  value (when present), then the commit's `Agent-Session` value (when
+  present) — and open the first existing
+  `<git-common-dir>/agent-attestation/<id>.json` file that parses as a
+  JSON object with a non-empty string `modelName` or `model` whose
+  lowercase trimmed value is not `"auto"`. When no such local file exists,
+  skip that commit cleanly. When it exists and its recorded model differs
+  from the commit's `Agent-Attestation` `model=` (case-insensitive), exit 1
+  naming the 12-character commit short SHA, the trailer model, and the
+  local session file model (omitting absolute paths per `RFC-0007
+  REQ-HRN-024`), and instructing the author to amend the commit via
+  `commit-msg` or `npm run attest -- agy-trailers` and re-run
+  `npm run pr:preflight` (`D40ff-008`).
 
 **Fields.** The grammar of `Depends on:` and `Agent-Session:` has one
 home:
@@ -433,7 +495,9 @@ script in the root `package.json` names, with no shell and no npm, so CI's
 own code runs on every platform. The jobs share one temporary directory,
 removed at the end, for the event file and the step summary; `GH_TOKEN`
 and `GITHUB_TOKEN` reach only `dependency-gate`, and no job inherits a
-`GIT_*` variable (D65ce-043).
+`GIT_*` variable (D65ce-043). Local `npm run pr:preflight` also runs the
+`REQ-DLV-009` `<git-common-dir>/agent-attestation/<id>.json` model
+cross-check over branch commits.
 
 Before running jobs, compare their tracked scripts and the enumerated
 shared parser, workflow and configuration inputs with the requested
@@ -1055,3 +1119,6 @@ Verification cases for `RFC-0016` live in
   #197 (`14099cce`) in session 65ce.
 - S14. `gh issue view 236 --json title,body,comments`, 2026-12-19T15:46Z.
 - S15. `gh issue view 318 --json body --jq .body`, 2026-12-19T15:48Z.
+- S16. Session 8326 commander rulings (2026-12-21 and 2026-12-22,
+  `RFI 8326-23`) on strict pull request body lint and attestation
+  cross-checks.

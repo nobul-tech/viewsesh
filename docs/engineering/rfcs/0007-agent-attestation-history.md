@@ -6,6 +6,24 @@
 
 ## Versions
 
+- v1.6 (2026-12-13, mission 65ce-12-1-rfc-0016; by pull request,
+  D7141-056): links
+  [RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md), which
+  will govern the pull request body and the merge path once accepted
+  (D65ce-019, recorded by mission 65ce-11). "Squash merges" links RFC-0016
+  "Merging" and "Pull request contract" and names the CLI path's
+  `--match-head-commit` as RFC-0016 REQ-DLV-032. "Pull request provenance
+  metadata" records that REQ-HRN-104's grammar stays the one grammar for
+  `Depends on:` and `Agent-Session:`, linked by RFC-0015 REQ-PRC-001 and
+  REQ-PRC-002 and by RFC-0016, and states it as the shared check enforces
+  it: the token characters `[A-Za-z0-9._-]`, the `+` list marker, notes
+  without nested parentheses and RFC-0015 REQ-PRC-002's commit-trailer
+  match. This settles the wording difference that research
+  [65ce-7](../../research/65ce-7-pr-process.md), section 5, found
+  between this RFC and RFC-0015, and replaces that section's two em-dashes
+  with colons. No requirement changed. Doc review
+  65ce-12-1-5-docrev-rfc0007, no requirement changed: table delimiter rows
+  and code spans fixed for markdownlint (MD060, MD038).
 - v1.5 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions; by
   pull request, D7141-056): REQ-HRN-100 is superseded by REQ-HRN-105 so
   `attest squash-body` accepts an allow-listed bot pull request carrying human

@@ -43,8 +43,11 @@ gap.
 
 ## TC-0007-03
 
-Commit hook cases for v0.1.
+Commit hook and trailer validation cases for v0.0 (#161, `REQ-HRN-106`,
+`REQ-HRN-107`).
 
-For F-HRN-007, compare two children of one parent and a manual commit
-with an observed hook invocation (#161). Check each identity, declared
-value and unavailable field under REQ-HRN-018 to 022 and REQ-HRN-024.
+| Layer | Proves |
+| --- | --- |
+| Unit (`tools/agent-hooks/test/`): `commit-msg` with `ANTIGRAVITY_AGENT=1`, `CODEX_THREAD_ID`, and `CLAUDECODE`/`VIEWSESH_AGENT_*` appends `Assisted-by`, `Agent-Session` and `Agent-Attestation` before trailing `#` comment lines and exits 0; re-running on a message already carrying a valid `Agent-Attestation` (`--amend`) leaves the file unchanged (exit 0); missing `harness`, `model` or `Agent-Session` leaves the file untouched and exits 1 naming missing fields and `VIEWSESH_AGENT_*` recovery; with no harness marker, a non-agent author commit passes untouched (exit 0), while an `info@nobul.tech` commit without `Agent-Attestation` exits 1 naming `REQ-HRN-021` and recovery; `npm run attest -- agy-trailers` prints the three trailers (exit 0) and exits 2 with recovery when `ANTIGRAVITY_AGENT=1` or required fields are absent | REQ-HRN-106 |
+| Environment (`REQ-HRN-106 environment:`): real `git commit` in a disposable repository with `lefthook.yml`'s `commit-msg` job active, comparing two children of one parent, a human commit under a personal address, an unattested agent-identity commit (rejected), and a missing-field agent commit (rejected), verifying each identity, declared value and unavailable field under `REQ-HRN-018` to `022`, `024` and `106` | REQ-HRN-106 |
+| Unit (`tools/agent-hooks/test/`): `validateAgentAttestation`, `validateAssistedBy`, `check-commit`, `squash-body` and `commit-msg` accept all eight canonical harness names (`claude-code`, `cursor-cli`, `cursor-ide`, `codex`, `gemini-cli`, `agy`, `antigravity-app`, `copilot`) with or without `/<version>` and reject non-canonical names (`antigravity/2.0`, `Antigravity/2.0`, `unknown/1.0`) with exit 1 naming the invalid harness, `REQ-HRN-107`, the eight allowed names and repair steps; `role=subagent; agent=<subId>` with distinct `Agent-Session: <rootId>` passes, while `role=subagent; agent=<same>` colliding with `Agent-Session: <same>` (same or different letter case) exits 1 naming the commit short SHA, `REQ-HRN-107`, the colliding value and recovery steps | REQ-HRN-107 |
