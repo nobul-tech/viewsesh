@@ -1,6 +1,7 @@
 ---
 paths:
   - "rfcs/**"
+  - "docs/engineering/rfcs/**"
 ---
 
 <!-- Generated from agents/rules/rfcs.md (REQ-HRN-005);
@@ -35,9 +36,11 @@ RFCs lean within the `REQ-HRN-254` budgets (`600,000` for `rfc-writer`,
 - `RFC-4` (`REQ-HRN-259`): Preserve `# RFC-<NNNN>: <title>`, `- Status:` and
   the `## Summary` lead paragraph. Keep the
   [generated summary](../../rfcs/0005-agent-harness.md#rfc-summary)
-  within its entry and file limits (`REQ-HRN-260`).
+  within its entry and file limits (`REQ-HRN-260`, `D8326-013`).
 - `RFC-5` (`review`): Add one version entry naming the mission and changes,
-  leaving older version entries intact.
+  keep at most the latest three `Versions:` entries inline, and archive older
+  entries verbatim in `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with
+  one trailing archive pointer (`REQ-GOV-016`, `D8326-004`).
 - `RFC-6` (`review`): Keep precise EARS clauses in requirement tables and write
   surrounding prose in plain, positive language with explicit failure actions
   (`D40ff-008`).
@@ -52,3 +55,11 @@ RFCs lean within the `REQ-HRN-254` budgets (`600,000` for `rfc-writer`,
   tags and runs the listed files (`REQ-BLD-049`, `138`, `139`, `201`). Review
   [what the tests prove](../../rfcs/0000-rfc-process.md#traceability)
   independently.
+- `RFC-9` (`review`): Store companion supplements at
+  `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` using only the six closed
+  kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`,
+  `test-plan`), linked under `## Supplements` with the three-line non-normative
+  header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for
+  `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables
+  (`REQ-GOV-017` to `019`, `REQ-RDR-013`, `D8326-010`, `D8326-014`;
+  [supplements](../../rfcs/0000-rfc-process.md#companion-supplements-and-version-history)).

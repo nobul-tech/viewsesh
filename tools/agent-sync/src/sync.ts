@@ -1,6 +1,6 @@
 // Harness artifact generator and checker: REQ-HRN-005, 006, 015, 027, 041,
-// 043, 046..052, 058, 059, 066, 069, 250..254, 258..261, 265, 268..272, 276,
-// 280, 281, 283, 284, 289 (RFC-0005). Plain Node 26 built-ins only.
+// 043, 046..052, 058, 059, 066, 069, 250..254, 258..260, 265, 268..272, 276,
+// 280, 281, 283, 284, 289, 293 (RFC-0005). Plain Node 26 built-ins only.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -1062,14 +1062,16 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
     const rule = parsedRules.get(area);
     if (rule === undefined) {
       errors.push(
-        `${area === 'rfcs' ? 'REQ-HRN-046 REQ-HRN-261' : 'REQ-HRN-046'} agents/rules/${area}.md: required area rule is missing. Create agents/rules/${area}.md with the required frontmatter before running npm run agents:sync.`,
+        area === 'rfcs'
+          ? 'REQ-HRN-046 REQ-HRN-293 agents/rules/rfcs.md: required area rule is missing. Restore agents/rules/rfcs.md with paths ["rfcs/**", "docs/engineering/rfcs/**"] and the required frontmatter before running npm run agents:sync.'
+          : `REQ-HRN-046 agents/rules/${area}.md: required area rule is missing. Create agents/rules/${area}.md with the required frontmatter before running npm run agents:sync.`,
       );
       continue;
     }
     areaRules.push(rule);
-    if (area === 'rfcs' && (rule.paths.length !== 1 || rule.paths[0] !== 'rfcs/**')) {
+    if (area === 'rfcs' && (rule.paths.length !== 2 || rule.paths[0] !== 'rfcs/**' || rule.paths[1] !== 'docs/engineering/rfcs/**')) {
       errors.push(
-        'REQ-HRN-261 agents/rules/rfcs.md: paths must be ["rfcs/**"]. Set paths to ["rfcs/**"] in agents/rules/rfcs.md before running npm run agents:sync.',
+        'REQ-HRN-293 agents/rules/rfcs.md: paths must be ["rfcs/**", "docs/engineering/rfcs/**"]. Set paths to ["rfcs/**", "docs/engineering/rfcs/**"] in agents/rules/rfcs.md before running npm run agents:sync.',
       );
     }
     const missing = [
