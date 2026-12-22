@@ -61,6 +61,15 @@ agents/prompts/compliance-verifier.md run: VERDICT: pass alone on its line,
 with its TARGET: and AUTHORITIES: lines and no blank line inside, recorded
 before the PR opens (D40ff-010). Or "N/A". -->
 
+## RFC review
+
+<!-- When a numbered RFC (`rfcs/NNNN-*.md`) is created or modified
+(RFC-0005 REQ-HRN-180, D8326-016), the full passing block from an independent
+agents/prompts/rfc-reviewer.md run: VERDICT: pass (or VERDICT: waived with
+PASSES: mechanical-waiver (<reason>)), TARGET:, ROUNDS:, PASSES:,
+BLOCKING_OPEN: 0, FEEDBACK_UNADDRESSED: 0 on consecutive lines, recorded
+before the PR opens. Or "N/A". -->
+
 ## AI assistance
 
 <!-- The tool and how much of the change it wrote. Or "None". An outside

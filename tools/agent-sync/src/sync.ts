@@ -145,6 +145,14 @@ const SUBAGENTS: readonly SubagentSpec[] = [
     readonly: true,
     claudeCursorReq: 'REQ-HRN-281',
   },
+  {
+    name: 'rfc-reviewer',
+    sourcePrompt: 'agents/prompts/rfc-reviewer.md',
+    tools: ['read_file', 'run_command', 'invoke_subagent', 'send_message'],
+    readonly: true,
+    claudeCursorReq: 'REQ-HRN-179',
+    profilePath: 'agents/profiles/rfc-reviewer.md',
+  },
 ];
 
 function absPath(root: string, relPosix: string): string {
@@ -1670,12 +1678,29 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   // 7. Context profiles (REQ-HRN-250..254)
   validateAndGenerateProfiles(root, fullMode, parsedRules, indexedRfcs, expected, errors);
 
-  // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281, 283, REQ-HCD-010)
+  // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 179, 271, 281, 283, REQ-HCD-010)
   const codex = codexBindings(root, errors);
+  const rfcReviewerSources = ['agents/prompts/rfc-reviewer.md', 'agents/profiles/rfc-reviewer.md', 'agents/skills/rfc-reviewer/SKILL.md'];
+  const rfcReviewerArtifacts = [
+    ...rfcReviewerSources,
+    '.claude/agents/rfc-reviewer.md',
+    '.cursor/agents/rfc-reviewer.md',
+    '.agents/agents/rfc-reviewer.md',
+    '.codex/agents/rfc-reviewer.toml',
+  ];
+  const rfcReviewerEnrolled = rfcReviewerArtifacts.some((rel) => fs.existsSync(absPath(root, rel)));
+  if (rfcReviewerEnrolled) {
+    for (const src of rfcReviewerSources) {
+      if (!fs.existsSync(absPath(root, src))) {
+        errors.push(`REQ-HRN-179 ${src}: canonical rfc-reviewer source is missing. Restore ${src} before running npm run agents:sync.`);
+      }
+    }
+  }
   for (const spec of SUBAGENTS) {
+    if (spec.name === 'rfc-reviewer' && !rfcReviewerEnrolled) continue;
     const promptFull = absPath(root, spec.sourcePrompt);
     if (!fs.existsSync(promptFull)) {
-      if (!missingRequiredPrompts.has(spec.sourcePrompt)) {
+      if (!missingRequiredPrompts.has(spec.sourcePrompt) && spec.name !== 'rfc-reviewer') {
         errors.push(`REQ-HRN-271 ${spec.sourcePrompt}: source prompt is missing. Restore ${spec.sourcePrompt} before running npm run agents:sync.`);
       }
       continue;

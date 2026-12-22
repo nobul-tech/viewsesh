@@ -22,6 +22,17 @@ export type SectionContentDefect = { section: SectionName; defect: string };
 export type DocVerdict = 'pass' | 'fixed' | 'needs-author';
 export type ComplianceVerdict = 'pass' | 'fail' | 'needs-author';
 export type ComplianceBlock = { verdict: ComplianceVerdict; target: string; authorities: string };
+export type RfcReviewVerdict = 'pass' | 'fail' | 'needs-author' | 'waived';
+export type RfcReviewBlock = {
+  verdict: RfcReviewVerdict;
+  target: string;
+  rounds: number;
+  passes: string;
+  blockingOpen: number;
+  feedbackUnaddressed: number;
+  execution?: string;
+  evidence?: string;
+};
 
 const DEPENDS_LINE_RE = /^(?:\*\*)?Depends\s+on(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
 const SESSION_LINE_RE = /^(?:\*\*)?Agent-Session(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
@@ -58,6 +69,17 @@ const COMPLIANCE_VERDICT_RE = /^VERDICT:\s*(pass|fail|needs-author)\s*$/i;
 const COMPLIANCE_FOREIGN_RE = /^(?:VERDICT|FILE|CHANGE):/i;
 const COMPLIANCE_TARGET_RE = /^TARGET:\s*(\S.*)$/i;
 const COMPLIANCE_AUTHORITIES_RE = /^AUTHORITIES:\s*(\S.*)$/i;
+// RFC review block grammar (RFC-0005 REQ-HRN-180, REQ-HRN-181).
+const RFC_VERDICT_RE = /^VERDICT:\s*(pass|fail|needs-author|waived)\s*$/i;
+const RFC_TARGET_RE = /^TARGET:\s*(\S.*)$/i;
+const RFC_ROUNDS_RE = /^ROUNDS:\s*(\d+)\s*$/i;
+const RFC_PASSES_RE = /^PASSES:\s*(\S.*)$/i;
+const RFC_BLOCKING_OPEN_RE = /^BLOCKING_OPEN:\s*(\d+)\s*$/i;
+const RFC_FEEDBACK_UNADDRESSED_RE = /^FEEDBACK_UNADDRESSED:\s*(\d+)\s*$/i;
+const RFC_EXECUTION_RE = /^EXECUTION:\s*(\S.*)$/i;
+const RFC_EVIDENCE_RE = /^EVIDENCE:\s*(\S.*)$/i;
+const RFC_FOREIGN_RE = /^(FILE|CHANGE|AUTHORITIES):/i;
+const RFC_KEY_RE = /^(VERDICT|TARGET|ROUNDS|PASSES|BLOCKING_OPEN|FEEDBACK_UNADDRESSED|EXECUTION|EVIDENCE):/i;
 
 const isBlank = (ch: string | undefined): boolean => ch === ' ' || ch === '\t';
 const isSpace = (ch: string | undefined): boolean => ch !== undefined && ch !== '' && ch.trim() === '';
@@ -200,10 +222,11 @@ export function exactSectionHeading(line: string): SectionName | undefined {
   return exactSectionOf(atxHeading(line));
 }
 
-/** One fence and section grammar for fields, doc entries and compliance blocks. */
+/** One fence and section grammar for fields, doc entries, compliance blocks and RFC review blocks. */
 function* bodyLines(body: string) {
   let fence: ReturnType<typeof fenceMarker>;
   let section: SectionName | undefined;
+  let headingTitle: string | undefined;
   for (const { raw, number } of visibleLines(body.replaceAll('\r\n', '\n'))) {
     const line = raw.trim();
     const marker = fenceMarker(line);
@@ -211,8 +234,11 @@ function* bodyLines(body: string) {
     if (boundary) fence = fence === undefined ? marker : undefined;
     const plain = !boundary && fence === undefined;
     const heading = plain ? atxHeading(line) : undefined;
-    if (heading !== undefined && heading.level <= 2) section = exactSectionOf(heading);
-    yield { raw, line, number, boundary, plain, heading, section };
+    if (heading !== undefined && heading.level <= 2) {
+      section = exactSectionOf(heading);
+      headingTitle = heading.level === 2 ? heading.title.toLowerCase() : undefined;
+    }
+    yield { raw, line, number, boundary, plain, heading, section, headingTitle };
   }
 }
 
@@ -253,6 +279,26 @@ export function missingSectionMessage(parsed: ParsedPrBody, name: SectionName): 
   const message = `missing required section "## ${name}"`;
   const near = parsed.nearMisses.find((miss) => miss.section === name);
   return near === undefined ? message : `${message}: ${nearMatchMessage(near)}`;
+}
+
+/** REQ-DLV-011, REQ-HRN-180: near-match message for an optional level-2 heading when exact `## <name>` is absent. */
+export function optionalSectionNearMatchMessage(body: string, name: string): string | undefined {
+  const targetForm = name.toLowerCase();
+  let foundExact = false;
+  let firstNear: string | undefined;
+  for (const { line: trimmed, plain, heading } of bodyLines(body)) {
+    if (!plain || trimmed === '') continue;
+    if (heading?.level === 2 && heading.title.toLowerCase() === targetForm) {
+      foundExact = true;
+      continue;
+    }
+    if (firstNear === undefined) {
+      const form = nearMatchForm(trimmed);
+      if (form.startsWith(targetForm) || withinNearEdits(form, targetForm)) firstNear = trimmed;
+    }
+  }
+  if (foundExact || firstNear === undefined) return undefined;
+  return `found "${firstNear}"; the heading is "## ${name}"`;
 }
 
 /** REQ-DLV-002: defects in the Summary, Test changes, Review after and Evidence sections, in that order. */
@@ -460,6 +506,114 @@ export function complianceBlocks(body: string, rejected: string[] = []): Complia
     if (targetMatch !== null) block.target = (targetMatch[1] ?? '').trim();
     const authoritiesMatch = COMPLIANCE_AUTHORITIES_RE.exec(line);
     if (authoritiesMatch !== null) block.authorities = (authoritiesMatch[1] ?? '').trim();
+  }
+  flush();
+  return results;
+}
+
+/**
+ * REQ-HRN-180, REQ-HRN-181: counted RFC review verdict blocks under the exact `## RFC review` section.
+ * A block is a run of non-blank lines ended by a blank line, fence boundary or real ATX heading; fenced
+ * lines inside `## RFC review` count. Every malformed, incomplete or foreign block is reported in
+ * `rejected` naming line number, reason and required fields without leaking raw input values.
+ */
+export function rfcReviewBlocks(body: string, rejected: string[] = []): RfcReviewBlock[] {
+  const results: RfcReviewBlock[] = [];
+  let block: Partial<RfcReviewBlock> & { start?: number; foreign?: string; invalid?: string } = {};
+  const flush = (): void => {
+    if (
+      block.foreign === undefined &&
+      block.invalid === undefined &&
+      block.verdict !== undefined &&
+      block.target !== undefined &&
+      block.rounds !== undefined &&
+      block.passes !== undefined &&
+      block.blockingOpen !== undefined &&
+      block.feedbackUnaddressed !== undefined
+    ) {
+      results.push({
+        verdict: block.verdict,
+        target: block.target,
+        rounds: block.rounds,
+        passes: block.passes,
+        blockingOpen: block.blockingOpen,
+        feedbackUnaddressed: block.feedbackUnaddressed,
+        ...(block.execution !== undefined ? { execution: block.execution } : {}),
+        ...(block.evidence !== undefined ? { evidence: block.evidence } : {}),
+      });
+    } else if (block.start !== undefined) {
+      const missing = [
+        block.verdict === undefined && 'VERDICT',
+        block.target === undefined && 'TARGET',
+        block.rounds === undefined && 'ROUNDS',
+        block.passes === undefined && 'PASSES',
+        block.blockingOpen === undefined && 'BLOCKING_OPEN',
+        block.feedbackUnaddressed === undefined && 'FEEDBACK_UNADDRESSED',
+      ].filter((field): field is string => typeof field === 'string');
+      const reason = block.foreign ?? block.invalid ?? `missing ${missing.join(', ')}`;
+      rejected.push(
+        `RFC review line ${block.start}: ignored block (${reason}). Required fields: VERDICT, TARGET, ROUNDS, PASSES, BLOCKING_OPEN, FEEDBACK_UNADDRESSED on consecutive lines.`,
+      );
+    }
+    block = {};
+  };
+
+  for (const { line, number, boundary, heading, headingTitle } of bodyLines(body)) {
+    if (headingTitle !== 'rfc review' || boundary || line === '' || heading !== undefined) {
+      flush();
+      continue;
+    }
+    block.start ??= number;
+    const foreignMatch = RFC_FOREIGN_RE.exec(line);
+    if (foreignMatch !== null) {
+      block.foreign ??= `unexpected ${(foreignMatch[1] ?? '').toUpperCase()} field`;
+      continue;
+    }
+    const verdictMatch = RFC_VERDICT_RE.exec(line);
+    if (verdictMatch !== null) {
+      const parsedVerdict = (verdictMatch[1] ?? '').toLowerCase() as RfcReviewVerdict;
+      if (block.verdict === undefined || block.verdict === 'pass' || block.verdict === 'waived') block.verdict = parsedVerdict;
+      continue;
+    }
+    const targetMatch = RFC_TARGET_RE.exec(line);
+    if (targetMatch !== null) {
+      block.target = (targetMatch[1] ?? '').trim();
+      continue;
+    }
+    const roundsMatch = RFC_ROUNDS_RE.exec(line);
+    if (roundsMatch !== null) {
+      block.rounds = Number.parseInt(roundsMatch[1] ?? '0', 10);
+      continue;
+    }
+    const passesMatch = RFC_PASSES_RE.exec(line);
+    if (passesMatch !== null) {
+      block.passes = (passesMatch[1] ?? '').trim();
+      continue;
+    }
+    const blockingMatch = RFC_BLOCKING_OPEN_RE.exec(line);
+    if (blockingMatch !== null) {
+      block.blockingOpen = Number.parseInt(blockingMatch[1] ?? '0', 10);
+      continue;
+    }
+    const feedbackMatch = RFC_FEEDBACK_UNADDRESSED_RE.exec(line);
+    if (feedbackMatch !== null) {
+      block.feedbackUnaddressed = Number.parseInt(feedbackMatch[1] ?? '0', 10);
+      continue;
+    }
+    const executionMatch = RFC_EXECUTION_RE.exec(line);
+    if (executionMatch !== null) {
+      block.execution = (executionMatch[1] ?? '').trim();
+      continue;
+    }
+    const evidenceMatch = RFC_EVIDENCE_RE.exec(line);
+    if (evidenceMatch !== null) {
+      block.evidence = (evidenceMatch[1] ?? '').trim();
+      continue;
+    }
+    const keyMatch = RFC_KEY_RE.exec(line);
+    if (keyMatch !== null) {
+      block.invalid ??= `invalid ${(keyMatch[1] ?? '').toUpperCase()} value`;
+    }
   }
   flush();
   return results;
