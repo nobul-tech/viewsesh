@@ -33,9 +33,10 @@ Run this reviewer on every non-bot pull request that adds a new
 line or substantively amends an RFC (`REQ-GOV-025`, `REQ-HRN-180`). Record the
 passing verdict block under `## RFC review` in the pull request body before
 opening or merging. When a change edits `agents/prompts/rfc-reviewer.md`,
-`agents/profiles/rfc-reviewer.md` or `agents/skills/rfc-reviewer/SKILL.md`, run
-the base commit's copy of all three files (`REQ-HRN-181`), disclosing
-bootstrap status in `EVIDENCE:` solely when `<base>` predates `rfc-reviewer`.
+`agents/profiles/rfc-reviewer.md` or `agents/skills/rfc-reviewer/**`, run the
+base commit's copy of every file present at `<base>` (`REQ-HRN-181`), falling
+back per-file solely for newly added files and disclosing bootstrap status in
+`EVIDENCE:` solely when verified via `git` against `<base>`.
 
 ## Input
 
@@ -62,19 +63,25 @@ missing input so the caller can supply it and rerun.
 
 ## Orchestration workflow
 
-1. **Dispatch Pass 0 Pre-Gate subagent (isolated, read-only):** Pass only the
-   target RFC(s) and Pass 0 authorities (`RFC-0000`, Proposed `RFC-0038`,
-   `D40ff-008`, `D65ce-039`). Wait for its structured findings. Halt with
-   `VERDICT: needs-author` (`PASSES: 0`) solely when pervasive ambiguity blocks
-   domain evaluation without guessing; otherwise continue to step 2.
+1. **Pin SHA and dispatch Pass 0 Pre-Gate subagent (isolated, read-only
+   `research`):** Pin the round to one git commit SHA recorded in `TARGET:` and
+   `EVIDENCE:`. Pass only the target RFC(s) and Pass 0 authorities (`RFC-0000`,
+   Proposed `RFC-0038`, `D40ff-008`, `D65ce-039`). Wait for its structured
+   findings. Halt with `VERDICT: needs-author` (`PASSES: 0`) solely when
+   pervasive ambiguity blocks domain evaluation without guessing; otherwise
+   continue to step 2.
 2. **Fan out Passes 1 to 4 specialist subagents in parallel (isolated,
-   read-only):** Dispatch four independent subagents concurrently, giving each
-   only the target RFC(s), its pass rubric from `SKILL.md` and its narrow
-   domain authorities (zero cross-pass anchoring):
+   read-only `research`):** Dispatch four independent subagents concurrently at
+   the pinned SHA, giving each only the target RFC(s), its pass rubric from
+   `SKILL.md` and its narrow domain authorities scoped via `npm run rfc` where
+   helpful (zero cross-pass anchoring):
    - Pass 1: Problem framing, scope, UX and alternatives.
    - Pass 2: Architecture, data model, interfaces and bounded paths.
    - Pass 3: Security, hostile input, privacy and forensic integrity.
    - Pass 4: Operability, rollout, migration and verification.
+   Allow at most 1 retry per failed, timed-out or malformed pass subagent; if
+   any pass stays incomplete after retry (`completed < dispatched`), fail closed
+   with `VERDICT: needs-author` naming the failed pass, owner and rerun action.
    Fall back to sequential execution with `SUBAGENTS: sequential-fallback`
    solely when the active harness cannot spawn subagents (`P24`).
 3. **Consolidate, deduplicate and filter (`REQ-GOV-022`):** Merge overlapping
@@ -82,16 +89,22 @@ missing input so the caller can supply it and rerun.
    and `P19`, demote or drop IESG Non-Criteria (style nits to `doc-reviewer`,
    preferences between compliant designs to `REC`, zero vague placeholders or
    unchanged-text churn) and assign canonical origin IDs
-   `R<origin-round>-<OBJ|COR|RISK|REC>-<NN>`.
+   `R<origin-round>-<OBJ|COR|RISK|REC>-<NN>` using `01`-based per-category
+   numbering.
 4. **Audit Round `2+` Disposition Ledger and deadlock breaker (`REQ-GOV-023`,
    `024`):** On Round `2+`, dispatch targeted verification subagents for passes
    with open or modified findings, verify every `Fixed` blocker directly on
-   disk (`P8`), retain origin IDs on still-open items and confirm non-evasive
-   engagement for every `RISK` and `REC`. Halt with `VERDICT: needs-author`
-   whenever any open ID persists at Round `origin + 2` or three consecutive
-   rounds fail to strictly decrease
-   `OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK`, directing escalation via
-   `## Unresolved questions` and a session RFI (`D7141-071`).
+   disk (`P8`), reject `P11` hygiene violations with `DISPOSITION-LEDGER:
+   incomplete` and `VERDICT: fail`, flag any squashed or force-pushed delta
+   commits in `EVIDENCE:` requiring full diff re-verification against `<base>`,
+   retain origin IDs on still-open items and confirm non-evasive engagement for
+   every `RISK` and `REC`. Halt with `VERDICT: needs-author` whenever any open
+   ID persists at Round `origin + 2`, two consecutive post-revision transitions
+   satisfy `openTotal(r) >= openTotal(r-1)` (`openTotal = OBJECTIONS +
+   CORRECTIONS + UNRESOLVED-FEEDBACK`), or the review reaches `Round 5` with
+   any open finding, directing escalation via `## Unresolved questions` and a
+   session RFI (`D7141-071`) followed by recording `Ruled` and rerunning
+   verification.
 
 ## Operating limits
 
@@ -127,12 +140,15 @@ EVIDENCE: <files, sibling RFCs, D* IDs and checks inspected>
 ```
 
 - Emit `VERDICT: pass` only when `OBJECTIONS: 0`, `CORRECTIONS: 0` and
-  `UNRESOLVED-FEEDBACK: 0` after all required passes complete.
+  `UNRESOLVED-FEEDBACK: 0` after all required passes complete (`PASSES: 0, 1,
+  2, 3, 4` and `completed === dispatched` or `sequential-fallback`) with `P11`
+  sanitized fields.
 - Emit `VERDICT: fail` when any `OBJ`, `COR` or unresolved `RISK`/`REC` item
   remains, naming each blocking ID and its resolution condition.
 - Emit `VERDICT: needs-author` when target input is missing, Pass 0 hits
-  pervasive ambiguity (`PASSES: 0`), or the deadlock circuit-breaker triggers,
-  naming the open trade-off and suggested resolution for RFI escalation.
+  pervasive ambiguity (`PASSES: 0`), a pass subagent stays incomplete after
+  retry (`completed < dispatched`), or the deadlock circuit-breaker triggers,
+  naming the failed pass or open trade-off and suggested resolution.
 
 ## Context profile: rfc-reviewer
 
@@ -143,14 +159,16 @@ pass narrow domain authorities directly to each isolated pass subagent.
 
 - **Orchestrator full reads:** The target `{rfc}`, `rfcs/0000-rfc-process.md`
   and `agents/skills/rfc-reviewer/SKILL.md`, plus the author's Disposition
-  Ledger on Round `2+`. When editing canonical `rfc-reviewer` files, read all
-  three from the base commit (`REQ-HRN-181`).
-- **Per-pass subagent slices:** Give Pass 0 (`RFC-0000`, Proposed `RFC-0038`),
-  Pass 1 (`P1`/`P2`/`P5`/`P17`, `RFC-0011`), Pass 2 (`RFC-0001`, `RFC-0002`,
-  `docs/methodology.md`), Pass 3 (`RFC-0004`, `RFC-0007`, `RFC-0013`, Proposed
-  `RFC-0022`) and Pass 4 (`RFC-0008`, `RFC-0014`, `RFC-0016`, companion
-  `-test-plan.md`) only their domain authorities so each pass stays isolated
-  and free of cross-pass anchoring.
+  Ledger on Round `2+`. When editing `agents/skills/rfc-reviewer/**`,
+  `agents/profiles/rfc-reviewer.md` or `agents/prompts/rfc-reviewer.md`, read
+  every file present at `<base>` via `git show <base>:...` (`REQ-HRN-181`).
+- **Per-pass subagent slices (`P22`):** Give Pass 0 (`RFC-0000`, Proposed
+  `RFC-0038`), Pass 1 (`P1`/`P2`/`P5`/`P17`, `RFC-0011`), Pass 2 (`RFC-0001`,
+  `RFC-0002`, `docs/methodology.md`), Pass 3 (`RFC-0004`, `RFC-0007`,
+  `RFC-0013`, Proposed `RFC-0022`) and Pass 4 (`RFC-0008`, `RFC-0014`,
+  `RFC-0016`, companion `-test-plan.md`) only their domain authorities using
+  `npm run rfc` section scoping (`D8326-005`) for multi-RFC PRs or large Pass
+  3/Pass 4 authority sets so each pass stays isolated and within budget.
 - **Search on demand:** Look up cited `D*` IDs in `docs/decisions.md`, sibling
   RFCs via `docs/engineering/rfc-summary.md` and `npm run rfc` (`D8326-005`),
   and prior studies via `docs/engineering/research-summary.md`.

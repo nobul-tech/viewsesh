@@ -236,7 +236,7 @@ home (P17):
 | Document | Owns |
 | --- | --- |
 | [RFC-0000](0000-rfc-process.md) | RFC lifecycle, acceptance, amendments, EARS patterns, proof tags and traceability |
-| [RFC-0005](0005-agent-harness.md) | Harness artifacts (`AGENTS.md`, `CLAUDE.md`, `agents/`), area rules, context profiles, hooks, saved prompts (`doc-reviewer`, `code-reviewer`, `compliance-verifier`, `rfc-writer`), `lint:md`, `lint:dupes`, `lint:instructions`, REQ-HRN-016 doc-review CI check |
+| [RFC-0005](0005-agent-harness.md) | Harness artifacts (`AGENTS.md`, `CLAUDE.md`, `agents/`), area rules, context profiles, hooks, saved prompts (`doc-reviewer`, `code-reviewer`, `compliance-verifier`, `rfc-writer`, `rfc-reviewer`), `lint:md`, `lint:dupes`, `lint:instructions`, REQ-HRN-016 doc-review CI check |
 | [RFC-0007](0007-agent-attestation.md) | Commit and squash trailers (`Assisted-by`, `Agent-Session`, `Agent-Attestation`, `Signed-off-by`), DCO rules, `attest squash-body`, `attest check-commit` and multi-paragraph squash verification |
 | [RFC-0008](0008-repository-build-release.md) | Repository layout, workspaces, toolchain pins, CI workflows (`ci.yml`, `pr.yml`, `platforms.yml`, `merge.yml`, `gates.yml`), `red-first`, `test-integrity`, `features-diff`, `mutation`, `dependency-gate`, rulesets and releases |
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
@@ -357,7 +357,7 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
 | PR touches | `doc-reviewer.md` (PR body) | `compliance-verifier.md` (PR body) | `code-reviewer.md` (PR comment) | Design review |
 | --- | --- | --- | --- | --- |
 | Product, tool, script or CI code (`packages/`, `apps/`, `tools/`, `.github/`, `scripts/`) | For every changed non-generated `.md` | Required when implementing or changing an RFC requirement (REQ-PRC-009) | Required (full depth on Tier 3) | Optional |
-| Harness artifacts (`agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`) | For every non-generated `.md` | Required (CI-gated by REQ-PRC-026 and REQ-PRC-120) | Required (base copy per RFC-0005 REQ-HRN-053, 068, 267) | Optional |
+| Harness artifacts (`agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`) | For every non-generated `.md` | Required (CI-gated by REQ-PRC-026 and REQ-PRC-120) | Required (base copy per RFC-0005 REQ-HRN-053, 068, 181, 267) | Optional |
 | `rfcs/*.md` (new or amended RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Required (CI-gated `rfc-reviewer` loop, `RFC-0000` `REQ-GOV-021` to `025`, `D8326-016`) |
 | `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md` | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Optional |
 | Other non-generated `.md` (`docs/`, `README.md`) | Required | When governed by an RFC or decision | Exempt | Optional |
@@ -752,8 +752,12 @@ for the merged `RFC-0015` cross-document rollout record (including
 - Allow stacked pull requests targeting feature branches: rejected;
   retaining `main` as the single PR base avoids stranded branches on
   squash merges.
-- Uncapped RFC design-review rounds: rejected (D7141-086); two rounds
-  prevent review churn and force timely escalation to the commander.
+- Uncapped RFC design-review rounds: originally rejected by `D7141-086`
+  (`REQ-PRC-012`); `v1.11` superseded `REQ-PRC-012` with `RFC-0000`
+  `REQ-GOV-023` (`D8326-016`), replacing the fixed two-round cap with a
+  bounded convergence loop and deadlock circuit-breaker (`origin + 2`,
+  two non-decreasing transitions, `Round 5` ceiling) that escalates stalled
+  trade-offs to `## Unresolved questions` and a session RFI (`D7141-071`).
 - Copy harness, attestation, CI and evaluation requirements into this RFC:
   rejected (P17); single-source links to RFC-0005, RFC-0007, RFC-0008 and
   RFC-0014 prevent drift and duplicate-sentence failures.
@@ -809,7 +813,7 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0015-agentic-development-history.md):
-  archived `RFC-0015` changelog entries (`v1.0` to `v1.7`).
+  archived `RFC-0015` changelog entries (`v1.0` to `v1.8`).
 - [Rollout](../docs/engineering/rfcs/0015-agentic-development-rollout.md):
   `RFC-0015` cross-document rollout checklist (`REF-0015-01`) and resolved
   parser question (`REF-0015-02`).
@@ -833,3 +837,6 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
   033, D2432-003 to 007, Df9cf-024 to 027, 031, 032, 035, 036, 048,
   051, 052 and 058. See `docs/engineering/357-replacements.csv` at
   that revision, R122, R130 and R139.
+- S9: `docs/decisions.md` (`2026-12-21`, `D8326-016`) and
+  `docs/engineering/357-replacements.csv` (`R434`, `REQ-PRC-012` ->
+  `REQ-GOV-023`).

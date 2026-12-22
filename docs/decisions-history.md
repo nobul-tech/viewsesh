@@ -5,6 +5,11 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.67 (2026-12-21, mission M8326-013-handoff-audit-and-retire) records
+D8326-008 retiring `.aitools/channel/handoffs/` in viewsesh in favor of
+`docs/progress.md` Entry 0, the GitHub issue queue and `docs/plans/`
+(IDs D8326-006 and D8326-007 reserved for parallel session 8326 missions).
+
 v1.66 (2026-12-21, mission M8326-002-product-architecture) records D8326-001
 through D8326-005 on adapter provenance (`0.1.1`), search logging and CLI
 stderr warnings, REQ-HRN-254 profile budgets, RFC supplements and `npm run rfc`

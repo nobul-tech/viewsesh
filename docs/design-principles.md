@@ -261,8 +261,9 @@ CI-checked `rfc-reviewer`) and D8326-017 (P18 Draft PR hold). See
   recovery). `/merge` runs `merge.yml` (`attest squash-body` + App token) so
   web/mobile merges trigger CI. Agent commits: `info@nobul.tech`; agent PR
   squashes: `jose@nobul.tech` or PR author via App; people sign off with own
-  address. Record dependencies + full session ID in PR metadata/attestation. Use
-  commander's authenticated tools pending agent token (D7141-016, D7141-017,
+  address. Record dependencies + full session ID in PR metadata/attestation.
+  Honor commander Draft PR holds. Use commander's authenticated tools pending
+  agent token (D7141-016, D7141-017,
   D7141-031, D7141-033, D7141-065, D7141-084, D7141-087, D7141-103, D7141-104,
   D40ff-002, D40ff-003, D40ff-004, D40ff-009, D717a-012, D65ce-019, D65ce-020,
   D65ce-021, D65ce-022, D65ce-023, D65ce-038, D65ce-050, D2882-039, D2882-044,

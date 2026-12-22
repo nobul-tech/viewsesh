@@ -2590,11 +2590,11 @@
     },
     {
       "id": "F-PRC-009",
-      "title": "Independent compliance, code and doc review gates, design-review cap and merge readiness (RFC-0015)",
-      "requirements": ["REQ-PRC-009", "REQ-PRC-026", "REQ-PRC-010", "REQ-PRC-011", "REQ-PRC-012", "REQ-PRC-013", "REQ-PRC-014"],
+      "title": "Independent compliance, code and doc review gates and merge readiness (RFC-0015)",
+      "requirements": ["REQ-PRC-009", "REQ-PRC-026", "REQ-PRC-010", "REQ-PRC-011", "REQ-PRC-013", "REQ-PRC-014"],
       "status": "failing",
       "tests": ["tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "The review check covers REQ-PRC-026. REQ-PRC-009 to 014 still need evidence of independent review, escalation, merge decisions and CI follow-up (#372)."
+      "note": "The review check covers REQ-PRC-026. REQ-PRC-012 was superseded by RFC-0000 REQ-GOV-023 (F-GOV-002, D8326-016). REQ-PRC-009 to 011, 013 and 014 still need evidence of independent review, merge decisions and CI follow-up (#372)."
     },
     {
       "id": "F-PRC-015",

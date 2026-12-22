@@ -23,14 +23,16 @@ pass narrow domain authorities directly to each isolated pass subagent.
 
 - **Orchestrator full reads:** The target `{rfc}`, `rfcs/0000-rfc-process.md`
   and `agents/skills/rfc-reviewer/SKILL.md`, plus the author's Disposition
-  Ledger on Round `2+`. When editing canonical `rfc-reviewer` files, read all
-  three from the base commit (`REQ-HRN-181`).
-- **Per-pass subagent slices:** Give Pass 0 (`RFC-0000`, Proposed `RFC-0038`),
-  Pass 1 (`P1`/`P2`/`P5`/`P17`, `RFC-0011`), Pass 2 (`RFC-0001`, `RFC-0002`,
-  `docs/methodology.md`), Pass 3 (`RFC-0004`, `RFC-0007`, `RFC-0013`, Proposed
-  `RFC-0022`) and Pass 4 (`RFC-0008`, `RFC-0014`, `RFC-0016`, companion
-  `-test-plan.md`) only their domain authorities so each pass stays isolated
-  and free of cross-pass anchoring.
+  Ledger on Round `2+`. When editing `agents/skills/rfc-reviewer/**`,
+  `agents/profiles/rfc-reviewer.md` or `agents/prompts/rfc-reviewer.md`, read
+  every file present at `<base>` via `git show <base>:...` (`REQ-HRN-181`).
+- **Per-pass subagent slices (`P22`):** Give Pass 0 (`RFC-0000`, Proposed
+  `RFC-0038`), Pass 1 (`P1`/`P2`/`P5`/`P17`, `RFC-0011`), Pass 2 (`RFC-0001`,
+  `RFC-0002`, `docs/methodology.md`), Pass 3 (`RFC-0004`, `RFC-0007`,
+  `RFC-0013`, Proposed `RFC-0022`) and Pass 4 (`RFC-0008`, `RFC-0014`,
+  `RFC-0016`, companion `-test-plan.md`) only their domain authorities using
+  `npm run rfc` section scoping (`D8326-005`) for multi-RFC PRs or large Pass
+  3/Pass 4 authority sets so each pass stays isolated and within budget.
 - **Search on demand:** Look up cited `D*` IDs in `docs/decisions.md`, sibling
   RFCs via `docs/engineering/rfc-summary.md` and `npm run rfc` (`D8326-005`),
   and prior studies via `docs/engineering/research-summary.md`.

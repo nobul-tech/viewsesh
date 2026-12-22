@@ -15,6 +15,12 @@ for context. If all three searches are empty, the file records no relationship
 for that decision. Check `Effect` and both scope fields for each match.
 Use [Source selectors](engineering/357-endpoints.csv) to find each cited clause.
 
+v1.70 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) records
+D8326-016 (CI-checked subagent-orchestrating `rfc-reviewer` workflow and
+convergence loop) and D8326-017 (Draft PR hold for competing `rfc-reviewer`
+redesigns), and moves v1.67 to [version history](decisions-history.md)
+(D8326-007).
+
 v1.69 (2026-12-21, mission M8326-016-sdlc-context-hardening) records D8326-013
 through D8326-015 on telegraphic tightening under cap limits, M8326-010
 lean-RFC rollout choices, and 560b Phase 8 hook-policy recommendations, and
@@ -24,11 +30,6 @@ v1.68 (2026-12-21, mission M8326-008-independent-reconciliation) records
 D8326-006, D8326-007 and D8326-009 through D8326-012 on progress rotation,
 top-level governance supplements, pointer-only hook output, RFC test-plan
 supplements, lean `session-context` summaries and Proposed RFC-0038.
-
-v1.67 (2026-12-21, mission M8326-013-handoff-audit-and-retire) records
-D8326-008 retiring `.aitools/channel/handoffs/` in viewsesh in favor of
-`docs/progress.md` Entry 0, the GitHub issue queue and `docs/plans/`
-(IDs D8326-006 and D8326-007 reserved for parallel session 8326 missions).
 
 The version rises each time rows are appended or their sources corrected. IDs
 are `D<sid4>-<nnn>`: the last four hex digits of the session that recorded the

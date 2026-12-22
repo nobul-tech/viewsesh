@@ -8,7 +8,7 @@ rfcs:
   - "rfcs/0000-rfc-process.md"
   - "rfcs/0008-repository-build-release.md#Traceability"
   - "rfcs/0005-agent-harness.md#RFC summary"
-decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D40ff-008", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D2432-002", "D8326-003", "D8326-004", "D8326-005", "D8326-010", "D8326-013", "D8326-014"]
+decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D40ff-008", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D2432-002", "D8326-003", "D8326-004", "D8326-005", "D8326-010", "D8326-013", "D8326-014", "D8326-016"]
 principles: ["P12", "P17", "P19", "P20"]
 read-first:
   - "rfcs/0000-rfc-process.md"
@@ -36,8 +36,8 @@ invariants:
     rule: "Keep exact EARS wording in requirement rows and write all other new RFC prose in plain, positive phrasing (D7141-125)."
     check: review
   - id: RFC-7
-    rule: "Limit design review of any RFC to at most two rounds before acceptance or escalation (D7141-086)."
-    check: unenforced
+    rule: "Complete independent subagent-orchestrated rfc-reviewer convergence until 0 OBJ, 0 COR and 0 unresolved feedback (with deadlock breaker escalating via Unresolved questions and session RFI) and record the passing ## RFC review verdict block or mechanical exemption (D8326-016, REQ-GOV-021 to 025; pr-ship, AGENTS.md, RFC-0016 and checkPrTemplate alignment tracked under REQ-DLV-060 after Draft PR selection D8326-017)."
+    check: REQ-GOV-025
   - id: RFC-8
     rule: "Tag each requirement [example] or [property], and add [environment] beside that tag when its subject runs outside the test process (RFC-0000, Proof tags)."
     check: review
@@ -52,8 +52,8 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 `docs/engineering/rfc-summary.md`, `docs/decisions.md`, and
 `agents/prompts/rfc-writer.md` before drafting or amending an RFC or companion
 supplement. Check `D7141-003`, `041`, `056`, `071`, `086`, `125`, `151`,
-`D40ff-008`, `D65ce-039` and `D65ce-064` (`P12`, `P17`, `P19`, `P20`). Follow
-the sources standard in
+`D40ff-008`, `D65ce-039`, `D65ce-064` and `D8326-016` (`P12`, `P17`, `P19`,
+`P20`). Follow the sources standard in
 [RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
 (`REQ-DOC-001` to `012`, `D65ce-060` to `062`).
 
@@ -86,8 +86,12 @@ in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`) and using
   surrounding prose in plain, positive language (`D7141-125`), pairing every
   failure condition with its owner, action and retest (`D40ff-008`,
   `REQ-GOV-020`).
-- `RFC-7` (`unenforced`): Complete design review in at most two rounds before
-  acceptance or escalation.
+- `RFC-7` (`REQ-GOV-025`): Run the subagent-orchestrating `rfc-reviewer` loop
+  until 0 `OBJ`, `COR` and unresolved feedback remain (deadlock ->
+  `## Unresolved questions` + session RFI) and record the passing
+  `## RFC review` block or mechanical exemption (`D8326-016`, `REQ-GOV-021` to
+  `025`; `pr-ship`/`AGENTS.md`/`RFC-0016`/`checkPrTemplate` follow-up under
+  `REQ-DLV-060` post-`D8326-017`).
 - `RFC-8` (`review`): Tag each requirement `[example]` or `[property]`,
   adding `[environment]` beside that tag when its subject runs outside the
   test process (`D65ce-039`,

@@ -135,10 +135,7 @@ citations for pull requests, maintenance, the queue, proof and attestation.
 Mission 6105-9-research-index-review also links tool evaluations, harness
 records and progress reports. See [version history](#version-history).
 
-v1.35 (2026-12-16, mission 2882-101) indexes the CLI and Desktop
-recovery trials. See [history](#version-history).
-
-See [version history](README-history.md) for v1.34 through v1.0.
+See [version history](README-history.md) for v1.35 through v1.0.
 
 [decisions]: ../decisions.md
 [principles]: ../design-principles.md
