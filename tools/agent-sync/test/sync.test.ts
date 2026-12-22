@@ -1623,3 +1623,107 @@ test('REQ-HRN-258 REQ-HRN-260 compacts docs/engineering/rfc-summary.md to <= 360
   assert.ok(sec1.includes('viewsesh is an Electron desktop app'), 'RFC-0001 preserves lead summary');
   assert.match(sec1, /^- /m, 'RFC-0001 preserves open question bullets');
 });
+
+// REQ-HRN-179: canonical rfc-reviewer skill, profile, prompt and four-harness read-only native subagent sync (D8326-016)
+
+test('REQ-HRN-179 generates read-only native rfc-reviewer subagents across Claude, Cursor, Antigravity (with invoke_subagent) and Codex plus synced skills', (t) => {
+  const rfcReviewerPrompt = `---
+name: rfc-reviewer
+description: Independent, read-only adversarial RFC review orchestrator.
+---
+
+# RFC reviewer
+
+Orchestrate Pass 0 pre-gate and Passes 1 to 4 in parallel without editing repository files.
+`;
+  const rfcReviewerProfile = `---
+profile: rfc-reviewer
+description: RFC reviewer context profile.
+read-full:
+  - "{file}"
+search: []
+budget: 300000
+---
+
+## Context profile: rfc-reviewer
+
+Read the target RFC and governing decisions in full.
+`;
+  const rfcReviewerSkill = `---
+name: rfc-reviewer
+target-version: v0.0
+description: Run independent multi-pass adversarial RFC review.
+---
+
+# RFC reviewer skill
+
+Follow RFC-0000 REQ-GOV-021 to REQ-GOV-025.
+`;
+  const codexConfig = fs.readFileSync(path.join(REPO_ROOT, 'agents/codex.json'), 'utf8');
+
+  const dir = createFixtureRepo(
+    t,
+    baseTree({
+      'agents/prompts/rfc-reviewer.md': rfcReviewerPrompt,
+      'agents/profiles/rfc-reviewer.md': rfcReviewerProfile,
+      'agents/skills/rfc-reviewer/SKILL.md': rfcReviewerSkill,
+      'agents/codex.json': codexConfig,
+    }),
+  );
+
+  const r = runSync(dir, { check: false });
+  assert.equal(r.ok, true, `expected sync to succeed; errors: ${r.errors.join('\n')}`);
+
+  // Claude Code: read-only disallowedTools
+  const claudePath = path.join(dir, '.claude/agents/rfc-reviewer.md');
+  assert.equal(fs.existsSync(claudePath), true, 'generates .claude/agents/rfc-reviewer.md');
+  const claude = readRel(dir, '.claude/agents/rfc-reviewer.md');
+  assert.match(claude, /^---\nname: rfc-reviewer\ndescription: .+\nmodel: inherit\ndisallowedTools: \[Edit, Write, NotebookEdit\]\n---\n/);
+  assert.ok(claude.includes('Orchestrate Pass 0 pre-gate'), 'Claude rfc-reviewer keeps prompt body');
+  assert.ok(claude.includes('## Context profile: rfc-reviewer'), 'Claude rfc-reviewer appends profile body');
+  assert.ok(!claude.includes('budget: 300000'), 'Claude rfc-reviewer strips profile YAML frontmatter');
+
+  // Cursor: readonly: true
+  const cursorPath = path.join(dir, '.cursor/agents/rfc-reviewer.md');
+  assert.equal(fs.existsSync(cursorPath), true, 'generates .cursor/agents/rfc-reviewer.md');
+  const cursor = readRel(dir, '.cursor/agents/rfc-reviewer.md');
+  assert.match(cursor, /^---\nname: rfc-reviewer\ndescription: .+\nmodel: inherit\nreadonly: true\n---\n/);
+  assert.ok(cursor.includes('Orchestrate Pass 0 pre-gate'), 'Cursor rfc-reviewer keeps prompt body');
+  assert.ok(cursor.includes('## Context profile: rfc-reviewer'), 'Cursor rfc-reviewer appends profile body');
+
+  // Antigravity: read-only tools plus invoke_subagent for pass orchestration
+  const agyPath = path.join(dir, '.agents/agents/rfc-reviewer.md');
+  assert.equal(fs.existsSync(agyPath), true, 'generates .agents/agents/rfc-reviewer.md');
+  const agy = readRel(dir, '.agents/agents/rfc-reviewer.md');
+  const agyToolsMatch = /^---\nname: rfc-reviewer\ndescription: .+\nmodel: inherit\ntools: \[([^\]]+)\]\n---\n/.exec(agy);
+  assert.ok(agyToolsMatch !== null, `Antigravity rfc-reviewer has expected frontmatter; got:\n${agy.slice(0, 300)}`);
+  const agyTools = agyToolsMatch[1].split(',').map((s) => s.trim());
+  assert.ok(agyTools.includes('read_file'), 'Antigravity rfc-reviewer includes read_file');
+  assert.ok(agyTools.includes('run_command'), 'Antigravity rfc-reviewer includes run_command');
+  assert.ok(agyTools.includes('send_message'), 'Antigravity rfc-reviewer includes send_message');
+  assert.ok(agyTools.includes('invoke_subagent'), 'Antigravity rfc-reviewer includes invoke_subagent');
+  assert.equal(agyTools.includes('edit_file'), false, 'Antigravity rfc-reviewer omits edit_file');
+  assert.equal(agyTools.includes('write_file'), false, 'Antigravity rfc-reviewer omits write_file');
+  assert.ok(agy.includes('Orchestrate Pass 0 pre-gate'), 'Antigravity rfc-reviewer keeps prompt body');
+  assert.ok(agy.includes('## Context profile: rfc-reviewer'), 'Antigravity rfc-reviewer appends profile body');
+
+  // Codex: .codex/agents/rfc-reviewer.toml
+  const codexPath = path.join(dir, '.codex/agents/rfc-reviewer.toml');
+  assert.equal(fs.existsSync(codexPath), true, 'generates .codex/agents/rfc-reviewer.toml');
+  const codex = readRel(dir, '.codex/agents/rfc-reviewer.toml');
+  assert.ok(codex.includes('name = "rfc-reviewer"'), 'Codex rfc-reviewer sets name');
+  assert.ok(codex.includes('developer_instructions = '), 'Codex rfc-reviewer sets developer_instructions');
+  assert.ok(codex.includes('Orchestrate Pass 0 pre-gate'), 'Codex rfc-reviewer keeps prompt body');
+  assert.ok(codex.includes('## Context profile: rfc-reviewer'), 'Codex rfc-reviewer appends profile body');
+
+  // Synced skill copies
+  assert.equal(readRel(dir, '.agents/skills/rfc-reviewer/SKILL.md'), rfcReviewerSkill);
+  assert.equal(readRel(dir, '.claude/skills/rfc-reviewer/SKILL.md'), rfcReviewerSkill);
+
+  // --check passes cleanly and fails on drift
+  assert.equal(runSync(dir, { check: true }).ok, true, '--check passes after sync');
+  fs.writeFileSync(claudePath, '# drifted\n', 'utf8');
+  const drifted = runSync(dir, { check: true });
+  assert.equal(drifted.ok, false, '--check fails on drifted .claude/agents/rfc-reviewer.md');
+  assert.ok(drifted.errors.join('\n').includes('.claude/agents/rfc-reviewer.md'), 'names drifted rfc-reviewer path');
+});

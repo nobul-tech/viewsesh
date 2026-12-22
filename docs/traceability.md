@@ -9,12 +9,12 @@ Generated from `rfcs/` and repository test files.
 
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
-| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 25 | 0 | 25 |
+| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 25 | 1 | 24 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 111 | 84 | 27 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 111 | 86 | 25 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 156 | 102 | 54 |
@@ -237,6 +237,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-221 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-222 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-226 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-GOV-025 | 0000 | `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-HCD-001 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-002 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-003 | 0023 | `tools/agent-sync/test/harness-matrix.test.ts` |
@@ -332,6 +333,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-150 | 0014 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-151 | 0014 | `tools/harness-eval/test/status.test.ts` |
 | REQ-HRN-152 | 0014 | `tools/harness-eval/test/eval.test.ts` |
+| REQ-HRN-179 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-180 | 0005 | `tools/ci/test/pr-body.test.ts`, `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-HRN-200 | 0014 | `tools/agent-sync/test/codex-native.test.ts`, `tools/agent-sync/test/codex-policy.test.ts` |
 | REQ-HRN-203 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-206 | 0014 | `tools/harness-eval/test/eval.test.ts` |
@@ -1171,7 +1174,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-022 | 0000 |
 | REQ-GOV-023 | 0000 |
 | REQ-GOV-024 | 0000 |
-| REQ-GOV-025 | 0000 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
 | REQ-HRN-004 | 0005 |
@@ -1209,8 +1211,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-176 | 0005 |
 | REQ-HRN-177 | 0005 |
 | REQ-HRN-178 | 0005 |
-| REQ-HRN-179 | 0005 |
-| REQ-HRN-180 | 0005 |
 | REQ-HRN-181 | 0005 |
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |

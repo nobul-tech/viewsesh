@@ -714,3 +714,297 @@ test('REQ-HRN-016 REQ-BLD-055 exempts viewsesh-bot[bot] mechanical progress-rota
     ['docs/progress-history/2026-12.md', 'docs/progress.md'],
   );
 });
+
+// REQ-GOV-025 & REQ-HRN-180: CI-checked ## RFC review gate with git-diff-verified mechanical exemptions (D8326-016).
+
+const VALID_RFC_REVIEW_FIELDS: readonly [string, string][] = [
+  ['VERDICT', 'pass'],
+  ['TARGET', 'rfcs/0000-rfc-process.md'],
+  ['ROUND', '2'],
+  ['PASSES', '0, 1, 2, 3, 4'],
+  ['SUBAGENTS', '5 isolated passes (Pass 0 + 4 parallel specialists)'],
+  ['OBJECTIONS', '0'],
+  ['CORRECTIONS', '0'],
+  ['RISKS', '1 residual recorded'],
+  ['RECOMMENDATIONS', '2 adopted'],
+  ['UNRESOLVED-FEEDBACK', '0'],
+  ['DISPOSITION-LEDGER', 'complete (4/4 answered)'],
+  ['BLOCKING', 'none'],
+  ['EVIDENCE', 'verified all fixes on disk at HEAD'],
+];
+
+function buildRfcReviewBlock(overrides: Record<string, string | undefined> = {}): string {
+  const lines = ['## RFC review', '', '```text'];
+  for (const [key, defaultValue] of VALID_RFC_REVIEW_FIELDS) {
+    const val = Object.hasOwn(overrides, key) ? overrides[key] : defaultValue;
+    if (val !== undefined) lines.push(`${key}: ${val}`);
+  }
+  lines.push('```');
+  return lines.join('\n');
+}
+
+function docAndComplianceBody(file: string): string {
+  return ['## Doc review', '', `- \`${file}\`: pass`, '', VALID_COMPLIANCE_BLOCK].join('\n');
+}
+
+test('REQ-GOV-025 REQ-HRN-180 checkPrReviews enforces ## RFC review on non-bot PRs touching rfcs/NNNN-*.md and exempts non-RFC markdown and allow-listed bots', (t) => {
+  const dir = makeTempTree(t, { '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE });
+  const rfcFile = 'rfcs/0000-rfc-process.md';
+
+  // Missing ## RFC review fails naming the RFC and rfc-reviewer remediation.
+  const missing = checkPrReviews({
+    root: dir,
+    changedFiles: [rfcFile],
+    prBody: docAndComplianceBody(rfcFile),
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(missing.ok, false, 'PR touching rfcs/NNNN-*.md without ## RFC review must fail');
+  const missingReport = formatPrReviewsReport(missing);
+  assert.ok(missingReport.includes(rfcFile), `report names ${rfcFile}; got:\n${missingReport}`);
+  assert.match(missingReport, /rfc-reviewer/i, `report directs running rfc-reviewer; got:\n${missingReport}`);
+
+  // Near-match heading reports the near-match diagnostic pointing to ## RFC review.
+  const nearMatch = checkPrReviews({
+    root: dir,
+    changedFiles: [rfcFile],
+    prBody: `${docAndComplianceBody(rfcFile)}\n\n### RFC Review\n\nVERDICT: pass\n`,
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(nearMatch.ok, false, 'near-match heading ### RFC Review must fail');
+  const nearReport = formatPrReviewsReport(nearMatch);
+  assert.match(nearReport, /### RFC Review/, `report cites near-match line; got:\n${nearReport}`);
+  assert.match(nearReport, /## RFC review/, `report cites exact heading ## RFC review; got:\n${nearReport}`);
+
+  // Valid passing ## RFC review passes.
+  const passing = checkPrReviews({
+    root: dir,
+    changedFiles: [rfcFile],
+    prBody: `${docAndComplianceBody(rfcFile)}\n\n${buildRfcReviewBlock()}`,
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(passing.ok, true, `valid ## RFC review must pass; got:\n${formatPrReviewsReport(passing)}`);
+
+  // Non-numbered files under rfcs/ (README.md, TEMPLATE.md) do not require ## RFC review.
+  for (const nonNumbered of ['rfcs/README.md', 'rfcs/TEMPLATE.md']) {
+    const res = checkPrReviews({
+      root: dir,
+      changedFiles: [nonNumbered],
+      prBody: docAndComplianceBody(nonNumbered),
+      prAuthorLogin: 'nobul-jose',
+    });
+    assert.equal(res.ok, true, `${nonNumbered} must not require ## RFC review; got:\n${formatPrReviewsReport(res)}`);
+  }
+
+  // Allow-listed bots are exempt from ## RFC review (and compliance review).
+  for (const botLogin of ['dependabot[bot]', 'viewsesh-release[bot]']) {
+    const botRes = checkPrReviews({
+      root: dir,
+      changedFiles: [rfcFile],
+      prBody: `## Doc review\n\n- \`${rfcFile}\`: pass\n`,
+      prAuthorLogin: botLogin,
+    });
+    assert.equal(botRes.ok, true, `${botLogin} must be exempt from ## RFC review; got:\n${formatPrReviewsReport(botRes)}`);
+  }
+});
+
+test('REQ-GOV-025 REQ-HRN-180 checkPrReviews rejects non-passing, nonzero-blocking, incomplete or spoofed ## RFC review blocks without quoting raw PR text', () => {
+  const rfcFile = 'rfcs/0005-agent-harness.md';
+  const base = docAndComplianceBody(rfcFile);
+  const check = (rfcSection: string) =>
+    checkPrReviews({
+      changedFiles: [rfcFile],
+      prBody: `${base}\n\n${rfcSection}`,
+      prAuthorLogin: 'nobul-jose',
+    });
+
+  // Non-passing verdicts fail.
+  for (const verdict of ['fail', 'needs-author']) {
+    const res = check(buildRfcReviewBlock({ VERDICT: verdict }));
+    assert.equal(res.ok, false, `VERDICT: ${verdict} must fail`);
+    const report = formatPrReviewsReport(res);
+    assert.ok(report.includes(verdict), `report names ${verdict}; got:\n${report}`);
+    assert.match(report, /rfc-reviewer/i);
+  }
+
+  // Non-zero OBJECTIONS, CORRECTIONS, UNRESOLVED-FEEDBACK or non-none BLOCKING fail even with VERDICT: pass.
+  const badCounts: readonly [string, string][] = [
+    ['OBJECTIONS', '1'],
+    ['CORRECTIONS', '2'],
+    ['UNRESOLVED-FEEDBACK', '1'],
+    ['BLOCKING', 'R1-OBJ-01'],
+  ];
+  for (const [field, value] of badCounts) {
+    const res = check(buildRfcReviewBlock({ [field]: value }));
+    assert.equal(res.ok, false, `${field}: ${value} must fail`);
+    const report = formatPrReviewsReport(res);
+    assert.ok(report.includes(field), `report names ${field}; got:\n${report}`);
+  }
+
+  // Missing any required field fails naming that field.
+  for (const [field] of VALID_RFC_REVIEW_FIELDS) {
+    const res = check(buildRfcReviewBlock({ [field]: undefined }));
+    assert.equal(res.ok, false, `missing ${field} must fail`);
+    const report = formatPrReviewsReport(res);
+    assert.ok(report.includes(field), `report names missing field ${field}; got:\n${report}`);
+  }
+
+  // Commented-out or stray block under ## Summary cannot satisfy the gate.
+  const commented = check(`## RFC review\n\n<!--\n${buildRfcReviewBlock().replace('## RFC review\n\n', '')}\n-->`);
+  assert.equal(commented.ok, false, 'commented-out ## RFC review block must fail');
+
+  const stray = checkPrReviews({
+    changedFiles: [rfcFile],
+    prBody: `## Summary\n\n${buildRfcReviewBlock().replace('## RFC review\n\n', '')}\n\n${base}`,
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(stray.ok, false, 'stray RFC review block under ## Summary must fail');
+
+  // REQ-HRN-071: malformed block diagnostics omit raw PR text while naming line/field and remediation.
+  const malformed = check(buildRfcReviewBlock({ VERDICT: 'synthetic-private-rfc-note' }));
+  assert.equal(malformed.ok, false, 'invalid VERDICT value must fail');
+  const malformedReport = formatPrReviewsReport(malformed);
+  assert.doesNotMatch(malformedReport, /synthetic-private-rfc-note/, 'diagnostics must omit raw PR text (REQ-HRN-071)');
+  assert.match(malformedReport, /VERDICT/i, `report names VERDICT; got:\n${malformedReport}`);
+  assert.match(malformedReport, /rfc-reviewer/i, `report states remediation; got:\n${malformedReport}`);
+});
+
+test('REQ-GOV-025 REQ-HRN-180 checkPrReviews rejects short, placeholder or missing reasons in EXEMPT: mechanical', () => {
+  const rfcFile = 'rfcs/0005-agent-harness.md';
+  const base = docAndComplianceBody(rfcFile);
+  for (const exemptLine of [
+    'EXEMPT: mechanical',
+    'EXEMPT: mechanical — fix',
+    'EXEMPT: mechanical — tbd',
+    'EXEMPT: mechanical — none',
+    'EXEMPT: mechanical — n/a',
+    'EXEMPT: mechanical — -----',
+  ]) {
+    const res = checkPrReviews({
+      changedFiles: [rfcFile],
+      prBody: `${base}\n\n## RFC review\n\n${exemptLine}\n`,
+      prAuthorLogin: 'nobul-jose',
+    });
+    assert.equal(res.ok, false, `invalid exemption "${exemptLine}" must fail`);
+    const report = formatPrReviewsReport(res);
+    assert.match(report, /rfc-reviewer|mechanical|reason/i, `report states defect and remediation; got:\n${report}`);
+  }
+});
+
+test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review and verifies mechanical exemptions against git diff', (t) => {
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+    'rfcs/0001-sample.md': [
+      '# RFC-0001: Sample specification',
+      '',
+      '- Status: Proposed',
+      '- Created: 2026-12-22',
+      '',
+      '## Summary',
+      '',
+      'Initial summary prose with a minor typoo.',
+      '',
+      '## Requirements',
+      '',
+      '| ID | Requirement (EARS) |',
+      '| --- | --- |',
+      '| REQ-TST-001 | The tool shall verify input. [example] |',
+      '',
+    ].join('\n'),
+  });
+
+  const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  delete cleanEnv.GITHUB_EVENT_PATH;
+  const git = (args: string[]): string => {
+    const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', env: cleanEnv });
+    assert.equal(r.status, 0, `git ${args.join(' ')} failed: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+
+  git(['init', '-q']);
+  git(['config', 'user.name', 'Test User']);
+  git(['config', 'user.email', 'test@example.com']);
+  git(['add', '.']);
+  git(['commit', '-q', '-m', 'chore: base commit']);
+  const baseSha = git(['rev-parse', 'HEAD']);
+
+  const runCli = (range: string, bodyContent: string) => {
+    const bodyPath = path.join(dir, 'pr-body.md');
+    fs.writeFileSync(bodyPath, bodyContent, 'utf8');
+    return spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, '--range', range, '--body-file', bodyPath, '--author', 'nobul-jose'], {
+      encoding: 'utf8',
+      env: cleanEnv,
+    });
+  };
+
+  const mechanicalBody = (file: string, reason: string): string => `${docAndComplianceBody(file)}\n\n## RFC review\n\nEXEMPT: mechanical \u2014 ${reason}\n`;
+
+  // 1. Purely mechanical prose edit on existing RFC passes with EXEMPT: mechanical.
+  git(['checkout', '-q', '-b', 'case-mechanical', baseSha]);
+  fs.writeFileSync(
+    path.join(dir, 'rfcs/0001-sample.md'),
+    fs.readFileSync(path.join(dir, 'rfcs/0001-sample.md'), 'utf8').replace('minor typoo.', 'minor typo.'),
+    'utf8',
+  );
+  git(['add', 'rfcs/0001-sample.md']);
+  git(['commit', '-q', '-m', 'docs: fix typo']);
+  const mechSha = git(['rev-parse', 'HEAD']);
+  const mechPass = runCli(`${baseSha}..${mechSha}`, mechanicalBody('rfcs/0001-sample.md', 'fix typo in summary prose'));
+  assert.equal(mechPass.status, 0, `purely mechanical edit must pass; stderr:\n${mechPass.stderr}`);
+
+  // 2. Adding a NEW RFC rejects EXEMPT: mechanical.
+  git(['checkout', '-q', '-b', 'case-new-rfc', baseSha]);
+  fs.writeFileSync(path.join(dir, 'rfcs/0002-new.md'), '# RFC-0002: New RFC\n\n- Status: Proposed\n', 'utf8');
+  git(['add', 'rfcs/0002-new.md']);
+  git(['commit', '-q', '-m', 'docs: add RFC-0002']);
+  const newSha = git(['rev-parse', 'HEAD']);
+  const newFail = runCli(`${baseSha}..${newSha}`, mechanicalBody('rfcs/0002-new.md', 'add new rfc file'));
+  assert.equal(newFail.status, 1, `new RFC with mechanical exemption must exit 1; stdout:\n${newFail.stdout}`);
+  assert.ok(newFail.stderr.includes('rfcs/0002-new.md'), `stderr names new RFC; got:\n${newFail.stderr}`);
+  assert.match(newFail.stderr, /rfc-reviewer/i, `stderr names remediation; got:\n${newFail.stderr}`);
+
+  // 3. Deleting an existing RFC rejects EXEMPT: mechanical.
+  git(['checkout', '-q', '-b', 'case-delete-rfc', baseSha]);
+  git(['rm', '-q', 'rfcs/0001-sample.md']);
+  git(['commit', '-q', '-m', 'docs: remove RFC-0001']);
+  const delSha = git(['rev-parse', 'HEAD']);
+  const delFail = runCli(`${baseSha}..${delSha}`, `${VALID_COMPLIANCE_BLOCK}\n\n## RFC review\n\nEXEMPT: mechanical \u2014 remove obsolete rfc\n`);
+  assert.equal(delFail.status, 1, `deleted RFC with mechanical exemption must exit 1; stdout:\n${delFail.stdout}`);
+  assert.ok(delFail.stderr.includes('rfcs/0001-sample.md'), `stderr names deleted RFC; got:\n${delFail.stderr}`);
+
+  // 4. Promoting - Status: on existing RFC rejects EXEMPT: mechanical.
+  git(['checkout', '-q', '-b', 'case-status-change', baseSha]);
+  fs.writeFileSync(
+    path.join(dir, 'rfcs/0001-sample.md'),
+    fs.readFileSync(path.join(dir, 'rfcs/0001-sample.md'), 'utf8').replace('- Status: Proposed', '- Status: Accepted (2026-12-22)'),
+    'utf8',
+  );
+  git(['add', 'rfcs/0001-sample.md']);
+  git(['commit', '-q', '-m', 'docs: accept RFC-0001']);
+  const statusSha = git(['rev-parse', 'HEAD']);
+  const statusFail = runCli(`${baseSha}..${statusSha}`, mechanicalBody('rfcs/0001-sample.md', 'update status header'));
+  assert.equal(statusFail.status, 1, `- Status: change with mechanical exemption must exit 1; stdout:\n${statusFail.stdout}`);
+  assert.ok(statusFail.stderr.includes('rfcs/0001-sample.md'), `stderr names status-edited RFC; got:\n${statusFail.stderr}`);
+
+  // 5. Editing a | REQ-* | row rejects EXEMPT: mechanical, and passes with a full passing ## RFC review block.
+  git(['checkout', '-q', '-b', 'case-req-edit', baseSha]);
+  fs.writeFileSync(
+    path.join(dir, 'rfcs/0001-sample.md'),
+    fs
+      .readFileSync(path.join(dir, 'rfcs/0001-sample.md'), 'utf8')
+      .replace('| REQ-TST-001 | The tool shall verify input. [example] |', '| REQ-TST-001 | The tool shall verify and sanitize input. [example] |'),
+    'utf8',
+  );
+  git(['add', 'rfcs/0001-sample.md']);
+  git(['commit', '-q', '-m', 'docs: amend REQ-TST-001']);
+  const reqSha = git(['rev-parse', 'HEAD']);
+
+  const reqExemptFail = runCli(`${baseSha}..${reqSha}`, mechanicalBody('rfcs/0001-sample.md', 'reword requirement row'));
+  assert.equal(reqExemptFail.status, 1, `REQ-* row edit with mechanical exemption must exit 1; stdout:\n${reqExemptFail.stdout}`);
+  assert.ok(reqExemptFail.stderr.includes('rfcs/0001-sample.md'), `stderr names requirement-edited RFC; got:\n${reqExemptFail.stderr}`);
+
+  const reqFullPass = runCli(
+    `${baseSha}..${reqSha}`,
+    `${docAndComplianceBody('rfcs/0001-sample.md')}\n\n${buildRfcReviewBlock({ TARGET: 'rfcs/0001-sample.md' })}\n`,
+  );
+  assert.equal(reqFullPass.status, 0, `REQ-* row edit with passing ## RFC review must exit 0; stderr:\n${reqFullPass.stderr}`);
+});
