@@ -183,8 +183,9 @@ supply the following evidence.
 - Keep the first review’s corrections, including the Cursor profiles
   (0005 lines 946–949), outcome deadlines (0014 lines 984–990), gap
   actions, launch placeholders and the 65ce-13-3 probe note. Reconcile
-  them with current decisions, RFC-0017 and Codex. One design review
-  round remains. Twenty-two rows cite decisions beyond D40ff-008,
+  them with current decisions, RFC-0017 and Codex, then run `rfc-reviewer`
+  through convergence (D8326-016, REQ-GOV-018; superseding the old
+  two-round cap). Twenty-two rows cite decisions beyond D40ff-008,
   14 cite only that failure-action rule and six cite none directly.
   Check the authority for each technical choice separately.
 - Keep the five active RFC-0014 predecessors until their replacements

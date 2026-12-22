@@ -317,7 +317,7 @@ bounds and `## RFC review` grammar referenced by `REQ-GOV-016` to `020` and
   `## Test plan`.
 - *Enforcement split:* CI deterministically hard-rejects `EXEMPT: mechanical`
   on added RFCs, deleted RFCs, `- Status:` edits, `| REQ-* |` row edits and
-  diff-less `--files` invocations lacking `--range` diff metadata;
+  diff-less `--files` or `--file` invocations lacking `--range` diff metadata;
   `compliance-verifier` and human reviewers reject improper mechanical waivers
   claimed on substantive prose edits in `## Design`, `## Security and privacy`
   or `## Test plan`.
@@ -371,8 +371,8 @@ review rounds (`k`, `k+1`, `k+2`) pass without strictly decreasing
   the RFC gate.
 - Accept `EXEMPT: mechanical` followed by one of five separators (`—`, `--`,
   `:`, `-`, `–`) and a reason of at least five non-placeholder characters
-  (rejecting placeholder strings such as `tbd`, `todo`, `none`, `n/a`, `...`
-  and `---`).
+  (rejecting strings under five characters and placeholders such as `none`,
+  `n/a`, `na`, `tbd`, `todo` and dashes such as `-----`).
 
 ## Alternatives
 

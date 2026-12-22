@@ -360,7 +360,7 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
 | --- | --- | --- | --- | --- |
 | Product, tool, script or CI code (`packages/`, `apps/`, `tools/`, `.github/`, `scripts/`) | For every changed non-generated `.md` | Required when implementing or changing an RFC requirement (REQ-PRC-009) | Required (full depth on Tier 3) | Exempt unless an RFC also changed |
 | Harness artifacts (`agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`) | For every non-generated `.md` | Required (CI-gated by REQ-PRC-026 and REQ-PRC-120) | Required (base copy per RFC-0005 REQ-HRN-053, 068, 267) | Exempt unless an RFC also changed |
-| `rfcs/*.md` (new or amended RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | `rfcs/NNNN-*.md` specifications only — Required (CI-gated by RFC-0000 REQ-GOV-016 to 020, RFC-0005 REQ-HRN-180, D8326-016; mechanical exemption only on non-substantive edits to existing RFCs) |
+| `rfcs/*.md` (new, amended or deleted RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | `rfcs/NNNN-*.md` specifications only — Required (CI-gated by RFC-0000 REQ-GOV-016 to 020, RFC-0005 REQ-HRN-180, D8326-016; mechanical exemption only on non-substantive edits to existing RFCs) |
 | `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md` | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Exempt |
 | Other non-generated `.md` (`docs/`, `README.md`) | Required | When governed by an RFC or decision | Exempt | Exempt |
 | Allow-listed bot PR (RFC-0008 REQ-BLD-055) | Exempt for release-tool `CHANGELOG.md` only (REQ-HRN-016) | Exempt | Exempt (covered by green CI, workflow-lint and dependency-gate) | Exempt |
@@ -808,9 +808,12 @@ Still needed in follow-up pull requests:
   snapshot for REQ-PRC-123), #241 (REQ-PRC-104), #242 (REQ-PRC-105 and the
   `status` row) and #243 (REQ-PRC-106's review).
 - `#200`: update [RFC-0016](0016-change-delivery-lifecycle.md) to replace the
-  retired `REQ-PRC-012` reference (`REQ-DLV-007`), list `rfc-reviewer` beside
-  existing reviewers and note the triggered `## RFC review` section in the
-  canonical Headings table (`REQ-DLV-060`).
+  retired `REQ-PRC-012` reference in
+  [Lifecycle and terms](0016-change-delivery-lifecycle.md#lifecycle-and-terms),
+  list `rfc-reviewer` beside existing body verdicts (`REQ-DLV-007`) and note
+  conditional `## RFC review` in the
+  [PR contract](0016-change-delivery-lifecycle.md#pull-request-contract)
+  Headings table (tracked under `REQ-DLV-060`).
 
 ## Alternatives
 
@@ -853,11 +856,13 @@ Still needed in follow-up pull requests:
   D7141-029; RFC-0007 REQ-HRN-024, REQ-HRN-104). UI evidence screenshots
   use synthetic fixtures only.
 - **Independent verification:** separating author from `code-reviewer`,
-  `doc-reviewer` and `compliance-verifier`, with `code-reviewer` reading
-  its rules from the base commit (RFC-0005 REQ-HRN-053, 068) and
-  `compliance-verifier` running from the base commit's prompt whenever
-  that prompt changes (REQ-PRC-009), prevents a change from silently
-  loosening the checks that judge it.
+  `doc-reviewer`, `compliance-verifier` and `rfc-reviewer`, with
+  `code-reviewer` reading its rules from the base commit (RFC-0005
+  REQ-HRN-053, 068), `compliance-verifier` running from the base commit's
+  prompt when it changes (REQ-PRC-009) and `rfc-reviewer` running all three
+  canonical files from the base commit when any changes (RFC-0005
+  REQ-HRN-181), prevents a change from silently loosening the checks that
+  judge it.
 - **CI script injection safety:** `ci:pr-metadata` and `ci:pr-size` read
   PR bodies, titles and branch names exclusively through environment
   variables or the GitHub event payload file, keeping them out of `run:`

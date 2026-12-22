@@ -16,7 +16,7 @@ Versions:
   `CD` plus base-commit protection for all three canonical sources (`181`)
   (`D8326-016`, [research 8326-21](../docs/research/8326-21-rfc-reviewer.md),
   S6). Moves `v1.25` to
-  [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md)
+  [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md#ref-0005-05)
   to keep three version entries inline (`D8326-004`). Earlier Accepted rows
   stay unchanged (`D7141-041`).
 
@@ -1431,7 +1431,8 @@ claimed requirement, then the review rules: the hard rules, the
 paths it touches, read from the base commit (REQ-HRN-053, "Review rules").
 It never edits, stages, commits or pushes (REQ-HRN-045); the caller posts
 its output as a pull request comment. A change to Markdown files only,
-none under `agents/`, gets the doc reviewer's verdicts instead.
+none under `agents/`, skips code review (relying on `doc-reviewer`, plus
+`compliance-verifier` and `rfc-reviewer` where triggered).
 
 Since v1.18 (D65ce-042) the reviewer names each claimed requirement's
 subject (the component it governs) and records in a `Subject` column how
@@ -1586,7 +1587,8 @@ churn; optional dedicated `rfc-review` job naming is surfaced under
 `D8326-017`). Once `M8326-021` lands on `main`, open or newly rebased RFC pull
 requests satisfy `## RFC review` via a passing `rfc-reviewer` block or
 `EXEMPT: mechanical — <reason>` when strictly mechanical; emergency rollback
-switches `pr.yml` to `--doc-only` or reverts the enrollment commit.
+splits `pr.yml` into `--doc-only` and `--compliance-only` steps (preserving
+`REQ-HRN-278` and `REQ-PRC-026`) or reverts the enrollment commit.
 
 ### Hook-writer role (`REQ-HRN-174`)
 
@@ -1610,7 +1612,7 @@ The [RFC directory guide](AGENTS.md) reaches the full process through
 [RFC-0000](0000-rfc-process.md). Consolidating the amendments there
 resolves the gap noted in research 7141-71, section 3 (S3).
 
-Still needed for v1.25 (tracked across Phases 7 to 11):
+Still needed (v1.25 to v1.28, tracked across Phases 7 to 11 and M8326-021):
 
 - `#201`, `#275`, `#308`, `#309`: implement `REQ-HRN-171` and `172`
   (delete `.cursor/cli.json`, retain `REQ-DLV-022` pull-request tool denies
@@ -1628,10 +1630,13 @@ Still needed for v1.25 (tracked across Phases 7 to 11):
 - Phase 9 (`0018` to `0020`, `0023`): complete native harness mechanics and
   per-surface qualification records linked from
   [RFC-0017](0017-harness-engineering.md).
-- `#200`: update [RFC-0016](0016-change-delivery-lifecycle.md) (`REQ-DLV-007`
-  retired `REQ-PRC-012` reference, reviewer list adding `rfc-reviewer`, and
-  canonical Headings table noting optional/triggered `## RFC review`) and
-  `pr.yml` job/step labeling per `D8326-016` and `D8326-017` feedback.
+- `#200`: update [RFC-0016](0016-change-delivery-lifecycle.md)
+  ([Lifecycle and terms](0016-change-delivery-lifecycle.md#lifecycle-and-terms)
+  replacing the retired `REQ-PRC-012` reference, `REQ-DLV-007` adding
+  `rfc-reviewer` beside document and compliance verdicts, and the
+  [PR contract](0016-change-delivery-lifecycle.md#pull-request-contract)
+  Headings table noting conditional `## RFC review`) and `pr.yml` job/step
+  labeling per `D8326-016` and `D8326-017` feedback.
 - `#201`, `#354`, `#223`: run separate native read-only launch probes across
   `CC`, `CU`, `AG` and `CD` plus base-commit source evaluation tests
   (`REQ-HRN-181`) and `RFC-0014` multi-trial behavioral qualification
@@ -1784,7 +1789,7 @@ fulfils is proved by its behavioural cases.
 | Unit over generated agent-facing files: each booster word in capitals, a mid-sentence `Do NOT` included, and each sentence, list item or heading opening with `Not`, `Do not`, `Don't` or `Never` is reported with file and line; the same sentence wrapped at two widths gives the same report; the same words in lowercase prose, in double quotes, in a block quote, in a code span or block, or in an allow-list entry pass; a file outside the agent-facing list is skipped; `agents/prompts/compliance-verifier.md` and `agents/prompts/rfc-writer.md` are checked alongside existing prompts; `npm run check` runs the step | REQ-HRN-067 |
 | Integration over throwaway repositories: `npm run verify` runs `check`, then exactly the tests of the requirement IDs that the branch's added or changed tests carry; a failing one exits non-zero and is named; it prints the branch's observe-mode and bypass log entries and no other branch's | REQ-HRN-060, 065 |
 | Unit over throwaway repositories, with recorded Claude Code, Cursor and agent CLI 2.x input: a Write or Edit to a source file with no requirement test is logged in `observe` and denied in `enforce`; a requirement test in a branch commit, in the index or in the working tree allows it; a test in another workspace does not; each shell pattern writing to a source file is seen, and a read-only command is not; a bypass entry with a reason allows and logs it, and one without a reason allows nothing; a missing or unreadable `agents/gate-modes.json` at the merge base gives `observe`, and a branch's own edit to it leaves the mode as the merge base has it; log lines hold exactly the listed fields; property over generated content and commands with planted sentinels: no sentinel reaches the log | REQ-HRN-061 to 064 |
-| Unit over generated `agents/` trees: the seven profiles of "Context profiles" exist with every field, and a `profile` unlike its file name fails; a missing file, a missing heading and an unknown placeholder each fail, named with the profile; a 2,001-character body fails and a 2,000-character one passes; `context-profiles.md` matches its snapshot, with one `code-agent` resolution per area rule, one `rfc-writer` resolution per RFC, each file's size and each room; a profile or resolution one character over its budget fails, printing each file and size, and one at its budget passes | REQ-HRN-250 to 254 |
+| Unit over generated `agents/` trees: every profile of "Context profiles" exists with every field, and a `profile` unlike its file name fails; a missing file, a missing heading and an unknown placeholder each fail, named with the profile; a 2,001-character body fails and a 2,000-character one passes; `context-profiles.md` matches its snapshot, with one `code-agent` resolution per area rule, one `rfc-writer` resolution per RFC, each file's size and each room; a profile or resolution one character over its budget fails, printing each file and size, and one at its budget passes | REQ-HRN-250 to 254 |
 | Unit: `session-context` with a generated `context-profiles.md` prints each profile's ID, path and total, and its whole output stays under 15,000 characters | REQ-HRN-291 |
 | Unit: the generated `code-reviewer` and `doc-reviewer` subagents across all supported harnesses (`.claude/agents/`, `.cursor/agents/` and, alongside REQ-HRN-271, `.agents/agents/`) hold the saved prompt, then the profile body, matching their snapshots; omitting a profile body fails `agents:sync -- --check`, naming the file and directing `npm run agents:sync` | REQ-HRN-283 |
 | Unit over generated RFC trees: `rfc-summary.md` matches its snapshot, entries in number order with every field, ranges joined, the first eight question sentences cut at 160 characters and the count of all, links both ways; an RFC lacking its title line, status line or Summary fails, named with the part; one with no versions or questions shows "unversioned" and none; a 3,501-character entry and a 40,001-character file each fail, with each entry's size, and entries at the caps pass | REQ-HRN-258 to 260 |

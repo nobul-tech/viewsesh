@@ -86,21 +86,22 @@ missing input so the caller can supply it and rerun.
      Proposed `RFC-0022` budgets, Git isolation).
    - Pass 4: Compliance, Privacy and AI Governance (`P4` offline/zero
      telemetry, `P9`/`P11` privacy/erasure, `P13` OSS/pins, `D7141-038` claims,
-     `D2882-013` author-swap neutrality, `D2882-019` evidence separation).
+     `D2882-013` author-swap neutrality, `D2882-019`/`REQ-GOV-010` evidence
+     separation).
    - Pass 5: Rollout, Versioning and Operability (`P2`/`P6` migration safety,
      `D2432-008` verified replacement before retirement, cross-OS/cross-harness
-     evals and `-test-plan.md`).
+     evaluations and `-test-plan.md`).
 3. **Classify every finding cleanly (`REQ-GOV-017`):** Emit per-type
-   `01`-based IDs `R<round>-<OBJ|COR|CON|RED|SUG|CRT>-<NN>` covering blocking
-   `Objection` and `Correction`, risk `Concern`, pivot `Redirection`, and
-   advisory `Suggestion` (optional improvement) and `Critique` (trade-off
+   `01`-based IDs `R<origin-round>-<OBJ|COR|CON|RED|SUG|CRT>-<NN>` covering
+   blocking `Objection` and `Correction`, risk `Concern`, pivot `Redirection`,
+   and advisory `Suggestion` (optional improvement) and `Critique` (trade-off
    challenge). Keep style nits, design preferences without requirement impact,
    vague IOU blockers and unchanged-text churn out of blocking categories.
 4. **Verify prior-round dispositions (`REQ-GOV-018`, `019`):** On Round `2+`,
    confirm every `Fixed` blocker directly in on-disk files before clearing it,
-   retain original `R<origin>-<TYPE>-<NN>` IDs on carried-over open items and
-   confirm every `Concern`, `Redirection`, `Suggestion` and `Critique` has a
-   non-evasive Disposition Ledger entry within its allowed disposition set.
+   retain original `R<origin-round>-<TYPE>-<NN>` IDs on carried-over open items
+   and confirm every `Concern`, `Redirection`, `Suggestion` and `Critique` has
+   a non-evasive Disposition Ledger entry within its allowed disposition set.
    When any open finding ID (`OBJ`, `COR` or unresolved feedback) stays open at
    Round `origin + 2`, or three consecutive review rounds pass without strictly
    decreasing `OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK`, halt with
@@ -141,7 +142,8 @@ EVIDENCE: <files, sibling RFCs, D* IDs and checks inspected>
 ```
 
 - Set `DISPOSITION-LEDGER: none` on Round 1, `complete` on Round `2+` once all
-  prior-round IDs verify on disk, and `incomplete` on any missing or evaded ID.
+  prior-round IDs verify on disk, and `incomplete` on any missing, evaded or
+  contradicted ID.
 - Record the final passing block under `## RFC review` in the PR body as bare
   consecutive lines (zero internal blank lines) or inside a `text` fenced block.
 - Emit `VERDICT: pass` only when `OBJECTIONS: 0`, `CORRECTIONS: 0` and

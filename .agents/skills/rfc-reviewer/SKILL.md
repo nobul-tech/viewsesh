@@ -115,8 +115,8 @@ design critique:
   SHA-256 path logging (`P11`), OS encryption at rest and public-repo hygiene.
 - **AI Agents:** Verify model/data usage policies, `RFC-0007` autonomous action
   audit trails, regulatory AI Act alignment, zero PII/IP/real-corpus leakage
-  (`P11`), `D2882-013` author-swap neutrality and `D2882-019` seven-stage
-  evidence separation.
+  (`P11`), `D2882-013` author-swap neutrality and `D2882-019` / `REQ-GOV-010`
+  seven-stage evidence separation.
 
 ### Pass 5: Rollout, versioning and operability
 
@@ -127,10 +127,10 @@ design critique:
   migration before retiring protections (`D2432-008`, `P24`), cross-OS
   operability (macOS, Windows 11, Ubuntu LTS, `P4`) and bounded alert
   cardinality.
-- **AI Agents:** Verify cross-harness compatibility (`CC`, `CU`, `AG`, `CD`),
-  `RFC-0014` and Proposed `RFC-0017`/`RFC-0038` deterministic and behavioral
-  qualification, and `docs/engineering/rfcs/<NNNN>-<slug>-test-plan.md`
-  coverage (`D8326-010`).
+- **AI Agents:** Verify cross-harness compatibility (Claude Code, Cursor agent
+  CLI 2.x, Antigravity and Codex), `RFC-0014` and Proposed
+  `RFC-0017`/`RFC-0038` deterministic and behavioral qualification, and
+  `docs/engineering/rfcs/<NNNN>-<slug>-test-plan.md` coverage (`D8326-010`).
 
 ## Comment taxonomy and anti-bikeshed guardrails
 
@@ -145,16 +145,16 @@ rationale rather than bare deferral) share the `SUGGESTIONS-CRITIQUES` tally.
 Format each entry identically:
 
 ```text
-[R<round>-<TYPE>-<NN>] Pass <0..5> (<Users|Developers|AI Agents|Cross-cutting>) | <file>:<line or section> | Authority: <D*/P*/REQ-*/engineering>
+[R<origin-round>-<TYPE>-<NN>] Pass <0..5> (<Users|Developers|AI Agents|Cross-cutting>) | <file>:<line or section> | Authority: <D*/P*/REQ-*/engineering>
 Finding: <[ambiguity] | [ears] prefix when applicable> <concrete defect, risk, pivot, suggestion or critique>
 Evidence: <exact line, arithmetic or contradiction>
 Resolution condition: <observable condition that closes this item>
 ```
 
-| Category | Code | Blocking | Required author resolution |
+| Category | Code | Class | Required author resolution |
 | --- | --- | --- | --- |
-| `Objection` | `OBJ` | Yes | Fix in RFC text or obtain Commander/Session Commander `D*` ruling |
-| `Correction` | `COR` | Yes | Fix factual, EARS, citation, ID or arithmetic error in RFC text |
+| `Objection` | `OBJ` | Blocking | Fix in RFC text or obtain Commander/Session Commander `D*` ruling |
+| `Correction` | `COR` | Blocking | Fix factual, EARS, citation, ID or arithmetic error in RFC text |
 | `Concern` | `CON` | Risk | Add concrete mitigation or record explicit residual risk with owner and trigger |
 | `Redirection` | `RED` | Pivot | Adopt pivot or record written rejection rationale (capturing option in `## Alternatives`) |
 | `Suggestion` | `SUG` | Advisory | Incorporate into RFC, answer with written rationale, or defer to tracked issue/question |
@@ -190,8 +190,8 @@ Keep blocking categories disciplined (`REQ-GOV-017`):
    squashing mid-review (`REQ-GOV-019`).
 3. Re-run `rfc-reviewer` on Round `N+1`, verifying each `Fixed` blocker against
    actual on-disk text (`P8`), confirming every carried-over open finding keeps
-   its original `R<origin>-...` ID and auditing every `Answered` rationale for
-   direct technical engagement (zero silent drops or evasions).
+   its original `R<origin-round>-<TYPE>-<NN>` ID and auditing every `Answered`
+   rationale for direct technical engagement (zero silent drops or evasions).
 4. Loop until `OBJECTIONS: 0`, `CORRECTIONS: 0` and `UNRESOLVED-FEEDBACK: 0`
    (`REQ-GOV-018`, fully superseding `D7141-086` and `REQ-PRC-012` under `P19`).
 5. **Deadlock circuit-breaker:** Counting Round 1 as initial review and Rounds
@@ -254,7 +254,7 @@ this skill) and countered here:
 
 | Rationalization or omission | Required countermeasure |
 | --- | --- |
-| "Time is short; write a quick free-form review memo." | Emit the exact CI-checked `## RFC review` block and structured `R<round>-<TYPE>-<NN>` IDs every time. |
+| "Time is short; write a quick free-form review memo." | Emit the exact CI-checked `## RFC review` block and structured `R<origin-round>-<TYPE>-<NN>` IDs every time. |
 | "The multiplication `$0.10/1,000 × 1.2M = $120` checks out." | Verify dated pricing/plan provenance too; undated vendor figures trigger a blocking `Correction`. |
 | "I caught the major security and offline flaws, so skip AI Agent and Rollout checks." | Execute Pass 0 and all three viewpoints (Users, Developers, AI Agents) across Passes 1 through 5. |
 | "Style nits and minor suggestions can stay unstructured." | Classify every Suggestion/Critique with an ID so the Disposition Ledger tracks 100% resolution (`UNRESOLVED-FEEDBACK: 0`). |
