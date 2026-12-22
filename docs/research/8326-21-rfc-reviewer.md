@@ -53,8 +53,8 @@ read. Settled rules live in [docs/decisions.md](../decisions.md),
   the commander's verbatim five passes (Passes 1 to 5 across Users, Developers
   and AI Agents) audits every `REQ-*` row (including Safety, Privacy and
   Rollout rows missed by a Pass 1/2-only check), preserves Passes 1 to 5
-  numbering verbatim and prevents multi-round thrash before `RFC-0038` Stage 2
-  test authoring (`S1`, `S2`, `S3`, `S21`).
+  numbering verbatim and prevents multi-round thrash before Proposed `RFC-0038`
+  Stage 2 test authoring (`S1`, `S2`, `S3`, `S21`).
 - **Empirical proof against undated pricing and stale model weights:** Auditing
   `S1`'s September 2025 Amazon SES cost line (`$0.10 / 1,000`) against live
   December 2026 AWS SES pricing (`S9`) revealed a **+60% default overrun**
@@ -94,8 +94,9 @@ pages returned HTTP `200`:
   CSS-hidden `Instructions` tab (Steps 1 to 8, `Follow-up` and `Variations`);
   clicking that tab in real Chrome recovered all 5,792 hidden characters.
   GitHub redirects were resolved to commit-SHA permalinks (`REQ-DOC-004`):
-  `rust-lang/rfcs` `master` to `main` (`21abb49e2d1942abb598e0d0182a8683e1098193`,
-  `S12`) and `joelparkerhenderson/architecture-decision-record` to
+  `rust-lang/rfcs` `master` to `main`
+  (`21abb49e2d1942abb598e0d0182a8683e1098193`, `S12`) and
+  `joelparkerhenderson/architecture-decision-record` to
   `architecture-decision-record/architecture-decision-record`
   (`0df435f000456d3919d121975f24f4341bc6d1fd`, `S16`).
 
@@ -223,7 +224,7 @@ with `VERDICT: needs-author` solely when pervasive ambiguity makes Passes 1 to
 
 ### 5.2 Comment taxonomy, convergence loop and `P19` reconciliation
 
-- **Five structured categories (`R<round>-<TYPE>-<NN>`):**
+- **Five structured categories, six codes (`R<round>-<TYPE>-<NN>`):**
   - `Objection` (`OBJ`, blocking): technical show-stopper, unimplementable
     ambiguity, hard `P4`/`P10`/`P11` violation, unresolved conflict with
     settled `D*`/`P1`–`P24`, missing viable alternative or missing `D40ff-008`
@@ -255,17 +256,18 @@ with `VERDICT: needs-author` solely when pervasive ambiguity makes Passes 1 to
   delegated session commander (`D7141-071`, `S13`, `S20`). Authors push
   non-squashed delta commits with a Disposition Ledger during review (`S12`),
   and reviewers verify fixes on disk before clearing blockers (`S18` §4, `P8`).
-- **CI gate (`tools/ci/src/pr-body.ts`, `tools/md-lint/src/pr-review-check.ts`):**
-  Enforces a passing `## RFC review` verdict block (`VERDICT: pass`,
-  `TARGET:`, `ROUND:`, `OBJECTIONS: 0`, `CORRECTIONS: 0`,
-  `UNRESOLVED-FEEDBACK: 0`) on every PR adding a new `rfcs/NNNN-*.md`,
-  changing `- Status:`, or substantively amending an RFC. Purely mechanical
-  fixes on existing RFCs with zero `Status:` changes and zero `| REQ-* |`
-  table-row changes may declare an auditable `EXEMPT: mechanical — <reason>`
-  entry (at least five non-placeholder characters, rejected by CI when git diff
-  shows a new RFC, status promotion or requirement-row edit). Malformed blocks
-  and near-match headings report line number, reason and remediation without
-  quoting raw PR text (`REQ-HRN-071`, `REQ-DLV-011`).
+- **CI gate (`tools/ci/src/pr-body.ts`,
+  `tools/md-lint/src/pr-review-check.ts`):** Enforces a passing `## RFC review`
+  verdict block (`VERDICT: pass`, `TARGET:`, `ROUND:`, `OBJECTIONS: 0`,
+  `CORRECTIONS: 0`, `UNRESOLVED-FEEDBACK: 0`) on every non-bot PR adding a new
+  `rfcs/NNNN-*.md`, changing `- Status:`, or substantively amending an RFC.
+  Purely mechanical fixes on existing RFCs with zero `Status:` changes and zero
+  `| REQ-* |` table-row changes may declare an auditable
+  `EXEMPT: mechanical — <reason>` entry (at least five non-placeholder
+  characters, rejected by CI when git diff shows a new RFC, status promotion or
+  requirement-row edit). Malformed blocks and near-match headings report line
+  number, reason and remediation without quoting raw PR text (`REQ-HRN-071`,
+  `REQ-DLV-011`).
 
 ## Sources
 
@@ -273,9 +275,10 @@ with `VERDICT: needs-author` solely when pervasive ambiguity makes Passes 1 to
   `sph.sh`, published `2025-09-08` (contains post-publish edits through 2026),
   read `2026-12-22`, method: `real browser: headless Google Chrome via pinned
   playwright@1.65.1, isolated profile`.
-- S2: Ayhan Sipahi, [How to Write a Technical RFC: Section-by-Section Guide][s2],
-  `sph.sh`, published `2025-09-08`, read `2026-12-22`, method: `real browser:
-  headless Google Chrome via pinned playwright@1.65.1, isolated profile`.
+- S2: Ayhan Sipahi,
+  [How to Write a Technical RFC: Section-by-Section Guide][s2], `sph.sh`,
+  published `2025-09-08`, read `2026-12-22`, method: `real browser: headless
+  Google Chrome via pinned playwright@1.65.1, isolated profile`.
 - S3: Ayhan Sipahi, [From RFC to Production][s3],
   `sph.sh`, published `2025-09-08` (contains updates through May 2026), read
   `2026-12-22`, method: `real browser: headless Google Chrome via pinned
@@ -325,8 +328,9 @@ with `VERDICT: needs-author` solely when pervasive ambiguity makes Passes 1 to
   `adr.github.io`, undated (entries through `2026-03-10`), read `2026-12-22`,
   method: `real browser: headless Google Chrome via pinned playwright@1.65.1,
   isolated profile`.
-- S16: Joel Parker Henderson and contributors, [Architecture decision record][s16],
-  GitHub `architecture-decision-record/architecture-decision-record`, commit
+- S16: Joel Parker Henderson and contributors,
+  [Architecture decision record][s16], GitHub
+  `architecture-decision-record/architecture-decision-record`, commit
   `0df435f000456d3919d121975f24f4341bc6d1fd`, undated, read `2026-12-22`,
   method: `real browser: headless Google Chrome via pinned playwright@1.65.1,
   isolated profile`.
@@ -343,21 +347,21 @@ with `VERDICT: needs-author` solely when pervasive ambiguity makes Passes 1 to
 - S19: Pete Resnick, [RFC 7282: On Consensus and Humming in the IETF][s19],
   IETF, published `2014-06`, read `2026-12-22`, method: `real browser: headless
   Google Chrome via pinned playwright@1.65.1, isolated profile`.
-- S20: Scott O. Bradner, [RFC 2026: The Internet Standards Process -- Revision 3][s20],
-  IETF (`BCP 9`), published `1996-10`, read `2026-12-22`, method: `real
-  browser: headless Google Chrome via pinned playwright@1.65.1, isolated
-  profile`.
+- S20: Scott O. Bradner,
+  [RFC 2026: The Internet Standards Process -- Revision 3][s20], IETF (`BCP 9`),
+  published `1996-10`, read `2026-12-22`, method: `real browser: headless Google
+  Chrome via pinned playwright@1.65.1, isolated profile`.
 - S21: `rfcs/0000-rfc-process.md`, `rfcs/0005-agent-harness.md`,
   `rfcs/0015-agentic-development.md`, `rfcs/0016-change-delivery-lifecycle.md`,
   `rfcs/0021-developer-experience-and-releases.md` and
   `rfcs/0038-tdd-and-verification.md` at `40d1fcf7`.
 - S22: `docs/decisions.md` and `docs/design-principles.md` at `40d1fcf7`, plus
   commander session 8326 rulings `D8326-016` and `D8326-017`.
-- S23: `agents/prompts/doc-reviewer.md`, `agents/prompts/compliance-verifier.md`,
-  `agents/prompts/code-reviewer.md`, `agents/prompts/rfc-writer.md`,
-  `agents/prompts/hook-writer.md`, `tools/agent-sync/src/sync.ts`,
-  `tools/ci/src/pr-body.ts` and `tools/md-lint/src/pr-review-check.ts` at
-  `40d1fcf7`.
+- S23: `agents/prompts/doc-reviewer.md`,
+  `agents/prompts/compliance-verifier.md`, `agents/prompts/code-reviewer.md`,
+  `agents/prompts/rfc-writer.md`, `agents/prompts/hook-writer.md`,
+  `tools/agent-sync/src/sync.ts`, `tools/ci/src/pr-body.ts` and
+  `tools/md-lint/src/pr-review-check.ts` at `40d1fcf7`.
 
 [std]: ../../rfcs/0021-developer-experience-and-releases.md#sources-standard
 [s1]: https://sph.sh/en/posts/writing-effective-rfcs-principal-engineer-guide/

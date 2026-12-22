@@ -334,7 +334,7 @@ cover the narrower [RFC-0008 contract][scripts].
 | REQ-GOV-008 to 010 | From two decisions reach a shared file through different features. Trace back to both. Create a test, amend a specification and conditionally delete an obsolete binding. Keep planned deletion and executed proof distinct. |
 | REQ-GOV-011 and 012 | Generate valid graphs, then remove an endpoint, surviving clause, action or owner, create a cycle or conflict, or drop a split branch. Reject each mutation with recovery instructions. Reject a feature still citing REQ-HRN-282 after REQ-HRN-080 replaced it. |
 | REQ-GOV-013 to 015 | Generate chains, splits and convergence in shuffled order and compare both directions with an independent oracle. Run the CLI on valid, missing, stale and inaccessible output. Check bytes, exits, diagnostics and preservation of prior output. |
-| REQ-GOV-016 to 020 | Run `tools/ci/test/rfc-review-body.test.ts`, `tools/md-lint/test/rfc-review-check.test.ts` and `tools/agent-sync/test/rfc-reviewer-sync.test.ts`, plus behavioral `rfc-reviewer` pressure trials over a flawed synthetic RFC confirming Pass 0 + Passes 1–5 coverage, taxonomy precision, Disposition Ledger audit and CI rejection of missing, malformed, non-passing or improperly exempted `## RFC review` blocks. |
+| REQ-GOV-016 to 020 | Track under F-GOV-002 (`REQ-GOV-016` to `019`) and F-HRN-179 (`REQ-GOV-020`). Run `tools/ci/test/rfc-review-body.test.ts`, `tools/md-lint/test/rfc-review-check.test.ts` and `tools/agent-sync/test/rfc-reviewer-sync.test.ts`, plus behavioral `rfc-reviewer` pressure trials over a flawed synthetic RFC confirming Pass 0 + Passes 1–5 coverage, taxonomy precision, Disposition Ledger audit and CI rejection of missing, malformed, non-passing or improperly exempted `## RFC review` blocks. |
 
 ## Unresolved questions
 
@@ -370,5 +370,6 @@ cover the narrower [RFC-0008 contract][scripts].
 - S4: `docs/research/65ce-16-shipped-broken-harness.md` at `c53166dc`, E2.
 - S5: `rfcs/0021-developer-experience-and-releases.md` at `c53166dc`,
   Sources standard.
-- S6: `docs/research/8326-21-rfc-reviewer.md` at `HEAD` (v1.0, 2026-12-22),
-  synthesizing twenty real-browser RFC/ADR/IETF/AWS sources and `D8326-016`.
+- S6: `docs/research/8326-21-rfc-reviewer.md` at `fc164cd8` (v1.0, 2026-12-22,
+  added in this PR), synthesizing twenty real-browser RFC/ADR/IETF/AWS sources
+  and `D8326-016`.

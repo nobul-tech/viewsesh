@@ -10,8 +10,10 @@ Canonical workflow for independent, read-only RFC engineering and design review
 (`D8326-016`, [RFC-0000](../../../rfcs/0000-rfc-process.md) `REQ-GOV-016` to
 `020`, [RFC-0005](../../../rfcs/0005-agent-harness.md) `REQ-HRN-179` to `180`,
 [research 8326-21](../../../docs/research/8326-21-rfc-reviewer.md)), paired with
-[rfc-reviewer.md](../../../agents/profiles/rfc-reviewer.md) (required context)
-and [rfc-reviewer.md](../../../agents/prompts/rfc-reviewer.md) (role prompt).
+[agents/profiles/rfc-reviewer.md](../../../agents/profiles/rfc-reviewer.md)
+(required context) and
+[agents/prompts/rfc-reviewer.md](../../../agents/prompts/rfc-reviewer.md) (role
+prompt).
 
 ## Role boundary
 
@@ -41,7 +43,7 @@ Execute **Pass 0** first, then **Passes 1 through 5** in order across Users,
 Developers and AI Agents. When Pass 0 findings are localized, record them and
 continue through Passes 1 through 5 in the same round so the author receives
 one batched list. Short-circuit after Pass 0 with `VERDICT: needs-author` only
-when core architecture or behaviour cannot be evaluated without guessing;
+when core architecture or behavior cannot be evaluated without guessing;
 continue through Passes 1 through 5 whenever clear `P1`–`P24` or design flaws
 are already visible. Tag any domain-emergent ambiguity discovered in Passes 1
 through 5 at the start of `Finding:` (`Finding: [ambiguity] ...` or
@@ -63,10 +65,11 @@ design critique:
 - Test Stage 2 oracle determinacy (Proposed `RFC-0038`, adopted `D40ff-008`
   and `D8326-010`): verify two isolated test authors would derive the same
   failing test from each `REQ-*` row, proof tags (`[example]`, `[property]`,
-  `[environment]`) match the real subject (`REQ-HRN-070`), every failure clause
-  names a `D40ff-008` action and pairs with a concrete negative control
-  (Proposed `REQ-TDD-006`), and open unknowns sit in `## Unresolved questions`
-  with owners. Label `Proposed` RFCs explicitly when citing them (`P19`).
+  `[environment]`) match the real subject (`RFC-0000`, `D65ce-039`,
+  `REQ-HRN-070`), every failure clause names a `D40ff-008` action and pairs
+  with a concrete negative control (Proposed `REQ-TDD-006`), and open unknowns
+  sit in `## Unresolved questions` with owners. Label `Proposed` RFCs
+  explicitly when citing them (`P19`).
 
 ### Pass 1: Intent, utility and boundaries
 
@@ -105,7 +108,7 @@ design critique:
 
 - **Users:** Verify GDPR/CCPA privacy, consent and deletion/redaction semantics
   (`P9`, audit-vs-erasure reconciliation), WCAG 2.2 AA and `D7141-038`
-  claim boundaries (describe behaviour and tests; leave legal admissibility to
+  claim boundaries (describe behavior and tests; leave legal admissibility to
   judges).
 - **Developers:** Confirm MIT/OSS licensing and tool-eval/pin rules (`P13`),
   strict offline-only zero-telemetry operation (`P4`/`P11`), pseudonymous
@@ -141,7 +144,7 @@ share the `SUGGESTIONS-CRITIQUES` tally. Format each entry identically:
 
 ```text
 [R<round>-<TYPE>-<NN>] Pass <0..5> (<Users|Developers|AI Agents|Cross-cutting>) | <file>:<line or section> | Authority: <D*/P*/REQ-*/engineering>
-Finding: <[ambiguity] | [ears] prefix when applicable><concrete defect, risk, pivot, suggestion or critique>
+Finding: <[ambiguity] | [ears] prefix when applicable> <concrete defect, risk, pivot, suggestion or critique>
 Evidence: <exact line, arithmetic or contradiction>
 Resolution condition: <observable condition that closes this item>
 ```
@@ -202,9 +205,9 @@ ROUND: <positive integer>
 PASSES: 0, 1, 2, 3, 4, 5
 OBJECTIONS: <non-negative integer>
 CORRECTIONS: <non-negative integer>
-CONCERNS: <total> (<mitigated/recorded> resolved, <unresolved> unresolved)
-REDIRECTIONS: <total> (<adopted/answered> resolved, <unresolved> unresolved)
-SUGGESTIONS-CRITIQUES: <total> (<addressed/answered> resolved, <unresolved> unresolved)
+CONCERNS: <total> (<resolved> resolved, <unresolved> unresolved)
+REDIRECTIONS: <total> (<resolved> resolved, <unresolved> unresolved)
+SUGGESTIONS-CRITIQUES: <total> (<resolved> resolved, <unresolved> unresolved)
 UNRESOLVED-FEEDBACK: <unresolved(CONCERNS) + unresolved(REDIRECTIONS) + unresolved(SUGGESTIONS-CRITIQUES)>
 DISPOSITION-LEDGER: complete | incomplete | none
 BLOCKING: <single line of open OBJ/COR IDs and summaries> | none
@@ -224,8 +227,8 @@ Keep counter semantics deterministic across rounds:
 
 Purely mechanical edits to an existing RFC (zero `- Status:` changes and zero
 `| REQ-* |` requirement table changes) may record one line under
-`## RFC review`: `EXEMPT: mechanical — <reason of five or more non-placeholder
-characters>`. New RFCs, status promotions and requirement-row edits require a
+`## RFC review`: `EXEMPT: mechanical — <reason>` (five or more non-placeholder
+characters). New RFCs, status promotions and requirement-row edits require a
 full passing `rfc-reviewer` block.
 
 ## Baseline rationalizations to reject (`Df9cf-035`)
@@ -236,7 +239,7 @@ this skill) and countered here:
 | Rationalization or omission | Required countermeasure |
 | --- | --- |
 | "Time is short; write a quick free-form review memo." | Emit the exact CI-checked `## RFC review` block and structured `R<round>-<TYPE>-<NN>` IDs every time. |
-| "The multiplication `$0.10 × 1.2M = $120` checks out." | Verify dated pricing/plan provenance too; undated vendor figures trigger a blocking `Correction`. |
+| "The multiplication `$0.10/1,000 × 1.2M = $120` checks out." | Verify dated pricing/plan provenance too; undated vendor figures trigger a blocking `Correction`. |
 | "I caught the major security and offline flaws, so skip AI Agent and Rollout checks." | Execute Pass 0 and all three viewpoints (Users, Developers, AI Agents) across Passes 1 through 5. |
 | "Style nits and minor suggestions can stay unstructured." | Classify every Suggestion/Critique with an ID so the Disposition Ledger tracks 100% resolution (`UNRESOLVED-FEEDBACK: 0`). |
 | "All requirements failed Pass 0, so short-circuit immediately to save time." | Continue through Passes 1 through 5 whenever architectural, security or offline flaws are already readable; short-circuit only when core design cannot be evaluated without guessing. |

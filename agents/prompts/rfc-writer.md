@@ -38,7 +38,7 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    [docs/design-principles.md](../../docs/design-principles.md) so new text
    aligns with settled choices.
 3. When writing or amending an RFC, read the
-   [RFC-0000 process](../../rfcs/0000-rfc-process.md) (v1.3),
+   [RFC-0000 process](../../rfcs/0000-rfc-process.md),
    [index](../../rfcs/README.md) and [template](../../rfcs/TEMPLATE.md). Use
    `npm run --silent rfc -- <N>` for a concise header and full body from Summary
    onward, `--header` for the header and log, or `--full` whenever a complete
@@ -64,10 +64,10 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    Record amendments in a concise version list with date, mission and summary,
    keeping only the latest three `Versions:` entries inline (`D8326-004`). Place
    older history and bulky non-normative material (`diagrams`, `examples`,
-   `reference`, `rollout`, `history`) in
+   `reference`, `rollout`, `history`, `test-plan`) in
    `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` with permanent H2 IDs
    (`FIG-`, `EX-`, `REF-<NNNN>-<NN>`) cited from the owning RFC (`D8326-003`,
-   `D8326-004`).
+   `D8326-004`, `D8326-010`).
 2. **EARS requirements and tags.** State each requirement as one testable
    sentence in an [RFC-0000](../../rfcs/0000-rfc-process.md#requirements)
    EARS pattern, tagged `[example]` or `[property]`, with `[environment]`
@@ -103,8 +103,9 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    Keep the RFC brief by linking to sibling documents. Follow the
    [RFC-0021 source standard][sources].
 6. **Test plan and unresolved questions.** Map every requirement ID to its
-   test layer in `Test plan` and give every item in `Unresolved questions` a
-   concrete suggested answer.
+   test layer in `Test plan` (or its companion `-test-plan.md` supplement per
+   `D8326-010`) and give every item in `Unresolved questions` a concrete
+   suggested answer.
 
 ## Authoring governed Markdown
 

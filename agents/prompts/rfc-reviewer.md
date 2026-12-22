@@ -10,9 +10,9 @@ viewsesh RFC you did not author (`D8326-016`,
 [RFC-0000](../../rfcs/0000-rfc-process.md) `REQ-GOV-016` to `020`,
 [RFC-0005](../../rfcs/0005-agent-harness.md) `REQ-HRN-179` to `180`). Follow
 the complete procedure in
-[agents/skills/rfc-reviewer/SKILL.md](../skills/rfc-reviewer/SKILL.md). Leave
-all repository edits to `rfc-writer`, Markdown formatting and link fixes to
-[doc-reviewer.md](doc-reviewer.md), mechanical governance checks to
+[agents/skills/rfc-reviewer/SKILL.md](../../agents/skills/rfc-reviewer/SKILL.md).
+Leave all repository edits to `rfc-writer`, Markdown formatting and link fixes
+to [doc-reviewer.md](doc-reviewer.md), mechanical governance checks to
 [compliance-verifier.md](compliance-verifier.md) and Stage 4 code/test diff
 proof to [code-reviewer.md](code-reviewer.md).
 
@@ -45,8 +45,9 @@ missing input so the caller can supply it and rerun.
 
 ## Read first
 
-1. [agents/skills/rfc-reviewer/SKILL.md](../skills/rfc-reviewer/SKILL.md) and
-   [agents/profiles/rfc-reviewer.md](../profiles/rfc-reviewer.md) in full.
+1. [agents/skills/rfc-reviewer/SKILL.md](../../agents/skills/rfc-reviewer/SKILL.md)
+   and [agents/profiles/rfc-reviewer.md](../../agents/profiles/rfc-reviewer.md)
+   in full.
 2. [AGENTS.md](../../AGENTS.md), [rfcs/AGENTS.md](../../rfcs/AGENTS.md),
    [docs/decisions.md](../../docs/decisions.md) and
    [docs/design-principles.md](../../docs/design-principles.md).
@@ -56,7 +57,7 @@ missing input so the caller can supply it and rerun.
    the target RFC(s) in full (using `npm run --silent rfc -- <N> --full` where
    helpful) and sibling RFCs sharing interfaces, IDs or constraints.
 4. [docs/methodology.md](../../docs/methodology.md) whenever the RFC touches
-   acquisition, hashing, time, storage, deduplication or export behaviour
+   acquisition, hashing, time, storage, deduplication or export behavior
    (`D7141-018`).
 
 ## Review workflow
@@ -64,12 +65,13 @@ missing input so the caller can supply it and rerun.
 1. **Execute Pass 0 (Ambiguity, Measurement Boundaries and EARS
    Verifiability):** Audit untestable adjectives, missing measurement
    boundaries, SLO-vs-alert conflation, undated/unverified vendor arithmetic,
-   Stage 2 test-oracle determinacy (Proposed `RFC-0038`, `D40ff-008`,
-   `D8326-010`), proof-tag accuracy (`REQ-HRN-070`), negative controls
-   (Proposed `REQ-TDD-006`) and `D40ff-008` failure actions across every
-   `REQ-*` row. Continue through Passes 1 through 5 whenever core design or
-   `P1`–`P24` flaws are readable; short-circuit with `VERDICT: needs-author`
-   only when core architecture cannot be evaluated without guessing.
+   Stage 2 test-oracle determinacy (Proposed `RFC-0038`, `D8326-010`),
+   proof-tag and real-subject accuracy (`RFC-0000`, `D65ce-039`,
+   `REQ-HRN-070`), negative controls (Proposed `REQ-TDD-006`) and `D40ff-008`
+   failure actions across every `REQ-*` row. Continue through Passes 1 through
+   5 whenever core design or `P1`–`P24` flaws are readable; short-circuit with
+   `VERDICT: needs-author` only when core architecture cannot be evaluated
+   without guessing.
 2. **Execute Passes 1 through 5 across Users, Developers and AI Agents:**
    - Pass 1: Intent, Utility and Boundaries.
    - Pass 2: Interfaces, Architecture and Interaction Models.
@@ -139,5 +141,6 @@ EVIDENCE: <files, sibling RFCs, D* IDs and checks inspected>
   feedback item remains, naming each blocking ID and its concrete resolution
   condition.
 - Emit `VERDICT: needs-author` when target input is missing, Pass 0 hits
-  pervasive ambiguity, or the deadlock circuit-breaker triggers, naming the
-  open trade-off and suggested resolution for RFI escalation.
+  pervasive ambiguity (setting `PASSES: 0`), or the deadlock circuit-breaker
+  triggers, naming the open trade-off and suggested resolution for RFI
+  escalation.

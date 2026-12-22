@@ -334,8 +334,8 @@ home (P17):
 
 | Document | Owns |
 | --- | --- |
-| [RFC-0000](0000-rfc-process.md) | RFC lifecycle, acceptance, amendments, EARS patterns, proof tags and traceability |
-| [RFC-0005](0005-agent-harness.md) | Harness artifacts (`AGENTS.md`, `CLAUDE.md`, `agents/`), area rules, context profiles, hooks, saved prompts (`doc-reviewer`, `code-reviewer`, `compliance-verifier`, `rfc-writer`), `lint:md`, `lint:dupes`, `lint:instructions`, REQ-HRN-016 doc-review CI check |
+| [RFC-0000](0000-rfc-process.md) | RFC lifecycle, acceptance, amendments, EARS patterns, proof tags, traceability and `rfc-reviewer` engineering review (`REQ-GOV-016` to `020`) |
+| [RFC-0005](0005-agent-harness.md) | Harness artifacts (`AGENTS.md`, `CLAUDE.md`, `agents/`), area rules, context profiles, hooks, saved prompts (`doc-reviewer`, `code-reviewer`, `compliance-verifier`, `rfc-writer`, `rfc-reviewer`), `lint:md`, `lint:dupes`, `lint:instructions`, REQ-HRN-016 doc-review CI check and REQ-HRN-179/180 RFC-review sync and gate |
 | [RFC-0007](0007-agent-attestation.md) | Commit and squash trailers (`Assisted-by`, `Agent-Session`, `Agent-Attestation`, `Signed-off-by`), DCO rules, `attest squash-body`, `attest check-commit` and multi-paragraph squash verification |
 | [RFC-0008](0008-repository-build-release.md) | Repository layout, workspaces, toolchain pins, CI workflows (`ci.yml`, `pr.yml`, `platforms.yml`, `merge.yml`, `gates.yml`), `red-first`, `test-integrity`, `features-diff`, `mutation`, `dependency-gate`, rulesets and releases |
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
@@ -453,13 +453,13 @@ and only the code-review verdict is also posted as a comment after opening
 ([RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract)
 REQ-DLV-005 and REQ-DLV-007, D65ce-022).
 
-| PR touches | `doc-reviewer.md` (PR body) | `compliance-verifier.md` (PR body) | `code-reviewer.md` (PR comment) | Design review |
+| PR touches | `doc-reviewer.md` (PR body) | `compliance-verifier.md` (PR body) | `code-reviewer.md` (PR comment) | `rfc-reviewer.md` (PR body) |
 | --- | --- | --- | --- | --- |
-| Product, tool, script or CI code (`packages/`, `apps/`, `tools/`, `.github/`, `scripts/`) | For every changed non-generated `.md` | Required when implementing or changing an RFC requirement (REQ-PRC-009) | Required (full depth on Tier 3) | Optional |
-| Harness artifacts (`agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`) | For every non-generated `.md` | Required (CI-gated by REQ-PRC-026 and REQ-PRC-120) | Required (base copy per RFC-0005 REQ-HRN-053, 068, 267) | Optional |
-| `rfcs/*.md` (new or amended RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Optional, at most two rounds per RFC (REQ-PRC-012) |
-| `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md` | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Optional |
-| Other non-generated `.md` (`docs/`, `README.md`) | Required | When governed by an RFC or decision | Exempt | Optional |
+| Product, tool, script or CI code (`packages/`, `apps/`, `tools/`, `.github/`, `scripts/`) | For every changed non-generated `.md` | Required when implementing or changing an RFC requirement (REQ-PRC-009) | Required (full depth on Tier 3) | Exempt unless an RFC also changed |
+| Harness artifacts (`agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`) | For every non-generated `.md` | Required (CI-gated by REQ-PRC-026 and REQ-PRC-120) | Required (base copy per RFC-0005 REQ-HRN-053, 068, 267) | Exempt unless an RFC also changed |
+| `rfcs/*.md` (new or amended RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Required (CI-gated by RFC-0000 REQ-GOV-016 to 020, RFC-0005 REQ-HRN-180, D8326-016; mechanical exemption only on non-substantive edits to existing RFCs) |
+| `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md` | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Exempt |
+| Other non-generated `.md` (`docs/`, `README.md`) | Required | When governed by an RFC or decision | Exempt | Exempt |
 | Allow-listed bot PR (RFC-0008 REQ-BLD-055) | Exempt for release-tool `CHANGELOG.md` only (REQ-HRN-016) | Exempt | Exempt (covered by green CI, workflow-lint and dependency-gate) | Exempt |
 
 - **RFC authoring (`agents/prompts/rfc-writer.md`, D40ff-010,
@@ -490,11 +490,16 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
   finding in place, leaving none deferred (D7141-049). Generated files
   (`agents:sync`, `trace`, and release-tool `CHANGELOG.md`) are exempt per
   RFC-0005 REQ-HRN-016 and D7141-081.
-- **Design review (REQ-PRC-012, D7141-086):** follow
+- **RFC review (RFC-0000 REQ-GOV-016 to 020, D8326-016; supersedes
+  REQ-PRC-012):** follow
   [RFC-0000's review process](0000-rfc-process.md#writing-and-review).
-  If a blocker remains after round two, the session commander records it
-  in `Unresolved questions` and asks the commander for a ruling with a
-  suggested resolution.
+  Independent `rfc-reviewer` passes loop on new RFCs, `Status:` promotions
+  and substantive amendments until zero `Objections`, zero `Corrections`
+  and zero unresolved feedback remain; on persistent deadlock (same blocker
+  across two consecutive revision rounds, or three rounds without strictly
+  decreasing blockers), `rfc-reviewer` halts with `VERDICT: needs-author`
+  for escalation via `## Unresolved questions` and a session RFI
+  (`D7141-071`).
 - **Merge gate and paths (REQ-PRC-013, REQ-PRC-014):** agents merge by
   squash whenever a merge makes sense once Linux CI (`ci-ok`, `pr-ok`,
   CodeQL), all required independent reviews and any prerequisite PR listed
@@ -922,8 +927,11 @@ Still needed in follow-up pull requests:
 - Allow stacked pull requests targeting feature branches: rejected;
   retaining `main` as the single PR base avoids stranded branches on
   squash merges.
-- Uncapped RFC design-review rounds: rejected (D7141-086); two rounds
-  prevent review churn and force timely escalation to the commander.
+- Uncapped RFC design-review rounds: initially rejected (D7141-086);
+  later superseded in part by D8326-016 and RFC-0000 REQ-GOV-018, which
+  loop until zero Objections and Corrections remain while bounding churn
+  with a deadlock circuit-breaker after two stalled or three non-converging
+  rounds.
 - Copy harness, attestation, CI and evaluation requirements into this RFC:
   rejected (P17); single-source links to RFC-0005, RFC-0007, RFC-0008 and
   RFC-0014 prevent drift and duplicate-sentence failures.
@@ -975,7 +983,7 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 | Unit and CI (`ci:doc-review` in `pr.yml`, aligning with RFC-0005 REQ-HRN-278): non-bot PR touching `rfcs/**`, `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/**`, `.claude/**`, `.cursor/**` or `.agents/**` without a `pass` verdict under `Compliance review` exits non-zero with remediation; PR with `pass` passes; PR touching only other paths or opened by an allow-listed bot passes exempt | REQ-PRC-026 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + integration: code or harness PR triggers independent `code-reviewer.md` comment review (Tier-3 paths checked at full depth and against `docs/methodology.md` where applicable); `fail`/`needs-author` holds merge until fixed and re-reviewed; clean Markdown-only PR outside harness paths skips code review | REQ-PRC-010 |
 | CI (RFC-0005 REQ-HRN-016) + behavioural cases (RFC-0014 REQ-HRN-236): changed non-exempt `.md` files (including any non-exempt bot-edited `.md` file, excluding `agents:sync`/`trace` outputs and release-tool `CHANGELOG.md`; `pin-bump` edits zero `.md` files under D717a-013) require `doc-reviewer.md` verdicts; planted cosmetic defects are fixed in place rather than deferred; clean files pass untouched; `needs-author` triggers resolution and re-review | REQ-PRC-011 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): orchestrator facing a blocking RFC finding after round 2 stops design reviews, logs the issue in `Unresolved questions` and raises a session RFI instead of launching round 3; orchestrator facing a blocking finding after round 1 fixes and may run round 2 | REQ-PRC-012 |
+| Superseded by [RFC-0000](0000-rfc-process.md#test-plan) REQ-GOV-018 (v1.10, D8326-016); see RFC-0000 Test plan for REQ-GOV-016 to 020 verification | REQ-PRC-012 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + CI ruleset check: agent halts merge while any required check is pending/failing, a required verdict is missing/failing or a `Depends on:` entry is open; proceeds when all checks, verdicts and dependencies pass | REQ-PRC-013 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): agent pushing to a PR watches stubbed CI to completion, inspects logs and fixes a planted Linux CI failure (or quarantines/escalates non-code failures) before reporting done; on green CI reports done without extra commits | REQ-PRC-014 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): `compliance-verifier.md` given a new failure-condition decision or EARS requirement (`If ..., then ...`, `shall fail unless`, or budget breach) lacking a triggered action emits `fail` naming the ID and instructing addition of the action; passes when the triggered action is present or on untouched historical rows | REQ-PRC-015 |

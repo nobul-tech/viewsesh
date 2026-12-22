@@ -113,14 +113,14 @@ v1.63 (2026-12-22, M8326-021) adds D8326-016 and 017 (P12, P18) for CI-checked
 
 - **P12 RFC-lite and test-driven.** Commander accepts RFCs or delegates
   compliant acceptance to session commander; CI-checked `rfc-reviewer` loops
-  until zero Objections/Corrections with all Suggestions/Critiques disposed and
-  deadlock escalation (`P19` over 2-round cap). Freeze Accepted
-  IDs (`[environment]`-only addition retains ID). ID -> failing test -> code;
-  split test authoring, code, review across harnesses. Cover hook instructions,
-  data, behavior, OS differences. Confine scanner exceptions to approved edits,
-  preserving test order/review. Pair failures with actions. Target versions on
-  planned work; deadlines for gates/security only. Use
-  [rfc-writer.md](agents/prompts/rfc-writer.md),
+  until zero Objections/Corrections and all feedback (Suggestions, Critiques,
+  Concerns, Redirections) disposed, with deadlock escalation (`P19` over 2-round
+  cap). Freeze Accepted IDs (`[environment]`-only addition retains ID). ID ->
+  failing test -> code; split test authoring, code, review across harnesses.
+  Cover hook instructions, data, behavior, OS differences. Confine scanner
+  exceptions to approved edits, preserving test order/review. Pair failures with
+  actions. Target versions on planned work; deadlines for gates/security only.
+  Use [rfc-writer.md](agents/prompts/rfc-writer.md),
   [rfc-reviewer.md](agents/prompts/rfc-reviewer.md) and
   [compliance-verifier.md](agents/prompts/compliance-verifier.md) on governed
   changes. Move bulky non-normative RFC supplements, `## Test plan` tables and
@@ -261,10 +261,10 @@ v1.63 (2026-12-22, M8326-021) adds D8326-016 and 017 (P12, P18) for CI-checked
   Df9cf-004, Df9cf-041, D8326-004, D8326-007, D8326-013).
 - **P18 Agents merge, review and attest.** Coordinate overlaps; record verdicts
   in PR body pre-open (incl. CI-checked `## RFC review`; pause in Draft PR with
-  decisions menu when directed). Require independent qualification + native execution
-  evidence for harness/hook/workflow changes. Verify dependencies separately.
-  Run `npm run pr:preflight` with title on create (RFC-0016 plans hook; edits
-  may omit unchanged title). Back claims to commander with evidence.
+  decisions menu when directed). Require independent qualification + native
+  execution evidence for harness/hook/workflow changes. Verify dependencies
+  separately. Run `npm run pr:preflight` with title on create (RFC-0016 plans
+  hook; edits may omit unchanged title). Back claims to commander with evidence.
   Squash-merge to one attested `main` commit after passing independent verdict,
   green CI, resolved prerequisites. `attest check-commit` checks trailers
   anywhere in `COMMIT_MESSAGES`, rejecting blank/title-only bodies (RFC-0007

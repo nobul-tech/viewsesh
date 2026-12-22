@@ -32,11 +32,12 @@ RFC, `Status:` promotion or substantive RFC amendment (`D8326-016`,
   `rfcs/README.md`, `docs/decisions.md`, `docs/engineering/rfc-summary.md`,
   `{brief}` and any companion `-test-plan.md` or supplement files touched by
   the change.
-- **Search on demand:** Inspect linked or overlapping sibling RFCs via
-  `{named}` and `npm run rfc` (`D8326-005`), read `docs/methodology.md` when
-  the RFC touches ingest, hashing, storage, time, deduplication or exports
-  (`D7141-018`), and verify cited notes in `docs/research/README.md` or
-  `docs/engineering/research-summary.md`.
+- **Search on demand:** Check section order against `rfcs/TEMPLATE.md`, inspect
+  linked or overlapping sibling RFCs and `docs/engineering/rfcs/` supplements
+  via `{named}` and `npm run rfc` (`D8326-004`, `D8326-005`), read
+  `docs/methodology.md` when the RFC touches ingest, hashing, storage, time,
+  deduplication or exports (`D7141-018`), and verify cited notes in
+  `docs/research/README.md` or `docs/engineering/research-summary.md`.
 - **Verification and planning (`REQ-HRN-173`, `P8`, `P22`):** Select all
   governing sources before measuring `{rfc}` and `{brief}` against the
   600,000-character budget in `docs/engineering/context-profiles.md`
