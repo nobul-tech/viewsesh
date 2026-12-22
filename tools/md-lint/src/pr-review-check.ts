@@ -35,10 +35,16 @@ const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.m
 const RFC_SPEC_PATH_RE = /^rfcs\/\d{4}-[^/]+\.md$/;
 const RFC_STATUS_LINE_RE = /^-\s*Status:\s*/i;
 const RFC_REQ_ROW_RE = /^\|\s*`?REQ-[A-Z]+-\d{3,}`?\s*\|/;
+const RFC_REVIEWER_CANONICAL_SOURCES: readonly string[] = [
+  'agents/prompts/rfc-reviewer.md',
+  'agents/profiles/rfc-reviewer.md',
+  'agents/skills/rfc-reviewer/SKILL.md',
+];
+const RFC0005_REQ_HRN_179_RE = /\|\s*REQ-HRN-179\s*\|/;
 
 export type { ComplianceVerdict, DocVerdict, RfcReviewBlock, RfcReviewExemption, RfcReviewVerdict };
 export type PrReviewMode = 'all' | 'doc-only' | 'compliance-only' | 'rfc-only';
-export type RfcDiffKind = 'added' | 'status-changed' | 'req-changed' | 'other-modified';
+export type RfcDiffKind = 'added' | 'deleted' | 'status-changed' | 'req-changed' | 'other-modified';
 export type RfcDiff = { file: string; kind: RfcDiffKind };
 
 export type ComplianceVerdictBlock = ComplianceBlock;
@@ -54,6 +60,8 @@ export type PrComplianceReviewResult = {
 };
 export type PrRfcReviewInput = PrDocReviewInput & {
   rfcDiffs?: readonly RfcDiff[];
+  requireDiffForExemption?: boolean;
+  rfcEnrolled?: boolean;
 };
 export type PrRfcReviewFinding = { triggerFiles: string[]; reason: string; action: string };
 export type PrRfcReviewResult = {
@@ -158,11 +166,26 @@ export function isRfcSpecPath(relPath: string): boolean {
 }
 
 function isRfcReviewEnrolled(root: string): boolean {
-  return fs.existsSync(path.join(root, 'agents', 'prompts', 'rfc-reviewer.md'));
+  if (RFC_REVIEWER_CANONICAL_SOURCES.some((rel) => fs.existsSync(path.join(root, ...rel.split('/'))))) return true;
+  const rfc0005 = path.join(root, 'rfcs', '0005-agent-harness.md');
+  return fs.existsSync(rfc0005) && RFC0005_REQ_HRN_179_RE.test(fs.readFileSync(rfc0005, 'utf8'));
+}
+
+function isBaseCommitRfcEnrolled(root: string, range: string): boolean {
+  const sep = range.includes('...') ? '...' : range.includes('..') ? '..' : undefined;
+  const baseRef = sep === undefined ? undefined : range.slice(0, range.indexOf(sep)).trim();
+  if (!baseRef) return false;
+  for (const rel of RFC_REVIEWER_CANONICAL_SOURCES) {
+    const probe = spawnSync('git', ['-C', root, 'cat-file', '-e', `${baseRef}:${rel}`], { encoding: 'utf8' });
+    if (probe.status === 0) return true;
+  }
+  const rfcShow = spawnSync('git', ['-C', root, 'show', `${baseRef}:rfcs/0005-agent-harness.md`], { encoding: 'utf8', maxBuffer: 1 << 24 });
+  return rfcShow.status === 0 && RFC0005_REQ_HRN_179_RE.test(rfcShow.stdout ?? '');
 }
 
 function rfcDiffKindLabel(kind: RfcDiffKind): string {
   if (kind === 'added') return 'added new RFC';
+  if (kind === 'deleted') return 'deleted RFC';
   if (kind === 'status-changed') return 'changed - Status: line';
   if (kind === 'req-changed') return 'modified requirement row (| REQ-* |)';
   return 'modified';
@@ -171,7 +194,8 @@ function rfcDiffKindLabel(kind: RfcDiffKind): string {
 /** Verifies RFC-touching PRs carry a passing `rfc-reviewer.md` verdict block or valid mechanical exemption (REQ-GOV-020, REQ-HRN-180). */
 export function checkPrRfcReview(input: PrRfcReviewInput): PrRfcReviewResult {
   const exemptBot = findBotAuthor(input.root ?? REPO_ROOT, input.prAuthorLogin, input.botAuthorsPath) !== undefined;
-  const triggerFiles = [...new Set(input.changedFiles.map(toPosix).filter(isRfcSpecPath))].sort();
+  const candidatePaths = [...input.changedFiles, ...(input.rfcDiffs?.map((d) => d.file) ?? [])];
+  const triggerFiles = [...new Set(candidatePaths.map(toPosix).filter(isRfcSpecPath))].sort();
   const rejected: string[] = [];
   const verdicts = rfcReviewBlocks(input.prBody, rejected);
   const exemptions = rfcReviewExemptions(input.prBody, rejected);
@@ -200,17 +224,26 @@ export function checkPrRfcReview(input: PrRfcReviewInput): PrRfcReviewResult {
   } else if (verdicts.some((v) => v.verdict === 'pass')) {
     // Passing zero-blocker verdict block with zero non-passing blocks satisfies REQ-GOV-020.
   } else if (exemptions.length > 0) {
-    const triggerSet = new Set(triggerFiles);
-    const disallowed = (input.rfcDiffs ?? [])
-      .map((d) => ({ file: toPosix(d.file), kind: d.kind }))
-      .filter((d) => triggerSet.has(d.file) && d.kind !== 'other-modified');
-    if (disallowed.length > 0) {
+    if (input.requireDiffForExemption === true && input.rfcDiffs === undefined) {
       findings.push({
         triggerFiles,
-        reason: `PR claims EXEMPT: mechanical under ## RFC review, but substantive RFC change(s) disallow mechanical exemption: ${disallowed.map((d) => `${d.file} (${rfcDiffKindLabel(d.kind)})`).join(', ')}`,
+        reason: `PR claims EXEMPT: mechanical under ## RFC review for ${triggerFiles.join(', ')}, but diff metadata is unavailable without --range`,
         action:
-          'Run agents/prompts/rfc-reviewer.md independently until zero Objections, Corrections and unresolved feedback remain, and replace EXEMPT: mechanical under ## RFC review with a passing VERDICT: pass block.',
+          'Re-run with --range <base>...<head> so git diff classification verifies zero added, deleted, - Status: or | REQ-* | changes, or record a passing VERDICT: pass block from agents/prompts/rfc-reviewer.md.',
       });
+    } else {
+      const triggerSet = new Set(triggerFiles);
+      const disallowed = (input.rfcDiffs ?? [])
+        .map((d) => ({ file: toPosix(d.file), kind: d.kind }))
+        .filter((d) => triggerSet.has(d.file) && d.kind !== 'other-modified');
+      if (disallowed.length > 0) {
+        findings.push({
+          triggerFiles,
+          reason: `PR claims EXEMPT: mechanical under ## RFC review, but substantive RFC change(s) disallow mechanical exemption: ${disallowed.map((d) => `${d.file} (${rfcDiffKindLabel(d.kind)})`).join(', ')}`,
+          action:
+            'Run agents/prompts/rfc-reviewer.md independently until zero Objections, Corrections and unresolved feedback remain, and replace EXEMPT: mechanical under ## RFC review with a passing VERDICT: pass block.',
+        });
+      }
     }
   } else {
     const near = rfcReviewNearMatch(input.prBody);
@@ -330,7 +363,7 @@ export function checkPrReviews(input: PrRfcReviewInput & { mode?: PrReviewMode; 
   const doc = mode === 'compliance-only' || mode === 'rfc-only' ? undefined : checkPrDocReviews(input);
   const changedFiles = [...input.changedFiles, ...(input.removedCodexFiles ?? [])];
   const compliance = mode === 'doc-only' || mode === 'rfc-only' ? undefined : checkPrComplianceReview({ ...input, changedFiles });
-  const runRfc = mode === 'rfc-only' || (mode === 'all' && isRfcReviewEnrolled(input.root ?? REPO_ROOT));
+  const runRfc = mode === 'rfc-only' || (mode === 'all' && (input.rfcEnrolled === true || isRfcReviewEnrolled(input.root ?? REPO_ROOT)));
   const rfc = runRfc ? checkPrRfcReview(input) : undefined;
   return {
     ok: (doc?.ok ?? true) && (compliance?.ok ?? true) && (rfc?.ok ?? true),
@@ -420,11 +453,14 @@ function changedFilesFromGitRange(root: string, range: string) {
         const kind: RfcDiffKind = status === 'A' ? 'added' : classifyModifiedRfcDiff(root, range, file);
         rfcDiffs.push({ file: toPosix(file), kind });
       }
+    } else if (status === 'D' && isRfcSpecPath(file)) {
+      rfcDiffs.push({ file: toPosix(file), kind: 'deleted' });
     } else if (file.startsWith('.codex/')) {
       removedCodexFiles.push(file);
     }
   }
-  return { changedFiles, removedCodexFiles, rfcDiffs };
+  const baseEnrolled = isBaseCommitRfcEnrolled(root, range);
+  return { changedFiles, removedCodexFiles, rfcDiffs, baseEnrolled };
 }
 
 const USAGE = `Usage: node tools/md-lint/src/pr-review-check.ts [options]
@@ -599,6 +635,8 @@ function main(args: string[]): number {
     changedFiles: [...parsed.files, ...(range?.changedFiles ?? [])],
     removedCodexFiles: range?.removedCodexFiles,
     rfcDiffs: range?.rfcDiffs,
+    requireDiffForExemption: parsed.range === undefined,
+    rfcEnrolled: range?.baseEnrolled === true ? true : undefined,
     prBody,
     prAuthorLogin,
     botAuthorsPath: parsed.botAuthorsPath,

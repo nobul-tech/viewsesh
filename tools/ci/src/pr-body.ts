@@ -592,21 +592,21 @@ export function rfcReviewBlocks(body: string, rejected: string[] = []): RfcRevie
       const m = RFC_OBJECTIONS_RE.exec(line);
       const n = m === null ? Number.NaN : Number(m[1]);
       if (!Number.isSafeInteger(n) || n < 0) addInvalid('invalid OBJECTIONS count');
-      else block.objections = n;
+      else block.objections = Math.max(block.objections ?? 0, n);
       continue;
     }
     if (RFC_CORRECTIONS_PREFIX_RE.test(line)) {
       const m = RFC_CORRECTIONS_RE.exec(line);
       const n = m === null ? Number.NaN : Number(m[1]);
       if (!Number.isSafeInteger(n) || n < 0) addInvalid('invalid CORRECTIONS count');
-      else block.corrections = n;
+      else block.corrections = Math.max(block.corrections ?? 0, n);
       continue;
     }
     if (RFC_UNRESOLVED_PREFIX_RE.test(line)) {
       const m = RFC_UNRESOLVED_RE.exec(line);
       const n = m === null ? Number.NaN : Number(m[1]);
       if (!Number.isSafeInteger(n) || n < 0) addInvalid('invalid UNRESOLVED-FEEDBACK count');
-      else block.unresolvedFeedback = n;
+      else block.unresolvedFeedback = Math.max(block.unresolvedFeedback ?? 0, n);
     }
   }
   flush();
