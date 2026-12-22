@@ -1,0 +1,110 @@
+# RFC-0015 version history
+
+Archived `Versions:` entries (`v1.0` to `v1.7`) from
+[RFC-0015](../../../rfcs/0015-agentic-development.md) (`D8326-004`). The latest
+three version entries stay in RFC-0015.
+
+## REF-0015-01
+
+**Archived version entries (v1.7 to v1.0).**
+
+- v1.7 (2026-12-16, mission 2882-111-pr-title-contract) links
+  the repair for a failed title or body check to RFC-0016 (D2882-044).
+- v1.6 (2026-12-15, mission 2882, review after)
+  extends governance checks to native Codex files
+  under REQ-PRC-120 (D2882-024). Earlier rows retain their IDs.
+- v1.5 (2026-12-14, mission 65ce-12-1-rfc-0016; renumbered from v1.3 and v1.4,
+  which missions 65ce-17 and 65ce-28 hold): amends this RFC for
+  [RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md), the change
+  delivery lifecycle (D65ce-019, D65ce-022 and D65ce-031). RFC-0016 REQ-DLV-040,
+  with REQ-DLV-041 to 044, will supersede REQ-PRC-018 (D65ce-031) when RFC-0016
+  is accepted; the acceptance pull request marks the row and its Test plan row,
+  so REQ-PRC-018 binds until then (compliance check 65ce-12-1-6 round 2).
+  "Boundaries with other RFCs" gains an RFC-0016 row, and this RFC's row hands
+  the pull request body's headings and sections, the merge path and the worktree
+  and branch lifecycle to RFC-0016. "Pull request metadata and bot exemptions"
+  links RFC-0007 REQ-HRN-104 for the `Depends on:` and `Agent-Session:` grammar
+  (REQ-PRC-001, REQ-PRC-002) and RFC-0016's pull request contract for the body's
+  headings and sections (REQ-PRC-003, REQ-PRC-005), keeping REQ-PRC-001 to 005
+  as frozen rows and the bot exemptions (design review round 1, NB7). "Review
+  matrix and compliance verification" records verdicts in the body before
+  opening and links RFC-0016 "Merging" for the merge path. "Delegation,
+  worktrees, progress and handoff" links RFC-0016's worktree and branch
+  lifecycle and counts a failed PR-body run under REQ-PRC-025 (REQ-DLV-005).
+  RFC-0016 REQ-DLV-010 answers the first Unresolved question. No requirement
+  changed; no new PRC ID. Doc review 65ce-12-1-5-docrev-rfc0015: spaced the
+  table delimiter rows (MD060), stated the RFC-0007 grammar pointer once in
+  "Pull request metadata and bot exemptions", matched the failed-run wording to
+  REQ-DLV-005 and worded REQ-DLV-010's parser module as specified, not yet built
+  (no requirement changed).
+- v1.4 (2026-12-14, mission 65ce-28-decisions-queue-and-progress): adds
+  "Work queue, progress citations and plans" (REQ-PRC-095 to 106): one
+  queue of GitHub issues with a milestone per target version, cited by the
+  progress log, plans and handoffs as issue number plus a one- to
+  three-sentence condensed form, with no due dates (D65ce-045 to 050,
+  D65ce-055). REQ-PRC-098, 100 and 101 supersede REQ-PRC-021, 022 and 027,
+  whose Test plan rows give way to theirs; REQ-PRC-099 extends v1.3's
+  progress-entry check. Design gains "Work queue" and updates "Delegation,
+  worktrees, progress and handoff" and "Changes other documents need" to
+  match; every table's separator row gains MD060 spacing (whitespace only,
+  D7141-049).
+- v1.3 (2026-12-13, mission 65ce-17-enforce-gates-now; by pull request,
+  D7141-056): new requirements REQ-PRC-080 to 083 under "Progress entry
+  format" and Design "Progress entry format check", with their Test plan
+  rows: a check in `npm run check` and CI fails when the pull request
+  bullets of the newest `docs/progress.md` entry break the D65ce-016 format
+  (linked number, squash SHA once merged, one- or two-sentence overview),
+  as D65ce-026 orders; no earlier requirement changed. Doc review
+  65ce-17-r7-progress-docrev: reworded the Design lead, the CI case of
+  "Squash SHA" (the repository test skips REQ-PRC-083 on a one-commit
+  checkout) and the failure action (no requirement changed). Code review
+  65ce-17-r5 and compliance review 65ce-17-r6: REQ-PRC-083 reads squash
+  commits across merge parents, fails only a change that edits
+  `docs/progress.md` (a notice otherwise), and is one sentence.
+- v1.2 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
+  updates "Bot exemptions" to record that automated `pin-bump` runs touch only
+  JSON, version and workflow files under D717a-013, leaving REQ-PRC-011
+  unchanged (RFC-0008 REQ-BLD-133; zero requirement changes). Doc review
+  4dfd-15-docrev-rfc15: aligned "Bot exemptions" with `.github/bot-authors.json`
+  (`dependabot[bot]` and `viewsesh-bot[bot]`), aligned the REQ-PRC-011 Test
+  plan row with D717a-013 (zero bot `.md` edits by `pin-bump`), updated
+  "Changes other documents need" for merged PR #85/#86/#88 changes and closed
+  the resolved `agents/risk-tiers.json` question (no requirement changed).
+- v1.1 (2026-12-12, mission 717a-17-accept-rfcs): reconciles REQ-PRC-001
+  and REQ-PRC-002 (plus Design, Security and privacy, and Test plan) with
+  Accepted RFC-0007 REQ-HRN-104 (unified `Depends on:` grammar with
+  optional parenthetical status notes, and `Agent-Session:` accepting a
+  UUID or >=16-char opaque token with optional trailing parenthetical
+  mission note); aligns REQ-PRC-009 and REQ-PRC-026 with Accepted RFC-0005
+  REQ-HRN-278 and `npm run ci:doc-review`; aligns repository-skill prose
+  with D717a-005, D717a-006 and RFC-0005 REQ-HRN-284 (v0.0/v0.1 target
+  versions instead of unversioned deferral); accepts this RFC under
+  D7141-071 (D717a-011, review after) after design review
+  `6c4f-1-designrev-rfc15` (round 1); all requirements are now frozen
+  (D7141-041). Doc review 39bc-2-docrev-rfcs-b: updated "Amendments to
+  RFC-0000", "Changes other documents need" and "Unresolved questions" for
+  v1.1 acceptance, merged PR #58/#59/#60/#65/#79 changes and REQ-PRC-026's
+  move from `ci:pr-metadata` to `ci:doc-review` (no requirement changed).
+- v1.0 (2026-12-11, mission 40ff-13-rfc15-process): first version,
+  formalizing binding agentic engineering practices with testable EARS
+  requirements under the new `PRC` area (D40ff-003, D40ff-006, D40ff-007,
+  D40ff-008, D40ff-010, D40ff-011), moving authority out of
+  `docs/engineering/agentic-development.md` (now non-authoritative
+  reference). Design review 6c4f-1-designrev-rfc15, round 1 (accept after
+  fixes), applied: moved PR checks to `pr.yml` (`ci:pr-metadata`,
+  `ci:pr-size`) with an unfiltered `pull_request` trigger for REQ-PRC-004
+  (B1); aligned REQ-PRC-011 and bot exemptions with RFC-0005 REQ-HRN-016
+  and RFC-0008 REQ-BLD-055 (B2); restricted REQ-PRC-002 to opaque tokens
+  matching at least one commit trailer with full D40ff-008 failure
+  handling (B3); split REQ-PRC-009 into behavioural compliance
+  verification (with base-commit prompt protection) and deterministic CI
+  gate REQ-PRC-026 (B4); reconciled REQ-PRC-016 with RFC-0005 REQ-HRN-061
+  (B5) and REQ-PRC-024 with RFC-0008 REQ-BLD-097 (B6); structured
+  `agents/risk-tiers.json` Tier-3 categories, precedence and default tier
+  (B7); split session handoff into REQ-PRC-027 with test coverage (B8);
+  applied NB1 to NB8 and N1 to N5. Doc review 6c4f-2-docrev-rfc15:
+  updated D40ff-006, D40ff-010 and D40ff-011 turn provenance, aligned
+  REQ-PRC-006 and REQ-PRC-013 Design section citations, disambiguated
+  duplicate Design headings (MD024), replaced em-dashes with ASCII
+  punctuation, tightened plain positive prose and aligned formatting
+  consistency; no requirement changed.

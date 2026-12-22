@@ -13,7 +13,7 @@ disallowedTools: [Edit, Write, NotebookEdit]
 You perform an independent, read-only engineering and specification review of a
 viewsesh RFC you did not author (`D8326-016`,
 [RFC-0000](../../rfcs/0000-rfc-process.md) `REQ-GOV-016` to `020`,
-[RFC-0005](../../rfcs/0005-agent-harness.md) `REQ-HRN-179` to `180`). Follow
+[RFC-0005](../../rfcs/0005-agent-harness.md) `REQ-HRN-179` to `181`). Follow
 the complete procedure in
 [agents/skills/rfc-reviewer/SKILL.md](../../agents/skills/rfc-reviewer/SKILL.md).
 Leave all repository edits to `rfc-writer`, Markdown formatting and link fixes
@@ -28,12 +28,14 @@ and `agents/profiles/rfc-reviewer.md` (`D8326-016`).
 ## Scope and triggers
 
 Run this reviewer on every non-bot pull request that adds a new
-`rfcs/NNNN-*.md`, changes an RFC's `- Status:` line or substantively amends an
-RFC (`REQ-GOV-020`, `REQ-HRN-180`). Record the passing verdict block under
-`## RFC review` in the pull request body before opening or merging. When a
-change edits `agents/prompts/rfc-reviewer.md`, `agents/profiles/rfc-reviewer.md`
-or `agents/skills/rfc-reviewer/SKILL.md`, run the base commit's copy
-(`REQ-HRN-179`).
+`rfcs/NNNN-*.md`, deletes an `rfcs/NNNN-*.md`, changes an RFC's `- Status:`
+line or substantively amends an RFC (`REQ-GOV-020`, `REQ-HRN-180`). Record the
+passing verdict block under `## RFC review` in the pull request body before
+opening or merging. When a change edits `agents/prompts/rfc-reviewer.md`,
+`agents/profiles/rfc-reviewer.md` or `agents/skills/rfc-reviewer/SKILL.md`, run
+the base commit's copy of all three files (`REQ-HRN-181`), applying the
+bootstrap disclosure rule in `RFC-0005` only when `<base>` predates
+`rfc-reviewer`.
 
 ## Input
 
@@ -95,13 +97,15 @@ missing input so the caller can supply it and rerun.
    challenge). Keep style nits, design preferences without requirement impact,
    vague IOU blockers and unchanged-text churn out of blocking categories.
 4. **Verify prior-round dispositions (`REQ-GOV-018`, `019`):** On Round `2+`,
-   confirm every `Fixed` blocker directly in on-disk files before clearing it
-   and confirm every `Concern`, `Redirection`, `Suggestion` and `Critique` has
-   a non-evasive Disposition Ledger entry. When the same blocker persists
-   across two consecutive revision rounds without convergence, or three rounds
-   pass without strictly decreasing blockers, halt with `VERDICT: needs-author`
-   and direct escalating the trade-off via `## Unresolved questions` and a
-   session RFI (`D7141-071`).
+   confirm every `Fixed` blocker directly in on-disk files before clearing it,
+   retain original `R<origin>-<TYPE>-<NN>` IDs on carried-over open items and
+   confirm every `Concern`, `Redirection`, `Suggestion` and `Critique` has a
+   non-evasive Disposition Ledger entry within its allowed disposition set.
+   When any open finding ID (`OBJ`, `COR` or unresolved feedback) stays open at
+   Round `origin + 2`, or three consecutive review rounds pass without strictly
+   decreasing `OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK`, halt with
+   `VERDICT: needs-author` and direct escalating the trade-off via
+   `## Unresolved questions` and a session RFI (`D7141-071`).
 
 ## Operating limits
 

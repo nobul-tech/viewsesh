@@ -8,7 +8,7 @@ description: "Use when conducting an independent, CI-checked multi-pass engineer
 
 Canonical workflow for independent, read-only RFC engineering and design review
 (`D8326-016`, [RFC-0000](../../../rfcs/0000-rfc-process.md) `REQ-GOV-016` to
-`020`, [RFC-0005](../../../rfcs/0005-agent-harness.md) `REQ-HRN-179` to `180`,
+`020`, [RFC-0005](../../../rfcs/0005-agent-harness.md) `REQ-HRN-179` to `181`,
 [research 8326-21](../../../docs/research/8326-21-rfc-reviewer.md)), paired with
 [agents/profiles/rfc-reviewer.md](../../../agents/profiles/rfc-reviewer.md)
 (required context) and
@@ -134,13 +134,15 @@ design critique:
 
 ## Comment taxonomy and anti-bikeshed guardrails
 
-Assign every finding a stable ID `R<round>-<OBJ|COR|CON|RED|SUG|CRT>-<NN>`
-using per-type `01`-based numbering (`R1-OBJ-01`, `R1-COR-01`, ...) so finding
-IDs self-audit against verdict counters. The five-category taxonomy (`RFC-0000`)
-uses six codes because `Suggestion` (optional concrete improvement, eligible
-for deferral to an issue or open question) and `Critique` (trade-off or
-edge-case challenge requiring technical rationale rather than bare deferral)
-share the `SUGGESTIONS-CRITIQUES` tally. Format each entry identically:
+Assign every finding a stable ID `R<origin-round>-<OBJ|COR|CON|RED|SUG|CRT>-<NN>`
+using per-type `01`-based numbering (`R1-OBJ-01`, `R1-COR-01`, ...), and retain
+that origin ID verbatim across follow-up rounds whenever a finding stays open
+so deadlock tracking and Disposition Ledger audits stay deterministic. The
+five-category taxonomy (`RFC-0000`) uses six codes because `Suggestion`
+(optional concrete improvement, eligible for deferral to an issue or open
+question) and `Critique` (trade-off or edge-case challenge requiring technical
+rationale rather than bare deferral) share the `SUGGESTIONS-CRITIQUES` tally.
+Format each entry identically:
 
 ```text
 [R<round>-<TYPE>-<NN>] Pass <0..5> (<Users|Developers|AI Agents|Cross-cutting>) | <file>:<line or section> | Authority: <D*/P*/REQ-*/engineering>
@@ -174,21 +176,32 @@ Keep blocking categories disciplined (`REQ-GOV-017`):
 ## Convergence loop and Disposition Ledger (`D8326-016`)
 
 1. Run Round 1 independently (separate session/context from `rfc-writer`; when
-   `rfc-reviewer` sources themselves change, run the base commit's prompt and
-   profile).
+   any of the three canonical `rfc-reviewer` files changes, run all three from
+   the base commit per `REQ-HRN-181`, applying the bootstrap disclosure rule
+   only when `<base>` predates `rfc-reviewer`).
 2. Author responds with a **Disposition Ledger** covering every Round `N` ID
-   (`Fixed`, `Ruled`, `Residual risk recorded`, `Adopted`, `Answered` or
-   `Deferred`) and pushes incremental delta commits without squashing
-   mid-review (`REQ-GOV-019`).
+   strictly within its category's allowed dispositions (`RFC-0000` "Independent
+   RFC review": `Objection` -> `Fixed` or `Ruled`; `Correction` -> `Fixed`;
+   `Concern` -> `Fixed` or `Residual risk recorded`; `Redirection` -> `Adopted`
+   or `Answered`; `Suggestion` -> `Fixed`, `Answered` or `Deferred`; `Critique`
+   -> `Fixed` or `Answered`), keeps private paths and transcripts out of every
+   ledger (`P11`), carries the ledger into PR comments or body before worktree
+   retirement (`D65ce-003`) and pushes incremental delta commits without
+   squashing mid-review (`REQ-GOV-019`).
 3. Re-run `rfc-reviewer` on Round `N+1`, verifying each `Fixed` blocker against
-   actual on-disk text (`P8`) and auditing every `Answered` rationale for
+   actual on-disk text (`P8`), confirming every carried-over open finding keeps
+   its original `R<origin>-...` ID and auditing every `Answered` rationale for
    direct technical engagement (zero silent drops or evasions).
 4. Loop until `OBJECTIONS: 0`, `CORRECTIONS: 0` and `UNRESOLVED-FEEDBACK: 0`
-   (`REQ-GOV-018`, superseding `REQ-PRC-012`'s two-round cap under `P19`).
-5. **Deadlock circuit-breaker:** When the same blocking ID persists across two
-   consecutive author revision rounds without convergence, or three rounds pass
-   without strictly decreasing open blockers, halt with `VERDICT: needs-author`
-   and direct recording the trade-off in `## Unresolved questions` with a
+   (`REQ-GOV-018`, fully superseding `D7141-086` and `REQ-PRC-012` under `P19`).
+5. **Deadlock circuit-breaker:** Counting Round 1 as initial review and Rounds
+   `2, 3, ...` as post-revision reviews, halt spinning with
+   `VERDICT: needs-author` whenever any open finding ID (`OBJ`, `COR` or
+   unresolved `CON`/`RED`/`SUG`/`CRT`) stays open at Round `origin + 2` (two
+   consecutive author revision rounds without convergence), or three
+   consecutive review rounds (`k`, `k+1`, `k+2`) pass without strictly
+   decreasing `OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK`. Direct
+   recording the trade-off in `## Unresolved questions` with a concrete
    suggested resolution and raising a session RFI for a commander or delegated
    session-commander ruling (`D7141-071`).
 
@@ -225,11 +238,14 @@ Keep counter semantics deterministic across rounds:
 - `BLOCKING` lists open `OBJ` and `COR` IDs on one line, or `none` when both
   counts equal zero.
 
-Purely mechanical edits to an existing RFC (zero `- Status:` changes and zero
-`| REQ-* |` requirement table changes) may record one line under
-`## RFC review`: `EXEMPT: mechanical — <reason>` (five or more non-placeholder
-characters). New RFCs, status promotions and requirement-row edits require a
-full passing `rfc-reviewer` block.
+Purely mechanical edits to an existing RFC (typos, links, wrapping, table
+spacing or verbatim `Versions:` history archiving, with zero `- Status:`
+changes, zero `| REQ-* |` table changes and zero normative behavior changes in
+`## Design`, `## Security and privacy` or `## Test plan`) may record one line
+under `## RFC review`: `EXEMPT: mechanical — <reason>` (five or more
+non-placeholder characters after a normative separator, verified with
+`--range`). New RFCs, deleted RFCs, status promotions, requirement edits and
+substantive prose amendments require a full passing `rfc-reviewer` block.
 
 ## Baseline rationalizations to reject (`Df9cf-035`)
 

@@ -2569,11 +2569,11 @@
     },
     {
       "id": "F-PRC-009",
-      "title": "Independent compliance, code and doc review gates, design-review cap and merge readiness (RFC-0015)",
-      "requirements": ["REQ-PRC-009", "REQ-PRC-026", "REQ-PRC-010", "REQ-PRC-011", "REQ-PRC-012", "REQ-PRC-013", "REQ-PRC-014"],
+      "title": "Independent compliance, code and doc review gates and merge readiness (RFC-0015)",
+      "requirements": ["REQ-PRC-009", "REQ-PRC-026", "REQ-PRC-010", "REQ-PRC-011", "REQ-PRC-013", "REQ-PRC-014"],
       "status": "failing",
       "tests": ["tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "The review check covers REQ-PRC-026. REQ-PRC-009 to 014 still need evidence of independent review, escalation, merge decisions and CI follow-up (#372)."
+      "note": "The review check covers REQ-PRC-026. REQ-PRC-012 was fully superseded by RFC-0000 REQ-GOV-018 (D8326-016, F-GOV-002). REQ-PRC-009 to 014 (excluding retired 012) still need evidence of independent review, merge decisions and CI follow-up (#372)."
     },
     {
       "id": "F-PRC-015",
@@ -2930,19 +2930,24 @@
     },
     {
       "id": "F-GOV-002",
-      "title": "Independent multi-pass RFC review rubric, comment taxonomy, convergence loop and Disposition Ledger (RFC-0000)",
-      "requirements": ["REQ-GOV-016", "REQ-GOV-017", "REQ-GOV-018", "REQ-GOV-019"],
+      "title": "Independent multi-pass RFC review rubric, taxonomy, convergence loop, Disposition Ledger and native surface verification (RFC-0000, RFC-0005)",
+      "requirements": ["REQ-GOV-016", "REQ-GOV-017", "REQ-GOV-018", "REQ-GOV-019", "REQ-HRN-181"],
       "status": "failing",
-      "note": "RFC-0000 v1.4 and canonical rfc-reviewer skill, profile and prompt codify Pass 0 plus Passes 1 through 5 (Users, Developers and AI Agents), five-category taxonomy with anti-bikeshed guardrails, D8326-016 convergence loop with deadlock circuit-breaker and Disposition Ledger protocol. Synthetic RED/GREEN behavioral trials (M713f-004, M713f-007) passed; formal RFC-0014 multi-trial behavioral qualification (#223) remains open.",
+      "note": "RFC-0000 v1.4, RFC-0005 v1.28 and canonical rfc-reviewer sources codify Pass 0 plus Passes 1 through 5 (Users, Developers and AI Agents), five-category taxonomy with anti-bikeshed guardrails, D8326-016 convergence loop with deadlock circuit-breaker, Disposition Ledger protocol and REQ-HRN-181 native read-only launch and base-commit protection. Synthetic RED/GREEN behavioral trials (M713f-004, M713f-007) passed; separate 4-harness native launch probes (#201, #354) and formal RFC-0014 multi-trial behavioral qualification (#223) remain open.",
       "tests": []
     },
     {
       "id": "F-HRN-179",
-      "title": "Native read-only rfc-reviewer subagent sync and CI-checked ## RFC review PR gate (RFC-0000, RFC-0005)",
+      "title": "Deterministic rfc-reviewer subagent sync and CI-checked ## RFC review PR gate (RFC-0000, RFC-0005)",
       "requirements": ["REQ-GOV-020", "REQ-HRN-179", "REQ-HRN-180"],
       "status": "passing",
-      "note": "tools/agent-sync/src/sync.ts generates read-only native rfc-reviewer subagents with embedded <=2,000-char profile body across Claude Code, Cursor, Antigravity and Codex plus synced skills; tools/ci/src/pr-body.ts and tools/md-lint/src/pr-review-check.ts enforce ## RFC review verdict blocks and auditable mechanical exemptions with REQ-HRN-071 non-leakage diagnostics and .github/PULL_REQUEST_TEMPLATE.md guidance (D8326-016). All three listed suites pass.",
-      "tests": ["tools/agent-sync/test/rfc-reviewer-sync.test.ts", "tools/ci/test/rfc-review-body.test.ts", "tools/md-lint/test/rfc-review-check.test.ts"]
+      "note": "tools/agent-sync/src/sync.ts deterministically generates native rfc-reviewer subagents with embedded <=2,000-char profile body across Claude Code, Cursor, Antigravity and Codex plus synced skills (REQ-HRN-179); tools/ci/src/pr-body.ts and tools/md-lint/src/pr-review-check.ts enforce ## RFC review verdict blocks, tamper-resistant enrollment, deleted RFCs, diff-less exemption rejection, duplicate count maxing, REQ-HRN-071 non-leakage diagnostics and real pr:preflight wiring (REQ-GOV-020, REQ-HRN-180; D8326-016). Native 4-harness launch and base-commit proof stay separated in failing F-GOV-002 (REQ-HRN-181). All four listed suites pass.",
+      "tests": [
+        "tools/agent-sync/test/rfc-reviewer-sync.test.ts",
+        "tools/ci/test/rfc-review-body.test.ts",
+        "tools/md-lint/test/rfc-review-check.test.ts",
+        "tools/md-lint/test/rfc-review-hardening.test.ts"
+      ]
     }
   ]
 }

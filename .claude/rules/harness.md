@@ -50,9 +50,9 @@ static `agents/rules/` routes active across all four harnesses until every
 consumer migrates to `area-context` (`RFC-0025`) and surface qualification
 passes (`D2432-008`, `Df9cf-041`, `Df9cf-059`). Generate native `hook-writer`
 and read-only `rfc-reviewer` definitions across all four surfaces
-(`REQ-HRN-174`, `REQ-HRN-179`, `Df9cf-038`, `Df9cf-062`, `D8326-016`), enforce
-`## RFC review` PR-body checks (`REQ-HRN-180`), and record session handoffs in
-`docs/progress.md`, GitHub issues, and `docs/plans/` rather than
+(`REQ-HRN-174`, `REQ-HRN-179` to `181`, `Df9cf-038`, `Df9cf-062`, `D8326-016`),
+enforce `## RFC review` PR-body checks (`REQ-HRN-180`), and record session
+handoffs in `docs/progress.md`, GitHub issues, and `docs/plans/` rather than
 `.aitools/channel/handoffs/` (`D8326-008`).
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in

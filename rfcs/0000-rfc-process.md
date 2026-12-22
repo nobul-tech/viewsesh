@@ -10,32 +10,23 @@ Versions:
 
 - v1.4 (2026-12-22, mission M8326-021-rfc-reviewer-skill-and-agent) codifies
   commander ruling `D8326-016` and [research 8326-21][res21]: adds
-  `REQ-GOV-016` through `020` for the multi-pass `rfc-reviewer` architecture
-  (Pass 0 Ambiguity and EARS Verifiability plus Passes 1 to 5 across Users,
-  Developers and AI Agents), five-category structured comment taxonomy,
-  zero-blocker convergence loop with deadlock circuit-breaker (superseding the
-  overlap with `D7141-086` and `RFC-0015 REQ-PRC-012` under `P19`), mandatory
-  author Disposition Ledger and CI-checked `## RFC review` pull-request gate.
-  Earlier Accepted rows `REQ-GOV-001` to `015` stay unchanged (`D7141-041`).
+  `REQ-GOV-016` through `020` and [Independent RFC review](#independent-rfc-review)
+  for the multi-pass `rfc-reviewer` architecture (Pass 0 Ambiguity and EARS
+  Verifiability plus Passes 1 to 5 across Users, Developers and AI Agents),
+  five-category structured comment taxonomy, zero-blocker convergence loop with
+  deadlock circuit-breaker (fully superseding `D7141-086` and
+  `RFC-0015 REQ-PRC-012` under `P19`), normative Disposition Ledger matrix and
+  CI-checked `## RFC review` pull-request gate. Moves `v1.0` to `v1.1` to
+  [0000-rfc-process-history.md](../docs/engineering/rfcs/0000-rfc-process-history.md#ref-0000-01)
+  (`D8326-004`). Earlier Accepted rows `REQ-GOV-001` to `015` stay unchanged
+  (`D7141-041`).
 - v1.3 (2026-12-19, mission 560b-4-engineering-delivery) updates the
   RFC-0016 reference after acceptance (D0ea4-001).
 - v1.2 (2026-12-19, mission 560b-3-specification-governance) incorporates
   the amendments from RFC-0008, 0013 and 0015 (#195). Adds the v0.0
   replacement, impact and verification contract (#357), REQ-GOV-001 to 015.
-- v1.1 (2026-12-14, mission 65ce-29-environment-proof-tag; by pull
-  request, D7141-056): D65ce-039 (the commander, RFI 65ce-19: "19) yes as
-  suggested, decision"; recorded by mission 65ce-28) and
-  [note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md), E2.
-  Adds "Proof tags": the `[example]` and `[property]` tags the template
-  already named and `[environment]` beside them for a requirement whose
-  subject runs outside the test process, each with the test that proves
-  it and that test's name (RFC-0008 REQ-BLD-137 to 139, 200 to 202). A
-  retag keeps the requirement's ID ("Requirements", "Proof tags";
-  D65ce-064, recorded by mission 65ce-28). Earlier changes to this RFC are
-  RFC-0008's "Amendments to RFC-0000". Doc review 65ce-29-A-docrev:
-  wording only.
-- v1.0 (2026-12-08): first version, accepted by the session commander
-  (D7141-076).
+- v1.0 to v1.1: earlier version entries live in
+  [0000-rfc-process-history.md](../docs/engineering/rfcs/0000-rfc-process-history.md#ref-0000-01).
 
 ## Summary
 
@@ -129,10 +120,10 @@ the planned checks. The [design](#design) defines recovery.
 | REQ-GOV-014 | If the committed index is absent or differs from regeneration, then check mode shall fail without writing and direct the author to regenerate, review the diff and rerun check mode. [example] [environment] |
 | REQ-GOV-015 | When rejecting input, the checker shall identify the offending records, source locations, reason, responsible owner, required repair or ruling and retest without publishing a partial index. [example] |
 | REQ-GOV-016 | Independent `rfc-reviewer` reviews of viewsesh RFCs shall execute Pass 0 (Ambiguity, Measurement Boundaries and EARS Verifiability across every requirement row) followed by Passes 1 through 5 across User, Developer and AI Agent viewpoints adapted to `P1`–`P24` (Pass 1 Intent, Utility and Boundaries; Pass 2 Interfaces, Architecture and Interaction Models; Pass 3 Safety, Reliability and Execution Risk; Pass 4 Compliance, Privacy and AI Governance; Pass 5 Rollout, Versioning and Operability), leaving Markdown prose/link fixes to `doc-reviewer`, mechanical governance checks to `compliance-verifier` and diff proof to `code-reviewer` (`D8326-016`, S6); if pervasive ambiguity in Pass 0 prevents non-speculative evaluation of Passes 1 through 5, then `rfc-reviewer` shall halt with `VERDICT: needs-author` naming the ambiguous clauses and directing clarification before full review resumes (`D40ff-008`). [example] |
-| REQ-GOV-017 | Every `rfc-reviewer` finding shall carry a stable `R<round>-<OBJ\|COR\|CON\|RED\|SUG\|CRT>-<NN>` ID, pass and viewpoint label, exact file/line or section locator, authority reference, evidence and observable resolution condition across five categories — blocking `Objection` and `Correction`, risk `Concern` (requiring mitigation or recorded residual risk), pivot `Redirection` (requiring adoption or documented rejection) and non-blocking `Suggestion` and `Critique` — while prohibiting blocking filings for style nits, compliant-design preferences, vague IOU objections, unverified claims or unchanged-text re-review churn (`D8326-016`, S6); if a reviewer emits an uncategorized finding or a style-only blocker, then review audit shall reject the finding and direct reclassifying or routing prose nits to `doc-reviewer` (`D40ff-008`). [example] |
-| REQ-GOV-018 | Independent `rfc-reviewer` passes shall loop on every new RFC, `Status:` promotion and substantive RFC amendment until zero `Objections`, zero `Corrections` and zero `Unresolved-Feedback` items remain (superseding the overlap with `D7141-086` and `RFC-0015 REQ-PRC-012` under `P19`, `D8326-016`); if the same blocking finding ID persists across two consecutive author revision rounds without convergence, or three rounds pass without strictly reducing open blockers, then `rfc-reviewer` shall halt spinning with `VERDICT: needs-author` and direct recording the trade-off in `## Unresolved questions` with a concrete suggested resolution and raising a session RFI for a commander or delegated session-commander ruling (`D7141-071`, `D40ff-008`). [example] |
-| REQ-GOV-019 | On every revision round responding to `rfc-reviewer`, the RFC author shall record a Disposition Ledger answering every `Objection`, `Correction`, `Concern`, `Redirection`, `Suggestion` and `Critique` ID as `Fixed`, `Ruled`, `Residual risk recorded`, `Adopted`, `Answered` (with written technical rationale) or `Deferred` (linked to `## Unresolved questions` or a GitHub issue) and push incremental review commits without squashing mid-review so `rfc-reviewer` verifies actual on-disk fixes before clearing blockers (`D8326-016`, S6); if any feedback ID lacks an explicit disposition or an on-disk fix disagrees with the ledger, then `rfc-reviewer` shall retain `VERDICT: fail` naming each unresolved ID and directing completion before re-review (`D40ff-008`). [example] |
-| REQ-GOV-020 | When a non-bot pull request adds a new `rfcs/NNNN-*.md` file, changes its `- Status:` line or substantively amends it, the pull-request review check (`tools/md-lint/src/pr-review-check.ts` importing `tools/ci/src/pr-body.ts`) shall fail unless the pull request body contains a valid `## RFC review` verdict block recording `VERDICT: pass`, `OBJECTIONS: 0`, `CORRECTIONS: 0` and `UNRESOLVED-FEEDBACK: 0` with zero non-passing blocks, admitting an explicit `EXEMPT: mechanical — <reason>` waiver (five or more non-placeholder characters) solely for edits to an existing RFC with zero `- Status:` changes and zero `\| REQ-* \|` requirement table changes (`D8326-016`, `REQ-HRN-071`); if the section is absent, malformed, non-passing or claims mechanical exemption on a new RFC, status promotion or requirement edit, then CI shall exit non-zero naming the triggering RFC paths, any near-match heading and exact remediation without quoting raw PR text (`D40ff-008`). [example] |
+| REQ-GOV-017 | Every `rfc-reviewer` finding shall carry a stable `R<origin-round>-<OBJ\|COR\|CON\|RED\|SUG\|CRT>-<NN>` ID (retained verbatim across follow-up rounds while open), pass and viewpoint label, exact file/line or section locator, authority reference, evidence and observable resolution condition across five categories — blocking `Objection` and `Correction`, risk `Concern` (requiring mitigation or recorded residual risk), pivot `Redirection` (requiring adoption or documented rejection) and non-blocking `Suggestion` and `Critique` — while prohibiting blocking filings for style nits, compliant-design preferences, vague IOU objections, unverified claims or unchanged-text re-review churn (`D8326-016`, S6); if a reviewer emits an uncategorized finding or a style-only blocker, then the RFC author, `compliance-verifier` or session commander shall reject the finding, direct reclassifying or routing prose nits to `doc-reviewer`, and escalate any disputed classification under `REQ-GOV-003` (`D40ff-008`). [example] |
+| REQ-GOV-018 | Independent `rfc-reviewer` passes shall loop on every new RFC, deleted RFC, `Status:` promotion and substantive RFC amendment until zero `Objections`, zero `Corrections` and zero `Unresolved-Feedback` items remain (fully superseding `D7141-086` and `RFC-0015 REQ-PRC-012` under `P19`, `D8326-016`); counting Round 1 as initial review and Rounds `2, 3, ...` as post-revision reviews per [Independent RFC review](#independent-rfc-review), if any open finding ID (`OBJ`, `COR` or unresolved `CON`/`RED`/`SUG`/`CRT`) remains open at Round `origin + 2` (two consecutive author revision rounds without convergence) or three consecutive review rounds (`k`, `k+1`, `k+2`) pass without strictly decreasing `OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK`, then `rfc-reviewer` shall halt spinning with `VERDICT: needs-author` and direct recording the trade-off in `## Unresolved questions` with a concrete suggested resolution and raising a session RFI for a commander or delegated session-commander ruling (`D7141-071`, `D40ff-008`). [example] |
+| REQ-GOV-019 | On every revision round responding to `rfc-reviewer`, the RFC author shall record a Disposition Ledger (stored and carried forward per [Independent RFC review](#independent-rfc-review) with `P11` public-repo hygiene) answering every prior-round `Objection`, `Correction`, `Concern`, `Redirection`, `Suggestion` and `Critique` ID strictly within its allowed disposition set in [Independent RFC review](#independent-rfc-review), and push incremental review commits without squashing mid-review so `rfc-reviewer` verifies actual on-disk fixes before clearing blockers (`D8326-016`, S6); if any feedback ID lacks an allowed disposition or an on-disk fix disagrees with the ledger, then `rfc-reviewer` shall retain `VERDICT: fail` naming each unresolved ID and directing completion before re-review (`D40ff-008`). [example] |
+| REQ-GOV-020 | When a non-bot pull request adds a new `rfcs/NNNN-*.md` file, deletes an `rfcs/NNNN-*.md` file, changes its `- Status:` line or substantively amends it (per [Independent RFC review](#independent-rfc-review); implemented by [RFC-0005 REQ-HRN-180](0005-agent-harness.md#rfc-reviewer)), the pull-request review check shall fail unless the pull request body contains a valid `## RFC review` verdict block matching the normative grammar in [Independent RFC review](#independent-rfc-review) with `VERDICT: pass`, non-empty `TARGET:`, integer `ROUND:` (`>= 1`), `OBJECTIONS: 0`, `CORRECTIONS: 0` and `UNRESOLVED-FEEDBACK: 0` and zero non-passing blocks, admitting an explicit `EXEMPT: mechanical` waiver (five or more non-placeholder characters after a normative separator) solely for mechanical edits to an existing RFC (`D8326-016`, `REQ-HRN-071`); if the section is absent, malformed, non-passing or claims mechanical exemption on a new RFC, deleted RFC, status change, requirement edit or diff-less file check, then CI shall exit non-zero naming the triggering RFC paths and exact remediation, reporting malformed verdict blocks and invalid exemptions without quoting raw PR text (`REQ-HRN-071`) while near-match heading hints follow `RFC-0016 REQ-DLV-011` (`D40ff-008`). [example] |
 
 ## Proof tags
 
@@ -191,11 +182,11 @@ dependencies under REQ-BLD-203.
    (Df9cf-002) and obtain
    [independent reviews](0015-agentic-development.md#review-matrix-and-compliance-verification),
    including an independent `rfc-reviewer` loop (`REQ-GOV-016` to `020`,
-   `D8326-016`) on new RFCs, `Status:` promotions and substantive amendments
-   until zero `Objections`, zero `Corrections` and zero unresolved feedback
-   remain (escalating persistent deadlocks via `## Unresolved questions` and a
-   session RFI per `REQ-GOV-018` and `D7141-071`). Check fixes on disk
-   separately before clearing blockers.
+   `D8326-016`) on new RFCs, deleted RFCs, `Status:` promotions and substantive
+   amendments until zero `Objections`, zero `Corrections` and zero unresolved
+   feedback remain (escalating persistent deadlocks via
+   `## Unresolved questions` and a session RFI per `REQ-GOV-018` and
+   `D7141-071`). Check fixes on disk separately before clearing blockers.
 4. Record acceptance under [Lifecycle](#lifecycle). Verify each
    prerequisite before changing links or claiming delivery (Df9cf-046).
 
@@ -306,25 +297,123 @@ Preserve the prior index on failure. Report failed operations and paths
 for the owner to restore access or sources and rerun. Review the source
 records directly until #357 ships.
 
+### Independent RFC review
+
+This subsection defines the normative boundaries, disposition matrix, deadlock
+bounds and `## RFC review` grammar referenced by `REQ-GOV-016` to `020` and
+[RFC-0005 REQ-HRN-180](0005-agent-harness.md#rfc-reviewer) (`D8326-016`, S6).
+
+**Mechanical edit vs. substantive amendment (`REQ-GOV-020`):**
+
+- *Mechanical edits* (eligible for `EXEMPT: mechanical` on an existing
+  `rfcs/NNNN-*.md`): typo fixes, link or anchor repairs, line wrapping,
+  `markdownlint` table spacing, verbatim archiving of older `Versions:` entries
+  to `docs/engineering/rfcs/<NNNN>-<slug>-history.md`, or non-semantic source
+  formatting.
+- *Substantive amendments* (requiring a passing `rfc-reviewer` verdict block):
+  adding a new `rfcs/NNNN-*.md`, deleting an `rfcs/NNNN-*.md`, changing
+  `- Status:`, adding/editing/deleting any `| REQ-* |` requirement row, or
+  altering normative behavior in `## Design`, `## Security and privacy` or
+  `## Test plan`.
+- *Enforcement split:* CI deterministically hard-rejects `EXEMPT: mechanical`
+  on added RFCs, deleted RFCs, `- Status:` edits, `| REQ-* |` row edits and
+  diff-less `--files` invocations lacking `--range` diff metadata;
+  `compliance-verifier` and human reviewers reject improper mechanical waivers
+  claimed on substantive prose edits in `## Design`, `## Security and privacy`
+  or `## Test plan`.
+
+**Allowed dispositions and ledger lifecycle (`REQ-GOV-019`):**
+
+| Category | Code | Allowed dispositions |
+| --- | --- | --- |
+| `Objection` | `OBJ` | `Fixed` (in RFC text) or `Ruled` (commander or delegated session-commander `D*` ruling) |
+| `Correction` | `COR` | `Fixed` (in RFC text) |
+| `Concern` | `CON` | `Fixed` or `Residual risk recorded` (naming owner and revisit trigger in RFC) |
+| `Redirection` | `RED` | `Adopted` or `Answered` (written rejection rationale plus `## Alternatives` entry) |
+| `Suggestion` | `SUG` | `Fixed`, `Answered` (written rationale) or `Deferred` (`## Unresolved questions` or GitHub issue) |
+| `Critique` | `CRT` | `Fixed` or `Answered` (direct technical rationale; bare deferral disallowed) |
+
+During active review rounds, the RFC author writes the Disposition Ledger in a
+review record linked from the review handoff or pull request comments and
+carries the final ledger into the pull request comments or body before worktree
+retirement (`D65ce-003`). Exclude real transcripts, private paths and
+non-public email addresses from every ledger (`P11`).
+
+**Carried-over IDs and deadlock circuit-breaker (`REQ-GOV-017`, `018`):**
+Round `1` is the initial independent review; Rounds `2, 3, ...` are post-revision
+reviews. Unresolved findings carried forward from Round `origin` keep their
+original `R<origin>-<TYPE>-<NN>` ID verbatim. `rfc-reviewer` halts spinning
+with `VERDICT: needs-author` whenever any open finding ID (`OBJ`, `COR` or
+unresolved `CON`/`RED`/`SUG`/`CRT`) stays open at Round `origin + 2` (two
+consecutive author revision rounds without convergence) or three consecutive
+review rounds (`k`, `k+1`, `k+2`) pass without strictly decreasing
+`OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK`.
+
+**Normative `## RFC review` verdict-block and exemption grammar (`REQ-GOV-020`):**
+
+- Match exact level-2 heading `## RFC review` after stripping HTML comments.
+  Delimit verdict blocks by blank lines, code fences, headings or `EXEMPT:`
+  lines.
+- Full reviewer output emits 13 fields (`VERDICT`, `TARGET`, `ROUND`,
+  `PASSES`, `OBJECTIONS`, `CORRECTIONS`, `CONCERNS`, `REDIRECTIONS`,
+  `SUGGESTIONS-CRITIQUES`, `UNRESOLVED-FEEDBACK`, `DISPOSITION-LEDGER`,
+  `BLOCKING`, `EVIDENCE`).
+- CI requires six fields per block: `VERDICT` (`pass`, `fail` or
+  `needs-author`, resolving multiple `VERDICT` lines inside one block by
+  precedence `fail > needs-author > pass`), non-empty `TARGET`, integer
+  `ROUND >= 1`, and non-negative integers `OBJECTIONS >= 0`,
+  `CORRECTIONS >= 0` and `UNRESOLVED-FEEDBACK >= 0` (resolving duplicate count
+  lines within one block by taking the maximum count so non-zero defects fail
+  safe). A passing block requires `VERDICT: pass` with all three counts equal
+  to zero.
+- Reject foreign reviewer fields (`FILE:`, `CHANGE:`, `AUTHORITIES:`) inside
+  `## RFC review` so copy-pasted doc, code or compliance blocks cannot satisfy
+  the RFC gate.
+- Accept `EXEMPT: mechanical` followed by one of five separators (`—`, `--`,
+  `:`, `-`, `–`) and a reason of at least five non-placeholder characters
+  (rejecting placeholder strings such as `tbd`, `todo`, `none`, `n/a`, `...`
+  and `---`).
+
 ## Alternatives
 
 - Inferring acceptance from merge would change the status of proposals
   still awaiting a ruling.
 - Keeping only the final target would lose intermediate obligations and
   branches that split or converge.
+- Keeping the fixed two-round design-review cap (`D7141-086`, Do Nothing):
+  superseded by `D8326-016` because unresolved blocking defects either stalled
+  at Round 2 or forced unstructured manual reruns; revisit if `RFC-0014`
+  evaluations show convergence loops exceed cost budgets without reducing
+  specification defects.
+- Advisory-only RFC review without a CI gate: rejected (`D8326-016`) because
+  non-gated design reviews are skipped under schedule pressure; revisit only by
+  commander ruling.
+- Merging Pass 0 ambiguity checks into Passes 1 to 5 or running them last:
+  rejected because evaluating architecture over ambiguous EARS requirements
+  produces speculative findings; revisit if Pass 0 creates redundant re-reads.
+- Disallowing mechanical exemptions altogether: rejected because typo repairs
+  and `D8326-004` history archiving benefit from an auditable waiver while CI
+  hard-rejects waivers on new/deleted RFCs, status edits and `REQ-*` changes;
+  tighten to zero waiver if improper exemptions recur.
 
 ## Security and privacy
 
 Treat all source text as data. Resolve repository paths and selectors
 offline. Keep private locators and transcript content out of records,
 reports and public evidence. Report a rejected record by ID and field.
+During `rfc-reviewer` passes, treat RFC examples, fixtures and quoted snippets
+as untrusted data (`P10`), execute base-commit `rfc-reviewer` sources whenever
+reviewer sources change (`RFC-0005 REQ-HRN-181`) and emit malformed
+`## RFC review` and invalid-exemption diagnostics without quoting raw pull
+request text (`P11`, `REQ-HRN-071`).
 
 ## Test plan
 
 Use F-GOV-001 for #357. Exercise the authoring decisions with named
 examples and review cases, the graph with unit and property tests and
 check mode through the actual CLI. Existing trace and feature checks
-cover the narrower [RFC-0008 contract][scripts].
+cover the narrower [RFC-0008 contract][scripts]. Full `-test-plan.md`
+extraction for RFC-0000 (`D8326-010`) is tracked under `#357` (v0.0).
 
 | Requirements | Cases and expected observations |
 | --- | --- |
@@ -334,7 +423,7 @@ cover the narrower [RFC-0008 contract][scripts].
 | REQ-GOV-008 to 010 | From two decisions reach a shared file through different features. Trace back to both. Create a test, amend a specification and conditionally delete an obsolete binding. Keep planned deletion and executed proof distinct. |
 | REQ-GOV-011 and 012 | Generate valid graphs, then remove an endpoint, surviving clause, action or owner, create a cycle or conflict, or drop a split branch. Reject each mutation with recovery instructions. Reject a feature still citing REQ-HRN-282 after REQ-HRN-080 replaced it. |
 | REQ-GOV-013 to 015 | Generate chains, splits and convergence in shuffled order and compare both directions with an independent oracle. Run the CLI on valid, missing, stale and inaccessible output. Check bytes, exits, diagnostics and preservation of prior output. |
-| REQ-GOV-016 to 020 | Track under F-GOV-002 (`REQ-GOV-016` to `019`) and F-HRN-179 (`REQ-GOV-020`). Run `tools/ci/test/rfc-review-body.test.ts`, `tools/md-lint/test/rfc-review-check.test.ts` and `tools/agent-sync/test/rfc-reviewer-sync.test.ts`, plus behavioral `rfc-reviewer` pressure trials over a flawed synthetic RFC confirming Pass 0 + Passes 1–5 coverage, taxonomy precision, Disposition Ledger audit and CI rejection of missing, malformed, non-passing or improperly exempted `## RFC review` blocks. |
+| REQ-GOV-016 to 020 | Track under F-GOV-002 (`REQ-GOV-016` to `019`, `REQ-HRN-181`) and F-HRN-179 (`REQ-GOV-020`, `REQ-HRN-179`, `180`). Run `tools/ci/test/rfc-review-body.test.ts`, `tools/md-lint/test/rfc-review-check.test.ts`, `tools/md-lint/test/rfc-review-hardening.test.ts` and `tools/agent-sync/test/rfc-reviewer-sync.test.ts` (including negative controls for missing/malformed/non-passing blocks, deleted RFCs, PR-head `rfc-reviewer` deletion bypass, diff-less `--files` exemptions, duplicate count lines and raw sentinel non-leakage), plus behavioral `rfc-reviewer` trials over a flawed synthetic RFC confirming Pass 0 + Passes 1–5 coverage, taxonomy precision and Disposition Ledger audit (`#223`). |
 
 ## Unresolved questions
 
@@ -370,6 +459,6 @@ cover the narrower [RFC-0008 contract][scripts].
 - S4: `docs/research/65ce-16-shipped-broken-harness.md` at `c53166dc`, E2.
 - S5: `rfcs/0021-developer-experience-and-releases.md` at `c53166dc`,
   Sources standard.
-- S6: `docs/research/8326-21-rfc-reviewer.md` at `fc164cd8` (v1.0, 2026-12-22,
-  added in this PR), synthesizing twenty real-browser RFC/ADR/IETF/AWS sources
-  and `D8326-016`.
+- S6: `docs/research/8326-21-rfc-reviewer.md` (v1.0, 2026-12-22, added in this
+  PR), synthesizing twenty real-browser RFC/ADR/IETF/AWS sources and
+  `D8326-016`.
