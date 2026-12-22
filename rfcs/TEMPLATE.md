@@ -19,10 +19,11 @@ Match the number, title and status in the [index](README.md). Follow
 [Lifecycle](0000-rfc-process.md#lifecycle) for status and supersession.
 Keep the header order for the [reader](0036-rfc-reader.md) and
 [summary generator](0005-agent-harness.md#rfc-summary). Add each dated
-version above earlier entries, naming the mission and changes, while keeping
-at most the latest three inline entries and archiving older entries verbatim
-in `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing
-`- Older versions (...):` archive pointer (`REQ-GOV-016`, `REQ-RDR-012`).
+version above earlier entries, naming the mission and changes; retain at
+most three inline entries and archive older ones verbatim in
+`docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing
+`- Older versions (...):` pointer (`REQ-GOV-016`, `REQ-RDR-012`;
+[RFC-0000](0000-rfc-process.md#companion-supplements-and-version-history)).
 
 ## Motivation
 
@@ -83,13 +84,12 @@ resolution. Record remaining design blockers here and follow
 ## Supplements
 
 Optional section placed immediately before `## Sources` (or at end of file
-when `## Sources` is absent). Link each non-normative companion supplement in
-`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`diagrams`, `examples`,
-`reference`, `rollout`, `history` or `test-plan`) and its permanent H2 IDs
-(`FIG-`, `EX-`, `REF-`, `TC-<NNNN>-<NN>`, or `## Versions` for `history`).
-Give every supplement the three-line non-normative header, omit `## Sources`
-H2 (inheriting this RFC's `## Sources`), and keep normative `REQ-*` tables
-exclusively in this RFC (`REQ-GOV-017` to `019`, `REQ-RDR-013`).
+when `## Sources` is absent). List each companion supplement under
+`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` and its H2 IDs. See
+[RFC-0000](0000-rfc-process.md#companion-supplements-and-version-history)
+for the six kinds, three-line non-normative header, permanent H2 ID
+prefixes, omitted `## Sources` H2 and zero normative `REQ-*` tables
+(`REQ-GOV-017` to `019`, `REQ-RDR-013`).
 
 ## Sources
 

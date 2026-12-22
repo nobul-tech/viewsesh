@@ -4,6 +4,9 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0000)
 
+Archived `Versions:` entries (`v1.0` to `v1.1`, newest first) moved verbatim
+from `RFC-0000` (`REQ-GOV-016`, `D8326-004`).
+
 ## Versions
 
 - v1.1 (2026-12-14, mission 65ce-29-environment-proof-tag; by pull

@@ -1,12 +1,14 @@
-# RFC-0005 version history
+# RFC-0005 History: Agent harness
+
+- Supplement to: [RFC-0005](../../../rfcs/0005-agent-harness.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0005)
 
 Archived `Versions:` entries (`v1.0` to `v1.25`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). The latest three
 version entries stay in RFC-0005.
 
-## REF-0005-05
-
-**Archived version entries (v1.25 to v1.0).**
+## Versions
 
 - v1.25 (2026-12-21, mission M8326-004-shared-harness / Mae92-003-rfc0005):
   consolidates RFC-0005 as the owner of shared harness capabilities across

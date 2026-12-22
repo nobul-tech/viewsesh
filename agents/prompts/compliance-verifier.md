@@ -45,7 +45,8 @@ Run this verifier on every pull request touching `rfcs/`, `docs/decisions.md`,
 `.claude/`, `.cursor/`, `.agents/` or `.codex/`, and on code or harness pull
 requests where RFC, decision or principle alignment requires verification
 (D40ff-010, [RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-278,
-[RFC-0015](../../rfcs/0015-agentic-development.md) REQ-PRC-009, REQ-PRC-026).
+[RFC-0015](../../rfcs/0015-agentic-development.md) REQ-PRC-009, REQ-PRC-026,
+REQ-PRC-120).
 Companion supplements under `docs/engineering/rfcs/` stay outside
 `COMPLIANCE_TRIGGER_PREFIXES` (`D8326-014`), enforced by `doc-reviewer.md` and
 the deterministic `REQ-RDR-013` zero-`REQ-*` check in `npm run trace`, while
@@ -106,8 +107,9 @@ relying on the author's summary or self-review.
 3. **RFC conformance and cross-RFC consistency (P12).** For RFC edits, verify
    [template](../../rfcs/TEMPLATE.md) structure, compliance with
    [RFC-0000](../../rfcs/0000-rfc-process.md) and agreement with sibling
-   RFCs. Enforce the status boundary: `RFC-0016` v1.4 is `Accepted` and binding
-   (`D0ea4-001`), whereas `RFC-0017`–`0038` remain `Proposed` until accepted
+   RFCs. Enforce the status boundary: `RFC-0016` v1.4 (`D0ea4-001`) and
+   `RFC-0021` (`D65ce-063`) are `Accepted` and binding, whereas `RFC-0006`,
+   `RFC-0017`–`0020` and `RFC-0022`–`0038` remain `Proposed` until accepted
    (while already-adopted decisions still govern their own scope per
    `RFC-0000`). Check [acceptance](../../rfcs/0000-rfc-process.md#lifecycle),
    EARS patterns and the required
@@ -126,14 +128,15 @@ relying on the author's summary or self-review.
    inline `Versions:` with `-history.md` rollover (`REQ-RDR-012`), closed
    six-kind supplements (`diagrams`, `examples`, `reference`, `rollout`,
    `history`, `test-plan`) with mandatory three-line headers, `## Supplements`
-   listings, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`), zero `## Sources`
-   H2, zero normative loss and zero `REQ-*` tables (`REQ-RDR-013`). For code or
-   harness edits, verify that
-   behaviour, paths, interfaces, exit codes and generated outputs match every
-   governing RFC. When a review marks a `Proposed` RFC requirement `followed`
-   for sibling-mission proof (`REQ-HRN-178`, `D2882-008`), verify it names both
-   the responsible mission and the outstanding proof without counting
-   `followed` as passing; report any omission or pass-counting as `BLOCKING`.
+   listings, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions`
+   for `history`), zero `## Sources` H2, zero normative loss and zero `REQ-*`
+   tables or first-column `REQ-*` rows (`REQ-RDR-013`). For code or harness
+   edits, verify that behaviour, paths, interfaces, exit codes and generated
+   outputs match every governing RFC. When a review marks a `Proposed` RFC
+   requirement `followed` for sibling-mission proof (`REQ-HRN-178`,
+   `D2882-008`), verify it names both the responsible mission and the
+   outstanding proof without counting `followed` as passing; report any
+   omission or pass-counting as `BLOCKING`.
    For harness code (`tools/`, hooks, workflows, scheduled jobs and scripts
    that run outside the test process), also apply REQ-HRN-073's two checks
    and report each gap as blocking. Name the missing test or report as
@@ -155,12 +158,13 @@ relying on the author's summary or self-review.
      without record text or raw input, D7141-029, REQ-HRN-044), the reason
      and the action where its caller or the operator sees it, also when its
      requirement allows the drop, and a test asserts that report.
-4. **Actionable failure conditions (D40ff-008).** Inspect every new or amended
-   decision, requirement, check, threshold, budget or error path that defines
-   a failure condition. Confirm it explicitly specifies the action to take
-   when that condition triggers, and includes an owner and deadline for
-   scheduled harness evaluations (D7141-152). Report any bare failure
-   condition lacking an action as blocking.
+4. **Actionable failure conditions (`D40ff-008`, `REQ-GOV-020`).** Inspect
+   every new or amended decision, requirement, check, threshold, budget,
+   supplement validation rule or error path that defines a failure condition.
+   Confirm it states or links the responsible owner, required repair or
+   escalation action and retest, plus a deadline for scheduled harness
+   evaluations (`D7141-152`). Report any bare failure condition omitting its
+   action, owner or retest as blocking.
 5. **Harness, instruction and evidence-challenge rules (P16, P21–P24).** For
    every agent-facing file listed in RFC-0005 ("Plain and positive
    instructions": every `AGENTS.md` and `CLAUDE.md`,
@@ -171,13 +175,13 @@ relying on the author's summary or self-review.
    blocks or `agents/instructions-allow.json` when present). Confirm
    always-loaded files keep one version entry (REQ-HRN-265), respect
    `D2432-003` selection-before-measurement planning alongside `D8326-003`
-   `REQ-HRN-254` profile budgets, keep `REQ-HRN-260` (`40,000` bytes for
+   `REQ-HRN-254` profile budgets, keep `REQ-HRN-260` (`40,000` characters for
    `rfc-summary.md`) and `REQ-HRN-276` (`24,000` bytes for `.agents/rules/`)
    caps unchanged via telegraphic tightening (`D8326-013`), and match their
-   generated artifacts across
-   `.claude/`, `.cursor/`, `.agents/` and `.codex/` (REQ-HRN-006, REQ-HRN-027,
-   REQ-HRN-268). Apply `D2882-013` equal-evidence review (swapping author
-   labels to test verdicts) and verify these five evidence challenges:
+   generated artifacts across `.claude/`, `.cursor/`, `.agents/` and `.codex/`
+   (REQ-HRN-006, REQ-HRN-027, REQ-HRN-268). Apply `D2882-013` equal-evidence
+   review (swapping author labels to test verdicts) and verify these five
+   evidence challenges:
    - Two copies sharing one marker require proving the active delivery route
      independently.
    - A skill name printed without its body establishes discovery alone.

@@ -5,8 +5,10 @@
   RFC-0000)
 
 Governance ASCII diagrams preserved verbatim from the session `2432`
-consolidation handoff (`357-rfc-consolidation-handoff-2432.md`, lines
-1110–1145; `D8326-004`, `D8326-014`).
+consolidation handoff (`357-rfc-consolidation-handoff-2432.md`, private
+checkpoint lines 1110–1120 and 1125–1145; audited in
+[357-consolidation-report.md](../357-consolidation-report.md) section 4;
+`D8326-004`, `D8326-014`).
 
 ## FIG-0000-01
 

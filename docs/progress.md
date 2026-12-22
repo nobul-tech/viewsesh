@@ -8,8 +8,10 @@ order and timing.
 
 Phases 4 to 11 consolidated repository services, product architecture and
 capabilities, shared and native harnesses, individual hook specifications,
-agent-facing engineering artifacts and independent repository-wide
-reconciliation through `2efcf6b8`.
+agent-facing engineering artifacts and independent reconciliation (`315e94bf`),
+followed by `RFC-0036` v2, progress rotation, SDLC context hardening, Proposed
+`RFC-0038` (`40d1fcf7`), `D8326-015` hook rulings (`227a8af4`) and `M8326-017`
+RFC-0000 governance updates.
 
 - **Done:**
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
@@ -128,7 +130,8 @@ reconciliation through `2efcf6b8`.
     skills (adding `hook-writer` and `viewsesh-api` for #343). It
     regenerated synced outputs via `npm run agents:sync` and updated
     [the consolidation plan](plans/357-rfc-consolidation.md) (v1.10).
-  - Phase 11 (`M8326-008-independent-reconciliation`) audited Phases 1 to 10
+  - [#409](https://github.com/nobul-tech/viewsesh/pull/409) (`315e94bf`,
+    Phase 11 `M8326-008-independent-reconciliation`) audited Phases 1 to 10
     against `2efcf6b8`, backfilled
     [201-recovery.csv](engineering/201-recovery.csv) (`0e75f277`/`9c3f6035`),
     recorded `D8326-006`, `D8326-007` and `D8326-009` through `D8326-012` in
@@ -138,7 +141,8 @@ reconciliation through `2efcf6b8`.
     with Phase 6 (`159d1ddf`), audited all 26 `2432` ASCII diagrams (24/26
     preserved; two RFC-0000 diagrams flagged) and published
     [357-consolidation-report.md](engineering/357-consolidation-report.md).
-  - Mission `M8326-011-rfc0036-reader-v2` amended Proposed
+  - [#410](https://github.com/nobul-tech/viewsesh/pull/410) (`185f2be1`,
+    mission `M8326-011-rfc0036-reader-v2`) amended Proposed
     [RFC-0036](../rfcs/0036-rfc-reader.md) (v1.1, `REQ-RDR-006` to `013`),
     implemented lossless addressable `npm run rfc` v2 in
     `tools/trace/src/rfc-reader.ts` (`--toc`, `--section`, `--req`,
@@ -148,14 +152,16 @@ reconciliation through `2efcf6b8`.
     supplement table guard in `tools/trace/src/trace.ts` (`D8326-004`,
     `D8326-005`, `D8326-010`), and recorded passing feature `F-RDR-002` in
     `docs/features.json`.
-  - Mission `M8326-015-progress-rotation` implemented automated progress
+  - [#411](https://github.com/nobul-tech/viewsesh/pull/411) (`9ce4f4a7`,
+    mission `M8326-015-progress-rotation`) implemented automated progress
     rotation (`npm run progress:rotate`, `npm run ci:progress-rotate`,
     `.github/workflows/progress-rotate.yml`, and the bot doc-review and
     archive duplicate-sentence exemptions under `REQ-PRC-104` and
     `D8326-006`), keeping the latest three entries inline and archiving ten
     historical entries into
     [docs/progress-history/2026-12.md](progress-history/2026-12.md).
-  - Mission `M8326-016-sdlc-context-hardening` made `session-context.ts`
+  - [#412](https://github.com/nobul-tech/viewsesh/pull/412) (`ab9c34c4`,
+    mission `M8326-016-sdlc-context-hardening`) made `session-context.ts`
     pointer-only with a one-line area feature summary and sanitized diagnostics
     (`D8326-009`, `D8326-011`, `REQ-HRN-070`, `071`, `073`, `290`), generated
     `docs/engineering/research-summary.md` (`<= 8 KB`) with profile and
@@ -165,14 +171,16 @@ reconciliation through `2efcf6b8`.
     (402/402 `P20` parity), tightened `design-principles.md` and
     `rfc-summary.md` for cap headroom (`D8326-013`), and archived stale plans
     under `docs/plans/completed/`.
-  - Mission `M8326-014-rfc0038-tdd-architecture` authored Proposed
+  - [#413](https://github.com/nobul-tech/viewsesh/pull/413) (`40d1fcf7`,
+    mission `M8326-014-rfc0038-tdd-architecture`) authored Proposed
     [RFC-0038](../rfcs/0038-tdd-and-verification.md) (`REQ-TDD-001` to `036`,
     `D8326-010`, `D8326-012` to `015`) with four companion supplements
     (`diagrams`, `examples`, `reference`, `test-plan`) under
     `docs/engineering/rfcs/`, registered `0038` in `rfcs/README.md`, added
     failing feature groups `F-TDD-001` through `F-TDD-004` in
     `docs/features.json` and refreshed generated traceability and summaries.
-  - Mission `M8326-018-phase8-hook-rulings-and-pipe-fix` updated Proposed
+  - [#414](https://github.com/nobul-tech/viewsesh/pull/414) (`227a8af4`,
+    mission `M8326-018-phase8-hook-rulings-and-pipe-fix`) updated Proposed
     [RFC-0028](../rfcs/0028-hook-corpus-guard.md) (v1.1), Proposed
     [RFC-0029](../rfcs/0029-hook-test-first.md) (v1.1) and their companion
     diagrams ([0028](engineering/rfcs/0028-hook-corpus-guard-diagrams.md),
@@ -193,9 +201,11 @@ reconciliation through `2efcf6b8`.
     (`["rfcs/**", "docs/engineering/rfcs/**"]`, `RFC-5`, `RFC-9`), clarified
     supplement `## Sources` inheritance in
     [RFC-0021](../rfcs/0021-developer-experience-and-releases.md) (v1.5),
-    updated RFC templates, guides, prompts, profile and `docs/features.json`,
-    and refreshed synced outputs keeping `rfc-summary.md <= 36,000` B
-    (`D8326-004`, `D8326-010`, `D8326-013`, `D8326-014`).
+    updated the RFC template, guide, index, prompts, profile and
+    `docs/features.json`, and refreshed synced outputs keeping `rfc-summary.md`
+    at 35,592 characters (35,624 bytes, within the 36,000 target and
+    `REQ-HRN-260`'s 40,000 cap; `D8326-004`, `D8326-010`, `D8326-013`,
+    `D8326-014`).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:

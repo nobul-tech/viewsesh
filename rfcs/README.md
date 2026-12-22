@@ -11,16 +11,15 @@ Run `npm run --silent rfc -- 8` to read RFC-0008 with a short header
 and the full text from Summary onward. Append `--header` for only the
 original header and change log, `--toc`, `--section <query>` or
 `--req <ID>` for lossless addressable slices, or `--full` for the complete
-file whenever a full read is required (`RFC-0036`, `D8326-005`).
+file whenever a full read is required ([RFC-0036](0036-rfc-reader.md),
+D8326-005).
 
-Bulky non-normative RFC reference material lives beside `rfcs/` in
-`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` across six closed kinds
-(`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`)
-with permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-<NNNN>-<NN>`), the
-three-line non-normative header, zero `## Sources` H2 and zero normative
-`REQ-*` tables (`REQ-GOV-016` to `019`, `REQ-RDR-013`, `D8326-004`,
-`D8326-010`, `D8326-014`). Keep at most the latest three `Versions:` entries
-inline in each RFC and archive older entries verbatim in `-history.md`.
+Non-normative RFC supplements live beside `rfcs/` in
+`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`. Follow
+[RFC-0000](0000-rfc-process.md#companion-supplements-and-version-history)
+for the six supplement kinds, header and H2 ID rules, omitted `## Sources`
+H2, zero normative `REQ-*` tables and latest-three inline `Versions:`
+rollover (REQ-GOV-016 to 019, REQ-RDR-013, D8326-004, D8326-010, D8326-014).
 
 | RFC | Title | Status |
 | --- | ----- | ------ |
@@ -82,7 +81,7 @@ no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 
 | Range | RFC |
 | ----- | --- |
-| `REQ-GOV-001` to `049` | 0000 (process, supersession and companion supplements, `001`–`020` defined, #195, #357, `D8326-004`, `D8326-010`, `D8326-014`, v0.0) |
+| `REQ-GOV-001` to `049` | 0000 (process, supersession and companion supplements, `001`–`020` defined, #195, #357, D8326-004, D8326-010, D8326-014, v0.0) |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
 | `REQ-SEC-100` to `149` | 0003 |

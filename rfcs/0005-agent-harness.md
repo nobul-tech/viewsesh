@@ -13,8 +13,9 @@ Versions:
   `["rfcs/**", "docs/engineering/rfcs/**"]` (`D8326-014`), updates `RFC-5` for
   the latest-three-versions rollover (`REQ-GOV-016`, `D8326-004`), adds `RFC-9`
   for companion supplements (`REQ-GOV-017` to `019`, `REQ-RDR-013`, `D8326-010`,
-  `D8326-014`) and archives `v1.25` in `0005-agent-harness-history.md` to stay
-  within the three-version cap.
+  `D8326-014`), lists RFC-0005's four supplements under `## Supplements` and
+  archives `v1.25` in `0005-agent-harness-history.md` to stay within the
+  three-version cap.
 
 - v1.27 (2026-12-21, mission M8326-004-shared-harness / Mae92-019-d8326-004-0005):
   adopts `D8326-004` typed supplemental documents, splitting the retired
@@ -35,8 +36,8 @@ Versions:
   (`D8326-003`). Every normative `REQ-HRN-*` requirement row and Design rule
   stays intact (`D7141-041`).
 
-- v1.0 to v1.25: earlier version entries live in
-  [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md#ref-0005-05).
+- Older versions (v1.0 to v1.25): see
+  [version history](../docs/engineering/rfcs/0005-agent-harness-history.md#versions).
 
 ## Summary
 
@@ -535,21 +536,21 @@ and the decisions every RFC must meet (P12) more than any one area's
 invariants. Its `read-first` names RFC-0000, `rfcs/TEMPLATE.md`,
 `rfcs/README.md`, `docs/engineering/rfc-summary.md` and
 `docs/decisions.md`. Its decisions are D7141-003, 041, 056, 071, 086, 125,
-151, D65ce-039, D65ce-060 to 064, D2432-001, D2432-002, D8326-003 to 005,
-D8326-010, D8326-013 and D8326-014 (S1).
+151, D40ff-008, D65ce-039, D65ce-060 to 064, D2432-001, D2432-002,
+D8326-003 to 005, D8326-010, D8326-013 and D8326-014 (S1, S6).
 Its principles are P12, P17, P19 and P20. The rule carries these invariants.
 
 | ID | Invariant | Check |
 | ---- | ----------- | ------- |
 | RFC-1 | A changed requirement of an Accepted RFC takes a new ID. Start the old requirement cell with `Superseded by` and all direct successor IDs (D7141-041). Adding only `[environment]` beside the existing proof tag preserves the ID. List each such retag in the version entry (D65ce-064). | `review` |
-| RFC-2 | Each new ID lies in the range `rfcs/README.md` reserves for its RFC | REQ-BLD-039 |
-| RFC-3 | Each ID is defined in one requirement table | REQ-BLD-038 |
-| RFC-4 | The RFC keeps the parts its summary entry needs ("RFC summary") | REQ-HRN-259 |
-| RFC-5 | Each version entry names its mission and changes, retaining at most the latest three inline and archiving older entries verbatim in `-history.md` (REQ-GOV-016, D8326-004) | `review` |
-| RFC-6 | Requirement text keeps precise EARS prohibitions; other new text is plain and positive, as "Plain and positive instructions" asks (D7141-125) | `review` |
-| RFC-7 | An RFC gets at most two rounds of design review (D7141-086) | `unenforced` |
+| RFC-2 | Each new ID lies in the range `rfcs/README.md` reserves for its RFC. | REQ-BLD-039 |
+| RFC-3 | Each ID is defined in one requirement table. | REQ-BLD-038 |
+| RFC-4 | The RFC keeps the parts its summary entry needs ("RFC summary"). | REQ-HRN-259 |
+| RFC-5 | Each version entry names its mission and changes, retaining at most the latest three inline and archiving older entries verbatim in `-history.md` with one trailing archive pointer (REQ-GOV-016, D8326-004). | `review` |
+| RFC-6 | Requirement text keeps precise EARS prohibitions; other new text is plain and positive, as "Plain and positive instructions" asks (D7141-125). | `review` |
+| RFC-7 | An RFC gets at most two rounds of design review (D7141-086). | `unenforced` |
 | RFC-8 | Tag each row `[example]` or `[property]` and add `[environment]` for subjects that run outside the test process (RFC-0000, Proof tags, D65ce-039). | `review` |
-| RFC-9 | Companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` use the closed six-kind taxonomy, mandatory three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`), zero `## Sources` H2 and zero normative `REQ-*` tables (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014). | `review` |
+| RFC-9 | Companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` use the closed six-kind taxonomy, `## Supplements` listing, three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`), zero `## Sources` H2 and zero normative `REQ-*` tables (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014). | `review` |
 
 Logging cuts across areas, so `files-logging.md` attaches to the logger's
 own paths, and checks carry its rule everywhere else: a lint rule that
@@ -1694,7 +1695,7 @@ fulfils is proved by its behavioural cases.
 | Unit and CI: a staged synthetic transcript outside `fixtures/synthetic/` fails the pre-commit hook and the CI job | REQ-HRN-017 |
 | Unit: each corpus guard rule over in-memory files, failing and passing cases; `.guard-allow` entries; findings and hook messages hold no matched text | REQ-HRN-029 to 039 |
 | Integration: `--staged`, `--range`, `--pre-push` and `--tree` over throwaway repositories in the OS temp directory, and their exit codes | REQ-HRN-017, 040 |
-| Unit over generated `agents/` trees and repositories: the area rules are exactly the fourteen of "Area rules", `rfcs.md` with `paths` `rfcs/**` among them; an area rule missing a field or an invariant without a check fails; an Accepted RFC that no rule names fails, named, and RFC-0000 passes; a file under `packages/` that no rule covers fails, named; a decision, principle, requirement ID, range or file that does not resolve, and an invariant ID used twice, each fail, named; a 4,001-character body fails and a 4,000-character one passes; `rule-checks.md` and `REVIEW.md` match their snapshots, with the four counts taken from a generated `docs/traceability.md`, and `REVIEW.md` holds no rule a requirement's check holds; a hard rule with no entry and an entry with no hard rule each fail; a generated file that `.gitattributes` does not mark fails | REQ-HRN-046 to 052, 066, 069, 261 |
+| Unit over generated `agents/` trees and repositories: the area rules are exactly the fourteen of "Area rules", `rfcs.md` with `paths` `["rfcs/**", "docs/engineering/rfcs/**"]` among them; an area rule missing a field or an invariant without a check fails; an Accepted RFC that no rule names fails, named, and RFC-0000 passes; a file under `packages/` that no rule covers fails, named; a decision, principle, requirement ID, range or file that does not resolve, and an invariant ID used twice, each fail, named; a 4,001-character body fails and a 4,000-character one passes; `rule-checks.md` and `REVIEW.md` match their snapshots, with the four counts taken from a generated `docs/traceability.md`, and `REVIEW.md` holds no rule a requirement's check holds; a hard rule with no entry and an entry with no hard rule each fail; a generated file that `.gitattributes` does not mark fails | REQ-HRN-046 to 052, 066, 069, 293 |
 | Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1: the code reviewer over a throwaway repository whose head loosens an area invariant in `agents/rules/` and breaks the base one fails the change on the base invariant and names the rule file as a rules change; a head that changes no rule gets no such line | REQ-HRN-053, 266 |
 | Integration: with a head that edits `agents/prompts/code-reviewer.md`, the review runs from the base commit's prompt, shown by a marker line that only the base copy holds | REQ-HRN-068 |
 | Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1, over throwaway repositories: the code reviewer fails a runner and a version reader proved only through an injected runner, output parsed in advance and a hand-written stream fixture, with `Subject` `stand-in` and a `BLOCKING` line naming each untested default; the same requirements proved by tests that run the defaults through fake binaries replaying scrubbed, recorded output get `recorded` and no REQ-HRN-070 finding; a status writer that drops unreadable versions without a notice is `BLOCKING`, and one whose notice a test asserts passes the "Validators report rejections" row | REQ-HRN-070 to 072 |
@@ -1762,6 +1763,20 @@ Resolved historical questions live in
   `npm run agents:sync` generates its native definition and an independent
   native launch probe verifies receipt on that surface (`Df9cf-038`, S4).
 
+## Supplements
+
+- [0005-agent-harness-diagrams.md](../docs/engineering/rfcs/0005-agent-harness-diagrams.md):
+  selection-before-measurement reading recovery (`FIG-0005-01`) and
+  `hook-writer` source-to-agent flow (`FIG-0005-02`).
+- [0005-agent-harness-reference.md](../docs/engineering/rfcs/0005-agent-harness-reference.md):
+  historical profile size snapshots (`REF-0005-01`), historical always-loaded
+  size snapshots (`REF-0005-02`) and resolved historical questions
+  (`REF-0005-03`).
+- [0005-agent-harness-rollout.md](../docs/engineering/rfcs/0005-agent-harness-rollout.md):
+  historical `v1.6` to `v1.18` document-change checklists (`REF-0005-04`).
+- [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md):
+  archived version history (`v1.0` to `v1.25`).
+
 ## Sources
 
 | ID | Repository file | Revision |
@@ -1771,3 +1786,4 @@ Resolved historical questions live in
 | S3 | `docs/research/7141-71-agent-harness.md`, [section 3](../docs/research/7141-71-agent-harness.md#3-what-exists-and-what-is-missing) | `c53166dc` |
 | S4 | `docs/engineering/357-baseline.md` | `29400c66` |
 | S5 | `rfcs/README.md` | `29400c66` |
+| S6 | `docs/decisions.md` (`D8326-003` to `005`, `D8326-010`, `D8326-013`, `D8326-014`) | `40d1fcf7` |
