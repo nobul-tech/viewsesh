@@ -2,7 +2,7 @@
 // and author (RFC-0007, "Squash merges"; REQ-HRN-023, REQ-HRN-105).
 // Pure: no I/O; cli.ts reads `gh` and writes the files.
 
-import { hasKey, parseTrailers, trailerFacts, validateAgentAttestation, validateAssistedBy, type Trailer } from './trailers.ts';
+import { hasKey, parseTrailers, trailerFacts, validateAgentAttestation, validateAssistedBy, validateSubagentDistinctness, type Trailer } from './trailers.ts';
 
 /** One commit author as `gh pr view --json commits` lists it. */
 export type PrAuthor = { email: string; name: string; login?: string };
@@ -115,6 +115,9 @@ function commitFaults(c: PrCommit, trailers: Trailer[], agent: string, bots: Set
         fault(`REQ-HRN-018: malformed Assisted-by trailer (${err}); expected "<harness>:<model>"`);
       }
     }
+  }
+  for (const err of validateSubagentDistinctness(trailers, false)) {
+    fault(err);
   }
   return faults;
 }

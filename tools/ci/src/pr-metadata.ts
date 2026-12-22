@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { BODY_FILE_OPTIONS, bodyFileFromArgs, type ParsedPrBody, parsePrBody, type SectionName, sectionContentDefects } from './pr-body.ts';
+import { aiAssistanceFields, BODY_FILE_OPTIONS, bodyFileFromArgs, type ParsedPrBody, parsePrBody, type SectionName, sectionContentDefects } from './pr-body.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const TITLE_RE = /^(feat|fix|docs|test|chore|build|ci|perf|refactor|revert|style)(\([A-Za-z0-9][A-Za-z0-9._/,-]*\))?!?: \S.*$/;
@@ -16,6 +16,22 @@ const OPAQUE_SESSION_RE = /^[A-Za-z0-9._-]{16,}$/;
 const TRAILER_RE = /^[A-Za-z0-9][A-Za-z0-9-]*:\s+\S/;
 const STR_FLAGS = ['root', 'event', 'base', 'title', 'author', 'range', 'bot-authors'] as const;
 const NONE_ALLOWED: ReadonlySet<SectionName> = new Set<SectionName>(['Test changes', 'Review after']);
+const DLV_008_SECTIONS: ReadonlySet<SectionName> = new Set<SectionName>(['Requirements', 'Tests', 'AI assistance']);
+const CONTROL_OR_BIDI_RE = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+const PATH_OR_EMAIL_RE = /(?:@|^[A-Za-z]:\\|^\/|^~\/|\\\\|\/(?:Users|home|var|tmp|etc|opt|private)\/)/;
+
+function sanitizeDiag(value: string): string {
+  const cleaned = value.replace(CONTROL_OR_BIDI_RE, '').trim();
+  if (PATH_OR_EMAIL_RE.test(value) || PATH_OR_EMAIL_RE.test(cleaned)) return '[redacted per REQ-HRN-024]';
+  return cleaned;
+}
+
+export type CommitProvenance = {
+  hasAgentAttestation: boolean;
+  commitSessions: Set<string>;
+  commitHarnesses: Set<string>;
+  commitModels: Set<string>;
+};
 
 export type Finding = { req: string; defect: string; action: string };
 
@@ -37,12 +53,14 @@ export function isAllowListedBot(root: string, login: string | undefined, botAut
   return false;
 }
 
-/** Reads last-paragraph commit trailers in `range` (RFC-0007). */
-export function readCommitProvenance(root: string, range: string): { hasAgentAttestation: boolean; commitSessions: Set<string> } {
+/** Reads last-paragraph commit trailers in `range` (RFC-0007, RFC-0016 REQ-DLV-009). */
+export function readCommitProvenance(root: string, range: string): CommitProvenance {
   const r = spawnSync('git', ['-C', root, 'log', '--format=%B%x1e', range], { encoding: 'utf8', maxBuffer: 1 << 24 });
   if (r.status !== 0) throw new Error(`git log failed for range ${range}: ${(r.stderr ?? '').trim()}`);
   let hasAgentAttestation = false;
   const commitSessions = new Set<string>();
+  const commitHarnesses = new Set<string>();
+  const commitModels = new Set<string>();
   for (const rawMsg of (r.stdout ?? '').split('\x1e')) {
     const norm = rawMsg.replace(/\r\n/g, '\n').trim();
     const paras = norm.split(/\n[ \t]*\n/).filter(Boolean);
@@ -54,11 +72,21 @@ export function readCommitProvenance(root: string, range: string): { hasAgentAtt
       const idx = line.indexOf(':');
       const key = line.slice(0, idx).trim().toLowerCase();
       const val = line.slice(idx + 1).trim();
-      if (key === 'agent-attestation') hasAgentAttestation = true;
+      if (key === 'agent-attestation') {
+        hasAgentAttestation = true;
+        for (const seg of val.split(';')) {
+          const eq = seg.indexOf('=');
+          if (eq === -1) continue;
+          const k = seg.slice(0, eq).trim();
+          const v = seg.slice(eq + 1).trim();
+          if (k === 'harness' && v !== '') commitHarnesses.add(v);
+          if (k === 'model' && v !== '') commitModels.add(v);
+        }
+      }
       if (key === 'agent-session' && val !== '') commitSessions.add(val);
     }
   }
-  return { hasAgentAttestation, commitSessions };
+  return { hasAgentAttestation, commitSessions, commitHarnesses, commitModels };
 }
 
 const isSpace = (ch: string | undefined): boolean => ch === ' ' || ch === '\t';
@@ -152,27 +180,92 @@ function checkProvenanceFields(
   }
 }
 
-/** REQ-PRC-003 findings for the parsed body's section defects (REQ-DLV-002, REQ-DLV-011 messages). */
+/** REQ-PRC-003 / REQ-DLV-008 findings for the parsed body's section defects (REQ-DLV-002, REQ-DLV-008, REQ-DLV-011 messages). */
 function sectionFindingsOf(parsed: ParsedPrBody): Finding[] {
-  return sectionContentDefects(parsed).map(({ section, defect }) => ({
-    req: 'REQ-PRC-003',
-    defect,
-    action: NONE_ALLOWED.has(section)
-      ? `Populate "## ${section}" (or write "None") before merging.`
-      : `Populate "## ${section}" with substantive text (not "None") before merging.`,
-  }));
+  return sectionContentDefects(parsed).map(({ section, defect }) => {
+    if (DLV_008_SECTIONS.has(section)) {
+      return {
+        req: 'REQ-DLV-008',
+        defect,
+        action: `Repair "## ${section}" in the pull request body and re-run npm run pr:preflight.`,
+      };
+    }
+    return {
+      req: 'REQ-PRC-003',
+      defect,
+      action: NONE_ALLOWED.has(section)
+        ? `Populate "## ${section}" (or write "None") before merging.`
+        : `Populate "## ${section}" with substantive text (not "None") before merging.`,
+    };
+  });
 }
 
-/** REQ-PRC-003: the Summary, Test changes, Review after and Evidence findings of a PR body, read through pr-body.ts. */
+/** REQ-PRC-003 / REQ-DLV-008: section findings of a PR body, read through pr-body.ts. */
 export function sectionFindings(body: string): Finding[] {
   return sectionFindingsOf(parsePrBody(body));
 }
 
-function checkBodyRules(body: string, prov: { hasAgentAttestation: boolean; commitSessions: Set<string> }, provenanceOnly: boolean, findings: Finding[]): void {
+function harnessTokenMatches(tokenLower: string, commitHarnessLower: string): boolean {
+  if (tokenLower === commitHarnessLower) return true;
+  if (!tokenLower.includes('/')) {
+    const slashIdx = commitHarnessLower.indexOf('/');
+    const base = slashIdx === -1 ? commitHarnessLower : commitHarnessLower.slice(0, slashIdx);
+    return tokenLower === base;
+  }
+  return false;
+}
+
+function checkAiAssistanceCrossCheck(parsed: ParsedPrBody, prov: CommitProvenance, hasRange: boolean, findings: Finding[]): void {
+  const ai = aiAssistanceFields(parsed);
+  if (ai.kind === 'none') {
+    if (prov.hasAgentAttestation) {
+      findings.push({
+        req: 'REQ-DLV-008',
+        defect: 'section "## AI assistance" cannot be "None" on a pull request with Agent-Attestation commit trailers',
+        action: 'Record structured Harness:, Model:, and Scope: lines under "## AI assistance" and re-run npm run pr:preflight.',
+      });
+    }
+    return;
+  }
+  if (!hasRange || !prov.hasAgentAttestation || ai.kind !== 'structured' || ai.defects.length > 0) return;
+
+  const commitHarnesses = [...prov.commitHarnesses];
+  const commitModels = [...prov.commitModels];
+
+  if (commitHarnesses.length > 0) {
+    const bodyLower = ai.harnesses.map((h) => h.toLowerCase());
+    const commitLower = commitHarnesses.map((h) => h.toLowerCase());
+    const allCommitsCovered = commitLower.every((c) => bodyLower.some((t) => harnessTokenMatches(t, c)));
+    const allBodyMatched = bodyLower.every((t) => commitLower.some((c) => harnessTokenMatches(t, c)));
+    if (!allCommitsCovered || !allBodyMatched) {
+      findings.push({
+        req: 'REQ-DLV-009',
+        defect: `## AI assistance Harness: (${ai.harnesses.map(sanitizeDiag).join(', ')}) does not match commit Agent-Attestation harness values (${commitHarnesses.map(sanitizeDiag).join(', ')})`,
+        action: 'Update "## AI assistance" Harness: (or amend inaccurate commit trailers) and re-run npm run pr:preflight.',
+      });
+    }
+  }
+
+  if (commitModels.length > 0) {
+    const bodySet = new Set(ai.models.map((m) => m.toLowerCase()));
+    const commitSet = new Set(commitModels.map((m) => m.toLowerCase()));
+    const equal = bodySet.size === commitSet.size && [...commitSet].every((m) => bodySet.has(m));
+    if (!equal) {
+      findings.push({
+        req: 'REQ-DLV-009',
+        defect: `## AI assistance Model: (${ai.models.map(sanitizeDiag).join(', ')}) does not match commit Agent-Attestation model values (${commitModels.map(sanitizeDiag).join(', ')})`,
+        action: 'Update "## AI assistance" Model: (or amend inaccurate commit trailers) and re-run npm run pr:preflight.',
+      });
+    }
+  }
+}
+
+function checkBodyRules(body: string, prov: CommitProvenance, provenanceOnly: boolean, hasRange: boolean, findings: Finding[]): void {
   const parsed = parsePrBody(body);
   checkProvenanceFields(parsed.depends, parsed.sessions, prov, provenanceOnly, findings);
   if (provenanceOnly) return;
   findings.push(...sectionFindingsOf(parsed));
+  checkAiAssistanceCrossCheck(parsed, prov, hasRange, findings);
 }
 
 const USAGE = `Usage: node tools/ci/src/pr-metadata.ts [options]
@@ -255,8 +348,11 @@ function main(args: string[]): number {
   }
   if (!baseOnly && !titleOnly && !isAllowListedBot(root, author, botAuthors)) {
     if (body === undefined) return usageError('missing PR body: pass --body-file (or --pr-body-file) or --event');
-    const prov = range !== undefined ? readCommitProvenance(root, range) : { hasAgentAttestation: true, commitSessions: new Set<string>() };
-    checkBodyRules(body, prov, provOnly, findings);
+    const prov: CommitProvenance =
+      range !== undefined
+        ? readCommitProvenance(root, range)
+        : { hasAgentAttestation: true, commitSessions: new Set<string>(), commitHarnesses: new Set<string>(), commitModels: new Set<string>() };
+    checkBodyRules(body, prov, provOnly, range !== undefined, findings);
   }
   if (findings.length === 0) return writeOut(process.stdout, 'ci:pr-metadata: clean\n', 0);
   return writeOut(process.stderr, `${findings.map((f) => `${f.req}: ${f.defect}. Action: ${f.action}`).join('\n')}\n`, 1);

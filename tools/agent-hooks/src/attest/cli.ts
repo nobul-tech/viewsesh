@@ -16,8 +16,10 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { formatAgyTrailers, isAntigravityEnv } from './agy.ts';
 import { CHECK_COMMIT_RECOVERY, checkCommit, needsLogin, needsMergeAppPr } from './check-commit.ts';
 import { formatCodexTrailers } from './codex.ts';
+import { atomicWriteFile, runCommitMsg } from './commit-msg.ts';
 import { buildSquash, checkCommitCount, type PrView, toPrView } from './squash.ts';
 
 const SELF = 'attest';
@@ -37,6 +39,8 @@ const USAGE = `Usage: ${SELF} squash-body <pr> --body-file <file> [--author <add
                      [--agent-email <address>] [--pr-json <file>] [--bots <file>]
        ${SELF} check-commit <rev> [--author-login <login>]
                      [--agent-email <address>] [--bots <file>]
+       ${SELF} commit-msg <file> [--agent-email <address>]
+       ${SELF} agy-trailers
        ${SELF} codex-trailers
        ${SELF} --help
 
@@ -101,6 +105,7 @@ export type AttestIo = {
   runGit(args: string[], cwd: string): ProcResult;
   readFile(path: string): string;
   writeFile(path: string, data: string): void;
+  writeFileAtomic?(path: string, data: string): void;
   cwd: string;
   out(line: string): void;
   err(line: string): void;
@@ -408,6 +413,28 @@ export function runAttest(argv: string[], io: AttestIo): number {
     }
     if (command === 'squash-body') return squashBody(rest, io);
     if (command === 'check-commit') return checkCommitCmd(rest, io);
+    if (command === 'commit-msg') return runCommitMsg(rest, io);
+    if (command === 'agy-trailers') {
+      if (rest.length) throw new UsageError('run agy-trailers without arguments');
+      const env = io.env ?? {};
+      if (!isAntigravityEnv(env)) {
+        io.err(`${SELF}: ANTIGRAVITY_AGENT is not set to 1; run inside an Antigravity session or set ANTIGRAVITY_AGENT=1 (REQ-HRN-106).`);
+        return 2;
+      }
+      const commonDirRun = io.runGit(['rev-parse', '--git-common-dir'], io.cwd);
+      const gitCommonDir = commonDirRun.status === 0 && commonDirRun.stdout.trim() !== '' ? path.resolve(io.cwd, commonDirRun.stdout.trim()) : undefined;
+      const result = formatAgyTrailers({ env, gitCommonDir, readFile: (p) => io.readFile(p) });
+      if (!result.ok) {
+        io.err(`${SELF}: ${result.error}`);
+        return 2;
+      }
+      if (!result.detected) {
+        io.err(`${SELF}: ANTIGRAVITY_AGENT is not set to 1 (REQ-HRN-106).`);
+        return 2;
+      }
+      io.out(result.trailers.join('\n'));
+      return 0;
+    }
     if (command === 'codex-trailers') {
       if (rest.length) throw new UsageError('run codex-trailers without arguments');
       const result = formatCodexTrailers(io.env ?? {});
@@ -447,6 +474,9 @@ export function processIo(cwd: string): AttestIo {
     readFile: (p) => fs.readFileSync(p, 'utf8'),
     writeFile: (p, data) => {
       fs.writeFileSync(p, data);
+    },
+    writeFileAtomic: (p, data) => {
+      atomicWriteFile(p, data);
     },
     cwd,
     out: (line) => {

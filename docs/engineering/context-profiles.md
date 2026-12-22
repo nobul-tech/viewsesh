@@ -92,7 +92,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0013-application-files-and-logging.md` | 372377 | 600000 | 227623 |
 | `rfcs/0014-harness-evaluation.md` | 426395 | 600000 | 173605 |
 | `rfcs/0015-agentic-development.md` | 372529 | 600000 | 227471 |
-| `rfcs/0016-change-delivery-lifecycle.md` | 387318 | 600000 | 212682 |
+| `rfcs/0016-change-delivery-lifecycle.md` | 387885 | 600000 | 212115 |
 | `rfcs/0017-harness-engineering.md` | 337742 | 600000 | 262258 |
 | `rfcs/0018-harness-claude-code.md` | 345803 | 600000 | 254197 |
 | `rfcs/0019-harness-cursor-agent-cli.md` | 348444 | 600000 | 251556 |
@@ -151,7 +151,7 @@ subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4.
 | `rfcs/0013-application-files-and-logging.md` | 130953 | 360000 | 229047 |
 | `rfcs/0014-harness-evaluation.md` | 184971 | 360000 | 175029 |
 | `rfcs/0015-agentic-development.md` | 131105 | 360000 | 228895 |
-| `rfcs/0016-change-delivery-lifecycle.md` | 145894 | 360000 | 214106 |
+| `rfcs/0016-change-delivery-lifecycle.md` | 146461 | 360000 | 213539 |
 | `rfcs/0017-harness-engineering.md` | 96318 | 360000 | 263682 |
 | `rfcs/0018-harness-claude-code.md` | 104379 | 360000 | 255621 |
 | `rfcs/0019-harness-cursor-agent-cli.md` | 107020 | 360000 | 252980 |

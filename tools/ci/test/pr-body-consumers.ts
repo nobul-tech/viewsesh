@@ -80,6 +80,8 @@ const CONTENT: Record<SectionName, readonly (readonly string[])[]> = {
     ['Moves the update checks.'],
     [],
   ],
+  Requirements: [['- RFC-0016 REQ-DLV-008, REQ-DLV-010'], ['Issue #161'], []],
+  Tests: [['- node --test tools/ci/test/pr-body.test.ts'], ['npm run check'], []],
   'Test changes': [
     ['- tools/ci/test/pr-body.test.ts: split one case into two'],
     ['- F-TST-001: retired feature', '- `tools/ci/test/a.test.ts`: renamed for clarity'],
@@ -104,14 +106,10 @@ const CONTENT: Record<SectionName, readonly (readonly string[])[]> = {
     [],
   ],
   'RFC review': [['EXEMPT: mechanical \u2014 fix typo in summary prose'], []],
+  'AI assistance': [['Harness: antigravity-app/2.42.0', 'Model: synthetic-model-medium', 'Scope: Shared parser contract test.'], ['None'], []],
 };
 
-const OTHER_BLOCKS: readonly (readonly string[])[] = [
-  ['## Requirements', '- REQ-DLV-010'],
-  ['## Checklist', '- [x] npm run check'],
-  ['FILE: docs/z.md', 'VERDICT: fixed'],
-  ['Depends on: none'],
-];
+const OTHER_BLOCKS: readonly (readonly string[])[] = [['## Checklist', '- [x] npm run check'], ['FILE: docs/z.md', 'VERDICT: fixed'], ['Depends on: none']];
 
 /** The heading and content lines of one section written as `kind`. */
 function sectionLines(name: SectionName, kind: VariantKind, content: readonly string[]): string[] {
@@ -237,9 +235,12 @@ export function prBodyConsumers(templateRoot: string): Consumer[] {
     },
     {
       name: 'pr-metadata sectionFindings',
-      part: 'Summary, Test changes, Review after and Evidence (fields excluded from Summary content)',
+      part: 'Summary, Requirements, Tests, Test changes, Review after, Evidence and AI assistance',
       read: (b) => sectionFindings(b).map((f) => `${f.req} ${f.defect}`),
-      expect: (b) => sectionContentDefects(parsePrBody(b)).map((d) => `REQ-PRC-003 ${d.defect}`),
+      expect: (b) =>
+        sectionContentDefects(parsePrBody(b)).map(
+          (d) => `${d.section === 'Requirements' || d.section === 'Tests' || d.section === 'AI assistance' ? 'REQ-DLV-008' : 'REQ-PRC-003'} ${d.defect}`,
+        ),
     },
     {
       name: 'pr-review-check parseDocReviewVerdicts',

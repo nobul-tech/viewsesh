@@ -63,20 +63,29 @@ export function parseTrailers(message: string): Trailer[] {
 }
 
 /**
+ * Option B trailer parsing for `check-commit` (RFC-0007 REQ-HRN-102, REQ-HRN-107):
+ * returns each valid trailer-block paragraph after paragraph 0 separately,
+ * preserving paragraph boundaries for per-paragraph subagent distinctness checks.
+ */
+export function parseTrailerBlockParagraphs(message: string): Trailer[][] {
+  const paragraphs = splitParagraphs(message);
+  if (paragraphs.length < 2) return [];
+  const blocks: Trailer[][] = [];
+  for (let i = 1; i < paragraphs.length; i++) {
+    const block = parseParagraphTrailers(paragraphs[i]);
+    if (block !== undefined) blocks.push(block);
+  }
+  return blocks;
+}
+
+/**
  * Option B trailer parsing for `check-commit` (RFC-0007 REQ-HRN-102):
  * collects trailers across every valid trailer-block paragraph after
  * paragraph 0 (the subject paragraph never holds trailers, and any
  * paragraph containing a non-trailer line is skipped).
  */
 export function parseAllTrailerBlocks(message: string): Trailer[] {
-  const paragraphs = splitParagraphs(message);
-  if (paragraphs.length < 2) return [];
-  const trailers: Trailer[] = [];
-  for (let i = 1; i < paragraphs.length; i++) {
-    const block = parseParagraphTrailers(paragraphs[i]);
-    if (block !== undefined) trailers.push(...block);
-  }
-  return trailers;
+  return parseTrailerBlockParagraphs(message).flat();
 }
 
 /** True when the trailer's key is `key`, compared without regard to case. */
@@ -113,6 +122,40 @@ export function trailerFacts(trailers: Trailer[]): TrailerFacts {
   };
 }
 
+/** Closed 8-name canonical harness allow-list (RFC-0007 v1.9 REQ-HRN-107). */
+export const CANONICAL_HARNESSES = ['claude-code', 'cursor-cli', 'cursor-ide', 'codex', 'gemini-cli', 'agy', 'antigravity-app', 'copilot'] as const;
+
+export const CANONICAL_HARNESS_SET: ReadonlySet<string> = new Set(CANONICAL_HARNESSES);
+
+// ASCII control chars (\x00-\x1f, \x7f) and Unicode bidi/invisible chars (U+200B-U+200F, U+202A-U+202E, U+2060-U+2069, U+FEFF).
+const CONTROL_OR_BIDI_RE = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/;
+const CONTROL_OR_BIDI_GLOBAL_RE = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+const PATH_OR_EMAIL_RE = /(?:@|^[A-Za-z]:\\|^\/|^~\/|\\\\|\/(?:Users|home|var|tmp|etc|opt|private)\/)/;
+
+/** True when `value` contains ASCII control chars or Unicode bidi/invisible chars (REQ-HRN-106, REQ-HRN-107). */
+export function hasControlOrBidi(value: string): boolean {
+  return CONTROL_OR_BIDI_RE.test(value);
+}
+
+/** True when a single trailer field value contains `;`, `\r`, `\n`, ASCII control, or Unicode bidi/invisible chars. */
+export function hasUnsafeTrailerChars(value: string): boolean {
+  return value.includes(';') || CONTROL_OR_BIDI_RE.test(value);
+}
+
+/** True when `value` looks like an email address or local filesystem path (REQ-HRN-024, P11). */
+export function failsPrivacyRedaction(value: string): boolean {
+  return PATH_OR_EMAIL_RE.test(value);
+}
+
+/** Sanitizes an untrusted trailer value for diagnostics: strips control/bidi chars and redacts paths/emails (P11, REQ-HRN-024). */
+export function sanitizeDiagnosticValue(value: string): string {
+  const cleaned = value.replace(CONTROL_OR_BIDI_GLOBAL_RE, '').trim();
+  if (failsPrivacyRedaction(value) || failsPrivacyRedaction(cleaned)) {
+    return '[redacted per REQ-HRN-024]';
+  }
+  return cleaned.length > 80 ? `${cleaned.slice(0, 80)}...` : cleaned;
+}
+
 const ATTEST_PAIR_RE = /^([A-Za-z][A-Za-z0-9_-]*)=([^\s]+)$/;
 // Version suffix `/<version>` is optional to keep historical origin/main commits
 // (e.g., 60ada6c with `harness=claude-code`) valid under check-commit.
@@ -123,13 +166,34 @@ const ATTEST_ENVS: ReadonlySet<string> = new Set(['local', 'cloud', 'ci']);
 const ATTEST_ROLES: ReadonlySet<string> = new Set(['session', 'subagent']);
 const ASSISTED_BY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*:[A-Za-z0-9][A-Za-z0-9._:+-]*(?:\s+[A-Za-z0-9][A-Za-z0-9._+-]*)*$/;
 
+/** Parses `;`-separated `key=value` pairs of an `Agent-Attestation` trailer value; returns undefined if malformed. */
+export function parseAttestationPairs(value: string): Map<string, string> | undefined {
+  const trimmed = value.trim();
+  if (trimmed === '' || hasControlOrBidi(value)) return undefined;
+  const pairs = new Map<string, string>();
+  for (const raw of trimmed.split(';')) {
+    const seg = raw.trim();
+    if (seg === '') return undefined;
+    const match = ATTEST_PAIR_RE.exec(seg);
+    if (match === null) return undefined;
+    const [, key, val] = match;
+    if (pairs.has(key)) return undefined;
+    pairs.set(key, val);
+  }
+  return pairs;
+}
+
 /**
- * Validates one `Agent-Attestation` trailer value against RFC-0007 REQ-HRN-018:
- * `;`-separated `key=value` pairs with all six required keys (`v=1`, `harness`,
- * `model`, `env`, `os`, and `role`). Unknown extension keys are ignored.
- * Returns an error reason, or undefined when valid.
+ * Validates one `Agent-Attestation` trailer value against RFC-0007 REQ-HRN-018
+ * and REQ-HRN-107: `;`-separated `key=value` pairs with all six required keys
+ * (`v=1`, canonical `harness`, `model`, `env`, `os`, and `role`), rejecting
+ * control/bidi chars and non-canonical harnesses. Unknown extension keys are
+ * ignored. Returns an error reason, or undefined when valid.
  */
 export function validateAgentAttestation(value: string): string | undefined {
+  if (hasControlOrBidi(value)) {
+    return `REQ-HRN-107: contains disallowed control or bidi/invisible characters (${sanitizeDiagnosticValue(value)})`;
+  }
   const trimmed = value.trim();
   if (trimmed === '') return 'empty value';
   const pairs = new Map<string, string>();
@@ -137,38 +201,93 @@ export function validateAgentAttestation(value: string): string | undefined {
     const seg = raw.trim();
     if (seg === '') return 'empty key=value segment';
     const match = ATTEST_PAIR_RE.exec(seg);
-    if (match === null) return `invalid key=value pair ${JSON.stringify(seg)}`;
+    if (match === null) return `invalid key=value pair ${JSON.stringify(sanitizeDiagnosticValue(seg))}`;
     const [, key, val] = match;
     if (pairs.has(key)) return `duplicate key ${JSON.stringify(key)}`;
     pairs.set(key, val);
   }
   const version = pairs.get('v');
-  if (version !== '1') return version === undefined ? 'missing required key v=1' : `unsupported schema version v=${version} (expected v=1)`;
+  if (version !== '1')
+    return version === undefined ? 'missing required key v=1' : `unsupported schema version v=${sanitizeDiagnosticValue(version)} (expected v=1)`;
   const harness = pairs.get('harness');
-  if (harness === undefined || !ATTEST_HARNESS_RE.test(harness)) return 'missing or invalid required key harness=<name[/version]>';
+  if (harness === undefined || harness === '') return 'missing or invalid required key harness=<name[/version]>';
+  const slashIdx = harness.indexOf('/');
+  const baseHarness = slashIdx === -1 ? harness : harness.slice(0, slashIdx);
+  if (!ATTEST_HARNESS_RE.test(harness) || !CANONICAL_HARNESS_SET.has(baseHarness)) {
+    return `REQ-HRN-107: non-canonical or invalid harness ${sanitizeDiagnosticValue(harness)}; allowed canonical harnesses: ${CANONICAL_HARNESSES.join(', ')}. Regenerate trailers via commit-msg, npm run attest -- agy-trailers, or npm run attest -- codex-trailers and re-run`;
+  }
   const model = pairs.get('model');
   if (model === undefined || !ATTEST_MODEL_RE.test(model)) return 'missing or invalid required key model=<id>';
   const env = pairs.get('env');
   if (env === undefined || !ATTEST_ENVS.has(env)) {
-    return env === undefined ? 'missing required key env=<local|cloud|ci>' : `invalid env=${env} (expected local, cloud, or ci)`;
+    return env === undefined ? 'missing required key env=<local|cloud|ci>' : `invalid env=${sanitizeDiagnosticValue(env)} (expected local, cloud, or ci)`;
   }
   const os = pairs.get('os');
   if (os === undefined || !ATTEST_OS_RE.test(os)) return 'missing or invalid required key os=<platform>-<arch>';
   const role = pairs.get('role');
   if (role === undefined || !ATTEST_ROLES.has(role)) {
-    return role === undefined ? 'missing required key role=<session|subagent>' : `invalid role=${role} (expected session or subagent)`;
+    return role === undefined ? 'missing required key role=<session|subagent>' : `invalid role=${sanitizeDiagnosticValue(role)} (expected session or subagent)`;
   }
   return undefined;
 }
 
 /**
- * Validates one `Assisted-by` trailer value against RFC-0007 REQ-HRN-018:
- * `<harness>:<model>` (with optional space-separated tool tokens). Returns an
- * error reason, or undefined when valid.
+ * Validates one `Assisted-by` trailer value against RFC-0007 REQ-HRN-018 and
+ * REQ-HRN-107: bare canonical `<harness>:<model>` (no `/<version>`, optional
+ * space-separated tool tokens). Returns an error reason, or undefined when valid.
  */
 export function validateAssistedBy(value: string): string | undefined {
+  if (hasUnsafeTrailerChars(value)) {
+    return `REQ-HRN-107: contains disallowed control, semicolon, or bidi/invisible characters (${sanitizeDiagnosticValue(value)})`;
+  }
   const trimmed = value.trim();
   if (trimmed === '') return 'empty value';
-  if (!ASSISTED_BY_RE.test(trimmed)) return `expected "<harness>:<model>" (got ${JSON.stringify(trimmed)})`;
+  const firstToken = trimmed.split(/\s+/)[0] ?? '';
+  const colonIdx = firstToken.indexOf(':');
+  if (colonIdx > 0) {
+    const prefix = firstToken.slice(0, colonIdx);
+    if (prefix.includes('/') || !CANONICAL_HARNESS_SET.has(prefix)) {
+      return `REQ-HRN-107: non-canonical Assisted-by harness prefix ${sanitizeDiagnosticValue(prefix)} (bare canonical name without /<version> required); allowed canonical harnesses: ${CANONICAL_HARNESSES.join(', ')}`;
+    }
+  }
+  if (!ASSISTED_BY_RE.test(trimmed)) return `expected "<harness>:<model>" (got ${JSON.stringify(sanitizeDiagnosticValue(trimmed))})`;
   return undefined;
+}
+
+/**
+ * Validates RFC-0007 REQ-HRN-107 per-paragraph subagent distinctness and safe
+ * `Agent-Session` values. When `singleSessionParagraphOnly` is true (`check-commit`),
+ * flattened multi-`Agent-Session` paragraphs skip the cross-session collision check.
+ */
+export function validateSubagentDistinctness(trailers: Trailer[], singleSessionParagraphOnly: boolean): string[] {
+  const findings: string[] = [];
+  const sessions = new Set<string>();
+  for (const t of trailers) {
+    if (!hasKey(t, 'Agent-Session')) continue;
+    if (hasUnsafeTrailerChars(t.value)) {
+      findings.push(
+        `REQ-HRN-107: Agent-Session contains disallowed control, semicolon, or bidi/invisible characters (${sanitizeDiagnosticValue(t.value)}). Regenerate trailers via commit-msg, npm run attest -- agy-trailers, or npm run attest -- codex-trailers and re-run`,
+      );
+      continue;
+    }
+    const norm = t.value.trim().toLowerCase();
+    if (norm !== '') sessions.add(norm);
+  }
+  if (sessions.size === 0) return findings;
+  if (singleSessionParagraphOnly && sessions.size !== 1) return findings;
+
+  for (const t of trailers) {
+    if (!hasKey(t, 'Agent-Attestation')) continue;
+    const pairs = parseAttestationPairs(t.value);
+    if (pairs === undefined) continue;
+    if (pairs.get('role') !== 'subagent') continue;
+    const agent = pairs.get('agent')?.trim();
+    if (agent === undefined || agent === '') continue;
+    if (sessions.has(agent.toLowerCase())) {
+      findings.push(
+        `REQ-HRN-107: Agent-Attestation role=subagent agent=${sanitizeDiagnosticValue(agent)} collides with Agent-Session. Set Agent-Session to the root session ID and agent to the distinct subagent or mission ID, amend the commit, and re-run`,
+      );
+    }
+  }
+  return findings;
 }

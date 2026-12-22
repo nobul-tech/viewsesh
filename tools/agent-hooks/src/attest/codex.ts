@@ -1,6 +1,8 @@
 // Manual Codex attestation (REQ-HCD-007, RFC-0007). Only the thread ID
 // comes from Codex. Track declarations independently of their values.
 
+import { hasUnsafeTrailerChars } from './trailers.ts';
+
 type CodexTrailers = { ok: true; block: string; warning?: string } | { ok: false; error: string };
 
 const OS = `${process.platform}-${process.arch}`;
@@ -21,6 +23,12 @@ export function formatCodexTrailers(env: NodeJS.ProcessEnv): CodexTrailers {
   const session = observed ?? declared;
 
   const errors: string[] = [];
+  for (const val of [harness, model, effort, role, agent, runEnv, observed, declared]) {
+    if (val !== undefined && hasUnsafeTrailerChars(val)) {
+      errors.push('remove control, semicolon, or bidi/invisible characters from attestation environment variables');
+      break;
+    }
+  }
   if (!harness || !CODEX_VERSION.test(harness)) errors.push('set VIEWSESH_AGENT_HARNESS to codex/<version>');
   if (!model || !MODEL_ID.test(model) || model.toLowerCase() === 'auto') {
     errors.push('set VIEWSESH_AGENT_MODEL to the session model ID');
@@ -33,7 +41,7 @@ export function formatCodexTrailers(env: NodeJS.ProcessEnv): CodexTrailers {
   if (role !== 'session' && role !== 'subagent') errors.push('set VIEWSESH_AGENT_ROLE to session or subagent');
   if (agent !== undefined && (role !== 'subagent' || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(agent))) {
     errors.push('set VIEWSESH_AGENT_AGENT to a mission ID with VIEWSESH_AGENT_ROLE=subagent or remove it');
-  } else if (agent !== undefined && agent === session) {
+  } else if (agent !== undefined && session !== undefined && agent.toLowerCase() === session.toLowerCase()) {
     errors.push('set VIEWSESH_AGENT_AGENT to a child ID distinct from the parent session or remove it');
   }
   if (errors.length) return { ok: false, error: 'Missing or invalid Codex provenance. Before retrying, ' + errors.join(', then ') + '.' };

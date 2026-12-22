@@ -11,6 +11,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { CANONICAL_HARNESS_SET, hasUnsafeTrailerChars } from './trailers.ts';
+
+const MAX_SESSION_FILE_BYTES = 65_536;
 
 export type AgySessionData = {
   modelName?: string;
@@ -62,19 +65,23 @@ const REQUIRED_ENV_HINTS: Record<string, string> = {
   'Agent-Session': 'VIEWSESH_AGENT_SESSION',
 };
 
-/** Returns trimmed value when safe under REQ-HRN-024 (no path, email, whitespace, or trailer delimiter). */
+/** Returns trimmed value when safe under REQ-HRN-024 (no path, email, whitespace, control/bidi, or trailer delimiter). */
 function safeToken(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
+  if (hasUnsafeTrailerChars(raw)) return undefined;
   const trimmed = raw.trim();
   if (trimmed === '' || trimmed.includes('..') || !SAFE_TOKEN_RE.test(trimmed)) return undefined;
   return trimmed;
 }
 
-/** Returns trimmed `<name>/<version>` harness string when safe under REQ-HRN-024. */
+/** Returns trimmed canonical `<name>/<version>` harness string when safe under REQ-HRN-024 and REQ-HRN-107. */
 function safeHarness(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
+  if (hasUnsafeTrailerChars(raw)) return undefined;
   const trimmed = raw.trim();
   if (trimmed === '' || trimmed.includes('..') || !SAFE_HARNESS_RE.test(trimmed)) return undefined;
+  const baseName = trimmed.slice(0, trimmed.indexOf('/'));
+  if (!CANONICAL_HARNESS_SET.has(baseName)) return undefined;
   return trimmed;
 }
 
@@ -110,7 +117,13 @@ function parseSourceMetadata(raw: string | undefined): { conversationId?: string
   return { conversationId, rootConversationId };
 }
 
-/** Reads `<git-common-dir>/agent-attestation/<conversationId>.json` safely; accepts both `"model"` (written by `session-context`) and `"modelName"`. */
+function usableSessionModel(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return trimmed === '' || trimmed.toLowerCase() === 'auto' ? undefined : trimmed;
+}
+
+/** Reads `<git-common-dir>/agent-attestation/<conversationId>.json` safely (<= 64 KiB); accepts `"modelName"` (preferred) and `"model"`, skipping `"auto"`. */
 function readSessionFile(gitCommonDir: string | undefined, conversationId: string | undefined, readFile: (filePath: string) => string): AgySessionData {
   if (gitCommonDir === undefined || gitCommonDir === '' || conversationId === undefined) return {};
   let raw: string;
@@ -119,6 +132,7 @@ function readSessionFile(gitCommonDir: string | undefined, conversationId: strin
   } catch {
     return {};
   }
+  if (Buffer.byteLength(raw, 'utf8') > MAX_SESSION_FILE_BYTES) return {};
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -127,10 +141,8 @@ function readSessionFile(gitCommonDir: string | undefined, conversationId: strin
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
   const obj = parsed as Record<string, unknown>;
-  const rawModelName = typeof obj.modelName === 'string' && obj.modelName.trim() !== '' ? obj.modelName.trim() : undefined;
-  const rawModel = typeof obj.model === 'string' && obj.model.trim() !== '' ? obj.model.trim() : undefined;
   return {
-    modelName: rawModelName ?? rawModel,
+    modelName: usableSessionModel(obj.modelName) ?? usableSessionModel(obj.model),
     rootConversationId: safeToken(obj.rootConversationId),
     conversationId: safeToken(obj.conversationId),
   };
@@ -161,7 +173,15 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
   const { env } = opts;
   if (!isAntigravityEnv(env)) return undefined;
 
-  const readFile = opts.readFile ?? ((p: string) => fs.readFileSync(p, 'utf8'));
+  const readFile =
+    opts.readFile ??
+    ((p: string) => {
+      const st = fs.lstatSync(p);
+      if (st.isSymbolicLink() || !st.isFile() || st.size > MAX_SESSION_FILE_BYTES) {
+        throw new Error('invalid or oversized session file');
+      }
+      return fs.readFileSync(p, 'utf8');
+    });
   const selfSet = new Set<string>();
 
   // 1. Harness and version (`ANTIGRAVITY_LS_VERSION` -> `VIEWSESH_AGENT_HARNESS` fallback).
@@ -187,7 +207,7 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
 
   if (conversationId !== undefined && metadata?.conversationId !== undefined && metadata.rootConversationId !== undefined) {
     roleFromHarness = true;
-    if (metadata.conversationId !== metadata.rootConversationId) {
+    if (metadata.conversationId.toLowerCase() !== metadata.rootConversationId.toLowerCase()) {
       role = 'subagent';
       agent = conversationId;
       session = metadata.rootConversationId;
@@ -199,7 +219,7 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
     (metadataRaw === undefined || metadataRaw.trim() === '') &&
     conversationId !== undefined &&
     sessionData.rootConversationId !== undefined &&
-    sessionData.rootConversationId !== conversationId
+    sessionData.rootConversationId.toLowerCase() !== conversationId.toLowerCase()
   ) {
     roleFromHarness = true;
     role = 'subagent';

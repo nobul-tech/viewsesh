@@ -9,7 +9,17 @@
 
 import path from 'node:path';
 
-export const REQUIRED_SECTIONS = ['Summary', 'Test changes', 'Review after', 'Evidence', 'Doc review', 'Compliance review'] as const;
+export const REQUIRED_SECTIONS = [
+  'Summary',
+  'Requirements',
+  'Tests',
+  'Test changes',
+  'Review after',
+  'Evidence',
+  'Doc review',
+  'Compliance review',
+  'AI assistance',
+] as const;
 export const KNOWN_SECTIONS = [...REQUIRED_SECTIONS, 'RFC review'] as const;
 export type SectionName = (typeof KNOWN_SECTIONS)[number];
 export type NearMiss = { section: SectionName; line: string };
@@ -20,6 +30,10 @@ export type ParsedPrBody = {
   nearMisses: NearMiss[]; // every near match in body order (whether or not the section exists)
 };
 export type SectionContentDefect = { section: SectionName; defect: string };
+export type AiAssistanceResult =
+  | { kind: 'missing'; defects: string[] }
+  | { kind: 'none'; defects: string[] }
+  | { kind: 'structured'; harnesses: string[]; models: string[]; scope: string; defects: string[] };
 export type DocVerdict = 'pass' | 'fixed' | 'needs-author';
 export type ComplianceVerdict = 'pass' | 'fail' | 'needs-author';
 export type ComplianceBlock = { verdict: ComplianceVerdict; target: string; authorities: string };
@@ -45,8 +59,12 @@ const DEPENDS_LINE_RE = /^(?:\*\*)?Depends\s+on(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
 const SESSION_LINE_RE = /^(?:\*\*)?Agent-Session(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
 const NONE_RE = /^(?:[-*+]\s+)?(?:none|n\/a)\.?$/i;
 const PLACEHOLDER_RE = /^(?:none|n\/a|na|tbd|todo|-+)$/i;
-const CHECKED_SECTIONS: readonly SectionName[] = ['Summary', 'Test changes', 'Review after', 'Evidence'];
+const CHECKED_SECTIONS: readonly SectionName[] = ['Summary', 'Requirements', 'Tests', 'Test changes', 'Review after', 'Evidence', 'AI assistance'];
 const NONE_REJECTED: ReadonlySet<SectionName> = new Set<SectionName>(['Summary', 'Evidence']);
+const SUBSTANTIVE_NON_PLACEHOLDER: ReadonlySet<SectionName> = new Set<SectionName>(['Requirements', 'Tests']);
+const FIELD_LINES_EXCLUDED: ReadonlySet<SectionName> = new Set<SectionName>(['Summary', 'Requirements', 'Tests']);
+const AI_NONE_LINE_RE = /^(?:[-*+]\s+)?none\.?$/i;
+const AI_FIELD_RE = /^(?:\*\*)?(Harness|Model|Scope)(?::\*\*|\*\*:|:)\s*(.*)$/i;
 const CANONICAL_SECTION: ReadonlyMap<string, SectionName> = new Map(KNOWN_SECTIONS.map((name) => [name.toLowerCase(), name]));
 const NEAR_MATCH_NAMES: readonly { name: SectionName; form: string }[] = KNOWN_SECTIONS.map((name) => ({ name, form: name.toLowerCase() }));
 const NEAR_MATCH_DROPPED: ReadonlySet<string> = new Set(['#', '*', ':']);
@@ -210,9 +228,10 @@ function nearMatchForm(trimmed: string): string {
   return out;
 }
 
-/** True when the edit distance of `a` and `b` is at most MAX_NEAR_EDITS; only computed when their lengths differ by at most that. */
+/** True when the edit distance of `a` and `b` is at most the allowed threshold (1 for <=5-char names like "tests", 2 otherwise). */
 function withinNearEdits(a: string, b: string): boolean {
-  if (Math.abs(a.length - b.length) > MAX_NEAR_EDITS) return false;
+  const maxEdits = b.length <= 5 ? 1 : MAX_NEAR_EDITS;
+  if (Math.abs(a.length - b.length) > maxEdits) return false;
   let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i += 1) {
     const current = [i];
@@ -222,7 +241,7 @@ function withinNearEdits(a: string, b: string): boolean {
     }
     previous = current;
   }
-  return (previous[b.length] ?? MAX_NEAR_EDITS + 1) <= MAX_NEAR_EDITS;
+  return (previous[b.length] ?? maxEdits + 1) <= maxEdits;
 }
 
 /** The required section a candidate line near-matches: exact/prefix match first, then longest matching name. */
@@ -318,7 +337,82 @@ export function missingSectionMessage(parsed: ParsedPrBody, name: SectionName): 
   return near === undefined ? message : `${message}: ${nearMatchMessage(near)}`;
 }
 
-/** REQ-DLV-002: defects in the Summary, Test changes, Review after and Evidence sections, in that order. */
+/** Extracts non-blank lines outside fenced code blocks from a section's lines. */
+function nonFencedLines(lines: readonly string[]): string[] {
+  const out: string[] = [];
+  let fence: ReturnType<typeof fenceMarker>;
+  for (const raw of lines) {
+    const line = raw.trim();
+    const marker = fenceMarker(line);
+    const boundary = marker !== undefined && (fence === undefined || (marker.ch === fence.ch && marker.len >= fence.len && marker.len === line.length));
+    if (boundary) {
+      fence = fence === undefined ? marker : undefined;
+      continue;
+    }
+    if (fence === undefined && line !== '') out.push(line);
+  }
+  return out;
+}
+
+function parseAiTokenList(raw: string, label: string, defects: string[]): string[] {
+  const parts = raw.split(',');
+  const tokens: string[] = [];
+  for (const part of parts) {
+    const t0 = part.trim();
+    const t = t0.length >= 2 && t0.startsWith('`') && t0.endsWith('`') ? t0.slice(1, -1).trim() : t0;
+    if (t === '' || PLACEHOLDER_RE.test(t)) {
+      defects.push(`invalid or placeholder ${label}: value in "## AI assistance"`);
+      return [];
+    }
+    tokens.push(t);
+  }
+  return tokens;
+}
+
+/** REQ-DLV-008: parses fence-aware `## AI assistance` fields (`Harness:`, `Model:`, `Scope:`, or `"None"`). */
+export function aiAssistanceFields(bodyOrParsed: string | ParsedPrBody): AiAssistanceResult {
+  const parsed = typeof bodyOrParsed === 'string' ? parsePrBody(bodyOrParsed) : bodyOrParsed;
+  const lines = parsed.sections.get('AI assistance');
+  if (lines === undefined) {
+    return { kind: 'missing', defects: [missingSectionMessage(parsed, 'AI assistance')] };
+  }
+  const visible = nonFencedLines(lines);
+  if (visible.length === 0) {
+    return { kind: 'structured', harnesses: [], models: [], scope: '', defects: ['section "## AI assistance" is empty'] };
+  }
+  if (visible.length === 1 && AI_NONE_LINE_RE.test(visible[0] ?? '')) {
+    return { kind: 'none', defects: [] };
+  }
+  const defects: string[] = [];
+  const rawFields = new Map<'harness' | 'model' | 'scope', string>();
+  for (const line of visible) {
+    const m = AI_FIELD_RE.exec(stripBullet(line));
+    if (m === null) continue;
+    const key = (m[1] ?? '').toLowerCase() as 'harness' | 'model' | 'scope';
+    const val = (m[2] ?? '').trim();
+    if (rawFields.has(key)) {
+      const label = key[0].toUpperCase() + key.slice(1);
+      defects.push(`duplicate "${label}:" field in "## AI assistance"`);
+      continue;
+    }
+    rawFields.set(key, val);
+  }
+  const rawHarness = rawFields.get('harness');
+  const rawModel = rawFields.get('model');
+  const rawScope = rawFields.get('scope');
+  if (rawHarness === undefined) defects.push('missing "Harness:" field in "## AI assistance"');
+  if (rawModel === undefined) defects.push('missing "Model:" field in "## AI assistance"');
+  if (rawScope === undefined) defects.push('missing "Scope:" field in "## AI assistance"');
+  const harnesses = rawHarness !== undefined ? parseAiTokenList(rawHarness, 'Harness', defects) : [];
+  const models = rawModel !== undefined ? parseAiTokenList(rawModel, 'Model', defects) : [];
+  const scope = rawScope ?? '';
+  if (rawScope !== undefined && !isReason(entryReason(rawScope, []))) {
+    defects.push('Scope: in "## AI assistance" must be substantive text of at least 5 non-placeholder characters');
+  }
+  return { kind: 'structured', harnesses, models, scope, defects };
+}
+
+/** REQ-DLV-002, REQ-DLV-008: defects in the checked PR body sections, in order. */
 export function sectionContentDefects(parsed: ParsedPrBody): SectionContentDefect[] {
   const defects: SectionContentDefect[] = [];
   for (const section of CHECKED_SECTIONS) {
@@ -327,12 +421,20 @@ export function sectionContentDefects(parsed: ParsedPrBody): SectionContentDefec
       defects.push({ section, defect: missingSectionMessage(parsed, section) });
       continue;
     }
+    if (section === 'AI assistance') {
+      const ai = aiAssistanceFields(parsed);
+      for (const defect of ai.defects) defects.push({ section, defect });
+      continue;
+    }
+    const excludeFields = FIELD_LINES_EXCLUDED.has(section);
     const content = lines
       .map((line) => line.trim())
-      .filter((line) => line !== '' && (section !== 'Summary' || (!DEPENDS_LINE_RE.test(stripBullet(line)) && !SESSION_LINE_RE.test(stripBullet(line)))));
+      .filter((line) => line !== '' && (!excludeFields || (!DEPENDS_LINE_RE.test(stripBullet(line)) && !SESSION_LINE_RE.test(stripBullet(line)))));
     if (content.length === 0) defects.push({ section, defect: `section "## ${section}" is empty` });
     else if (NONE_REJECTED.has(section) && content.every((line) => NONE_RE.test(line))) {
       defects.push({ section, defect: `section "## ${section}" cannot be "None"` });
+    } else if (SUBSTANTIVE_NON_PLACEHOLDER.has(section) && content.every((line) => PLACEHOLDER_RE.test(stripBullet(line).replace(/\.$/, '').trim()))) {
+      defects.push({ section, defect: `section "## ${section}" cannot be a placeholder` });
     }
   }
   return defects;
