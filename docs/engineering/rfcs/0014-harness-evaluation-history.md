@@ -1,11 +1,18 @@
-# RFC-0014 history: Archived versions
+# RFC-0014 Version history: Harness evaluation
 
-Archived version entries (v1.0 through v1.8) for
-[RFC-0014](../../../rfcs/0014-harness-evaluation.md) under `D8326-004`.
-Versions v1.9 through v1.11 remain in RFC-0014.
+- Supplement to: [RFC-0014](../../../rfcs/0014-harness-evaluation.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0014)
 
-## Archived versions
+Archived version entries (`v1.0` through `v1.9`) for RFC-0014 under
+`D8326-004`. The latest three versions (`v1.10` through `v1.12`) stay inline
+in RFC-0014.
 
+## Versions
+
+- v1.9 (2026-12-15, mission 2882, review after)
+  distinguishes empty tiers from passing evaluations
+  under REQ-HRN-310 (D2882-024). Earlier rows retain their IDs.
 - v1.8 (2026-12-13, mission 65ce-10-5-rfc14-v1-8 of mission
   65ce-10-harness-local-fixes; by pull request, D7141-056): applies the
   session commander's ruling on RFI 65ce-10-A (review after), with no

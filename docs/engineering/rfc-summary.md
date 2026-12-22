@@ -68,7 +68,7 @@ kept and every place it was found is recorded. Two roots answer two questions:
 ## RFC-0003: Ingest adapters
 
 Accepted (2026-12-10, D7141-160); v1.8; 46030c; Q:8; REQ-ING-001 to 041;
-REQ-SEC-100 to 109; Out:0001,0002,0007,0012; In:0004,0005,0012
+REQ-SEC-100 to 109; Out:0001,0002,0007,0012; In:0004,0005,0008,0012
 
 An adapter turns one harness's files into the records of RFC-0002. viewsesh v0.1
 ships four: Claude Code, the Cursor agent CLI (1.x and 2.x), Antigravity and
@@ -113,9 +113,9 @@ agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Accepted (2026-12-09, D7141-098); v1.28; 180293c; Q:5; REQ-HRN-001 to 017, 025
+Accepted (2026-12-09, D7141-098); v1.29; 158716c; Q:5; REQ-HRN-001 to 017, 025
 to 074, 080 to 082, 171 to 178, 250 to 293, 306 to 307;
-Out:0000,0001,0003,0004,0007,0008,0012,0013,0014,0015,0016,0017,0021,0023;
+Out:0000,0001,0003,0004,0007,0008,0010,0012,0013,0014,0015,0016,0017,0021,0023;
 In:0000,0004,0007,0008,0014,0015,0016,0017,0019,0020,0022,0023
 
 Guides, rules, hooks, skills, profiles and saved reviewers keep Claude Code,
@@ -169,9 +169,9 @@ resulting commit on `main`.
 
 ## RFC-0008: Repository, build and release
 
-Accepted (2026-12-09, D7141-107); v1.35; 290811c; Q:11; REQ-BLD-001 to 104, 110
+Accepted (2026-12-09, D7141-107); v1.36; 245592c; Q:11; REQ-BLD-001 to 104, 110
 to 141, 180 to 185, 190 to 194, 200 to 203, 210 to 233;
-Out:0000,0001,0004,0005,0007,0010,0013,0014,0015,0016,0017,0021,0022;
+Out:0000,0001,0003,0004,0005,0007,0010,0012,0013,0014,0015,0016,0017,0021,0022;
 In:0000,0002,0004,0005,0007,0010,0011,0012,0013,0014,0015,0016,0021,0022,0038
 
 This RFC specifies how viewsesh organizes, checks, builds and releases the core,
@@ -230,7 +230,7 @@ every format carries the provenance and custody fields it can hold.
 
 Accepted (2026-12-09, D7141-097); v1.11; 72771c; Q:3; REQ-SEC-300 to 316;
 REQ-UPD-001 to 020; Out:0000,0001,0004,0008,0013,0021;
-In:0001,0002,0004,0008,0011,0012,0013,0016,0021
+In:0001,0002,0004,0005,0008,0011,0012,0013,0014,0016,0021
 
 The desktop app keeps itself up to date from the project's GitHub Releases
 (D7141-061). One short-lived update process, the product's only network client,
@@ -271,11 +271,11 @@ desktop software through W3C's WCAG2ICT note.
 
 ## RFC-0012: Search
 
-Accepted (2026-12-12, D717a-009); v1.21; 215642c; Q:10; REQ-SEC-450 to 474;
+Accepted (2026-12-12, D717a-009); v1.22; 150064c; Q:10; REQ-SEC-450 to 474;
 REQ-SRC-001 to 033, 040 to 053, 060 to 066, 070 to 074, 080 to 084, 090 to 095,
 100 to 107, 110 to 160, 162 to 255, 258 to 357;
 Out:0000,0001,0002,0003,0004,0008,0010,0011,0013;
-In:0001,0002,0003,0004,0005,0011,0013,0014,0021
+In:0001,0002,0003,0004,0005,0008,0011,0013,0014,0021
 
 The app and the CLI search a library in two legs. The keyword leg is
 Google-style and forgiving: exact words first, then accent and word-form
@@ -331,8 +331,8 @@ uniform.
 
 ## RFC-0014: Harness evaluation
 
-Accepted (2026-12-12, D717a-010); v1.11; 154694c; Q:8; REQ-HRN-150 to 153, 156
-to 165, 200 to 249, 310; Out:0004,0005,0007,0008,0012,0017,0023;
+Accepted (2026-12-12, D717a-010); v1.12; 127515c; Q:2; REQ-HRN-150 to 153, 156
+to 165, 200 to 249, 310; Out:0004,0005,0007,0008,0010,0012,0017,0023;
 In:0004,0005,0008,0015,0016,0017,0019,0020,0022,0023,0034
 
 The harness artifacts of RFC-0005 (guides, area rules, hooks, skills, saved
@@ -351,16 +351,7 @@ D40ff-001). Claude Code's also run in CI, signed in through GitHub OIDC workload
 identity federation, since CI holds no subscription token (D7141-142,
 D7141-143).
 
-- Budget, cadence and credentials (RFI 05fc-2, asked as RFI 7141-112).
-- Anthropic's advice to "Avoid boosters (IMPORTANT, MUST, CRITICAL)"
-  (unhobbling) against the commander'...
-- Harnesses beyond Claude Code and Cursor.
-- May the live and behavioural tiers run in CI with the maintainer's
-  subscription tokens as repository secrets (RFI 7141-118, from design review
-  e44a-3's findi...
-- At what local time does the LaunchAgent run, and who installs it?
 - Does the `harness-eval` label exist before the first scheduled run?
-- How are cost figures shown, in a public status issue?
 - Can a Cursor probe learn which rules loaded without asking the model?
 
 ## RFC-0015: Agentic development process

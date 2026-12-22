@@ -4,12 +4,19 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.25`) from
+Archived `Versions:` entries (`v1.0` to `v1.26`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). The latest three
 version entries stay in RFC-0005.
 
 ## Versions
 
+- v1.26 (2026-12-21, mission M8326-004-shared-harness / Mae92-010-extract-0005):
+  moves the preserved `2432` ASCII diagrams (`fig-0005-01`, `fig-0005-02`),
+  historical size-measurement snapshots, historical `v1.6` to `v1.18`
+  document-change records and resolved historical questions into
+  `docs/engineering/rfcs/0005-agent-harness-supplement.md`
+  (`D8326-003`). Every normative `REQ-HRN-*` requirement row and Design rule
+  stays intact (`D7141-041`).
 - v1.25 (2026-12-21, mission M8326-004-shared-harness / Mae92-003-rfc0005):
   consolidates RFC-0005 as the owner of shared harness capabilities across
   Claude Code, Cursor agent CLI 2.x, Antigravity and Codex (D2882-001,

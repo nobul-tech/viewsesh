@@ -1,12 +1,26 @@
-# RFC-0012 version history
+# RFC-0012 Version history: Search
 
-Archived version log entries (v1.0 to v1.18) moved from the header of
-[RFC-0012](../../../rfcs/0012-search.md) under the
-`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` supplemental convention
-(REQ-HRN-254, D8326-004). The latest three versions remain in RFC-0012.
+- Supplement to: [RFC-0012](../../../rfcs/0012-search.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0012)
 
-## Version history v1.0 to v1.18
+Archived `Versions:` entries (`v1.19` down to `v1.0`) moved from
+[RFC-0012](../../../rfcs/0012-search.md) (`D8326-004`). The latest three
+versions stay in RFC-0012.
 
+## Versions
+
+- v1.19 (2026-12-12, mission 717a-17-accept-rfcs): reconciles superseded
+  RFC-0008 REQ-BLD-065 citations in REQ-SRC-118, 173, 174 and the Test
+  plan to RFC-0008 v1.21 REQ-BLD-124, 125 and 127 (D7141-153, D7141-156),
+  adds explicit `v0.1` target-version notes to Unresolved questions 2 and
+  3 (D717a-005), and accepts this RFC under D7141-071 (D717a-009, review
+  after) after round-1 (`f899-5-design-r1`) and round-2
+  (`72a9-1-design-r2`, D7141-086 cap) design reviews; all requirements
+  are now frozen (D7141-041). Doc review 39bc-1-docrev-rfcs-a: removes two
+  REQ-HRN-014 duplicate quotes in Motivation (linking D7141-105 and
+  D7141-148) and updates Sources for recorded D717a-005, D717a-009 and
+  RFC-0008 v1.21.
 - v1.18 (2026-12-12, missions 7141-78-results-arch and
   717a-3-results-rfc): the architecture that lets v0.2 redesign how
   keyword and semantic results are combined and shown without reworking

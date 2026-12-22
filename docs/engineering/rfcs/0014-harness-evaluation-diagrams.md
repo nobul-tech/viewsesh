@@ -1,8 +1,11 @@
-# RFC-0014 diagrams: Harness evaluation
+# RFC-0014 Diagrams: Harness evaluation
 
-Preserved session 2432 ASCII figures for
-[RFC-0014](../../../rfcs/0014-harness-evaluation.md) under `D8326-004`.
-Normative requirements remain in RFC-0014; `S1` resolves in
+- Supplement to: [RFC-0014](../../../rfcs/0014-harness-evaluation.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0014)
+
+Preserved session 2432 ASCII figures for RFC-0014 under `D8326-004`. Source
+`S1` resolves in
 [RFC-0014 sources](../../../rfcs/0014-harness-evaluation.md#sources).
 
 ## FIG-0014-01

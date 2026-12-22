@@ -31,6 +31,16 @@
 
 Versions:
 
+- v1.36 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) completes the
+  lean-RFC refactor under D8326-004, D8326-010 and D8326-014 (S21) with zero
+  normative changes: moves `## Test plan` to `-test-plan.md` (`TC-0008-01`),
+  moves the bring-up checklist to `-rollout.md` (`REF-0008-02`), moves the
+  historical MCP probe, StrykerJS notes and resolved questions (`v1.1` to
+  `v1.22`) to `-reference.md` (`REF-0008-03` to `05`), archives `v1.33` in
+  `-history.md`, updates the inventory table for `test-plan` (`TC-`) and
+  `## Security and privacy` for RFC-0004 v1.27–v1.28 (`REQ-BLD-140`, `141`,
+  `230` to `233`, `T27`), standardizes all six companion supplements, adds
+  `## Supplements` and restores inline RFC-0003 and RFC-0012 links.
 - v1.35 (2026-12-21, mission M8326-001-repository-services) consolidates
   repository naming, generated inventory, separate audit records and
   missing-owner routing (REQ-BLD-220 to 229, #354, D2432-009, Df9cf-044,
@@ -45,13 +55,8 @@ Versions:
 - v1.34 (2026-12-19, mission 560b-4-engineering-delivery) aligns live
   delivery, maintenance and attestation references with D0ea4-001,
   D65ce-048 and D65ce-055. Implementation stays separate.
-
-- v1.33 (2026-12-19, mission 6105-4-former-amendments) moves the process
-  rules to RFC-0000 following 65ce-29-A's finding in #195 (S12). It
-  clarifies coverage checks and the status of RFC-0014 and RFC-0016.
-
-- v1.0 to v1.32: archived in
-  [RFC-0008 version history](../docs/engineering/rfcs/0008-repository-build-release-history.md#version-history-v10-to-v132).
+- Older versions (v1.0 to v1.33): see
+  [version history](../docs/engineering/rfcs/0008-repository-build-release-history.md).
 
 ## Summary
 
@@ -521,15 +526,15 @@ workspace with its own tests. `scripts/` keeps only the bootstrap twins,
 which run before Node exists (REQ-BLD-005), as AGENTS.md's Layout row
 says from mission 7141-45's change on.
 
-The fixture generators (`fixtures/synthetic/generators/`, RFC-0003) are
-not a workspace: no `package.json` and no npm dependency, only Node's
-built-in modules (and, in one test, the corpus guard's own file), run by
-Node directly. They keep their tests in their own `test/` directory and
-their Python oracles in `test/oracles/`, under the same rules as a
-workspace's (REQ-BLD-016 to 018, 031, 037, 076 to 080), and `npm test`
-runs them (REQ-BLD-032). They import the platform-skip helper
-(REQ-BLD-080) by relative path from the `tools/` workspace that holds it,
-as one test imports the corpus guard's file.
+The fixture generators (`fixtures/synthetic/generators/`,
+[RFC-0003](0003-ingest-adapters.md)) are not a workspace: no `package.json`
+and no npm dependency, only Node's built-in modules (and, in one test, the
+corpus guard's own file), run by Node directly. They keep their tests in
+their own `test/` directory and their Python oracles in `test/oracles/`,
+under the same rules as a workspace's (REQ-BLD-016 to 018, 031, 037, 076 to
+080), and `npm test` runs them (REQ-BLD-032). They import the platform-skip
+helper (REQ-BLD-080) by relative path from the `tools/` workspace that holds
+it, as one test imports the corpus guard's file.
 
 Code that differs by OS sits in one module per concern, `<name>.ts`, which
 selects `<name>.darwin.ts`, `<name>.win32.ts` or `<name>.linux.ts` by
@@ -604,7 +609,7 @@ from harness-specific qualification evidence in `agents/`.
 | `tools/repo-check/naming.json` | Authored | Path patterns and exact exceptions with `overrides`, `placement`, `migrationStatus`, `owner`, `consumers`, `authority`, `requirements`, `historyRefs` and optional `generated` metadata |
 | `tools/repo-check/naming.schema.json` | Authored | JSON Schema (Draft 2020-12) validating `naming.json` structure |
 | `tools/repo-check/src/inventory.ts` | Implementation | Generator, `--check` verifier and `--audit` envelope emitter |
-| `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` | Authored (D8326-004) | Supplemental non-normative RFC material (`<kind>` in `diagrams`, `examples`, `reference`, `rollout`, `history`), cited by permanent H2 IDs (`FIG-`, `EX-`, `REF-`) and registered as a naming family in `tools/repo-check/naming.json` |
+| `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` | Authored (D8326-004, D8326-010) | Supplemental non-normative RFC material (`<kind>` in `diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`), cited by permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`) and registered as a naming family in `tools/repo-check/naming.json` |
 | `docs/engineering/repo-inventory.json` | Generated | Deterministic bytewise-ordered inventory of every tracked file and derived non-root directory; sole owner of path-level facts |
 | Audit envelope (`--audit [--out <path>]`) | Ephemeral | Separate tree-comparison record holding Git `revision`, per-entry `objectId`, `lastEdit`, `codeownersLine`, `rawMatches` and diagnostics; kept outside tracked `docs/engineering/repo-inventory.json` |
 | `agents/harness-artifacts.json` | Authored (RFC-0017) | Maps stable `art:<category>:<slug>` IDs, ten artifact categories, `data` and `tools` subtypes and `inventoryRefs[]` to `repo-inventory.json` paths and structured member selectors |
@@ -903,14 +908,15 @@ other (REQ-BLD-131, 233); with zero `.md` edits, agents merge it (D7141-087). A
 new major line needs its own evaluation and approval first.
 
 The search model's manifest is not a pin the `pin-bump` job moves; a
-model change is a release decision made by pull request, with RFC-0012's
-transition (D7141-117, #379). Delivered pin updates verified at `29400c66`
-include Vite `8.3.8` (#320), Biome `2.6.8` (#351), Playwright `1.65.1` and
-axe-core `4.14.1` (#352), GitHub CLI `2.108.0` (#353) and npm `12.2.3` (#359)
-(S19). Hardening of version-scoped approvals against merge-base commander
-decisions, malformed `versions` arrays and same-major downgrade diagnostics
-is specified in REQ-BLD-231 to 233 (#186, #291, #292), while #376 tracks
-default-client and controlled-environment gate evidence.
+model change is a release decision made by pull request, with
+[RFC-0012](0012-search.md)'s transition (D7141-117, #379). Delivered pin
+updates verified at `29400c66` include Vite `8.3.8` (#320), Biome `2.6.8`
+(#351), Playwright `1.65.1` and axe-core `4.14.1` (#352), GitHub CLI
+`2.108.0` (#353) and npm `12.2.3` (#359) (S19). Hardening of version-scoped
+approvals against merge-base commander decisions, malformed `versions`
+arrays and same-major downgrade diagnostics is specified in REQ-BLD-231 to
+233 (#186, #291, #292), while #376 tracks default-client and
+controlled-environment gate evidence.
 
 Records: Node 26 and Python 3.15 are approved at the pins their records
 give, with an explicit exception for the advisories the records list,
@@ -1484,26 +1490,9 @@ Limit evidence to figures, IDs, commits and dates without log or record text
 (D7141-029). Each job finds its open issue by the fixed title or the
 dated review prefix in [Naming conventions](#naming-conventions).
 
-The mutation jobs report surviving mutants of the lines a branch changes.
-The candidate tool, StrykerJS, shapes them as follows. Its tool evaluation
-is still to do (Unresolved questions); these notes on StrykerJS 10.1.1
-were read 2026-12-09 by delegate e44a-1-stryker-notes of mission 7141-73
-from its
-[configuration](https://stryker-mutator.io/docs/stryker-js/configuration/),
-[incremental](https://stryker-mutator.io/docs/stryker-js/incremental/) and
-[Vitest runner](https://stryker-mutator.io/docs/stryker-js/vitest-runner/)
-pages:
-
-- StrykerJS mutates given line ranges (`--mutate <file>:<start>-<end>`)
-  but has no option for "changed since a git base", so `npm run mutation`
-  computes the ranges from `git diff`.
-- StrykerJS fails a run below `thresholds.break` only when that is set
-  (default `null`), so REQ-BLD-101 counts survivors on changed lines
-  instead of a score.
-- Its Vitest runner always measures coverage per test, which gives each
-  mutant its tests' requirement IDs.
-- Its incremental baseline stays out of git while its Vitest test IDs
-  change between runs (StrykerJS issue #6004).
+The mutation jobs report surviving mutants on changed lines; candidate-tool
+notes for StrykerJS 10.1.1 (pending tool evaluation) live in
+[REF-0008-04](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-04).
 
 The `mutation` job runs in `ci.yml` beside the other Linux jobs and counts
 in `ci-ok` (REQ-BLD-051). In observe mode it fails on no mutant, and its
@@ -1656,35 +1645,10 @@ merge path (REQ-BLD-134 to 136, D717a-012). Agents or the maintainer may run
 
 ### Bring-up
 
-Steps 1 to 3 are done: the security settings are on (D7141-075), the
-leak check was clean, and `main` was squashed and pushed on 2026-12-09,
-in a SHA-256 repository, with `origin` configured. Steps 4 and 5 are
-pending. Order:
-
-1. The repository's security settings are turned on with `gh`
-   (D7141-075): secret scanning, push protection, private vulnerability
-   reporting, Dependabot alerts and security updates and Discussions on,
-   the wiki off.
-2. The guards and the verified leak check, gitleaks over the tree and the
-   history included, land on the local `main` (D7141-010, D7141-063);
-   until then agents merge mission branches locally whenever a merge
-   makes sense (D7141-087). The history scan passes
-   `--log-opts="--all --full-history --diff-merges=first-parent"`, since
-   `git log` shows no patch for a merge commit without a `--diff-merges`
-   option and gitleaks drops its own `--all` once `--log-opts` is given;
-   `gitleaks dir` scans the tree
-   ([gitleaks record](../docs/engineering/tool-evaluations/gitleaks.md),
-   S17 to S19).
-3. `main` is squashed to one root commit, the earlier history kept only
-   on the commander's machine (D7141-066), then pushed.
-4. The scaffolding pull request adds the workflows and `tools/`: the
-   `guard` job runs `ci:secret-scan` on every pull request, and lefthook's
-   pre-commit hook runs `secret-scan` over the staged changes once
-   lefthook lands (REQ-SEC-154, D7141-063).
-5. An agent or the maintainer runs `npm run repo:settings`, which applies
-   the committed rulesets and `.github/settings.json` (REQ-BLD-057,
-   REQ-BLD-116; D717a-004). From then on every change reaches `main` by
-   pull request.
+Steps 1 to 3 (security settings, verified leak check and SHA-256 `main` push)
+completed on 2026-12-09; the full five-step bring-up checklist, including
+scaffolding and `npm run repo:settings` (step 5, D717a-004), lives in
+[REF-0008-02](../docs/engineering/rfcs/0008-repository-build-release-rollout.md#ref-0008-02).
 
 ### Branches and merging
 
@@ -1752,23 +1716,9 @@ pre-flight, [merging](0016-change-delivery-lifecycle.md#merging) and
   (D65ce-021, RFC-0016 REQ-DLV-022). Residual risk while agents
   share the maintainer's GitHub sign-in (D7141-084) lives in "Security and
   privacy" and [RFC-0004](0004-threat-model.md) T13 and T16.
-- Historical MCP deny probe (2026-12-09, before D717a-002 superseded
-  REQ-BLD-073): mission 7141-54-followups probed MCP deny rules with a
-  throwaway stdio server named `github` offering `get_me` and
-  `merge_pull_request`, run twice with and without the deny rule:
-  - Claude Code 2.1.339 (`claude -p`, `--settings`, both tools in
-    `--allowedTools`): `mcp__github__merge_pull_request` in
-    `permissions.deny` removed the tool while `get_me` ran; deny won
-    over allow.
-  - Cursor agent CLI 1.x 2026.12.09-ee3ce49
-    (`agent -p --trust --force --approve-mcps`):
-    `Mcp(github:merge_pull_request)` in `.cursor/cli.json` refused the
-    call while `get_me` ran; `.cursor/mcp.json` loaded only when the
-    probe directory was its own git repository.
-
-  Left unprobed in that 2026-12-09 check: the Cursor editor, Cursor agent
-  CLI 2.x, Antigravity (added by D40ff-001), the live GitHub MCP server
-  or connector, and server-glob rules.
+- The historical 2026-12-09 MCP deny probe (predating D717a-002's supersession
+  of REQ-BLD-073) lives in
+  [REF-0008-03](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-03).
 
 ### Curated web and mobile merge (`merge.yml`)
 
@@ -2246,9 +2196,9 @@ answers it: git, npm, CI and the repository's tools ignore both everywhere.
 
 ### Changes other documents need
 
-Completed companion-document rollout checklists for v1.0 through v1.34
-are archived in
-[RFC-0008 rollout checklist](../docs/engineering/rfcs/0008-repository-build-release-rollout.md#rollout-records)
+Completed and pending companion-document rollout records for v1.0 through
+v1.34 live in
+[REF-0008-01](../docs/engineering/rfcs/0008-repository-build-release-rollout.md#ref-0008-01)
 (D8326-004). Companion updates for v1.35 live in `rfcs/README.md`,
 `docs/features.json`, `docs/plans/357-rfc-consolidation.md`,
 `docs/progress.md` and `docs/engineering/357-*.csv`.
@@ -2436,190 +2386,25 @@ are archived in
   T21).
 - The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053,
   055, 056, 062, 064, 066, 077, 083, 089 to 092, 095, 103, 111, 112, 116 to
-  127, 129 to 136; superseded IDs replaced) are outside RFC-0004 REQ-SEC-150's
-  cross-check, which covers `REQ-SEC` IDs; RFC-0004's threat table maps
-  them all across T2, T3, T12 to T16, T21 and T24 (087 to 093 since v1.8,
-  010 and 094 since v1.11, 068 and 095 since v1.12, 025 and 062 since
-  v1.14, 103 in T13, 111 to 116 in T13, T14, T16 and T24 since v1.22, and
-  117 to 127 in v1.23 and 129 to 136 in T13 and T14 since v1.24).
+  127, 129, 131 to 136, 140, 141, 230 to 233; superseded IDs replaced) are
+  outside RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
+  RFC-0004's threat table maps them all across T2, T3, T12 to T16, T21, T24
+  and T27 (087 to 093 since v1.8, 010 and 094 since v1.11, 068 and 095
+  since v1.12, 025 and 062 since v1.14, 103 in T13, 111 to 116 in T13, T14,
+  T16 and T24 since v1.22, 117 to 127 in v1.23, 129 to 136 in T13 and T14
+  since v1.24, 140 and 141 in T13 since v1.27, and 230 to 233 in T13 (230
+  also in T21) since v1.28).
 
 ## Test plan
 
-Unit tests in `tools/repo-check` read the committed files and generate
-their must-fail fixtures, including small git repositories, in a temporary
-directory; none uses the network. The workflow and Dependabot checks
-parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
-
-| Layer | Proves |
-| --- | --- |
-| Unit over generated repositories: workspace globs; a tracked `yarn.lock` and a workspace lockfile each fail; a forbidden edge and a cycle each fail with the edge named; a non-private workspace fails; a file added to `scripts/` fails | REQ-BLD-001 to 005 |
-| CI: `npm ci` on a clean runner installs every workspace | REQ-BLD-001 |
-| `check` job on Windows: every fixture's SHA-256 equals its manifest value; a text file checked out there has no CR byte | REQ-BLD-006, 007 |
-| Unit: a workspace named other than `@viewsesh/<directory name>`, and two workspaces with one directory name, each fail | REQ-BLD-074 |
-| Packaging test per OS: the artifact's product name, app ID (macOS `Info.plist`, Windows AppUserModelID, Linux desktop file) and user-data directory equal the core module's constants; a lint rule finds the app ID and the user-data name in no other file of the packager and CLI configuration | REQ-BLD-075 |
-| Unit over a generated tree: a `.go` file, a `.rs` file, a `.sh` file outside the bootstrap pair, a `.js` file off the allow-list, a file with a `#!` line and a `.py` file outside `test/oracles/` each fail; the allowed files pass, an oracle under `fixtures/synthetic/generators/test/oracles/` and a launcher template on the allow-list included; a Python file that imports a module outside the standard library of the `.python-version` release fails, and one that imports a sibling oracle module passes | REQ-BLD-076, 077 |
-| Workflow check: the `test` job sets up the `.python-version` Python on all three OSes; unit: the oracle runner starts Python with `-I`, and fails naming the release when no interpreter of that minor version is found | REQ-BLD-078 |
-| Workflow check: `check` and `test` run over every workspace and the fixture generators on Linux in `ci.yml` for pull requests and pushes to `main`, and on macOS and Windows in `platforms.yml` for pushes to `main` and nightly; unit: a test skipped on a bare `process.platform` condition fails, and one skipped through the helper passes with its OS and reason in the report | REQ-BLD-079, 080 |
-| Unit over generated pull requests: a dependency whose record lacks a "Platforms" section, or whose section omits an OS, fails `dependency-gate` | REQ-BLD-081 |
-| Unit: `.node-version` and `packageManager` are exact releases; workflow check: every Node job but `bootstrap` downloads the official Node archive of `.node-version`'s release and checks its SHA-256 against `tool-pins.json`, installs the `packageManager` npm, then checks that `npm --version` prints that release on each OS, and installs Node no other way; a generated archive with one changed byte fails the setup step; the `floor` job switches to the `tool-pins.json` floor release only after `npm ci`; the `electron` job's test steps run under Electron, checked by a test that fails unless `process.versions.electron` is the pinned release; the `floor` job's floor release comes the same way, checked against its `tool-pins.json` SHA-256 | REQ-BLD-008, 009, 010, 013 |
-| Unit: each workspace's `engines.node`, core's and CLI's equal to `>=` the `tool-pins.json` floor; a range in any of the four dependency fields fails | REQ-BLD-011, 012, 014 |
-| A generated package with an install script outside `allowScripts`: `npm ci` fails; on the macOS runner, `npm ci` of the real lockfile passes with the `fsevents` entry | REQ-BLD-015 |
-| Unit over recorded full packuments, advisories and lockfile diffs (#291, #292): `<30d` direct or unapproved transitive (D717a-014) or unlisted `approvedPackages` entry exits 1 with eligibility UTC and remedy; `<30d` patch/minor of an approved package passes only with same major and strictly higher version, SLSA/OIDC `trustedPublisher` or prior `maintainers` overlap, and non-withdrawn GHSA, repo-GHSA, OSV or release notes; same-major downgrades report distinct `downgrade (<prev> -> <ver>)` rather than `major bump (<prev> -> <ver>)`; API error retries 3x then exits 2 fail closed; the version-scoped exception is REQ-BLD-231's row | REQ-BLD-233 |
-| Unit over generated lockfile diffs, `docs/decisions.md` at merge base and packuments, some recorded from registry.npmjs.org (#186, #292): a `<30d` transitive and a `<30d` direct version listed by a version-scoped entry whose `reason` resolves to a `By = commander` row at the merge base pass; malformed `versions` items, head-only or non-commander `reason`, or any unlisted `<30d` version each exit 1 naming package, field or version, timestamps, approved versions and narrower repair, even when an advisory would meet D7141-070; a `>=30d` version it does not list passes | REQ-BLD-231 |
-| Unit over generated `.github/tool-pins.json`, `docs/decisions.md` and `package-lock.json` files (#186, #292): a record-path value and a valid version-scoped object pass; an object with a missing or unsafe `record`, an empty, non-string or non-exact `versions` item, a version absent from `package-lock.json`, a missing or non-commander `reason`, or an extra field each exit non-zero naming key, field, offending value and repair | REQ-BLD-232 |
-| Unit over generated PRs per "Toolchain pins" row: peeled Action tag Release `published_at` (untagged fails), `codeql-action` `src/defaults.json` `bundleVersion` `max(action, bundle)`, `zizmor-action` `support/locks/` compatibility, Node `max(index.json, published_at)`, Python `max(tagger, python.org)`, npm `time`, CLI `published_at` and `tool-pins.json` record map; `<30d` or unmapped exits 1 with remedy; API error retries 3x then exits 2 | REQ-BLD-131 |
-| Unit over generated workflows, version files and `.github/tool-pins.json`: single machine source covering `approvedPackages`, Node 26/floor 24 (5 platforms + `sqlite`), Python 3.15, npm, atomic `zizmor` Action SHA + `with.version`, `codeql` bundle, and 5-platform `gh`/`gitleaks`/`actionlint` with archive `path` templates; any mismatch or missing field exits non-zero naming key and file; human `.md` records stay unedited by `ci:pin-bump` | REQ-BLD-132 |
-| Unit with recorded feeds and injected clock: daily `ci:pin-bump` moves eligible pins (Node via `max(index.json, published_at)` + `deps/sqlite/sqlite3.h`, Python via `python.org` + `actions/python-versions`, CLI via `asset.digest` + `*_checksums.txt`, atomic `zizmor-action` SHA + `with.version`), leaves `models.json` untouched (D7141-117) and edits zero `.md` files (D717a-013), uses `viewsesh-bot` (`contents`/`pull-requests`/`workflows: write`, D717a-015); unset App secrets exits 0 with pending summary; lagging `python-versions` skips cleanly; checksum mismatch or HTTP 403 fails closed | REQ-BLD-133 |
-| Unit with a local test server and a generated `tool-pins.json`: the pinned binary for the runner's OS and architecture is fetched and kept; one whose SHA-256 differs makes `ci:fetch-tool` exit non-zero with no file left at the destination; a tool or platform the file lacks exits non-zero | REQ-BLD-091 |
-| Unit over generated `.node-version`, `.python-version` and `tool-pins.json` files: the expected Node is the `.node-version` release, or with `--floor` the floor, and the expected SQLite the one the pins record for it; a different Node, SQLite or Python minor version each gives one message naming the runtime, the actual and the expected value, and a missing Python is a difference; the interpreters are tried in "Toolchain"'s order; the CLI exits non-zero naming each difference, and writes the three releases to the job summary | REQ-BLD-104 |
-| Generated must-fail inputs: a workspace or fixture-generator configuration that does not extend the base; a type error; an `enum` in a `tools/` file and in a generator file; a lint warning; a misformatted file, named; one test per requirement-enforcing lint rule | REQ-BLD-016 to 021 |
-| Unit after `npm run build`: `dist/` holds JavaScript for core and CLI; the packaged app and a packed CLI hold no `.ts` file | REQ-BLD-022, 023 |
-| Unit over generated commits: the module holds the four fields; two builds of one commit and flavour from a clean tree are equal; no host, user or path string appears; a modified file and an unignored new file each fail a release build; a lint rule finds no other source of the version or build hash in the app or the CLI | REQ-BLD-024 to 028 |
-| Unit over the release packager configuration: every fuse of the pinned Electron's schema is set, with `strictlyRequireAllFuses: true`; flipping fuses on a generated binary whose fuse wire holds one more fuse fails; the packaging test reads every fuse of that schema back from the artifact with `@electron/fuses` | REQ-BLD-089 |
-| Unit over the packager configuration's ignore rule: `.DS_Store` and `._*` paths at the top, inside `.vite/` and several levels down are left out, with either separator; Vite's `.vite/` output is kept. Environment test (issue #290): a packaged app built with that configuration holds no such file | REQ-BLD-192 |
-| Unit over the packager configuration: every Vite build entry and every build and renderer configuration file it names exists in `apps/desktop`, and the test names any that does not | REQ-BLD-193 |
-| Unit after `npm run build`: `packages/cli/dist/npm/package.json` names `viewsesh` and lists no `@viewsesh` dependency, and the package holds no `.ts` file; the packed package runs `viewsesh --help` under the floor Node release on three OSes | REQ-BLD-082 |
-| Unit: each contract script runs the steps its row names; a generated workflow with a checking `run:` step that is no contract script fails, as does a binary download in a `run:` step, and each exempt step of "CI workflows" passes (the pinned zizmor Action, the `ci-ok` step) | REQ-BLD-029, 030 |
-| Unit: a test file outside the tier directories fails, and one in `fixtures/synthetic/generators/test/` passes; `npm test` over a fixture with one test per tier, in a workspace and in the generators, runs exactly the unit, integration and conformance tests | REQ-BLD-031, 032 |
-| Unit: `test:corpus` with `CI=true`, and with `VIEWSESH_CORPUS` unset, exits non-zero and a spy shows no corpus path opened; a generated workflow setting `VIEWSESH_CORPUS` fails | REQ-BLD-033, 034, 035 |
-| Unit: `ci:check` with an injected 61 s duration writes it to the summary on every runner and emits a warning only on `ubuntu-24.04` | REQ-BLD-110 |
-| Unit over the live root `package.json`: every script running `node --test` loads the test-isolation module with `--import`, and the failure message names each script that does not and the flag to add; `check`'s first step is `check:leaks -- --before` and its last `check:leaks -- --after` | REQ-BLD-210, 214 |
-| Unit, spawning `node --import` of the module under an environment holding `GIT_DIR`, `git_work_tree`, `XDG_CONFIG_HOME` and the real `HOME`: the child sees no `GIT_*` variable in any case, a `HOME` it created under `os.tmpdir()` that `os.homedir()` returns, and no `XDG_*_HOME`; on every OS, the module's `applyIsolation` called with the platform `win32` and a synthetic environment points `USERPROFILE` at the given home and `APPDATA` and `LOCALAPPDATA` at its `AppData\Roaming` and `AppData\Local` (`platforms.yml`'s Windows run covers the default wiring); a grandchild the child spawns sees the same; after exit the directory is gone; with the directory made unremovable (a read-only subdirectory on macOS and Linux, a file held open on Windows) the child prints the directory, the error and the action on stderr and keeps its exit code | REQ-BLD-211, 212 |
-| Unit, running `node --import <module> --test` over a generated test file under a sentinel repository's `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE`: the test's write under its own repository's `git rev-parse --git-common-dir` lands there, and the sentinel's git directory is byte-identical before and after (the `[example]` proof); environment test (issue #276): the same run started by a real `pre-push` hook in a temporary repository pushing to a local bare remote | REQ-BLD-213 |
-| Unit, spawning `check:leaks` with the working directory in a generated repository and `HOME` a temporary directory (the default wiring, no overrides): `--before` then `--after` with nothing added exits 0 and removes its state file; a file added to each watched place (an untracked file, `.viewsesh-dev/`, the common git directory's top level, `agent-attestation/`, `viewsesh/`, the home's top level and each OS's viewsesh directories in it) makes `--after` exit 1 naming it and the action, with `CI` set and unset; a new git name (`ORIG_HEAD`, `index.lock`), an ignored file, `.DS_Store` and `._x` pass; a new `<UUID>.json` session file in `agent-attestation/` is reported and passes, while a test-pattern UUID fails; `--after` with no state file, or one recorded for another root, exits 2; an unreadable watched directory exits 3 naming the path, the error and the action; `--help` exits 0. Exercise each XDG home and `LOCALAPPDATA/nobul` outside the home with both application names. In both modes, Git failure outside a repository exits 3 with the directory, failure and action. Reject malformed or incomplete state without echoing its contents | REQ-BLD-215 to 217 |
-| Unit, as above, with `CI` set and unset: a product log file added to `logs/` in a viewsesh directory and a file added to `work/viewsesh-sqlite-work-<id>/` in a viewsesh cache are each reported with `LEAK-X1` or `LEAK-X2` and exit 0; a file in `logs/` not named as a product log, and a product-log name in `.viewsesh-dev/`, still exit 1 | REQ-BLD-218 |
-| Environment, on each supported OS, in disposable ordinary and linked SHA-1 and SHA-256 repositories. Run the npm test scripts and replay jobs. Verify private writes succeed. Try direct and descendant writes to existing files, entries, refs, objects and the index, including transient writes and UUID-shaped additions. Check denial, unchanged state, failure, paths and action. Repeat with an independent writer to verify attribution. | REQ-BLD-219 |
-| Unit over generated RFCs, tests and features: an unknown ID in a test name; an ID in two tables; an ID outside its RFC's range; a stale `docs/traceability.md` with `--check`; an untested requirement of an Implemented RFC and of a `passing` feature each fail; one of an Accepted RFC is listed and passes; a superseded requirement with no test passes and is not listed, in an Accepted RFC, in an Implemented RFC and in a `passing` feature; a requirement whose only test is in the fixture generators counts as tested | REQ-BLD-037 to 042 |
-| Unit over generated git histories and pull request event files: a test failing by assertion at its first commit and passing at the head passes `red-first`, writes commits to job summary, and posts a comment only when token holds `pull-requests: write` (omitting comment on fork PRs, REQ-SEC-160; summary I/O fails, comment API logs warning, D717a-016); an offline fake transport with a same-repository PR and an explicitly read-only synthetic token asserts the full red/green job summary and zero comment HTTP requests (#387); an import error or passing-first test fails unless listed; a test that went red, then green, then lost an assertion fails `test-integrity`, as do edited base tests, removed assertions and added `.skip` unless listed | REQ-BLD-043, 045 to 047, 128 |
-| Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
-| Unit over generated test files: `scanTestFile` gives `property` for a name whose text after its IDs begins `property:` (with and without a comma or colon after the IDs, and for each of several leading IDs) and `example` for every other name, including one that only mentions the word property later; `docs/traceability.md` generated over a fixture is unchanged by the field | REQ-BLD-137 |
-| Unit over generated RFCs, tests and features: a `passing` feature whose `[property]` requirement has only example tests in its listed files, or a property test only in a file it does not list, fails `features:check` naming the feature, requirement, tag and fix, and passes once a listed file holds a property test; an `[example]` requirement named by no listed test, a requirement without a proof tag and one no RFC defines each fail naming feature, requirement and fix; an `[example]` requirement proved only by a property test passes; a proof tag inside an inline code span is not read as a tag; a superseded requirement and every requirement of a `failing` feature are not checked | REQ-BLD-138, 139 |
-| Unit over generated test files: `scanTestFile` gives `environment` for a name whose text after its IDs begins `environment:` (every separator form and several leading IDs), and `property` or `example` as before for the rest, including names that mention the word later or use a longer word; `docs/traceability.md` generated over a fixture is unchanged by the kind | REQ-BLD-200 |
-| Unit over generated RFCs, tests and features: a `passing` feature whose `[environment]` requirement has only example or property tests in its listed files, or an environment test only in a file it does not list, fails `features:check` naming the feature, requirement, tag and fix, and passes once a listed file holds an environment test, which also proves the `[example]` beside it; a row tagged `[property]` and `[environment]` needs a test of each kind; an `[environment]` mention in a code span is not a tag; superseded rows and `failing` features owe no environment test; a row tagged `[environment]` alone fails REQ-BLD-139 naming the missing tag | REQ-BLD-200, 201 |
-| v0.1, unit over the committed RFCs: the rows REQ-BLD-202 names carry `[environment]` beside their proof tag | REQ-BLD-202 |
-| v0.1, unit over generated features: a `passing` feature whose `dependsOn` names a `failing` feature, or an ID the file does not hold, fails `features:check` naming both and the fix, and passes once the named feature passes | REQ-BLD-203 |
-| Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1: the code reviewer over throwaway repositories fails a pull request whose "Test changes" entry loosens an assertion of a test that failed at the commit before, and passes it when the entry cites a superseding requirement; it fails a claimed requirement whose test computes its expected value by calling the code under test, and passes one whose expected value is a literal from the requirement or the test's own input (a round trip) | REQ-BLD-097, 098 |
-| Unit over generated repositories, with the mutation tool's runner faked by recorded reports: `npm run mutation` mutates exactly the changed lines of `packages/core/src/` files and prints one line per surviving or uncovered mutant with file, line, mutator and requirement IDs; the job writes them to its summary, and to a comment when its token may write one; with `enforce` at the base, a survivor on a changed tier-3 line fails unless listed under "Surviving mutants" with a reason, and one outside tier 3 passes; with `observe` or no key at the base, nothing fails, whatever the head's file says; `-- --all` covers every `src/` file and groups mutants by requirement ID | REQ-BLD-099 to 102 |
-| Integration, with the scaffolding that builds `tools/agent-gates`: RFC-0005's REQ-HRN-263 and 081 test reads the mutant-list artifacts that `npm run mutation` writes with the faked runner (file, line, mutator and requirement IDs; no record text), so the two sides of that contract cannot drift ("Mutation gate decision") | REQ-BLD-100, 102; RFC-0005 REQ-HRN-263, 081 |
-| Workflow check against the "CI workflows" table: events (with `edited` for `pr.yml`), jobs and runners, and no job of `platforms.yml`, `pins.yml`, `gates.yml` or `harness-eval.yml` runs on a pull request; a generated run where one job fails makes `ci-ok` and `pr-ok` fail and one skipped by its event condition does not | REQ-BLD-050, 051 |
-| Unit with generated `platforms.yml` run results and a recorded issues API: a failed job on `main` makes `report-failure` open an issue with the fixed title and a body naming the run, event and commit; a second failure comments on that open issue; a run with a cancelled job, one with a job that never got a runner and one with a timed-out job each open or update the issue; a clean run, a run cancelled as a whole, a run on another branch and a run in a fork open none; a workflow check finds `issues: write` on no job of `platforms.yml` but `report-failure` | REQ-BLD-095 |
-| Unit: the title `update stuff` fails `pr-title`; no `run:` line in any workflow holds a title, body or branch expression | REQ-BLD-052, 053 |
-| Integration on three OSes over generated git repositories with planted fake tokens: one added only in a merge commit (a conflict resolution), one in an ordinary commit and one in a tracked file of the commit each make `ci:secret-scan` exit non-zero, with the finding redacted; one only in an ignored, untracked file and a clean range pass; a tracked file under a generated `export-ignore` attribute is still scanned | REQ-BLD-090 |
-| Integration on three OSes: `secret-scan` fails on a staged fake token and passes a clean stage; with no gitleaks on `PATH` it exits non-zero and names `npm run ci:fetch-tool -- gitleaks` | REQ-BLD-092 |
-| Unit over generated pull-request ranges: an author email that is not the project's, an allow-listed bot's or its own signer's fails (including branch merges with missing trailers, checked on every PR push separately from the squash/push actor, #282); `info@nobul.tech`, an allow-listed bot and a person's own signed-off address pass; a commit before the base with a bad author is not checked; workflow check: on a push to `main` the `trailers` job holds read-only `contents: read` and `pull-requests: read` and runs `attest check-commit` on the pushed commit alone, with `--author-login` given `github.actor` and `GH_TOKEN` the workflow token through `env:`, and no personal address in the workflow; unit with a recorded commits and pulls API: a pushed multi-paragraph `COMMIT_MESSAGES` squash commit with `Agent-Attestation` in an earlier trailer-block paragraph passes when GitHub resolves its author to the pushing account or, when `--author-login` matches a `"merge_app": true` entry in `.github/bot-authors.json`, to the `user.login` of the merged pull request (`merged_at != null`) whose `merge_commit_sha` equals the commit; a blank or title-only squash body fails loudly and prints RFC-0007's recovery steps for non-bot commits while allow-listed bot commits stay exempt; a non-`merge_app` bot login, unrelated login or missing merged PR fails, and an empty login or `gh` failure exits 3; a pull request's commit under an address that is not the project's, an allow-listed bot's or its own signer's fails whatever account it resolves to | REQ-BLD-111, 112 |
-| Workflow check of `.github/workflows/merge.yml`: `issue_comment` (`created`) only (no `pull_request_target`/`ready-to-merge`, D717a-012); concurrency `merge-${{ github.event.issue.number }}`; top-level `permissions: {}`; `authorize` gated by `if: github.event.issue.pull_request != null`, secret-free read-only; `report-block` secret-free `pull-requests: write`; `merge` gated on `authorized == 'true'`, `ref: main` (`persist-credentials: false`, REQ-SEC-161), `viewsesh-bot` token strictly `contents: write` + `pull-requests: write` (never `workflows: write`, D717a-015); passes `zizmor --persona pedantic`; unit over `ci:merge` verifies silent exit on non-`/merge` and unauthorized comments, `report-block` remediation, unset App exit 0, `attest squash-body` + `head_sha` check + REST squash merge, and fail-closed comment on errors | REQ-BLD-134 to 136 |
-| Unit over generated event files from `dependabot[bot]` and the release app, and commits by an allow-listed and an unlisted bot author: exactly the exemptions of the table apply, the unlisted author gets none, and a person's pull request re-run by a bot actor gets none | REQ-BLD-055 |
-| Unit over `.github/rulesets/*.json` against the "Rulesets" table; `repo:settings` against a recorded API response applies each item, and with one changed rule `--check` reports it and exits non-zero | REQ-BLD-056, 057, 058 |
-| Unit: a workspace version that differs from the root fails | REQ-BLD-059 |
-| Unit in a generated repository: the changelog section lists every `feat` and `fix` subject since the previous tag; workflow check of `release.yml`: Stage 1 runs one `package` and smoke job per Windows/Linux row (plus macOS when `macosSigned: false`) of "Release artifacts" on its smoke runner with RFC-0010's network run and uploads/attests draft assets (plus the attested macOS build-record workflow artifact, off the draft release) only after smoke passes; Stage 2 runs on `--ref <tag>`, verifies Stage 1 attestations for Stage 1 assets and verified macOS smoke before `publish`, checks the maintainer's signature file, REQ-UPD-017 and REQ-SEC-315's key-change check, names the `release` environment and sets `make_latest`; the "not smoke-tested" and unsigned notes come from the matrix and `.github/release-config.json` | REQ-BLD-060 to 064, 066 |
-| Workflow check of `release.yml` and unit with faked Windows signing: where Windows signing secrets are configured, `release.yml` signs Windows artifacts and fails before `publish` naming the failing artifact, error and remediation on signing failure | REQ-BLD-117 |
-| Unit over `release:sign` draft fetch and verification (faked `gh`): downloads `SHA256SUMS`, `viewsesh-update.json` and unsigned macOS `.zip` into an `0700` temp directory, verifies the unsigned macOS `.zip`'s SHA-256 against `SHA256SUMS` and cross-checks `viewsesh-update.json`'s macOS entry against `SHA256SUMS`; injected download error or SHA-256/manifest mismatch exits non-zero before signing or uploading, naming the failing file and Stage 1 remediation | REQ-BLD-118 |
-| Unit over `release:sign` inside-out signing (faked `ditto` and `codesign`, synthetic bundle): extracts via `ditto -x -k`, invokes `codesign --force --options runtime --timestamp` with "Build identity" entitlements on nested binaries/frameworks/helpers before `viewsesh.app`, never passing `--deep` to signing; injected `codesign` error exits non-zero before notarizing or uploading, printing target, output and remediation | REQ-BLD-124 |
-| Unit over `release:sign` notarization, stapling, re-archiving and local verify (faked `ditto`, `xcrun`, `codesign`, `spctl`, `diskutil`): submits via `xcrun notarytool submit --keychain-profile viewsesh-notary --wait --output-format json --timeout 30m` parsing JSON `status === "Accepted"`, staples `.app` and re-archives `.zip` with `ditto -c -k --keepParent` (and builds/signs/notarizes/staples `.dmg` when enabled), verifies `codesign --verify --deep --strict`, `codesign --display --verbose=2` (Developer ID Application, pinned `macosTeamId`, `tech.nobul.viewsesh`, `runtime`, `Timestamp`), `stapler validate` and `spctl --assess --type execute` (plus `.dmg` checks when present); injected `status: "Invalid"` (even with exit 0), timeout, `stapler` or `spctl` failure exits non-zero before upload, printing submission ID and `notarytool log` remediation | REQ-BLD-125 |
-| Workflow check over `.github/workflows/*.yml` and `.github/actions/**`: every workflow and composite action passes with no Apple signing secret or signing/notarization/stapling step; a generated workflow or action referencing an Apple secret or running non-ad-hoc `codesign` signing, `xcrun notarytool`, `xcrun stapler staple`, `security import`, `security create-keychain`, `security unlock-keychain`, `osxSign` or `osxNotarize` fails naming file, line and remediation (`npm run release:sign -- <tag>`) | REQ-BLD-119 |
-| Unit over the packager configuration and packaging test: `signedBuild` is true only in a `release.yml` build when `.github/release-config.json` sets `"macosSigned": true`; dev, test and `"macosSigned": false` release builds embed false; a mismatched constant exits non-zero naming artifact and observed value before publishing | REQ-BLD-120 |
-| Workflow check of `release.yml` Stage 2 and unit with faked macOS verification runners on `xcode-27`: reads `.github/release-config.json` at `refs/tags/<tag>` (never from the draft artifact); when `macosSigned: true`, fetches Stage 1's macOS build-record workflow artifact (off the draft release) and verifies it with `gh attestation verify` at `refs/tags/<tag>`, verifies `codesign --verify --deep --strict`, `codesign --display --verbose=2` (Developer ID Application, pinned `macosTeamId`, `tech.nobul.viewsesh`, `runtime`, `Timestamp`, rejecting ad hoc or wrong Team ID), `xcrun stapler validate`, `spctl --assess --type execute` (and `.dmg` checks when present), and Stage 1 attested `Resources/app.asar` SHA-256 and build-identity match; injected ad hoc signature, wrong Team ID, missing staple, Gatekeeper denial, unattested build record, `app.asar` mismatch or missing artifact fails Stage 2 before `publish` naming check, artifact and remediation | REQ-BLD-121 |
-| Unit over `release:sign` metadata update, local signing and upload (faked `gh`, synthetic Ed25519 keys): updates only macOS `size` and `sha256` in `SHA256SUMS` and `viewsesh-update.json` (non-macOS entries byte-for-byte unchanged), signs with all required RFC-0010 REQ-SEC-312 keys and verifies `.sig` locally **before** any `gh release upload --clobber`; injected non-macOS mismatch or `.sig` failure exits non-zero with zero uploads; injected mid-upload error preserves the local output directory and prints `--upload-from <dir>` recovery, which succeeds on retry | REQ-BLD-122 |
-| Unit over `release:sign` credential isolation (faked commands, synthetic keys only, never touching login keychain): verifies only identity name and `--keychain-profile viewsesh-notary` reach Apple tools, no secret-reading `security` command (`find-generic-password -w`, `export`, `dump-keychain -d`) runs, and stdout/stderr/logs/uploads contain zero Ed25519 private-key bytes | REQ-BLD-123 |
-| Unit over `release:sign` local preflight (faked probes, never touching login keychain): invocation with `CI=true`, non-`darwin` platform, non-draft tag, missing tool, locked keychain, missing identity/profile (using only `security show-keychain-info`, `security find-identity -v -p codesigning`, `notarytool history`) or missing/unreadable Ed25519 key exits non-zero before downloading or modifying any draft asset and prints the exact missing prerequisite or setup step | REQ-BLD-126 |
-| Workflow check of `release.yml` Stage 2 and unit over Stage 2 gate script: fails closed when `github.ref !== refs/tags/<tag>`, `inputs.tag` is malformed or non-draft, or any non-macOS draft asset (or the unsigned macOS draft asset when `macosSigned: false`, or Stage 1's macOS build-record workflow artifact when `macosSigned: true`) fails `gh attestation verify` against Stage 1's attestation at `refs/tags/<tag>`; verifies Stage 1 keeps the build record off the draft release (REQ-BLD-084), Stage 2 never re-attests Stage 1 assets, passes `inputs.tag` via `env:` only, checks `signedBuild` against `.github/release-config.json`, runs macOS smoke (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run, updates/verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), and verifies REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084 before `publish` | REQ-BLD-127 |
-| Environment test in `platforms.yml` reads the packaged identity and update mode and checks that only a workflow artifact was uploaded | REQ-BLD-140 |
-| Run the pinned release tool in an isolated repository. Check `0.1.0-rc.1` on the candidate PR and `v0.1.0-rc.1` on its tag. Reject an invalid suffix before either write and verify the next general release omits the override. | REQ-BLD-141 |
-| Unit over generated release events and a generated model manifest: a `models-*` release that is not a prerelease, and one with an asset the manifest does not list, each fail the workflow before publishing; a prerelease whose assets are exactly the manifest's files publishes | REQ-BLD-103 |
-| The first release's hosted run, recorded in the validation report: every artifact exists per OS and architecture, publishing waited for the smoke jobs and the maintainer's approval | REQ-BLD-061, 062, 064 |
-| Unit over generated repositories and recorded GitHub API responses for `tools/repo-check` and `npm run repo:settings -- --check`: committed `.github/rulesets/*.json`, `release` protected-environment rules and absence of release-action deny entries in checked-in harness settings pass; a missing or drifted server-side ruleset, a missing or drifted `release`-environment reviewer rule, or a checked-in release-action deny entry in any supported harness settings file (Claude Code, Cursor, Antigravity or any harness added later) makes the check exit non-zero, name each missing, drifted or conflicting item and print the remediation action (`npm run repo:settings` or updating the environment, token or harness settings before publishing) | REQ-BLD-116 |
-| Unit: a README platform table that omits a "Supported platforms" row, uses another status word, or marks CI-tested a row the CI matrix does not run each fail; a manual-run row is not compared | REQ-BLD-067 |
-| Workflow check of `release.yml`: npm publishing happens only in `publish`, with provenance and the release's version | REQ-BLD-083 |
-| Unit: a generated asset list with one misnamed asset fails the name check before `publish`, naming it; the update-feed names, a `-setup.exe` and `-full.nupkg` pair and the four SBOM names (`desktop` and `cli`, `cdx` and `spdx`) pass, and `viewsesh-<version>-sbom.json` fails | REQ-BLD-084 |
-| Unit: release notes generated from a matrix result with a CI row, a manual-run row and a row with no run give each row's status | REQ-BLD-085 |
-| Unit over `.github/dependabot.yml` and `.github/CODEOWNERS`: daily schedule, `cooldown.default-days: 30` (REQ-SEC-199, no `cooldown.exclude`), `ignore: version-update:semver-major`, split npm groups (`dev-tooling`, `app-runtime`, `test-stack`, `search-runtime`), `zizmorcore/zizmor-action` excluded, and actionable error output on mismatch; an unowned path fails; every tier-3 path has its own line | REQ-BLD-069, 070, 129 |
-| `bootstrap` job per OS before Node setup: with a wrong Node release it exits non-zero naming `.node-version`; with the right one it runs `npm ci` and the smoke test, and a failing smoke test makes it exit non-zero | REQ-BLD-071, 072 |
-| Unit over a generated repository holding a copy of the root `.gitignore`, with an empty global excludes file: `.DS_Store` and `._x` at the root, one directory down and three down, and `._x.ts` beside a source file, are each ignored by a `.gitignore` line; a `.DS_Store.md` and `x._y` are not | REQ-BLD-180 |
-| Unit over generated repositories: a tracked `.DS_Store` and a tracked `docs/._a.md` each fail, naming the path and `git rm --cached`; untracked ones and `x._y` pass; the repository itself passes | REQ-BLD-181 |
-| Integration: for each workspace, its `package.json` and a copy of each directory its `files` field names, with both files planted at the root and in each of those directories, packed with `npm pack --dry-run --json --ignore-scripts` in a temporary directory, lists neither | REQ-BLD-182 |
-| Unit with both files planted in a temporary case's `input/` and fixture tree: `materializeCase` makes the case's files only, and `staleFiles` reports neither | REQ-BLD-183 |
-| Unit per directory walker of `tools/` (the predicate itself; each walker over a temporary tree with both files planted beside the files it reads): its result is the same as without them | REQ-BLD-184 |
-| Integration: Biome's format check and lint, markdownlint and `node --test` over a temporary tree with `._a.ts`, `._a.md`, `._a.test.ts` and `.DS_Store` planted beside clean files report and run only the clean files | REQ-BLD-185 |
-| Unit over generated `naming.json` fixtures against `tools/repo-check/naming.schema.json`: valid patterns and exceptions pass; missing required fields, missing `generated` on generated entries or missing `reason`/`overrides` on exceptions each exit non-zero naming file, JSON pointer, owner, repair and retest | REQ-BLD-220 |
-| Property test over generated path trees and declarations: valid kebab captures, repeated identical captures and single-family overrides (`agents/rules/markdown.md` overriding `area-source`) resolve identically under every declaration permutation; regex metacharacters, recursive globs, zero matches (unclassified directory), multi-matches, duplicate IDs or paths, stale exceptions, unknown overrides and case-fold or NFC/NFD collisions each fail with safe path, raw matches, owner and repair | REQ-BLD-221 |
-| Unit over temporary Git repositories (staged index and revision modes): NUL-delimited enumeration excludes `.DS_Store` and `._*` before parent derivation while REQ-BLD-181 still rejects tracked metadata; derives each non-root parent once; reports directories losing their last child; rejects unresolved merge stages, traversal, absolute paths, ambiguous separators and unsupported symlinks or gitlinks without following them | REQ-BLD-222 |
-| Unit over generated repositories: `npm run inventory` writes deterministic bytewise-ordered `docs/engineering/repo-inventory.json` with stable owner handles, `codeownersPattern`, `placement`, `migrationStatus`, self-entry without hash and zero local paths, timestamps, branch names, revisions, `objectId` or `lastEdit`; `--check` passes on fresh output and exits non-zero without editing files on drift, missing input or output, unexpected output or duplicate destination claims | REQ-BLD-223 |
-| Unit over temporary Git repositories: `npm run inventory -- --audit` emits valid JSON envelope with full `revision`, per-entry `objectId`, `lastEdit`, `codeownersLine` and `rawMatches` to stdout or `--out <path>` without touching tracked `docs/engineering/repo-inventory.json`, and exits non-zero when `--out` targets a tracked inventory path or Git fails | REQ-BLD-224 |
-| Unit over generated `repo-inventory.json` and `agents/harness-artifacts.json` fixtures covering cases (d) and (e): `repo-inventory.json` generates cleanly with `harness-artifacts.json` absent; multi-binding `.codex/hooks.json` with structured `event`/`matcher` selectors and multi-file `required-context` with `inventoryRefs[]` pass; unmatched `inventoryRefs[].path`, ambiguous or drifted selectors after rearrangement or duplicated path-level fields fail naming `artifactId`, path, selector, owner and repair | REQ-BLD-225 |
-| Unit over generated `naming.json` and `357-replacements.csv` fixtures covering cases (c) and (f): valid `R<NNN>` and adopted supersession `historyRefs` pass; unresolved IDs, replacement cycles, contradictory active replacements and retiring or removing a path with active unmigrated consumers each exit non-zero naming path, consumers, owner and migration repair | REQ-BLD-226 |
-| Unit over generated repositories with missing declaration `owner` and unowned `.github/CODEOWNERS` paths (including hostile control-character path names): `npm run inventory` and `--check` leave existing inventory untouched, exit non-zero, route to the repository maintainer fallback with safe escaped identifier, declaration or artifact ID, reason, repair and retest, and echo zero raw unsafe bytes | REQ-BLD-227 |
-| Unit over live root `package.json` and workflow check over `ci.yml` and `platforms.yml`, plus environment execution on Linux, macOS and Windows: `inventory` matches Design, "Script contract" and `npm run check` invokes `npm run inventory -- --check` across all three operating systems | REQ-BLD-228 |
-| Unit over the live committed repository: `npm run inventory -- --check` passes with zero unclassified tracked files or derived directories and zero stale exceptions | REQ-BLD-229 |
-| Unit and cross-reader interoperability over the public synthetic test vector of Design, "Canonical update manifest contract (#386)": both `tools/ci/src/release.ts` (`verifyReleaseManifest`) and `apps/desktop/src/updates/verify.ts` (`verifySignedManifest`) accept the exact signed 1,172-byte `files`-array manifest; a flipped manifest byte, altered `size`, altered `sha256`, duplicate `asset` or `(platform, arch, route, role)` and legacy `assets`-map JSON each exit non-zero before `publish` naming the rejected entry, field and remedy | REQ-BLD-230 |
+Verification cases mapping `REQ-BLD-001` through `REQ-BLD-233` live in
+[TC-0008-01](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md#tc-0008-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
-v1.1 closes these v1.0 questions. The commander's turn-45 answers
-settled the repository model (D7141-057), the OS versions (D7141-059),
-update checks (D7141-061; RFC-0010), npm publishing (D7141-057: the CLI,
-as `viewsesh`), required approvals, the badge and Discussions (D7141-062)
-and the security settings (D7141-075); his turn-46 answers settled the
-linter, the test runner and the packager (D7141-069: Biome, Vitest,
-Electron Forge), the security-release exception to the age rule
-(D7141-070, "Toolchain") and
-[RFC acceptance](0000-rfc-process.md#lifecycle) (D7141-071). The changes made
-with v1.1 settled RFC-0007's bot exemptions (RFC-0007 v1.2) and the
-methodology's build-hash sentence (v0.7), and GitHub's runner list
-settled the hosted runners: `xcode-27` runs macOS 27, `windows-11-arm`
-exists, and macOS x64 left the platforms.
-
-v1.2 closes three more. RFC-0005 v1.2 adopted the bot exemption for
-REQ-HRN-016 ("Bot pull requests"). RFC-0002 v1.7 replaced the Perl
-line-hash recipe with standard-library Python (D7141-058). Bootstrap
-installs no toolchain: it checks the Node release (REQ-BLD-071) and
-installs dependencies, as AGENTS.md's row says from mission 7141-45's
-change on; Python needs no bootstrap check, since the oracle runner fails
-naming the `.python-version` release when it finds none ("Toolchain"),
-and cloud agent environments set Node and Python in their own setup.
-
-v1.4 closes six more, five from the commander's turn-48 answers. D7141-083
-settles two ("Languages"): it allows the bootstrap twins and the JavaScript
-files a tool requires, and the packaged app's one-line launchers. D7141-085
-settles two platform questions ("Supported platforms"): the latest macOS, on
-Apple silicon only; and Ubuntu 26.04 and 24.04, with 22.04 dropped. The session
-commander closed the third, reading "Windows 11" as every feature update
-Microsoft services (review after); in v1.5 the commander's D7141-101 replaced
-that reading with the two newest feature updates. D7141-084 keeps agents on the
-commander's authenticated GitHub access for now; only their GitHub sign-in
-changes when they move to an agent token ("Branches and merging").
-
-v1.8 closes one more. The commander's D7141-103 settled "Squash merges
-or merge commits?": squash only, each squash commit built by RFC-0007's
-`attest squash-body` and checked on `main` by `attest check-commit`
-("Branches and merging", "Rulesets"), as the question's suggested answer
-proposed (7141-5 section 3, agentic development section D). Pull
-requests #1 to #4 merged by rebase before it.
-
-v1.15 closes one more. The npm name `viewsesh`, under which D7141-057
-publishes the CLI, was unregistered on 2026-12-09; the commander reserved
-it on 2026-12-10, and REQ-BLD-083 applies from the first release that
-publishes it.
-
-v1.16 closes one more. RFC-0005 v1.7's "Gate decisions" and "Mutation
-gate decision" here answer "When does the mutation gate move to
-`enforce`?": `gates:review` makes the decision due after fourteen
-`mutation-full` runs on `main`, the session commander's reading of
-D7141-139's "nightly baseline" (review after), and its issue names the
-evidence, the default, the action, the owner and the due date.
-
-v1.17 closes one more. The commander's D7141-122 settled "Which release
-tool?": the release-please CLI, not its Action, run by `ci:release`
-("Versions and changelog", "Script contract").
-
-v1.20 closes one more. The commander's D717a-001 settled "How does the CI
-review action (D7141-017) get Anthropic access?": CI keeps only the single
-`main`-scoped Anthropic OIDC federation rule, and pull request reviews
-stay session-driven with no CI review action and no second federation rule
-("CI workflows"; narrowing D7141-142). v1.26: D65ce-024 partly reverses
-that answer with one advisory API review under the same rule ("CI
-workflows", RFC-0016 REQ-DLV-070 to 075).
-
-v1.22 closes one more: D717a-014 bars unapproved `<30d` transitives in v0.0.
+Resolved questions from v1.1 through v1.22 live in
+[REF-0008-05](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-05).
 
 - Which installers ship in v0.1? Suggested answer: follow 7141-31's RFI
   8097-2-3: `.zip` on every OS now; `.dmg`, the Windows installer and
@@ -2700,6 +2485,29 @@ v1.22 closes one more: D717a-014 bars unapproved `<30d` transitives in v0.0.
   across the repository and adds `lint:md` to `check`, so `lefthook`
   `pre-push` and `ci.yml`'s `check` job enforce it.
 
+## Supplements
+
+Non-normative companion documents for RFC-0008 under `docs/engineering/rfcs/`
+(`D8326-004`, `D8326-010`, `D8326-014`); every normative `REQ-BLD-*` row
+stays in RFC-0008:
+
+- [Diagrams](../docs/engineering/rfcs/0008-repository-build-release-diagrams.md)
+  (`FIG-0008-01`): Git-state isolation boundary diagram.
+- [Examples](../docs/engineering/rfcs/0008-repository-build-release-examples.md)
+  (`EX-0008-01`, `EX-0008-02`): synthetic Ed25519 update manifest vector and
+  six repository inventory trace cases.
+- [Reference](../docs/engineering/rfcs/0008-repository-build-release-reference.md)
+  (`REF-0008-03` to `REF-0008-05`): historical MCP deny probe, StrykerJS 10.1.1
+  candidate-tool notes and resolved questions (`v1.1` to `v1.22`).
+- [Rollout](../docs/engineering/rfcs/0008-repository-build-release-rollout.md)
+  (`REF-0008-01`, `REF-0008-02`): companion-document rollout records (`v1.0` to
+  `v1.34`) and repository bring-up checklist.
+- [Test plan](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md)
+  (`TC-0008-01`): verification cases mapping `REQ-BLD-001` through
+  `REQ-BLD-233`.
+- [Version history](../docs/engineering/rfcs/0008-repository-build-release-history.md)
+  (`Versions`): archived version entries (`v1.0` to `v1.33`).
+
 ## Sources
 
 - S1: `tools/ci/src/red-first.ts` at `2b358c5`, function `runAtCommit`.
@@ -2736,3 +2544,5 @@ v1.22 closes one more: D717a-014 bars unapproved `<30d` transitives in v0.0.
 - S20: `docs/plans/357-rfc-consolidation.md` at `29400c66` (CI and protection
   handoff for v0.0; issues #244, #246, #253, #276, #282, #300, #329, #330,
   #387).
+- S21: `docs/decisions.md` at `ab9c34c4` (`D8326-004`, `D8326-010`,
+  `D8326-014`).

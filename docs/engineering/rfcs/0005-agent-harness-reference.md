@@ -1,7 +1,8 @@
-# RFC-0005 reference
+# RFC-0005 Reference: Agent harness
 
-Non-normative historical size-measurement snapshots and resolved questions for
-[RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`).
+- Supplement to: [RFC-0005](../../../rfcs/0005-agent-harness.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0005)
 
 ## REF-0005-01
 
