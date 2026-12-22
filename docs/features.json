@@ -32,6 +32,39 @@
       "note": "RFC-0000 v1.4 defines the v0.0 governance, supersession and companion-supplement contract (REQ-GOV-001 to 020). The #357 source records and manual reviews leave the checker, generation, adverse cases and independent proof outstanding."
     },
     {
+      "id": "F-GOV-002",
+      "title": "Independent subagent-orchestrating RFC engineering review and CI-checked PR gate",
+      "requirements": [
+        "REQ-GOV-021",
+        "REQ-GOV-022",
+        "REQ-GOV-023",
+        "REQ-GOV-024",
+        "REQ-GOV-025"
+      ],
+      "status": "failing",
+      "tests": [
+        "tools/ci/src/pr-body.test.ts",
+        "tools/md-lint/src/pr-review-check.test.ts"
+      ],
+      "note": "RFC-0000 v1.5 (D8326-016, M8326-037) defines the subagent-orchestrating rfc-reviewer loop and CI-checked ## RFC review gate; stays failing pending commander selection of competing Draft PRs (D8326-017) and live CI environment proof."
+    },
+    {
+      "id": "F-HRN-179",
+      "title": "Canonical rfc-reviewer skill, profile, prompt, four-harness sync and CI gate wiring",
+      "requirements": [
+        "REQ-HRN-179",
+        "REQ-HRN-180",
+        "REQ-HRN-181"
+      ],
+      "status": "failing",
+      "tests": [
+        "tools/agent-sync/src/sync.test.ts",
+        "tools/ci/src/pr-body.test.ts",
+        "tools/md-lint/src/pr-review-check.test.ts"
+      ],
+      "note": "RFC-0005 v1.30 (D8326-016, M8326-037) defines canonical rfc-reviewer artifacts, four-harness sync with invoke_subagent, CI gate wiring and base-commit self-review; stays failing pending Draft PR hold (D8326-017) and live multi-harness environment proof."
+    },
+    {
       "id": "F-RDR-001",
       "title": "Local RFC reader with a compact header and byte-exact body, header and full views",
       "requirements": ["REQ-RDR-001", "REQ-RDR-002", "REQ-RDR-003", "REQ-RDR-004", "REQ-RDR-005"],
