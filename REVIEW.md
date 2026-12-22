@@ -113,14 +113,16 @@ Paths: `fixtures/**`, `**/test/**`
 
 ## rfcs
 
-Paths: `rfcs/**`
+Paths: `rfcs/**`, `docs/engineering/rfcs/**`
 
 - `RFC-1` (`review`): Give a revised Accepted requirement a new ID and start the
   old requirement cell with Superseded by and all direct successor IDs
   (D7141-041). When only adding [environment] beside the proof tag, keep the ID
   and list the retag in the version entry (D65ce-064).
-- `RFC-5` (`review`): Name the mission and changes in every new RFC version
-  entry while keeping earlier version entries unchanged.
+- `RFC-5` (`review`): Name the mission and changes in each new RFC version
+  entry, retain at most the latest three inline `Versions:` entries, and archive
+  older entries verbatim in `docs/engineering/rfcs/<NNNN>-<slug>-history.md`
+  with one trailing archive pointer (REQ-GOV-016, D8326-004).
 - `RFC-6` (`review`): Keep exact EARS wording in requirement rows and write all
   other new RFC prose in plain, positive phrasing (D7141-125).
 - `RFC-7` (`unenforced`): Limit design review of any RFC to at most two rounds
@@ -128,3 +130,10 @@ Paths: `rfcs/**`
 - `RFC-8` (`review`): Tag each requirement [example] or [property], and add
   [environment] beside that tag when its subject runs outside the test process
   (RFC-0000, Proof tags).
+- `RFC-9` (`review`): Keep companion supplements under
+  `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` within the six closed kinds
+  (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`),
+  listed under `## Supplements` with the three-line non-normative header,
+  permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for
+  `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables
+  (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014).

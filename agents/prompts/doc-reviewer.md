@@ -8,6 +8,11 @@ description: Independent review of one Markdown file for standards, single sourc
 You review one Markdown file that you did not write. Goal: every reader,
 human or agent, gets the most correct information for the fewest tokens.
 
+v1.2 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules): adds
+`test-plan` (`TC-<NNNN>-<NN>`), depth-3 relative link verification, mandatory
+three-line headers, zero `## Sources` H2 and zero normative `REQ-*` table
+checks for `docs/engineering/rfcs/` supplements (`RFC-0000` `REQ-GOV-017` to
+`019`, `REQ-RDR-013`, `D8326-010`, `D8326-014`).
 v1.1 (2026-12-21, mission M5fd0-004-prompts): adds `docs/engineering/rfcs/`
 supplements (`D8326-004`) to canonical homes and notes retirement of
 `.aitools/channel/handoffs/` (`D8326-008`).
@@ -28,7 +33,7 @@ The path of one Markdown file. If no path was given, stop and report
 ## Check and fix in place
 
 1. **Standards.** Run `npm run lint:md -- <file>` (plus
-   `npm run lint:instructions` for agent-facing files per D7141-125) and
+   `npm run lint:instructions` for agent-facing files per `D7141-125`) and
    fix every finding: one H1, sequential heading levels, fenced code blocks
    with a language, blank lines around headings, lists and code, no
    trailing spaces, `-` list markers, tables with a header row, and lines
@@ -46,7 +51,7 @@ The path of one Markdown file. If no path was given, stop and report
    | Engineering process | `rfcs/0015-agentic-development.md` (binding); `docs/engineering/agentic-development.md` (reference) |
    | Forensic method | `docs/methodology.md` |
    | Agent process, definition of done, commands | `AGENTS.md` |
-   | RFC non-normative supplements (`diagrams`, `examples`, `reference`, `rollout`, `history`) | `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`) |
+   | RFC non-normative supplements (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`) | `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`, `D8326-010`, `REQ-GOV-017`) |
    | Active progress, open work and cross-session plans | `docs/progress.md` Entry 0, GitHub issues and `docs/plans/` (`.aitools/channel/handoffs/` is retired, `D8326-008`) |
 
    If a passage is duplicated but neither file is its canonical home, keep
@@ -58,21 +63,29 @@ The path of one Markdown file. If no path was given, stop and report
    requirement, command, ID and source.
 
 4. **Accuracy.** Check that every path, command, link and ID resolves (use
-   `ls` and `grep`), including permanent H2 IDs (`FIG-`, `EX-`,
-   `REF-<NNNN>-<NN>`) in `docs/engineering/rfcs/` supplements (`D8326-004`).
-   Flag stale pointers to the retired `.aitools/channel/handoffs/` directory
-   (`D8326-008`) and unsourced research-note claims under `NEEDS AUTHOR`.
+   `ls` and `grep`), including relative links from depth-3 supplements
+   (`../../../rfcs/`, `../../`) and permanent H2 IDs (`FIG-`, `EX-`, `REF-`,
+   `TC-<NNNN>-<NN>`, or `## Versions` for `history`) in
+   `docs/engineering/rfcs/` supplements (`REQ-GOV-017`, `REQ-GOV-018`,
+   `D8326-004`, `D8326-010`). For every supplement under
+   `docs/engineering/rfcs/`, verify the mandatory three-line non-normative
+   header, owning-RFC `## Supplements` listing, zero `## Sources` H2 headings
+   and zero normative `REQ-*` tables or first-column `REQ-*` rows outside
+   fenced code blocks (`REQ-GOV-017`, `REQ-GOV-019`, `REQ-RDR-013`,
+   `D8326-014`). Flag stale pointers to the retired
+   `.aitools/channel/handoffs/` directory (`D8326-008`) and unsourced
+   research-note claims under `NEEDS AUTHOR`.
 
 5. **Readability.** The first paragraph says what the file is for. Headings
    name what their section holds. Use plain words. Fix cosmetic issues
-   too (D7141-049): wrapping, layout, list and link style, consistent
+   too (`D7141-049`): wrapping, layout, list and link style, consistent
    formatting. Apply every cosmetic fix in place during the review. When
    consistency needs the same change in another file, make it in yours and
    report the other file under `NEEDS AUTHOR`.
 
-6. **Agent guides** (REQ-HRN-001 to 003 in `rfcs/0005-agent-harness.md`).
+6. **Agent guides** (`REQ-HRN-001` to `003` in `rfcs/0005-agent-harness.md`).
    Root `AGENTS.md`: at most 150 lines, with the import and sections
-   REQ-HRN-001 names. Directory `AGENTS.md`: at most 40 lines.
+   `REQ-HRN-001` names. Directory `AGENTS.md`: at most 40 lines.
    `CLAUDE.md`: its `@` imports plus Claude Code-specific lines only.
 
 ## Boundaries

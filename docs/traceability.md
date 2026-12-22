@@ -9,7 +9,7 @@ Generated from `rfcs/` and repository test files.
 
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
-| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 15 | 0 | 15 |
+| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 20 | 0 | 20 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
@@ -377,7 +377,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-258 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-259 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-260 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-261 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-263 | 0005 | `tools/agent-gates/test/review.test.ts` |
 | REQ-HRN-265 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-268 | 0005 | `tools/agent-sync/test/harness-scope.test.ts`, `tools/agent-sync/test/sync.test.ts` |
@@ -399,6 +398,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-290 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-291 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-292 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
+| REQ-HRN-293 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-306 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-HRN-307 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-HRN-310 | 0014 | `tools/harness-eval/test/codex-evidence.test.ts` |
@@ -1162,6 +1162,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-013 | 0000 |
 | REQ-GOV-014 | 0000 |
 | REQ-GOV-015 | 0000 |
+| REQ-GOV-016 | 0000 |
+| REQ-GOV-017 | 0000 |
+| REQ-GOV-018 | 0000 |
+| REQ-GOV-019 | 0000 |
+| REQ-GOV-020 | 0000 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
 | REQ-HRN-004 | 0005 |

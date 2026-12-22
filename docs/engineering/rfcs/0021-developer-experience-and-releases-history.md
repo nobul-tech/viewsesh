@@ -1,0 +1,27 @@
+# RFC-0021 History: Developer experience, development builds and releases
+
+- Supplement to: [RFC-0021](../../../rfcs/0021-developer-experience-and-releases.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0021)
+
+Archived `Versions:` entries (`v1.0` to `v1.2`, newest first) moved verbatim
+from `RFC-0021` (`REQ-GOV-016`, `D8326-004`).
+
+## Versions
+
+- v1.2 (2026-12-19, mission 560b-3-specification-governance) links the
+  consolidated process and allocation register (#195 and #220), separates
+  reservations from defined IDs and identifies pending source checks.
+- v1.1 (2026-12-15, mission 2882-53-rfc21, #173) resolves RFIs 65ce-14-1
+  to 8 under [D65ce-056 to D65ce-063](../../decisions.md). Aligns the
+  watch entry with Forge, keeps beta data separate, drops staged rollouts
+  and specifies public archives and TypeScript checks. Adds environment
+  proof for REQ-DEV-001 to 007, 020, 022, 023, 024 and REQ-DOC-009, 010
+  (RFC-0000 v1.1). Independent compliance passed at `ae2a2c8` after
+  adding the installed-candidate proof (D65ce-063).
+- v1.0 (2026-12-13, mission 65ce-14-5-write-rfc21 of mission
+  65ce-14-dx-dev-environment-and-releases): first version, from
+  [research 65ce-14](../../research/65ce-14-dx-and-releases.md) and the
+  mission's design contract. Declares the area `DEV`, defines REQ-DEV-001
+  to 007, 020 to 024 and REQ-DOC-001 to 012, and reflects D65ce-018
+  (recorded by mission 65ce-11) in the release-channel design.

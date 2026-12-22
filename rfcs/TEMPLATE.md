@@ -19,7 +19,11 @@ Match the number, title and status in the [index](README.md). Follow
 [Lifecycle](0000-rfc-process.md#lifecycle) for status and supersession.
 Keep the header order for the [reader](0036-rfc-reader.md) and
 [summary generator](0005-agent-harness.md#rfc-summary). Add each dated
-version above earlier entries, naming the mission and changes.
+version above earlier entries, naming the mission and changes; retain at
+most three inline entries and archive older ones verbatim in
+`docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing
+`- Older versions (...):` pointer (`REQ-GOV-016`, `REQ-RDR-012`;
+[RFC-0000](0000-rfc-process.md#companion-supplements-and-version-history)).
 
 ## Motivation
 
@@ -65,13 +69,27 @@ Name the controls and residual risks.
 
 Map each requirement ID to a feature, test tier, proof type, input,
 expected outcome and negative control. Identify the actual environment
-where applicable. Link open issues for missing proof.
+where applicable. Link open issues for missing proof. For verbose verification
+catalogs, place the detailed table in
+`docs/engineering/rfcs/<NNNN>-<slug>-test-plan.md` under permanent
+`TC-<NNNN>-<NN>` headings and keep a concise pointer here to preserve the
+`#test-plan` anchor (`D8326-010`, `REQ-GOV-017`, `REQ-GOV-018`).
 
 ## Unresolved questions
 
 List each question as a `-` bullet, followed by its owner and suggested
 resolution. Record remaining design blockers here and follow
 [Writing and review](0000-rfc-process.md#writing-and-review).
+
+## Supplements
+
+Optional section placed immediately before `## Sources` (or at end of file
+when `## Sources` is absent). List each companion supplement under
+`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` and its H2 IDs. See
+[RFC-0000](0000-rfc-process.md#companion-supplements-and-version-history)
+for the six kinds, three-line non-normative header, permanent H2 ID
+prefixes, omitted `## Sources` H2 and zero normative `REQ-*` tables
+(`REQ-GOV-017` to `019`, `REQ-RDR-013`).
 
 ## Sources
 

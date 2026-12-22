@@ -1,6 +1,7 @@
 ---
 paths:
   - "rfcs/**"
+  - "docs/engineering/rfcs/**"
 ---
 
 <!-- Generated from agents/rules/rfcs.md (REQ-HRN-005);
@@ -10,9 +11,10 @@ paths:
 
 Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 `docs/engineering/rfc-summary.md`, `docs/decisions.md`, and
-`agents/prompts/rfc-writer.md` before drafting or amending an RFC. Check
-`D7141-003`, `041`, `056`, `071`, `086`, `125`, `151`, `D65ce-039` and
-`D65ce-064` (`P12`, `P17`, `P19`, `P20`). Follow the sources standard in
+`agents/prompts/rfc-writer.md` before drafting or amending an RFC or companion
+supplement. Check `D7141-003`, `041`, `056`, `071`, `086`, `125`, `151`,
+`D40ff-008`, `D65ce-039` and `D65ce-064` (`P12`, `P17`, `P19`, `P20`). Follow
+the sources standard in
 [RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
 (`REQ-DOC-001` to `012`, `D65ce-060` to `062`).
 
@@ -21,9 +23,10 @@ replacements (`D2432-001`, `D2432-002`) and
 [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability) for
 `npm run trace` and `npm run trace -- --check` (`REQ-BLD-037` to `042`). Keep
 RFCs lean within the `REQ-HRN-254` budgets (`600,000` for `rfc-writer`,
-`360,000` for `code-agent`, `D8326-003`), placing bulky reference material in
-`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`, `RFC-0036`,
-`D8326-005`).
+`360,000` for `code-agent`, `D8326-003`), placing bulky non-normative material
+in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`) and using
+`npm run rfc` for addressable verbatim reads
+([RFC-0036](../../rfcs/0036-rfc-reader.md), `D8326-005`).
 
 - `RFC-1` (`review`): Allocate a fresh ID for any changed Accepted requirement
   and start the old requirement cell with `Superseded by` followed by
@@ -35,12 +38,15 @@ RFCs lean within the `REQ-HRN-254` budgets (`600,000` for `rfc-writer`,
 - `RFC-4` (`REQ-HRN-259`): Preserve `# RFC-<NNNN>: <title>`, `- Status:` and
   the `## Summary` lead paragraph. Keep the
   [generated summary](../../rfcs/0005-agent-harness.md#rfc-summary)
-  within its entry and file limits (`REQ-HRN-260`).
+  within its entry and file limits (`REQ-HRN-260`, `D8326-013`).
 - `RFC-5` (`review`): Add one version entry naming the mission and changes,
-  leaving older version entries intact.
+  keep at most the latest three `Versions:` entries inline, and archive older
+  entries verbatim in `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with
+  one trailing archive pointer (`REQ-GOV-016`, `D8326-004`).
 - `RFC-6` (`review`): Keep precise EARS clauses in requirement tables and write
-  surrounding prose in plain, positive language with explicit failure actions
-  (`D40ff-008`).
+  surrounding prose in plain, positive language (`D7141-125`), pairing every
+  failure condition with its owner, action and retest (`D40ff-008`,
+  `REQ-GOV-020`).
 - `RFC-7` (`unenforced`): Complete design review in at most two rounds before
   acceptance or escalation.
 - `RFC-8` (`review`): Tag each requirement `[example]` or `[property]`,
@@ -52,3 +58,11 @@ RFCs lean within the `REQ-HRN-254` budgets (`600,000` for `rfc-writer`,
   tags and runs the listed files (`REQ-BLD-049`, `138`, `139`, `201`). Review
   [what the tests prove](../../rfcs/0000-rfc-process.md#traceability)
   independently.
+- `RFC-9` (`review`): Store companion supplements at
+  `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` using only the six closed
+  kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`,
+  `test-plan`), linked under `## Supplements` with the three-line non-normative
+  header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for
+  `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables
+  (`REQ-GOV-017` to `019`, `REQ-RDR-013`, `D8326-010`, `D8326-014`;
+  [supplements](../../rfcs/0000-rfc-process.md#companion-supplements-and-version-history)).

@@ -3,30 +3,28 @@
 - Status: Accepted (2026-12-08, D7141-076)
 - Created: 2026-12-08
 - Authors: session commander 7141 (Claude Code) for the maintainer,
-  mission 65ce-29-environment-proof-tag (v1.1) and mission
-  560b-3-specification-governance (v1.2)
+  mission 65ce-29-environment-proof-tag (v1.1), mission
+  560b-3-specification-governance (v1.2), mission
+  560b-4-engineering-delivery (v1.3) and mission
+  M8326-017-rfc0000-governance-and-rules (v1.4)
 
 Versions:
 
+- v1.4 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) codifies
+  lean RFCs and companion supplements (`REQ-GOV-016` to `020`, `D8326-004`,
+  `D8326-010`, `D8326-014`): latest-three inline `Versions:` with `-history.md`
+  rollover, closed six-kind taxonomy under `docs/engineering/rfcs/`, permanent
+  H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`), zero normative `REQ-*` tables
+  (`REQ-RDR-013`) and `D40ff-008` failure actions. Preserves the two `2432`
+  governance diagrams (`FIG-0000-01`, `FIG-0000-02`) and archives `v1.0` to
+  `v1.1` in `0000-rfc-process-history.md`.
 - v1.3 (2026-12-19, mission 560b-4-engineering-delivery) updates the
   RFC-0016 reference after acceptance (D0ea4-001).
 - v1.2 (2026-12-19, mission 560b-3-specification-governance) incorporates
   the amendments from RFC-0008, 0013 and 0015 (#195). Adds the v0.0
   replacement, impact and verification contract (#357), REQ-GOV-001 to 015.
-- v1.1 (2026-12-14, mission 65ce-29-environment-proof-tag; by pull
-  request, D7141-056): D65ce-039 (the commander, RFI 65ce-19: "19) yes as
-  suggested, decision"; recorded by mission 65ce-28) and
-  [note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md), E2.
-  Adds "Proof tags": the `[example]` and `[property]` tags the template
-  already named and `[environment]` beside them for a requirement whose
-  subject runs outside the test process, each with the test that proves
-  it and that test's name (RFC-0008 REQ-BLD-137 to 139, 200 to 202). A
-  retag keeps the requirement's ID ("Requirements", "Proof tags";
-  D65ce-064, recorded by mission 65ce-28). Earlier changes to this RFC are
-  RFC-0008's "Amendments to RFC-0000". Doc review 65ce-29-A-docrev:
-  wording only.
-- v1.0 (2026-12-08): first version, accepted by the session commander
-  (D7141-076).
+- Older versions (v1.0 to v1.1): see
+  [version history](../docs/engineering/rfcs/0000-rfc-process-history.md).
 
 ## Summary
 
@@ -89,7 +87,7 @@ retest (REQ-PRC-015, D40ff-008).
 | Unwanted | If `<condition>`, then the `<system>` shall `<response>`. |
 | Optional | Where `<feature>`, the `<system>` shall `<response>`. |
 
-Choose each `REQ-<AREA>-<NNN>` within the RFC’s [reserved ranges][ranges].
+Choose each `REQ-<AREA>-<NNN>` within the RFC's [reserved ranges][ranges].
 These include build (`BLD`), search (`SRC`), paths (`PTH`), logging
 (`LOG`), process (`PRC`) and governance (`GOV`). Check pending PRs,
 recovered proposals and holds. Resolve collisions with the owners
@@ -119,6 +117,11 @@ the planned checks. The [design](#design) defines recovery.
 | REQ-GOV-013 | When given valid sources, the generator shall produce a deterministic bidirectional index under [Index](#index), retaining intermediate and split targets. [property] |
 | REQ-GOV-014 | If the committed index is absent or differs from regeneration, then check mode shall fail without writing and direct the author to regenerate, review the diff and rerun check mode. [example] [environment] |
 | REQ-GOV-015 | When rejecting input, the checker shall identify the offending records, source locations, reason, responsible owner, required repair or ruling and retest without publishing a partial index. [example] |
+| REQ-GOV-016 | Each RFC header shall retain at most the latest three inline `Versions:` entries, moving older entries verbatim to `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing canonical archive pointer bullet (`- Older versions (...):`, RFC-0036 REQ-RDR-012); if an RFC holds more than three inline version entries or omits a valid archive pointer after rollover, then review and validation shall fail naming the RFC and excess entries and direct the author to archive older entries to `-history.md`, restore the archive pointer and rerun review and validation (D8326-004, D40ff-008). [example] |
+| REQ-GOV-017 | Each companion RFC supplement shall live at `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` with `<kind>` in `diagrams`, `examples`, `reference`, `rollout`, `history` or `test-plan`, open with the three-line non-normative header (`# RFC-<NNNN> <Kind Title>: <Title>`, `- Supplement to:`, `- Normative status:`), omit any `## Sources` H2 heading (inheriting the owning RFC's `## Sources` per RFC-0021) and be listed under `## Supplements` in the owning RFC; if a supplement uses an unlisted kind, omits the header or `## Supplements` link, or adds a `## Sources` H2, then review and validation shall fail naming the file and defect and direct the author to correct the supplement layout and rerun review and validation before merge (D8326-004, D8326-010, D8326-014, D40ff-008). [example] |
+| REQ-GOV-018 | Each addressable section in a non-history companion supplement shall carry a unique permanent H2 identifier prefixed `FIG-<NNNN>-<NN>` (`diagrams`), `EX-<NNNN>-<NN>` (`examples`), `REF-<NNNN>-<NN>` (`reference` or `rollout`) or `TC-<NNNN>-<NN>` (`test-plan`) that is cited from the owning RFC, while `-history.md` uses `## Versions`; if an H2 identifier collides, violates its prefix or `## Versions` heading rule, or is uncited or dangling from its owning RFC, then review and link checks shall fail naming the file and ID and direct the author to assign a unique permanent ID, fix every citation and rerun review and link checks (D8326-004, D8326-010, D8326-014, D40ff-008). [example] |
+| REQ-GOV-019 | Companion supplements under `docs/engineering/rfcs/` shall remain strictly non-normative and contain zero normative `REQ-<AREA>-<NNN>` requirement tables or first-column `REQ-*` table rows outside fenced code blocks; if `npm run trace` or `npm run trace -- --check` detects a normative requirement table or first-column `REQ-*` row in a supplement (RFC-0036 REQ-RDR-013), then validation shall exit nonzero naming the file and line and direct the author to move the normative requirement into the owning RFC and rerun `npm run trace -- --check` (D8326-014, D40ff-008). [example] [environment] |
+| REQ-GOV-020 | Every RFC requirement, check, threshold, budget or supplement validation rule defining a failure condition shall state or link the responsible owner, required repair or escalation action and retest (D40ff-008, REQ-PRC-015); if a governance or specification failure condition omits its action, owner or retest, then `compliance-verifier` shall emit `fail` naming the offending file, line and ID and direct the author to add the recovery contract and rerun `compliance-verifier` before acceptance or merge (D40ff-008). [example] |
 
 ## Proof tags
 
@@ -164,15 +167,19 @@ dependencies under REQ-BLD-203.
 ## Writing and review
 
 1. Reserve a free number and register `NNNN-<slug>.md` and its status.
-   Keep the [template](TEMPLATE.md) order, newest version first,
-   preserving earlier versions and the Summary lead. Apply the
+   Follow the [template](TEMPLATE.md) order, newest version first: retain at
+   most the latest three `Versions:` entries inline, archive older entries
+   verbatim in `-history.md` and place bulky non-normative material in
+   [companion supplements](#companion-supplements-and-version-history)
+   (`REQ-GOV-016` to `019`). Preserve the Summary lead and apply the
    [source rules](0021-developer-experience-and-releases.md#sources-standard)
    of RFC-0021 (S5).
 2. Map each ID to its tests and proof type. Run `npm run trace` and
    `npm run agents:sync`. Compare the [summary][summary] to the source.
    Fix missing fields or shorten the lead under
-   [REQ-HRN-258 to 260](0005-agent-harness.md#rfc-summary) and recheck.
-   Use the [reader](0036-rfc-reader.md) with `--full` for full reads.
+   [REQ-HRN-258 to 260](0005-agent-harness.md#rfc-summary) (`D8326-013`,
+   S6) and recheck. Use the [reader](0036-rfc-reader.md) with `--full` for
+   full reads.
 3. Follow the [PR process][pr] (D7141-016), apply the `rfc` label
    (Df9cf-002) and obtain
    [independent reviews](0015-agentic-development.md#review-matrix-and-compliance-verification).
@@ -234,6 +241,10 @@ Preserve the dated observations in the [four maps][maps].
 decision → requirement → feature → artifact → create, amend or delete
 ```
 
+The preserved governance figures show the full downstream
+[decision propagation tree][fig1] and the seven-step
+[supersession lifecycle flow][fig2] (S7).
+
 Identify each file, issue or ongoing change and relevant member. Cover
 specifications, code, tests, generated outputs and sources, guidance
 and tracking. Split distinct changes or dependencies. Join by actual
@@ -290,6 +301,48 @@ Preserve the prior index on failure. Report failed operations and paths
 for the owner to restore access or sources and rerun. Review the source
 records directly until #357 ships.
 
+### Companion supplements and version history
+
+Keep normative RFC files lean within `REQ-HRN-254` context-profile budgets
+(`D8326-003`, S6). Retain at most the latest three `Versions:` entries inline
+and archive older entries verbatim at the top of
+`docs/engineering/rfcs/<NNNN>-<slug>-history.md` under `## Versions`, ending
+the RFC `Versions:` list with one canonical pointer bullet
+(`- Older versions (v<oldest> to v<cutoff>): see [version history](...).`,
+`REQ-GOV-016`, `RFC-0036` `REQ-RDR-012`).
+
+Move bulky non-normative material into typed companion supplements under
+`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` using this closed six-kind
+taxonomy (`REQ-GOV-017`, `REQ-GOV-018`, `D8326-004`, `D8326-010`, `D8326-014`):
+
+| Kind | Permanent H2 prefix | Contents |
+| --- | --- | --- |
+| `diagrams` | `FIG-<NNNN>-<NN>` | ASCII architecture, protocol and lifecycle figures |
+| `examples` | `EX-<NNNN>-<NN>` | Concrete payloads, vectors, templates and transcripts |
+| `reference` | `REF-<NNNN>-<NN>` | Lookup matrices, inventories and historical context |
+| `rollout` | `REF-<NNNN>-<NN>` | Phased delivery logs and companion-document checklists |
+| `history` | `## Versions` | Verbatim archived `Versions:` entries beyond latest 3 |
+| `test-plan` | `TC-<NNNN>-<NN>` | Detailed verification tables cited from `## Test plan` |
+
+Every supplement opens with the three-line non-normative header: H1
+`# RFC-<NNNN> <Kind Title>: <Title>`,
+`- Supplement to: [RFC-<NNNN>](../../../rfcs/<NNNN>-<slug>.md)` and
+`- Normative status: Non-normative reference (requirements live exclusively in
+RFC-<NNNN>)`. List every supplement under `## Supplements` immediately before
+`## Sources` (or at end of file when `## Sources` is absent). Supplements omit
+any `## Sources` H2 heading so they inherit the owning RFC's `## Sources`
+section ([RFC-0021](0021-developer-experience-and-releases.md#sources-standard)).
+
+`npm run trace` and `npm run trace -- --check` reject any normative
+`REQ-<AREA>-<NNN>` table or first-column `REQ-*` row outside fenced code blocks
+in `docs/engineering/rfcs/*.md` (`REQ-GOV-019`, `REQ-RDR-013`). Companion
+supplements remain outside `COMPLIANCE_TRIGGER_PREFIXES` (`D8326-014`), relying
+on `doc-reviewer` and this deterministic guard while edits to `rfcs/` trigger
+`compliance-verifier`. Pair every failure condition with owner, action and
+retest (`REQ-GOV-020`, `D40ff-008`). Note: [RFC-0036](0036-rfc-reader.md)
+currently matches `FIG-`, `EX-`, `REF-` and `TP-` in `npm run rfc`; `TC-` is
+the canonical `test-plan` prefix (`RFC-0038`) tracked for reader alignment.
+
 ## Alternatives
 
 - Inferring acceptance from merge would change the status of proposals
@@ -314,10 +367,11 @@ cover the narrower [RFC-0008 contract][scripts].
 | --- | --- |
 | REQ-GOV-001 to 003 | Review merged RFC-0017 and 0023 without an acceptance record. Both stay Proposed. Compare an authorized acceptance, a later restatement and a disputed same-day change. Only the first advances status. Hold the disputed clause for a ruling. |
 | REQ-GOV-004 | Compare a changed Accepted clause, an unaffected neighbor and an environment-only retag. Require fresh IDs and a marker only for the first, and a version entry naming the retag. |
-| REQ-GOV-005 to 007 | Test all three source types with full and partial replacements. Follow REQ-BLD-065 to 117, 118, 124 and 125 and REQ-BLD-096 to 120, 121 and 127. Df9cf-049 replaces D65ce-078’s prerelease rationale while retaining #167’s history. Later repetition cannot revive it. |
+| REQ-GOV-005 to 007 | Test all three source types with full and partial replacements. Follow REQ-BLD-065 to 117, 118, 124 and 125 and REQ-BLD-096 to 120, 121 and 127. Df9cf-049 replaces D65ce-078's prerelease rationale while retaining #167's history. Later repetition cannot revive it. |
 | REQ-GOV-008 to 010 | From two decisions reach a shared file through different features. Trace back to both. Create a test, amend a specification and conditionally delete an obsolete binding. Keep planned deletion and executed proof distinct. |
 | REQ-GOV-011 and 012 | Generate valid graphs, then remove an endpoint, surviving clause, action or owner, create a cycle or conflict, or drop a split branch. Reject each mutation with recovery instructions. Reject a feature still citing REQ-HRN-282 after REQ-HRN-080 replaced it. |
 | REQ-GOV-013 to 015 | Generate chains, splits and convergence in shuffled order and compare both directions with an independent oracle. Run the CLI on valid, missing, stale and inaccessible output. Check bytes, exits, diagnostics and preservation of prior output. |
+| REQ-GOV-016 to 020 | Verify latest-3 inline `Versions:` with `-history.md` rollover (`RFC-0036` `REQ-RDR-012`), closed 6-kind supplements with 3-line headers, `## Supplements`, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`) and zero `## Sources` H2; reject excess inline versions, missing archive pointers, unlisted kinds, missing headers, `## Sources` H2 and colliding, misprefixed or dangling H2 IDs. Run `npm run trace -- --check` with a planted `REQ-*` table in a supplement (`REQ-RDR-013`) and verify rejection naming file, line and recovery action. Verify `compliance-verifier` rejects bare failure conditions lacking action, owner or retest (`D40ff-008`). |
 
 ## Unresolved questions
 
@@ -340,6 +394,16 @@ cover the narrower [RFC-0008 contract][scripts].
 [actions]: ../docs/engineering/357-artifacts.csv
 [maps]: ../docs/engineering/357-baseline.md#how-to-trace-a-clause
 [plan]: ../docs/plans/357-rfc-consolidation.md#phase-7-coverage-proposal-for-v01
+[fig1]: ../docs/engineering/rfcs/0000-rfc-process-diagrams.md#fig-0000-01
+[fig2]: ../docs/engineering/rfcs/0000-rfc-process-diagrams.md#fig-0000-02
+
+## Supplements
+
+- [0000-rfc-process-diagrams.md](../docs/engineering/rfcs/0000-rfc-process-diagrams.md):
+  decision propagation tree (`FIG-0000-01`) and supersession lifecycle flow
+  (`FIG-0000-02`).
+- [0000-rfc-process-history.md](../docs/engineering/rfcs/0000-rfc-process-history.md):
+  archived version history (`v1.0` to `v1.1`).
 
 ## Sources
 
@@ -352,3 +416,6 @@ cover the narrower [RFC-0008 contract][scripts].
 - S4: `docs/research/65ce-16-shipped-broken-harness.md` at `c53166dc`, E2.
 - S5: `rfcs/0021-developer-experience-and-releases.md` at `c53166dc`,
   Sources standard.
+- S6: `docs/decisions.md` at `40d1fcf7`, `D8326-003`, `D8326-004`, `D8326-010`,
+  `D8326-013` and `D8326-014`.
+- S7: `docs/engineering/357-consolidation-report.md` at `40d1fcf7`, section 4.
