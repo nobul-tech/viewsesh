@@ -40,14 +40,14 @@ Repository identity resolution (`git-common-dir` canonicalization plus
                           | different                     | same
                           v                               v
                   Verified foreign repo           Same repository
-                  (#284 / #285, D65ce-071)        (incl. linked worktrees)
-                  Skip enforcement & log                  |
-                  (diagnostic per RFI 2432-11)            v
-                          |                     git merge-base HEAD origin/main
-                          v                               |
-                       Exit 0                             v
-                                                git show <base>:agents/gate-modes.json
-                                                          |
+                  (#284 / #285, D65ce-071,        (incl. linked worktrees)
+                   D8326-015)                             |
+                  Emit 1 sanitized stderr                 v
+                  warning; skip decision        git merge-base HEAD origin/main
+                  & test-first.jsonl log                  |
+                          |                               v
+                          v                     git show <base>:agents/gate-modes.json
+                Exit 0 (empty stdout)                     |
                                           +---------------+---------------+
                                           | key == "enforce"              | absent/other
                                           v                               v
@@ -76,8 +76,8 @@ reporting (`REQ-HOK-251`, `REQ-HOK-255`–`260`).
                          | found                   | missing
                          v                         v
                  Test-backed allow         Check .test-first-bypass
-                 (log rule per #375        (<path-glob> -- <reason>)
-                 REQ-PRC-017 hold)                 |
+                 Append 1 REQ-HRN-064      (<path-glob> -- <reason>)
+                 line (D8326-015, #375)            |
                          |            +------------+------------+
                          v            | matched w/ reason       | no match
                       Exit 0          v                         v
@@ -103,6 +103,6 @@ reporting (`REQ-HOK-251`, `REQ-HOK-255`–`260`).
 
   PR preparation:
     npm run verify --> reads <git-dir>/viewsesh/test-first.jsonl
-                   --> prints current-branch observe & bypass entries
-                       for PR body "Test changes" (REQ-HOK-257)
+                   --> prints current-branch unbacked observe & bypass
+                       entries for PR body "Test changes" (REQ-HOK-257)
 ```

@@ -12,7 +12,8 @@ ASCII execution and defense-in-depth figures separated from `RFC-0028`
 ## FIG-0028-01
 
 Pre-write hook scanning, alias validation, hidden Unicode checks, pre-emission
-validation and fail-closed decision flow for `corpus-guard` (`REQ-HOK-200`–`208`).
+validation and fail-closed decision flow for `corpus-guard`
+(`REQ-HOK-200`–`208`).
 
 ```text
   Pre-write tool event (Write / Edit / MultiEdit / write_file / patch)
@@ -40,7 +41,10 @@ validation and fail-closed decision flow for `corpus-guard` (`REQ-HOK-200`–`20
                                  v
             Resolve target against repo root & linked worktrees
                                  |
-                [ outside repo? (RFI 2432-10 hold) ] --yes--> allow (exit 0)
+                [ outside repo & linked worktrees, with ]
+                [ no explicit opt-in policy (D8326-015) ]
+                                 | yes (#355)
+                                 +----------------------> allow (exit 0)
                                  | no
                                  v
             Run hook scanners (read-only on incoming content):

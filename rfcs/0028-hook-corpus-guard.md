@@ -9,6 +9,13 @@
 
 Versions:
 
+- v1.1 (2026-12-21, mission M8326-018-phase8-hook-rulings-and-pipe-fix) adopts
+  Commander decision `D8326-015` resolving `RFI 2432-10` (`#355`): scopes
+  default `corpus-guard` enforcement (`REQ-HOK-201`) to repository paths
+  including linked Git worktrees, treats any wider external-write coverage as
+  explicit and opt-in, updates `Motivation`, `Design`, `Alternatives`,
+  `Security and privacy`, `Test plan` (`REQ-PRC-017` runtime test deferral to
+  Wave C/D) and `Sources` (`S4`), and closes `Unresolved questions`.
 - v1.0 (2026-12-21, mission Mb34e-003-corpus-tdd-hooks for
   M8326-005-hook-specifications) specifies the standalone `corpus-guard` hook
   contract (`REQ-HOK-200`–`211`, target `v0.1`), consolidating `RFC-0005`
@@ -46,8 +53,10 @@ staged bytes and commit ranges.
 
 **Scope and exclusions.** This RFC covers the `corpus-guard` hook command, its
 four generated harness shims, its native input/output contracts, its layered Git
-and CI CLI modes and its migration from `--via`. Credential-read blocking lives
-in `RFC-0027`, and shared hook standards live in
+and CI CLI modes and its migration from `--via`. Default pre-write enforcement
+covers the repository and its linked Git worktrees; any wider external-write
+policy remains explicit and opt-in (`D8326-015`, `S4`). Credential-read blocking
+lives in `RFC-0027`, and shared hook standards live in
 [RFC-0017](0017-harness-engineering.md).
 
 ## Requirements
@@ -60,7 +69,7 @@ rows target `v0.1`.
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
 | REQ-HOK-200 | `corpus-guard` shall run as one shared TypeScript command under `tools/agent-hooks/src/corpus-guard/` invoked by four thin generated shims (`corpus-guard-cc`, `corpus-guard-ag`, `corpus-guard-cu`, `corpus-guard-cd`) passing `--harness <id>`, preserving CLI modes (`--staged`, `--pre-push`, `--range`, `--tree`) alongside agent hook execution (`RFC-0005 REQ-HRN-040`, `RFC-0017 REQ-HEN-016`). [example] [environment] | v0.1 |
-| REQ-HOK-201 | If an agent write, edit or multi-file patch targets a repository path (including linked worktrees) inside a real-data directory, with a banned transcript or database extension outside `fixtures/synthetic/*.jsonl`, or holding an unmarked harness record shape on one line or multi-line block, then `corpus-guard` shall deny the write and report the rule and sanitized location (`D7141-010`, `RFC-0005 REQ-HRN-007`, `029`, `031`, `032`). [property] | v0.1 |
+| REQ-HOK-201 | If an agent write, edit or multi-file patch targets a repository path (including linked Git worktrees) inside a real-data directory, with a banned transcript or database extension outside `fixtures/synthetic/*.jsonl`, or holding an unmarked harness record shape on one line or multi-line block, then `corpus-guard` shall deny the write and report the rule, sanitized location and remediation (remove the real transcript or move a marked synthetic fixture into `fixtures/synthetic/`), while leaving destinations resolved outside the repository and its linked worktrees allowed by default unless an explicit opt-in external-write policy enables coverage (`D7141-010`, `D8326-015`, `#355`, `RFC-0005 REQ-HRN-007`, `029`, `031`, `032`, `D40ff-008`). [property] | v0.1 |
 | REQ-HOK-202 | When scanning paths under `fixtures/synthetic/`, `corpus-guard` shall allow synthetic `.jsonl` fixtures carrying the designated synthetic marker and matching `fixtures/synthetic/MANIFEST.json` (`"synthetic": true`, non-empty `generator` and matching SHA-256) while denying unmarked or unmanifested fixtures (`RFC-0005 REQ-HRN-030`, `031`). [example] | v0.1 |
 | REQ-HOK-203 | If a written or scanned file outside generated fixtures registered in `fixtures/synthetic/MANIFEST.json` contains hidden bidirectional, directional or zero-width Unicode characters, then `corpus-guard` shall deny or report the file while preserving verbatim byte fidelity for generated manifest fixtures (`D65ce-014`, `D65ce-015`, `#213`). [property] | v0.1 |
 | REQ-HOK-204 | Across Claude Code, Cursor, Antigravity, Codex CLI and Codex Desktop native pre-write payloads, `corpus-guard` shall accept documented path aliases (`Path`, `filePath`, `file_path`, `path`) and content or patch fields (`Content`, `Replacement`, `Edits`, `content`, `contents`, `new_string`, `newString`, `edits` and multi-file patches), failing closed when required path fields are missing, malformed or conflicting across aliases (`#355`, `RFC-0017 REQ-HEN-017`). [example] | v0.1 |
@@ -103,11 +112,16 @@ In hook mode, `corpus-guard` binds pre-write tool events across every supported
 harness: file creation, single/multi-edit replacements and multi-file patch
 tools. It resolves the target path against the payload working directory and
 repository root (including linked Git worktrees). Paths inside the repository
-undergo G1 path checks, G3/G4 transcript-shape checks (including nested JSON
-values and multi-line blocks), whole-file synthetic-marker verification for
-`fixtures/synthetic/*.jsonl` and `#213` hidden bidirectional/directional/zero-width
-Unicode scanning outside `MANIFEST.json` generated fixtures. External-write
-coverage beyond repository boundaries remains held under `RFI 2432-10`.
+and its linked worktrees undergo G1 path checks, G3/G4 transcript-shape checks
+(including nested JSON values and multi-line blocks), whole-file
+synthetic-marker verification for `fixtures/synthetic/*.jsonl` and `#213`
+hidden bidirectional, directional or zero-width Unicode scanning outside
+`MANIFEST.json` generated fixtures. Under `D8326-015` (`RFI 2432-10`, `#355`,
+`S4`), default pre-write protection starts at the repository and its linked
+worktrees: destinations resolved outside those boundaries are allowed by
+default, while multi-file patches still check every in-repository target. Any
+wider external-write coverage is explicit and opt-in via a future approved
+policy rather than implicit default enforcement.
 
 ### Native input and output contract
 
@@ -156,8 +170,10 @@ bytes and `fixtures/synthetic/MANIFEST.json`. In CLI modes (`--staged`,
 `git cat-file --batch`, `.guard-allow`, optional gitignored
 `.viewsesh-guard.local` (G7) and `VIEWSESH_CORPUS` (G8), leaving repository
 state unchanged. Acceptable behaviour allows clean repository code, properly
-marked and manifested synthetic fixtures and valid `.guard-allow` exceptions
-for G4, G5 and G6 (up to 64 MiB).
+marked and manifested synthetic fixtures, valid `.guard-allow` exceptions for
+G4, G5 and G6 (up to 64 MiB), and destinations resolved outside the repository
+and its linked worktrees unless an explicit opt-in external-write policy is
+enabled (`D8326-015`, `S4`).
 
 ### Failure behaviour, budgets and compliance
 
@@ -215,6 +231,10 @@ while Git (`lefthook`) and CI guards remain active (`REQ-HOK-211`).
 - Strip hidden Unicode characters automatically on write: rejected (`D65ce-014`,
   `D65ce-015`); silent mutation hides hostile input and breaks fixture byte
   fidelity.
+- Enforce `corpus-guard` by default on writes outside the repository and its
+  linked worktrees: rejected (`D8326-015`, `RFI 2432-10`, `#355`); default
+  protection starts at the repository and linked worktrees while keeping any
+  wider external-write policy explicit and opt-in.
 
 ## Security and privacy
 
@@ -226,16 +246,24 @@ private usernames, emails and corpus paths stay out of logs and PR output
 risk: a harness crash or process kill before the hook runs bypasses agent-hook
 blocking, mitigated by independent Git `pre-commit`/`pre-push` and CI layers
 ([FIG-0028-02](../docs/engineering/rfcs/0028-hook-corpus-guard-diagrams.md#fig-0028-02)).
+External destinations outside the repository and its linked worktrees remain
+outside default pre-write scanning unless an explicit opt-in policy applies,
+leaving repository commits protected by the independent Git and CI layers
+(`D8326-015`).
 
 ## Test plan
 
 Tests live in `tools/agent-hooks/test/` and run in isolated temporary
-directories with stripped `GIT_*` variables and temporary `HOME`.
+directories with stripped `GIT_*` variables and temporary `HOME`. Existing
+`corpus-guard` external-write assertions under `tools/agent-hooks/test/` stay
+untouched in this specification update under `RFC-0015 REQ-PRC-017`;
+reconciling runtime hook tests with `D8326-015` belongs to Wave C/D
+implementation migration.
 
 | Requirement | Feature, tier and verification cases |
 | --- | --- |
 | REQ-HOK-200 | `F-HRN-007` unit/env: golden check of four generated shims (`-cc`/`-ag`/`-cu`/`-cd`), CLI mode parity (`--staged`, `--pre-push`, `--range`, `--tree`) and native binary dispatch |
-| REQ-HOK-201 | `F-HRN-007` property: generated unmarked Claude Code, Cursor, Antigravity and Codex records in repository paths, linked worktrees and mixed multi-file patches are denied; clean code passes |
+| REQ-HOK-201 | `F-HRN-007` property: generated unmarked Claude Code, Cursor, Antigravity and Codex records in repository paths, linked Git worktrees and mixed multi-file patches are denied with remediation guidance; clean repository code and destinations resolved outside the repository and its linked worktrees pass by default unless an explicit opt-in external-write policy is active (`D8326-015`, `#355`) |
 | REQ-HOK-202 | `F-HRN-007` unit: marked manifested `.jsonl` fixture under `fixtures/synthetic/` passes; unmarked, unmanifested or hash-mismatched fixture fails with G2/G3 |
 | REQ-HOK-203 | `F-HRN-007` property: generated bidi override (`U+202E`), directional isolate (`U+2066`) and zero-width (`U+200B`) characters outside `MANIFEST.json` fixtures fail; registered generated fixture passes verbatim (`#213`) |
 | REQ-HOK-204 | `F-HRN-007` conformance: recorded payloads across all five surfaces exercising `Path`, `filePath`, `file_path`, `path`, multi-file patches, missing paths and conflicting aliases (`#355`) |
@@ -249,14 +277,7 @@ directories with stripped `GIT_*` variables and temporary `HOME`.
 
 ## Unresolved questions
 
-- **`RFI 2432-10` (`#355`) — External writes outside the repository:** Owner:
-  Commander (ruling pending). Question: Should `corpus-guard` extend
-  `REQ-HRN-007` / `REQ-HOK-201` enforcement to writes outside the repository
-  root (beyond linked worktrees)? Suggested resolution: Keep `corpus-guard`
-  scoped to repository destinations including linked worktrees while retaining
-  independent synthetic, Git and CI layers, and require an explicit commander
-  ruling before expanding to external filesystem paths. Disputed external-write
-  test assertions remain held under `RFC-0015 REQ-PRC-017` (`S3`).
+None.
 
 ## Sources
 
@@ -266,4 +287,8 @@ directories with stripped `GIT_*` variables and temporary `HOME`.
 - S2. `tools/agent-hooks/src/corpus-guard.ts` and `agy-hook.ts` at worktree
   base `0e75f277`, current hook and CLI scanning implementation.
 - S3. `docs/engineering/357-baseline.md` at `29400c66`, Phase 8 allocations
-  (`Df9cf-040`) and `RFI 2432-10` (`#355`) conflict hold.
+  (`Df9cf-040`) and historical `RFI 2432-10` (`#355`) conflict hold (resolved
+  by `S4`).
+- S4. `docs/decisions.md`, Commander decision `D8326-015` (2026-12-21, RFI
+  `8326-15`), resolving `RFI 2432-10` (`#355`) on repository and linked
+  worktree default scope versus explicit opt-in external-write policy.
