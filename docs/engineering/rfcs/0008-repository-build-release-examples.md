@@ -1,10 +1,8 @@
-# RFC-0008 examples
+# RFC-0008 Examples: Repository, build and release
 
-Non-normative synthetic test vectors and worked trace cases for
-[RFC-0008](../../../rfcs/0008-repository-build-release.md) under the
-`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` supplemental convention
-(REQ-HRN-254, D8326-004). Every normative requirement (`REQ-BLD-*`)
-remains in RFC-0008.
+- Supplement to: [RFC-0008](../../../rfcs/0008-repository-build-release.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0008)
 
 ## EX-0008-01
 
@@ -109,12 +107,13 @@ REQ-BLD-220 to 229, #354):
   `context/repository.json` (`data`) and four harness shims (`shim`) via
   `inventoryRefs[]`. Each file has its own single row in
   `docs/engineering/repo-inventory.json`. Removing or misclassifying any
-  constituent file fails join validation naming both `art:hooks:required-context`
-  and the broken path (REQ-BLD-225). [RFC-0017](../../../rfcs/0017-harness-engineering.md)
-  owns the ten artifact categories, the `data` (`reading-list`,
-  `hook-instructions`, `area-guidance`, `hook-configuration`, `schema`,
-  `registry`) and `tools` (`command`, `shared-library`, `transcript-reader`,
-  `validator`, `generator`) subtypes and the joined harness matrix.
+  constituent file fails join validation naming both
+  `art:hooks:required-context` and the broken path (REQ-BLD-225).
+  [RFC-0017](../../../rfcs/0017-harness-engineering.md) owns the ten artifact
+  categories, the `data` (`reading-list`, `hook-instructions`,
+  `area-guidance`, `hook-configuration`, `schema`, `registry`) and `tools`
+  (`command`, `shared-library`, `transcript-reader`, `validator`, `generator`)
+  subtypes and the joined harness matrix.
 - **(f) Migration, drift and rollback.** While migrating a legacy rule to a
   hook, the legacy path carries `migrationStatus: "migrating"` and the
   replacement carries `migrationStatus: "active"`. Editing a generated file or

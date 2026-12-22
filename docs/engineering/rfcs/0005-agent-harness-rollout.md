@@ -1,8 +1,8 @@
-# RFC-0005 rollout
+# RFC-0005 Rollout: Agent harness
 
-Archived document-change checklists from
-[RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). Active
-follow-up items stay in RFC-0005.
+- Supplement to: [RFC-0005](../../../rfcs/0005-agent-harness.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0005)
 
 ## REF-0005-04
 
@@ -257,3 +257,31 @@ the owner the Session Commander assigns there:
 - `tools/`: the REQ-HRN-074 coverage check (v0.1, issue #238), with its
   row in [RFC-0008](../../../rfcs/0008-repository-build-release.md)'s script
   contract, since it joins `npm run check`.
+
+## REF-0005-06
+
+**Document-change records and rollout checklist (v1.25 and S3).**
+
+The [RFC directory guide](../../../rfcs/AGENTS.md) reaches the full process
+through [RFC-0000](../../../rfcs/0000-rfc-process.md). Consolidating the
+amendments there resolves the gap noted in research 7141-71, section 3
+([RFC-0005 S3](../../../rfcs/0005-agent-harness.md#sources)).
+
+Still needed for v1.25 (tracked across Phases 7 to 11):
+
+- `#201`, `#275`, `#308`, `#309`: implement `REQ-HRN-171` and `172`
+  (delete `.cursor/cli.json`, retain `REQ-DLV-022` pull-request tool denies
+  and Codex credential controls, and align `tools/repo-check/` and
+  `docs/engineering/credential-deny-rules.md`).
+- `#334`, `#342`, `#354`, `#355`: author Phase 8 per-hook RFCs (`0024` to
+  `0035`) under `REQ-HRN-177`, migrate area rules to `area-context` before
+  retiring `area-rules` (`REQ-HRN-175`), ship `hook-writer` artifacts and
+  native launch proofs (`REQ-HRN-174`), and enforce selection-before-measurement
+  reading recovery (`REQ-HRN-173`).
+- `#356`: restore `tools/AGENTS.md` and `tools/CLAUDE.md` and verify
+  presence and native receipt (`REQ-HRN-176`).
+- `#344`, `#372`: update `agents/prompts/code-reviewer.md` and reviewer
+  tests for Proposed sibling-mission `followed` verdicts (`REQ-HRN-178`).
+- Phase 9 (`0018` to `0020`, `0023`): complete native harness mechanics and
+  per-surface qualification records linked from
+  [RFC-0017](../../../rfcs/0017-harness-engineering.md).

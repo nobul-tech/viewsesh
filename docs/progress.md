@@ -10,8 +10,8 @@ Phases 4 to 11 consolidated repository services, product architecture and
 capabilities, shared and native harnesses, individual hook specifications,
 agent-facing engineering artifacts and independent reconciliation (`315e94bf`),
 followed by `RFC-0036` v2, progress rotation, SDLC context hardening, Proposed
-`RFC-0038` (`40d1fcf7`), `D8326-015` hook rulings (`227a8af4`) and `M8326-017`
-RFC-0000 governance updates.
+`RFC-0038` (`40d1fcf7`), `D8326-015` hook rulings (`227a8af4`), `M8326-017`
+RFC-0000 governance (`a7056f20`) and `M8326-019` lean heavyweight RFCs.
 
 - **Done:**
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
@@ -189,7 +189,8 @@ RFC-0000 governance updates.
     and #375), fixed `tools/trace/src/rfc-reader.ts` test-first (`REQ-RDR-005`)
     so early stdout close raising `ENOTCONN` exits zero silently alongside
     `EPIPE`, and refreshed generated summaries.
-  - Mission `M8326-017-rfc0000-governance-and-rules` amended
+  - [#415](https://github.com/nobul-tech/viewsesh/pull/415) (`a7056f20`,
+    mission `M8326-017-rfc0000-governance-and-rules`) amended
     [RFC-0000](../rfcs/0000-rfc-process.md) (v1.4, `REQ-GOV-016` to `020`),
     preserved the two omitted `2432` governance ASCII diagrams in
     [0000-rfc-process-diagrams.md](engineering/rfcs/0000-rfc-process-diagrams.md)
@@ -206,6 +207,20 @@ RFC-0000 governance updates.
     at 35,592 characters (35,624 bytes, within the 36,000 target and
     `REQ-HRN-260`'s 40,000 cap; `D8326-004`, `D8326-010`, `D8326-013`,
     `D8326-014`).
+  - Mission `M8326-019-lean-rfc-heavyweights` refactored
+    [RFC-0005](../rfcs/0005-agent-harness.md) (v1.29),
+    [RFC-0008](../rfcs/0008-repository-build-release.md) (v1.36),
+    [RFC-0012](../rfcs/0012-search.md) (v1.22) and
+    [RFC-0014](../rfcs/0014-harness-evaluation.md) (v1.12) into lean RFCs
+    with 21 standardized companion supplements under `docs/engineering/rfcs/`
+    (`D8326-004`, `D8326-010`, `D8326-014`, `RFC-0000` v1.4 `REQ-GOV-016` to
+    `019`), removing 161,503 characters (-19.19%) across the four RFCs while
+    keeping all 712 frozen `REQ-*` rows and machine-checked tables
+    byte-for-byte unchanged. It extracted `## Test plan` (261 rows under
+    `TC-*`), `RFC-0012` `### Scale` benchmarks, rollout checklists and closed
+    questions, expanded `rfc-writer` room (24,465 to 70,439 chars) and
+    `code-agent` `harness` room (33,960 to 55,537 chars), and lowered
+    `rfc-summary.md` to 35,117 characters (35,149 bytes).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:

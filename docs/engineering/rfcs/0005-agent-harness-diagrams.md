@@ -1,7 +1,8 @@
-# RFC-0005 diagrams
+# RFC-0005 Diagrams: Agent harness
 
-Non-normative ASCII diagrams for
-[RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`).
+- Supplement to: [RFC-0005](../../../rfcs/0005-agent-harness.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0005)
 
 ## FIG-0005-01
 

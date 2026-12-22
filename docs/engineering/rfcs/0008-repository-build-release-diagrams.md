@@ -1,10 +1,8 @@
-# RFC-0008 diagrams
+# RFC-0008 Diagrams: Repository, build and release
 
-Non-normative diagrams for
-[RFC-0008](../../../rfcs/0008-repository-build-release.md) under the
-`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` supplemental convention
-(REQ-HRN-254, D8326-004). Every normative requirement (`REQ-BLD-*`)
-remains in RFC-0008.
+- Supplement to: [RFC-0008](../../../rfcs/0008-repository-build-release.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0008)
 
 ## FIG-0008-01
 

@@ -1,12 +1,14 @@
-# RFC-0008 version history
+# RFC-0008 Version history: Repository, build and release
 
-Archived version log entries (v1.0 to v1.32) moved from the header of
-[RFC-0008](../../../rfcs/0008-repository-build-release.md) under the
-`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` supplemental convention
-(REQ-HRN-254, D8326-004). The latest three versions remain in RFC-0008.
+- Supplement to: [RFC-0008](../../../rfcs/0008-repository-build-release.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0008)
 
-## Version history v1.0 to v1.32
+## Versions
 
+- v1.33 (2026-12-19, mission 6105-4-former-amendments) moves the process
+  rules to RFC-0000 following 65ce-29-A's finding in #195 (S12). It
+  clarifies coverage checks and the status of RFC-0014 and RFC-0016.
 - v1.32 (2026-12-16, mission 2882-111-pr-title-contract) links
   the local command and workflow to RFC-0016's title checks (D2882-044).
   REQ-BLD-052 and 053 stay unchanged.
@@ -52,9 +54,9 @@ Archived version log entries (v1.0 to v1.32) moved from the header of
 - v1.26 (2026-12-14, mission 65ce-12-1-rfc-0016, writer
   65ce-12-1-3-amend-0005-0008-0004; by pull request, D7141-056; no
   requirement changed, D7141-041): links
-  [RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md), the change delivery
-  lifecycle (D65ce-019, recorded by mission 65ce-11). "CI workflows": the
-  `pr.yml` row lists all eleven of its jobs, a planned `pr-api-review.yml`
+  [RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md), the change
+  delivery lifecycle (D65ce-019, recorded by mission 65ce-11). "CI workflows":
+  the `pr.yml` row lists all eleven of its jobs, a planned `pr-api-review.yml`
   row carries the advisory API review (RFC-0016 REQ-DLV-070 to 075;
   D65ce-024, recorded by mission 65ce-11, partly reversing D717a-001;
   threat RFC-0004 T27), and `gates.yml` gains the planned report-only
@@ -114,10 +116,10 @@ Archived version log entries (v1.0 to v1.32) moved from the header of
   files", and its Test plan rows; no earlier requirement changed. The
   product's folder ingest is RFC-0003's, and the Electron Forge packager's
   ignore list belongs to REQ-BLD-190 to 199 (reserved for mission 65ce-27,
-  [RFC index](../../../rfcs/README.md)). A walker whose own filter admits no metadata
-  file keeps that filter under a guard test (REQ-BLD-184); REQ-BLD-182
-  names its fix and REQ-BLD-185 says the test commands run no metadata
-  file as a test, after reviews d0ff-3a and d0ff-3b. "Changes other
+  [RFC index](../../../rfcs/README.md)). A walker whose own filter admits no
+  metadata file keeps that filter under a guard test (REQ-BLD-184); REQ-BLD-182
+  names its fix and REQ-BLD-185 says the test commands run no metadata file as
+  a test, after reviews d0ff-3a and d0ff-3b. "Changes other
   documents need" lists the walkers still to change. Doc review
   d0ff-3c-doc-review: rewrote the 14 compact table dividers so `MD060`
   passes, linked the D65ce-036 quotation to its decision row, and
@@ -424,8 +426,8 @@ Archived version log entries (v1.0 to v1.32) moved from the header of
   Then the author: the commander saved the subject in that form on
   2026-12-10, untested on `main` until the first `harness-eval.yml` run.
 - v1.13 (2026-12-09, mission 7141-74-files-logging-rfc, from
-  [RFC-0013](../../../rfcs/0013-application-files-and-logging.md)'s "Changes other
-  documents need"; by pull request, D7141-056): Design rows and text, no
+  [RFC-0013](../../../rfcs/0013-application-files-and-logging.md)'s "Changes
+  other documents need"; by pull request, D7141-056): Design rows and text, no
   existing requirement changed. "Naming conventions" replaces the
   user-data rows with RFC-0013's roles (Windows under
   `%LOCALAPPDATA%\nobul\viewsesh`, D7141-127; Linux by XDG role,

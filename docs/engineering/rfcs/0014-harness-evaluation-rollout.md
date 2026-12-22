@@ -1,13 +1,27 @@
-# RFC-0014 rollout: Completed document changes
+# RFC-0014 Rollout: Harness evaluation
 
-Archived completed document-change records for
-[RFC-0014](../../../rfcs/0014-harness-evaluation.md) under `D8326-004`.
+- Supplement to: [RFC-0014](../../../rfcs/0014-harness-evaluation.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0014)
 
-## Completed document changes on main
+Completed companion document updates (`v1.2` through `v1.10`) and remaining
+cross-document migration items moved from RFC-0014 under `D8326-004`.
 
-Completed document changes shipped in earlier RFC-0014 versions (v1.2
-through v1.8):
+## REF-0014-01
 
+Completed companion document changes shipped on `main` (`v1.2` through
+`v1.10`):
+
+- Made alongside v1.10 (Phase 7 shared-harness consolidation,
+  `M8326-004-shared-harness`): [RFC-0005](../../../rfcs/0005-agent-harness.md)
+  and [RFC-0017](../../../rfcs/0017-harness-engineering.md) align on
+  `REQ-HRN-153`, `156` to `165`, `REQ-HRN-171`/`172` (folding `REQ-HRN-170`
+  into `172`) and coverage obligations, while `rfcs/README.md`,
+  `docs/features.json` and `docs/progress.md` record the updated ranges and
+  status. Follow-up implementation and Phase 9 harness RFCs (`RFC-0018`,
+  `RFC-0019`, `RFC-0020`, [RFC-0023](../../../rfcs/0023-harness-codex.md))
+  cover `#201`, `#267` to `#271`, `#274`, `#275`, `#334`, `#344`, `#354` and
+  `#176` (`REQ-HRN-166` to `169`).
 - Made with v1.8 (pull request #152, `8a736cd`, mission
   65ce-10-5-rfc14-v1-8): the generated `docs/engineering/rfc-summary.md`
   and `docs/engineering/context-profiles.md` (RFC-0014's version and
@@ -75,3 +89,25 @@ through v1.8):
   `release.yml`'s `harness-review` job; records the session commander and
   7-day deadline for REQ-BLD-095's issue; and adds the `harness-eval`
   label to `.github/settings.json`'s specification.
+
+Still to make, each by its own pull request:
+
+- [RFC-0005](../../../rfcs/0005-agent-harness.md) (Accepted): v1.7, on `main`
+  since 2026-12-10 (pull request #44, `a71d4b8`), specifies the context
+  profiles REQ-HRN-245 and 246 probe (REQ-HRN-250 to 257), supersedes
+  REQ-HRN-055 by REQ-HRN-255, which REQ-HRN-214 cites, and REQ-HRN-054
+  by REQ-HRN-266, and adds `gates:review` (REQ-HRN-263, 264). Still to
+  make, by a later RFC-0005 pull request or mission 7141-70, which own
+  those files:
+  - `session-context` prints REQ-HRN-244's report beside REQ-HRN-217's
+    notice and REQ-HRN-291's profile list, within REQ-HRN-290's 15,000
+    characters.
+  - The `session-commander` profile's body and the root `AGENTS.md`
+    "Process for every task" gain one plain, positive line: at session
+    start, put each open or overdue harness action you own to the
+    commander as an RFI, with its predetermined action as the suggested
+    answer, or delegate it.
+  - The same body and "Process for every task" also say: run
+    `npm run harness:status` when `session-context` names it.
+  - "Moving to profiles" step 2 names the Cursor subagent path as
+    unprobed until the open probe on headless subagents is answered.

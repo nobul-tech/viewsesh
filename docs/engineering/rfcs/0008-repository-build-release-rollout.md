@@ -1,11 +1,14 @@
-# RFC-0008 rollout checklist
+# RFC-0008 Rollout: Repository, build and release
 
-Archived companion-document rollout records moved from
-[RFC-0008](../../../rfcs/0008-repository-build-release.md#changes-other-documents-need)
-under the `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` supplemental
-convention (REQ-HRN-254, D8326-004).
+- Supplement to: [RFC-0008](../../../rfcs/0008-repository-build-release.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0008)
 
-## Rollout records
+## REF-0008-01
+
+Historical and pending companion-document rollout records for v1.0 through
+v1.34 (referenced from
+[RFC-0008, "Changes other documents need"](../../../rfcs/0008-repository-build-release.md#changes-other-documents-need)):
 
 Made with v1.1 (mission 7141-38, review after): RFC-0001 v1.7
 (REQ-CLI-008; the Biome evaluation's proposals 4 and 5; the approved
@@ -41,10 +44,9 @@ Made since by the session commander: RFC-0004 v1.8 maps REQ-BLD-087,
 since root commit `d505f5d`).
 
 Made by mission 7141-53 (on `main` since root commit `d505f5d`), from
-7141-45's branch:
-`ci.yml` gates pull requests on Linux only, its `test` on `ubuntu-24.04`
-and `ubuntu-26.04`; `platforms.yml` runs `test` on `xcode-27` and
-`windows-2025`, with `report-failure` (D7141-085, D7141-095);
+7141-45's branch: `ci.yml` gates pull requests on Linux only, its `test` on
+`ubuntu-24.04` and `ubuntu-26.04`; `platforms.yml` runs `test` on `xcode-27`
+and `windows-2025`, with `report-failure` (D7141-085, D7141-095);
 `.github/dependabot.yml` asks for daily updates with a 30-day cooldown
 (D7141-094); `.node-version`, `.python-version` and
 `.github/bot-authors.json` exist; the Actions record's "Status" line
@@ -132,8 +134,8 @@ RFC-0004 REQ-SEC-155 and 164), alongside the paired session 717a updates
 in the same pull request to [docs/decisions.md](../../decisions.md),
 [docs/design-principles.md](../../design-principles.md) v1.37,
 [RFC-0005](../../../rfcs/0005-agent-harness.md) v1.10 (REQ-HRN-282 to 284),
-[RFC-0004](../../../rfcs/0004-threat-model.md) v1.22 (T13, T14, T16, T24 and T26,
-closing the v1.16 and v1.19 threat-table mapping follow-ups),
+[RFC-0004](../../../rfcs/0004-threat-model.md) v1.22 (T13, T14, T16, T24
+and T26, closing the v1.16 and v1.19 threat-table mapping follow-ups),
 [RFC-0014](../../../rfcs/0014-harness-evaluation.md) v1.4,
 `docs/engineering/credential-deny-rules.md` v1.6, `.claude/settings.json`,
 `.cursor/cli.json`, `docs/features.json` (`F-BLD-073`),
@@ -164,10 +166,10 @@ Made by mission 717a-26-unified-rfc-amendments-and-decisions in v1.22
 [AGENTS.md](../../../AGENTS.md),
 [RFC-0004](../../../rfcs/0004-threat-model.md) v1.24
 (REQ-SEC-166 superseding 151; T13 and T14 updated),
-[RFC-0007](../../../rfcs/0007-agent-attestation.md) v1.5 (`/merge`-only `merge.yml`),
-[RFC-0014](../../../rfcs/0014-harness-evaluation.md) v1.6 (REQ-HRN-150 Plan B toggle
-and REQ-HRN-151 `pins.yml` >48h schedule check), and sync updates in RFC-0001,
-0005, 0012 and 0015.
+[RFC-0007](../../../rfcs/0007-agent-attestation.md) v1.5 (`/merge`-only
+`merge.yml`), [RFC-0014](../../../rfcs/0014-harness-evaluation.md) v1.6
+(REQ-HRN-150 Plan B toggle and REQ-HRN-151 `pins.yml` >48h schedule check),
+and sync updates in RFC-0001, 0005, 0012 and 0015.
 
 Made by mission 65ce-29-environment-proof-tag in v1.25 (D65ce-039,
 D65ce-041): [RFC-0000](../../../rfcs/0000-rfc-process.md) v1.1 ("Proof tags"),
@@ -219,12 +221,13 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   65ce-27's Forge pull request merges) and `tools/repo-check/src/workflows.ts`
   (mission 65ce-24), which turn `F-BLD-184` `passing`; the same skip in
   the `apps/desktop` tests that select repository files by suffix
-  (mission 65ce-24); folder ingest in [RFC-0003](../../../rfcs/0003-ingest-adapters.md)
-  (D65ce-037, mission 65ce-25); and each machine's global excludes file
-  in aitools (nobul-tech/aitools#253).
-- [RFC-0012](../../../rfcs/0012-search.md) (v0.1, D717a-005): update REQ-SRC-118,
-  173 and 174 and its Test plan row from superseded REQ-BLD-065 to
-  REQ-BLD-118, 121, 124, 125 and 127.
+  (mission 65ce-24); folder ingest in
+  [RFC-0003](../../../rfcs/0003-ingest-adapters.md) (D65ce-037, mission
+  65ce-25); and each machine's global excludes file in aitools
+  (nobul-tech/aitools#253).
+- [RFC-0012](../../../rfcs/0012-search.md) (v0.1, D717a-005): update
+  REQ-SRC-118, 173 and 174 and its Test plan row from superseded REQ-BLD-065
+  to REQ-BLD-118, 121, 124, 125 and 127.
 - `docs/features.json` (`F-BLD-061`, v0.1, D717a-005): replace superseded
   REQ-BLD-065 and 096 with REQ-BLD-117 to 127 when `release.yml` and
   `npm run release:sign` are implemented.
@@ -233,11 +236,11 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   (`npm run release:sign`, REQ-BLD-118, 122 to 126), two-stage
   `.github/workflows/release.yml` (REQ-BLD-117, 120, 121, 127) and the
   `tools/repo-check` workflow/action guard (REQ-BLD-119).
-- [RFC-0004](../../../rfcs/0004-threat-model.md) (v0.1, D717a-005): reconcile REQ-SEC-160
-  for maintainer-gated `main`-checkout merge jobs on fork pull requests
-  (T13, T14, T16, T24 and T26 already map REQ-BLD-111 to 116, RFC-0007
-  REQ-HRN-102 to 104, the four issue-writing jobs and the `mutation` and
-  `harness-eval` artifact/cache residual risks as of v1.22).
+- [RFC-0004](../../../rfcs/0004-threat-model.md) (v0.1, D717a-005): reconcile
+  REQ-SEC-160 for maintainer-gated `main`-checkout merge jobs on fork pull
+  requests (T13, T14, T16, T24 and T26 already map REQ-BLD-111 to 116,
+  RFC-0007 REQ-HRN-102 to 104, the four issue-writing jobs and the `mutation`
+  and `harness-eval` artifact/cache residual risks as of v1.22).
 - Remaining Phase 3 items for v1.19, v1.22 and RFC-0007 v1.4 (Option B
   `attest`, `ci.yml`'s `trailers` `pull-requests: read`, `agy.ts`,
   `.github/PULL_REQUEST_TEMPLATE.md`, `ci:pr-provenance`, `pr.yml`'s
@@ -259,12 +262,12 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `actions/upload-artifact` and `actions/download-artifact` (D7141-080),
   which the `package` job's artifacts also use.
 - `release.yml`'s `harness-review` job (v0.1), with the release workflow.
-- [RFC-0014](../../../rfcs/0014-harness-evaluation.md): the check of `gates.yml`'s
-  schedule (Unresolved questions); v1.2 (pull request #45) already names
-  `harness:status`'s `--issues` and `--release <tag>` modes
-  (REQ-HRN-208, 249).
+- [RFC-0014](../../../rfcs/0014-harness-evaluation.md): the check of
+  `gates.yml`'s schedule (RFC-0008, "Unresolved questions"); v1.2 (pull
+  request #45) already names `harness:status`'s `--issues` and
+  `--release <tag>` modes (REQ-HRN-208, 249).
 - Follow-ups that need a requirement, targeted for v0.1 in a later
-  amendment of this RFC:
+  amendment of RFC-0008:
   - F1, `report-failure`'s issue body. REQ-BLD-095 asks only that it name
     the run, its event and the commit, and its test checks only those, so
     the action, owner and due date this version adds are design text.
@@ -290,10 +293,44 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   D717a-005): `npm run repo:settings -- --check` verifying server-side
   rulesets and `release`-environment rules per REQ-BLD-116 (checked-in
   per-harness `permissions.allow` settings per
-  [RFC-0005](../../../rfcs/0005-agent-harness.md) REQ-HRN-282 and `tools/repo-check`'s
-  zero-release-deny check landed with v1.20).
+  [RFC-0005](../../../rfcs/0005-agent-harness.md) REQ-HRN-282 and
+  `tools/repo-check`'s zero-release-deny check landed with v1.20).
 - `ci.yml` and `platforms.yml`: their other jobs (`check`, the
   platform-matrix jobs, `e2e`, `package`, `bootstrap` and `file-tree`)
   arrive with the scripts they run, the `floor` job setting up its floor
   release with the same SHA-256 check (REQ-BLD-013); `pins.yml` arrives
   with the App (v0.0; floor v0.1; v0.2 App split & `gh attestation verify`).
+
+## REF-0008-02
+
+One-time repository bring-up checklist (referenced from
+[RFC-0008, "Bring-up"](../../../rfcs/0008-repository-build-release.md#bring-up)):
+
+Steps 1 to 3 are done: the security settings are on (D7141-075), the
+leak check was clean, and `main` was squashed and pushed on 2026-12-09,
+in a SHA-256 repository, with `origin` configured. Steps 4 and 5 are
+pending. Order:
+
+1. The repository's security settings are turned on with `gh`
+   (D7141-075): secret scanning, push protection, private vulnerability
+   reporting, Dependabot alerts and security updates and Discussions on,
+   the wiki off.
+2. The guards and the verified leak check, gitleaks over the tree and the
+   history included, land on the local `main` (D7141-010, D7141-063);
+   until then agents merge mission branches locally whenever a merge
+   makes sense (D7141-087). The history scan passes
+   `--log-opts="--all --full-history --diff-merges=first-parent"`, since
+   `git log` shows no patch for a merge commit without a `--diff-merges`
+   option and gitleaks drops its own `--all` once `--log-opts` is given;
+   `gitleaks dir` scans the tree
+   ([gitleaks record](../tool-evaluations/gitleaks.md), S17 to S19).
+3. `main` is squashed to one root commit, the earlier history kept only
+   on the commander's machine (D7141-066), then pushed.
+4. The scaffolding pull request adds the workflows and `tools/`: the
+   `guard` job runs `ci:secret-scan` on every pull request, and lefthook's
+   pre-commit hook runs `secret-scan` over the staged changes once
+   lefthook lands (REQ-SEC-154, D7141-063).
+5. An agent or the maintainer runs `npm run repo:settings`, which applies
+   the committed rulesets and `.github/settings.json` (REQ-BLD-057,
+   REQ-BLD-116; D717a-004). From then on every change reaches `main` by
+   pull request.
