@@ -127,19 +127,38 @@ export const CANONICAL_HARNESSES = ['claude-code', 'cursor-cli', 'cursor-ide', '
 
 export const CANONICAL_HARNESS_SET: ReadonlySet<string> = new Set(CANONICAL_HARNESSES);
 
-// ASCII control chars (\x00-\x1f, \x7f) and Unicode bidi/invisible chars (U+200B-U+200F, U+202A-U+202E, U+2060-U+2069, U+FEFF).
-const CONTROL_OR_BIDI_RE = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/;
-const CONTROL_OR_BIDI_GLOBAL_RE = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
 const PATH_OR_EMAIL_RE = /(?:@|^[A-Za-z]:\\|^\/|^~\/|\\\\|\/(?:Users|home|var|tmp|etc|opt|private)\/)/;
+
+function isControlOrBidiCode(code: number): boolean {
+  return (
+    code <= 0x1f ||
+    code === 0x7f ||
+    (code >= 0x200b && code <= 0x200f) ||
+    (code >= 0x202a && code <= 0x202e) ||
+    (code >= 0x2060 && code <= 0x2069) ||
+    code === 0xfeff
+  );
+}
+
+function stripControlAndBidi(value: string): string {
+  let out = '';
+  for (let i = 0; i < value.length; i += 1) {
+    if (!isControlOrBidiCode(value.charCodeAt(i))) out += value[i];
+  }
+  return out;
+}
 
 /** True when `value` contains ASCII control chars or Unicode bidi/invisible chars (REQ-HRN-106, REQ-HRN-107). */
 export function hasControlOrBidi(value: string): boolean {
-  return CONTROL_OR_BIDI_RE.test(value);
+  for (let i = 0; i < value.length; i += 1) {
+    if (isControlOrBidiCode(value.charCodeAt(i))) return true;
+  }
+  return false;
 }
 
 /** True when a single trailer field value contains `;`, `\r`, `\n`, ASCII control, or Unicode bidi/invisible chars. */
 export function hasUnsafeTrailerChars(value: string): boolean {
-  return value.includes(';') || CONTROL_OR_BIDI_RE.test(value);
+  return value.includes(';') || hasControlOrBidi(value);
 }
 
 /** True when `value` looks like an email address or local filesystem path (REQ-HRN-024, P11). */
@@ -149,7 +168,7 @@ export function failsPrivacyRedaction(value: string): boolean {
 
 /** Sanitizes an untrusted trailer value for diagnostics: strips control/bidi chars and redacts paths/emails (P11, REQ-HRN-024). */
 export function sanitizeDiagnosticValue(value: string): string {
-  const cleaned = value.replace(CONTROL_OR_BIDI_GLOBAL_RE, '').trim();
+  const cleaned = stripControlAndBidi(value).trim();
   if (failsPrivacyRedaction(value) || failsPrivacyRedaction(cleaned)) {
     return '[redacted per REQ-HRN-024]';
   }

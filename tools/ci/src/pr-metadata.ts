@@ -17,11 +17,29 @@ const TRAILER_RE = /^[A-Za-z0-9][A-Za-z0-9-]*:\s+\S/;
 const STR_FLAGS = ['root', 'event', 'base', 'title', 'author', 'range', 'bot-authors'] as const;
 const NONE_ALLOWED: ReadonlySet<SectionName> = new Set<SectionName>(['Test changes', 'Review after']);
 const DLV_008_SECTIONS: ReadonlySet<SectionName> = new Set<SectionName>(['Requirements', 'Tests', 'AI assistance']);
-const CONTROL_OR_BIDI_RE = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
 const PATH_OR_EMAIL_RE = /(?:@|^[A-Za-z]:\\|^\/|^~\/|\\\\|\/(?:Users|home|var|tmp|etc|opt|private)\/)/;
 
+function stripControlAndBidi(value: string): string {
+  let out = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (
+      code <= 0x1f ||
+      code === 0x7f ||
+      (code >= 0x200b && code <= 0x200f) ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2060 && code <= 0x2069) ||
+      code === 0xfeff
+    ) {
+      continue;
+    }
+    out += value[i];
+  }
+  return out;
+}
+
 function sanitizeDiag(value: string): string {
-  const cleaned = value.replace(CONTROL_OR_BIDI_RE, '').trim();
+  const cleaned = stripControlAndBidi(value).trim();
   if (PATH_OR_EMAIL_RE.test(value) || PATH_OR_EMAIL_RE.test(cleaned)) return '[redacted per REQ-HRN-024]';
   return cleaned;
 }

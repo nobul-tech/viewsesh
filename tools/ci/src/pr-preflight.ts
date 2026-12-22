@@ -99,11 +99,29 @@ const TOKEN_KEYS = new Set(['GH_TOKEN', 'GITHUB_TOKEN']);
 const MAX_LOCAL_ATTEST_BYTES = 65_536;
 const SAFE_LOCAL_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const TRAILER_LINE_RE = /^[A-Za-z0-9][A-Za-z0-9-]*:\s+\S/;
-const CONTROL_OR_BIDI_RE = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
 const PATH_OR_EMAIL_RE = /(?:@|^[A-Za-z]:\\|^\/|^~\/|\\\\|\/(?:Users|home|var|tmp|etc|opt|private)\/)/;
 
+function stripControlAndBidi(value: string): string {
+  let out = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (
+      code <= 0x1f ||
+      code === 0x7f ||
+      (code >= 0x200b && code <= 0x200f) ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2060 && code <= 0x2069) ||
+      code === 0xfeff
+    ) {
+      continue;
+    }
+    out += value[i];
+  }
+  return out;
+}
+
 function sanitizeLocalDiag(value: string): string {
-  const cleaned = value.replace(CONTROL_OR_BIDI_RE, '').trim();
+  const cleaned = stripControlAndBidi(value).trim();
   if (PATH_OR_EMAIL_RE.test(value) || PATH_OR_EMAIL_RE.test(cleaned)) return '[redacted per REQ-HRN-024]';
   return cleaned.length > 80 ? `${cleaned.slice(0, 80)}...` : cleaned;
 }
