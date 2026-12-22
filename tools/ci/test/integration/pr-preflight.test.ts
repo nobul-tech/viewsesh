@@ -254,3 +254,133 @@ test('REQ-DLV-013 environment: preflight rejects mismatched CI scripts without e
     assert.match(run.stderr, /re-?run|run .*preflight/i);
   }
 });
+
+test('REQ-DLV-009 environment: real pr:preflight local attestation cross-check in disposable clone and linked worktree', () => {
+  const top = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-dlv009-env-')));
+  try {
+    const origin = path.join(top, 'origin.git');
+    const clone = path.join(top, 'clone');
+    const wt = path.join(top, 'linked-wt');
+    const sessionId = '55555555-5555-4555-8555-555555555555';
+
+    git(top, ['init', '-q', '--bare', origin]);
+    fs.mkdirSync(clone);
+    git(clone, ['init', '-q']);
+
+    for (const dir of SOURCE_DIRS) {
+      fs.cpSync(path.join(REPO_ROOT, ...dir.split('/')), path.join(clone, ...dir.split('/')), { recursive: true });
+    }
+    for (const file of DATA_FILES) {
+      fs.mkdirSync(path.dirname(path.join(clone, ...file.split('/'))), { recursive: true });
+      fs.copyFileSync(path.join(REPO_ROOT, ...file.split('/')), path.join(clone, ...file.split('/')));
+    }
+    const real = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
+    const scripts: Record<string, string> = {};
+    for (const name of SCRIPT_NAMES) {
+      const line = real.scripts?.[name];
+      assert.ok(line !== undefined, `missing script ${name}`);
+      scripts[name] = line;
+    }
+    writeFiles(clone, {
+      'package.json': `${JSON.stringify({ name: 'viewsesh-dlv009-env-fixture', private: true, type: 'module', scripts }, null, 2)}\n`,
+      'README.txt': 'Synthetic REQ-DLV-009 environment fixture.\n',
+    });
+    git(clone, ['add', '-A']);
+    git(clone, ['commit', '-q', '--no-verify', '-m', 'chore: base']);
+    git(clone, ['remote', 'add', 'origin', origin]);
+    git(clone, ['push', '-q', 'origin', 'main']);
+
+    git(clone, ['worktree', 'add', '-q', '-b', 'feature/dlv009-env', wt, 'main']);
+    writeFiles(wt, { 'work.txt': 'Synthetic work.\n' });
+    git(wt, ['add', 'work.txt']);
+    const commitMsg = [
+      'feat: synthetic dlv009 commit',
+      '',
+      'Assisted-by: antigravity-app:synthetic-model-medium',
+      `Agent-Session: ${sessionId}`,
+      'Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session',
+      '',
+    ].join('\n');
+    git(wt, ['commit', '-q', '--no-verify', '-F', '-'], commitMsg);
+
+    const bodyFile = path.join(top, 'body.md');
+    fs.writeFileSync(
+      bodyFile,
+      [
+        '## Summary',
+        '',
+        'Synthetic REQ-DLV-009 environment test.',
+        '',
+        'Depends on: none',
+        `Agent-Session: ${sessionId}`,
+        '',
+        '## Requirements',
+        '',
+        '- RFC-0016 REQ-DLV-009',
+        '',
+        '## Tests',
+        '',
+        '- node --test tools/ci/test/integration/pr-preflight.test.ts',
+        '',
+        '## Test changes',
+        '',
+        'None',
+        '',
+        '## Review after',
+        '',
+        'None',
+        '',
+        '## Evidence',
+        '',
+        'Real git + pr:preflight run.',
+        '',
+        '## AI assistance',
+        '',
+        'Harness: antigravity-app/2.42.0',
+        'Model: synthetic-model-medium',
+        'Scope: Environment test for local attestation cross-check.',
+        '',
+      ].join('\n'),
+    );
+
+    const attestDir = path.join(clone, '.git', 'agent-attestation');
+    fs.mkdirSync(attestDir, { recursive: true });
+    const sessionFile = path.join(attestDir, `${sessionId}.json`);
+
+    // 1. Mismatch in common git dir fails from linked worktree
+    fs.writeFileSync(sessionFile, JSON.stringify({ modelName: 'synthetic-different-model' }), 'utf8');
+    const failRun = spawnSync(process.execPath, [PREFLIGHT, '--body-file', bodyFile, '--title', TITLE, '--root', wt], {
+      cwd: wt,
+      env: cleanEnv(),
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    assert.equal(failRun.status, 1, `${failRun.stdout}\n${failRun.stderr}`);
+    assert.match(failRun.stderr, /\[local-attestation\]/);
+    assert.match(failRun.stderr, /synthetic-different-model/);
+    assert.equal(failRun.stderr.includes(top), false, `must not leak absolute path: ${failRun.stderr}`);
+
+    // 2. --ignore-local-model-mismatch downgrades to warning on stderr with exit 0
+    const warnRun = spawnSync(process.execPath, [PREFLIGHT, '--body-file', bodyFile, '--title', TITLE, '--root', wt, '--ignore-local-model-mismatch'], {
+      cwd: wt,
+      env: cleanEnv(),
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    assert.equal(warnRun.status, 0, `${warnRun.stdout}\n${warnRun.stderr}`);
+    assert.match(warnRun.stderr, /\[local-attestation\] warning:/);
+
+    // 3. Matching local session file exits 0 cleanly from linked worktree
+    fs.writeFileSync(sessionFile, JSON.stringify({ modelName: 'synthetic-model-medium' }), 'utf8');
+    const okRun = spawnSync(process.execPath, [PREFLIGHT, '--body-file', bodyFile, '--title', TITLE, '--root', wt], {
+      cwd: wt,
+      env: cleanEnv(),
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    assert.equal(okRun.status, 0, `${okRun.stdout}\n${okRun.stderr}`);
+    assert.equal(okRun.stderr, '');
+  } finally {
+    fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 });
+  }
+});

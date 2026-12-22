@@ -16,7 +16,7 @@ Generated from `rfcs/` and repository test files.
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 111 | 86 | 25 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
-| [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 7 | 6 |
+| [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 9 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 156 | 102 | 54 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
@@ -25,7 +25,7 @@ Generated from `rfcs/` and repository test files.
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 64 | 40 | 24 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 49 | 16 | 33 |
-| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted | 48 | 9 | 39 |
+| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted | 48 | 11 | 37 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness and hook engineering standards | Proposed | 22 | 8 | 14 |
 | [0018](../rfcs/0018-harness-claude-code.md) | Claude Code harness engineering | Proposed | 7 | 0 | 7 |
 | [0019](../rfcs/0019-harness-cursor-agent-cli.md) | Cursor agent CLI harness engineering | Proposed | 16 | 0 | 16 |
@@ -207,6 +207,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-DLV-002 | 0016 | `tools/ci/test/pr-body-contract.test.ts`, `tools/ci/test/pr-body.test.ts` |
 | REQ-DLV-003 | 0016 | `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-DLV-004 | 0016 | `tools/md-lint/test/pr-review-check.test.ts` |
+| REQ-DLV-008 | 0016 | `tools/ci/test/pr-body.test.ts`, `tools/ci/test/pr-metadata.test.ts` |
+| REQ-DLV-009 | 0016 | `tools/ci/test/integration/pr-preflight.test.ts`, `tools/ci/test/pr-metadata.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
 | REQ-DLV-010 | 0016 | `tools/ci/test/pr-body-contract.test.ts`, `tools/ci/test/pr-body-property.test.ts`, `tools/ci/test/pr-body.test.ts` |
 | REQ-DLV-011 | 0016 | `tools/ci/test/pr-body-contract.test.ts`, `tools/ci/test/pr-body.test.ts` |
 | REQ-DLV-012 | 0016 | `tools/ci/test/pr-body-contract.test.ts`, `tools/ci/test/pr-body.test.ts` |
@@ -330,6 +332,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-103 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-104 | 0007 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-HRN-105 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
+| REQ-HRN-106 | 0007 | `tools/agent-hooks/test/attest-commit-msg.test.ts` |
+| REQ-HRN-107 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-HRN-150 | 0014 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-151 | 0014 | `tools/harness-eval/test/status.test.ts` |
 | REQ-HRN-152 | 0014 | `tools/harness-eval/test/eval.test.ts` |
@@ -1078,8 +1082,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-DLV-005 | 0016 |
 | REQ-DLV-006 | 0016 |
 | REQ-DLV-007 | 0016 |
-| REQ-DLV-008 | 0016 |
-| REQ-DLV-009 | 0016 |
 | REQ-DLV-015 | 0016 |
 | REQ-DLV-020 | 0016 |
 | REQ-DLV-021 | 0016 |
@@ -1194,8 +1196,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-080 | 0005 |
 | REQ-HRN-081 | 0005 |
 | REQ-HRN-082 | 0005 |
-| REQ-HRN-106 | 0007 |
-| REQ-HRN-107 | 0007 |
 | REQ-HRN-153 | 0014 |
 | REQ-HRN-156 | 0014 |
 | REQ-HRN-157 | 0014 |

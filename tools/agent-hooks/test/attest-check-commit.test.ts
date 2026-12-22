@@ -22,7 +22,8 @@ import { fileURLToPath } from 'node:url';
 import { cleanGitEnv } from '../src/agy-hook.ts';
 import { checkCommit, type CheckOptions } from '../src/attest/check-commit.ts';
 import { runAttest, type AttestIo, type ProcResult } from '../src/attest/cli.ts';
-import { parseAllTrailerBlocks } from '../src/attest/trailers.ts';
+import { buildSquash, type PrView } from '../src/attest/squash.ts';
+import { parseAllTrailerBlocks, validateAgentAttestation, validateAssistedBy } from '../src/attest/trailers.ts';
 
 const CLI = fileURLToPath(new URL('../src/attest/cli.ts', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -964,4 +965,146 @@ test('REQ-HRN-018 check-commit CLI fails loudly with RFC-0007 recovery guidance 
     assert.match(r.out, /gh pr view <pr> --json commits,mergeCommit,author/);
     assert.match(r.out, /docs\/progress\.md/);
   }
+});
+
+// ---- REQ-HRN-107: canonical 8-harness allow-list & per-paragraph subagent distinctness ----
+
+const CANONICAL_HARNESSES = ['claude-code', 'cursor-cli', 'cursor-ide', 'codex', 'gemini-cli', 'agy', 'antigravity-app', 'copilot'] as const;
+const SUB_ROOT_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const SUB_CHILD_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+test('REQ-HRN-107 canonical 8-harness allow-list on Agent-Attestation and Assisted-by', () => {
+  for (const name of CANONICAL_HARNESSES) {
+    assert.equal(
+      validateAgentAttestation(`v=1; harness=${name}; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session`),
+      undefined,
+      `bare ${name}`,
+    );
+    assert.equal(
+      validateAgentAttestation(`v=1; harness=${name}/1.2.3; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session`),
+      undefined,
+      `versioned ${name}/1.2.3`,
+    );
+    assert.equal(validateAssistedBy(`${name}:synthetic-model-medium`), undefined, `Assisted-by ${name}`);
+  }
+
+  for (const badHarness of ['antigravity/2.0', 'Antigravity/2.0', 'antigravity-app/', 'agy/', 'unknown/1.0']) {
+    const err = validateAgentAttestation(`v=1; harness=${badHarness}; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session`);
+    assert.ok(err !== undefined, `must reject harness=${badHarness}`);
+    assert.match(err, /REQ-HRN-107|antigravity-app|canonical/i, `${badHarness}: ${err}`);
+  }
+
+  for (const badAssisted of ['antigravity:synthetic-model-medium', 'antigravity-app/2.42.0:synthetic-model-medium', 'agy/1.5.28:synthetic-model-medium']) {
+    const err = validateAssistedBy(badAssisted);
+    assert.ok(err !== undefined, `must reject Assisted-by ${badAssisted}`);
+    assert.match(err, /REQ-HRN-107|antigravity-app|canonical/i, `${badAssisted}: ${err}`);
+  }
+
+  const badCommitMsg = message(
+    'feat: non-canonical harness',
+    'Description.',
+    [
+      'Assisted-by: antigravity:synthetic-model-medium',
+      `Agent-Session: ${SUB_ROOT_ID}`,
+      'Agent-Attestation: v=1; harness=antigravity/2.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session',
+    ].join('\n'),
+  );
+  const res = checkCommit({ authorEmail: AGENT, message: badCommitMsg }, OPTS);
+  assert.equal(res.ok, false);
+  const combined = res.findings.join('\n');
+  assert.match(combined, /REQ-HRN-107/);
+  for (const name of CANONICAL_HARNESSES) {
+    assert.ok(combined.includes(name), `finding must list canonical harness ${name}: ${combined}`);
+  }
+});
+
+test('REQ-HRN-107 rejects per-paragraph role=subagent agent == Agent-Session (case-insensitive) in checkCommit and buildSquash, while allowing multi-paragraph Option B distinct paragraphs', () => {
+  // Distinct subagent ID passes
+  const distinctMsg = message(
+    'feat: distinct subagent',
+    'Description.',
+    [
+      'Assisted-by: antigravity-app:synthetic-model-medium',
+      `Agent-Session: ${SUB_ROOT_ID}`,
+      `Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=subagent; agent=${SUB_CHILD_ID}`,
+    ].join('\n'),
+  );
+  passes(AGENT, distinctMsg);
+
+  // Same ID (same case and uppercase) fails in checkCommit naming REQ-HRN-107
+  for (const collidingAgent of [SUB_ROOT_ID, SUB_ROOT_ID.toUpperCase()]) {
+    const collidingMsg = message(
+      'feat: colliding subagent',
+      'Description.',
+      [
+        'Assisted-by: antigravity-app:synthetic-model-medium',
+        `Agent-Session: ${SUB_ROOT_ID}`,
+        `Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=subagent; agent=${collidingAgent}`,
+      ].join('\n'),
+    );
+    fails(AGENT, collidingMsg, /REQ-HRN-107/);
+  }
+
+  // Also rejected by buildSquash per constituent commit
+  const prView: PrView = {
+    number: 999,
+    title: 'feat: colliding squash',
+    headRefOid: 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+    commits: [
+      {
+        oid: 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+        messageHeadline: 'feat: colliding child',
+        messageBody: [
+          'Assisted-by: antigravity-app:synthetic-model-medium',
+          `Agent-Session: ${SUB_ROOT_ID}`,
+          `Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=subagent; agent=${SUB_ROOT_ID}`,
+        ].join('\n'),
+        authors: [{ email: AGENT, name: 'Viewsesh Agent' }],
+      },
+    ],
+  };
+  const squashRes = buildSquash(prView, { agentEmail: AGENT, bots: [BOT], author: MERGER });
+  assert.equal(squashRes.ok, false);
+  if (!squashRes.ok) {
+    assert.ok(
+      squashRes.faults.some((f) => /REQ-HRN-107/.test(f.reason)),
+      `expected REQ-HRN-107 fault: ${JSON.stringify(squashRes.faults)}`,
+    );
+  }
+
+  // Multi-paragraph Option B squash: paragraph 1 has role=session Agent-Session: SUB_CHILD_ID,
+  // paragraph 2 has role=subagent agent=SUB_CHILD_ID with Agent-Session: SUB_ROOT_ID -> PASSES!
+  const multiParaSquash = message(
+    'feat: multi-paragraph squash (#999)',
+    '- feat: first\n- feat: second',
+    [
+      'Assisted-by: antigravity-app:synthetic-model-medium',
+      `Agent-Session: ${SUB_CHILD_ID}`,
+      'Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session',
+    ].join('\n'),
+    [
+      'Assisted-by: antigravity-app:synthetic-model-medium',
+      `Agent-Session: ${SUB_ROOT_ID}`,
+      `Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=subagent; agent=${SUB_CHILD_ID}`,
+    ].join('\n'),
+  );
+  passes(AGENT, multiParaSquash);
+});
+
+test('REQ-HRN-107 rejects control/bidi chars and sanitizes P11/REQ-HRN-024 diagnostics', () => {
+  const bidiMsg = message(
+    'feat: bidi harness',
+    'Description.',
+    [
+      'Assisted-by: antigravity-app:synthetic-model\u202emedium',
+      `Agent-Session: ${SUB_ROOT_ID}`,
+      `Agent-Attestation: v=1; harness=/Users/fixture-user/bin; model=synthetic-model\u200b; env=local; os=darwin-arm64; role=session`,
+    ].join('\n'),
+  );
+  const r = checkCommit({ authorEmail: AGENT, message: bidiMsg }, OPTS);
+  assert.equal(r.ok, false);
+  const joined = r.findings.join('\n');
+  assert.match(joined, /REQ-HRN-107/);
+  assert.equal(joined.includes('\u202e') || joined.includes('\u200b'), false, `bidi/invisible chars must be stripped/escaped: ${joined}`);
+  assert.equal(joined.includes('/Users/fixture-user/bin'), false, `path value must be redacted per P11/REQ-HRN-024: ${joined}`);
 });

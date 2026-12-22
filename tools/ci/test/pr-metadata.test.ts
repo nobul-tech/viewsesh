@@ -457,3 +457,236 @@ test('REQ-HRN-104 --provenance-only rejects empty or whitespace-only parenthetic
     assert.match(out, /Action:/);
   }
 });
+
+// REQ-DLV-008 & REQ-DLV-009: ## Requirements, ## Tests, ## AI assistance, and commit-trailer cross-check (RFC-0016 v1.6, D8326-018).
+
+function bodyWithDlv008(overrides: { requirements?: string; tests?: string; ai?: string; session?: string } = {}): string {
+  const sessionLine = overrides.session === '' ? '' : `Agent-Session: ${overrides.session ?? SESSION_A}\n`;
+  return [
+    '## Summary',
+    '',
+    'Implements synthetic REQ-DLV-008 and REQ-DLV-009 checks.',
+    '',
+    'Depends on: none',
+    sessionLine.trimEnd(),
+    '',
+    '## Requirements',
+    '',
+    overrides.requirements ?? '- RFC-0016 REQ-DLV-008, REQ-DLV-009',
+    '',
+    '## Tests',
+    '',
+    overrides.tests ?? '- node --test tools/ci/test/pr-metadata.test.ts',
+    '',
+    '## Test changes',
+    '',
+    'None',
+    '',
+    '## Review after',
+    '',
+    'None',
+    '',
+    '## Evidence',
+    '',
+    'Local tests pass.',
+    '',
+    '## AI assistance',
+    '',
+    overrides.ai ?? 'Harness: antigravity-app/2.42.0\nModel: synthetic-model-medium\nScope: Implemented metadata cross-checks.',
+    '',
+  ].join('\n');
+}
+
+function syntheticAgentCommit(subject: string, sessionId: string, harness = 'antigravity-app/2.42.0', model = 'synthetic-model-medium'): string {
+  const baseHarness = harness.split('/')[0];
+  return `${subject}\n\nAssisted-by: ${baseHarness}:${model}\nAgent-Session: ${sessionId}\nAgent-Attestation: v=1; harness=${harness}; model=${model}; env=local; os=darwin-arm64; role=session`;
+}
+
+test('REQ-DLV-008 ci:pr-metadata requires non-placeholder Requirements, Tests, and structured AI assistance on non-bot agent PRs, allows None on human PRs, and exempts bots', (t) => {
+  const agentRepo = repoWithRange(t, [{ file: 'a.txt', message: syntheticAgentCommit('feat: agent work', SESSION_A) }]);
+
+  // Valid agent PR passes
+  const okFile = writeTmp(t, 'dlv008-ok.md', bodyWithDlv008());
+  const ok = runMeta([
+    '--root',
+    agentRepo.dir,
+    '--range',
+    agentRepo.range,
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): valid dlv008',
+    '--body-file',
+    okFile,
+    '--author',
+    'nobul-jose',
+    '--bot-authors',
+    BOT_AUTHORS,
+  ]);
+  assert.equal(ok.status, 0, combined(ok));
+
+  // Missing or placeholder Requirements / Tests / AI assistance (including None on agent PR) fails exit 1
+  const badBodies: [string, string, RegExp][] = [
+    ['placeholder Requirements', bodyWithDlv008({ requirements: 'TBD' }), /Requirements/i],
+    ['placeholder Tests', bodyWithDlv008({ tests: '- None' }), /Tests/i],
+    ['None AI assistance on agent PR', bodyWithDlv008({ ai: 'None' }), /AI assistance/i],
+    ['missing Model in AI assistance', bodyWithDlv008({ ai: 'Harness: antigravity-app/2.42.0\nScope: Added checks.' }), /AI assistance|Model/i],
+    ['missing Requirements heading', VALID_BODY, /Requirements/i],
+  ];
+  for (const [label, text, expectedRe] of badBodies) {
+    const f = writeTmp(t, 'dlv008-bad.md', text);
+    const r = runMeta([
+      '--root',
+      agentRepo.dir,
+      '--range',
+      agentRepo.range,
+      '--base',
+      'main',
+      '--title',
+      'feat(ci): bad dlv008',
+      '--body-file',
+      f,
+      '--author',
+      'nobul-jose',
+      '--bot-authors',
+      BOT_AUTHORS,
+    ]);
+    assert.equal(r.status, 1, `${label}: ${combined(r)}`);
+    assert.match(combined(r), /REQ-DLV-008/, `${label}: ${combined(r)}`);
+    assert.match(combined(r), expectedRe, `${label}: ${combined(r)}`);
+  }
+
+  // Human PR with zero Agent-Attestation commits passes with ## AI assistance: None
+  const humanRepo = repoWithRange(t, [{ file: 'h.txt', message: 'fix: human commit\n\nSigned-off-by: Pat Doe <pat.doe@example.com>' }]);
+  const humanFile = writeTmp(t, 'dlv008-human.md', bodyWithDlv008({ session: '', ai: 'None' }));
+  const humanRes = runMeta([
+    '--root',
+    humanRepo.dir,
+    '--range',
+    humanRepo.range,
+    '--base',
+    'main',
+    '--title',
+    'fix: human pr',
+    '--body-file',
+    humanFile,
+    '--author',
+    'nobul-jose',
+    '--bot-authors',
+    BOT_AUTHORS,
+  ]);
+  assert.equal(humanRes.status, 0, combined(humanRes));
+
+  // Allow-listed bot PR remains exempt
+  const botEvent = writeTmp(
+    t,
+    'dlv008-bot.json',
+    JSON.stringify({
+      pull_request: {
+        base: { ref: 'main' },
+        title: 'chore(deps): bump synthetic',
+        body: 'Bot bump without sections.',
+        user: { login: 'dependabot[bot]' },
+      },
+    }),
+  );
+  const botRes = runMeta(['--event', botEvent, '--bot-authors', BOT_AUTHORS]);
+  assert.equal(botRes.status, 0, combined(botRes));
+});
+
+test('REQ-DLV-009 ci:pr-metadata cross-checks AI assistance Harness and Model against commit trailers when --range is given and skips when --range is omitted', (t) => {
+  const { dir, range } = repoWithRange(t, [
+    { file: 'a.txt', message: syntheticAgentCommit('feat: first', SESSION_A, 'antigravity-app/2.42.0', 'synthetic-model-medium') },
+    { file: 'b.txt', message: syntheticAgentCommit('feat: second', SESSION_B, 'codex/0.119.0', 'synthetic-model-high') },
+  ]);
+
+  // Exact + base-name prefix harness match and lowercase model set equality pass
+  const matchFile = writeTmp(
+    t,
+    'dlv009-match.md',
+    bodyWithDlv008({
+      ai: [
+        '- **Harness:** `antigravity-app`, `codex/0.119.0`',
+        '- **Model:** `SYNTHETIC-MODEL-HIGH`, `synthetic-model-medium`',
+        '- **Scope:** Cross-checked two commits.',
+      ].join('\n'),
+    }),
+  );
+  const matchRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    range,
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): matching trailers',
+    '--body-file',
+    matchFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(matchRes.status, 0, combined(matchRes));
+
+  // Divergent Model fails exit 1 naming Model, wrong value, and actual trailer value
+  const wrongModelFile = writeTmp(
+    t,
+    'dlv009-wrong-model.md',
+    bodyWithDlv008({
+      ai: 'Harness: antigravity-app/2.42.0, codex/0.119.0\nModel: synthetic-wrong-model\nScope: Cross-checked two commits.',
+    }),
+  );
+  const wrongModelRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    range,
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): mismatched model',
+    '--body-file',
+    wrongModelFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(wrongModelRes.status, 1, combined(wrongModelRes));
+  const wrongModelOut = combined(wrongModelRes);
+  assert.match(wrongModelOut, /REQ-DLV-009/);
+  assert.match(wrongModelOut, /Model:/);
+  assert.match(wrongModelOut, /synthetic-wrong-model/);
+  assert.match(wrongModelOut, /synthetic-model-medium/);
+
+  // Divergent Harness fails exit 1 naming Harness, wrong value, and actual trailer value
+  const wrongHarnessFile = writeTmp(
+    t,
+    'dlv009-wrong-harness.md',
+    bodyWithDlv008({
+      ai: 'Harness: claude-code\nModel: synthetic-model-medium, synthetic-model-high\nScope: Cross-checked two commits.',
+    }),
+  );
+  const wrongHarnessRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    range,
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): mismatched harness',
+    '--body-file',
+    wrongHarnessFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(wrongHarnessRes.status, 1, combined(wrongHarnessRes));
+  const wrongHarnessOut = combined(wrongHarnessRes);
+  assert.match(wrongHarnessOut, /REQ-DLV-009/);
+  assert.match(wrongHarnessOut, /Harness:/);
+  assert.match(wrongHarnessOut, /claude-code/);
+  assert.match(wrongHarnessOut, /antigravity-app/);
+
+  // Omitting --range skips commit-trailer cross-check cleanly
+  const noRangeRes = runMeta(['--base', 'main', '--title', 'feat(ci): no range', '--body-file', wrongModelFile, '--author', 'nobul-jose']);
+  assert.equal(noRangeRes.status, 0, combined(noRangeRes));
+});

@@ -25,6 +25,7 @@ import {
   nearMatchMessage,
   type ParsedPrBody,
   parsePrBody,
+  REQUIRED_SECTIONS,
   type SectionName,
   sectionContentDefects,
   stripHtmlComments,
@@ -872,5 +873,124 @@ test('REQ-HRN-180 parsePrBody detects near-match headings for ## RFC review such
     { section: 'RFC review', line: 'RFC review: pass' },
     { section: 'RFC review', line: '## RFC reviews' },
     { section: 'RFC review', line: '**RFC review**' },
+  ]);
+});
+
+// REQ-DLV-008: ## Requirements, ## Tests, and structured ## AI assistance (RFC-0016 v1.6, D8326-018).
+
+test('REQ-DLV-008 REQUIRED_SECTIONS includes Requirements, Tests, and AI assistance with exact heading matching', () => {
+  const required = REQUIRED_SECTIONS as readonly string[];
+  assert.equal(required.includes('Requirements'), true, 'REQUIRED_SECTIONS must include Requirements');
+  assert.equal(required.includes('Tests'), true, 'REQUIRED_SECTIONS must include Tests');
+  assert.equal(required.includes('AI assistance'), true, 'REQUIRED_SECTIONS must include AI assistance');
+
+  assert.equal(exactSectionHeading('## Requirements') as string | undefined, 'Requirements');
+  assert.equal(exactSectionHeading('## requirements ##') as string | undefined, 'Requirements');
+  assert.equal(exactSectionHeading('## Tests') as string | undefined, 'Tests');
+  assert.equal(exactSectionHeading('## AI assistance') as string | undefined, 'AI assistance');
+  assert.equal(exactSectionHeading('## ai ASSISTANCE') as string | undefined, 'AI assistance');
+});
+
+test('REQ-DLV-008 sectionContentDefects requires substantive non-placeholder text under Requirements and Tests', () => {
+  const fullValid = body(
+    '## Summary',
+    'Implements REQ-DLV-008.',
+    'Depends on: none',
+    `Agent-Session: ${SESSION}`,
+    '## Requirements',
+    '- RFC-0016 REQ-DLV-008',
+    '## Tests',
+    '- node --test tools/ci/test/pr-body.test.ts',
+    '## Test changes',
+    'None',
+    '## Review after',
+    'None',
+    '## Evidence',
+    'npm run check passes.',
+    '## AI assistance',
+    'Harness: antigravity-app/2.42.0',
+    'Model: synthetic-model-medium',
+    'Scope: Added REQ-DLV-008 parser validation.',
+  );
+  assert.deepEqual(sectionContentDefects(parsePrBody(fullValid)), []);
+
+  for (const placeholder of ['', 'None', '- None', 'N/A', 'na', 'TBD', 'TODO', '---', `Depends on: none\nAgent-Session: ${SESSION}`]) {
+    const badReq = fullValid.replace('- RFC-0016 REQ-DLV-008', placeholder);
+    const reqDefects = sectionContentDefects(parsePrBody(badReq));
+    assert.ok(
+      reqDefects.some((d) => (d.section as string) === 'Requirements'),
+      `Requirements placeholder ${JSON.stringify(placeholder)} must fail: ${JSON.stringify(reqDefects)}`,
+    );
+
+    const badTests = fullValid.replace('- node --test tools/ci/test/pr-body.test.ts', placeholder);
+    const testDefects = sectionContentDefects(parsePrBody(badTests));
+    assert.ok(
+      testDefects.some((d) => (d.section as string) === 'Tests'),
+      `Tests placeholder ${JSON.stringify(placeholder)} must fail: ${JSON.stringify(testDefects)}`,
+    );
+  }
+});
+
+test('REQ-DLV-008 sectionContentDefects validates fence-aware AI assistance fields and rejects missing, duplicate, or placeholder entries', () => {
+  const baseHeader = [
+    '## Summary',
+    'Implements structured AI assistance.',
+    '## Requirements',
+    'RFC-0016 REQ-DLV-008',
+    '## Tests',
+    'npm run check',
+    '## Test changes',
+    'None',
+    '## Review after',
+    'None',
+    '## Evidence',
+    'Local tests pass.',
+    '## AI assistance',
+  ];
+
+  // Accepts plain, bulleted, bold (**Harness:** and **Harness**:), per-entry backticks, and ignores fenced examples
+  const formatted = body(
+    ...baseHeader,
+    '- **Harness:** `antigravity-app/2.42.0`, `codex`',
+    '* **Model**: `synthetic-model-medium`, `synthetic-model-high`',
+    '+ Scope: Implemented parser and unit tests.',
+    `${FENCE}text`,
+    'Harness: fenced-ignored',
+    'Model: fenced-ignored',
+    'Scope: fenced-ignored',
+    FENCE,
+  );
+  assert.deepEqual(sectionContentDefects(parsePrBody(formatted)), []);
+
+  // Human PR "None" is accepted at parser level (agent PR rejection is checked with commit range in pr-metadata)
+  const humanNone = body(...baseHeader, 'None');
+  assert.deepEqual(sectionContentDefects(parsePrBody(humanNone)), []);
+
+  // Rejects missing fields, duplicate fields, trailing comma empty tokens, and placeholder values
+  const invalidAiBlocks: [string, string[]][] = [
+    ['missing Model', ['Harness: antigravity-app/2.42.0', 'Scope: Added parser checks.']],
+    ['duplicate Harness', ['Harness: agy', 'Harness: codex', 'Model: synthetic-model-medium', 'Scope: Added parser checks.']],
+    ['placeholder Model', ['Harness: agy', 'Model: TBD', 'Scope: Added parser checks.']],
+    ['trailing comma', ['Harness: agy,', 'Model: synthetic-model-medium', 'Scope: Added parser checks.']],
+    ['short Scope', ['Harness: agy', 'Model: synthetic-model-medium', 'Scope: fix']],
+    ['fenced only', [`${FENCE}text`, 'Harness: agy', 'Model: synthetic-model-medium', 'Scope: Added parser checks.', FENCE]],
+  ];
+  for (const [label, lines] of invalidAiBlocks) {
+    const defects = sectionContentDefects(parsePrBody(body(...baseHeader, ...lines)));
+    assert.ok(
+      defects.some((d) => (d.section as string) === 'AI assistance'),
+      `${label} must report AI assistance defect: ${JSON.stringify(defects)}`,
+    );
+  }
+});
+
+test('REQ-DLV-008 REQ-DLV-011 parsePrBody detects near-match headings for Requirements, Tests, and AI assistance', () => {
+  const parsed = parsePrBody(body('## Requirement', '## Test', '## AI Assistance:', '### AI assistance'));
+  const nearSections = parsed.nearMisses.map((m) => ({ section: m.section as string, line: m.line }));
+  assert.deepEqual(nearSections, [
+    { section: 'Requirements', line: '## Requirement' },
+    { section: 'Tests', line: '## Test' },
+    { section: 'AI assistance', line: '## AI Assistance:' },
+    { section: 'AI assistance', line: '### AI assistance' },
   ]);
 });
