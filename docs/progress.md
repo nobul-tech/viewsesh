@@ -181,12 +181,25 @@ reconciliation through `2efcf6b8`.
     and #375), fixed `tools/trace/src/rfc-reader.ts` test-first (`REQ-RDR-005`)
     so early stdout close raising `ENOTCONN` exits zero silently alongside
     `EPIPE`, and refreshed generated summaries.
+  - Mission `M8326-017-rfc0000-governance-and-rules` amended
+    [RFC-0000](../rfcs/0000-rfc-process.md) (v1.4, `REQ-GOV-016` to `020`),
+    preserved the two omitted `2432` governance ASCII diagrams in
+    [0000-rfc-process-diagrams.md](engineering/rfcs/0000-rfc-process-diagrams.md)
+    (`FIG-0000-01`, `FIG-0000-02`), archived `v1.0` to `v1.1` in
+    [0000-rfc-process-history.md](engineering/rfcs/0000-rfc-process-history.md),
+    superseded `REQ-HRN-261` with `REQ-HRN-293` in
+    [RFC-0005](../rfcs/0005-agent-harness.md) (v1.28) and
+    `tools/agent-sync/src/sync.ts` for `agents/rules/rfcs.md` `paths:`
+    (`["rfcs/**", "docs/engineering/rfcs/**"]`, `RFC-5`, `RFC-9`), clarified
+    supplement `## Sources` inheritance in
+    [RFC-0021](../rfcs/0021-developer-experience-and-releases.md) (v1.5),
+    updated RFC templates, guides, prompts, profile and `docs/features.json`,
+    and refreshed synced outputs keeping `rfc-summary.md <= 36,000` B
+    (`D8326-004`, `D8326-010`, `D8326-013`, `D8326-014`).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:
-    `npm run supersession` and independent verification (`F-GOV-001`), plus
-    preserving the two omitted `2432` governance ASCII diagrams in an
-    RFC-0000 supplement.
+    `npm run supersession` and independent verification (`F-GOV-001`).
   - [#204](https://github.com/nobul-tech/viewsesh/issues/204),
     [#205](https://github.com/nobul-tech/viewsesh/issues/205),
     [#208](https://github.com/nobul-tech/viewsesh/issues/208),
