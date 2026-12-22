@@ -10,6 +10,13 @@
 
 Versions:
 
+- v1.5 (2026-12-22, mission M8326-038-rfc-reviewer-cleanroom-design) adds
+  mandatory, CI-checked multi-pass RFC design review (`REQ-GOV-021` to `024`,
+  `D8326-016`): Gate 0 mechanical triage, five isolated viewpoint pass
+  subagents (`PSA`, `RIT`, `TPF`, `OSL`, `QEA`) with explicit sequential
+  fallback, anti-bikeshed taxonomy, convergence until zero open blockers and
+  zero unaddressed feedback, and two-round deadlock escalation. Archives
+  `v1.2` in `0000-rfc-process-history.md`.
 - v1.4 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) codifies
   lean RFCs and companion supplements (`REQ-GOV-016` to `020`, `D8326-004`,
   `D8326-010`, `D8326-014`): latest-three inline `Versions:` with `-history.md`
@@ -20,10 +27,7 @@ Versions:
   `v1.1` in `0000-rfc-process-history.md`.
 - v1.3 (2026-12-19, mission 560b-4-engineering-delivery) updates the
   RFC-0016 reference after acceptance (D0ea4-001).
-- v1.2 (2026-12-19, mission 560b-3-specification-governance) incorporates
-  the amendments from RFC-0008, 0013 and 0015 (#195). Adds the v0.0
-  replacement, impact and verification contract (#357), REQ-GOV-001 to 015.
-- Older versions (v1.0 to v1.1): see
+- Older versions (v1.0 to v1.2): see
   [version history](../docs/engineering/rfcs/0000-rfc-process-history.md).
 
 ## Summary
@@ -122,6 +126,10 @@ the planned checks. The [design](#design) defines recovery.
 | REQ-GOV-018 | Each addressable section in a non-history companion supplement shall carry a unique permanent H2 identifier prefixed `FIG-<NNNN>-<NN>` (`diagrams`), `EX-<NNNN>-<NN>` (`examples`), `REF-<NNNN>-<NN>` (`reference` or `rollout`) or `TC-<NNNN>-<NN>` (`test-plan`) that is cited from the owning RFC, while `-history.md` uses `## Versions`; if an H2 identifier collides, violates its prefix or `## Versions` heading rule, or is uncited or dangling from its owning RFC, then review and link checks shall fail naming the file and ID and direct the author to assign a unique permanent ID, fix every citation and rerun review and link checks (D8326-004, D8326-010, D8326-014, D40ff-008). [example] |
 | REQ-GOV-019 | Companion supplements under `docs/engineering/rfcs/` shall remain strictly non-normative and contain zero normative `REQ-<AREA>-<NNN>` requirement tables or first-column `REQ-*` table rows outside fenced code blocks; if `npm run trace` or `npm run trace -- --check` detects a normative requirement table or first-column `REQ-*` row in a supplement (RFC-0036 REQ-RDR-013), then validation shall exit nonzero naming the file and line and direct the author to move the normative requirement into the owning RFC and rerun `npm run trace -- --check` (D8326-014, D40ff-008). [example] [environment] |
 | REQ-GOV-020 | Every RFC requirement, check, threshold, budget or supplement validation rule defining a failure condition shall state or link the responsible owner, required repair or escalation action and retest (D40ff-008, REQ-PRC-015); if a governance or specification failure condition omits its action, owner or retest, then `compliance-verifier` shall emit `fail` naming the offending file, line and ID and direct the author to add the recovery contract and rerun `compliance-verifier` before acceptance or merge (D40ff-008). [example] |
+| REQ-GOV-021 | Every non-bot pull request creating or amending a numbered RFC (`rfcs/NNNN-*.md`) shall undergo an independent, read-only `rfc-reviewer` review before merge (`D8326-016`), recording a passing or mechanical-waiver verdict block under `## RFC review` (`RFC-0005` `REQ-HRN-180`); if the section or passing verdict is absent, then `npm run ci:doc-review` shall fail naming the RFC files and direct the author to run `agents/prompts/rfc-reviewer.md` independently and record the verdict before merge (`D40ff-008`). [example] |
+| REQ-GOV-022 | For substantive numbered RFC changes, the `rfc-reviewer` orchestrator shall execute five isolated read-only viewpoint passes (`PSA`, `RIT`, `TPF`, `OSL`, `QEA`) via parallel subagent fan-out (falling back to explicit sequential isolated passes recorded as `EXECUTION: sequential-fallback (<reason>)` only where subagent nesting is unavailable) and consolidate findings with deduplication and anti-bikeshed filtering (`D8326-016`); if any pass is skipped on a substantive change without a Gate 0 structural fast-fail, then compliance review shall fail naming the omitted pass and direct rerunning all five passes before merge (`D40ff-008`). [example] |
+| REQ-GOV-023 | `rfc-reviewer` shall emit `VERDICT: pass` solely when `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0` hold against the updated RFC text (requiring explicit `addressed`, `declined` with rationale, or `deferred` with owner and target version per finding), and shall stop looping and escalate via `VERDICT: needs-author` to the commander if the same `BLOCKING` dispute survives two consecutive revision rounds (`D8326-016`, `D7141-086`); if a PR records `VERDICT: pass` with non-zero open counts, then CI shall fail naming the counts and direct resolving all open findings and rerunning `rfc-reviewer` (`D40ff-008`). [example] |
+| REQ-GOV-024 | Purely mechanical edits to a numbered RFC (typos, broken links, formatting or `Versions:` rollover to `-history.md` with zero requirement or design changes) may receive `VERDICT: waived` with `PASSES: mechanical-waiver (<reason>)`, `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0`; if a waiver omits a concrete reason or is applied to a substantive change, then CI or compliance review shall fail naming the RFC and direct running the full five-pass `rfc-reviewer` review (`D8326-016`, `D40ff-008`). [example] |
 
 ## Proof tags
 
@@ -182,11 +190,13 @@ dependencies under REQ-BLD-203.
    full reads.
 3. Follow the [PR process][pr] (D7141-016), apply the `rfc` label
    (Df9cf-002) and obtain
-   [independent reviews](0015-agentic-development.md#review-matrix-and-compliance-verification).
-   Design review is optional, with at most two rounds per RFC. After
-   round two, the session commander records remaining blockers in
-   Unresolved questions and asks the commander to rule on each, with a
-   proposed resolution (D7141-086, REQ-PRC-012). Check fixes separately.
+   [independent reviews](0015-agentic-development.md#review-matrix-and-compliance-verification),
+   including mandatory CI-checked `rfc-reviewer` review (`D8326-016`,
+   `REQ-GOV-021` to `024`, `REQ-PRC-133`) looping until `BLOCKING_OPEN: 0` and
+   `FEEDBACK_UNADDRESSED: 0`. If the same `BLOCKING` dispute survives two
+   consecutive revision rounds, stop looping, record both positions in
+   Unresolved questions and ask the commander to rule with a suggested
+   resolution (`D7141-086`, `REQ-GOV-023`). Check fixes separately.
 4. Record acceptance under [Lifecycle](#lifecycle). Verify each
    prerequisite before changing links or claiming delivery (Df9cf-046).
 

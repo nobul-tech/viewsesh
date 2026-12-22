@@ -2819,6 +2819,14 @@
       "tests": []
     },
     {
+      "id": "F-HRN-179",
+      "title": "Clean-room multi-pass rfc-reviewer skill, 4-harness sync and CI-checked PR gate (RFC-0000, RFC-0005, RFC-0015)",
+      "requirements": ["REQ-GOV-021", "REQ-GOV-022", "REQ-GOV-023", "REQ-GOV-024", "REQ-HRN-179", "REQ-HRN-180", "REQ-HRN-181", "REQ-PRC-133"],
+      "status": "failing",
+      "note": "M8326-038 clean-room rfc-reviewer orchestrator (5 isolated pass subagents: PSA, RIT, TPF, OSL, QEA), 4-harness agents:sync and CI-checked ## RFC review gate (D8326-016). Implementation and proof pending Batch 2 TDD.",
+      "tests": []
+    },
+    {
       "id": "F-HRN-153",
       "title": "Cross-harness launch checks, child profile probes, isolation and seven-stage grading (RFC-0014)",
       "requirements": [

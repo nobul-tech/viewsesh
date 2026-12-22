@@ -4,12 +4,22 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.26`) from
+Archived `Versions:` entries (`v1.0` to `v1.27`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). The latest three
 version entries stay in RFC-0005.
 
 ## Versions
 
+- v1.27 (2026-12-21, mission M8326-004-shared-harness / Mae92-019-d8326-004-0005):
+  adopts `D8326-004` typed supplemental documents, splitting the retired
+  supplement and archived `v1.0` to `v1.24` version entries into
+  [0005-agent-harness-diagrams.md](0005-agent-harness-diagrams.md),
+  [0005-agent-harness-reference.md](0005-agent-harness-reference.md),
+  [0005-agent-harness-rollout.md](0005-agent-harness-rollout.md)
+  and
+  [0005-agent-harness-history.md](0005-agent-harness-history.md)
+  under permanent `FIG-0005-*` and `REF-0005-*` headings. Accepted
+  `REQ-HRN-*` rows stay unchanged (`D7141-041`).
 - v1.26 (2026-12-21, mission M8326-004-shared-harness / Mae92-010-extract-0005):
   moves the preserved `2432` ASCII diagrams (`fig-0005-01`, `fig-0005-02`),
   historical size-measurement snapshots, historical `v1.6` to `v1.18`

@@ -8,6 +8,13 @@
 
 Versions:
 
+- v1.30 (2026-12-22, mission M8326-038-rfc-reviewer-cleanroom-design) adds
+  `REQ-HRN-179` to `181` (`D8326-016`): canonical `rfc-reviewer` skill,
+  profile and read-only orchestrator prompt synced across Claude Code,
+  Antigravity (with `invoke_subagent`), Cursor and Codex, plus CI-checked
+  `## RFC review` PR-body enforcement in `pr-body.ts` and `pr-review-check.ts`.
+  Archives `v1.27` in `0005-agent-harness-history.md`.
+
 - v1.29 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) refactors
   RFC-0005 to a lean RFC under `D8326-004`, `D8326-010`, `D8326-014` and
   `RFC-0000` v1.4 (`REQ-GOV-016` to `020`) with zero normative changes (all
@@ -29,18 +36,7 @@ Versions:
   archives `v1.25` in `0005-agent-harness-history.md` to stay within the
   three-version cap.
 
-- v1.27 (2026-12-21, mission M8326-004-shared-harness / Mae92-019-d8326-004-0005):
-  adopts `D8326-004` typed supplemental documents, splitting the retired
-  supplement and archived `v1.0` to `v1.24` version entries into
-  [0005-agent-harness-diagrams.md](../docs/engineering/rfcs/0005-agent-harness-diagrams.md),
-  [0005-agent-harness-reference.md](../docs/engineering/rfcs/0005-agent-harness-reference.md),
-  [0005-agent-harness-rollout.md](../docs/engineering/rfcs/0005-agent-harness-rollout.md)
-  and
-  [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md)
-  under permanent `FIG-0005-*` and `REF-0005-*` headings. Accepted
-  `REQ-HRN-*` rows stay unchanged (`D7141-041`).
-
-- Older versions (v1.0 to v1.26): see
+- Older versions (v1.0 to v1.27): see
   [version history](../docs/engineering/rfcs/0005-agent-harness-history.md#versions).
 
 ## Summary
@@ -259,6 +255,9 @@ live in [RFC-0017](0017-harness-engineering.md), and per-hook contracts
 | REQ-HRN-176 | The repository shall restore `tools/AGENTS.md` (at most 40 lines per `REQ-HRN-002`) and `tools/CLAUDE.md` importing `@AGENTS.md` (`REQ-HRN-003`) and verify both file presence and native delivery/receipt on each supported harness (`#356`); while either file is absent or its receipt remains unverified on a surface, guide checks and qualification shall report the missing proof and direct agents working in `tools/` to apply the root `AGENTS.md` and matching area rules until restoration and receipt pass. Target v0.0. (D2432-010, D40ff-008) [example] [environment] |
 | REQ-HRN-177 | While the eight hook obligation changes of Design, "Hook transitions to Phase 8" (`REQ-HRN-026`/`287`, `056`, `255`/`279`, `290`/`291` and `292`) transition to planned Phase 8 per-hook RFCs (`0024` to `0035`, `Df9cf-040`), the existing Accepted rows in RFC-0005 shall remain intact pending Phase 8 adoption, and each replacement contract shall preserve every retained clause named in that table (`#354`, `#355`); if a Phase 8 migration omits a retained clause or retires an existing hook path before verified replacement and consumer migration pass on each target surface, then compliance verification shall fail blocking, naming the omitted clause or unverified surface and directing the author to restore the clause or keep the verified legacy path active. Target v0.0 (architecture, `0024`, `0025`) / v0.1 (remaining migrations). (D2432-004, D2432-006, D2432-007, D2432-008, Df9cf-039, Df9cf-042, D40ff-008) [example] |
 | REQ-HRN-178 | When a change implements a Proposed RFC requirement whose proof is assigned to a sibling mission, the code reviewer's requirement table (`REQ-HRN-045`, `072`) shall admit the `followed` result naming the responsible mission and outstanding proof, neither passing nor failing the requirement and leaving P8 and feature-status rules intact; if a reviewer marks such a requirement `followed` without naming the sibling mission and outstanding proof, or counts `followed` as passing proof, then compliance verification shall fail blocking and direct the reviewer to record the responsible mission and gap or mark the requirement failed. Target v0.0. (D2882-008, D40ff-008) [example] |
+| REQ-HRN-179 | `agents/` shall hold `agents/skills/rfc-reviewer/SKILL.md`, `agents/profiles/rfc-reviewer.md` and `agents/prompts/rfc-reviewer.md`, and `npm run agents:sync` shall generate read-only `rfc-reviewer` subagent definitions across all four harnesses (`.claude/agents/rfc-reviewer.md` with `disallowedTools: [Edit, Write, NotebookEdit]`, `.cursor/agents/rfc-reviewer.md` with `readonly: true`, `.agents/agents/rfc-reviewer.md` with `tools: [read_file, run_command, invoke_subagent, send_message]` and `.codex/agents/rfc-reviewer.toml`) plus its synced skill directories (`.claude/skills/rfc-reviewer/`, `.agents/skills/rfc-reviewer/`) with its profile body appended; if any source or generated artifact is missing or out of sync, then `npm run agents:sync -- --check` shall exit non-zero naming the file and direct the author to restore the source and run `npm run agents:sync`. Target v0.0. (D8326-016, D40ff-008) [example] |
+| REQ-HRN-180 | When a non-bot pull request creates or modifies a numbered RFC (`rfcs/NNNN-*.md`), `npm run ci:doc-review` (`tools/md-lint/src/pr-review-check.ts` importing `tools/ci/src/pr-body.ts`) shall verify that the PR body contains an `## RFC review` section holding either `VERDICT: pass` with `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0` (and zero `fail` or `needs-author` blocks), or `VERDICT: waived` with `PASSES: mechanical-waiver (<reason>)` (reason at least 5 non-placeholder characters) and zero open counts; if the section or a valid passing or waived block is missing, or any non-passing or non-zero count block appears, then `ci:doc-review` shall exit 1 naming the RFC path(s), defect and near-match heading when present, and direct the author to run `agents/prompts/rfc-reviewer.md` independently until convergence and record the passing block under `## RFC review`. Target v0.0. (D8326-016, D40ff-008) [example] |
+| REQ-HRN-181 | `rfcReviewBlocks` in `tools/ci/src/pr-body.ts` shall report every malformed, incomplete or foreign block under `## RFC review` in its `rejected` diagnostic list (naming line number, reason and required `VERDICT`/`TARGET`/`ROUNDS`/`PASSES`/`BLOCKING_OPEN`/`FEEDBACK_UNADDRESSED` fields without leaking raw input per `REQ-HRN-044`, `REQ-HRN-071`), and `.github/PULL_REQUEST_TEMPLATE.md` shall include the `## RFC review` section prompt; if a malformed block is dropped silently without a `rejected` diagnostic, then unit tests shall fail naming the defect and directing explicit rejection reporting. Target v0.0. (D8326-016, D65ce-042, D40ff-008) [example] |
 | REQ-HRN-250 | `agents/profiles/` shall hold one context profile for each profile of Design, "Context profiles", each a Markdown file whose frontmatter gives `profile` (equal to its file name), `description`, `read-full`, `search` and `budget` (in characters), and whose body holds its reading instructions. [example] |
 | REQ-HRN-251 | If a profile's `read-full` or `search` names a file or heading that does not exist, or a placeholder that Design, "Context profiles" does not define, then `npm run agents:sync` shall fail and name the profile and the entry. [example] |
 | REQ-HRN-252 | If a profile's body is longer than 2,000 characters, then `npm run agents:sync` shall fail and name the profile. [example] |

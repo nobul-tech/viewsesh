@@ -160,19 +160,24 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 
 ## Verification before opening a PR
 
-1. Run an independent [doc-reviewer.md](doc-reviewer.md) review on every
+1. Run an independent [rfc-reviewer.md](rfc-reviewer.md) multi-pass review on
+   every created or amended numbered RFC (`rfcs/NNNN-*.md`) until
+   `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0` (or a verified mechanical
+   waiver; `D8326-016`, `REQ-GOV-021` to `024`, `REQ-HRN-180`).
+2. Run an independent [doc-reviewer.md](doc-reviewer.md) review on every
    changed non-generated `.md` file and resolve any `NEEDS AUTHOR` items.
-2. On governed paths ([scope](compliance-verifier.md#scope-and-triggers)), run
+3. On governed paths ([scope](compliance-verifier.md#scope-and-triggers)), run
    an independent [compliance-verifier.md](compliance-verifier.md) pass and
    resolve every blocking finding before pushing.
-3. Run `npm run lint:md`, `npm run guard -- --staged` and `npm run check`
+4. Run `npm run lint:md`, `npm run guard -- --staged` and `npm run check`
    (covering `lint:instructions`, `agents:sync -- --check` and
    `trace -- --check`), resolving every failure before opening the pull
    request.
-4. Record doc-review verdicts, compliance-verifier verdict, `Test changes`,
-   `Review after` (old -> new), `Depends on:` and `Agent-Session:` (full
-   session ID) in the pull request body, then run `npm run pr:preflight` until
-   it passes before `gh pr create --body-file` (`AGENTS.md` step 6,
-   `D40ff-003`, `D40ff-010`, `D65ce-023`).
+5. Record RFC review verdict (`## RFC review`), doc-review verdicts,
+   compliance-verifier verdict, `Test changes`, `Review after` (old -> new),
+   `Depends on:` and `Agent-Session:` (full session ID) in the pull request
+   body, then run `npm run pr:preflight` until it passes before
+   `gh pr create --body-file` (`AGENTS.md` step 6, `D40ff-003`, `D40ff-010`,
+   `D65ce-023`, `D8326-016`).
 
 [sources]: ../../rfcs/0021-developer-experience-and-releases.md#sources-standard

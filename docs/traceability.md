@@ -9,12 +9,12 @@ Generated from `rfcs/` and repository test files.
 
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
-| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 20 | 0 | 20 |
+| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 24 | 0 | 24 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 84 | 24 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 111 | 84 | 27 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 156 | 102 | 54 |
@@ -1167,6 +1167,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-018 | 0000 |
 | REQ-GOV-019 | 0000 |
 | REQ-GOV-020 | 0000 |
+| REQ-GOV-021 | 0000 |
+| REQ-GOV-022 | 0000 |
+| REQ-GOV-023 | 0000 |
+| REQ-GOV-024 | 0000 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
 | REQ-HRN-004 | 0005 |
@@ -1204,6 +1208,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-176 | 0005 |
 | REQ-HRN-177 | 0005 |
 | REQ-HRN-178 | 0005 |
+| REQ-HRN-179 | 0005 |
+| REQ-HRN-180 | 0005 |
+| REQ-HRN-181 | 0005 |
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |
 | REQ-HRN-205 | 0014 |
@@ -1230,7 +1237,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-009 | 0015 |
 | REQ-PRC-010 | 0015 |
 | REQ-PRC-011 | 0015 |
-| REQ-PRC-012 | 0015 |
 | REQ-PRC-013 | 0015 |
 | REQ-PRC-014 | 0015 |
 | REQ-PRC-015 | 0015 |
@@ -1261,6 +1267,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-130 | 0015 |
 | REQ-PRC-131 | 0015 |
 | REQ-PRC-132 | 0015 |
+| REQ-PRC-133 | 0015 |
 | REQ-PRV-003 | 0002 |
 | REQ-PRV-004 | 0002 |
 | REQ-PRV-005 | 0002 |

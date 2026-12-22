@@ -97,6 +97,7 @@ establishes neither adoption nor implementation.
 | [2882-100](2882-100-reading-recovery.md) | 2882-100-reading-recovery | 2026-12-15 | Reading across compaction and child launch on four harnesses | Installed CLI and local adapter observations. Desktop hook effects pending. | Erratum v1.1 records the web access method for S3 and S5 through S7. | [RFC-0017](../../rfcs/0017-harness-engineering.md), [RFC-0023][rfc23] |
 | [2882-107](2882-107-cli-recovery.md) | 2882-107-cli-recovery | 2026-12-16 | CLI recovery and installed hook inventory | Checked commands and marker pairs separately. Reading completion remains open. | None | [Bootstrap plan][plan2882], [progress][progress] |
 | [2882-108](2882-108-desktop-recovery.md) | 2882-108-desktop-recovery | 2026-12-16 | Desktop startup, manual reading and compaction attempts | Supplied adapter events and observed Desktop actions differ. Automatic recovery remains unverified. | None | [Bootstrap plan][plan2882], [progress][progress] |
+| [8326-38](8326-38-rfc-reviewer-cleanroom.md) | M8326-038-rfc-reviewer-cleanroom-design | 2026-12-22 | Clean-room first-principles `rfc-reviewer` design: five-pass subagent fan-out, taxonomy, convergence and CI gate | Behavioral fan-out trial and independent doc/compliance/code review | None | [RFC-0000](../../rfcs/0000-rfc-process.md), [RFC-0005][rfc5], [RFC-0015][rfc15] |
 
 ## Review credits
 

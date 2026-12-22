@@ -236,6 +236,12 @@ RFC-0000 governance (`a7056f20`), `M8326-019` lean heavyweight RFCs
     prose and all `Links out` intact. It expanded `code-agent` `harness` room
     (55,537 to 59,784 chars) and lowered `rfc-summary.md` to 34,979
     characters (35,011 bytes).
+  - Mission `M8326-038-rfc-reviewer-cleanroom-design` designed and implemented
+    the clean-room multi-pass `rfc-reviewer` orchestrator (`PSA`, `RIT`, `TPF`,
+    `OSL`, `QEA` isolated subagent fan-out, taxonomy, convergence/deadlock
+    mechanics, `REQ-GOV-021` to `024`, `REQ-HRN-179` to `181`, `REQ-PRC-133`,
+    `D8326-016` and `D8326-017`) with 4-harness sync, CI-checked `## RFC review`
+    gate and behavioral fan-out trial, opened as a Draft PR.
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:
