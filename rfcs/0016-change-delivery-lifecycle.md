@@ -421,11 +421,14 @@ during structured-field extraction, while repeating `Harness:`, `Model:` or
   inaccurate commit via `commit-msg` or `npm run attest -- agy-trailers`, or
   — when the historical commit trailer is accurate and `<id>.json` was
   overwritten by a legitimate mid-session model switch — to verify the
-  historical commit against the session transcript and re-run from a fresh
-  session or with `--ignore-local-model-mismatch` (emitting a
-  `[local-attestation] warning:` note rather than corrupting accurate
-  historical commit trailers; `D40ff-008`). Tracked issues `#161` and `#200`
-  carry the companion `RFC-0008` "Script contract" update.
+  historical commit against the session transcript and re-run with
+  `--ignore-local-model-mismatch` (a boolean flag taking no value that
+  downgrades ONLY local session-file model mismatches to
+  `[local-attestation] warning:` on stderr, exiting `0` when all other checks
+  pass, and never suppressing `pr-metadata` `## AI assistance` cross-checks
+  or invalid-ID, path-traversal, symlink or `> 64 KiB` safety rejections;
+  `D40ff-008`). Tracked issues `#161` and `#200` carry the companion
+  `RFC-0008` "Script contract" update.
 
 **Fields.** The grammar of `Depends on:` and `Agent-Session:` has one
 home:
@@ -548,7 +551,13 @@ and `GITHUB_TOKEN` reach only `dependency-gate`, and no job inherits a
 `GIT_*` variable (D65ce-043). After `PREFLIGHT_JOBS`, local
 `npm run pr:preflight` runs the `REQ-DLV-009` local session-file model
 cross-check outside `PREFLIGHT_JOBS` (reporting under `[local-attestation]`)
-so `REQ-DLV-014` `pr.yml` parity stays intact.
+so `REQ-DLV-014` `pr.yml` parity stays intact. The boolean CLI flag
+`--ignore-local-model-mismatch` (taking no value; passing a value exits 2)
+downgrades ONLY local session-file model mismatches to
+`[local-attestation] warning:` lines on stderr (exiting `0` when all other
+checks pass), and never suppresses `pr-metadata` `## AI assistance`
+cross-checks or invalid-ID, path-traversal, symlink or `> 64 KiB` safety
+rejections.
 
 Before running jobs, compare their tracked scripts and the enumerated
 shared parser, workflow and configuration inputs with the requested
