@@ -25,7 +25,7 @@ import {
   type RunResult,
   runPreflight,
 } from '../src/pr-preflight.ts';
-import { cleanEnv, commitFiles, fixtureRepo, head, REPO_ROOT, tempDir, writeFiles } from './git-fixture.ts';
+import { cleanEnv, commitFiles, fixtureRepo, git, head, newBranch, REPO_ROOT, tempDir, writeFiles } from './git-fixture.ts';
 
 const BASE_SHA = '1111111111111111111111111111111111111111';
 const HEAD_SHA = '2222222222222222222222222222222222222222';
@@ -954,4 +954,220 @@ test('REQ-DLV-014 main --check-parity prints the clean line and exits 0', () => 
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
   assert.deepEqual(nonBlankLines(r.stdout), ['pr:preflight: parity clean (10 jobs)']);
   assert.equal(main(['--check-parity']), 0);
+});
+
+// REQ-DLV-009: local <git-common-dir>/agent-attestation/<id>.json cross-check ([local-attestation]) in pr:preflight.
+
+const LOCAL_SESSION = '33333333-3333-4333-8333-333333333333';
+const LOCAL_SUBAGENT = '44444444-4444-4444-8444-444444444444';
+
+function localAttestRepo(
+  t: TestContext,
+  commits: { file: string; message: string }[],
+  sessionFiles: Record<string, string | Record<string, unknown>>,
+): { root: string; bodyFile: string; range: string; baseSha: string; headSha: string; attestDir: string } {
+  const root = fixtureRepo(t, {
+    'package.json': `${JSON.stringify({ name: 'viewsesh-local-attest-fixture', private: true, scripts: FIXTURE_SCRIPTS }, null, 2)}\n`,
+  });
+  const baseSha = head(root);
+  newBranch(root, 'feature/local-attest');
+  for (const c of commits) commitFiles(root, { [c.file]: `${c.file}\n` }, c.message);
+  const headSha = head(root);
+  const attestDir = path.join(root, '.git', 'agent-attestation');
+  fs.mkdirSync(attestDir, { recursive: true });
+  for (const [id, content] of Object.entries(sessionFiles)) {
+    const raw = typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`;
+    fs.writeFileSync(path.join(attestDir, `${id}.json`), raw, 'utf8');
+  }
+  const bodyDir = tempDir(t, 'viewsesh-local-attest-body-');
+  const bodyFile = path.join(bodyDir, 'pr-body.md');
+  fs.writeFileSync(bodyFile, BODY);
+  return { root, bodyFile, range: `${baseSha}..${headSha}`, baseSha, headSha, attestDir };
+}
+
+test('REQ-DLV-009 local [local-attestation] cross-check fails on model mismatch, honors modelName -> model precedence, skips auto, and omits absolute paths', (t) => {
+  const commitMsg = [
+    'feat: mismatched local session model',
+    '',
+    'Assisted-by: antigravity-app:synthetic-wrong-model',
+    `Agent-Session: ${LOCAL_SESSION}`,
+    'Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-wrong-model; env=local; os=darwin-arm64; role=session',
+  ].join('\n');
+
+  // modelName takes precedence over model
+  const mismatch = localAttestRepo(t, [{ file: 'a.txt', message: commitMsg }], {
+    [LOCAL_SESSION]: { modelName: 'synthetic-model-medium', model: 'synthetic-wrong-model' },
+  });
+  const { run } = fakeRunner();
+  const r = withoutGitEnv(() => runPreflight(options(mismatch.root, mismatch.bodyFile, { range: mismatch.range }), { run }));
+  assert.equal(r.code, 1, `${r.stdout}\n${r.stderr}`);
+  assert.match(r.stderr, /\[local-attestation\]/);
+  assert.match(r.stderr, /synthetic-wrong-model/);
+  assert.match(r.stderr, /synthetic-model-medium/);
+  assert.match(r.stderr, new RegExp(`<git-common-dir>/agent-attestation/${LOCAL_SESSION}\\.json`));
+  assert.equal(r.stderr.includes(mismatch.root), false, `must not leak resolved absolute path: ${r.stderr}`);
+
+  // When models match -> exit 0
+  const matchingMsg = commitMsg.replaceAll('synthetic-wrong-model', 'synthetic-model-medium');
+  const matched = localAttestRepo(t, [{ file: 'a.txt', message: matchingMsg }], {
+    [LOCAL_SESSION]: { modelName: 'auto', model: 'synthetic-model-medium' },
+  });
+  const rOk = withoutGitEnv(() => runPreflight(options(matched.root, matched.bodyFile, { range: matched.range }), { run }));
+  assert.equal(rOk.code, 0, `${rOk.stdout}\n${rOk.stderr}`);
+});
+
+test('REQ-DLV-009 local [local-attestation] checks ONLY <agent>.json for role=subagent commits and never falls back to Agent-Session', (t) => {
+  const subCommitMsg = [
+    'feat: subagent commit',
+    '',
+    'Assisted-by: antigravity-app:synthetic-subagent-model',
+    `Agent-Session: ${LOCAL_SESSION}`,
+    `Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-subagent-model; env=local; os=darwin-arm64; role=subagent; agent=${LOCAL_SUBAGENT}`,
+  ].join('\n');
+
+  // Only parent session file exists with a different model -> must skip cleanly (exit 0), NEVER fall back to parent!
+  const parentOnly = localAttestRepo(t, [{ file: 'a.txt', message: subCommitMsg }], {
+    [LOCAL_SESSION]: { modelName: 'synthetic-parent-model' },
+  });
+  const { run } = fakeRunner();
+  const skipRes = withoutGitEnv(() => runPreflight(options(parentOnly.root, parentOnly.bodyFile, { range: parentOnly.range }), { run }));
+  assert.equal(skipRes.code, 0, `subagent without <agent>.json must skip cleanly: ${skipRes.stdout}\n${skipRes.stderr}`);
+
+  // When <agent>.json exists and disagrees -> exit 1
+  const subDisagree = localAttestRepo(t, [{ file: 'a.txt', message: subCommitMsg }], {
+    [LOCAL_SESSION]: { modelName: 'synthetic-subagent-model' },
+    [LOCAL_SUBAGENT]: { modelName: 'synthetic-actual-subagent-model' },
+  });
+  const failRes = withoutGitEnv(() => runPreflight(options(subDisagree.root, subDisagree.bodyFile, { range: subDisagree.range }), { run }));
+  assert.equal(failRes.code, 1, `${failRes.stdout}\n${failRes.stderr}`);
+  assert.match(failRes.stderr, /\[local-attestation\]/);
+  assert.match(failRes.stderr, /synthetic-actual-subagent-model/);
+});
+
+test('REQ-DLV-009 local [local-attestation] rejects path traversal, symlink session files, and oversized (>64 KiB) session files', (t) => {
+  const { run } = fakeRunner();
+
+  // 1. Path traversal in agent= ID
+  const traversalMsg = [
+    'feat: traversal id',
+    '',
+    `Agent-Session: ${LOCAL_SESSION}`,
+    'Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=subagent; agent=../escape',
+  ].join('\n');
+  const trav = localAttestRepo(t, [{ file: 'a.txt', message: traversalMsg }], {});
+  const travRes = withoutGitEnv(() => runPreflight(options(trav.root, trav.bodyFile, { range: trav.range }), { run }));
+  assert.equal(travRes.code, 1, `traversal must fail: ${travRes.stdout}\n${travRes.stderr}`);
+  assert.match(travRes.stderr, /\[local-attestation\]/);
+
+  // 2. Symlink target inside agent-attestation/
+  const symMsg = [
+    'feat: symlink session file',
+    '',
+    `Agent-Session: ${LOCAL_SESSION}`,
+    'Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session',
+  ].join('\n');
+  const sym = localAttestRepo(t, [{ file: 'a.txt', message: symMsg }], {});
+  const targetOutside = path.join(tempDir(t, 'viewsesh-symlink-outside-'), 'secret.json');
+  fs.writeFileSync(targetOutside, JSON.stringify({ modelName: 'synthetic-model-medium' }), 'utf8');
+  fs.symlinkSync(targetOutside, path.join(sym.attestDir, `${LOCAL_SESSION}.json`));
+  const symRes = withoutGitEnv(() => runPreflight(options(sym.root, sym.bodyFile, { range: sym.range }), { run }));
+  assert.equal(symRes.code, 1, `symlink session file must fail: ${symRes.stdout}\n${symRes.stderr}`);
+  assert.match(symRes.stderr, /\[local-attestation\]/);
+  assert.equal(symRes.stderr.includes(targetOutside), false, 'must not leak symlink target path');
+
+  // 3. Oversized (> 65,536 bytes) session file
+  const big = localAttestRepo(t, [{ file: 'a.txt', message: symMsg }], {
+    [LOCAL_SESSION]: `${' '.repeat(66_000)}`,
+  });
+  const bigRes = withoutGitEnv(() => runPreflight(options(big.root, big.bodyFile, { range: big.range }), { run }));
+  assert.equal(bigRes.code, 1, `oversized session file must fail: ${bigRes.stdout}\n${bigRes.stderr}`);
+  assert.match(bigRes.stderr, /\[local-attestation\]/);
+});
+
+test('REQ-DLV-009 --ignore-local-model-mismatch boolean flag downgrades ONLY local model mismatches to warning (exit 0), rejects values (exit 2), and never suppresses safety rejections', (t) => {
+  const script = path.join(REPO_ROOT, 'tools', 'ci', 'src', 'pr-preflight.ts');
+
+  // Passing a value to boolean flag exits 2
+  const badFlag = spawnSync(process.execPath, [script, '--body-file', 'README.md', '--title', TITLE, '--ignore-local-model-mismatch=foo'], {
+    cwd: REPO_ROOT,
+    env: cleanEnv(),
+    encoding: 'utf8',
+  });
+  assert.equal(badFlag.status, 2, `${badFlag.stdout}\n${badFlag.stderr}`);
+
+  // Downgrades local model mismatch to [local-attestation] warning: on stderr with exit 0
+  const commitMsg = [
+    'feat: mid-session switch',
+    '',
+    'Assisted-by: antigravity-app:synthetic-earlier-model',
+    `Agent-Session: ${LOCAL_SESSION}`,
+    'Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-earlier-model; env=local; os=darwin-arm64; role=session',
+  ].join('\n');
+  const mismatch = localAttestRepo(t, [{ file: 'a.txt', message: commitMsg }], {
+    [LOCAL_SESSION]: { modelName: 'synthetic-later-model' },
+  });
+  const { run } = fakeRunner();
+  let capturedStderr = '';
+  const origErrWrite = process.stderr.write.bind(process.stderr);
+  process.stderr.write = ((chunk: string | Uint8Array): boolean => {
+    capturedStderr += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+    return true;
+  }) as typeof process.stderr.write;
+  let exitCode: number;
+  try {
+    exitCode = withoutGitEnv(() =>
+      main(['--body-file', mismatch.bodyFile, '--title', TITLE, '--root', mismatch.root, '--range', mismatch.range, '--ignore-local-model-mismatch'], {
+        run,
+      }),
+    );
+  } finally {
+    process.stderr.write = origErrWrite;
+  }
+  assert.equal(exitCode, 0, `expected exit 0 with --ignore-local-model-mismatch; stderr: ${capturedStderr}`);
+  assert.match(capturedStderr, /\[local-attestation\] warning:/);
+
+  // Never suppresses safety rejection (oversized session file still exits 1)
+  const big = localAttestRepo(t, [{ file: 'a.txt', message: commitMsg }], {
+    [LOCAL_SESSION]: `${' '.repeat(66_000)}`,
+  });
+  const bigCode = withoutGitEnv(() =>
+    main(['--body-file', big.bodyFile, '--title', TITLE, '--root', big.root, '--range', big.range, '--ignore-local-model-mismatch'], { run }),
+  );
+  assert.equal(bigCode, 1, 'safety rejection must NOT be suppressed by --ignore-local-model-mismatch');
+  assert.equal(git(big.root, ['rev-parse', '--is-inside-work-tree']), 'true');
+});
+
+test('REQ-DLV-009 REQ-HRN-071 local [local-attestation] emits sanitized warning on malformed or non-object session JSON', (t) => {
+  const { run } = fakeRunner();
+  const commitMsg = [
+    'feat: malformed local session json',
+    '',
+    'Assisted-by: antigravity-app:synthetic-model-medium',
+    `Agent-Session: ${LOCAL_SESSION}`,
+    'Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session',
+  ].join('\n');
+
+  // 1. Malformed JSON
+  const malformed = localAttestRepo(t, [{ file: 'a.txt', message: commitMsg }], {
+    [LOCAL_SESSION]: '{not valid json',
+  });
+  const rMalformed = withoutGitEnv(() => runPreflight(options(malformed.root, malformed.bodyFile, { range: malformed.range }), { run }));
+  assert.equal(rMalformed.code, 0, `${rMalformed.stdout}\n${rMalformed.stderr}`);
+  assert.match(rMalformed.stderr, /\[local-attestation\] warning:/);
+  assert.match(rMalformed.stderr, new RegExp(`<git-common-dir>/agent-attestation/${LOCAL_SESSION}\\.json`));
+  assert.match(rMalformed.stderr, /malformed|invalid json/i);
+  assert.match(rMalformed.stderr, /remove|start a fresh session|repair/i);
+  assert.equal(rMalformed.stderr.includes(malformed.root), false, `must not leak absolute path: ${rMalformed.stderr}`);
+
+  // 2. Non-object JSON (array)
+  const nonObj = localAttestRepo(t, [{ file: 'a.txt', message: commitMsg }], {
+    [LOCAL_SESSION]: '["not-an-object"]\n',
+  });
+  const rNonObj = withoutGitEnv(() => runPreflight(options(nonObj.root, nonObj.bodyFile, { range: nonObj.range }), { run }));
+  assert.equal(rNonObj.code, 0, `${rNonObj.stdout}\n${rNonObj.stderr}`);
+  assert.match(rNonObj.stderr, /\[local-attestation\] warning:/);
+  assert.match(rNonObj.stderr, new RegExp(`<git-common-dir>/agent-attestation/${LOCAL_SESSION}\\.json`));
+  assert.match(rNonObj.stderr, /non-object|JSON object/i);
+  assert.match(rNonObj.stderr, /remove|start a fresh session|repair/i);
+  assert.equal(rNonObj.stderr.includes(nonObj.root), false, `must not leak absolute path: ${rNonObj.stderr}`);
 });

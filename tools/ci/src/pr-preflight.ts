@@ -34,8 +34,9 @@ the title and the range's SHAs (RFC-0016 REQ-DLV-013).
   --head <branch>         head branch: ends the default range and names the event's head ref
                           (default: HEAD and the current branch)
   --range <A...B|A..B>    commits to check (default: origin/<base>...<head>)
-  --network               also run dependency-gate, which reads GitHub advisories
-  --root <dir>            repository root (default: the repository holding this script)
+  --network                       also run dependency-gate, which reads GitHub advisories
+  --ignore-local-model-mismatch   downgrade local session-file model mismatches to warnings (REQ-DLV-009)
+  --root <dir>                    repository root (default: the repository holding this script)
   --check-parity          only check that PREFLIGHT_JOBS mirrors pr.yml (REQ-DLV-014)
   -h, --help              show this help
 
@@ -68,7 +69,16 @@ export type RunResult = { status: number; stdout: string; stderr: string };
 
 export type Runner = (command: string, args: readonly string[], options: { cwd: string; env: NodeJS.ProcessEnv }) => RunResult;
 
-export type PreflightOptions = { root: string; bodyFile: string; title: string; base: string; head?: string; range?: string; network: boolean };
+export type PreflightOptions = {
+  root: string;
+  bodyFile: string;
+  title: string;
+  base: string;
+  head?: string;
+  range?: string;
+  network: boolean;
+  ignoreLocalModelMismatch?: boolean;
+};
 
 /** Injected dependencies; headRefOf reads the current branch name of a root and returns undefined when it cannot. */
 export type PreflightDeps = {
@@ -86,6 +96,197 @@ const UNREADABLE_BRANCH_WARNING =
   'pr:preflight: warning: could not read the current branch name; the event\'s head.ref is "HEAD". Pass --head <branch> to name it.';
 /** Token variables only dependency-gate receives; matched whatever their letter case. */
 const TOKEN_KEYS = new Set(['GH_TOKEN', 'GITHUB_TOKEN']);
+const MAX_LOCAL_ATTEST_BYTES = 65_536;
+const SAFE_LOCAL_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const TRAILER_LINE_RE = /^[A-Za-z0-9][A-Za-z0-9-]*:\s+\S/;
+const PATH_OR_EMAIL_RE = /(?:@|^[A-Za-z]:\\|^\/|^~\/|\\\\|\/(?:Users|home|var|tmp|etc|opt|private)\/)/;
+
+function stripControlAndBidi(value: string): string {
+  let out = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (
+      code <= 0x1f ||
+      code === 0x7f ||
+      (code >= 0x200b && code <= 0x200f) ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2060 && code <= 0x2069) ||
+      code === 0xfeff
+    ) {
+      continue;
+    }
+    out += value[i];
+  }
+  return out;
+}
+
+function sanitizeLocalDiag(value: string): string {
+  const cleaned = stripControlAndBidi(value).trim();
+  if (PATH_OR_EMAIL_RE.test(value) || PATH_OR_EMAIL_RE.test(cleaned)) return '[redacted per REQ-HRN-024]';
+  return cleaned.length > 80 ? `${cleaned.slice(0, 80)}...` : cleaned;
+}
+
+function usableLocalModel(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return trimmed === '' || trimmed.toLowerCase() === 'auto' ? undefined : trimmed;
+}
+
+function parseAttestationMap(val: string): Map<string, string> {
+  const pairs = new Map<string, string>();
+  for (const seg of val.split(';')) {
+    const eq = seg.indexOf('=');
+    if (eq === -1) continue;
+    const k = seg.slice(0, eq).trim();
+    const v = seg.slice(eq + 1).trim();
+    if (k !== '' && v !== '') pairs.set(k, v);
+  }
+  return pairs;
+}
+
+/**
+ * Local-only REQ-DLV-009 cross-check outside PREFLIGHT_JOBS (`[local-attestation]`):
+ * compares each commit's `Agent-Attestation` `model=` against the local session file
+ * `<git-common-dir>/agent-attestation/<id>.json` when present and usable.
+ */
+function checkLocalAttestation(root: string, baseSha: string, headSha: string, ignoreMismatch: boolean): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const env = gitEnv();
+
+  const commonDirRes = spawnSync('git', ['-C', root, 'rev-parse', '--git-common-dir'], { encoding: 'utf8', env });
+  if (commonDirRes.error !== undefined || commonDirRes.status !== 0) return { errors, warnings };
+  const rawCommonDir = (commonDirRes.stdout ?? '').trim();
+  if (rawCommonDir === '') return { errors, warnings };
+  const attestDir = path.resolve(root, rawCommonDir, 'agent-attestation');
+
+  const logRes = spawnSync('git', ['-C', root, 'log', '--format=%H%x1f%B%x1e', `${baseSha}..${headSha}`], {
+    encoding: 'utf8',
+    env,
+    maxBuffer: 1 << 24,
+  });
+  if (logRes.error !== undefined || logRes.status !== 0) return { errors, warnings };
+
+  for (const record of (logRes.stdout ?? '').split('\x1e')) {
+    const sep = record.indexOf('\x1f');
+    if (sep === -1) continue;
+    const sha = record.slice(0, sep).trim();
+    const shortSha = sha.slice(0, 12);
+    const rawMsg = record
+      .slice(sep + 1)
+      .replace(/\r\n/g, '\n')
+      .trim();
+    const paras = rawMsg.split(/\n[ \t]*\n/).filter(Boolean);
+    if (paras.length < 2) continue;
+    const lastLines = (paras[paras.length - 1] ?? '')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lastLines.length === 0 || !lastLines.every((l) => TRAILER_LINE_RE.test(l))) continue;
+
+    const sessionIds: string[] = [];
+    const attestations: Map<string, string>[] = [];
+    for (const line of lastLines) {
+      const idx = line.indexOf(':');
+      const key = line.slice(0, idx).trim().toLowerCase();
+      const val = line.slice(idx + 1).trim();
+      if (key === 'agent-session' && val !== '') sessionIds.push(val);
+      if (key === 'agent-attestation' && val !== '') attestations.push(parseAttestationMap(val));
+    }
+
+    for (const pairs of attestations) {
+      const trailerModel = pairs.get('model');
+      if (trailerModel === undefined || trailerModel === '') continue;
+      const role = pairs.get('role');
+      const agentId = pairs.get('agent');
+      const candidateIds = role === 'subagent' && agentId !== undefined && agentId !== '' ? [agentId] : sessionIds;
+
+      let invalidId = false;
+      for (const id of candidateIds) {
+        if (!SAFE_LOCAL_ID_RE.test(id) || id.includes('..')) {
+          errors.push(
+            `[local-attestation] commit ${shortSha}: REQ-DLV-009 invalid local attestation ID ${sanitizeLocalDiag(id)}; refusing to read local session file. Amend the commit with a valid single-segment ID and re-run npm run pr:preflight.`,
+          );
+          invalidId = true;
+          break;
+        }
+      }
+      if (invalidId) continue;
+
+      for (const id of candidateIds) {
+        const target = path.resolve(attestDir, `${id}.json`);
+        const rel = path.relative(attestDir, target);
+        if (rel.startsWith('..') || path.isAbsolute(rel) || rel !== `${id}.json`) {
+          errors.push(
+            `[local-attestation] commit ${shortSha}: REQ-DLV-009 path containment failed for ID ${sanitizeLocalDiag(id)}; refusing to read local session file.`,
+          );
+          break;
+        }
+
+        let st: fs.Stats;
+        try {
+          st = fs.lstatSync(target);
+        } catch (err) {
+          if ((err as { code?: unknown }).code === 'ENOENT') continue;
+          errors.push(
+            `[local-attestation] commit ${shortSha}: REQ-DLV-009 cannot stat <git-common-dir>/agent-attestation/${id}.json; check permissions and re-run npm run pr:preflight.`,
+          );
+          break;
+        }
+
+        if (st.isSymbolicLink() || !st.isFile()) {
+          errors.push(
+            `[local-attestation] commit ${shortSha}: REQ-DLV-009 refusing to read symlink or non-regular file <git-common-dir>/agent-attestation/${id}.json. Replace with a regular session file and re-run npm run pr:preflight.`,
+          );
+          break;
+        }
+        if (st.size > MAX_LOCAL_ATTEST_BYTES) {
+          errors.push(
+            `[local-attestation] commit ${shortSha}: REQ-DLV-009 refusing to read oversized (>64 KiB) file <git-common-dir>/agent-attestation/${id}.json. Start a fresh session or remove the oversized file and re-run npm run pr:preflight.`,
+          );
+          break;
+        }
+
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(fs.readFileSync(target, 'utf8'));
+        } catch {
+          warnings.push(
+            `[local-attestation] warning: commit ${shortSha} skipping <git-common-dir>/agent-attestation/${id}.json (malformed JSON). Remove or repair the file or start a fresh session, then re-run npm run pr:preflight (REQ-DLV-009, REQ-HRN-071).`,
+          );
+          continue;
+        }
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+          warnings.push(
+            `[local-attestation] warning: commit ${shortSha} skipping <git-common-dir>/agent-attestation/${id}.json (non-object JSON value). Remove or repair the file or start a fresh session, then re-run npm run pr:preflight (REQ-DLV-009, REQ-HRN-071).`,
+          );
+          continue;
+        }
+        const obj = parsed as Record<string, unknown>;
+        const localModel = usableLocalModel(obj.modelName) ?? usableLocalModel(obj.model);
+        if (localModel === undefined) continue;
+
+        if (trailerModel.toLowerCase() !== localModel.toLowerCase()) {
+          const safeTrailer = sanitizeLocalDiag(trailerModel);
+          const safeLocal = sanitizeLocalDiag(localModel);
+          const literalFile = `<git-common-dir>/agent-attestation/${id}.json`;
+          if (ignoreMismatch) {
+            warnings.push(
+              `[local-attestation] warning: commit ${shortSha} Agent-Attestation model=${safeTrailer} differs from ${literalFile} model=${safeLocal} (suppressed by --ignore-local-model-mismatch).`,
+            );
+          } else {
+            errors.push(
+              `[local-attestation] commit ${shortSha}: REQ-DLV-009 Agent-Attestation model=${safeTrailer} differs from ${literalFile} model=${safeLocal}. Amend inaccurate commits via commit-msg or npm run attest -- agy-trailers, or verify a legitimate mid-session model switch against the session transcript and re-run with --ignore-local-model-mismatch.`,
+            );
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  return { errors, warnings };
+}
 
 /** The env without GIT_* variables (any letter case), so git and every job resolve refs in the given root, never in an outer repository (D65ce-043). */
 function withoutGitVars(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
@@ -296,6 +497,13 @@ export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}
       }
     }
 
+    const localAttest = checkLocalAttestation(options.root, baseSha, headSha, options.ignoreLocalModelMismatch === true);
+    errLines.push(...localAttest.warnings);
+    if (localAttest.errors.length > 0) {
+      failed.push('local-attestation');
+      errLines.push(...localAttest.errors);
+    }
+
     if (failed.length > 0) {
       errLines.push(`pr:preflight: ${failed.length} job(s) failed: ${failed.join(', ')}. Fix the PR body, title or branch and re-run npm run pr:preflight.`);
       return { code: 1, stdout: '', stderr: lines(errLines) };
@@ -404,6 +612,7 @@ export function main(argv: string[], deps: PreflightDeps = {}): number {
     head: { type: 'string' },
     range: { type: 'string' },
     network: { type: 'boolean' },
+    'ignore-local-model-mismatch': { type: 'boolean' },
     root: { type: 'string' },
     'check-parity': { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
@@ -453,7 +662,14 @@ export function main(argv: string[], deps: PreflightDeps = {}): number {
   const bodyPath = path.resolve(bodyFile);
   if (!fs.existsSync(bodyPath)) return usageError(`body file does not exist: ${bodyPath}`);
 
-  const preflight: PreflightOptions = { root, bodyFile: bodyPath, title: values.title, base, network: values.network === true };
+  const preflight: PreflightOptions = {
+    root,
+    bodyFile: bodyPath,
+    title: values.title,
+    base,
+    network: values.network === true,
+    ignoreLocalModelMismatch: values['ignore-local-model-mismatch'] === true,
+  };
   if (values.head !== undefined) preflight.head = values.head;
   if (values.range !== undefined) preflight.range = values.range;
   const result = runPreflight(preflight, deps);

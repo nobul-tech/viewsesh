@@ -9,6 +9,11 @@ pre-commit:
     - name: secret-scan
       run: npm run secret-scan
 
+commit-msg:
+  jobs:
+    - name: attest
+      run: npm run attest -- commit-msg "{1}"
+
 pre-push:
   jobs:
     - name: check

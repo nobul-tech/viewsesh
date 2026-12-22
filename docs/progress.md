@@ -301,6 +301,18 @@ RFC-0000 governance (`a7056f20`), `M8326-019` lean heavyweight RFCs
     [#343](https://github.com/nobul-tech/viewsesh/issues/343) (Proposed
     RFC-0022 acceptance) await explicit commander approval.
 
+### Session 8326 attestation provenance correction
+
+Per [RFC-0007](../rfcs/0007-agent-attestation.md#failure-recovery), `main`
+history remains intact for pull requests `#396` through `#416` in session
+`efcf58c7-372e-408d-b587-2b2a7adc8326`. Earlier commits carried stale model
+slugs copied from prior commit logs before the `commit-msg` hook and
+`pr:preflight` local model cross-check were accelerated under
+[#161](https://github.com/nobul-tech/viewsesh/issues/161). Verified runtime
+provenance on `antigravity-app/2.42.0`: pull requests `#396` through `#413`
+ran on `gemini-4-neon-medium`, and pull requests `#414` through `#416` ran on
+`gemini-4-neon-xhigh`.
+
 ## 2026-12-19: session 01a28ba7 (Codex, 560b)
 
 Phases 1–3 merged. See the

@@ -34,6 +34,40 @@ None
 Unit tests pass locally via node --test.
 `;
 
+const FULL_VALID_BODY = `## Summary
+
+Implements the PR metadata gate checks for RFC-0015.
+
+Depends on: none
+Agent-Session: ${SESSION_A}
+
+## Requirements
+
+- RFC-0015 REQ-PRC-001..004
+
+## Tests
+
+- node --test tools/ci/test/pr-metadata.test.ts
+
+## Test changes
+
+None
+
+## Review after
+
+None
+
+## Evidence
+
+Unit tests pass locally via node --test.
+
+## AI assistance
+
+Harness: agy/1.5.28
+Model: gemini-4
+Scope: Implements the PR metadata gate checks for RFC-0015.
+`;
+
 function runMeta(args: string[], extraEnv: Record<string, string> = {}): SpawnSyncReturns<string> {
   const env = cleanEnv();
   delete env.GITHUB_EVENT_PATH;
@@ -95,9 +129,9 @@ test('REQ-BLD-052 --title-only validates Conventional Commits subjects and rejec
 
 test('REQ-PRC-001 accepts Depends on: none and comma-separated #N (state) entries including Markdown framing', (t) => {
   const cases = [
-    VALID_BODY,
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged), #58 (open), #61 (draft)'),
-    VALID_BODY.replace('Depends on: none', '- **Depends on:** #55 (merged)'),
+    FULL_VALID_BODY,
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged), #58 (open), #61 (draft)'),
+    FULL_VALID_BODY.replace('Depends on: none', '- **Depends on:** #55 (merged)'),
   ];
   for (const body of cases) {
     const bodyFile = writeTmp(t, 'body.md', body);
@@ -134,7 +168,7 @@ test('REQ-PRC-002 accepts valid opaque Agent-Session matching a commit trailer i
     { file: 'a.txt', message: agentCommitMsg('feat: first', SESSION_A) },
     { file: 'b.txt', message: agentCommitMsg('feat: second', SESSION_B) },
   ]);
-  const bodyFile = writeTmp(t, 'multi.md', VALID_BODY.replace(SESSION_A, SESSION_B));
+  const bodyFile = writeTmp(t, 'multi.md', FULL_VALID_BODY.replace(SESSION_A, SESSION_B));
   const r = runMeta(['--root', dir, '--range', range, '--base', 'main', '--title', 'feat(ci): ok', '--body-file', bodyFile, '--author', 'nobul-jose']);
   assert.equal(r.status, 0, combined(r));
 });
@@ -191,14 +225,14 @@ test('REQ-PRC-001 REQ-PRC-002 REQ-PRC-003 treats GitHub pull_request.body: null 
 
 test('REQ-PRC-002 exempts human-only PRs with zero Agent-Attestation commits from Agent-Session', (t) => {
   const { dir, range } = repoWithRange(t, [{ file: 'h.txt', message: 'feat: human change\n\nSigned-off-by: Dev <dev@example.org>' }]);
-  const bodyFile = writeTmp(t, 'human.md', VALID_BODY.replace(`Agent-Session: ${SESSION_A}\n`, ''));
+  const bodyFile = writeTmp(t, 'human.md', FULL_VALID_BODY.replace(`Agent-Session: ${SESSION_A}\n`, ''));
   const r = runMeta(['--root', dir, '--range', range, '--base', 'main', '--title', 'feat: human change', '--body-file', bodyFile, '--author', 'nobul-jose']);
   assert.equal(r.status, 0, combined(r));
 });
 
 test('REQ-PRC-003 validates Summary, Test changes, Review after, and Evidence sections', (t) => {
   const { dir, range } = repoWithRange(t, [{ file: 'a.txt', message: agentCommitMsg('feat: add gate', SESSION_A) }]);
-  const okBody = writeTmp(t, 'ok.md', VALID_BODY);
+  const okBody = writeTmp(t, 'ok.md', FULL_VALID_BODY);
   const ok = runMeta([
     '--root',
     dir,
@@ -299,13 +333,13 @@ test('REQ-PRC-004 CLI supports --help (exit 0) and rejects invalid or conflictin
 
 test('REQ-PRC-001 default mode accepts unified RFC-0007 REQ-HRN-104 Depends on: forms and rejects malformed values with v1.1 remediation', (t) => {
   const okCases = [
-    VALID_BODY,
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55'),
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged), #58 (open), #61 (draft)'),
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 #58'),
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged) #58 (open)'),
-    VALID_BODY.replace('Depends on: none', '- **Depends on:** #55 (merged)'),
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (closed)'),
+    FULL_VALID_BODY,
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55'),
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged), #58 (open), #61 (draft)'),
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55 #58'),
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged) #58 (open)'),
+    FULL_VALID_BODY.replace('Depends on: none', '- **Depends on:** #55 (merged)'),
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55 (closed)'),
   ];
   for (const body of okCases) {
     const bodyFile = writeTmp(t, 'v11-deps-ok.md', body);
@@ -341,7 +375,7 @@ test('REQ-PRC-001 default mode accepts unified RFC-0007 REQ-HRN-104 Depends on: 
 test('REQ-PRC-002 default mode accepts UUID and >=16-char opaque Agent-Session tokens with optional parenthetical mission notes in single and multi-session PRs', (t) => {
   const opaqueId = 'opaque-session-id-16ch';
   const single = repoWithRange(t, [{ file: 'a.txt', message: agentCommitMsg('feat: single', SESSION_A) }]);
-  const singleBody = writeTmp(t, 'v11-sess-single.md', VALID_BODY.replace(SESSION_A, `${SESSION_A} (mission 40ff-11-rfc7-8-merge)`));
+  const singleBody = writeTmp(t, 'v11-sess-single.md', FULL_VALID_BODY.replace(SESSION_A, `${SESSION_A} (mission 40ff-11-rfc7-8-merge)`));
   const singleRes = runMeta([
     '--root',
     single.dir,
@@ -360,7 +394,7 @@ test('REQ-PRC-002 default mode accepts UUID and >=16-char opaque Agent-Session t
 
   const opaque = repoWithRange(t, [{ file: 'o.txt', message: agentCommitMsg('feat: opaque', opaqueId) }]);
   for (const line of [`Agent-Session: ${opaqueId}`, `* **Agent-Session:** ${opaqueId} (mission subagent-run)`]) {
-    const bodyFile = writeTmp(t, 'v11-sess-opaque.md', VALID_BODY.replace(`Agent-Session: ${SESSION_A}`, line));
+    const bodyFile = writeTmp(t, 'v11-sess-opaque.md', FULL_VALID_BODY.replace(`Agent-Session: ${SESSION_A}`, line));
     const r = runMeta([
       '--root',
       opaque.dir,
@@ -382,7 +416,7 @@ test('REQ-PRC-002 default mode accepts UUID and >=16-char opaque Agent-Session t
     { file: 'a.txt', message: agentCommitMsg('feat: first', SESSION_A) },
     { file: 'b.txt', message: agentCommitMsg('feat: second', SESSION_B) },
   ]);
-  const multiBody = writeTmp(t, 'v11-sess-multi.md', VALID_BODY.replace(SESSION_A, `${SESSION_B} (mission 40ff-11-rfc7-8-merge)`));
+  const multiBody = writeTmp(t, 'v11-sess-multi.md', FULL_VALID_BODY.replace(SESSION_A, `${SESSION_B} (mission 40ff-11-rfc7-8-merge)`));
   const multiRes = runMeta([
     '--root',
     multi.dir,
@@ -456,4 +490,237 @@ test('REQ-HRN-104 --provenance-only rejects empty or whitespace-only parenthetic
     assert.match(out, /REQ-HRN-104/);
     assert.match(out, /Action:/);
   }
+});
+
+// REQ-DLV-008 & REQ-DLV-009: ## Requirements, ## Tests, ## AI assistance, and commit-trailer cross-check (RFC-0016 v1.6, D8326-018).
+
+function bodyWithDlv008(overrides: { requirements?: string; tests?: string; ai?: string; session?: string } = {}): string {
+  const sessionLine = overrides.session === '' ? '' : `Agent-Session: ${overrides.session ?? SESSION_A}\n`;
+  return [
+    '## Summary',
+    '',
+    'Implements synthetic REQ-DLV-008 and REQ-DLV-009 checks.',
+    '',
+    'Depends on: none',
+    sessionLine.trimEnd(),
+    '',
+    '## Requirements',
+    '',
+    overrides.requirements ?? '- RFC-0016 REQ-DLV-008, REQ-DLV-009',
+    '',
+    '## Tests',
+    '',
+    overrides.tests ?? '- node --test tools/ci/test/pr-metadata.test.ts',
+    '',
+    '## Test changes',
+    '',
+    'None',
+    '',
+    '## Review after',
+    '',
+    'None',
+    '',
+    '## Evidence',
+    '',
+    'Local tests pass.',
+    '',
+    '## AI assistance',
+    '',
+    overrides.ai ?? 'Harness: antigravity-app/2.42.0\nModel: synthetic-model-medium\nScope: Implemented metadata cross-checks.',
+    '',
+  ].join('\n');
+}
+
+function syntheticAgentCommit(subject: string, sessionId: string, harness = 'antigravity-app/2.42.0', model = 'synthetic-model-medium'): string {
+  const baseHarness = harness.split('/')[0];
+  return `${subject}\n\nAssisted-by: ${baseHarness}:${model}\nAgent-Session: ${sessionId}\nAgent-Attestation: v=1; harness=${harness}; model=${model}; env=local; os=darwin-arm64; role=session`;
+}
+
+test('REQ-DLV-008 ci:pr-metadata requires non-placeholder Requirements, Tests, and structured AI assistance on non-bot agent PRs, allows None on human PRs, and exempts bots', (t) => {
+  const agentRepo = repoWithRange(t, [{ file: 'a.txt', message: syntheticAgentCommit('feat: agent work', SESSION_A) }]);
+
+  // Valid agent PR passes
+  const okFile = writeTmp(t, 'dlv008-ok.md', bodyWithDlv008());
+  const ok = runMeta([
+    '--root',
+    agentRepo.dir,
+    '--range',
+    agentRepo.range,
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): valid dlv008',
+    '--body-file',
+    okFile,
+    '--author',
+    'nobul-jose',
+    '--bot-authors',
+    BOT_AUTHORS,
+  ]);
+  assert.equal(ok.status, 0, combined(ok));
+
+  // Missing or placeholder Requirements / Tests / AI assistance (including None on agent PR) fails exit 1
+  const badBodies: [string, string, RegExp][] = [
+    ['placeholder Requirements', bodyWithDlv008({ requirements: 'TBD' }), /Requirements/i],
+    ['placeholder Tests', bodyWithDlv008({ tests: '- None' }), /Tests/i],
+    ['None AI assistance on agent PR', bodyWithDlv008({ ai: 'None' }), /AI assistance/i],
+    ['missing Model in AI assistance', bodyWithDlv008({ ai: 'Harness: antigravity-app/2.42.0\nScope: Added checks.' }), /AI assistance|Model/i],
+    ['missing Requirements heading', VALID_BODY, /Requirements/i],
+  ];
+  for (const [label, text, expectedRe] of badBodies) {
+    const f = writeTmp(t, 'dlv008-bad.md', text);
+    const r = runMeta([
+      '--root',
+      agentRepo.dir,
+      '--range',
+      agentRepo.range,
+      '--base',
+      'main',
+      '--title',
+      'feat(ci): bad dlv008',
+      '--body-file',
+      f,
+      '--author',
+      'nobul-jose',
+      '--bot-authors',
+      BOT_AUTHORS,
+    ]);
+    assert.equal(r.status, 1, `${label}: ${combined(r)}`);
+    assert.match(combined(r), /REQ-DLV-008/, `${label}: ${combined(r)}`);
+    assert.match(combined(r), expectedRe, `${label}: ${combined(r)}`);
+  }
+
+  // Human PR with zero Agent-Attestation commits passes with ## AI assistance: None
+  const humanRepo = repoWithRange(t, [{ file: 'h.txt', message: 'fix: human commit\n\nSigned-off-by: Pat Doe <pat.doe@example.com>' }]);
+  const humanFile = writeTmp(t, 'dlv008-human.md', bodyWithDlv008({ session: '', ai: 'None' }));
+  const humanRes = runMeta([
+    '--root',
+    humanRepo.dir,
+    '--range',
+    humanRepo.range,
+    '--base',
+    'main',
+    '--title',
+    'fix: human pr',
+    '--body-file',
+    humanFile,
+    '--author',
+    'nobul-jose',
+    '--bot-authors',
+    BOT_AUTHORS,
+  ]);
+  assert.equal(humanRes.status, 0, combined(humanRes));
+
+  // Allow-listed bot PR remains exempt
+  const botEvent = writeTmp(
+    t,
+    'dlv008-bot.json',
+    JSON.stringify({
+      pull_request: {
+        base: { ref: 'main' },
+        title: 'chore(deps): bump synthetic',
+        body: 'Bot bump without sections.',
+        user: { login: 'dependabot[bot]' },
+      },
+    }),
+  );
+  const botRes = runMeta(['--event', botEvent, '--bot-authors', BOT_AUTHORS]);
+  assert.equal(botRes.status, 0, combined(botRes));
+});
+
+test('REQ-DLV-009 ci:pr-metadata cross-checks AI assistance Harness and Model against commit trailers when --range is given and skips when --range is omitted', (t) => {
+  const { dir, range } = repoWithRange(t, [
+    { file: 'a.txt', message: syntheticAgentCommit('feat: first', SESSION_A, 'antigravity-app/2.42.0', 'synthetic-model-medium') },
+    { file: 'b.txt', message: syntheticAgentCommit('feat: second', SESSION_B, 'codex/0.119.0', 'synthetic-model-high') },
+  ]);
+
+  // Exact + base-name prefix harness match and lowercase model set equality pass
+  const matchFile = writeTmp(
+    t,
+    'dlv009-match.md',
+    bodyWithDlv008({
+      ai: [
+        '- **Harness:** `antigravity-app`, `codex/0.119.0`',
+        '- **Model:** `SYNTHETIC-MODEL-HIGH`, `synthetic-model-medium`',
+        '- **Scope:** Cross-checked two commits.',
+      ].join('\n'),
+    }),
+  );
+  const matchRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    range,
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): matching trailers',
+    '--body-file',
+    matchFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(matchRes.status, 0, combined(matchRes));
+
+  // Divergent Model fails exit 1 naming Model, wrong value, and actual trailer value
+  const wrongModelFile = writeTmp(
+    t,
+    'dlv009-wrong-model.md',
+    bodyWithDlv008({
+      ai: 'Harness: antigravity-app/2.42.0, codex/0.119.0\nModel: synthetic-wrong-model\nScope: Cross-checked two commits.',
+    }),
+  );
+  const wrongModelRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    range,
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): mismatched model',
+    '--body-file',
+    wrongModelFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(wrongModelRes.status, 1, combined(wrongModelRes));
+  const wrongModelOut = combined(wrongModelRes);
+  assert.match(wrongModelOut, /REQ-DLV-009/);
+  assert.match(wrongModelOut, /Model:/);
+  assert.match(wrongModelOut, /synthetic-wrong-model/);
+  assert.match(wrongModelOut, /synthetic-model-medium/);
+
+  // Divergent Harness fails exit 1 naming Harness, wrong value, and actual trailer value
+  const wrongHarnessFile = writeTmp(
+    t,
+    'dlv009-wrong-harness.md',
+    bodyWithDlv008({
+      ai: 'Harness: claude-code\nModel: synthetic-model-medium, synthetic-model-high\nScope: Cross-checked two commits.',
+    }),
+  );
+  const wrongHarnessRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    range,
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): mismatched harness',
+    '--body-file',
+    wrongHarnessFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(wrongHarnessRes.status, 1, combined(wrongHarnessRes));
+  const wrongHarnessOut = combined(wrongHarnessRes);
+  assert.match(wrongHarnessOut, /REQ-DLV-009/);
+  assert.match(wrongHarnessOut, /Harness:/);
+  assert.match(wrongHarnessOut, /claude-code/);
+  assert.match(wrongHarnessOut, /antigravity-app/);
+
+  // Omitting --range skips commit-trailer cross-check cleanly
+  const noRangeRes = runMeta(['--base', 'main', '--title', 'feat(ci): no range', '--body-file', wrongModelFile, '--author', 'nobul-jose']);
+  assert.equal(noRangeRes.status, 0, combined(noRangeRes));
 });

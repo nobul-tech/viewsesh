@@ -7,6 +7,7 @@ import { SEMVER, abs, isObject, readManifest } from './repo.ts';
 import type { CheckResult, Finding } from './types.ts';
 
 const REQ_HRN_017 = 'REQ-HRN-017';
+const REQ_HRN_106 = 'REQ-HRN-106';
 const REQ_SEC_154 = 'REQ-SEC-154';
 const LEFTHOOK_YML = 'lefthook.yml';
 const PKG = 'package.json';
@@ -96,12 +97,21 @@ function checkConfig(root: string, findings: Finding[], checked: string[]): void
     return;
   }
   const preCommit = collectRuns(value['pre-commit']);
+  const commitMsg = collectRuns(value['commit-msg']);
   const prePush = collectRuns(value['pre-push']);
   if (!hasCommand(preCommit, 'npm run guard -- --staged')) {
     report(findings, REQ_HRN_017, LEFTHOOK_YML, `${LEFTHOOK_YML}: pre-commit lacks npm run guard -- --staged; add a pre-commit corpus-guard job`);
   }
   if (!hasCommand(preCommit, 'npm run secret-scan')) {
     report(findings, REQ_SEC_154, LEFTHOOK_YML, `${LEFTHOOK_YML}: pre-commit lacks npm run secret-scan; add a pre-commit secret-scan job`);
+  }
+  if (!hasCommand(commitMsg, 'npm run attest -- commit-msg "{1}"')) {
+    report(
+      findings,
+      REQ_HRN_106,
+      LEFTHOOK_YML,
+      `${LEFTHOOK_YML}: commit-msg lacks npm run attest -- commit-msg "{1}"; add a commit-msg attest job running npm run attest -- commit-msg "{1}" (D40ff-008)`,
+    );
   }
   if (!hasCommand(prePush, 'npm run check')) {
     report(findings, REQ_HRN_017, LEFTHOOK_YML, `${LEFTHOOK_YML}: pre-push lacks npm run check; add a pre-push check job`);

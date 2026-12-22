@@ -4,7 +4,16 @@
 // Pure: no I/O; cli.ts reads the commit with git and, when `needsLogin` or
 // `needsMergeAppPr` says so, queries GitHub with gh.
 
-import { hasBodyParagraphs, hasKey, parseAllTrailerBlocks, trailerFacts, validateAgentAttestation, validateAssistedBy } from './trailers.ts';
+import {
+  hasBodyParagraphs,
+  hasKey,
+  parseAllTrailerBlocks,
+  parseTrailerBlockParagraphs,
+  trailerFacts,
+  validateAgentAttestation,
+  validateAssistedBy,
+  validateSubagentDistinctness,
+} from './trailers.ts';
 
 export type CommitFacts = {
   authorEmail: string;
@@ -102,7 +111,8 @@ export function checkCommit(commit: CommitFacts, opts: CheckOptions): CheckResul
   const author = commit.authorEmail.toLowerCase();
   const agent = opts.agentEmail.toLowerCase();
   const bots = new Set(opts.bots.map((b) => b.toLowerCase()));
-  const trailers = parseAllTrailerBlocks(commit.message);
+  const paragraphs = parseTrailerBlockParagraphs(commit.message);
+  const trailers = paragraphs.flat();
   const facts = trailerFacts(trailers);
   const byLogin = opts.authorLogin !== undefined && commit.resolvedLogin !== undefined && commit.resolvedLogin.toLowerCase() === opts.authorLogin.toLowerCase();
   const byMergeAppPr =
@@ -144,6 +154,9 @@ export function checkCommit(commit: CommitFacts, opts: CheckOptions): CheckResul
         findings.push(`REQ-HRN-018: malformed Assisted-by trailer (${err}); expected "<harness>:<model>"`);
       }
     }
+  }
+  for (const paragraph of paragraphs) {
+    findings.push(...validateSubagentDistinctness(paragraph, true));
   }
   return { ok: findings.length === 0, findings };
 }

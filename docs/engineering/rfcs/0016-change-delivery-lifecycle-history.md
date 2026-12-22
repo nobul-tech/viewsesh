@@ -6,6 +6,12 @@
 
 ## Versions
 
+- v1.3 revision (2026-12-16, mission 2882-111-pr-title-contract)
+  distinguishes creation from edits under D2882-044. REQ-DLV-015
+  adds edit pre-flight to the proposal. The hook, repair steps and tests
+  follow the same [title checks](../../../rfcs/0016-change-delivery-lifecycle.md#title-checks).
+  Implementation and evidence remain open in #314. Issue #236 retains v1.4
+  and acceptance.
 - v1.3 revision (2026-12-16, mission 2882-101-windows-and-delivery)
   records the workflow parity checks from missions 2882-97 and 2882-98.
   The proposal keeps v1.4 reserved for #236.

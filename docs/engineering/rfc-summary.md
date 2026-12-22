@@ -151,8 +151,8 @@ reports a page that was edited, dropped, repeated or reordered.
 
 ## RFC-0007: Agent provenance attestation
 
-Accepted (2026-12-09, D7141-078); v1.8; 46010c; Q:3; REQ-HRN-018 to 024, 100 to
-105; Out:0005,0008,0016,0023;
+Accepted (2026-12-09, D7141-078); v1.9; 60365c; Q:2; REQ-HRN-018 to 024, 100 to
+107; Out:0005,0008,0016,0023;
 In:0003,0004,0005,0008,0014,0015,0016,0020,0023,0033
 
 Record agent work with three Git trailers, `Assisted-by`, `Agent-Session` and
@@ -162,7 +162,6 @@ resulting commit on `main`.
 - Which values does each harness expose to hooks (model, effort, mode, session
   ID)?
 - Where does the standard live for repositories other than viewsesh?
-- How does the `commit-msg` hook tell an agent's commit from a person's?
 
 ## RFC-0008: Repository, build and release
 
@@ -369,9 +368,9 @@ provides background (D40ff-006).
 
 ## RFC-0016: Change delivery lifecycle
 
-Accepted (2026-12-19, D0ea4-001); v1.5; 75711c; Q:2; REQ-DLV-001 to 007, 010 to
-015, 020 to 023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 064, 070
-to 076, 080 to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023;
+Accepted (2026-12-19, D0ea4-001); v1.6; 89005c; Q:2; REQ-DLV-001 to 015, 020 to
+023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 064, 070 to 076, 080
+to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023;
 In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035,0038
 
 Follow a change from its branch through review, verified squash on `main` and

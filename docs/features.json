@@ -298,15 +298,16 @@
     },
     {
       "id": "F-HRN-007",
-      "title": "Agent provenance attestation trailers and DCO checks",
-      "requirements": ["REQ-HRN-018", "REQ-HRN-019", "REQ-HRN-020", "REQ-HRN-021", "REQ-HRN-022", "REQ-HRN-024"],
+      "title": "Agent provenance attestation trailers, commit-msg hook and DCO checks",
+      "requirements": ["REQ-HRN-018", "REQ-HRN-019", "REQ-HRN-020", "REQ-HRN-021", "REQ-HRN-022", "REQ-HRN-024", "REQ-HRN-106", "REQ-HRN-107"],
       "status": "failing",
       "tests": [
         "tools/agent-hooks/test/attest-agy.test.ts",
         "tools/agent-hooks/test/attest-check-commit.test.ts",
+        "tools/agent-hooks/test/attest-commit-msg.test.ts",
         "tools/agent-hooks/test/attest-squash.test.ts"
       ],
-      "note": "Tests inspect trailer formatting, validation and selected Antigravity values. The commit-msg hook and its property tests remain open under #161. PR commit checks need separate proof under #282."
+      "note": "Live commit-msg hook and agy-trailers (REQ-HRN-106, including real-git environment proof) plus canonical 8-harness and per-paragraph subagent distinctness checks (REQ-HRN-107) are implemented and passing (#161, D8326-018). Stays failing until REQ-HRN-019/REQ-HRN-024 property tests and #282 PR commit checks land."
     },
     {
       "id": "F-HRN-008",
@@ -346,7 +347,7 @@
       "requirements": ["REQ-HRN-103"],
       "status": "passing",
       "tests": ["tools/agent-hooks/test/attest-agy.test.ts"],
-      "note": "D65ce-068 keeps the Antigravity adapter passing. The tests check computed fields and the missing-field diagnostic. The live commit-msg failure case in REQ-HRN-103 still needs the hook and its test under #161 (v0.1)."
+      "note": "D65ce-068 keeps the Antigravity adapter passing. The tests check computed fields and the missing-field diagnostic. The live commit-msg failure case in REQ-HRN-103 still needs the hook and its test under #161 (v0.0, D8326-018)."
     },
     {
       "id": "F-HRN-012",
@@ -2759,6 +2760,19 @@
         "tools/ci/test/pr-body.test.ts",
         "tools/ci/test/pr-body-contract.test.ts",
         "tools/ci/test/pr-body-property.test.ts",
+        "tools/ci/test/pr-preflight.test.ts",
+        "tools/ci/test/integration/pr-preflight.test.ts"
+      ]
+    },
+    {
+      "id": "F-DLV-011",
+      "title": "Strict PR body Requirements, Tests, AI assistance and provenance cross-checks (RFC-0016)",
+      "requirements": ["REQ-DLV-008", "REQ-DLV-009"],
+      "status": "passing",
+      "note": "RFC-0016 v1.6 (D8326-018, #161): lint-enforced ## Requirements, ## Tests and structured ## AI assistance (REQ-DLV-008) plus commit-trailer and local session-file provenance cross-checks (REQ-DLV-009, with real disposable-repo environment proof) are implemented and passing.",
+      "tests": [
+        "tools/ci/test/pr-body.test.ts",
+        "tools/ci/test/pr-metadata.test.ts",
         "tools/ci/test/pr-preflight.test.ts",
         "tools/ci/test/integration/pr-preflight.test.ts"
       ]

@@ -11,6 +11,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { CANONICAL_HARNESS_SET, hasUnsafeTrailerChars } from './trailers.ts';
+
+const MAX_SESSION_FILE_BYTES = 65_536;
 
 export type AgySessionData = {
   modelName?: string;
@@ -39,11 +42,12 @@ export type AgyFields = {
   agent?: string;
   session?: string;
   self: string[];
+  warnings?: string[];
 };
 
 export type AgyTrailersResult =
-  | { ok: true; detected: true; fields: AgyFields; trailers: string[] }
-  | { ok: false; detected: true; fields: AgyFields; missing: string[]; error: string }
+  | { ok: true; detected: true; fields: AgyFields; trailers: string[]; warnings?: string[] }
+  | { ok: false; detected: true; fields: AgyFields; missing: string[]; error: string; warnings?: string[] }
   | { ok: true; detected: false };
 
 const SAFE_HARNESS_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._+-]*$/;
@@ -62,19 +66,23 @@ const REQUIRED_ENV_HINTS: Record<string, string> = {
   'Agent-Session': 'VIEWSESH_AGENT_SESSION',
 };
 
-/** Returns trimmed value when safe under REQ-HRN-024 (no path, email, whitespace, or trailer delimiter). */
+/** Returns trimmed value when safe under REQ-HRN-024 (no path, email, whitespace, control/bidi, or trailer delimiter). */
 function safeToken(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
+  if (hasUnsafeTrailerChars(raw)) return undefined;
   const trimmed = raw.trim();
   if (trimmed === '' || trimmed.includes('..') || !SAFE_TOKEN_RE.test(trimmed)) return undefined;
   return trimmed;
 }
 
-/** Returns trimmed `<name>/<version>` harness string when safe under REQ-HRN-024. */
+/** Returns trimmed canonical `<name>/<version>` harness string when safe under REQ-HRN-024 and REQ-HRN-107. */
 function safeHarness(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
+  if (hasUnsafeTrailerChars(raw)) return undefined;
   const trimmed = raw.trim();
   if (trimmed === '' || trimmed.includes('..') || !SAFE_HARNESS_RE.test(trimmed)) return undefined;
+  const baseName = trimmed.slice(0, trimmed.indexOf('/'));
+  if (!CANONICAL_HARNESS_SET.has(baseName)) return undefined;
   return trimmed;
 }
 
@@ -110,29 +118,100 @@ function parseSourceMetadata(raw: string | undefined): { conversationId?: string
   return { conversationId, rootConversationId };
 }
 
-/** Reads `<git-common-dir>/agent-attestation/<conversationId>.json` safely; accepts both `"model"` (written by `session-context`) and `"modelName"`. */
-function readSessionFile(gitCommonDir: string | undefined, conversationId: string | undefined, readFile: (filePath: string) => string): AgySessionData {
-  if (gitCommonDir === undefined || gitCommonDir === '' || conversationId === undefined) return {};
+function usableSessionModel(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return trimmed === '' || trimmed.toLowerCase() === 'auto' ? undefined : trimmed;
+}
+
+/** Reads `<git-common-dir>/agent-attestation/<conversationId>.json` safely (<= 64 KiB, regular non-symlink file); accepts `"modelName"` (preferred) and `"model"`, skipping `"auto"`, and returns sanitized warnings on rejected or malformed files (REQ-HRN-071, REQ-HRN-024). */
+function readSessionFile(
+  gitCommonDir: string | undefined,
+  conversationId: string | undefined,
+  customReadFile: ((filePath: string) => string) | undefined,
+): { data: AgySessionData; warnings: string[] } {
+  const warnings: string[] = [];
+  if (gitCommonDir === undefined || gitCommonDir === '' || conversationId === undefined) return { data: {}, warnings };
+  const target = sessionFilePath(gitCommonDir, conversationId);
+  const literalFile = `<git-common-dir>/agent-attestation/${conversationId}.json`;
+
   let raw: string;
-  try {
-    raw = readFile(sessionFilePath(gitCommonDir, conversationId));
-  } catch {
-    return {};
+  if (customReadFile !== undefined) {
+    try {
+      raw = customReadFile(target);
+    } catch (err) {
+      if ((err as { code?: unknown }).code !== 'ENOENT') {
+        warnings.push(
+          `attest(agy): warning: skipping ${literalFile} (unreadable session file). Remove the file, start a fresh session, or set VIEWSESH_AGENT_MODEL (REQ-HRN-071, D40ff-008).`,
+        );
+      }
+      return { data: {}, warnings };
+    }
+  } else {
+    let st: fs.Stats;
+    try {
+      st = fs.lstatSync(target);
+    } catch (err) {
+      if ((err as { code?: unknown }).code !== 'ENOENT') {
+        warnings.push(
+          `attest(agy): warning: skipping ${literalFile} (cannot stat session file). Check permissions, start a fresh session, or set VIEWSESH_AGENT_MODEL (REQ-HRN-071, D40ff-008).`,
+        );
+      }
+      return { data: {}, warnings };
+    }
+    if (st.isSymbolicLink() || !st.isFile()) {
+      warnings.push(
+        `attest(agy): warning: skipping ${literalFile} (symlink or non-regular file). Replace or remove the file, start a fresh session, or set VIEWSESH_AGENT_MODEL (REQ-HRN-071, D40ff-008).`,
+      );
+      return { data: {}, warnings };
+    }
+    if (st.size > MAX_SESSION_FILE_BYTES) {
+      warnings.push(
+        `attest(agy): warning: skipping ${literalFile} (oversized; exceeds 65,536 bytes). Remove the file, start a fresh session, or set VIEWSESH_AGENT_MODEL (REQ-HRN-071, D40ff-008).`,
+      );
+      return { data: {}, warnings };
+    }
+    try {
+      raw = fs.readFileSync(target, 'utf8');
+    } catch (err) {
+      if ((err as { code?: unknown }).code !== 'ENOENT') {
+        warnings.push(
+          `attest(agy): warning: skipping ${literalFile} (unreadable session file). Check permissions, start a fresh session, or set VIEWSESH_AGENT_MODEL (REQ-HRN-071, D40ff-008).`,
+        );
+      }
+      return { data: {}, warnings };
+    }
+  }
+
+  if (Buffer.byteLength(raw, 'utf8') > MAX_SESSION_FILE_BYTES) {
+    warnings.push(
+      `attest(agy): warning: skipping ${literalFile} (oversized; exceeds 65,536 bytes). Remove the file, start a fresh session, or set VIEWSESH_AGENT_MODEL (REQ-HRN-071, D40ff-008).`,
+    );
+    return { data: {}, warnings };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return {};
+    warnings.push(
+      `attest(agy): warning: skipping ${literalFile} (malformed JSON). Remove or repair the file, start a fresh session, or set VIEWSESH_AGENT_MODEL (REQ-HRN-071, D40ff-008).`,
+    );
+    return { data: {}, warnings };
   }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    warnings.push(
+      `attest(agy): warning: skipping ${literalFile} (non-object JSON value). Remove or repair the file, start a fresh session, or set VIEWSESH_AGENT_MODEL (REQ-HRN-071, D40ff-008).`,
+    );
+    return { data: {}, warnings };
+  }
   const obj = parsed as Record<string, unknown>;
-  const rawModelName = typeof obj.modelName === 'string' && obj.modelName.trim() !== '' ? obj.modelName.trim() : undefined;
-  const rawModel = typeof obj.model === 'string' && obj.model.trim() !== '' ? obj.model.trim() : undefined;
   return {
-    modelName: rawModelName ?? rawModel,
-    rootConversationId: safeToken(obj.rootConversationId),
-    conversationId: safeToken(obj.conversationId),
+    data: {
+      modelName: usableSessionModel(obj.modelName) ?? usableSessionModel(obj.model),
+      rootConversationId: safeToken(obj.rootConversationId),
+      conversationId: safeToken(obj.conversationId),
+    },
+    warnings,
   };
 }
 
@@ -161,7 +240,6 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
   const { env } = opts;
   if (!isAntigravityEnv(env)) return undefined;
 
-  const readFile = opts.readFile ?? ((p: string) => fs.readFileSync(p, 'utf8'));
   const selfSet = new Set<string>();
 
   // 1. Harness and version (`ANTIGRAVITY_LS_VERSION` -> `VIEWSESH_AGENT_HARNESS` fallback).
@@ -176,7 +254,7 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
 
   // 2. Conversation ID, SessionStart file, and subagent provenance.
   const conversationId = safeToken(env.ANTIGRAVITY_CONVERSATION_ID);
-  const sessionData = readSessionFile(opts.gitCommonDir, conversationId, readFile);
+  const { data: sessionData, warnings } = readSessionFile(opts.gitCommonDir, conversationId, opts.readFile);
   const metadataRaw = env.ANTIGRAVITY_SOURCE_METADATA;
   const metadata = parseSourceMetadata(metadataRaw);
 
@@ -187,7 +265,7 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
 
   if (conversationId !== undefined && metadata?.conversationId !== undefined && metadata.rootConversationId !== undefined) {
     roleFromHarness = true;
-    if (metadata.conversationId !== metadata.rootConversationId) {
+    if (metadata.conversationId.toLowerCase() !== metadata.rootConversationId.toLowerCase()) {
       role = 'subagent';
       agent = conversationId;
       session = metadata.rootConversationId;
@@ -199,7 +277,7 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
     (metadataRaw === undefined || metadataRaw.trim() === '') &&
     conversationId !== undefined &&
     sessionData.rootConversationId !== undefined &&
-    sessionData.rootConversationId !== conversationId
+    sessionData.rootConversationId.toLowerCase() !== conversationId.toLowerCase()
   ) {
     roleFromHarness = true;
     role = 'subagent';
@@ -277,7 +355,9 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
   const osValue = safeToken(opts.os) ?? `${process.platform}-${process.arch}`;
   const self = SELF_ORDER.filter((k) => selfSet.has(k));
 
-  return { harness, model, effort, mode, env: runEnv, os: osValue, role, agent, session, self };
+  return warnings.length > 0
+    ? { harness, model, effort, mode, env: runEnv, os: osValue, role, agent, session, self, warnings }
+    : { harness, model, effort, mode, env: runEnv, os: osValue, role, agent, session, self };
 }
 
 /**
@@ -298,7 +378,9 @@ export function formatAgyTrailers(opts: AgyAdapterOptions): AgyTrailersResult {
   if (missing.length > 0) {
     const vars = missing.map((f) => REQUIRED_ENV_HINTS[f]).join(', ');
     const error = `attest(agy): missing required attestation field(s): ${missing.join(', ')} (REQ-HRN-103). Set ${vars} in the environment, or start a fresh session so SessionStart writes <git-common-dir>/agent-attestation/<conversationId>.json, then retry the commit (D40ff-008).`;
-    return { ok: false, detected: true, fields, missing, error };
+    return fields.warnings !== undefined
+      ? { ok: false, detected: true, fields, missing, error, warnings: fields.warnings }
+      : { ok: false, detected: true, fields, missing, error };
   }
 
   const harness = fields.harness as string;
@@ -313,10 +395,8 @@ export function formatAgyTrailers(opts: AgyAdapterOptions): AgyTrailersResult {
   if (fields.agent !== undefined) parts.push(`agent=${fields.agent}`);
   if (fields.self.length > 0) parts.push(`self=${fields.self.join(',')}`);
 
-  return {
-    ok: true,
-    detected: true,
-    fields,
-    trailers: [`Assisted-by: ${harnessName}:${model}`, `Agent-Session: ${session}`, `Agent-Attestation: ${parts.join('; ')}`],
-  };
+  const trailers = [`Assisted-by: ${harnessName}:${model}`, `Agent-Session: ${session}`, `Agent-Attestation: ${parts.join('; ')}`];
+  return fields.warnings !== undefined
+    ? { ok: true, detected: true, fields, trailers, warnings: fields.warnings }
+    : { ok: true, detected: true, fields, trailers };
 }

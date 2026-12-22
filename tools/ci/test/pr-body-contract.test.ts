@@ -73,11 +73,17 @@ function withTestChanges(...variant: string[]): string {
     'Adds the contract test.',
     'Depends on: none',
     `Agent-Session: ${SESSION}`,
+    '## Requirements',
+    '- RFC-0016 REQ-DLV-010',
+    '## Tests',
+    '- npm run check',
     '## Review after',
     'None',
     ...variant,
     '## Evidence',
     'npm run check passes.',
+    '## AI assistance',
+    'None',
   );
 }
 
@@ -180,11 +186,14 @@ function templateText(replace: Record<string, string | null> = {}): string {
     '## Summary',
     'Depends on: none',
     'Agent-Session: <full session ID>',
+    '## Requirements',
+    '## Tests',
     '## Test changes',
     '## Review after',
     '## Evidence',
     '## Doc review',
     '## Compliance review',
+    '## AI assistance',
     'Soft size limits: 1500 changed lines, 800 for Tier-3 paths.',
   ];
   return body(
@@ -351,12 +360,18 @@ test('REQ-DLV-011 pr-metadata sectionFindings names the near match of the Review
     '## Summary',
     'Moves the update checks.',
     'Depends on: none',
+    '## Requirements',
+    '- RFC-0016 REQ-DLV-011',
+    '## Tests',
+    '- npm run check',
     '## Test changes',
     'None',
     '## Review after (old -> new)',
     '- rfcs/0010-updates.md v1.4 -> v1.5',
     '## Evidence',
     'npm run check passes.',
+    '## AI assistance',
+    'None',
   );
   assert.deepEqual(sectionFindings(pr140), [
     {
@@ -433,12 +448,18 @@ test('REQ-DLV-011 pr-metadata sectionFindings names a bold line and a misspelt h
       '## Summary',
       'Adds the parser.',
       'Depends on: none',
+      '## Requirements',
+      '- RFC-0016 REQ-DLV-011',
+      '## Tests',
+      '- npm run check',
       '## Test changes',
       'None',
       '## Review after',
       'None',
       line,
       '- `npm run check`: pass',
+      '## AI assistance',
+      'None',
     );
     assert.deepEqual(sectionFindings(text), evidence(line), `near match ${line}`);
   }
@@ -463,6 +484,10 @@ const VALID_BODY = body(
   'Adds the contract test.',
   'Depends on: none',
   `Agent-Session: ${SESSION}`,
+  '## Requirements',
+  '- RFC-0016 REQ-DLV-012',
+  '## Tests',
+  '- npm run check',
   '## Test changes',
   'None',
   '## Review after',
@@ -473,6 +498,10 @@ const VALID_BODY = body(
   '- docs/guide.md: pass',
   '## Compliance review',
   'None',
+  '## AI assistance',
+  'Harness: agy/1.5.28',
+  'Model: gemini-4',
+  'Scope: Contract test for body-file flag spellings.',
 );
 
 function runScript(file: string, args: readonly string[]): Run {

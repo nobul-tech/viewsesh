@@ -14,13 +14,15 @@ Agent-Session: <!-- Full session ID matching commit trailers (D40ff-003). -->
 
 ## Requirements
 
-<!-- The REQ-<AREA>-<NNN> IDs this proves, and the RFC or issue. -->
+<!-- The REQ-<AREA>-<NNN> IDs this proves, and the RFC or issue. For docs-only
+or chore PRs, cite the governing issue, decision or scope. -->
 
 ## Tests
 
 <!-- The commit with the failing test, then the commit that makes it pass.
-When an existing test contradicts its RFC, leave it unchanged, write
-BLOCKED: <test> contradicts <REQ id>, and stop. -->
+For docs-only or chore PRs, cite the verification commands run (for example
+npm run check and npm run lint:md). When an existing test contradicts its RFC,
+leave it unchanged, write BLOCKED: <test> contradicts <REQ id>, and stop. -->
 
 ## Test changes
 
@@ -74,8 +76,15 @@ BLOCKING: none, EVIDENCE). Purely mechanical edits to an existing RFC (zero
 
 ## AI assistance
 
-<!-- The tool and how much of the change it wrote. Or "None". An outside
-contributor's AI-assisted PR also links the issue a maintainer accepted. -->
+<!-- Required on non-bot PRs (RFC-0016 REQ-DLV-008, REQ-DLV-009). On PRs with
+any Agent-Attestation commit trailer, provide structured Harness, Model and
+Scope lines matching the commit trailers ("None" is rejected):
+- Harness: <harness-name[/version]>
+- Model: <model-id>
+- Scope: <what the agent wrote and verified>
+Human PRs with zero Agent-Attestation commit trailers may write "None". An
+outside contributor's AI-assisted PR also links the issue a maintainer
+accepted. -->
 
 ## Checklist
 
