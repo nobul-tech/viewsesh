@@ -7,7 +7,7 @@ rfcs:
   - "rfcs/0000-rfc-process.md"
   - "rfcs/0008-repository-build-release.md#Traceability"
   - "rfcs/0005-agent-harness.md#RFC summary"
-decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D2432-002", "D8326-003", "D8326-004", "D8326-005"]
+decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D2432-002", "D8326-003", "D8326-004", "D8326-005", "D8326-016"]
 principles: ["P12", "P17", "P19", "P20"]
 read-first:
   - "rfcs/0000-rfc-process.md"
@@ -35,8 +35,8 @@ invariants:
     rule: "Keep exact EARS wording in requirement rows and write all other new RFC prose in plain, positive phrasing (D7141-125)."
     check: review
   - id: RFC-7
-    rule: "Limit design review of any RFC to at most two rounds before acceptance or escalation (D7141-086)."
-    check: unenforced
+    rule: "Run independent rfc-reviewer passes until zero Objections, zero Corrections and zero unresolved feedback remain, recording the CI-checked RFC review block in the pull request body (D8326-016)."
+    check: REQ-GOV-020
   - id: RFC-8
     rule: "Tag each requirement [example] or [property], and add [environment] beside that tag when its subject runs outside the test process (RFC-0000, Proof tags)."
     check: review
@@ -77,8 +77,11 @@ RFCs lean within the `REQ-HRN-254` budgets (`600,000` for `rfc-writer`,
 - `RFC-6` (`review`): Keep precise EARS clauses in requirement tables and write
   surrounding prose in plain, positive language with explicit failure actions
   (`D40ff-008`).
-- `RFC-7` (`unenforced`): Complete design review in at most two rounds before
-  acceptance or escalation.
+- `RFC-7` (`REQ-GOV-020`): Run independent `rfc-reviewer` passes (`REQ-GOV-016`
+  to `020`, `D8326-016`) on new RFCs, `Status:` promotions and substantive
+  amendments until zero Objections, zero Corrections and zero unresolved
+  feedback remain, escalating persistent deadlocks via `## Unresolved
+  questions` and recording the passing `## RFC review` block in the PR body.
 - `RFC-8` (`review`): Tag each requirement `[example]` or `[property]`,
   adding `[environment]` beside that tag when its subject runs outside the
   test process (`D65ce-039`,

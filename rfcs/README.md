@@ -72,7 +72,7 @@ no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 
 | Range | RFC |
 | ----- | --- |
-| `REQ-GOV-001` to `049` | 0000 (process and supersession, Phase 2, #195 and #357, v0.0) |
+| `REQ-GOV-001` to `049` | 0000 (process, supersession and `rfc-reviewer`, `001`–`020` defined, `021`–`049` open, #195, #357, D8326-016, v0.0) |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
 | `REQ-SEC-100` to `149` | 0003 |
@@ -101,7 +101,7 @@ no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 | `REQ-DOC-001` to `049` | 0021 (sources, indexing and citations) |
 | `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `309` | 0005 (shared harness capabilities) |
 | `REQ-HRN-083` to `099` | 0005 (PR hooks and `pr-ship`, 65ce-12, #200, v0.0) |
-| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, Phase 7: `171`–`178` defined, `170` folded into `172`; `179`–`199` and `293`–`299` open, #201) |
+| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, Phase 7 and `rfc-reviewer`: `171`–`180` defined, `170` folded into `172`; `181`–`199` and `293`–`299` open, #201, D8326-016) |
 | `REQ-HRN-300` to `305` | 0005 (attestation probes and writes, 65ce-22, #177, v0.0) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation, 200–249 full) |

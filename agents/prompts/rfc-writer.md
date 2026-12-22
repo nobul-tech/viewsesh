@@ -11,6 +11,9 @@ Markdown file (`AGENTS.md`, `CLAUDE.md`, `docs/decisions.md`,
 complies with [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions,
 design principles, D7141-125 and D40ff-008 on the first pass (D40ff-010).
 
+v1.6 (2026-12-22, mission M8326-021-rfc-reviewer-skill-and-agent): adds the
+mandatory `rfc-reviewer` convergence loop, Disposition Ledger protocol and
+`## RFC review` PR-body verdict recording (`D8326-016`, `REQ-GOV-016` to `020`).
 v1.5 (2026-12-21, mission M5fd0-004-prompts): adds lean-RFC supplement placement
 (`docs/engineering/rfcs/`), the latest-three-versions inline rule, `npm run rfc`
 reader guidance (`D8326-003`–`005`), `RFC-0000` v1.3 acceptance updates, and the
@@ -137,16 +140,28 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 
 ## Verification before opening a PR
 
-1. Run an independent [doc-reviewer.md](doc-reviewer.md) review on every
+1. Run an independent [rfc-reviewer.md](rfc-reviewer.md) pass on every new RFC,
+   `Status:` promotion or substantive RFC amendment (`D8326-016`,
+   `REQ-GOV-016` to `020`). Respond to every finding ID (`Objection`,
+   `Correction`, `Concern`, `Redirection`, `Suggestion`, `Critique`) in a
+   Disposition Ledger (`Fixed`, `Ruled`, `Residual risk recorded`, `Adopted`,
+   `Answered` with written rationale, or `Deferred` with an issue or
+   `## Unresolved questions` owner), push incremental delta commits without
+   squashing mid-review and repeat until `VERDICT: pass`, `OBJECTIONS: 0`,
+   `CORRECTIONS: 0` and `UNRESOLVED-FEEDBACK: 0` (escalating persistent
+   deadlocks via `## Unresolved questions` and a session RFI). Purely
+   mechanical edits on existing RFCs with zero `Status:` and zero `REQ-*` row
+   changes record `EXEMPT: mechanical — <reason>` under `## RFC review`.
+2. Run an independent [doc-reviewer.md](doc-reviewer.md) review on every
    changed non-generated `.md` file and resolve any `NEEDS AUTHOR` items.
-2. Run an independent [compliance-verifier.md](compliance-verifier.md) pass
+3. Run an independent [compliance-verifier.md](compliance-verifier.md) pass
    on the change and resolve every blocking finding before pushing.
-3. Run `npm run guard -- --staged`, `npm run check` and any available
+4. Run `npm run guard -- --staged`, `npm run check` and any available
    Markdown or instruction checks, resolving every failure before opening the
    pull request.
-4. Record doc-review verdicts, compliance-verifier verdict, `Test changes`,
-   `Review after` (old -> new), pull request dependencies and your full
-   session ID in the pull request body (`AGENTS.md` step 6, D40ff-003,
-   D40ff-010).
+5. Record RFC-review verdict (or verified mechanical exemption), doc-review
+   verdicts, compliance-verifier verdict, `Test changes`, `Review after`
+   (old -> new), pull request dependencies and your full session ID in the pull
+   request body (`AGENTS.md` step 6, D40ff-003, D40ff-010, D8326-016).
 
 [sources]: ../../rfcs/0021-developer-experience-and-releases.md#sources-standard

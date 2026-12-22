@@ -19,7 +19,7 @@ rfcs:
   - "rfcs/0016-change-delivery-lifecycle.md#Requirements"
   - "rfcs/0017-harness-engineering.md"
   - "rfcs/0023-harness-codex.md#Requirements"
-decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021", "D2882-001", "D2882-024", "D2882-025", "D2882-028", "D2882-029", "D2432-003", "D2432-004", "D2432-005", "D2432-006", "D2432-007", "D2432-008", "D2432-009", "D2432-010", "Df9cf-038", "Df9cf-041", "Df9cf-043", "Df9cf-051", "Df9cf-058", "Df9cf-059", "Df9cf-062", "D8326-003", "D8326-004", "D8326-008"]
+decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021", "D2882-001", "D2882-024", "D2882-025", "D2882-028", "D2882-029", "D2432-003", "D2432-004", "D2432-005", "D2432-006", "D2432-007", "D2432-008", "D2432-009", "D2432-010", "Df9cf-038", "Df9cf-041", "Df9cf-043", "Df9cf-051", "Df9cf-058", "Df9cf-059", "Df9cf-062", "D8326-003", "D8326-004", "D8326-008", "D8326-016"]
 principles: ["P14", "P16", "P17", "P18", "P19", "P20", "P21", "P22", "P23", "P24"]
 read-first: []
 invariants:
@@ -74,9 +74,10 @@ compaction and reopen the required sources before resuming work. Keep legacy
 static `agents/rules/` routes active across all four harnesses until every
 consumer migrates to `area-context` (`RFC-0025`) and surface qualification
 passes (`D2432-008`, `Df9cf-041`, `Df9cf-059`). Generate native `hook-writer`
-definitions across all four surfaces (`REQ-HRN-174`, `Df9cf-038`, `Df9cf-062`),
-and record session handoffs in `docs/progress.md`, GitHub issues, and
-`docs/plans/` rather than `.aitools/channel/handoffs/` (`D8326-008`).
+and read-only `rfc-reviewer` definitions across all four surfaces
+(`REQ-HRN-174`, `REQ-HRN-179`, `REQ-HRN-180`, `Df9cf-038`, `Df9cf-062`,
+`D8326-016`), and record session handoffs in `docs/progress.md`, GitHub issues,
+and `docs/plans/` rather than `.aitools/channel/handoffs/` (`D8326-008`).
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
   `agents/` and sync `.claude/`, `.cursor/`, `.agents/` and `.codex/` with
