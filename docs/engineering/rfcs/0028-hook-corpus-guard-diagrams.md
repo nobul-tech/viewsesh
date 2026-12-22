@@ -17,63 +17,66 @@ validation and fail-closed decision flow for `corpus-guard`
 
 ```text
   Pre-write tool event (Write / Edit / MultiEdit / write_file / patch)
-                                 |
-                                 v
-      +--------------------------+--------------------------+
-      |             |                         |             |
-  corpus-guard-cc  corpus-guard-ag      corpus-guard-cu  corpus-guard-cd
-      |             |                         |             |
-      +--------------------------+--------------------------+
-                                 | --harness <id> + raw stdin JSON
-                                 v
-                   Shared corpus-guard command
-                                 |
-                   [ -cc & cursor_version? ] --yes--> exit 0 (empty stdout)
-                                 | no
-                                 v
-            Parse JSON & check path aliases (Path / filePath /
-            file_path / path) + patch headers (#355)
-                                 |
-                [ invalid JSON / missing or conflicting path ]
-                                 | yes
-                                 +----------------------> FAIL CLOSED DENY
-                                 | no
-                                 v
-            Resolve target against repo root & linked worktrees
-                                 |
-                [ outside repo & linked worktrees, with ]
-                [ no explicit opt-in policy (D8326-015) ]
-                                 | yes (#355)
-                                 +----------------------> allow (exit 0)
-                                 | no
-                                 v
-            Run hook scanners (read-only on incoming content):
-              1. G1: real-data dir / banned transcript or DB ext
-              2. G3/G4: unmarked harness record shape (line & block)
-              3. fixtures/synthetic/*.jsonl: marker & MANIFEST.json
-              4. #213: hidden bidi / directional / zero-width chars
-                 (outside generated fixtures in MANIFEST.json)
-                                 |
-            +--------------------+--------------------+
-            | clean (0 findings)                      | >= 1 finding
-            v                                         v
-     Pre-emission check                       Sanitize finding:
-     (empty stdout)                           file:line, rule, sha256:12,
-            |                                 byte offset (zero matched text)
-            v                                         |
-     Emit compliance log                              v
-     Exit 0 (allow)                           Pre-emission validation
-                                              (RFC-0017 FIG-0017-11)
-                                                      |
-                                        +-------------+-------------+
-                                        | -ag                       | -cc/-cu/-cd
-                                        v                           v
-                                  Exit 0 + JSON              Exit 2 + native
-                                  decision: deny             deny JSON & stderr
-                                        |                           |
-                                        +-------------+-------------+
-                                                      v
-                                              Emit compliance log
+                                  |
+                                  v
+        +----------------+--------+--------+----------------+
+        |                |                 |                |
+ corpus-guard-cc  corpus-guard-ag   corpus-guard-cu  corpus-guard-cd
+        |                |                 |                |
+        +----------------+--------+--------+----------------+
+                                  | --harness <id> + raw stdin JSON
+                                  v
+                     Shared corpus-guard command
+                                  |
+                      [ -cc & cursor_version? ] --yes--> exit 0 (empty stdout)
+                                  | no
+                                  v
+          Parse JSON & check path aliases (Path / filePath /
+          file_path / path) + patch headers (#355)
+                                  |
+            [ invalid JSON / missing or conflicting path /
+              malformed patch header / internal error? ]
+                                  |
+                                  +--yes--> Fail closed deny
+                                  |         (-ag/-cd: exit 0 JSON;
+                                  |          -cc/-cu: exit 2 JSON)
+                                  | no
+                                  v
+       Resolve each target against repo root & linked worktrees
+                                  |
+            [ all targets outside repo & linked worktrees,
+              with no explicit opt-in policy (D8326-015)? ]
+                                  |
+                                  +--yes (#355)--> allow (exit 0)
+                                  | no
+                                  v
+           Run hook scanners (read-only on incoming content):
+             1. G1: real-data dir / banned transcript or DB ext
+             2. G3/G4: unmarked harness record shape (line & block)
+             3. G2/G3: fixtures/synthetic/**/*.jsonl marker & MANIFEST.json
+             4. #213: hidden bidi / directional / zero-width chars
+                (outside generated fixtures in MANIFEST.json)
+                                  |
+            +---------------------+---------------------+
+            | clean (0 findings)                        | >= 1 finding
+            v                                           v
+     Pre-emission check                        Sanitize finding:
+     (empty; -cd: {})                          file:line, rule, sha256:12,
+            |                                  byte offset (zero matched text)
+            v                                           |
+     Emit compliance log                                v
+     Exit 0 (allow)                            Pre-emission validation
+                                               (RFC-0017 FIG-0017-11)
+                                                        |
+                                                        v
+                                               Emit compliance log
+                                                        |
+                                             +----------+----------+
+                                             | -ag / -cd           | -cc / -cu
+                                             v                     v
+                                       Exit 0 + native       Exit 2 + native
+                                       deny JSON             deny JSON & stderr
+                                       (-ag: empty stderr)
 ```
 
 ## FIG-0028-02
@@ -83,8 +86,8 @@ and pull-request CI enforcement (`REQ-HOK-209`, `REQ-HOK-211`).
 
 ```text
   Layer 1: Agent pre-write hook (fast feedback before disk write)
-    corpus-guard-{cc,ag,cu,cd} --harness <id>
-    Checks: G1, G3, G4, synthetic marker, #213 hidden Unicode
+    corpus-guard-{cc,ag,cu,cd} -> corpus-guard --harness <id>
+    Checks: G1, G2/G3 (MANIFEST.json & marker), G4, #213 hidden Unicode
     Failure mode: fail closed (deny write)
                        |
                        v
@@ -95,13 +98,13 @@ and pull-request CI enforcement (`REQ-HOK-209`, `REQ-HOK-211`).
                        |
                        v
   Layer 3: Git pre-push hook (lefthook)
-    corpus-guard --pre-push <remote>
+    corpus-guard --pre-push [remote]
     Checks: every outgoing commit blob across G1-G9 & #213
     Failure mode: blocks push on findings or internal error
                        |
                        v
   Layer 4: Pull-request & main CI (independent of local hooks)
-    corpus-guard --range <base>..<head>  /  --tree --ref <rev>
-    Checks: every commit in PR range across G1-G9 & #213
+    corpus-guard --range <base>..<head>  /  --tree [--ref <rev>]
+    Checks: every PR commit or revision tree across G1-G9 & #213
     Failure mode: fails required CI status check
 ```

@@ -595,7 +595,7 @@ fail-closed handling and bypass isolation.
 
 ## RFC-0028: Hook — corpus-guard
 
-Proposed; v1.1; 22331c; Q:none; REQ-HOK-200 to 211; Out:0000,0017,0023; In:none
+Proposed; v1.1; 23078c; Q:none; REQ-HOK-200 to 211; Out:0000,0017,0023; In:none
 
 This RFC specifies the `corpus-guard` hook (`REQ-HOK-200`–`211`), preventing
 real transcripts, private identities and hidden bidirectional or zero-width
@@ -604,7 +604,7 @@ and pull-request CI.
 
 ## RFC-0029: Hook — test-first
 
-Proposed; v1.1; 24183c; Q:none; REQ-HOK-250 to 261; Out:0000,0017,0023; In:0038
+Proposed; v1.1; 25026c; Q:none; REQ-HOK-250 to 261; Out:0000,0017,0023; In:0038
 
 This RFC specifies the `test-first` hook (`REQ-HOK-250`–`261`), enforcing
 requirement-named tests before source edits across four supported harnesses with

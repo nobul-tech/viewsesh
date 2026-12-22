@@ -103,8 +103,8 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0025-hook-area-context.md` | 297965 | 600000 | 302035 |
 | `rfcs/0026-hook-dependency-check.md` | 295186 | 600000 | 304814 |
 | `rfcs/0027-hook-credential-guard.md` | 296460 | 600000 | 303540 |
-| `rfcs/0028-hook-corpus-guard.md` | 297871 | 600000 | 302129 |
-| `rfcs/0029-hook-test-first.md` | 299723 | 600000 | 300277 |
+| `rfcs/0028-hook-corpus-guard.md` | 298618 | 600000 | 301382 |
+| `rfcs/0029-hook-test-first.md` | 300566 | 600000 | 299434 |
 | `rfcs/0030-hook-format-on-edit.md` | 291927 | 600000 | 308073 |
 | `rfcs/0031-hook-lint-on-edit.md` | 292384 | 600000 | 307616 |
 | `rfcs/0032-hook-decision-consistency.md` | 289856 | 600000 | 310144 |
