@@ -113,7 +113,7 @@ agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Accepted (2026-12-09, D7141-098); v1.28; 180253c; Q:5; REQ-HRN-001 to 017, 025
+Accepted (2026-12-09, D7141-098); v1.28; 180293c; Q:5; REQ-HRN-001 to 017, 025
 to 074, 080 to 082, 171 to 178, 250 to 293, 306 to 307;
 Out:0000,0001,0003,0004,0007,0008,0012,0013,0014,0015,0016,0017,0021,0023;
 In:0000,0004,0007,0008,0014,0015,0016,0017,0019,0020,0022,0023
@@ -505,7 +505,7 @@ evidence, outstanding qualification and compensating controls.
 
 ## RFC-0021: Developer experience, development builds and releases
 
-Accepted (2026-12-15, D65ce-063, D7141-071); v1.5; 46325c; Q:none; REQ-DEV-001
+Accepted (2026-12-15, D65ce-063, D7141-071); v1.5; 45673c; Q:none; REQ-DEV-001
 to 007, 020 to 024; REQ-DOC-001 to 012;
 Out:0000,0001,0004,0008,0010,0012,0015,0016,0022;
 In:0000,0001,0004,0005,0008,0010,0016,0022

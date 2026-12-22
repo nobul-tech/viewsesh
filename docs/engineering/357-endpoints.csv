@@ -606,3 +606,6 @@ REQ-SRC-255,rfcs/0012-search.md,REQ-SRC-255,0e75f277,2026-12-12,RFC-0012 v1.0–
 REQ-SRC-357,rfcs/0012-search.md,REQ-SRC-357,0e75f277,2026-12-21,RFC-0012 v1.21 implementing D8326-002,Supersedes REQ-SRC-255 (#379); routes no-model fallback warning to stderr while completing keyword search.
 REQ-SEC-472,rfcs/0012-search.md,REQ-SEC-472,0e75f277,2026-12-12,RFC-0012 v1.0–v1.20,Superseded by REQ-SEC-474 in RFC-0012 v1.21 under D8326-002.
 REQ-SEC-474,rfcs/0012-search.md,REQ-SEC-474,0e75f277,2026-12-21,RFC-0012 v1.21 implementing D8326-002,Supersedes REQ-SEC-472 (#379); permits the seven typed aggregate and status attributes in search.completed product logs.
+D8326-014,docs/decisions.md,D8326-014,ab9c34c4,2026-12-21,commander,"8326 RFI 8326-15 (lean-RFC rollout choices #2 to #8, rfcs.md paths expansion, 0000-rfc-process-diagrams.md)."
+REQ-HRN-261,rfcs/0005-agent-harness.md,REQ-HRN-261,227a8af4,2026-12-10,RFC-0005 v1.7 to v1.27,Superseded by REQ-HRN-293 in RFC-0005 v1.28 under D8326-014.
+REQ-HRN-293,rfcs/0005-agent-harness.md,REQ-HRN-293,227a8af4,2026-12-22,RFC-0005 v1.28 implementing D8326-014 and D40ff-008,"Supersedes REQ-HRN-261; expands agents/rules/rfcs.md paths to rfcs/** and docs/engineering/rfcs/**."
