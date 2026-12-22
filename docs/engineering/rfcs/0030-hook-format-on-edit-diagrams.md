@@ -1,10 +1,8 @@
-# RFC-0030 diagrams
+# RFC-0030 Diagrams: Hook — format-on-edit
 
-- Status: Informative diagrams for
-  [RFC-0030](../../../rfcs/0030-hook-format-on-edit.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mb34e-004-format-lint-hooks for
-  M8326-005-hook-specifications (Antigravity), adopting `D8326-004`
+- Supplement to: [RFC-0030](../../../rfcs/0030-hook-format-on-edit.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0030)
 
 ASCII execution and migration figures separated from RFC-0030 (`FIG-0030-01`
 and `FIG-0030-02`).
@@ -22,14 +20,14 @@ Target resolution, eligibility filtering and Biome formatting flow for
                             |
                             v
         Parse JSON object & check cursor_version on --harness claude
-             |                                      |
-      [invalid/non-obj]                     [claude + cursor_version]
-             |                                      |
-             v                                      v
-    Sanitized stderr,                      Exit 0, empty stdout
-    compliance log, exit 0                 (REQ-HRN-025 step-aside)
-                            |
-                            v
+              |                   |                      |
+      [invalid/non-obj]      [valid JSON]     [claude + cursor_version]
+              |                   |                      |
+              v                   |                      v
+    Sanitized stderr,             |            Exit 0, empty stdout
+    compliance log, exit 0        |            (REQ-HRN-025 step-aside)
+                                  |
+                                  v
           Check tool execution status (failed/aborted?)
              |                                      |
           [failed]                             [succeeded]

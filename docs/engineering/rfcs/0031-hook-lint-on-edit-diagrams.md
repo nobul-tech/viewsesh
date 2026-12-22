@@ -1,10 +1,8 @@
-# RFC-0031 diagrams
+# RFC-0031 Diagrams: Hook — lint-on-edit
 
-- Status: Informative diagrams for
-  [RFC-0031](../../../rfcs/0031-hook-lint-on-edit.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mb34e-004-format-lint-hooks for
-  M8326-005-hook-specifications (Antigravity), adopting `D8326-004`
+- Supplement to: [RFC-0031](../../../rfcs/0031-hook-lint-on-edit.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0031)
 
 ASCII dispatch and concurrency figures separated from RFC-0031 (`FIG-0031-01`
 and `FIG-0031-02`).
@@ -22,12 +20,12 @@ delivery flow for `lint-on-edit` (`REQ-HOK-350` to `356`).
                             |
                             v
        Parse JSON object & check cursor_version on --harness claude
-             |                                      |
-      [invalid/non-obj]                     [claude + cursor_version]
-             |                                      |
-             v                                      v
-    Sanitized stderr,                      Exit 0, empty stdout
-    compliance log, exit 0                 (REQ-HRN-025 step-aside)
+            |               |                       |
+    [invalid/non-obj]    [valid]        [claude + cursor_version]
+            |               |                       |
+            v               |                       v
+    Sanitized stderr,       |             Exit 0, empty stdout
+    compliance log, exit 0  |             (REQ-HRN-025 step-aside)
                             |
                             v
           Check tool execution status & resolve path aliases (#355)

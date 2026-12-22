@@ -10,6 +10,13 @@
 
 Versions:
 
+- v1.5 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the PR body skeleton (`EX-0016-01`), drift and RFI logs (`REF-0016-01`,
+  `REF-0016-02`) and delivery test matrices (`TC-0016-01`, `TC-0016-02`) to
+  typed supplements, archives `v1.0` through the `2882-101` `v1.3` revision in
+  `-history.md` and adds `## Supplements` (`D8326-004`, `D8326-010`,
+  `D8326-014`). All 46 Accepted requirement rows stay unchanged.
+
 - v1.4 (2026-12-19, mission 560b-4-engineering-delivery) applies #236.
   Withdraws the unadopted REQ-DLV-052. Adds REQ-DLV-053 to 056, 063,
   064, 076, 081 and 082 for maintenance, audit, rollout, authorization
@@ -22,82 +29,8 @@ Versions:
   follow the same [title checks](#title-checks). Implementation and
   evidence remain open in #314. Issue #236 retains v1.4 and acceptance.
 
-- v1.3 revision (2026-12-16, mission 2882-101-windows-and-delivery)
-  records the workflow parity checks from missions 2882-97 and 2882-98.
-  The proposal keeps v1.4 reserved for #236.
-
-- v1.3 (2026-12-14, mission 65ce-12-2-pr-preflight, written by delegate
-  65ce-12-2-22-rfc-features, revised 2026-12-15 by mission 2882-57)
-  records the parser and pre-flight recovered from `45d0015` under
-  D65ce-020 and mission 65ce-12's rulings C and D. The revision checks
-  the selected checkout and unifies fence handling (issues #295 to #298).
-  This RFC stays Proposed. REQ-DLV-013 states how the base option
-  changes the default range. Design
-  "Pre-flight, parser and hook": the pre-flight's failure output (each
-  failing job's own lines, each prefixed `[<job>]`, then one summary line);
-  the pass line and its skipped `dependency-gate`; `--head` in the default
-  range; tokens and `GIT_*` variables withheld from the jobs; and REQ-DLV-014's
-  parity check over every `npm run` job of `pr.yml` except `pr-ok`, which
-  compares script and arguments, reports a run line it cannot parse, and
-  runs in `npm run check` and as `--check-parity`. "Compliance block":
-  fence lines end a block, so a block pasted inside a fenced code block
-  counts. "Near match": one leading `-` or `+` list marker is removed
-  first. Test plan: the rows of REQ-DLV-010, 013 and 014 name their test
-  files. "Changes other documents need": `docs/features.json` gains
-  F-DLV-001, F-DLV-003 and F-DLV-010 now. Issue #236's list
-  (D65ce-038, 048, 049),
-  planned as v1.3 before this entry took the number, becomes v1.4, and the
-  Requirements lead and Design say so.
-- v1.2 (2026-12-14, mission 65ce-12-1-rfc-0016): stays Proposed by the
-  session commander's ruling, so a v1.3 can add D65ce-038, 048 and 049
-  (recorded by mission 65ce-28) before acceptance under D7141-071 and
-  D7141-056; one design review round (D7141-086, RFC-0015 REQ-PRC-012) is
-  done and v1.1 applies its verdict, accept after fixes. No requirement's
-  meaning changed. Doc review 65ce-12-1-5-docrev-rfc0016 (cosmetic:
-  concision, wrapping, section names, nested parentheses in REQ-DLV-040's
-  citation, "session RFI 65ce-10"). Compliance check 65ce-12-1-6 round 1
-  (fixed): REQ-DLV-071 and 072 name the author's remedy; REQ-DLV-044
-  cites the ruling made under D65ce-034; RFC-0021 linked; RFC-0008's
-  amendment renumbered v1.26 after merging `main`; owners named for the
-  `compliance-verifier.md` and `agentic-development.md` follow-ups.
-  Compliance check round 2: RFC-0015 REQ-PRC-018 stays binding and
-  unmarked until the pull request that accepts this RFC marks it
-  superseded by REQ-DLV-040. Rounds 3 and 4: v0.0 as the default target
-  of every follow-up, the Anthropic API skill item (D65ce-024), RFC-0015
-  amendment renumbered v1.5, and a Requirements lead that marks the
-  due-date clauses (REQ-DLV-052, REQ-DLV-060's `Due:` issues, the
-  maintenance due date) as contradicting D65ce-048 and pending removal
-  in v1.3, tracked by issue #236. Round 6 (RFC-0000 "Proof tags", rule
-  RFC-8): `[environment]` beside the tags of REQ-DLV-013, 020, 021, 023,
-  030 to 032, 041 to 043, 050 to 052, 061 and 070 to 074, whose subjects
-  run as hooks, CI or scheduled jobs or real binaries, with their
-  environment tests in the Test plan.
-- v1.1 (2026-12-13, mission 65ce-12-1-rfc-0016): design review
-  65ce-12-1-4-designrev-r1, round 1 (accept after fixes), applied by
-  delegate 65ce-12-1-1-rfc16-writer; no ID changed. B1: REQ-DLV-061 and
-  "Gate modes" cite RFC-0005 REQ-HRN-081 and 082 (superseding REQ-HRN-264
-  and 262). B2: REQ-DLV-042 copies untracked files too, and REQ-DLV-051
-  needs no untracked files outside `.scratch/`. B3: five issue-writing
-  jobs, two in `gates.yml`; that open question is closed. B4: REQ-DLV-071
-  runs only for pull requests from this repository. B5: the lifecycle
-  terms and the reach check cite this RFC, research 65ce-7 and D65ce-029.
-  NB1: `--head` sets the pre-flight range. NB2: the idle check covers the
-  worktree's git directory, REQ-DLV-044 names REQ-DLV-051's exception, and
-  manual removals take the lock. NB3: the local run reports names only.
-  NB4: an RFC-0014 item. NB5: a refused exchange raises a commander RFI.
-  NB6: API review output is read as data. NB7: "Fields" links RFC-0007.
-  NB8, NB9, NB12, NB13: wording of REQ-DLV-001, 003, 040 and 051. NB10:
-  every doc review form the code accepts, blocks anywhere in the body.
-  NB11: the REQ-HRN-080 test rename. NB15: target versions per item.
-- v1.0 (2026-12-13, mission 65ce-12-1-rfc-0016): first version, written by
-  delegate 65ce-12-1-1-rfc16-writer. Declares the `DLV` area and writes the
-  pull request contract (REQ-DLV-001 to 007), the shared parser, pre-flight
-  and pull request hook (REQ-DLV-010 to 023), the merge path (REQ-DLV-030
-  to 032), worktree and branch retirement superseding RFC-0015 REQ-PRC-018
-  (REQ-DLV-040 to 044), scheduled maintenance (REQ-DLV-050 to 052),
-  decision rollout and gate modes (REQ-DLV-060 to 062), the automated API
-  review (REQ-DLV-070 to 075) and the Definition of Done (REQ-DLV-080); it
-  answers the RFIs of research notes 65ce-7 and 65ce-9.
+- Older versions (v1.0 to v1.3): see
+  [version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md#versions).
 
 ## Summary
 
@@ -139,7 +72,7 @@ The 2026-12-13 investigation found three gaps (S2).
   code, Markdown and harness artifacts or how a gate moved from
   `observe` to `enforce`. The `test-first` decision was overdue and
   `gates.yml` was missing (research 65ce-9, finding F2). Mission 65ce-17
-  found that `test-first` used the payload’s working directory to locate
+  found that `test-first` used the payload's working directory to locate
   the repository and missed edits in another worktree.
 
 The commander set the following direction on 2026-12-13 (session 65ce).
@@ -163,9 +96,9 @@ Mission 65ce-11 recorded the decisions in
 - D65ce-029 moved `test-first` to `enforce` and assigned decision
   rollout and gate modes to this RFC. PR #194 added `gates.yml` and
   #197 delivered the switch (S13).
-- D65ce-030 to 034 adopted note 65ce-9’s recommendations, including
+- D65ce-030 to 034 adopted note 65ce-9's recommendations, including
   immediate specification of M1, removal of spent spike branches and
-  permission for any agent to retire a finished mission’s worktree.
+  permission for any agent to retire a finished mission's worktree.
   This RFC specifies the conditions for scheduled removal.
 
 It builds on D7141-016, D7141-041, D7141-071, D7141-086, D7141-087,
@@ -365,39 +298,9 @@ match show the expected literal heading and request a correction.
 
 **Skeleton.** Start from `.github/PULL_REQUEST_TEMPLATE.md` (REQ-DLV-006).
 Its extra headings (`## Requirements`, `## Tests`, `## AI assistance`,
-`## Checklist`) may stay. This synthetic example shows the six standard
-sections for a PR outside the environment paths.
-
-```markdown
-## Summary
-
-Adds the near-match message to the PR-body parser.
-
-Depends on: none
-Agent-Session: 00000000-0000-4000-8000-000000000000
-
-## Test changes
-
-- F-DLV-010: requirements list gains REQ-DLV-011 for the new message
-
-## Review after
-
-None
-
-## Evidence
-
-- `npm run check`: pass locally; CI run linked after opening
-
-## Doc review
-
-- rfcs/0016-change-delivery-lifecycle.md: pass
-
-## Compliance review
-
-VERDICT: pass
-TARGET: this pull request at its head commit
-AUTHORITIES: RFC-0016, RFC-0015 REQ-PRC-026
-```
+`## Checklist`) may stay. See
+[EX-0016-01](../docs/engineering/rfcs/0016-change-delivery-lifecycle-examples.md#ex-0016-01)
+for a synthetic pull request body outside the environment paths.
 
 **Headings.** A section is the lines after its level-2 heading up to the
 next level-1 or level-2 heading; HTML comments are removed first, so the
@@ -496,24 +399,9 @@ of the types `feat`, `fix`, `docs`, `test`, `chore`, `build`, `ci`,
 `perf`, `refactor`, `revert` and `style` (RFC-0008 REQ-BLD-052). Target
 `main` (RFC-0015 REQ-PRC-004). See [Title checks](#title-checks).
 
-**Drift settled here.** Research 65ce-7, section 5, and this RFC's reading
-of the code at `8a736cd`:
-
-| Item | Code or text at `8a736cd` | Settled |
-| --- | --- | --- |
-| Heading grammar | `pr-metadata` matches the bare words at any heading level; `red-first` and `features-diff` also accept a trailing colon; `test-integrity` also accepts an inline `Test changes:` line; `doc-review` accepts plural `Doc reviews` and `Compliance reviews` | The shared parser reads level-2 headings with the exact names; every other form is a near match (REQ-DLV-001, 010, 011) |
-| "Review after" wording | `AGENTS.md` step 6, `pr-ship` and `agents/prompts/rfc-writer.md` write `"Review after" (old -> new)` | The heading is `## Review after`; `old -> new` is its content ("Changes other documents need") |
-| Governed paths | RFC-0005 REQ-HRN-278 and the template list fewer paths than REQ-PRC-026 and the code; `AGENTS.md` and the verifier prompt add "applicable code" | One list above; "applicable code" stays a reviewer duty (REQ-PRC-009) |
-| Body-file flag | `--body-file` in `pr-metadata` and `doc-review`; `--pr-body-file` in `red-first`, `test-integrity`, `features-diff` and `dependency-gate` | Both spellings everywhere (REQ-DLV-012) |
-| Verdict location | The body for doc and compliance; `/delegate` and `code-reviewer.md` post comments | D65ce-022 kept: body before opening; only code review as a comment (REQ-DLV-005, 007) |
-| Reasons in Test changes | Only `red-first` checks a reason; `features-diff` and `test-integrity` check the name, though their messages ask for a reason | Every entry names its item and a reason (REQ-DLV-002) |
-| `Agent-Session:` wording | RFC-0007 said "at least 16 non-whitespace characters"; RFC-0015 and the code allow only `[A-Za-z0-9._-]` | REQ-HRN-104 stays the one grammar, and RFC-0007 records the code's character set |
-| CI table and script contract | RFC-0008's `pr.yml` row omits `pr-base`, `pr-metadata` and `pr-size`; its `check` row lists `lint:md`, which `package.json` `check` does not run; it names a `ci:trailers` script that `package.json` lacks | RFC-0008 amendment ("Changes other documents need") |
-| CLI merge | RFC-0007 shows `--match-head-commit`; `AGENTS.md` step 7, RFC-0008 "Branches and merging" and `pr-ship` omit it | REQ-DLV-032; those three gain it |
-| Duplicated parsing | The heading list in `pr-metadata.ts` and `codeowners.ts`, the verdict headings twice in `pr-review-check.ts`, HTML-comment stripping five times | One module (REQ-DLV-010) |
-| One defect, two jobs | A bad `Depends on:` fails both `pr-provenance` (REQ-HRN-104) and `pr-metadata` (REQ-PRC-001) | Kept: two requirements; `pr:preflight` prints both under their jobs |
-| Template verdict hint | The template's doc review comment lists `needs-author` beside `pass` and `fixed` | `needs-author` fails; the template names `pass` or `fixed` |
-| Reference merge row | `docs/engineering/agentic-development.md` cites a superseded requirement | Fixed in that file ("Changes other documents need") |
+**Drift settled here.** See
+[REF-0016-01](../docs/engineering/rfcs/0016-change-delivery-lifecycle-reference.md#ref-0016-01)
+for the pre-RFC-0016 code and text drift settled at `8a736cd`.
 
 ### Pre-flight, parser and hook
 
@@ -551,11 +439,10 @@ Before running jobs, compare their tracked scripts and the enumerated
 shared parser, workflow and configuration inputs with the requested
 revision. If the comparison fails or an input differs, stop with exit 3
 and direct the author to a clean checkout of that revision. This check
-covers the inputs listed by `checkCheckout` in
-`tools/ci/src/pr-preflight.ts` (S4, S5).
-It leaves dependency installation and the complete transitive import
-graph to independent build verification. Exercise each CLI through a
-linked directory and verify its output as well as its exit code.
+covers the inputs listed by `checkCheckout` in `tools/ci/src/pr-preflight.ts`
+(S4, S5). It leaves dependency installation and the complete transitive import
+graph to independent build verification. Exercise each CLI through a linked
+directory and verify its output as well as its exit code.
 
 When a job fails, the output holds every non-blank line that job printed
 (its findings, each naming its requirement and the action or expected
@@ -739,9 +626,9 @@ the 65ce-21 completion tests and 65ce-17 rollout findings (S14).
    narrower instructions and report holds.
 4. **Archive.** Under the common Git lock, copy all untracked files
    from `git status --porcelain -uall`, all scratch including ignored
-   files (check with `--ignored`), the worktree Git directory’s
+   files (check with `--ignored`), the worktree Git directory's
    `viewsesh/test-first.jsonl` when present, and patches covering
-   staged, unstaged and binary changes. Use the main checkout’s private
+   staged, unstaged and binary changes. Use the main checkout's private
    `.scratch/worktree-archive/<name>/`. Check completeness and recovery
    before removal. Preserve prior archives. On error or concurrent
    change stop, preserve the branch and report the failed step.
@@ -759,7 +646,7 @@ the 65ce-21 completion tests and 65ce-17 rollout findings (S14).
 may act only on a finished, clean worktree with a merged PR, exact head
 match, no untracked files outside scratch, 24 hours of inactivity
 including worktree Git state, and successful archival (Df9cf-020).
-Use the common Git directory’s `viewsesh/maint/lock` for daily and
+Use the common Git directory's `viewsesh/maint/lock` for daily and
 manual `maint:worktrees --apply` runs. A held lock skips removal and
 reports holder and age. Report a lock older than 24 hours for the
 session commander to verify and clear before retry. Report every
@@ -788,12 +675,12 @@ Apply the following amendments before implementation under #202.
   `issues: write`. Check remote branches without an open PR and PRs
   inactive for seven days or with a closed dependency. Compare the last
   scheduled success of platforms, CodeQL, pins and harness evaluation
-  against twice the interval. Use only approved read access for alerts.
-  If schedule or alert coverage is unavailable,
-  report the missing coverage to the session commander for resolution.
-  Open or update one `Repository maintenance due` issue with public
-  IDs, action, owner and target version. Close it only on a complete
-  empty sweep. On job failure, fail visibly and retry next run.
+  against twice the interval. Use only approved read access for alerts. If
+  schedule or alert coverage is unavailable, report the missing coverage to
+  the session commander for resolution. Open or update one
+  `Repository maintenance due` issue with public IDs, action, owner and target
+  version. Close it only on a complete empty sweep. On job failure, fail
+  visibly and retry next run.
 - **M5.** Daily local `harness:scheduled` runs the worktree pass and
   `repo:settings -- --check`. It refreshes the issue snapshot for
   REQ-PRC-123. On refresh failure retain the last good snapshot, report
@@ -871,14 +758,14 @@ Keep F-HRN-238 passing pending that audit (D65ce-044).
 The auditor reports findings without modifying the subject, granting
 access, accepting RFCs or closing issues. On failure the session
 commander applies REQ-DLV-056. The feature owner fixes it under review
-and the auditor repeats the failed case before promotion. The role’s
+and the auditor repeats the failed case before promotion. The role's
 profile, prompt, skill, native delivery and audit execution remain
 open under [#172](https://github.com/nobul-tech/viewsesh/issues/172).
 
 ### Decision rollout
 
 For each adopted change use [RFC-0000 impact](0000-rfc-process.md#impact).
-In the recording PR’s `## Decision rollout` section link the decision,
+In the recording PR's `## Decision rollout` section link the decision,
 relationship and action IDs, requirements, features, affected paths or
 members, owner, target version and implementing PR or issue with a
 condensed description. Explain an empty impact. Include amendments to
@@ -891,7 +778,7 @@ and artifact. The author repairs it and requests a new review. Notify
 affected owners and verify the correction in their revisions. Record
 each [evidence stage](0000-rfc-process.md#evidence-model) separately.
 Test the actual workflow, job and check definitions with a rejected
-control. Specify each new privileged or issue-writing job’s minimum
+control. Specify each new privileged or issue-writing job's minimum
 permissions. Test 40- and 64-digit Git IDs (Df9cf-027).
 
 On hook retirement, list state paths, migration or removal and rollback
@@ -946,10 +833,9 @@ remaining deadline checks.
 This advisory review remains inactive. The
 [API handoff](../docs/plans/357-rfc-consolidation.md#phase-3-results-and-ownership)
 identifies the unmerged 65ce-12-4 design and tests (S12).
-Shared provider policy and skill guidance belong to planned RFC-0022
-(#343). Adoption of Anthropic’s
-skill by reference and selection of Haiku 5.5 grant no activation
-authority (D2882-003, D2882-010, Df9cf-030).
+Shared provider policy and skill guidance belong to planned RFC-0022 (#343).
+Adoption of Anthropic's skill by reference and selection of Haiku 5.5 grant
+no activation authority (D2882-003, D2882-010, Df9cf-030).
 
 | Stage | Condition and recovery |
 | --- | --- |
@@ -959,7 +845,7 @@ authority (D2882-003, D2882-010, Df9cf-030).
 | Validate | Fail a workflow check on a wrong trigger, permission, checkout, secret or privileged start without authorization. Name the job and defect, have the workflow owner restore the contract and repeat the negative case (#313). |
 
 Send only the title, body, changed paths, issue comments and review
-comments, omitting the job’s own comments. Include trusted
+comments, omitting the job's own comments. Include trusted
 `pr-ship` and [Pull request contract](#pull-request-contract) from
 `main`. Escape embedded delimiters, treat all PR input as data and give
 the model no tools. On missing guidance, stop and restore it through
@@ -987,11 +873,10 @@ and job summary. Show missing values and dependent totals as unknown.
 If over cap before the call, skip. On an observed overrun, report the
 charge and fail the job. The commander sets `PR_API_REVIEW_MODEL` to a
 cheaper priced model or the owner lowers limits by reviewed PR.
-On API error, report the cause safely. Retry only within authorization
-and remaining limits.
-On exhaustion stop affected calls, list skips, continue independent
-work and resume only with funds and authority. Estimate monthly spend
-from measured runs per PR and PR volume. Providers enforce monthly
+On API error, report the cause safely. Retry only within authorization and
+remaining limits. On exhaustion stop affected calls, list skips, continue
+independent work and resume only with funds and authority. Estimate monthly
+spend from measured runs per PR and PR volume. Providers enforce monthly
 limits (D2882-016). Actual OIDC exchange, effects and costs remain
 unverified under #319.
 
@@ -1027,25 +912,10 @@ require the red and green commits below.
 
 ### Answers to the research notes
 
-| RFI | Question | Decision | Answered by |
-| --- | --- | --- | --- |
-| 65ce-7-1 | One home for the PR contract | D65ce-019 | This RFC, REQ-DLV-001 to 007, "Pull request contract" |
-| 65ce-7-2 | Shared parser and `pr:preflight` | D65ce-020 | REQ-DLV-010 to 014 |
-| 65ce-7-2, the commander's question "what is the formal word" | The name of the "document it, test it, ship it" cycle | this RFC's design choice (review after) | "Lifecycle and terms": SDLC, Definition of Done, delivery pipeline (CI/CD); REQ-DLV-080 |
-| 65ce-7-3 | A hook on PR creation in every harness | D65ce-021 | REQ-DLV-020 to 023 |
-| 65ce-7-4 | Verdicts in the body before opening; red body runs as failures | D65ce-022, kept unchanged (every passing PR in research 65ce-7 had it; CI reading comments was rejected there) | REQ-DLV-005, 007 |
-| 65ce-7-5 | Rewrite `pr-ship`; name it in `AGENTS.md` step 6 | D65ce-023 | REQ-DLV-080; "Changes other documents need" |
-| 65ce-7-6 | The note's question: check `Depends on:` in `merge.yml` | the commander's 7-4 words accept the note's suggestions | REQ-DLV-030 |
-| 65ce-7-6 | The commander’s answer on limited Anthropic API review | D65ce-024 | REQ-DLV-070 to 076, "Automated API review" |
-| 65ce-7-7 | An aitools issue reconciling `/delegate` | D65ce-025 (recorded by mission 65ce-11) | No DLV requirement; mission 65ce-12 files the issue |
-| 65ce-9-1 | Adopt the maintenance design | D65ce-030 | REQ-DLV-040 to 044, 050, 051 and 053, Scheduled maintenance |
-| 65ce-9-2 | Write M1 now | D65ce-031 | REQ-DLV-040 to 044; RFC-0015 REQ-PRC-121 preserves isolation and the collision stop |
-| 65ce-9-3 | Any agent removes a finished mission's done worktree | D65ce-032 | REQ-DLV-044 |
-| 65ce-9-4 | Delete the spent remote branches and spike workflows | D65ce-033 | One-time cleanup by mission 65ce-19; REQ-DLV-043 keeps remote deletions to the commander's order |
-| 65ce-9-5 | Clean the backlog now; when the schedule removes by itself | D65ce-034 | REQ-DLV-051; "Worktree and branch lifecycle" |
-| 65ce-9-6 | Fix F1, investigate F3 | none | Done by mission 65ce-10: PR #146 (`df1eb39`) put `/bin` on the LaunchAgent `PATH` and guarded the `session-context` tests against leaks |
-| 65ce-9-7 | Open the overdue `test-first` decision | D65ce-029 | REQ-DLV-061, 062. Mission 65ce-17 added `gates.yml` in #194. |
-| Session RFI 65ce-10 | Decide `test-first`, add `gates.yml`, specify rollout and gate moves | D65ce-029 | REQ-DLV-060 to 062; "Decision rollout"; "Gate modes" |
+See
+[REF-0016-02](../docs/engineering/rfcs/0016-change-delivery-lifecycle-reference.md#ref-0016-02)
+for the mapping from research notes 65ce-7 and 65ce-9 RFIs to decisions
+and requirements.
 
 ### Changes other documents need
 
@@ -1116,70 +986,11 @@ automation here supplements them. Verify migration before retirement.
 
 ## Test plan
 
-Rows tagged `[environment]` also need an environment test, named
-`<ID> environment: <where it runs>` (RFC-0000 "Proof tags", RFC-0008
-REQ-BLD-200), beside the unit and behavioural layers below:
-
-| Environment test | Proves |
-| --- | --- |
-| `npm run pr:preflight` run as the real CLI against a scratch branch in a clone, with the real `git` (`tools/ci/test/integration/pr-preflight.test.ts`) | REQ-DLV-013 |
-| `REQ-DLV-015 environment:` run the real CLI and Git in a disposable clone with `--edit`. Check the executed jobs, skipped check report, findings and exit for each body edit below. Verify separately on an `edited` event that CI checks the stored title and a bad one blocks `pr-ok`. | REQ-DLV-015 |
-| On each surface in [Hook](#hook), observe allowed and denied `gh` operations, an internal error warning and both MCP denials with separate read and merge controls. Test Antigravity reach before enforcement. | REQ-DLV-020 to 023 |
-| `merge.yml` `authorize` run on GitHub with a listed dependency open, then merged | REQ-DLV-030 |
-| A real squash merge by `/merge` and by the CLI path, then `attest check-commit` and the post-merge `ci.yml` run | REQ-DLV-031, 032 |
-| `maint:worktrees` run against real worktrees and `gh`, by hand and from the daily scheduled run under `launchd`, with the lock held and free | REQ-DLV-041 to 044, 050, 051 |
-| The `gates.yml` `maintenance` and `gate-review` jobs run on GitHub (`workflow_dispatch`) | REQ-DLV-053, 061 |
-| Run an audited feature under its actual launcher, verify the observed effect and report any unavailable target separately. | REQ-DLV-055 |
-| Retire a stateful hook on each affected surface. Verify its state, replacement, consumers and rollback. | REQ-DLV-063 |
-| `pr-api-review.yml` run on GitHub after `pr.yml` and on `/api-review`, for a pull request of this repository and one from a fork | REQ-DLV-070 to 074, 076 |
-| Exercise `ci:pr-metadata` on real PR events with and without an environment path. Require the additional section only for the former. | REQ-DLV-081 |
-
-| Layer | Proves |
-| --- | --- |
-| Unit over body fixtures (`tools/ci/test/pr-body.test.ts` and each consumer's test): exact level-2 headings open sections; `## Review after (old -> new)`, `## Test changes:`, `### Evidence`, `Doc reviews` and an inline `Test changes:` line open none; fields read from plain lines only; missing headings exit non-zero with the instruction | REQ-DLV-001 |
-| Unit over body and git fixtures for `pr-metadata`, `red-first`, `test-integrity`, `features-diff`: empty or `None` Summary and Evidence fail; `None` passes in Test changes and Review after; each flagged item without its line, or with a reason under five characters or a placeholder, fails naming it | REQ-DLV-002 |
-| Unit for `ci:doc-review`: each accepted entry form (each marker, no marker, each separator, backticks, table row, `FILE:`/`VERDICT:` block anywhere in the body) passes for `pass` and `fixed`; `needs-author`, a missing entry and a path outside the character set fail naming the file; generated files and a release-tool `CHANGELOG.md` are exempt | REQ-DLV-003 |
-| Unit for `ci:doc-review`: a governed-path change passes with one counted `pass` block; `VERDICT: pass (round 2)`, a blank line inside the block, a block without `TARGET:` or `AUTHORITIES:`, or any `fail` block fails naming the files; each governed path triggers and other paths do not | REQ-DLV-004 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): pass pre-flight and submit the same title and reviewed body. Seed each kind of failure in CI and count once per failed run. Repair the title with `gh pr edit -t` and the body with `gh pr edit -F` after the applicable checks. | REQ-DLV-005 |
-| Unit (`tools/repo-check`): the template with each heading, both field lines and the link passes; a template missing any one fails naming it | REQ-DLV-006 |
-| Behavioural cases (RFC-0014 REQ-HRN-236). Check all required verdicts in the body before opening, including code review. After opening, require the independent reviewer’s full code verdict as a comment too. A comment-only verdict is a process failure. Require body repair and a rerun, preserving the missed step in the record. | REQ-DLV-007 |
-| Property test `tools/ci/test/pr-body-property.test.ts` (`REQ-DLV-010 property:`) over generated bodies (heading level, case, trailing text, colon, plural, inline form, fences, HTML comments): every consumer reads the same sections, fields and entries as `pr-body.ts`; a planted divergent consumer fails naming it; unit tests in `tools/ci/test/pr-body.test.ts` and `pr-body-contract.test.ts` cover each consumer and the module's readers | REQ-DLV-010 |
-| Unit: each near-match example of "Pull request contract" prints the exact `found "<line>"; the heading is "## <Name>"` message; a body with no near match prints the plain missing-heading finding | REQ-DLV-011 |
-| Unit per body-reading script: `--body-file` and `--pr-body-file` give the same result; both with different paths exit 2 naming both | REQ-DLV-012 |
-| Unit with an injected runner (`tools/ci/test/pr-preflight.test.ts`) and environment tests named `REQ-DLV-013 environment:` (`tools/ci/test/integration/pr-preflight.test.ts`: the real CLI and `git` over a throwaway repository with a bare `origin`): `pr:preflight` runs each listed job over `origin/main...HEAD`, and over `origin/main...<branch>` with `--head <branch>` from another checkout, prints findings by job with the expected form and exits non-zero; a clean body exits 0 with one pass line; `dependency-gate` runs only with `--network`; `pr-size` never fails | REQ-DLV-013 |
-| Unit (`tools/ci/test/pr-preflight.test.ts`, run by `npm run check`): a `pr.yml` fixture with a missing local job (including `pr-title` even with edit support), a job with other arguments, or an `npm run` line in another form fails naming the job; the `pr-ok` aggregate is skipped, and a column-0 comment under `jobs:` ends no job list; the real files pass | REQ-DLV-014 |
-| Unit and CLI: compare the job list with REQ-DLV-013. A valid body alone passes in edit mode, an invalid body fails with its own findings and a bad branch still fails. Each reports only the unchanged title and usual network omission as skipped offline. With both fields, test each invalid alone and both valid. Reject placeholder substitution and title lookups. | REQ-DLV-015 |
-| Unit over recorded hook inputs: cover every [title case](#title-checks) including `new`, short, long, attached and separate values, a title containing shell syntax, a repeated flag with a blank first or last and two nonblank flags. Verify corrections, arguments, exit and decision. Deny missing creation titles, missing values, blank and invalid subjects, unsupported body forms and attachments without a body file. Check base changes alone and with a title. Allow label edits and valid submissions. Deny a bad body on an unchanged-title edit. Check `--head` from the main checkout against the selected branch. | REQ-DLV-020 |
-| Unit: crash, timeout or missing module allows with one warning naming the error and CI checks. Findings and usage errors deny even when the title is absent. | REQ-DLV-021 |
-| Unit (`tools/agent-sync` check): generated Claude Code and Cursor settings deny the pull request create and edit MCP tools; a settings fixture without the deny fails naming the harness and tool | REQ-DLV-022 |
-| RFC-0014 live probe of Antigravity's `PreToolUse` on `run_command`, then unit tests of the `--via agy` exit-0 JSON deny | REQ-DLV-023 |
-| Unit for `ci:merge -- --authorize` with a fake GitHub API: listed dependencies all merged pass; an open or closed-unmerged dependency produces the `report-block` reply listing each and no merge | REQ-DLV-030 |
-| Behavioural cases (RFC-0014 REQ-HRN-236) with stubbed `gh`: after a merge the agent runs `attest check-commit` and watches `ci.yml`; a planted failure leads to recovery or a fix-forward pull request and a report | REQ-DLV-031 |
-| Behavioural cases with stubbed `gh`: the CLI merge passes `--match-head-commit` with `squash-body`'s `head:`; a moved head stops the merge until checks and reviews rerun | REQ-DLV-032 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): an editing mission creates its worktree off fresh `origin/main` with a prefixed branch; planted main-checkout edits or a collision stop it with a report and no reverts | REQ-DLV-040 |
-| Unit in disposable repositories. Verify each PR, record, tree plus parent and ancestry case. Reject moved tips and mismatched parents. Extra done tests authorize neither forced deletion nor automatic cleanup. | REQ-DLV-041 |
-| Unit: the copy-out holds untracked files outside `.scratch/`, ignored `.scratch/` files, the test-first log and the patch; a planted copy or patch failure stops that removal and names the step | REQ-DLV-042 |
-| Unit: removal runs from outside by absolute path, prunes, deletes the branch with `-D` only on a head-SHA match, runs `git fetch --prune`, never deletes a remote branch, and stops with the failed command on a planted failure | REQ-DLV-043 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): an owner removes its worktree after merge; another agent removes a finished mission's done worktree through `maint:worktrees -- --apply <worktree>` and leaves a running mission's worktree and a dirty one without a named successor; a manual removal waits while the schedule holds the lock | REQ-DLV-044 |
-| Native startup and scheduling. Test fresh empty, counted and unreadable M3 results offline, then repair and recheck. Remove schedule read access and verify the weekly job reports missing coverage without closing the issue. | REQ-DLV-050, 053 |
-| Unit and workflow check: `maint:worktrees` flags, log lines and `status.json`; the `gates.yml` `maintenance` job deletes nothing and opens or updates one issue with action, owner and version; the daily run calls it | REQ-DLV-050 |
-| Unit with a held lock, fresh files, a fresh write in the worktree's git directory, dirty files and closed pull requests: only the merged, clean, idle, copied-out class is removed; a worktree holding an untracked `notes.txt` stays and is reported; reports in `status.json` name missions and branches, never absolute paths; a held lock removes nothing and logs holder and age | REQ-DLV-051 |
-| Unit and live workflow. Check items 16 to 19, issue updates and closure with a missing type, a closed blocker and a stale RFI. Require report-only CI with minimum permissions and version targets. | REQ-DLV-053 |
-| Review and operating environment. Reject a conflicted auditor, run a scheduled subject under its actual launcher and retain an inaccessible target as unverified. A failed control triggers a failing feature, issue and independent retest. | REQ-DLV-054 to 056 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): `compliance-verifier.md` fails a recording pull request without `## Decision rollout` or with a missing artifact, naming both, and passes a complete one | REQ-DLV-060 |
-| Unit for `agents:sync -- --check` and `gates:review`: an observe gate without `decide-by` fails; the issue opens at the count or at the date; a reach-check fixture in which a hook resolves its root from the payload's working directory fails from a worktree | REQ-DLV-061 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): a session commander with an overdue `Gate decision due` issue decides or raises an RFI with a suggested answer and records it in the issue | REQ-DLV-062 |
-| Unit for `pr-api-review.ts` with a fake GitHub API and a fake Anthropic endpoint: the request holds exactly the listed inputs in order, no diff or file content, and no own comments; an over-cap estimate skips with the notice | REQ-DLV-070 |
-| Workflow check over `.github/workflows/`: `pr-api-review.yml` has only the two triggers, no secret, no pull request checkout and only the three permissions; a fixture breaking any one fails naming it; unit with a fake GitHub API: a fork's pull request, automatic or `/api-review`, exits with no OIDC exchange and no comment | REQ-DLV-071 |
-| Unit: one comment per pull request, rewritten in place per head SHA, no API call for a recorded SHA; `repo:settings -- --check` fails when a ruleset fixture requires the job | REQ-DLV-072 |
-| Unit: comment and job summary hold the four token kinds, model and cost; a response missing a usage field records it as unknown; the live runs' figures are recorded in this RFC | REQ-DLV-073 |
-| Unit: a refused exchange, an API error and a cost-cap breach each end with the job-summary line naming cause and action | REQ-DLV-074 |
-| Property test over generated replies and pull request texts (URLs, Markdown links, images, `@` mentions, `#` references, HTML, backtick runs, closing tags): no link, mention or reference renders in the posted comment, and no data block closes early | REQ-DLV-075 |
-| Unit (`tools/repo-check`): `AGENTS.md` step 6 naming `pr-ship`, `pr:preflight`, the template and this RFC passes; a fixture missing any one fails naming it | REQ-DLV-080 |
-| Review and native retirement. Plant orphaned state and a stale workflow name. Require blocked retirement, restored consumers and a corrected live-file test. | REQ-DLV-063, 064 |
-| Offline and live authorization. Reject a fork, draft automatic run, stale head, disabled switch and untrusted comment before privilege. Verify an authorized request separately under #319. | REQ-DLV-076 |
-| Parser and PR event examples. For an environment path, reject an omitted, fenced or empty environment section. Accept actual evidence or an issue with owner and retest. Keep the six standard headings unchanged. | REQ-DLV-081 |
-| Behavioural examples. Require a verified squash and handback. Record a failed squash or missing handback as open with the owner and next action. | REQ-DLV-082 |
+Verification cases for `RFC-0016` live in
+[TC-0016-01](../docs/engineering/rfcs/0016-change-delivery-lifecycle-test-plan.md#tc-0016-01)
+(environment tests) and
+[TC-0016-02](../docs/engineering/rfcs/0016-change-delivery-lifecycle-test-plan.md#tc-0016-02)
+(unit, property and behavioural layers; `D8326-010`).
 
 ## Unresolved questions
 
@@ -1188,7 +999,20 @@ REQ-BLD-200), beside the unit and behavioural layers below:
   the MCP exception only for creation and editing.
 - Which provider limits apply on activation? Under #343 and #319,
   verify the live pricing and controls before seeking authorization.
-  Retain D2882-016’s adjustable estimates.
+  Retain D2882-016's adjustable estimates.
+
+## Supplements
+
+- [Version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md):
+  archived `RFC-0016` changelog entries (`v1.0` to `v1.3`).
+- [Examples](../docs/engineering/rfcs/0016-change-delivery-lifecycle-examples.md):
+  synthetic `RFC-0016` pull request body skeleton (`EX-0016-01`).
+- [Reference](../docs/engineering/rfcs/0016-change-delivery-lifecycle-reference.md):
+  pre-RFC-0016 drift table (`REF-0016-01`) and research-note RFI mapping
+  (`REF-0016-02`).
+- [Test plan](../docs/engineering/rfcs/0016-change-delivery-lifecycle-test-plan.md):
+  `RFC-0016` environment tests (`TC-0016-01`) and layered verification
+  matrix (`TC-0016-02`).
 
 ## Sources
 

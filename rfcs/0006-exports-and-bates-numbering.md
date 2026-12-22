@@ -8,6 +8,11 @@
 
 Versions:
 
+- v1.4 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
+  Bates verification matrix (`TC-0006-01`) to `-test-plan.md`, archives `v1.0`
+  to `v1.1` in `-history.md` and adds `## Supplements` (`REQ-GOV-016` to
+  `019`, `D8326-004`, `D8326-010`, `D8326-014`). All 11 Proposed requirement
+  rows stay unchanged.
 - v1.3 (2026-12-21, mission Mb3e6-003-consolidate-rfc0006-0009-0010): narrows
   the EXP range wording to `REQ-EXP-100` to `199` (preserving RFC-0009's `200`
   to `299`), reconciles v0.2 redaction overlays (`#363`, D7141-013) and
@@ -16,11 +21,8 @@ Versions:
   `Status: Proposed` (`#361`).
 - v1.2 (2026-12-09): the extractor question names pdf.js 6.5.438 from its
   tool evaluation (mission 7141-29).
-- v1.1 (2026-12-08): doc-review answers: a SQLite set is one native with
-  one number; extraction failures report "not checked"; HTML exports are
-  checked by their data blocks; RFC-0002's export manifest gains page
-  hashes; file names may also use fixed names and role extensions.
-- v1.0 (2026-12-08): first version, for v0.2.
+- Older versions (v1.0 to v1.1): see
+  [version history](../docs/engineering/rfcs/0006-exports-and-bates-numbering-history.md#versions).
 
 ## Summary
 
@@ -162,7 +164,7 @@ while adding two v0.2 legal-delivery interfaces:
     and number range in the `export` custody entry (REQ-EXP-103).
   - *Requirement IDs and test layer:* REQ-EXP-100 to 105, 107 and REQ-SEC-201;
     golden production integration tests, property tests for numbering, naming
-    and `page-text-v1`, and cross-OS E2E (`Test plan`).
+    and `page-text-v1`, and cross-OS E2E ([Test plan](#test-plan)).
   - *Remaining owner:* `#361` (paired with `#363` for overlays and `#362` for
     optional `.tsr` sidecars).
 - **Recovery case — Tampered PDF or extractor limit failure in
@@ -182,7 +184,7 @@ while adding two v0.2 legal-delivery interfaces:
     unverified (D7141-038).
   - *Requirement IDs and test layer:* REQ-EXP-108 and REQ-SEC-200; tampered-PDF
     and hostile-PDF fault-injection suites across macOS, Windows and Linux
-    (`Test plan`).
+    ([Test plan](#test-plan)).
   - *Remaining owner:* `#361` (gated on the `pdfjs-dist` 6.5.438 extraction
     spike before acceptance).
 
@@ -246,16 +248,9 @@ claims.
 
 ## Test plan
 
-| Layer | Proves |
-| ------- | -------- |
-| Golden production of three synthetic sessions, two natives and a SQLite set: page numbers run from the first to the last with no gap or repeat; slip sheets print each native's number, hash and role; the load file matches golden rows | REQ-EXP-100, 101, 102 |
-| Two productions with one prefix: the second starts after the first's last number, read from the custody log; the custody entries hold both ranges | REQ-EXP-103 |
-| A legend and two withheld records: every page prints the legend; slip sheets and the privilege log carry the numbers and hashes | REQ-EXP-104, 105 |
-| A corroboration export over Claude Code fixtures with known `requestId` and `message.id` values | REQ-EXP-106 |
-| Property over generated records with the REQ-UI-026 code points, invalid UTF-8 and long lines: the recomputed canonical page texts equal the renderer's; the manifest lists every page | REQ-EXP-107 |
-| Tampered PDFs (an edited word, a removed page with the rest renumbered, a repeated page, two pages swapped) are each reported by page number; the clean export passes on three OSes | REQ-EXP-108 |
-| Hostile PDFs (a page bomb, a decompression bomb, embedded JavaScript, an embedded font) and a hostile HTML export stay within the limits, run no code, and never open the library; a reached limit and a killed process each give "not checked" and exit 3 | REQ-SEC-200 |
-| Generated prefixes and stored paths with separators, `..` and reserved names: every production file name matches the fixed pattern | REQ-SEC-201 |
+Verification cases for `RFC-0006` live in
+[TC-0006-01](../docs/engineering/rfcs/0006-exports-and-bates-numbering-test-plan.md#tc-0006-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -271,3 +266,11 @@ claims.
   text on every OS? Suggested answer: a spike over the hostile fixtures
   before acceptance; if ligatures, line breaks, whitespace runs or
   right-to-left order differ, `page-text-v1` normalizes them and says so.
+
+## Supplements
+
+- [Test plan](../docs/engineering/rfcs/0006-exports-and-bates-numbering-test-plan.md):
+  `TC-0006-01` (verification matrix for productions, page checks and
+  extractor security).
+- [Version history](../docs/engineering/rfcs/0006-exports-and-bates-numbering-history.md):
+  `Versions` (`v1.0` to `v1.1`).

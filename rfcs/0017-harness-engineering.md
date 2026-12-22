@@ -10,8 +10,16 @@
 
 Versions:
 
-- v1.6 (2026-12-21, mission Mae92-021-d8326-004-0017 for M8326-004-shared-harness)
-  splits the supplemental document into typed files under
+- v1.7 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the harness-engineering verification table (`TC-0017-01`) to `-test-plan.md`,
+  standardizes supplement headers without `## Sources` H2, archives `v1.4` in
+  `-history.md` under the canonical `Older versions` pointer and adds
+  `## Supplements` (`REQ-GOV-016` to `019`, `D8326-010`, `D8326-014`). All 22
+  `REQ-HEN-*` rows stay unchanged.
+
+- v1.6 (2026-12-21, mission Mae92-021-d8326-004-0017 for
+  M8326-004-shared-harness) splits the supplemental document into typed files
+  under
   `docs/engineering/rfcs/0017-harness-engineering-{diagrams,examples,reference,history}.md`
   with permanent H2 IDs (`FIG-0017-01` to `12`, `EX-0017-01` to `03`,
   `REF-0017-01` to `12`), archives `v1.0` to `v1.3` and removes the retired
@@ -23,25 +31,8 @@ Versions:
   `docs/engineering/rfcs/0017-harness-engineering-supplement.md`, replacing them
   with crisp normative summaries and direct anchor links (`D8326-003`).
 
-- v1.4 (2026-12-21, mission Mae92-005-rfc0017 for M8326-004-shared-harness)
-  expands RFC-0017 across the eighteen-section harness and hook engineering
-  standard: adds hook lifecycle, hook RFC template, ten artifact categories
-  with `data` and `tools` subtypes, individual artifact registration in
-  `agents/harness-artifacts.json` joining to
-  `docs/engineering/repo-inventory.json`, seven provisional lifecycle states,
-  member-level qualification by surface/build/OS/architecture, consolidated
-  `tools/agent-hooks/` workspace and `-cc`/`-ag`/`-cu`/`-cd` shims, per-hook
-  native I/O contract, pre-emission validation and truncation failure,
-  compliance logging and native-timeout handling, verified migration and
-  retirement, and the twelve hook RFC allocations (`0024`–`0035`,
-  `REQ-HOK-001`–`599`); settles the Phase 7 coverage proposal separating
-  fallback `checks` from supplementary `obligations` in `REQ-HEN-008` to
-  `010`; adds `REQ-HEN-013` to `022` and documents `b518` isolated test cases
-  (D2432-004 to 009, Df9cf-017, Df9cf-033, Df9cf-038 to 045, Df9cf-055 to
-  062).
-
-- v1.0 to v1.3: archived in
-  [0017-harness-engineering-history.md](../docs/engineering/rfcs/0017-harness-engineering-history.md).
+- Older versions (v1.0 to v1.4): see
+  [version history](../docs/engineering/rfcs/0017-harness-engineering-history.md#versions).
 
 ## Summary
 
@@ -135,8 +126,10 @@ shared RFCs ([RFC-0005](0005-agent-harness.md) capabilities,
 [RFC-0014](0014-harness-evaluation.md) evaluation,
 [RFC-0015](0015-agentic-development.md) process,
 [RFC-0016](0016-change-delivery-lifecycle.md) delivery, and `RFC-0017`
-standards), individual harness RFCs (`HCC` `RFC-0018` Claude Code, `HCU`
-`RFC-0019` Cursor agent CLI 2.x, `HAG` `RFC-0020` Antigravity, `HCD`
+standards), individual harness RFCs (`HCC`
+[RFC-0018](0018-harness-claude-code.md) Claude Code, `HCU`
+[RFC-0019](0019-harness-cursor-agent-cli.md) Cursor agent CLI 2.x, `HAG`
+[RFC-0020](0020-harness-antigravity.md) Antigravity, `HCD`
 [RFC-0023](0023-harness-codex.md) Codex) and individual hook RFCs
 (`RFC-0024`–`0035`, `REQ-HOK-001`–`599`). Accepted IDs stay frozen
 (`D7141-041`); revised requirements move to their owning RFC with
@@ -433,35 +426,9 @@ migration preserves all credential-read denies (`REQ-HEN-021`).
 
 ## Test plan
 
-Unit, integration, conformance, property and environment tests in
-`tools/agent-sync`, `tools/repo-check` and `tools/agent-hooks` run over
-isolated fixture trees; every failure asserts the requirement ID, offending
-entity and recovery action.
-
-| Requirement | Layer and cases |
-| ------------- | ----------------- |
-| REQ-HEN-001 | Unit: missing or broken `rfc` fails naming harness; valid RFC passes |
-| REQ-HEN-002 | Review: compliance verifier on harness/hook/shared RFC PRs; Test plan while `Proposed`, `obligations` (`review`) on acceptance |
-| REQ-HEN-003 | Unit: missing/swapped heading, missing artifact subsection or launch row fails; complete RFC passes |
-| REQ-HEN-004 | Unit: missing/orphan harness file, invalid JSON or `schemaVersion: 2` fails naming file and cause |
-| REQ-HEN-005 | Unit: missing/extra category, empty cell, invalid enforcement or unknown/superseded probe fails; ten categories, gap cells and transitional `area-rules` pass |
-| REQ-HEN-006 | Unit: missing/empty launch field, missing `<model>` or `<allow-list>` (`allowListOnCommandLine: true`), non-boolean flag or mismatched `model` fails |
-| REQ-HEN-007 | Golden (`REQ-HRN-200`): matrix matches snapshot, flags harness-only risks (`Df9cf-017`), and committed drift fails `--check` |
-| REQ-HEN-008 | Unit: uncovered `Accepted` requirement in scope fails; named test, `checks` fallback or `failing` feature passes; `obligations` alone leaves coverage open; `Implemented`/`passing` lacking proof fails |
-| REQ-HEN-009 | Unit (`b518` cases): missing field, unknown kind, duplicate `checks` ID or `obligations` tuple, `Proposed` ID in either list (`b518` `REQ-HEN-002` while `RFC-0017` is `Proposed`), out-of-scope ID, stale `checks` once named test lands (`b518` `REQ-HEN-010` collision), unknown `probe` and missing `ci` job fail; `REQ-HEN-010` `release-gate` in `obligations` passes alongside unit tests and survives `checks` pruning |
-| REQ-HEN-010 | Unit: missing/duplicate `scope` RFC fails; initial `scope` includes `"0023"` with `0005`, `0007`, `0014`, `0015`, `0017`–`0020`; v0.1 release gate (`REQ-HRN-208`) stays in Test plan while `Proposed` and registers in `obligations` on acceptance (operationally unproved until v0.1) |
-| REQ-HEN-011 | Unit: adding/removing harness in `models.json` without matching RFC, file and column parity fails |
-| REQ-HEN-012 | Unit (`b518` matrix cases): empty proof, removed source, incomplete surface, gap-only replacement, stale build, unknown test, Desktop-only/CLI-only/shared gaps and deeper-check failures (`b518` Draft 0014 audit: 9 unknown names, 3 missing qualifications, 21/27 failing deeper checks) fail; complete synthetic qualification passes |
-| REQ-HEN-013 | Unit: `operational` claim without RFC, file, column or reviewed evidence fails; retirement lacking version-list decision fails |
-| REQ-HEN-014 | Unit/review: hook RFC omitting required template section or `Df9cf-055` element fails; complete RFC passes |
-| REQ-HEN-015 | Unit: invalid casing, malformed `art:<category>:<slug>`, empty `inventoryRefs`, invalid `role`, redundant `canonicalSource`/`generatedTargets`, unresolved inventory path or unmatched `artifactId` fails; valid joined registry passes |
-| REQ-HEN-016 | Unit/integration/env: generated shims (`-cc`/`-ag`/`-cu`/`-cd`) match goldens; retired suffix fails; concurrent conflicting decisions (deny + advise, both orders) pass across macOS/Windows/Linux; native binary shim invocation |
-| REQ-HEN-017 | Conformance: per-hook fixtures cover required/optional fields, aliases, malformed fields, empty responses, exit codes, duplicate suppression and exit-0 JSON deny across all five surfaces |
-| REQ-HEN-018 | Property/env: generated boundary, overflow, partial JSON, missing middle/end, split Unicode and exit-0 silent-loss mutants rejected before stdout; live trial verifies complete receipt and fails on truncation |
-| REQ-HEN-019 | Integration/env: compliance logs record required fields while stripping payloads, emails and home paths; simulated and real timeout expiry triggers failure action and passes retest |
-| REQ-HEN-020 | Integration/env: validates seven states across requirement/harness/surface/build/OS/arch, rejects shared-probe substitution and fails 93-acknowledged-vs-3-visible false receipt; real-binary surface runs |
-| REQ-HEN-021 | Integration/env: fourteen areas plus Markdown preserve selectors, invariants and credential denies; rollback restores prior route on regression; `area-rules` retirement fails with unmigrated consumers; v0.0 delivery on all four harnesses |
-| REQ-HEN-022 | Unit: twelve hook RFCs (`0024`–`0035`) and `REQ-HOK-001`–`599` match `rfcs/README.md`, collisions fail, and deferred `Stop` validator stays unallocated |
+Verification cases for `RFC-0017` live in
+[TC-0017-01](../docs/engineering/rfcs/0017-harness-engineering-test-plan.md#tc-0017-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -475,6 +442,23 @@ entity and recovery action.
   resolution in v0.1 once `RFC-0016` checklist items have stable IDs.
 - **Status for a removed harness RFC:** Suggest: keep existing status and log
   removal in the version list (`REQ-HEN-011`).
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0017-harness-engineering-diagrams.md)
+  (`FIG-0017-01` to `12`): architecture, hook workspace, shim flow and
+  qualification hierarchy figures.
+- [Examples](../docs/engineering/rfcs/0017-harness-engineering-examples.md)
+  (`EX-0017-01` to `03`): worked JSON fixtures for harness files, artifact
+  registry and requirement checks.
+- [Reference](../docs/engineering/rfcs/0017-harness-engineering-reference.md)
+  (`REF-0017-01` to `12`): lifecycle walkthroughs, field validation tables,
+  twelve hook allocations, reading recovery, qualification states and
+  failure-action matrix.
+- [Test plan](../docs/engineering/rfcs/0017-harness-engineering-test-plan.md)
+  (`TC-0017-01`): verification cases for `REQ-HEN-001` to `022`.
+- [Version history](../docs/engineering/rfcs/0017-harness-engineering-history.md)
+  (`v1.0` to `v1.4`): archived revision log entries.
 
 ## Sources
 

@@ -9,6 +9,13 @@
 
 Versions:
 
+- v1.10 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  Codex test cases (`TC-0023-01`) and the authorized sign-in trial record
+  (`REF-0023-04`, keeping the two-line `#one-authorized-sign-in-trial` stub
+  per `D8326-014`), links `REF-0023-02`, archives `v1.7` under the canonical
+  `Older versions` pointer and keeps `FIXED_HEADINGS`, `LAUNCH_ROWS` and all
+  26 `REQ-HCD-*` rows unchanged.
+
 - v1.9 (2026-12-21, mission M6c72-004-rfc0023-codex for
   M8326-006-native-harnesses) reconciles RFC-0023 with merged Phase 7
   (`RFC-0005` v1.27, `RFC-0014` v1.11, `RFC-0017` v1.6) and Phase 8
@@ -34,11 +41,8 @@ Versions:
 - v1.8 (2026-12-16, mission 2882-113-compaction) describes recovery in
   read-only shells and adds 025 and 026 for selected skill guidance.
 
-- v1.7 (2026-12-16, mission 2882-111-pr-title-contract) identifies
-  the shared title contract for future Codex hook trials (D2882-044).
-
-- v1.0 to v1.6: archived in
-  [0023-harness-codex-history.md](../docs/engineering/rfcs/0023-harness-codex-history.md).
+- Older versions (v1.0 to v1.7): see
+  [version history](../docs/engineering/rfcs/0023-harness-codex-history.md#versions).
 
 ## Summary
 
@@ -527,19 +531,8 @@ trusted hook effects, permissions and child delivery open.
 
 ### One authorized sign-in trial
 
-On 2026-12-15 at 20:06 UTC, the evaluated Mac CLI used an existing
-ChatGPT sign-in and a new SHA-256 repository. Only its root guide
-contained a random marker. One read-only ephemeral request asked the
-model to return that marker without calling tools. The final reply
-matched exactly. The CLI reported zero tool events, zero error events,
-`turn.completed` and exit 0. No account settings changed.
-
-This was a separately authorized observation. The routine probe above
-uses only the local fixture. The trial requested `gpt-6.3-astra`,
-medium reasoning effort and the 872,000-token maximum listed by the
-installed CLI. Its catalog listed 95 percent effective context. Neither
-the actual capacity nor the served model and effort were independently
-confirmed by the event stream. This trial checked guide delivery only.
+This separately authorized CLI trial observation lives in
+[REF-0023-04](../docs/engineering/rfcs/0023-harness-codex-reference.md#ref-0023-04).
 
 ## Alternatives
 
@@ -562,27 +555,9 @@ isolation, identify affected paths locally, fix the test and rerun
 
 ## Test plan
 
-| IDs (REQ-HCD) | Evidence |
-| --- | --- |
-| 001, 002 | Exercise both actual dry-run commands, invalid rows, model overrides and defaults. Unit-test opt-in and all due conditions on each CI branch. |
-| 003 | Regenerate and check the column across active artifact categories and `agents/harnesses/codex.json`. Remove a control or alter the launch and require a named finding. |
-| 004, 005 | Run the CLI against the [synthetic procedure][study]. Check timeout and isolation failures. Replay scrubbed CLI events with missing, failed and complete handbacks. |
-| 006 | Compare root, nested, linked and oversized guide cases, explicit skill use and forced compaction with a low-usage control. |
-| 007 | Inspect trailers on disposable commits with observed, declared and absent values. Reject missing required fields. |
-| 008 | Repeat message, hook receipt and file effect checks per surface, including a negative control for each; keep CLI and Desktop credit separate. |
-| 009 | Repeat on the same build and commit. Compare case IDs, inputs, object format, marker results and gaps. Label unreported cost and exclude fixture usage from live totals. |
-| 010 | Generate native reviewers (and `hook-writer` when configured under `REQ-HRN-174`) from saved prompts and profiles. Reject altered, missing and unexpected managed files, marking generated outputs and reusing shared skills. |
-| 011 | Check generated bindings, `-cd` shim paths, ownership and drift. Preserve `.codex/rules/viewsesh.rules` and unrelated settings. |
-| 012 | Exercise session, compact, child, nested guide and matching and unrelated path cases with synthetic sources on `additionalContext`. |
-| 013 | Compare source writes before and after a requirement test and exercise the shared enforcement modes and bypass. |
-| 014 | Use synthetic positive and negative corpus cases in multi-file patches and shell commands. |
-| 015 | Check restricted and ordinary targets and paths with zero sensitive input in logs. |
-| 016 | Supply post-edit event fixtures and compare eligible and excluded files, missing tools and failed edits. |
-| 017 | Compare event, thread, child and attestation fields in disposable commits. Reject missing required identity and flag conflicting declarations. |
-| 018 | Compare generated and removed artifacts in clean trusted and untrusted fixtures, including linked checkout and recovery after compaction, reporting CLI and Desktop separately. |
-| 019 | Compare paired trials with unique answers on CLI and Desktop. Withhold credit on missing, mixed or empty trials. |
-| 020 to 024 | Check the generated events and baseline. Drive the adapter with isolated events and the reader with synthetic snapshots. Compare complete and incomplete reads, replay, stale inputs, missing selectors, compact restarts, children and guarded tool effects until `RFC-0024`/`0025` migration retires the gate (`D2432-004`, `REQ-HEN-021`). |
-| 025 and 026 | Compare selected and unselected skills after a change. Check both ends of each body, overflow recovery and continued denial before acknowledgement. |
+Verification cases for `RFC-0023` live in
+[TC-0023-01](../docs/engineering/rfcs/0023-harness-codex-test-plan.md#tc-0023-01)
+(`D8326-010`).
 
 For `D2882-013`, hold objectives, constraints, prior findings, attribution
 and completion evidence fixed. Swap author labels, including the
@@ -595,6 +570,17 @@ from new defects.
 None for the offline trial. Keep unverified CLI and Desktop cases visible
 under `#216`, Phase 8 migration under `#354`, and their features `failing`
 until each required proof passes.
+
+## Supplements
+
+- [Reference](../docs/engineering/rfcs/0023-harness-codex-reference.md)
+  (`REF-0023-01` to `04`): Phase 8 `-cd` hook bindings, CLI vs Desktop
+  member qualification table, transitional reading-list staging procedure and
+  the authorized sign-in trial record.
+- [Test plan](../docs/engineering/rfcs/0023-harness-codex-test-plan.md)
+  (`TC-0023-01`): verification cases for `REQ-HCD-001` to `026`.
+- [History](../docs/engineering/rfcs/0023-harness-codex-history.md)
+  (`v1.0` to `v1.7`): archived revision log entries.
 
 ## Sources
 
@@ -634,7 +620,8 @@ until each required proof passes.
 - S2. On macOS arm64, 2026-12-15 20:06 UTC, `codex login status`,
   `codex debug models` and the app server's `model/list` preceded
   `codex --no-daemon exec --ignore-user-config --ephemeral --json`
-  with a read-only sandbox, the model and context settings above,
+  with a read-only sandbox, the model and context settings in
+  [REF-0023-04](../docs/engineering/rfcs/0023-harness-codex-reference.md#ref-0023-04),
   ChatGPT sign-in, shell and multi-agent features disabled and a
   request to avoid tools.
 - S1. The [Codex study][study] and the

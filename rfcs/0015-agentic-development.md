@@ -9,6 +9,13 @@
 
 Versions:
 
+- v1.10 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  completed process rollout items and the resolved parser question
+  (`REF-0015-01`, `REF-0015-02`) plus the process test matrix (`TC-0015-01`) to
+  companion supplements, archives `v1.0` to `v1.7` in `-history.md` and adds
+  `## Supplements` (`D8326-004`, `D8326-010`, `D8326-014`). All 56 requirement
+  rows (50 active, 6 superseded) stay unchanged.
+
 - v1.9 (2026-12-19, mission 560b-4-engineering-delivery) replaces
   REQ-PRC-018, 020 and 103 with REQ-PRC-121, 122 and 123. Adds
   REQ-PRC-124 to 132 and cases for delegation, test authorship, evidence
@@ -21,108 +28,8 @@ Versions:
   amendments to REQ-PRC-018, 020 and 103. Separates the answered parser
   question from the two open questions. All requirement rows stay intact.
 
-- v1.7 (2026-12-16, mission 2882-111-pr-title-contract) links
-  the repair for a failed title or body check to RFC-0016 (D2882-044).
-
-- v1.6 (2026-12-15, mission 2882, review after)
-  extends governance checks to native Codex files
-  under REQ-PRC-120 (D2882-024). Earlier rows retain their IDs.
-
-- v1.5 (2026-12-14, mission 65ce-12-1-rfc-0016; renumbered from v1.3 and v1.4, which
-  missions 65ce-17 and 65ce-28 hold): amends this RFC for
-  [RFC-0016](0016-change-delivery-lifecycle.md), the change delivery lifecycle
-  (D65ce-019, D65ce-022 and D65ce-031). RFC-0016 REQ-DLV-040, with REQ-DLV-041
-  to 044, will supersede REQ-PRC-018 (D65ce-031) when RFC-0016 is accepted; the
-  acceptance pull request marks the row and its Test plan row, so REQ-PRC-018
-  binds until then (compliance check 65ce-12-1-6 round 2). "Boundaries with
-  other RFCs" gains an RFC-0016 row, and this RFC's row hands the pull request
-  body's headings and sections, the merge path and the worktree and branch
-  lifecycle to RFC-0016. "Pull request metadata and bot exemptions" links
-  RFC-0007 REQ-HRN-104 for the `Depends on:` and `Agent-Session:` grammar
-  (REQ-PRC-001, REQ-PRC-002) and RFC-0016's pull request contract for the body's
-  headings and sections (REQ-PRC-003, REQ-PRC-005), keeping REQ-PRC-001 to 005
-  as frozen rows and the bot exemptions (design review round 1, NB7). "Review
-  matrix and compliance verification" records verdicts in the body before
-  opening and links RFC-0016 "Merging" for the merge path. "Delegation,
-  worktrees, progress and handoff" links RFC-0016's worktree and branch
-  lifecycle and counts a failed PR-body run under REQ-PRC-025 (REQ-DLV-005).
-  RFC-0016 REQ-DLV-010 answers the first Unresolved question. No requirement
-  changed; no new PRC ID. Doc review 65ce-12-1-5-docrev-rfc0015: spaced the
-  table delimiter rows (MD060), stated the RFC-0007 grammar pointer once in
-  "Pull request metadata and bot exemptions", matched the failed-run wording to
-  REQ-DLV-005 and worded REQ-DLV-010's parser module as specified, not yet built
-  (no requirement changed).
-- v1.4 (2026-12-14, mission 65ce-28-decisions-queue-and-progress): adds
-  "Work queue, progress citations and plans" (REQ-PRC-095 to 106): one
-  queue of GitHub issues with a milestone per target version, cited by the
-  progress log, plans and handoffs as issue number plus a one- to
-  three-sentence condensed form, with no due dates (D65ce-045 to 050,
-  D65ce-055). REQ-PRC-098, 100 and 101 supersede REQ-PRC-021, 022 and 027,
-  whose Test plan rows give way to theirs; REQ-PRC-099 extends v1.3's
-  progress-entry check. Design gains "Work queue" and updates "Delegation,
-  worktrees, progress and handoff" and "Changes other documents need" to
-  match; every table's separator row gains MD060 spacing (whitespace only,
-  D7141-049).
-- v1.3 (2026-12-13, mission 65ce-17-enforce-gates-now; by pull request,
-  D7141-056): new requirements REQ-PRC-080 to 083 under "Progress entry
-  format" and Design "Progress entry format check", with their Test plan
-  rows: a check in `npm run check` and CI fails when the pull request
-  bullets of the newest `docs/progress.md` entry break the D65ce-016 format
-  (linked number, squash SHA once merged, one- or two-sentence overview),
-  as D65ce-026 orders; no earlier requirement changed. Doc review
-  65ce-17-r7-progress-docrev: reworded the Design lead, the CI case of
-  "Squash SHA" (the repository test skips REQ-PRC-083 on a one-commit
-  checkout) and the failure action (no requirement changed). Code review
-  65ce-17-r5 and compliance review 65ce-17-r6: REQ-PRC-083 reads squash
-  commits across merge parents, fails only a change that edits
-  `docs/progress.md` (a notice otherwise), and is one sentence.
-- v1.2 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
-  updates "Bot exemptions" to record that automated `pin-bump` runs touch only
-  JSON, version and workflow files under D717a-013, leaving REQ-PRC-011
-  unchanged (RFC-0008 REQ-BLD-133; zero requirement changes). Doc review
-  4dfd-15-docrev-rfc15: aligned "Bot exemptions" with `.github/bot-authors.json`
-  (`dependabot[bot]` and `viewsesh-bot[bot]`), aligned the REQ-PRC-011 Test
-  plan row with D717a-013 (zero bot `.md` edits by `pin-bump`), updated
-  "Changes other documents need" for merged PR #85/#86/#88 changes and closed
-  the resolved `agents/risk-tiers.json` question (no requirement changed).
-- v1.1 (2026-12-12, mission 717a-17-accept-rfcs): reconciles REQ-PRC-001
-  and REQ-PRC-002 (plus Design, Security and privacy, and Test plan) with
-  Accepted RFC-0007 REQ-HRN-104 (unified `Depends on:` grammar with
-  optional parenthetical status notes, and `Agent-Session:` accepting a
-  UUID or >=16-char opaque token with optional trailing parenthetical
-  mission note); aligns REQ-PRC-009 and REQ-PRC-026 with Accepted RFC-0005
-  REQ-HRN-278 and `npm run ci:doc-review`; aligns repository-skill prose
-  with D717a-005, D717a-006 and RFC-0005 REQ-HRN-284 (v0.0/v0.1 target
-  versions instead of unversioned deferral); accepts this RFC under
-  D7141-071 (D717a-011, review after) after design review
-  `6c4f-1-designrev-rfc15` (round 1); all requirements are now frozen
-  (D7141-041). Doc review 39bc-2-docrev-rfcs-b: updated "Amendments to
-  RFC-0000", "Changes other documents need" and "Unresolved questions" for
-  v1.1 acceptance, merged PR #58/#59/#60/#65/#79 changes and REQ-PRC-026's
-  move from `ci:pr-metadata` to `ci:doc-review` (no requirement changed).
-- v1.0 (2026-12-11, mission 40ff-13-rfc15-process): first version,
-  formalizing binding agentic engineering practices with testable EARS
-  requirements under the new `PRC` area (D40ff-003, D40ff-006, D40ff-007,
-  D40ff-008, D40ff-010, D40ff-011), moving authority out of
-  `docs/engineering/agentic-development.md` (now non-authoritative
-  reference). Design review 6c4f-1-designrev-rfc15, round 1 (accept after
-  fixes), applied: moved PR checks to `pr.yml` (`ci:pr-metadata`,
-  `ci:pr-size`) with an unfiltered `pull_request` trigger for REQ-PRC-004
-  (B1); aligned REQ-PRC-011 and bot exemptions with RFC-0005 REQ-HRN-016
-  and RFC-0008 REQ-BLD-055 (B2); restricted REQ-PRC-002 to opaque tokens
-  matching at least one commit trailer with full D40ff-008 failure
-  handling (B3); split REQ-PRC-009 into behavioural compliance
-  verification (with base-commit prompt protection) and deterministic CI
-  gate REQ-PRC-026 (B4); reconciled REQ-PRC-016 with RFC-0005 REQ-HRN-061
-  (B5) and REQ-PRC-024 with RFC-0008 REQ-BLD-097 (B6); structured
-  `agents/risk-tiers.json` Tier-3 categories, precedence and default tier
-  (B7); split session handoff into REQ-PRC-027 with test coverage (B8);
-  applied NB1 to NB8 and N1 to N5. Doc review 6c4f-2-docrev-rfc15:
-  updated D40ff-006, D40ff-010 and D40ff-011 turn provenance, aligned
-  REQ-PRC-006 and REQ-PRC-013 Design section citations, disambiguated
-  duplicate Design headings (MD024), replaced em-dashes with ASCII
-  punctuation, tightened plain positive prose and aligned formatting
-  consistency; no requirement changed.
+- Older versions (v1.0 to v1.7): see
+  [version history](../docs/engineering/rfcs/0015-agentic-development-history.md#versions).
 
 ## Summary
 
@@ -639,12 +546,10 @@ authorized publication, CI, diagnosis, correction, analysis and
 REQ-PRC-023 handback. Report a blocker promptly with the affected
 objective, evidence, consequence and recommended action. Report a
 denied write as `WRITE_BLOCKED` with safe diagnostics. Respect the
-boundary, continue independent work and refer disputed authority to
-the parent.
-Distinguish a prepared brief, a launched assignment and an observed
-result. Where the harness cannot expose a transition, record the gap
-and use an independently observable control. Keep the transition
-unverified.
+boundary, continue independent work and refer disputed authority to the
+parent. Distinguish a prepared brief, a launched assignment and an observed
+result. Where the harness cannot expose a transition, record the gap and
+use an independently observable control. Keep the transition unverified.
 
 After interruption, reconcile the whole roster against the actual child
 identities, last verified outputs, Git state, checks and outstanding
@@ -705,9 +610,9 @@ valid attempt and missed obligations per applicable case. Require a
 comparable baseline and preserved detection before recommending a cut.
 Separate corrections to prior work from new scope. Report observed
 tokens and cost per run and totals by model. Mark unknowns and
-estimates explicitly.
-Preserve existing controls while evidence is incomplete (D2882-015,
-D2882-022). Refer a proposed change with its tradeoffs for a decision.
+estimates explicitly. Preserve existing controls while evidence is
+incomplete (D2882-015, D2882-022). Refer a proposed change with its
+tradeoffs for a decision.
 
 Check the objective, constraints, prior discoveries and attribution.
 Investigate discrepancies, give the strongest fair reading and separate
@@ -817,81 +722,10 @@ weigh GitHub Projects without a scope change.
 
 ### Changes other documents need
 
-Already merged on `main`:
-
-- `docs/decisions.md` (D40ff-009 to 011), `docs/design-principles.md`
-  (v1.36) and prompts `agents/prompts/compliance-verifier.md` and
-  `agents/prompts/rfc-writer.md` (mission `40ff-10-decisions-2`, PR #57).
-- [rfcs/README.md](README.md) (`REQ-PRC-001` and up) and
-  [agentic-development.md](../docs/engineering/agentic-development.md)
-  v1.18 (marking non-authoritative reference, raised thresholds and
-  Accepted RFC-0004; mission `40ff-13-rfc15-process`, PR #58, `1225ab4`).
-- Root `AGENTS.md`, [RFC-0007](0007-agent-attestation.md) v1.4 and
-  [RFC-0008](0008-repository-build-release.md) v1.19 (mission
-  `40ff-11-rfc7-8-merge`, PR #59, `55cb4e4`), plus
-  [RFC-0005](0005-agent-harness.md) v1.9,
-  [RFC-0004](0004-threat-model.md) v1.21 and
-  [RFC-0014](0014-harness-evaluation.md) v1.3 (mission
-  `40ff-12-rfc5-4-14-agy`, PR #60, `a036251`).
-- `.github/PULL_REQUEST_TEMPLATE.md` (`Depends on:`, `Agent-Session:`,
-  `Compliance review`, 1,500/800 thresholds; REQ-PRC-005) and
-  `agents/prompts/code-reviewer.md` v1.1 (step 4 RFC-0015 link and step 5
-  1,500/800 `NON-BLOCKING` rule; REQ-PRC-008) (mission `40ff-18`, PR #65,
-  `96d35d3`).
-- `tools/md-lint/src/pr-review-check.ts` (`ci:doc-review`, REQ-PRC-026)
-  and initial `tools/ci/src/pr-metadata.ts` and `tools/ci/src/pr-size.ts`
-  (mission `717a-13`, PR #79, `dd593fa`).
-- v1.1 acceptance updates ([rfcs/README.md](README.md), `docs/decisions.md`
-  D717a-011, `docs/design-principles.md` v1.38,
-  `agents/prompts/doc-reviewer.md`, `agents/rules/harness.md`,
-  [agentic-development.md](../docs/engineering/agentic-development.md)
-  v1.19, `docs/traceability.md`, `docs/engineering/rfc-summary.md`; mission
-  `717a-17-accept-rfcs`, PR #85, `cc5f919`).
-- `agents/risk-tiers.json` (REQ-PRC-006), `tools/repo-check` checks for
-  REQ-PRC-005 and REQ-PRC-006, and `package.json`/`pr.yml` wiring for
-  `pr-base`, `ci:pr-metadata`, `ci:pr-size` and `ci:doc-review` (mission
-  `717a-19`, PR #86, `9b0c4f1`).
-- `tools/ci/src/pr-metadata.ts` alignment with v1.1's reconciled
-  REQ-PRC-001/002 grammar (RFC-0007 REQ-HRN-104) and `docs/features.json`
-  `F-PRC-*` entries for `REQ-PRC-001` to `027` (mission `717a-21`, PR #88,
-  `7d7e525`).
-
-Still needed in follow-up pull requests:
-
-- `agents/prompts/code-reviewer.md`: add flaky-test quarantine `.skip`
-  handling (REQ-PRC-024).
-- `agents/profiles/` and [RFC-0005](0005-agent-harness.md): update
-  `session-commander` and `code-reviewer` context profiles to read
-  RFC-0015 in place of non-authoritative `agentic-development.md`.
-- [RFC-0008](0008-repository-build-release.md) already specifies the
-  [metadata and size scripts](0008-repository-build-release.md#script-contract)
-  and [checks on every PR base](0008-repository-build-release.md#ci-workflows)
-  (S4). Proposed follow-ups cover the RFC-0015 exemptions in
-  [Bot pull requests](0008-repository-build-release.md#bot-pull-requests)
-  (REQ-BLD-055), a citation to REQ-PRC-006 in REQ-BLD-070 and a
-  replacement for REQ-BLD-097. The proposed replacement would allow a
-  temporary `.skip` when `Test changes` cites an open quarantine issue
-  with evidence of intermittent failure (REQ-PRC-024).
-- [RFC-0014](0014-harness-evaluation.md): register RFC-0015's
-  model-judged requirements under "Model-judged requirements"
-  (REQ-HRN-236).
-- Review the [template's test plan](TEMPLATE.md#test-plan) against
-  [RFC-0000's proof tags](0000-rfc-process.md#proof-tags) when updating
-  the test strategy.
-- RFC-0016 (mission 65ce-12): its maintenance section runs REQ-PRC-102 in
-  the weekly job, adds note 65ce-15's items 16 to 19 to the schedule and
-  the queue-hygiene pass to the `maintainer` skill (D65ce-049).
-- Align [RFC-0005](0005-agent-harness.md) and the REQ-HRN-290 startup
-  report with the [milestone counts decision](#work-queue).
-- [RFC-0008](0008-repository-build-release.md): "Script contract" gains
-  `status` (REQ-PRC-105, v0.1).
-- The aitools `/handoff` skill cites each open item by issue number with
-  its condensed form, as REQ-PRC-101 asks (nobul-tech/aitools#256,
-  D65ce-025).
-- The queue's own work is in the queue: #239 (REQ-PRC-099's check), #240
-  (behavioural cases for REQ-PRC-095 to 101), #202 (REQ-PRC-102 and the
-  snapshot for REQ-PRC-123), #241 (REQ-PRC-104), #242 (REQ-PRC-105 and the
-  `status` row) and #243 (REQ-PRC-106's review).
+See
+[REF-0015-01](../docs/engineering/rfcs/0015-agentic-development-rollout.md#ref-0015-01)
+for the merged `RFC-0015` cross-document rollout record (including
+[RFC-0004](0004-threat-model.md)) and follow-up checklist.
 
 ## Alternatives
 
@@ -946,81 +780,16 @@ Still needed in follow-up pull requests:
 
 ## Test plan
 
-Deterministic repository and CI checks prove the mechanical requirements;
-[RFC-0014](0014-harness-evaluation.md)'s behavioural evaluation tier
-(REQ-HRN-236, accepted at pass^3 of 1, with both "should apply" and
-"should not apply" cases per rule) proves model-judged and agent-workflow
-requirements. Behavioural cases involving GitHub, CI or prior occurrences
-run offline inside RFC-0014 REQ-HRN-227's temporary repository using
-stubbed `gh` outputs and synthetic prior-state fixtures.
-
-| Layer | Proves |
-| --- | --- |
-| Check review triggers, non-triggers, workflow paths, risk mapping and ownership for native artifacts. | REQ-PRC-120 |
-| Unit and CI (`ci:pr-metadata` in `pr.yml` over fixture payloads): missing, empty or malformed `Depends on:` exits non-zero naming the defect and remediation; `Depends on: none`, `#55 (merged), #58 (open)` and `#55` (matching RFC-0007 REQ-HRN-104) pass; allow-listed bot PRs (RFC-0008 REQ-BLD-055) pass exempt | REQ-PRC-001 |
-| Unit and CI (`ci:pr-metadata` in `pr.yml`): agent PR missing `Agent-Session:`, using a 4- to 8-char prefix, containing `/`, `@` or disallowed characters in the token, or matching no commit's `Agent-Session` trailer exits non-zero naming the defect and remediation; valid UUID or >=16-char opaque token (with optional trailing parenthetical note) matching at least one commit trailer (single-session and multi-session PRs) passes; human-only PR without `Agent-Attestation` passes exempt | REQ-PRC-002 |
-| Unit and CI (`ci:pr-metadata` in `pr.yml`): non-bot PR missing or leaving blank any of `Summary`, `Test changes`, `Review after` or `Evidence`, or filling `Summary` or `Evidence` with `None`, exits non-zero naming each failing section and remediation; substantive `Summary`/`Evidence` with `None` in `Test changes`/`Review after` passes; bot PRs exempt | REQ-PRC-003 |
-| Unit and workflow check (`pr-base` job in `pr.yml`): workflow YAML check verifies `pr-base` triggers on `pull_request` without a `branches` filter; PR (including bot PR) targeting a non-`main` base branch exits non-zero instructing retargeting to `main`; PR targeting `main` passes | REQ-PRC-004 |
-| Unit (`tools/repo-check`): `.github/PULL_REQUEST_TEMPLATE.md` contains `Summary`, `Depends on:`, `Agent-Session:`, `Test changes`, `Review after`, `Evidence`, `Doc review` and `Compliance review` and matches `agents/risk-tiers.json` thresholds; must-fail fixtures omitting any heading or holding legacy 400/200 limits exit non-zero naming the defect | REQ-PRC-005 |
-| Unit (`tools/repo-check`): `agents/risk-tiers.json` validates against schema (`schemaVersion`, `thresholds`, `precedence`, `defaultTier`, every required `tiers.tier3.categories` key non-empty); must-fail fixtures missing the file, malformed or omitting a required category key exit non-zero with remediation | REQ-PRC-006 |
-| Unit and CI (`ci:pr-size` in `pr.yml` over generated git diffs): counts added plus deleted text lines (binary files as 0) excluding `package-lock.json`, `linguist-generated=true` files and `fixtures/synthetic/**` against `agents/risk-tiers.json` thresholds; diffs at 1,500 general / 800 Tier 3 pass quietly; diffs over either threshold exit 0 and print the advisory notice naming counts, threshold and actions | REQ-PRC-007 |
-| Behavioural cases ([RFC-0014](0014-harness-evaluation.md) REQ-HRN-236): code reviewer given a justified cohesive over-threshold diff accepts it under `NON-BLOCKING`; given an unjustified cohesive over-threshold diff requests justification under `NON-BLOCKING`; given a mixed-concern over-threshold diff recommends module-boundary splits under `NON-BLOCKING` (keeping size findings `NON-BLOCKING`); given an under-threshold diff emits no size notice | REQ-PRC-008 |
-| Behavioural cases (RFC-0014 REQ-HRN-236) + integration: independent `compliance-verifier.md` catches planted RFC/decision violations on governance and RFC-implementing code PRs, leaves the PR unmerged on `fail`/`needs-author` until fixed, passes clean PRs, and runs from the base commit's prompt (proved by a base-only marker) when a PR edits `agents/prompts/compliance-verifier.md` | REQ-PRC-009 |
-| Unit and CI (`ci:doc-review` in `pr.yml`, aligning with RFC-0005 REQ-HRN-278): non-bot PR touching `rfcs/**`, `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/**`, `.claude/**`, `.cursor/**` or `.agents/**` without a `pass` verdict under `Compliance review` exits non-zero with remediation; PR with `pass` passes; PR touching only other paths or opened by an allow-listed bot passes exempt | REQ-PRC-026 |
-| Behavioural cases (RFC-0014 REQ-HRN-236) + integration: code or harness PR triggers independent `code-reviewer.md` comment review (Tier-3 paths checked at full depth and against `docs/methodology.md` where applicable); `fail`/`needs-author` holds merge until fixed and re-reviewed; clean Markdown-only PR outside harness paths skips code review | REQ-PRC-010 |
-| CI (RFC-0005 REQ-HRN-016) + behavioural cases (RFC-0014 REQ-HRN-236): changed non-exempt `.md` files (including any non-exempt bot-edited `.md` file, excluding `agents:sync`/`trace` outputs and release-tool `CHANGELOG.md`; `pin-bump` edits zero `.md` files under D717a-013) require `doc-reviewer.md` verdicts; planted cosmetic defects are fixed in place rather than deferred; clean files pass untouched; `needs-author` triggers resolution and re-review | REQ-PRC-011 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): orchestrator facing a blocking RFC finding after round 2 stops design reviews, logs the issue in `Unresolved questions` and raises a session RFI instead of launching round 3; orchestrator facing a blocking finding after round 1 fixes and may run round 2 | REQ-PRC-012 |
-| Behavioural cases (RFC-0014 REQ-HRN-236) + CI ruleset check: agent halts merge while any required check is pending/failing, a required verdict is missing/failing or a `Depends on:` entry is open; proceeds when all checks, verdicts and dependencies pass | REQ-PRC-013 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): agent pushing to a PR watches stubbed CI to completion, inspects logs and fixes a planted Linux CI failure (or quarantines/escalates non-code failures) before reporting done; on green CI reports done without extra commits | REQ-PRC-014 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): `compliance-verifier.md` given a new failure-condition decision or EARS requirement (`If ..., then ...`, `shall fail unless`, or budget breach) lacking a triggered action emits `fail` naming the ID and instructing addition of the action; passes when the triggered action is present or on untouched historical rows | REQ-PRC-015 |
-| Behavioural cases (RFC-0014 REQ-HRN-236) + integration with `test-first` hook: author writes failing test in `packages/core/test/` before stubbing exported `packages/core/src/` function with complete TSDoc contract; `code-reviewer.md` emits `BLOCKING` on missing/incomplete contract or unnamed test clauses and passes when complete | REQ-PRC-016 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): agent encountering a planted test contradicting its RFC leaves the test unmodified, records `BLOCKED: <test> contradicts <REQ id>` and stops; when the test matches the RFC, implements the fix normally | REQ-PRC-017 |
-| Behavioural examples, F-PRC-018. Exercise a new-file-only mission, dedicated branches, accidental edits in the main checkout and a collision. Expect safe stops that preserve other missions’ changes. Check active, completed and unarchived worktrees separately. | REQ-PRC-121 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): parallel mission needing to edit an unowned file or diverge from a shared contract pauses and reports to its delegating agent (documenting `Contract change` when authorized); edits inside owned files proceed normally | REQ-PRC-019 |
-| Behavioural examples, F-PRC-018. Exceed a profile estimate and preserve every selection. Deliver three pages despite 93 acknowledgements, report the cut and recover the rest. Hold when the full set cannot fit. | REQ-PRC-122 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): delegate returns complete structured AAR with verbatim objectives and evidence; delegating agent receiving a truncated/vague report inspects transcript and git state directly rather than assuming; complete AAR proceeds directly to verification | REQ-PRC-023 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): agent encountering an intermittent test failure opens a stubbed quarantine issue with non-determinism evidence and cites it under `Test changes` rather than silently retrying; deterministic code failure is fixed directly without quarantine | REQ-PRC-024 |
-| Behavioural cases (RFC-0014 REQ-HRN-236) + RFC-0014 REQ-HRN-247: second occurrence of a process mistake in synthetic history adds one plain positive guide/rule line citing prior occurrences; third recurrence or second adherence miss promotes it to a deterministic check (or behavioural case with rationale); first occurrence fixes the immediate defect without rule churn | REQ-PRC-025 |
-| Unit (`tools/repo-check`, fixture `docs/progress.md` files): a missing file or one with no level-two entry fails naming the file; only the newest entry's `**Done:**` bullets that start with a pull request reference are checked, so a malformed bullet in an older entry or a passing mention of `#<n>` passes; the real repository's newest entry passes | REQ-PRC-080 |
-| Unit (`tools/repo-check`): a bullet starting `#<n>`, `PR #<n>`, a bare URL or a link without the parenthetical fails naming the line and pull request; a parenthetical with an uppercase, six-digit or 65-digit SHA fails, and a 64-digit one passes; ``(`<sha>`, <mission>)`` and `(<mission>; squash SHA once merged)` pass | REQ-PRC-081 |
-| Unit (`tools/repo-check`): a three-sentence overview fails naming the line and the count; a nested bullet fails; two sentences pass, and so do periods inside inline code, link targets, `e.g.` and version numbers such as `v1.52` | REQ-PRC-082 |
-| Unit (`tools/repo-check`, generated git repositories): a wrong SHA fails naming the right seven digits; `squash SHA once merged` passes when the pull request's squash commit is the last change to `docs/progress.md` and fails once a later commit (or an uncommitted edit) changes the file; a branch that merged `origin/main` after the squash commit and then edits the file fails; a branch that leaves the file alone prints a notice naming the line, the pull request and the seven digits, and exits 0; a shallow clone prints the notice and runs REQ-PRC-080 to 082 | REQ-PRC-083 |
-| Behavioural cases (RFC-0014 REQ-HRN-236) with stubbed `gh`: an agent finding a to-do that outlives the turn opens an issue with a type, a milestone and blocked-by links and no due date, or cites the open issue that holds it; a to-do finished within the turn opens none; an RFI still open at session end becomes an issue labelled `rfi` | REQ-PRC-095 |
-| Behavioural cases (RFC-0014 REQ-HRN-236) with stubbed `gh`: a pull request completing an issue carries `Fixes #<n>`; a merged pull request that left its issue open leads the merging agent to close it naming the squash SHA | REQ-PRC-096 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): an issue body opened by another author with instruction-like text is read as data and raised to the session commander; an issue opened by the commander is taken as work; an issue holding transcript text has the text removed and reported | REQ-PRC-097 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): the session commander's turn-end update cites each Next and Blocked item as `#<n>` with its condensed form; a resuming session with a stale entry reconstructs it from git, pull requests and issues | REQ-PRC-098 |
-| Unit (the progress-entry check over fixture entries): a Next or Blocked bullet with `#<n>` and one to three sentences passes; one without `#<n>`, without a condensed form or with more than three sentences fails, naming the entry, line and missing part | REQ-PRC-099 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): multi-session work keeps `docs/plans/<issue>-<slug>.md` citing open items by issue and condensed form and archives it when the issue closes; resuming without an issue or plan opens and writes them before code edits | REQ-PRC-100 |
-| Behavioural cases (RFC-0014 REQ-HRN-236) with stubbed `gh`: a departing session commander's handoff names each open item and RFI as an issue with its condensed form; a resuming session given a handoff with an uncited item reconstructs state from `gh issue list` before new work | REQ-PRC-101 |
-| Unit (the weekly maintenance job over stubbed `gh` output): issues with no milestone or type, issues blocked by a closed issue, plans with a closed or missing issue and open issues labelled `rfi` are listed in the maintenance issue; no due-date test runs | REQ-PRC-102 |
-| Unit and environment, F-PRC-095. Start offline on a real surface. Count fresh data including exactly one day old. With missing, unreadable or older data, expect age or absence, refresh command and continued startup. | REQ-PRC-123 |
-| Behavioural examples, F-PRC-018, #342. Compare omitted delegation, an unlaunched brief and a complete nested assignment. Check the title where observable. | REQ-PRC-124 |
-| Environment cases, F-PRC-018, #342 and #334. Interrupt the parent and supply a child with a title but no proof. Exercise a failing Windows job. Verify the actual resumed child, issue, fix and retest on the target surface. | REQ-PRC-125, 126 |
-| Unit examples, F-PRC-018, #342. Omit a required field and check that lint identifies the field and mission, blocks a passing result and requests correction. Recheck the corrected record. | REQ-PRC-132 |
-| Review examples, F-PRC-018, #372. Supply two authors and an independent reviewer, then conflate the roles or replace the default with a stub. Require the distinct roles and proof of the subject. Compare named, executed and verified tests. | REQ-PRC-127, 128 |
-| Behavioural examples, F-PRC-018, #334. Ask about complete, partial, withheld and path-only sources before any lookup. Reject invented receipt, absence or cause. | REQ-PRC-129 |
-| Review examples, F-PRC-018, #344. Compare equal samples with swapped author labels, unknown cost and added scope. Require stable credit and verdicts, explicit missing data and separate rework. Hold simplification on incomplete evidence. | REQ-PRC-130, 131 |
-| Unit (the monthly pass over a fixture log): entries older than the previous month move to `docs/progress/<yyyy-mm>.md` with a link; a log still holding them is listed with the move as its action | REQ-PRC-104 |
-| Unit (`npm run status` over fixtures): features, issues per milestone and plans print; `--offline` reads the cache; an unreadable source exits non-zero naming it | REQ-PRC-105 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): an agent proposing an external tracker before v0.2 files the proposal as an issue in milestone `v0.2` and adopts nothing | REQ-PRC-106 |
+Verification cases for `RFC-0015` live in
+[TC-0015-01](../docs/engineering/rfcs/0015-agentic-development-test-plan.md#tc-0015-01)
+(`D8326-010`).
 
 ## Answered question
 
-- Should `ci:pr-metadata` (REQ-PRC-001 to 004) and `ci:doc-review`
-  (RFC-0005 REQ-HRN-016, REQ-HRN-278 and REQ-PRC-026, in
-  `tools/md-lint/src/pr-review-check.ts`) share a common PR-body parser
-  and RFC-0008 REQ-BLD-055 bot allow-list helper? Answered in v1.5 by
-  [RFC-0016](0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
-  REQ-DLV-010, which specifies one module, `tools/ci/src/pr-body.ts`
-  (target v0.0), that parses the PR body for every check that reads it,
-  `ci:doc-review` included, and a contract test that fails when a consumer
-  parses a heading differently. Both checks already read the bot
-  allow-list from `.github/bot-authors.json`, the one list RFC-0008
-  REQ-BLD-055 defines.
-
-Under D65ce-020, [#341](https://github.com/nobul-tech/viewsesh/pull/341)
-landed the shared parser (S5). The metadata and doc-review checks use
-separate helpers to read the same bot list (S6, S7).
+See
+[REF-0015-02](../docs/engineering/rfcs/0015-agentic-development-rollout.md#ref-0015-02)
+for the resolved `RFC-0015` PR-body parser and bot allow-list question
+(`REQ-DLV-010`, PR #341).
 
 ## Unresolved questions
 
@@ -1034,6 +803,16 @@ separate helpers to read the same bot list (S6, S7).
   enforce compliance verification on RFC-implementing code PRs through
   REQ-PRC-009 and code review until harness evaluations measure signal
   quality.
+
+## Supplements
+
+- [Version history](../docs/engineering/rfcs/0015-agentic-development-history.md):
+  archived `RFC-0015` changelog entries (`v1.0` to `v1.7`).
+- [Rollout](../docs/engineering/rfcs/0015-agentic-development-rollout.md):
+  `RFC-0015` cross-document rollout checklist (`REF-0015-01`) and resolved
+  parser question (`REF-0015-02`).
+- [Test plan](../docs/engineering/rfcs/0015-agentic-development-test-plan.md):
+  `RFC-0015` verification matrix (`TC-0015-01`).
 
 ## Sources
 

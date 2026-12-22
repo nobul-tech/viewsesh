@@ -1,10 +1,8 @@
-# RFC-0017 diagrams
+# RFC-0017 Diagrams: Harness and hook engineering standards
 
-- Status: Informative diagrams for
-  [RFC-0017](../../../rfcs/0017-harness-engineering.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mae92-021-d8326-004-0017 for M8326-004-shared-harness
-  (Antigravity), adopting `D8326-004`
+- Supplement to: [RFC-0017](../../../rfcs/0017-harness-engineering.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0017)
 
 ASCII architecture and flow figures separated from RFC-0017 (`FIG-0017-01`
 through `FIG-0017-12`).

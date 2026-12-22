@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the 7 `decision-consistency` verification cases (`TC-0032-01`) to
+  `-test-plan.md`, normalizes `-diagrams.md` headers and adds `## Supplements`
+  (`REQ-GOV-017` to `019`, `D8326-010`). All 7 `REQ-HOK-400` to `406` rows
+  stay unchanged.
 - v1.0 (2026-12-21, mission Mb34e-005-decision-attest-hooks for
   M8326-005-hook-specifications) specifies the single-purpose
   `decision-consistency` hook (`REQ-HOK-400`–`406`, target `v0.1`), separating
@@ -111,16 +116,20 @@ Codex where supported). It matches only when:
 
 ### Input and output contract
 
-Following `RFC-0017` `FIG-0017-10` and `REQ-HEN-017`:
+Following `RFC-0017`
+[FIG-0017-10](../docs/engineering/rfcs/0017-harness-engineering-diagrams.md#fig-0017-10)
+and `REQ-HEN-017`:
 
 - **Input fields and aliases:** Accepts native post-edit JSON on stdin. Target
-  path extracts in priority order from `toolCall.args.{Path,path,file_path,
-  filePath}`, `tool_input.{file_path,filePath,path}`, `toolInput.{file_path,
-  filePath,path}` and top-level `{file_path,filePath,path}` (`#355`). Working
-  directory resolves from `cwd`, `workspace_roots[0]`, `workspaceRoot`,
-  `CLAUDE_PROJECT_DIR`, `CURSOR_PROJECT_DIR` or `process.cwd()`. Optional
-  native fields include `result` (Antigravity original tool output),
-  `cursor_version` (duplicate suppression) and tool error flags.
+  path extracts in priority order from
+  `toolCall.args.{Path,path,file_path,filePath}`,
+  `tool_input.{file_path,filePath,path}`,
+  `toolInput.{file_path,filePath,path}` and top-level
+  `{file_path,filePath,path}` (`#355`). Working directory resolves from `cwd`,
+  `workspace_roots[0]`, `workspaceRoot`, `CLAUDE_PROJECT_DIR`,
+  `CURSOR_PROJECT_DIR` or `process.cwd()`. Optional native fields include
+  `result` (Antigravity original tool output), `cursor_version` (duplicate
+  suppression) and tool error flags.
 - **Normalization and malformed input:** Paths resolve against the active
   working directory, convert `\` to `/`, and compute the relative path from
   the worktree or checkout root (`findRepoRoot`). Missing or empty paths exit 0
@@ -130,8 +139,8 @@ Following `RFC-0017` `FIG-0017-10` and `REQ-HEN-017`:
   non-match or failed write, emits empty stdout. On match, validates reminder
   text and serialized JSON via `RFC-0017 REQ-HEN-018` before writing complete
   UTF-8 stdout:
-  - Claude Code: `{"hookSpecificOutput":{"hookEventName":"PostToolUse",
-    "additionalContext":"<reminder>"}}`
+  - Claude Code:
+    `{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"<reminder>"}}`
   - Cursor: `{"additional_context":"<reminder>"}`
   - Antigravity: `{"overwriteResult":"<original-result>\n\n<reminder>"}` (or
     `<reminder>` alone when `result` is empty)
@@ -189,19 +198,9 @@ rely on `doc-reviewer` and `compliance-verifier` at PR review.
 
 ## Test plan
 
-Tests live in `tools/agent-hooks/test/decision-consistency.test.ts` and
-conformance suites under `tools/agent-hooks/test/conformance/`, tracking
-feature `F-HOK-009` (planned on acceptance).
-
-| Requirement | Tier, proof and distinguishing cases |
-| --- | --- |
-| REQ-HOK-400 | Deterministic unit: write to `docs/decisions.md` emits principles reminder; write to `docs/design-principles.md` emits decisions reminder; `lint:instructions` passes on `instructions.md` |
-| REQ-HOK-401 | Property + unit: fuzzes `#355` aliases (`filePath`, `file_path`, `path`, `Path`), Windows `\` paths, linked worktrees and malformed JSON; asserts exact match or sanitized stderr |
-| REQ-HOK-402 | Negative control: write to unrelated `.md` (e.g., `docs/progress.md`), out-of-repo path or failed write emits empty stdout and exit 0 |
-| REQ-HOK-403 | Conformance + native env: verifies Claude Code, Cursor, Antigravity (`overwriteResult` preserving original output) and Codex contracts, duplicate suppression and pre-emission truncation rejection |
-| REQ-HOK-404 | Integration: runs `decision-consistency`, `format-on-edit` and `lint-on-edit` concurrently in both orders; asserts zero file writes and identical reminder output |
-| REQ-HOK-405 | Unit + compliance: forces internal error; asserts exit 0, empty stdout, sanitized stderr and compliance record omitting payloads, emails and home paths |
-| REQ-HOK-406 | Integration + regression + native env: verifies generated shims (`-cc`/`-ag`/`-cu`/`-cd`), `agents/harness-artifacts.json` entry, behavioural reminder follow-through, migration parity and rollback |
+Verification cases for `RFC-0032` live in
+[TC-0032-01](../docs/engineering/rfcs/0032-hook-decision-consistency-test-plan.md#tc-0032-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -210,11 +209,22 @@ feature `F-HOK-009` (planned on acceptance).
   it, otherwise keep `compliance-verifier` and `doc-reviewer` as declared
   compensating controls in `agents/harnesses/codex.json`.
 
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0032-hook-decision-consistency-diagrams.md)
+  (`FIG-0032-01`): bidirectional `docs/decisions.md` and
+  `docs/design-principles.md` reminder flow.
+- [Test plan](../docs/engineering/rfcs/0032-hook-decision-consistency-test-plan.md)
+  (`TC-0032-01`): verification cases `TC-0032-01` to `TC-0032-07` for
+  `REQ-HOK-400` to `406`.
+
 ## Sources
 
 - S1. `tools/agent-hooks/src/format-on-edit.ts` at `0e75f277`, lines 163–171,
   legacy bundled decisions/principles reminder.
-- S2. `rfcs/0017-harness-engineering.md` at `0e75f277`, hook template
-  (`FIG-0017-04`), native contract (`FIG-0017-10`) and shims (`REQ-HEN-016`).
+- S2. `rfcs/0017-harness-engineering.md` and
+  `docs/engineering/rfcs/0017-harness-engineering-diagrams.md` at `0e75f277`,
+  hook template (`FIG-0017-04`), native contract (`FIG-0017-10`) and shims
+  (`REQ-HEN-016`).
 - S3. `docs/decisions.md` at `0e75f277`, `D7141-050`, `D2432-006`, `D65ce-053`,
   `D8326-003` and `D8326-004`.

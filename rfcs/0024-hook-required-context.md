@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
+  15 `required-context` test cases (`TC-0024-01`) to `-test-plan.md`, links
+  `FIG-0024-06`, normalizes `-diagrams.md` headers and adds `## Supplements`
+  (`REQ-GOV-017` to `019`, `D8326-010`). All 15 `REQ-HOK-001` to `015` rows
+  stay unchanged.
 - v1.0 (2026-12-21, mission Mb34e-001-context-hooks for
   M8326-005-hook-specifications) specifies the `required-context` hook contract
   across Claude Code, Cursor, Antigravity and Codex, defining `REQ-HOK-001`
@@ -53,9 +58,10 @@ directly via its own tools.
 
 This RFC governs `required-context` alone (`RFC-0017 REQ-HEN-002`, `022`).
 Area-specific guidance lives in [RFC-0025](0025-hook-area-context.md); startup
-dependency checks move to `RFC-0026`; session attestation moves to `RFC-0033`;
-offline milestone status moves to `RFC-0034`; shared hook standards, shim
-generation and artifact registration live in
+dependency checks move to [RFC-0026](0026-hook-dependency-check.md); session
+attestation moves to [RFC-0033](0033-hook-session-attestation.md); offline
+milestone status moves to [RFC-0034](0034-hook-engineering-status.md); shared
+hook standards, shim generation and artifact registration live in
 [RFC-0017](0017-harness-engineering.md).
 
 ## Requirements
@@ -91,10 +97,11 @@ explicit recovery actions (`D40ff-008`).
   `agents/harness-artifacts.json`)
 - Canonical source: `tools/agent-hooks/src/required-context/` (`index.ts`,
   `hook.json`, `instructions.md`, `context/repository.json`)
-- Generated shims: `tools/agent-hooks/src/shims/required-context-{cc,ag,cu,cd}.ts`
+- Generated shims:
+  `tools/agent-hooks/src/shims/required-context-{cc,ag,cu,cd}.ts`
 - Target version: `v0.0` across Claude Code, Cursor, Antigravity and Codex
   (`D2432-008`, `Df9cf-062`)
-- Owner: Harness engineering (`tools/agent-hooks/`).
+- Owner: Harness engineering (`tools/agent-hooks/`)
 
 ### Architecture
 
@@ -122,7 +129,9 @@ the applicable JSON files so the model executes fresh tool calls
 Ambiguities, conflicts, errors or warnings trigger the escalation branch
 ([FIG-0024-03](../docs/engineering/rfcs/0024-hook-required-context-diagrams.md#fig-0024-03));
 pre-emission validation gates stdout
-([FIG-0024-05](../docs/engineering/rfcs/0024-hook-required-context-diagrams.md#fig-0024-05)).
+([FIG-0024-05](../docs/engineering/rfcs/0024-hook-required-context-diagrams.md#fig-0024-05));
+qualification grades the self-report negative control separately
+([FIG-0024-06](../docs/engineering/rfcs/0024-hook-required-context-diagrams.md#fig-0024-06)).
 
 ### Events and matching conditions
 
@@ -137,7 +146,9 @@ pre-emission validation gates stdout
 
 ### Input and output contract
 
-Following `RFC-0017` `FIG-0017-10`, `required-context` owns its native contract:
+Following `RFC-0017`
+[FIG-0017-10](../docs/engineering/rfcs/0017-harness-engineering-diagrams.md#fig-0017-10),
+`required-context` owns its native contract:
 
 - **Input:** Accepts native stdin JSON per harness. Required conceptual inputs:
   event name (`hook_event_name` / `hookEventName`), working directory (`cwd` /
@@ -180,7 +191,7 @@ and `compaction-checkpoint.json`), using atomic temp-file renames and directory
 mode `0o700`. Checkpoints hold data only (active session list entries and
 active `RFC-0025` area IDs) and omit raw source text or acknowledgement tokens.
 
-### Acceptable behaviour and failure recovery
+### Acceptable behavior and failure recovery
 
 Acceptable behavior delivers complete, validated list references and plain
 positive instructions (`REQ-HOK-005`) while leaving final reading, comprehension
@@ -261,28 +272,9 @@ stay gitignored and outside public tracked history.
 
 ## Test plan
 
-Tests live under `tools/agent-hooks/test/` and run across macOS, Windows 11 and
-Ubuntu LTS, covering deterministic units, negative controls, property mutants,
-integrations, native binary trials, behavioral evaluations, timeout
-measurements, compliance logging and regression suites:
-
-| Requirement | Layer and cases |
-| --- | --- |
-| REQ-HOK-001 | Deterministic/unit: merges repository, empty session and child lists; recursive folder expansion; missing required manifest returns actionable pause error |
-| REQ-HOK-002 | Deterministic/unit: fires on session start, post-compaction and child start; returns empty allow on parent delegation, pre-compaction emission, ordinary calls and revision-only changes |
-| REQ-HOK-003 | Integration: verifies failing features, context profiles, role routing and full latest progress entry remain reachable without 60-line or character cutoffs |
-| REQ-HOK-004 | Deterministic/schema: validates `reading-list.schema.json` required fields and extensible selectors; rejects checksums, byte counts or per-item cache switches |
-| REQ-HOK-005 | Regression/lint: `npm run lint:instructions` passes on `instructions.md`; rejects booster words and negated openings |
-| REQ-HOK-006 | Behavioral: model reports truncated read and recovers via smaller ranges; pauses with item/consequence/recommendation on conflict or overflow |
-| REQ-HOK-007 | Regression/integration: retiring ordinary-call reading veto preserves `credential-guard`, `corpus-guard` and `test-first` denials |
-| REQ-HOK-008 | Integration: `PreCompact` writes data-only checkpoint including active `RFC-0025` areas; post-compaction restores references; read-only `.scratch` emits manual recovery |
-| REQ-HOK-009 | Conformance: native field aliases, Antigravity `rootConversationId` child detection, duplicate suppression (`REQ-HRN-025`) and malformed JSON recovery |
-| REQ-HOK-010 | Conformance/env: native JSON output on Claude Code, Antigravity `injectSteps`, Cursor `additional_context` (with `#219` gap record) and Codex CLI/Desktop `additionalContext`; exit-0 error handling |
-| REQ-HOK-011 | Property/env: exact boundaries, overflow, partial JSON, missing middle/end, split Unicode and exit-0 silent-loss mutants rejected; live truncation fails qualification |
-| REQ-HOK-012 | Integration/env: compliance log schema check stripping payloads/emails/home paths; simulated and real native timeout triggers fallback and passes retest |
-| REQ-HOK-013 | Integration/env: golden shim parity (`-cc`/`-ag`/`-cu`/`-cd`), concurrent execution with sibling hooks in both orders on macOS, Windows 11 and Ubuntu LTS |
-| REQ-HOK-014 | Behavioral/negative (`FIG-0024-06`): complete fresh selection at receiver, withheld middle section, corrected post-compaction read, and 93-ack vs 3-page negative control grading all seven `Df9cf-035` stages separately |
-| REQ-HOK-015 | Integration/env: v0.0 rollout on all four harnesses, rollback restoration of legacy hooks, and non-interference with `RFC-0026`/`0033`/`0034` |
+Verification cases for `RFC-0024` live in
+[TC-0024-01](../docs/engineering/rfcs/0024-hook-required-context-test-plan.md#tc-0024-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -290,6 +282,16 @@ measurements, compliance logging and regression suites:
   `SessionStart` (`compact`) and `PostCompact` once confirmed.
 - **Cursor `subagentStart` injection:** Owner: Phase 9 (`RFC-0019`). Suggest
   retaining manual subagent prompt verification until supported (`#219`).
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0024-hook-required-context-diagrams.md)
+  (`FIG-0024-01` to `FIG-0024-06`): reading scopes, model-directed resolution,
+  escalation branch, native message delivery, five-step pre-emission validation
+  and self-report negative control.
+- [Test plan](../docs/engineering/rfcs/0024-hook-required-context-test-plan.md)
+  (`TC-0024-01`): 15 verification cases covering
+  `REQ-HOK-001` through `REQ-HOK-015`.
 
 ## Sources
 

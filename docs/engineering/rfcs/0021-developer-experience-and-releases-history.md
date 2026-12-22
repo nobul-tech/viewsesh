@@ -1,14 +1,17 @@
 # RFC-0021 History: Developer experience, development builds and releases
 
-- Supplement to: [RFC-0021](../../../rfcs/0021-developer-experience-and-releases.md)
+- Supplement to:
+  [RFC-0021](../../../rfcs/0021-developer-experience-and-releases.md)
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0021)
 
-Archived `Versions:` entries (`v1.0` to `v1.2`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.3`, newest first) moved verbatim
 from `RFC-0021` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.3 (2026-12-19, mission 560b-4-engineering-delivery) links the
+  development and release terms to Accepted RFC-0016 (D0ea4-001).
 - v1.2 (2026-12-19, mission 560b-3-specification-governance) links the
   consolidated process and allocation register (#195 and #220), separates
   reservations from defined IDs and identifies pending source checks.

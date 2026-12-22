@@ -1,11 +1,8 @@
-# RFC-0020 reference
+# RFC-0020 Reference: Antigravity harness engineering
 
-- Status: Informative reference tables and probe records for
-  [RFC-0020](../../../rfcs/0020-harness-antigravity.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission M6c72-003-rfc0020-antigravity for
-  M8326-006-native-harnesses (Antigravity), recovering probe records from
-  mission 65ce-13-4-rfc0020 (Claude Code) (`D2882-013`, `D8326-004`)
+- Supplement to: [RFC-0020](../../../rfcs/0020-harness-antigravity.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0020)
 
 Explanatory matrices and recorded probe tables supporting RFC-0020
 (`REF-0020-01` through `REF-0020-03`).

@@ -1,11 +1,8 @@
-# RFC-0019 reference
+# RFC-0019 Reference: Cursor agent CLI harness engineering
 
-- Status: Informative reference tables and empirical probe records for
-  [RFC-0019](../../../rfcs/0019-harness-cursor-agent-cli.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission M6c72-002-rfc0019-cursor for M8326-006-native-harnesses
-  (Antigravity), incorporating probe records from mission 65ce-13-5-rfc0019
-  (Claude Code `65ce`, `D2882-013`, `D8326-004`)
+- Supplement to: [RFC-0019](../../../rfcs/0019-harness-cursor-agent-cli.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0019)
 
 Explanatory tables, Phase 8 hook mappings, launch-option rationales and
 empirical probe records supporting RFC-0019 (`REF-0019-01` through

@@ -1,9 +1,8 @@
-# RFC-0017 examples
+# RFC-0017 Examples: Harness and hook engineering standards
 
-- Status: Informative JSON examples for
-  [RFC-0017](../../../rfcs/0017-harness-engineering.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mae92-021-d8326-004-0017 (Antigravity)
+- Supplement to: [RFC-0017](../../../rfcs/0017-harness-engineering.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0017)
 
 Worked JSON fixtures separated from RFC-0017 (`EX-0017-01` through `EX-0017-03`).
 

@@ -1,10 +1,8 @@
-# RFC-0024 diagrams
+# RFC-0024 Diagrams: Hook — required-context
 
-- Status: Informative diagrams for
-  [RFC-0024](../../../rfcs/0024-hook-required-context.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mb34e-001-context-hooks for M8326-005-hook-specifications
-  (Antigravity), adopting `D8326-004`
+- Supplement to: [RFC-0024](../../../rfcs/0024-hook-required-context.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0024)
 
 ASCII flow, escalation, validation and verification diagrams separated from
 RFC-0024 (`FIG-0024-01` through `FIG-0024-06`).
@@ -148,23 +146,8 @@ Model retrieves required sources
 ## FIG-0024-05
 
 Five-step pre-emission validation sequence executed before emitting stdout
-(`D2432-007`, `Df9cf-057`, `RFC-0017 REQ-HEN-018`).
-
-```text
-Construct instructions
-          |
-          v
-Validate instructions and references
-          |
-          v
-Serialize native response
-          |
-          v
-Validate serialized response
-          |
-          v
-Emit complete stdout
-```
+(`D2432-007`, `Df9cf-057`, `RFC-0017 REQ-HEN-018`). Canonical diagram:
+[FIG-0017-11](0017-harness-engineering-diagrams.md#fig-0017-11).
 
 ## FIG-0024-06
 

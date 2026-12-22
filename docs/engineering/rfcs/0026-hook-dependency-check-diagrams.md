@@ -1,10 +1,8 @@
-# RFC-0026 diagrams
+# RFC-0026 Diagrams: Hook — dependency-check
 
-- Status: Informative diagrams for
-  [RFC-0026](../../../rfcs/0026-hook-dependency-check.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mb34e-002-dep-cred-hooks for M8326-005-hook-specifications
-  (Antigravity), adopting `D8326-004`
+- Supplement to: [RFC-0026](../../../rfcs/0026-hook-dependency-check.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0026)
 
 ASCII architecture and flow figures separated from RFC-0026 (`FIG-0026-01` and
 `FIG-0026-02`).

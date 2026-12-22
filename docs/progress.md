@@ -11,7 +11,8 @@ capabilities, shared and native harnesses, individual hook specifications,
 agent-facing engineering artifacts and independent reconciliation (`315e94bf`),
 followed by `RFC-0036` v2, progress rotation, SDLC context hardening, Proposed
 `RFC-0038` (`40d1fcf7`), `D8326-015` hook rulings (`227a8af4`), `M8326-017`
-RFC-0000 governance (`a7056f20`) and `M8326-019` lean heavyweight RFCs.
+RFC-0000 governance (`a7056f20`), `M8326-019` lean heavyweight RFCs
+(`8aa546e9`) and `M8326-020` corpus-wide lean-RFC refactoring.
 
 - **Done:**
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
@@ -207,7 +208,8 @@ RFC-0000 governance (`a7056f20`) and `M8326-019` lean heavyweight RFCs.
     at 35,592 characters (35,624 bytes, within the 36,000 target and
     `REQ-HRN-260`'s 40,000 cap; `D8326-004`, `D8326-010`, `D8326-013`,
     `D8326-014`).
-  - Mission `M8326-019-lean-rfc-heavyweights` refactored
+  - [#416](https://github.com/nobul-tech/viewsesh/pull/416) (`8aa546e9`,
+    mission `M8326-019-lean-rfc-heavyweights`) refactored
     [RFC-0005](../rfcs/0005-agent-harness.md) (v1.29),
     [RFC-0008](../rfcs/0008-repository-build-release.md) (v1.36),
     [RFC-0012](../rfcs/0012-search.md) (v1.22) and
@@ -221,6 +223,19 @@ RFC-0000 governance (`a7056f20`) and `M8326-019` lean heavyweight RFCs.
     questions, expanded `rfc-writer` room (24,465 to 70,159 chars) and
     `code-agent` `harness` room (33,960 to 55,537 chars), and lowered
     `rfc-summary.md` to 35,117 characters (35,149 bytes).
+  - Mission `M8326-020-lean-rfc-core-and-remaining` completed lean-RFC and
+    `TC-*` test-plan refactoring across 30 RFCs (`0001` to `0004`, `0006`,
+    `0007`, `0009` to `0011`, `0013`, `0015` to `0027`, `0030` to `0035`,
+    `0037`; `0036` already lean, `0028`/`0029` owned by #414) with 77
+    standardized companion supplements under `docs/engineering/rfcs/`
+    (`D8326-004`, `D8326-010`, `D8326-014`, `RFC-0000` v1.4 `REQ-GOV-016` to
+    `019`), removing 306,597 characters (-20.32%) while keeping all 1,153
+    `REQ-*` rows across those 31 RFCs, `RFC-0004` `### Threats`, `RFC-0011`
+    `### WCAG 2.2 AA`, `RFC-0023` `FIXED_HEADINGS`/`LAUNCH_ROWS` and its
+    `#one-authorized-sign-in-trial` stub, `RFC-0021` v1.5 source-inheritance
+    prose and all `Links out` intact. It expanded `code-agent` `harness` room
+    (55,537 to 59,784 chars) and lowered `rfc-summary.md` to 34,979
+    characters (35,011 bytes).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:

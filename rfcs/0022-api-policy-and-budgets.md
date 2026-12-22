@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
+  API policy verification cases (`TC-0022-01`) into `-test-plan.md` and adds
+  `## Supplements` (`REQ-GOV-017` to `019`, `D8326-010`). All 19 `REQ-API-*`
+  rows stay unchanged.
 - v1.0 (2026-12-21, mission M316c-003-rfc0022-api-policy) states the first
   proposal for shared engineering API policy, adjustable monthly planning
   estimates, provider spending controls, per-operation limits, missing-pricing
@@ -238,10 +242,11 @@ exhausted-funds or spending-limit error, the policy guard halts further paid
 requests for that provider in the current run, records the skipped operation
 and normalized `exhausted` class with zero secret material, and leaves
 independent local, offline and other-provider tasks running. For CI harness
-evaluations, the session commander applies Plan B (`HARNESS_EVAL_CI_ENABLED=false`)
-and verifies local `launchd` coverage (`REQ-API-013`). Paid execution resumes
-only after account funds or provider spending limits are restored and any
-paused switch is re-enabled with authority.
+evaluations, the session commander applies Plan B
+(`HARNESS_EVAL_CI_ENABLED=false`) and verifies local `launchd` coverage
+(`REQ-API-013`). Paid execution resumes only after account funds or provider
+spending limits are restored and any paused switch is re-enabled with
+authority.
 
 ### Advisory PR review reconciliation
 
@@ -358,10 +363,11 @@ Before requesting commander approval to activate any new paid API workload
   treat API review comments as untrusted data.
 - **Credential and OIDC isolation.** CI workflows hold zero static provider API
   keys and zero subscription tokens (`REQ-API-003`). Anthropic CI jobs share
-  the single `main`-scoped OIDC federation rule with `persist-credentials: false`
-  and read-only pre-authorization before privileged steps (`REQ-API-031`).
-  Phase 5 updates RFC-0004 T26 and T27 to map `REQ-API-002`, `003`, `013`,
-  `020` to `023` and `031` alongside `REQ-DLV-070` to `076`.
+  the single `main`-scoped OIDC federation rule with
+  `persist-credentials: false` and read-only pre-authorization before
+  privileged steps (`REQ-API-031`). Phase 5 updates RFC-0004 T26 and T27 to
+  map `REQ-API-002`, `003`, `013`, `020` to `023` and `031` alongside
+  `REQ-DLV-070` to `076`.
 - **Secret-free diagnostics.** Error summaries, PR comments and maintenance
   issues omit OIDC tokens, bearer headers and provider keys (`REQ-API-023`).
 - **Offline product boundary.** Zero API policy code, provider SDKs or outbound
@@ -375,33 +381,9 @@ Before requesting commander approval to activate any new paid API workload
 
 ## Test plan
 
-Every requirement maps to failing feature `F-API-001` (proposed under `#343`)
-or existing failing feature `F-DLV-070` (`#313`, `#315`, `#318`, `#319`). Rows
-tagged `[environment]` require an environment test named
-`<ID> environment: <where it runs>` in addition to offline unit or property
-suites.
-
-| Requirement | Feature | Tier & proof | Input, expected outcome and negative control | Environment / open issue |
-| --- | --- | --- | --- | --- |
-| REQ-API-001 | F-API-001 | Unit (`tools/repo-check`), `[example]` | Clean product packages pass; fixture importing `api-policy` or a provider SDK inside `packages/core`, `packages/cli` or `apps/desktop` fails naming file, import and remedy | Offline; `#343` |
-| REQ-API-002 | F-API-001 | Unit + live CI/local check, `[example] [environment]` | Unapproved or disabled workload performs zero HTTP calls and prints prerequisite; enabling without verified controls fails check | GitHub Actions & local `launchd` after verification; `#343`, `#319` |
-| REQ-API-003 | F-API-001 | Unit (`tools/repo-check`) + workflow check, `[example] [environment]` | Real workflows pass; fixture adding `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY` or `ANTHROPIC_API_KEY` to CI fails naming file and key; local subscription runner ignores API dollar caps | Real `.github/workflows/` on GitHub Actions; `#343`, `#313` |
-| REQ-API-010 | F-API-001 | Unit (`tools/md-lint` / doc review), `[example]` | Planning table exists with date in `agentic-development.md` §K; RFC-0022 and `viewsesh-api` link to it without duplicating hard monthly caps | Offline; `#343` |
-| REQ-API-011 | F-API-001 | Unit + code review, `[example]` | Shared helper (`tools/ci/src/api-policy.ts`) operates statelessly per request; fixture writing cross-run monthly ledger state is rejected | Offline; `#343` |
-| REQ-API-012 | F-API-001 | Unit (`tools/ci/test/api-policy.test.ts`), `[example]` | Full usage response emits all token counts, model and cost; response missing `output_tokens` or cache fields marks missing value and dependent total `unknown` while keeping findings | Offline; `#343` |
-| REQ-API-013 | F-API-001 | Workflow check + live CI/local run, `[example] [environment]` | Setting `HARNESS_EVAL_CI_ENABLED=false` skips `harness-eval` without affecting `PR_API_REVIEW_ENABLED` or offline checks; fixture coupling both variables fails | GitHub Actions + local macOS `launchd`; `#343` |
-| REQ-API-020 | F-API-001 | Property (`tools/ci/test/api-policy.test.ts`), `[property]` | Generated model IDs outside the dated price table always return `skipped-unpriced` with zero transport calls, naming provider, model, priced options and action; priced models proceed | Offline; `#343` |
-| REQ-API-021 | F-API-001 | Property (`tools/ci/test/api-policy.test.ts`), `[property]` | Generated UTF-8 payloads and output allowances above cap always return `skipped-over-cap` with zero transport calls, naming estimate, cap, model and action; in-cap inputs proceed | Offline; `#343` |
-| REQ-API-022 | F-API-001 | Unit (`tools/ci/test/api-policy.test.ts`), `[example]` | Synthetic Anthropic and OpenAI 402/429/insufficient-quota and missing-auth responses return `exhausted` or `auth-unavailable`, stop affected retries, report skipped work and let an independent task in the same runner succeed | Offline; `#343` |
-| REQ-API-023 | F-API-001 | Property (`tools/ci/test/api-policy.test.ts`), `[property]` | Generated responses and errors containing synthetic bearer tokens, API keys and JWTs never appear in any emitted diagnostic string; normalized classes cover Anthropic, OpenAI and custom provider stubs | Offline; `#343` |
-| REQ-API-024 | F-API-001 | Unit + test-isolation check, `[example]` | All policy and provider unit suites pass with network disabled and injected fake transports; planted real-fetch call fails | Offline; `#343` |
-| REQ-API-030 | F-DLV-070 | Unit (`tools/ci/test/pr-api-review.test.ts`), `[example]` | Unset `PR_API_REVIEW_MODEL` selects `claude-haiku-5-5`; cap breach message names `PR_API_REVIEW_MODEL`; unpriced configured model skips without HTTP; Opus 5.5 example reproduces 18,000-token threshold | Offline; `#318`, `#343` |
-| REQ-API-031 | F-DLV-070 | Unit (`tools/repo-check`) + CI check, `[example] [environment]` | Real `pr-api-review.yml` and `.github/rulesets/main.json` pass; fixtures with bad trigger, secret, PR checkout, write permission on `authorize` or required-check entry fail naming job and fix | GitHub Actions workflow validation; `#313`, `#319` |
-| REQ-API-032 | F-DLV-070 | Feature check + live GitHub Actions run, `[example] [environment]` | Default `PR_API_REVIEW_ENABLED` stays off; promoting `F-DLV-070` without live run URL, exits, fork-skip and measured cost evidence fails; authorized runs verify end-to-end | GitHub Actions after commander opt-in; `#319` |
-| REQ-API-040 | F-API-001 | Unit (`tools/agent-sync`, `tools/repo-check`), `[example]` | Re-verified `docs/engineering/tool-evaluations/claude-api-skill.md` and `README.md` index pass; fixture placing upstream `claude-api` files in `agents/skills/` fails | Offline; `#343` |
-| REQ-API-041 | F-API-001 | Unit (`tools/agent-sync/test/sync.test.ts`), `[example]` | `agents/skills/viewsesh-api/SKILL.md` syncs cleanly to `.claude/skills/viewsesh-api/` and `.agents/skills/viewsesh-api/`; drifted copy or `claude-api` collision fails `agents:sync -- --check` | Offline; `#343` |
-| REQ-API-042 | F-API-001 | Independent doc & compliance review, `[example]` | `viewsesh-api/SKILL.md` explicitly states repository precedence over vendor skills; review fixture with conflicting default returns `needs-author` | Offline; `#343` |
-| REQ-API-043 | F-API-001 | Behavioral eval (RFC-0014), `[example] [environment]` | Baseline vs guided agent runs on synthetic unpriced-model, exhausted-funds and independent-work scenarios across supported harnesses with zero live paid calls | Real Claude Code, Cursor, Antigravity and Codex harnesses; `#343` |
+Verification cases for `RFC-0022` live in
+[TC-0022-01](../docs/engineering/rfcs/0022-api-policy-and-budgets-test-plan.md#tc-0022-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -421,6 +403,11 @@ suites.
   `pr.yml` in the same reconciliation PR that lands `#313` and `#318` tests,
   keeping `PR_API_REVIEW_ENABLED` off until `#319`.
 
+## Supplements
+
+- [Test plan](../docs/engineering/rfcs/0022-api-policy-and-budgets-test-plan.md):
+  verification cases for `REQ-API-001` to `043` (`TC-0022-01`).
+
 ## Sources
 
 - S1. `docs/decisions.md` at `29400c66` (`D7141-024`, `D7141-029`,
@@ -435,10 +422,10 @@ suites.
   "Automated API review"), `rfcs/0004-threat-model.md` (T26, T27) and
   `rfcs/0021-developer-experience-and-releases.md` (`REQ-DOC-001` to `012`)
   at `29400c66`.
-- S3. Unmerged mission `65ce-12-4` branch `origin/feature/65ce-12-4-api-pr-review`
-  at `388d2a7b` (including `docs/engineering/tool-evaluations/claude-api-skill.md`)
-  and `fbb6563a` (`.github/workflows/pr-api-review.yml`,
-  `tools/ci/src/pr-api-review.ts`).
+- S3. Unmerged mission `65ce-12-4` branch
+  `origin/feature/65ce-12-4-api-pr-review` at `388d2a7b` (including
+  `docs/engineering/tool-evaluations/claude-api-skill.md`) and `fbb6563a`
+  (`.github/workflows/pr-api-review.yml`, `tools/ci/src/pr-api-review.ts`).
 - S4. `docs/engineering/agentic-development.md` at `29400c66`, section K
   ("Process health", monthly API planning guidance table dated 2026-12-15).
 - S5. GitHub issues inspected via `gh issue view 343`, `gh issue view 318`,

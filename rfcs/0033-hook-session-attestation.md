@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the 10 `session-attestation` verification cases (`TC-0033-01`) to
+  `-test-plan.md`, normalizes `-diagrams.md` headers and adds `## Supplements`
+  (`REQ-GOV-017` to `019`, `D8326-010`). All 10 `REQ-HOK-450` to `459` rows
+  stay unchanged.
 - v1.0 (2026-12-21, mission Mb34e-005-decision-attest-hooks for
   M8326-005-hook-specifications) specifies the single-purpose
   `session-attestation` hook (`REQ-HOK-450`–`459`), preserving `v0.0` `#177`
@@ -112,7 +117,9 @@ child subagent) without matching tool names.
 
 ### Input and output contract
 
-Following `RFC-0017` `FIG-0017-10` and `REQ-HEN-017`:
+Following `RFC-0017`
+[FIG-0017-10](../docs/engineering/rfcs/0017-harness-engineering-diagrams.md#fig-0017-10)
+and `REQ-HEN-017`:
 
 - **Input fields and aliases:** Reads native session-start JSON on stdin.
   Session ID resolves from `conversationId`, `session_id`, `conversation_id` or
@@ -194,22 +201,9 @@ paths (`REQ-HOK-455`, `REQ-HRN-024`, `REQ-HRN-044`).
 
 ## Test plan
 
-Tests live in `tools/agent-hooks/test/session-attestation.test.ts` and
-conformance suites under `tools/agent-hooks/test/conformance/`, tracking
-`#177` (`v0.0`) and feature `F-HOK-010` (planned on acceptance).
-
-| Requirement | Tier, proof and distinguishing cases |
-| --- | --- |
-| REQ-HOK-450 | Integration + native env: writes `<UUID>.json` to `<git-common-dir>/agent-attestation/` from a linked worktree with poisoned `GIT_DIR` stripped; omits `"auto"` model |
-| REQ-HOK-451 | Property + negative control: rejects `measure`, `child`, uppercase UUID, `../escape` and `00000000-0000-4000-8000-000000000010`; asserts zero files created and sanitized stderr pointing to `--probe` |
-| REQ-HOK-452 | Deterministic unit: `--probe` on valid UUID and rejected ID produces stdout summary while `<git-common-dir>/agent-attestation/` remains byte-identical before and after |
-| REQ-HOK-453 | Deterministic unit: read-only `agent-attestation/` directory or non-Git `cwd` exits 0 with sanitized stderr naming failed operation and `VIEWSESH_AGENT_*` recovery |
-| REQ-HOK-454 | Integration: parent start writes `<parent-UUID>.json` (`role: "session"`); child start writes `<child-UUID>.json` (`role: "subagent"`, `root_session_id: <parent-UUID>`); parent file stays unchanged |
-| REQ-HOK-455 | Property + compliance: injects emails, home paths and `ANTIGRAVITY_APP_DATA_DIR` into stdin/errors; asserts zero leakage in JSON file, stderr and compliance log |
-| REQ-HOK-456 | Integration + native env: `npm run check:leaks -- --after` passes on hook output, rejects non-UUID/test-pattern fixtures, ignores `.DS_Store`/`._*` and reports >30-day files without deletion |
-| REQ-HOK-457 | Conformance + native env: verifies Claude Code (`RFC-0018 REQ-HCC-007`), Cursor, Antigravity and Codex payloads, duplicate suppression and probe pre-emission truncation checks |
-| REQ-HOK-458 | Integration + regression: confirms hook writes only `<UUID>.json` and performs no Git commit-message edits or `#161` `commit-msg` validation |
-| REQ-HOK-459 | Integration + native env: verifies generated shims (`-cc`/`-ag`/`-cu`/`-cd`), `agents/harness-artifacts.json` entry, behavioural capture, migration parity and rollback |
+Verification cases for `RFC-0033` live in
+[TC-0033-01](../docs/engineering/rfcs/0033-hook-session-attestation-test-plan.md#tc-0033-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -218,6 +212,15 @@ conformance suites under `tools/agent-hooks/test/conformance/`, tracking
   session ID shape via an `RFC-0014` probe before graduating `v0.1` migration;
   keep strict RFC 9562 UUID enforcement unless a verified Cursor format needs
   an explicit allow-listed pattern.
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0033-hook-session-attestation-diagrams.md)
+  (`FIG-0033-01`, `FIG-0033-02`): session attestation capture, `--probe`
+  boundary and parent-child identity isolation.
+- [Test plan](../docs/engineering/rfcs/0033-hook-session-attestation-test-plan.md)
+  (`TC-0033-01`): verification cases `TC-0033-01` to `TC-0033-10` for
+  `REQ-HOK-450` to `459`.
 
 ## Sources
 

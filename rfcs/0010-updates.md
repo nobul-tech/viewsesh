@@ -9,6 +9,13 @@
 
 Versions:
 
+- v1.12 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
+  update component diagram (`FIG-0010-01`), signing notes and closed questions
+  (`REF-0010-01`, `REF-0010-02`), completed rollout items (`REF-0010-03`) and
+  test matrices (`TC-0010-01`, `TC-0010-02`, `TC-0010-03`) to typed
+  supplements, archives `v1.0` to `v1.9` in `-history.md` and adds
+  `## Supplements` (`D8326-004`, `D8326-010`, `D8326-014`). All 37 requirement
+  rows stay unchanged.
 - v1.11 (2026-12-21, mission Mb3e6-003-consolidate-rfc0006-0009-0010), by pull
   request (D7141-056); no requirement ID or obligation changed: aligns the
   `viewsesh-update.json` contract with RFC-0008 v1.35 (`REQ-BLD-230`, `#386`)
@@ -21,124 +28,8 @@ Versions:
 - v1.10 (2026-12-15, mission 2882-53-rfc21, #173) adds candidate
   discovery (REQ-UPD-020) and records the separate v0.2 beta and removal
   of staged rollouts (D65ce-058, D65ce-059). Repairs table spacing.
-- v1.9 (2026-12-12, mission 717a-8-macos-signing; by pull request,
-  D7141-056), no requirement ID or obligation changed: Motivation adds
-  D7141-153, D7141-156 and D717a-005; "Install routes", "Verification
-  beyond TLS" and "Signing keys" align with RFC-0008 v1.21
-  (`npm run release:sign -- <tag>` signs, notarizes and staples macOS
-  artifacts on the commander's Mac, updates `SHA256SUMS` and
-  `viewsesh-update.json` and signs the manifest locally before uploading,
-  keeping Apple credentials out of GitHub secrets, while `release.yml`
-  Stage 2 reads `.github/release-config.json` at `refs/tags/<tag>` to
-  verify signature, notarization, staple and `app.asar` before publishing;
-  REQ-BLD-118 to 127 for macOS, with REQ-BLD-117 to 127 replacing
-  REQ-BLD-065 and 096), removing the stale `release`-secret certificate
-  risk, noting the maintainer's Mac signing boundary (RFC-0004 T13, T16,
-  T21) and Squirrel.Mac's Team ID continuity constraint; "Versions" and
-  "Alternatives" assign explicit target version `v0.2` to previously
-  unversioned "Later" and "deferred" items (D717a-005); "Changes other
-  documents need" records RFC-0008 v1.21 and RFC-0004 v1.23. Design review
-  7edc-1-desrev-macos-signing (round 1) applied: B2 (prepare and sign
-  manifest before upload), B3 (`.github/release-config.json` at
-  `refs/tags/<tag>`), B5 (REQ-BLD-117 to 127 citations) and N5 (Team ID
-  change fallback to manual reinstall). Doc review 7edc-3-docrev-rfc10 (no
-  requirement changed): fixes MD060 on the changed "Install routes" table,
-  reflows its macOS paragraph, aligns wording in "Install routes",
-  "Verification beyond TLS" and "Signing keys", and corrects the date and
-  RFC-0004/RFC-0008 summaries in "Changes other documents need".
-- v1.8 (2026-12-12, mission 104d-2-rfc8-rfc10 of orchestrator
-  717a-2-decisions-allow-rules; by pull request, D7141-056), status and
-  cross-reference update, no requirement ID or obligation changed:
-  "Verification beyond TLS" updates v1.5's citation from superseded
-  RFC-0008 REQ-BLD-073 (and D7141-102) to RFC-0008 REQ-BLD-116
-  (D717a-002: server-side rulesets, protected `release` environment and
-  least-privilege identity/token RBAC, while agents act with the
-  maintainer's GitHub rights until moving to a scoped agent token per
-  D7141-084); "Signing keys" cites both RFC-0004 REQ-SEC-155 and
-  REQ-SEC-164 for harness parity across every supported harness
-  (D717a-003). Doc review 104d-12-docrev-rfc10 (accuracy and links, no
-  requirement changed): "Signing needs and costs" and "Linux in v0.2"
-  cite D7141-100 in place of the closed Unresolved questions pointer;
-  "What GitHub sees" and "Changes other documents need" link `PRIVACY.md`
-  and `README.md`, and "Changes other documents need" replaces the
-  pre-squash commit `5f6ef0a` with root commit `d505f5d`.
-- v1.7 (2026-12-09, mission 7141-74-files-logging-rfc), by pull request
-  (D7141-056), from [RFC-0013](0013-application-files-and-logging.md)'s
-  "Changes other documents need": update files move from the user-data
-  directory to RFC-0013's cache role, a changed obligation, so REQ-SEC-307
-  is superseded by the new REQ-SEC-316, and "Feed", "Process", "Security
-  and privacy" and the test row cite 316; "Process" names
-  `update-state.json`, the highest verified version's file, in the
-  user-data directory (RFC-0013's config role). `updates-off`
-  (REQ-UPD-004) keeps its place: the user-data directory is the config
-  role. Doc review fef5-13: "Changes other documents need" adds RFC-0004
-  v1.18 (T21 maps REQ-SEC-316). Conformance review fef5-11: REQ-SEC-316
-  has the permissions of RFC-0002 REQ-SEC-061 and 094, since on Windows
-  RFC-0002 now keeps the inherited ACL in place of an owner-only one,
-  and its test row reads modes on macOS and Linux and inherited ACLs on
-  Windows. Doc review 2cd1-6: wording only.
-- v1.6 (2026-12-09, mission 7141-72-docs-followups), by pull request
-  (D7141-056), no requirement ID or obligation changed: the manifest
-  example's `build_hash` is 64 hex, as RFC-0008's "Build identity" has it
-  (SHA-256 object names); each citation of a requirement that RFC-0001
-  v1.12 or RFC-0002 v1.11 split now names the parts it means (REQ-UPD-011
-  and 018, "Process", "Updates and evidence work").
-- v1.5 (2026-12-09, mission 7141-59-accepted-fixes), by pull request,
-  status text only, no requirement or design changed (D7141-056):
-  "Verification beyond TLS" says RFC-0008 REQ-BLD-073 would deny
-  deployment approval only to agents, and that its deny rules are not yet
-  in place (D7141-102).
-- v1.4 (2026-12-09, mission 7141-54-followups), status text only, no
-  requirement or design changed (D7141-056): "Changes other documents
-  need" moves the `PRIVACY.md` and `README.md`, RFC-0008, RFC-0001 and
-  RFC-0004 items to the list of changes made, since each has landed; the
-  question on the apt repository's key is answered by D7141-100. Doc
-  review 2c6d-2: that list has one item per document, and the answered
-  question joins the closed ones above the open list.
-- v1.3 (2026-12-09, mission 7141-52-updates-sync): the commander's
-  turn-48 answers (D7141-090). He is enrolled in the Apple Developer
-  Program, so macOS takes the automatic route from the first Developer ID
-  signed and notarized build, in v0.1 if signing lands first. One manifest
-  key on his machine, no offline next key: REQ-SEC-312 embeds one key and
-  keeps the 12-month rule for a planned rotation, REQ-UPD-017 checks the
-  signatures it requires, and "Signing keys" covers a lost or stolen key.
-  v0.2 Linux updates come through a signed apt repository ("Linux in
-  v0.2"); Windows takes unsigned automatic updates only if the Smart App
-  Control spike passes. Ubuntu 26.04 and 24.04, macOS on Apple silicon
-  only (D7141-085). Agents reach GitHub through the maintainer's
-  authenticated tools; the signing script needs no GitHub credential
-  (D7141-084). The test plan follows D7141-095 (macOS and Windows after a
-  merge). Four open questions close; one, the apt repository's key,
-  opens. Design review 2bf4-1 (2 blocking, 8 minor findings), applied: a
-  committed key record with a `lost` mark, so a lost key does not block
-  releases; the 12-month window counts from publication; REQ-UPD-017
-  fails a missing or an extra signature; the highest verified version is
-  kept per key; macOS learns its route from a build-time constant, not an
-  ad hoc signature; each spike gates its route, not acceptance, and has a
-  fallback; how the apt index reaches release assets is open; the deny
-  rule's limits and the hand-installed Developer ID build are stated.
-  Round 2 (0 blocking, 3 minor findings, a nit), applied: the key record's
-  path and owner; manifests name their key (`key`); new REQ-SEC-315 fails
-  a key change unless the old key signs the manifest or is marked lost,
-  and shows the change to the maintainer before he approves the release;
-  macOS checks its run location if the spike needs it. Not taken: a
-  separate v1.4 for the round-1 fixes, as nothing of v1.3 has merged.
-- v1.2 (2026-12-09, mission 7141-44-rfc-sync): Linux packages are `.deb`
-  only (D7141-059 names Ubuntu only); "Security and privacy" links
-  RFC-0004's threats T21 to T23 instead of copying them; REQ-UPD-009 uses
-  RFC-0002's writing jobs, and REQ-UPD-018 says when a previous release
-  cannot open a migrated library; an update neither migrates nor re-parses
-  without the user (RFC-0002 v1.8); "Changes other documents need" says
-  which are made.
-- v1.1 (2026-12-09): independent design review 224f-3 (7 blocking, 17
-  minor findings): notify route without file entries; dual-signed key
-  rotation; the signing key kept off GitHub; DNS and process attribution
-  in the network proof; Smart App Control and rollback; no install after
-  updates are turned off; which OS meets D7141-061 in which version; one
-  tag per check, a version high-water mark, exact hosts, header and size
-  bounds, resumed downloads, a file-based off switch. D7141-069 settles the
-  packager question (Electron Forge).
-- v1.0 (2026-12-09): first version.
+- Older versions (v1.0 to v1.9): see
+  [version history](../docs/engineering/rfcs/0010-updates-history.md#versions).
 
 ## Summary
 
@@ -182,9 +73,10 @@ records the first part and makes "fetching updates from the project's
 GitHub Releases" the one network access the product makes, amending
 D7141-024 ([decision log](../docs/decisions.md)).
 
-Before this RFC every RFC kept the product offline: RFC-0001 banned
-network modules and `autoUpdater` (REQ-SEC-009) and any outbound
-connection (REQ-SEC-010), and RFC-0008 said "No artifact updates itself".
+Before this RFC every RFC kept the product offline:
+[RFC-0001](0001-architecture.md) banned network modules and `autoUpdater`
+(REQ-SEC-009) and any outbound connection (REQ-SEC-010), and
+[RFC-0008](0008-repository-build-release.md) said "No artifact updates itself".
 Research [7141-5](../docs/research/7141-5-oss-devops-plan.md) (section 3,
 row "Auto-update") left updates out of v0.1 before D7141-061 existed.
 
@@ -449,17 +341,9 @@ still applies. A failed verification follows REQ-UPD-011.
 
 ### Process
 
-```text
-main process
-  scheduler        mode, timer, off switches, first-run gate
-                   (REQ-UPD-002 to 005)
-  install module   the only importer of autoUpdater (REQ-SEC-309)
-update process     Electron utilityProcess, started per check, then ended
-  network module   the only importer of an HTTP client; hosts, redirects,
-                   headers, timeouts (REQ-SEC-301, 302, 313, 314)
-  verifier         signatures, manifest rules, size and SHA-256
-                   (REQ-SEC-304 to 306)
-```
+See [FIG-0010-01](../docs/engineering/rfcs/0010-updates-diagrams.md#fig-0010-01)
+for the main-process and update-process (short-lived Electron `utilityProcess`)
+component diagram.
 
 1. The scheduler starts the update process with the version, platform,
    architecture, route, highest verified version under the build's key
@@ -647,26 +531,9 @@ updates off (REQ-UPD-003, 004), which also discards a downloaded update.
 
 ### Signing needs and costs
 
-Prices as published on 2026-12-09 (S10, S15 to S17).
-
-| OS | What background updates need | Cost | Account | Without it |
-| ---- | ------------------------------ | ------ | --------- | ------------ |
-| macOS | Developer ID signature and notarization | 99 USD per membership year | Apple Developer Program: the commander is enrolled (D7141-090) | for builds before the first signed one: notify route only; users open each new version by hand with "Open Anyway" |
-| Windows | nothing for Squirrel itself; a signature for SmartScreen and Smart App Control reputation | SignPath Foundation: free for open-source projects; Azure Artifact Signing: 9.99 USD a month (Basic); OV certificate about 150 to 300 USD a year | SignPath: application after the first release, certificate issued to SignPath Foundation, manual approval per release; Artifact Signing: Azure subscription, identity validation in 1 to 30 business days, individuals in the US or Canada only | each unsigned version starts with no SmartScreen reputation, and Smart App Control can block it |
-| Linux | the signed apt repository (v0.2, D7141-090) | free on GitHub within its limits (S18); a GPG key (D7141-100) | none beyond GitHub | notify route only |
-
-Windows signing is decided after v0.1 (D7141-062); until then Windows
-builds stay unsigned (D7141-012) and update automatically only if the
-Smart App Control spike passes (D7141-090). SignPath requires software
-that sends user data to systems the user did not specify to show a
-privacy policy and an option to turn it off during installation (S16);
-whether the update check counts, and how a wizard-free Squirrel install
-meets it, is unknown and goes into that application.
-
-EV certificates no longer bypass SmartScreen (S9). Electron's code-signing
-tutorial still says Windows requires EV and that Artifact Signing removes
-SmartScreen warnings; Microsoft's newer pages say otherwise, and this RFC
-follows Microsoft (S9, S15, S19).
+Published signing costs, account requirements and vendor notes (2026-12-09)
+live in
+[REF-0010-01](../docs/engineering/rfcs/0010-updates-reference.md#ref-0010-01).
 
 ### Versions
 
@@ -716,8 +583,8 @@ D65ce-059 removes staged rollouts from the plan.
     (production key) and `#204`/`#205`/`#290` (per-OS E2E and network proof).
 - **Recovery case — Manifest signature or SHA-256 mismatch with notify
   fallback.**
-  - *Target surface:* All v0.1 desktop platforms (macOS Apple silicon,
-    Windows 11, Ubuntu 24.04 and 26.04 LTS).
+  - *Platform and version:* All v0.1 desktop platforms (macOS Apple silicon,
+    Windows 11, Ubuntu 26.04 and 24.04 LTS).
   - *Flow and recovery:* When `viewsesh-update.json.sig` fails Ed25519
     verification against the embedded key (such as after a lost-key rotation or
     tampered manifest, REQ-SEC-304, 312), or a downloaded file fails its signed
@@ -755,45 +622,8 @@ signing key (D7141-100, `#366`).
 
 ### Changes other documents need
 
-Made through 2026-12-21, each at its source:
-
-- [rfcs/README.md](README.md): this RFC's index row, its ID ranges and
-  the `UPD` area it declares (Summary).
-- [RFC-0001](0001-architecture.md) v1.7: REQ-SEC-003, 009, 010 and 013,
-  "Components", the OS-level network test row and "Security and privacy";
-  v1.10, after D7141-085: REQ-STO-005's platform list.
-- [RFC-0004](0004-threat-model.md) v1.6: REQ-SEC-150's scope, trust
-  boundary 4, T3 and the threats T21 to T23; v1.9: T21 and T23 follow
-  this RFC's v1.3, and T21 maps REQ-SEC-315; v1.10, after D7141-090:
-  T13's residual risk names Developer ID signed artifacts published with
-  a stolen token; v1.18: T21 maps REQ-SEC-316; v1.23 (with v1.9):
-  REQ-SEC-165 supersedes REQ-SEC-162, T13 and T21 map RFC-0008
-  REQ-BLD-117 to 127, T16 maps REQ-BLD-119, 123 and 126, and all three
-  restate residual risks for local Mac signing (D7141-153, D7141-156).
-- [RFC-0008](0008-repository-build-release.md) v1.1: "Release artifacts",
-  the release workflow (`make_latest`, the maintainer's signature file,
-  REQ-UPD-017) and the release smoke's network run (REQ-BLD-062). Its
-  v1.4 (mission 7141-51), after D7141-085 and D7141-090: "Supported
-  platforms", CI runners and "Release artifacts" (Ubuntu 26.04 and 24.04,
-  no 22.04); macOS signing under REQ-BLD-065 with the commander's
-  credentials, with notarization and stapling; and REQ-BLD-096, the
-  build-time constant of "Install routes". Its v1.21 (mission
-  717a-8-macos-signing, with v1.9): REQ-BLD-117 keeps Windows signing and
-  REQ-BLD-118 to 127 replace REQ-BLD-065 and 096 for local macOS signing,
-  notarization, stapling and manifest signing with
-  `npm run release:sign -- <tag>` and Stage 2 CI verification (D7141-153,
-  D7141-156). Its v1.35 (`#386`): REQ-BLD-230 aligns `tools/ci/src/release.ts`
-  and `npm run release:sign` with this RFC's `files`-array schema and publishes
-  synthetic Ed25519 test vector `EX-0008-01` in
-  `docs/engineering/rfcs/0008-repository-build-release-examples.md`.
-- The [methodology](../docs/methodology.md) v0.8: a tool version can
-  change between acquisitions.
-- [PRIVACY.md](../PRIVACY.md) and [README.md](../README.md) (missions
-  7141-45 and 7141-53, on `main` since root commit `d505f5d`): the update
-  check, what GitHub sees and how to turn it off, and that macOS can
-  update itself from the first signed build.
-
-Nothing is left to land.
+All companion document changes for `RFC-0010` through 2026-12-21 have landed;
+see [REF-0010-03](../docs/engineering/rfcs/0010-updates-rollout.md#ref-0010-03).
 
 ## Alternatives
 
@@ -855,114 +685,18 @@ the library, so no evidence store holds downloaded code (REQ-SEC-316).
 
 ## Test plan
 
-Pull requests wait only on the fast Linux checks; the macOS and Windows
-rows run after a merge or nightly (D7141-095), and the release smoke and
-network run stay per artifact on each artifact's own runner (RFC-0008
-REQ-BLD-062).
-
-| Layer | Proves |
-| ------- | -------- |
-| Unit with an injected clock and settings: first check at 60 s, then every 24 hours, never twice within an hour; each mode; the variable and the file each override the setting and are named; no check before the first-run notice; a change away from automatic deletes a pending update | REQ-UPD-001 to 005 |
-| On each OS install a release candidate with the isolated repository fixed at build time (REQ-SEC-303). Use its default latest feed and signed artifacts. Verify the stable upgrade, rejection of lower and equal versions and invalid signatures, continued operation, log and About results and retry on the next scheduled check (REQ-UPD-011). | REQ-UPD-020, REQ-DEV-022 |
-| E2E on each OS: the variable and the file stop checks when the app is started from the OS shell (Finder, Start menu, desktop launcher) | REQ-UPD-004 |
-| DOM tests: About shows version, build hash, mode and its source, last check time and result | REQ-UPD-006 |
-| Unit per OS over install layouts (Squirrel, a macOS bundle with and without the Developer ID build constant, an ad hoc signed bundle counting as unsigned, and each location the Squirrel.Mac spike finds it cannot update from, `.deb`, portable `.zip`): the route of Design, "Install routes" | REQ-UPD-007 |
-| E2E on Windows (x64 runner) against a local HTTPS test feed in a test build: an installed version updates when the user restarts with the control and when the user quits; the restart waits while a long ingest runs and says so; download, switch to off, restart: the version is unchanged and the files are gone | REQ-UPD-003, 008, 009, REQ-SEC-308 |
-| E2E on macOS and Linux against the test feed with a manifest that has no entry for their route: the notice and link appear, nothing is downloaded | REQ-UPD-010, REQ-SEC-305 |
-| Fault injection: no network, DNS failure, 500, truncated body, disk full; the app keeps working, logs, shows the result and retries at the next check | REQ-UPD-011, 012 |
-| E2E: a library from version n opened by n+1 logs both versions and build hashes | REQ-UPD-013 |
-| CLI tests under Node and in packaged `--cli` mode with a spy on the network module: no update process starts | REQ-UPD-014 |
-| Unit: dev and test flavours have updates off; a test build accepts the test feed | REQ-UPD-015 |
-| Fault injection: a download cut at half its size continues from that offset at the next check and verifies; a server without range support restarts it; a partial file older than 7 days is discarded | REQ-UPD-019 |
-| Release dry run: every manifest file exists as an asset; a manifest entry altered in size or hash, a signature by an unknown key, and a signature file that lacks a signature REQ-SEC-312 requires, each fail the workflow before publishing; the notes name each artifact's route and the reinstall steps | REQ-UPD-016, 017, 018 |
-| OS-level network accounting (RFC-0001 REQ-SEC-010's test) over a scripted session of a test build with updates off (no connection, no DNS query), and of the release artifact in the release smoke with updates on against the project's real feed: connections only to the two hosts on 443 and DNS queries only for them, attributed to the update process or to the OS resolver acting for it as the spike records per OS, and none from Squirrel | REQ-SEC-300, 301, 308, 314 |
-| Property over generated redirect chains and host strings (case, trailing dot, IDN, user info, ports, other `githubusercontent.com` hosts): only the two hosts are followed, at most 5 hops, others refused and reported as hashes | REQ-SEC-301 |
-| Test server records each request: GET, no body, exactly the allowed headers, nothing but the expected paths | REQ-SEC-302 |
-| Packaging test: the release build ignores a feed URL in environment, arguments and settings | REQ-SEC-303 |
-| Property over generated manifests and signature files: oversized, unsigned, wrong-key, altered-byte, other-repository, other-tag, equal, older, below the high-water mark and malformed versions, a missing entry on the automatic route; each rejected before or at parse | REQ-SEC-304, 305 |
-| Property over generated downloads: short, long, altered by one byte; each deleted and reported; a file larger than declared stops at the declared size | REQ-SEC-306 |
-| Unit on three OSes: `updates` directory modes on macOS and Linux and inherited ACLs on Windows, a planted symlink refused, generated `local_name` values with separators, `..`, leading dots and reserved names refused, leftovers deleted at start; the directory is under RFC-0013's cache role | REQ-SEC-316 |
-| Lint fixtures: an HTTP client or `autoUpdater` import outside the two modules fails | REQ-SEC-309 |
-| Unit: the link is built from the constant and the verified version; a manifest URL field is ignored; nothing opens without a click | REQ-SEC-310 |
-| Workflow check of `release.yml`: no step holds or reads a private key, publishing waits for the uploaded signature file; a scan of the repository, logs and artifacts finds no private key | REQ-SEC-311 |
-| Packaging test: a release build embeds exactly one manifest key, the key record's newest, and a configuration with two fails; unit over a generated rotation: a manifest signed by the old and the new key verifies on a build from before the rotation and on one from after it, and one signed only by a key no build embeds fails; unit over generated key records and release histories: the workflow requires the key of its own release and of every release published in the 12 months before it, and after a key is marked lost, a release embedding the new key publishes with the new key's signature alone; unit: a build with a new key starts with no high-water mark | REQ-SEC-312, 305 |
-| Fault injection with a stalling test server: the idle and manifest-phase timeouts end the process and report a failed check | REQ-SEC-313 |
-| Unit: the update process's requests carry no session or partition, and the resolver configuration has DNS-over-HTTPS off | REQ-SEC-314 |
-| Unit over generated release histories and key records: a release whose key changed fails when the previous key neither signs nor is marked lost; one signed by both keys, and one after the previous key is marked lost, pass and name the key change in the job summary and the notes; a release with an unchanged key names none | REQ-SEC-315 |
-
-Spikes before each route ships, recorded here. Each outcome picks a route
-or a client that the Design already allows, so none waits for acceptance;
-an outcome that would change a requirement's text goes through RFC-0000's
-process for changing an accepted RFC.
-
-- Squirrel.Windows applies an update from a local directory through
-  Electron's `autoUpdater`, on x64 and arm64, at a quit as well as at a
-  restart. If it cannot, Windows takes the notify route in v0.1.
-- An unsigned Squirrel update on Windows 11 with Smart App Control in
-  evaluation mode and on. It passes if, in both modes, the updated version
-  starts wherever the version it replaced started; if not, Windows takes
-  the notify route until builds are signed (D7141-090).
-- The update process's HTTP client (Node's `https`, or Electron `net` in
-  the system network context): proxy and certificate-store behaviour, and
-  which OS process owns its sockets and DNS queries on each OS. Its result
-  picks the client and records per OS how the network test attributes
-  them; no requirement depends on which client it picks.
-- The `viewsesh` CLI launcher (D7141-040) keeps working after Squirrel
-  moves the app to a new versioned directory, including while a CLI
-  command runs from the old one. If it does not, Windows takes the notify
-  route until it does.
-- Once the first Developer ID signed build exists (D7141-090):
-  Squirrel.Mac applies a verified zip from a local `file://` feed, at a
-  quit as well as at a restart, and for an app run from the mounted
-  `.dmg` or from a translocated location. Where it cannot, that install
-  keeps the notify route.
-
-### Implementation and evidence status
-
-Evidence separated per D2882-019 at revision `3a14a95d`:
-
-- **Specification and acceptance:** Accepted at v1.0/v1.3 (D7141-097) and
-  consolidated at v1.11 with all active `REQ-UPD-001` to `020` and
-  `REQ-SEC-300` to `316` IDs intact (`REQ-SEC-307` superseded by
-  `REQ-SEC-316`).
-- **Implementation and named tests:** PR `#131` added initial scheduler,
-  transport, verification, key-record and import-rule examples; PR `#138`
-  replaced fixed `REQ-UPD-009` `setTimeout` waits with deterministic waits
-  (D65ce-010); PR `#142` added first-run, Settings and About views; PR `#293`
-  added queued-job and drain-callback checks. Named test files at `3a14a95d`:
-  `apps/desktop/test/update-scheduler.test.ts`,
-  `apps/desktop/test/update-network.test.ts`,
-  `apps/desktop/test/update-install.test.ts`,
-  `apps/desktop/test/update-verify.test.ts`,
-  `apps/desktop/test/signed-build.test.ts`,
-  `apps/desktop/test/ingest-main.test.ts` and
-  `tools/repo-check/test/typecheck-lint-format.test.ts`.
-- **Execution, proof and open gaps:** All seven RFC-0010 features (`F-UPD-001`
-  to `004`, `F-SEC-300`, `F-SEC-304`, `F-DEV-022`) remain `failing` in
-  `docs/features.json`. Remaining v0.1 proof and operational verification are
-  tracked under `#386` (canonical `files`-array manifest alignment and
-  `EX-0008-01` cross-reader proof), `#208` (replacing the placeholder key in
-  `apps/desktop/src/main/update-keys.json` with the maintainer's production
-  key), `#214` (release publication, signing and release-note checks), `#312`
-  (update network-timeout test timing), `#327` (candidate publication and
-  `REQ-UPD-020` stable-upgrade proof) and `#204`/`#205`/`#290` (real update
-  worker wiring, property tests for `REQ-SEC-301`, `305`, `306` and `316`,
-  packaged per-OS network accounting, CLI non-update observation and platform
-  E2E). Deferred v0.2 work is tracked under `#328` (separate beta app,
-  D65ce-058) and `#366` (signed Ubuntu apt repository, D7141-090, D7141-100).
+Verification cases, pre-route spikes and `3a14a95d` evidence status for
+`RFC-0010` live in
+[TC-0010-01](../docs/engineering/rfcs/0010-updates-test-plan.md#tc-0010-01),
+[TC-0010-02](../docs/engineering/rfcs/0010-updates-test-plan.md#tc-0010-02)
+and
+[TC-0010-03](../docs/engineering/rfcs/0010-updates-test-plan.md#tc-0010-03)
+(`D8326-010`).
 
 ## Unresolved questions
 
-The commander's turn-48 answers closed v1.2's questions on Apple
-enrolment, the manifest keys, Windows signing in v0.1 and the Linux
-channel (D7141-090); Design, "Install routes", "Signing keys", "Signing
-needs and costs" and "Linux in v0.2" hold the answers. His turn-51
-answer closed v1.3's question, which key signs the v0.2 apt repository
-("Signing needs and costs": a GPG key, which the Ed25519 manifest key is
-not): its own GPG key, kept on the commander's machine like the manifest
-key, which agents never create, read or hold (D7141-100, RFI 7141-52-3:
-"52-3) yes"; D7141-064). v0.2's change to this RFC specifies the
-repository with that key.
+Closed `v1.2` and `v1.3` questions (`D7141-090`, `D7141-100`): archived in
+[REF-0010-02](../docs/engineering/rfcs/0010-updates-reference.md#ref-0010-02).
 
 - Squirrel.Windows has had no release since 2.0.1 in 2020 and asks for
   maintainers (S8). Suggested answer: accept it for v0.1, the only
@@ -975,6 +709,21 @@ repository with that key.
 - What if GitHub moves release assets to another host? Suggested answer:
   checks fail visibly in About, REQ-UI-039 still warns after 90 days, and
   a patch release, installed by hand, widens REQ-SEC-301.
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0010-updates-diagrams.md) (`FIG-0010-01`):
+  main-process and update-process component diagram.
+- [Reference](../docs/engineering/rfcs/0010-updates-reference.md) (`REF-0010-01`,
+  `REF-0010-02`): published signing costs, vendor notes and closed `v1.2`–`v1.3`
+  question record.
+- [Rollout](../docs/engineering/rfcs/0010-updates-rollout.md) (`REF-0010-03`):
+  completed companion document changes through 2026-12-21.
+- [Test plan](../docs/engineering/rfcs/0010-updates-test-plan.md)
+  (`TC-0010-01`, `TC-0010-02`, `TC-0010-03`): verification matrix, spikes and
+  `3a14a95d` evidence status.
+- [Version history](../docs/engineering/rfcs/0010-updates-history.md)
+  (`v1.0` to `v1.9`): archived `RFC-0010` changelog prior to `v1.10`.
 
 ## Sources
 

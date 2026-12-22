@@ -6,9 +6,15 @@
 - Supersedes:
 - Superseded by:
 
-Versions (undated entries refer to 2026-12-08, with design review by
-mission 7141-19 for v1.1 through v1.6)
+Versions:
 
+- v1.22 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
+  component map (`FIG-0001-01`), verification matrix and `29400c66` status
+  (`TC-0001-01`, `TC-0001-02`) and closed render-role question (`REF-0001-01`)
+  into typed supplements under `docs/engineering/rfcs/`, archives `v1.1` to
+  `v1.19` in `0001-architecture-history.md` and adds `## Supplements`
+  (`REQ-GOV-016` to `019`, `D8326-004`, `D8326-010`, `D8326-014`). All 238
+  requirement rows stay unchanged.
 - v1.21 (2026-12-21, mission Mcdf7-004-consolidate-rfc0001-rfc0013):
   documents the v0.1 vs v0.2 desktop and CLI intake boundary (D65ce-001,
   D65ce-006, #210) under Design ("CLI in packaged builds"), and reconciles
@@ -19,298 +25,8 @@ mission 7141-19 for v1.1 through v1.6)
 - v1.20 (2026-12-15, mission 2882-53-rfc21, #173) clarifies the renderer
   directory in development builds under D65ce-056 and fixes Markdown table
   spacing and the display of REQ-UI-031's message. Obligations stand.
-- v1.19 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
-  aligns "Versions and patches" and "Unresolved questions" with D7141-069,
-  D7141-070, D7141-094, D717a-013 and RFC-0008 REQ-BLD-129: Electron 45.x
-  patches and minors move at 30 days via Dependabot or at once for a security
-  release (Dependabot for advisories, an agent for release-notes fixes), while
-  a move to major line 46 needs a new Phase 2 tool evaluation and approval
-  (zero requirement changes). Doc review 4dfd-12-docrev-rfc1: clarified
-  agent-opened PRs for release-notes security fixes (RFC-0008 "Toolchain pins")
-  and refilled "Versions and patches".
-- v1.18 (2026-12-10, mission 7141-83-accept, writer 745c-6): the fixes of
-  conformance review 745c-1 and the session commander's rulings (review
-  after). Ruling 745c-1 (F1): Terms gains "Frame interval"; REQ-UI-105's
-  bound becomes 96% of the frame interval at p95 (16 ms at 60 Hz, 8 ms at
-  120 Hz), REQ-UI-114 keeps its text, and the tracing test row records the
-  display's refresh rate and the median frame interval. Ruling 745c-2
-  (F2): REQ-STO-002 holds on the reference machine, and its test row runs
-  in the Mac performance run, CI's E2E jobs sampling the lag without
-  gating on it. Ruling 745c-3 (F3): Terms says a performance target is met
-  when the median of five timed launches, after one discarded launch,
-  meets it. Ruling 745c-4 (F4): REQ-SEC-021 grants `diagnostics` reads of
-  `settings.json`, `updates-off` and `update-state.json`, and its test row
-  runs `diagnostics` under the model with no library, a library and a
-  refused library. Addition (a): REQ-CLI-006 holds where the CLI runs
-  under plain Node, since REQ-STO-005 covers Electron's bundled Node, and
-  "Versions and patches" says packaged `--cli` mode runs on that Node,
-  24.23.0 in Electron 45.6.2, below the floor. Findings: F5 rewords the
-  performance question in "Unresolved questions" (the runner figures show
-  the targets reachable and do not judge them) and drops its 60 Hz
-  premise; F6 "Security and privacy" says macOS release artifacts are
-  signed, notarized and stapled (D7141-090, D7141-156); F7 REQ-EXP-016 no
-  longer repeats REQ-EXP-005's one file; F8 REQ-SEC-029 names its path
-  sources besides the paths module's default locations; F9 REQ-STO-001,
-  007, 056, 057, REQ-SEC-017, 024, REQ-UI-010, 017, 034, 067, 110 and 115
-  to 118 follow EARS patterns; F10 the test rows of REQ-SEC-022, 029, 042
-  and REQ-UI-044 name the cases that prove them; F11 adds the fonts
-  question; F12 Motivation cites D7141-101; F13 the Electron 46 question
-  and "Versions and patches" follow D7141-094; F14 splits REQ-UI-097 into
-  097 and 119, 107 into 107 and 120, and 116 into 116 and 121, with their
-  citations and test rows.
-  Citations of IDs split by mission 7141-83-accept: RFC-0002 REQ-STO-029
-  and 102 (REQ-STO-007), REQ-SEC-096 and 097 (REQ-UI-046), REQ-SEC-095
-  (REQ-SEC-042); RFC-0013 REQ-PTH-035 and 036 (REQ-SEC-021, 400), 036 and
-  037 ("Components"). Other IDs keep their numbers. The question on where
-  render roles and tab widths come from is answered by RFC-0003 v1.6's
-  REQ-ING-037 and 038 (ruling 745c-10). REQ-CLI-015 cites RFC-0013
-  REQ-SEC-535, under which the CLI exits 3 for a synced or unknown location
-  the app has not confirmed, unless given `--allow-synced` (the commander's
-  D7141-154). Re-check 745c-12 (R1 to R4): F6 follows D7141-156; REQ-UI-119
-  holds while a line is wider than its block, so the marker shows at rest;
-  REQ-CLI-015 names `--allow-synced`; the REQ-STO-002 row runs in each of
-  the five timed launches.
-- v1.17 (2026-12-09, mission 7141-76-oidc-docs): the reference machine
-  (Terms) is the commander's Mac, an Apple M5 Max with 128 GB, where
-  performance targets are set and checked (D7141-149, the commander's
-  "gh CI runners should never be used to judge performance"); the
-  tracing test row runs there, outside CI, and records the Mac's model
-  and macOS version in place of the runner's CPU class; the export
-  test row's 1 GiB timing is labelled a GitHub runner's; Unresolved
-  questions says the runner figures are to be measured again on the
-  Mac. REQ-UI-009, 032, 105 and 114 keep their text, which names the
-  reference machine. Doc review a464-6: Unresolved questions says the
-  runners were the reference machine until v1.16, not only in v1.15.
-- v1.16 (2026-12-09, mission 7141-74-files-logging-rfc): follows
-  [RFC-0013](0013-application-files-and-logging.md), "Changes other
-  documents need" (D7141-127 to 135): REQ-STO-001's default library is
-  under the data role; REQ-STO-004 and 055 compute every role through
-  RFC-0013's paths module; REQ-STO-009 writes through its file helper,
-  flushing where the process may; new REQ-UI-115 to 118 add to the
-  first-run notice what each OS may still back up or index, the hand-over
-  as the supported copy, synced folders and the sync clients not
-  detected; REQ-CLI-001 adds `diagnostics`, and REQ-CLI-016 exempts it;
-  REQ-SEC-002 gives export windows the `log` channel; REQ-SEC-020 adds
-  the state role's `logs/` while no library is open; REQ-SEC-049 names
-  locators as RFC-0013 REQ-SEC-526 does; REQ-SEC-021 grants the cache
-  role's `work/<id>/` and the state role's `logs/` in place of a
-  directory under the OS temporary directory. "Components" names the log
-  writers and relays, SQLite's temporary directory and `pending/` under
-  the data role; "Library location" takes every role from the paths
-  module and moves `sessionData` to the cache role; "Security and
-  privacy" lists RFC-0013's range and the CLI's location checks and
-  markers before it starts again under the permission model; two test
-  rows follow. Doc review fef5-12: REQ-SEC-020 and 021 cite RFC-0013 by
-  name; "Components" says the packaged `--cli` mode chooses its own
-  `work/<id>/`, and the `pending/` file is owner-only on macOS and Linux,
-  as REQ-SEC-061 now reads; "Library location" flushes where the process
-  may, as REQ-STO-009 does.
-  Conformance review fef5-11: REQ-CLI-015, REQ-CLI-017 and REQ-STO-053
-  exempt `diagnostics`, as REQ-CLI-016 does (B1); REQ-SEC-021 grants the
-  cache role's `work/`, so the CLI can delete stale working directories
-  there (RFC-0013 REQ-PTH-017), and the user-data directory, where the
-  file helper writes `settings.json`'s replacement (B2, M4); REQ-SEC-400
-  grants the parse process its own `work/<id>/` under the cache role for
-  SQLite's temporary files (B3); REQ-UI-017 keeps its one statement, and
-  the first-run notice's new statements are REQ-UI-115 to 118 (M6); the
-  REQ-SEC-020 test row allows the state role's `logs/` (M5); REQ-SEC-020,
-  "Components" (the `pending/` file) and "Security and privacy" give
-  Windows RFC-0002's new REQ-SEC-094, the folder's inherited ACL, beside
-  REQ-SEC-061, and the pending-file test row follows (M1). REQ-UI-115
-  says that on macOS Spotlight may index file names and sizes and
-  extracts no text (D7141-146, RFC-0013 Unresolved question 13). Doc
-  review 2cd1-5-docrev-a: this entry adds that fef5-11 also made the
-  first-run test row prove REQ-UI-115 to 118; this entry, "Components",
-  "Library location" and "Security and privacy" refilled; no requirement
-  changed.
-- v1.15 (2026-12-09, mission 7141-75-spike-amendments): the results of
-  spike 7141-65 and of search spike S1 (mission 7141-67). Drop path
-  ([research 7141-65](../docs/research/7141-65-drop-path.md)):
-  `webUtils.getPathForFile` returned each dropped folder's path on macOS,
-  Ubuntu and Windows, so the REQ-UI-001 gate passes for drops through
-  Chromium's drop handling; the drop test row, now end-to-end, drops
-  folders through the Chrome DevTools Protocol, since `setInputFiles`
-  gives a folder's files and never the folder; the data-flow paragraph
-  has the main process check each resolved path. Rendering
-  ([research 7141-65](../docs/research/7141-65-100k-rows.md)): the
-  reference machine runs under `xvfb-run` after one discarded launch,
-  records its CPU class per run, and is held to the slowest class seen
-  (session commander, review after); REQ-UI-009 and 105 name the
-  `fixtures/perf/` profile and a content area of 1280 by 800 CSS px;
-  REQ-UI-105 bounds the main thread's work per frame, since a 60 Hz
-  display spaces frames 16.7 ms apart, and new REQ-UI-114 bounds dropped
-  frames; REQ-UI-044 covers a viewport that shows the end of one record
-  and the start of the next; "Provenance band" has viewsesh compute every
-  scroll target itself; the tracing test row says what it measures. PDF
-  exports ([research 7141-65](../docs/research/7141-65-export-memory.md);
-  RFI 4647-5-1, session commander, review after): 32 Mi chunks with
-  markers crashed the export window on the reference machine, so a chunk
-  holds at most 4 Mi rendered code units, each marker counted as at least
-  16, each chunk renders in a new export window whose process stays under
-  3 GiB, and each chunk is one PDF file in v0.1, joining files waiting for
-  RFC-0006 (REQ-EXP-002, 015, REQ-SEC-018, 047, Design "Exports", the
-  export test row). Permission model
-  ([research 7141-65](../docs/research/7141-65-electron-permission.md);
-  spike S1): no Electron process of a release build runs under Node's
-  permission model, and Node 24's model leaves network connects open, so
-  "Security and privacy" says so and the network test runs the CLI under
-  the Node 24 floor. The PDF and permission-model questions leave
-  "Unresolved questions"; the drop-path and performance questions stay,
-  answered, each with what remains open. IDs keep their numbers while
-  this RFC is Proposed. Doc review 8070-7 split long sentences in
-  "Exports", "Security and privacy" and "Unresolved questions" and kept
-  each link's text on one line; no requirement changed.
-- v1.14 (2026-12-09, mission 2e00-14-amend-rfc1): follows
-  [RFC-0012](0012-search.md), "Changes other documents need" (D7141-105,
-  108): REQ-UI-030 searches as RFC-0012 specifies and labels each result
-  with the methods that found it; REQ-UI-031 names each method that ran;
-  REQ-UI-046 names each leg that did not finish; REQ-CLI-001 adds `search`
-  and `index`; REQ-STO-005 adds `onnxruntime-web`'s WebAssembly build;
-  REQ-STO-007 lets the search and index processes read `viewsesh.db`;
-  REQ-SEC-009 adds search and index code; REQ-SEC-032 adds each worker
-  thread and replaces the globals before other code loads; REQ-SEC-021
-  grants the model directory and `settings.json` to `search` and `index`,
-  and write access to `settings.json` for `index --pause` and `--resume`;
-  "Components" drops search from the utility process, adds the search and
-  index processes, and says their exits write no custody entry.
-  "Versions and patches" gives the CLI's Node floor as the one
-  `.github/tool-pins.json` names, 24.24.0 at this version (D7141-112). The
-  process-exit test row no longer kills the utility process mid-search,
-  since search left that process (RFC-0012 covers the search process).
-  IDs keep their numbers while this RFC is Proposed. Doc review 2e00-18
-  refilled the utility process's entry in "Components" and kept
-  "release" in "Versions and patches"; no requirement changed. Doc review
-  2e00-18's author items: "Security and privacy" has the search and index
-  processes read the store with the utility process's privileges, and the
-  FTS5 and lint test rows also test method labels, unfinished legs and
-  worker threads.
-- v1.13 (2026-12-09, mission 7141-66-ui-rfc): the band's frame test row
-  reaches the controls of overscan rows with Enter, as RFC-0011 REQ-UI-217
-  says; no requirement changed.
-- v1.12 (2026-12-09, mission 7141-63-req-splits): one obligation per
-  requirement (minor finding m19); each first part keeps its ID. REQ-UI-042
-  into 042 and 063, 014 into 014 and 064, 015 into 015 and 065, 045 into
-  045 and 066, 017 into 017 and 067, 062 into 062 and 068 to 074, 002 into
-  002 and 075 to 077, 040 into 040, 078 and 079, 041 into 041, 080 and 081,
-  020 into 020 and 082 to 084, 021 into 021 and 113, 025 into 025 and 085,
-  052 into 052, 086 and 087, 053 into 053 and 088, 055 into 055, 089 and
-  090, 007 into 007 and 091, 057 into 057 and 092 to 094, 058 into 058 and
-  095 to 098, 059 into 059 and 099, 060 into 060 and 100, 061 into 061 and
-  101, 028 into 028, 102 and 103, 029 into 029 and 104, 009 into 009 and
-  105, 034 into 034 and 106, 050 into 050 and 107, 037 into 037 and 108,
-  005 into 005 and 109, 010 into 010 and 110, 056 into 056, 111 and 112;
-  REQ-STO-008 into 008, 009 and 050 to 053, 003 into 003 and 054, 004 into
-  004 and 055, 007 into 007, 056 and 057; REQ-EXP-002 into 002, 015 and
-  016, 008 into 008 and 017, 011 into 011 and 018, 013 into 013, 019 and
-  020, 004 into 004 and 021 to 023, 005 into 005 and 024, 014 into 014 and
-  025; REQ-CLI-001 into 001, 009 to 012 and 028, 007 into 007 and 013, 004
-  into 004 and 014 to 021, 005 into 005 and 022 to 025, 006 into 006 and
-  026, 008 into 008 and 027; REQ-SEC-006 into 006 and 022, 007 into 007 and
-  023 to 025, 015 into 015, 026 to 028 and 401, 017 into 017 and 029, 008
-  into 008 and 030, 003 into 003 and 031, 009 into 009 and 032, 012 into
-  012 and 033, 013 into 013 and 034 to 043, 016 into 016 and 044 to 046,
-  018 into 018 and 047, 020 into 020, 048 and 049, 021 into 021 and 400.
-  The session commander reserved REQ-STO-050 to 099 and REQ-SEC-400 to 449 for
-  RFC-0001, to use after REQ-STO-009 and REQ-SEC-022 to 049. Citations of split
-  IDs, this file's and RFC-0002's, follow the splits; equivalence review 01ea-4
-  checked every split, and REQ-UI-113, REQ-CLI-028 and REQ-SEC-401, split on its
-  findings, take the last IDs, out of text order. Tags match their test rows:
-  REQ-UI-058, REQ-EXP-014, REQ-SEC-002 and 006 become `[example]`, REQ-EXP-005
-  `[property]`; REQ-UI-082 uses "While" for a state. 7141-50's RFI 8: the
-  REQ-SEC-013 test row checks that a pending file whose ID the log already holds
-  is not appended again (REQ-SEC-037). REQ-CLI-006 moves from the packaging test
-  row to the CLI test row, which runs under the floor Node.
-- v1.11 (2026-12-09, mission 7141-54-followups): REQ-CLI-006 names the
-  floor Node release that `.github/tool-pins.json` pins, not a number, so
-  a 24.x security release moves the pin file, not a requirement that
-  freezes at acceptance; "Versions and patches" says the file names
-  24.22.3 at this version, and the two test rows that ran under 24.22.3
-  run under that floor (RFI 7141-51-1, design review 6868-1 finding M1).
-  Doc review 2c6d-2: the CLI test row names the `floor` job, as the
-  capability row does.
-- v1.10 (2026-12-09, mission 7141-51-accept-fixes): the CLI's Node floor
-  moves from 24.15.0, affected by 45 Node CVEs that later releases fix, to
-  24.22.3, the first 24.x release with SQLite 3.54.1, and follows each
-  24.x security release (REQ-CLI-006, "Versions and patches" and the
-  test rows that run under the floor; RFI 7141-49-2,
-  [Node record](../docs/engineering/tool-evaluations/node.md)); the
-  session view orders transcripts as RFC-0009, "Transcript order", does,
-  so every tie is broken and both orders agree (REQ-UI-002 and its test
-  row, design review 6868-1); REQ-STO-005 and Motivation follow
-  D7141-085: Ubuntu 26.04 and 24.04, 22.04 dropped (the commander's
-  turn-48 answers). Doc review 6868-6: this entry names every changed
-  section, and the REQ-UI-002 test row says the parent link that holds
-  the spawning record is the later in identity order, as RFC-0009's does.
-- v1.9 (2026-12-09, session commander): RFC-0002 v1.10 answers the two
-  questions on opened hand-overs and pending `process-exit` entries, so
-  they leave "Unresolved questions", and Design, "Components" and "Library
-  location", cite its answers.
-- v1.8 (2026-12-09, mission 7141-48-cross-sync): agrees with RFC-0002
-  v1.9 and RFC-0009 v1.2 (mission 7141-44's RFI 7141-44-1). Outside
-  `--cli` mode the main process never opens the database: it keeps the
-  writing-job queue and saves pending `process-exit` entries in the
-  user-data directory, and a utility process appends them (REQ-SEC-013,
-  016, new REQ-STO-007). The CLI gains `reparse`, `verify --session`,
-  `--wait`, `--migrate` and RFC-0009's HTML and Markdown exports
-  (REQ-CLI-001), and exit codes 4 to 7 with an order (REQ-CLI-004);
-  REQ-SEC-021 grants the `verify` target, the outputs a command names and,
-  with no library, a temporary directory. The settings file is named, and
-  Chromium's storage moves to `chromium/` (new REQ-STO-008, gap G19 of audit
-  7141-34); "open a hand-over" checks the file before it becomes a library
-  (new REQ-UI-062); links name RFC-0003's methods; the text renderer's
-  transformations move to `packages/core` and its registry entries are
-  named, and registry and method IDs label methodology entries
-  (REQ-UI-028); a session export keeps its data and sidecar in `data/`
-  (REQ-EXP-004). Design review 3126-2's findings are applied.
-- v1.7 (2026-12-09; RFC-0008, and proposals 4 and 5 of the
-  [Biome evaluation](../docs/engineering/tool-evaluations/biome.md)): smoke
-  results published per artifact, keyed by build hash, OS and architecture
-  (REQ-CLI-008); `RenderValue` enforced by the type checker and a GritQL rule
-  (REQ-UI-008); the security lint row names Biome's rules and plugins. Then
-  D7141-072: message content renders formatted, through one Markdown renderer
-  that builds only allow-listed elements (REQ-UI-007 restated, REQ-UI-057);
-  code blocks keep their columns (REQ-UI-058); command output keeps allow-listed
-  SGR styles (REQ-UI-059, REQ-UI-026 amended); a raw toggle (REQ-UI-060); tool
-  calls laid out (REQ-UI-061); exports through the same renderer (REQ-EXP-014).
-  The stack, Biome included, is approved (D7141-069) and Electron pinned at
-  45.6.2 (D7141-070). Then RFC-0010 (D7141-061): the update process is the
-  one exception to no network, and the CLI never touches the network
-  (REQ-SEC-003, 009, 010, 013, "Components", their tests; "Security and
-  privacy" lists RFC-0009 and RFC-0010). RFC-0008 v1.1: REQ-STO-005
-  follows its platform matrix (macOS on arm64 only), and REQ-STO-004 reads
-  the user-data name from REQ-BLD-075's module. REQ-UI-057 states the
-  32-level nesting bound.
-- v1.6 (round-2 minor findings m4, m8, m9, m10, m13, m18 and m20, per the
-  [triage plan](../docs/plans/completed/rfc-v1.6-minor-findings.md)): inversions
-  compared within a file at the coarser precision; more marked code points; one
-  more fuse
-  and no debugging switches; CLI JSON escapes; exact JSON escapes in exports;
-  product logs inside the library, with rejected paths and blocked hosts logged
-  as hashes; fonts in HTML exports. Then m2, m3, m6, m11, m14 and m15: a default
-  version, the raw panel's canonical form, class marks, the library path's
-  source, chrome that content cannot imitate, and bundled documents in an in-app
-  view. Then m17: lint over first-party source, CSP tests through a test hook, a
-  spy on harness settings paths; m12: an unresolved question on Node's
-  permission model. Then the settings file that holds the library location,
-  and REQ-SEC-021 (the CLI under Node's permission model, spike 7141-32).
-- v1.5 (round 5): export pages repeat pass 1's breaks or the export fails;
-  chunks are bounded by rendered output; runs of markers collapse; byte
-  windows end on code points; HTML exports are not paginated; the parse
-  process for foreign SQLite.
-- v1.4 (round 4): the session list uses `overflow: clip` with its scroll
-  offset held at 0; exports lay out in bounded chunks and carry "file k of
-  K"; page-level checks of rendered exports move to RFC-0006.
-- v1.3 (round 3): scrolling in script so the band matches every frame;
-  exports paginated in the DOM with page text hashes; a named
-  drop-resolution channel; PNG and JSON exports scoped; custody events
-  named in RFC-0002.
-- v1.2 (round 2): the band shows the content root at 128 bits or more,
-  frame-exact or marked "updating"; measurable performance; a drop-test
-  seam; exports keep the view's fidelity and self-check footers;
-  recomputed record hashes and observation markers; path tokens and a
-  File-only bridge; OS-level no-network proof.
-- v1.1 (round 1): reproducible identifiers, source order, raw-byte
-  rendering, export footers, a CLI launcher.
+- Older versions (v1.1 to v1.19): see
+  [version history](../docs/engineering/rfcs/0001-architecture-history.md#versions).
 
 ## Summary
 
@@ -646,37 +362,8 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 
 ### Components
 
-```text
-packages/core      adapters, store, dedup, provenance, verify, export model,
-                   the text renderer's transformations and the content
-                   renderer's syntax tree (D7141-072)
-                   no Electron, DOM or network imports (lint rule)
-packages/cli       viewsesh CLI over core; ships the HTML export viewer;
-                   never touches the network
-apps/desktop
-  main             windows, app:// protocol, IPC router, dialogs, path tokens,
-                   request blocking, writing-job queue, CLI launcher entry
-                   (--cli), update scheduler and install module (RFC-0010),
-                   pending process-exit entries; opens no database file
-                   outside --cli mode (REQ-STO-007)
-  utility process  core: ingest, store, verify, session exports; no
-                   search in the app (RFC-0012); takes the writer lock
-                   per writing job and appends process-exit entries
-                   (node:sqlite is synchronous)
-  parse process    one per foreign SQLite source set: no library handle,
-                   streams records to the utility process (RFC-0002 REQ-SEC-060)
-  update process   one per update check, then ended: the only network client,
-                   to GitHub only; no library handle; never in --cli mode
-                   (RFC-0010, "Process")
-  search process   answers every search, read-only, normal priority; a
-                   query worker thread embeds queries (RFC-0012)
-  index process    lowest priority: embeddings, in index worker threads,
-                   and keyword helpers; reads viewsesh.db read-only;
-                   writes index/search.db (RFC-0012)
-  preload          typed bridge; File objects to path tokens via the main
-                   process
-  renderer         React 19 + TanStack Virtual; no Node, no network
-```
+The package and process component map lives in
+[FIG-0001-01](../docs/engineering/rfcs/0001-architecture-diagrams.md#fig-0001-01).
 
 Data flow: the preload resolves dropped `File` objects to paths and sends
 them on the drop-resolution channel, the one channel that takes raw paths;
@@ -729,7 +416,7 @@ each check and gives it no library handle, it fetches only from the
 project's GitHub Releases, and it never runs for the CLI (RFC-0010,
 "Process"). "The utility process" in this RFC means the core's; the search
 and index processes are not it, and their exits write no custody entry
-(RFC-0012 REQ-SRC-188, 219).
+([RFC-0012](0012-search.md) REQ-SRC-188, 219).
 
 ### Renderer directory
 
@@ -1046,7 +733,8 @@ Each RFC owns the threats of its own part
 ([ID ranges](README.md#requirement-id-ranges)):
 
 - RFC-0001: the components it defines (REQ-SEC-001 to 049, 400 to 449)
-- RFC-0002: ingest and the store (REQ-SEC-050 to 099)
+- [RFC-0002](0002-data-model-provenance-dedup.md): ingest and the store
+  (REQ-SEC-050 to 099)
 - RFC-0003: the adapters (REQ-SEC-100 to 149)
 - RFC-0004: the supply chain and the agents that build viewsesh
   (REQ-SEC-150 to 199); it also cross-checks the whole set
@@ -1106,90 +794,11 @@ second exits.
 
 ## Test plan
 
-| Layer | Proves |
-| ------- | -------- |
-| Spike 7141-65 (drop path): `webUtils.getPathForFile` returned dropped directories' paths through CDP drops on macOS, Ubuntu and Windows; a manual drag per OS before release (next row) | REQ-UI-001 (gate, passed for CDP drops) |
-| E2E through Playwright on the three OSes: CDP `Input.dispatchDragEvent` drops of a folder, two folders, a file, an empty, an unreadable and a missing folder reach the preload's drop API, which resolves each with `webUtils.getPathForFile`; a page-built `new File()` gets no token; one manual drag per OS recorded in the validation report; the dialog path | REQ-UI-001, 013, 015, 065, REQ-SEC-015, 026, 401 |
-| E2E: custodian field and `--custodian` give two custodians for the same fixture from two paths | REQ-UI-023, 042, 063, REQ-CLI-007, 013 |
-| E2E: outcome counts and file lists for a tree with unknown, unreadable and credential files | REQ-UI-014, 064 |
-| DOM tests over fixtures with known values: library rows, absent values, relation counts, a synthetic `.pb` as "preserved, not decoded" | REQ-UI-016, 045, 066 |
-| Table-driven unit tests over every location combination and flavour, per OS; the CLI's directory for every RFC-0013 role equals the app's and comes from RFC-0013's paths module; a packaging test on the release artifact ignores `VIEWSESH_DATA_DIR` | REQ-STO-001, 003, 004, 054, 055 |
-| In the performance run on the reference machine, outside CI (D7141-149; the tracing row below): in each of the run's five timed launches, ingest 100 MB, verify, and search the 100k fixture while sampling main-process lag with `monitorEventLoopDelay`, gating on the median of the five (Terms); CI's E2E jobs may sample the lag and report it without gating on it | REQ-STO-002 |
-| Unit per OS: `settings.json` round-trips a chosen location and keeps a key it does not know; a write killed before its rename leaves the old file whole; an unparsable file, and a chosen location that holds no library, make the app open and create no library and say so, and the CLI exit 3; after a session, nothing Chromium wrote is named `settings.json`, `pending` or `library` | REQ-STO-008, 009, 050 to 053 |
-| Bundle check: renderer and preload import no store module, and the main process imports one only through the CLI entry point; a spy over a scripted GUI session shows the main process opening no file REQ-STO-007 names, only its own log | REQ-STO-006, 007, 056, 057 |
-| Capability test on RFC-0008's platform matrix under Node (its `capability` job) and Electron's Node (`electron` job), and under the `tool-pins.json` floor Node (`floor` job) | REQ-STO-005 |
-| E2E: first-run notices, with a spy showing that no harness settings path is opened; a location change writes `location-change` in the old library and the new library's first entry cites it; the notices of REQ-UI-115 to 118 and 121 are in the first-run view | REQ-UI-010, 017, 018, 067, 110, 115 to 118, 121 |
-| E2E over hand-overs of fixture libraries: opening one into a new folder leaves the file's bytes and modification time unchanged, shows the copy's SHA-256, and makes the copy's first new entry a `location-change` naming the file; one of an earlier schema version asks to migrate before the rename, a refusal leaves the folder as it was, and a confirmation renames, logs the `location-change`, then migrates; one of a later version, one with an extra trigger, one failing `quick_check`, one with a broken chain and a file that is not a viewsesh library are each refused and leave the folder as it was; a folder holding a library or any other entry is refused as the location | REQ-UI-062, 068 to 074 |
-| Property over generated multi-file sessions: one row per record, each transcript in source order, subtrees at their spawn records, unparsed lines in place; roots, siblings spawned by one record, a transcript with two parent links only the later of which in identity order holds its spawning record, a session with no main transcript, a child whose spawning record is outside the shown version and a cycle of parent links in the order of RFC-0009, "Transcript order"; generated times mark every inversion within a file, at the coarser precision, and never an untimed record; `cc-ts-inversion.jsonl` and a mixed-precision fixture give their expected markers | REQ-UI-002, 021, 075 to 077, 113 |
-| DOM tests per harness fixture: gutter fields, lookup prefixes, byte offsets, `encrypted` and `absent` | REQ-UI-019 |
-| Edit a blob in a fixture library: the mismatch marker shows and the band is flagged | REQ-UI-040, 078, 079 |
-| Property over fixtures carrying each observation kind: markers on exactly the named rows | REQ-UI-041, 080, 081 |
-| Property over generated timestamps of each precision, time source and zone source; the display-zone setting | REQ-UI-020, 043, 082 to 084 |
-| Property: the panel iterates RFC-0002 "Record provenance fields" and fails when the list grows and the panel does not | REQ-UI-022 |
-| E2E: a grown copy from a second acquisition; a live copy | REQ-UI-023 |
-| DOM test: a `sqlite-row` record's raw panel shows the canonical-form label, table, rowid and file hash | REQ-UI-025, 085 |
-| E2E over a fixture with an extends chain and two divergent versions: the session opens on the longest version, then on the one with the earliest first acquisition, each with "version k of n"; no view mixes records of two versions | REQ-UI-052, 086, 087 |
-| DOM tests: writer-asserted gutter values carry the class mark and the legend explains it; the band labels its render time as the local clock, unverified; with `VIEWSESH_HOME` set, the status bar shows the path and the variable | REQ-UI-053, 054, 088 |
-| Screenshot test: a fixture whose content copies the band's text and box characters renders inside the content column in content style, and the band never overlaps content | REQ-UI-055, 089, 090 |
-| E2E: each bundled-document link opens the in-app view with no navigation, no new window and no `shell.openPath` or `openExternal` call; lint finds HTML sinks only in the one allow-listed module | REQ-UI-056, 111, 112, REQ-SEC-011 |
-| Property: for generated records of each locator kind, in formatted and raw form, the rendered text and the renderer's recorded syntax ranges, inverted through the registered transformations, reproduce the record bytes; marked code points (escaped and literal), invalid UTF-8 and surrogates always show markers, inside emphasis, table cells, link targets and code blocks too; the raw panel windows a 1 GiB record | REQ-UI-024 to 028, 102 |
-| Property over generated Markdown mixed with HTML blocks and inline HTML (`<script>`, `<img onerror>`, `<iframe>`, `<style>`, `<svg onload>`), links, autolinks and images with `javascript:`, `data:`, `file:` and `http:` targets, attribute-injection strings in link titles, fence info strings and table cells, character references, list start numbers and nesting at and past 32 levels: the DOM holds only allow-listed elements, every attribute is in the renderer's fixed list, HTML shows as text (HTML blocks as code blocks), each link and image shows its target as text, a click opens nothing, no request reaches a test server, and over-deep input renders as one code block | REQ-UI-007, 057, 091 to 094 |
-| DOM and screenshot tests over fixtures with tabs at every column from 0 to 16, mixed tabs and spaces, a catalog-stated tab width, 10,000-column lines, CRLF, indented HTML and `ls -l`-style column output: each character's column, measured with `getClientRects` in the monospace font, equals the expected expansion; no line wraps; an over-wide block scrolls horizontally with its edge markers while the session list's offsets stay 0; a PDF export continues an over-wide line after the continuation mark with every character extracted | REQ-UI-058, 095 to 098, 119 |
-| Property over generated command output holding each allow-listed SGR parameter, off-list parameters (2, 5, 8, 38;5;n, 38;2, 48), other CSI, OSC 8, OSC 52, DCS, U+009B and sequences cut off at the end of the field: allow-listed sequences become token styles that pass an AA contrast check in every token set and show no marker; every other sequence shows its marker; the same text outside command output shows markers only | REQ-UI-026, 059, 099 |
-| DOM tests: the session and row toggles show the decoded text as one code block with every marker, no other allow-listed element and no SGR style; each row states its form; toggling keeps the band and the scroll position | REQ-UI-060, 100 |
-| DOM tests over each adapter's tool-call fixtures: tool name, indented arguments keeping key order, duplicate keys, number text and string escapes, a command line as a code block, results as code blocks; a tool call the field map does not name renders as indented JSON; each result stays in its own row and names its call | REQ-UI-061, 101 |
-| Golden-file PDF and HTML exports of the rendering fixtures in formatted, raw and mixed form: extracted text equals the view's text for each record, and the manifest names the session's form and each record whose form differs | REQ-EXP-014, 025 |
-| Property: shown bytes plus marker counts equal stored bytes | REQ-UI-006 |
-| Typecheck and lint: every rendered value is a `RenderValue`; unit: every registry entry and method ID appears as literal text in its section of the bundled methodology | REQ-UI-008, 028, 103 |
-| String-table test against a blocklist; the class-mark legend and the "local clock, unverified" label are in the string table | REQ-UI-029, 104 |
-| Property: generated FTS5 metacharacters never raise; generated strings with at least one token are found, the oracle computed by the same tokenizer; empty and timed-out results use the required wording; each result is labelled with the method or methods that found it; an empty result names each method that ran, and a timed-out one each leg that did not finish | REQ-UI-030, 031, 046 |
-| Playwright with Chromium tracing on the reference machine, outside CI (D7141-149): the `fixtures/perf/` session in a library built before the timed steps, one discarded launch, then five launches, each timing the open to painted rows and band (the commit, then the next frame), a 10 s scripted scroll (main-thread work per frame; dropped frames from the trace's frame reports; the band against the DOM and `scrollTop` 0 in every frame) and each `queries.json` query to its first 50 results painted; the run records the Mac's model and macOS version, the display's refresh rate and the median frame interval, and gates on the median of the five (Terms) ([spike 7141-65](../docs/research/7141-65-100k-rows.md)) | REQ-UI-009, 032, 034, 050, 105, 114 |
-| Unit: `document.fonts` sources are bundled; no `local()` faces | REQ-UI-033 |
-| Playwright with CDP screencast or tracing frame capture during real input (mouse wheel, PageDown and arrows, a scrollbar drag, a synthetic trackpad fling): every frame's band range equals its visible rows or shows the marker; after Tab and Shift+Tab through every focusable element of the overscan rows (each row entered with Enter, as RFC-0011 REQ-UI-217 says), `scrollIntoView()` on an overscan row, a selection drag past the bottom edge and an accessibility scroll action, the container's `scrollTop` is 0 and every frame still matches; one tall record; a viewport that shows the end of one record and the start of the next, neither fully visible; spans of files and transcripts; content roots equal across a fresh store; hidden-field marker; test provider; registering a provider at runtime throws; token swap; lint bans literal styles; each setting changes DOM order, position or spacing; the path field is absent until turned on | REQ-UI-003 to 005, 034 to 038, 044, 047 to 050, 106 to 109, 120 |
-| Unit with an injected build date | REQ-UI-039 |
-| Golden-file exports, compared by extracted text and per-page footers (HTML: the static footer text), with their data verified by `viewsesh verify` with no library; records with locators and IDs long enough to wrap the footer, exported across 3 files: n runs 1 to m with no gap or repeat, m equals the PDFs' page total, each footer's first and last locators equal the first and last records extracted from its page, every page prints the same anchor and "file k of K", and the one custody entry lists all three file hashes; the custody sidecar beside each file chains to the printed anchor | REQ-EXP-001 to 004, 016, 021 to 023 |
-| Fault injection: a second pass forced to give one extra page fails the export, writes no custody entry and leaves no files | REQ-EXP-013, 019, 020 |
-| Export ranges holding a generated 1 GiB line of 0xFF bytes, of U+200B, and of alternating U+202E and U+2066 (escaped and literal), a 64 MiB line of alternating invalid bytes 0xFE and 0xFF, and separately the 100,000-record REQ-UI-009 profile, sampling every export window's process with `app.getAppMetrics` at least every 100 ms: each window holds at most one chunk and is closed before the next opens, memory stays under 3 GiB, and the export completes (on a GitHub runner the literal 1 GiB line took 1 h 51 min to 2 h 44 min, so it runs in a dedicated job) | REQ-EXP-002, 015, REQ-SEC-018, 047, REQ-UI-051 |
-| Property with tiny injected windows: records holding multi-byte UTF-8, invalid bytes and escaped and literal REQ-UI-026 code points at every offset around each window edge give windowed export text equal to the unwindowed transformation, every marker present | REQ-EXP-008, REQ-UI-026, 027 |
-| A PNG with a record cut at an edge and a tall record shows the markers, and its sidecar holds every byte of every visible record; a CLI JSON export equals the stored records byte for byte | REQ-EXP-011, 012, 018 |
-| Property: invalid UTF-8, bidi and 3 MB records give parsed PDF and HTML text equal to the documented transformation of the bytes, with every marker; export records 10 to 20 and the data block holds exactly those record hashes; a scan of the library after the export finds no rendered HTML | REQ-EXP-005, 008, 009, 017, 024 |
-| Playwright Chromium outside Electron: generated `</script>`, `<!--`, `<img onerror>` and U+2028 in records, file names and IDs leave the parsed export equal to the input, run no script, create no element and print escaped footers; the CSP is asserted, and the opened export's computed styles and `document.fonts` show its styles and fonts loaded | REQ-EXP-006, 007, 009 |
-| CLI tests under the `tool-pins.json` floor Node (`floor` job) and the current LTS on three OSes, on a pseudo-terminal: help for every command (`reparse` and `verify --session` included), unknown flags, JSON lines schema, JSON export, `handover`, and every exit code of REQ-CLI-004 and 014 to 020 (1 for an ingest that fails after it starts; 2 for an ambiguous selector; 4 while another process holds the writer lock, and a wait with `--wait`; 5 without `--migrate`; 6 on a newer library; 7 on an incomplete root) with its order when several apply; generated ESC, U+009B, OSC 52, OSC 8 and U+202E print no 0x1B byte, no C1 control and no bidi code point, and JSON output carries each as an escape and parses back to the original strings; `--raw` to the terminal exits 2 and writes nothing to standard output | REQ-CLI-001, 003 to 006, 009 to 012, 014 to 025, 028 |
-| Packaging test: read every fuse with `@electron/fuses`; run `viewsesh --version` and the smoke suite through the launcher on the release artifact; start it with each debugging switch and see it exit with no window, the library unopened and no debugging port listening | REQ-CLI-008, 026, 027, REQ-SEC-014, 019 |
-| A scripted session over hostile fixtures: every product log is inside the library or, while no library is open, in `logs/` under RFC-0013's state role, with its permissions, and none holds fixture content or the home path | REQ-SEC-020, 048, 049 |
-| CLI tests under plain Node 26: `ingest`, `verify` of a target with and without a library, `export --out` and `handover` each run to completion under the model, and so does `diagnostics` with no library, with a library and with a library it refuses; `process.permission.has` gives the granted paths in the CLI and its parse process; a write into the chosen root or the `verify` target, a worker start and a network connect each fail with `ERR_ACCESS_DENIED`; the CLI's `work/<id>/` under RFC-0013's cache role is gone after the command | REQ-SEC-021, 400 |
-| Unit: every window's `webPreferences`; the protocol response CSP; navigation and window handlers; the permission handler | REQ-SEC-001, 004, 005, 008, 030 |
-| E2E: an http image, a CSS `url()` and an inline script, injected through a test-only hook (record content cannot create an image, a style or a script, REQ-UI-007), are blocked by CSP in the app and export windows, no request reaches the test server, and the log holds the host and URL only as hashes | REQ-SEC-003, 004, 031 |
-| Unit: `..`, `%2e%2e`, encoded backslashes, absolute paths and symlinks get 404; the app:// scheme is registered without `bypassCSP` | REQ-SEC-006, 022 |
-| E2E: IPC from a child frame and another origin is rejected; every channel but drop resolution rejects raw path strings, reused tokens and another window's tokens, and logs a rejected path only as its hash; a contract test lists every bridge function and shows none passes a main-world string to the drop-resolution channel; a synthetic `new File()` gets no token; the GUI started with a path argument and a `second-instance` event ingests nothing; in `--cli` mode, a path offered only through another source is never read | REQ-SEC-002, 007, 015, 017, 023 to 029, 401 |
-| Lint over first-party source (Biome, approved under D7141-069: `noRestrictedImports`, `noRestrictedGlobals`, `noDangerouslySetInnerHtml`, `noRestrictedElements` and GritQL plugins, each with a must-fail fixture), since bundled libraries such as React contain the banned sinks; a bundle scan for network modules only, which finds them only in the modules RFC-0010 REQ-SEC-309 names; startup replaces the globals in every process but the update process and in each worker thread before any module loads (RFC-0012 REQ-SEC-463's test) | REQ-SEC-009, 011, 032 |
-| OS-level network accounting (Linux: a network namespace with no route and a connect audit; macOS and Windows: firewall or ETW audit) over a scripted app session and a CLI ingest, verify and export, the CLI run under the `tool-pins.json` floor Node (`floor` job; Node 24, whose `--permission` does not block network connects) and under the current release: with updates off, no connection and no DNS query; with updates on, against the release artifact (RFC-0010 test plan), connections and DNS queries only by or for the update process, to RFC-0010 REQ-SEC-301's hosts, and none by the CLI | REQ-SEC-010 |
-| Unit: page caps; kill the utility process mid-ingest, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only on macOS and Linux and, on Windows, read only inherited ACEs (`Get-Acl`); kill the update process mid-check and find no custody entry; a parse process killed by the watchdog is reported as a limit outcome and writes no `process-exit` entry | REQ-SEC-012, 013, 016, 033 to 046 |
-
-### Implementation and evidence status (29400c66)
-
-At revision `29400c66`, specification, implementation, test existence and
-proof stay distinct (D2882-019, P8), and all seven RFC-0001 feature groups
-(`F-CLI-001`, `F-EXP-001`, `F-SEC-001`, `F-UI-001`, `F-UI-002`, `F-UI-003`,
-`F-UI-010`) remain `failing` in `docs/features.json`:
-
-- **CLI dispatch (#377, REQ-CLI-001):** Seven of the ten commands
-  (`ingest`, `list`, `show`, `export`, `search`, `verify`, `diagnostics`)
-  are wired in `packages/cli/src/index.ts`. The remaining commands and
-  selectors (`reparse`, `handover`, `index` and `verify --session`) stay
-  unimplemented and tracked under #377.
-- **Desktop renderer and bundled documents (#204, #205, #306, D65ce-004):**
-  Bundled documents (`docs/methodology.md` and "Preserving agent sessions")
-  ship as static stand-in summaries until build-time HTML rendering
-  (REQ-UI-056, 111) lands under D65ce-004 and `F-UI-010` passes. Live
-  desktop wiring, end-to-end verification and reference-machine
-  performance runs remain open under #204, #205 and #306.
-- **RFC-0002 interfaces (#252, #362, #367):** Explicit user-driven adapter
-  upgrades and historical-parse preservation follow
-  [RFC-0002](0002-data-model-provenance-dedup.md) ("Adapter upgrades",
-  #252, `F-PRV-041`). Optional RFC 3161 timestamping (#362, D7141-011) and
-  authorized content deletion (#367, D7141-114) are v0.2 interfaces
-  outside the v0.1 offline and append-only boundaries.
+Verification cases and `29400c66` implementation status for `RFC-0001` live in
+[TC-0001-01](../docs/engineering/rfcs/0001-architecture-test-plan.md#tc-0001-01)
+and
+[TC-0001-02](../docs/engineering/rfcs/0001-architecture-test-plan.md#tc-0001-02)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -1229,12 +838,21 @@ proof stay distinct (D2882-019, P8), and all seven RFC-0001 feature groups
   linear time on hostile input, and passes tool evaluation; or a small
   in-repo parser for the allow-listed subset. Never one that emits HTML
   strings.
-- Where do message text, tool name, arguments, command line, result,
-  command output and a field's tab width come from? Answered in RFC-0003
-  v1.6: its field catalog gives every field one render role and may give
-  a tab width (RFC-0003 REQ-ING-037, 038); a field whose adapter states no
-  role has the role `other` and renders as a code block, its tab width 8.
 - Which fonts does the app bundle? Suggested answer: openly licensed
   interface and monospace families, each through tool evaluation
   (AGENTS.md hard rules), the monospace one giving East Asian Wide and
   Fullwidth characters two columns (Design, "Code blocks").
+
+Answered questions live in
+[REF-0001-01](../docs/engineering/rfcs/0001-architecture-reference.md#ref-0001-01).
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0001-architecture-diagrams.md):
+  `FIG-0001-01` (package and process component map).
+- [Test plan](../docs/engineering/rfcs/0001-architecture-test-plan.md):
+  `TC-0001-01` (verification matrix) and `TC-0001-02` (`29400c66` status).
+- [Reference](../docs/engineering/rfcs/0001-architecture-reference.md):
+  `REF-0001-01` (archived answered render-role question).
+- [Version history](../docs/engineering/rfcs/0001-architecture-history.md):
+  `Versions` (`v1.1` to `v1.19`).

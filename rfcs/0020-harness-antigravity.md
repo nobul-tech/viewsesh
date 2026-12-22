@@ -11,6 +11,12 @@
 
 Versions:
 
+- v1.2 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the Antigravity test cases (`TC-0020-01`) into `-test-plan.md`, aligns
+  `-reference.md` to the three-line header without `## Sources` H2 and adds
+  `## Supplements` (`REQ-GOV-017` to `019`, `D8326-010`). All 10 `REQ-HAG-*`
+  rows stay unchanged.
+
 - v1.1 (2026-12-21, mission M6c72-003-rfc0020-antigravity for
   M8326-006-native-harnesses): recovers RFC-0020 from `65ce-13-rfcs`
   (`34f37b3e`) and reconciles it with merged Phase 7 (`RFC-0005` v1.27,
@@ -479,8 +485,8 @@ App), build and OS ([REF-0020-02](../docs/engineering/rfcs/0020-harness-antigrav
 - `.agents/hooks.json` and `tools/agent-hooks/`: generate `-ag` shims for
   `RFC-0024` through `0035`, including `pr-preflight` (`#310`, `#314`,
   `#354`).
-- `rfcs/README.md`, `docs/features.json` and `docs/progress.md`: register
-  `RFC-0020` and `F-HAG-001` (`REQ-HAG-001` to `010`) in parent integration.
+- `docs/features.json` and `rfcs/README.md`: add failing feature `F-HAG-001`
+  (`REQ-HAG-001` to `010`) and update `RFC-0020` status on acceptance.
 
 ## Alternatives
 
@@ -507,24 +513,15 @@ file contents, raw payloads, home paths and personal emails (`REQ-HRN-044`,
 
 ## Test plan
 
-| Requirement | Layer and cases |
-| ---- | ---- |
-| REQ-HAG-001 | Unit (`REQ-HRN-153`): `buildHarnessInvocation` builds exact ordered argv with `1` JSON allow-list transport for empty and populated lists; unexpected flags (`--mode`, `--dangerously-skip-permissions`) fail naming `antigravity` and `args`; matches `antigravity.json` |
-| REQ-HAG-002 | Integration (fake `agy`): exit 3 after print timeout and hung process stopped 60s later with 10s grace; termination and cleanup logged separately; auth and quota outcomes outrank generic exit (`REQ-HRN-164`); next session runs; scheduled run updates runner error issue |
-| REQ-HAG-003 | Integration (injected clock + fake `agy`): stops new sessions at 4 cumulative hours, retains completed work, marks remaining unscored (`incomplete`), excludes from `REQ-HRN-239` completed runs (including after later quota reset), updates runner error issue |
-| REQ-HAG-004 | Integration (fake `agy` replaying canary s3): `RESOURCE_EXHAUSTED` outranks generic exit, defers only Antigravity, retains partial results, leaves unrun cases unscored, records reset interval or daily fallback, opens `Harness evaluation: quota exhausted (antigravity)` (`REQ-HRN-160`), resumes on first daily check after reset |
-| REQ-HAG-005 | Unit (recorded streams): canary s1 `PreToolUse` exit-0 JSON denial and canary s2 `result.denied_actions` each bound to tool, call, cause and example ID; denied example fails if neither matches or if paired allowed step misses `DONE` |
-| REQ-HAG-006 | Unit + integration: typed `<action>(<target>)` and repo-relative targets pass; bare `read_file`, unknown actions and absolute paths fail; narrow parent-only `invoke_subagent` passes only for `REQ-HRN-156(b)` profile probes; missing native child marks probe `incomplete` |
-| REQ-HAG-007 | Unit (fixture `~/.gemini/`): distinguishes configured vs loaded files, records relative paths, names, sizes and aggregate counts with zero content or home paths (`REQ-HRN-044`), emits status-comment totals (`REQ-HRN-241`) |
-| REQ-HAG-008 | Integration + environment: fake `agy` exercises `loaded`, `not loaded`, `error` with unchanged run status and pre/post digest + filesystem write checks; environment: real `agy` with empty `HOME` on maintainer's Mac |
-| REQ-HAG-009 | Integration + environment: fake `agy` tests 5-session / 3-miss rule, declining sessions as no answer, missing-result sessions as misses; environment: real `agy` CLI and separate App 2.0 verification grading discovery, activation, body receipt and action |
-| REQ-HAG-010 | Integration + environment: verifies `REQ-DLV-023` shell-hook reach prerequisite first, then isolated remote-less `gh pr create` and `gh pr edit` denied/allowed controls with hook attribution (`REQ-HAG-005`); environment: real `agy` with wired `pr-preflight` on maintainer's Mac |
+Verification cases for `RFC-0020` live in
+[TC-0020-01](../docs/engineering/rfcs/0020-harness-antigravity-test-plan.md#tc-0020-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
 - **Empty-`HOME` isolation (`#274`):** Once `REQ-HAG-008` runs after quota
-  reset and returns `loaded`, suggest adopting empty `HOME` in `evaluationLaunch`
-  and removing `isolationGap` in v0.1.
+  reset and returns `loaded`, suggest adopting empty `HOME` in
+  `evaluationLaunch` and removing `isolationGap` in v0.1.
 - **`invoke_subagent` allow-list necessity:** Suggest letting the first
   `REQ-HRN-156(b)` run on the maintainer's Mac determine whether
   `request-review` requires an explicit `invoke_subagent` entry; omit it if
@@ -535,6 +532,14 @@ file contents, raw payloads, home paths and personal emails (`REQ-HRN-044`,
 - **Parent `stream-json` visibility of child tool steps on `agy` 1.5.30:**
   Suggest verifying during the first `REQ-HRN-156(b)` run; until confirmed,
   profile probes read the temporary probe hook log or child `transcriptPath`.
+
+## Supplements
+
+- [Reference](../docs/engineering/rfcs/0020-harness-antigravity-reference.md)
+  (`REF-0020-01` to `03`): Phase 8 `-ag` hook bindings, `agy` 1.5.30 canary
+  probe records and CLI vs App 2.0 surface evidence table.
+- [Test plan](../docs/engineering/rfcs/0020-harness-antigravity-test-plan.md)
+  (`TC-0020-01`): verification cases for `REQ-HAG-001` to `010`.
 
 ## Sources
 

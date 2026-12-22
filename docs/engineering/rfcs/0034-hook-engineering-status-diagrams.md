@@ -1,10 +1,8 @@
-# RFC-0034 diagrams
+# RFC-0034 Diagrams: Hook — engineering-status
 
-- Status: Informative diagrams for
-  [RFC-0034](../../../rfcs/0034-hook-engineering-status.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mb34e-006-status-pr-hooks for
-  M8326-005-hook-specifications (Antigravity), adopting `D8326-004`
+- Supplement to: [RFC-0034](../../../rfcs/0034-hook-engineering-status.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0034)
 
 ASCII execution and decision diagrams separated from RFC-0034 (`FIG-0034-01`
 and `FIG-0034-02`).

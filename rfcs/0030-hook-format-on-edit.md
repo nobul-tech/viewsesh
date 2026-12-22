@@ -9,8 +9,12 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
+  10 `format-on-edit` test cases (`TC-0030-01`) to `-test-plan.md`, normalizes
+  `-diagrams.md` headers and adds `## Supplements` (`REQ-GOV-017` to `019`,
+  `D8326-010`). All 10 `REQ-HOK-300` to `309` rows stay unchanged.
 - v1.0 (2026-12-21, mission Mb34e-004-format-lint-hooks for
-  M8326-005-hook-specifications): defines the single-purpose `format-on-edit`
+  M8326-005-hook-specifications) defines the single-purpose `format-on-edit`
   hook contract (`REQ-HOK-300` to `309`), `#355` native input alias parity,
   failure recovery, migration from legacy `format-on-edit.ts`, and `D8326-004`
   diagrams (`FIG-0030-01`, `FIG-0030-02`).
@@ -81,8 +85,9 @@ version is `v0.1` (`D2432-008`).
   (owner inherited from `docs/engineering/repo-inventory.json`, `REQ-HEN-015`).
 - **Canonical command:** `tools/agent-hooks/src/format-on-edit/index.ts` with
   metadata in `tools/agent-hooks/src/format-on-edit/hook.json`.
-- **Generated shims:** `tools/agent-hooks/src/shims/format-on-edit-{cc,ag,cu,cd}.ts`
-  passing `--harness <id>` and raw stdin JSON (`RFC-0017 REQ-HEN-016`).
+- **Generated shims:**
+  `tools/agent-hooks/src/shims/format-on-edit-{cc,ag,cu,cd}.ts` passing
+  `--harness <id>` and raw stdin JSON (`RFC-0017 REQ-HEN-016`).
 - **Target version:** `v0.1` (`D2432-008`).
 
 ### Architecture and diagrams
@@ -116,8 +121,10 @@ overrides with `formatter.enabled: false` (`docs/research/**/*.json`).
 
 ### Native input and output contract
 
-Following `RFC-0017` `FIG-0017-10`, `format-on-edit` owns its native I/O
-contract without a universal adapter schema (`D2432-006`, `REQ-HEN-017`):
+Following `RFC-0017`
+[FIG-0017-10](../docs/engineering/rfcs/0017-harness-engineering-diagrams.md#fig-0017-10),
+`format-on-edit` owns its native I/O contract without a universal adapter
+schema (`D2432-006`, `REQ-HEN-017`):
 
 - **Required and optional input fields:** A JSON object on stdin carrying the
   native event name (`hook_event_name` or `hookEventName`), optional execution
@@ -159,11 +166,12 @@ Written in TypeScript executed by the pinned Node runtime (`.node-version`,
 15-second child timeout. Stateless per invocation: creates zero persistent
 state files, lockfiles, or caches.
 
-### Failure behaviour, logging and budgets
+### Failure behavior, logging and budgets
 
 Missing Biome binaries, syntax errors preventing formatting, child timeouts, or
 internal exceptions fail open (exit 0), write a sanitized single-line error to
-stderr (`format-on-edit: <sanitized detail>; run npm ci or inspect biome.jsonc`),
+stderr
+(`format-on-edit: <sanitized detail>; run npm ci or inspect biome.jsonc`),
 and emit a structured compliance log entry (`REQ-HEN-019`) omitting raw
 payloads, home paths, and email addresses (`REQ-HRN-044`). Evaluation runs
 measure execution time against each harness's native timeout; formal latency
@@ -201,22 +209,9 @@ compliance logs strip home-directory paths, email addresses (including Cursor
 
 ## Test plan
 
-Tests live in `tools/agent-hooks/test/format-on-edit.test.ts` plus integration
-and conformance suites under `tools/agent-hooks/test/` using isolated temporary
-git repositories (`REQ-BLD-211`–`213`, `D7141-058`).
-
-| Requirement | Layer and cases |
-| ----------- | --------------- |
-| REQ-HOK-300 | Deterministic: ugly `.ts`/`.json`/`.css` formatted to exact `biome.jsonc` bytes; sibling unformatted file in same directory stays byte-identical; `docs/research/*.json` and `fixtures/synthetic/*` stay untouched |
-| REQ-HOK-301 | Negative control: failed tool execution (`isError: true`), deleted path, out-of-repo path, `.md` file, and `package-lock.json` exit 0 with zero disk writes and empty stdout |
-| REQ-HOK-302 | Conformance: fixture payloads across Claude Code, Cursor (`postToolUse`, `afterFileEdit`), Antigravity, and Codex exercising every `#355` top-level and nested path alias |
-| REQ-HOK-303 | Property: fuzz malformed JSON, non-object roots, non-string paths, and conflicting alias pairs; assert exit 0, zero file mutations, and sanitized diagnostic naming the defect |
-| REQ-HOK-304 | Deterministic: `format-on-edit-cc` with `cursor_version` exits 0 with empty stdout/stderr and leaves ugly file unformatted |
-| REQ-HOK-305 | Property/env: pre-emission validator catches truncated JSON and split Unicode; Antigravity `overwriteResult` preserves original `result`; live binary trial confirms receipt |
-| REQ-HOK-306 | Integration/env: missing Biome binary, syntax-error file, simulated timeout, and thrown error with planted email/home path exit 0, emit sanitized stderr and valid compliance log |
-| REQ-HOK-307 | Integration/env: generated shims (`-cc`/`-ag`/`-cu`/`-cd`) match goldens; `agents/harness-artifacts.json` resolves cleanly; suite passes on macOS, Windows 11, and Ubuntu LTS |
-| REQ-HOK-308 | Integration/env: concurrent execution of `format-on-edit` and `lint-on-edit` (and `decision-consistency`) in both orders and overlapping spawns leaves valid formatted bytes |
-| REQ-HOK-309 | Regression/env: parity suite compares legacy `format-on-edit.ts` formatting against split `0030`+`0031`+`0032` and verifies rollback restoration on each harness |
+Verification cases for `RFC-0030` live in
+[TC-0030-01](../docs/engineering/rfcs/0030-hook-format-on-edit-test-plan.md#tc-0030-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -225,11 +220,21 @@ git repositories (`REQ-BLD-211`–`213`, `D7141-058`).
 - **Compliance log sink:** Owner: harness engineering. Suggest sharing
   `tools/agent-hooks/src/shared/logging.ts` (`RFC-0017 REQ-HEN-019`).
 
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0030-hook-format-on-edit-diagrams.md)
+  (`FIG-0030-01`, `FIG-0030-02`): target-resolution and Biome formatting flow
+  and decomposition of legacy monolithic `format-on-edit.ts`.
+- [Test plan](../docs/engineering/rfcs/0030-hook-format-on-edit-test-plan.md)
+  (`TC-0030-01`): 10 verification cases covering
+  `REQ-HOK-300` through `REQ-HOK-309`.
+
 ## Sources
 
 - S1. `rfcs/0017-harness-engineering.md` (v1.6) and
-  `docs/engineering/rfcs/0017-harness-engineering-diagrams.md` (`FIG-0017-04`,
-  `FIG-0017-10`, `FIG-0017-11`), hook lifecycle, template, shims and I/O rules.
+  `docs/engineering/rfcs/0017-harness-engineering-diagrams.md` at `0e75f277`
+  (`FIG-0017-04`, `FIG-0017-10`, `FIG-0017-11`), hook lifecycle, template,
+  shims and I/O rules.
 - S2. `tools/agent-hooks/src/format-on-edit.ts` and
   `tools/agent-hooks/test/format-on-edit.test.ts` at `0e75f277`, legacy
   monolithic hook implementation and tests.

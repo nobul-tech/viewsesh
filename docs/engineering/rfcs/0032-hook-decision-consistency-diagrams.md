@@ -1,12 +1,10 @@
-# RFC-0032 diagrams
+# RFC-0032 Diagrams: Hook — decision-consistency
 
-- Status: Informative diagrams for
-  [RFC-0032](../../../rfcs/0032-hook-decision-consistency.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mb34e-005-decision-attest-hooks for
-  M8326-005-hook-specifications (Antigravity), adopting `D8326-004`
+- Supplement to: [RFC-0032](../../../rfcs/0032-hook-decision-consistency.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0032)
 
-ASCII execution and decision figures separated from RFC-0032 (`FIG-0032-01`).
+ASCII execution and decision figure separated from RFC-0032 (`FIG-0032-01`).
 
 ## FIG-0032-01
 

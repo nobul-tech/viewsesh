@@ -10,6 +10,12 @@
 
 Versions:
 
+- v1.6 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves
+  companion document updates (`REF-0021-01`), resolved RFI rows (`REF-0021-02`)
+  and DX/release test cases (`TC-0021-01`) into typed supplements, archives
+  `v1.3` into `-history.md` and lists all four files under `## Supplements`,
+  preserving `v1.5` source-inheritance prose and all 24 Accepted requirement
+  rows unchanged (`REQ-GOV-016` to `019`, `D8326-010`, `D8326-014`).
 - v1.5 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) clarifies
   in `### Sources standard` that `docs/engineering/rfcs/*-<kind>.md` companion
   supplements inherit their owning RFC's `## Sources` section and omit their
@@ -22,9 +28,7 @@ Versions:
   canonical `files`-array update manifest contract for #386), notes live
   Vite `8.3.8` (#320) alongside historical snapshot `8.3.7` (S6), and links
   Proposed RFC-0022 (#343) for engineering API policy.
-- v1.3 (2026-12-19, mission 560b-4-engineering-delivery) links the
-  development and release terms to Accepted RFC-0016 (D0ea4-001).
-- Older versions (v1.0 to v1.2): see
+- Older versions (v1.0 to v1.3): see
   [version history](../docs/engineering/rfcs/0021-developer-experience-and-releases-history.md#versions).
 
 ## Summary
@@ -133,9 +137,8 @@ column gives each requirement's version (D717a-005).
 Electron projects keep their development loop in a how-to (a contributing
 guide or wiki) beside `package.json` scripts or a launcher script, and none
 of the four Electron projects read specifies it in an RFC (S2, S3; research
-section 3.2).
-viewsesh specifies tested behaviour in RFCs (P12), so it keeps both:
-requirements here, and a short how-to that links to them.
+section 3.2). viewsesh specifies tested behaviour in RFCs (P12), so it keeps
+both: requirements here, and a short how-to that links to them.
 
 | Subject | Requirements | How-to and facts |
 | --- | --- | --- |
@@ -247,12 +250,12 @@ compares as text, so `rc11` would sort below `rc2` (S11).
 **The `0.x` trap.** release-please's `prerelease: true` marks every
 pre-major version a GitHub prerelease (S14). viewsesh stays `0.x` until its
 first stable release (RFC-0008 "Versions and changelog"), so the setting
-would hide every release from the update check (REQ-DEV-021).
-For a candidate, validate the explicit version before passing it to
-release-please as a one-run `release-as` override. The pinned base strategy
-parses this value directly (S28). The prerelease strategy alone can drop
-the suffix when the prerelease flag is off (S29). Keep the override out
-of the next general release.
+would hide every release from the update check (REQ-DEV-021). For a
+candidate, validate the explicit version before passing it to release-please
+as a one-run `release-as` override. The pinned base strategy parses this
+value directly (S28). The prerelease strategy alone can drop the suffix when
+the prerelease flag is off (S29). Keep the override out of the next general
+release.
 
 **The signing constraint.** Every build that updates needs a manifest signed
 on the maintainer's machine (RFC-0010 REQ-SEC-311, D7141-090), and a macOS
@@ -264,14 +267,13 @@ updates-off artifact (REQ-DEV-007). Release candidates and betas run at the
 maintainer's own cadence, each signed by `npm run release:sign`.
 
 **Beta in v0.2.** A library migrates forward only (RFC-0002 REQ-STO-027 and
-046 to 048, as RFC-0010 REQ-UPD-018's release notes say),
-and REQ-SEC-305 refuses a move back to a lower version, so a beta that
-shared the stable app's library could neither hand it back nor return to
-stable. Chrome's channels and Signal Beta install side by side with their
-own identity and data (S16, S17); viewsesh's beta does the same
-(REQ-DEV-024, D65ce-058). The latest-release read skips prereleases.
-RFC-0010 rules out the REST API for checks and leaves beta discovery to
-its v0.2 amendment.
+046 to 048, as RFC-0010 REQ-UPD-018's release notes say), and REQ-SEC-305
+refuses a move back to a lower version, so a beta that shared the stable
+app's library could neither hand it back nor return to stable. Chrome's
+channels and Signal Beta install side by side with their own identity and
+data (S16, S17); viewsesh's beta does the same (REQ-DEV-024, D65ce-058).
+The latest-release read skips prereleases. RFC-0010 rules out the REST API
+for checks and leaves beta discovery to its v0.2 amendment.
 
 **Staged rollouts.** Electron places percentage rollouts in the update
 server (S13), and electron-builder's rollout percentage sits inside the
@@ -360,11 +362,11 @@ in `npm run check` independently of the missing `lint:md` step (#159, S32).
 The planned legacy list in `tools/md-lint/` names every file that predates
 acceptance. REQ-DOC-001 to 006 skip listed files. REQ-DOC-007 covers all
 notes and REQ-DOC-009 covers all tracked Markdown. REQ-DOC-011 applies to
-new text, so existing spike names stay intact (D65ce-060).
-Research notes keep their form and take corrections only as `Erratum` and
-`Since` markers (`docs/AGENTS.md`). An RFC or record leaves the list in the
-change that gives it a version adding or changing a source, which brings its
-whole Sources section to this standard, keeping each cited ID.
+new text, so existing spike names stay intact (D65ce-060). Research notes
+keep their form and take corrections only as `Erratum` and `Since` markers
+(`docs/AGENTS.md`). An RFC or record leaves the list in the change that
+gives it a version adding or changing a source, which brings its whole
+Sources section to this standard, keeping each cited ID.
 
 Missions 65ce-14-1 to 65ce-14-3 read S1 to S25 in a browser using
 Chrome DevTools MCP. Research 65ce-14 section 10 catalogs those sources.
@@ -401,20 +403,10 @@ web text extraction. REQ-DOC-005 adds public archive copies in v0.1.
 
 ### Companion changes
 
-The v0.0 amendment (#173) connects this design to RFC-0001's renderer
-directory, [RFC-0004](0004-threat-model.md) threats T13 and T21,
-[RFC-0008](0008-repository-build-release.md#versions-and-changelog)
-(REQ-BLD-140, 141) and [RFC-0010](0010-updates.md#feed) (REQ-UPD-020).
-The [RFC template](TEMPLATE.md#sources), build and RFC area rules and
-[Vite record](../docs/engineering/tool-evaluations/vite.md) carry the
-authoring and development decisions. The [research index][index] points
-authors to this standard.
-
-When #174 ships in v0.0, add the docs check to `AGENTS.md` "Commands".
-When #175 ships in v0.1, add the development command there and link its
-requirements from [CONTRIBUTING.md](../CONTRIBUTING.md).
-
-[index]: ../docs/research/README.md
+See
+[REF-0021-01](../docs/engineering/rfcs/0021-developer-experience-and-releases-rollout.md#ref-0021-01)
+for `RFC-0021` companion changes across [RFC-0004](0004-threat-model.md),
+sibling RFCs, rules and repository documentation.
 
 ## Alternatives
 
@@ -473,61 +465,29 @@ requirements from [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Test plan
 
-Pull requests wait on the Linux checks; the macOS and Windows rows run after
-a merge or nightly and open an issue when they fail (D7141-095).
-
-| Test | Layer | Requirements |
-| --- | --- | --- |
-| `npm run dev` with the `--smoke` launch mode: three bundles appear in `apps/desktop/.vite/`, Electron starts with flavour `dev`, exit zero | integration (Linux per PR; macOS and Windows in `platforms.yml`) | REQ-DEV-001, 005 |
-| The development window's request log holds only `app:`, `data:` and `blob:` requests, and no process of the script listens on a port | E2E | REQ-DEV-002 |
-| Injected watcher events and a fake Electron launcher: a renderer rebuild restarts nothing; a main or preload rebuild restarts once | unit | REQ-DEV-003 |
-| Injected failing builds and Electron exit codes: last build kept, bundle named, exit codes as required | unit | REQ-DEV-004 |
-| `--help` output and exit code; the workspace adds no dependency | unit; `ci:dependency-gate` | REQ-DEV-005 |
-| `--timings` with an injected clock | unit | REQ-DEV-006 |
-| Repository check over fixture workflows: a release or feed upload outside `release.yml` fails, naming file and step | unit | REQ-DEV-007 |
-| Flag computation for candidates, current general releases and backports; a mismatch fails before publishing | unit | REQ-DEV-020 |
-| Repository check over fixture release-please configurations | unit | REQ-DEV-021 |
-| Generated SemVer pairs cover stable, lower and equal precedence | property | REQ-DEV-022 |
-| Installed release candidate on each OS, following [RFC-0010's update test](0010-updates.md#test-plan) for acceptance, rejection, reporting and retry | environment | REQ-DEV-022 |
-| Tag validation over allowed and refused pre-release forms | unit | REQ-DEV-023 |
-| Packaging test of a beta build's name, application ID and paths | packaging (v0.2) | REQ-DEV-024 |
-| Docs check over fixture Markdown, each rule passing and failing once, then over the tree | unit; `npm run check` | REQ-DOC-001 to 007, 009, 011 |
-| "Cited by" check over fixture notes and linking files | unit | REQ-DOC-008 |
-| Link job with injected HTTP responses and a fake issue client; no file written | unit | REQ-DOC-010 |
-| `CITATION.cff` check over fixture files | unit | REQ-DOC-012 |
-
-For each `[environment]` row, use the
-[RFC-0000 proof names](0000-rfc-process.md#proof-tags). The following
-checks exercise the actual commands and jobs alongside the unit cases.
-
-| Environment | Evidence | Requirements |
-| --- | --- | --- |
-| Pinned Vite and Electron on each OS | Launch, reload, restart, break and repair builds, inspect origins and ports, check exits, help and timings | REQ-DEV-001 to 006 |
-| Platform and release workflows in an isolated test repository | Inspect artifact identity and publication flags, exercise the CLI on valid and invalid tags and verify failed runs leave releases unpublished | REQ-DEV-007, 020, 023 |
-| Beta and stable installed together | Check names, application IDs and data paths and verify the stable library stays untouched | REQ-DEV-024 |
-| Offline `npm run check` | Run with valid and broken relative links and anchors and confirm the file and line in each failure | REQ-DOC-009 |
-| Scheduled workflow in a test repository | Use controlled public test pages, check issue creation and update, and verify the tree stays unchanged | REQ-DOC-010 |
+Verification cases for `RFC-0021` live in
+[TC-0021-01](../docs/engineering/rfcs/0021-developer-experience-and-releases-test-plan.md#tc-0021-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
 None. The commander answered RFIs 65ce-14-1 to 7. The session commander
 set the acceptance condition for 65ce-14-8 under D7141-071.
 
-| RFI | Decision | Outcome |
-| --- | --- | --- |
-| 65ce-14-1 | D65ce-056 | Load watch builds through `app://` in v0.1. A future server needs its own security design. |
-| 65ce-14-2 | D65ce-057 | Ship `npm run dev` with Wave 5F-5a (#175). |
-| 65ce-14-3 | D65ce-058 | Install beta beside stable with separate identity and data. |
-| 65ce-14-4 | D65ce-059 | Drop staged rollouts from v0.2. |
-| 65ce-14-5 | D65ce-060 | Reserve `S<n>` for sources in new text. |
-| 65ce-14-6 | D65ce-061 | Archive only public pages from v0.1, excluding transcript URLs. |
-| 65ce-14-7 | D65ce-062 | Check links offline and on schedule with TypeScript. |
-| 65ce-14-8 | D65ce-063 | Accept v1.1 after it records these answers and passes compliance. Until then the author resolves findings and requests another check. |
+See
+[REF-0021-02](../docs/engineering/rfcs/0021-developer-experience-and-releases-reference.md#ref-0021-02)
+for the `RFC-0021` resolved RFI table (`65ce-14-1` to `65ce-14-8`).
 
 ## Supplements
 
-- [0021-developer-experience-and-releases-history.md](../docs/engineering/rfcs/0021-developer-experience-and-releases-history.md):
-  archived version history (`v1.0` to `v1.2`).
+- [Reference](../docs/engineering/rfcs/0021-developer-experience-and-releases-reference.md):
+  resolved RFI log (`REF-0021-02`).
+- [Rollout](../docs/engineering/rfcs/0021-developer-experience-and-releases-rollout.md):
+  companion document changes (`REF-0021-01`).
+- [Test plan](../docs/engineering/rfcs/0021-developer-experience-and-releases-test-plan.md):
+  verification and environment test cases (`TC-0021-01`).
+- [Version history](../docs/engineering/rfcs/0021-developer-experience-and-releases-history.md):
+  archived version history (`v1.0` to `v1.3`).
 
 ## Sources
 
