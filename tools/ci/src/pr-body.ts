@@ -412,6 +412,9 @@ export function aiAssistanceFields(bodyOrParsed: string | ParsedPrBody): AiAssis
   return { kind: 'structured', harnesses, models, scope, defects };
 }
 
+/** Alias matching RFC-0016's `parseAiAssistance` parser name. */
+export const parseAiAssistance = aiAssistanceFields;
+
 /** REQ-DLV-002, REQ-DLV-008: defects in the checked PR body sections, in order. */
 export function sectionContentDefects(parsed: ParsedPrBody): SectionContentDefect[] {
   const defects: SectionContentDefect[] = [];

@@ -341,6 +341,13 @@ export function runCommitMsg(args: string[], io: AttestIo): number {
     return 1;
   }
 
+  if (existingTrailers.some((t) => hasKey(t, 'Signed-off-by'))) {
+    io.err(
+      `${SELF}: REQ-HRN-020: commit already carries Signed-off-by; agents never certify the DCO and cannot append Agent-Attestation alongside Signed-off-by. Remove Signed-off-by and retry (D40ff-008).`,
+    );
+    return 1;
+  }
+
   let trailersToAppend: string[];
 
   if (isAgy) {
@@ -358,8 +365,11 @@ export function runCommitMsg(args: string[], io: AttestIo): number {
     const res = formatAgyTrailers({
       env,
       gitCommonDir: resolvedCommonDir,
-      readFile: (p) => io.readFile(p),
+      ...(io.useRealFs === true ? {} : { readFile: (p) => io.readFile(p) }),
     });
+    if ('warnings' in res && res.warnings !== undefined) {
+      for (const w of res.warnings) io.err(w);
+    }
     if (!res.ok) {
       io.err(res.error);
       return 1;

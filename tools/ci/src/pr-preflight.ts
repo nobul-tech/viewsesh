@@ -251,9 +251,17 @@ function checkLocalAttestation(root: string, baseSha: string, headSha: string, i
         try {
           parsed = JSON.parse(fs.readFileSync(target, 'utf8'));
         } catch {
+          warnings.push(
+            `[local-attestation] warning: commit ${shortSha} skipping <git-common-dir>/agent-attestation/${id}.json (malformed JSON). Remove or repair the file or start a fresh session, then re-run npm run pr:preflight (REQ-DLV-009, REQ-HRN-071).`,
+          );
           continue;
         }
-        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) continue;
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+          warnings.push(
+            `[local-attestation] warning: commit ${shortSha} skipping <git-common-dir>/agent-attestation/${id}.json (non-object JSON value). Remove or repair the file or start a fresh session, then re-run npm run pr:preflight (REQ-DLV-009, REQ-HRN-071).`,
+          );
+          continue;
+        }
         const obj = parsed as Record<string, unknown>;
         const localModel = usableLocalModel(obj.modelName) ?? usableLocalModel(obj.model);
         if (localModel === undefined) continue;

@@ -101,6 +101,7 @@ export type ProcResult = { status: number; stdout: string; stderr: string };
  */
 export type AttestIo = {
   env?: NodeJS.ProcessEnv;
+  useRealFs?: boolean;
   runGh(args: string[]): ProcResult;
   runGit(args: string[], cwd: string): ProcResult;
   readFile(path: string): string;
@@ -423,7 +424,14 @@ export function runAttest(argv: string[], io: AttestIo): number {
       }
       const commonDirRun = io.runGit(['rev-parse', '--git-common-dir'], io.cwd);
       const gitCommonDir = commonDirRun.status === 0 && commonDirRun.stdout.trim() !== '' ? path.resolve(io.cwd, commonDirRun.stdout.trim()) : undefined;
-      const result = formatAgyTrailers({ env, gitCommonDir, readFile: (p) => io.readFile(p) });
+      const result = formatAgyTrailers({
+        env,
+        gitCommonDir,
+        ...(io.useRealFs === true ? {} : { readFile: (p) => io.readFile(p) }),
+      });
+      if ('warnings' in result && result.warnings !== undefined) {
+        for (const w of result.warnings) io.err(w);
+      }
       if (!result.ok) {
         io.err(`${SELF}: ${result.error}`);
         return 2;
@@ -469,6 +477,7 @@ function spawnRun(cmd: string, args: string[], cwd: string): ProcResult {
 export function processIo(cwd: string): AttestIo {
   return {
     env: process.env,
+    useRealFs: true,
     runGh: (args) => spawnRun('gh', args, cwd),
     runGit: (args, dir) => spawnRun('git', args, dir),
     readFile: (p) => fs.readFileSync(p, 'utf8'),
