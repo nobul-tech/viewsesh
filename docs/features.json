@@ -2927,6 +2927,22 @@
       "status": "failing",
       "note": "Proposed RFC-0038 v1.0 specifies D2882-019 seven-stage evidence separation, Df9cf-035 evidence challenges, seeded property replay, D8326-015 test-first foreign-repo warning and REQ-HRN-064 logging, and CLI exit-code governance. Acceptance, v0.1 tooling and proof remain open.",
       "tests": []
+    },
+    {
+      "id": "F-GOV-002",
+      "title": "Independent multi-pass RFC review rubric, comment taxonomy, convergence loop and Disposition Ledger (RFC-0000)",
+      "requirements": ["REQ-GOV-016", "REQ-GOV-017", "REQ-GOV-018", "REQ-GOV-019"],
+      "status": "failing",
+      "note": "RFC-0000 v1.4 and canonical rfc-reviewer skill, profile and prompt codify Pass 0 plus Passes 1 through 5 (Users, Developers and AI Agents), five-category taxonomy with anti-bikeshed guardrails, D8326-016 convergence loop with deadlock circuit-breaker and Disposition Ledger protocol. Synthetic RED/GREEN behavioral trials (M713f-004, M713f-007) passed; formal RFC-0014 multi-trial behavioral qualification (#223) remains open.",
+      "tests": []
+    },
+    {
+      "id": "F-HRN-179",
+      "title": "Native read-only rfc-reviewer subagent sync and CI-checked ## RFC review PR gate (RFC-0000, RFC-0005)",
+      "requirements": ["REQ-GOV-020", "REQ-HRN-179", "REQ-HRN-180"],
+      "status": "passing",
+      "note": "tools/agent-sync/src/sync.ts generates read-only native rfc-reviewer subagents with embedded <=2,000-char profile body across Claude Code, Cursor, Antigravity and Codex plus synced skills; tools/ci/src/pr-body.ts and tools/md-lint/src/pr-review-check.ts enforce ## RFC review verdict blocks and auditable mechanical exemptions with REQ-HRN-071 non-leakage diagnostics and .github/PULL_REQUEST_TEMPLATE.md guidance (D8326-016). All three listed suites pass.",
+      "tests": ["tools/agent-sync/test/rfc-reviewer-sync.test.ts", "tools/ci/test/rfc-review-body.test.ts", "tools/md-lint/test/rfc-review-check.test.ts"]
     }
   ]
 }

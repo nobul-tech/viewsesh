@@ -172,6 +172,15 @@ reconciliation through `2efcf6b8`.
     `docs/engineering/rfcs/`, registered `0038` in `rfcs/README.md`, added
     failing feature groups `F-TDD-001` through `F-TDD-004` in
     `docs/features.json` and refreshed generated traceability and summaries.
+  - Mission `M8326-021-rfc-reviewer-skill-and-agent` (Draft PR pending
+    `D8326-017` feedback) published real-browser RFC review research in
+    [8326-21-rfc-reviewer.md](research/8326-21-rfc-reviewer.md), recorded
+    `D8326-016` and `D8326-017` in [decisions.md](decisions.md) and
+    [design-principles.md](design-principles.md) (v1.63), specified
+    `REQ-GOV-016` to `020` and `REQ-HRN-179` to `180` (superseding
+    `REQ-PRC-012`), and shipped canonical `rfc-reviewer` sources, native
+    four-harness subagent sync and the CI-checked `## RFC review` gate
+    (`F-HRN-179` passing, `F-GOV-002` failing pending behavioral evals).
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:
