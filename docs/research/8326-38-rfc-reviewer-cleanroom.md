@@ -22,8 +22,8 @@ worth building before code hardens wrong assumptions (`S10`, `S18`, `S20`).
 Industry practice pairs multi-perspective critique (`S1` persona pre-review,
 `S16` `wise-men-flash` multi-agent Devil's Advocate) with cheap early rejection
 (`S5`, `S6`) and single-approver governance (`S13`). A single agent reading an
-anchors on the author's framing and mixes architectural, security, operational
-and quantitative scrutiny.
+RFC anchors on the author's framing and mixes architectural, security,
+operational and quantitative scrutiny.
 
 `rfc-reviewer` therefore operates as a **lean read-only orchestrator** that
 dispatches **five isolated read-only pass subagents** in parallel and
