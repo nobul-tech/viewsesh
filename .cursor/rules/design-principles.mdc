@@ -16,9 +16,10 @@ Trace changes (`P19@257a7795`) via
 [Replacements](docs/engineering/357-replacements.csv) and
 [Selectors](docs/engineering/357-endpoints.csv).
 
-v1.63 (2026-12-22, M8326-037) adds D8326-016 (P12 subagent-orchestrating
-CI-checked `rfc-reviewer`) and D8326-017 (P18 Draft PR hold). See
-[version history](docs/design-principles-history.md) through v1.62.
+v1.64 (2026-12-22, M8326-039) adds D8326-018 (P18 `#161` v0.0 `commit-msg` hook,
+canonical 8-harness/subagent checks, PR body `## Requirements`/`## Tests`/
+`## AI assistance` cross-checks). See
+[version history](docs/design-principles-history.md) through v1.63.
 
 ## Product
 
@@ -270,12 +271,14 @@ CI-checked `rfc-reviewer`) and D8326-017 (P18 Draft PR hold). See
   web/mobile merges trigger CI. Agent commits: `info@nobul.tech`; agent PR
   squashes: `jose@nobul.tech` or PR author via App; people sign off with own
   address. Record dependencies + full session ID in PR metadata/attestation.
-  Honor commander Draft PR holds. Use commander's authenticated tools pending
-  agent token (D7141-016, D7141-017,
+  Honor commander Draft PR holds. Enforce `commit-msg` attestation, canonical
+  8-harness/subagent distinctness (`#161` v0.0), and PR `## Requirements`,
+  `## Tests` and `## AI assistance` cross-checks. Use commander's authenticated
+  tools pending agent token (D7141-016, D7141-017,
   D7141-031, D7141-033, D7141-065, D7141-084, D7141-087, D7141-103, D7141-104,
   D40ff-002, D40ff-003, D40ff-004, D40ff-009, D717a-012, D65ce-019, D65ce-020,
   D65ce-021, D65ce-022, D65ce-023, D65ce-038, D65ce-050, D2882-039, D2882-044,
-  Df9cf-019, Df9cf-029, Df9cf-046, D0ea4-001, D8326-017,
+  Df9cf-019, Df9cf-029, Df9cf-046, D0ea4-001, D8326-017, D8326-018,
   [RFC-0007](rfcs/0007-agent-attestation.md)).
 - **P19 Apply the latest governing instruction.** Accepted recommendations are
   decisions; honor proposals, exceptions, corrections (separate adoption from

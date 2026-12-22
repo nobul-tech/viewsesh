@@ -12,12 +12,12 @@ Follow this sequence for one pull request (`D65ce-023`, `D0ea4-001`) under
 ## Steps
 
 1. **Draft body.** Use `commit-msg` or `npm run attest -- agy-trailers` for
-   trailers rather than copying `git log`. Copy `.github/PULL_REQUEST_TEMPLATE.md`
-   to `<scratch>/pr-body.md`, keep H2 headings, fill `Depends on:`,
-   `Agent-Session:`, `## Requirements`, `## Tests`, structured
-   `## AI assistance` (`Harness:`, `Model:`, `Scope:`), and
-   `## Environment evidence` on harness/hook/workflow paths (`REQ-DLV-001`,
-   `002`, `006`, `008`, `081`, `D65ce-038`).
+   trailers, not `git log`. Copy `.github/PULL_REQUEST_TEMPLATE.md` to
+   `<scratch>/pr-body.md`, keep H2 headings, fill `Depends on:`,
+   `Agent-Session:`, `## Requirements`, `## Tests`, structured `## AI assistance`
+   (`Harness:`, `Model:`, `Scope:`), and `## Environment evidence` on
+   harness/hook/workflow paths (`REQ-DLV-001`, `002`, `006`, `008`, `081`,
+   `D65ce-038`).
 2. **Verify.** After `agents/` edits, run `npm run agents:sync` and commit.
    Run [`verify`](../verify/SKILL.md) and
    `npm run guard -- --range origin/main..HEAD`.
@@ -36,8 +36,8 @@ Follow this sequence for one pull request (`D65ce-023`, `D0ea4-001`) under
 5. **Pre-flight.** Run
    `npm run pr:preflight -- --body-file <scratch>/pr-body.md --title "<title>"`
    (`--network` on dep edits; `--edit` on unchanged title; `REQ-DLV-009`,
-   `013`, `015`). Cross-checks `## AI assistance` and local
-   `.git/agent-attestation/<id>.json`. Fix findings until green.
+   `013`, `015`). Cross-checks `## AI assistance` and
+   `<git-common-dir>/agent-attestation/<id>.json`. Fix until green.
 6. **Push and open.** Push and run
    `gh pr create --base main --head <branch> --title "<title>" --body-file <scratch>/pr-body.md`.
 7. **Post code review.** Post the full verdict via

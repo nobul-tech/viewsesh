@@ -14,13 +14,15 @@ Agent-Session: <!-- Full session ID matching commit trailers (D40ff-003). -->
 
 ## Requirements
 
-<!-- The REQ-<AREA>-<NNN> IDs this proves, and the RFC or issue. -->
+<!-- The REQ-<AREA>-<NNN> IDs this proves, and the RFC or issue. For docs-only
+or chore PRs, cite the governing issue, decision or scope. -->
 
 ## Tests
 
 <!-- The commit with the failing test, then the commit that makes it pass.
-When an existing test contradicts its RFC, leave it unchanged, write
-BLOCKED: <test> contradicts <REQ id>, and stop. -->
+For docs-only or chore PRs, cite the verification commands run (for example
+npm run check and npm run lint:md). When an existing test contradicts its RFC,
+leave it unchanged, write BLOCKED: <test> contradicts <REQ id>, and stop. -->
 
 ## Test changes
 
