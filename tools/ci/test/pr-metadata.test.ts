@@ -34,6 +34,40 @@ None
 Unit tests pass locally via node --test.
 `;
 
+const FULL_VALID_BODY = `## Summary
+
+Implements the PR metadata gate checks for RFC-0015.
+
+Depends on: none
+Agent-Session: ${SESSION_A}
+
+## Requirements
+
+- RFC-0015 REQ-PRC-001..004
+
+## Tests
+
+- node --test tools/ci/test/pr-metadata.test.ts
+
+## Test changes
+
+None
+
+## Review after
+
+None
+
+## Evidence
+
+Unit tests pass locally via node --test.
+
+## AI assistance
+
+Harness: agy/1.5.28
+Model: gemini-4
+Scope: Implements the PR metadata gate checks for RFC-0015.
+`;
+
 function runMeta(args: string[], extraEnv: Record<string, string> = {}): SpawnSyncReturns<string> {
   const env = cleanEnv();
   delete env.GITHUB_EVENT_PATH;
@@ -95,9 +129,9 @@ test('REQ-BLD-052 --title-only validates Conventional Commits subjects and rejec
 
 test('REQ-PRC-001 accepts Depends on: none and comma-separated #N (state) entries including Markdown framing', (t) => {
   const cases = [
-    VALID_BODY,
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged), #58 (open), #61 (draft)'),
-    VALID_BODY.replace('Depends on: none', '- **Depends on:** #55 (merged)'),
+    FULL_VALID_BODY,
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged), #58 (open), #61 (draft)'),
+    FULL_VALID_BODY.replace('Depends on: none', '- **Depends on:** #55 (merged)'),
   ];
   for (const body of cases) {
     const bodyFile = writeTmp(t, 'body.md', body);
@@ -134,7 +168,7 @@ test('REQ-PRC-002 accepts valid opaque Agent-Session matching a commit trailer i
     { file: 'a.txt', message: agentCommitMsg('feat: first', SESSION_A) },
     { file: 'b.txt', message: agentCommitMsg('feat: second', SESSION_B) },
   ]);
-  const bodyFile = writeTmp(t, 'multi.md', VALID_BODY.replace(SESSION_A, SESSION_B));
+  const bodyFile = writeTmp(t, 'multi.md', FULL_VALID_BODY.replace(SESSION_A, SESSION_B));
   const r = runMeta(['--root', dir, '--range', range, '--base', 'main', '--title', 'feat(ci): ok', '--body-file', bodyFile, '--author', 'nobul-jose']);
   assert.equal(r.status, 0, combined(r));
 });
@@ -191,14 +225,14 @@ test('REQ-PRC-001 REQ-PRC-002 REQ-PRC-003 treats GitHub pull_request.body: null 
 
 test('REQ-PRC-002 exempts human-only PRs with zero Agent-Attestation commits from Agent-Session', (t) => {
   const { dir, range } = repoWithRange(t, [{ file: 'h.txt', message: 'feat: human change\n\nSigned-off-by: Dev <dev@example.org>' }]);
-  const bodyFile = writeTmp(t, 'human.md', VALID_BODY.replace(`Agent-Session: ${SESSION_A}\n`, ''));
+  const bodyFile = writeTmp(t, 'human.md', FULL_VALID_BODY.replace(`Agent-Session: ${SESSION_A}\n`, ''));
   const r = runMeta(['--root', dir, '--range', range, '--base', 'main', '--title', 'feat: human change', '--body-file', bodyFile, '--author', 'nobul-jose']);
   assert.equal(r.status, 0, combined(r));
 });
 
 test('REQ-PRC-003 validates Summary, Test changes, Review after, and Evidence sections', (t) => {
   const { dir, range } = repoWithRange(t, [{ file: 'a.txt', message: agentCommitMsg('feat: add gate', SESSION_A) }]);
-  const okBody = writeTmp(t, 'ok.md', VALID_BODY);
+  const okBody = writeTmp(t, 'ok.md', FULL_VALID_BODY);
   const ok = runMeta([
     '--root',
     dir,
@@ -299,13 +333,13 @@ test('REQ-PRC-004 CLI supports --help (exit 0) and rejects invalid or conflictin
 
 test('REQ-PRC-001 default mode accepts unified RFC-0007 REQ-HRN-104 Depends on: forms and rejects malformed values with v1.1 remediation', (t) => {
   const okCases = [
-    VALID_BODY,
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55'),
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged), #58 (open), #61 (draft)'),
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 #58'),
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged) #58 (open)'),
-    VALID_BODY.replace('Depends on: none', '- **Depends on:** #55 (merged)'),
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (closed)'),
+    FULL_VALID_BODY,
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55'),
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged), #58 (open), #61 (draft)'),
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55 #58'),
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged) #58 (open)'),
+    FULL_VALID_BODY.replace('Depends on: none', '- **Depends on:** #55 (merged)'),
+    FULL_VALID_BODY.replace('Depends on: none', 'Depends on: #55 (closed)'),
   ];
   for (const body of okCases) {
     const bodyFile = writeTmp(t, 'v11-deps-ok.md', body);
@@ -341,7 +375,7 @@ test('REQ-PRC-001 default mode accepts unified RFC-0007 REQ-HRN-104 Depends on: 
 test('REQ-PRC-002 default mode accepts UUID and >=16-char opaque Agent-Session tokens with optional parenthetical mission notes in single and multi-session PRs', (t) => {
   const opaqueId = 'opaque-session-id-16ch';
   const single = repoWithRange(t, [{ file: 'a.txt', message: agentCommitMsg('feat: single', SESSION_A) }]);
-  const singleBody = writeTmp(t, 'v11-sess-single.md', VALID_BODY.replace(SESSION_A, `${SESSION_A} (mission 40ff-11-rfc7-8-merge)`));
+  const singleBody = writeTmp(t, 'v11-sess-single.md', FULL_VALID_BODY.replace(SESSION_A, `${SESSION_A} (mission 40ff-11-rfc7-8-merge)`));
   const singleRes = runMeta([
     '--root',
     single.dir,
@@ -360,7 +394,7 @@ test('REQ-PRC-002 default mode accepts UUID and >=16-char opaque Agent-Session t
 
   const opaque = repoWithRange(t, [{ file: 'o.txt', message: agentCommitMsg('feat: opaque', opaqueId) }]);
   for (const line of [`Agent-Session: ${opaqueId}`, `* **Agent-Session:** ${opaqueId} (mission subagent-run)`]) {
-    const bodyFile = writeTmp(t, 'v11-sess-opaque.md', VALID_BODY.replace(`Agent-Session: ${SESSION_A}`, line));
+    const bodyFile = writeTmp(t, 'v11-sess-opaque.md', FULL_VALID_BODY.replace(`Agent-Session: ${SESSION_A}`, line));
     const r = runMeta([
       '--root',
       opaque.dir,
@@ -382,7 +416,7 @@ test('REQ-PRC-002 default mode accepts UUID and >=16-char opaque Agent-Session t
     { file: 'a.txt', message: agentCommitMsg('feat: first', SESSION_A) },
     { file: 'b.txt', message: agentCommitMsg('feat: second', SESSION_B) },
   ]);
-  const multiBody = writeTmp(t, 'v11-sess-multi.md', VALID_BODY.replace(SESSION_A, `${SESSION_B} (mission 40ff-11-rfc7-8-merge)`));
+  const multiBody = writeTmp(t, 'v11-sess-multi.md', FULL_VALID_BODY.replace(SESSION_A, `${SESSION_B} (mission 40ff-11-rfc7-8-merge)`));
   const multiRes = runMeta([
     '--root',
     multi.dir,

@@ -133,7 +133,7 @@ test('REQ-DLV-001 parsePrBody collects each exact section until the next level-1
       '  Indented line stays untrimmed.',
       '### Details',
       'Detail line.',
-      '## Requirements',
+      '## Notes',
       'Not in any required section.',
       '## Test changes',
       'None',
@@ -379,7 +379,22 @@ test('REQ-DLV-011 missingSectionMessage appends the first near match of that sec
 
 test('REQ-DLV-011 sectionContentDefects reports no near match when the exact section exists', () => {
   const parsed = parsePrBody(
-    body('## Summary', 'Review after: see below', '## Test changes', 'None', '## Review after', 'None', '## Evidence', 'npm run check passes.'),
+    body(
+      '## Summary',
+      'Review after: see below',
+      '## Requirements',
+      '- RFC-0016 REQ-DLV-011',
+      '## Tests',
+      '- npm run check',
+      '## Test changes',
+      'None',
+      '## Review after',
+      'None',
+      '## Evidence',
+      'npm run check passes.',
+      '## AI assistance',
+      'None',
+    ),
   );
   assert.deepEqual(parsed.nearMisses, [{ section: 'Review after', line: 'Review after: see below' }]);
   assert.deepEqual(sectionContentDefects(parsed), []);
@@ -455,9 +470,12 @@ test('REQ-DLV-011 parsePrBody removes list markers, hashes, asterisks, colons an
 test('REQ-DLV-002 sectionContentDefects reports each missing checked section in order and leaves out the review sections', () => {
   const missing = [
     { section: 'Summary', defect: 'missing required section "## Summary"' },
+    { section: 'Requirements', defect: 'missing required section "## Requirements"' },
+    { section: 'Tests', defect: 'missing required section "## Tests"' },
     { section: 'Test changes', defect: 'missing required section "## Test changes"' },
     { section: 'Review after', defect: 'missing required section "## Review after"' },
     { section: 'Evidence', defect: 'missing required section "## Evidence"' },
+    { section: 'AI assistance', defect: 'missing required section "## AI assistance"' },
   ];
   assert.deepEqual(sectionContentDefects(parsePrBody('')), missing);
   assert.deepEqual(sectionContentDefects(parsePrBody(body('## Doc review', 'Pending.', '## Compliance review', 'REVIEWS'))), missing);
@@ -470,6 +488,10 @@ test('REQ-DLV-002 sectionContentDefects reports an empty section, ignoring field
       'Depends on: none',
       `- Agent-Session: ${SESSION}`,
       '',
+      '## Requirements',
+      '- RFC-0016 REQ-DLV-002',
+      '## Tests',
+      '- npm run check',
       '## Test changes',
       '<!-- List each changed test here. -->',
       '',
@@ -477,6 +499,8 @@ test('REQ-DLV-002 sectionContentDefects reports an empty section, ignoring field
       'None',
       '## Evidence',
       'Depends on: none',
+      '## AI assistance',
+      'None',
     ),
   );
   assert.deepEqual(sectionContentDefects(parsed), [
@@ -486,7 +510,25 @@ test('REQ-DLV-002 sectionContentDefects reports an empty section, ignoring field
 });
 
 test('REQ-DLV-002 sectionContentDefects rejects None only in Summary and Evidence', () => {
-  const parsed = parsePrBody(body('## Summary', 'None', '## Test changes', 'none.', '## Review after', 'N/A', '## Evidence', '- n/a.', '* None'));
+  const parsed = parsePrBody(
+    body(
+      '## Summary',
+      'None',
+      '## Requirements',
+      '- RFC-0016 REQ-DLV-002',
+      '## Tests',
+      '- npm run check',
+      '## Test changes',
+      'none.',
+      '## Review after',
+      'N/A',
+      '## Evidence',
+      '- n/a.',
+      '* None',
+      '## AI assistance',
+      'None',
+    ),
+  );
   assert.deepEqual(sectionContentDefects(parsed), [
     { section: 'Summary', defect: 'section "## Summary" cannot be "None"' },
     { section: 'Evidence', defect: 'section "## Evidence" cannot be "None"' },
@@ -494,7 +536,23 @@ test('REQ-DLV-002 sectionContentDefects rejects None only in Summary and Evidenc
 });
 
 test('REQ-DLV-002 sectionContentDefects accepts a Summary or Evidence with any line that is not None', () => {
-  const parsed = parsePrBody(body('## Summary', 'None of the old checks changed.', '## Review after', 'None', '## Evidence', 'None', 'CI run 123 passed.'));
+  const parsed = parsePrBody(
+    body(
+      '## Summary',
+      'None of the old checks changed.',
+      '## Requirements',
+      '- RFC-0016 REQ-DLV-002',
+      '## Tests',
+      '- npm run check',
+      '## Review after',
+      'None',
+      '## Evidence',
+      'None',
+      'CI run 123 passed.',
+      '## AI assistance',
+      'None',
+    ),
+  );
   assert.deepEqual(sectionContentDefects(parsed), [{ section: 'Test changes', defect: 'missing required section "## Test changes"' }]);
 });
 
@@ -504,12 +562,18 @@ test('REQ-DLV-002 sectionContentDefects names the near match of the Review after
       '## Summary',
       'Moves the update checks.',
       'Depends on: none',
+      '## Requirements',
+      '- RFC-0016 REQ-DLV-002',
+      '## Tests',
+      '- npm run check',
       '## Test changes',
       'None',
       '## Review after (old -> new)',
       '- rfcs/0010-updates.md v1.4 -> v1.5',
       '## Evidence',
       'npm run check passes.',
+      '## AI assistance',
+      'None',
     ),
   );
   assert.deepEqual(parsed.nearMisses, [{ section: 'Review after', line: '## Review after (old -> new)' }]);
@@ -530,6 +594,10 @@ test('REQ-DLV-002 sectionContentDefects leaves Doc review to its own check, as w
       'Depends on: none',
       `Agent-Session: ${SESSION}`,
       '',
+      '## Requirements',
+      '- RFC-0016 REQ-DLV-002',
+      '## Tests',
+      '- npm run lint:md',
       '## Test changes',
       'None',
       '## Review after',
@@ -538,6 +606,8 @@ test('REQ-DLV-002 sectionContentDefects leaves Doc review to its own check, as w
       'npm run lint:md passes.',
       '## Doc review',
       'Pending.',
+      '## AI assistance',
+      'None',
     ),
   );
   assert.deepEqual(content(parsed, 'Doc review'), ['Pending.']);
@@ -842,6 +912,10 @@ test('REQ-HRN-180 exactSectionHeading and parsePrBody recognize ## RFC review in
     body(
       '## Summary',
       'Amends RFC-0000.',
+      '## Requirements',
+      '- RFC-0000 REQ-GOV-025',
+      '## Tests',
+      '- npm run check',
       '## Test changes',
       'None',
       '## Review after',
@@ -854,6 +928,8 @@ test('REQ-HRN-180 exactSectionHeading and parsePrBody recognize ## RFC review in
       'TARGET: rfcs/0000-rfc-process.md',
       '## Doc review',
       '- rfcs/0000-rfc-process.md: pass',
+      '## AI assistance',
+      'None',
     ),
   );
   const sections = parsed.sections as Map<string, string[]>;
