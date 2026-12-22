@@ -1751,10 +1751,41 @@ Follow RFC-0000 REQ-GOV-021 to REQ-GOV-025.
   assert.equal(readRel(dir, '.agents/skills/rfc-reviewer/SKILL.md'), rfcReviewerSkill);
   assert.equal(readRel(dir, '.claude/skills/rfc-reviewer/SKILL.md'), rfcReviewerSkill);
 
-  // --check passes cleanly and fails on drift
+  // --check passes cleanly and fails on drift with remediation text
   assert.equal(runSync(dir, { check: true }).ok, true, '--check passes after sync');
   fs.writeFileSync(claudePath, '# drifted\n', 'utf8');
   const drifted = runSync(dir, { check: true });
   assert.equal(drifted.ok, false, '--check fails on drifted .claude/agents/rfc-reviewer.md');
-  assert.ok(drifted.errors.join('\n').includes('.claude/agents/rfc-reviewer.md'), 'names drifted rfc-reviewer path');
+  const driftedMsg = drifted.errors.join('\n');
+  assert.ok(driftedMsg.includes('.claude/agents/rfc-reviewer.md'), `names drifted rfc-reviewer path; got:\n${driftedMsg}`);
+  assert.match(driftedMsg, /npm run agents:sync/, `drifted error directs running npm run agents:sync; got:\n${driftedMsg}`);
+
+  // REQ-HRN-071 / REQ-HRN-179: removing each canonical rfc-reviewer source in fullModeTree fails naming the path and directing restoration + npm run agents:sync
+  const makeFullSkill = (name: string): string => `---\nname: ${name}\ntarget-version: v0.0\ndescription: Skill ${name}.\n---\n\n# ${name}\n`;
+  const canonicalSources: readonly { path: string; removePath: string }[] = [
+    { path: 'agents/prompts/rfc-reviewer.md', removePath: 'agents/prompts/rfc-reviewer.md' },
+    { path: 'agents/profiles/rfc-reviewer.md', removePath: 'agents/profiles/rfc-reviewer.md' },
+    { path: 'agents/skills/rfc-reviewer/SKILL.md', removePath: 'agents/skills/rfc-reviewer' },
+  ];
+  for (const source of canonicalSources) {
+    const fullDir = createFixtureRepo(
+      t,
+      fullProfilesTree({
+        'agents/skills/verify/SKILL.md': makeFullSkill('verify'),
+        'agents/skills/tdd/SKILL.md': makeFullSkill('tdd'),
+        'agents/skills/rfc-reviewer/SKILL.md': makeFullSkill('rfc-reviewer'),
+      }),
+    );
+    const fullGen = runSync(fullDir, { check: false });
+    assert.equal(fullGen.ok, true, `full-mode sync succeeds before removing ${source.path}; errors: ${fullGen.errors.join('\n')}`);
+    assert.equal(runSync(fullDir, { check: true }).ok, true, `full-mode --check passes before removing ${source.path}`);
+
+    fs.rmSync(path.join(fullDir, source.removePath), { recursive: true, force: true });
+    const missing = runSync(fullDir, { check: true });
+    assert.equal(missing.ok, false, `--check must fail when ${source.path} is removed`);
+    const missingMsg = missing.errors.join('\n');
+    assert.ok(missingMsg.includes(source.path), `missing-source error names ${source.path}; got:\n${missingMsg}`);
+    assert.match(missingMsg, /restore|create|add/i, `missing-source error directs restoration for ${source.path}; got:\n${missingMsg}`);
+    assert.match(missingMsg, /npm run agents:sync/, `missing-source error directs running npm run agents:sync for ${source.path}; got:\n${missingMsg}`);
+  }
 });

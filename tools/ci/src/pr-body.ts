@@ -81,6 +81,16 @@ const RFC_VERDICT_RE = /^VERDICT:\s*(pass|fail|needs-author)\s*$/i;
 const RFC_FOREIGN_RE = /^(?:VERDICT|FILE|CHANGE):/i;
 const RFC_EXEMPT_PREFIX_RE = /^EXEMPT:/i;
 const RFC_EXEMPT_MECHANICAL_RE = /^EXEMPT:\s*mechanical\s*(?:[\u2013\u2014:]|--|-)\s*(.+)$/i;
+const RFC_POSITIVE_INT_RE = /^[1-9]\d*$/;
+const RFC_NONNEG_INT_RE = /^\d+$/;
+const RFC_PASS_NUM_RE = /^[0-4]$/;
+const RFC_SUBAGENTS_COUNT_RE = /^([1-9]\d*)\s+dispatched,\s*(\d+)\s+completed$/i;
+const RFC_SUBAGENTS_FALLBACK_RE = /^sequential-fallback$/i;
+const RFC_FEEDBACK_TALLY_RE = /^(\d+)\s*\(\s*(\d+)\s+resolved,\s*(\d+)\s+unresolved\s*\)$/i;
+const RFC_LEDGER_RE = /^(none|complete|incomplete)$/i;
+const RFC_PLACEHOLDER_TOKEN_RE = /^(?:tbd|todo|n\/a|na|\.{3,}|-+)$/i;
+const RFC_ANGLE_PLACEHOLDER_RE = /<[^<>\s][^<>]*>/;
+const RFC_ELLIPSIS_PLACEHOLDER_RE = /(?:^|\s)\.{3,}(?:\s|$)/;
 const RFC_FIELD_PATTERNS: readonly (readonly [keyof Omit<RfcReviewBlock, 'verdict'>, string, RegExp])[] = [
   ['target', 'TARGET', /^TARGET:\s*(\S.*)$/i],
   ['round', 'ROUND', /^ROUND:\s*(\S.*)$/i],
@@ -285,9 +295,20 @@ export function parsePrBody(body: string): ParsedPrBody {
   return { sections, depends, sessions, nearMisses };
 }
 
-/** REQ-DLV-011: the message naming a near-match line and the exact heading it should be. */
+/** REQ-DLV-011, REQ-HRN-180: the message naming a near-match line and the exact heading it should be (omitting raw PR text for RFC review). */
 export function nearMatchMessage(miss: NearMiss): string {
+  if (miss.section === 'RFC review') return `found near-match heading; the heading is "## ${miss.section}"`;
   return `found "${miss.line}"; the heading is "## ${miss.section}"`;
+}
+
+/** REQ-HRN-180: 1-based line number of the first near-match heading for `targetSection`, or undefined. */
+export function nearMatchLineNumber(body: string, targetSection: SectionName): number | undefined {
+  for (const { line: trimmed, number, plain, heading, section } of bodyLines(body)) {
+    if (!plain || trimmed === '') continue;
+    if (heading?.level === 2 && section !== undefined) continue;
+    if (nearMatchSection(trimmed) === targetSection) return number;
+  }
+  return undefined;
 }
 
 /** REQ-DLV-011: the missing-section message, with the first near match of that section when there is one. */
@@ -588,6 +609,109 @@ export function rfcReviewBlocks(body: string, rejected: string[] = []): RfcRevie
   }
   flush();
   return results;
+}
+
+function isRfcPlaceholder(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed === '' || RFC_PLACEHOLDER_TOKEN_RE.test(trimmed) || RFC_ANGLE_PLACEHOLDER_RE.test(trimmed) || RFC_ELLIPSIS_PLACEHOLDER_RE.test(trimmed);
+}
+
+function parseRfcFeedbackTally(value: string): { total: number; resolved: number; unresolved: number } | undefined {
+  const match = RFC_FEEDBACK_TALLY_RE.exec(value.trim());
+  if (match === null) return undefined;
+  const total = Number.parseInt(match[1] ?? '', 10);
+  const resolved = Number.parseInt(match[2] ?? '', 10);
+  const unresolved = Number.parseInt(match[3] ?? '', 10);
+  return resolved + unresolved === total ? { total, resolved, unresolved } : undefined;
+}
+
+/**
+ * REQ-GOV-025, REQ-HRN-180: validates all field value grammars and cross-field invariants of an `RfcReviewBlock`
+ * per RFC-0000 "RFC review contract". Returns offending field names without echoing raw PR text (REQ-HRN-071).
+ */
+export function rfcReviewBlockDefects(block: RfcReviewBlock): string[] {
+  const bad: string[] = [];
+  const isPass = block.verdict === 'pass';
+
+  if (isRfcPlaceholder(block.target)) bad.push('TARGET');
+
+  let roundNum: number | undefined;
+  if (!RFC_POSITIVE_INT_RE.test(block.round.trim())) {
+    bad.push('ROUND');
+  } else {
+    roundNum = Number.parseInt(block.round.trim(), 10);
+  }
+
+  const passTokens = block.passes.split(',').map((s) => s.trim());
+  const passNums: number[] = [];
+  let passesValid = passTokens.length > 0;
+  for (const tok of passTokens) {
+    if (!RFC_PASS_NUM_RE.test(tok)) {
+      passesValid = false;
+      break;
+    }
+    const n = Number.parseInt(tok, 10);
+    if (passNums.length > 0 && n <= (passNums[passNums.length - 1] ?? -1)) {
+      passesValid = false;
+      break;
+    }
+    passNums.push(n);
+  }
+  if (!passesValid || (isPass && (passNums.length !== 5 || passNums.some((n, i) => n !== i)))) {
+    bad.push('PASSES');
+  }
+
+  const subTrim = block.subagents.trim();
+  const subCountMatch = RFC_SUBAGENTS_COUNT_RE.exec(subTrim);
+  if (RFC_SUBAGENTS_FALLBACK_RE.test(subTrim)) {
+    // valid on pass and non-pass
+  } else if (subCountMatch !== null) {
+    const dispatched = Number.parseInt(subCountMatch[1] ?? '', 10);
+    const completed = Number.parseInt(subCountMatch[2] ?? '', 10);
+    if (isPass && completed !== dispatched) bad.push('SUBAGENTS');
+  } else {
+    bad.push('SUBAGENTS');
+  }
+
+  if (!RFC_NONNEG_INT_RE.test(block.objections.trim()) || (isPass && block.objections.trim() !== '0')) {
+    bad.push('OBJECTIONS');
+  }
+  if (!RFC_NONNEG_INT_RE.test(block.corrections.trim()) || (isPass && block.corrections.trim() !== '0')) {
+    bad.push('CORRECTIONS');
+  }
+
+  const risks = parseRfcFeedbackTally(block.risks);
+  if (risks === undefined) bad.push('RISKS');
+  const recs = parseRfcFeedbackTally(block.recommendations);
+  if (recs === undefined) bad.push('RECOMMENDATIONS');
+
+  const unresolvedTrim = block.unresolvedFeedback.trim();
+  if (!RFC_NONNEG_INT_RE.test(unresolvedTrim)) {
+    bad.push('UNRESOLVED-FEEDBACK');
+  } else {
+    const unresolvedNum = Number.parseInt(unresolvedTrim, 10);
+    if ((isPass && unresolvedNum !== 0) || (risks !== undefined && recs !== undefined && unresolvedNum !== risks.unresolved + recs.unresolved)) {
+      bad.push('UNRESOLVED-FEEDBACK');
+    }
+  }
+
+  const ledgerMatch = RFC_LEDGER_RE.exec(block.dispositionLedger.trim());
+  if (ledgerMatch === null) {
+    bad.push('DISPOSITION-LEDGER');
+  } else if (isPass) {
+    const ledger = (ledgerMatch[1] ?? '').toLowerCase();
+    if (ledger === 'incomplete' || (roundNum === 1 && ledger !== 'none') || (roundNum !== undefined && roundNum >= 2 && ledger !== 'complete')) {
+      bad.push('DISPOSITION-LEDGER');
+    }
+  }
+
+  if (isPass ? !/^none$/i.test(block.blocking.trim()) : isRfcPlaceholder(block.blocking)) {
+    bad.push('BLOCKING');
+  }
+
+  if (isRfcPlaceholder(block.evidence)) bad.push('EVIDENCE');
+
+  return bad;
 }
 
 /**

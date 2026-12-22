@@ -722,13 +722,13 @@ const VALID_RFC_REVIEW_FIELDS: readonly [string, string][] = [
   ['TARGET', 'rfcs/0000-rfc-process.md'],
   ['ROUND', '2'],
   ['PASSES', '0, 1, 2, 3, 4'],
-  ['SUBAGENTS', '5 isolated passes (Pass 0 + 4 parallel specialists)'],
+  ['SUBAGENTS', '5 dispatched, 5 completed'],
   ['OBJECTIONS', '0'],
   ['CORRECTIONS', '0'],
-  ['RISKS', '1 residual recorded'],
-  ['RECOMMENDATIONS', '2 adopted'],
+  ['RISKS', '1 (1 resolved, 0 unresolved)'],
+  ['RECOMMENDATIONS', '2 (2 resolved, 0 unresolved)'],
   ['UNRESOLVED-FEEDBACK', '0'],
-  ['DISPOSITION-LEDGER', 'complete (4/4 answered)'],
+  ['DISPOSITION-LEDGER', 'complete'],
   ['BLOCKING', 'none'],
   ['EVIDENCE', 'verified all fixes on disk at HEAD'],
 ];
@@ -763,17 +763,19 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews enforces ## RFC review on non-bot P
   assert.ok(missingReport.includes(rfcFile), `report names ${rfcFile}; got:\n${missingReport}`);
   assert.match(missingReport, /rfc-reviewer/i, `report directs running rfc-reviewer; got:\n${missingReport}`);
 
-  // Near-match heading reports the near-match diagnostic pointing to ## RFC review.
+  // Near-match heading reports line number and exact heading ## RFC review without echoing raw PR text (REQ-HRN-180, REQ-HRN-071).
   const nearMatch = checkPrReviews({
     root: dir,
     changedFiles: [rfcFile],
-    prBody: `${docAndComplianceBody(rfcFile)}\n\n### RFC Review\n\nVERDICT: pass\n`,
+    prBody: `${docAndComplianceBody(rfcFile)}\n\n### RFC Review (synthetic-private-heading-sentinel)\n\nVERDICT: pass\n`,
     prAuthorLogin: 'nobul-jose',
   });
   assert.equal(nearMatch.ok, false, 'near-match heading ### RFC Review must fail');
   const nearReport = formatPrReviewsReport(nearMatch);
-  assert.match(nearReport, /### RFC Review/, `report cites near-match line; got:\n${nearReport}`);
+  assert.match(nearReport, /line\s+\d+/i, `report cites near-match line number; got:\n${nearReport}`);
   assert.match(nearReport, /## RFC review/, `report cites exact heading ## RFC review; got:\n${nearReport}`);
+  assert.doesNotMatch(nearReport, /### RFC Review/, `report must not echo raw near-match heading text; got:\n${nearReport}`);
+  assert.doesNotMatch(nearReport, /synthetic-private-heading-sentinel/, `report must not echo raw PR sentinel; got:\n${nearReport}`);
 
   // Valid passing ## RFC review passes.
   const passing = checkPrReviews({
@@ -866,6 +868,34 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews rejects non-passing, nonzero-blocki
   assert.doesNotMatch(malformedReport, /synthetic-private-rfc-note/, 'diagnostics must omit raw PR text (REQ-HRN-071)');
   assert.match(malformedReport, /VERDICT/i, `report names VERDICT; got:\n${malformedReport}`);
   assert.match(malformedReport, /rfc-reviewer/i, `report states remediation; got:\n${malformedReport}`);
+
+  // Strict RFC review contract grammars and cross-field invariants (RFC-0000 REQ-GOV-025).
+  assert.equal(check(buildRfcReviewBlock({ ROUND: '1', 'DISPOSITION-LEDGER': 'none' })).ok, true, 'Round 1 with DISPOSITION-LEDGER: none must pass');
+  assert.equal(check(buildRfcReviewBlock({ SUBAGENTS: 'sequential-fallback' })).ok, true, 'SUBAGENTS: sequential-fallback must pass');
+
+  const strictBadCases: readonly [string, Record<string, string>, string][] = [
+    ['DISPOSITION-LEDGER: incomplete on pass', { 'DISPOSITION-LEDGER': 'incomplete' }, 'DISPOSITION-LEDGER'],
+    ['Round 1 with DISPOSITION-LEDGER: complete', { ROUND: '1', 'DISPOSITION-LEDGER': 'complete' }, 'DISPOSITION-LEDGER'],
+    ['Round 2 with DISPOSITION-LEDGER: none', { ROUND: '2', 'DISPOSITION-LEDGER': 'none' }, 'DISPOSITION-LEDGER'],
+    ['PASSES: 0 on pass', { PASSES: '0' }, 'PASSES'],
+    ['SUBAGENTS: 5 dispatched, 0 completed on pass', { SUBAGENTS: '5 dispatched, 0 completed' }, 'SUBAGENTS'],
+    ['UNRESOLVED-FEEDBACK mismatch with RISKS unresolved', { RISKS: '1 (0 resolved, 1 unresolved)', 'UNRESOLVED-FEEDBACK': '0' }, 'UNRESOLVED-FEEDBACK'],
+    ['RISKS tally arithmetic mismatch', { RISKS: '2 (1 resolved, 0 unresolved)' }, 'RISKS'],
+    ['RECOMMENDATIONS tally arithmetic mismatch', { RECOMMENDATIONS: '3 (1 resolved, 1 unresolved)' }, 'RECOMMENDATIONS'],
+    ['TARGET placeholder', { TARGET: 'TBD' }, 'TARGET'],
+    ['EVIDENCE placeholder', { EVIDENCE: '<commit-sha>' }, 'EVIDENCE'],
+  ];
+  for (const [label, overrides, expectedField] of strictBadCases) {
+    const res = check(buildRfcReviewBlock(overrides));
+    assert.equal(res.ok, false, `${label} must fail`);
+    const report = formatPrReviewsReport(res);
+    assert.ok(report.includes(expectedField), `${label}: report names ${expectedField}; got:\n${report}`);
+  }
+
+  // Fail closed on EXEMPT: mechanical when git diff (--range) was not verified.
+  const uncheckedExempt = check('## RFC review\n\nEXEMPT: mechanical \u2014 fix typo in prose\n');
+  assert.equal(uncheckedExempt.ok, false, 'EXEMPT: mechanical without rfcDiffChecked must fail closed');
+  assert.match(formatPrReviewsReport(uncheckedExempt), /--range/, 'unchecked mechanical exemption directs --range verification');
 });
 
 test('REQ-GOV-025 REQ-HRN-180 checkPrReviews rejects short, placeholder or missing reasons in EXEMPT: mechanical', () => {
@@ -1007,4 +1037,32 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
     `${docAndComplianceBody('rfcs/0001-sample.md')}\n\n${buildRfcReviewBlock({ TARGET: 'rfcs/0001-sample.md' })}\n`,
   );
   assert.equal(reqFullPass.status, 0, `REQ-* row edit with passing ## RFC review must exit 0; stderr:\n${reqFullPass.stderr}`);
+
+  // 6. CLI without --range fails closed on EXEMPT: mechanical.
+  const noRangeBodyPath = path.join(dir, 'no-range-body.md');
+  fs.writeFileSync(noRangeBodyPath, mechanicalBody('rfcs/0001-sample.md', 'fix typo in summary prose'), 'utf8');
+  const noRangeExempt = spawnSync(
+    process.execPath,
+    [PR_CHECK_CLI, '--root', dir, '--files', 'rfcs/0001-sample.md', '--body-file', noRangeBodyPath, '--author', 'nobul-jose'],
+    { encoding: 'utf8', env: cleanEnv },
+  );
+  assert.equal(noRangeExempt.status, 1, `EXEMPT: mechanical without --range must exit 1; stdout:\n${noRangeExempt.stdout}`);
+  assert.match(noRangeExempt.stderr, /--range/, `stderr explains --range is required; got:\n${noRangeExempt.stderr}`);
+
+  // 7. --rfc-only checks only ## RFC review (skips missing ## Doc review and ## Compliance review), and is mutually exclusive with --doc-only/--compliance-only.
+  const rfcOnlyBodyPath = path.join(dir, 'rfc-only-body.md');
+  fs.writeFileSync(rfcOnlyBodyPath, `${buildRfcReviewBlock({ TARGET: 'rfcs/0001-sample.md' })}\n`, 'utf8');
+  const rfcOnlyPass = spawnSync(
+    process.execPath,
+    [PR_CHECK_CLI, '--rfc-only', '--root', dir, '--files', 'rfcs/0001-sample.md', '--body-file', rfcOnlyBodyPath, '--author', 'nobul-jose'],
+    { encoding: 'utf8', env: cleanEnv },
+  );
+  assert.equal(rfcOnlyPass.status, 0, `--rfc-only with valid ## RFC review must exit 0; stderr:\n${rfcOnlyPass.stderr}`);
+  assert.match(rfcOnlyPass.stdout, /ci:rfc-review: clean/, `stdout reports ci:rfc-review clean; got:\n${rfcOnlyPass.stdout}`);
+
+  const rfcOnlyConflict = spawnSync(process.execPath, [PR_CHECK_CLI, '--rfc-only', '--doc-only', '--files', 'rfcs/0001-sample.md'], {
+    encoding: 'utf8',
+    env: cleanEnv,
+  });
+  assert.equal(rfcOnlyConflict.status, 2, '--rfc-only with --doc-only must exit 2');
 });
