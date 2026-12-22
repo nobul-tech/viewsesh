@@ -6,6 +6,11 @@
 
 ## Versions
 
+- v1.8 (2026-12-19, mission 6105-4-former-amendments) points to RFC-0000
+  for the consolidated process and to the RFC index for `PRC` allocations
+  (#195). Clarifies the review cap, RFC-0016's proposal status and pending
+  amendments to REQ-PRC-018, 020 and 103. Separates the answered parser
+  question from the two open questions. All requirement rows stay intact.
 - v1.7 (2026-12-16, mission 2882-111-pr-title-contract) links
   the repair for a failed title or body check to RFC-0016 (D2882-044).
 - v1.6 (2026-12-15, mission 2882, review after) extends governance checks to

@@ -63,3 +63,4 @@ Full index, verification and errata: [docs/research/README.md](../research/READM
 | [2882-100](../research/2882-100-reading-recovery.md) | 2026-12-15 | Reading across compaction and c... | RFC-0017, RFC-0023 |
 | [2882-107](../research/2882-107-cli-recovery.md) | 2026-12-16 | CLI recovery and installed hook... | Bootstrap plan,... |
 | [2882-108](../research/2882-108-desktop-recovery.md) | 2026-12-16 | Desktop startup, manual reading... | Bootstrap plan,... |
+| [8326-21](../research/8326-21-rfc-reviewer.md) | 2026-12-22 | Contemporary RFC review practic... | RFC-0000, RFC-0005 +2 |

@@ -826,3 +826,51 @@ test('REQ-DLV-010 complianceBlocks keeps a block across a hash line that is no h
     [{ verdict: 'pass', target: 'PR 163', authorities: 'RFC-0016' }],
   );
 });
+
+// REQ-HRN-180: ## RFC review section heading and near-match detection (RFC-0000 REQ-GOV-025, D8326-016).
+
+test('REQ-HRN-180 exactSectionHeading and parsePrBody recognize ## RFC review in any letter case without adding it to sectionContentDefects', () => {
+  assert.equal(exactSectionHeading('## RFC review') as string | undefined, 'RFC review');
+  assert.equal(exactSectionHeading('## rfc REVIEW') as string | undefined, 'RFC review');
+  assert.equal(exactSectionHeading('## RFC review ##') as string | undefined, 'RFC review');
+  for (const line of ['### RFC review', '## RFC review:', '## RFC reviews', 'RFC review: pass']) {
+    assert.equal(exactSectionHeading(line), undefined, line);
+  }
+
+  const parsed = parsePrBody(
+    body(
+      '## Summary',
+      'Amends RFC-0000.',
+      '## Test changes',
+      'None',
+      '## Review after',
+      'None',
+      '## Evidence',
+      'npm run check passes.',
+      '## RFC review',
+      '<!-- ignored template hint -->',
+      'VERDICT: pass',
+      'TARGET: rfcs/0000-rfc-process.md',
+      '## Doc review',
+      '- rfcs/0000-rfc-process.md: pass',
+    ),
+  );
+  const sections = parsed.sections as Map<string, string[]>;
+  assert.equal(sections.has('RFC review'), true, 'parsePrBody must key the "## RFC review" section');
+  assert.deepEqual(
+    sections.get('RFC review')?.filter((line) => line.trim() !== ''),
+    ['VERDICT: pass', 'TARGET: rfcs/0000-rfc-process.md'],
+  );
+  assert.deepEqual(sectionContentDefects(parsed), []);
+});
+
+test('REQ-HRN-180 parsePrBody detects near-match headings for ## RFC review such as ### RFC Review and RFC review:', () => {
+  const parsed = parsePrBody(body('### RFC Review', 'VERDICT: pass', 'RFC review: pass', '## RFC reviews', '**RFC review**'));
+  const rfcNear = parsed.nearMisses.filter((miss) => (miss.section as string) === 'RFC review');
+  assert.deepEqual(rfcNear, [
+    { section: 'RFC review', line: '### RFC Review' },
+    { section: 'RFC review', line: 'RFC review: pass' },
+    { section: 'RFC review', line: '## RFC reviews' },
+    { section: 'RFC review', line: '**RFC review**' },
+  ]);
+});

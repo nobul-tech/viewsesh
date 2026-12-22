@@ -15,6 +15,17 @@ RFC-0000 governance (`a7056f20`), `M8326-019` lean heavyweight RFCs
 (`8aa546e9`) and `M8326-020` corpus-wide lean-RFC refactoring.
 
 - **Done:**
+  - Draft PR (`M8326-037-rfc-reviewer-adversarial-redesign`, `D8326-016`,
+    `D8326-017`) adversarially redesigned `rfc-reviewer` from a monolithic
+    six-pass agent into a lean read-only orchestrator dispatching isolated
+    Pass 0 and Passes 1–4 specialist subagents with a four-code taxonomy
+    (`OBJ`/`COR`/`RISK`/`REC`), updating
+    [8326-21-rfc-reviewer.md](research/8326-21-rfc-reviewer.md) (v2.0),
+    [RFC-0000](../rfcs/0000-rfc-process.md) (v1.5, `REQ-GOV-021` to `025`),
+    [RFC-0005](../rfcs/0005-agent-harness.md) (v1.30, `REQ-HRN-179` to `181`),
+    [RFC-0015](../rfcs/0015-agentic-development.md) (v1.11), canonical
+    `agents/` artifacts, four-harness sync and the CI-checked `## RFC review`
+    gate (held in Draft per `D8326-017`).
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
     Phase 4 `M8326-001-repository-services`) revised
     [RFC-0008](../rfcs/0008-repository-build-release.md) (v1.35)

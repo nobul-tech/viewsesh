@@ -4,11 +4,14 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0000)
 
-Archived `Versions:` entries (`v1.0` to `v1.1`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.2`, newest first) moved verbatim
 from `RFC-0000` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.2 (2026-12-19, mission 560b-3-specification-governance) incorporates
+  the amendments from RFC-0008, 0013 and 0015 (#195). Adds the v0.0
+  replacement, impact and verification contract (#357), REQ-GOV-001 to 015.
 - v1.1 (2026-12-14, mission 65ce-29-environment-proof-tag; by pull
   request, D7141-056): D65ce-039 (the commander, RFI 65ce-19: "19) yes as
   suggested, decision"; recorded by mission 65ce-28) and

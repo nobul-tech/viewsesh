@@ -12,6 +12,9 @@ supplement in `docs/engineering/rfcs/` or any governed Markdown file
 [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions, design
 principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
 
+v1.7 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign): adds
+independent `rfc-reviewer` convergence loop, Disposition Ledger and
+`## RFC review` PR gate (`D8326-016`, `RFC-0000` `REQ-GOV-021` to `025`).
 v1.6 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules): aligns with
 `RFC-0000` v1.4 (`REQ-GOV-016` to `020`), six-kind supplements adding
 `test-plan` (`TC-<NNNN>-<NN>`), mandatory three-line headers, `## Supplements`,
@@ -165,14 +168,21 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 2. On governed paths ([scope](compliance-verifier.md#scope-and-triggers)), run
    an independent [compliance-verifier.md](compliance-verifier.md) pass and
    resolve every blocking finding before pushing.
-3. Run `npm run lint:md`, `npm run guard -- --staged` and `npm run check`
+3. For new RFCs, `- Status:` promotions or substantive RFC amendments, run an
+   independent [rfc-reviewer.md](rfc-reviewer.md) pass (`D8326-016`), answer
+   every finding in a Disposition Ledger with non-squashed delta commits until
+   `VERDICT: pass` (`OBJECTIONS: 0`, `CORRECTIONS: 0`,
+   `UNRESOLVED-FEEDBACK: 0`), and record the passing block under
+   `## RFC review` in the PR body (or `EXEMPT: mechanical — <reason>` for
+   purely mechanical edits on existing RFCs, `REQ-GOV-025`).
+4. Run `npm run lint:md`, `npm run guard -- --staged` and `npm run check`
    (covering `lint:instructions`, `agents:sync -- --check` and
    `trace -- --check`), resolving every failure before opening the pull
    request.
-4. Record doc-review verdicts, compliance-verifier verdict, `Test changes`,
-   `Review after` (old -> new), `Depends on:` and `Agent-Session:` (full
-   session ID) in the pull request body, then run `npm run pr:preflight` until
-   it passes before `gh pr create --body-file` (`AGENTS.md` step 6,
-   `D40ff-003`, `D40ff-010`, `D65ce-023`).
+5. Record doc-review verdicts, compliance-verifier verdict, RFC review verdict,
+   `Test changes`, `Review after` (old -> new), `Depends on:` and
+   `Agent-Session:` (full session ID) in the pull request body, then run
+   `npm run pr:preflight` until it passes before `gh pr create --body-file`
+   (`AGENTS.md` step 6, `D40ff-003`, `D40ff-010`, `D65ce-023`, `D8326-016`).
 
 [sources]: ../../rfcs/0021-developer-experience-and-releases.md#sources-standard

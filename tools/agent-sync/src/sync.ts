@@ -42,14 +42,16 @@ const REQUIRED_PROFILES: readonly string[] = [
   'session-commander',
   'mission-commander',
   'rfc-writer',
+  'rfc-reviewer',
   'code-agent',
   'code-reviewer',
   'doc-reviewer',
   'researcher',
 ];
 const PROFILE_PLACEHOLDERS = new Set(['{area}', '{rfc}', '{brief}', '{named}', '{diff}', '{file}']);
-const REQUIRED_SKILLS: readonly string[] = ['verify', 'tdd'];
+const REQUIRED_SKILLS: readonly string[] = ['verify', 'tdd', 'rfc-reviewer'];
 const REQUIRED_PROMPTS: readonly string[] = ['agents/prompts/compliance-verifier.md', 'agents/prompts/rfc-writer.md'];
+const FULL_MODE_REQUIRED_PROMPTS: readonly string[] = ['agents/prompts/rfc-reviewer.md'];
 const SKIP_WALK_DIRS = new Set(['node_modules', '.git', '.scratch', '.aitools']);
 
 /** Generated directories checked for stale or unmanaged files (REQ-HRN-006). */
@@ -144,6 +146,14 @@ const SUBAGENTS: readonly SubagentSpec[] = [
     tools: ['read_file', 'run_command', 'send_message'],
     readonly: true,
     claudeCursorReq: 'REQ-HRN-281',
+  },
+  {
+    name: 'rfc-reviewer',
+    sourcePrompt: 'agents/prompts/rfc-reviewer.md',
+    tools: ['read_file', 'run_command', 'send_message', 'invoke_subagent'],
+    readonly: true,
+    claudeCursorReq: 'REQ-HRN-179',
+    profilePath: 'agents/profiles/rfc-reviewer.md',
   },
 ];
 
@@ -1499,12 +1509,14 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
     expected.set('.cursor/rules/design-principles.mdc', Buffer.from(cursorPrinciples, 'utf8'));
   }
 
-  // 2. Required saved prompts (REQ-HRN-284)
+  // 2. Required saved prompts (REQ-HRN-284, REQ-HRN-179)
   const missingRequiredPrompts = new Set<string>();
-  for (const promptRel of REQUIRED_PROMPTS) {
+  const requiredPrompts = fullMode ? [...REQUIRED_PROMPTS, ...FULL_MODE_REQUIRED_PROMPTS] : REQUIRED_PROMPTS;
+  for (const promptRel of requiredPrompts) {
     if (!fs.existsSync(absPath(root, promptRel))) {
       missingRequiredPrompts.add(promptRel);
-      errors.push(`REQ-HRN-284 ${promptRel}: required saved prompt is missing. Restore ${promptRel} before running npm run agents:sync.`);
+      const reqId = FULL_MODE_REQUIRED_PROMPTS.includes(promptRel) ? 'REQ-HRN-179' : 'REQ-HRN-284';
+      errors.push(`${reqId} ${promptRel}: required saved prompt is missing. Restore ${promptRel} before running npm run agents:sync.`);
     }
   }
 
@@ -1675,6 +1687,9 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   for (const spec of SUBAGENTS) {
     const promptFull = absPath(root, spec.sourcePrompt);
     if (!fs.existsSync(promptFull)) {
+      if (!fullMode && FULL_MODE_REQUIRED_PROMPTS.includes(spec.sourcePrompt)) {
+        continue;
+      }
       if (!missingRequiredPrompts.has(spec.sourcePrompt)) {
         errors.push(`REQ-HRN-271 ${spec.sourcePrompt}: source prompt is missing. Restore ${spec.sourcePrompt} before running npm run agents:sync.`);
       }

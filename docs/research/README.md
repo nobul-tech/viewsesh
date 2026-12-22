@@ -4,9 +4,9 @@ Use this index to find each mission’s dated findings, verification results,
 corrections and citations. Contributors, reviewers and agents can follow
 the links to the original notes and the decisions and RFCs they informed.
 
-v1.37 (2026-12-21, Mf65f-004-histories-and-plans) moves v1.34 and earlier
-into [version history](README-history.md) under D8326-007 and updates
-`[plan65]` to `../plans/completed/226-65ce-work-plan.md`. See
+v1.38 (2026-12-22, M8326-037-rfc-reviewer-adversarial-redesign) indexes
+[8326-21](8326-21-rfc-reviewer.md) (v2.0 contemporary RFC review practice and
+adversarial subagent-orchestrating `rfc-reviewer` redesign). See
 [version history](#version-history).
 
 ## How to read a note
@@ -97,6 +97,7 @@ establishes neither adoption nor implementation.
 | [2882-100](2882-100-reading-recovery.md) | 2882-100-reading-recovery | 2026-12-15 | Reading across compaction and child launch on four harnesses | Installed CLI and local adapter observations. Desktop hook effects pending. | Erratum v1.1 records the web access method for S3 and S5 through S7. | [RFC-0017](../../rfcs/0017-harness-engineering.md), [RFC-0023][rfc23] |
 | [2882-107](2882-107-cli-recovery.md) | 2882-107-cli-recovery | 2026-12-16 | CLI recovery and installed hook inventory | Checked commands and marker pairs separately. Reading completion remains open. | None | [Bootstrap plan][plan2882], [progress][progress] |
 | [2882-108](2882-108-desktop-recovery.md) | 2882-108-desktop-recovery | 2026-12-16 | Desktop startup, manual reading and compaction attempts | Supplied adapter events and observed Desktop actions differ. Automatic recovery remains unverified. | None | [Bootstrap plan][plan2882], [progress][progress] |
+| [8326-21](8326-21-rfc-reviewer.md) | M8326-021, M8326-037 | 2026-12-22 | Contemporary RFC review practice from 20 real-browser sources (`S1`–`S20`), adversarial Keep/Drop/Replace critique of Draft PR `#417`, and subagent-orchestrating `rfc-reviewer` architecture | All 20 web URLs captured in headless Chrome (`playwright@1.65.1`, isolated profile); v2.0 adversarial critique verified against `S1`–`S20` and `P1`–`P24` | v2.0 supersedes v1.0 monolithic 6-pass and 6-code design | [RFC-0000](../../rfcs/0000-rfc-process.md), [RFC-0005][rfc5], [RFC-0015][rfc15], `D8326-016` |
 
 ## Review credits
 
@@ -125,15 +126,16 @@ and reviewers 4647-7, 4647-8 and f899-2-verify.
 
 ## Version history
 
+v1.37 (2026-12-21, Mf65f-004-histories-and-plans) moves v1.34 and earlier
+into [version history](README-history.md) under D8326-007 and updates
+`[plan65]` to `../plans/completed/226-65ce-work-plan.md`.
+
 v1.36 (2026-12-19, mission 560b-3-specification-governance) updates
 citations for pull requests, maintenance, the queue, proof and attestation.
 Mission 6105-9-research-index-review also links tool evaluations, harness
 records and progress reports. See [version history](#version-history).
 
-v1.35 (2026-12-16, mission 2882-101) indexes the CLI and Desktop
-recovery trials. See [history](#version-history).
-
-See [version history](README-history.md) for v1.34 through v1.0.
+See [version history](README-history.md) for v1.35 through v1.0.
 
 [decisions]: ../decisions.md
 [principles]: ../design-principles.md

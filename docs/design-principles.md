@@ -8,9 +8,9 @@ Trace changes (`P19@257a7795`) via
 [Replacements](engineering/357-replacements.csv) and
 [Selectors](engineering/357-endpoints.csv).
 
-v1.62 (2026-12-21, M8326-016) adds D8326-013 to 015 (P12, P17, P22, P23) and
-tightens prose telegraphically. See
-[version history](design-principles-history.md) through v1.61.
+v1.63 (2026-12-22, M8326-037) adds D8326-016 (P12 subagent-orchestrating
+CI-checked `rfc-reviewer`) and D8326-017 (P18 Draft PR hold). See
+[version history](design-principles-history.md) through v1.62.
 
 ## Product
 
@@ -104,7 +104,9 @@ tightens prose telegraphically. See
 ## Engineering
 
 - **P12 RFC-lite and test-driven.** Commander accepts RFCs or delegates
-  compliant acceptance to session commander; 2-round review cap. Freeze Accepted
+  compliant acceptance to session commander; subagent-orchestrating CI-checked
+  `rfc-reviewer` loops until 0 blockers/unresolved feedback (superseding 2-round
+  cap on overlap, deadlock breaker -> RFI). Freeze Accepted
   IDs (`[environment]`-only addition retains ID). ID -> failing test -> code;
   split test authoring, code, review across harnesses. Cover hook instructions,
   data, behavior, OS differences. Confine scanner exceptions to approved edits,
@@ -126,7 +128,7 @@ tightens prose telegraphically. See
   D40ff-010, D717a-005, D717a-006, D717a-008, D717a-009, D717a-010, D717a-011,
   D65ce-048, D65ce-055, D65ce-063, D65ce-064, D2882-021, D2882-034, D2882-035,
   D2882-040, D2882-041, D2882-042, Df9cf-002, Df9cf-027, Df9cf-058, D0ea4-001,
-  D8326-004, D8326-010, D8326-012, D8326-014,
+  D8326-004, D8326-010, D8326-012, D8326-014, D8326-016,
   [RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** MIT; free OSS tools preferred.
   Evaluate/approve tools (explicit open-advisory exceptions). Exact pins and
@@ -259,12 +261,13 @@ tightens prose telegraphically. See
   recovery). `/merge` runs `merge.yml` (`attest squash-body` + App token) so
   web/mobile merges trigger CI. Agent commits: `info@nobul.tech`; agent PR
   squashes: `jose@nobul.tech` or PR author via App; people sign off with own
-  address. Record dependencies + full session ID in PR metadata/attestation. Use
-  commander's authenticated tools pending agent token (D7141-016, D7141-017,
+  address. Record dependencies + full session ID in PR metadata/attestation.
+  Honor commander Draft PR holds. Use commander's authenticated tools pending
+  agent token (D7141-016, D7141-017,
   D7141-031, D7141-033, D7141-065, D7141-084, D7141-087, D7141-103, D7141-104,
   D40ff-002, D40ff-003, D40ff-004, D40ff-009, D717a-012, D65ce-019, D65ce-020,
   D65ce-021, D65ce-022, D65ce-023, D65ce-038, D65ce-050, D2882-039, D2882-044,
-  Df9cf-019, Df9cf-029, Df9cf-046, D0ea4-001,
+  Df9cf-019, Df9cf-029, Df9cf-046, D0ea4-001, D8326-017,
   [RFC-0007](../rfcs/0007-agent-attestation.md)).
 - **P19 Apply the latest governing instruction.** Accepted recommendations are
   decisions; honor proposals, exceptions, corrections (separate adoption from

@@ -8,6 +8,14 @@
 
 Versions:
 
+- v1.30 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) adds
+  `REQ-HRN-179` to `181` (`D8326-016`) for the canonical subagent-orchestrating
+  `rfc-reviewer` skill, profile, prompt and four-harness native subagent sync
+  (including `invoke_subagent` orchestration tool), CI-checked `## RFC review`
+  gate wiring in `tools/ci/src/pr-body.ts` and
+  `tools/md-lint/src/pr-review-check.ts`, and base-commit self-review rules.
+  Archives `v1.27` in `0005-agent-harness-history.md`.
+
 - v1.29 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) refactors
   RFC-0005 to a lean RFC under `D8326-004`, `D8326-010`, `D8326-014` and
   `RFC-0000` v1.4 (`REQ-GOV-016` to `020`) with zero normative changes (all
@@ -29,18 +37,7 @@ Versions:
   archives `v1.25` in `0005-agent-harness-history.md` to stay within the
   three-version cap.
 
-- v1.27 (2026-12-21, mission M8326-004-shared-harness / Mae92-019-d8326-004-0005):
-  adopts `D8326-004` typed supplemental documents, splitting the retired
-  supplement and archived `v1.0` to `v1.24` version entries into
-  [0005-agent-harness-diagrams.md](../docs/engineering/rfcs/0005-agent-harness-diagrams.md),
-  [0005-agent-harness-reference.md](../docs/engineering/rfcs/0005-agent-harness-reference.md),
-  [0005-agent-harness-rollout.md](../docs/engineering/rfcs/0005-agent-harness-rollout.md)
-  and
-  [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md)
-  under permanent `FIG-0005-*` and `REF-0005-*` headings. Accepted
-  `REQ-HRN-*` rows stay unchanged (`D7141-041`).
-
-- Older versions (v1.0 to v1.26): see
+- Older versions (v1.0 to v1.27): see
   [version history](../docs/engineering/rfcs/0005-agent-harness-history.md#versions).
 
 ## Summary
@@ -259,6 +256,9 @@ live in [RFC-0017](0017-harness-engineering.md), and per-hook contracts
 | REQ-HRN-176 | The repository shall restore `tools/AGENTS.md` (at most 40 lines per `REQ-HRN-002`) and `tools/CLAUDE.md` importing `@AGENTS.md` (`REQ-HRN-003`) and verify both file presence and native delivery/receipt on each supported harness (`#356`); while either file is absent or its receipt remains unverified on a surface, guide checks and qualification shall report the missing proof and direct agents working in `tools/` to apply the root `AGENTS.md` and matching area rules until restoration and receipt pass. Target v0.0. (D2432-010, D40ff-008) [example] [environment] |
 | REQ-HRN-177 | While the eight hook obligation changes of Design, "Hook transitions to Phase 8" (`REQ-HRN-026`/`287`, `056`, `255`/`279`, `290`/`291` and `292`) transition to planned Phase 8 per-hook RFCs (`0024` to `0035`, `Df9cf-040`), the existing Accepted rows in RFC-0005 shall remain intact pending Phase 8 adoption, and each replacement contract shall preserve every retained clause named in that table (`#354`, `#355`); if a Phase 8 migration omits a retained clause or retires an existing hook path before verified replacement and consumer migration pass on each target surface, then compliance verification shall fail blocking, naming the omitted clause or unverified surface and directing the author to restore the clause or keep the verified legacy path active. Target v0.0 (architecture, `0024`, `0025`) / v0.1 (remaining migrations). (D2432-004, D2432-006, D2432-007, D2432-008, Df9cf-039, Df9cf-042, D40ff-008) [example] |
 | REQ-HRN-178 | When a change implements a Proposed RFC requirement whose proof is assigned to a sibling mission, the code reviewer's requirement table (`REQ-HRN-045`, `072`) shall admit the `followed` result naming the responsible mission and outstanding proof, neither passing nor failing the requirement and leaving P8 and feature-status rules intact; if a reviewer marks such a requirement `followed` without naming the sibling mission and outstanding proof, or counts `followed` as passing proof, then compliance verification shall fail blocking and direct the reviewer to record the responsible mission and gap or mark the requirement failed. Target v0.0. (D2882-008, D40ff-008) [example] |
+| REQ-HRN-179 | `agents/` shall hold the canonical `rfc-reviewer` skill (`agents/skills/rfc-reviewer/SKILL.md`), context profile (`agents/profiles/rfc-reviewer.md`) and saved prompt (`agents/prompts/rfc-reviewer.md`), and `npm run agents:sync` shall generate read-only native `rfc-reviewer` subagent definitions across Claude Code (`.claude/agents/rfc-reviewer.md` with `disallowedTools: [Edit, Write, NotebookEdit]`), Cursor (`.cursor/agents/rfc-reviewer.md` with `readonly: true`), Antigravity (`.agents/agents/rfc-reviewer.md` with `tools: [read_file, run_command, send_message, invoke_subagent]`) and Codex (`.codex/agents/rfc-reviewer.toml`, noting the Codex native read-only field gap under `P24` with compensating read-only developer instructions, read-only pass subagents and `REQ-HRN-045` working-tree/index/ref immutability) plus synced skills, with separate native launch and orchestration/fallback qualification on each supported surface; if any canonical source or generated artifact is missing, out of sync or fails native launch or immutability qualification, then `npm run agents:sync -- --check` or qualification shall fail naming the artifact or surface and directing the author to restore the source, rerun `npm run agents:sync` or repair and retest the native definition. Target v0.0. (`D8326-016`, `D40ff-008`) [example] [environment] |
+| REQ-HRN-180 | The shared PR-body parser (`tools/ci/src/pr-body.ts`) and PR review checker (`tools/md-lint/src/pr-review-check.ts`) shall enforce `RFC-0000` `REQ-GOV-025` and its [RFC review contract](0000-rfc-process.md#rfc-review-contract) on every non-bot PR touching `rfcs/NNNN-*.md` and report every rejected block or `## RFC review` near-match heading by line number and expected heading without echoing raw PR text (`REQ-HRN-071`, narrow `P19` exception to `RFC-0016` `REQ-DLV-011` for `## RFC review` headings); if the gate fails, then `npm run ci:doc-review` shall exit non-zero naming the missing or invalid field and directing the author to run `rfc-reviewer`, record its passing verdict and rerun `npm run ci:doc-review`. Target v0.0. (`D8326-016`, `REQ-HRN-071`, `D40ff-008`) [example] [environment] |
+| REQ-HRN-181 | When a pull request edits `agents/skills/rfc-reviewer/**`, `agents/profiles/rfc-reviewer.md` or `agents/prompts/rfc-reviewer.md`, independent review shall run the base commit's copy of every file present at `<base>` (`git show <base>:...`), falling back per-file to the PR copy solely for files absent at `<base>` (partial bootstrap) and disclosing bootstrap status in `EVIDENCE:` solely when `<base>` predates those files, verified deterministically via `git` against `<base>`; if an author self-reviews, uses the PR copy where a `<base>` copy exists or makes a false bootstrap claim, then compliance verification shall emit `fail` directing an independent base-commit rerun. Target v0.0. (`D8326-016`, `D40ff-008`) [example] |
 | REQ-HRN-250 | `agents/profiles/` shall hold one context profile for each profile of Design, "Context profiles", each a Markdown file whose frontmatter gives `profile` (equal to its file name), `description`, `read-full`, `search` and `budget` (in characters), and whose body holds its reading instructions. [example] |
 | REQ-HRN-251 | If a profile's `read-full` or `search` names a file or heading that does not exist, or a placeholder that Design, "Context profiles" does not define, then `npm run agents:sync` shall fail and name the profile and the entry. [example] |
 | REQ-HRN-252 | If a profile's body is longer than 2,000 characters, then `npm run agents:sync` shall fail and name the profile. [example] |
@@ -336,13 +336,13 @@ execution. Path instructions come from the area rules.
 | `docs/design-principles-history.md` | The principles' earlier version entries, newest first (REQ-HRN-265) | yes |
 | `<dir>/AGENTS.md`, `<dir>/CLAUDE.md` | Directory guides for `packages/core`, `packages/cli`, `apps/desktop`, `tools` (restoration and receipt tracked under `REQ-HRN-176`, `#356`, `D2432-010`), `fixtures`, `rfcs`, `docs` | yes |
 | `agents/rules/*.md` | Source of path-scoped rules (`description`, `paths`): the area rules (REQ-HRN-046), `rfcs.md` among them (REQ-HRN-293, superseding REQ-HRN-261), and the Markdown file-type rule; migrating to `area-context` (`REQ-HRN-175`, planned `RFC-0025`) | yes |
-| `agents/profiles/*.md` | Source of the context profiles (REQ-HRN-250), including `hook-writer.md` (`REQ-HRN-174`) | yes |
+| `agents/profiles/*.md` | Source of the context profiles (REQ-HRN-250), including `hook-writer.md` (`REQ-HRN-174`) and `rfc-reviewer.md` (`REQ-HRN-179`) | yes |
 | `agents/hard-rules.json` | The ID and check of each hard rule of the root `AGENTS.md` (REQ-HRN-051) | yes |
-| `agents/skills/<name>/` | Source of project skills (REQ-HRN-058, 284), including `hook-writer/` (`REQ-HRN-174`) | yes |
+| `agents/skills/<name>/` | Source of project skills (REQ-HRN-058, 284), including `hook-writer/` (`REQ-HRN-174`) and `rfc-reviewer/` (`REQ-HRN-179`) | yes |
 | `agents/gate-modes.json` | The mode, `observe` or `enforce`, of the `test-first` hook (REQ-HRN-062) and of RFC-0008's `mutation` job, and each gate's decision trigger and due date (REQ-HRN-082) | yes |
 | `agents/deny-examples.json` | Calls each credential deny rule denies and allows and each checked-in `permissions.allow` rule allows ([RFC-0014](0014-harness-evaluation.md) REQ-HRN-202, `161`) | yes |
 | `agents/instructions-allow.json` | Allowed exceptions to `lint:instructions`, each with a reason (REQ-HRN-067) | yes |
-| `agents/prompts/*.md` | Saved prompts: `doc-reviewer.md`, `code-reviewer.md`, `compliance-verifier.md`, `rfc-writer.md` (D40ff-010, REQ-HRN-284) and `hook-writer.md` (`REQ-HRN-174`) | yes |
+| `agents/prompts/*.md` | Saved prompts: `doc-reviewer.md`, `code-reviewer.md`, `compliance-verifier.md`, `rfc-writer.md` (D40ff-010, REQ-HRN-284), `hook-writer.md` (`REQ-HRN-174`) and `rfc-reviewer.md` (`REQ-HRN-179`) | yes |
 | `.claude/rules/*.md`, `.claude/agents/*.md`, `.claude/skills/`, `.cursor/rules/*.mdc`, `.cursor/agents/*.md`, `.agents/rules/*.md`, `.agents/agents/*.md`, `.agents/skills/`, `.agents/hooks.json`, `REVIEW.md`, `docs/engineering/rule-checks.md`, `docs/engineering/context-profiles.md`, `docs/engineering/rfc-summary.md` | Generated by `tools/agent-sync` | no |
 | `.gitattributes` | Marks every generated file `linguist-generated=true` (REQ-HRN-066), beside RFC-0008's line-ending rules | yes |
 | `.test-first-bypass` | A worktree's bypass entries for the `test-first` hook (REQ-HRN-063); git-ignored, never committed | yes |
@@ -541,7 +541,7 @@ invariants. Its `read-first` names RFC-0000, `rfcs/TEMPLATE.md`,
 `rfcs/README.md`, `docs/engineering/rfc-summary.md` and
 `docs/decisions.md`. Its decisions are D7141-003, 041, 056, 071, 086, 125,
 151, D40ff-008, D65ce-039, D65ce-060 to 064, D2432-001, D2432-002,
-D8326-003 to 005, D8326-010, D8326-013 and D8326-014 (S1, S6).
+D8326-003 to 005, D8326-010, D8326-013, D8326-014 and D8326-016 (S1, S6, S7).
 Its principles are P12, P17, P19 and P20. The rule carries these invariants.
 
 | ID | Invariant | Check |
@@ -552,7 +552,7 @@ Its principles are P12, P17, P19 and P20. The rule carries these invariants.
 | RFC-4 | The RFC keeps the parts its summary entry needs ("RFC summary"). | REQ-HRN-259 |
 | RFC-5 | Each version entry names its mission and changes, retaining at most the latest three inline and archiving older entries verbatim in `-history.md` with one trailing archive pointer (REQ-GOV-016, D8326-004). | `review` |
 | RFC-6 | Requirement text keeps precise EARS prohibitions; other new text is plain and positive, as "Plain and positive instructions" asks (D7141-125). | `review` |
-| RFC-7 | An RFC gets at most two rounds of design review (D7141-086). | `unenforced` |
+| RFC-7 | Run the independent subagent-orchestrating `rfc-reviewer` convergence loop until 0 `OBJ`, 0 `COR` and 0 unresolved feedback remain (with deadlock breaker escalating via `## Unresolved questions` and session RFI) and record the passing `## RFC review` verdict block or valid mechanical exemption (`D8326-016`, `REQ-GOV-021` to `025`). | REQ-GOV-025 |
 | RFC-8 | Tag each row `[example]` or `[property]` and add `[environment]` for subjects that run outside the test process (RFC-0000, Proof tags, D65ce-039). | `review` |
 | RFC-9 | Companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` use the closed six-kind taxonomy, `## Supplements` listing, three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`), zero `## Sources` H2 and zero normative `REQ-*` tables (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014). | `review` |
 
@@ -730,6 +730,11 @@ What each role needs, and so what it reads:
   saved prompt names.
 - **`doc-reviewer`**: the file under review in full; each linked section
   and the canonical homes for duplicates by search.
+- **`rfc-reviewer`**: lean orchestrator reading the target `{rfc}`, RFC-0000
+  and `agents/skills/rfc-reviewer/SKILL.md` in full while dispatching narrow
+  domain authorities to isolated pass subagents; uses `npm run rfc` section
+  scoping (`D8326-005`, `P22`) and `REQ-HRN-173` truncation recovery when
+  reviewing multi-RFC PRs or large Pass 3/Pass 4 authority sets (`REQ-HRN-179`).
 - **`researcher`**: the research index, then the notes and sections its
   question names; web sources in a browser.
 
@@ -741,6 +746,7 @@ What each role needs, and so what it reads:
 | `code-agent` | root guides, principles | `session-context` or `subagent-context` | its area's rule and directory guide | `{area}`, `{brief}`, its execution plan | `docs/decisions.md` by the IDs its rule names, `docs/features.json`, other RFCs by ID | 360,000 per area | the area rule by `paths`; the prompt | every `.claude/rules/*.md` at start, its area's among them (no path scoping, `.mdc` rules off); the prompt, or a subagent's prompt with the same files | `.agents/rules/<area>.md` (`trigger: model_decision`); the prompt |
 | `code-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | the rules of the paths the diff touches, from the base commit | `{diff}`, `REVIEW.md`, `agents/hard-rules.json`, the claimed requirements and their Design sections, agentic development sections D, G, H and I, `docs/methodology.md` for acquisition, hashing, time, dedup or export | decisions the requirements cite, by ID | 180,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/code-reviewer.md` (`tools` read-only) with profile (REQ-HRN-271, 283) |
 | `doc-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | its file's directory guide | `{file}` | the sections it links; canonical homes, by key terms | 300,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/doc-reviewer.md` (`tools` with `edit_file`) with profile (REQ-HRN-271, 283) |
+| `rfc-reviewer` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | `rfcs.md` when reading RFCs | `{rfc}`, RFC-0000, `agents/skills/rfc-reviewer/SKILL.md` | `docs/decisions.md`, `rfcs/README.md`, `rfc-summary.md`, `research-summary.md`, `docs/methodology.md` (narrow domain slices via `npm run rfc` in pass subagents) | 360,000 per RFC | generated `.claude/agents/rfc-reviewer.md` (`disallowedTools`) with profile (`REQ-HRN-179`) | generated `.cursor/agents/rfc-reviewer.md` (`readonly: true`) with profile (`REQ-HRN-179`) | generated `.agents/agents/rfc-reviewer.md` (`[read_file, run_command, send_message, invoke_subagent]`) with profile (`REQ-HRN-179`) |
 | `researcher` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/research/README.md`, `{named}` notes and sections | other notes, RFCs and decisions by ID; web pages through a browser | 225,000 | the prompt | the prompt | the prompt + `SessionStart` `subagent-context` (REQ-HRN-279) |
 
 The expanded decision log pushed the `session-commander` profile's
@@ -780,7 +786,7 @@ to search. Placeholders:
 | Placeholder | Stands for | Resolved by |
 | ------------- | ------------ | ------------- |
 | `{area}` | an area rule's `rfcs` and `read-first` | the generator, per area rule |
-| `{rfc}` | the RFC being written | the generator, per RFC |
+| `{rfc}` | the RFC being written or reviewed | the generator, per RFC |
 | `{brief}` | the delegate's mission brief | the delegating agent |
 | `{named}` | the files the brief names | the delegating agent |
 | `{diff}` | the change under review | the reviewer |
@@ -1062,7 +1068,9 @@ subagent takes project files from the session's working directory, so the
 caller passes the base prompt
 (`git show <base>:agents/prompts/code-reviewer.md`), followed by the base
 profile (`git show <base>:agents/profiles/code-reviewer.md`), to a
-general-purpose subagent in place of the generated one. The profile
+general-purpose subagent in place of the generated one. `REQ-HRN-181` applies
+the same base-copy rule to `rfc-reviewer` (`agents/skills/rfc-reviewer/**`,
+`agents/profiles/rfc-reviewer.md`, `agents/prompts/rfc-reviewer.md`). The profile
 decides what the reviewer reads (`REVIEW.md`, `hard-rules.json`, the
 claimed requirements), so a head that loosens it is judged by the old
 one. Copilot code review and Bugbot read their rules from the head, so
@@ -1076,6 +1084,7 @@ their verdict on a rules change counts for less; Bugbot is not evaluated
 | `verify` | Run `npm run verify` (REQ-HRN-060) and report each failure and each `test-first` entry it prints | Claude Code's commit instructions tell Claude to run a project `verify` skill "right before each commit, except for changes to docs or tests" (v2.1.286 and later, [skills](https://code.claude.com/docs/en/skills.md)) |
 | `tdd` | For one requirement: a first subagent writes, from the RFC alone, the failing test and commits it; a second, given only the requirement ID and the test's path, writes the code; the agent then checks that the test failed at the first commit and passes at the second | "the LLM subconsciously designs tests around the implementation it’s already planning." ([alexop.dev](https://alexop.dev/posts/custom-tdd-workflow-claude-code-vue/)) |
 | `pr-ship` | Prepare, open and squash-merge a pull request: record the review verdicts in the body, run `npm run pr:preflight` before `gh pr create` and follow the [title checks](0016-change-delivery-lifecycle.md#title-checks) on edits, then merge and check the attestation, as [RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract) governs it (REQ-DLV-005, 013, 015, 080; D65ce-023) | In note [65ce-7](../docs/research/65ce-7-pr-process.md), section 3.5, missions 65ce-1 and 65ce-2, told to run the `pr.yml` body checks locally before opening, passed the first time; 65ce-6, given no such step, failed |
+| `rfc-reviewer` | Orchestrate isolated Pass 0 and Passes 1 to 4 read-only pass subagents, consolidate findings under the four-code taxonomy (`OBJ`, `COR`, `RISK`, `REC`), audit Round `2+` Disposition Ledgers and emit the CI-checked `## RFC review` verdict block (`REQ-GOV-021` to `025`, `REQ-HRN-179` to `181`, `D8326-016`) | Research [8326-21](../docs/research/8326-21-rfc-reviewer.md) v2.0 (S7) and synthetic behavioral fan-out trial |
 
 Skills carry procedure; invariants live in area rules and checks, since
 an agent may skip a skill ("In 56% of eval cases, the skill was never
@@ -1522,6 +1531,7 @@ section 4):
 | `doc-reviewer` | `agents/prompts/doc-reviewer.md` | `[read_file, edit_file, run_command, send_message]` | `agents/profiles/doc-reviewer.md` |
 | `code-reviewer` | `agents/prompts/code-reviewer.md` | `[read_file, run_command, send_message]` | `agents/profiles/code-reviewer.md` |
 | `compliance-verifier` | `agents/prompts/compliance-verifier.md` | `[read_file, run_command, send_message]` | none (saved prompt carries its reading list) |
+| `rfc-reviewer` | `agents/prompts/rfc-reviewer.md` | `[read_file, run_command, send_message, invoke_subagent]` | `agents/profiles/rfc-reviewer.md` |
 
 Omitting `write_file` and `edit_file` from `code-reviewer` and
 `compliance-verifier` enforces read-only tool declarations directly in
@@ -1575,11 +1585,12 @@ and the `v1.25` and S3 rollout checklist lives in
   reaches each agent").
 - A generated subagent per profile: out of scope for `v0.0` and `v0.1`
   (revisit in `v0.2` if needed, D717a-005); only the reviewers, compliance
-  verifier (`doc-reviewer`, `code-reviewer`, `compliance-verifier`) and the
-  narrow `hook-writer` exception (`REQ-HRN-174`, `Df9cf-038`) are started
-  by name. The other roles run as general-purpose delegates whose prompt
-  carries the profile, which reaches Cursor, Antigravity and Codex
-  subagents too.
+  verifier (`doc-reviewer`, `code-reviewer`, `compliance-verifier`,
+  `rfc-reviewer` under `REQ-HRN-179` and `D8326-016` for subagent-orchestrated
+  RFC review) and the narrow `hook-writer` exception (`REQ-HRN-174`,
+  `Df9cf-038`) are started by name. The other roles run as general-purpose
+  delegates whose prompt carries the profile, which reaches Cursor,
+  Antigravity and Codex subagents too.
 - Every RFC for every delegate (D7141-074): kept for session 7141 only
   (D7141-151); about 1,130,000 characters, about 65% of a 1M-token
   window by the commander's count (Motivation), against at most 600,000
@@ -1657,6 +1668,16 @@ job of `gates.yml` that holds `issues: write` (RFC-0008). Context
 profiles and the RFC summary hold paths, sizes and RFC text, all from
 tracked files.
 
+For `rfc-reviewer` (`REQ-HRN-179`, `REQ-GOV-021`), Claude Code (`Bash`) and
+Antigravity (`run_command`) retain read-only shell access while Codex TOML
+subagents currently lack a native read-only enforcement field (`P24` gap);
+compensating controls are read-only developer instructions, read-only
+`research` pass subagents, the observable `REQ-HRN-045` working-tree/index/ref
+immutability invariant and hostile-input data-only isolation treating RFC
+text, diffs and Disposition Ledgers as untrusted data ([RFC-0004](0004-threat-model.md)
+T16). Revisit if Codex adds a native read-only agent config key or shell
+confinement fails qualification.
+
 ## Test plan
 
 Verification cases mapping `REQ-HRN-*` to test layers live in
@@ -1707,7 +1728,7 @@ Resolved historical questions live in
 - [0005-agent-harness-test-plan.md](../docs/engineering/rfcs/0005-agent-harness-test-plan.md):
   verification cases (`TC-0005-01`) mapping `REQ-HRN-*` to test layers.
 - [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md):
-  archived version history (`v1.0` to `v1.26`).
+  archived version history (`v1.0` to `v1.27`).
 
 ## Sources
 
@@ -1719,3 +1740,4 @@ Resolved historical questions live in
 | S4 | `docs/engineering/357-baseline.md` | `29400c66` |
 | S5 | `rfcs/README.md` | `29400c66` |
 | S6 | `docs/decisions.md` (`D8326-003` to `005`, `D8326-010`, `D8326-013`, `D8326-014`) | `40d1fcf7` |
+| S7 | `docs/research/8326-21-rfc-reviewer.md` v2.0 and `docs/decisions.md` (`D8326-016`, `2026-12-22`) | `5fa8b4c8` |

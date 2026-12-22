@@ -7,10 +7,10 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 67 |
+| Requirement with passing test | 68 |
 | Requirement still untested | 12 |
 | Review alone | 11 |
-| Unenforced | 2 |
+| Unenforced | 1 |
 
 ## Hard rules
 
@@ -110,6 +110,6 @@
 | `rfcs` | `RFC-4` | `REQ-HRN-259` | passing | Maintain the title line, Status line, and Summary first paragraph required to generate docs/engineering/rfc-summary.md. |
 | `rfcs` | `RFC-5` | `review` | review | Name the mission and changes in each new RFC version entry, retain at most the latest three inline `Versions:` entries, and archive older entries verbatim in `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing archive pointer (REQ-GOV-016, D8326-004). |
 | `rfcs` | `RFC-6` | `review` | review | Keep exact EARS wording in requirement rows and write all other new RFC prose in plain, positive phrasing (D7141-125). |
-| `rfcs` | `RFC-7` | `unenforced` | unenforced | Limit design review of any RFC to at most two rounds before acceptance or escalation (D7141-086). |
+| `rfcs` | `RFC-7` | `REQ-GOV-025` | passing | Complete independent subagent-orchestrated rfc-reviewer convergence until 0 OBJ, 0 COR and 0 unresolved feedback (with deadlock breaker escalating via Unresolved questions and session RFI) and record the passing ## RFC review verdict block or mechanical exemption (D8326-016, REQ-GOV-021 to 025; pr-ship, AGENTS.md, RFC-0016 and checkPrTemplate alignment tracked under REQ-DLV-060 after Draft PR selection D8326-017). |
 | `rfcs` | `RFC-8` | `review` | review | Tag each requirement [example] or [property], and add [environment] beside that tag when its subject runs outside the test process (RFC-0000, Proof tags). |
 | `rfcs` | `RFC-9` | `review` | review | Keep companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` within the six closed kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`), listed under `## Supplements` with the three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014). |

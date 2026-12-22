@@ -56,6 +56,16 @@ description: Saved prompt for writing compliant RFCs.
 Write compliant RFCs following RFC-0000.
 `;
 
+const RFC_REVIEWER_PROMPT = `---
+name: rfc-reviewer
+description: Independent, read-only RFC review orchestrator.
+---
+
+# RFC reviewer
+
+Orchestrate isolated Pass 0 and Passes 1 to 4 without editing files.
+`;
+
 const DEFAULT_PRINCIPLES = `# viewsesh design principles
 
 v1.1 (2026-12-10): initial fixture version.
@@ -96,6 +106,7 @@ function baseTree(overrides: Tree = {}): Tree {
     'agents/prompts/code-reviewer.md': CODE_REVIEWER_PROMPT,
     'agents/prompts/compliance-verifier.md': COMPLIANCE_VERIFIER_PROMPT,
     'agents/prompts/rfc-writer.md': RFC_WRITER_PROMPT,
+    'agents/prompts/rfc-reviewer.md': RFC_REVIEWER_PROMPT,
     ...overrides,
   };
 }
@@ -981,6 +992,7 @@ function fullProfilesTree(overrides: Tree = {}): Tree {
     'agents/profiles/session-commander.md': makeProfile('session-commander', ['docs/decisions.md'], ['rfcs/0001-architecture.md#Summary'], 100000),
     'agents/profiles/mission-commander.md': makeProfile('mission-commander', ['{brief}', 'docs/decisions.md', '{named}'], [], 100000),
     'agents/profiles/rfc-writer.md': makeProfile('rfc-writer', ['{rfc}'], [], 100000),
+    'agents/profiles/rfc-reviewer.md': makeProfile('rfc-reviewer', ['{rfc}'], [], 100000),
     'agents/profiles/code-agent.md': makeProfile('code-agent', ['{area}', '{brief}'], [], 100000),
     'agents/profiles/code-reviewer.md': makeProfile('code-reviewer', ['{diff}', 'REVIEW.md'], [], 100000),
     'agents/profiles/doc-reviewer.md': makeProfile('doc-reviewer', ['{file}'], [], 100000),
@@ -1144,9 +1156,18 @@ test('REQ-HRN-050 REQ-HRN-051 REQ-HRN-052 validates hard-rules.json against AGEN
 test('REQ-HRN-058 REQ-HRN-059 REQ-HRN-284 validates skill frontmatter, target-version, required skills verify and tdd, and required saved prompts', (t) => {
   const verifyMd = '---\nname: verify\ntarget-version: v0.0\ndescription: Run repo verification checks.\n---\n\n# Verify\n';
   const tddMd = '---\nname: tdd\ntarget-version: v0.0\ndescription: Red-green requirement workflow.\n---\n\n# TDD\n';
+  const rfcRevMd = '---\nname: rfc-reviewer\ntarget-version: v0.0\ndescription: Independent RFC review workflow.\n---\n\n# RFC reviewer\n';
   const v01Md = '---\nname: extra\ntarget-version: v0.1\ndescription: Scheduled v0.1 skill.\n---\n\n# Extra\n';
   assert.equal(
-    syncTree(t, fullModeTree({ 'agents/skills/verify/SKILL.md': verifyMd, 'agents/skills/tdd/SKILL.md': tddMd, 'agents/skills/extra/SKILL.md': v01Md })).ok,
+    syncTree(
+      t,
+      fullModeTree({
+        'agents/skills/verify/SKILL.md': verifyMd,
+        'agents/skills/tdd/SKILL.md': tddMd,
+        'agents/skills/rfc-reviewer/SKILL.md': rfcRevMd,
+        'agents/skills/extra/SKILL.md': v01Md,
+      }),
+    ).ok,
     true,
     'valid v0.0 and v0.1 skills pass',
   );
@@ -1154,14 +1175,24 @@ test('REQ-HRN-058 REQ-HRN-059 REQ-HRN-284 validates skill frontmatter, target-ve
   const noTv = '---\nname: extra\ndescription: Missing target-version.\n---\n\n# Extra\n';
   failTree(
     t,
-    fullModeTree({ 'agents/skills/verify/SKILL.md': verifyMd, 'agents/skills/tdd/SKILL.md': tddMd, 'agents/skills/extra/SKILL.md': noTv }),
+    fullModeTree({
+      'agents/skills/verify/SKILL.md': verifyMd,
+      'agents/skills/tdd/SKILL.md': tddMd,
+      'agents/skills/rfc-reviewer/SKILL.md': rfcRevMd,
+      'agents/skills/extra/SKILL.md': noTv,
+    }),
     'missing skill target-version',
     ['REQ-HRN-284', 'agents/skills/extra/SKILL.md', /v0\.0.*v0\.1/],
   );
   const badTv = '---\nname: extra\ntarget-version: deferred\ndescription: Unversioned deferred bucket.\n---\n\n# Extra\n';
   failTree(
     t,
-    fullModeTree({ 'agents/skills/verify/SKILL.md': verifyMd, 'agents/skills/tdd/SKILL.md': tddMd, 'agents/skills/extra/SKILL.md': badTv }),
+    fullModeTree({
+      'agents/skills/verify/SKILL.md': verifyMd,
+      'agents/skills/tdd/SKILL.md': tddMd,
+      'agents/skills/rfc-reviewer/SKILL.md': rfcRevMd,
+      'agents/skills/extra/SKILL.md': badTv,
+    }),
     'unversioned deferred skill target-version',
     ['REQ-HRN-284', 'agents/skills/extra/SKILL.md', 'deferred'],
   );
@@ -1615,11 +1646,146 @@ test('REQ-HRN-258 REQ-HRN-260 compacts docs/engineering/rfc-summary.md to <= 360
   const rfc2Start = sum.indexOf('## RFC-0002:');
   const sec0 = sum.slice(rfc0Start, rfc1Start);
   const sec1 = sum.slice(rfc1Start, rfc2Start);
-  assert.ok(sec0.includes('REQ-GOV-001 to 020'), 'RFC-0000 preserves joined requirement ranges');
+  assert.ok(sec0.includes('REQ-GOV-001 to 025'), 'RFC-0000 preserves joined requirement ranges');
   assert.ok(sec0.includes('0005'), 'RFC-0000 preserves RFC cross-links');
   assert.ok(sec0.includes('Write testable requirements before code'), 'RFC-0000 preserves lead summary');
   assert.ok(sec1.includes('REQ-CLI-001') && sec1.includes('REQ-UI-001'), 'RFC-0001 preserves requirement ranges');
   assert.ok(sec1.includes('0002') && sec1.includes('0003'), 'RFC-0001 preserves out/in links');
   assert.ok(sec1.includes('viewsesh is an Electron desktop app'), 'RFC-0001 preserves lead summary');
   assert.match(sec1, /^- /m, 'RFC-0001 preserves open question bullets');
+});
+
+// REQ-HRN-179: canonical rfc-reviewer skill, profile, prompt and four-harness read-only native subagent sync (D8326-016)
+
+test('REQ-HRN-179 generates read-only native rfc-reviewer subagents across Claude, Cursor, Antigravity (with invoke_subagent) and Codex plus synced skills', (t) => {
+  const rfcReviewerPrompt = `---
+name: rfc-reviewer
+description: Independent, read-only adversarial RFC review orchestrator.
+---
+
+# RFC reviewer
+
+Orchestrate Pass 0 pre-gate and Passes 1 to 4 in parallel without editing repository files.
+`;
+  const rfcReviewerProfile = `---
+profile: rfc-reviewer
+description: RFC reviewer context profile.
+read-full:
+  - "{file}"
+search: []
+budget: 300000
+---
+
+## Context profile: rfc-reviewer
+
+Read the target RFC and governing decisions in full.
+`;
+  const rfcReviewerSkill = `---
+name: rfc-reviewer
+target-version: v0.0
+description: Run independent multi-pass adversarial RFC review.
+---
+
+# RFC reviewer skill
+
+Follow RFC-0000 REQ-GOV-021 to REQ-GOV-025.
+`;
+  const codexConfig = fs.readFileSync(path.join(REPO_ROOT, 'agents/codex.json'), 'utf8');
+
+  const dir = createFixtureRepo(
+    t,
+    baseTree({
+      'agents/prompts/rfc-reviewer.md': rfcReviewerPrompt,
+      'agents/profiles/rfc-reviewer.md': rfcReviewerProfile,
+      'agents/skills/rfc-reviewer/SKILL.md': rfcReviewerSkill,
+      'agents/codex.json': codexConfig,
+    }),
+  );
+
+  const r = runSync(dir, { check: false });
+  assert.equal(r.ok, true, `expected sync to succeed; errors: ${r.errors.join('\n')}`);
+
+  // Claude Code: read-only disallowedTools
+  const claudePath = path.join(dir, '.claude/agents/rfc-reviewer.md');
+  assert.equal(fs.existsSync(claudePath), true, 'generates .claude/agents/rfc-reviewer.md');
+  const claude = readRel(dir, '.claude/agents/rfc-reviewer.md');
+  assert.match(claude, /^---\nname: rfc-reviewer\ndescription: .+\nmodel: inherit\ndisallowedTools: \[Edit, Write, NotebookEdit\]\n---\n/);
+  assert.ok(claude.includes('Orchestrate Pass 0 pre-gate'), 'Claude rfc-reviewer keeps prompt body');
+  assert.ok(claude.includes('## Context profile: rfc-reviewer'), 'Claude rfc-reviewer appends profile body');
+  assert.ok(!claude.includes('budget: 300000'), 'Claude rfc-reviewer strips profile YAML frontmatter');
+
+  // Cursor: readonly: true
+  const cursorPath = path.join(dir, '.cursor/agents/rfc-reviewer.md');
+  assert.equal(fs.existsSync(cursorPath), true, 'generates .cursor/agents/rfc-reviewer.md');
+  const cursor = readRel(dir, '.cursor/agents/rfc-reviewer.md');
+  assert.match(cursor, /^---\nname: rfc-reviewer\ndescription: .+\nmodel: inherit\nreadonly: true\n---\n/);
+  assert.ok(cursor.includes('Orchestrate Pass 0 pre-gate'), 'Cursor rfc-reviewer keeps prompt body');
+  assert.ok(cursor.includes('## Context profile: rfc-reviewer'), 'Cursor rfc-reviewer appends profile body');
+
+  // Antigravity: read-only tools plus invoke_subagent for pass orchestration
+  const agyPath = path.join(dir, '.agents/agents/rfc-reviewer.md');
+  assert.equal(fs.existsSync(agyPath), true, 'generates .agents/agents/rfc-reviewer.md');
+  const agy = readRel(dir, '.agents/agents/rfc-reviewer.md');
+  const agyToolsMatch = /^---\nname: rfc-reviewer\ndescription: .+\nmodel: inherit\ntools: \[([^\]]+)\]\n---\n/.exec(agy);
+  assert.ok(agyToolsMatch !== null, `Antigravity rfc-reviewer has expected frontmatter; got:\n${agy.slice(0, 300)}`);
+  const agyTools = agyToolsMatch[1].split(',').map((s) => s.trim());
+  assert.ok(agyTools.includes('read_file'), 'Antigravity rfc-reviewer includes read_file');
+  assert.ok(agyTools.includes('run_command'), 'Antigravity rfc-reviewer includes run_command');
+  assert.ok(agyTools.includes('send_message'), 'Antigravity rfc-reviewer includes send_message');
+  assert.ok(agyTools.includes('invoke_subagent'), 'Antigravity rfc-reviewer includes invoke_subagent');
+  assert.equal(agyTools.includes('edit_file'), false, 'Antigravity rfc-reviewer omits edit_file');
+  assert.equal(agyTools.includes('write_file'), false, 'Antigravity rfc-reviewer omits write_file');
+  assert.ok(agy.includes('Orchestrate Pass 0 pre-gate'), 'Antigravity rfc-reviewer keeps prompt body');
+  assert.ok(agy.includes('## Context profile: rfc-reviewer'), 'Antigravity rfc-reviewer appends profile body');
+
+  // Codex: .codex/agents/rfc-reviewer.toml
+  const codexPath = path.join(dir, '.codex/agents/rfc-reviewer.toml');
+  assert.equal(fs.existsSync(codexPath), true, 'generates .codex/agents/rfc-reviewer.toml');
+  const codex = readRel(dir, '.codex/agents/rfc-reviewer.toml');
+  assert.ok(codex.includes('name = "rfc-reviewer"'), 'Codex rfc-reviewer sets name');
+  assert.ok(codex.includes('developer_instructions = '), 'Codex rfc-reviewer sets developer_instructions');
+  assert.ok(codex.includes('Orchestrate Pass 0 pre-gate'), 'Codex rfc-reviewer keeps prompt body');
+  assert.ok(codex.includes('## Context profile: rfc-reviewer'), 'Codex rfc-reviewer appends profile body');
+
+  // Synced skill copies
+  assert.equal(readRel(dir, '.agents/skills/rfc-reviewer/SKILL.md'), rfcReviewerSkill);
+  assert.equal(readRel(dir, '.claude/skills/rfc-reviewer/SKILL.md'), rfcReviewerSkill);
+
+  // --check passes cleanly and fails on drift with remediation text
+  assert.equal(runSync(dir, { check: true }).ok, true, '--check passes after sync');
+  fs.writeFileSync(claudePath, '# drifted\n', 'utf8');
+  const drifted = runSync(dir, { check: true });
+  assert.equal(drifted.ok, false, '--check fails on drifted .claude/agents/rfc-reviewer.md');
+  const driftedMsg = drifted.errors.join('\n');
+  assert.ok(driftedMsg.includes('.claude/agents/rfc-reviewer.md'), `names drifted rfc-reviewer path; got:\n${driftedMsg}`);
+  assert.match(driftedMsg, /npm run agents:sync/, `drifted error directs running npm run agents:sync; got:\n${driftedMsg}`);
+
+  // REQ-HRN-071 / REQ-HRN-179: removing each canonical rfc-reviewer source in fullModeTree fails naming the path and directing restoration + npm run agents:sync
+  const makeFullSkill = (name: string): string => `---\nname: ${name}\ntarget-version: v0.0\ndescription: Skill ${name}.\n---\n\n# ${name}\n`;
+  const canonicalSources: readonly { path: string; removePath: string }[] = [
+    { path: 'agents/prompts/rfc-reviewer.md', removePath: 'agents/prompts/rfc-reviewer.md' },
+    { path: 'agents/profiles/rfc-reviewer.md', removePath: 'agents/profiles/rfc-reviewer.md' },
+    { path: 'agents/skills/rfc-reviewer/SKILL.md', removePath: 'agents/skills/rfc-reviewer' },
+  ];
+  for (const source of canonicalSources) {
+    const fullDir = createFixtureRepo(
+      t,
+      fullProfilesTree({
+        'agents/skills/verify/SKILL.md': makeFullSkill('verify'),
+        'agents/skills/tdd/SKILL.md': makeFullSkill('tdd'),
+        'agents/skills/rfc-reviewer/SKILL.md': makeFullSkill('rfc-reviewer'),
+      }),
+    );
+    const fullGen = runSync(fullDir, { check: false });
+    assert.equal(fullGen.ok, true, `full-mode sync succeeds before removing ${source.path}; errors: ${fullGen.errors.join('\n')}`);
+    assert.equal(runSync(fullDir, { check: true }).ok, true, `full-mode --check passes before removing ${source.path}`);
+
+    fs.rmSync(path.join(fullDir, source.removePath), { recursive: true, force: true });
+    const missing = runSync(fullDir, { check: true });
+    assert.equal(missing.ok, false, `--check must fail when ${source.path} is removed`);
+    const missingMsg = missing.errors.join('\n');
+    assert.ok(missingMsg.includes(source.path), `missing-source error names ${source.path}; got:\n${missingMsg}`);
+    assert.match(missingMsg, /restore|create|add/i, `missing-source error directs restoration for ${source.path}; got:\n${missingMsg}`);
+    assert.match(missingMsg, /npm run agents:sync/, `missing-source error directs running npm run agents:sync for ${source.path}; got:\n${missingMsg}`);
+  }
 });
