@@ -20,8 +20,8 @@ worth building before code hardens wrong assumptions (`S10`, `S18`, `S20`).
 ## 2. Orchestrator-subagent fan-out architecture
 
 Industry practice pairs multi-perspective critique (`S1` persona pre-review,
-`S16` multi-agent Devil's Advocate) with cheap early rejection (`S5`, `S6`)
-and single-approver governance (`S13`). A single agent reading an entire RFC
+`S16` `wise-men-flash` multi-agent Devil's Advocate) with cheap early rejection
+(`S5`, `S6`) and single-approver governance (`S13`). A single agent reading an
 anchors on the author's framing and mixes architectural, security, operational
 and quantitative scrutiny.
 
@@ -94,15 +94,19 @@ target version and suggested resolution).
    `FEEDBACK_UNADDRESSED: 0` verified against the updated RFC (zero IOU clears
    per `S18`; preserve commit history between rounds per `S12`). On follow-up
    rounds, re-dispatch only passes with open findings or changed sections. If
-   the same `BLOCKING` dispute survives two consecutive revision rounds, stop
-   looping, record both positions in `## Unresolved questions` and escalate via
-   `VERDICT: needs-author` to the Commander (`S13`: single Approver; reviewers
-   have a voice, never a vote).
+   the same `BLOCKING` dispute survives two consecutive revision rounds (or
+   after a four-round total circuit breaker), stop looping, state both
+   positions for the author to record in `## Unresolved questions` and escalate
+   via `VERDICT: needs-author` to the commander (`S13`: single Approver;
+   reviewers have a voice, never a vote).
 
 ### CI fitness function (`S4`, `S16`, `D8326-016`)
 
-`npm run ci:doc-review` (`tools/md-lint/src/pr-review-check.ts` importing
-`tools/ci/src/pr-body.ts`) enforces `## RFC review` on every non-bot PR
+`S16` notes that a decision record documents the decision while a fitness
+function assures it, and `S4` reinforces deterministic PR checks for
+documentation-as-infrastructure. `npm run ci:doc-review`
+(`tools/md-lint/src/pr-review-check.ts` importing `tools/ci/src/pr-body.ts`)
+enforces `## RFC review` on every non-bot PR
 creating or modifying `rfcs/NNNN-*.md`. CI requires either `VERDICT: pass`
 with `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0`, or `VERDICT: waived`
 with `PASSES: mechanical-waiver (<reason>)` and zero open counts, rejecting

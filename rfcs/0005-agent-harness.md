@@ -1708,12 +1708,15 @@ Read-only enforcement for `rfc-reviewer` varies by harness (`REQ-HRN-179`):
 Claude Code sets `disallowedTools: [Edit, Write, NotebookEdit]`, Cursor sets
 `readonly: true`, Antigravity restricts `tools` to
 `[read_file, run_command, invoke_subagent, send_message]` (omitting
-`write_file` and `edit_file`) and Codex sets `sandbox_mode = "read-only"` in
-`.codex/agents/rfc-reviewer.toml`. Where shell inspection (`run_command` or
-`Bash`) stays available for read-only `git` and `npm run rfc` queries,
-compensating controls cover shell-write residual risk: the prompt's read-only
-contract, caller `git status` verification before accepting a verdict,
-`corpus-guard` and `test-first` hooks, and CI checks (`REQ-HRN-017`).
+`write_file` and `edit_file`) and Codex carries the read-only contract in
+`.codex/agents/rfc-reviewer.toml`'s `developer_instructions` alongside CLI
+`--sandbox read-only` ([RFC-0023](0023-harness-codex.md)). Where shell
+inspection (`run_command` or `Bash`) or subagent dispatch stays available for
+read-only `git`, `npm run rfc` and isolated pass queries, compensating controls
+cover residual write risk: the prompt's read-only contract, read-only
+pass-subagent selection (such as `TypeName: "research"` on Antigravity), caller
+`git status` verification before accepting a verdict, `corpus-guard` and
+`test-first` hooks, and CI checks (`REQ-HRN-017`).
 
 `npm run gates:review` reads commit subjects and GitHub's list of workflow
 runs, and writes issues that hold commit IDs, run IDs, counts and dates
