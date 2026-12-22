@@ -20,11 +20,16 @@
         "REQ-GOV-012",
         "REQ-GOV-013",
         "REQ-GOV-014",
-        "REQ-GOV-015"
+        "REQ-GOV-015",
+        "REQ-GOV-016",
+        "REQ-GOV-017",
+        "REQ-GOV-018",
+        "REQ-GOV-019",
+        "REQ-GOV-020"
       ],
       "status": "failing",
       "tests": [],
-      "note": "RFC-0000 v1.2 defines the v0.0 contract. The #357 source records and manual reviews leave the checker, generation, adverse cases and independent proof outstanding."
+      "note": "RFC-0000 v1.4 defines the v0.0 governance, supersession and companion-supplement contract (REQ-GOV-001 to 020). The #357 source records and manual reviews leave the checker, generation, adverse cases and independent proof outstanding."
     },
     {
       "id": "F-RDR-001",
@@ -397,7 +402,7 @@
         "REQ-HRN-052",
         "REQ-HRN-066",
         "REQ-HRN-069",
-        "REQ-HRN-261"
+        "REQ-HRN-293"
       ],
       "status": "failing",
       "note": "Generation and structural checks run. The map labels an association in the trace as passing without observing the run. Reconcile REQ-HRN-050’s evidence labels under #344 and keep REQ-HRN-044 property proof separate (#221).",

@@ -9,12 +9,12 @@ Generated from `rfcs/` and repository test files.
 
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
-| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 15 | 0 | 15 |
+| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 20 | 0 | 20 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 84 | 24 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 83 | 25 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 156 | 102 | 54 |
@@ -377,7 +377,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-258 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-259 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-260 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-261 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-263 | 0005 | `tools/agent-gates/test/review.test.ts` |
 | REQ-HRN-265 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-268 | 0005 | `tools/agent-sync/test/harness-scope.test.ts`, `tools/agent-sync/test/sync.test.ts` |
@@ -1162,6 +1161,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-013 | 0000 |
 | REQ-GOV-014 | 0000 |
 | REQ-GOV-015 | 0000 |
+| REQ-GOV-016 | 0000 |
+| REQ-GOV-017 | 0000 |
+| REQ-GOV-018 | 0000 |
+| REQ-GOV-019 | 0000 |
+| REQ-GOV-020 | 0000 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
 | REQ-HRN-004 | 0005 |
@@ -1214,6 +1218,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-236 | 0014 |
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
+| REQ-HRN-293 | 0005 |
 | REQ-ING-041 | 0003 |
 | REQ-LOG-009 | 0013 |
 | REQ-LOG-011 | 0013 |

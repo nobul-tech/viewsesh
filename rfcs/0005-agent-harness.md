@@ -8,6 +8,14 @@
 
 Versions:
 
+- v1.28 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) supersedes
+  `REQ-HRN-261` with `REQ-HRN-293` to expand `agents/rules/rfcs.md` `paths:` to
+  `["rfcs/**", "docs/engineering/rfcs/**"]` (`D8326-014`), updates `RFC-5` for
+  the latest-three-versions rollover (`REQ-GOV-016`, `D8326-004`), adds `RFC-9`
+  for companion supplements (`REQ-GOV-017` to `019`, `REQ-RDR-013`, `D8326-010`,
+  `D8326-014`) and archives `v1.25` in `0005-agent-harness-history.md` to stay
+  within the three-version cap.
+
 - v1.27 (2026-12-21, mission M8326-004-shared-harness / Mae92-019-d8326-004-0005):
   adopts `D8326-004` typed supplemental documents, splitting the retired
   supplement and archived `v1.0` to `v1.24` version entries into
@@ -27,38 +35,7 @@ Versions:
   (`D8326-003`). Every normative `REQ-HRN-*` requirement row and Design rule
   stays intact (`D7141-041`).
 
-- v1.25 (2026-12-21, mission M8326-004-shared-harness / Mae92-003-rfc0005):
-  consolidates RFC-0005 as the owner of shared harness capabilities across
-  Claude Code, Cursor agent CLI 2.x, Antigravity and Codex (D2882-001,
-  D65ce-035, Df9cf-039), linking evaluation to
-  [RFC-0014](0014-harness-evaluation.md), shared lifecycles, templates and
-  qualification to [RFC-0017](0017-harness-engineering.md), native harness
-  mechanics to [RFC-0023](0023-harness-codex.md) and planned Phase 9 RFCs
-  (0018 to 0020), and per-hook contracts to planned Phase 8 RFCs (0024 to
-  0035, Df9cf-040). Reconciles `#201` shared proposals (`REQ-HRN-170`,
-  `171`), `#275` item 7 (`REQ-HRN-080` vs `170`), and Codex credential
-  protections (`D2882-026`, `D2882-032`): keeps active Accepted
-  `REQ-HRN-080` intact pending implementation, defines `REQ-HRN-171`
-  (multi-reader credential-deny form parity and declared gap reporting,
-  v0.1) and `REQ-HRN-172` (v0.1, folding `REQ-HRN-170` into `REQ-HRN-172`
-  to retire `.cursor/cli.json` under `D65ce-035` while keeping
-  `REQ-DLV-022` pull-request tool denies and Codex credential protections),
-  and incorporates the `65ce-13` Cursor agent CLI 2.x profile updates.
-  Allocates `REQ-HRN-173` to `178` for selection-before-measurement reading
-  and truncation recovery (`D2432-003`), the `hook-writer` role exception
-  (`Df9cf-038`, `Df9cf-062`), area-rules migration to `area-context` and
-  verified retirement (`D2432-005`, `D2432-008`, `Df9cf-041`, `Df9cf-059`),
-  restoration and receipt verification of `tools/AGENTS.md` and
-  `tools/CLAUDE.md` (`D2432-010`, `#356`), the transition contract for the
-  eight hook changes to Phase 8 `0024` to `0035` (`Df9cf-039`, `Df9cf-042`,
-  `D2432-004`, `006`, `007`), and `followed` verdicts for Proposed
-  requirements proved by a sibling mission (`D2882-008`). Preserves the
-  `2432` handoff ASCII diagrams for reading recovery and hook-writer
-  relationships, and updates Design, Alternatives, Test plan, Unresolved
-  questions and Sources. Earlier Accepted requirement rows stay unchanged
-  (`D7141-041`).
-
-- v1.0 to v1.24: earlier version entries live in
+- v1.0 to v1.25: earlier version entries live in
   [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md#ref-0005-05).
 
 ## Summary
@@ -288,7 +265,7 @@ live in [RFC-0017](0017-harness-engineering.md), and per-hook contracts
 | REQ-HRN-258 | `npm run agents:sync` shall generate `docs/engineering/rfc-summary.md` with one entry per RFC of the RFC index, in number order, holding the fields of Design, "RFC summary". [example] |
 | REQ-HRN-259 | If an RFC lacks a part that Design, "RFC summary" requires for its entry, then `npm run agents:sync` shall fail and name the RFC and the part. [example] |
 | REQ-HRN-260 | If an entry of `docs/engineering/rfc-summary.md` is longer than 3,500 characters, or the whole file longer than 40,000, then `npm run agents:sync` shall fail and print the size of each entry. [example] |
-| REQ-HRN-261 | `agents/rules/` shall hold the area rule `rfcs.md`, whose `paths` is `rfcs/**` and whose `read-first` and invariants are those Design, "Area rules" gives it. [example] |
+| REQ-HRN-261 | Superseded by REQ-HRN-293 (v1.28). `agents/rules/` shall hold the area rule `rfcs.md`, whose `paths` is `rfcs/**` and whose `read-first` and invariants are those Design, "Area rules" gives it. [example] |
 | REQ-HRN-262 | Superseded by REQ-HRN-082 (v1.17). If a gate of `agents/gate-modes.json` (`test-first`, `mutation`) whose mode is `observe` lacks, under `decisions`, a `since` that names a commit on `main` or a `decide-after` that names one trigger of Design, "Gate decisions" with a positive count, then `npm run agents:sync` shall fail and name the gate. [example] |
 | REQ-HRN-263 | `npm run gates:review` shall count, for each gate whose mode is `observe`, the events of its trigger on `main` after its `since` commit (Design, "Gate decisions"), and print each gate's count and threshold. [example] |
 | REQ-HRN-264 | Superseded by REQ-HRN-081 (v1.17). When a gate's count reaches its `decide-after` threshold, `npm run gates:review -- --issues` shall open an issue titled `Gate decision due: <gate>`, or comment on the open issue with that title, whose body names the count, the commits or runs counted, the predetermined action, the owner and the due date seven days after the issue opened; below the threshold, it shall open and comment on none. [example] |
@@ -320,6 +297,7 @@ live in [RFC-0017](0017-harness-engineering.md), and per-hook contracts
 | REQ-HRN-290 | When an agent session starts, the context hook shall print the failing features from `docs/features.json` and the latest `docs/progress.md` entry, in under 15,000 characters and without repeating instruction files; if that text would reach 15,000 characters, then the hook shall cut it to fit and end it with a truncation marker (D65ce-011, D40ff-008). [example] |
 | REQ-HRN-291 | When an agent session starts, the `session-context` hook shall also print each profile's ID, path and read-in-full total, as `docs/engineering/context-profiles.md` gives them, within REQ-HRN-290's 15,000 characters (D65ce-011). [example] |
 | REQ-HRN-292 | When a top-level agent session starts in a repository containing `package-lock.json`, `session-context` shall verify `node_modules/` presence and compare `package-lock.json` against `node_modules/.package-lock.json` in under 10 ms (ignoring the root `""` entry and uninstalled optional platform entries in `package-lock.json`); if `node_modules/` or `node_modules/.package-lock.json` is missing, unreadable or stale relative to `package-lock.json`, then `session-context` shall emit one factual status line naming the condition and directing the agent to run `npm ci` (staying within REQ-HRN-290's 15,000-character cap and REQ-HRN-056's facts-only rule, and emitting no dependency status line when dependencies match or `package-lock.json` is absent; on an unexpected I/O error the hook reports a sanitized stderr message and fails open per REQ-HRN-012 and REQ-HRN-044) (D717a-019, D65ce-011, D40ff-008). [example] |
+| REQ-HRN-293 | `agents/rules/` shall hold the area rule `rfcs.md`, whose `paths` is `["rfcs/**", "docs/engineering/rfcs/**"]` and whose `read-first` and invariants are those Design, "Area rules" gives it; if `agents/rules/rfcs.md` is missing or its `paths` differ from `["rfcs/**", "docs/engineering/rfcs/**"]`, then `npm run agents:sync` shall fail naming `agents/rules/rfcs.md` and direct restoring the rule or setting `paths` to `["rfcs/**", "docs/engineering/rfcs/**"]` (D8326-014, D40ff-008). [example] |
 | REQ-HRN-306 | If, when `npm run check:leaks -- --after` runs (RFC-0008 REQ-BLD-216), `<git-common-dir>/agent-attestation/` holds a file, other than a macOS `.DS_Store` or `._*` file (D65ce-036), whose name is not a lowercase RFC 9562 UUID followed by `.json`, or whose UUID is a test pattern (its first group `00000000`), then the check shall exit 1 naming each such file with the command that removes it, for the session commander to run at once after checking that the file holds no live session's values (note 65ce-22, P3; D65ce-051, D40ff-008). [example] |
 | REQ-HRN-307 | When `npm run check:leaks -- --after` runs, it shall report as information the `<UUID>.json` files in `<git-common-dir>/agent-attestation/` last modified more than 30 days before the run, with their count and the names of up to ten, without changing its exit status and without deleting any of them (note 65ce-22, P3; D65ce-051). [example] |
 
@@ -352,7 +330,7 @@ execution. Path instructions come from the area rules.
 | `docs/design-principles.md` | Principles, imported by the root `AGENTS.md` and `CLAUDE.md` (D7141-048); its latest version entry only (REQ-HRN-265) | yes |
 | `docs/design-principles-history.md` | The principles' earlier version entries, newest first (REQ-HRN-265) | yes |
 | `<dir>/AGENTS.md`, `<dir>/CLAUDE.md` | Directory guides for `packages/core`, `packages/cli`, `apps/desktop`, `tools` (restoration and receipt tracked under `REQ-HRN-176`, `#356`, `D2432-010`), `fixtures`, `rfcs`, `docs` | yes |
-| `agents/rules/*.md` | Source of path-scoped rules (`description`, `paths`): the area rules (REQ-HRN-046), `rfcs.md` among them (REQ-HRN-261), and the Markdown file-type rule; migrating to `area-context` (`REQ-HRN-175`, planned `RFC-0025`) | yes |
+| `agents/rules/*.md` | Source of path-scoped rules (`description`, `paths`): the area rules (REQ-HRN-046), `rfcs.md` among them (REQ-HRN-293, superseding REQ-HRN-261), and the Markdown file-type rule; migrating to `area-context` (`REQ-HRN-175`, planned `RFC-0025`) | yes |
 | `agents/profiles/*.md` | Source of the context profiles (REQ-HRN-250), including `hook-writer.md` (`REQ-HRN-174`) | yes |
 | `agents/hard-rules.json` | The ID and check of each hard rule of the root `AGENTS.md` (REQ-HRN-051) | yes |
 | `agents/skills/<name>/` | Source of project skills (REQ-HRN-058, 284), including `hook-writer/` (`REQ-HRN-174`) | yes |
@@ -550,14 +528,15 @@ names, so an RFC that lands reaches the agents who work under it.
 | Build, release and CI | `build.md` | root configuration, `.github/`, `tools/` except the harness tools | RFC-0008 |
 | Agent harness | `harness.md` | `agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`, `tools/agent-*`, `tools/md-lint`, `tools/harness-eval` | RFC-0005, RFC-0007, RFC-0014, [RFC-0015](0015-agentic-development.md) |
 | Fixtures and tests | `tests.md` | `fixtures/`, every `test/` directory | RFC-0005 REQ-HRN-029 to 040; RFC-0008 REQ-BLD-029 to 043, 045 to 049, 076 to 081, 128 |
-| RFC writing | `rfcs.md` (REQ-HRN-261) | `rfcs/**`, which holds no code | [RFC-0000](0000-rfc-process.md) for the process, [supersession](0000-rfc-process.md#design) and [proof tags](0000-rfc-process.md#proof-tags), [ID ranges](README.md#requirement-id-ranges), [RFC-0008 trace checks](0008-repository-build-release.md#traceability), [RFC-0021 sources](0021-developer-experience-and-releases.md#sources-standard) and [RFC summary](#rfc-summary) |
+| RFC writing | `rfcs.md` (REQ-HRN-293) | `rfcs/**` and `docs/engineering/rfcs/**`, which hold no code | [RFC-0000](0000-rfc-process.md) for the process, [supersession](0000-rfc-process.md#design), [supplements](0000-rfc-process.md#companion-supplements-and-version-history) and [proof tags](0000-rfc-process.md#proof-tags), [ID ranges](README.md#requirement-id-ranges), [RFC-0008 trace checks](0008-repository-build-release.md#traceability), [RFC-0021 sources](0021-developer-experience-and-releases.md#sources-standard) and [RFC summary](#rfc-summary) |
 
 The `rfcs` rule serves RFC writers, who need the process, the ID ranges
 and the decisions every RFC must meet (P12) more than any one area's
 invariants. Its `read-first` names RFC-0000, `rfcs/TEMPLATE.md`,
 `rfcs/README.md`, `docs/engineering/rfc-summary.md` and
 `docs/decisions.md`. Its decisions are D7141-003, 041, 056, 071, 086, 125,
-151, D65ce-039, D65ce-060 to 064, D2432-001 and D2432-002 (S1).
+151, D65ce-039, D65ce-060 to 064, D2432-001, D2432-002, D8326-003 to 005,
+D8326-010, D8326-013 and D8326-014 (S1).
 Its principles are P12, P17, P19 and P20. The rule carries these invariants.
 
 | ID | Invariant | Check |
@@ -566,10 +545,11 @@ Its principles are P12, P17, P19 and P20. The rule carries these invariants.
 | RFC-2 | Each new ID lies in the range `rfcs/README.md` reserves for its RFC | REQ-BLD-039 |
 | RFC-3 | Each ID is defined in one requirement table | REQ-BLD-038 |
 | RFC-4 | The RFC keeps the parts its summary entry needs ("RFC summary") | REQ-HRN-259 |
-| RFC-5 | Each version entry names its mission and what changed, and earlier entries stay as written | `review` |
+| RFC-5 | Each version entry names its mission and changes, retaining at most the latest three inline and archiving older entries verbatim in `-history.md` (REQ-GOV-016, D8326-004) | `review` |
 | RFC-6 | Requirement text keeps precise EARS prohibitions; other new text is plain and positive, as "Plain and positive instructions" asks (D7141-125) | `review` |
 | RFC-7 | An RFC gets at most two rounds of design review (D7141-086) | `unenforced` |
 | RFC-8 | Tag each row `[example]` or `[property]` and add `[environment]` for subjects that run outside the test process (RFC-0000, Proof tags, D65ce-039). | `review` |
+| RFC-9 | Companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` use the closed six-kind taxonomy, mandatory three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`), zero `## Sources` H2 and zero normative `REQ-*` tables (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014). | `review` |
 
 Logging cuts across areas, so `files-logging.md` attaches to the logger's
 own paths, and checks carry its rule everywhere else: a lint rule that
@@ -1738,6 +1718,7 @@ fulfils is proved by its behavioural cases.
 | Unit over hooks fed recorded Antigravity camelCase stdin payloads (`--via agy`): `PreToolUse` denials emit exit 0 with `{"decision":"deny","reason":"..."}` and only documented protojson keys; `corpus-guard` and `credential-guard` deny planted transcript and credential fixtures case-insensitively and, on an injected internal exception, still exit 0 with `{"decision":"deny","reason":"..."}` naming the error (with no raw input, email or home path) and remediation step; `SessionStart` dispatches top-level `session-context` when `conversationId === rootConversationId` and injects the fixed paths and area-rule notice (under 2,000 characters, facts only, no `agent_type` lookup) via `injectSteps` when `conversationId !== rootConversationId`; `PostToolUse` appends lint findings via `overwriteResult` preserving `result`; no `Stop` continuation fields or emitters remain | REQ-HRN-274, 279, 287 |
 | Unit over `.claude/settings.json`, `.cursor/hooks.json` and `.agents/hooks.json`: configuring a `Stop` or `stop` hook invoking `check-on-stop.ts` or running `npm run check` fails `checkHarnessHooks` naming the file, entry and removal/sync action; repository hook files pass with zero `Stop` hooks | REQ-HRN-285, 286, 287 |
 | Unit over `session-context` dependency check across Claude Code, Cursor and Antigravity: missing `node_modules/`, missing or unreadable `node_modules/.package-lock.json`, and mismatched or extraneous lockfile entries each emit one factual status line directing `npm ci` within 15,000 characters and with no booster words; matching lockfiles (including root `""` and uninstalled optional platform entries) and repositories without `package-lock.json` emit no dependency line; check completes in under 10 ms | REQ-HRN-292 |
+| Unit over `agents:sync` full-mode trees: `agents/rules/rfcs.md` with `paths: ["rfcs/**", "docs/engineering/rfcs/**"]` passes sync and `--check` and emits both patterns across `.claude/rules/rfcs.md`, `.cursor/rules/rfcs.mdc` and `.agents/rules/rfcs.md`; missing `rfcs.md` or any differing `paths` (including `["rfcs/**"]` alone) fails naming `REQ-HRN-293`, `agents/rules/rfcs.md` and the required paths remediation | REQ-HRN-293 (superseding 261) |
 | Unit, spawning RFC-0008's `check:leaks -- --after` in a generated repository: files named `probe.json`, `measure.json`, `<UUID>.stop.json`, `<UUID>.JSON` with an upper-case UUID and `00000000-0000-4000-8000-000000000010.json` in `agent-attestation/` each make it exit 1 naming the file and a remove command, present before `--before` or added after it; real `<UUID>.json` files pass. Under `agent-attestation/`, `.DS_Store` and `._x` present at baseline or added later stay out of the snapshot and report. Verify use of the shared macOS metadata predicate | REQ-HRN-306 |
 | Unit, as above: `<UUID>.json` files whose modification time is set 31 days back are reported with their count and at most ten names, leave the exit status 0, and are still there afterwards; one set 29 days back is not reported | REQ-HRN-307 |
 | Unit over generated always-loaded file sets for Claude Code, Cursor and Antigravity: sets at 36,000 characters pass; a set at 36,001 characters fails, prints each counted file and size, and prints the three allowed remediation actions (D40ff-005, D40ff-008, D65ce-011); a generated `.agents/rules/*.md` file of 24,001 bytes fails naming the file, byte count and remediation step while 24,000 bytes passes, whatever the always-loaded total | REQ-HRN-289, 276 |

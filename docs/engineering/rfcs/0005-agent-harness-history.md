@@ -1,13 +1,42 @@
 # RFC-0005 version history
 
-Archived `Versions:` entries (`v1.0` to `v1.24`) from
+Archived `Versions:` entries (`v1.0` to `v1.25`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). The latest three
 version entries stay in RFC-0005.
 
 ## REF-0005-05
 
-**Archived version entries (v1.24 to v1.0).**
+**Archived version entries (v1.25 to v1.0).**
 
+- v1.25 (2026-12-21, mission M8326-004-shared-harness / Mae92-003-rfc0005):
+  consolidates RFC-0005 as the owner of shared harness capabilities across
+  Claude Code, Cursor agent CLI 2.x, Antigravity and Codex (D2882-001,
+  D65ce-035, Df9cf-039), linking evaluation to
+  [RFC-0014](../../../rfcs/0014-harness-evaluation.md), shared lifecycles,
+  templates and qualification to
+  [RFC-0017](../../../rfcs/0017-harness-engineering.md), native harness
+  mechanics to [RFC-0023](../../../rfcs/0023-harness-codex.md) and planned
+  Phase 9 RFCs (0018 to 0020), and per-hook contracts to planned Phase 8 RFCs
+  (0024 to 0035, Df9cf-040). Reconciles `#201` shared proposals (`REQ-HRN-170`,
+  `171`), `#275` item 7 (`REQ-HRN-080` vs `170`), and Codex credential
+  protections (`D2882-026`, `D2882-032`): keeps active Accepted `REQ-HRN-080`
+  intact pending implementation, defines `REQ-HRN-171` (multi-reader
+  credential-deny form parity and declared gap reporting, v0.1) and
+  `REQ-HRN-172` (v0.1, folding `REQ-HRN-170` into `REQ-HRN-172` to retire
+  `.cursor/cli.json` under `D65ce-035` while keeping `REQ-DLV-022` pull-request
+  tool denies and Codex credential protections), and incorporates the `65ce-13`
+  Cursor agent CLI 2.x profile updates. Allocates `REQ-HRN-173` to `178` for
+  selection-before-measurement reading and truncation recovery (`D2432-003`),
+  the `hook-writer` role exception (`Df9cf-038`, `Df9cf-062`), area-rules
+  migration to `area-context` and verified retirement (`D2432-005`, `D2432-008`,
+  `Df9cf-041`, `Df9cf-059`), restoration and receipt verification of
+  `tools/AGENTS.md` and `tools/CLAUDE.md` (`D2432-010`, `#356`), the transition
+  contract for the eight hook changes to Phase 8 `0024` to `0035` (`Df9cf-039`,
+  `Df9cf-042`, `D2432-004`, `006`, `007`), and `followed` verdicts for Proposed
+  requirements proved by a sibling mission (`D2882-008`). Preserves the `2432`
+  handoff ASCII diagrams for reading recovery and hook-writer relationships,
+  and updates Design, Alternatives, Test plan, Unresolved questions and
+  Sources. Earlier Accepted requirement rows stay unchanged (`D7141-041`).
 - v1.24 (2026-12-19, mission 6105-5-author-guidance) updates RFC writing
   guidance for the process consolidation (#195, reported by 65ce-29-A)
   and full and partial supersession (#357). It corrects the example of

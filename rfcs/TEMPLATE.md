@@ -19,7 +19,10 @@ Match the number, title and status in the [index](README.md). Follow
 [Lifecycle](0000-rfc-process.md#lifecycle) for status and supersession.
 Keep the header order for the [reader](0036-rfc-reader.md) and
 [summary generator](0005-agent-harness.md#rfc-summary). Add each dated
-version above earlier entries, naming the mission and changes.
+version above earlier entries, naming the mission and changes, while keeping
+at most the latest three inline entries and archiving older entries verbatim
+in `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing
+`- Older versions (...):` archive pointer (`REQ-GOV-016`, `REQ-RDR-012`).
 
 ## Motivation
 
@@ -65,13 +68,28 @@ Name the controls and residual risks.
 
 Map each requirement ID to a feature, test tier, proof type, input,
 expected outcome and negative control. Identify the actual environment
-where applicable. Link open issues for missing proof.
+where applicable. Link open issues for missing proof. For verbose verification
+catalogs, place the detailed table in
+`docs/engineering/rfcs/<NNNN>-<slug>-test-plan.md` under permanent
+`TC-<NNNN>-<NN>` headings and keep a concise pointer here to preserve the
+`#test-plan` anchor (`D8326-010`, `REQ-GOV-017`, `REQ-GOV-018`).
 
 ## Unresolved questions
 
 List each question as a `-` bullet, followed by its owner and suggested
 resolution. Record remaining design blockers here and follow
 [Writing and review](0000-rfc-process.md#writing-and-review).
+
+## Supplements
+
+Optional section placed immediately before `## Sources` (or at end of file
+when `## Sources` is absent). Link each non-normative companion supplement in
+`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`diagrams`, `examples`,
+`reference`, `rollout`, `history` or `test-plan`) and its permanent H2 IDs
+(`FIG-`, `EX-`, `REF-`, `TC-<NNNN>-<NN>`, or `## Versions` for `history`).
+Give every supplement the three-line non-normative header, omit `## Sources`
+H2 (inheriting this RFC's `## Sources`), and keep normative `REQ-*` tables
+exclusively in this RFC (`REQ-GOV-017` to `019`, `REQ-RDR-013`).
 
 ## Sources
 

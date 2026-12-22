@@ -10,6 +10,11 @@
 
 Versions:
 
+- v1.5 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) clarifies
+  in `### Sources standard` that `docs/engineering/rfcs/*-<kind>.md` companion
+  supplements inherit their owning RFC's `## Sources` section and omit their
+  own `## Sources` H2 (`REQ-DOC-001`, `REQ-DOC-005`, `RFC-0000` `REQ-GOV-017`,
+  `D8326-004`, `D8326-014`). Accepted requirement rows stay unchanged.
 - v1.4 (2026-12-21, mission M8326-001-repository-services) reconciles the
   release-channel and signing cross-links with RFC-0008 v1.35 (`REQ-BLD-230`
   canonical `files`-array update manifest contract for #386), notes live
@@ -301,7 +306,15 @@ platform, and confirm it is offered `v0.1.0`.
 **Store.** Each file under REQ-DOC-001 ends with `## Sources`, holding entries
 only, in one style per file, with no URL standing alone (S18). Inline
 citations use `(S<n>)`; a file cites another file's evidence by linking that
-file and its section, as this RFC cites research 65ce-14. Entry form:
+file and its section, as this RFC cites research 65ce-14. Non-normative RFC
+companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
+([RFC-0000](0000-rfc-process.md#companion-supplements-and-version-history),
+`REQ-GOV-017`, `D8326-004`, `D8326-014`) are extensions of their owning RFC
+rather than standalone RFCs under `REQ-DOC-001` and `REQ-DOC-005`: they inherit
+the owning RFC's `## Sources` section via their `- Supplement to:` header,
+omit any `## Sources` H2 of their own, and record any newly introduced external
+sources (including `REQ-DOC-005` archive entries) in the owning RFC's
+`## Sources` section. Entry form:
 
 ```markdown
 - S1: DevEx: What Actually Drives Productivity; A. Noda, M.-A. Storey,

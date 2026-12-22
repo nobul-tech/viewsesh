@@ -34,15 +34,17 @@ every requirement, ID range and decision stays aligned across specifications.
   `npm run rfc` (`D8326-005`), read `docs/methodology.md` when touching ingest,
   storage, hashing or export rules, and check cited notes in
   `docs/research/README.md`, `docs/engineering/research-summary.md` or
-  `docs/engineering/rfcs/`.
+  companion supplements in `docs/engineering/rfcs/` on demand (keeping
+  supplements out of `read-full`).
 - **Lean RFC planning (`D8326-003`, `REQ-HRN-173`):** Keep the 600,000-character
-  budget fixed (`D8326-003`). Place bulky non-normative diagrams, examples,
-  reference tables, rollout logs and history in
-  `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` under permanent H2 IDs
-  (`FIG-`, `EX-`, `REF-<NNNN>-<NN>`), retaining only the latest three
-  `Versions:` entries inline (`D8326-004`). Choose reading from specification
-  obligations before checking per-RFC room in
-  `docs/engineering/context-profiles.md` (`D2432-003`), reload any truncated
-  file in smaller ranges before editing, preserve inherited selections down any
-  sub-delegation (`Df9cf-052`) and ground context answers in loaded text alone
-  (`Df9cf-048`).
+  budget and `REQ-HRN-260`/`276` caps fixed via telegraphic tightening
+  (`D8326-003`, `D8326-013`). Place bulky non-normative material (`diagrams`,
+  `examples`, `reference`, `rollout`, `history`, `test-plan`) in
+  `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` with the three-line header,
+  permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-<NNNN>-<NN>`), zero `## Sources`
+  H2 and zero `REQ-*` tables, retaining at most three `Versions:` inline
+  (`REQ-GOV-016` to `019`, `REQ-RDR-013`, `D8326-004`, `D8326-010`,
+  `D8326-014`). Choose reading from obligations before checking per-RFC room in
+  `docs/engineering/context-profiles.md` (`D2432-003`), reload truncated files
+  in ranges before editing, pass inherited selections down sub-delegations
+  (`Df9cf-052`) and ground context answers in loaded text alone (`Df9cf-048`).
