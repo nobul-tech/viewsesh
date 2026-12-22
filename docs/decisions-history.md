@@ -5,6 +5,11 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.68 (2026-12-21, mission M8326-008-independent-reconciliation) records
+D8326-006, D8326-007 and D8326-009 through D8326-012 on progress rotation,
+top-level governance supplements, pointer-only hook output, RFC test-plan
+supplements, lean `session-context` summaries and Proposed RFC-0038.
+
 v1.67 (2026-12-21, mission M8326-013-handoff-audit-and-retire) records
 D8326-008 retiring `.aitools/channel/handoffs/` in viewsesh in favor of
 `docs/progress.md` Entry 0, the GitHub issue queue and `docs/plans/`

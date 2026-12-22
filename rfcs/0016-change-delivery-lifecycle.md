@@ -524,10 +524,9 @@ reader (`parseAiAssistance`, under `REQ-DLV-010`) and near matches. Each
 consumer keeps its own rule and message and asks the module for the parts.
 If Track 3 introduces a new helper module for `REQ-DLV-009` local checks,
 register it in `checkCheckout`'s input list in `tools/ci/src/pr-preflight.ts`.
-The contract test
-of REQ-DLV-010 generates bodies from heading variants (level, case,
-trailing text, colon, plural, inline form, fence placement, comments) and
-fails when any consumer's reading differs from the module's.
+The contract test of REQ-DLV-010 generates bodies from heading variants
+(level, case, trailing text, colon, plural, inline form, fence placement,
+comments) and fails when any consumer's reading differs from the module's.
 Include plain field lines, mixed fences and the template reader. An
 inner fence shorter than the opening fence cannot terminate the block.
 Identify rejected review lines and incomplete compliance blocks in

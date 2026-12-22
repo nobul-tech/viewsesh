@@ -15,6 +15,13 @@ for context. If all three searches are empty, the file records no relationship
 for that decision. Check `Effect` and both scope fields for each match.
 Use [Source selectors](engineering/357-endpoints.csv) to find each cited clause.
 
+v1.71 (2026-12-22, mission M8326-039-attestation-pr-body-and-161) records
+D8326-018 accelerating `#161` to `v0.0` (`commit-msg` hook, `agy-trailers`,
+canonical 8-harness allow-list and subagent distinctness) and enforcing strict
+PR body sections (`## Requirements`, `## Tests`, structured `## AI assistance`)
+with provenance cross-checks (`RFC-0007`, `RFC-0016`), and moves v1.68 to
+[version history](decisions-history.md) (D8326-007).
+
 v1.70 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) records
 D8326-016 (CI-checked subagent-orchestrating `rfc-reviewer` workflow and
 convergence loop) and D8326-017 (Draft PR hold for competing `rfc-reviewer`
@@ -25,11 +32,6 @@ v1.69 (2026-12-21, mission M8326-016-sdlc-context-hardening) records D8326-013
 through D8326-015 on telegraphic tightening under cap limits, M8326-010
 lean-RFC rollout choices, and 560b Phase 8 hook-policy recommendations, and
 moves v1.66 and earlier to [version history](decisions-history.md) (D8326-007).
-
-v1.68 (2026-12-21, mission M8326-008-independent-reconciliation) records
-D8326-006, D8326-007 and D8326-009 through D8326-012 on progress rotation,
-top-level governance supplements, pointer-only hook output, RFC test-plan
-supplements, lean `session-context` summaries and Proposed RFC-0038.
 
 The version rises each time rows are appended or their sources corrected. IDs
 are `D<sid4>-<nnn>`: the last four hex digits of the session that recorded the
