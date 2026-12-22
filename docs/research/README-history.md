@@ -7,6 +7,9 @@ written.
 
 ## Version history
 
+v1.35 (2026-12-16, mission 2882-101) indexes the CLI and Desktop
+recovery trials. See [history](#version-history).
+
 v1.34 (2026-12-15, mission 2882-100-reading-recovery) indexes the
 recovery comparison. See [history](#version-history).
 

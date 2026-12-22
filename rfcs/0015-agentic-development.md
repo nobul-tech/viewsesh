@@ -219,7 +219,7 @@ Design, "Work queue".
 | REQ-PRC-130 | When considering a governance simplification, the process owner shall compare effectiveness, cost and rework under [Measurement](#measurement) before proposing the change. [example] |
 | REQ-PRC-131 | When judging work, the reviewer shall apply the same evidence standard regardless of authorship under [Measurement](#measurement). [example] |
 | REQ-PRC-132 | If a delegation record omits a required field, then the local lint check shall name the field and mission, withhold a passing result and direct the parent to correct and recheck the record before dispatch. [example] |
-| REQ-PRC-133 | Every non-bot pull request creating or amending a numbered RFC (`rfcs/NNNN-*.md`) shall complete an independent `rfc-reviewer` convergence loop (`RFC-0000` `REQ-GOV-021` to `024`, `RFC-0005` `REQ-HRN-180`, `D8326-016`) until `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0` (or a verified mechanical waiver); if the same `BLOCKING` dispute survives two consecutive revision rounds without agreement, then the reviewer shall stop looping, record both positions in `Unresolved questions` and escalate via `VERDICT: needs-author` to the commander with a suggested resolution (`D7141-086`, `D40ff-008`). [example] |
+| REQ-PRC-133 | Every non-bot pull request creating or amending a numbered RFC (`rfcs/NNNN-*.md`) shall complete an independent read-only `rfc-reviewer` convergence loop (`RFC-0000` `REQ-GOV-021` to `024`, `RFC-0005` `REQ-HRN-180`, `D8326-016`), running from base-commit copies whenever the PR edits `agents/prompts/rfc-reviewer.md`, `agents/profiles/rfc-reviewer.md` or `agents/skills/rfc-reviewer/SKILL.md`, until `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0` (or a verified mechanical waiver); if the same `BLOCKING` dispute survives two consecutive revision rounds without agreement or total review rounds reach four without convergence, then the read-only reviewer shall stop looping and emit both positions with a suggested resolution in `VERDICT: needs-author`, and the author or session commander shall record the dispute in `Unresolved questions`, raise a session RFI to the commander, apply the ruling and retest with an independent `rfc-reviewer` pass and `npm run ci:doc-review` before merging (`D7141-086`, `D40ff-008`). [example] |
 
 ## Design
 
@@ -237,7 +237,7 @@ home (P17):
 | Document | Owns |
 | --- | --- |
 | [RFC-0000](0000-rfc-process.md) | RFC lifecycle, acceptance, amendments, EARS patterns, proof tags and traceability |
-| [RFC-0005](0005-agent-harness.md) | Harness artifacts (`AGENTS.md`, `CLAUDE.md`, `agents/`), area rules, context profiles, hooks, saved prompts (`doc-reviewer`, `code-reviewer`, `compliance-verifier`, `rfc-writer`), `lint:md`, `lint:dupes`, `lint:instructions`, REQ-HRN-016 doc-review CI check |
+| [RFC-0005](0005-agent-harness.md) | Harness artifacts (`AGENTS.md`, `CLAUDE.md`, `agents/`), area rules, context profiles, hooks, saved prompts (`doc-reviewer`, `code-reviewer`, `compliance-verifier`, `rfc-writer`, `rfc-reviewer`), `lint:md`, `lint:dupes`, `lint:instructions`, REQ-HRN-016 doc-review and REQ-HRN-180 RFC-review CI checks |
 | [RFC-0007](0007-agent-attestation.md) | Commit and squash trailers (`Assisted-by`, `Agent-Session`, `Agent-Attestation`, `Signed-off-by`), DCO rules, `attest squash-body`, `attest check-commit` and multi-paragraph squash verification |
 | [RFC-0008](0008-repository-build-release.md) | Repository layout, workspaces, toolchain pins, CI workflows (`ci.yml`, `pr.yml`, `platforms.yml`, `merge.yml`, `gates.yml`), `red-first`, `test-integrity`, `features-diff`, `mutation`, `dependency-gate`, rulesets and releases |
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
@@ -279,7 +279,8 @@ proposal (S2) left REQ-PRC-001 to 005 frozen under D7141-041 (S3).
 - **Bot exemptions:** allow-listed bots (`dependabot[bot]`, and
   `viewsesh-bot[bot]` for release-please and `pin-bump`) identified per
   RFC-0008 REQ-BLD-055 are exempt from REQ-PRC-001 to 003, REQ-PRC-008 to
-  010, REQ-PRC-026 and the independent-review clauses of REQ-PRC-013.
+  010, REQ-PRC-026, REQ-PRC-133 and the independent-review clauses of
+  REQ-PRC-013.
   REQ-PRC-004 applies to bots as well; REQ-PRC-007 runs as a non-failing
   advisory; REQ-PRC-011 follows RFC-0005 REQ-HRN-016 and RFC-0008
   REQ-BLD-055 (exempting only `agents:sync`/`trace` outputs and
@@ -359,7 +360,7 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
 | --- | --- | --- | --- | --- |
 | Product, tool, script or CI code (`packages/`, `apps/`, `tools/`, `.github/`, `scripts/`) | For every changed non-generated `.md` | Required when implementing or changing an RFC requirement (REQ-PRC-009) | Required (full depth on Tier 3) | Optional |
 | Harness artifacts (`agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`) | For every non-generated `.md` | Required (CI-gated by REQ-PRC-026 and REQ-PRC-120) | Required (base copy per RFC-0005 REQ-HRN-053, 068, 267) | Optional |
-| `rfcs/*.md` (new or amended RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Optional, at most two rounds per RFC (REQ-PRC-012) |
+| `rfcs/*.md` (new or amended RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Required on `rfcs/NNNN-*.md` via `rfc-reviewer` until convergence (or mechanical waiver); 2-round deadlock / 4-round circuit breaker (REQ-PRC-133, CI-gated by REQ-HRN-180) |
 | `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md` | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Optional |
 | Other non-generated `.md` (`docs/`, `README.md`) | Required | When governed by an RFC or decision | Exempt | Optional |
 | Allow-listed bot PR (RFC-0008 REQ-BLD-055) | Exempt for release-tool `CHANGELOG.md` only (REQ-HRN-016) | Exempt | Exempt (covered by green CI, workflow-lint and dependency-gate) | Exempt |
@@ -392,11 +393,18 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
   finding in place, leaving none deferred (D7141-049). Generated files
   (`agents:sync`, `trace`, and release-tool `CHANGELOG.md`) are exempt per
   RFC-0005 REQ-HRN-016 and D7141-081.
-- **Design review (REQ-PRC-012, D7141-086):** follow
-  [RFC-0000's review process](0000-rfc-process.md#writing-and-review).
-  If a blocker remains after round two, the session commander records it
-  in `Unresolved questions` and asks the commander for a ruling with a
-  suggested resolution.
+- **Design review (REQ-PRC-133, superseding REQ-PRC-012; D7141-086,
+  D8326-016):** numbered RFCs (`rfcs/NNNN-*.md`) run the read-only
+  `rfc-reviewer` convergence loop under
+  [RFC-0000's review process](0000-rfc-process.md#writing-and-review)
+  (using base-commit copies when a PR edits `rfc-reviewer` prompt, profile or
+  skill files) until `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0`, or a
+  verified mechanical waiver, gated in CI by `RFC-0005` `REQ-HRN-180`. When
+  the same `BLOCKING` dispute survives two consecutive rounds or total rounds
+  reach four, the reviewer stops and emits both positions in
+  `VERDICT: needs-author` so the author or session commander records the
+  dispute in `Unresolved questions`, raises a session RFI, applies the ruling
+  and retests with `rfc-reviewer` and `npm run ci:doc-review`.
 - **Merge gate and paths (REQ-PRC-013, REQ-PRC-014):** agents merge by
   squash whenever a merge makes sense once Linux CI (`ci-ok`, `pr-ok`,
   CodeQL), all required independent reviews and any prerequisite PR listed
@@ -751,8 +759,10 @@ for the merged `RFC-0015` cross-document rollout record (including
 - Allow stacked pull requests targeting feature branches: rejected;
   retaining `main` as the single PR base avoids stranded branches on
   squash merges.
-- Uncapped RFC design-review rounds: rejected (D7141-086); two rounds
-  prevent review churn and force timely escalation to the commander.
+- Uncapped RFC design-review rounds: rejected (D7141-086, D8326-016);
+  `REQ-PRC-133` pairs convergence until zero open blockers with a
+  two-consecutive-round deadlock stop and a four-round total circuit breaker
+  to prevent review churn and force timely escalation to the commander.
 - Copy harness, attestation, CI and evaluation requirements into this RFC:
   rejected (P17); single-source links to RFC-0005, RFC-0007, RFC-0008 and
   RFC-0014 prevent drift and duplicate-sentence failures.
@@ -808,7 +818,7 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0015-agentic-development-history.md):
-  archived `RFC-0015` changelog entries (`v1.0` to `v1.7`).
+  archived `RFC-0015` changelog entries (`v1.0` to `v1.8`).
 - [Rollout](../docs/engineering/rfcs/0015-agentic-development-rollout.md):
   `RFC-0015` cross-document rollout checklist (`REF-0015-01`) and resolved
   parser question (`REF-0015-02`).
@@ -832,3 +842,4 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
   033, D2432-003 to 007, Df9cf-024 to 027, 031, 032, 035, 036, 048,
   051, 052 and 058. See `docs/engineering/357-replacements.csv` at
   that revision, R122, R130 and R139.
+- S9: `docs/research/8326-38-rfc-reviewer-cleanroom.md` at `b4abdb79`.

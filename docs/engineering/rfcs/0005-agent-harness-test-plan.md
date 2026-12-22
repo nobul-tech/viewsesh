@@ -5,7 +5,7 @@
   RFC-0005)
 
 Verification cases mapping RFC-0005 requirements (`REQ-HRN-001` to `017`, `025`
-to `074`, `080` to `082`, `171` to `178`, `250` to `293`, `306` to `307`) to
+to `074`, `080` to `082`, `171` to `181`, `250` to `293`, `306` to `307`) to
 their test layers (`D8326-010`).
 
 ## TC-0005-01
@@ -67,3 +67,4 @@ is proved by its behavioural cases.
 | TC-0005-48 | REQ-HRN-176 | Unit guide checks and native environment receipt probes: `tools/AGENTS.md` (at most 40 lines) and `tools/CLAUDE.md` (`@AGENTS.md`) exist and are received by agents working in `tools/` on each supported harness; missing files or unverified receipt report the gap and fallback guidance |
 | TC-0005-49 | REQ-HRN-177 | Unit and compliance checks over RFC-0005 and Phase 8 hook contracts (`0024` to `0035`): existing Accepted rows (`026`, `056`, `255`, `279`, `287`, `290`, `291`, `292`) remain intact pending Phase 8 adoption, and any Phase 8 migration omitting a retained clause of "Hook transitions to Phase 8" or retiring an unverified legacy hook path fails blocking with remediation |
 | TC-0005-50 | REQ-HRN-178 | Integration and behavioural reviewer cases: over a Proposed RFC requirement whose proof is assigned to a sibling mission, `code-reviewer` records `followed` naming the responsible mission and outstanding proof without counting it as passing; omitting the mission/gap or treating `followed` as pass fails compliance verification |
+| TC-0005-51 | REQ-HRN-179 to 181 | Unit and spawned CLI environment tests: `agents:sync` and `--check` verify `rfc-reviewer` skill, profile, prompt, four read-only harness subagent definitions (with profile body appended) and synced skill directories; `rfcReviewBlocks` parses valid blocks and reports malformed, incomplete or foreign (`FILE`, `CHANGE`, `AUTHORITIES`) blocks in `rejected` without leaking raw input; spawned `npm run ci:doc-review` (including `--rfc-only`) enforces `VERDICT: pass` (`ROUNDS >= 1`, `PASSES: 5/5`, zero open counts) or valid `mechanical-waiver` on numbered RFC PRs, honors the enrollment guard and bot exemptions, returns exit codes `0`/`1`/`2`/`3`, and verifies `.github/PULL_REQUEST_TEMPLATE.md` carries `## RFC review` |

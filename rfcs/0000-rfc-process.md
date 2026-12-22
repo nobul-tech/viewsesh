@@ -5,8 +5,9 @@
 - Authors: session commander 7141 (Claude Code) for the maintainer,
   mission 65ce-29-environment-proof-tag (v1.1), mission
   560b-3-specification-governance (v1.2), mission
-  560b-4-engineering-delivery (v1.3) and mission
-  M8326-017-rfc0000-governance-and-rules (v1.4)
+  560b-4-engineering-delivery (v1.3), mission
+  M8326-017-rfc0000-governance-and-rules (v1.4) and mission
+  M8326-038-rfc-reviewer-cleanroom-design (v1.5)
 
 Versions:
 
@@ -126,10 +127,10 @@ the planned checks. The [design](#design) defines recovery.
 | REQ-GOV-018 | Each addressable section in a non-history companion supplement shall carry a unique permanent H2 identifier prefixed `FIG-<NNNN>-<NN>` (`diagrams`), `EX-<NNNN>-<NN>` (`examples`), `REF-<NNNN>-<NN>` (`reference` or `rollout`) or `TC-<NNNN>-<NN>` (`test-plan`) that is cited from the owning RFC, while `-history.md` uses `## Versions`; if an H2 identifier collides, violates its prefix or `## Versions` heading rule, or is uncited or dangling from its owning RFC, then review and link checks shall fail naming the file and ID and direct the author to assign a unique permanent ID, fix every citation and rerun review and link checks (D8326-004, D8326-010, D8326-014, D40ff-008). [example] |
 | REQ-GOV-019 | Companion supplements under `docs/engineering/rfcs/` shall remain strictly non-normative and contain zero normative `REQ-<AREA>-<NNN>` requirement tables or first-column `REQ-*` table rows outside fenced code blocks; if `npm run trace` or `npm run trace -- --check` detects a normative requirement table or first-column `REQ-*` row in a supplement (RFC-0036 REQ-RDR-013), then validation shall exit nonzero naming the file and line and direct the author to move the normative requirement into the owning RFC and rerun `npm run trace -- --check` (D8326-014, D40ff-008). [example] [environment] |
 | REQ-GOV-020 | Every RFC requirement, check, threshold, budget or supplement validation rule defining a failure condition shall state or link the responsible owner, required repair or escalation action and retest (D40ff-008, REQ-PRC-015); if a governance or specification failure condition omits its action, owner or retest, then `compliance-verifier` shall emit `fail` naming the offending file, line and ID and direct the author to add the recovery contract and rerun `compliance-verifier` before acceptance or merge (D40ff-008). [example] |
-| REQ-GOV-021 | Every non-bot pull request creating or amending a numbered RFC (`rfcs/NNNN-*.md`) shall undergo an independent, read-only `rfc-reviewer` review before merge (`D8326-016`), recording a passing or mechanical-waiver verdict block under `## RFC review` (`RFC-0005` `REQ-HRN-180`); if the section or passing verdict is absent, then `npm run ci:doc-review` shall fail naming the RFC files and direct the author to run `agents/prompts/rfc-reviewer.md` independently and record the verdict before merge (`D40ff-008`). [example] |
-| REQ-GOV-022 | For substantive numbered RFC changes, the `rfc-reviewer` orchestrator shall execute five isolated read-only viewpoint passes (`PSA`, `RIT`, `TPF`, `OSL`, `QEA`) via parallel subagent fan-out (falling back to explicit sequential isolated passes recorded as `EXECUTION: sequential-fallback (<reason>)` only where subagent nesting is unavailable) and consolidate findings with deduplication and anti-bikeshed filtering (`D8326-016`); if any pass is skipped on a substantive change without a Gate 0 structural fast-fail, then compliance review shall fail naming the omitted pass and direct rerunning all five passes before merge (`D40ff-008`). [example] |
-| REQ-GOV-023 | `rfc-reviewer` shall emit `VERDICT: pass` solely when `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0` hold against the updated RFC text (requiring explicit `addressed`, `declined` with rationale, or `deferred` with owner and target version per finding), and shall stop looping and escalate via `VERDICT: needs-author` to the commander if the same `BLOCKING` dispute survives two consecutive revision rounds (`D8326-016`, `D7141-086`); if a PR records `VERDICT: pass` with non-zero open counts, then CI shall fail naming the counts and direct resolving all open findings and rerunning `rfc-reviewer` (`D40ff-008`). [example] |
-| REQ-GOV-024 | Purely mechanical edits to a numbered RFC (typos, broken links, formatting or `Versions:` rollover to `-history.md` with zero requirement or design changes) may receive `VERDICT: waived` with `PASSES: mechanical-waiver (<reason>)`, `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0`; if a waiver omits a concrete reason or is applied to a substantive change, then CI or compliance review shall fail naming the RFC and direct running the full five-pass `rfc-reviewer` review (`D8326-016`, `D40ff-008`). [example] |
+| REQ-GOV-021 | Every non-bot pull request creating or amending a numbered RFC (`rfcs/NNNN-*.md`) shall undergo an independent, read-only `rfc-reviewer` review before merge (`D8326-016`, using the base commit's reviewer files when the PR also modifies them), recording a passing or mechanical-waiver verdict block under `## RFC review` (`RFC-0005` `REQ-HRN-180`); if the section or passing verdict is absent, then `npm run ci:doc-review` shall fail naming the RFC files and direct the PR author to run `agents/prompts/rfc-reviewer.md` independently, record the verdict under `## RFC review` and rerun `npm run ci:doc-review` before merge (`D40ff-008`). [example] |
+| REQ-GOV-022 | For substantive numbered RFC changes, the `rfc-reviewer` orchestrator shall execute five isolated read-only viewpoint passes (`PSA`, `RIT`, `TPF`, `OSL`, `QEA`) via parallel subagent fan-out (falling back to explicit sequential isolated passes recorded as `EXECUTION: sequential-fallback (<reason>)` only where subagent nesting is unavailable) and consolidate findings with deduplication and anti-bikeshed filtering (`D8326-016`); if any pass is skipped on a substantive change without a Gate 0 structural fast-fail, then compliance review shall fail naming the omitted pass and direct the PR author to rerun all five `rfc-reviewer` passes, update `## RFC review` and rerun `compliance-verifier` and `npm run ci:doc-review` before merge (`D40ff-008`). [example] |
+| REQ-GOV-023 | `rfc-reviewer` shall emit `VERDICT: pass` solely when `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0` hold against the updated RFC text (requiring explicit `addressed`, `declined` with rationale, or `deferred` with owner and target version per finding), and shall stop looping and emit `VERDICT: needs-author` with both positions and a suggested resolution in the report for the author or session commander to record in `## Unresolved questions` and escalate to the commander if the same `BLOCKING` dispute survives two consecutive revision rounds (for example Round 2 and Round 3) or review reaches 4 rounds total (`D8326-016`, `D7141-086`); if a PR records `VERDICT: pass` with non-zero open counts, then `npm run ci:doc-review` shall fail naming the counts and direct the PR author to resolve all open findings, rerun `rfc-reviewer` and rerun `npm run ci:doc-review` (`D40ff-008`). [example] |
+| REQ-GOV-024 | Purely mechanical edits to a numbered RFC (typos, broken links, formatting or `Versions:` rollover to `-history.md` with zero requirement or design changes) may receive `VERDICT: waived` with `PASSES: mechanical-waiver (<reason>)`, `BLOCKING_OPEN: 0` and `FEEDBACK_UNADDRESSED: 0`; if a waiver omits a concrete reason or is applied to a substantive change, then `npm run ci:doc-review` or `compliance-verifier` shall fail naming the RFC and direct the PR author to run the full five-pass `rfc-reviewer` review, update `## RFC review` and rerun `npm run ci:doc-review` and `compliance-verifier` (`D8326-016`, `D40ff-008`). [example] |
 
 ## Proof tags
 
@@ -191,12 +192,13 @@ dependencies under REQ-BLD-203.
 3. Follow the [PR process][pr] (D7141-016), apply the `rfc` label
    (Df9cf-002) and obtain
    [independent reviews](0015-agentic-development.md#review-matrix-and-compliance-verification),
-   including mandatory CI-checked `rfc-reviewer` review (`D8326-016`,
+   including mandatory CI-checked `rfc-reviewer` review (`D8326-016`, S8,
    `REQ-GOV-021` to `024`, `REQ-PRC-133`) looping until `BLOCKING_OPEN: 0` and
    `FEEDBACK_UNADDRESSED: 0`. If the same `BLOCKING` dispute survives two
-   consecutive revision rounds, stop looping, record both positions in
-   Unresolved questions and ask the commander to rule with a suggested
-   resolution (`D7141-086`, `REQ-GOV-023`). Check fixes separately.
+   consecutive revision rounds or review reaches 4 rounds total, stop looping
+   via `VERDICT: needs-author` so the author or session commander records
+   both positions and a suggested resolution in `## Unresolved questions` for a
+   commander ruling (`D7141-086`, `REQ-GOV-023`). Check fixes separately.
 4. Record acceptance under [Lifecycle](#lifecycle). Verify each
    prerequisite before changing links or claiming delivery (Df9cf-046).
 
@@ -382,6 +384,7 @@ cover the narrower [RFC-0008 contract][scripts].
 | REQ-GOV-011 and 012 | Generate valid graphs, then remove an endpoint, surviving clause, action or owner, create a cycle or conflict, or drop a split branch. Reject each mutation with recovery instructions. Reject a feature still citing REQ-HRN-282 after REQ-HRN-080 replaced it. |
 | REQ-GOV-013 to 015 | Generate chains, splits and convergence in shuffled order and compare both directions with an independent oracle. Run the CLI on valid, missing, stale and inaccessible output. Check bytes, exits, diagnostics and preservation of prior output. |
 | REQ-GOV-016 to 020 | Verify latest-3 inline `Versions:` with `-history.md` rollover (`RFC-0036` `REQ-RDR-012`), closed 6-kind supplements with 3-line headers, `## Supplements`, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`) and zero `## Sources` H2; reject excess inline versions, missing archive pointers, unlisted kinds, missing headers, `## Sources` H2 and colliding, misprefixed or dangling H2 IDs. Run `npm run trace -- --check` with a planted `REQ-*` table in a supplement (`REQ-RDR-013`) and verify rejection naming file, line and recovery action. Verify `compliance-verifier` rejects bare failure conditions lacking action, owner or retest (`D40ff-008`). |
+| REQ-GOV-021 to 024 | Verify `npm run ci:doc-review` and `npm run pr:preflight` require `## RFC review` with `VERDICT: pass` (`BLOCKING_OPEN: 0`, `FEEDBACK_UNADDRESSED: 0`, `PASSES: 5/5`) or verified `VERDICT: waived` (`mechanical-waiver (<reason>)`) on non-bot PRs modifying `rfcs/NNNN-*.md`; verify missing sections, non-zero counts, omitted passes or unreasoned waivers fail with owner, action and retest, and verify two-round deadlock or 4-round escalation emits `VERDICT: needs-author` without editing repository files (`D8326-016`, `D40ff-008`). |
 
 ## Unresolved questions
 
@@ -413,7 +416,7 @@ cover the narrower [RFC-0008 contract][scripts].
   decision propagation tree (`FIG-0000-01`) and supersession lifecycle flow
   (`FIG-0000-02`).
 - [0000-rfc-process-history.md](../docs/engineering/rfcs/0000-rfc-process-history.md):
-  archived version history (`v1.0` to `v1.1`).
+  archived version history (`v1.0` to `v1.2`).
 
 ## Sources
 
@@ -429,3 +432,5 @@ cover the narrower [RFC-0008 contract][scripts].
 - S6: `docs/decisions.md` at `40d1fcf7`, `D8326-003`, `D8326-004`, `D8326-010`,
   `D8326-013` and `D8326-014`.
 - S7: `docs/engineering/357-consolidation-report.md` at `40d1fcf7`, section 4.
+- S8: `docs/research/8326-38-rfc-reviewer-cleanroom.md` (`D8326-016`,
+  clean-room multi-pass RFC reviewer design and failure-mode analysis).

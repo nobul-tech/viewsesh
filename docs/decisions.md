@@ -15,6 +15,11 @@ for context. If all three searches are empty, the file records no relationship
 for that decision. Check `Effect` and both scope fields for each match.
 Use [Source selectors](engineering/357-endpoints.csv) to find each cited clause.
 
+v1.70 (2026-12-22, mission M8326-038-rfc-reviewer-cleanroom-design) records
+D8326-016 and D8326-017 on the mandatory CI-checked `rfc-reviewer` gate and
+Draft PR review hold, and moves v1.67 to [version history](decisions-history.md)
+(D8326-007).
+
 v1.69 (2026-12-21, mission M8326-016-sdlc-context-hardening) records D8326-013
 through D8326-015 on telegraphic tightening under cap limits, M8326-010
 lean-RFC rollout choices, and 560b Phase 8 hook-policy recommendations, and
@@ -24,11 +29,6 @@ v1.68 (2026-12-21, mission M8326-008-independent-reconciliation) records
 D8326-006, D8326-007 and D8326-009 through D8326-012 on progress rotation,
 top-level governance supplements, pointer-only hook output, RFC test-plan
 supplements, lean `session-context` summaries and Proposed RFC-0038.
-
-v1.67 (2026-12-21, mission M8326-013-handoff-audit-and-retire) records
-D8326-008 retiring `.aitools/channel/handoffs/` in viewsesh in favor of
-`docs/progress.md` Entry 0, the GitHub issue queue and `docs/plans/`
-(IDs D8326-006 and D8326-007 reserved for parallel session 8326 missions).
 
 The version rises each time rows are appended or their sources corrected. IDs
 are `D<sid4>-<nnn>`: the last four hex digits of the session that recorded the
@@ -438,5 +438,5 @@ decision, then its number in that session (D7141-051).
 | D8326-013 | Keep `REQ-HRN-260` (40,000 B `rfc-summary.md`) and `REQ-HRN-276` (24,000 B `.agents/rules/design-principles.md`) caps unchanged; tighten prose and summary formatting to be telegraphic without dropping any RFC row, obligation or decision citation (`P20`). Failure action (`D40ff-008`): if either file approaches or exceeds its cap, `npm run agents:sync` fails naming the offending file and directs telegraphic tightening rather than raising the cap. | 2026-12-21 | commander | 8326, RFI 8326-14 (step 498, 2026-12-21T22:18:01Z): "14) whatever you suggest. tightening prose to be telegraphic would be benificial. re word re write existing content if it would save space." |
 | D8326-014 | Adopt `M8326-010` lean-RFC rollout choices #2–#8 (preserve `Links out` via 16 inline links; expand `agents/rules/rfcs.md` `paths:` to include `docs/engineering/rfcs/**` under `REQ-HRN-261`; keep `docs/engineering/rfcs/` out of `COMPLIANCE_TRIGGER_PREFIXES` with a deterministic zero-`REQ-*` guard; keep `RFC-0023` `#one-authorized-sign-in-trial` 2-line forwarding stub; defer `RFC-0012` `### Scale` benchmarks and answered `## Unresolved questions` archiving to Phase 5; leave `357-artifacts.csv` `:line` pointers unchanged; standardize zero `## Sources` H2 in supplements) plus `docs/engineering/rfcs/0000-rfc-process-diagrams.md` (`FIG-0000-01`/`02` preserving the 2 omitted `2432` diagrams) and update `#241` milestone `v0.1` -> `v0.0`. | 2026-12-21 | commander | 8326, RFI 8326-15 (step 498, 2026-12-21T22:18:01Z): "15) yes, adopt all" |
 | D8326-015 | Adopt `560b` Phase 8 hook-policy recommendations (`RFI 2432-10` `#355`: start with repository protection including linked worktrees and treat any wider external-write policy as explicit; `RFI 2432-11` `#284`/`#285`: sanitized warning for verified foreign destination retaining decision and log exclusion, distinguishing ambiguous repo identity under `#283`; `#375`: one privacy-limited `REQ-HRN-064` record per checked in-scope write including matching-test allows, keeping unknown-tool handling and foreign destinations separate). | 2026-12-21 | commander | 8326, RFI 8326-15 (step 498, 2026-12-21T22:18:01Z): "15) yes, adopt all" |
-| D8326-016 | Make `rfc-reviewer` a mandatory, CI-checked independent review gate for numbered RFC changes (`rfcs/NNNN-*.md`), operating as a lean orchestrator dispatching isolated read-only pass subagents and looping until convergence (zero open blocking findings and all feedback addressed or answered, escalating two-round unresolved blocking disputes to the commander). Partially supersedes D7141-086's optional two-round design-review cap while preserving the two-round deadlock breaker. | 2026-12-22 | commander | 8326, commander prompts 2026-12-21T22:35:18-08:00 & 22:39:14-08:00 |
-| D8326-017 | Open competing `rfc-reviewer` implementation pull requests as Draft PRs (`gh pr create --draft`) and hold merge pending commander head-to-head review. | 2026-12-22 | commander | 8326, commander prompt 2026-12-21T22:40:03-08:00: "the missions should create new draft prs" |
+| D8326-016 | Make `rfc-reviewer` a mandatory, CI-checked independent review gate for numbered RFC changes (`rfcs/NNNN-*.md`), operating as a lean orchestrator dispatching isolated read-only pass subagents and looping until convergence (zero open blocking findings and all feedback addressed or answered, escalating two-round unresolved blocking disputes to the commander). Partially supersedes D7141-086's optional two-round design-review cap while preserving the two-round deadlock breaker. Failure action (D40ff-008): a non-bot PR creating or modifying `rfcs/NNNN-*.md` without a passing or mechanically waived `## RFC review` block fails `npm run ci:doc-review` naming the missing or malformed lines and directing `rfc-reviewer` execution or mechanical-waiver justification before merge. | 2026-12-22 | commander | 8326, commander prompts 2026-12-22T06:35:18Z and 2026-12-22T06:39:14Z: "also launch another that you dont feed my example at all. have it decide on its own what passes from what view points, the findings taxonomy, and gated flow mechanics"; mission architectural wording (orchestrator-subagent fan-out, taxonomy, convergence and CI gate) for review after. |
+| D8326-017 | Open competing `rfc-reviewer` implementation pull requests as Draft PRs (`gh pr create --draft`) and hold merge pending commander head-to-head review. | 2026-12-22 | commander | 8326, commander prompt 2026-12-22T06:40:03Z: "the missions should create new draft prs" |

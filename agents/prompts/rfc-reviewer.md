@@ -22,7 +22,10 @@ and CI-checked `## RFC review` verdict block.
 Run this reviewer on every non-bot pull request that creates or modifies a
 numbered RFC (`rfcs/NNNN-*.md`). Record its passing or waived verdict block
 under `## RFC review` in the pull request body before opening (`REQ-HRN-180`,
-`D8326-016`). Prose and Markdown lint remain with
+`D8326-016`). When a pull request edits this prompt,
+`agents/skills/rfc-reviewer/SKILL.md` or the reviewer profile alongside a
+numbered RFC, execute the copy from the pull request's base commit so
+self-edits stay isolated from review rules. Prose and Markdown lint remain with
 [doc-reviewer.md](doc-reviewer.md), rule compliance remains with
 [compliance-verifier.md](compliance-verifier.md), and post-code proof remains
 with [code-reviewer.md](code-reviewer.md).
@@ -65,10 +68,12 @@ missing target so the caller can supply it and rerun.
    (`addressed`, `declined` with rationale, or `deferred` to
    `## Unresolved questions` with owner and target version;
    `FEEDBACK_UNADDRESSED: 0`). On round 2+, re-dispatch only passes with open
-   findings or modified sections. When the same `BLOCKING` dispute persists
-   across two consecutive revision rounds, stop looping, record both positions
-   in `## Unresolved questions` and escalate via `VERDICT: needs-author` for a
-   Commander ruling.
+   findings or modified sections. When the same `BLOCKING` dispute remains
+   unresolved across two consecutive revision rounds (for example Round 2 and
+   Round 3) or review reaches 4 rounds total, stop looping and emit
+   `VERDICT: needs-author` stating both positions and a suggested resolution in
+   the report so the author or session commander can record them in
+   `## Unresolved questions` and escalate to the commander.
 
 ## Operating limits
 
@@ -77,7 +82,7 @@ missing target so the caller can supply it and rerun.
 - Cite every finding by exact file, line or section, pass code, severity,
   category and concrete failure scenario.
 - Withhold approval authority: reviewers advise and gate technical readiness;
-  the Commander rules on disputes and RFC acceptance.
+  the commander rules on disputes and RFC acceptance.
 
 ## Output
 
@@ -104,4 +109,4 @@ EVIDENCE: <passes run, files read and checks verified>
 - Emit `fail` when any `BLOCKING` finding remains open or Gate 0 fails.
 - Emit `needs-author` when input is missing, open `ADVISORY`/`QUESTION`
   dispositions remain with zero blockers, or a two-round `BLOCKING` deadlock
-  escalates to the Commander.
+  or 4-round limit escalates to the commander.

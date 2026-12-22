@@ -8,7 +8,7 @@ rfcs:
   - "rfcs/0000-rfc-process.md"
   - "rfcs/0008-repository-build-release.md#Traceability"
   - "rfcs/0005-agent-harness.md#RFC summary"
-decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D40ff-008", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D2432-002", "D8326-003", "D8326-004", "D8326-005", "D8326-010", "D8326-013", "D8326-014"]
+decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D40ff-008", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D2432-002", "D8326-003", "D8326-004", "D8326-005", "D8326-010", "D8326-013", "D8326-014", "D8326-016"]
 principles: ["P12", "P17", "P19", "P20"]
 read-first:
   - "rfcs/0000-rfc-process.md"
@@ -36,8 +36,8 @@ invariants:
     rule: "Keep exact EARS wording in requirement rows and write all other new RFC prose in plain, positive phrasing (D7141-125)."
     check: review
   - id: RFC-7
-    rule: "Limit design review of any RFC to at most two rounds before acceptance or escalation (D7141-086)."
-    check: unenforced
+    rule: "Run mandatory CI-checked rfc-reviewer convergence loop on numbered RFC PRs until zero open blockers and zero unaddressed feedback, escalating two-round deadlocks or a 4-round limit via needs-author (D8326-016, D7141-086, REQ-HRN-180)."
+    check: REQ-HRN-180
   - id: RFC-8
     rule: "Tag each requirement [example] or [property], and add [environment] beside that tag when its subject runs outside the test process (RFC-0000, Proof tags)."
     check: review
@@ -86,8 +86,10 @@ in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`) and using
   surrounding prose in plain, positive language (`D7141-125`), pairing every
   failure condition with its owner, action and retest (`D40ff-008`,
   `REQ-GOV-020`).
-- `RFC-7` (`unenforced`): Complete design review in at most two rounds before
-  acceptance or escalation.
+- `RFC-7` (`REQ-HRN-180`): Run the mandatory CI-checked `rfc-reviewer`
+  convergence loop on every numbered RFC PR until zero open blockers and zero
+  unaddressed feedback remain, escalating two-round deadlocks or a 4-round
+  limit via `needs-author` (`D8326-016`, `D7141-086`).
 - `RFC-8` (`review`): Tag each requirement `[example]` or `[property]`,
   adding `[environment]` beside that tag when its subject runs outside the
   test process (`D65ce-039`,

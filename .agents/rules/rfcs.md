@@ -46,8 +46,10 @@ in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`) and using
   surrounding prose in plain, positive language (`D7141-125`), pairing every
   failure condition with its owner, action and retest (`D40ff-008`,
   `REQ-GOV-020`).
-- `RFC-7` (`unenforced`): Complete design review in at most two rounds before
-  acceptance or escalation.
+- `RFC-7` (`REQ-HRN-180`): Run the mandatory CI-checked `rfc-reviewer`
+  convergence loop on every numbered RFC PR until zero open blockers and zero
+  unaddressed feedback remain, escalating two-round deadlocks or a 4-round
+  limit via `needs-author` (`D8326-016`, `D7141-086`).
 - `RFC-8` (`review`): Tag each requirement `[example]` or `[property]`,
   adding `[environment]` beside that tag when its subject runs outside the
   test process (`D65ce-039`,

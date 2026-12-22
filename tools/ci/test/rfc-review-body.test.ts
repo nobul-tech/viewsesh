@@ -195,6 +195,30 @@ test('REQ-HRN-181 rfcReviewBlocks reports malformed, incomplete and foreign bloc
   }
 });
 
+test('REQ-HRN-181 rfcReviewBlocks preserves non-zero BLOCKING_OPEN and FEEDBACK_UNADDRESSED when duplicate zero lines follow', () => {
+  const rfcReviewBlocks = getRfcReviewBlocks();
+  const rejected: string[] = [];
+  const blocks = rfcReviewBlocks(
+    body(
+      '## RFC review',
+      '',
+      'VERDICT: pass',
+      'TARGET: rfcs/0038-tdd-and-verification.md',
+      'ROUNDS: 2',
+      'PASSES: 5/5 (PSA, RIT, TPF, OSL, QEA)',
+      'BLOCKING_OPEN: 2',
+      'BLOCKING_OPEN: 0',
+      'FEEDBACK_UNADDRESSED: 3',
+      'FEEDBACK_UNADDRESSED: 0',
+    ),
+    rejected,
+  );
+  assert.deepEqual(rejected, []);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0]?.blockingOpen, 2);
+  assert.equal(blocks[0]?.feedbackUnaddressed, 3);
+});
+
 test('REQ-HRN-181 PULL_REQUEST_TEMPLATE.md includes the ## RFC review section prompt', () => {
   const templatePath = path.join(REPO_ROOT, '.github', 'PULL_REQUEST_TEMPLATE.md');
   const content = fs.readFileSync(templatePath, 'utf8');

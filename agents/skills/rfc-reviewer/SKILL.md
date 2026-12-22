@@ -22,7 +22,8 @@ unchanged; prose and lint belong to `doc-reviewer`, rule compliance belongs to
 
 1. Confirm the target RFC path (`rfcs/NNNN-*.md`), commit range or PR diff.
    When target input is missing, emit `VERDICT: needs-author` naming the
-   missing target and stop.
+   missing target and stop. If the diff also alters the reviewer prompt, skill
+   or profile, pin execution to the base commit's reviewer files.
 2. Check whether the diff is **purely mechanical** (typos, broken links,
    formatting or `Versions:` rollover to `-history.md` with zero changes to
    requirements, design, alternatives, security, test plan or unresolved
@@ -83,18 +84,20 @@ sections using the exact same charters and record
    (zero silent ignores, zero forced capitulation):
    - `addressed`: RFC updated (cite section, line or commit) and re-verified.
    - `declined`: technical rationale recorded (valid for `ADVISORY`; requires
-     reviewer agreement or Commander escalation for `BLOCKING`).
+     reviewer agreement or commander escalation for `BLOCKING`).
    - `deferred`: recorded in `## Unresolved questions` with owner, target
      version and suggested resolution (valid for `QUESTION` and `ADVISORY`;
-     requires Commander ruling for `BLOCKING`).
+     requires commander ruling for `BLOCKING`).
 2. On round 2+, preserve prior commits so round deltas stay auditable.
    Re-dispatch only the passes with open findings or changed RFC sections,
    verifying that each fix landed cleanly without introducing new blockers.
-3. **Deadlock breaker:** When the same `BLOCKING` dispute survives two
-   consecutive revision rounds without agreement, stop looping, record both
-   positions and a suggested resolution in `## Unresolved questions` and emit
-   `VERDICT: needs-author` for a Commander ruling (reviewers advise; the
-   Commander decides).
+3. **Deadlock and round-limit breaker:** Stop the loop if one `BLOCKING`
+   disagreement persists through two back-to-back revision rounds (such as
+   Round 2 and Round 3) or total review rounds hit 4. Emit
+   `VERDICT: needs-author` with both viewpoints and a recommended option inside
+   the review report (leaving repository files untouched) so the author or
+   session commander can log them under `## Unresolved questions` for a
+   commander ruling (reviewers advise; the commander decides).
 
 ## Required output shape
 

@@ -12,6 +12,10 @@ supplement in `docs/engineering/rfcs/` or any governed Markdown file
 [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions, design
 principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
 
+v1.7 (2026-12-22, mission M8326-038-rfc-reviewer-cleanroom-design): adds
+mandatory independent `rfc-reviewer.md` multi-pass review and `## RFC review`
+PR-body recording to pre-PR verification (`D8326-016`, `REQ-GOV-021` to `024`,
+`REQ-HRN-180`).
 v1.6 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules): aligns with
 `RFC-0000` v1.4 (`REQ-GOV-016` to `020`), six-kind supplements adding
 `test-plan` (`TC-<NNNN>-<NN>`), mandatory three-line headers, `## Supplements`,

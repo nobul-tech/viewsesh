@@ -4,6 +4,10 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0015)
 
+Archived `Versions:` entries (`v1.0` to `v1.8`) from
+[RFC-0015](../../../rfcs/0015-agentic-development.md) (`D8326-004`). The
+latest three version entries stay in RFC-0015.
+
 ## Versions
 
 - v1.8 (2026-12-19, mission 6105-4-former-amendments) points to RFC-0000

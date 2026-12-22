@@ -104,12 +104,12 @@ v1.63 (2026-12-22, M8326-038) adds D8326-016 and D8326-017 (P12, P18). See
 
 - **P12 RFC-lite and test-driven.** Commander accepts RFCs or delegates
   compliant acceptance to session commander; mandatory CI-checked
-  `rfc-reviewer` loops to convergence (2-round deadlock escalation). Freeze Accepted
-  IDs (`[environment]`-only addition retains ID). ID -> failing test -> code;
-  split test authoring, code, review across harnesses. Cover hook instructions,
-  data, behavior, OS differences. Confine scanner exceptions to approved edits,
-  preserving test order/review. Pair failures with actions. Target versions on
-  planned work; deadlines for gates/security only. Use
+  `rfc-reviewer` loops to convergence (2-round deadlock escalation). Freeze
+  Accepted IDs (`[environment]`-only addition retains ID). ID -> failing test
+  -> code; split test authoring, code, review across harnesses. Cover hook
+  instructions, data, behavior, OS differences. Confine scanner exceptions to
+  approved edits, preserving test order/review. Pair failures with actions.
+  Target versions on planned work; deadlines for gates/security only. Use
   [rfc-writer.md](../agents/prompts/rfc-writer.md) and
   [compliance-verifier.md](../agents/prompts/compliance-verifier.md) on governed
   changes. Move bulky non-normative RFC supplements, `## Test plan` tables and
@@ -259,8 +259,9 @@ v1.63 (2026-12-22, M8326-038) adds D8326-016 and D8326-017 (P12, P18). See
   recovery). `/merge` runs `merge.yml` (`attest squash-body` + App token) so
   web/mobile merges trigger CI. Agent commits: `info@nobul.tech`; agent PR
   squashes: `jose@nobul.tech` or PR author via App; people sign off with own
-  address. Record dependencies + full session ID in PR metadata/attestation. Use
-  commander's authenticated tools pending agent token (D7141-016, D7141-017,
+  address. Record dependencies + full session ID in PR metadata/attestation.
+  Hold competing rfc-reviewer Draft PRs for commander review. Use commander's
+  authenticated tools pending agent token (D7141-016, D7141-017,
   D7141-031, D7141-033, D7141-065, D7141-084, D7141-087, D7141-103, D7141-104,
   D40ff-002, D40ff-003, D40ff-004, D40ff-009, D717a-012, D65ce-019, D65ce-020,
   D65ce-021, D65ce-022, D65ce-023, D65ce-038, D65ce-050, D2882-039, D2882-044,

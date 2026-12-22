@@ -592,12 +592,14 @@ export function rfcReviewBlocks(body: string, rejected: string[] = []): RfcRevie
     }
     const blockingMatch = RFC_BLOCKING_OPEN_RE.exec(line);
     if (blockingMatch !== null) {
-      block.blockingOpen = Number.parseInt(blockingMatch[1] ?? '0', 10);
+      const parsed = Number.parseInt(blockingMatch[1] ?? '0', 10);
+      block.blockingOpen = block.blockingOpen === undefined ? parsed : Math.max(block.blockingOpen, parsed);
       continue;
     }
     const feedbackMatch = RFC_FEEDBACK_UNADDRESSED_RE.exec(line);
     if (feedbackMatch !== null) {
-      block.feedbackUnaddressed = Number.parseInt(feedbackMatch[1] ?? '0', 10);
+      const parsed = Number.parseInt(feedbackMatch[1] ?? '0', 10);
+      block.feedbackUnaddressed = block.feedbackUnaddressed === undefined ? parsed : Math.max(block.feedbackUnaddressed, parsed);
       continue;
     }
     const executionMatch = RFC_EXECUTION_RE.exec(line);

@@ -31,6 +31,7 @@ const RELEASE_ROLES: ReadonlySet<string> = new Set(['release', 'release-tool', '
 const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.agents/', '.codex/'];
 const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.md', 'docs/design-principles.md']);
 const RFC_REVIEW_TRIGGER_RE = /^rfcs\/\d{4}-.+\.md$/;
+const PASSING_RFC_PASSES_RE = /^5\/5\b/;
 const MECHANICAL_WAIVER_RE = /^mechanical-waiver\s*\(([^)]*)\)\s*$/i;
 
 export type { ComplianceVerdict, DocVerdict, RfcReviewBlock, RfcReviewVerdict };
@@ -146,7 +147,13 @@ export function isRfcReviewTriggerPath(relPath: string): boolean {
 }
 
 function isValidPassingRfcBlock(block: RfcReviewBlock): boolean {
-  return block.verdict === 'pass' && block.blockingOpen === 0 && block.feedbackUnaddressed === 0;
+  return (
+    block.verdict === 'pass' &&
+    block.rounds >= 1 &&
+    PASSING_RFC_PASSES_RE.test(block.passes.trim()) &&
+    block.blockingOpen === 0 &&
+    block.feedbackUnaddressed === 0
+  );
 }
 
 function isValidMechanicalWaiver(block: RfcReviewBlock): boolean {
@@ -168,6 +175,7 @@ export function checkPrRfcReview(input: PrDocReviewInput): PrRfcReviewResult {
   const findings: PrRfcReviewFinding[] = [];
   const nonPassing = verdicts.filter((v) => v.verdict === 'fail' || v.verdict === 'needs-author');
   const nonZeroCounts = verdicts.filter((v) => v.blockingOpen > 0 || v.feedbackUnaddressed > 0);
+  const invalidPasses = verdicts.filter((v) => v.verdict === 'pass' && !isValidPassingRfcBlock(v));
   const invalidWaivers = verdicts.filter((v) => v.verdict === 'waived' && !isValidMechanicalWaiver(v));
   if (nonPassing.length > 0) {
     findings.push({
@@ -182,6 +190,13 @@ export function checkPrRfcReview(input: PrDocReviewInput): PrRfcReviewResult {
       reason: `PR touches numbered RFC(s) (${triggerFiles.join(', ')}) with non-zero open counts in ## RFC review (BLOCKING_OPEN or FEEDBACK_UNADDRESSED > 0)`,
       action:
         'Resolve all open blocking findings and unaddressed feedback, re-run agents/prompts/rfc-reviewer.md independently until convergence, and record BLOCKING_OPEN: 0 and FEEDBACK_UNADDRESSED: 0 under ## RFC review.',
+    });
+  } else if (invalidPasses.length > 0) {
+    findings.push({
+      triggerFiles,
+      reason: `PR touches numbered RFC(s) (${triggerFiles.join(', ')}) with an incomplete passing block in ## RFC review (VERDICT: pass requires ROUNDS >= 1 and PASSES starting with 5/5)`,
+      action:
+        'Run all five review passes of agents/prompts/rfc-reviewer.md independently for at least one round until convergence and record VERDICT: pass with ROUNDS: >= 1, PASSES: 5/5 (...), BLOCKING_OPEN: 0 and FEEDBACK_UNADDRESSED: 0 under ## RFC review.',
     });
   } else if (invalidWaivers.length > 0) {
     findings.push({

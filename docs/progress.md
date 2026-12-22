@@ -12,7 +12,8 @@ agent-facing engineering artifacts and independent reconciliation (`315e94bf`),
 followed by `RFC-0036` v2, progress rotation, SDLC context hardening, Proposed
 `RFC-0038` (`40d1fcf7`), `D8326-015` hook rulings (`227a8af4`), `M8326-017`
 RFC-0000 governance (`a7056f20`), `M8326-019` lean heavyweight RFCs
-(`8aa546e9`) and `M8326-020` corpus-wide lean-RFC refactoring.
+(`8aa546e9`), `M8326-020` corpus-wide lean-RFC refactoring and `M8326-038`
+clean-room `rfc-reviewer` design.
 
 - **Done:**
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
@@ -237,11 +238,18 @@ RFC-0000 governance (`a7056f20`), `M8326-019` lean heavyweight RFCs
     (55,537 to 59,784 chars) and lowered `rfc-summary.md` to 34,979
     characters (35,011 bytes).
   - Mission `M8326-038-rfc-reviewer-cleanroom-design` designed and implemented
-    the clean-room multi-pass `rfc-reviewer` orchestrator (`PSA`, `RIT`, `TPF`,
-    `OSL`, `QEA` isolated subagent fan-out, taxonomy, convergence/deadlock
-    mechanics, `REQ-GOV-021` to `024`, `REQ-HRN-179` to `181`, `REQ-PRC-133`,
-    `D8326-016` and `D8326-017`) with 4-harness sync, CI-checked `## RFC review`
-    gate and behavioral fan-out trial, opened as a Draft PR.
+    the clean-room multi-pass
+    [`rfc-reviewer`](../agents/prompts/rfc-reviewer.md) orchestrator and
+    [skill](../agents/skills/rfc-reviewer/SKILL.md) (`PSA`, `RIT`, `TPF`, `OSL`,
+    `QEA` isolated subagent fan-out, taxonomy, convergence and deadlock
+    mechanics; [8326-38](research/8326-38-rfc-reviewer-cleanroom.md)), amending
+    [RFC-0000](../rfcs/0000-rfc-process.md) (`REQ-GOV-021` to `024`),
+    [RFC-0005](../rfcs/0005-agent-harness.md) (`REQ-HRN-179` to `181`),
+    [RFC-0015](../rfcs/0015-agentic-development.md) (`REQ-PRC-133`),
+    [decisions.md](decisions.md) (`D8326-016`, `D8326-017`) and
+    [design-principles.md](design-principles.md) (v1.63) with 4-harness sync,
+    CI-checked `## RFC review` gate and behavioral fan-out trial, opened as a
+    Draft PR.
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:

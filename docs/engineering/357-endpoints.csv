@@ -609,3 +609,6 @@ REQ-SEC-474,rfcs/0012-search.md,REQ-SEC-474,0e75f277,2026-12-21,RFC-0012 v1.21 i
 D8326-014,docs/decisions.md,D8326-014,ab9c34c4,2026-12-21,commander,"8326 RFI 8326-15 (lean-RFC rollout choices #2 to #8, rfcs.md paths expansion, 0000-rfc-process-diagrams.md)."
 REQ-HRN-261,rfcs/0005-agent-harness.md,REQ-HRN-261,227a8af4,2026-12-10,RFC-0005 v1.7 to v1.27,Superseded by REQ-HRN-293 in RFC-0005 v1.28 under D8326-014.
 REQ-HRN-293,rfcs/0005-agent-harness.md,REQ-HRN-293,227a8af4,2026-12-22,RFC-0005 v1.28 implementing D8326-014 and D40ff-008,"Supersedes REQ-HRN-261; expands agents/rules/rfcs.md paths to rfcs/** and docs/engineering/rfcs/**."
+D8326-016,docs/decisions.md,D8326-016,b4abdb79,2026-12-22,commander,"8326 commander prompts 2026-12-22T06:35:18Z and 06:39:14Z (mandatory CI-checked rfc-reviewer convergence gate; mission wording review after)."
+REQ-PRC-012,rfcs/0015-agentic-development.md,REQ-PRC-012,e7935921,2026-12-10,RFC-0015 v1.0 to v1.10,Superseded by REQ-PRC-133 in RFC-0015 v1.11 under D8326-016.
+REQ-PRC-133,rfcs/0015-agentic-development.md,REQ-PRC-133,b4abdb79,2026-12-22,RFC-0015 v1.11 implementing D8326-016 and D40ff-008,"Supersedes REQ-PRC-012; requires mandatory CI-checked rfc-reviewer convergence loop with two-round deadlock escalation."

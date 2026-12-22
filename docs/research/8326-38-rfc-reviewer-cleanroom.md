@@ -31,9 +31,9 @@ consolidates their reports:
 
 | Pass | Code | Viewpoint | Primary industry and viewsesh basis | Core attack surface |
 | --- | --- | --- | --- | --- |
-| 1 | `PSA` | Problem, Scope & Alternatives Skeptic | `S1`, `S2`, `S10`, `S11`, `S12`, `S13`, `S14`, `P3`, `P5`, `P17` | Quantified pain metrics, plausible Non-Goals, viable Alternatives with honest drawbacks, overlap with existing RFCs |
+| 1 | `PSA` | Problem, Scope & Alternatives Skeptic | `S1`, `S2`, `S10`, `S11`, `S12`, `S13`, `S14`, `S15`, `P3`, `P5`, `P17` | Quantified pain metrics, plausible Non-Goals, viable Alternatives with honest drawbacks, overlap with existing RFCs |
 | 2 | `RIT` | Requirements, Implementability & Testability Engineer | `S18`, `S20`, `RFC-0000`, `RFC-0038`, `P8`, `P12`, `D40ff-008` | Two-engineer divergence, unambiguous state/schema/exit/failure contracts, real non-stand-in verification and negative controls |
-| 3 | `TPF` | Threat, Privacy & Forensic Integrity Adversary | `S5`, `S10`, `S18`, `P2`, `P4`, `P6`, `P7`, `P9`, `P10`, `P11`, `docs/methodology.md` | Hostile transcript rendering, source immutability, byte-for-byte custody, PII/log hygiene, offline-only boundary, erasure vs. audit trail |
+| 3 | `TPF` | Threat, Privacy & Forensic Integrity Adversary | `S5`, `S10`, `S18`, `P2`, `P4`, `P6`, `P7`, `P9`, `P10`, `P11`, [docs/methodology.md](../methodology.md) | Hostile transcript rendering, source immutability, byte-for-byte custody, PII/log hygiene, offline-only boundary, erasure vs. audit trail |
 | 4 | `OSL` | Operations, Scale, Cross-Platform & Lifecycle Realist | `S3`, `S4`, `S5`, `S6`, `S18`, `P4`, `P13`, `P22`, `P24` | Bounded queues/memory/context caps, idempotency and crash recovery, macOS/Windows/Linux and 4-harness parity, supply-chain pins, migration/rollback |
 | 5 | `QEA` | Quantitative, Evidence & External-Fact Auditor | `S1`, `S3`, `S7` to `S9`, `S11`, `P8`, `P15`, `RFC-0021` | Recomputed arithmetic, zero LLM-invented numbers, dated vendor limits and pricing drift, measured data vs. estimates |
 
@@ -52,10 +52,10 @@ consolidates their reports:
 
 ## 3. Findings taxonomy and anti-bikeshed discipline
 
-Grounded directly in IESG `DISCUSS` Criteria versus Non-Criteria (`S18`),
-RFC 7282 rough consensus (`S19`) and `S1`/`S2` thread resolution, every
-consolidated finding carries an ID (`F-<NN>`), contributing pass code(s),
-severity and category:
+Grounded directly in IETF process guidance (`S17`), IESG `DISCUSS` Criteria
+versus Non-Criteria (`S18`), RFC 7282 rough consensus (`S19`) and `S1`/`S2`
+thread resolution, every consolidated finding carries an ID (`F-<NN>`),
+contributing pass code(s), severity and category:
 
 | Severity | Gate effect | Categories |
 | --- | --- | --- |
@@ -112,56 +112,72 @@ malformed blocks with line numbers and `D40ff-008` recovery actions
 ## Sources
 
 - S1: Ayhan Sipahi, [How to Write an Effective RFC: A Guide for Engineers][s1],
-  `sph.sh`, published `2025-09-08`, cited via verified synthesis in `M8326-021`
-  lines 103–192 and 272–386 (read `2026-12-22`, real browser: headless Google
-  Chrome via pinned `playwright@1.65.1`).
+  `sph.sh`, published `2025-09-08`, read `2026-12-22` (real browser: headless
+  Google Chrome via pinned `playwright@1.65.1`).
 - S2: Ayhan Sipahi,
   [How to Write a Technical RFC: Section-by-Section Guide][s2], `sph.sh`,
-  published `2025-09-08`, cited via verified synthesis (`2026-12-22`).
+  published `2025-09-08`, read `2026-12-22` (real browser: headless Google
+  Chrome via pinned `playwright@1.65.1`).
 - S3: Ayhan Sipahi, [From RFC to Production][s3], `sph.sh`, published
-  `2025-09-08`, cited via verified synthesis (`2026-12-22`).
+  `2025-09-08`, read `2026-12-22` (real browser: headless Google Chrome via
+  pinned `playwright@1.65.1`).
 - S4: Ayhan Sipahi, [Documentation as Infrastructure][s4], `sph.sh`, published
-  `2025-09-04`, cited via verified synthesis (`2026-12-22`).
+  `2025-09-04`, read `2026-12-22` (real browser: headless Google Chrome via
+  pinned `playwright@1.65.1`).
 - S5: Ayhan Sipahi, [Building a Scalable User Notification System][s5],
-  `sph.sh`, published `2025-09-08`, cited via verified synthesis (`2026-12-22`).
+  `sph.sh`, published `2025-09-08`, read `2026-12-22` (real browser: headless
+  Google Chrome via pinned `playwright@1.65.1`).
 - S6: Ayhan Sipahi, [Debugging Notification Delivery Failures at Scale][s6],
-  `sph.sh`, published `2025-09-08`, cited via verified synthesis (`2026-12-22`).
+  `sph.sh`, published `2025-09-08`, read `2026-12-22` (real browser: headless
+  Google Chrome via pinned `playwright@1.65.1`).
 - S7: Amazon Web Services, [Using dead-letter queues in Amazon SQS][s7], AWS
-  Documentation, cited via verified synthesis (`2026-12-22`).
+  Documentation, no date shown, read `2026-12-22` (real browser: headless
+  Google Chrome via pinned `playwright@1.65.1`).
 - S8: Amazon Web Services, [Amazon SQS pricing][s8], AWS, updated `2026-12-16`,
-  cited via verified synthesis (`2026-12-22`).
+  read `2026-12-22` (real browser: headless Google Chrome via pinned
+  `playwright@1.65.1`).
 - S9: Amazon Web Services, [Amazon SES pricing][s9], AWS, updated `2026-12-16`,
-  cited via verified synthesis (`2026-12-22`).
+  read `2026-12-22` (real browser: headless Google Chrome via pinned
+  `playwright@1.65.1`).
 - S10: Malte Ubl, [Design Docs at Google][s10], Industrial Empathy, published
-  `2020-07-06`, cited via verified synthesis (`2026-12-22`).
+  `2020-07-06`, read `2026-12-22` (real browser: headless Google Chrome via
+  pinned `playwright@1.65.1`).
 - S11: Jess Frazelle and Bryan Cantrill, [RFD 1 Requests for Discussion][s11],
-  Oxide Computer Company, updated `2026-12-21`, cited via verified synthesis
-  (`2026-12-22`).
+  Oxide Computer Company, updated `2026-12-21`, read `2026-12-22` (real
+  browser: headless Google Chrome via pinned `playwright@1.65.1`).
 - S12: The Rust Project, [Rust RFCs (`README.md`)][s12], GitHub
-  `rust-lang/rfcs`, commit `21abb49e2d1942abb598e0d0182a8683e1098193`, cited
-  via verified synthesis (`2026-12-22`).
+  `rust-lang/rfcs`, commit `21abb49e2d1942abb598e0d0182a8683e1098193`, read
+  `2026-12-22` (real browser: headless Google Chrome via pinned
+  `playwright@1.65.1`).
 - S13: Atlassian, [DACI: A Decision-Making Framework][s13], Atlassian Team
-  Playbook, cited via verified synthesis (`2026-12-22`).
+  Playbook, no date shown, read `2026-12-22` (real browser: headless Google
+  Chrome via pinned `playwright@1.65.1`).
 - S14: Michael Nygard, [Documenting Architecture Decisions][s14], Cognitect,
-  published `2011-11-15`, cited via verified synthesis (`2026-12-22`).
+  published `2011-11-15`, read `2026-12-22` (real browser: headless Google
+  Chrome via pinned `playwright@1.65.1`).
 - S15: GitHub `adr` organization, [Home - Architectural Decision Records][s15],
-  `adr.github.io`, cited via verified synthesis (`2026-12-22`).
+  `adr.github.io`, no date shown, read `2026-12-22` (real browser: headless
+  Google Chrome via pinned `playwright@1.65.1`).
 - S16: Joel Parker Henderson and contributors,
   [Architecture decision record][s16], GitHub
   `architecture-decision-record/architecture-decision-record`, commit
-  `0df435f000456d3919d121975f24f4341bc6d1fd`, cited via verified synthesis
-  (`2026-12-22`).
+  `0df435f000456d3919d121975f24f4341bc6d1fd`, read `2026-12-22` (real browser:
+  headless Google Chrome via pinned `playwright@1.65.1`).
 - S17: Internet Engineering Task Force (Brian Carpenter and Greg Wood),
   [Informal guide to IETF process documents][s17], IETF, revision `2026-08-04`,
-  cited via verified synthesis (`2026-12-22`).
+  read `2026-12-22` (real browser: headless Google Chrome via pinned
+  `playwright@1.65.1`).
 - S18: Jon Peterson and Internet Engineering Steering Group,
   [DISCUSS Criteria in IESG Review][s18], IETF Datatracker, published
-  `2014-05-07`, cited via verified synthesis (`2026-12-22`).
+  `2014-05-07`, read `2026-12-22` (real browser: headless Google Chrome via
+  pinned `playwright@1.65.1`).
 - S19: Pete Resnick, [RFC 7282: On Consensus and Humming in the IETF][s19],
-  IETF, published `2014-06`, cited via verified synthesis (`2026-12-22`).
+  IETF, published `2014-06`, read `2026-12-22` (real browser: headless Google
+  Chrome via pinned `playwright@1.65.1`).
 - S20: Scott O. Bradner,
   [RFC 2026: The Internet Standards Process -- Revision 3][s20], IETF (`BCP 9`),
-  published `1996-10`, cited via verified synthesis (`2026-12-22`).
+  published `1996-10`, read `2026-12-22` (real browser: headless Google Chrome
+  via pinned `playwright@1.65.1`).
 - S21: `rfcs/0000-rfc-process.md`, `rfcs/0005-agent-harness.md`,
   `rfcs/0015-agentic-development.md` and `rfcs/0038-tdd-and-verification.md` at
   `e7935921`.

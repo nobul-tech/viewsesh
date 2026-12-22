@@ -125,8 +125,6 @@ Paths: `rfcs/**`, `docs/engineering/rfcs/**`
   with one trailing archive pointer (REQ-GOV-016, D8326-004).
 - `RFC-6` (`review`): Keep exact EARS wording in requirement rows and write all
   other new RFC prose in plain, positive phrasing (D7141-125).
-- `RFC-7` (`unenforced`): Limit design review of any RFC to at most two rounds
-  before acceptance or escalation (D7141-086).
 - `RFC-8` (`review`): Tag each requirement [example] or [property], and add
   [environment] beside that tag when its subject runs outside the test process
   (RFC-0000, Proof tags).
