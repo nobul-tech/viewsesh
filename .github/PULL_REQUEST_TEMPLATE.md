@@ -61,6 +61,17 @@ agents/prompts/compliance-verifier.md run: VERDICT: pass alone on its line,
 with its TARGET: and AUTHORITIES: lines and no blank line inside, recorded
 before the PR opens (D40ff-010). Or "N/A". -->
 
+## RFC review
+
+<!-- Conditional for non-bot PRs touching any rfcs/NNNN-*.md specification
+(RFC-0000 REQ-GOV-020, RFC-0005 REQ-HRN-180, D8326-016): record the full
+passing block from an independent agents/prompts/rfc-reviewer.md run
+(VERDICT: pass, TARGET:, ROUND:, OBJECTIONS: 0, CORRECTIONS: 0 and
+UNRESOLVED-FEEDBACK: 0 on consecutive lines, zero non-passing blocks). For
+purely mechanical edits to an existing RFC (zero Status or requirement-row
+changes), record "EXEMPT: mechanical — <reason>". Omit or write "N/A" when
+no rfcs/NNNN-*.md file changes. -->
+
 ## AI assistance
 
 <!-- The tool and how much of the change it wrote. Or "None". An outside

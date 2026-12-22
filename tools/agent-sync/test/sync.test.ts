@@ -1560,7 +1560,7 @@ test('REQ-HRN-258 REQ-HRN-260 compacts docs/engineering/rfc-summary.md to <= 360
   const rfc2Start = sum.indexOf('## RFC-0002:');
   const sec0 = sum.slice(rfc0Start, rfc1Start);
   const sec1 = sum.slice(rfc1Start, rfc2Start);
-  assert.ok(sec0.includes('REQ-GOV-001 to 015'), 'RFC-0000 preserves joined requirement ranges');
+  assert.ok(sec0.includes('REQ-GOV-001 to 020'), 'RFC-0000 preserves joined requirement ranges');
   assert.ok(sec0.includes('0005'), 'RFC-0000 preserves RFC cross-links');
   assert.ok(sec0.includes('Write testable requirements before code'), 'RFC-0000 preserves lead summary');
   assert.ok(sec1.includes('REQ-CLI-001') && sec1.includes('REQ-UI-001'), 'RFC-0001 preserves requirement ranges');

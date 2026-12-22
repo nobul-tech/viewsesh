@@ -137,14 +137,7 @@ test('REQ-HRN-180 REQ-GOV-020 rfcReviewBlocks parses pass, fail and needs-author
 
 test('REQ-HRN-180 REQ-GOV-020 rfcReviewBlocks ignores blocks outside exact ## RFC review and inside HTML comments', () => {
   const rfcReviewBlocks = exported<RfcReviewBlocksFn>(prBody, 'rfcReviewBlocks');
-  const validLines = [
-    'VERDICT: pass',
-    'TARGET: rfcs/0005-agent-harness.md',
-    'ROUND: 1',
-    'OBJECTIONS: 0',
-    'CORRECTIONS: 0',
-    'UNRESOLVED-FEEDBACK: 0',
-  ];
+  const validLines = ['VERDICT: pass', 'TARGET: rfcs/0005-agent-harness.md', 'ROUND: 1', 'OBJECTIONS: 0', 'CORRECTIONS: 0', 'UNRESOLVED-FEEDBACK: 0'];
 
   const ignoredCases: readonly { name: string; text: string }[] = [
     { name: 'under ## Summary', text: body('## Summary', ...validLines) },

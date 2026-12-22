@@ -1,6 +1,6 @@
 // Harness artifact generator and checker: REQ-HRN-005, 006, 015, 027, 041,
-// 043, 046..052, 058, 059, 066, 069, 250..254, 258..261, 265, 268..272, 276,
-// 280, 281, 283, 284, 289 (RFC-0005). Plain Node 26 built-ins only.
+// 043, 046..052, 058, 059, 066, 069, 179, 250..254, 258..261, 265, 268..272,
+// 276, 280, 281, 283, 284, 289 (RFC-0005). Plain Node 26 built-ins only.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -146,6 +146,19 @@ const SUBAGENTS: readonly SubagentSpec[] = [
     claudeCursorReq: 'REQ-HRN-281',
   },
 ];
+
+const RFC_REVIEWER_PROMPT = 'agents/prompts/rfc-reviewer.md';
+const RFC_REVIEWER_PROFILE = 'agents/profiles/rfc-reviewer.md';
+const RFC_REVIEWER_SKILL = 'agents/skills/rfc-reviewer/SKILL.md';
+const RFC_REVIEWER_SOURCES: readonly string[] = [RFC_REVIEWER_PROMPT, RFC_REVIEWER_PROFILE, RFC_REVIEWER_SKILL];
+const RFC_REVIEWER_SPEC: SubagentSpec = {
+  name: 'rfc-reviewer',
+  sourcePrompt: RFC_REVIEWER_PROMPT,
+  tools: ['read_file', 'run_command', 'send_message'],
+  readonly: true,
+  claudeCursorReq: 'REQ-HRN-179',
+  profilePath: RFC_REVIEWER_PROFILE,
+};
 
 function absPath(root: string, relPosix: string): string {
   return path.join(root, ...relPosix.split('/'));
@@ -522,7 +535,7 @@ function renderReviewer(spec: SubagentSpec, prompt: string, readProfile: (source
 }
 
 export function renderCodexReviewer(name: string, read: (source: string) => string) {
-  const spec = SUBAGENTS.find((entry) => entry.name === name);
+  const spec = [...SUBAGENTS, RFC_REVIEWER_SPEC].find((entry) => entry.name === name);
   if (!spec) throw new Error('Unknown Codex reviewer. Check the role name.');
   const prompt = read(spec.sourcePrompt);
   const rendered = renderReviewer(spec, prompt, read, []);
@@ -1466,7 +1479,14 @@ function checkGitattributes(root: string, expected: Map<string, Buffer>, errors:
   }
 }
 
-function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map<string, Buffer>; reviewerSubagents: Set<string> } {
+function rfc0005DefinesReqHrn179(root: string): boolean {
+  const full = absPath(root, 'rfcs/0005-agent-harness.md');
+  if (!fs.existsSync(full)) return false;
+  const stripped = stripFrontmatterAndCodeBlocks(fs.readFileSync(full, 'utf8'));
+  return /^\|\s*REQ-HRN-179\s*\|/m.test(stripped);
+}
+
+function buildExpectedArtifacts(root: string, errors: string[], checkMode = false): { expected: Map<string, Buffer>; reviewerSubagents: Set<string> } {
   const expected = new Map<string, Buffer>();
   const reviewerSubagents = new Set<string>();
   const fullMode = fs.existsSync(absPath(root, 'agents/hard-rules.json'));
@@ -1668,9 +1688,23 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   // 7. Context profiles (REQ-HRN-250..254)
   validateAndGenerateProfiles(root, fullMode, parsedRules, indexedRfcs, expected, errors);
 
-  // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281, 283, REQ-HCD-010)
+  // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 179, 271, 281, 283, REQ-HCD-010)
+  const presentRfcReviewerSources = RFC_REVIEWER_SOURCES.filter((rel) => fs.existsSync(absPath(root, rel)));
+  const rfcReviewerEnrolled = presentRfcReviewerSources.length > 0 || ((fullMode || checkMode) && rfc0005DefinesReqHrn179(root));
+  let rfcReviewerSourcesComplete = false;
+  if (rfcReviewerEnrolled) {
+    const missingRfcReviewer = RFC_REVIEWER_SOURCES.filter((rel) => !fs.existsSync(absPath(root, rel)));
+    if (missingRfcReviewer.length > 0) {
+      for (const rel of missingRfcReviewer) {
+        errors.push(`REQ-HRN-179 ${rel}: canonical rfc-reviewer source is missing. Restore ${rel} before running npm run agents:sync.`);
+      }
+    } else {
+      rfcReviewerSourcesComplete = true;
+    }
+  }
+  const activeSubagents = rfcReviewerSourcesComplete ? [...SUBAGENTS, RFC_REVIEWER_SPEC] : SUBAGENTS;
   const codex = codexBindings(root, errors);
-  for (const spec of SUBAGENTS) {
+  for (const spec of activeSubagents) {
     const promptFull = absPath(root, spec.sourcePrompt);
     if (!fs.existsSync(promptFull)) {
       if (!missingRequiredPrompts.has(spec.sourcePrompt)) {
@@ -1695,6 +1729,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
       reviewerSubagents.add(`.cursor/agents/${spec.name}.md`);
     }
 
+    const agyReq = spec.name === 'rfc-reviewer' ? 'REQ-HRN-179, REQ-HRN-271' : 'REQ-HRN-271';
     const agyAgent =
       '---\n' +
       `name: ${spec.name}\n` +
@@ -1702,7 +1737,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
       'model: inherit\n' +
       `tools: [${spec.tools.join(', ')}]\n` +
       '---\n\n' +
-      `${generatedComment(spec.sourcePrompt, 'REQ-HRN-271')}\n\n` +
+      `${generatedComment(spec.sourcePrompt, agyReq)}\n\n` +
       body;
     expected.set(`.agents/agents/${spec.name}.md`, Buffer.from(agyAgent, 'utf8'));
 
@@ -1961,7 +1996,7 @@ function checkAgyRuleByteCap(root: string, expected: Map<string, Buffer>, errors
 /** Synchronizes or checks generated harness artifacts for the repository at `root`. */
 export function runSync(root: string, options: SyncOptions): SyncResult {
   const sourceErrors: string[] = [];
-  const { expected, reviewerSubagents } = buildExpectedArtifacts(root, sourceErrors);
+  const { expected, reviewerSubagents } = buildExpectedArtifacts(root, sourceErrors, options.check);
   const emptyStats: AlwaysLoadedStats = {
     claude: { total: 0, files: [] },
     cursor: { total: 0, files: [] },

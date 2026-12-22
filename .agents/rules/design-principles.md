@@ -16,9 +16,9 @@ Trace changes (`P19@257a7795`) via
 [Replacements](docs/engineering/357-replacements.csv) and
 [Selectors](docs/engineering/357-endpoints.csv).
 
-v1.62 (2026-12-21, M8326-016) adds D8326-013 to 015 (P12, P17, P22, P23) and
-tightens prose telegraphically. See
-[version history](docs/design-principles-history.md) through v1.61.
+v1.63 (2026-12-22, M8326-021) adds D8326-016 and 017 (P12, P18) for CI-checked
+`rfc-reviewer` convergence loops and Draft-PR decision menus. See
+[version history](docs/design-principles-history.md) through v1.62.
 
 ## Product
 
@@ -112,13 +112,16 @@ tightens prose telegraphically. See
 ## Engineering
 
 - **P12 RFC-lite and test-driven.** Commander accepts RFCs or delegates
-  compliant acceptance to session commander; 2-round review cap. Freeze Accepted
+  compliant acceptance to session commander; CI-checked `rfc-reviewer` loops
+  until zero Objections/Corrections with all Suggestions/Critiques disposed and
+  deadlock escalation (`P19` over 2-round cap). Freeze Accepted
   IDs (`[environment]`-only addition retains ID). ID -> failing test -> code;
   split test authoring, code, review across harnesses. Cover hook instructions,
   data, behavior, OS differences. Confine scanner exceptions to approved edits,
   preserving test order/review. Pair failures with actions. Target versions on
   planned work; deadlines for gates/security only. Use
-  [rfc-writer.md](agents/prompts/rfc-writer.md) and
+  [rfc-writer.md](agents/prompts/rfc-writer.md),
+  [rfc-reviewer.md](agents/prompts/rfc-reviewer.md) and
   [compliance-verifier.md](agents/prompts/compliance-verifier.md) on governed
   changes. Move bulky non-normative RFC supplements, `## Test plan` tables and
   `0000-rfc-process-diagrams.md` (`FIG-0000-01`/`02`) to
@@ -134,7 +137,7 @@ tightens prose telegraphically. See
   D40ff-010, D717a-005, D717a-006, D717a-008, D717a-009, D717a-010, D717a-011,
   D65ce-048, D65ce-055, D65ce-063, D65ce-064, D2882-021, D2882-034, D2882-035,
   D2882-040, D2882-041, D2882-042, Df9cf-002, Df9cf-027, Df9cf-058, D0ea4-001,
-  D8326-004, D8326-010, D8326-012, D8326-014,
+  D8326-004, D8326-010, D8326-012, D8326-014, D8326-016,
   [RFC-0000](rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** MIT; free OSS tools preferred.
   Evaluate/approve tools (explicit open-advisory exceptions). Exact pins and
@@ -257,7 +260,8 @@ tightens prose telegraphically. See
   D7141-049, D7141-079, D7141-081, D717a-003, D65ce-060, D65ce-061, D65ce-062,
   Df9cf-004, Df9cf-041, D8326-004, D8326-007, D8326-013).
 - **P18 Agents merge, review and attest.** Coordinate overlaps; record verdicts
-  in PR body pre-open. Require independent qualification + native execution
+  in PR body pre-open (incl. CI-checked `## RFC review`; pause in Draft PR with
+  decisions menu when directed). Require independent qualification + native execution
   evidence for harness/hook/workflow changes. Verify dependencies separately.
   Run `npm run pr:preflight` with title on create (RFC-0016 plans hook; edits
   may omit unchanged title). Back claims to commander with evidence.
@@ -272,7 +276,7 @@ tightens prose telegraphically. See
   D7141-031, D7141-033, D7141-065, D7141-084, D7141-087, D7141-103, D7141-104,
   D40ff-002, D40ff-003, D40ff-004, D40ff-009, D717a-012, D65ce-019, D65ce-020,
   D65ce-021, D65ce-022, D65ce-023, D65ce-038, D65ce-050, D2882-039, D2882-044,
-  Df9cf-019, Df9cf-029, Df9cf-046, D0ea4-001,
+  Df9cf-019, Df9cf-029, Df9cf-046, D0ea4-001, D8326-016, D8326-017,
   [RFC-0007](rfcs/0007-agent-attestation.md)).
 - **P19 Apply the latest governing instruction.** Accepted recommendations are
   decisions; honor proposals, exceptions, corrections (separate adoption from

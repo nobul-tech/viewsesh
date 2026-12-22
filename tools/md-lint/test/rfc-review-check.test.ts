@@ -110,13 +110,9 @@ const VALID_RFC_PASS_BLOCK = [
   'EVIDENCE: rfcs/0000-rfc-process.md, docs/decisions.md',
 ].join('\n');
 
-const VALID_COMPLIANCE_BLOCK = [
-  '## Compliance review',
-  '',
-  'VERDICT: pass',
-  'TARGET: rfcs/0099-demo.md',
-  'AUTHORITIES: RFC-0000, RFC-0005, D8326-016',
-].join('\n');
+const VALID_COMPLIANCE_BLOCK = ['## Compliance review', '', 'VERDICT: pass', 'TARGET: rfcs/0099-demo.md', 'AUTHORITIES: RFC-0000, RFC-0005, D8326-016'].join(
+  '\n',
+);
 
 /** Reads an expected function export from `mod`, failing by assertion if missing. */
 function exported<T>(mod: object, name: string): T {
@@ -502,11 +498,7 @@ test('REQ-GOV-020 REQ-HRN-180 CLI supports --rfc-only, rejects conflicting mode 
   assert.ok(enrolledMissingRfc.stderr.includes(rfcPath), enrolledMissingRfc.stderr);
 
   const enrolledAllThree = runReviewCli(enrolledDir, ['--body-file', path.join(enrolledDir, 'all-three.md'), '--files', rfcPath]);
-  assert.equal(
-    enrolledAllThree.status,
-    0,
-    `default mode in enrolled repo passes with all three reviews: ${enrolledAllThree.stdout}${enrolledAllThree.stderr}`,
-  );
+  assert.equal(enrolledAllThree.status, 0, `default mode in enrolled repo passes with all three reviews: ${enrolledAllThree.stdout}${enrolledAllThree.stderr}`);
 
   // Default mode (mode: 'all') leaves non-enrolled minimal temp dirs (no agents/prompts/rfc-reviewer.md) unaffected
   const unenrolledDir = makeTempTree(t, {

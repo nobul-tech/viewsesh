@@ -7,10 +7,10 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 67 |
+| Requirement with passing test | 68 |
 | Requirement still untested | 12 |
 | Review alone | 10 |
-| Unenforced | 2 |
+| Unenforced | 1 |
 
 ## Hard rules
 
@@ -110,5 +110,5 @@
 | `rfcs` | `RFC-4` | `REQ-HRN-259` | passing | Maintain the title line, Status line, and Summary first paragraph required to generate docs/engineering/rfc-summary.md. |
 | `rfcs` | `RFC-5` | `review` | review | Name the mission and changes in every new RFC version entry while keeping earlier version entries unchanged. |
 | `rfcs` | `RFC-6` | `review` | review | Keep exact EARS wording in requirement rows and write all other new RFC prose in plain, positive phrasing (D7141-125). |
-| `rfcs` | `RFC-7` | `unenforced` | unenforced | Limit design review of any RFC to at most two rounds before acceptance or escalation (D7141-086). |
+| `rfcs` | `RFC-7` | `REQ-GOV-020` | passing | Run independent rfc-reviewer passes until zero Objections, zero Corrections and zero unresolved feedback remain, recording the CI-checked RFC review block in the pull request body (D8326-016). |
 | `rfcs` | `RFC-8` | `review` | review | Tag each requirement [example] or [property], and add [environment] beside that tag when its subject runs outside the test process (RFC-0000, Proof tags). |
