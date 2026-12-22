@@ -1,14 +1,16 @@
-# RFC-0023 version history
+# RFC-0023 Version history: Codex harness
 
-- Status: Archived version log for
-  [RFC-0023](../../../rfcs/0023-harness-codex.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission M6c72-004-rfc0023-codex (version archive per `D8326-004`)
+- Supplement to: [RFC-0023](../../../rfcs/0023-harness-codex.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0023)
 
-Earlier revision entries (`v1.0` through `v1.6`) moved out of RFC-0023 so the
+Earlier revision entries (`v1.0` through `v1.7`) moved out of RFC-0023 so the
 RFC header retains the latest three versions.
 
-## Archived versions
+## Versions
+
+- v1.7 (2026-12-16, mission 2882-111-pr-title-contract) identifies
+  the shared title contract for future Codex hook trials (D2882-044).
 
 - v1.6 (2026-12-16, mission 2882-101-windows-and-delivery) aligns the
   delegation guidance with D2882-033. Requirement IDs stay unchanged.

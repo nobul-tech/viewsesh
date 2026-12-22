@@ -1,9 +1,8 @@
-# RFC-0017 reference
+# RFC-0017 Reference: Harness and hook engineering standards
 
-- Status: Informative reference tables and walkthroughs for
-  [RFC-0017](../../../rfcs/0017-harness-engineering.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mae92-021-d8326-004-0017 (`D8326-004`)
+- Supplement to: [RFC-0017](../../../rfcs/0017-harness-engineering.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0017)
 
 Explanatory tables, field matrices and lifecycle walkthroughs supporting
 RFC-0017 (`REF-0017-01` through `REF-0017-12`).

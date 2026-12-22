@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.12 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  session-export test cases and `3a14a95d` evidence (`TC-0009-01`,
+  `TC-0009-02`) to `-test-plan.md`, archives `v1.0` to `v1.9` in `-history.md`
+  and adds `## Supplements` (`D8326-004`, `D8326-010`). All 43 requirement rows
+  stay unchanged.
 - v1.11 (2026-12-21, mission Mb3e6-003-consolidate-rfc0006-0009-0010), by pull
   request (D7141-056); no requirement ID or obligation changed: reconciles v0.1
   release gates (`#380`, `#247`, `#249`, `#250`) against v0.2 design choices
@@ -24,102 +29,8 @@ Versions:
   "Motivation" with a link to `docs/decisions.md` (REQ-HRN-014), names
   RFC-0004 beside REQ-SEC-166 in "Unresolved questions", and reflows a
   ragged line break in "Security and privacy".
-- v1.9 (2026-12-10, mission 7141-83-accept), by pull request (D7141-056);
-  no requirement changed. The E2E row for a large export samples and
-  reports main-process lag, and holds it to RFC-0001 REQ-STO-002 only in
-  the performance run on the reference machine (RFC-0001 v1.18, session
-  commander ruling 745c-2, D7141-149). "Relation to other RFCs" and
-  "Message content" cite RFC-0001's new REQ-UI-119, the code block's edge
-  marker split from REQ-UI-097.
-- v1.8 (2026-12-09, mission 7141-76-oidc-docs), by pull request
-  (D7141-056): new REQ-SEC-265 supersedes REQ-SEC-257 (D7141-041). Since
-  RFC-0002 split its permissions requirement, REQ-SEC-061 covers macOS
-  and Linux and REQ-SEC-094 Windows' inherited ACL, so an export on
-  Windows keeps the ACL it inherits from the destination, as the library
-  does (D7141-135; the session commander's ruling on RFI 2cd1-77-1,
-  review after). The rest of REQ-SEC-257 is unchanged, its test row
-  proves REQ-SEC-265, and "Custody" and "Security and privacy" cite
-  REQ-SEC-265. RFC-0002's `export` entry row cites it too. Doc review
-  a464-6: the threat paragraph of "Security and privacy" cites
-  REQ-SEC-265 in place of 257; "Relation to other RFCs" names RFC-0002
-  v1.14 for REQ-SEC-094; "Flow" says the export folder is owner-only on
-  macOS and Linux and keeps its inherited ACL on Windows, and the
-  owner-only question names macOS and Linux.
-- v1.7 (2026-12-09, mission 7141-72-docs-followups), by pull request
-  (D7141-056), no requirement ID or obligation changed: the build-hash
-  placeholders in "Markdown file" and "JSON data file" are 64 hex, as
-  RFC-0008's "Build identity" has them (SHA-256 object names); the
-  REQ-EXP-200 to 202 test row runs RFC-0011 REQ-UI-236's automated
-  accessibility check; each citation of a requirement that RFC-0001 v1.12
-  or RFC-0002 v1.11 split now names the parts it means: in Motivation,
-  REQ-EXP-205, 206, 214, 216, 219, 222, REQ-SEC-250, 255, 257, 258, 262
-  and 263, "Relation to other RFCs", "Transcript order", "Message content"
-  and "Alternatives".
-- v1.6 (2026-12-09, mission 7141-59-accepted-fixes), by pull request
-  (D7141-056), no requirement changed: the v1.5 line names session
-  commander 7141, and the linkify-it question points to the test-only
-  dependency question above it.
-- v1.5 (2026-12-09, session commander 7141): the linkify-it question joins
-  "Unresolved questions" (RFI 7141-51-5); accepted (D7141-099).
-- v1.4 (2026-12-09, mission 7141-51-accept-fixes): requirement fixes from
-  acceptance review 7141-50 (RFI 7141-50-4). `viewsesh export` exits in
-  RFC-0001 REQ-CLI-004's order, so a busy writer lock gives 4, not 1
-  (REQ-EXP-222); only Markdown and HTML session files label the anchor
-  (REQ-EXP-226); "Transcript order" breaks every tie, cycles included,
-  and puts a transcript with several parents under one that holds its
-  spawning record; `--version` is `--shown-version`, clear of
-  `viewsesh --version` (REQ-EXP-221); REQ-EXP-220 is an EARS sentence
-  over the same library rows and custody head; a zipped folder that
-  cannot be removed is reported (REQ-SEC-258). Design: lists and task
-  items keep their numbers and boxes as escaped text; a heading level
-  past 6 becomes 6; how the writer detects linkable text; one session's
-  folder moves from the questions to "Layout" (D7141-068); the CLI's Node
-  floor is cited, not copied (RFI 7141-49-2); the closed language list
-  cites D7141-091. Design reviews 6868-1 and 6868-3. Doc review 6868-5
-  made wording fixes to the list and heading rows of "Message content",
-  the zip writer's Node floor and a CLI test row.
-- v1.3 (2026-12-09, mission 7141-50-accept-review): wording fixes from
-  acceptance review 806b-2, no requirement changed. The Summary and
-  "Security and privacy" claim inert Markdown only in the viewers the
-  tests cover (P8); the EXP range is 200 to 299; the references to
-  RFC-0001, RFC-0002 and RFC-0004 name the first version of each that
-  holds what this RFC uses (v1.8, v1.7 and v1.6), and `viewsesh export`
-  takes REQ-CLI-001's `--wait` and `--migrate`; zip bytes match only for
-  the same zlib build and runtime, since each sidecar holds its `runtime`.
-  Doc review 806b-8 made the wording fixes: the Summary says the CLI
-  matches the app in session, data and index files (REQ-EXP-220), and the
-  stored-entries alternative no longer promises identical zips.
-- v1.2 (2026-12-09, mission 7141-48-cross-sync): agrees with RFC-0001
-  v1.8 and RFC-0002 v1.9, which closes three open questions:
-  - RFC-0001 and RFC-0002 changes: RFC-0002 has the set anchor and
-    `export-batch`, and RFC-0001 lets the CLI write HTML and Markdown,
-    grants `--out`, and keeps the sidecar in `data/`.
-  - the renderer gate: "message renderer" is now RFC-0001's "content
-    renderer", and the "Message content" table is checked against its
-    allow-list: inline HTML becomes a code span, as the renderer shows it.
-    REQ-SEC-254 follows RFC-0001, which never decodes character
-    references.
-  - the language list: the closed list is the methodology's (v0.1 has no
-    syntax highlighter).
-  - also: `--session` takes RFC-0002's selector, and a reparse's effect on
-    selectors and stems is stated (REQ-EXP-208, 221); exit codes follow
-    RFC-0001 REQ-CLI-004 (REQ-EXP-222); RFC-0004 v1.6 maps this RFC's
-    threats.
-- v1.1 (2026-12-09): message content in Markdown and HTML exports is
-  formatted by the app's renderer (D7141-072); Markdown carries it as
-  neutralized Markdown inside a block quote. Design review 19b3-2 fixes:
-  - round 1: padded code spans, front matter of computed values only, the
-    set's chain in each custody sidecar, tzdata and ICU recorded, secret
-    counts over the exported records, verify's index and completeness
-    checks, `--version` in the CLI.
-  - round 2: the Markdown writer's element table, a closed list of fence
-    languages, linkify-it coverage, markers after every decoding step, the
-    hidden-size count for formatted content, tabs in quoted fences, and
-    acceptance gated on RFC-0001's renderer.
-  - round 3: markers for character references that CommonMark maps to
-    U+FFFD, a renderer version that covers the top-level-domain and
-    language lists, and the renderer gate's owner.
-- v1.0 (2026-12-09): first version, for v0.1.
+- Older versions (v1.0 to v1.9): see
+  [version history](../docs/engineering/rfcs/0009-session-exports-history.md#versions).
 
 ## Summary
 
@@ -720,57 +631,11 @@ attacks `verify` (REQ-SEC-263).
 
 ## Test plan
 
-| Layer | Proves |
-| ------- | -------- |
-| E2E: the menu item is disabled with nothing selected; pointer and keyboard multi-selection show the count; every dialog control works by keyboard; the automated accessibility check of RFC-0011 REQ-UI-236 passes in light and dark themes | REQ-EXP-200 to 202 |
-| E2E and CLI over a synthetic library of three sessions: one session gives one folder and three give one zip holding one folder; a pre-existing folder name, zip name or `.partial` name gives `-2`; with names up to `-99` taken the export fails and writes nothing | REQ-EXP-203, 204 |
-| Property over generated sessions with subagents, several versions, unparsed lines, children spawned outside the shown version, siblings spawned by one record, transcripts with several parent links and cycles of parent links: a transcript with two parent links, only the later of which in identity order holds its spawning record, sits under that one; a session whose main transcript is absent has its subagents as roots; each transcript's shown version is exported whole, in source order and in "Transcript order"; stems and numbering follow the ordering rule | REQ-EXP-205, 208 |
-| `viewsesh verify` with no library over a golden export of three sessions: each data file verifies as RFC-0002's golden export does; each sidecar's file hashes match and its chain runs from the set anchor to its entry; the index matches the data files; the `export-batch` entry in the library names the zip's hash | REQ-EXP-206, 207, 209, 210, 223, 226 |
-| A scan of the library after an export: only custody entries were added, and no table holds rendered output | REQ-EXP-211 |
-| Golden Markdown files per adapter fixture: front matter, one H1, one H2 per transcript, one H3 per record; quoted content with its hidden-size marker; full records when the option is on and for records with no content; provenance lists with class marks, inversion, mismatch and observation markers on tampered and damaged fixtures; the closing fields, anchor label, own seq and statement | REQ-EXP-212 to 215, 218, 226 |
-| RFC-0001's HTML export tests (Playwright Chromium outside Electron) run over whole-session exports, the static footer and the content renderer's output included | REQ-EXP-215, 216 |
-| Property: generated record bytes (invalid UTF-8, lone surrogates, every REQ-UI-026 code point) decode from the data file to the same bytes, and Python's `json` module, standard library only (D7141-058), reads every data file | REQ-EXP-217, REQ-SEC-255 |
-| String-table test and the RFC-0001 `RenderValue` lint over the export writers | REQ-EXP-219 |
-| The same export from the app (E2E, with the session view in raw form) and from the CLI under Node and in packaged `--cli` mode, with an injected clock and build identity, on three OSes: every session, data and index file is byte-identical, and the custody entries differ only in `runtime` and the hashes that follow from it; a non-UTC zone gives the same bytes under one tzdata and ICU | REQ-EXP-216, 220 |
-| CLI tests on three OSes: usage, unknown and ambiguous selectors and version keys, a repeated selector and a missing `--out` exit 2 and write nothing; each selector form selects its session, a session content root from before a reparse included, which then exports under its current root and stem; `--shown-version` exports the named version; success prints the JSON lines; an unopenable library exits 3, a library that needs `--migrate` 5 and one that needs a newer viewsesh 6, a writer lock held by another process at the start, and one held from before the commit until the wait expires, each 4; an export that fails because the log's head moved (REQ-SEC-259) and an injected failure after the export starts each 1 | REQ-EXP-208, 221, 222 |
-| Verify over tampered exports: one byte changed in a Markdown file gives its offset; a changed data file, a changed index value, a removed session with its index row, a sidecar whose chain skips an entry, and an unknown method, renderer version or tzdata are each reported | REQ-EXP-223, 224 |
-| E2E: progress events per session and record; cancel mid-export leaves nothing; main-process lag sampled during a 100,000-record export and reported, held to RFC-0001 REQ-STO-002 only in the performance run on the reference machine (D7141-149) | REQ-EXP-225, REQ-SEC-258 |
-| Property over generated sessions whose native IDs, titles, field values and source paths hold `/`, `\`, `..`, `:`, reserved Windows names, NUL and non-ASCII text: every name matches the pattern and no two differ only in case | REQ-SEC-250 |
-| Python's `zipfile` (standard library) as oracle over generated exports: `testzip()` returns None, every entry is a regular file under the export folder with mode 0600, extraction into an empty folder creates nothing outside it; Zip64 with injected thresholds | REQ-SEC-251, 260 |
-| Hostile Markdown fixtures in content and in every other transcript value: backtick runs of every length to 1,000, values that begin or end with backticks or spaces, empty and all-space values, fence lines of backticks and tildes, `#` and setext headings, `---`, `<script>`, `<img src>`, links, images, autolinks, bare URLs, reference definitions, HTML comments, entities, pipes in tables, emphasis characters, `>`, LF, leading tabs in code, bare domains, e-mail and IP addresses, and fences tagged `mermaid`, `geojson`, `topojson`, `stl`, `math`, `plantuml`, `dot` and `kroki`: the whole file, front matter included, parsed as plain CommonMark, as GFM and by markdown-it with linkify-it in its fuzzy modes, holds no HTML, link or image node, no heading above level 3 from content and no fence tagged with a language off the list; every value outside the quotes is code text equal to its source; code lines keep their indentation | REQ-SEC-252, 253, 264 |
-| Property: Markdown files from generated bytes, and from content holding every REQ-UI-026 code point and decimal and hex character references to each of them, to U+0000, to a surrogate and to 0x110000 (`&#x110000;`), in text, code spans and fences, are valid UTF-8, hold no REQ-UI-026 code point, show every reference as written, which no viewer the tests cover decodes, and show every marker; for each record, the bytes the renderer read plus the marker's count equal the record bytes | REQ-SEC-254, REQ-EXP-213 |
-| Playwright on `index.html`: no script element, the CSP asserted, every link resolves to a session file in the folder | REQ-SEC-256 |
-| On three OSes: a read-only destination fails cleanly; a file or link planted with the folder's name is never written through; on macOS and Linux every written file and folder has owner-only permissions, and on a FAT32 volume the export says so, records `not supported` and completes; on Windows every written file and folder carries exactly the ACL inherited from the destination | REQ-SEC-265 |
-| Fault injection at each step of Design, "Flow" (data write, zip write, commit, rename) and an undeletable `.partial` file: no final name and no custody entry on failure before the commit, the undeleted path reported and a log line written; after it, the `.partial` path reported for a failed rename and for a zipped folder that cannot be removed; an ingest that appends to the log mid-export makes it fail at the next session | REQ-SEC-258, 259 |
-| Export of a session with a 1 GiB line and of the 100,000-record profile: the export process stays under 512 MiB | REQ-SEC-260 |
-| Two sessions sharing a line with fake tokens, each exported alone: the dialog and the CLI's standard error count the tokens for each, with the pattern-list version and the custody-data notice, never a token; the export proceeds without input | REQ-SEC-261 |
-| IPC contract test: the export channel rejects path strings and file names and accepts only a dialog token | REQ-SEC-262 |
-| Verify over hostile export folders: names outside the stem grammar, deep nesting, huge strings, `__proto__` keys, index values with `..` and absolute paths, a data file replaced by a link, and a valid 100,000-record export with a 1 GiB record: limits hold, the valid export verifies, no prototype is polluted, no path outside the folder is opened | REQ-SEC-263 |
-
-### Implementation and evidence status
-
-Evidence separated per D2882-019 at revision `3a14a95d`:
-
-- **Specification and acceptance:** Accepted at v1.5 (D7141-099) and
-  consolidated at v1.11 with all active `REQ-EXP-200` to `226` and
-  `REQ-SEC-250` to `265` IDs intact (`REQ-SEC-257` superseded by
-  `REQ-SEC-265`).
-- **Implementation and named tests:** PRs `#113` and `#120` added initial core
-  and CLI export code and examples exercised by
-  `packages/core/test/export.test.ts`,
-  `packages/cli/test/cli-commands.test.ts`,
-  `packages/cli/test/cli-logging.test.ts`,
-  `packages/core/test/logging-events.test.ts` and
-  `packages/core/test/render-perf.test.ts`.
-- **Execution, proof and open gaps:** All five RFC-0009 features (`F-EXP-200`,
-  `F-EXP-203`, `F-EXP-212`, `F-EXP-220`, `F-SEC-250`) remain `failing` in
-  `docs/features.json`. Remaining proof and operational verification are
-  tracked under `#380` (independent export/Markdown verification, cross-runtime
-  byte-identical app/CLI/packaged proof, property tests, destination/permission
-  checks and peak memory), `#247` (bounded selected-session reads), `#249`
-  (CLI log output), `#250` (diagnostics), `#262` (shared content renderer) and
-  `#204`/`#205` (desktop selection, export dialog, keyboard/accessibility,
-  progress/cancel and cross-OS E2E).
+Verification cases for `RFC-0009` live in
+[TC-0009-01](../docs/engineering/rfcs/0009-session-exports-test-plan.md#tc-0009-01)
+and
+[TC-0009-02](../docs/engineering/rfcs/0009-session-exports-test-plan.md#tc-0009-02)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -819,3 +684,11 @@ Evidence separated per D2882-019 at revision `3a14a95d`:
   dependency; linkify-it joins the product only after its tool evaluation.
   In the tests it is a test-only dependency, evaluated under the question
   above, "The Markdown tests need CommonMark, GFM and linkify-it parsers".
+
+## Supplements
+
+- [Test plan](../docs/engineering/rfcs/0009-session-exports-test-plan.md)
+  (`TC-0009-01`, `TC-0009-02`): verification matrix and `3a14a95d` evidence
+  status.
+- [Version history](../docs/engineering/rfcs/0009-session-exports-history.md)
+  (`v1.0` to `v1.9`): archived `RFC-0009` changelog prior to `v1.10`.

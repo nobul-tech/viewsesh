@@ -6,9 +6,14 @@
 - Supersedes:
 - Superseded by:
 
-Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
-mission 7141-19):
+Versions:
 
+- v1.19 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  `line-hash.py` and the synthetic source trace (`EX-0002-01`, `EX-0002-02`)
+  plus the verification matrix (`TC-0002-01`) into `docs/engineering/rfcs/`,
+  archives `v1.1` to `v1.16` in `-history.md` and adds `## Supplements`
+  (`REQ-GOV-016` to `019`, `D8326-004`, `D8326-010`, `D8326-014`). All 198
+  requirement rows stay unchanged.
 - v1.18 (2026-12-21, by pull request (D7141-056), mission
   Mcdf7-003-consolidate-rfc0002-rfc0003 for M8326-002-product-architecture):
   consolidates acquisition, storage, dedup, provenance, and adapter-upgrade
@@ -25,11 +30,12 @@ mission 7141-19):
   `0.1.0` parses of `cursor-cli` and `antigravity` while preserving earlier
   parses and user-controlled reparse. "Locators" and "Unresolved questions"
   note #234 (`WITHOUT ROWID` locator position and shadowed-rowid columns).
-  "Storage" and "Unresolved questions" separate v0.1 append-only evidence (REQ-STO-016),
-  RFC-0013 30-day product-log pruning (D7141-129), and v0.2 content deletion
-  (#367, D7141-114, RFC-0012 REQ-SRC-228). "Local disks only" removes the
-  stale `(Proposed)` label on Accepted RFC-0013 (D7141-162). "Test plan"
-  credits #209 and retains #230, #231, #233, #234, #252, and #378 proof gaps.
+  "Storage" and "Unresolved questions" separate v0.1 append-only evidence
+  (REQ-STO-016), RFC-0013 30-day product-log pruning (D7141-129), and v0.2
+  content deletion (#367, D7141-114, RFC-0012 REQ-SRC-228). "Local disks
+  only" removes the stale `(Proposed)` label on Accepted RFC-0013
+  (D7141-162). "Test plan" credits #209 and retains #230, #231, #233, #234,
+  #252, and #378 proof gaps.
 - v1.17 (2026-12-10, by pull request 42 (D7141-056), mission
   8070-14-rfc12-pr for orchestrator 7141-75-spike-amendments): new
   REQ-STO-101, the `Store` module reads every write statement's results
@@ -41,215 +47,8 @@ mission 7141-19):
   "Storage", whose bullet is split into shorter sentences and links
   section 5.2 itself. Mission 8070-17-pr42-mac numbered this entry after
   v1.16 of mission 7141-83, which accepted this RFC (D7141-159).
-- v1.16 (2026-12-10, mission 7141-83-accept, writer 745c-7): the fixes of
-  conformance review 745c-2. F1: REQ-SEC-060 keeps the parse process and the row
-  budget, now cited as REQ-PRV-072 and 073; new REQ-SEC-095 (the watchdog kill),
-  096 (a search stops at its 2 s bound), 097 (a stopped search reports itself
-  incomplete) and 098 (a search writes nothing); REQ-PRV-076, 077, "Adapter
-  upgrades", "SQLite limits" and the watchdog and SQLite test rows cite them.
-  F2: REQ-STO-029 keeps the `Store` clause, and new REQ-STO-102 takes the
-  `SearchIndex` clause; REQ-STO-049, "Library files", "One writer" and the "Lint
-  and spy" row cite both (REQ-STO-101 stays reserved for pull request 42). W3:
-  "Custody chain" appends entries in `BEGIN IMMEDIATE` transactions, an export's
-  all in one (RFC-0009 REQ-SEC-259). W4: "Storage" names the three importers of
-  `node:sqlite`. W5: "Unresolved questions" adds 7141-1 question 8
-  (REQ-PRV-038). W6: the "Unit on three OSes" row checks modes on macOS and
-  Linux only. W7: REQ-PRV-013, 029, 031, REQ-STO-016, 023, REQ-SEC-061, 078 and
-  094 open with an EARS pattern. W8: REQ-SEC-055 cites REQ-PRV-074 for kind
-  `unparsed`. Citations follow the IDs that mission 7141-83-accept split in
-  other RFCs: RFC-0003 REQ-ING-021, 033 and REQ-SEC-109; RFC-0013 REQ-PTH-035 to
-  037 and REQ-LOG-040, 041. Ruling 745c-5 (M1; session commander ruling, review
-  after): REQ-SEC-096's 2 s bound counts the search's own steps and starts a
-  semantic leg's share when a model load ends (RFC-0012 REQ-SRC-084, 117).
-  Ruling 745c-6 (M2; session commander ruling, review after): new REQ-PRV-093
-  and 094, a row SQLite refuses under its limits becomes one `unparsed` record
-  with a null record hash and a `parse-limit` observation; REQ-SEC-055 and
-  REQ-PRV-015 except it, the `record` row form and "SQLite limits" cite the new
-  IDs, and the bombs row expects the null hash. Ruling 745c-7 (M3; session
-  commander ruling, review after): REQ-PRV-020 logs every verification; the
-  `verify` row covers every target, with the result, the target's kind and file
-  hashes, its content root and custody anchor, and `seq` and `prev_hash` null in
-  a `--log` file or on standard output; the hand-over and export verify row
-  checks them. Ruling 745c-8 (M4; session commander ruling, review after):
-  REQ-STO-021 and 036 cover any command given `--migrate`, and the integration
-  row adds the case. Ruling 745c-9 (M5; session commander ruling, review after):
-  REQ-PRV-001 excepts access times (methodology principle 2). "Unresolved
-  questions" adds which process opens a `verify` target's foreign SQLite (writer
-  745c-7's observation O2). RFI 745c-7-1 (session commander ruling, review
-  after): REQ-SEC-077 excepts REQ-PRV-094, since SQLite refuses the whole row
-  and the column may be unknown. Doc review 745c-11: REQ-PRV-001 links the
-  methodology; REQ-SEC-055 places its REQ-PRV-093 exception as REQ-SEC-077 does;
-  "Storage" names the importers first; this entry and the reparse bullet of
-  "Adapter upgrades" refilled.
-- v1.15 (2026-12-09, mission 7141-76-oidc-docs): the `export` entry's
-  `permissions` cites RFC-0009's REQ-SEC-265, which supersedes
-  REQ-SEC-257 and keeps the inherited ACL on Windows (REQ-SEC-094); no
-  requirement changed. Doc review a464-6: the row says a session export
-  on Windows, which sets no permissions, records null.
-- v1.14 (2026-12-09, mission 7141-74-files-logging-rfc): follows
-  [RFC-0013](0013-application-files-and-logging.md), "Changes other
-  documents need" (D7141-129, 133, 135): "Library files" names log files
-  `.jsonl` with RFC-0013's caps and 30-day retention, adds
-  `.trackerignore` and `work/CACHEDIR.TAG`, written after the rename that
-  completes a creation, and `index/CACHEDIR.TAG`, which RFC-0012's
-  `SearchIndex` module writes, and places SQLite's own temporary files in
-  each process's `work/<id>/` under RFC-0013's cache role; REQ-PRV-050's
-  no-library working copies move from the OS temporary directory to the
-  cache role; REQ-SEC-061 keeps 0700 and 0600 on macOS and Linux, new
-  REQ-SEC-094 holds the inherited ACL on Windows, and REQ-SEC-068 checks
-  macOS and Linux only; their test rows follow. "Local disks only" and
-  the network file system question stay as v1.13 (pull request 33) left
-  them. Doc review fef5-12: this entry places `index/CACHEDIR.TAG` with
-  its writer; "Library files" calls the library owner-only on macOS and
-  Linux, as REQ-SEC-061 now reads, and its SQLite bullet is split and
-  says the packaged `--cli` mode chooses its own `work/<id>/`.
-  Conformance review fef5-11: REQ-SEC-061's Windows clause becomes
-  REQ-SEC-094, so each holds one obligation; REQ-SEC-068's note on
-  Windows moves to "Library files"; REQ-PRV-050 and "Security and
-  privacy" no longer call the library owner-only on Windows; "One
-  writer" places `pending/` in RFC-0013's data role, as RFC-0001 does.
-  Doc review 2cd1-6: "The app" and "Security and privacy" refilled.
-  Conformance re-review 2cd1-4 (N1): REQ-STO-045 and 048 exempt
-  `viewsesh diagnostics` from exits 5 and 6 (RFC-0013 REQ-CLI-111), as
-  RFC-0001 REQ-CLI-016 and 017 do.
-- v1.13 (2026-12-09, mission 7141-75-spike-amendments): the results of
-  [spike 7141-65](../docs/research/7141-65-writer-lock.md) on the writer
-  lock, run on macOS, Ubuntu 24.04 and 26.04 and Windows Server 2025,
-  under Node and Electron's Node in every pairing: a held lock blocks
-  every other process, and another process took a killed holder's lock
-  within 7 ms on macOS and Linux and 40 ms on Windows. "The lock" and
-  "Only SQLite opens these files" give the measured behaviour, Windows
-  included; the test row of REQ-STO-020 to 022 no longer waits for a
-  spike, and its `fs` case expects the lock lost on macOS and Linux and
-  kept on Windows. "Local disks only" states that viewsesh refuses a
-  library on a network file system (D7141-132), with what Node reports
-  on each OS, and names RFC-0013's REQ-SEC-512 to 514 for the check, so
-  the lock and network questions leave "Unresolved questions". No
-  requirement is added or changed (session commander, review after).
-- v1.12 (2026-12-09, mission 2e00-15-amend-rfc2): follows
-  [RFC-0012](0012-search.md) (search), its "Changes other documents
-  need". Storage: `record.id` is `INTEGER PRIMARY KEY AUTOINCREMENT`,
-  never reused and rising with each commit; `record_fts` gains the `tool`
-  and `harness` columns, and its rowid is the record's `id`. "Library
-  files" names `index/search.db` and `index/search.lock`, derived and in
-  no root (D7141-116). REQ-STO-029 and 049 add RFC-0012's `SearchIndex`
-  module; REQ-STO-021 and 036 add `index --rebuild-keyword-index`. "One
-  writer" names the search and index processes as readers and adds two
-  writing jobs, the keyword-index merge and Rebuild Keyword Index.
-  "Unresolved questions" adds v0.2 content deletion. This RFC is
-  Proposed, so the changed requirements keep their IDs. REQ-PRV-061 is
-  unchanged; RFC-0012 REQ-SRC-105 meets it. The REQ-STO-019 test row
-  excepts `index/` until the index process first runs. Doc review 2e00-19
-  wrapped the two changed schema lines at 80 columns. Its author items:
-  "One writer" and the "Lint and spy" test row have only RFC-0012's
-  `SearchIndex` module open the search index's files, through SQLite.
-- v1.11 (2026-12-09, mission 7141-63-req-splits): one obligation per
-  requirement ID (minor finding m30). REQ-PRV-003 into 003, 047 and 048;
-  005 into 005 and 049; 006 into 006, 050 and 051; 008 into 008, 052 and
-  053; 011 into 011 and 054; 033 into 033 and 055; 012 into 012, 056 and
-  057; 031 into 031 and 058; 014 into 014, 059 and 060; 017 into 017 and
-  061; 019 into 019 and 062; 041 into 041, 063 and 064; 042 into 042, 065
-  and 066; 044 into 044 and 067; 046 into 046, 068 and 069; 039 into 039
-  and 070; 022 into 022 and 071; 040 into 040, 072 to 078 and 092; 023
-  into 023, 079 and 080; 035 into 035, 081 and 082; 024 into 024, 083 and
-  084; 025 into 025 and 085 to 087; 026 into 026 and 088; 036 into 036,
-  089 and 090; 037 into 037 and 091. REQ-STO-013 into 013, 030 and 031;
-  010 into 010 and 032; 014 into 014 and 033; 019 into 019 and 034; 020
-  into 020 and 035; 021 into 021 and 036; 022 into 022, 037 and 038; 023
-  into 023 and 039; 024 into 024, 040 and 041; 025 into 025 and 042; 026
-  into 026 and 043 to 045; 027 into 027 and 046 to 048; 029 into 029 and
-  049; 028 into 028 and 100. The session commander reserved REQ-STO-100
-  to 149 for RFC-0002 once 030 to 049 were used; REQ-PRV-092 and
-  REQ-STO-100 came last, out of text order. REQ-DED-001 into 001 and 010;
-  004 into 004 and 011; 005 into 005 and 012. REQ-SEC-050 into 050 and
-  069; 051 into 051 and 070; 052 into 052 and 071; 063 into 063 and 072 to
-  074; 064 into 064 and 075; 053 into 053 and 076; 055 into 055 and 077;
-  066 into 066 and 078 to 080; 057 into 057 and 081; 058 into 058, 082 and
-  083; 059 into 059 and 084 to 086; 065 into 065, 087 and 088; 067 into
-  067 and 089; 068 into 068 and 090 to 092; 062 into 062 and 093.
-  REQ-PRV-041 and 063 open with "While" (a state), not "When". Tags now
-  match their test rows: REQ-PRV-001, 016, 021, 023, 035, 039, 043,
-  REQ-STO-014, 020, 024, 028, REQ-SEC-050 and 062 are `[example]`,
-  REQ-SEC-057 and 066 `[property]`. The `process-exit` entry always has
-  `pending` and `exit_utc` (7141-50's RFI 8; doc review 806b-5). This
-  file's citations of split IDs, its own and RFC-0001's, follow the
-  splits; equivalence review 01ea-5 checked every split.
-- v1.10 (2026-12-09, session commander, from mission 7141-48's proposal
-  1): pending `process-exit` entries are saved under `pending/` in the
-  user-data directory, and the entry appended from one records its ID and
-  the exit's time; an opened hand-over's `location-change` entry is written
-  in the copy, never in the file, with the file's SHA-256; `handover`
-  prints the file's path and SHA-256 (REQ-PRV-036); RFC-0001 REQ-UI-062
-  answers how a hand-over opens as a library, so that question leaves
-  "Unresolved questions". Doc review 806b-5 made the wording fixes.
-- v1.9 (2026-12-09, mission 7141-44-rfc-sync): design review dcbb-1,
-  round 2 (no blocking, 6 major, 10 minor findings): a working directory
-  is cleaned only once its `owner.lock` exists, is 60 s old and is free;
-  verify of
-  the running library hashes a `VACUUM INTO` snapshot; a library is
-  created under the writer lock; one order for the duties of taking the
-  lock, and builds read every schema they can migrate; the
-  `verify --session` selector; exit 7 for an incomplete root; what a
-  reparse does not re-parse, cross-version observations, the job queue,
-  parse processes that outlive their store process, logs and checkpoints.
-  Round 3 passed; its five minor points are applied, and doc review dcbb-6
-  made the wording fixes.
-- v1.8 (2026-12-09, mission 7141-44-rfc-sync): independent design review
-  dcbb-1 (4 blocking, 13 major, 17 minor findings): each process keeps its
-  working copies in its own `work/` directory under an owner lock; only the
-  `Store` module opens the library's files, through SQLite (REQ-STO-029);
-  the main process never opens the library; content roots hold only the
-  newest parses' observations and each parse's limits; reparse budgets
-  (REQ-PRV-046), search and `list` on newest parses, `verify --session`;
-  exports take the lock only to commit, hand-overs before `VACUUM INTO`;
-  `--cli` mode is not single-instance; CLI exit codes 4 to 6; custody roots
-  in groups, so an export carries only its own groups' rows; credential
-  paths match as suffixes; library creation by rename.
-- v1.7 (2026-12-09, mission 7141-44-rfc-sync): decisions to D7141-078 and
-  what RFC-0001 v1.7, RFC-0004 v1.6, RFC-0008 v1.1 and RFC-0009 v1.1 need.
-  The line-hash recipe is standard-library Python (D7141-058), and a file
-  holding only a byte-order mark has 0 lines. The library's files are named
-  (gap G19 of audit 7141-34). One process writes at a time, under a lock;
-  the app runs as one instance; readers use WAL snapshots (G20). A newer
-  adapter version adds a parse beside the old records, only on the user's
-  request, logged as a reparse; `record_acquisition` names the run that
-  wrote it (G14). The schema version, migrations and newer libraries
-  (G15). An export set's anchor, the `export-batch` event and the `export`
-  event's added outputs (RFC-0009). The credential list holds the names
-  the agent deny rules hold (D7141-064). The split-usage method is named.
-- v1.6: round-2 minor findings m21 and m31 ([triage
-  plan](../docs/plans/completed/rfc-v1.6-minor-findings.md)): occurrences record
-  owner, mode, file and volume IDs and extended attributes; empty lines are
-  unparsed; a
-  parse limit does not mark a file damaged; a failed rebuild rolls back the
-  whole set. The v1 row forms gain keys only while this RFC is Proposed and are
-  frozen from acceptance on. Then m24, m35 and m28: one class for every row-form
-  key; a non-empty foreign folder is never taken as the library; permissions are
-  checked, never changed recursively; leftover working copies are deleted and
-  logged. Then m23, m25, m26, m32, m33, m34 and m36: long `record.meta` values
-  stored as hashes; a corpus count of `same-id` observations; more credential
-  names and how they match; what the secret report counts; a tampered-fixture
-  row; the dedup alternative restated; the custody `utc` format. Then what an
-  export's custody data names, in "Security and privacy"; the parse process
-  in packaged `--cli` mode is a `utilityProcess` (spike 7141-32).
-- v1.5 (round 5): foreign SQLite parsed in a child process the watchdog
-  can kill, and a watchdog stop marks the content incomplete; the SQLite
-  engine recorded per version; an unparsed native record keeps its
-  locator's bytes; the entry cap fails the whole ingest.
-- v1.4 (round 4): a row budget and a watchdog in place of a VM-step
-  budget; record-level limits keep the record unparsed and cover native
-  values; a published acquisition custody root; exports carry each
-  acquisition's full hash lists; page-level checks of rendered exports
-  move to RFC-0006.
-- v1.3 (round 3): a content root that depends only on bytes, adapters and
-  limits; acquisitions identified by their started entry and bound to the
-  chain by custody roots; key-by-key row forms with large integers as
-  decimal strings; file or source-set versions; preserved, undecoded
-  files; page-level export checks (moved out in v1.4).
-- v1.2 (round 2): content root split from the custody anchor, typed
-  canonical JSON, self-contained exports.
-- v1.1 (round 1): record identity by place, order-independent versions,
-  hostile-input bounds.
+- Older versions (v1.1 to v1.16): see
+  [version history](../docs/engineering/rfcs/0002-data-model-provenance-dedup-history.md#versions).
 
 ## Summary
 
@@ -538,34 +337,9 @@ All hashes are SHA-256, written as 64 lowercase hex characters.
   a BOM, has 0 lines. Lines are numbered from 1; `byte_offset` is the
   0-based offset of the line's first byte in the file as read (after a BOM,
   line 1 starts at 3).
-- **Line hash**: SHA-256 of the line's bytes without its line ending.
-  Recipe, in Python 3 with the standard library only (D7141-058), run as
-  `python3 -I line-hash.py <file> 42` (Windows: `py -3 -I`); REQ-PRV-029's
-  oracle uses the same code. It was checked on macOS on 2026-12-09 against
-  ten edge-case files (BOM, CRLF, lone CR, a final CR without LF, empty
-  lines, invalid UTF-8); REQ-PRV-029's test runs it on all three OSes.
-
-  ```python
-  import hashlib, sys
-
-  n = int(sys.argv[2])
-  with open(sys.argv[1], "rb") as f:
-      for i, line in enumerate(f, 1):  # binary lines end at LF only
-          if i == n:
-              break
-      else:
-          sys.exit("no line %d" % n)
-  if n == 1 and line.startswith(b"\xef\xbb\xbf"):
-      line = line[3:]
-      if not line:
-          sys.exit("no line 1")
-  if line.endswith(b"\n"):
-      line = line[:-1]
-      if line.endswith(b"\r"):
-          line = line[:-1]
-  print(hashlib.sha256(line).hexdigest())
-  ```
-
+- **Line hash**: SHA-256 of the line's bytes without its line ending. The
+  standard-library Python reference recipe (`line-hash.py`, D7141-058) lives in
+  [EX-0002-01](../docs/engineering/rfcs/0002-data-model-provenance-dedup-examples.md#ex-0002-01).
 - **File hash**: SHA-256 of the file's bytes as read. Blob keys hash the
   uncompressed bytes.
 - **Set hash**: SHA-256 of the canonical JSON of a source set's sorted
@@ -817,9 +591,10 @@ also names the adapter that claims Antigravity `.pb` files (REQ-DED-009).
 
 ### Storage
 
-Only the `Store` module, RFC-0012's `SearchIndex` module and the parse
-process's reader of foreign SQLite (REQ-SEC-060) import `node:sqlite`.
-`viewsesh.db` is one SQLite database in WAL mode behind the `Store` module:
+Only the `Store` module, [RFC-0012](0012-search.md)'s `SearchIndex` module and
+the parse process's reader of foreign SQLite (REQ-SEC-060) import
+`node:sqlite`. `viewsesh.db` is one SQLite database in WAL mode behind the
+`Store` module:
 
 ```text
 blob(sha256 PK, size, codec IN ('none','br'), data NULL)
@@ -1159,125 +934,9 @@ values shown on demand.
 
 ### End-to-end synthetic source trace
 
-A synthetic source moves through seven stages: acquisition (read-only walk,
-start/copy/end hashing, and occurrence recording), deterministic adapter
-mapping (bytes to records, locators, and observations), deduplication (line
-and file content addressing plus version relations), custody (append-only
-`custody_log` entry and grouped custody root), verification (offline rebuild
-and root recomputation), display (newest-parse view with provenance band),
-and export (self-contained bundle with custody sidecar). The eight cases
-below fix the stored effect, recovery path, custody/log/user-visible
-consequences, and evidence limits across that pipeline:
-
-1. **Duplicate copy (REQ-DED-001, 006, 010):**
-   - *Stored effect:* Adds zero lines, files, versions, or records; adds one
-     `acquisition`, its `occurrence` rows, and custody entries while keeping
-     first-acquisition attribution on existing records.
-   - *Recovery path:* Re-verify against stored hashes; content roots remain
-     unchanged.
-   - *Custody, log, and user-visible:* Custody log appends `ingest-started`
-     and `ingest-completed` with the new acquisition custody root; provenance
-     band lists every occurrence; UI and CLI report zero newly stored records.
-   - *Evidence limits:* Shows identical bytes at two observed paths and times;
-     attests nothing about origin prior to ingest (REQ-PRV-027).
-2. **Same-key different record (REQ-DED-003, 005, 012, REQ-STO-015, 018):**
-   - *Stored effect:* Both distinct byte sequences become distinct stored
-     files and versions, both records stay stored, a `same-id` observation
-     names both places and the shared natural key, and `version_relation`
-     records `divergent` at the first differing byte offset or locator.
-   - *Recovery path:* Re-derive relations and observations from stored bytes
-     during `verify` (REQ-PRV-035) and compare both versions side by side.
-   - *Custody, log, and user-visible:* The `same-id` observation enters the
-     session or library content root (REQ-PRV-075); the provenance band and
-     verification report display it as a factual observation.
-   - *Evidence limits:* Records byte divergence only, leaving cause and
-     admissibility to human reviewers (D7141-038).
-3. **Unreadable claimed data (REQ-DED-009, REQ-PRV-010, 014, 059, 060,
-   REQ-SEC-057, 081):**
-   - *Stored effect:* An OS-unreadable file records an `occurrence` with
-     outcome `unreadable` and the OS error, storing zero bytes while ingest
-     continues. A readable but undecodable claimed file (encrypted `.pb`,
-     `.jsonl.zst`) stores its raw bytes under identity `preserved:<file hash>`
-     with one `byte-range` record and a `preserved` observation. Corrupt lines
-     in a readable JSONL file become `unparsed` records that mark that parse
-     `damaged`, whereas parse-limit `unparsed` records leave `damaged` clear.
-   - *Recovery path:* Re-acquire once OS permissions allow, or reparse from
-     preserved bytes in a future release (such as v0.2 `.pb` decryption).
-   - *Custody, log, and user-visible:* Occurrence errors and `preserved` or
-     `parse-limit` observations appear in custody and manifest roots and in
-     UI/CLI summaries without halting unaffected files.
-   - *Evidence limits:* OS-unreadable files carry zero content hashes;
-     preserved files attest only to exact acquired bytes, leaving decoded
-     semantics unproved.
-4. **Unopened OS metadata (`.DS_Store`, `._*`; RFC-0003 REQ-ING-039, 040;
-   D65ce-036, D65ce-037):**
-   - *Stored effect:* Matched ahead of the credential list and all claim
-     rules; the file stays unopened, unhashed, and unstored even on credential
-     opt-in, producing one `occurrence` with outcome `skipped`, reason
-     `os-metadata`, and null file hash.
-   - *Recovery path:* Inspect OS metadata externally if needed; directories
-     named `._*` remain traversable.
-   - *Custody, log, and user-visible:* Enters the acquisition's `{"none":
-     true}` custody group and acquisition custody root; absent from content
-     roots, session views, and exports.
-   - *Evidence limits:* Records directory-entry presence only, with zero file
-     content or hash evidence.
-5. **Failed rebuild (REQ-PRV-007, 008, 052, 053, REQ-STO-013, 030, 031):**
-   - *Stored effect:* When rebuilt bytes hash differently from bytes as read,
-     ingest rolls back the file (and its entire SQLite source set when part of
-     a set), leaving zero partial rows committed.
-   - *Recovery path:* Diagnose the splitter, store, or storage fault and
-     re-ingest from the untouched source tree.
-   - *Custody, log, and user-visible:* The ingest outcome entry records the
-     failure (REQ-PRV-053), the product log records the diagnostic error, and
-     unaffected files or sets continue.
-   - *Evidence limits:* Prevents corruptly split bytes from entering
-     `viewsesh.db`, while leaving the failed source unstored until re-ingested.
-6. **Foreign SQLite isolation (REQ-PRV-002, 006, 050, 051, REQ-SEC-059, 060,
-   084 to 086, 095):**
-   - *Stored effect:* Source `.db`, `-wal`, `-shm`, and `-journal` files are
-     acquired as one source set, stored byte-for-byte, and rebuilt into a
-     process-private `work/<id>/` copy; an isolated parse process holding no
-     library handle runs `PRAGMA quick_check` and queries under SQLite limits.
-     Failed `quick_check` keeps the set unparsed; row-budget overflow stores
-     zero records (`not parsed: <limit>`); a 60 s watchdog SIGKILL rolls back
-     the set and marks affected sessions `incomplete`.
-   - *Recovery path:* Inspect preserved raw SQLite bytes offline; working
-     copies delete after use or via stale `owner.lock` cleanup after 60 s
-     (REQ-SEC-091).
-   - *Custody, log, and user-visible:* A watchdog stop lists the set hash
-     under `watchdog` in the ingest outcome entry (without a `process-exit`
-     entry); `verify --expect-root` exits 7 on incomplete roots while other
-     sets proceed.
-   - *Evidence limits:* SQLite queries read live rows only; freelist pages,
-     deleted rows, and superseded WAL frames remain in stored bytes without
-     records.
-7. **Symlink controls (REQ-SEC-050, 051, 063, 069, 070, 072, 073):**
-   - *Stored effect:* Ingest opens files without following links and skips
-     symlinks and out-of-root targets, recording each as an `occurrence` with
-     `type: symlink`, `link_target` text, and outcome `outside root, not
-     followed` where applicable; handle device/inode mismatch aborts read with
-     `changed during read`.
-   - *Recovery path:* Ingest the target directory explicitly as its own chosen
-     root when its files belong in scope.
-   - *Custody, log, and user-visible:* Symlink occurrences enter the
-     acquisition custody root; zero target bytes enter the store, views, or
-     exports.
-   - *Evidence limits:* Records link target text as observed at acquisition
-     only; target existence and bytes at that time stay unverified.
-8. **Record-derived timestamps (REQ-PRV-019, 062; RFC-0003 REQ-ING-010,
-   030):**
-   - *Stored effect:* Primary timestamps come strictly from the record's own
-     bytes, keeping `ts_raw`, `ts_precision`, `ts_zone_source`, and
-     `ts_source`; timestamps without a written zone store `ts_utc` as null.
-   - *Recovery path:* Display and exports show `ts_raw` with explicit
-     precision, zone labels, and `tzdata` version while OS file times remain
-     separate on `occurrence`.
-   - *Custody, log, and user-visible:* The provenance band and exports
-     distinguish `ts_raw` (asserted by writer) from `ts_utc` (computed by
-     viewsesh) and OS times (observed at acquisition).
-   - *Evidence limits:* Record timestamps reflect the writer's clock at write
-     time rather than an independently trusted clock.
+The seven-stage synthetic pipeline walkthrough and its eight edge-case traces
+live in
+[EX-0002-02](../docs/engineering/rfcs/0002-data-model-provenance-dedup-examples.md#ex-0002-02).
 
 ### Trusted timestamp interface (v0.2)
 
@@ -1366,64 +1025,9 @@ REQ-PRV-091). Coding agents are denied reads of the credential list
 
 ## Test plan
 
-| Layer | Proves |
-| ------- | -------- |
-| Conformance: a static synthetic tree (files, a WAL-only SQLite set, directories) has the same hashes, sizes, mtimes, entries and directory mtimes after ingest; a spy asserts no source path reaches `node:sqlite` | REQ-PRV-001, 002, 006 |
-| Unit with an injectable reader: append during copy, in-place edit, truncation, a `-wal` that grows while `-shm` is touched; expected attempts, flags, sizes and hashes for each | REQ-PRV-003 to 005, 032, 047 to 049, REQ-SEC-054 |
-| Unit: a faulty splitter (drops a lone CR) makes ingest roll back the file; a faulty store write of one member of a WAL set (its rebuild hashes differently) rolls back the whole set | REQ-PRV-007, 008, 052, 053 |
-| Unit on the three-OS matrix: a 3-file fixture with distinct mtimes gives three occurrence rows with exact ns times; owner, mode, file and volume IDs and extended attributes (a quarantine attribute on macOS) filled or null as each OS allows; each key filled or absent as its form says | REQ-PRV-009, 018, 034 |
-| Property: every key of every row form appears in exactly one class of Design, "Field classes"; the provenance panel shows each field with that class | REQ-PRV-018 |
-| Fixture tree, made at run time in a temporary directory, with an unknown file, an unreadable file, a credential file of each name and pattern of "Credential list" (`State.vscdb-wal`, `state.vscdb.backup`, `.env.local` and `oauth_creds.json` among them), a symlink out of root, a loop, a FIFO and a nested library; a spy asserts no credential or unclaimed path is opened; opt-in stores the credential file | REQ-PRV-010, 011, 033, 054, 055, REQ-SEC-050 to 053, 069 to 071, 076 |
-| Unit: a fixture with a known number of fake tokens per pattern gives exactly those counts, per file and pattern-list version, in the ingest report and the outcome custody entry, and never prints a token; a second ingest of the same bytes counts nothing new; the ingest commits without waiting for input | REQ-PRV-012, 056, 057 |
-| Kill the ingest after set 1 commits and at other injected points, reopen: no partial set, a started and interrupted pair, and set 1's custody row hashes equal those recomputed from the committed rows | REQ-STO-013, 030, 031, REQ-PRV-031, 058, REQ-DED-006 |
-| Property: generated bytes (CRLF, lone CR, BOM, invalid UTF-8, no final newline, empty file, 3 MB lines) round-trip; vectors give the expected lines, offsets and hashes; a 1.5 GiB line and a 1.5 GiB non-line file round-trip | REQ-STO-010, 011, 017, 032, REQ-PRV-013, 015 |
-| Unit under Node 24 and 26, in a test build: after DELETEs on `record_fts` that leave `last_insert_rowid()` above 2^53 (asserted; spike S8 needed two), a later UPDATE, DELETE and INSERT through the `Store` module on the same connection run without error, return BigInt results and take effect; a lint finds no write statement prepared without `setReadBigInts(true)` | REQ-STO-101 |
-| Unit: FTS reads return NULL; a 128-byte sentinel placed as a value, a key name, a catalogued field, an identity, a natural key, a record-read path and a `record.meta` value appears in no table but `blob`, `blob_chunk` and the index's shadow tables | REQ-STO-012, 014, 033, REQ-PRV-016, 061 |
-| Property over stored files in any ingest order: the same files, versions, relations (golden sets for grown copies, divergent copies, a three-way branch, a WAL that grows between two acquisitions, two chats with identical db files) and roots; the empty file and a sidecar get no version and are in `unassigned_files` | REQ-STO-015, 018, REQ-DED-001 to 004, 008, 010, 011 |
-| A synthetic `.pb` claimed by a test adapter: identity, one byte-range record, observation | REQ-DED-009 |
-| Unit: `UPDATE` and `DELETE` on each protected table fail | REQ-STO-016 |
-| Property: same-ID different-bytes pairs in every order are both kept and observed; a grown copy from a second custodian keeps its first acquisition | REQ-DED-005, 006, 012 |
-| Tampered fixtures against their originals, each worded as an observation, never as a conclusion: a record edited but keeping its `uuid` gives a `same-id` observation; two records swapped make the versions divergent at the first differing offset; a parent link pointing nowhere is a derived value (RFC-0003 REQ-ING-033) | REQ-DED-003, 005, 012 |
-| `cc-broken-record.jsonl`, `cc-truncated-tail.jsonl` and a file with an empty middle line: records = lines, unparsed records shown, file damaged; a file whose only bad line is over the parse limit: that record `unparsed`, file not damaged | REQ-PRV-013, 014, 059, 060 |
-| Conformance per adapter: every research-catalog path is in the adapter catalog | REQ-PRV-017, REQ-DED-007 |
-| Property: generated timestamps keep text, precision, zone source and time source; `cc-split-usage.jsonl` gives its expected total | REQ-PRV-019, 038, 062 |
-| Unit: edited, deleted, reordered and inserted entries and rows, a deleted observation, a flipped relation, a cleared damaged flag and a deleted version are each reported; an acquisition field and an occurrence mtime changed with every row hash and root recomputed fail `--expect-log-head` with the acquisition's seq; `--expect-*` behave as specified; each event of the chain table verifies | REQ-PRV-020, 021, 024, 035, 039, 070, 082 to 084 |
-| Property: the same SQLite fixture ingested with a slow and a loaded runner and on a second store gives equal content roots and a clean verify; a table past the row budget leaves its version with no records; a 1,000-line transcript whose line 500 is 4 MiB + 1 byte gives 1,000 records, one `unparsed`; changing a limit changes the version's `limits` and the root; the same JSONL fixture ingested by the CLI under Node and by the app under Electron gives equal roots; a SQLite set's version names its engine, and a grown copy ingested later under another runtime keeps the first version's engine; ingesting an unrelated session that reuses a record ID leaves an earlier session's content root and anchor unchanged | REQ-PRV-022, 040, 071 to 075, 092 |
-| A fixture whose adapter statement is a recursive CTE that never yields a row, with an injected 1 s watchdog: the parse process is gone within 2 s, the set stores nothing, the next set in the same ingest is stored, the outcome lists the set under `watchdog`, the session content is `incomplete`, `verify --expect-root` exits 7, no `process-exit` entry is written, and a spy shows the parse process never opened the library | REQ-SEC-060, 095, REQ-PRV-040, 076 to 078 |
-| Entry cap injected at 10: a tree of 11 entries stores nothing and ends `ingest-failed` with the cap and count; a tree of 10 ingests fully | REQ-SEC-078 to 080 |
-| Verify a single-file hand-over and an export in writable directories with no library: the target, its directory's listing, sizes and mtimes are unchanged; a planted `--log` symlink is refused and its target untouched; with a library present the `verify` entry lands there and chains, and in a `--log` file or on standard output it is the same JSON with `seq` and `prev_hash` null; each entry holds the result, the target's kind and file hashes, its content root and custody anchor; self-verification logs as specified | REQ-PRV-020, 023, 025, 079, 085 to 087 |
-| Golden files: report text and the scope statement | REQ-PRV-026, 027, 088 |
-| `cc-api-log.jsonl` and `cc-api-log-tampered.jsonl` (string-content rule included) | REQ-PRV-028 |
-| An independent Python script over committed vectors, grouped custody roots included (an acquisition with two occurrences of one file, one record_acquisition and a `{"none": true}` group; one with none; a reparse whose row's `by` differs from its `acquisition`), and an unparsed `sqlite-row` and `sqlite-kv` record; the line-hash recipe on the three-OS matrix | REQ-PRV-029 |
-| Verify a golden export of records 10 to 20 (a divergent sibling, a cross-range observation, an acquisition that also found unexported files) on a machine with no library against golden entry lists and content JSON, with a clean result; edit one acquisition field and verify names that row | REQ-PRV-030, 039, 070 |
-| Hand-over and migration fixtures: logged entries and unchanged row hashes; `handover` prints the file's path and a SHA-256 equal to the logged hash | REQ-PRV-036, 037, 089 to 091 |
-| A golden export set of two sessions (RFC-0009): each session export's anchor is the set anchor; each `export` entry lists its files with names, its format, its session content roots and `permissions`; the `export-batch` entry names both entries, the index and the zip; each verifies with no library | REQ-PRV-020, 030 |
-| Unit with a test adapter at versions 1.0.0 and 1.1.0: after the build's adapter moves to 1.1.0, the app and `list` report the count and re-parse only on request (not at startup, after an update or in an ingest), and a version with no parse is not counted; the 1.0.0 records and rows remain; every acquisition custody root is unchanged; the reparse's entries, row and custody root verify, and its rows' `acquisition` values equal the 1.0.0 rows'; the view, search (one hit per line), `list`, `show`, exports and roots use 1.1.0; a session ingested at 1.0.0 and re-parsed to 1.1.0 has the content root of the same bytes ingested at 1.1.0 under the same limits; `verify --session` with the 1.0.0 session root passes, naming the reparse; a version whose identity changes, and one past the row budget, keep their old parse and are listed in the outcome entry; a kill mid-reparse leaves a started and interrupted pair; verify reports the 1.0.0 parses as not re-derived | REQ-STO-028, 100, REQ-DED-006, REQ-PRV-022, 035, 039, 041 to 046, 063 to 071, 081 |
-| Unit on three OSes: a new library holds exactly the files of "Library files", with their modes on macOS and Linux, `index/` excepted until RFC-0012's index process first runs; its `application_id` and `user_version` read back through SQLite; a creation killed before the rename leaves only `viewsesh.lock`, its journal and `viewsesh.db.new`, and the next creation completes it; a folder whose `viewsesh.db` has another `application_id` is refused as foreign | REQ-STO-019, 034, REQ-SEC-067 |
-| Lint and spy: no module but the `Store` module opens `viewsesh.db`, its `-wal` and `-shm`, `viewsesh.lock` or an `owner.lock`, no module but `SearchIndex` opens `index/search.db`, its `-wal` and `-shm` or `index/search.lock`, and each opens them only through SQLite; `verify` of the running library hashes a `VACUUM INTO` snapshot in its own `work/` directory and never opens `viewsesh.db` with `fs` | REQ-STO-029, 049, 102, REQ-PRV-080 |
-| Integration on three OSes (spike 7141-65 ran the lock's cases on each before acceptance), with two processes on one library (the CLI under Node and in packaged `--cli` mode beside the app's utility process, and two CLIs): a write command, or any command given `--migrate`, while the lock is held exits 4 and leaves `viewsesh.db` unchanged, and with `--wait` waits; the app queues its jobs and shows them waiting; a holder killed (SIGKILL; Windows `TerminateProcess`) frees the lock within 10 s, and the next holder appends `ingest-interrupted` and deletes only the `work/` directories whose owner lock it can take; a reader keeps its working copy while another process takes the lock, and a `work/` directory whose `owner.lock` is less than 60 s old, its lock not yet taken, survives the cleanup; two processes creating one library at once leave one library; a holder that opens and closes `viewsesh.lock` with `fs` loses the lock on macOS and Linux and keeps it on Windows; reads during a long ingest return committed states without waiting for its transactions; an ingest during a hand-over waits, and the hand-over entry's roots equal those recomputed from its file; an export commits while the app is idle; entries written by both processes form one chain | REQ-STO-020 to 022, 024, 035 to 038, 040, 041, REQ-PRV-050, 051, 058, REQ-SEC-091 |
-| E2E: outside `--cli` mode a second app launch brings the first window to the front and exits, and the library was opened once; with the app open, the packaged launcher's `ingest` takes the writer lock and runs | REQ-STO-023, 039 |
-| Fixture libraries of each earlier schema version: each migrates step by step only after confirmation (the dialog; `--migrate`), in the order of "Schema versions", every step logged and every row hash unchanged; a failed step rolls back; without confirmation `viewsesh.db` is unchanged and the CLI exits 5; a library of a higher version is refused, naming both versions, with `viewsesh.db` unchanged, and the CLI exits 6 | REQ-STO-025 to 027, 042 to 048, REQ-PRV-037, 091, REQ-SEC-065 |
-| Injectable file system: an entry swapped for a symlink or FIFO between check and open; mocked placeholder attributes on each OS; a 2-link file | REQ-SEC-063, 064, 072 to 075 |
-| Generated bombs (a 1 GiB line with no newline; a line just under the parse limit of `{},` repeated; nesting 100,000; a Brotli bomb; a declared size of 1 KiB over 1 GiB of data; a store.db whose one blob holds 4 MiB - 1 and 64 MiB of `{},`; a protobuf blob of 10,000,000 empty fields; a 200 MiB blob column; a row over `SQLITE_LIMIT_LENGTH`): each finishes under 512 MiB peak memory with its observation, keeps the version's other records, and gives the record hash its locator defines, but the row over `SQLITE_LIMIT_LENGTH` gives one `unparsed` record with a null record hash; prototype and duplicate keys | REQ-SEC-055 to 058, 066, 077, 081 to 083, REQ-PRV-093, 094 |
-| Malformed, oversized and slow-query SQLite fixtures; connection options, limits, the row budget and the watchdog asserted; a search stopped at its 2 s bound reports itself incomplete and writes nothing to the store; a library with one extra trigger is refused, the app's own library reopens | REQ-SEC-059, 060, 065, 084 to 088, 095 to 098 |
-| Modes on macOS and Linux (0700 and 0600, `node:sqlite`'s own files included); on Windows, every entry's ACEs read inherited (`Get-Acl`) and no ACL call is made | REQ-SEC-061, 094 |
-| On three OSes: a non-empty foreign folder chosen as the library is refused and keeps its entries, modes and times; on macOS and Linux, a library with one file at a wider mode is reported and left as found; working copies left by a killed process are deleted when the writer lock is next taken and each deletion is logged | REQ-SEC-067, 068, 089 to 092 |
-| Non-UTF-8 Linux names and lone-surrogate Windows names round-trip; export paths never come from stored paths; two rowids differing only above bit 53 give two records | REQ-SEC-062, 093, REQ-PRV-013 |
-| Corpus tier over a pinned, gitignored list of the archive's paths and SHA-256s (2026-12-08): exact distinct-line count and uncompressed distinct-line bytes over the list; every source round-trips; a second ingest adds 0 lines, files, versions and records and 1 acquisition; the count of `same-id` observations is reported, so each adapter can list the benign causes it measures | REQ-STO-011, REQ-DED-001, 010 |
-
-Delivery credit and open proof gaps: issue #209 (PRs #165, #167, #169,
-and #193) delivered the initial ingest conformance runner, macOS metadata
-skip examples, and property checks. Open proof gaps remain tracked by
-owner: issue #230 (macOS metadata precedence documentation and cross-OS
-filename checks), issue #231 (four shared identity readings and committed
-CR-only fixture), issue #233 (unified escaped field-path grammar for
-`rawNumbers` and `uninterpretedPaths`), issue #234 (`WITHOUT ROWID` locator
-position, shadowed-rowid columns, and generator edge cases), issue #252
-(implementing and proving D8326-001's `antigravity` `0.1.1` bump and
-`verify` reporting of ambiguous `0.1.0` producer provenance), and
-issue #378 (remaining adapter conformance, cross-OS/runtime reopened-library
-verification under A1836, and `F-PRV-041` upgrade proof).
+Verification cases and open proof gaps for `RFC-0002` live in
+[TC-0002-01](../docs/engineering/rfcs/0002-data-model-provenance-dedup-test-plan.md#tc-0002-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -1477,3 +1081,13 @@ verification under A1836, and `F-PRV-041` upgrade proof).
   list it among the importers of `node:sqlite`? Suggested answer: the parse
   process of REQ-SEC-060, extended to `verify` by a new requirement in a
   later change to this RFC; "Storage" then lists it.
+
+## Supplements
+
+- [Examples](../docs/engineering/rfcs/0002-data-model-provenance-dedup-examples.md):
+  `EX-0002-01` (`line-hash.py` recipe) and `EX-0002-02` (eight-case synthetic
+  source trace).
+- [Test plan](../docs/engineering/rfcs/0002-data-model-provenance-dedup-test-plan.md):
+  `TC-0002-01` (verification matrix and proof gaps).
+- [Version history](../docs/engineering/rfcs/0002-data-model-provenance-dedup-history.md):
+  `Versions` (`v1.1` to `v1.16`).

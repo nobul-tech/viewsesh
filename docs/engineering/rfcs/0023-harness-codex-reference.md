@@ -1,12 +1,11 @@
-# RFC-0023 reference
+# RFC-0023 Reference: Codex harness
 
-- Status: Informative reference tables and operator walkthroughs for
-  [RFC-0023](../../../rfcs/0023-harness-codex.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission M6c72-004-rfc0023-codex (`D8326-004`)
+- Supplement to: [RFC-0023](../../../rfcs/0023-harness-codex.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0023)
 
-Explanatory tables and staging examples supporting RFC-0023 (`REF-0023-01`
-through `REF-0023-03`).
+Explanatory tables, staging examples and the authorized sign-in trial record
+supporting RFC-0023 (`REF-0023-01` through `REF-0023-04`).
 
 ## REF-0023-01
 
@@ -109,3 +108,23 @@ actual session ID.
   ]
 }
 ```
+
+## REF-0023-04
+
+Separately authorized Codex CLI sign-in trial observation (see `S2` in
+[RFC-0023](../../../rfcs/0023-harness-codex.md#sources); routine probe in
+[Evaluation launch](../../../rfcs/0023-harness-codex.md#evaluation-launch)):
+
+On 2026-12-15 at 20:06 UTC, the evaluated Mac CLI used an existing
+ChatGPT sign-in and a new SHA-256 repository. Only its root guide
+contained a random marker. One read-only ephemeral request asked the
+model to return that marker without calling tools. The final reply
+matched exactly. The CLI reported zero tool events, zero error events,
+`turn.completed` and exit 0. No account settings changed.
+
+This was a separately authorized observation. The routine probe in
+RFC-0023 uses only the local fixture. The trial requested `gpt-6.3-astra`,
+medium reasoning effort and the 872,000-token maximum listed by the
+installed CLI. Its catalog listed 95 percent effective context. Neither
+the actual capacity nor the served model and effort were independently
+confirmed by the event stream. This trial checked guide delivery only.

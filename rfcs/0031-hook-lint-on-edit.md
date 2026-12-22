@@ -9,8 +9,12 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the 10 `lint-on-edit` verification cases (`TC-0031-01`) to `-test-plan.md`,
+  normalizes `-diagrams.md` headers and adds `## Supplements` (`REQ-GOV-017`
+  to `019`, `D8326-010`). All 10 `REQ-HOK-350` to `359` rows stay unchanged.
 - v1.0 (2026-12-21, mission Mb34e-004-format-lint-hooks for
-  M8326-005-hook-specifications): defines the single-purpose read-only
+  M8326-005-hook-specifications) defines the single-purpose read-only
   `lint-on-edit` hook contract (`REQ-HOK-350` to `359`), native result
   preservation across all four harnesses, order-independent concurrency with
   `format-on-edit`, and `D8326-004` diagrams (`FIG-0031-01`, `FIG-0031-02`).
@@ -81,8 +85,9 @@ version is `v0.1` (`D2432-008`).
   inherited from `docs/engineering/repo-inventory.json`, `REQ-HEN-015`).
 - **Canonical command:** `tools/agent-hooks/src/lint-on-edit/index.ts` with
   metadata in `tools/agent-hooks/src/lint-on-edit/hook.json`.
-- **Generated shims:** `tools/agent-hooks/src/shims/lint-on-edit-{cc,ag,cu,cd}.ts`
-  passing `--harness <id>` and raw stdin JSON (`RFC-0017 REQ-HEN-016`).
+- **Generated shims:**
+  `tools/agent-hooks/src/shims/lint-on-edit-{cc,ag,cu,cd}.ts` passing
+  `--harness <id>` and raw stdin JSON (`RFC-0017 REQ-HEN-016`).
 - **Target version:** `v0.1` (`D2432-008`).
 
 ### Architecture and diagrams
@@ -111,7 +116,8 @@ File routing selects one of two read-only linters for existing files inside
 repository bounds:
 
 - **Source and config files:** Biome-eligible extensions outside `biome.jsonc`
-  exclusions run `biome lint --max-diagnostics=20 --colors=off --no-errors-on-unmatched`
+  exclusions run
+  `biome lint --max-diagnostics=20 --colors=off --no-errors-on-unmatched`
   (including `docs/research/**/*.json`, which disables formatting while keeping
   linting enabled).
 - **Markdown files:** `.md` files outside `.markdownlint-cli2.jsonc` ignores
@@ -122,8 +128,10 @@ repository bounds:
 
 ### Native input and output contract
 
-Following `RFC-0017` `FIG-0017-10`, `lint-on-edit` owns its per-hook native
-input and output contract (`D2432-006`, `REQ-HEN-017`):
+Following `RFC-0017`
+[FIG-0017-10](../docs/engineering/rfcs/0017-harness-engineering-diagrams.md#fig-0017-10),
+`lint-on-edit` owns its per-hook native input and output contract (`D2432-006`,
+`REQ-HEN-017`):
 
 - **Input fields and aliases:** Accepts a stdin JSON object carrying the native
   event name (`hook_event_name` or `hookEventName`), optional execution error
@@ -142,7 +150,8 @@ input and output contract (`D2432-006`, `REQ-HEN-017`):
   findings produce empty stdout (preserving the native tool result untouched).
   Non-empty findings pass the five-step pre-emission validator (`REQ-HEN-018`)
   and serialize per harness:
-  - *Claude Code:* `{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"..."}}`
+  - *Claude Code:*
+    `{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"..."}}`
     (`--harness claude` steps aside silently if `cursor_version` is present,
     `REQ-HRN-025`).
   - *Cursor:* `{"additional_context":"..."}`, stripping `user_email` from all
@@ -161,14 +170,15 @@ Implemented in TypeScript running on the pinned Node version (`.node-version`,
 15-second child timeout and zero write flags. Stateless per invocation: creates
 no cache, lockfile, or persistent state on disk.
 
-### Failure behaviour, logging and budgets
+### Failure behavior, logging and budgets
 
 Missing linter binaries, crashed subprocesses, timeouts, or internal exceptions
-fail open (exit 0), emit a sanitized stderr line (`lint-on-edit: <sanitized
-detail>; run npm ci or inspect linter config`), and record a structured
-compliance log entry (`REQ-HEN-019`) excluding raw payloads, emails, and home
-paths (`REQ-HRN-044`). Latency is measured against native hook timeouts during
-evaluation; formal per-hook budgets target v0.2 (`Df9cf-062`).
+fail open (exit 0), emit a sanitized stderr line
+(`lint-on-edit: <sanitized detail>; run npm ci or inspect linter config`),
+and record a structured compliance log entry (`REQ-HEN-019`) excluding raw
+payloads, emails, and home paths (`REQ-HRN-044`). Latency is measured against
+native hook timeouts during evaluation; formal per-hook budgets target v0.2
+(`Df9cf-062`).
 
 ### Platform compatibility, concurrency and migration
 
@@ -203,22 +213,9 @@ message, and compliance log strips home-directory paths, email addresses
 
 ## Test plan
 
-Tests live in `tools/agent-hooks/test/lint-on-edit.test.ts` plus integration
-and conformance suites under `tools/agent-hooks/test/` using isolated temporary
-git repositories (`REQ-BLD-211`–`213`, `D7141-058`).
-
-| Requirement | Layer and cases |
-| ----------- | --------------- |
-| REQ-HOK-350 | Deterministic: source file with Biome lint violation returns finding without changing file bytes; `.md` file with `MD001`/`MD013`/`MD041` returns finding; agent-facing `.md` checks instruction prose; neighboring files stay unchanged |
-| REQ-HOK-351 | Negative control: failed tool execution (`isError: true`), nonexistent path, out-of-repo file, ignored `.md` under `fixtures/synthetic/*`, and `.txt` file exit 0 with empty stdout |
-| REQ-HOK-352 | Conformance: native payloads across Claude Code, Cursor (`postToolUse`, `afterFileEdit`), Antigravity, and Codex exercising every `#355` path and workspace alias |
-| REQ-HOK-353 | Property: fuzz invalid JSON, non-object roots, non-string path fields, and conflicting alias pairs; assert exit 0, empty stdout, zero writes, and sanitized stderr naming the defect |
-| REQ-HOK-354 | Deterministic: `lint-on-edit-cc` with `cursor_version` exits 0 with empty stdout/stderr and invokes zero linters |
-| REQ-HOK-355 | Property/env: findings capped at 20 sanitized lines; pre-emission validator catches partial JSON and split Unicode; Antigravity `overwriteResult` preserves original `result`; Claude Code, Cursor, and Codex emit exact native keys; live binary trial verifies receipt |
-| REQ-HOK-356 | Integration/env: missing Biome or `markdownlint-cli2`, crashed subprocess, timeout, and error carrying planted home path and email exit 0 with sanitized stderr and compliance log |
-| REQ-HOK-357 | Integration/env: `lint-on-edit-{cc,ag,cu,cd}.ts` shims match goldens, `art:hooks:lint-on-edit` validates in `agents/harness-artifacts.json`, and lint suites pass on macOS, Windows 11, and Ubuntu LTS |
-| REQ-HOK-358 | Integration/env: concurrent execution of `format-on-edit` (`0030`) and `lint-on-edit` (`0031`) in both orders and overlapping runs produces valid diagnostics and zero write conflicts |
-| REQ-HOK-359 | Regression/env: parity suite verifies legacy `format-on-edit.ts` lint diagnostics match `lint-on-edit` and confirms rollback restoration across all four harnesses |
+Verification cases for `RFC-0031` live in
+[TC-0031-01](../docs/engineering/rfcs/0031-hook-lint-on-edit-test-plan.md#tc-0031-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -227,12 +224,21 @@ git repositories (`REQ-BLD-211`–`213`, `D7141-058`).
 - **Lint compliance log sink:** Owner: harness engineering. Suggest converging
   on `tools/agent-hooks/src/shared/logging.ts` in v0.1.
 
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0031-hook-lint-on-edit-diagrams.md)
+  (`FIG-0031-01`, `FIG-0031-02`): read-only lint dispatch flow and
+  order-independent concurrency with `format-on-edit`.
+- [Test plan](../docs/engineering/rfcs/0031-hook-lint-on-edit-test-plan.md)
+  (`TC-0031-01`): verification cases `TC-0031-01` to `TC-0031-10` for
+  `REQ-HOK-350` to `359`.
+
 ## Sources
 
 - S1. `rfcs/0017-harness-engineering.md` (v1.6) and
-  `docs/engineering/rfcs/0017-harness-engineering-diagrams.md` (`FIG-0017-04`,
-  `FIG-0017-10`, `FIG-0017-11`), read-only lint-hook lifecycle, shims and
-  pre-emission validation.
+  `docs/engineering/rfcs/0017-harness-engineering-diagrams.md` at `0e75f277`
+  (`FIG-0017-04`, `FIG-0017-10`, `FIG-0017-11`), read-only lint-hook lifecycle,
+  shims and pre-emission validation.
 - S2. `tools/agent-hooks/src/format-on-edit.ts` and
   `tools/agent-hooks/test/format-on-edit.test.ts` at `0e75f277`, prior combined
   Biome and Markdown lint behavior.

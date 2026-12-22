@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
+  14 `area-context` test cases (`TC-0025-01`) to `-test-plan.md`, normalizes
+  `-diagrams.md` headers and adds `## Supplements` (`REQ-GOV-017` to `019`,
+  `D8326-010`). All 14 `REQ-HOK-050` to `063` rows stay unchanged.
 - v1.0 (2026-12-21, mission Mb34e-001-context-hooks for
   M8326-005-hook-specifications) specifies the `area-context` hook contract
   across Claude Code, Cursor, Antigravity and Codex, defining `REQ-HOK-050`
@@ -54,8 +58,9 @@ for compaction recovery.
 This RFC governs `area-context` alone (`RFC-0017 REQ-HEN-002`, `022`).
 Session, repository and subagent startup/compaction reading lives in
 [RFC-0024](0024-hook-required-context.md); credential protection lives in
-`RFC-0027`; corpus protection lives in `RFC-0028`; shared hook standards,
-artifact registration and shim generation live in
+[RFC-0027](0027-hook-credential-guard.md); corpus protection lives in
+[RFC-0028](0028-hook-corpus-guard.md); shared hook standards, artifact
+registration and shim generation live in
 [RFC-0017](0017-harness-engineering.md).
 
 ## Requirements
@@ -93,7 +98,7 @@ explicit recovery actions (`D40ff-008`).
 - Generated shims: `tools/agent-hooks/src/shims/area-context-{cc,ag,cu,cd}.ts`
 - Target version: `v0.0` for `area-context` on all four supported harnesses
   (`D2432-008`, `Df9cf-062`)
-- Owner: Harness engineering (`tools/agent-hooks/`).
+- Owner: Harness engineering (`tools/agent-hooks/`)
 
 ### Architecture
 
@@ -129,7 +134,9 @@ late-guidance branching follow
 
 ### Input and output contract
 
-Following `RFC-0017` `FIG-0017-10`, `area-context` owns its native contract:
+Following `RFC-0017`
+[FIG-0017-10](../docs/engineering/rfcs/0017-harness-engineering-diagrams.md#fig-0017-10),
+`area-context` owns its native contract:
 
 - **Input:** Parses harness-native tool events (`PreToolUse`, `PostToolUse`,
   `PreInvocation` where queued) extracting `tool_name`/`toolCall.name`, tool
@@ -168,7 +175,7 @@ Promotion to the session reading list is explicit; compaction increments
 `contextGeneration`, clearing suppression so `required-context` restores fresh
 area retrieval (`REQ-HOK-055`, `REQ-HOK-056`).
 
-### Acceptable behaviour and failure recovery
+### Acceptable behavior and failure recovery
 
 On first relevant access, `area-context` delivers concise guidance and
 authoritative selectors without blocking valid work. When guidance arrives late
@@ -247,26 +254,9 @@ Compliance logs omit raw payloads, emails and home paths (`REQ-HOK-060`, `P11`).
 
 ## Test plan
 
-Tests live under `tools/agent-hooks/test/` across deterministic, negative,
-property, integration, native environment, behavioral, timeout, compliance and
-regression tiers:
-
-| Requirement | Layer and cases |
-| --- | --- |
-| REQ-HOK-050 | Deterministic/schema: validates all 15 `<area>.{json,md}` pairs against `area-context.schema.json`; rejects missing partner file or invalid field |
-| REQ-HOK-051 | Deterministic/unit: resolves parent-qualified selectors including both `"Adapter upgrades"` headings in `RFC-0002`; fails on zero or ambiguous matches |
-| REQ-HOK-052 | Deterministic/unit: matches reads, writes, edits, multi-file patches, scoped searches and both source and destination of moves/copies; rejects symlinks and `.git` |
-| REQ-HOK-053 | Property: generated shell commands with pipes, redirections, variables and subshells extract literal paths without spawning any child process; opaque targets emit limitation notice |
-| REQ-HOK-054 | Regression/lint: delivers area `<area>.md` and ancestor `**/AGENTS.md` on first access; `npm run lint:instructions` passes on all area prose |
-| REQ-HOK-055 | Integration: binds activation to assignment, supports explicit session promotion, and restores active area IDs via `RFC-0024` post-compaction |
-| REQ-HOK-056 | Deterministic/integration: suppresses duplicate injection within same generation and revision; re-fires after compaction or area file change |
-| REQ-HOK-057 | Conformance/env: late guidance on first write allows operation under existing guards, records timing gap and assigns retest without denying or forcing retry |
-| REQ-HOK-058 | Conformance/env: native I/O across Claude Code, Antigravity (`PreInvocation` queue), Cursor and Codex CLI/Desktop; preserves original results and exit-0 error handling |
-| REQ-HOK-059 | Property/env: exact boundaries, overflow, partial JSON, missing middle/end, split Unicode and exit-0 silent-loss mutants rejected before stdout; live truncation fails |
-| REQ-HOK-060 | Integration/env: compliance logs strip payloads, emails and home paths; simulated and real timeout applies non-blocking fallback and passes retest |
-| REQ-HOK-061 | Integration/env: golden shim parity (`-cc`/`-ag`/`-cu`/`-cd`) and concurrent execution with `credential-guard`, `corpus-guard` and `test-first` in both orders across macOS, Windows 11 and Ubuntu LTS |
-| REQ-HOK-062 | Integration/env: independent baseline verifies all 82 invariants and 62 patterns; consumer migration checklist blocks retirement while any consumer stays unmigrated; rollback restores `area-rules` |
-| REQ-HOK-063 | Behavioral/env: five distinguishing cases (first access, duplicate suppression, move/copy both ends, opaque shell target, late guidance report/retest) across all four harnesses in v0.0 |
+Verification cases for `RFC-0025` live in
+[TC-0025-01](../docs/engineering/rfcs/0025-hook-area-context-test-plan.md#tc-0025-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -274,6 +264,15 @@ regression tiers:
   update rather than auto-promotion.
 - **Directory guides (`**/AGENTS.md`):** Owner: Phase 10 (`#356`). Suggest
   restoring `tools/AGENTS.md` before retiring `area-rules` (`P16`).
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0025-hook-area-context-diagrams.md)
+  (`FIG-0025-01` to `FIG-0025-03`): `provenance` area selection example,
+  compaction restoration lifecycle and operation-matching decision flow.
+- [Test plan](../docs/engineering/rfcs/0025-hook-area-context-test-plan.md)
+  (`TC-0025-01`): 14 verification cases covering
+  `REQ-HOK-050` through `REQ-HOK-063`.
 
 ## Sources
 

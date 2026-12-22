@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
+  11 `credential-guard` test cases (`TC-0027-01`) to `-test-plan.md`,
+  normalizes `-diagrams.md` headers and adds `## Supplements` (`REQ-GOV-017`
+  to `019`, `D8326-010`). All 11 `REQ-HOK-150` to `160` rows stay unchanged.
 - v1.0 (2026-12-21, mission Mb34e-002-dep-cred-hooks for
   M8326-005-hook-specifications) specifies the `credential-guard` pre-tool hook
   (`REQ-HOK-150` to `REQ-HOK-160`, target `v0.1`), unifying credential-path
@@ -139,7 +143,8 @@ Following `RFC-0017`
   [FIG-0017-11](../docs/engineering/rfcs/0017-harness-engineering-diagrams.md#fig-0017-11)
   so malformed JSON or truncated output is withheld and fails qualification.
 - **Harness-specific exceptions:** Antigravity workspace hooks fail open on
-  uncaught crashes, missing Node, or 30 s timeouts (`docs/engineering/credential-deny-rules.md`).
+  uncaught crashes, missing Node, or 30 s timeouts
+  (`docs/engineering/credential-deny-rules.md`).
   Codex hooks require per-checkout approval, so unapproved sessions rely on
   preserved `.codex/rules/viewsesh.rules` until both surfaces are verified.
 
@@ -149,7 +154,7 @@ Following `RFC-0017`
 uses `fs.existsSync` and `fs.realpathSync` solely to resolve symlinks on
 candidate paths without reading file contents or writing repository state.
 
-### Acceptable behaviour, failure behaviour, and recovery
+### Acceptable behavior, failure behavior, and recovery
 
 - **Protected target denied:** Reports the tool name, matched rule label
   (such as `credentials.json`, `.env`, or `~/.ssh/**`), and guidance to keep
@@ -174,13 +179,14 @@ Path matching and shell tokenization execute in memory with bounded recursion
 ### Harness integrations, platform compatibility, and migration
 
 `npm run agents:sync` generates all four shims and keeps Antigravity's
-`"viewsesh-credential-guard"` block isolated from `"viewsesh-harness"`. Cross-platform
-tests cover macOS Apple silicon (including `/System/Volumes/Data/Users/...` and
-`/private/tmp` symlinks), Windows 11 (`C:\Users\...`, `%USERPROFILE%`,
-`$env:USERPROFILE`, `AppData\Roaming\gcloud`, `GitHub CLI\hosts.yml`), and
-Ubuntu 26.04/24.04 LTS (`/home/...`, `/var/home/...`). Rollback restores
-`tools/agent-hooks/src/credential-guard.ts` and `codex.ts` inline checks while
-leaving native deny files and `.codex/rules/viewsesh.rules` intact.
+`"viewsesh-credential-guard"` block isolated from `"viewsesh-harness"`.
+Cross-platform tests cover macOS Apple silicon (including
+`/System/Volumes/Data/Users/...` and `/private/tmp` symlinks), Windows 11
+(`C:\Users\...`, `%USERPROFILE%`, `$env:USERPROFILE`, `AppData\Roaming\gcloud`,
+`GitHub CLI\hosts.yml`), and Ubuntu 26.04/24.04 LTS (`/home/...`,
+`/var/home/...`). Rollback restores `tools/agent-hooks/src/credential-guard.ts`
+and `codex.ts` inline checks while leaving native deny files and
+`.codex/rules/viewsesh.rules` intact.
 
 ## Alternatives
 
@@ -208,24 +214,9 @@ workspace hook fail-open behavior on missing Node or process timeout.
 
 ## Test plan
 
-Tests live in `tools/agent-hooks/test/credential-guard.test.ts` plus cross-harness
-conformance and native probe suites, creating synthetic credential filenames
-only inside isolated temporary directories at run time (preserving `P11` and
-synthetic-only rules).
-
-| Requirement | Layer and distinguishing proof cases |
-| --- | --- |
-| REQ-HOK-150 | Property: generated basenames (leading-dot, mixed case, `state.vscdb-*`, `.env.*`, `*.pem`, Gemini tokens), `.gemini/config/config.json`, home dirs/files, `file://` URIs, relative paths, Windows/Unix home vars, and symlinks to protected targets all deny naming the rule label |
-| REQ-HOK-151 | Unit: `read_file`, `apply_patch` (add/update/move), `run_command`/`Bash` (`cat`, quoted paths, `key=value`), and `call_mcp_tool`/`mcp_*` nested JSON strings deny protected targets; nesting > 32 or missing required fields deny fail-closed |
-| REQ-HOK-152 | Integration/env: malformed JSON, missing `toolCall`, injected runtime throw, and missing `import.meta.main` all return exit-0 `{"decision":"deny",...}` under `--harness agy`; verified against live `agy` workspace hook behavior |
-| REQ-HOK-153 | Property: adversarial payloads containing home paths (Unix/Windows/UNC), emails, and secret tokens remain absent from stdout, stderr, and compliance logs; error detail stays <= 200 chars |
-| REQ-HOK-154 | Unit: `agents:sync` places `credential-guard` in `"viewsesh-credential-guard"` separate from `"viewsesh-harness"`; disabling that block leaves `"viewsesh-harness"` active; zero repository scripts automate bypasses |
-| REQ-HOK-155 | Integration: `harness-permissions` and sync checks confirm native `permissions.deny` rules, uniform `permissions.allow` entries, and zero release-action denies alongside all four shims (`#308`) |
-| REQ-HOK-156 | Integration/env: `.codex/rules/viewsesh.rules` stays intact until Codex CLI and Codex Desktop both pass protected-deny, ordinary-allow, and unapproved-hook trials (`#216`) |
-| REQ-HOK-157 | Unit: ordinary controls (`ok.txt`, `rfcs/README.md`, benign shell/MCP calls, unrecognized non-MCP tools) return native allow on exit 0 with unmodified arguments |
-| REQ-HOK-158 | Conformance: native fixtures for Claude Code, Cursor 2.x, Antigravity, Codex CLI, and Codex Desktop verify field aliases, duplicate suppression (`REQ-HRN-025`), and exact native JSON/exit contracts |
-| REQ-HOK-159 | Property/env: pre-emission validation rejects partial JSON and split Unicode; concurrent `PreToolUse` execution with advisory hooks preserves denial in both execution orders on macOS, Windows 11, and Ubuntu LTS |
-| REQ-HOK-160 | Integration/env: verified surface qualification and rollback to legacy `credential-guard.ts` and `codex.ts` checks before retirement; residual-risk operator recovery verified |
+Verification cases for `RFC-0027` live in
+[TC-0027-01](../docs/engineering/rfcs/0027-hook-credential-guard-test-plan.md#tc-0027-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -234,6 +225,15 @@ synthetic-only rules).
   denies once verified.
 - **Unapproved Codex hook fallback:** Owner: Codex owner (`#216`). Suggest
   retaining `.codex/rules/viewsesh.rules` until CLI and Desktop prove parity.
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0027-hook-credential-guard-diagrams.md)
+  (`FIG-0027-01`, `FIG-0027-02`): pre-tool evaluation and fail-closed pipeline,
+  cross-harness protection layering and maintainer bypass isolation.
+- [Test plan](../docs/engineering/rfcs/0027-hook-credential-guard-test-plan.md)
+  (`TC-0027-01`): 11 verification cases covering
+  `REQ-HOK-150` through `REQ-HOK-160`.
 
 ## Sources
 

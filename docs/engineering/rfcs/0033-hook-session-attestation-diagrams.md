@@ -1,10 +1,8 @@
-# RFC-0033 diagrams
+# RFC-0033 Diagrams: Hook — session-attestation
 
-- Status: Informative diagrams for
-  [RFC-0033](../../../rfcs/0033-hook-session-attestation.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mb34e-005-decision-attest-hooks for
-  M8326-005-hook-specifications (Antigravity), adopting `D8326-004`
+- Supplement to: [RFC-0033](../../../rfcs/0033-hook-session-attestation.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0033)
 
 ASCII execution, probe-boundary and identity-isolation figures separated from
 RFC-0033 (`FIG-0033-01` and `FIG-0033-02`).

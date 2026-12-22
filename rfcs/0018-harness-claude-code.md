@@ -11,6 +11,11 @@
 
 Versions:
 
+- v1.2 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the Claude Code test cases (`TC-0018-01`) into `-test-plan.md` and adds
+  `## Supplements` (`REQ-GOV-017` to `019`, `D8326-010`). All 7 `REQ-HCC-*`
+  rows and launch headings stay unchanged.
+
 - v1.1 (2026-12-21, mission M6c72-001-rfc0018-claude-code for
   M8326-006-native-harnesses): recovers v1.0 from `65ce-13-rfcs` (`34f37b3e`,
   crediting Claude Code session `65ce`, `D2882-013`) and reconciles it against
@@ -313,8 +318,9 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
   Write|Edit|Bash|PowerShell`) and `format-on-edit` (`PostToolUse Write|Edit`,
   30 s timeout) using `--via claude`, with zero `Stop` hooks (`REQ-HRN-285`).
   Under `RFC-0017 REQ-HEN-016` and Phase 8 (`RFC-0024` to `0035`), every hook
-  migrates to a thin generated shim `<hook>-cc` in `tools/agent-hooks/src/shims/`
-  invoking the shared command with `--harness claude-code` and raw stdin JSON.
+  migrates to a thin generated shim `<hook>-cc` in
+  `tools/agent-hooks/src/shims/` invoking the shared command with
+  `--harness claude-code` and raw stdin JSON.
   `required-context-cc` (`0024`) and `area-context-cc` (`0025`) target v0.0
   and emit through Claude Code's native reminder / `additionalContext` output
   channel; remaining hooks target v0.1 while preserving v0.0 commitments
@@ -355,10 +361,11 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
 
 #### `subagents`
 
-- **Delivery**: `npm run agents:sync` generates `.claude/agents/code-reviewer.md`,
-  `doc-reviewer.md`, `compliance-verifier.md` (`model: inherit`; read-only
-  roles set `disallowedTools: [Edit, Write, NotebookEdit]`) and, as the
-  narrow non-reviewer exception of `REQ-HRN-174` (`Df9cf-038`),
+- **Delivery**: `npm run agents:sync` generates
+  `.claude/agents/code-reviewer.md`, `doc-reviewer.md`,
+  `compliance-verifier.md` (`model: inherit`; read-only roles set
+  `disallowedTools: [Edit, Write, NotebookEdit]`) and, as the narrow
+  non-reviewer exception of `REQ-HRN-174` (`Df9cf-038`),
   `.claude/agents/hook-writer.md`. Each reviewer carries its saved prompt
   followed by its profile body (`REQ-HRN-281`, `283`).
 - **Enforcement**: `advises` (read-only reviewers retain `Bash` for git diff
@@ -514,9 +521,9 @@ nested-session drift.
 - `tools/agent-hooks/`: implement `src/attest/claude-code.ts` (`REQ-HCC-007`),
   `commit-msg` (`#161`), and Phase 8 `-cc` shims (`RFC-0024` to `0035`,
   `#177`, `#354`).
-- `docs/features.json` and `rfcs/README.md`: register `RFC-0018` and failing
-  feature `F-HCC-001` (`REQ-HCC-001` to `007`) in the Phase 9 integration
-  commit.
+- `docs/features.json` and `rfcs/README.md`: register failing feature
+  `F-HCC-001` (`REQ-HCC-001` to `007`) and update `RFC-0018` status on
+  acceptance.
 
 ## Alternatives
 
@@ -560,16 +567,9 @@ sole update network access (`D7141-024`) stay unchanged.
 
 ## Test plan
 
-| Requirement | Layer and cases |
-| ------------- | ----------------- |
-| REQ-HCC-001 | Unit: `buildHarnessInvocation` for `claude-code` matches exact ordered `argv` for both populated (single final comma-joined `--allowedTools <list>`) and empty allow lists (ending at `--no-session-persistence`); `REQ-HRN-153` fails naming `claude-code` and `args` on any single-flag drift |
-| REQ-HCC-002 | Unit: injected local and CI environments verify full-prefix filter preservation, removal of `ACTIONS_ID_TOKEN_REQUEST_URL`, `ACTIONS_ID_TOKEN_REQUEST_TOKEN` and `CLAUDECODE`, `DISABLE_AUTOUPDATER=1`, and isolated per-process `ANTHROPIC_IDENTITY_TOKEN_FILE` without leaking credentials; `REQ-HRN-153` fails naming `claude-code` and `environment` on divergence |
-| REQ-HCC-003 | Integration (fake `claude` sleeping past injected short limit): verifies `SIGTERM` then `SIGKILL` child termination and cleanup, one `error` (`timeout`) cause with duration, continuation of remaining eligible sessions, and one `auth-or-runner-error` finding distinct from outer CI timeout |
-| REQ-HCC-004 | Integration (recorded streams): `system/api_retry` with `authentication_failed` and pre-assistant auth error each trigger one `auth-or-runner-error` naming `claude auth login` (Mac) or federation vars (CI), halt further launches, leave unexecuted cases unscored, and preserve precedence (`auth > quota > runner/timeout > probe/trial > pass`) distinct from timeout, quota and other early errors |
-| REQ-HCC-005 | Workflow check (`harness-eval.yml` sets `timeout-minutes: 180` for Claude Code live/behavioural tiers); environment: enabled GitHub runner job verifying cancellation, retained partial results separately from `REQ-HCC-003`, and repeated-overrun review escalation (`#218`) |
-| REQ-HCC-006 | Unit: temporary `.claude/settings.local.json` wires `InstructionsLoaded` hook with untracked `.mjs` script logging five fields and relative/`<outside>` paths to `.git/viewsesh-probe/instructions.jsonl`, keeping `.claude/settings.json` denies intact; property over planted home paths/addresses confirms zero leaks; `User`-only logs fail `REQ-HRN-212`; environment: real `claude` under `npm run harness:live` checking delayed delivery and separating loading from receipt and behavioural response (`REQ-HRN-162`) |
-| REQ-HCC-007 | Unit: adapter over recorded `SessionStart` and `PreToolUse` inputs plus `CLAUDE_CODE_SESSION_ID` emits `harness=claude-code/<ver>`, `model`, `effort`, `mode`, and `role=subagent` with `agent=<agent_id>` (parent vs child distinct), exiting non-zero naming missing or conflicting keys; environment: real Git `commit-msg` execution inside a Claude Code session reconciled with `RFC-0033` session capture (`#161`, `#177`) |
-| All | Manual release gate: one live run on Claude Code with this launch before each release (`RFC-0014` Test plan) |
+Verification cases for `RFC-0018` live in
+[TC-0018-01](../docs/engineering/rfcs/0018-harness-claude-code-test-plan.md#tc-0018-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -588,6 +588,12 @@ sole update network access (`D7141-024`) stay unchanged.
 - **Minimum version enforcement (`2.1.295`):** Suggest: rely on `REQ-HRN-217`
   startup notices in v0.1 and add a hard version gate only if an older build
   appears in practice.
+
+## Supplements
+
+- [Test plan](../docs/engineering/rfcs/0018-harness-claude-code-test-plan.md)
+  (`TC-0018-01`): verification cases for `REQ-HCC-001` to `007` and the
+  manual release gate.
 
 ## Sources
 

@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
+  11 `dependency-check` test cases (`TC-0026-01`) to `-test-plan.md`,
+  normalizes `-diagrams.md` headers and adds `## Supplements` (`REQ-GOV-017`
+  to `019`, `D8326-010`). All 11 `REQ-HOK-100` to `110` rows stay unchanged.
 - v1.0 (2026-12-21, mission Mb34e-002-dep-cred-hooks for
   M8326-005-hook-specifications) specifies the standalone `dependency-check`
   startup hook (`REQ-HOK-100` to `REQ-HOK-110`, target `v0.1`), separating
@@ -147,7 +151,7 @@ read-only `--version` probes (`npm --version`, isolated Python `-I --version`)
 with stripped `GIT_*` environment variables, and writes zero files to the
 checkout or `.git`.
 
-### Acceptable behaviour, failure behaviour, and recovery
+### Acceptable behavior, failure behavior, and recovery
 
 - **Clean checkout:** Active Node matches `.node-version` and
   `.github/tool-pins.json`, `npm` matches `npm.version`, isolated Python
@@ -186,11 +190,11 @@ backslash paths), and Ubuntu 26.04/24.04 LTS (`D7141-058`, `P4`).
 
 ### Dependencies, deployment, rollback, and retirement
 
-`dependency-check` runs independently of `required-context`, `session-attestation`,
-and `engineering-status` with no relative execution order assumed (`REQ-HEN-016`).
-Deployment starts in advisory startup mode via `npm run agents:sync`. Rollback
-restores `checkDepsStatus` in `session-context.ts` if any target surface fails
-qualification (`REQ-HOK-110`).
+`dependency-check` runs independently of `required-context`,
+`session-attestation`, and `engineering-status` with no relative execution
+order assumed (`REQ-HEN-016`). Deployment starts in advisory startup mode via
+`npm run agents:sync`. Rollback restores `checkDepsStatus` in
+`session-context.ts` if any target surface fails qualification (`REQ-HOK-110`).
 
 ## Alternatives
 
@@ -212,24 +216,9 @@ raw payloads, email addresses, and home directory paths (`REQ-HRN-044`).
 
 ## Test plan
 
-Tests live in `tools/agent-hooks/test/dependency-check.test.ts` plus integration
-and conformance suites under `tools/agent-hooks/test/`, running in isolated
-temporary repositories with temporary `HOME` directories and stripped `GIT_*`
-variables.
-
-| Requirement | Layer and distinguishing proof cases |
-| --- | --- |
-| REQ-HOK-100 | Unit/conformance: standalone `dependency-check` shims (`-cc/-ag/-cu/-cd`) emit readiness only; post-migration `session-context` omits dependency lines |
-| REQ-HOK-101 | Integration/env: `scripts/bootstrap.sh` and `scripts/bootstrap.ps1` tested with Node absent on PATH exit 1 with `.node-version` and official Node URL (`#191`) |
-| REQ-HOK-102 | Unit/env: pinned Node/npm match stays silent; mismatched `.node-version` or `npm.version` emits expected vs observed versions and platform bootstrap command |
-| REQ-HOK-103 | Unit/env: isolated `python3 -I` / `python -I` succeeds on approved line even with poisoned `PYTHONPATH`; missing or mismatched Python emits repair warning on exit 0 |
-| REQ-HOK-104 | Property: generated lockfile trees cover missing `node_modules/`, missing/unreadable `.package-lock.json`, stale `version`/`integrity`/`resolved`/`link`, surplus installed package, ignored root `""`, and absent `optional: true` platform packages |
-| REQ-HOK-105 | Unit: clean fixture produces empty stdout and exit 0; injected internal exception fails open on exit 0 with sanitized stderr and zero home paths or emails |
-| REQ-HOK-106 | Conformance: native payloads across Claude Code, Cursor, Antigravity, Codex CLI/Desktop, empty/malformed stdin fallback, and Claude-vs-Cursor duplicate suppression |
-| REQ-HOK-107 | Property/env: pre-emission validation rejects malformed JSON, split Unicode, and truncated output; live native startup trials verify complete receipt |
-| REQ-HOK-108 | Unit: `dependencies.json` schema rejects undeclared toolchains outside Node, npm, Python 3, and `node_modules/` |
-| REQ-HOK-109 | Integration/env: compliance log fields verified without PII; concurrent startup dispatch with `required-context` and `engineering-status` leaves zero repo or Git leaks on macOS, Windows 11, and Ubuntu LTS |
-| REQ-HOK-110 | Integration/env: isolated native qualification across all five surfaces and verified rollback to `session-context.ts` before retiring `checkDepsStatus` |
+Verification cases for `RFC-0026` live in
+[TC-0026-01](../docs/engineering/rfcs/0026-hook-dependency-check-test-plan.md#tc-0026-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -237,6 +226,15 @@ variables.
   `python.approvedLine` (`3.15`) mismatch in v0.1 and logging patch drift.
 - **Compliance log retention:** Owner: harness engineering. Suggest aligning
   with `RFC-0013` 30-day rotation (`RFC-0017` `REQ-HEN-019`).
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0026-hook-dependency-check-diagrams.md)
+  (`FIG-0026-01`, `FIG-0026-02`): four-shim session-start dispatch architecture
+  and startup readiness versus missing-Node bootstrap boundary flow.
+- [Test plan](../docs/engineering/rfcs/0026-hook-dependency-check-test-plan.md)
+  (`TC-0026-01`): 11 verification cases covering
+  `REQ-HOK-100` through `REQ-HOK-110`.
 
 ## Sources
 

@@ -1,10 +1,8 @@
-# RFC-0025 diagrams
+# RFC-0025 Diagrams: Hook — area-context
 
-- Status: Informative diagrams for
-  [RFC-0025](../../../rfcs/0025-hook-area-context.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mb34e-001-context-hooks for M8326-005-hook-specifications
-  (Antigravity), adopting `D8326-004`
+- Supplement to: [RFC-0025](../../../rfcs/0025-hook-area-context.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0025)
 
 ASCII selection, lifecycle and operation-matching diagrams separated from
 RFC-0025 (`FIG-0025-01` through `FIG-0025-03`).

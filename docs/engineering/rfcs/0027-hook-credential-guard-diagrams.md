@@ -1,10 +1,8 @@
-# RFC-0027 diagrams
+# RFC-0027 Diagrams: Hook — credential-guard
 
-- Status: Informative diagrams for
-  [RFC-0027](../../../rfcs/0027-hook-credential-guard.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mb34e-002-dep-cred-hooks for M8326-005-hook-specifications
-  (Antigravity), adopting `D8326-004`
+- Supplement to: [RFC-0027](../../../rfcs/0027-hook-credential-guard.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0027)
 
 ASCII decision and layering figures separated from RFC-0027 (`FIG-0027-01` and
 `FIG-0027-02`).

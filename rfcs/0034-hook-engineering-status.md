@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the 10 `engineering-status` verification cases (`TC-0034-01`) to
+  `-test-plan.md`, normalizes `-diagrams.md` headers and adds `## Supplements`
+  (`REQ-GOV-017` to `019`, `D8326-010`). All 10 `REQ-HOK-500` to `509` rows
+  stay unchanged.
 - v1.0 (2026-12-21, mission Mb34e-006-status-pr-hooks for
   M8326-005-hook-specifications) defines the `engineering-status` hook
   specification (`REQ-HOK-500` to `509`), native input and output contracts,
@@ -32,7 +37,7 @@ mixing status data with mandatory document retrieval (`P4`, `P22`, `P23`).
 **Problem and evidence.** Earlier startup summaries bundled milestone counts
 (`RFC-0015 REQ-PRC-103`), dependency readiness, and required reading inside
 `session-context`, causing output truncation during `Done` before `Next` and
-`Blocked` (`S2`). `D2432-007` split those responsibilities into dedicated
+`Blocked` (S2). `D2432-007` split those responsibilities into dedicated
 single-purpose hooks and superseded `REQ-PRC-103` with `REQ-PRC-123`, moving
 the offline milestone line to `engineering-status` (`#202`, `#354`).
 
@@ -126,9 +131,9 @@ Following
   `workspace_roots[0]` (Cursor), `session_id` / `conversationId` (strings, used
   only for duplicate-suppression keys and stripped from logs).
 - **Missing or malformed fields:** If stdin is empty, invalid JSON, or omits
-  directory fields, fall back to `process.cwd()` for `git rev-parse
-  --git-common-dir`, log a malformed-input diagnostic in the compliance record,
-  and fail open with exit 0.
+  directory fields, fall back to `process.cwd()` for
+  `git rev-parse --git-common-dir`, log a malformed-input diagnostic in the
+  compliance record, and fail open with exit 0.
 - **Normalization:** Resolve the candidate directory via `path.resolve`, locate
   the common Git directory without mutating repository state, and read
   `<git-common-dir>/viewsesh/issue-snapshot.json` (canonical path finalized by
@@ -143,9 +148,10 @@ Following
   (no matching repository root), emit `{}` and exit `0`.
 - **Warning, error handling and completeness:** Every snapshot defect (missing,
   unreadable, corrupt JSON, or age > 24 h) emits a single-line diagnostic
-  naming the defect or age plus the exact refresh command (`npm run
-  maintenance:issues` or `#202`'s finalized script) and exits `0`. Pre-emission
-  validation checks JSON structure and UTF-8 completeness before stdout write.
+  naming the defect or age plus the exact refresh command
+  (`npm run maintenance:issues` or `#202`'s finalized script) and exits `0`.
+  Pre-emission validation checks JSON structure and UTF-8 completeness before
+  stdout write.
 - **Harness-specific exceptions:** Cursor builds where startup stdout fails to
   reach the model (`rfcs/README.md` ruling item 2) remain `limited` until
   verified receipt passes; Codex CLI and Desktop record separate build evidence
@@ -192,22 +198,9 @@ personal addresses (`P11`, `REQ-HRN-044`).
 
 ## Test plan
 
-Tests live in `tools/agent-hooks/test/engineering-status.test.ts` and native
-conformance suites under `tools/agent-hooks/test/conformance/`, running with
-temporary `HOME` directories and stripped `GIT_*` variables (`RFC-0008`).
-
-| Requirement | Layer, cases and negative controls |
-| --- | --- |
-| REQ-HOK-500 | Unit & env (`F-PRC-095`): fresh snapshot and exact 24h-old boundary print one milestone-count line offline on a real surface; empty open-issue set prints zero counts cleanly |
-| REQ-HOK-501 | Unit & env: missing file, unreadable permissions, invalid JSON, and 24h+1s stale snapshot each print exact age or absence plus refresh command and exit 0 without blocking startup |
-| REQ-HOK-502 | Unit & negative control: output excludes `required-context` reading lists, `docs/progress.md` bodies, and RFC-0014 evaluation metrics; injected sentinel fields in snapshot stay suppressed |
-| REQ-HOK-503 | Unit: overdue pin fixture appends one concise offline notice with count and update command; current pins or absent metadata omit the notice |
-| REQ-HOK-504 | Unit & env: network-blocked sandbox and read-only repo fixture confirm zero outbound sockets, zero `gh` spawns, and clean `git status` after run |
-| REQ-HOK-505 | Unit, integration & env: generated `-cc`/`-ag`/`-cu`/`-cd` shims match goldens; concurrent `SessionStart` dispatch with `required-context` and `dependency-check` passes in both orders on macOS, Windows, Linux |
-| REQ-HOK-506 | Conformance: native `SessionStart` fixtures across Claude Code, Cursor, Antigravity, Codex CLI, Codex Desktop cover aliases, missing/malformed stdin, duplicate suppression, and native JSON output |
-| REQ-HOK-507 | Property & env: fuzz malformed JSON, split multi-byte UTF-8, and truncated stdout mutants rejected before emission; live surface verifies complete receipt |
-| REQ-HOK-508 | Integration & env: compliance log captures required fields and strips payloads, emails, and home paths; simulated timeout reports surface and allows startup |
-| REQ-HOK-509 | Integration & env: `#202` delivery verified in v0.0; v0.1 migration verifies receipt and rollback on each surface before retiring legacy `session-context` status output |
+Verification cases for `RFC-0034` live in
+[TC-0034-01](../docs/engineering/rfcs/0034-hook-engineering-status-test-plan.md#tc-0034-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -217,15 +210,26 @@ temporary `HOME` directories and stripped `GIT_*` variables (`RFC-0008`).
 - **Overdue pins source (`REQ-HOK-503`):** Owner: harness maintainers. Suggest
   reading `.github/tool-pins.json` with local maintenance metadata in v0.1.
 
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0034-hook-engineering-status-diagrams.md)
+  (`FIG-0034-01`, `FIG-0034-02`): offline milestone counts flow and snapshot
+  freshness, pin notice and pre-emission decision flow.
+- [Test plan](../docs/engineering/rfcs/0034-hook-engineering-status-test-plan.md)
+  (`TC-0034-01`): verification cases `TC-0034-01` to `TC-0034-10` for
+  `REQ-HOK-500` to `509`.
+
 ## Sources
 
-- S1. `rfcs/0015-agentic-development.md` (v1.9), `REQ-PRC-103` (superseded) and
-  `REQ-PRC-123` ("Work queue"), `#202` offline milestone snapshot contract.
+- S1. `rfcs/0015-agentic-development.md` (v1.9) at `0e75f277`, `REQ-PRC-103`
+  (superseded) and `REQ-PRC-123` ("Work queue"), `#202` offline milestone
+  snapshot contract.
 - S2. `docs/engineering/357-baseline.md` at `29400c66`, hook allocation `0034`
   (`REQ-HOK-500`–`549`) and `session-context` truncation findings.
-- S3. `rfcs/0017-harness-engineering.md` (v1.6), shared hook lifecycle,
-  template (`FIG-0017-04`), native contract (`FIG-0017-10`), and validation
-  pipeline (`FIG-0017-11`).
+- S3. `rfcs/0017-harness-engineering.md` (v1.6) and
+  `docs/engineering/rfcs/0017-harness-engineering-diagrams.md` at `0e75f277`,
+  shared hook lifecycle, template (`FIG-0017-04`), native contract
+  (`FIG-0017-10`), and validation pipeline (`FIG-0017-11`).
 - S4. Private local session `2432` checkpoint (`L1835`–`L1857`, referenced in
   `docs/plans/357-rfc-consolidation.md`), supplying the `PRC-103` offline
   milestone counts ASCII flow preserved in `FIG-0034-01`.

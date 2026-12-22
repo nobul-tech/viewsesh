@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the 11 `pr-preflight` verification cases (`TC-0035-01`) to `-test-plan.md`,
+  normalizes `-diagrams.md` headers and adds `## Supplements` (`REQ-GOV-017`
+  to `019`, `D8326-010`). All 11 `REQ-HOK-550` to `560` rows stay unchanged.
 - v1.0 (2026-12-21, mission Mb34e-006-status-pr-hooks for
   M8326-005-hook-specifications) defines the `pr-preflight` hook specification
   (`REQ-HOK-550` to `560`), `gh pr create` and `gh pr edit` title rules,
@@ -201,24 +205,9 @@ omit raw commands, PR bodies, tokens, emails, and home paths (`P11`,
 
 ## Test plan
 
-Unit, integration, conformance, property, and environment suites live in
-`tools/agent-hooks/test/pr-preflight.test.ts` (preserving `65ce-12-5`'s
-reference per `D2882-041`) and `tools/agent-hooks/test/conformance/`, running
-with isolated `HOME` directories and stripped `GIT_*` variables.
-
-| Requirement | Layer, cases and negative controls |
-| --- | --- |
-| REQ-HOK-550 | Unit & env (`#314`): `gh pr create`, `gh pr new`, and `gh pr edit` invoke offline pre-flight with forwarded `--base`/`--head`; non-PR `gh` commands pass untouched |
-| REQ-HOK-551 | Unit: create missing `--title`, blank/whitespace title, repeated title flags, inline `--body`, stdin `-F -`, `--fill`, and missing body file each deny with repair steps; valid create allows |
-| REQ-HOK-552 | Unit: edit omitting `--title` runs `--edit` and reports `skipped: pr-title (unchanged, checked by CI)`; edit supplying invalid or valid `--title` validates via `ci:pr-title`; label-only edit allows |
-| REQ-HOK-553 | Unit & env: pre-flight exit 3, thrown crash, missing module, and timeout emit one warning naming the error and `pr.yml` fallback and allow; exit 1 and exit 2 deny |
-| REQ-HOK-554 | Integration & env (`#309`): GitHub MCP `create_pull_request` and `update_pull_request` deny on each supported harness; read and merge MCP operations succeed as benign controls |
-| REQ-HOK-555 | Env (`#310`): isolated native probe confirms Antigravity `run_command` and MCP reach on App and CLI separately; integrated trial verifies exit-0 JSON deny blocks invalid PR and allows valid control |
-| REQ-HOK-556 | Unit, integration & env: generated `-cc`/`-ag`/`-cu`/`-cd` shims match goldens; concurrent `PreToolUse` deny + allow passes in both orders across macOS, Windows, Linux |
-| REQ-HOK-557 | Conformance: native shell payloads across Claude Code, Cursor, Antigravity, Codex CLI, Codex Desktop cover missing/malformed stdin, duplicate suppression, and native allow/deny outputs |
-| REQ-HOK-558 | Property & env: malformed JSON, split multi-byte UTF-8, and truncated denial reasons rejected before stdout; live surface verifies complete denial receipt |
-| REQ-HOK-559 | Integration & env: compliance log captures required fields and strips commands, bodies, tokens, emails, and home paths; simulated timeout warns and allows |
-| REQ-HOK-560 | Integration & env: `enforce` mode active after reach proof; rollback disables hook binding cleanly while `pr.yml` continues enforcing body and title rules |
+Verification cases for `RFC-0035` live in
+[TC-0035-01](../docs/engineering/rfcs/0035-hook-pr-preflight-test-plan.md#tc-0035-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -227,13 +216,25 @@ with isolated `HOME` directories and stripped `GIT_*` variables.
 - **Codex Desktop shell reach:** Owner: Phase 9 (`RFC-0023`). Suggest separate
   CLI/Desktop qualification with `pr.yml` as authoritative fallback.
 
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0035-hook-pr-preflight-diagrams.md)
+  (`FIG-0035-01`, `FIG-0035-02`): `gh pr` argument routing and single-path
+  PR enforcement architecture.
+- [Test plan](../docs/engineering/rfcs/0035-hook-pr-preflight-test-plan.md)
+  (`TC-0035-01`): verification cases `TC-0035-01` to `TC-0035-11` for
+  `REQ-HOK-550` to `560`.
+
 ## Sources
 
-- S1. `rfcs/0016-change-delivery-lifecycle.md` (v1.4, `Accepted`, `D0ea4-001`),
-  `REQ-DLV-013` to `015`, `REQ-DLV-020` to `023`, "Title checks" and "Hook".
+- S1. `rfcs/0016-change-delivery-lifecycle.md` (v1.4, `Accepted`, `D0ea4-001`)
+  at `0e75f277`, `REQ-DLV-013` to `015`, `REQ-DLV-020` to `023`, "Title checks"
+  and "Hook".
 - S2. `docs/engineering/357-baseline.md` at `29400c66`, hook allocation `0035`
   (`REQ-HOK-550`–`599`) and `#309`, `#310`, `#314` scope.
-- S3. `rfcs/0017-harness-engineering.md` (v1.6), `pr-preflight` shim and
-  pre-emission standards (`REQ-HEN-014` to `022`, `FIG-0017-04`, `10`, `11`).
-- S4. `docs/decisions.md`, `D65ce-021`, `D2882-041`, `D2882-044`, and
-  `Df9cf-029`.
+- S3. `rfcs/0017-harness-engineering.md` (v1.6) and
+  `docs/engineering/rfcs/0017-harness-engineering-diagrams.md` at `0e75f277`,
+  `pr-preflight` shim and pre-emission standards (`REQ-HEN-014` to `022`,
+  `FIG-0017-04`, `10`, `11`).
+- S4. `docs/decisions.md` at `0e75f277`, `D65ce-021`, `D2882-041`, `D2882-044`,
+  and `Df9cf-029`.

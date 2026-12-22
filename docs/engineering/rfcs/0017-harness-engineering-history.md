@@ -1,14 +1,30 @@
-# RFC-0017 version history
+# RFC-0017 Version history: Harness and hook engineering standards
 
-- Status: Archived version log for
-  [RFC-0017](../../../rfcs/0017-harness-engineering.md) (`Proposed`)
-- Created: 2026-12-21
-- Authors: mission Mae92-021-d8326-004-0017 (version archive per `D8326-004`)
+- Supplement to: [RFC-0017](../../../rfcs/0017-harness-engineering.md)
+- Normative status: Non-normative reference (requirements live exclusively in
+  RFC-0017)
 
-Earlier revision entries (`v1.0` through `v1.3`) moved out of RFC-0017 so the
+Earlier revision entries (`v1.0` through `v1.4`) moved out of RFC-0017 so the
 RFC header retains the latest three versions.
 
-## Archived versions
+## Versions
+
+- v1.4 (2026-12-21, mission Mae92-005-rfc0017 for M8326-004-shared-harness)
+  expands RFC-0017 across the eighteen-section harness and hook engineering
+  standard: adds hook lifecycle, hook RFC template, ten artifact categories
+  with `data` and `tools` subtypes, individual artifact registration in
+  `agents/harness-artifacts.json` joining to
+  `docs/engineering/repo-inventory.json`, seven provisional lifecycle states,
+  member-level qualification by surface/build/OS/architecture, consolidated
+  `tools/agent-hooks/` workspace and `-cc`/`-ag`/`-cu`/`-cd` shims, per-hook
+  native I/O contract, pre-emission validation and truncation failure,
+  compliance logging and native-timeout handling, verified migration and
+  retirement, and the twelve hook RFC allocations (`0024`–`0035`,
+  `REQ-HOK-001`–`599`); settles the Phase 7 coverage proposal separating
+  fallback `checks` from supplementary `obligations` in `REQ-HEN-008` to
+  `010`; adds `REQ-HEN-013` to `022` and documents `b518` isolated test cases
+  (D2432-004 to 009, Df9cf-017, Df9cf-033, Df9cf-038 to 045, Df9cf-055 to
+  062).
 
 - v1.3 (2026-12-15, mission 2882-100-reading-recovery) adds the shared
   design for preserving scoped reading across transitions (D2882-030).

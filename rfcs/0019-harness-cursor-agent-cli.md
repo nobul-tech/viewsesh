@@ -11,6 +11,12 @@
 
 Versions:
 
+- v1.2 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the Cursor agent CLI test cases (`TC-0019-01`) into `-test-plan.md`, aligns
+  `-reference.md` to the three-line header without `## Sources` H2 and adds
+  `## Supplements` (`REQ-GOV-017` to `019`, `D8326-010`). All 16 `REQ-HCU-*`
+  rows stay unchanged.
+
 - v1.1 (2026-12-21, mission M6c72-002-rfc0019-cursor for
   M8326-006-native-harnesses): recovers v1.0 from `65ce-13-rfcs` (`34f37b3e`,
   crediting Claude Code `65ce` per `D2882-013`) and reconciles against merged
@@ -169,7 +175,7 @@ trusted repository (`65ce-13-3`, section 1; bundled `12-project-rules.md`):
 | --- | --- | --- |
 | Session start | Project block, then user block. Project: `AGENTS.md` and `CLAUDE.md` from repository root to start folder, every `.claude/rules/*.md` whole with frontmatter stripped, every `.grok/rules/*.md`, descriptions of project skills (`.agents/skills/` shadowing `.claude/skills/`) and `.claude/agents/*.md`; `.cursor/rules/*.mdc` only while `compat.cursor.rules` is enabled. User: `~/.claude/CLAUDE.md`, `~/.claude/rules/*.md`, `~/.cursor/AGENTS.md` and `GROK_HOME` rules/skills when workspace is inside or beside `HOME`. `@` imports stay unread. `SessionStart` hooks run in SHA-1 repos, and their output fails to reach the tested 2.0.15 model | `65ce-13-3` runs `p1b`, `p1c-foldertrust0`, `p2a`, `p3a`; probe `q1` |
 | File access | Zero additional static files: `*.md` rules have no path scoping, and directory `AGENTS.md` files below the start folder stay unread (`area-context` `RFC-0025` supplies operation-scoped guidance once `#219` clears) | `65ce-13-3` canary `DOCSAGENTS`; RFC-0005, "Layout" |
-| Subagent start | Child receives `AGENTS.md`, `CLAUDE.md`, `.claude/rules/*.md`, `.grok/rules/*.md`, its agent body and delegation prompt, with zero skills list; `SubagentStart` hooks fire in SHA-1 repos, with child model receipt unverified | `65ce-13-3` run `p5b`; `tool-ops-grok-build.md` (F-3) |
+| Subagent start | Child receives `AGENTS.md`, `CLAUDE.md`, `.claude/rules/*.md`, `.grok/rules/*.md`, its agent body and delegation prompt, with zero skills list; `SubagentStart` hooks fire in SHA-1 repos, with child model receipt unverified | `65ce-13-3` run `p5b`; aitools `tool-ops-grok-build.md` (F-3) |
 
 Folder trust gates the entire project block, hooks and permission rules (`p1a`).
 Developers grant trust via `/hooks-trust` or `--trust` (persisted in
@@ -276,8 +282,8 @@ rename and `area-rules` to `area-context` migration (`REQ-HEN-021`).
   trusted folder; `@` imports stay unread. Directory `AGENTS.md` files (such as
   `tools/AGENTS.md` under `REQ-HRN-176`) load only when starting at or below
   that directory.
-- **Enforcement**: `advises`. **Verified**: `2.0.15` (`p1b`, `p1c-foldertrust0`).
-  **Probe**: `REQ-HCU-015`.
+- **Enforcement**: `advises`. **Verified**: `2.0.15` (`p1b`,
+  `p1c-foldertrust0`). **Probe**: `REQ-HCU-015`.
 - **Gap**: directory guides below the start folder stay unread. **Control**:
   root `AGENTS.md` "Read before working" links directory guides, and area rules
   stay loaded (`REQ-HRN-001`–`004`, `176`).
@@ -446,8 +452,9 @@ Every gap pairs with its compensating control and failure action (`D40ff-008`,
 
 ### Changes other documents need
 
-- `agents/harnesses/cursor.json` and `agents/harness-artifacts.json`: ten-category
-  cells, `evaluationLaunch` and artifact IDs (`#201`, `REQ-HEN-015`).
+- `agents/harnesses/cursor.json` and `agents/harness-artifacts.json`:
+  ten-category cells, `evaluationLaunch` and artifact IDs (`#201`,
+  `REQ-HEN-015`).
 - `tools/harness-eval/models.json`: keep `auto` pending `#269`; follow-up
   evaluates `composer-2.5` with `reportsCostUsd: false` (`#275` item 5).
 - `tools/harness-eval/src/live.ts` and `status.ts`: `REQ-HCU-001`–`007`,
@@ -507,24 +514,9 @@ This RFC governs development tooling only; product code, offline bounds
 
 ## Test plan
 
-| Requirement | Layer and cases |
-| --- | --- |
-| REQ-HCU-001 | Unit: `buildHarnessInvocation` for `cursor` with zero, one and two allow-list entries yields exact ordered argv with repeated `--allow` pairs; adding `--trust` or another permission mode fails `REQ-HRN-153` naming `cursor` and `args` |
-| REQ-HCU-002 | Unit: injected `GROK_SESSION_ID`, `GROK_HOME`, `CURSOR_API_KEY`, `XAI_API_KEY`, `ACTIONS_ID_TOKEN_REQUEST_*` and an unrelated variable leaves only the unrelated variable plus the five set variables (`GROK_FOLDER_TRUST=0`, resolved `GROK_HOME`, fresh empty `HOME`) |
-| REQ-HCU-003 | Integration (fake `agent`): clean repo-only `inspect --json` passes and logs relative paths and sizes only; object-format error distinguishes failed from clean inventory; external `~/.claude/settings.json` or `GROK_HOME` source halts run naming source; environment: real `agent inspect --json` on Mac |
-| REQ-HCU-004 | Integration (fake `agent`): signed-in `models` line + `apiKeySource: "login"` passes and records `subscription`; signed-out, changed output or wrong `apiKeySource` emits one `auth-or-runner-error` naming `agent login` and starts zero further sessions; environment: real `agent models` and signed-in session on Mac |
-| REQ-HCU-005 | Integration (fake `agent` sleeping past injected limit): process terminated (`SIGTERM`/`SIGKILL`), probe recorded `error`/`timeout`, next eligible session runs, finding names probe and limit; distinguishes CLI inactivity/quota errors from outer timeout |
-| REQ-HCU-006 | Unit (synthetic streams): `result/success` records `inputTokens + cacheReadTokens`, `session_id`, reported model and cost `not reported` (rejecting numeric `0`); exit 0 + `permission required:` gives `refused`; missing `result/success` (even with stored session marker) gives `cli-error` and scores zero canaries |
-| REQ-HCU-007 | Integration (fake `GROK_HOME`): unchanged `config.toml`/`trusted_folders.toml` passes and removes temp `HOME` on both success and early failure; mutated `trusted_folders.toml` fails naming file with 1-day isolation response |
-| REQ-HCU-008 | Golden (`REQ-HRN-200`): fixture principles generates `.grok/rules/design-principles.md` with rewritten links and no frontmatter while preserving `.cursor/rules/`; drift fails `--check` naming file |
-| REQ-HCU-009 | Unit: injected `GROK_AGENT`, `GROK_SESSION_ID` and fixture session dir emits `harness=cursor-cli/2.0.15`, `model`, optional `effort` and child role override without letting `session` conceal a child; missing or conflicting fields exit non-zero naming keys; environment: `commit-msg` inside real 2.x session |
-| REQ-HCU-010 | Unit (`REQ-HRN-161`): declared `permissions` gap reports `Read(//**/<name>)` as information; removing gap fails rules lacking `Read(**/<name>)` twin; probe verifies protected reads fail and benign reads succeed in both Claude Code and Cursor 2.x before gap removal |
-| REQ-HCU-011 | Unit (`agents/deny-examples.json`): synthetic target matching built-in list (`probe/secrets.json`) fails naming example and pattern; target outside built-in list paired with allowed neighbor passes, with rule-removal control confirming repository-rule denial |
-| REQ-HCU-012 | Integration (fake `agent`): SHA-256 `not loaded` reports as information naming `nobul-tech/aitools#252`; `loaded` opens `Harness evaluation: gap closed (cursor)` with 7-day action; SHA-1 control separates discovery from invocation and effect; environment: real `agent inspect --json` in SHA-256 and SHA-1 temp repos |
-| REQ-HCU-013 | Integration (fake `agent`): shared description canaries in `.agents/skills/` and `.claude/skills/` pass when one of five sessions prints all before three miss; isolates routes with controls and grades activation, body receipt and action separately; environment: real `agent` under `harness:live` on Mac |
-| REQ-HCU-014 | Integration (fake `agent`): `agent --version` runs before probes and trials; `grok 2.0.15 (...)` passes; 1.x output, empty output or non-zero exit skips probes/trials and opens `Harness evaluation: unsupported agent CLI line` with 7-day action; environment: real `agent --version` on Mac |
-| REQ-HCU-015 | Integration (fake `agent`): `GROK_FOLDER_TRUST=0` without `--trust`; per-file canaries in `AGENTS.md`, `CLAUDE.md`, `.claude/rules/*.md` and `.grok/rules/design-principles.md`; requires `result/success` (`REQ-HCU-006`) so failed sessions with stored markers stay unscored; environment: real `agent` under `harness:live` on Mac |
-| REQ-HCU-016 | Unit: reports cumulative 2.x always-loaded character total (frontmatter stripped, `.cursor/rules/*.mdc` excluded) for planning without failing on 48,001 characters; fails when a physical delivery ceiling or truncation occurs, naming file, size, limit and recovery action |
+Verification cases for `RFC-0019` live in
+[TC-0019-01](../docs/engineering/rfcs/0019-harness-cursor-agent-cli-test-plan.md#tc-0019-01)
+(`D8326-010`).
 
 ## Unresolved questions
 
@@ -546,6 +538,15 @@ This RFC governs development tooling only; product code, offline bounds
   `model: inherit`; suggest probing concrete `model:` frontmatter in v0.1.
 - **Skills and subagent loading in SHA-256 repositories**: suggest confirming
   during the first `REQ-HCU-013` and `REQ-HRN-156` runs under `REQ-HRN-158`.
+
+## Supplements
+
+- [Reference](../docs/engineering/rfcs/0019-harness-cursor-agent-cli-reference.md)
+  (`REF-0019-01` to `04`): Phase 8 hook bindings, launch-option rationales,
+  empirical 2.0.15 probes, built-in sensitive-file patterns and `#275`
+  review-after items.
+- [Test plan](../docs/engineering/rfcs/0019-harness-cursor-agent-cli-test-plan.md)
+  (`TC-0019-01`): verification cases for `REQ-HCU-001` to `016`.
 
 ## Sources
 
