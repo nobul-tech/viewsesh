@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 83 | 25 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 84 | 24 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 156 | 102 | 54 |
@@ -398,6 +398,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-290 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-291 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-292 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
+| REQ-HRN-293 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-306 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-HRN-307 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-HRN-310 | 0014 | `tools/harness-eval/test/codex-evidence.test.ts` |
@@ -1218,7 +1219,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-236 | 0014 |
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
-| REQ-HRN-293 | 0005 |
 | REQ-ING-041 | 0003 |
 | REQ-LOG-009 | 0013 |
 | REQ-LOG-011 | 0013 |

@@ -898,10 +898,10 @@ test('REQ-HRN-006 CLI --check passes on the real repository with synced harness 
 
 // Shared fixture builders for RFC-0005 area rules, profiles, skills and RFC summary tests
 
-const ALL_AREAS: readonly (readonly [string, string, string])[] = [
-  ['ingest', 'packages/core/src/adapters/**', 'REQ-ING-001'],
-  ['store', 'packages/core/src/store/**', 'unenforced'],
-  ['rfcs', 'rfcs/**', 'review'],
+const ALL_AREAS: readonly (readonly [string, readonly string[], string])[] = [
+  ['ingest', ['packages/core/src/adapters/**'], 'REQ-ING-001'],
+  ['store', ['packages/core/src/store/**'], 'unenforced'],
+  ['rfcs', ['rfcs/**', 'docs/engineering/rfcs/**'], 'review'],
   ...[
     ['provenance', 'packages/core/src/provenance/**'],
     ['search', 'packages/core/src/search/**'],
@@ -914,7 +914,7 @@ const ALL_AREAS: readonly (readonly [string, string, string])[] = [
     ['build', 'tools/repo-check/**'],
     ['harness', 'tools/agent-sync/**'],
     ['tests', 'fixtures/**'],
-  ].map(([n, g]): readonly [string, string, string] => [n, g, 'REQ-HRN-001']),
+  ].map(([n, g]): readonly [string, readonly string[], string] => [n, [g], 'REQ-HRN-001']),
 ];
 
 const FIXTURE_DECISIONS =
@@ -951,8 +951,11 @@ function makeAreaRule(name: string, opts: AreaRuleOpts = {}): string {
 
 function fullModeTree(overrides: Tree = {}): Tree {
   const rules: Tree = {};
-  for (const [name, glob, check] of ALL_AREAS) {
-    rules[`agents/rules/${name}.md`] = makeAreaRule(name, { paths: [glob], invariants: [{ id: `INV-${name.toUpperCase()}`, rule: `Hold ${name}.`, check }] });
+  for (const [name, globs, check] of ALL_AREAS) {
+    rules[`agents/rules/${name}.md`] = makeAreaRule(name, {
+      paths: [...globs],
+      invariants: [{ id: `INV-${name.toUpperCase()}`, rule: `Hold ${name}.`, check }],
+    });
   }
   return baseTree({
     'AGENTS.md': FIXTURE_AGENTS_HR,
@@ -1003,16 +1006,16 @@ test('REQ-HRN-043 fails and names the rule when a source path pattern contains a
   failTree(t, baseTree({ 'agents/rules/brace.md': rule }), 'brace expansion', ['REQ-HRN-043', 'agents/rules/brace.md']);
 });
 
-test('REQ-HRN-046 REQ-HRN-261 REQ-HRN-047 REQ-HRN-069 enforces all 14 area rules, rfcs.md paths, frontmatter fields, file coverage, and Accepted RFC coverage', (t) => {
+test('REQ-HRN-046 REQ-HRN-293 REQ-HRN-047 REQ-HRN-069 enforces all 14 area rules, rfcs.md paths, frontmatter fields, file coverage, and Accepted RFC coverage', (t) => {
   const validDir = createFixtureRepo(t, fullModeTree());
   assert.equal(runSync(validDir, { check: false }).ok, true, 'valid full-mode tree passes');
   assert.equal(runSync(validDir, { check: true }).ok, true, '--check passes on valid full-mode tree');
 
   const missingArea = createFixtureRepo(t, fullModeTree());
   fs.rmSync(path.join(missingArea, 'agents/rules/rfcs.md'));
-  assertFail(runSync(missingArea, { check: false }), 'missing rfcs.md', [/REQ-HRN-(?:046|261)/, 'rfcs.md']);
+  assertFail(runSync(missingArea, { check: false }), 'missing rfcs.md', [/REQ-HRN-(?:046|293)/, 'rfcs.md']);
 
-  failTree(t, fullModeTree({ 'agents/rules/rfcs.md': makeAreaRule('rfcs', { paths: ['docs/**'] }) }), 'rfcs.md wrong paths', ['REQ-HRN-261', 'rfcs.md']);
+  failTree(t, fullModeTree({ 'agents/rules/rfcs.md': makeAreaRule('rfcs', { paths: ['docs/**'] }) }), 'rfcs.md wrong paths', ['REQ-HRN-293', 'rfcs.md']);
   const shortRule = '---\ndescription: Short.\npaths:\n  - "packages/core/src/adapters/**"\n---\n\n# Ingest\n';
   failTree(t, fullModeTree({ 'agents/rules/ingest.md': shortRule }), 'missing fields', ['REQ-HRN-046', 'agents/rules/ingest.md']);
   const noCheck = makeAreaRule('ingest', { paths: ['packages/core/src/adapters/**'], invariants: [{ id: 'INV-INGEST', rule: 'No check.' }] });
@@ -1021,6 +1024,58 @@ test('REQ-HRN-046 REQ-HRN-261 REQ-HRN-047 REQ-HRN-069 enforces all 14 area rules
   failTree(t, uncovered, 'uncovered files', ['REQ-HRN-047', 'packages/orphan/src/a.ts', 'tools/orphan/src/b.ts']);
   const orphanRfc = fullModeTree({ 'rfcs/0002-extra.md': '# RFC-0002: Extra\n\n- Status: Accepted\n\n## Summary\n\nUncovered.\n' });
   failTree(t, orphanRfc, 'uncovered Accepted RFC', ['REQ-HRN-069', 'rfcs/0002-extra.md']);
+});
+
+test('REQ-HRN-293 enforces rfcs.md paths ["rfcs/**", "docs/engineering/rfcs/**"] and emits both patterns across harnesses', (t) => {
+  const validDir = createFixtureRepo(t, fullModeTree());
+  const syncRes = runSync(validDir, { check: false });
+  assert.equal(syncRes.ok, true, `expected sync to succeed with rfcs.md paths ["rfcs/**", "docs/engineering/rfcs/**"]; errors: ${syncRes.errors.join('\n')}`);
+  const checkRes = runSync(validDir, { check: true });
+  assert.equal(checkRes.ok, true, `expected --check to pass after sync; errors: ${checkRes.errors.join('\n')}`);
+
+  const claudeRfcs = readRel(validDir, '.claude/rules/rfcs.md');
+  assert.match(claudeRfcs, /^---\n/);
+  assert.ok(claudeRfcs.includes('paths:'), '.claude/rules/rfcs.md includes paths frontmatter');
+  assert.match(claudeRfcs, /(?<!\/)rfcs\/\*\*/, '.claude/rules/rfcs.md includes rfcs/**');
+  assert.ok(claudeRfcs.includes('docs/engineering/rfcs/**'), '.claude/rules/rfcs.md includes docs/engineering/rfcs/**');
+
+  const cursorRfcs = readRel(validDir, '.cursor/rules/rfcs.mdc');
+  assert.match(cursorRfcs, /^---\ndescription: /);
+  assert.ok(cursorRfcs.includes('alwaysApply: false'), '.cursor/rules/rfcs.mdc sets alwaysApply false');
+  assert.ok(
+    cursorRfcs.includes('globs:\n  - "rfcs/**"\n  - "docs/engineering/rfcs/**"'),
+    '.cursor/rules/rfcs.mdc quotes both rfcs/** and docs/engineering/rfcs/** as YAML list',
+  );
+
+  const agyRfcs = readRel(validDir, '.agents/rules/rfcs.md');
+  assert.match(agyRfcs, /^---\ntrigger: model_decision\ndescription: /);
+  assert.match(agyRfcs, /(?<!\/)rfcs\/\*\*/, '.agents/rules/rfcs.md includes rfcs/**');
+  assert.ok(agyRfcs.includes('docs/engineering/rfcs/**'), '.agents/rules/rfcs.md includes docs/engineering/rfcs/**');
+
+  const invalidPathCases: readonly (readonly [string, string[]])[] = [
+    ['rfcs.md with rfcs/** alone', ['rfcs/**']],
+    ['rfcs.md with docs/engineering/rfcs/** alone', ['docs/engineering/rfcs/**']],
+    ['rfcs.md with wrong path docs/**', ['docs/**']],
+    ['rfcs.md with extra path docs/**', ['rfcs/**', 'docs/engineering/rfcs/**', 'docs/**']],
+  ];
+  for (const [label, paths] of invalidPathCases) {
+    const dir = createFixtureRepo(t, fullModeTree({ 'agents/rules/rfcs.md': makeAreaRule('rfcs', { paths }) }));
+    const needles: readonly (string | RegExp)[] = [
+      'REQ-HRN-293',
+      'agents/rules/rfcs.md',
+      /(?<!\/)rfcs\/\*\*/,
+      'docs/engineering/rfcs/**',
+      /set|update|restore/i,
+    ];
+    assertFail(runSync(dir, { check: false }), `sync ${label}`, needles);
+    assertFail(runSync(dir, { check: true }), `--check ${label}`, needles);
+  }
+
+  const missingDir = createFixtureRepo(t, fullModeTree());
+  fs.rmSync(path.join(missingDir, 'agents/rules/rfcs.md'));
+  const missingNeedles: readonly (string | RegExp)[] = ['REQ-HRN-293', 'agents/rules/rfcs.md', /(?<!\/)rfcs\/\*\*/, 'docs/engineering/rfcs/**', /restore/i];
+  assertFail(runSync(missingDir, { check: false }), 'sync missing agents/rules/rfcs.md', missingNeedles);
+  assertFail(runSync(missingDir, { check: true }), '--check missing agents/rules/rfcs.md', missingNeedles);
 });
 
 test('REQ-HRN-048 REQ-HRN-049 rejects unresolved references, duplicate invariant IDs, and area rule bodies over 4000 characters', (t) => {
@@ -1560,7 +1615,7 @@ test('REQ-HRN-258 REQ-HRN-260 compacts docs/engineering/rfc-summary.md to <= 360
   const rfc2Start = sum.indexOf('## RFC-0002:');
   const sec0 = sum.slice(rfc0Start, rfc1Start);
   const sec1 = sum.slice(rfc1Start, rfc2Start);
-  assert.ok(sec0.includes('REQ-GOV-001 to 015'), 'RFC-0000 preserves joined requirement ranges');
+  assert.ok(sec0.includes('REQ-GOV-001 to 020'), 'RFC-0000 preserves joined requirement ranges');
   assert.ok(sec0.includes('0005'), 'RFC-0000 preserves RFC cross-links');
   assert.ok(sec0.includes('Write testable requirements before code'), 'RFC-0000 preserves lead summary');
   assert.ok(sec1.includes('REQ-CLI-001') && sec1.includes('REQ-UI-001'), 'RFC-0001 preserves requirement ranges');
