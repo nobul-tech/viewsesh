@@ -611,7 +611,7 @@ test('REQ-HRN-278 REQ-PRC-026 CLI runs doc and compliance checks by default, sup
   const dir = makeTempTree(t, {
     '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
     'doc-only.md': '## Doc review\n\n- `rfcs/0015-agentic-development.md`: pass\n',
-    'both-pass.md': `## Doc review\n\n- \`rfcs/0015-agentic-development.md\`: pass\n\n${VALID_COMPLIANCE_BLOCK}\n`,
+    'both-pass.md': `## Doc review\n\n- \`rfcs/0015-agentic-development.md\`: pass\n\n${VALID_COMPLIANCE_BLOCK}\n\n${buildRfcReviewBlock({ TARGET: 'rfcs/0015-agentic-development.md' })}\n`,
     'comp-only.md': `${VALID_COMPLIANCE_BLOCK}\n`,
     'bot-event.json': JSON.stringify({ pull_request: { user: { login: 'dependabot[bot]' }, body: 'Bump deps.' } }),
     'human-event.json': JSON.stringify({ pull_request: { user: { login: 'nobul-jose' }, body: 'Update settings.' } }),

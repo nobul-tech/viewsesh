@@ -16,6 +16,11 @@ import {
   docReviewEntries,
   nearMatchMessage,
   parsePrBody,
+  type RfcReviewBlock,
+  type RfcReviewExempt,
+  type RfcReviewVerdict,
+  rfcReviewBlocks,
+  rfcReviewExempt,
   type SectionName,
 } from '../../ci/src/pr-body.ts';
 import { isGeneratedMarkdownPath, toPosix } from './generated.ts';
@@ -25,8 +30,11 @@ const DEFAULT_BOT_AUTHORS = '.github/bot-authors.json';
 const RELEASE_ROLES: ReadonlySet<string> = new Set(['release', 'release-tool', 'release-please']);
 const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.agents/', '.codex/'];
 const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.md', 'docs/design-principles.md']);
+const RFC_NUMBERED_RE = /^rfcs\/\d{4}-.+\.md$/;
+const RFC_STATUS_DIFF_RE = /^[+-]\s*-\s*Status:/;
+const RFC_REQ_ROW_DIFF_RE = /^[+-]\s*\|\s*REQ-[A-Z]+-\d{3,}\s*\|/;
 
-export type { ComplianceVerdict, DocVerdict };
+export type { ComplianceVerdict, DocVerdict, RfcReviewBlock, RfcReviewExempt, RfcReviewVerdict };
 export type PrReviewMode = 'all' | 'doc-only' | 'compliance-only';
 
 export type ComplianceVerdictBlock = ComplianceBlock;
@@ -40,7 +48,26 @@ export type PrComplianceReviewResult = {
   rejected: string[];
   findings: PrComplianceReviewFinding[];
 };
-export type PrReviewsResult = { ok: boolean; mode: PrReviewMode; doc?: PrDocReviewResult; compliance?: PrComplianceReviewResult };
+export type RfcMechanicalDisqualifier = { file: string; reason: string };
+export type PrRfcReviewFinding = { triggerFiles: string[]; reason: string; action: string };
+export type PrRfcReviewResult = {
+  ok: boolean;
+  required: boolean;
+  exemptBot: boolean;
+  exemptMechanical: boolean;
+  triggerFiles: string[];
+  verdicts: RfcReviewBlock[];
+  exemptions: RfcReviewExempt[];
+  rejected: string[];
+  findings: PrRfcReviewFinding[];
+};
+export type PrReviewsResult = {
+  ok: boolean;
+  mode: PrReviewMode;
+  doc?: PrDocReviewResult;
+  compliance?: PrComplianceReviewResult;
+  rfc?: PrRfcReviewResult;
+};
 
 export type PrDocReviewInput = {
   changedFiles: readonly string[];
@@ -219,28 +246,112 @@ export function formatPrDocReviewReport(result: PrDocReviewResult): string {
   return formatPrReviewsReport({ ok: result.ok, mode: 'doc-only', doc: result });
 }
 
-/** Runs PR doc-review (`REQ-HRN-016`) and compliance-review (`REQ-HRN-278`, `REQ-PRC-026`) checks per mode. */
-export function checkPrReviews(input: PrDocReviewInput & { mode?: PrReviewMode; removedCodexFiles?: string[] }): PrReviewsResult {
+/** True when `relPath` is a numbered RFC (`rfcs/NNNN-*.md`) requiring `## RFC review` (REQ-GOV-025, REQ-HRN-180). */
+export function isRfcReviewTriggerPath(relPath: string): boolean {
+  return RFC_NUMBERED_RE.test(toPosix(relPath));
+}
+
+/** Verifies non-bot PRs touching `rfcs/NNNN-*.md` carry a passing `## RFC review` verdict block or valid mechanical exemption (REQ-GOV-025, REQ-HRN-180). */
+export function checkPrRfcReview(
+  input: PrDocReviewInput & { deletedRfcFiles?: readonly string[]; rfcDisqualifiers?: readonly RfcMechanicalDisqualifier[] },
+): PrRfcReviewResult {
+  const exemptBot = findBotAuthor(input.root ?? REPO_ROOT, input.prAuthorLogin, input.botAuthorsPath) !== undefined;
+  const triggerFiles = [...new Set([...input.changedFiles, ...(input.deletedRfcFiles ?? [])].map(toPosix).filter(isRfcReviewTriggerPath))].sort();
+  const rejected: string[] = [];
+  const verdicts = rfcReviewBlocks(input.prBody, rejected);
+  const exemptions = rfcReviewExempt(input.prBody, rejected);
+  if (triggerFiles.length === 0 || exemptBot) {
+    return { ok: true, required: false, exemptBot, exemptMechanical: false, triggerFiles, verdicts, exemptions, rejected: [], findings: [] };
+  }
+
+  const findings: PrRfcReviewFinding[] = [];
+  const nonPassing = verdicts.filter((v) => v.verdict !== 'pass');
+  if (nonPassing.length > 0) {
+    findings.push({
+      triggerFiles,
+      reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) with non-passing RFC review verdict(s): ${nonPassing.map((v) => v.verdict).join(', ')}`,
+      action:
+        'Resolve blocking findings or questions, re-run agents/prompts/rfc-reviewer.md independently, and replace failing verdicts under ## RFC review with VERDICT: pass.',
+    });
+  } else if (verdicts.length > 0) {
+    const badFields: string[] = [];
+    for (const v of verdicts) {
+      if (v.objections !== '0') badFields.push('OBJECTIONS');
+      if (v.corrections !== '0') badFields.push('CORRECTIONS');
+      if (v.unresolvedFeedback !== '0') badFields.push('UNRESOLVED-FEEDBACK');
+      if (!/^none$/i.test(v.blocking)) badFields.push('BLOCKING');
+    }
+    if (badFields.length > 0) {
+      const uniqueFields = [...new Set(badFields)];
+      findings.push({
+        triggerFiles,
+        reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) with non-passing ## RFC review field(s): ${uniqueFields.join(', ')}`,
+        action:
+          'Resolve all open OBJECTIONS, CORRECTIONS, UNRESOLVED-FEEDBACK and BLOCKING items, re-run agents/prompts/rfc-reviewer.md independently, and update ## RFC review.',
+      });
+    }
+  } else if (exemptions.length > 0) {
+    const disqualifiers = input.rfcDisqualifiers ?? [];
+    if (disqualifiers.length > 0) {
+      findings.push({
+        triggerFiles,
+        reason: `PR claims EXEMPT: mechanical on RFC file(s) with non-mechanical changes: ${disqualifiers.map((d) => `${d.file} (${d.reason})`).join(', ')}`,
+        action:
+          'Mechanical exemptions apply only to existing RFCs with zero - Status: changes and zero | REQ-* | row edits. Run agents/prompts/rfc-reviewer.md independently and record VERDICT: pass under ## RFC review.',
+      });
+    } else {
+      return { ok: true, required: true, exemptBot: false, exemptMechanical: true, triggerFiles, verdicts, exemptions, rejected, findings: [] };
+    }
+  } else {
+    findings.push({
+      triggerFiles,
+      reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) without a passing rfc-reviewer verdict block in the PR body${nearMatchSuffix(input.prBody, 'RFC review')}`,
+      action:
+        'Run agents/prompts/rfc-reviewer.md independently and record its VERDICT: pass block under ## RFC review (or EXEMPT: mechanical \u2014 <reason> for purely mechanical edits to an existing RFC).',
+    });
+  }
+  return { ok: findings.length === 0, required: true, exemptBot: false, exemptMechanical: false, triggerFiles, verdicts, exemptions, rejected, findings };
+}
+
+/** Runs PR doc-review (`REQ-HRN-016`), compliance-review (`REQ-HRN-278`, `REQ-PRC-026`) and RFC-review (`REQ-GOV-025`, `REQ-HRN-180`) checks per mode. */
+export function checkPrReviews(
+  input: PrDocReviewInput & {
+    mode?: PrReviewMode;
+    removedCodexFiles?: string[];
+    deletedRfcFiles?: readonly string[];
+    rfcDisqualifiers?: readonly RfcMechanicalDisqualifier[];
+  },
+): PrReviewsResult {
   const mode = input.mode ?? 'all';
   const doc = mode === 'compliance-only' ? undefined : checkPrDocReviews(input);
   const changedFiles = [...input.changedFiles, ...(input.removedCodexFiles ?? [])];
   const compliance = mode === 'doc-only' ? undefined : checkPrComplianceReview({ ...input, changedFiles });
+  const rfc = mode === 'all' ? checkPrRfcReview(input) : undefined;
   return {
-    ok: (doc?.ok ?? true) && (compliance?.ok ?? true),
+    ok: (doc?.ok ?? true) && (compliance?.ok ?? true) && (rfc?.ok ?? true),
     mode,
     ...(doc !== undefined ? { doc } : {}),
     ...(compliance !== undefined ? { compliance } : {}),
+    ...(rfc !== undefined ? { rfc } : {}),
   };
 }
 
-/** Formats combined PR doc-review and compliance-review output with actionable D40ff-008 guidance. */
+/** Formats combined PR doc-review, compliance-review and RFC-review output with actionable D40ff-008 guidance. */
 export function formatPrReviewsReport(result: PrReviewsResult): string {
-  const lines = [...(result.doc?.rejected ?? []), ...(result.compliance?.rejected ?? [])];
+  const lines = [...(result.doc?.rejected ?? []), ...(result.compliance?.rejected ?? []), ...(result.rfc?.rejected ?? [])];
   if (result.ok) {
     const compLabel = result.compliance?.exemptBot ? 'exempt (bot)' : result.compliance?.required ? 'pass' : 'not required';
-    const summary = result.compliance === undefined ? '' : `; compliance: ${compLabel}`;
+    const rfcLabel = result.rfc?.exemptBot
+      ? 'exempt (bot)'
+      : result.rfc?.exemptMechanical
+        ? 'exempt (mechanical)'
+        : result.rfc?.required
+          ? 'pass'
+          : 'not required';
+    const compSummary = result.compliance === undefined ? '' : `; compliance: ${compLabel}`;
+    const rfcSummary = result.rfc === undefined ? '' : `; rfc-review: ${rfcLabel}`;
     if (result.doc === undefined) lines.push(`ci:compliance-review: clean (${result.compliance?.triggerFiles.length ?? 0} trigger path(s), ${compLabel})`);
-    else lines.push(`ci:doc-review: clean (${result.doc.checkedFiles.length} checked, ${result.doc.exemptFiles.length} exempt${summary})`);
+    else lines.push(`ci:doc-review: clean (${result.doc.checkedFiles.length} checked, ${result.doc.exemptFiles.length} exempt${compSummary}${rfcSummary})`);
   }
   if (result.doc !== undefined && !result.doc.ok) {
     lines.push(...result.doc.findings.map((f) => `REQ-HRN-016 ${f.file}: ${f.reason}. Action: ${f.action}`));
@@ -248,7 +359,31 @@ export function formatPrReviewsReport(result: PrReviewsResult): string {
   if (result.compliance !== undefined && !result.compliance.ok) {
     lines.push(...result.compliance.findings.map((f) => `REQ-HRN-278/REQ-PRC-026 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`));
   }
+  if (result.rfc !== undefined && !result.rfc.ok) {
+    lines.push(...result.rfc.findings.map((f) => `REQ-GOV-025/REQ-HRN-180 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`));
+  }
   return `${lines.join('\n')}\n`;
+}
+
+function inspectModifiedRfcDiff(root: string, range: string, file: string): RfcMechanicalDisqualifier[] {
+  const r = spawnSync('git', ['-C', root, 'diff', '-U0', '--no-renames', range, '--', file], {
+    encoding: 'utf8',
+    maxBuffer: 1 << 24,
+  });
+  if (r.status !== 0) {
+    throw new Error(`git diff failed for ${file} in range ${range}: ${(r.stderr ?? '').trim()}`);
+  }
+  let statusChanged = false;
+  let reqChanged = false;
+  for (const line of r.stdout.split('\n')) {
+    if (line.startsWith('+++ ') || line.startsWith('--- ')) continue;
+    if (!statusChanged && RFC_STATUS_DIFF_RE.test(line)) statusChanged = true;
+    if (!reqChanged && RFC_REQ_ROW_DIFF_RE.test(line)) reqChanged = true;
+  }
+  const out: RfcMechanicalDisqualifier[] = [];
+  if (statusChanged) out.push({ file, reason: '- Status: header changed' });
+  if (reqChanged) out.push({ file, reason: '| REQ-* | requirement row changed' });
+  return out;
 }
 
 function changedFilesFromGitRange(root: string, range: string) {
@@ -263,13 +398,23 @@ function changedFilesFromGitRange(root: string, range: string) {
   const fields = r.stdout.split('\0');
   const changedFiles: string[] = [];
   const removedCodexFiles: string[] = [];
+  const deletedRfcFiles: string[] = [];
+  const rfcDisqualifiers: RfcMechanicalDisqualifier[] = [];
   for (let i = 0; i + 1 < fields.length; i += 2) {
     const status = fields[i];
     const file = fields[i + 1];
     if (status === 'A' || status === 'M') changedFiles.push(file);
     else if (file.startsWith('.codex/')) removedCodexFiles.push(file);
+    if (isRfcReviewTriggerPath(file)) {
+      if (status === 'A') rfcDisqualifiers.push({ file, reason: 'new RFC added' });
+      else if (status === 'D') {
+        deletedRfcFiles.push(file);
+        rfcDisqualifiers.push({ file, reason: 'RFC deleted' });
+      } else if (status === 'T') rfcDisqualifiers.push({ file, reason: 'RFC file type changed' });
+      else if (status === 'M') rfcDisqualifiers.push(...inspectModifiedRfcDiff(root, range, file));
+    }
   }
-  return { changedFiles, removedCodexFiles };
+  return { changedFiles, removedCodexFiles, deletedRfcFiles, rfcDisqualifiers };
 }
 
 const USAGE = `Usage: node tools/md-lint/src/pr-review-check.ts [options]
@@ -436,6 +581,8 @@ function main(args: string[]): number {
     root: parsed.root,
     changedFiles: [...parsed.files, ...(range?.changedFiles ?? [])],
     removedCodexFiles: range?.removedCodexFiles,
+    deletedRfcFiles: range?.deletedRfcFiles,
+    rfcDisqualifiers: range?.rfcDisqualifiers,
     prBody,
     prAuthorLogin,
     botAuthorsPath: parsed.botAuthorsPath,

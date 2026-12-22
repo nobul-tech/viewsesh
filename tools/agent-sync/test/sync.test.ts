@@ -56,6 +56,16 @@ description: Saved prompt for writing compliant RFCs.
 Write compliant RFCs following RFC-0000.
 `;
 
+const RFC_REVIEWER_PROMPT = `---
+name: rfc-reviewer
+description: Independent, read-only RFC review orchestrator.
+---
+
+# RFC reviewer
+
+Orchestrate isolated Pass 0 and Passes 1 to 4 without editing files.
+`;
+
 const DEFAULT_PRINCIPLES = `# viewsesh design principles
 
 v1.1 (2026-12-10): initial fixture version.
@@ -96,6 +106,7 @@ function baseTree(overrides: Tree = {}): Tree {
     'agents/prompts/code-reviewer.md': CODE_REVIEWER_PROMPT,
     'agents/prompts/compliance-verifier.md': COMPLIANCE_VERIFIER_PROMPT,
     'agents/prompts/rfc-writer.md': RFC_WRITER_PROMPT,
+    'agents/prompts/rfc-reviewer.md': RFC_REVIEWER_PROMPT,
     ...overrides,
   };
 }
@@ -981,6 +992,7 @@ function fullProfilesTree(overrides: Tree = {}): Tree {
     'agents/profiles/session-commander.md': makeProfile('session-commander', ['docs/decisions.md'], ['rfcs/0001-architecture.md#Summary'], 100000),
     'agents/profiles/mission-commander.md': makeProfile('mission-commander', ['{brief}', 'docs/decisions.md', '{named}'], [], 100000),
     'agents/profiles/rfc-writer.md': makeProfile('rfc-writer', ['{rfc}'], [], 100000),
+    'agents/profiles/rfc-reviewer.md': makeProfile('rfc-reviewer', ['{rfc}'], [], 100000),
     'agents/profiles/code-agent.md': makeProfile('code-agent', ['{area}', '{brief}'], [], 100000),
     'agents/profiles/code-reviewer.md': makeProfile('code-reviewer', ['{diff}', 'REVIEW.md'], [], 100000),
     'agents/profiles/doc-reviewer.md': makeProfile('doc-reviewer', ['{file}'], [], 100000),
@@ -1144,9 +1156,18 @@ test('REQ-HRN-050 REQ-HRN-051 REQ-HRN-052 validates hard-rules.json against AGEN
 test('REQ-HRN-058 REQ-HRN-059 REQ-HRN-284 validates skill frontmatter, target-version, required skills verify and tdd, and required saved prompts', (t) => {
   const verifyMd = '---\nname: verify\ntarget-version: v0.0\ndescription: Run repo verification checks.\n---\n\n# Verify\n';
   const tddMd = '---\nname: tdd\ntarget-version: v0.0\ndescription: Red-green requirement workflow.\n---\n\n# TDD\n';
+  const rfcRevMd = '---\nname: rfc-reviewer\ntarget-version: v0.0\ndescription: Independent RFC review workflow.\n---\n\n# RFC reviewer\n';
   const v01Md = '---\nname: extra\ntarget-version: v0.1\ndescription: Scheduled v0.1 skill.\n---\n\n# Extra\n';
   assert.equal(
-    syncTree(t, fullModeTree({ 'agents/skills/verify/SKILL.md': verifyMd, 'agents/skills/tdd/SKILL.md': tddMd, 'agents/skills/extra/SKILL.md': v01Md })).ok,
+    syncTree(
+      t,
+      fullModeTree({
+        'agents/skills/verify/SKILL.md': verifyMd,
+        'agents/skills/tdd/SKILL.md': tddMd,
+        'agents/skills/rfc-reviewer/SKILL.md': rfcRevMd,
+        'agents/skills/extra/SKILL.md': v01Md,
+      }),
+    ).ok,
     true,
     'valid v0.0 and v0.1 skills pass',
   );
@@ -1154,14 +1175,24 @@ test('REQ-HRN-058 REQ-HRN-059 REQ-HRN-284 validates skill frontmatter, target-ve
   const noTv = '---\nname: extra\ndescription: Missing target-version.\n---\n\n# Extra\n';
   failTree(
     t,
-    fullModeTree({ 'agents/skills/verify/SKILL.md': verifyMd, 'agents/skills/tdd/SKILL.md': tddMd, 'agents/skills/extra/SKILL.md': noTv }),
+    fullModeTree({
+      'agents/skills/verify/SKILL.md': verifyMd,
+      'agents/skills/tdd/SKILL.md': tddMd,
+      'agents/skills/rfc-reviewer/SKILL.md': rfcRevMd,
+      'agents/skills/extra/SKILL.md': noTv,
+    }),
     'missing skill target-version',
     ['REQ-HRN-284', 'agents/skills/extra/SKILL.md', /v0\.0.*v0\.1/],
   );
   const badTv = '---\nname: extra\ntarget-version: deferred\ndescription: Unversioned deferred bucket.\n---\n\n# Extra\n';
   failTree(
     t,
-    fullModeTree({ 'agents/skills/verify/SKILL.md': verifyMd, 'agents/skills/tdd/SKILL.md': tddMd, 'agents/skills/extra/SKILL.md': badTv }),
+    fullModeTree({
+      'agents/skills/verify/SKILL.md': verifyMd,
+      'agents/skills/tdd/SKILL.md': tddMd,
+      'agents/skills/rfc-reviewer/SKILL.md': rfcRevMd,
+      'agents/skills/extra/SKILL.md': badTv,
+    }),
     'unversioned deferred skill target-version',
     ['REQ-HRN-284', 'agents/skills/extra/SKILL.md', 'deferred'],
   );
@@ -1615,7 +1646,7 @@ test('REQ-HRN-258 REQ-HRN-260 compacts docs/engineering/rfc-summary.md to <= 360
   const rfc2Start = sum.indexOf('## RFC-0002:');
   const sec0 = sum.slice(rfc0Start, rfc1Start);
   const sec1 = sum.slice(rfc1Start, rfc2Start);
-  assert.ok(sec0.includes('REQ-GOV-001 to 020'), 'RFC-0000 preserves joined requirement ranges');
+  assert.ok(sec0.includes('REQ-GOV-001 to 025'), 'RFC-0000 preserves joined requirement ranges');
   assert.ok(sec0.includes('0005'), 'RFC-0000 preserves RFC cross-links');
   assert.ok(sec0.includes('Write testable requirements before code'), 'RFC-0000 preserves lead summary');
   assert.ok(sec1.includes('REQ-CLI-001') && sec1.includes('REQ-UI-001'), 'RFC-0001 preserves requirement ranges');

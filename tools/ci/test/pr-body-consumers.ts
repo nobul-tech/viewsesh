@@ -103,6 +103,7 @@ const CONTENT: Record<SectionName, readonly (readonly string[])[]> = {
     ['VERDICT: pass (round 2)', 'TARGET: this pull request', 'AUTHORITIES: RFC-0016'],
     [],
   ],
+  'RFC review': [['EXEMPT: mechanical \u2014 fix typo in summary prose'], []],
 };
 
 const OTHER_BLOCKS: readonly (readonly string[])[] = [
