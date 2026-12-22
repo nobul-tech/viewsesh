@@ -25,8 +25,10 @@ Versions:
   [0012-search-test-plan.md](../docs/engineering/rfcs/0012-search-test-plan.md)
   (`TC-0012-01`, `TC-0012-65`), rolls `v1.19` into standardized
   [0012-search-history.md](../docs/engineering/rfcs/0012-search-history.md)
-  (`## Versions`) with the canonical `Older versions` pointer, and adds
-  `## Supplements`.
+  (`## Versions`) with the canonical `Older versions` pointer, adds
+  `## Supplements`, and updates `## Sources` to the RFC-0021 standard
+  (`S9` to `S28`, keeping accepted spike names `S1` to `S8` per
+  `REQ-DOC-011`, `S28`).
 - v1.21 (2026-12-21, mission Mb3e6-002-consolidate-rfc0012-search for
   M8326-003-product-capabilities): consolidates RFC-0012 under Phase 6.
   Moves archived `Versions:` entries v1.0 to v1.18 verbatim to
@@ -1622,7 +1624,7 @@ rollout notes are archived in
 ## Supplements
 
 Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
-`D8326-010`, `D8326-014`):
+`D8326-010`, `D8326-014`, S28):
 
 - [Diagrams](../docs/engineering/rfcs/0012-search-diagrams.md)
   (`FIG-0012-01`, `FIG-0012-02`): process architecture and fusion pipeline
@@ -1640,87 +1642,99 @@ Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
 
 ## Sources
 
-- Research [7141-61](../docs/research/7141-61-search-research.md),
-  sections 1 to 14, read 2026-12-09. Its own sources (Node, ONNX Runtime,
-  model cards, SQLite, reciprocal rank fusion) were read through a browser
-  by its delegates on 2026-12-09; this RFC quotes none of them directly.
-- Spike S6 of mission 7141-67, [research 7141-67 S6][s6] v1.3, sections
-  1 to 8: text shares, token lengths, vocabulary and sizing for eight real
-  sessions, counts only.
-- Spike S1 of mission 7141-67, [research 7141-67 S1][s1] v1.2, sections 1
-  to 9: runtime, permission model, macOS hardened runtime, load and embed
-  timings, embedding hashes.
-- [docs/decisions.md](../docs/decisions.md): D7141-105 to 114, 116 to
-  118, 123, and the decisions named in Motivation (D7141-118: an MCP
-  server over stdio in its own v0.2 RFC, RFI 7141-102; D7141-123: the
-  setting gates queries only).
-- The commander's prompts of 2026-12-09, quoted in Motivation, from
-  session 64a39e81's transcript.
-- Design reviews 2e00-2 (round 1) and 2e00-3 (round 2) of pull request
-  11, and orchestrator 7141-68's rulings on them.
-- [RFC-0001](0001-architecture.md) v1.12,
+- S9: [docs/research/7141-61-search-research.md](../docs/research/7141-61-search-research.md),
+  sections 1 to 14, commit unknown (pre-RFC-0021 legacy entry), read
+  2026-12-09. Its own sources (Node, ONNX Runtime, model cards, SQLite,
+  reciprocal rank fusion) were read through a browser by its delegates on
+  2026-12-09; this RFC quotes none of them directly.
+- S10: Spike S6 of mission 7141-67,
+  [research 7141-67 S6][s6] v1.3 (`docs/research/7141-67-s6-corpus-counts.md`,
+  commit unknown, pre-RFC-0021 legacy entry), sections 1 to 8: text shares,
+  token lengths, vocabulary and sizing for eight real sessions, counts only.
+- S11: Spike S1 of mission 7141-67,
+  [research 7141-67 S1][s1] v1.2 (`docs/research/7141-67-s1-wasm-runtime.md`,
+  commit unknown, pre-RFC-0021 legacy entry), sections 1 to 9: runtime,
+  permission model, macOS hardened runtime, load and embed timings, embedding
+  hashes.
+- S12: [docs/decisions.md](../docs/decisions.md), commit unknown (pre-RFC-0021
+  legacy entry): D7141-105 to 114, 116 to 118, 123, and the decisions named in
+  Motivation (D7141-118: an MCP server over stdio in its own v0.2 RFC, RFI
+  7141-102; D7141-123: the setting gates queries only).
+- S13: Commander prompts of 2026-12-09, quoted in Motivation; local transcript
+  session `64a39e81`, line unknown (pre-RFC-0021 legacy entry).
+- S14: Design reviews 2e00-2 (round 1) and 2e00-3 (round 2) of pull request 11
+  and orchestrator 7141-68's rulings on them; local transcripts, session ID
+  and line unknown (pre-RFC-0021 legacy entry).
+- S15: [RFC-0001](0001-architecture.md) v1.12,
   [RFC-0002](0002-data-model-provenance-dedup.md) v1.11,
   [RFC-0003](0003-ingest-adapters.md), [RFC-0004](0004-threat-model.md),
   [RFC-0008](0008-repository-build-release.md),
   [RFC-0010](0010-updates.md) and
   [RFC-0011](0011-user-interface.md) v1.3 at `ba5ed05`.
-- SQLite, [FTS5 extension](https://www.sqlite.org/fts5.html), sections
-  4.4 (contentless and contentless-delete tables) and 6.1 to 6.14 (the
-  `automerge`, `crisismerge`, `delete-all`, `deletemerge`,
-  `integrity-check`, `merge`, `optimize`, `rebuild`, `secure-delete` and
-  `usermerge` commands and options), read 2026-12-09 through a browser by
-  mission 2e00-11-v112; quoted in Design, "Keyword index maintenance" and
-  "Deletion in v0.2".
-- D7141-126 (Pause, Resume and Reindex; Pause lasts until Resume), in
-  [docs/decisions.md](../docs/decisions.md).
-- D7141-129 (logs capped, 30-day retention), D7141-131 (logs with no
-  library go to the `state` location) and D7141-133 (derived data,
-  `index/` and `work/` included, excluded from backups and OS indexers;
-  the library marked for indexers to skip), in the decision log;
-  [RFC-0013](0013-application-files-and-logging.md) v1.5, application
-  files and logging.
-- Re-review 2e00-12 of v1.12 (findings F1 to F11) and orchestrator
-  7141-68's rulings on it.
-- Spikes of mission 7141-67, read 2026-12-09 and 10: [S2][s2] v1.3,
-  sections 1 to 10 (throughput, build time, threads, model choice);
-  [S3][s3] v1.3, sections 1 to 8 (query path, sizes, scale, approximate
-  index); [S4][s4] v1.2, sections 1 to 8 (codes, depth, queries); [S5][s5]
-  v1.2, sections 1 to 8 (bit-identity, batches); [S8][s8] v1.2, sections 1
-  to 8 (queries while embedding, starvation, BigInt reads, fragmentation,
-  memory); with mission 7141-67's proposals as relayed by orchestrator
-  7141-75-spike-amendments.
-- D7141-147 (`search.semantic` on by default in v0.1, labelled alpha),
-  D7141-149 (performance targets set and checked on the commander's Mac,
-  never on CI runners; it supersedes the session commander's ruling on
-  RFI ade7-1, which checked targets against the slowest runner CPU class)
-  and D7141-150 (blink-8M tested on his Mac by mission 7141-79), in
-  [docs/decisions.md](../docs/decisions.md); the commander's rulings on
-  RFIs 44f6-1 and 44f6-2 (yes), from session 64a39e81's transcript.
-- Mission 7141-79's measurements on the commander's Mac (semantic and
-  keyword legs, model load, embedding speed, blink-8M's speed and
-  quality, RFI ddbc-3-1), as relayed by orchestrator
-  7141-75-spike-amendments on 2026-12-10, and [research 7141-79][m79]
-  v1.1 (pull request 49), sections 1 to 8 and Verification.
-- [RFC-0002](0002-data-model-provenance-dedup.md) v1.16 and
+- S16: FTS5 Extension; SQLite; <https://www.sqlite.org/fts5.html>; version
+  unknown (unversioned documentation page); read 2026-12-09 in a real browser
+  by mission 2e00-11-v112; archive: none (v0.1 REQ-DOC-005); sections 4.4
+  (contentless and contentless-delete tables) and 6.1 to 6.14 (the
+  `automerge`, `crisismerge`, `delete-all`, `deletemerge`, `integrity-check`,
+  `merge`, `optimize`, `rebuild`, `secure-delete` and `usermerge` commands and
+  options); cited in Design, "Keyword index maintenance" and "Deletion in v0.2".
+- S17: [docs/decisions.md](../docs/decisions.md), commit unknown (pre-RFC-0021
+  legacy entry): D7141-126 (Pause, Resume and Reindex; Pause lasts until
+  Resume).
+- S18: [docs/decisions.md](../docs/decisions.md) and
+  [RFC-0013](0013-application-files-and-logging.md) v1.5, commits unknown
+  (pre-RFC-0021 legacy entry): D7141-129 (logs capped, 30-day retention),
+  D7141-131 (logs with no library go to the `state` location), D7141-133
+  (derived data, `index/` and `work/` included, excluded from backups and OS
+  indexers; the library marked for indexers to skip) and application files and
+  logging.
+- S19: Re-review 2e00-12 of v1.12 (findings F1 to F11) and orchestrator
+  7141-68's rulings on it; local transcript, session ID and line unknown
+  (pre-RFC-0021 legacy entry).
+- S20: Spikes of mission 7141-67 (`docs/research/7141-67-s2` through `s5` and
+  `s8`, commit unknown, pre-RFC-0021 legacy entry; read 2026-12-09 and 10):
+  [S2][s2] v1.3, sections 1 to 10 (throughput, build time, threads, model
+  choice); [S3][s3] v1.3, sections 1 to 8 (query path, sizes, scale,
+  approximate index); [S4][s4] v1.2, sections 1 to 8 (codes, depth, queries);
+  [S5][s5] v1.2, sections 1 to 8 (bit-identity, batches); [S8][s8] v1.2,
+  sections 1 to 8 (queries while embedding, starvation, BigInt reads,
+  fragmentation, memory); with mission 7141-67's proposals as relayed by
+  orchestrator 7141-75-spike-amendments.
+- S21: [docs/decisions.md](../docs/decisions.md), commit unknown (pre-RFC-0021
+  legacy entry) for D7141-147 (`search.semantic` on by default in v0.1,
+  labelled alpha), D7141-149 (performance targets set and checked on the
+  commander's Mac, never on CI runners; supersedes the session commander's
+  ruling on RFI ade7-1) and D7141-150 (blink-8M tested on his Mac by mission
+  7141-79); commander rulings on RFIs 44f6-1 and 44f6-2 (yes), local
+  transcript session `64a39e81`, line unknown (pre-RFC-0021 legacy entry).
+- S22: Mission 7141-79's measurements on the commander's Mac (semantic and
+  keyword legs, model load, embedding speed, blink-8M's speed and quality,
+  RFI ddbc-3-1), relayed by orchestrator 7141-75-spike-amendments on
+  2026-12-10, and [research 7141-79][m79] v1.1
+  (`docs/research/7141-79-mac-perf.md`, pull request 49, commit unknown,
+  pre-RFC-0021 legacy entry), sections 1 to 8 and Verification.
+- S23: [RFC-0002](0002-data-model-provenance-dedup.md) v1.16 and
   [RFC-0013](0013-application-files-and-logging.md) as accepted by pull
-  request 50 (D7141-159, 162): REQ-SEC-096 and 097, REQ-STO-102,
-  REQ-PTH-017 and 036.
-- Research [7141-78][r78] v1.3 (mission 7141-78-results-arch, 2026-12-09,
-  verified by f899-2-verify).
-- D7141-148 (modular v0.1 result architecture; deep aggregation and
-  presentation work in v0.2), D40ff-008 (actionable failure conditions in
+  request 50 (D7141-159, 162; commit unknown, pre-RFC-0021 legacy entry):
+  REQ-SEC-096 and 097, REQ-STO-102, REQ-PTH-017 and 036.
+- S24: Research [7141-78][r78] v1.3 (`docs/research/7141-78-results-arch.md`,
+  mission 7141-78-results-arch, 2026-12-09, verified by f899-2-verify; commit
+  unknown, pre-RFC-0021 legacy entry).
+- S25: [docs/decisions.md](../docs/decisions.md), commit unknown (pre-RFC-0021
+  legacy entry): D7141-148 (modular v0.1 result architecture; deep aggregation
+  and presentation work in v0.2), D40ff-008 (actionable failure conditions in
   every decision and requirement), D717a-005 (explicit target versions on
-  every planned item) and D717a-009 (acceptance of this RFC) in
-  [docs/decisions.md](../docs/decisions.md).
-- [RFC-0008](0008-repository-build-release.md) v1.21 (REQ-BLD-124, 125
-  and 127, local macOS signing, notarization and Stage 2 smoke,
-  D7141-153, D7141-156).
-- D717a-013 in [docs/decisions.md](../docs/decisions.md),
+  every planned item) and D717a-009 (acceptance of this RFC).
+- S26: [RFC-0008](0008-repository-build-release.md) v1.21, commit unknown
+  (pre-RFC-0021 legacy entry): REQ-BLD-124, 125 and 127, local macOS signing,
+  notarization and Stage 2 smoke (D7141-153, D7141-156).
+- S27: [docs/decisions.md](../docs/decisions.md) (D717a-013),
   [RFC-0004](0004-threat-model.md) v1.24 (REQ-SEC-166 superseding
   REQ-SEC-151) and [RFC-0008](0008-repository-build-release.md) v1.22
-  (REQ-BLD-133, `ci:pin-bump` leaving `models.json` untouched).
-- D2882-019, Df9cf-006, D8326-002, D8326-004, D8326-010 and D8326-014 in
-  [docs/decisions.md](../docs/decisions.md).
+  (REQ-BLD-133, `ci:pin-bump` leaving `models.json` untouched), commits
+  unknown (pre-RFC-0021 legacy entry).
+- S28: [docs/decisions.md](../docs/decisions.md) at `ab9c34c4`: D2882-019,
+  Df9cf-006, D8326-002, D8326-004, D8326-010 and D8326-014.
 
 [s1]: ../docs/research/7141-67-s1-wasm-runtime.md
 [s2]: ../docs/research/7141-67-s2-throughput.md

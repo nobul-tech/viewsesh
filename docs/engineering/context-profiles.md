@@ -87,7 +87,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0009-session-exports.md` | 349036 | 600000 | 250964 |
 | `rfcs/0010-updates.md` | 357020 | 600000 | 242980 |
 | `rfcs/0011-user-interface.md` | 359153 | 600000 | 240847 |
-| `rfcs/0012-search.md` | 432922 | 600000 | 167078 |
+| `rfcs/0012-search.md` | 434313 | 600000 | 165687 |
 | `rfcs/0013-application-files-and-logging.md` | 388302 | 600000 | 211698 |
 | `rfcs/0014-harness-evaluation.md` | 411764 | 600000 | 188236 |
 | `rfcs/0015-agentic-development.md` | 382874 | 600000 | 217126 |
@@ -131,7 +131,7 @@ area.
 | `ingest` | `rfcs/0003-ingest-adapters.md` (46030), `rfcs/0002-data-model-provenance-dedup.md#Acquisition` (5095), `rfcs/0002-data-model-provenance-dedup.md#Adapter upgrades` (2891), `rfcs/0002-data-model-provenance-dedup.md#Hostile input` (8869), `docs/methodology.md` (26399) | 89284 | 360000 | 270716 |
 | `store` | `rfcs/0002-data-model-provenance-dedup.md#Storage and records` (4472), `rfcs/0002-data-model-provenance-dedup.md#Dedup and versions` (1861), `rfcs/0002-data-model-provenance-dedup.md#Library, writers and schema` (4944), `rfcs/0001-architecture.md#Ingest and library` (8427), `docs/methodology.md` (26399) | 46103 | 360000 | 313897 |
 | `provenance` | `rfcs/0002-data-model-provenance-dedup.md#Integrity and custody` (7324), `rfcs/0002-data-model-provenance-dedup.md#Hash definitions` (2748), `rfcs/0001-architecture.md#Provenance band` (1759), `docs/methodology.md` (26399) | 38230 | 360000 | 321770 |
-| `search` | `rfcs/0012-search.md` (148673) | 148673 | 360000 | 211327 |
+| `search` | `rfcs/0012-search.md` (150064) | 150064 | 360000 | 209936 |
 | `files-logging` | `rfcs/0013-application-files-and-logging.md` (104053), `rfcs/0001-architecture.md#Security` (10385) | 114438 | 360000 | 245562 |
 | `exports` | `rfcs/0009-session-exports.md` (64787), `rfcs/0006-exports-and-bates-numbering.md` (17254), `rfcs/0001-architecture.md#Exports` (2367), `docs/methodology.md` (26399) | 110807 | 360000 | 249193 |
 | `ui` | `rfcs/0001-architecture.md#Session view` (11790), `rfcs/0001-architecture.md#Content rendering (D7141-072)` (5442), `rfcs/0011-user-interface.md` (74904) | 92136 | 360000 | 267864 |

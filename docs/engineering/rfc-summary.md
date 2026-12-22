@@ -271,7 +271,7 @@ desktop software through W3C's WCAG2ICT note.
 
 ## RFC-0012: Search
 
-Accepted (2026-12-12, D717a-009); v1.22; 148673c; Q:10; REQ-SEC-450 to 474;
+Accepted (2026-12-12, D717a-009); v1.22; 150064c; Q:10; REQ-SEC-450 to 474;
 REQ-SRC-001 to 033, 040 to 053, 060 to 066, 070 to 074, 080 to 084, 090 to 095,
 100 to 107, 110 to 160, 162 to 255, 258 to 357;
 Out:0000,0001,0002,0003,0004,0008,0010,0011,0013;
