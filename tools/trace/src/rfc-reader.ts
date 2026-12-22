@@ -846,7 +846,7 @@ function view(argv: string[]): Buffer | string {
 }
 
 process.stdout.on('error', (error: NodeJS.ErrnoException) => {
-  if (error.code === 'EPIPE') return;
+  if (error.code === 'EPIPE' || error.code === 'ENOTCONN') return;
   process.stderr.write(`Cannot write RFC output. Check the destination. ${error}\n`);
   process.exitCode = 1;
 });
