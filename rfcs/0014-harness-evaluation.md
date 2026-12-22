@@ -1407,7 +1407,9 @@ Completed companion updates (`v1.2` through `v1.10`, covering `RFC-0004`,
 
 ## Test plan
 
-Verification cases mapping `REQ-HRN-*` live in
+Test-layer mappings for all 64 active RFC-0014 requirements (`REQ-HRN-150` to
+`153`, `156` to `165`, `200` to `203`, `205` to `249` and `310`; `204`
+superseded) live in
 [TC-0014-01](../docs/engineering/rfcs/0014-harness-evaluation-test-plan.md#tc-0014-01)
 (`D8326-010`).
 
@@ -1431,7 +1433,7 @@ live in
 ## Supplements
 
 Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
-`D8326-010`):
+`D8326-010`, `D8326-014`; `S4`):
 
 - [Diagrams](../docs/engineering/rfcs/0014-harness-evaluation-diagrams.md)
   (`FIG-0014-01`, `FIG-0014-02`): self-report probe input and 93-ack/3-page
@@ -1442,10 +1444,11 @@ Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
 - [Rollout](../docs/engineering/rfcs/0014-harness-evaluation-rollout.md)
   (`REF-0014-01`): completed companion document updates (`v1.2` to `v1.10`) and
   remaining `RFC-0005` follow-up items.
+- [Test plan](../docs/engineering/rfcs/0014-harness-evaluation-test-plan.md)
+  (`TC-0014-01`): verification cases mapping all 64 active RFC-0014
+  `REQ-HRN-*` requirements to test layers.
 - [Version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md)
   (`Versions`): archived change log entries `v1.0` through `v1.9`.
-- [Test plan](../docs/engineering/rfcs/0014-harness-evaluation-test-plan.md)
-  (`TC-0014-01`): verification cases mapping `REQ-HRN-*` to test layers.
 
 ## Sources
 
@@ -1460,3 +1463,5 @@ Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
   (reviewed proposals for `REQ-HRN-153` and `156` to `161`,
   review-round-1 outcome deadlines and `note 65ce-13-3`; `#201`, `#275`
   items 1 to 5).
+- S4. [Decision log](../docs/decisions.md) at `ab9c34c4` (`D8326-004`,
+  `D8326-010`, `D8326-014`).

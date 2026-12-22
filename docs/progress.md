@@ -214,11 +214,11 @@ RFC-0000 governance (`a7056f20`) and `M8326-019` lean heavyweight RFCs.
     [RFC-0014](../rfcs/0014-harness-evaluation.md) (v1.12) into lean RFCs
     with 21 standardized companion supplements under `docs/engineering/rfcs/`
     (`D8326-004`, `D8326-010`, `D8326-014`, `RFC-0000` v1.4 `REQ-GOV-016` to
-    `019`), removing 161,503 characters (-19.19%) across the four RFCs while
+    `019`), removing 160,944 characters (-19.13%) across the four RFCs while
     keeping all 712 frozen `REQ-*` rows and machine-checked tables
     byte-for-byte unchanged. It extracted `## Test plan` (261 rows under
     `TC-*`), `RFC-0012` `### Scale` benchmarks, rollout checklists and closed
-    questions, expanded `rfc-writer` room (24,465 to 70,439 chars) and
+    questions, expanded `rfc-writer` room (24,465 to 70,159 chars) and
     `code-agent` `harness` room (33,960 to 55,537 chars), and lowered
     `rfc-summary.md` to 35,117 characters (35,149 bytes).
 - **Next:**

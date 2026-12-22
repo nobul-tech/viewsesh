@@ -32,12 +32,14 @@
 Versions:
 
 - v1.36 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) completes the
-  lean-RFC refactor under D8326-004, D8326-010 and D8326-014 with zero
+  lean-RFC refactor under D8326-004, D8326-010 and D8326-014 (S21) with zero
   normative changes: moves `## Test plan` to `-test-plan.md` (`TC-0008-01`),
   moves the bring-up checklist to `-rollout.md` (`REF-0008-02`), moves the
   historical MCP probe, StrykerJS notes and resolved questions (`v1.1` to
   `v1.22`) to `-reference.md` (`REF-0008-03` to `05`), archives `v1.33` in
-  `-history.md`, standardizes all six companion supplements, adds
+  `-history.md`, updates the inventory table for `test-plan` (`TC-`) and
+  `## Security and privacy` for RFC-0004 v1.27–v1.28 (`REQ-BLD-140`, `141`,
+  `230` to `233`, `T27`), standardizes all six companion supplements, adds
   `## Supplements` and restores inline RFC-0003 and RFC-0012 links.
 - v1.35 (2026-12-21, mission M8326-001-repository-services) consolidates
   repository naming, generated inventory, separate audit records and
@@ -607,7 +609,7 @@ from harness-specific qualification evidence in `agents/`.
 | `tools/repo-check/naming.json` | Authored | Path patterns and exact exceptions with `overrides`, `placement`, `migrationStatus`, `owner`, `consumers`, `authority`, `requirements`, `historyRefs` and optional `generated` metadata |
 | `tools/repo-check/naming.schema.json` | Authored | JSON Schema (Draft 2020-12) validating `naming.json` structure |
 | `tools/repo-check/src/inventory.ts` | Implementation | Generator, `--check` verifier and `--audit` envelope emitter |
-| `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` | Authored (D8326-004, D8326-010) | Supplemental non-normative RFC material (`<kind>` in `diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`), cited by permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`) and registered as a naming family in `tools/repo-check/naming.json` |
+| `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` | Authored (D8326-004, D8326-010) | Supplemental non-normative RFC material (`<kind>` in `diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`), cited by permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`) and registered as a naming family in `tools/repo-check/naming.json` |
 | `docs/engineering/repo-inventory.json` | Generated | Deterministic bytewise-ordered inventory of every tracked file and derived non-root directory; sole owner of path-level facts |
 | Audit envelope (`--audit [--out <path>]`) | Ephemeral | Separate tree-comparison record holding Git `revision`, per-entry `objectId`, `lastEdit`, `codeownersLine`, `rawMatches` and diagnostics; kept outside tracked `docs/engineering/repo-inventory.json` |
 | `agents/harness-artifacts.json` | Authored (RFC-0017) | Maps stable `art:<category>:<slug>` IDs, ten artifact categories, `data` and `tools` subtypes and `inventoryRefs[]` to `repo-inventory.json` paths and structured member selectors |
@@ -2542,3 +2544,5 @@ stays in RFC-0008:
 - S20: `docs/plans/357-rfc-consolidation.md` at `29400c66` (CI and protection
   handoff for v0.0; issues #244, #246, #253, #276, #282, #300, #329, #330,
   #387).
+- S21: `docs/decisions.md` at `ab9c34c4` (`D8326-004`, `D8326-010`,
+  `D8326-014`).

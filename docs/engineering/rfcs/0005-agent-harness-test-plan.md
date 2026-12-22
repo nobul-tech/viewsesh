@@ -4,6 +4,10 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
+Verification cases mapping RFC-0005 requirements (`REQ-HRN-001` to `017`, `025`
+to `074`, `080` to `082`, `171` to `178`, `250` to `293`, `306` to `307`) to
+their test layers (`D8326-010`).
+
 ## TC-0005-01
 
 [RFC-0014](../../../rfcs/0014-harness-evaluation.md) owns the evaluation tiers:

@@ -4,12 +4,12 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
-## TC-0008-01
-
-Verification catalog for `RFC-0008` (`REQ-BLD-001` through `REQ-BLD-233`,
+Verification catalog for RFC-0008 (`REQ-BLD-001` through `REQ-BLD-233`,
 referenced from
 [RFC-0008, "Test plan"](../../../rfcs/0008-repository-build-release.md#test-plan),
 `D8326-010`).
+
+## TC-0008-01
 
 Unit tests in `tools/repo-check` read the committed files and generate
 their must-fail fixtures, including small git repositories, in a temporary

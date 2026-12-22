@@ -4,9 +4,11 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0014)
 
-Verification cases mapping RFC-0014 requirements (`REQ-HRN-150` to `153`,
-`156` to `165`, `200` to `249` and `310`) to their test layers under
-`D8326-010`.
+Verification cases for RFC-0014's 64 active requirements (`REQ-HRN-150` to
+`153`, `156` to `165`, `200` to `203`, `205` to `249` and `310`; `204`
+superseded), separated from
+[RFC-0014, "Test plan"](../../../rfcs/0014-harness-evaluation.md#test-plan)
+(`D8326-010`).
 
 ## TC-0014-01
 
