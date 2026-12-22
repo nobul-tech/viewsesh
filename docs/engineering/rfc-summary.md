@@ -595,29 +595,21 @@ fail-closed handling and bypass isolation.
 
 ## RFC-0028: Hook — corpus-guard
 
-Proposed; v1.0; 20220c; Q:1; REQ-HOK-200 to 211; Out:0000,0017,0023; In:none
+Proposed; v1.1; 23078c; Q:none; REQ-HOK-200 to 211; Out:0000,0017,0023; In:none
 
 This RFC specifies the `corpus-guard` hook (`REQ-HOK-200`–`211`), preventing
 real transcripts, private identities and hidden bidirectional or zero-width
 characters from entering the repository across agent pre-write hooks, Git hooks
 and pull-request CI.
 
-- **`RFI 2432-10` (`#355`) — External writes outside the repository:** Owner:
-  Commander (ruling pending).
-
 ## RFC-0029: Hook — test-first
 
-Proposed; v1.0; 20732c; Q:2; REQ-HOK-250 to 261; Out:0000,0017,0023; In:0038
+Proposed; v1.1; 25026c; Q:none; REQ-HOK-250 to 261; Out:0000,0017,0023; In:0038
 
 This RFC specifies the `test-first` hook (`REQ-HOK-250`–`261`), enforcing
 requirement-named tests before source edits across four supported harnesses with
 merge-base mode resolution, git common-directory scoping, reasoned bypasses and
 worktree-local audit logs.
-
-- **`RFI 2432-11` (`#284`/`#285`) — Diagnostics for verified foreign
-  repositories:** Owner: Commander (ruling pending).
-- **`#375` — Checked-write logging when a matching workspace test exists:**
-  Owner: Commander (ruling pending).
 
 ## RFC-0030: Hook — format-on-edit
 

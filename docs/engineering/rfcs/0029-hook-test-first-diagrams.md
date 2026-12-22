@@ -16,7 +16,7 @@ Repository identity resolution (`git-common-dir` canonicalization plus
 `test-first` (`REQ-HOK-252`–`254`).
 
 ```text
-  Pre-tool event (file write / edit / shell command)
+  Pre-tool event (file / shell / unknown non-read)
                          |
                          v
     Extract target under (packages|apps|tools)/<ws>/src/
@@ -25,7 +25,7 @@ Repository identity resolution (`git-common-dir` canonicalization plus
             [ no source target? ] --yes--> exit 0 (allow)
                          | no
                          v
-    Resolve git common dir (cleanGitEnv, realpath.native):
+    Resolve git common dir (cleanGitEnv, realpathSync.native):
       ca = gitCommonDir(sessionBase)
       cb = gitCommonDir(targetRoot)
                          |
@@ -35,21 +35,21 @@ Repository identity resolution (`git-common-dir` canonicalization plus
   Ambiguous identity (#283)        Compare sameCommonDir(ca, cb):
   Emit sanitized diagnostic        - win32: case/slash-normalized
   Leave foreign .git untouched     - fallback: stat dev + ino (8.3)
-  Exit 0 (separate from #284)             |
+  Exit 0 (separate from #284/#285)        |
                           +---------------+---------------+
                           | different                     | same
                           v                               v
                   Verified foreign repo           Same repository
-                  (#284 / #285, D65ce-071)        (incl. linked worktrees)
-                  Skip enforcement & log                  |
-                  (diagnostic per RFI 2432-11)            v
-                          |                     git merge-base HEAD origin/main
-                          v                               |
-                       Exit 0                             v
-                                                git show <base>:agents/gate-modes.json
-                                                          |
+                  (#284 / #285, D65ce-071,        (incl. linked worktrees)
+                   D8326-015)                             |
+                  Emit 1 sanitized stderr                 v
+                  warning; skip decision        git merge-base HEAD origin/main
+                  & test-first.jsonl log                  |
+                          |                               v
+                          v                     git show <base>:agents/gate-modes.json
+                Exit 0 (empty; -cd: {})                   |
                                           +---------------+---------------+
-                                          | key == "enforce"              | absent/other
+                                          | test-first == "enforce"       | absent/other
                                           v                               v
                                     mode = enforce                  mode = observe
 ```
@@ -76,10 +76,10 @@ reporting (`REQ-HOK-251`, `REQ-HOK-255`–`260`).
                          | found                   | missing
                          v                         v
                  Test-backed allow         Check .test-first-bypass
-                 (log rule per #375        (<path-glob> -- <reason>)
-                 REQ-PRC-017 hold)                 |
+                 Append 1 REQ-HRN-064      (<path-glob> -- <reason>)
+                 line (D8326-015, #375)            |
                          |            +------------+------------+
-                         v            | matched w/ reason       | no match
+                         v            | matched with reason     | no match
                       Exit 0          v                         v
                               Append bypass line       Determine decision:
                               to test-first.jsonl      observe -> allow
@@ -98,11 +98,12 @@ reporting (`REQ-HOK-251`, `REQ-HOK-255`–`260`).
                                          |                v           v
                                          +-------> Pre-emission    Exit 0
                                                    validation      (allow)
-                                                   (-ag: exit 0 JSON;
-                                                    others: exit 2 JSON)
+                                                   (-ag/-cd: exit 0 JSON;
+                                                    -cc/-cu: exit 2 JSON)
 
   PR preparation:
-    npm run verify --> reads <git-dir>/viewsesh/test-first.jsonl
-                   --> prints current-branch observe & bypass entries
-                       for PR body "Test changes" (REQ-HOK-257)
+    npm run verify (planned, F-HRN-060)
+      --> reads <git-dir>/viewsesh/test-first.jsonl
+      --> prints current-branch unbacked observe & bypass
+          entries for PR body "Test changes" (REQ-HOK-257)
 ```

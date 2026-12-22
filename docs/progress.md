@@ -172,6 +172,15 @@ reconciliation through `2efcf6b8`.
     `docs/engineering/rfcs/`, registered `0038` in `rfcs/README.md`, added
     failing feature groups `F-TDD-001` through `F-TDD-004` in
     `docs/features.json` and refreshed generated traceability and summaries.
+  - Mission `M8326-018-phase8-hook-rulings-and-pipe-fix` updated Proposed
+    [RFC-0028](../rfcs/0028-hook-corpus-guard.md) (v1.1), Proposed
+    [RFC-0029](../rfcs/0029-hook-test-first.md) (v1.1) and their companion
+    diagrams ([0028](engineering/rfcs/0028-hook-corpus-guard-diagrams.md),
+    [0029](engineering/rfcs/0029-hook-test-first-diagrams.md)) to codify
+    `D8326-015` (closing `RFI 2432-10` for #355, `RFI 2432-11` for #284/#285
+    and #375), fixed `tools/trace/src/rfc-reader.ts` test-first (`REQ-RDR-005`)
+    so early stdout close raising `ENOTCONN` exits zero silently alongside
+    `EPIPE`, and refreshed generated summaries.
 - **Next:**
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
     remaining implementation and proof work after Phase 11:
