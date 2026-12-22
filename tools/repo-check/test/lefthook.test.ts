@@ -161,3 +161,41 @@ test('REQ-SEC-154 repository lefthook.yml passes checkLefthook and validates wit
   assert.equal(val.status, 0, `lefthook validate failed: ${val.stderr ?? val.stdout}`);
   assert.ok(val.stdout.includes('All good'), `expected lefthook validate to report All good; got ${val.stdout}`);
 });
+
+test('REQ-HRN-106 checkLefthook requires commit-msg job running npm run attest -- commit-msg "{1}" in lefthook.yml', (t) => {
+  const noCommitMsg = [
+    'pre-commit:',
+    '  jobs:',
+    '    - name: corpus-guard',
+    '      run: npm run guard -- --staged',
+    '    - name: secret-scan',
+    '      run: npm run secret-scan',
+    'pre-push:',
+    '  jobs:',
+    '    - name: check',
+    '      run: npm run check',
+    '',
+  ].join('\n');
+  const rMissing = check(t, tree({ [LEFTHOOK_YML]: noCommitMsg }));
+  assertFinding(rMissing, 'REQ-HRN-106', LEFTHOOK_YML, 'commit-msg', 'npm run attest -- commit-msg "{1}"');
+
+  const wrongCommitMsg = [
+    'pre-commit:',
+    '  jobs:',
+    '    - name: corpus-guard',
+    '      run: npm run guard -- --staged',
+    '    - name: secret-scan',
+    '      run: npm run secret-scan',
+    'commit-msg:',
+    '  jobs:',
+    '    - name: attest',
+    '      run: npm run attest -- commit-msg {1}',
+    'pre-push:',
+    '  jobs:',
+    '    - name: check',
+    '      run: npm run check',
+    '',
+  ].join('\n');
+  const rWrong = check(t, tree({ [LEFTHOOK_YML]: wrongCommitMsg }));
+  assertFinding(rWrong, 'REQ-HRN-106', LEFTHOOK_YML, 'commit-msg', 'add');
+});

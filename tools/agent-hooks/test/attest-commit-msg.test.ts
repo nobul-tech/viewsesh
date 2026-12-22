@@ -547,3 +547,105 @@ test('REQ-HRN-106 environment: real git commit with lefthook commit-msg in dispo
   assert.equal(agyCli.status, 0, `${agyCli.stdout}\n${agyCli.stderr}`);
   assert.match(agyCli.stdout, /Agent-Attestation: v=1; harness=antigravity-app\/2\.42\.0/);
 });
+
+test('REQ-HRN-106 REQ-HRN-071 agy-trailers and commit-msg enforce bounded lstat session-file read and emit sanitized warning on symlink, oversized, or malformed JSON', (t) => {
+  const top = tempDir(t, 'viewsesh-agy-lstat-');
+  const homeDir = path.join(top, 'isolated-home');
+  fs.mkdirSync(homeDir, { recursive: true });
+  const repoDir = path.join(top, 'repo');
+  fs.mkdirSync(repoDir, { recursive: true });
+  const baseEnv = isolatedEnv(homeDir);
+  assert.equal(gitRun(repoDir, ['init', '-q', '-b', 'main'], baseEnv).status, 0);
+  const attestDir = path.join(repoDir, '.git', 'agent-attestation');
+  fs.mkdirSync(attestDir, { recursive: true });
+
+  // 1. Symlink session file pointing outside agent-attestation/
+  const outsideTarget = path.join(top, 'outside-secret.json');
+  fs.writeFileSync(outsideTarget, JSON.stringify({ modelName: 'synthetic-symlink-target-model' }), 'utf8');
+  const symId = '66666666-6666-4666-8666-666666666666';
+  fs.symlinkSync(outsideTarget, path.join(attestDir, `${symId}.json`));
+  const symEnv = isolatedEnv(homeDir, {
+    ANTIGRAVITY_AGENT: '1',
+    ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+    ANTIGRAVITY_CONVERSATION_ID: symId,
+  });
+
+  const symAgy = runCli(['agy-trailers'], repoDir, symEnv);
+  assert.equal(symAgy.status, 2, `symlink session file must not be followed: ${symAgy.stdout}\n${symAgy.stderr}`);
+  assert.equal(symAgy.stdout.includes('synthetic-symlink-target-model'), false, 'must not read model through symlink');
+  assert.match(symAgy.stderr, new RegExp(`<git-common-dir>/agent-attestation/${symId}\\.json`));
+  assert.match(symAgy.stderr, /symlink|non-regular/i);
+  assert.match(symAgy.stderr, /replace|remove|start a fresh session|set VIEWSESH_AGENT_MODEL/i);
+  assert.equal(symAgy.stderr.includes(top), false, `must not leak absolute path: ${symAgy.stderr}`);
+
+  const symMsgFile = path.join(top, 'sym-msg.txt');
+  fs.writeFileSync(symMsgFile, 'feat: symlink check\n', 'utf8');
+  const symCommit = runCli(['commit-msg', symMsgFile], repoDir, symEnv);
+  assert.equal(symCommit.status, 1, `commit-msg must not follow symlink session file: ${symCommit.stdout}\n${symCommit.stderr}`);
+  assert.match(symCommit.stderr, new RegExp(`<git-common-dir>/agent-attestation/${symId}\\.json`));
+  assert.match(symCommit.stderr, /symlink|non-regular/i);
+  assert.equal(symCommit.stderr.includes(top), false, `must not leak absolute path: ${symCommit.stderr}`);
+
+  // 2. Oversized (> 65,536 bytes) session file
+  const bigId = '77777777-7777-4777-8777-777777777777';
+  const bigPayload = JSON.stringify({ modelName: 'synthetic-oversized-model', pad: 'x'.repeat(66_000) });
+  fs.writeFileSync(path.join(attestDir, `${bigId}.json`), bigPayload, 'utf8');
+  const bigEnv = isolatedEnv(homeDir, {
+    ANTIGRAVITY_AGENT: '1',
+    ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+    ANTIGRAVITY_CONVERSATION_ID: bigId,
+  });
+  const bigAgy = runCli(['agy-trailers'], repoDir, bigEnv);
+  assert.equal(bigAgy.status, 2, `oversized session file must be rejected: ${bigAgy.stdout}\n${bigAgy.stderr}`);
+  assert.equal(bigAgy.stdout.includes('synthetic-oversized-model'), false, 'must not read oversized session file');
+  assert.match(bigAgy.stderr, new RegExp(`<git-common-dir>/agent-attestation/${bigId}\\.json`));
+  assert.match(bigAgy.stderr, /oversized|64 KiB|65,536/i);
+  assert.match(bigAgy.stderr, /remove|start a fresh session|set VIEWSESH_AGENT_MODEL/i);
+  assert.equal(bigAgy.stderr.includes(top), false, `must not leak absolute path: ${bigAgy.stderr}`);
+
+  // 3. Malformed JSON session file (with fallback VIEWSESH_AGENT_MODEL set -> still emits sanitized warning on stderr)
+  const badJsonId = '88888888-8888-4888-8888-888888888888';
+  fs.writeFileSync(path.join(attestDir, `${badJsonId}.json`), '{not valid json', 'utf8');
+  const badJsonEnv = isolatedEnv(homeDir, {
+    ANTIGRAVITY_AGENT: '1',
+    ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+    ANTIGRAVITY_CONVERSATION_ID: badJsonId,
+    VIEWSESH_AGENT_MODEL: 'synthetic-fallback-model',
+  });
+  const badJsonAgy = runCli(['agy-trailers'], repoDir, badJsonEnv);
+  assert.equal(badJsonAgy.status, 0, `${badJsonAgy.stdout}\n${badJsonAgy.stderr}`);
+  assert.match(badJsonAgy.stderr, new RegExp(`<git-common-dir>/agent-attestation/${badJsonId}\\.json`));
+  assert.match(badJsonAgy.stderr, /malformed|invalid json/i);
+  assert.match(badJsonAgy.stderr, /remove|start a fresh session|repair/i);
+  assert.equal(badJsonAgy.stderr.includes(top), false, `must not leak absolute path: ${badJsonAgy.stderr}`);
+
+  const badJsonMsgFile = path.join(top, 'bad-json-msg.txt');
+  fs.writeFileSync(badJsonMsgFile, 'feat: malformed session json\n', 'utf8');
+  const badJsonCommit = runCli(['commit-msg', badJsonMsgFile], repoDir, badJsonEnv);
+  assert.equal(badJsonCommit.status, 0, `${badJsonCommit.stdout}\n${badJsonCommit.stderr}`);
+  assert.match(badJsonCommit.stderr, new RegExp(`<git-common-dir>/agent-attestation/${badJsonId}\\.json`));
+  assert.match(badJsonCommit.stderr, /malformed|invalid json/i);
+  assert.equal(badJsonCommit.stderr.includes(top), false, `must not leak absolute path: ${badJsonCommit.stderr}`);
+});
+
+test('REQ-HRN-020 REQ-HRN-106 commit-msg rejects appending Agent-Attestation when Signed-off-by is already present', (t) => {
+  const dir = tempDir(t, 'viewsesh-commit-msg-dco-');
+  const gitCommonDir = path.join(dir, '.git');
+  fs.mkdirSync(gitCommonDir, { recursive: true });
+  const env = isolatedEnv(dir, {
+    CLAUDECODE: '1',
+    VIEWSESH_AGENT_HARNESS: 'claude-code/2.1.339',
+    VIEWSESH_AGENT_MODEL: 'synthetic-model-medium',
+    VIEWSESH_AGENT_SESSION: CLAUDE_SESSION,
+  });
+
+  const msgFile = path.join(dir, 'signed.txt');
+  const original = `feat: agent commit with dco\n\nSigned-off-by: Pat Doe <${HUMAN_EMAIL}>\n`;
+  fs.writeFileSync(msgFile, original, 'utf8');
+  const r = makeFakeGitIo(dir, gitCommonDir, env);
+  assert.equal(runAttest(['commit-msg', msgFile], r.io), 1, 'must reject appending Agent-Attestation when Signed-off-by is present');
+  assert.equal(fs.readFileSync(msgFile, 'utf8'), original, 'file must remain untouched on REQ-HRN-020 rejection');
+  const diag = `${r.out.join('\n')}\n${r.err.join('\n')}`;
+  assert.match(diag, /REQ-HRN-020/);
+  assert.match(diag, /Signed-off-by/);
+});

@@ -1136,3 +1136,38 @@ test('REQ-DLV-009 --ignore-local-model-mismatch boolean flag downgrades ONLY loc
   assert.equal(bigCode, 1, 'safety rejection must NOT be suppressed by --ignore-local-model-mismatch');
   assert.equal(git(big.root, ['rev-parse', '--is-inside-work-tree']), 'true');
 });
+
+test('REQ-DLV-009 REQ-HRN-071 local [local-attestation] emits sanitized warning on malformed or non-object session JSON', (t) => {
+  const { run } = fakeRunner();
+  const commitMsg = [
+    'feat: malformed local session json',
+    '',
+    'Assisted-by: antigravity-app:synthetic-model-medium',
+    `Agent-Session: ${LOCAL_SESSION}`,
+    'Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session',
+  ].join('\n');
+
+  // 1. Malformed JSON
+  const malformed = localAttestRepo(t, [{ file: 'a.txt', message: commitMsg }], {
+    [LOCAL_SESSION]: '{not valid json',
+  });
+  const rMalformed = withoutGitEnv(() => runPreflight(options(malformed.root, malformed.bodyFile, { range: malformed.range }), { run }));
+  assert.equal(rMalformed.code, 0, `${rMalformed.stdout}\n${rMalformed.stderr}`);
+  assert.match(rMalformed.stderr, /\[local-attestation\] warning:/);
+  assert.match(rMalformed.stderr, new RegExp(`<git-common-dir>/agent-attestation/${LOCAL_SESSION}\\.json`));
+  assert.match(rMalformed.stderr, /malformed|invalid json/i);
+  assert.match(rMalformed.stderr, /remove|start a fresh session|repair/i);
+  assert.equal(rMalformed.stderr.includes(malformed.root), false, `must not leak absolute path: ${rMalformed.stderr}`);
+
+  // 2. Non-object JSON (array)
+  const nonObj = localAttestRepo(t, [{ file: 'a.txt', message: commitMsg }], {
+    [LOCAL_SESSION]: '["not-an-object"]\n',
+  });
+  const rNonObj = withoutGitEnv(() => runPreflight(options(nonObj.root, nonObj.bodyFile, { range: nonObj.range }), { run }));
+  assert.equal(rNonObj.code, 0, `${rNonObj.stdout}\n${rNonObj.stderr}`);
+  assert.match(rNonObj.stderr, /\[local-attestation\] warning:/);
+  assert.match(rNonObj.stderr, new RegExp(`<git-common-dir>/agent-attestation/${LOCAL_SESSION}\\.json`));
+  assert.match(rNonObj.stderr, /non-object|JSON object/i);
+  assert.match(rNonObj.stderr, /remove|start a fresh session|repair/i);
+  assert.equal(rNonObj.stderr.includes(nonObj.root), false, `must not leak absolute path: ${rNonObj.stderr}`);
+});
