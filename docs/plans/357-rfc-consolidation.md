@@ -7,6 +7,15 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.12 (2026-12-25, session 8326, mission M8326-040-session-close-housekeeping)
+adds the
+[post-consolidation roadmap and quarantine notice](#post-consolidation-roadmap-and-quarantine-notice)
+after tooling, lean-RFC, review, attestation and automated update merges
+through `e4058081`, reflects `D8326-019` through `D8326-026` from
+`docs/decisions.md`, quarantines prior `#357` supersession outputs for
+independent audit under [#424][424] (`D8326-023`) and sequences governance work
+ahead of accepting the 22 Proposed RFCs (`D8326-026`).
+
 v1.11 (2026-12-21, session 8326, mission M8326-008-independent-reconciliation)
 records Phase 10’s squash merge ([#408][phase10], `2efcf6b8`) and Phase 11
 independent reconciliation: backfilled `docs/engineering/201-recovery.csv`
@@ -145,6 +154,48 @@ updating `F-SRC-090` (`REQ-SRC-357` replacing `REQ-SRC-255`) and
 adding `F-MCP-001` (`REQ-MCP-001`–`020`, #368, v0.2).
 The [evidence guide][baseline] explains how to trace a decision through
 requirements and features to each artifact to create, amend or delete.
+
+## Post-consolidation roadmap and quarantine notice
+
+Under `D8326-023`, prior `#357` supersession and governance outputs —
+`docs/engineering/357-replacements.csv`, `docs/engineering/357-endpoints.csv`,
+`docs/engineering/357-artifacts.csv` and associated merged pull requests `#358`
+and `#384` through `#420` — are quarantined for independent audit without
+rewriting Git history. Agents halt before treating those CSV maps as
+authoritative and route any discrepancy to [#424][424]. Per `D8326-026`,
+[#357][357] stays open and blocked by [#424][424] until the unified lifecycle
+migration retires this plan to `docs/plans/completed/`.
+
+Post-consolidation governance proceeds in sequence (`D8326-026`), using
+permanent identifiers across every tracked file and remote artifact
+(`D8326-024`):
+
+1. **[#426][426] (blocks `#424` and `#425`):** Establish persisted
+   `rfc-reviewer` reports under `docs/engineering/rfcs/reviews/` with UTC
+   hour/minute naming, single-source `RRR-TEMPLATE.md`, `npm run check:reviews`
+   and `pr-review-check.ts` path checks, pre-review `D*` commits by
+   `rfc-writer` and `#422` Antigravity worker notes (`D8326-019`–`021`).
+2. **[#424][424] and [#425][425] (co-designed after `#426`):**
+   `#424` conducts the bounded audit of quarantined `#357` governance records
+   plus Accepted-RFC spot-checks, redesigns the unified lifecycle across
+   Decisions, Principles, Requirements, Features and Pull Requests in reviewed
+   RFCs and extends `npm run check:refs` across `D*`/`P*`/`REQ-*`/`F-*` and
+   `rfcs/*.md` `RFI` bans (`D8326-021`–`024`, `D8326-026`). `#425` audits
+   Proposed `RFC-0035` before reference use, then standardizes GitHub issue
+   templates, shared local and Actions linting, four-harness `issue-writer`, an
+   `issue-preflight` hook RFC with GitHub MCP denies and four-harness
+   behavioral evaluations (`D8326-024`–`026`).
+3. **22 Proposed RFCs and remaining backlog (after `#426`, `#424` and
+   `#425`):** Run independent `rfc-reviewer` acceptance reviews on Proposed
+   RFCs (`0006`, `0017`–`0020`, `0022`–`0038`) and resume the `v0.0`, `v0.1`
+   and `v0.2` implementation queue (`#319` and `#343` stay gated on explicit
+   commander authorization).
+
+**Parallel-independent (unblocked):** [#427][427] and
+[nobul-tech/aitools#268][aitools268] run alongside the governance sequence
+without blocking it: `#427` fixes the verified doc/`RFC-0036` alignments and
+three worktree-tooling reliability bugs, while `nobul-tech/aitools#268` aligns
+Antigravity delegation docs with `#422`’s attestation checks.
 
 ## Plans and waves
 
@@ -691,6 +742,11 @@ only for the behavior it checks.
 [273]: https://github.com/nobul-tech/viewsesh/issues/273
 [354]: https://github.com/nobul-tech/viewsesh/issues/354
 [385]: https://github.com/nobul-tech/viewsesh/issues/385
+[424]: https://github.com/nobul-tech/viewsesh/issues/424
+[425]: https://github.com/nobul-tech/viewsesh/issues/425
+[426]: https://github.com/nobul-tech/viewsesh/issues/426
+[427]: https://github.com/nobul-tech/viewsesh/issues/427
+[aitools268]: https://github.com/nobul-tech/aitools/issues/268
 [red-first]: ../../.github/workflows/pr.yml
 [queue]: https://github.com/nobul-tech/viewsesh/issues
 [base]: https://github.com/nobul-tech/viewsesh/commit/21dbd5fcace2dd241158a8dbe2e61ba8bdf00630d4419e23d1326e051b461cd6

@@ -5,6 +5,11 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.69 (2026-12-21, mission M8326-016-sdlc-context-hardening) records D8326-013
+through D8326-015 on telegraphic tightening under cap limits, M8326-010
+lean-RFC rollout choices, and 560b Phase 8 hook-policy recommendations, and
+moves v1.66 and earlier to [version history](decisions-history.md) (D8326-007).
+
 v1.68 (2026-12-21, mission M8326-008-independent-reconciliation) records
 D8326-006, D8326-007 and D8326-009 through D8326-012 on progress rotation,
 top-level governance supplements, pointer-only hook output, RFC test-plan

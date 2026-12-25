@@ -13,6 +13,11 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.64 (2026-12-22, M8326-039) adds D8326-018 (P18 `#161` v0.0 `commit-msg` hook,
+canonical 8-harness/subagent checks, PR body `## Requirements`/`## Tests`/
+`## AI assistance` cross-checks). See
+[version history](design-principles-history.md) through v1.63.
+
 v1.63 (2026-12-22, M8326-037) adds D8326-016 (P12 subagent-orchestrating
 CI-checked `rfc-reviewer`) and D8326-017 (P18 Draft PR hold). See
 [version history](design-principles-history.md) through v1.62.
