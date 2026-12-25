@@ -4,7 +4,7 @@ This log records what each session finished, what comes next and what
 blocks progress. [docs/AGENTS.md](AGENTS.md) defines the entry format,
 order and timing.
 
-## 2026-12-21: session efcf58c7 (Antigravity, 8326)
+## 2026-12-21 to 2026-12-25: session efcf58c7 (Antigravity, 8326)
 
 Phases 4 to 11 consolidated repository services, product architecture and
 capabilities, shared and native harnesses, individual hook specifications,
@@ -222,8 +222,8 @@ dependency merges through `e4058081` and session-close governance housekeeping.
     keeping all 712 frozen `REQ-*` rows and machine-checked tables
     byte-for-byte unchanged. It extracted `## Test plan` (261 rows under
     `TC-*`), `RFC-0012` `### Scale` benchmarks, rollout checklists and closed
-    questions, expanded `rfc-writer` room (24,465 to 70,159 chars) and
-    `code-agent` `harness` room (33,960 to 55,537 chars), and lowered
+    questions, expanded `rfc-writer` room (24,465 to 70,159 characters) and
+    `code-agent` `harness` room (33,960 to 55,537 characters), and lowered
     `rfc-summary.md` to 35,117 characters (35,149 bytes).
   - [#418](https://github.com/nobul-tech/viewsesh/pull/418) (`e7935921`,
     mission `M8326-020-lean-rfc-core-and-remaining`) refactored the remaining
@@ -233,17 +233,20 @@ dependency merges through `e4058081` and session-close governance housekeeping.
     (`D8326-004`, `D8326-010`, `D8326-014`), removing 306,597 characters
     (-20.32%) while keeping all 1,153 `REQ-*` rows and machine-checked tables
     intact. It expanded `code-agent` `harness` headroom (55,537 to 59,784
-    chars) and lowered `rfc-summary.md` to 34,979 characters (35,011 bytes).
+    characters) and lowered `rfc-summary.md` to 34,979 characters (35,011
+    bytes).
   - [#420](https://github.com/nobul-tech/viewsesh/pull/420) (`55c84fb5`,
     mission `M8326-037-rfc-reviewer-adversarial-redesign`) shipped the
     subagent-orchestrating `rfc-reviewer` workflow (Pass 0 plus parallel
-    Passes 1–4 specialist subagents, four-code taxonomy and convergence loop)
-    and CI-checked `## RFC review` gate across
+    Passes 1 to 4 specialist subagents, four-code taxonomy and convergence
+    loop) and CI-checked `## RFC review` gate across
     [RFC-0000](../rfcs/0000-rfc-process.md) (v1.5),
     [RFC-0005](../rfcs/0005-agent-harness.md) (v1.30),
     [RFC-0015](../rfcs/0015-agentic-development.md) (v1.11), canonical
     `agents/` sources and four-harness synced outputs (`D8326-016`). Competing
-    Draft PRs `#417` and `#419` were closed after commander selection.
+    Draft PRs [#417](https://github.com/nobul-tech/viewsesh/pull/417) and
+    [#419](https://github.com/nobul-tech/viewsesh/pull/419) were closed after
+    commander selection.
   - [#422](https://github.com/nobul-tech/viewsesh/pull/422) (`c44fed93`,
     mission `M8326-039-attestation-pr-body-and-161`) accelerated
     [#161](https://github.com/nobul-tech/viewsesh/issues/161) to `v0.0` with
@@ -251,7 +254,9 @@ dependency merges through `e4058081` and session-close governance housekeeping.
     allow-list and subagent `agent != Agent-Session` distinctness, and enforced
     structured `## Requirements`, `## Tests` and `## AI assistance` provenance
     cross-checks (`D8326-018`). It also completed the first live Antigravity
-    `rfc-reviewer` trial against `RFC-0007` and `RFC-0016`.
+    `rfc-reviewer` trial against
+    [RFC-0007](../rfcs/0007-agent-attestation.md) (v1.9) and
+    [RFC-0016](../rfcs/0016-change-delivery-lifecycle.md) (v1.6).
   - [#395](https://github.com/nobul-tech/viewsesh/pull/395) (`3c012d2f`,
     automated update) bumped `markdownlint-cli2` from `0.24.1` to `0.24.2` via
     `/merge` (`D7141-094`).
@@ -260,15 +265,17 @@ dependency merges through `e4058081` and session-close governance housekeeping.
     `1.33.1` via `/merge` (`D7141-094`).
   - [#421](https://github.com/nobul-tech/viewsesh/pull/421) (`e4058081`,
     automated update) bumped `@tanstack/react-virtual` from `3.14.26` to
-    `3.14.28` via `/merge` (`D7141-094`); Dependabot PR `#394` stays open while
+    `3.14.28` via `/merge` (`D7141-094`); Dependabot PR
+    [#394](https://github.com/nobul-tech/viewsesh/pull/394) stays open while
     five CI checks fail.
   - Session-close housekeeping (`M8326-040-session-close-housekeeping`, squash
-    SHA pending merge) logs `D8326-019` through `D8326-026` in
+    SHA once merged) logs `D8326-019` through `D8326-026` in
     [decisions.md](decisions.md) (v1.72) and
     [design-principles.md](design-principles.md) (v1.65), codifies `D8326-024`
-    in [AGENTS.md](../AGENTS.md) Hard rules, updates `F-GOV-002` and
-    `F-HRN-179` notes in [features.json](features.json) and adds the
-    post-consolidation roadmap and quarantine notice to
+    as `HR-10` in [AGENTS.md](../AGENTS.md) and `agents/hard-rules.json`,
+    updates `F-GOV-002` and `F-HRN-179` notes in
+    [features.json](features.json) and adds the post-consolidation roadmap and
+    quarantine notice to
     [357-rfc-consolidation.md](plans/357-rfc-consolidation.md) (v1.12). It also
     reflects filing and cross-linking `#424` through `#427` and
     `nobul-tech/aitools#268`, retiring 16 completed session `8326` worktrees
@@ -296,8 +303,8 @@ dependency merges through `e4058081` and session-close governance housekeeping.
     single-source template supplement generating `.github/ISSUE_TEMPLATE/*.yml`,
     one shared local and Actions linter, four-harness `issue-writer`, a
     dedicated `P23` `issue-preflight` hook RFC with GitHub MCP
-    `create_issue`/`update_issue` denies and four-harness behavioral evals
-    (`D8326-024` to `026`).
+    `create_issue`/`update_issue` denies and four-harness behavioral
+    evaluations (`D8326-024` to `026`).
   - [#427](https://github.com/nobul-tech/viewsesh/issues/427) and
     [nobul-tech/aitools#268](https://github.com/nobul-tech/aitools/issues/268)
     can run in parallel at any time: `#427` resolves five verified
@@ -305,11 +312,12 @@ dependency merges through `e4058081` and session-close governance housekeeping.
     `nobul-tech/aitools#268` updates Antigravity `/delegate` guidance for
     `viewsesh`'s live `commit-msg` hook, `agy-trailers` and root
     `Agent-Session`.
-  - After `#426`, `#424` and `#425` land, run independent `rfc-reviewer`
-    acceptance reviews across the 22 Proposed RFCs (`0006`, `0017` to `0020`,
-    `0022` to `0038`) before resuming the `v0.0`, `v0.1` and `v0.2` backlog
-    below (`#204` to `#386`, `#201` to `#356`, `#230` to `#381`, `#343` to
-    `#292`).
+  - [#426](https://github.com/nobul-tech/viewsesh/issues/426),
+    [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
+    [#425](https://github.com/nobul-tech/viewsesh/issues/425) gate independent
+    `rfc-reviewer` acceptance reviews across the 22 Proposed RFCs (`0006`,
+    `0017` to `0020`, `0022` to `0038`), which run next before resuming the
+    `v0.0`, `v0.1` and `v0.2` backlog bullets below (`D8326-026`).
   - [#204](https://github.com/nobul-tech/viewsesh/issues/204),
     [#205](https://github.com/nobul-tech/viewsesh/issues/205),
     [#208](https://github.com/nobul-tech/viewsesh/issues/208),

@@ -49,7 +49,7 @@ These steps are the definition of done.
    [doc-reviewer.md](agents/prompts/doc-reviewer.md) verdicts per changed
    non-generated `.md` file and, on a governed path or code implementing an
    RFC requirement, the
-   [compliance-verifier.md](agents/prompts/compliance-verifier.md) block, run
+   [compliance-verifier.md](agents/prompts/compliance-verifier.md) block. Run
    `npm run pr:preflight` until it passes, then `gh pr create --body-file`
    ([RFC-0016](rfcs/0016-change-delivery-lifecycle.md#definition-of-done),
    D40ff-010, D65ce-023).
@@ -74,14 +74,15 @@ Multi-session work uses `docs/progress.md` Entry 0, GitHub issues, and
 | `npm run check` | Format, lint, typecheck, unit tests and guards (under 60 s), wrapped in a leak check that fails on files the run adds to the working tree, viewsesh's app directories, the real `HOME`'s top level or the real `.git` outside git's own files ([RFC-0008](rfcs/0008-repository-build-release.md#test-isolation-and-the-leak-check)); `lefthook` `pre-push` runs it, and CI runs its test and guard steps until a `check` job lands (issue #244) |
 | `npm run check:full` | `check`, then `npm test` and the end-to-end tests |
 | `npm run test:protected -- test` | Explicit macOS run with a private checkout. Use `test:unit` for unit tests. See [Git protection and limits](rfcs/0008-repository-build-release.md#protecting-git-state). |
-| `npm test` | The unit, integration and conformance tiers only (end-to-end tests run in `check:full`, corpus tests in `test:corpus`); today `node --test` over `packages/`, `tools/` and the fixture generators, each test process with a temporary `HOME` and no `GIT_*` variables |
+| `npm test` | The unit, integration and conformance tiers only (end-to-end tests run in `check:full`, corpus tests in `test:corpus`); today `node --test` over `packages/`, `apps/`, `tools/` and the fixture generators, each test process with a temporary `HOME` and no `GIT_*` variables |
 | `npm run attest -- squash-body <pr> --body-file <file> --author <a>` / `check-commit <sha> --author-login <login>` | Build a squash message (`--author jose@nobul.tech`, D7141-104, D40ff-004); check a commit on `main` ([RFC-0007](rfcs/0007-agent-attestation.md)) |
 | `npm run guard -- --staged` | Corpus guard over the staged files; `lefthook` `pre-commit` runs it; `--help` lists the other modes |
 | `npm run test:corpus` | Opt-in tier over a real local corpus (`VIEWSESH_CORPUS=<path>`) |
 | `npm run agents:sync` | Regenerate `.claude/`, `.cursor/`, `.agents/` and `.codex/` files from `agents/` |
 | `npm run lint:md` | markdownlint, then `lint:dupes` (sentences repeated across files) |
 
-See [feature status](docs/features.json) for implemented commands and directories.
+See [feature status](docs/features.json) for implemented commands and
+directories.
 
 ## Layout
 
@@ -117,8 +118,8 @@ See [feature status](docs/features.json) for implemented commands and directorie
   admissibility and forensic soundness to those who judge them (D7141-038).
 - Add a dependency only with a tool evaluation in its PR
   ([records](docs/engineering/tool-evaluations/README.md)).
-- Change generated files in `.claude/`, `.cursor/`, `.agents/` and `.codex/` through
-  their source: edit `agents/` and run `npm run agents:sync`.
+- Change generated files in `.claude/`, `.cursor/`, `.agents/` and `.codex/`
+  through their source: edit `agents/` and run `npm run agents:sync`.
 - Write code in TypeScript, run by Node; independent test oracles may be
   Python 3 with the standard library only. Other allowed code is limited to
   pre-Node `.sh`/`.ps1` bootstrap twins, allow-listed tool-required JS and
@@ -136,10 +137,9 @@ See [feature status](docs/features.json) for implemented commands and directorie
   [RFC-0007](rfcs/0007-agent-attestation.md) trailers instead of
   `Signed-off-by`, which people use (D7141-065). The `commit-msg` hook fills
   readable trailers; set the rest via `VIEWSESH_AGENT_*`.
-- PRs merge by squash only (D7141-103) via step 7's CLI, web (`COMMIT_MESSAGES`)
-  or `merge.yml` (`/merge`) paths (D40ff-002, D40ff-009, D717a-012): agent PRs
-  land under `jose@nobul.tech` or the PR author (`merge.yml`); person or bot
-  PRs keep their author (D7141-104, D40ff-004; RFC-0007).
+- Squash-merge via step 7's paths (D7141-103, D40ff-002, D40ff-009, D717a-012):
+  agent PRs land under `jose@nobul.tech` or the PR author (`merge.yml`); person
+  or bot PRs keep their author (D7141-104, D40ff-004; RFC-0007).
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Edit in a git worktree so the
   main checkout stays clean.
 - Reach GitHub through the commander's `gh` CLI or `github` MCP/connector

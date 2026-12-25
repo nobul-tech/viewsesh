@@ -10,11 +10,11 @@ move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 v1.12 (2026-12-25, session 8326, mission M8326-040-session-close-housekeeping)
 adds the
 [post-consolidation roadmap and quarantine notice](#post-consolidation-roadmap-and-quarantine-notice)
-after post-consolidation tooling, lean-RFC, review, attestation and automated
-update merges through `e4058081`, records `D8326-019` through `D8326-026`,
-quarantines prior `#357` supersession outputs for independent audit under
-[#424][424] (`D8326-023`) and sequences governance work ahead of accepting the
-22 Proposed RFCs (`D8326-026`).
+after tooling, lean-RFC, review, attestation and automated update merges
+through `e4058081`, reflects `D8326-019` through `D8326-026` from
+`docs/decisions.md`, quarantines prior `#357` supersession outputs for
+independent audit under [#424][424] (`D8326-023`) and sequences governance work
+ahead of accepting the 22 Proposed RFCs (`D8326-026`).
 
 v1.11 (2026-12-21, session 8326, mission M8326-008-independent-reconciliation)
 records Phase 10’s squash merge ([#408][phase10], `2efcf6b8`) and Phase 11
@@ -170,31 +170,32 @@ Post-consolidation governance proceeds in sequence (`D8326-026`), using
 permanent identifiers across every tracked file and remote artifact
 (`D8326-024`):
 
-1. **First — [#426][426] (blocks `#424` and `#425`):** Establish persisted
+1. **[#426][426] (blocks `#424` and `#425`):** Establish persisted
    `rfc-reviewer` reports under `docs/engineering/rfcs/reviews/` with UTC
    hour/minute naming, single-source `RRR-TEMPLATE.md`, `npm run check:reviews`
    and `pr-review-check.ts` path checks, pre-review `D*` commits by
    `rfc-writer` and `#422` Antigravity worker notes (`D8326-019`–`021`).
-2. **Second — [#424][424] and [#425][425] (co-designed after `#426`):**
+2. **[#424][424] and [#425][425] (co-designed after `#426`):**
    `#424` conducts the bounded audit of quarantined `#357` governance records
    plus Accepted-RFC spot-checks, redesigns the unified lifecycle across
    Decisions, Principles, Requirements, Features and Pull Requests in reviewed
    RFCs and extends `npm run check:refs` across `D*`/`P*`/`REQ-*`/`F-*` and
-   `rfcs/*.md` `RFI` bans (`D8326-021`–`023`). `#425` audits Proposed
-   `RFC-0035` before reference use, then standardizes GitHub issue templates,
-   shared local and Actions linting, four-harness `issue-writer`, an
+   `rfcs/*.md` `RFI` bans (`D8326-021`–`024`, `D8326-026`). `#425` audits
+   Proposed `RFC-0035` before reference use, then standardizes GitHub issue
+   templates, shared local and Actions linting, four-harness `issue-writer`, an
    `issue-preflight` hook RFC with GitHub MCP denies and four-harness
    behavioral evaluations (`D8326-024`–`026`).
-3. **Parallel-independent — [#427][427] and [nobul-tech/aitools#268][aitools268]:**
-   Both run alongside the governance sequence without blocking it: `#427`
-   fixes five verified doc/`RFC-0036` alignments and three worktree-tooling
-   reliability bugs, while `nobul-tech/aitools#268` aligns Antigravity
-   delegation docs with `#422`'s attestation checks.
-4. **Third — 22 Proposed RFCs and remaining backlog:** Once `#426`, `#424` and
-   `#425` land, run independent `rfc-reviewer` acceptance reviews on Proposed
-   RFCs (`0006`, `0017`–`0020`, `0022`–`0038`) and resume the `v0.0`, `v0.1` and
-   `v0.2` implementation queue (`#319` and `#343` stay gated on explicit
+3. **22 Proposed RFCs and remaining backlog (after `#426`, `#424` and
+   `#425`):** Run independent `rfc-reviewer` acceptance reviews on Proposed
+   RFCs (`0006`, `0017`–`0020`, `0022`–`0038`) and resume the `v0.0`, `v0.1`
+   and `v0.2` implementation queue (`#319` and `#343` stay gated on explicit
    commander authorization).
+
+**Parallel-independent (unblocked):** [#427][427] and
+[nobul-tech/aitools#268][aitools268] run alongside the governance sequence
+without blocking it: `#427` fixes the verified doc/`RFC-0036` alignments and
+three worktree-tooling reliability bugs, while `nobul-tech/aitools#268` aligns
+Antigravity delegation docs with `#422`’s attestation checks.
 
 ## Plans and waves
 

@@ -4,9 +4,10 @@ Apply to every viewsesh change (D7141-048). See [decisions](decisions.md),
 [RFCs](../rfcs/README.md), [AGENTS.md](../AGENTS.md). Personal style stays in
 user instructions; P19 resolves conflicts.
 
-Trace changes (`P19@257a7795`) via
-[Replacements](engineering/357-replacements.csv) and
-[Selectors](engineering/357-endpoints.csv).
+Prior `#357` maps (`P19@257a7795`,
+[Replacements](engineering/357-replacements.csv),
+[Selectors](engineering/357-endpoints.csv)): quarantined for #424 audit
+(D8326-023); halt before treating them as authoritative.
 
 v1.65 (2026-12-25, M8326-040) adds D8326-019 to 026 (P8/P11/P12/P14/P16/P17/
 P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
@@ -27,10 +28,10 @@ P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
   and exact parsed numbers separately. Trace displayed records to source; record
   each directory entry incl. skipped OS metadata. Bump adapter version only when
   identical input yields different stored records (membership, order, locators,
-  fields), incl. pre-release (replaces #167). `antigravity` and `cursor-cli` use
-  `0.1.1` (until #233, #234); `verify` flags ambiguous `0.1.0` provenance;
-  reparse stays user-controlled (D7141-006, D65ce-037, D65ce-076, D65ce-077,
-  D65ce-078, D65ce-079, Df9cf-049, D8326-001,
+  fields), incl. pre-release (replaces D65ce-078). `antigravity` and
+  `cursor-cli` use `0.1.1` (until #233, #234); `verify` flags ambiguous `0.1.0`
+  provenance; reparse stays user-controlled (D7141-006, D65ce-037, D65ce-076,
+  D65ce-077, D65ce-078, D65ce-079, Df9cf-049, D8326-001,
   [RFC-0002](../rfcs/0002-data-model-provenance-dedup.md),
   [methodology](methodology.md#principles) principle 3).
 - **P3 One library, nothing stored twice.** Store deduplicated copy; render from
@@ -56,7 +57,7 @@ P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
   Df9cf-010, D8326-002).
 - **P5 The Electron app and CLI share one core and repository.** v0.1 CLI
   ingests individual files; `--json` is sole programmatic interface. v0.2 adds
-  read-only stdio MCP server (own RFC) (D7141-040, D7141-046, D7141-057,
+  read-only stdio MCP server (RFC-0037) (D7141-040, D7141-046, D7141-057,
   D7141-118, D65ce-006, D65ce-057, Df9cf-001,
   [RFC-0001](../rfcs/0001-architecture.md)).
 
@@ -100,7 +101,7 @@ P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
   emails and private evidence. Strip private names from current docs, preserving
   history. Release builds leave Electron crash reporting off (OS handles
   crashes). Log paths as plain SHA-256 (pseudonymous). Cite permanent IDs only
-  in tracked/remote files (exclude session shorthand) (D7141-010, D7141-014,
+  in tracked/remote content (exclude session shorthand) (D7141-010, D7141-014,
   D7141-022, D7141-055, D7141-066, D7141-067, D7141-075, D7141-077, D7141-130,
   D7141-134, D40ff-004, D2882-009, Df9cf-010, D8326-024, `AGENTS.md` hard
   rules).
@@ -120,8 +121,8 @@ P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
   [compliance-verifier.md](../agents/prompts/compliance-verifier.md) on governed
   changes. Move bulky RFC supplements, `## Test plan` and
   `0000-rfc-process-diagrams.md` (`FIG-0000-01`/`02`) to
-  `docs/engineering/rfcs/` w/ permanent H2 IDs (omit `## Sources` H2; 3 inline
-  `Versions:`; `rfcs.md` adds `docs/engineering/rfcs/**` per `REQ-HRN-261`; off
+  `docs/engineering/rfcs/` with permanent H2 IDs (omit `## Sources` H2; 3 inline
+  `Versions:`; `rfcs.md` adds `docs/engineering/rfcs/**` per `REQ-HRN-293`; off
   `COMPLIANCE_TRIGGER_PREFIXES` + zero-`REQ-*` guard; keep `Links out`,
   `RFC-0023` stub, `357-artifacts.csv` `:line`; defer `RFC-0012` `### Scale` +
   answered questions to Phase 5; #241 -> v0.0). Queue Proposed RFC-0038
@@ -129,14 +130,13 @@ P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
   Persist `rfc-reviewer` runs in `docs/engineering/rfcs/reviews/` (UTC HH-MM,
   `REV-<NNNN>-<NN>`, `rfc-writer` commits, `rfc-reader.ts` unchanged, #426);
   commit new `D*` pre-review; sequence #426 -> #424+#425 -> 22 Proposed RFCs
-  (D7141-003,
-  D7141-041, D7141-056, D7141-071, D7141-076, D7141-078, D7141-086, D7141-097,
-  D7141-098, D7141-099, D7141-107, D7141-158, D7141-159, D7141-160, D7141-161,
-  D7141-162, D40ff-008, D40ff-010, D717a-005, D717a-006, D717a-008, D717a-009,
-  D717a-010, D717a-011, D65ce-048, D65ce-055, D65ce-063, D65ce-064, D2882-021,
-  D2882-034, D2882-035, D2882-040, D2882-041, D2882-042, Df9cf-002, Df9cf-027,
-  Df9cf-058, D0ea4-001, D8326-004, D8326-010, D8326-012, D8326-014, D8326-016,
-  D8326-019, D8326-021, D8326-022, D8326-026,
+  (D7141-003, D7141-041, D7141-056, D7141-071, D7141-076, D7141-078, D7141-086,
+  D7141-097, D7141-098, D7141-099, D7141-107, D7141-158, D7141-159, D7141-160,
+  D7141-161, D7141-162, D40ff-008, D40ff-010, D717a-005, D717a-006, D717a-008,
+  D717a-009, D717a-010, D717a-011, D65ce-048, D65ce-055, D65ce-063, D65ce-064,
+  D2882-021, D2882-034, D2882-035, D2882-040, D2882-041, D2882-042, Df9cf-002,
+  Df9cf-027, Df9cf-058, D0ea4-001, D8326-004, D8326-010, D8326-012, D8326-014,
+  D8326-016, D8326-019, D8326-021, D8326-022, D8326-026,
   [RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** MIT; free OSS tools preferred.
   Evaluate/approve tools (explicit open-advisory exceptions). Exact pins and
@@ -158,20 +158,19 @@ P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
   [RFC-0015](../rfcs/0015-agentic-development.md) governs engineering;
   [Agentic development](engineering/agentic-development.md) is background.
   Flag PRs >1,500 changed or >800 tier-3 lines `NON-BLOCKING` (excl. generated
-  files/fixtures; PR #47 exception). TS hooks/scripts tested per OS; allow
+  files/fixtures; PR #47 exception). TS hooks/scripts tested per OS; allow only
   stdlib Python oracles, bootstrap twins, allow-listed JS, 1-line launchers.
-  v0.1 corpus-guard losslessly rejects hidden bidi/zero-width chars outside
-  generated fixtures. Ignore `.DS_Store`/`._*` everywhere; ingest logs skips
-  unopened.
-  Strip Git vars; temp `HOME` for tests. v0.0 blocks unauthorized
-  test/descendant edits to real Git state (verify independently). Fail local
-  leak checks on watched additions (temp product-log/SQLite exceptions, #253).
-  `npm run check` pre-push (`lefthook`); keep full checks/unit tests off `Stop`
-  hooks. Fast Linux PR gates; CI splits `npm test` and guards (full CI/leak in
-  #244); macOS/Win post-merge/nightly.
-  Move startup readiness from `session-context` to `dependency-check`
-  (missing/stale `node_modules` -> `npm ci`). Agents run unsandboxed; may run
-  `repo:settings` + load macOS `launchd` eval job (counted post-smoke). Deny
+  v0.1 corpus-guard losslessly rejects hidden bidi/directional/zero-width chars
+  outside generated fixtures. Ignore `.DS_Store`/`._*` everywhere; ingest logs
+  skips unopened. Strip Git vars; temp `HOME` for tests. v0.0 blocks
+  unauthorized test/descendant edits to real Git state (verify independently).
+  Fail local leak checks on watched additions (temp product-log/SQLite
+  exceptions, #253). `npm run check` pre-push (`lefthook`); keep full
+  checks/unit tests off `Stop` hooks. Fast Linux PR gates; CI splits `npm test`
+  and guards (full CI/leak in #244); macOS/Win post-merge/nightly. Move startup
+  readiness from `session-context` to `dependency-check` (missing/stale
+  `node_modules` -> `npm ci`). Agents run unsandboxed; may run `repo:settings`
+  and install/load macOS `launchd` eval job (counted post-smoke). Deny
   credential reads. Explicitly allow releases, admin, PR create/merge where
   needed; enforce server-side and via token/identity roles. PR workflows
   read-only; `red-first` comments only with write access. Test 1 `main`-scoped
@@ -182,7 +181,7 @@ P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
   Anthropic skill by reference); verify controls pre-activation. Providers cap
   monthly spend; plan with estimates, keep per-run controls, continue
   independent work on exhaustion. Measure effectiveness/cost/rework
-  pre-simplification. Scheduled evals w/ actions/owners/deadlines; promote
+  pre-simplification. Scheduled evals with actions/owners/deadlines; promote
   `observe` -> `enforce` by decision (`test-first` enforces). Wire
   `tools/repo-check` `review-reports.ts` (`check:reviews`) + `doc-refs.ts`
   (`check:refs`) in `npm run check` (#426, #424); share local/Actions issue
@@ -218,73 +217,72 @@ P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
   tests, evidence, acceptance, failure actions, commit trailers. Sidebar title
   matches mission number/name. Verify ownership through review, delivery, CI,
   fixes, analysis, handback; enforce delegation via RFCs, harnesses, prompts,
-  lint.
-  Multi-feature sessions OK. Active worktrees stay w/ owners; any agent may
-  remove completed ones post-scratch-archive
+  lint. Multi-feature sessions OK. Active worktrees stay with owners; any agent
+  may remove completed ones after archiving scratch
   ([note 65ce-9](research/65ce-9-maintenance.md)). Verify preservation
-  pre-deleting old RFC-0016 branch. 65ce scope lock + file-only bug rule ended.
-  Update progress per turn (linked PRs, squash SHAs, checked 1–2 sentence
-  overviews); rotate older entries to `docs/progress-history/YYYY-MM.md` (#241,
-  v0.0), keeping 3 inline. One GitHub issue queue with milestones; cite open
-  items by number + 1–3 sentence summary in progress/plans; retire
-  `.aitools/channel/handoffs/`. Repo decisions/RFCs override
-  aitools/superpowers.
-  v0.0 first-class: Claude Code, Cursor agent CLI 2.x, Antigravity App/`agy`,
-  Codex (name together/generically; add others on maintainer use). Generate
-  native artifacts from shared sources; verify per surface. Track harness-only
-  requirements as risks. Prioritize compaction recovery of extensible
-  selections. Rules are instructions; new Codex work uses guides/hooks, keeping
-  credential guards and retiring `.rules` policies. Qualify CLI/Desktop
-  separately, record limits, use approved sign-in/trial profile. Codex
-  onboarding models improved process (2882 Wave 1 = Codex engineering only).
-  Detailed answers; executive bullets right before open RFIs. Equal evidence
-  standards across authors (swap-author test). RFC-0005/0014/0015 govern shared
-  capabilities, evals, conduct; RFC-0017 covers lifecycles/templates; harness
-  RFCs specify eval launches; generate/check per-harness artifact matrix.
-  Standardize issues via 1 template -> `.github/ISSUE_TEMPLATE/*.yml`,
-  4-harness `issue-writer`, 5 anti-patterns; audit Proposed RFC-0035 pre-use
-  (#425) (D7141-019, D7141-048, D7141-073, D7141-074, D7141-092,
-  D7141-140, D7141-151, D7141-157, D40ff-001, D40ff-005, D717a-003, D65ce-003,
-  D65ce-007, D65ce-008, D65ce-009, D65ce-011, D65ce-013, D65ce-016, D65ce-025,
-  D65ce-026, D65ce-028, D65ce-030, D65ce-031, D65ce-032, D65ce-033, D65ce-034,
-  D65ce-035, D65ce-041, D65ce-045, D65ce-046, D65ce-047, D65ce-049, D65ce-052,
-  D65ce-053, D65ce-054, D65ce-066, D65ce-072, D65ce-075, D2882-001, D2882-002,
-  D2882-006, D2882-011, D2882-013, D2882-014, D2882-018, D2882-023, D2882-024,
-  D2882-025, D2882-026, D2882-027, D2882-028, D2882-029, D2882-030, D2882-031,
-  D2882-032, D2882-033, D2432-006, D2432-010, Df9cf-015, Df9cf-016, Df9cf-020,
-  Df9cf-024, Df9cf-025, Df9cf-032, Df9cf-033, Df9cf-034, Df9cf-039, Df9cf-052,
-  D8326-003, D8326-006, D8326-008, D8326-025, D8326-026,
+  before deleting superseded RFC-0016 branch. 65ce scope lock + file-only bug
+  rule ended. Update progress per turn (linked PRs, squash SHAs, checked 1–2
+  sentence overviews); rotate older entries to
+  `docs/progress-history/YYYY-MM.md` (#241, v0.0), keeping 3 inline. One GitHub
+  issue queue with milestones; cite open items by number + 1–3 sentence summary
+  in progress/plans; retire `.aitools/channel/handoffs/`. Repo decisions/RFCs
+  override aitools/superpowers. v0.0 first-class: Claude Code, Cursor agent CLI
+  2.x, Antigravity App/`agy`, Codex (name together/generically; add others on
+  maintainer use). Generate native artifacts from shared sources; verify per
+  surface. Track harness-only requirements as risks. Prioritize compaction
+  recovery of extensible selections. Rules are instructions; new Codex work uses
+  guides/hooks, keeping credential guards and retiring `.rules` policies.
+  Qualify CLI/Desktop separately, record limits, use approved sign-in/trial
+  profile. Codex onboarding models improved process (2882 Wave 1 = Codex
+  engineering only). Detailed answers; executive bullets right before open RFIs.
+  Equal evidence standards across authors (swap-author test).
+  RFC-0005/0014/0015 govern shared capabilities, evals, conduct; RFC-0017 covers
+  lifecycles/templates; harness RFCs specify eval launches; generate/check
+  per-harness artifact matrix. Standardize issues via 1 template ->
+  `.github/ISSUE_TEMPLATE/*.yml`, 4-harness `issue-writer`, 5 anti-patterns;
+  audit Proposed RFC-0035 pre-use (#425) (D7141-019, D7141-048, D7141-073,
+  D7141-074, D7141-092, D7141-140, D7141-151, D7141-157, D40ff-001, D40ff-005,
+  D717a-003, D65ce-003, D65ce-007, D65ce-008, D65ce-009, D65ce-011, D65ce-013,
+  D65ce-016, D65ce-025, D65ce-026, D65ce-028, D65ce-030, D65ce-031, D65ce-032,
+  D65ce-033, D65ce-034, D65ce-035, D65ce-041, D65ce-045, D65ce-046, D65ce-047,
+  D65ce-049, D65ce-052, D65ce-053, D65ce-054, D65ce-066, D65ce-072, D65ce-075,
+  D2882-001, D2882-002, D2882-006, D2882-011, D2882-013, D2882-014, D2882-018,
+  D2882-023, D2882-024, D2882-025, D2882-026, D2882-027, D2882-028, D2882-029,
+  D2882-030, D2882-031, D2882-032, D2882-033, D2432-006, D2432-010, Df9cf-015,
+  Df9cf-016, Df9cf-020, Df9cf-024, Df9cf-025, Df9cf-032, Df9cf-033, Df9cf-034,
+  Df9cf-039, Df9cf-052, D8326-003, D8326-006, D8326-008, D8326-025, D8326-026,
   [RFC-0005](../rfcs/0005-agent-harness.md)).
-- **P17 Maintain one source.** Link concise telegraphic Markdown/structured
-  data; tighten prose rather than raising caps. Fix cosmetics immediately.
-  Independent per-file review across harnesses; review generated files via
-  sources. Supplemental history convention applies to top-level governance/index
-  docs (`<= 8 KB` `research-summary.md`). Exempt dated research, tool records,
-  generated files and `reviews/` from dupe-sentence checks. Define RFC review
-  schema once in `reviews/RRR-TEMPLATE.md` (#426); cite permanent IDs only
-  (#424, #425) (D7141-021, D7141-023, D7141-033, D7141-049, D7141-079,
-  D7141-081, D717a-003, D65ce-060, D65ce-061, D65ce-062, Df9cf-004, Df9cf-041,
-  D8326-004, D8326-007, D8326-013, D8326-019, D8326-020, D8326-024).
+- **P17 Maintain one source.** Link concise Markdown/structured data
+  (telegraphic where capped); tighten prose rather than raising caps. Fix
+  cosmetics immediately. Independent per-file review across harnesses; review
+  generated files via sources. Supplemental history convention applies to
+  top-level governance/index docs (`<= 8 KB` `research-summary.md`). Exempt
+  dated research, tool records, generated files and
+  `docs/engineering/rfcs/reviews/` from dupe-sentence checks. Define RFC review
+  schema once in `RRR-TEMPLATE.md` (#426); cite permanent IDs only (#424, #425)
+  (D7141-021, D7141-023, D7141-033, D7141-049, D7141-079, D7141-081, D717a-003,
+  D65ce-060, D65ce-061, D65ce-062, Df9cf-004, Df9cf-041, D8326-004, D8326-007,
+  D8326-013, D8326-019, D8326-020, D8326-024).
 - **P18 Agents merge, review and attest.** Coordinate overlaps; record verdicts
   in PR body pre-open. Require independent qualification + native evidence for
   harness/hook/workflow edits. Verify dependencies separately. Run
-  `pr:preflight` w/ title on create (RFC-0016 plans hook; edits omit unchanged
-  title). Back claims to commander with evidence. Squash-merge to one attested
-  `main` commit after passing independent verdict, green CI, resolved
+  `pr:preflight` with title on create (RFC-0016 plans hook; edits may omit
+  unchanged title). Back claims to commander with evidence. Squash-merge to one
+  attested `main` commit after passing independent verdict, green CI, resolved
   prerequisites. `attest check-commit` checks trailers anywhere in
   `COMMIT_MESSAGES`, rejecting blank/title-only bodies (RFC-0007 recovery).
   `/merge` runs `merge.yml` (`attest squash-body` + App token) so web/mobile
-  merges trigger CI. Agent commits: `info@nobul.tech`; squashes:
-  `jose@nobul.tech` or App author; people sign off own email. Record
+  merges trigger CI. Agent commits: `info@nobul.tech`; agent PR squashes:
+  `jose@nobul.tech` or PR author via App; people sign off with own email. Record
   dependencies + full session ID in PR metadata/attestation. Honor commander
   Draft PR holds. Enforce `commit-msg` attestation, canonical
   8-harness/subagent distinctness (`#161` v0.0), and PR `## Requirements`,
   `## Tests` and `## AI assistance` cross-checks. Use commander's authenticated
-  tools pending agent token (D7141-016, D7141-017,
-  D7141-031, D7141-033, D7141-065, D7141-084, D7141-087, D7141-103, D7141-104,
-  D40ff-002, D40ff-003, D40ff-004, D40ff-009, D717a-012, D65ce-019, D65ce-020,
-  D65ce-021, D65ce-022, D65ce-023, D65ce-038, D65ce-050, D2882-039, D2882-044,
-  Df9cf-019, Df9cf-029, Df9cf-046, D0ea4-001, D8326-017, D8326-018,
+  tools pending agent token (D7141-016, D7141-017, D7141-031, D7141-033,
+  D7141-065, D7141-084, D7141-087, D7141-103, D7141-104, D40ff-002, D40ff-003,
+  D40ff-004, D40ff-009, D717a-012, D65ce-019, D65ce-020, D65ce-021, D65ce-022,
+  D65ce-023, D65ce-038, D65ce-050, D2882-039, D2882-044, Df9cf-019, Df9cf-029,
+  Df9cf-046, D0ea4-001, D8326-017, D8326-018,
   [RFC-0007](../rfcs/0007-agent-attestation.md)).
 - **P19 Apply the latest governing instruction.** Accepted recommendations are
   decisions; honor proposals, exceptions, corrections (separate adoption from
@@ -320,9 +318,9 @@ P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
   `rfc-summary.md`) + `REQ-HRN-276` (24 KB
   `.agents/rules/design-principles.md`) caps; tighten telegraphically on cap
   failure. Keep area guidance separate; if late, proceed under existing
-  protections, report gap, retest (D2432-003, D2432-004,
-  D2432-005, Df9cf-035, Df9cf-036, Df9cf-047, Df9cf-048, Df9cf-051, Df9cf-052,
-  Df9cf-053, Df9cf-054, Df9cf-060, D8326-003, D8326-005, D8326-011, D8326-013).
+  protections, report gap, retest (D2432-003, D2432-004, D2432-005, Df9cf-035,
+  Df9cf-036, Df9cf-047, Df9cf-048, Df9cf-051, Df9cf-052, Df9cf-053, Df9cf-054,
+  Df9cf-060, D8326-003, D8326-005, D8326-011, D8326-013).
 - **P23 Give each hook one purpose.** Specify events, matchers, native I/O in
   own RFC. Emit concise pointers, counts, reading directions rather than
   large/unbounded bodies. Test concurrent effects. Validate references,
@@ -333,10 +331,10 @@ P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
   decision/log exclusion; distinguish ambiguous repo identity #283/#284/#285);
   log 1 privacy-limited `REQ-HRN-064` record per checked in-scope write incl.
   matching-test allows, separating unknown-tool + foreign targets (#375). Add
-  dedicated `issue-preflight` hook RFC + GitHub MCP `create_issue`/`update_issue`
-  denies (#425) (D2432-006, D2432-007, Df9cf-038, Df9cf-039, Df9cf-040,
-  Df9cf-041, Df9cf-042, Df9cf-055, Df9cf-056, Df9cf-057, D8326-009, D8326-015,
-  D8326-025).
+  dedicated `issue-preflight` hook RFC + GitHub MCP
+  `create_issue`/`update_issue` denies (#425) (D2432-006, D2432-007, Df9cf-038,
+  Df9cf-039, Df9cf-040, Df9cf-041, Df9cf-042, Df9cf-055, Df9cf-056, Df9cf-057,
+  D8326-009, D8326-015, D8326-025).
 - **P24 Verify equivalent outcomes across harnesses.** Deliver shared
   architecture + both context hooks (`required-context`, `area-context`) on all
   four harnesses in v0.0. Preserve protections, verify replacements/rollback per
