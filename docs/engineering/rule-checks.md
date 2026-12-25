@@ -9,7 +9,7 @@
 | --- | ---: |
 | Requirement with passing test | 68 |
 | Requirement still untested | 12 |
-| Review alone | 11 |
+| Review alone | 12 |
 | Unenforced | 1 |
 
 ## Hard rules
@@ -25,6 +25,7 @@
 | `HR-7` | `REQ-SEC-199` | passing | Add a dependency only with a tool evaluation in its PR ([records](tool-evaluations/README.md)). |
 | `HR-8` | `REQ-HRN-006` | passing | Change generated files in `.claude/`, `.cursor/`, `.agents/` and `.codex/` through their source: edit `agents/` and run `npm run agents:sync`. |
 | `HR-9` | `REQ-BLD-076` | untested | Write code in TypeScript, run by Node; independent test oracles may be Python 3 with the standard library only. |
+| `HR-10` | `review` | review | Cite only permanent identifiers (`#<n>`, `RFC-NNNN`, `REQ-*`, `D<sid4>-<nnn>`, `F-*`, canonical paths) across Git-tracked files, pull requests, issues and comments; keep session-relative shorthand labels out by filing prerequisite issues or logging decisions first (D8326-024). |
 
 ## Area invariants
 

@@ -10,22 +10,13 @@ Phases 4 to 11 consolidated repository services, product architecture and
 capabilities, shared and native harnesses, individual hook specifications,
 agent-facing engineering artifacts and independent reconciliation (`315e94bf`),
 followed by `RFC-0036` v2, progress rotation, SDLC context hardening, Proposed
-`RFC-0038` (`40d1fcf7`), `D8326-015` hook rulings (`227a8af4`), `M8326-017`
-RFC-0000 governance (`a7056f20`), `M8326-019` lean heavyweight RFCs
-(`8aa546e9`) and `M8326-020` corpus-wide lean-RFC refactoring.
+`RFC-0038` (`40d1fcf7`), `D8326-015` hook rulings (`227a8af4`), `RFC-0000` v1.4
+(`a7056f20`), corpus-wide lean-RFC refactoring (`8aa546e9`, `e7935921`), the
+subagent-orchestrating CI-checked `rfc-reviewer` (`55c84fb5`), `#161` v0.0
+attestation and PR-body provenance checks (`c44fed93`), three green automated
+dependency merges through `e4058081` and session-close governance housekeeping.
 
 - **Done:**
-  - Draft PR (`M8326-037-rfc-reviewer-adversarial-redesign`, `D8326-016`,
-    `D8326-017`) adversarially redesigned `rfc-reviewer` from a monolithic
-    six-pass agent into a lean read-only orchestrator dispatching isolated
-    Pass 0 and Passes 1–4 specialist subagents with a four-code taxonomy
-    (`OBJ`/`COR`/`RISK`/`REC`), updating
-    [8326-21-rfc-reviewer.md](research/8326-21-rfc-reviewer.md) (v2.0),
-    [RFC-0000](../rfcs/0000-rfc-process.md) (v1.5, `REQ-GOV-021` to `025`),
-    [RFC-0005](../rfcs/0005-agent-harness.md) (v1.30, `REQ-HRN-179` to `181`),
-    [RFC-0015](../rfcs/0015-agentic-development.md) (v1.11), canonical
-    `agents/` artifacts, four-harness sync and the CI-checked `## RFC review`
-    gate (held in Draft per `D8326-017`).
   - [#396](https://github.com/nobul-tech/viewsesh/pull/396) (`26028c4a`,
     Phase 4 `M8326-001-repository-services`) revised
     [RFC-0008](../rfcs/0008-repository-build-release.md) (v1.35)
@@ -234,23 +225,91 @@ RFC-0000 governance (`a7056f20`), `M8326-019` lean heavyweight RFCs
     questions, expanded `rfc-writer` room (24,465 to 70,159 chars) and
     `code-agent` `harness` room (33,960 to 55,537 chars), and lowered
     `rfc-summary.md` to 35,117 characters (35,149 bytes).
-  - Mission `M8326-020-lean-rfc-core-and-remaining` completed lean-RFC and
-    `TC-*` test-plan refactoring across 30 RFCs (`0001` to `0004`, `0006`,
-    `0007`, `0009` to `0011`, `0013`, `0015` to `0027`, `0030` to `0035`,
-    `0037`; `0036` already lean, `0028`/`0029` owned by #414) with 77
+  - [#418](https://github.com/nobul-tech/viewsesh/pull/418) (`e7935921`,
+    mission `M8326-020-lean-rfc-core-and-remaining`) refactored the remaining
+    30 RFCs (`0001` to `0004`, `0006`, `0007`, `0009` to `0011`, `0013`,
+    `0015` to `0027`, `0030` to `0035`, `0037`) into lean format with 77
     standardized companion supplements under `docs/engineering/rfcs/`
-    (`D8326-004`, `D8326-010`, `D8326-014`, `RFC-0000` v1.4 `REQ-GOV-016` to
-    `019`), removing 306,597 characters (-20.32%) while keeping all 1,153
-    `REQ-*` rows across those 31 RFCs, `RFC-0004` `### Threats`, `RFC-0011`
-    `### WCAG 2.2 AA`, `RFC-0023` `FIXED_HEADINGS`/`LAUNCH_ROWS` and its
-    `#one-authorized-sign-in-trial` stub, `RFC-0021` v1.5 source-inheritance
-    prose and all `Links out` intact. It expanded `code-agent` `harness` room
-    (55,537 to 59,784 chars) and lowered `rfc-summary.md` to 34,979
-    characters (35,011 bytes).
+    (`D8326-004`, `D8326-010`, `D8326-014`), removing 306,597 characters
+    (-20.32%) while keeping all 1,153 `REQ-*` rows and machine-checked tables
+    intact. It expanded `code-agent` `harness` headroom (55,537 to 59,784
+    chars) and lowered `rfc-summary.md` to 34,979 characters (35,011 bytes).
+  - [#420](https://github.com/nobul-tech/viewsesh/pull/420) (`55c84fb5`,
+    mission `M8326-037-rfc-reviewer-adversarial-redesign`) shipped the
+    subagent-orchestrating `rfc-reviewer` workflow (Pass 0 plus parallel
+    Passes 1–4 specialist subagents, four-code taxonomy and convergence loop)
+    and CI-checked `## RFC review` gate across
+    [RFC-0000](../rfcs/0000-rfc-process.md) (v1.5),
+    [RFC-0005](../rfcs/0005-agent-harness.md) (v1.30),
+    [RFC-0015](../rfcs/0015-agentic-development.md) (v1.11), canonical
+    `agents/` sources and four-harness synced outputs (`D8326-016`). Competing
+    Draft PRs `#417` and `#419` were closed after commander selection.
+  - [#422](https://github.com/nobul-tech/viewsesh/pull/422) (`c44fed93`,
+    mission `M8326-039-attestation-pr-body-and-161`) accelerated
+    [#161](https://github.com/nobul-tech/viewsesh/issues/161) to `v0.0` with
+    the live `commit-msg` hook, `agy-trailers`, canonical eight-harness
+    allow-list and subagent `agent != Agent-Session` distinctness, and enforced
+    structured `## Requirements`, `## Tests` and `## AI assistance` provenance
+    cross-checks (`D8326-018`). It also completed the first live Antigravity
+    `rfc-reviewer` trial against `RFC-0007` and `RFC-0016`.
+  - [#395](https://github.com/nobul-tech/viewsesh/pull/395) (`3c012d2f`,
+    automated update) bumped `markdownlint-cli2` from `0.24.1` to `0.24.2` via
+    `/merge` (`D7141-094`).
+  - [#423](https://github.com/nobul-tech/viewsesh/pull/423) (`08022254`,
+    automated update) bumped `zizmor-action` to `v0.9.2` and `zizmor` to
+    `1.33.1` via `/merge` (`D7141-094`).
+  - [#421](https://github.com/nobul-tech/viewsesh/pull/421) (`e4058081`,
+    automated update) bumped `@tanstack/react-virtual` from `3.14.26` to
+    `3.14.28` via `/merge` (`D7141-094`); Dependabot PR `#394` stays open while
+    five CI checks fail.
+  - Session-close housekeeping (`M8326-040-session-close-housekeeping`, squash
+    SHA pending merge) logs `D8326-019` through `D8326-026` in
+    [decisions.md](decisions.md) (v1.72) and
+    [design-principles.md](design-principles.md) (v1.65), codifies `D8326-024`
+    in [AGENTS.md](../AGENTS.md) Hard rules, updates `F-GOV-002` and
+    `F-HRN-179` notes in [features.json](features.json) and adds the
+    post-consolidation roadmap and quarantine notice to
+    [357-rfc-consolidation.md](plans/357-rfc-consolidation.md) (v1.12). It also
+    reflects filing and cross-linking `#424` through `#427` and
+    `nobul-tech/aitools#268`, retiring 16 completed session `8326` worktrees
+    plus one detached worktree, and embedding the session handoff in the PR
+    body.
 - **Next:**
-  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) tracks the
-    remaining implementation and proof work after Phase 11:
-    `npm run supersession` and independent verification (`F-GOV-001`).
+  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (next priority;
+    blocks `#424` and `#425`) persists every `rfc-reviewer` run under
+    `docs/engineering/rfcs/reviews/` using UTC hour/minute filenames, defines
+    the single-source report schema in `RRR-TEMPLATE.md`, adds
+    `npm run check:reviews` in `tools/repo-check` plus `pr-review-check.ts`
+    path verification, requires `rfc-writer` to commit new `D*` rows before
+    review and records `#422` Antigravity pass-worker notes (`D8326-019` to
+    `021`).
+  - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (blocked by
+    `#426`; blocks `#357`; co-designed with `#425`) audits the quarantined
+    `#357` CSVs and merged PRs (`#358`, `#384` to `#420`) without rewriting Git
+    history, redesigns the unified lifecycle across Decisions, Principles,
+    Requirements, Features and Pull Requests in reviewed RFCs and ships
+    `npm run check:refs` failing nonexistent, retired or superseded IDs and
+    `RFI` citations in `rfcs/*.md` (`D8326-021` to `023`, `D8326-026`).
+  - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (blocked by
+    `#426`; co-designed with `#424`) audits Proposed `RFC-0035` before any
+    reference use, then standardizes GitHub issue governance via a
+    single-source template supplement generating `.github/ISSUE_TEMPLATE/*.yml`,
+    one shared local and Actions linter, four-harness `issue-writer`, a
+    dedicated `P23` `issue-preflight` hook RFC with GitHub MCP
+    `create_issue`/`update_issue` denies and four-harness behavioral evals
+    (`D8326-024` to `026`).
+  - [#427](https://github.com/nobul-tech/viewsesh/issues/427) and
+    [nobul-tech/aitools#268](https://github.com/nobul-tech/aitools/issues/268)
+    can run in parallel at any time: `#427` resolves five verified
+    doc/`RFC-0036` alignments and three worktree-tooling reliability fixes, and
+    `nobul-tech/aitools#268` updates Antigravity `/delegate` guidance for
+    `viewsesh`'s live `commit-msg` hook, `agy-trailers` and root
+    `Agent-Session`.
+  - After `#426`, `#424` and `#425` land, run independent `rfc-reviewer`
+    acceptance reviews across the 22 Proposed RFCs (`0006`, `0017` to `0020`,
+    `0022` to `0038`) before resuming the `v0.0`, `v0.1` and `v0.2` backlog
+    below (`#204` to `#386`, `#201` to `#356`, `#230` to `#381`, `#343` to
+    `#292`).
   - [#204](https://github.com/nobul-tech/viewsesh/issues/204),
     [#205](https://github.com/nobul-tech/viewsesh/issues/205),
     [#208](https://github.com/nobul-tech/viewsesh/issues/208),
@@ -296,10 +355,20 @@ RFC-0000 governance (`a7056f20`), `M8326-019` lean heavyweight RFCs
     `F-BLD-081` ([#319](https://github.com/nobul-tech/viewsesh/issues/319)
     paid activation remains off pending explicit authorization).
 - **Blocked:**
+  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) is quarantined
+    (`D8326-023`) and blocked by
+    [#424](https://github.com/nobul-tech/viewsesh/issues/424) until the unified
+    lifecycle redesign audits prior supersession outputs and retires
+    [357-rfc-consolidation.md](plans/357-rfc-consolidation.md) (`F-GOV-001`
+    remains `failing`).
+  - [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
+    [#425](https://github.com/nobul-tech/viewsesh/issues/425) are blocked by
+    [#426](https://github.com/nobul-tech/viewsesh/issues/426) so upcoming
+    governance RFCs use persisted review reports and `npm run check:reviews`.
   - [#319](https://github.com/nobul-tech/viewsesh/issues/319) (paid API
     activation) and
     [#343](https://github.com/nobul-tech/viewsesh/issues/343) (Proposed
-    RFC-0022 acceptance) await explicit commander approval.
+    RFC-0022 acceptance) await explicit commander authorization.
 
 ### Session 8326 attestation provenance correction
 

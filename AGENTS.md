@@ -33,8 +33,7 @@ distinguish facts from inferences (D2882-013).
 
 These steps are the definition of done.
 
-1. Find or write the requirement (RFC or issue) with its
-   `REQ-<AREA>-<NNN>` ID.
+1. Find or write the requirement (RFC or issue) with its `REQ-<AREA>-<NNN>` ID.
 2. Write a failing test named with that ID. Commit it.
 3. Implement until the test passes. Commit.
 4. Run `npm run check` locally before every push, and get it passing there
@@ -121,11 +120,14 @@ See [feature status](docs/features.json) for implemented commands and directorie
 - Change generated files in `.claude/`, `.cursor/`, `.agents/` and `.codex/` through
   their source: edit `agents/` and run `npm run agents:sync`.
 - Write code in TypeScript, run by Node; independent test oracles may be
-  Python 3 with the standard library only. The only other code allowed is
-  the `.sh` and `.ps1` bootstrap twins, which run before Node is
-  installed, JavaScript files a tool requires (on the language check's
-  allow-list) and the one-line packaged `viewsesh` launchers. Test every
-  script on macOS, Windows and Linux (D7141-035, D7141-058, D7141-083).
+  Python 3 with the standard library only. Other allowed code is limited to
+  pre-Node `.sh`/`.ps1` bootstrap twins, allow-listed tool-required JS and
+  one-line packaged `viewsesh` launchers. Test every script on macOS, Windows
+  and Linux (D7141-035, D7141-058, D7141-083).
+- Cite only permanent identifiers (`#<n>`, `RFC-NNNN`, `REQ-*`, `D<sid4>-<nnn>`,
+  `F-*`, canonical paths) across Git-tracked files, pull requests, issues and
+  comments; keep session-relative shorthand labels out by filing prerequisite
+  issues or logging decisions first (D8326-024).
 
 ## Commits and pull requests
 
@@ -134,11 +136,10 @@ See [feature status](docs/features.json) for implemented commands and directorie
   [RFC-0007](rfcs/0007-agent-attestation.md) trailers instead of
   `Signed-off-by`, which people use (D7141-065). The `commit-msg` hook fills
   readable trailers; set the rest via `VIEWSESH_AGENT_*`.
-- PRs merge by squash only (D7141-103) via step 7's CLI, web
-  (`COMMIT_MESSAGES`), or `merge.yml` (`/merge`) paths (D40ff-002, D40ff-009,
-  D717a-012): agent PRs land under `jose@nobul.tech` or the PR author
-  (`merge.yml`), while person or bot PRs keep their author (D7141-104,
-  D40ff-004; RFC-0007).
+- PRs merge by squash only (D7141-103) via step 7's CLI, web (`COMMIT_MESSAGES`)
+  or `merge.yml` (`/merge`) paths (D40ff-002, D40ff-009, D717a-012): agent PRs
+  land under `jose@nobul.tech` or the PR author (`merge.yml`); person or bot
+  PRs keep their author (D7141-104, D40ff-004; RFC-0007).
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Edit in a git worktree so the
   main checkout stays clean.
 - Reach GitHub through the commander's `gh` CLI or `github` MCP/connector

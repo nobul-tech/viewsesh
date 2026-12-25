@@ -12,6 +12,10 @@
 - `HR-6` (`review`): Describe viewsesh output only by what it does and how it is
   tested, leaving admissibility and forensic soundness to those who judge them
   (D7141-038).
+- `HR-10` (`review`): Cite only permanent identifiers (`#<n>`, `RFC-NNNN`,
+  `REQ-*`, `D<sid4>-<nnn>`, `F-*`, canonical paths) across Git-tracked files,
+  pull requests, issues and comments; keep session-relative shorthand labels out
+  by filing prerequisite issues or logging decisions first (D8326-024).
 
 ## ingest
 

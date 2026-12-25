@@ -37,7 +37,7 @@
       "requirements": ["REQ-GOV-021", "REQ-GOV-022", "REQ-GOV-023", "REQ-GOV-024", "REQ-GOV-025"],
       "status": "failing",
       "tests": ["tools/ci/test/pr-body.test.ts", "tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "RFC-0000 v1.5 (D8326-016, M8326-037) defines the subagent-orchestrating rfc-reviewer loop and CI-checked ## RFC review gate; stays failing pending commander selection of competing Draft PRs (D8326-017) and live CI environment proof."
+      "note": "RFC-0000 v1.5 (D8326-016, #420) shipped the subagent-orchestrating rfc-reviewer loop and CI-checked ## RFC review gate, with first live trial evidence in #422; stays failing pending persisted report verification (#426) and live CI environment proof."
     },
     {
       "id": "F-HRN-179",
@@ -45,7 +45,7 @@
       "requirements": ["REQ-HRN-179", "REQ-HRN-180", "REQ-HRN-181"],
       "status": "failing",
       "tests": ["tools/agent-sync/test/sync.test.ts", "tools/ci/test/pr-body.test.ts", "tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "RFC-0005 v1.30 (D8326-016, M8326-037) defines canonical rfc-reviewer artifacts, four-harness sync with invoke_subagent, CI gate wiring and base-commit self-review; stays failing pending Draft PR hold (D8326-017) and live multi-harness environment proof."
+      "note": "RFC-0005 v1.30 (D8326-016, #420) shipped canonical rfc-reviewer artifacts, four-harness sync, CI gate wiring and base-commit self-review, exercised on Antigravity in #422; stays failing pending #426 runtime updates and live four-harness environment proof."
     },
     {
       "id": "F-RDR-001",

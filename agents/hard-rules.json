@@ -43,5 +43,10 @@
     "id": "HR-9",
     "sentence": "Write code in TypeScript, run by Node; independent test oracles may be Python 3 with the standard library only.",
     "check": "REQ-BLD-076"
+  },
+  {
+    "id": "HR-10",
+    "sentence": "Cite only permanent identifiers (`#<n>`, `RFC-NNNN`, `REQ-*`, `D<sid4>-<nnn>`, `F-*`, canonical paths) across Git-tracked files, pull requests, issues and comments; keep session-relative shorthand labels out by filing prerequisite issues or logging decisions first (D8326-024).",
+    "check": "review"
   }
 ]
