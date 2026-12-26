@@ -17,13 +17,15 @@ Versions:
 - v1.10 (2026-12-26, mission M8efc-001-governance-and-opencode-bootstrap)
   bootstraps OpenCode v0.0 attestation (`D8efc-004`, `#431`): supersedes
   `REQ-HRN-107` with `REQ-HRN-108` (expanding the closed canonical harness
-  allow-list from eight to nine lowercase names by adding `opencode` while
-  preserving subagent distinctness and safe-value checks) and supersedes
-  `REQ-HRN-106` with `REQ-HRN-109` (adding observed `OPENCODE_SESSION_ID`
-  detection, `opencode` harness validation and OpenCode recovery guidance in
-  `commit-msg.ts` while retaining `agy-trailers`, `lefthook.yml` and all
-  existing harness branches), updates `TC-0007-03` and archives `v1.7` in
-  `-history.md`. All earlier Accepted requirement rows stay unchanged.
+  allow-list from eight to nine lowercase names by adding `opencode`,
+  hardening pre-trim raw safe-char, `REQ-HRN-024` privacy, model-token,
+  length-bound and subagent-distinctness validation) and supersedes
+  `REQ-HRN-106` with `REQ-HRN-109` (adding `opencode.ts` `OPENCODE_SESSION_ID`
+  detection, subagent mapping, cross-OS POSIX/PowerShell recovery, bounded
+  descriptor-based `<id>.json` and `<file>` reads, deterministic pipeline
+  ordering and `lefthook.yml` verification), updates `TC-0007-03` and archives
+  `v1.7` in `-history.md`. All earlier Accepted requirement rows stay
+  unchanged.
 - v1.9 (2026-12-22, missions M942c-001-rfc-and-governance and
   M942c-003-rfc-revision) accelerates #161 to v0.0 (`D8326-018`,
   `RFI 8326-23`), adding `REQ-HRN-106` (`commit-msg` hook wired in
@@ -167,8 +169,8 @@ REQ-BLD-055 identifies bot pull requests and their commits.
 | REQ-HRN-104 | When an agent opens a pull request, the pull request body shall contain a `Depends on:` line and an `Agent-Session:` line matching the grammar of Design, "Pull request provenance metadata" (naming each prerequisite `#<number>` or `none`, and a full non-truncated session ID); if a pull request with any agent commit omits either line or fails that grammar, excluding allow-listed bot pull requests (RFC-0008 REQ-BLD-055), then RFC-0008's `pr-provenance` check (`npm run ci:pr-provenance`) shall fail and instruct the filing agent to edit the pull request body to add or fix the `Depends on:` and full `Agent-Session:` lines (D40ff-003, D40ff-008). [example] |
 | REQ-HRN-106 | Superseded by REQ-HRN-109 (v1.10). When `git commit` runs under `lefthook.yml`'s `commit-msg` job (`tools/agent-hooks/src/attest/commit-msg.ts`, invoked via `npm run attest -- commit-msg "{1}"`), it shall detect active agent harness environments (`ANTIGRAVITY_AGENT=1` via `formatAgyTrailers`, non-empty `CODEX_THREAD_ID` via `formatCodexTrailers`, `CLAUDECODE`, `CURSOR_AGENT`, `CURSOR_CLI`, or any non-empty `VIEWSESH_AGENT_*` fallback under `self`), leave empty or comment-only messages and commits whose last non-comment paragraph already carries a valid `Agent-Attestation` (passing `REQ-HRN-018`, `020`, `024` and `107`) unchanged and exit 0, reject `\r`, `\n`, `;`, ASCII control chars (`\x00`–`\x1f`, `\x7f`) and Unicode bidi/invisible chars across every trailer value in all three branches, `--amend` and the no-harness-marker branch, append `Assisted-by`, `Agent-Session` and `Agent-Attestation` atomically before any Git scissors line or trailing `#` comment block when absent and exit 0, and if a required field (`harness`, `model` or `Agent-Session`) remains absent, exit 1 without modifying the file while naming each missing field and emitting harness-accurate recovery (for Antigravity, setting `VIEWSESH_AGENT_*` or starting a fresh session so `SessionStart` writes `<git-common-dir>/agent-attestation/<conversationId>.json`; for Codex, setting `VIEWSESH_AGENT_HARNESS`/`MODEL` or running `codex-trailers`; for Claude Code or Cursor CLI, setting `VIEWSESH_AGENT_{HARNESS,MODEL,SESSION}` or pre-formatting trailers until `#177` lands); with no active agent harness marker, it shall leave non-agent-identity commits untouched (exit 0), and if the commit author is `info@nobul.tech` (or `--agent-email`) without `Agent-Attestation`, exit 1 naming `REQ-HRN-021` and instructing the author to commit under their own address with `Signed-off-by` or supply valid agent provenance; diagnostics shall omit resolved absolute paths (printing literal `<git-common-dir>/agent-attestation/<id>.json`), redact values failing `REQ-HRN-024`, and escape or strip control and bidi chars (`P11`); alongside `codex-trailers`, `npm run attest -- agy-trailers` shall format Antigravity trailers via `formatAgyTrailers` on stdout (exit 0) or print the missing-field recovery error to stderr (exit 2) (`#161`, `D8326-018`, `RFI 8326-23`, `D40ff-008`). Target v0.0. [example] [environment] |
 | REQ-HRN-107 | Superseded by REQ-HRN-108 (v1.10). When `tools/agent-hooks/src/attest/trailers.ts`, `check-commit.ts`, `squash.ts` or `commit-msg.ts` validates a commit's trailers, it shall reject `\r`, `\n`, `;`, ASCII control chars (`\x00`–`\x1f`, `\x7f`) and Unicode bidi/invisible chars in every trailer value, require the `Agent-Attestation` `harness=` base name (before optional `/<version>`, rejecting empty trailing `<name>/`) and the `Assisted-by` bare `<name>:<model>` prefix (no `/<version>`) to match one of the eight lowercase canonical harness names (`claude-code`, `cursor-cli`, `cursor-ide`, `codex`, `gemini-cli`, `agy`, `antigravity-app`, `copilot`) verbatim, and require every `Agent-Attestation` carrying `role=subagent` and `agent=<id>` to have an `<id>` distinct (case-insensitive) from every `Agent-Session` trailer value in the same commit (`commit-msg` and `squash-body` last paragraph) or in the same single-`Agent-Session` trailer-block paragraph (`check-commit`, preserving paragraph boundaries in `trailers.ts`); if validation fails, `check-commit`, `squash-body` and `commit-msg` shall exit 1 naming the offending commit short SHA (where applicable), `REQ-HRN-107`, the sanitized invalid or colliding value (omitting absolute paths, redacting `REQ-HRN-024` violations and escaping/stripping control and bidi chars per `P11`), the eight allowed canonical names (on harness failure), and the recovery instruction to set `Agent-Session` to the root session ID and `agent` to the distinct subagent ID or regenerate trailers via `commit-msg` / `npm run attest -- agy-trailers` / `codex-trailers` and re-run (`#161`, `D8326-018`, `RFI 8326-23`, `D40ff-008`). Target v0.0. [example] |
-| REQ-HRN-108 | When `tools/agent-hooks/src/attest/trailers.ts`, `check-commit.ts`, `squash.ts` or `commit-msg.ts` validates a commit's trailers, it shall reject `\r`, `\n`, `;`, ASCII control chars (`\x00`–`\x1f`, `\x7f`) and Unicode bidi/invisible chars (`U+200B`–`U+200F`, `U+202A`–`U+202E`, `U+2060`–`U+2069`, `U+FEFF`) in every trailer value, require the `Agent-Attestation` `harness=` base name (before optional `/<version>`, rejecting empty trailing `<name>/`) and the `Assisted-by` bare `<name>:<model>` prefix (no `/<version>`) to match one of the nine lowercase canonical harness names (`claude-code`, `cursor-cli`, `cursor-ide`, `codex`, `gemini-cli`, `agy`, `antigravity-app`, `copilot`, `opencode`) verbatim, and require every `Agent-Attestation` carrying `role=subagent` and `agent=<id>` to have an `<id>` distinct (case-insensitive after trimming) from every `Agent-Session` trailer value in the same commit (`commit-msg` and `squash-body` last paragraph) or in the same single-`Agent-Session` trailer-block paragraph (`check-commit`, preserving paragraph boundaries in `trailers.ts`); if validation fails, then `check-commit`, `squash-body` and `commit-msg` shall exit 1 naming the offending commit's 12-character short SHA (where applicable), `REQ-HRN-108`, the sanitized invalid or colliding value (omitting absolute paths, redacting `REQ-HRN-024` violations and escaping or stripping control and bidi chars per `P11`), all nine allowed canonical names (on harness failure), and the recovery instruction for the author to set `Agent-Session` to the root session ID and `agent` to the distinct subagent ID or regenerate trailers via `commit-msg`, `npm run attest -- agy-trailers` or `codex-trailers` and re-run (`#161`, `#431`, `D8efc-004`, `D40ff-008`). Target v0.0. [example] |
-| REQ-HRN-109 | When `git commit` runs under `lefthook.yml`'s `commit-msg` job (`tools/agent-hooks/src/attest/commit-msg.ts`, invoked via `npm run attest -- commit-msg "{1}"` and verified by `tools/repo-check/src/lefthook.ts`), it shall detect active agent harness environments in deterministic precedence order (`ANTIGRAVITY_AGENT=1` via `formatAgyTrailers`, non-empty trimmed `CODEX_THREAD_ID` via `formatCodexTrailers`, non-empty trimmed `OPENCODE_SESSION_ID` using trimmed `OPENCODE_SESSION_ID` as observed `Agent-Session` outside `self` while requiring `VIEWSESH_AGENT_HARNESS` with base name `opencode` and `VIEWSESH_AGENT_MODEL` under `self` and emitting a sanitized `REQ-HRN-071` stderr warning when a differing `VIEWSESH_AGENT_SESSION` is also set, or non-empty trimmed `CLAUDECODE`, `CURSOR_AGENT`, `CURSOR_CLI` or any `VIEWSESH_AGENT_*` fallback under `self`), leave empty or comment-only messages and commits whose last non-comment paragraph already carries a valid `Agent-Attestation` (passing `REQ-HRN-018`, `020`, `024` and `108`) unchanged and exit 0, reject `\r`, `\n`, `;`, ASCII control chars (`\x00`–`\x1f`, `\x7f`) and Unicode bidi/invisible chars across every trailer value and active env variable across all four harness branches, `--amend` and the no-harness-marker branch, reject invalid `OPENCODE_SESSION_ID` values (not matching `^[A-Za-z0-9._-]{16,}$`, containing `..`, or failing `REQ-HRN-024`) and non-`opencode` `VIEWSESH_AGENT_HARNESS` when `OPENCODE_SESSION_ID` is active, reject appending `Agent-Attestation` when `Signed-off-by` is already present (`REQ-HRN-020`), append `Assisted-by`, `Agent-Session` and `Agent-Attestation` atomically before any Git scissors line or trailing `#` comment block when absent and exit 0, and if a required field (`harness`, `model` or `Agent-Session`) remains absent, then `commit-msg` shall exit 1 without modifying the file while naming `REQ-HRN-109` (or `REQ-HRN-103` for Antigravity) and each missing field and emitting harness-accurate recovery (for Antigravity, setting `VIEWSESH_AGENT_*` or starting a fresh session so `SessionStart` writes `<git-common-dir>/agent-attestation/<conversationId>.json`; for Codex, setting `VIEWSESH_AGENT_HARNESS`/`MODEL` or running `codex-trailers`; for OpenCode, setting `VIEWSESH_AGENT_HARNESS` to `opencode` or `opencode/<version>` and `VIEWSESH_AGENT_MODEL` or pre-formatting trailers until `RFC-0039` session capture lands under `#431`, or unsetting `OPENCODE_SESSION_ID` outside OpenCode; for Claude Code or Cursor CLI, setting `VIEWSESH_AGENT_{HARNESS,MODEL,SESSION}` or pre-formatting trailers until `#177` lands); with no active agent harness marker, it shall leave non-agent-identity commits untouched (exit 0), and if the commit author is `info@nobul.tech` (or `--agent-email`) without `Agent-Attestation`, then it shall exit 1 naming `REQ-HRN-021` and instructing the author to commit under their own address with `Signed-off-by` or supply valid agent provenance; diagnostics shall omit resolved absolute paths (printing literal `<git-common-dir>/agent-attestation/<id>.json`), redact values failing `REQ-HRN-024` and escape or strip control and bidi chars (`P11`); alongside `codex-trailers`, `npm run attest -- agy-trailers` shall format Antigravity trailers via `formatAgyTrailers` on stdout (exit 0, enforcing bounded `65,536`-byte regular non-symlink reads with sanitized `REQ-HRN-071` warnings) or print the missing-field recovery error naming `REQ-HRN-109` (or `REQ-HRN-103`) to stderr (exit 2) (`#161`, `#431`, `D8efc-004`, `D40ff-008`). Target v0.0. [example] [environment] |
+| REQ-HRN-108 | When `tools/agent-hooks/src/attest/trailers.ts`, `check-commit.ts`, `squash.ts` or `commit-msg.ts` validates a commit's attestation trailers (`Assisted-by`, `Agent-Session`, `Agent-Attestation`, excluding non-attestation trailers from `;` and `REQ-HRN-024` checks), it shall run pre-trim raw validation (after CRLF normalization only) rejecting `\r`, `\n`, C0 controls (`\x00`–`\x1f`, `\x7f`), C1 controls (`U+0080`–`U+009F`), Unicode directional/invisible chars (`U+061C`, `U+200B`–`U+200F`, `U+2028`–`U+2029`, `U+202A`–`U+202E`, `U+2060`–`U+2069`, `U+FEFF`), `;` in single-value trailers or inside `Agent-Attestation` `key=value` segments, `REQ-HRN-024` privacy violations (paths, emails, `..` per Design, "Canonical harness allow-list and subagent distinctness"), field lengths over `128` chars (`257` for `Assisted-by`), non-canonical or malformed `model` tokens (`^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$`, forbidding `/` and `"auto"`), non-canonical `harness=` base names (before optional `/<version>`, rejecting empty trailing `<name>/`) or `Assisted-by` bare `<name>:<model>` prefixes outside the nine lowercase canonical names (`claude-code`, `cursor-cli`, `cursor-ide`, `codex`, `gemini-cli`, `agy`, `antigravity-app`, `copilot`, `opencode`), and per-paragraph `role=subagent` `agent=<id>` collisions (case-insensitive after ASCII-space trimming) against `Agent-Session` in the same commit (`commit-msg`, `squash-body`) or single-`Agent-Session` trailer paragraph (`check-commit`); on failure, `check-commit`, `squash-body` and `commit-msg` shall exit 1 naming the commit's 12-character short SHA (where applicable), `REQ-HRN-108`, the sanitized defect (`P11`, `REQ-HRN-024`), all nine canonical names on harness failure, and the author repair and re-run action of Design, "Canonical harness allow-list and subagent distinctness" (`#161`, `#431`, `D8efc-004`, `D40ff-008`). Target v0.0. [example] |
+| REQ-HRN-109 | When `git commit` runs under `lefthook.yml`'s `commit-msg` job (`tools/agent-hooks/src/attest/commit-msg.ts` via `npm run attest -- commit-msg "{1}"`, enforced by `tools/repo-check/src/lefthook.ts` under `REQ-HRN-109`), it shall execute the ordered pipeline of Design, "Commit hook (`commit-msg`) and CLI trailer helpers": parse CLI flags (`--help` stdout exit 0; usage or leading-`-` `<file>` stderr exit 2), read `<file>` as a regular non-symlink file bounded to `<= 16,777,216` bytes (`16 MiB`; I/O, non-regular or size failure exits 3 to stderr without mutating `<file>`), leave empty or comment-only messages (before Git scissors `# -+ >8 -+` and ignoring `#`-prefixed lines for read-only inspection) and messages whose last non-comment paragraph already carries valid attestation trailers (`REQ-HRN-018`, `020`, `024`, `108`) unchanged (exit 0), detect active harnesses in precedence order (`ANTIGRAVITY_AGENT=1` via `formatAgyTrailers`, non-empty raw-validated `CODEX_THREAD_ID` via `formatCodexTrailers`, non-empty raw-validated `OPENCODE_SESSION_ID` via `tools/agent-hooks/src/attest/opencode.ts` `formatOpenCodeTrailers`, or non-empty raw-validated `CLAUDECODE`, `CURSOR_AGENT`, `CURSOR_CLI`, or `VIEWSESH_AGENT_*` fallback), reject `Signed-off-by` (`REQ-HRN-020`, distinguishing agent and human recovery), partial `Assisted-by`/`Agent-Session` without `Agent-Attestation`, `VIEWSESH_AGENT_AGENT` when `role !== subagent`, raw-invalid enumerated active env vars (binding to `REQ-HRN-108`'s exact disallowed set before ASCII-space trimming), invalid `OPENCODE_SESSION_ID` (`^[A-Za-z0-9._-]{16,128}$`, no `..`, `REQ-HRN-024`), non-`opencode` `VIEWSESH_AGENT_HARNESS` under `OPENCODE_SESSION_ID`, or absent required fields (`REQ-HRN-103` for Antigravity; `REQ-HRN-109` for branches 2–4; `REQ-HRN-108` for non-canonical syntax) by exiting 1 to stderr without mutating `<file>` with P11-sanitized cross-OS POSIX/PowerShell owner, repair and retest steps (omitting raw rejected `OPENCODE_SESSION_ID` and conflicting `VIEWSESH_AGENT_SESSION` values per `REQ-HRN-071`), append trailers atomically via exclusive temp file and exit 0, enforce `REQ-HRN-021` on unattested `info@nobul.tech` commits with no active harness marker, and provide `npm run attest -- agy-trailers` (stdout exit 0; stderr exit 2 naming `REQ-HRN-103`) sharing `formatAgyTrailers`'s `<= 65,536`-byte descriptor-guarded `<id>.json` reads (`#161`, `#431`, `D8efc-004`, `D40ff-008`, `D65ce-015`). Target v0.0. [example] [environment] |
 
 ## Design
 
@@ -188,15 +190,15 @@ a version bump.
 | Key | Value | Required |
 | --- | --- | --- |
 | `v` | Schema version, `1` | yes |
-| `harness` | `<name>/<version>`: `claude-code`, `cursor-cli`, `cursor-ide`, `codex`, `gemini-cli`, `agy`, `antigravity-app`, `copilot`, `opencode` | yes |
-| `model` | Model ID as the harness reports it | yes |
+| `harness` | `<name>[/<version>]` (bare `<name>` allowed for historical commits and v0.0 bootstrap): `claude-code`, `cursor-cli`, `cursor-ide`, `codex`, `gemini-cli`, `agy`, `antigravity-app`, `copilot`, `opencode` | yes |
+| `model` | Bare model ID (`^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$`, no `<provider>/` prefix, rejecting `"auto"`) | yes |
 | `effort` | Reasoning effort or thinking level in the harness's own terms | when known |
 | `mode` | Permission or run mode (`default`, `auto`, `plan`, `bypass`, `fast`) | when known |
 | `env` | `local`, `cloud` or `ci` | yes |
 | `os` | `<platform>-<arch>` as Node reports them: `darwin-arm64`, `win32-x64`, `linux-x64` | yes |
 | `role` | `session` or `subagent` | yes |
-| `agent` | Subagent or mission ID when `role=subagent` | when known |
-| `self` | Comma-separated keys whose values only the agent declared | when any |
+| `agent` | Subagent or mission ID, strictly when `role=subagent` | when known |
+| `self` | Comma-separated keys whose values only the agent declared (use `session` for a self-declared `Agent-Session` trailer; omit `session` when observed from `OPENCODE_SESSION_ID`, `CODEX_THREAD_ID`, or Antigravity session metadata) | when any |
 | `x-<name>` | Extension keys | no |
 
 `Assisted-by` repeats harness and model in the kernel's form for tools that
@@ -207,30 +209,57 @@ read only that trailer. `Co-Authored-By` stays where a harness adds it.
 `tools/agent-hooks/src/attest/trailers.ts` exports the closed nine-name
 canonical harness allow-list (`claude-code`, `cursor-cli`, `cursor-ide`,
 `codex`, `gemini-cli`, `agy`, `antigravity-app`, `copilot`, `opencode`),
-shared by `agy.ts`, `codex.ts` and `commit-msg.ts`, and preserves trailer-block
-paragraph boundaries so validators can inspect individual paragraphs
-(`D8efc-004`, `#431`). Validation in `validateAgentAttestation`,
-`validateAssistedBy`, `check-commit`, `squash-body` and `commit-msg` enforces
-three deterministic rules:
+shared by `check-commit.ts`, `squash.ts`, `commit-msg.ts`, `agy.ts` and
+`opencode.ts` (`codex.ts` emits `codex` trailers under `RFC-0023 REQ-HCD-007`
+and `commit-msg.ts` validates the formatted output through `trailers.ts`), and
+preserves trailer-block paragraph boundaries so validators can inspect
+individual paragraphs (`D8efc-004`, `#431`). Validation in
+`validateAgentAttestation`, `validateAssistedBy`, `check-commit`, `squash-body`
+and `commit-msg` applies uniformly to the three attestation trailers
+(`Assisted-by`, `Agent-Session`, `Agent-Attestation`), leaving non-attestation
+trailers (`Signed-off-by`, `Co-Authored-By`, `Refs:`, etc.) out of scope for
+`;` and `REQ-HRN-024` rejection while keeping `REQ-HRN-020` presence and
+sign-off email parsing intact. It enforces three deterministic rules:
 
-- **Safe trailer values:** every trailer value across all four harness
-  branches, `--amend` validation and the no-harness-marker branch rejects
-  `\r`, `\n`, `;`, ASCII control chars (`\x00`–`\x1f`, `\x7f`) and Unicode
-  bidi/invisible chars (`U+200B`–`U+200F`, `U+202A`–`U+202E`,
-  `U+2060`–`U+2069`, `U+FEFF`), and must pass `REQ-HRN-018`, `020`, `024` and
-  `108` uniformly. Diagnostics omit resolved absolute paths (printing literal
+- **Pre-trim raw safe chars, privacy and bounds:** after CRLF line-ending
+  normalization only, inspect each attestation trailer's raw value substring
+  immediately after `<Key>:` and its separating space before trimming, and
+  trim only ASCII spaces (`U+0020`) after raw validation passes (preventing
+  JS `.trim()` from hiding leading or trailing `U+FEFF`, `\t`, `\v`, `\f`,
+  `\r`, `\n`, `U+2028` or `U+2029`). Reject `\r`, `\n`, ASCII C0 controls
+  (`\x00`–`\x1f`, `\x7f`), C1 controls (`U+0080`–`U+009F`, including `U+009B`),
+  and Unicode directional or invisible chars (`U+061C`, `U+200B`–`U+200F`,
+  `U+2028`–`U+2029`, `U+202A`–`U+202E`, `U+2060`–`U+2069`, `U+FEFF`, matching
+  `D65ce-015`) across each entire attestation trailer value. Reject `;` in
+  `Assisted-by`, in `Agent-Session`, and inside any `Agent-Attestation`
+  `key=value` segment (preserving `;` plus space as the pair separator). Reject
+  `REQ-HRN-024` privacy violations across `Agent-Session`, `Assisted-by`, and
+  every `Agent-Attestation` key value (`agent=` and `x-*` keys included):
+  any email address (`@`), POSIX absolute/home path (`/Users/`, `/home/`,
+  `/var/`, `/tmp/`, `/etc/`, `/opt/`, `/private/`, `/root/`, leading `/` or
+  `~/`), Windows drive or UNC path (`[A-Za-z]:\`, `[A-Za-z]:/`, `\\`), or
+  `..` path traversal. Bound every individual attestation field value
+  (`Agent-Session`, `harness`, `model`, `effort`, `mode`, `env`, `os`, `role`,
+  `agent`, `self`, `x-*`) to `<= 128` characters and full `Assisted-by` to
+  `<= 257` characters. Require `model` to match
+  `^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$` (forbidding `/` so OpenCode
+  `<provider>/<model>` never collides with path redaction) and reject
+  case-insensitive placeholder `"auto"` for `model` (leaving `mode=auto`
+  valid). Diagnostics omit resolved absolute paths (printing literal
   `<git-common-dir>/agent-attestation/<id>.json`), redact values failing
-  `REQ-HRN-024`, and escape or strip control and bidi chars (`P11`).
+  `REQ-HRN-024`, and escape or strip disallowed control and bidi chars (`P11`).
 - **Canonical harness name:** the base name before optional `/<version>` in
   `Agent-Attestation` `harness=` (rejecting empty trailing `<name>/` such as
   `agy/` or `opencode/`) and the bare `<name>:<model>` prefix in `Assisted-by`
   (no `/<version>` permitted in `Assisted-by`) must match one of the nine
   lowercase canonical names verbatim. A non-canonical value (for example
   `antigravity/2.0`, `Antigravity/2.0`, `OpenCode/2.0`, `opencode/` or
-  `opencode/2.0:model` in `Assisted-by`) exits 1 naming the sanitized invalid
-  harness, `REQ-HRN-108`, all nine allowed names, and the repair command
-  (`commit-msg`, `npm run attest -- agy-trailers`, or
-  `npm run attest -- codex-trailers`) before re-running (`D40ff-008`).
+  `opencode/2.0:model` in `Assisted-by`) exits 1 naming the offending commit's
+  12-character short SHA (where applicable), the sanitized invalid harness,
+  `REQ-HRN-108`, all nine allowed names, and the owner/repair/retest step for
+  the committing author to regenerate trailers via `commit-msg`,
+  `npm run attest -- agy-trailers`, or `npm run attest -- codex-trailers`,
+  amend the commit and re-run (`D40ff-008`).
 - **Per-paragraph subagent identity distinctness:** `commit-msg` and
   `squash-body` check each individual commit's last paragraph. In
   `check-commit`, `trailers.ts` preserves paragraph boundaries: within every
@@ -238,18 +267,19 @@ three deterministic rules:
   `Agent-Session` value (covering single commits and multi-paragraph GitHub
   web `COMMIT_MESSAGES` squashes), every `Agent-Attestation` carrying
   `role=subagent` and `agent=<id>` is compared case-insensitively (after
-  trimming) against that paragraph's `Agent-Session` value. Flattened
-  multi-`Agent-Session` paragraphs built by `squash-body` have already been
-  validated per constituent commit by `squash-body` and skip the cross-session
-  collision check in `check-commit`. When `<id>` collides, `check-commit`,
-  `squash-body` and `commit-msg` exit 1 naming the commit's 12-character short
-  SHA (where applicable), `REQ-HRN-108`, the sanitized colliding ID, and
-  instructing the author to set `Agent-Session` to the root session ID and
-  `agent` to the distinct subagent or mission ID, amend the commit, and re-run
-  (`#161`, `#431`, `D8efc-004`, `D40ff-008`). Until `#282` runs `ci:trailers`
-  on PR commits, a GitHub web squash could land a `REQ-HRN-108` defect before
-  `main`'s `check-commit` catches it; mitigate by merging via `/merge` or CLI
-  `squash-body`, which validates every source commit before merge.
+  ASCII-space trimming) against that paragraph's `Agent-Session` value.
+  Flattened multi-`Agent-Session` paragraphs built by `squash-body` have
+  already been validated per constituent commit by `squash-body` and skip the
+  cross-session collision check in `check-commit`. When `<id>` collides,
+  `check-commit`, `squash-body` and `commit-msg` exit 1 naming the commit's
+  12-character short SHA (where applicable), `REQ-HRN-108`, the sanitized
+  colliding ID, and instructing the committing author to set `Agent-Session`
+  to the root session ID and `agent` to the distinct subagent or mission ID,
+  amend the commit, and re-run (`#161`, `#431`, `D8efc-004`, `D40ff-008`).
+  Until `#282` runs `ci:trailers` on PR commits, a GitHub web squash could
+  land a `REQ-HRN-108` defect before `main`'s `check-commit` catches it;
+  mitigate by merging via `/merge` or CLI `squash-body`, which validates every
+  source commit before merge.
 
 ### Filling the values
 
@@ -275,130 +305,212 @@ three deterministic rules:
 `npm run attest -- commit-msg "{1}"` (quoted for paths with spaces; also
 callable directly via `node tools/agent-hooks/src/attest/commit-msg.ts <file>`).
 `tools/repo-check/src/lefthook.ts` (`checkLefthook`) enforces this `commit-msg`
-job in `lefthook.yml` under `REQ-HRN-109` (`#161`, `#431`). Tracked issues
-`#161` and `#200` carry the companion `RFC-0008` "Script contract" table update
-for `agy-trailers` and `commit-msg`.
+job in `lefthook.yml` under `REQ-HRN-109` (`#161`, `#431`); when `lefthook.yml`
+omits or alters the `commit-msg` job, `npm run check` fails naming `REQ-HRN-109`
+and directing the maintainer or author to restore `commit-msg` in `lefthook.yml`
+and re-run `npm run check` (`D40ff-008`). Tracked issues `#161`, `#200` and
+`#431` carry the companion `RFC-0008` "Script contract" table update for
+`agy-trailers` and `commit-msg`.
 
 The hook invokes `git` with `shell: false`, validates or separates file paths
-starting with `-` (via `--` or explicit path validation so they never reach
-flags), resolves relative `--git-common-dir` paths against `cwd`, bounds
-`<id>.json` reads to `65,536` bytes (`64 KiB`, regular non-symlink files via
-`lstatSync` with sanitized `REQ-HRN-071` warnings), shares `trailers.ts`'s
-nine-name canonical harness allow-list and case-insensitive subagent
-distinctness check across `agy.ts`, `codex.ts` and `commit-msg.ts`, and
-preserves CRLF or LF line endings cleanly when parsing and writing. It resolves
-the commit message file path, optional `--agent-email <address>` (default
-`info@nobul.tech`), and the active harness in deterministic precedence order:
+starting with `-` so they never reach flags, resolves relative
+`--git-common-dir` paths against `cwd`, and preserves CRLF or LF line endings
+when parsing and writing. `formatAgyTrailers` (shared by `commit-msg` branch 1
+and `agy-trailers`) guards `<git-common-dir>/agent-attestation/<id>.json` reads
+to `<= 65,536` bytes (inclusive; `>= 65,537` bytes skipped) on regular
+non-symlink files using descriptor-based reads (`openSync` with
+`O_RDONLY | O_NOFOLLOW | O_NONBLOCK` on POSIX, `lstatSync` pre-check on
+Windows, `fstatSync(fd).isFile()` and `size <= 65,536`, plus bounded
+`65,537`-byte `readSync`). When `<id>.json` is a symlink, non-regular, or
+`>= 65,537` bytes, `formatAgyTrailers` skips reading it, prints a sanitized
+`REQ-HRN-071` warning to `stderr` naming literal
+`<git-common-dir>/agent-attestation/<id>.json`, the reason (`symlink`,
+`non-regular`, or `exceeds 65536 bytes`), and the owner/repair/retest step
+(author removes or replaces the invalid file or sets `VIEWSESH_AGENT_MODEL`
+and retries), then continues under `REQ-HRN-019` (succeeding with `self=model`
+when `VIEWSESH_AGENT_MODEL` is set or failing with `REQ-HRN-103` when `model`
+remains absent).
 
-1. `ANTIGRAVITY_AGENT=1`: call `formatAgyTrailers` with resolved `gitCommonDir`
-   from `git rev-parse --git-common-dir` and `process.env`.
-2. Non-empty trimmed `CODEX_THREAD_ID`: call `formatCodexTrailers(process.env)`.
-3. Non-empty trimmed `OPENCODE_SESSION_ID`: validate `OPENCODE_SESSION_ID`
-   against safe trailer chars (`\r`, `\n`, `;`, control, bidi/invisible),
-   `REQ-HRN-024` privacy redaction, absence of `..` and session-ID grammar
-   `^[A-Za-z0-9._-]{16,}$` (matching `REQ-HRN-104`, for example
-   `ses_d51a4e278ffdP941uZ1gBVnV8p`); reject invalid values with exit 1
-   without modifying the file, naming `REQ-HRN-109` and directing the caller to
-   use a valid OpenCode session or unset `OPENCODE_SESSION_ID`. Use trimmed
-   `OPENCODE_SESSION_ID` as the observed `Agent-Session` (omitted from `self`,
-   `REQ-HRN-019`); if non-empty trimmed `VIEWSESH_AGENT_SESSION` is also set
-   and differs from `OPENCODE_SESSION_ID`, keep observed `OPENCODE_SESSION_ID`
-   and print a sanitized `REQ-HRN-071` warning on stderr directing the caller
-   to correct or remove `VIEWSESH_AGENT_SESSION`. Require trimmed
-   `VIEWSESH_AGENT_HARNESS` with base name `opencode` (`opencode` or
-   `opencode/<version>`, rejecting `opencode/` or any other harness name under
-   `REQ-HRN-108`/`REQ-HRN-109` and directing the caller to set
-   `VIEWSESH_AGENT_HARNESS=opencode[/<version>]` or unset
-   `OPENCODE_SESSION_ID`) and trimmed `VIEWSESH_AGENT_MODEL` under `self`,
-   preserve schema `v=1` and observed Node `os=<platform>-<arch>` outside
-   `self`, default `env` to `ci` when `CI` is set else `local` (overridable
-   via `VIEWSESH_AGENT_ENV` under `self`) and `role` to `session` (overridable
-   via `VIEWSESH_AGENT_ROLE` under `self`), accept optional
-   `VIEWSESH_AGENT_{EFFORT,MODE,AGENT}` under `self`, and validate every value
-   uniformly against `REQ-HRN-018`, `020`, `024`, `108` and safe trailer chars.
-4. Non-empty trimmed `CLAUDECODE`, `CURSOR_AGENT`, `CURSOR_CLI`, or any
-   non-empty trimmed `VIEWSESH_AGENT_*` variable: trim all `VIEWSESH_AGENT_*`
-   inputs (treating whitespace-only as absent), set schema constant `v=1` and
-   observed Node `os=<platform>-<arch>` (neither listed in `self`), default
-   `env` to `ci` when `CI` is set else `local` (overridable via
-   `VIEWSESH_AGENT_ENV` under `self`) and `role` to `session` (overridable via
-   `VIEWSESH_AGENT_ROLE` under `self`), read `VIEWSESH_AGENT_HARNESS`,
-   `VIEWSESH_AGENT_MODEL`, `VIEWSESH_AGENT_SESSION` and optional
-   `VIEWSESH_AGENT_{EFFORT,MODE,AGENT}` under `self` (`REQ-HRN-019`), and
-   validate every value uniformly against `REQ-HRN-018`, `020`, `024`, `108`
-   and the control/bidi character rule.
+`commit-msg` executes one deterministic ordered pipeline (writing `--help` to
+`stdout` exit 0, all warnings and errors to `stderr`, and zero `stdout` output
+on normal hook runs):
 
-When an agent harness environment is active:
+1. **CLI parsing:** validate arguments (`--help` -> `stdout`, exit 0; missing
+   or extra file argument, unknown flag, empty option value, or leading-`-`
+   `<file>` -> `stderr`, exit 2 directing the caller to run
+   `npm run attest -- commit-msg --help` and re-run with a valid commit message
+   path, `D40ff-008`). Optional `--agent-email <address>` defaults to
+   `info@nobul.tech`.
+2. **Bounded `<file>` read:** verify `<file>` is a regular non-symlink file
+   `<= 16,777,216` bytes (`16 MiB`, generous for `git commit -v` staged diffs)
+   before reading; on I/O, `git`, non-regular, symlink, or size overflow
+   errors, leave `<file>` untouched and exit 3 to `stderr` naming the reason
+   and directing the author to commit without `-v` or repair `<file>`/Git state
+   and retry (`D40ff-008`).
+3. **Empty or comment-only short-circuit:** stop before any Git scissors line
+   (`# -+ >8 -+`) and strip `#`-prefixed lines for read-only inspection
+   (matching Git's `cleanup=strip` effective message while leaving in-body `#`
+   lines untouched on write). If the remaining message is empty, leave `<file>`
+   untouched and exit 0 so Git's empty-message abort proceeds.
+4. **Pre-existing `Agent-Attestation` validation (`--amend` and pre-formatted
+   commits):** locate the last non-comment paragraph (from the `#`-stripped
+   read-only view). If it already carries `Agent-Attestation`, validate its
+   attestation trailers uniformly against `REQ-HRN-018`, `020`, `024` and `108`
+   (including pre-trim raw safe chars and `Signed-off-by` conflict) without
+   failing on ambient env vars: if valid, leave `<file>` unchanged and exit 0
+   (preserving `--amend` idempotency and pre-formatted commit recovery); if
+   invalid, exit 1 to `stderr` without mutating `<file>` naming the
+   deterministic rule ID (`REQ-HRN-018`, `020`, `024`, or `108`), sanitized
+   defect and author repair/retest steps.
+5. **Active harness detection (raw pre-trim checks):** check the enumerated
+   harness-marker env vars (`ANTIGRAVITY_AGENT`, `CODEX_THREAD_ID`,
+   `OPENCODE_SESSION_ID`, `CLAUDECODE`, `CURSOR_AGENT`, `CURSOR_CLI`, and
+   `VIEWSESH_AGENT_{HARNESS,MODEL,SESSION,EFFORT,MODE,ENV,ROLE,AGENT}`) in
+   deterministic precedence order after testing raw untrimmed strings against
+   `REQ-HRN-108`'s disallowed control/bidi/invisible set and `;` before trimming
+   only ASCII spaces (`U+0020`). When multiple primary harness markers coexist
+   (for example `ANTIGRAVITY_AGENT=1` alongside `OPENCODE_SESSION_ID` or
+   `CODEX_THREAD_ID`) or `VIEWSESH_AGENT_HARNESS` names a different canonical
+   harness than an active higher-precedence marker, emit a sanitized
+   `REQ-HRN-071` warning on `stderr` naming only the conflicting variable names
+   (zero raw values) and instructing the author to clear inherited parent-shell
+   vars (`unset <VAR>` on POSIX / `Remove-Item Env:<VAR>` on PowerShell) when
+   running a nested harness:
+   - **Branch 1 (`ANTIGRAVITY_AGENT=1`):** call `formatAgyTrailers` with
+     resolved `gitCommonDir` and `process.env`. Missing required fields fail
+     under `REQ-HRN-103`.
+   - **Branch 2 (non-empty raw-validated `CODEX_THREAD_ID`):** pass
+     ASCII-space-trimmed `CODEX_THREAD_ID` to `formatCodexTrailers(env)` and
+     forward any conflicting-`VIEWSESH_AGENT_SESSION` `warning` to `stderr`,
+     then validate formatted trailers through `trailers.ts`.
+   - **Branch 3 (non-empty raw-validated `OPENCODE_SESSION_ID`):** call pure
+     `formatOpenCodeTrailers(env)` in `tools/agent-hooks/src/attest/opencode.ts`
+     (matching "One adapter per harness"; standalone `opencode-trailers` CLI
+     and native `opencode.db` session capture are intentionally deferred to
+     queued `RFC-0039`, `#431`). Validate `OPENCODE_SESSION_ID` against
+     `REQ-HRN-108`'s disallowed set, `REQ-HRN-024`, absence of `..`, and
+     `^[A-Za-z0-9._-]{16,128}$` (for example `ses_d51a4e278ffdP941uZ1gBVnV8p`),
+     exiting 1 to `stderr` without echoing the raw value (`REQ-HRN-071`),
+     naming `REQ-HRN-109` and directing the author to use a valid OpenCode
+     session or clear `OPENCODE_SESSION_ID` (`unset OPENCODE_SESSION_ID` on
+     POSIX / `Remove-Item Env:OPENCODE_SESSION_ID` on PowerShell) and retry.
+     Require `VIEWSESH_AGENT_HARNESS` with base name `opencode` (`opencode` or
+     `opencode/<version>`, rejecting malformed syntax such as `opencode/` under
+     `REQ-HRN-108` and valid non-`opencode` harnesses under `REQ-HRN-109`) and
+     bare `VIEWSESH_AGENT_MODEL` (`^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$`, no
+     `<provider>/` prefix, rejecting `"auto"`) under `self`. Keep `v=1` and
+     observed Node `os=<platform>-<arch>` outside `self`; default `env` to `ci`
+     when `CI` is set else `local` (overridable via `VIEWSESH_AGENT_ENV` under
+     `self`) and `role` to `session` (overridable via `VIEWSESH_AGENT_ROLE`
+     under `self`). Reject non-empty `VIEWSESH_AGENT_AGENT` whenever resolved
+     `role !== subagent` (`REQ-HRN-109`, instructing the author to set
+     `VIEWSESH_AGENT_ROLE=subagent` or clear `VIEWSESH_AGENT_AGENT` and retry).
+     **Session and subagent mapping:** when `role=session`, `Agent-Session`
+     takes observed `OPENCODE_SESSION_ID` outside `self` (and if a differing
+     `VIEWSESH_AGENT_SESSION` is set, emit a sanitized `REQ-HRN-071` stderr
+     warning naming only the variable names without echoing raw values); when
+     `role=subagent` and a differing valid `VIEWSESH_AGENT_SESSION` is set,
+     `Agent-Session` takes `VIEWSESH_AGENT_SESSION` (`session` listed in
+     `self=`) and `agent` defaults to observed `OPENCODE_SESSION_ID` outside
+     `self` unless overridden by a distinct `VIEWSESH_AGENT_AGENT` under `self`
+     (resolving child-session `OPENCODE_SESSION_ID` cleanly until `opencode.db`
+     `parentID` lookup lands in queued `RFC-0039`, `#431`); when
+     `role=subagent` without a differing `VIEWSESH_AGENT_SESSION`,
+     `Agent-Session` takes observed `OPENCODE_SESSION_ID` outside `self` and
+     `VIEWSESH_AGENT_AGENT` (distinct per `REQ-HRN-108`) supplies `agent` under
+     `self`. Accept optional `VIEWSESH_AGENT_{EFFORT,MODE}` under `self`.
+   - **Branch 4 (non-empty raw-validated `CLAUDECODE`, `CURSOR_AGENT`,
+     `CURSOR_CLI`, or any `VIEWSESH_AGENT_*`):** keep `v=1` and observed Node
+     `os=<platform>-<arch>` outside `self`; default `env` to `ci` when `CI` is
+     set else `local` (overridable via `VIEWSESH_AGENT_ENV` under `self`) and
+     `role` to `session` (overridable via `VIEWSESH_AGENT_ROLE` under `self`);
+     read `VIEWSESH_AGENT_HARNESS`, bare `VIEWSESH_AGENT_MODEL` (rejecting
+     `"auto"` and `/`), `VIEWSESH_AGENT_SESSION` (listing `session` in `self=`,
+     `REQ-HRN-019`), and optional `VIEWSESH_AGENT_{EFFORT,MODE,AGENT}` under
+     `self` (rejecting `VIEWSESH_AGENT_AGENT` when `role !== subagent` under
+     `REQ-HRN-109`); validate all values uniformly against `REQ-HRN-018`,
+     `020`, `024`, `108` and `109`.
+6. **No active harness marker (Step 5 matched none):** determine commit author
+   email from `GIT_AUTHOR_EMAIL` if non-empty, else `git config user.email`
+   (case-insensitive vs `--agent-email`, default `info@nobul.tech`). If the
+   author email differs from the agent identity, leave `<file>` untouched and
+   exit 0. If it equals the agent identity (lacking `Agent-Attestation`), exit
+   1 to `stderr` naming `REQ-HRN-021` and instructing the committing author to
+   commit under their own address with `git commit -s` (`Signed-off-by`) or
+   supply valid agent provenance via `VIEWSESH_AGENT_*` or a supported harness
+   session and retry (`D40ff-008`).
+7. **Active-harness commit guards and atomic append:**
+   - If the `#`-stripped last non-comment paragraph carries `Signed-off-by`,
+     exit 1 to `stderr` without mutating `<file>`, naming `REQ-HRN-020` and
+     distinguishing both actors (`D7141-065`, `D40ff-008`): instruct an agent
+     to remove `Signed-off-by` and retry, and instruct a human committing from
+     an inherited harness shell to clear the active harness variable
+     (`unset <VAR>` on POSIX / `Remove-Item Env:<VAR>` on PowerShell) or bypass
+     only this hook (`LEFTHOOK_EXCLUDE=commit-msg git commit -s` on POSIX /
+     `$env:LEFTHOOK_EXCLUDE='commit-msg'; git commit -s` on PowerShell) while
+     keeping `git commit -s`.
+   - If the `#`-stripped last non-comment paragraph carries partial
+     `Assisted-by` or `Agent-Session` without `Agent-Attestation`, exit 1 to
+     `stderr` without mutating `<file>`, naming `REQ-HRN-109` and instructing
+     the author to remove the partial trailers so `commit-msg` can append a
+     complete triple (or supply a complete valid `Agent-Attestation` block)
+     and retry.
+   - If any required field (`harness`, `model`, `Agent-Session`) remains
+     absent, leave `<file>` untouched and exit 1 to `stderr` naming one
+     deterministic rule ID (`REQ-HRN-103` for Antigravity; `REQ-HRN-109` for
+     branches 2–4), each missing field, and owner/repair/retest guidance
+     (`D40ff-008`): for Antigravity, set `VIEWSESH_AGENT_*` or start a fresh
+     session so `SessionStart` writes
+     `<git-common-dir>/agent-attestation/<conversationId>.json` and retry; for
+     Codex, set `VIEWSESH_AGENT_HARNESS`/`MODEL` or run
+     `npm run attest -- codex-trailers` and retry; for OpenCode
+     (`OPENCODE_SESSION_ID`), set `VIEWSESH_AGENT_HARNESS` (`opencode` or
+     `opencode/<version>`) and bare `VIEWSESH_AGENT_MODEL` (without
+     `<provider>/` prefix, never `"auto"`), or pre-format valid RFC-0007
+     trailers until queued `RFC-0039` session capture lands under `#431`, or
+     clear `OPENCODE_SESSION_ID` (`unset OPENCODE_SESSION_ID` on POSIX /
+     `Remove-Item Env:OPENCODE_SESSION_ID` on PowerShell) if committing outside
+     OpenCode, and retry; for Claude Code or Cursor CLI, set
+     `VIEWSESH_AGENT_{HARNESS,MODEL,SESSION}` or supply pre-formatted trailers
+     until native session capture lands (`#177`) and retry.
+   - Otherwise, validate all formatted values through `trailers.ts`, insert
+     `Assisted-by`, `Agent-Session`, and `Agent-Attestation` immediately before
+     any Git scissors line or trailing `#` comment block (or at EOF) —
+     appending directly without an extra blank line when the last non-comment
+     paragraph is already a valid trailer block, or after one blank line
+     otherwise — and write atomically via an exclusive random-suffixed temp
+     file (`flag: 'wx'`) in the same directory with bounded retry on Windows
+     transient `EPERM`/`EACCES`/`EBUSY` rename contention (unlinking the temp
+     file on caught error and exiting 3 to `stderr` leaving `<file>` intact;
+     residual abrupt-kill `SIGKILL`/power-loss orphan `.tmp.*` files in `.git/`
+     are cleaned by the committing author or maintainer if `npm run check:leaks`
+     flags them), then exit 0.
 
-- Stop parsing before any Git scissors line (`# -+ >8 -+`) and strip trailing
-  `#` comment lines. If the remaining message is empty or comment-only, leave
-  the file untouched and exit 0 so Git's own empty-message abort proceeds.
-- Locate the last non-comment paragraph. If it already carries a valid
-  `Agent-Attestation` trailer (passing `REQ-HRN-018`, `020`, `024`, `108` and
-  the control/bidi character rule), leave the file unchanged and exit 0 so
-  `git commit --amend` stays idempotent. If it carries a malformed,
-  `Signed-off-by`-conflicting, or `REQ-HRN-108`-violating trailer, exit 1
-  without modifying the file, naming the sanitized defect and recovery action.
-- If the last non-comment paragraph already carries `Signed-off-by`, exit 1
-  without modifying the file naming `REQ-HRN-020` and directing removal of
-  `Signed-off-by` before retrying.
-- Otherwise, if any required field (`harness`, `model`, `Agent-Session`) is
-  absent, leave the file untouched and exit 1 naming `REQ-HRN-109` (or
-  `REQ-HRN-103` for Antigravity), each missing field and a harness-accurate
-  recovery action (`D40ff-008`): for Antigravity, set the corresponding
-  `VIEWSESH_AGENT_*` variables or start a fresh session so `SessionStart`
-  writes `<git-common-dir>/agent-attestation/<conversationId>.json`; for Codex,
-  set `VIEWSESH_AGENT_HARNESS`/`MODEL` or run
-  `npm run attest -- codex-trailers`; for OpenCode (`OPENCODE_SESSION_ID`), set
-  `VIEWSESH_AGENT_HARNESS` (to `opencode` or `opencode/<version>`) and
-  `VIEWSESH_AGENT_MODEL` (or pre-format valid RFC-0007 trailers until
-  `RFC-0039` session capture lands under `#431`, or run
-  `unset OPENCODE_SESSION_ID` if committing outside OpenCode); for Claude Code
-  or Cursor CLI, set `VIEWSESH_AGENT_{HARNESS,MODEL,SESSION}` or supply
-  pre-formatted trailers until native session capture lands (`#177`).
-- Otherwise, insert the three trailers (`Assisted-by`, `Agent-Session`,
-  `Agent-Attestation`) immediately before any Git scissors line or trailing
-  `#` comment block (or at EOF) — appending directly without an extra blank
-  line when the last non-comment paragraph is already a valid trailer block,
-  or after one blank line otherwise — write atomically via a temporary file
-  and rename in the same directory, and exit 0.
-
-When no agent harness marker is active:
-
-- Determine the commit author email from `GIT_AUTHOR_EMAIL` if non-empty,
-  else `git config user.email` (compared case-insensitively against
-  `--agent-email`, default `info@nobul.tech`).
-- If the last non-comment paragraph carries `Agent-Attestation`, validate it
-  uniformly against `REQ-HRN-018`, `020`, `024`, `108` and the control/bidi
-  character rule, exiting 1 without modifying the file on failure.
-- If the author email differs from the agent identity, leave the commit
-  message untouched and exit 0 (human commits pass untouched).
-- If the author email equals the agent identity and the last non-comment
-  paragraph lacks `Agent-Attestation`, exit 1 naming `REQ-HRN-021` and
-  instructing the author to commit under their own address with
-  `git commit -s` (`Signed-off-by`) or supply valid agent provenance via
-  `VIEWSESH_AGENT_*` or a supported harness session (`D40ff-008`).
-
-Exit codes for `commit-msg`: `0` on clean completion or `--help`, `1` on
-validation or missing-field findings, `2` on usage errors (missing/extra file
-argument, unknown flag, empty option value), and `3` on I/O or `git` errors.
-If a human commits from a shell that inherited an ambient harness variable
-(such as `CLAUDECODE` or `OPENCODE_SESSION_ID`), clear the variable
-(`unset CLAUDECODE` or `unset OPENCODE_SESSION_ID`) or bypass only this hook
-with `LEFTHOOK_EXCLUDE=commit-msg git commit -s` rather than `--no-verify`
-(which would also skip `corpus-guard` and `secret-scan`). For an emergency
-hook bug, use `LEFTHOOK_EXCLUDE=commit-msg` locally and open a fix-forward or
-revert PR immediately.
+**Rollout cutover and decoupled rollback (`D8efc-004`, `P24`):** Because
+`.github/workflows/merge.yml` checks out `ref: main` (`RFC-0004 REQ-SEC-161`)
+and runs `main`'s `attest squash-body`, land this `REQ-HRN-108`/`109` bootstrap
+PR on `main` using one of the existing eight canonical harnesses and rebase
+in-flight OpenCode worktrees before merging OpenCode PRs via `/merge`. For a
+human committing from a shell that inherited an ambient harness variable, clear
+the variable (`unset CLAUDECODE` / `unset OPENCODE_SESSION_ID` on POSIX;
+`Remove-Item Env:CLAUDECODE` / `Remove-Item Env:OPENCODE_SESSION_ID` on
+PowerShell) or bypass only this hook (`LEFTHOOK_EXCLUDE=commit-msg git commit
+-s` on POSIX; `$env:LEFTHOOK_EXCLUDE='commit-msg'; git commit -s` on
+PowerShell) rather than `--no-verify` (which would skip `corpus-guard` and
+`secret-scan`). For an emergency `commit-msg` hook bug, disable only the
+`lefthook.yml` `commit-msg` job (or revert only `commit-msg.ts`) via an
+immediate fix-forward PR while preserving `REQ-HRN-108`'s nine-harness
+allow-list in `trailers.ts`.
 
 Alongside `codex-trailers`, `npm run attest -- agy-trailers` takes zero
 arguments, invokes `formatAgyTrailers` against `process.env` and the resolved
-common git directory (bounding `<id>.json` reads to `64 KiB` regular
-non-symlink files via `lstatSync` with sanitized `REQ-HRN-071` warnings),
-prints the three trailer lines to stdout and exits 0. When `ANTIGRAVITY_AGENT`
-is not `1` or required fields are missing, it prints the actionable
-missing-field error naming `REQ-HRN-109` (or `REQ-HRN-103`) and literal
-`<git-common-dir>/agent-attestation/<id>.json` to stderr and exits 2
-(`D40ff-008`).
+common git directory (enforcing the shared `<= 65,536`-byte descriptor-guarded
+`<id>.json` read above), prints the three trailer lines to `stdout` and exits
+0. When `ANTIGRAVITY_AGENT` is not `1` or required fields are missing, it
+prints the actionable missing-field error naming `REQ-HRN-103` and literal
+`<git-common-dir>/agent-attestation/<id>.json` (directing the agent to set the
+missing `VIEWSESH_AGENT_*` vars or start a fresh session and re-run
+`npm run attest -- agy-trailers`) to `stderr` and exits 2 (`D40ff-008`).
 
 #### Antigravity adapter (`agy.ts`)
 
@@ -444,10 +556,10 @@ Keep an independent record of each step (Df9cf-024, D2882-018, S1).
 
 | Subject | Evidence and limit |
 | --- | --- |
-| Parent and actual child | Match the dispatch and child-start evidence to the assignment and child result. A title or shared parent session alone cannot identify the actor. For Codex, check CLI and Desktop separately under [RFC-0023](0023-harness-codex.md). Retain REQ-HRN-103's Antigravity-specific mapping. |
+| Parent and actual child | Match the dispatch and child-start evidence to the assignment and child result. A title or shared parent session alone cannot identify the actor. Check CLI and Desktop surfaces independently under `D2882-024`: for Codex under [RFC-0023](0023-harness-codex.md) and for OpenCode (`opencode`) under queued `RFC-0039` (`#431`, `D8efc-004`). Retain REQ-HRN-103's Antigravity-specific mapping. |
 | Session capture | The planned session-attestation hook (RFC-0033, #177) needs a write-free probe, UUID-only state files and safe diagnostics on failed writes. A session file alone proves neither a commit nor a successful hook installation. |
 | Committing agent | Put the applicable [trailer block](#trailers) in every brief. For each commit, including branch merges, take the committing agent's own values. Distinguish observed fields from declarations under `self`. Keep unavailable optional fields absent. Repair missing required values before committing. |
-| Commit enforcement | #161 and #431 deliver the live `commit-msg` hook (including `OPENCODE_SESSION_ID`), `agy-trailers` helper and closed nine-harness allow-list in v0.0 (`REQ-HRN-108`, `REQ-HRN-109`, `D8efc-004`). Test conflicting child identifiers, non-canonical harness names and missing values under a real Git hook separately from adapter tests. F-HRN-011 retains adapter credit until `REQ-HRN-109` environment proof passes (`D65ce-068`). |
+| Commit enforcement | #161 and #431 deliver the live `commit-msg` hook (including `OPENCODE_SESSION_ID`), `agy-trailers` helper and closed nine-harness allow-list in v0.0 (`REQ-HRN-108`, `REQ-HRN-109`, `D8efc-004`). Test conflicting child identifiers, non-canonical harness names and missing values under a real Git hook separately from adapter tests. Live OpenCode CLI/TUI and Desktop `OPENCODE_SESSION_ID` propagation and subagent child-session env behavior stay unverified until queued `RFC-0039` (`#431`, residual risk with `VIEWSESH_AGENT_*` / pre-formatted fallback). Consumer migration updates `docs/features.json` `F-HRN-007` from `REQ-HRN-106`/`107` to `REQ-HRN-108`/`109` (refreshing `F-HRN-011`'s note) alongside `tools/repo-check/src/lefthook.ts` (`D2432-008`, `D65ce-068`). |
 | Filing and merging | Check the filing ID against a commit under REQ-PRC-002. Verify every source commit separately (#282). Confirm the resulting squash author and complete trailer set even after a clean PR. |
 
 ### Squash merges
@@ -843,30 +955,53 @@ the session.
 - Signed in-toto attestations: deferred; the trailers are claims, not proof.
   Signed commits (SSH signing) can add integrity later without changing the
   format.
-- Do nothing (keep manual trailer copying until v0.1): rejected (`D8326-018`);
-  hand-copied trailers drifted on harness names and duplicated `Agent-Session`
-  as `agent=`. Drawback of `commit-msg`: adds ~100 ms per local commit and
-  requires clearing inherited harness env vars (`unset CLAUDECODE` or
-  `LEFTHOOK_EXCLUDE=commit-msg`) for human commits from an agent shell.
-  Reversal trigger: if `commit-msg` causes repeated false blocks on supported
-  OSes, disable the job in `lefthook.yml` by fix-forward PR and retain
-  `agy-trailers`/`codex-trailers` plus CI `check-commit`.
+- Do nothing on `commit-msg` (keep manual trailer copying until v0.1):
+  rejected (`D8efc-004`); hand-copied trailers drifted on harness names and
+  duplicated `Agent-Session` as `agent=`. Drawback of `commit-msg`: adds Node
+  startup and `git rev-parse` overhead per local commit (unmeasured estimate;
+  per-OS latency to be measured during v0.0 `[environment]` qualification under
+  `#161`) and requires clearing inherited harness env vars (`unset CLAUDECODE`
+  or `unset OPENCODE_SESSION_ID` on POSIX; `Remove-Item Env:CLAUDECODE` or
+  `Remove-Item Env:OPENCODE_SESSION_ID` on PowerShell; or
+  `LEFTHOOK_EXCLUDE=commit-msg` / `$env:LEFTHOOK_EXCLUDE='commit-msg'`) for
+  human commits from an agent shell. Reversal trigger: if `commit-msg` causes
+  repeated false blocks on supported OSes, disable only the `commit-msg` job
+  in `lefthook.yml` by fix-forward PR while preserving `REQ-HRN-108`'s
+  nine-harness allow-list in `trailers.ts`, `agy-trailers`/`codex-trailers`,
+  and CI `check-commit`.
+- Do nothing on OpenCode attestation bootstrap (wait for full queued `RFC-0039`
+  after `#426`): rejected (`D8efc-004`, `#431`); keeping `main` on an
+  eight-name allow-list blocks OpenCode sessions from committing or squash
+  merging while `#424`, `#425` and `#426` execute. Drawback: introduces an
+  interim v0.0 bootstrap contract that queued `RFC-0039` will extend once
+  native OpenCode session capture lands. Reversal trigger: fold manual
+  `VIEWSESH_AGENT_*` fields into native OpenCode session capture when queued
+  `RFC-0039` is accepted.
 - Open-ended harness string instead of closed 9-name allow-list: rejected
-  (`D8326-018`, `D8efc-004`); free-form strings (`Antigravity`, `antigravity`,
-  `agy-cli`, `OpenCode`, `opencode-cli`) break downstream provenance queries.
-  Drawback: onboarding a new harness requires updating `trailers.ts` and this
-  RFC. Reversal trigger: move the allow-list to a shared generated manifest if
+  (`D8efc-004`); free-form strings (`Antigravity`, `antigravity`, `agy-cli`,
+  `OpenCode`, `opencode-cli`) break downstream provenance queries. Drawback:
+  onboarding a new harness requires updating `trailers.ts` and this RFC.
+  Reversal trigger: move the allow-list to a shared generated manifest if
   harness onboarding cadence exceeds quarterly updates.
-- Separate `opencode-cli` and `opencode-desktop` canonical names, or inventing
-  an unversioned `opencode` harness/model default when `OPENCODE_SESSION_ID` is
-  set: rejected (`D8efc-004`, `REQ-HRN-019`). OpenCode V2 shares one daemon
-  and transcript database across CLI/TUI and Desktop, so a single canonical
-  name `opencode` avoids split queries while requiring explicit
-  `VIEWSESH_AGENT_HARNESS` and `VIEWSESH_AGENT_MODEL` preserves `REQ-HRN-019`
-  non-invention until native session capture arrives in `RFC-0039` (`#431`).
-  Drawback: OpenCode commits require setting two `VIEWSESH_AGENT_*` variables
-  until `RFC-0039` ships. Reversal trigger: replace manual `VIEWSESH_AGENT_*`
-  fields with native OpenCode session-file capture when `RFC-0039` lands.
+- Separate `opencode-cli` and `opencode-desktop` canonical names: rejected
+  (`D8efc-004`, `#431`); OpenCode V2 shares one `opencode-cli serve --service`
+  daemon and shared `~/.local/share/opencode/opencode.db` store across CLI/TUI
+  and Desktop, so a single canonical name `opencode` keeps provenance queries
+  unified. Drawback: commit trailers alone do not distinguish CLI/TUI from
+  Desktop commits, requiring independent `D2882-024` verification across both
+  surfaces under queued `RFC-0039`. Reversal trigger: split canonical names if
+  OpenCode CLI/TUI and Desktop diverge in transcript store or attestation
+  semantics.
+- Inventing unversioned `opencode` harness or model defaults when
+  `OPENCODE_SESSION_ID` is set: rejected (`D8efc-004`, `REQ-HRN-019`);
+  requiring explicit `VIEWSESH_AGENT_HARNESS` and bare `VIEWSESH_AGENT_MODEL`
+  preserves `REQ-HRN-019` non-invention until native session capture lands in
+  queued `RFC-0039` (`#431`). Drawback: OpenCode commits require setting two
+  `VIEWSESH_AGENT_*` variables until queued `RFC-0039` ships. Reversal trigger:
+  replace manual `VIEWSESH_AGENT_*` fields with native OpenCode session capture
+  when queued `RFC-0039` lands, coordinating with `RFC-0005 REQ-HRN-306` and
+  `RFC-0008 REQ-BLD-216` regarding non-UUID `ses_*` filenames in
+  `<git-common-dir>/agent-attestation/`.
 
 ## Security and privacy
 
@@ -884,10 +1019,18 @@ D40ff-004), or the pull request author's GitHub address under
 commit's author by GitHub login, so CI needs no hardcoded personal address.
 Under `D7141-038`, `REQ-HRN-108`, `REQ-HRN-109`, `RFC-0016` `REQ-DLV-008` and
 `REQ-DLV-009` enforce structured provenance claims and internal consistency
-only, not cryptographic proof of authorship; `OPENCODE_SESSION_ID` is validated
-against `REQ-HRN-024` and control/bidi rules before emission or diagnostic
-echoing (`P11`). Mapping these controls onto `RFC-0004` threat `T24` is tracked
-under `#161`, `#200` and `#431`.
+only, not cryptographic proof of authorship. Rejected `OPENCODE_SESSION_ID`
+and conflicting `VIEWSESH_AGENT_SESSION` values are omitted from `stderr`
+diagnostics entirely (naming only variable names, rule IDs, failure reasons and
+recovery steps per `REQ-HRN-071` and `P11`). Residual risks tracked: on Windows
+where `O_NOFOLLOW` is absent, `<id>.json` retains a narrow same-OS-user
+`lstatSync`-to-`openSync` window outside `RFC-0004`'s primary adversary
+boundary (owner: maintainer; revisit trigger: Node Windows `O_NOFOLLOW` support
+or `RFC-0004` adversary expansion); nested harness shells inheriting multiple
+primary markers emit a `REQ-HRN-071` warning while keeping deterministic
+precedence (owner: `#431` / queued `RFC-0039`; revisit trigger: first live
+nested OpenCode/Antigravity session). Mapping these controls onto `RFC-0004`
+threat `T24` is tracked under `#161`, `#200` and `#431`.
 
 ## Test plan
 
@@ -906,7 +1049,12 @@ and
   [7141-13](../docs/research/7141-13-claude-mech-mechanisms.md),
   [7141-14](../docs/research/7141-14-cursor-mech-mechanisms.md) and
   [40ff-1](../docs/research/40ff-1-agy-mech-mechanisms.md) (Antigravity's
-  signals are verified in section 6 of 40ff-1, REQ-HRN-103).
+  signals are verified in section 6 of 40ff-1, REQ-HRN-103). For OpenCode V2,
+  independently probe live CLI/TUI, Desktop and subagent `OPENCODE_SESSION_ID`
+  propagation on macOS, Windows 11 and Ubuntu LTS when drafting queued
+  `RFC-0039` immediately after `#426` (owner: `#431`; revisit trigger:
+  `RFC-0039` drafting; interim fallback: `VIEWSESH_AGENT_*` or pre-formatted
+  trailers if a surface omits `OPENCODE_SESSION_ID`).
 - Where does the standard live for repositories other than viewsesh?
   Suggested answer: this RFC is the specification, public under MIT;
   aitools deploys the hook to all of the maintainer's repositories and
