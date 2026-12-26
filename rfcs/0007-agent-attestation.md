@@ -170,7 +170,7 @@ REQ-BLD-055 identifies bot pull requests and their commits.
 | REQ-HRN-106 | Superseded by REQ-HRN-109 (v1.10). When `git commit` runs under `lefthook.yml`'s `commit-msg` job (`tools/agent-hooks/src/attest/commit-msg.ts`, invoked via `npm run attest -- commit-msg "{1}"`), it shall detect active agent harness environments (`ANTIGRAVITY_AGENT=1` via `formatAgyTrailers`, non-empty `CODEX_THREAD_ID` via `formatCodexTrailers`, `CLAUDECODE`, `CURSOR_AGENT`, `CURSOR_CLI`, or any non-empty `VIEWSESH_AGENT_*` fallback under `self`), leave empty or comment-only messages and commits whose last non-comment paragraph already carries a valid `Agent-Attestation` (passing `REQ-HRN-018`, `020`, `024` and `107`) unchanged and exit 0, reject `\r`, `\n`, `;`, ASCII control chars (`\x00`–`\x1f`, `\x7f`) and Unicode bidi/invisible chars across every trailer value in all three branches, `--amend` and the no-harness-marker branch, append `Assisted-by`, `Agent-Session` and `Agent-Attestation` atomically before any Git scissors line or trailing `#` comment block when absent and exit 0, and if a required field (`harness`, `model` or `Agent-Session`) remains absent, exit 1 without modifying the file while naming each missing field and emitting harness-accurate recovery (for Antigravity, setting `VIEWSESH_AGENT_*` or starting a fresh session so `SessionStart` writes `<git-common-dir>/agent-attestation/<conversationId>.json`; for Codex, setting `VIEWSESH_AGENT_HARNESS`/`MODEL` or running `codex-trailers`; for Claude Code or Cursor CLI, setting `VIEWSESH_AGENT_{HARNESS,MODEL,SESSION}` or pre-formatting trailers until `#177` lands); with no active agent harness marker, it shall leave non-agent-identity commits untouched (exit 0), and if the commit author is `info@nobul.tech` (or `--agent-email`) without `Agent-Attestation`, exit 1 naming `REQ-HRN-021` and instructing the author to commit under their own address with `Signed-off-by` or supply valid agent provenance; diagnostics shall omit resolved absolute paths (printing literal `<git-common-dir>/agent-attestation/<id>.json`), redact values failing `REQ-HRN-024`, and escape or strip control and bidi chars (`P11`); alongside `codex-trailers`, `npm run attest -- agy-trailers` shall format Antigravity trailers via `formatAgyTrailers` on stdout (exit 0) or print the missing-field recovery error to stderr (exit 2) (`#161`, `D8326-018`, `RFI 8326-23`, `D40ff-008`). Target v0.0. [example] [environment] |
 | REQ-HRN-107 | Superseded by REQ-HRN-108 (v1.10). When `tools/agent-hooks/src/attest/trailers.ts`, `check-commit.ts`, `squash.ts` or `commit-msg.ts` validates a commit's trailers, it shall reject `\r`, `\n`, `;`, ASCII control chars (`\x00`–`\x1f`, `\x7f`) and Unicode bidi/invisible chars in every trailer value, require the `Agent-Attestation` `harness=` base name (before optional `/<version>`, rejecting empty trailing `<name>/`) and the `Assisted-by` bare `<name>:<model>` prefix (no `/<version>`) to match one of the eight lowercase canonical harness names (`claude-code`, `cursor-cli`, `cursor-ide`, `codex`, `gemini-cli`, `agy`, `antigravity-app`, `copilot`) verbatim, and require every `Agent-Attestation` carrying `role=subagent` and `agent=<id>` to have an `<id>` distinct (case-insensitive) from every `Agent-Session` trailer value in the same commit (`commit-msg` and `squash-body` last paragraph) or in the same single-`Agent-Session` trailer-block paragraph (`check-commit`, preserving paragraph boundaries in `trailers.ts`); if validation fails, `check-commit`, `squash-body` and `commit-msg` shall exit 1 naming the offending commit short SHA (where applicable), `REQ-HRN-107`, the sanitized invalid or colliding value (omitting absolute paths, redacting `REQ-HRN-024` violations and escaping/stripping control and bidi chars per `P11`), the eight allowed canonical names (on harness failure), and the recovery instruction to set `Agent-Session` to the root session ID and `agent` to the distinct subagent ID or regenerate trailers via `commit-msg` / `npm run attest -- agy-trailers` / `codex-trailers` and re-run (`#161`, `D8326-018`, `RFI 8326-23`, `D40ff-008`). Target v0.0. [example] |
 | REQ-HRN-108 | When `tools/agent-hooks/src/attest/trailers.ts`, `check-commit.ts`, `squash.ts` or `commit-msg.ts` validates a commit's attestation trailers (`Assisted-by`, `Agent-Session`, `Agent-Attestation`, excluding non-attestation trailers from `;` and `REQ-HRN-024` checks), it shall run pre-trim raw validation (after CRLF normalization only) rejecting `\r`, `\n`, C0 controls (`\x00`–`\x1f`, `\x7f`), C1 controls (`U+0080`–`U+009F`), Unicode directional/invisible chars (`U+061C`, `U+200B`–`U+200F`, `U+2028`–`U+2029`, `U+202A`–`U+202E`, `U+2060`–`U+2069`, `U+FEFF`), `;` in single-value trailers or inside `Agent-Attestation` `key=value` segments, `REQ-HRN-024` privacy violations (paths, emails, `..` per Design, "Canonical harness allow-list and subagent distinctness"), field lengths over `128` chars (`257` for `Assisted-by`), non-canonical or malformed `model` tokens (`^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$`, forbidding `/` and `"auto"`), `agent=` present when `role !== subagent`, non-canonical `harness=` base names (before optional `/<version>`, rejecting empty trailing `<name>/`) or `Assisted-by` bare `<name>:<model>` prefixes outside the nine lowercase canonical names (`claude-code`, `cursor-cli`, `cursor-ide`, `codex`, `gemini-cli`, `agy`, `antigravity-app`, `copilot`, `opencode`), and per-paragraph `role=subagent` `agent=<id>` collisions (case-insensitive after ASCII-space trimming) against `Agent-Session` in the same commit (`commit-msg`, `squash-body`) or single-`Agent-Session` trailer paragraph (`check-commit`); on failure, `check-commit`, `squash-body` and `commit-msg` shall exit 1 naming the commit's 12-character short SHA (where applicable), `REQ-HRN-108`, the sanitized or `REQ-HRN-024`-redacted defect (`P11`), all nine canonical names on harness failure, and the author repair and re-run action of Design, "Canonical harness allow-list and subagent distinctness" (`#161`, `#431`, `D8efc-004`, `D40ff-008`). Target v0.0. [example] |
-| REQ-HRN-109 | When `git commit` runs under `lefthook.yml`'s `commit-msg` job (`name: attest`, `run: npm run attest -- commit-msg "{1}"`, enforced by `tools/repo-check/src/lefthook.ts` under `REQ-HRN-109`), it shall execute the seven-step ordered pipeline of Design, "Commit hook (`commit-msg`) and CLI trailer helpers": parse CLI flags (`--help` stdout exit 0; usage or leading-`-` `<file>` stderr exit 2), read `<file>` via the shared descriptor-guarded regular non-symlink helper bounded to `<= 16,777,216` bytes (`16 MiB`; failure exits 3 to stderr without mutating `<file>`), leave empty or comment-only messages (`#`-stripped pre-scissors view) and messages whose unstripped pre-tail last paragraph carries valid attestation trailers (`REQ-HRN-018`, `020`, `024`, `108`) unchanged (exit 0), detect active harnesses without side effects in precedence order (`ANTIGRAVITY_AGENT=1`, `CODEX_THREAD_ID`, `OPENCODE_SESSION_ID`, `CLAUDECODE`/`CURSOR_AGENT`/`CURSOR_CLI`, or `VIEWSESH_AGENT_*` fallback), enforce `REQ-HRN-021` on unattested `info@nobul.tech` commits when no marker matches, and when an active harness matches run `Signed-off-by` (`REQ-HRN-020`, dual agent/human POSIX and self-cleaning PowerShell `LEFTHOOK_EXCLUDE=attest` recovery) and partial-trailer guards FIRST before active-branch raw pre-trim env validation (binding to `REQ-HRN-108`'s exact disallowed set), multi-marker `REQ-HRN-071` warnings, branch adapter formatting (`formatAgyTrailers`, `formatCodexTrailers`, `tools/agent-hooks/src/attest/opencode.ts` `formatOpenCodeTrailers`, or generic fallback, rejecting `VIEWSESH_AGENT_AGENT` when `role !== subagent`, invalid `OPENCODE_SESSION_ID`/`VIEWSESH_AGENT_SESSION`, non-`opencode` harness under `OPENCODE_SESSION_ID`, or absent required fields via deterministic rule IDs `REQ-HRN-103`/`108`/`109` with P11-sanitized no-raw-session-echo cross-OS recovery exiting 1 to stderr), `trailers.ts` validation, and exclusive atomic write (`flag: 'wx'`, up to `5` Windows rename retries `<= 500 ms`), plus `npm run attest -- agy-trailers` (stdout exit 0; stderr exit 2 validating via `trailers.ts` and sharing `formatAgyTrailers`'s `<= 65,536`-byte descriptor-guarded `<id>.json` reads) (`#161`, `#431`, `D8efc-004`, `D40ff-008`, `D65ce-015`). Target v0.0. [example] [environment] |
+| REQ-HRN-109 | When `git commit` runs under `lefthook.yml`'s `commit-msg` job (`name: attest`, `run: npm run attest -- commit-msg "{1}"`, enforced by `tools/repo-check/src/lefthook.ts` under `REQ-HRN-109`), it shall execute the seven-step ordered pipeline of Design, "Commit hook (`commit-msg`) and CLI trailer helpers": parse CLI flags (`--help` stdout exit 0; usage or leading-`-` `<file>` stderr exit 2), read `<file>` via the shared descriptor-guarded regular non-symlink helper bounded to `<= 16,777,216` bytes (`16 MiB`; failure exits 3 to stderr without mutating `<file>`), construct the two pre-scissors read-only views (view (a) `#`-stripped and view (b) unstripped pre-tail) using strict union for fail-closed trailer/DCO checks and strict intersection for exit-0 acceptance and blank-line omission, leave empty or comment-only messages and messages whose post-subject last paragraph in BOTH views carries valid attestation trailers (`REQ-HRN-018`, `020`, `024`, `108`) unchanged (exit 0), detect active harnesses without side effects in precedence order (`ANTIGRAVITY_AGENT=1`, `CODEX_THREAD_ID`, `OPENCODE_SESSION_ID`, `CLAUDECODE`/`CURSOR_AGENT`/`CURSOR_CLI`, or `VIEWSESH_AGENT_*` fallback), enforce `REQ-HRN-021` on unattested `info@nobul.tech` commits when no marker matches, and when an active harness matches run `Signed-off-by` (`REQ-HRN-020`, dual agent/human POSIX and self-cleaning PowerShell `LEFTHOOK_EXCLUDE=attest` recovery) and partial-trailer guards FIRST across the union of both views before active-branch raw pre-trim env validation (binding to `REQ-HRN-108`'s exact disallowed set), multi-marker `REQ-HRN-071` warnings, branch adapter formatting (`formatAgyTrailers`, `formatCodexTrailers`, `tools/agent-hooks/src/attest/opencode.ts` `formatOpenCodeTrailers`, or generic fallback, rejecting `VIEWSESH_AGENT_AGENT` when `role !== subagent`, invalid `OPENCODE_SESSION_ID`/`VIEWSESH_AGENT_SESSION`, non-`opencode` harness under `OPENCODE_SESSION_ID`, or absent required fields via deterministic rule IDs `REQ-HRN-103`/`108`/`109` with P11-sanitized no-raw-session-echo cross-OS recovery exiting 1 to stderr), `trailers.ts` validation, and exclusive atomic write (`flag: 'wx'`, up to `5` Windows rename retries `<= 500 ms`), plus `npm run attest -- agy-trailers` (stdout exit 0; stderr exit 2 validating via `trailers.ts` and sharing `formatAgyTrailers`'s `<= 65,536`-byte descriptor-guarded `<id>.json` reads) (`#161`, `#431`, `D8efc-004`, `D40ff-008`, `D65ce-015`). Target v0.0. [example] [environment] |
 
 ## Design
 
@@ -213,7 +213,7 @@ shared by `check-commit.ts`, `squash.ts`, `commit-msg.ts`, `agy.ts` and
 `opencode.ts` (`codex.ts` emits `codex` trailers under Proposed `RFC-0023`
 `REQ-HCD-007` and `commit-msg.ts` validates the formatted output through
 `trailers.ts`), and preserves trailer-block paragraph boundaries so validators
-individual paragraphs (`D8efc-004`, `#431`). Validation in
+can inspect individual paragraphs (`D8efc-004`, `#431`). Validation in
 `validateAgentAttestation`, `validateAssistedBy`, `check-commit`, `squash-body`
 and `commit-msg` applies uniformly to the three attestation trailers
 (`Assisted-by`, `Agent-Session`, `Agent-Attestation`), leaving non-attestation
@@ -364,20 +364,28 @@ on normal hook runs):
    or repair `<file>`/Git state and retry (`D40ff-008`).
 3. **Empty or comment-only short-circuit:** stop before any Git scissors line
    (`# -+ >8 -+`). Construct two read-only views of the pre-scissors content
-   (leaving in-body `#` lines unmodified on write): (a) a `#`-stripped view
-   removing all `#`-prefixed lines (matching Git's interactive `cleanup=strip`
-   effective message), used for empty-message checks and ALL fail-closed
-   rejection checks (Steps 4 and 7a–7b); and (b) an unstripped pre-tail view
-   removing only trailing `#` comment lines, used for Step 4 exit-0 acceptance
-   and Step 7g blank-line omission so non-interactive `git commit -m`/`-F`
-   (`cleanup=whitespace`, which retains inline `#` lines) never yields an
-   unparseable trailer paragraph. If the `#`-stripped view is empty, leave
-   `<file>` untouched and exit 0 so Git's empty-message abort proceeds.
+   (leaving in-body `#` lines unmodified on write): view (a), a `#`-stripped
+   view removing all `#`-prefixed lines (matching Git's interactive
+   `cleanup=strip` effective message); and view (b), an unstripped pre-tail
+   view removing only trailing `#` comment lines (matching non-interactive
+   `git commit -m`/`-F` `cleanup=whitespace`). Enforce strict
+   union/intersection semantics across both views: all fail-closed rejection
+   checks (Steps 4, 7a, 7b) inspect the **union** of post-subject last
+   paragraphs across view (a) and view (b), while Step 4 exit-0 acceptance and
+   Step 7g blank-line omission require the **intersection** of both views
+   (`>= 2` paragraphs with a valid post-subject last trailer paragraph in BOTH
+   views and zero `#`-prefixed lines in view (b)'s last paragraph). If view (a)
+   is empty (meaning the pre-scissors message has only `#`-prefixed or blank
+   lines and zero non-comment content), leave `<file>` untouched and exit 0 so
+   Git's empty-message abort proceeds.
 4. **Pre-existing `Agent-Attestation` validation (`--amend` and pre-formatted
-   commits):** inspect the last paragraph of the `#`-stripped view. If it
-   already carries `Agent-Attestation`, validate it uniformly without failing
-   on ambient env vars using one deterministic defect-to-rule-ID mapping:
-   - `Signed-off-by` co-present -> `REQ-HRN-020`;
+   commits):** inspect the post-subject last paragraph of BOTH view (a) and
+   view (b). If **either** view carries `Agent-Attestation` (union entry,
+   preventing `#`-only subject paragraphs from bypassing Step 4), validate all
+   extracted trailers from whichever view(s) carry `Agent-Attestation`
+   uniformly without failing on ambient env vars using one deterministic
+   defect-to-rule-ID mapping:
+   - `Signed-off-by` co-present in either view -> `REQ-HRN-020`;
    - disallowed pre-trim raw control/bidi/invisible chars, `;` in single-value
      trailers or `key=value` segments, `REQ-HRN-024` privacy violations
      (redacted as `[redacted per REQ-HRN-024]`, citing `REQ-HRN-024` alongside
@@ -386,14 +394,19 @@ on normal hook runs):
      `role=subagent` `agent == Agent-Session` collision -> `REQ-HRN-108`;
    - missing or invalid structural `Agent-Attestation` keys (`v != 1`, missing
      `harness`/`model`/`env`/`os`/`role`, duplicate key, invalid `env`/`os`/
-     `role`, malformed `Assisted-by` syntax) or an inline `#`-prefixed line
-     inside the unstripped pre-tail last paragraph (which breaks
-     `cleanup=whitespace` parsing) -> `REQ-HRN-018`.
-   If every check passes AND the unstripped pre-tail last paragraph carries
-   zero `#`-prefixed lines, leave `<file>` unchanged and exit 0 (preserving
-   `--amend` idempotency and pre-formatted commit recovery); otherwise exit 1
-   to `stderr` without mutating `<file>` naming the mapped rule ID, sanitized
-   or redacted defect, and committing-author repair and retest steps.
+     `role`, malformed `Assisted-by` syntax) or view mismatch where
+     `Agent-Attestation` appears in only one view (for example a `#`-only
+     paragraph 0 collapsing paragraph 1 in view (a), or an inline `#` line in
+     view (b)'s last paragraph breaking `cleanup=whitespace`) -> `REQ-HRN-018`.
+   Exit 0 leaving `<file>` unchanged ONLY when BOTH view (a) and view (b) have
+   `>= 2` paragraphs carrying the valid `Agent-Attestation` in their
+   post-subject last paragraph with zero `#`-prefixed lines in view (b)'s last
+   paragraph (strict intersection, preserving `--amend` idempotency and
+   pre-formatted commit recovery); otherwise exit 1 to `stderr` without
+   mutating `<file>` naming the mapped rule ID, sanitized or redacted defect,
+   and committing-author repair and retest steps (for view mismatch, directing
+   the author to use a non-`#`-prefixed subject line and a blank-line-separated
+   trailer block and retry).
 5. **Pure active-harness marker detection (side-effect-free):** inspect env
    presence without calling adapters, reading `<id>.json`, or exiting, using
    deterministic precedence over the closed primary marker set (treating a var
@@ -422,23 +435,26 @@ on normal hook runs):
 7. **Active-harness guards, validation, adapter execution and atomic append
    (executed strictly in sub-steps 7a through 7g):**
    - **7a. `Signed-off-by` guard FIRST (before env validation, `<id>.json` I/O
-     or missing-field checks):** if the `#`-stripped last paragraph carries
-     `Signed-off-by`, exit 1 to `stderr` without mutating `<file>`, naming
-     `REQ-HRN-020` and distinguishing both actors (`D7141-065`, `D40ff-008`):
-     instruct an agent to remove `Signed-off-by` and retry, and instruct a
-     human committing from an inherited harness shell to clear the active
-     harness variable (`unset <VAR>` on POSIX / `Remove-Item Env:<VAR>` on
-     PowerShell) or bypass only the `attest` job for one commit
-     (`LEFTHOOK_EXCLUDE=attest git commit -s` on POSIX / `try {
-     $env:LEFTHOOK_EXCLUDE='attest'; git commit -s } finally { Remove-Item
-     Env:LEFTHOOK_EXCLUDE -ErrorAction SilentlyContinue }` on PowerShell) while
-     keeping `git commit -s`.
-   - **7b. Partial-trailer guard:** if the `#`-stripped last paragraph carries
-     `Assisted-by` or `Agent-Session` without `Agent-Attestation`, exit 1 to
-     `stderr` without mutating `<file>`, naming `REQ-HRN-109` and instructing
-     the committing author to remove the partial trailers so `commit-msg` can
-     append a complete triple (or supply a complete valid `Agent-Attestation`
-     block) and retry.
+     or missing-field checks):** if **either** view (a)'s OR view (b)'s
+     post-subject last paragraph carries `Signed-off-by` (union check, catching
+     both inline `#` lines above `Signed-off-by` and `#`-only subject
+     paragraphs such as `git commit -s -m "#431 ..."`), exit 1 to `stderr`
+     without mutating `<file>`, naming `REQ-HRN-020` and distinguishing both
+     actors (`D7141-065`, `D40ff-008`): instruct an agent to remove
+     `Signed-off-by` and retry, and instruct a human committing from an
+     inherited harness shell to clear the active harness variable (`unset <VAR>`
+     on POSIX / `Remove-Item Env:<VAR>` on PowerShell) or bypass only the
+     `attest` job for one commit (`LEFTHOOK_EXCLUDE=attest git commit -s` on
+     POSIX / `try { $env:LEFTHOOK_EXCLUDE='attest'; git commit -s } finally {
+     Remove-Item Env:LEFTHOOK_EXCLUDE -ErrorAction SilentlyContinue }` on
+     PowerShell) while keeping `git commit -s`.
+   - **7b. Partial-trailer guard:** if **either** view (a)'s OR view (b)'s
+     post-subject last paragraph carries `Assisted-by` or `Agent-Session`
+     without `Agent-Attestation` (union check), exit 1 to `stderr` without
+     mutating `<file>`, naming `REQ-HRN-109` and instructing the committing
+     author to remove the partial trailers so `commit-msg` can append a
+     complete triple (or supply a complete valid `Agent-Attestation` block)
+     and retry.
    - **7c. Active-branch pre-trim raw env-var validation:** inspect ONLY the
      active branch's enumerated env vars (so unrelated lower-precedence ambient
      vars never break a valid commit in the active branch): all four branches
@@ -578,16 +594,18 @@ on normal hook runs):
      formatted trailers through `trailers.ts` (`REQ-HRN-108`). Insert
      `Assisted-by`, `Agent-Session`, and `Agent-Attestation` immediately before
      any Git scissors line or trailing `#` comment block (or at EOF) —
-     appending directly without an extra blank line ONLY when the unstripped
-     pre-tail last paragraph is already a valid trailer block with zero
-     `#`-prefixed lines, or after one blank line otherwise — and write
-     atomically via an exclusive random-suffixed temp file (`flag: 'wx'`) in
-     the same directory with up to `5` retries and bounded backoff totaling
-     `<= 500 ms` on Windows transient `EPERM`/`EACCES`/`EBUSY` rename
-     contention (unlinking the temp file on caught error and exiting 3 to
-     `stderr` leaving `<file>` intact; residual abrupt-kill `SIGKILL`/
-     power-loss orphan `.tmp.*` files in `.git/` are cleaned by the committing
-     author or maintainer if `npm run check:leaks` flags them), then exit 0.
+     appending directly without an extra blank line ONLY when BOTH view (a) and
+     view (b) have `>= 2` paragraphs whose post-subject last paragraph is
+     already a valid trailer block with zero `#`-prefixed lines in view (b)'s
+     last paragraph (strict intersection), or after one blank line otherwise —
+     and write atomically via an exclusive random-suffixed temp file
+     (`flag: 'wx'`) in the same directory with up to `5` retries and bounded
+     backoff totaling `<= 500 ms` on Windows transient `EPERM`/`EACCES`/
+     `EBUSY` rename contention (unlinking the temp file on caught error and
+     exiting 3 to `stderr` leaving `<file>` intact; residual abrupt-kill
+     `SIGKILL`/power-loss orphan `.tmp.*` files in `.git/` are cleaned by the
+     committing author or maintainer if `npm run check:leaks` flags them), then
+     exit 0.
 
 **Rollout cutover and decoupled rollback (`D8efc-004`, `P24`):** Because
 `.github/workflows/merge.yml` checks out `ref: main` (`RFC-0004 REQ-SEC-161`)
