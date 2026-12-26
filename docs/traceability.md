@@ -16,7 +16,7 @@ Generated from `rfcs/` and repository test files.
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 111 | 86 | 25 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
-| [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 8 | 5 |
+| [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 156 | 102 | 54 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
@@ -289,7 +289,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-018 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts`, `tools/agent-hooks/test/attest-squash.test.ts` |
 | REQ-HRN-020 | 0007 | `tools/agent-hooks/test/attest-commit-msg.test.ts` |
 | REQ-HRN-023 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
-| REQ-HRN-024 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
+| REQ-HRN-024 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts`, `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-HRN-025 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-026 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-027 | 0005 | `tools/agent-sync/test/harness-scope.test.ts`, `tools/agent-sync/test/sync.test.ts` |
@@ -333,6 +333,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-103 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-104 | 0007 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-HRN-105 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
+| REQ-HRN-108 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
+| REQ-HRN-109 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/repo-check/test/lefthook.test.ts` |
 | REQ-HRN-150 | 0014 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-151 | 0014 | `tools/harness-eval/test/status.test.ts` |
 | REQ-HRN-152 | 0014 | `tools/harness-eval/test/eval.test.ts` |
@@ -1194,8 +1196,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-080 | 0005 |
 | REQ-HRN-081 | 0005 |
 | REQ-HRN-082 | 0005 |
-| REQ-HRN-108 | 0007 |
-| REQ-HRN-109 | 0007 |
 | REQ-HRN-153 | 0014 |
 | REQ-HRN-156 | 0014 |
 | REQ-HRN-157 | 0014 |

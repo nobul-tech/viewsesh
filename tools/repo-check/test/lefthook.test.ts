@@ -204,3 +204,31 @@ test('REQ-HRN-106 checkLefthook requires commit-msg job running npm run attest -
   const rWrong = check(t, tree({ [LEFTHOOK_YML]: wrongCommitMsg }));
   assertFinding(rWrong, 'REQ-HRN-106', LEFTHOOK_YML, 'commit-msg', 'add');
 });
+
+test('REQ-HRN-109 checkLefthook enforces both name: attest and run: npm run attest -- commit-msg "{1}" on the commit-msg job', (t) => {
+  assertNoFinding(check(t), 'REQ-HRN-109');
+
+  const noCommitMsg = [
+    'pre-commit:',
+    '  jobs:',
+    '    - name: corpus-guard',
+    '      run: npm run guard -- --staged',
+    '    - name: secret-scan',
+    '      run: npm run secret-scan',
+    'pre-push:',
+    '  jobs:',
+    '    - name: check',
+    '      run: npm run check',
+    '',
+  ].join('\n');
+  assertFinding(check(t, tree({ [LEFTHOOK_YML]: noCommitMsg })), 'REQ-HRN-109', LEFTHOOK_YML, 'commit-msg', 'attest', 'npm run attest -- commit-msg "{1}"');
+
+  const wrongRun = validLefthookYml().replace('run: npm run attest -- commit-msg "{1}"', 'run: npm run attest -- commit-msg {1}');
+  assertFinding(check(t, tree({ [LEFTHOOK_YML]: wrongRun })), 'REQ-HRN-109', LEFTHOOK_YML, 'commit-msg', 'npm run attest -- commit-msg "{1}"');
+
+  const wrongName = validLefthookYml().replace('name: attest', 'name: custom-attest');
+  assertFinding(check(t, tree({ [LEFTHOOK_YML]: wrongName })), 'REQ-HRN-109', LEFTHOOK_YML, 'commit-msg', 'attest');
+
+  const missingName = validLefthookYml().replace('    - name: attest\n      run:', '    - run:');
+  assertFinding(check(t, tree({ [LEFTHOOK_YML]: missingName })), 'REQ-HRN-109', LEFTHOOK_YML, 'commit-msg', 'attest');
+});

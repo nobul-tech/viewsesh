@@ -30,7 +30,7 @@ const CODEX_SESSION = '44444444-4444-4444-8444-444444444444';
 const CLAUDE_SESSION = '55555555-5555-4555-8555-555555555555';
 
 const AMBIENT_HARNESS_PREFIXES = ['ANTIGRAVITY_', 'CURSOR_', 'VIEWSESH_AGENT_'];
-const AMBIENT_HARNESS_KEYS = new Set(['CODEX_THREAD_ID', 'CLAUDECODE', 'CI']);
+const AMBIENT_HARNESS_KEYS = new Set(['CODEX_THREAD_ID', 'CLAUDECODE', 'OPENCODE_SESSION_ID', 'CI']);
 
 function tempDir(t: TestContext, prefix: string): string {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
@@ -648,4 +648,879 @@ test('REQ-HRN-020 REQ-HRN-106 commit-msg rejects appending Agent-Attestation whe
   const diag = `${r.out.join('\n')}\n${r.err.join('\n')}`;
   assert.match(diag, /REQ-HRN-020/);
   assert.match(diag, /Signed-off-by/);
+});
+
+// ---- REQ-HRN-109 (RFC-0007 v1.10, #161, #431, D8efc-004): OpenCode OPENCODE_SESSION_ID, 7-step pipeline, two-view hash handling, pre-trim raw env, multi-marker precedence, bounded <file> read, real pinned lefthook ----
+
+const OPENCODE_ROOT = 'ses_synthetic_opencode_root_001';
+const OPENCODE_CHILD = 'ses_synthetic_opencode_child_002';
+const OPENCODE_OTHER = 'ses_synthetic_opencode_other_003';
+
+function lefthookIsolatedEnv(homeDir: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const env = isolatedEnv(homeDir, extra);
+  for (const key of ['LEFTHOOK', 'LEFTHOOK_CONFIG', 'LEFTHOOK_EXCLUDE', 'LEFTHOOK_BIN']) {
+    if (!Object.hasOwn(extra, key)) delete env[key];
+  }
+  const binDir = path.join(ROOT, 'node_modules', '.bin');
+  env.PATH = `${binDir}${path.delimiter}${env.PATH ?? ''}`;
+  return env;
+}
+
+test('REQ-HRN-109 commit-msg Branch 3 (OPENCODE_SESSION_ID) formats OpenCode session and subagent commits with observed vs self mapping and mismatch warnings', (t) => {
+  const dir = tempDir(t, 'viewsesh-req-hrn-109-opencode-');
+  const gitCommonDir = path.join(dir, '.git');
+  fs.mkdirSync(gitCommonDir, { recursive: true });
+
+  // 1. Top-level OpenCode session commit (observed Agent-Session outside self; harness & model under self; v=1 & os non-self)
+  const sessionFile = path.join(dir, 'oc-session.txt');
+  fs.writeFileSync(sessionFile, 'feat: opencode session commit\n', 'utf8');
+  const sessionRun = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      OPENCODE_SESSION_ID: OPENCODE_ROOT,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+      VIEWSESH_AGENT_EFFORT: 'high',
+      VIEWSESH_AGENT_MODE: 'plan',
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', sessionFile], sessionRun.io), 0, sessionRun.err.join('\n'));
+  assert.deepEqual(sessionRun.out, [], 'normal commit-msg hook run must write zero stdout');
+  assert.deepEqual(sessionRun.err, [], 'clean OpenCode commit emits zero stderr warnings');
+  const sessionText = fs.readFileSync(sessionFile, 'utf8');
+  assert.match(sessionText, /^Assisted-by: opencode:synthetic-opencode-model$/m);
+  assert.match(sessionText, new RegExp(`^Agent-Session: ${OPENCODE_ROOT}$`, 'm'));
+  assert.match(
+    sessionText,
+    /^Agent-Attestation: v=1; harness=opencode\/2\.0\.0; model=synthetic-opencode-model; effort=high; mode=plan; env=local; os=[^;]+; role=session; self=harness,model,effort,mode$/m,
+  );
+
+  // 2. Bare `opencode` harness + CI=true -> env=ci outside self; same-ID different-case VIEWSESH_AGENT_SESSION emits no warning
+  const bareFile = path.join(dir, 'oc-bare.txt');
+  fs.writeFileSync(bareFile, 'feat: opencode bare harness in ci\n', 'utf8');
+  const bareRun = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      OPENCODE_SESSION_ID: OPENCODE_ROOT,
+      VIEWSESH_AGENT_HARNESS: 'opencode',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+      VIEWSESH_AGENT_SESSION: OPENCODE_ROOT.toUpperCase(),
+      CI: 'true',
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', bareFile], bareRun.io), 0, bareRun.err.join('\n'));
+  assert.deepEqual(bareRun.err, [], 'case-insensitively equal VIEWSESH_AGENT_SESSION must not emit mismatch warning');
+  const bareText = fs.readFileSync(bareFile, 'utf8');
+  assert.match(bareText, /harness=opencode; model=synthetic-opencode-model; env=ci; os=[^;]+; role=session; self=harness,model$/m);
+
+  // 3. role=session with differing VIEWSESH_AGENT_SESSION -> observed OPENCODE_SESSION_ID wins outside self + REQ-HRN-071 stderr warning with zero raw values
+  const mismatchFile = path.join(dir, 'oc-mismatch.txt');
+  fs.writeFileSync(mismatchFile, 'feat: opencode session mismatch\n', 'utf8');
+  const mismatchRun = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      OPENCODE_SESSION_ID: OPENCODE_ROOT,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+      VIEWSESH_AGENT_SESSION: OPENCODE_OTHER,
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', mismatchFile], mismatchRun.io), 0, mismatchRun.err.join('\n'));
+  assert.deepEqual(mismatchRun.out, []);
+  const mismatchText = fs.readFileSync(mismatchFile, 'utf8');
+  assert.match(mismatchText, new RegExp(`^Agent-Session: ${OPENCODE_ROOT}$`, 'm'));
+  assert.doesNotMatch(mismatchText, /self=[^;\n]*\bsession\b/);
+  const mismatchErr = mismatchRun.err.join('\n');
+  assert.match(mismatchErr, /REQ-HRN-071/);
+  assert.match(mismatchErr, /VIEWSESH_AGENT_SESSION/);
+  assert.match(mismatchErr, /OPENCODE_SESSION_ID/);
+  assert.match(mismatchErr, /unset VIEWSESH_AGENT_SESSION/);
+  assert.match(mismatchErr, /Remove-Item Env:VIEWSESH_AGENT_SESSION/);
+  assert.equal(mismatchErr.includes(OPENCODE_ROOT), false, `must not echo raw OPENCODE_SESSION_ID: ${mismatchErr}`);
+  assert.equal(mismatchErr.includes(OPENCODE_OTHER), false, `must not echo raw VIEWSESH_AGENT_SESSION: ${mismatchErr}`);
+
+  // 4. role=subagent with differing valid VIEWSESH_AGENT_SESSION -> session in self=, observed OPENCODE_SESSION_ID defaults agent= outside self=
+  const subFile = path.join(dir, 'oc-sub.txt');
+  fs.writeFileSync(subFile, 'feat: opencode subagent default agent\n', 'utf8');
+  const subRun = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      OPENCODE_SESSION_ID: OPENCODE_CHILD,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+      VIEWSESH_AGENT_ROLE: 'subagent',
+      VIEWSESH_AGENT_SESSION: OPENCODE_ROOT,
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', subFile], subRun.io), 0, subRun.err.join('\n'));
+  const subText = fs.readFileSync(subFile, 'utf8');
+  assert.match(subText, new RegExp(`^Agent-Session: ${OPENCODE_ROOT}$`, 'm'));
+  assert.match(subText, new RegExp(`role=subagent; agent=${OPENCODE_CHILD};`));
+  assert.match(subText, /self=[^;\n]*\bsession\b/);
+  assert.match(subText, /self=[^;\n]*\brole\b/);
+  assert.doesNotMatch(subText, /self=[^;\n]*\bagent\b/, 'observed OPENCODE_SESSION_ID agent= must stay outside self=');
+
+  // 5. role=subagent with explicit VIEWSESH_AGENT_AGENT override -> agent listed under self=
+  const overrideFile = path.join(dir, 'oc-sub-override.txt');
+  fs.writeFileSync(overrideFile, 'feat: opencode subagent override\n', 'utf8');
+  const overrideRun = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      OPENCODE_SESSION_ID: OPENCODE_CHILD,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+      VIEWSESH_AGENT_ROLE: 'subagent',
+      VIEWSESH_AGENT_SESSION: OPENCODE_ROOT,
+      VIEWSESH_AGENT_AGENT: 'M12bb-006-child',
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', overrideFile], overrideRun.io), 0, overrideRun.err.join('\n'));
+  const overrideText = fs.readFileSync(overrideFile, 'utf8');
+  assert.match(overrideText, new RegExp(`^Agent-Session: ${OPENCODE_ROOT}$`, 'm'));
+  assert.match(overrideText, /role=subagent; agent=M12bb-006-child;/);
+  assert.match(overrideText, /self=[^;\n]*\bagent\b/);
+  assert.match(overrideText, /self=[^;\n]*\bsession\b/);
+
+  // 6. role=subagent when VIEWSESH_AGENT_SESSION is absent (or case-insensitively equal) -> observed Agent-Session outside self=, VIEWSESH_AGENT_AGENT under self=
+  const sameRootFile = path.join(dir, 'oc-sub-same.txt');
+  fs.writeFileSync(sameRootFile, 'feat: opencode subagent without parent session\n', 'utf8');
+  const sameRootRun = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      OPENCODE_SESSION_ID: OPENCODE_CHILD,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+      VIEWSESH_AGENT_ROLE: 'subagent',
+      VIEWSESH_AGENT_AGENT: 'M12bb-006-child',
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', sameRootFile], sameRootRun.io), 0, sameRootRun.err.join('\n'));
+  const sameRootText = fs.readFileSync(sameRootFile, 'utf8');
+  assert.match(sameRootText, new RegExp(`^Agent-Session: ${OPENCODE_CHILD}$`, 'm'));
+  assert.match(sameRootText, /role=subagent; agent=M12bb-006-child;/);
+  assert.doesNotMatch(sameRootText, /self=[^;\n]*\bsession\b/);
+  assert.match(sameRootText, /self=[^;\n]*\bagent\b/);
+});
+
+test('REQ-HRN-109 commit-msg Branch 3 (OPENCODE_SESSION_ID) rejects invalid session IDs, subagent fail-closed, non-opencode harness, malformed harness/model, agent on non-subagent, and missing fields', (t) => {
+  const dir = tempDir(t, 'viewsesh-req-hrn-109-opencode-err-');
+  const gitCommonDir = path.join(dir, '.git');
+  writeSessionFile(gitCommonDir, ROOT_SESSION, { modelName: 'synthetic-model-medium' });
+  const orig = 'feat: rejected opencode commit\n';
+
+  // 1. Invalid OPENCODE_SESSION_ID (too short, >128, .., PII) rejected under REQ-HRN-109 with zero raw echo
+  for (const badId of ['too-short-12', 's'.repeat(129), 'ses_synthetic..traversal_001', `pat.doe${AT}example.com`, '/Users/fixture-user/ses_001']) {
+    const f = path.join(dir, `bad-oc-id-${badId.length}.txt`);
+    fs.writeFileSync(f, orig, 'utf8');
+    const r = makeFakeGitIo(
+      dir,
+      gitCommonDir,
+      isolatedEnv(dir, {
+        OPENCODE_SESSION_ID: badId,
+        VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+        VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+      }),
+    );
+    assert.equal(runAttest(['commit-msg', f], r.io), 1, `bad OPENCODE_SESSION_ID ${badId} must exit 1`);
+    assert.equal(fs.readFileSync(f, 'utf8'), orig);
+    assert.deepEqual(r.out, []);
+    const err = r.err.join('\n');
+    assert.match(err, /REQ-HRN-109/);
+    assert.match(err, /unset OPENCODE_SESSION_ID/);
+    assert.match(err, /Remove-Item Env:OPENCODE_SESSION_ID/);
+    assert.equal(err.includes(badId), false, `must not echo raw OPENCODE_SESSION_ID: ${err}`);
+  }
+
+  // 2. role=subagent with invalid VIEWSESH_AGENT_SESSION fails closed (exit 1, no fallback to OPENCODE_SESSION_ID, no raw echo)
+  const badSubRootFile = path.join(dir, 'bad-sub-root.txt');
+  fs.writeFileSync(badSubRootFile, orig, 'utf8');
+  const badSubRoot = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      OPENCODE_SESSION_ID: OPENCODE_CHILD,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+      VIEWSESH_AGENT_ROLE: 'subagent',
+      VIEWSESH_AGENT_SESSION: 'bad-short-root',
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', badSubRootFile], badSubRoot.io), 1, 'invalid VIEWSESH_AGENT_SESSION under subagent must fail closed');
+  assert.equal(fs.readFileSync(badSubRootFile, 'utf8'), orig);
+  const badSubErr = badSubRoot.err.join('\n');
+  assert.match(badSubErr, /REQ-HRN-109/);
+  assert.equal(badSubErr.includes('bad-short-root'), false, `must not echo raw invalid VIEWSESH_AGENT_SESSION: ${badSubErr}`);
+
+  // 3. Valid non-opencode harness under OPENCODE_SESSION_ID rejected error-only under REQ-HRN-109 (no duplicate REQ-HRN-071 warning)
+  const nonOcFile = path.join(dir, 'non-oc-harness.txt');
+  fs.writeFileSync(nonOcFile, orig, 'utf8');
+  const nonOc = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      OPENCODE_SESSION_ID: OPENCODE_ROOT,
+      VIEWSESH_AGENT_HARNESS: 'claude-code/2.1.339',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', nonOcFile], nonOc.io), 1);
+  assert.equal(fs.readFileSync(nonOcFile, 'utf8'), orig);
+  const nonOcErr = nonOc.err.join('\n');
+  assert.match(nonOcErr, /REQ-HRN-109/);
+  assert.doesNotMatch(nonOcErr, /REQ-HRN-071/, 'Branch 3 non-opencode harness must be error-only without duplicate REQ-HRN-071 warning');
+  assert.match(nonOcErr, /unset OPENCODE_SESSION_ID/);
+  assert.match(nonOcErr, /Remove-Item Env:OPENCODE_SESSION_ID/);
+
+  // 4. Malformed `opencode/` harness and `<provider>/<model>` or `"auto"` model rejected under REQ-HRN-108
+  for (const [label, extra] of [
+    ['malformed opencode/', { VIEWSESH_AGENT_HARNESS: 'opencode/', VIEWSESH_AGENT_MODEL: 'synthetic-model' }],
+    ['provider/model', { VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0', VIEWSESH_AGENT_MODEL: 'anthropic/claude-opus-5-5' }],
+    ['model=auto', { VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0', VIEWSESH_AGENT_MODEL: 'auto' }],
+  ] as const) {
+    const f = path.join(dir, `bad-${label.replace(/[^a-z0-9]/gi, '_')}.txt`);
+    fs.writeFileSync(f, orig, 'utf8');
+    const r = makeFakeGitIo(dir, gitCommonDir, isolatedEnv(dir, { OPENCODE_SESSION_ID: OPENCODE_ROOT, ...extra }));
+    assert.equal(runAttest(['commit-msg', f], r.io), 1, label);
+    assert.equal(fs.readFileSync(f, 'utf8'), orig);
+    assert.match(r.err.join('\n'), /REQ-HRN-108/, `${label}: ${r.err.join('\n')}`);
+  }
+
+  // 5. VIEWSESH_AGENT_AGENT when role !== subagent rejected across Branches 1, 3, 4 under REQ-HRN-109
+  for (const [branch, extra] of [
+    [
+      'branch1-agy',
+      {
+        ANTIGRAVITY_AGENT: '1',
+        ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+        ANTIGRAVITY_CONVERSATION_ID: ROOT_SESSION,
+        VIEWSESH_AGENT_AGENT: 'stray-agent',
+      },
+    ],
+    [
+      'branch3-opencode',
+      {
+        OPENCODE_SESSION_ID: OPENCODE_ROOT,
+        VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+        VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+        VIEWSESH_AGENT_AGENT: 'stray-agent',
+      },
+    ],
+    [
+      'branch4-generic',
+      {
+        CLAUDECODE: '1',
+        VIEWSESH_AGENT_HARNESS: 'claude-code/2.1.339',
+        VIEWSESH_AGENT_MODEL: 'synthetic-model',
+        VIEWSESH_AGENT_SESSION: CLAUDE_SESSION,
+        VIEWSESH_AGENT_AGENT: 'stray-agent',
+      },
+    ],
+  ] as const) {
+    const f = path.join(dir, `agent-role-${branch}.txt`);
+    fs.writeFileSync(f, orig, 'utf8');
+    const r = makeFakeGitIo(dir, gitCommonDir, isolatedEnv(dir, { ...extra }));
+    assert.equal(runAttest(['commit-msg', f], r.io), 1, `${branch}: VIEWSESH_AGENT_AGENT on role=session must fail`);
+    assert.equal(fs.readFileSync(f, 'utf8'), orig);
+    const err = r.err.join('\n');
+    assert.match(err, /REQ-HRN-109/, `${branch}: ${err}`);
+    assert.match(err, /VIEWSESH_AGENT_ROLE=subagent/, `${branch}: ${err}`);
+    assert.match(err, /unset VIEWSESH_AGENT_AGENT/, `${branch}: ${err}`);
+    assert.match(err, /Remove-Item Env:VIEWSESH_AGENT_AGENT/, `${branch}: ${err}`);
+  }
+
+  // 6. OpenCode missing required fields names REQ-HRN-109, #431, POSIX unset, PowerShell Remove-Item
+  const missingFile = path.join(dir, 'oc-missing.txt');
+  fs.writeFileSync(missingFile, orig, 'utf8');
+  const missing = makeFakeGitIo(dir, gitCommonDir, isolatedEnv(dir, { OPENCODE_SESSION_ID: OPENCODE_ROOT }));
+  assert.equal(runAttest(['commit-msg', missingFile], missing.io), 1);
+  assert.equal(fs.readFileSync(missingFile, 'utf8'), orig);
+  const missingErr = missing.err.join('\n');
+  assert.match(missingErr, /REQ-HRN-109/);
+  assert.match(missingErr, /#431/);
+  assert.match(missingErr, /VIEWSESH_AGENT_HARNESS/);
+  assert.match(missingErr, /VIEWSESH_AGENT_MODEL/);
+  assert.match(missingErr, /unset OPENCODE_SESSION_ID/);
+  assert.match(missingErr, /Remove-Item Env:OPENCODE_SESSION_ID/);
+  assert.doesNotMatch(missingErr, /SessionStart/);
+});
+
+test('REQ-HRN-109 commit-msg enforces Step 7a Signed-off-by guard first with dual recovery, two-view hash union/intersection, pre-formatted OpenCode --amend, and Step 7b partial-trailer guard', (t) => {
+  const dir = tempDir(t, 'viewsesh-req-hrn-109-pipeline-');
+  const gitCommonDir = path.join(dir, '.git');
+  const attestDir = path.join(gitCommonDir, 'agent-attestation');
+  fs.mkdirSync(attestDir, { recursive: true });
+  // Plant malformed <id>.json to verify Step 7a runs BEFORE <id>.json I/O and missing-field checks
+  fs.writeFileSync(path.join(attestDir, `${ROOT_SESSION}.json`), '{malformed json', 'utf8');
+
+  // 1. Active harness alone (NO VIEWSESH_AGENT_*) + Signed-off-by exits 1 naming REQ-HRN-020 BEFORE missing fields or <id>.json I/O
+  for (const [label, varName, envExtra] of [
+    ['opencode-alone', 'OPENCODE_SESSION_ID', { OPENCODE_SESSION_ID: OPENCODE_ROOT }],
+    ['claudecode-alone', 'CLAUDECODE', { CLAUDECODE: '1' }],
+    ['agy-before-json', 'ANTIGRAVITY_AGENT', { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: ROOT_SESSION }],
+  ] as const) {
+    const f = path.join(dir, `dco-${label}.txt`);
+    const content = `fix: human commit from inherited shell\n\nSigned-off-by: Pat Doe <${HUMAN_EMAIL}>\n`;
+    fs.writeFileSync(f, content, 'utf8');
+    const r = makeFakeGitIo(dir, gitCommonDir, isolatedEnv(dir, { ...envExtra }), HUMAN_EMAIL);
+    assert.equal(runAttest(['commit-msg', f], r.io), 1, `${label} must fail on Step 7a`);
+    assert.equal(fs.readFileSync(f, 'utf8'), content);
+    assert.deepEqual(r.out, []);
+    const err = r.err.join('\n');
+    assert.match(err, /REQ-HRN-020/, `${label}: ${err}`);
+    assert.doesNotMatch(err, /REQ-HRN-071|malformed|REQ-HRN-103/, `${label} must reject in Step 7a before <id>.json I/O or missing fields: ${err}`);
+    assert.match(err, /LEFTHOOK_EXCLUDE=attest/, `${label}: ${err}`);
+    assert.match(err, new RegExp(`unset ${varName}`), `${label}: ${err}`);
+    assert.match(err, new RegExp(`Remove-Item Env:${varName}`), `${label}: ${err}`);
+    assert.match(
+      err,
+      /try\s*\{\s*\$env:LEFTHOOK_EXCLUDE='attest';\s*git commit -s\s*\}\s*finally\s*\{\s*Remove-Item Env:LEFTHOOK_EXCLUDE -ErrorAction SilentlyContinue\s*\}/,
+      `${label} must include self-cleaning PowerShell bypass: ${err}`,
+    );
+  }
+
+  // 2. Two-view `#`-handling union for Step 7a: inline `#` directly above Signed-off-by AND `#`-only subject paragraph
+  const ocEnv = isolatedEnv(dir, { OPENCODE_SESSION_ID: OPENCODE_ROOT });
+  for (const [name, content] of [
+    ['inline-hash-dco.txt', `fix: inline hash above dco\n\n# Note line\nSigned-off-by: Pat Doe <${HUMAN_EMAIL}>\n`],
+    ['hash-only-subject-dco.txt', `#431 quick note\n\nSigned-off-by: Pat Doe <${HUMAN_EMAIL}>\n`],
+  ]) {
+    const f = path.join(dir, name);
+    fs.writeFileSync(f, content, 'utf8');
+    const r = makeFakeGitIo(dir, gitCommonDir, ocEnv, HUMAN_EMAIL);
+    assert.equal(runAttest(['commit-msg', f], r.io), 1, `${name} must trigger Step 7a via two-view union`);
+    assert.equal(fs.readFileSync(f, 'utf8'), content);
+    assert.match(r.err.join('\n'), /REQ-HRN-020/, `${name}: ${r.err.join('\n')}`);
+  }
+
+  // 3. Two-view `#`-handling for Step 4: `#`-only subject paragraph with Agent-Attestation AND inline `#` in trailer paragraph MUST reject (never exit 0)
+  const validOcAttest = 'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session';
+  for (const [name, content] of [
+    ['hash-subject-valid-attest.txt', `#431\n\nAssisted-by: opencode:synthetic-model\nAgent-Session: ${OPENCODE_ROOT}\n${validOcAttest}\n`],
+    [
+      'hash-subject-invalid-attest.txt',
+      `#431\n\nAgent-Session: ${OPENCODE_ROOT}\nAgent-Attestation: v=1; harness=OpenCode/2.0; model=synthetic-model; env=local; os=darwin-arm64; role=session\n`,
+    ],
+    ['inline-hash-attest.txt', `feat: inline hash\n\n# Heading\nAssisted-by: opencode:synthetic-model\nAgent-Session: ${OPENCODE_ROOT}\n${validOcAttest}\n`],
+  ]) {
+    const f = path.join(dir, name);
+    fs.writeFileSync(f, content, 'utf8');
+    const r = makeFakeGitIo(dir, gitCommonDir, ocEnv);
+    assert.equal(runAttest(['commit-msg', f], r.io), 1, `${name} must fail in Step 4 (never exit 0 untouched)`);
+    assert.equal(fs.readFileSync(f, 'utf8'), content);
+    assert.match(r.err.join('\n'), /REQ-HRN-(018|108)/, `${name}: ${r.err.join('\n')}`);
+  }
+
+  // 4. Pre-formatted valid OpenCode commit (--amend without VIEWSESH_AGENT_HARNESS/MODEL) exits 0 untouched in Step 4
+  const preformattedFile = path.join(dir, 'preformatted-oc.txt');
+  const preformattedMsg = `feat: preformatted opencode\n\nAssisted-by: opencode:synthetic-model\nAgent-Session: ${OPENCODE_ROOT}\n${validOcAttest}\n`;
+  fs.writeFileSync(preformattedFile, preformattedMsg, 'utf8');
+  const preRes = makeFakeGitIo(dir, gitCommonDir, ocEnv);
+  assert.equal(runAttest(['commit-msg', preformattedFile], preRes.io), 0, preRes.err.join('\n'));
+  assert.equal(fs.readFileSync(preformattedFile, 'utf8'), preformattedMsg);
+
+  // 5. `# Heading\nRefs: #431` inserts a separating blank line before newly appended trailers in Step 7g (view (b) has `#`)
+  const headingRefsFile = path.join(dir, 'heading-refs.txt');
+  fs.writeFileSync(headingRefsFile, 'feat: heading above refs\n\n# Heading\nRefs: #431\n', 'utf8');
+  const fullOcEnv = isolatedEnv(dir, {
+    OPENCODE_SESSION_ID: OPENCODE_ROOT,
+    VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+    VIEWSESH_AGENT_MODEL: 'synthetic-model',
+  });
+  const headingRes = makeFakeGitIo(dir, gitCommonDir, fullOcEnv);
+  assert.equal(runAttest(['commit-msg', headingRefsFile], headingRes.io), 0, headingRes.err.join('\n'));
+  const headingOut = fs.readFileSync(headingRefsFile, 'utf8');
+  assert.match(
+    headingOut,
+    /# Heading\nRefs: #431\n\nAssisted-by: opencode:synthetic-model/,
+    `must insert blank line after #-tainted paragraph:\n${headingOut}`,
+  );
+
+  // 6. Step 7b partial pre-existing Assisted-by or Agent-Session without Agent-Attestation exits 1 naming REQ-HRN-109
+  for (const [name, content] of [
+    ['partial-assisted.txt', 'feat: partial assisted\n\nAssisted-by: opencode:synthetic-model\n'],
+    ['partial-session.txt', `feat: partial session\n\nAgent-Session: ${OPENCODE_ROOT}\n`],
+  ]) {
+    const f = path.join(dir, name);
+    fs.writeFileSync(f, content, 'utf8');
+    const r = makeFakeGitIo(dir, gitCommonDir, fullOcEnv);
+    assert.equal(runAttest(['commit-msg', f], r.io), 1, `${name} must fail in Step 7b`);
+    assert.equal(fs.readFileSync(f, 'utf8'), content);
+    assert.match(r.err.join('\n'), /REQ-HRN-109/, `${name}: ${r.err.join('\n')}`);
+  }
+});
+
+test('REQ-HRN-109 commit-msg enforces active-branch pre-trim raw env validation, multi-marker precedence with REQ-HRN-071 warnings, Codex warning forwarding, and Branch 4 session self/validation', (t) => {
+  const dir = tempDir(t, 'viewsesh-req-hrn-109-env-');
+  const gitCommonDir = path.join(dir, '.git');
+  writeSessionFile(gitCommonDir, ROOT_SESSION, { modelName: 'synthetic-model-medium' });
+  const orig = 'feat: env validation and precedence\n';
+
+  // 1. Active-branch pre-trim raw env validation across Branches 1-4 (failing under REQ-HRN-108)
+  for (const [label, extra, secretValue] of [
+    ['branch1-ls-version-bom', { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: '\uFEFFhub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: ROOT_SESSION }, undefined],
+    ['branch1-conv-id-alm', { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: `\u061C${ROOT_SESSION}` }, undefined],
+    [
+      'branch2-codex-c1',
+      { CODEX_THREAD_ID: `${CODEX_SESSION}\u009B`, VIEWSESH_AGENT_HARNESS: 'codex/0.119.0', VIEWSESH_AGENT_MODEL: 'synthetic-model' },
+      undefined,
+    ],
+    [
+      'branch3-opencode-bom',
+      { OPENCODE_SESSION_ID: `\uFEFF${OPENCODE_ROOT}`, VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0', VIEWSESH_AGENT_MODEL: 'synthetic-model' },
+      OPENCODE_ROOT,
+    ],
+    [
+      'branch4-model-tab-ls',
+      {
+        CLAUDECODE: '1',
+        VIEWSESH_AGENT_HARNESS: 'claude-code/2.1.339',
+        VIEWSESH_AGENT_MODEL: 'synthetic-model\t\u2028',
+        VIEWSESH_AGENT_SESSION: CLAUDE_SESSION,
+      },
+      undefined,
+    ],
+  ] as const) {
+    const f = path.join(dir, `raw-${label}.txt`);
+    fs.writeFileSync(f, orig, 'utf8');
+    const r = makeFakeGitIo(dir, gitCommonDir, isolatedEnv(dir, { ...extra }));
+    assert.equal(runAttest(['commit-msg', f], r.io), 1, `${label} must exit 1`);
+    assert.equal(fs.readFileSync(f, 'utf8'), orig);
+    const err = r.err.join('\n');
+    assert.match(err, /REQ-HRN-108/, `${label}: ${err}`);
+    if (secretValue !== undefined) {
+      assert.equal(err.includes(secretValue), false, `${label} must not echo raw OPENCODE_SESSION_ID: ${err}`);
+    }
+  }
+
+  // Unrelated lower-precedence raw-invalid env var MUST NOT break active Branch 1 commit
+  const isolatedBranch1File = path.join(dir, 'branch1-unrelated-bad.txt');
+  fs.writeFileSync(isolatedBranch1File, orig, 'utf8');
+  const branch1Unrelated = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_SESSION,
+      OPENCODE_SESSION_ID: `bad\u009B${OPENCODE_ROOT}`,
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', isolatedBranch1File], branch1Unrelated.io), 0, branch1Unrelated.err.join('\n'));
+  assert.match(fs.readFileSync(isolatedBranch1File, 'utf8'), /harness=antigravity-app\/2\.42\.0/);
+  const b1Warn = branch1Unrelated.err.join('\n');
+  assert.match(b1Warn, /REQ-HRN-071/);
+  assert.match(b1Warn, /OPENCODE_SESSION_ID/);
+  assert.equal(b1Warn.includes(OPENCODE_ROOT), false, `multi-marker warning must not echo raw OPENCODE_SESSION_ID: ${b1Warn}`);
+
+  // 2. Multi-marker precedence collisions: CODEX_THREAD_ID + OPENCODE_SESSION_ID -> Codex; OPENCODE_SESSION_ID + CLAUDECODE -> OpenCode
+  const codexVsOcFile = path.join(dir, 'prec-codex-oc.txt');
+  fs.writeFileSync(codexVsOcFile, orig, 'utf8');
+  const codexVsOc = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      CODEX_THREAD_ID: `  ${CODEX_SESSION}  `,
+      OPENCODE_SESSION_ID: OPENCODE_ROOT,
+      VIEWSESH_AGENT_HARNESS: 'codex/0.119.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-codex-model',
+      VIEWSESH_AGENT_SESSION: CLAUDE_SESSION,
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', codexVsOcFile], codexVsOc.io), 0, codexVsOc.err.join('\n'));
+  const codexVsOcText = fs.readFileSync(codexVsOcFile, 'utf8');
+  assert.match(codexVsOcText, /harness=codex\/0\.119\.0/);
+  assert.match(codexVsOcText, new RegExp(`Agent-Session: ${CODEX_SESSION}`));
+  const codexWarn = codexVsOc.err.join('\n');
+  assert.match(codexWarn, /REQ-HRN-071/);
+  assert.match(codexWarn, /OPENCODE_SESSION_ID/);
+  assert.match(codexWarn, /VIEWSESH_AGENT_SESSION/, 'Branch 2 must forward conflicting-VIEWSESH_AGENT_SESSION warning to stderr');
+  assert.equal(codexWarn.includes(OPENCODE_ROOT), false, 'warning must not echo raw OPENCODE_SESSION_ID');
+
+  const ocVsCcFile = path.join(dir, 'prec-oc-cc.txt');
+  fs.writeFileSync(ocVsCcFile, orig, 'utf8');
+  const ocVsCc = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      OPENCODE_SESSION_ID: OPENCODE_ROOT,
+      CLAUDECODE: '1',
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', ocVsCcFile], ocVsCc.io), 0, ocVsCc.err.join('\n'));
+  assert.match(fs.readFileSync(ocVsCcFile, 'utf8'), /harness=opencode\/2\.0\.0/);
+  const ocWarn = ocVsCc.err.join('\n');
+  assert.match(ocWarn, /REQ-HRN-071/);
+  assert.match(ocWarn, /CLAUDECODE/);
+  assert.equal(ocWarn.includes(OPENCODE_ROOT), false, 'warning must not echo raw OPENCODE_SESSION_ID');
+
+  // 3. Branch 4 lists `session` in `self=`, rejects invalid VIEWSESH_AGENT_SESSION under REQ-HRN-109 (no raw echo), and emits shared human escape clause on missing fields
+  const b4File = path.join(dir, 'branch4-self.txt');
+  fs.writeFileSync(b4File, orig, 'utf8');
+  const b4 = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      CLAUDECODE: '1',
+      VIEWSESH_AGENT_HARNESS: 'claude-code/2.1.339',
+      VIEWSESH_AGENT_MODEL: 'synthetic-claude-model',
+      VIEWSESH_AGENT_SESSION: CLAUDE_SESSION,
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', b4File], b4.io), 0, b4.err.join('\n'));
+  assert.match(
+    fs.readFileSync(b4File, 'utf8'),
+    /Agent-Attestation: v=1; harness=claude-code\/2\.1\.339; model=synthetic-claude-model; env=local; os=[^;]+; role=session; self=harness,model,session$/m,
+  );
+
+  const b4BadSessFile = path.join(dir, 'branch4-bad-sess.txt');
+  fs.writeFileSync(b4BadSessFile, orig, 'utf8');
+  const b4BadSess = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      CLAUDECODE: '1',
+      VIEWSESH_AGENT_HARNESS: 'claude-code/2.1.339',
+      VIEWSESH_AGENT_MODEL: 'synthetic-claude-model',
+      VIEWSESH_AGENT_SESSION: 'short-bad-sess',
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', b4BadSessFile], b4BadSess.io), 1);
+  assert.equal(fs.readFileSync(b4BadSessFile, 'utf8'), orig);
+  const b4BadErr = b4BadSess.err.join('\n');
+  assert.match(b4BadErr, /REQ-HRN-109/);
+  assert.equal(b4BadErr.includes('short-bad-sess'), false, `must not echo raw invalid VIEWSESH_AGENT_SESSION: ${b4BadErr}`);
+
+  // Shared human env-clear recovery clause across missing-field failures in Branches 1, 2, 4
+  for (const [label, ruleRe, varName, envExtra] of [
+    [
+      'branch1-missing',
+      /REQ-HRN-103/,
+      'ANTIGRAVITY_AGENT',
+      { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: SUBAGENT_ID },
+    ],
+    ['branch2-missing', /REQ-HRN-109/, 'CODEX_THREAD_ID', { CODEX_THREAD_ID: CODEX_SESSION }],
+    ['branch4-missing', /REQ-HRN-109/, 'CLAUDECODE', { CLAUDECODE: '1' }],
+  ] as const) {
+    const f = path.join(dir, `${label}.txt`);
+    fs.writeFileSync(f, orig, 'utf8');
+    const r = makeFakeGitIo(dir, gitCommonDir, isolatedEnv(dir, { ...envExtra }));
+    assert.equal(runAttest(['commit-msg', f], r.io), 1, label);
+    const err = r.err.join('\n');
+    assert.match(err, ruleRe, `${label}: ${err}`);
+    assert.match(err, new RegExp(`unset ${varName}`), `${label}: ${err}`);
+    assert.match(err, new RegExp(`Remove-Item Env:${varName}`), `${label}: ${err}`);
+  }
+});
+
+test('REQ-HRN-109 commit-msg enforces descriptor-guarded <= 16 MiB regular non-symlink <file> read and atomic write leaving no temp orphans', (t) => {
+  const top = tempDir(t, 'viewsesh-req-hrn-109-file-guard-');
+  const homeDir = path.join(top, 'home');
+  const repoDir = path.join(top, 'repo');
+  const msgDir = path.join(top, 'msgs');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repoDir, { recursive: true });
+  fs.mkdirSync(msgDir, { recursive: true });
+
+  const baseEnv = isolatedEnv(homeDir);
+  assert.equal(gitRun(repoDir, ['init', '-q', '-b', 'main'], baseEnv).status, 0);
+  const ocEnv = isolatedEnv(homeDir, {
+    OPENCODE_SESSION_ID: OPENCODE_ROOT,
+    VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+    VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+  });
+
+  // 1. Oversized (> 16 MiB) commit message file exits 3 to stderr without mutating <file>
+  const hugeFile = path.join(msgDir, 'huge-msg.txt');
+  const hugeBuf = Buffer.alloc(16 * 1024 * 1024 + 16, 0x61);
+  fs.writeFileSync(hugeFile, hugeBuf);
+  const hugeRes = runCli(['commit-msg', hugeFile], repoDir, ocEnv);
+  assert.equal(hugeRes.status, 3, `> 16 MiB <file> must exit 3: stdout=${hugeRes.stdout} stderr=${hugeRes.stderr}`);
+  assert.equal(hugeRes.stdout, '', 'exit 3 error must go to stderr, not stdout');
+  assert.match(hugeRes.stderr, /16\s*MiB|16,777,216|16777216|size|exceeds/i);
+  assert.equal(fs.statSync(hugeFile).size, hugeBuf.length, 'oversized <file> must remain untouched');
+  fs.unlinkSync(hugeFile);
+
+  // 2. Symlink (POSIX) / NTFS junction (win32) <file> exits 3 to stderr without mutating target
+  const symFile = path.join(msgDir, 'sym-msg.txt');
+  const targetFile = path.join(top, 'real-target.txt');
+  const targetOrig = 'feat: symlink target\n';
+  fs.writeFileSync(targetFile, targetOrig, 'utf8');
+  if (process.platform === 'win32') {
+    const targetDir = path.join(top, 'junction-target-dir');
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.symlinkSync(targetDir, symFile, 'junction');
+  } else {
+    fs.symlinkSync(targetFile, symFile);
+  }
+  const symRes = runCli(['commit-msg', symFile], repoDir, ocEnv);
+  assert.equal(symRes.status, 3, `symlink/junction <file> must exit 3: stdout=${symRes.stdout} stderr=${symRes.stderr}`);
+  assert.equal(symRes.stdout, '');
+  assert.match(symRes.stderr, /symlink|non-regular|regular/i);
+  assert.equal(fs.readFileSync(targetFile, 'utf8'), targetOrig, 'symlink target must remain untouched');
+
+  // 3. Non-regular directory <file> exits 3 to stderr
+  const dirAsFile = path.join(msgDir, 'dir-msg');
+  fs.mkdirSync(dirAsFile);
+  const dirRes = runCli(['commit-msg', dirAsFile], repoDir, ocEnv);
+  assert.equal(dirRes.status, 3, `directory <file> must exit 3: stderr=${dirRes.stderr}`);
+  assert.equal(dirRes.stdout, '');
+
+  // 4. Clean atomic write leaves zero orphan temp files in <file>'s directory
+  const atomicDir = path.join(top, 'atomic-ok');
+  fs.mkdirSync(atomicDir);
+  const okFile = path.join(atomicDir, 'COMMIT_EDITMSG');
+  fs.writeFileSync(okFile, 'feat: atomic write check\n', 'utf8');
+  const okRes = runCli(['commit-msg', okFile], repoDir, ocEnv);
+  assert.equal(okRes.status, 0, `${okRes.stdout}\n${okRes.stderr}`);
+  assert.equal(okRes.stdout, '');
+  assert.deepEqual(fs.readdirSync(atomicDir), ['COMMIT_EDITMSG'], 'atomic write must leave no temp files behind');
+  assert.match(fs.readFileSync(okFile, 'utf8'), /harness=opencode\/2\.0\.0/);
+
+  // 5. On non-root POSIX, unwritable parent dir fails atomic temp creation with exit 3 leaving <file> intact
+  if (process.platform !== 'win32' && typeof process.getuid === 'function' && process.getuid() !== 0) {
+    const roDir = path.join(top, 'atomic-ro');
+    fs.mkdirSync(roDir);
+    const roFile = path.join(roDir, 'COMMIT_EDITMSG');
+    const roOrig = 'feat: preserve on atomic failure\n';
+    fs.writeFileSync(roFile, roOrig, 'utf8');
+    fs.chmodSync(roDir, 0o555);
+    t.after(() => {
+      try {
+        fs.chmodSync(roDir, 0o755);
+      } catch {
+        // already cleaned
+      }
+    });
+    const roRes = runCli(['commit-msg', roFile], repoDir, ocEnv);
+    assert.equal(roRes.status, 3, `unwritable dir atomic write must exit 3: ${roRes.stderr}`);
+    assert.equal(fs.readFileSync(roFile, 'utf8'), roOrig, '<file> must stay intact when atomic write fails');
+    assert.deepEqual(fs.readdirSync(roDir), ['COMMIT_EDITMSG']);
+  }
+});
+
+test('REQ-HRN-109 environment: real git commit via pinned lefthook commit-msg in disposable repo and linked worktree', (t) => {
+  // 1. Verify repository lefthook.yml defines commit-msg job with name: attest and quoted "{1}"
+  const repoLefthook = fs.readFileSync(path.join(ROOT, 'lefthook.yml'), 'utf8');
+  assert.match(repoLefthook, /^commit-msg:/m);
+  assert.match(repoLefthook, /^\s*-\s*name:\s*attest\s*$/m);
+  assert.match(repoLefthook, /npm run attest -- commit-msg "\{1\}"/);
+
+  const lefthookBin = path.join(ROOT, 'node_modules', 'lefthook', 'bin', 'index.js');
+  assert.ok(fs.existsSync(lefthookBin), 'pinned lefthook CLI must exist in node_modules');
+
+  // 2. Disposable repository with spaces in both repo and linked worktree paths under strict P14 isolation
+  const top = tempDir(t, 'viewsesh-req-hrn-109-env-');
+  const homeDir = path.join(top, 'isolated-home');
+  const repoDir = path.join(top, 'repo with spaces');
+  const wtDir = path.join(top, 'linked worktree');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repoDir, { recursive: true });
+
+  const baseEnv = lefthookIsolatedEnv(homeDir);
+  assert.equal(gitRun(repoDir, ['init', '-q', '-b', 'main'], baseEnv).status, 0);
+  assert.equal(gitRun(repoDir, ['config', 'user.name', 'Viewsesh Agent'], baseEnv).status, 0);
+  assert.equal(gitRun(repoDir, ['config', 'user.email', AGENT_EMAIL], baseEnv).status, 0);
+  assert.equal(gitRun(repoDir, ['config', 'commit.gpgsign', 'false'], baseEnv).status, 0);
+
+  // Configure real lefthook.yml invoking the worktree CLI with quoted "{1}" under job name: attest
+  const nodeBin = process.execPath.replaceAll('\\', '/');
+  const cliPosix = CLI.replaceAll('\\', '/');
+  const disposableLefthookYml = ['commit-msg:', '  jobs:', '    - name: attest', `      run: '"${nodeBin}" "${cliPosix}" commit-msg "{1}"'`, ''].join('\n');
+  fs.writeFileSync(path.join(repoDir, 'lefthook.yml'), disposableLefthookYml, 'utf8');
+
+  const lhValidate = spawnSync(process.execPath, [lefthookBin, 'validate'], { cwd: repoDir, env: baseEnv, encoding: 'utf8', timeout: 30_000 });
+  assert.equal(lhValidate.status, 0, `lefthook validate failed: ${lhValidate.stdout}\n${lhValidate.stderr}`);
+  const lhInstall = spawnSync(process.execPath, [lefthookBin, 'install', '--force'], { cwd: repoDir, env: baseEnv, encoding: 'utf8', timeout: 30_000 });
+  assert.equal(lhInstall.status, 0, `lefthook install failed: ${lhInstall.stdout}\n${lhInstall.stderr}`);
+
+  const commonGitDir = path.join(repoDir, '.git');
+  writeSessionFile(commonGitDir, ROOT_SESSION, { modelName: 'synthetic-model-medium' });
+  writeSessionFile(commonGitDir, SUBAGENT_ID, { conversationId: SUBAGENT_ID, rootConversationId: ROOT_SESSION, modelName: 'synthetic-model-high' });
+  writeSessionFile(commonGitDir, SUBAGENT_ID_2, { conversationId: SUBAGENT_ID_2, rootConversationId: ROOT_SESSION, modelName: 'synthetic-model-low' });
+
+  const botsFilePath = path.join(ROOT, '.github', 'bot-authors.json');
+
+  // 2a. Antigravity top-level session commit in space-path main repo (commits lefthook.yml so linked worktrees inherit it)
+  fs.writeFileSync(path.join(repoDir, 'a.txt'), 'first\n', 'utf8');
+  assert.equal(gitRun(repoDir, ['add', 'lefthook.yml', 'a.txt'], baseEnv).status, 0);
+  const agyCommit = gitRun(
+    repoDir,
+    ['commit', '-m', 'feat: initial agy commit via real lefthook'],
+    lefthookIsolatedEnv(homeDir, {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_SESSION,
+    }),
+  );
+  assert.equal(agyCommit.status, 0, `${agyCommit.stdout}\n${agyCommit.stderr}`);
+  assert.match(gitRun(repoDir, ['log', '-1', '--pretty=%B'], baseEnv).stdout, /Assisted-by: antigravity-app:synthetic-model-medium/);
+
+  // 2b. Linked worktree with spaces in path and fresh hook activation
+  assert.equal(gitRun(repoDir, ['worktree', 'add', '-q', '-b', 'feature/wt-109', wtDir], baseEnv).status, 0);
+
+  // Two distinct Antigravity children of one parent session
+  for (const [file, childId, model] of [
+    ['c1.txt', SUBAGENT_ID, 'synthetic-model-high'],
+    ['c2.txt', SUBAGENT_ID_2, 'synthetic-model-low'],
+  ] as const) {
+    fs.writeFileSync(path.join(wtDir, file), `${childId}\n`, 'utf8');
+    assert.equal(gitRun(wtDir, ['add', file], baseEnv).status, 0);
+    const r = gitRun(
+      wtDir,
+      ['commit', '-m', `feat: agy child ${childId}`],
+      lefthookIsolatedEnv(homeDir, {
+        ANTIGRAVITY_AGENT: '1',
+        ANTIGRAVITY_LS_VERSION: 'cli-1.9.0',
+        ANTIGRAVITY_CONVERSATION_ID: childId,
+        ANTIGRAVITY_SOURCE_METADATA: JSON.stringify({ conversationId: childId, rootConversationId: ROOT_SESSION }),
+      }),
+    );
+    assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+    const body = gitRun(wtDir, ['log', '-1', '--pretty=%B'], baseEnv).stdout;
+    assert.match(body, new RegExp(`Agent-Session: ${ROOT_SESSION}`));
+    assert.match(body, new RegExp(`model=${model}`));
+    assert.match(body, new RegExp(`role=subagent; agent=${childId}`));
+  }
+
+  // 2c. Synthetic OpenCode session commit via real lefthook + check-commit validation
+  fs.writeFileSync(path.join(wtDir, 'oc-session.txt'), 'opencode session\n', 'utf8');
+  assert.equal(gitRun(wtDir, ['add', 'oc-session.txt'], baseEnv).status, 0);
+  const ocSessionCommit = gitRun(
+    wtDir,
+    ['commit', '-m', 'feat: opencode session commit via lefthook'],
+    lefthookIsolatedEnv(homeDir, {
+      OPENCODE_SESSION_ID: OPENCODE_ROOT,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+    }),
+  );
+  assert.equal(ocSessionCommit.status, 0, `${ocSessionCommit.stdout}\n${ocSessionCommit.stderr}`);
+  const ocSessionBody = gitRun(wtDir, ['log', '-1', '--pretty=%B'], baseEnv).stdout;
+  assert.match(ocSessionBody, /^Assisted-by: opencode:synthetic-opencode-model$/m);
+  assert.match(ocSessionBody, new RegExp(`^Agent-Session: ${OPENCODE_ROOT}$`, 'm'));
+  assert.match(ocSessionBody, /harness=opencode\/2\.0\.0; model=synthetic-opencode-model; env=local; os=[^;]+; role=session; self=harness,model$/m);
+  assert.equal(runCli(['check-commit', 'HEAD', '--bots', botsFilePath], wtDir, baseEnv).status, 0, 'check-commit must accept OpenCode session commit');
+
+  // 2d. Synthetic OpenCode subagent commit via real lefthook + check-commit validation
+  fs.writeFileSync(path.join(wtDir, 'oc-subagent.txt'), 'opencode subagent\n', 'utf8');
+  assert.equal(gitRun(wtDir, ['add', 'oc-subagent.txt'], baseEnv).status, 0);
+  const ocSubCommit = gitRun(
+    wtDir,
+    ['commit', '-m', 'feat: opencode subagent commit via lefthook'],
+    lefthookIsolatedEnv(homeDir, {
+      OPENCODE_SESSION_ID: OPENCODE_CHILD,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+      VIEWSESH_AGENT_ROLE: 'subagent',
+      VIEWSESH_AGENT_SESSION: OPENCODE_ROOT,
+    }),
+  );
+  assert.equal(ocSubCommit.status, 0, `${ocSubCommit.stdout}\n${ocSubCommit.stderr}`);
+  const ocSubBody = gitRun(wtDir, ['log', '-1', '--pretty=%B'], baseEnv).stdout;
+  assert.match(ocSubBody, new RegExp(`^Agent-Session: ${OPENCODE_ROOT}$`, 'm'));
+  assert.match(ocSubBody, new RegExp(`role=subagent; agent=${OPENCODE_CHILD};`));
+  assert.equal(runCli(['check-commit', 'HEAD', '--bots', botsFilePath], wtDir, baseEnv).status, 0, 'check-commit must accept OpenCode subagent commit');
+
+  // 2e. CRLF commit message via git commit -F
+  const crlfMsgPath = path.join(top, 'crlf commit msg.txt');
+  fs.writeFileSync(crlfMsgPath, 'feat: crlf commit via lefthook\r\n\r\nBody line.\r\n', 'utf8');
+  fs.writeFileSync(path.join(wtDir, 'crlf.txt'), 'crlf\n', 'utf8');
+  assert.equal(gitRun(wtDir, ['add', 'crlf.txt'], baseEnv).status, 0);
+  const crlfCommit = gitRun(
+    wtDir,
+    ['commit', '-F', crlfMsgPath],
+    lefthookIsolatedEnv(homeDir, {
+      OPENCODE_SESSION_ID: OPENCODE_ROOT,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+    }),
+  );
+  assert.equal(crlfCommit.status, 0, `${crlfCommit.stdout}\n${crlfCommit.stderr}`);
+  assert.match(gitRun(wtDir, ['log', '-1', '--pretty=%B'], baseEnv).stdout, /harness=opencode\/2\.0\.0/);
+
+  // 2f. Simulated env-var parity across Codex, Claude Code, and Cursor agent CLI 2.x
+  for (const [label, extra, expectedHarness] of [
+    ['codex', { CODEX_THREAD_ID: CODEX_SESSION, VIEWSESH_AGENT_HARNESS: 'codex/0.119.0', VIEWSESH_AGENT_MODEL: 'synthetic-codex-model' }, 'codex/0.119.0'],
+    [
+      'claude-code',
+      {
+        CLAUDECODE: '1',
+        VIEWSESH_AGENT_HARNESS: 'claude-code/2.1.339',
+        VIEWSESH_AGENT_MODEL: 'synthetic-claude-model',
+        VIEWSESH_AGENT_SESSION: CLAUDE_SESSION,
+      },
+      'claude-code/2.1.339',
+    ],
+    [
+      'cursor-cli',
+      { CURSOR_CLI: '1', VIEWSESH_AGENT_HARNESS: 'cursor-cli/2.1.0', VIEWSESH_AGENT_MODEL: 'synthetic-cursor-model', VIEWSESH_AGENT_SESSION: CLAUDE_SESSION },
+      'cursor-cli/2.1.0',
+    ],
+  ] as const) {
+    fs.writeFileSync(path.join(wtDir, `${label}.txt`), `${label}\n`, 'utf8');
+    assert.equal(gitRun(wtDir, ['add', `${label}.txt`], baseEnv).status, 0);
+    const r = gitRun(wtDir, ['commit', '-m', `feat: ${label} parity commit`], lefthookIsolatedEnv(homeDir, { ...extra }));
+    assert.equal(r.status, 0, `${label}: ${r.stdout}\n${r.stderr}`);
+    assert.ok(gitRun(wtDir, ['log', '-1', '--pretty=%B'], baseEnv).stdout.includes(`harness=${expectedHarness}`));
+    assert.equal(runCli(['check-commit', 'HEAD', '--bots', botsFilePath], wtDir, baseEnv).status, 0, `${label} check-commit`);
+  }
+
+  // 2g. Missing-field OpenCode commit is rejected naming REQ-HRN-109, #431, and POSIX/PowerShell OPENCODE_SESSION_ID clearing
+  fs.writeFileSync(path.join(wtDir, 'missing.txt'), 'missing\n', 'utf8');
+  assert.equal(gitRun(wtDir, ['add', 'missing.txt'], baseEnv).status, 0);
+  const missingOc = gitRun(wtDir, ['commit', '-m', 'feat: opencode missing fields'], lefthookIsolatedEnv(homeDir, { OPENCODE_SESSION_ID: OPENCODE_ROOT }));
+  assert.notEqual(missingOc.status, 0, 'OpenCode commit missing harness/model must fail');
+  const missingDiag = `${missingOc.stdout}\n${missingOc.stderr}`;
+  assert.match(missingDiag, /REQ-HRN-109/);
+  assert.match(missingDiag, /#431/);
+  assert.match(missingDiag, /unset OPENCODE_SESSION_ID/);
+  assert.match(missingDiag, /Remove-Item Env:OPENCODE_SESSION_ID/);
+
+  // 2h. Human commit with OPENCODE_SESSION_ID cleared passes untouched
+  const humanClean = gitRun(
+    wtDir,
+    ['-c', `user.email=${HUMAN_EMAIL}`, '-c', 'user.name=Pat Doe', 'commit', '-s', '-m', 'fix: human commit with cleared env'],
+    baseEnv,
+  );
+  assert.equal(humanClean.status, 0, `${humanClean.stdout}\n${humanClean.stderr}`);
+  const humanCleanBody = gitRun(wtDir, ['log', '-1', '--pretty=%B'], baseEnv).stdout;
+  assert.match(humanCleanBody, new RegExp(`Signed-off-by: Pat Doe <${HUMAN_EMAIL}>`));
+  assert.doesNotMatch(humanCleanBody, /Agent-Attestation:/);
+
+  // 2i. Human commit with inherited OPENCODE_SESSION_ID fails REQ-HRN-020, then succeeds with real pinned lefthook LEFTHOOK_EXCLUDE=attest bypass
+  fs.writeFileSync(path.join(wtDir, 'human-bypass.txt'), 'bypass\n', 'utf8');
+  assert.equal(gitRun(wtDir, ['add', 'human-bypass.txt'], baseEnv).status, 0);
+  const blockedHuman = gitRun(
+    wtDir,
+    ['-c', `user.email=${HUMAN_EMAIL}`, '-c', 'user.name=Pat Doe', 'commit', '-s', '-m', 'fix: human in inherited opencode shell'],
+    lefthookIsolatedEnv(homeDir, { OPENCODE_SESSION_ID: OPENCODE_ROOT }),
+  );
+  assert.notEqual(blockedHuman.status, 0, 'human git commit -s with inherited OPENCODE_SESSION_ID must fail REQ-HRN-020');
+  assert.match(`${blockedHuman.stdout}\n${blockedHuman.stderr}`, /REQ-HRN-020/);
+  assert.match(`${blockedHuman.stdout}\n${blockedHuman.stderr}`, /LEFTHOOK_EXCLUDE=attest/);
+
+  const excludedHuman = gitRun(
+    wtDir,
+    ['-c', `user.email=${HUMAN_EMAIL}`, '-c', 'user.name=Pat Doe', 'commit', '-s', '-m', 'fix: human with LEFTHOOK_EXCLUDE=attest'],
+    lefthookIsolatedEnv(homeDir, { OPENCODE_SESSION_ID: OPENCODE_ROOT, LEFTHOOK_EXCLUDE: 'attest' }),
+  );
+  assert.equal(excludedHuman.status, 0, `LEFTHOOK_EXCLUDE=attest must bypass attest job via real lefthook:\n${excludedHuman.stdout}\n${excludedHuman.stderr}`);
+  const excludedBody = gitRun(wtDir, ['log', '-1', '--pretty=%B'], baseEnv).stdout;
+  assert.match(excludedBody, new RegExp(`Signed-off-by: Pat Doe <${HUMAN_EMAIL}>`));
+  assert.doesNotMatch(excludedBody, /Agent-Attestation:/);
+
+  // 2j. Unattested info@nobul.tech commit without harness marker is rejected naming REQ-HRN-021
+  fs.writeFileSync(path.join(wtDir, 'unattested.txt'), 'bad\n', 'utf8');
+  assert.equal(gitRun(wtDir, ['add', 'unattested.txt'], baseEnv).status, 0);
+  const unattested = gitRun(wtDir, ['commit', '-m', 'feat: unattested agent'], baseEnv);
+  assert.notEqual(unattested.status, 0);
+  assert.match(`${unattested.stdout}\n${unattested.stderr}`, /REQ-HRN-021/);
 });
