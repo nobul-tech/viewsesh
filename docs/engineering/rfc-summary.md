@@ -151,7 +151,7 @@ reports a page that was edited, dropped, repeated or reordered.
 
 ## RFC-0007: Agent provenance attestation
 
-Accepted (2026-12-09, D7141-078); v1.10; 81810c; Q:2; REQ-HRN-018 to 024, 100 to
+Accepted (2026-12-09, D7141-078); v1.10; 89742c; Q:2; REQ-HRN-018 to 024, 100 to
 109; Out:0005,0008,0016,0023;
 In:0003,0004,0005,0008,0014,0015,0016,0020,0023,0033
 
