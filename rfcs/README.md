@@ -78,6 +78,8 @@ the architecture, 0024 and 0025 target v0.0 on all four harnesses.
 Other migrations target v0.1, preserving v0.0 commitments
 including #177, #202 and #314. The deferred post-delivery validator has
 no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
+RFC-0039 (`0039-harness-opencode.md`, `REQ-HOC-001` and up) is reserved
+for OpenCode v0.0 development harness support (D8efc-004, #431).
 
 | Range | RFC |
 | ----- | --- |
@@ -145,6 +147,7 @@ no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 | `REQ-RDR-001` and up | 0036 (local RFC reader) |
 | `REQ-MCP-001` to `049` | 0037 (read-only stdio MCP server, Phase 6, #368, D7141-118, v0.2) |
 | `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, `001`–`036` defined, `037`–`049` open, D8326-012, v0.0 and v0.1) |
+| `REQ-HOC-001` and up | 0039 (OpenCode development harness, `0039-harness-opencode.md`, queued under D8efc-004, #431, v0.0) |
 
 ## Reservation history
 
