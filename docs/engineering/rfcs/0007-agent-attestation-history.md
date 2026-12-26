@@ -6,6 +6,9 @@
 
 ## Versions
 
+- v1.7 (2026-12-19, mission 560b-4-engineering-delivery) separates
+  assignment and commit evidence. Adds squash verification and recovery
+  cases for #385. Keeps REQ-HRN-023, 102 and 105 unchanged.
 - v1.6 (2026-12-13, mission 65ce-12-1-rfc-0016; by pull request,
   D7141-056): links
   [RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md), which
