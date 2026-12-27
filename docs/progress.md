@@ -10,8 +10,8 @@ Recorded four governance decisions (`D8efc-001` through `D8efc-004`) expanding
 `docs/decisions.md` with `rationale` and all-or-nothing `superseded_by`
 columns, unifying durable review storage under `docs/engineering/reviews/`,
 resequencing `#424` and `#425` ahead of `#426`, and onboarding OpenCode V2
-(`opencode`) as the fifth `v0.0` development harness with reserved `RFC-0039`
-and `RFC-0007` `v1.10` (`REQ-HRN-108`, `REQ-HRN-109`) attestation bootstrap.
+(`opencode`) as the fifth v0.0 development harness with reserved `RFC-0039` and
+`RFC-0007` v1.10 (`REQ-HRN-108`, `REQ-HRN-109`) attestation bootstrap.
 
 - **Done:**
   - Governance sync and OpenCode v0.0 attestation bootstrap
@@ -36,10 +36,11 @@ and `RFC-0007` `v1.10` (`REQ-HRN-108`, `REQ-HRN-109`) attestation bootstrap.
   - Implemented `REQ-HRN-108` and `REQ-HRN-109` test-first across
     `tools/agent-hooks/src/attest/` (`trailers.ts`, `opencode.ts`,
     `bounded-read.ts`, `agy.ts`, `commit-msg.ts`, `cli.ts`) and
-    `tools/repo-check/src/lefthook.ts`, updated `docs/features.json`
-    (`F-HRN-007` kept `failing` per `P8`, plus `F-HRN-011`, `F-GOV-002` and
-    `F-HRN-179` notes), and aligned `#424`, `#425`, `#426`, `#431` and
-    cross-referenced `#334`, `#342` and `#354` after landing.
+    `tools/repo-check/src/lefthook.ts`, and updated
+    [features.json](features.json) (`F-HRN-007` kept `failing` per `P8`, plus
+    `F-HRN-011`, `F-GOV-002` and `F-HRN-179` notes); post-merge updates align
+    `#424`, `#425`, `#426` and `#431` and cross-reference `#334`, `#342` and
+    `#354`.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (next priority;
     blocks `#426` and `#357`; co-designed with `#425`) audits quarantined
@@ -57,8 +58,8 @@ and `RFC-0007` `v1.10` (`REQ-HRN-108`, `REQ-HRN-109`) attestation bootstrap.
     `docs/`), parent templates (`RRR-TEMPLATE.md`), all-agent write access
     across five harnesses, calling-session commit ownership and
     `npm run check:reviews` (`D8efc-002`).
-  - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (bootstrap
-    merged; full `RFC-0039` blocked by `#426`) drafts and reviews
+  - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (bootstrap PR
+    pending merge; full `RFC-0039` blocked by `#426`) drafts and reviews
     `rfcs/0039-harness-opencode.md` (`REQ-HOC-001` and up) right after `#426`
     lands, followed by independent acceptance review across the 22 Proposed
     RFCs (`D8efc-003`, `D8efc-004`).
@@ -340,13 +341,13 @@ dependency merges through `e4058081` and session-close governance housekeeping.
   - [#428](https://github.com/nobul-tech/viewsesh/pull/428) (`40b1331b`,
     mission `M8326-040-session-close-housekeeping`) logged `D8326-019` through
     `D8326-026` in [decisions.md](decisions.md) (v1.72) and
-    [design-principles.md](design-principles.md) (v1.65), codifies `D8326-024`
+    [design-principles.md](design-principles.md) (v1.65), codified `D8326-024`
     as `HR-10` in [AGENTS.md](../AGENTS.md) and `agents/hard-rules.json`,
-    updates `F-GOV-002` and `F-HRN-179` notes in
-    [features.json](features.json) and adds the post-consolidation roadmap and
+    updated `F-GOV-002` and `F-HRN-179` notes in
+    [features.json](features.json) and added the post-consolidation roadmap and
     quarantine notice to
     [357-rfc-consolidation.md](plans/357-rfc-consolidation.md) (v1.12). It also
-    reflects filing and cross-linking `#424` through `#427` and
+    reflected filing and cross-linking `#424` through `#427` and
     `nobul-tech/aitools#268`, retiring 16 completed session `8326` worktrees
     plus one detached worktree, and embedding the session handoff in the PR
     body.

@@ -7,8 +7,8 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
-v1.13 (2026-12-26, session 8efc, mission M8efc-001-governance-and-opencode-bootstrap)
-updates the
+v1.13 (2026-12-26, session 8efc, mission
+M8efc-001-governance-and-opencode-bootstrap) updates the
 [post-consolidation roadmap and quarantine notice](#post-consolidation-roadmap-and-quarantine-notice)
 for `D8efc-001` through `D8efc-004`: records the immediate OpenCode v0.0
 bootstrap PR (`Part of #431`), re-sequences [#424][424] and [#425][425] ahead
@@ -182,9 +182,9 @@ Post-consolidation governance proceeds in sequence (`D8efc-001` through
 artifact (`D8326-024`):
 
 1. **Governance and OpenCode attestation bootstrap (`Part of` [#431][431],
-   ahead of `#424` and `#426`):** Record `D8efc-001` through `D8efc-004`
-   (adding `rationale` and all-or-nothing `superseded_by` columns to
-   `docs/decisions.md`), reserve `RFC-0039` (`0039-harness-opencode.md`,
+   ahead of `#424`, `#425` and `#426`):** Record `D8efc-001` through
+   `D8efc-004` (adding `rationale` and all-or-nothing `superseded_by` columns
+   to `docs/decisions.md`), reserve `RFC-0039` (`0039-harness-opencode.md`,
    `REQ-HOC-001` and up) and amend `RFC-0007` (`v1.10`, `REQ-HRN-108` and
    `REQ-HRN-109`) plus `tools/agent-hooks/src/attest/` so OpenCode sessions
    can commit and merge immediately (`D8efc-004`).
@@ -192,7 +192,7 @@ artifact (`D8326-024`):
    `#357`):** `#424` conducts the bounded audit of quarantined `#357`
    governance records plus Accepted-RFC spot-checks, redesigns the unified
    five-entity lifecycle across Decisions, Principles, Requirements, Features
-   and Pull Requests in reviewed RFCs (incorporating `D8efc-001`'s `rationale`
+   and Pull Requests in reviewed RFCs (incorporating `D8efc-001`’s `rationale`
    and all-or-nothing `superseded_by` schema) and extends `npm run check:refs`
    across `D*`/`P*`/`REQ-*`/`F-*` and `rfcs/*.md` `RFI` bans (`D8326-021`–`024`,
    `D8efc-001`, `D8efc-003`). `#425` audits Proposed `RFC-0035` before
@@ -212,10 +212,10 @@ artifact (`D8326-024`):
 4. **Full `RFC-0039` ([#431][431]) and 22 Proposed RFCs (after `#426`):**
    Author and converge `rfcs/0039-harness-opencode.md` (`#431`) and run
    independent `rfc-reviewer` acceptance reviews on the 22 Proposed RFCs
-   (`0006`, `0017`–`0020`, `0022`–`0038`) persisting review reports under
+   (`0006`, `0017`–`0020`, `0022`–`0038`), persisting review reports under
    `docs/engineering/reviews/rfcs/`, then resume the `v0.0`, `v0.1` and `v0.2`
-   implementation queue (`#319` and `#343` stay gated on explicit commander
-   authorization).
+   implementation queue (`D8efc-003`, `D8efc-004`; `#319` and `#343` stay
+   gated on explicit commander authorization).
 
 **Parallel-independent (unblocked):** [#427][427] and
 [nobul-tech/aitools#268][aitools268] run alongside the governance sequence

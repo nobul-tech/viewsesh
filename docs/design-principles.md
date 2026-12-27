@@ -9,11 +9,10 @@ Prior `#357` maps (`P19@257a7795`,
 [Selectors](engineering/357-endpoints.csv)): quarantined for #424 audit
 (D8326-023); halt before treating them as authoritative.
 
-v1.66 (2026-12-26, M8efc-001) adds D8efc-001 to 004 (P12/P14/P16/P17/P18/P19/
-P20/P24: `rationale` and all-or-nothing `superseded_by`,
-`docs/engineering/reviews/` with all-agent write and caller commit,
-`#424+#425 -> #426 -> RFC-0039/22 Proposed`, OpenCode v0.0 harness and
-9-harness `RFC-0007`). See
+v1.66 (2026-12-26, M8efc-001) adds D8efc-001 to 004 (P12/P14/P16–P21/P23/P24:
+`rationale` + all-or-nothing `superseded_by`, `docs/engineering/reviews/`
+all-agent write + caller commit, `#424+#425 -> #426 -> RFC-0039/22 Proposed`,
+OpenCode v0.0 harness + 9-harness `RFC-0007`). See
 [version history](design-principles-history.md) through v1.65.
 
 ## Product
@@ -293,7 +292,7 @@ P20/P24: `rationale` and all-or-nothing `superseded_by`,
   -> reqs/features -> artifacts (create/amend/delete), update specs, code,
   guidance, tests, issues, active work. Log as `D<sid4>-<nnn>` with sources,
   1–3 sentence `rationale` and all-or-nothing `superseded_by` (carry preserved
-  clauses into the single superseding row; omit partial markers); mark agent
+  clauses into single superseding row; omit partial markers); mark agent
   rulings review-after and wider ones `(user)`/`(cross-repo)`. Pair failures
   with actions. Keep names Cursor and agent CLI. Quarantine #357 outputs for
   #424 audit; redesign unified D*/P*/REQ-*/F-*/PR lifecycle in reviewed RFCs;
@@ -307,7 +306,8 @@ P20/P24: `rationale` and all-or-nothing `superseded_by`,
 - **P21 Give plain, positive instructions.** Check guides, rules, prompts,
   skills, hook messages, area guidance for booster words and negated openings.
   Use natural developer prose in issues, PR bodies and commits (telegraphic for
-  cap-constrained files) (D7141-125, D7141-138, Df9cf-058, D8326-026).
+  cap-constrained files) (D7141-125, D7141-138, Df9cf-058, D8326-026,
+  D8efc-003).
 - **P22 Preserve required context.** Select by task, authority, deps, proof;
   measure cumulative sets for planning only (temp 405K session-commander cap).
   Agents add task sources; parents verify receipt + pass repo/session/child
@@ -324,18 +324,18 @@ P20/P24: `rationale` and all-or-nothing `superseded_by`,
   Df9cf-051, Df9cf-052, Df9cf-053, Df9cf-054, Df9cf-060, D8326-003, D8326-005,
   D8326-011, D8326-013).
 - **P23 Give each hook one purpose.** Specify events, matchers, native I/O in
-  own RFC. Emit concise pointers, counts, reading directions rather than
+  own RFC. Emit concise pointers, counts, reading directions, not
   large/unbounded bodies. Test concurrent effects. Validate refs, instructions,
-  serialized output pre-emission; truncation fails qualification -> repair/
-  retest. Separate receipt, reporting, comprehension, application. Write guard
-  starts at repo + linked worktrees (external-write explicit, #355); sanitized
-  warnings on verified foreign targets (keep decision/log exclusion; separate
-  ambiguous repo identity #283/#284/#285); log 1 privacy-limited `REQ-HRN-064`
-  record/checked in-scope write incl. matching-test allows, separating
-  unknown-tool + foreign targets (#375). Add `issue-preflight` hook RFC +
-  GitHub MCP `create_issue`/`update_issue` denies (#425) (D2432-006, D2432-007,
-  Df9cf-038, Df9cf-039, Df9cf-040, Df9cf-041, Df9cf-042, Df9cf-055, Df9cf-056,
-  Df9cf-057, D8326-009, D8326-015, D8326-025).
+  serialized output pre-emission; truncation fails qualification ->
+  repair/retest. Separate receipt, reporting, comprehension, application. Write
+  guard starts at repo + linked worktrees (external-write explicit, #355);
+  sanitized warnings on verified foreign targets (keep decision/log exclusion;
+  separate ambiguous repo identity #283/#284/#285); log 1 privacy-limited
+  `REQ-HRN-064` record/checked in-scope write incl. matching-test allows,
+  separating unknown-tool + foreign targets (#375). Add `issue-preflight` hook
+  RFC + GitHub MCP `create_issue`/`update_issue` denies (#425) (D2432-006,
+  D2432-007, Df9cf-038, Df9cf-039, Df9cf-040, Df9cf-041, Df9cf-042, Df9cf-055,
+  Df9cf-056, Df9cf-057, D8326-009, D8326-015, D8326-025, D8efc-003).
 - **P24 Verify equivalent outcomes across harnesses.** Deliver shared
   architecture + both context hooks (`required-context`, `area-context`) on all
   five harnesses (`+ OpenCode`, #431, RFC-0039) in v0.0. Preserve protections,
