@@ -15,7 +15,7 @@ import type { TestContext } from 'node:test';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { cleanGitEnv } from '../src/agy-hook.ts';
+import { cleanGitEnv, prependEnvPath } from '../src/agy-hook.ts';
 import { type AttestIo, type ProcResult, runAttest } from '../src/attest/cli.ts';
 import { atomicWriteFile, runCommitMsg } from '../src/attest/commit-msg.ts';
 
@@ -657,14 +657,19 @@ const OPENCODE_ROOT = 'ses_synthetic_opencode_root_001';
 const OPENCODE_CHILD = 'ses_synthetic_opencode_child_002';
 const OPENCODE_OTHER = 'ses_synthetic_opencode_other_003';
 
+const AMBIENT_LEFTHOOK_KEYS = new Set(['LEFTHOOK', 'LEFTHOOK_CONFIG', 'LEFTHOOK_EXCLUDE', 'LEFTHOOK_BIN']);
+
 function lefthookIsolatedEnv(homeDir: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const env = isolatedEnv(homeDir, extra);
-  for (const key of ['LEFTHOOK', 'LEFTHOOK_CONFIG', 'LEFTHOOK_EXCLUDE', 'LEFTHOOK_BIN']) {
-    if (!Object.hasOwn(extra, key)) delete env[key];
+  const env = isolatedEnv(homeDir);
+  const extraUpper = new Set(Object.keys(extra).map((k) => k.toUpperCase()));
+  for (const key of Object.keys(env)) {
+    const upper = key.toUpperCase();
+    if (AMBIENT_LEFTHOOK_KEYS.has(upper) || extraUpper.has(upper)) {
+      delete env[key];
+    }
   }
-  const binDir = path.join(ROOT, 'node_modules', '.bin');
-  env.PATH = `${binDir}${path.delimiter}${env.PATH ?? ''}`;
-  return env;
+  Object.assign(env, extra);
+  return prependEnvPath(env, path.join(ROOT, 'node_modules', '.bin'));
 }
 
 test('REQ-HRN-109 commit-msg Branch 3 (OPENCODE_SESSION_ID) formats OpenCode session and subagent commits with observed vs self mapping and mismatch warnings', (t) => {
@@ -1332,10 +1337,14 @@ test('REQ-HRN-109 environment: real git commit via pinned lefthook commit-msg in
   assert.equal(gitRun(repoDir, ['config', 'user.email', AGENT_EMAIL], baseEnv).status, 0);
   assert.equal(gitRun(repoDir, ['config', 'commit.gpgsign', 'false'], baseEnv).status, 0);
 
-  // Configure real lefthook.yml invoking the worktree CLI with quoted "{1}" under job name: attest
+  // Configure real lefthook.yml invoking the worktree CLI under job name: attest.
+  // Single-quote shell arguments because pinned lefthook@2.2.1 on Windows builds
+  // sh.exe CmdLine as `"sh" -c "<cmdstr>"` without escaping embedded double quotes.
   const nodeBin = process.execPath.replaceAll('\\', '/');
   const cliPosix = CLI.replaceAll('\\', '/');
-  const disposableLefthookYml = ['commit-msg:', '  jobs:', '    - name: attest', `      run: '"${nodeBin}" "${cliPosix}" commit-msg "{1}"'`, ''].join('\n');
+  const shSingleQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`;
+  const runCmd = `${shSingleQuote(nodeBin)} ${shSingleQuote(cliPosix)} commit-msg '{1}'`;
+  const disposableLefthookYml = ['commit-msg:', '  jobs:', '    - name: attest', `      run: ${JSON.stringify(runCmd)}`, ''].join('\n');
   fs.writeFileSync(path.join(repoDir, 'lefthook.yml'), disposableLefthookYml, 'utf8');
 
   const lhValidate = spawnSync(process.execPath, [lefthookBin, 'validate'], { cwd: repoDir, env: baseEnv, encoding: 'utf8', timeout: 30_000 });
