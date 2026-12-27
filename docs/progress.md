@@ -4,6 +4,59 @@ This log records what each session finished, what comes next and what
 blocks progress. [docs/AGENTS.md](AGENTS.md) defines the entry format,
 order and timing.
 
+## 2026-12-27: session ses_d51a4e27 (OpenCode, 8ffd)
+
+Added OpenCode V2 project configuration (`D8efc-004`) and backfilled Session
+`8efc`'s latest squash SHA.
+
+- **Done:**
+  - OpenCode project configuration (`M8ffd-003-opencode-jsonc`, part of
+    [#431](https://github.com/nobul-tech/viewsesh/issues/431), squash SHA once
+    merged): added root `opencode.jsonc` loading
+    [design-principles.md](design-principles.md) (`D7141-048`) and
+    [RFC-0000](../rfcs/0000-rfc-process.md) alongside `AGENTS.md`, verified
+    live JSONC parsing on OpenCode V2 `2.6.7`, and backfilled `#434`'s squash
+    SHA (`c295097a`) in Session `8efc`. Delivered as the first native OpenCode
+    pull request using `RFC-0007` v1.10 (`REQ-HRN-108`, `REQ-HRN-109`)
+    `commit-msg` attestation trailers.
+- **Next:**
+  - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (highest
+    priority; co-designed with `#425`; unblocks `#426` and `#357`): audit
+    quarantined `#357` artifacts, specify the unified five-entity governance
+    lifecycle (Decisions, Principles, Requirements, Features, Pull Requests)
+    on top of `D8efc-001`, and add `npm run check:refs`.
+  - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (co-designed
+    with `#424` prior to `#426`): audit Proposed `RFC-0035`, standardize
+    issue templates and linting, and deliver `issue-writer`,
+    `issue-preflight`, and evaluations across all five `v0.0` harnesses
+    (`D8efc-003`, `D8efc-004`).
+  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (follows
+    `#424`; unblocks full `RFC-0039`): store durable review reports under
+    `docs/engineering/reviews/`, define shared templates (`RRR-TEMPLATE.md`),
+    allow all five harnesses' agents to write reviews, and enforce
+    `npm run check:reviews` (`D8efc-002`).
+  - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (bootstrap PR
+    `#432` merged as `81f8b119`; root `opencode.jsonc` landing in this
+    change): draft and converge `rfcs/0039-harness-opencode.md`
+    (`REQ-HOC-001` and up) immediately after `#426` lands, then complete
+    acceptance reviews across the 22 Proposed RFCs (`D8efc-003`, `D8efc-004`).
+- **Blocked:**
+  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (durable review
+    records and `npm run check:reviews`) waits on `#424`'s unified
+    five-entity lifecycle specification (`D8efc-003`).
+  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) (RFC
+    consolidation) remains quarantined until `#424` completes its audit and
+    retires [357-rfc-consolidation.md](plans/357-rfc-consolidation.md)
+    (`D8326-023`, `D8efc-003`).
+  - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (full
+    `RFC-0039` authoring) waits on `#426` so its review reports persist in
+    `docs/engineering/reviews/rfcs/` (`D8efc-004`).
+  - [#319](https://github.com/nobul-tech/viewsesh/issues/319) (paid API PR
+    review proof) and
+    [#343](https://github.com/nobul-tech/viewsesh/issues/343) (Proposed
+    `RFC-0022` acceptance) require explicit commander approval before
+    activation.
+
 ## 2026-12-25 to 2026-12-27: session 0de76712 (Antigravity, 8efc)
 
 Recorded four governance decisions (`D8efc-001` through `D8efc-004`) expanding
@@ -30,9 +83,10 @@ the Windows `platforms.yml` regression (`#433`) in `agy-hook.ts` and
     `tools/agent-hooks/src/attest/` and `tools/repo-check/src/lefthook.ts`,
     and updated [features.json](features.json) (`F-HRN-007` kept `failing`
     per `P8`, plus `F-HRN-011`, `F-GOV-002` and `F-HRN-179`).
-  - Windows `platforms.yml` fix (`M8efc-002-fix-windows-lefthook-path`, fixes
-    [#433](https://github.com/nobul-tech/viewsesh/issues/433), squash SHA once
-    merged): added `prependEnvPath` beside `cleanGitEnv` in
+  - [#434](https://github.com/nobul-tech/viewsesh/pull/434) (`c295097a`,
+    `M8efc-002-fix-windows-lefthook-path`, fixes
+    [#433](https://github.com/nobul-tech/viewsesh/issues/433)): added
+    `prependEnvPath` beside `cleanGitEnv` in
     `tools/agent-hooks/src/agy-hook.ts` (with a `REQ-HRN-109` unit regression
     test) and wired it into `lefthookIsolatedEnv` to scrub ambient `LEFTHOOK`
     variables case-insensitively and preserve Windows mixed-case `Path`
