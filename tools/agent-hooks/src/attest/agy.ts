@@ -15,7 +15,6 @@ import path from 'node:path';
 import { readFileBounded } from './bounded-read.ts';
 import {
   ATTEST_HARNESS_RE,
-  CANONICAL_HARNESS_SET,
   hasUnsafeTrailerChars,
   MAX_FIELD_LEN,
   parseTrailers,
@@ -68,6 +67,7 @@ const SAFE_TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$/;
 const EFFORT_SUFFIX_RE = /^.+-(low|medium|high|xhigh|max)$/i;
 const ALLOWED_ROLES: ReadonlySet<string> = new Set(['session', 'subagent']);
 const ALLOWED_ENVS: ReadonlySet<string> = new Set(['local', 'cloud', 'ci']);
+const AGY_CANONICAL_HARNESS_SET: ReadonlySet<string> = new Set(['agy', 'antigravity-app']);
 
 /** Canonical order for keys listed in `self=...`. */
 const SELF_ORDER = ['harness', 'model', 'effort', 'mode', 'env', 'role', 'agent', 'session'] as const;
@@ -113,7 +113,7 @@ function safeToken(raw: unknown): string | undefined {
   return trimmed;
 }
 
-/** Returns ASCII-space-trimmed canonical `<name>[/<version>]` harness string when safe under REQ-HRN-024 and REQ-HRN-108. */
+/** Returns ASCII-space-trimmed Antigravity canonical `<name>[/<version>]` harness string (`agy` or `antigravity-app`) when safe under REQ-HRN-024 and REQ-HRN-108. */
 function safeHarness(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
   if (hasUnsafeTrailerChars(raw)) return undefined;
@@ -121,7 +121,7 @@ function safeHarness(raw: unknown): string | undefined {
   if (trimmed === '' || trimmed.length > MAX_FIELD_LEN || trimmed.includes('..') || !ATTEST_HARNESS_RE.test(trimmed)) return undefined;
   const slashIdx = trimmed.indexOf('/');
   const baseName = slashIdx === -1 ? trimmed : trimmed.slice(0, slashIdx);
-  if (!CANONICAL_HARNESS_SET.has(baseName)) return undefined;
+  if (!AGY_CANONICAL_HARNESS_SET.has(baseName)) return undefined;
   return trimmed;
 }
 
@@ -277,9 +277,15 @@ function readSessionFile(
       rawError: `attest(agy): REQ-HRN-108: ${literalFile} model value exceeds maximum length of ${MAX_FIELD_LEN} characters. Remove or repair ${literalFile} or set VIEWSESH_AGENT_MODEL and retry (D40ff-008).`,
     };
   }
+  const chosenModel = usableSessionModel(obj.modelName) ?? usableSessionModel(obj.model);
+  if (chosenModel !== undefined && safeToken(chosenModel) === undefined) {
+    warnings.push(
+      `attest(agy): warning: ignoring invalid model token syntax in ${literalFile} (bare model token without "/" required). Remove or repair ${literalFile}, start a fresh session, or set VIEWSESH_AGENT_MODEL and retry (REQ-HRN-071, D40ff-008).`,
+    );
+  }
   return {
     data: {
-      modelName: usableSessionModel(obj.modelName) ?? usableSessionModel(obj.model),
+      modelName: chosenModel,
       rootConversationId: safeToken(obj.rootConversationId),
       conversationId: safeToken(obj.conversationId),
     },

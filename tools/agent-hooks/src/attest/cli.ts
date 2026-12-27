@@ -19,7 +19,7 @@ import path from 'node:path';
 import { formatAgyTrailers, isAntigravityEnv } from './agy.ts';
 import { CHECK_COMMIT_RECOVERY, checkCommit, needsLogin, needsMergeAppPr } from './check-commit.ts';
 import { formatCodexTrailers } from './codex.ts';
-import { atomicWriteFile, runCommitMsg } from './commit-msg.ts';
+import { type AtomicWriteDeps, atomicWriteFile, runCommitMsg } from './commit-msg.ts';
 import { buildSquash, checkCommitCount, type PrView, toPrView } from './squash.ts';
 
 const SELF = 'attest';
@@ -102,6 +102,7 @@ export type ProcResult = { status: number; stdout: string; stderr: string };
 export type AttestIo = {
   env?: NodeJS.ProcessEnv;
   useRealFs?: boolean;
+  atomicWriteDeps?: AtomicWriteDeps;
   runGh(args: string[]): ProcResult;
   runGit(args: string[], cwd: string): ProcResult;
   readFile(path: string): string;

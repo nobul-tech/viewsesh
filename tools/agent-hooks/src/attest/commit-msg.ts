@@ -62,6 +62,7 @@ const VIEWSESH_AGENT_VARS = [
 ] as const;
 
 const NO_ECHO_ENV_VARS: ReadonlySet<string> = new Set(['OPENCODE_SESSION_ID', 'VIEWSESH_AGENT_SESSION']);
+const SUBAGENT_COLLISION_RE = /REQ-HRN-108: Agent-Attestation role=subagent agent=\S+ collides with Agent-Session\b/;
 const WIN_RETRY_CODES: ReadonlySet<string> = new Set(['EPERM', 'EACCES', 'EBUSY']);
 const WIN_RETRY_DELAYS_MS = [25, 50, 75, 100, 150] as const; // 5 retries, 400 ms <= 500 ms
 const SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
@@ -127,6 +128,12 @@ function validateExistingTrailerBlock(trailers: Trailer[]): string[] {
       if (err !== undefined) {
         errors.push(
           err.startsWith('REQ-HRN-108') ? err : `REQ-HRN-018: invalid Assisted-by trailer (${err}). Fix the Assisted-by trailer and retry (D40ff-008).`,
+        );
+      }
+    } else if (hasKey(t, 'Agent-Session')) {
+      if (!hasUnsafeTrailerChars(t.value) && trimAsciiSpaces(t.value) === '') {
+        errors.push(
+          'REQ-HRN-018 (REQ-HRN-109): Agent-Session trailer has an empty value. Supply the full Agent-Session ID or remove the pre-existing trailers so commit-msg can regenerate them, then retry (D40ff-008).',
         );
       }
     }
@@ -361,13 +368,22 @@ function formatGenericTrailers(env: NodeJS.ProcessEnv, activeVar: string): { ok:
     };
   }
   if (effort !== undefined && !SAFE_GENERIC_TOKEN_RE.test(effort)) {
-    return { ok: false, error: `${SELF}: REQ-HRN-108: invalid VIEWSESH_AGENT_EFFORT (${sanitizeDiagnosticValue(effort)}).` };
+    return {
+      ok: false,
+      error: `${SELF}: REQ-HRN-108: invalid VIEWSESH_AGENT_EFFORT (${sanitizeDiagnosticValue(effort)}). Fix or clear VIEWSESH_AGENT_EFFORT and retry (D40ff-008).`,
+    };
   }
   if (mode !== undefined && !SAFE_GENERIC_TOKEN_RE.test(mode)) {
-    return { ok: false, error: `${SELF}: REQ-HRN-108: invalid VIEWSESH_AGENT_MODE (${sanitizeDiagnosticValue(mode)}).` };
+    return {
+      ok: false,
+      error: `${SELF}: REQ-HRN-108: invalid VIEWSESH_AGENT_MODE (${sanitizeDiagnosticValue(mode)}). Fix or clear VIEWSESH_AGENT_MODE and retry (D40ff-008).`,
+    };
   }
   if (agent !== undefined && !SAFE_GENERIC_TOKEN_RE.test(agent)) {
-    return { ok: false, error: `${SELF}: REQ-HRN-108: invalid VIEWSESH_AGENT_AGENT (${sanitizeDiagnosticValue(agent)}).` };
+    return {
+      ok: false,
+      error: `${SELF}: REQ-HRN-108: invalid VIEWSESH_AGENT_AGENT (${sanitizeDiagnosticValue(agent)}). Fix or clear VIEWSESH_AGENT_AGENT and retry (D40ff-008).`,
+    };
   }
 
   const slashIdx = h.indexOf('/');
@@ -443,8 +459,16 @@ function parseCommitMsgArgs(args: string[]): { help: true } | { help: false; fil
 
 /** Writes `data` atomically via an exclusive temporary file + rename in the same directory when real fs is available. */
 function writeCommitMsgFile(io: AttestIo, filePath: string, data: string): void {
+  if (io.atomicWriteDeps !== undefined) {
+    atomicWriteFile(filePath, data, io.atomicWriteDeps);
+    return;
+  }
   if (io.writeFileAtomic !== undefined) {
     io.writeFileAtomic(filePath, data);
+    return;
+  }
+  if (io.useRealFs === true) {
+    atomicWriteFile(filePath, data);
     return;
   }
   io.writeFile(filePath, data);
@@ -664,7 +688,10 @@ export function runCommitMsg(args: string[], io: AttestIo): number {
     const res = formatOpenCodeTrailers(env);
     for (const w of res.warnings) io.err(w);
     if (!res.ok) {
-      io.err(res.error);
+      const errMsg = SUBAGENT_COLLISION_RE.test(res.error)
+        ? `${SELF}: REQ-HRN-108: Agent-Attestation role=subagent agent collides with Agent-Session (session ID omitted per REQ-HRN-071). Set VIEWSESH_AGENT_SESSION to the root session ID and VIEWSESH_AGENT_AGENT to a distinct subagent or mission ID, and retry (D40ff-008).`
+        : res.error;
+      io.err(errMsg);
       return 1;
     }
     trailersToAppend = res.trailers;
@@ -699,25 +726,40 @@ export function runCommitMsg(args: string[], io: AttestIo): number {
   return 0;
 }
 
+/** Optional injectable dependencies for testing `atomicWriteFile` retry and cleanup branches deterministically. */
+export type AtomicWriteDeps = {
+  writeFileSync?: (filePath: string, data: string, options: { encoding: 'utf8'; flag: 'wx' }) => void;
+  renameSync?: (oldPath: string, newPath: string) => void;
+  unlinkSync?: (filePath: string) => void;
+  platform?: NodeJS.Platform;
+  sleepMs?: (ms: number) => void;
+};
+
 /**
  * Atomic exclusive temp-file (`flag: 'wx'`) + rename in the same directory,
  * with up to 5 Windows transient `EPERM`/`EACCES`/`EBUSY` retries totaling
  * <= 500 ms and temp-file cleanup on caught error (RFC-0007 v1.10 Step 7g).
  */
-export function atomicWriteFile(filePath: string, data: string): void {
+export function atomicWriteFile(filePath: string, data: string, deps?: AtomicWriteDeps): void {
+  const writeFileSync = deps?.writeFileSync ?? ((p: string, d: string, opts: { encoding: 'utf8'; flag: 'wx' }) => fs.writeFileSync(p, d, opts));
+  const renameSync = deps?.renameSync ?? fs.renameSync;
+  const unlinkSync = deps?.unlinkSync ?? fs.unlinkSync;
+  const platform = deps?.platform ?? process.platform;
+  const sleepMs = deps?.sleepMs ?? syncSleepMs;
+
   const dir = path.dirname(filePath);
   const suffix = crypto.randomBytes(8).toString('hex');
   const tmpPath = path.join(dir, `.${path.basename(filePath)}.tmp.${process.pid}.${suffix}`);
   try {
-    fs.writeFileSync(tmpPath, data, { encoding: 'utf8', flag: 'wx' });
+    writeFileSync(tmpPath, data, { encoding: 'utf8', flag: 'wx' });
     for (let attempt = 0; ; attempt += 1) {
       try {
-        fs.renameSync(tmpPath, filePath);
+        renameSync(tmpPath, filePath);
         return;
       } catch (err) {
         const code = (err as { code?: unknown } | null)?.code;
-        if (process.platform === 'win32' && typeof code === 'string' && WIN_RETRY_CODES.has(code) && attempt < WIN_RETRY_DELAYS_MS.length) {
-          syncSleepMs(WIN_RETRY_DELAYS_MS[attempt]);
+        if (platform === 'win32' && typeof code === 'string' && WIN_RETRY_CODES.has(code) && attempt < WIN_RETRY_DELAYS_MS.length) {
+          sleepMs(WIN_RETRY_DELAYS_MS[attempt]);
           continue;
         }
         throw err;
@@ -725,7 +767,7 @@ export function atomicWriteFile(filePath: string, data: string): void {
     }
   } catch (e) {
     try {
-      fs.unlinkSync(tmpPath);
+      unlinkSync(tmpPath);
     } catch {
       // Ignore cleanup error if temp file was never created or already removed.
     }

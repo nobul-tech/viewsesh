@@ -207,15 +207,15 @@ const ASSISTED_TOOL_TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 const REGENERATE_REMEDY =
   'Regenerate trailers via commit-msg, npm run attest -- agy-trailers, or npm run attest -- codex-trailers, amend the commit, and re-run';
 
-/** Parses `;`-separated `key=value` pairs of an `Agent-Attestation` trailer value; returns undefined if malformed. */
+/** Parses `"; "`-separated `key=value` pairs of an `Agent-Attestation` trailer value; returns undefined if malformed. */
 export function parseAttestationPairs(value: string): Map<string, string> | undefined {
   if (hasControlOrBidi(value)) return undefined;
   const trimmed = trimAsciiSpaces(value);
   if (trimmed === '') return undefined;
   const pairs = new Map<string, string>();
-  for (const raw of trimmed.split(';')) {
+  for (const raw of trimmed.split('; ')) {
     const seg = trimAsciiSpaces(raw);
-    if (seg === '') return undefined;
+    if (seg === '' || seg.includes(';')) return undefined;
     const match = ATTEST_PAIR_RE.exec(seg);
     if (match === null) return undefined;
     const [, key, val] = match;
@@ -240,9 +240,12 @@ export function validateAgentAttestation(value: string): string | undefined {
   const trimmed = trimAsciiSpaces(value);
   if (trimmed === '') return 'empty value';
   const pairs = new Map<string, string>();
-  for (const raw of trimmed.split(';')) {
+  for (const raw of trimmed.split('; ')) {
     const seg = trimAsciiSpaces(raw);
     if (seg === '') return 'empty key=value segment';
+    if (seg.includes(';')) {
+      return `REQ-HRN-108: contains disallowed semicolon inside Agent-Attestation key=value segment (${sanitizeDiagnosticValue(seg)}). Strip disallowed characters, ${REGENERATE_REMEDY}`;
+    }
     const match = ATTEST_PAIR_RE.exec(seg);
     if (match === null) return `invalid key=value pair ${JSON.stringify(sanitizeDiagnosticValue(seg))}`;
     const [, key, val] = match;
