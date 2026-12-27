@@ -1927,3 +1927,65 @@ test('REQ-HRN-109 reports REQ-HRN-071 warnings and D40ff-008 actionable diagnost
     assert.match(r.err, /D40ff-008/, r.err);
   }
 });
+
+type PrependEnvPath = (env: NodeJS.ProcessEnv, dir: string, delimiter?: string) => NodeJS.ProcessEnv;
+
+test('REQ-HRN-109 prependEnvPath preserves Windows mixed-case Path without duplicate PATH shadowing on cleanGitEnv clones', async () => {
+  const mod = (await import('../src/agy-hook.ts')) as { prependEnvPath?: PrependEnvPath };
+  assert.equal(typeof mod.prependEnvPath, 'function', 'tools/agent-hooks/src/agy-hook.ts must export prependEnvPath(env, dir, delimiter?)');
+  const prepend = mod.prependEnvPath!;
+  const pathKeys = (env: NodeJS.ProcessEnv): string[] => Object.keys(env).filter((k) => /^path$/i.test(k));
+
+  // 1. Windows mixed-case Path preservation on a cleanGitEnv clone
+  const winBase = cleanGitEnv({
+    GIT_DIR: 'D:\\repo\\.git',
+    Path: 'C:\\Program Files\\Git\\cmd;C:\\Windows\\System32',
+    USERPROFILE: 'C:\\Users\\fixture-user',
+  });
+  const winUpdated = prepend(winBase, 'D:\\repo\\node_modules\\.bin', ';');
+  assert.equal(winUpdated.Path, 'D:\\repo\\node_modules\\.bin;C:\\Program Files\\Git\\cmd;C:\\Windows\\System32');
+  assert.equal(Object.hasOwn(winUpdated, 'PATH'), false, 'must not create a duplicate uppercase PATH key alongside Windows Path');
+  assert.deepEqual(pathKeys(winUpdated), ['Path']);
+  assert.equal(winUpdated.USERPROFILE, 'C:\\Users\\fixture-user');
+  assert.equal(Object.hasOwn(winUpdated, 'GIT_DIR'), false);
+  assert.equal(winBase.Path, 'C:\\Program Files\\Git\\cmd;C:\\Windows\\System32', 'must not mutate the input env object');
+
+  // 2. Duplicate case-variant key consolidation (preserves all segments under the existing key)
+  const dupBase: NodeJS.ProcessEnv = { Path: 'C:\\Git\\cmd', PATH: 'C:\\Tools', HOME: '/tmp/h' };
+  const dupUpdated = prepend(dupBase, 'D:\\bin', ';');
+  assert.equal(dupUpdated.Path, 'D:\\bin;C:\\Git\\cmd;C:\\Tools');
+  assert.deepEqual(pathKeys(dupUpdated), ['Path']);
+  assert.equal(Object.hasOwn(dupUpdated, 'PATH'), false);
+  assert.equal(dupUpdated.HOME, '/tmp/h');
+  assert.equal(dupBase.Path, 'C:\\Git\\cmd');
+  assert.equal(dupBase.PATH, 'C:\\Tools');
+
+  // 3. POSIX uppercase PATH preservation on a cleanGitEnv clone
+  const posixBase = cleanGitEnv({
+    GIT_INDEX_FILE: '/tmp/idx',
+    PATH: '/usr/bin:/bin',
+    HOME: '/tmp/h',
+  });
+  const posixUpdated = prepend(posixBase, '/repo/node_modules/.bin', ':');
+  assert.equal(posixUpdated.PATH, '/repo/node_modules/.bin:/usr/bin:/bin');
+  assert.deepEqual(pathKeys(posixUpdated), ['PATH']);
+  assert.equal(Object.hasOwn(posixUpdated, 'GIT_INDEX_FILE'), false);
+  assert.equal(posixUpdated.HOME, '/tmp/h');
+  assert.equal(posixBase.PATH, '/usr/bin:/bin');
+
+  // 4. Absent PATH/Path, empty Path, and empty dir edge cases
+  const absentUpdated = prepend({ HOME: '/tmp/h' }, '/repo/node_modules/.bin', ':');
+  assert.equal(absentUpdated.PATH, '/repo/node_modules/.bin');
+  assert.deepEqual(pathKeys(absentUpdated), ['PATH']);
+  assert.equal(absentUpdated.HOME, '/tmp/h');
+
+  const emptyPathUpdated = prepend({ Path: '' }, 'D:\\bin', ';');
+  assert.equal(emptyPathUpdated.Path, 'D:\\bin');
+  assert.equal(Object.hasOwn(emptyPathUpdated, 'PATH'), false);
+  assert.deepEqual(pathKeys(emptyPathUpdated), ['Path']);
+
+  const emptyDirUpdated = prepend({ Path: 'C:\\Git\\cmd' }, '', ';');
+  assert.equal(emptyDirUpdated.Path, 'C:\\Git\\cmd');
+  assert.equal(Object.hasOwn(emptyDirUpdated, 'PATH'), false);
+  assert.deepEqual(pathKeys(emptyDirUpdated), ['Path']);
+});
