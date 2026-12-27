@@ -23,7 +23,7 @@ import { cleanGitEnv } from '../src/agy-hook.ts';
 import { checkCommit, type CheckOptions } from '../src/attest/check-commit.ts';
 import { runAttest, type AttestIo, type ProcResult } from '../src/attest/cli.ts';
 import { buildSquash, type PrView } from '../src/attest/squash.ts';
-import { parseAllTrailerBlocks, validateAgentAttestation, validateAssistedBy } from '../src/attest/trailers.ts';
+import { parseAllTrailerBlocks, parseAttestationPairs, validateAgentAttestation, validateAssistedBy } from '../src/attest/trailers.ts';
 
 const CLI = fileURLToPath(new URL('../src/attest/cli.ts', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -1547,4 +1547,42 @@ test('REQ-HRN-108 rejects per-paragraph role=subagent agent collision naming REQ
     ].join('\n'),
   );
   passes(AGENT, flattenedSquash);
+});
+
+test('REQ-HRN-108 rejects embedded semicolons inside Agent-Attestation key=value segments without "; " delimiter', () => {
+  const badAttestations: [string, string][] = [
+    ['embedded semicolon injecting extension key', 'v=1; harness=opencode/2.0.0; model=synthetic-model;x-injected=1; env=local; os=darwin-arm64; role=session'],
+    ['missing space after semicolon delimiter', 'v=1;harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session'],
+    ['embedded semicolon inside model value', 'v=1; harness=opencode/2.0.0; model=foo;bar; env=local; os=darwin-arm64; role=session'],
+  ];
+
+  for (const [label, bad] of badAttestations) {
+    assert.equal(parseAttestationPairs(bad), undefined, `parseAttestationPairs must reject ${label}`);
+    const err = validateAgentAttestation(bad);
+    assert.ok(err !== undefined, `validateAgentAttestation must reject ${label}`);
+    assert.match(err, /REQ-HRN-108/, `validateAgentAttestation error for ${label} must cite REQ-HRN-108: ${err}`);
+    assert.match(err, /semicolon|;/i, `validateAgentAttestation error for ${label} must name disallowed semicolon: ${err}`);
+
+    const badMsg = message(
+      `feat: embedded semicolon (${label})`,
+      'Description.',
+      ['Assisted-by: opencode:synthetic-model', `Agent-Session: ${OPENCODE_ROOT_ID}`, `Agent-Attestation: ${bad}`].join('\n'),
+    );
+    fails(AGENT, badMsg, /REQ-HRN-108/);
+  }
+
+  const valid = 'v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session';
+  const parsed = parseAttestationPairs(valid);
+  assert.ok(parsed !== undefined, 'valid "; "-separated Agent-Attestation must parse');
+  assert.equal(parsed.get('v'), '1');
+  assert.equal(parsed.get('harness'), 'opencode/2.0.0');
+  assert.equal(parsed.get('model'), 'synthetic-model');
+  assert.equal(validateAgentAttestation(valid), undefined);
+
+  const validMsg = message(
+    'feat: valid "; "-separated opencode attestation',
+    'Description.',
+    ['Assisted-by: opencode:synthetic-model', `Agent-Session: ${OPENCODE_ROOT_ID}`, `Agent-Attestation: ${valid}`].join('\n'),
+  );
+  passes(AGENT, validMsg);
 });

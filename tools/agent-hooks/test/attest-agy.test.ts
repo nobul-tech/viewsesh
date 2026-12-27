@@ -842,3 +842,122 @@ test('REQ-HRN-109 formatAgyTrailers and agy-trailers enforce descriptor-guarded 
   assert.match(dirCliFallback.stderr, /non-regular/i);
   assert.equal(dirCliFallback.stderr.includes(top), false);
 });
+
+test('REQ-HRN-109 agy adapter restricts harness fallback to Antigravity names and reports session-file model length overflow and slash warnings', () => {
+  const validFiles = sessionJson({ modelName: 'synthetic-model-medium' });
+
+  // (a) Without ANTIGRAVITY_LS_VERSION, non-Antigravity VIEWSESH_AGENT_HARNESS (opencode/2.0.0) is rejected while agy/2.0.0 and antigravity-app/2.0.0 pass
+  const nonAgy = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(validFiles),
+    os: OS,
+  });
+  assert.equal(nonAgy.detected, true);
+  assert.equal(nonAgy.ok, false, `agy adapter must reject non-Antigravity VIEWSESH_AGENT_HARNESS: ${JSON.stringify(nonAgy)}`);
+  if (!nonAgy.detected || nonAgy.ok) throw new Error('unreachable');
+  assert.ok(nonAgy.missing.includes('harness'), `missing must include harness: ${JSON.stringify(nonAgy.missing)}`);
+  assert.match(nonAgy.error, /VIEWSESH_AGENT_HARNESS/);
+  assert.match(nonAgy.error, /D40ff-008/);
+
+  for (const allowedHarness of ['agy/2.0.0', 'antigravity-app/2.0.0'] as const) {
+    const allowed = formatAgyTrailers({
+      env: {
+        ANTIGRAVITY_AGENT: '1',
+        ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+        VIEWSESH_AGENT_HARNESS: allowedHarness,
+      },
+      gitCommonDir: GIT_COMMON,
+      readFile: filesReader(validFiles),
+      os: OS,
+    });
+    assert.equal(allowed.detected, true);
+    assert.equal(allowed.ok, true, `${allowedHarness} must be accepted: ${JSON.stringify(allowed)}`);
+    if (!allowed.detected || !allowed.ok) throw new Error('unreachable');
+    assert.equal(allowed.fields.harness, allowedHarness);
+    assert.ok(allowed.fields.self.includes('harness'));
+  }
+
+  // (b) Session file holding modelName (129 'a's) or model (129 'b's) returns ok: false with REQ-HRN-108, literal <git-common-dir> path, and D40ff-008 action
+  const literalPath = `<git-common-dir>/agent-attestation/${ROOT_UUID}.json`;
+  for (const [label, payload] of [
+    ['modelName 129 chars', { modelName: 'a'.repeat(129) }],
+    ['model 129 chars', { model: 'b'.repeat(129) }],
+  ] as const) {
+    const overflow = formatAgyTrailers({
+      env: {
+        ANTIGRAVITY_AGENT: '1',
+        ANTIGRAVITY_LS_VERSION: 'hub-2.43.1',
+        ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      },
+      gitCommonDir: GIT_COMMON,
+      readFile: filesReader(sessionJson(payload)),
+      os: OS,
+    });
+    assert.equal(overflow.detected, true);
+    assert.equal(overflow.ok, false, `${label} must fail: ${JSON.stringify(overflow)}`);
+    if (!overflow.detected || overflow.ok) throw new Error('unreachable');
+    assert.match(overflow.error, /REQ-HRN-108/, `${label}: ${overflow.error}`);
+    assert.ok(overflow.error.includes(literalPath), `${label} must name literal ${literalPath}: ${overflow.error}`);
+    assert.equal(overflow.error.includes(GIT_COMMON), false, `${label} must not leak resolved GIT_COMMON: ${overflow.error}`);
+    assert.match(overflow.error, /D40ff-008/, `${label}: ${overflow.error}`);
+    assert.match(overflow.error, /remove|repair|retry/i, `${label}: ${overflow.error}`);
+  }
+
+  // (c) Session file holding slash-bearing modelName emits sanitized REQ-HRN-071 warning while preserving REQ-HRN-103 omission semantics
+  const slashWithFallback = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.43.1',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      VIEWSESH_AGENT_MODEL: 'synthetic-model',
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ modelName: 'anthropic/synthetic-model' })),
+    os: OS,
+  });
+  assert.equal(slashWithFallback.detected, true);
+  assert.equal(slashWithFallback.ok, true, `slash model with fallback must succeed: ${JSON.stringify(slashWithFallback)}`);
+  if (!slashWithFallback.detected || !slashWithFallback.ok) throw new Error('unreachable');
+  assert.equal(slashWithFallback.fields.model, 'synthetic-model');
+  assert.ok(slashWithFallback.fields.self.includes('model'));
+  assert.ok(Array.isArray(slashWithFallback.warnings) && slashWithFallback.warnings.length > 0, 'slash modelName must emit REQ-HRN-071 warning');
+  const warnText = slashWithFallback.warnings.join('\n');
+  assert.match(warnText, /REQ-HRN-071/);
+  assert.ok(warnText.includes(literalPath), `warning must name literal ${literalPath}: ${warnText}`);
+  assert.equal(warnText.includes(GIT_COMMON), false, `warning must not leak resolved GIT_COMMON: ${warnText}`);
+  assert.match(warnText, /invalid|slash|model/i);
+  assert.match(warnText, /remove|repair|start a fresh session|VIEWSESH_AGENT_MODEL|retry/i);
+
+  // Without VIEWSESH_AGENT_MODEL fallback, preserves REQ-HRN-103 missing-model failure AND emits the sanitized REQ-HRN-071 warning without echoing PII
+  const piiSlashModel = `/Users/fixture-user/pat${AT}example.invalid`;
+  const slashNoFallback = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.43.1',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ modelName: piiSlashModel })),
+    os: OS,
+  });
+  assert.equal(slashNoFallback.detected, true);
+  assert.equal(slashNoFallback.ok, false, `slash model without fallback must fail REQ-HRN-103: ${JSON.stringify(slashNoFallback)}`);
+  if (!slashNoFallback.detected || slashNoFallback.ok) throw new Error('unreachable');
+  assert.ok(slashNoFallback.missing.includes('model'));
+  assert.match(slashNoFallback.error, /REQ-HRN-103/);
+  assert.ok(
+    Array.isArray(slashNoFallback.warnings) && slashNoFallback.warnings.length > 0,
+    'slash modelName without fallback must still emit REQ-HRN-071 warning',
+  );
+  const piiWarn = slashNoFallback.warnings.join('\n');
+  assert.match(piiWarn, /REQ-HRN-071/);
+  assert.ok(piiWarn.includes(literalPath), `warning must name literal ${literalPath}: ${piiWarn}`);
+  assert.equal(piiWarn.includes(piiSlashModel), false, `warning must not echo raw PII/path: ${piiWarn}`);
+  assert.equal(piiWarn.includes('fixture-user'), false, `warning must not echo username: ${piiWarn}`);
+  assert.equal(piiWarn.includes(`pat${AT}example.invalid`), false, `warning must not echo email: ${piiWarn}`);
+});

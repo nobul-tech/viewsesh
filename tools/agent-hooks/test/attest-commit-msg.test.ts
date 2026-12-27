@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import { cleanGitEnv } from '../src/agy-hook.ts';
 import { type AttestIo, type ProcResult, runAttest } from '../src/attest/cli.ts';
+import { atomicWriteFile, runCommitMsg } from '../src/attest/commit-msg.ts';
 
 const CLI = fileURLToPath(new URL('../src/attest/cli.ts', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -1524,4 +1525,405 @@ test('REQ-HRN-109 environment: real git commit via pinned lefthook commit-msg in
   const unattested = gitRun(wtDir, ['commit', '-m', 'feat: unattested agent'], baseEnv);
   assert.notEqual(unattested.status, 0);
   assert.match(`${unattested.stdout}\n${unattested.stderr}`, /REQ-HRN-021/);
+});
+
+type AtomicWriteDepsForTest = {
+  writeFileSync?: (filePath: string, data: string, options: { encoding: 'utf8'; flag: 'wx' }) => void;
+  renameSync?: (oldPath: string, newPath: string) => void;
+  unlinkSync?: (filePath: string) => void;
+  platform?: NodeJS.Platform;
+  sleepMs?: (ms: number) => void;
+};
+
+type AttestIoWithAtomicDeps = AttestIo & {
+  atomicWriteDeps?: AtomicWriteDepsForTest;
+};
+
+test('REQ-HRN-109 atomicWriteFile uses flag wx, retries transient Windows rename errors within 500 ms, and unlinks temp file on exhaustion exiting 3', (t) => {
+  const dir = tempDir(t, 'viewsesh-req-hrn-109-atomic-deps-');
+  const callAtomicWrite = atomicWriteFile as (filePath: string, data: string, deps?: AtomicWriteDepsForTest) => void;
+  const errno = (code: string): NodeJS.ErrnoException => Object.assign(new Error(`simulated ${code}`), { code });
+
+  // (a) Normal call passes { encoding: 'utf8', flag: 'wx' } on a temp path in path.dirname(target), then renameSync(tmpPath, target) once, 0 sleeps, 0 unlinks
+  const targetA = path.join(dir, 'COMMIT_EDITMSG_A');
+  const writesA: Array<{ filePath: string; data: string; options: { encoding: 'utf8'; flag: 'wx' } }> = [];
+  const renamesA: Array<{ oldPath: string; newPath: string }> = [];
+  const unlinksA: string[] = [];
+  const sleepsA: number[] = [];
+  callAtomicWrite(targetA, 'feat: atomic normal\n', {
+    writeFileSync: (filePath, data, options) => writesA.push({ filePath, data, options }),
+    renameSync: (oldPath, newPath) => renamesA.push({ oldPath, newPath }),
+    unlinkSync: (filePath) => unlinksA.push(filePath),
+    platform: 'darwin',
+    sleepMs: (ms) => sleepsA.push(ms),
+  });
+  assert.equal(writesA.length, 1, 'atomicWriteFile must invoke writeFileSync once');
+  assert.equal(path.dirname(writesA[0].filePath), dir, 'temp file must live in target directory');
+  assert.notEqual(writesA[0].filePath, targetA, 'temp file path must differ from target');
+  assert.equal(writesA[0].data, 'feat: atomic normal\n');
+  assert.deepEqual(writesA[0].options, { encoding: 'utf8', flag: 'wx' });
+  assert.deepEqual(renamesA, [{ oldPath: writesA[0].filePath, newPath: targetA }]);
+  assert.deepEqual(sleepsA, []);
+  assert.deepEqual(unlinksA, []);
+
+  // (b) Simulated win32: renameSync throws EPERM, EACCES, EBUSY on attempts 1-3 then succeeds on attempt 4
+  const targetB = path.join(dir, 'COMMIT_EDITMSG_B');
+  const transientCodes = ['EPERM', 'EACCES', 'EBUSY'];
+  let writtenTmpB = '';
+  let renameCallsB = 0;
+  const sleepsB: number[] = [];
+  const unlinksB: string[] = [];
+  callAtomicWrite(targetB, 'feat: atomic win32 retry recover\n', {
+    writeFileSync: (filePath) => {
+      writtenTmpB = filePath;
+    },
+    renameSync: () => {
+      renameCallsB += 1;
+      if (renameCallsB <= transientCodes.length) throw errno(transientCodes[renameCallsB - 1]);
+    },
+    unlinkSync: (filePath) => unlinksB.push(filePath),
+    platform: 'win32',
+    sleepMs: (ms) => sleepsB.push(ms),
+  });
+  assert.ok(writtenTmpB !== '', 'win32 recovery must write temp file');
+  assert.equal(renameCallsB, 4, 'win32 must succeed on attempt 4 after 3 transient errors');
+  assert.equal(sleepsB.length, 3, 'win32 must sleep once per retry');
+  assert.ok(
+    sleepsB.every((ms) => ms > 0),
+    `every retry sleep must be positive: ${JSON.stringify(sleepsB)}`,
+  );
+  assert.ok(sleepsB.reduce((sum, ms) => sum + ms, 0) <= 500, `total retry backoff must stay <= 500 ms: ${JSON.stringify(sleepsB)}`);
+  assert.deepEqual(unlinksB, [], 'successful retry must not unlink temp file');
+
+  // (c) Simulated win32: renameSync always throws EBUSY -> 6 rename attempts (1 + 5 retries), 5 sleeps <= 500 ms, throws EBUSY, unlinks exact tmpPath
+  const targetC = path.join(dir, 'COMMIT_EDITMSG_C');
+  let writtenTmpC = '';
+  let renameCallsC = 0;
+  const sleepsC: number[] = [];
+  const unlinksC: string[] = [];
+  assert.throws(
+    () => {
+      callAtomicWrite(targetC, 'feat: atomic win32 exhaust\n', {
+        writeFileSync: (filePath) => {
+          writtenTmpC = filePath;
+        },
+        renameSync: () => {
+          renameCallsC += 1;
+          throw errno('EBUSY');
+        },
+        unlinkSync: (filePath) => unlinksC.push(filePath),
+        platform: 'win32',
+        sleepMs: (ms) => sleepsC.push(ms),
+      });
+    },
+    (err: unknown) => (err as { code?: unknown } | null)?.code === 'EBUSY',
+  );
+  assert.equal(renameCallsC, 6, 'win32 retry exhaustion must attempt rename 6 times (initial + 5 retries)');
+  assert.equal(sleepsC.length, 5, 'win32 retry exhaustion must sleep 5 times');
+  assert.ok(sleepsC.reduce((sum, ms) => sum + ms, 0) <= 500, `total exhaustion backoff must stay <= 500 ms: ${JSON.stringify(sleepsC)}`);
+  assert.ok(writtenTmpC !== '', 'writeFileSync must record temp file path');
+  assert.deepEqual(unlinksC, [writtenTmpC], 'exhaustion must unlink exact written temp file once');
+
+  // (d) Simulated darwin: renameSync throws EPERM on attempt 1 -> no retry (1 rename call, 0 sleeps), unlinks tmpPath, rethrows
+  const targetD = path.join(dir, 'COMMIT_EDITMSG_D');
+  let writtenTmpD = '';
+  let renameCallsD = 0;
+  const sleepsD: number[] = [];
+  const unlinksD: string[] = [];
+  assert.throws(
+    () => {
+      callAtomicWrite(targetD, 'feat: atomic darwin no retry\n', {
+        writeFileSync: (filePath) => {
+          writtenTmpD = filePath;
+        },
+        renameSync: () => {
+          renameCallsD += 1;
+          throw errno('EPERM');
+        },
+        unlinkSync: (filePath) => unlinksD.push(filePath),
+        platform: 'darwin',
+        sleepMs: (ms) => sleepsD.push(ms),
+      });
+    },
+    (err: unknown) => (err as { code?: unknown } | null)?.code === 'EPERM',
+  );
+  assert.equal(renameCallsD, 1, 'darwin must not retry EPERM rename errors');
+  assert.deepEqual(sleepsD, [], 'darwin must record zero sleeps');
+  assert.deepEqual(unlinksD, [writtenTmpD], 'darwin rename failure must unlink temp file once');
+
+  // (e) End-to-end via runCommitMsg with useRealFs: true and atomicWriteDeps on io
+  const e2eDir = path.join(dir, 'e2e');
+  const gitCommonDir = path.join(dir, '.git');
+  fs.mkdirSync(e2eDir, { recursive: true });
+  fs.mkdirSync(gitCommonDir, { recursive: true });
+  const e2eFile = path.join(e2eDir, 'COMMIT_EDITMSG');
+  const originalText = 'feat: keep intact on atomic retry exhaustion\n';
+  fs.writeFileSync(e2eFile, originalText, 'utf8');
+
+  const e2eWrites: string[] = [];
+  const e2eUnlinks: string[] = [];
+  const e2eSleeps: number[] = [];
+  let e2eRenames = 0;
+  const baseRun = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(dir, {
+      OPENCODE_SESSION_ID: OPENCODE_ROOT,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+    }),
+  );
+  const e2eIo: AttestIoWithAtomicDeps = {
+    ...baseRun.io,
+    useRealFs: true,
+    atomicWriteDeps: {
+      writeFileSync: (filePath, data, options) => {
+        e2eWrites.push(filePath);
+        fs.writeFileSync(filePath, data, options);
+      },
+      renameSync: () => {
+        e2eRenames += 1;
+        throw errno('EBUSY');
+      },
+      unlinkSync: (filePath) => {
+        e2eUnlinks.push(filePath);
+        fs.unlinkSync(filePath);
+      },
+      platform: 'win32',
+      sleepMs: (ms) => e2eSleeps.push(ms),
+    },
+  };
+  const exitCode = runCommitMsg([e2eFile], e2eIo);
+  assert.equal(exitCode, 3, `expected exit 3 on atomic rename retry exhaustion: stderr=${baseRun.err.join('\n')}`);
+  assert.match(baseRun.err.join('\n'), /cannot write commit message file.*D40ff-008/);
+  assert.equal(e2eRenames, 6, 'end-to-end win32 rename exhaustion must attempt 6 renames');
+  assert.equal(e2eSleeps.length, 5, 'end-to-end win32 rename exhaustion must sleep 5 times');
+  assert.ok(e2eSleeps.reduce((sum, ms) => sum + ms, 0) <= 500);
+  assert.equal(e2eWrites.length, 1, 'end-to-end must create one temp file');
+  assert.deepEqual(e2eUnlinks, [e2eWrites[0]], 'end-to-end must unlink the created temp file');
+  assert.deepEqual(fs.readdirSync(e2eDir), ['COMMIT_EDITMSG'], 'no orphan temp file may remain on disk');
+  assert.equal(fs.readFileSync(e2eFile, 'utf8'), originalText, 'real target file on disk must stay untouched');
+});
+
+test('REQ-HRN-109 reports REQ-HRN-071 warnings and D40ff-008 actionable diagnostics across Branches 1 to 4 validators', (t) => {
+  const dir = tempDir(t, 'viewsesh-req-hrn-109-diagnostics-');
+  const gitCommonDir = path.join(dir, '.git');
+  writeSessionFile(gitCommonDir, ROOT_SESSION, { modelName: 'synthetic-model-medium' });
+  const orig = 'feat: validator diagnostics check\n';
+  const privacyEmail = `pat${AT}example.invalid`;
+  const over129 = 'a'.repeat(129);
+  const codexThreadId = '019d96f9-a8b1-7f43-8a11-000000000099';
+  let seq = 0;
+  const runCase = (envExtra: Record<string, string>, content = orig) => {
+    seq += 1;
+    const f = path.join(dir, `case-${seq}.txt`);
+    fs.writeFileSync(f, content, 'utf8');
+    const r = makeFakeGitIo(dir, gitCommonDir, isolatedEnv(dir, envExtra));
+    const status = runAttest(['commit-msg', f], r.io);
+    return { status, out: r.out.join('\n'), err: r.err.join('\n'), text: fs.readFileSync(f, 'utf8') };
+  };
+
+  // (a) Step 7d Branch 1 (ANTIGRAVITY_AGENT=1, ANTIGRAVITY_LS_VERSION=hub-2.43.1, valid session file) + conflicting VIEWSESH_AGENT_HARNESS=opencode/2.0.0
+  const b1Conflict = runCase({
+    ANTIGRAVITY_AGENT: '1',
+    ANTIGRAVITY_LS_VERSION: 'hub-2.43.1',
+    ANTIGRAVITY_CONVERSATION_ID: ROOT_SESSION,
+    VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+  });
+  assert.equal(b1Conflict.status, 0, b1Conflict.err);
+  assert.match(b1Conflict.err, /REQ-HRN-071/);
+  assert.match(b1Conflict.err, /VIEWSESH_AGENT_HARNESS/);
+  assert.match(b1Conflict.err, /ANTIGRAVITY_AGENT/);
+  assert.match(b1Conflict.err, /unset VIEWSESH_AGENT_HARNESS/);
+  assert.match(b1Conflict.err, /Remove-Item Env:VIEWSESH_AGENT_HARNESS/);
+  assert.equal(b1Conflict.err.includes('opencode/2.0.0'), false, `Step 7d warning must not echo raw opencode/2.0.0: ${b1Conflict.err}`);
+  assert.match(b1Conflict.text, /harness=antigravity-app\/2\.43\.1/);
+
+  // (b) Step 7d Branch 2 (CODEX_THREAD_ID, valid VIEWSESH_AGENT_MODEL) + conflicting VIEWSESH_AGENT_HARNESS=opencode/2.0.0
+  // codex.ts rejects non-codex VIEWSESH_AGENT_HARNESS (requiring codex/<version>), so Step 7d emits REQ-HRN-071 warning and Branch 2 exits 1 untouched.
+  const b2Conflict = runCase({
+    CODEX_THREAD_ID: codexThreadId,
+    VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+    VIEWSESH_AGENT_MODEL: 'synthetic-codex-model',
+  });
+  assert.equal(b2Conflict.status, 1, `codex.ts requires codex/<version> harness: ${b2Conflict.err}`);
+  assert.equal(b2Conflict.text, orig);
+  assert.match(b2Conflict.err, /REQ-HRN-071/);
+  assert.match(b2Conflict.err, /VIEWSESH_AGENT_HARNESS/);
+  assert.match(b2Conflict.err, /CODEX_THREAD_ID/);
+  assert.match(b2Conflict.err, /unset VIEWSESH_AGENT_HARNESS/);
+  assert.match(b2Conflict.err, /Remove-Item Env:VIEWSESH_AGENT_HARNESS/);
+  assert.match(b2Conflict.err, /REQ-HRN-109/);
+  assert.match(b2Conflict.err, /D40ff-008/);
+  assert.equal(b2Conflict.err.includes('opencode/2.0.0'), false, `Branch 2 conflict diagnostics must not echo raw opencode/2.0.0: ${b2Conflict.err}`);
+
+  // (c) Step 7d Branch 1 (ANTIGRAVITY_AGENT=1, NO ANTIGRAVITY_LS_VERSION, valid session file) + conflicting VIEWSESH_AGENT_HARNESS=opencode/2.0.0
+  const b1NoLsConflict = runCase({
+    ANTIGRAVITY_AGENT: '1',
+    ANTIGRAVITY_CONVERSATION_ID: ROOT_SESSION,
+    VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+  });
+  assert.equal(b1NoLsConflict.status, 1, `Branch 1 without LS version must reject non-Antigravity harness: ${b1NoLsConflict.err}`);
+  assert.equal(b1NoLsConflict.text, orig, 'file must stay untouched when Branch 1 rejects non-Antigravity harness');
+  assert.equal(b1NoLsConflict.text.includes('harness=opencode/2.0.0'), false);
+  assert.match(b1NoLsConflict.err, /REQ-HRN-071/);
+  assert.match(b1NoLsConflict.err, /VIEWSESH_AGENT_HARNESS/);
+  assert.match(b1NoLsConflict.err, /D40ff-008/);
+
+  // (d) Branch 4 formatGenericTrailers validators
+  const b4Base = {
+    CLAUDECODE: '1',
+    VIEWSESH_AGENT_HARNESS: 'claude-code/2.1.339',
+    VIEWSESH_AGENT_MODEL: 'synthetic-claude-model',
+    VIEWSESH_AGENT_SESSION: CLAUDE_SESSION,
+  };
+
+  for (const [varName, extra] of [
+    ['VIEWSESH_AGENT_EFFORT', { VIEWSESH_AGENT_EFFORT: 'bad space' }],
+    ['VIEWSESH_AGENT_MODE', { VIEWSESH_AGENT_MODE: 'bad space' }],
+    ['VIEWSESH_AGENT_AGENT', { VIEWSESH_AGENT_ROLE: 'subagent', VIEWSESH_AGENT_AGENT: 'bad space' }],
+  ] as const) {
+    const r = runCase({ ...b4Base, ...extra });
+    assert.equal(r.status, 1, `Branch 4 invalid ${varName} must exit 1`);
+    assert.equal(r.text, orig);
+    assert.match(r.err, /REQ-HRN-108/, `${varName}: ${r.err}`);
+    assert.ok(r.err.includes(varName), `${varName} must be named: ${r.err}`);
+    assert.match(r.err, new RegExp(`Fix or clear ${varName} and retry \\(D40ff-008\\)`), `${varName}: ${r.err}`);
+  }
+
+  for (const [varName, val] of [
+    ['VIEWSESH_AGENT_ROLE', 'admin'],
+    ['VIEWSESH_AGENT_ENV', 'prod'],
+  ] as const) {
+    const r = runCase({ ...b4Base, [varName]: val });
+    assert.equal(r.status, 1, `Branch 4 invalid ${varName} must exit 1`);
+    assert.equal(r.text, orig);
+    assert.match(r.err, /REQ-HRN-109/, `${varName}: ${r.err}`);
+    assert.ok(r.err.includes(varName), `${varName}: ${r.err}`);
+    assert.match(r.err, /D40ff-008/, `${varName}: ${r.err}`);
+  }
+
+  for (const varName of ['VIEWSESH_AGENT_HARNESS', 'VIEWSESH_AGENT_MODEL', 'VIEWSESH_AGENT_EFFORT', 'VIEWSESH_AGENT_MODE', 'VIEWSESH_AGENT_AGENT'] as const) {
+    const roleExtra: Record<string, string> = varName === 'VIEWSESH_AGENT_AGENT' ? { VIEWSESH_AGENT_ROLE: 'subagent' } : {};
+    const pii = runCase({ ...b4Base, ...roleExtra, [varName]: privacyEmail });
+    assert.equal(pii.status, 1, `Branch 4 privacy ${varName} must exit 1`);
+    assert.equal(pii.text, orig);
+    assert.match(pii.err, /REQ-HRN-108/, `${varName} privacy: ${pii.err}`);
+    assert.ok(pii.err.includes(varName), `${varName} privacy: ${pii.err}`);
+    assert.match(pii.err, /D40ff-008/, `${varName} privacy: ${pii.err}`);
+    assert.match(pii.err, /\[redacted per REQ-HRN-024\]/, `${varName} privacy: ${pii.err}`);
+    assert.equal(pii.err.includes(privacyEmail), false, `${varName} privacy must not echo email: ${pii.err}`);
+
+    const overflow = runCase({ ...b4Base, ...roleExtra, [varName]: over129 });
+    assert.equal(overflow.status, 1, `Branch 4 >128 ${varName} must exit 1`);
+    assert.equal(overflow.text, orig);
+    assert.match(overflow.err, /REQ-HRN-108/, `${varName} overflow: ${overflow.err}`);
+    assert.ok(overflow.err.includes(varName), `${varName} overflow: ${overflow.err}`);
+    assert.match(overflow.err, /D40ff-008/, `${varName} overflow: ${overflow.err}`);
+  }
+
+  const b4BadHarness = runCase({ ...b4Base, VIEWSESH_AGENT_HARNESS: 'unknown-tool/1.0' });
+  assert.equal(b4BadHarness.status, 1);
+  assert.equal(b4BadHarness.text, orig);
+  assert.match(b4BadHarness.err, /REQ-HRN-108/);
+  assert.match(b4BadHarness.err, /D40ff-008/);
+
+  for (const badModel of ['auto', 'openai/gpt-5', '-bad'] as const) {
+    const r = runCase({ ...b4Base, VIEWSESH_AGENT_MODEL: badModel });
+    assert.equal(r.status, 1, `Branch 4 bad model ${badModel} must exit 1`);
+    assert.equal(r.text, orig);
+    assert.match(r.err, /REQ-HRN-108/, `${badModel}: ${r.err}`);
+    assert.match(r.err, /D40ff-008/, `${badModel}: ${r.err}`);
+  }
+
+  // (e) Branch 2 (codex): VIEWSESH_AGENT_AGENT set when role !== subagent
+  const b2StrayAgent = runCase({
+    CODEX_THREAD_ID: codexThreadId,
+    VIEWSESH_AGENT_HARNESS: 'codex/0.119.0',
+    VIEWSESH_AGENT_MODEL: 'synthetic-codex-model',
+    VIEWSESH_AGENT_AGENT: 'stray-codex-agent',
+  });
+  assert.equal(b2StrayAgent.status, 1);
+  assert.equal(b2StrayAgent.text, orig);
+  assert.match(b2StrayAgent.err, /REQ-HRN-109/);
+  assert.match(b2StrayAgent.err, /VIEWSESH_AGENT_AGENT/);
+  assert.match(b2StrayAgent.err, /D40ff-008/);
+
+  // (f) Branch 3 (opencode) validators
+  const b3Base = {
+    OPENCODE_SESSION_ID: OPENCODE_ROOT,
+    VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+    VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+  };
+
+  for (const [varName, val] of [
+    ['VIEWSESH_AGENT_ROLE', 'owner'],
+    ['VIEWSESH_AGENT_ENV', 'staging'],
+  ] as const) {
+    const r = runCase({ ...b3Base, [varName]: val });
+    assert.equal(r.status, 1, `Branch 3 invalid ${varName} must exit 1`);
+    assert.equal(r.text, orig);
+    assert.match(r.err, /REQ-HRN-109/, `${varName}: ${r.err}`);
+    assert.ok(r.err.includes(varName), `${varName}: ${r.err}`);
+    assert.match(r.err, /D40ff-008/, `${varName}: ${r.err}`);
+  }
+
+  for (const varName of ['VIEWSESH_AGENT_HARNESS', 'VIEWSESH_AGENT_MODEL', 'VIEWSESH_AGENT_EFFORT', 'VIEWSESH_AGENT_MODE', 'VIEWSESH_AGENT_AGENT'] as const) {
+    const roleExtra: Record<string, string> = varName === 'VIEWSESH_AGENT_AGENT' ? { VIEWSESH_AGENT_ROLE: 'subagent' } : {};
+    const pii = runCase({ ...b3Base, ...roleExtra, [varName]: privacyEmail });
+    assert.equal(pii.status, 1, `Branch 3 privacy ${varName} must exit 1`);
+    assert.equal(pii.text, orig);
+    assert.match(pii.err, /REQ-HRN-108.*REQ-HRN-024/, `${varName} privacy: ${pii.err}`);
+    assert.match(pii.err, /\[redacted per REQ-HRN-024\]/, `${varName} privacy: ${pii.err}`);
+    assert.equal(pii.err.includes(privacyEmail), false, `${varName} privacy must not echo email: ${pii.err}`);
+    assert.match(pii.err, /D40ff-008/, `${varName} privacy: ${pii.err}`);
+  }
+
+  for (const varName of ['VIEWSESH_AGENT_EFFORT', 'VIEWSESH_AGENT_MODE', 'VIEWSESH_AGENT_AGENT'] as const) {
+    const roleExtra: Record<string, string> = varName === 'VIEWSESH_AGENT_AGENT' ? { VIEWSESH_AGENT_ROLE: 'subagent' } : {};
+    for (const badVal of [over129, 'bad space'] as const) {
+      const r = runCase({ ...b3Base, ...roleExtra, [varName]: badVal });
+      assert.equal(r.status, 1, `Branch 3 bad ${varName} (${badVal.length} chars) must exit 1`);
+      assert.equal(r.text, orig);
+      assert.match(r.err, /REQ-HRN-108/, `${varName}: ${r.err}`);
+      assert.ok(r.err.includes(varName), `${varName}: ${r.err}`);
+      assert.match(r.err, /Fix or clear/, `${varName}: ${r.err}`);
+      assert.match(r.err, /D40ff-008/, `${varName}: ${r.err}`);
+    }
+  }
+
+  const collisionSession = 'ses_OpencodeCollision0001';
+  const b3Collision = runCase({
+    OPENCODE_SESSION_ID: collisionSession,
+    VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+    VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+    VIEWSESH_AGENT_ROLE: 'subagent',
+    VIEWSESH_AGENT_AGENT: collisionSession.toUpperCase(),
+  });
+  assert.equal(b3Collision.status, 1, 'Branch 3 subagent agent == Agent-Session collision must exit 1');
+  assert.equal(b3Collision.text, orig);
+  assert.match(b3Collision.err, /REQ-HRN-108/);
+  assert.equal(
+    b3Collision.err.toLowerCase().includes(collisionSession.toLowerCase()),
+    false,
+    `Branch 3 collision diagnostic must not echo raw session ID: ${b3Collision.err}`,
+  );
+
+  // (g) Step 4 pre-existing Agent-Attestation paired with empty Agent-Session:
+  for (const emptyLine of ['Agent-Session: ', 'Agent-Session:    '] as const) {
+    const msg = [
+      'feat: empty pre-existing session trailer',
+      '',
+      'Assisted-by: opencode:synthetic-model',
+      emptyLine,
+      'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session',
+      '',
+    ].join('\n');
+    const r = runCase({}, msg);
+    assert.equal(r.status, 1, `Step 4 must reject empty ${JSON.stringify(emptyLine)}`);
+    assert.equal(r.text, msg);
+    assert.match(r.err, /REQ-HRN-018|REQ-HRN-109/, r.err);
+    assert.match(r.err, /Agent-Session/, r.err);
+    assert.match(r.err, /D40ff-008/, r.err);
+  }
 });
