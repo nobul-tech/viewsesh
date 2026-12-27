@@ -4,6 +4,76 @@ This log records what each session finished, what comes next and what
 blocks progress. [docs/AGENTS.md](AGENTS.md) defines the entry format,
 order and timing.
 
+## 2026-12-25 to 2026-12-26: session 0de76712 (Antigravity, 8efc)
+
+Recorded four governance decisions (`D8efc-001` through `D8efc-004`) expanding
+`docs/decisions.md` with `rationale` and all-or-nothing `superseded_by`
+columns, unifying durable review storage under `docs/engineering/reviews/`,
+resequencing `#424` and `#425` ahead of `#426`, and onboarding OpenCode V2
+(`opencode`) as the fifth v0.0 development harness with reserved `RFC-0039` and
+`RFC-0007` v1.10 (`REQ-HRN-108`, `REQ-HRN-109`) attestation bootstrap.
+
+- **Done:**
+  - Governance sync and OpenCode v0.0 attestation bootstrap
+    (`M8efc-001-governance-and-opencode-bootstrap`, `Part of #431`, squash SHA
+    once merged) added `rationale` and all-or-nothing `superseded_by` columns
+    to [decisions.md](decisions.md) (v1.73, marking `D8326-018` through `020`,
+    `025` and `026` superseded), logged `D8efc-001` through `D8efc-004`,
+    synced [design-principles.md](design-principles.md) (v1.66, 417/417 `P20`
+    parity), updated [docs/AGENTS.md](AGENTS.md) and
+    [357-rfc-consolidation.md](plans/357-rfc-consolidation.md) (v1.13), and
+    reserved `RFC-0039` (`0039-harness-opencode.md`, `REQ-HOC-001` and up) in
+    [rfcs/README.md](../rfcs/README.md).
+  - Amended Accepted [RFC-0007](../rfcs/0007-agent-attestation.md) (v1.10,
+    converged across four `rfc-reviewer` rounds to `VERDICT: pass`) with
+    `REQ-HRN-108` (superseding `REQ-HRN-107`, closed nine-harness allow-list
+    adding `opencode`, pre-trim raw control/bidi/C1/`U+061C` and `REQ-HRN-024`
+    privacy validation, bare `model` grammar, length bounds and `agent=` scope)
+    and `REQ-HRN-109` (superseding `REQ-HRN-106`, seven-step `commit-msg`
+    pipeline, `opencode.ts` `OPENCODE_SESSION_ID` adapter, dual-actor
+    `LEFTHOOK_EXCLUDE=attest` recovery, descriptor-guarded bounded reads and
+    `checkLefthook` `name: attest` enforcement).
+  - Implemented `REQ-HRN-108` and `REQ-HRN-109` test-first across
+    `tools/agent-hooks/src/attest/` (`trailers.ts`, `opencode.ts`,
+    `bounded-read.ts`, `agy.ts`, `commit-msg.ts`, `cli.ts`) and
+    `tools/repo-check/src/lefthook.ts`, and updated
+    [features.json](features.json) (`F-HRN-007` kept `failing` per `P8`, plus
+    `F-HRN-011`, `F-GOV-002` and `F-HRN-179` notes); post-merge updates align
+    `#424`, `#425`, `#426` and `#431` and cross-reference `#334`, `#342` and
+    `#354`.
+- **Next:**
+  - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (next priority;
+    blocks `#426` and `#357`; co-designed with `#425`) audits quarantined
+    `#357` outputs, designs the unified five-entity lifecycle (Decisions,
+    Principles, Requirements, Features, Pull Requests) building on `D8efc-001`
+    and ships `npm run check:refs`.
+  - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (co-designed
+    with `#424` ahead of `#426`) audits Proposed `RFC-0035` and standardizes
+    GitHub issue templates, linting, `issue-writer`, `issue-preflight` hook
+    and evaluations across all five v0.0 harnesses including OpenCode
+    (`D8efc-003`, `D8efc-004`).
+  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (blocked by
+    `#424`; blocks full `RFC-0039` in `#431`) lands unified review storage
+    under `docs/engineering/reviews/` (`rfcs/`, `compliance/`, `code/`,
+    `docs/`), parent templates (`RRR-TEMPLATE.md`), all-agent write access
+    across five harnesses, calling-session commit ownership and
+    `npm run check:reviews` (`D8efc-002`).
+  - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (bootstrap PR
+    pending merge; full `RFC-0039` blocked by `#426`) drafts and reviews
+    `rfcs/0039-harness-opencode.md` (`REQ-HOC-001` and up) right after `#426`
+    lands, followed by independent acceptance review across the 22 Proposed
+    RFCs (`D8efc-003`, `D8efc-004`).
+- **Blocked:**
+  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) awaits `#424`'s
+    five-entity lifecycle redesign (`D8efc-003`).
+  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) stays
+    quarantined and blocked by `#424` (`D8326-023`, `D8efc-003`).
+  - [#431](https://github.com/nobul-tech/viewsesh/issues/431) full `RFC-0039`
+    drafting awaits `#426` (`D8efc-004`).
+  - [#319](https://github.com/nobul-tech/viewsesh/issues/319) and
+    [#343](https://github.com/nobul-tech/viewsesh/issues/343) await explicit
+    commander authorization.
+
 ## 2026-12-21 to 2026-12-25: session efcf58c7 (Antigravity, 8326)
 
 Phases 4 to 11 consolidated repository services, product architecture and
@@ -268,16 +338,16 @@ dependency merges through `e4058081` and session-close governance housekeeping.
     `3.14.28` via `/merge` (`D7141-094`); Dependabot PR
     [#394](https://github.com/nobul-tech/viewsesh/pull/394) stays open while
     five CI checks fail.
-  - Session-close housekeeping (`M8326-040-session-close-housekeeping`, squash
-    SHA once merged) logs `D8326-019` through `D8326-026` in
-    [decisions.md](decisions.md) (v1.72) and
-    [design-principles.md](design-principles.md) (v1.65), codifies `D8326-024`
+  - [#428](https://github.com/nobul-tech/viewsesh/pull/428) (`40b1331b`,
+    mission `M8326-040-session-close-housekeeping`) logged `D8326-019` through
+    `D8326-026` in [decisions.md](decisions.md) (v1.72) and
+    [design-principles.md](design-principles.md) (v1.65), codified `D8326-024`
     as `HR-10` in [AGENTS.md](../AGENTS.md) and `agents/hard-rules.json`,
-    updates `F-GOV-002` and `F-HRN-179` notes in
-    [features.json](features.json) and adds the post-consolidation roadmap and
+    updated `F-GOV-002` and `F-HRN-179` notes in
+    [features.json](features.json) and added the post-consolidation roadmap and
     quarantine notice to
     [357-rfc-consolidation.md](plans/357-rfc-consolidation.md) (v1.12). It also
-    reflects filing and cross-linking `#424` through `#427` and
+    reflected filing and cross-linking `#424` through `#427` and
     `nobul-tech/aitools#268`, retiring 16 completed session `8326` worktrees
     plus one detached worktree, and embedding the session handoff in the PR
     body.
@@ -503,18 +573,8 @@ recovered three distinct attestations in session
 | `65ce-24-10-2-implementer` | `8f92c7d6` |
 | `65ce-24-10-render-followups` | `1a2e1700`, `eba32bb1`, `8cf6faf8`, `1c390c89`, `ab21bb05`, `ebd39f4e` |
 
-## 2026-12-19: session 01a28baf (Codex, 0471)
-
-- **Done:**
-  - [#360](https://github.com/nobul-tech/viewsesh/pull/360)
-    (`21dbd5fc`) added the [RFC reader](../rfcs/0036-rfc-reader.md)
-    and tests for compact headers, unchanged bodies and options to retrieve
-    the original header or full file.
-- **Next:** None.
-- **Blocked:** None.
-
 ## Archive
 
 | Period | File | Entries | Date range | Sessions |
 | --- | --- | --- | --- | --- |
-| 2026-12 | [2026-12.md](progress-history/2026-12.md) | 10 | 2026-12-08 to 2026-12-18 | `01a286f1`, `01a2767a`, `00401494`, `27fe3bd6`, `893905db`, `64a39e81` |
+| 2026-12 | [2026-12.md](progress-history/2026-12.md) | 11 | 2026-12-08 to 2026-12-19 | `01a28baf`, `01a286f1`, `01a2767a`, `00401494`, `27fe3bd6`, `893905db`, `64a39e81` |

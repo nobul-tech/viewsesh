@@ -2,10 +2,9 @@
 
 Use this index to find a specification and reserve requirement IDs. Follow
 [the RFC process](0000-rfc-process.md) and [template](TEMPLATE.md).
-[Replacement records](../docs/engineering/357-replacements.csv) describe
-changes to obligations.
-[Source selectors](../docs/engineering/357-endpoints.csv) locate both
-ends of each relationship.
+[Replacement records](../docs/engineering/357-replacements.csv) and
+[source selectors](../docs/engineering/357-endpoints.csv) are quarantined
+pending independent #424 audit (D8326-023); verify primary sources first.
 
 Run `npm run --silent rfc -- 8` to read RFC-0008 with a short header
 and the full text from Summary onward. Append `--header` for only the
@@ -74,10 +73,12 @@ acceptance and proof separately from reservation.
 Phase 8 uses `NNNN-hook-<name>.md` for the twelve contracts under
 [Df9cf-040](../docs/engineering/357-baseline.md#hook-allocations).
 RFC-0017 owns the shared hook lifecycle and template. Under D2432-008
-the architecture, 0024 and 0025 target v0.0 on all four harnesses.
-Other migrations target v0.1, preserving v0.0 commitments
+and D8efc-004, the architecture, 0024 and 0025 target v0.0 on all five
+harnesses. Other migrations target v0.1, preserving v0.0 commitments
 including #177, #202 and #314. The deferred post-delivery validator has
 no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
+RFC-0039 (`0039-harness-opencode.md`, `REQ-HOC-001` and up) is reserved
+for OpenCode v0.0 development harness support (D8efc-004, #431).
 
 | Range | RFC |
 | ----- | --- |
@@ -145,6 +146,7 @@ no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 | `REQ-RDR-001` and up | 0036 (local RFC reader) |
 | `REQ-MCP-001` to `049` | 0037 (read-only stdio MCP server, Phase 6, #368, D7141-118, v0.2) |
 | `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, `001`–`036` defined, `037`–`049` open, D8326-012, v0.0 and v0.1) |
+| `REQ-HOC-001` and up | 0039 (OpenCode development harness, `0039-harness-opencode.md`, queued under D8efc-004, #431, v0.0) |
 
 ## Reservation history
 
@@ -235,8 +237,8 @@ merged provision before recording it. Compare the reviewed text at
 | --- | --- | --- |
 | 1 · 65ce-13 | Cursor agent CLI 2.0.15 used Claude Code hooks with `cursor_hook_entries` off in SHA-1 repositories. It loaded no project hooks in SHA-256 repositories (0019 lines 389–399). HRN-025 handles the editor signal. | Verify each hook fires once per event, by build, Git format and shim (#219). |
 | 2 · 65ce-13 | Cursor startup output did not reach the tested model (0019 lines 400 and 532). HRN-057 requires links to the files. | Verify actual receipt, recovery and action under D2432-004/005/007 (#334). |
-| 3 · 65ce-13, RFI 65ce-13-7-1 | HRN-202 and 207 still apply. HRN-157/161/171 propose reporting only the declared unsupported deny form as information. | Correct HCU-010’s inverted allow case. Prove denial and benign access under every reader before closing #270. |
+| 3 · 65ce-13 (#275 item 3) | HRN-202 and 207 still apply. HRN-157/161/171 propose reporting only the declared unsupported deny form as information. | Correct HCU-010’s inverted allow case. Prove denial and benign access under every reader before closing #270. |
 | 4 · session commander 65ce | The proposal replaced `--trust` with `GROK_FOLDER_TRUST=0` and the `ccprobe` naming convention with an empty `HOME` and resolved `GROK_HOME` (0019 lines 492–507). #180 detects Antigravity quota errors. | Check independent repositories, unchanged user state and effective isolation (#267, #274). Reconcile HRN-160 and HAG-004 on issue titles and verify rescheduling (#271). |
 | 5 · session commander 65ce | The later ruling kept `auto` in `tools/harness-eval/models.json` (0014 lines 1579–1582). #269 tracks the deferred `composer-2.5` and cost-reporting changes. | Check the actual model and unavailable costs separately before changing the registration and tests. |
 | 6 · 65ce-13 interpretation of D65ce-008 | #326 added the failing-feature alternative to Proposed HEN-008 and 010. It accounts for a gap. | Reconcile HEN-009 and the release check. Retain 0023 and verify coverage before v0.1 (#273). |
-| 7 · session commander 65ce, coordination item 34 | HRN-080 supersedes HRN-282. T16 already cites 080. HRN-170 competes. Suggested 172 would remove the legacy file while retaining DLV-022’s PR tool exception. | Resolve #308 and #309 against the current settings and checker. Preserve D2882-026 protections and verify each surface. |
+| 7 · session commander 65ce (#275 item 7) | HRN-080 supersedes HRN-282. T16 already cites 080. HRN-170 competes. Suggested 172 would remove the legacy file while retaining DLV-022’s PR tool exception. | Resolve #308 and #309 against the current settings and checker. Preserve D2882-026 protections and verify each surface. |

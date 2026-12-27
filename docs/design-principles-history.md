@@ -13,6 +13,11 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.65 (2026-12-25, M8326-040) adds D8326-019 to 026 (P8/P11/P12/P14/P16/P17/
+P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,
+`#357` quarantine, permanent IDs, issue governance). See
+[version history](design-principles-history.md) through v1.64.
+
 v1.64 (2026-12-22, M8326-039) adds D8326-018 (P18 `#161` v0.0 `commit-msg` hook,
 canonical 8-harness/subagent checks, PR body `## Requirements`/`## Tests`/
 `## AI assistance` cross-checks). See

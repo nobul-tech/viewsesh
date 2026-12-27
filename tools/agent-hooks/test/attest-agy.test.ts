@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { cleanGitEnv } from '../src/agy-hook.ts';
 import { formatAgyTrailers, isAntigravityEnv, readAgyFields, sessionFilePath } from '../src/attest/agy.ts';
@@ -558,4 +559,405 @@ test('REQ-HRN-103 adapter tests run under a git hook environment write nothing i
   assert.match(r.stdout, /^ok \d+ - REQ-HRN-103 readSessionFile accepts both/m, 'the session-context handoff test ran in the child');
   const changed = treeChanges(before, snapshotTree(gitDir));
   assert.deepEqual(changed, [], `attest-agy tests wrote into the hook repository common git directory: ${changed.join(', ')}`);
+});
+
+// ---- REQ-HRN-109 (RFC-0007 v1.10, #161, #431): formatAgyTrailers / agy-trailers hardening & descriptor-guarded <id>.json reads ----
+
+const AGY_CLI = fileURLToPath(new URL('../src/attest/cli.ts', import.meta.url));
+
+function agyIsolatedEnv(homeDir: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const env = cleanGitEnv();
+  for (const key of Object.keys(env)) {
+    if (
+      key.startsWith('ANTIGRAVITY_') ||
+      key.startsWith('CURSOR_') ||
+      key.startsWith('VIEWSESH_AGENT_') ||
+      key === 'CODEX_THREAD_ID' ||
+      key === 'CLAUDECODE' ||
+      key === 'OPENCODE_SESSION_ID' ||
+      key === 'CI'
+    ) {
+      delete env[key];
+    }
+  }
+  env.HOME = homeDir;
+  env.USERPROFILE = homeDir;
+  env.GIT_CONFIG_NOSYSTEM = '1';
+  Object.assign(env, extra);
+  return env;
+}
+
+function exactByteSessionJson(modelName: string, targetBytes: number): string {
+  const prefix = `{"modelName":${JSON.stringify(modelName)},"pad":"`;
+  const suffix = '"}';
+  const padLen = targetBytes - Buffer.byteLength(prefix + suffix, 'utf8');
+  assert.ok(padLen >= 0);
+  const content = `${prefix}${'x'.repeat(padLen)}${suffix}`;
+  assert.equal(Buffer.byteLength(content, 'utf8'), targetBytes);
+  return content;
+}
+
+test('REQ-HRN-109 formatAgyTrailers and agy-trailers reject VIEWSESH_AGENT_AGENT on role !== subagent, model=auto, > 128-char fields and subagent collisions, while permitting colon in model', (t) => {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-109-rules-'));
+  const homeDir = path.join(top, 'home');
+  const repoDir = path.join(top, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repoDir, { recursive: true });
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const baseIso = agyIsolatedEnv(homeDir);
+  assert.equal(spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: repoDir, env: baseIso, encoding: 'utf8' }).status, 0);
+  const attestDir = path.join(repoDir, '.git', 'agent-attestation');
+  fs.mkdirSync(attestDir, { recursive: true });
+  fs.writeFileSync(path.join(attestDir, `${ROOT_UUID}.json`), JSON.stringify({ modelName: 'synthetic-model:v1' }), 'utf8');
+
+  // 1. Colon `:` in model is permitted in both session file and VIEWSESH_AGENT_MODEL
+  const colonFromFile = formatAgyTrailers({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID },
+    gitCommonDir: path.join(repoDir, '.git'),
+    os: OS,
+  });
+  assert.equal(colonFromFile.detected && colonFromFile.ok, true, JSON.stringify(colonFromFile));
+  if (!colonFromFile.detected || !colonFromFile.ok) throw new Error('unreachable');
+  assert.equal(colonFromFile.fields.model, 'synthetic-model:v1');
+  assert.equal(colonFromFile.trailers[0], 'Assisted-by: antigravity-app:synthetic-model:v1');
+
+  const colonFromSelf = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'cli-1.9.0',
+      ANTIGRAVITY_CONVERSATION_ID: SUB_UUID,
+      VIEWSESH_AGENT_MODEL: 'synthetic-model:2026-12',
+    },
+    gitCommonDir: path.join(repoDir, '.git'),
+    os: OS,
+  });
+  assert.equal(colonFromSelf.detected && colonFromSelf.ok, true, JSON.stringify(colonFromSelf));
+
+  // 2. VIEWSESH_AGENT_AGENT when role !== subagent rejected with REQ-HRN-109 (direct & agy-trailers exit 2)
+  const strayAgentEnv = {
+    ANTIGRAVITY_AGENT: '1',
+    ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+    ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+    VIEWSESH_AGENT_AGENT: 'stray-subagent',
+  };
+  const strayDirect = formatAgyTrailers({ env: strayAgentEnv, gitCommonDir: path.join(repoDir, '.git'), os: OS });
+  assert.equal(strayDirect.detected && !strayDirect.ok, true, JSON.stringify(strayDirect));
+  if (!strayDirect.detected || strayDirect.ok) throw new Error('unreachable');
+  assert.match(strayDirect.error, /REQ-HRN-109/);
+  assert.match(strayDirect.error, /VIEWSESH_AGENT_ROLE=subagent/);
+
+  const strayCli = spawnSync(process.execPath, [AGY_CLI, 'agy-trailers'], { cwd: repoDir, env: agyIsolatedEnv(homeDir, strayAgentEnv), encoding: 'utf8' });
+  assert.equal(strayCli.status, 2, `agy-trailers must exit 2: stdout=${strayCli.stdout} stderr=${strayCli.stderr}`);
+  assert.match(strayCli.stderr, /REQ-HRN-109/);
+
+  // 3. VIEWSESH_AGENT_MODEL=auto (case-insensitive) and > 128-char model rejected under REQ-HRN-108
+  for (const badModel of ['auto', 'AUTO', 'm'.repeat(129)]) {
+    const res = formatAgyTrailers({
+      env: {
+        ANTIGRAVITY_AGENT: '1',
+        ANTIGRAVITY_LS_VERSION: 'cli-1.9.0',
+        ANTIGRAVITY_CONVERSATION_ID: SUB_UUID,
+        VIEWSESH_AGENT_MODEL: badModel,
+      },
+      gitCommonDir: path.join(repoDir, '.git'),
+      os: OS,
+    });
+    assert.equal(res.detected && !res.ok, true, `VIEWSESH_AGENT_MODEL=${badModel} must fail: ${JSON.stringify(res)}`);
+    if (!res.detected || res.ok) throw new Error('unreachable');
+    assert.match(res.error, /REQ-HRN-108/, `${badModel}: ${res.error}`);
+  }
+
+  // 4. Subagent collision (role=subagent, agent === Agent-Session) rejected under REQ-HRN-108
+  const collisionEnv = {
+    ANTIGRAVITY_AGENT: '1',
+    ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+    ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+    VIEWSESH_AGENT_ROLE: 'subagent',
+    VIEWSESH_AGENT_AGENT: ROOT_UUID.toUpperCase(),
+  };
+  const collisionDirect = formatAgyTrailers({ env: collisionEnv, gitCommonDir: path.join(repoDir, '.git'), os: OS });
+  assert.equal(collisionDirect.detected && !collisionDirect.ok, true, JSON.stringify(collisionDirect));
+  if (!collisionDirect.detected || collisionDirect.ok) throw new Error('unreachable');
+  assert.match(collisionDirect.error, /REQ-HRN-108/);
+
+  const collisionCli = spawnSync(process.execPath, [AGY_CLI, 'agy-trailers'], {
+    cwd: repoDir,
+    env: agyIsolatedEnv(homeDir, collisionEnv),
+    encoding: 'utf8',
+  });
+  assert.equal(collisionCli.status, 2, `agy-trailers must exit 2 on subagent collision: ${collisionCli.stderr}`);
+  assert.match(collisionCli.stderr, /REQ-HRN-108/);
+});
+
+test('REQ-HRN-109 formatAgyTrailers runs pre-trim raw validation on ANTIGRAVITY_LS_VERSION, ANTIGRAVITY_CONVERSATION_ID, and extracted metadata/session-file strings', () => {
+  const validFiles = sessionJson({ modelName: 'synthetic-model-medium' });
+  const badRawCases: [string, Record<string, string>, Record<string, string>][] = [
+    ['LS_VERSION leading BOM', { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: '\uFEFFhub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID }, validFiles],
+    ['LS_VERSION trailing tab', { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0\t', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID }, validFiles],
+    ['CONVERSATION_ID U+061C', { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: `\u061C${ROOT_UUID}` }, validFiles],
+    [
+      'CONVERSATION_ID C1 U+009B',
+      { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: `${ROOT_UUID}\u009B` },
+      validFiles,
+    ],
+    [
+      'SOURCE_METADATA rootConversationId U+2028',
+      {
+        ANTIGRAVITY_AGENT: '1',
+        ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+        ANTIGRAVITY_CONVERSATION_ID: SUB_UUID,
+        ANTIGRAVITY_SOURCE_METADATA: JSON.stringify({ conversationId: SUB_UUID, rootConversationId: `${ROOT_UUID}\u2028` }),
+      },
+      { [path.join(GIT_COMMON, 'agent-attestation', `${SUB_UUID}.json`)]: JSON.stringify({ modelName: 'synthetic-model-medium' }) },
+    ],
+    [
+      'session file modelName leading BOM',
+      { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID },
+      sessionJson({ modelName: '\uFEFFsynthetic-model-medium' }),
+    ],
+    [
+      'session file model C1 U+009B',
+      { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID },
+      sessionJson({ model: 'synthetic-model\u009Bmedium' }),
+    ],
+  ];
+
+  for (const [label, env, files] of badRawCases) {
+    const res = formatAgyTrailers({ env, gitCommonDir: GIT_COMMON, readFile: filesReader(files), os: OS });
+    assert.equal(res.detected && !res.ok, true, `${label} must fail raw pre-trim validation: ${JSON.stringify(res)}`);
+    if (!res.detected || res.ok) throw new Error('unreachable');
+    assert.match(res.error, /REQ-HRN-108/, `${label}: ${res.error}`);
+  }
+});
+
+test('REQ-HRN-109 formatAgyTrailers and agy-trailers enforce descriptor-guarded <= 65,536-byte regular non-symlink <id>.json reads with 65,537-byte and symlink/junction negative controls', (t) => {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-109-fd-'));
+  const homeDir = path.join(top, 'home');
+  const repoDir = path.join(top, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repoDir, { recursive: true });
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const baseIso = agyIsolatedEnv(homeDir);
+  assert.equal(spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: repoDir, env: baseIso, encoding: 'utf8' }).status, 0);
+  const gitCommonDir = path.join(repoDir, '.git');
+  const attestDir = path.join(gitCommonDir, 'agent-attestation');
+  fs.mkdirSync(attestDir, { recursive: true });
+
+  // 1. Exact 65,536-byte valid JSON file is accepted (boundary inclusive)
+  const exactId = '00000000-0000-4000-8000-000000000101';
+  fs.writeFileSync(path.join(attestDir, `${exactId}.json`), exactByteSessionJson('synthetic-exact-64k', 65_536), 'utf8');
+  const exactRes = formatAgyTrailers({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: exactId },
+    gitCommonDir,
+    os: OS,
+  });
+  assert.equal(exactRes.detected && exactRes.ok, true, `65,536-byte file must succeed: ${JSON.stringify(exactRes)}`);
+  if (!exactRes.detected || !exactRes.ok) throw new Error('unreachable');
+  assert.equal(exactRes.fields.model, 'synthetic-exact-64k');
+  assert.deepEqual(exactRes.fields.self, []);
+
+  // 2. Concrete 65,537-byte oversized file is skipped with REQ-HRN-071 stderr warning + VIEWSESH_AGENT_MODEL fallback
+  const overId = '00000000-0000-4000-8000-000000000102';
+  fs.writeFileSync(path.join(attestDir, `${overId}.json`), exactByteSessionJson('synthetic-over-64k', 65_537), 'utf8');
+  const overDirectNoFallback = formatAgyTrailers({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: overId },
+    gitCommonDir,
+    os: OS,
+  });
+  assert.equal(overDirectNoFallback.detected && !overDirectNoFallback.ok, true, '65,537-byte file must be skipped by formatAgyTrailers');
+
+  const overCliFallback = spawnSync(process.execPath, [AGY_CLI, 'agy-trailers'], {
+    cwd: repoDir,
+    env: agyIsolatedEnv(homeDir, {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+      ANTIGRAVITY_CONVERSATION_ID: overId,
+      VIEWSESH_AGENT_MODEL: 'synthetic-fallback-model',
+    }),
+    encoding: 'utf8',
+  });
+  assert.equal(overCliFallback.status, 0, `fallback should succeed: ${overCliFallback.stdout}\n${overCliFallback.stderr}`);
+  assert.match(overCliFallback.stdout, /model=synthetic-fallback-model;.*self=model/);
+  assert.equal(overCliFallback.stdout.includes('synthetic-over-64k'), false);
+  assert.match(overCliFallback.stderr, /REQ-HRN-071/);
+  assert.match(overCliFallback.stderr, new RegExp(`<git-common-dir>/agent-attestation/${overId}\\.json`));
+  assert.match(overCliFallback.stderr, /exceeds 65536 bytes/);
+  assert.equal(overCliFallback.stderr.includes(top), false, `must not leak absolute temp path: ${overCliFallback.stderr}`);
+
+  // 3. Concrete symlink (POSIX) / NTFS directory junction (win32) negative control skipped with REQ-HRN-071 warning + fallback
+  const symId = '00000000-0000-4000-8000-000000000103';
+  const symPath = path.join(attestDir, `${symId}.json`);
+  if (process.platform === 'win32') {
+    const outsideDir = path.join(top, 'outside-junction-dir');
+    fs.mkdirSync(outsideDir, { recursive: true });
+    fs.symlinkSync(outsideDir, symPath, 'junction');
+  } else {
+    const outsideFile = path.join(top, 'outside-target.json');
+    fs.writeFileSync(outsideFile, JSON.stringify({ modelName: 'synthetic-symlink-secret' }), 'utf8');
+    fs.symlinkSync(outsideFile, symPath);
+  }
+  const symDirectNoFallback = formatAgyTrailers({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.42.0', ANTIGRAVITY_CONVERSATION_ID: symId },
+    gitCommonDir,
+    os: OS,
+  });
+  assert.equal(symDirectNoFallback.detected && !symDirectNoFallback.ok, true, 'symlink/junction <id>.json must be skipped by formatAgyTrailers');
+
+  const symCliFallback = spawnSync(process.execPath, [AGY_CLI, 'agy-trailers'], {
+    cwd: repoDir,
+    env: agyIsolatedEnv(homeDir, {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+      ANTIGRAVITY_CONVERSATION_ID: symId,
+      VIEWSESH_AGENT_MODEL: 'synthetic-fallback-model',
+    }),
+    encoding: 'utf8',
+  });
+  assert.equal(symCliFallback.status, 0, `symlink fallback should succeed: ${symCliFallback.stdout}\n${symCliFallback.stderr}`);
+  assert.match(symCliFallback.stdout, /model=synthetic-fallback-model;.*self=model/);
+  assert.equal(symCliFallback.stdout.includes('synthetic-symlink-secret'), false);
+  assert.match(symCliFallback.stderr, /REQ-HRN-071/);
+  assert.match(symCliFallback.stderr, new RegExp(`<git-common-dir>/agent-attestation/${symId}\\.json`));
+  assert.match(symCliFallback.stderr, /symlink|non-regular/i);
+  assert.equal(symCliFallback.stderr.includes(top), false, `must not leak absolute temp path: ${symCliFallback.stderr}`);
+
+  // 4. Non-regular directory entry at <id>.json skipped with REQ-HRN-071 warning + fallback on all platforms
+  const dirId = '00000000-0000-4000-8000-000000000104';
+  fs.mkdirSync(path.join(attestDir, `${dirId}.json`));
+  const dirCliFallback = spawnSync(process.execPath, [AGY_CLI, 'agy-trailers'], {
+    cwd: repoDir,
+    env: agyIsolatedEnv(homeDir, {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.42.0',
+      ANTIGRAVITY_CONVERSATION_ID: dirId,
+      VIEWSESH_AGENT_MODEL: 'synthetic-fallback-model',
+    }),
+    encoding: 'utf8',
+  });
+  assert.equal(dirCliFallback.status, 0, `directory fallback should succeed: ${dirCliFallback.stdout}\n${dirCliFallback.stderr}`);
+  assert.match(dirCliFallback.stderr, /REQ-HRN-071/);
+  assert.match(dirCliFallback.stderr, new RegExp(`<git-common-dir>/agent-attestation/${dirId}\\.json`));
+  assert.match(dirCliFallback.stderr, /non-regular/i);
+  assert.equal(dirCliFallback.stderr.includes(top), false);
+});
+
+test('REQ-HRN-109 agy adapter restricts harness fallback to Antigravity names and reports session-file model length overflow and slash warnings', () => {
+  const validFiles = sessionJson({ modelName: 'synthetic-model-medium' });
+
+  // (a) Without ANTIGRAVITY_LS_VERSION, non-Antigravity VIEWSESH_AGENT_HARNESS (opencode/2.0.0) is rejected while agy/2.0.0 and antigravity-app/2.0.0 pass
+  const nonAgy = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(validFiles),
+    os: OS,
+  });
+  assert.equal(nonAgy.detected, true);
+  assert.equal(nonAgy.ok, false, `agy adapter must reject non-Antigravity VIEWSESH_AGENT_HARNESS: ${JSON.stringify(nonAgy)}`);
+  if (!nonAgy.detected || nonAgy.ok) throw new Error('unreachable');
+  assert.ok(nonAgy.missing.includes('harness'), `missing must include harness: ${JSON.stringify(nonAgy.missing)}`);
+  assert.match(nonAgy.error, /VIEWSESH_AGENT_HARNESS/);
+  assert.match(nonAgy.error, /D40ff-008/);
+
+  for (const allowedHarness of ['agy/2.0.0', 'antigravity-app/2.0.0'] as const) {
+    const allowed = formatAgyTrailers({
+      env: {
+        ANTIGRAVITY_AGENT: '1',
+        ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+        VIEWSESH_AGENT_HARNESS: allowedHarness,
+      },
+      gitCommonDir: GIT_COMMON,
+      readFile: filesReader(validFiles),
+      os: OS,
+    });
+    assert.equal(allowed.detected, true);
+    assert.equal(allowed.ok, true, `${allowedHarness} must be accepted: ${JSON.stringify(allowed)}`);
+    if (!allowed.detected || !allowed.ok) throw new Error('unreachable');
+    assert.equal(allowed.fields.harness, allowedHarness);
+    assert.ok(allowed.fields.self.includes('harness'));
+  }
+
+  // (b) Session file holding modelName (129 'a's) or model (129 'b's) returns ok: false with REQ-HRN-108, literal <git-common-dir> path, and D40ff-008 action
+  const literalPath = `<git-common-dir>/agent-attestation/${ROOT_UUID}.json`;
+  for (const [label, payload] of [
+    ['modelName 129 chars', { modelName: 'a'.repeat(129) }],
+    ['model 129 chars', { model: 'b'.repeat(129) }],
+  ] as const) {
+    const overflow = formatAgyTrailers({
+      env: {
+        ANTIGRAVITY_AGENT: '1',
+        ANTIGRAVITY_LS_VERSION: 'hub-2.43.1',
+        ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      },
+      gitCommonDir: GIT_COMMON,
+      readFile: filesReader(sessionJson(payload)),
+      os: OS,
+    });
+    assert.equal(overflow.detected, true);
+    assert.equal(overflow.ok, false, `${label} must fail: ${JSON.stringify(overflow)}`);
+    if (!overflow.detected || overflow.ok) throw new Error('unreachable');
+    assert.match(overflow.error, /REQ-HRN-108/, `${label}: ${overflow.error}`);
+    assert.ok(overflow.error.includes(literalPath), `${label} must name literal ${literalPath}: ${overflow.error}`);
+    assert.equal(overflow.error.includes(GIT_COMMON), false, `${label} must not leak resolved GIT_COMMON: ${overflow.error}`);
+    assert.match(overflow.error, /D40ff-008/, `${label}: ${overflow.error}`);
+    assert.match(overflow.error, /remove|repair|retry/i, `${label}: ${overflow.error}`);
+  }
+
+  // (c) Session file holding slash-bearing modelName emits sanitized REQ-HRN-071 warning while preserving REQ-HRN-103 omission semantics
+  const slashWithFallback = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.43.1',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      VIEWSESH_AGENT_MODEL: 'synthetic-model',
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ modelName: 'anthropic/synthetic-model' })),
+    os: OS,
+  });
+  assert.equal(slashWithFallback.detected, true);
+  assert.equal(slashWithFallback.ok, true, `slash model with fallback must succeed: ${JSON.stringify(slashWithFallback)}`);
+  if (!slashWithFallback.detected || !slashWithFallback.ok) throw new Error('unreachable');
+  assert.equal(slashWithFallback.fields.model, 'synthetic-model');
+  assert.ok(slashWithFallback.fields.self.includes('model'));
+  assert.ok(Array.isArray(slashWithFallback.warnings) && slashWithFallback.warnings.length > 0, 'slash modelName must emit REQ-HRN-071 warning');
+  const warnText = slashWithFallback.warnings.join('\n');
+  assert.match(warnText, /REQ-HRN-071/);
+  assert.ok(warnText.includes(literalPath), `warning must name literal ${literalPath}: ${warnText}`);
+  assert.equal(warnText.includes(GIT_COMMON), false, `warning must not leak resolved GIT_COMMON: ${warnText}`);
+  assert.match(warnText, /invalid|slash|model/i);
+  assert.match(warnText, /remove|repair|start a fresh session|VIEWSESH_AGENT_MODEL|retry/i);
+
+  // Without VIEWSESH_AGENT_MODEL fallback, preserves REQ-HRN-103 missing-model failure AND emits the sanitized REQ-HRN-071 warning without echoing PII
+  const piiSlashModel = `/Users/fixture-user/pat${AT}example.invalid`;
+  const slashNoFallback = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.43.1',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ modelName: piiSlashModel })),
+    os: OS,
+  });
+  assert.equal(slashNoFallback.detected, true);
+  assert.equal(slashNoFallback.ok, false, `slash model without fallback must fail REQ-HRN-103: ${JSON.stringify(slashNoFallback)}`);
+  if (!slashNoFallback.detected || slashNoFallback.ok) throw new Error('unreachable');
+  assert.ok(slashNoFallback.missing.includes('model'));
+  assert.match(slashNoFallback.error, /REQ-HRN-103/);
+  assert.ok(
+    Array.isArray(slashNoFallback.warnings) && slashNoFallback.warnings.length > 0,
+    'slash modelName without fallback must still emit REQ-HRN-071 warning',
+  );
+  const piiWarn = slashNoFallback.warnings.join('\n');
+  assert.match(piiWarn, /REQ-HRN-071/);
+  assert.ok(piiWarn.includes(literalPath), `warning must name literal ${literalPath}: ${piiWarn}`);
+  assert.equal(piiWarn.includes(piiSlashModel), false, `warning must not echo raw PII/path: ${piiWarn}`);
+  assert.equal(piiWarn.includes('fixture-user'), false, `warning must not echo username: ${piiWarn}`);
+  assert.equal(piiWarn.includes(`pat${AT}example.invalid`), false, `warning must not echo email: ${piiWarn}`);
 });

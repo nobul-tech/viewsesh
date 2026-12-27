@@ -23,7 +23,7 @@ import { cleanGitEnv } from '../src/agy-hook.ts';
 import { checkCommit, type CheckOptions } from '../src/attest/check-commit.ts';
 import { runAttest, type AttestIo, type ProcResult } from '../src/attest/cli.ts';
 import { buildSquash, type PrView } from '../src/attest/squash.ts';
-import { parseAllTrailerBlocks, validateAgentAttestation, validateAssistedBy } from '../src/attest/trailers.ts';
+import { parseAllTrailerBlocks, parseAttestationPairs, validateAgentAttestation, validateAssistedBy } from '../src/attest/trailers.ts';
 
 const CLI = fileURLToPath(new URL('../src/attest/cli.ts', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -1012,7 +1012,7 @@ test('REQ-HRN-107 canonical 8-harness allow-list on Agent-Attestation and Assist
   const res = checkCommit({ authorEmail: AGENT, message: badCommitMsg }, OPTS);
   assert.equal(res.ok, false);
   const combined = res.findings.join('\n');
-  assert.match(combined, /REQ-HRN-107/);
+  assert.match(combined, /REQ-HRN-108/);
   for (const name of CANONICAL_HARNESSES) {
     assert.ok(combined.includes(name), `finding must list canonical harness ${name}: ${combined}`);
   }
@@ -1042,7 +1042,7 @@ test('REQ-HRN-107 rejects per-paragraph role=subagent agent == Agent-Session (ca
         `Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=subagent; agent=${collidingAgent}`,
       ].join('\n'),
     );
-    fails(AGENT, collidingMsg, /REQ-HRN-107/);
+    fails(AGENT, collidingMsg, /REQ-HRN-108/);
   }
 
   // Also rejected by buildSquash per constituent commit
@@ -1067,8 +1067,8 @@ test('REQ-HRN-107 rejects per-paragraph role=subagent agent == Agent-Session (ca
   assert.equal(squashRes.ok, false);
   if (!squashRes.ok) {
     assert.ok(
-      squashRes.faults.some((f) => /REQ-HRN-107/.test(f.reason)),
-      `expected REQ-HRN-107 fault: ${JSON.stringify(squashRes.faults)}`,
+      squashRes.faults.some((f) => /REQ-HRN-108/.test(f.reason)),
+      `expected REQ-HRN-108 fault: ${JSON.stringify(squashRes.faults)}`,
     );
   }
 
@@ -1104,7 +1104,485 @@ test('REQ-HRN-107 rejects control/bidi chars and sanitizes P11/REQ-HRN-024 diagn
   const r = checkCommit({ authorEmail: AGENT, message: bidiMsg }, OPTS);
   assert.equal(r.ok, false);
   const joined = r.findings.join('\n');
-  assert.match(joined, /REQ-HRN-107/);
+  assert.match(joined, /REQ-HRN-108/);
   assert.equal(joined.includes('\u202e') || joined.includes('\u200b'), false, `bidi/invisible chars must be stripped/escaped: ${joined}`);
   assert.equal(joined.includes('/Users/fixture-user/bin'), false, `path value must be redacted per P11/REQ-HRN-024: ${joined}`);
+});
+
+// ---- REQ-HRN-108 (RFC-0007 v1.10, #161, #431, D8efc-004): 9-harness allow-list, pre-trim raw validation, REQ-HRN-024 redaction, model/bounds/agent, subagent distinctness ----
+
+const CANONICAL_HARNESSES_V10 = ['claude-code', 'cursor-cli', 'cursor-ide', 'codex', 'gemini-cli', 'agy', 'antigravity-app', 'copilot', 'opencode'] as const;
+const OPENCODE_ROOT_ID = 'ses_synthetic_opencode_root_001';
+const OPENCODE_CHILD_ID = 'ses_synthetic_opencode_child_002';
+
+test('REQ-HRN-108 canonical 9-harness allow-list accepts opencode and rejects non-canonical or versioned Assisted-by names citing REQ-HRN-108 and all 9 names', () => {
+  for (const name of CANONICAL_HARNESSES_V10) {
+    assert.equal(
+      validateAgentAttestation(`v=1; harness=${name}; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session`),
+      undefined,
+      `bare canonical harness ${name} must pass`,
+    );
+    assert.equal(
+      validateAgentAttestation(`v=1; harness=${name}/2.0.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session`),
+      undefined,
+      `versioned canonical harness ${name}/2.0.0 must pass`,
+    );
+    assert.equal(validateAssistedBy(`${name}:synthetic-model-medium`), undefined, `bare Assisted-by ${name} must pass`);
+  }
+
+  const validOpencodeMsg = message(
+    'feat: opencode v0.0 bootstrap commit',
+    'Description.',
+    [
+      'Assisted-by: opencode:synthetic-model-medium',
+      `Agent-Session: ${OPENCODE_ROOT_ID}`,
+      'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session; self=harness,model',
+    ].join('\n'),
+  );
+  passes(AGENT, validOpencodeMsg);
+
+  for (const badHarness of ['OpenCode/2.0', 'opencode-cli/2.0', 'opencode/', 'agy/', 'antigravity/2.0', 'unknown/1.0']) {
+    const err = validateAgentAttestation(`v=1; harness=${badHarness}; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session`);
+    assert.ok(err !== undefined, `must reject harness=${badHarness}`);
+    assert.match(err, /REQ-HRN-108/, `${badHarness}: ${err}`);
+    for (const name of CANONICAL_HARNESSES_V10) {
+      assert.ok(err.includes(name), `harness error for ${badHarness} must list ${name}: ${err}`);
+    }
+  }
+
+  for (const badAssisted of ['OpenCode:synthetic-model', 'opencode-cli:synthetic-model', 'opencode/2.0:synthetic-model', 'agy/1.5.28:synthetic-model']) {
+    const err = validateAssistedBy(badAssisted);
+    assert.ok(err !== undefined, `must reject Assisted-by ${badAssisted}`);
+    assert.match(err, /REQ-HRN-108/, `${badAssisted}: ${err}`);
+    for (const name of CANONICAL_HARNESSES_V10) {
+      assert.ok(err.includes(name), `Assisted-by error for ${badAssisted} must list ${name}: ${err}`);
+    }
+  }
+
+  const dir = repo();
+  const bots = botsFile();
+  const badMsg = message(
+    'feat: non-canonical OpenCode harness',
+    'Description.',
+    [
+      'Assisted-by: OpenCode:synthetic-model',
+      `Agent-Session: ${OPENCODE_ROOT_ID}`,
+      'Agent-Attestation: v=1; harness=OpenCode/2.0; model=synthetic-model; env=local; os=darwin-arm64; role=session',
+    ].join('\n'),
+  );
+  const sha = commitAs(dir, AGENT, badMsg);
+  const cliRes = check(dir, [sha, '--bots', bots]);
+  assert.equal(cliRes.status, 1, cliRes.out);
+  assert.ok(cliRes.out.includes(sha.slice(0, 12)), `CLI output must include 12-char short SHA ${sha.slice(0, 12)}: ${cliRes.out}`);
+  assert.match(cliRes.out, /REQ-HRN-108/);
+  for (const name of CANONICAL_HARNESSES_V10) {
+    assert.ok(cliRes.out.includes(name), `CLI finding must list canonical name ${name}: ${cliRes.out}`);
+  }
+  assert.match(cliRes.out, /commit-msg|agy-trailers|codex-trailers/i);
+});
+
+test('REQ-HRN-108 scopes semicolon and REQ-HRN-024 checks strictly to attestation trailers, leaving non-attestation trailers untouched', () => {
+  const nonAttestationExtras = message(
+    'feat: non-attestation trailers with semicolons and addresses',
+    'Description.',
+    [
+      'Refs: #1; #2',
+      'X-Note: /Users/fixture-user/local-note; see ../other',
+      'Assisted-by: opencode:synthetic-model-medium',
+      `Agent-Session: ${OPENCODE_ROOT_ID}`,
+      'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session',
+      `Signed-off-by: Pat Doe <${PAT}>`,
+      `Co-Authored-By: Example Model A <${VENDOR}>`,
+    ].join('\n'),
+  );
+  passes(AGENT, nonAttestationExtras);
+
+  // Semicolon inside single-value attestation trailers MUST fail citing REQ-HRN-108
+  const badSessionSemi = message(
+    'feat: semicolon in Agent-Session',
+    'Description.',
+    [
+      'Assisted-by: opencode:synthetic-model-medium',
+      `Agent-Session: ${OPENCODE_ROOT_ID}; injected=1`,
+      'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session',
+    ].join('\n'),
+  );
+  fails(AGENT, badSessionSemi, /REQ-HRN-108/);
+
+  const badAssistedSemi = message(
+    'feat: semicolon in Assisted-by',
+    'Description.',
+    [
+      'Assisted-by: opencode:synthetic-model; extra',
+      `Agent-Session: ${OPENCODE_ROOT_ID}`,
+      'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session',
+    ].join('\n'),
+  );
+  fails(AGENT, badAssistedSemi, /REQ-HRN-108/);
+});
+
+test('REQ-HRN-108 runs pre-trim raw safe-char validation rejecting U+FEFF, tab, CR, LF, U+061C, U+009B, U+2028, and U+2029 across all attestation trailers', () => {
+  const disallowedChars: [string, string][] = [
+    ['leading U+FEFF', '\uFEFF'],
+    ['trailing U+FEFF', '\uFEFF'],
+    ['tab', '\t'],
+    ['bare CR', '\r'],
+    ['embedded LF', '\n'],
+    ['U+061C ALM (D65ce-015)', '\u061C'],
+    ['U+009B C1 control', '\u009B'],
+    ['U+2028 line separator', '\u2028'],
+    ['U+2029 paragraph separator', '\u2029'],
+  ];
+
+  // validateAgentAttestation pre-trim checks (leading, trailing, and interior)
+  for (const [label, ch] of disallowedChars) {
+    const val = label.startsWith('leading')
+      ? `${ch}v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session`
+      : label.startsWith('trailing')
+        ? `v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session${ch}`
+        : `v=1; harness=opencode/2.0.0; model=synthetic${ch}model; env=local; os=darwin-arm64; role=session`;
+    const err = validateAgentAttestation(val);
+    assert.ok(err !== undefined, `validateAgentAttestation must reject ${label}`);
+    assert.match(err, /REQ-HRN-108/, `${label}: ${err}`);
+    assert.equal(err.includes(ch), false, `diagnostic must not echo raw ${label}: ${JSON.stringify(err)}`);
+  }
+
+  // validateAssistedBy pre-trim checks
+  for (const [label, ch] of disallowedChars) {
+    const val = label.startsWith('leading')
+      ? `${ch}opencode:synthetic-model`
+      : label.startsWith('trailing')
+        ? `opencode:synthetic-model${ch}`
+        : `opencode:synthetic${ch}model`;
+    const err = validateAssistedBy(val);
+    assert.ok(err !== undefined, `validateAssistedBy must reject ${label}`);
+    assert.match(err, /REQ-HRN-108/, `${label}: ${err}`);
+    assert.equal(err.includes(ch), false, `diagnostic must not echo raw ${label}: ${JSON.stringify(err)}`);
+  }
+
+  // checkCommit and buildSquash pre-trim raw checks on Agent-Session, Assisted-by, and Agent-Attestation
+  const commitCases: [string, string][] = [
+    [
+      'Agent-Session leading U+FEFF',
+      [
+        'Assisted-by: opencode:synthetic-model',
+        `Agent-Session: \uFEFF${OPENCODE_ROOT_ID}`,
+        'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session',
+      ].join('\n'),
+    ],
+    [
+      'Agent-Session trailing tab',
+      [
+        'Assisted-by: opencode:synthetic-model',
+        `Agent-Session: ${OPENCODE_ROOT_ID}\t`,
+        'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session',
+      ].join('\n'),
+    ],
+    [
+      'Assisted-by U+061C',
+      [
+        'Assisted-by: opencode:synthetic\u061Cmodel',
+        `Agent-Session: ${OPENCODE_ROOT_ID}`,
+        'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session',
+      ].join('\n'),
+    ],
+    [
+      'Agent-Attestation trailing U+2028',
+      [
+        'Assisted-by: opencode:synthetic-model',
+        `Agent-Session: ${OPENCODE_ROOT_ID}`,
+        'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session\u2028',
+      ].join('\n'),
+    ],
+    [
+      'Agent-Attestation C1 U+009B',
+      [
+        'Assisted-by: opencode:synthetic-model',
+        `Agent-Session: ${OPENCODE_ROOT_ID}`,
+        'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic\u009Bmodel; env=local; os=darwin-arm64; role=session',
+      ].join('\n'),
+    ],
+  ];
+
+  for (const [label, trailers] of commitCases) {
+    const msg = message(`feat: raw char (${label})`, 'Description.', trailers);
+    fails(AGENT, msg, /REQ-HRN-108/);
+
+    const prView: PrView = {
+      number: 901,
+      title: `feat: squash raw char (${label})`,
+      headRefOid: '1234567890abcdef1234567890abcdef12345678',
+      commits: [
+        {
+          oid: '1234567890abcdef1234567890abcdef12345678',
+          messageHeadline: `feat: raw char (${label})`,
+          messageBody: trailers,
+          authors: [{ email: AGENT, name: 'Viewsesh Agent' }],
+        },
+      ],
+    };
+    const sq = buildSquash(prView, { agentEmail: AGENT, bots: [BOT], author: MERGER });
+    assert.equal(sq.ok, false, `buildSquash must reject ${label}`);
+    if (!sq.ok) {
+      assert.ok(
+        sq.faults.some((f) => /REQ-HRN-108/.test(f.reason)),
+        `buildSquash fault for ${label} must cite REQ-HRN-108: ${JSON.stringify(sq.faults)}`,
+      );
+    }
+  }
+
+  // CRLF line endings and ordinary ASCII space padding around valid attestation trailers remain accepted
+  const crlfValid = [
+    'feat: crlf valid opencode',
+    '',
+    'Assisted-by: opencode:synthetic-model   ',
+    `Agent-Session:  ${OPENCODE_ROOT_ID}  `,
+    'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session   ',
+    '',
+  ].join('\r\n');
+  passes(AGENT, crlfValid);
+});
+
+test('REQ-HRN-108 REQ-HRN-024 rejects paths, emails, and dot-dot traversal across Agent-Session, Assisted-by, and Agent-Attestation (including agent= and x-*) and redacts PII', () => {
+  const piiSamples = [
+    `pat.doe${AT}example.com`,
+    '/Users/fixture-user/repo',
+    '/home/fixture-user/work',
+    '/tmp/leak',
+    '~/private-notes',
+    'C:\\Users\\fixture-user\\model',
+    'D:/workspace/secret',
+    '\\\\fileserver\\share\\doc',
+    '../etc/passwd',
+    'foo..bar',
+  ];
+
+  for (const pii of piiSamples) {
+    // Agent-Attestation x-custom extension key
+    const extErr = validateAgentAttestation(`v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session; x-custom=${pii}`);
+    assert.ok(extErr !== undefined, `x-custom=${pii} must fail REQ-HRN-024`);
+    assert.match(extErr, /REQ-HRN-108/);
+    assert.match(extErr, /\[redacted per REQ-HRN-024\]/);
+    assert.equal(extErr.includes(pii), false, `must redact raw PII ${pii}: ${extErr}`);
+
+    // Agent-Attestation agent= key on subagent
+    const agentErr = validateAgentAttestation(`v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=subagent; agent=${pii}`);
+    assert.ok(agentErr !== undefined, `agent=${pii} must fail REQ-HRN-024`);
+    assert.match(agentErr, /REQ-HRN-108/);
+    assert.match(agentErr, /\[redacted per REQ-HRN-024\]/);
+    assert.equal(agentErr.includes(pii), false, `must redact raw PII ${pii}: ${agentErr}`);
+
+    // Agent-Session in checkCommit
+    const sessionMsg = message(
+      'feat: pii session',
+      'Description.',
+      [
+        'Assisted-by: opencode:synthetic-model',
+        `Agent-Session: ${pii}`,
+        'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session',
+      ].join('\n'),
+    );
+    const sessionRes = checkCommit({ authorEmail: AGENT, message: sessionMsg }, OPTS);
+    assert.equal(sessionRes.ok, false, `Agent-Session ${pii} must fail`);
+    const joined = sessionRes.findings.join('\n');
+    assert.match(joined, /REQ-HRN-108/);
+    assert.match(joined, /\[redacted per REQ-HRN-024\]/);
+    assert.equal(joined.includes(pii), false, `checkCommit must redact raw PII ${pii}: ${joined}`);
+
+    // Assisted-by in validateAssistedBy
+    const assistedErr = validateAssistedBy(`opencode:${pii}`);
+    assert.ok(assistedErr !== undefined, `Assisted-by opencode:${pii} must fail`);
+    assert.match(assistedErr, /REQ-HRN-108/);
+    assert.equal(assistedErr.includes(pii), false, `validateAssistedBy must redact raw PII ${pii}: ${assistedErr}`);
+  }
+});
+
+test('REQ-HRN-108 enforces bare model token grammar (forbidding slash and auto while permitting mode=auto and colon), field length bounds, and agent= only when role=subagent', () => {
+  // Valid model with colon and valid mode=auto pass
+  assert.equal(
+    validateAgentAttestation('v=1; harness=opencode/2.0.0; model=synthetic-model:2026-12+fast; mode=auto; env=local; os=darwin-arm64; role=session'),
+    undefined,
+  );
+  assert.equal(validateAssistedBy('opencode:synthetic-model:2026-12+fast'), undefined);
+
+  // Provider-prefixed <provider>/<model>, placeholder "auto" (any case), and leading punctuation fail REQ-HRN-108
+  for (const badModel of ['anthropic/claude-opus-5-5', 'auto', 'AUTO', 'Auto', '-leading-dash', '.leading-dot']) {
+    const attErr = validateAgentAttestation(`v=1; harness=opencode/2.0.0; model=${badModel}; env=local; os=darwin-arm64; role=session`);
+    assert.ok(attErr !== undefined, `Agent-Attestation model=${badModel} must fail`);
+    assert.match(attErr, /REQ-HRN-108/, `${badModel}: ${attErr}`);
+
+    const assErr = validateAssistedBy(`opencode:${badModel}`);
+    assert.ok(assErr !== undefined, `Assisted-by model=${badModel} must fail`);
+    assert.match(assErr, /REQ-HRN-108/, `${badModel}: ${assErr}`);
+  }
+
+  // Exact field length bounds: 128 passes, 129 fails; Assisted-by 257 passes, 258 fails
+  const max128 = 'm'.repeat(128);
+  const over129 = 'm'.repeat(129);
+  assert.equal(validateAgentAttestation(`v=1; harness=opencode/2.0.0; model=${max128}; env=local; os=darwin-arm64; role=session; x-note=${max128}`), undefined);
+  for (const [label, line] of [
+    ['model 129', `v=1; harness=opencode/2.0.0; model=${over129}; env=local; os=darwin-arm64; role=session`],
+    ['x-note 129', `v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session; x-note=${over129}`],
+    ['agent 129', `v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=subagent; agent=${over129}`],
+  ]) {
+    const err = validateAgentAttestation(line);
+    assert.ok(err !== undefined, `${label} must fail`);
+    assert.match(err, /REQ-HRN-108/, `${label}: ${err}`);
+  }
+
+  const maxSessionMsg = message(
+    'feat: 128-char session',
+    'Description.',
+    [
+      'Assisted-by: opencode:synthetic-model',
+      `Agent-Session: ${'s'.repeat(128)}`,
+      'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session',
+    ].join('\n'),
+  );
+  passes(AGENT, maxSessionMsg);
+
+  const overSessionMsg = message(
+    'feat: 129-char session',
+    'Description.',
+    [
+      'Assisted-by: opencode:synthetic-model',
+      `Agent-Session: ${'s'.repeat(129)}`,
+      'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session',
+    ].join('\n'),
+  );
+  fails(AGENT, overSessionMsg, /REQ-HRN-108/);
+
+  const baseAssisted = `opencode:${max128} `;
+  const assisted257 = `${baseAssisted}${'t'.repeat(257 - baseAssisted.length)}`;
+  assert.equal(assisted257.length, 257);
+  assert.equal(validateAssistedBy(assisted257), undefined, '257-char Assisted-by must pass');
+  const assisted258 = `${assisted257}t`;
+  assert.equal(assisted258.length, 258);
+  const err258 = validateAssistedBy(assisted258);
+  assert.ok(err258 !== undefined, '258-char Assisted-by must fail');
+  assert.match(err258, /REQ-HRN-108/);
+
+  // agent= rejected whenever role !== subagent
+  const sessionWithAgent = validateAgentAttestation(
+    'v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session; agent=sub-1',
+  );
+  assert.ok(sessionWithAgent !== undefined, 'role=session with agent= must fail');
+  assert.match(sessionWithAgent, /REQ-HRN-108/);
+});
+
+test('REQ-HRN-108 rejects per-paragraph role=subagent agent collision naming REQ-HRN-108 and 12-char short SHA while preserving multi-session squash paragraphs', () => {
+  const distinctMsg = message(
+    'feat: opencode distinct subagent',
+    'Description.',
+    [
+      'Assisted-by: opencode:synthetic-model',
+      `Agent-Session: ${OPENCODE_ROOT_ID}`,
+      `Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=subagent; agent=${OPENCODE_CHILD_ID}`,
+    ].join('\n'),
+  );
+  passes(AGENT, distinctMsg);
+
+  const dir = repo();
+  const bots = botsFile();
+  for (const colliding of [OPENCODE_ROOT_ID, OPENCODE_ROOT_ID.toUpperCase()]) {
+    const collidingMsg = message(
+      'feat: opencode colliding subagent',
+      'Description.',
+      [
+        'Assisted-by: opencode:synthetic-model',
+        `Agent-Session: ${OPENCODE_ROOT_ID}`,
+        `Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=subagent; agent=${colliding}`,
+      ].join('\n'),
+    );
+    fails(AGENT, collidingMsg, /REQ-HRN-108/);
+
+    const sha = commitAs(dir, AGENT, collidingMsg);
+    const cliRes = check(dir, [sha, '--bots', bots]);
+    assert.equal(cliRes.status, 1, cliRes.out);
+    assert.ok(cliRes.out.includes(sha.slice(0, 12)), `must include 12-char short SHA ${sha.slice(0, 12)}: ${cliRes.out}`);
+    assert.match(cliRes.out, /REQ-HRN-108/);
+    assert.match(cliRes.out, /Agent-Session/);
+  }
+
+  // buildSquash rejects constituent commit collision citing 12-char short SHA and REQ-HRN-108
+  const fullOid = 'abcdef1234567890abcdef1234567890abcdef12';
+  const sq = buildSquash(
+    {
+      number: 902,
+      title: 'feat: colliding opencode squash',
+      headRefOid: fullOid,
+      commits: [
+        {
+          oid: fullOid,
+          messageHeadline: 'feat: colliding opencode child',
+          messageBody: [
+            'Assisted-by: opencode:synthetic-model',
+            `Agent-Session: ${OPENCODE_ROOT_ID}`,
+            `Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=subagent; agent=${OPENCODE_ROOT_ID}`,
+          ].join('\n'),
+          authors: [{ email: AGENT, name: 'Viewsesh Agent' }],
+        },
+      ],
+    },
+    { agentEmail: AGENT, bots: [BOT], author: MERGER },
+  );
+  assert.equal(sq.ok, false);
+  if (!sq.ok) {
+    assert.ok(
+      sq.faults.some((f) => f.oid.startsWith(fullOid.slice(0, 12)) && /REQ-HRN-108/.test(f.reason)),
+      `expected 12-char SHA and REQ-HRN-108 fault: ${JSON.stringify(sq.faults)}`,
+    );
+  }
+
+  // Flattened multi-Agent-Session squash-body paragraph skips cross-session collision in checkCommit
+  const flattenedSquash = message(
+    'feat: flattened squash (#903)',
+    '- feat: root commit\n- feat: child commit',
+    [
+      'Assisted-by: opencode:synthetic-model',
+      `Agent-Session: ${OPENCODE_CHILD_ID}`,
+      'Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session',
+      `Agent-Session: ${OPENCODE_ROOT_ID}`,
+      `Agent-Attestation: v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=subagent; agent=${OPENCODE_CHILD_ID}`,
+    ].join('\n'),
+  );
+  passes(AGENT, flattenedSquash);
+});
+
+test('REQ-HRN-108 rejects embedded semicolons inside Agent-Attestation key=value segments without "; " delimiter', () => {
+  const badAttestations: [string, string][] = [
+    ['embedded semicolon injecting extension key', 'v=1; harness=opencode/2.0.0; model=synthetic-model;x-injected=1; env=local; os=darwin-arm64; role=session'],
+    ['missing space after semicolon delimiter', 'v=1;harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session'],
+    ['embedded semicolon inside model value', 'v=1; harness=opencode/2.0.0; model=foo;bar; env=local; os=darwin-arm64; role=session'],
+  ];
+
+  for (const [label, bad] of badAttestations) {
+    assert.equal(parseAttestationPairs(bad), undefined, `parseAttestationPairs must reject ${label}`);
+    const err = validateAgentAttestation(bad);
+    assert.ok(err !== undefined, `validateAgentAttestation must reject ${label}`);
+    assert.match(err, /REQ-HRN-108/, `validateAgentAttestation error for ${label} must cite REQ-HRN-108: ${err}`);
+    assert.match(err, /semicolon|;/i, `validateAgentAttestation error for ${label} must name disallowed semicolon: ${err}`);
+
+    const badMsg = message(
+      `feat: embedded semicolon (${label})`,
+      'Description.',
+      ['Assisted-by: opencode:synthetic-model', `Agent-Session: ${OPENCODE_ROOT_ID}`, `Agent-Attestation: ${bad}`].join('\n'),
+    );
+    fails(AGENT, badMsg, /REQ-HRN-108/);
+  }
+
+  const valid = 'v=1; harness=opencode/2.0.0; model=synthetic-model; env=local; os=darwin-arm64; role=session';
+  const parsed = parseAttestationPairs(valid);
+  assert.ok(parsed !== undefined, 'valid "; "-separated Agent-Attestation must parse');
+  assert.equal(parsed.get('v'), '1');
+  assert.equal(parsed.get('harness'), 'opencode/2.0.0');
+  assert.equal(parsed.get('model'), 'synthetic-model');
+  assert.equal(validateAgentAttestation(valid), undefined);
+
+  const validMsg = message(
+    'feat: valid "; "-separated opencode attestation',
+    'Description.',
+    ['Assisted-by: opencode:synthetic-model', `Agent-Session: ${OPENCODE_ROOT_ID}`, `Agent-Attestation: ${valid}`].join('\n'),
+  );
+  passes(AGENT, validMsg);
 });

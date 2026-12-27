@@ -5,6 +5,12 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.70 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) records
+D8326-016 (CI-checked subagent-orchestrating `rfc-reviewer` workflow and
+convergence loop) and D8326-017 (Draft PR hold for competing `rfc-reviewer`
+redesigns), and moves v1.67 to [version history](decisions-history.md)
+(D8326-007).
+
 v1.69 (2026-12-21, mission M8326-016-sdlc-context-hardening) records D8326-013
 through D8326-015 on telegraphic tightening under cap limits, M8326-010
 lean-RFC rollout choices, and 560b Phase 8 hook-policy recommendations, and

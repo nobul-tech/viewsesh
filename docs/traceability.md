@@ -289,7 +289,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-018 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts`, `tools/agent-hooks/test/attest-squash.test.ts` |
 | REQ-HRN-020 | 0007 | `tools/agent-hooks/test/attest-commit-msg.test.ts` |
 | REQ-HRN-023 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
-| REQ-HRN-024 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
+| REQ-HRN-024 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts`, `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-HRN-025 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-026 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-027 | 0005 | `tools/agent-sync/test/harness-scope.test.ts`, `tools/agent-sync/test/sync.test.ts` |
@@ -333,8 +333,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-103 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-104 | 0007 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-HRN-105 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
-| REQ-HRN-106 | 0007 | `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/repo-check/test/lefthook.test.ts` |
-| REQ-HRN-107 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
+| REQ-HRN-108 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
+| REQ-HRN-109 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/repo-check/test/lefthook.test.ts` |
 | REQ-HRN-150 | 0014 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-151 | 0014 | `tools/harness-eval/test/status.test.ts` |
 | REQ-HRN-152 | 0014 | `tools/harness-eval/test/eval.test.ts` |
