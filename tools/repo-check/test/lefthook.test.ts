@@ -182,7 +182,7 @@ test('REQ-HRN-106 checkLefthook requires commit-msg job running npm run attest -
     '',
   ].join('\n');
   const rMissing = check(t, tree({ [LEFTHOOK_YML]: noCommitMsg }));
-  assertFinding(rMissing, 'REQ-HRN-106', LEFTHOOK_YML, 'commit-msg', 'npm run attest -- commit-msg "{1}"');
+  assertFinding(rMissing, 'REQ-HRN-109', LEFTHOOK_YML, 'commit-msg', 'npm run attest -- commit-msg "{1}"');
 
   const wrongCommitMsg = [
     'pre-commit:',
@@ -202,7 +202,7 @@ test('REQ-HRN-106 checkLefthook requires commit-msg job running npm run attest -
     '',
   ].join('\n');
   const rWrong = check(t, tree({ [LEFTHOOK_YML]: wrongCommitMsg }));
-  assertFinding(rWrong, 'REQ-HRN-106', LEFTHOOK_YML, 'commit-msg', 'add');
+  assertFinding(rWrong, 'REQ-HRN-109', LEFTHOOK_YML, 'commit-msg', 'add');
 });
 
 test('REQ-HRN-109 checkLefthook enforces both name: attest and run: npm run attest -- commit-msg "{1}" on the commit-msg job', (t) => {

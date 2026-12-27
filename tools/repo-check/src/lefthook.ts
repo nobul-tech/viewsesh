@@ -1,5 +1,5 @@
-// Lefthook git-hook configuration check: REQ-HRN-017 and REQ-SEC-154
-// (docs/engineering/tool-evaluations/lefthook.md; D7141-063).
+// Lefthook git-hook configuration check: REQ-HRN-017, REQ-HRN-109, and REQ-SEC-154
+// (docs/engineering/tool-evaluations/lefthook.md; D7141-063; RFC-0007 v1.10).
 
 import fs from 'node:fs';
 import { parseDocument } from 'yaml';
@@ -7,7 +7,7 @@ import { SEMVER, abs, isObject, readManifest } from './repo.ts';
 import type { CheckResult, Finding } from './types.ts';
 
 const REQ_HRN_017 = 'REQ-HRN-017';
-const REQ_HRN_106 = 'REQ-HRN-106';
+const REQ_HRN_109 = 'REQ-HRN-109';
 const REQ_SEC_154 = 'REQ-SEC-154';
 const LEFTHOOK_YML = 'lefthook.yml';
 const PKG = 'package.json';
@@ -36,12 +36,36 @@ function collectRuns(section: unknown): string[] {
   return runs;
 }
 
+function matchesCommand(text: string, expected: string): boolean {
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#')) continue;
+    if (line.replace(/\s+/g, ' ') === expected) return true;
+  }
+  return false;
+}
+
 function hasCommand(runs: string[], expected: string): boolean {
-  for (const text of runs) {
-    for (const raw of text.split(/\r?\n/)) {
-      const line = raw.trim();
-      if (line === '' || line.startsWith('#')) continue;
-      if (line.replace(/\s+/g, ' ') === expected) return true;
+  return runs.some((text) => matchesCommand(text, expected));
+}
+
+function hasNamedJobCommand(section: unknown, expectedName: string, expectedRun: string): boolean {
+  if (!isObject(section)) return false;
+  if (Array.isArray(section.jobs)) {
+    for (const job of section.jobs) {
+      if (!isObject(job)) continue;
+      if (job.name === expectedName && typeof job.run === 'string' && matchesCommand(job.run, expectedRun)) {
+        return true;
+      }
+      if (isObject(job.group) && hasNamedJobCommand(job.group, expectedName, expectedRun)) {
+        return true;
+      }
+    }
+  }
+  if (isObject(section.commands)) {
+    const cmd = section.commands[expectedName];
+    if (isObject(cmd) && typeof cmd.run === 'string' && matchesCommand(cmd.run, expectedRun)) {
+      return true;
     }
   }
   return false;
@@ -97,7 +121,6 @@ function checkConfig(root: string, findings: Finding[], checked: string[]): void
     return;
   }
   const preCommit = collectRuns(value['pre-commit']);
-  const commitMsg = collectRuns(value['commit-msg']);
   const prePush = collectRuns(value['pre-push']);
   if (!hasCommand(preCommit, 'npm run guard -- --staged')) {
     report(findings, REQ_HRN_017, LEFTHOOK_YML, `${LEFTHOOK_YML}: pre-commit lacks npm run guard -- --staged; add a pre-commit corpus-guard job`);
@@ -105,12 +128,12 @@ function checkConfig(root: string, findings: Finding[], checked: string[]): void
   if (!hasCommand(preCommit, 'npm run secret-scan')) {
     report(findings, REQ_SEC_154, LEFTHOOK_YML, `${LEFTHOOK_YML}: pre-commit lacks npm run secret-scan; add a pre-commit secret-scan job`);
   }
-  if (!hasCommand(commitMsg, 'npm run attest -- commit-msg "{1}"')) {
+  if (!hasNamedJobCommand(value['commit-msg'], 'attest', 'npm run attest -- commit-msg "{1}"')) {
     report(
       findings,
-      REQ_HRN_106,
+      REQ_HRN_109,
       LEFTHOOK_YML,
-      `${LEFTHOOK_YML}: commit-msg lacks npm run attest -- commit-msg "{1}"; add a commit-msg attest job running npm run attest -- commit-msg "{1}" (D40ff-008)`,
+      `${LEFTHOOK_YML}: commit-msg lacks a job with name: attest and run: npm run attest -- commit-msg "{1}"; add or restore the commit-msg attest job in ${LEFTHOOK_YML} and re-run npm run check (D40ff-008)`,
     );
   }
   if (!hasCommand(prePush, 'npm run check')) {

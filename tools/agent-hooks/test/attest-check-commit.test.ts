@@ -1012,7 +1012,7 @@ test('REQ-HRN-107 canonical 8-harness allow-list on Agent-Attestation and Assist
   const res = checkCommit({ authorEmail: AGENT, message: badCommitMsg }, OPTS);
   assert.equal(res.ok, false);
   const combined = res.findings.join('\n');
-  assert.match(combined, /REQ-HRN-107/);
+  assert.match(combined, /REQ-HRN-108/);
   for (const name of CANONICAL_HARNESSES) {
     assert.ok(combined.includes(name), `finding must list canonical harness ${name}: ${combined}`);
   }
@@ -1042,7 +1042,7 @@ test('REQ-HRN-107 rejects per-paragraph role=subagent agent == Agent-Session (ca
         `Agent-Attestation: v=1; harness=antigravity-app/2.42.0; model=synthetic-model-medium; env=local; os=darwin-arm64; role=subagent; agent=${collidingAgent}`,
       ].join('\n'),
     );
-    fails(AGENT, collidingMsg, /REQ-HRN-107/);
+    fails(AGENT, collidingMsg, /REQ-HRN-108/);
   }
 
   // Also rejected by buildSquash per constituent commit
@@ -1067,8 +1067,8 @@ test('REQ-HRN-107 rejects per-paragraph role=subagent agent == Agent-Session (ca
   assert.equal(squashRes.ok, false);
   if (!squashRes.ok) {
     assert.ok(
-      squashRes.faults.some((f) => /REQ-HRN-107/.test(f.reason)),
-      `expected REQ-HRN-107 fault: ${JSON.stringify(squashRes.faults)}`,
+      squashRes.faults.some((f) => /REQ-HRN-108/.test(f.reason)),
+      `expected REQ-HRN-108 fault: ${JSON.stringify(squashRes.faults)}`,
     );
   }
 
@@ -1104,7 +1104,7 @@ test('REQ-HRN-107 rejects control/bidi chars and sanitizes P11/REQ-HRN-024 diagn
   const r = checkCommit({ authorEmail: AGENT, message: bidiMsg }, OPTS);
   assert.equal(r.ok, false);
   const joined = r.findings.join('\n');
-  assert.match(joined, /REQ-HRN-107/);
+  assert.match(joined, /REQ-HRN-108/);
   assert.equal(joined.includes('\u202e') || joined.includes('\u200b'), false, `bidi/invisible chars must be stripped/escaped: ${joined}`);
   assert.equal(joined.includes('/Users/fixture-user/bin'), false, `path value must be redacted per P11/REQ-HRN-024: ${joined}`);
 });

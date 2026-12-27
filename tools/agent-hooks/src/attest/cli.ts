@@ -419,7 +419,9 @@ export function runAttest(argv: string[], io: AttestIo): number {
       if (rest.length) throw new UsageError('run agy-trailers without arguments');
       const env = io.env ?? {};
       if (!isAntigravityEnv(env)) {
-        io.err(`${SELF}: ANTIGRAVITY_AGENT is not set to 1; run inside an Antigravity session or set ANTIGRAVITY_AGENT=1 (REQ-HRN-106).`);
+        io.err(
+          `${SELF}: ANTIGRAVITY_AGENT is not set to 1; run inside an Antigravity session or set ANTIGRAVITY_AGENT=1 and re-run npm run attest -- agy-trailers (REQ-HRN-103, D40ff-008).`,
+        );
         return 2;
       }
       const commonDirRun = io.runGit(['rev-parse', '--git-common-dir'], io.cwd);
@@ -437,7 +439,9 @@ export function runAttest(argv: string[], io: AttestIo): number {
         return 2;
       }
       if (!result.detected) {
-        io.err(`${SELF}: ANTIGRAVITY_AGENT is not set to 1 (REQ-HRN-106).`);
+        io.err(
+          `${SELF}: ANTIGRAVITY_AGENT is not set to 1; run inside an Antigravity session or set ANTIGRAVITY_AGENT=1 and re-run npm run attest -- agy-trailers (REQ-HRN-103, D40ff-008).`,
+        );
         return 2;
       }
       io.out(result.trailers.join('\n'));

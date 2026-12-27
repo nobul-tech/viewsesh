@@ -227,7 +227,7 @@ test('REQ-HRN-106 commit-msg appends trailers under Antigravity, Codex, and VIEW
   assert.match(ccText, new RegExp(`Agent-Session: ${CLAUDE_SESSION}`));
   assert.match(
     ccText,
-    /Agent-Attestation: v=1; harness=claude-code\/2\.1\.339; model=synthetic-model-high; env=local; os=[^;]+; role=session; self=harness,model$/m,
+    /Agent-Attestation: v=1; harness=claude-code\/2\.1\.339; model=synthetic-model-high; env=local; os=[^;]+; role=session; self=harness,model,session$/m,
   );
   assert.doesNotMatch(ccText, /self=[^;\n]*\b(v|os)\b/);
 });
@@ -1292,17 +1292,18 @@ test('REQ-HRN-109 commit-msg enforces descriptor-guarded <= 16 MiB regular non-s
     const roOrig = 'feat: preserve on atomic failure\n';
     fs.writeFileSync(roFile, roOrig, 'utf8');
     fs.chmodSync(roDir, 0o555);
-    t.after(() => {
+    try {
+      const roRes = runCli(['commit-msg', roFile], repoDir, ocEnv);
+      assert.equal(roRes.status, 3, `unwritable dir atomic write must exit 3: ${roRes.stderr}`);
+      assert.equal(fs.readFileSync(roFile, 'utf8'), roOrig, '<file> must stay intact when atomic write fails');
+      assert.deepEqual(fs.readdirSync(roDir), ['COMMIT_EDITMSG']);
+    } finally {
       try {
         fs.chmodSync(roDir, 0o755);
       } catch {
         // already cleaned
       }
-    });
-    const roRes = runCli(['commit-msg', roFile], repoDir, ocEnv);
-    assert.equal(roRes.status, 3, `unwritable dir atomic write must exit 3: ${roRes.stderr}`);
-    assert.equal(fs.readFileSync(roFile, 'utf8'), roOrig, '<file> must stay intact when atomic write fails');
-    assert.deepEqual(fs.readdirSync(roDir), ['COMMIT_EDITMSG']);
+    }
   }
 });
 

@@ -267,7 +267,7 @@ test('REQ-HRN-023 property: over generated pull requests the body is the commit 
 });
 
 test('REQ-HRN-023 duplicate trailer lines are compared after trailing whitespace and CR are removed', () => {
-  const spaced = CLAUDE.map((l) => `${l}  \t`).join('\n');
+  const spaced = CLAUDE.map((l) => (l.startsWith('Co-Authored-By:') ? `${l}  \t` : `${l}   `)).join('\n');
   const c1 = commit(1, 'feat: a', AGENT, ['Description.', spaced], VENDOR);
   const c2 = commit(2, 'feat: b', AGENT, ['Description.', CLAUDE.join('\n')], VENDOR);
   c2.messageBody = c2.messageBody.replace(/\n/g, '\r\n');

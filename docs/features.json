@@ -37,7 +37,7 @@
       "requirements": ["REQ-GOV-021", "REQ-GOV-022", "REQ-GOV-023", "REQ-GOV-024", "REQ-GOV-025"],
       "status": "failing",
       "tests": ["tools/ci/test/pr-body.test.ts", "tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "RFC-0000 v1.5 (D8326-016, #420) shipped the subagent-orchestrating rfc-reviewer loop and CI-checked ## RFC review gate, with first live trial evidence in #422; stays failing pending persisted report verification (#426) and live CI environment proof."
+      "note": "RFC-0000 v1.5 (D8326-016, #420) shipped the subagent-orchestrating rfc-reviewer loop and CI-checked ## RFC review gate, with live trial evidence in #422; stays failing pending persisted report verification under docs/engineering/reviews/ (D8efc-002, #426, sequenced after #424 and #425 per D8efc-003) and live CI environment proof."
     },
     {
       "id": "F-HRN-179",
@@ -45,7 +45,7 @@
       "requirements": ["REQ-HRN-179", "REQ-HRN-180", "REQ-HRN-181"],
       "status": "failing",
       "tests": ["tools/agent-sync/test/sync.test.ts", "tools/ci/test/pr-body.test.ts", "tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "RFC-0005 v1.30 (D8326-016, #420) shipped canonical rfc-reviewer artifacts, four-harness sync, CI gate wiring and base-commit self-review, exercised on Antigravity in #422; stays failing pending #426 runtime updates and live four-harness environment proof."
+      "note": "RFC-0005 v1.30 (D8326-016, #420) shipped canonical rfc-reviewer artifacts, four-harness sync, CI gate wiring and base-commit self-review, exercised on Antigravity in #422; stays failing pending docs/engineering/reviews/ runtime updates (#426, D8efc-002, sequenced after #424 and #425 per D8efc-003), OpenCode fifth-harness sync (#431, D8efc-004) and live environment proof."
     },
     {
       "id": "F-RDR-001",
@@ -299,15 +299,16 @@
     {
       "id": "F-HRN-007",
       "title": "Agent provenance attestation trailers, commit-msg hook and DCO checks",
-      "requirements": ["REQ-HRN-018", "REQ-HRN-019", "REQ-HRN-020", "REQ-HRN-021", "REQ-HRN-022", "REQ-HRN-024", "REQ-HRN-106", "REQ-HRN-107"],
+      "requirements": ["REQ-HRN-018", "REQ-HRN-019", "REQ-HRN-020", "REQ-HRN-021", "REQ-HRN-022", "REQ-HRN-024", "REQ-HRN-108", "REQ-HRN-109"],
       "status": "failing",
       "tests": [
         "tools/agent-hooks/test/attest-agy.test.ts",
         "tools/agent-hooks/test/attest-check-commit.test.ts",
         "tools/agent-hooks/test/attest-commit-msg.test.ts",
-        "tools/agent-hooks/test/attest-squash.test.ts"
+        "tools/agent-hooks/test/attest-squash.test.ts",
+        "tools/repo-check/test/lefthook.test.ts"
       ],
-      "note": "Live commit-msg hook and agy-trailers (REQ-HRN-106, including real-git environment proof) plus canonical 8-harness and per-paragraph subagent distinctness checks (REQ-HRN-107) are implemented and passing (#161, D8326-018). Stays failing until REQ-HRN-019/REQ-HRN-024 property tests and #282 PR commit checks land."
+      "note": "Canonical 9-harness allow-list adding opencode with pre-trim raw, REQ-HRN-024 privacy, model/bounds and per-paragraph subagent distinctness validation (REQ-HRN-108) plus the live commit-msg pipeline with OPENCODE_SESSION_ID detection, bounded descriptor-guarded reads, agy-trailers and real pinned lefthook environment proof (REQ-HRN-109) are implemented and passing (#161, #431, D8efc-004). Stays failing until REQ-HRN-019/REQ-HRN-024 property tests and #282 PR commit checks land."
     },
     {
       "id": "F-HRN-008",
@@ -347,7 +348,7 @@
       "requirements": ["REQ-HRN-103"],
       "status": "passing",
       "tests": ["tools/agent-hooks/test/attest-agy.test.ts"],
-      "note": "D65ce-068 keeps the Antigravity adapter passing. The tests check computed fields and the missing-field diagnostic. The live commit-msg failure case in REQ-HRN-103 still needs the hook and its test under #161 (v0.0, D8326-018)."
+      "note": "D65ce-068 keeps the Antigravity adapter passing. The tests cover computed fields, descriptor-guarded session-file reads, pre-trim validation and missing-field diagnostics, with live commit-msg and agy-trailers wiring covered under REQ-HRN-109 (#161, #431, D8efc-004)."
     },
     {
       "id": "F-HRN-012",
