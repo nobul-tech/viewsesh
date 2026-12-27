@@ -6,12 +6,8 @@ order and timing.
 
 ## 2026-12-27: session ses_d51a4e27 (OpenCode, 8ffd)
 
-Added root `opencode.jsonc` under
-[#431](https://github.com/nobul-tech/viewsesh/issues/431) (`D8efc-004`) so
-OpenCode V2 loads [design-principles.md](design-principles.md) and
-[RFC-0000](../rfcs/0000-rfc-process.md) alongside `AGENTS.md`, shipped the
-first native OpenCode pull request with `RFC-0007` v1.10 `commit-msg`
-trailers, and backfilled `#434`'s squash SHA (`c295097a`).
+Added OpenCode V2 project configuration (`D8efc-004`) and backfilled Session
+`8efc`'s latest squash SHA.
 
 - **Done:**
   - OpenCode project configuration (`M8ffd-003-opencode-jsonc`, part of
@@ -30,14 +26,14 @@ trailers, and backfilled `#434`'s squash SHA (`c295097a`).
     lifecycle (Decisions, Principles, Requirements, Features, Pull Requests)
     on top of `D8efc-001`, and add `npm run check:refs`.
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (co-designed
-    with `#424` prior to `#426`): review Proposed `RFC-0035`, standardize
+    with `#424` prior to `#426`): audit Proposed `RFC-0035`, standardize
     issue templates and linting, and deliver `issue-writer`,
     `issue-preflight`, and evaluations across all five `v0.0` harnesses
     (`D8efc-003`, `D8efc-004`).
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (follows
     `#424`; unblocks full `RFC-0039`): store durable review reports under
-    `docs/engineering/reviews/`, define shared parent templates, allow all
-    five harnesses' agents to write reviews, and enforce
+    `docs/engineering/reviews/`, define shared templates (`RRR-TEMPLATE.md`),
+    allow all five harnesses' agents to write reviews, and enforce
     `npm run check:reviews` (`D8efc-002`).
   - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (bootstrap PR
     `#432` merged as `81f8b119`; root `opencode.jsonc` landing in this
