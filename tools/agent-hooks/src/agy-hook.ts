@@ -166,6 +166,23 @@ export function cleanGitEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.Proces
   return Object.fromEntries(Object.entries(env).filter(([k]) => !/^GIT_/i.test(k)));
 }
 
+export function prependEnvPath(env: NodeJS.ProcessEnv, dir: string, delimiter: string = path.delimiter): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = { ...env };
+  const pathKeys = Object.keys(out).filter((k) => /^path$/i.test(k));
+  const targetKey = pathKeys[0] ?? 'PATH';
+  const existingValues: string[] = [];
+  for (const key of pathKeys) {
+    const value = out[key];
+    if (typeof value === 'string' && value !== '') existingValues.push(value);
+    if (key !== targetKey) delete out[key];
+  }
+  const parts = dir === '' ? existingValues : [dir, ...existingValues];
+  if (parts.length > 0 || pathKeys.length > 0) {
+    out[targetKey] = parts.join(delimiter);
+  }
+  return out;
+}
+
 function gitRevParsePath(cwd: string, flag: '--git-common-dir' | '--git-dir'): string | null {
   const r = spawnSync('git', ['-C', cwd, 'rev-parse', flag], { env: cleanGitEnv(), encoding: 'utf8' });
   if (r.error || r.status !== 0) return null;
