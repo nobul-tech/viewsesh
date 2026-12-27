@@ -1,0 +1,12 @@
+// OpenCode V2 project configuration for viewsesh (#431, D8efc-004).
+// Full harness permissions, agents, and plugin hooks follow under RFC-0039.
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Load core governance files alongside AGENTS.md (OpenCode leaves @imports literal).
+  "instructions": [
+    // Project design principles applied to every viewsesh change (D7141-048).
+    "docs/design-principles.md",
+    // RFC-lite specification, amendment, and review process (RFC-0000).
+    "rfcs/0000-rfc-process.md"
+  ]
+}
