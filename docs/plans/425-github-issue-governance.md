@@ -9,9 +9,12 @@ policy lives in [decisions.md](../decisions.md),
 [rfcs/](../../rfcs/README.md). Move this file to `docs/plans/completed/` once
 [#425][425] closes (`REQ-PRC-100`, `D65ce-045`).
 
-v1.0 (2026-12-27, mission `M2ffd-007-rfc0041-rfc0042-issue-governance`): initial
-plan capturing `D2ffd-006`, the `RFC-0035` compliance audit baseline (`M2ffd-003`)
-and the 204-issue empirical `Task` schema baseline (`M2ffd-005`).
+v1.1 (2026-12-28): embeds the complete verified `2026-12-27` empirical corpus
+counts, the 15-defect `RFC-0035` compliance baseline (`VERDICT: fail`), the
+Phase A / Phase B five-harness delivery split (`#425` -> `#426` -> `#431`) and
+permanent-identifier hygiene (`D8326-024`).
+v1.0 (2026-12-27): initial plan capturing `D2ffd-006`, the `RFC-0035`
+compliance audit baseline and the 204-issue empirical `Task` schema baseline.
 
 ## Open issues in sequence
 
@@ -19,8 +22,10 @@ and the 204-issue empirical `Task` schema baseline (`M2ffd-005`).
   creation, lifecycle rules and native dependency governance across all five
   v0.0 harnesses via `RFC-0041` and `RFC-0042`. Auto-generate the three public
   web forms plus `config.yml`, keep templated `Task` issues CLI-only, ship the
-  shared local and Actions linter, deliver five-harness `issue-writer` and
-  `issue-preflight`, and pass behavioral evaluations.
+  shared local and Actions linter, deliver Phase A four-harness plus OpenCode
+  baseline authoring and `issue-preflight` ahead of `#426`, and track Phase B
+  OpenCode plugin/agent-sync and Codex/OpenCode evaluation enrollment with
+  `#431`.
 - [#424][424] (co-designed peer; v0.0; blocks `#426` and `#357`): deliver the
   unified five-entity governance lifecycle (`RFC-0040`, `tools/governance/`,
   RFC YAML frontmatter, `check:refs`/`audit:refs`, retirement of all six
@@ -32,34 +37,91 @@ and the 204-issue empirical `Task` schema baseline (`M2ffd-005`).
   `check:review`/`audit:reviews` (`D8efc-002`, `D2ffd-003`).
 - [#431][431] (v0.0; attestation bootstrap in `#432`, root `opencode.jsonc` in
   `#435`; full RFC waits on `#426`): specify OpenCode V2 (`RFC-0039`,
-  `REQ-HOC-*`) and coordinate native OpenCode plugin/permission wiring for
-  `issue-preflight` (`RFC-0042`) alongside `#425`.
+  `REQ-HOC-*`), add OpenCode native agent-sync and plugin hooks (`Phase B` of
+  `#425`), and enroll Codex and OpenCode in `tools/harness-eval/`.
 - [#309][309] (v0.0): reconcile GitHub MCP pull-request mutation denies across
-  harnesses; coordinates with `RFC-0042`'s `DENY_MCP_RE` narrowing in
-  `tools/repo-settings/src/schema.ts` for single-path `gh` enforcement.
+  harnesses; coordinates with `RFC-0041` / `RFC-0042` narrowing both
+  `tools/repo-settings/src/schema.ts` and
+  `tools/repo-check/src/harness-permissions.ts` for single-path `gh`
+  enforcement.
 
-## Settled decisions and baselines
+## Settled decisions
 
 | Authority | Contract carried into `#425` |
 | --- | --- |
 | `D8efc-003`, `D8efc-004` | Co-design `#425` with `#424` ahead of `#426` across all five v0.0 harnesses (`Claude Code`, `Cursor agent CLI 2.x`, `Antigravity`, `Codex`, `OpenCode`); audit Proposed `RFC-0035` before any reference use; codify five issue anti-patterns and natural developer prose. |
 | `D2ffd-004` | Allocate `RFC-0041` (`REQ-ISS-001` to `099`) for GitHub issue governance and `RFC-0042` (`REQ-HOK-600` to `649`) for the single-purpose `P23` `issue-preflight` hook. |
 | `D2ffd-005` | Enforce one author-conditional issue schema (universal public safety, title and problem; agent/maintainer fields optional for external contributors) covering `Task`, `Bug`, `Feature` and `harness_support`; track native `#425 -> #426` blocking. |
-| `D2ffd-006` | Keep `Task` CLI-only off public `.github/ISSUE_TEMPLATE/`; auto-generate only the three public web forms (`Bug`, `Feature` dropping the RFC dropdown, `harness_support`) plus `config.yml` from `0041-github-issue-governance-reference.md`; retire standalone `rfi` GitHub issues; standardize `Task` (`Condensed:`, hold blockquote, `## Problem`, optional `## Scope` allowing `###`, `## Specifications and features`, `## Definition of done`, native dependency graph, `Agent-Session:`); keep body length advisory (`D40ff-011`); preserve the four-producer automated-alert carve-out; include five codebase prerequisites. |
+| `D2ffd-006` | Keep `Task` CLI-only off public `.github/ISSUE_TEMPLATE/`; auto-generate only the three public web forms (`Bug`, `Feature` dropping the RFC dropdown, `harness_support`) plus `config.yml` from `0041-github-issue-governance-reference.md`; retire standalone `rfi` GitHub issues; standardize `Task` (`Condensed:`, hold blockquote, `## Problem`, optional `## Scope` allowing `###`, `## Specifications and features`, `## Definition of done`, native dependency graph, `Agent-Session:`); keep body length advisory (`D40ff-011`); preserve the four-producer automated-alert carve-out; include the `#425` codebase prerequisites. |
 
-Two independent read-only investigations anchor `RFC-0041` and `RFC-0042`:
+## Verified empirical baselines
 
-1. **`RFC-0035` compliance audit (`M2ffd-003`, `VERDICT: fail`):** Verified 12
-   compliant patterns safe to adapt (`K01` to `K12`) and 15 blocking defects to
-   exclude and repair (`X01` to `X15`), ensuring `RFC-0042` stands strictly on
-   Accepted governance plus `RFC-0041` with five-harness I/O, `D65ce-053`
-   SHA-256 disclosures and complete `D40ff-008` recovery clauses.
-2. **Live 204-issue corpus study (`M2ffd-005`, `2026-12-27`):** Measured all
-   112 open `Task` issues (0 of 204 used `rfi`; 34 of 112 carried `"No due
-   date"` footers; recent tasks expanded 8x to 7,626 median chars; prose
-   blockers drifted from native GitHub dependencies within 48 hours), verified
-   four live automated producers and uncovered five concrete codebase
-   prerequisites.
+Two independent read-only audits (`2026-12-27`) ground `RFC-0041` and
+`RFC-0042` and are summarized verbatim below so RFC `## Sources` cite tracked
+evidence (`RFC-0021` `REQ-DOC-002`).
+
+### Live 204-issue corpus audit (`2026-12-27`, `gh api graphql`)
+
+Queried all `nobul-tech/viewsesh` issues on `2026-12-27` via
+`gh api graphql -H "GraphQL-Features: sub_issues,issue_types"` over
+`nobul-tech/viewsesh` (`gh version 2.108.0 (2026-12-16)`):
+
+| Metric | Observed count / value | Scope and evidence |
+| --- | --- | --- |
+| Total / Open / Closed issues | `204` total (`176` open, `28` closed) | Full repository snapshot (`2026-12-27`). |
+| Open issues by GitHub Issue Type | `112` `Task`, `40` `Bug`, `23` `Feature`, `1` untyped (`#147`) | `#147` (`Harness evaluation status`) lacked both type and milestone. |
+| Open issues by milestone | `81` `v0.0`, `81` `v0.1`, `13` `v0.2`, `1` none (`#147`) | All three milestones had `dueOn: null`. |
+| Overall vs recent open-`Task` length | `843` chars median overall vs `7,626` chars median across `#399`–`#431` (`8` open `Task`s, `2026-12-21` to `2026-12-27`) | `7,626 / 843 = 9.05x` (`9.0x`) expansion; max `15,437` (`#354`), `#424` `15,310`, `#425` `15,006`. |
+| `"No due date (D65ce-048)"` footers | `34/112` open `Task`s (`8/8` across `#399`–`#431`) | `0/112` ordinary open `Task`s set an illegal due date; `#254` hit was inline code only. |
+| Chronological body update headings | `18/112` open `Task`s | Accumulated chronological session-update headings inside issue bodies (`#172`, `#354`, `#357`). |
+| Legacy session-relative shorthand | `69/112` open `Task`s | Mission, session, phase, wave and question shorthand (`D8326-024`). |
+| Uncaveated `Proposed` RFC citations | `12/112` open `Task`s | Older tasks (`#177`, `#201`, `#275`, `#354`, `#368`) lacked audit caveats. |
+| Standalone `--label rfi` issues | `0/204` historical issues | Confirmed zero usage ahead of `D2ffd-006` retirement. |
+| Native `--parent` sub-issues | `0/204` issues | Native dependency graph had `26` `blockedBy` and `14` `blocking` edges, with `5` prose-vs-native mismatches (`#184`, `#426` drifting within 48 hours). |
+| Explicit `Out of scope` sections | `0/112` open `Task`s (`3/176` all open issues) | Motivated conditional `## Scope` on `rfc`, parent and child tasks. |
+| `gh 2.108.0` non-TTY `--comments` bug | `0` bytes stdout (`gh issue view 425 --repo nobul-tech/viewsesh --comments \| wc -c`) | Reproduced `2026-12-28T04:47:35Z` on `gh 2.108.0`; motivates `npm run issue:view -- <n>`. |
+
+### Proposed `RFC-0035` compliance audit (`2026-12-27`, `VERDICT: fail`)
+
+Audited `rfcs/0035-hook-pr-preflight.md` (v1.1, `Proposed`, `#407` `dc0a9062`,
+`#418` `e7935921`, inside `D8326-023`'s quarantined PR range) and its two
+supplements (`5 of 15` authorities passed, excluded as a template per
+`D8efc-003`):
+
+- **12 verified compliant patterns (`K01`–`K12`):** (`K01`) lean RFC header,
+  `<= 3` inline versions and template order; (`K02`) typed companion
+  supplements with 3-line header, zero `## Sources` H2 and zero `REQ-*` tables;
+  (`K03`) plain positive 80-char Markdown free of `P11` leaks; (`K04`)
+  single-purpose hook delegating schema lint to one shared offline CLI; (`K05`)
+  quote-aware non-executing tokenization and direct `node` `argv` invocation
+  stripping `GIT_*` and GitHub tokens; (`K06`) `PreToolUse` shell hook paired
+  with GitHub MCP mutation denies preserving read controls; (`K07`) 3-way exit
+  routing (`0` allow, `1`/`2` deny, `3`/crash/timeout warn-and-allow to CI);
+  (`K08`) isolated native reach + benign-control gating pre-enforce; (`K09`)
+  order-independent concurrent `PreToolUse` tests + `REQ-HRN-025` `cursor_version`
+  dedup; (`K10`) five-step pre-emission validation + privacy-stripped compliance
+  logging (defined inline); (`K11`) direct `enforce` shipping when CI enforces
+  the same contract (`RFC-0016` "Gates born in enforce"); (`K12`) complete
+  4-part `D40ff-008` failure clause shape.
+- **15 blocking defects excluded and repaired in `RFC-0042` (`X01`–`X15`):**
+  11 Class 1 original defects (`X01` missing `D40ff-008` owner/action/retest on
+  10/11 rows; `X02` punted Cursor/Codex native I/O and denial schemas; `X03`
+  missing Windows `PowerShell` matcher, Antigravity MCP matcher, `#309` deny
+  files, compound/worktree/foreign `-R` scoping; `X04` undocumented Antigravity
+  `{"decision":"allow"}` stdout and misapplied fail-closed `REQ-HRN-274`; `X05`
+  omitted `D65ce-053` SHA-256 unloaded-hook gap and Git object format; `X06`
+  normative dependence on unaccepted `Proposed` RFCs `0017`–`0020`/`0023`/`0027`
+  and nonexistent registries; `X07` incomplete `gh` create/edit flag matrix and
+  `npm run` vs `node` contradiction; `X08` impossible native-timeout
+  self-warning and unspecified compliance log sink contradicting stateless
+  prose; `X09` internal `v0.0` vs `v0.1` target contradiction; `X10` missing
+  `--body-file` safety guards, output redaction and residual risks; `X11` zero
+  inline `(S<n>)` citations and missing `gh --help` sources; `X12` colliding
+  `TC-0035-01` H2/row IDs, missing `F-*` mappings, behavioral evals and diagram
+  errors; `X13` phantom untracked `pr-preflight.test.ts` and misapplied
+  `D2882-041`) plus 4 Class 2 post-drafting gaps (`X14` hardcoded 4-harness /
+  4-shim lock omitting OpenCode; `X15` session-relative shorthand labels,
+  stale `RFC-0016` v1.4 baseline, and unreviewed `#357` quarantine provenance).
 
 ## Delivery stages and gates
 
@@ -69,11 +131,11 @@ Two independent read-only investigations anchor `RFC-0041` and `RFC-0042`:
   `P16` in [design-principles.md](../design-principles.md) (v1.68) and commit
   this plan ahead of `rfc-reviewer` (`D2ffd-003`).
 
-### Stage 1 — Proposed RFC-0041, RFC-0042 and independent review
+### Stage 1 — Proposed `RFC-0041`, `RFC-0042` and independent review
 
-- Author `rfcs/0041-github-issue-governance.md` (`REQ-ISS-001` to `099`) plus
+- Author `rfcs/0041-github-issue-governance.md` (`REQ-ISS-001` to `017`) plus
   `docs/engineering/rfcs/0041-github-issue-governance-{reference,diagrams,examples,test-plan}.md`.
-- Author `rfcs/0042-hook-issue-preflight.md` (`REQ-HOK-600` to `649`) plus
+- Author `rfcs/0042-hook-issue-preflight.md` (`REQ-HOK-600` to `610`) plus
   `docs/engineering/rfcs/0042-hook-issue-preflight-{diagrams,test-plan}.md`.
 - Register both RFCs as `Proposed` in [rfcs/README.md](../../rfcs/README.md)
   and add failing feature groups (`F-ISS-001` to `F-ISS-004`, `F-HOK-600` to
@@ -81,38 +143,48 @@ Two independent read-only investigations anchor `RFC-0041` and `RFC-0042`:
 - Converge both RFCs through subagent-orchestrating `rfc-reviewer`
   (`REQ-GOV-021` to `025`), `doc-reviewer` and `compliance-verifier`.
 - Obtain commander or delegated session-commander acceptance (`D7141-071`)
-  before Stage 2 code edits; follow up with a narrow `RFC-0015` amendment
-  retiring the `rfi`-issue clauses of `REQ-PRC-095`, `101` and `102` (and
-  `RFC-0016` maintenance item 19) once `#424`'s `RFC-0015` changes merge.
+  before Stage 2 code edits; follow up with coordinated narrow amendments to
+  Accepted `RFC-0004` (`T14`–`T16`), `RFC-0005` (`REQ-HRN-080`, `172`),
+  `RFC-0008` (`REQ-BLD-116`, `workflows.ts`), `RFC-0014`, `RFC-0015`
+  (`REQ-PRC-095`, `101`, `102`) and `RFC-0016` (maintenance item 19) once
+  `#424`'s RFC amendments merge (`REQ-PRC-019`).
 
-### Stage 2 — Prerequisites, form generator, shared linter and reader
+### Stage 2 — Phase A: Prerequisites, forms, linter and 4-harness baseline
 
-- Apply the five codebase prerequisites (`D2ffd-006`): narrow `DENY_MCP_RE` in
-  `tools/repo-settings/src/schema.ts`, sync `.github/settings.json` labels
-  (`automated`, `superseded`, `quarantined`; omitting `rfi`), upgrade
-  `status.ts`, `review.ts`, `platforms.yml` and `#147`, extract shared
-  `countSentences()` with `tools/repo-check/src/progress.ts`, and ship thin
-  `npm run issue:view -- <n>`.
-- Implement `.github/ISSUE_TEMPLATE/*.yml` generation from
-  `0041-github-issue-governance-reference.md` with drift checks in
-  `npm run check`.
+- Deliver the `#425` codebase prerequisites (`RFC-0041` `REQ-ISS-015`): narrow
+  the shared four-tool GitHub MCP allow-list in both
+  `tools/repo-settings/src/schema.ts` and
+  `tools/repo-check/src/harness-permissions.ts`; extend
+  `tools/repo-check/src/workflows.ts` (`allowIssues`, `CONTRACT_SCRIPTS`,
+  `checkIssuesWorkflow`) and `tools/repo-check/src/test-isolation.ts`
+  (`VIEWSESH_HOOK_LOG_DIR`); sync `.github/settings.json` labels (`automated`,
+  `superseded`, `quarantined`; omitting `rfi`); upgrade `status.ts`,
+  `review.ts`, `platforms.yml` (node-computed ISO dates +
+  `report-failure.test.ts` + removing `--limit 200`) and `#147`; extract shared
+  `countSentences()` with `tools/repo-check/src/progress.ts`; and ship bounded,
+  T8-sanitized `npm run issue:view -- <n> [--json]`.
+- Implement `.github/ISSUE_TEMPLATE/*.yml` generation from `REF-0041-02` with
+  drift checks in `npm run check` and `tools/repo-check/test/issues-sync.test.ts`.
 - Implement the shared offline issue linter (`npm run check:issue`,
-  `npm run audit:issues`) and split read-only/comment GitHub Actions workflow
-  `.github/workflows/issues.yml` (`P10`, `REQ-SEC-160`, `161`) plus weekly M4
-  GraphQL checks (`REQ-PRC-102`).
+  `npm run audit:issues`), split `.github/workflows/issues.yml` (`P10`,
+  `REQ-BLD-053`, `REQ-SEC-160`, `161`) and dedicated weekly
+  `.github/workflows/issue-maintenance.yml` (`REQ-PRC-102`).
+- Ship canonical `agents/skills/issue-writer/`, `agents/prompts/issue-writer.md`
+  and `agents/profiles/issue-writer.md` synced across Claude Code, Cursor 2.x,
+  Antigravity and Codex, plus OpenCode `opencode.jsonc` instructions/permission
+  baseline (`#431`) and `evaluateIssuePreflight` pure TypeScript core, adapters
+  and MCP denies (`RFC-0042`), plus `tools/harness-eval/cases/` behavioral
+  evaluations on the 3 live harnesses currently supported by `harness-eval`.
 
-### Stage 3 — Five-harness authoring, pre-flight hook and evaluations
+### Stage 3 — Phase B: OpenCode plugin/agent-sync and 5-harness evaluations
 
-- Ship canonical `agents/skills/issue-writer/`, `agents/prompts/issue-writer.md`,
-  `agents/profiles/issue-writer.md` and five-harness synced native agents via
-  `npm run agents:sync`.
-- Implement `evaluateIssuePreflight` in `tools/agent-hooks/`, per-harness shims
-  and OpenCode plugin/permission coordination (`#431`), GitHub MCP
-  `create_issue`/`update_issue` denies across all five harnesses, pre-emission
-  validation and privacy-stripped compliance logging (`RFC-0042`).
-- Run `RFC-0014` behavioral evaluations across all five harnesses confirming
-  `"file a gh issue"` yields a compliant gated issue alongside negative
-  controls blocking invalid drafts and MCP bypasses.
+- Coordinate with `#431` (`RFC-0039`, landing after `#426` per `D8efc-004`) to
+  add OpenCode native agent generation in `tools/agent-sync/src/sync.ts`, wire
+  OpenCode V2's in-process TypeScript plugin to `evaluateIssuePreflight`, and
+  enroll Codex and OpenCode in `tools/harness-eval/src/{eval,scheduled,status}.ts`
+  to complete five-harness behavioral proof (`REQ-ISS-016`, `017`,
+  `REQ-HOK-605`, `607`, `610`). Five-harness proof features remain `failing` in
+  `docs/features.json` until Phase B passes (`P8`).
 
 ### Stage 4 — Proof and closure
 
@@ -120,7 +192,7 @@ Two independent read-only investigations anchor `RFC-0041` and `RFC-0042`:
   [docs/features.json](../features.json) only after all required `[example]`,
   `[property]` and `[environment]` tests pass (`P8`).
 - Move this plan to `docs/plans/completed/425-github-issue-governance.md` when
-  `#425` closes (`REQ-PRC-100`), unblocking `#426`.
+  `#425` closes (`REQ-PRC-100`), unblocking `#426` once Phase A lands.
 
 [424]: https://github.com/nobul-tech/viewsesh/issues/424
 [425]: https://github.com/nobul-tech/viewsesh/issues/425
