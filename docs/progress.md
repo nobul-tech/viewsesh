@@ -232,13 +232,13 @@ If startup output cuts this entry, read it in full in `docs/progress.md`.
     The [source records](../rfcs/0000-rfc-process.md#source-records)
     trace replacements to affected artifacts.
   - Verified [the source attestations](#renderer-merge-recovery) for
-    session 65ce’s renderer work after a title-only squash.
+    session 65ce's renderer work after a title-only squash.
   - [#389](https://github.com/nobul-tech/viewsesh/pull/389)
     (`4c6af032`) recorded acceptance of RFC-0016 v1.4
     (D0ea4-001) and revised RFC-0007 and RFC-0015. The
     [delivery plan](plans/357-rfc-consolidation.md#phase-3-results-and-ownership)
     traces the three replacements and remaining proof.
-  - Reviewed the Phase 3–11 briefs against b518’s research. Phase 4
+  - Reviewed the Phase 3–11 briefs against b518's research. Phase 4
     stopped during reading when the launch narrowed to Phase 3.
     Phases 5–11 remain unlaunched.
   - All four post-merge workflows passed for #389. The ledger now has

@@ -24,7 +24,7 @@ For Codex changes, read `rfcs/0017-harness-engineering.md` and
 hosted trials and Desktop evidence separate in the harness matrix.
 
 At every level, start each new delegate's assignment and sidebar title
-with the mission number and descriptive name from its brief (D2882-028).
+with the mission number and descriptive name from its brief (`D2882-028`).
 For example, use `2882-93 — Desktop evidence and mission titles`. Where
 `task_name` accepts only a restricted identifier, join the session
 prefix, mission number and descriptive words with underscores, as in
@@ -35,7 +35,7 @@ report the name supplied and what remains unverified. Keep the original
 mission identity when resuming work. Pass this rule to each delegate.
 
 Prioritize compaction hooks that preserve context fidelity across all
-supported harnesses (D2882-029). Check for missing instructions after
+supported harnesses (`D2882-029`). Check for missing instructions after
 compaction and reopen the required sources before resuming work. Keep legacy
 static `agents/rules/` routes active across all four harnesses until every
 consumer migrates to `area-context` (`RFC-0025`) and surface qualification

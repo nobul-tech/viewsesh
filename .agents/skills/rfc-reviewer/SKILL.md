@@ -50,7 +50,7 @@ of running every pass inside one monolithic context:
 2. **Pass 0 Pre-Gate Subagent (runs first, isolated, read-only `research`):**
    Audits specification precision, dated evidence and EARS verifiability across
    every `REQ-*` row at the pinned SHA. When Pass 0 findings are localized,
-   record them and proceed immediately to Step 3 so the author receives one
+   record them and proceed immediately to step 3 so the author receives one
    batched round. Halt after Pass 0 with `VERDICT: needs-author` (`PASSES: 0`)
    solely when pervasive ambiguity makes domain review speculative without
    guessing.
@@ -81,8 +81,9 @@ of running every pass inside one monolithic context:
 
 ### Pass 0: Specification precision, evidence and EARS verifiability
 
-Narrow authorities: `rfcs/0000-rfc-process.md`, `rfcs/0038-tdd-and-verification.md`
-(Proposed), `docs/decisions.md` (`D40ff-008`, `D65ce-039`, `D8326-010`).
+Narrow authorities: `rfcs/0000-rfc-process.md`,
+`rfcs/0038-tdd-and-verification.md` (Proposed), `docs/decisions.md`
+(`D40ff-008`, `D65ce-039`, `D8326-010`).
 
 - Flag untestable adjectives (`fast`, `robust`, `scalable`, `gracefully`,
   `appropriate`) lacking observable thresholds or conditions.
@@ -134,10 +135,10 @@ acquisition, hashing, storage, dedup or export is touched), `P2`, `P3`, `P5`,
 
 ### Pass 3: Security, hostile input, privacy and forensic integrity
 
-Narrow authorities: `rfcs/0004-threat-model.md`, `rfcs/0007-agent-attestation.md`,
-`rfcs/0013-application-files-and-logging.md`, `rfcs/0022-api-policy-and-budgets.md`
-(Proposed, when engineering APIs touched), `P4`, `P7`–`P11`, `P13`, `P14`,
-`D7141-038`.
+Narrow authorities: `rfcs/0004-threat-model.md`,
+`rfcs/0007-agent-attestation.md`, `rfcs/0013-application-files-and-logging.md`,
+`rfcs/0022-api-policy-and-budgets.md` (Proposed, when engineering APIs
+touched), `P4`, `P7`–`P11`, `P13`, `P14`, `D7141-038`.
 
 - Audit hostile transcript defenses (`P10`): allow-listed renderer, raw HTML as
   text, unloaded external links/images, hidden bidi/zero-width character
@@ -261,13 +262,14 @@ EVIDENCE: <files, sibling RFCs, D* IDs and checks inspected>
 
 Keep field semantics deterministic:
 
-- `SUBAGENTS` reports actual isolated pass subagents dispatched and completed
+- `SUBAGENTS:` reports actual isolated pass subagents dispatched and completed
   (for example `5 dispatched, 5 completed` in Round 1), or
   `sequential-fallback` solely when the active surface cannot nest subagents;
   `VERDICT: pass` requires `completed === dispatched` (or `sequential-fallback`)
   and `PASSES: 0, 1, 2, 3, 4` with `ROUND >= 1`.
-- `UNRESOLVED-FEEDBACK` equals `unresolved(RISKS) + unresolved(RECOMMENDATIONS)`.
-- `DISPOSITION-LEDGER` is `none` on Round 1, `complete` on Round `2+` once
+- `UNRESOLVED-FEEDBACK:` equals
+  `unresolved(RISKS) + unresolved(RECOMMENDATIONS)`.
+- `DISPOSITION-LEDGER:` is `none` on Round 1, `complete` on Round `2+` once
   every prior-round ID verifies on disk, and `incomplete` when any ID is
   missing, evaded, contradicted or violates `P11`.
 - Keep `TARGET:`, `BLOCKING:` and `EVIDENCE:` sanitized (`P11`: repo-relative

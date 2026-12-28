@@ -11,10 +11,10 @@ Versions:
 - v1.2 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) preserves
   passing `REQ-RDR-006` (`F-RDR-002`, live `FIG-`/`EX-`/`REF-`/`TP-` matching
   per `P8`) while linking Proposed `RFC-0040` (`REQ-GOV-064`, `REQ-GOV-070`,
-  `D2ffd-004`) for `#424` (`REQ-GOV-064`)'s cutover to canonical `TC-`
-  (`RFC-0000 REQ-GOV-018`), YAML frontmatter header compaction,
-  `--list`/`--query` over `docs/engineering/rfc-index.json` and the
-  `tools/trace/` -> `tools/governance/` workspace rename.
+  `D2ffd-004`) for `#424`'s cutover to canonical `TC-` (`RFC-0000 REQ-GOV-018`),
+  YAML frontmatter header compaction, `--list`/`--query` over
+  `docs/engineering/rfc-index.json` and the `tools/trace/` ->
+  `tools/governance/` workspace rename.
 - v1.1 (2026-12-21, mission M8326-011-rfc0036-reader-v2) specifies `npm run rfc`
   v2 lossless addressable slicing (`--toc`, `--section`, `--req`, `--reqs` with
   `--active`, `--range`, `--lines`, `--json`, `--root`, multi-RFC queries),
@@ -135,15 +135,14 @@ adds YAML frontmatter compaction for default headers and adds `--list` and
 ### Zero-REQ supplement table guard
 
 To enforce the non-normative boundary of D8326-004 and D8326-010,
-`tools/trace/src/trace.ts` (renamed to `tools/governance/src/trace.ts` in
-`#424` (`REQ-GOV-070`) under Proposed [RFC-0040](0040-governance-lifecycle.md)
-`REQ-GOV-070`) scans every `*.md` file in
-`docs/engineering/rfcs/` outside fenced code blocks during `npm run trace` and
-`npm run trace -- --check`. Any normative requirement table header
-(`| ID | Requirement ... |` followed by a separator row) or any table row whose
-first cell matches `REQ-<AREA>-<NNN>` produces a `REQ-RDR-013` finding naming
-the file, 1-based line number and action to move the normative row into the
-owning RFC. Prose mentions, fenced diagrams and non-first-column reference
+`tools/trace/src/trace.ts` (renamed to `tools/governance/src/trace.ts` in `#424`
+under Proposed [RFC-0040](0040-governance-lifecycle.md) `REQ-GOV-070`) scans
+every `*.md` file in `docs/engineering/rfcs/` outside fenced code blocks during
+`npm run trace` and `npm run trace -- --check`. Any normative requirement table
+header (`| ID | Requirement ... |` followed by a separator row) or any table row
+whose first cell matches `REQ-<AREA>-<NNN>` produces a `REQ-RDR-013` finding
+naming the file, 1-based line number and action to move the normative row into
+the owning RFC. Prose mentions, fenced diagrams and non-first-column reference
 citations stay allowed (`REQ-RDR-013`).
 
 ## Alternatives
@@ -172,8 +171,8 @@ Verify `--toc` and all six supplement kinds with permanent H2 IDs
 (`REQ-RDR-010`), `--root` and multi-RFC queries with duplicate rejection
 (`REQ-RDR-011`), both `Versions:` archive-pointer forms plus misplaced and
 duplicate rejection (`REQ-RDR-012`), and the `tools/trace/` (`#424`:
-`tools/governance/`) zero-`REQ-*`
-supplement guard with positive and negative controls (`REQ-RDR-013`).
+`tools/governance/`) zero-`REQ-*` supplement guard with positive and negative
+controls (`REQ-RDR-013`).
 
 ## Unresolved questions
 

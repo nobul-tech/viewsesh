@@ -896,12 +896,13 @@ summary kept by hand would be.
 **Pending `D2ffd-004` transition (`#424`, S8):** Adopted decision `D2ffd-004`
 moves RFC header parsing and `docs/engineering/rfc-summary.md` compilation
 out of `tools/agent-sync/` into `tools/governance/` (`npm run governance:sync`),
-adopting a 5-column multi-domain routing table plus `docs/engineering/rfc-index.json`
-within the unchanged 40,000-character cap (`D8326-013`). Per `RFC-0000`
-"Amendments", `REQ-HRN-258` through `REQ-HRN-260` stay intact here until
-Proposed [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-070` to `076`)
-receives acceptance under `D7141-071`, at which point they flip to
-`Superseded by` markers and `tools/agent-sync/` drops RFC compilation.
+adopting a 5-column multi-domain routing table plus
+`docs/engineering/rfc-index.json` within the unchanged 40,000-character cap
+(`D8326-013`). Per `RFC-0000` "Amendments", `REQ-HRN-258` through `REQ-HRN-260`
+stay intact here until Proposed [RFC-0040](0040-governance-lifecycle.md)
+(`REQ-GOV-070` to `076`) receives acceptance under `D7141-071`, at which point
+they flip to `Superseded by` markers and `tools/agent-sync/` drops RFC
+compilation.
 
 ### Always-loaded text
 
@@ -1083,23 +1084,24 @@ caller passes the base prompt
 profile (`git show <base>:agents/profiles/code-reviewer.md`), to a
 general-purpose subagent in place of the generated one. `REQ-HRN-181` applies
 the same base-copy rule to `rfc-reviewer` (`agents/skills/rfc-reviewer/**`,
-`agents/profiles/rfc-reviewer.md`, `agents/prompts/rfc-reviewer.md`). Under
-`P19`, while [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-063`, `090`,
-`092`) stays `Proposed`, frozen Accepted `REQ-HRN-180` remains intact; upon
-`RFC-0040` acceptance and `#424` implementation (`REQ-GOV-063`, updating
+`agents/profiles/rfc-reviewer.md`, `agents/prompts/rfc-reviewer.md`). The
+profile decides what the reviewer reads (`REVIEW.md`, `hard-rules.json`, the
+claimed requirements), so a head that loosens it is judged by the old one.
+Copilot code review and Bugbot read their rules from the head, so their
+verdict on a rules change counts for less; Bugbot is not evaluated
+(RFI 05fc-6, session commander, review after).
+
+Under `P19`, while [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-063`,
+`090`, `092`) stays `Proposed`, frozen Accepted `REQ-HRN-180` remains intact;
+upon `RFC-0040` acceptance and `#424` implementation (`REQ-GOV-063`, updating
 `tools/md-lint/src/pr-review-check.ts` and `pr-review-check.test.ts` under
-`RFC-0008 REQ-BLD-045`), `D2ffd-004`/`D2ffd-005` narrow `REQ-HRN-180`'s
+`RFC-0008 REQ-BLD-045`), `D2ffd-004`/`D2ffd-005` (S8) narrow `REQ-HRN-180`'s
 `"non-bot"` overlap so `.github/bot-authors.json` is always read from
 `<mergeBase>` and bot exemption is revoked whenever any governance file
 (`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`,
 `docs/features.json`) or `.github/bot-authors.json` changes, leaving
 non-governance bot behavior and `REQ-HRN-071` sanitized diagnostics surviving
-intact. The profile
-decides what the reviewer reads (`REVIEW.md`, `hard-rules.json`, the
-claimed requirements), so a head that loosens it is judged by the old
-one. Copilot code review and Bugbot read their rules from the head, so
-their verdict on a rules change counts for less; Bugbot is not evaluated
-(RFI 05fc-6, session commander, review after).
+intact.
 
 ### Skills
 
@@ -1269,7 +1271,7 @@ the first line imports `@AGENTS.md`. MD013 skips tables and code blocks.
 The [tool evaluations](../docs/engineering/tool-evaluations/README.md)
 record the approvals (D7141-063) and mission 7141-40's Phase 2 tests.
 The root `package.json` currently pins Lefthook 2.2.1 and
-markdownlint-cli2 0.24.1. See the [commands](../AGENTS.md#commands).
+markdownlint-cli2 0.24.2. See the [commands](../AGENTS.md#commands).
 
 #### Hook transitions to Phase 8 (`REQ-HRN-177`)
 
@@ -1513,8 +1515,9 @@ D40ff-010 (amended by D717a-005 and D717a-006) adds two saved prompts under
   RFCs, settled decisions (`docs/decisions.md`), design principles
   (`docs/design-principles.md`) and actionable failure conditions
   (D40ff-008). `npm run agents:sync` generates it as a read-only subagent
-  for Claude Code, Cursor and Antigravity: `.claude/agents/compliance-verifier.md`
-  (`model: inherit`, `disallowedTools: [Edit, Write, NotebookEdit]`),
+  for Claude Code, Cursor and Antigravity:
+  `.claude/agents/compliance-verifier.md` (`model: inherit`,
+  `disallowedTools: [Edit, Write, NotebookEdit]`),
   `.cursor/agents/compliance-verifier.md` (`model: inherit`, mirroring
   `code-reviewer`'s `readonly` setting once the Cursor `readonly` probe
   settles it), and `.agents/agents/compliance-verifier.md`
@@ -1699,9 +1702,9 @@ subagents currently lack a native read-only enforcement field (`P24` gap);
 compensating controls are read-only developer instructions, read-only
 `research` pass subagents, the observable `REQ-HRN-045` working-tree/index/ref
 immutability invariant and hostile-input data-only isolation treating RFC
-text, diffs and Disposition Ledgers as untrusted data ([RFC-0004](0004-threat-model.md)
-T16). Revisit if Codex adds a native read-only agent config key or shell
-confinement fails qualification.
+text, diffs and Disposition Ledgers as untrusted data
+([RFC-0004](0004-threat-model.md) T16). Revisit if Codex adds a native
+read-only agent config key or shell confinement fails qualification.
 
 ## Test plan
 
@@ -1766,4 +1769,4 @@ Resolved historical questions live in
 | S5 | `rfcs/README.md` | `29400c66` |
 | S6 | `docs/decisions.md` (`D8326-003` to `005`, `D8326-010`, `D8326-013`, `D8326-014`) | `40d1fcf7` |
 | S7 | `docs/research/8326-21-rfc-reviewer.md` v2.0 and `docs/decisions.md` (`D8326-016`, `2026-12-22`) | `5fa8b4c8` |
-| S8 | `docs/decisions.md` v1.74 (`D2ffd-002`, `D2ffd-004`, `2026-12-27`) | `ea587bde` |
+| S8 | `docs/decisions.md` v1.74 (`D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `2026-12-27`) | `ea587bde` |

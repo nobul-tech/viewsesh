@@ -33,7 +33,8 @@ bulky non-normative material in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
 - `RFC-2` (`REQ-BLD-039`) and `RFC-3` (`REQ-BLD-038`): Pick unique IDs inside
   the RFC's [reserved range](../../rfcs/README.md#requirement-id-ranges).
 - `RFC-4` (`REQ-HRN-259`): Preserve `# RFC-<NNNN>: <title>`, `- Status:` and
-  `## Summary` lead; stay inside [summary limits](../../rfcs/0005-agent-harness.md#rfc-summary)
+  `## Summary` lead; stay inside
+  [summary limits](../../rfcs/0005-agent-harness.md#rfc-summary)
   (`REQ-HRN-260`, `D8326-013`).
 - `RFC-5` (`review`): Name mission and changes in `Versions:`, keep at most
   three inline entries and archive older ones verbatim in `-history.md` with
@@ -47,9 +48,11 @@ bulky non-normative material in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   `REQ-GOV-021` to `025`). Cite permanent IDs only (`P25`, `D8326-024`,
   `D1062-001`).
 - `RFC-8` (`review`): Tag `[example]` or `[property]` plus `[environment]` for
-  external subjects (`D65ce-039`, [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)).
-  Prove both when paired; `features:check` validates passing features
-  (`REQ-BLD-049`, `138`, `139`, `201`; [traceability](../../rfcs/0000-rfc-process.md#traceability)).
+  external subjects (`D65ce-039`,
+  [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)). Prove both when
+  paired; `npm run features:check` validates passing features (`REQ-BLD-049`,
+  `138`, `139`, `201`;
+  [traceability](../../rfcs/0000-rfc-process.md#traceability)).
 - `RFC-9` (`review`): Keep `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   within the six closed kinds (`diagrams`, `examples`, `reference`, `rollout`,
   `history`, `test-plan`), listed under `## Supplements` with three-line

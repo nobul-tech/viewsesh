@@ -46,17 +46,17 @@ Versions:
   `rfc-reviewer` findings (`R5-OBJ-01`, `R5-OBJ-02`, `R5-OBJ-03`) under
   commander ruling `D1062-001` (superseding `D2ffd-003`) and new design
   principle `P25`: requires linear `O(n)` single-pass code/link stripping and
-  negative-lookbehind patterns in `REQ-GOV-051`'s sentence counter (`decisions.ts`
-  and `progress.ts`) with a `100 KB` `< 100 ms` ReDoS test; exempts committed
-  `docs/decisions.md` `Decision` and `rationale` cells from `REQ-GOV-081`
-  superseded/retired/Rejected failures while blocking nonexistent IDs,
-  `REQ-GOV-051`/`082` defects and newly added `+` decision rows citing stale
-  IDs, removing the pipe-table `check-refs-allow:` workaround; embeds `P25`
-  (`P1`–`P25`, plain-language new decision rows) and `D1062-001` across
-  `RFC-0040`, supplements and coordinated amendments; and adds active
-  inbound `357-rfc-consolidation.md` links, remaining `REQ-GOV-093` updates
-  and pre-`audit:refs` active superseded-`D*`/baseline cleanup sweeps to
-  Milestone 4. Archives `v1.2` in `0040-governance-lifecycle-history.md`.
+  negative-lookbehind patterns in `REQ-GOV-051`'s sentence counter
+  (`decisions.ts` and `progress.ts`) with a `100 KB` `< 100 ms` ReDoS test;
+  exempts committed `docs/decisions.md` `Decision` and `rationale` cells from
+  `REQ-GOV-081` superseded/retired/Rejected failures while blocking nonexistent
+  IDs, `REQ-GOV-051`/`082` defects and newly added `+` decision rows citing
+  stale IDs, removing the pipe-table `check-refs-allow:` workaround; embeds
+  `P25` (`P1`–`P25`, plain-language new decision rows) and `D1062-001` across
+  `RFC-0040`, supplements and coordinated amendments; and adds active inbound
+  `357-rfc-consolidation.md` links, remaining `REQ-GOV-093` updates and
+  pre-`audit:refs` active superseded-`D*`/baseline cleanup sweeps to Milestone
+  4. Archives `v1.2` in `0040-governance-lifecycle-history.md`.
 - Older versions (v1.0 to v1.4): see
   [version history](../docs/engineering/rfcs/0040-governance-lifecycle-history.md).
 
@@ -86,9 +86,9 @@ blocking `#424`, `#425`, `#426` and `#431` (S1, S2, S3):
   (`80595d0d`), `docs/engineering/rfc-summary.md` stood at 34,895 of 40,000
   characters (replaced `REQ-HRN-260`, now `REQ-GOV-071`, leaving 5,105
   characters before adding reserved and Proposed `RFC-0039` to `0042`),
-  `docs/decisions.md` reached 238,373
-  characters at `ea587bde` (up from 224,493 at `80595d0d`), and
-  `tools/agent-sync/` mixed harness sync with RFC header parsing (S1, S4).
+  `docs/decisions.md` reached 238,373 characters at `ea587bde` (up from
+  224,493 at `80595d0d`), and `tools/agent-sync/` mixed harness sync with RFC
+  header parsing (S1, S4).
 - **Two-file principle churn and unvalidated references.** Maintaining
   hundreds of parenthetical `(D*)` lists inside `docs/design-principles.md`
   crowded Antigravity's 24,000-byte rule cap (`REQ-HRN-276`), while 52 active
@@ -227,32 +227,34 @@ agents while introducing `npm run governance:sync`:
 - `tools/governance/` (`@viewsesh/governance`) is an acyclic leaf workspace
   with **zero imports from `tools/repo-check/`** (holding the single canonical
   `macos-metadata.ts` predicate under `RFC-0008 REQ-BLD-235`, re-exported from
-  `tools/repo-check/src/macos-metadata.ts` for existing callers; `tools/governance/test/macos-metadata.test.ts`
-  lists tracked files via direct `git ls-files` rather than importing
-  `tools/repo-check/src/repo.ts`). It exports pure shared modules
-  (`frontmatter.ts`, `decisions.ts`, `features-schema.ts`, `rfcs.ts`,
-  `macos-metadata.ts`, `trace.ts`) consumed unidirectionally by
-  `tools/repo-check/`, `tools/agent-sync/`, `tools/features/`, `tools/ci/` and
-  `tools/md-lint/`.
+  `tools/repo-check/src/macos-metadata.ts` for existing callers;
+  `tools/governance/test/macos-metadata.test.ts` lists tracked files via direct
+  `git ls-files` rather than importing `tools/repo-check/src/repo.ts`). It
+  exports pure shared modules (`frontmatter.ts`, `decisions.ts`,
+  `features-schema.ts`, `rfcs.ts`, `macos-metadata.ts`, `trace.ts`) consumed
+  unidirectionally by `tools/repo-check/`, `tools/agent-sync/`,
+  `tools/features/`, `tools/ci/` and `tools/md-lint/`.
 - **Atomic `#424` consumer updates:** `tools/governance/src/trace.ts`
-  (`parseRfcs` migrated to `frontmatter.ts`), `tools/features/src/features-check.ts`
-  (import + four-status schema ahead of superseding `F-HRN-258`),
-  `tools/ci/src/features-diff.ts` (status-transition and deletion checks plus
-  `/^GIT_/i` stripping and leading-dash ref validation; updating
-  `tools/ci/test/features-diff.test.ts` deletion fixtures under `REQ-BLD-045`),
-  `tools/repo-check/test/leak-check.test.ts` (updating `NODE_V8_COVERAGE` URL
-  to `../../governance/src/macos-metadata.ts` and migrating 29 live refs to
-  replaced `REQ-BLD-184` across 12 `tools/` source and test files to
-  `REQ-BLD-235` under `REQ-BLD-045`), `tools/agent-sync/src/qualification.ts`
-  (import), `tools/agent-sync/src/sync.ts` (`REQ-HRN-069` and `indexedRfcs`
-  reading `rfc-index.json`, dropping raw RFC parsing and `rfc-summary.md`
-  generation, retiring/migrating `tools/agent-sync/test/sync.test.ts`
-  card-format assertions and seeding synthetic `rfc-index.json` for `orphanRfc`
-  under `REQ-BLD-045` during frontmatter migration while keeping
+  (`parseRfcs` migrated to `frontmatter.ts`),
+  `tools/features/src/features-check.ts` (import + four-status schema ahead of
+  superseding `F-HRN-258`), `tools/ci/src/features-diff.ts` (status-transition
+  and deletion checks plus `/^GIT_/i` stripping and leading-dash ref
+  validation; updating `tools/ci/test/features-diff.test.ts` deletion fixtures
+  under `REQ-BLD-045`), `tools/repo-check/test/leak-check.test.ts` (updating
+  `NODE_V8_COVERAGE` URL to `../../governance/src/macos-metadata.ts` and
+  migrating 29 live refs to replaced `REQ-BLD-184` across 12 `tools/` source
+  and test files to `REQ-BLD-235` under `REQ-BLD-045`),
+  `tools/agent-sync/src/qualification.ts` (import),
+  `tools/agent-sync/src/sync.ts` (`REQ-HRN-069` and `indexedRfcs` reading
+  `rfc-index.json`, dropping raw RFC parsing and `rfc-summary.md` generation,
+  retiring/migrating `tools/agent-sync/test/sync.test.ts` card-format
+  assertions and seeding synthetic `rfc-index.json` for `orphanRfc` under
+  `REQ-BLD-045` during frontmatter migration while keeping
   `.codex/rules/viewsesh.rules`, `context-profiles.md`, `REVIEW.md`,
   `rule-checks.md`, `harness-matrix.md` and `research-summary.md`; authoring
-  order `governance:sync` before `agents:sync`), `tools/md-lint/src/generated.ts`
-  (adding `docs/engineering/active-decisions.md` to `GENERATED_EXACT`),
+  order `governance:sync` before `agents:sync`),
+  `tools/md-lint/src/generated.ts` (adding
+  `docs/engineering/active-decisions.md` to `GENERATED_EXACT`),
   `tools/md-lint/src/pr-review-check.ts`, `tools/ci/src/pr-body.ts`
   (`KNOWN_SECTIONS` + `'Decision rollout'`), `tools/ci/src/pr-preflight.ts`
   (`checkCheckout` adding `tools/governance/src/*` on workspace rename and
@@ -468,18 +470,19 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
 [EX-0040-03][ex3].
 
 - **Single-pass bounded zero-dependency scanning:** Uses strictly Node 26
-  built-ins plus zero-dependency internal imports (`tools/repo-check/src/repo.ts`
-  and `tools/governance/src/*`, importing neither `yaml` nor `workflows.ts` so
-  `ci.yml`'s `guard` job runs with `node_modules/` absent), loads canonical
-  registries once via shared `tools/governance/` exports, skips binary files
-  (NUL byte in first 8 KiB, printing skipped count per `REQ-HRN-071`), fails
-  closed (exit 1) on active text files `> 1 MiB` (with a `4 MiB` cap and a
-  `750 KiB` advisory sharding notice on `docs/decisions.md` owned by the
-  session commander directing filing a decision-log sharding/archive issue and
-  retesting via `npm run check:refs -- docs/decisions.md` per `D40ff-008`),
-  and strips Markdown fences and inline code spans using a single-pass
-  character-loop scanner (zero backreference regexes, eliminating `O(n^2)`
-  ReDoS on unclosed backticks).
+  built-ins plus zero-dependency internal imports
+  (`tools/repo-check/src/repo.ts` and `tools/governance/src/*`, importing
+  neither `yaml` nor `workflows.ts` so `ci.yml`'s `guard` job runs with
+  `node_modules/` absent), loads canonical registries once via shared
+  `tools/governance/` exports, skips binary files (NUL byte in first 8 KiB,
+  printing skipped count per `REQ-HRN-071`), fails closed (exit 1) on active
+  text files `> 1 MiB` (with a `4 MiB` cap and a `750 KiB` advisory sharding
+  notice on `docs/decisions.md` owned by the session commander directing filing
+  a decision-log sharding/archive issue and retesting via
+  `npm run check:refs -- docs/decisions.md` per `D40ff-008`), and strips
+  Markdown fences and inline code spans using a single-pass character-loop
+  scanner (zero backreference regexes, eliminating `O(n^2)` ReDoS on unclosed
+  backticks).
 - **Cross-line `RFI` scanning (`REQ-GOV-082`):** Normalizes `\r\n`, skips
   fenced blocks only (keeping inline code spans so backticked tokens such as
   `` `RFI <sid4>-<n>` `` are detected), joins consecutive lines strictly
@@ -504,21 +507,22 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
   with range syntax (`to <NNN>`, `–<NNN>`, `-<NNN>` or `and up`, tolerating
   optional inline backticks around the start ID and `<NNN>` end token) count as
   defined reserved IDs (unreserved or arbitrary nonexistent IDs still exit 1).
-  The full closed exemption set exempts the following scopes from nonexistent, superseded/retired/Rejected
-  and `REQ-GOV-082` `RFI` checks: immutable archives
-  (`docs/engineering/rfcs/*-history.md`,
-  `docs/*-history.md`, `docs/research/README-history.md`,
+  The full closed exemption set exempts the following scopes from nonexistent,
+  superseded/retired/Rejected and `REQ-GOV-082` `RFI` checks: immutable
+  archives (`docs/engineering/rfcs/*-history.md`, `docs/*-history.md`,
+  `docs/research/README-history.md`,
   `docs/engineering/tool-evaluations/README-history.md`,
   `docs/progress-history/**`, `docs/research/**`, `docs/plans/completed/**`,
   `docs/engineering/357-baseline.md`,
   `docs/engineering/357-consolidation-report.md`, `docs/engineering/reviews/**`,
-  also exempt from retired `357-*.csv` and pre-archive `357-rfc-consolidation.md`
-  link failures while still checking all other offline links); `Rejected` and
-  `Superseded` RFC files plus their companion `docs/engineering/rfcs/<NNNN>-<slug>-*.md`
-  supplements (while keeping `REQ-GOV-062` structural checks blocking);
-  `docs/decisions.md` `Source`/`superseded_by` and superseded rows;
-  `docs/features.json` `superseded`/`retired` entries; RFC `Versions:`/`## Sources`/
-  frozen `Superseded by` rows; companion `-test-plan.md` rows starting with
+  also exempt from retired `357-*.csv` and pre-archive
+  `357-rfc-consolidation.md` link failures while still checking all other
+  offline links); `Rejected` and `Superseded` RFC files plus their companion
+  `docs/engineering/rfcs/<NNNN>-<slug>-*.md` supplements (while keeping
+  `REQ-GOV-062` structural checks blocking); `docs/decisions.md`
+  `Source`/`superseded_by` and superseded rows; `docs/features.json`
+  `superseded`/`retired` entries; RFC `Versions:`/`## Sources`/frozen
+  `Superseded by` rows; companion `-test-plan.md` rows starting with
   `Superseded by`; `rfcs/TEMPLATE.md`; and `rfcs/README.md`
   `## Requirement ID ranges` and below. In addition, (i) already-committed
   `docs/decisions.md` `Decision` and `rationale` cells are exempt strictly from
@@ -567,10 +571,10 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
   paths case-sensitively against actual directory entries (`readdirSync`) so
   case-insensitive macOS APFS and Windows NTFS catch wrong-case links before
   Ubuntu CI; apply bounded Windows `renameSync` retry (3 attempts, 25/50/100 ms
-  on `EPERM`/`EBUSY`) in `governance:sync`; normalize `\r\n` across `doc-refs.ts`
-  and `pr-review-check.ts`; and exercise Windows symlink-escape tests via
-  directory junctions or `RFC-0008 REQ-BLD-080` platform-skip fallback when
-  local Windows Developer Mode is disabled.
+  on `EPERM`/`EBUSY`) in `governance:sync`; normalize `\r\n` across
+  `doc-refs.ts` and `pr-review-check.ts`; and exercise Windows symlink-escape
+  tests via directory junctions or `RFC-0008 REQ-BLD-080` platform-skip
+  fallback when local Windows Developer Mode is disabled.
 
 ### Implementation rollout and rollback (`#424`)
 
@@ -641,9 +645,9 @@ Ordered delivery milestones tracked in
    (`:62,546,555,862,875,884,901`) + `0005-agent-harness-rollout.md`
    (`:164,199`) + `0005-agent-harness-test-plan.md` (`:47` adding
    `Superseded by` prefix on `TC-0005-28`), `rfcs/0007-agent-attestation.md`
-   (`:119,123-124`), `rfcs/0008-repository-build-release.md` (`:1124`),
+   (`:119,123-124`), `rfcs/0008-repository-build-release.md` (`:1123`),
    `rfcs/0015-agentic-development.md` (`:94`),
-   `rfcs/0016-change-delivery-lifecycle.md` (`:124,164-165,1113`), Proposed
+   `rfcs/0016-change-delivery-lifecycle.md` (`:124,164-165,1114`), Proposed
    `rfcs/0038-tdd-and-verification.md` (`:92,101,123,200`) +
    `0038-tdd-and-verification-{diagrams,reference}.md` (`:90,42`), pre-existing
    active supplements (`0008-repository-build-release-rollout.md:219`,
@@ -652,10 +656,11 @@ Ordered delivery milestones tracked in
    (`F-DLV-011`), `docs/progress.md`, `tools/repo-check/src/progress-rotate.ts`
    / `tools/ci/src/progress-rotate-pr.ts` / `progress-rotate*.test.ts`, and
    TS test comments (`tools/agent-hooks/test/attest-commit-msg.test.ts:1`,
-   `tools/ci/test/pr-body.test.ts:955`, `tools/ci/test/pr-metadata.test.ts:495`),
-   alongside the pre-existing baseline cleanup (`52` legacy session `RFI`
-   lines, `17` stale `REQ-*` citations and `4` nonexistent `F-*` citations
-   tracked in [plan #424](../docs/plans/424-unified-governance-lifecycle.md)),
+   `tools/ci/test/pr-body.test.ts:955`,
+   `tools/ci/test/pr-metadata.test.ts:495`), alongside the pre-existing
+   baseline cleanup (`52` legacy session `RFI` lines, `17` stale `REQ-*`
+   citations and `4` nonexistent `F-*` citations tracked in
+   [plan #424](../docs/plans/424-unified-governance-lifecycle.md)),
    remove retired `REQ-HRN-028` reminder from `format-on-edit.ts`/`codex.ts`
    (updating `tools/agent-hooks/test/{format-on-edit,agy-hooks}.test.ts` under
    `REQ-BLD-045` so passing `F-HRN-012` stays green), complete remaining
@@ -671,14 +676,16 @@ Ordered delivery milestones tracked in
    `tools/agent-hooks/test/{codex-reading,codex-compact-skills}.test.ts` under
    `REQ-BLD-045` so passing `F-HCD-012` and `F-HCD-020` stay green), clean
    active `357-*.csv` links, rebase or remove all active inbound Markdown
-   links to `docs/plans/357-rfc-consolidation.md` (`rfcs/0000-rfc-process.md:523`,
+   links to `docs/plans/357-rfc-consolidation.md`
+   (`rfcs/0000-rfc-process.md:523`,
    `rfcs/0016-change-delivery-lifecycle.md:139,988`, active `docs/progress.md`
    entries, and refreshing or archiving
-   `docs/plans/424-unified-governance-lifecycle.md` to `docs/plans/completed/`
-   in the closing `#424` PR) before archiving `docs/plans/357-rfc-consolidation.md`
-   to `docs/plans/completed/`, delete all six `docs/engineering/357-*.csv`
-   files (`REQ-GOV-055`), wire `npm run audit:refs` into both `npm run check`
-   and `.github/workflows/ci.yml`'s `guard` job (`governance-check` step,
+   `docs/plans/424-unified-governance-lifecycle.md` to
+   `docs/plans/completed/` in the closing `#424` PR) before archiving
+   `docs/plans/357-rfc-consolidation.md` to `docs/plans/completed/`, delete
+   all six `docs/engineering/357-*.csv` files (`REQ-GOV-055`), wire
+   `npm run audit:refs` into both `npm run check` and
+   `.github/workflows/ci.yml`'s `guard` job (`governance-check` step,
    verifying exit `0` across the active tree), add `governance-diff.ts` and
    `doc-refs.ts` to `pr-preflight.ts` `checkCheckout`, set `fetch-depth: 0` on
    `pr.yml` `pr-metadata`, and activate `governance-diff.ts` inside
@@ -727,14 +734,13 @@ Ordered delivery milestones tracked in
   `v1.75`) while `active-decisions.md` compiles to `146,687` chars (`146,727`
   UTF-8 bytes) at `ea587bde` and `147,935` chars (`147,975` UTF-8 bytes) at
   `v1.75` (~91.7–95.1 KB saved on every `read-full` profile). Drawback: agents
-  needing verbatim
-  `Source` quotes run
-  one on-demand search in `docs/decisions.md`, and `active-decisions.md` itself
-  grows with new active rows; growth revisit trigger (owner: session
-  commander): when `active-decisions.md` exceeds `204,800` bytes (`200 KiB`,
-  emitting an advisory `REQ-GOV-074` notice) or any `read-full` profile drops
-  below `25 KiB` room, split active decisions by governance area or shard
-  completed historical rulings out of `read-full`.
+  needing verbatim `Source` quotes run one on-demand search in
+  `docs/decisions.md`, and `active-decisions.md` itself grows with new active
+  rows; growth revisit trigger (owner: session commander): when
+  `active-decisions.md` exceeds `204,800` bytes (`200 KiB`, emitting an
+  advisory `REQ-GOV-074` notice) or any `read-full` profile drops below
+  `25 KiB` room, split active decisions by governance area or shard completed
+  historical rulings out of `read-full`.
 - **Keep mandatory `decisions.md` <-> `design-principles.md` linking (retired
   `REQ-HRN-028` / Rejected `RFC-0032`):** rejected (`D2ffd-002`); parenthetical
   `(D*)` walls consumed scarce always-loaded bytes. Drawback: zero-hop `(D*)`
@@ -753,7 +759,8 @@ Ordered delivery milestones tracked in
   across `>= 10` RFC merges in a rolling 30-day UTC window hit generated-index
   merge conflicts on `> 20%` of merges, move index regeneration to a post-merge
   bot workflow (S1). If `REQ-GOV-084` shorthand checks force `> 5` waivers per
-  10 PRs, tighten the offending regex pattern rather than disabling `audit:refs`.
+  10 PRs, tighten the offending regex pattern rather than disabling
+  `audit:refs`.
 
 ## Security and privacy
 
@@ -831,7 +838,8 @@ None.
 - [0040-governance-lifecycle-examples.md](../docs/engineering/rfcs/0040-governance-lifecycle-examples.md):
   strict YAML frontmatter fixtures (`EX-0040-01`), compiled derived index
   snapshots including `governance-index.json` (`EX-0040-02`) and
-  `check:refs`/JSON/shorthand-fixture/waiver/PR-transition examples (`EX-0040-03`).
+  `check:refs`/JSON/shorthand-fixture/waiver/PR-transition examples
+  (`EX-0040-03`).
 - [0040-governance-lifecycle-history.md](../docs/engineering/rfcs/0040-governance-lifecycle-history.md):
   archived `Versions:` entries (`v1.0` to `v1.4`, `REQ-GOV-016`).
 - [0040-governance-lifecycle-test-plan.md](../docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md):
@@ -858,9 +866,8 @@ None.
   `D8326-021`, `D8326-022`, `D2ffd-003`).
 - S4: Repository governance, workflow and tooling files at `c6f9fd55` (and
   proposed `RFC-0040` / `D1062-001` additions): `docs/design-principles.md`
-  v1.68 (`P1`–`P25`),
-  `docs/plans/424-unified-governance-lifecycle.md`, `rfcs/README.md`,
-  `rfcs/0000-rfc-process.md`, `rfcs/0004-threat-model.md`,
+  v1.68 (`P1`–`P25`), `docs/plans/424-unified-governance-lifecycle.md`,
+  `rfcs/README.md`, `rfcs/0000-rfc-process.md`, `rfcs/0004-threat-model.md`,
   `rfcs/0005-agent-harness.md`, `rfcs/0007-agent-attestation.md`,
   `rfcs/0008-repository-build-release.md`, `rfcs/0015-agentic-development.md`,
   `rfcs/0016-change-delivery-lifecycle.md`,
@@ -870,4 +877,5 @@ None.
   `tools/trace/src/{trace,rfc-reader}.ts`, `tools/agent-sync/src/sync.ts`,
   `tools/md-lint/src/{generated,pr-review-check}.ts`,
   `tools/ci/src/{pr-body,pr-metadata,pr-preflight,features-diff}.ts`,
-  `tools/features/src/features-check.ts` and `tools/repo-check/src/workflows.ts`.
+  `tools/features/src/features-check.ts` and
+  `tools/repo-check/src/workflows.ts`.

@@ -58,8 +58,9 @@ missing input so the caller can supply it and rerun.
 1. [agents/skills/rfc-reviewer/SKILL.md](../../agents/skills/rfc-reviewer/SKILL.md)
    and [agents/profiles/rfc-reviewer.md](../../agents/profiles/rfc-reviewer.md)
    in full.
-2. [AGENTS.md](../../AGENTS.md), [docs/design-principles.md](../../docs/design-principles.md)
-   and [rfcs/0000-rfc-process.md](../../rfcs/0000-rfc-process.md).
+2. [AGENTS.md](../../AGENTS.md),
+   [docs/design-principles.md](../../docs/design-principles.md) and
+   [rfcs/0000-rfc-process.md](../../rfcs/0000-rfc-process.md).
 3. The target RFC(s) in full (using `npm run --silent rfc -- <N> --full` where
    helpful) and the author's Disposition Ledger on Round `2+`.
 

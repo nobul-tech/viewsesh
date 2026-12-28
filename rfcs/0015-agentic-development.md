@@ -13,9 +13,9 @@ Versions:
   `REQ-PRC-104` with `REQ-PRC-133` aligning `docs/progress.md` rotation with
   `D8326-006` (`docs/progress-history/YYYY-MM.md`, latest three inline entries,
   zero day-count constraint, `v0.0`, `#241`), adds Proposed `RFC-0040` to
-  "Boundaries with other RFCs", and notes `docs/engineering/357-replacements.csv`
-  retirement under `D2ffd-001` (`S10`). Archives `v1.9` in
-  `0015-agentic-development-history.md`.
+  "Boundaries with other RFCs", and notes
+  `docs/engineering/357-replacements.csv` retirement under `D2ffd-001` (`S10`).
+  Archives `v1.9` in `0015-agentic-development-history.md`.
 
 - v1.11 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) marks
   `REQ-PRC-012` superseded by `RFC-0000` `REQ-GOV-023` (`D8326-016`, `P19`) and
@@ -448,7 +448,7 @@ REQ-PRC-121, 122 and 123 carry the surviving clauses of REQ-PRC-018,
 020 and 103 respectively (S8). The prior rows retain their sources.
 See [Work queue](#work-queue) for the milestone line.
 
-- **Worktrees (REQ-PRC-121).** Start a dedicated `feature/`, `fix/`
+- **Worktrees (REQ-PRC-121):** Start a dedicated `feature/`, `fix/`
   or `docs/` branch from fresh `origin/main`. Keep the main checkout's
   branch and tracked files untouched. On accidental edits or collision,
   stop immediately, preserve others' changes and report to the parent.
@@ -465,7 +465,7 @@ See [Work queue](#work-queue) for the milestone line.
   If a mission discovers a needed edit outside its ownership or a needed
   contract change, it pauses before editing the unowned file or diverging
   and reports to the delegating agent.
-- **Context reading (REQ-PRC-122, 129).** Use role profiles, task RFCs,
+- **Context reading (REQ-PRC-122, 129):** Use role profiles, task RFCs,
   decisions, principles and the RFC register to select governing material
   and search other RFCs on demand (D7141-157). Measure the cumulative set
   after selection, including inherited items, for planning only. At
@@ -600,7 +600,8 @@ its issue and condensed form under REQ-PRC-101.
    evidence. Track partial delivery in a failing feature and issue.
 5. Verify the outgoing revision and each required job, including
    `ci-ok`, even if a watcher returns earlier. Recheck after a head
-   change. For [protected tests](0008-repository-build-release.md#protecting-git-state),
+   change. For
+   [protected tests](0008-repository-build-release.md#protecting-git-state),
    stop on an unverified boundary. Isolate the writer and rerun with an
    independent observer before claiming protection.
 
@@ -715,13 +716,14 @@ with its `Due:` line and overdue checks dropped (D65ce-048):
 | T9 trackers reviewed, not adopted | REQ-PRC-106 | v0.2 |
 
 D2432-007 (S3) moves only REQ-PRC-103's startup milestone counts from
-`session-context` to `engineering-status` (planned RFC-0034, #354).
-Under REQ-PRC-123, local maintenance writes the `gh issue list --json`
+`session-context` to `engineering-status`
+([RFC-0034](0034-hook-engineering-status.md), Proposed, #354). Under
+REQ-PRC-123, local maintenance writes the `gh issue list --json`
 snapshot in the common Git directory (#202). Read it offline and print
 one line counting open issues per milestone. If the snapshot is missing,
 unreadable or older than one day, report its age or absence and the
-refresh command, then continue startup. RFC-0034 will define native
-delivery and tests.
+refresh command, then continue startup. Proposed RFC-0034 specifies
+native delivery and tests.
 
 The `gh` token carries `read:project` (D65ce-050), so a v0.2 review can
 weigh GitHub Projects without a scope change.
@@ -758,7 +760,7 @@ for the merged `RFC-0015` cross-document rollout record (including
   squash merges.
 - Uncapped RFC design-review rounds: originally rejected by `D7141-086`
   (`REQ-PRC-012`); `v1.11` superseded `REQ-PRC-012` with `RFC-0000`
-  `REQ-GOV-023` (`D8326-016`), replacing the fixed two-round cap with a
+  `REQ-GOV-023` (`D8326-016`, `S9`), replacing the fixed two-round cap with a
   bounded convergence loop and deadlock circuit-breaker (`origin + 2`,
   two non-decreasing transitions, `Round 5` ceiling) that escalates stalled
   trade-offs to `## Unresolved questions` and a session RFI (`D7141-071`).

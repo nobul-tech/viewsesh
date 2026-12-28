@@ -72,13 +72,13 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 1. **Template, metadata and lean supplements.** Start new RFCs from
    [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) (or the
    [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template)
-   for per-hook RFCs `0024`–`0035`) and keep every section. Use the assigned RFC
-   number or reserve the next free number in
-   [rfcs/README.md](../../rfcs/README.md).
-   Record amendments in a concise version list with date, mission and summary,
-   keeping at most the latest three `Versions:` entries inline and ending with
-   one trailing `- Older versions (...):` archive pointer after rollover
-   (`REQ-GOV-016`, `REQ-RDR-012`, `D8326-004`). Follow
+   for hook RFCs `rfcs/NNNN-hook-<name>.md`) and keep every section. Use the
+   assigned RFC number or reserve the next free number in
+   [rfcs/README.md](../../rfcs/README.md). Record amendments in a concise
+   version list with date, mission and summary, keeping at most the latest
+   three `Versions:` entries inline and ending with one trailing
+   `- Older versions (...):` archive pointer after rollover (`REQ-GOV-016`,
+   `REQ-RDR-012`, `D8326-004`). Follow
    [RFC-0000](../../rfcs/0000-rfc-process.md#companion-supplements-and-version-history)
    for older history and bulky non-normative material in
    `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` across the six closed kinds
@@ -95,25 +95,24 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    EARS pattern, tagged `[example]` or `[property]`, with `[environment]`
    beside the tag when its subject runs outside the test process
    ([RFC-0000, "Proof tags"](../../rfcs/0000-rfc-process.md#proof-tags)).
-   Keep requirement text precise (EARS allows explicit unwanted-behaviour
+   Keep requirement text precise (EARS allows explicit unwanted-behavior
    clauses).
 3. **ID ranges and immutability (`D7141-041`).** Take IDs from the range
    [reserved for the RFC](../../rfcs/README.md#requirement-id-ranges)
    or reserve a new range there in the same pull request. IDs may change
    while an RFC is `Proposed`, even after merge. Freeze them on
    [acceptance](../../rfcs/0000-rfc-process.md#lifecycle). From then on,
-   give each new or changed obligation a fresh ID.
-   If the only change adds `[environment]` beside the existing proof tag,
-   keep the ID and list each retagged ID in the version entry (`D65ce-064`).
-   When removing a legacy session RFI tag or updating a superseded decision
-   or requirement reference inside an Accepted row without changing normative
-   behavior or tests, keep the ID and log the cleanup in `Versions:`
-   (`D1062-001`).
-   Follow [RFC-0000](../../rfcs/0000-rfc-process.md#design) for full and
-   partial replacements. Keep the old row intact while its replacement
-   is `Proposed`. On adoption, carry surviving clauses into active rows,
-   then start the old requirement cell with `Superseded by` followed by
-   every direct successor ID.
+   give each new or changed obligation a fresh ID. If the only change adds
+   `[environment]` beside the existing proof tag, keep the ID and list each
+   retagged ID in the version entry (`D65ce-064`). When removing a legacy
+   session RFI tag or updating a superseded decision or requirement reference
+   inside an Accepted row without changing normative behavior or tests, keep
+   the ID and log the cleanup in `Versions:` (`D1062-001`). Follow
+   [RFC-0000](../../rfcs/0000-rfc-process.md#design) for full and partial
+   replacements. Keep the old row intact while its replacement is `Proposed`.
+   On adoption, carry surviving clauses into active rows, then start the old
+   requirement cell with `Superseded by` followed by every direct successor
+   ID.
 4. **Actionable failure conditions (`D40ff-008`, `REQ-GOV-020`).** Pair every
    failure condition, error exit, budget cap, threshold or gate with the exact
    action to take when it triggers (who acts, what runs or changes and how
@@ -121,16 +120,13 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    harness evaluations (`D7141-152`).
 5. **Decision and principle alignment (`P20`, `P25`).** Ground motivation and
    design in settled `D*` IDs from [docs/decisions.md](../../docs/decisions.md).
-   If authority, timing or scope is unclear, pause the disputed change
-   and raise an RFI (`P19`). Record new or amended decisions once adopted by
-   appending a row to `docs/decisions.md` with a 1–3 sentence `rationale` and
-   all-or-nothing `superseded_by` (`D8efc-001`) written in plain language
-   omitting gratuitous downward `REQ-*` or `RFC-NNNN` IDs unless the decision
-   specifically targets that RFC or requirement (`P25`, `D1062-001`), while
-   keeping `docs/design-principles.md` a standalone constitution free of `(D*)`
-   citation walls (`P20`, `D2ffd-002`). Trace the
-   [impact](../../rfcs/0000-rfc-process.md#impact) of each replacement.
-   Keep the RFC brief by linking to sibling documents. Follow the
+   If authority, timing or scope is unclear, pause the disputed change and
+   raise an RFI (`P19`). Record new or amended decisions once adopted in
+   `docs/decisions.md` per step 3 of
+   [Authoring governed Markdown](#authoring-governed-markdown), keeping
+   `docs/design-principles.md` a standalone constitution (`P20`, `D2ffd-002`).
+   Trace the [impact](../../rfcs/0000-rfc-process.md#impact) of each
+   replacement. Keep the RFC brief by linking to sibling documents. Follow the
    [RFC-0021 source standard][sources], keeping every source entry in the
    owning RFC's `## Sources` section rather than duplicating `## Sources` in
    companion supplements (`REQ-GOV-017`, `D8326-014`).
@@ -157,12 +153,13 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    `docs/decisions.md` append-only (`D<sid4>-<nnn>`, `D7141-051`) with 1–3
    sentence `rationale`, all-or-nothing `superseded_by` (`D8efc-001`) and
    plain-language wording omitting gratuitous downward `REQ-*` or `RFC-NNNN`
-   IDs (`P25`, `D1062-001`), keeping `docs/design-principles.md` a standalone
+   IDs unless the decision specifically targets that RFC or requirement
+   (`P25`, `D1062-001`), keeping `docs/design-principles.md` a standalone
    constitution without `(D*)` citation walls (`P20`, `D2ffd-002`) and leaving
-   committed decision rows immutable. Keep
-   always-loaded files to one latest version entry (`REQ-HRN-265`), moving
-   earlier version entries of `docs/design-principles.md` verbatim to the top
-   of `docs/design-principles-history.md`. Apply `D2432-003`
+   committed decision rows immutable. Keep always-loaded files to one latest
+   version entry (`REQ-HRN-265`), moving earlier version entries of
+   `docs/design-principles.md` verbatim to the top of
+   `docs/design-principles-history.md`. Apply `D2432-003`
    selection-before-measurement planning while keeping RFCs lean within
    `REQ-HRN-254` profile budgets (`D8326-003`: `600,000` characters for
    `rfc-writer`, `360,000` for `code-agent`). Keep `REQ-HRN-260` (`40,000`
@@ -189,13 +186,13 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 2. On governed paths ([scope](compliance-verifier.md#scope-and-triggers)), run
    an independent [compliance-verifier.md](compliance-verifier.md) pass and
    resolve every blocking finding before pushing.
-3. For new RFCs, `- Status:` promotions or substantive RFC amendments, run an
-   independent [rfc-reviewer.md](rfc-reviewer.md) pass (`D8326-016`), answer
-   every finding in a Disposition Ledger with non-squashed delta commits until
-   `VERDICT: pass` (`OBJECTIONS: 0`, `CORRECTIONS: 0`,
-   `UNRESOLVED-FEEDBACK: 0`), and record the passing block under
-   `## RFC review` in the PR body (or `EXEMPT: mechanical — <reason>` for
-   purely mechanical edits on existing RFCs, `REQ-GOV-025`).
+3. For new RFCs, RFC deletions, `- Status:` changes or substantive RFC
+   amendments, run an independent [rfc-reviewer.md](rfc-reviewer.md) pass
+   (`D8326-016`), answer every finding in a Disposition Ledger with
+   non-squashed delta commits until `VERDICT: pass` (`OBJECTIONS: 0`,
+   `CORRECTIONS: 0`, `UNRESOLVED-FEEDBACK: 0`), and record the passing block
+   under `## RFC review` in the PR body (or `EXEMPT: mechanical — <reason>`
+   for purely mechanical edits on existing RFCs, `REQ-GOV-025`).
 4. Run `npm run lint:md`, `npm run guard -- --staged` and `npm run check`
    (covering `lint:instructions`, `agents:sync -- --check` and
    `trace -- --check`), resolving every failure before opening the pull

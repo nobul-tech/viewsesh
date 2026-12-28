@@ -34,8 +34,8 @@ mutating files or altering tool results.
 
 Provide immediate, read-only lint feedback on every edited source or Markdown
 file so agents fix static-analysis, Markdown, and instruction-prose defects
-right after an edit while keeping file mutation and governance reminders in
-separate hooks (`P23`, `D2432-006`).
+right after an edit while keeping file mutation in `format-on-edit` and
+omitting retired governance reminders (`P23`, `D2432-006`, `D2ffd-002`).
 
 ### Problem and evidence
 
@@ -58,8 +58,8 @@ This RFC owns read-only post-edit linting (`REQ-HOK-350` to `399`). Automatic
 code formatting belongs to `format-on-edit`
 ([RFC-0030](0030-hook-format-on-edit.md)), shared hook engineering rules live
 in [RFC-0017](0017-harness-engineering.md), and mandatory two-file
-decisions-and-principles reminders are retired (`D2ffd-002`, `RFC-0005
-REQ-HRN-182`).
+decisions-and-principles reminders are retired (`D2ffd-002`,
+`RFC-0005 REQ-HRN-182`).
 
 ## Requirements
 
@@ -191,7 +191,7 @@ Verified on macOS (Apple silicon), Windows 11, and Ubuntu 24.04/26.04 LTS
 strictly read-only, concurrent dispatch with `format-on-edit` (`RFC-0030`)
 succeeds in either order without file corruption or shared locks (`D2432-006`).
 Migration under `REQ-HEN-021` verifies source-lint, Markdown-lint, and rollback
-parity across all four harnesses before retiring legacy
+parity across all supported harnesses before retiring legacy
 `tools/agent-hooks/src/format-on-edit.ts`.
 
 ## Alternatives
@@ -222,7 +222,7 @@ Verification cases for `RFC-0031` live in
 
 ## Unresolved questions
 
-- **Antigravity `overwriteResult` protojson:** Owner: Phase 9 (`RFC-0020`).
+- **Antigravity `overwriteResult` protojson:** Owner: `RFC-0020` (`#201`).
   Suggest qualifying `overwriteResult` on live builds with a declared fallback.
 - **Lint compliance log sink:** Owner: harness engineering. Suggest converging
   on `tools/agent-hooks/src/shared/logging.ts` in v0.1.

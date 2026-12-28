@@ -671,13 +671,12 @@ from harness-specific qualification evidence in `agents/`.
    `Superseded by`) or `docs/engineering/governance-index.json` (`D2ffd-001`;
    see Proposed [RFC-0040](0040-governance-lifecycle.md)). Retiring or removing
    a path while active unmigrated consumers remain fails `--check`
-   (`REQ-BLD-234`). When any
-   declaration, inventory entry or tracked path lacks a valid owner handle or
-   `.github/CODEOWNERS` resolution, `npm run inventory` and `--check` leave the
-   committed inventory untouched, exit 1 and route the diagnostic (with a
-   quoted ASCII-escaped path identifier, declaration or artifact ID, reason,
-   repair steps and retest command) to the repository maintainer fallback
-   (REQ-BLD-227).
+   (`REQ-BLD-234`). When any declaration, inventory entry or tracked path lacks
+   a valid owner handle or `.github/CODEOWNERS` resolution, `npm run inventory`
+   and `--check` leave the committed inventory untouched, exit 1 and route the
+   diagnostic (with a quoted ASCII-escaped path identifier, declaration or
+   artifact ID, reason, repair steps and retest command) to the repository
+   maintainer fallback (`REQ-BLD-227`).
 
 #### Six canonical trace cases
 
@@ -2198,24 +2197,22 @@ answers it: git, npm, CI and the repository's tools ignore both everywhere.
   (re-exported by `tools/repo-check/src/macos-metadata.ts` under `#424`
   (`REQ-GOV-070`) so `tools/governance/` stays free of `tools/repo-check/`
   imports per `REQ-BLD-003`) holds the one canonical predicate the directory
-  walkers of the
-  repository tools use (`REQ-BLD-235`, superseding `REQ-BLD-184`); the fixture
-  generators import it by relative path, as their oracle test imports
-  `tools/repo-check/src/oracle-runner.ts` (`REQ-BLD-183`). A walker whose own
-  filter already admits no name starting with `.` (a `^\d{4}-` pattern,
-  directories only) keeps that filter, and a guard test holds it. Biome's
-  `files.includes` and markdownlint's `ignores` name both patterns, since
-  neither is set to read `.gitignore`; Node's test runner globs and the
-  TypeScript compiler skip dot-files already (`REQ-BLD-185`). A walker that
-  reads only a temporary directory its own test made needs no change. A walker
-  in a file another mission owns gets the same one-line skip, with its
+  walkers of the repository tools use (`REQ-BLD-235`, superseding
+  `REQ-BLD-184`); the fixture generators import it by relative path, as their
+  oracle test imports `tools/repo-check/src/oracle-runner.ts` (`REQ-BLD-183`).
+  A walker whose own filter already admits no name starting with `.` (a
+  `^\d{4}-` pattern, directories only) keeps that filter, and a guard test
+  holds it. Biome's `files.includes` and markdownlint's `ignores` name both
+  patterns, since neither is set to read `.gitignore`; Node's test runner globs
+  and the TypeScript compiler skip dot-files already (`REQ-BLD-185`). A walker
+  that reads only a temporary directory its own test made needs no change. A
+  walker in a file another mission owns gets the same one-line skip, with its
   `REQ-BLD-235` test, from that owner; until the last one lands, the
   `F-BLD-184` feature in `docs/features.json` stays `failing` and names each
   walker left, its owner and its target version, and `features:check` counts it
-  among the failing features (`D40ff-008`).
-  Product tests under `packages/` and `apps/` that select repository files
-  by suffix get the same skip from their owners; REQ-BLD-185 covers the
-  test runner's own file selection.
+  among the failing features (`D40ff-008`). Product tests under `packages/` and
+  `apps/` that select repository files by suffix get the same skip from their
+  owners; `REQ-BLD-185` covers the test runner's own file selection.
 - **Other macOS files.** `.Spotlight-V100/`, `.Trashes/`, `.fseventsd/`
   and `.AppleDouble/` sit only at a volume's root or on network shares,
   and no tool here has met one; they join the list when a test shows one
@@ -2234,7 +2231,7 @@ v1.34 live in
 ### Not in this RFC
 
 - Supply-chain requirements: [RFC-0004](0004-threat-model.md) REQ-SEC-152
-  to 154, 160, 161, 165 and 166.
+  to 154, 160, 161, 165 and 199.
 - Agent hooks, git hooks, Markdown lint and the agent-file generator:
   [RFC-0005](0005-agent-harness.md).
 - Tests and evaluations of the agent harness:

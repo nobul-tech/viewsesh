@@ -6,7 +6,7 @@
   Code), for the maintainer. Mission 560b-4-engineering-delivery revised
   v1.4 for session commander 560b. Mission M8326-020-lean-rfc-core-and-remaining
   revised v1.5. Missions M942c-001-rfc-and-governance and M942c-003-rfc-revision
-  revised v1.6.
+  revised v1.6. Mission M2ffd-006-rfc0040-governance-lifecycle revised v1.7.
 - Supersedes:
 - Superseded by:
 
@@ -125,7 +125,7 @@ Session 8326 (`D8326-018`, `RFI 8326-23`, `#161`) added lint-enforced
 `## Requirements`, `## Tests` and structured `## AI assistance` sections
 (`REQ-DLV-008`) plus commit-trailer and local session-file provenance
 cross-checks (`REQ-DLV-009`) after PR descriptions drifted from the harnesses
-and models recorded on their commits.
+and models recorded on their commits (S16).
 
 ## Requirements
 
@@ -272,7 +272,7 @@ terms, its own design choice (review after):
 | Open or edit | Body from the template, pre-flight, hook, `gh pr create` or `gh pr edit` | REQ-DLV-001 to 006, 010 to 015, 020 to 023 |
 | Merge | Squash merge with attestation | REQ-DLV-030 to 032; RFC-0015 REQ-PRC-013; RFC-0007 REQ-HRN-102, 104; RFC-0008 REQ-BLD-134 to 136 |
 | Release | The delivery pipeline | RFC-0008 "Versions and releases"; [RFC-0010](0010-updates.md); [RFC-0021](0021-developer-experience-and-releases.md) |
-| Maintain | Worktree and branch retirement, scheduled maintenance, independent audit, decision rollout and gate modes | REQ-DLV-040 to 044, 050, 051, 053 to 056, 060 to 064 |
+| Maintain | Worktree and branch retirement, scheduled maintenance, independent audit, decision rollout and gate modes | REQ-DLV-040 to 044, 050, 051, 053 to 056, 061 to 065 |
 
 ### Boundaries with other RFCs
 
@@ -408,7 +408,7 @@ during structured-field extraction, while repeating `Harness:`, `Model:` or
   using `git rev-parse --git-common-dir` with `GIT_*` stripped. For each
   commit in the checked range carrying an `Agent-Attestation` trailer with
   `model=`:
-  - if the trailer has `role=subagent` and non-empty `agent=<id>`, check ONLY
+  - if the trailer has `role=subagent` and non-empty `agent=<id>`, check only
     `<id>` (never falling back to `Agent-Session`, whose parent session model
     may differ), skipping cleanly when `<id>.json` is absent or `"auto"`;
   - if the trailer has `role=session` or lacks `agent=`, check the commit's
@@ -434,7 +434,7 @@ during structured-field extraction, while repeating `Harness:`, `Model:` or
   overwritten by a legitimate mid-session model switch — to verify the
   historical commit against the session transcript and re-run with
   `--ignore-local-model-mismatch` (a boolean flag taking no value that
-  downgrades ONLY local session-file model mismatches to
+  downgrades only local session-file model mismatches to
   `[local-attestation] warning:` on stderr, exiting `0` when all other checks
   pass, and never suppressing `pr-metadata` `## AI assistance` cross-checks
   or invalid-ID, path-traversal, symlink or `> 64 KiB` safety rejections;
@@ -533,7 +533,7 @@ the two fields with every occurrence, Test changes lines, doc
 review entries, compliance blocks, the shared fence-aware `## AI assistance`
 reader (`parseAiAssistance`, under `REQ-DLV-010`) and near matches. Each
 consumer keeps its own rule and message and asks the module for the parts.
-If Track 3 introduces a new helper module for `REQ-DLV-009` local checks,
+If a change introduces a new helper module for `REQ-DLV-009` local checks,
 register it in `checkCheckout`'s input list in `tools/ci/src/pr-preflight.ts`.
 The contract test of REQ-DLV-010 generates bodies from heading variants
 (level, case, trailing text, colon, plural, inline form, fence placement,
@@ -563,7 +563,7 @@ and `GITHUB_TOKEN` reach only `dependency-gate`, and no job inherits a
 cross-check outside `PREFLIGHT_JOBS` (reporting under `[local-attestation]`)
 so `REQ-DLV-014` `pr.yml` parity stays intact. The boolean CLI flag
 `--ignore-local-model-mismatch` (taking no value; passing a value exits 2)
-downgrades ONLY local session-file model mismatches to
+downgrades only local session-file model mismatches to
 `[local-attestation] warning:` lines on stderr (exiting `0` when all other
 checks pass), and never suppresses `pr-metadata` `## AI assistance`
 cross-checks or invalid-ID, path-traversal, symlink or `> 64 KiB` safety
@@ -1230,5 +1230,6 @@ Verification cases for `RFC-0016` live in
 - S16. Session 8326 commander rulings (2026-12-21 and 2026-12-22,
   `D8326-018`, `RFI 8326-23`) on strict pull request body lint and
   attestation cross-checks.
-- S17. `docs/decisions.md` v1.74 at `ea587bde` (`D2ffd-001` and `D2ffd-005`)
-  and `docs/plans/424-unified-governance-lifecycle.md` at `ea587bde`.
+- S17. `docs/decisions.md` v1.74 at `ea587bde` (`D2ffd-001`, `D2ffd-004` and
+  `D2ffd-005`) and `docs/plans/424-unified-governance-lifecycle.md` at
+  `ea587bde`.

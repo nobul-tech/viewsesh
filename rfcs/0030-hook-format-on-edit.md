@@ -59,8 +59,8 @@ This RFC owns Biome formatting on post-edit events (`REQ-HOK-300` to `349`).
 Source and Markdown linting belong to `lint-on-edit`
 ([RFC-0031](0031-hook-lint-on-edit.md)), shared hook engineering rules live in
 [RFC-0017](0017-harness-engineering.md), and mandatory two-file
-decisions-and-principles reminders are retired (`D2ffd-002`, `RFC-0005
-REQ-HRN-182`).
+decisions-and-principles reminders are retired (`D2ffd-002`,
+`RFC-0005 REQ-HRN-182`).
 
 ## Requirements
 

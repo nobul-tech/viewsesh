@@ -239,21 +239,20 @@ relying on the author's summary or self-review.
    - **Permanent identifiers only (`D8326-024`, `D1062-001`, `P25`).** Inspect
      every changed Git-tracked file, pull request title or body, issue draft
      and comment for session-relative shorthand labels, and report each
-     finding as `BLOCKING`. Flag bare option, wave, phase or turn labels
-     (excluding the tool-evaluation gate exempted in `D1062-001`), session RFI
+     finding as `BLOCKING`. Flag: bare option, wave, phase or turn labels
+     (excluding the tool-evaluation gate exempted in `D1062-001`); session RFI
      references outside `docs/decisions.md`'s `Source` column, committed
      `docs/decisions.md` `Decision` and `rationale` cells (blocking newly
-     added decision rows) and immutable historical archives, stale citations to
+     added decision rows) and immutable historical archives; stale citations to
      superseded, retired or rejected IDs on newly added `docs/decisions.md`
      rows outside lineage phrasing (leaving committed `docs/decisions.md` prose
-     immutable per `P25` and `D2432-001`), and temporary conversation or
-     unfinished placeholder
-     markers in tracked prose outside fenced fixtures or test code. Cite the
-     exact file (or PR/issue location), line, `D8326-024` or `D1062-001` and
-     actionable remediation: replace each shorthand or stale label with
-     permanent active identifiers (`#<n>`, `RFC-NNNN`, `REQ-*`, `D<sid4>-<nnn>`,
-     `F-*` or canonical paths), filing prerequisite issues or logging
-     decisions first, then rerun.
+     immutable per `P25` and `D2432-001`); and temporary conversation or
+     unfinished placeholder markers in tracked prose outside fenced fixtures or
+     test code. Cite the exact file (or PR/issue location), line, `D8326-024`
+     or `D1062-001` and actionable remediation: replace each shorthand or stale
+     label with permanent active identifiers (`#<n>`, `RFC-NNNN`, `REQ-*`,
+     `D<sid4>-<nnn>`, `F-*` or canonical paths), filing prerequisite issues or
+     logging decisions first, then rerun.
 
 ## Operating limits
 

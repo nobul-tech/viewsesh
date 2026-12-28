@@ -71,8 +71,8 @@ proposals under [RFC-0000](0000-rfc-process.md#requirements). Resolve
 collisions with the owner before assigning an ID. Check definition,
 acceptance and proof separately from reservation.
 
-Hook-contract RFCs use `NNNN-hook-<name>.md` for eleven active hook contracts
-(`0032` Rejected under `D2ffd-002`; original allocations in
+Hook-contract RFCs use `NNNN-hook-<name>.md` for the eleven active 0024–0035
+contracts (0032 Rejected under D2ffd-002; original allocations in
 [Df9cf-040](../docs/engineering/357-baseline.md#hook-allocations)).
 RFC-0017 owns the shared hook lifecycle and template. Under D2432-008
 and D8efc-004, the architecture, 0024 and 0025 target v0.0 on all five
@@ -81,16 +81,16 @@ including #177, #202 and #314. The deferred post-delivery validator has
 no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 RFC-0039 (`0039-harness-opencode.md`, `REQ-HOC-001` and up) is reserved
 for OpenCode v0.0 development harness support (D8efc-004, #431).
-RFC-0040 (`0040-governance-lifecycle.md`, `REQ-GOV-050` to `149`),
-RFC-0041 (`0041-github-issue-governance.md`, `REQ-ISS-001` to `099`) and
-RFC-0042 (`0042-hook-issue-preflight.md`, `REQ-HOK-600` to `649`) are
-reserved for the unified governance lifecycle and GitHub issue governance
-specifications (D2ffd-004, #424, #425).
+Under D2ffd-004, [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-050` to
+`149`, #424) specifies the unified governance lifecycle, while RFC-0041
+(`0041-github-issue-governance.md`, `REQ-ISS-001` to `099`) and RFC-0042
+(`0042-hook-issue-preflight.md`, `REQ-HOK-600` to `649`) are reserved for
+GitHub issue governance (#425).
 
 | Range | RFC |
 | ----- | --- |
 | `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements, `rfc-reviewer` and lifecycle rules, `001`–`028` defined, #195, #357, #424, D8326-004, D8326-010, D8326-014, D8326-016, D2ffd-001, D1062-001, v0.0) |
-| `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `0040-governance-lifecycle.md`, `050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`–`086`, `090`–`093`, `100` defined, Proposed under D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424, v0.0 and v0.1) |
+| `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`–`086`, `090`–`093`, `100` defined, Proposed under D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424, v0.0 and v0.1) |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
 | `REQ-SEC-100` to `149` | 0003 |

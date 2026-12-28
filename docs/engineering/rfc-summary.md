@@ -111,7 +111,7 @@ agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Accepted (2026-12-09, D7141-098); v1.31; 167026c; Q:5; REQ-HRN-001 to 017, 025
+Accepted (2026-12-09, D7141-098); v1.31; 167047c; Q:5; REQ-HRN-001 to 017, 025
 to 074, 080 to 082, 171 to 182, 250 to 293, 306 to 307;
 Out:0000,0001,0003,0004,0007,0008,0010,0012,0013,0014,0015,0016,0017,0021,0023,0040;
 In:0000,0004,0007,0008,0014,0015,0016,0017,0019,0020,0022,0023,0040
@@ -165,7 +165,7 @@ resulting commit on `main`.
 
 ## RFC-0008: Repository, build and release
 
-Accepted (2026-12-09, D7141-107); v1.37; 250299c; Q:11; REQ-BLD-001 to 104, 110
+Accepted (2026-12-09, D7141-107); v1.37; 250296c; Q:11; REQ-BLD-001 to 104, 110
 to 141, 180 to 185, 190 to 194, 200 to 203, 210 to 235;
 Out:0000,0001,0003,0004,0005,0007,0010,0012,0013,0014,0015,0016,0017,0021,0022,0040;
 In:0000,0002,0004,0005,0007,0010,0011,0012,0013,0014,0015,0016,0021,0022,0038,0040
@@ -352,8 +352,8 @@ D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Accepted (2026-12-12, D717a-011); v1.12; 75291c; Q:2; REQ-PRC-001 to 027, 080 to
-083, 095 to 106, 120 to 133; Out:0000,0004,0005,0007,0008,0014,0016,0040;
+Accepted (2026-12-12, D717a-011); v1.12; 75344c; Q:2; REQ-PRC-001 to 027, 080 to
+083, 095 to 106, 120 to 133; Out:0000,0004,0005,0007,0008,0014,0016,0034,0040;
 In:0000,0005,0008,0016,0017,0021,0023,0034,0038,0040
 
 This RFC sets the engineering process for agents working on viewsesh. It covers
@@ -368,7 +368,7 @@ provides background (D40ff-006).
 
 ## RFC-0016: Change delivery lifecycle
 
-Accepted (2026-12-19, D0ea4-001); v1.7; 93128c; Q:2; REQ-DLV-001 to 015, 020 to
+Accepted (2026-12-19, D0ea4-001); v1.7; 93211c; Q:2; REQ-DLV-001 to 015, 020 to
 023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 065, 070 to 076, 080
 to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023,0040;
 In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035,0038,0040
@@ -613,13 +613,13 @@ and native tool results.
 
 ## RFC-0031: Hook — lint-on-edit
 
-Proposed; v1.2; 15642c; Q:2; REQ-HOK-350 to 359; Out:0017,0030; In:0030,0032
+Proposed; v1.2; 15678c; Q:2; REQ-HOK-350 to 359; Out:0017,0030; In:0030,0032
 
 Specifies `lint-on-edit`, a read-only post-edit hook reporting Biome and
 Markdown diagnostics through each harness's native context channel without
 mutating files or altering tool results.
 
-- **Antigravity `overwriteResult` protojson:** Owner: Phase 9 (`RFC-0020`).
+- **Antigravity `overwriteResult` protojson:** Owner: `RFC-0020` (`#201`).
 - **Lint compliance log sink:** Owner: harness engineering.
 
 ## RFC-0032: Hook — decision-consistency
@@ -650,7 +650,7 @@ and safe diagnostics.
 ## RFC-0034: Hook — engineering-status
 
 Proposed; v1.1; 16589c; Q:2; REQ-HOK-500 to 509; Out:0000,0014,0015,0017;
-In:0024
+In:0015,0024
 
 Specifies `engineering-status`, an offline session-start hook reporting open
 issues per milestone from `#202`'s local snapshot without blocking startup or
@@ -672,7 +672,7 @@ with a warning to CI on internal errors.
 
 ## RFC-0036: Reading RFCs without the change log
 
-Proposed; v1.2; 13227c; Q:none; REQ-RDR-001 to 013; Out:0040; In:0000,0038,0040
+Proposed; v1.2; 13195c; Q:none; REQ-RDR-001 to 013; Out:0040; In:0000,0038,0040
 
 Read RFCs and companion supplements losslessly via compact headers, addressable
 slices, JSON output, and a zero-REQ supplement table guard.
@@ -716,7 +716,7 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 ## RFC-0040: Unified governance lifecycle
 
-Proposed; v1.7; 95636c; Q:none; REQ-GOV-050 to 053, 055, 060 to 065, 070 to 076,
+Proposed; v1.7; 95654c; Q:none; REQ-GOV-050 to 053, 055, 060 to 065, 070 to 076,
 080 to 086, 090 to 093, 100; Out:0000,0005,0008,0015,0016,0032,0036;
 In:0000,0005,0008,0015,0016,0036
 

@@ -23,7 +23,6 @@ from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
   places link definitions above `## Supplements`, adds `D65ce-063`/`D7141-029`
   to `S3`, and omits volatile minor versions in `docs/features.json`. Archives
   `v1.1` in `0040-governance-lifecycle-history.md`.
-
 - v1.3 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 9 Round 3
   `rfc-reviewer` findings (`R3-OBJ-01` to `04`, `R3-COR-01` to `03`,
   `R3-REC-01` to `02`): anchors `REQ-GOV-091` `Decision` acceptance and
@@ -38,7 +37,6 @@ from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
   `outputs[].bytes` UTF-8 units and exact `EX-0040-*` snapshots, and adds
   `RFC-0008` `REQ-BLD-055` pending `P19` notice and `features-diff.ts` Git
   hardening. Archives `v1.0` in `0040-governance-lifecycle-history.md`.
-
 - v1.2 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) closes all
   22 remaining Round 2 `rfc-reviewer` findings (`11` retained `R1-*` and `11`
   new `R2-*`): defines closed `governance-index.json` seven-stage enums and

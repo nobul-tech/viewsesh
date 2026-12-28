@@ -53,6 +53,7 @@ version: "1.6"
 target:
   - v0.0
   - v0.1
+  - v0.2
 description: "Developer experience, dev build flavour, release candidates and repository sources standard."
 authors:
   - "mission 65ce-14 for session commander 65ce (Claude Code)"
@@ -80,8 +81,8 @@ Rejected frontmatter samples (each exits 1 fail-closed):
 
 ## EX-0040-02
 
-Compiled derived index snapshots from `npm run governance:sync` (`REQ-GOV-071`
-to `REQ-GOV-074`).
+Compiled derived index snapshots and JSON CLI output from
+`npm run governance:sync` (`REQ-GOV-071` to `REQ-GOV-075`).
 
 Compact 5-column passive `docs/engineering/rfc-summary.md` excerpt (exact
 372-char header + active-only multi-domain ranges):
@@ -97,9 +98,9 @@ or machine index `docs/engineering/rfc-index.json`.
 
 | RFC | Status | Ver | Requirements | Description |
 | --- | --- | --- | --- | --- |
-| [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.6 | GOV-001..003, 005..028 | **RFC-lite process** — Propose, accept, amend, review and trace testable requirements. |
+| [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.6 | GOV-001..003, 005..028 | **RFC-lite process** — Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof. |
 | [0001](../../rfcs/0001-architecture.md) | Accepted | v1.22 | CLI-001, 003..028, EXP-001..009, 011..025, SEC-001..049, 400..401, STO-001..009, 050..057, UI-001..010, 013..121 | **Architecture** — Electron desktop viewer and CLI over one offline TypeScript core. |
-| [0040](../../rfcs/0040-governance-lifecycle.md) | Proposed | v1.7 | GOV-050..053, 055, 060..065, 070..076, 080..086, 090..093, 100 | **Unified governance lifecycle** — Single-arrow five-entity graph, strict RFC frontmatter, compiled indexes and ref checks. |
+| [0040](../../rfcs/0040-governance-lifecycle.md) | Proposed | v1.7 | GOV-050..053, 055, 060..065, 070..076, 080..086, 090..093, 100 | **Unified governance lifecycle** — Unifies five governance entities via inline links, strict RFC frontmatter, compiled indexes and diff-derived PR checks. |
 ```
 
 `docs/engineering/rfc-index.json` entry excerpt (`schemaVersion: 1`,
@@ -115,7 +116,7 @@ byte-order-sorted keys, illustrative `chars` value):
         "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer",
         "v1.3–v1.7 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
       ],
-      "chars": 95636,
+      "chars": 95654,
       "created": "2026-12-27",
       "decisions": [
         "D1062-001",
@@ -271,9 +272,9 @@ em-dashes in `RFC-0024`–`0035` H1 titles — and the JSON indexes):
 
 ## EX-0040-03
 
-`check:refs`/`audit:refs` text and `--json` diagnostics, closed-rule waivers
-and diff-derived pull request transition examples (`REQ-GOV-080` to
-`REQ-GOV-092`).
+`check:refs`/`audit:refs` text and `--json` diagnostics, waivers, fixtures,
+diff-derived pull request rollout and `rfc --query` JSON examples
+(`REQ-GOV-064`, `REQ-GOV-080` to `REQ-GOV-092`).
 
 Blocking `Found:`/`Fix:`/`Retest:` text output:
 
@@ -301,7 +302,7 @@ Deterministic `check:refs --json` output (`schemaVersion: 1`):
   ],
   "blockingCount": 1,
   "command": "check:refs",
-  "filesScanned": 1,
+  "filesScanned": 2,
   "filesSkippedBinary": 0,
   "findings": [
     {
