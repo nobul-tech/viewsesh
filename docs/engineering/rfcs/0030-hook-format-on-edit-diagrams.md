@@ -72,7 +72,9 @@ Target resolution, eligibility filtering and Biome formatting flow for
 ## FIG-0030-02
 
 Decomposition of legacy monolithic `tools/agent-hooks/src/format-on-edit.ts`
-into three single-purpose post-edit hooks (`D2432-006`, `P23`, `REQ-HOK-309`).
+into two single-purpose post-edit hooks (`D2432-006`, `D2ffd-002`, `P23`,
+`REQ-HOK-309`; retired `REQ-HRN-028` / Rejected `RFC-0032` parity reminder
+dropped under `RFC-0005 REQ-HRN-182`).
 
 ```text
   Legacy monolithic hook (retires after REQ-HEN-021 verification)
@@ -80,25 +82,25 @@ into three single-purpose post-edit hooks (`D2432-006`, `P23`, `REQ-HOK-309`).
   | tools/agent-hooks/src/format-on-edit.ts                     |
   |   1. Biome format --write                                   |
   |   2. Biome lint + markdownlint-cli2 diagnostics             |
-  |   3. docs/decisions.md <-> docs/design-principles.md notice |
+  |   3. Retired REQ-HRN-028 reminder (removed via REQ-HRN-182) |
   +-------------------------------------------------------------+
                                  |
-                    Phase 8 split (D2432-006, P23)
+                    Phase 8 split (D2432-006, D2ffd-002, P23)
                                  |
-          +----------------------+----------------------+
-          |                      |                      |
-          v                      v                      v
-  +---------------+      +---------------+      +-----------------------+
-  | RFC-0030      |      | RFC-0031      |      | RFC-0032              |
-  | format-on-edit|      | lint-on-edit  |      | decision-consistency  |
-  | REQ-HOK-300+  |      | REQ-HOK-350+  |      | REQ-HOK-400+          |
-  +---------------+      +---------------+      +-----------------------+
-  | Mutates single|      | Read-only     |      | Read-only reminder    |
-  | Biome-eligible|      | Biome & .md   |      | on decisions.md /     |
-  | file only     |      | diagnostics   |      | design-principles.md  |
-  +---------------+      +---------------+      +-----------------------+
-          |                      |                      |
-          +----------------------+----------------------+
+                  +--------------+--------------+
+                  |                             |
+                  v                             v
+          +---------------+             +---------------+
+          | RFC-0030      |             | RFC-0031      |
+          | format-on-edit|             | lint-on-edit  |
+          | REQ-HOK-300+  |             | REQ-HOK-350+  |
+          +---------------+             +---------------+
+          | Mutates single|             | Read-only     |
+          | Biome-eligible|             | Biome & .md   |
+          | file only     |             | diagnostics   |
+          +---------------+             +---------------+
+                  |                             |
+                  +--------------+--------------+
                                  |
                                  v
       Concurrent post-edit dispatch (no relative order assumed)

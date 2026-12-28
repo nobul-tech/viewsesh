@@ -41,25 +41,27 @@ request transition boundary (`D2ffd-003`, `D2ffd-004`, `D2ffd-005`).
 
 ```text
   tools/governance/ (@viewsesh/governance, leaf workspace — zero repo-check imports)
-    |-- shared exports: frontmatter.ts, decisions.ts, features-schema.ts, rfcs.ts, trace.ts
+    |-- shared exports: frontmatter.ts, decisions.ts, features-schema.ts,
+    |                   rfcs.ts, macos-metadata.ts (REQ-BLD-235), trace.ts
     |-- governance:sync [--check|--json] -> rfc-summary.md, rfc-index.json,
     |                                       governance-index.json, active-decisions.md
     |-- trace [--check]                  -> docs/traceability.md + REQ-RDR-013 guard
     +-- rfc [--list|--query|--json]      -> YAML compact header, TC- H2 IDs, index queries
           |
-          +---> tools/agent-sync/ (reads rfc-index.json for REQ-HRN-069; zero raw RFC parse)
+          +---> tools/agent-sync/ (reads rfc-index.json for REQ-HRN-069 & indexedRfcs)
           |       +-- agents:sync [--check] -> 4 synced trees + OpenCode guides/opencode.jsonc
           |
           +---> tools/features/ (features-check.ts: 4-status schema validation)
           |
-          +---> tools/repo-check/src/doc-refs.ts
+          +---> tools/repo-check/ (re-exports macos-metadata.ts; owns doc-refs.ts)
           |       |-- check:refs -- <file...> | --staged | --diff <range> [--strict|--json]
-          |       +-- audit:refs [--strict|--json] -> PR-body-free step in npm run check
+          |       +-- audit:refs [--strict|--json] -> npm run check + ci.yml governance-check
           |
-          +---> tools/ci/src/governance-diff.ts + tools/md-lint/src/pr-review-check.ts
-                  |-- git merge-base + git diff --no-ext-diff --no-textconv --no-renames -z
+          +---> tools/ci/src/governance-diff.ts (inside ci:pr-metadata -- --range)
+                + tools/md-lint/src/pr-review-check.ts
+                  |-- split-endpoint validation + git merge-base + git diff --raw -z
                   |-- <mergeBase> .github/bot-authors.json (bot exemption revoked on gov edits)
                   |-- conditional ## Decision rollout via pr-body.ts KNOWN_SECTIONS
-                  |-- parsed base-vs-head frontmatter + H2 span guard on EXEMPT: mechanical
+                  |-- dual base/head fence-aware H2 span + frontmatter EXEMPT: mechanical guard
                   +-- zero auto-acceptance / zero auto-supersession on merge
 ```

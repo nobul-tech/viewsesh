@@ -26,7 +26,7 @@ REQ-BLD-200), beside the unit and behavioural layers below:
 | Retire a stateful hook on each affected surface. Verify its state, replacement, consumers and rollback. | REQ-DLV-063 |
 | `pr-api-review.yml` run on GitHub after `pr.yml` and on `/api-review`, for a pull request of this repository and one from a fork | REQ-DLV-070 to 074, 076 |
 | Exercise `ci:pr-metadata` on real PR events with and without an environment path. Require the additional section only for the former. | REQ-DLV-081 |
-| `REQ-DLV-065 environment:` run `npm run pr:preflight` and `ci:pr-metadata -- --range <base>..<head>` in disposable repositories over real git diffs touching `docs/decisions.md`, verifying conditional `## Decision rollout` (via `pr-body.ts` `KNOWN_SECTIONS`, including `None — <reason>`), sanitized near-match diagnostics omitting raw PR text, `<mergeBase>` `.github/bot-authors.json` bot-exemption revocation when `docs/decisions.md` changes, and zero requirement on non-decision PRs | REQ-DLV-065 |
+| `REQ-DLV-065 environment:` run `npm run pr:preflight` and `ci:pr-metadata -- --range <base>..<head>` in disposable repositories over real git diffs touching `docs/decisions.md`, verifying conditional `## Decision rollout` (via `pr-body.ts` `KNOWN_SECTIONS`, including `None — <reason>`), sanitized near-match diagnostics omitting raw PR text, `<mergeBase>` `.github/bot-authors.json` reads across all `pr-metadata.ts` checks under `--range` with bot-exemption revocation on any governance or `.github/bot-authors.json` edit, and zero requirement on non-decision PRs | REQ-DLV-065 |
 
 ## TC-0016-02
 

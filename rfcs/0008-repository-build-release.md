@@ -35,10 +35,14 @@ Versions:
   `REQ-BLD-226` with `REQ-BLD-234` replacing hardcoded
   `docs/engineering/357-replacements.csv` lookups in `historyRefs` with
   canonical inline supersession records and derived
-  `docs/engineering/governance-index.json` (`D2ffd-001`), removes live
-  `357-*.csv` design prose references, adds `governance:sync`, `rfc`,
-  `check:refs` and `audit:refs` to Design "Script contract" (`D2ffd-003`,
-  `D2ffd-004`) and updates `EX-0008-02` and `TC-0008-95` (`S22`). Archives
+  `docs/engineering/governance-index.json` (`D2ffd-001`), supersedes
+  `REQ-BLD-184` with `REQ-BLD-235` relocating the single canonical macOS
+  metadata predicate to leaf `tools/governance/src/macos-metadata.ts`
+  (re-exported by `tools/repo-check/src/macos-metadata.ts` for Stage 2
+  `REQ-BLD-003` acyclic workspaces, `D2ffd-004`), removes live `357-*.csv`
+  design prose references, adds `governance:sync`, `rfc`, `check:refs` and
+  `audit:refs` to Design "Script contract" (`D2ffd-003`, `D2ffd-004`) and
+  updates `EX-0008-02`, `TC-0008-87` and `TC-0008-95` (`S22`). Archives
   `v1.34` in `0008-repository-build-release-history.md`.
 - v1.36 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) completes the
   lean-RFC refactor under D8326-004, D8326-010 and D8326-014 (S21) with zero
@@ -488,7 +492,8 @@ named `.DS_Store` or whose name starts with `._` (an AppleDouble file).
 | REQ-BLD-181 | If a tracked file is a metadata file, then a check shall fail, name its path and print `git rm --cached <path>` as the remedy, so `npm run check` and CI's `check` job stop it before a merge (D65ce-036, D40ff-008). [example] |
 | REQ-BLD-182 | When `npm pack` packs a workspace whose directory holds metadata files at its root and in each directory its `files` field names, the package shall hold none of them; a failing test is fixed by a `files` exclusion or an `.npmignore` line before the change merges (D65ce-036, D40ff-008). [example] |
 | REQ-BLD-183 | When the fixture generators list a directory (the stale-file listing of `generate.ts` and the copy of a case's `input/` tree for a test), they shall skip every metadata file, so one neither enters a test's input nor counts as a stale fixture (D65ce-036). [example] |
-| REQ-BLD-184 | When a repository tool under `tools/` lists a directory of the repository, it shall skip every metadata file, through the one predicate of `tools/repo-check/src/macos-metadata.ts` wherever its own name filter would admit one, so one changes no check result, generated file or output (D65ce-036). [example] |
+| REQ-BLD-184 | Superseded by REQ-BLD-235 (v1.37). When a repository tool under `tools/` lists a directory of the repository, it shall skip every metadata file, through the one predicate of `tools/repo-check/src/macos-metadata.ts` wherever its own name filter would admit one, so one changes no check result, generated file or output (D65ce-036). [example] |
+| REQ-BLD-235 | When a repository tool under `tools/` lists a directory of the repository, it shall skip every metadata file through the one canonical predicate in leaf `tools/governance/src/macos-metadata.ts` (re-exported by `tools/repo-check/src/macos-metadata.ts` while `#424` Stage 2 `PR 2A` migrates callers, preserving `REQ-BLD-003` acyclic workspaces) wherever its own name filter would admit one, so one changes no check result, generated file or output (`D65ce-036`, `D2ffd-004`); if any directory walker admits a metadata file or duplicates the predicate outside that single module, then its macOS metadata unit test shall exit non-zero naming the tool and walker and direct importing the single predicate and rerunning `npm test` (`D40ff-008`). [example] |
 | REQ-BLD-185 | `npm run format:check`, `npm run lint` and `npm run lint:md` shall read no metadata file, and `npm test` and `npm run test:unit` shall run none as a test file, so an untracked one fails none of them (D65ce-036). [example] |
 
 ## Design
@@ -2183,22 +2188,24 @@ answers it: git, npm, CI and the repository's tools ignore both everywhere.
 - **npm.** npm's packer leaves both names out of every package by
   default, and REQ-BLD-182 holds that for every workspace and names the
   fix, so the CLI's npm package (REQ-BLD-082) needs no `.npmignore` entry.
-- **Tools and tests.** `tools/repo-check/src/macos-metadata.ts` holds the
-  one predicate the directory walkers of the repository tools use
-  (REQ-BLD-184); the fixture generators import it by relative path, as
-  their oracle test imports `tools/repo-check/src/oracle-runner.ts`
-  (REQ-BLD-183). A walker whose own filter already admits no name
-  starting with `.` (a `^\d{4}-` pattern, directories only) keeps that
-  filter, and a guard test holds it. Biome's `files.includes` and
-  markdownlint's `ignores` name both patterns, since neither is set to
-  read `.gitignore`; Node's test runner globs and the TypeScript compiler
-  skip dot-files already (REQ-BLD-185). A walker that reads only a
-  temporary directory its own test made needs no change. A walker in a
-  file another mission owns gets the same one-line skip, with its
-  REQ-BLD-184 test, from that owner; until the last one lands, the
-  REQ-BLD-184 feature in `docs/features.json` stays `failing` and names
-  each walker left, its owner and its target version, and
-  `features:check` counts it among the failing features (D40ff-008).
+- **Tools and tests.** Leaf `tools/governance/src/macos-metadata.ts`
+  (re-exported by `tools/repo-check/src/macos-metadata.ts` during `#424` Stage 2
+  `PR 2A` so `tools/governance/` stays free of `tools/repo-check/` imports per
+  `REQ-BLD-003`) holds the one canonical predicate the directory walkers of the
+  repository tools use (`REQ-BLD-235`, superseding `REQ-BLD-184`); the fixture
+  generators import it by relative path, as their oracle test imports
+  `tools/repo-check/src/oracle-runner.ts` (`REQ-BLD-183`). A walker whose own
+  filter already admits no name starting with `.` (a `^\d{4}-` pattern,
+  directories only) keeps that filter, and a guard test holds it. Biome's
+  `files.includes` and markdownlint's `ignores` name both patterns, since
+  neither is set to read `.gitignore`; Node's test runner globs and the
+  TypeScript compiler skip dot-files already (`REQ-BLD-185`). A walker that
+  reads only a temporary directory its own test made needs no change. A walker
+  in a file another mission owns gets the same one-line skip, with its
+  `REQ-BLD-235` test, from that owner; until the last one lands, the
+  `F-BLD-184` feature in `docs/features.json` stays `failing` and names each
+  walker left, its owner and its target version, and `features:check` counts it
+  among the failing features (`D40ff-008`).
   Product tests under `packages/` and `apps/` that select repository files
   by suffix get the same skip from their owners; REQ-BLD-185 covers the
   test runner's own file selection.
@@ -2411,7 +2418,7 @@ v1.34 live in
 
 ## Test plan
 
-Verification cases mapping `REQ-BLD-001` through `REQ-BLD-234` live in
+Verification cases mapping `REQ-BLD-001` through `REQ-BLD-235` live in
 [TC-0008-01](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md#tc-0008-01)
 (`D8326-010`).
 
@@ -2518,7 +2525,7 @@ stays in RFC-0008:
   `v1.34`) and repository bring-up checklist.
 - [Test plan](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md)
   (`TC-0008-01`): verification cases mapping `REQ-BLD-001` through
-  `REQ-BLD-234`.
+  `REQ-BLD-235`.
 - [Version history](../docs/engineering/rfcs/0008-repository-build-release-history.md)
   (`Versions`): archived version entries (`v1.0` to `v1.34`).
 

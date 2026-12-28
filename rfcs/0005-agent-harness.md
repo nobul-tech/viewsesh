@@ -12,10 +12,12 @@ Versions:
   `REQ-HRN-028` with `REQ-HRN-182` retiring the mandatory two-file
   `decisions.md`/`design-principles.md` edit parity reminder per `D2ffd-002`
   while keeping `docs/design-principles.md` within `REQ-HRN-276`'s 24,000-byte
-  cap, and records `D2ffd-004`'s overriding-decision transition keeping
-  `REQ-HRN-258` to `260` intact pending Proposed `RFC-0040` acceptance (moving
-  5-column `rfc-summary.md` and `rfc-index.json` compilation to
-  `tools/governance/`). Archives `v1.28` in `0005-agent-harness-history.md`.
+  cap, and records `D2ffd-004`/`D2ffd-005`'s overriding-decision transitions
+  keeping `REQ-HRN-258` to `260` and `REQ-HRN-180`'s `"non-bot"` wording intact
+  pending Proposed `RFC-0040` acceptance (moving 5-column `rfc-summary.md` and
+  `rfc-index.json` compilation to `tools/governance/` and narrowing bot
+  exemption on governance or `.github/bot-authors.json` edits). Archives `v1.28`
+  in `0005-agent-harness-history.md`.
 
 - v1.30 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) adds
   `REQ-HRN-179` to `181` (`D8326-016`) for the canonical subagent-orchestrating
@@ -1081,7 +1083,18 @@ caller passes the base prompt
 profile (`git show <base>:agents/profiles/code-reviewer.md`), to a
 general-purpose subagent in place of the generated one. `REQ-HRN-181` applies
 the same base-copy rule to `rfc-reviewer` (`agents/skills/rfc-reviewer/**`,
-`agents/profiles/rfc-reviewer.md`, `agents/prompts/rfc-reviewer.md`). The profile
+`agents/profiles/rfc-reviewer.md`, `agents/prompts/rfc-reviewer.md`). Under
+`P19`, while [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-063`, `090`,
+`092`) stays `Proposed`, frozen Accepted `REQ-HRN-180` remains intact; upon
+`RFC-0040` acceptance and `#424` Stage 2 `PR 2A` (owner: `#424`, updating
+`tools/md-lint/src/pr-review-check.ts` and `pr-review-check.test.ts` under
+`RFC-0008 REQ-BLD-045`), `D2ffd-004`/`D2ffd-005` narrow `REQ-HRN-180`'s
+`"non-bot"` overlap so `.github/bot-authors.json` is always read from
+`<mergeBase>` and bot exemption is revoked whenever any governance file
+(`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`,
+`docs/features.json`) or `.github/bot-authors.json` changes, leaving
+non-governance bot behavior and `REQ-HRN-071` sanitized diagnostics surviving
+intact. The profile
 decides what the reviewer reads (`REVIEW.md`, `hard-rules.json`, the
 claimed requirements), so a head that loosens it is judged by the old
 one. Copilot code review and Bugbot read their rules from the head, so

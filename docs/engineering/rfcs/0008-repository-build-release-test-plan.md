@@ -4,7 +4,7 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
-Verification catalog for RFC-0008 (`REQ-BLD-001` through `REQ-BLD-234`,
+Verification catalog for RFC-0008 (`REQ-BLD-001` through `REQ-BLD-235`,
 referenced from
 [RFC-0008, "Test plan"](../../../rfcs/0008-repository-build-release.md#test-plan),
 `D8326-010`).
@@ -104,7 +104,7 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | TC-0008-84 | REQ-BLD-181 | Unit over generated repositories: a tracked `.DS_Store` and a tracked `docs/._a.md` each fail, naming the path and `git rm --cached`; untracked ones and `x._y` pass; the repository itself passes |
 | TC-0008-85 | REQ-BLD-182 | Integration: for each workspace, its `package.json` and a copy of each directory its `files` field names, with both files planted at the root and in each of those directories, packed with `npm pack --dry-run --json --ignore-scripts` in a temporary directory, lists neither |
 | TC-0008-86 | REQ-BLD-183 | Unit with both files planted in a temporary case's `input/` and fixture tree: `materializeCase` makes the case's files only, and `staleFiles` reports neither |
-| TC-0008-87 | REQ-BLD-184 | Unit per directory walker of `tools/` (the predicate itself; each walker over a temporary tree with both files planted beside the files it reads): its result is the same as without them |
+| TC-0008-87 | REQ-BLD-235 (superseding REQ-BLD-184) | Unit per directory walker of `tools/` (the single leaf predicate in `tools/governance/src/macos-metadata.ts`, re-exported by `tools/repo-check/src/macos-metadata.ts`; each walker over a temporary tree with `.DS_Store` and `._*` planted beside the files it reads): its result is the same as without them and zero duplicate predicate exists |
 | TC-0008-88 | REQ-BLD-185 | Integration: Biome's format check and lint, markdownlint and `node --test` over a temporary tree with `._a.ts`, `._a.md`, `._a.test.ts` and `.DS_Store` planted beside clean files report and run only the clean files |
 | TC-0008-89 | REQ-BLD-220 | Unit over generated `naming.json` fixtures against `tools/repo-check/naming.schema.json`: valid patterns and exceptions pass; missing required fields, missing `generated` on generated entries or missing `reason`/`overrides` on exceptions each exit non-zero naming file, JSON pointer, owner, repair and retest |
 | TC-0008-90 | REQ-BLD-221 | Property test over generated path trees and declarations: valid kebab captures, repeated identical captures and single-family overrides (`agents/rules/markdown.md` overriding `area-source`) resolve identically under every declaration permutation; regex metacharacters, recursive globs, zero matches (unclassified directory), multi-matches, duplicate IDs or paths, stale exceptions, unknown overrides and case-fold or NFC/NFD collisions each fail with safe path, raw matches, owner and repair |

@@ -15,15 +15,18 @@ Versions:
 - v1.7 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-DLV-060` with `REQ-DLV-065` keeping `## Decision rollout` conditional on
   `docs/decisions.md` edits without adding always-required PR template headings
-  or retired `357-artifacts.csv` action IDs (revoking bot exemption when
-  `docs/decisions.md` changes, permitting `None — <reason>` for zero-impact
-  rulings, extending `pr-body.ts` `KNOWN_SECTIONS` with sanitized diagnostics;
-  `D2ffd-001`, `D2ffd-005`), removes the `357-artifacts.csv` preservation rule
-  in "Changes other documents need", refreshes stale `REQ-PRC-012` to
-  `REQ-GOV-023` and `REQ-PRC-104` to `REQ-PRC-133` in Design, adds an
-  informative pointer to Proposed `RFC-0040` (`REQ-GOV-090` to `092`) and
-  updates `TC-0016-01`/`02` (`S17`). Archives `v1.4` in
-  `0016-change-delivery-lifecycle-history.md`.
+  or retired `357-artifacts.csv` action IDs (reading `.github/bot-authors.json`
+  from `<mergeBase>` across all `pr-metadata.ts` checks under `--range` and
+  revoking bot exemption on governance or `.github/bot-authors.json` edits,
+  permitting `None — <reason>` for zero-impact rulings, extending `pr-body.ts`
+  `KNOWN_SECTIONS` with sanitized diagnostics; `D2ffd-001`, `D2ffd-005`),
+  records the `P19` bot-exemption narrowing transition keeping `REQ-DLV-004`
+  intact pending Proposed `RFC-0040` acceptance, removes the
+  `357-artifacts.csv` preservation rule in "Changes other documents need",
+  refreshes stale `REQ-PRC-012` to `REQ-GOV-023` and `REQ-PRC-104` to
+  `REQ-PRC-133` in Design, adds an informative pointer to Proposed `RFC-0040`
+  (`REQ-GOV-090` to `092`) and updates `TC-0016-01`/`02` (`S17`). Archives
+  `v1.4` in `0016-change-delivery-lifecycle-history.md`.
 
 - v1.6 (2026-12-22, missions M942c-001-rfc-and-governance and
   M942c-003-rfc-revision) adds `REQ-DLV-008` (lint-enforced `## Requirements`,
@@ -215,7 +218,7 @@ Terms used below:
 | ID | Requirement (EARS) |
 | --- | --- |
 | REQ-DLV-060 | Superseded by REQ-DLV-065 (v1.7). When a PR records a decision that changes obligations, the author shall account for every affected artifact under [Decision rollout](#decision-rollout) with an owner and a delivery PR or versioned issue (D2882-020, Df9cf-050). Target v0.0. [example] |
-| REQ-DLV-065 | When any pull request (including an allow-listed bot PR, reading `.github/bot-authors.json` from `<mergeBase>` whenever `--range` is supplied so bot exemption stays revoked on governance edits) adds or modifies rows in `docs/decisions.md`, the PR body shall include a conditional `## Decision rollout` section (parsed via `tools/ci/src/pr-body.ts` `KNOWN_SECTIONS` while keeping `.github/PULL_REQUEST_TEMPLATE.md` free of new always-required headings) accounting for every affected entity and path via canonical inline IDs (`D*`, `REQ-*`, `F-*`, owner, target version and implementing PR or issue) or recording `None — <reason>` (`—` or `--`, at least 10 non-whitespace non-placeholder characters) for zero-impact rulings or historical `superseded_by` backfills (`D2ffd-001`, `D2ffd-005`); if `docs/decisions.md` changes without a valid `## Decision rollout` entry, then `compliance-verifier`, `npm run pr:preflight` and `ci:pr-metadata` (`--range`) shall exit non-zero emitting `P11`-sanitized diagnostics (naming line number and expected heading `## Decision rollout` on near-match without echoing raw PR text, `REQ-HRN-071`) naming the decision and missing rollout entry and direct the author to complete `## Decision rollout` and rerun review and `npm run pr:preflight` (`D40ff-008`). Target v0.0. [example] [environment] |
+| REQ-DLV-065 | When any pull request (including an allow-listed bot PR: whenever `--range` is supplied, `tools/ci/src/pr-metadata.ts` reads `.github/bot-authors.json` strictly from `<mergeBase>` across all checks and runs outside any blanket bot short-circuit whenever any governance file — `docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`, `docs/features.json` — or `.github/bot-authors.json` changes) adds or modifies rows in `docs/decisions.md`, the PR body shall include a conditional `## Decision rollout` section (parsed via `tools/ci/src/pr-body.ts` `KNOWN_SECTIONS` while keeping `.github/PULL_REQUEST_TEMPLATE.md` free of new always-required headings) accounting for every affected entity and path via canonical inline IDs (`D*`, `REQ-*`, `F-*`, owner, target version and implementing PR or issue) or recording `None — <reason>` (`—` or `--`, at least 10 non-whitespace non-placeholder characters) for zero-impact rulings or historical `superseded_by` backfills (`D2ffd-001`, `D2ffd-005`); if `docs/decisions.md` changes without a valid `## Decision rollout` entry, then `compliance-verifier`, `npm run pr:preflight` and `ci:pr-metadata` (`--range`) shall exit non-zero emitting `P11`-sanitized diagnostics (naming line number and expected heading `## Decision rollout` on near-match without echoing raw PR text, `REQ-HRN-071`) naming the decision and missing rollout entry and direct the author to complete `## Decision rollout` and rerun review and `npm run pr:preflight` (`D40ff-008`). Target v0.0. [example] [environment] |
 | REQ-DLV-061 | When changing a gate mode, the owner shall follow [Gate modes](#gate-modes), including its evidence, decision, deadline and failure actions (D65ce-029, Df9cf-026). Target v0.0. [example] [environment] |
 | REQ-DLV-062 | If a `Gate decision due` issue passes its due date, then the session commander shall, at the first prompt turn whose session context reports it, decide the gate under the commander's delegation or raise an RFI to the commander with a suggested answer, and record the outcome in the issue, so no gate stays in `observe` past its due date without a recorded decision (D65ce-029, D7141-152, D40ff-008). Target v0.0. [example] |
 | REQ-DLV-063 | When a change retires a stateful hook, its owner shall account for each state path and verify migration or removal under [Decision rollout](#decision-rollout). Target v0.0. [example] [environment] |
@@ -909,10 +912,20 @@ keeping source files, generated outputs, tests, guides and tracking in scope.
 Automated diff-derived five-entity PR transition enforcement (`D2ffd-005`,
 covering paired moves, decision-row tamper/deletion protection, legacy
 backfills, atomic multi-entity PRs, shallow clones, `<mergeBase>` bot-list
-verification, Draft PR parity and zero merge auto-acceptance per `RFC-0000
-REQ-GOV-001`) is proposed separately in
+verification across all `pr-metadata.ts` checks, Draft PR parity and zero merge
+auto-acceptance per `RFC-0000 REQ-GOV-001`) is proposed separately in
 [RFC-0040](0040-governance-lifecycle.md) (`Proposed`, `REQ-GOV-090` to `092`,
-`#424`, `S17`).
+`#424`, `S17`). Under `P19`, while `RFC-0040` stays `Proposed`, frozen Accepted
+`REQ-DLV-004` (`F-DLV-003`, `passing`) remains intact; upon `RFC-0040`
+acceptance and `#424` Stage 2 `PR 2A` (owner: `#424`, updating
+`tools/md-lint/src/pr-review-check.ts` and `pr-review-check.test.ts` under
+`RFC-0008 REQ-BLD-045`), `D2ffd-004`/`D2ffd-005` narrow `REQ-DLV-004`'s
+`"non-bot"` overlap so `checkPrComplianceReview` reads `.github/bot-authors.json`
+from `<mergeBase>` and revokes bot exemption whenever any governance file
+(`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`,
+`docs/features.json`) or `.github/bot-authors.json` changes, leaving
+non-governance bot exemptions and the `## Compliance review` verdict format
+surviving intact.
 
 The compliance verifier fails a missing entry and identifies its decision
 and artifact. The author repairs it and requests a new review. Notify

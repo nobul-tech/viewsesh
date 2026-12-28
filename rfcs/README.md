@@ -71,8 +71,9 @@ proposals under [RFC-0000](0000-rfc-process.md#requirements). Resolve
 collisions with the owner before assigning an ID. Check definition,
 acceptance and proof separately from reservation.
 
-Phase 8 uses `NNNN-hook-<name>.md` for the twelve contracts under
-[Df9cf-040](../docs/engineering/357-baseline.md#hook-allocations).
+Phase 8 uses `NNNN-hook-<name>.md` for eleven active hook contracts (`0032`
+Rejected under `D2ffd-002`; original allocations in
+[Df9cf-040](../docs/engineering/357-baseline.md#hook-allocations)).
 RFC-0017 owns the shared hook lifecycle and template. Under D2432-008
 and D8efc-004, the architecture, 0024 and 0025 target v0.0 on all five
 harnesses. Other migrations target v0.1, preserving v0.0 commitments

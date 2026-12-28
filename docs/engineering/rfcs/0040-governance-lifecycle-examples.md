@@ -36,8 +36,10 @@ superseded_by: []
 ```
 
 Valid `Accepted` RFC header (conditionally requires matched `accepted_date`
-and RFC-specific `accepted_by`; `Superseded` RFCs retain that matched pair to
-preserve acceptance history per `RFC-0000` "Lifecycle"):
+and RFC-specific `accepted_by`; `RFC-0021` illustrates conditional acceptance
+recorded in `D65ce-063` on `2026-12-14` and fulfilled `2026-12-15`, valid
+under `REQ-GOV-091`'s conditional `accepted_date >= decision.date` rule;
+`Superseded` RFCs retain their matched pair to preserve acceptance history):
 
 ```yaml
 ---
@@ -45,8 +47,8 @@ rfc: "0021"
 status: Accepted
 accepted_date: "2026-12-15"
 accepted_by: D65ce-063
-created: "2026-12-14"
-version: "1.4"
+created: "2026-12-13"
+version: "1.6"
 target:
   - v0.0
   - v0.1
@@ -111,7 +113,7 @@ byte-order-sorted keys, illustrative `chars` value):
       "authors": [
         "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode)"
       ],
-      "chars": 65867,
+      "chars": 79081,
       "created": "2026-12-27",
       "decisions": [
         "D2882-019",
@@ -121,8 +123,8 @@ byte-order-sorted keys, illustrative `chars` value):
         "D2ffd-004",
         "D2ffd-005",
         "D40ff-008",
+        "D65ce-063",
         "D7141-051",
-        "D7141-071",
         "D8326-013",
         "D8326-023",
         "D8326-024",
@@ -156,7 +158,7 @@ byte-order-sorted keys, illustrative `chars` value):
       ],
       "target": ["v0.0", "v0.1"],
       "title": "Unified governance lifecycle",
-      "version": "1.1"
+      "version": "1.2"
     }
   ],
   "schemaVersion": 1
@@ -183,9 +185,9 @@ byte-order-sorted keys, seven independent `D2882-019` evidence stages):
   },
   "features": {
     "F-GOV-003": {
-      "decisions": ["D2882-019", "D2ffd-001", "D2ffd-002", "D2ffd-003", "D2ffd-004", "D2ffd-005", "D40ff-008", "D7141-051", "D7141-071", "D8326-013", "D8326-023", "D8326-024", "D8efc-001", "D8efc-003", "D8efc-004"],
+      "decisions": ["D2882-019", "D2ffd-001", "D2ffd-002", "D2ffd-003", "D2ffd-004", "D2ffd-005", "D40ff-008", "D65ce-063", "D7141-051", "D8326-013", "D8326-023", "D8326-024", "D8efc-001", "D8efc-003", "D8efc-004"],
       "id": "F-GOV-003",
-      "requirements": ["REQ-GOV-050", "REQ-GOV-051"],
+      "requirements": ["REQ-GOV-050", "REQ-GOV-051", "REQ-GOV-052", "REQ-GOV-053", "REQ-GOV-055", "REQ-GOV-060", "REQ-GOV-061", "REQ-GOV-062", "REQ-GOV-063", "REQ-GOV-064", "REQ-GOV-065", "REQ-GOV-070", "REQ-GOV-071", "REQ-GOV-072", "REQ-GOV-073", "REQ-GOV-074", "REQ-GOV-075", "REQ-GOV-076", "REQ-GOV-080", "REQ-GOV-081", "REQ-GOV-082", "REQ-GOV-083", "REQ-GOV-084", "REQ-GOV-085", "REQ-GOV-086", "REQ-GOV-090", "REQ-GOV-091", "REQ-GOV-092", "REQ-GOV-093"],
       "retiredReason": null,
       "status": "failing",
       "supersededBy": null,
@@ -236,6 +238,27 @@ Active decisions: 411 | Superseded decisions: 11 (full audit log and verbatim
 | ID | Date | By | Decision | Rationale |
 | --- | --- | --- | --- | --- |
 | D2ffd-001 | 2026-12-27 | commander | Eliminate manual shadow supersession CSV ledgers... | Independent audit of all six `357-*.csv` shadow ledgers showed... |
+```
+
+`npm run governance:sync -- --check --json` output (`schemaVersion: 1`,
+`REQ-GOV-075`):
+
+```json
+{
+  "command": "governance:sync",
+  "diagnostics": [],
+  "exitCode": 0,
+  "mode": "check",
+  "ok": true,
+  "outputs": [
+    { "bytes": 146687, "file": "docs/engineering/active-decisions.md", "status": "unchanged" },
+    { "bytes": 198420, "file": "docs/engineering/governance-index.json", "status": "unchanged" },
+    { "bytes": 26110, "file": "docs/engineering/rfc-index.json", "status": "unchanged" },
+    { "bytes": 11758, "file": "docs/engineering/rfc-summary.md", "status": "unchanged" }
+  ],
+  "schemaVersion": 1,
+  "warnings": []
+}
 ```
 
 ## EX-0040-03
@@ -314,4 +337,54 @@ decision edit (`REQ-GOV-090`, `REQ-GOV-092`, `RFC-0016 REQ-DLV-065`):
 
 None — historical `superseded_by` backfill on pre-existing `docs/decisions.md`
 rows per `D8efc-001`; active obligations and implementation code stay unchanged.
+```
+
+Deterministic
+`npm run --silent rfc -- --query --status=Accepted --req-area=GOV --json`
+output (`schemaVersion: 1`, `REQ-GOV-064`, emitting full `RfcIndexEntry`
+objects matching `docs/engineering/rfc-index.json`):
+
+```json
+{
+  "count": 1,
+  "filters": { "req-area": ["GOV"], "status": ["Accepted"] },
+  "mode": "query",
+  "rfcs": [
+    {
+      "accepted_by": "D7141-076",
+      "accepted_date": "2026-12-08",
+      "authors": ["session commander 7141 (Claude Code) for the maintainer"],
+      "chars": 46890,
+      "created": "2026-12-08",
+      "decisions": ["D2ffd-001", "D2ffd-003", "D40ff-008", "D65ce-064", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D8326-004", "D8326-010", "D8326-014", "D8326-016"],
+      "description": "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof.",
+      "file": "rfcs/0000-rfc-process.md",
+      "in_links": ["0008", "0015", "0016", "0040"],
+      "open_questions": 1,
+      "out_links": ["0005", "0008", "0015", "0016", "0017", "0021", "0036", "0040"],
+      "required_by": ["0040"],
+      "requirements_by_domain": {
+        "GOV": {
+          "active": 27,
+          "active_ranges": ["001..003", "005..028"],
+          "superseded": 1,
+          "superseded_ids": ["REQ-GOV-004"]
+        }
+      },
+      "requires": [],
+      "rfc": "0000",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        { "file": "docs/engineering/rfcs/0000-rfc-process-diagrams.md", "kind": "diagrams", "permanentIds": ["FIG-0000-01", "FIG-0000-02"] },
+        { "file": "docs/engineering/rfcs/0000-rfc-process-history.md", "kind": "history", "permanentIds": [] }
+      ],
+      "target": ["v0.0"],
+      "title": "RFC-lite process",
+      "version": "1.6"
+    }
+  ],
+  "schemaVersion": 1
+}
 ```

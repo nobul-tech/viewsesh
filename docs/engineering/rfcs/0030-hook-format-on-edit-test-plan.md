@@ -23,5 +23,5 @@ git repositories (`REQ-BLD-211`–`213`, `D7141-058`).
 | TC-0030-06 | REQ-HOK-305 | Property/env: pre-emission validator catches truncated JSON and split Unicode; Antigravity `overwriteResult` preserves original `result`; live binary trial confirms receipt |
 | TC-0030-07 | REQ-HOK-306 | Integration/env: missing Biome binary, syntax-error file, simulated timeout, and thrown error with planted email/home path exit 0, emit sanitized stderr and valid compliance log |
 | TC-0030-08 | REQ-HOK-307 | Integration/env: generated shims (`-cc`/`-ag`/`-cu`/`-cd`) match goldens; `agents/harness-artifacts.json` resolves cleanly; suite passes on macOS, Windows 11, and Ubuntu LTS |
-| TC-0030-09 | REQ-HOK-308 | Integration/env: concurrent execution of `format-on-edit` and `lint-on-edit` (and `decision-consistency`) in both orders and overlapping spawns leaves valid formatted bytes |
-| TC-0030-10 | REQ-HOK-309 | Regression/env: parity suite compares legacy `format-on-edit.ts` formatting against split `0030`+`0031`+`0032` and verifies rollback restoration on each harness |
+| TC-0030-09 | REQ-HOK-308 | Integration/env: concurrent execution of `format-on-edit` and `lint-on-edit` in both orders and overlapping spawns leaves valid formatted bytes |
+| TC-0030-10 | REQ-HOK-309 | Regression/env: parity suite compares legacy `format-on-edit.ts` formatting against split `0030`+`0031` (omitting retired `REQ-HRN-028` / Rejected `RFC-0032` per `D2ffd-002` and `REQ-HRN-182`) and verifies rollback restoration on each harness |
