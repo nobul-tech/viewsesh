@@ -729,17 +729,12 @@ shadow ledgers.
 
 ## RFC-0041: GitHub issue governance
 
-Proposed; v1.7; 64230c; Q:none; REQ-ISS-001 to 017; Out:0015,0016,0042; In:0042
+Proposed; v1.7; 64190c; Q:none; REQ-ISS-001 to 017; Out:0015,0016,0042; In:0042
 
-Standardize `viewsesh` GitHub issues with one author-conditional schema
-generating three public web forms plus `config.yml`, CLI-only `Task` templates,
-a shared offline/Actions linter and five-harness `issue-writer` artifacts
-(`#425`).
+GitHub issue schema, web forms, linter and writer (`#425`).
 
 ## RFC-0042: Hook — issue-preflight
 
-Proposed; v1.2; 45259c; Q:none; REQ-HOK-600 to 610; Out:0041; In:0041
+Proposed; v1.3; 45421c; Q:none; REQ-HOK-600 to 610; Out:0041; In:0041
 
-Intercept `gh issue create`, `new` and `edit` across all five v0.0 harnesses via
-one pure TypeScript core calling `RFC-0041`'s offline `issue-lint`, paired with
-GitHub MCP `create_issue`/`update_issue` denies (`#425`).
+Five-harness `gh issue` pre-flight hook and MCP denies (`#425`).

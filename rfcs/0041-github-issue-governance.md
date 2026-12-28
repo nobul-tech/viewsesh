@@ -10,13 +10,15 @@
 Versions:
 
 - v1.7 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) applies a
-  non-behavioral citation-only refresh after PR `#441` (`88ce4833`,
-  `D1062-001`, `P25`): replaces superseded `D2ffd-003` with `D1062-001` in
-  `REQ-ISS-011`, `## Sources` `S4` and `REF-0041-05`, excludes superseded
-  `REQ-PRC-104` in favor of `REQ-PRC-133` in `## Motivation` and `S1`, updates
-  `EX-0041-02` to exclude superseded `REQ-GOV-004` in favor of `REQ-GOV-026`,
-  and archives `v1.4` verbatim into `0041-github-issue-governance-history.md`
-  (`REQ-GOV-016`; zero normative behavior changes).
+  non-behavioral citation-only refresh and telegraphic `## Summary` tightening
+  after PR `#441` (`88ce4833`, `D1062-001`, `D8326-013`, `P25`): replaces
+  superseded `D2ffd-003` with `D1062-001` in `REQ-ISS-011`, `## Sources` `S4`
+  and `REF-0041-05`, excludes superseded `REQ-PRC-104` in favor of
+  `REQ-PRC-133` in `## Motivation` and `S1`, updates `EX-0041-02` to exclude
+  superseded `REQ-GOV-004` in favor of `REQ-GOV-026`, tightens `## Summary` to
+  preserve `REQ-HRN-260` `4,000`-byte summary headroom, and archives `v1.4`
+  verbatim into `0041-github-issue-governance-history.md` (`REQ-GOV-016`; zero
+  normative behavior changes).
 - v1.6 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves the
   sole Round 6 `rfc-reviewer` correction (`R6-COR-01`; post-Round-6
   verification and closed-lexical-subset scope boundary authorized under
@@ -46,10 +48,7 @@ Versions:
 
 ## Summary
 
-Standardize `viewsesh` GitHub issues with one author-conditional schema
-generating three public web forms plus `config.yml`, CLI-only `Task` templates,
-a shared offline/Actions linter and five-harness `issue-writer` artifacts
-(`#425`).
+GitHub issue schema, web forms, linter and writer (`#425`).
 
 ## Motivation
 

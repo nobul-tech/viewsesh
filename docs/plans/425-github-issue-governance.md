@@ -146,7 +146,7 @@ supplements (`5 of 15` authorities passed, excluded as a template per
 - Author `rfcs/0041-github-issue-governance.md` (`REQ-ISS-001` to `017`) plus
   `docs/engineering/rfcs/0041-github-issue-governance-{reference,diagrams,examples,test-plan,history}.md`.
 - Author `rfcs/0042-hook-issue-preflight.md` (`REQ-HOK-600` to `610`) plus
-  `docs/engineering/rfcs/0042-hook-issue-preflight-{diagrams,test-plan}.md`.
+  `docs/engineering/rfcs/0042-hook-issue-preflight-{diagrams,test-plan,history}.md`.
 - Register both RFCs as `Proposed` in [rfcs/README.md](../../rfcs/README.md)
   and add failing feature groups (`F-ISS-001` to `F-ISS-004`, `F-HOK-600` to
   `F-HOK-602`) in [docs/features.json](../features.json) (`P8`).
