@@ -31,10 +31,11 @@ compliance audit baseline and the 204-issue empirical `Task` schema baseline.
   native plugin/agent-sync and Codex/OpenCode evaluation enrollment with
   `#431`.
 - [#424][424] (co-designed peer; v0.0; blocks `#426` and `#357`): deliver the
-  unified five-entity governance lifecycle (`RFC-0040`, `tools/governance/`,
-  RFC YAML frontmatter, `check:refs`/`audit:refs`, retirement of all six
-  `357-*.csv` shadow ledgers). Coordinates `RFC-0015` amendments so `#425`
-  avoids editing `rfcs/0015-agentic-development.md` concurrently (`REQ-PRC-019`).
+  unified five-entity governance lifecycle (`Proposed` `RFC-0040`,
+  `tools/governance/`, RFC YAML frontmatter, `check:refs`/`audit:refs`,
+  retirement of all six `357-*.csv` shadow ledgers). Coordinates `RFC-0015`
+  amendments so `#425` avoids editing `rfcs/0015-agentic-development.md`
+  concurrently (`REQ-PRC-019`).
 - [#426][426] (v0.0; blocked by `#424` and `#425`; blocks `#431`): unify durable
   review storage under `docs/engineering/reviews/` with shared
   `RRR-TEMPLATE.md`, five-harness agent write permissions and

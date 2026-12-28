@@ -718,7 +718,7 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 ## RFC-0041: GitHub issue governance
 
-Proposed; v1.2; 57938c; Q:none; REQ-ISS-001 to 017; Out:0015,0016,0042; In:0042
+Proposed; v1.3; 59644c; Q:none; REQ-ISS-001 to 017; Out:0015,0016,0042; In:0042
 
 Standardize `viewsesh` GitHub issues with one author-conditional schema
 generating three public web forms plus `config.yml`, CLI-only `Task` templates,
