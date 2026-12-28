@@ -2574,4 +2574,5 @@ stays in RFC-0008:
   #387).
 - S21: `docs/decisions.md` at `ab9c34c4` (`D8326-004`, `D8326-010`,
   `D8326-014`).
-- S22: `docs/decisions.md` v1.74 at `ea587bde` (`D2ffd-001`, `D2ffd-004`).
+- S22: `docs/decisions.md` v1.75 (`D2ffd-001`, `D2ffd-004`, `D2ffd-005`,
+  `D1062-001` superseding `D2ffd-003`).

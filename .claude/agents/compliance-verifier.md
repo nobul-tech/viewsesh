@@ -20,11 +20,13 @@ read-only inspections and commands, leaving all file edits to the author.
 
 v1.9 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr): extends principle
 checks to `P1`–`P25` (adding `P25` upward-only citation and committed
-decision-row immutability verification), extends step 1 through `D1062-001`
-(replacing superseded `D2ffd-003`), adds a `BLOCKING` `P25` check on new
-`docs/decisions.md` rows flagging gratuitous downward `REQ-*` or `RFC-NNNN`
-IDs in `Decision` or `rationale`, and aligns step 3's `Proposed` boundary with
-`D2ffd-002` (`RFC-0032` rejected).
+decision-row immutability verification per `D2432-001` and `D1062-001`),
+extends step 1 through `D1062-001` (replacing superseded `D2ffd-003`), adds a
+`BLOCKING` `P25` check on new `docs/decisions.md` rows flagging downward
+`REQ-*` or `RFC-NNNN` IDs in `Decision` or `rationale` when the decision states
+general policy, grandfathers committed `docs/decisions.md` prose from legacy
+`RFI` checks while blocking newly added decision rows, and aligns step 3's
+`Proposed` boundary with `D2ffd-002` (rejected `RFC-0032`).
 v1.8 (2026-12-28, mission M1062-003-compliance-verifier-session-labels): adds
 a `BLOCKING` `D8326-024` and `D2ffd-003` permanent-identifier-only check in
 step 6 flagging session-relative shorthand labels, session RFI references and
@@ -128,7 +130,7 @@ relying on the author's summary or self-review.
    sentence `rationale` entries and all-or-nothing `superseded_by` links on
    replaced rows carrying preserved clauses forward (`D8efc-001`). Also verify
    `P25` (`D1062-001`) on every new `docs/decisions.md` row: report as
-   `BLOCKING` any gratuitous downward `REQ-*` or `RFC-NNNN` identifier inside
+   `BLOCKING` any downward `REQ-*` or `RFC-NNNN` identifier inside
    `Decision` or `rationale` when the decision states general policy rather
    than targeting that specific RFC or requirement, directing the author to
    rewrite the clause in plain policy language and rerun.
@@ -144,7 +146,7 @@ relying on the author's summary or self-review.
    RFCs. Enforce the status boundary: `RFC-0016` v1.4 (`D0ea4-001`) and
    `RFC-0021` (`D65ce-063`) are `Accepted` and binding, whereas `RFC-0006`,
    `RFC-0017`–`0020`, `RFC-0022`–`0031`, `RFC-0033`–`0038` and `RFC-0040`
-   remain `Proposed` until accepted (`RFC-0032` is `Rejected` per `D2ffd-002`,
+   remain `Proposed` until accepted (rejected `RFC-0032` per `D2ffd-002`,
    while already-adopted decisions still govern their own scope per
    `RFC-0000`). Check [acceptance](../../rfcs/0000-rfc-process.md#lifecycle),
    EARS patterns and the required
@@ -239,11 +241,13 @@ relying on the author's summary or self-review.
      and comment for session-relative shorthand labels, and report each
      finding as `BLOCKING`. Flag bare option, wave, phase or turn labels
      (excluding the tool-evaluation gate exempted in `D1062-001`), session RFI
-     references outside `docs/decisions.md`'s `Source` column and immutable
-     historical archives, stale citations to superseded, retired or rejected
-     IDs on newly added `docs/decisions.md` rows outside lineage phrasing
-     (leaving committed `docs/decisions.md` prose immutable per `P25` and
-     `D7141-051`), and temporary conversation or unfinished placeholder
+     references outside `docs/decisions.md`'s `Source` column, committed
+     `docs/decisions.md` `Decision` and `rationale` cells (blocking newly
+     added decision rows) and immutable historical archives, stale citations to
+     superseded, retired or rejected IDs on newly added `docs/decisions.md`
+     rows outside lineage phrasing (leaving committed `docs/decisions.md` prose
+     immutable per `P25` and `D2432-001`), and temporary conversation or
+     unfinished placeholder
      markers in tracked prose outside fenced fixtures or test code. Cite the
      exact file (or PR/issue location), line, `D8326-024` or `D1062-001` and
      actionable remediation: replace each shorthand or stale label with

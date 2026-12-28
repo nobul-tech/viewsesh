@@ -548,6 +548,6 @@ cover the narrower [RFC-0008 contract][scripts].
 - S7: `docs/engineering/357-consolidation-report.md` at `40d1fcf7`, section 4.
 - S8: `docs/research/8326-21-rfc-reviewer.md` v2.0 (`2026-12-22`, `S1` to
   `S24`) and `docs/decisions.md` (`2026-12-21`, `D8326-016`, `D8326-017`).
-- S9: `docs/decisions.md` v1.74 at `ea587bde` (`D8efc-001`, `D2ffd-001` to
-  `D2ffd-005`) and `docs/plans/424-unified-governance-lifecycle.md` at
-  `ea587bde`.
+- S9: `docs/decisions.md` v1.75 (`D8efc-001`, `D2ffd-001`, `D2ffd-002`,
+  `D2ffd-004`, `D2ffd-005`, `D1062-001` superseding `D2ffd-003`) and
+  `docs/plans/424-unified-governance-lifecycle.md` v1.1.

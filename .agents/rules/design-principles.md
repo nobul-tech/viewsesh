@@ -270,9 +270,10 @@ immutability (`D1062-001`, superseding `D2ffd-003`). See
   and `audit:refs` (repo-wide): hard-fail nonexistent/superseded IDs (with
   exempt archives, committed `decisions.md` prose per P25, automatic lineage
   syntax, and audited `check-refs-allow:` waivers; block stale IDs on new
-  decision rows), specific `RFI <id>` outside `decisions.md` `Source`/history,
-  broken offline links, `rationale`/cycle errors, and `Accepted` RFC `requires`
-  on `Rejected`/`Superseded` RFCs; warn legacy heuristic shorthand and hard-fail
+  decision rows), specific `RFI <id>` outside `decisions.md` `Source`/committed
+  prose/history (block new decision rows), broken offline links,
+  `rationale`/cycle errors, and `Accepted` RFC `requires` on
+  `Rejected`/`Superseded` RFCs; warn legacy heuristic shorthand and hard-fail
   new shorthand or `--strict`.
 - **P20 Keep principles standalone and decisions self-contained.** Maintain
   [design-principles.md](docs/design-principles.md) as the concise, always-loaded
@@ -326,5 +327,5 @@ immutability (`D1062-001`, superseding `D2ffd-003`). See
   that specific RFC or requirement. Cite permanent identifiers only across
   tracked files, PRs, issues, and comments. Keep committed `docs/decisions.md`
   rows and historical archives immutable without rewriting for downstream ID
-  churn while keeping active references fresh and blocking stale citations on
-  new decision rows.
+  churn while keeping active references fresh and blocking stale citations and
+  session RFIs on new decision rows.

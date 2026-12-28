@@ -843,5 +843,6 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
   scheduled for retirement under `D8326-023` and `D2ffd-001`).
 - S9: `docs/decisions.md` (`2026-12-21`, `D8326-016`, `REQ-PRC-012` superseded
   by `RFC-0000 REQ-GOV-023`).
-- S10: `docs/decisions.md` v1.74 at `ea587bde` (`D8326-006`, `D2ffd-001` to
-  `D2ffd-005`).
+- S10: `docs/decisions.md` v1.75 (`D8326-006`, `D2ffd-001`, `D2ffd-002`,
+  `D2ffd-004`, `D2ffd-005`, `D1062-001` superseding `D2ffd-003`) and
+  `docs/design-principles.md` v1.68 (`P25`).
