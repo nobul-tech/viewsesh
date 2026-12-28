@@ -10,7 +10,7 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 (v1.8–v1.9), recorded commander ruling `D1062-001` elevating upward-only
 citation and committed decision immutability into `P25` in
 [design-principles.md](design-principles.md) (v1.68), converged Proposed
-[RFC-0040](../rfcs/0040-governance-lifecycle.md) (v1.6) with coordinated RFC
+[RFC-0040](../rfcs/0040-governance-lifecycle.md) (v1.7) with coordinated RFC
 amendments, and backfilled `#436` (`ea587bde`) and `#437` (`c6f9fd55`).
 
 - **Done:**
@@ -33,7 +33,7 @@ amendments, and backfilled `#436` (`ea587bde`) and `#437` (`c6f9fd55`).
     [plan #424](plans/424-unified-governance-lifecycle.md) and synced `agents/`
     prompts/rules (`compliance-verifier.md` v1.9, `rfc-reviewer.md` v2.1,
     `rfc-writer.md` v1.8, `rfcs.md`, `harness.md`). Converged Proposed
-    [RFC-0040](../rfcs/0040-governance-lifecycle.md) v1.6 (`REQ-GOV-050`–`100`)
+    [RFC-0040](../rfcs/0040-governance-lifecycle.md) v1.7 (`REQ-GOV-050`–`100`)
     and typed supplements plus coordinated amendments to `RFC-0000`, `0005`,
     `0008`, `0015`, `0016`, `0030`–`0032` (`0032` Rejected per `D2ffd-002`)
     and `0036`, registering `F-GOV-003`/`F-GOV-004` in

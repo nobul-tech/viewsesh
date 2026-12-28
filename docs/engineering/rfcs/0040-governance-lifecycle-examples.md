@@ -18,14 +18,14 @@ Valid `Proposed` RFC header (omits `title:`, `decisions:`, `not_for:`,
 rfc: "0040"
 status: Proposed
 created: "2026-12-27"
-version: "1.6"
+version: "1.7"
 target:
   - v0.0
   - v0.1
 description: "Unifies five governance entities via inline links, strict RFC frontmatter, compiled indexes and diff-derived PR checks."
 authors:
   - "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer"
-  - "v1.3–v1.6 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
+  - "v1.3–v1.7 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
 requires:
   - "0000"
   - "0005"
@@ -99,7 +99,7 @@ or machine index `docs/engineering/rfc-index.json`.
 | --- | --- | --- | --- | --- |
 | [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.6 | GOV-001..003, 005..028 | **RFC-lite process** — Propose, accept, amend, review and trace testable requirements. |
 | [0001](../../rfcs/0001-architecture.md) | Accepted | v1.22 | CLI-001, 003..028, EXP-001..009, 011..025, SEC-001..049, 400..401, STO-001..009, 050..057, UI-001..010, 013..121 | **Architecture** — Electron desktop viewer and CLI over one offline TypeScript core. |
-| [0040](../../rfcs/0040-governance-lifecycle.md) | Proposed | v1.6 | GOV-050..053, 055, 060..065, 070..076, 080..086, 090..093, 100 | **Unified governance lifecycle** — Single-arrow five-entity graph, strict RFC frontmatter, compiled indexes and ref checks. |
+| [0040](../../rfcs/0040-governance-lifecycle.md) | Proposed | v1.7 | GOV-050..053, 055, 060..065, 070..076, 080..086, 090..093, 100 | **Unified governance lifecycle** — Single-arrow five-entity graph, strict RFC frontmatter, compiled indexes and ref checks. |
 ```
 
 `docs/engineering/rfc-index.json` entry excerpt (`schemaVersion: 1`,
@@ -113,9 +113,9 @@ byte-order-sorted keys, illustrative `chars` value):
       "accepted_date": null,
       "authors": [
         "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer",
-        "v1.3–v1.6 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
+        "v1.3–v1.7 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
       ],
-      "chars": 95254,
+      "chars": 95636,
       "created": "2026-12-27",
       "decisions": [
         "D1062-001",
@@ -162,7 +162,7 @@ byte-order-sorted keys, illustrative `chars` value):
       ],
       "target": ["v0.0", "v0.1"],
       "title": "Unified governance lifecycle",
-      "version": "1.6"
+      "version": "1.7"
     }
   ],
   "schemaVersion": 1
@@ -211,7 +211,7 @@ byte-order-sorted keys, seven independent `D2882-019` evidence stages):
         "implementation": { "featureIds": ["F-GOV-003"], "hasPassingFeature": false },
         "operationalVerification": { "status": "tracked", "trackingIssues": ["#424"] },
         "proof": { "tagsRequired": ["property"], "tagsSatisfied": false },
-        "specification": { "line": 151, "rfc": "0040", "status": "Proposed" },
+        "specification": { "line": 150, "rfc": "0040", "status": "Proposed" },
         "testExistence": { "files": [], "kinds": [] }
       },
       "features": ["F-GOV-003"],
@@ -222,7 +222,7 @@ byte-order-sorted keys, seven independent `D2882-019` evidence stages):
     }
   },
   "rfcs": {
-    "0040": { "active_requirements": 30, "file": "rfcs/0040-governance-lifecycle.md", "rfc": "0040", "status": "Proposed", "superseded_requirements": 0, "version": "1.6" }
+    "0040": { "active_requirements": 30, "file": "rfcs/0040-governance-lifecycle.md", "rfc": "0040", "status": "Proposed", "superseded_requirements": 0, "version": "1.7" }
   },
   "schemaVersion": 1
 }
@@ -335,6 +335,21 @@ Valid and rejected remediation waivers (`REQ-GOV-085`):
 
 <!-- Rejected: short or placeholder reason -->
 <!-- check-refs-allow: D7141-050 — TBD -->
+```
+
+Positive and negative reserved-range and nonexistent-ID fixtures (`REQ-GOV-081`,
+kept strictly inside fenced blocks or unit test strings):
+
+```text
+Valid reserved range starts (declared in rfcs/README.md Range column and paired with range syntax, optional inline backticks):
+  REQ-HOC-001 and up, `REQ-HOC-001` and up,
+  `REQ-ISS-001` to `099`, `REQ-ISS-001`–`099`,
+  `REQ-HOK-600` to `649`, `REQ-HOK-600`-`649`,
+  REQ-UI-243 to 259, `REQ-UI-243` to `259`, REQ-HRN-170 to 199
+
+Flagged (non-waivable exit 1 in active files and committed docs/decisions.md):
+  REQ-HOC-002 (unreserved), REQ-FAKE-999 (nonexistent),
+  REQ-GOV-999 (nonexistent), bare unpaired REQ-HOC-001
 ```
 
 Positive and negative session-relative shorthand fixtures (`REQ-GOV-084`, kept

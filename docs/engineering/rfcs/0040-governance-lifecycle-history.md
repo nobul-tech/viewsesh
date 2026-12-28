@@ -4,10 +4,25 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0040)
 
-Archived `Versions:` entries (`v1.0` to `v1.3`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.4`, newest first) moved verbatim
 from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
+
+- v1.4 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 4 Round 4
+  `rfc-reviewer` findings (`R4-OBJ-01`, `R4-COR-01`, `R4-REC-01`, `R4-REC-02`)
+  and `D8326-024`/`D40ff-008` compliance items: adds post-acceptance
+  `F-GOV-001`, `docs/design-principles.md` (`:278`, `:293`) and active sibling
+  RFC/supplement/agent citation migrations ahead of `audit:refs`, requires zero
+  third-party imports in `doc-refs.ts` for `ci.yml`'s `guard` job, removes
+  unnumbered rollout placeholders, unmerged SHAs and session-relative mission
+  labels in favor of objective preconditions and `#424` / `REQ-GOV-*` IDs,
+  adds `D40ff-008` owners/actions/retests to the `750 KiB` sharding notice and
+  `> 3.0 s`/`> 5.0 s` latency triggers, moves concrete `REQ-GOV-084` fixtures
+  into fenced `EX-0040-03` blocks, updates `EX-0040-02` UTF-8 byte counts,
+  places link definitions above `## Supplements`, adds `D65ce-063`/`D7141-029`
+  to `S3`, and omits volatile minor versions in `docs/features.json`. Archives
+  `v1.1` in `0040-governance-lifecycle-history.md`.
 
 - v1.3 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 9 Round 3
   `rfc-reviewer` findings (`R3-OBJ-01` to `04`, `R3-COR-01` to `03`,

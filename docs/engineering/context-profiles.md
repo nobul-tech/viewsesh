@@ -115,7 +115,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0036-rfc-reader.md` | 361253 | 600000 | 238747 |
 | `rfcs/0037-mcp-server.md` | 377642 | 600000 | 222358 |
 | `rfcs/0038-tdd-and-verification.md` | 380900 | 600000 | 219100 |
-| `rfcs/0040-governance-lifecycle.md` | 443280 | 600000 | 156720 |
+| `rfcs/0040-governance-lifecycle.md` | 443662 | 600000 | 156338 |
 
 ## rfc-reviewer
 
@@ -175,7 +175,7 @@ subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4.
 | `rfcs/0036-rfc-reader.md` | 77166 | 360000 | 282834 |
 | `rfcs/0037-mcp-server.md` | 93555 | 360000 | 266445 |
 | `rfcs/0038-tdd-and-verification.md` | 96813 | 360000 | 263187 |
-| `rfcs/0040-governance-lifecycle.md` | 159193 | 360000 | 200807 |
+| `rfcs/0040-governance-lifecycle.md` | 159575 | 360000 | 200425 |
 
 ## code-agent
 

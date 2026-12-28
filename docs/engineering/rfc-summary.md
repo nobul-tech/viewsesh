@@ -716,7 +716,7 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 ## RFC-0040: Unified governance lifecycle
 
-Proposed; v1.6; 95254c; Q:none; REQ-GOV-050 to 053, 055, 060 to 065, 070 to 076,
+Proposed; v1.7; 95636c; Q:none; REQ-GOV-050 to 053, 055, 060 to 065, 070 to 076,
 080 to 086, 090 to 093, 100; Out:0000,0005,0008,0015,0016,0032,0036;
 In:0000,0005,0008,0015,0016,0036
 
