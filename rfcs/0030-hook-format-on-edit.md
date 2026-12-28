@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.2 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) removes
+  retired `decision-consistency` (`RFC-0032`, Rejected under `D2ffd-002`,
+  `RFC-0005 REQ-HRN-182`) from scope, concurrency (`REQ-HOK-308`) and
+  migration (`REQ-HOK-309`).
 - v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
   10 `format-on-edit` test cases (`TC-0030-01`) to `-test-plan.md`, normalizes
   `-diagrams.md` headers and adds `## Supplements` (`REQ-GOV-017` to `019`,
@@ -53,10 +57,10 @@ file immediately, preventing style drift before `npm run check` or commit.
 
 This RFC owns Biome formatting on post-edit events (`REQ-HOK-300` to `349`).
 Source and Markdown linting belong to `lint-on-edit`
-([RFC-0031](0031-hook-lint-on-edit.md)), decisions-and-principles reminders
-belong to `decision-consistency`
-([RFC-0032](0032-hook-decision-consistency.md)), and shared hook engineering
-rules live in [RFC-0017](0017-harness-engineering.md).
+([RFC-0031](0031-hook-lint-on-edit.md)), shared hook engineering rules live in
+[RFC-0017](0017-harness-engineering.md), and mandatory two-file
+decisions-and-principles reminders are retired (`D2ffd-002`, `RFC-0005
+REQ-HRN-182`).
 
 ## Requirements
 
@@ -74,8 +78,8 @@ version is `v0.1` (`D2432-008`).
 | REQ-HOK-305 | When `format-on-edit` completes a formatting pass, it shall run the five-step pre-emission validation pipeline (`REQ-HEN-018`) before writing stdout, emit empty stdout (or valid `{}` where a harness requires JSON) without truncating JSON or splitting Unicode sequences, and preserve any original Antigravity `result` verbatim if an advisory warning is attached via `overwriteResult` (`REQ-HEN-017`, `REQ-HEN-018`). [property] [environment] |
 | REQ-HOK-306 | If the pinned Biome binary is absent, exits non-zero, or exceeds its child-process timeout, or if an internal exception occurs during formatting, then `format-on-edit` shall exit 0 (fail open), write a sanitized stderr diagnostic stripping home paths and email addresses (`REQ-HRN-044`), and record a structured compliance entry (`REQ-HEN-019`) without raw payloads (`REQ-HRN-012`, `D40ff-008`). [example] [environment] |
 | REQ-HOK-307 | `format-on-edit` shall execute from `tools/agent-hooks/src/format-on-edit/index.ts` via four generated shims (`format-on-edit-cc.ts`, `format-on-edit-ag.ts`, `format-on-edit-cu.ts`, `format-on-edit-cd.ts`), register in `agents/harness-artifacts.json` (`art:hooks:format-on-edit`), and produce equivalent formatting and exit outcomes on macOS, Windows 11, and Ubuntu LTS (`D7141-058`, `REQ-HEN-015`, `REQ-HEN-016`). [example] [environment] |
-| REQ-HOK-308 | When `format-on-edit` runs concurrently with `lint-on-edit` (`RFC-0031`) or `decision-consistency` (`RFC-0032`) on the same edit event in either relative order, `format-on-edit` shall format the target cleanly without corrupting file bytes or relying on hook execution order (`D2432-006`, `REQ-HEN-016`). [example] [environment] |
-| REQ-HOK-309 | Before retiring legacy `tools/agent-hooks/src/format-on-edit.ts`, `format-on-edit` shall pass formatting parity, neighbor-isolation, and rollback verification on all four harnesses alongside `lint-on-edit` (`RFC-0031`) and `decision-consistency` (`RFC-0032`) with zero remaining legacy hook registrations (`REQ-HEN-021`). [example] [environment] |
+| REQ-HOK-308 | When `format-on-edit` runs concurrently with `lint-on-edit` (`RFC-0031`) on the same edit event in either relative order, `format-on-edit` shall format the target cleanly without corrupting file bytes or relying on hook execution order (`D2432-006`, `REQ-HEN-016`). [example] [environment] |
+| REQ-HOK-309 | Before retiring legacy `tools/agent-hooks/src/format-on-edit.ts`, `format-on-edit` shall pass formatting parity, neighbor-isolation, and rollback verification on all supported harnesses alongside `lint-on-edit` (`RFC-0031`) with zero remaining legacy hook registrations (`REQ-HEN-021`, `D2ffd-002`). [example] [environment] |
 
 ## Design
 
@@ -181,12 +185,12 @@ budgets are set in v0.2 (`Df9cf-062`).
 
 Tested on macOS (Apple silicon), Windows 11, and Ubuntu 24.04/26.04 LTS (`P4`,
 `D7141-058`), normalizing POSIX and Windows path separators before exclusion
-checks. Runs concurrently with `lint-on-edit` (`RFC-0031`) and
-`decision-consistency` (`RFC-0032`) without assuming relative order
-(`D2432-006`). Migration under `REQ-HEN-021` deploys `format-on-edit` alongside
-`0031` and `0032`, verifies formatting parity and rollback to legacy
-`tools/agent-hooks/src/format-on-edit.ts` on all four harnesses, and retires
-the legacy file only when zero registrations remain.
+checks. Runs concurrently with `lint-on-edit` (`RFC-0031`) without assuming
+relative order (`D2432-006`). Migration under `REQ-HEN-021` deploys
+`format-on-edit` alongside `RFC-0031`, verifies formatting parity and rollback
+to legacy `tools/agent-hooks/src/format-on-edit.ts` across supported harnesses,
+and retires the legacy file only when zero registrations remain (mandatory
+two-file decision reminders are retired per `D2ffd-002`).
 
 ## Alternatives
 

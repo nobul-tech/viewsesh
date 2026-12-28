@@ -8,6 +8,13 @@
 
 Versions:
 
+- v1.2 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) aligns
+  `REQ-RDR-006` and Design with canonical `TC-` `test-plan` permanent H2 IDs
+  (`RFC-0000 REQ-GOV-018`) alongside legacy `TP-` pending Stage 2 migration,
+  and links Proposed `RFC-0040` (`REQ-GOV-064`, `REQ-GOV-070`, `D2ffd-004`)
+  for Stage 2 YAML frontmatter header compaction, `--list`/`--query` over
+  `docs/engineering/rfc-index.json` and the `tools/trace/` ->
+  `tools/governance/` workspace rename.
 - v1.1 (2026-12-21, mission M8326-011-rfc0036-reader-v2) specifies `npm run rfc`
   v2 lossless addressable slicing (`--toc`, `--section`, `--req`, `--reqs` with
   `--active`, `--range`, `--lines`, `--json`, `--root`, multi-RFC queries),
@@ -42,7 +49,7 @@ including for adoption history and precedence
 | REQ-RDR-003 | If the reader cannot recognize the header safely, then it shall return the entire file for the default view and report the fallback on stderr. [example] [environment] |
 | REQ-RDR-004 | If arguments are invalid, a file is missing, ambiguous or unreadable, or a requested header boundary is missing, then the reader shall exit nonzero with empty stdout and recovery guidance on stderr. [example] [environment] |
 | REQ-RDR-005 | When a downstream reader closes the pipe early and a write to stdout returns `EPIPE`, the reader shall exit zero without reporting the pipe error. [example] [environment] |
-| REQ-RDR-006 | When given `--toc` for one or more RFCs, the reader shall print each heading (`H1` to `H4`) with its 1-based start line, line count and character count, together with any companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`) and their permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TP-`). [example] [environment] |
+| REQ-RDR-006 | When given `--toc` for one or more RFCs, the reader shall print each heading (`H1` to `H4`) with its 1-based start line, line count and character count, together with any companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`) and their permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-` per `RFC-0000 REQ-GOV-018`, retiring legacy `TP-` in `#424` Stage 2). [example] [environment] |
 | REQ-RDR-007 | When given one or more `--section <query>` flags, the reader shall match headings case-insensitively by heading text, GitHub anchor slug or permanent supplement H2 ID across the target RFC and its companion supplements, print each matched section verbatim through its child subsections, and exit nonzero with candidate headings on stderr when a query is missing or ambiguous. [example] [environment] |
 | REQ-RDR-008 | When given `--req <ID[,ID...]>` (with or without an RFC number) or `--reqs` (optionally with `--active`), the reader shall print the verbatim requirement table rows with their governing section heading and 1-based line number, omit `Superseded by` rows under `--active` with a count of omitted rows, and exit nonzero with recovery guidance when a requested ID is absent. [example] [environment] |
 | REQ-RDR-009 | When given `--range <start>:<end>`, the reader shall print lines `start` through `end` (1-based inclusive) verbatim from the target RFC, and when given `--lines` alongside any text view, prefix each emitted line with its original 1-based source line number (`L<n>:` followed by a space), exiting nonzero with recovery guidance on stderr on malformed or out-of-bounds ranges. [example] [environment] |
@@ -95,8 +102,14 @@ fallback.
 Discover companion supplements for `rfcs/<NNNN>-<slug>.md` at
 `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` where `<kind>` is one of the six
 closed D8326-004 and D8326-010 kinds: `diagrams`, `examples`, `reference`,
-`rollout`, `history`, `test-plan`. Recognize permanent H2 IDs matching
-`/^(?:FIG|EX|REF|TP)-\d{4}-\d{2}\b/` (`REQ-RDR-006`).
+`rollout`, `history`, `test-plan`. Stage 2 under Proposed
+[RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-064`, `REQ-GOV-070`,
+`D2ffd-004`) renames `tools/trace/` to `tools/governance/`, switches
+`PERMANENT_ID_RE` from legacy `TP-` to canonical `TC-`
+(`/^((?:FIG|EX|REF|TC)-\d{4}-\d{2})\b/`, matching `RFC-0000 REQ-GOV-018`),
+adds YAML frontmatter compaction for default headers and adds `--list` and
+`--query` over `docs/engineering/rfc-index.json` while keeping `REQ-RDR-001` to
+`013` passing (`F-RDR-001`, `F-RDR-002`).
 
 - `--toc`: emit `H1` to `H4` headings outside fenced code blocks with 1-based
   start line, line count and character count, plus a `Supplements` listing of

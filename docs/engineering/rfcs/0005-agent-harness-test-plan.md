@@ -5,7 +5,7 @@
   RFC-0005)
 
 Verification cases mapping RFC-0005 requirements (`REQ-HRN-001` to `017`, `025`
-to `074`, `080` to `082`, `171` to `181`, `250` to `293`, `306` to `307`) to
+to `074`, `080` to `082`, `171` to `182`, `250` to `293`, `306` to `307`) to
 their test layers (`D8326-010`).
 
 ## TC-0005-01
@@ -21,7 +21,7 @@ is proved by its behavioural cases.
 | TC-0005-02 | REQ-HRN-002, 003 | Integration: an `InstructionsLoaded` hook logs which guide loaded for which file; a headless session reads one file per directory and the log is asserted |
 | TC-0005-03 | REQ-HRN-005, 006, 015, 027, 041, 043 | Unit: generator golden files and `--check` drift detection, a hand-added file with no source in `.claude/agents/` included; both reviewers' subagents included; a rule whose path pattern holds a brace expansion fails and is named |
 | TC-0005-04 | REQ-HRN-045 | Integration: the code reviewer, run headless over a throwaway repository and a commit range with one passing and one missing requirement test, and a third requirement whose test workspace is absent, leaves the working tree, index and refs unchanged and ends with a `fail` verdict block naming the missing test and reporting the third requirement `followed` |
-| TC-0005-05 | REQ-HRN-007, 008, 012, 025, 026, 028 | Unit: each hook fed recorded input from Claude Code, Cursor and the agent CLI 2.x (emails and paths replaced), asserted on exit code and output; a write to `docs/decisions.md` and one to `docs/design-principles.md` each get the reminder |
+| TC-0005-05 | REQ-HRN-007, 008, 012, 025, 026 | Unit: each hook fed recorded input from Claude Code, Cursor and the agent CLI 2.x (emails and paths replaced), asserted on exit code and output (retired `REQ-HRN-028` reminder replaced by `TC-0005-54` `REQ-HRN-182`, `D2ffd-002`) |
 | TC-0005-06 | REQ-HRN-290 | Unit: `session-context` fed recorded Claude Code, Cursor and Antigravity input prints the failing features and the latest progress entry under 15,000 characters with no instruction file repeated; with a progress entry long enough to reach 15,000 characters, its output is cut to fit and ends with the truncation marker; the failing features print before the latest progress entry, so with that long entry every failing feature line stays whole and the cut falls in the progress entry |
 | TC-0005-07 | REQ-HRN-007, 032, 044 | Property-based: the corpus guard never allows a generated transcript outside `fixtures/synthetic/`; no hook's log holds a sentinel email or home-directory path planted in generated input |
 | TC-0005-08 | REQ-HRN-011 | CI matrix (macOS, Windows, Linux): all of the above |

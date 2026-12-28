@@ -54,7 +54,7 @@ rollover (REQ-GOV-016 to 019, REQ-RDR-013, D8326-004, D8326-010, D8326-014).
 | [0029](0029-hook-test-first.md) | Hook — test-first | Proposed |
 | [0030](0030-hook-format-on-edit.md) | Hook — format-on-edit | Proposed |
 | [0031](0031-hook-lint-on-edit.md) | Hook — lint-on-edit | Proposed |
-| [0032](0032-hook-decision-consistency.md) | Hook — decision-consistency | Proposed |
+| [0032](0032-hook-decision-consistency.md) | Hook — decision-consistency | Rejected |
 | [0033](0033-hook-session-attestation.md) | Hook — session-attestation | Proposed |
 | [0034](0034-hook-engineering-status.md) | Hook — engineering-status | Proposed |
 | [0035](0035-hook-pr-preflight.md) | Hook — pr-preflight | Proposed |
@@ -89,7 +89,7 @@ specifications (D2ffd-004, #424, #425).
 | Range | RFC |
 | ----- | --- |
 | `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements, `rfc-reviewer` and lifecycle rules, `001`–`028` defined, #195, #357, #424, D8326-004, D8326-010, D8326-014, D8326-016, D2ffd-001, D2ffd-003, v0.0) |
-| `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `0040-governance-lifecycle.md`, `050`–`056`, `060`–`065`, `070`–`076`, `080`–`086`, `090`–`093`, `100` defined, Proposed under D2ffd-001 to D2ffd-005, #424, v0.0 and v0.1) |
+| `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `0040-governance-lifecycle.md`, `050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`–`086`, `090`–`093`, `100` defined, Proposed under D2ffd-001 to D2ffd-005, #424, v0.0 and v0.1) |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
 | `REQ-SEC-100` to `149` | 0003 |
@@ -146,7 +146,7 @@ specifications (D2ffd-004, #424, #425).
 | `REQ-HOK-250` to `299` | 0029 (`test-first`, #285) |
 | `REQ-HOK-300` to `349` | 0030 (`format-on-edit`, #355) |
 | `REQ-HOK-350` to `399` | 0031 (`lint-on-edit`, #355) |
-| `REQ-HOK-400` to `449` | 0032 (`decision-consistency`, #354) |
+| `REQ-HOK-400` to `449` | 0032 (`decision-consistency`, Rejected under D2ffd-002, #424; `400`–`406` retained historically) |
 | `REQ-HOK-450` to `499` | 0033 (`session-attestation`, #177) |
 | `REQ-HOK-500` to `549` | 0034 (`engineering-status`, #202) |
 | `REQ-HOK-550` to `599` | 0035 (`pr-preflight`, #314) |

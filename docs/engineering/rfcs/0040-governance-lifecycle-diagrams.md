@@ -11,7 +11,7 @@ Single-arrow five-entity canonical graph and compiled derived indexes
 
 ```text
   [Standalone Constitution]
-  docs/design-principles.md (P1..P24; zero parenthetical D* citation walls)
+  docs/design-principles.md (P1..P24; zero (D*) citations in P1..P24 bodies)
           (optional prose mention only; no mandatory link check)
 
   [Canonical Inline Sources]                 [Compiled Derived Indexes]
@@ -21,10 +21,10 @@ Single-arrow five-entity canonical graph and compiled derived indexes
     superseded_by (all-or-nothing) --------->|    (active rows, no verbatim Source)
           ^                                  |
           | REQ-* row cites D*               +--> docs/engineering/governance-index.json
-  rfcs/NNNN-*.md                             |    (bidirectional D*<->REQ*<->F*<->Tests)
+  rfcs/NNNN-*.md                             |    (bidirectional graph + 7 D2882-019 stages)
     strict inline YAML frontmatter --------->|
     + # RFC-NNNN: Title + REQ-* tables       +--> docs/engineering/rfc-index.json
-          ^                                  |    (per-domain ranges, chars, questions)
+          ^                                  |    (active_ranges, superseded_ids, chars, Q)
           | requirements[]                   |
   docs/features.json                         +--> docs/engineering/rfc-summary.md
     F-<AREA>-<NNN> (passing|failing|              (5-column passive table <= 40 KB)
@@ -36,29 +36,30 @@ Single-arrow five-entity canonical graph and compiled derived indexes
 
 ## FIG-0040-02
 
-Decoupled tooling ownership and diff-derived pull request transition boundary
-(`D2ffd-003`, `D2ffd-004`, `D2ffd-005`).
+Acyclic workspace DAG (`tools/governance/` leaf exports) and diff-derived pull
+request transition boundary (`D2ffd-003`, `D2ffd-004`, `D2ffd-005`).
 
 ```text
-  Canonical edits in worktree
-    |
-    +---> tools/governance/ (@viewsesh/governance, renamed from tools/trace/)
-    |       |-- governance:sync [--check] -> rfc-summary.md, rfc-index.json,
-    |       |                                governance-index.json, active-decisions.md
-    |       |-- trace [--check]           -> docs/traceability.md + zero-REQ supplement guard
-    |       +-- rfc                       -> YAML compact header, TC- H2 IDs, --list/--query
-    |
-    +---> tools/agent-sync/ (@viewsesh/agent-sync)
-    |       +-- agents:sync [--check]     -> 5-harness rules/profiles/prompts/skills/hooks
-    |                                        (zero RFC header parsing)
-    |
-    +---> tools/repo-check/src/doc-refs.ts
-    |       |-- check:refs -- <file...> | --staged | --diff <range> [--strict]
-    |       +-- audit:refs [--strict]     -> wired into npm run check
-    |
-    +---> tools/ci/src/governance-diff.ts + tools/md-lint/src/pr-review-check.ts
-            |-- git diff --no-renames <base>...<head> -> five-entity transitions
-            |-- conditional ## Decision rollout (only on docs/decisions.md edits)
-            |-- fail-closed frontmatter guard on EXEMPT: mechanical
-            +-- zero auto-acceptance / zero auto-supersession on merge
+  tools/governance/ (@viewsesh/governance, leaf workspace — zero repo-check imports)
+    |-- shared exports: frontmatter.ts, decisions.ts, features-schema.ts, rfcs.ts, trace.ts
+    |-- governance:sync [--check|--json] -> rfc-summary.md, rfc-index.json,
+    |                                       governance-index.json, active-decisions.md
+    |-- trace [--check]                  -> docs/traceability.md + REQ-RDR-013 guard
+    +-- rfc [--list|--query|--json]      -> YAML compact header, TC- H2 IDs, index queries
+          |
+          +---> tools/agent-sync/ (reads rfc-index.json for REQ-HRN-069; zero raw RFC parse)
+          |       +-- agents:sync [--check] -> 4 synced trees + OpenCode guides/opencode.jsonc
+          |
+          +---> tools/features/ (features-check.ts: 4-status schema validation)
+          |
+          +---> tools/repo-check/src/doc-refs.ts
+          |       |-- check:refs -- <file...> | --staged | --diff <range> [--strict|--json]
+          |       +-- audit:refs [--strict|--json] -> PR-body-free step in npm run check
+          |
+          +---> tools/ci/src/governance-diff.ts + tools/md-lint/src/pr-review-check.ts
+                  |-- git merge-base + git diff --no-ext-diff --no-textconv --no-renames -z
+                  |-- <mergeBase> .github/bot-authors.json (bot exemption revoked on gov edits)
+                  |-- conditional ## Decision rollout via pr-body.ts KNOWN_SECTIONS
+                  |-- parsed base-vs-head frontmatter + H2 span guard on EXEMPT: mechanical
+                  +-- zero auto-acceptance / zero auto-supersession on merge
 ```

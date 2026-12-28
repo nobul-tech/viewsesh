@@ -25,7 +25,7 @@ Generated from `rfcs/` and repository test files.
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 64 | 40 | 24 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 49 | 15 | 34 |
-| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted | 49 | 11 | 38 |
+| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted | 48 | 11 | 37 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness and hook engineering standards | Proposed | 22 | 8 | 14 |
 | [0018](../rfcs/0018-harness-claude-code.md) | Claude Code harness engineering | Proposed | 7 | 0 | 7 |
 | [0019](../rfcs/0019-harness-cursor-agent-cli.md) | Cursor agent CLI harness engineering | Proposed | 16 | 0 | 16 |
@@ -41,14 +41,14 @@ Generated from `rfcs/` and repository test files.
 | [0029](../rfcs/0029-hook-test-first.md) | Hook — test-first | Proposed | 12 | 0 | 12 |
 | [0030](../rfcs/0030-hook-format-on-edit.md) | Hook — format-on-edit | Proposed | 10 | 0 | 10 |
 | [0031](../rfcs/0031-hook-lint-on-edit.md) | Hook — lint-on-edit | Proposed | 10 | 0 | 10 |
-| [0032](../rfcs/0032-hook-decision-consistency.md) | Hook — decision-consistency | Proposed | 7 | 0 | 7 |
+| [0032](../rfcs/0032-hook-decision-consistency.md) | Hook — decision-consistency | Rejected | 7 | 0 | 7 |
 | [0033](../rfcs/0033-hook-session-attestation.md) | Hook — session-attestation | Proposed | 10 | 0 | 10 |
 | [0034](../rfcs/0034-hook-engineering-status.md) | Hook — engineering-status | Proposed | 10 | 0 | 10 |
 | [0035](../rfcs/0035-hook-pr-preflight.md) | Hook — pr-preflight | Proposed | 11 | 0 | 11 |
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 | [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Proposed | 36 | 0 | 36 |
-| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Proposed | 32 | 0 | 32 |
+| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Proposed | 30 | 0 | 30 |
 
 ## Tested requirements
 
@@ -1116,7 +1116,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-DLV-080 | 0016 |
 | REQ-DLV-081 | 0016 |
 | REQ-DLV-082 | 0016 |
-| REQ-DLV-083 | 0016 |
 | REQ-DOC-001 | 0021 |
 | REQ-DOC-002 | 0021 |
 | REQ-DOC-003 | 0021 |

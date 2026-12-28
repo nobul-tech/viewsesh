@@ -26,13 +26,13 @@ published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
   - `RFC-0040` specification PR (`M2ffd-006-rfc0040-governance-lifecycle`, part
     of [#424](https://github.com/nobul-tech/viewsesh/issues/424), squash SHA
     once merged): authored Proposed
-    [RFC-0040](../rfcs/0040-governance-lifecycle.md) (`REQ-GOV-050`–`100`) and
-    typed supplements (`diagrams`, `examples`, `test-plan`) plus coordinated
-    amendments to Accepted `RFC-0000` (v1.6), `RFC-0005` (v1.31), `RFC-0008`
-    (v1.37), `RFC-0015` (v1.12) and `RFC-0016` (v1.7). Registered `RFC-0040` in
-    [rfcs/README.md](../rfcs/README.md) and `F-GOV-003` in
-    [features.json](features.json) ahead of independent `rfc-reviewer`
-    convergence and `D7141-071` acceptance.
+    [RFC-0040](../rfcs/0040-governance-lifecycle.md) v1.1 (`REQ-GOV-050`–`100`)
+    and typed supplements plus coordinated amendments to Accepted `RFC-0000`,
+    `0005`, `0008`, `0015` and `0016` and sibling `RFC-0030`–`0032` (`0032`
+    Rejected per `D2ffd-002`) and `0036`. Registered `RFC-0040` in
+    [rfcs/README.md](../rfcs/README.md) and `F-GOV-003`/`F-GOV-004` in
+    [features.json](features.json) through independent `rfc-reviewer`
+    convergence ahead of `D7141-071` acceptance.
   - Prerequisite read-only research and forensic audits (`M2ffd-001`,
     `M2ffd-002`, `M2ffd-003`): completed the 61-source RFC frontmatter and
     SDLC study, audited all six `357-*.csv` files, 16 `#357` PRs, eight

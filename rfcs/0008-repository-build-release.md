@@ -36,8 +36,10 @@ Versions:
   `docs/engineering/357-replacements.csv` lookups in `historyRefs` with
   canonical inline supersession records and derived
   `docs/engineering/governance-index.json` (`D2ffd-001`), removes live
-  `357-*.csv` design prose references and updates `TC-0008-95` (`S22`).
-  Archives `v1.34` in `0008-repository-build-release-history.md`.
+  `357-*.csv` design prose references, adds `governance:sync`, `rfc`,
+  `check:refs` and `audit:refs` to Design "Script contract" (`D2ffd-003`,
+  `D2ffd-004`) and updates `EX-0008-02` and `TC-0008-95` (`S22`). Archives
+  `v1.34` in `0008-repository-build-release-history.md`.
 - v1.36 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) completes the
   lean-RFC refactor under D8326-004, D8326-010 and D8326-014 (S21) with zero
   normative changes: moves `## Test plan` to `-test-plan.md` (`TC-0008-01`),
@@ -1053,7 +1055,10 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 
 | Script | Steps |
 | --- | --- |
-| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, and `check:leaks -- --after` last (REQ-BLD-214, 228); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
+| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (once Stage 2 `#424` lands, ahead of `agents:sync -- --check`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (once Stage 2 `#424` lands), `check:progress`, `progress:rotate -- --check`, and `check:leaks -- --after` last (REQ-BLD-214, 228, D2ffd-003, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
+| `governance:sync` | Compiles `docs/engineering/rfc-summary.md`, `rfc-index.json`, `governance-index.json` and `active-decisions.md` from canonical inline sources (`tools/governance/`, renamed from `tools/trace/` under `#424`, D2ffd-001, D2ffd-004); `-- --check` verifies byte-identical output without writing (add to `tools/repo-check/src/workflows.ts` `CONTRACT_SCRIPTS` in Stage 2) |
+| `rfc` | Reads RFCs and companion supplements losslessly (`tools/governance/src/rfc-reader.ts`, D8326-005, D2ffd-004) |
+| `check:refs`, `audit:refs` | Targeted (`check:refs -- <file...>`, `--staged`, `--diff`) and repo-wide (`audit:refs`) reference-integrity checks in `tools/repo-check/src/doc-refs.ts` (D2ffd-003, `#424`; add to `CONTRACT_SCRIPTS` in Stage 2) |
 | `inventory` | Generates `docs/engineering/repo-inventory.json` from `tools/repo-check/naming.json` and Git tracked paths (`tools/repo-check/src/inventory.ts`); `-- --check` verifies schema, classification, joins, ownership, migration constraints and byte-identical output without editing files; `-- --audit [--out <path>]` emits the separate Git `revision`/`objectId`/`lastEdit` audit envelope (REQ-BLD-220 to 229) |
 | `dev` (v0.1) | Watch the three Vite builds, then launch Electron in the `dev` flavour through `app://` (RFC-0021 REQ-DEV-001 to 006, D65ce-056, D65ce-057) |
 | `check:full` | `check`, then `test` and `test:e2e` |
@@ -1072,7 +1077,7 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 | `harness:status` | Writes RFC-0014's `status.json` from the status, outcome, gate and REQ-BLD-095 issues, on any OS where `gh` is signed in (REQ-HRN-243); `-- --issues`, in `harness-eval.yml`'s `harness-status` job, writes the outcome issues from the `harness-eval` job's artifact, rewrites that job's comment on `Harness evaluation status`, runs the overdue check on the weekly run and opens `Harness review due: <UTC date>` when it is due (REQ-HRN-238, 241, 242, 249); `-- --release <tag>`, in `release.yml`'s `harness-review` job, opens that issue for the release, or comments on the open one (REQ-HRN-208; "CI workflows") |
 | `gates:review` | RFC-0005 REQ-HRN-263: each observe-mode gate's count and threshold; `-- --issues`, in `gates.yml`'s `gate-review` job, opens or comments on `Gate decision due: <gate>` (RFC-0005 REQ-HRN-081) |
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
-| `trace` | RFC-0000; REQ-BLD-037 to 042 |
+| `trace` | RFC-0000; REQ-BLD-037 to 042 (moves to `tools/governance/src/trace.ts` in `#424` Stage 2 preserving the `npm run trace` entrypoint, D2ffd-004) |
 | `features:check` | REQ-BLD-049, 137 to 139, 200, 201; runs under the test-isolation module ("Test isolation and the leak check") |
 | `build`, `package`, `make` | REQ-BLD-022 to 028, 082, 089, 192; `package` and `make` for the host OS and architecture, `make` adding the makers' artifacts ("Builds") |
 | `repo:settings` | REQ-BLD-056 to 058 |

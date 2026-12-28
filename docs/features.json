@@ -9,7 +9,6 @@
         "REQ-GOV-001",
         "REQ-GOV-002",
         "REQ-GOV-003",
-        "REQ-GOV-004",
         "REQ-GOV-005",
         "REQ-GOV-006",
         "REQ-GOV-007",
@@ -32,7 +31,7 @@
       ],
       "status": "failing",
       "tests": [],
-      "note": "RFC-0000 v1.6 defines the v0.0 governance, frozen-ID keep-ID exceptions (REQ-GOV-026 superseding REQ-GOV-004), post-acceptance amendment UTC timing (REQ-GOV-027), feature four-status lifecycle (REQ-GOV-028) and companion-supplement contract (REQ-GOV-001 to 020, 026 to 028). Checker, generation, adverse cases and independent proof remain tracked in #424."
+      "note": "RFC-0000 v1.6 defines the v0.0 governance, frozen-ID keep-ID exceptions (REQ-GOV-026 superseding REQ-GOV-004), post-acceptance amendment UTC timing (REQ-GOV-027), feature four-status lifecycle (REQ-GOV-028) and companion-supplement contract (active REQ-GOV-001 to 003, 005 to 020, 026 to 028). Checker, generation, adverse cases and independent proof remain tracked in #424."
     },
     {
       "id": "F-GOV-002",
@@ -44,15 +43,13 @@
     },
     {
       "id": "F-GOV-003",
-      "title": "Unified five-entity governance lifecycle, strict RFC YAML frontmatter, tools/governance/ indexes, check:refs/audit:refs and diff-derived PR transitions (RFC-0040)",
+      "title": "Unified five-entity governance lifecycle, strict RFC YAML frontmatter, tools/governance/ indexes, check:refs/audit:refs and diff-derived PR transitions (RFC-0040 v0.0)",
       "requirements": [
         "REQ-GOV-050",
         "REQ-GOV-051",
         "REQ-GOV-052",
         "REQ-GOV-053",
-        "REQ-GOV-054",
         "REQ-GOV-055",
-        "REQ-GOV-056",
         "REQ-GOV-060",
         "REQ-GOV-061",
         "REQ-GOV-062",
@@ -76,12 +73,19 @@
         "REQ-GOV-090",
         "REQ-GOV-091",
         "REQ-GOV-092",
-        "REQ-GOV-093",
-        "REQ-GOV-100"
+        "REQ-GOV-093"
       ],
       "status": "failing",
       "tests": [],
-      "note": "Proposed RFC-0040 v1.0 (D2ffd-001 to D2ffd-005, #424) specifies the single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Implementation, lossless migration and cross-OS proof begin after RFC-0040 acceptance."
+      "note": "Proposed RFC-0040 v1.1 (D2ffd-001 to D2ffd-005, #424) specifies the v0.0 single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Implementation, lossless migration and cross-OS proof begin after RFC-0040 acceptance."
+    },
+    {
+      "id": "F-GOV-004",
+      "title": "Optional v0.1 SHA-256 suspect-link staleness notices in governance-index.json (RFC-0040 v0.1)",
+      "requirements": ["REQ-GOV-100"],
+      "status": "failing",
+      "tests": [],
+      "note": "Proposed RFC-0040 v1.1 (#424, v0.1): opt-in normalized SHA-256 upstream content fingerprinting in governance-index.json with advisory suspect-link notices in audit:refs."
     },
     {
       "id": "F-HRN-179",
@@ -2705,7 +2709,7 @@
       ],
       "status": "failing",
       "tests": [],
-      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). Monthly rotation (#241, REQ-PRC-133 superseding REQ-PRC-104 per D8326-006) is implemented and verified in tools/repo-check/test/progress-rotate.test.ts and tools/ci/test/progress-rotate-pr.test.ts; the status command and tracker review remain open in #242 and #243."
+      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). Progress rotation (#241, REQ-PRC-133 superseding REQ-PRC-104 per D8326-006) is implemented in tools/repo-check/src/progress-rotate.ts with tests currently named REQ-PRC-104 (test-title migration to REQ-PRC-133 and [environment] proof queued in #424 Stage 2); status and tracker review remain open in #242 and #243."
     },
     {
       "id": "F-DLV-005",
@@ -2757,11 +2761,11 @@
     },
     {
       "id": "F-DLV-060",
-      "title": "Decision rollout, diff-derived PR transitions, gate transitions and retirement",
-      "requirements": ["REQ-DLV-065", "REQ-DLV-061", "REQ-DLV-062", "REQ-DLV-063", "REQ-DLV-064", "REQ-DLV-083"],
+      "title": "Decision rollout, gate transitions and retirement",
+      "requirements": ["REQ-DLV-065", "REQ-DLV-061", "REQ-DLV-062", "REQ-DLV-063", "REQ-DLV-064"],
       "status": "failing",
       "tests": [],
-      "note": "#316 and #424 cover conditional ## Decision rollout (REQ-DLV-065 superseding REQ-DLV-060) and diff-derived five-entity PR transition checks (REQ-DLV-083, D2ffd-005). Prove each scheduled gate, configuration, reach check and state migration under #254 and #354."
+      "note": "#316 and #424 cover conditional ## Decision rollout (REQ-DLV-065 superseding REQ-DLV-060 per D2ffd-001 and D2ffd-005). Prove each scheduled gate, configuration, reach check and state migration under #254 and #354."
     },
     {
       "id": "F-DLV-070",

@@ -6,8 +6,9 @@
 
 ## EX-0040-01
 
-Valid post-migration RFC YAML frontmatter blocks (`Proposed` and `Accepted`)
-and rejected malformed inputs (`REQ-GOV-060`, `REQ-GOV-061`, `REQ-GOV-062`).
+Valid post-migration RFC YAML frontmatter blocks (`Proposed`, `Accepted` and
+`Superseded` preserving acceptance history) plus rejected malformed inputs
+(`REQ-GOV-060`, `REQ-GOV-061`, `REQ-GOV-062`).
 
 Valid `Proposed` RFC header (omits `title:`, `decisions:`, `not_for:`,
 `accepted_date`, `accepted_by`):
@@ -17,8 +18,10 @@ Valid `Proposed` RFC header (omits `title:`, `decisions:`, `not_for:`,
 rfc: "0040"
 status: Proposed
 created: "2026-12-27"
-version: "1.0"
-target: v0.0
+version: "1.1"
+target:
+  - v0.0
+  - v0.1
 description: "Unifies five governance entities via inline links, strict RFC frontmatter, compiled indexes and diff-derived PR checks."
 authors:
   - "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode)"
@@ -32,31 +35,32 @@ superseded_by: []
 # RFC-0040: Unified governance lifecycle
 ```
 
-Valid `Accepted` RFC header (conditionally requires `accepted_date` and
-`accepted_by`):
+Valid `Accepted` RFC header (conditionally requires matched `accepted_date`
+and RFC-specific `accepted_by`; `Superseded` RFCs retain that matched pair to
+preserve acceptance history per `RFC-0000` "Lifecycle"):
 
 ```yaml
 ---
-rfc: "0008"
+rfc: "0021"
 status: Accepted
-accepted_date: "2026-12-09"
-accepted_by: D7141-107
-created: "2026-12-09"
-version: "1.37"
+accepted_date: "2026-12-15"
+accepted_by: D65ce-063
+created: "2026-12-14"
+version: "1.4"
 target:
   - v0.0
   - v0.1
-description: "Repository workspace layout, toolchain pins, CI checks, inventory, packaging and release publication."
+description: "Developer experience, dev build flavour, release candidates and repository sources standard."
 authors:
-  - "mission 7141-33-repo-rfc for session commander 7141 (Claude Code)"
+  - "mission 65ce-14 for session commander 65ce (Claude Code)"
 requires:
   - "0000"
-  - "0007"
+  - "0008"
 supersedes: []
 superseded_by: []
 ---
 
-# RFC-0008: Repository, build and release
+# RFC-0021: Developer experience, development builds and releases
 ```
 
 Rejected frontmatter samples (each exits 1 fail-closed):
@@ -64,19 +68,20 @@ Rejected frontmatter samples (each exits 1 fail-closed):
 ```text
 1. Unknown key `title: "RFC-0040"` -> rejected (triggers MD025; omit title:)
 2. Unknown key `decisions: [D2ffd-001]` -> rejected (single-arrow REQ->D only)
-3. Unquoted `rfc: 0040` or `version: 1.0` -> rejected (explicit quoted string required)
+3. Unquoted `rfc: 0040`, `created: 2026-12-27` or `version: 1.0` -> rejected
 4. `status: Accepted` missing `accepted_by` -> rejected (conditional field required)
 5. `status: Proposed` with `accepted_date: "2026-12-27"` -> rejected (forbidden when Proposed)
-6. `description:` with 251 chars or `[link](x.md)` or `<tag>` -> rejected
-7. YAML anchor `&a` / alias `*a` / nested map / tab indentation -> rejected
+6. `description:` with 251 chars, `[link](x.md)`, `<tag>`, `\u202e` or C1 control -> rejected
+7. Single quotes `'0040'`, `#` comment, UTF-8 BOM, `&a`/`*a`/`!tag`, `|`/`>`/`{}`, nested map or tabs -> rejected
 ```
 
 ## EX-0040-02
 
-Compiled derived index output snapshots from `npm run governance:sync`
-(`REQ-GOV-071` to `REQ-GOV-074`).
+Compiled derived index snapshots from `npm run governance:sync` (`REQ-GOV-071`
+to `REQ-GOV-074`).
 
-Compact 5-column passive `docs/engineering/rfc-summary.md` excerpt:
+Compact 5-column passive `docs/engineering/rfc-summary.md` excerpt (exact
+372-char header + active-only multi-domain ranges):
 
 ```markdown
 <!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-071);
@@ -89,45 +94,131 @@ or machine index `docs/engineering/rfc-index.json`.
 
 | RFC | Status | Ver | Requirements | Description |
 | --- | --- | --- | --- | --- |
-| [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.6 | GOV-001..028 | **RFC-lite process** — Propose, accept, amend, review and trace testable requirements. |
-| [0001](../../rfcs/0001-architecture.md) | Accepted | v1.22 | CLI-001..028, EXP-001..025, SEC-001..049, 400..401, STO-001..009, 050..057, UI-001..121 | **Architecture** — Electron desktop viewer and CLI over one offline TypeScript core. |
-| [0040](../../rfcs/0040-governance-lifecycle.md) | Proposed | v1.0 | GOV-050..056, 060..065, 070..076, 080..086, 090..093, 100 | **Unified governance lifecycle** — Single-arrow five-entity graph, strict RFC frontmatter, compiled indexes and ref checks. |
+| [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.6 | GOV-001..003, 005..028 | **RFC-lite process** — Propose, accept, amend, review and trace testable requirements. |
+| [0001](../../rfcs/0001-architecture.md) | Accepted | v1.22 | CLI-001, 003..028, EXP-001..009, 011..025, SEC-001..049, 400..401, STO-001..009, 050..057, UI-001..010, 013..121 | **Architecture** — Electron desktop viewer and CLI over one offline TypeScript core. |
+| [0040](../../rfcs/0040-governance-lifecycle.md) | Proposed | v1.1 | GOV-050..053, 055, 060..065, 070..076, 080..086, 090..093, 100 | **Unified governance lifecycle** — Single-arrow five-entity graph, strict RFC frontmatter, compiled indexes and ref checks. |
 ```
 
-`docs/engineering/rfc-index.json` entry excerpt (`schemaVersion: 1`):
+`docs/engineering/rfc-index.json` entry excerpt (`schemaVersion: 1`,
+byte-order-sorted keys, illustrative `chars` value):
 
 ```json
 {
-  "schemaVersion": 1,
   "rfcs": [
     {
-      "rfc": "0040",
-      "file": "rfcs/0040-governance-lifecycle.md",
-      "title": "Unified governance lifecycle",
-      "status": "Proposed",
-      "accepted_date": null,
       "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode)"
+      ],
+      "chars": 65867,
       "created": "2026-12-27",
-      "version": "1.0",
-      "target": ["v0.0", "v0.1"],
+      "decisions": [
+        "D2882-019",
+        "D2ffd-001",
+        "D2ffd-002",
+        "D2ffd-003",
+        "D2ffd-004",
+        "D2ffd-005",
+        "D40ff-008",
+        "D7141-051",
+        "D7141-071",
+        "D8326-013",
+        "D8326-023",
+        "D8326-024",
+        "D8efc-001",
+        "D8efc-003",
+        "D8efc-004"
+      ],
       "description": "Unifies five governance entities via inline links, strict RFC frontmatter, compiled indexes and diff-derived PR checks.",
-      "chars": 34210,
+      "file": "rfcs/0040-governance-lifecycle.md",
+      "in_links": ["0000", "0005", "0008", "0015", "0016", "0036"],
       "open_questions": 0,
-      "requirements_by_domain": {
-        "GOV": { "active": 32, "superseded": 0, "ranges": ["050..056", "060..065", "070..076", "080..086", "090..093", "100"] }
-      },
-      "decisions": ["D2882-019", "D2ffd-001", "D2ffd-002", "D2ffd-003", "D2ffd-004", "D2ffd-005", "D40ff-008", "D7141-051", "D7141-056", "D8326-013", "D8326-023", "D8326-024", "D8efc-001", "D8efc-004"],
-      "requires": ["0000", "0005"],
+      "out_links": ["0000", "0005", "0008", "0015", "0016", "0032", "0036"],
       "required_by": [],
-      "supersedes": [],
+      "requirements_by_domain": {
+        "GOV": {
+          "active": 30,
+          "active_ranges": ["050..053", "055", "060..065", "070..076", "080..086", "090..093", "100"],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": ["0000", "0005"],
+      "rfc": "0040",
+      "status": "Proposed",
       "superseded_by": [],
+      "supersedes": [],
       "supplements": [
-        { "kind": "diagrams", "file": "docs/engineering/rfcs/0040-governance-lifecycle-diagrams.md", "permanentIds": ["FIG-0040-01", "FIG-0040-02"] },
-        { "kind": "examples", "file": "docs/engineering/rfcs/0040-governance-lifecycle-examples.md", "permanentIds": ["EX-0040-01", "EX-0040-02", "EX-0040-03"] },
-        { "kind": "test-plan", "file": "docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md", "permanentIds": ["TC-0040-01", "TC-0040-02"] }
-      ]
+        { "file": "docs/engineering/rfcs/0040-governance-lifecycle-diagrams.md", "kind": "diagrams", "permanentIds": ["FIG-0040-01", "FIG-0040-02"] },
+        { "file": "docs/engineering/rfcs/0040-governance-lifecycle-examples.md", "kind": "examples", "permanentIds": ["EX-0040-01", "EX-0040-02", "EX-0040-03"] },
+        { "file": "docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md", "kind": "test-plan", "permanentIds": ["TC-0040-01", "TC-0040-02"] }
+      ],
+      "target": ["v0.0", "v0.1"],
+      "title": "Unified governance lifecycle",
+      "version": "1.1"
     }
-  ]
+  ],
+  "schemaVersion": 1
+}
+```
+
+`docs/engineering/governance-index.json` excerpt (`schemaVersion: 1`,
+byte-order-sorted keys, seven independent `D2882-019` evidence stages):
+
+```json
+{
+  "decisions": {
+    "D2ffd-001": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-27",
+      "id": "D2ffd-001",
+      "linked_issues": ["#357", "#424"],
+      "linked_requirements": ["REQ-BLD-234", "REQ-DLV-065", "REQ-GOV-027", "REQ-GOV-028", "REQ-GOV-051", "REQ-GOV-052", "REQ-GOV-053", "REQ-GOV-055", "REQ-GOV-073", "REQ-GOV-074", "REQ-GOV-075", "REQ-GOV-093"],
+      "rationale": "Independent audit of all six 357-*.csv shadow ledgers showed zero agent-workflow visibility...",
+      "superseded_by": null,
+      "supersedes_back": ["D2432-002", "Df9cf-050", "Df9cf-061"]
+    }
+  },
+  "features": {
+    "F-GOV-003": {
+      "decisions": ["D2882-019", "D2ffd-001", "D2ffd-002", "D2ffd-003", "D2ffd-004", "D2ffd-005", "D40ff-008", "D7141-051", "D7141-071", "D8326-013", "D8326-023", "D8326-024", "D8efc-001", "D8efc-003", "D8efc-004"],
+      "id": "F-GOV-003",
+      "requirements": ["REQ-GOV-050", "REQ-GOV-051"],
+      "retiredReason": null,
+      "status": "failing",
+      "supersededBy": null,
+      "tests": []
+    }
+  },
+  "principles": {
+    "P17": { "anchor": "agents-and-documentation", "id": "P17", "section": "Agents and documentation", "title": "Maintain one source." }
+  },
+  "requirements": {
+    "REQ-GOV-051": {
+      "active": true,
+      "decisions": ["D2ffd-001", "D40ff-008", "D8efc-001"],
+      "evidence": {
+        "acceptance": { "accepted": false, "date": null, "decision": null },
+        "execution": { "verifiedBy": "unverified" },
+        "implementation": { "featureIds": ["F-GOV-003"], "hasPassingFeature": false },
+        "operationalVerification": { "status": "tracked", "trackingIssues": ["#424"] },
+        "proof": { "tagsRequired": ["property"], "tagsSatisfied": false },
+        "specification": { "line": 112, "rfc": "0040", "status": "Proposed" },
+        "testExistence": { "files": [], "kinds": [] }
+      },
+      "features": ["F-GOV-003"],
+      "id": "REQ-GOV-051",
+      "proof_tags": ["property"],
+      "rfc": "0040",
+      "superseded_by": []
+    }
+  },
+  "rfcs": {
+    "0040": { "active_requirements": 30, "file": "rfcs/0040-governance-lifecycle.md", "rfc": "0040", "status": "Proposed", "superseded_requirements": 0, "version": "1.1" }
+  },
+  "schemaVersion": 1
 }
 ```
 
@@ -149,14 +240,15 @@ Active decisions: 411 | Superseded decisions: 11 (full audit log and verbatim
 
 ## EX-0040-03
 
-`check:refs`/`audit:refs` diagnostics, audited waivers and diff-derived pull
-request transition examples (`REQ-GOV-080` to `REQ-GOV-092`).
+`check:refs`/`audit:refs` text and `--json` diagnostics, closed-rule waivers
+and diff-derived pull request transition examples (`REQ-GOV-080` to
+`REQ-GOV-092`).
 
-Blocking `Found:`/`Fix:`/`Retest:` diagnostic output:
+Blocking `Found:`/`Fix:`/`Retest:` text output:
 
 ```text
 Found: rfcs/0016-change-delivery-lifecycle.md:256 [superseded-req] cites superseded requirement REQ-PRC-012 (superseded by REQ-GOV-023).
-Fix: RFC author replaces REQ-PRC-012 with active successor REQ-GOV-023 (or marks explicit lineage syntax).
+Fix: RFC author replaces REQ-PRC-012 with active successor REQ-GOV-023 (or uses explicit lineage syntax).
 Retest: npm run check:refs -- rfcs/0016-change-delivery-lifecycle.md
 
 Found: rfcs/0007-agent-attestation.md:81 [rfi-citation] cites session-relative RFI 7141-82 across wrapped lines.
@@ -164,11 +256,48 @@ Fix: RFC author replaces RFI 7141-82 with its governing permanent D* or #<n> ide
 Retest: npm run check:refs -- rfcs/0007-agent-attestation.md
 ```
 
+Deterministic `check:refs --json` output (`schemaVersion: 1`):
+
+```json
+{
+  "activeWaivers": [
+    {
+      "file": "rfcs/0005-agent-harness.md",
+      "line": 1154,
+      "reason": "historical transition note explaining retired reminder",
+      "token": "REQ-HRN-028"
+    }
+  ],
+  "blockingCount": 1,
+  "command": "check:refs",
+  "filesScanned": 1,
+  "filesSkippedBinary": 0,
+  "findings": [
+    {
+      "file": "rfcs/0007-agent-attestation.md",
+      "fix": "RFC author replaces RFI 7141-82 with its governing permanent D* or #<n> identifier.",
+      "found": "cites session-relative RFI 7141-82 across wrapped lines.",
+      "line": 81,
+      "retest": "npm run check:refs -- rfcs/0007-agent-attestation.md",
+      "rule": "rfi-citation",
+      "severity": "error",
+      "token": "RFI 7141-82"
+    }
+  ],
+  "schemaVersion": 1,
+  "strict": false,
+  "warningCount": 0
+}
+```
+
 Valid and rejected remediation waivers (`REQ-GOV-085`):
 
 ```markdown
-<!-- Valid waiver (specific token, reason >= 10 non-placeholder chars) -->
+<!-- Valid Markdown waiver on waivable REQ-GOV-081/084 rule -->
 <!-- check-refs-allow: REQ-HRN-028 — historical migration example explaining retired parity hook -->
+
+<!-- Rejected: targets non-waivable REQ-GOV-082 RFI ban -->
+<!-- check-refs-allow: RFI 7141-82 — keep legacy session label -->
 
 <!-- Rejected: wildcard target -->
 <!-- check-refs-allow: * — ignore everything in this section -->
@@ -178,7 +307,7 @@ Valid and rejected remediation waivers (`REQ-GOV-085`):
 ```
 
 Conditional `## Decision rollout` for a zero-impact or historical-backfill
-decision edit (`REQ-GOV-090`, `REQ-GOV-092`):
+decision edit (`REQ-GOV-090`, `REQ-GOV-092`, `RFC-0016 REQ-DLV-065`):
 
 ```markdown
 ## Decision rollout

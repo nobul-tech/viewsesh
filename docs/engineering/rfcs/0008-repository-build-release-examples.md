@@ -119,7 +119,7 @@ REQ-BLD-220 to 229, #354):
   replacement carries `migrationStatus: "active"`. Editing a generated file or
   `naming.json` without regenerating `docs/engineering/repo-inventory.json`
   fails `--check` with drift diagnostics. Removing the legacy file before every
-  listed consumer migrates fails REQ-BLD-226. Rolling back restores the prior
+  listed consumer migrates fails REQ-BLD-234. Rolling back restores the prior
   `naming.json` and `repo-inventory.json` pair, verified byte-identical by
   `npm run inventory -- --check`, while preserving `historyRefs` and keeping
   active guards intact.
