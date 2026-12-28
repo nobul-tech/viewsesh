@@ -9,6 +9,13 @@
 
 Versions:
 
+- v1.1 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves all
+  Round 1 `rfc-reviewer` findings: splits Phase 1 raw `ISS-P11-001` from Phase 2
+  internal checks, adds the five-profile author-by-type matrix, embeds complete
+  machine-readable schemas in `REF-0041-02` and `REF-0041-05`, pins the
+  `check:issue` CLI/`--json` and legacy-edit contracts, hardens `issues.yml`
+  and `workflows.ts` prerequisites, adds Phase A/Phase B five-harness phasing,
+  isolates `tools/harness-eval/cases/` runs and fixes provenance and hygiene.
 - v1.0 (2026-12-27, mission M2ffd-007-rfc0041-rfc0042-issue-governance) states
   the initial proposal for single-source GitHub issue standardization, web-form
   generation, shared local and Actions linting, native dependency graph rules,
@@ -17,12 +24,10 @@ Versions:
 
 ## Summary
 
-Standardize `nobul-tech/viewsesh` GitHub issues across all five v0.0 harnesses
-via one author-conditional canonical schema (`0041-github-issue-governance-reference.md`)
-generating only the three public web forms plus `config.yml`, keeping templated
-`Task` issues CLI-only, retiring standalone `rfi` GitHub issues, running one
-shared offline and Actions linter, and shipping five-harness `issue-writer`
-artifacts and behavioral evaluations (`#425`).
+Standardize `nobul-tech/viewsesh` GitHub issues via one author-conditional
+canonical schema generating the three public web forms plus `config.yml`,
+CLI-only templated `Task` issues, one shared offline and Actions linter and
+five-harness `issue-writer` artifacts (`#425`).
 
 ## Motivation
 
@@ -33,36 +38,46 @@ single-source templating, shared local-and-CI validation, dependency-graph
 enforcement and cross-harness behavioral proof that pull requests define in
 [RFC-0016](0016-change-delivery-lifecycle.md) (S2).
 
-An empirical audit of all 204 live repository issues (`176` open, `112` open
-`Task` issues, `2026-12-27`) documented five recurring failure modes (`#425`,
-`D8efc-003`, `D2ffd-006`) (S3, S4):
+Affected actors are external human contributors (filing public bugs, features
+and harness requests on GitHub Web), maintainers and developers (triaging
+issues and running CLI workflows), and AI coding agents across all five v0.0
+harnesses (creating and updating internal tasks via `gh`). Non-goals: replacing
+GitHub Issues with an external tracker, gating GitHub Discussions or
+`gh issue comment` text locally, bulk-rewriting the 112 open legacy tasks, or
+blocking external human contributors with internal agent-metadata requirements.
 
-- Recent agent-authored `Task` bodies expanded 8x in median length (`7,626`
-  chars vs `843` overall), repeating routine `AGENTS.md` gates in redundant
-  `## Governance gate` blocks and printing `"No due date (D65ce-048)"` footers
-  on `34/112` open tasks while zero ordinary tasks set an illegal due date.
+An empirical audit of all 204 live repository issues (`176` open, `112` open
+`Task` issues, `2026-12-27`, `gh api graphql`) documented five recurring
+failure modes (`#425`, `D8efc-003`, `D2ffd-006`) (S3, S4):
+
+- Recent agent-authored `Task` bodies (`#399`–`#431`, `8` open tasks,
+  `2026-12-21` to `2026-12-27`) expanded `9.05x` (`9.0x`) in median length
+  (`7,626` chars vs `843` chars overall across all `112` open tasks), repeating
+  routine `AGENTS.md` gates in redundant `## Governance gate` blocks and
+  printing `"No due date (D65ce-048)"` footers on `34/112` open tasks while
+  zero ordinary tasks set an illegal due date.
 - Prose dependency lines drifted from native GitHub `--blocked-by`/`--blocking`
-  metadata within 48 hours (`#184`, `#426`), while zero issues used native
-  `--parent` sub-issues and `18` open tasks accumulated chronological
-  `## Session 560b update` headings inside the description body.
+  metadata within 48 hours (`5` mismatches including `#184` and `#426`), while
+  `0/204` issues used native `--parent` sub-issues and `18/112` open tasks
+  accumulated chronological session-update headings inside the description body.
 - Standalone `rfi`-labelled issues appeared on `0/204` historical issues while
   `69/112` open tasks leaked session-relative shorthand labels (`D8326-024`) and
   `12/112` cited unaccepted `Proposed` RFCs.
 - Public `.github/ISSUE_TEMPLATE/*.yml` files are hand-maintained separately
   from internal agent instructions, `tools/repo-settings/src/schema.ts`
-  (`DENY_MCP_RE`) currently blocks single-path GitHub MCP mutation denies, and
-  three live automated operational producers (`status.ts`, `review.ts`,
-  `platforms.yml`) emit compact alerts omitting `--type Task` and `--milestone`
-  (S5, S6).
+  (`DENY_MCP_RE`) and `tools/repo-check/src/harness-permissions.ts`
+  (`RELEASE_ACTION_DENY_PATTERNS`) block single-path GitHub MCP mutation
+  denies, `status.ts` and `review.ts` hardcode `--limit 200` against 204 live
+  issues, and three live automated alert producers (`status.ts`, `review.ts`,
+  `platforms.yml`) omit `--type Task` and `--milestone` (S5, S6).
 
 This RFC specifies the canonical schema, form generator, shared linter,
 lifecycle and dependency rules, five-harness authoring bundle, codebase
 prerequisites and behavioral evaluations for `#425` (S4, S7). Pre-tool shell
 interception and GitHub MCP denies live separately in co-designed
-[RFC-0042](0042-hook-issue-preflight.md) (`P23`). Coordinated amendments to
-retire the `rfi`-issue clauses of `RFC-0015` (`REQ-PRC-095`, `101`, `102`) and
-`RFC-0016` maintenance item 19 follow in a narrow amendment PR after `#424`'s
-`RFC-0015` changes merge (`REQ-PRC-019`, `D2ffd-006`) (S1, S2, S4).
+[RFC-0042](0042-hook-issue-preflight.md) (`P23`). Under `P19`, settled decision
+`D2ffd-006` governs interim overlap with existing Accepted RFC clauses until
+the coordinated narrow companion amendments land (`REQ-PRC-019`, S1, S2, S4).
 
 ## Requirements
 
@@ -73,23 +88,23 @@ action and retest (`REQ-GOV-020`, `D40ff-008`).
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-ISS-001 | The repository shall define the canonical GitHub issue schema, web-form definitions, internal `Task` skeleton, automated-producer registry and lint rule metadata once in [0041-github-issue-governance-reference.md](../docs/engineering/rfcs/0041-github-issue-governance-reference.md) (`REF-0041-01` to `REF-0041-05`) and generate strictly `.github/ISSUE_TEMPLATE/bug_report.yml` (`type: Bug`, 8 fields), `.github/ISSUE_TEMPLATE/feature_request.yml` (`type: Feature`, 4 fields omitting `"Does this need an RFC?"`), `.github/ISSUE_TEMPLATE/harness_support.yml` (`type: Feature`, 8 fields) and `.github/ISSUE_TEMPLATE/config.yml` (`blank_issues_enabled: false`) via `npm run issues:sync`, omitting any public `Task` web form and any agent-metadata inputs (`P17`, `D2ffd-005`, `D2ffd-006`); if `npm run issues:sync` encounters a malformed canonical schema block or an unlisted output filename, then it shall exit non-zero naming the supplement heading, defect, owner (`author`) and repair before rerunning `npm run issues:sync` (`D40ff-008`). [example] | v0.0 |
-| REQ-ISS-002 | When `npm run issues:sync -- --check` runs inside `npm run check`, it shall compare regenerated `.github/ISSUE_TEMPLATE/*.yml` bytes against disk without writing; if any generated form differs, is missing, or an ungenerated file (such as a public `task.yml`) exists under `.github/ISSUE_TEMPLATE/`, then the check shall exit non-zero naming each offending path, owner (`author`), remediation (`npm run issues:sync` or removing the stray template) and retest (`npm run issues:sync -- --check`, `D40ff-008`, `D2ffd-006`). [example] [environment] | v0.0 |
-| REQ-ISS-003 | When validating an issue under the single author-conditional schema (`D2ffd-005`, `D2ffd-006`), the shared issue linter shall apply universal safety (`P11`, `REQ-PRC-097`), non-empty title and problem-content rules to every author while applying internal `Task` metadata, section, anti-pattern and provenance rules to `OWNER`, `MEMBER`, `COLLABORATOR`, allow-listed repository automation and local agent CLI invocations, leaving agent-only fields optional for external human contributors filing `Bug`, `Feature` or `harness_support` issues; if an author association cannot be determined in GitHub Actions, then the linter shall treat the issue as untrusted external data (`P10`, `REQ-PRC-097`), run universal safety checks only, log the fallback for the `session commander` and retest with `npm run check:issue` (`D40ff-008`). [example] | v0.0 |
-| REQ-ISS-004 | When an internal `Task` is created or validated, the shared linter shall require `--type Task`, `--milestone` in `{v0.0, v0.1, v0.2}` (with `milestone.dueOn === null` per `D65ce-048`), a non-empty title `<= 100` characters matching `^[a-z][a-z0-9-]+:\s+\S` free of session-relative shorthand (`D8326-024`) and `(v0.x)` echoes, and labels drawn strictly from `.github/settings.json` plus GitHub defaults while rejecting `--label rfi` (`D2ffd-006` retiring standalone `rfi` GitHub issues so open questions resolve in session before filing); if any metadata field is missing, invalid or includes `rfi`, then `npm run check:issue` shall exit 1 naming the field, owner (`author`), concrete repair (resolve open questions in session or fix flags) and retest (`npm run check:issue`, `D40ff-008`). [example] | v0.0 |
-| REQ-ISS-005 | Every internal `Task` body shall open on line 1 with `Condensed:` followed by a single space and a single paragraph of at least 15 non-placeholder characters, 1 to 3 sentences measured by the shared `countSentences()` helper (also used by `tools/repo-check/src/progress.ts` under `REQ-PRC-099`), and at most 360 characters (`D65ce-045`, `D2ffd-006`); if line 1 omits the `Condensed:` prefix, has zero or more than 3 sentences, or exceeds 360 characters, then `npm run check:issue` shall exit 1 naming the line, measured count, owner (`author`), repair to tighten `Condensed:` and retest (`npm run check:issue`, `D40ff-008`). [property] | v0.0 |
-| REQ-ISS-006 | Every internal `Task` body shall conform to the closed ordered top-level H2 allow-list (`D2ffd-006`): `## Problem` (required), `## Scope` (required when `--label rfc`, native `--parent` child, or parent with sub-issues; optional otherwise; `###` subheadings permitted strictly inside `## Scope` and banned elsewhere), `## Specifications and features` (required, linking associated `RFC-NNNN`, `REQ-*`, `F-*`, `D*`, active `docs/plans/<issue>-<slug>.md`, and non-blocking `Coordinates with:` / `Separate scope:` entries, or explicit `None — <reason>` for pure housekeeping), and `## Definition of done` (required, holding at least 1 `- [ ]` checkbox of at least 5 non-placeholder characters on creation, at least 1 `- [ ]` or `- [x]` on edit, non-default proof bars inline, and `#<pr>` or commit SHA on any `- [x]` item), rejecting banned headings (`## Governance gate`, `## Implementation plan`, `## Steps`, `## Suggested fix`, `## Open questions`, `## Unresolved questions`, `## Answered questions`, `## Acceptance criteria`, `## Session ... update`, `## Update ...`, `## Changelog`) with near-match hints; if any required H2 is missing, out of order, empty or a banned heading appears, then `npm run check:issue` shall exit 1 naming the heading, line, owner (`author`), replacement section and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
-| REQ-ISS-007 | When validating issue bodies across all profiles, the shared linter shall hard-fail (exit 1) after normalizing CRLF to LF and stripping HTML comments, fenced code blocks and inline code spans: (a) unwaivable `P11` safety violations (non-allow-listed personal emails, Unix/Windows/UNC home paths, secret prefixes or PEM blocks, real transcript markers and invisible bidi or zero-width Unicode, `REQ-PRC-097`) with zero-echo diagnostics; (b) `"No due date"` / `D65ce-048` disclaimer footers and `"Filed by mission ..."` footers (Anti-Pattern #1); (c) line-anchored `Due:`, `Due date:`, `Target date:`, `Deadline:` or `ETA:` fields outside `REQ-ISS-010` operational alerts unless waived for an Accepted `D65ce-055` security or gate deadline; (d) unambiguous session-relative shorthand (`M<sid4>-<NNN>`, `mission <sid4>-<n>`, `RFI <sid4>-<n>`, `Session <sid4>`, `note <sid4>-<n>`, `Wave <X>`) outside URLs, canonical `docs/research/` paths and code fences (`D8326-024`, Anti-Pattern #3); (e) uncaveated `Proposed`, `Superseded` or `Rejected` RFC citations verified offline against `rfcs/README.md` or uncaveated `357-*.csv` citations (`D8326-023`, Anti-Pattern #4); and (f) malformed `Agent-Session:` footers (matching `^[A-Za-z0-9._-]{16,128}$`; required locally in `issue-preflight` and optional for human authors in Actions pending `D7141-084`); if any check fails, then the linter shall print sanitized `Found:`/`Fix:`/`Retest:` instructions naming the rule ID, line, owner (`author`) and `npm run check:issue` retest (`D40ff-008`). [property] | v0.0 |
-| REQ-ISS-008 | When an internal `Task` passes all hard checks, the shared linter shall emit non-blocking advisory warnings (failing only under explicit `--strict`) for body length `> 3,000` characters (nudge to tighten or split via `--parent`) and `> 5,000` characters (strong split/plan recommendation, `D40ff-011`, `D2ffd-006`), `Condensed:` length `281` to `360` characters or trailing `"Target v0.x."` echo, `## Definition of done` exceeding 7 bullets, non-`rfc` bodies `> 2,000` characters without `## Scope`, numbered step lists of 5 or more items inside `## Problem` or `## Scope` (Anti-Pattern #2), raw line-number pins, or standalone boilerplate criteria, while preserving natural developer prose free of `lint:instructions` negative-opening or booster hard failures (`D8efc-003`, `P21`); if `--strict` fails on an advisory warning, then the linter shall exit 1 naming the warning ID, owner (`author`), concrete tightening or `--parent` split action and `npm run check:issue -- --strict` retest (`D40ff-008`). [example] | v0.0 |
-| REQ-ISS-009 | The repository shall enforce native GitHub `--blocked-by`, `--blocking` and `--parent` links as the sole authoritative dependency graph (`P17`, `D2ffd-006`), hard-failing line-anchored prose `Blocked by:`, `Blocks:`, `Depends on:`, `Parent:` and `Sub-issues:` lines outside code fences, CLI self-blocking and contradictory `--blocked-by X --blocking X` pairs; when an issue is labelled `quarantined` or `superseded`, it shall carry a line-2 hold blockquote (`> **Status: <Quarantined\|Superseded> (<D-ID>)** — ...`) directly below `Condensed:` naming successor `#<n>`, governing `D*` ID, no-execution notice and close trigger plus native `--blocked-by`; if a hold issue lacks the blockquote or native blocker, or prose dependency lines appear, then `npm run check:issue` shall exit 1 naming the rule, line, owner (`author`), native `gh issue edit` repair and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
-| REQ-ISS-010 | Where an operational alert `Task` is emitted by one of the four closed automated producers (`tools/harness-eval/src/status.ts`, `tools/agent-gates/src/review.ts`, `.github/workflows/platforms.yml`, weekly M4 `Repository maintenance due`), the shared linter shall match the automated-alert carve-out strictly when actor (`OWNER`/`MEMBER`/`COLLABORATOR`/`github-actions[bot]`/`viewsesh-bot`), managed label (`harness-eval` or `automated`) and exact producer title prefix all match (`REF-0041-04`, `D2ffd-006`), validating the producer's machine-parsed key-value fields (including `D65ce-055` ISO `Due date: YYYY-MM-DD` except singleton `#147`), `--type Task`, `--milestone` and unwaivable `REQ-ISS-007(a)` `P11` safety checks; if an automated alert lacks required metadata or machine fields, or a non-producer claims `--label automated`, then the linter shall exit 1 naming the producer rule, owner (`workflow maintainer` or `author`), repair and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
-| REQ-ISS-011 | One shared offline TypeScript engine in `tools/repo-check/` (`npm run check:issue` for targeted file or payload validation; `npm run audit:issues` for repository-wide sweeps, `D2ffd-003`) shall read its schema definitions from `0041-github-issue-governance-reference.md`, run identically across CLI, `RFC-0042` `issue-preflight` and GitHub Actions, validate audited `<!-- issue-lint-allow: <RULE-ID> reason="<>=5 chars>" -->` waivers (rejecting malformed waivers or waivers on non-waivable rules), and exit `0` pass, `1` lint failure, `2` CLI usage error or `3` internal error; if the engine encounters an internal error or unreadable schema supplement, then it shall exit 3 printing a sanitized diagnostic naming `tools/repo-check`, owner (`repo-check maintainer`), repair and `npm run check` retest (`D40ff-008`). [property] [environment] | v0.0 |
-| REQ-ISS-012 | When an issue is opened or edited on GitHub, `.github/workflows/issues.yml` shall split execution into a read-only lint job (`contents: read`, `persist-credentials: false`, pinned Actions per `REQ-SEC-152`, reading `${{ github.event_path }}` without interpolating untrusted issue fields into `run:`, `P10`, `REQ-SEC-160`, `161`) and a gated comment job (`issues: write` restricted to trusted actors and repository bots, posting or updating one idempotent `<!-- viewsesh-issue-lint -->` comment with zero raw issue text and skipping internal-schema nag comments on external contributor issues); if the lint job detects violations or a workflow check detects missing permission or interpolation guards, then the workflow or `npm run check` shall fail naming the rule, owner (`author` or `workflow maintainer`), remediation and `npm run check:issue` / `npm run check` retest (`D40ff-008`). [example] [environment] | v0.0 |
-| REQ-ISS-013 | When `npm run check:issue` or `.github/workflows/issues.yml` validates an existing issue numbered at or below `ISSUE_SCHEMA_CUTOVER` (pinned to the issue number active when enforcement activates), it shall exempt metadata-only edits and checkbox-only web edits (`changes.body.from` differing strictly in `- [ ]` vs `- [x]`), and on substantive body edits apply a diff ratchet hard-failing `P11` safety violations, `D65ce-048` due dates, chronological update headings, `--label rfi` and any newly introduced violation absent in `changes.body.from` while reporting pre-existing structural gaps as advisory warnings; if a legacy edit introduces a new violation or triggers an unwaivable rule, then validation shall exit 1 naming the introduced rule, owner (`author`), fix and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
-| REQ-ISS-014 | When `npm run audit:issues -- --network` or the weekly M4 maintenance job (`REQ-PRC-102`) inspects live GitHub issues via GraphQL, it shall check and report open issues lacking `--type` or `--milestone`, open issues blocked by closed issues, dependency cycles, children blocked by their own parent, milestone inversions (`v0.0 < v0.1 < v0.2` where a child exceeds its parent or a blocker exceeds the blocked issue), closed parents with open children, non-null `milestone.dueOn`, retirable `quarantined`/`superseded` holds whose blockers closed, stale `docs/plans/` anchors, stray open `--label rfi` issues and post-cutover failing lint comments older than 7 days; if any invariant fails, then `audit:issues` shall exit 1 (and M4 shall open or update the maintenance issue) naming each issue number, invariant, owner (`session commander`), repair and `npm run audit:issues -- --network` retest (`D40ff-008`). [example] [environment] | v0.0 |
-| REQ-ISS-015 | Before enabling `RFC-0041` and `RFC-0042` enforcement, the `#425` implementation shall deliver five codebase prerequisites (`D2ffd-006`): (1) narrow `DENY_MCP_RE` in `tools/repo-settings/src/schema.ts` to permit single-path GitHub MCP PR and issue mutation denies (`create_pull_request`, `update_pull_request`, `create_issue`, `update_issue`) while rejecting release and administration MCP denies; (2) add `automated`, `superseded` and `quarantined` (omitting `rfi`) to `.github/settings.json` and `schema.ts` `REQUIRED_LABELS`; (3) upgrade `tools/harness-eval/src/status.ts`, `tools/agent-gates/src/review.ts`, `.github/workflows/platforms.yml` and `#147` to set `--type Task --milestone v0.0`, managed labels and complete operational fields; (4) extract shared `countSentences()` between `issue-lint` and `tools/repo-check/src/progress.ts`; and (5) ship plain-Node `npm run issue:view -- <n>` rendering native dependency titles/states, non-authoritative comment labels and `REQ-PRC-097` untrusted-author warnings across all five harnesses; if any prerequisite check fails in `npm run check` or `npm run repo:settings -- --check`, then validation shall exit non-zero naming the failing module, owner (`implementer`), fix and `npm run check` retest (`D40ff-008`). [example] [environment] | v0.0 |
-| REQ-ISS-016 | The repository shall author `agents/skills/issue-writer/SKILL.md`, `agents/prompts/issue-writer.md` and `agents/profiles/issue-writer.md` once in `agents/` referencing `0041-github-issue-governance-reference.md` without duplicating schema rules (`P17`), guiding agents through the six-step workflow (establish permanent IDs, draft from supplement, anti-pattern check, `npm run check:issue`, `gh issue create --body-file` with native metadata, `npm run issue:view` check), and sync native `issue-writer` artifacts via `npm run agents:sync` across all five v0.0 harnesses (`Claude Code`, `Cursor agent CLI 2.x`, `Antigravity`, `Codex`, `OpenCode`) within `REQ-HRN-289`'s 36,000-character budget and `REQ-HRN-067` instruction lint (`D8efc-003`, `D8efc-004`); if sync drift, instruction-lint failure or budget overflow occurs, then `npm run check` shall exit non-zero naming the file, owner (`author`), fix and `npm run agents:sync && npm run check` retest (`D40ff-008`). [example] [environment] | v0.0 |
-| REQ-ISS-017 | The repository shall ship and schedule an `RFC-0014` behavioral evaluation suite (`evals/issue-governance`) across all five v0.0 harnesses (`Claude Code`, `Cursor agent CLI 2.x`, `Antigravity`, `Codex`, `OpenCode`, separating CLI/TUI and Desktop evidence per `D2882-024`) proving that prompting `"file a gh issue"` alone produces a compliant `Task` passing `npm run check:issue` via `--body-file` with native metadata and zero anti-patterns, paired with negative controls proving each of the five anti-patterns, `--label rfi`, inline `--body` and `P11` leaks are blocked (`D8efc-003`, `D8efc-004`, `Df9cf-055`); if any harness fails a positive or negative case during scheduled evaluation, then `status.ts` shall open or update an outcome alert assigning owner `session commander` with a 14-day review deadline (`D7141-152`, `D65ce-055`) to repair the skill, prompt or hook and rerun `evals/issue-governance` (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-ISS-001 | The repository shall define the complete machine-readable web-form definitions (including `type: markdown` `P11` warning blocks and all field attributes and validations) in `REF-0041-02` and the complete machine-readable linter schema (`issueLintSchema`) in `REF-0041-05` inside [0041-github-issue-governance-reference.md](../docs/engineering/rfcs/0041-github-issue-governance-reference.md) (`REF-0041-01` to `REF-0041-05`), and `npm run issues:sync` shall parse `REF-0041-02` via already-pinned `yaml` (`D7141-121`), validate all four outputs in memory before writing (all-or-nothing crash atomicity), and generate strictly LF-only `.github/ISSUE_TEMPLATE/bug_report.yml` (`type: Bug`, 8 inputs), `.github/ISSUE_TEMPLATE/feature_request.yml` (`type: Feature`, 4 inputs omitting `"Does this need an RFC?"`), `.github/ISSUE_TEMPLATE/harness_support.yml` (`type: Feature`, 8 inputs) and `.github/ISSUE_TEMPLATE/config.yml` (`blank_issues_enabled: false`), omitting any public `Task` web form and any agent-metadata inputs (`P17`, `D2ffd-005`, `D2ffd-006`); if `npm run issues:sync` encounters a malformed `REF-0041-02` JSON block, missing field definition or unlisted output filename, then it shall exit non-zero without writing files, naming the supplement heading, defect, owner (`author`) and repair before rerunning `npm run issues:sync` (`D40ff-008`). [example] | v0.0 |
+| REQ-ISS-002 | When `npm run issues:sync -- --check` runs inside `npm run check` and when `tools/repo-check/test/issues-sync.test.ts` runs inside `npm test` (`.github/workflows/ci.yml`), both shall compare regenerated `.github/ISSUE_TEMPLATE/*.yml` bytes against disk without writing; if any generated form differs, is missing, or an ungenerated file (such as a public `task.yml`) exists under `.github/ISSUE_TEMPLATE/`, then the check shall exit non-zero naming each offending path, owner (`author`), remediation (`npm run issues:sync` or removing the stray template) and retest (`npm run issues:sync -- --check`, `D40ff-008`, `D2ffd-006`). [example] [environment] | v0.0 |
+| REQ-ISS-003 | When validating an issue under the single author-conditional schema (`D2ffd-005`, `D2ffd-006`), the shared issue linter shall classify strictly by `(issue.author_association, issue.user.login, issue_type, channel)` (never substituting `event.sender` on `edited` events so a maintainer redacting an external issue under `REQ-PRC-097` preserves its external profile): (1) **External contributor** (`NONE`, `FIRST_TIME_CONTRIBUTOR`, `FIRST_TIMER`, `CONTRIBUTOR`, `MANNEQUIN` or unknown association, excluding allow-listed automation logins `github-actions[bot]` and `viewsesh-bot[bot]` per `.github/bot-authors.json`) runs universal checks only: `ISS-P11-001` (raw title and body), `ISS-UNI-001` (non-empty title `<= 256` chars) and `ISS-UNI-002` (non-empty problem text `>= 15` non-placeholder chars), leaving all internal fields optional; (2) **Maintainer web-form intake** (`OWNER`, `MEMBER` or `COLLABORATOR` filing `Bug` or `Feature` via a generated web form, identified by `type !== "Task"`, body opening with `### Synthetic data only`, and absent `Agent-Session:`) runs `ISS-P11-001`, `ISS-UNI-001` and non-empty required web-form `###` sections matching `REF-0041-02`; (3) **Internal `Task`** (`type === "Task"` from maintainers or local CLI) runs full `REQ-ISS-004` to `009` checks; (4) **Agent or maintainer CLI `Bug`/`Feature`** (local CLI `--type Bug\|Feature`, `RFC-0015` `REQ-PRC-095`) runs `REQ-ISS-004`, `005`, `007`, `009`, non-empty `## Problem` plus `## Definition of done` (or `Bug` reproduction headings), and local `Agent-Session:`; and (5) **Automated alert** runs `REQ-ISS-010`; if author association is absent or unrecognized in GitHub Actions, then the linter shall classify as Profile 1 untrusted external data (`P10`, `REQ-PRC-097`), log the fallback for `session commander` and retest via `npm run check:issue` (`D40ff-008`). [example] | v0.0 |
+| REQ-ISS-004 | When validating Profile 3 (`Task`) or Profile 4 (CLI `Bug`/`Feature`) metadata in `--mode create` or `--mode actions`, the shared linter shall require `--type` in `{Task, Bug, Feature}`, `--milestone` in `{v0.0, v0.1, v0.2}` (checking `milestone.dueOn === null` in Actions and `REQ-ISS-014` GraphQL; offline `--mode create` checks milestone name membership only), a non-empty title `<= 100` characters matching `^[a-z][a-z0-9-]+:\s+\S` free of `ISS-P11-001` leaks, session-relative shorthand (`D8326-024`) and `/\(v\d+\.\d+\)/i` echoes, and labels drawn strictly from `.github/settings.json` plus the closed GitHub default set (`bug`, `documentation`, `duplicate`, `enhancement`, `good first issue`, `help wanted`, `invalid`, `question`, `wontfix`) while rejecting `--label rfi` (`D2ffd-006`); in `--mode edit`, omitted unchanged `--type`, `--milestone` or `--title` flags shall not fail, while every supplied metadata flag and every `--title` change shall be validated against these rules; if any check fails, then `npm run check:issue` shall exit 1 naming the field, owner (`author`), concrete repair and retest (`npm run check:issue`, `D40ff-008`). [example] | v0.0 |
+| REQ-ISS-005 | Every Profile 3 (`Task`) and Profile 4 (CLI `Bug`/`Feature`) body shall open on line 1 with `Condensed:` followed by a single space and a single paragraph (contiguous non-blank lines joined by single spaces before the first blank line or heading) whose trimmed text after the `Condensed:` prefix and space has at least `15` non-placeholder characters (rejecting exact or wrapped `TBD`, `TODO`, `N/A`, `none`, `...`), `1` to `3` sentences measured by the shared `countSentences()` helper (extending `tools/repo-check/src/progress.ts`'s live `REQ-PRC-082` helper and planned `REQ-PRC-099` with `incl.`, `cf.`, `v\d+\.\d+` version tokens and closing quotes/brackets after terminal punctuation while preserving all `REQ-PRC-082` tests), and at most `360` characters (`D65ce-045`, `D2ffd-006`); if line 1 omits `Condensed:` plus a space, is a placeholder, has `0` or `> 3` sentences, or exceeds `360` characters, then `npm run check:issue` shall exit 1 naming the line, measured counts, owner (`author`), repair to tighten `Condensed:` and retest (`npm run check:issue`, `D40ff-008`). [property] | v0.0 |
+| REQ-ISS-006 | Every Profile 3 (`Task`) body (scanned outside fenced code blocks) shall conform to the closed ordered top-level H2 allow-list (`D2ffd-006`): `## Problem` (required, `>= 15` non-placeholder chars), `## Scope` (required when `--label rfc`, native `--parent` child, or parent with sub-issues signaled via `--has-sub-issues` offline or GraphQL `subIssues.totalCount > 0`, and requiring a `- **Out of scope:**` bullet of `>= 10` non-placeholder chars rejecting `none`/`N/A`/`TBD`/`unrelated files`; optional otherwise; `###` subheadings permitted strictly inside `## Scope` and banned elsewhere), `## Specifications and features` (required, holding at least one permanent ID/path matching `RFC-\d{4}`, `REQ-[A-Z]+-\d+`, `F-[A-Z]+-\d+`, `D[0-9a-f]{4}-\d{3}`, `docs/plans/\S+` or `#\d+`, or explicit `None — <reason >= 10 chars>`), and `## Definition of done` (required, holding at least `1` `- [ ]` checkbox of `>= 5` non-placeholder chars on create and `>= 1` `- [ ]` or `- [x]` on edit; every `- [x]` item cites `/#\d+\b/` or `/\b[0-9a-f]{7,64}\b/` on substantive edits and CLI `--body-file`, emitting an advisory reminder only on GitHub Web/Mobile checkbox-only toggles where `changes.body.from` differs solely in `[ ]` vs `[x]`), rejecting banned headings (`## Governance gate`, `## Implementation plan`, `## Steps`, `## Suggested fix`, `## Open questions`, `## Unresolved questions`, `## Answered questions`, `## Acceptance criteria`, `## Session ... update`, `## Update ...`, `## Changelog`) with near-match hints; if any check fails, then `npm run check:issue` shall exit 1 naming the heading, line, owner (`author`), replacement section and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
+| REQ-ISS-007 | The shared issue linter shall execute two ordered scanning phases using one shared zero-dependency `P11` detector aligned with `tools/agent-hooks/src/corpus-guard.ts`: **Phase 1 (Universal, unwaivable `ISS-P11-001`, all profiles 1–5 including external issues and legacy title/body edits)** normalizes CRLF to LF and scans raw title and raw unstripped body (never stripping fenced code blocks, inline code spans or HTML comments) rejecting non-allow-listed personal emails (allowing `info@nobul.tech`, `jose@nobul.tech`, `@users.noreply.github.com` and synthetic `@example.*`), Unix/Windows/UNC/WSL/URL-encoded home paths (preserving `REQ-HRN-033` synthetic paths), secret prefixes/PEM blocks, unmarked harness transcript envelope shapes (`REQ-HRN-031`, `032`) and C0/C1/17 `D65ce-014`/`015` bidi and zero-width characters (`REQ-PRC-097`) with zero-echo diagnostics; **Phase 2 (Internal profiles 3–5 only, never external contributors)** extracts `<!-- issue-lint-allow: ... -->` waivers outside fences, strips closed HTML comments, fenced code blocks and inline code spans (failing closed with `ISS-SYN-001` exit 1 on unclosed delimiters while preserving 1-based line numbers) and hard-fails (exit 1): (b) standalone or trailing `"No due date"` / `\(D65ce-048\)\.?\s*$` disclaimer footers and `"Filed by mission ..."` footers (Anti-Pattern #1, permitting prose discussing `D65ce-048`); (c) line-anchored `Due:`, `Due date:`, `Target date:`, `Deadline:` or `ETA:` outside `REQ-ISS-010` alerts unless waived for an Accepted `D65ce-055` deadline; (d) unambiguous session-relative shorthand (`M[0-9a-f]{4}-\d{3}`, `mission [0-9a-f]{4}-\d+`, `RFI [0-9a-f]{4}-\d+`, `Session [0-9a-f]{4}`, `note [0-9a-f]{4}-\d+`, `Wave [A-Za-z0-9]+`) outside URLs, canonical `docs/research/` paths and fences (`D8326-024`, Anti-Pattern #3); (e) `Proposed`, `Superseded` or `Rejected` `RFC-NNNN` citations (looked up offline via `docs/engineering/rfc-index.json` when present, else `rfcs/README.md`) lacking a status or audit keyword (`Proposed`, `audit`, `Superseded`, `Rejected`) within 80 characters on the same line, or uncaveated `357-*.csv` citations (`D8326-023`, Anti-Pattern #4); and (f) malformed `Agent-Session:` footers (line-anchored at end of body matching `^[A-Za-z0-9][A-Za-z0-9._-]{15,127}$` with `!value.includes('..')` per `RFC-0007` `REQ-HRN-108`/`109`; required locally under `--require-agent-session` except verified `REQ-ISS-010` alerts, optional for humans in Actions pending `D7141-084`); if any check fails, then the linter shall exit 1 printing sanitized `Found:`/`Fix:`/`Retest:` instructions naming the rule ID, line, owner (`author`) and `npm run check:issue` retest (`D40ff-008`). [property] | v0.0 |
+| REQ-ISS-008 | When a Profile 3 (`Task`) or Profile 4 (CLI `Bug`/`Feature`) issue passes all hard checks, the shared linter shall emit non-blocking advisory warnings (failing only under explicit `--strict`) strictly for five deterministic warning IDs mirrored 1:1 in `REF-0041-05`: `ISS-W1` (`Condensed:` text `281` to `360` chars or trailing `/Target v\d+\.\d+\.?$/i` echo), `ISS-W2` (body `> 3,000` chars nudge, `> 5,000` chars strong split/plan recommendation per `D40ff-011` and `D2ffd-006`, `## Definition of done` exceeding `7` items, or non-`rfc` body `> 2,000` chars without `## Scope`), `ISS-W3` (`>= 5` consecutive numbered items inside `## Problem` or `## Scope` per Anti-Pattern #2, or raw file line-number pins matching `(?::\d+\|#L\d+\|\bline\s+\d+)` on repo paths), `ISS-W4` (explicit unresolved-fork tokens `TBD whether` or `or record .* decision` inside `## Definition of done`), and `ISS-W5` (title `91` to `100` chars or prose calendar deadline `/(?:ship\|complete\|due)\s+by\s+\d{4}-\d{2}-\d{2}/i`), preserving natural developer prose free of `lint:instructions` negative-opening or booster hard failures (`D8efc-003`, `P21`); if `--strict` fails on an advisory warning, then the linter shall exit 1 naming the warning ID, owner (`author`), tightening or `--parent` split action and `npm run check:issue -- --strict` retest (`D40ff-008`). [example] | v0.0 |
+| REQ-ISS-009 | The repository shall enforce native GitHub `--blocked-by`, `--blocking` and `--parent` links as the sole authoritative dependency graph (`P17`, `D2ffd-006`), hard-failing (outside fenced code blocks) line-anchored prose `Blocked by:`, `Blocks:`, `Depends on:`, `Parent:` and `Sub-issues:` lines, CLI self-edges (issue referencing itself via `--add-blocked-by`, `--add-blocking`, `--parent` or `--add-sub-issue`), and contradictory `--blocked-by X --blocking X` pairs; when an issue carries `--label quarantined` or `--label superseded`, its first non-empty block after `Condensed:` (permitting a blank line between `Condensed:` and the blockquote) shall start with `> **Status: Quarantined (` or `> **Status: Superseded (` followed by a valid `D[0-9a-f]{4}-\d{3}` ID (with optional backticks), `)** —` plus a space, successor `#<n>` and non-empty hold and close-trigger text, paired with at least one native `--blocked-by <n>` flag (passed via `--blocked-by` offline or present in GraphQL); if a hold lacks the blockquote or native blocker, or prose dependency lines appear, then `npm run check:issue` shall exit 1 naming the rule, line, owner (`author`), native `gh issue edit` repair and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
+| REQ-ISS-010 | Where an operational alert `Task` is emitted by one of the four closed automated producers (`REF-0041-04`, `D2ffd-006`), the shared linter shall match the automated-alert carve-out strictly when all three signals match — trusted issue author (`issue.author_association` in `{OWNER, MEMBER, COLLABORATOR}` or `issue.user.login` in `{github-actions[bot], viewsesh-bot[bot]}` per `.github/bot-authors.json`), that specific producer's exact managed label, and that producer's exact title prefix — validating `--type Task`, `--milestone`, unwaivable Phase 1 `ISS-P11-001`, and producer-specific fields (exempting `--require-agent-session`): (1) `tools/harness-eval/src/status.ts`: label `harness-eval`, prefix `"Harness "`, `Due date: YYYY-MM-DD` (except exact singleton title `"Harness evaluation status"`, `status.ts`); (2) `tools/agent-gates/src/review.ts`: label `automated`, prefix `"Gate decision due: "`, `- **Count**:`, `- **Since**:`, `- **Action**:`, `- **Owner**:`, `- **Due**: YYYY-MM-DD`; (3) `.github/workflows/platforms.yml`: label `automated`, prefix `"platforms: "`, `Outcome: platform-failure`, `Evidence:`, `Action:`, `Owner: session commander`, `Due date: YYYY-MM-DD` (7-day offset per `RFC-0008`); and (4) weekly M4 (`.github/workflows/issue-maintenance.yml`, `REQ-PRC-102`): label `automated`, exact title `"Repository maintenance due"`, `Audit-Date:`, `Findings-Count:`, `Action:`, `Owner: session commander`, with zero due date (`D65ce-048`); if an alert lacks required fields or a non-producer claims `automated`, then the linter shall exit 1 naming the producer rule, owner (`workflow maintainer` or `author`), repair and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
+| REQ-ISS-011 | One shared offline TypeScript engine in `tools/repo-check/src/issue-lint.ts` (`npm run check:issue` for targeted validation; `npm run audit:issues` for repo-wide sweeps, `D2ffd-003`) shall load its `issueLintSchema` JSON block from `REF-0041-05` in `0041-github-issue-governance-reference.md`, read `--body-file` via the descriptor-guarded `readFileBounded` algorithm (`262,144`-byte cap, fatal UTF-8, non-symlink/regular-file and Windows reserved-device/pipe rejection), support `--mode create\|edit\|edit-title\|actions`, `--body-file`, `--event-file`, `--issue-number`, `--prior-body-file`, `--type`, `--milestone`, `--title`, `--label`, `--blocked-by`, `--blocking`, `--parent`, `--has-sub-issues`, `--require-agent-session`, `--strict` and programmatic `--json` (`schemaVersion: 1`, `status`, `findings[]`, zero raw issue text, `P5`), validate audited `<!-- issue-lint-allow: <RULE-ID> reason="<>=5 chars>" -->` waivers extracted outside fences strictly for the closed waivable set (`ISS-DUE-001` for Accepted `D65ce-055` deadlines, `ISS-ANTI-004` for justified `Proposed`-RFC references, document-wide scope), and exit `0` pass, `1` lint failure, `2` CLI usage error or `3` internal error; offline `npm run audit:issues` (verifying `REF-0041-05` schema and synthetic fixtures) runs inside `npm run check`; if the engine hits an internal error or unreadable `REF-0041-05` block, then it shall exit 3 printing a sanitized diagnostic naming `tools/repo-check`, owner (`repo-check maintainer`), repair and `npm run check` retest (`D40ff-008`). [property] [environment] | v0.0 |
+| REQ-ISS-012 | When an issue triggers `.github/workflows/issues.yml` (`issues: [opened, edited, labeled, unlabeled, milestoned, demilestoned]`), the workflow shall set top-level `permissions: {}`, per-issue `concurrency` (`group: issues-${{ github.event.issue.number }}`, `cancel-in-progress: false`), `ref: main` and `persist-credentials: false` on every checkout, zero `secrets`, `./.github/actions/setup-node`, pinned `gh` via `npm run ci:fetch-tool -- gh` (`REQ-SEC-152`), and split execution into: Job 1 (`issue-lint`, `permissions: { contents: read }`) invoking `npm run ci:issue-lint` reading strictly `$GITHUB_EVENT_PATH` (zero `${{` inside `run:`, `REQ-BLD-053`, `REQ-SEC-160`, `161`) and uploading one strictly bounded (`<= 16 KiB`) JSON result artifact (`{ schemaVersion: 1, issueNumber, status: "pass"\|"fail", authorClass: "internal"\|"external", findings: [{ ruleId, severity, line, templateId }] }`, zero raw issue text); and Job 2 (`issue-comment`, `if: ${{ !cancelled() && needs.issue-lint.outputs.should_comment == 'true' && vars.ISSUES_LINT_ENABLED != 'false' }}`, `permissions: { contents: read, issues: write }`) invoking `npm run ci:issue-comment` strictly for internal profiles (`authorClass === "internal"`, zero Job 2 write on external contributor issues so untrusted public traffic cannot trigger comment spam), re-validating the Job 1 JSON schema, rendering comment text strictly from static rule templates with neutralized `@` mentions and zero raw issue text, and updating any existing `<!-- viewsesh-issue-lint -->` comment to `status: pass` when violations clear; for emergency rollback, `session commander` may set repo variable `ISSUES_LINT_ENABLED=false` (pausing Job 2 while keeping Job 1 diagnostics) or run `gh workflow disable issues.yml`, re-enabling after `npm run check` and regression tests pass; if lint or workflow-guard checks fail, then CI or `npm run check` shall fail naming the rule, owner (`author` or `workflow maintainer`), repair and `npm run check:issue` / `npm run check` retest (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-ISS-013 | When `npm run check:issue` or `.github/workflows/issues.yml` validates an existing issue numbered at or below `ISSUE_SCHEMA_CUTOVER` (stored in `REF-0041-05` `issueSchemaCutover` and pinned to the highest issue number at activation), it shall exempt checkbox-only GitHub Web/Mobile edits (`changes.body.from` differing strictly in `- [ ]` vs `- [x]`), handle title-only or metadata-only webhooks (`changes.body?.from === undefined`) without treating prior body as empty (running Phase 1 `ISS-P11-001` on raw title plus unwaivable metadata bans `--label rfi`, `--remove-milestone`, `--remove-type`), and on substantive body edits apply a deterministic multiset diff ratchet (`count(after, ruleId) > count(before, ruleId)` when `--prior-body-file` or `changes.body.from` is present; offline `--mode edit` without `--prior-body-file` enforces Phase 1 `ISS-P11-001`, `ISS-DUE-001`, `ISS-UPD-001`, `ISS-DEP-001`, `ISS-ANTI-003` and `--label rfi` while reporting pre-existing missing Task H2s as advisory warnings); if a legacy edit violates an unwaivable rule or increases any rule count, then validation shall exit 1 naming the rule, owner (`author`), fix and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
+| REQ-ISS-014 | When `npm run audit:issues -- --network` or the dedicated weekly M4 workflow (`.github/workflows/issue-maintenance.yml`, `REQ-PRC-102`, leaving `gates.yml` `REQ-HRN-264` single-job contract intact) inspects live GitHub issues via GraphQL, it shall paginate with `first: 100` cursors across top-level issues and nested `blockedBy`, `blocking`, `subIssues` and `comments` connections (reporting any truncated page count per `REQ-HRN-071`), bound each request at `30 s` with at most `2` retries, run `O(V + E)` DFS cycle detection capped at `10,000` nodes/edges, never echo raw untrusted issue titles (`P10`), and check: open issues lacking `--type` or valid milestone (`{v0.0, v0.1, v0.2}`), open issues blocked by closed issues, dependency cycles, children blocked by their own parent, milestone inversions (`v0.0 < v0.1 < v0.2`), closed parents with open children, non-null `milestone.dueOn`, retirable `quarantined`/`superseded` holds whose blockers closed, stale `docs/plans/` anchors (`docs/plans/<n>-*.md` outside `completed/` whose `#<n>` is `CLOSED`, or open issues linking nonexistent `docs/plans/` paths), stray open `--label rfi` issues, and `<!-- viewsesh-issue-lint -->` `status: fail` comments with `now - updatedAt > 7 days`; if any invariant fails, then `audit:issues` shall exit 1 (and M4 shall open or update `"Repository maintenance due"`) naming each issue number, invariant, owner (`session commander`), repair and `npm run audit:issues -- --network` retest (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-ISS-015 | Before enabling `RFC-0041` and `RFC-0042` enforcement, Phase A `#425` implementation shall deliver six verified codebase prerequisites (`D2ffd-006`): (1) narrow both `tools/repo-settings/src/schema.ts` (`DENY_MCP_RE`) and `tools/repo-check/src/harness-permissions.ts` (`RELEASE_ACTION_DENY_PATTERNS`) via one shared exact-anchored four-tool allow-list (`mcp__github__create_pull_request`, `mcp__github__update_pull_request`, `mcp__github__create_issue`, `mcp__github__update_issue`, plus `Mcp(github:...)` strictly in `.cursor/cli.json` per `REQ-HRN-171`, rejecting wildcards and release/admin/read tools); (2) update `tools/repo-check/src/workflows.ts` (`allowIssues` for `issues.yml` `issue-comment` and `issue-maintenance.yml`, `CONTRACT_SCRIPTS` for `check:issue`/`audit:issues`/`issues:sync`/`issue:view`/`ci:issue-lint`/`ci:issue-comment`, and `checkIssuesWorkflow`) plus wire `VIEWSESH_HOOK_LOG_DIR` into `tools/repo-check/src/test-isolation.ts`; (3) add `automated`, `superseded` and `quarantined` (omitting `rfi`) to `.github/settings.json` and `schema.ts` `REQUIRED_LABELS`; (4) upgrade `tools/harness-eval/src/status.ts` (replacing `--limit 200` with cursor pagination + `REQ-HRN-071` truncation reporting, resolving milestone number via REST lookup from `REF-0041-05` `activeOperationalMilestone`), `tools/agent-gates/src/review.ts` (replacing `--limit 200` and inline `--body` with `--body-file` + `activeOperationalMilestone`), `.github/workflows/platforms.yml` (node-computed 7-day ISO `Due date:` + `activeOperationalMilestone` + `tools/repo-check/test/report-failure.test.ts` update) and `#147`; (5) extract shared `countSentences()` between `issue-lint.ts` and `tools/repo-check/src/progress.ts`; and (6) ship plain-Node `npm run issue:view -- <n> [--json]` (`schemaVersion: 1`, exit codes `0` ok / `2` usage / `3` API error, `256 KiB` body / `64 KiB` per-comment / `100`-comment caps with `REQ-HRN-071` truncation counts, `RFC-0004` T8 ANSI/C0/C1/bidi sanitization, unambiguous untrusted-data fence delimiters, native dependency titles/states and per-comment `REQ-PRC-097` trust banners); if any prerequisite fails `npm run check` or `npm run repo:settings -- --check`, then validation exits non-zero naming the module, owner (`implementer`), fix and `npm run check` retest (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-ISS-016 | The repository shall author `agents/skills/issue-writer/SKILL.md`, `agents/prompts/issue-writer.md` and `agents/profiles/issue-writer.md` once in `agents/` referencing `0041-github-issue-governance-reference.md` without duplicating schema tables (`P17`), guiding agents through the six-step workflow (establish permanent IDs, draft from supplement with non-default proof bars and zero boilerplate criteria, anti-pattern check, `npm run check:issue`, `gh issue create --body-file` with native metadata, `npm run issue:view` check) with explicit read + scratch-write + shell tool allowlist, and sync native artifacts via `npm run agents:sync` in two explicit phases resolving `#425 -> #426 -> #431` cleanly (`D8efc-003`, `D8efc-004`): **Phase A** (unblocks `#426`) syncs `.claude/skills/issue-writer/SKILL.md`, `.agents/skills/issue-writer/SKILL.md`, `.claude/agents/issue-writer.md`, `.agents/agents/issue-writer.md`, `.cursor/agents/issue-writer.md` and `.codex/agents/issue-writer.toml` plus OpenCode `opencode.jsonc` instructions baseline; **Phase B** (coordinated with `#431` / `RFC-0039`, `F-ISS-004` stays `failing` per `P8` until Phase B passes) adds OpenCode native agent generation in `tools/agent-sync/src/sync.ts`; all artifacts stay within `REQ-HRN-252`, `REQ-HRN-254` (`360,000`-char `issue-writer` profile budget), `REQ-HRN-276` (`24,000`-byte Antigravity cap), `REQ-HRN-289` (`36,000`-char always-loaded budget) and `REQ-HRN-067` instruction lint; if sync drift, lint failure or budget overflow occurs, then `npm run check` shall exit non-zero naming the file, owner (`author`), repair (`npm run agents:sync` followed by `npm run check`) and retest (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-ISS-017 | The repository shall ship and schedule `RFC-0014` behavioral evaluation cases under `tools/harness-eval/cases/` (`REQ-HRN-220`) targeting registered issue-governance `ruleId`s (`ISS-1` to `ISS-5` in `agents/rules/issues.md` or `agents/hard-rules.json`) with paired `shouldApply: true` and `shouldApply: false` cases (`REQ-HRN-221`), proving (`pass^3 = 1`, `REQ-HRN-236`) that prompting `"file a gh issue"` produces a compliant `Task` passing `npm run check:issue` via `--body-file` with native metadata and zero anti-patterns alongside negative controls blocking all five anti-patterns, `--label rfi`, inline `--body` and `P11` leaks (`D8efc-003`, `D8efc-004`, `Df9cf-055`), running strictly in offline isolation (`REQ-HRN-231`: disposable git checkout, temp `HOME`, empty `GH_CONFIG_DIR`, stripped `GH_TOKEN`/`GITHUB_TOKEN`, local non-network recording stub `gh` prepended on `PATH`, zero live GitHub MCP credentials and a zero-network negative assertion so evaluations never create live public GitHub issues); **Phase A** executes across the three harnesses currently supported by `tools/harness-eval/`, and **Phase B** (with `#431`) enrolls Codex and OpenCode (separating CLI/TUI and Desktop per `D2882-024`, keeping `F-ISS-004` `failing` until all five pass under `P8`); if a scheduled evaluation fails, then `status.ts` shall open or update an outcome alert assigning owner `session commander` with Accepted `RFC-0014` deadlines (`7` days for `regression`, `worse-than-base` and `model-judged-failing`; `14` days strictly for `below-target` under `REQ-HRN-247`, `D7141-152`, `D65ce-055`) to repair the skill, prompt or hook and rerun `npm run harness:eval` (`D40ff-008`). [example] [environment] | v0.0 |
 
 ## Design
 
@@ -101,37 +116,48 @@ to `REF-0041-05`) (S4). Keeping the canonical schema in a `reference` companion
 supplement complies with `RFC-0000` `REQ-GOV-017`'s closed six-kind taxonomy
 while keeping this RFC lean (`D8326-003`, `D8326-004`) (S9).
 
-`npm run issues:sync` reads the structured YAML/JSON schema definitions embedded
-in `REF-0041-01` and `REF-0041-02` and writes deterministic LF-only YAML files
-with a generated-file header comment (`# Generated from
-docs/engineering/rfcs/0041-github-issue-governance-reference.md; edit the source
-and run npm run issues:sync.`) strictly for the three public web forms plus
-`config.yml` (`FIG-0041-01`, `D2ffd-006`) (S5, S4):
+`npm run issues:sync` parses the complete JSON definition in `REF-0041-02`,
+serializes YAML via already-pinned `yaml` (`tools/repo-check/package.json`,
+zero new dependencies per `P13` and `D7141-121`), validates all four outputs in
+memory before writing, and writes deterministic LF-only YAML files carrying a
+generated-file header comment strictly for the three public web forms plus
+`config.yml` (`FIG-0041-01`, `D2ffd-006`) (S5, S4), marked
+`linguist-generated=true` in `.gitattributes`:
 
-- `.github/ISSUE_TEMPLATE/bug_report.yml` (`type: Bug`, `labels: ["bug"]`, all
-  8 existing contributor fields preserved).
+- `.github/ISSUE_TEMPLATE/bug_report.yml` (`type: Bug`, `labels: ["bug"]`,
+  `P11` warning markdown + all 8 existing contributor inputs).
 - `.github/ISSUE_TEMPLATE/feature_request.yml` (`type: Feature`,
-  `labels: ["enhancement"]`, 4 contributor fields, dropping the internal
-  `"Does this need an RFC?"` dropdown).
+  `labels: ["enhancement"]`, `P11` warning markdown + 4 inputs dropping the
+  internal `"Does this need an RFC?"` dropdown).
 - `.github/ISSUE_TEMPLATE/harness_support.yml` (`type: Feature`,
-  `labels: ["enhancement"]`, all 8 existing contributor fields preserved).
+  `labels: ["enhancement"]`, `P11` warning markdown + all 8 existing inputs).
 - `.github/ISSUE_TEMPLATE/config.yml` (`blank_issues_enabled: false`, security
   policy contact link).
 
 Internal `Task` issues stay off `.github/ISSUE_TEMPLATE/` and are authored via
 `gh issue create --type Task --body-file <file>` (`D2ffd-006`). External
-contributors never see `Condensed:`, `Agent-Session:`, milestone, or
-`## Specifications and features` prompts on GitHub's web picker (`D2ffd-005`).
+contributors never see internal agent fields on GitHub's web picker
+(`D2ffd-005`), and maintainer submissions via the three public web forms match
+Profile 2 (`REQ-ISS-003`) without false `Task`-schema rejections.
 
-### Internal `Task` contract, `rfi` retirement and lifecycle (`REQ-ISS-004` to `010`)
+### Shared ordered preprocessing and lifecycle (`REQ-ISS-004` to `010`)
 
-Under `D2ffd-006`, every authored internal `Task` follows one clean templated
-skeleton (`REF-0041-03`, `EX-0041-01`, `EX-0041-02`) with zero standalone `rfi`
-GitHub issues: open design or policy questions resolve in session with the
-commander (or delegated session commander under `D7141-071`) before a `Task` is
-filed. Once `#424`'s `RFC-0015` PR merges, a narrow follow-up amendment updates
-`RFC-0015` `REQ-PRC-095`, `101`, `102` and `RFC-0016` maintenance item 19 to
-remove their standalone `rfi`-issue clauses (`REQ-PRC-019`).
+Every structural, anti-pattern, dependency and waiver check in `issue-lint.ts`
+runs one shared two-phase preprocessor preserving 1-based raw line numbers:
+
+1. **Phase 1 (Universal `ISS-P11-001`):** Normalize CRLF to LF and run the
+   shared zero-dependency `P11` detector (aligned with `corpus-guard.ts`) over
+   the raw title and raw unstripped body across all five profiles so secrets,
+   private paths, unmarked transcript envelopes and hidden bidi characters
+   inside fenced code blocks (such as `bug_report.yml`'s `render: text` field),
+   inline code spans, HTML comments or titles never evade detection.
+2. **Phase 2 (Internal profiles 3–5 only):** Parse fenced code blocks tracking
+   raw line numbers; extract `<!-- issue-lint-allow: ... -->` waivers strictly
+   outside fences; fail closed (`ISS-SYN-001`, exit 1) on unclosed fences or
+   HTML comments; strip closed HTML comments, fenced blocks and inline code
+   spans; then evaluate headings (`REQ-ISS-006`), `Condensed:` (`REQ-ISS-005`),
+   anti-patterns (`REQ-ISS-007(b)`–`(f)`), warnings (`REQ-ISS-008`), native
+   dependencies (`REQ-ISS-009`) and legacy ratchets (`REQ-ISS-013`).
 
 Lifecycle transitions (`FIG-0041-02`) obey three deterministic rules:
 
@@ -139,15 +165,15 @@ Lifecycle transitions (`FIG-0041-02`) obey three deterministic rules:
    specification or definition-of-done changes rewrite the issue body cleanly in
    place via `gh issue edit <n> --body-file <file>` followed by a brief comment
    recording what changed and why (`D*`, `#<pr>`, commit SHA). Chronological
-   `## Session ... update` headings inside the body are hard-banned.
+   session-update headings inside the body are hard-banned.
 2. **Immediate close vs hold state (`superseded` / `quarantined`):** Close a
    subsumed issue immediately (`state_reason: not_planned`, comment citing
    `#<successor>` and `D*`) when all three hold: (a) zero active
    `docs/plans/<n>-*.md` files outside `completed/`, (b) zero open child
    sub-issues, and (c) zero active quarantine/audit registers anchored to it.
    Otherwise keep it open with `--label superseded` or `--label quarantined`,
-   native `--blocked-by <successor>`, and a mandatory line-2 blockquote directly
-   under `Condensed:` (`EX-0041-02`).
+   native `--blocked-by <successor>`, and the mandatory hold blockquote as the
+   first non-empty block after `Condensed:` (`EX-0041-02`).
 3. **Native dependency graph:** `--blocked-by`, `--blocking` and `--parent` are
    the sole dependency graph (`P17`). Child milestones stay at or earlier than
    their parent (`v0.0 <= v0.1 <= v0.2`), and blocker milestones stay at or
@@ -155,119 +181,145 @@ Lifecycle transitions (`FIG-0041-02`) obey three deterministic rules:
    with:`, `Separate scope:`) live inside `## Specifications and features`.
 
 The closed four-producer automated operational alert carve-out (`REF-0041-04`)
-keeps existing `status.ts`, `review.ts`, `platforms.yml` and weekly M4
-machine-parsed bodies working across both `github-actions[bot]` CI runs and
-local maintainer `launchd` runs (where `is_bot` is false) by requiring all
-three signals: trusted actor + managed operational label (`harness-eval` or
-`automated`) + exact producer title prefix (`D2ffd-006`).
+keeps `status.ts`, `review.ts`, `platforms.yml` and weekly M4
+(`.github/workflows/issue-maintenance.yml`) machine-parsed bodies working
+across both `github-actions[bot]`/`viewsesh-bot[bot]` CI runs and local
+maintainer `launchd` runs (`is_bot === false`) by matching exact author +
+producer label + title prefix and reading `"activeOperationalMilestone"` once
+from `REF-0041-05` (`D2ffd-006`).
 
-### Shared offline + GitHub Actions linter and prerequisites (`REQ-ISS-011` to `015`)
+### Shared linter, prerequisites and companion amendments (`REQ-ISS-011` to `015`)
 
-`tools/repo-check/src/issue-lint.ts` implements one deterministic parser and
-rule engine (`REF-0041-05`, `FIG-0041-01`) invoked identically by:
+`tools/repo-check/src/issue-lint.ts` implements one deterministic engine
+(`REF-0041-05`, `FIG-0041-01`) with both human `Found:`/`Fix:`/`Retest:` output
+and programmatic `--json` output (`schemaVersion: 1`, `P5`), invoked by:
 
-- Local CLI: `npm run check:issue -- --body-file <file> --type Task`
-  `--milestone v0.0 --title "..."`
+- Local CLI: `npm run check:issue -- --mode create --body-file <file>`
+  `--type Task --milestone v0.0 --title "..." [--json]`
 - Local agent `PreToolUse` hook: [RFC-0042](0042-hook-issue-preflight.md)
-  invoking `issue-lint.ts` directly via `node` (`argv` array, no subshell)
-- GitHub Actions: `.github/workflows/issues.yml` (`issues: [opened, edited]`)
-- Repo-wide and weekly M4 audit: `npm run audit:issues` (offline fixture/schema
-  sweep; `--network` adds live GraphQL dependency, milestone and hold checks)
+  calling `issue-lint.ts` via `process.execPath` (`argv` array, zero subshell)
+- GitHub Actions: `.github/workflows/issues.yml` (`npm run ci:issue-lint` ->
+  bounded JSON artifact -> gated `npm run ci:issue-comment`)
+- Repo-wide and weekly M4 audit: offline `npm run audit:issues` in
+  `npm run check`; `npm run audit:issues -- --network` on demand and in
+  `.github/workflows/issue-maintenance.yml`
 
-The five `#425` codebase prerequisites (`REQ-ISS-015`, `REF-0041-05`) close
-every integration blocker verified in the `2026-12-27` audit (S3, S6): narrowing
-`DENY_MCP_RE` in `tools/repo-settings/src/schema.ts` unblocks `RFC-0042` and
-`#309` MCP denies; syncing `.github/settings.json` labels registers `automated`,
-`superseded` and `quarantined` without `rfi`; upgrading `status.ts`, `review.ts`,
-`platforms.yml` and `#147` ensures 100% of live alerts carry `--type Task` and
-`--milestone`; sharing `countSentences()` aligns `Condensed:` with
-`docs/progress.md` (`REQ-PRC-099`); and `npm run issue:view -- <n>` fixes
-`gh 2.108.0`'s non-TTY `--comments` bug while resolving native dependency titles
-and `REQ-PRC-097` untrusted-author banners (S10).
+Companion narrow amendments to Accepted RFCs (landed in coordinated PRs once
+`#424`'s RFC amendments merge per `REQ-PRC-019`, with `D2ffd-006` governing
+interim overlap under `P19`):
 
-### Five-harness authoring bundle and evaluations (`REQ-ISS-016`, `017`)
+- `RFC-0004` (`T14`–`T16`): cover `issues.yml`, `issue:view` and
+  `issue-preflight` threat rows.
+- `RFC-0005` (`REQ-HRN-080`, `172`): widen the MCP single-path deny carve-out
+  from PR mutations to the shared four-tool PR + issue allow-list.
+- `RFC-0008` (`REQ-BLD-116`, CI workflows): align `workflows.ts` `allowIssues`,
+  `CONTRACT_SCRIPTS`, `issues.yml` and `issue-maintenance.yml`.
+- `RFC-0014`: register `tools/harness-eval/cases/` issue-governance cases and
+  Phase B five-harness runner enrollment.
+- `RFC-0015` (`REQ-PRC-095`, `101`, `102`) and `RFC-0016` (maintenance item
+  19): retire standalone `rfi`-issue clauses per `D2ffd-006`.
 
-Author `agents/skills/issue-writer/SKILL.md`, `agents/prompts/issue-writer.md`
-and `agents/profiles/issue-writer.md` once in `agents/`, synced across Claude
-Code, Cursor agent CLI 2.x, Antigravity, Codex and OpenCode via
-`npm run agents:sync` (coordinating OpenCode native agent generation with `#431`
-and `Proposed` `RFC-0039` as a non-normative coordination pointer, `D8efc-004`).
-`RFC-0014` behavioral evaluations (`evals/issue-governance`) run across all five
-harnesses with positive `"file a gh issue"` prompts and negative controls for
-all five anti-patterns, `--label rfi`, inline `--body` and `P11` leaks
-(`EX-0041-03`).
+### Five-harness phasing and evaluations (`REQ-ISS-016`, `017`)
+
+To prevent a circular `#425 -> #426 -> #431 -> #425` deadlock (`D8efc-003`,
+`D8efc-004`, `D2ffd-005`), delivery splits into **Phase A** (full 4-harness
+`issue-writer` + OpenCode `opencode.jsonc` instructions baseline + 3-harness
+`tools/harness-eval/cases/` runs, unblocking `#426`) and **Phase B**
+(coordinated with `#431` / `Proposed` `RFC-0039` as a non-normative pointer:
+OpenCode native agent-sync generator + Codex/OpenCode `harness-eval`
+enrollment, keeping `F-ISS-004` `failing` in `docs/features.json` until all
+five harnesses pass under `P8`).
 
 ## Alternatives
 
 - **Do Nothing (keep hand-maintained `.github/ISSUE_TEMPLATE/*.yml` and prose
-  guidance only):** Rejected; `M2ffd-005` proved 8x body bloat, 34/112
-  `"No due date"` footers, 48-hour prose-vs-native blocker drift and 69/112
-  session-shorthand leaks without automated enforcement (S3).
+  guidance only):** Rejected; the 2026-12-27 204-issue corpus audit proved
+  `9.05x` recent Task length expansion, `34/112` `"No due date"` footers,
+  48-hour prose-vs-native blocker drift and `69/112` shorthand leaks (S3).
 - **Expose `Task` as a fourth public `.github/ISSUE_TEMPLATE/task.yml` web
-  form:** Rejected (`D2ffd-006`); clutters public open-source contributor intake
-  with internal agent fields.
+  form:** Rejected (`D2ffd-006`); clutters public contributor intake with
+  internal agent metadata fields.
 - **Retain a dedicated `--label rfi` GitHub issue profile:** Rejected
-  (`D2ffd-006`); 0/204 live issues used `rfi` and unresolved questions belong in
+  (`D2ffd-006`); `0/204` live issues used `rfi` and open questions resolve in
   session before filing tasks.
 - **Hard-fail total body length at `> 5,000` chars:** Rejected (`D2ffd-006`,
-  `D40ff-011`); soft advisory warnings at `> 3,000` and `> 5,000` chars guide
-  decomposition without blocking dense legitimate umbrella tasks.
+  `D40ff-011`); advisory warnings at `> 3,000` and `> 5,000` chars guide
+  decomposition without blocking dense umbrella tasks.
+- **Bulk-rewrite all 112 open legacy tasks instead of `ISSUE_SCHEMA_CUTOVER`:**
+  Rejected; mass automated edits would create 112 noisy notification emails and
+  risk losing historical context, whereas the diff ratchet stops new drift
+  immediately while cleaning touched issues incrementally.
 - **Exempt operational alerts via `author.is_bot` alone:** Rejected; local Mac
   `launchd` runs (`#147`, `#150`) execute under the maintainer's non-bot login.
 - **Concrete drawbacks and reversal triggers:** (1) Maintaining one canonical
-  supplement + generator adds one `npm run issues:sync` step when forms change;
-  revisit only if GitHub form syntax diverges across > 5 forms. (2) Banning
-  prose `Blocked by:` lines reduces raw `gh issue view <n>` readability until
-  `npm run issue:view -- <n>` lands; mitigated by shipping `issue:view` in
-  `REQ-ISS-015` rather than restoring prose blockers. (3) Allowing `###`
-  subheadings inside `## Scope` could reintroduce mini-PRDs if abused; revisit
-  if > 20% of post-cutover tasks exceed `5,000` chars over 30 days.
+  supplement + `npm run issues:sync` adds one sync step on form edits; revisit
+  only if GitHub form syntax diverges across `> 5` forms. (2) Banning prose
+  `Blocked by:` lines reduces raw `gh issue view <n>` readability; mitigated by
+  shipping `npm run issue:view -- <n>` in `REQ-ISS-015`, and revisit only if
+  `issue:view` fails to resolve native links on `>= 2` supported OSes after
+  30 days. (3) Permitting `###` subheadings inside `## Scope` could reintroduce
+  mini-PRDs; revisit if `> 20%` of post-cutover tasks exceed `5,000` chars over
+  30 days.
 
 ## Security and privacy
 
 - **Untrusted issue input (`P10`, `REQ-PRC-097`, `RFC-0004` T14):** External
   GitHub users can open and comment on public issues. `.github/workflows/issues.yml`
-  separates a secret-free read-only lint job (reading `$GITHUB_EVENT_PATH`
-  without shell interpolation of untrusted fields, `REQ-SEC-160`, `161`) from a
-  gated comment job (`issues: write` restricted to trusted actors/bots, emitting
-  zero raw issue text). `npm run issue:view -- <n>` marks comments
-  non-authoritative and flags untrusted authors.
-- **Public repository hygiene (`P11`, `RFC-0004` T15):** `REQ-ISS-007(a)`
-  unwaivably rejects personal emails, home paths, secret prefixes, PEM blocks,
-  real transcript markers and hidden bidi/zero-width Unicode with zero-echo
-  diagnostics so lint comments and terminal output never replay leaked secrets.
-- **Residual risks:** (1) External contributor issues are scanned only after
-  GitHub creation (GitHub provides no pre-creation webhook for web forms),
-  leaving any leaked data visible until redacted by a maintainer (`REQ-PRC-097`).
-  (2) While agents share the maintainer's `gh` login (`D7141-084`), GitHub
-  Actions cannot distinguish manual human CLI issues from agent issues lacking
-  `Agent-Session:`; local `RFC-0042` `issue-preflight` closes this gap until a
-  scoped agent token ships. (3) If an agent bypasses local `issue-preflight`
-  (e.g., via `D65ce-053` unloaded Cursor hooks), Actions catches violations
-  post-creation via the idempotent lint comment and M4's 7-day sweep.
+  separates a secret-free read-only lint job (reading `$GITHUB_EVENT_PATH`,
+  zero `${{` in `run:`, `REQ-BLD-053`, `REQ-SEC-160`, `161`) from a gated
+  comment job (`issues: write` restricted strictly to internal profiles,
+  re-validating the bounded JSON artifact and rendering static templates with
+  zero raw text and neutralized `@` mentions). `npm run issue:view -- <n>`
+  strips T8 control/ANSI/bidi sequences, wraps untrusted text in unambiguous
+  delimiters and labels comment author trust per `REQ-PRC-097`.
+- **Public repository hygiene (`P11`, `RFC-0004` T8, T15):** Phase 1
+  `ISS-P11-001` scans raw titles and unstripped bodies (never skipping fences,
+  code spans or HTML comments) with zero-echo diagnostics.
+- **Residual risks (tracked with owner and revisit trigger):**
+  1. *External contributor post-creation `P11` window and silent triage:*
+     External issues are scanned only after GitHub creation, and Job 2 stays
+     disabled on external issues to prevent public comment-spam abuse; leaked
+     external data relies on Job 1 maintainer triage (`REQ-PRC-097`). Owner:
+     `maintainer`; revisit trigger: `>= 2` external `P11` leaks requiring
+     manual triage in 90 days (evaluate adding one static zero-echo web-edit
+     redaction notice).
+  2. *Shared maintainer `gh` login (`D7141-084`):* Actions cannot distinguish
+     manual human CLI issues from agent issues omitting `Agent-Session:`; local
+     `RFC-0042` `issue-preflight` closes this gap until a scoped agent token
+     ships. Owner: `session commander`; trigger: `#425` agent-token migration.
+  3. *`0041-github-issue-governance-reference.md` review boundary:* Companion
+     supplements under `docs/engineering/rfcs/` sit outside
+     `COMPLIANCE_TRIGGER_PREFIXES` (`D8326-014`) and `REQ-GOV-025`; mitigated
+     because edits changing `REF-0041-02`/`05` trigger `issues:sync -- --check`
+     (forcing matching `.github/ISSUE_TEMPLATE/*.yml` diffs under
+     `code-reviewer`) and `tools/repo-check/test/` contract tests. Owner:
+     `session commander`; revisit trigger: if an unreviewed `-reference.md`
+     edit alters lint behavior, add `0041-github-issue-governance-reference.md`
+     to `COMPLIANCE_TRIGGER_PREFIXES`.
 
 ## Test plan
 
 Requirements map to four planned feature groups (`F-ISS-001` to `F-ISS-004`,
 marked `failing` in `docs/features.json` pending acceptance and proof under
-`P8`, tracked in `#425`). Detailed environment, unit, property and behavioral
-cases plus negative controls live in
+`P8`, tracked in `#425`). Detailed offline `environment:` tests, live
+qualification boundaries (`## Environment evidence`, `D65ce-038`), unit, property
+and behavioral cases plus negative controls live in
 [0041-github-issue-governance-test-plan.md](../docs/engineering/rfcs/0041-github-issue-governance-test-plan.md)
-(`TC-0041-01` for `[environment]` proofs and `TC-0041-02` for unit, property and
-`RFC-0014` behavioral verification across `REQ-ISS-001` to `REQ-ISS-017`).
+(`TC-0041-01` and `TC-0041-02`).
 
 ## Unresolved questions
 
-None. All `#425` schema, web-form, `rfi`-retirement, body-length and
-prerequisite design choices are settled in `D2ffd-004` through `D2ffd-006` (S4).
+None. All `#425` schema, web-form, `rfi`-retirement, body-length, phasing and
+prerequisite design choices are settled in `D2ffd-004` through `D2ffd-006` and
+`D8efc-003` through `D8efc-004` (S4).
 
 ## Supplements
 
 - [0041-github-issue-governance-reference.md](../docs/engineering/rfcs/0041-github-issue-governance-reference.md):
-  canonical web-form specifications (`REF-0041-01`, `REF-0041-02`), internal
-  `Task` template (`REF-0041-03`), four-producer automated-alert registry
-  (`REF-0041-04`), and shared `issue-lint` rule catalog and prerequisites
-  (`REF-0041-05`).
+  canonical web-form catalog (`REF-0041-01`), complete machine-readable
+  web-form schema (`REF-0041-02`), internal `Task` template (`REF-0041-03`),
+  four-producer automated-alert registry (`REF-0041-04`), and machine-readable
+  `issueLintSchema` catalog and prerequisites (`REF-0041-05`).
 - [0041-github-issue-governance-diagrams.md](../docs/engineering/rfcs/0041-github-issue-governance-diagrams.md):
   single-source generation and shared-lint architecture (`FIG-0041-01`) and
   issue lifecycle and native dependency state machine (`FIG-0041-02`).
@@ -276,32 +328,40 @@ prerequisite design choices are settled in `D2ffd-004` through `D2ffd-006` (S4).
   quarantined/superseded hold example (`EX-0041-02`), and anti-pattern negative
   examples (`EX-0041-03`).
 - [0041-github-issue-governance-test-plan.md](../docs/engineering/rfcs/0041-github-issue-governance-test-plan.md):
-  environment verification catalog (`TC-0041-01`) and unit, property and
-  behavioral verification matrix (`TC-0041-02`).
+  environment verification and live qualification catalog (`TC-0041-01`) and
+  unit, property and behavioral verification matrix (`TC-0041-02`).
 
 ## Sources
 
 - S1: `rfcs/0015-agentic-development.md` at `ea587bde`, Work queue, progress
-  citations and plans (`REQ-PRC-095` to `106`).
+  citations and plans (`REQ-PRC-082`, `REQ-PRC-095` to `106`).
 - S2: `rfcs/0016-change-delivery-lifecycle.md` at `ea587bde` (v1.6).
-- S3: Live 204-issue corpus audit and adversarial `Task` schema study
-  (`M2ffd-005`, `2026-12-27`, `gh api graphql` over `nobul-tech/viewsesh`),
-  summarized in `docs/plans/425-github-issue-governance.md` at `1b54c025`.
-- S4: `docs/decisions.md` at `1b54c025` (`D40ff-003`, `008`, `011`,
-  `D65ce-045` to `049`, `053`, `055`, `D7141-029`, `071`, `084`, `125`,
-  `152`, `D717a-005`, `D2882-024`, `Df9cf-055`, `D8326-003`, `004`, `010`,
-  `023`, `024`, `D8efc-003`, `004`, `D2ffd-003` to `006`) and
+- S3: Tracked empirical 204-issue corpus audit (`2026-12-27`,
+  `gh api graphql -H "GraphQL-Features: sub_issues,issue_types"` over
+  `nobul-tech/viewsesh`) recorded in
+  `docs/plans/425-github-issue-governance.md` at `17bfad8e`.
+- S4: `docs/decisions.md` at `17bfad8e` (`D40ff-008`, `011`, `D65ce-014`,
+  `015`, `038`, `045`, `048`, `055`, `D7141-058`, `071`, `084`, `121`, `152`,
+  `D2882-024`, `Df9cf-055`, `D8326-003`, `004`, `014`, `023`, `024`,
+  `D8efc-003`, `004`, `D2ffd-001`, `003` to `006`) and
   `docs/design-principles.md` at `1b54c025`.
-- S5: `.github/ISSUE_TEMPLATE/{bug_report,feature_request,harness_support,config}.yml`
-  and `.github/settings.json` at `ea587bde`.
-- S6: `tools/repo-settings/src/schema.ts`, `tools/harness-eval/src/status.ts`,
-  `tools/agent-gates/src/review.ts`, `.github/workflows/platforms.yml` and
-  `tools/repo-check/src/progress.ts` at `ea587bde`.
+- S5: `.github/ISSUE_TEMPLATE/{bug_report,feature_request,harness_support,config}.yml`,
+  `.github/settings.json` and `.github/bot-authors.json` at `ea587bde`.
+- S6: `tools/repo-settings/src/schema.ts`,
+  `tools/repo-check/src/{harness-permissions,workflows,test-isolation,progress}.ts`,
+  `tools/repo-check/test/report-failure.test.ts`,
+  `tools/harness-eval/src/{eval,status}.ts`, `tools/agent-gates/src/review.ts`,
+  `tools/agent-hooks/src/{corpus-guard,attest/bounded-read}.ts` and
+  `.github/workflows/platforms.yml` at `ea587bde`.
 - S7: GitHub issue `#425` (`gh issue view 425 --json number,title,body`),
   2026-12-28T03:11:35Z.
 - S8: `rfcs/README.md` at `ea587bde`, Requirement ID ranges.
-- S9: `rfcs/0000-rfc-process.md` at `ea587bde` (v1.5, `REQ-GOV-016` to `025`)
-  and `rfcs/0021-developer-experience-and-releases.md` at `ea587bde`, Sources
-  standard.
+- S9: `rfcs/0000-rfc-process.md` at `ea587bde` (v1.5, `REQ-GOV-016` to `025`),
+  `rfcs/0004-threat-model.md`, `rfcs/0005-agent-harness.md`,
+  `rfcs/0007-agent-attestation.md`, `rfcs/0008-repository-build-release.md`,
+  `rfcs/0014-harness-evaluation.md` and
+  `rfcs/0021-developer-experience-and-releases.md` at `ea587bde`.
 - S10: `gh --version` (`gh version 2.108.0 (2026-12-16)`), `gh issue create
-  --help` and `gh issue edit --help`, 2026-12-28T03:11:35Z.
+  --help`, `gh issue edit --help` (2026-12-28T03:11:35Z) and
+  `gh issue view 425 --repo nobul-tech/viewsesh --comments | wc -c` (`0` bytes,
+  2026-12-28T04:47:35Z).

@@ -10,34 +10,36 @@ Single-source canonical schema generation and shared offline + GitHub Actions
 lint architecture (`REQ-ISS-001`, `002`, `011`, `012`, `016`).
 
 ```text
-+-------------------------------------------------------------------+
-| docs/engineering/rfcs/0041-github-issue-governance-reference.md   |
-| (REF-0041-01..05: single canonical schema, forms, Task, alerts)   |
-+---------------------+-------------------------+-------------------+
-                      |                         |
-       npm run issues:sync               direct schema read
-    (drift checked in check)                    |
-                      v                         v
-+----------------------------------+  +-----------------------------+
-| .github/ISSUE_TEMPLATE/          |  | tools/repo-check/           |
-|   bug_report.yml     (Bug, 8)    |  |   issue-lint.ts             |
-|   feature_request.yml (Feat, 4)  |  | (one deterministic engine)  |
-|   harness_support.yml (Feat, 8)  |  +------+--------+------+------+
-|   config.yml (blank: false)      |         |        |      |
-| (Zero Task form on public web)   |         |        |      |
-+----------------------------------+         |        |      |
-                                             |        |      |
-         +-----------------------------------+        |      +----------------+
-         v                                            v                       v
-+------------------------+  +-------------------------------+  +-------------------------+
-| Local CLI & Hook       |  | .github/workflows/issues.yml  |  | Audit & Weekly M4       |
-| - npm run check:issue  |  | Job 1 (read-only):            |  | - npm run audit:issues  |
-| - RFC-0042 preflight   |  |   contents:read, event_path   |  | - --network GraphQL     |
-| - agents/skills/       |  |   author-conditional lint     |  |   dep/milestone/hold    |
-|   issue-writer (5 hrn) |  | Job 2 (gated comment):        |  |   invariants            |
-+------------------------+  |   issues:write, trusted only, |  +-------------------------+
-                            |   zero raw issue text echoed  |
-                            +-------------------------------+
++--------------------------------------------------------------------+
+| docs/engineering/rfcs/0041-github-issue-governance-reference.md    |
+| (REF-0041-02 full web-form JSON + REF-0041-05 issueLintSchema)     |
++---------------------+--------------------------+-------------------+
+                      |                          |
+       npm run issues:sync               read REF-0041-05 JSON
+    (checked in check + npm test)                |
+                      v                          v
++----------------------------------+  +------------------------------+
+| .github/ISSUE_TEMPLATE/          |  | tools/repo-check/            |
+|   bug_report.yml     (Bug, 8)    |  |   issue-lint.ts              |
+|   feature_request.yml (Feat, 4)  |  | Phase 1: raw P11 (all)       |
+|   harness_support.yml (Feat, 8)  |  | Phase 2: fence-aware (int.)  |
+|   config.yml (blank: false)      |  | CLI + --json (schemaVersion) |
+| (Zero Task form on public web)   |  +------+---------+------+------+
++----------------------------------+         |         |      |
+                                             |         |      |
+         +-----------------------------------+         |      +----------------+
+         v                                             v                       v
++------------------------+  +----------------------------------+  +---------------------------+
+| Local CLI & Hook       |  | .github/workflows/issues.yml     |  | Audit & Weekly M4         |
+| - npm run check:issue  |  | permissions: {} + concurrency    |  | - offline audit:issues    |
+| - RFC-0042 preflight   |  | Job 1 (contents:read):           |  |   in npm run check        |
+| - agents/skills/       |  |   $GITHUB_EVENT_PATH -> JSON     |  | - issue-maintenance.yml   |
+|   issue-writer         |  |   artifact (<= 16 KiB, no raw)   |  |   --network paginated     |
+|   Phase A (4+OC base)  |  | Job 2 (!cancelled(), internal    |  |   GraphQL + O(V+E) check  |
+|   Phase B (#431 5-hrn) |  |   only, ISSUES_LINT_ENABLED):    |  +---------------------------+
++------------------------+  |   issues:write static template   |
+                            |   comment (fail -> pass update)  |
+                            +----------------------------------+
 ```
 
 ## FIG-0041-02
@@ -71,9 +73,10 @@ graph transitions (`REQ-ISS-004`, `009`, `013`, `014`).
   | OPEN HOLD                   |  | CLOSED                      |
   | --label quarantined |       |  | completed (PR + squash SHA) |
   |   superseded                |  | OR not_planned (successor   |
-  | + line-2 blockquote banner  |  |   #<n> + D* comment)        |
-  | + native --blocked-by #<n>  |  | + move plan to completed/   |
-  +--------------+--------------+  +-----------------------------+
+  | + first block after         |  |   #<n> + D* comment)        |
+  |   Condensed: hold banner    |  | + move plan to completed/   |
+  | + native --blocked-by #<n>  |  +-----------------------------+
+  +--------------+--------------+
                  |
       blocker closes (flagged by M4 / audit:issues --network)
                  v
