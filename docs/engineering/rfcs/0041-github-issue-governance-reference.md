@@ -390,9 +390,9 @@ usage violation, `3` internal error. Every finding emits `Found:`, `Fix:` and
   ],
   "dodForkPatterns": [
     "\\bTBD\\s+whether\\b",
-    "\\bor\\s+record\\s+.*\\s+decision\\b"
+    "\\bor\\s+record\\s+(?:\\S+\\s+){0,12}decision\\b"
   ],
-  "quarantinedArtifactPattern": "\\b357-(?:\\*|[a-z0-9-]+)\\.csv\\b",
+  "quarantinedArtifactPattern": "(?<![A-Za-z0-9_-])357-(?:\\*|[a-z0-9-]{1,64})\\.csv\\b",
   "quarantinedArtifactCaveatPattern": "\\b(?:quarantin\\w*|audit\\w*|retir\\w*|delet\\w*|D8326-023)\\b",
   "jsonFindingKeys": ["ruleId", "severity", "line", "found", "fix", "retest", "issueNumber?"],
   "waivableRules": ["ISS-DUE-001", "ISS-ANTI-004"],
@@ -441,7 +441,7 @@ number in the `#425` activation PR before enabling enforcement.)*
 | `ISS-META-002` | Hard fail (1) | 3, 4, 5 (`edit-title` too) | No | Title non-empty, `<= 100` chars, zero `ISS-P11-001` leaks, zero session shorthand, zero `/\(v\d+\.\d+\)/i` echo; Profiles 3–4 match `^[a-z][a-z0-9-]+:\s+\S`; Profile 5 matches `REF-0041-04` prefix. |
 | `ISS-META-003` | Hard fail (1) | 3, 4, 5 | No | Labels from `.github/settings.json` + closed GitHub defaults; reject `--label rfi` (`D2ffd-006`) and non-producer `--label automated`. |
 | `ISS-P11-001` | Hard fail (1) | All (1–5, incl. legacy title/body & checkbox edits) | Never | Step 1 raw title + unstripped body scan (unconditional, never diff-ratcheted, never skipping fences/code spans/HTML comments): permit `\n`, `\t`, `viewseshsynthetic`, `info@nobul.tech`, `jose@nobul.tech`, `@users.noreply.github.com` and `REQ-HRN-033` RFC 2606 domains/synthetic paths; reject other emails, home paths, enumerated secret-prefix/PEM catalog, unmarked transcript envelopes, NUL/other C0 (incl. bare `\r` after CRLF->LF), C1 and 16 `D65ce-014`/`015` bidi/zero-width + `U+2060` (`REQ-HRN-108`) with zero-echo output. |
-| `ISS-SYN-001` | Hard fail (1) | 3, 4, 5 | No | Step 2 fails closed on unclosed fenced code blocks or (with inline code spans masked) unclosed HTML comments, then strips closed HTML comments outside fences and inline code spans preserving 1-based line numbers. |
+| `ISS-SYN-001` | Hard fail (1) | 3, 4, 5 | No | Step 2 fails closed on unclosed fenced code blocks, then runs `O(N)` CommonMark §6.1/§6.6 single-pass left-to-right scanning failing closed on unclosed HTML comments outside inline code spans and replacing closed comments with `""` (single-line) or `"\n".repeat(newlineCount)` (multi-line). |
 | `ISS-CND-001` | Hard fail (1) | 3, 4 | No | Line 1 starts with `Condensed:` plus a space; trimmed text after prefix has `>= 15` non-placeholder chars (`placeholderDenylist`), `1-3` sentences via shared `countSentences()`, `<= 360` chars. |
 | `ISS-SEC-001` | Hard fail (1) | 3 (Task) | No | Closed ordered H2 allow-list outside fences (`## Problem`, optional/conditional `## Scope` permitting `###`, `## Specifications and features`, `## Definition of done`); reject banned H2s (`taskHeadings.banned` and `bannedHeadingPatterns`) with near-match hints and `###` outside `## Scope`. |
 | `ISS-SEC-002` | Hard fail (1) | 3 (Task, cond.) | No | Require `## Scope` (`- **Out of scope:** >= 10` non-placeholder chars) on `--label rfc`, `--parent` child or parent with sub-issues; require hold blockquote after `Condensed:` (permitting backticks on `D*` and `#<n>`) on `quarantined`/`superseded`; require permanent anchor or `None — <reason >= 10 chars>` in `## Specifications and features`. |

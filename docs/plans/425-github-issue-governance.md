@@ -68,8 +68,8 @@ evidence (`RFC-0021` `REQ-DOC-002`).
 
 ### Live 204-issue corpus audit (`2026-12-27`, `gh api graphql`)
 
-Queried all `nobul-tech/viewsesh` issues on `2026-12-27` (exact UTC time not
-recorded in source audit log; `RFC-0021` `REQ-DOC-002`) via
+Queried all `nobul-tech/viewsesh` issues on `2026-12-27` (UTC time: unknown —
+not recorded in source audit log; `RFC-0021` `REQ-DOC-002`) via
 `gh api graphql -H "GraphQL-Features: sub_issues,issue_types"` over
 `nobul-tech/viewsesh` (`gh version 2.108.0 (2026-12-16)`):
 
@@ -141,7 +141,7 @@ supplements (`5 of 15` authorities passed, excluded as a template per
 ### Specification and independent review (`RFC-0041`, `RFC-0042`)
 
 - Author `rfcs/0041-github-issue-governance.md` (`REQ-ISS-001` to `017`) plus
-  `docs/engineering/rfcs/0041-github-issue-governance-{reference,diagrams,examples,test-plan}.md`.
+  `docs/engineering/rfcs/0041-github-issue-governance-{reference,diagrams,examples,test-plan,history}.md`.
 - Author `rfcs/0042-hook-issue-preflight.md` (`REQ-HOK-600` to `610`) plus
   `docs/engineering/rfcs/0042-hook-issue-preflight-{diagrams,test-plan}.md`.
 - Register both RFCs as `Proposed` in [rfcs/README.md](../../rfcs/README.md)

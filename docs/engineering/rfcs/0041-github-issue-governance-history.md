@@ -4,11 +4,18 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0041)
 
-Archived `Versions:` entries (`v1.0`, newest first) moved verbatim from
-`RFC-0041` (`REQ-GOV-016`, `D8326-004`).
+Archived `Versions:` entries (`v1.0` to `v1.1`, newest first) moved verbatim
+from `RFC-0041` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.1 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves
+  Round 1 `rfc-reviewer` findings: separates Step 1 raw `ISS-P11-001` from
+  Step 2 internal checks, adds the five-profile author-by-type matrix, embeds
+  complete machine-readable schemas in `REF-0041-02` and `REF-0041-05`, pins
+  the `check:issue` CLI/`--json` and legacy-edit contracts, hardens `issues.yml`
+  and `workflows.ts` prerequisites, defines core `#425` and `#431` five-harness
+  sequencing, isolates `tools/harness-eval/cases/` runs and fixes provenance.
 - v1.0 (2026-12-27, mission M2ffd-007-rfc0041-rfc0042-issue-governance) states
   the initial proposal for single-source GitHub issue standardization, web-form
   generation, shared local and Actions linting, native dependency graph rules,
