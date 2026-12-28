@@ -4,11 +4,25 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0040)
 
-Archived `Versions:` entries (`v1.0` to `v1.1`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.2`, newest first) moved verbatim
 from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.2 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) closes all
+  22 remaining Round 2 `rfc-reviewer` findings (`11` retained `R1-*` and `11`
+  new `R2-*`): defines closed `governance-index.json` seven-stage enums and
+  `governance:sync --json` / `rfc --query --json` schemas, fixes `REQ-GOV-084`
+  `Option` regex and case flags, removes self-failing literal `RFI` tokens,
+  places the sentence counter and single `macos-metadata.ts` predicate in leaf
+  `tools/governance/`, resolves `PREFLIGHT_JOBS` (`REQ-DLV-014`) via existing
+  `ci:pr-metadata`, narrows `REQ-GOV-093` profile cutover to stay within
+  `REQ-HRN-254` caps, hardens dual base/head H2 mapping, split-endpoint Git
+  validation, input symlinks, bot revocation (`P19`), `REQ-GOV-091`
+  conditional/non-acceptance checks and `REQ-GOV-081` Rejected-RFC exemptions,
+  wires `audit:refs` into `ci.yml` (`#424`), adds `active-decisions.md`
+  growth triggers and `REQ-HRN-108` decision-cell hygiene, and reconciles
+  `0030` supplements and `RFC-0036` (`P8`).
 - v1.1 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) addresses
   all 48 Round 1 `rfc-reviewer` findings (`R1-OBJ-01` to `23`, `R1-COR-01` to
   `08`, `R1-RISK-01` to `08`, `R1-REC-01` to `09`): removes duplicate rows

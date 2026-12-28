@@ -245,7 +245,7 @@ home (P17):
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
 | This RFC (`RFC-0015`) | Binding rules for PR provenance and metadata (REQ-PRC-001 to 005), risk tiers and PR size, review and compliance gates, failure actions, test oracles, delegation and parallel file ownership, progress logging, handoffs and the GitHub issue queue |
 | [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle, including the [pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle, scheduled maintenance, decision rollout, gate modes and the automated API review |
-| [RFC-0040](0040-governance-lifecycle.md) (Proposed) | Unified five-entity governance lifecycle, strict RFC YAML frontmatter, `tools/governance/` compiled indexes, `check:refs`/`audit:refs` validation and diff-derived pull request transitions (`#424`, `D2ffd-001` to `D2ffd-005`) |
+| [RFC-0040](0040-governance-lifecycle.md) (Proposed) | Unified five-entity governance lifecycle, strict RFC YAML frontmatter, `tools/governance/` compiled indexes, `check:refs`/`audit:refs` validation and diff-derived pull request transitions (`#424`, `D2ffd-001`, `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001`, `P25`) |
 | [agentic-development.md](../docs/engineering/agentic-development.md) | Non-authoritative reference material: suggestions, rationale, candidate tools and backlog ideas (D40ff-006) |
 
 ### Pull request metadata and bot exemptions

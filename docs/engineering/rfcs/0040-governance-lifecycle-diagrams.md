@@ -11,7 +11,7 @@ Single-arrow five-entity canonical graph and compiled derived indexes
 
 ```text
   [Standalone Constitution]
-  docs/design-principles.md (P1..P24; zero (D*) citations in P1..P24 bodies)
+  docs/design-principles.md (P1..P25; zero (D*) citations in P1..P25 bodies)
           (optional prose mention only; no mandatory link check)
 
   [Canonical Inline Sources]                 [Compiled Derived Indexes]
@@ -37,7 +37,7 @@ Single-arrow five-entity canonical graph and compiled derived indexes
 ## FIG-0040-02
 
 Acyclic workspace DAG (`tools/governance/` leaf exports) and diff-derived pull
-request transition boundary (`D2ffd-003`, `D2ffd-004`, `D2ffd-005`).
+request transition boundary (`D1062-001`, `D2ffd-004`, `D2ffd-005`).
 
 ```text
   tools/governance/ (@viewsesh/governance, leaf workspace — zero repo-check imports)

@@ -77,7 +77,7 @@
       ],
       "status": "failing",
       "tests": [],
-      "note": "Proposed RFC-0040 (D2ffd-001 to D2ffd-005, #424) specifies the v0.0 single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Implementation, lossless migration and cross-OS proof begin after RFC-0040 acceptance."
+      "note": "Proposed RFC-0040 (D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424) specifies the v0.0 single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Implementation, lossless migration and cross-OS proof begin after RFC-0040 acceptance."
     },
     {
       "id": "F-GOV-004",

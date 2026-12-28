@@ -286,4 +286,4 @@ Keep field semantics deterministic:
 | "Apply a generic cloud-SaaS checklist (GDPR/CCPA, AI Act, rate limits)." | Evaluate viewsesh's real offline Electron + CLI legal-provenance invariants (`P1`–`P25`) instead of SaaS boilerplate. |
 | "The multiplication `$0.10/1,000 × 1.2M = $120` checks out." | Verify dated source provenance too; undated vendor figures trigger a blocking `COR`. |
 | "Leave minor critiques unstructured so the review stays short." | Assign every `RISK` and `REC` an origin ID so the Disposition Ledger verifies 100% engagement (`UNRESOLVED-FEEDBACK: 0`). |
-| "Pass 0 found issues, so stop immediately to save tokens." | Continue through Passes 1 to 4 whenever core design or `P1`–`P24` flaws are readable; short-circuit solely when architecture cannot be evaluated without guessing. |
+| "Pass 0 found issues, so stop immediately to save tokens." | Continue through Passes 1 to 4 whenever core design or `P1`–`P25` flaws are readable; short-circuit solely when architecture cannot be evaluated without guessing. |

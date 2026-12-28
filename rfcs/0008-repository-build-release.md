@@ -41,7 +41,7 @@ Versions:
   (re-exported by `tools/repo-check/src/macos-metadata.ts` for `#424`
   `REQ-BLD-003` acyclic workspaces, `D2ffd-004`), removes live `357-*.csv`
   design prose references, adds `governance:sync`, `rfc`, `check:refs` and
-  `audit:refs` to Design "Script contract" (`D2ffd-003`, `D2ffd-004`), records
+  `audit:refs` to Design "Script contract" (`D1062-001`, `D2ffd-004`), records
   the pending `P19` `REQ-BLD-055` bot-exemption narrowing cross-reference under
   `### Bot pull requests` (`D2ffd-005`) and updates `EX-0008-02`, `TC-0008-87`
   and `TC-0008-95` (`S22`). Archives `v1.34` in
@@ -1062,10 +1062,10 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 
 | Script | Steps |
 | --- | --- |
-| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (once `#424` governance tooling lands, ahead of `agents:sync -- --check`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (once `#424` reference-integrity migration lands), `check:progress`, `progress:rotate -- --check`, and `check:leaks -- --after` last (REQ-BLD-214, 228, D2ffd-003, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
+| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (once `#424` governance tooling lands, ahead of `agents:sync -- --check`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (once `#424` reference-integrity migration lands), `check:progress`, `progress:rotate -- --check`, and `check:leaks -- --after` last (REQ-BLD-214, 228, D1062-001, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
 | `governance:sync` | Compiles `docs/engineering/rfc-summary.md`, `rfc-index.json`, `governance-index.json` and `active-decisions.md` from canonical inline sources (`tools/governance/`, renamed from `tools/trace/` under `#424`, D2ffd-001, D2ffd-004); `-- --check` verifies byte-identical output without writing (added to `tools/repo-check/src/workflows.ts` `CONTRACT_SCRIPTS` under `#424`) |
 | `rfc` | Reads RFCs and companion supplements losslessly (`tools/governance/src/rfc-reader.ts`, D8326-005, D2ffd-004) |
-| `check:refs`, `audit:refs` | Targeted (`check:refs -- <file...>`, `--staged`, `--diff`) and repo-wide (`audit:refs`) reference-integrity checks in `tools/repo-check/src/doc-refs.ts` (D2ffd-003, `#424`; added to `CONTRACT_SCRIPTS` under `#424`) |
+| `check:refs`, `audit:refs` | Targeted (`check:refs -- <file...>`, `--staged`, `--diff`) and repo-wide (`audit:refs`) reference-integrity checks in `tools/repo-check/src/doc-refs.ts` (D1062-001, `#424`; added to `CONTRACT_SCRIPTS` under `#424`) |
 | `inventory` | Generates `docs/engineering/repo-inventory.json` from `tools/repo-check/naming.json` and Git tracked paths (`tools/repo-check/src/inventory.ts`); `-- --check` verifies schema, classification, joins, ownership, migration constraints and byte-identical output without editing files; `-- --audit [--out <path>]` emits the separate Git `revision`/`objectId`/`lastEdit` audit envelope (REQ-BLD-220 to 229) |
 | `dev` (v0.1) | Watch the three Vite builds, then launch Electron in the `dev` flavour through `app://` (RFC-0021 REQ-DEV-001 to 006, D65ce-056, D65ce-057) |
 | `check:full` | `check`, then `test` and `test:e2e` |

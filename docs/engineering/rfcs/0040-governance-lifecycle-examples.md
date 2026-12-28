@@ -18,14 +18,14 @@ Valid `Proposed` RFC header (omits `title:`, `decisions:`, `not_for:`,
 rfc: "0040"
 status: Proposed
 created: "2026-12-27"
-version: "1.4"
+version: "1.5"
 target:
   - v0.0
   - v0.1
 description: "Unifies five governance entities via inline links, strict RFC frontmatter, compiled indexes and diff-derived PR checks."
 authors:
   - "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer"
-  - "v1.3–v1.4 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
+  - "v1.3–v1.5 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
 requires:
   - "0000"
   - "0005"
@@ -99,7 +99,7 @@ or machine index `docs/engineering/rfc-index.json`.
 | --- | --- | --- | --- | --- |
 | [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.6 | GOV-001..003, 005..028 | **RFC-lite process** — Propose, accept, amend, review and trace testable requirements. |
 | [0001](../../rfcs/0001-architecture.md) | Accepted | v1.22 | CLI-001, 003..028, EXP-001..009, 011..025, SEC-001..049, 400..401, STO-001..009, 050..057, UI-001..010, 013..121 | **Architecture** — Electron desktop viewer and CLI over one offline TypeScript core. |
-| [0040](../../rfcs/0040-governance-lifecycle.md) | Proposed | v1.4 | GOV-050..053, 055, 060..065, 070..076, 080..086, 090..093, 100 | **Unified governance lifecycle** — Single-arrow five-entity graph, strict RFC frontmatter, compiled indexes and ref checks. |
+| [0040](../../rfcs/0040-governance-lifecycle.md) | Proposed | v1.5 | GOV-050..053, 055, 060..065, 070..076, 080..086, 090..093, 100 | **Unified governance lifecycle** — Single-arrow five-entity graph, strict RFC frontmatter, compiled indexes and ref checks. |
 ```
 
 `docs/engineering/rfc-index.json` entry excerpt (`schemaVersion: 1`,
@@ -113,15 +113,15 @@ byte-order-sorted keys, illustrative `chars` value):
       "accepted_date": null,
       "authors": [
         "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer",
-        "v1.3–v1.4 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
+        "v1.3–v1.5 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
       ],
-      "chars": 87098,
+      "chars": 91203,
       "created": "2026-12-27",
       "decisions": [
+        "D1062-001",
         "D2882-019",
         "D2ffd-001",
         "D2ffd-002",
-        "D2ffd-003",
         "D2ffd-004",
         "D2ffd-005",
         "D40ff-008",
@@ -161,7 +161,7 @@ byte-order-sorted keys, illustrative `chars` value):
       ],
       "target": ["v0.0", "v0.1"],
       "title": "Unified governance lifecycle",
-      "version": "1.4"
+      "version": "1.5"
     }
   ],
   "schemaVersion": 1
@@ -188,7 +188,7 @@ byte-order-sorted keys, seven independent `D2882-019` evidence stages):
   },
   "features": {
     "F-GOV-003": {
-      "decisions": ["D2882-019", "D2ffd-001", "D2ffd-002", "D2ffd-003", "D2ffd-004", "D2ffd-005", "D40ff-008", "D65ce-063", "D7141-051", "D8326-013", "D8326-023", "D8326-024", "D8efc-001", "D8efc-003", "D8efc-004"],
+      "decisions": ["D1062-001", "D2882-019", "D2ffd-001", "D2ffd-002", "D2ffd-004", "D2ffd-005", "D40ff-008", "D65ce-063", "D7141-051", "D8326-013", "D8326-023", "D8326-024", "D8efc-001", "D8efc-003", "D8efc-004"],
       "id": "F-GOV-003",
       "requirements": ["REQ-GOV-050", "REQ-GOV-051", "REQ-GOV-052", "REQ-GOV-053", "REQ-GOV-055", "REQ-GOV-060", "REQ-GOV-061", "REQ-GOV-062", "REQ-GOV-063", "REQ-GOV-064", "REQ-GOV-065", "REQ-GOV-070", "REQ-GOV-071", "REQ-GOV-072", "REQ-GOV-073", "REQ-GOV-074", "REQ-GOV-075", "REQ-GOV-076", "REQ-GOV-080", "REQ-GOV-081", "REQ-GOV-082", "REQ-GOV-083", "REQ-GOV-084", "REQ-GOV-085", "REQ-GOV-086", "REQ-GOV-090", "REQ-GOV-091", "REQ-GOV-092", "REQ-GOV-093"],
       "retiredReason": null,
@@ -203,14 +203,14 @@ byte-order-sorted keys, seven independent `D2882-019` evidence stages):
   "requirements": {
     "REQ-GOV-051": {
       "active": true,
-      "decisions": ["D2ffd-001", "D40ff-008", "D8efc-001"],
+      "decisions": ["D1062-001", "D2ffd-001", "D40ff-008", "D8efc-001"],
       "evidence": {
         "acceptance": { "accepted": false, "date": null, "decision": null },
         "execution": { "verifiedBy": "unverified" },
         "implementation": { "featureIds": ["F-GOV-003"], "hasPassingFeature": false },
         "operationalVerification": { "status": "tracked", "trackingIssues": ["#424"] },
         "proof": { "tagsRequired": ["property"], "tagsSatisfied": false },
-        "specification": { "line": 143, "rfc": "0040", "status": "Proposed" },
+        "specification": { "line": 146, "rfc": "0040", "status": "Proposed" },
         "testExistence": { "files": [], "kinds": [] }
       },
       "features": ["F-GOV-003"],
@@ -221,7 +221,7 @@ byte-order-sorted keys, seven independent `D2882-019` evidence stages):
     }
   },
   "rfcs": {
-    "0040": { "active_requirements": 30, "file": "rfcs/0040-governance-lifecycle.md", "rfc": "0040", "status": "Proposed", "superseded_requirements": 0, "version": "1.4" }
+    "0040": { "active_requirements": 30, "file": "rfcs/0040-governance-lifecycle.md", "rfc": "0040", "status": "Proposed", "superseded_requirements": 0, "version": "1.5" }
   },
   "schemaVersion": 1
 }
@@ -235,7 +235,7 @@ Compact `docs/engineering/active-decisions.md` excerpt:
 
 # Active decisions
 
-Active decisions: 411 | Superseded decisions: 11 (full audit log and verbatim
+Active decisions: 411 | Superseded decisions: 12 (full audit log and verbatim
 `Source` records live in [docs/decisions.md](../decisions.md)).
 
 | ID | Date | By | Decision | Rationale |
@@ -246,8 +246,8 @@ Active decisions: 411 | Superseded decisions: 11 (full audit log and verbatim
 `npm run governance:sync -- --check --json` output (`schemaVersion: 1`,
 `REQ-GOV-075`; `outputs[].bytes` reports exact UTF-8 byte lengths via
 `Buffer.byteLength`, using the exact measured UTF-8 byte length for
-`active-decisions.md` at `ea587bde` and illustrative lengths for
-`rfc-summary.md` — matching the 40-RFC 140-char projection including 12
+`active-decisions.md` at `docs/decisions.md` v1.75 and illustrative lengths
+for `rfc-summary.md` — matching the 40-RFC 140-char projection including 12
 em-dashes in `RFC-0024`–`0035` H1 titles — and the JSON indexes):
 
 ```json
@@ -258,7 +258,7 @@ em-dashes in `RFC-0024`–`0035` H1 titles — and the JSON indexes):
   "mode": "check",
   "ok": true,
   "outputs": [
-    { "bytes": 146727, "file": "docs/engineering/active-decisions.md", "status": "unchanged" },
+    { "bytes": 147671, "file": "docs/engineering/active-decisions.md", "status": "unchanged" },
     { "bytes": 198420, "file": "docs/engineering/governance-index.json", "status": "unchanged" },
     { "bytes": 26110, "file": "docs/engineering/rfc-index.json", "status": "unchanged" },
     { "bytes": 11872, "file": "docs/engineering/rfc-summary.md", "status": "unchanged" }
@@ -385,7 +385,7 @@ objects matching `docs/engineering/rfc-index.json`):
       ],
       "chars": 46889,
       "created": "2026-12-08",
-      "decisions": ["D2ffd-001", "D2ffd-003", "D40ff-008", "D65ce-064", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D8326-004", "D8326-010", "D8326-014", "D8326-016"],
+      "decisions": ["D1062-001", "D2ffd-001", "D40ff-008", "D65ce-064", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D8326-004", "D8326-010", "D8326-014", "D8326-016"],
       "description": "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof.",
       "file": "rfcs/0000-rfc-process.md",
       "in_links": ["0005", "0008", "0010", "0012", "0013", "0015", "0016", "0017", "0018", "0019", "0020", "0021", "0022", "0023", "0026", "0027", "0028", "0029", "0032", "0034", "0035", "0038", "0040"],

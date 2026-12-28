@@ -89,8 +89,8 @@ specifications (D2ffd-004, #424, #425).
 
 | Range | RFC |
 | ----- | --- |
-| `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements, `rfc-reviewer` and lifecycle rules, `001`–`028` defined, #195, #357, #424, D8326-004, D8326-010, D8326-014, D8326-016, D2ffd-001, D2ffd-003, v0.0) |
-| `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `0040-governance-lifecycle.md`, `050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`–`086`, `090`–`093`, `100` defined, Proposed under D2ffd-001 to D2ffd-005, #424, v0.0 and v0.1) |
+| `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements, `rfc-reviewer` and lifecycle rules, `001`–`028` defined, #195, #357, #424, D8326-004, D8326-010, D8326-014, D8326-016, D2ffd-001, D1062-001, v0.0) |
+| `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `0040-governance-lifecycle.md`, `050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`–`086`, `090`–`093`, `100` defined, Proposed under D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424, v0.0 and v0.1) |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
 | `REQ-SEC-100` to `149` | 0003 |

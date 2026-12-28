@@ -352,7 +352,7 @@ D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Accepted (2026-12-12, D717a-011); v1.12; 75152c; Q:2; REQ-PRC-001 to 027, 080 to
+Accepted (2026-12-12, D717a-011); v1.12; 75196c; Q:2; REQ-PRC-001 to 027, 080 to
 083, 095 to 106, 120 to 133; Out:0000,0004,0005,0007,0008,0014,0016,0040;
 In:0000,0005,0008,0016,0017,0021,0023,0034,0038,0040
 
@@ -716,7 +716,7 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 ## RFC-0040: Unified governance lifecycle
 
-Proposed; v1.4; 87098c; Q:none; REQ-GOV-050 to 053, 055, 060 to 065, 070 to 076,
+Proposed; v1.5; 91203c; Q:none; REQ-GOV-050 to 053, 055, 060 to 065, 070 to 076,
 080 to 086, 090 to 093, 100; Out:0000,0005,0008,0015,0016,0032,0036;
 In:0000,0005,0008,0015,0016,0036
 
