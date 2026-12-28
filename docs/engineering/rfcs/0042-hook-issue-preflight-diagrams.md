@@ -6,91 +6,95 @@
 
 ## FIG-0042-01
 
-Command interception, flag routing, `--body-file` safety, direct `node`
-invocation, five-step pre-emission validation and compliance logging flow
-(`REQ-HOK-600` to `604`, `608`, `609`).
+Command interception, repo-scope precedence, flag routing, `readFileBounded`
+safety, bounded denial formatting, five-step pre-emission validation and daily
+compliance logging flow (`REQ-HOK-600` to `604`, `608`, `609`).
 
 ```text
-  PreToolUse / beforeShellExecution / OpenCode plugin payload
+  PreToolUse / beforeShellExecution / OpenCode plugin payload (<= 1 MiB stdin)
                               |
-                normalize harness input (REQ-HOK-605)
-                empty stdin -> allow | bad JSON -> warn-allow
+          normalize harness input (REQ-HOK-605; codex.ts isolated)
+          empty stdin -> allow | bad/oversized JSON -> warn-allow
                               |
-              quote-aware non-executing tokenizer (REQ-HOK-600)
-              (gh / gh.exe / env prefix / && || ; | \n / cd root)
+       quote-aware non-executing tokenizer (<= 64 KiB cmd, REQ-HOK-600)
+       (unwrap env/command/exec/VAR=VAL; track cd/Set-Location; deny
+        non-cd compound chains, redirections and subshells)
                               |
-        +---------------------+---------------------+
-        |                                           |
-  non-gh-issue OR                             gh issue create|new|edit
-  foreign -R / non-viewsesh                   targeting nobul-tech/viewsesh
-        |                                           |
-        v                                 +---------+---------+-------------+
-   [ALLOW (0)]                            |                   |             |
-   (log foreign if -R)            create / new          edit (body-file)   edit (title-only
-                                          |             or edit (forbidden) or metadata-only)
-                                          v                   |             |
-                              check flags (REQ-HOK-601)       |     validate title or
-                              reject --body/-b/-F -/--web     |     reject --add-label rfi,
-                              --editor/--template/--recover   |     --remove-milestone/type,
-                              --label rfi / missing flags     |     self-blocking
-                                          |                   |             |
-                                          +---------+---------+             |
-                                                    v                       |
-                                      lstat --body-file (REQ-HOK-603)       |
-                                      (regular, non-symlink, <= 256 KiB)    |
-                                                    |                       |
-                                                    v                       |
-                                  direct node argv -> issue-lint.ts         |
-                                  (GIT_*, GH_TOKEN, GITHUB_TOKEN stripped;  |
-                                   10 s internal child timeout < native)    |
-                                                    |                       |
-                         +--------------------------+-----------+-----------+
-                         |                          |           |
-                      exit 0                    exit 1|2     exit 3 / crash /
-                     (pass)                   (findings/CLI) 10 s timeout
-                         |                          |           |
-                         v                          v           v
-                    [ALLOW]                     [DENY]     [WARN-ALLOW ->
-                                                           issues.yml backstop]
-                         |                          |           |
-                         +--------------------------+-----------+
-                                                    v
-                              5-step inline pre-emission validator (REQ-HOK-608)
-                              (UTF-8/bidi, schema JSON, <= 8 KiB, P11, refs)
-                              fail live -> withhold + static fail-open warning
-                                                    |
-                                                    v
-                              append JSONL to <git-common-dir>/viewsesh-hooks/
-                              issue-preflight.jsonl (30-day prune, REQ-HOK-609)
+        +---------------------+---------------------+-----------------+
+        |                                           |                 |
+  non-mutating / --help OR                    ambiguous / $VAR   gh issue create|new|edit
+  verified foreign (-R / GH_REPO / cwd)       repo target        targeting viewsesh
+        |                                           |                 |
+        v                                           v         +-------+--------+-----------+
+   [ALLOW (0)]                                 [DENY]         |                |           |
+   (ZERO log write per                         (ambiguous) create / new   edit (body)  edit (title
+    D65ce-071 / D8326-015)                                    |           or forbidden  or meta)
+                                                              v                |           |
+                                                    check flags (601)          |   positional
+                                                    accept Task|Bug|Feature    |   {<n>|<url>};
+                                                    deny --body/-b/-F -/       |   deny rfi,
+                                                    --attach/--web/--editor/   |   remove-*,
+                                                    --template/--recover/rfi   |   self-edges
+                                                              |                |           |
+                                                              +-------+--------+           |
+                                                                      v                    |
+                                            matchCredentialPath + Win device check         |
+                                            + readFileBounded (<= 262,144 B, fatal UTF-8)  |
+                                                                      |                    |
+                                                                      v                    |
+                                            process.execPath -> issue-lint.ts --json       |
+                                            (stdin buffer, GIT_*/tokens stripped, 10 s)    |
+                                                                      |                    |
+                                            +-------------------------+-----------+--------+
+                                            |                         |           |
+                                         exit 0                    exit 1|2    exit 3 / crash /
+                                         (pass)               bounded summary  10 s timeout
+                                            |                 (<= 7,168 B)        |
+                                            v                         v           v
+                                         [ALLOW]                   [DENY]    [WARN-ALLOW ->
+                                                                             issues.yml]
+                                            |                         |           |
+                                            +-------------------------+-----------+
+                                                                      v
+                                  5-step inline pre-emission validator (REQ-HOK-608)
+                                  (UTF-8/C0-C1-bidi, schema JSON, <= 8,192 B combined, P11, refs)
+                                  fail live -> withhold + static fail-open Warn-allow
+                                                                      |
+                                                                      v
+                                  append JSONL (0700/0600, O_NOFOLLOW) to
+                                  <git-common-dir>/viewsesh/issue-preflight/
+                                  issue-preflight-YYYY-MM-DD.jsonl (30d unlink, REQ-HOK-609)
 ```
 
 ## FIG-0042-02
 
-Five-harness shared core, thin adapters, OpenCode plugin coordination and
-GitHub MCP single-path deny architecture (`REQ-HOK-605`, `606`, `607`).
+Five-harness shared core, Phase A / Phase B adapters, `agents:sync` vs
+`harness-hooks.ts` validation and GitHub MCP single-path deny architecture
+(`REQ-HOK-605`, `606`, `607`).
 
 ```text
-+-------------------------------------------------------------------------+
-| Five v0.0 harness surfaces (CLI/TUI & Desktop qualified separately)     |
-+---------------+---------------+---------------+---------------+---------+
-| Claude Code   | Cursor 2.x    | Antigravity   | Codex         | OpenCode|
-| Bash|PS       | run_terminal  | run_command   | PreToolUse    | V2 TS   |
-| + settings    | + beforeShell | + call_mcp_*  | Bash + mcp__* | plugin  |
-|   MCP deny    | + MCP deny    | (empty "" ok, | (codex.ts)    | + jsonc |
-|               | (D65ce-053    |  REQ-HRN-287  |               | (#431)  |
-|               |  SHA-256 gap) |  JSON deny)   |               |         |
-+-------+-------+-------+-------+-------+-------+-------+-------+----+----+
-        |               |               |               |            |
-        +---------------+-------+-------+---------------+------------+
++----------------------------------------------------------------------------+
+| Five v0.0 harness surfaces (CLI/TUI & Desktop qualified separately)        |
++---------------+---------------+---------------+---------------+------------+
+| Claude Code   | Cursor 2.x    | Antigravity   | Codex         | OpenCode   |
+| Bash|PS       | run_terminal  | run_command   | codex.ts      | Phase A:   |
+| (harness-     | + beforeShell | + call_mcp_*  | (agents:sync; | opencode   |
+|  hooks.ts)    | + cli.json    | (agents:sync; |  cred first,  | jsonc deny |
+| + settings    |   Mcp deny    |  empty "" ok, |  isolated     | Phase B:   |
+|   MCP deny    | (D65ce-053    |  REQ-HRN-287  |  try/catch)   | TS plugin  |
+|               |  SHA-256 gap) |  JSON deny)   |               | (#431)     |
++-------+-------+-------+-------+-------+-------+-------+-------+-----+------+
+        |               |               |               |             |
+        +---------------+-------+-------+---------------+-------------+
                                 |
           +---------------------+---------------------+
           |                                           |
           v                                           v
-+-----------------------------------+   +---------------------------------+
-| Shared pure TypeScript core       |   | Single-path MCP deny rules      |
-| tools/agent-hooks/src/            |   | Deny: create_issue, update_issue|
-|   issue-preflight/                |   | Allow: get/list/search_issues   |
-|   evaluateIssuePreflight()        |   | Prereq: narrow DENY_MCP_RE in   |
-| -> direct node issue-lint.ts      |   | tools/repo-settings/schema.ts   |
-+-----------------------------------+   +---------------------------------+
++-----------------------------------+   +-----------------------------------+
+| Shared pure TypeScript core       |   | Single-path MCP deny rules        |
+| tools/agent-hooks/src/            |   | Deny: create_issue, update_issue  |
+|   issue-preflight/                |   | Allow: get/list/search_issues     |
+|   evaluateIssuePreflight()        |   | Prereq: narrow BOTH schema.ts AND |
+| -> process.execPath issue-lint.ts |   | harness-permissions.ts (4-tool)   |
++-----------------------------------+   +-----------------------------------+
 ```

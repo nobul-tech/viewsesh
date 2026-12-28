@@ -718,22 +718,18 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 ## RFC-0041: GitHub issue governance
 
-Proposed; v1.0; 33741c; Q:none; REQ-ISS-001 to 017; Out:0015,0016,0042; In:0042
+Proposed; v1.1; 48091c; Q:none; REQ-ISS-001 to 017; Out:0015,0016,0042; In:0042
 
-Standardize `nobul-tech/viewsesh` GitHub issues across all five v0.0 harnesses
-via one author-conditional canonical schema
-(`0041-github-issue-governance-reference.md`) generating only the three public
-web forms plus `config.yml`, keeping templated `Task` issues CLI-only, retiring
-standalone `rfi` GitHub issues, running one shared offline and Actions linter,
-and shipping five-harness `issue-writer` artifacts and behavioral evaluations
-(`#425`).
+Standardize `nobul-tech/viewsesh` GitHub issues via one author-conditional
+canonical schema generating the three public web forms plus `config.yml`,
+CLI-only templated `Task` issues, one shared offline and Actions linter and
+five-harness `issue-writer` artifacts (`#425`).
 
 ## RFC-0042: Hook — issue-preflight
 
-Proposed; v1.0; 29302c; Q:none; REQ-HOK-600 to 610; Out:0041; In:0041
+Proposed; v1.1; 39162c; Q:none; REQ-HOK-600 to 610; Out:0041; In:0041
 
 Intercept `gh issue create`, `gh issue new` and `gh issue edit` across all five
 v0.0 harnesses via one pure TypeScript core invoking `RFC-0041`'s offline
-`issue-lint` directly through `node`, paired with GitHub MCP `create_issue` and
-`update_issue` denies so `gh` stays the single gated issue-mutation channel
-(`#425`).
+`issue-lint`, paired with GitHub MCP `create_issue` and `update_issue` denies so
+`gh` stays the single gated issue-mutation channel (`#425`).

@@ -9,6 +9,16 @@
 
 Versions:
 
+- v1.1 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves all
+  Round 1 `rfc-reviewer` findings: replaces `--issue` with positional
+  `gh issue edit` targets plus `--help` and comma/URL/boolean handling, denies
+  compound pre-write chains and `--attach`, mandates `readFileBounded` +
+  `matchCredentialPath` + Windows reserved-device guards, adds repo-scope
+  precedence and stdin/bounded-denial caps, moves logs to
+  `<git-common-dir>/viewsesh/issue-preflight/` omitting foreign targets per
+  `D65ce-071`/`D8326-015`, isolates `codex.ts` and unambiguous five-harness
+  wire formats, aligns Phase A/B `#425 -> #426 -> #431` phasing and offline
+  stub-`gh` evaluations, removes undefined observe mode and cleans provenance.
 - v1.0 (2026-12-27, mission M2ffd-007-rfc0041-rfc0042-issue-governance) states
   the initial proposal for the single-purpose `issue-preflight` `PreToolUse`
   hook, five-harness shared core and native I/O adapters, GitHub MCP
@@ -19,31 +29,40 @@ Versions:
 
 Intercept `gh issue create`, `gh issue new` and `gh issue edit` across all five
 v0.0 harnesses via one pure TypeScript core invoking `RFC-0041`'s offline
-`issue-lint` directly through `node`, paired with GitHub MCP `create_issue` and
-`update_issue` denies so `gh` stays the single gated issue-mutation channel
-(`#425`).
+`issue-lint`, paired with GitHub MCP `create_issue` and `update_issue` denies
+so `gh` stays the single gated issue-mutation channel (`#425`).
 
 ## Motivation
 
-GitHub Actions `.github/workflows/issues.yml` ([RFC-0041](0041-github-issue-governance.md))
-runs only after an issue is already published on GitHub. Without a local
-`PreToolUse` gate, coding agents publish malformed bodies, inline `--body`
-text, forbidden `--label rfi` filings, session-relative shorthand (`D8326-024`)
-or `P11` leaks before CI comments appear, and agents could bypass shell
-validation altogether through GitHub MCP `create_issue` or `update_issue` tools
-(`D8efc-003`, `D2ffd-006`) (S1, S2).
+GitHub Actions `.github/workflows/issues.yml`
+([RFC-0041](0041-github-issue-governance.md)) runs only after an issue is
+already published on GitHub. Without a local `PreToolUse` gate, coding agents
+publish malformed bodies, inline `--body` text, forbidden `--label rfi`
+filings, session-relative shorthand (`D8326-024`) or `P11` leaks before CI
+comments appear, and agents could bypass shell validation altogether through
+GitHub MCP `create_issue` or `update_issue` tools (`D8efc-003`, `D2ffd-006`)
+(S1, S2).
+
+Affected actors are AI coding agents across all five v0.0 harnesses (receiving
+immediate pre-publication diagnostics and single-path enforcement), maintainers
+and developers (operating local CLI workflows and rollback safely), and
+external human contributors (unaffected locally; protected from accidental
+agent spam or leaks on the public tracker). Non-goals: duplicating `RFC-0041`
+issue-schema rules inside `tools/agent-hooks/`, intercepting `gh issue comment`
+or read-only `gh issue` commands, or applying viewsesh rules to foreign
+repositories.
 
 Under `P23`, each hook owns one focused specification defining its events,
 matchers, native I/O, exceptions, pre-emission checks, logging and rollback
 inline (`D2432-006`, `D2432-007`, `Df9cf-038`, `Df9cf-056`, `Df9cf-057`) (S1).
-An independent governance compliance audit of Proposed `RFC-0035` (`pr-preflight`,
-`M2ffd-003`, `VERDICT: fail`, excluded as a template per `D8efc-003`) proved
-that copying unaccepted hook proposals introduces binding dependence on
-unaccepted RFCs, missing Windows `PowerShell` matchers, undocumented Antigravity
-allow payloads, omitted `D65ce-053` SHA-256 disclosures and missing OpenCode
-support (S3). This RFC therefore builds `issue-preflight` strictly on Accepted
-RFCs (`RFC-0000`, `0004`, `0005`, `0007`, `0008`, `0013`, `0014`, `0015`,
-`0016`, `0021`), active settled decisions and co-designed
+An independent governance compliance audit of Proposed `RFC-0035`
+(`pr-preflight`, `VERDICT: fail`, `5 of 15` authorities passed, excluded as a
+template per `D8efc-003`) identified 15 blocking defects including unaccepted
+`Proposed` dependencies, missing Windows `PowerShell` matchers, undocumented
+Antigravity allow payloads, omitted `D65ce-053` SHA-256 disclosures and
+four-harness lock-in (S3). This RFC builds `issue-preflight` strictly on
+Accepted RFCs (`RFC-0000`, `0004`, `0005`, `0007`, `0008`, `0013`, `0014`,
+`0015`, `0016`, `0021`), active settled decisions and co-designed
 [RFC-0041](0041-github-issue-governance.md) across all five v0.0 harnesses
 (`D8efc-004`) (S1, S4, S5, S6).
 
@@ -57,203 +76,248 @@ condition with its diagnostic, owner, repair action and retest (`REQ-GOV-020`,
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-HOK-600 | The repository shall implement `evaluateIssuePreflight` as one pure TypeScript core in `tools/agent-hooks/src/issue-preflight/` that parses shell commands via quote-aware non-executing tokenization (covering `gh`, `gh.exe`, path-qualified `gh`, leading environment variable assignments and compound chains split on `&&`, `\|\|`, `;`, `\|` or newlines), resolves the effective repository or linked-worktree root from `cd` targets or payload `cwd`, passes through invocations targeting foreign repositories via `-R`/`--repo` other than `nobul-tech/viewsesh` or non-viewsesh working directories without applying viewsesh issue rules, and validates viewsesh `gh issue create`, `gh issue new` and `gh issue edit` commands by invoking `RFC-0041`'s offline `issue-lint` directly via `node` with an `argv` array (zero subshell) and with all `GIT_*`, `GH_TOKEN` and `GITHUB_TOKEN` environment variables stripped (`P10`, `D7141-058`, `D65ce-043`, `D65ce-071`, `D8326-015`); if shell tokenization encounters unbalanced quotes or an unparseable `gh issue` segment inside `nobul-tech/viewsesh`, then the hook shall deny with a sanitized diagnostic naming the syntax error, owner (`author`), single-command `--body-file` repair and `npm run check:issue` retest (`D40ff-008`). [example] [environment] | v0.0 |
-| REQ-HOK-601 | When intercepting `gh issue create` or `gh issue new` targeting `nobul-tech/viewsesh` (`gh 2.108.0` flag grammar, S8), `evaluateIssuePreflight` shall accept short, long, attached (`--flag=val`, `-tval`, `-Ffile`) and separate flag spellings, forward extracted `--title`/`-t`, `--body-file`/`-F`, `--type`, `--milestone`/`-m`, `--label`/`-l`, `--blocked-by`, `--blocking` and `--parent` values to `RFC-0041` `issue-lint --mode create --require-agent-session`, and deny before execution: missing, blank, missing-value or repeated `--title`/`-t`; inline `--body`/`-b`; stdin `-F -`/`--body-file=-`; `--web`/`-w`, `--editor`/`-e`, `--template`/`-T` or `--recover`; `--attach` without a valid `--body-file`; missing `--body-file`/`-F`; missing `--type` or `--milestone`/`-m`; `--label` containing `rfi` (including comma-separated values); or contradictory `--blocked-by X --blocking X` (`D2ffd-006`); if any flag rule fails, then the hook shall deny naming each offending flag, owner (`author`), exact `--body-file` command repair and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
-| REQ-HOK-602 | When intercepting `gh issue edit` targeting `nobul-tech/viewsesh` (`gh 2.108.0` flag grammar, S8), `evaluateIssuePreflight` shall route strictly by branch: (a) body-file edit (`--body-file <file>` or `-F <file>`, with or without `--title` or metadata) invokes `issue-lint --mode edit --require-agent-session` on the file plus supplied metadata; (b) title-only edit (no body flag) validates `--title`/`-t` rules (`REQ-ISS-004`) without requiring `--body-file`; (c) pure metadata-only edit (zero body or title flags) passes valid flag updates without `--body-file` while denying `--add-label rfi`, `--remove-milestone`, `--remove-type`, CLI self-blocking (`--issue N --add-blocked-by N`) and contradictory `--add-blocked-by X --add-blocking X`; and (d) forbidden body or title forms (`--body`/`-b`, `-F -`, `--attach` without `--body-file`, missing-value, blank or repeated `--title`) deny before execution (`D2ffd-006`); if any edit check fails, then the hook shall deny naming the violated flag or rule, owner (`author`), concrete `gh issue edit --body-file` repair and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
-| REQ-HOK-603 | Before reading any `--body-file` (`-F`) argument, `evaluateIssuePreflight` shall resolve the path against the effective command working directory, inspect it with `lstat` refusing symlinks, FIFOs, sockets, device nodes and directories, and enforce a strict `256 KiB` byte cap before decoding UTF-8 (`P10`, `P11`); if the target is missing, unreadable, a symlink, a non-regular file or exceeds `256 KiB`, then the hook shall deny with a sanitized diagnostic (`REQ-HRN-044`, `REQ-HRN-071`) naming the failure class, owner (`author`), regular-file repair inside session scratch and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
-| REQ-HOK-604 | When `evaluateIssuePreflight` runs `issue-lint`, it shall route exit `0` to allow and exits `1` (lint findings) or `2` (CLI flag/usage violation) to deny naming every violation, owner (`author`), fix and `npm run check:issue` retest, while enforcing a hook-internal child timeout of `10 s` strictly shorter than every native harness hook timeout (`15 s` to `30 s`, S9); if the child process times out at `10 s`, crashes, exits `3` (internal error) or fails to load, then the hook shall emit one sanitized fail-open warning (`REQ-HRN-044`, `REQ-HRN-071`, redacting home paths, emails, tokens and control/bidi chars) naming the error class, the authoritative `.github/workflows/issues.yml` backstop, owner (`hook maintainer`) and `npm run check` retest while allowing execution, and if a harness kills the hook via its native timeout, then the `RFC-0014` evaluation runner (`Df9cf-038`) shall record the timeout failure and direct `hook maintainer` to optimize and retest (`D40ff-008`, `D65ce-021`). [example] [environment] | v0.0 |
-| REQ-HOK-605 | The repository shall wire `evaluateIssuePreflight` across all five v0.0 harnesses via thin native adapters generated and checked by `npm run agents:sync` conforming to the inline native I/O contracts in [Five-harness native I/O](#five-harness-native-io-and-matchers-req-hok-605-606): Claude Code `.claude/settings.json` `PreToolUse` matching `Bash\|PowerShell`; Cursor agent CLI 2.x `PreToolUse` (`run_terminal_command` via `.claude/settings.json`) and `.cursor/hooks.json` `beforeShellExecution` with `cursor_version` duplicate suppression (`REQ-HRN-025`); Antigravity `.agents/hooks.json` `PreToolUse` matching `run_command\|call_mcp_tool\|mcp_.*` emitting empty stdout (`""`, exit `0`) on allow/non-match and exit-0 JSON `{"decision":"deny","reason":"..."}` on deny (`REQ-HRN-287`, leaving fail-closed `REQ-HRN-274` strictly to `corpus-guard` and `credential-guard`); Codex `.codex/hooks.json` `PreToolUse` (`tool_name === "Bash"` or `mcp__*`) returning `{}` on allow and `hookSpecificOutput.permissionDecision: "deny"` on deny; and OpenCode V2 in-process TypeScript plugin/permission wiring coordinated with `#431` (`opencode.jsonc`, qualifying CLI/TUI and Desktop separately per `D2882-024`, `D8efc-004`); if any adapter drifts from `agents/` or encounters malformed non-object stdin JSON, then `agents:sync -- --check` shall fail naming the adapter, owner (`hook maintainer`), `npm run agents:sync` repair and retest, while malformed live stdin fails open with a sanitized warning naming `.github/workflows/issues.yml` (`D2432-006`, `Df9cf-056`, `D40ff-008`). [example] [environment] | v0.0 |
-| REQ-HOK-606 | To keep `gh` and `issue-preflight` as the single gated issue-mutation channel (`D8efc-003`, `D2ffd-006`, `#309`), the repository shall deny GitHub MCP `create_issue` and `update_issue` calls (covering `mcp__github__create_issue`, `mcp__github__update_issue`, `Mcp(github:create_issue)` and `Mcp(github:update_issue)`) across all five v0.0 harnesses while preserving GitHub MCP read operations (`get_issue`, `list_issues`, `search_issues`, `list_issue_comments`) as benign controls: via `.claude/settings.json` `permissions.deny` for Claude Code and Cursor 2.x (enabled by `RFC-0041` `REQ-ISS-015` narrowing `tools/repo-settings/src/schema.ts` `DENY_MCP_RE`), `.agents/hooks.json` `PreToolUse` (`call_mcp_tool\|mcp_.*`) for Antigravity, `.codex/hooks.json` `PreToolUse` (`mcp__*`) for Codex, and `opencode.jsonc` permission/plugin rules for OpenCode (`#431`, `D8efc-004`); if any harness drops a required MCP issue-mutation deny or blocks a read control, then `npm run agents:sync -- --check`, `npm run repo:settings -- --check` or hook unit tests shall exit non-zero naming the harness, tool, owner (`hook maintainer`), repair and `npm run check` retest (`D40ff-008`). [example] [environment] | v0.0 |
-| REQ-HOK-607 | Before enabling `enforce` mode on any harness surface (qualifying CLI/TUI and Desktop/App separately per `D2882-024`), the repository shall record isolated native reach proof capturing OS/arch, harness build version and Git object format (`sha256` vs `sha1`, `Df9cf-001`, `RFC-0016`) alongside both a denied invalid `gh issue` invocation and an allowed benign control (`gh issue view` and GitHub MCP read), verify order-independent concurrent `PreToolUse` execution alongside `credential-guard`, `corpus-guard` and `test-first` on Apple-silicon macOS, Windows 11 and Ubuntu LTS (`P4`, `D7141-058`), and explicitly document `D65ce-053` SHA-256 project-hook loading gaps (Cursor 2.x and Antigravity watcher) with compensating controls (`npm run check:issue` + `.github/workflows/issues.yml`), routing any unverified-surface gap and retest trigger to `RFC-0004` (`T15`, `T16`) and `RFC-0014` (`P8`); if a surface fails reach or concurrent conflict checks, then enforcement stays inactive on that surface, the failure names the surface, Git object format and owner (`session commander`), and re-verification via the surface reach probe is required before activation (`D40ff-008`). [example] [environment] | v0.0 |
-| REQ-HOK-608 | Before emitting any stdout or stderr payload, `issue-preflight` shall run five inline pre-emission checks (`D2432-007`, `Df9cf-057`, `P23`): (1) valid UTF-8 with zero NUL, control or bidi characters (`REQ-HRN-071`); (2) valid JSON matching the active harness output schema when stdout is non-empty; (3) serialized byte length `<= 8,192` bytes containing zero raw issue bodies or unbounded file dumps (`D8326-009`); (4) `REQ-HRN-044` redaction verifying zero home paths, personal emails, secret prefixes or raw shell commands; and (5) valid repo-relative paths and permanent rule IDs (`D8326-024`); if any pre-emission check fails in tests or qualification, then the run shall fail naming the failed step, owner (`hook maintainer`), repair and `npm run check` retest, and if a failure occurs in a live session, then the hook shall withhold the corrupted payload and emit one pre-validated static fail-open warning naming `issue-preflight`, `.github/workflows/issues.yml`, owner (`hook maintainer`) and `npm run check` retest (`D40ff-008`). [property] [environment] | v0.0 |
-| REQ-HOK-609 | For every intercepted `gh issue` or blocked GitHub MCP issue-mutation call, `issue-preflight` shall append one UTF-8 JSON Lines compliance record to `<git-common-dir>/viewsesh-hooks/issue-preflight.jsonl` (overridable via `VIEWSESH_HOOK_LOG_DIR` strictly to a temporary directory in tests so `npm run check:leaks` stays clean, `D65ce-043`, `D2882-007`) containing strictly `schemaVersion`, UTC `timestamp`, `harness`, `surface`, `operation` (`create`\|`edit`\|`mcp`), `decision` (`allow`\|`deny`\|`warn-allow`), `exitCode`, `ruleIds`, `validationOutcome`, `durationMs` and `repoScope` (`viewsesh`\|`foreign`) with zero raw commands, issue bodies, titles, tokens, emails or home paths (`REQ-HRN-044`), pruning records older than 30 days (`RFC-0013`, `P9`); if a log write fails or a test detects a leaked field, then live execution shall fail open with one sanitized stderr warning naming the log failure for `hook maintainer` while unit tests exit 1 directing redaction repair and `npm run check` retest (`D40ff-008`). [example] [environment] | v0.0 |
-| REQ-HOK-610 | Because `.github/workflows/issues.yml` enforces the identical `RFC-0041` linter on GitHub, `issue-preflight` shall ship directly in `enforce` mode on every surface verified under `REQ-HOK-607` (`RFC-0016` "Gates born in enforce", `D65ce-021`) while unverified surfaces remain on CI-backstop/advisory status tracked in `RFC-0004` and `RFC-0014`, verified by five-harness `RFC-0014` behavioral evaluations proving blocked invalid `gh issue` calls, blocked MCP `create_issue`/`update_issue`, allowed valid `--body-file` calls and allowed foreign `-R` pass-through (`Df9cf-055`); if a surface regression or false-positive block hits `main`, then the `session commander` shall roll back by setting `issue-preflight` to `observe` or removing the regressing harness entry in a fix PR (leaving `.github/workflows/issues.yml` active), record root cause and rerun `npm run check` plus the surface reach probe before restoring `enforce` (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-HOK-600 | The repository shall implement `evaluateIssuePreflight(input: IssuePreflightInput): IssuePreflightDecision` as one pure TypeScript core in `tools/agent-hooks/src/issue-preflight/` that caps raw stdin at `1 MiB (1,048,576 bytes)` and extracted command text at `65,536 bytes`, parses shell commands via quote-aware non-executing tokenization (unwrapping `env`, `command`, `exec` and leading `VAR=VAL` assignments; covering `gh`, `gh.exe`, path-qualified `gh` and `cd` / PowerShell `Set-Location` / `sl` / `chdir`), denies compound shell chains combining `gh issue create\|new\|edit` with any non-`cd` command, output redirection (`>`, `>>`, `tee`) or subshell (`$(...)`, backticks) to prevent pre-write TOCTOU (permitting strictly single-command `gh issue ...` or `cd <dir> && gh issue ...`), resolves target repository in deterministic precedence (`-R`/`--repo` in any flag position normalized case-insensitively stripping `https://`/`http://`/`github.com/`/`.git` > inline or inherited `GH_REPO` normalized identically > full GitHub issue URL positional target on `gh issue edit` > effective `cwd` git common-dir + `origin` remote check), passes through verified foreign repositories with exit `0`, zero decision and zero log entry (`D65ce-071`, `D8326-015`), fail-safe denies ambiguous or variable-expanded repo targets (`-R "$REPO"`, `D8326-015`), passes through `gh issue create\|new\|edit --help\|-h` and read-only subcommands, and validates viewsesh mutating commands by invoking `RFC-0041`'s offline `issue-lint.ts` directly via `process.execPath` (`argv` array, zero subshell, stripping all `GIT_*`, `GH_TOKEN` and `GITHUB_TOKEN`, or importing `evaluateIssueLint` in-process on OpenCode's TS plugin, `P10`, `D7141-058`, `D65ce-043`); if tokenization hits unbalanced quotes, an unsupported compound chain or an ambiguous repo target, then the hook shall deny with a sanitized diagnostic naming the syntax/compound/repo defect, owner (`author`), single-command `--body-file` repair and `npm run check:issue` retest (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-HOK-601 | When intercepting `gh issue create` or `gh issue new` targeting `nobul-tech/viewsesh` (`gh 2.108.0` flag grammar, S8), `evaluateIssuePreflight` shall accept short, long, attached (`--flag=val`, `-tval`, `-Ffile`), separate, comma-separated list, full issue URL and `[=true\|false]` boolean flag spellings, forward extracted `--title`/`-t`, `--type`, `--milestone`/`-m`, `--label`/`-l`, `--blocked-by`, `--blocking` and `--parent` values alongside the `REQ-HOK-603` validated body buffer to `RFC-0041` `issue-lint --mode create --require-agent-session --json` (where `issue-lint` accepts `--type` in `{Task, Bug, Feature}` per `REQ-ISS-003`/`004` and exempts verified `REQ-ISS-010` alerts from `--require-agent-session`), and deny before execution: missing, blank, missing-value or repeated `--title`/`-t`, `--body-file`/`-F`, `--type` or `--milestone`/`-m`; inline `--body`/`-b`; stdin `-F -`/`--body-file=-`; `--web`/`-w`, `--editor`/`-e` (when true or bare; `=false` allowed), `--template`/`-T`, `--recover` or `--attach` (closing unscanned file uploads and `#<alt>` injection); missing `--body-file`/`-F`; `--label` containing `rfi` (including comma-separated values); or contradictory `--blocked-by X --blocking X` (`D2ffd-006`); if any flag rule fails, then the hook shall deny naming each offending flag, owner (`author`), exact `--body-file` command repair and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
+| REQ-HOK-602 | When intercepting `gh issue edit {<numbers> \| <urls>}` targeting `nobul-tech/viewsesh` (`gh 2.108.0` positional target grammar, S8; never assuming a `--issue` flag), `evaluateIssuePreflight` shall parse all positional issue numbers and GitHub issue URLs, normalize comma-separated lists and URLs across `--add-blocked-by`, `--add-blocking`, `--parent`, `--add-sub-issue` and `--add-label`, enforce forbidden metadata checks (`--add-label rfi`, `--remove-milestone` or `--remove-type` when true/bare, self-edges where any positional target equals an argument of `--add-blocked-by`, `--add-blocking`, `--parent` or `--add-sub-issue`, and contradictory `--add-blocked-by X --add-blocking X`) consistently across **all** edit branches, and route strictly by branch: (a) body-file edit (`--body-file <file>` or `-F <file>`, rejecting repeated `--body-file`) passes the `REQ-HOK-603` validated body buffer, positional `--issue-number <n>` and supplied metadata to `issue-lint --mode edit --require-agent-session --json`; (b) title-only edit validates `--title`/`-t` via `issue-lint --mode edit-title --json` without requiring `--body-file`; (c) pure metadata-only edit passes valid updates without `--body-file`; and (d) forbidden forms (`--body`/`-b`, `-F -`, `--attach`, missing-value, blank or repeated `--title`) deny before execution (`D2ffd-006`); if any edit check fails, then the hook shall deny naming the violated flag or rule, owner (`author`), concrete `gh issue edit --body-file` repair and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
+| REQ-HOK-603 | Before reading any `--body-file` (`-F`) argument, `evaluateIssuePreflight` shall resolve the path against the effective command working directory, check both the raw path and `realpathSync` of its parent directory with `matchCredentialPath` (failing closed on credential paths per `REQ-SEC-155`, `REQ-SEC-164`), reject Windows reserved device names (`CON`, `NUL`, `PRN`, `AUX`, `COM1`–`9`, `LPT1`–`9`) and `\\.\pipe\` paths before open, read the file once using the descriptor-guarded `readFileBounded` algorithm (`tools/agent-hooks/src/attest/bounded-read.ts`: POSIX `O_RDONLY \| O_NOFOLLOW \| O_NONBLOCK` + `fstatSync(fd).isFile()` + bounded `readSync`; Windows `lstatSync` symlink/junction pre-check + `fstatSync` + bounded `readSync`) enforcing a strict `256 KiB (262,144 bytes)` cap and fatal UTF-8 decoding (`TextDecoder('utf-8', { fatal: true })`), and pass that validated buffer directly via stdin (`--body-file -`) or in-process to `issue-lint` without reopening by path (`P10`, `P11`); if the path is a credential target, missing, unreadable, a symlink/junction, a non-regular file, invalid UTF-8 or exceeds `262,144 bytes`, then the hook shall deny with a sanitized diagnostic (`REQ-HRN-044`, `REQ-HRN-071`) naming the failure class, owner (`author`), regular-file repair (for example in session scratch — advisory location, not a path restriction) and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
+| REQ-HOK-604 | When `evaluateIssuePreflight` runs `issue-lint --json`, it shall route exit `0` to allow and exits `1` (lint findings) or `2` (CLI flag/usage violation) to deny using a bounded denial summary formatted before `REQ-HOK-608` (first `10` findings plus `(+N more; run npm run check:issue -- --body-file <path>)`, guaranteed `<= 7,168 bytes` so valid denials never overflow `REQ-HOK-608`'s `8,192`-byte limit into fail-open allows), naming owner (`author`), fix and `npm run check:issue` retest, while enforcing a hook-internal child timeout of `10 s` strictly shorter than every configured CLI harness timeout (`15 s` to `30 s`, S9); if the child times out at `10 s`, crashes, exits `3` (internal error) or fails to load, then the hook shall emit one sanitized fail-open warning (`REQ-HRN-044`, `REQ-HRN-071`) in the active harness's `Warn-allow output` wire format naming the error class, `.github/workflows/issues.yml`, owner (`hook maintainer`) and `npm run check` retest while allowing execution, and if a harness kills the hook via its native timeout, then the `RFC-0014` evaluation runner (`Df9cf-038`) shall record the timeout failure and direct `hook maintainer` to optimize and retest (`D40ff-008`, `D65ce-021`). [example] [environment] | v0.0 |
+| REQ-HOK-605 | The repository shall wire `evaluateIssuePreflight` across all five v0.0 harnesses conforming to the unambiguous inline native wire formats (`Allow`, `Deny`, `Warn-allow`) in [Five-harness native I/O](#five-harness-native-io-and-matchers-req-hok-605-606), separating `npm run agents:sync` generation (`.agents/hooks.json` using `../tools/agent-hooks/src/...` per `REQ-HRN-286` and `.codex/hooks.json`) from `tools/repo-check/src/harness-hooks.ts` validation (`.claude/settings.json`, `.cursor/hooks.json`, `opencode.jsonc`): **Phase A** (unblocks `#426`) delivers Claude Code `.claude/settings.json` `PreToolUse` `Bash\|PowerShell` (shared with Cursor 2.x `run_terminal_command`), `.cursor/hooks.json` `beforeShellExecution` with `cursor_version` deduplication (`REQ-HRN-025`), Antigravity `.agents/hooks.json` `PreToolUse` `run_command\|call_mcp_tool\|mcp_.*` (empty `""` allow and exit-0 JSON deny per `REQ-HRN-287`, leaving fail-closed `REQ-HRN-274` strictly to `corpus-guard`/`credential-guard`), Codex `tools/agent-hooks/src/codex.ts` (running fail-closed `credentialDeny` first, preserving top-level malformed-stdin fail-closed per `REQ-HRN-012`/`REQ-SEC-164`, wrapping `issue-preflight` inside a nested `try/catch` returning `{"systemMessage":"..."}` on error and reading `event.cwd ?? process.cwd()`), plus OpenCode `opencode.jsonc` permission baseline and pure TS core export; **Phase B** (coordinated with `#431` / `RFC-0039`, `F-HOK-601` stays `failing` per `P8`) wires OpenCode V2's in-process TS plugin (`D2882-024`, `D8efc-004`); if any adapter drifts or live stdin is oversized (`> 1 MiB`) or non-object JSON (outside Codex's fail-closed top-level envelope), then `agents:sync -- --check` or `harness-hooks.ts` fails naming the adapter, owner (`hook maintainer`), repair and `npm run check` retest, while malformed live stdin fails open with a sanitized warning naming `.github/workflows/issues.yml` (`D2432-006`, `Df9cf-056`, `D40ff-008`). [example] [environment] | v0.0 |
+| REQ-HOK-606 | To keep `gh` and `issue-preflight` as the single gated issue-mutation channel (`D8efc-003`, `D2ffd-006`, `#309`), the repository shall deny GitHub MCP `create_issue` and `update_issue` calls across all five v0.0 harnesses while preserving GitHub MCP read operations (`get_issue`, `list_issues`, `search_issues`, `list_issue_comments`) as benign controls: Claude Code `.claude/settings.json` `permissions.deny` (`mcp__github__create_issue`, `mcp__github__update_issue`), Cursor `.cursor/cli.json` (`Mcp(github:create_issue)`, `Mcp(github:update_issue)` per `REQ-HRN-171`, reconciled against `.claude/settings.json` `mcp__github__*` allow precedence in `#275` qualification), enabled by `RFC-0041` `REQ-ISS-015(1)` narrowing both `tools/repo-settings/src/schema.ts` and `tools/repo-check/src/harness-permissions.ts` + coordinated `RFC-0005` (`REQ-HRN-080`/`172`) amendment; Antigravity `.agents/hooks.json` `PreToolUse` matching BOTH lazy `toolCall.name === "call_mcp_tool"` (`toolCall.args.ServerName === "github"` and `toolCall.args.ToolName` in `{"create_issue", "update_issue"}`) AND eager `^mcp__?github__?(create_issue\|update_issue)$`; Codex `codex.ts` `PreToolUse` inspecting `tool_name` (`mcp__github__create_issue`, `mcp__github__update_issue`); and OpenCode `opencode.jsonc` permission deny (Phase A) + plugin guard (Phase B `#431`); if any harness drops a required deny or blocks a read control, then `npm run agents:sync -- --check`, `npm run repo:settings -- --check` or hook unit tests shall exit non-zero naming the harness, tool, owner (`hook maintainer`), repair and `npm run check` retest (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-HOK-607 | Before enabling `enforce` mode on any harness surface (qualifying CLI/TUI and Desktop/App separately per `D2882-024`), the repository shall record isolated native reach proof in PR `## Environment evidence` (`D65ce-038`, mirrored to `docs/engineering/harness-matrix.md` when present) capturing OS/arch, harness build version and Git object format (`sha256` vs `sha1`, `Df9cf-001`, `RFC-0016`) alongside a denied invalid `gh issue` invocation, an allowed benign control (`gh issue view` and GitHub MCP read) and (for Cursor 2.x) empirical `permissions.deny` vs `.claude/settings.json` `"mcp__github__*"` allow-precedence proof (`#275`), verify order-independent concurrent `PreToolUse` execution alongside `credential-guard`, `corpus-guard` and `test-first` on Apple-silicon macOS, Windows 11 and Ubuntu LTS (`P4`, `D7141-058`), and explicitly document `D65ce-053` SHA-256 project-hook loading gaps (Cursor 2.x and Antigravity watcher) with compensating controls (`npm run check:issue` + `.github/workflows/issues.yml`), routing unverified-surface gaps and retest triggers to `RFC-0004` (`T15`, `T16`) and `RFC-0014` (`P8`); if a surface fails reach or concurrent conflict checks, then enforcement stays inactive on that surface, the failure names the surface, Git object format and owner (`session commander`), and re-verification via the surface reach probe is required before activation (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-HOK-608 | Before emitting any stdout or stderr payload, `issue-preflight` shall run five inline pre-emission checks (`D2432-007`, `Df9cf-057`, `P23`): (1) valid UTF-8 permitting `\n` (`U+000A`) and `\t` (`U+0009`) while rejecting NUL (`U+0000`), all other C0 controls (`U+0001`–`U+0008`, `U+000B`–`U+000C`, `U+000E`–`U+001F`, `U+007F`), C1 controls (`U+0080`–`U+009F`) and all 17 `D65ce-014`/`015` bidi/zero-width code points (`U+200B`–`U+200F`, `U+202A`–`U+202E`, `U+2066`–`U+2069`, `U+FEFF`, `U+061C`, `U+2060`, `REQ-HRN-071`); (2) valid JSON matching the active harness output schema when stdout is non-empty; (3) combined serialized byte length `Buffer.byteLength(stdout) + Buffer.byteLength(stderr) <= 8,192` bytes containing zero raw issue bodies or unbounded file dumps (`D8326-009`); (4) shared `P11` redaction aligned with `corpus-guard.ts` (`REQ-HRN-044`) verifying zero home paths, non-allow-listed emails, secret prefixes or raw shell commands; and (5) permanent ID syntax (`ISS-*`/`REQ-*`/`RFC-*`/`D*`, zero `D8326-024` shorthand) and repo-relative or redacted `<scratch>/<basename>` path tokens only; if any check fails in tests or qualification, then the run shall fail naming the failed step, owner (`hook maintainer`), repair and `npm run check` retest, and if a failure occurs in a live session, then the hook shall withhold the corrupted payload and emit one pre-validated static fail-open warning in the harness's `Warn-allow output` wire format naming `issue-preflight`, `.github/workflows/issues.yml`, owner (`hook maintainer`) and `npm run check` retest (`D40ff-008`). [property] [environment] | v0.0 |
+| REQ-HOK-609 | For every intercepted `nobul-tech/viewsesh` or ambiguous-repo `gh issue` or blocked GitHub MCP issue-mutation call (and NEVER for verified foreign repositories per `D65ce-071` and `D8326-015`, keeping foreign `.git` untouched), `issue-preflight` shall append one UTF-8 JSON Lines compliance record to daily-partitioned `<git-common-dir>/viewsesh/issue-preflight/issue-preflight-YYYY-MM-DD.jsonl` (under `leak-check.ts`'s `viewsesh` namespace; overridden in `tools/repo-check/src/test-isolation.ts` via `VIEWSESH_HOOK_LOG_DIR` inside temp `HOME` so `npm run check:leaks` stays clean, `D65ce-043`, `D2882-007`), enforcing `0o700` dir / `0o600` file modes, `O_NOFOLLOW` non-symlink checks and `16 MiB` file / `128 MiB` dir caps (`RFC-0013`), containing strictly closed-enum fields `schemaVersion: 1`, UTC `timestamp`, `harness` (`claude-code\|cursor\|antigravity\|codex\|opencode`), `surface` (`cli\|tui\|app\|desktop`), `operation` (`create\|edit\|mcp`, mapping `new` -> `create`), `decision` (`allow\|deny\|warn-allow`), `exitCode`, `ruleIds`, `validationOutcome` (`pass\|withheld`), `durationMs` and `repoScope` (`viewsesh\|ambiguous`) with zero raw commands, issue bodies, titles, tokens, emails or home paths (`REQ-HRN-044`), pruning daily files older than 30 days by atomic file unlink (`P9`); if a log write fails or a property test detects a leaked field, then live execution fails open with one sanitized stderr warning for `hook maintainer` while tests exit 1 directing repair and `npm run check` retest (`D40ff-008`). [property] [environment] | v0.0 |
+| REQ-HOK-610 | Because `.github/workflows/issues.yml` enforces the identical `RFC-0041` linter on GitHub, `issue-preflight` shall ship directly in `enforce` mode on every surface verified under `REQ-HOK-607` (`RFC-0016` "Gates born in enforce", `D65ce-021`) while unverified surfaces remain on CI-backstop status tracked in `RFC-0004` and `RFC-0014`, verified by offline-isolated `tools/harness-eval/cases/` behavioral evaluations (`REQ-HRN-220`, `221`, `231`: disposable repo, temp `HOME`, empty `GH_CONFIG_DIR`, stripped tokens, local non-network recording stub `gh`, zero-network assertion) proving blocked invalid `gh issue` and MCP mutations, allowed valid `--body-file` calls and allowed foreign `-R` pass-through (Phase A 3 live harnesses; Phase B Codex + OpenCode with `#431`, keeping `F-HOK-602` `failing` until all five pass under `P8`, `Df9cf-055`); if a surface regression or false-positive block hits `main`, then `session commander` shall roll back by removing or disabling the regressing harness entry via `agents/` and `npm run agents:sync` (or `harness-hooks` config) in a fix PR (leaving `.github/workflows/issues.yml` active), record root cause and rerun `npm run check` plus the surface reach probe before restoring `enforce` (`D40ff-008`). [example] [environment] | v0.0 |
 
 ## Design
 
 ### Scope and single-purpose boundary (`REQ-HOK-600`, `P23`)
 
 `issue-preflight` owns shell command interception, `gh issue` flag parsing,
-`--body-file` filesystem safety, five-harness native I/O, GitHub MCP
-single-path denies, five-step pre-emission validation and compliance logging
-(`FIG-0042-01`, `FIG-0042-02`). All issue-body schema, heading, anti-pattern
-and `P11` rules stay exclusively in `RFC-0041`'s
-`tools/repo-check/src/issue-lint.ts` (`P17`). This RFC has zero normative
-dependence on unaccepted `Proposed` RFCs; any reference to `Proposed`
-`RFC-0017`–`0020`, `0023` or `0039` (`#431`) is a non-normative coordination
-pointer only (`P19`, `D2432-001`).
+`--body-file` filesystem and credential safety, five-harness native I/O, GitHub
+MCP single-path denies, five-step pre-emission validation and daily-partitioned
+compliance logging (`FIG-0042-01`, `FIG-0042-02`). All issue-body schema,
+heading, anti-pattern and `P11` rules stay exclusively in `RFC-0041`'s
+`tools/repo-check/src/issue-lint.ts` (`P17`), sharing one zero-dependency
+`P11` detector/redactor helper aligned with `corpus-guard.ts`. This RFC has
+zero normative dependence on unaccepted `Proposed` RFCs; any reference to
+`Proposed` `RFC-0017`–`0020`, `0023` or `0039` (`#431`) is a non-normative
+coordination pointer only (`P19`, `D2432-001`).
+
+Pure core TypeScript interface (`tools/agent-hooks/src/issue-preflight/`):
+
+```ts
+export interface IssuePreflightInput {
+  harness: 'claude-code' | 'cursor' | 'antigravity' | 'codex' | 'opencode';
+  surface: 'cli' | 'tui' | 'app' | 'desktop';
+  toolKind: 'shell' | 'mcp';
+  command?: string;
+  mcpServer?: string;
+  mcpTool?: string;
+  cwd: string;
+  env: Readonly<Record<string, string | undefined>>;
+}
+export interface IssuePreflightDecision {
+  decision: 'allow' | 'deny' | 'warn-allow';
+  operation?: 'create' | 'edit' | 'mcp';
+  repoScope?: 'viewsesh' | 'ambiguous';
+  ruleIds: string[];
+  reason?: string;
+  exitCode: number;
+}
+```
 
 ### Complete `gh issue` command and flag routing (`REQ-HOK-600` to `603`)
 
 Verified directly against live `gh 2.108.0` (`2026-12-28T03:11:35Z`, S8),
-`evaluateIssuePreflight` inspects every command segment in a compound shell
-invocation:
+`evaluateIssuePreflight` unwraps `env`/`command`/`exec` and leading `VAR=VAL`
+prefixes, tracks `cd`/`Set-Location`/`sl`/`chdir`, and routes strictly:
 
 | Invocation class | Examples | Action |
 | --- | --- | --- |
-| Foreign repository | `gh -R nobul-tech/aitools issue create ...`, `gh issue edit 1 --repo org/other` | Explicit pass-through (`repoScope: "foreign"`, exit `0` allow); never apply viewsesh rules to another repo (`D65ce-071`, `D8326-015`). |
-| Non-mutating `gh issue` | `gh issue view 425 --json ...`, `gh issue list`, `gh issue status` | Pass-through (exit `0` allow). |
-| `gh issue create` / `new` | `gh issue create --type Task --milestone v0.0 --title "..." --body-file <f>` | Validate required/forbidden flags (`REQ-HOK-601`), verify `--body-file` via `lstat` + `256 KiB` cap (`REQ-HOK-603`), run `node tools/repo-check/src/issue-lint.ts --mode create --require-agent-session ...` with `GIT_*`/`GH_TOKEN`/`GITHUB_TOKEN` stripped. |
-| `gh issue edit` (body file) | `gh issue edit 425 --body-file <f> [--title "..."]` | Verify `--body-file` (`REQ-HOK-603`), run `issue-lint.ts --mode edit --require-agent-session` on file + supplied flags (`REQ-HOK-602(a)`). |
-| `gh issue edit` (title only) | `gh issue edit 425 --title "governance: tighten ..."` | Run `issue-lint.ts --mode edit-title` on supplied title without requiring `--body-file` (`REQ-HOK-602(b)`). |
-| `gh issue edit` (metadata only) | `gh issue edit 425 --add-blocking 426`, `--milestone v0.0`, `--add-label rfc` | Pass valid updates without `--body-file`; deny `--add-label rfi`, `--remove-milestone`, `--remove-type`, self-blocking (`--issue N --add-blocked-by N`) and contradictory `--add-blocked-by X --add-blocking X` (`REQ-HOK-602(c)`). |
-| Forbidden body / title forms | `--body`/`-b`, `-F -`, `--web`/`-w`, `--editor`/`-e`, `--template`/`-T`, `--recover`, `--attach` without `--body-file`, blank/missing/repeated `--title` | Deny immediately (`exit 2` category) naming each flag and `--body-file` repair (`REQ-HOK-601`, `602(d)`). |
-
-Worktree resolution follows `cd <path>` segments preceding `gh` (falling back
-to payload `cwd` then `findRepoRoot`), resolving `--body-file` relative to that
-working directory (`REQ-HOK-600`, `603`). If `issue-lint` defines an explicit
-override flag in future amendments, `issue-preflight` exposes parity via
-environment or file-level audited waivers (`<!-- issue-lint-allow: ... -->`) so
-agents never hit an unresolvable hook deadlock (`RFC-0041` `REQ-ISS-011`).
+| Foreign repository | `gh -R nobul-tech/aitools issue create ...`, `GH_REPO=org/other gh issue edit 1 ...` | Explicit pass-through (`exit 0`, zero decision, zero log write per `D65ce-071`, `D8326-015`). |
+| Ambiguous / variable repo | `gh -R "$REPO" issue create ...` | Fail-safe deny naming `D8326-015` ambiguous target (`repoScope: "ambiguous"`). |
+| Non-mutating / `--help` | `gh issue view 425 --json ...`, `gh issue create --help`, `gh issue list` | Pass-through (`exit 0` allow). |
+| Unsafe compound chain | `cp ~/.env body.md && gh issue create --body-file body.md`, redirection, `$(...)` | Deny immediately (`REQ-HOK-600`, prevents pre-write TOCTOU); allow only single `gh issue ...` or `cd <dir> && gh issue ...`. |
+| `gh issue create` / `new` | `gh issue create --type Task --milestone v0.0 --title "..." --body-file <f>` | Validate flags (`REQ-HOK-601`, accepting `--type Task\|Bug\|Feature`, denying `--attach`), verify `--body-file` via `matchCredentialPath` + `readFileBounded` (`REQ-HOK-603`), invoke `issue-lint.ts --mode create --require-agent-session --json` piping validated body buffer on stdin (`--body-file -`) via `process.execPath` with `GIT_*`/`GH_TOKEN`/`GITHUB_TOKEN` stripped. |
+| `gh issue edit` (body file) | `gh issue edit 425 --body-file <f> [--title "..."]` | Parse positional `{<numbers> \| <urls>}`, check forbidden metadata (`REQ-HOK-602`), read `--body-file` once (`REQ-HOK-603`), invoke `issue-lint.ts --mode edit --issue-number <n> --require-agent-session --json` piping body buffer on stdin (`REQ-HOK-602(a)`). |
+| `gh issue edit` (title only) | `gh issue edit 425 --title "governance: tighten ..."` | Check forbidden metadata + invoke `issue-lint.ts --mode edit-title --json` without requiring `--body-file` (`REQ-HOK-602(b)`). |
+| `gh issue edit` (metadata only) | `gh issue edit 425 --add-blocking 426`, `--milestone v0.0`, `--add-label rfc` | Pass valid updates without `--body-file`; deny `--add-label rfi`, `--remove-milestone`, `--remove-type`, self-edges (`--add-blocked-by`/`--add-blocking`/`--parent`/`--add-sub-issue` matching any positional target) and contradictory `--add-blocked-by X --add-blocking X` (`REQ-HOK-602(c)`). |
+| Forbidden body / title forms | `--body`/`-b`, `-F -`, `--attach`, `--web`/`-w`, `--editor`/`-e` (bare/`=true`), `--template`/`-T`, `--recover`, repeated `--body-file`/`--type`/`--milestone`/`--title`, blank/missing `--title` | Deny immediately (`exit 2` category) naming each flag and `--body-file` repair (`REQ-HOK-601`, `602(d)`). |
 
 ### Five-harness native I/O and matchers (`REQ-HOK-605`, `606`)
 
-All five v0.0 harnesses call the same `evaluateIssuePreflight` core through
-thin surface adapters (`FIG-0042-02`, S9):
+Ownership split: `npm run agents:sync` generates `.agents/hooks.json` (using
+`../tools/agent-hooks/src/...` per `REQ-HRN-286`) and `.codex/hooks.json`;
+`tools/repo-check/src/harness-hooks.ts` validates `.claude/settings.json`,
+`.cursor/hooks.json` and `opencode.jsonc` (S9).
 
-| Harness | Config & event matcher | Input fields & alias precedence | Allow / non-match output | Deny output | MCP `create_issue`/`update_issue` deny |
-| --- | --- | --- | --- | --- | --- |
-| **Claude Code** | `.claude/settings.json` `PreToolUse` `Bash\|PowerShell` (timeout `15 s`) | `tool_input.command` (primary) -> `command`; `cwd` -> `process.cwd()` | Exit `0`, empty stdout `""` | Exit `2`, sanitized reason on stderr (or `hookSpecificOutput` JSON deny) | `.claude/settings.json` `permissions.deny` (`mcp__github__create_issue`, `mcp__github__update_issue`) |
-| **Cursor agent CLI 2.x** | `.claude/settings.json` `PreToolUse` (`run_terminal_command`) + `.cursor/hooks.json` `beforeShellExecution` (timeout `15 s`) | `tool_input.command` -> top-level `command`; suppress duplicate fire when `cursor_version` present (`REQ-HRN-025`) | Exit `0`, empty stdout `""` | Exit `2`, sanitized reason on stderr (or JSON deny per event) | `.claude/settings.json` `permissions.deny` (`mcp__github__create_issue`, `mcp__github__update_issue`, `Mcp(github:...)`) |
-| **Antigravity** | `.agents/hooks.json` `PreToolUse` `run_command\|call_mcp_tool\|mcp_.*` (timeout `15 s`) | `toolCall.args.CommandLine` -> `toolCall.args.command`; MCP `toolCall.name` + `toolCall.args`; `cwd` | Exit `0`, empty stdout `""` (matching `agyAllow()`, `REQ-HRN-287`) | Exit `0`, stdout `{"decision":"deny","reason":"..."}` (`REQ-HRN-287`) | Same `.agents/hooks.json` `PreToolUse` matcher inspecting `call_mcp_tool\|mcp_.*` |
-| **Codex** | `.codex/hooks.json` `PreToolUse` `*` (`tools/agent-hooks/src/codex.ts`, timeout `30 s`) | `tool_name === "Bash"` -> `tool_input.command`; `tool_name.startsWith("mcp__")` | Exit `0`, stdout `{}` | Exit `0`, stdout `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"..."}}` | Same `codex.ts` `PreToolUse` branch inspecting `tool_name` (`mcp__github__create_issue`, `mcp__github__update_issue`) |
-| **OpenCode V2** | `opencode.jsonc` + in-process TS plugin coordinated with `#431` (timeout `15 s`) | In-process tool hook payload (`tool`, `args.command`, `cwd`) invoking `evaluateIssuePreflight` directly | Return allow (no throw / empty override) | Return/throw sanitized deny decision matching `#431` plugin API | `opencode.jsonc` permission deny + in-process plugin guard (`#431`, CLI/TUI & Desktop qualified separately) |
+| Harness | Config & matcher (timeout) | Input fields & precedence | Allow output | Deny output (unambiguous) | Warn-allow output | MCP `create_issue`/`update_issue` deny |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Claude Code** | `.claude/settings.json` `PreToolUse` `Bash\|PowerShell` (`15 s`, S9) | `tool_input.command` -> `command`; `cwd` -> `process.cwd()` | Exit `0`, stdout `""` | Exit `2`, stdout `""`, sanitized reason on stderr | Exit `0`, stdout `""`, sanitized warning on stderr | `.claude/settings.json` `permissions.deny` (`mcp__github__create_issue`, `mcp__github__update_issue`) |
+| **Cursor agent CLI 2.x** | `.claude/settings.json` `Bash\|PowerShell` (`run_terminal_command`) + `.cursor/hooks.json` `beforeShellExecution` (`15 s`, S9) | `tool_input.command` -> `command`; suppress duplicate fire when `cursor_version` present (`REQ-HRN-025`) | Exit `0`, stdout `""` | `PreToolUse`: exit `2` + stderr; `beforeShellExecution`: exit `0`, stdout `{"permission":"deny","user_message":"...","agent_message":"..."}` | Exit `0`, stdout `""`, sanitized warning on stderr | `.cursor/cli.json` (`Mcp(github:create_issue)`, `Mcp(github:update_issue)` per `REQ-HRN-171`) + `.claude/settings.json` |
+| **Antigravity** | `.agents/hooks.json` `PreToolUse` `run_command\|call_mcp_tool\|mcp_.*` (`15 s`, S9) | `toolCall.args.CommandLine` -> `toolCall.args.command`; lazy `call_mcp_tool` (`args.ServerName`, `args.ToolName`) + eager `mcp_github_*`; `cwd` | Exit `0`, stdout `""` (`agyAllow()`, `REQ-HRN-287`) | Exit `0`, stdout `{"decision":"deny","reason":"..."}\n` (`REQ-HRN-287`) | Exit `0`, stdout `""`, sanitized warning on stderr (`REQ-HRN-287`) | Same `.agents/hooks.json` `PreToolUse` handler matching lazy `call_mcp_tool` + eager `mcp_github_*` |
+| **Codex** | `.codex/hooks.json` `PreToolUse` `*` (`codex.ts`, `30 s`, S9) | `tool_name === "Bash"` -> `tool_input.command`; `tool_name.startsWith("mcp__")`; `event.cwd ?? process.cwd()` | Exit `0`, stdout `{}\n` | Exit `0`, stdout `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"..."}}\n` | Exit `0`, stdout `{"systemMessage":"..."}\n` (nested `try/catch` keeping `credentialDeny` & top-level catch fail-closed) | Same `codex.ts` `PreToolUse` inspecting `tool_name` (`mcp__github__create_issue`, `mcp__github__update_issue`) |
+| **OpenCode V2** | Phase A: `opencode.jsonc` permission deny; Phase B (`#431`): in-process TS plugin (`10 s` internal child timeout; native timeout TBD under `#431`) | Phase B in-process hook mapping `(tool, args.command, cwd)` to `IssuePreflightInput` | Return allow (no throw) | Return/throw sanitized deny matching `#431` plugin API | Return allow + sanitized diagnostic notice | Phase A `opencode.jsonc` `permission` deny (`mcp__github__create_issue`, `mcp__github__update_issue`) + Phase B plugin guard |
 
 Field-alias conflict rule: when both primary and fallback command keys appear
-with distinct non-empty strings, the primary key for that harness wins and a
-sanitized diagnostic is logged to `issue-preflight.jsonl`. Empty stdin (`""`)
-passes through as non-match (exit `0`); non-object or malformed JSON stdin
-fails open with one sanitized warning naming `.github/workflows/issues.yml`
-(`REQ-HOK-605`).
+with distinct non-empty strings, the primary key wins and a sanitized
+diagnostic logs to `issue-preflight-YYYY-MM-DD.jsonl`. Empty stdin (`""`)
+passes through (`exit 0`); oversized (`> 1 MiB`) or malformed JSON stdin fails
+open with one sanitized warning (except Codex's top-level envelope, which stays
+fail-closed for `REQ-HRN-012`/`REQ-SEC-164`).
 
-### SHA-256 gap, pre-emission checks and logging (`REQ-HOK-607` to `609`)
+### SHA-256 gap, pre-emission checks and daily logging (`REQ-HOK-607` to `609`)
 
 `viewsesh` uses SHA-256 Git object format (`Df9cf-001`). Under `D65ce-053`,
 Cursor agent CLI 2.x loads zero project hooks in SHA-256 repositories (`#219`),
 and Antigravity's watcher hits `unknown extension: objectformat` on SHA-256
 checkouts (S1, S3). `REQ-HOK-607` therefore requires recording Git object
-format in every reach qualification record, keeps unverified SHA-256 surfaces
-protected by compensating controls (`npm run check:issue` +
-`.github/workflows/issues.yml`), and routes the unverified-surface risk and
-upstream retest trigger to `RFC-0004` (`T15`, `T16`) and `RFC-0014` (`P8`).
+format in PR `## Environment evidence` (`D65ce-038`), keeps unverified SHA-256
+surfaces protected by compensating controls (`npm run check:issue` +
+`.github/workflows/issues.yml`), and routes missing-reach risks and retest
+triggers to `RFC-0004` (`T15`, `T16`) and `RFC-0014` (`P8`).
 
-Every hook reply passes the five inline pre-emission checks of `REQ-HOK-608`
-before writing stdout/stderr. Unlike stateless claims, `issue-preflight` writes
-structured, privacy-stripped JSONL audit entries strictly to
-`<git-common-dir>/viewsesh-hooks/issue-preflight.jsonl` (`VIEWSESH_HOOK_LOG_DIR`
-in tests, `REQ-HOK-609`), keeping the working tree, real `HOME` and
-`npm run check:leaks` completely clean (`D65ce-043`, `D2882-007`).
+Every hook reply passes `REQ-HOK-608`'s five inline pre-emission checks before
+writing stdout/stderr, with `REQ-HOK-604` bounding denial summaries at
+`<= 7,168 bytes` so valid denials never exceed the `8,192`-byte combined limit.
+Compliance entries append strictly to
+`<git-common-dir>/viewsesh/issue-preflight/issue-preflight-YYYY-MM-DD.jsonl`
+(`VIEWSESH_HOOK_LOG_DIR` isolated in `test-isolation.ts`, `REQ-HOK-609`),
+staying inside `leak-check.ts`'s `viewsesh` allow-list (`D65ce-043`,
+`D2882-007`) with zero writes for verified foreign repositories (`D65ce-071`,
+`D8326-015`).
 
 ## Alternatives
 
 - **Do Nothing (rely solely on GitHub Actions `.github/workflows/issues.yml`):**
-  Rejected (`D8efc-003`); allows `P11` leaks, session shorthand and broken
-  bodies to publish on the public repository before CI runs, forcing manual
-  post-publication cleanup.
+  Rejected (`D8efc-003`); allows `P11` leaks, shorthand and broken bodies to
+  publish on the public repository before CI runs.
 - **Fail closed on internal hook crashes or timeouts:** Rejected (`D65ce-021`,
-  `RFC-0016` `REQ-DLV-021`); a broken hook or transient Node timeout would
-  block emergency issue filing when `.github/workflows/issues.yml` provides the
-  authoritative post-creation backstop.
+  `RFC-0016` `REQ-DLV-021`); a broken hook would block emergency issue filing
+  when `.github/workflows/issues.yml` provides the post-creation backstop.
 - **Embed issue-schema rules directly inside `tools/agent-hooks/`:** Rejected
-  (`P17`, `P23`); duplicates `RFC-0041` `issue-lint.ts` and creates local-vs-CI
-  drift.
+  (`P17`, `P23`); duplicates `RFC-0041` `issue-lint.ts` and creates drift.
+- **Always import `evaluateIssueLint()` in-process vs `process.execPath` child
+  process:** CLI shims spawn `issue-lint.ts` via `process.execPath` so hook
+  memory/exceptions stay isolated behind a hard `10 s` child timeout with zero
+  subshell and identical CLI behavior, while OpenCode's in-process TS plugin
+  may import `evaluateIssueLint()` directly to avoid non-Node PATH drift.
 - **Copy `Proposed` `RFC-0035` (`pr-preflight`) as a template:** Rejected
-  (`D8efc-003`, `M2ffd-003` `VERDICT: fail`); would inherit 15 blocking defects
-  including unaccepted `Proposed` dependencies and four-harness lock-in (S3).
-- **Concrete drawbacks and reversal triggers:** (1) Spawning direct `node` for
-  `issue-lint.ts` adds ~100–250 ms latency per `gh issue` call; revisit by
-  importing `evaluateIssueLint` in-process if median `durationMs` exceeds
-  `1,000 ms` across 30 days of `issue-preflight.jsonl`. (2) Maintaining five
-  surface adapters adds harness sync surface; revisit if OpenCode or Codex
-  adopts a shared cross-harness hook protocol. (3) Fail-open on exit `3` means
-  broken hooks rely on Actions comments + M4's 7-day sweep; tighten only if
-  `> 2` `P11` leaks escape via hook crashes in 90 days.
+  (`D8efc-003`, `VERDICT: fail`); would inherit 15 blocking defects including
+  unaccepted `Proposed` dependencies and four-harness lock-in (S3).
+- **Concrete drawbacks and reversal triggers:** (1) Spawning `process.execPath`
+  for `issue-lint.ts` can add Windows Defender cold-start latency; revisit by
+  switching CLI shims to in-process `evaluateIssueLint()` if 30-day median
+  `durationMs` exceeds `1,000 ms` in `issue-preflight-YYYY-MM-DD.jsonl`
+  (owner: `hook maintainer`). (2) Maintaining five surface adapters adds sync
+  surface; revisit if harnesses adopt one shared hook protocol. (3) Fail-open
+  on exit `3` relies on Actions comments + M4's 7-day sweep; tighten if
+  `>= 1` `P11` leak escapes via a hook crash or weekly fail-open crash rate
+  exceeds `5%` (owner: `hook maintainer`).
 
 ## Security and privacy
 
 - **Hostile shell and file inputs (`P10`, `RFC-0004` T15, T16):** Command
-  strings are parsed without shell evaluation (`exec`/subshell never called),
-  `issue-lint.ts` runs via direct `node` `argv` with `GIT_*`, `GH_TOKEN` and
-  `GITHUB_TOKEN` stripped, and `--body-file` enforces `lstat` non-symlink
-  regular-file checks and a `256 KiB` cap before reading (`REQ-HOK-600`, `603`).
+  strings are capped (`65,536 bytes`) and parsed without shell evaluation,
+  compound pre-write chains and `--attach` are denied, `issue-lint.ts` runs via
+  `process.execPath` `argv` with `GIT_*`, `GH_TOKEN` and `GITHUB_TOKEN`
+  stripped, and `--body-file` enforces `matchCredentialPath`, Windows reserved
+  device rejection and descriptor-guarded `readFileBounded` (`262,144 bytes`,
+  fatal UTF-8) piping the validated buffer once (`REQ-HOK-600` to `603`).
 - **Sanitized output and logs (`P11`, `REQ-HRN-044`, `071`):** All warnings,
-  denials and JSONL compliance logs strip home paths, emails, secrets, raw
-  commands, issue bodies and control/bidi characters, verified by the inline
-  five-step pre-emission validator (`REQ-HOK-604`, `608`, `609`).
-- **Residual risks (tracked in `RFC-0004` T15 and T16):**
+  denials and daily JSONL compliance logs strip home paths, emails, secrets,
+  raw commands, issue bodies and C0/C1/bidi characters via the shared `P11`
+  helper and five-step pre-emission validator (`REQ-HOK-604`, `608`, `609`).
+- **Residual risks (tracked in `RFC-0004` T15 and T16 with owners and triggers):**
   1. *Opaque shell wrappers and direct REST calls:* Commands hidden inside
-     `sh -c "$CMD"`, `$VAR` expansion, `$(...)`, PowerShell `&` invocation, or
-     raw `curl`/`gh api` calls to `/issues` bypass static command-name
-     tokenization. Mitigated by `issue-writer` training, `RFC-0014` behavioral
-     evals and `.github/workflows/issues.yml` post-creation checks.
-  2. *`D65ce-053` SHA-256 unloaded project hooks:* Cursor agent CLI 2.x (and
-     Antigravity watcher on SHA-256 repos) may skip project hooks until vendor
-     fixes ship (`#219`). Mitigated by `npm run check:issue`, Actions and M4.
+     `sh -c "$CMD"`, `$VAR` expansion, PowerShell `&`, or raw `curl`/`gh api`
+     calls to `/issues` bypass static command tokenization. Mitigated by
+     `issue-writer`, `RFC-0014` evals and `issues.yml`. Owner: `hook maintainer`;
+     trigger: `>= 1` observed agent bypass in `issues.yml`.
+  2. *`D65ce-053` SHA-256 unloaded project hooks:* Cursor 2.x and Antigravity
+     watcher on SHA-256 repos may skip project hooks until vendor fixes ship
+     (`#219`). Mitigated by `npm run check:issue`, `issues.yml` and M4. Owner:
+     `session commander`; trigger: upstream vendor release fixing `#219`.
   3. *Fail-open on exit `3` / native timeout:* A crashed or killed hook allows
-     the `gh issue` command through, relying on `.github/workflows/issues.yml`
-     (which comments post-creation rather than preventing creation) and M4's
-     7-day sweep.
-  4. *Non-`github` MCP server aliases:* Custom user-configured MCP servers
-     pointing at GitHub under an alternate server name bypass `mcp__github__*`
-     denies; mitigated by `AGENTS.md` and `RFC-0014` evaluations.
+     `gh issue` through, relying on `issues.yml` and M4's 7-day sweep. Owner:
+     `hook maintainer`; trigger: `>= 1` escaped `P11` leak or `> 5%` weekly
+     crash rate.
+  4. *Cross-process `--body-file` TOCTOU:* An independent concurrent process
+     could modify the body file between `PreToolUse` returning and `gh` reading
+     it (`REQ-HOK-600` eliminates same-command compound pre-write chains).
+     Owner: `hook maintainer`; trigger: `>= 1` observed mismatch between logged
+     preflight pass and published CI failure.
+  5. *Unintercepted `gh issue comment` `P11` surface:* `issue-preflight` scopes
+     to `create`/`new`/`edit` (`P23`), leaving `gh issue comment` outside hook
+     interception. Owner: `session commander`; trigger: `>= 1` `P11` leak via
+     agent `gh issue comment` (extend scope in a follow-up RFC amendment).
+  6. *Non-`github` MCP aliases and future MCP write tool names:* Alternate
+     server aliases or newly introduced GitHub MCP write tools (such as
+     `issue_write` or `sub_issue_write`) bypass static `create_issue` /
+     `update_issue` denies; mitigated by `AGENTS.md`, `RFC-0014` evals and
+     pinned MCP tool audits. Owner: `hook maintainer`; trigger: GitHub MCP
+     server upgrade adding new issue-write tool names.
 
 ## Test plan
 
 Requirements map to three planned feature groups (`F-HOK-600` to `F-HOK-602`,
 marked `failing` in `docs/features.json` pending acceptance and proof under
-`P8`, tracked in `#425`). Detailed environment, unit, property, conformance,
-concurrent-hook and five-harness behavioral cases plus negative controls live
-in
+`P8`, tracked in `#425`). Detailed offline `environment:` tests, live surface
+qualification boundaries (`## Environment evidence`, `D65ce-038`), unit,
+property, conformance, concurrent-hook and offline-isolated behavioral cases
+live in
 [0042-hook-issue-preflight-test-plan.md](../docs/engineering/rfcs/0042-hook-issue-preflight-test-plan.md)
-(`TC-0042-01` for `[environment]` proofs and `TC-0042-02` for unit, property,
-conformance and `RFC-0014` behavioral verification across `REQ-HOK-600` to
-`REQ-HOK-610`).
+(`TC-0042-01` and `TC-0042-02`).
 
 ## Unresolved questions
 
-None. OpenCode V2 native plugin hook execution syntax coordinates directly with
-`#431` (`Proposed` `RFC-0039`, non-normative coordination pointer) while
-`evaluateIssuePreflight`'s pure TypeScript interface and permission rules are
-fully specified here (`D8efc-004`, `D2ffd-006`).
+None. Phase A delivers four harnesses plus OpenCode `opencode.jsonc` permission
+baseline and the pure TypeScript `evaluateIssuePreflight` core ahead of `#426`;
+Phase B coordinates OpenCode V2's native plugin hook and Codex/OpenCode
+`harness-eval` enrollment directly with `#431` (`Proposed` `RFC-0039`,
+non-normative coordination pointer, `D8efc-004`, `D2ffd-006`).
 
 ## Supplements
 
 - [0042-hook-issue-preflight-diagrams.md](../docs/engineering/rfcs/0042-hook-issue-preflight-diagrams.md):
-  `gh issue` interception, flag routing, pre-emission validation and logging
-  flow (`FIG-0042-01`) and five-harness shared core plus MCP single-path
-  architecture (`FIG-0042-02`).
+  `gh issue` interception, flag routing, `readFileBounded` safety, pre-emission
+  validation and daily logging flow (`FIG-0042-01`) and five-harness shared
+  core plus MCP single-path architecture (`FIG-0042-02`).
 - [0042-hook-issue-preflight-test-plan.md](../docs/engineering/rfcs/0042-hook-issue-preflight-test-plan.md):
-  environment and native-surface reach verification (`TC-0042-01`) and unit,
+  environment and live-surface qualification catalog (`TC-0042-01`) and unit,
   property, conformance and behavioral verification matrix (`TC-0042-02`).
 
 ## Sources
 
-- S1: `docs/decisions.md` at `1b54c025` (`D40ff-008`, `D65ce-021`, `043`,
-  `053`, `071`, `D7141-058`, `D717a-005`, `D2432-001`, `006`, `007`,
-  `D2882-007`, `024`, `Df9cf-001`, `038`, `055`, `056`, `057`, `D8326-009`,
-  `015`, `024`, `D8efc-003`, `004`, `D2ffd-004` to `006`) and
+- S1: `docs/decisions.md` at `17bfad8e` (`D40ff-008`, `D65ce-014`, `015`,
+  `021`, `038`, `043`, `053`, `071`, `D7141-058`, `D717a-005`, `D2432-001`,
+  `006`, `007`, `D2882-007`, `024`, `Df9cf-001`, `038`, `055`, `056`, `057`,
+  `D8326-009`, `015`, `024`, `D8efc-003`, `004`, `D2ffd-004` to `006`) and
   `docs/design-principles.md` at `1b54c025`.
 - S2: GitHub issue `#425` (`gh issue view 425 --json number,title,body`),
   2026-12-28T03:11:35Z.
-- S3: Independent governance compliance audit of Proposed `RFC-0035`
-  (`M2ffd-003`, `VERDICT: fail`, `2026-12-27`), summarized in
-  `docs/plans/425-github-issue-governance.md` at `1b54c025`.
+- S3: Tracked independent governance compliance audit of Proposed `RFC-0035`
+  (`VERDICT: fail`, `5 of 15` authorities, `2026-12-27`) recorded in
+  `docs/plans/425-github-issue-governance.md` at `17bfad8e`.
 - S4: Accepted `rfcs/0000-rfc-process.md` (v1.5), `rfcs/0004-threat-model.md`
-  (T14–T16), `rfcs/0005-agent-harness.md` (`REQ-HRN-025`, `044`, `071`, `080`,
-  `274`, `287`), `rfcs/0013-application-files-and-logging.md`,
-  `rfcs/0014-harness-evaluation.md` and `rfcs/0015-agentic-development.md` at
-  `ea587bde`.
+  (T14–T16), `rfcs/0005-agent-harness.md` (`REQ-HRN-012`, `025`, `044`, `071`,
+  `080`, `171`, `172`, `274`, `286`, `287`),
+  `rfcs/0013-application-files-and-logging.md`,
+  `rfcs/0014-harness-evaluation.md` (`REQ-HRN-220`, `221`, `231`) and
+  `rfcs/0015-agentic-development.md` at `ea587bde`.
 - S5: Accepted `rfcs/0016-change-delivery-lifecycle.md` (v1.6, `REQ-DLV-020`
   to `023`, "Gates born in enforce") and
   `rfcs/0021-developer-experience-and-releases.md` (v1.6, Sources standard) at
   `ea587bde`.
-- S6: Co-designed `rfcs/0041-github-issue-governance.md` (`REQ-ISS-001` to
-  `017`) and `docs/engineering/rfcs/0041-github-issue-governance-reference.md`.
+- S6: Co-designed `rfcs/0041-github-issue-governance.md` (v1.1, `REQ-ISS-001`
+  to `017`) and `docs/engineering/rfcs/0041-github-issue-governance-reference.md`
+  at `1fe212d2` (same branch/PR).
 - S7: `rfcs/README.md` at `ea587bde`, Requirement ID ranges.
 - S8: `gh --version` (`gh version 2.108.0 (2026-12-16)`), `gh issue create
   --help` and `gh issue edit --help`, 2026-12-28T03:11:35Z.
-- S9: Live harness hook configurations and implementations at `ea587bde`:
-  `.claude/settings.json`, `.cursor/hooks.json`, `.agents/hooks.json`,
-  `.codex/hooks.json`, `opencode.jsonc`, `tools/agent-hooks/src/agy-hook.ts`,
-  `tools/agent-hooks/src/codex.ts`, `tools/agent-hooks/src/test-first.ts` and
-  `tools/repo-settings/src/schema.ts`.
+- S9: Live CLI-hook configurations (`15 s`–`30 s` native timeouts) and
+  implementations at `ea587bde`: `.claude/settings.json`, `.cursor/hooks.json`,
+  `.cursor/cli.json`, `.agents/hooks.json`, `.codex/hooks.json`,
+  `opencode.jsonc`, `tools/agent-hooks/src/{agy-hook,codex,corpus-guard,test-first,attest/bounded-read}.ts`,
+  `tools/repo-check/src/{harness-permissions,harness-hooks,leak-check,test-isolation}.ts`
+  and `tools/repo-settings/src/schema.ts`.
