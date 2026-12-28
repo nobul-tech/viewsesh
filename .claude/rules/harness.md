@@ -22,11 +22,11 @@ Read `rfcs/0005-agent-harness.md`,
 `rfcs/0014-harness-evaluation.md#Requirements`,
 `rfcs/0015-agentic-development.md#Requirements`, and
 `rfcs/0016-change-delivery-lifecycle.md#Requirements` before editing harness
-sources or tools. Check principles `P14`, `P16` to `P24` and decisions
+sources or tools. Check principles `P14`, `P16` to `P25` and decisions
 `D40ff-001`, `005`, `008`, `010`, `D717a-002`, `003`, `005`, `006`, `018`,
 `019`, `D65ce-007`, `008`, `009`, `011`, `021`, `D2882-001`, `D2432-003` to
-`010`, `Df9cf-038`, `041`, `043`, `051`, `058`, `059`, `062`, and `D8326-003`,
-`004`, `008`.
+`010`, `Df9cf-038`, `041`, `043`, `051`, `058`, `059`, `062`, `D8326-003`,
+`004`, `008`, `024`, `D2ffd-002` and `D1062-001`.
 
 For Codex changes, read `rfcs/0017-harness-engineering.md` and
 `rfcs/0023-harness-codex.md`. Keep CLI fixture observations,

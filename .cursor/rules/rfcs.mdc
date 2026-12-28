@@ -12,63 +12,51 @@ alwaysApply: false
 # RFC writing
 
 Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
-`docs/engineering/rfc-summary.md`, `docs/decisions.md`, and
-`agents/prompts/rfc-writer.md` before drafting or amending an RFC or companion
-supplement. Check `D7141-003`, `041`, `056`, `071`, `086`, `125`, `151`,
-`D40ff-008`, `D65ce-039`, `D65ce-064` and `D8326-016` (`P12`, `P17`, `P19`,
-`P20`). Follow the sources standard in
+`docs/engineering/rfc-summary.md`, `docs/decisions.md` and
+`agents/prompts/rfc-writer.md` before authoring or amending an RFC or
+supplement (`P12`, `P17`, `P19`, `P20`, `P25`; `D7141-003`, `041`, `056`,
+`071`, `086`, `125`, `151`, `D40ff-008`, `D65ce-039`, `064`, `D8326-016`,
+`024`, `D8efc-001`, `D2ffd-001`, `002`, `D1062-001`). Follow
 [RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
 (`REQ-DOC-001` to `012`, `D65ce-060` to `062`).
 
-Use [RFC-0000](../../rfcs/0000-rfc-process.md#design) for full and partial
-replacements (`D2432-001`, `D2432-002`) and
+Use [RFC-0000](../../rfcs/0000-rfc-process.md#design) for replacements
+(`D2432-001`, `D2ffd-001`, `D1062-001`) and
 [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability) for
-`npm run trace` and `npm run trace -- --check` (`REQ-BLD-037` to `042`). Keep
-RFCs lean within the `REQ-HRN-254` budgets (`600,000` for `rfc-writer`,
-`360,000` for `code-agent`, `D8326-003`), placing bulky non-normative material
-in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`D8326-004`) and using
-`npm run rfc` for addressable verbatim reads
+`npm run trace` (`REQ-BLD-037` to `042`). Keep RFCs within `REQ-HRN-254`
+budgets (`600,000` `rfc-writer`, `360,000` `code-agent`, `D8326-003`), place
+bulky non-normative material in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
+(`D8326-004`) and read slices via `npm run rfc`
 ([RFC-0036](../../rfcs/0036-rfc-reader.md), `D8326-005`).
 
-- `RFC-1` (`review`): Allocate a fresh ID for any changed Accepted requirement
-  and start the old requirement cell with `Superseded by` followed by
-  every direct successor ID. When the only change adds `[environment]`
-  alongside `[example]` or `[property]`, retain the ID and name each retagged
-  requirement in the RFC version entry (`D65ce-064`).
-- `RFC-2` (`REQ-BLD-039`) and `RFC-3` (`REQ-BLD-038`): Pick unique IDs within
+- `RFC-1` (`review`): Give changed Accepted requirements fresh IDs and start
+  old cells with `Superseded by` plus all direct successors. Keep the ID (log
+  in `Versions:`) solely for `[environment]`-only retags (`D65ce-064`) or
+  non-behavioral legacy RFI/superseded-ID cleanups (`D1062-001`).
+- `RFC-2` (`REQ-BLD-039`) and `RFC-3` (`REQ-BLD-038`): Pick unique IDs inside
   the RFC's [reserved range](../../rfcs/README.md#requirement-id-ranges).
 - `RFC-4` (`REQ-HRN-259`): Preserve `# RFC-<NNNN>: <title>`, `- Status:` and
-  the `## Summary` lead paragraph. Keep the
-  [generated summary](../../rfcs/0005-agent-harness.md#rfc-summary)
-  within its entry and file limits (`REQ-HRN-260`, `D8326-013`).
-- `RFC-5` (`review`): Add one version entry naming the mission and changes,
-  keep at most the latest three `Versions:` entries inline, and archive older
-  entries verbatim in `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with
-  one trailing archive pointer (`REQ-GOV-016`, `D8326-004`).
-- `RFC-6` (`review`): Keep precise EARS clauses in requirement tables and write
-  surrounding prose in plain, positive language (`D7141-125`), pairing every
-  failure condition with its owner, action and retest (`D40ff-008`,
-  `REQ-GOV-020`).
-- `RFC-7` (`REQ-GOV-025`): Run the subagent-orchestrating `rfc-reviewer` loop
-  until 0 `OBJ`, `COR` and unresolved feedback remain (deadlock ->
-  `## Unresolved questions` + session RFI) and record the passing
-  `## RFC review` block or mechanical exemption (`D8326-016`, `REQ-GOV-021` to
-  `025`; `pr-ship`/`AGENTS.md`/`RFC-0016`/`checkPrTemplate` follow-up under
-  `REQ-DLV-060` post-`D8326-017`).
-- `RFC-8` (`review`): Tag each requirement `[example]` or `[property]`,
-  adding `[environment]` beside that tag when its subject runs outside the
-  test process (`D65ce-039`,
-  [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)).
-  Prove both `[property]` and `[environment]` when both appear.
-  For `passing` features, `npm run features:check` matches test names to
-  tags and runs the listed files (`REQ-BLD-049`, `138`, `139`, `201`). Review
-  [what the tests prove](../../rfcs/0000-rfc-process.md#traceability)
-  independently.
-- `RFC-9` (`review`): Store companion supplements at
-  `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` using only the six closed
-  kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`,
-  `test-plan`), linked under `## Supplements` with the three-line non-normative
-  header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for
-  `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables
-  (`REQ-GOV-017` to `019`, `REQ-RDR-013`, `D8326-010`, `D8326-014`;
+  `## Summary` lead; stay inside [summary limits](../../rfcs/0005-agent-harness.md#rfc-summary)
+  (`REQ-HRN-260`, `D8326-013`).
+- `RFC-5` (`review`): Name mission and changes in `Versions:`, keep at most
+  three inline entries and archive older ones verbatim in `-history.md` with
+  one trailing pointer (`REQ-GOV-016`, `D8326-004`).
+- `RFC-6` (`review`): Keep exact EARS clauses in tables and plain, positive
+  prose outside (`D7141-125`), pairing every failure with owner, action and
+  retest (`D40ff-008`, `REQ-GOV-020`).
+- `RFC-7` (`REQ-GOV-025`): Converge `rfc-reviewer` to 0 `OBJ`, `COR` and
+  unresolved feedback (deadlock -> `## Unresolved questions` + session RFI)
+  and record `## RFC review` or mechanical exemption (`D8326-016`,
+  `REQ-GOV-021` to `025`). Cite permanent IDs only (`P25`, `D8326-024`,
+  `D1062-001`).
+- `RFC-8` (`review`): Tag `[example]` or `[property]` plus `[environment]` for
+  external subjects (`D65ce-039`, [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)).
+  Prove both when paired; `features:check` validates passing features
+  (`REQ-BLD-049`, `138`, `139`, `201`; [traceability](../../rfcs/0000-rfc-process.md#traceability)).
+- `RFC-9` (`review`): Keep `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
+  within the six closed kinds (`diagrams`, `examples`, `reference`, `rollout`,
+  `history`, `test-plan`), listed under `## Supplements` with three-line
+  headers, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions`),
+  zero `## Sources` H2 and zero normative `REQ-*` tables (`REQ-GOV-017` to
+  `019`, `REQ-RDR-013`, `D8326-010`, `D8326-014`;
   [supplements](../../rfcs/0000-rfc-process.md#companion-supplements-and-version-history)).

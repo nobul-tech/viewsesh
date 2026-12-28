@@ -12,6 +12,11 @@ supplement in `docs/engineering/rfcs/` or any governed Markdown file
 [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions, design
 principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
 
+v1.8 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr): replaces superseded
+`D7141-050` paired-update wording with `P20`/`D2ffd-002` standalone
+`docs/design-principles.md`, adds `P25` upward-only plain-language new
+decision-row rules, adds `D1062-001`'s retained-ID reference-cleanup exception
+and adds `D8326-024` permanent-identifier hygiene.
 v1.7 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign): adds
 independent `rfc-reviewer` convergence loop, Disposition Ledger and
 `## RFC review` PR gate (`D8326-016`, `RFC-0000` `REQ-GOV-021` to `025`).
@@ -100,6 +105,10 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    give each new or changed obligation a fresh ID.
    If the only change adds `[environment]` beside the existing proof tag,
    keep the ID and list each retagged ID in the version entry (`D65ce-064`).
+   When removing a legacy session RFI tag or updating a superseded decision
+   or requirement reference inside an Accepted row without changing normative
+   behavior or tests, keep the ID and log the cleanup in `Versions:`
+   (`D1062-001`).
    Follow [RFC-0000](../../rfcs/0000-rfc-process.md#design) for full and
    partial replacements. Keep the old row intact while its replacement
    is `Proposed`. On adoption, carry surviving clauses into active rows,
@@ -110,12 +119,16 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    action to take when it triggers (who acts, what runs or changes and how
    recovery and retest work). Include an owner and deadline for scheduled
    harness evaluations (`D7141-152`).
-5. **Decision and principle alignment.** Ground motivation and design in
-   settled `D*` IDs from [docs/decisions.md](../../docs/decisions.md).
+5. **Decision and principle alignment (`P20`, `P25`).** Ground motivation and
+   design in settled `D*` IDs from [docs/decisions.md](../../docs/decisions.md).
    If authority, timing or scope is unclear, pause the disputed change
-   and raise an RFI (`P19`). Record new or amended decisions once adopted.
-   Append a row to the log and update `docs/design-principles.md` in the
-   same change (`D7141-050`). Trace the
+   and raise an RFI (`P19`). Record new or amended decisions once adopted by
+   appending a row to `docs/decisions.md` with a 1–3 sentence `rationale` and
+   all-or-nothing `superseded_by` (`D8efc-001`) written in plain language
+   omitting gratuitous downward `REQ-*` or `RFC-NNNN` IDs unless the decision
+   specifically targets that RFC or requirement (`P25`, `D1062-001`), while
+   keeping `docs/design-principles.md` a standalone constitution free of `(D*)`
+   citation walls (`P20`, `D2ffd-002`). Trace the
    [impact](../../rfcs/0000-rfc-process.md#impact) of each replacement.
    Keep the RFC brief by linking to sibling documents. Follow the
    [RFC-0021 source standard][sources], keeping every source entry in the
@@ -140,9 +153,13 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    follow the Markdown standards in [doc-reviewer.md](doc-reviewer.md)
    (80-character prose wrap, fenced code languages, blank lines around
    blocks), stating the file's purpose in its opening paragraph.
-3. **Paired updates and context budgets.** Keep `docs/decisions.md`
-   append-only (`D<sid4>-<nnn>`, `D7141-051`) and update
-   `docs/design-principles.md` in the same change (`D7141-050`). Keep
+3. **Decision log, principles and context budgets (`P20`, `P25`).** Keep
+   `docs/decisions.md` append-only (`D<sid4>-<nnn>`, `D7141-051`) with 1–3
+   sentence `rationale`, all-or-nothing `superseded_by` (`D8efc-001`) and
+   plain-language wording omitting gratuitous downward `REQ-*` or `RFC-NNNN`
+   IDs (`P25`, `D1062-001`), keeping `docs/design-principles.md` a standalone
+   constitution without `(D*)` citation walls (`P20`, `D2ffd-002`) and leaving
+   committed decision rows immutable. Keep
    always-loaded files to one latest version entry (`REQ-HRN-265`), moving
    earlier version entries of `docs/design-principles.md` verbatim to the top
    of `docs/design-principles-history.md`. Apply `D2432-003`
@@ -155,10 +172,14 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    tightening (`D8326-013`). Regenerate derived files across `.claude/`,
    `.cursor/`, `.agents/` and `.codex/` via `npm run agents:sync`
    (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`).
-4. **Public repository hygiene (`P11`).** Use synthetic examples only, keep
-   other personal addresses out of tracked files (`info@nobul.tech` for
-   project contact and agent commits; `jose@nobul.tech` permitted per
-   `D40ff-004`) and verify every link target, path and ID resolves in the
+4. **Public repository hygiene and permanent IDs (`P11`, `P25`).** Use
+   synthetic examples only, keep other personal addresses out of tracked files
+   (`info@nobul.tech` for project contact and agent commits; `jose@nobul.tech`
+   permitted per `D40ff-004`), cite only permanent identifiers (`#<n>`,
+   `RFC-NNNN`, `REQ-*`, `D<sid4>-<nnn>`, `F-*`, canonical paths) excluding
+   session-relative shorthand labels and specific session RFI references
+   outside `docs/decisions.md` `Source` and history archives (`D8326-024`,
+   `D1062-001`), and verify every link target, path and ID resolves in the
    repository.
 
 ## Verification before opening a PR

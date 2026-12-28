@@ -2,12 +2,17 @@
 
 This execution plan coordinates the multi-session governance redesign tracked
 in [#424][424] and co-designed with [#425][425] ahead of [#426][426] and
-[#431][431] (`D8efc-003`, `D2ffd-001` to `D2ffd-005`). Canonical authority
+[#431][431] (`D8efc-003`, `D2ffd-001`, `D2ffd-002`, `D2ffd-004`, `D2ffd-005`,
+`D1062-001`, `P25`). Canonical authority
 lives in [decisions.md](../decisions.md),
 [design-principles.md](../design-principles.md) and Accepted RFCs under
 [rfcs/](../../rfcs/README.md). Move this file to `docs/plans/completed/` when
 [#424][424] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.1 (2026-12-28, mission `M1062-001-rfc0040-r3-and-pr`): refreshes
+`D2ffd-003` references to `D1062-001` (recording `P25` upward-only citation
+discipline and committed `docs/decisions.md` immutability carve-out) and notes
+Stage 0 merged in `#436` (`ea587bde`).
 v1.0 (2026-12-27, mission `M2ffd-004-2ffd-decisions-research-plan`): initial
 execution plan grounded in `D2ffd-001` through `D2ffd-005`, promoted research
 note [2ffd-1](../research/2ffd-1-rfc-frontmatter-adr-sdlc.md) and independent
@@ -31,7 +36,7 @@ audit baselines `M2ffd-002` and `M2ffd-003`.
   review reports across all review types under `docs/engineering/reviews/`
   governed by shared `RRR-TEMPLATE.md`, grant file-write access to all
   generated agent types across five harnesses with caller-owned commits, and
-  enforce `check:review`/`audit:reviews` (`D8efc-002`, `D2ffd-003`).
+  enforce `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
 - [#357][357] (v0.0; quarantined and blocked by `#424`): original RFC
   consolidation and supersession tracking issue. Stays open until `#424`
   completes lossless migration, deletes all six `357-*.csv` shadow ledgers and
@@ -45,14 +50,15 @@ audit baselines `M2ffd-002` and `M2ffd-003`.
 
 ## Settled governance architecture
 
-Five commander rulings (`D2ffd-001` through `D2ffd-005` in
-[decisions.md](../decisions.md)) lock the architecture ahead of RFC drafting:
+Five active commander rulings (`D2ffd-001`, `D2ffd-002`, `D2ffd-004`,
+`D2ffd-005`, and `D1062-001` superseding `D2ffd-003`, elevating `P25` in
+[decisions.md](../decisions.md)) lock the architecture ahead of RFC acceptance:
 
 | Decision | Core architectural contract | Target RFCs and tools |
 | --- | --- | --- |
 | `D2ffd-001` | Single-arrow zero-CSV governance graph (`REQ-*` in `rfcs/*.md` -> `decisions.md`, non-RFC decisions -> `#NNN`, `features.json` adding `superseded`/`retired` -> `REQ-*`, tests -> `REQ-*`), compiled mechanically into `governance-index.json` and compact `active-decisions.md`; retire all six `357-*.csv` files (retaining `357-baseline.md` and `357-consolidation-report.md` as historical prose snapshots). | `RFC-0040`, `tools/governance/`, `RFC-0000`, `RFC-0008` (`REQ-BLD-226`) |
 | `D2ffd-002` | Standalone [design-principles.md](../design-principles.md) constitution free of `(D*)` citation walls well within the 24,000-byte cap (`REQ-HRN-276`); optional informal principle prose in `decisions.md`; retire `REQ-HRN-028` and retire or descope Proposed `RFC-0032`. | `RFC-0040`, `RFC-0005`, `RFC-0032`, `docs/AGENTS.md` |
-| `D2ffd-003` | `doc-refs.ts` and `review-reports.ts` in `tools/repo-check/` using `check:<target>` (`check:refs`, `check:review`) and `audit:<plural>` (`audit:refs`, `audit:reviews`), wired into `npm run check`; deterministic hard failures + audited one-line waivers + advisory-vs-strict shorthand checks + extended `D65ce-064` frozen-ID cleanup exception. | `RFC-0040`, `#426`, `tools/repo-check/` |
+| `D1062-001` | Supersedes `D2ffd-003` and establishes `P25` (upward-only citation discipline, plain-language new `docs/decisions.md` rows omitting gratuitous downward `REQ-*`/`RFC-NNNN` IDs, permanent IDs only, committed decision-row immutability carve-out while blocking stale citations on new decision rows); places `doc-refs.ts` and `review-reports.ts` in `tools/repo-check/` using `check:<target>` and `audit:<plural>` wired into `npm run check`, deterministic hard failures, audited waivers, advisory-vs-strict shorthand checks and extended `D65ce-064` frozen-ID cleanup exception. | `RFC-0040`, `#426`, `docs/design-principles.md` (`P25`), `tools/repo-check/` |
 | `D2ffd-004` | Three cohesive RFCs (`RFC-0040`, `RFC-0041`, `RFC-0042`); rename `tools/trace/` to `tools/governance/` (removing RFC compilation from `tools/agent-sync/`); strict zero-dep inline YAML frontmatter on `rfcs/*.md` (omitting `title:`, `decisions:`, `not_for:`, keeping `# RFC-NNNN: Title` and `## Summary`, `<= 250`-char `description`); 5-column passive `rfc-summary.md` (`<= 40 KB`) + `rfc-index.json`; update `pr-review-check.ts` and `rfc-reader.ts` (`TC-`). | `RFC-0040`–`0042`, `tools/governance/`, `tools/agent-sync/`, `tools/md-lint/`, `RFC-0036` |
 | `D2ffd-005` | Diff-derived five-entity PR transitions inside `npm run check` and `pr:preflight` with no new always-required PR template headings (`## Decision rollout` conditional under `REQ-DLV-060`, zero merge auto-acceptance per `REQ-GOV-001`); one author-conditional GitHub issue schema covering `Task`, `Bug`, `Feature` and `harness_support`; `#425` natively blocks `#426`. | `RFC-0040`, `RFC-0041`, `RFC-0042`, `RFC-0016`, `tools/ci/` |
 
@@ -99,10 +105,10 @@ establish the empirical baseline for RFC drafting and migration:
 
 ## Delivery stages and gates
 
-### Stage 0 — Governance foundation (in progress)
+### Stage 0 — Governance foundation (merged in `#436`; updated by `D1062-001`)
 
-Land `M2ffd-004-2ffd-decisions-research-plan` ahead of RFC drafting
-(`D2ffd-003` commit-before-review):
+Landed `M2ffd-004-2ffd-decisions-research-plan` ahead of RFC drafting
+(`D1062-001` commit-before-review):
 
 - Record `D2ffd-001` through `D2ffd-005` in [decisions.md](../decisions.md)
   (v1.74, marking `D7141-050`, `D2432-002`, `Df9cf-050`, `Df9cf-061`,
@@ -164,7 +170,7 @@ Land `M2ffd-004-2ffd-decisions-research-plan` ahead of RFC drafting
   strict YAML frontmatter; apply `M2ffd-002`'s audited historical backfills (16
   full supersessions and 33 partial-amendment consolidations); resolve legacy
   `RFI` tags and stale `REQ-*`/`F-*` citations (retaining frozen IDs under
-  `D2ffd-003` where normative behavior stays unchanged); delete all six
+  `D1062-001` where normative behavior stays unchanged); delete all six
   `docs/engineering/357-*.csv` files (retaining `357-baseline.md` and
   `357-consolidation-report.md` as historical prose snapshots); wire governance
   visibility into `AGENTS.md` and `agents/` across all five harnesses; move
