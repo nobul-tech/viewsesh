@@ -3,7 +3,7 @@
 This archive helps maintainers and agents trace when and why the
 [design principles](design-principles.md) changed. The principles file
 keeps only the latest version entry (RFC-0005 REQ-HRN-265). The
-[decision log](decisions.md) records the decisions each principle cites.
+[decision log](decisions.md) records the decisions these version entries cite.
 
 Keeping earlier entries here reduces the text loaded at session start.
 Under D2432-003, the context budget in RFC-0014 REQ-HRN-152 now serves
@@ -12,6 +12,12 @@ only as a planning estimate.
 The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
+
+v1.66 (2026-12-26, M8efc-001) adds D8efc-001 to 004 (P12/P14/P16–P21/P23/P24:
+`rationale` + all-or-nothing `superseded_by`, `docs/engineering/reviews/`
+all-agent write + caller commit, `#424+#425 -> #426 -> RFC-0039/22 Proposed`,
+OpenCode v0.0 harness + 9-harness `RFC-0007`). See
+[version history](design-principles-history.md) through v1.65.
 
 v1.65 (2026-12-25, M8326-040) adds D8326-019 to 026 (P8/P11/P12/P14/P16/P17/
 P19/P21/P23: RFC review persistence, `RRR-TEMPLATE.md`, review/ref linters,

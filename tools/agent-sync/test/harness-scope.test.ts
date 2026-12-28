@@ -13,9 +13,9 @@ function harnessPrinciple(file: string): string {
     .trim();
 }
 
-test('REQ-HRN-268 REQ-HRN-027 both generated rules carry the four v0.0 harnesses and their decision in P16', () => {
+test('REQ-HRN-268 REQ-HRN-027 both generated rules carry the five v0.0 harnesses in P16', () => {
   const canonical = harnessPrinciple('docs/design-principles.md');
-  for (const term of ['Claude Code', 'Cursor', 'Antigravity', 'Codex', 'v0.0', 'D2882-001']) {
+  for (const term of ['Claude Code', 'Cursor', 'Antigravity', 'Codex', 'v0.0', 'OpenCode']) {
     assert.ok(canonical.includes(term), `P16 is missing ${term}`);
   }
   for (const rule of ['.agents/rules/design-principles.md', '.cursor/rules/design-principles.mdc']) {

@@ -64,3 +64,4 @@ Full index, verification and errata: [docs/research/README.md](../research/READM
 | [2882-107](../research/2882-107-cli-recovery.md) | 2026-12-16 | CLI recovery and installed hook... | Bootstrap plan,... |
 | [2882-108](../research/2882-108-desktop-recovery.md) | 2026-12-16 | Desktop startup, manual reading... | Bootstrap plan,... |
 | [8326-21](../research/8326-21-rfc-reviewer.md) | 2026-12-22 | Contemporary RFC review practic... | RFC-0000, RFC-0005 +2 |
+| [2ffd-1](../research/2ffd-1-rfc-frontmatter-adr-sdlc.md) | 2026-12-27 | 61-source study of RFC YAML fro... | D2ffd-001, D2ffd-005 +1 |

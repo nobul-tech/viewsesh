@@ -5,6 +5,13 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.71 (2026-12-22, mission M8326-039-attestation-pr-body-and-161) records
+D8326-018 accelerating `#161` to `v0.0` (`commit-msg` hook, `agy-trailers`,
+canonical 8-harness allow-list and subagent distinctness) and enforcing strict
+PR body sections (`## Requirements`, `## Tests`, structured `## AI assistance`)
+with provenance cross-checks (`RFC-0007`, `RFC-0016`), and moves v1.68 to
+[version history](decisions-history.md) (D8326-007).
+
 v1.70 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) records
 D8326-016 (CI-checked subagent-orchestrating `rfc-reviewer` workflow and
 convergence loop) and D8326-017 (Draft PR hold for competing `rfc-reviewer`
