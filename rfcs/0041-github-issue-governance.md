@@ -406,10 +406,10 @@ prerequisite design choices are settled in `D2ffd-004` through `D2ffd-006` and
   (added on this branch for `#425` atop `ea587bde`).
 - S4: `docs/decisions.md` (`ea587bde` plus `D2ffd-006` added on this branch for
   `#425`: `D40ff-008`, `011`, `D65ce-014`, `015`, `038`, `044`, `045`, `048`,
-  `055`, `D7141-084`, `121`, `152`, `D2882-024`, `Df9cf-055`, `D8326-003`,
-  `004`, `014`, `023`, `024`, `D8efc-003`, `004`, `D2ffd-001`, `003` to `006`)
-  and `docs/design-principles.md` (`ea587bde` as updated on this branch for
-  `#425`).
+  `055`, `D7141-071`, `084`, `121`, `152`, `D2882-024`, `Df9cf-055`,
+  `D8326-003`, `004`, `014`, `023`, `024`, `D8efc-003`, `004`, `D2ffd-001`,
+  `003` to `006`) and `docs/design-principles.md` (`ea587bde` as updated on
+  this branch for `#425`).
 - S5: `.github/ISSUE_TEMPLATE/{bug_report,feature_request,harness_support,config}.yml`,
   `.github/settings.json`, `.github/bot-authors.json`, `.github/tool-pins.json`
   and `.gitleaks.toml` at `ea587bde`.
