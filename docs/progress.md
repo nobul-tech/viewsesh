@@ -23,10 +23,11 @@ published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
     standalone constitution, reserved `RFC-0040` through `RFC-0042` and
     promoted [2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md) plus
     [plan #424](plans/424-unified-governance-lifecycle.md).
-  - `RFC-0040` specification PR (`M2ffd-006-rfc0040-governance-lifecycle`, part
-    of [#424](https://github.com/nobul-tech/viewsesh/issues/424), squash SHA
+  - `RFC-0040` specification PR (`M2ffd-006-rfc0040-governance-lifecycle`,
+    converged in `M1062-001-rfc0040-r3-and-pr`, part of
+    [#424](https://github.com/nobul-tech/viewsesh/issues/424), squash SHA
     once merged): authored Proposed
-    [RFC-0040](../rfcs/0040-governance-lifecycle.md) v1.2 (`REQ-GOV-050`–`100`)
+    [RFC-0040](../rfcs/0040-governance-lifecycle.md) v1.3 (`REQ-GOV-050`–`100`)
     and typed supplements plus coordinated amendments to Accepted `RFC-0000`,
     `0005`, `0008`, `0015` and `0016` and sibling `RFC-0030`–`0032` (`0032`
     Rejected per `D2ffd-002`) and `0036`. Registered `RFC-0040` in

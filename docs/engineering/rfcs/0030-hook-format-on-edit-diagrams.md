@@ -85,7 +85,7 @@ dropped under `RFC-0005 REQ-HRN-182`).
   |   3. Retired REQ-HRN-028 reminder (removed via REQ-HRN-182) |
   +-------------------------------------------------------------+
                                  |
-                    Phase 8 split (D2432-006, D2ffd-002, P23)
+               Single-purpose hook split (D2432-006, D2ffd-002, P23)
                                  |
                   +--------------+--------------+
                   |                             |

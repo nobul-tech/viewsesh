@@ -18,13 +18,14 @@ Valid `Proposed` RFC header (omits `title:`, `decisions:`, `not_for:`,
 rfc: "0040"
 status: Proposed
 created: "2026-12-27"
-version: "1.1"
+version: "1.3"
 target:
   - v0.0
   - v0.1
 description: "Unifies five governance entities via inline links, strict RFC frontmatter, compiled indexes and diff-derived PR checks."
 authors:
-  - "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode)"
+  - "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer"
+  - "v1.3 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
 requires:
   - "0000"
   - "0005"
@@ -98,7 +99,7 @@ or machine index `docs/engineering/rfc-index.json`.
 | --- | --- | --- | --- | --- |
 | [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.6 | GOV-001..003, 005..028 | **RFC-lite process** — Propose, accept, amend, review and trace testable requirements. |
 | [0001](../../rfcs/0001-architecture.md) | Accepted | v1.22 | CLI-001, 003..028, EXP-001..009, 011..025, SEC-001..049, 400..401, STO-001..009, 050..057, UI-001..010, 013..121 | **Architecture** — Electron desktop viewer and CLI over one offline TypeScript core. |
-| [0040](../../rfcs/0040-governance-lifecycle.md) | Proposed | v1.1 | GOV-050..053, 055, 060..065, 070..076, 080..086, 090..093, 100 | **Unified governance lifecycle** — Single-arrow five-entity graph, strict RFC frontmatter, compiled indexes and ref checks. |
+| [0040](../../rfcs/0040-governance-lifecycle.md) | Proposed | v1.3 | GOV-050..053, 055, 060..065, 070..076, 080..086, 090..093, 100 | **Unified governance lifecycle** — Single-arrow five-entity graph, strict RFC frontmatter, compiled indexes and ref checks. |
 ```
 
 `docs/engineering/rfc-index.json` entry excerpt (`schemaVersion: 1`,
@@ -111,9 +112,10 @@ byte-order-sorted keys, illustrative `chars` value):
       "accepted_by": null,
       "accepted_date": null,
       "authors": [
-        "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode)"
+        "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer",
+        "v1.3 by mission M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)"
       ],
-      "chars": 79081,
+      "chars": 82935,
       "created": "2026-12-27",
       "decisions": [
         "D2882-019",
@@ -154,11 +156,12 @@ byte-order-sorted keys, illustrative `chars` value):
       "supplements": [
         { "file": "docs/engineering/rfcs/0040-governance-lifecycle-diagrams.md", "kind": "diagrams", "permanentIds": ["FIG-0040-01", "FIG-0040-02"] },
         { "file": "docs/engineering/rfcs/0040-governance-lifecycle-examples.md", "kind": "examples", "permanentIds": ["EX-0040-01", "EX-0040-02", "EX-0040-03"] },
+        { "file": "docs/engineering/rfcs/0040-governance-lifecycle-history.md", "kind": "history", "permanentIds": [] },
         { "file": "docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md", "kind": "test-plan", "permanentIds": ["TC-0040-01", "TC-0040-02"] }
       ],
       "target": ["v0.0", "v0.1"],
       "title": "Unified governance lifecycle",
-      "version": "1.2"
+      "version": "1.3"
     }
   ],
   "schemaVersion": 1
@@ -207,7 +210,7 @@ byte-order-sorted keys, seven independent `D2882-019` evidence stages):
         "implementation": { "featureIds": ["F-GOV-003"], "hasPassingFeature": false },
         "operationalVerification": { "status": "tracked", "trackingIssues": ["#424"] },
         "proof": { "tagsRequired": ["property"], "tagsSatisfied": false },
-        "specification": { "line": 112, "rfc": "0040", "status": "Proposed" },
+        "specification": { "line": 139, "rfc": "0040", "status": "Proposed" },
         "testExistence": { "files": [], "kinds": [] }
       },
       "features": ["F-GOV-003"],
@@ -218,7 +221,7 @@ byte-order-sorted keys, seven independent `D2882-019` evidence stages):
     }
   },
   "rfcs": {
-    "0040": { "active_requirements": 30, "file": "rfcs/0040-governance-lifecycle.md", "rfc": "0040", "status": "Proposed", "superseded_requirements": 0, "version": "1.1" }
+    "0040": { "active_requirements": 30, "file": "rfcs/0040-governance-lifecycle.md", "rfc": "0040", "status": "Proposed", "superseded_requirements": 0, "version": "1.3" }
   },
   "schemaVersion": 1
 }
@@ -241,7 +244,9 @@ Active decisions: 411 | Superseded decisions: 11 (full audit log and verbatim
 ```
 
 `npm run governance:sync -- --check --json` output (`schemaVersion: 1`,
-`REQ-GOV-075`):
+`REQ-GOV-075`; `outputs[].bytes` reports exact UTF-8 byte lengths via
+`Buffer.byteLength`, using exact measured lengths for `active-decisions.md`
+and 40-RFC `rfc-summary.md` and illustrative lengths for the JSON indexes):
 
 ```json
 {
@@ -251,10 +256,10 @@ Active decisions: 411 | Superseded decisions: 11 (full audit log and verbatim
   "mode": "check",
   "ok": true,
   "outputs": [
-    { "bytes": 146687, "file": "docs/engineering/active-decisions.md", "status": "unchanged" },
+    { "bytes": 146727, "file": "docs/engineering/active-decisions.md", "status": "unchanged" },
     { "bytes": 198420, "file": "docs/engineering/governance-index.json", "status": "unchanged" },
     { "bytes": 26110, "file": "docs/engineering/rfc-index.json", "status": "unchanged" },
-    { "bytes": 11758, "file": "docs/engineering/rfc-summary.md", "status": "unchanged" }
+    { "bytes": 11838, "file": "docs/engineering/rfc-summary.md", "status": "unchanged" }
   ],
   "schemaVersion": 1,
   "warnings": []
@@ -353,13 +358,21 @@ objects matching `docs/engineering/rfc-index.json`):
     {
       "accepted_by": "D7141-076",
       "accepted_date": "2026-12-08",
-      "authors": ["session commander 7141 (Claude Code) for the maintainer"],
+      "authors": [
+        "session commander 7141 (Claude Code) for the maintainer",
+        "mission 65ce-29-environment-proof-tag (v1.1)",
+        "mission 560b-3-specification-governance (v1.2)",
+        "mission 560b-4-engineering-delivery (v1.3)",
+        "mission M8326-017-rfc0000-governance-and-rules (v1.4)",
+        "mission M8326-037-rfc-reviewer-adversarial-redesign (v1.5)",
+        "mission M2ffd-006-rfc0040-governance-lifecycle (v1.6)"
+      ],
       "chars": 46890,
       "created": "2026-12-08",
       "decisions": ["D2ffd-001", "D2ffd-003", "D40ff-008", "D65ce-064", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D8326-004", "D8326-010", "D8326-014", "D8326-016"],
       "description": "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof.",
       "file": "rfcs/0000-rfc-process.md",
-      "in_links": ["0008", "0015", "0016", "0040"],
+      "in_links": ["0005", "0008", "0010", "0012", "0013", "0015", "0016", "0017", "0018", "0019", "0020", "0021", "0022", "0023", "0026", "0027", "0028", "0029", "0032", "0034", "0035", "0038", "0040"],
       "open_questions": 1,
       "out_links": ["0005", "0008", "0015", "0016", "0017", "0021", "0036", "0040"],
       "required_by": ["0040"],

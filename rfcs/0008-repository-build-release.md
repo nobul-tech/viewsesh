@@ -41,9 +41,11 @@ Versions:
   (re-exported by `tools/repo-check/src/macos-metadata.ts` for Stage 2
   `REQ-BLD-003` acyclic workspaces, `D2ffd-004`), removes live `357-*.csv`
   design prose references, adds `governance:sync`, `rfc`, `check:refs` and
-  `audit:refs` to Design "Script contract" (`D2ffd-003`, `D2ffd-004`) and
-  updates `EX-0008-02`, `TC-0008-87` and `TC-0008-95` (`S22`). Archives
-  `v1.34` in `0008-repository-build-release-history.md`.
+  `audit:refs` to Design "Script contract" (`D2ffd-003`, `D2ffd-004`), records
+  the pending `P19` `REQ-BLD-055` bot-exemption narrowing cross-reference under
+  `### Bot pull requests` (`D2ffd-005`) and updates `EX-0008-02`, `TC-0008-87`
+  and `TC-0008-95` (`S22`). Archives `v1.34` in
+  `0008-repository-build-release-history.md`.
 - v1.36 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) completes the
   lean-RFC refactor under D8326-004, D8326-010 and D8326-014 (S21) with zero
   normative changes: moves `## Test plan` to `-test-plan.md` (`TC-0008-01`),
@@ -1589,7 +1591,11 @@ workflow's own token start no workflow runs, so `ci-ok` would never report.
 The `pin-bump` job's pull requests come from the same GitHub App, so they
 count as release-tool pull requests here; the dependency gate finds each
 pin's record in `tool-pins.json` (REQ-BLD-131, 133; `workflows: write`,
-D717a-015).
+D717a-015). Pending Proposed [RFC-0040](0040-governance-lifecycle.md)
+acceptance (`REQ-GOV-092(6)`, `D2ffd-005`), `REQ-BLD-055` bot exemptions will
+narrow on pull requests touching governance files or
+`.github/bot-authors.json`, reading `.github/bot-authors.json` from
+`<mergeBase>` (`P19`).
 
 ### Commit identities
 

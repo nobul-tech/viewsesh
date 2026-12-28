@@ -165,7 +165,7 @@ resulting commit on `main`.
 
 ## RFC-0008: Repository, build and release
 
-Accepted (2026-12-09, D7141-107); v1.37; 249816c; Q:11; REQ-BLD-001 to 104, 110
+Accepted (2026-12-09, D7141-107); v1.37; 250225c; Q:11; REQ-BLD-001 to 104, 110
 to 141, 180 to 185, 190 to 194, 200 to 203, 210 to 235;
 Out:0000,0001,0003,0004,0005,0007,0010,0012,0013,0014,0015,0016,0017,0021,0022,0040;
 In:0000,0002,0004,0005,0007,0010,0011,0012,0013,0014,0015,0016,0021,0022,0038,0040
@@ -716,7 +716,7 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 ## RFC-0040: Unified governance lifecycle
 
-Proposed; v1.2; 79081c; Q:none; REQ-GOV-050 to 053, 055, 060 to 065, 070 to 076,
+Proposed; v1.3; 82935c; Q:none; REQ-GOV-050 to 053, 055, 060 to 065, 070 to 076,
 080 to 086, 090 to 093, 100; Out:0000,0005,0008,0015,0016,0032,0036;
 In:0000,0005,0008,0015,0016,0036
 

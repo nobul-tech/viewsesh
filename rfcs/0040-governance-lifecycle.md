@@ -3,12 +3,27 @@
 - Status: Proposed
 - Created: 2026-12-27
 - Authors: mission M2ffd-006-rfc0040-governance-lifecycle for session commander
-  2ffd (OpenCode), for the maintainer
+  2ffd (OpenCode), for the maintainer; v1.3 by mission
+  M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.3 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 9 Round 3
+  `rfc-reviewer` findings (`R3-OBJ-01` to `04`, `R3-COR-01` to `03`,
+  `R3-REC-01` to `02`): anchors `REQ-GOV-091` `Decision` acceptance and
+  conditional-date predicates against all 17 live Accepted RFCs (blocking
+  `D8efc-003` self-acceptance), enforces unique `ID` values across
+  `docs/decisions.md` (`REQ-GOV-051`, `REQ-GOV-092(2)`), adds `(?!\w)` to
+  `REQ-GOV-084`'s `Option` regex and removes raw shorthand jargon from
+  `0040-test-plan.md`, aligns `PR 2A`–`2C` live test/`NODE_V8_COVERAGE`/
+  `checkCheckout`/superseded-citation and `codex-reading`/`codex-compact-skills`
+  migrations, pins `governance-check` as steps inside `ci.yml`'s `guard` job
+  (`REQ-BLD-051`), fixes post-`PR 2B` `REQ-GOV-081` lineage phrasing, adds
+  `outputs[].bytes` UTF-8 units and exact `EX-0040-*` snapshots, and adds
+  `RFC-0008` `REQ-BLD-055` pending `P19` notice and `features-diff.ts` Git
+  hardening. Archives `v1.0` in `0040-governance-lifecycle-history.md`.
 - v1.2 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) closes all
   22 remaining Round 2 `rfc-reviewer` findings (`11` retained `R1-*` and `11`
   new `R2-*`): defines closed `governance-index.json` seven-stage enums and
@@ -33,11 +48,8 @@ Versions:
   containment, `REQ-GOV-085` closed waivers, git invocation and `P11`
   sanitization, decouples Stage 2 from `#431` OpenCode generation and splits
   Stage 2 into `PR 2A`, `PR 2B` and `PR 2C`.
-- v1.0 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) specifies
-  the unified five-entity governance lifecycle, zero-dependency RFC YAML
-  frontmatter, `tools/governance/` workspace and compiled indexes,
-  `check:refs`/`audit:refs` integrity checks, and diff-derived pull request
-  transitions (`D2ffd-001` to `D2ffd-005`, `D8efc-001`, `D8efc-004`, `#424`).
+- Older versions (v1.0): see
+  [version history](../docs/engineering/rfcs/0040-governance-lifecycle-history.md).
 
 ## Summary
 
@@ -63,8 +75,9 @@ blocking `#424`, `#425`, `#426` and `#431` (S1, S2, S3):
   `REQ-BLD-226`, now `REQ-BLD-234`) to a shadow ledger (S2).
 - **Context-cap exhaustion and duplicated RFC parsing.** At `ea587bde`
   (`80595d0d`), `docs/engineering/rfc-summary.md` stood at 34,895 of 40,000
-  characters (`REQ-HRN-260`, leaving 5,105 characters before adding reserved
-  and Proposed `RFC-0039` to `0042`), `docs/decisions.md` reached 238,373
+  characters (replaced `REQ-HRN-260`, now `REQ-GOV-071`, leaving 5,105
+  characters before adding reserved and Proposed `RFC-0039` to `0042`),
+  `docs/decisions.md` reached 238,373
   characters at `ea587bde` (up from 224,493 at `80595d0d`), and
   `tools/agent-sync/` mixed harness sync with RFC header parsing (S1, S4).
 - **Two-file principle churn and unvalidated references.** Maintaining
@@ -123,7 +136,7 @@ conditional `## Decision rollout` PR-body contract.
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
 | REQ-GOV-050 | `docs/design-principles.md` shall hold zero parenthetical `(D*)` decision citations inside `P1` to `P24` principle bodies (leaving the latest version header clean of stale IDs) and stay within `RFC-0005 REQ-HRN-276`'s 24,000-byte `.agents/rules/design-principles.md` cap, while `docs/decisions.md` permits informal principle mentions in `Decision` or `rationale` prose with zero dedicated `principles` column (`D2ffd-002`); if `.agents/rules/design-principles.md` exceeds 24,000 bytes or `docs/design-principles.md` holds a `(D*)` citation inside `P1` to `P24` or any nonexistent or superseded `D*` ID, then `npm run agents:sync -- --check` or `npm run check:refs` shall exit 1 naming file, line or byte count and owner and direct the author to tighten prose or remove the citation and rerun the failing check (`D40ff-008`). [example] | v0.0 |
-| REQ-GOV-051 | Every row appended to `docs/decisions.md` at a row index greater than `D8efc-001` shall carry `ID` (`D<sid4>-<nnn>`), `Decision`, `Date` (`YYYY-MM-DD`), `By`, `Source`, a non-placeholder `rationale` of 1 to 3 sentences (counted by the deterministic leaf-module sentence grammar of Design, "Decision and feature schemas") and at least 20 non-whitespace characters (grandfathering blank `rationale` strictly on rows before `D8efc-001`, including `superseded_by`-only backfills under `REQ-GOV-092`), and `superseded_by` holding either blank or one single `D<sid4>-<nnn>` ID representing all-or-nothing replacement with `old.date < new.date` or (`old.date === new.date` and `oldIndex < newIndex`), zero partial-supersession markers, zero self-references, zero cycles and zero `RFC-0007 REQ-HRN-108` disallowed control, C1, zero-width or bidirectional code points across any cell (`D8efc-001`, `D2ffd-001`, `P10`); if any row violates this schema, character or chain invariant, then `npm run check:refs` and `npm run governance:sync -- --check` shall exit 1 naming the row ID, line, defect and owner and direct the author to repair `docs/decisions.md` and rerun both checks (`D40ff-008`). [property] | v0.0 |
+| REQ-GOV-051 | Every row in `docs/decisions.md` shall hold a unique `ID` (`D<sid4>-<nnn>`, zero duplicate IDs across the file), and every row appended at a row index greater than `D8efc-001` shall carry `ID`, `Decision`, `Date` (`YYYY-MM-DD`), `By`, `Source`, a non-placeholder `rationale` of 1 to 3 sentences (counted by the deterministic leaf-module sentence grammar of Design, "Decision and feature schemas") and at least 20 non-whitespace characters (grandfathering blank `rationale` strictly on rows before `D8efc-001`, including `superseded_by`-only backfills under `REQ-GOV-092`), and `superseded_by` holding either blank or one single `D<sid4>-<nnn>` ID representing all-or-nothing replacement with `old.date < new.date` or (`old.date === new.date` and `oldIndex < newIndex`), zero partial-supersession markers, zero self-references, zero cycles and zero `RFC-0007 REQ-HRN-108` disallowed control, C1, zero-width or bidirectional code points across any cell (`D8efc-001`, `D2ffd-001`, `P10`); if any row violates this uniqueness, schema, character or chain invariant, then `npm run check:refs` and `npm run governance:sync -- --check` shall exit 1 naming the row ID, line (both lines on duplicate IDs), defect and owner and direct the author to repair `docs/decisions.md` and rerun both checks (`D40ff-008`). [property] | v0.0 |
 | REQ-GOV-052 | The governance model shall store every canonical cross-entity edge once in one upward direction at its source (`REQ-<AREA>-<NNN>` rows in `rfcs/*.md` citing `D<sid4>-<nnn>` decisions, non-RFC operational decisions tracing to `#<n>` GitHub issues in `docs/decisions.md`, `docs/features.json` mapping `F-*` to `requirements[]`, and test names leading with `REQ-<AREA>-<NNN>` binding proof) while recording all seven `D2882-019` evidence stages (specification, acceptance, implementation, test existence, execution, proof and operational verification) separately in `docs/engineering/governance-index.json` (`D2ffd-001`, `D2882-019`); if an active `Accepted` or `Implemented` requirement lacks a feature mapping or any upward link targets an undefined ID, then `npm run governance:sync -- --check` and `npm run audit:refs` shall exit 1 naming the offending ID, file and owner and direct the owner to restore the canonical link, run `npm run governance:sync` and rerun checks (`D40ff-008`). [example] | v0.0 |
 | REQ-GOV-053 | `docs/features.json` shall validate each feature entry against the four-status JSON schema of Design, "Decision and feature schemas": closed `status` enum `"passing"`, `"failing"`, `"superseded"` or `"retired"`; `"passing"` satisfies `RFC-0008 REQ-BLD-049`, `138`, `139` and `201`; `"failing"` requires a syntactic `#<n>` tracking-issue reference in `note` whenever it lists any active `Accepted` or `Implemented` requirement (optional on `Proposed`-only features); `"superseded"` requires non-empty `supersededBy: string[]` (forbidden on other statuses) with zero self-loops, zero cycles, transitive termination at an active `"passing"` or `"failing"` feature and zero unreplaced active requirements; `"retired"` requires `retiredReason: string` (forbidden on other statuses, `>= 10` non-placeholder chars citing an adopted `D<sid4>-<nnn>` row in `docs/decisions.md`) and zero active requirements; `npm run features:check` shall validate `"superseded"` and `"retired"` schema fields while skipping test execution on non-`"passing"` features, and `tools/ci/src/features-diff.ts` (`ci:features-diff`) shall require a `## Test changes` disclosure (reason `>= 10` non-placeholder chars) on any `status` transition to `"superseded"` or `"retired"` and reject any feature-object deletion unless declared in `## Test changes` citing an adopted `D<sid4>-<nnn>` decision (`D2ffd-001`, `P8`, `RFC-0008 REQ-BLD-048`); if any feature entry or diff violates these invariants, then `npm run features:check`, `ci:features-diff` or `npm run check:refs` shall exit 1 naming feature ID, field, owner and repair and direct a rerun (`D40ff-008`). [example] | v0.0 |
 | REQ-GOV-055 | Once Stage 2 migration (`PR 2C`) completes (backfilling verified historical full supersessions and consolidating active partial-amendment chains in `docs/decisions.md`, removing active `357-*.csv` links across `docs/decisions.md`, `docs/design-principles.md`, `rfcs/README.md`, `rfcs/0000-rfc-process.md`, `docs/research/README.md` and `docs/features.json`, confirming `#316` covers `compliance-verifier.md`, and rebasing or de-linking relative paths before archiving `docs/plans/357-rfc-consolidation.md` to `docs/plans/completed/`), all six `docs/engineering/357-*.csv` files (`357-{replacements,endpoints,artifacts,decisions,impact,requirements}.csv`) shall be deleted while `docs/engineering/357-baseline.md` and `docs/engineering/357-consolidation-report.md` stay preserved as immutable historical prose snapshots (`D2ffd-001`, `D8326-023`); if any tracked `docs/engineering/357-*.csv` file or active non-archive link to one persists after `PR 2C`, then `npm run audit:refs` shall exit 1 naming file, line and owner and direct deletion or link removal and rerun (`D40ff-008`). [example] | v0.0 |
@@ -143,7 +156,7 @@ conditional `## Decision rollout` PR-body contract.
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-GOV-070 | The repository shall rename workspace `tools/trace/` (`@viewsesh/trace`) to `tools/governance/` (`@viewsesh/governance`) as an acyclic leaf workspace with zero dependency on `tools/repo-check/` (`RFC-0008 REQ-BLD-003`), holding the single canonical `macos-metadata.ts` predicate (`RFC-0008 REQ-BLD-235`, re-exported by `tools/repo-check/src/macos-metadata.ts`), owning `npm run governance:sync` (`--check`), `npm run rfc`, `npm run trace` (`--check`, with `parseRfcs` reading YAML frontmatter) and pure shared parser/validator exports, while decoupling all RFC header parsing and `rfc-summary.md` compilation out of `tools/agent-sync/` (which retains rules, profiles, prompts, skills, subagents, hooks, `.codex/rules/viewsesh.rules`, `context-profiles.md`, `REVIEW.md`, `rule-checks.md`, `harness-matrix.md` and `research-summary.md`, reading compiled `rfc-index.json` for `REQ-HRN-069` and `indexedRfcs`); `npm run check` and Linux PR CI (`.github/workflows/ci.yml` `governance-check` step or `#244`'s `check` job) shall run `npm run governance:sync -- --check` ahead of `npm run agents:sync -- --check`, `npm run trace -- --check` and (once `PR 2C` lands) `npm run audit:refs` (`D2ffd-003`, `D2ffd-004`, `P23`); if any workspace import, `agents/rules/build.md`, `workflows.ts` `CONTRACT_SCRIPTS`, `.gitattributes`, `docs/features.json` or CI workflow retains stale `tools/trace/` paths or omits `governance:sync -- --check`, then `npm run check` shall exit non-zero naming file, owner and repair command and direct a rerun (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-GOV-070 | The repository shall rename workspace `tools/trace/` (`@viewsesh/trace`) to `tools/governance/` (`@viewsesh/governance`) as an acyclic leaf workspace with zero dependency on `tools/repo-check/` (`RFC-0008 REQ-BLD-003`), holding the single canonical `macos-metadata.ts` predicate (`RFC-0008 REQ-BLD-235`, re-exported by `tools/repo-check/src/macos-metadata.ts`), owning `npm run governance:sync` (`--check`), `npm run rfc`, `npm run trace` (`--check`, with `parseRfcs` reading YAML frontmatter) and pure shared parser/validator exports, while decoupling all RFC header parsing and `rfc-summary.md` compilation out of `tools/agent-sync/` (which retains rules, profiles, prompts, skills, subagents, hooks, `.codex/rules/viewsesh.rules`, `context-profiles.md`, `REVIEW.md`, `rule-checks.md`, `harness-matrix.md` and `research-summary.md`, reading compiled `rfc-index.json` for `REQ-HRN-069` and `indexedRfcs`); `npm run check` and Linux PR CI (named `governance-check` steps inside `.github/workflows/ci.yml`'s existing `guard` job, already listed in `ci-ok.needs` per `RFC-0008 REQ-BLD-051`, until `#244`'s `check` job lands) shall run `npm run governance:sync -- --check` ahead of `npm run agents:sync -- --check`, `npm run trace -- --check` and (once `PR 2C` lands) `npm run audit:refs` (`D2ffd-003`, `D2ffd-004`, `P23`); if any workspace import, `agents/rules/build.md`, `workflows.ts` `CONTRACT_SCRIPTS`, `.gitattributes`, `docs/features.json` or CI workflow retains stale `tools/trace/` paths or omits `governance:sync -- --check`, then `npm run check` shall exit non-zero naming file, owner and repair command and direct a rerun (`D40ff-008`). [example] [environment] | v0.0 |
 | REQ-GOV-071 | `npm run governance:sync` shall compile `docs/engineering/rfc-summary.md` (marked `linguist-generated=true` in `.gitattributes`) as a passive 5-column Markdown table (`\| RFC \| Status \| Ver \| Requirements \| Description \|`) sorted by ascending integer RFC number with one row per RFC, listing strictly active (`!superseded`) requirement IDs grouped by byte-order-sorted domain `<AREA>` using `..` ranges and comma-space separators (or `—` when zero active requirements), single-line normalized `**Title** — Description` (pipe characters escaped as `\|`, `description <= 250` UTF-16 code units), omitting `Size`, `Q`, `Out:`/`In:` and inline question bullets, within 40,000 UTF-16 code units total and 1,000 per row (`D2ffd-004`, `D8326-013`); if caps exceed or `--check` detects drift, `npm run governance:sync` shall exit 1 printing offending row sizes or drift and direct tightening descriptions or rerunning `npm run governance:sync` and rechecking (`D40ff-008`). [example] | v0.0 |
 | REQ-GOV-072 | `npm run governance:sync` shall compile `docs/engineering/rfc-index.json` (`schemaVersion: 1`, UTF-8, 2-space indent, LF, trailing newline, byte-order sorted keys, `rfcs` sorted by ascending integer RFC, string arrays byte-order sorted, zero timestamps or local paths, `linguist-generated=true`) holding per-RFC frontmatter fields (`target` normalized to `string[]`), `file`, `title`, `chars` (UTF-16 code units of source file), `open_questions` (count of bullets under `## Unresolved questions` excluding bare `None`/`None.`), `requirements_by_domain` (`active`, `superseded`, `active_ranges[]`, `superseded_ids[]`), `decisions` (derived from active `REQ-*` rows), `requires`, derived inverse `required_by`, `supersedes`, `superseded_by`, `supplements` (`kind`, `file`, `permanentIds`), `out_links` and `in_links` (`D2ffd-004`); on drift or schema violation, `--check` shall exit 1 without writing and direct running `npm run governance:sync`, reviewing diff and rechecking (`D40ff-008`). [property] | v0.0 |
 | REQ-GOV-073 | `npm run governance:sync` shall compile `docs/engineering/governance-index.json` (`schemaVersion: 1`, UTF-8, 2-space indent, LF, trailing newline, byte-order sorted keys and arrays, zero timestamps or local paths, `linguist-generated=true`) conforming to the complete collection and seven-stage `D2882-019` schema of Design, "Governance index schema" across `decisions`, `principles`, `requirements` (with `features[]` array and seven independent evidence-stage fields), `features` (with derived `decisions[]`) and `rfcs` (`D2ffd-001`, `D2ffd-004`); if any canonical source contains invalid references, cycles or drift, then `--check` shall exit 1 without writing, naming each offending record, location, owner and repair and directing regeneration and recheck (`D40ff-008`). [property] | v0.0 |
@@ -155,11 +168,11 @@ conditional `## Decision rollout` PR-body contract.
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-GOV-080 | `tools/repo-check/src/doc-refs.ts` shall expose targeted `npm run check:refs -- <file...>` (supporting `--staged`, `--diff <range>`, `--strict`, `--json`, `--root <dir>`, `--help`) and repo-wide `npm run audit:refs` (`--strict`, `--json`, `--root <dir>`, `--help`), wired into both `npm run check` and Linux PR CI (`.github/workflows/ci.yml` `governance-check` step in `PR 2C`), scanning active tracked Markdown (`rfcs/**`, `docs/**`, `agents/**`, root/directory `AGENTS.md`/`CLAUDE.md`, `README.md`), `docs/features.json` (parsed structurally) and source/test code (`packages/**`, `apps/**`, `tools/**`, `fixtures/synthetic/generators/**`; leading test-title IDs via `trace.ts` lexer plus non-fixture comments outside string literals) while skipping `linguist-generated=true` outputs, `.scratch/`, `.DS_Store`/`._*` and binary files (NUL byte in first 8 KiB, reporting skipped binary count per `RFC-0005 REQ-HRN-071`), enforcing `realpath` containment and component-wise non-symlink regular-file checks, rejecting active text files `> 1 MiB` fail-closed with exit 1 (except canonical `docs/decisions.md` up to `4 MiB` with an advisory `750 KiB` sharding notice), validating BOTH split endpoints `<base>` and `<head>` of `--diff` (non-empty, neither starting with `-`, zero whitespace/control/NUL chars; exit 2 on invalid input or zero-target `check:refs`), invoking Git with `shell: false`, case-insensitive `/^GIT_/i` stripping, `--no-ext-diff --no-textconv --no-renames -z --end-of-options` where supported and `--` before pathspecs, with exit codes `0` clean/advisory-only/`--help`, `1` blocking findings (including `> 1 MiB`, symlink escape, invalid waiver), `2` usage error and `3` internal/I/O/Git error (`D2ffd-003`, `P10`); on any error, the tool shall emit `Found:`/`Fix:`/`Retest:` diagnostics naming owner and recovery command (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-GOV-080 | `tools/repo-check/src/doc-refs.ts` shall expose targeted `npm run check:refs -- <file...>` (supporting `--staged`, `--diff <range>`, `--strict`, `--json`, `--root <dir>`, `--help`) and repo-wide `npm run audit:refs` (`--strict`, `--json`, `--root <dir>`, `--help`), wired into both `npm run check` and Linux PR CI (named `governance-check` step inside `.github/workflows/ci.yml`'s existing `guard` job in `PR 2C`), scanning active tracked Markdown (`rfcs/**`, `docs/**`, `agents/**`, root/directory `AGENTS.md`/`CLAUDE.md`, `README.md`), `docs/features.json` (parsed structurally) and source/test code (`packages/**`, `apps/**`, `tools/**`, `fixtures/synthetic/generators/**`; leading test-title IDs via `trace.ts` lexer plus non-fixture comments outside string literals) while skipping `linguist-generated=true` outputs, `.scratch/`, `.DS_Store`/`._*` and binary files (NUL byte in first 8 KiB, reporting skipped binary count per `RFC-0005 REQ-HRN-071`), enforcing `realpath` containment and component-wise non-symlink regular-file checks, rejecting active text files `> 1 MiB` fail-closed with exit 1 (except canonical `docs/decisions.md` up to `4 MiB` with an advisory `750 KiB` sharding notice), validating BOTH split endpoints `<base>` and `<head>` of `--diff` (non-empty, neither starting with `-`, zero whitespace/control/NUL chars; exit 2 on invalid input or zero-target `check:refs`), invoking Git with `shell: false`, case-insensitive `/^GIT_/i` stripping, `--no-ext-diff --no-textconv --no-renames -z --end-of-options` where supported and `--` before pathspecs, with exit codes `0` clean/advisory-only/`--help`, `1` blocking findings (including `> 1 MiB`, symlink escape, invalid waiver), `2` usage error and `3` internal/I/O/Git error (`D2ffd-003`, `P10`); on any error, the tool shall emit `Found:`/`Fix:`/`Retest:` diagnostics naming owner and recovery command (`D40ff-008`). [example] [environment] | v0.0 |
 | REQ-GOV-081 | `doc-refs.ts` shall skip fenced code blocks and exit 1 whenever an active non-exempt file cites a nonexistent `D<sid4>-<nnn>`, `P<N>`, `REQ-<AREA>-<NNN>`, `F-<AREA>-<NNN>` or `RFC-<NNNN>` identifier (recognizing reserved RFC numbers declared in `rfcs/README.md` `## Requirement ID ranges` as defined reserved IDs), or cites a `superseded`, `retired` or `Rejected` `D*`, `REQ-*`, `F-*` or `RFC-*` identifier outside the closed exemption set — which applies uniformly to BOTH nonexistent and superseded/retired/Rejected checks: immutable historical archives, `Rejected` and `Superseded` RFC files plus their companion `docs/engineering/rfcs/<NNNN>-<slug>-*.md` supplements (while keeping `REQ-GOV-062` structural checks blocking), `docs/decisions.md` `Source`/`superseded_by` and superseded rows, `docs/features.json` `superseded`/`retired` objects, RFC `Versions:`/`## Sources`/frozen `Superseded by` rows, companion `-test-plan.md` rows starting with `Superseded by`, `rfcs/TEMPLATE.md`, and `rfcs/README.md` `## Requirement ID ranges` and below — or automatic lineage syntax joined across consecutive prose lines within the same Markdown block (`supersedes`, `superseding`, `superseded by`, `replaces`, `replacing`, `replaced`, `retires`, `retiring`, `retired`, `rejected`, `folded into`, case-insensitive, optionally followed by `[`, backticks and/or `RFC-NNNN` immediately before the ID) or a valid `REQ-GOV-085` waiver (`D2ffd-003`); on any violation, `doc-refs.ts` shall emit `Found:`, `Fix:` (naming active successor when recorded) and `Retest: npm run check:refs -- <file>` (`D40ff-008`). [property] | v0.0 |
 | REQ-GOV-082 | `doc-refs.ts` shall normalize `\r\n`, skip fenced code blocks while preserving inline code spans (so backticked tokens such as `` `RFI <sid4>-<n>` `` are caught), join consecutive prose lines strictly within the same Markdown block (breaking at blank lines, headings, list items, table rows, blockquotes and thematic breaks), and exit 1 on every specific `RFI <id>` or `RFIs <id>` citation (case-sensitive on `RFI`/`RFIs`, matching `/\bRFIs?\s+(?:[0-9a-f]{4}-\d+(?:-\d+)?\|\d+)\b/`, including cross-line wraps) outside `docs/decisions.md` `Source` cells and the closed archive/provenance exemptions of `REQ-GOV-081`, while permitting generic process nouns (`"a session RFI"`, `"open RFIs"`, `"raise an RFI"`, bare `` `rfi` `` label) (`D2ffd-003`, `D8326-024`); on any violation, `doc-refs.ts` shall emit `Found:`, `Fix:` directing replacement with a permanent `D*` or `#<n>` ID and `Retest: npm run check:refs -- <file>` (`D40ff-008`). [property] | v0.0 |
 | REQ-GOV-083 | `doc-refs.ts` shall exit 1 on: (a) any broken offline relative file link (verified case-sensitively against actual directory entries and `realpath`-contained strictly within `realpath(repoRoot)` with zero symlink components, keeping external `http(s)://` URLs out of blocking checks per `RFC-0021 REQ-DOC-009`–`010`, and exempting retired `docs/engineering/357-*.csv` and pre-archive `docs/plans/357-rfc-consolidation.md` targets strictly inside immutable historical archives) or broken heading/permanent-H2 anchor (`FIG-`, `EX-`, `REF-`, `TC-`); (b) any `D8efc-001` violation in `docs/decisions.md` (`REQ-GOV-051`); or (c) any `Accepted`/`Implemented` RFC whose `requires` lists a `Rejected` or `Superseded` RFC (`REQ-GOV-062`) (`D2ffd-003`, `D8efc-001`, `P10`); on any violation, `doc-refs.ts` shall emit `Found:`/`Fix:`/`Retest:` diagnostics naming owner and repair (`D40ff-008`). [example] | v0.0 |
-| REQ-GOV-084 | `doc-refs.ts` shall detect context-free session-relative shorthand outside fenced code blocks, inline code spans, canonical `docs/research/`/`docs/plans/` paths, TypeScript string literals and `REQ-GOV-081` closed exemptions using seven case-sensitive regular expressions — `\bOption\s+(?:[A-D]\b\|\([a-d]\))`, `\bWave\s+(?:[A-D]\|[0-9]+[A-Z]?-[A-Za-z0-9-]+\|\d+)\b`, `\b[Tt]urn\s+\d+\b`, `\bsession\s+[0-9a-f]{4}\s+step\s+\d+\b`, `\bPhase\s+(?:[13-9]\|[1-9]\d+)\b` (excluding tool-evaluation `Phase 2` and bare `step \d+`), retired CSV tokens `\b(?:R\d{3}\|A\d{4})\b` and `\b(?:TBD\|TODO)\b` — emitting advisory warnings (exit 0) across untouched lines in default `audit:refs` and default `check:refs -- <file...>` while exiting 1 on every added/modified (`+`) line under `--staged`/`--diff`, every line of newly added files (`status === 'A'`) and every invocation with `--strict` unless waived via `REQ-GOV-085` (`D2ffd-003`, `D8326-024`); every warning and error shall emit `Found:`/`Fix:`/`Retest:` directing permanent ID replacement and rerun (`D40ff-008`). [property] | v0.0 |
+| REQ-GOV-084 | `doc-refs.ts` shall detect context-free session-relative shorthand outside fenced code blocks, inline code spans, canonical `docs/research/`/`docs/plans/` paths, TypeScript string literals and `REQ-GOV-081` closed exemptions using seven case-sensitive regular expressions — `\bOption\s+(?:[A-D]\b\|\([a-d]\)(?!\w))`, `\bWave\s+(?:[A-D]\|[0-9]+[A-Z]?-[A-Za-z0-9-]+\|\d+)\b`, `\b[Tt]urn\s+\d+\b`, `\bsession\s+[0-9a-f]{4}\s+step\s+\d+\b`, `\bPhase\s+(?:[13-9]\|[1-9]\d+)\b` (excluding tool-evaluation `Phase 2` and bare `step \d+`), retired CSV tokens `\b(?:R\d{3}\|A\d{4})\b` and `\b(?:TBD\|TODO)\b` — emitting advisory warnings (exit 0) across untouched lines in default `audit:refs` and default `check:refs -- <file...>` while exiting 1 on every added/modified (`+`) line under `--staged`/`--diff`, every line of newly added files (`status === 'A'`) and every invocation with `--strict` unless waived via `REQ-GOV-085` (`D2ffd-003`, `D8326-024`); every warning and error shall emit `Found:`/`Fix:`/`Retest:` directing permanent ID replacement and rerun (`D40ff-008`). [property] | v0.0 |
 | REQ-GOV-085 | `doc-refs.ts` shall honor one-line single-token waivers strictly inside Markdown HTML comments (`<!-- check-refs-allow: <token> — <reason> -->` outside fences) or TypeScript comments (`//` or `/* ... */` outside strings; disallowed in JSON), accepting `—` or `--` on the finding's line or immediately preceding line, restricted strictly to the closed waivable rule set (`REQ-GOV-081` superseded/retired/Rejected citations and `REQ-GOV-084` shorthand), requiring a concrete non-wildcard `<token>` and a `P11`-sanitized non-placeholder `<reason>` of at least 10 non-whitespace characters, emitting sanitized active waiver locators (`file:line`, `token`, `reason`) in summary and `--json` output, and exiting 1 on waivers targeting non-waivable rules (`REQ-GOV-082`, `REQ-GOV-083`, `REQ-GOV-055`), malformed syntax, wildcards (`*`), short/placeholder reasons or stale waivers matching zero findings (`D2ffd-003`); on any waiver defect, `doc-refs.ts` shall emit `Found:`/`Fix:`/`Retest:` naming owner and repair (`D40ff-008`). [example] | v0.0 |
 | REQ-GOV-086 | Every diagnostic emitted by `doc-refs.ts` shall emit repo-relative POSIX paths only, redact absolute home paths, personal emails and raw transcript text, escape or strip all `RFC-0007 REQ-HRN-108` disallowed code points (`P11`), print `Found: <file>:<line> [<rule>] <detail>`, `Fix: <owner and action>` and `Retest: npm run check:refs -- <file>` (or `npm run audit:refs`), and match the `schemaVersion: 1` JSON envelope of Design, "`doc-refs.ts` architecture, exemptions and diagnostics" under `--json` (`D2ffd-003`, `D40ff-008`); if any test detects an omitted field or unsafe byte leak, then unit and property tests shall fail naming rule and formatter function and direct repair and rerun (`D40ff-008`). [property] | v0.0 |
 
@@ -167,9 +180,9 @@ conditional `## Decision rollout` PR-body contract.
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-GOV-090 | `tools/ci/src/governance-diff.ts`, invoked inside `ci:pr-metadata` whenever `--range` is supplied (so `npm run pr:preflight` executes it through its existing `pr-metadata` job in `PREFLIGHT_JOBS`, preserving `RFC-0016 REQ-DLV-014` 1:1 `pr.yml` parity, with `tools/ci/src/pr-preflight.ts` `checkCheckout` adding `governance-diff.ts`, `tools/governance/src/*` and `doc-refs.ts` to its `inputs` set in `PR 2C`, while PR-body-free `governance:sync -- --check`, `trace -- --check` and `audit:refs` stay in `npm run check`), shall validate BOTH split endpoints `<base>` and `<head>` of `A..B` / `A...B` (non-empty, neither starting with `-`, zero whitespace/control/NUL chars; exit 2 on invalid input), run `git merge-base` (with `shell: false`, `/^GIT_/i` stripping, `--no-ext-diff --no-textconv --no-renames -z --raw --diff-filter=ADMT --end-of-options` where supported and `--` before pathspecs across both `pr-metadata.ts` and `governance-diff.ts`, clean no-op when `mergeBase === head`), execute outside any blanket bot short-circuit whenever any governance file or `.github/bot-authors.json` changes, derive five-entity transitions across `docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`, `docs/features.json` and generated governance indexes without adding always-required `.github/PULL_REQUEST_TEMPLATE.md` headings, verify conditional `## Decision rollout` via `tools/ci/src/pr-body.ts` (`KNOWN_SECTIONS` extended with `'Decision rollout'`, `RFC-0016 REQ-DLV-065`), verify fresh `governance:sync -- --check` and `trace -- --check`, and run `check:refs --diff <mergeBase>..<head>` (`D2ffd-005`, `P10`, `P11`); on any failure, the checker shall exit 1 emitting `P11`-sanitized diagnostics naming changed entity, file, owner and exact repair command (`npm run pr:preflight`) (`D40ff-008`). [example] [environment] | v0.0 |
-| REQ-GOV-091 | Merging a pull request shall neither auto-promote any RFC from `Proposed` to `Accepted` or `Implemented` nor auto-populate `superseded_by` or `Superseded by` (`D2ffd-005`, `RFC-0000 REQ-GOV-001`); `governance-diff.ts` shall exit 1 whenever a PR either adds (status `A`) OR promotes (status `M`) an RFC at `status: Accepted` or `Implemented` without `accepted_date` and `accepted_by` resolving to an active (`superseded_by == ""`) `docs/decisions.md` row present at head whose `By` equals `commander` or matches end-anchored `/^session commander [0-9a-f]{4}$/i`, whose `Decision` cell cites `RFC-<NNNN>` AND matches `/\baccept(?:ed)?\b/i` (excluding scoping or rejection rows such as `D2ffd-004` or `D2ffd-002`), and whose `Date` satisfies `accepted_date === decision.date` for unconditional acceptance or `accepted_date >= decision.date` when `Decision` explicitly records conditional acceptance (matching `RFC-0021`/`D65ce-063`, emitting an explicit audit notice whenever `accepted_by` is absent from `<mergeBase>`), or marks an Accepted requirement `Superseded by` an undefined or unaccepted ID (accepting fresh IDs added to an already-Accepted RFC in the same PR), emitting `P11`-sanitized diagnostics naming RFC or requirement, owner and repair (`retain Proposed status` or record authorized acceptance decision first and rerun `npm run pr:preflight`) (`D40ff-008`). [example] | v0.0 |
-| REQ-GOV-092 | `governance-diff.ts` shall enforce all seven PR transition edge cases deterministically: (1) paired `D`+`A` moves matched by RFC number or content identity without dropping review checks; (2) hard-failing any deletion OR in-place mutation of `ID`, `Decision`, `Date`, `By` or `Source` AND any clearing or modification of an already-populated `superseded_by` or non-blank `rationale` cell on pre-existing `docs/decisions.md` rows (`D7141-051`, permitting only appends, empty-`superseded_by` fills and blank-`rationale` backfills), hard-failing any Git mode `120000` (symlink) or `160000` (gitlink) across BOTH status `A` and status `T` on governance paths, and enforcing `## Test changes` disclosure for feature retirements (`ci:features-diff`, `RFC-0008 REQ-BLD-048`, rejecting feature deletions unless declared citing an adopted `D*`) and `## Review after` disclosure for RFC retirements; (3) allowing `superseded_by`-only backfills on pre-`D8efc-001` decision rows without failing grandfathered blank rationales; (4) validating atomic multi-entity PRs against the head tree; (5) exiting 3 fail-closed on shallow clones unable to resolve merge base (requiring `fetch-depth: 0` in `pr.yml` `pr-metadata`, naming `git fetch --unshallow`); (6) always reading `.github/bot-authors.json` from `<mergeBase>` across ALL `pr-metadata.ts` checks (doc/body/provenance/governance-diff) and revoking bot exemption (`RFC-0008 REQ-BLD-055`) whenever ANY governance file (`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`, `docs/features.json`) or `.github/bot-authors.json` changes; and (7) running identical checks on Draft PRs (`D2ffd-005`, `P10`, `P11`); on any violation, exit non-zero emitting `P11`-sanitized diagnostics naming edge case, file, owner and exact repair command (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-GOV-090 | `tools/ci/src/governance-diff.ts`, invoked inside `ci:pr-metadata` whenever `--range` is supplied (so `npm run pr:preflight` executes it through its existing `pr-metadata` job in `PREFLIGHT_JOBS`, preserving `RFC-0016 REQ-DLV-014` 1:1 `pr.yml` parity, with `tools/ci/src/pr-preflight.ts` `checkCheckout` adding `tools/governance/src/*` in `PR 2A` and `governance-diff.ts` + `doc-refs.ts` in `PR 2C` to its `inputs` set, while PR-body-free `governance:sync -- --check`, `trace -- --check` and `audit:refs` stay in `npm run check`), shall validate BOTH split endpoints `<base>` and `<head>` of `A..B` / `A...B` (non-empty, neither starting with `-`, zero whitespace/control/NUL chars; exit 2 on invalid input), run `git merge-base` (with `shell: false`, `/^GIT_/i` stripping, `--no-ext-diff --no-textconv --no-renames -z --raw --diff-filter=ADMT --end-of-options` where supported and `--` before pathspecs across `pr-metadata.ts`, `governance-diff.ts` and `features-diff.ts`, clean no-op when `mergeBase === head`), execute outside any blanket bot short-circuit whenever any governance file or `.github/bot-authors.json` changes, derive five-entity transitions across `docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`, `docs/features.json` and generated governance indexes without adding always-required `.github/PULL_REQUEST_TEMPLATE.md` headings, verify conditional `## Decision rollout` via `tools/ci/src/pr-body.ts` (`KNOWN_SECTIONS` extended with `'Decision rollout'`, `RFC-0016 REQ-DLV-065`), verify fresh `governance:sync -- --check` and `trace -- --check`, and run `check:refs --diff <mergeBase>..<head>` (`D2ffd-005`, `P10`, `P11`); on any failure, the checker shall exit 1 emitting `P11`-sanitized diagnostics naming changed entity, file, owner and exact repair command (`npm run pr:preflight`) (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-GOV-091 | Merging a pull request shall neither auto-promote any RFC from `Proposed` to `Accepted` or `Implemented` nor auto-populate `superseded_by` or `Superseded by` (`D2ffd-005`, `RFC-0000 REQ-GOV-001`); `governance-diff.ts` shall exit 1 whenever a PR either adds (status `A`) OR promotes (status `M`) an RFC at `status: Accepted` or `Implemented` without `accepted_date` and `accepted_by` resolving to an active (`superseded_by == ""`) `docs/decisions.md` row present at head whose `By` equals `commander` or matches end-anchored `/^session commander [0-9a-f]{4}$/i`, whose `Decision` cell matches case-insensitively the RFC-anchored acceptance predicate ``/^(?:`?RFC-<NNNN>`?(?:\s+\([^)]+\))?(?:\s+v\d+\.\d+)?\s+(?:is\|was)\s+accepted\b\|Accept(?:ed)?\s+`?RFC-<NNNN>`?\b)/i`` (rejecting non-acceptance, scoping or rejection rows such as `D2ffd-004`, `D2ffd-002` and `D8efc-003`), and whose `Date` satisfies `accepted_date === decision.date` unconditionally or `accepted_date >= decision.date` when the same `Decision` cell matches `/\b(?:conditional(?:ly)?\|once\|subject to)\b/i` (matching live `RFC-0021`/`D65ce-063`, emitting an explicit audit notice whenever `accepted_by` is absent from `<mergeBase>`), or marks an Accepted requirement `Superseded by` an undefined or unaccepted ID (accepting fresh IDs added to an already-Accepted RFC in the same PR), emitting `P11`-sanitized diagnostics naming RFC or requirement, owner and repair (`retain Proposed status` or record authorized acceptance decision first and rerun `npm run pr:preflight`) (`D40ff-008`). [example] | v0.0 |
+| REQ-GOV-092 | `governance-diff.ts` shall enforce all seven PR transition edge cases deterministically: (1) paired `D`+`A` moves matched by RFC number or content identity without dropping review checks; (2) hard-failing any deletion OR in-place mutation of `ID`, `Decision`, `Date`, `By` or `Source`, any clearing or modification of an already-populated `superseded_by` or non-blank `rationale` cell on pre-existing `docs/decisions.md` rows, and any duplicate `D<sid4>-<nnn>` `ID` across `docs/decisions.md` (`D7141-051`, blocking append-shadowing and permitting only unique appends, empty-`superseded_by` fills and blank-`rationale` backfills), hard-failing any Git mode `120000` (symlink) or `160000` (gitlink) across BOTH status `A` and status `T` on governance paths, and enforcing `## Test changes` disclosure for feature retirements (`ci:features-diff`, `RFC-0008 REQ-BLD-048`, rejecting feature deletions unless declared citing an adopted `D*`) and `## Review after` disclosure for RFC retirements; (3) allowing `superseded_by`-only backfills on pre-`D8efc-001` decision rows without failing grandfathered blank rationales; (4) validating atomic multi-entity PRs against the head tree; (5) exiting 3 fail-closed on shallow clones unable to resolve merge base (requiring `fetch-depth: 0` in `pr.yml` `pr-metadata`, naming `git fetch --unshallow`); (6) always reading `.github/bot-authors.json` from `<mergeBase>` across ALL `pr-metadata.ts` checks (doc/body/provenance/governance-diff) and revoking bot exemption (`RFC-0008 REQ-BLD-055`) whenever ANY governance file (`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`, `docs/features.json`) or `.github/bot-authors.json` changes; and (7) running identical checks on Draft PRs (`D2ffd-005`, `P10`, `P11`); on any violation, exit non-zero emitting `P11`-sanitized diagnostics naming edge case, file, owner and exact repair command (`D40ff-008`). [example] [environment] | v0.0 |
 | REQ-GOV-093 | When Stage 2 (`PR 2C`) ships, `AGENTS.md`, `docs/AGENTS.md`, `rfcs/AGENTS.md`, `agents/rules/{rfcs,harness,build}.md` (switching `agents/rules/rfcs.md` `read-first:` from `docs/decisions.md` to `docs/engineering/active-decisions.md`), `agents/profiles/{session-commander,mission-commander,rfc-writer}.md` (switching `read-full:` to `docs/engineering/active-decisions.md` and `docs/decisions.md` to `search:`, while keeping `agents/profiles/rfc-reviewer.md` and `agents/profiles/code-agent.md` search-only for decision indexes so every profile stays strictly within `REQ-HRN-254` caps), `tools/agent-sync/src/codex.ts`, `agents/codex-reading.json`, `agents/prompts/{rfc-writer,compliance-verifier}.md` and `opencode.jsonc` shall document the five-entity lifecycle, `npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` and compact `active-decisions.md`/`rfc-summary.md` with zero `357-*.csv` instructions across Stage 2's active five-harness visibility surface (synced `.claude/`, `.cursor/`, `.agents/`, `.codex/` trees plus shared canonical guides, `opencode.jsonc` and `.claude/rules/` compatibility for OpenCode, deferring generated native OpenCode outputs to reserved `RFC-0039` / `#431` per `D8efc-003`/`D8efc-004`) (`D2ffd-001`, `D2ffd-004`, `P22`); if any canonical or synced file omits or drifts from this contract or breaches `REQ-HRN-254`, then `npm run agents:sync -- --check` or `npm run audit:refs` shall exit 1 naming file, owner and resync repair (`D40ff-008`). [example] [environment] | v0.0 |
 
 ### Optional v0.1 staleness hardening
@@ -213,32 +226,43 @@ agents while introducing `npm run governance:sync`:
 - **Atomic Stage 2 consumer updates:** `tools/governance/src/trace.ts`
   (`parseRfcs` migrated to `frontmatter.ts`), `tools/features/src/features-check.ts`
   (import + four-status schema in `PR 2A`), `tools/ci/src/features-diff.ts`
-  (status-transition and deletion checks), `tools/agent-sync/src/qualification.ts`
-  (import), `tools/agent-sync/src/sync.ts` (`REQ-HRN-069` and `indexedRfcs`
-  reading `rfc-index.json`, dropping raw RFC parsing and `rfc-summary.md`
-  generation in `PR 2B` while keeping `.codex/rules/viewsesh.rules`,
-  `context-profiles.md`, `REVIEW.md`, `rule-checks.md`, `harness-matrix.md`
-  and `research-summary.md`; authoring order `governance:sync` before
-  `agents:sync`), `tools/md-lint/src/generated.ts` (adding
-  `docs/engineering/active-decisions.md` to `GENERATED_EXACT`),
+  (status-transition and deletion checks plus `/^GIT_/i` stripping and
+  leading-dash ref validation; updating `tools/ci/test/features-diff.test.ts`
+  deletion fixtures under `REQ-BLD-045`), `tools/repo-check/test/leak-check.test.ts`
+  (updating `NODE_V8_COVERAGE` URL to `../../governance/src/macos-metadata.ts`
+  and migrating 29 live refs to replaced `REQ-BLD-184` across 12 `tools/`
+  source and test files to `REQ-BLD-235` under `REQ-BLD-045`),
+  `tools/agent-sync/src/qualification.ts` (import),
+  `tools/agent-sync/src/sync.ts` (`REQ-HRN-069` and `indexedRfcs` reading
+  `rfc-index.json`, dropping raw RFC parsing and `rfc-summary.md` generation
+  and retiring/migrating `tools/agent-sync/test/sync.test.ts` card-format
+  assertions in `PR 2B` under `REQ-BLD-045` while keeping
+  `.codex/rules/viewsesh.rules`, `context-profiles.md`, `REVIEW.md`,
+  `rule-checks.md`, `harness-matrix.md` and `research-summary.md`; authoring
+  order `governance:sync` before `agents:sync`), `tools/md-lint/src/generated.ts`
+  (adding `docs/engineering/active-decisions.md` to `GENERATED_EXACT`),
   `tools/md-lint/src/pr-review-check.ts`, `tools/ci/src/pr-body.ts`
   (`KNOWN_SECTIONS` + `'Decision rollout'`), `tools/ci/src/pr-preflight.ts`
-  (`checkCheckout` adding `governance-diff.ts`, `tools/governance/src/*` and
-  `doc-refs.ts` to its `inputs` set in `PR 2C`, keeping `PREFLIGHT_JOBS`
+  (`checkCheckout` adding `tools/governance/src/*` in `PR 2A` and
+  `governance-diff.ts` + `doc-refs.ts` in `PR 2C`, keeping `PREFLIGHT_JOBS`
   1:1 with `pr.yml` per `REQ-DLV-014`), `tools/repo-check/src/workflows.ts`
   (`CONTRACT_SCRIPTS`), `tools/agent-hooks/src/{format-on-edit,codex}.ts`
-  (`REQ-HRN-182`), `agents/rules/build.md` (`tools/governance/**`),
-  `agents/codex-reading.json` (+ `codex-reading.test.ts`), `.gitattributes`
-  (marking `rfc-index.json`, `governance-index.json` and `active-decisions.md`
+  (`REQ-HRN-182`, updating `tools/agent-hooks/test/{format-on-edit,agy-hooks}.test.ts`
+  for passing `F-HRN-012` under `REQ-BLD-045`), `agents/rules/build.md`
+  (`tools/governance/**`), `agents/codex-reading.json` (updating
+  `tools/agent-sync/test/codex-reading.test.ts` plus
+  `tools/agent-hooks/test/{codex-reading,codex-compact-skills}.test.ts` for
+  passing `F-HCD-012`/`020` under `REQ-BLD-045`), `.gitattributes` (marking
+  `rfc-index.json`, `governance-index.json` and `active-decisions.md`
   `linguist-generated=true`), `.github/workflows/{ci,pr,harness-eval}.yml`
-  (`ci.yml` `governance-check`, `pr.yml` `fetch-depth: 0` on `pr-metadata`,
-  `harness-eval.yml` adding `tools/governance/**` and
-  `docs/engineering/active-decisions.md` to `on.push.paths`), root
-  `package.json` (`trace`, `rfc`, `governance:sync`, `check:refs`,
-  `audit:refs`), `package-lock.json`, `docs/features.json` (`F-RDR-001`/`002`,
-  `F-BLD-037`/`043`/`184` test paths, `F-HRN-258` -> `"superseded"` in
-  `PR 2B`), `F-RDR-002` `TP-` -> `TC-` test updates (`REQ-BLD-045`/`048`) and
-  hardcoded `tools/trace/` test fixtures.
+  (adding `governance-check` steps inside `ci.yml`'s `guard` job per
+  `REQ-BLD-051`, `pr.yml` `fetch-depth: 0` on `pr-metadata`, `harness-eval.yml`
+  adding `tools/governance/**` and `docs/engineering/active-decisions.md` to
+  `on.push.paths`), root `package.json` (`trace`, `rfc`, `governance:sync`,
+  `check:refs`, `audit:refs`), `package-lock.json`, `docs/features.json`
+  (`F-RDR-001`/`002`, `F-BLD-037`/`043`/`184` test paths, superseding
+  `F-HRN-258` in `PR 2B`), `F-RDR-002` `TP-` -> `TC-` test updates
+  (`REQ-BLD-045`/`048`) and hardcoded `tools/trace/` test fixtures.
 
 ### Decision and feature schemas
 
@@ -317,8 +341,9 @@ boolean, exitCode: 0 | 1 | 2 | 3, outputs: Array<{ file: string, status:
 "written" | "unchanged" | "drifted" | "missing" | "skipped", bytes: number }>,
 warnings: Array<{ file: string, code: string, message: string }>, diagnostics:
 Array<{ file: string, line: number | null, code: string, message: string, fix:
-string }> }` (repo-relative POSIX paths, `P11`-sanitized messages, zero
-timestamps).
+string }> }` (where `outputs[].bytes` is exact UTF-8 byte length via
+`Buffer.byteLength(content, 'utf8')`, repo-relative POSIX paths, `P11`-sanitized
+messages, zero timestamps).
 
 ### Strict RFC YAML frontmatter and zero-dependency parser
 
@@ -401,8 +426,8 @@ January 2026 benchmark (56% default skill non-invocation / 53% pass rate vs.
 - Worst-case 250-char `description` on every RFC: `15,786` chars across 40
   rows (avg `394.65` chars/row incl. LF, max `544` chars on `RFC-0008`, well
   under the `1,000`-char row cap) -> `16,158` chars at 40 RFCs, `17,342` at
-  43 RFCs, `39,837` at 100 RFCs (inside `REQ-HRN-260`'s `40,000`-char cap
-  without raising `D8326-013`).
+  43 RFCs, `39,837` at 100 RFCs (inside `REQ-GOV-071`'s `40,000`-char cap
+  without raising `D8326-013`, carrying forward replaced `REQ-HRN-260`).
 - Compact-card fallback estimate (`Out:`/`In:` retained + `<= 250`-char desc):
   `~17–18 KB` at 43 RFCs (`~40–42 KB` at 100 RFCs).
 
@@ -475,51 +500,69 @@ Concrete text, `--json` and waiver examples live in [EX-0040-03][ex3].
 
 1. **Acceptance gate:** Converge this RFC through `rfc-reviewer` to
    `VERDICT: pass`, record acceptance (`D7141-071`), flip pending
-   `Superseded by` markers in `RFC-0000` (`REQ-GOV-006`–`015`) and `RFC-0005`
-   (`REQ-HRN-258`–`260`), and activate `P19` bot-exemption narrowing over
-   `RFC-0000 REQ-GOV-025`, `RFC-0005 REQ-HRN-180` and `RFC-0016 REQ-DLV-004`.
+   `Superseded by` markers on replaced `REQ-GOV-006`–`015` (`RFC-0000`) and
+   replaced `REQ-HRN-258`–`260` (`RFC-0005`), and activate `P19`
+   bot-exemption narrowing over `RFC-0000 REQ-GOV-025`, `RFC-0005 REQ-HRN-180`,
+   `RFC-0008 REQ-BLD-055` and `RFC-0016 REQ-DLV-004`.
 2. **PR 2A (Workspace rename & dual-format tooling):** Rename `tools/trace/`
    to `tools/governance/` with acyclic leaf exports (relocating the single
    canonical `macos-metadata.ts` predicate per `RFC-0008 REQ-BLD-235` with
-   `tools/repo-check/src/macos-metadata.ts` re-exporting it), migrate
-   consumers (`features-check.ts` including `REQ-GOV-053` four-status support
-   ahead of `PR 2B`, `features-diff.ts`, `qualification.ts`, `build.md`,
-   `workflows.ts` `CONTRACT_SCRIPTS`, `generated.ts`, `pr-body.ts`,
-   `harness-eval.yml`, `.gitattributes`, `package.json:34-35`,
-   `F-RDR-001`/`002` + `TP-`->`TC-` tests under `REQ-BLD-045`/`048`,
-   `F-BLD-037`/`043`/`184`), and land dual-format `frontmatter.ts`,
-   `trace.ts` (`parseRfcs`), `governance:sync`, updated `rfc-reader.ts`
-   (`TC-`, `--list`/`--query`), updated `pr-review-check.ts` (including
-   `pr-review-check.test.ts` bot-revocation updates under `REQ-BLD-045`) and
-   `doc-refs.ts` (`check:refs` / `audit:refs`). Committed `rfc-summary.md`
-   stays generated by `agents:sync` until `PR 2B` flips ownership atomically.
+   `tools/repo-check/src/macos-metadata.ts` re-exporting it, updating
+   `tools/repo-check/test/leak-check.test.ts` `NODE_V8_COVERAGE` URL to
+   `../../governance/src/macos-metadata.ts`, and migrating the 29 live refs to
+   replaced `REQ-BLD-184` across 12 `tools/` files to `REQ-BLD-235` under
+   `REQ-BLD-045` `## Test changes`), migrate consumers (`features-check.ts`
+   including `REQ-GOV-053` four-status support ahead of `PR 2B`,
+   `features-diff.ts` including `/^GIT_/i` stripping, leading-dash ref
+   rejection and updating `tools/ci/test/features-diff.test.ts` deletion
+   fixtures under `REQ-BLD-045`, `pr-preflight.ts` `checkCheckout` adding
+   `tools/governance/src/*`, `qualification.ts`, `build.md`, `workflows.ts`
+   `CONTRACT_SCRIPTS`, `generated.ts`, `pr-body.ts`, `harness-eval.yml`,
+   `.gitattributes`, `package.json:34-35`, `F-RDR-001`/`002` + `TP-`->`TC-`
+   tests under `REQ-BLD-045`/`048`, `F-BLD-037`/`043`/`184`), and land
+   dual-format `frontmatter.ts`, `trace.ts` (`parseRfcs`), `governance:sync`,
+   updated `rfc-reader.ts` (`TC-`, `--list`/`--query`), updated
+   `pr-review-check.ts` (including `pr-review-check.test.ts` bot-revocation
+   updates under `REQ-BLD-045`) and `doc-refs.ts` (`check:refs` / `audit:refs`).
+   Committed `rfc-summary.md` stays generated by `agents:sync` until `PR 2B`
+   flips ownership atomically.
 3. **PR 2B (Atomic YAML frontmatter codemod & `agent-sync` decoupling):** Run
    the reviewed migration manifest + deterministic codemod (`REQ-GOV-065`),
    switch `tools/agent-sync/` off RFC header parsing (`REQ-HRN-069` and
-   `indexedRfcs` via `rfc-index.json`, `F-HRN-258` -> `"superseded"`), flip
-   committed `rfc-summary.md` ownership to `governance:sync`, enforce
-   YAML-only validation, and wire `governance:sync -- --check` ahead of
-   `agents:sync -- --check` in `npm run check` and `.github/workflows/ci.yml`
-   `governance-check`.
+   `indexedRfcs` via `rfc-index.json`, retiring/migrating
+   `tools/agent-sync/test/sync.test.ts` card-format assertions and `sync.ts:2`
+   under `REQ-BLD-045` while superseding `F-HRN-258`), flip committed
+   `rfc-summary.md` ownership to `governance:sync`, enforce YAML-only
+   validation, and wire `npm run governance:sync -- --check` ahead of
+   `agents:sync -- --check` in `npm run check` and as a `governance-check`
+   step inside `.github/workflows/ci.yml`'s `guard` job (`REQ-BLD-051`).
 4. **PR 2C (Lossless migration, CSV deletion & diff-derived PR gates):** Apply
    `M2ffd-002`'s audited historical `docs/decisions.md` backfills (preserving
    `docs/decisions.md:474`'s historical wording via `check-refs-allow:` if
-   needed), refresh `docs/design-principles.md:279` to `Rejected RFC-0032`
-   and `REQ-GOV-026` citations (including `progress-rotate*.test.ts` ->
-   `REQ-PRC-133`), remove retired `REQ-HRN-028` reminder from
-   `format-on-edit.ts`/`codex.ts`, update five-harness guidance (`REQ-GOV-093`,
-   switching `session-commander`/`mission-commander`/`rfc-writer` profiles,
-   `agents/rules/rfcs.md`, `codex.ts` and `agents/codex-reading.json` to
-   `active-decisions.md`), clean active `357-*.csv` links, archive
-   `docs/plans/357-rfc-consolidation.md` to `docs/plans/completed/`, delete
-   all six `docs/engineering/357-*.csv` files (`REQ-GOV-055`), wire
-   `npm run audit:refs` into both `npm run check` and `.github/workflows/ci.yml`
-   `governance-check`, add `governance-diff.ts` / `tools/governance/src/*` /
-   `doc-refs.ts` to `pr-preflight.ts` `checkCheckout`, set `fetch-depth: 0` on
-   `pr.yml` `pr-metadata`, and activate `governance-diff.ts` inside
-   `ci:pr-metadata -- --range`. Untouched Proposed harness specs/reference
-   supplements (`RFC-0017`, `0018`, `0017`/`0019`/`0020`/`0023-reference.md`)
-   drop `0032` during their `D8efc-003` acceptance reviews (or in `PR 2C`).
+   needed), refresh `docs/design-principles.md` (`:279` to `Rejected RFC-0032`
+   and `:236` updating replaced `REQ-DLV-060` to `REQ-DLV-065`) and
+   `REQ-GOV-026` citations (updating replaced `REQ-PRC-104` to `REQ-PRC-133`
+   in `tools/repo-check/src/progress-rotate.ts`,
+   `tools/ci/src/progress-rotate-pr.ts` and `progress-rotate*.test.ts`),
+   remove retired `REQ-HRN-028` reminder from `format-on-edit.ts`/`codex.ts`
+   (updating `tools/agent-hooks/test/{format-on-edit,agy-hooks}.test.ts` under
+   `REQ-BLD-045` so passing `F-HRN-012` stays green), update five-harness
+   guidance (`REQ-GOV-093`, switching `session-commander`/`mission-commander`/
+   `rfc-writer` profiles, `agents/rules/rfcs.md`, `codex.ts` and
+   `agents/codex-reading.json` to `active-decisions.md` alongside
+   `tools/agent-sync/test/codex-reading.test.ts` and
+   `tools/agent-hooks/test/{codex-reading,codex-compact-skills}.test.ts` under
+   `REQ-BLD-045` so passing `F-HCD-012` and `F-HCD-020` stay green), clean
+   active `357-*.csv` links, archive `docs/plans/357-rfc-consolidation.md` to
+   `docs/plans/completed/`, delete all six `docs/engineering/357-*.csv` files
+   (`REQ-GOV-055`), wire `npm run audit:refs` into both `npm run check` and
+   `.github/workflows/ci.yml`'s `guard` job (`governance-check` step), add
+   `governance-diff.ts` and `doc-refs.ts` to `pr-preflight.ts` `checkCheckout`,
+   set `fetch-depth: 0` on `pr.yml` `pr-metadata`, and activate
+   `governance-diff.ts` inside `ci:pr-metadata -- --range`. Untouched Proposed
+   harness specs/reference supplements (`RFC-0017`, `0018`,
+   `0017`/`0019`/`0020`/`0023-reference.md`) drop `0032` during their
+   `D8efc-003` acceptance reviews (or in `PR 2C`).
 5. **Rollback (`D40ff-008`):** Before any follow-up YAML RFC lands on `main`,
    revert the offending Stage 2 PR via `git revert` in a fix PR; once later
    YAML RFCs (`RFC-0041`, `RFC-0042`, `#426`) have merged, execute a
@@ -619,14 +662,14 @@ Concrete text, `--json` and waiver examples live in [EX-0040-03][ex3].
   control and bidirectional characters.
 - **Authority separation & `D7141-038` claim boundary (`P18`, `RFC-0004 A4`,
   `T13`, `T24`):** Tooling verifies structural consistency (`accepted_by`,
-  end-anchored `By`, `Decision` citing `RFC-<NNNN>` + `/\baccept(?:ed)?\b/i`,
-  conditional/unconditional `Date`, and `<mergeBase>` `.github/bot-authors.json`),
-  not cryptographic authorization or semantic intent. Residual risk: a PR
-  author could syntactically mint an acceptance row inside the same PR head or
-  craft ambiguous prose containing `"accept"`; mitigated by mandatory audit
-  notices whenever `accepted_by` is absent from `<mergeBase>`, GitHub
-  rulesets, independent `compliance-verifier` and maintainer review prior to
-  merge.
+  unique decision `ID`s, end-anchored `By`, RFC-anchored `Decision` acceptance
+  clause, `/\b(?:conditional(?:ly)?|once|subject to)\b/i` conditional vs.
+  unconditional `Date`, and `<mergeBase>` `.github/bot-authors.json`), not
+  cryptographic authorization or semantic intent. Residual risk: a PR author
+  could syntactically mint a matching acceptance row inside the same PR head;
+  mitigated by mandatory audit notices whenever `accepted_by` is absent from
+  `<mergeBase>`, GitHub rulesets, independent `compliance-verifier` and
+  maintainer review prior to merge.
 - **Residual shorthand risk:** Heuristic shorthand patterns (`REQ-GOV-084`)
   cannot catch every novel informal phrase and may flag unforeseen prose;
   mitigated by advisory default on legacy lines, strict enforcement on added
@@ -655,6 +698,8 @@ None.
   strict YAML frontmatter fixtures (`EX-0040-01`), compiled derived index
   snapshots including `governance-index.json` (`EX-0040-02`) and
   `check:refs`/JSON/waiver/PR-transition examples (`EX-0040-03`).
+- [0040-governance-lifecycle-history.md](../docs/engineering/rfcs/0040-governance-lifecycle-history.md):
+  archived `Versions:` entries (`v1.0`, `REQ-GOV-016`).
 - [0040-governance-lifecycle-test-plan.md](../docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md):
   environment verification cases (`TC-0040-01`) and unit, property and
   negative-control verification matrix (`TC-0040-02`).

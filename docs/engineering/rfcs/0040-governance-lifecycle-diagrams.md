@@ -55,7 +55,7 @@ request transition boundary (`D2ffd-003`, `D2ffd-004`, `D2ffd-005`).
           |
           +---> tools/repo-check/ (re-exports macos-metadata.ts; owns doc-refs.ts)
           |       |-- check:refs -- <file...> | --staged | --diff <range> [--strict|--json]
-          |       +-- audit:refs [--strict|--json] -> npm run check + ci.yml governance-check
+          |       +-- audit:refs [--strict|--json] -> npm run check + ci.yml guard job
           |
           +---> tools/ci/src/governance-diff.ts (inside ci:pr-metadata -- --range)
                 + tools/md-lint/src/pr-review-check.ts
