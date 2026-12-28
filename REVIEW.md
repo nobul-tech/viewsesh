@@ -121,8 +121,10 @@ Paths: `rfcs/**`, `docs/engineering/rfcs/**`
 
 - `RFC-1` (`review`): Give a revised Accepted requirement a new ID and start the
   old requirement cell with Superseded by and all direct successor IDs
-  (D7141-041). When only adding [environment] beside the proof tag, keep the ID
-  and list the retag in the version entry (D65ce-064).
+  (D7141-041). Keep the ID and log the change in Versions: when only adding
+  [environment] beside the proof tag (D65ce-064) or cleaning legacy session RFI
+  or superseded references without altering normative behavior or tests
+  (D1062-001).
 - `RFC-5` (`review`): Name the mission and changes in each new RFC version
   entry, retain at most the latest three inline `Versions:` entries, and archive
   older entries verbatim in `docs/engineering/rfcs/<NNNN>-<slug>-history.md`

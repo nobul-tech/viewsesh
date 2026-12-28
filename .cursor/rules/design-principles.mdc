@@ -18,12 +18,12 @@ Prior `#357` maps (`P19@257a7795`,
 [Selectors](docs/engineering/357-endpoints.csv)): quarantined for #424 audit and
 scheduled for retirement; halt before treating them as authoritative.
 
-v1.68 (2026-12-27, M2ffd-007) updates P16 for `D2ffd-006`: three generated
+v1.69 (2026-12-28, M1062-002) updates P16 for `D2ffd-006`: three generated
 public web forms + `config.yml`, CLI-only templated `Task` issues (`## Problem`,
 optional `## Scope`, `## Specifications and features`, `## Definition of done`,
 native dependency graph), zero standalone `rfi` issues, automated-alert
 carve-out, advisory length warnings and `#425` codebase prerequisites. See
-[version history](docs/design-principles-history.md) through v1.67.
+[version history](docs/design-principles-history.md) through v1.68.
 
 ## Product
 
@@ -274,9 +274,11 @@ carve-out, advisory length warnings and `#425` codebase prerequisites. See
   `357-consolidation-report.md` as historical prose snapshots). Pair failures
   with actions. Keep names Cursor and agent CLI. Enforce `check:refs` (targeted)
   and `audit:refs` (repo-wide): hard-fail nonexistent/superseded IDs (with
-  exempt archives, automatic lineage syntax, and audited `check-refs-allow:`
-  waivers), specific `RFI <id>` outside `decisions.md` `Source`/history, broken
-  offline links, `rationale`/cycle errors, and `Accepted` RFC `requires` on
+  exempt archives, committed `decisions.md` prose per P25, automatic lineage
+  syntax, and audited `check-refs-allow:` waivers; block stale IDs on new
+  decision rows), specific `RFI <id>` outside `decisions.md` `Source`/committed
+  prose/history (block new decision rows), broken offline links,
+  `rationale`/cycle errors, and `Accepted` RFC `requires` on
   `Rejected`/`Superseded` RFCs; warn legacy heuristic shorthand and hard-fail
   new shorthand or `--strict`.
 - **P20 Keep principles standalone and decisions self-contained.** Maintain
@@ -323,3 +325,13 @@ carve-out, advisory length warnings and `#425` codebase prerequisites. See
   verify replacements/rollback per surface, migrate every consumer before
   retiring a path. Generate file/directory inventory from patterns/exceptions;
   link each artifact to owner, purpose, evidence, history, migration status.
+- **P25 Keep citations upward-only, permanent, and immutable.** Link strictly
+  upward (`tests -> REQ-* -> D*`, `features -> REQ-*`, non-RFC operational
+  decisions -> `#<n>`), compiling reverse views mechanically. Write new
+  `docs/decisions.md` rows in plain language, omitting downward `REQ-*` or
+  `RFC-NNNN` IDs from `Decision` and `rationale` unless the decision targets
+  that specific RFC or requirement. Cite permanent identifiers only across
+  tracked files, PRs, issues, and comments. Keep committed `docs/decisions.md`
+  rows and historical archives immutable without rewriting for downstream ID
+  churn while keeping active references fresh and blocking stale citations and
+  session RFIs on new decision rows.

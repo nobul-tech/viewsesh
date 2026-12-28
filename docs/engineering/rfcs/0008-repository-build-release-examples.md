@@ -6,16 +6,13 @@
 
 ## EX-0008-01
 
-Public synthetic Ed25519 update manifest test vector for #386
-(referenced from
+Public synthetic Ed25519 update manifest test vector for #386 (referenced from
 [RFC-0008, "Canonical update manifest contract (#386)"](../../../rfcs/0008-repository-build-release.md#canonical-update-manifest-contract-386),
-REQ-BLD-230, P11):
-
-- **Public synthetic test vector (P11).** Generated deterministically from
-  synthetic 32-byte Ed25519 seed `Buffer.alloc(32, 0x07)` (public key base64
-  `6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=`, `key` ID `fe812c12f3ab4ce6`).
-  Canonical `viewsesh-update.json` (1,172 bytes UTF-8 with trailing LF,
-  SHA-256 `64b5e981e0702ba80e1362ea1b3d5960f32318c8b7813ff0947dcccd9eb26cbc`):
+REQ-BLD-230, P11). Generated deterministically from synthetic 32-byte Ed25519
+seed `Buffer.alloc(32, 0x07)` (public key base64
+`6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=`, `key` ID `fe812c12f3ab4ce6`).
+Canonical `viewsesh-update.json` (1,172 bytes UTF-8 with trailing LF, SHA-256
+`64b5e981e0702ba80e1362ea1b3d5960f32318c8b7813ff0947dcccd9eb26cbc`):
 
 ```json
 {
@@ -68,10 +65,9 @@ ed25519 fe812c12f3ab4ce6 IjXIZfBgH+nub5PRGtpX62c7lqTfLuMI/ht7T+KJIO8FcSR9r84MLE6
 
 ## EX-0008-02
 
-Six canonical repository inventory and join-key trace cases (referenced
-from
+Six canonical repository inventory and join-key trace cases (referenced from
 [RFC-0008, "Repository inventory and audit records"](../../../rfcs/0008-repository-build-release.md#repository-inventory-and-audit-records),
-REQ-BLD-220 to 229, #354):
+REQ-BLD-220 to 225, REQ-BLD-227 to 229, REQ-BLD-234, #354):
 
 - **(a) Exception overriding one family.** `agents/rules/markdown.md` matches
   both pattern `area-source` (`agents/rules/<area>.md`) and exact exception
@@ -117,9 +113,10 @@ REQ-BLD-220 to 229, #354):
 - **(f) Migration, drift and rollback.** While migrating a legacy rule to a
   hook, the legacy path carries `migrationStatus: "migrating"` and the
   replacement carries `migrationStatus: "active"`. Editing a generated file or
-  `naming.json` without regenerating `docs/engineering/repo-inventory.json`
-  fails `--check` with drift diagnostics. Removing the legacy file before every
-  listed consumer migrates fails REQ-BLD-226. Rolling back restores the prior
-  `naming.json` and `repo-inventory.json` pair, verified byte-identical by
+  `tools/repo-check/naming.json` without regenerating
+  `docs/engineering/repo-inventory.json` fails `--check` with drift
+  diagnostics. Removing the legacy file before every listed consumer migrates
+  fails REQ-BLD-234. Rolling back restores the prior `naming.json` and
+  `repo-inventory.json` pair, verified byte-identical by
   `npm run inventory -- --check`, while preserving `historyRefs` and keeping
   active guards intact.

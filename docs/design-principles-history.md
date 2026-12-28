@@ -13,6 +13,11 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.68 (2026-12-28, M1062-001) adds P25 establishing holistic upward-only
+citation and reference discipline and updates P19 for committed decision-log
+immutability (`D1062-001`, superseding `D2ffd-003`). See
+[version history](design-principles-history.md) through v1.67.
+
 v1.67 (2026-12-27, M2ffd-004) converts this file into a standalone constitution
 free of decision-ID citation walls (`D2ffd-002`) and updates P12, P14, P16, P17,
 P18, P19, P20, P22, P23 and P24 for the single-arrow zero-CSV governance

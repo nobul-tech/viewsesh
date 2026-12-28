@@ -18,6 +18,15 @@ check covers code, harness artifacts and Markdown files, running alongside
 [code-reviewer.md](code-reviewer.md) (tests and implementation proof). Run
 read-only inspections and commands, leaving all file edits to the author.
 
+v1.9 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr): extends principle
+checks to `P1`–`P25` (adding `P25` upward-only citation and committed
+decision-row immutability verification per `D2432-001` and `D1062-001`),
+extends step 1 through `D1062-001` (replacing superseded `D2ffd-003`), adds a
+`BLOCKING` `P25` check on new `docs/decisions.md` rows flagging downward
+`REQ-*` or `RFC-NNNN` IDs in `Decision` or `rationale` when the decision states
+general policy, grandfathers committed `docs/decisions.md` prose from legacy
+`RFI` checks while blocking newly added decision rows, and aligns step 3's
+`Proposed` boundary with `D2ffd-002` (rejected `RFC-0032`).
 v1.8 (2026-12-28, mission M1062-003-compliance-verifier-session-labels): adds
 a `BLOCKING` `D8326-024` and `D2ffd-003` permanent-identifier-only check in
 step 6 flagging session-relative shorthand labels, session RFI references and
@@ -104,10 +113,11 @@ relying on the author's summary or self-review.
 
 ## Verify, in this order
 
-1. **Settled decisions (`P19`, `P20`).** Confirm every changed line complies
-   with the active settled decisions in `docs/decisions.md`, including the
-   `D2432-001`–`010`, `Df9cf-038`–`062`, `D0ea4-001`, `D8326-001`–`024`,
-   `D8efc-001`–`004` and `D2ffd-001`–`005` series. Apply
+1. **Settled decisions (`P19`, `P20`, `P25`).** Confirm every changed line
+   complies with the active settled decisions in `docs/decisions.md`,
+   including the `D2432-001`–`010`, `Df9cf-038`–`062`, `D0ea4-001`,
+   `D8326-001`–`024`, `D8efc-001`–`004`, `D2ffd-001`, `D2ffd-002`,
+   `D2ffd-004`, `D2ffd-005` and `D1062-001` series. Apply
    [P19](../../docs/design-principles.md#agents-and-documentation) where
    clauses conflict so the latest original adoption governs only the overlap,
    and honor `superseded_by` links (`D8efc-001`). Confirm that amendments
@@ -118,19 +128,26 @@ relying on the author's summary or self-review.
    decisions beyond this repo (`D7141-096`), sources (verbatim commander
    quotes or the basis for each agent decision plus `review after`), 1–3
    sentence `rationale` entries and all-or-nothing `superseded_by` links on
-   replaced rows carrying preserved clauses forward (`D8efc-001`).
-2. **Design principles (`P1`–`P24`) and hard rules.** Verify alignment with all
-   twenty-four principles in `docs/design-principles.md` (including `P22`
-   context preservation, `P23` single-purpose hooks and `P24` cross-harness
-   parity) and every rule in
+   replaced rows carrying preserved clauses forward (`D8efc-001`). Also verify
+   `P25` (`D1062-001`) on every new `docs/decisions.md` row: report as
+   `BLOCKING` any downward `REQ-*` or `RFC-NNNN` identifier inside
+   `Decision` or `rationale` when the decision states general policy rather
+   than targeting that specific RFC or requirement, directing the author to
+   rewrite the clause in plain policy language and rerun.
+2. **Design principles (`P1`–`P25`) and hard rules.** Verify alignment with all
+   twenty-five principles in `docs/design-principles.md` (including `P22`
+   context preservation, `P23` single-purpose hooks, `P24` cross-harness
+   parity and `P25` upward-only permanent citations and committed decision
+   immutability) and every rule in
    [AGENTS.md hard rules](../../AGENTS.md#hard-rules).
 3. **RFC conformance and cross-RFC consistency (`P12`).** For RFC edits, verify
    [template](../../rfcs/TEMPLATE.md) structure, compliance with
    [RFC-0000](../../rfcs/0000-rfc-process.md) and agreement with sibling
    RFCs. Enforce the status boundary: `RFC-0016` v1.4 (`D0ea4-001`) and
    `RFC-0021` (`D65ce-063`) are `Accepted` and binding, whereas `RFC-0006`,
-   `RFC-0017`–`0020` and `RFC-0022`–`0038` remain `Proposed` until accepted
-   (while already-adopted decisions still govern their own scope per
+   `RFC-0017`–`0020`, `RFC-0022`–`0031`, `RFC-0033`–`0038` and `RFC-0040`
+   remain `Proposed` until accepted (rejected `RFC-0032` per `D2ffd-002`,
+   while already-adopted decisions still govern their own scope per
    `RFC-0000`). Check [acceptance](../../rfcs/0000-rfc-process.md#lifecycle),
    EARS patterns and the required
    [proof tags](../../rfcs/0000-rfc-process.md#proof-tags), including
@@ -138,8 +155,8 @@ relying on the author's summary or self-review.
    Verify [ID ranges](../../rfcs/README.md#requirement-id-ranges),
    [frozen Accepted IDs](../../rfcs/0000-rfc-process.md#amendments)
    (`D7141-041`), the retained-ID exceptions for `[environment]`-only retags
-   (`D65ce-064`) and non-behavioral legacy RFI or superseded-ID reference
-   cleanups (`D2ffd-003`), and
+   (`D65ce-064`) and non-behavioral legacy session RFI or superseded-ID
+   reference cleanups (`D1062-001`), and
    [full and partial replacements](../../rfcs/0000-rfc-process.md#design).
    [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability)
    covers report generation (`npm run trace`) and the read-only check
@@ -214,23 +231,28 @@ relying on the author's summary or self-review.
      while retaining independent protections (`D2432-005`).
    - A halted parent requires auditing child states, reconciling delivered
      artifacts and reassigning unfinished ownership.
-6. **Provenance and repository hygiene (`P11`, `P18`).** Verify commit trailers
-   and pull request metadata follow
+6. **Provenance and repository hygiene (`P11`, `P18`, `P25`).** Verify commit
+   trailers and pull request metadata follow
    [RFC-0007](../../rfcs/0007-agent-attestation.md) and `D40ff-003` (pull
    request dependencies and full session ID), and confirm touched files follow
    `D40ff-004` and `D7141-077` address rules.
-   - **Permanent identifiers only (`D8326-024`, `D2ffd-003`).** Inspect every
-     changed Git-tracked file, pull request title or body, issue draft and
-     comment for session-relative shorthand labels, and report each finding as
-     `BLOCKING`. Flag bare option, wave, phase or turn labels (excluding the
-     tool-evaluation gate exempted in `D2ffd-003`), session RFI references
-     outside `docs/decisions.md`'s `Source` column and immutable historical
-     archives, and temporary conversation or unfinished placeholder markers in
-     tracked prose outside fenced fixtures or test code. Cite the exact file
-     (or PR/issue location), line, `D8326-024` and actionable remediation:
-     replace each shorthand label with permanent identifiers (`#<n>`,
-     `RFC-NNNN`, `REQ-*`, `D<sid4>-<nnn>`, `F-*` or canonical paths), filing
-     prerequisite issues or logging decisions first, then rerun.
+   - **Permanent identifiers only (`D8326-024`, `D1062-001`, `P25`).** Inspect
+     every changed Git-tracked file, pull request title or body, issue draft
+     and comment for session-relative shorthand labels, and report each
+     finding as `BLOCKING`. Flag: bare option, wave, phase or turn labels
+     (excluding the tool-evaluation gate exempted in `D1062-001`); session RFI
+     references outside `docs/decisions.md`'s `Source` column, committed
+     `docs/decisions.md` `Decision` and `rationale` cells (blocking newly
+     added decision rows) and immutable historical archives; stale citations to
+     superseded, retired or rejected IDs on newly added `docs/decisions.md`
+     rows outside lineage phrasing (leaving committed `docs/decisions.md` prose
+     immutable per `P25` and `D2432-001`); and temporary conversation or
+     unfinished placeholder markers in tracked prose outside fenced fixtures or
+     test code. Cite the exact file (or PR/issue location), line, `D8326-024`
+     or `D1062-001` and actionable remediation: replace each shorthand or stale
+     label with permanent active identifiers (`#<n>`, `RFC-NNNN`, `REQ-*`,
+     `D<sid4>-<nnn>`, `F-*` or canonical paths), filing prerequisite issues or
+     logging decisions first, then rerun.
 
 ## Operating limits
 

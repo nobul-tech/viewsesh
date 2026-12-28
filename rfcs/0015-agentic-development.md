@@ -9,6 +9,14 @@
 
 Versions:
 
+- v1.12 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
+  `REQ-PRC-104` with `REQ-PRC-133` aligning `docs/progress.md` rotation with
+  `D8326-006` (`docs/progress-history/YYYY-MM.md`, latest three inline entries,
+  zero day-count constraint, `v0.0`, `#241`), adds Proposed `RFC-0040` to
+  "Boundaries with other RFCs", and notes
+  `docs/engineering/357-replacements.csv` retirement under `D2ffd-001` (`S10`).
+  Archives `v1.9` in `0015-agentic-development-history.md`.
+
 - v1.11 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) marks
   `REQ-PRC-012` superseded by `RFC-0000` `REQ-GOV-023` (`D8326-016`, `P19`) and
   updates the review matrix for the CI-checked subagent-orchestrating
@@ -22,13 +30,7 @@ Versions:
   `## Supplements` (`D8326-004`, `D8326-010`, `D8326-014`). All 56 requirement
   rows (50 active, 6 superseded) stay unchanged.
 
-- v1.9 (2026-12-19, mission 560b-4-engineering-delivery) replaces
-  REQ-PRC-018, 020 and 103 with REQ-PRC-121, 122 and 123. Adds
-  REQ-PRC-124 to 132 and cases for delegation, test authorship, evidence
-  and recovery (#342, #344, #372). Links the Accepted delivery
-  contract (D0ea4-001).
-
-- Older versions (v1.0 to v1.8): see
+- Older versions (v1.0 to v1.9): see
   [version history](../docs/engineering/rfcs/0015-agentic-development-history.md#versions).
 
 ## Summary
@@ -198,7 +200,8 @@ Design, "Work queue".
 | REQ-PRC-101 | When a top-level session hands off to a new session, the departing session commander shall record a structured handoff holding the current `main` SHA, open pull requests with their dependencies, active worktrees, the full session ID and each open item and open RFI as its issue number with its condensed form, carrying no open item that lacks an issue (D7141-092, D40ff-003, D65ce-045); if a resuming session receives a missing or incomplete handoff, then it shall reconstruct the missing state from `git`, `gh pr list`, `gh issue list`, `docs/progress.md` and the prior session transcript before starting new work (D40ff-008). Supersedes REQ-PRC-027. Target v0.0. [example] |
 | REQ-PRC-102 | When the weekly maintenance job of RFC-0016 runs, it shall list the open issues with no milestone or no type, the open issues blocked by a closed issue, the plans in `docs/plans/` whose issue is closed or that name no issue, and the open issues labelled `rfi`, without any due-date test (D65ce-045, D65ce-048, D65ce-049); if it lists any item, then it shall open or update the maintenance issue naming each item and its action, for the `maintainer` skill's queue-hygiene pass (D40ff-008). Target v0.0. [example] |
 | REQ-PRC-103 | Superseded by REQ-PRC-123 (v1.9). When a session starts, `session-context` shall print one line counting the open issues per milestone, read offline from the cached `gh issue list --json` result that the local maintenance run writes in the common git directory (D65ce-045); if the cache is missing, unreadable or older than one day, then the line shall give its age or absence and the refresh command, and the hook shall fail open (RFC-0005 REQ-HRN-012, D40ff-008). Target v0.0. [example] |
-| REQ-PRC-104 | When a month begins, the `maintainer` skill's monthly pass shall move the `docs/progress.md` entries older than the previous month to `docs/progress/<yyyy-mm>.md`, linked from the top of `docs/progress.md` (D65ce-045); if the monthly pass finds such an entry still in `docs/progress.md`, then it shall list the file in the maintenance issue with the move as its action (D40ff-008). Target v0.1. [example] |
+| REQ-PRC-104 | Superseded by REQ-PRC-133 (v1.12). When a month begins, the `maintainer` skill's monthly pass shall move the `docs/progress.md` entries older than the previous month to `docs/progress/<yyyy-mm>.md`, linked from the top of `docs/progress.md` (D65ce-045); if the monthly pass finds such an entry still in `docs/progress.md`, then it shall list the file in the maintenance issue with the move as its action (D40ff-008). Target v0.1. [example] |
+| REQ-PRC-133 | `docs/progress.md` shall retain at most its latest three entries inline with zero day-count threshold (keeping any older entry referenced by a live inbound `docs/progress.md#<slug>` anchor pinned inline with an explicit warning), archiving older unpinned entries into monthly shards under `docs/progress-history/YYYY-MM.md` linked in the trailing `## Archive` table via `npm run progress:rotate` and its scheduled workflow (`.github/workflows/progress-rotate.yml`, `D8326-006`, `#241`); if `docs/progress.md` holds more than three unpinned entries or an archive shard drifts, then `npm run progress:rotate -- --check` (wired in `npm run check`) shall exit non-zero naming the excess count or shard defect and direct the author to run `npm run progress:rotate` and recheck (`D40ff-008`). Target v0.0. [example] [environment] |
 | REQ-PRC-105 | When `npm run status` runs, it shall print the features by status from `docs/features.json`, the open issues per milestone and the plans in `docs/plans/`, reading the cached issue list with `--offline` (D65ce-045); if it cannot read a source, then it shall exit non-zero naming the source and the command that refreshes it (D40ff-008). Target v0.1. [example] |
 | REQ-PRC-106 | The queue shall stay in GitHub issues, with no Linear, Plane, GitHub Projects board or repository-native tracker adopted before a v0.2 review whose outcome is recorded as a decision (D65ce-045); if an agent proposes such a tracker before then, then the proposal shall become an issue in milestone `v0.2` for that review (D40ff-008). Target v0.2. [example] |
 | REQ-PRC-120 | The repository shall require the independent verdict of REQ-PRC-026 for non-exempt pull requests touching `.codex/**`, cover that tree in the harness workflow and classify command policy, configuration and hook sources and outputs as tier 3 with corresponding code ownership. [example] |
@@ -242,6 +245,7 @@ home (P17):
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
 | This RFC (`RFC-0015`) | Binding rules for PR provenance and metadata (REQ-PRC-001 to 005), risk tiers and PR size, review and compliance gates, failure actions, test oracles, delegation and parallel file ownership, progress logging, handoffs and the GitHub issue queue |
 | [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle, including the [pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle, scheduled maintenance, decision rollout, gate modes and the automated API review |
+| [RFC-0040](0040-governance-lifecycle.md) (Proposed) | Unified five-entity governance lifecycle, strict RFC YAML frontmatter, `tools/governance/` compiled indexes, `check:refs`/`audit:refs` validation and diff-derived pull request transitions (`#424`, `D2ffd-001`, `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001`, `P25`) |
 | [agentic-development.md](../docs/engineering/agentic-development.md) | Non-authoritative reference material: suggestions, rationale, candidate tools and backlog ideas (D40ff-006) |
 
 ### Pull request metadata and bot exemptions
@@ -444,7 +448,7 @@ REQ-PRC-121, 122 and 123 carry the surviving clauses of REQ-PRC-018,
 020 and 103 respectively (S8). The prior rows retain their sources.
 See [Work queue](#work-queue) for the milestone line.
 
-- **Worktrees (REQ-PRC-121).** Start a dedicated `feature/`, `fix/`
+- **Worktrees (REQ-PRC-121):** Start a dedicated `feature/`, `fix/`
   or `docs/` branch from fresh `origin/main`. Keep the main checkout's
   branch and tracked files untouched. On accidental edits or collision,
   stop immediately, preserve others' changes and report to the parent.
@@ -461,7 +465,7 @@ See [Work queue](#work-queue) for the milestone line.
   If a mission discovers a needed edit outside its ownership or a needed
   contract change, it pauses before editing the unowned file or diverging
   and reports to the delegating agent.
-- **Context reading (REQ-PRC-122, 129).** Use role profiles, task RFCs,
+- **Context reading (REQ-PRC-122, 129):** Use role profiles, task RFCs,
   decisions, principles and the RFC register to select governing material
   and search other RFCs on demand (D7141-157). Measure the cumulative set
   after selection, including inherited items, for planning only. At
@@ -596,7 +600,8 @@ its issue and condensed form under REQ-PRC-101.
    evidence. Track partial delivery in a failing feature and issue.
 5. Verify the outgoing revision and each required job, including
    `ci-ok`, even if a watcher returns earlier. Recheck after a head
-   change. For [protected tests](0008-repository-build-release.md#protecting-git-state),
+   change. For
+   [protected tests](0008-repository-build-release.md#protecting-git-state),
    stop on an unverified boundary. Isolate the writer and rerun with an
    independent observer before claiming protection.
 
@@ -705,19 +710,20 @@ with its `Due:` line and overdue checks dropped (D65ce-048):
 | T3 plans named after issues | REQ-PRC-100 | v0.0 |
 | T4 weekly queue checks | REQ-PRC-102 (in RFC-0016's weekly job, D65ce-049) | v0.0 |
 | T5 `engineering-status` queue line | REQ-PRC-123 | v0.0 |
-| T6 monthly log roll | REQ-PRC-104 | v0.1 |
+| T6 monthly log roll | REQ-PRC-133 (superseding REQ-PRC-104, `D8326-006`, `#241`) | v0.0 |
 | T7 handoffs hold no open item of their own | REQ-PRC-101 | v0.0 |
 | T8 `npm run status` | REQ-PRC-105 | v0.1 |
 | T9 trackers reviewed, not adopted | REQ-PRC-106 | v0.2 |
 
 D2432-007 (S3) moves only REQ-PRC-103's startup milestone counts from
-`session-context` to `engineering-status` (planned RFC-0034, #354).
-Under REQ-PRC-123, local maintenance writes the `gh issue list --json`
+`session-context` to `engineering-status`
+([RFC-0034](0034-hook-engineering-status.md), Proposed, #354). Under
+REQ-PRC-123, local maintenance writes the `gh issue list --json`
 snapshot in the common Git directory (#202). Read it offline and print
 one line counting open issues per milestone. If the snapshot is missing,
 unreadable or older than one day, report its age or absence and the
-refresh command, then continue startup. RFC-0034 will define native
-delivery and tests.
+refresh command, then continue startup. Proposed RFC-0034 specifies
+native delivery and tests.
 
 The `gh` token carries `read:project` (D65ce-050), so a v0.2 review can
 weigh GitHub Projects without a scope change.
@@ -754,7 +760,7 @@ for the merged `RFC-0015` cross-document rollout record (including
   squash merges.
 - Uncapped RFC design-review rounds: originally rejected by `D7141-086`
   (`REQ-PRC-012`); `v1.11` superseded `REQ-PRC-012` with `RFC-0000`
-  `REQ-GOV-023` (`D8326-016`), replacing the fixed two-round cap with a
+  `REQ-GOV-023` (`D8326-016`, `S9`), replacing the fixed two-round cap with a
   bounded convergence loop and deadlock circuit-breaker (`origin + 2`,
   two non-decreasing transitions, `Round 5` ceiling) that escalates stalled
   trade-offs to `## Unresolved questions` and a session RFI (`D7141-071`).
@@ -813,7 +819,7 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0015-agentic-development-history.md):
-  archived `RFC-0015` changelog entries (`v1.0` to `v1.8`).
+  archived `RFC-0015` changelog entries (`v1.0` to `v1.9`).
 - [Rollout](../docs/engineering/rfcs/0015-agentic-development-rollout.md):
   `RFC-0015` cross-document rollout checklist (`REF-0015-01`) and resolved
   parser question (`REF-0015-02`).
@@ -835,8 +841,10 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
 - S7: `tools/md-lint/src/pr-review-check.ts` at `c53166dc`, `findBotAuthor`.
 - S8: `docs/decisions.md` at `275a7ba8`, D2882-008, 013 to 022, 028,
   033, D2432-003 to 007, Df9cf-024 to 027, 031, 032, 035, 036, 048,
-  051, 052 and 058. See `docs/engineering/357-replacements.csv` at
-  that revision, R122, R130 and R139.
-- S9: `docs/decisions.md` (`2026-12-21`, `D8326-016`) and
-  `docs/engineering/357-replacements.csv` (`R434`, `REQ-PRC-012` ->
-  `REQ-GOV-023`).
+  051, 052 and 058 (historical `#357` CSVs at `275a7ba8` are quarantined and
+  scheduled for retirement under `D8326-023` and `D2ffd-001`).
+- S9: `docs/decisions.md` (`2026-12-21`, `D8326-016`, `REQ-PRC-012` superseded
+  by `RFC-0000 REQ-GOV-023`).
+- S10: `docs/decisions.md` v1.75 (`D8326-006`, `D2ffd-001`, `D2ffd-002`,
+  `D2ffd-004`, `D2ffd-005`, `D1062-001` superseding `D2ffd-003`) and
+  `docs/design-principles.md` v1.68 (`P25`).

@@ -16,6 +16,8 @@ Leave repository edits to `rfc-writer`, Markdown formatting and link fixes to
 audits to [compliance-verifier.md](compliance-verifier.md) and Stage 4
 code/test diff proof to [code-reviewer.md](code-reviewer.md).
 
+v2.1 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr): extends active
+principle trade-off resolution from `P1`–`P24` to `P1`–`P25` (`D1062-001`).
 v2.0 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign):
 subagent-orchestrating `rfc-reviewer` prompt dispatching isolated Pass 0 and
 Passes 1 to 4 specialist subagents with consolidated four-code taxonomy
@@ -51,8 +53,9 @@ missing input so the caller can supply it and rerun.
 1. [agents/skills/rfc-reviewer/SKILL.md](../../agents/skills/rfc-reviewer/SKILL.md)
    and [agents/profiles/rfc-reviewer.md](../../agents/profiles/rfc-reviewer.md)
    in full.
-2. [AGENTS.md](../../AGENTS.md), [docs/design-principles.md](../../docs/design-principles.md)
-   and [rfcs/0000-rfc-process.md](../../rfcs/0000-rfc-process.md).
+2. [AGENTS.md](../../AGENTS.md),
+   [docs/design-principles.md](../../docs/design-principles.md) and
+   [rfcs/0000-rfc-process.md](../../rfcs/0000-rfc-process.md).
 3. The target RFC(s) in full (using `npm run --silent rfc -- <N> --full` where
    helpful) and the author's Disposition Ledger on Round `2+`.
 
@@ -80,7 +83,7 @@ missing input so the caller can supply it and rerun.
    Fall back to sequential execution with `SUBAGENTS: sequential-fallback`
    solely when the active harness cannot spawn subagents (`P24`).
 3. **Consolidate, deduplicate and filter (`REQ-GOV-022`):** Merge overlapping
-   subagent findings, resolve cross-pass trade-off conflicts against `P1`–`P24`
+   subagent findings, resolve cross-pass trade-off conflicts against `P1`–`P25`
    and `P19`, demote or drop IESG Non-Criteria (style nits to `doc-reviewer`,
    preferences between compliant designs to `REC`, zero vague placeholders or
    unchanged-text churn) and assign canonical origin IDs

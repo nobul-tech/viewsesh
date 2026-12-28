@@ -54,13 +54,14 @@ rollover (REQ-GOV-016 to 019, REQ-RDR-013, D8326-004, D8326-010, D8326-014).
 | [0029](0029-hook-test-first.md) | Hook — test-first | Proposed |
 | [0030](0030-hook-format-on-edit.md) | Hook — format-on-edit | Proposed |
 | [0031](0031-hook-lint-on-edit.md) | Hook — lint-on-edit | Proposed |
-| [0032](0032-hook-decision-consistency.md) | Hook — decision-consistency | Proposed |
+| [0032](0032-hook-decision-consistency.md) | Hook — decision-consistency | Rejected |
 | [0033](0033-hook-session-attestation.md) | Hook — session-attestation | Proposed |
 | [0034](0034-hook-engineering-status.md) | Hook — engineering-status | Proposed |
 | [0035](0035-hook-pr-preflight.md) | Hook — pr-preflight | Proposed |
 | [0036](0036-rfc-reader.md) | Reading RFCs without the change log | Proposed |
 | [0037](0037-mcp-server.md) | Read-only stdio MCP server | Proposed |
 | [0038](0038-tdd-and-verification.md) | Test-driven development and verification architecture | Proposed |
+| [0040](0040-governance-lifecycle.md) | Unified governance lifecycle | Proposed |
 | [0041](0041-github-issue-governance.md) | GitHub issue governance | Proposed |
 | [0042](0042-hook-issue-preflight.md) | Hook — issue-preflight | Proposed |
 
@@ -72,8 +73,9 @@ proposals under [RFC-0000](0000-rfc-process.md#requirements). Resolve
 collisions with the owner before assigning an ID. Check definition,
 acceptance and proof separately from reservation.
 
-Phase 8 uses `NNNN-hook-<name>.md` for the twelve contracts under
-[Df9cf-040](../docs/engineering/357-baseline.md#hook-allocations).
+Hook-contract RFCs use `NNNN-hook-<name>.md` for the eleven active 0024–0035
+contracts (0032 Rejected under D2ffd-002; original allocations in
+[Df9cf-040](../docs/engineering/357-baseline.md#hook-allocations)).
 RFC-0017 owns the shared hook lifecycle and template. Under D2432-008
 and D8efc-004, the architecture, 0024 and 0025 target v0.0 on all five
 harnesses. Other migrations target v0.1, preserving v0.0 commitments
@@ -81,16 +83,16 @@ including #177, #202 and #314. The deferred post-delivery validator has
 no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 RFC-0039 (`0039-harness-opencode.md`, `REQ-HOC-001` and up) is reserved
 for OpenCode v0.0 development harness support (D8efc-004, #431).
-RFC-0040 (`0040-governance-lifecycle.md`, `REQ-GOV-050` to `149`),
-RFC-0041 (`0041-github-issue-governance.md`, `REQ-ISS-001` to `099`) and
-RFC-0042 (`0042-hook-issue-preflight.md`, `REQ-HOK-600` to `649`) are
-reserved for the unified governance lifecycle and GitHub issue governance
-specifications (D2ffd-004, #424, #425).
+Under D2ffd-004, [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-050`–`149`,
+`#424`) specifies governance lifecycle;
+[RFC-0041](0041-github-issue-governance.md) (`REQ-ISS-001`–`099`) and
+[RFC-0042](0042-hook-issue-preflight.md) (`REQ-HOK-600`–`649`) specify issue
+governance and `issue-preflight` (`#425`, D2ffd-006).
 
 | Range | RFC |
 | ----- | --- |
-| `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements and `rfc-reviewer`, `001`–`025` defined, #195, #357, D8326-004, D8326-010, D8326-014, D8326-016, v0.0) |
-| `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `0040-governance-lifecycle.md`, queued under D2ffd-004, #424, v0.0) |
+| `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements, `rfc-reviewer` and lifecycle rules, `001`–`028` defined, #195, #357, #424, D8326-004, D8326-010, D8326-014, D8326-016, D2ffd-001, D1062-001, v0.0) |
+| `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`–`086`, `090`–`093`, `100` defined, Proposed under D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424, v0.0 and v0.1) |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
 | `REQ-SEC-100` to `149` | 0003 |
@@ -119,7 +121,7 @@ specifications (D2ffd-004, #424, #425).
 | `REQ-DOC-001` to `049` | 0021 (sources, indexing and citations) |
 | `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `309` | 0005 (shared harness capabilities) |
 | `REQ-HRN-083` to `099` | 0005 (PR hooks and `pr-ship`, 65ce-12, #200, v0.0) |
-| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, Phase 7, D8326-014 and D8326-016: `171`–`181` and `293` defined, `170` folded into `172`; `182`–`199` and `294`–`299` open, #201) |
+| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, D8326-014, D8326-016 and D2ffd-002: `171`–`182` and `293` defined, `170` folded into `172`; `183`–`199` and `294`–`299` open, #201, #424) |
 | `REQ-HRN-300` to `305` | 0005 (attestation probes and writes, 65ce-22, #177, v0.0) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation, 200–249 full) |
@@ -147,16 +149,16 @@ specifications (D2ffd-004, #424, #425).
 | `REQ-HOK-250` to `299` | 0029 (`test-first`, #285) |
 | `REQ-HOK-300` to `349` | 0030 (`format-on-edit`, #355) |
 | `REQ-HOK-350` to `399` | 0031 (`lint-on-edit`, #355) |
-| `REQ-HOK-400` to `449` | 0032 (`decision-consistency`, #354) |
+| `REQ-HOK-400` to `449` | 0032 (`decision-consistency`, Rejected under D2ffd-002, #424; `400`–`406` retained historically) |
 | `REQ-HOK-450` to `499` | 0033 (`session-attestation`, #177) |
 | `REQ-HOK-500` to `549` | 0034 (`engineering-status`, #202) |
 | `REQ-HOK-550` to `599` | 0035 (`pr-preflight`, #314) |
-| `REQ-HOK-600` to `649` | 0042 (`issue-preflight`, `0042-hook-issue-preflight.md`, `600`–`610` defined, `611`–`649` open, D2ffd-004, D2ffd-006, #425, v0.0) |
+| `REQ-HOK-600` to `649` | 0042 (`issue-preflight`, `600`–`610` defined, `611`–`649` open, D2ffd-004, D2ffd-006, #425, v0.0) |
 | `REQ-RDR-001` and up | 0036 (local RFC reader) |
 | `REQ-MCP-001` to `049` | 0037 (read-only stdio MCP server, Phase 6, #368, D7141-118, v0.2) |
 | `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, `001`–`036` defined, `037`–`049` open, D8326-012, v0.0 and v0.1) |
 | `REQ-HOC-001` and up | 0039 (OpenCode development harness, `0039-harness-opencode.md`, queued under D8efc-004, #431, v0.0) |
-| `REQ-ISS-001` to `099` | 0041 (GitHub issue governance, `0041-github-issue-governance.md`, `001`–`017` defined, `018`–`099` open, D2ffd-004 to D2ffd-006, #425, v0.0) |
+| `REQ-ISS-001` to `099` | 0041 (issue governance, `001`–`017` defined, `018`–`099` open, D2ffd-004 to D2ffd-006, #425, v0.0) |
 
 ## Reservation history
 

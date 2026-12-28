@@ -9,6 +9,9 @@
 
 Versions:
 
+- v1.2 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) removes
+  retired `decision-consistency` (`RFC-0032`, Rejected under `D2ffd-002`,
+  `RFC-0005 REQ-HRN-182`) from scope and migration (`REQ-HOK-359`).
 - v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   the 10 `lint-on-edit` verification cases (`TC-0031-01`) to `-test-plan.md`,
   normalizes `-diagrams.md` headers and adds `## Supplements` (`REQ-GOV-017`
@@ -31,8 +34,8 @@ mutating files or altering tool results.
 
 Provide immediate, read-only lint feedback on every edited source or Markdown
 file so agents fix static-analysis, Markdown, and instruction-prose defects
-right after an edit while keeping file mutation and governance reminders in
-separate hooks (`P23`, `D2432-006`).
+right after an edit while keeping file mutation in `format-on-edit` and
+omitting retired governance reminders (`P23`, `D2432-006`, `D2ffd-002`).
 
 ### Problem and evidence
 
@@ -53,10 +56,10 @@ native post-tool context channel.
 
 This RFC owns read-only post-edit linting (`REQ-HOK-350` to `399`). Automatic
 code formatting belongs to `format-on-edit`
-([RFC-0030](0030-hook-format-on-edit.md)), decisions-and-principles reminders
-belong to `decision-consistency`
-([RFC-0032](0032-hook-decision-consistency.md)), and shared hook engineering
-rules live in [RFC-0017](0017-harness-engineering.md).
+([RFC-0030](0030-hook-format-on-edit.md)), shared hook engineering rules live
+in [RFC-0017](0017-harness-engineering.md), and mandatory two-file
+decisions-and-principles reminders are retired (`D2ffd-002`,
+`RFC-0005 REQ-HRN-182`).
 
 ## Requirements
 
@@ -75,7 +78,7 @@ version is `v0.1` (`D2432-008`).
 | REQ-HOK-356 | If Biome, `markdownlint-cli2`, or instruction-lint is missing, crashes, or times out, or if an internal exception occurs during linting, then `lint-on-edit` shall exit 0 (fail open), write a sanitized diagnostic stripping home paths and email addresses to stderr, and emit a structured compliance log record omitting raw payloads (`REQ-HRN-012`, `REQ-HRN-044`, `REQ-HEN-019`, `D40ff-008`). [example] [environment] |
 | REQ-HOK-357 | `lint-on-edit` shall run from `tools/agent-hooks/src/lint-on-edit/index.ts` through four generated shims (`lint-on-edit-cc.ts`, `lint-on-edit-ag.ts`, `lint-on-edit-cu.ts`, `lint-on-edit-cd.ts`), register in `agents/harness-artifacts.json` (`art:hooks:lint-on-edit`), and produce equivalent diagnostic behavior across macOS, Windows 11, and Ubuntu LTS (`D7141-058`, `REQ-HEN-015`, `REQ-HEN-016`). [example] [environment] |
 | REQ-HOK-358 | When `lint-on-edit` executes concurrently with `format-on-edit` (`RFC-0030`) on the same edit event in either relative order, `lint-on-edit` shall inspect the intended edited file revision in read-only mode without corrupting concurrent writes or assuming `format-on-edit` completed first (`D2432-006`, `REQ-HEN-016`). [example] [environment] |
-| REQ-HOK-359 | Before retiring legacy `tools/agent-hooks/src/format-on-edit.ts`, `lint-on-edit` shall pass source-lint, Markdown-lint, native-result-preservation, and rollback verification on all four harnesses independently of `format-on-edit` (`RFC-0030`) and `decision-consistency` (`RFC-0032`) (`REQ-HEN-021`). [example] [environment] |
+| REQ-HOK-359 | Before retiring legacy `tools/agent-hooks/src/format-on-edit.ts`, `lint-on-edit` shall pass source-lint, Markdown-lint, native-result-preservation, and rollback verification on all supported harnesses independently of `format-on-edit` (`RFC-0030`) (`REQ-HEN-021`, `D2ffd-002`). [example] [environment] |
 
 ## Design
 
@@ -188,7 +191,7 @@ Verified on macOS (Apple silicon), Windows 11, and Ubuntu 24.04/26.04 LTS
 strictly read-only, concurrent dispatch with `format-on-edit` (`RFC-0030`)
 succeeds in either order without file corruption or shared locks (`D2432-006`).
 Migration under `REQ-HEN-021` verifies source-lint, Markdown-lint, and rollback
-parity across all four harnesses before retiring legacy
+parity across all supported harnesses before retiring legacy
 `tools/agent-hooks/src/format-on-edit.ts`.
 
 ## Alternatives
@@ -219,7 +222,7 @@ Verification cases for `RFC-0031` live in
 
 ## Unresolved questions
 
-- **Antigravity `overwriteResult` protojson:** Owner: Phase 9 (`RFC-0020`).
+- **Antigravity `overwriteResult` protojson:** Owner: `RFC-0020` (`#201`).
   Suggest qualifying `overwriteResult` on live builds with a declared fallback.
 - **Lint compliance log sink:** Owner: harness engineering. Suggest converging
   on `tools/agent-hooks/src/shared/logging.ts` in v0.1.

@@ -7,11 +7,11 @@ order and timing.
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 
 Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
-(v1.8) with a blocking `D8326-024` permanent-identifier check, converged
-Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md) and
-[RFC-0042](../rfcs/0042-hook-issue-preflight.md) with `D2ffd-006` and
-[plan #425](plans/425-github-issue-governance.md) through independent
-review, and backfilled `#437`'s squash SHA (`c6f9fd55`).
+(v1.8–v1.9), recorded `D1062-001` (`P25`), merged Proposed
+[RFC-0040](../rfcs/0040-governance-lifecycle.md) (`#441`, `88ce4833`), and
+converged Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md) and
+[RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`) with `D2ffd-006` and
+[plan #425](plans/425-github-issue-governance.md).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -21,30 +21,40 @@ review, and backfilled `#437`'s squash SHA (`c6f9fd55`).
     `D8efc-001`–`004` and `D2ffd-001`–`005` (`P20`/`D2ffd-002` standalone
     [design-principles.md](design-principles.md)). Synced generated harness
     copies, backfilled `#436` (`ea587bde`) and rotated older progress entries.
-  - Issue governance specification PR (part of
-    [#425](https://github.com/nobul-tech/viewsesh/issues/425), squash SHA once
-    merged): recorded `D2ffd-006` in [decisions.md](decisions.md) (v1.75),
-    updated `P16` in [design-principles.md](design-principles.md) (v1.68),
-    added [425-github-issue-governance.md](plans/425-github-issue-governance.md),
+  - [#441](https://github.com/nobul-tech/viewsesh/pull/441) (`88ce4833`, part
+    of [#424](https://github.com/nobul-tech/viewsesh/issues/424)): recorded
+    `D1062-001` (superseding `D2ffd-003`) in [decisions.md](decisions.md)
+    (v1.75), added `P25` in [design-principles.md](design-principles.md)
+    (v1.68), updated [plan #424](plans/424-unified-governance-lifecycle.md)
+    and synced `agents/` prompts and rules (`compliance-verifier.md` v1.9,
+    `rfc-reviewer.md` v2.1, `rfc-writer.md` v1.8, `rfcs.md`, `harness.md`).
+    Converged and merged Proposed
+    [RFC-0040](../rfcs/0040-governance-lifecycle.md) (v1.7, `REQ-GOV-050`–`100`)
+    and supplements plus coordinated amendments to `RFC-0000`, `0005`, `0008`,
+    `0015`, `0016`, `0030`–`0032` (`0032` Rejected per `D2ffd-002`) and `0036`,
+    registering `F-GOV-003` and `F-GOV-004` in [features.json](features.json).
+  - [#438](https://github.com/nobul-tech/viewsesh/pull/438) (squash SHA once
+    merged, part of [#425](https://github.com/nobul-tech/viewsesh/issues/425)):
+    recorded `D2ffd-006` in [decisions.md](decisions.md) (v1.76), updated
+    `P16` in [design-principles.md](design-principles.md) (v1.69), added
+    [plan #425](plans/425-github-issue-governance.md), and reconciled
     converged Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md)
-    (v1.6) and [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (v1.2) with
-    their seven companion supplements through independent `rfc-reviewer`,
-    `doc-reviewer` and `compliance-verifier` checks, and registered
-    `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to `F-HOK-602` in
+    (v1.6) and [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (v1.2) plus
+    seven companion supplements onto `main` (`88ce4833`). Verified independent
+    `rfc-reviewer`, `doc-reviewer` and `compliance-verifier` passes, and
+    registered `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to `F-HOK-602` in
     [features.json](features.json).
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks
-    `#426` and `#357`): converge `RFC-0040` and coordinated RFC amendments for
-    the unified five-entity governance lifecycle, then build
+    `#426` and `#357`): accept Proposed `RFC-0040` after `#441`, then build
     `tools/governance/`, inline RFC YAML frontmatter, compact 5-column
     `rfc-summary.md` and `check:refs`/`audit:refs`, and retire the six
     `357-*.csv` ledgers.
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (v0.0; blocks
-    `#426`): converge `RFC-0041` and `RFC-0042` to establish the single
-    author-conditional GitHub issue schema, generated
-    `.github/ISSUE_TEMPLATE/*.yml` forms, shared local and Actions issue
-    linter, five-harness `issue-writer`, `issue-preflight` hook and behavioral
-    evaluations.
+    `#426`): accept Proposed `RFC-0041` and `RFC-0042` after `#438`, then
+    build generated `.github/ISSUE_TEMPLATE/*.yml` forms, the shared local and
+    Actions issue linter, five-harness `issue-writer`, `issue-preflight` hook
+    and behavioral evaluations.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; after
     `#424` and `#425`): land unified review storage under
     `docs/engineering/reviews/`, shared `RRR-TEMPLATE.md`, write access for
@@ -125,7 +135,7 @@ companion supplements, and backfilled `#435`'s squash SHA (`80595d0d`).
     `docs/engineering/reviews/`, define shared `RRR-TEMPLATE.md`, grant
     file-write access to all generated agent types across five harnesses with
     caller-owned commits and enforce `check:review`/`audit:reviews`
-    (`D8efc-002`, `D2ffd-003`).
+    (`D8efc-002`, `D1062-001`).
   - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (v0.0; bootstrap
     PR `#432` merged as `81f8b119`; `opencode.jsonc` PR `#435` merged as
     `80595d0d`): draft and converge full `rfcs/0039-harness-opencode.md`
@@ -229,13 +239,13 @@ If startup output cuts this entry, read it in full in `docs/progress.md`.
     The [source records](../rfcs/0000-rfc-process.md#source-records)
     trace replacements to affected artifacts.
   - Verified [the source attestations](#renderer-merge-recovery) for
-    session 65ce’s renderer work after a title-only squash.
+    session 65ce's renderer work after a title-only squash.
   - [#389](https://github.com/nobul-tech/viewsesh/pull/389)
     (`4c6af032`) recorded acceptance of RFC-0016 v1.4
     (D0ea4-001) and revised RFC-0007 and RFC-0015. The
     [delivery plan](plans/357-rfc-consolidation.md#phase-3-results-and-ownership)
     traces the three replacements and remaining proof.
-  - Reviewed the Phase 3–11 briefs against b518’s research. Phase 4
+  - Reviewed the Phase 3–11 briefs against b518's research. Phase 4
     stopped during reading when the launch narrowed to Phase 3.
     Phases 5–11 remain unlaunched.
   - All four post-merge workflows passed for #389. The ledger now has
