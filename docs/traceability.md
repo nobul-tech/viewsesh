@@ -48,6 +48,8 @@ Generated from `rfcs/` and repository test files.
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 | [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Proposed | 36 | 0 | 36 |
+| [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Proposed | 17 | 0 | 17 |
+| [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Proposed | 11 | 0 | 11 |
 
 ## Tested requirements
 

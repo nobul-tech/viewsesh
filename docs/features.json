@@ -2963,6 +2963,62 @@
       "status": "failing",
       "note": "Proposed RFC-0038 v1.0 specifies D2882-019 seven-stage evidence separation, Df9cf-035 evidence challenges, seeded property replay, D8326-015 test-first foreign-repo warning and REQ-HRN-064 logging, and CLI exit-code governance. Acceptance, v0.1 tooling and proof remain open.",
       "tests": []
+    },
+    {
+      "id": "F-ISS-001",
+      "title": "Canonical GitHub issue schema supplement and public web-form generation (RFC-0041)",
+      "requirements": ["REQ-ISS-001", "REQ-ISS-002", "REQ-ISS-003"],
+      "status": "failing",
+      "note": "Proposed RFC-0041 v1.0 specifies single-source public web-form generation from 0041-github-issue-governance-reference.md, drift checks in npm run check and author-conditional schema classification (#425, D2ffd-005, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-ISS-002",
+      "title": "Internal Task template, rfi retirement, lifecycle, native dependency graph and automated-alert carve-out (RFC-0041)",
+      "requirements": ["REQ-ISS-004", "REQ-ISS-005", "REQ-ISS-006", "REQ-ISS-007", "REQ-ISS-008", "REQ-ISS-009", "REQ-ISS-010"],
+      "status": "failing",
+      "note": "Proposed RFC-0041 v1.0 specifies CLI-only templated Task issues, shared countSentences() Condensed bounds, closed H2 allow-list with ## Specifications and features and ## Definition of done, five anti-patterns, advisory length warnings, native dependency graph and four-producer alert carve-out (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-ISS-003",
+      "title": "Shared offline and Actions issue linter, legacy cutover, M4 graph audit and #425 codebase prerequisites (RFC-0041)",
+      "requirements": ["REQ-ISS-011", "REQ-ISS-012", "REQ-ISS-013", "REQ-ISS-014", "REQ-ISS-015"],
+      "status": "failing",
+      "note": "Proposed RFC-0041 v1.0 specifies one shared issue-lint engine, split read-only/comment issues.yml workflow, ISSUE_SCHEMA_CUTOVER diff ratchet, live GraphQL audit and five codebase prerequisites including schema.ts DENY_MCP_RE narrowing and npm run issue:view (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-ISS-004",
+      "title": "Five-harness issue-writer artifacts and RFC-0014 behavioral evaluations (RFC-0041)",
+      "requirements": ["REQ-ISS-016", "REQ-ISS-017"],
+      "status": "failing",
+      "note": "Proposed RFC-0041 v1.0 specifies canonical agents/ issue-writer skill, prompt and profile synced across five v0.0 harnesses plus RFC-0014 behavioral evaluations (#425, D8efc-003, D8efc-004). Acceptance, implementation and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-HOK-600",
+      "title": "issue-preflight shared core, gh issue flag matrix, body-file safety and exit routing (RFC-0042)",
+      "requirements": ["REQ-HOK-600", "REQ-HOK-601", "REQ-HOK-602", "REQ-HOK-603", "REQ-HOK-604"],
+      "status": "failing",
+      "note": "Proposed RFC-0042 v1.0 specifies pure TypeScript evaluateIssuePreflight core, gh 2.108.0 create/edit flag validation, lstat body-file guards, direct node issue-lint execution with GIT_*/token stripping, 10 s internal timeout and sanitized fail-open routing (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-HOK-601",
+      "title": "issue-preflight five-harness native I/O adapters, MCP denies and reach gating (RFC-0042)",
+      "requirements": ["REQ-HOK-605", "REQ-HOK-606", "REQ-HOK-607"],
+      "status": "failing",
+      "note": "Proposed RFC-0042 v1.0 specifies inline five-harness I/O and matchers including OpenCode coordination (#431), GitHub MCP create_issue/update_issue denies, isolated reach gating with Git object format and D65ce-053 SHA-256 gap disclosure (#425, D8efc-004). Acceptance, implementation and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-HOK-602",
+      "title": "issue-preflight pre-emission validation, compliance logging and enforce activation with rollback (RFC-0042)",
+      "requirements": ["REQ-HOK-608", "REQ-HOK-609", "REQ-HOK-610"],
+      "status": "failing",
+      "note": "Proposed RFC-0042 v1.0 specifies inline five-step pre-emission validation with static fail-open fallback, privacy-stripped 30-day JSONL compliance logging isolated from check:leaks and direct enforce activation with rollback and five-harness behavioral evals (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "tests": []
     }
   ]
 }

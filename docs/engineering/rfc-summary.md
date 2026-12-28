@@ -354,7 +354,7 @@ D7141-143).
 
 Accepted (2026-12-12, D717a-011); v1.11; 73649c; Q:2; REQ-PRC-001 to 027, 080 to
 083, 095 to 106, 120 to 132; Out:0000,0004,0005,0007,0008,0014,0016;
-In:0000,0005,0008,0016,0017,0021,0023,0034,0038
+In:0000,0005,0008,0016,0017,0021,0023,0034,0038,0041
 
 This RFC sets the engineering process for agents working on viewsesh. It covers
 pull request provenance, metadata and size thresholds by risk tier, independent
@@ -371,7 +371,7 @@ provides background (D40ff-006).
 Accepted (2026-12-19, D0ea4-001); v1.6; 89005c; Q:2; REQ-DLV-001 to 015, 020 to
 023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 064, 070 to 076, 080
 to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023;
-In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035,0038
+In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035,0038,0041
 
 Follow a change from its branch through review, verified squash on `main` and
 worktree retirement. This RFC defines the PR contract, maintenance, decision
@@ -715,3 +715,25 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 - **Stage 2 prompt:** Owner: Harness (`v0.1`).
 - **Reverse provenance:** Owner: Trace (`v0.1`).
+
+## RFC-0041: GitHub issue governance
+
+Proposed; v1.0; 33741c; Q:none; REQ-ISS-001 to 017; Out:0015,0016,0042; In:0042
+
+Standardize `nobul-tech/viewsesh` GitHub issues across all five v0.0 harnesses
+via one author-conditional canonical schema
+(`0041-github-issue-governance-reference.md`) generating only the three public
+web forms plus `config.yml`, keeping templated `Task` issues CLI-only, retiring
+standalone `rfi` GitHub issues, running one shared offline and Actions linter,
+and shipping five-harness `issue-writer` artifacts and behavioral evaluations
+(`#425`).
+
+## RFC-0042: Hook — issue-preflight
+
+Proposed; v1.0; 29302c; Q:none; REQ-HOK-600 to 610; Out:0041; In:0041
+
+Intercept `gh issue create`, `gh issue new` and `gh issue edit` across all five
+v0.0 harnesses via one pure TypeScript core invoking `RFC-0041`'s offline
+`issue-lint` directly through `node`, paired with GitHub MCP `create_issue` and
+`update_issue` denies so `gh` stays the single gated issue-mutation channel
+(`#425`).

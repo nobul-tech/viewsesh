@@ -14,28 +14,26 @@ published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
 `#435`'s squash SHA (`80595d0d`) in Session `8ffd`.
 
 - **Done:**
-  - Governance foundation PR (`M2ffd-004-2ffd-decisions-research-plan`, part of
-    [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
-    [#425](https://github.com/nobul-tech/viewsesh/issues/425), squash SHA once
-    merged): recorded `D2ffd-001` through `D2ffd-005` in
-    [decisions.md](decisions.md) (v1.74, marking `D7141-050`, `D2432-002`,
-    `Df9cf-050`, `Df9cf-061`, `D8326-021` and `D8326-022` superseded),
-    converted [design-principles.md](design-principles.md) (v1.67) into a
-    standalone constitution free of `(D*)` citation walls, updated
-    [docs/AGENTS.md](AGENTS.md) and
-    `tools/agent-sync/test/harness-scope.test.ts`, and reserved `RFC-0040`
-    through `RFC-0042` in [rfcs/README.md](../rfcs/README.md). Promoted
-    [2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md) in
-    [research/README.md](research/README.md) (v1.39), added
-    [424-unified-governance-lifecycle.md](plans/424-unified-governance-lifecycle.md),
-    backfilled `#435` (`80595d0d`) and rotated older entries with
-    `npm run progress:rotate`.
+  - [#436](https://github.com/nobul-tech/viewsesh/pull/436) (`ea587bd`):
+    recorded `D2ffd-001` through `D2ffd-005` in [decisions.md](decisions.md),
+    converted [design-principles.md](design-principles.md) into a standalone
+    constitution, reserved `RFC-0040` through `RFC-0042`, promoted
+    [2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md) and added
+    [424-unified-governance-lifecycle.md](plans/424-unified-governance-lifecycle.md).
+  - Issue governance specification PR (`M2ffd-007-rfc0041-rfc0042-issue-governance`,
+    part of [#425](https://github.com/nobul-tech/viewsesh/issues/425), squash
+    SHA once merged): recorded `D2ffd-006` in [decisions.md](decisions.md)
+    (v1.75), updated `P16` in [design-principles.md](design-principles.md)
+    (v1.68) and added [425-github-issue-governance.md](plans/425-github-issue-governance.md).
+    Authored Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md) and
+    [RFC-0042](../rfcs/0042-hook-issue-preflight.md) with their six companion
+    supplements and registered `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to
+    `F-HOK-602` in [features.json](features.json).
   - Prerequisite read-only research and forensic audits (`M2ffd-001`,
-    `M2ffd-002`, `M2ffd-003`): completed the 61-source RFC frontmatter and
-    SDLC study, audited all six `357-*.csv` files, 16 `#357` PRs, eight
-    `REQ-GOV-003` endpoints, 417 decision rows and the 96-file `check:refs`
-    baseline, and audited Proposed `RFC-0035` (`VERDICT: fail`, 15 blocking
-    defects and 12 reusable compliant patterns for `RFC-0042`).
+    `M2ffd-002`, `M2ffd-003`, `M2ffd-005`): completed the 61-source RFC
+    frontmatter study, audited `#357` CSVs/PRs and `check:refs`, audited
+    Proposed `RFC-0035` (`VERDICT: fail`) and audited all 204 live GitHub
+    issues to ground `D2ffd-006`.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (highest
     priority; v0.0; blocks `#426` and `#357`): author and converge `RFC-0040`
@@ -44,11 +42,10 @@ published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
     `rfc-summary.md`, `check:refs`/`audit:refs`, lossless migration and
     retirement of all six `357-*.csv` ledgers (`D2ffd-001`–`005`).
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (co-designed
-    with `#424`; v0.0; blocks `#426`): finalize `.github/ISSUE_TEMPLATE/*.yml`
-    web-form field layout, then author and converge `RFC-0041`
-    (`REQ-ISS-001`–`099`) and `RFC-0042` (`REQ-HOK-600`–`649`) to ship the
-    single author-conditional issue schema, shared linter, five-harness
-    `issue-writer`, `issue-preflight` hook and behavioral evaluations.
+    with `#424`; v0.0; blocks `#426`): accept Proposed `RFC-0041` and
+    `RFC-0042` after independent review, then implement the `.github/ISSUE_TEMPLATE/*.yml`
+    generator, shared local and Actions linter, five-harness `issue-writer`,
+    `issue-preflight` hook, codebase prerequisites and behavioral evaluations.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; follows
     `#424` and `#425`; unblocks `#431`): persist durable review reports under
     `docs/engineering/reviews/`, define shared `RRR-TEMPLATE.md`, grant
