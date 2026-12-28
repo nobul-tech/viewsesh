@@ -18,14 +18,10 @@ Prior `#357` maps (`P19@257a7795`,
 [Selectors](docs/engineering/357-endpoints.csv)): quarantined for #424 audit and
 scheduled for retirement; halt before treating them as authoritative.
 
-v1.67 (2026-12-27, M2ffd-004) converts this file into a standalone constitution
-free of decision-ID citation walls (`D2ffd-002`) and updates P12, P14, P16, P17,
-P18, P19, P20, P22, P23 and P24 for the single-arrow zero-CSV governance
-lifecycle, `check:<target>`/`audit:<plural>` linters, `RFC-0040`–`0042`
-(`tools/governance/`, strict YAML frontmatter, 5-column `rfc-summary.md`),
-diff-derived PR transitions and single author-conditional GitHub issue schema
-(`D2ffd-001` to `D2ffd-005`). See
-[version history](docs/design-principles-history.md) through v1.66.
+v1.68 (2026-12-28, M1062-001) adds P25 establishing holistic upward-only
+citation and reference discipline and updates P19 for committed decision-log
+immutability (`D1062-001`, superseding `D2ffd-003`). See
+[version history](docs/design-principles-history.md) through v1.67.
 
 ## Product
 
@@ -272,9 +268,11 @@ diff-derived PR transitions and single author-conditional GitHub issue schema
   `357-consolidation-report.md` as historical prose snapshots). Pair failures
   with actions. Keep names Cursor and agent CLI. Enforce `check:refs` (targeted)
   and `audit:refs` (repo-wide): hard-fail nonexistent/superseded IDs (with
-  exempt archives, automatic lineage syntax, and audited `check-refs-allow:`
-  waivers), specific `RFI <id>` outside `decisions.md` `Source`/history, broken
-  offline links, `rationale`/cycle errors, and `Accepted` RFC `requires` on
+  exempt archives, committed `decisions.md` prose per P25, automatic lineage
+  syntax, and audited `check-refs-allow:` waivers; block stale IDs on new
+  decision rows), specific `RFI <id>` outside `decisions.md` `Source`/committed
+  prose/history (block new decision rows), broken offline links,
+  `rationale`/cycle errors, and `Accepted` RFC `requires` on
   `Rejected`/`Superseded` RFCs; warn legacy heuristic shorthand and hard-fail
   new shorthand or `--strict`.
 - **P20 Keep principles standalone and decisions self-contained.** Maintain
@@ -321,3 +319,13 @@ diff-derived PR transitions and single author-conditional GitHub issue schema
   verify replacements/rollback per surface, migrate every consumer before
   retiring a path. Generate file/directory inventory from patterns/exceptions;
   link each artifact to owner, purpose, evidence, history, migration status.
+- **P25 Keep citations upward-only, permanent, and immutable.** Link strictly
+  upward (`tests -> REQ-* -> D*`, `features -> REQ-*`, non-RFC operational
+  decisions -> `#<n>`), compiling reverse views mechanically. Write new
+  `docs/decisions.md` rows in plain language, omitting downward `REQ-*` or
+  `RFC-NNNN` IDs from `Decision` and `rationale` unless the decision targets
+  that specific RFC or requirement. Cite permanent identifiers only across
+  tracked files, PRs, issues, and comments. Keep committed `docs/decisions.md`
+  rows and historical archives immutable without rewriting for downstream ID
+  churn while keeping active references fresh and blocking stale citations and
+  session RFIs on new decision rows.

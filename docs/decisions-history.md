@@ -5,6 +5,13 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.72 (2026-12-25, mission M8326-040-session-close-housekeeping) records
+D8326-019 through D8326-026 on persisted `rfc-reviewer` reports, single-source
+`RRR-TEMPLATE.md`, `tools/repo-check` review and reference linters, `#357`
+quarantine and holistic lifecycle redesign, permanent-identifier hygiene,
+GitHub issue governance and issue-authoring anti-patterns, and moves v1.69 to
+[version history](decisions-history.md) (D8326-007).
+
 v1.71 (2026-12-22, mission M8326-039-attestation-pr-body-and-161) records
 D8326-018 accelerating `#161` to `v0.0` (`commit-msg` hook, `agy-trailers`,
 canonical 8-harness allow-list and subagent distinctness) and enforcing strict

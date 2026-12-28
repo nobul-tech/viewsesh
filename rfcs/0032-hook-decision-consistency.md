@@ -1,6 +1,6 @@
 # RFC-0032: Hook — decision-consistency
 
-- Status: Proposed
+- Status: Rejected (2026-12-27, D2ffd-002)
 - Created: 2026-12-21
 - Authors: mission Mb34e-005-decision-attest-hooks for
   M8326-005-hook-specifications (Antigravity), for the maintainer
@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.2 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) marks this
+  proposal `Rejected` under `D2ffd-002` (`#424`), which eliminates mandatory
+  bidirectional `docs/decisions.md` <-> `docs/design-principles.md` linking,
+  retires `RFC-0005 REQ-HRN-028` (superseded by `REQ-HRN-182`) and retains the
+  historical proposal and reason per `RFC-0000` "Lifecycle".
 - v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   the 7 `decision-consistency` verification cases (`TC-0032-01`) to
   `-test-plan.md`, normalizes `-diagrams.md` headers and adds `## Supplements`

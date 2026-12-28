@@ -6,6 +6,11 @@
 
 ## Versions
 
+- v1.4 (2026-12-19, mission 560b-4-engineering-delivery) applies #236.
+  Withdraws the unadopted REQ-DLV-052. Adds REQ-DLV-053 to 056, 063,
+  064, 076, 081 and 082 for maintenance, audit, rollout, authorization
+  and proof. Retains the first design review and earlier parser work.
+  Accepted under D7141-071 (D0ea4-001). Execution remains separate.
 - v1.3 revision (2026-12-16, mission 2882-111-pr-title-contract)
   distinguishes creation from edits under D2882-044. REQ-DLV-015
   adds edit pre-flight to the proposal. The hook, repair steps and tests

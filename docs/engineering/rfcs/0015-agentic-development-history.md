@@ -6,6 +6,11 @@
 
 ## Versions
 
+- v1.9 (2026-12-19, mission 560b-4-engineering-delivery) replaces
+  REQ-PRC-018, 020 and 103 with REQ-PRC-121, 122 and 123. Adds
+  REQ-PRC-124 to 132 and cases for delegation, test authorship, evidence
+  and recovery (#342, #344, #372). Links the Accepted delivery
+  contract (D0ea4-001).
 - v1.8 (2026-12-19, mission 6105-4-former-amendments) points to RFC-0000
   for the consolidated process and to the RFC index for `PRC` allocations
   (#195). Clarifies the review cap, RFC-0016's proposal status and pending

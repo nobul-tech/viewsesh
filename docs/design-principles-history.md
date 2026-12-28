@@ -13,6 +13,15 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.67 (2026-12-27, M2ffd-004) converts this file into a standalone constitution
+free of decision-ID citation walls (`D2ffd-002`) and updates P12, P14, P16, P17,
+P18, P19, P20, P22, P23 and P24 for the single-arrow zero-CSV governance
+lifecycle, `check:<target>`/`audit:<plural>` linters, `RFC-0040`–`0042`
+(`tools/governance/`, strict YAML frontmatter, 5-column `rfc-summary.md`),
+diff-derived PR transitions and single author-conditional GitHub issue schema
+(`D2ffd-001` to `D2ffd-005`). See
+[version history](design-principles-history.md) through v1.66.
+
 v1.66 (2026-12-26, M8efc-001) adds D8efc-001 to 004 (P12/P14/P16–P21/P23/P24:
 `rationale` + all-or-nothing `superseded_by`, `docs/engineering/reviews/`
 all-agent write + caller commit, `#424+#425 -> #426 -> RFC-0039/22 Proposed`,

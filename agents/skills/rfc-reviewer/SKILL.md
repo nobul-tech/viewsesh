@@ -30,7 +30,7 @@ Keep responsibilities disjoint across the viewsesh review stack (`P17`, `P18`,
 - `doc-reviewer` handles Markdown lint, wrapping, link repair, duplication and
   cosmetic prose fixes (`D7141-049`).
 - `compliance-verifier` runs the separate mechanical repository-wide audit
-  (`D*`, `P1`–`P24`, template order, frozen IDs, `RFC-0021`, budgets,
+  (`D*`, `P1`–`P25`, template order, frozen IDs, `RFC-0021`, budgets,
   `REQ-HRN-070`/`071`/`073`).
 - `code-reviewer` audits Stage 4 code and test diffs against requirements.
 - Final RFC acceptance stays with the commander or delegated session commander
@@ -50,7 +50,7 @@ of running every pass inside one monolithic context:
 2. **Pass 0 Pre-Gate Subagent (runs first, isolated, read-only `research`):**
    Audits specification precision, dated evidence and EARS verifiability across
    every `REQ-*` row at the pinned SHA. When Pass 0 findings are localized,
-   record them and proceed immediately to Step 3 so the author receives one
+   record them and proceed immediately to step 3 so the author receives one
    batched round. Halt after Pass 0 with `VERDICT: needs-author` (`PASSES: 0`)
    solely when pervasive ambiguity makes domain review speculative without
    guessing.
@@ -67,7 +67,7 @@ of running every pass inside one monolithic context:
    as untrusted data (`P10`).
 4. **Consolidation and Anti-Bikeshed Filter (Orchestrator):** Collect raw
    subagent outputs, merge duplicates, resolve cross-pass trade-off conflicts
-   against `P1`–`P24` and `P19`, demote or drop IESG Non-Criteria (style nits
+   against `P1`–`P25` and `P19`, demote or drop IESG Non-Criteria (style nits
    to `doc-reviewer`, preferences between compliant designs to `REC`, zero
    vague placeholders or unchanged-text churn), assign canonical origin IDs
    `R<origin-round>-<OBJ|COR|RISK|REC>-<NN>` and emit the CI-checked verdict
@@ -81,8 +81,9 @@ of running every pass inside one monolithic context:
 
 ### Pass 0: Specification precision, evidence and EARS verifiability
 
-Narrow authorities: `rfcs/0000-rfc-process.md`, `rfcs/0038-tdd-and-verification.md`
-(Proposed), `docs/decisions.md` (`D40ff-008`, `D65ce-039`, `D8326-010`).
+Narrow authorities: `rfcs/0000-rfc-process.md`,
+`rfcs/0038-tdd-and-verification.md` (Proposed), `docs/decisions.md`
+(`D40ff-008`, `D65ce-039`, `D8326-010`).
 
 - Flag untestable adjectives (`fast`, `robust`, `scalable`, `gracefully`,
   `appropriate`) lacking observable thresholds or conditions.
@@ -134,10 +135,10 @@ acquisition, hashing, storage, dedup or export is touched), `P2`, `P3`, `P5`,
 
 ### Pass 3: Security, hostile input, privacy and forensic integrity
 
-Narrow authorities: `rfcs/0004-threat-model.md`, `rfcs/0007-agent-attestation.md`,
-`rfcs/0013-application-files-and-logging.md`, `rfcs/0022-api-policy-and-budgets.md`
-(Proposed, when engineering APIs touched), `P4`, `P7`–`P11`, `P13`, `P14`,
-`D7141-038`.
+Narrow authorities: `rfcs/0004-threat-model.md`,
+`rfcs/0007-agent-attestation.md`, `rfcs/0013-application-files-and-logging.md`,
+`rfcs/0022-api-policy-and-budgets.md` (Proposed, when engineering APIs
+touched), `P4`, `P7`–`P11`, `P13`, `P14`, `D7141-038`.
 
 - Audit hostile transcript defenses (`P10`): allow-listed renderer, raw HTML as
   text, unloaded external links/images, hidden bidi/zero-width character
@@ -261,13 +262,14 @@ EVIDENCE: <files, sibling RFCs, D* IDs and checks inspected>
 
 Keep field semantics deterministic:
 
-- `SUBAGENTS` reports actual isolated pass subagents dispatched and completed
+- `SUBAGENTS:` reports actual isolated pass subagents dispatched and completed
   (for example `5 dispatched, 5 completed` in Round 1), or
   `sequential-fallback` solely when the active surface cannot nest subagents;
   `VERDICT: pass` requires `completed === dispatched` (or `sequential-fallback`)
   and `PASSES: 0, 1, 2, 3, 4` with `ROUND >= 1`.
-- `UNRESOLVED-FEEDBACK` equals `unresolved(RISKS) + unresolved(RECOMMENDATIONS)`.
-- `DISPOSITION-LEDGER` is `none` on Round 1, `complete` on Round `2+` once
+- `UNRESOLVED-FEEDBACK:` equals
+  `unresolved(RISKS) + unresolved(RECOMMENDATIONS)`.
+- `DISPOSITION-LEDGER:` is `none` on Round 1, `complete` on Round `2+` once
   every prior-round ID verifies on disk, and `incomplete` when any ID is
   missing, evaded, contradicted or violates `P11`.
 - Keep `TARGET:`, `BLOCKING:` and `EVIDENCE:` sanitized (`P11`: repo-relative
@@ -283,7 +285,7 @@ Keep field semantics deterministic:
 | Rationalization or omission | Required countermeasure |
 | --- | --- |
 | "Running all passes myself in one context is faster than spawning subagents." | Dispatch isolated read-only pass subagents so Pass 0 and Passes 1 to 4 run without cross-pass anchoring; use `sequential-fallback` solely when nesting is unavailable. |
-| "Apply a generic cloud-SaaS checklist (GDPR/CCPA, AI Act, rate limits)." | Evaluate viewsesh's real offline Electron + CLI legal-provenance invariants (`P1`–`P24`) instead of SaaS boilerplate. |
+| "Apply a generic cloud-SaaS checklist (GDPR/CCPA, AI Act, rate limits)." | Evaluate viewsesh's real offline Electron + CLI legal-provenance invariants (`P1`–`P25`) instead of SaaS boilerplate. |
 | "The multiplication `$0.10/1,000 × 1.2M = $120` checks out." | Verify dated source provenance too; undated vendor figures trigger a blocking `COR`. |
 | "Leave minor critiques unstructured so the review stays short." | Assign every `RISK` and `REC` an origin ID so the Disposition Ledger verifies 100% engagement (`UNRESOLVED-FEEDBACK: 0`). |
-| "Pass 0 found issues, so stop immediately to save tokens." | Continue through Passes 1 to 4 whenever core design or `P1`–`P24` flaws are readable; short-circuit solely when architecture cannot be evaluated without guessing. |
+| "Pass 0 found issues, so stop immediately to save tokens." | Continue through Passes 1 to 4 whenever core design or `P1`–`P25` flaws are readable; short-circuit solely when architecture cannot be evaluated without guessing. |
