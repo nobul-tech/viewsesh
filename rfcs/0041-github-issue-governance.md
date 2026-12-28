@@ -56,10 +56,10 @@ a shared offline/Actions linter and five-harness `issue-writer` artifacts
 
 GitHub issues hold viewsesh's single engineering work queue
 ([RFC-0015](0015-agentic-development.md#work-queue-progress-citations-and-plans),
-`REQ-PRC-095` to `106`, `D65ce-045`) (S1), yet issue authoring lacks the
-single-source templating, shared local-and-CI validation, dependency-graph
-enforcement and cross-harness behavioral proof that pull requests define in
-[RFC-0016](0016-change-delivery-lifecycle.md) (S2).
+`REQ-PRC-095` to `102`, `104` to `106`, `D65ce-045`) (S1), yet issue authoring
+lacks the single-source templating, shared local-and-CI validation,
+dependency-graph enforcement and cross-harness behavioral proof that pull
+requests define in [RFC-0016](0016-change-delivery-lifecycle.md) (S2).
 
 Affected actors are external human contributors (filing public bugs, features
 and harness requests on GitHub Web), maintainers and developers (triaging
@@ -411,7 +411,7 @@ prerequisite design choices are settled in `D2ffd-004` through `D2ffd-006` and
 ## Sources
 
 - S1: `rfcs/0015-agentic-development.md` at `ea587bde`, Work queue, progress
-  citations and plans (`REQ-PRC-082`, `REQ-PRC-095` to `106`).
+  citations and plans (`REQ-PRC-082`, `REQ-PRC-095` to `102`, `104` to `106`).
 - S2: `rfcs/0016-change-delivery-lifecycle.md` at `ea587bde` (v1.6).
 - S3: Tracked empirical 204-issue corpus audit (`2026-12-27`, UTC time: unknown
   — not recorded in source audit log per `RFC-0021` `REQ-DOC-002`;
