@@ -7,7 +7,7 @@
 ## FIG-0041-01
 
 Single-source canonical schema generation and shared offline + GitHub Actions
-lint architecture (`REQ-ISS-001`, `002`, `011`, `012`, `016`).
+lint architecture (`REQ-ISS-001`, `002`, `011`, `012`, `014`, `016`).
 
 ```text
 +--------------------------------------------------------------------+
@@ -15,15 +15,15 @@ lint architecture (`REQ-ISS-001`, `002`, `011`, `012`, `016`).
 | (REF-0041-02 full web-form JSON + REF-0041-05 issueLintSchema)     |
 +---------------------+--------------------------+-------------------+
                       |                          |
-       npm run issues:sync               read REF-0041-05 JSON
+       npm run issues:sync           read REF-0041-02 + REF-0041-05
     (checked in check + npm test)                |
                       v                          v
 +----------------------------------+  +------------------------------+
 | .github/ISSUE_TEMPLATE/          |  | tools/repo-check/            |
 |   bug_report.yml     (Bug, 8)    |  |   issue-lint.ts              |
-|   feature_request.yml (Feat, 4)  |  | Phase 1: raw P11 (all)       |
-|   harness_support.yml (Feat, 8)  |  | Phase 2: fence-aware (int.)  |
-|   config.yml (blank: false)      |  | CLI + --json (schemaVersion) |
+|   feature_request.yml (Feat, 4)  |  | Step 1: raw P11 (all 1-5)    |
+|   harness_support.yml (Feat, 8)  |  | Step 2: fence-aware (3-5)    |
+|   config.yml (blank: false)      |  | CLI + --json (typed findings)|
 | (Zero Task form on public web)   |  +------+---------+------+------+
 +----------------------------------+         |         |      |
                                              |         |      |
@@ -33,12 +33,13 @@ lint architecture (`REQ-ISS-001`, `002`, `011`, `012`, `016`).
 | Local CLI & Hook       |  | .github/workflows/issues.yml     |  | Audit & Weekly M4         |
 | - npm run check:issue  |  | permissions: {} + concurrency    |  | - offline audit:issues    |
 | - RFC-0042 preflight   |  | Job 1 (contents:read):           |  |   in npm run check        |
-| - agents/skills/       |  |   $GITHUB_EVENT_PATH -> JSON     |  | - issue-maintenance.yml   |
-|   issue-writer         |  |   artifact (<= 16 KiB, no raw)   |  |   --network paginated     |
-|   Phase A (4+OC base)  |  | Job 2 (!cancelled(), internal    |  |   GraphQL + O(V+E) check  |
-|   Phase B (#431 5-hrn) |  |   only, ISSUES_LINT_ENABLED):    |  +---------------------------+
-+------------------------+  |   issues:write static template   |
-                            |   comment (fail -> pass update)  |
+|   (--body-file - stdin)|  |   $GITHUB_EVENT_PATH -> bounded  |  | - issue-maintenance.yml   |
+| - agents/skills/       |  |   <= 16 KiB Job 1 outputs:       |  |   (permissions: {}, main  |
+|   issue-writer         |  |   ($GITHUB_OUTPUT, !cancelled()) |  |    only, zero secrets):   |
+|   #425 core (4+OC base)|  | Job 2 (env:, internal only,      |  |   --network [--json]      |
+|   #431 5-harness sync  |  |   ISSUES_LINT_ENABLED):          |  |   paginated GraphQL +     |
++------------------------+  |   issues:write static template   |  |   O(V+E) cycle check      |
+                            |   comment (fail -> pass update)  |  +---------------------------+
                             +----------------------------------+
 ```
 

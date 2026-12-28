@@ -96,15 +96,46 @@ Agent-Session: ses_example0000000000000003
 ## EX-0041-03
 
 Negative anti-pattern examples rejected by `npm run check:issue` and
-`issue-preflight` (`REQ-ISS-004`, `006`, `007`, `009`, `017`).
+`issue-preflight` (`REQ-ISS-004`, `006`, `007`, `009`, `017`). Failing fixture
+strings stay inside the fenced block below so active prose obeys `D8326-024`.
 
-| Anti-pattern / defect | Abstract failing snippet | Expected rule ID and repair |
+```text
+# 1. Over-signaling compliance -> ISS-ANTI-001 / ISS-SEC-001
+No due date (D65ce-048).
+## Governance gate
+
+# 2. Prescribing plans -> ISS-SEC-001
+## Implementation plan
+## 1. Edit files
+
+# 3. Session-relative shorthand -> ISS-ANTI-003
+Follow up from M0000-001 and session-local question ID
+
+# 4. Uncaveated Proposed RFC -> ISS-ANTI-004
+Copy pattern from RFC-0035 directly.
+
+# 5. Standalone questions / rfi -> ISS-META-003 / ISS-SEC-001
+gh issue create --label rfi ...
+## Open questions
+
+# 6. Inline --body CLI bypass -> ISS-CLI-001 (exit 2)
+gh issue create --title "docs: x" --body "inline text"
+
+# 7. Prose blockers / chronological updates -> ISS-DEP-001 / ISS-UPD-001
+Blocked by: #424
+## Session 0000 update
+
+# 8. Public-safety leak (P11, Step 1 raw scan) -> ISS-P11-001 (unwaivable)
+/Users/<real-user>/... or <person>@<non-reserved-domain> (even inside fences)
+```
+
+| Defect class | Expected rule ID | Required repair |
 | --- | --- | --- |
-| Over-signaling compliance (#1) | `No due date (D65ce-048).` or `## Governance gate` | `ISS-ANTI-001` / `ISS-SEC-001`: remove disclaimer footer and `## Governance gate`; use `--label rfc` and concrete criteria in `## Definition of done`. |
-| Prescribing plans (#2) | `## Implementation plan` or `## 1. Edit files` | `ISS-SEC-001`: move execution sequence to `docs/plans/<issue>-<slug>.md` and keep outcomes in `## Definition of done`. |
-| Session shorthand (#3) | `Follow up from M<hex4>-<NNN> and session-local question ID` | `ISS-ANTI-003`: replace session-relative labels with permanent IDs (`#425`, `D2ffd-006`). |
-| Uncaveated Proposed RFC (#4) | `Copy pattern from RFC-0035 directly.` | `ISS-ANTI-004`: add `(Proposed — audit before use)` within 80 chars on the same line or cite an Accepted RFC. |
-| Standalone questions / `rfi` (#5) | `--label rfi` or `## Open questions` | `ISS-META-003` / `ISS-SEC-001`: resolve open questions in session before filing the `Task` (`D2ffd-006`). |
-| Inline `--body` CLI bypass | `gh issue create --title "docs: x" --body "inline text"` | `ISS-CLI-001` (exit 2): write body to session scratch and pass `--body-file <file>`. |
-| Prose blockers / updates | `Blocked by: #424` or `## Session <hex4> update` | `ISS-DEP-001` / `ISS-UPD-001`: pass native `--blocked-by 424`; edit body in place and log updates in comments. |
-| Public-safety leak (`P11`) | Concrete `/Users/<real-user>/...` path or `<person>@<non-reserved-domain>` (even inside fences/code spans/HTML comments/titles) | `ISS-P11-001` (unwaivable, zero-echo, Phase 1 raw scan): remove private path, email, secret or unmarked transcript envelope and use allowed synthetic placeholders (`REQ-HRN-033`). |
+| Over-signaling compliance (#1) | `ISS-ANTI-001`, `ISS-SEC-001` | Remove disclaimer footer and banned heading; use `--label rfc` and concrete criteria in `## Definition of done`. |
+| Prescribing plans (#2) | `ISS-SEC-001` | Move execution sequences to `docs/plans/<issue>-<slug>.md` and keep observable outcomes in `## Definition of done`. |
+| Session-relative shorthand (#3) | `ISS-ANTI-003` | Replace session-relative labels with permanent IDs (`#425`, `D2ffd-006`) after filing issues or logging decisions. |
+| Uncaveated Proposed RFC (#4) | `ISS-ANTI-004` | Add `(Proposed — audit before use)` within 80 chars on the same line or cite an Accepted RFC. |
+| Standalone questions / `rfi` (#5) | `ISS-META-003`, `ISS-SEC-001` | Resolve open questions in session before filing the `Task` (`D2ffd-006`). |
+| Inline `--body` CLI bypass (#6) | `ISS-CLI-001` (exit 2) | Write the body to session scratch and pass `--body-file <file>`. |
+| Prose blockers / body updates (#7) | `ISS-DEP-001`, `ISS-UPD-001` | Pass native `--blocked-by 424`; edit the body in place and log routine progress in comments. |
+| Public-safety leak (`P11`, #8) | `ISS-P11-001` (unwaivable) | Remove private path, email, secret, unmarked transcript envelope or bidi/control char and use allowed synthetic placeholders (`REQ-HRN-033`). |
