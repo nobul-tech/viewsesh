@@ -9,6 +9,9 @@ policy lives in [decisions.md](../decisions.md),
 [rfcs/](../../rfcs/README.md). Move this file to `docs/plans/completed/` once
 [#425][425] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.3 (2026-12-28): reconciles citations after PR `#441` (`88ce4833`,
+`D1062-001`, `P25`), replacing superseded `D2ffd-003` with `D1062-001` and
+updating `decisions.md` (`v1.76`) and `design-principles.md` (`v1.69`).
 v1.2 (2026-12-28): fixes the `RFC-0035` Class 1/Class 2 counts (`13` / `2`),
 adds the `RFC-0021` `REQ-DOC-002` UTC-timestamp note for the `2026-12-27`
 corpus snapshot, and replaces provisional delivery labels with permanent
@@ -39,7 +42,7 @@ compliance audit baseline and the 204-issue empirical `Task` schema baseline.
 - [#426][426] (v0.0; blocked by `#424` and `#425`; blocks `#431`): unify durable
   review storage under `docs/engineering/reviews/` with shared
   `RRR-TEMPLATE.md`, five-harness agent write permissions and
-  `check:review`/`audit:reviews` (`D8efc-002`, `D2ffd-003`).
+  `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
 - [#431][431] (v0.0; attestation bootstrap in `#432`, root `opencode.jsonc` in
   `#435`; full RFC waits on `#426`): specify OpenCode V2 (`Proposed`
   `RFC-0039`, `REQ-HOC-*`), add OpenCode native agent-sync and plugin hooks
@@ -134,9 +137,9 @@ supplements (`5 of 15` authorities passed, excluded as a template per
 
 ### Foundation decision and plan (`D2ffd-006`)
 
-- Record `D2ffd-006` in [decisions.md](../decisions.md) (v1.75), update
-  `P16` in [design-principles.md](../design-principles.md) (v1.68) and commit
-  this plan ahead of `rfc-reviewer` (`D2ffd-003`).
+- Record `D2ffd-006` in [decisions.md](../decisions.md) (v1.76), update
+  `P16` in [design-principles.md](../design-principles.md) (v1.69) and commit
+  this plan ahead of `rfc-reviewer` (`D1062-001`).
 
 ### Specification and independent review (`RFC-0041`, `RFC-0042`)
 

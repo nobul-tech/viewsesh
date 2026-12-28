@@ -116,7 +116,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0037-mcp-server.md` | 379184 | 600000 | 220816 |
 | `rfcs/0038-tdd-and-verification.md` | 382442 | 600000 | 217558 |
 | `rfcs/0040-governance-lifecycle.md` | 445222 | 600000 | 154778 |
-| `rfcs/0041-github-issue-governance.md` | 413874 | 600000 | 186126 |
+| `rfcs/0041-github-issue-governance.md` | 413798 | 600000 | 186202 |
 | `rfcs/0042-hook-issue-preflight.md` | 394827 | 600000 | 205173 |
 
 ## rfc-reviewer
@@ -178,7 +178,7 @@ subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4.
 | `rfcs/0037-mcp-server.md` | 93560 | 360000 | 266440 |
 | `rfcs/0038-tdd-and-verification.md` | 96818 | 360000 | 263182 |
 | `rfcs/0040-governance-lifecycle.md` | 159598 | 360000 | 200402 |
-| `rfcs/0041-github-issue-governance.md` | 128250 | 360000 | 231750 |
+| `rfcs/0041-github-issue-governance.md` | 128174 | 360000 | 231826 |
 | `rfcs/0042-hook-issue-preflight.md` | 109203 | 360000 | 250797 |
 
 ## code-agent

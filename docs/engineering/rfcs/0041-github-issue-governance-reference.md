@@ -330,7 +330,7 @@ that producer's exact managed label and its exact title prefix.
 
 Canonical `issueLintSchema` block consumed by
 `tools/repo-check/src/issue-lint.ts` and `#425` codebase prerequisites
-(`D2ffd-003`, `D2ffd-006`). Exit codes: `0` pass (advisory warnings permitted
+(`D1062-001`, `D2ffd-006`). Exit codes: `0` pass (advisory warnings permitted
 unless `--strict`), `1` lint failure, `2` CLI usage violation, `3` internal
 error. Every finding emits `Found:`, `Fix:` and `Retest:` (`D40ff-008`) and
 supports `--json` (`schemaVersion: 1`).

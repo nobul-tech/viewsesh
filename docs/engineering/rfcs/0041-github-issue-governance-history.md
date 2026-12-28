@@ -4,11 +4,20 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0041)
 
-Archived `Versions:` entries (`v1.0` to `v1.3`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.4`, newest first) moved verbatim
 from `RFC-0041` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.4 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves all
+  three Round 4 `rfc-reviewer` findings (`R4-OBJ-01`, `R4-COR-01`, `R4-REC-01`):
+  replaces `quarantinedArtifactPattern` and `dodForkPatterns[1]` with strictly
+  linear bounded regexes verified under `<= 50 ms` at `256 KiB` (eliminating
+  quadratic ReDoS against `RFC-0042` `REQ-HOK-604`'s `10 s` timeout), upgrades
+  Step 2 to `O(N)` CommonMark §6.1/§6.6 single-pass left-to-right lexical
+  scanning with `""` / `"\n".repeat(newlineCount)` comment stripping (closing
+  comment-backtick and comment-splitting bypasses), and archives `v1.1` into
+  `0041-github-issue-governance-history.md` (`REQ-GOV-016`).
 - v1.3 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves all
   three Round 3 `rfc-reviewer` corrections (`R3-COR-01` to `03`): specifies the
   closed `357-*.csv` detection pattern, caveat keywords and scope in

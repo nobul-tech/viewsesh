@@ -39,10 +39,11 @@ converged Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md) and
     `P16` in [design-principles.md](design-principles.md) (v1.69), added
     [plan #425](plans/425-github-issue-governance.md), and reconciled
     converged Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md)
-    (v1.6) and [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (v1.2) plus
-    seven companion supplements onto `main` (`88ce4833`). Verified independent
-    `rfc-reviewer`, `doc-reviewer` and `compliance-verifier` passes, and
-    registered `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to `F-HOK-602` in
+    (v1.7) and [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (v1.2) plus
+    seven companion supplements onto `main` (`88ce4833`). Refreshed stale
+    citations to `D1062-001`, verified independent `rfc-reviewer`,
+    `doc-reviewer` and `compliance-verifier` (v1.9) passes, and registered
+    `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to `F-HOK-602` in
     [features.json](features.json).
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks

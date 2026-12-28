@@ -729,7 +729,7 @@ shadow ledgers.
 
 ## RFC-0041: GitHub issue governance
 
-Proposed; v1.6; 64306c; Q:none; REQ-ISS-001 to 017; Out:0015,0016,0042; In:0042
+Proposed; v1.7; 64230c; Q:none; REQ-ISS-001 to 017; Out:0015,0016,0042; In:0042
 
 Standardize `viewsesh` GitHub issues with one author-conditional schema
 generating three public web forms plus `config.yml`, CLI-only `Task` templates,
