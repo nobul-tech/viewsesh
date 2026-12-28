@@ -50,7 +50,7 @@ Five commander rulings (`D2ffd-001` through `D2ffd-005` in
 
 | Decision | Core architectural contract | Target RFCs and tools |
 | --- | --- | --- |
-| `D2ffd-001` | Single-arrow zero-CSV governance graph (`decisions.md` -> `REQ-*` in `rfcs/*.md` -> `features.json` adding `superseded`/`retired` -> tests), compiled mechanically into `governance-index.json` and compact `active-decisions.md`; retire all six `357-*.csv` files (retaining `357-baseline.md` and `357-consolidation-report.md` as historical prose snapshots). | `RFC-0040`, `tools/governance/`, `RFC-0000`, `RFC-0008` (`REQ-BLD-226`) |
+| `D2ffd-001` | Single-arrow zero-CSV governance graph (`REQ-*` in `rfcs/*.md` -> `decisions.md`, non-RFC decisions -> `#NNN`, `features.json` adding `superseded`/`retired` -> `REQ-*`, tests -> `REQ-*`), compiled mechanically into `governance-index.json` and compact `active-decisions.md`; retire all six `357-*.csv` files (retaining `357-baseline.md` and `357-consolidation-report.md` as historical prose snapshots). | `RFC-0040`, `tools/governance/`, `RFC-0000`, `RFC-0008` (`REQ-BLD-226`) |
 | `D2ffd-002` | Standalone [design-principles.md](../design-principles.md) constitution free of `(D*)` citation walls well within the 24,000-byte cap (`REQ-HRN-276`); optional informal principle prose in `decisions.md`; retire `REQ-HRN-028` and retire or descope Proposed `RFC-0032`. | `RFC-0040`, `RFC-0005`, `RFC-0032`, `docs/AGENTS.md` |
 | `D2ffd-003` | `doc-refs.ts` and `review-reports.ts` in `tools/repo-check/` using `check:<target>` (`check:refs`, `check:review`) and `audit:<plural>` (`audit:refs`, `audit:reviews`), wired into `npm run check`; deterministic hard failures + audited one-line waivers + advisory-vs-strict shorthand checks + extended `D65ce-064` frozen-ID cleanup exception. | `RFC-0040`, `#426`, `tools/repo-check/` |
 | `D2ffd-004` | Three cohesive RFCs (`RFC-0040`, `RFC-0041`, `RFC-0042`); rename `tools/trace/` to `tools/governance/` (removing RFC compilation from `tools/agent-sync/`); strict zero-dep inline YAML frontmatter on `rfcs/*.md` (omitting `title:`, `decisions:`, `not_for:`, keeping `# RFC-NNNN: Title` and `## Summary`, `<= 250`-char `description`); 5-column passive `rfc-summary.md` (`<= 40 KB`) + `rfc-index.json`; update `pr-review-check.ts` and `rfc-reader.ts` (`TC-`). | `RFC-0040`–`0042`, `tools/governance/`, `tools/agent-sync/`, `tools/md-lint/`, `RFC-0036` |
@@ -82,7 +82,8 @@ establish the empirical baseline for RFC drafting and migration:
    full-supersession backfills and 33 active partial-amendment chains for
    post-acceptance migration), and measured the 96-file `check:refs` baseline
    (52 active specific `RFI` lines, 17 true stale superseded `REQ-*` citations,
-   stale `rfcs/0004:204` `T16`, and four nonexistent planned `F-*` citations).
+   stale `rfcs/0004-threat-model.md:204` `T16`, and four nonexistent planned
+   `F-*` citations).
 3. **Proposed `RFC-0035` compliance audit (`M2ffd-003`, `#425` gate):**
    Independently evaluated Proposed `rfcs/0035-hook-pr-preflight.md` and its
    supplements (`VERDICT: fail`, 5 of 15 authorities passed). Isolated 11
@@ -101,7 +102,7 @@ establish the empirical baseline for RFC drafting and migration:
 ### Stage 0 — Governance foundation (in progress)
 
 Land `M2ffd-004-2ffd-decisions-research-plan` ahead of RFC drafting
-(`D8326-021` commit-before-review):
+(`D2ffd-003` commit-before-review):
 
 - Record `D2ffd-001` through `D2ffd-005` in [decisions.md](../decisions.md)
   (v1.74, marking `D7141-050`, `D2432-002`, `Df9cf-050`, `Df9cf-061`,
@@ -128,8 +129,9 @@ Land `M2ffd-004-2ffd-decisions-research-plan` ahead of RFC drafting
   `active-decisions.md`, `docs/features.json` `"superseded"`/`"retired"`
   statuses, `check:refs`/`audit:refs`, diff-derived PR transition rules, and
   coordinated amendments to `RFC-0000`, `RFC-0005` (`REQ-HRN-028` retirement),
-  `RFC-0008` (`REQ-BLD-226` retirement), `RFC-0015`, `RFC-0016`, `RFC-0036`
-  (`TC-` support) and Proposed `RFC-0032` retirement/descoping.
+  `RFC-0008` (`REQ-BLD-226` supersession off `357-replacements.csv`),
+  `RFC-0015`, `RFC-0016`, `RFC-0036` (`TC-` support) and Proposed `RFC-0032`
+  retirement/descoping.
 - **Draft `RFC-0041` (`0041-github-issue-governance.md`, `REQ-ISS-001`–`099`):**
   specify the single author-conditional issue schema (`Task`, `Bug`, `Feature`,
   `harness_support`), generated `.github/ISSUE_TEMPLATE/*.yml`, shared local

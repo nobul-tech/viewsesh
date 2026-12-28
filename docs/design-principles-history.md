@@ -3,7 +3,7 @@
 This archive helps maintainers and agents trace when and why the
 [design principles](design-principles.md) changed. The principles file
 keeps only the latest version entry (RFC-0005 REQ-HRN-265). The
-[decision log](decisions.md) records the decisions each principle cites.
+[decision log](decisions.md) records the decisions these version entries cite.
 
 Keeping earlier entries here reduces the text loaded at session start.
 Under D2432-003, the context budget in RFC-0014 REQ-HRN-152 now serves

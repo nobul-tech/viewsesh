@@ -212,7 +212,7 @@ diff-derived PR transitions and single author-conditional GitHub issue schema
   Equal evidence across authors (swap-author test). RFC-0005/0014/0015 govern
   shared capabilities/evals/conduct; RFC-0017 covers lifecycles/templates;
   harness RFCs specify eval launches; generate/check artifact matrix.
-  Standardize GitHub issues via one single author-conditional schema (`RFC-0041`,
+  Standardize GitHub issues via one author-conditional schema (`RFC-0041`,
   #425; universal safety/title/problem for all authors; agent/maintainer fields
   required for agents/maintainers and optional for external contributors;
   covering `Task`, `Bug`, `Feature` and `harness_support`), generating
@@ -223,8 +223,8 @@ diff-derived PR transitions and single author-conditional GitHub issue schema
   (telegraphic where capped); tighten prose rather than raising caps. Fix
   cosmetics immediately. Independent per-file review across harnesses; review
   generated files via sources. Store each cross-entity link once in one
-  direction inline (`decisions.md` -> `REQ-*` in `rfcs/*.md` -> `features.json`
-  -> tests), compile derived indexes (`governance-index.json`,
+  direction inline (`REQ-*` -> `D*`, `features.json` -> `REQ-*`, tests ->
+  `REQ-*`), compile derived indexes (`governance-index.json`,
   `active-decisions.md`, `rfc-index.json`, 5-column `rfc-summary.md`)
   mechanically, and retire all six `357-*.csv` ledgers under #424. Supplemental
   history convention applies to top-level governance/index docs (`<= 8 KB`

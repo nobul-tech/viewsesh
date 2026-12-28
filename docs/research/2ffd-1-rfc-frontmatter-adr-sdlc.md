@@ -744,7 +744,7 @@ in `npm run check`:
   (Thoughtworks *Human-in-the-loop theater*, S53).
 - *Mitigation & reversal triggers:* Gate orphan checks strictly to
   `Accepted`/`Implemented` entities (matching `RFC-0000` `trace.ts`), start
-  new co-change gates in `observe` mode (`D7141-124`, `RFC-0005 REQ-HRN-262`),
+  new co-change gates in `observe` mode (`D7141-139`, `RFC-0005 REQ-HRN-082`),
   and if generated governance indexes cause merge conflicts on >20% of
   concurrent PRs, move index regeneration to post-merge bot PRs (Spec Kitty
   pattern, S17).
@@ -927,8 +927,15 @@ Zero `websearch` calls and zero `webfetch` fallbacks were used.
   <https://github.com/kubernetes/enhancements/blob/f14d7a29aef265cbe175e3fc7108366015163004/pkg/yaml/yaml.go>;
   commit `f14d7a29aef265cbe175e3fc7108366015163004`; read 2026-12-27 via
   `gh api`.
-- S27: Kubernetes enhancements tree count (687 `kep.yaml` files) via `gh api`
-  at `f14d7a29aef265cbe175e3fc7108366015163004`, 2026-12-27.
+- S27: Kubernetes enhancements `keps/` tree count (687 `kep.yaml` files);
+  `kubernetes/enhancements`;
+  <https://github.com/kubernetes/enhancements/tree/f14d7a29aef265cbe175e3fc7108366015163004/keps>;
+  command `gh api`
+  `"repos/kubernetes/enhancements/git/trees/f14d7a29aef265cbe175e3fc7108366015163004?recursive=1"`
+  `--jq '[.tree[] | select(.path | startswith("keps/")`
+  `and endswith("/kep.yaml"))] | length'`; original 2026-12-27 UTC time
+  unknown (not logged in mission scratch), re-verified at
+  `2026-12-28T00:51:27Z`.
 - S28: Ethereum `EIP-1`, `eip-template.md`, and `ethereum/eipw`
   `eipw-preamble/src/lib.rs`;
   <https://github.com/ethereum/EIPs/blob/7107043e221513e888054c266b6fb0b1b53b7c1d/EIPS/eip-1.md>
@@ -998,7 +1005,7 @@ Zero `websearch` calls and zero `webfetch` fallbacks were used.
 - S37: Standards-body `AGENTS.md` / `llms.txt` GitHub issue search across 8
   RFC repos + `ethereum/eipw/AGENTS.md`
   (<https://github.com/ethereum/eipw/blob/faeebea45e03b65a96902f69f264bf06adcef12f/AGENTS.md>),
-  2026-12-27 via `gh api`.
+  2026-12-27 via `gh api` (UTC time unknown, not logged in mission scratch).
 - S38: Negative `llms.txt` live probes: <https://peps.python.org/llms.txt>
   (404) and <https://eips.ethereum.org/llms.txt> (404); verified 2026-12-27 in
   real browser.
@@ -1124,7 +1131,8 @@ Zero `websearch` calls and zero `webfetch` fallbacks were used.
   `tools/trace/src/rfc-reader.ts`, `tools/trace/src/trace.ts`,
   `tools/md-lint/src/{lint-md,dupes,instructions,pr-review-check}.ts`,
   `tools/repo-check/src/threat-table.ts`, plus live `markdownlint-cli2 v0.24.2`
-  frontmatter probes); executed 2026-12-27.
+  frontmatter probes); executed 2026-12-27 (UTC time unknown, not logged in
+  mission scratch).
 - S61: Prior viewsesh research notes and catalogs at commit
   `80595d0d4ccb44f249c71266914e878b0e7cde845b30515e7fc0a0e15b70d2eb`:
   `docs/research/README.md`, `docs/engineering/research-summary.md`,
