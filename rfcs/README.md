@@ -83,11 +83,11 @@ including #177, #202 and #314. The deferred post-delivery validator has
 no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 RFC-0039 (`0039-harness-opencode.md`, `REQ-HOC-001` and up) is reserved
 for OpenCode v0.0 development harness support (D8efc-004, #431).
-Under D2ffd-004, [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-050`–`149`,
-`#424`) specifies governance lifecycle;
+Under D2ffd-004, [RFC-0040](0040-governance-lifecycle.md)
+(`REQ-GOV-050`–`149`, #424) specifies governance lifecycle;
 [RFC-0041](0041-github-issue-governance.md) (`REQ-ISS-001`–`099`) and
 [RFC-0042](0042-hook-issue-preflight.md) (`REQ-HOK-600`–`649`) specify issue
-governance and `issue-preflight` (`#425`, D2ffd-006).
+governance and `issue-preflight` (#425, D2ffd-006).
 
 | Range | RFC |
 | ----- | --- |

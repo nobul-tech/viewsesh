@@ -12,8 +12,9 @@ Versions:
 - v1.3 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) tightens
   `## Summary` telegraphically (`D8326-013`, `REQ-HRN-260` `4,000`-byte
   headroom) after PR `#441` (`88ce4833`), updates non-normative `## Sources`
-  `S1`/`S4`/`S6` (`RFC-0041` `v1.7`, `88ce4833`), and archives `v1.0` verbatim
-  into `0042-hook-issue-preflight-history.md` (`REQ-GOV-016`; zero normative
+  `S1`/`S4`–`S6` (`RFC-0000` `v1.6`, `RFC-0016` `v1.7`, `RFC-0041` `v1.7`,
+  `88ce4833`), and archives `v1.0` verbatim into
+  `0042-hook-issue-preflight-history.md` (`REQ-GOV-016`; zero normative
   behavior changes).
 - v1.2 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves all
   Round 2 `rfc-reviewer` findings and `D8326-024`/`D40ff-008` hygiene checks:
@@ -119,9 +120,9 @@ coordination pointer only (`P19`, `D2432-001`).
 Pure core TypeScript interface (`tools/agent-hooks/src/issue-preflight/`);
 `IssuePreflightDecision.exitCode` is the semantic core/linter exit code (`0`
 allow, `1` lint fail, `2` flag/usage fail, `3` internal/timeout warn-allow),
-which each harness adapter maps to its native wire exit code (`PreToolUse`: `2`
-on deny; Cursor `beforeShellExecution`, Antigravity and Codex: `0` + JSON
-stdout on deny):
+which each harness adapter maps to its native wire exit code (Claude
+Code/Cursor `PreToolUse`: `2` on deny; Cursor `beforeShellExecution`,
+Antigravity and Codex: `0` + JSON stdout on deny):
 
 ```ts
 export interface IssuePreflightInput {
@@ -234,10 +235,10 @@ staying inside `leak-check.ts`'s `viewsesh` allow-list (`D65ce-043`,
   `durationMs` exceeds `1,000 ms` in `issue-preflight-YYYY-MM-DD.jsonl` and
   retest via `npm run check` (owner: `hook maintainer`). (2) Maintaining five
   surface adapters adds sync surface; revisit if harnesses adopt one shared
-  hook protocol. (3) Fail-open on exit `3` relies on Actions comments + M4's
-  7-day sweep; tighten and retest via `npm run check` if `>= 1` `P11` leak
-  escapes via a hook crash or weekly fail-open crash rate exceeds `5%` (owner:
-  `hook maintainer`).
+  hook protocol. (3) Fail-open on exit `3` relies on Actions comments and the
+  7-day weekly M4 sweep (`issue-maintenance.yml`, `RFC-0016` M4); tighten and
+  retest via `npm run check` if `>= 1` `P11` leak escapes via a hook crash or
+  weekly fail-open crash rate exceeds `5%` (owner: `hook maintainer`).
 
 ## Security and privacy
 
@@ -323,23 +324,24 @@ coordination pointer, `D8efc-004`, `D2ffd-006`).
 - S1: `docs/decisions.md` (`88ce4833` plus `D2ffd-006` added on this branch for
   `#425`: `D40ff-008`, `D65ce-014`, `015`, `021`, `038`, `043`, `044`, `053`,
   `071`, `D7141-058`, `D717a-005`, `D2432-001`, `006`, `007`, `D2882-007`,
-  `024`, `Df9cf-001`, `038`, `055`, `056`, `057`, `D8326-009`, `015`, `024`,
-  `D8efc-003`, `004`, `D2ffd-004`, `006`) and `docs/design-principles.md`
-  (`88ce4833` as updated on this branch for `#425`).
+  `024`, `Df9cf-001`, `038`, `055`, `056`, `057`, `D8326-004`, `009`, `013`,
+  `015`, `024`, `D8efc-003`, `004`, `D2ffd-004` to `006`) and
+  `docs/design-principles.md` (`88ce4833` as updated on this branch for
+  `#425`).
 - S2: GitHub issue `#425` (`gh issue view 425 --json number,title,body`),
   2026-12-28T03:11:35Z.
 - S3: Tracked independent governance compliance audit of Proposed `RFC-0035`
   (`VERDICT: fail`, `5 of 15` authorities, `2026-12-27`) recorded in
   `docs/plans/425-github-issue-governance.md` (added on this branch for `#425`
   atop `ea587bde`).
-- S4: Accepted `rfcs/0000-rfc-process.md` (v1.6), `rfcs/0004-threat-model.md`
-  (T14–T16, `REQ-SEC-155`, `164`), `rfcs/0005-agent-harness.md` (`REQ-HRN-012`,
-  `025`, `044`, `071`, `080`, `171`, `172`, `274`, `286`, `287`),
-  `rfcs/0007-agent-attestation.md` (`REQ-HRN-108`),
-  `rfcs/0008-repository-build-release.md` (`REQ-BLD-080`, `110`, `200`),
-  `rfcs/0013-application-files-and-logging.md` (`REQ-SEC-502`, `REQ-LOG-023`),
-  `rfcs/0014-harness-evaluation.md` (`REQ-HRN-220`, `221`, `231`, `236`) and
-  `rfcs/0015-agentic-development.md` at `88ce4833`.
+- S4: Accepted `rfcs/0000-rfc-process.md` (v1.6, `REQ-GOV-016`, `020`),
+  `rfcs/0004-threat-model.md` (T14–T16, `REQ-SEC-155`, `164`),
+  `rfcs/0005-agent-harness.md` (`REQ-HRN-012`, `025`, `044`, `071`, `080`,
+  `171`, `172`, `260`, `274`, `286`, `287`), `rfcs/0007-agent-attestation.md`
+  (`REQ-HRN-108`), `rfcs/0008-repository-build-release.md` (`REQ-BLD-080`,
+  `110`, `200`), `rfcs/0013-application-files-and-logging.md` (`REQ-SEC-502`,
+  `REQ-LOG-023`), `rfcs/0014-harness-evaluation.md` (`REQ-HRN-220`, `221`,
+  `231`, `236`) and `rfcs/0015-agentic-development.md` at `88ce4833`.
 - S5: Accepted `rfcs/0016-change-delivery-lifecycle.md` (v1.7, `REQ-DLV-020`
   to `023`, "Gates born in enforce") and
   `rfcs/0021-developer-experience-and-releases.md` (v1.6, Sources standard) at

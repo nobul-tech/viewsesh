@@ -12,14 +12,17 @@ policy lives in [decisions.md](../decisions.md),
 v1.3 (2026-12-28): reconciles citations after PR `#441` (`88ce4833`,
 `D1062-001`, `P25`), replacing superseded `D2ffd-003` with `D1062-001` and
 updating `decisions.md` (`v1.76`) and `design-principles.md` (`v1.69`).
+
 v1.2 (2026-12-28): fixes the `RFC-0035` Class 1/Class 2 counts (`13` / `2`),
 adds the `RFC-0021` `REQ-DOC-002` UTC-timestamp note for the `2026-12-27`
 corpus snapshot, and replaces provisional delivery labels with permanent
 identifiers (`#425`, `#426`, `#431`, `D8326-024`).
+
 v1.1 (2026-12-28): embeds the complete verified `2026-12-27` empirical corpus
 counts, the 15-defect `RFC-0035` compliance baseline (`VERDICT: fail`), the
 core `#425` and `#431` five-harness delivery split (`#425` -> `#426` -> `#431`)
 and permanent-identifier hygiene (`D8326-024`).
+
 v1.0 (2026-12-27): initial plan capturing `D2ffd-006`, the `RFC-0035`
 compliance audit baseline and the 204-issue empirical `Task` schema baseline.
 
@@ -36,9 +39,9 @@ compliance audit baseline and the 204-issue empirical `Task` schema baseline.
 - [#424][424] (co-designed peer; v0.0; blocks `#426` and `#357`): deliver the
   unified five-entity governance lifecycle (`Proposed` `RFC-0040`,
   `tools/governance/`, RFC YAML frontmatter, `check:refs`/`audit:refs`,
-  retirement of all six `357-*.csv` shadow ledgers). Coordinates `RFC-0015`
-  amendments so `#425` avoids editing `rfcs/0015-agentic-development.md`
-  concurrently (`REQ-PRC-019`).
+  retirement of all six `357-*.csv` shadow ledgers). Merged `Proposed`
+  `RFC-0040` and coordinated RFC amendments in `#441` (`88ce4833`), clearing
+  `#425`'s narrow follow-up amendments (`REQ-PRC-019`).
 - [#426][426] (v0.0; blocked by `#424` and `#425`; blocks `#431`): unify durable
   review storage under `docs/engineering/reviews/` with shared
   `RRR-TEMPLATE.md`, five-harness agent write permissions and
@@ -66,8 +69,8 @@ compliance audit baseline and the 204-issue empirical `Task` schema baseline.
 ## Verified empirical baselines
 
 Two independent read-only audits (`2026-12-27`) ground `RFC-0041` and
-`RFC-0042` and are summarized verbatim below so RFC `## Sources` cite tracked
-evidence (`RFC-0021` `REQ-DOC-002`).
+`RFC-0042` and are recorded below so RFC `## Sources` cite tracked evidence
+(`RFC-0021` `REQ-DOC-002`).
 
 ### Live 204-issue corpus audit (`2026-12-27`, `gh api graphql`)
 
@@ -160,8 +163,8 @@ supplements (`5 of 15` authorities passed, excluded as a template per
   coordinated narrow amendments to Accepted `RFC-0004` (`T14`–`T16`),
   `RFC-0005` (`REQ-HRN-080`, `172`), `RFC-0008` (`REQ-BLD-116`,
   `workflows.ts`), `RFC-0014`, `RFC-0015` (`REQ-PRC-095`, `101`, `102`) and
-  `RFC-0016` (maintenance item 19) once `#424`'s RFC amendments merge
-  (`REQ-PRC-019`).
+  `RFC-0016` (maintenance item 19) following `#424`'s merged RFC amendments
+  (`#441`, `88ce4833`; `REQ-PRC-019`).
 
 ### Core prerequisites, forms, linter and four-harness baseline (`#425`)
 
@@ -208,7 +211,7 @@ supplements (`5 of 15` authorities passed, excluded as a template per
 
 ### Proof and closure (`#425`)
 
-- Promote `F-ISS-*` and `F-HOK-600` to `F-HOK-602` in
+- Promote `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to `F-HOK-602` in
   [docs/features.json](../features.json) only after all required `[example]`,
   `[property]` and `[environment]` tests pass (`P8`).
 - Move this plan to `docs/plans/completed/425-github-issue-governance.md` when

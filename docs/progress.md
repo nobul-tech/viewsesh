@@ -89,7 +89,7 @@ grounded in [2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md) and the
 tracked audits in [plan #424](plans/424-unified-governance-lifecycle.md) and
 [plan #425](plans/425-github-issue-governance.md), converted
 [design-principles.md](design-principles.md) into a standalone constitution,
-reserved `RFC-0040`, authored Proposed `RFC-0041` and `RFC-0042` with seven
+reserved `RFC-0040`, authored Proposed `RFC-0041` and `RFC-0042` with six
 companion supplements, and backfilled `#435`'s squash SHA (`80595d0d`).
 
 - **Done:**

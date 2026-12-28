@@ -203,16 +203,16 @@ carve-out, advisory length warnings and `#425` codebase prerequisites. See
   shared capabilities/evals/conduct; RFC-0017 covers lifecycles/templates;
   harness RFCs specify eval launches; generate/check artifact matrix.
   Standardize GitHub issues via one author-conditional schema (`RFC-0041`,
-  #425; universal safety/title/problem; agent/maintainer fields optional for
-  external contributors), auto-generating only the three public web forms
-  (`Bug`, `Feature`, `harness_support`) + `config.yml` while keeping templated
-  `Task` issues CLI-only (`Condensed:`, `## Problem`, optional `## Scope`,
+  `#425`; universal safety/title/problem; agent/maintainer fields optional for
+  external contributors), 5-harness `issue-writer`, 5 anti-patterns, and
+  `RFC-0042` `issue-preflight` (`#425` blocks `#426` alongside `#424`; audit
+  Proposed `RFC-0035` pre-use): auto-generate only 3 public web forms (`Bug`,
+  `Feature`, `harness_support`) + `config.yml`; keep templated `Task` issues
+  CLI-only (`Condensed:`, `## Problem`, optional `## Scope`,
   `## Specifications and features`, `## Definition of done` checklist, native
-  dependency graph, `Agent-Session:`, zero standalone `rfi` issues, advisory
-  body-length warnings, 4-producer automated-alert carve-out and `#425`
-  prerequisites), 5-harness `issue-writer`, 5 anti-patterns, and `RFC-0042`
-  `issue-preflight` (`#425` blocks `#426` alongside `#424`; audit Proposed
-  RFC-0035 pre-use) ([RFC-0005](../rfcs/0005-agent-harness.md)).
+  dependency graph, `Agent-Session:`); retire standalone `rfi` issues; keep
+  body length advisory; preserve 4-producer alert carve-out; ship `#425`
+  prerequisites ([RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Maintain one source.** Link concise Markdown/structured data
   (telegraphic where capped); tighten prose rather than raising caps. Fix
   cosmetics immediately. Independent per-file review across harnesses; review
