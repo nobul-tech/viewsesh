@@ -10,14 +10,12 @@ Prior `#357` maps (`P19@257a7795`,
 [Selectors](engineering/357-endpoints.csv)): quarantined for #424 audit and
 scheduled for retirement; halt before treating them as authoritative.
 
-v1.67 (2026-12-27, M2ffd-004) converts this file into a standalone constitution
-free of decision-ID citation walls (`D2ffd-002`) and updates P12, P14, P16, P17,
-P18, P19, P20, P22, P23 and P24 for the single-arrow zero-CSV governance
-lifecycle, `check:<target>`/`audit:<plural>` linters, `RFC-0040`–`0042`
-(`tools/governance/`, strict YAML frontmatter, 5-column `rfc-summary.md`),
-diff-derived PR transitions and single author-conditional GitHub issue schema
-(`D2ffd-001` to `D2ffd-005`). See
-[version history](design-principles-history.md) through v1.66.
+v1.68 (2026-12-27, M2ffd-007) updates P16 for `D2ffd-006`: three generated
+public web forms + `config.yml`, CLI-only templated `Task` issues (`## Problem`,
+optional `## Scope`, `## Specifications and features`, `## Definition of done`,
+native dependency graph), zero standalone `rfi` issues, automated-alert
+carve-out, advisory length warnings and `#425` codebase prerequisites. See
+[version history](design-principles-history.md) through v1.67.
 
 ## Product
 
@@ -205,12 +203,16 @@ diff-derived PR transitions and single author-conditional GitHub issue schema
   shared capabilities/evals/conduct; RFC-0017 covers lifecycles/templates;
   harness RFCs specify eval launches; generate/check artifact matrix.
   Standardize GitHub issues via one author-conditional schema (`RFC-0041`,
-  #425; universal safety/title/problem for all authors; agent/maintainer fields
-  required for agents/maintainers and optional for external contributors;
-  covering `Task`, `Bug`, `Feature` and `harness_support`), generating
-  `.github/ISSUE_TEMPLATE/*.yml`, 5-harness `issue-writer`, 5 anti-patterns, and
-  `RFC-0042` `issue-preflight` (`#425` blocks `#426` alongside `#424`; audit
-  Proposed RFC-0035 pre-use) ([RFC-0005](../rfcs/0005-agent-harness.md)).
+  #425; universal safety/title/problem; agent/maintainer fields optional for
+  external contributors), auto-generating only the three public web forms
+  (`Bug`, `Feature`, `harness_support`) + `config.yml` while keeping templated
+  `Task` issues CLI-only (`Condensed:`, `## Problem`, optional `## Scope`,
+  `## Specifications and features`, `## Definition of done` checklist, native
+  dependency graph, `Agent-Session:`, zero standalone `rfi` issues, advisory
+  body-length warnings, 4-producer automated-alert carve-out and `#425`
+  prerequisites), 5-harness `issue-writer`, 5 anti-patterns, and `RFC-0042`
+  `issue-preflight` (`#425` blocks `#426` alongside `#424`; audit Proposed
+  RFC-0035 pre-use) ([RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Maintain one source.** Link concise Markdown/structured data
   (telegraphic where capped); tighten prose rather than raising caps. Fix
   cosmetics immediately. Independent per-file review across harnesses; review
