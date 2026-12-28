@@ -375,9 +375,9 @@ usage violation, `3` internal error. Every finding emits `Found:`, `Fix:` and
       "## Changelog": "Edit the body in place and log updates in comments."
     },
     "bannedHeadingPatterns": [
-      "^##\\s+Session\\s+.+\\s+update$",
-      "^##\\s+Update\\s+\\d{4}-\\d{2}-\\d{2}\\b",
-      "^##\\s+Status\\s+update$"
+      "^##[ \\t]+Session[ \\t]+\\S(?:[^\\n]*\\S)?[ \\t]+update$",
+      "^##[ \\t]+Update[ \\t]+\\d{4}-\\d{2}-\\d{2}\\b",
+      "^##[ \\t]+Status[ \\t]+update$"
     ]
   },
   "shorthandPatterns": [
@@ -441,7 +441,7 @@ number in the `#425` activation PR before enabling enforcement.)*
 | `ISS-META-002` | Hard fail (1) | 3, 4, 5 (`edit-title` too) | No | Title non-empty, `<= 100` chars, zero `ISS-P11-001` leaks, zero session shorthand, zero `/\(v\d+\.\d+\)/i` echo; Profiles 3–4 match `^[a-z][a-z0-9-]+:\s+\S`; Profile 5 matches `REF-0041-04` prefix. |
 | `ISS-META-003` | Hard fail (1) | 3, 4, 5 | No | Labels from `.github/settings.json` + closed GitHub defaults; reject `--label rfi` (`D2ffd-006`) and non-producer `--label automated`. |
 | `ISS-P11-001` | Hard fail (1) | All (1–5, incl. legacy title/body & checkbox edits) | Never | Step 1 raw title + unstripped body scan (unconditional, never diff-ratcheted, never skipping fences/code spans/HTML comments): permit `\n`, `\t`, `viewseshsynthetic`, `info@nobul.tech`, `jose@nobul.tech`, `@users.noreply.github.com` and `REQ-HRN-033` RFC 2606 domains/synthetic paths; reject other emails, home paths, enumerated secret-prefix/PEM catalog, unmarked transcript envelopes, NUL/other C0 (incl. bare `\r` after CRLF->LF), C1 and 16 `D65ce-014`/`015` bidi/zero-width + `U+2060` (`REQ-HRN-108`) with zero-echo output. |
-| `ISS-SYN-001` | Hard fail (1) | 3, 4, 5 | No | Step 2 fails closed on unclosed fenced code blocks, then runs `O(N)` CommonMark §6.1/§6.6 single-pass left-to-right scanning failing closed on unclosed HTML comments outside inline code spans and replacing closed comments with `""` (single-line) or `"\n".repeat(newlineCount)` (multi-line). |
+| `ISS-SYN-001` | Hard fail (1) | 3, 4, 5 | No | Step 2 fails closed on unclosed fenced code blocks, pre-indexes backtick-run offsets into `O(N)` length buckets with monotonic cursors, and runs one CommonMark §6.1/§6.6 single-pass left-to-right scan failing closed on unclosed HTML comments outside inline code spans and emitting aligned `commentStripped` and `codeSpanMasked` views simultaneously (`""` for single-line or `"\n".repeat(newlineCount)` for multi-line comments; zero second-pass re-scan). |
 | `ISS-CND-001` | Hard fail (1) | 3, 4 | No | Line 1 starts with `Condensed:` plus a space; trimmed text after prefix has `>= 15` non-placeholder chars (`placeholderDenylist`), `1-3` sentences via shared `countSentences()`, `<= 360` chars. |
 | `ISS-SEC-001` | Hard fail (1) | 3 (Task) | No | Closed ordered H2 allow-list outside fences (`## Problem`, optional/conditional `## Scope` permitting `###`, `## Specifications and features`, `## Definition of done`); reject banned H2s (`taskHeadings.banned` and `bannedHeadingPatterns`) with near-match hints and `###` outside `## Scope`. |
 | `ISS-SEC-002` | Hard fail (1) | 3 (Task, cond.) | No | Require `## Scope` (`- **Out of scope:** >= 10` non-placeholder chars) on `--label rfc`, `--parent` child or parent with sub-issues; require hold blockquote after `Condensed:` (permitting backticks on `D*` and `#<n>`) on `quarantined`/`superseded`; require permanent anchor or `None — <reason >= 10 chars>` in `## Specifications and features`. |
@@ -454,7 +454,7 @@ number in the `#425` activation PR before enabling enforcement.)*
 | `ISS-DEP-001` | Hard fail (1) | 3, 4 | No | Reject line-anchored prose `Blocked by:`, `Blocks:`, `Depends on:`, `Parent:`, `Sub-issues:` outside fences, CLI self-edges and contradictory `--blocked-by X --blocking X` (`P17`). |
 | `ISS-UPD-001` | Hard fail (1) | 3, 4, 5 (Internal, incl. legacy) | No | Reject chronological body headings matching `bannedHeadingPatterns` and `## Changelog`. |
 | `ISS-PRV-001` | Hard fail (local) / Warn (CI absent) | 3, 4 | No | Line-anchored end-of-body `Agent-Session:` matching `^[A-Za-z0-9][A-Za-z0-9._-]{15,127}$` with `!value.includes('..')`; required under `--require-agent-session` (exempting Profile 5 alerts); optional for humans in Actions pending `D7141-084`. |
-| `ISS-WAV-001` | Hard fail (1) | 3, 4, 5 | No | Reject malformed `<!-- issue-lint-allow: <RULE-ID> reason="<>=5 chars>" -->` directives (extracted with inline code spans masked) or waivers targeting rules outside `waivableRules`. |
+| `ISS-WAV-001` | Hard fail (1) | 3, 4, 5 | No | Reject malformed `<!-- issue-lint-allow: <RULE-ID> reason="<>=5 chars>" -->` directives (extracted during Step 2's single-pass CommonMark §6.1/§6.6 scan outside fences and inline code spans) or waivers targeting rules outside `waivableRules`. |
 | `ISS-GRP-001` | Hard fail (1) | `audit:issues --network` / M4 | No | Paginated GraphQL checks (supporting `--json` with per-finding `issueNumber`): missing/invalid type or milestone, open blocked by closed, cycles, child blocked by parent, milestone inversions, closed parent with open children, non-null `milestone.dueOn`, retirable holds, stale `docs/plans/` anchors, stray `rfi` labels, `status: fail` lint comments with `updatedAt > 7 days`. |
 | `ISS-W1` to `ISS-W5` | Advisory (`--strict` fail) | 3, 4 | N/A | 1:1 with `REQ-ISS-008` (each with owner, action and retest): `ISS-W1` `Condensed:` `281-360` chars or trailing `Target v0.x.` echo; `ISS-W2` body `> 3,000` / `> 5,000` chars (`D40ff-011`), `> 7` DoD items, or Profile 3 non-`rfc` `Task` `> 2,000` chars without `## Scope`; `ISS-W3` `>= 5` consecutive numbered items in `## Problem`/`## Scope` or raw repo line-number pins; `ISS-W4` `dodForkPatterns` in DoD; `ISS-W5` title `91-100` chars or prose `ship/complete/due by YYYY-MM-DD`. |
 

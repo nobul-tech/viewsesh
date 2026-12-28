@@ -4,11 +4,24 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0041)
 
-Archived `Versions:` entries (`v1.0` to `v1.1`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.2`, newest first) moved verbatim
 from `RFC-0041` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.2 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves all
+  Round 2 `rfc-reviewer` findings and `D8326-024`/`D40ff-008` hygiene checks:
+  completes five-profile precedence and `ISS-WEB-001`/`ISS-BF-001` schemas,
+  adds `--body-file -` bounded stdin and `--mode edit-title` plus typed
+  `--json` `findings[]` keys, refines Step 1 (`ISS-P11-001` LF/tab, RFC 2606,
+  secret/PEM catalog, 16+1 bidi) and Step 2 selective inline-code masking,
+  replaces unapproved Actions artifacts with bounded Job 1 `outputs:`, adds
+  `issue-maintenance.yml` security invariants and
+  `checkIssueMaintenanceWorkflow`, restores complete
+  `status.ts`/`review.ts`/`platforms.yml` upgrades, registers `ISS-1`–`ISS-5`
+  and acceptance `rfcs:` in existing `AREA_RULES`, hardens `issue:view` and
+  macOS offline eval isolation, reconciles `## Sources` without unmerged SHAs
+  and removes provisional delivery labels.
 - v1.1 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves
   Round 1 `rfc-reviewer` findings: separates Step 1 raw `ISS-P11-001` from
   Step 2 internal checks, adds the five-profile author-by-type matrix, embeds
