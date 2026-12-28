@@ -354,7 +354,7 @@ D7141-143).
 
 Accepted (2026-12-12, D717a-011); v1.12; 75344c; Q:2; REQ-PRC-001 to 027, 080 to
 083, 095 to 106, 120 to 133; Out:0000,0004,0005,0007,0008,0014,0016,0034,0040;
-In:0000,0005,0008,0016,0017,0021,0023,0034,0038,0040
+In:0000,0005,0008,0016,0017,0021,0023,0034,0038,0040,0041
 
 This RFC sets the engineering process for agents working on viewsesh. It covers
 pull request provenance, metadata and size thresholds by risk tier, independent
@@ -371,7 +371,7 @@ provides background (D40ff-006).
 Accepted (2026-12-19, D0ea4-001); v1.7; 93211c; Q:2; REQ-DLV-001 to 015, 020 to
 023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 065, 070 to 076, 080
 to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023,0040;
-In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035,0038,0040
+In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035,0038,0040,0041
 
 Follow a change from its branch through review, verified squash on `main` and
 worktree retirement. This RFC defines the PR contract, maintenance, decision
@@ -726,3 +726,15 @@ compiled indexes (`rfc-summary.md`, `rfc-index.json`, `governance-index.json`,
 `active-decisions.md`), `check:refs`/`audit:refs` validation and diff-derived
 pull request transition checks, retiring all six `docs/engineering/357-*.csv`
 shadow ledgers.
+
+## RFC-0041: GitHub issue governance
+
+Proposed; v1.7; 64208c; Q:none; REQ-ISS-001 to 017; Out:0015,0016,0042; In:0042
+
+GitHub issue schema, web forms, linter and writer (`#425`).
+
+## RFC-0042: Hook — issue-preflight
+
+Proposed; v1.3; 45579c; Q:none; REQ-HOK-600 to 610; Out:0041; In:0041
+
+Five-harness `gh issue` pre-flight hook and MCP denies (`#425`).

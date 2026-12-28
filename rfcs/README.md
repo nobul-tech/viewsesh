@@ -62,6 +62,8 @@ rollover (REQ-GOV-016 to 019, REQ-RDR-013, D8326-004, D8326-010, D8326-014).
 | [0037](0037-mcp-server.md) | Read-only stdio MCP server | Proposed |
 | [0038](0038-tdd-and-verification.md) | Test-driven development and verification architecture | Proposed |
 | [0040](0040-governance-lifecycle.md) | Unified governance lifecycle | Proposed |
+| [0041](0041-github-issue-governance.md) | GitHub issue governance | Proposed |
+| [0042](0042-hook-issue-preflight.md) | Hook — issue-preflight | Proposed |
 
 ## Requirement ID ranges
 
@@ -81,11 +83,11 @@ including #177, #202 and #314. The deferred post-delivery validator has
 no reservation. RFC-0036 belongs to the reader (#360, `21dbd5fc`).
 RFC-0039 (`0039-harness-opencode.md`, `REQ-HOC-001` and up) is reserved
 for OpenCode v0.0 development harness support (D8efc-004, #431).
-Under D2ffd-004, [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-050` to
-`149`, #424) specifies the unified governance lifecycle, while RFC-0041
-(`0041-github-issue-governance.md`, `REQ-ISS-001` to `099`) and RFC-0042
-(`0042-hook-issue-preflight.md`, `REQ-HOK-600` to `649`) are reserved for
-GitHub issue governance (#425).
+Under D2ffd-004, [RFC-0040](0040-governance-lifecycle.md)
+(`REQ-GOV-050`–`149`, #424) specifies governance lifecycle;
+[RFC-0041](0041-github-issue-governance.md) (`REQ-ISS-001`–`099`) and
+[RFC-0042](0042-hook-issue-preflight.md) (`REQ-HOK-600`–`649`) specify issue
+governance and `issue-preflight` (#425, D2ffd-006).
 
 | Range | RFC |
 | ----- | --- |
@@ -151,12 +153,12 @@ GitHub issue governance (#425).
 | `REQ-HOK-450` to `499` | 0033 (`session-attestation`, #177) |
 | `REQ-HOK-500` to `549` | 0034 (`engineering-status`, #202) |
 | `REQ-HOK-550` to `599` | 0035 (`pr-preflight`, #314) |
-| `REQ-HOK-600` to `649` | 0042 (`issue-preflight`, `0042-hook-issue-preflight.md`, queued under D2ffd-004, #425, v0.0) |
+| `REQ-HOK-600` to `649` | 0042 (`issue-preflight`, `600`–`610` defined, `611`–`649` open, D2ffd-004, D2ffd-006, #425, v0.0) |
 | `REQ-RDR-001` and up | 0036 (local RFC reader) |
 | `REQ-MCP-001` to `049` | 0037 (read-only stdio MCP server, Phase 6, #368, D7141-118, v0.2) |
 | `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, `001`–`036` defined, `037`–`049` open, D8326-012, v0.0 and v0.1) |
 | `REQ-HOC-001` and up | 0039 (OpenCode development harness, `0039-harness-opencode.md`, queued under D8efc-004, #431, v0.0) |
-| `REQ-ISS-001` to `099` | 0041 (GitHub issue governance, `0041-github-issue-governance.md`, queued under D2ffd-004, #425, v0.0) |
+| `REQ-ISS-001` to `099` | 0041 (issue governance, `001`–`017` defined, `018`–`099` open, D2ffd-004 to D2ffd-006, #425, v0.0) |
 
 ## Reservation history
 

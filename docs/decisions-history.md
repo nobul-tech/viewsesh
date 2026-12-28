@@ -5,6 +5,16 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.73 (2026-12-26, mission M8efc-001-governance-and-opencode-bootstrap) adds
+`rationale` and all-or-nothing `superseded_by` columns (`D8efc-001`), logs
+`D8efc-001` through `D8efc-004` (unifying durable review storage under
+`docs/engineering/reviews/` with write permissions for all agent types and
+caller-owned git commits, re-sequencing `#424` and `#425` ahead of `#426`, and
+adding OpenCode as the fifth v0.0 development harness with `RFC-0039` and
+9-harness `RFC-0007` attestation bootstrap), marks `D8326-018`, `D8326-019`,
+`D8326-020`, `D8326-025` and `D8326-026` superseded, and moves v1.70 to
+[version history](decisions-history.md) (D8326-007).
+
 v1.72 (2026-12-25, mission M8326-040-session-close-housekeeping) records
 D8326-019 through D8326-026 on persisted `rfc-reviewer` reports, single-source
 `RRR-TEMPLATE.md`, `tools/repo-check` review and reference linters, `#357`

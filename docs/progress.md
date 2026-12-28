@@ -7,50 +7,55 @@ order and timing.
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 
 Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
-(v1.8–v1.9), recorded commander ruling `D1062-001` elevating upward-only
-citation and committed decision immutability into `P25` in
-[design-principles.md](design-principles.md) (v1.68), converged Proposed
-[RFC-0040](../rfcs/0040-governance-lifecycle.md) (v1.7) with coordinated RFC
-amendments, and backfilled `#436` (`ea587bde`) and `#437` (`c6f9fd55`).
+(v1.8–v1.9), recorded `D1062-001` (`P25`), merged Proposed
+[RFC-0040](../rfcs/0040-governance-lifecycle.md) (`#441`, `88ce4833`), and
+converged Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md) and
+[RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`) with `D2ffd-006` and
+[plan #425](plans/425-github-issue-governance.md).
 
 - **Done:**
-  - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`,
-    `M1062-003-compliance-verifier-session-labels`): updated
-    [compliance-verifier.md](../agents/prompts/compliance-verifier.md) (v1.8)
-    with a blocking `D8326-024` check for session-relative shorthand labels in
-    step 6 and extended step 1 through `D8326-001`–`024`, `D8efc-001`–`004`
-    and `D2ffd-001`–`005` (`P20`/`D2ffd-002` standalone
+  - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
+    updated [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
+    (v1.8) with a blocking `D8326-024` check for session-relative shorthand
+    labels in step 6 and extended step 1 through `D8326-001`–`024`,
+    `D8efc-001`–`004` and `D2ffd-001`–`005` (`P20`/`D2ffd-002` standalone
     [design-principles.md](design-principles.md)). Synced generated harness
-    copies, backfilled `#436` (`ea587bde`) in Session `2ffd` and rotated older
-    progress entries.
-  - `RFC-0040`, `D1062-001` and `P25` specification PR
-    (`M2ffd-006-rfc0040-governance-lifecycle`, converged in
-    `M1062-001-rfc0040-r3-and-pr`, part of
-    [#424](https://github.com/nobul-tech/viewsesh/issues/424), squash SHA once
-    merged): recorded `D1062-001` (superseding `D2ffd-003`) in
-    [decisions.md](decisions.md) (v1.75), added `P25` in
-    [design-principles.md](design-principles.md) (v1.68), updated
-    [plan #424](plans/424-unified-governance-lifecycle.md) and synced `agents/`
-    prompts/rules (`compliance-verifier.md` v1.9, `rfc-reviewer.md` v2.1,
-    `rfc-writer.md` v1.8, `rfcs.md`, `harness.md`). Converged Proposed
-    [RFC-0040](../rfcs/0040-governance-lifecycle.md) v1.7 (`REQ-GOV-050`–`100`)
-    and typed supplements plus coordinated amendments to `RFC-0000`, `0005`,
-    `0008`, `0015`, `0016`, `0030`–`0032` (`0032` Rejected per `D2ffd-002`)
-    and `0036`, registering `F-GOV-003`/`F-GOV-004` in
-    [features.json](features.json) ahead of `D7141-071` acceptance.
+    copies, backfilled `#436` (`ea587bde`) and rotated older progress entries.
+  - [#441](https://github.com/nobul-tech/viewsesh/pull/441) (`88ce4833`, part
+    of [#424](https://github.com/nobul-tech/viewsesh/issues/424)): recorded
+    `D1062-001` (superseding `D2ffd-003`) in [decisions.md](decisions.md)
+    (v1.75), added `P25` in [design-principles.md](design-principles.md)
+    (v1.68), updated [plan #424](plans/424-unified-governance-lifecycle.md)
+    and synced `agents/` prompts and rules (`compliance-verifier.md` v1.9,
+    `rfc-reviewer.md` v2.1, `rfc-writer.md` v1.8, `rfcs.md`, `harness.md`).
+    Converged and merged Proposed
+    [RFC-0040](../rfcs/0040-governance-lifecycle.md) (v1.7, `REQ-GOV-050`–`100`)
+    and supplements plus coordinated amendments to `RFC-0000`, `0005`, `0008`,
+    `0015`, `0016`, `0030`–`0032` (`0032` Rejected per `D2ffd-002`) and `0036`,
+    registering `F-GOV-003` and `F-GOV-004` in [features.json](features.json).
+  - [#438](https://github.com/nobul-tech/viewsesh/pull/438) (squash SHA once
+    merged, part of [#425](https://github.com/nobul-tech/viewsesh/issues/425)):
+    recorded `D2ffd-006` in [decisions.md](decisions.md) (v1.76), updated
+    `P16` in [design-principles.md](design-principles.md) (v1.69), added
+    [plan #425](plans/425-github-issue-governance.md), and reconciled
+    converged Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md)
+    (v1.7) and [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (v1.3) plus
+    eight companion supplements onto `main` (`88ce4833`). Refreshed stale
+    citations to `D1062-001`, verified independent `rfc-reviewer`,
+    `doc-reviewer` and `compliance-verifier` (v1.9) passes, and registered
+    `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to `F-HOK-602` in
+    [features.json](features.json).
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks
-    `#426` and `#357`): converge `RFC-0040` and coordinated RFC amendments for
-    the unified five-entity governance lifecycle, then build
+    `#426` and `#357`): accept Proposed `RFC-0040` after `#441`, then build
     `tools/governance/`, inline RFC YAML frontmatter, compact 5-column
     `rfc-summary.md` and `check:refs`/`audit:refs`, and retire the six
     `357-*.csv` ledgers.
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (v0.0; blocks
-    `#426`): converge `RFC-0041` and `RFC-0042` to establish the single
-    author-conditional GitHub issue schema, generated
-    `.github/ISSUE_TEMPLATE/*.yml` forms, shared local and Actions issue
-    linter, five-harness `issue-writer`, `issue-preflight` hook and behavioral
-    evaluations.
+    `#426`): accept Proposed `RFC-0041` and `RFC-0042` after `#438`, then
+    build generated `.github/ISSUE_TEMPLATE/*.yml` forms, the shared local and
+    Actions issue linter, five-harness `issue-writer`, `issue-preflight` hook
+    and behavioral evaluations.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; after
     `#424` and `#425`): land unified review storage under
     `docs/engineering/reviews/`, shared `RRR-TEMPLATE.md`, write access for
@@ -79,17 +84,17 @@ amendments, and backfilled `#436` (`ea587bde`) and `#437` (`c6f9fd55`).
 
 ## 2026-12-27: session ses_d473d344 (OpenCode, 2ffd)
 
-Settled five governance architecture decisions (`D2ffd-001` through
-`D2ffd-005`) grounded in independent research (`M2ffd-001`) and audits
-(`M2ffd-002`, `M2ffd-003`), converted [design-principles.md](design-principles.md)
-into a standalone constitution, reserved `RFC-0040` through `RFC-0042`,
-published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
-`#435`'s squash SHA (`80595d0d`) in Session `8ffd`.
+Settled six governance architecture decisions (`D2ffd-001` through `D2ffd-006`)
+grounded in [2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md) and the
+tracked audits in [plan #424](plans/424-unified-governance-lifecycle.md) and
+[plan #425](plans/425-github-issue-governance.md), converted
+[design-principles.md](design-principles.md) into a standalone constitution,
+reserved `RFC-0040`, authored Proposed `RFC-0041` and `RFC-0042` with six
+companion supplements, and backfilled `#435`'s squash SHA (`80595d0d`).
 
 - **Done:**
-  - [#436](https://github.com/nobul-tech/viewsesh/pull/436) (`ea587bde`,
-    `M2ffd-004-2ffd-decisions-research-plan`, part of
-    [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
+  - [#436](https://github.com/nobul-tech/viewsesh/pull/436) (`ea587bde`, part
+    of [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
     [#425](https://github.com/nobul-tech/viewsesh/issues/425)): recorded
     `D2ffd-001` through `D2ffd-005` in [decisions.md](decisions.md) (v1.74,
     marking `D7141-050`, `D2432-002`, `Df9cf-050`, `Df9cf-061`, `D8326-021`
@@ -104,12 +109,15 @@ published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
     [424-unified-governance-lifecycle.md](plans/424-unified-governance-lifecycle.md),
     backfilled `#435` (`80595d0d`) and rotated older entries with
     `npm run progress:rotate`.
-  - Prerequisite read-only research and forensic audits (`M2ffd-001`,
-    `M2ffd-002`, `M2ffd-003`): completed the 61-source RFC frontmatter and
-    SDLC study, audited all six `357-*.csv` files, 16 `#357` PRs, eight
-    `REQ-GOV-003` endpoints, 417 decision rows and the 96-file `check:refs`
-    baseline, and audited Proposed `RFC-0035` (`VERDICT: fail`, 15 blocking
-    defects and 12 reusable compliant patterns for `RFC-0042`).
+  - Prerequisite read-only research and forensic audits
+    ([2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md),
+    [plan #424](plans/424-unified-governance-lifecycle.md),
+    [plan #425](plans/425-github-issue-governance.md)): completed the 61-source
+    RFC frontmatter and SDLC study, audited all six `357-*.csv` files, 16
+    `#357` PRs, eight `REQ-GOV-003` endpoints, 417 decision rows and the
+    96-file `check:refs` baseline, audited Proposed `RFC-0035` (`VERDICT:
+    fail`, 15 blocking defects and 12 reusable compliant patterns for
+    `RFC-0042`), and audited all 204 live GitHub issues to ground `D2ffd-006`.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (highest
     priority; v0.0; blocks `#426` and `#357`): author and converge `RFC-0040`
@@ -118,11 +126,11 @@ published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
     `rfc-summary.md`, `check:refs`/`audit:refs`, lossless migration and
     retirement of all six `357-*.csv` ledgers (`D2ffd-001`–`005`).
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (co-designed
-    with `#424`; v0.0; blocks `#426`): finalize `.github/ISSUE_TEMPLATE/*.yml`
-    web-form field layout, then author and converge `RFC-0041`
-    (`REQ-ISS-001`–`099`) and `RFC-0042` (`REQ-HOK-600`–`649`) to ship the
-    single author-conditional issue schema, shared linter, five-harness
-    `issue-writer`, `issue-preflight` hook and behavioral evaluations.
+    with `#424`; v0.0; blocks `#426`): accept Proposed `RFC-0041` and
+    `RFC-0042` after independent review, then implement the
+    `.github/ISSUE_TEMPLATE/*.yml` generator, shared local and Actions linter,
+    five-harness `issue-writer`, `issue-preflight` hook, codebase prerequisites
+    and behavioral evaluations.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; follows
     `#424` and `#425`; unblocks `#431`): persist durable review reports under
     `docs/engineering/reviews/`, define shared `RRR-TEMPLATE.md`, grant

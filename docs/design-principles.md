@@ -10,10 +10,12 @@ Prior `#357` maps (`P19@257a7795`,
 [Selectors](engineering/357-endpoints.csv)): quarantined for #424 audit and
 scheduled for retirement; halt before treating them as authoritative.
 
-v1.68 (2026-12-28, M1062-001) adds P25 establishing holistic upward-only
-citation and reference discipline and updates P19 for committed decision-log
-immutability (`D1062-001`, superseding `D2ffd-003`). See
-[version history](design-principles-history.md) through v1.67.
+v1.69 (2026-12-28, M1062-002) updates P16 for `D2ffd-006`: three generated
+public web forms + `config.yml`, CLI-only templated `Task` issues (`## Problem`,
+optional `## Scope`, `## Specifications and features`, `## Definition of done`,
+native dependency graph), zero standalone `rfi` issues, automated-alert
+carve-out, advisory length warnings and `#425` codebase prerequisites. See
+[version history](design-principles-history.md) through v1.68.
 
 ## Product
 
@@ -201,12 +203,16 @@ immutability (`D1062-001`, superseding `D2ffd-003`). See
   shared capabilities/evals/conduct; RFC-0017 covers lifecycles/templates;
   harness RFCs specify eval launches; generate/check artifact matrix.
   Standardize GitHub issues via one author-conditional schema (`RFC-0041`,
-  #425; universal safety/title/problem for all authors; agent/maintainer fields
-  required for agents/maintainers and optional for external contributors;
-  covering `Task`, `Bug`, `Feature` and `harness_support`), generating
-  `.github/ISSUE_TEMPLATE/*.yml`, 5-harness `issue-writer`, 5 anti-patterns, and
+  `#425`; universal safety/title/problem; agent/maintainer fields optional for
+  external contributors), 5-harness `issue-writer`, 5 anti-patterns, and
   `RFC-0042` `issue-preflight` (`#425` blocks `#426` alongside `#424`; audit
-  Proposed RFC-0035 pre-use) ([RFC-0005](../rfcs/0005-agent-harness.md)).
+  Proposed `RFC-0035` pre-use): auto-generate only 3 public web forms (`Bug`,
+  `Feature`, `harness_support`) + `config.yml`; keep templated `Task` issues
+  CLI-only (`Condensed:`, `## Problem`, optional `## Scope`,
+  `## Specifications and features`, `## Definition of done` checklist, native
+  dependency graph, `Agent-Session:`); retire standalone `rfi` issues; keep
+  body length advisory; preserve 4-producer alert carve-out; ship `#425`
+  prerequisites ([RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Maintain one source.** Link concise Markdown/structured data
   (telegraphic where capped); tighten prose rather than raising caps. Fix
   cosmetics immediately. Independent per-file review across harnesses; review
