@@ -25,11 +25,14 @@
         "REQ-GOV-017",
         "REQ-GOV-018",
         "REQ-GOV-019",
-        "REQ-GOV-020"
+        "REQ-GOV-020",
+        "REQ-GOV-026",
+        "REQ-GOV-027",
+        "REQ-GOV-028"
       ],
       "status": "failing",
       "tests": [],
-      "note": "RFC-0000 v1.4 defines the v0.0 governance, supersession and companion-supplement contract (REQ-GOV-001 to 020). The #357 source records and manual reviews leave the checker, generation, adverse cases and independent proof outstanding."
+      "note": "RFC-0000 v1.6 defines the v0.0 governance, frozen-ID keep-ID exceptions (REQ-GOV-026 superseding REQ-GOV-004), post-acceptance amendment UTC timing (REQ-GOV-027), feature four-status lifecycle (REQ-GOV-028) and companion-supplement contract (REQ-GOV-001 to 020, 026 to 028). Checker, generation, adverse cases and independent proof remain tracked in #424."
     },
     {
       "id": "F-GOV-002",
@@ -38,6 +41,47 @@
       "status": "failing",
       "tests": ["tools/ci/test/pr-body.test.ts", "tools/md-lint/test/pr-review-check.test.ts"],
       "note": "RFC-0000 v1.5 (D8326-016, #420) shipped the subagent-orchestrating rfc-reviewer loop and CI-checked ## RFC review gate, with live trial evidence in #422; stays failing pending persisted report verification under docs/engineering/reviews/ (D8efc-002, #426, sequenced after #424 and #425 per D8efc-003) and live CI environment proof."
+    },
+    {
+      "id": "F-GOV-003",
+      "title": "Unified five-entity governance lifecycle, strict RFC YAML frontmatter, tools/governance/ indexes, check:refs/audit:refs and diff-derived PR transitions (RFC-0040)",
+      "requirements": [
+        "REQ-GOV-050",
+        "REQ-GOV-051",
+        "REQ-GOV-052",
+        "REQ-GOV-053",
+        "REQ-GOV-054",
+        "REQ-GOV-055",
+        "REQ-GOV-056",
+        "REQ-GOV-060",
+        "REQ-GOV-061",
+        "REQ-GOV-062",
+        "REQ-GOV-063",
+        "REQ-GOV-064",
+        "REQ-GOV-065",
+        "REQ-GOV-070",
+        "REQ-GOV-071",
+        "REQ-GOV-072",
+        "REQ-GOV-073",
+        "REQ-GOV-074",
+        "REQ-GOV-075",
+        "REQ-GOV-076",
+        "REQ-GOV-080",
+        "REQ-GOV-081",
+        "REQ-GOV-082",
+        "REQ-GOV-083",
+        "REQ-GOV-084",
+        "REQ-GOV-085",
+        "REQ-GOV-086",
+        "REQ-GOV-090",
+        "REQ-GOV-091",
+        "REQ-GOV-092",
+        "REQ-GOV-093",
+        "REQ-GOV-100"
+      ],
+      "status": "failing",
+      "tests": [],
+      "note": "Proposed RFC-0040 v1.0 (D2ffd-001 to D2ffd-005, #424) specifies the single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Implementation, lossless migration and cross-OS proof begin after RFC-0040 acceptance."
     },
     {
       "id": "F-HRN-179",
@@ -255,7 +299,7 @@
     {
       "id": "F-HRN-004",
       "title": "Format, session-context, stale-deps check and Stop-hook removal",
-      "requirements": ["REQ-HRN-008", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044", "REQ-HRN-285", "REQ-HRN-290", "REQ-HRN-292"],
+      "requirements": ["REQ-HRN-008", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-182", "REQ-HRN-044", "REQ-HRN-285", "REQ-HRN-290", "REQ-HRN-292"],
       "status": "failing",
       "tests": [
         "tools/agent-hooks/test/format-on-edit.test.ts",
@@ -266,7 +310,7 @@
         "tools/agent-hooks/test/subagent-context.test.ts",
         "tools/agent-hooks/test/test-first.test.ts"
       ],
-      "note": "The listed suites cover existing handlers. REQ-HRN-044 still needs property tests covering all hook logs (#221). Verify the path and reminder cases in #355 and the replacement context and dependency contracts in #354."
+      "note": "The listed suites cover existing handlers. REQ-HRN-182 supersedes REQ-HRN-028 (D2ffd-002, #424) retiring the two-file decisions/principles reminder during Stage 2 implementation. REQ-HRN-044 still needs property tests covering all hook logs (#221). Verify path cases in #355 and replacement context and dependency contracts in #354."
     },
     {
       "id": "F-HRN-005",
@@ -2655,13 +2699,13 @@
         "REQ-PRC-101",
         "REQ-PRC-102",
         "REQ-PRC-123",
-        "REQ-PRC-104",
+        "REQ-PRC-133",
         "REQ-PRC-105",
         "REQ-PRC-106"
       ],
       "status": "failing",
       "tests": [],
-      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). Monthly rotation (#241, REQ-PRC-104, D8326-006) is implemented and verified in tools/repo-check/test/progress-rotate.test.ts and tools/ci/test/progress-rotate-pr.test.ts; the status command and tracker review remain open in #242 and #243."
+      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). Monthly rotation (#241, REQ-PRC-133 superseding REQ-PRC-104 per D8326-006) is implemented and verified in tools/repo-check/test/progress-rotate.test.ts and tools/ci/test/progress-rotate-pr.test.ts; the status command and tracker review remain open in #242 and #243."
     },
     {
       "id": "F-DLV-005",
@@ -2713,11 +2757,11 @@
     },
     {
       "id": "F-DLV-060",
-      "title": "Decision rollout, gate transitions and retirement",
-      "requirements": ["REQ-DLV-060", "REQ-DLV-061", "REQ-DLV-062", "REQ-DLV-063", "REQ-DLV-064"],
+      "title": "Decision rollout, diff-derived PR transitions, gate transitions and retirement",
+      "requirements": ["REQ-DLV-065", "REQ-DLV-061", "REQ-DLV-062", "REQ-DLV-063", "REQ-DLV-064", "REQ-DLV-083"],
       "status": "failing",
       "tests": [],
-      "note": "#316 covers rollout review. Prove each scheduled gate, configuration, reach check and state migration under #254 and #354."
+      "note": "#316 and #424 cover conditional ## Decision rollout (REQ-DLV-065 superseding REQ-DLV-060) and diff-derived five-entity PR transition checks (REQ-DLV-083, D2ffd-005). Prove each scheduled gate, configuration, reach check and state migration under #254 and #354."
     },
     {
       "id": "F-DLV-070",
@@ -2796,13 +2840,13 @@
         "REQ-BLD-223",
         "REQ-BLD-224",
         "REQ-BLD-225",
-        "REQ-BLD-226",
+        "REQ-BLD-234",
         "REQ-BLD-227",
         "REQ-BLD-228",
         "REQ-BLD-229"
       ],
       "status": "failing",
-      "note": "RFC-0008 v1.35 specifies naming.json, generated docs/engineering/repo-inventory.json, separate --audit output, agents/harness-artifacts.json inventoryRefs join checks, historyRefs validation and missing-owner stop/routing (#354). Implementation and cross-OS tests remain open.",
+      "note": "RFC-0008 v1.37 specifies naming.json, generated docs/engineering/repo-inventory.json, separate --audit output, agents/harness-artifacts.json inventoryRefs join checks, canonical inline/governance-index historyRefs validation (REQ-BLD-234 superseding REQ-BLD-226 per D2ffd-001) and missing-owner stop/routing (#354, #424). Implementation and cross-OS tests remain open.",
       "tests": []
     },
     {

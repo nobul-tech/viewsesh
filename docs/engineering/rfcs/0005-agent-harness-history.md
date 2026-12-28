@@ -4,12 +4,20 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.27`) from
+Archived `Versions:` entries (`v1.0` to `v1.28`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). The latest three
 version entries stay in RFC-0005.
 
 ## Versions
 
+- v1.28 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) supersedes
+  `REQ-HRN-261` with `REQ-HRN-293` to expand `agents/rules/rfcs.md` `paths:` to
+  `["rfcs/**", "docs/engineering/rfcs/**"]` (`D8326-014`), updates `RFC-5` for
+  the latest-three-versions rollover (`REQ-GOV-016`, `D8326-004`), adds `RFC-9`
+  for companion supplements (`REQ-GOV-017` to `019`, `REQ-RDR-013`, `D8326-010`,
+  `D8326-014`), lists RFC-0005's four supplements under `## Supplements` and
+  archives `v1.25` in `0005-agent-harness-history.md` to stay within the
+  three-version cap.
 - v1.27 (2026-12-21, mission M8326-004-shared-harness / Mae92-019-d8326-004-0005):
   adopts `D8326-004` typed supplemental documents, splitting the retired
   supplement and archived `v1.0` to `v1.24` version entries into

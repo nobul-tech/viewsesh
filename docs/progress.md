@@ -14,22 +14,25 @@ published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
 `#435`'s squash SHA (`80595d0d`) in Session `8ffd`.
 
 - **Done:**
-  - Governance foundation PR (`M2ffd-004-2ffd-decisions-research-plan`, part of
+  - [#436](https://github.com/nobul-tech/viewsesh/pull/436) (`ea587bde`,
+    `M2ffd-004-2ffd-decisions-research-plan`, part of
     [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
-    [#425](https://github.com/nobul-tech/viewsesh/issues/425), squash SHA once
-    merged): recorded `D2ffd-001` through `D2ffd-005` in
-    [decisions.md](decisions.md) (v1.74, marking `D7141-050`, `D2432-002`,
-    `Df9cf-050`, `Df9cf-061`, `D8326-021` and `D8326-022` superseded),
+    [#425](https://github.com/nobul-tech/viewsesh/issues/425)): recorded
+    `D2ffd-001` through `D2ffd-005` in [decisions.md](decisions.md) (v1.74),
     converted [design-principles.md](design-principles.md) (v1.67) into a
-    standalone constitution free of `(D*)` citation walls, updated
-    [docs/AGENTS.md](AGENTS.md) and
-    `tools/agent-sync/test/harness-scope.test.ts`, and reserved `RFC-0040`
-    through `RFC-0042` in [rfcs/README.md](../rfcs/README.md). Promoted
-    [2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md) in
-    [research/README.md](research/README.md) (v1.39), added
-    [424-unified-governance-lifecycle.md](plans/424-unified-governance-lifecycle.md),
-    backfilled `#435` (`80595d0d`) and rotated older entries with
-    `npm run progress:rotate`.
+    standalone constitution, reserved `RFC-0040` through `RFC-0042` and
+    promoted [2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md) plus
+    [plan #424](plans/424-unified-governance-lifecycle.md).
+  - `RFC-0040` specification PR (`M2ffd-006-rfc0040-governance-lifecycle`, part
+    of [#424](https://github.com/nobul-tech/viewsesh/issues/424), squash SHA
+    once merged): authored Proposed
+    [RFC-0040](../rfcs/0040-governance-lifecycle.md) (`REQ-GOV-050`–`100`) and
+    typed supplements (`diagrams`, `examples`, `test-plan`) plus coordinated
+    amendments to Accepted `RFC-0000` (v1.6), `RFC-0005` (v1.31), `RFC-0008`
+    (v1.37), `RFC-0015` (v1.12) and `RFC-0016` (v1.7). Registered `RFC-0040` in
+    [rfcs/README.md](../rfcs/README.md) and `F-GOV-003` in
+    [features.json](features.json) ahead of independent `rfc-reviewer`
+    convergence and `D7141-071` acceptance.
   - Prerequisite read-only research and forensic audits (`M2ffd-001`,
     `M2ffd-002`, `M2ffd-003`): completed the 61-source RFC frontmatter and
     SDLC study, audited all six `357-*.csv` files, 16 `#357` PRs, eight

@@ -6,6 +6,9 @@
 
 ## Versions
 
+- v1.34 (2026-12-19, mission 560b-4-engineering-delivery) aligns live
+  delivery, maintenance and attestation references with D0ea4-001,
+  D65ce-048 and D65ce-055. Implementation stays separate.
 - v1.33 (2026-12-19, mission 6105-4-former-amendments) moves the process
   rules to RFC-0000 following 65ce-29-A's finding in #195 (S12). It
   clarifies coverage checks and the status of RFC-0014 and RFC-0016.

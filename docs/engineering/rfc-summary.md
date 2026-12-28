@@ -5,8 +5,8 @@
 
 ## RFC-0000: RFC-lite process
 
-Accepted (2026-12-08, D7141-076); v1.5; 40444c; Q:1; REQ-GOV-001 to 025;
-Out:0005,0008,0015,0016,0017,0021,0036;
+Accepted (2026-12-08, D7141-076); v1.6; 45550c; Q:1; REQ-GOV-001 to 028;
+Out:0005,0008,0015,0016,0017,0021,0036,0040;
 In:0005,0008,0010,0012,0013,0015,0016,0017,0018,0019,0020,0021,0022,0023,0026,0027,0028,0029,0032,0034,0035,0038
 
 Write testable requirements before code. Use this RFC to propose, accept, amend
@@ -111,9 +111,9 @@ agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Accepted (2026-12-09, D7141-098); v1.30; 164507c; Q:5; REQ-HRN-001 to 017, 025
-to 074, 080 to 082, 171 to 181, 250 to 293, 306 to 307;
-Out:0000,0001,0003,0004,0007,0008,0010,0012,0013,0014,0015,0016,0017,0021,0023;
+Accepted (2026-12-09, D7141-098); v1.31; 166173c; Q:5; REQ-HRN-001 to 017, 025
+to 074, 080 to 082, 171 to 182, 250 to 293, 306 to 307;
+Out:0000,0001,0003,0004,0007,0008,0010,0012,0013,0014,0015,0016,0017,0021,0023,0040;
 In:0000,0004,0007,0008,0014,0015,0016,0017,0019,0020,0022,0023
 
 Guides, rules, hooks, skills, profiles and saved reviewers keep Claude Code,
@@ -165,9 +165,9 @@ resulting commit on `main`.
 
 ## RFC-0008: Repository, build and release
 
-Accepted (2026-12-09, D7141-107); v1.36; 245592c; Q:11; REQ-BLD-001 to 104, 110
-to 141, 180 to 185, 190 to 194, 200 to 203, 210 to 233;
-Out:0000,0001,0003,0004,0005,0007,0010,0012,0013,0014,0015,0016,0017,0021,0022;
+Accepted (2026-12-09, D7141-107); v1.37; 247287c; Q:11; REQ-BLD-001 to 104, 110
+to 141, 180 to 185, 190 to 194, 200 to 203, 210 to 234;
+Out:0000,0001,0003,0004,0005,0007,0010,0012,0013,0014,0015,0016,0017,0021,0022,0040;
 In:0000,0002,0004,0005,0007,0010,0011,0012,0013,0014,0015,0016,0021,0022,0038
 
 This RFC specifies how viewsesh organizes, checks, builds and releases the core,
@@ -352,8 +352,8 @@ D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Accepted (2026-12-12, D717a-011); v1.11; 73649c; Q:2; REQ-PRC-001 to 027, 080 to
-083, 095 to 106, 120 to 132; Out:0000,0004,0005,0007,0008,0014,0016;
+Accepted (2026-12-12, D717a-011); v1.12; 74905c; Q:2; REQ-PRC-001 to 027, 080 to
+083, 095 to 106, 120 to 133; Out:0000,0004,0005,0007,0008,0014,0016,0040;
 In:0000,0005,0008,0016,0017,0021,0023,0034,0038
 
 This RFC sets the engineering process for agents working on viewsesh. It covers
@@ -368,9 +368,9 @@ provides background (D40ff-006).
 
 ## RFC-0016: Change delivery lifecycle
 
-Accepted (2026-12-19, D0ea4-001); v1.6; 89005c; Q:2; REQ-DLV-001 to 015, 020 to
-023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 064, 070 to 076, 080
-to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023;
+Accepted (2026-12-19, D0ea4-001); v1.7; 92449c; Q:2; REQ-DLV-001 to 015, 020 to
+023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 065, 070 to 076, 080
+to 083; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023,0040;
 In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035,0038
 
 Follow a change from its branch through review, verified squash on `main` and
@@ -715,3 +715,17 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 - **Stage 2 prompt:** Owner: Harness (`v0.1`).
 - **Reverse provenance:** Owner: Trace (`v0.1`).
+
+## RFC-0040: Unified governance lifecycle
+
+Proposed; v1.0; 48491c; Q:1; REQ-GOV-050 to 056, 060 to 065, 070 to 076, 080 to
+086, 090 to 093, 100; Out:none; In:0000,0005,0008,0015,0016
+
+Unify Decisions, Principles, Requirements, Features and Pull Requests through
+single-arrow inline links, strict RFC YAML frontmatter, `tools/governance/`
+compiled indexes (`rfc-summary.md`, `rfc-index.json`, `governance-index.json`,
+`active-decisions.md`), `check:refs`/`audit:refs` validation and diff-derived
+pull request transition checks, retiring all six `docs/engineering/357-*.csv`
+shadow ledgers.
+
+- None.
