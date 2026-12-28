@@ -38,7 +38,7 @@ Versions:
   `docs/engineering/governance-index.json` (`D2ffd-001`), supersedes
   `REQ-BLD-184` with `REQ-BLD-235` relocating the single canonical macOS
   metadata predicate to leaf `tools/governance/src/macos-metadata.ts`
-  (re-exported by `tools/repo-check/src/macos-metadata.ts` for Stage 2
+  (re-exported by `tools/repo-check/src/macos-metadata.ts` for `#424`
   `REQ-BLD-003` acyclic workspaces, `D2ffd-004`), removes live `357-*.csv`
   design prose references, adds `governance:sync`, `rfc`, `check:refs` and
   `audit:refs` to Design "Script contract" (`D2ffd-003`, `D2ffd-004`), records
@@ -495,7 +495,7 @@ named `.DS_Store` or whose name starts with `._` (an AppleDouble file).
 | REQ-BLD-182 | When `npm pack` packs a workspace whose directory holds metadata files at its root and in each directory its `files` field names, the package shall hold none of them; a failing test is fixed by a `files` exclusion or an `.npmignore` line before the change merges (D65ce-036, D40ff-008). [example] |
 | REQ-BLD-183 | When the fixture generators list a directory (the stale-file listing of `generate.ts` and the copy of a case's `input/` tree for a test), they shall skip every metadata file, so one neither enters a test's input nor counts as a stale fixture (D65ce-036). [example] |
 | REQ-BLD-184 | Superseded by REQ-BLD-235 (v1.37). When a repository tool under `tools/` lists a directory of the repository, it shall skip every metadata file, through the one predicate of `tools/repo-check/src/macos-metadata.ts` wherever its own name filter would admit one, so one changes no check result, generated file or output (D65ce-036). [example] |
-| REQ-BLD-235 | When a repository tool under `tools/` lists a directory of the repository, it shall skip every metadata file through the one canonical predicate in leaf `tools/governance/src/macos-metadata.ts` (re-exported by `tools/repo-check/src/macos-metadata.ts` while `#424` Stage 2 `PR 2A` migrates callers, preserving `REQ-BLD-003` acyclic workspaces) wherever its own name filter would admit one, so one changes no check result, generated file or output (`D65ce-036`, `D2ffd-004`); if any directory walker admits a metadata file or duplicates the predicate outside that single module, then its macOS metadata unit test shall exit non-zero naming the tool and walker and direct importing the single predicate and rerunning `npm test` (`D40ff-008`). [example] |
+| REQ-BLD-235 | When a repository tool under `tools/` lists a directory of the repository, it shall skip every metadata file through the one canonical predicate in leaf `tools/governance/src/macos-metadata.ts` (re-exported by `tools/repo-check/src/macos-metadata.ts` while `#424` (`REQ-GOV-070`) migrates callers, preserving `REQ-BLD-003` acyclic workspaces) wherever its own name filter would admit one, so one changes no check result, generated file or output (`D65ce-036`, `D2ffd-004`); if any directory walker admits a metadata file or duplicates the predicate outside that single module, then its macOS metadata unit test shall exit non-zero naming the tool and walker and direct importing the single predicate and rerunning `npm test` (`D40ff-008`). [example] |
 | REQ-BLD-185 | `npm run format:check`, `npm run lint` and `npm run lint:md` shall read no metadata file, and `npm test` and `npm run test:unit` shall run none as a test file, so an untracked one fails none of them (D65ce-036). [example] |
 
 ## Design
@@ -1062,10 +1062,10 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 
 | Script | Steps |
 | --- | --- |
-| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (once Stage 2 `#424` lands, ahead of `agents:sync -- --check`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (once Stage 2 `#424` lands), `check:progress`, `progress:rotate -- --check`, and `check:leaks -- --after` last (REQ-BLD-214, 228, D2ffd-003, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
-| `governance:sync` | Compiles `docs/engineering/rfc-summary.md`, `rfc-index.json`, `governance-index.json` and `active-decisions.md` from canonical inline sources (`tools/governance/`, renamed from `tools/trace/` under `#424`, D2ffd-001, D2ffd-004); `-- --check` verifies byte-identical output without writing (add to `tools/repo-check/src/workflows.ts` `CONTRACT_SCRIPTS` in Stage 2) |
+| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (once `#424` governance tooling lands, ahead of `agents:sync -- --check`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (once `#424` reference-integrity migration lands), `check:progress`, `progress:rotate -- --check`, and `check:leaks -- --after` last (REQ-BLD-214, 228, D2ffd-003, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
+| `governance:sync` | Compiles `docs/engineering/rfc-summary.md`, `rfc-index.json`, `governance-index.json` and `active-decisions.md` from canonical inline sources (`tools/governance/`, renamed from `tools/trace/` under `#424`, D2ffd-001, D2ffd-004); `-- --check` verifies byte-identical output without writing (added to `tools/repo-check/src/workflows.ts` `CONTRACT_SCRIPTS` under `#424`) |
 | `rfc` | Reads RFCs and companion supplements losslessly (`tools/governance/src/rfc-reader.ts`, D8326-005, D2ffd-004) |
-| `check:refs`, `audit:refs` | Targeted (`check:refs -- <file...>`, `--staged`, `--diff`) and repo-wide (`audit:refs`) reference-integrity checks in `tools/repo-check/src/doc-refs.ts` (D2ffd-003, `#424`; add to `CONTRACT_SCRIPTS` in Stage 2) |
+| `check:refs`, `audit:refs` | Targeted (`check:refs -- <file...>`, `--staged`, `--diff`) and repo-wide (`audit:refs`) reference-integrity checks in `tools/repo-check/src/doc-refs.ts` (D2ffd-003, `#424`; added to `CONTRACT_SCRIPTS` under `#424`) |
 | `inventory` | Generates `docs/engineering/repo-inventory.json` from `tools/repo-check/naming.json` and Git tracked paths (`tools/repo-check/src/inventory.ts`); `-- --check` verifies schema, classification, joins, ownership, migration constraints and byte-identical output without editing files; `-- --audit [--out <path>]` emits the separate Git `revision`/`objectId`/`lastEdit` audit envelope (REQ-BLD-220 to 229) |
 | `dev` (v0.1) | Watch the three Vite builds, then launch Electron in the `dev` flavour through `app://` (RFC-0021 REQ-DEV-001 to 006, D65ce-056, D65ce-057) |
 | `check:full` | `check`, then `test` and `test:e2e` |
@@ -1084,7 +1084,7 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 | `harness:status` | Writes RFC-0014's `status.json` from the status, outcome, gate and REQ-BLD-095 issues, on any OS where `gh` is signed in (REQ-HRN-243); `-- --issues`, in `harness-eval.yml`'s `harness-status` job, writes the outcome issues from the `harness-eval` job's artifact, rewrites that job's comment on `Harness evaluation status`, runs the overdue check on the weekly run and opens `Harness review due: <UTC date>` when it is due (REQ-HRN-238, 241, 242, 249); `-- --release <tag>`, in `release.yml`'s `harness-review` job, opens that issue for the release, or comments on the open one (REQ-HRN-208; "CI workflows") |
 | `gates:review` | RFC-0005 REQ-HRN-263: each observe-mode gate's count and threshold; `-- --issues`, in `gates.yml`'s `gate-review` job, opens or comments on `Gate decision due: <gate>` (RFC-0005 REQ-HRN-081) |
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
-| `trace` | RFC-0000; REQ-BLD-037 to 042 (moves to `tools/governance/src/trace.ts` in `#424` Stage 2 preserving the `npm run trace` entrypoint, D2ffd-004) |
+| `trace` | RFC-0000; REQ-BLD-037 to 042 (moves to `tools/governance/src/trace.ts` under `#424` preserving the `npm run trace` entrypoint, D2ffd-004) |
 | `features:check` | REQ-BLD-049, 137 to 139, 200, 201; runs under the test-isolation module ("Test isolation and the leak check") |
 | `build`, `package`, `make` | REQ-BLD-022 to 028, 082, 089, 192; `package` and `make` for the host OS and architecture, `make` adding the makers' artifacts ("Builds") |
 | `repo:settings` | REQ-BLD-056 to 058 |
@@ -2195,9 +2195,10 @@ answers it: git, npm, CI and the repository's tools ignore both everywhere.
   default, and REQ-BLD-182 holds that for every workspace and names the
   fix, so the CLI's npm package (REQ-BLD-082) needs no `.npmignore` entry.
 - **Tools and tests.** Leaf `tools/governance/src/macos-metadata.ts`
-  (re-exported by `tools/repo-check/src/macos-metadata.ts` during `#424` Stage 2
-  `PR 2A` so `tools/governance/` stays free of `tools/repo-check/` imports per
-  `REQ-BLD-003`) holds the one canonical predicate the directory walkers of the
+  (re-exported by `tools/repo-check/src/macos-metadata.ts` under `#424`
+  (`REQ-GOV-070`) so `tools/governance/` stays free of `tools/repo-check/`
+  imports per `REQ-BLD-003`) holds the one canonical predicate the directory
+  walkers of the
   repository tools use (`REQ-BLD-235`, superseding `REQ-BLD-184`); the fixture
   generators import it by relative path, as their oracle test imports
   `tools/repo-check/src/oracle-runner.ts` (`REQ-BLD-183`). A walker whose own

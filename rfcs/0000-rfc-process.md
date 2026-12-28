@@ -447,7 +447,7 @@ verify recovery (`D40ff-008`).
 [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-063`, `090`, `092`) stays
 `Proposed`, frozen Accepted `REQ-GOV-025` remains intact (leaving non-governance
 bot PRs and the 13-field verdict contract surviving unchanged). Upon `RFC-0040`
-acceptance and `#424` Stage 2 `PR 2A` (owner: `#424`, updating
+acceptance and `#424` implementation (`REQ-GOV-063`, updating
 `tools/md-lint/test/pr-review-check.test.ts` under `RFC-0008 REQ-BLD-045`),
 `D2ffd-004`/`D2ffd-005` narrow `REQ-GOV-025`'s `"non-bot"` overlap so
 `pr-review-check.ts` always reads `.github/bot-authors.json` from `<mergeBase>`

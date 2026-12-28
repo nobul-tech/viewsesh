@@ -917,7 +917,7 @@ auto-acceptance per `RFC-0000 REQ-GOV-001`) is proposed separately in
 [RFC-0040](0040-governance-lifecycle.md) (`Proposed`, `REQ-GOV-090` to `092`,
 `#424`, `S17`). Under `P19`, while `RFC-0040` stays `Proposed`, frozen Accepted
 `REQ-DLV-004` (`F-DLV-003`, `passing`) remains intact; upon `RFC-0040`
-acceptance and `#424` Stage 2 `PR 2A` (owner: `#424`, updating
+acceptance and `#424` implementation (`REQ-GOV-063`, updating
 `tools/md-lint/src/pr-review-check.ts` and `pr-review-check.test.ts` under
 `RFC-0008 REQ-BLD-045`), `D2ffd-004`/`D2ffd-005` narrow `REQ-DLV-004`'s
 `"non-bot"` overlap so `checkPrComplianceReview` reads `.github/bot-authors.json`

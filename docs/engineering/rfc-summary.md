@@ -5,7 +5,7 @@
 
 ## RFC-0000: RFC-lite process
 
-Accepted (2026-12-08, D7141-076); v1.6; 46890c; Q:1; REQ-GOV-001 to 028;
+Accepted (2026-12-08, D7141-076); v1.6; 46889c; Q:1; REQ-GOV-001 to 028;
 Out:0005,0008,0015,0016,0017,0021,0036,0040;
 In:0005,0008,0010,0012,0013,0015,0016,0017,0018,0019,0020,0021,0022,0023,0026,0027,0028,0029,0032,0034,0035,0038,0040
 
@@ -111,7 +111,7 @@ agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Accepted (2026-12-09, D7141-098); v1.31; 167046c; Q:5; REQ-HRN-001 to 017, 025
+Accepted (2026-12-09, D7141-098); v1.31; 167026c; Q:5; REQ-HRN-001 to 017, 025
 to 074, 080 to 082, 171 to 182, 250 to 293, 306 to 307;
 Out:0000,0001,0003,0004,0007,0008,0010,0012,0013,0014,0015,0016,0017,0021,0023,0040;
 In:0000,0004,0007,0008,0014,0015,0016,0017,0019,0020,0022,0023,0040
@@ -165,7 +165,7 @@ resulting commit on `main`.
 
 ## RFC-0008: Repository, build and release
 
-Accepted (2026-12-09, D7141-107); v1.37; 250225c; Q:11; REQ-BLD-001 to 104, 110
+Accepted (2026-12-09, D7141-107); v1.37; 250261c; Q:11; REQ-BLD-001 to 104, 110
 to 141, 180 to 185, 190 to 194, 200 to 203, 210 to 235;
 Out:0000,0001,0003,0004,0005,0007,0010,0012,0013,0014,0015,0016,0017,0021,0022,0040;
 In:0000,0002,0004,0005,0007,0010,0011,0012,0013,0014,0015,0016,0021,0022,0038,0040
@@ -368,7 +368,7 @@ provides background (D40ff-006).
 
 ## RFC-0016: Change delivery lifecycle
 
-Accepted (2026-12-19, D0ea4-001); v1.7; 93129c; Q:2; REQ-DLV-001 to 015, 020 to
+Accepted (2026-12-19, D0ea4-001); v1.7; 93128c; Q:2; REQ-DLV-001 to 015, 020 to
 023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 065, 070 to 076, 080
 to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023,0040;
 In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035,0038,0040
@@ -672,7 +672,7 @@ with a warning to CI on internal errors.
 
 ## RFC-0036: Reading RFCs without the change log
 
-Proposed; v1.2; 13221c; Q:none; REQ-RDR-001 to 013; Out:0040; In:0000,0038,0040
+Proposed; v1.2; 13227c; Q:none; REQ-RDR-001 to 013; Out:0040; In:0000,0038,0040
 
 Read RFCs and companion supplements losslessly via compact headers, addressable
 slices, JSON output, and a zero-REQ supplement table guard.
@@ -716,7 +716,7 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 ## RFC-0040: Unified governance lifecycle
 
-Proposed; v1.3; 82935c; Q:none; REQ-GOV-050 to 053, 055, 060 to 065, 070 to 076,
+Proposed; v1.4; 87098c; Q:none; REQ-GOV-050 to 053, 055, 060 to 065, 070 to 076,
 080 to 086, 090 to 093, 100; Out:0000,0005,0008,0015,0016,0032,0036;
 In:0000,0005,0008,0015,0016,0036
 
