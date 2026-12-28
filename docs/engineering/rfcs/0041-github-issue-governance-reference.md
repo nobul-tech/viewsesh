@@ -316,7 +316,7 @@ Closed four-producer automated operational alert registry (`D2ffd-006`,
 `D65ce-055`). The carve-out matches strictly when all three signals match:
 trusted issue author (`issue.author_association` in
 `{OWNER, MEMBER, COLLABORATOR}` or `issue.user.login` in
-`{github-actions[bot], viewsesh-bot[bot]}` per `.github/bot-authors.json`),
+`{github-actions[bot], viewsesh-bot[bot]}` per `REF-0041-05` `trustedBots`),
 that producer's exact managed label and its exact title prefix.
 
 | Producer path | Managed label | Title prefix | Required machine body fields |
@@ -328,11 +328,12 @@ that producer's exact managed label and its exact title prefix.
 
 ## REF-0041-05
 
-Canonical `issueLintSchema` block consumed by `tools/repo-check/src/issue-lint.ts`
-and `#425` codebase prerequisites (`D2ffd-003`, `D2ffd-006`). Exit codes: `0`
-pass (advisory warnings permitted unless `--strict`), `1` lint failure, `2` CLI
-usage violation, `3` internal error. Every finding emits `Found:`, `Fix:` and
-`Retest:` (`D40ff-008`) and supports `--json` (`schemaVersion: 1`).
+Canonical `issueLintSchema` block consumed by
+`tools/repo-check/src/issue-lint.ts` and `#425` codebase prerequisites
+(`D2ffd-003`, `D2ffd-006`). Exit codes: `0` pass (advisory warnings permitted
+unless `--strict`), `1` lint failure, `2` CLI usage violation, `3` internal
+error. Every finding emits `Found:`, `Fix:` and `Retest:` (`D40ff-008`) and
+supports `--json` (`schemaVersion: 1`).
 
 ```json
 {
@@ -446,7 +447,7 @@ number in the `#425` activation PR before enabling enforcement.)*
 | `ISS-SEC-001` | Hard fail (1) | 3 (Task) | No | Closed ordered H2 allow-list outside fences (`## Problem`, optional/conditional `## Scope` permitting `###`, `## Specifications and features`, `## Definition of done`); reject banned H2s (`taskHeadings.banned` and `bannedHeadingPatterns`) with near-match hints and `###` outside `## Scope`. |
 | `ISS-SEC-002` | Hard fail (1) | 3 (Task, cond.) | No | Require `## Scope` (`- **Out of scope:** >= 10` non-placeholder chars) on `--label rfc`, `--parent` child or parent with sub-issues; require hold blockquote after `Condensed:` (permitting backticks on `D*` and `#<n>`) on `quarantined`/`superseded`; require permanent anchor or `None — <reason >= 10 chars>` in `## Specifications and features`. |
 | `ISS-SEC-003` | Hard fail (1) | 3 (Task) | No | `## Definition of done` holds `>= 1` `- [ ]` item (`>= 5` non-placeholder chars) on create (`>= 1` `- [ ]`/`- [x]` on edit); any `- [x]` cites `#<n>` or 7–64 hex SHA on substantive/CLI edits (advisory reminder with owner/action/retest on checkbox-only Web/Mobile toggles). |
-| `ISS-OPS-001` | Hard fail (1) | 5 (Alert) | No | Validate exact `REF-0041-04` producer label, title prefix, machine body fields and producer-specific due-date grammar (`zero` due date on M4; exact singleton `"Harness evaluation status"` exempt from alert body-field and `Due date:` checks). |
+| `ISS-OPS-001` | Hard fail (1) | 5 (Alert) | No | Validate exact `REF-0041-04` producer label, title prefix, machine body fields and producer-specific due-date grammar (zero due date on M4; exact singleton `"Harness evaluation status"` exempt from alert body-field and `Due date:` checks). |
 | `ISS-DUE-001` | Hard fail (1) | 3, 4 | Yes (`D65ce-055`) | Reject line-anchored `Due:`, `Due date:`, `Target date:`, `Deadline:`, `ETA:` outside fences and inline code spans (`D65ce-048`). |
 | `ISS-ANTI-001` | Hard fail (1) | 3, 4 | No | Reject standalone/trailing `"No due date"` / `\(D65ce-048\)\.?\s*$` disclaimer footers and `"Filed by mission ..."` footers outside fences and inline code spans (Anti-Pattern #1). |
 | `ISS-ANTI-003` | Hard fail (1) | 3, 4, 5 (Internal only) | No | Reject unambiguous session-relative shorthand (`shorthandPatterns`) outside URLs, `docs/research/` paths and fences, preserving inline-code-span text (`D8326-024`). |
@@ -454,17 +455,18 @@ number in the `#425` activation PR before enabling enforcement.)*
 | `ISS-DEP-001` | Hard fail (1) | 3, 4 | No | Reject line-anchored prose `Blocked by:`, `Blocks:`, `Depends on:`, `Parent:`, `Sub-issues:` outside fences, CLI self-edges and contradictory `--blocked-by X --blocking X` (`P17`). |
 | `ISS-UPD-001` | Hard fail (1) | 3, 4, 5 (Internal, incl. legacy) | No | Reject chronological body headings matching `bannedHeadingPatterns` and `## Changelog`. |
 | `ISS-PRV-001` | Hard fail (local) / Warn (CI absent) | 3, 4 | No | Line-anchored end-of-body `Agent-Session:` matching `^[A-Za-z0-9][A-Za-z0-9._-]{15,127}$` with `!value.includes('..')`; required under `--require-agent-session` (exempting Profile 5 alerts); optional for humans in Actions pending `D7141-084`. |
-| `ISS-WAV-001` | Hard fail (1) | 3, 4, 5 | No | Reject malformed `<!-- issue-lint-allow: <RULE-ID> reason="<>=5 chars>" -->` directives (extracted during Step 2's single-pass CommonMark §6.1/§6.6 scan outside fences and inline code spans) or waivers targeting rules outside `waivableRules`. |
+| `ISS-WAV-001` | Hard fail (1) | 3, 4, 5 | No | Reject malformed `<!-- issue-lint-allow: <RULE-ID> reason="<>=5 chars>" -->` directives (extracted during Step 2's single-pass closed `O(N)` lexical scan outside fences and inline code spans) or waivers targeting rules outside `waivableRules`. |
 | `ISS-GRP-001` | Hard fail (1) | `audit:issues --network` / M4 | No | Paginated GraphQL checks (supporting `--json` with per-finding `issueNumber`): missing/invalid type or milestone, open blocked by closed, cycles, child blocked by parent, milestone inversions, closed parent with open children, non-null `milestone.dueOn`, retirable holds, stale `docs/plans/` anchors, stray `rfi` labels, `status: fail` lint comments with `updatedAt > 7 days`. |
 | `ISS-W1` to `ISS-W5` | Advisory (`--strict` fail) | 3, 4 | N/A | 1:1 with `REQ-ISS-008` (each with owner, action and retest): `ISS-W1` `Condensed:` `281-360` chars or trailing `Target v0.x.` echo; `ISS-W2` body `> 3,000` / `> 5,000` chars (`D40ff-011`), `> 7` DoD items, or Profile 3 non-`rfc` `Task` `> 2,000` chars without `## Scope`; `ISS-W3` `>= 5` consecutive numbered items in `## Problem`/`## Scope` or raw repo line-number pins; `ISS-W4` `dodForkPatterns` in DoD; `ISS-W5` title `91-100` chars or prose `ship/complete/due by YYYY-MM-DD`. |
 
 ### Seven `#425` core codebase prerequisites (`REQ-ISS-015`)
 
 1. Narrow both `tools/repo-settings/src/schema.ts` (`DENY_MCP_RE`) and
-   `tools/repo-check/src/harness-permissions.ts` (`RELEASE_ACTION_DENY_PATTERNS`)
-   via one shared exact-anchored four-tool allow-list (`create_pull_request`,
-   `update_pull_request`, `create_issue`, `update_issue`, plus `Mcp(github:...)`
-   strictly in `.cursor/cli.json` per `REQ-HRN-171`).
+   `tools/repo-check/src/harness-permissions.ts`
+   (`RELEASE_ACTION_DENY_PATTERNS`) via one shared exact-anchored four-tool
+   allow-list (`create_pull_request`, `update_pull_request`, `create_issue`,
+   `update_issue`, plus `Mcp(github:...)` strictly in `.cursor/cli.json` per
+   `REQ-HRN-171`).
 2. Update `tools/repo-check/src/workflows.ts` (`allowIssues` for `issues.yml`
    job `issue-comment` and `issue-maintenance.yml` job `issue-maintenance`,
    `CONTRACT_SCRIPTS`, `checkIssuesWorkflow` and

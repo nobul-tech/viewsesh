@@ -105,11 +105,11 @@ supplements (`5 of 15` authorities passed, excluded as a template per
   with GitHub MCP mutation denies preserving read controls; (`K07`) 3-way exit
   routing (`0` allow, `1`/`2` deny, `3`/crash/timeout warn-and-allow to CI);
   (`K08`) isolated native reach + benign-control gating pre-enforce; (`K09`)
-  order-independent concurrent `PreToolUse` tests + `REQ-HRN-025` `cursor_version`
-  dedup; (`K10`) five-step pre-emission validation + privacy-stripped compliance
-  logging (defined inline); (`K11`) direct `enforce` shipping when CI enforces
-  the same contract (`RFC-0016` "Gates born in enforce"); (`K12`) complete
-  4-part `D40ff-008` failure clause shape.
+  order-independent concurrent `PreToolUse` tests + `REQ-HRN-025`
+  `cursor_version` dedup; (`K10`) five-step pre-emission validation +
+  privacy-stripped compliance logging (defined inline); (`K11`) direct
+  `enforce` shipping when CI enforces the same contract (`RFC-0016` "Gates
+  born in enforce"); (`K12`) complete 4-part `D40ff-008` failure clause shape.
 - **15 blocking defects excluded and repaired in `RFC-0042` (`X01`–`X15`):**
   13 Class 1 original defects (`X01` missing `D40ff-008` owner/action/retest on
   10/11 rows; `X02` punted Cursor/Codex native I/O and denial schemas; `X03`
@@ -178,7 +178,8 @@ supplements (`5 of 15` authorities passed, excluded as a template per
   with `tools/repo-check/src/progress.ts`; and ship bounded, T8-sanitized
   `npm run issue:view -- <n> [--json]`.
 - Implement `.github/ISSUE_TEMPLATE/*.yml` generation from `REF-0041-02` with
-  drift checks in `npm run check` and `tools/repo-check/test/issues-sync.test.ts`.
+  drift checks in `npm run check` and
+  `tools/repo-check/test/issues-sync.test.ts`.
 - Implement the shared offline issue linter (`npm run check:issue`,
   `npm run audit:issues`), split `.github/workflows/issues.yml` (`P10`,
   `REQ-BLD-053`, `REQ-SEC-160`, `161`) and dedicated weekly

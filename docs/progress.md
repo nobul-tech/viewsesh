@@ -6,12 +6,13 @@ order and timing.
 
 ## 2026-12-27: session ses_d473d344 (OpenCode, 2ffd)
 
-Settled five governance architecture decisions (`D2ffd-001` through
-`D2ffd-005`) grounded in independent research (`M2ffd-001`) and audits
-(`M2ffd-002`, `M2ffd-003`), converted [design-principles.md](design-principles.md)
-into a standalone constitution, reserved `RFC-0040` through `RFC-0042`,
-published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
-`#435`'s squash SHA (`80595d0d`) in Session `8ffd`.
+Settled six governance architecture decisions (`D2ffd-001` through `D2ffd-006`)
+grounded in [2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md) and the
+tracked audits in [plan #424](plans/424-unified-governance-lifecycle.md) and
+[plan #425](plans/425-github-issue-governance.md), converted
+[design-principles.md](design-principles.md) into a standalone constitution,
+reserved `RFC-0040`, authored Proposed `RFC-0041` and `RFC-0042` with seven
+companion supplements, and backfilled `#435`'s squash SHA (`80595d0d`).
 
 - **Done:**
   - [#436](https://github.com/nobul-tech/viewsesh/pull/436) (`ea587bd`):
@@ -26,7 +27,7 @@ published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
     in [design-principles.md](design-principles.md) (v1.68) and added
     [425-github-issue-governance.md](plans/425-github-issue-governance.md).
     Authored Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md) and
-    [RFC-0042](../rfcs/0042-hook-issue-preflight.md) with their six companion
+    [RFC-0042](../rfcs/0042-hook-issue-preflight.md) with their seven companion
     supplements and registered `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to
     `F-HOK-602` in [features.json](features.json).
   - Prerequisite read-only research and forensic audits
@@ -45,9 +46,10 @@ published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
     retirement of all six `357-*.csv` ledgers (`D2ffd-001`–`005`).
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (co-designed
     with `#424`; v0.0; blocks `#426`): accept Proposed `RFC-0041` and
-    `RFC-0042` after independent review, then implement the `.github/ISSUE_TEMPLATE/*.yml`
-    generator, shared local and Actions linter, five-harness `issue-writer`,
-    `issue-preflight` hook, codebase prerequisites and behavioral evaluations.
+    `RFC-0042` after independent review, then implement the
+    `.github/ISSUE_TEMPLATE/*.yml` generator, shared local and Actions linter,
+    five-harness `issue-writer`, `issue-preflight` hook, codebase prerequisites
+    and behavioral evaluations.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; follows
     `#424` and `#425`; unblocks `#431`): persist durable review reports under
     `docs/engineering/reviews/`, define shared `RRR-TEMPLATE.md`, grant

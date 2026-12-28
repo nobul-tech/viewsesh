@@ -330,17 +330,18 @@ coordination pointer, `D8efc-004`, `D2ffd-006`).
   `docs/plans/425-github-issue-governance.md` (added on this branch for `#425`
   atop `ea587bde`).
 - S4: Accepted `rfcs/0000-rfc-process.md` (v1.5), `rfcs/0004-threat-model.md`
-  (T14–T16), `rfcs/0005-agent-harness.md` (`REQ-HRN-012`, `025`, `044`, `071`,
-  `080`, `171`, `172`, `274`, `286`, `287`),
+  (T14–T16, `REQ-SEC-155`, `164`), `rfcs/0005-agent-harness.md` (`REQ-HRN-012`,
+  `025`, `044`, `071`, `080`, `171`, `172`, `274`, `286`, `287`),
   `rfcs/0007-agent-attestation.md` (`REQ-HRN-108`),
+  `rfcs/0008-repository-build-release.md` (`REQ-BLD-080`, `110`, `200`),
   `rfcs/0013-application-files-and-logging.md` (`REQ-SEC-502`, `REQ-LOG-023`),
-  `rfcs/0014-harness-evaluation.md` (`REQ-HRN-220`, `221`, `231`) and
+  `rfcs/0014-harness-evaluation.md` (`REQ-HRN-220`, `221`, `231`, `236`) and
   `rfcs/0015-agentic-development.md` at `ea587bde`.
 - S5: Accepted `rfcs/0016-change-delivery-lifecycle.md` (v1.6, `REQ-DLV-020`
   to `023`, "Gates born in enforce") and
   `rfcs/0021-developer-experience-and-releases.md` (v1.6, Sources standard) at
   `ea587bde`.
-- S6: Co-designed `rfcs/0041-github-issue-governance.md` (v1.2, `REQ-ISS-001`
+- S6: Co-designed `rfcs/0041-github-issue-governance.md` (v1.6, `REQ-ISS-001`
   to `017`) and `docs/engineering/rfcs/0041-github-issue-governance-reference.md`
   (added on this branch for `#425` atop `ea587bde`).
 - S7: `rfcs/README.md` at `ea587bde`, Requirement ID ranges.

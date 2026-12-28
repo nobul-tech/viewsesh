@@ -22,7 +22,7 @@ Condensed: Share one hardened `countSentences()` helper between `issue-lint` and
 ## Specifications and features
 
 - **RFCs and requirements:** `RFC-0041` (`REQ-ISS-005`, `REQ-ISS-015`), `RFC-0015` (`REQ-PRC-082`, `REQ-PRC-099`)
-- **Features and decisions:** `F-ISS-003`, `D2ffd-006`
+- **Features and decisions:** `F-ISS-002`, `F-ISS-003`, `D2ffd-006`
 
 ## Definition of done
 
