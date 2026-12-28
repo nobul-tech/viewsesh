@@ -20,18 +20,20 @@ published [plan #424](plans/424-unified-governance-lifecycle.md) and backfilled
     constitution, reserved `RFC-0040` through `RFC-0042`, promoted
     [2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md) and added
     [424-unified-governance-lifecycle.md](plans/424-unified-governance-lifecycle.md).
-  - Issue governance specification PR (`M2ffd-007-rfc0041-rfc0042-issue-governance`,
-    part of [#425](https://github.com/nobul-tech/viewsesh/issues/425), squash
-    SHA once merged): recorded `D2ffd-006` in [decisions.md](decisions.md)
-    (v1.75), updated `P16` in [design-principles.md](design-principles.md)
-    (v1.68) and added [425-github-issue-governance.md](plans/425-github-issue-governance.md).
+  - Issue governance specification PR (part of
+    [#425](https://github.com/nobul-tech/viewsesh/issues/425), pending review):
+    recorded `D2ffd-006` in [decisions.md](decisions.md) (v1.75), updated `P16`
+    in [design-principles.md](design-principles.md) (v1.68) and added
+    [425-github-issue-governance.md](plans/425-github-issue-governance.md).
     Authored Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md) and
     [RFC-0042](../rfcs/0042-hook-issue-preflight.md) with their six companion
     supplements and registered `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to
     `F-HOK-602` in [features.json](features.json).
-  - Prerequisite read-only research and forensic audits (`M2ffd-001`,
-    `M2ffd-002`, `M2ffd-003`, `M2ffd-005`): completed the 61-source RFC
-    frontmatter study, audited `#357` CSVs/PRs and `check:refs`, audited
+  - Prerequisite read-only research and forensic audits
+    ([2ffd-1](research/2ffd-1-rfc-frontmatter-adr-sdlc.md),
+    [plan #424](plans/424-unified-governance-lifecycle.md),
+    [plan #425](plans/425-github-issue-governance.md)): completed the 61-source
+    RFC frontmatter study, audited `#357` CSVs/PRs and `check:refs`, audited
     Proposed `RFC-0035` (`VERDICT: fail`) and audited all 204 live GitHub
     issues to ground `D2ffd-006`.
 - **Next:**
