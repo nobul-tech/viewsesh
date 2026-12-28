@@ -2969,7 +2969,7 @@
       "title": "Canonical GitHub issue schema supplement and public web-form generation (RFC-0041)",
       "requirements": ["REQ-ISS-001", "REQ-ISS-002", "REQ-ISS-003"],
       "status": "failing",
-      "note": "Proposed RFC-0041 v1.5 specifies complete machine-readable web-form generation from REF-0041-02 via pinned yaml, drift checks in npm run check and npm test (issues-sync.test.ts), and deterministic five-profile author-by-type classification (#425, D2ffd-005, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "note": "Proposed RFC-0041 v1.6 specifies complete machine-readable web-form generation from REF-0041-02 via pinned yaml, drift checks in npm run check and npm test (issues-sync.test.ts), and deterministic five-profile author-by-type classification (#425, D2ffd-005, D2ffd-006). Acceptance, implementation and proof remain open.",
       "tests": []
     },
     {
@@ -2977,7 +2977,7 @@
       "title": "Internal Task template, rfi retirement, lifecycle, native dependency graph and automated-alert carve-out (RFC-0041)",
       "requirements": ["REQ-ISS-004", "REQ-ISS-005", "REQ-ISS-006", "REQ-ISS-007", "REQ-ISS-008", "REQ-ISS-009", "REQ-ISS-010"],
       "status": "failing",
-      "note": "Proposed RFC-0041 v1.5 specifies CLI-only templated Task issues, shared countSentences() Condensed bounds (REQ-PRC-082), closed H2 allow-list, two-step raw ISS-P11-001 plus true O(N) pre-indexed bucket-cursor CommonMark single-pass dual-view scanning and linear-time internal checks, advisory warnings, native dependency graph and four-producer alert carve-out (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "note": "Proposed RFC-0041 v1.6 specifies CLI-only templated Task issues, shared countSentences() Condensed bounds (REQ-PRC-082), closed H2 allow-list, two-step raw ISS-P11-001 plus closed O(N) leaf-block-scoped bucket-cursor and §2.4-escape single-pass dual-view scanning and linear-time internal checks, advisory warnings, native dependency graph and four-producer alert carve-out (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
       "tests": []
     },
     {
@@ -2985,7 +2985,7 @@
       "title": "Shared offline and Actions issue linter, legacy cutover, M4 graph audit and #425 codebase prerequisites (RFC-0041)",
       "requirements": ["REQ-ISS-011", "REQ-ISS-012", "REQ-ISS-013", "REQ-ISS-014", "REQ-ISS-015"],
       "status": "failing",
-      "note": "Proposed RFC-0041 v1.5 specifies REF-0041-02/05 schemas, check:issue CLI/--json contract, hardened issues.yml ($GITHUB_EVENT_PATH, permissions: {}, concurrency, !cancelled(), bounded Job 1 outputs:, fail->pass updates, ISSUES_LINT_ENABLED), ISSUE_SCHEMA_CUTOVER ratchet, guarded issue-maintenance.yml M4 audit and seven core prerequisites (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "note": "Proposed RFC-0041 v1.6 specifies REF-0041-02/05 schemas, check:issue CLI/--json contract, hardened issues.yml ($GITHUB_EVENT_PATH, permissions: {}, concurrency, !cancelled(), bounded Job 1 outputs:, fail->pass updates, ISSUES_LINT_ENABLED), ISSUE_SCHEMA_CUTOVER ratchet, guarded issue-maintenance.yml M4 audit and seven core prerequisites (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
       "tests": []
     },
     {
@@ -2993,7 +2993,7 @@
       "title": "Five-harness issue-writer artifacts and RFC-0014 behavioral evaluations (RFC-0041)",
       "requirements": ["REQ-ISS-016", "REQ-ISS-017"],
       "status": "failing",
-      "note": "Proposed RFC-0041 v1.5 specifies core #425 four-harness issue-writer plus OpenCode baseline and #431 five-harness native agent-sync and offline-isolated tools/harness-eval/cases/ evaluations targeting ISS-1..5 in agents/rules/build.md (#425, D8efc-003, D8efc-004). Acceptance, implementation and five-harness proof remain open.",
+      "note": "Proposed RFC-0041 v1.6 specifies core #425 four-harness issue-writer plus OpenCode baseline and #431 five-harness native agent-sync and offline-isolated tools/harness-eval/cases/ evaluations targeting ISS-1..5 in agents/rules/build.md (#425, D8efc-003, D8efc-004). Acceptance, implementation and five-harness proof remain open.",
       "tests": []
     },
     {
