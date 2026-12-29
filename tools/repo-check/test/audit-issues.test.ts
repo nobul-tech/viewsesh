@@ -267,7 +267,9 @@ test('REQ-ISS-014: audit-issues --network checks all 11 GraphQL invariants, curs
       comments: {
         totalCount: 1,
         pageInfo: { hasNextPage: false, endCursor: null },
-        nodes: [{ id: 'C_80', updatedAt: '2026-12-20T00:00:00Z', body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n' }],
+        nodes: [
+          { id: 'C_80', updatedAt: '2026-12-20T00:00:00Z', author: { login: 'github-actions[bot]' }, body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n' },
+        ],
       },
     }),
     makeIssueNode({
@@ -275,7 +277,9 @@ test('REQ-ISS-014: audit-issues --network checks all 11 GraphQL invariants, curs
       comments: {
         totalCount: 1,
         pageInfo: { hasNextPage: false, endCursor: null },
-        nodes: [{ id: 'C_81', updatedAt: '2026-12-28T00:00:00Z', body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n' }],
+        nodes: [
+          { id: 'C_81', updatedAt: '2026-12-28T00:00:00Z', author: { login: 'github-actions[bot]' }, body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n' },
+        ],
       },
     }),
   ];
@@ -513,12 +517,12 @@ test('REQ-ISS-014 environment: real Node CLI execution of audit:issues -- --netw
   assert.equal(offlineJson.schemaVersion, 1);
   assert.equal(offlineJson.status, 'pass');
 
-  if (process.platform === 'win32') return;
-
   const tmp = makeTempRoot(t);
   const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-audit-stub-'));
   t.after(() => fs.rmSync(stubDir, { recursive: true, force: true, maxRetries: 5 }));
 
+  // P11-scrubbed GraphQL shape recorded from `gh 2.108.0`:
+  // `gh api graphql -H "GraphQL-Features: sub_issues,issue_types" -f owner=nobul-tech -f name=viewsesh -F first=100 -f query=...`
   const page1 = JSON.stringify({
     data: {
       repository: {
@@ -529,6 +533,7 @@ test('REQ-ISS-014 environment: real Node CLI execution of audit:issues -- --netw
             makeIssueNode({
               number: 101,
               title: 'UNTRUSTED_STUB_TITLE_101',
+              labels: { totalCount: 0, nodes: [] },
               blockedBy: {
                 totalCount: 1,
                 pageInfo: { hasNextPage: false, endCursor: null },
@@ -550,6 +555,7 @@ test('REQ-ISS-014 environment: real Node CLI execution of audit:issues -- --netw
             makeIssueNode({
               number: 102,
               title: 'UNTRUSTED_STUB_TITLE_102',
+              labels: { totalCount: 0, nodes: [] },
               blockedBy: {
                 totalCount: 1,
                 pageInfo: { hasNextPage: false, endCursor: null },
@@ -564,6 +570,7 @@ test('REQ-ISS-014 environment: real Node CLI execution of audit:issues -- --netw
 
   const p1File = path.join(stubDir, 'p1.json');
   const p2File = path.join(stubDir, 'p2.json');
+  const callsFile = path.join(stubDir, 'calls.jsonl');
   fs.writeFileSync(p1File, page1, 'utf8');
   fs.writeFileSync(p2File, page2, 'utf8');
 
@@ -572,17 +579,23 @@ test('REQ-ISS-014 environment: real Node CLI execution of audit:issues -- --netw
     stubJs,
     [
       "import fs from 'node:fs';",
-      'const hasP2 = process.argv.some((a) => a === "cursor=P2");',
+      'const args = process.argv.slice(2);',
+      'fs.appendFileSync(process.env.STUB_LOG, JSON.stringify(args) + "\\n", "utf8");',
+      'const hasP2 = args.some((a) => a === "cursor=P2");',
       'process.stdout.write(fs.readFileSync(hasP2 ? process.env.STUB_P2 : process.env.STUB_P1, "utf8"));',
     ].join('\n'),
     'utf8',
   );
-  const stubGh = path.join(stubDir, 'gh');
-  fs.writeFileSync(stubGh, `#!/bin/sh\nexec "${process.execPath}" "${stubJs}" "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(stubDir, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${stubJs}" "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(stubDir, 'gh.cmd'), `@echo off\r\n"${process.execPath}" "${stubJs}" %*\r\n`, 'utf8');
+
+  const pathEnv = `${stubDir}${path.delimiter}${process.env.PATH ?? ''}`;
+  const env: NodeJS.ProcessEnv = { ...process.env, PATH: pathEnv, STUB_P1: p1File, STUB_P2: p2File, STUB_LOG: callsFile };
+  if (process.platform === 'win32') env.Path = pathEnv;
 
   const netCli = spawnSync(process.execPath, [MOD_PATH, '--network', '--json', '--repo', 'nobul-tech/viewsesh', '--root', tmp], {
     cwd: REPO_ROOT,
-    env: { ...process.env, PATH: `${stubDir}${path.delimiter}${process.env.PATH ?? ''}`, STUB_P1: p1File, STUB_P2: p2File },
+    env,
     encoding: 'utf8',
   });
   assert.equal(netCli.status, 1, `expected cycle detection exit 1, got ${netCli.status}: ${netCli.stdout}\n${netCli.stderr}`);
@@ -591,4 +604,244 @@ test('REQ-ISS-014 environment: real Node CLI execution of audit:issues -- --netw
   assert.equal(netJson.schemaVersion, 1);
   assert.equal(netJson.status, 'fail');
   assert.ok(netJson.findings.some((f) => f.ruleId === 'ISS-GRP-001' && /cycle/i.test(f.found)));
+
+  const recorded = fs
+    .readFileSync(callsFile, 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as string[]);
+  assert.equal(recorded.length, 2, `expected 2 paginated GraphQL calls; got ${JSON.stringify(recorded)}`);
+  for (let i = 0; i < recorded.length; i += 1) {
+    const args = recorded[i];
+    assert.equal(args[0], 'api');
+    assert.equal(args[1], 'graphql');
+    const hIdx = args.indexOf('-H');
+    assert.ok(hIdx >= 0 && args[hIdx + 1] === 'GraphQL-Features: sub_issues,issue_types', `expected GraphQL-Features header in ${JSON.stringify(args)}`);
+    assert.equal(gqlVar(args, 'owner'), 'nobul-tech');
+    assert.equal(gqlVar(args, 'name'), 'viewsesh');
+    assert.equal(gqlVar(args, 'first'), '100');
+    assert.ok((gqlVar(args, 'query') ?? '').includes('repository(owner: $owner, name: $name)'));
+  }
+  assert.equal(gqlVar(recorded[0], 'cursor'), undefined);
+  assert.equal(gqlVar(recorded[1], 'cursor'), 'P2');
+});
+
+test('REQ-ISS-014: audit-issues verifies trusted-bot lint comments, reports label truncation and malformed GraphQL nodes, and wires --open-maintenance-issue through default gh', async (t) => {
+  const mod = await loadAuditIssues();
+  const root = makeTempRoot(t);
+  const nowMs = Date.parse('2026-12-29T12:00:00Z');
+
+  // 1) Unit checks: trusted-bot author verification, labels.totalCount truncation, and malformed node notices.
+  const unitQueries: string[] = [];
+  const unitRes = mod.runNetworkAudit({
+    repo: 'nobul-tech/viewsesh',
+    root,
+    nowMs,
+    retryDelaysMs: [1],
+    execGh: (args) => {
+      const q = gqlVar(args, 'query') ?? '';
+      unitQueries.push(q);
+      if (q.includes('node(id: $id)')) {
+        return {
+          status: 0,
+          stdout: JSON.stringify({
+            data: {
+              node: {
+                comments: {
+                  totalCount: 2,
+                  pageInfo: { hasNextPage: false, endCursor: null },
+                  nodes: [
+                    {
+                      id: 'C_86_P2',
+                      updatedAt: '2026-12-18T00:00:00Z',
+                      author: { login: 'viewsesh-bot[bot]' },
+                      body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n',
+                    },
+                  ],
+                },
+              },
+            },
+          }),
+          stderr: '',
+        };
+      }
+      return {
+        status: 0,
+        stdout: JSON.stringify({
+          data: {
+            repository: {
+              issues: {
+                totalCount: 6,
+                pageInfo: { hasNextPage: false, endCursor: null },
+                nodes: [
+                  null,
+                  { number: 'not-an-integer' },
+                  // #85: spoofed non-bot stale marker comment -> MUST NOT trigger stale-lint finding!
+                  makeIssueNode({
+                    number: 85,
+                    labels: { totalCount: 0, nodes: [] },
+                    comments: {
+                      totalCount: 1,
+                      pageInfo: { hasNextPage: false, endCursor: null },
+                      nodes: [
+                        {
+                          id: 'C_85',
+                          updatedAt: '2026-12-18T00:00:00Z',
+                          author: { login: 'external-attacker' },
+                          body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n',
+                        },
+                      ],
+                    },
+                  }),
+                  // #86: trusted bot stale marker comment on nested page 2 -> MUST trigger stale-lint finding!
+                  makeIssueNode({
+                    number: 86,
+                    labels: { totalCount: 0, nodes: [] },
+                    comments: {
+                      totalCount: 2,
+                      pageInfo: { hasNextPage: true, endCursor: 'CMT_P2' },
+                      nodes: [{ id: 'C_86_P1', updatedAt: '2026-12-28T00:00:00Z', author: { login: 'someone' }, body: 'Normal note' }],
+                    },
+                  }),
+                  // #87: truncated labels list (totalCount > nodes.length) -> REQ-HRN-071 finding!
+                  makeIssueNode({
+                    number: 87,
+                    labels: { totalCount: 120, nodes: [{ name: 'structural' }] },
+                  }),
+                  // #88: malformed label entries -> REQ-HRN-071 notice instead of silent skip!
+                  makeIssueNode({
+                    number: 88,
+                    labels: { totalCount: 3, nodes: [{ name: 'structural' }, null, { name: 42 }] },
+                  }),
+                ],
+              },
+            },
+          },
+        }),
+        stderr: '',
+      };
+    },
+  });
+
+  assert.equal(unitQueries.length, 2, 'expected top-level query and nested comments query');
+  assert.match(unitQueries[0], /labels\s*\(\s*first:\s*100\s*\)\s*\{\s*totalCount\s+nodes\s*\{\s*name\s*\}\s*\}/);
+  assert.match(unitQueries[0], /comments\s*\(\s*first:\s*100\s*\)[^{]*\{[^}]*author\s*\{\s*login\s*\}/);
+  assert.match(unitQueries[1], /comments\s*\(\s*first:\s*\$first,\s*after:\s*\$cursor\s*\)[^{]*\{[^}]*author\s*\{\s*login\s*\}/);
+  assert.equal(unitQueries[0].includes('\n'), false, 'top-level GraphQL query must be compact single-line for cross-platform safety');
+  assert.equal(unitQueries[1].includes('\n'), false, 'nested GraphQL query must be compact single-line for cross-platform safety');
+
+  assert.equal(
+    unitRes.findings.some((f) => f.issueNumber === 85 && /stale/i.test(f.found)),
+    false,
+    `spoofed non-bot marker on #85 must NOT raise stale-lint finding: ${JSON.stringify(unitRes.findings)}`,
+  );
+  assert.equal(
+    unitRes.findings.some((f) => f.issueNumber === 86 && /stale/i.test(f.found)),
+    true,
+    `trusted-bot marker on #86 must raise stale-lint finding: ${JSON.stringify(unitRes.findings)}`,
+  );
+  assert.equal(
+    unitRes.findings.some((f) => f.issueNumber === 87 && /REQ-HRN-071/.test(f.found) && /labels/i.test(f.found) && /repo-check maintainer/i.test(f.fix)),
+    true,
+    `truncated labels on #87 must report REQ-HRN-071 finding: ${JSON.stringify(unitRes.findings)}`,
+  );
+  assert.equal(
+    unitRes.findings.some((f) => /REQ-HRN-071/.test(f.found) && /malformed/i.test(f.found) && /issue/i.test(f.found) && /repo-check maintainer/i.test(f.fix)),
+    true,
+    `malformed top-level issue nodes must emit REQ-HRN-071 notice: ${JSON.stringify(unitRes.findings)}`,
+  );
+  assert.equal(
+    unitRes.findings.some((f) => f.issueNumber === 88 && /REQ-HRN-071/.test(f.found) && /malformed/i.test(f.found) && /label/i.test(f.found)),
+    true,
+    `malformed label nodes on #88 must emit REQ-HRN-071 notice: ${JSON.stringify(unitRes.findings)}`,
+  );
+
+  // 2) Cross-platform default spawnSync('gh', ...) wiring for --open-maintenance-issue (create AND edit).
+  const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-audit-maint-gh-'));
+  t.after(() => fs.rmSync(stubDir, { recursive: true, force: true, maxRetries: 5 }));
+  const stubJs = path.join(stubDir, 'fake-gh.mjs');
+  const logFile = path.join(stubDir, 'gh-calls.jsonl');
+  const gqlFile = path.join(stubDir, 'gql-reply.json');
+
+  fs.writeFileSync(
+    stubJs,
+    [
+      "import fs from 'node:fs';",
+      'const args = process.argv.slice(2);',
+      'const bfIdx = args.indexOf("--body-file");',
+      'const bodyFile = bfIdx >= 0 ? args[bfIdx + 1] : null;',
+      'const bodyExists = bodyFile ? fs.existsSync(bodyFile) : false;',
+      'const bodyContent = bodyExists ? fs.readFileSync(bodyFile, "utf8") : "";',
+      'fs.appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify({ args, bodyFile, bodyExists, bodyContent }) + "\\n", "utf8");',
+      'if (args[0] === "api" && args[1] === "graphql") {',
+      '  process.stdout.write(fs.readFileSync(process.env.FAKE_GH_GQL, "utf8"));',
+      '} else {',
+      '  process.stdout.write("https://github.com/nobul-tech/viewsesh/issues/300\\n");',
+      '}',
+    ].join('\n'),
+    'utf8',
+  );
+  fs.writeFileSync(path.join(stubDir, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${stubJs}" "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(stubDir, 'gh.cmd'), `@echo off\r\n"${process.execPath}" "${stubJs}" %*\r\n`, 'utf8');
+
+  const pathEnv = `${stubDir}${path.delimiter}${process.env.PATH ?? ''}`;
+  const runMaint = (nodes: unknown[]) => {
+    fs.writeFileSync(logFile, '', 'utf8');
+    // P11-scrubbed GraphQL shape recorded from `gh 2.108.0`:
+    // `gh api graphql -H "GraphQL-Features: sub_issues,issue_types" -f owner=nobul-tech -f name=viewsesh -F first=100 -f query=...`
+    fs.writeFileSync(
+      gqlFile,
+      JSON.stringify({
+        data: { repository: { issues: { totalCount: nodes.length, pageInfo: { hasNextPage: false, endCursor: null }, nodes } } },
+      }),
+      'utf8',
+    );
+    const env: NodeJS.ProcessEnv = { ...process.env, PATH: pathEnv, FAKE_GH_LOG: logFile, FAKE_GH_GQL: gqlFile };
+    if (process.platform === 'win32') env.Path = pathEnv;
+    const res = spawnSync(process.execPath, [MOD_PATH, '--network', '--json', '--open-maintenance-issue', '--repo', 'nobul-tech/viewsesh', '--root', root], {
+      cwd: REPO_ROOT,
+      env,
+      encoding: 'utf8',
+    });
+    assert.equal(res.status, 1, `expected audit exit 1 with findings; stderr=${res.stderr}`);
+    return fs
+      .readFileSync(logFile, 'utf8')
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { args: string[]; bodyFile: string | null; bodyExists: boolean; bodyContent: string });
+  };
+
+  // Create path (no open maintenance issue).
+  const createCalls = runMaint([makeIssueNode({ number: 91, issueType: null, labels: { totalCount: 0, nodes: [] } })]);
+  assert.equal(createCalls.length, 2, `expected graphql + issue create; got ${JSON.stringify(createCalls)}`);
+  const createRec = createCalls[1];
+  assert.equal(createRec.args[0], 'issue');
+  assert.equal(createRec.args[1], 'create');
+  assert.equal(createRec.args[createRec.args.indexOf('--repo') + 1], 'nobul-tech/viewsesh');
+  assert.equal(createRec.args[createRec.args.indexOf('--type') + 1], 'Task');
+  assert.equal(createRec.args[createRec.args.indexOf('--milestone') + 1], 'v0.0');
+  assert.equal(createRec.args[createRec.args.indexOf('--label') + 1], 'automated');
+  assert.equal(createRec.args[createRec.args.indexOf('--title') + 1], 'Repository maintenance due');
+  assert.equal(createRec.bodyExists, true, 'temp maintenance body file must exist during gh issue create');
+  assert.match(createRec.bodyContent, /^Audit-Date:\s+\d{4}-\d{2}-\d{2}/m);
+  assert.equal(createRec.bodyContent.includes('UNTRUSTED_RAW_TITLE_'), false);
+  assert.equal(createRec.bodyFile !== null && fs.existsSync(createRec.bodyFile), false, 'temp body file must be deleted after gh issue create');
+
+  // Edit path (existing open maintenance issue #300).
+  const editCalls = runMaint([
+    makeIssueNode({ number: 91, issueType: null, labels: { totalCount: 0, nodes: [] } }),
+    makeIssueNode({
+      number: 300,
+      title: 'Repository maintenance due',
+      labels: { totalCount: 1, nodes: [{ name: 'automated' }] },
+    }),
+  ]);
+  assert.equal(editCalls.length, 2, `expected graphql + issue edit; got ${JSON.stringify(editCalls)}`);
+  const editRec = editCalls[1];
+  assert.equal(editRec.args[0], 'issue');
+  assert.equal(editRec.args[1], 'edit');
+  assert.equal(editRec.args[2], '300');
+  assert.equal(editRec.args[editRec.args.indexOf('--repo') + 1], 'nobul-tech/viewsesh');
+  assert.equal(editRec.bodyExists, true, 'temp maintenance body file must exist during gh issue edit');
+  assert.equal(editRec.bodyFile !== null && fs.existsSync(editRec.bodyFile), false, 'temp body file must be deleted after gh issue edit');
 });

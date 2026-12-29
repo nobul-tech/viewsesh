@@ -984,3 +984,65 @@ test('REQ-HOK-606 environment: live repository MCP denies, repo:settings schema 
   assert.equal(codexMcpDeny.status, 0);
   assert.equal((JSON.parse(codexMcpDeny.stdout) as { hookSpecificOutput?: { permissionDecision?: string } }).hookSpecificOutput?.permissionDecision, 'deny');
 });
+
+test('REQ-HOK-605: alias conflict on viewsesh cwd logs HOK-605-ALIAS-CONFLICT even when primary is passthrough and fallback mutates while foreign repo stays silent', async (t) => {
+  const core = await loadCore();
+  const viewseshFx = makeFixtureRepo(t, 'https://github.com/nobul-tech/viewsesh.git');
+  const foreignFx = makeFixtureRepo(t, 'https://github.com/nobul-tech/aitools.git');
+
+  // 1) Claude/Cursor: primary tool_input.command is passthrough (`gh issue view 425`) while fallback `command` mutates (`gh issue create ...`).
+  const claudePayload = JSON.stringify({
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Bash',
+    tool_input: { command: 'gh issue view 425' },
+    command: 'gh issue create --title "fallback" --body "inline"',
+    cwd: viewseshFx.cwd,
+  });
+  const claudeRes = core.runIssuePreflightAdapter('claude', claudePayload, viewseshFx.env, { hookRepoRoot: viewseshFx.cwd });
+  assert.equal(claudeRes.exitCode, 0, 'primary passthrough command must still allow');
+  assert.equal(claudeRes.stdout, '');
+  assert.equal(claudeRes.stderr, '');
+  const claudeLogs = readLogRecords(viewseshFx.logDir) as Array<{ ruleIds?: string[]; repoScope?: string; decision?: string }>;
+  assert.ok(
+    claudeLogs.some((r) => Array.isArray(r.ruleIds) && r.ruleIds.includes('HOK-605-ALIAS-CONFLICT') && r.repoScope === 'viewsesh'),
+    `expected HOK-605-ALIAS-CONFLICT compliance record on viewsesh cwd; got ${JSON.stringify(claudeLogs)}`,
+  );
+
+  // 2) Antigravity: primary args.CommandLine is passthrough while fallback args.command mutates.
+  const beforeAgy = readLogRecords(viewseshFx.logDir).length;
+  const agyPayload = JSON.stringify({
+    hookEventName: 'PreToolUse',
+    conversationId: 'conv-alias-pass',
+    rootConversationId: 'conv-alias-pass',
+    cwd: viewseshFx.cwd,
+    toolCall: {
+      id: 'tc-alias-pass',
+      name: 'run_command',
+      args: {
+        CommandLine: 'gh issue view 425',
+        command: 'gh issue edit 425 --body "inline"',
+      },
+    },
+  });
+  const agyRes = core.runIssuePreflightAdapter('agy', agyPayload, viewseshFx.env, { hookRepoRoot: viewseshFx.cwd });
+  assert.equal(agyRes.exitCode, 0, 'primary Antigravity passthrough must still allow');
+  assert.equal(agyRes.stdout, '');
+  assert.equal(agyRes.stderr, '');
+  const agyLogs = readLogRecords(viewseshFx.logDir).slice(beforeAgy) as Array<{ ruleIds?: string[]; repoScope?: string }>;
+  assert.ok(
+    agyLogs.some((r) => Array.isArray(r.ruleIds) && r.ruleIds.includes('HOK-605-ALIAS-CONFLICT') && r.repoScope === 'viewsesh'),
+    `expected Antigravity HOK-605-ALIAS-CONFLICT compliance record; got ${JSON.stringify(agyLogs)}`,
+  );
+
+  // 3) Verified foreign repo cwd with the exact same alias conflict writes ZERO compliance logs (D65ce-071, D8326-015).
+  const foreignPayload = JSON.stringify({
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Bash',
+    tool_input: { command: 'gh issue view 425' },
+    command: 'gh issue create --title "foreign fallback" --body "inline"',
+    cwd: foreignFx.cwd,
+  });
+  const foreignRes = core.runIssuePreflightAdapter('claude', foreignPayload, foreignFx.env, { hookRepoRoot: viewseshFx.cwd });
+  assert.equal(foreignRes.exitCode, 0);
+  assert.equal(readLogRecords(foreignFx.logDir).length, 0, 'verified foreign repo must write zero compliance logs');
+});

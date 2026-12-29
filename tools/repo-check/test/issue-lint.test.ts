@@ -1811,7 +1811,7 @@ test('REQ-ISS-011 environment: real Node CLI execution of check:issue and audit:
   assert.match(pkg.scripts?.check ?? '', /npm run audit:issues(\s|$)/);
 
   const loadedSchemas = mod.loadIssueGovernanceSchemas(REPO_ROOT);
-  assert.equal(loadedSchemas.ref004105.issueSchemaCutover, 442, 'REF-0041-05 issueSchemaCutover must be pinned to 442');
+  assert.equal(loadedSchemas.ref004105.issueSchemaCutover, 450, 'REF-0041-05 issueSchemaCutover must be pinned to 450');
 
   const tmp = makeTempDir(t);
   const passBody = path.join(tmp, 'pass.md');
@@ -1930,11 +1930,13 @@ test('REQ-ISS-013: ISSUE_SCHEMA_CUTOVER legacy diff ratchet, unconditional Step 
   const legacyBodyTypoFix =
     'Legacy issue text without Condensed prefix or standard headings (typo fixed).\n\n- [ ] Legacy task step one.\n- [ ] Legacy task step two.\n';
 
-  // Issue #443 (> cutover 442) gets full enforcement; #442 (<= cutover) gets legacy diff ratchet.
+  // Issue > cutover gets full enforcement; issue <= cutover gets legacy diff ratchet.
+  const cutover = mod.loadIssueGovernanceSchemas(REPO_ROOT).ref004105.issueSchemaCutover as number;
+  assert.equal(typeof cutover, 'number');
   const postCutover = mod.lintIssue({
     mode: 'edit',
     root: REPO_ROOT,
-    issueNumber: 443,
+    issueNumber: cutover + 1,
     body: legacyBodyTypoFix,
     priorBody: legacyBodyBefore,
   });
@@ -1944,7 +1946,7 @@ test('REQ-ISS-013: ISSUE_SCHEMA_CUTOVER legacy diff ratchet, unconditional Step 
   const legacyCleanEdit = mod.lintIssue({
     mode: 'edit',
     root: REPO_ROOT,
-    issueNumber: 442,
+    issueNumber: cutover,
     body: legacyBodyTypoFix,
     priorBody: legacyBodyBefore,
   });
@@ -2060,4 +2062,140 @@ test('REQ-ISS-013: ISSUE_SCHEMA_CUTOVER legacy diff ratchet, unconditional Step 
   assert.equal(offlineLegacyBan.status, 'fail');
   assert.equal(hasRule(offlineLegacyBan, 'ISS-DEP-001', 'error'), true);
   assert.equal(hasRule(offlineLegacyBan, 'ISS-DUE-001', 'error'), true);
+});
+
+test('REQ-ISS-005: Condensed paragraph counts code-only sentences and escaped backticks accurately without masking inline code spans to empty whitespace', async () => {
+  const mod = await loadIssueLint();
+
+  // Code-only single sentence (>= 15 chars) must count as 1 sentence and pass.
+  const codeOnlyOk = mod.lintIssue({
+    mode: 'create',
+    root: REPO_ROOT,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: code-only condensed sentence',
+    body: validTaskBody({ condensed: 'Condensed: `REQ-ISS-005-identifier`.' }),
+  });
+  assert.equal(codeOnlyOk.status, 'pass', `code-only Condensed sentence must pass (1 sentence): ${JSON.stringify(codeOnlyOk.findings)}`);
+
+  // Four sentences where three consist solely of inline code spans must count 4 sentences and fail ISS-CND-001.
+  const fourCodeSentences = mod.lintIssue({
+    mode: 'create',
+    root: REPO_ROOT,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: four code-only sentences in condensed',
+    body: validTaskBody({ condensed: 'Condensed: Fix bug. `a`. `b`. `c`.' }),
+  });
+  assert.equal(fourCodeSentences.status, 'fail', '4 sentences including code-only sentences must fail ISS-CND-001');
+  assert.equal(hasRule(fourCodeSentences, 'ISS-CND-001', 'error'), true);
+
+  // Dots inside matched inline code spans do not inflate sentence count.
+  const dotsInsideCode = mod.lintIssue({
+    mode: 'create',
+    root: REPO_ROOT,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: dots inside inline code span',
+    body: validTaskBody({ condensed: 'Condensed: Check `foo.bar` and `a. b.` cleanly.' }),
+  });
+  assert.equal(dotsInsideCode.status, 'pass', `dots inside matched inline code spans must remain 1 sentence: ${JSON.stringify(dotsInsideCode.findings)}`);
+
+  // Escaped backticks outside code spans still preserve literal sentence punctuation (CommonMark §2.4).
+  const escapedTwo = mod.lintIssue({
+    mode: 'create',
+    root: REPO_ROOT,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: escaped backticks in condensed',
+    body: validTaskBody({ condensed: 'Condensed: Escaped \\`a. b.\\` counts cleanly.' }),
+  });
+  assert.equal(escapedTwo.status, 'pass', `escaped backticks with 2 sentences must pass: ${JSON.stringify(escapedTwo.findings)}`);
+
+  const escapedFour = mod.lintIssue({
+    mode: 'create',
+    root: REPO_ROOT,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: escaped backticks exceeding 3 sentences',
+    body: validTaskBody({ condensed: 'Condensed: First. Escaped \\`a. b. c.\\` fails limit.' }),
+  });
+  assert.equal(escapedFour.status, 'fail', 'escaped backticks with 4 literal sentences must fail ISS-CND-001');
+  assert.equal(hasRule(escapedFour, 'ISS-CND-001', 'error'), true);
+});
+
+test('REQ-ISS-007: loadRfcStatusMap emits sanitized REQ-HRN-071 stderrNotices on malformed rfc-index.json, skipped entries, and missing RFC indexes across cached calls', async (t) => {
+  const mod = await loadIssueLint();
+
+  const makeFixtureRoot = (opts: { rfcIndex?: string; includeReadme: boolean }): string => {
+    const dir = makeTempDir(t, 'viewsesh-rfc-status-');
+    fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'rfcs'), { recursive: true });
+    fs.mkdirSync(path.join(dir, '.github'), { recursive: true });
+    fs.copyFileSync(path.join(REPO_ROOT, ...REF_REL.split('/')), path.join(dir, ...REF_REL.split('/')));
+    fs.copyFileSync(path.join(REPO_ROOT, '.github', 'settings.json'), path.join(dir, '.github', 'settings.json'));
+    if (opts.includeReadme) {
+      fs.mkdirSync(path.join(dir, 'rfcs'), { recursive: true });
+      fs.copyFileSync(path.join(REPO_ROOT, 'rfcs', 'README.md'), path.join(dir, 'rfcs', 'README.md'));
+    }
+    if (opts.rfcIndex !== undefined) {
+      fs.writeFileSync(path.join(dir, 'docs', 'engineering', 'rfc-index.json'), opts.rfcIndex, 'utf8');
+    }
+    return dir;
+  };
+
+  // Case 1: Malformed docs/engineering/rfc-index.json falls back to rfcs/README.md and emits notice on BOTH initial and cached calls.
+  const corruptRoot = makeFixtureRoot({ rfcIndex: '{ invalid json', includeReadme: true });
+  for (const runLabel of ['initial', 'cached']) {
+    const res = mod.lintIssue({
+      mode: 'create',
+      root: corruptRoot,
+      type: 'Task',
+      milestone: 'v0.0',
+      title: 'governance: corrupt rfc-index fallback notice',
+      body: validTaskBody({ problem: 'Follow RFC-0035 directly.' }),
+    });
+    assert.equal(hasRule(res, 'ISS-ANTI-004', 'error'), true, `${runLabel}: fallback to rfcs/README.md must still flag Proposed RFC-0035`);
+    assert.ok(
+      res.stderrNotices.some((n) => /rfc-index\.json/i.test(n) && /repo-check maintainer/i.test(n) && /npm run check:issue/.test(n)),
+      `${runLabel}: expected REQ-HRN-071 stderrNotice for corrupt rfc-index.json; got ${JSON.stringify(res.stderrNotices)}`,
+    );
+  }
+
+  // Case 2: Skipped malformed entries inside docs/engineering/rfc-index.json emit a count notice while keeping valid entries.
+  const partialRoot = makeFixtureRoot({
+    rfcIndex: JSON.stringify({
+      rfcs: [{ rfc: '0035', status: 'Proposed' }, null, { rfc: 'bad', status: 123 }],
+    }),
+    includeReadme: true,
+  });
+  const partialRes = mod.lintIssue({
+    mode: 'create',
+    root: partialRoot,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: skipped malformed rfc-index entries notice',
+    body: validTaskBody({ problem: 'Follow RFC-0035 directly.' }),
+  });
+  assert.equal(hasRule(partialRes, 'ISS-ANTI-004', 'error'), true, 'valid RFC-0035 entry must still trigger ISS-ANTI-004');
+  assert.ok(
+    partialRes.stderrNotices.some(
+      (n) => /rfc-index\.json/i.test(n) && /2\b/.test(n) && /malformed|skipped/i.test(n) && /repo-check maintainer/i.test(n) && /npm run check:issue/.test(n),
+    ),
+    `expected REQ-HRN-071 stderrNotice reporting 2 skipped malformed entries; got ${JSON.stringify(partialRes.stderrNotices)}`,
+  );
+
+  // Case 3: Neither docs/engineering/rfc-index.json nor rfcs/README.md exists -> emits sanitized stderrNotice.
+  const missingRoot = makeFixtureRoot({ includeReadme: false });
+  const missingRes = mod.lintIssue({
+    mode: 'create',
+    root: missingRoot,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: missing rfc status index notice',
+    body: validTaskBody(),
+  });
+  assert.ok(
+    missingRes.stderrNotices.some((n) => /rfcs\/README\.md|rfc-index\.json/i.test(n) && /repo-check maintainer/i.test(n) && /npm run check:issue/.test(n)),
+    `expected REQ-HRN-071 stderrNotice when both RFC indexes are missing; got ${JSON.stringify(missingRes.stderrNotices)}`,
+  );
 });

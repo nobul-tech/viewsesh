@@ -569,3 +569,73 @@ test('REQ-HOK-602: gh issue edit enforces forbidden metadata checks consistently
     assertFlagDenied(res, dc.label, dc.pattern, 2);
   }
 });
+
+test('REQ-HOK-601: gh issue create rejects shell variable references on --body-file and -F', async (t) => {
+  const mod = await loadIssuePreflight();
+  const tmp = makeTempDir(t);
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+
+  // Plant literal files matching variable token text so only explicit flag-level hasVar denial rejects them with REQ-HOK-601.
+  const braceBody = ['$', '{BODY}'].join('');
+  for (const name of ['$BODY', braceBody, '%BODY%']) {
+    fs.writeFileSync(path.join(repo, name), validTaskBody(), 'utf8');
+  }
+
+  const env = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+  const run = (command: string) =>
+    mod.evaluateIssuePreflight({ harness: 'claude-code', surface: 'cli', toolKind: 'shell', command, cwd: repo, env }, { hookRepoRoot: REPO_ROOT });
+
+  const prefix = 'gh issue create --type Task --milestone v0.0 --title "governance: body file var rejection"';
+  for (const [label, flagPart] of [
+    ['unquoted --body-file $BODY', '--body-file $BODY'],
+    ['double-quoted --body-file "$BODY"', '--body-file "$BODY"'],
+    ['inline --body-file=$BODY', '--body-file=$BODY'],
+    [`brace --body-file "${braceBody}"`, `--body-file "${braceBody}"`],
+    ['short -F $BODY', '-F $BODY'],
+    ['attached -F$BODY', '-F$BODY'],
+    ['Windows %BODY%', '--body-file %BODY%'],
+    ['double-quoted Windows "%BODY%"', '--body-file "%BODY%"'],
+  ] as const) {
+    const res = run(`${prefix} ${flagPart}`);
+    assertFlagDenied(res, `create ${label}`, /variable|--body-file|-F/i, 2);
+    assert.ok(res.ruleIds.includes('REQ-HOK-601'), `create ${label} must report REQ-HOK-601; got ${JSON.stringify(res.ruleIds)}`);
+  }
+});
+
+test('REQ-HOK-602: gh issue edit rejects shell variable references on --body-file and -F', async (t) => {
+  const mod = await loadIssuePreflight();
+  const tmp = makeTempDir(t);
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+
+  const braceBody = ['$', '{BODY}'].join('');
+  for (const name of ['$BODY', braceBody, '%BODY%']) {
+    fs.writeFileSync(path.join(repo, name), validTaskBody(), 'utf8');
+  }
+
+  const env = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+  const run = (command: string) =>
+    mod.evaluateIssuePreflight({ harness: 'claude-code', surface: 'cli', toolKind: 'shell', command, cwd: repo, env }, { hookRepoRoot: REPO_ROOT });
+
+  for (const [label, flagPart] of [
+    ['unquoted --body-file $BODY', '--body-file $BODY'],
+    ['double-quoted --body-file "$BODY"', '--body-file "$BODY"'],
+    [`inline --body-file=${braceBody}`, `--body-file=${braceBody}`],
+    ['short -F $BODY', '-F $BODY'],
+    ['attached -F$BODY', '-F$BODY'],
+    ['Windows "%BODY%"', '--body-file "%BODY%"'],
+  ] as const) {
+    const res = run(`gh issue edit 500 ${flagPart}`);
+    assertFlagDenied(res, `edit ${label}`, /variable|--body-file|-F/i, 2);
+    assert.ok(res.ruleIds.includes('REQ-HOK-602'), `edit ${label} must report REQ-HOK-602; got ${JSON.stringify(res.ruleIds)}`);
+  }
+});

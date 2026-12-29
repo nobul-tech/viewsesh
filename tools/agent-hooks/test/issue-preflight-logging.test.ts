@@ -1018,3 +1018,55 @@ test('REQ-HOK-609 environment: real hook execution writes daily JSONL under view
   isoMod.applyIsolation('C:\\Temp\\isolated-home', winEnv, 'win32');
   assert.equal(winEnv.VIEWSESH_HOOK_LOG_DIR, 'C:\\Temp\\isolated-home\\hook-logs');
 });
+
+test('REQ-HOK-609: compliance log failure emits sanitized stderr warning alongside JSON-deny stdout on cursor beforeShellExecution and agy adapters', async (t) => {
+  const core = await loadCore();
+  const p11 = await loadP11();
+  const fx = makeTempGitRepo(t, 'viewsesh-ip-log-warn-', 'https://github.com/nobul-tech/viewsesh.git');
+  const blockedLogFile = path.join(fx.dir, 'blocked-log-file');
+  fs.writeFileSync(blockedLogFile, 'file-blocks-mkdir\n', 'utf8');
+  const env = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: blockedLogFile };
+
+  // Cursor beforeShellExecution JSON deny with unwritable log path emits JSON deny on stdout AND sanitized warning on stderr.
+  const cursorRes = core.runIssuePreflightAdapter(
+    'cursor',
+    JSON.stringify({
+      hook_event_name: 'beforeShellExecution',
+      cursor_version: '2.4.0',
+      command: 'gh issue create --title "bad" --body "inline"',
+      cwd: fx.repoDir,
+    }),
+    env,
+    { hookRepoRoot: fx.repoDir },
+  );
+  assert.equal(cursorRes.exitCode, 0);
+  assert.equal((JSON.parse(cursorRes.stdout) as { permission?: string }).permission, 'deny');
+  assert.match(cursorRes.stderr, /hook maintainer/i, `cursor JSON-deny must surface log failure warning on stderr; got "${cursorRes.stderr}"`);
+  assert.match(cursorRes.stderr, /npm run check/);
+  assert.deepEqual(p11.scanP11(cursorRes.stderr), [], 'cursor log warning must be P11-clean');
+  assert.ok(Buffer.byteLength(cursorRes.stdout + cursorRes.stderr, 'utf8') <= 8_192, 'combined cursor stdout+stderr must stay <= 8,192 B');
+
+  // Antigravity JSON deny with unwritable log path emits JSON deny on stdout AND sanitized warning on stderr.
+  const agyRes = core.runIssuePreflightAdapter(
+    'agy',
+    JSON.stringify({
+      hookEventName: 'PreToolUse',
+      conversationId: 'conv-log-warn',
+      rootConversationId: 'conv-log-warn',
+      cwd: fx.repoDir,
+      toolCall: {
+        id: 'tc-log-warn',
+        name: 'run_command',
+        args: { CommandLine: 'gh issue create --title "bad" --body "inline"' },
+      },
+    }),
+    env,
+    { hookRepoRoot: fx.repoDir },
+  );
+  assert.equal(agyRes.exitCode, 0);
+  assert.equal((JSON.parse(agyRes.stdout) as { decision?: string }).decision, 'deny');
+  assert.match(agyRes.stderr, /hook maintainer/i, `agy JSON-deny must surface log failure warning on stderr; got "${agyRes.stderr}"`);
+  assert.match(agyRes.stderr, /npm run check/);
+  assert.deepEqual(p11.scanP11(agyRes.stderr), [], 'agy log warning must be P11-clean');
+  assert.ok(Buffer.byteLength(agyRes.stdout + agyRes.stderr, 'utf8') <= 8_192, 'combined agy stdout+stderr must stay <= 8,192 B');
+});

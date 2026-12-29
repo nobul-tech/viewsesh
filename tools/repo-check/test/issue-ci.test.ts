@@ -359,7 +359,7 @@ test('REQ-ISS-012: ci:issue-comment validates env RESULT_JSON, skips external au
       if (calls2.length === 1) {
         return {
           status: 0,
-          stdout: JSON.stringify([{ id: 42, body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n' }]),
+          stdout: JSON.stringify([{ id: 42, user: { login: 'github-actions[bot]' }, body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n' }]),
           stderr: '',
         };
       }
@@ -400,4 +400,205 @@ test('REQ-ISS-012: ci:issue-comment validates env RESULT_JSON, skips external au
   assert.equal(helpSub.status, 0);
   const badSub = spawnSync(process.execPath, [MOD_PATH, '--unknown'], { cwd: REPO_ROOT, encoding: 'utf8' });
   assert.equal(badSub.status, 2);
+});
+
+test('REQ-ISS-012: ci:issue-comment uses --slurp multi-page parsing, ignores spoofed non-bot marker comments, supports GH_REPO fallback, and runs default gh wiring cross-platform', async (t) => {
+  const mod = await loadIssueCi();
+
+  // Unit check: runCiComment passes --slurp, ignores non-bot spoofed marker comments, and matches trusted bots.
+  const unitCalls: Array<{ args: readonly string[]; input?: string }> = [];
+  const spoofUnit = mod.runCiComment({
+    resultJsonRaw: JSON.stringify({
+      schemaVersion: 1,
+      issueNumber: 719,
+      status: 'fail',
+      authorClass: 'internal',
+      findings: [{ ruleId: 'ISS-DEP-001', severity: 'error', line: 3, templateId: 'ISS-DEP-001' }],
+    }),
+    repo: 'nobul-tech/viewsesh',
+    execGh: (args, input) => {
+      unitCalls.push({ args, input });
+      if (unitCalls.length === 1) {
+        // P11-scrubbed multi-page shape recorded from `gh 2.108.0`:
+        // `gh api --paginate --slurp "repos/nobul-tech/viewsesh/issues/425/comments?per_page=1"` -> `[[{id,body,user:{login},updated_at}], ...]`
+        return {
+          status: 0,
+          stdout: JSON.stringify([
+            [
+              {
+                id: 801,
+                body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n',
+                user: { login: 'external-spoof' },
+                updated_at: '2026-12-28T00:00:00Z',
+              },
+            ],
+            [
+              {
+                id: 802,
+                body: 'Regular discussion comment.',
+                user: { login: 'community-user' },
+                updated_at: '2026-12-28T01:00:00Z',
+              },
+            ],
+          ]),
+          stderr: '',
+        };
+      }
+      return { status: 0, stdout: '{}', stderr: '' };
+    },
+    io: captureIo().io,
+  });
+  assert.equal(spoofUnit.exitCode, 0);
+  assert.equal(spoofUnit.action, 'created', 'spoofed non-bot marker comment must be ignored so Job 2 POSTs a new comment');
+  assert.deepEqual(unitCalls[0]?.args, ['api', '--paginate', '--slurp', 'repos/nobul-tech/viewsesh/issues/719/comments']);
+  assert.deepEqual(unitCalls[1]?.args, ['api', '-X', 'POST', 'repos/nobul-tech/viewsesh/issues/719/comments', '--input', '-']);
+
+  // Real subprocess default spawnSync('gh', ...) wiring via cross-platform POSIX `gh` + Windows `gh.cmd` shim.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-issue-ci-gh-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }));
+  const stubDir = path.join(tmp, 'bin');
+  fs.mkdirSync(stubDir, { recursive: true });
+  const stubJs = path.join(stubDir, 'fake-gh.mjs');
+  const logFile = path.join(tmp, 'gh-calls.jsonl');
+  const replyFile = path.join(tmp, 'comments-reply.json');
+
+  fs.writeFileSync(
+    stubJs,
+    [
+      "import fs from 'node:fs';",
+      'const args = process.argv.slice(2);',
+      'const stdinText = args.includes("--input") ? fs.readFileSync(0, "utf8") : "";',
+      'fs.appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify({ args, stdinText }) + "\\n", "utf8");',
+      'if (args[0] === "api" && args.includes("--paginate")) {',
+      '  process.stdout.write(fs.readFileSync(process.env.FAKE_GH_REPLY, "utf8"));',
+      '} else {',
+      '  process.stdout.write("{}");',
+      '}',
+    ].join('\n'),
+    'utf8',
+  );
+  fs.writeFileSync(path.join(stubDir, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${stubJs}" "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(stubDir, 'gh.cmd'), `@echo off\r\n"${process.execPath}" "${stubJs}" %*\r\n`, 'utf8');
+
+  const pathEnv = `${stubDir}${path.delimiter}${process.env.PATH ?? ''}`;
+  const buildEnv = (extra: Record<string, string | undefined>): NodeJS.ProcessEnv => {
+    const out: NodeJS.ProcessEnv = {};
+    for (const [k, v] of Object.entries(process.env)) {
+      if (v === undefined || /^GIT_/i.test(k) || k === 'GITHUB_REPOSITORY' || k === 'GH_REPO' || k === 'RESULT_JSON') continue;
+      if (process.platform === 'win32' && k.toLowerCase() === 'path') continue;
+      out[k] = v;
+    }
+    out.PATH = pathEnv;
+    if (process.platform === 'win32') out.Path = pathEnv;
+    for (const [k, v] of Object.entries(extra)) {
+      if (v !== undefined) out[k] = v;
+    }
+    return out;
+  };
+
+  // Case A: GH_REPO fallback (GITHUB_REPOSITORY unset) + multi-page --slurp with spoofed non-bot comment -> POST.
+  // Shape recorded from `gh 2.108.0`: `gh api --paginate --slurp "repos/nobul-tech/viewsesh/issues/425/comments?per_page=1"`
+  fs.writeFileSync(
+    replyFile,
+    JSON.stringify([
+      [
+        {
+          id: 901,
+          body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n',
+          user: { login: 'external-attacker' },
+          updated_at: '2026-12-28T00:00:00Z',
+        },
+      ],
+      [
+        {
+          id: 902,
+          body: 'Unrelated follow-up.',
+          user: { login: 'another-user' },
+          updated_at: '2026-12-28T01:00:00Z',
+        },
+      ],
+    ]),
+    'utf8',
+  );
+  const subA = spawnSync(process.execPath, [MOD_PATH, '--comment'], {
+    cwd: REPO_ROOT,
+    env: buildEnv({
+      GH_REPO: 'nobul-tech/viewsesh',
+      FAKE_GH_LOG: logFile,
+      FAKE_GH_REPLY: replyFile,
+      RESULT_JSON: JSON.stringify({
+        schemaVersion: 1,
+        issueNumber: 720,
+        status: 'fail',
+        authorClass: 'internal',
+        findings: [{ ruleId: 'ISS-DUE-001', severity: 'error', line: 4, templateId: 'ISS-DUE-001' }],
+      }),
+    }),
+    encoding: 'utf8',
+  });
+  assert.equal(subA.status, 0, `expected exit 0 with GH_REPO fallback and fake gh; stderr=${subA.stderr}`);
+  const callsA = fs
+    .readFileSync(logFile, 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as { args: string[]; stdinText: string });
+  assert.equal(callsA.length, 2, `expected GET + POST calls; got ${JSON.stringify(callsA)}`);
+  assert.deepEqual(callsA[0].args, ['api', '--paginate', '--slurp', 'repos/nobul-tech/viewsesh/issues/720/comments']);
+  assert.deepEqual(callsA[1].args, ['api', '-X', 'POST', 'repos/nobul-tech/viewsesh/issues/720/comments', '--input', '-']);
+  const postPayload = JSON.parse(callsA[1].stdinText) as { body: string };
+  assert.match(postPayload.body, /<!-- viewsesh-issue-lint -->/);
+  assert.match(postPayload.body, /status:\s*fail/i);
+
+  // Case B: Trusted bot on page 2 after spoofed non-bot on page 1 -> PATCH trusted bot comment #950 to pass.
+  fs.writeFileSync(logFile, '', 'utf8');
+  fs.writeFileSync(
+    replyFile,
+    JSON.stringify([
+      [
+        {
+          id: 901,
+          body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n',
+          user: { login: 'external-attacker' },
+          updated_at: '2026-12-28T00:00:00Z',
+        },
+      ],
+      [
+        {
+          id: 950,
+          body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n',
+          user: { login: 'viewsesh-bot[bot]' },
+          updated_at: '2026-12-28T02:00:00Z',
+        },
+      ],
+    ]),
+    'utf8',
+  );
+  const subB = spawnSync(process.execPath, [MOD_PATH, '--comment'], {
+    cwd: REPO_ROOT,
+    env: buildEnv({
+      GITHUB_REPOSITORY: 'nobul-tech/viewsesh',
+      FAKE_GH_LOG: logFile,
+      FAKE_GH_REPLY: replyFile,
+      RESULT_JSON: JSON.stringify({
+        schemaVersion: 1,
+        issueNumber: 720,
+        status: 'pass',
+        authorClass: 'internal',
+        findings: [],
+      }),
+    }),
+    encoding: 'utf8',
+  });
+  assert.equal(subB.status, 0, `expected exit 0 on trusted-bot PATCH; stderr=${subB.stderr}`);
+  const callsB = fs
+    .readFileSync(logFile, 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as { args: string[]; stdinText: string });
+  assert.equal(callsB.length, 2);
+  assert.deepEqual(callsB[0].args, ['api', '--paginate', '--slurp', 'repos/nobul-tech/viewsesh/issues/720/comments']);
+  assert.deepEqual(callsB[1].args, ['api', '-X', 'PATCH', 'repos/nobul-tech/viewsesh/issues/comments/950', '--input', '-']);
+  const patchPayload = JSON.parse(callsB[1].stdinText) as { body: string };
+  assert.match(patchPayload.body, /<!-- viewsesh-issue-lint -->/);
+  assert.match(patchPayload.body, /status:\s*pass/i);
 });

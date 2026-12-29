@@ -651,3 +651,170 @@ test('REQ-ISS-015 createGhClient uses cursor pagination with REQ-HRN-071 truncat
     fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 });
   }
 });
+
+test('REQ-ISS-015: createGhClient default gh wiring executes cross-platform fake gh with compact GraphQL, --paginate --slurp milestones/comments, and -f type=Task -F milestone', async (t) => {
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
+  const mod = (await import('../src/status.ts')) as { createGhClient: (cwd: string) => IssuesClient };
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-default-gh-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 }));
+
+  const refRel = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+  const customRef = fs
+    .readFileSync(path.join(repoRoot, refRel), 'utf8')
+    .replace('"activeOperationalMilestone": "v0.0"', '"activeOperationalMilestone": "v0.1"');
+  fs.mkdirSync(path.join(tmpRoot, 'docs', 'engineering', 'rfcs'), { recursive: true });
+  fs.writeFileSync(path.join(tmpRoot, refRel), customRef, 'utf8');
+
+  const stubBin = path.join(tmpRoot, 'bin');
+  fs.mkdirSync(stubBin, { recursive: true });
+  const stubJs = path.join(stubBin, 'fake-gh.mjs');
+  const logFile = path.join(tmpRoot, 'gh-calls.jsonl');
+
+  // P11-scrubbed response shapes recorded from `gh 2.108.0`:
+  // - `gh api graphql -F owner={owner} -F name={repo} -F first=2 -f query=...`
+  // - `gh api --paginate --slurp "repos/nobul-tech/viewsesh/milestones?state=open&per_page=1"` -> `[[{number,title,state,due_on}], ...]`
+  // - `gh api --paginate --slurp "repos/nobul-tech/viewsesh/issues/425/comments?per_page=1"` -> `[[{id,body,user:{login},updated_at}], ...]`
+  // - `gh api repos/{owner}/{repo}/issues -X POST -f title=... -f body=... -f type=Task -F milestone=7 -f labels[]=harness-eval`
+  const page1 = {
+    data: {
+      repository: {
+        issues: {
+          totalCount: 2,
+          pageInfo: { hasNextPage: true, endCursor: 'ST_P2' },
+          nodes: [
+            {
+              number: 147,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              createdAt: '2026-12-01T00:00:00Z',
+              labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+            },
+          ],
+        },
+      },
+    },
+  };
+  const page2 = {
+    data: {
+      repository: {
+        issues: {
+          totalCount: 2,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 251,
+              title: 'Harness evaluation: probe failed (cursor)',
+              body: 'Outcome: probe-failed\nEvidence: x\nAction: y\nOwner: session commander\nDue date: 2026-12-20\n',
+              state: 'OPEN',
+              createdAt: '2026-12-13T00:00:00Z',
+              labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+            },
+          ],
+        },
+      },
+    },
+  };
+  const milestonesReply = [[{ number: 1, title: 'v0.0', state: 'open', due_on: null }], [{ number: 7, title: 'v0.1', state: 'open', due_on: null }]];
+  const commentsReply = [
+    [{ id: 11, body: '<!-- viewsesh-harness-status:writer=ci -->\nUpdated: 2026-12-13T00:00:00Z\n', updated_at: '2026-12-13T00:00:00Z' }],
+    [{ id: 12, body: '<!-- viewsesh-harness-status:writer=mac -->\nUpdated: 2026-12-13T01:00:00Z\n', updated_at: '2026-12-13T01:00:00Z' }],
+  ];
+
+  const fixturesFile = path.join(tmpRoot, 'fixtures.json');
+  fs.writeFileSync(fixturesFile, JSON.stringify({ page1, page2, milestonesReply, commentsReply }), 'utf8');
+
+  fs.writeFileSync(
+    stubJs,
+    [
+      "import fs from 'node:fs';",
+      'const args = process.argv.slice(2);',
+      'fs.appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify(args) + "\\n", "utf8");',
+      'const fx = JSON.parse(fs.readFileSync(process.env.FAKE_GH_FIXTURES, "utf8"));',
+      'if (args[0] === "api" && args[1] === "graphql") {',
+      '  const hasP2 = args.some((a) => a === "endCursor=ST_P2");',
+      '  process.stdout.write(JSON.stringify(hasP2 ? fx.page2 : fx.page1));',
+      '} else if (args[0] === "api" && (args[1] ?? "").startsWith("repos/{owner}/{repo}/milestones")) {',
+      '  process.stdout.write(JSON.stringify(fx.milestonesReply));',
+      '} else if (args[0] === "api" && (args[1] ?? "").includes("/comments")) {',
+      '  process.stdout.write(JSON.stringify(fx.commentsReply));',
+      '} else if (args[0] === "api" && args[1] === "repos/{owner}/{repo}/issues" && args.includes("POST")) {',
+      '  process.stdout.write(JSON.stringify({ number: 520, created_at: "2026-12-29T00:00:00Z" }));',
+      '} else {',
+      '  process.stderr.write("unexpected fake-gh args: " + JSON.stringify(args));',
+      '  process.exit(1);',
+      '}',
+    ].join('\n'),
+    'utf8',
+  );
+  fs.writeFileSync(path.join(stubBin, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${stubJs}" "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(stubBin, 'gh.cmd'), `@echo off\r\n"${process.execPath}" "${stubJs}" %*\r\n`, 'utf8');
+
+  const prevPath = process.env.PATH;
+  const prevWinPath = process.env.Path;
+  const prevLog = process.env.FAKE_GH_LOG;
+  const prevFx = process.env.FAKE_GH_FIXTURES;
+  const newPath = `${stubBin}${path.delimiter}${prevPath ?? ''}`;
+  process.env.PATH = newPath;
+  if (process.platform === 'win32') process.env.Path = newPath;
+  process.env.FAKE_GH_LOG = logFile;
+  process.env.FAKE_GH_FIXTURES = fixturesFile;
+
+  try {
+    // Exercise default spawnSync('gh', ...) wiring (NO execGh override).
+    const client = mod.createGhClient(tmpRoot);
+    const issues = client.listIssues('open');
+    assert.deepEqual(
+      issues.map((i) => i.number),
+      [147, 251],
+    );
+    const comments = client.listComments(147);
+    assert.deepEqual(
+      comments.map((c) => c.id),
+      [11, 12],
+    );
+    const created = client.createIssue(STATUS_ISSUE_TITLE, 'Automated status (REQ-HRN-241).', [HARNESS_EVAL_LABEL]);
+    assert.equal(created.number, 520);
+  } finally {
+    if (prevPath === undefined) delete process.env.PATH;
+    else process.env.PATH = prevPath;
+    if (process.platform === 'win32') {
+      if (prevWinPath === undefined) delete process.env.Path;
+      else process.env.Path = prevWinPath;
+    }
+    if (prevLog === undefined) delete process.env.FAKE_GH_LOG;
+    else process.env.FAKE_GH_LOG = prevLog;
+    if (prevFx === undefined) delete process.env.FAKE_GH_FIXTURES;
+    else process.env.FAKE_GH_FIXTURES = prevFx;
+  }
+
+  const recorded = fs
+    .readFileSync(logFile, 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as string[]);
+  assert.equal(recorded.length, 5, `expected 2 graphql + 1 comments + 1 milestones + 1 issue POST calls; got ${JSON.stringify(recorded)}`);
+
+  const hasPair = (arr: readonly string[], flag: string, val: string): boolean => arr.some((a, i) => a === flag && arr[i + 1] === val);
+  for (const gqlCall of [recorded[0], recorded[1]]) {
+    assert.equal(gqlCall[0], 'api');
+    assert.equal(gqlCall[1], 'graphql');
+    assert.equal(hasPair(gqlCall, '-F', 'owner={owner}'), true);
+    assert.equal(hasPair(gqlCall, '-F', 'name={repo}'), true);
+    assert.equal(hasPair(gqlCall, '-F', 'first=100'), true);
+    const qArg = gqlCall.find((a) => a.startsWith('query=')) ?? '';
+    assert.ok(qArg.includes('repository(owner: $owner, name: $name)'));
+    assert.equal(qArg.includes('\n'), false, 'status.ts GraphQL query must be compact single-line for cross-platform safety');
+  }
+  assert.equal(hasPair(recorded[1], '-f', 'endCursor=ST_P2'), true);
+
+  assert.deepEqual(recorded[2], ['api', 'repos/{owner}/{repo}/issues/147/comments', '--paginate', '--slurp']);
+  assert.deepEqual(recorded[3], ['api', 'repos/{owner}/{repo}/milestones?state=open&per_page=100', '--paginate', '--slurp']);
+  assert.equal(recorded[4][0], 'api');
+  assert.equal(recorded[4][1], 'repos/{owner}/{repo}/issues');
+  assert.equal(hasPair(recorded[4], '-X', 'POST'), true);
+  assert.equal(hasPair(recorded[4], '-f', 'type=Task'), true);
+  assert.equal(hasPair(recorded[4], '-F', 'milestone=7'), true);
+  assert.equal(hasPair(recorded[4], '-f', `labels[]=${HARNESS_EVAL_LABEL}`), true);
+});

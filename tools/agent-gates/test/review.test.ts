@@ -387,3 +387,151 @@ test('REQ-ISS-015 reviewGates uses cursor pagination with REQ-HRN-071 truncation
     assert.match(truncStderr, /2\/250/);
   });
 });
+
+test('REQ-ISS-015: reviewGates default gh wiring executes cross-platform fake gh with compact GraphQL pagination and temp --body-file create/comment cleanup', (t) => {
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
+  const refRel = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+
+  withTempRepo((dir, since) => {
+    const customRef = fs
+      .readFileSync(path.join(repoRoot, refRel), 'utf8')
+      .replace('"activeOperationalMilestone": "v0.0"', '"activeOperationalMilestone": "v0.1"');
+    fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'rfcs'), { recursive: true });
+    fs.writeFileSync(path.join(dir, refRel), customRef, 'utf8');
+
+    addCommit(dir, 'feat(core): first', 1);
+    addCommit(dir, 'feat(core): second', 2);
+    writeGateModes(dir, {
+      'test-first': 'observe',
+      mutation: 'enforce',
+      decisions: { 'test-first': { since, 'decide-after': { 'feature-prs': 2 } } },
+    });
+
+    const stubBin = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-review-default-gh-'));
+    t.after(() => fs.rmSync(stubBin, { recursive: true, force: true, maxRetries: 5 }));
+    const stubJs = path.join(stubBin, 'fake-gh.mjs');
+    const logFile = path.join(stubBin, 'gh-calls.jsonl');
+    const modeFile = path.join(stubBin, 'mode.txt');
+
+    // P11-scrubbed GraphQL shape recorded from `gh 2.108.0`:
+    // `gh api graphql -F owner={owner} -F name={repo} -F first=2 -f query=...`
+    // plus `gh issue create --type Task --label automated --milestone v0.1 --title ... --body-file <tmp>`
+    // and `gh issue comment 88 --body-file <tmp>`.
+    fs.writeFileSync(
+      stubJs,
+      [
+        "import fs from 'node:fs';",
+        'const args = process.argv.slice(2);',
+        'const mode = fs.readFileSync(process.env.FAKE_GH_MODE, "utf8").trim();',
+        'const bfIdx = args.indexOf("--body-file");',
+        'const bodyFile = bfIdx >= 0 ? args[bfIdx + 1] : null;',
+        'const bodyExists = bodyFile ? fs.existsSync(bodyFile) : false;',
+        'const bodyContent = bodyExists ? fs.readFileSync(bodyFile, "utf8") : "";',
+        'fs.appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify({ args, bodyFile, bodyExists, bodyContent }) + "\\n", "utf8");',
+        'if (args[0] === "api" && args[1] === "graphql") {',
+        '  const hasP2 = args.some((a) => a === "endCursor=RV_P2");',
+        '  if (!hasP2) {',
+        '    process.stdout.write(JSON.stringify({ data: { repository: { issues: { totalCount: 2, pageInfo: { hasNextPage: true, endCursor: "RV_P2" }, nodes: [{ number: 10, title: "Unrelated open issue", state: "OPEN", createdAt: "2026-12-01T00:00:00Z" }] } } } }));',
+        '  } else if (mode === "comment") {',
+        '    process.stdout.write(JSON.stringify({ data: { repository: { issues: { totalCount: 2, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [{ number: 88, title: "Gate decision due: test-first", state: "OPEN", createdAt: "2026-12-10T00:00:00Z" }] } } } }));',
+        '  } else {',
+        '    process.stdout.write(JSON.stringify({ data: { repository: { issues: { totalCount: 2, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [{ number: 11, title: "Other open issue", state: "OPEN", createdAt: "2026-12-02T00:00:00Z" }] } } } }));',
+        '  }',
+        '} else if (args[0] === "issue" && args[1] === "create") {',
+        '  process.stdout.write("https://github.com/nobul-tech/viewsesh/issues/333\\n");',
+        '} else if (args[0] === "issue" && args[1] === "comment") {',
+        '  process.stdout.write("");',
+        '} else {',
+        '  process.stderr.write("unexpected fake-gh args: " + JSON.stringify(args));',
+        '  process.exit(1);',
+        '}',
+      ].join('\n'),
+      'utf8',
+    );
+    fs.writeFileSync(path.join(stubBin, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${stubJs}" "$@"\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(stubBin, 'gh.cmd'), `@echo off\r\n"${process.execPath}" "${stubJs}" %*\r\n`, 'utf8');
+
+    const prevPath = process.env.PATH;
+    const prevWinPath = process.env.Path;
+    const prevLog = process.env.FAKE_GH_LOG;
+    const prevMode = process.env.FAKE_GH_MODE;
+    const newPath = `${stubBin}${path.delimiter}${prevPath ?? ''}`;
+    process.env.PATH = newPath;
+    if (process.platform === 'win32') process.env.Path = newPath;
+    process.env.FAKE_GH_LOG = logFile;
+    process.env.FAKE_GH_MODE = modeFile;
+
+    type Rec = { args: string[]; bodyFile: string | null; bodyExists: boolean; bodyContent: string };
+    const readCalls = (): Rec[] =>
+      fs
+        .readFileSync(logFile, 'utf8')
+        .trim()
+        .split('\n')
+        .map((l) => JSON.parse(l) as Rec);
+
+    try {
+      // 1) Create path through default spawnSync('gh', ...) wiring (NO execGh / createIssue override).
+      fs.writeFileSync(modeFile, 'create', 'utf8');
+      fs.writeFileSync(logFile, '', 'utf8');
+      const resCreate = reviewGates({ root: dir, issues: true }, { now: () => new Date('2026-12-13T00:00:00Z') });
+      assert.equal(resCreate.ok, true, resCreate.errors.join('; '));
+      assert.equal(resCreate.evaluations[0].issueAction, 'opened');
+      assert.equal(resCreate.evaluations[0].issueNumber, 333);
+
+      const createCalls = readCalls();
+      assert.equal(createCalls.length, 3, `expected 2 graphql + 1 issue create; got ${JSON.stringify(createCalls)}`);
+      const hasPair = (arr: readonly string[], flag: string, val: string): boolean => arr.some((a, i) => a === flag && arr[i + 1] === val);
+      for (const gql of [createCalls[0].args, createCalls[1].args]) {
+        assert.equal(gql[0], 'api');
+        assert.equal(gql[1], 'graphql');
+        assert.equal(hasPair(gql, '-F', 'owner={owner}'), true);
+        assert.equal(hasPair(gql, '-F', 'name={repo}'), true);
+        assert.equal(hasPair(gql, '-F', 'first=100'), true);
+        const qArg = gql.find((a) => a.startsWith('query=')) ?? '';
+        assert.ok(qArg.includes('repository(owner: $owner, name: $name)'));
+        assert.equal(qArg.includes('\n'), false, 'review.ts GraphQL query must be compact single-line for cross-platform safety');
+      }
+      assert.equal(hasPair(createCalls[1].args, '-f', 'endCursor=RV_P2'), true);
+
+      const createRec = createCalls[2];
+      assert.equal(createRec.args[0], 'issue');
+      assert.equal(createRec.args[1], 'create');
+      assert.equal(hasPair(createRec.args, '--type', 'Task'), true);
+      assert.equal(hasPair(createRec.args, '--label', 'automated'), true);
+      assert.equal(hasPair(createRec.args, '--milestone', 'v0.1'), true);
+      assert.equal(hasPair(createRec.args, '--title', 'Gate decision due: test-first'), true);
+      assert.equal(createRec.bodyExists, true, 'temp body file must exist during gh issue create');
+      assert.match(createRec.bodyContent, /- \*\*Count\*\*:/);
+      assert.equal(createRec.bodyFile !== null && fs.existsSync(createRec.bodyFile), false, 'temp body file must be removed after gh issue create');
+
+      // 2) Comment path through default spawnSync('gh', ...) wiring.
+      fs.writeFileSync(modeFile, 'comment', 'utf8');
+      fs.writeFileSync(logFile, '', 'utf8');
+      const resComment = reviewGates({ root: dir, issues: true }, { now: () => new Date('2026-12-13T00:00:00Z') });
+      assert.equal(resComment.ok, true, resComment.errors.join('; '));
+      assert.equal(resComment.evaluations[0].issueAction, 'commented');
+      assert.equal(resComment.evaluations[0].issueNumber, 88);
+
+      const commentCalls = readCalls();
+      assert.equal(commentCalls.length, 3);
+      const commentRec = commentCalls[2];
+      assert.equal(commentRec.args[0], 'issue');
+      assert.equal(commentRec.args[1], 'comment');
+      assert.equal(commentRec.args[2], '88');
+      assert.equal(commentRec.bodyExists, true, 'temp body file must exist during gh issue comment');
+      assert.match(commentRec.bodyContent, /- \*\*Count\*\*:/);
+      assert.equal(commentRec.bodyFile !== null && fs.existsSync(commentRec.bodyFile), false, 'temp body file must be removed after gh issue comment');
+    } finally {
+      if (prevPath === undefined) delete process.env.PATH;
+      else process.env.PATH = prevPath;
+      if (process.platform === 'win32') {
+        if (prevWinPath === undefined) delete process.env.Path;
+        else process.env.Path = prevWinPath;
+      }
+      if (prevLog === undefined) delete process.env.FAKE_GH_LOG;
+      else process.env.FAKE_GH_LOG = prevLog;
+      if (prevMode === undefined) delete process.env.FAKE_GH_MODE;
+      else process.env.FAKE_GH_MODE = prevMode;
+    }
+  });
+});

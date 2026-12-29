@@ -181,26 +181,52 @@ test('REQ-ISS-015: issue-view CLI validates arguments with exit 2, returns exit 
   );
   assert.equal(parsed.comments.length, 1);
 
-  // Real child-process CLI execution on POSIX with stub gh on PATH.
-  if (process.platform !== 'win32') {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-issue-view-'));
-    t.after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }));
-    const fixtureFile = path.join(tmp, 'payload.json');
-    fs.writeFileSync(fixtureFile, makeGraphqlPayload(), 'utf8');
-    const stubGh = path.join(tmp, 'gh');
-    const stubJs = path.join(tmp, 'gh.mjs');
-    fs.writeFileSync(stubJs, "import fs from 'node:fs'; process.stdout.write(fs.readFileSync(process.env.STUB_PAYLOAD, 'utf8'));\n", 'utf8');
-    fs.writeFileSync(stubGh, `#!/bin/sh\nexec "${process.execPath}" "${stubJs}" "$@"\n`, { mode: 0o755 });
-    const cliRun = spawnSync(process.execPath, [MOD_PATH, '425', '--repo', 'nobul-tech/viewsesh', '--json'], {
-      cwd: REPO_ROOT,
-      env: { ...process.env, PATH: `${tmp}${path.delimiter}${process.env.PATH ?? ''}`, STUB_PAYLOAD: fixtureFile },
-      encoding: 'utf8',
-    });
-    assert.equal(cliRun.status, 0, `stub CLI exited ${cliRun.status}: ${cliRun.stderr}`);
-    const cliJson = JSON.parse(cliRun.stdout) as { schemaVersion: number; issue: { number: number } };
-    assert.equal(cliJson.schemaVersion, 1);
-    assert.equal(cliJson.issue.number, 425);
-  }
+  // Real child-process CLI execution cross-platform (POSIX `gh` + Windows `gh.cmd` shim on PATH).
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-issue-view-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }));
+  const fixtureFile = path.join(tmp, 'payload.json');
+  const callsFile = path.join(tmp, 'gh-calls.jsonl');
+  // P11-scrubbed GraphQL shape recorded from `gh 2.108.0`:
+  // `gh api graphql -H "GraphQL-Features: sub_issues,issue_types" -f owner=nobul-tech -f name=viewsesh -F number=425 -f query=...`
+  fs.writeFileSync(fixtureFile, makeGraphqlPayload(), 'utf8');
+  const stubJs = path.join(tmp, 'gh.mjs');
+  fs.writeFileSync(
+    stubJs,
+    [
+      "import fs from 'node:fs';",
+      'fs.appendFileSync(process.env.STUB_LOG, JSON.stringify(process.argv.slice(2)) + "\\n", "utf8");',
+      'process.stdout.write(fs.readFileSync(process.env.STUB_PAYLOAD, "utf8"));',
+    ].join('\n'),
+    'utf8',
+  );
+  fs.writeFileSync(path.join(tmp, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${stubJs}" "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(tmp, 'gh.cmd'), `@echo off\r\n"${process.execPath}" "${stubJs}" %*\r\n`, 'utf8');
+  const pathEnv = `${tmp}${path.delimiter}${process.env.PATH ?? ''}`;
+  const cliEnv: NodeJS.ProcessEnv = { ...process.env, PATH: pathEnv, STUB_PAYLOAD: fixtureFile, STUB_LOG: callsFile };
+  if (process.platform === 'win32') cliEnv.Path = pathEnv;
+  const cliRun = spawnSync(process.execPath, [MOD_PATH, '425', '--repo', 'nobul-tech/viewsesh', '--json'], {
+    cwd: REPO_ROOT,
+    env: cliEnv,
+    encoding: 'utf8',
+  });
+  assert.equal(cliRun.status, 0, `stub CLI exited ${cliRun.status}: ${cliRun.stderr}`);
+  const cliJson = JSON.parse(cliRun.stdout) as { schemaVersion: number; issue: { number: number } };
+  assert.equal(cliJson.schemaVersion, 1);
+  assert.equal(cliJson.issue.number, 425);
+  const cliCalls = fs
+    .readFileSync(callsFile, 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as string[]);
+  assert.equal(cliCalls.length, 1);
+  const cArgs = cliCalls[0];
+  assert.equal(cArgs[0], 'api');
+  assert.equal(cArgs[1], 'graphql');
+  assert.equal(cArgs[cArgs.indexOf('-H') + 1], 'GraphQL-Features: sub_issues,issue_types');
+  assert.ok(cArgs.some((a, i) => a === '-f' && cArgs[i + 1] === 'owner=nobul-tech'));
+  assert.ok(cArgs.some((a, i) => a === '-f' && cArgs[i + 1] === 'name=viewsesh'));
+  assert.ok(cArgs.some((a, i) => a === '-F' && cArgs[i + 1] === 'number=425'));
+  assert.ok(cArgs.some((a, i) => a === '-f' && (cArgs[i + 1] ?? '').startsWith('query=')));
 });
 
 test('REQ-ISS-015: issue-view enforces T8 sanitization, 256-char dependency-title cap, 256 KiB body / 64 KiB comment / 100-comment caps with REQ-HRN-071 counts, per-invocation random-nonce escaping and REQ-PRC-097 trust banners', async () => {
@@ -377,4 +403,109 @@ test('REQ-ISS-015: issue-view enforces T8 sanitization, 256-char dependency-titl
   const nonceB = (JSON.parse(runB.out()) as { nonce: string }).nonce;
   assert.ok(nonceA.length >= 16 && nonceB.length >= 16);
   assert.notEqual(nonceA, nonceB, 'per-invocation nonces must be random');
+});
+
+test('REQ-ISS-015: issue-view reports subIssuesOmitted, blockedByOmitted, blockingOmitted, and labelsOmitted in truncation JSON and notice via cross-platform default gh wiring', async (t) => {
+  await loadIssueView();
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-issue-view-trunc-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }));
+  const payloadFile = path.join(tmp, 'payload.json');
+  const logFile = path.join(tmp, 'gh-calls.jsonl');
+  const stubJs = path.join(tmp, 'gh.mjs');
+  fs.writeFileSync(
+    stubJs,
+    [
+      "import fs from 'node:fs';",
+      'fs.appendFileSync(process.env.STUB_LOG, JSON.stringify(process.argv.slice(2)) + "\\n", "utf8");',
+      'process.stdout.write(fs.readFileSync(process.env.STUB_PAYLOAD, "utf8"));',
+    ].join('\n'),
+    'utf8',
+  );
+  fs.writeFileSync(path.join(tmp, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${stubJs}" "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(tmp, 'gh.cmd'), `@echo off\r\n"${process.execPath}" "${stubJs}" %*\r\n`, 'utf8');
+
+  const pathEnv = `${tmp}${path.delimiter}${process.env.PATH ?? ''}`;
+  const runView = (payload: string) => {
+    fs.writeFileSync(payloadFile, payload, 'utf8');
+    fs.writeFileSync(logFile, '', 'utf8');
+    const env: NodeJS.ProcessEnv = { ...process.env, PATH: pathEnv, STUB_PAYLOAD: payloadFile, STUB_LOG: logFile };
+    if (process.platform === 'win32') env.Path = pathEnv;
+    const res = spawnSync(process.execPath, [MOD_PATH, '425', '--repo', 'nobul-tech/viewsesh', '--json'], {
+      cwd: REPO_ROOT,
+      env,
+      encoding: 'utf8',
+    });
+    assert.equal(res.status, 0, `issue-view failed (${res.status}): ${res.stderr}`);
+    const calls = fs
+      .readFileSync(logFile, 'utf8')
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as string[]);
+    return {
+      calls,
+      view: JSON.parse(res.stdout) as {
+        truncation: {
+          anyTruncated: boolean;
+          subIssuesOmitted?: number;
+          blockedByOmitted?: number;
+          blockingOmitted?: number;
+          labelsOmitted?: number;
+          notice: string | null;
+        };
+      },
+    };
+  };
+
+  // Case A: subIssues, blockedBy, blocking, and labels all truncated.
+  // P11-scrubbed GraphQL shape recorded from `gh 2.108.0`:
+  // `gh api graphql -H "GraphQL-Features: sub_issues,issue_types" -f owner=nobul-tech -f name=viewsesh -F number=425 -f query=...`
+  const allTrunc = runView(
+    makeGraphqlPayload({
+      labels: { totalCount: 105, nodes: [{ name: 'structural' }, { name: 'rfc' }] },
+      subIssues: {
+        totalCount: 103,
+        nodes: [{ number: 430, title: 'governance: child milestone', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/430' }],
+      },
+      blockedBy: {
+        totalCount: 102,
+        nodes: [{ number: 424, title: 'governance: unified lifecycle', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/424' }],
+      },
+      blocking: {
+        totalCount: 104,
+        nodes: [{ number: 426, title: 'governance: durable reviews', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/426' }],
+      },
+    }),
+  );
+  assert.equal(allTrunc.calls.length, 1);
+  const queryArg = allTrunc.calls[0].find((a) => a.startsWith('query=')) ?? '';
+  assert.equal(queryArg.includes('\n'), false, 'issue-view GraphQL query must be compact single-line for cross-platform safety');
+  assert.match(queryArg, /labels\s*\(\s*first:\s*100\s*\)\s*\{\s*totalCount\s+nodes\s*\{\s*name\s*\}\s*\}/);
+
+  assert.equal(allTrunc.view.truncation.anyTruncated, true);
+  assert.equal(allTrunc.view.truncation.subIssuesOmitted, 102);
+  assert.equal(allTrunc.view.truncation.blockedByOmitted, 101);
+  assert.equal(allTrunc.view.truncation.blockingOmitted, 103);
+  assert.equal(allTrunc.view.truncation.labelsOmitted, 103);
+  const notice = allTrunc.view.truncation.notice ?? '';
+  assert.match(notice, /REQ-HRN-071/);
+  assert.match(notice, /subIssuesOmitted=102/);
+  assert.match(notice, /blockedByOmitted=101/);
+  assert.match(notice, /blockingOmitted=103/);
+  assert.match(notice, /labelsOmitted=103/);
+  assert.match(notice, /Owner:\s*caller/i);
+  assert.match(notice, /npm run issue:view -- 425 --json/);
+
+  // Case B: ONLY labels truncated -> anyTruncated must still be true and notice emitted.
+  const labelsOnly = runView(
+    makeGraphqlPayload({
+      labels: { totalCount: 101, nodes: [{ name: 'structural' }] },
+    }),
+  );
+  assert.equal(labelsOnly.view.truncation.anyTruncated, true, 'labels-only truncation must set anyTruncated=true');
+  assert.equal(labelsOnly.view.truncation.labelsOmitted, 100);
+  assert.equal(labelsOnly.view.truncation.subIssuesOmitted, 0);
+  assert.equal(labelsOnly.view.truncation.blockedByOmitted, 0);
+  assert.equal(labelsOnly.view.truncation.blockingOmitted, 0);
+  assert.match(labelsOnly.view.truncation.notice ?? '', /labelsOmitted=100/);
 });
