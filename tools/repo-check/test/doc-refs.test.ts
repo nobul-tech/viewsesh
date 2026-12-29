@@ -3038,3 +3038,251 @@ test('REQ-GOV-080 REQ-GOV-083 enforces 1 MiB active text cap before reading Mark
   );
   assertActionableBlock(formatFindingText(tooLarge), 'REQ-GOV-080 REQ-GOV-083 oversized anchor target');
 });
+
+test('REQ-GOV-080 fails closed with exit 3 and sanitized stderr when .gitattributes is a symlink escaping repository root while allowing missing or regular .gitattributes', (t) => {
+  // Positive control 1: regular .gitattributes passes cleanly.
+  const regularRoot = fixtureRepo(t, makeCleanTree());
+  assert.equal(runDocRefs({ root: regularRoot, files: ['docs/guide.md'] }).exitCode, 0);
+
+  // Positive control 2: missing .gitattributes stays allowed cleanly.
+  const noAttrRoot = fixtureRepo(t, makeCleanTree());
+  fs.rmSync(path.join(noAttrRoot, '.gitattributes'));
+  const noAttrRes = runDocRefs({ root: noAttrRoot, files: ['docs/guide.md'] });
+  assert.equal(noAttrRes.exitCode, 0, `missing .gitattributes must stay allowed; stderr=${noAttrRes.stderr}`);
+
+  // Negative control 1: .gitattributes symlink escaping repository root fails closed with exit 3, empty stdout, and P11-sanitized stderr.
+  const outsideDir = tempDir(t, 'viewsesh-doc-refs-gitattrs-out-');
+  const outsideAttrs = path.join(outsideDir, 'external-hostile-gitattributes');
+  fs.writeFileSync(outsideAttrs, 'docs/guide.md linguist-generated=true\n', 'utf8');
+
+  const escapeRoot = fixtureRepo(t, makeCleanTree());
+  fs.rmSync(path.join(escapeRoot, '.gitattributes'));
+  createCrossOsLink(outsideAttrs, outsideDir, path.join(escapeRoot, '.gitattributes'));
+
+  const escapeRes = runDocRefs({ root: escapeRoot, files: ['docs/guide.md'] });
+  assert.equal(
+    escapeRes.exitCode,
+    3,
+    `symlink-escape .gitattributes must exit 3; got ${escapeRes.exitCode} (stdout=${escapeRes.stdout}, stderr=${escapeRes.stderr})`,
+  );
+  assert.equal(escapeRes.stdout, '', 'exit 3 must emit empty stdout');
+  assertActionableBlock(escapeRes.stderr, 'REQ-GOV-080 .gitattributes symlink-escape');
+  assert.match(escapeRes.stderr, /\.gitattributes/, `stderr must name .gitattributes; got:\n${escapeRes.stderr}`);
+  assert.match(
+    escapeRes.stderr,
+    /symlink|symbolic link|outside|uncontained|non-regular/i,
+    `stderr must name symlink/containment reason; got:\n${escapeRes.stderr}`,
+  );
+  assert.match(escapeRes.stderr, /replace|remove|regular file/i, `stderr must state remediation action; got:\n${escapeRes.stderr}`);
+  assert.equal(escapeRes.stderr.includes(outsideDir), false, 'stderr must not leak external temp directory');
+  assert.equal(escapeRes.stderr.includes(escapeRoot), false, 'stderr must not leak repository host path');
+  assert.equal(escapeRes.stderr.includes(os.homedir()), false, 'stderr must not leak home directory');
+  assert.equal(escapeRes.stderr.includes('external-hostile-gitattributes'), false, 'stderr must not echo external symlink target filename');
+  assertNoDisallowedInlinePerLine(escapeRes.stderr, 'REQ-GOV-080 .gitattributes symlink-escape stderr');
+
+  // Negative control 2: real subprocess CLI fails closed with exit 3 in both text (--all) and --json modes.
+  const procAll = runCliProc(DOC_REFS_SRC, escapeRoot, ['--all', '--root', escapeRoot]);
+  assert.equal(procAll.status, 3, `subprocess --all with symlink-escape .gitattributes must exit 3; got ${procAll.status}`);
+  assert.equal(procAll.stdout, '', 'subprocess exit 3 must leave stdout empty');
+  assertActionableBlock(procAll.stderr, 'REQ-GOV-080 subprocess .gitattributes --all');
+  assert.match(procAll.stderr, /\.gitattributes/);
+  assert.equal(procAll.stderr.includes(outsideDir), false);
+  assert.equal(procAll.stderr.includes(escapeRoot), false);
+  assertNoDisallowedInlinePerLine(procAll.stderr, 'REQ-GOV-080 subprocess .gitattributes --all stderr');
+
+  const procJson = runCliProc(DOC_REFS_SRC, escapeRoot, ['--json', '--root', escapeRoot, 'docs/guide.md']);
+  assert.equal(procJson.status, 3, `subprocess --json with symlink-escape .gitattributes must exit 3; got ${procJson.status}`);
+  assert.equal(procJson.stdout, '', 'subprocess --json exit 3 must leave stdout empty');
+  assertActionableBlock(procJson.stderr, 'REQ-GOV-080 subprocess .gitattributes --json');
+  assert.match(procJson.stderr, /\.gitattributes/);
+  assert.equal(procJson.stderr.includes(outsideDir), false);
+  assert.equal(procJson.stderr.includes(escapeRoot), false);
+  assertNoDisallowedInlinePerLine(procJson.stderr, 'REQ-GOV-080 subprocess .gitattributes --json stderr');
+
+  // Negative control 3: in-repo leaf symlink at .gitattributes also fails closed with exit 3.
+  const leafLinkRoot = fixtureRepo(t, makeCleanTree());
+  fs.rmSync(path.join(leafLinkRoot, '.gitattributes'));
+  createCrossOsLink(path.join(leafLinkRoot, 'README.md'), leafLinkRoot, path.join(leafLinkRoot, '.gitattributes'));
+  const leafRes = runDocRefs({ root: leafLinkRoot, files: ['docs/guide.md'] });
+  assert.equal(leafRes.exitCode, 3, `in-repo symlink .gitattributes must exit 3; got ${leafRes.exitCode}`);
+  assert.equal(leafRes.stdout, '');
+  assertActionableBlock(leafRes.stderr, 'REQ-GOV-080 in-repo .gitattributes symlink');
+  assert.match(leafRes.stderr, /\.gitattributes/);
+});
+
+test('REQ-GOV-080 reports explicit CLI ignored and linguist-generated targets with zero filesScanned and actionable text and JSON diagnostics without echoing file payloads', (t) => {
+  const secretPayload = 'raw-ignored-secret-payload \u202E REQ-FAKE-999 RFI 7141-99\n';
+  const root = fixtureRepo(
+    t,
+    makeCleanTree({
+      '.DS_Store': secretPayload,
+      'docs/._notes.md': secretPayload,
+      'docs/engineering/rfc-summary.md': `# Generated summary\n\n${secretPayload}`,
+    }),
+    {
+      '.scratch/session-temp/notes.md': `# Scratch\n\n${secretPayload}`,
+      'node_modules/pkg/README.md': `# Package readme\n\n${secretPayload}`,
+    },
+  );
+
+  // Positive control: repo-wide --all scan skips ignored and generated paths silently without emitting skipped-explicit-target warnings.
+  const allRes = runDocRefs({ root, all: true });
+  assert.equal(allRes.exitCode, 0, `audit:refs --all must pass cleanly; stderr=${allRes.stderr}`);
+  assert.equal(allRes.envelope.blockingCount, 0);
+  assert.equal(
+    allRes.envelope.warningCount,
+    0,
+    `audit:refs --all must emit zero warnings on ignored/generated paths; got ${JSON.stringify(allRes.envelope.findings)}`,
+  );
+
+  const skippedCases: readonly { label: string; rel: string; reasonRe: RegExp }[] = [
+    { label: 'explicit .scratch path', rel: '.scratch/session-temp/notes.md', reasonRe: /ignor|scratch/i },
+    { label: 'explicit node_modules path', rel: 'node_modules/pkg/README.md', reasonRe: /ignor|node_modules/i },
+    { label: 'explicit .DS_Store metadata', rel: '.DS_Store', reasonRe: /ignor|macos|metadata/i },
+    { label: 'explicit AppleDouble ._notes.md metadata', rel: 'docs/._notes.md', reasonRe: /ignor|macos|metadata/i },
+    { label: 'explicit linguist-generated=true file', rel: 'docs/engineering/rfc-summary.md', reasonRe: /generat|linguist-generated/i },
+  ];
+
+  for (const c of skippedCases) {
+    const textRes = runDocRefs({ root, files: [c.rel], json: false });
+    assert.equal(textRes.exitCode, 0, `${c.label} (text): expected exit 0 advisory report; stderr=${textRes.stderr}`);
+    assert.equal(textRes.envelope.filesScanned, 0, `${c.label} (text): skipped explicit target must leave filesScanned === 0`);
+    assert.equal(textRes.envelope.blockingCount, 0, `${c.label} (text): expected 0 blocking findings`);
+    assert.equal(
+      textRes.envelope.warningCount,
+      1,
+      `${c.label} (text): expected 1 warning finding for skipped explicit target; got ${JSON.stringify(textRes.envelope.findings)}`,
+    );
+    const hit = textRes.envelope.findings.find((f) => f.file === c.rel && f.severity === 'warning' && f.rule === 'skipped-explicit-target');
+    assert.ok(hit !== undefined, `${c.label} (text): expected skipped-explicit-target warning for ${c.rel}; got ${JSON.stringify(textRes.envelope.findings)}`);
+    assert.equal(hit.file.includes('\\'), false, `${c.label}: path must use POSIX separators`);
+    assert.equal(path.isAbsolute(hit.file), false, `${c.label}: path must be repo-relative`);
+    assert.match(hit.found, c.reasonRe, `${c.label}: Found must explain skip reason; got "${hit.found}"`);
+    assert.match(hit.fix, /omit|remove|pass|target|edit|source|active|check:refs|audit:refs/i, `${c.label}: Fix must state caller action; got "${hit.fix}"`);
+    assert.ok(hit.retest.includes('npm run'), `${c.label}: Retest must name a rerun command; got "${hit.retest}"`);
+    assertActionableBlock(textRes.stdout, `REQ-GOV-080 ${c.label} text stdout`);
+    assert.ok(textRes.stdout.includes(c.rel), `${c.label}: text stdout must name ${c.rel}`);
+    assert.match(textRes.stdout, c.reasonRe, `${c.label}: text stdout must state skip reason`);
+    assert.equal(textRes.stdout.includes(root), false, `${c.label}: text stdout must not leak host path`);
+    assert.equal(textRes.stdout.includes(os.homedir()), false, `${c.label}: text stdout must not leak home path`);
+    assert.equal(textRes.stdout.includes('raw-ignored-secret-payload'), false, `${c.label}: text stdout must not echo raw file contents`);
+    assertNoDisallowedInlinePerLine(textRes.stdout, `REQ-GOV-080 ${c.label} text stdout`);
+
+    const jsonRes = runDocRefs({ root, files: [c.rel], json: true });
+    assert.equal(jsonRes.exitCode, 0, `${c.label} (--json): expected exit 0`);
+    assert.equal(jsonRes.stderr, '', `${c.label} (--json): expected empty stderr`);
+    const env = JSON.parse(jsonRes.stdout) as DocRefsJsonEnvelope;
+    assert.equal(env.schemaVersion, 1);
+    assert.equal(env.filesScanned, 0, `${c.label} (--json): filesScanned must be 0`);
+    assert.equal(env.warningCount, 1, `${c.label} (--json): warningCount must be 1`);
+    const jHit = env.findings.find((f) => f.file === c.rel && f.severity === 'warning' && f.rule === 'skipped-explicit-target');
+    assert.ok(jHit !== undefined, `${c.label} (--json): JSON findings must report skipped-explicit-target for ${c.rel}`);
+    assert.match(jHit.found, c.reasonRe);
+    assert.match(jHit.fix, /omit|remove|pass|target|edit|source|active|check:refs|audit:refs/i);
+    assert.equal(jsonRes.stdout.includes(root), false);
+    assert.equal(jsonRes.stdout.includes('raw-ignored-secret-payload'), false);
+    assertNoDisallowedInlinePerLine(jsonRes.stdout, `REQ-GOV-080 ${c.label} json stdout`);
+  }
+
+  // Real CLI subprocess with mixed active + skipped explicit targets: counts only active scanned file while reporting each skipped target.
+  const mixedProc = runCliProc(DOC_REFS_SRC, root, [
+    '--json',
+    '--root',
+    root,
+    'docs/guide.md',
+    '.scratch/session-temp/notes.md',
+    'docs/engineering/rfc-summary.md',
+  ]);
+  assert.equal(mixedProc.status, 0, `mixed explicit CLI call must exit 0; stderr=${mixedProc.stderr}`);
+  assert.equal(mixedProc.stderr, '');
+  const mixedEnv = JSON.parse(mixedProc.stdout) as DocRefsJsonEnvelope;
+  assert.equal(mixedEnv.filesScanned, 1, 'mixed explicit batch must count only the 1 scanned active file');
+  assert.equal(mixedEnv.blockingCount, 0);
+  assert.equal(mixedEnv.warningCount, 2, 'mixed explicit batch must report both skipped explicit targets');
+  assert.ok(mixedEnv.findings.some((f) => f.file === '.scratch/session-temp/notes.md' && f.rule === 'skipped-explicit-target'));
+  assert.ok(mixedEnv.findings.some((f) => f.file === 'docs/engineering/rfc-summary.md' && f.rule === 'skipped-explicit-target'));
+});
+
+test('REQ-GOV-080 reports explicit CLI unsupported file extensions without inflating filesScanned in both text and JSON output', (t) => {
+  const secretPayload = 'raw-unsupported-secret-payload \u202E REQ-FAKE-999';
+  const root = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/notes.txt': `Plain text note: ${secretPayload}\n`,
+      'config.yml': `note: ${secretPayload}\n`,
+      'data.json': `${JSON.stringify({ note: secretPayload })}\n`,
+    }),
+  );
+
+  // Positive control 1: --all skips unsupported extensions silently without warnings.
+  const allRes = runDocRefs({ root, all: true });
+  assert.equal(allRes.exitCode, 0, `audit:refs --all must pass cleanly with unsupported extensions present; stderr=${allRes.stderr}`);
+  assert.equal(allRes.envelope.blockingCount, 0);
+  assert.equal(allRes.envelope.warningCount, 0, `audit:refs --all must emit 0 warnings on unsupported files; got ${JSON.stringify(allRes.envelope.findings)}`);
+
+  // Positive control 2: explicit supported docs/features.json is still scanned (filesScanned === 1, warningCount === 0).
+  const featuresRes = runDocRefs({ root, files: ['docs/features.json'] });
+  assert.equal(featuresRes.exitCode, 0, `explicit docs/features.json must scan cleanly; stderr=${featuresRes.stderr}`);
+  assert.equal(featuresRes.envelope.filesScanned, 1);
+  assert.equal(featuresRes.envelope.warningCount, 0);
+
+  const unsupportedFiles = ['docs/notes.txt', 'config.yml', 'data.json'] as const;
+  const reasonRe = /unsupported|extension|file type|not supported/i;
+  const actionRe = /supported|markdown|typescript|features\.json|omit|remove|pass|target|check:refs|audit:refs/i;
+
+  for (const rel of unsupportedFiles) {
+    const textRes = runDocRefs({ root, files: [rel], json: false });
+    assert.equal(textRes.exitCode, 0, `explicit ${rel} (text): expected exit 0 advisory report; stderr=${textRes.stderr}`);
+    assert.equal(textRes.envelope.filesScanned, 0, `explicit ${rel} (text): unsupported file must not inflate filesScanned`);
+    assert.equal(textRes.envelope.blockingCount, 0, `explicit ${rel} (text): expected 0 blocking findings`);
+    assert.equal(
+      textRes.envelope.warningCount,
+      1,
+      `explicit ${rel} (text): expected 1 warning finding for unsupported explicit target; got ${JSON.stringify(textRes.envelope.findings)}`,
+    );
+    const hit = textRes.envelope.findings.find((f) => f.file === rel && f.severity === 'warning' && f.rule === 'skipped-explicit-target');
+    assert.ok(hit !== undefined, `explicit ${rel} (text): expected skipped-explicit-target warning; got ${JSON.stringify(textRes.envelope.findings)}`);
+    assert.equal(hit.file.includes('\\'), false, `${rel}: path must use POSIX separators`);
+    assert.equal(path.isAbsolute(hit.file), false, `${rel}: path must be repo-relative`);
+    assert.match(hit.found, reasonRe, `${rel}: Found must name unsupported file type/extension reason; got "${hit.found}"`);
+    assert.match(hit.fix, actionRe, `${rel}: Fix must state caller action; got "${hit.fix}"`);
+    assert.ok(hit.retest.includes('npm run'), `${rel}: Retest must name a rerun command; got "${hit.retest}"`);
+    assertActionableBlock(textRes.stdout, `REQ-GOV-080 unsupported ${rel} text stdout`);
+    assert.ok(textRes.stdout.includes(rel), `${rel}: text stdout must name ${rel}`);
+    assert.match(textRes.stdout, reasonRe, `${rel}: text stdout must state unsupported file type/extension reason`);
+    assert.equal(textRes.stdout.includes(root), false, `${rel}: text stdout must not leak host path`);
+    assert.equal(textRes.stdout.includes(os.homedir()), false, `${rel}: text stdout must not leak home path`);
+    assert.equal(textRes.stdout.includes('raw-unsupported-secret-payload'), false, `${rel}: text stdout must not echo raw file contents`);
+    assertNoDisallowedInlinePerLine(textRes.stdout, `REQ-GOV-080 unsupported ${rel} text stdout`);
+
+    const jsonRes = runDocRefs({ root, files: [rel], json: true });
+    assert.equal(jsonRes.exitCode, 0, `explicit ${rel} (--json): expected exit 0`);
+    assert.equal(jsonRes.stderr, '', `explicit ${rel} (--json): expected empty stderr`);
+    const env = JSON.parse(jsonRes.stdout) as DocRefsJsonEnvelope;
+    assert.equal(env.schemaVersion, 1);
+    assert.equal(env.filesScanned, 0, `explicit ${rel} (--json): filesScanned must be 0`);
+    assert.equal(env.warningCount, 1, `explicit ${rel} (--json): warningCount must be 1`);
+    const jHit = env.findings.find((f) => f.file === rel && f.severity === 'warning' && f.rule === 'skipped-explicit-target');
+    assert.ok(jHit !== undefined, `explicit ${rel} (--json): JSON findings must include skipped-explicit-target for ${rel}`);
+    assert.match(jHit.found, reasonRe);
+    assert.match(jHit.fix, actionRe);
+    assert.equal(jsonRes.stdout.includes(root), false);
+    assert.equal(jsonRes.stdout.includes('raw-unsupported-secret-payload'), false);
+    assertNoDisallowedInlinePerLine(jsonRes.stdout, `REQ-GOV-080 unsupported ${rel} json stdout`);
+  }
+
+  // Real CLI subprocess with mixed supported + unsupported explicit files: scans only docs/guide.md and reports all 3 unsupported files.
+  const mixedProc = runCliProc(DOC_REFS_SRC, root, ['--json', '--root', root, 'docs/guide.md', 'docs/notes.txt', 'config.yml', 'data.json']);
+  assert.equal(mixedProc.status, 0, `mixed unsupported explicit CLI call must exit 0; stderr=${mixedProc.stderr}`);
+  assert.equal(mixedProc.stderr, '');
+  const mixedEnv = JSON.parse(mixedProc.stdout) as DocRefsJsonEnvelope;
+  assert.equal(mixedEnv.filesScanned, 1, 'mixed explicit batch must scan only docs/guide.md');
+  assert.equal(mixedEnv.blockingCount, 0);
+  assert.equal(mixedEnv.warningCount, 3, 'mixed explicit batch must report all 3 unsupported explicit targets');
+  for (const rel of unsupportedFiles) {
+    assert.ok(
+      mixedEnv.findings.some((f) => f.file === rel && f.rule === 'skipped-explicit-target'),
+      `mixed batch must report ${rel}`,
+    );
+  }
+});

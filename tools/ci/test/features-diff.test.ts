@@ -335,3 +335,74 @@ test('REQ-GOV-053 strips REQ-HRN-108 disallowed code points before checking 10-c
     assert.match(delBadRes.stderr, /REQ-GOV-053/, `deletion (${caseLabel}) stderr must name REQ-GOV-053: ${out(delBadRes)}`);
   }
 });
+
+// REQ-GOV-053, REQ-HRN-071, D40ff-008: undeclared feature retirement/deletion stderr must name owner and direct rerun.
+
+function hasDisallowedCodePointFeatures(line: string): boolean {
+  for (let i = 0; i < line.length; ) {
+    const cp = line.codePointAt(i);
+    if (cp === undefined) break;
+    if (
+      (cp >= 0x0000 && cp <= 0x001f) ||
+      (cp >= 0x007f && cp <= 0x009f) ||
+      cp === 0x061c ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      (cp >= 0x2028 && cp <= 0x202e) ||
+      (cp >= 0x2060 && cp <= 0x2069) ||
+      cp === 0xfeff
+    ) {
+      return true;
+    }
+    i += cp > 0xffff ? 2 : 1;
+  }
+  return false;
+}
+
+test('REQ-GOV-053 undeclared status retirement or feature deletion stderr names responsible owner and directs rerun', (t) => {
+  const ownerRe = /\b(?:PR author|Feature owner|Owner:\s*\S+)\b/i;
+  const rerunRe = /\bre-?run(?:ning)?\b[^\n]*(?:ci:features-diff|pr:preflight)/i;
+
+  const assertActionableStderr = (r: Run, repo: string, label: string): void => {
+    assert.equal(r.status, 1, `${label}: expected exit 1: ${out(r)}`);
+    assert.equal(r.stdout, '', `${label}: stdout must be empty on exit 1: ${out(r)}`);
+    assert.match(r.stderr, /REQ-GOV-053/, `${label}: stderr must name REQ-GOV-053: ${out(r)}`);
+    assert.ok(r.stderr.includes('F-TST-001'), `${label}: stderr must name F-TST-001: ${out(r)}`);
+    assert.match(r.stderr, /## Test changes/, `${label}: stderr must name ## Test changes: ${out(r)}`);
+    assert.match(r.stderr, ownerRe, `${label}: stderr must name responsible owner (PR author / Feature owner): ${out(r)}`);
+    assert.match(r.stderr, rerunRe, `${label}: stderr must direct re-running ci:features-diff or pr:preflight: ${out(r)}`);
+    assert.equal(r.stderr.includes(repo), false, `${label}: P11 stderr must not leak absolute temp repo path: ${out(r)}`);
+    assert.doesNotMatch(r.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${label}: P11 stderr must not leak host path: ${out(r)}`);
+    for (const line of r.stderr.split('\n')) {
+      assert.equal(hasDisallowedCodePointFeatures(line), false, `${label}: stderr must not emit REQ-HRN-108 code points: ${JSON.stringify(line)}`);
+    }
+  };
+
+  // 1. Undeclared status transition to retired and superseded.
+  for (const [label, transitioned] of [
+    [
+      'undeclared retired transition',
+      { ...F1, status: 'retired', requirements: [], retiredReason: 'Retired under D1062-003 after consolidation.' } satisfies GovFeature,
+    ],
+    ['undeclared superseded transition', { ...F1, status: 'superseded', supersededBy: ['F-TST-002'] } satisfies GovFeature],
+  ] as const) {
+    const repo = fixtureRepo(t, { 'docs/features.json': govDoc([F1, F2]) });
+    const base = head(repo);
+    newBranch(repo, 'feature/undeclared-status');
+    const tip = commitFiles(repo, { 'docs/features.json': govDoc([transitioned, F2]) }, `chore: ${label}`);
+    assertActionableStderr(runCli(['--repo', repo, '--base', base, '--head', tip]), repo, label);
+  }
+
+  // 2. Undeclared deletion and deletion citing a superseded decision ID.
+  const delRepo = fixtureRepo(t, { 'docs/features.json': govDoc([F1, F2]), 'docs/decisions.md': GOV_DECISIONS_MD });
+  const delBase = head(delRepo);
+  newBranch(delRepo, 'feature/undeclared-delete');
+  const delTip = commitFiles(delRepo, { 'docs/features.json': govDoc([F2]) }, 'chore: delete F-TST-001');
+  assertActionableStderr(runCli(['--repo', delRepo, '--base', delBase, '--head', delTip]), delRepo, 'undeclared deletion');
+
+  const supersededBody = writeTmp(t, 'del-superseded-owner-rerun.md', '## Test changes\n- F-TST-001: deleted per superseded D7141-050\n');
+  assertActionableStderr(
+    runCli(['--repo', delRepo, '--base', delBase, '--head', delTip, '--body-file', supersededBody]),
+    delRepo,
+    'deletion citing superseded D7141-050',
+  );
+});

@@ -931,3 +931,133 @@ test('REQ-GOV-053: checkFeatures rejects failing Accepted-RFC features missing #
     },
   );
 });
+
+function findDisallowedCodePointInline(text: string): string | undefined {
+  for (let i = 0; i < text.length; ) {
+    const cp = text.codePointAt(i);
+    if (cp === undefined) break;
+    const disallowed =
+      (cp >= 0x0000 && cp <= 0x001f) ||
+      (cp >= 0x007f && cp <= 0x009f) ||
+      cp === 0x061c ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      (cp >= 0x2028 && cp <= 0x202e) ||
+      (cp >= 0x2060 && cp <= 0x2069) ||
+      cp === 0xfeff;
+    if (disallowed) return `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
+    i += cp > 0xffff ? 2 : 1;
+  }
+  return undefined;
+}
+
+test('REQ-GOV-053: checkFeatures surfaces parseRfcs frontmatterErrors and parsedDecisions diagnostics as blocking sanitized findings with Action remediation', async () => {
+  // 1. Accepted RFC with malformed YAML frontmatter (missing required accepted_date and accepted_by)
+  // must NOT silently downgrade to Proposed and skip the failing-feature #<n> check.
+  const brokenAcceptedYamlRfc = [
+    '---',
+    'rfc: "0001"',
+    'status: Accepted',
+    'created: "2026-12-27"',
+    'version: "1.0"',
+    'target:',
+    '  - v0.0',
+    'description: "Accepted RFC intentionally missing acceptance pair to trigger frontmatterErrors."',
+    'authors:',
+    '  - "tester"',
+    'requires: []',
+    'supersedes: []',
+    'superseded_by: []',
+    '---',
+    '',
+    '# RFC-0001: Broken Accepted Sample',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) |',
+    '|----|--------------------|',
+    '| REQ-TST-001 | Accepted requirement whose RFC has malformed YAML frontmatter. [example] |',
+    '',
+  ].join('\n');
+
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'rfcs/0001-sample.md': brokenAcceptedYamlRfc,
+      'docs/features.json': featuresJson([
+        { id: 'F-FAIL-BROKEN-RFC', requirements: ['REQ-TST-001'], status: 'failing', tests: [], note: 'No issue reference on broken Accepted RFC.' },
+      ]),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      const fmFindings = result.findings.filter((f) => f.req === 'REQ-GOV-053' && f.path === 'rfcs/0001-sample.md');
+      assert.ok(
+        fmFindings.length > 0,
+        `expected blocking REQ-GOV-053 finding for rfcs/0001-sample.md frontmatterErrors, got ${JSON.stringify(result.findings)}`,
+      );
+      for (const f of fmFindings) {
+        assert.match(f.message, /frontmatter|accepted_date|accepted_by|malformed|invalid/i);
+        assert.match(f.message, /Action:/);
+        assert.equal(f.message.includes(root), false, 'frontmatter finding must not leak absolute host root path');
+        assert.equal(findDisallowedCodePointInline(f.message), undefined, 'frontmatter finding must contain zero REQ-HRN-108 disallowed code points');
+      }
+
+      const cli = runCli(['--root', root]);
+      assert.equal(cli.status, 1, `CLI must exit 1 on malformed RFC frontmatter; stdout=${cli.stdout} stderr=${cli.stderr}`);
+      assert.equal(cli.stdout, '');
+      assert.match(cli.stderr, /rfcs\/0001-sample\.md/);
+      assert.match(cli.stderr, /Action:/);
+      assert.equal(cli.stderr.includes(root), false, 'CLI stderr must not leak absolute host root path');
+      for (const line of cli.stderr.split('\n')) {
+        assert.equal(findDisallowedCodePointInline(line), undefined, `CLI stderr leaked disallowed code point: ${JSON.stringify(line)}`);
+      }
+    },
+  );
+
+  // 2. Malformed docs/decisions.md (parsedDecisions.diagnostics, including hostile column-0 ID and missing post-D8efc-001 rationale)
+  const brokenDecisionsMd = [
+    '# viewsesh decision log',
+    '',
+    '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+    '| ---- | ---------- | ------ | ---- | -------- | --------- | ------------- |',
+    '| D8efc-001 | Add rationale and all-or-nothing superseded_by columns. | 2026-12-25 | commander | session 8efc | Recording concise rationale keeps active status unambiguous. |  |',
+    '| BAD-\u202e\u200b\x1b-alice@example.invalid-/Users/fixture-user/secret | Broken post-cutoff decision row. | 2026-12-27 | commander | session 1062 |  |  |',
+    '',
+  ].join('\n');
+
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [['REQ-TST-001', 'Accepted requirement. [example]']]),
+      'docs/decisions.md': brokenDecisionsMd,
+      'docs/features.json': featuresJson([{ id: 'F-FAIL-DEC-ERR', requirements: ['REQ-TST-001'], status: 'failing', tests: [], note: 'Tracked in #424.' }]),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      const decFindings = result.findings.filter((f) => f.req === 'REQ-GOV-053' && f.path === 'docs/decisions.md');
+      assert.ok(
+        decFindings.length > 0,
+        `expected blocking REQ-GOV-053 finding for docs/decisions.md parsedDecisions.diagnostics, got ${JSON.stringify(result.findings)}`,
+      );
+      for (const f of decFindings) {
+        assert.match(f.message, /decision|rationale|invalid|line/i);
+        assert.match(f.message, /Action:/);
+        assert.equal(f.message.includes(root), false, 'decisions finding must not leak absolute host root path');
+        assert.equal(f.message.includes('alice@example.invalid'), false, 'decisions finding must not echo synthetic email');
+        assert.equal(f.message.includes('/Users/fixture-user/secret'), false, 'decisions finding must not echo host path');
+        assert.equal(findDisallowedCodePointInline(f.message), undefined, 'decisions finding must contain zero REQ-HRN-108 disallowed code points');
+      }
+
+      const cli = runCli(['--root', root]);
+      assert.equal(cli.status, 1, `CLI must exit 1 on malformed docs/decisions.md; stdout=${cli.stdout} stderr=${cli.stderr}`);
+      assert.equal(cli.stdout, '');
+      assert.match(cli.stderr, /docs\/decisions\.md/);
+      assert.match(cli.stderr, /Action:/);
+      assert.equal(cli.stderr.includes(root), false, 'CLI stderr must not leak absolute host root path');
+      assert.equal(cli.stderr.includes('alice@example.invalid'), false, 'CLI stderr must not echo synthetic email');
+      assert.equal(cli.stderr.includes('/Users/fixture-user/secret'), false, 'CLI stderr must not echo host path');
+      for (const line of cli.stderr.split('\n')) {
+        assert.equal(findDisallowedCodePointInline(line), undefined, `CLI stderr leaked disallowed code point: ${JSON.stringify(line)}`);
+      }
+    },
+  );
+});

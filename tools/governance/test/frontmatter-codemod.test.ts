@@ -614,3 +614,396 @@ test('REQ-GOV-070: package.json check wires governance:sync before agents:sync, 
   assert.ok(harnessEvalYml.includes('tools/governance/**'), 'harness-eval.yml on.push.paths must watch tools/governance/**');
   assert.ok(harnessEvalYml.includes('docs/engineering/active-decisions.md'), 'harness-eval.yml on.push.paths must watch docs/engineering/active-decisions.md');
 });
+
+function findDisallowedCodePointInline(text: string): string | undefined {
+  for (let i = 0; i < text.length; ) {
+    const cp = text.codePointAt(i);
+    if (cp === undefined) break;
+    const disallowed =
+      (cp >= 0x0000 && cp <= 0x001f) ||
+      (cp >= 0x007f && cp <= 0x009f) ||
+      cp === 0x061c ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      (cp >= 0x2028 && cp <= 0x202e) ||
+      (cp >= 0x2060 && cp <= 0x2069) ||
+      cp === 0xfeff;
+    if (disallowed) return `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
+    i += cp > 0xffff ? 2 : 1;
+  }
+  return undefined;
+}
+
+function assertSanitizedActionableReport(
+  label: string,
+  text: string,
+  diagnostics: readonly string[] | undefined,
+  forbiddenSubstrings: readonly string[],
+): void {
+  assert.ok(text.trim().length > 0, `${label}: expected non-empty rejection report`);
+  assert.match(text, /Action:/, `${label}: rejection report must include explicit Action: remediation; got ${JSON.stringify(text)}`);
+  for (const line of text.split('\n')) {
+    assert.equal(
+      findDisallowedCodePointInline(line),
+      undefined,
+      `${label}: rejection report line leaked REQ-HRN-108 disallowed code point: ${JSON.stringify(line)}`,
+    );
+  }
+  if (diagnostics !== undefined) {
+    assert.ok(diagnostics.length > 0, `${label}: expected non-empty diagnostics array`);
+    for (const d of diagnostics) {
+      assert.equal(findDisallowedCodePointInline(d), undefined, `${label}: diagnostic entry leaked REQ-HRN-108 disallowed code point: ${JSON.stringify(d)}`);
+    }
+  }
+  for (const forbidden of forbiddenSubstrings) {
+    if (forbidden === '') continue;
+    assert.equal(text.includes(forbidden), false, `${label}: rejection report must not echo ${JSON.stringify(forbidden)}; got ${JSON.stringify(text)}`);
+  }
+}
+
+function writeMinimalCodemodRepo(root: string, rfcs: Record<string, string>, manifest: unknown): string {
+  const rfcsDir = path.join(root, 'rfcs');
+  fs.mkdirSync(rfcsDir, { recursive: true });
+  for (const [name, content] of Object.entries(rfcs)) {
+    fs.writeFileSync(path.join(rfcsDir, name), content, 'utf8');
+  }
+  const manifestPath = path.join(root, 'tools', 'governance', 'frontmatter-manifest.json');
+  fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
+  fs.writeFileSync(manifestPath, typeof manifest === 'string' ? manifest : `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  return manifestPath;
+}
+
+test('REQ-GOV-065: loadDecisionHints fails closed with sanitized repo-relative diagnostics and Action remediation when docs/decisions.md is unreadable, invalid UTF-8, or malformed', (t) => {
+  const singleManifest: FrontmatterManifest = {
+    schemaVersion: 1,
+    rfcs: {
+      '0021': {
+        description: 'Developer experience, dev build flavour, release candidates and repository sources standard.',
+        target: ['v0.0', 'v0.1', 'v0.2'],
+        requires: [],
+      },
+    },
+  };
+
+  // 1. Existing docs/decisions.md is unreadable (directory -> EISDIR across macOS, Linux, and Windows)
+  const unreadableRoot = tempDir(t, 'viewsesh-codemod-dec-eisdir-');
+  const unreadableManifest = writeMinimalCodemodRepo(
+    unreadableRoot,
+    { '0021-developer-experience-and-releases.md': LEGACY_RFC_0021_CONDITIONAL },
+    singleManifest,
+  );
+  fs.mkdirSync(path.join(unreadableRoot, 'docs', 'decisions.md'), { recursive: true });
+
+  const unreadableRes = runFrontmatterCodemod({ root: unreadableRoot, manifestPath: unreadableManifest, dryRun: true });
+  assert.equal(unreadableRes.ok, false, 'unreadable docs/decisions.md must fail closed instead of silently falling back');
+  assert.equal(unreadableRes.exitCode, 3, `unreadable docs/decisions.md must exit 3; got ${unreadableRes.exitCode}`);
+  assert.match(unreadableRes.stderr, /docs\/decisions\.md/);
+  assert.match(unreadableRes.stderr, /read|unreadable|directory|EISDIR|decision/i);
+  assertSanitizedActionableReport('unreadable docs/decisions.md API', unreadableRes.stderr, unreadableRes.diagnostics, [unreadableRoot]);
+
+  const unreadableCli = runCodemodProc(unreadableRoot, ['--root', unreadableRoot, '--manifest', unreadableManifest, '--dry-run']);
+  assert.equal(unreadableCli.status, 3, `unreadable docs/decisions.md CLI must exit 3; got ${unreadableCli.status}`);
+  assert.equal(unreadableCli.stdout, '');
+  assert.match(unreadableCli.stderr, /docs\/decisions\.md/);
+  assertSanitizedActionableReport('unreadable docs/decisions.md CLI', unreadableCli.stderr, undefined, [unreadableRoot]);
+
+  // 2. Existing docs/decisions.md contains invalid UTF-8 bytes
+  const invalidUtf8Root = tempDir(t, 'viewsesh-codemod-dec-utf8-');
+  const invalidUtf8Manifest = writeMinimalCodemodRepo(
+    invalidUtf8Root,
+    { '0021-developer-experience-and-releases.md': LEGACY_RFC_0021_CONDITIONAL },
+    singleManifest,
+  );
+  fs.mkdirSync(path.join(invalidUtf8Root, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(invalidUtf8Root, 'docs', 'decisions.md'), Buffer.from([0x23, 0x20, 0xff, 0xfe, 0x0a]));
+
+  const invalidUtf8Res = runFrontmatterCodemod({ root: invalidUtf8Root, manifestPath: invalidUtf8Manifest, dryRun: true });
+  assert.equal(invalidUtf8Res.ok, false, 'invalid UTF-8 docs/decisions.md must fail closed');
+  assert.ok(invalidUtf8Res.exitCode === 1 || invalidUtf8Res.exitCode === 3, `expected exit 1 or 3, got ${invalidUtf8Res.exitCode}`);
+  assert.match(invalidUtf8Res.stderr, /docs\/decisions\.md/);
+  assert.match(invalidUtf8Res.stderr, /UTF-8|invalid|malformed|decision/i);
+  assertSanitizedActionableReport('invalid UTF-8 docs/decisions.md', invalidUtf8Res.stderr, invalidUtf8Res.diagnostics, [invalidUtf8Root]);
+
+  // 3. Existing docs/decisions.md is malformed (missing canonical 7-column decision table)
+  const malformedRoot = tempDir(t, 'viewsesh-codemod-dec-malformed-');
+  const malformedManifest = writeMinimalCodemodRepo(
+    malformedRoot,
+    { '0021-developer-experience-and-releases.md': LEGACY_RFC_0021_CONDITIONAL },
+    singleManifest,
+  );
+  fs.mkdirSync(path.join(malformedRoot, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(malformedRoot, 'docs', 'decisions.md'), '# viewsesh decision log\n\nNo table present.\n', 'utf8');
+
+  const malformedRes = runFrontmatterCodemod({ root: malformedRoot, manifestPath: malformedManifest, dryRun: true });
+  assert.equal(malformedRes.ok, false, 'malformed docs/decisions.md must fail closed');
+  assert.ok(malformedRes.exitCode === 1 || malformedRes.exitCode === 3, `expected exit 1 or 3, got ${malformedRes.exitCode}`);
+  assert.match(malformedRes.stderr, /docs\/decisions\.md/);
+  assert.match(malformedRes.stderr, /table|malformed|invalid|decision/i);
+  assertSanitizedActionableReport('malformed docs/decisions.md', malformedRes.stderr, malformedRes.diagnostics, [malformedRoot]);
+});
+
+test('REQ-GOV-065: codemod and CLI rejection reports emit sanitized repo-relative items, reasons, and Action remediation with zero host-path, raw-input, or REQ-HRN-108 leaks', (t) => {
+  const manifest0000: FrontmatterManifest = {
+    schemaVersion: 1,
+    rfcs: {
+      '0000': {
+        description: 'Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof.',
+        target: ['v0.0'],
+        requires: [],
+      },
+    },
+  };
+
+  // 1. Missing manifest entry (TC-0040-02 negative control)
+  const missingEntryRoot = tempDir(t, 'viewsesh-codemod-miss-entry-');
+  const missingEntryManifest = writeMinimalCodemodRepo(
+    missingEntryRoot,
+    {
+      '0000-rfc-process.md': LEGACY_COMMA_MULTI_AUTHOR,
+      '0022-api-policy-and-budgets.md': LEGACY_PROPOSED,
+    },
+    manifest0000,
+  );
+  const missingEntryRes = runFrontmatterCodemod({ root: missingEntryRoot, manifestPath: missingEntryManifest, dryRun: true });
+  assert.equal(missingEntryRes.ok, false, 'missing manifest entry must fail');
+  assert.equal(missingEntryRes.exitCode, 1);
+  assert.match(missingEntryRes.stderr, /rfcs\/0022-api-policy-and-budgets\.md/);
+  assert.match(missingEntryRes.stderr, /missing.*entry|manifest/i);
+  assertSanitizedActionableReport('missing manifest entry', missingEntryRes.stderr, missingEntryRes.diagnostics, [missingEntryRoot]);
+
+  // 2. Orphaned manifest entry
+  const orphanRoot = tempDir(t, 'viewsesh-codemod-orphan-');
+  const orphanManifest = writeMinimalCodemodRepo(
+    orphanRoot,
+    { '0000-rfc-process.md': LEGACY_COMMA_MULTI_AUTHOR },
+    {
+      schemaVersion: 1,
+      rfcs: {
+        ...manifest0000.rfcs,
+        '0099': {
+          description: 'Orphaned manifest entry with no live RFC document on disk.',
+          target: ['v0.0'],
+          requires: [],
+        },
+      },
+    },
+  );
+  const orphanRes = runFrontmatterCodemod({ root: orphanRoot, manifestPath: orphanManifest, dryRun: true });
+  assert.equal(orphanRes.ok, false, 'orphaned manifest entry must fail');
+  assert.equal(orphanRes.exitCode, 1);
+  assert.match(orphanRes.stderr, /RFC-0099|0099/);
+  assert.match(orphanRes.stderr, /no matching|orphan/i);
+  assertSanitizedActionableReport('orphaned manifest entry', orphanRes.stderr, orphanRes.diagnostics, [orphanRoot]);
+
+  // 3. --check rejecting an unmigrated legacy RFC
+  const unmigratedRoot = tempDir(t, 'viewsesh-codemod-unmigrated-');
+  const unmigratedManifest = writeMinimalCodemodRepo(unmigratedRoot, { '0000-rfc-process.md': LEGACY_COMMA_MULTI_AUTHOR }, manifest0000);
+  const unmigratedRes = runFrontmatterCodemod({ root: unmigratedRoot, manifestPath: unmigratedManifest, check: true });
+  assert.equal(unmigratedRes.ok, false, '--check on unmigrated RFC must fail');
+  assert.equal(unmigratedRes.exitCode, 1);
+  assert.match(unmigratedRes.stderr, /rfcs\/0000-rfc-process\.md/);
+  assert.match(unmigratedRes.stderr, /not migrated/i);
+  assertSanitizedActionableReport('--check unmigrated RFC', unmigratedRes.stderr, unmigratedRes.diagnostics, [unmigratedRoot]);
+
+  // 4. Conflicting --dry-run and --check flags
+  const conflictRes = runFrontmatterCodemod({ root: unmigratedRoot, manifestPath: unmigratedManifest, dryRun: true, check: true });
+  assert.equal(conflictRes.ok, false, 'conflicting --dry-run and --check must fail');
+  assert.equal(conflictRes.exitCode, 2);
+  assert.match(conflictRes.stderr, /--dry-run/);
+  assert.match(conflictRes.stderr, /--check/);
+  assert.match(conflictRes.stderr, /conflict|cannot be combined/i);
+  assertSanitizedActionableReport('conflicting flags', conflictRes.stderr, conflictRes.diagnostics, [unmigratedRoot]);
+
+  // 5. Missing rfcs/ directory must not leak absolute host temp-dir path
+  const missingRfcsRoot = tempDir(t, 'viewsesh-codemod-no-rfcs-');
+  const missingRfcsRes = runFrontmatterCodemod({ root: missingRfcsRoot, dryRun: true });
+  assert.equal(missingRfcsRes.ok, false, 'missing rfcs/ directory must fail');
+  assert.equal(missingRfcsRes.exitCode, 3);
+  assert.match(missingRfcsRes.stderr, /rfcs\//);
+  assert.match(missingRfcsRes.stderr, /missing/i);
+  assertSanitizedActionableReport('missing rfcs/ dir', missingRfcsRes.stderr, missingRfcsRes.diagnostics, [missingRfcsRoot]);
+
+  // 6. Missing, malformed JSON, hostile-key, and invalid-shape manifests
+  const badManifestRoot = tempDir(t, 'viewsesh-codemod-bad-manifest-');
+  fs.mkdirSync(path.join(badManifestRoot, 'rfcs'), { recursive: true });
+  fs.writeFileSync(path.join(badManifestRoot, 'rfcs', '0000-rfc-process.md'), LEGACY_COMMA_MULTI_AUTHOR, 'utf8');
+
+  const missingManifestPath = path.join(badManifestRoot, 'tools', 'governance', 'missing-manifest.json');
+  const missingManifestRes = runFrontmatterCodemod({ root: badManifestRoot, manifestPath: missingManifestPath, dryRun: true });
+  assert.equal(missingManifestRes.ok, false);
+  assert.equal(missingManifestRes.exitCode, 3);
+  assert.match(missingManifestRes.stderr, /manifest/i);
+  assert.match(missingManifestRes.stderr, /read|missing|ENOENT/i);
+  assertSanitizedActionableReport('missing manifest', missingManifestRes.stderr, missingManifestRes.diagnostics, [badManifestRoot]);
+
+  const malformedJsonPath = writeMinimalCodemodRepo(badManifestRoot, { '0000-rfc-process.md': LEGACY_COMMA_MULTI_AUTHOR }, '{not valid json');
+  const malformedJsonRes = runFrontmatterCodemod({ root: badManifestRoot, manifestPath: malformedJsonPath, dryRun: true });
+  assert.equal(malformedJsonRes.ok, false);
+  assert.equal(malformedJsonRes.exitCode, 3);
+  assert.match(malformedJsonRes.stderr, /manifest|JSON/i);
+  assertSanitizedActionableReport('malformed manifest JSON', malformedJsonRes.stderr, malformedJsonRes.diagnostics, [badManifestRoot]);
+
+  const hostileManifestKey = 'BAD\u202e\u200b\x1b-alice@example.invalid-/Users/fixture-user/secret';
+  const hostileKeyPath = writeMinimalCodemodRepo(
+    badManifestRoot,
+    { '0000-rfc-process.md': LEGACY_COMMA_MULTI_AUTHOR },
+    { schemaVersion: 1, rfcs: { [hostileManifestKey]: { description: 'desc', target: ['v0.0'], requires: [] } } },
+  );
+  const hostileKeyRes = runFrontmatterCodemod({ root: badManifestRoot, manifestPath: hostileKeyPath, dryRun: true });
+  assert.equal(hostileKeyRes.ok, false);
+  assert.ok(hostileKeyRes.exitCode === 1 || hostileKeyRes.exitCode === 3);
+  assert.match(hostileKeyRes.stderr, /manifest|entry|key/i);
+  assertSanitizedActionableReport('hostile manifest key', hostileKeyRes.stderr, hostileKeyRes.diagnostics, [
+    badManifestRoot,
+    'alice@example.invalid',
+    '/Users/fixture-user/secret',
+    'BAD',
+  ]);
+
+  const invalidShapePath = writeMinimalCodemodRepo(
+    badManifestRoot,
+    { '0000-rfc-process.md': LEGACY_COMMA_MULTI_AUTHOR },
+    { schemaVersion: 1, rfcs: { '0000': { description: 123, target: 'v0.0', requires: null } } },
+  );
+  const invalidShapeRes = runFrontmatterCodemod({ root: badManifestRoot, manifestPath: invalidShapePath, dryRun: true });
+  assert.equal(invalidShapeRes.ok, false);
+  assert.ok(invalidShapeRes.exitCode === 1 || invalidShapeRes.exitCode === 3);
+  assert.match(invalidShapeRes.stderr, /RFC-0000|manifest/i);
+  assertSanitizedActionableReport('invalid manifest entry shape', invalidShapeRes.stderr, invalidShapeRes.diagnostics, [badManifestRoot]);
+
+  // 7. Hostile raw input non-echo and Action remediation across migrateRfcContent failure paths
+  const sampleEntry = manifest0000.rfcs['0000'];
+  const hostileToken = '\u202e\u200b\x1b-alice@example.invalid-/Users/fixture-user/secret';
+  const hostileMigrateFixtures: Array<{ label: string; content: string; reasonRe: RegExp }> = [
+    {
+      label: 'unexpected legacy header line',
+      content: [
+        '# RFC-0000: Hostile header',
+        '',
+        '- Status: Proposed',
+        `STRAY-${hostileToken}`,
+        '',
+        'Versions:',
+        '',
+        '- v1.0 (2026-12-27) initial.',
+        '',
+        '## Summary',
+        '',
+        'Summary text.',
+        '',
+      ].join('\n'),
+      reasonRe: /legacy header|unexpected/i,
+    },
+    {
+      label: 'unrecognized legacy Status',
+      content: [
+        '# RFC-0000: Hostile status',
+        '',
+        `- Status: BOGUS-${hostileToken}`,
+        '- Created: 2026-12-27',
+        '- Authors: tester',
+        '',
+        'Versions:',
+        '',
+        '- v1.0 (2026-12-27) initial.',
+        '',
+        '## Summary',
+        '',
+        'Summary text.',
+        '',
+      ].join('\n'),
+      reasonRe: /Status|unrecognized/i,
+    },
+    {
+      label: 'invalid legacy Created date',
+      content: [
+        '# RFC-0000: Hostile created',
+        '',
+        '- Status: Proposed',
+        `- Created: BADDATE-${hostileToken}`,
+        '- Authors: tester',
+        '',
+        'Versions:',
+        '',
+        '- v1.0 (2026-12-27) initial.',
+        '',
+        '## Summary',
+        '',
+        'Summary text.',
+        '',
+      ].join('\n'),
+      reasonRe: /Created|date/i,
+    },
+    {
+      label: 'over-length legacy Authors entry',
+      content: [
+        '# RFC-0000: Hostile author',
+        '',
+        '- Status: Proposed',
+        '- Created: 2026-12-27',
+        `- Authors: OVERLONG-${hostileToken}-${'a'.repeat(210)}`,
+        '',
+        'Versions:',
+        '',
+        '- v1.0 (2026-12-27) initial.',
+        '',
+        '## Summary',
+        '',
+        'Summary text.',
+        '',
+      ].join('\n'),
+      reasonRe: /author|200/i,
+    },
+  ];
+  for (const tc of hostileMigrateFixtures) {
+    const mig = migrateRfcContent(tc.content, 'rfcs/0000-rfc-process.md', sampleEntry);
+    assert.equal(mig.ok, false, `${tc.label}: expected migrateRfcContent to fail`);
+    assert.match(mig.error, /rfcs\/0000-rfc-process\.md/);
+    assert.match(mig.error, tc.reasonRe);
+    assertSanitizedActionableReport(`migrateRfcContent (${tc.label})`, mig.error, [mig.error], ['alice@example.invalid', '/Users/fixture-user/secret']);
+  }
+
+  // 8. CLI usage errors (--root, --manifest, hostile unknown flag via in-process runCli and real subprocess)
+  for (const flag of ['--root', '--manifest'] as const) {
+    let out = '';
+    let err = '';
+    const code = runCli([flag], {
+      stdout: (s) => {
+        out += s;
+      },
+      stderr: (s) => {
+        err += s;
+      },
+    });
+    assert.equal(code, 2, `missing value for ${flag} must exit 2`);
+    assert.equal(out, '');
+    assert.match(err, new RegExp(flag));
+    assert.match(err, /missing value/i);
+    assertSanitizedActionableReport(`CLI missing value ${flag}`, err, undefined, []);
+  }
+
+  let hostileCliOut = '';
+  let hostileCliErr = '';
+  const hostileFlag = `--hostile-\u202e\u200b\x00\x1b-alice@example.invalid-/Users/fixture-user/secret`;
+  const hostileCliCode = runCli([hostileFlag], {
+    stdout: (s) => {
+      hostileCliOut += s;
+    },
+    stderr: (s) => {
+      hostileCliErr += s;
+    },
+  });
+  assert.equal(hostileCliCode, 2, 'hostile unknown CLI flag must exit 2');
+  assert.equal(hostileCliOut, '');
+  assert.match(hostileCliErr, /unknown argument/i);
+  assertSanitizedActionableReport('CLI hostile unknown flag (in-process)', hostileCliErr, undefined, [
+    '--hostile-',
+    'alice@example.invalid',
+    '/Users/fixture-user/secret',
+  ]);
+
+  const hostileSubproc = runCodemodProc(unmigratedRoot, ['--bogus-\u202e\u200b\x1b-alice@example.invalid']);
+  assert.equal(hostileSubproc.status, 2, 'hostile unknown CLI flag subprocess must exit 2');
+  assert.equal(hostileSubproc.stdout, '');
+  assert.match(hostileSubproc.stderr, /unknown argument/i);
+  assertSanitizedActionableReport('CLI hostile unknown flag (subprocess)', hostileSubproc.stderr, undefined, ['--bogus-', 'alice@example.invalid']);
+});

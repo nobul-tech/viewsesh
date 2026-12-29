@@ -1253,3 +1253,313 @@ test('REQ-GOV-092 environment: ci:pr-metadata --range reads .github/bot-authors.
   ]);
   assert.equal(botNonGovRes.status, 0, `allow-listed bot editing non-governance file must stay exempt:\n${combined(botNonGovRes)}`);
 });
+
+// REQ-GOV-090, REQ-GOV-091, REQ-DLV-065, REQ-HRN-071, P11: CLI stderr sanitization and changed decision ID / review rerun reporting.
+
+function hasDisallowedCodePointMeta(line: string): boolean {
+  for (let i = 0; i < line.length; ) {
+    const cp = line.codePointAt(i);
+    if (cp === undefined) break;
+    if (
+      (cp >= 0x0000 && cp <= 0x001f) ||
+      (cp >= 0x007f && cp <= 0x009f) ||
+      cp === 0x061c ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      (cp >= 0x2028 && cp <= 0x202e) ||
+      (cp >= 0x2060 && cp <= 0x2069) ||
+      cp === 0xfeff
+    ) {
+      return true;
+    }
+    i += cp > 0xffff ? 2 : 1;
+  }
+  return false;
+}
+
+function assertCleanMetaStderr(stderr: string, label: string, forbidden: readonly string[]): void {
+  for (const token of forbidden) {
+    assert.equal(stderr.includes(token), false, `${label}: stderr must not echo "${token}":\n${stderr}`);
+  }
+  assert.doesNotMatch(stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${label}: stderr must not leak host path:\n${stderr}`);
+  assert.doesNotMatch(stderr, /leak-user@example\.invalid/i, `${label}: stderr must not leak synthetic email:\n${stderr}`);
+  for (const line of stderr.split('\n')) {
+    assert.equal(hasDisallowedCodePointMeta(line), false, `${label}: stderr must not emit REQ-HRN-108 disallowed code points:\n${JSON.stringify(line)}`);
+  }
+}
+
+function makeMetaRfc(rfc: string, title: string, acceptedDate: string, acceptedBy: string): string {
+  return [
+    '---',
+    `rfc: "${rfc}"`,
+    'status: Accepted',
+    `accepted_date: "${acceptedDate}"`,
+    `accepted_by: ${acceptedBy}`,
+    'created: "2026-12-27"',
+    'version: "1.0"',
+    'target: v0.0',
+    `description: "${title} specification for synthetic metadata tests."`,
+    'authors:',
+    '  - "fixture author"',
+    'requires:',
+    '  - "0000"',
+    'supersedes: []',
+    'superseded_by: []',
+    '---',
+    '',
+    `# RFC-${rfc}: ${title}`,
+    '',
+    'Versions:',
+    '',
+    '- v1.0 (2026-12-28) initial fixture.',
+    '',
+    '## Summary',
+    '',
+    'Synthetic summary.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    '| REQ-NEW-001 | Synthetic check shall sanitize output (`D1062-002`). [example] | v0.0 |',
+    '',
+  ].join('\n');
+}
+
+test('REQ-GOV-090 REQ-GOV-091 environment: ci:pr-metadata --range sanitizes stderr for hostile decision.by, accepted_by, accepted_date, and malformed --bot-authors host path', async (t) => {
+  const { dir, baseSha, git } = await createMetaGovRepo(t);
+  const hostileEmail = 'leak-user@example.invalid';
+  const hostilePath = '/Users/fixture-user/private';
+  const hostileControls = '\u202E\u200B\u001B';
+
+  // 1. Hostile decision.by via governance-diff -> ci:pr-metadata --range stderr.
+  git(['checkout', '-q', '-B', 'feature/hostile-dec-by', baseSha]);
+  const hostileByRow = `| D1062-092 | Accept RFC-0045 for implementation. | 2026-12-28 | hostile-by-token ${hostileEmail} ${hostilePath} ${hostileControls} | governance test | Verifies ci:pr-metadata stderr redacts hostile decision By fields cleanly. | |`;
+  fs.writeFileSync(path.join(dir, 'docs/decisions.md'), metaDecisions([...META_BASE_DECISIONS, hostileByRow]), 'utf8');
+  fs.writeFileSync(path.join(dir, 'rfcs/0045-hostile-by.md'), makeMetaRfc('0045', 'Hostile By spec', '2026-12-28', 'D1062-092'), 'utf8');
+  git(['add', '-A']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: hostile decision by', SESSION_A)]);
+  const hostileByHead = git(['rev-parse', 'HEAD']);
+  const hostileByBody = writeTmp(
+    t,
+    'hostile-by-body.md',
+    `${FULL_VALID_BODY}\n## Decision rollout\n\n- D1062-092 -> rfcs/0045-hostile-by.md, owner: ci maintainer, v0.0, #424\n`,
+  );
+  const hostileByRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${hostileByHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: hostile decision by',
+    '--body-file',
+    hostileByBody,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(hostileByRes.status, 1, combined(hostileByRes));
+  assert.equal(hostileByRes.stdout, '', combined(hostileByRes));
+  assert.match(hostileByRes.stderr, /REQ-GOV-091/, combined(hostileByRes));
+  assert.match(hostileByRes.stderr, /\bRFC-0045\b/, combined(hostileByRes));
+  assert.match(hostileByRes.stderr, /Action:/, combined(hostileByRes));
+  assertCleanMetaStderr(hostileByRes.stderr, 'hostile decision.by', ['hostile-by-token', hostileEmail, hostilePath, dir]);
+
+  // 2. Hostile headMeta.acceptedBy via ci:pr-metadata --range stderr.
+  git(['checkout', '-q', '-B', 'feature/hostile-accby', baseSha]);
+  const hostileAccByVal = `"hostile-accby-token ${hostileEmail} ${hostilePath} ${hostileControls}"`;
+  fs.writeFileSync(path.join(dir, 'rfcs/0045-hostile-accby.md'), makeMetaRfc('0045', 'Hostile accepted_by spec', '2026-12-28', hostileAccByVal), 'utf8');
+  git(['add', '-A']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: hostile accepted_by', SESSION_A)]);
+  const hostileAccByHead = git(['rev-parse', 'HEAD']);
+  const validBodyFile = writeTmp(t, 'hostile-valid-body.md', FULL_VALID_BODY);
+  const hostileAccByRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${hostileAccByHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: hostile accepted_by',
+    '--body-file',
+    validBodyFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(hostileAccByRes.status, 1, combined(hostileAccByRes));
+  assert.equal(hostileAccByRes.stdout, '', combined(hostileAccByRes));
+  assert.match(hostileAccByRes.stderr, /REQ-GOV-091/, combined(hostileAccByRes));
+  assert.match(hostileAccByRes.stderr, /\bRFC-0045\b/, combined(hostileAccByRes));
+  assert.match(hostileAccByRes.stderr, /\baccepted_by\b/, combined(hostileAccByRes));
+  assert.match(hostileAccByRes.stderr, /Action:/, combined(hostileAccByRes));
+  assertCleanMetaStderr(hostileAccByRes.stderr, 'hostile headMeta.acceptedBy', ['hostile-accby-token', hostileEmail, hostilePath, dir]);
+
+  // 3. Hostile headMeta.acceptedDate via ci:pr-metadata --range stderr.
+  git(['checkout', '-q', '-B', 'feature/hostile-date', baseSha]);
+  const rfc0001Path = path.join(dir, 'rfcs/0001-sample.md');
+  const hostileDateVal = `2026-12-29 hostile-date-token ${hostileEmail} ${hostilePath} ${hostileControls}`;
+  fs.writeFileSync(rfc0001Path, fs.readFileSync(rfc0001Path, 'utf8').replace('accepted_date: "2026-12-28"', `accepted_date: "${hostileDateVal}"`), 'utf8');
+  git(['add', 'rfcs/0001-sample.md']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: hostile accepted_date', SESSION_A)]);
+  const hostileDateHead = git(['rev-parse', 'HEAD']);
+  const hostileDateRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${hostileDateHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: hostile accepted_date',
+    '--body-file',
+    validBodyFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(hostileDateRes.status, 1, combined(hostileDateRes));
+  assert.equal(hostileDateRes.stdout, '', combined(hostileDateRes));
+  assert.match(hostileDateRes.stderr, /REQ-GOV-091/, combined(hostileDateRes));
+  assert.match(hostileDateRes.stderr, /\bRFC-0001\b/, combined(hostileDateRes));
+  assert.match(hostileDateRes.stderr, /\baccepted_date\b/, combined(hostileDateRes));
+  assert.match(hostileDateRes.stderr, /Action:/, combined(hostileDateRes));
+  assertCleanMetaStderr(hostileDateRes.stderr, 'hostile headMeta.acceptedDate', ['hostile-date-token', hostileEmail, hostilePath, dir]);
+
+  // 4. Malformed --bot-authors file at an absolute host path must redact host path and hostile bytes on exit-3 stderr.
+  git(['checkout', '-q', '-B', 'feature/clean-bot-check', baseSha]);
+  fs.writeFileSync(path.join(dir, 'README.md'), '# Fixture\n\nFollow P1 and P25 clearly.\n', 'utf8');
+  git(['add', 'README.md']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: readme update', SESSION_A)]);
+  const cleanHead = git(['rev-parse', 'HEAD']);
+
+  const badBotDir = tempDir(t, 'viewsesh-pr-meta-bot-host-');
+  const badBotJson = path.join(badBotDir, 'malformed-bot-authors.json');
+  fs.writeFileSync(badBotJson, `${hostileControls} ${hostileEmail} ${hostilePath} {not-json`, 'utf8');
+  const badBotSchema = path.join(badBotDir, 'invalid-bot-schema.json');
+  fs.writeFileSync(badBotSchema, '{"version": 1}\n', 'utf8');
+
+  for (const [label, botPath] of [
+    ['malformed JSON --bot-authors', badBotJson],
+    ['invalid schema --bot-authors', badBotSchema],
+  ] as const) {
+    const botRes = runMeta([
+      '--root',
+      dir,
+      '--range',
+      `${baseSha}..${cleanHead}`,
+      '--base',
+      'main',
+      '--title',
+      'docs: check bot authors',
+      '--body-file',
+      validBodyFile,
+      '--author',
+      'nobul-jose',
+      '--bot-authors',
+      botPath,
+    ]);
+    assert.equal(botRes.status, 3, `${label}: expected exit 3:\n${combined(botRes)}`);
+    assert.equal(botRes.stdout, '', `${label}: stdout must be empty on exit 3`);
+    assert.match(botRes.stderr, /malformed bot allow-list/i, `${label}:\n${botRes.stderr}`);
+    assertCleanMetaStderr(botRes.stderr, label, [badBotDir, botPath, hostileEmail, hostilePath, dir]);
+  }
+});
+
+test('REQ-DLV-065 environment: ci:pr-metadata --range names added and modified decision IDs in stderr and directs review and pr:preflight rerun', async (t) => {
+  const { dir, baseSha, sync, git } = await createMetaGovRepo(t);
+  const reviewRerunRe = /re-?run(?:ning)?\b[^.\n]*\breview\b|\breview\s+re-?run\b/i;
+
+  // 1. Newly added decision rows.
+  const row96 =
+    '| D1062-096 | Require Decision rollout diagnostics to name added decision IDs. | 2026-12-28 | commander | governance review | Ensures ci:pr-metadata stderr identifies every decision needing rollout accounting. | |';
+  const row97 =
+    '| D1062-097 | Require review rerun alongside pr:preflight in Decision rollout actions. | 2026-12-28 | commander | governance review | Ensures authors re-verify review verdicts after updating Decision rollout entries. | |';
+  git(['checkout', '-q', '-B', 'feature/dlv065-added', baseSha]);
+  fs.writeFileSync(path.join(dir, 'docs/decisions.md'), metaDecisions([...META_BASE_DECISIONS, row96, row97]), 'utf8');
+  sync();
+  git(['add', '-A']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: add D1062-096 and D1062-097', SESSION_A)]);
+  const addedHead = git(['rev-parse', 'HEAD']);
+
+  // Positive control: valid ## Decision rollout exits 0.
+  const okBody = writeTmp(
+    t,
+    'dlv065-cli-ok.md',
+    `${FULL_VALID_BODY}\n## Decision rollout\n\n- D1062-096, D1062-097 -> tools/ci/src/governance-diff.ts, owner: ci maintainer, v0.0, #424\n`,
+  );
+  const okRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${addedHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: add decisions',
+    '--body-file',
+    okBody,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(okRes.status, 0, `positive control must pass:\n${combined(okRes)}`);
+
+  // Negative control: missing ## Decision rollout (with hostile near-match text) names both IDs and directs review + pr:preflight rerun.
+  const missingBody = writeTmp(t, 'dlv065-cli-missing.md', `${FULL_VALID_BODY}\n### Decision Rollout: leak-rollout-sentinel\n\nNone\n`);
+  const addedRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${addedHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: add decisions',
+    '--body-file',
+    missingBody,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(addedRes.status, 1, combined(addedRes));
+  assert.equal(addedRes.stdout, '', combined(addedRes));
+  assert.match(addedRes.stderr, /REQ-DLV-065/, addedRes.stderr);
+  assert.ok(addedRes.stderr.includes('D1062-096'), `stderr must name D1062-096:\n${addedRes.stderr}`);
+  assert.ok(addedRes.stderr.includes('D1062-097'), `stderr must name D1062-097:\n${addedRes.stderr}`);
+  assert.match(addedRes.stderr, /## Decision rollout/, addedRes.stderr);
+  assert.match(addedRes.stderr, reviewRerunRe, `stderr must direct re-running review:\n${addedRes.stderr}`);
+  assert.match(addedRes.stderr, /npm run pr:preflight/, addedRes.stderr);
+  assert.equal(addedRes.stderr.includes('leak-rollout-sentinel'), false, 'P11: must not echo raw near-match heading text');
+
+  // 2. Modified existing decision row (superseded_by backfill) plus newly added row.
+  git(['checkout', '-q', '-B', 'feature/dlv065-modified', addedHead]);
+  const row96Superseded =
+    '| D1062-096 | Require Decision rollout diagnostics to name added decision IDs. | 2026-12-28 | commander | governance review | Ensures ci:pr-metadata stderr identifies every decision needing rollout accounting. | D1062-098 |';
+  const row98 =
+    '| D1062-098 | Replace prior rollout guidance to cover both added and modified decision rows. | 2026-12-28 | commander | governance review | Ensures modified decision rows appear alongside new rows in ci:pr-metadata diagnostics. | |';
+  fs.writeFileSync(path.join(dir, 'docs/decisions.md'), metaDecisions([...META_BASE_DECISIONS, row96Superseded, row97, row98]), 'utf8');
+  sync();
+  git(['add', '-A']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: supersede D1062-096 with D1062-098', SESSION_A)]);
+  const modifiedHead = git(['rev-parse', 'HEAD']);
+
+  const modRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${addedHead}..${modifiedHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: update decisions',
+    '--body-file',
+    missingBody,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(modRes.status, 1, combined(modRes));
+  assert.match(modRes.stderr, /REQ-DLV-065/, modRes.stderr);
+  assert.ok(modRes.stderr.includes('D1062-096'), `stderr must name modified D1062-096:\n${modRes.stderr}`);
+  assert.ok(modRes.stderr.includes('D1062-098'), `stderr must name added D1062-098:\n${modRes.stderr}`);
+  assert.match(modRes.stderr, /## Decision rollout/, modRes.stderr);
+  assert.match(modRes.stderr, reviewRerunRe, `stderr must direct re-running review:\n${modRes.stderr}`);
+  assert.match(modRes.stderr, /npm run pr:preflight/, modRes.stderr);
+});

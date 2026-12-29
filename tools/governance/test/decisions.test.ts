@@ -697,3 +697,122 @@ test('REQ-GOV-050 REQ-GOV-051: parseDecisions enforces exact 7-column header and
   const hostileColDiag = hostileRes.diagnostics.find((d) => d.code === 'column-count' && d.rowId === 'D2ffd-002');
   assert.ok(hostileColDiag !== undefined, 'expected column-count diagnostic alongside disallowed-code-point for 8-column row D2ffd-002');
 });
+
+function findDisallowedCodePointInline(text: string): string | undefined {
+  for (let i = 0; i < text.length; ) {
+    const cp = text.codePointAt(i);
+    if (cp === undefined) break;
+    const disallowed =
+      (cp >= 0x0000 && cp <= 0x001f) ||
+      (cp >= 0x007f && cp <= 0x009f) ||
+      cp === 0x061c ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      (cp >= 0x2028 && cp <= 0x202e) ||
+      (cp >= 0x2060 && cp <= 0x2069) ||
+      cp === 0xfeff;
+    if (disallowed) return `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
+    i += cp > 0xffff ? 2 : 1;
+  }
+  return undefined;
+}
+
+test('REQ-GOV-051: missing decision table, clean malformed IDs, and hostile column-0 IDs across both validation loops report line-<n> without echoing raw input or REQ-HRN-108 code points', () => {
+  // 1. Missing decision table reports item, reason, owner, and concrete remediation action
+  const missingTableRes = parseDecisions('# viewsesh decision log\n\nNo decision table exists in this document.\n', 'docs/decisions.md');
+  assert.equal(missingTableRes.ok, false, 'document without a 7-column decision table must fail');
+  const missingDiag = missingTableRes.diagnostics.find((d) => d.code === 'missing-decision-table');
+  assert.ok(missingDiag !== undefined, `expected missing-decision-table diagnostic, got ${JSON.stringify(missingTableRes.diagnostics)}`);
+  assert.equal(missingDiag.file, 'docs/decisions.md');
+  assert.equal(missingDiag.line, 1);
+  assert.equal(missingDiag.rowId, '(none)');
+  assert.match(missingDiag.message, /decision table/i);
+  assert.match(missingDiag.message, /docs\/decisions\.md/);
+  assert.ok(missingDiag.owner.length > 0);
+  assert.match(missingDiag.fix, /restore/i);
+  assert.match(missingDiag.fix, /check:refs|governance:sync/i);
+
+  // 2. Clean malformed ID emits invalid-id with rowId === 'line-<n>' and never echoes raw column-0 text
+  const cleanMalformedDoc = buildDecisionsMd([
+    CUTOFF_ROW,
+    [
+      'MALFORMED-ID-42',
+      'Clean decision text.',
+      '2026-12-27',
+      'commander',
+      'session 1062',
+      'Clear rationale with more than twenty non-whitespace characters.',
+      '',
+    ],
+  ]);
+  const cleanMalformedRes = parseDecisions(cleanMalformedDoc, 'docs/decisions.md');
+  assert.equal(cleanMalformedRes.ok, false, 'malformed decision ID must fail');
+  const invalidIdDiag = cleanMalformedRes.diagnostics.find((d) => d.code === 'invalid-id');
+  assert.ok(invalidIdDiag !== undefined, `expected invalid-id diagnostic, got ${JSON.stringify(cleanMalformedRes.diagnostics)}`);
+  assert.equal(invalidIdDiag.file, 'docs/decisions.md');
+  assert.equal(invalidIdDiag.line, 6);
+  assert.equal(invalidIdDiag.rowId, 'line-6', `invalid-id rowId must be line-6 instead of raw column-0 text; got ${JSON.stringify(invalidIdDiag.rowId)}`);
+  assert.match(invalidIdDiag.message, /line 6/i);
+  assert.match(invalidIdDiag.message, /D<sid4>-<nnn>/);
+  assert.ok(invalidIdDiag.owner.length > 0);
+  assert.match(invalidIdDiag.fix, /D<sid4>-<nnn>/);
+  assert.match(invalidIdDiag.fix, /check:refs|governance:sync/i);
+  for (const field of [invalidIdDiag.rowId, invalidIdDiag.message, invalidIdDiag.fix, invalidIdDiag.owner]) {
+    assert.equal(field.includes('MALFORMED-ID-42'), false, `clean malformed ID must not be echoed in diagnostic field: ${JSON.stringify(field)}`);
+  }
+
+  // 3. Hostile column-0 row.id containing REQ-HRN-108 disallowed code points, synthetic email, and host path
+  // exercises BOTH validation loops (first loop for schema/rationale defects and second loop for superseded_by defects)
+  const hostileCol0Line6 = 'BAD-\u202e\u200b\x1b-alice@example.invalid-/Users/fixture-user/secret';
+  const hostileCol0Line7 = 'HOSTILE-\u200b-bob@example.invalid';
+  const hostileDoc = buildDecisionsMd([
+    CUTOFF_ROW,
+    [hostileCol0Line6, '', '2026-02-30', 'commander', 'session 1062', '', 'D9999-999'],
+    [
+      hostileCol0Line7,
+      'Valid decision text.',
+      '2026-12-28',
+      'commander',
+      'session 1062',
+      'Valid rationale with more than twenty non-whitespace characters.',
+      'D8efc-001 (partial)',
+    ],
+  ]);
+  const hostileIdRes = parseDecisions(hostileDoc, 'docs/decisions.md');
+  assert.equal(hostileIdRes.ok, false, 'hostile column-0 IDs must fail');
+
+  const line6Diags = hostileIdRes.diagnostics.filter((d) => d.line === 6);
+  const line7Diags = hostileIdRes.diagnostics.filter((d) => d.line === 7);
+  for (const requiredCode of ['disallowed-code-point', 'invalid-id', 'missing-decision', 'invalid-date', 'invalid-rationale', 'dangling-superseded-by']) {
+    assert.ok(
+      line6Diags.some((d) => d.code === requiredCode),
+      `expected line-6 diagnostic code ${requiredCode}, got ${JSON.stringify(line6Diags)}`,
+    );
+  }
+  assert.ok(
+    line7Diags.some((d) => d.code === 'invalid-superseded-by'),
+    `expected line-7 second-loop diagnostic code invalid-superseded-by, got ${JSON.stringify(line7Diags)}`,
+  );
+
+  for (const d of line6Diags) {
+    assert.equal(d.file, 'docs/decisions.md');
+    assert.equal(d.rowId, 'line-6', `line-6 diagnostic ${d.code} must use rowId "line-6", got ${JSON.stringify(d.rowId)}`);
+    assert.ok(d.owner.length > 0 && d.message.length > 0 && d.fix.length > 0);
+    for (const field of [d.rowId, d.message, d.fix, d.owner]) {
+      assert.equal(findDisallowedCodePointInline(field), undefined, `line-6 ${d.code} leaked disallowed code point in ${JSON.stringify(field)}`);
+      assert.equal(field.includes('alice@example.invalid'), false, `line-6 ${d.code} echoed synthetic email`);
+      assert.equal(field.includes('/Users/fixture-user/secret'), false, `line-6 ${d.code} echoed host path`);
+      assert.equal(field.includes('BAD-'), false, `line-6 ${d.code} echoed raw column-0 prefix`);
+    }
+  }
+
+  for (const d of line7Diags) {
+    assert.equal(d.file, 'docs/decisions.md');
+    assert.equal(d.rowId, 'line-7', `line-7 diagnostic ${d.code} must use rowId "line-7", got ${JSON.stringify(d.rowId)}`);
+    assert.ok(d.owner.length > 0 && d.message.length > 0 && d.fix.length > 0);
+    for (const field of [d.rowId, d.message, d.fix, d.owner]) {
+      assert.equal(findDisallowedCodePointInline(field), undefined, `line-7 ${d.code} leaked disallowed code point in ${JSON.stringify(field)}`);
+      assert.equal(field.includes('bob@example.invalid'), false, `line-7 ${d.code} echoed synthetic email`);
+      assert.equal(field.includes('HOSTILE-'), false, `line-7 ${d.code} echoed raw column-0 prefix`);
+    }
+  }
+});

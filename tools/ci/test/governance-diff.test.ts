@@ -1555,3 +1555,338 @@ test('REQ-GOV-091 rejects promoting an RFC mentioned only inside a parenthetical
     assert.doesNotMatch(badRes.stderr, /\/Users\/|\/home\/|[A-Za-z]:\\Users\\/i, `${label}: P11 diagnostic must not leak host home path`);
   }
 });
+
+// REQ-GOV-090, REQ-GOV-091, REQ-DLV-065, REQ-HRN-071, P11: sanitized findings/auditNotices/botAuthorsPath and changed decision IDs + review rerun.
+
+function hasDisallowedCodePointInline(line: string): boolean {
+  for (let i = 0; i < line.length; ) {
+    const cp = line.codePointAt(i);
+    if (cp === undefined) break;
+    if (
+      (cp >= 0x0000 && cp <= 0x001f) ||
+      (cp >= 0x007f && cp <= 0x009f) ||
+      cp === 0x061c ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      (cp >= 0x2028 && cp <= 0x202e) ||
+      (cp >= 0x2060 && cp <= 0x2069) ||
+      cp === 0xfeff
+    ) {
+      return true;
+    }
+    i += cp > 0xffff ? 2 : 1;
+  }
+  return false;
+}
+
+function assertSanitizedValue(value: string, label: string, forbidden: readonly string[]): void {
+  for (const token of forbidden) {
+    assert.equal(value.includes(token), false, `${label}: must not echo raw token "${token}" in ${JSON.stringify(value)}`);
+  }
+  assert.doesNotMatch(value, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${label}: must not leak host path in ${JSON.stringify(value)}`);
+  assert.doesNotMatch(value, /leak-user@example\.invalid/i, `${label}: must not leak synthetic email in ${JSON.stringify(value)}`);
+  for (const line of value.split('\n')) {
+    assert.equal(hasDisallowedCodePointInline(line), false, `${label}: must not emit REQ-HRN-108 disallowed code points in ${JSON.stringify(line)}`);
+  }
+}
+
+function assertSanitizedGovResult(res: ReturnType<typeof runGovernanceDiff>, label: string, forbidden: readonly string[]): void {
+  for (const [idx, finding] of res.findings.entries()) {
+    assertSanitizedValue(finding.req, `${label} findings[${idx}].req`, forbidden);
+    assertSanitizedValue(finding.file, `${label} findings[${idx}].file`, forbidden);
+    if (finding.entity !== undefined) assertSanitizedValue(finding.entity, `${label} findings[${idx}].entity`, forbidden);
+    assertSanitizedValue(finding.defect, `${label} findings[${idx}].defect`, forbidden);
+    assertSanitizedValue(finding.owner, `${label} findings[${idx}].owner`, forbidden);
+    assertSanitizedValue(finding.action, `${label} findings[${idx}].action`, forbidden);
+  }
+  for (const [idx, notice] of res.auditNotices.entries()) {
+    assertSanitizedValue(notice.req, `${label} auditNotices[${idx}].req`, forbidden);
+    assertSanitizedValue(notice.file, `${label} auditNotices[${idx}].file`, forbidden);
+    assertSanitizedValue(notice.decisionId, `${label} auditNotices[${idx}].decisionId`, forbidden);
+    assertSanitizedValue(notice.message, `${label} auditNotices[${idx}].message`, forbidden);
+  }
+  assertSanitizedValue(res.stderr, `${label} stderr`, forbidden);
+  assertSanitizedValue(res.stdout, `${label} stdout`, forbidden);
+}
+
+test('REQ-GOV-090 REQ-GOV-091 sanitizes findings, auditNotices, and malformed botAuthorsPath host paths without echoing raw untrusted values', (t) => {
+  const { dir, baseSha } = createGovRepo(t);
+  const hostileEmail = 'leak-user@example.invalid';
+  const hostilePath = '/Users/fixture-user/private';
+  const hostileControls = '\u202E\u200B\u001B';
+
+  // 1. Hostile decision.by must not leak raw field values, emails, host paths, or REQ-HRN-108 code points into findings[] or stderr.
+  const hostileByVal = `hostile-by-sentinel ${hostileEmail} ${hostilePath} ${hostileControls}`;
+  const hostileByHead = commitBranch(
+    dir,
+    'p11-hostile-decision-by',
+    baseSha,
+    () => {
+      const row = `| D1062-095 | Accept RFC-0045 for implementation. | 2026-12-28 | ${hostileByVal} | governance test | Verifies hostile By values stay redacted across structured findings and stderr. | |`;
+      writeFiles(dir, {
+        'docs/decisions.md': makeDecisionsMd([...BASE_DECISION_ROWS, row]),
+        'rfcs/0045-hostile-by.md': makeRfc({
+          rfc: '0045',
+          title: 'Hostile decision By spec',
+          status: 'Accepted',
+          acceptedDate: '2026-12-28',
+          acceptedBy: 'D1062-095',
+          requires: ['0000'],
+          reqRows: ['| REQ-NEW-001 | Synthetic spec shall sanitize diagnostics (`D1062-005`). [example] | v0.0 |'],
+        }),
+      });
+    },
+    'test: hostile decision.by payload',
+  );
+  const hostileByRes = runDiff({
+    root: dir,
+    range: `${baseSha}..${hostileByHead}`,
+    prBody: makePrBody({ decisionRollout: '- D1062-095 -> rfcs/0045-hostile-by.md, owner: ci maintainer, v0.0, #424' }),
+  });
+  assert.equal(hostileByRes.ok, false);
+  assert.equal(hostileByRes.exitCode, 1);
+  const byFinding = hostileByRes.findings.find((f) => f.req === 'REQ-GOV-091' && f.entity === 'RFC-0045');
+  assert.ok(byFinding !== undefined, `expected REQ-GOV-091 finding for RFC-0045, got ${JSON.stringify(hostileByRes.findings)}`);
+  assert.match(byFinding.defect, /\bD1062-095\b/);
+  assert.match(byFinding.action, /pr:preflight/);
+  assertSanitizedGovResult(hostileByRes, 'hostile decision.by', ['hostile-by-sentinel', hostileEmail, hostilePath, dir]);
+
+  // 2. Hostile headMeta.acceptedBy must not leak into findings[] or stderr.
+  const hostileAccByVal = `hostile-accby-sentinel ${hostileEmail} ${hostilePath} ${hostileControls}`;
+  const hostileAccByHead = commitBranch(
+    dir,
+    'p11-hostile-accepted-by',
+    baseSha,
+    () => {
+      writeFiles(dir, {
+        'rfcs/0045-hostile-accby.md': makeRfc({
+          rfc: '0045',
+          title: 'Hostile accepted_by spec',
+          status: 'Accepted',
+          acceptedDate: '2026-12-28',
+          acceptedBy: `"${hostileAccByVal}"`,
+          requires: ['0000'],
+          reqRows: ['| REQ-NEW-001 | Synthetic spec shall sanitize accepted_by (`D1062-005`). [example] | v0.0 |'],
+        }),
+      });
+    },
+    'test: hostile headMeta.acceptedBy payload',
+  );
+  const hostileAccByRes = runDiff({ root: dir, range: `${baseSha}..${hostileAccByHead}`, prBody: makePrBody() });
+  assert.equal(hostileAccByRes.ok, false);
+  assert.equal(hostileAccByRes.exitCode, 1);
+  const accByFinding = hostileAccByRes.findings.find((f) => f.req === 'REQ-GOV-091' && f.entity === 'RFC-0045');
+  assert.ok(accByFinding !== undefined, `expected REQ-GOV-091 finding for RFC-0045, got ${JSON.stringify(hostileAccByRes.findings)}`);
+  assert.match(accByFinding.defect, /\baccepted_by\b/);
+  assert.match(accByFinding.action, /pr:preflight/);
+  assertSanitizedGovResult(hostileAccByRes, 'hostile headMeta.acceptedBy', ['hostile-accby-sentinel', hostileEmail, hostilePath, dir]);
+
+  // 3. Hostile headMeta.acceptedDate must not leak into findings[] or stderr.
+  const hostileDateVal = `2026-12-29 hostile-date-sentinel ${hostileEmail} ${hostilePath} ${hostileControls}`;
+  const hostileDateHead = commitBranch(
+    dir,
+    'p11-hostile-accepted-date',
+    baseSha,
+    () => {
+      writeFiles(dir, {
+        'rfcs/0045-hostile-date.md': makeRfc({
+          rfc: '0045',
+          title: 'Hostile accepted_date spec',
+          status: 'Accepted',
+          acceptedDate: hostileDateVal,
+          acceptedBy: 'D1062-005',
+          requires: ['0000'],
+          reqRows: ['| REQ-NEW-001 | Synthetic spec shall sanitize accepted_date (`D1062-005`). [example] | v0.0 |'],
+        }),
+      });
+    },
+    'test: hostile headMeta.acceptedDate payload',
+  );
+  const hostileDateRes = runDiff({ root: dir, range: `${baseSha}..${hostileDateHead}`, prBody: makePrBody() });
+  assert.equal(hostileDateRes.ok, false);
+  assert.equal(hostileDateRes.exitCode, 1);
+  const dateFinding = hostileDateRes.findings.find((f) => f.req === 'REQ-GOV-091' && f.entity === 'RFC-0045');
+  assert.ok(dateFinding !== undefined, `expected REQ-GOV-091 finding for RFC-0045, got ${JSON.stringify(hostileDateRes.findings)}`);
+  assert.match(dateFinding.defect, /\baccepted_date\b/);
+  assert.match(dateFinding.action, /pr:preflight/);
+  assertSanitizedGovResult(hostileDateRes, 'hostile headMeta.acceptedDate', ['hostile-date-sentinel', hostileEmail, hostilePath, dir]);
+
+  // 4. Same-PR hostile decision identifier matching accepted_by must not leak unsanitized data into auditNotices[] or findings[].
+  const hostileNoticeId = `hostile-notice-sentinel ${hostileEmail} ${hostilePath} ${hostileControls}`;
+  const hostileNoticeHead = commitBranch(
+    dir,
+    'p11-hostile-audit-notice',
+    baseSha,
+    () => {
+      const row = `| ${hostileNoticeId} | Accept RFC-0045 for implementation. | 2026-12-28 | commander | governance test | Verifies same-PR auditNotices stay sanitized against hostile decision IDs. | |`;
+      writeFiles(dir, {
+        'docs/decisions.md': makeDecisionsMd([...BASE_DECISION_ROWS, row]),
+        'rfcs/0045-hostile-notice.md': makeRfc({
+          rfc: '0045',
+          title: 'Hostile audit notice spec',
+          status: 'Accepted',
+          acceptedDate: '2026-12-28',
+          acceptedBy: `"${hostileNoticeId}"`,
+          requires: ['0000'],
+          reqRows: ['| REQ-NEW-001 | Synthetic spec shall sanitize audit notices (`D1062-005`). [example] | v0.0 |'],
+        }),
+      });
+    },
+    'test: hostile auditNotices payload',
+  );
+  const hostileNoticeRes = runDiff({
+    root: dir,
+    range: `${baseSha}..${hostileNoticeHead}`,
+    prBody: makePrBody({ decisionRollout: 'None \u2014 synthetic negative control for auditNotices sanitization.' }),
+  });
+  assert.equal(hostileNoticeRes.ok, false);
+  assert.equal(hostileNoticeRes.exitCode, 1);
+  assertSanitizedGovResult(hostileNoticeRes, 'hostile auditNotices', ['hostile-notice-sentinel', hostileEmail, hostilePath, dir]);
+
+  // 5. Malformed external botAuthorsPath at an absolute host path must redact the host path and hostile payload in exit-3 stderr.
+  const readmeHead = commitBranch(
+    dir,
+    'p11-malformed-bot-authors',
+    baseSha,
+    () => {
+      writeFiles(dir, { 'README.md': '# Fixture repository\n\nFollow P1 and P25 clearly.\n' });
+    },
+    'docs: update readme for bot-authors path check',
+  );
+  const badBotDir = tempDir(t, 'viewsesh-gov-bot-host-');
+  const badBotJson = path.join(badBotDir, 'malformed-bot-authors.json');
+  fs.writeFileSync(badBotJson, `${hostileControls} ${hostileEmail} ${hostilePath} {not-json`, 'utf8');
+  const badBotSchema = path.join(badBotDir, 'invalid-bot-schema.json');
+  fs.writeFileSync(badBotSchema, '{"version": 1}\n', 'utf8');
+
+  for (const [label, botFile] of [
+    ['malformed JSON botAuthorsPath', badBotJson],
+    ['invalid schema botAuthorsPath', badBotSchema],
+  ] as const) {
+    const botRes = runDiff({
+      root: dir,
+      range: `${baseSha}..${readmeHead}`,
+      prBody: makePrBody(),
+      prAuthorLogin: 'nobul-jose',
+      botAuthorsPath: botFile,
+    });
+    assert.equal(botRes.ok, false, `${label}: expected ok=false`);
+    assert.equal(botRes.exitCode, 3, `${label}: expected exit 3, got ${botRes.exitCode}`);
+    assert.match(botRes.stderr, /malformed bot allow-list/i, `${label}: expected malformed bot allow-list diagnostic`);
+    assertSanitizedGovResult(botRes, label, [badBotDir, botFile, hostileEmail, hostilePath, dir]);
+  }
+});
+
+test('REQ-DLV-065 names changed decision IDs in entity and defect, handles non-row prose edits safely, and directs review and pr:preflight rerun', (t) => {
+  const { dir, baseSha } = createGovRepo(t);
+  const reviewRerunRe = /re-?run(?:ning)?\b[^.\n]*\breview\b|\breview\s+re-?run\b/i;
+
+  // 1. Single newly added decision row without valid ## Decision rollout.
+  const singleRow =
+    '| D1062-098 | Require changed decision identifiers in rollout diagnostics. | 2026-12-28 | commander | governance review | Ensures missing Decision rollout errors name the exact decision requiring rollout accounting. | |';
+  const singleHead = commitBranch(
+    dir,
+    'dlv065-single-decision',
+    baseSha,
+    () => {
+      writeFiles(dir, { 'docs/decisions.md': makeDecisionsMd([...BASE_DECISION_ROWS, singleRow]) });
+      syncGeneratedIndexes(dir);
+    },
+    'docs: add D1062-098',
+  );
+  for (const [label, prBody] of [
+    ['missing Decision rollout', makePrBody()],
+    ['bare None Decision rollout', makePrBody({ decisionRollout: 'None' })],
+  ] as const) {
+    const res = runDiff({ root: dir, range: `${baseSha}..${singleHead}`, prBody });
+    assert.equal(res.ok, false, `${label}: expected failure`);
+    assert.equal(res.exitCode, 1, `${label}: expected exit 1`);
+    const finding = res.findings.find((f) => f.req === 'REQ-DLV-065');
+    assert.ok(finding !== undefined, `${label}: expected REQ-DLV-065 finding, got ${JSON.stringify(res.findings)}`);
+    assert.equal(finding.file, 'docs/decisions.md');
+    assert.ok(
+      typeof finding.entity === 'string' && finding.entity.includes('D1062-098'),
+      `${label}: entity must name D1062-098, got ${JSON.stringify(finding)}`,
+    );
+    assert.ok(finding.defect.includes('D1062-098'), `${label}: defect must name D1062-098, got ${JSON.stringify(finding)}`);
+    assert.match(finding.defect, /## Decision rollout/, `${label}: defect must name ## Decision rollout`);
+    assert.match(finding.action, /## Decision rollout/, `${label}: action must direct completing ## Decision rollout`);
+    assert.match(finding.action, reviewRerunRe, `${label}: action must direct re-running review, got ${JSON.stringify(finding.action)}`);
+    assert.match(finding.action, /npm run pr:preflight/, `${label}: action must direct re-running npm run pr:preflight`);
+    assert.ok(res.stderr.includes('D1062-098'), `${label}: stderr must name D1062-098`);
+    assert.match(res.stderr, reviewRerunRe, `${label}: stderr must direct re-running review`);
+  }
+
+  // 2. Multiple changed decision rows (one backfilled superseded_by row plus one added row).
+  const replacementRow =
+    '| D1062-099 | Replace legacy citation row cleanly for multi-row rollout diagnostics. | 2026-12-28 | commander | governance review | Verifies both modified and added decision IDs appear together in Decision rollout diagnostics. | |';
+  const multiRows = [
+    ...BASE_DECISION_ROWS.map((r) =>
+      r.startsWith('| D7141-050 |')
+        ? '| D7141-050 | Legacy two-file citation rule retained for historical backfill testing. | 2026-12-08 | commander | founding prompt | | D1062-099 |'
+        : r,
+    ),
+    replacementRow,
+  ];
+  const multiHead = commitBranch(
+    dir,
+    'dlv065-multi-decisions',
+    baseSha,
+    () => {
+      writeFiles(dir, { 'docs/decisions.md': makeDecisionsMd(multiRows) });
+      syncGeneratedIndexes(dir);
+    },
+    'docs: backfill D7141-050 and add D1062-099',
+  );
+  // Positive control confirms the multi-row edit is otherwise valid.
+  const multiOk = runDiff({
+    root: dir,
+    range: `${baseSha}..${multiHead}`,
+    prBody: makePrBody({ decisionRollout: '- D7141-050, D1062-099 -> docs/decisions.md, owner: ci maintainer, v0.0, #424' }),
+  });
+  assert.equal(multiOk.ok, true, `multi-row positive control must pass:\n${multiOk.stderr}`);
+
+  const multiRes = runDiff({ root: dir, range: `${baseSha}..${multiHead}`, prBody: makePrBody() });
+  assert.equal(multiRes.ok, false);
+  assert.equal(multiRes.exitCode, 1);
+  const multiFinding = multiRes.findings.find((f) => f.req === 'REQ-DLV-065');
+  assert.ok(multiFinding !== undefined, `expected REQ-DLV-065 finding, got ${JSON.stringify(multiRes.findings)}`);
+  assert.ok(
+    typeof multiFinding.entity === 'string' && multiFinding.entity.includes('D7141-050') && multiFinding.entity.includes('D1062-099'),
+    `multi-row entity must name both D7141-050 and D1062-099, got ${JSON.stringify(multiFinding)}`,
+  );
+  assert.ok(
+    multiFinding.defect.includes('D7141-050') && multiFinding.defect.includes('D1062-099'),
+    `multi-row defect must name both D7141-050 and D1062-099, got ${JSON.stringify(multiFinding)}`,
+  );
+  assert.match(multiFinding.action, /## Decision rollout/);
+  assert.match(multiFinding.action, reviewRerunRe);
+  assert.match(multiFinding.action, /npm run pr:preflight/);
+  assert.ok(multiRes.stderr.includes('D7141-050') && multiRes.stderr.includes('D1062-099'));
+
+  // 3. Non-row prose-only edit to docs/decisions.md (zero added/modified D<sid4>-<nnn> rows) uses a safe non-row fallback.
+  const proseHead = commitBranch(
+    dir,
+    'dlv065-prose-only',
+    baseSha,
+    () => {
+      writeFiles(dir, {
+        'docs/decisions.md': makeDecisionsMd().replace('baseline governance decision log.', 'baseline governance decision log for audits.'),
+      });
+      syncGeneratedIndexes(dir);
+    },
+    'docs: edit non-row prose in decisions.md',
+  );
+  const proseRes = runDiff({ root: dir, range: `${baseSha}..${proseHead}`, prBody: makePrBody() });
+  assert.equal(proseRes.ok, false);
+  assert.equal(proseRes.exitCode, 1);
+  const proseFinding = proseRes.findings.find((f) => f.req === 'REQ-DLV-065');
+  assert.ok(proseFinding !== undefined, `expected REQ-DLV-065 finding, got ${JSON.stringify(proseRes.findings)}`);
+  assert.equal(proseFinding.file, 'docs/decisions.md');
+  assert.ok(typeof proseFinding.entity === 'string' && proseFinding.entity.trim().length > 0, `prose-only finding must set a safe non-row fallback entity`);
+  assert.doesNotMatch(proseFinding.entity, /\bD[0-9a-f]{4}-\d{3}\b/, 'prose-only fallback entity must not claim an unchanged decision ID');
+  assert.doesNotMatch(proseFinding.defect, /\bD[0-9a-f]{4}-\d{3}\b/, 'prose-only fallback defect must not claim an unchanged decision ID');
+  assert.match(proseFinding.defect, /## Decision rollout/);
+  assert.match(proseFinding.action, /## Decision rollout/);
+  assert.match(proseFinding.action, reviewRerunRe);
+  assert.match(proseFinding.action, /npm run pr:preflight/);
+});

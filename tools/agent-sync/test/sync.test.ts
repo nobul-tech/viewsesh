@@ -2625,3 +2625,475 @@ test('REQ-GOV-070 reports sanitized actionable errors for missing, corrupt, inva
   assert.equal(cliOutput.includes(cliDir), false, 'CLI output must not leak absolute temp directory');
   assert.equal(hasDisallowedPerLine(cliOutput), false, 'CLI output must not emit disallowed code points');
 });
+
+function hasDisallowedCodePointPerLine(text: string): boolean {
+  for (const line of text.split('\n')) {
+    for (let i = 0; i < line.length; i += 1) {
+      const c = line.charCodeAt(i);
+      if (
+        c <= 0x1f ||
+        (c >= 0x7f && c <= 0x9f) ||
+        c === 0x061c ||
+        (c >= 0x200b && c <= 0x200f) ||
+        (c >= 0x2028 && c <= 0x202e) ||
+        (c >= 0x2060 && c <= 0x2069) ||
+        c === 0xfeff
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function assertRfcIndexRejected(
+  t: TestContext,
+  label: string,
+  tree: Tree,
+  expectedField: RegExp,
+  expectedReason: RegExp,
+  forbiddenEchoes: readonly string[] = [],
+): void {
+  const dir = createFixtureRepo(t, tree);
+  const res = runSync(dir, { check: false });
+  assert.equal(res.ok, false, `${label}: expected runSync to fail, got ok=true`);
+  const combined = res.errors.join('\n');
+  const matching = res.errors.filter((e) => e.includes('REQ-GOV-070') && e.includes('docs/engineering/rfc-index.json') && /governance:sync/.test(e));
+  assert.ok(
+    matching.length > 0,
+    `${label}: expected actionable REQ-GOV-070 diagnostic naming docs/engineering/rfc-index.json and npm run governance:sync; got:\n${combined}`,
+  );
+  const matchedText = matching.join('\n');
+  assert.match(matchedText, expectedField, `${label}: expected field/item match ${expectedField} in:\n${matchedText}`);
+  assert.match(matchedText, expectedReason, `${label}: expected rejection reason ${expectedReason} in:\n${matchedText}`);
+  assert.equal(combined.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp directory`);
+  assert.equal(combined.includes(os.homedir()), false, `${label}: P11 diagnostic must not leak home directory`);
+  assert.equal(hasDisallowedCodePointPerLine(combined), false, `${label}: REQ-HRN-108 diagnostic must strip disallowed code points`);
+  for (const forbidden of forbiddenEchoes) {
+    assert.equal(combined.includes(forbidden), false, `${label}: P11 diagnostic must not echo raw untrusted value "${forbidden}"; got:\n${combined}`);
+  }
+}
+
+test('REQ-HRN-048 REQ-GOV-070 rejects wide requirement ranges exceeding 200 span when covering an interior superseded requirement while allowing clean wide ranges', (t) => {
+  const wideIndex = `${JSON.stringify(
+    {
+      schemaVersion: 1,
+      rfcs: [
+        {
+          rfc: '0000',
+          file: 'rfcs/0000-rfc-process.md',
+          status: 'Accepted',
+          title: 'RFC-lite process',
+          version: '1.0',
+          requirements_by_domain: {},
+        },
+        {
+          rfc: '0001',
+          file: 'rfcs/0001-architecture.md',
+          status: 'Accepted',
+          title: 'Architecture',
+          version: '1.0',
+          requirements_by_domain: {
+            HRN: { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] },
+            ING: { active: 2, active_ranges: ['001..002'], superseded: 1, superseded_ids: ['REQ-ING-003'] },
+            SRC: { active: 6, active_ranges: ['001', '055', '254', '256', '357', '600'], superseded: 1, superseded_ids: ['REQ-SRC-255'] },
+          },
+        },
+      ],
+    },
+    null,
+    2,
+  )}\n`;
+
+  const makeSearchRule = (body: string, invRule = 'Hold search.'): string =>
+    makeAreaRule('search', {
+      paths: ['packages/core/src/search/**'],
+      body,
+      invariants: [{ id: 'INV-SEARCH', rule: invRule, check: 'REQ-HRN-001' }],
+    });
+
+  // Positive control: wide ranges (> 200 span) containing zero same-area superseded interior IDs pass even though another area has REQ-ING-003 inside the numeric span.
+  const cleanWideDir = createFixtureRepo(
+    t,
+    fullModeTree({
+      'docs/engineering/rfc-index.json': wideIndex,
+      'agents/rules/search.md': makeSearchRule('# Search\n\nFollow `REQ-SRC-001` to `REQ-SRC-254` and `REQ-SRC-357` to `REQ-SRC-600`.\n'),
+    }),
+  );
+  const cleanWideRes = runSync(cleanWideDir, { check: false });
+  assert.equal(cleanWideRes.ok, true, `clean wide range > 200 span without interior superseded IDs must pass; errors:\n${cleanWideRes.errors.join('\n')}`);
+
+  // Negative controls: ranges wider than 200 (boundary span 201 and 356-span live shape) spanning interior superseded REQ-SRC-255 must fail REQ-HRN-048.
+  const wideBadCases: readonly [string, string, string, string, string][] = [
+    ['boundary 201-span body range', '# Search\n\nFollow `REQ-SRC-055` to `REQ-SRC-256`.\n', 'Hold search.', 'REQ-SRC-055', 'REQ-SRC-256'],
+    ['356-span body range', '# Search\n\nFollow `REQ-SRC-001` to `REQ-SRC-357`.\n', 'Hold search.', 'REQ-SRC-001', 'REQ-SRC-357'],
+    ['356-span invariant shorthand en-dash range', '# Search\n\nFollow `REQ-SRC-001`.\n', 'Hold `REQ-SRC-001`\u2013`357`.', 'REQ-SRC-001', 'REQ-SRC-357'],
+  ];
+
+  for (const [label, body, invRule, startId, endId] of wideBadCases) {
+    const dir = createFixtureRepo(
+      t,
+      fullModeTree({
+        'docs/engineering/rfc-index.json': wideIndex,
+        'agents/rules/search.md': makeSearchRule(body, invRule),
+      }),
+    );
+    const res = runSync(dir, { check: false });
+    assert.equal(res.ok, false, `${label}: wide range spanning superseded REQ-SRC-255 must fail sync`);
+    const combined = res.errors.join('\n');
+    assert.ok(combined.includes('REQ-HRN-048'), `${label}: expected REQ-HRN-048 in:\n${combined}`);
+    assert.ok(combined.includes('agents/rules/search.md'), `${label}: expected source file agents/rules/search.md in:\n${combined}`);
+    assert.ok(combined.includes(startId) && combined.includes(endId), `${label}: expected range ${startId}..${endId} in:\n${combined}`);
+    assert.ok(combined.includes('REQ-SRC-255'), `${label}: expected interior superseded ID REQ-SRC-255 in:\n${combined}`);
+    assert.match(combined, /split|exclude|replace|successor/i, `${label}: expected split/replace remediation action in:\n${combined}`);
+    assert.match(combined, /npm run agents:sync/, `${label}: expected npm run agents:sync rerun action in:\n${combined}`);
+    assert.equal(combined.includes(dir), false, `${label}: diagnostic must not leak absolute temp directory`);
+    assert.equal(hasDisallowedCodePointPerLine(combined), false, `${label}: diagnostic must contain zero disallowed code points`);
+  }
+
+  // Real CLI wiring: sync mode exits non-zero and prints sanitized actionable REQ-HRN-048 diagnostic on 356-span range.
+  const cliDir = createFixtureRepo(
+    t,
+    fullModeTree({
+      'docs/engineering/rfc-index.json': wideIndex,
+      'agents/rules/search.md': makeSearchRule('# Search\n\nFollow `REQ-SRC-001` to `REQ-SRC-357`.\n'),
+    }),
+  );
+  const cliRes = runCli(['--root', cliDir]);
+  assert.notEqual(cliRes.status, 0, 'CLI sync must exit non-zero on 356-span range covering superseded REQ-SRC-255');
+  const cliOut = `${cliRes.stdout}${cliRes.stderr}`;
+  assert.ok(cliOut.includes('REQ-HRN-048'), `CLI output must cite REQ-HRN-048; got:\n${cliOut}`);
+  assert.ok(cliOut.includes('agents/rules/search.md'), `CLI output must name agents/rules/search.md; got:\n${cliOut}`);
+  assert.ok(cliOut.includes('REQ-SRC-001') && cliOut.includes('REQ-SRC-357'), `CLI output must name wide range; got:\n${cliOut}`);
+  assert.ok(cliOut.includes('REQ-SRC-255'), `CLI output must name interior superseded REQ-SRC-255; got:\n${cliOut}`);
+  assert.match(cliOut, /split|exclude|replace|successor/i, `CLI output must state split/replace remediation; got:\n${cliOut}`);
+  assert.equal(cliOut.includes(cliDir), false, 'CLI output must not leak absolute temp directory');
+  assert.equal(hasDisallowedCodePointPerLine(cliOut), false, 'CLI output must not emit disallowed code points');
+});
+
+test('REQ-GOV-070 rejects missing, non-string, and unrecognized rfc-index.json entry status outside the closed five-value enum without raw echo', (t) => {
+  const baseIndex = () => JSON.parse(makeFixtureRfcIndex(false)) as { schemaVersion: number; rfcs: Record<string, unknown>[] };
+
+  // Positive control: all five closed RFC statuses (Accepted, Implemented, Proposed, Superseded, Rejected) pass sync cleanly.
+  const allFive = baseIndex();
+  allFive.rfcs[1].status = 'Implemented';
+  allFive.rfcs.push(
+    { rfc: '0002', file: 'rfcs/0002-prop.md', status: 'Proposed', title: 'Prop', version: '1.0', requirements_by_domain: {} },
+    { rfc: '0003', file: 'rfcs/0003-sup.md', status: 'Superseded', title: 'Sup', version: '1.0', requirements_by_domain: {} },
+    { rfc: '0004', file: 'rfcs/0004-rej.md', status: 'Rejected', title: 'Rej', version: '1.0', requirements_by_domain: {} },
+  );
+  const okDir = createFixtureRepo(t, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(allFive, null, 2)}\n` }));
+  const okRes = runSync(okDir, { check: false });
+  assert.equal(okRes.ok, true, `all five valid RFC statuses must pass sync; errors:\n${okRes.errors.join('\n')}`);
+  assert.deepEqual(okRes.errors, []);
+
+  // Negative controls: missing, non-string, empty, wrong-case, or hostile unrecognized entry.status must fail closed with sanitized REQ-GOV-070 diagnostic.
+  const badStatusCases: readonly [string, Record<string, unknown>, readonly string[]][] = [
+    ['missing status key', { rfc: '0002', file: 'rfcs/0002-extra.md', requirements_by_domain: {} }, []],
+    ['null status', { rfc: '0002', file: 'rfcs/0002-extra.md', status: null, requirements_by_domain: {} }, []],
+    ['numeric status', { rfc: '0002', file: 'rfcs/0002-extra.md', status: 42, requirements_by_domain: {} }, []],
+    ['array status', { rfc: '0002', file: 'rfcs/0002-extra.md', status: ['Accepted'], requirements_by_domain: {} }, []],
+    ['empty string status', { rfc: '0002', file: 'rfcs/0002-extra.md', status: '', requirements_by_domain: {} }, []],
+    ['lowercase accepted status', { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'accepted', requirements_by_domain: {} }, []],
+    [
+      'unrecognized hostile status with bidi and ANSI escape',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Draft\u202E\x1B[31mhostile-status-secret', requirements_by_domain: {} },
+      ['hostile-status-secret'],
+    ],
+  ];
+
+  for (const [label, badEntry, forbiddenEchoes] of badStatusCases) {
+    const idx = baseIndex();
+    idx.rfcs.push(badEntry);
+    assertRfcIndexRejected(
+      t,
+      label,
+      fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }),
+      /rfcs\[\d+\].*status|\bstatus\b/i,
+      /missing|invalid|unrecognized|expected|Proposed|Accepted|Implemented|Superseded|Rejected|string|enum/i,
+      forbiddenEchoes,
+    );
+  }
+
+  // Real CLI --check wiring on synced repo after corrupting entry.status.
+  const cliDir = createFixtureRepo(t, fullModeTree());
+  assert.equal(runSync(cliDir, { check: false }).ok, true);
+  assert.equal(runCli(['--check', '--root', cliDir]).status, 0);
+  const badCliIdx = baseIndex();
+  badCliIdx.rfcs.push({
+    rfc: '0002',
+    file: 'rfcs/0002-extra.md',
+    status: 'Unknown\u200Bhostile-cli-status',
+    requirements_by_domain: {},
+  });
+  fs.writeFileSync(path.join(cliDir, 'docs/engineering/rfc-index.json'), `${JSON.stringify(badCliIdx, null, 2)}\n`, 'utf8');
+  const cliRes = runCli(['--check', '--root', cliDir]);
+  assert.notEqual(cliRes.status, 0, 'CLI --check must exit non-zero on unrecognized rfc-index.json status');
+  const cliOut = `${cliRes.stdout}${cliRes.stderr}`;
+  assert.match(cliOut, /REQ-GOV-070/);
+  assert.match(cliOut, /docs\/engineering\/rfc-index\.json/);
+  assert.match(cliOut, /\bstatus\b/i);
+  assert.match(cliOut, /governance:sync/);
+  assert.equal(cliOut.includes(cliDir), false);
+  assert.equal(cliOut.includes('hostile-cli-status'), false);
+  assert.equal(hasDisallowedCodePointPerLine(cliOut), false);
+});
+
+test('REQ-GOV-070 rejects rfc-index.json rfc, file, and domain keys carrying REQ-HRN-108 disallowed code points or non-canonical domain names', (t) => {
+  const baseIndex = () => JSON.parse(makeFixtureRfcIndex(false)) as { schemaVersion: number; rfcs: Record<string, unknown>[] };
+
+  // Positive control: canonical uppercase ASCII domain key and clean rfc/file pass sync cleanly.
+  const cleanIdx = baseIndex();
+  cleanIdx.rfcs.push({
+    rfc: '0002',
+    file: 'rfcs/0002-extra.md',
+    status: 'Proposed',
+    requirements_by_domain: {
+      GOV: { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] },
+    },
+  });
+  const cleanDir = createFixtureRepo(t, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(cleanIdx, null, 2)}\n` }));
+  assert.equal(runSync(cleanDir, { check: false }).ok, true, 'clean canonical domain key and rfc/file must pass sync');
+
+  const validStats = { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] };
+  const badCases: readonly [string, Record<string, unknown>, RegExp, RegExp, readonly string[]][] = [
+    [
+      'entry.rfc with bidi U+202E',
+      { rfc: '0002\u202Ehostile-rfc', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*rfc|\brfc\b/i,
+      /disallowed|code point|invalid|malformed|format/i,
+      ['hostile-rfc'],
+    ],
+    [
+      'entry.rfc with zero-width U+200B',
+      { rfc: '00\u200B02', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*rfc|\brfc\b/i,
+      /disallowed|code point|invalid|malformed|format/i,
+      [],
+    ],
+    [
+      'entry.rfc with ESC U+001B',
+      { rfc: '0002\x1B', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*rfc|\brfc\b/i,
+      /disallowed|code point|invalid|malformed|format/i,
+      [],
+    ],
+    [
+      'entry.rfc with newline U+000A',
+      { rfc: '00\n02', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*rfc|\brfc\b/i,
+      /disallowed|code point|invalid|malformed|format/i,
+      [],
+    ],
+    [
+      'entry.file with bidi U+202E',
+      { rfc: '0002', file: 'rfcs/0002-hostile-file\u202E.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*file|\bfile\b/i,
+      /disallowed|code point|invalid|malformed/i,
+      ['hostile-file'],
+    ],
+    [
+      'entry.file with zero-width U+200B',
+      { rfc: '0002', file: 'rfcs/\u200B0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*file|\bfile\b/i,
+      /disallowed|code point|invalid|malformed/i,
+      [],
+    ],
+    [
+      'entry.file with ESC U+001B',
+      { rfc: '0002', file: 'rfcs/0002-\x1Bextra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*file|\bfile\b/i,
+      /disallowed|code point|invalid|malformed/i,
+      [],
+    ],
+    [
+      'entry.file with newline U+000A',
+      { rfc: '0002', file: 'rfcs/0002-\nextra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*file|\bfile\b/i,
+      /disallowed|code point|invalid|malformed/i,
+      [],
+    ],
+    [
+      'rawArea with bidi U+202E',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { 'TST\u202Ehostile-area': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /disallowed|code point|canonical|uppercase|domain|invalid|malformed/i,
+      ['hostile-area'],
+    ],
+    [
+      'rawArea with zero-width U+200B',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { 'T\u200BST': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /disallowed|code point|canonical|uppercase|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'rawArea with ESC U+001B',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { 'TST\x1B': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /disallowed|code point|canonical|uppercase|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'rawArea with newline U+000A',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { 'T\nST': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /disallowed|code point|canonical|uppercase|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'non-canonical lowercase domain key gov',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { gov: validStats } },
+      /requirements_by_domain|domain|area/i,
+      /canonical|uppercase|A-Z|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'non-canonical hyphenated domain key GOV-1',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { 'GOV-1': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /canonical|uppercase|A-Z|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'non-canonical empty domain key',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { '': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /canonical|uppercase|A-Z|empty|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'non-canonical hostile domain key outside /^[A-Z]+$/',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { bad_hostile_domain: validStats } },
+      /requirements_by_domain|domain|area/i,
+      /canonical|uppercase|A-Z|domain|invalid|malformed/i,
+      ['bad_hostile_domain'],
+    ],
+  ];
+
+  for (const [label, badEntry, expectedField, expectedReason, forbiddenEchoes] of badCases) {
+    const idx = baseIndex();
+    idx.rfcs.push(badEntry);
+    assertRfcIndexRejected(
+      t,
+      label,
+      fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }),
+      expectedField,
+      expectedReason,
+      forbiddenEchoes,
+    );
+  }
+});
+
+test('REQ-GOV-070 rejects schemaVersion 1 rfc-index.json entries missing required requirements_by_domain, active_ranges, or superseded_ids fields', (t) => {
+  const baseIndex = () => JSON.parse(makeFixtureRfcIndex(false)) as { schemaVersion: number; rfcs: Record<string, unknown>[] };
+
+  // Positive control: complete schemaVersion 1 entry passes cleanly.
+  const okDir = createFixtureRepo(t, fullModeTree());
+  assert.equal(runSync(okDir, { check: false }).ok, true, 'complete schemaVersion 1 rfc-index.json must pass sync');
+
+  const missingFieldCases: readonly [string, Record<string, unknown>, RegExp, RegExp][] = [
+    [
+      'missing requirements_by_domain on schemaVersion 1 entry',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed' },
+      /requirements_by_domain/i,
+      /missing|required|expected|object|invalid|malformed/i,
+    ],
+    [
+      'missing active_ranges in domain stats',
+      {
+        rfc: '0002',
+        file: 'rfcs/0002-extra.md',
+        status: 'Proposed',
+        requirements_by_domain: { TST: { active: 0, superseded: 0, superseded_ids: [] } },
+      },
+      /active_ranges/i,
+      /missing|required|expected|array|invalid|malformed/i,
+    ],
+    [
+      'missing superseded_ids in domain stats',
+      {
+        rfc: '0002',
+        file: 'rfcs/0002-extra.md',
+        status: 'Proposed',
+        requirements_by_domain: { TST: { active: 1, active_ranges: ['001'], superseded: 0 } },
+      },
+      /superseded_ids/i,
+      /missing|required|expected|array|invalid|malformed/i,
+    ],
+  ];
+
+  for (const [label, badEntry, expectedField, expectedReason] of missingFieldCases) {
+    const idx = baseIndex();
+    idx.rfcs.push(badEntry);
+    assertRfcIndexRejected(t, label, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }), expectedField, expectedReason);
+  }
+
+  // Real CLI --check wiring on synced repo after dropping requirements_by_domain.
+  const cliDir = createFixtureRepo(t, fullModeTree());
+  assert.equal(runSync(cliDir, { check: false }).ok, true);
+  assert.equal(runCli(['--check', '--root', cliDir]).status, 0);
+  const badCliIdx = baseIndex();
+  badCliIdx.rfcs.push({ rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed' });
+  fs.writeFileSync(path.join(cliDir, 'docs/engineering/rfc-index.json'), `${JSON.stringify(badCliIdx, null, 2)}\n`, 'utf8');
+  const cliRes = runCli(['--check', '--root', cliDir]);
+  assert.notEqual(cliRes.status, 0, 'CLI --check must exit non-zero when requirements_by_domain is missing');
+  const cliOut = `${cliRes.stdout}${cliRes.stderr}`;
+  assert.match(cliOut, /REQ-GOV-070/);
+  assert.match(cliOut, /requirements_by_domain/);
+  assert.match(cliOut, /governance:sync/);
+  assert.equal(cliOut.includes(cliDir), false);
+  assert.equal(hasDisallowedCodePointPerLine(cliOut), false);
+});
+
+test('REQ-GOV-070 rejects corrupted oversized active_ranges spans in rfc-index.json fail-closed while allowing normal spans', (t) => {
+  const baseIndex = () => JSON.parse(makeFixtureRfcIndex(false)) as { schemaVersion: number; rfcs: Record<string, unknown>[] };
+
+  // Positive control: normal 400-ID active_ranges span succeeds cleanly.
+  const normalIdx = baseIndex();
+  normalIdx.rfcs.push({
+    rfc: '0002',
+    file: 'rfcs/0002-extra.md',
+    status: 'Proposed',
+    requirements_by_domain: {
+      FOO: { active: 400, active_ranges: ['001..400'], superseded: 0, superseded_ids: [] },
+    },
+  });
+  const normalDir = createFixtureRepo(t, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(normalIdx, null, 2)}\n` }));
+  const normalRes = runSync(normalDir, { check: false });
+  assert.equal(normalRes.ok, true, `normal active_ranges span 001..400 must pass sync; errors:\n${normalRes.errors.join('\n')}`);
+
+  // Negative control: corrupted oversized span 001..50000 (safe from OOM while exceeding fail-closed cap) fails closed with actionable REQ-GOV-070 diagnostic.
+  const hugeIdx = baseIndex();
+  hugeIdx.rfcs.push({
+    rfc: '0002',
+    file: 'rfcs/0002-extra.md',
+    status: 'Proposed',
+    requirements_by_domain: {
+      FOO: { active: 50_000, active_ranges: ['001..50000'], superseded: 0, superseded_ids: [] },
+    },
+  });
+  assertRfcIndexRejected(
+    t,
+    'oversized active_ranges span 001..50000',
+    fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(hugeIdx, null, 2)}\n` }),
+    /active_ranges|FOO|001\.\.50000/i,
+    /span|exceed|cap|limit|large|max|bound|wide/i,
+  );
+
+  // Real CLI --check wiring on synced repo after planting oversized active_ranges span.
+  const cliDir = createFixtureRepo(t, fullModeTree());
+  assert.equal(runSync(cliDir, { check: false }).ok, true);
+  assert.equal(runCli(['--check', '--root', cliDir]).status, 0);
+  fs.writeFileSync(path.join(cliDir, 'docs/engineering/rfc-index.json'), `${JSON.stringify(hugeIdx, null, 2)}\n`, 'utf8');
+  const cliRes = runCli(['--check', '--root', cliDir]);
+  assert.notEqual(cliRes.status, 0, 'CLI --check must exit non-zero on corrupted oversized active_ranges span');
+  const cliOut = `${cliRes.stdout}${cliRes.stderr}`;
+  assert.match(cliOut, /REQ-GOV-070/);
+  assert.match(cliOut, /docs\/engineering\/rfc-index\.json/);
+  assert.match(cliOut, /active_ranges|FOO|001\.\.50000/i);
+  assert.match(cliOut, /span|exceed|cap|limit|large|max|bound|wide/i);
+  assert.match(cliOut, /governance:sync/);
+  assert.equal(cliOut.includes(cliDir), false);
+  assert.equal(hasDisallowedCodePointPerLine(cliOut), false);
+});

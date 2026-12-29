@@ -309,3 +309,69 @@ test('REQ-GOV-053: rejects retired features with missing, short, placeholder, or
     'retired feature listing active requirement',
   );
 });
+
+function findDisallowedCodePointInline(text: string): string | undefined {
+  for (let i = 0; i < text.length; ) {
+    const cp = text.codePointAt(i);
+    if (cp === undefined) break;
+    const disallowed =
+      (cp >= 0x0000 && cp <= 0x001f) ||
+      (cp >= 0x007f && cp <= 0x009f) ||
+      cp === 0x061c ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      (cp >= 0x2028 && cp <= 0x202e) ||
+      (cp >= 0x2060 && cp <= 0x2069) ||
+      cp === 0xfeff;
+    if (disallowed) return `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
+    i += cp > 0xffff ? 2 : 1;
+  }
+  return undefined;
+}
+
+test('REQ-GOV-053: hostile feature IDs containing REQ-HRN-108 code points, emails, or host paths are sanitized across duplicate and invalid diagnostics', () => {
+  const ctx = makeContext();
+
+  // 1. Duplicate entries carrying a hostile id (features-schema.ts:88)
+  const hostileDupId = 'F-DUP-\u202e\u200b\x1b-alice@example.invalid-/Users/fixture-user/secret';
+  const dupRes = validateFeaturesSchema(
+    [
+      { id: hostileDupId, requirements: ['REQ-PRO-001'], status: 'failing', tests: [] },
+      { id: hostileDupId, requirements: ['REQ-PRO-001'], status: 'failing', tests: [] },
+    ],
+    ctx,
+  );
+  assert.equal(dupRes.ok, false, 'duplicate hostile feature IDs must fail');
+  assert.ok(dupRes.diagnostics.length > 0, 'duplicate hostile feature IDs must emit diagnostics');
+  assert.ok(
+    dupRes.diagnostics.some((d) => /duplicate|invalid|id/i.test(d.message) && /features:check/i.test(d.fix)),
+    `expected duplicate/invalid ID diagnostic with features:check fix, got ${JSON.stringify(dupRes.diagnostics)}`,
+  );
+  for (const d of dupRes.diagnostics) {
+    assert.equal(d.path, 'docs/features.json');
+    assert.ok(d.owner.length > 0 && d.message.length > 0 && d.fix.length > 0);
+    for (const field of [d.featureId ?? '', d.message, d.fix, d.owner]) {
+      assert.equal(findDisallowedCodePointInline(field), undefined, `duplicate hostile ID leaked REQ-HRN-108 code point in ${JSON.stringify(field)}`);
+      assert.equal(field.includes('alice@example.invalid'), false, `duplicate hostile ID echoed synthetic email in ${JSON.stringify(field)}`);
+      assert.equal(field.includes('/Users/fixture-user/secret'), false, `duplicate hostile ID echoed host path in ${JSON.stringify(field)}`);
+    }
+  }
+
+  // 2. Invalid-status entry carrying a hostile id
+  const hostileInvalidId = 'F-INV-\u202e\u200b\x1b-bob@example.invalid-/Users/fixture-user/private';
+  const invRes = validateFeaturesSchema([{ id: hostileInvalidId, requirements: ['REQ-TST-001'], status: 'bogus', tests: [] }], ctx);
+  assert.equal(invRes.ok, false, 'invalid entry with hostile feature ID must fail');
+  assert.ok(invRes.diagnostics.length > 0, 'invalid entry with hostile feature ID must emit diagnostics');
+  assert.ok(
+    invRes.diagnostics.some((d) => /status|invalid|id/i.test(d.message) && /features:check/i.test(d.fix)),
+    `expected invalid-status or invalid-ID diagnostic with features:check fix, got ${JSON.stringify(invRes.diagnostics)}`,
+  );
+  for (const d of invRes.diagnostics) {
+    assert.equal(d.path, 'docs/features.json');
+    assert.ok(d.owner.length > 0 && d.message.length > 0 && d.fix.length > 0);
+    for (const field of [d.featureId ?? '', d.message, d.fix, d.owner]) {
+      assert.equal(findDisallowedCodePointInline(field), undefined, `invalid hostile ID leaked REQ-HRN-108 code point in ${JSON.stringify(field)}`);
+      assert.equal(field.includes('bob@example.invalid'), false, `invalid hostile ID echoed synthetic email in ${JSON.stringify(field)}`);
+      assert.equal(field.includes('/Users/fixture-user/private'), false, `invalid hostile ID echoed host path in ${JSON.stringify(field)}`);
+    }
+  }
+});
