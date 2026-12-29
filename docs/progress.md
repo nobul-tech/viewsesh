@@ -64,9 +64,8 @@ prepared the Draft PR rejecting `RFC-0038` (`D1062-006`).
     `F-ISS-001`–`004` and `F-HOK-600`–`602` in [features.json](features.json),
     and registered section-sliced `RFC-0040`/`0041`/`0042` `#Requirements` in
     `agents/rules/{build,harness}.md` (`REQ-HRN-069`, `REQ-ISS-015(7)`).
-  - Live hook fixes and housekeeping
-    (`fix/M1062-013-fix-v0-live-bugs-housekeeping`, closing
-    [#283](https://github.com/nobul-tech/viewsesh/issues/283) and
+  - [#443](https://github.com/nobul-tech/viewsesh/pull/443) (`075d1bb8`,
+    closing [#283](https://github.com/nobul-tech/viewsesh/issues/283) and
     [#400](https://github.com/nobul-tech/viewsesh/issues/400), referencing
     [#375](https://github.com/nobul-tech/viewsesh/issues/375)): fixed
     `GROK_AGENT` detection in `commit-msg.ts` (`RFC-0007`), non-existent

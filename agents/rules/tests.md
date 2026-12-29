@@ -71,7 +71,7 @@ and `D1062-006` (`P8`, `P12`, `P14`, `P15`).
   with a suggested exemption.
 - `TST-7` (`review`): Exercise Git writes only in disposable copies.
   Follow [Git protection](../../rfcs/0008-repository-build-release.md#protecting-git-state)
-  for explicit macOS trials (REQ-BLD-219). Report affected paths and
+  for explicit macOS trials (`REQ-BLD-219`). Report affected paths and
   isolate the writer before retrying. Record unsupported platforms as
   unverified.
 - `TST-8` (`review`, `REQ-BLD-236`): Give new or modified `[property]` tests a
