@@ -9,6 +9,10 @@ policy lives in [decisions.md](../decisions.md),
 [rfcs/](../../rfcs/README.md). Move this file to `docs/plans/completed/` once
 [#425][425] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.6 (2026-12-29): bumps `REF-0041-05` `issueSchemaCutover` to `450`, adds a
+pre-merge live max issue-number re-check step after `#424` lands, and records
+why `tools/repo-check/src/progress.ts` stays untouched on `#425`'s branch.
+
 v1.5 (2026-12-29): adds the `#425` core implementation execution plan (concrete
 file map, acyclic module boundaries, five-milestone TDD sequence plus
 verification and review gates, `P8` proof matrix aligned with
@@ -271,7 +275,7 @@ file ownership from `#424` (`RFC-0040`).
   - `tools/repo-check/src/issue-view.ts`: bounded, T8-sanitized, random-nonce
     GraphQL viewer with `REQ-PRC-097` author and comment trust banners.
   - `tools/repo-check/src/issue-lint.ts`: zero-`yaml` five-profile offline
-    engine (`REF-0041-02`/`05`, pinning `issueSchemaCutover: 442` in
+    engine (`REF-0041-02`/`05`, pinning `issueSchemaCutover: 450` in
     `docs/engineering/rfcs/0041-github-issue-governance-reference.md`),
     `tools/repo-check/src/issue-ci.ts` (`ci:issue-lint` and `ci:issue-comment`,
     keeping `tools/ci/` untouched during parallel `#424` work), and
@@ -298,11 +302,14 @@ file ownership from `#424` (`RFC-0040`).
   `tools/governance/`, `tools/md-lint/`, `tools/ci/`, `tools/features/`,
   `tools/repo-check/src/progress.ts`,
   `tools/agent-hooks/src/{format-on-edit,attest/commit-msg,credential-guard,corpus-guard,test-first}.ts`,
-  `agents/rules/exports.md` and `docs/engineering/357-*.csv`.
+  `agents/rules/exports.md` and `docs/engineering/357-*.csv`. Specifically,
+  `tools/repo-check/src/progress.ts` remains untouched in `#425`'s parallel PR
+  because `#424` (`RFC-0040`) owns `progress.ts` and wires it directly to
+  `tools/governance/src/decisions.ts` (`D1062-005`, `REQ-ISS-015(5)`).
 
 ### Implementation milestones and verification gates
 
-Milestones 1 to 5 are committed test-first on the `#425` branch; items 6 and 7
+Milestones 1 to 5 are committed test-first on the `#425` branch; items 6 to 8
 gate PR creation and merge:
 
 1. **Prerequisites and public web-form sync (committed):** `REQ-ISS-001`,
@@ -314,7 +321,7 @@ gate PR creation and merge:
 2. **Shared offline issue linter, CI handler and auditor (committed):**
    `REQ-ISS-003`–`011`, `REQ-ISS-012` CLI handler, `REQ-ISS-013`, `REQ-ISS-014`
    (`issue-lint.ts`, `issue-ci.ts`, `audit-issues.ts`, `REF-0041-05`
-   `issueSchemaCutover: 442`).
+   `issueSchemaCutover: 450`).
 3. **Workflows, workflow guards and alert producers (committed):**
    `REQ-ISS-012`, `REQ-ISS-014`, `REQ-ISS-015(2)`, `(4)` (`issues.yml`,
    `issue-maintenance.yml`, `workflows.ts`, `status.ts`, `review.ts`,
@@ -337,6 +344,13 @@ gate PR creation and merge:
    non-generated `.md`), `compliance-verifier` (governed paths and RFC code),
    and `code-reviewer` (full branch diff), followed by `npm run pr:preflight`
    and green GitHub CI before pausing for commander merge review.
+8. **Pre-merge live cutover re-check (`REQ-ISS-013`):** Right before merging
+   `#425` after `#424` lands, re-check the live maximum GitHub issue number on
+   `nobul-tech/viewsesh` (accounting for both issues and pull requests in
+   GitHub's shared numbering sequence). If the live maximum exceeds `450`, the
+   implementer updates `REF-0041-05` `issueSchemaCutover` and its pin check in
+   `tools/repo-check/test/issue-lint.test.ts`, then re-runs `npm run check` and
+   `npm run lint:md` before merge (`D40ff-008`).
 
 ### Proof and feature promotion matrix (`P8`)
 
@@ -360,6 +374,7 @@ gate PR creation and merge:
    intact). Optionally relocate `tools/repo-check/src/p11.ts` into acyclic leaf
    `tools/governance/src/` if shared by `#424` checks, updating imports in
    `tools/repo-check/src/` and `tools/agent-hooks/src/issue-preflight/`.
+   Re-verify `REF-0041-05` `issueSchemaCutover` (item 8) right before merge.
 2. **Deferred six-RFC narrow companion amendments:** Apply on top of `#424`'s
    YAML frontmatter codemod and freed `rfc-writer` context headroom (`~50`–`80`
    KB), running `rfc-reviewer` if triggered:

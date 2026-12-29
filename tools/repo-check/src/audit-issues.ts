@@ -40,75 +40,49 @@ const MILESTONE_ORDER: Readonly<Record<string, number>> = {
   'v0.2': 2,
 };
 
-const ISSUES_PAGE_QUERY = `query ($owner: String!, $name: String!, $first: Int!, $cursor: String) {
-  repository(owner: $owner, name: $name) {
-    issues(first: $first, after: $cursor, orderBy: { field: CREATED_AT, direction: ASC }) {
-      totalCount
-      pageInfo { hasNextPage endCursor }
-      nodes {
-        id
-        number
-        title
-        state
-        body
-        issueType { name }
-        milestone { title dueOn }
-        labels(first: 100) { nodes { name } }
-        parent { number state milestone { title dueOn } }
-        blockedBy(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { number state milestone { title dueOn } } }
-        blocking(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { number state milestone { title dueOn } } }
-        subIssues(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { number state milestone { title dueOn } } }
-        comments(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { id updatedAt body } }
-      }
-    }
-  }
-}`;
+const ISSUES_PAGE_QUERY = [
+  'query ($owner: String!, $name: String!, $first: Int!, $cursor: String) {',
+  'repository(owner: $owner, name: $name) {',
+  'issues(first: $first, after: $cursor, orderBy: { field: CREATED_AT, direction: ASC }) {',
+  'totalCount pageInfo { hasNextPage endCursor }',
+  'nodes {',
+  'id number title state body',
+  'issueType { name }',
+  'milestone { title dueOn }',
+  'labels(first: 100) { totalCount nodes { name } }',
+  'parent { number state milestone { title dueOn } }',
+  'blockedBy(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { number state milestone { title dueOn } } }',
+  'blocking(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { number state milestone { title dueOn } } }',
+  'subIssues(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { number state milestone { title dueOn } } }',
+  'comments(first: 100) { totalCount nodes { id updatedAt author { login } body } pageInfo { hasNextPage endCursor } }',
+  '} } } }',
+].join(' ');
 
 const NESTED_QUERIES: Readonly<Record<'blockedBy' | 'blocking' | 'subIssues' | 'comments', string>> = {
-  blockedBy: `query ($id: ID!, $first: Int!, $cursor: String) {
-  node(id: $id) {
-    ... on Issue {
-      blockedBy(first: $first, after: $cursor) {
-        totalCount
-        pageInfo { hasNextPage endCursor }
-        nodes { number state milestone { title dueOn } }
-      }
-    }
-  }
-}`,
-  blocking: `query ($id: ID!, $first: Int!, $cursor: String) {
-  node(id: $id) {
-    ... on Issue {
-      blocking(first: $first, after: $cursor) {
-        totalCount
-        pageInfo { hasNextPage endCursor }
-        nodes { number state milestone { title dueOn } }
-      }
-    }
-  }
-}`,
-  subIssues: `query ($id: ID!, $first: Int!, $cursor: String) {
-  node(id: $id) {
-    ... on Issue {
-      subIssues(first: $first, after: $cursor) {
-        totalCount
-        pageInfo { hasNextPage endCursor }
-        nodes { number state milestone { title dueOn } }
-      }
-    }
-  }
-}`,
-  comments: `query ($id: ID!, $first: Int!, $cursor: String) {
-  node(id: $id) {
-    ... on Issue {
-      comments(first: $first, after: $cursor) {
-        totalCount
-        pageInfo { hasNextPage endCursor }
-        nodes { id updatedAt body }
-      }
-    }
-  }
-}`,
+  blockedBy: [
+    'query ($id: ID!, $first: Int!, $cursor: String) {',
+    'node(id: $id) { ... on Issue {',
+    'blockedBy(first: $first, after: $cursor) { totalCount pageInfo { hasNextPage endCursor } nodes { number state milestone { title dueOn } } }',
+    '} } }',
+  ].join(' '),
+  blocking: [
+    'query ($id: ID!, $first: Int!, $cursor: String) {',
+    'node(id: $id) { ... on Issue {',
+    'blocking(first: $first, after: $cursor) { totalCount pageInfo { hasNextPage endCursor } nodes { number state milestone { title dueOn } } }',
+    '} } }',
+  ].join(' '),
+  subIssues: [
+    'query ($id: ID!, $first: Int!, $cursor: String) {',
+    'node(id: $id) { ... on Issue {',
+    'subIssues(first: $first, after: $cursor) { totalCount pageInfo { hasNextPage endCursor } nodes { number state milestone { title dueOn } } }',
+    '} } }',
+  ].join(' '),
+  comments: [
+    'query ($id: ID!, $first: Int!, $cursor: String) {',
+    'node(id: $id) { ... on Issue {',
+    'comments(first: $first, after: $cursor) { totalCount nodes { id updatedAt author { login } body } pageInfo { hasNextPage endCursor } }',
+    '} } }',
+  ].join(' '),
 };
 
 const USAGE = `Usage: npm run audit:issues [-- [--network] [--json] [--open-maintenance-issue] [--repo <owner/name>] [--root <dir>]]
@@ -154,6 +128,7 @@ interface LinkedRef {
 interface CommentRecord {
   id: string;
   updatedAt: string;
+  authorLogin: string;
   body: string;
 }
 
@@ -224,12 +199,51 @@ function resolveOriginRepo(cwd: string): string {
   return slug;
 }
 
+function quoteWinCmdArg(arg: string): string {
+  return `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+}
+
+function resolveWinGhPath(): string {
+  const pathEntry = Object.entries(process.env).find(([k, v]) => k.toLowerCase() === 'path' && typeof v === 'string' && v.length > 0);
+  const pathVal = pathEntry?.[1] ?? '';
+  const exts = ['gh.exe', 'gh.com', 'gh.cmd', 'gh.bat'];
+  for (const rawDir of pathVal.split(path.delimiter)) {
+    const dir = rawDir.trim().replace(/^"+|"+$/g, '');
+    if (dir === '') continue;
+    for (const ext of exts) {
+      const candidate = path.join(dir, ext);
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+      } catch {
+        // Skip inaccessible PATH entries during gh binary discovery.
+      }
+    }
+  }
+  return 'gh';
+}
+
 function defaultExecGh(args: readonly string[]): GhExecResult {
-  const res = spawnSync('gh', [...args], {
-    encoding: 'utf8',
+  const opts = {
+    encoding: 'utf8' as const,
     maxBuffer: 32 * 1024 * 1024,
     timeout: GH_TIMEOUT_MS,
-  });
+    shell: false,
+  };
+  if (process.platform === 'win32') {
+    const resolved = resolveWinGhPath();
+    const lower = resolved.toLowerCase();
+    if (lower.endsWith('.cmd') || lower.endsWith('.bat')) {
+      const cmdLine = `"${[resolved, ...args].map(quoteWinCmdArg).join(' ')}"`;
+      const res = spawnSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', cmdLine], {
+        ...opts,
+        windowsVerbatimArguments: true,
+      });
+      return { status: res.status, stdout: res.stdout ?? '', stderr: res.stderr ?? '', error: res.error };
+    }
+    const res = spawnSync(resolved, [...args], opts);
+    return { status: res.status, stdout: res.stdout ?? '', stderr: res.stderr ?? '', error: res.error };
+  }
+  const res = spawnSync('gh', [...args], opts);
   return {
     status: res.status,
     stdout: res.stdout ?? '',
@@ -459,6 +473,7 @@ function parseCommentRecord(raw: unknown): CommentRecord | null {
   return {
     id: typeof raw.id === 'string' ? raw.id : '',
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+    authorLogin: isObj(raw.author) && typeof raw.author.login === 'string' ? raw.author.login : '',
     body: typeof raw.body === 'string' ? raw.body : '',
   };
 }
@@ -761,6 +776,7 @@ export function runNetworkAudit(opts: {
   let hasNextPage = true;
   let topPages = 0;
   let topTotalCount = 0;
+  let malformedIssueNodes = 0;
 
   while (hasNextPage && topPages < maxPagesPerConn) {
     const args: string[] = [
@@ -807,7 +823,10 @@ export function runNetworkAudit(opts: {
     const rawNodes = Array.isArray(issuesConn.nodes) ? issuesConn.nodes : [];
 
     for (const raw of rawNodes) {
-      if (!isObj(raw) || typeof raw.number !== 'number' || !Number.isInteger(raw.number)) continue;
+      if (!isObj(raw) || typeof raw.number !== 'number' || !Number.isInteger(raw.number) || raw.number <= 0) {
+        malformedIssueNodes += 1;
+        continue;
+      }
       const issueId = typeof raw.id === 'string' ? raw.id : `I_${raw.number}`;
       const issueNum = raw.number;
 
@@ -905,10 +924,38 @@ export function runNetworkAudit(opts: {
 
       const typeObj = isObj(raw.issueType) ? raw.issueType : null;
       const msObj = isObj(raw.milestone) ? raw.milestone : null;
-      const labelsConn = isObj(raw.labels) && Array.isArray(raw.labels.nodes) ? raw.labels.nodes : [];
+      const labelsObj = isObj(raw.labels) ? raw.labels : null;
+      const rawLabelNodes = labelsObj !== null && Array.isArray(labelsObj.nodes) ? labelsObj.nodes : [];
+      const labelsTotalCount =
+        labelsObj !== null && typeof labelsObj.totalCount === 'number' && Number.isFinite(labelsObj.totalCount) ? labelsObj.totalCount : rawLabelNodes.length;
       const labels: string[] = [];
-      for (const l of labelsConn) {
-        if (isObj(l) && typeof l.name === 'string' && l.name !== '') labels.push(l.name);
+      let malformedLabelNodes = 0;
+      for (const l of rawLabelNodes) {
+        if (isObj(l) && typeof l.name === 'string' && l.name !== '') {
+          labels.push(l.name);
+        } else {
+          malformedLabelNodes += 1;
+        }
+      }
+      if (labelsTotalCount > rawLabelNodes.length) {
+        findings.push(
+          makeFinding(
+            `REQ-HRN-071: issue #${issueNum} labels connection truncated (${rawLabelNodes.length}/${labelsTotalCount} loaded).`,
+            'Owner: repo-check maintainer. Fix: inspect label count on the issue or add cursor pagination for labels.',
+            retest,
+            issueNum,
+          ),
+        );
+      }
+      if (malformedLabelNodes > 0) {
+        findings.push(
+          makeFinding(
+            `REQ-HRN-071: skipped ${malformedLabelNodes} malformed issue #${issueNum} label node(s) in GraphQL response.`,
+            'Owner: repo-check maintainer. Fix: inspect labels GraphQL payload shape and parser handling.',
+            retest,
+            issueNum,
+          ),
+        );
       }
 
       loadedIssues.push({
@@ -946,12 +993,23 @@ export function runNetworkAudit(opts: {
     );
   }
 
+  if (malformedIssueNodes > 0) {
+    findings.push(
+      makeFinding(
+        `REQ-HRN-071: skipped ${malformedIssueNodes} malformed issue node(s) in repository.issues GraphQL response.`,
+        'Owner: repo-check maintainer. Fix: inspect repository.issues GraphQL payload shape and parser handling.',
+        retest,
+      ),
+    );
+  }
+
   // 2) Evaluate all 11 REQ-ISS-014 invariants (strictly zero raw untrusted titles!).
   const issueByNum = new Map<number, LoadedIssue>();
   for (const issue of loadedIssues) issueByNum.set(issue.number, issue);
 
   const validTypes = new Set(schemas.ref004105.issueTypes);
   const validMilestones = new Set(schemas.ref004105.milestones);
+  const trustedBots = new Set(schemas.ref004105.trustedBots);
   const closedParentOpenChildSeen = new Set<string>();
 
   // Invariant 3: Dependency cycles (capped O(V + E) DFS).
@@ -1124,8 +1182,9 @@ export function runNetworkAudit(opts: {
         );
       }
 
-      // Invariant 11: stale <!-- viewsesh-issue-lint --> status: fail comment (> 7 days)
+      // Invariant 11: stale <!-- viewsesh-issue-lint --> status: fail comment (> 7 days) from a trusted bot
       for (const c of issue.comments) {
+        if (!trustedBots.has(c.authorLogin)) continue;
         if (!c.body.includes(COMMENT_MARKER)) continue;
         if (!/status:\s*fail\b/i.test(c.body)) continue;
         const updatedMs = Date.parse(c.updatedAt);

@@ -183,6 +183,7 @@ export interface LoadedIssueGovernanceSchemas {
 interface LexicalScanResult {
   commentStripped: string;
   codeSpanMasked: string;
+  codeSpanTokenized: string;
   waivers: Set<string>;
   findings: IssueLintFinding[];
 }
@@ -322,10 +323,16 @@ interface CompiledSchemaCache {
   caveatRe: RegExp;
 }
 
-interface RfcStatusCache {
-  sourcePath: string;
-  fileKey: string;
+interface RfcStatusLoadResult {
   map: Map<string, string>;
+  notices: readonly string[];
+}
+
+interface RfcStatusCache {
+  indexKey: string | null;
+  readmeKey: string | null;
+  map: Map<string, string>;
+  notices: readonly string[];
 }
 
 const schemaCache = new Map<string, CompiledSchemaCache>();
@@ -334,6 +341,15 @@ const rfcStatusCache = new Map<string, RfcStatusCache>();
 function fileStatKey(filePath: string): string {
   const st = fs.statSync(filePath);
   return `${st.ino}:${st.size}:${st.mtimeMs}:${st.ctimeMs}`;
+}
+
+function optionalFileStatKey(filePath: string): string | null {
+  if (!fs.existsSync(filePath)) return null;
+  try {
+    return fileStatKey(filePath);
+  } catch {
+    return 'unreadable';
+  }
 }
 
 function getCompiledSchemas(root: string): CompiledSchemaCache {
@@ -380,49 +396,109 @@ export function loadIssueGovernanceSchemas(root: string): LoadedIssueGovernanceS
   return getCompiledSchemas(root).schemas;
 }
 
-function loadRfcStatusMap(root: string): Map<string, string> {
+function loadRfcStatusMap(root: string): RfcStatusLoadResult {
   const indexPath = path.join(root, ...RFC_INDEX_REL.split('/'));
   const readmePath = path.join(root, ...RFCS_README_REL.split('/'));
-  const sourcePath = fs.existsSync(indexPath) ? indexPath : fs.existsSync(readmePath) ? readmePath : '';
-  if (sourcePath === '') return new Map();
+  const indexKey = optionalFileStatKey(indexPath);
+  const readmeKey = optionalFileStatKey(readmePath);
+  const cacheable = indexKey !== 'unreadable' && readmeKey !== 'unreadable';
 
-  const fileKey = fileStatKey(sourcePath);
-  const cached = rfcStatusCache.get(root);
-  if (cached !== undefined && cached.sourcePath === sourcePath && cached.fileKey === fileKey) {
-    return cached.map;
+  if (cacheable) {
+    const cached = rfcStatusCache.get(root);
+    if (cached !== undefined && cached.indexKey === indexKey && cached.readmeKey === readmeKey) {
+      return { map: cached.map, notices: cached.notices };
+    }
   }
 
   const map = new Map<string, string>();
-  if (sourcePath === indexPath) {
+  const notices: string[] = [];
+
+  if (indexKey === null && readmeKey === null) {
+    notices.push(
+      `Fallback: neither ${RFC_INDEX_REL} nor ${RFCS_README_REL} exists; RFC status lookup defaulted to an empty map (REQ-HRN-071). ` +
+        `Owner: repo-check maintainer. Fix: restore ${RFC_INDEX_REL} or ${RFCS_README_REL}. Retest: npm run check:issue.`,
+    );
+    rfcStatusCache.set(root, { indexKey, readmeKey, map, notices });
+    return { map, notices };
+  }
+
+  if (indexKey !== null) {
+    const fallbackDetail = readmeKey !== null ? `falling back to ${RFCS_README_REL}` : `${RFCS_README_REL} is absent; defaulting to an empty RFC status map`;
     try {
       const parsed: unknown = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
-      const list = Array.isArray(parsed) ? parsed : isObj(parsed) && Array.isArray(parsed.rfcs) ? parsed.rfcs : [];
-      for (const item of list) {
-        if (!isObj(item)) continue;
-        const rawRfc = item.rfc ?? item.number ?? item.id;
-        const status = item.status;
-        if (typeof status !== 'string') continue;
-        const m = /(\d{1,4})/.exec(String(rawRfc ?? ''));
-        if (m !== null) map.set(m[1].padStart(4, '0'), status.trim());
+      const list = Array.isArray(parsed) ? parsed : isObj(parsed) && Array.isArray(parsed.rfcs) ? parsed.rfcs : null;
+      if (list === null) {
+        notices.push(
+          `Fallback: ${RFC_INDEX_REL} has an unexpected JSON root shape; ${fallbackDetail} (REQ-HRN-071). ` +
+            `Owner: repo-check maintainer. Fix: ensure ${RFC_INDEX_REL} is an array or object with an "rfcs" array. Retest: npm run check:issue.`,
+        );
+      } else {
+        let skippedCount = 0;
+        for (const item of list) {
+          if (!isObj(item)) {
+            skippedCount += 1;
+            continue;
+          }
+          const rawRfc = item.rfc ?? item.number ?? item.id;
+          const status = item.status;
+          if (typeof status !== 'string' || status.trim() === '') {
+            skippedCount += 1;
+            continue;
+          }
+          const m = /(\d{1,4})/.exec(String(rawRfc ?? ''));
+          if (m === null) {
+            skippedCount += 1;
+            continue;
+          }
+          map.set(m[1].padStart(4, '0'), status.trim());
+        }
+        if (skippedCount > 0) {
+          notices.push(
+            `Warning: skipped ${skippedCount} malformed ${skippedCount === 1 ? 'entry' : 'entries'} in ${RFC_INDEX_REL} (REQ-HRN-071). ` +
+              `Owner: repo-check maintainer. Fix: repair or remove malformed entries in ${RFC_INDEX_REL}. Retest: npm run check:issue.`,
+          );
+        }
+        if (map.size > 0) {
+          if (cacheable) rfcStatusCache.set(root, { indexKey, readmeKey, map, notices });
+          return { map, notices };
+        }
+        notices.push(
+          `Fallback: ${RFC_INDEX_REL} yielded 0 valid RFC status entries; ${fallbackDetail} (REQ-HRN-071). ` +
+            `Owner: repo-check maintainer. Fix: populate valid RFC entries in ${RFC_INDEX_REL}. Retest: npm run check:issue.`,
+        );
       }
-      if (map.size > 0) {
-        rfcStatusCache.set(root, { sourcePath, fileKey, map });
-        return map;
-      }
-    } catch {
-      // Fall back to rfcs/README.md if rfc-index.json is unreadable.
+    } catch (err) {
+      const reason = err instanceof SyntaxError ? 'invalid JSON' : 'read error';
+      notices.push(
+        `Fallback: ${RFC_INDEX_REL} failed to load (${reason}); ${fallbackDetail} (REQ-HRN-071). ` +
+          `Owner: repo-check maintainer. Fix: repair ${RFC_INDEX_REL} so it contains readable valid JSON. Retest: npm run check:issue.`,
+      );
     }
   }
 
-  if (fs.existsSync(readmePath)) {
-    const lines = normalizeLf(fs.readFileSync(readmePath, 'utf8')).split('\n');
-    for (const line of lines) {
-      const m = /^\|\s*\[(\d{4})\]\([^)]+\)\s*\|[^|]+\|\s*([A-Za-z]+)\s*\|/.exec(line);
-      if (m !== null) map.set(m[1], m[2].trim());
+  if (readmeKey !== null) {
+    try {
+      const lines = normalizeLf(fs.readFileSync(readmePath, 'utf8')).split('\n');
+      for (const line of lines) {
+        const m = /^\|\s*\[(\d{4})\]\([^)]+\)\s*\|[^|]+\|\s*([A-Za-z]+)\s*\|/.exec(line);
+        if (m !== null) map.set(m[1], m[2].trim());
+      }
+      if (map.size === 0) {
+        notices.push(
+          `Fallback: ${RFCS_README_REL} yielded 0 RFC status entries; RFC status lookup defaulted to an empty map (REQ-HRN-071). ` +
+            `Owner: repo-check maintainer. Fix: verify the RFC status table in ${RFCS_README_REL}. Retest: npm run check:issue.`,
+        );
+      }
+    } catch {
+      notices.push(
+        `Fallback: ${RFCS_README_REL} failed to load (read error); defaulting to an empty RFC status map (REQ-HRN-071). ` +
+          `Owner: repo-check maintainer. Fix: restore readable ${RFCS_README_REL}. Retest: npm run check:issue.`,
+      );
     }
   }
-  rfcStatusCache.set(root, { sourcePath, fileKey, map });
-  return map;
+
+  if (cacheable) rfcStatusCache.set(root, { indexKey, readmeKey, map, notices });
+  return { map, notices };
 }
 
 function normalizeLf(text: string): string {
@@ -567,13 +643,29 @@ function countNewlines(text: string): number {
   return count;
 }
 
+function takeFirstLines(text: string, lineCount: number): string[] {
+  const out: string[] = [];
+  let start = 0;
+  for (let i = 0; i < lineCount; i += 1) {
+    const nl = text.indexOf('\n', start);
+    if (nl === -1) {
+      out.push(text.slice(start));
+      break;
+    }
+    out.push(text.slice(start, nl));
+    start = nl + 1;
+  }
+  return out;
+}
+
 /**
  * Executes Step 2 closed O(N) R6-COR-01 lexical scanning over `rawBody`:
  * 1) replaces fenced code blocks with empty lines preserving 1-based line numbers;
  * 2) pre-indexes leaf-block segmentIds and maximal backtick-run length buckets;
  * 3) runs one single-pass left-to-right scan honoring CommonMark §2.4 escapes
  *    outside matched code spans, extracting waivers from HTML comments, and
- *    emitting 1-based line-aligned `commentStripped` and `codeSpanMasked` views.
+ *    emitting 1-based line-aligned `commentStripped`, `codeSpanMasked`, and
+ *    `codeSpanTokenized` views.
  */
 function runStep2LexicalScan(rawBody: string, schema: Ref004105Schema, issueNumber: number | undefined): LexicalScanResult {
   const normalized = normalizeLf(rawBody);
@@ -631,10 +723,13 @@ function runStep2LexicalScan(rawBody: string, schema: Ref004105Schema, issueNumb
     lineOffset += line.length + 1; // +1 for '\n'
   }
 
-  // 3) Strictly O(N) single-pass left-to-right scan emitting both views simultaneously.
+  // 3) Strictly O(N) single-pass left-to-right scan emitting aligned views simultaneously.
   const cursors = new Map<number, number>();
   const commentStrippedParts: string[] = [];
   const codeSpanMaskedParts: string[] = [];
+  const codeSpanTokenizedParts: string[] = [];
+  let hasMatchedCodeSpan = false;
+  let hasTokenizedDiff = false;
   const n = noFences.length;
   let pos = 0;
   let lineNo = 1;
@@ -650,12 +745,21 @@ function runStep2LexicalScan(rawBody: string, schema: Ref004105Schema, issueNumb
           const esc = noFences.slice(pos, pos + 2);
           commentStrippedParts.push(esc);
           codeSpanMaskedParts.push(esc);
+          if (next === 96) {
+            hasTokenizedDiff = true;
+            // Neutral non-backtick, non-alnum, non-wrapper token keeps escaped backticks
+            // out of countSentences' code-span matcher while preserving literal punctuation.
+            codeSpanTokenizedParts.push('~');
+          } else {
+            codeSpanTokenizedParts.push(esc);
+          }
           pos += 2;
           continue;
         }
       }
       commentStrippedParts.push('\\');
       codeSpanMaskedParts.push('\\');
+      codeSpanTokenizedParts.push('\\');
       pos += 1;
       continue;
     }
@@ -675,9 +779,13 @@ function runStep2LexicalScan(rawBody: string, schema: Ref004105Schema, issueNumb
           const closeEnd = arr[c].offset + k;
           cursors.set(k, c + 1);
           const spanText = noFences.slice(pos, closeEnd);
+          const nlCount = countNewlines(spanText);
+          hasMatchedCodeSpan = true;
+          hasTokenizedDiff = true;
           commentStrippedParts.push(spanText);
           codeSpanMaskedParts.push(maskNonNewlinesWithSpaces(spanText));
-          lineNo += countNewlines(spanText);
+          codeSpanTokenizedParts.push(nlCount === 0 ? 'code' : `${'\n'.repeat(nlCount)}code`);
+          lineNo += nlCount;
           pos = closeEnd;
           continue;
         }
@@ -686,8 +794,10 @@ function runStep2LexicalScan(rawBody: string, schema: Ref004105Schema, issueNumb
       }
 
       const rawRun = noFences.slice(pos, runEnd);
+      hasTokenizedDiff = true;
       commentStrippedParts.push(rawRun);
       codeSpanMaskedParts.push(rawRun);
+      codeSpanTokenizedParts.push('~'.repeat(k));
       pos = runEnd;
       continue;
     }
@@ -722,6 +832,7 @@ function runStep2LexicalScan(rawBody: string, schema: Ref004105Schema, issueNumb
           const nlStr = '\n'.repeat(remNewlines);
           commentStrippedParts.push(nlStr);
           codeSpanMaskedParts.push(nlStr);
+          codeSpanTokenizedParts.push(nlStr);
           lineNo += remNewlines;
         }
         pos = n;
@@ -782,6 +893,7 @@ function runStep2LexicalScan(rawBody: string, schema: Ref004105Schema, issueNumb
         const nlStr = '\n'.repeat(nlCount);
         commentStrippedParts.push(nlStr);
         codeSpanMaskedParts.push(nlStr);
+        codeSpanTokenizedParts.push(nlStr);
         lineNo += nlCount;
       }
       pos = closeIdx + 3;
@@ -791,6 +903,7 @@ function runStep2LexicalScan(rawBody: string, schema: Ref004105Schema, issueNumb
     if (ch === 60) {
       commentStrippedParts.push('<');
       codeSpanMaskedParts.push('<');
+      codeSpanTokenizedParts.push('<');
       pos += 1;
       continue;
     }
@@ -806,12 +919,15 @@ function runStep2LexicalScan(rawBody: string, schema: Ref004105Schema, issueNumb
     const slice = noFences.slice(pos, j);
     commentStrippedParts.push(slice);
     codeSpanMaskedParts.push(slice);
+    codeSpanTokenizedParts.push(slice);
     pos = j;
   }
 
+  const commentStripped = commentStrippedParts.join('');
   return {
-    commentStripped: commentStrippedParts.join(''),
-    codeSpanMasked: codeSpanMaskedParts.join(''),
+    commentStripped,
+    codeSpanMasked: hasMatchedCodeSpan ? codeSpanMaskedParts.join('') : commentStripped,
+    codeSpanTokenized: hasTokenizedDiff ? codeSpanTokenizedParts.join('') : commentStripped,
     waivers,
     findings,
   };
@@ -1600,7 +1716,7 @@ function evaluateStep2Body(
   const scan = runStep2LexicalScan(body, schema, issueNumber);
   const findings: IssueLintFinding[] = [...scan.findings];
   const csLines = scan.commentStripped.split('\n');
-  const cmLines = scan.codeSpanMasked.split('\n');
+  const cmLines = scan.codeSpanMasked === scan.commentStripped ? csLines : scan.codeSpanMasked.split('\n');
 
   const { bannedHeadingRes, shorthandRes, dodForkRes, quarantinedRe, caveatRe } = compiled;
 
@@ -1694,16 +1810,17 @@ function evaluateStep2Body(
     }
     condensedEndIdx = idx;
 
+    const tokLines = scan.codeSpanTokenized === scan.commentStripped ? csLines : takeFirstLines(scan.codeSpanTokenized, idx);
     const cndParts = [firstLine.slice('Condensed: '.length).trim()];
-    const cmFirst = cmLines[0] ?? '';
-    const cndMaskParts = [cmFirst.startsWith('Condensed: ') ? cmFirst.slice('Condensed: '.length).trim() : cmFirst.trim()];
+    const tokFirst = tokLines[0] ?? '';
+    const cndTokParts = [tokFirst.startsWith('Condensed: ') ? tokFirst.slice('Condensed: '.length).trim() : tokFirst.trim()];
     for (let k = 1; k < idx; k += 1) {
       cndParts.push(csLines[k].trim());
-      cndMaskParts.push((cmLines[k] ?? '').trim());
+      cndTokParts.push((tokLines[k] ?? '').trim());
     }
     const condensedText = cndParts.join(' ').trim();
-    const condensedMasked = cndMaskParts.join(' ').trim();
-    const sentences = countSentences(condensedMasked);
+    const condensedForSentences = cndTokParts.join(' ').trim();
+    const sentences = countSentences(condensedForSentences);
 
     if (isPlaceholderToken(condensedText, schema.placeholderDenylist)) {
       condensedFailed = true;
@@ -2614,7 +2731,9 @@ export function lintIssue(input: IssueLintInput): IssueLintResult {
 
   const priorBody = input.priorBody ?? input.changesBodyFrom;
   const checkboxToggle = priorBody !== undefined && isCheckboxOnlyToggle(priorBody, body);
-  const rfcStatusMap = loadRfcStatusMap(root);
+  const rfcStatus = loadRfcStatusMap(root);
+  stderrNotices.push(...rfcStatus.notices);
+  const rfcStatusMap = rfcStatus.map;
 
   if (isLegacy) {
     // Metadata-only / title-only webhook: do NOT treat prior body as empty.

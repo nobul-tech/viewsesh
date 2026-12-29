@@ -342,7 +342,7 @@ supports `--json` (`schemaVersion: 1`).
 ```json
 {
   "schemaVersion": 1,
-  "issueSchemaCutover": 442,
+  "issueSchemaCutover": 450,
   "activeOperationalMilestone": "v0.0",
   "issueTypes": ["Task", "Bug", "Feature"],
   "milestones": ["v0.0", "v0.1", "v0.2"],

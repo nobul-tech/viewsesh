@@ -8,6 +8,7 @@
 
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripAnsiAndT8 } from './p11.ts';
@@ -21,42 +22,23 @@ const ISSUE_NUM_RE = /^[1-9]\d*$/;
 const TRUSTED_ASSOCS: ReadonlySet<string> = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const TRUSTED_BOTS: ReadonlySet<string> = new Set(['github-actions[bot]', 'viewsesh-bot[bot]']);
 
-const ISSUE_GRAPHQL_QUERY = `query ($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) {
-    issue(number: $number) {
-      number
-      title
-      state
-      stateReason
-      url
-      createdAt
-      updatedAt
-      author { login }
-      authorAssociation
-      issueType { name }
-      milestone { title dueOn }
-      labels(first: 100) { totalCount nodes { name } }
-      body
-      parent { number title state url }
-      subIssues(first: 100) { totalCount nodes { number title state url } }
-      blockedBy(first: 100) { totalCount nodes { number title state url } }
-      blocking(first: 100) { totalCount nodes { number title state url } }
-      comments(first: 100) {
-        totalCount
-        pageInfo { hasNextPage }
-        nodes {
-          id
-          url
-          createdAt
-          updatedAt
-          author { login }
-          authorAssociation
-          body
-        }
-      }
-    }
-  }
-}`;
+const ISSUE_GRAPHQL_QUERY = [
+  'query ($owner: String!, $name: String!, $number: Int!) {',
+  'repository(owner: $owner, name: $name) {',
+  'issue(number: $number) {',
+  'number title state stateReason url createdAt updatedAt',
+  'author { login } authorAssociation',
+  'issueType { name }',
+  'milestone { title dueOn }',
+  'labels(first: 100) { totalCount nodes { name } }',
+  'body',
+  'parent { number title state url }',
+  'subIssues(first: 100) { totalCount nodes { number title state url } }',
+  'blockedBy(first: 100) { totalCount nodes { number title state url } }',
+  'blocking(first: 100) { totalCount nodes { number title state url } }',
+  'comments(first: 100) { totalCount pageInfo { hasNextPage } nodes { id url createdAt updatedAt author { login } authorAssociation body } }',
+  '} } }',
+].join(' ');
 
 const USAGE = `Usage: npm run issue:view -- <issue-number> [--repo <owner/name>] [--json] [--help]
 
@@ -192,6 +174,10 @@ interface IssueViewJson {
     commentsOmitted: number;
     truncatedCommentBodies: number;
     truncatedDependencyTitles: number;
+    subIssuesOmitted: number;
+    blockedByOmitted: number;
+    blockingOmitted: number;
+    labelsOmitted: number;
     notice: string | null;
   };
 }
@@ -240,8 +226,51 @@ function resolveOriginRepo(cwd: string): string {
   return slug;
 }
 
+function quoteWinCmdArg(arg: string): string {
+  return `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+}
+
+function resolveWinGhPath(): string {
+  const pathEntry = Object.entries(process.env).find(([k, v]) => k.toLowerCase() === 'path' && typeof v === 'string' && v.length > 0);
+  const pathVal = pathEntry?.[1] ?? '';
+  const exts = ['gh.exe', 'gh.com', 'gh.cmd', 'gh.bat'];
+  for (const rawDir of pathVal.split(path.delimiter)) {
+    const dir = rawDir.trim().replace(/^"+|"+$/g, '');
+    if (dir === '') continue;
+    for (const ext of exts) {
+      const candidate = path.join(dir, ext);
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+      } catch {
+        // Skip inaccessible PATH entries during gh binary discovery.
+      }
+    }
+  }
+  return 'gh';
+}
+
 function defaultExecGh(args: readonly string[]): GhExecResult {
-  const res = spawnSync('gh', [...args], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 30_000 });
+  const opts = {
+    encoding: 'utf8' as const,
+    maxBuffer: 16 * 1024 * 1024,
+    timeout: 30_000,
+    shell: false,
+  };
+  if (process.platform === 'win32') {
+    const resolved = resolveWinGhPath();
+    const lower = resolved.toLowerCase();
+    if (lower.endsWith('.cmd') || lower.endsWith('.bat')) {
+      const cmdLine = `"${[resolved, ...args].map(quoteWinCmdArg).join(' ')}"`;
+      const res = spawnSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', cmdLine], {
+        ...opts,
+        windowsVerbatimArguments: true,
+      });
+      return { status: res.status, stdout: res.stdout ?? '', stderr: res.stderr ?? '', error: res.error };
+    }
+    const res = spawnSync(resolved, [...args], opts);
+    return { status: res.status, stdout: res.stdout ?? '', stderr: res.stderr ?? '', error: res.error };
+  }
+  const res = spawnSync('gh', [...args], opts);
   return {
     status: res.status,
     stdout: res.stdout ?? '',
@@ -377,12 +406,17 @@ function buildView(repo: string, issueNumber: number, rawIssue: RawIssue, nonce:
     };
   });
 
+  const labels = (rawIssue.labels?.nodes ?? [])
+    .map((l) => (l !== null && typeof l === 'object' ? sanitizeSingleLine(asStr(l.name)) : ''))
+    .filter((name) => name !== '');
+
   const commentsShown = comments.length;
   const commentsOmitted = Math.max(0, commentsTotal - commentsShown);
   const hasNextCommentsPage = rawIssue.comments?.pageInfo?.hasNextPage === true;
   const subIssuesOmitted = Math.max(0, asNum(rawIssue.subIssues?.totalCount, subIssues.length) - subIssues.length);
   const blockedByOmitted = Math.max(0, asNum(rawIssue.blockedBy?.totalCount, blockedBy.length) - blockedBy.length);
   const blockingOmitted = Math.max(0, asNum(rawIssue.blocking?.totalCount, blocking.length) - blocking.length);
+  const labelsOmitted = Math.max(0, asNum(rawIssue.labels?.totalCount, labels.length) - labels.length);
 
   const anyTruncated =
     bodyBlock.truncated ||
@@ -392,19 +426,17 @@ function buildView(repo: string, issueNumber: number, rawIssue: RawIssue, nonce:
     hasNextCommentsPage ||
     subIssuesOmitted > 0 ||
     blockedByOmitted > 0 ||
-    blockingOmitted > 0;
+    blockingOmitted > 0 ||
+    labelsOmitted > 0;
 
   const num = asNum(rawIssue.number, issueNumber);
   const notice = anyTruncated
     ? `REQ-HRN-071 truncation notice: bodyTruncated=${String(bodyBlock.truncated)} (${bodyBlock.shownBytes}/${bodyBlock.totalBytes} B), ` +
       `comments=${commentsShown}/${commentsTotal} (omitted=${commentsOmitted}, truncatedBodies=${truncatedCommentBodies}), ` +
-      `truncatedDependencyTitles=${truncatedDependencyTitles}. ` +
+      `truncatedDependencyTitles=${truncatedDependencyTitles}, ` +
+      `subIssuesOmitted=${subIssuesOmitted}, blockedByOmitted=${blockedByOmitted}, blockingOmitted=${blockingOmitted}, labelsOmitted=${labelsOmitted}. ` +
       `Owner: caller. Fix: inspect counts via --json or GitHub Web. Retest: npm run issue:view -- ${num} --json.`
     : null;
-
-  const labels = (rawIssue.labels?.nodes ?? [])
-    .map((l) => (l !== null && typeof l === 'object' ? sanitizeSingleLine(asStr(l.name)) : ''))
-    .filter((name) => name !== '');
 
   return {
     schemaVersion: 1,
@@ -444,6 +476,10 @@ function buildView(repo: string, issueNumber: number, rawIssue: RawIssue, nonce:
       commentsOmitted,
       truncatedCommentBodies,
       truncatedDependencyTitles,
+      subIssuesOmitted,
+      blockedByOmitted,
+      blockingOmitted,
+      labelsOmitted,
       notice,
     },
   };

@@ -44,16 +44,26 @@ const WSL_HOME_RE = new RegExp(String.raw`/{2}wsl(?:\.localhost|\$)/[^/\s]+/(?:h
 const WIN_HOME_RE = new RegExp(String.raw`(?<![A-Za-z0-9])[A-Za-z](?::|%3A)(?:\\{1,4}|/)Users(?:\\{1,4}|/)${NAME}`, 'gi');
 const UNC_HOME_RE = new RegExp(String.raw`(?<![A-Za-z0-9])\\{2,8}[^\\\s"'/]+(?:\\{1,4}[^\\\s"'/]+){0,4}\\{1,4}(?:home|Users)\\{1,4}${NAME}`, 'gi');
 const REMOTE_HOME_RE = new RegExp(String.raw`vscode-remote:/{2}[^/\s]+/(?:home|Users)/${NAME}`, 'gi');
-const HOME_RES: readonly RegExp[] = [UNIX_HOME_RE, WIN_HOME_RE, UNC_HOME_RE, REMOTE_HOME_RE, WSL_HOME_RE];
+const HOME_HINT_RE = /users|home/i;
+const HOME_CHECKS: readonly { re: RegExp; canMatch: (s: string, hasSlash: boolean, hasBackslash: boolean) => boolean }[] = [
+  { re: UNIX_HOME_RE, canMatch: (_s, hasSlash) => hasSlash },
+  { re: WIN_HOME_RE, canMatch: (s) => s.includes(':') || s.includes('%') },
+  { re: UNC_HOME_RE, canMatch: (s, _hasSlash, hasBackslash) => hasBackslash && s.includes('\\\\') },
+  { re: REMOTE_HOME_RE, canMatch: (s, hasSlash) => hasSlash && s.includes('//') && s.includes(':') },
+  { re: WSL_HOME_RE, canMatch: (s, hasSlash) => hasSlash && s.includes('//') },
+];
 
 const EMAIL_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![A-Za-z0-9-])/g;
 
-const SECRET_RES: readonly RegExp[] = [
-  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g,
-  /(?<![A-Za-z0-9_])(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{4,}/g,
-  /(?<![A-Za-z0-9_-])sk-(?:ant|proj)-[A-Za-z0-9_-]{4,}/g,
-  /(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Za-z0-9]{16}(?![A-Za-z0-9])/g,
-  /(?<![A-Za-z0-9_-])xox[baprs]-[A-Za-z0-9-]{4,}/g,
+const SECRET_CHECKS: readonly { re: RegExp; canMatch: (s: string) => boolean }[] = [
+  { re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g, canMatch: (s) => s.includes('-----BEGIN ') },
+  {
+    re: /(?<![A-Za-z0-9_])(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{4,}/g,
+    canMatch: (s) => s.includes('_') && (s.includes('gh') || s.includes('github_pat_')),
+  },
+  { re: /(?<![A-Za-z0-9_-])sk-(?:ant|proj)-[A-Za-z0-9_-]{4,}/g, canMatch: (s) => s.includes('sk-') },
+  { re: /(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Za-z0-9]{16}(?![A-Za-z0-9])/g, canMatch: (s) => s.includes('AKIA') || s.includes('ASIA') },
+  { re: /(?<![A-Za-z0-9_-])xox[baprs]-[A-Za-z0-9-]{4,}/g, canMatch: (s) => s.includes('xox') },
 ];
 
 const SYNTHETIC_TOKEN_ALLOW = 'viewseshsynthetic';
@@ -101,6 +111,7 @@ function isDisallowedControlCode(code: number): boolean {
 }
 
 function urlDecoded(text: string): string {
+  if (!text.includes('%')) return text;
   let t = text;
   for (let i = 0; i < 3; i += 1) {
     const next = t.replace(/%(2F|5C|3A|2B|40|25)/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
@@ -247,7 +258,7 @@ function walkJson(v: unknown, depth: number): string | null {
 }
 
 function unmarkedShape(text: string, depth = 0): string | null {
-  if (!ANY_KEY_RE.test(text)) return null;
+  if (!text.includes('"') || !text.includes(':') || !ANY_KEY_RE.test(text)) return null;
   if (depth > MAX_DEPTH) return shapeOf(keysOn(text));
   let t = text.trim();
   if (t.startsWith('\ufeff')) t = t.slice(1);
@@ -295,10 +306,11 @@ function unmarkedShape(text: string, depth = 0): string | null {
 
 /** True when `text` (after CRLF->LF normalization) contains any disallowed C0/C1 control or 24-bidi code point. */
 export function hasDisallowedControlOrBidi(text: string): boolean {
-  const normalized = text.replace(/\r\n/g, '\n');
+  const normalized = text.includes('\r') ? text.replace(/\r\n/g, '\n') : text;
   for (let i = 0; i < normalized.length; i += 1) {
     const code = normalized.charCodeAt(i);
-    if (isDisallowedControlCode(code) || DISALLOWED_INVISIBLE_BIDI_SET.has(code)) return true;
+    if (code >= 0x20 && code <= 0x7e) continue;
+    if (isDisallowedControlCode(code) || (code >= 0x061c && DISALLOWED_INVISIBLE_BIDI_SET.has(code))) return true;
   }
   return false;
 }
@@ -309,7 +321,7 @@ export function hasDisallowedControlOrBidi(text: string): boolean {
  * and NUL) and all 24 RFC-0007 REQ-HRN-108 invisible/directional/line-separator code points (T8).
  */
 export function stripAnsiAndT8(text: string): string {
-  const normalized = text.replace(/\r\n/g, '\n');
+  const normalized = text.includes('\r') ? text.replace(/\r\n/g, '\n') : text;
   const n = normalized.length;
   const out: string[] = [];
 
@@ -393,7 +405,7 @@ export function stripAnsiAndT8(text: string): string {
       continue;
     }
 
-    if (isDisallowedControlCode(code) || DISALLOWED_INVISIBLE_BIDI_SET.has(code)) {
+    if (isDisallowedControlCode(code) || (code >= 0x061c && DISALLOWED_INVISIBLE_BIDI_SET.has(code))) {
       i += 1;
       continue;
     }
@@ -401,7 +413,11 @@ export function stripAnsiAndT8(text: string): string {
     let j = i + 1;
     while (j < n) {
       const c = normalized.charCodeAt(j);
-      if (isDisallowedControlCode(c) || DISALLOWED_INVISIBLE_BIDI_SET.has(c)) break;
+      if (c >= 0x20 && c <= 0x7e) {
+        j += 1;
+        continue;
+      }
+      if (isDisallowedControlCode(c) || (c >= 0x061c && DISALLOWED_INVISIBLE_BIDI_SET.has(c))) break;
       j += 1;
     }
     out.push(normalized.slice(i, j));
@@ -419,28 +435,29 @@ export function stripAnsiAndT8(text: string): string {
  * with strictly zero-echo messages and 12-hex SHA-256 prefixes.
  */
 export function scanP11(text: string): P11Finding[] {
-  const normalized = text.replace(/\r\n/g, '\n');
+  const normalized = text.includes('\r') ? text.replace(/\r\n/g, '\n') : text;
   const rawLines = normalized.split('\n');
   const findings: P11Finding[] = [];
-
-  const lineStarts: number[] = [];
-  let bytePos = 0;
-  for (const line of rawLines) {
-    lineStarts.push(bytePos);
-    bytePos += Buffer.byteLength(line, 'utf8') + 1;
-  }
-
+  const lineStarts: number[] = new Array(rawLines.length);
   const flaggedEnvelopeLines = new Set<number>();
+
+  let bytePos = 0;
+  let anyQuote = false;
+  let anyColon = false;
 
   for (let idx = 0; idx < rawLines.length; idx += 1) {
     const line = rawLines[idx];
     const lineNo = idx + 1;
-    const lineByteStart = lineStarts[idx];
+    const lineByteStart = bytePos;
+    lineStarts[idx] = lineByteStart;
 
     // 1. Disallowed control characters and 24 invisible/bidi code points (char-code loop).
+    let isAscii = true;
     for (let i = 0; i < line.length; i += 1) {
       const code = line.charCodeAt(i);
-      if (DISALLOWED_INVISIBLE_BIDI_SET.has(code)) {
+      if (code >= 0x20 && code <= 0x7e) continue;
+      if (code > 0x7f) isAscii = false;
+      if (code >= 0x061c && DISALLOWED_INVISIBLE_BIDI_SET.has(code)) {
         const ch = line[i];
         const hex = formatCodePoint(code);
         findings.push({
@@ -464,56 +481,67 @@ export function scanP11(text: string): P11Finding[] {
         });
       }
     }
+    bytePos += (isAscii ? line.length : Buffer.byteLength(line, 'utf8')) + 1;
 
     // 2. Emails and home paths (raw line + URL-decoded view).
-    const decoded = urlDecoded(line);
-    const views = decoded === line ? [line] : [line, decoded];
-    const seenEmails = new Set<string>();
-    const seenUsers = new Set<string>();
+    const decoded = line.includes('%') ? urlDecoded(line) : line;
+    const viewCount = decoded === line ? 1 : 2;
+    let seenEmails: Set<string> | undefined;
+    let seenUsers: Set<string> | undefined;
 
-    for (let v = 0; v < views.length; v += 1) {
-      const view = views[v];
+    for (let v = 0; v < viewCount; v += 1) {
+      const view = v === 0 ? line : decoded;
       const isRaw = v === 0;
 
-      for (const m of view.matchAll(EMAIL_RE)) {
-        const full = m[0];
-        const domain = m[1];
-        if (isAllowedEmail(full, domain)) continue;
-        const lower = full.toLowerCase();
-        if (seenEmails.has(lower)) continue;
-        seenEmails.add(lower);
-        const charIdx = isRaw ? (m.index ?? 0) : 0;
-        findings.push({
-          kind: 'email',
-          line: lineNo,
-          offset: lineByteStart + (isRaw ? Buffer.byteLength(line.slice(0, charIdx), 'utf8') : 0),
-          sha: sha12(full),
-          message: 'Disallowed email address outside allow-list (P11; use info@nobul.tech, jose@nobul.tech, @users.noreply.github.com, or RFC 2606 domains).',
-        });
-      }
-
-      for (const re of HOME_RES) {
-        for (const m of view.matchAll(re)) {
-          const rawUser = m[1];
-          if (isSyntheticHomeUser(rawUser)) continue;
-          const userKey = rawUser.replace(/\.+$/, '').toLowerCase();
-          if (seenUsers.has(userKey)) continue;
-          seenUsers.add(userKey);
+      if (view.includes('@') && view.includes('.')) {
+        for (const m of view.matchAll(EMAIL_RE)) {
+          const full = m[0];
+          const domain = m[1];
+          if (isAllowedEmail(full, domain)) continue;
+          const lower = full.toLowerCase();
+          if (seenEmails === undefined) seenEmails = new Set();
+          if (seenEmails.has(lower)) continue;
+          seenEmails.add(lower);
           const charIdx = isRaw ? (m.index ?? 0) : 0;
           findings.push({
-            kind: 'home-path',
+            kind: 'email',
             line: lineNo,
             offset: lineByteStart + (isRaw ? Buffer.byteLength(line.slice(0, charIdx), 'utf8') : 0),
-            sha: sha12(m[0]),
-            message: 'Disallowed home-directory path naming a user (P11; use /Users/<name>/ or fixture-user).',
+            sha: sha12(full),
+            message: 'Disallowed email address outside allow-list (P11; use info@nobul.tech, jose@nobul.tech, @users.noreply.github.com, or RFC 2606 domains).',
           });
+        }
+      }
+
+      const hasSlash = view.includes('/');
+      const hasBackslash = view.includes('\\');
+      if ((hasSlash || hasBackslash) && HOME_HINT_RE.test(view)) {
+        for (const check of HOME_CHECKS) {
+          if (!check.canMatch(view, hasSlash, hasBackslash)) continue;
+          for (const m of view.matchAll(check.re)) {
+            const rawUser = m[1];
+            if (isSyntheticHomeUser(rawUser)) continue;
+            const userKey = rawUser.replace(/\.+$/, '').toLowerCase();
+            if (seenUsers === undefined) seenUsers = new Set();
+            if (seenUsers.has(userKey)) continue;
+            seenUsers.add(userKey);
+            const charIdx = isRaw ? (m.index ?? 0) : 0;
+            findings.push({
+              kind: 'home-path',
+              line: lineNo,
+              offset: lineByteStart + (isRaw ? Buffer.byteLength(line.slice(0, charIdx), 'utf8') : 0),
+              sha: sha12(m[0]),
+              message: 'Disallowed home-directory path naming a user (P11; use /Users/<name>/ or fixture-user).',
+            });
+          }
         }
       }
     }
 
     // 3. Offline secret-prefix and PEM private key catalog.
-    for (const re of SECRET_RES) {
-      for (const m of line.matchAll(re)) {
+    for (const check of SECRET_CHECKS) {
+      if (!check.canMatch(line)) continue;
+      for (const m of line.matchAll(check.re)) {
         const matched = m[0];
         const charIdx = m.index ?? 0;
         if (isSyntheticSecretMatch(line, charIdx, matched)) continue;
@@ -528,51 +556,63 @@ export function scanP11(text: string): P11Finding[] {
     }
 
     // 4. Single-line unmarked harness transcript envelopes.
-    const shape = unmarkedShape(line);
-    if (shape !== null) {
-      flaggedEnvelopeLines.add(lineNo);
-      findings.push({
-        kind: 'transcript-envelope',
-        line: lineNo,
-        offset: lineByteStart,
-        sha: sha12(line),
-        message: `Unmarked ${shape} transcript envelope detected (P11, REQ-HRN-031).`,
-      });
+    const lineHasQuote = line.includes('"');
+    const lineHasColon = line.includes(':');
+    if (lineHasQuote) anyQuote = true;
+    if (lineHasColon) anyColon = true;
+    if (lineHasQuote && lineHasColon) {
+      const shape = unmarkedShape(line);
+      if (shape !== null) {
+        flaggedEnvelopeLines.add(lineNo);
+        findings.push({
+          kind: 'transcript-envelope',
+          line: lineNo,
+          offset: lineByteStart,
+          sha: sha12(line),
+          message: `Unmarked ${shape} transcript envelope detected (P11, REQ-HRN-031).`,
+        });
+      }
     }
   }
 
   // 5. Multi-line pretty-printed unmarked transcript envelopes.
-  let i = 0;
-  while (i < rawLines.length) {
-    if (rawLines[i].trim() === '') {
-      i += 1;
-      continue;
-    }
-    let j = i;
-    while (j < rawLines.length && rawLines[j].trim() !== '' && j - i < MAX_BLOCK_LINES) j += 1;
-    if (j - i > 1) {
-      let alreadyFlagged = false;
-      for (let k = i; k < j; k += 1) {
-        if (flaggedEnvelopeLines.has(k + 1)) {
-          alreadyFlagged = true;
-          break;
+  if (anyQuote && anyColon) {
+    let i = 0;
+    while (i < rawLines.length) {
+      if (rawLines[i].trim() === '') {
+        i += 1;
+        continue;
+      }
+      let j = i;
+      while (j < rawLines.length && rawLines[j].trim() !== '' && j - i < MAX_BLOCK_LINES) j += 1;
+      if (j - i > 1) {
+        let alreadyFlagged = false;
+        let blockHasQuote = false;
+        let blockHasColon = false;
+        for (let k = i; k < j; k += 1) {
+          if (flaggedEnvelopeLines.has(k + 1)) {
+            alreadyFlagged = true;
+            break;
+          }
+          if (!blockHasQuote && rawLines[k].includes('"')) blockHasQuote = true;
+          if (!blockHasColon && rawLines[k].includes(':')) blockHasColon = true;
+        }
+        if (!alreadyFlagged && blockHasQuote && blockHasColon) {
+          const blockText = rawLines.slice(i, j).join('\n');
+          const shape = unmarkedShape(blockText);
+          if (shape !== null) {
+            findings.push({
+              kind: 'transcript-envelope',
+              line: i + 1,
+              offset: lineStarts[i],
+              sha: sha12(blockText),
+              message: `Unmarked multi-line ${shape} transcript envelope detected (P11, REQ-HRN-031).`,
+            });
+          }
         }
       }
-      if (!alreadyFlagged) {
-        const blockText = rawLines.slice(i, j).join('\n');
-        const shape = unmarkedShape(blockText);
-        if (shape !== null) {
-          findings.push({
-            kind: 'transcript-envelope',
-            line: i + 1,
-            offset: lineStarts[i],
-            sha: sha12(blockText),
-            message: `Unmarked multi-line ${shape} transcript envelope detected (P11, REQ-HRN-031).`,
-          });
-        }
-      }
+      i = j;
     }
-    i = j;
   }
 
   return findings;
@@ -586,18 +626,26 @@ export function scanP11(text: string): P11Finding[] {
 export function redactP11(text: string): string {
   let out = stripAnsiAndT8(text);
 
-  for (const re of SECRET_RES) {
-    out = out.replace(re, (match: string, offset: number, whole: string) => (isSyntheticSecretMatch(whole, offset, match) ? match : '[redacted-secret]'));
+  for (const check of SECRET_CHECKS) {
+    if (!check.canMatch(out)) continue;
+    out = out.replace(check.re, (match: string, offset: number, whole: string) => (isSyntheticSecretMatch(whole, offset, match) ? match : '[redacted-secret]'));
   }
 
-  out = out.replace(EMAIL_RE, (match: string, domain: string) => (isAllowedEmail(match, domain) ? match : '[redacted-email]'));
+  if (out.includes('@') && out.includes('.')) {
+    out = out.replace(EMAIL_RE, (match: string, domain: string) => (isAllowedEmail(match, domain) ? match : '[redacted-email]'));
+  }
 
-  for (const re of HOME_RES) {
-    out = out.replace(re, (match: string, rawUser: string) => (isSyntheticHomeUser(rawUser) ? match : '[redacted-path]'));
+  const hasSlash = out.includes('/');
+  const hasBackslash = out.includes('\\');
+  if ((hasSlash || hasBackslash) && HOME_HINT_RE.test(out)) {
+    for (const check of HOME_CHECKS) {
+      if (!check.canMatch(out, hasSlash, hasBackslash)) continue;
+      out = out.replace(check.re, (match: string, rawUser: string) => (isSyntheticHomeUser(rawUser) ? match : '[redacted-path]'));
+    }
   }
 
   // Also redact URL-encoded email or home-path segments that survived raw regexes.
-  if (/%40|%2F|%5C/i.test(out)) {
+  if (out.includes('%') && /%40|%2F|%5C/i.test(out)) {
     const decoded = urlDecoded(out);
     if (decoded !== out) {
       const redactedDecoded = redactP11(decoded);

@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lintIssue, parseActionsEventFile } from './issue-lint.ts';
+import { lintIssue, loadIssueGovernanceSchemas, parseActionsEventFile } from './issue-lint.ts';
 import { redactP11, stripAnsiAndT8 } from './p11.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -30,7 +30,7 @@ Options:
   --comment              Run Job 2 gated comment upsert (reads RESULT_JSON and GITHUB_REPOSITORY)
   --event-file <path>    Override GITHUB_EVENT_PATH (for --lint)
   --output-file <path>   Override GITHUB_OUTPUT (for --lint)
-  --repo <owner/name>    Override GITHUB_REPOSITORY (for --comment)
+  --repo <owner/name>    Override GITHUB_REPOSITORY or GH_REPO (for --comment)
   --root <dir>           Repository root directory
   --help, -h             Print this help text
 
@@ -236,13 +236,52 @@ function toSingleLinePrintableAsciiJson(value: unknown): string {
   return out;
 }
 
+function quoteWinCmdArg(arg: string): string {
+  return `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+}
+
+function resolveWinGhPath(): string {
+  const pathEntry = Object.entries(process.env).find(([k, v]) => k.toLowerCase() === 'path' && typeof v === 'string' && v.length > 0);
+  const pathVal = pathEntry?.[1] ?? '';
+  const exts = ['gh.exe', 'gh.com', 'gh.cmd', 'gh.bat'];
+  for (const rawDir of pathVal.split(path.delimiter)) {
+    const dir = rawDir.trim().replace(/^"+|"+$/g, '');
+    if (dir === '') continue;
+    for (const ext of exts) {
+      const candidate = path.join(dir, ext);
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+      } catch {
+        // Skip inaccessible PATH entries during gh binary discovery.
+      }
+    }
+  }
+  return 'gh';
+}
+
 function defaultExecGh(args: readonly string[], input?: string): GhExecResult {
-  const res = spawnSync('gh', [...args], {
+  const opts = {
     input,
-    encoding: 'utf8',
+    encoding: 'utf8' as const,
     maxBuffer: 16 * 1024 * 1024,
     timeout: 30_000,
-  });
+    shell: false,
+  };
+  if (process.platform === 'win32') {
+    const resolved = resolveWinGhPath();
+    const lower = resolved.toLowerCase();
+    if (lower.endsWith('.cmd') || lower.endsWith('.bat')) {
+      const cmdLine = `"${[resolved, ...args].map(quoteWinCmdArg).join(' ')}"`;
+      const res = spawnSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', cmdLine], {
+        ...opts,
+        windowsVerbatimArguments: true,
+      });
+      return { status: res.status, stdout: res.stdout ?? '', stderr: res.stderr ?? '', error: res.error };
+    }
+    const res = spawnSync(resolved, [...args], opts);
+    return { status: res.status, stdout: res.stdout ?? '', stderr: res.stderr ?? '', error: res.error };
+  }
+  const res = spawnSync('gh', [...args], opts);
   return {
     status: res.status,
     stdout: res.stdout ?? '',
@@ -475,6 +514,7 @@ export function runCiLint(opts: {
 export function runCiComment(opts: {
   resultJsonRaw: string;
   repo: string;
+  root?: string;
   execGh?: (args: readonly string[], input?: string) => GhExecResult;
   io?: { stdout?: (s: string) => void; stderr?: (s: string) => void };
 }): { exitCode: number; action: 'skipped' | 'created' | 'updated' | 'noop' | 'error'; commentBody?: string } {
@@ -500,9 +540,20 @@ export function runCiComment(opts: {
     return { exitCode: 0, action: 'skipped' };
   }
 
+  let trustedBots: ReadonlySet<string>;
+  try {
+    trustedBots = new Set(loadIssueGovernanceSchemas(opts.root ?? REPO_ROOT).ref004105.trustedBots);
+  } catch (e) {
+    const safeMsg = redactP11(e instanceof Error ? e.message : String(e)).slice(0, 300);
+    err(
+      `ci:issue-comment: failed to load REF-0041-05 trustedBots (${safeMsg}). Owner: workflow maintainer. Fix: verify tools/repo-check schemas. Retest: npm run check.\n`,
+    );
+    return { exitCode: 3, action: 'error' };
+  }
+
   const execGh = opts.execGh ?? defaultExecGh;
   const [owner, name] = opts.repo.split('/');
-  const listRes = execGh(['api', '--paginate', `repos/${owner}/${name}/issues/${result.issueNumber}/comments`]);
+  const listRes = execGh(['api', '--paginate', '--slurp', `repos/${owner}/${name}/issues/${result.issueNumber}/comments`]);
   if (listRes.error !== undefined || listRes.status !== 0) {
     const detail = stripAnsiAndT8(listRes.error !== undefined ? listRes.error.message : listRes.stderr.trim() || `exit ${String(listRes.status ?? 1)}`).slice(
       0,
@@ -516,7 +567,7 @@ export function runCiComment(opts: {
 
   let parsedComments: unknown;
   try {
-    parsedComments = JSON.parse(listRes.stdout || '[]');
+    parsedComments = JSON.parse(listRes.stdout.trim() || '[]');
   } catch (e) {
     const detail = stripAnsiAndT8(e instanceof Error ? e.message : String(e)).slice(0, 240);
     err(`ci:issue-comment: invalid JSON from comments API (${detail}). Owner: workflow maintainer. Fix: inspect gh api output. Retest: npm run check.\n`);
@@ -527,7 +578,15 @@ export function runCiComment(opts: {
   let existingId: number | undefined;
   for (const item of rawList) {
     if (!isObj(item)) continue;
-    if (typeof item.id === 'number' && typeof item.body === 'string' && item.body.includes(COMMENT_MARKER)) {
+    const authorLogin = isObj(item.user) && typeof item.user.login === 'string' ? item.user.login : '';
+    if (
+      typeof item.id === 'number' &&
+      Number.isInteger(item.id) &&
+      item.id > 0 &&
+      typeof item.body === 'string' &&
+      trustedBots.has(authorLogin) &&
+      item.body.includes(COMMENT_MARKER)
+    ) {
       existingId = item.id;
       break;
     }
@@ -647,8 +706,9 @@ export function runCli(
   }
 
   const rawJson = env.RESULT_JSON ?? '';
-  const resolvedRepo = repo ?? env.GITHUB_REPOSITORY ?? '';
-  return runCiComment({ resultJsonRaw: rawJson, repo: resolvedRepo, execGh: deps?.execGh, io: deps?.io }).exitCode;
+  const envRepo = env.GITHUB_REPOSITORY !== undefined && env.GITHUB_REPOSITORY !== '' ? env.GITHUB_REPOSITORY : env.GH_REPO;
+  const resolvedRepo = repo ?? envRepo ?? '';
+  return runCiComment({ resultJsonRaw: rawJson, repo: resolvedRepo, root, execGh: deps?.execGh, io: deps?.io }).exitCode;
 }
 
 if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

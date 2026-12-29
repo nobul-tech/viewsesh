@@ -20,6 +20,7 @@ export type FlagValidationResult =
     };
 
 const ISSUE_REF_URL_RE = /^https?:\/\/github\.com\/[^/\s]+\/[^/\s]+\/issues\/([1-9]\d*)(?:[/?#].*)?$/i;
+const WIN_ENV_VAR_RE = /%[A-Za-z_][A-Za-z0-9_]*%/;
 
 const LONG_VALUE_FLAGS: ReadonlySet<string> = new Set([
   '--repo',
@@ -71,9 +72,14 @@ interface FlagOccurrence {
   canonical: string;
   rawFlag: string;
   value?: string;
+  hasVar?: boolean;
   boolValue?: boolean;
   missingValue?: boolean;
   invalidBool?: boolean;
+}
+
+function hasShellVariableRef(occ: FlagOccurrence): boolean {
+  return occ.hasVar === true || WIN_ENV_VAR_RE.test(occ.value ?? '');
 }
 
 function canonicalizeShort(ch: string): string {
@@ -152,10 +158,10 @@ function parseSubcommandFlags(tokens: readonly ShellToken[]): ParsedFlags {
 
       if (LONG_VALUE_FLAGS.has(name)) {
         if (hasEq) {
-          occurrences.push({ canonical: name, rawFlag: name, value: inlineVal ?? '' });
+          occurrences.push({ canonical: name, rawFlag: name, value: inlineVal ?? '', hasVar: t.hasVar });
         } else if (i + 1 < tokens.length) {
           i += 1;
-          occurrences.push({ canonical: name, rawFlag: name, value: tokens[i].value });
+          occurrences.push({ canonical: name, rawFlag: name, value: tokens[i].value, hasVar: tokens[i].hasVar });
         } else {
           occurrences.push({ canonical: name, rawFlag: name, missingValue: true });
         }
@@ -173,13 +179,13 @@ function parseSubcommandFlags(tokens: readonly ShellToken[]): ParsedFlags {
 
       if (SHORT_VALUE_FLAGS.has(ch)) {
         if (v.length > 2) {
-          occurrences.push({ canonical, rawFlag: `-${ch}`, value: v.slice(2) });
+          occurrences.push({ canonical, rawFlag: `-${ch}`, value: v.slice(2), hasVar: t.hasVar });
         } else if (t.hadQuotes) {
           // e.g. -t"" produced token "-t" with hadQuotes=true (attached empty string).
-          occurrences.push({ canonical, rawFlag: `-${ch}`, value: '' });
+          occurrences.push({ canonical, rawFlag: `-${ch}`, value: '', hasVar: t.hasVar });
         } else if (i + 1 < tokens.length) {
           i += 1;
-          occurrences.push({ canonical, rawFlag: `-${ch}`, value: tokens[i].value });
+          occurrences.push({ canonical, rawFlag: `-${ch}`, value: tokens[i].value, hasVar: tokens[i].hasVar });
         } else {
           occurrences.push({ canonical, rawFlag: `-${ch}`, missingValue: true });
         }
@@ -325,6 +331,9 @@ export function validateCreateFlags(tokens: readonly ShellToken[]): FlagValidati
   else if (bodyFiles[0].missingValue) defects.push('--body-file/-F is missing its value');
   else if ((bodyFiles[0].value ?? '').trim() === '-') defects.push('stdin --body-file/-F "-" is forbidden');
   else if ((bodyFiles[0].value ?? '').trim() === '') defects.push('--body-file/-F must not be blank');
+  else if (hasShellVariableRef(bodyFiles[0])) {
+    defects.push('--body-file/-F requires a literal file path without shell variable references');
+  }
 
   const types = byCanonical(parsed.occurrences, '--type');
   if (types.length === 0) defects.push('missing required --type');
@@ -434,6 +443,9 @@ export function validateEditFlags(tokens: readonly ShellToken[]): FlagValidation
     if (bodyFiles[0].missingValue) defects.push('--body-file/-F is missing its value');
     else if ((bodyFiles[0].value ?? '').trim() === '-') defects.push('stdin --body-file/-F "-" is forbidden');
     else if ((bodyFiles[0].value ?? '').trim() === '') defects.push('--body-file/-F must not be blank');
+    else if (hasShellVariableRef(bodyFiles[0])) {
+      defects.push('--body-file/-F requires a literal file path without shell variable references');
+    }
   }
 
   const titles = byCanonical(parsed.occurrences, '--title');

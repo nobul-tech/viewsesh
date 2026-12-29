@@ -6,9 +6,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
-
-import { findRepoRoot } from '../agy-hook.ts';
 import { redactP11 } from '../../../repo-check/src/p11.ts';
+import { findRepoRoot } from '../agy-hook.ts';
 import { readValidatedBodyFile } from './body-file.ts';
 import { validateCreateFlags, validateEditFlags } from './flags.ts';
 import { appendComplianceLog, type IssuePreflightLogRecord } from './log.ts';
@@ -17,6 +16,7 @@ import {
   type IssuePreflightHarness,
   type IssuePreflightOperation,
   type IssuePreflightSurface,
+  MAX_COMBINED_OUTPUT_BYTES,
   MAX_CURSOR_USER_MESSAGE_BYTES,
   MAX_WIRE_PAYLOAD_BYTES,
   staticFailOpenWire,
@@ -654,6 +654,7 @@ export function runIssuePreflightAdapter(
 
   let input: IssuePreflightInput;
   let aliasConflict = opts?.aliasConflict === true;
+  let fallbackCommand: string | undefined;
   let cursorEvent: 'preToolUse' | 'beforeShellExecution' | undefined;
 
   if (via === 'agy') {
@@ -667,6 +668,7 @@ export function runIssuePreflightAdapter(
       const fallback = asString(args.command);
       if (primary !== '' && fallback !== '' && primary !== fallback) {
         aliasConflict = true;
+        fallbackCommand = fallback;
       }
       const command = primary !== '' ? primary : fallback;
       if (command === '') return { exitCode: 0, stdout: '', stderr: '' };
@@ -699,6 +701,7 @@ export function runIssuePreflightAdapter(
     const fallback = asString(parsedRaw.command);
     if (primary !== '' && fallback !== '' && primary !== fallback) {
       aliasConflict = true;
+      fallbackCommand = fallback;
     }
     const command = primary !== '' ? primary : fallback;
     if (command === '') return { exitCode: 0, stdout: '', stderr: '' };
@@ -722,11 +725,34 @@ export function runIssuePreflightAdapter(
   }
 
   // 6) Append single compliance log record (REQ-HOK-609).
-  const logRes = logDecisionIfNeeded(input, decision, validationOutcome, performance.now() - startMs, { ...opts, aliasConflict });
+  let decisionForLog = decision;
+  if (aliasConflict && decision.operation === undefined && fallbackCommand !== undefined) {
+    const fallbackParsed = parseGhIssueShellCommand(fallbackCommand, cwd, env);
+    if (fallbackParsed.kind === 'intercept' || fallbackParsed.kind === 'deny') {
+      decisionForLog = {
+        decision: 'allow',
+        operation: fallbackParsed.operation,
+        repoScope: fallbackParsed.repoScope,
+        ruleIds: ['HOK-605-ALIAS-CONFLICT'],
+        exitCode: 0,
+      };
+    }
+  }
+
+  const logRes = logDecisionIfNeeded(input, decisionForLog, validationOutcome, performance.now() - startMs, { ...opts, aliasConflict });
   if (logRes !== null && !logRes.ok) {
-    // Fail open with sanitized warning on log error when allow would otherwise be silent.
-    if (wire.exitCode === 0 && wire.stdout === '' && wire.stderr === '') {
-      wire = { exitCode: 0, stdout: '', stderr: `${logRes.warning}\n` };
+    const isSilentAllow = wire.exitCode === 0 && wire.stdout === '' && wire.stderr === '';
+    const isJsonDeny =
+      wire.exitCode === 0 && wire.stdout !== '' && wire.stderr === '' && (via === 'agy' || (via === 'cursor' && cursorEvent === 'beforeShellExecution'));
+    if (isSilentAllow || isJsonDeny) {
+      const remainingBytes = MAX_COMBINED_OUTPUT_BYTES - Buffer.byteLength(wire.stdout, 'utf8');
+      if (remainingBytes >= 2) {
+        const warnBody = fitUtf8Bytes(sanitizeDiagnosticText(logRes.warning), remainingBytes - 1);
+        const candidateStderr = `${warnBody}\n`;
+        if (warnBody !== '' && validatePreEmission({ harness, stdout: wire.stdout, stderr: candidateStderr, cursorEvent }).ok) {
+          wire = { ...wire, stderr: candidateStderr };
+        }
+      }
     }
   }
 

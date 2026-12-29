@@ -34,20 +34,27 @@ export type ReviewDeps = IoDeps & GhReadDeps & GhWriteDeps;
 const [REPO_ROOT, GATES] = [path.resolve(import.meta.dirname, '..', '..', '..'), ['test-first', 'mutation'] as const];
 const REF_0041_REL = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
 const DEFAULT_MAX_ISSUE_PAGES = 50;
-const OPEN_ISSUES_QUERY = `query ($owner: String!, $name: String!, $first: Int!, $endCursor: String) {
-  repository(owner: $owner, name: $name) {
-    issues(first: $first, after: $endCursor, states: [OPEN], orderBy: { field: CREATED_AT, direction: ASC }) {
-      totalCount
-      pageInfo { hasNextPage endCursor }
-      nodes {
-        number
-        title
-        state
-        createdAt
+const OPEN_ISSUES_QUERY =
+  'query ($owner: String!, $name: String!, $first: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { issues(first: $first, after: $endCursor, states: [OPEN], orderBy: { field: CREATED_AT, direction: ASC }) { totalCount pageInfo { hasNextPage endCursor } nodes { number title state createdAt } } } }';
+const WIN_GH_EXTS = ['.exe', '.com', '.cmd', '.bat'] as const;
+const WIN_BATCH_RE = /\.(cmd|bat)$/i;
+const quoteWinCmdArg = (arg: string): string => `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+function resolveWindowsGh(): string {
+  const pathVal = Object.entries(process.env).find(([k]) => k.toUpperCase() === 'PATH')?.[1] ?? '';
+  for (const rawDir of pathVal.split(path.delimiter)) {
+    const dir = rawDir.trim().replace(/^"+|"+$/g, '');
+    if (dir === '') continue;
+    for (const ext of WIN_GH_EXTS) {
+      const candidate = path.join(dir, `gh${ext}`);
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+      } catch {
+        // Skip inaccessible PATH entries and continue searching.
       }
     }
   }
-}`;
+  return 'gh';
+}
 const [TRIGGERS, FEAT_RE, HEX_SHA_RE] = [new Set<string>(['feature-prs', 'nightly-runs']), /^feat(?:\([^)]+\))?!?:/, /^[0-9a-f]{7,64}$/i];
 const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 const USAGE = 'Usage: node tools/agent-gates/src/review.ts [--root <dir>] [--issues] [--main-ref <ref>] [--json] [--help]\n';
@@ -65,7 +72,22 @@ function runCmd(bin: string, args: string[], cwd?: string, env?: NodeJS.ProcessE
   return { status: r.error ? 1 : (r.status ?? 1), stdout: r.stdout ?? '', stderr: r.error ? r.error.message : (r.stderr ?? '') };
 }
 const defaultExecGit = (root: string, args: string[]): GitExecResult => runCmd('git', ['-C', root, ...args], undefined, CLEAN_ENV);
-const defaultExecGh = (root: string, args: string[]): GitExecResult => runCmd('gh', args, root);
+function defaultExecGh(root: string, args: string[]): GitExecResult {
+  const baseOpts = { cwd: root, encoding: 'utf8' as const, maxBuffer: 1 << 24, shell: false as const };
+  let r: { status: number | null; stdout: string | null; stderr: string | null; error?: Error };
+  if (process.platform === 'win32') {
+    const resolved = resolveWindowsGh();
+    r = WIN_BATCH_RE.test(resolved)
+      ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${[resolved, ...args].map(quoteWinCmdArg).join(' ')}"`], {
+          ...baseOpts,
+          windowsVerbatimArguments: true,
+        })
+      : spawnSync(resolved, [...args], baseOpts);
+  } else {
+    r = spawnSync('gh', [...args], baseOpts);
+  }
+  return { status: r.error ? 1 : (r.status ?? 1), stdout: r.stdout ?? '', stderr: r.error ? r.error.message : (r.stderr ?? '') };
+}
 function ghOrThrow(root: string, args: string[], label: string, execGh: (root: string, args: string[]) => GitExecResult): string {
   const r = execGh(root, args);
   if (r.status !== 0) throw new Error(`gh ${label} failed: ${r.stderr.trim()}`);
@@ -185,7 +207,7 @@ export function summarizeTestFirstLog(root: string, opts?: { execGit?: ReviewDep
   return s;
 }
 function defaultListMutationRuns(root: string, sinceIso: string | null, strict: boolean, errOut: (s: string) => void): WorkflowRunRecord[] {
-  const r = runCmd('gh', ['api', 'repos/{owner}/{repo}/actions/workflows/platforms.yml/runs?branch=main&status=completed&per_page=100'], root);
+  const r = defaultExecGh(root, ['api', 'repos/{owner}/{repo}/actions/workflows/platforms.yml/runs?branch=main&status=completed&per_page=100']);
   if (r.status !== 0 && /404|Not Found/i.test(r.stderr)) return [];
   if (r.status !== 0 && !strict) {
     const msg = `gates:review: warning: could not query platforms.yml runs via gh (${r.stderr.trim() || `exit ${r.status}`}); run gh auth status.\n`;
@@ -195,7 +217,7 @@ function defaultListMutationRuns(root: string, sinceIso: string | null, strict: 
   const [sinceMs, out] = [parseMs(sinceIso), [] as WorkflowRunRecord[]];
   for (const run of (JSON.parse(r.stdout) as { workflow_runs?: WorkflowRunRecord[] }).workflow_runs ?? []) {
     if (!Number.isNaN(sinceMs) && !(parseMs(runTs(run)) > sinceMs)) continue;
-    const jr = runCmd('gh', ['api', `repos/{owner}/{repo}/actions/runs/${run.id}/jobs?per_page=100`], root);
+    const jr = defaultExecGh(root, ['api', `repos/{owner}/{repo}/actions/runs/${run.id}/jobs?per_page=100`]);
     if (jr.status === 0)
       for (const j of (JSON.parse(jr.stdout) as { jobs?: WorkflowRunRecord[] }).jobs ?? [])
         if (j.name === 'mutation-full')

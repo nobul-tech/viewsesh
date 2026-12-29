@@ -9,23 +9,44 @@ export const HARNESS_EVAL_LABEL = 'harness-eval';
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const REF_0041_REL = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
 const DEFAULT_MAX_ISSUE_PAGES = 50;
-const LIST_ISSUES_OPEN_QUERY = `query ($owner: String!, $name: String!, $first: Int!, $endCursor: String) {
-  repository(owner: $owner, name: $name) {
-    issues(first: $first, after: $endCursor, states: [OPEN], orderBy: { field: CREATED_AT, direction: ASC }) {
-      totalCount
-      pageInfo { hasNextPage endCursor }
-      nodes {
-        number
-        title
-        body
-        state
-        createdAt
-        labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
+const LIST_ISSUES_OPEN_QUERY =
+  'query ($owner: String!, $name: String!, $first: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { issues(first: $first, after: $endCursor, states: [OPEN], orderBy: { field: CREATED_AT, direction: ASC }) { totalCount pageInfo { hasNextPage endCursor } nodes { number title body state createdAt labels(first: 100) { pageInfo { hasNextPage } nodes { name } } } } } }';
+const LIST_ISSUES_ALL_QUERY = LIST_ISSUES_OPEN_QUERY.replace('states: [OPEN]', 'states: [OPEN, CLOSED]');
+const WIN_GH_EXTS = ['.exe', '.com', '.cmd', '.bat'] as const;
+const WIN_BATCH_RE = /\.(cmd|bat)$/i;
+const quoteWinCmdArg = (arg: string): string => `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+function resolveWindowsGh(): string {
+  const pathVal = Object.entries(process.env).find(([k]) => k.toUpperCase() === 'PATH')?.[1] ?? '';
+  for (const rawDir of pathVal.split(path.delimiter)) {
+    const dir = rawDir.trim().replace(/^"+|"+$/g, '');
+    if (dir === '') continue;
+    for (const ext of WIN_GH_EXTS) {
+      const candidate = path.join(dir, `gh${ext}`);
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+      } catch {
+        // Skip inaccessible PATH entries and continue searching.
       }
     }
   }
-}`;
-const LIST_ISSUES_ALL_QUERY = LIST_ISSUES_OPEN_QUERY.replace('states: [OPEN]', 'states: [OPEN, CLOSED]');
+  return 'gh';
+}
+function defaultExecGh(args: readonly string[], cwd: string): GhExecResult {
+  const baseOpts = { cwd, encoding: 'utf8' as const, maxBuffer: 1 << 24, shell: false as const };
+  let r: { status: number | null; stdout: string | null; stderr: string | null; error?: Error };
+  if (process.platform === 'win32') {
+    const resolved = resolveWindowsGh();
+    r = WIN_BATCH_RE.test(resolved)
+      ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${[resolved, ...args].map(quoteWinCmdArg).join(' ')}"`], {
+          ...baseOpts,
+          windowsVerbatimArguments: true,
+        })
+      : spawnSync(resolved, [...args], baseOpts);
+  } else {
+    r = spawnSync('gh', [...args], baseOpts);
+  }
+  return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error };
+}
 
 type SNull = string | null;
 type NNull = number | null;
@@ -385,12 +406,7 @@ export function createGhClient(cwd: string, opts: GhClientOptions = {}): IssuesC
       };
     };
   };
-  const runGh: GhExec =
-    opts.execGh ??
-    ((args, dir) => {
-      const r = spawnSync('gh', [...args], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 24 });
-      return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error };
-    });
+  const runGh: GhExec = opts.execGh ?? defaultExecGh;
   const errOut = opts.stderr ?? ((s: string) => process.stderr.write(s));
   const maxPages = opts.maxPages ?? DEFAULT_MAX_ISSUE_PAGES;
   const ghJson = (args: readonly string[]): unknown => {
