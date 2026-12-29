@@ -327,8 +327,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-066 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-067 | 0005 | `tools/md-lint/test/instructions.test.ts` |
 | REQ-HRN-069 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-070 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
-| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
+| REQ-HRN-070 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
+| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
 | REQ-HRN-073 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-102 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-HRN-103 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |

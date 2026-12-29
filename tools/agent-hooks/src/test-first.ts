@@ -327,7 +327,17 @@ function targetFromCommand(
             );
             continue;
           }
-          if (matchCredentialPath(f, env, effBase) !== null || matchCredentialPath(file, env, effBase) !== null) {
+          let credMatch: string | null = null;
+          try {
+            credMatch = matchCredentialPath(f, env, effBase) ?? matchCredentialPath(file, env, effBase);
+          } catch {
+            pushWarning(
+              warnings,
+              'test-first: warning (REQ-HRN-071): skipped patch path after symlink resolution exceeded the safety limit (REQ-SEC-164). Pass a regular repository patch file and run `npm run check` to verify.',
+            );
+            continue;
+          }
+          if (credMatch !== null) {
             pushWarning(
               warnings,
               'test-first: warning (REQ-HRN-071): skipped credential-matched patch path without reading it (REQ-SEC-164). Pass a non-credential patch file and run `npm run check` to verify.',
@@ -344,6 +354,7 @@ function targetFromCommand(
           const bounded = readFileBounded(file, MAX_PATCH_READ_BYTES);
           if (!bounded.ok) {
             if (bounded.kind !== 'enoent') {
+              const ioCode = /^([A-Z0-9_]+):/.exec(bounded.message)?.[1] ?? 'I/O error';
               const reason =
                 bounded.kind === 'symlink'
                   ? 'symlink patch path'
@@ -351,7 +362,7 @@ function targetFromCommand(
                     ? 'non-regular patch file'
                     : bounded.kind === 'oversized'
                       ? `oversized patch file (exceeds ${MAX_PATCH_READ_BYTES} bytes / 1 MiB)`
-                      : `unreadable patch file (${sanitizeErrorMessage(bounded.message)})`;
+                      : `unreadable patch file (${ioCode})`;
               pushWarning(
                 warnings,
                 `test-first: warning (REQ-HRN-071): skipped ${reason} without reading it. Pass a regular patch file within 1 MiB and run \`npm run check\` to verify.`,
