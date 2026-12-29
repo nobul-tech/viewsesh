@@ -2324,3 +2324,15 @@ test('REQ-BLD-050, REQ-HRN-264 live .github/workflows/gates.yml exists, parses, 
 
   assert.deepEqual(checkWorkflows(REPO_ROOT).findings, []);
 });
+
+test('REQ-GOV-070 governance:sync is an allowed contract script', (t) => {
+  const p = pkg() as { scripts: Record<string, string> };
+  p.scripts['governance:sync'] = 'node tools/governance/src/governance-sync.ts';
+  const files = {
+    ...withJobs(OTHER, (jobs) => {
+      jobs.guard = [...head('ubuntu-24.04'), ...steps(CHECKOUT, SETUP, run('Governance sync check', ['npm run governance:sync -- --check']))];
+    }),
+    [PKG]: json(p),
+  };
+  assertPasses(check(t, files), REQ_030, [OTHER, PKG]);
+});

@@ -1,0 +1,2053 @@
+// RFC-0040 REQ-GOV-052, REQ-GOV-071 to REQ-GOV-076 tests for tools/governance/src/governance-sync.ts
+// (EX-0040-02, TC-0040-01, TC-0040-02; D2ffd-001, D2ffd-004, D2882-019, D8326-013, D40ff-008).
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test, { type TestContext } from 'node:test';
+import {
+  ACTIVE_DECISIONS_WARN_BYTES,
+  type GovernanceSyncFsOps,
+  type GovernanceSyncJsonEnvelope,
+  OUTPUT_FILES,
+  RFC_SUMMARY_MAX_CHARS,
+  RFC_SUMMARY_MAX_ROW_CHARS,
+  runGovernanceSync,
+} from '../src/governance-sync.ts';
+
+const CLI_PATH = path.resolve(import.meta.dirname, '..', 'src', 'governance-sync.ts');
+
+const EXPECTED_RFC_SUMMARY_HEADER = [
+  '<!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-071);',
+  '     edit the source and run npm run governance:sync. -->',
+  '',
+  '# RFC summary',
+  '',
+  'Query full sections with `npm run --silent rfc -- <N> --toc|--section|--req|--full`',
+  'or machine index `docs/engineering/rfc-index.json`.',
+  '',
+  '| RFC | Status | Ver | Requirements | Description |',
+  '| --- | --- | --- | --- | --- |',
+  '',
+].join('\n');
+
+const ALL_GENERATED_GITATTRIBUTES = [
+  'docs/engineering/active-decisions.md linguist-generated=true',
+  'docs/engineering/governance-index.json linguist-generated=true',
+  'docs/engineering/rfc-index.json linguist-generated=true',
+  'docs/engineering/rfc-summary.md linguist-generated=true',
+  'docs/traceability.md linguist-generated=true',
+].join('\n');
+
+function tempDir(t: TestContext, prefix: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  return dir;
+}
+
+function writeRel(base: string, rel: string, content: string): string {
+  const abs = path.join(base, ...rel.split('/'));
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, content, 'utf8');
+  return abs;
+}
+
+function runCliProc(cwd: string, args: string[]): { status: number | null; stdout: string; stderr: string } {
+  const res = spawnSync(process.execPath, [CLI_PATH, ...args], {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  assert.ifError(res.error);
+  assert.equal(res.signal, null);
+  return { status: res.status, stdout: res.stdout, stderr: res.stderr };
+}
+
+function createCrossOsLink(targetFile: string, targetDir: string, linkPath: string): void {
+  fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+  if (process.platform === 'win32') {
+    try {
+      fs.symlinkSync(targetFile, linkPath);
+    } catch {
+      fs.symlinkSync(targetDir, linkPath, 'junction');
+    }
+  } else {
+    fs.symlinkSync(targetFile, linkPath);
+  }
+}
+
+function createDirLink(targetDir: string, linkPath: string): void {
+  fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+  fs.symlinkSync(targetDir, linkPath, process.platform === 'win32' ? 'junction' : 'dir');
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle<T>(items: readonly T[], rng: () => number): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function assertKeysByteSorted(value: unknown, trail = '$'): void {
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) assertKeysByteSorted(value[i], `${trail}[${i}]`);
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    const keys = Object.keys(value);
+    const sorted = [...keys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    assert.deepEqual(keys, sorted, `JSON object keys at ${trail} must be byte-order sorted`);
+    for (const k of keys) assertKeysByteSorted((value as Record<string, unknown>)[k], `${trail}.${k}`);
+  }
+}
+
+type SyntheticRfcSpec = {
+  rfc: string;
+  slug: string;
+  title: string;
+  status: 'Proposed' | 'Accepted' | 'Implemented' | 'Rejected' | 'Superseded';
+  acceptedDate?: string;
+  acceptedBy?: string;
+  created?: string;
+  version?: string;
+  target?: string | string[];
+  description: string;
+  authors?: string[];
+  requires?: string[];
+  supersedes?: string[];
+  supersededBy?: string[];
+  summary?: string;
+  extraBody?: string;
+  reqs?: Array<{ id: string; text: string; target?: string }>;
+  unresolvedQuestions?: string[];
+  eol?: '\n' | '\r\n';
+};
+
+function renderRfc(spec: SyntheticRfcSpec): string {
+  const eol = spec.eol ?? '\n';
+  const version = spec.version ?? '1.0';
+  const created = spec.created ?? '2026-12-20';
+  const authors = spec.authors ?? ['mission M1000-001 synthetic author'];
+  const requires = spec.requires ?? [];
+  const supersedes = spec.supersedes ?? [];
+  const supersededBy = spec.supersededBy ?? [];
+  const target = spec.target ?? ['v0.0'];
+
+  const fmLines: string[] = ['---', `rfc: "${spec.rfc}"`, `status: ${spec.status}`];
+  if (spec.acceptedDate !== undefined) fmLines.push(`accepted_date: "${spec.acceptedDate}"`);
+  if (spec.acceptedBy !== undefined) fmLines.push(`accepted_by: ${spec.acceptedBy}`);
+  fmLines.push(`created: "${created}"`);
+  fmLines.push(`version: "${version}"`);
+  if (typeof target === 'string') {
+    fmLines.push(`target: ${target}`);
+  } else {
+    fmLines.push('target:');
+    for (const t of target) fmLines.push(`  - ${t}`);
+  }
+  const escapedDesc = spec.description.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+  fmLines.push(`description: "${escapedDesc}"`);
+  fmLines.push('authors:');
+  for (const a of authors) fmLines.push(`  - "${a.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`);
+
+  const emitStrList = (key: string, items: readonly string[]): void => {
+    if (items.length === 0) {
+      fmLines.push(`${key}: []`);
+    } else {
+      fmLines.push(`${key}:`);
+      for (const item of items) fmLines.push(`  - "${item}"`);
+    }
+  };
+  emitStrList('requires', requires);
+  emitStrList('supersedes', supersedes);
+  emitStrList('superseded_by', supersededBy);
+  fmLines.push('---');
+
+  const bodyLines: string[] = [
+    '',
+    `# RFC-${spec.rfc}: ${spec.title}`,
+    '',
+    'Versions:',
+    '',
+    `- v${version} (${created}, mission M1000-001) synthetic specification revision.`,
+    '',
+    '## Summary',
+    '',
+    spec.summary ?? 'Synthetic RFC summary for governance sync verification.',
+  ];
+
+  if (spec.extraBody !== undefined) {
+    bodyLines.push('', spec.extraBody);
+  }
+
+  if (spec.reqs !== undefined && spec.reqs.length > 0) {
+    bodyLines.push('', '## Requirements', '', '| ID | Requirement (EARS) | Target |', '| --- | --- | --- |');
+    for (const r of spec.reqs) {
+      bodyLines.push(`| ${r.id} | ${r.text} | ${r.target ?? 'v0.0'} |`);
+    }
+  }
+
+  if (spec.unresolvedQuestions !== undefined) {
+    bodyLines.push('', '## Unresolved questions', '');
+    for (const q of spec.unresolvedQuestions) bodyLines.push(q);
+  }
+
+  return `${[...fmLines, ...bodyLines].join(eol)}${eol}`;
+}
+
+type SyntheticDecisionRow = {
+  id: string;
+  decision: string;
+  date: string;
+  by: string;
+  source: string;
+  rationale: string;
+  supersededBy?: string;
+};
+
+function renderDecisionsMd(rows: readonly SyntheticDecisionRow[]): string {
+  const lines = [
+    '# viewsesh decision log',
+    '',
+    '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+  ];
+  for (const r of rows) {
+    lines.push(`| ${r.id} | ${r.decision} | ${r.date} | ${r.by} | ${r.source} | ${r.rationale} | ${r.supersededBy ?? ''} |`);
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+function renderRfcsReadme(rfcs: readonly { rfc: string; fileName: string; title: string; status: string }[]): string {
+  const lines = ['# RFCs', '', '| RFC | Title | Status |', '| --- | --- | --- |'];
+  for (const r of rfcs) {
+    lines.push(`| [${r.rfc}](${r.fileName}) | ${r.title.replaceAll('|', '\\|')} | ${r.status} |`);
+  }
+  lines.push('', '## Requirement ID ranges', '', '| Range | RFC |', '| --- | --- |', '| `REQ-ALP-001` to `099` | 0001 |');
+  return `${lines.join('\n')}\n`;
+}
+
+type MinimalRepoFixture = {
+  root: string;
+  rfcs: SyntheticRfcSpec[];
+  decisions: SyntheticDecisionRow[];
+  features: unknown[];
+  principlesMd: string;
+  gitattributes: string;
+  workspaces: string[];
+  tests: Record<string, string>;
+  supplements: Record<string, string>;
+};
+
+function seedMinimalRepo(t: TestContext, prefix: string, overrides?: Partial<Omit<MinimalRepoFixture, 'root'>>): MinimalRepoFixture {
+  const root = tempDir(t, prefix);
+  const rfcs: SyntheticRfcSpec[] = overrides?.rfcs ?? [
+    {
+      rfc: '0001',
+      slug: 'alpha',
+      title: 'Alpha spec',
+      status: 'Accepted',
+      acceptedDate: '2026-12-20',
+      acceptedBy: 'D1000-001',
+      version: '1.2',
+      target: ['v0.0'],
+      description: 'Core alpha specification with deterministic em-dash output.',
+      reqs: [
+        {
+          id: 'REQ-ALP-001',
+          text: 'The alpha service shall emit structured records (`D1000-002`). [example]',
+          target: 'v0.0',
+        },
+      ],
+      unresolvedQuestions: ['None.'],
+    },
+  ];
+  const decisions: SyntheticDecisionRow[] = overrides?.decisions ?? [
+    {
+      id: 'D1000-001',
+      decision: 'Accept RFC-0001 alpha specification',
+      date: '2026-12-20',
+      by: 'commander',
+      source: 'commander prompt: "accept alpha"',
+      rationale: 'Alpha defines the baseline verification contract cleanly.',
+    },
+    {
+      id: 'D1000-002',
+      decision: 'Emit structured records for alpha operations (#101)',
+      date: '2026-12-21',
+      by: 'commander',
+      source: 'commander prompt: "structured alpha records"',
+      rationale: 'Structured records enable deterministic offline verification across tools.',
+    },
+  ];
+  const features = overrides?.features ?? [
+    {
+      id: 'F-ALP-001',
+      title: 'Alpha baseline feature',
+      requirements: ['REQ-ALP-001'],
+      status: 'passing',
+      tests: ['tools/alpha/test/alpha.test.ts'],
+      note: 'Tracked in #101.',
+    },
+  ];
+  const principlesMd =
+    overrides?.principlesMd ??
+    [
+      '# viewsesh design principles',
+      '',
+      'Standalone constitution.',
+      '',
+      '## Product',
+      '',
+      '- **P1 A viewer anyone can screenshot.** Friendly desktop browser.',
+      '',
+      '## Agents and documentation',
+      '',
+      '- **P17 Maintain one source.** Link concise Markdown and structured data.',
+      '',
+    ].join('\n');
+  const gitattributes = overrides?.gitattributes ?? `${ALL_GENERATED_GITATTRIBUTES}\n`;
+  const workspaces = overrides?.workspaces ?? ['tools/*'];
+  const tests = overrides?.tests ?? {
+    'tools/alpha/test/alpha.test.ts': "import test from 'node:test';\ntest('REQ-ALP-001 alpha record emission', () => {});\n",
+  };
+  const supplements = overrides?.supplements ?? {};
+
+  writeRel(root, 'package.json', `${JSON.stringify({ name: '@synthetic/repo', private: true, workspaces }, null, 2)}\n`);
+  writeRel(root, '.gitattributes', gitattributes);
+  writeRel(root, 'docs/design-principles.md', principlesMd);
+  writeRel(root, 'docs/decisions.md', renderDecisionsMd(decisions));
+  writeRel(root, 'docs/features.json', `${JSON.stringify({ version: 1, features }, null, 2)}\n`);
+
+  const readmeRows: Array<{ rfc: string; fileName: string; title: string; status: string }> = [];
+  for (const r of rfcs) {
+    const fileName = `${r.rfc}-${r.slug}.md`;
+    writeRel(root, `rfcs/${fileName}`, renderRfc(r));
+    readmeRows.push({ rfc: r.rfc, fileName, title: r.title, status: r.status });
+  }
+  readmeRows.sort((a, b) => Number.parseInt(a.rfc, 10) - Number.parseInt(b.rfc, 10));
+  writeRel(root, 'rfcs/README.md', renderRfcsReadme(readmeRows));
+
+  for (const [rel, content] of Object.entries(tests)) writeRel(root, rel, content);
+  for (const [rel, content] of Object.entries(supplements)) writeRel(root, rel, content);
+
+  return { root, rfcs, decisions, features, principlesMd, gitattributes, workspaces, tests, supplements };
+}
+
+test('REQ-GOV-052 enforces upward canonical links, active Accepted/Implemented feature mapping, and seven D2882-019 evidence stages', (t) => {
+  // 1. Positive control: Accepted + Implemented mapped; Proposed/Rejected/Superseded unmapped; superseded row in Accepted unmapped
+  const valid = seedMinimalRepo(t, 'viewsesh-gov052-ok-', {
+    decisions: [
+      {
+        id: 'D1000-001',
+        decision: 'Accept RFC-0001 and RFC-0002',
+        date: '2026-12-20',
+        by: 'commander',
+        source: 'commander prompt: "accept"',
+        rationale: 'Establish baseline specifications for testing upward governance edges.',
+      },
+      {
+        id: 'D1000-002',
+        decision: 'Operational retention policy (#205)',
+        date: '2026-12-21',
+        by: 'commander',
+        source: 'commander prompt: "retention"',
+        rationale: 'Track operational retention directly against its GitHub issue.',
+      },
+    ],
+    rfcs: [
+      {
+        rfc: '0001',
+        slug: 'accepted',
+        title: 'Accepted core',
+        status: 'Accepted',
+        acceptedDate: '2026-12-20',
+        acceptedBy: 'D1000-001',
+        supersedes: ['0004'],
+        description: 'Accepted core specification for upward link verification.',
+        reqs: [
+          { id: 'REQ-ALP-001', text: 'Core shall validate inputs (`D1000-002`). [example]' },
+          { id: 'REQ-ALP-002', text: 'Superseded by REQ-ALP-001.' },
+        ],
+      },
+      {
+        rfc: '0002',
+        slug: 'implemented',
+        title: 'Implemented engine',
+        status: 'Implemented',
+        acceptedDate: '2026-12-20',
+        acceptedBy: 'D1000-001',
+        description: 'Implemented specification with active feature coverage.',
+        reqs: [{ id: 'REQ-IMP-001', text: 'Engine shall preserve bytes (`D1000-002`). [example]' }],
+      },
+      {
+        rfc: '0003',
+        slug: 'proposed',
+        title: 'Proposed future work',
+        status: 'Proposed',
+        description: 'Proposed RFC whose unmapped requirements are allowed.',
+        reqs: [{ id: 'REQ-PRO-001', text: 'Future service may index metadata (`D1000-002`). [example]' }],
+      },
+      {
+        rfc: '0004',
+        slug: 'superseded',
+        title: 'Superseded old spec',
+        status: 'Superseded',
+        acceptedDate: '2026-12-19',
+        acceptedBy: 'D1000-001',
+        supersededBy: ['0001'],
+        description: 'Superseded specification whose unmapped requirements are allowed.',
+        reqs: [{ id: 'REQ-OLD-001', text: 'Legacy behavior replaced by RFC-0001. [example]' }],
+      },
+      {
+        rfc: '0005',
+        slug: 'rejected',
+        title: 'Rejected proposal',
+        status: 'Rejected',
+        description: 'Rejected proposal whose unmapped requirements are allowed.',
+        reqs: [{ id: 'REQ-REJ-001', text: 'Rejected draft requirement. [example]' }],
+      },
+    ],
+    features: [
+      {
+        id: 'F-ALP-001',
+        title: 'Core and engine',
+        requirements: ['REQ-ALP-001', 'REQ-IMP-001'],
+        status: 'passing',
+        tests: ['tools/alpha/test/alpha.test.ts'],
+        note: 'Tracked in #205.',
+      },
+    ],
+    tests: {
+      'tools/alpha/test/alpha.test.ts': [
+        "import test from 'node:test';",
+        "test('REQ-ALP-001 validates inputs', () => {});",
+        "test('REQ-IMP-001 preserves bytes', () => {});",
+      ].join('\n'),
+    },
+  });
+
+  const okRes = runGovernanceSync({ root: valid.root, check: false });
+  assert.equal(okRes.exitCode, 0, `valid upward graph must exit 0, stderr=${okRes.stderr}`);
+  assert.ok(okRes.compiled !== null, 'compiled outputs must be returned on success');
+  const idx = JSON.parse(okRes.compiled.governanceIndexJson) as {
+    decisions: Record<string, { linked_issues: string[]; linked_requirements: string[] }>;
+    requirements: Record<string, { evidence: Record<string, unknown> }>;
+  };
+  assert.deepEqual(idx.decisions['D1000-002']?.linked_issues, ['#205']);
+  assert.deepEqual(
+    Object.keys(idx.requirements['REQ-ALP-001']?.evidence ?? {}).sort(),
+    ['acceptance', 'execution', 'implementation', 'operationalVerification', 'proof', 'specification', 'testExistence'],
+    'all seven D2882-019 evidence stages must be recorded independently',
+  );
+
+  // 2. Negative control: unmapped active Accepted requirement exits 1
+  const unmappedAccepted = seedMinimalRepo(t, 'viewsesh-gov052-unmapped-acc-', { features: [] });
+  const accFail = runGovernanceSync({ root: unmappedAccepted.root, check: true });
+  assert.equal(accFail.exitCode, 1, 'unmapped active Accepted requirement must exit 1');
+  assert.ok(accFail.envelope.diagnostics.length > 0, 'expected diagnostic for unmapped Accepted requirement');
+  const accDiagText = accFail.envelope.diagnostics.map((d) => `${d.file} ${d.message} ${d.fix}`).join('\n');
+  assert.match(accDiagText, /REQ-ALP-001/);
+  assert.match(accDiagText, /governance:sync/i);
+
+  // 3. Negative control: unmapped active Implemented requirement exits 1
+  const unmappedImplemented = seedMinimalRepo(t, 'viewsesh-gov052-unmapped-imp-', {
+    rfcs: [
+      {
+        rfc: '0001',
+        slug: 'impl',
+        title: 'Implemented spec',
+        status: 'Implemented',
+        acceptedDate: '2026-12-20',
+        acceptedBy: 'D1000-001',
+        description: 'Implemented RFC with unmapped requirement.',
+        reqs: [{ id: 'REQ-IMP-009', text: 'Shall remain mapped (`D1000-002`). [example]' }],
+      },
+    ],
+    features: [],
+  });
+  const impFail = runGovernanceSync({ root: unmappedImplemented.root, check: true });
+  assert.equal(impFail.exitCode, 1, 'unmapped active Implemented requirement must exit 1');
+  const impDiagText = impFail.envelope.diagnostics.map((d) => `${d.file} ${d.message} ${d.fix}`).join('\n');
+  assert.match(impDiagText, /REQ-IMP-009/);
+  assert.match(impDiagText, /governance:sync/i);
+
+  // 4. Negative control: REQ-* citing nonexistent D* exits 1
+  const badDecLink = seedMinimalRepo(t, 'viewsesh-gov052-bad-dec-', {
+    rfcs: [
+      {
+        rfc: '0001',
+        slug: 'alpha',
+        title: 'Alpha spec',
+        status: 'Accepted',
+        acceptedDate: '2026-12-20',
+        acceptedBy: 'D1000-001',
+        description: 'Spec citing a nonexistent decision identifier.',
+        reqs: [{ id: 'REQ-ALP-001', text: 'Shall enforce nonexistent ruling (`Ddead-999`). [example]' }],
+      },
+    ],
+  });
+  const decFail = runGovernanceSync({ root: badDecLink.root, check: true });
+  assert.equal(decFail.exitCode, 1, 'undefined REQ -> D upward link must exit 1');
+  const decDiagText = decFail.envelope.diagnostics.map((d) => `${d.file} ${d.message} ${d.fix}`).join('\n');
+  assert.match(decDiagText, /Ddead-999/);
+  assert.match(decDiagText, /rfcs\/0001-alpha\.md/);
+
+  // 5. Negative control: features.json citing nonexistent REQ-* exits 1
+  const badFeatLink = seedMinimalRepo(t, 'viewsesh-gov052-bad-feat-', {
+    features: [
+      {
+        id: 'F-ALP-001',
+        title: 'Alpha baseline feature',
+        requirements: ['REQ-ALP-001', 'REQ-NONE-999'],
+        status: 'failing',
+        tests: [],
+        note: 'Tracked in #101.',
+      },
+    ],
+  });
+  const featFail = runGovernanceSync({ root: badFeatLink.root, check: true });
+  assert.equal(featFail.exitCode, 1, 'undefined F -> REQ upward link must exit 1');
+  const featDiagText = featFail.envelope.diagnostics.map((d) => `${d.file} ${d.message} ${d.fix}`).join('\n');
+  assert.match(featDiagText, /REQ-NONE-999/);
+  assert.match(featDiagText, /docs\/features\.json/);
+});
+
+test('REQ-GOV-071 compiles compact 5-column passive rfc-summary.md with active multi-domain ranges, pipe escaping, and row/file caps', (t) => {
+  const fixture = seedMinimalRepo(t, 'viewsesh-gov071-', {
+    rfcs: [
+      {
+        rfc: '0010',
+        slug: 'ten',
+        title: 'Ten | Pipe Title',
+        status: 'Proposed',
+        version: '2.4',
+        description: 'Handles pipes | cleanly across columns without breaking table layout.',
+        reqs: [
+          { id: 'REQ-UI-005', text: 'UI fifth rule (`D1000-002`). [example]' },
+          { id: 'REQ-UI-001', text: 'UI first rule (`D1000-002`). [example]' },
+          { id: 'REQ-UI-002', text: 'UI second rule (`D1000-002`). [example]' },
+          { id: 'REQ-SEC-001', text: 'Security rule one (`D1000-002`). [example]' },
+          { id: 'REQ-SEC-002', text: 'Security rule two (`D1000-002`). [example]' },
+          { id: 'REQ-SEC-003', text: 'Security rule three (`D1000-002`). [example]' },
+          { id: 'REQ-SEC-004', text: 'Superseded by REQ-SEC-003.' },
+          { id: 'REQ-SEC-400', text: 'Security rule four hundred (`D1000-002`). [example]' },
+          { id: 'REQ-SEC-401', text: 'Security rule four hundred one (`D1000-002`). [example]' },
+        ],
+        unresolvedQuestions: ['- Should this question stay out of rfc-summary.md?'],
+      },
+      {
+        rfc: '0002',
+        slug: 'two',
+        title: 'Empty active reqs',
+        status: 'Proposed',
+        version: '1.0',
+        description: 'Specification with zero active requirements after supersession.',
+        reqs: [{ id: 'REQ-EMP-001', text: 'Superseded by REQ-SEC-001.' }],
+      },
+    ],
+    features: [],
+  });
+
+  const res = runGovernanceSync({ root: fixture.root, check: false });
+  assert.equal(res.exitCode, 0, `expected exit 0, stderr=${res.stderr}`);
+  assert.ok(res.compiled !== null);
+
+  const md = res.compiled.rfcSummaryMd;
+  assert.equal(EXPECTED_RFC_SUMMARY_HEADER.length, 372, 'EX-0040-02 header constant must be exact 372 UTF-16 chars');
+  assert.ok(md.startsWith(EXPECTED_RFC_SUMMARY_HEADER), `rfc-summary.md must start with exact EX-0040-02 372-char header:\n${md.slice(0, 420)}`);
+  assert.equal(md.includes('\r'), false, 'rfc-summary.md must use LF line endings');
+  assert.ok(md.endsWith('\n'), 'rfc-summary.md must end with trailing newline');
+
+  const dataRows = md.slice(EXPECTED_RFC_SUMMARY_HEADER.length).trimEnd().split('\n');
+  assert.equal(dataRows.length, 2, 'expected ascending integer rows for RFC-0002 then RFC-0010');
+  assert.equal(
+    dataRows[0],
+    '| [0002](../../rfcs/0002-two.md) | Proposed | v1.0 | — | **Empty active reqs** — Specification with zero active requirements after supersession. |',
+  );
+  assert.equal(
+    dataRows[1],
+    '| [0010](../../rfcs/0010-ten.md) | Proposed | v2.4 | SEC-001..003, 400..401, UI-001..002, 005 | **Ten \\| Pipe Title** — Handles pipes \\| cleanly across columns without breaking table layout. |',
+  );
+  assert.equal(md.includes('Out:'), false, 'rfc-summary.md must omit Out: links');
+  assert.equal(md.includes('In:'), false, 'rfc-summary.md must omit In: links');
+  assert.equal(md.includes('Q:'), false, 'rfc-summary.md must omit Q: counts');
+  assert.equal(md.includes('Should this question stay out'), false, 'rfc-summary.md must omit inline question bullets');
+  assert.ok(md.length <= RFC_SUMMARY_MAX_CHARS);
+  for (const row of dataRows) assert.ok(row.length <= RFC_SUMMARY_MAX_ROW_CHARS);
+
+  // Negative control 1: stale committed summary under --check exits 1 without modifying disk
+  const summaryPath = path.join(fixture.root, 'docs', 'engineering', 'rfc-summary.md');
+  const staleText = `${md}<!-- stale -->\n`;
+  fs.writeFileSync(summaryPath, staleText, 'utf8');
+  const driftRes = runGovernanceSync({ root: fixture.root, check: true });
+  assert.equal(driftRes.exitCode, 1, 'drifted rfc-summary.md must exit 1 under --check');
+  assert.equal(fs.readFileSync(summaryPath, 'utf8'), staleText, '--check must not overwrite drifted summary');
+
+  // Negative control 2: > 1,000 UTF-16 char row exits 1 without writing
+  const manyOddReqs: Array<{ id: string; text: string }> = [];
+  for (let n = 1; n <= 350; n += 2) {
+    manyOddReqs.push({ id: `REQ-BIG-${String(n).padStart(3, '0')}`, text: 'Non-consecutive requirement (`D1000-002`). [example]' });
+  }
+  const overRowFixture = seedMinimalRepo(t, 'viewsesh-gov071-overrow-', {
+    rfcs: [
+      {
+        rfc: '0001',
+        slug: 'overrow',
+        title: 'A'.repeat(150),
+        status: 'Proposed',
+        description: 'B'.repeat(240),
+        reqs: manyOddReqs,
+      },
+    ],
+    features: [],
+  });
+  const overRowRes = runGovernanceSync({ root: overRowFixture.root, check: false });
+  assert.equal(overRowRes.exitCode, 1, 'row exceeding 1,000 UTF-16 code units must exit 1');
+  assert.equal(fs.existsSync(path.join(overRowFixture.root, 'docs', 'engineering', 'rfc-summary.md')), false, 'over-cap row must not write files');
+
+  // Negative control 3: > 40,000 UTF-16 char total file (every row <= 1,000) exits 1 without writing
+  const bulkRfcs: SyntheticRfcSpec[] = [];
+  for (let i = 1; i <= 115; i += 1) {
+    const rfcNum = String(i).padStart(4, '0');
+    bulkRfcs.push({
+      rfc: rfcNum,
+      slug: `bulk-${rfcNum}`,
+      title: `Bulk Specification ${rfcNum} ${'T'.repeat(70)}`,
+      status: 'Proposed',
+      description: `Specification ${rfcNum} verifying 40,000-char total summary cap enforcement ${'D'.repeat(175)}`,
+    });
+  }
+  const overTotalFixture = seedMinimalRepo(t, 'viewsesh-gov071-overtotal-', { rfcs: bulkRfcs, features: [] });
+  const overTotalRes = runGovernanceSync({ root: overTotalFixture.root, check: false });
+  assert.equal(overTotalRes.exitCode, 1, 'rfc-summary.md exceeding 40,000 UTF-16 code units must exit 1');
+  assert.equal(fs.existsSync(path.join(overTotalFixture.root, 'docs', 'engineering', 'rfc-summary.md')), false, 'over-cap total must not write files');
+});
+
+test('REQ-GOV-072 property: compiles byte-identical sorted rfc-index.json across shuffled RFC/link graphs and LF/CRLF line endings', (t) => {
+  const buildGraph = (seed: number, eol: '\n' | '\r\n' = '\n'): { root: string; rawByRfc: Map<string, string> } => {
+    const rng = mulberry32(seed);
+    const root = tempDir(t, `viewsesh-gov072-p${seed}-`);
+    const decisions: SyntheticDecisionRow[] = [
+      {
+        id: 'D1111-001',
+        decision: 'Accept RFC-0001 and RFC-0002',
+        date: '2026-12-20',
+        by: 'commander',
+        source: 'commander prompt: "accept"',
+        rationale: 'Acceptance decision only; must not leak into rfc-index decisions array.',
+      },
+      {
+        id: 'D1111-002',
+        decision: 'Superseded row decision only',
+        date: '2026-12-20',
+        by: 'commander',
+        source: 'commander prompt: "superseded only"',
+        rationale: 'Cited only on a superseded requirement row; excluded from active decisions.',
+      },
+      {
+        id: 'D1111-003',
+        decision: 'Active requirement decision A',
+        date: '2026-12-21',
+        by: 'commander',
+        source: 'commander prompt: "active A"',
+        rationale: 'Governing active decision cited directly in requirement rows.',
+      },
+      {
+        id: 'D1111-004',
+        decision: 'Active requirement decision B',
+        date: '2026-12-21',
+        by: 'commander',
+        source: 'commander prompt: "active B"',
+        rationale: 'Second governing active decision for multi-decision sorting proof.',
+      },
+    ];
+
+    const linksFor10 = shuffle(
+      [
+        'See [RFC-0002](0002-beta.md) and [RFC-0001](0001-alpha.md#summary).',
+        'Ignore self [self](0010-gamma.md#summary) and supplement [ex](../docs/engineering/rfcs/0003-delta-examples.md#ex-0003-01).',
+        '```md\n[fenced](0003-delta.md)\n```',
+      ],
+      rng,
+    ).join('\n\n');
+
+    const reqsFor1 = shuffle(
+      [
+        { id: 'REQ-SEC-401', text: 'Sec 401 rule (`D1111-004`). [example]' },
+        { id: 'REQ-SEC-400', text: 'Sec 400 rule (`D1111-003`). [example]' },
+        { id: 'REQ-SEC-004', text: 'Superseded by REQ-SEC-400 (`D1111-002`).' },
+        { id: 'REQ-AAA-001', text: 'AAA rule one (`D1111-003`, `D1111-004`). [example]' },
+      ],
+      rng,
+    );
+
+    const rfcs: SyntheticRfcSpec[] = [
+      {
+        rfc: '0001',
+        slug: 'alpha',
+        title: 'Alpha foundation',
+        status: 'Accepted',
+        acceptedDate: '2026-12-20',
+        acceptedBy: 'D1111-001',
+        version: '1.3',
+        target: 'v0.0',
+        description: 'Foundation RFC normalized to target array with companion supplements.',
+        requires: [],
+        reqs: reqsFor1,
+        unresolvedQuestions: ['- None.', '- Open question one?', '- Open question two?'],
+        eol,
+      },
+      {
+        rfc: '0002',
+        slug: 'beta',
+        title: 'Beta layer',
+        status: 'Accepted',
+        acceptedDate: '2026-12-20',
+        acceptedBy: 'D1111-001',
+        version: '1.0',
+        target: ['v0.0', 'v0.1'],
+        description: 'Second RFC linking back to alpha.',
+        requires: ['0001'],
+        extraBody: 'Links to [alpha](0001-alpha.md).',
+        reqs: [{ id: 'REQ-BET-001', text: 'Beta obligation (`D1111-003`). [example]' }],
+        unresolvedQuestions: ['None.'],
+        eol,
+      },
+      {
+        rfc: '0010',
+        slug: 'gamma',
+        title: 'Gamma integration',
+        status: 'Proposed',
+        version: '0.9',
+        target: ['v0.0', 'v0.2'],
+        description: 'Higher-numbered RFC proving ascending integer order and inverse links.',
+        requires: shuffle(['0001', '0002'], rng),
+        extraBody: linksFor10,
+        reqs: [{ id: 'REQ-GAM-001', text: 'Gamma obligation (`D1111-004`). [example]' }],
+        unresolvedQuestions: ['- None'],
+        eol,
+      },
+      {
+        rfc: '0003',
+        slug: 'delta',
+        title: 'Delta isolated',
+        status: 'Proposed',
+        version: '0.1',
+        target: ['v0.1'],
+        description: 'Isolated RFC only cited inside a fenced code block in RFC-0010.',
+        reqs: [],
+        eol,
+      },
+    ];
+
+    writeRel(root, 'package.json', `${JSON.stringify({ name: '@synthetic/repo', private: true, workspaces: ['tools/*'] }, null, 2)}\n`);
+    writeRel(root, '.gitattributes', `${ALL_GENERATED_GITATTRIBUTES}\n`);
+    writeRel(root, 'docs/design-principles.md', '# Principles\n\n## Product\n\n- **P1 Clarity.** Keep output deterministic.\n');
+    writeRel(root, 'docs/decisions.md', renderDecisionsMd(decisions));
+    writeRel(
+      root,
+      'docs/features.json',
+      `${JSON.stringify(
+        {
+          version: 1,
+          features: [
+            {
+              id: 'F-ALL-001',
+              title: 'All accepted reqs',
+              requirements: ['REQ-AAA-001', 'REQ-BET-001', 'REQ-SEC-400', 'REQ-SEC-401'],
+              status: 'failing',
+              tests: [],
+              note: 'Tracked in #101.',
+            },
+          ],
+        },
+        null,
+        2,
+      )}\n`,
+    );
+
+    const rawByRfc = new Map<string, string>();
+    for (const r of shuffle(rfcs, rng)) {
+      const rendered = renderRfc(r);
+      rawByRfc.set(r.rfc, rendered);
+      writeRel(root, `rfcs/${r.rfc}-${r.slug}.md`, rendered);
+    }
+
+    const sortedReadme = [...rfcs]
+      .sort((a, b) => Number.parseInt(a.rfc, 10) - Number.parseInt(b.rfc, 10))
+      .map((r) => ({ rfc: r.rfc, fileName: `${r.rfc}-${r.slug}.md`, title: r.title, status: r.status }));
+    writeRel(root, 'rfcs/README.md', renderRfcsReadme(sortedReadme));
+
+    const supFiles = shuffle(
+      [
+        ['docs/engineering/rfcs/0001-alpha-diagrams.md', '# Diagrams\n\n## FIG-0001-01 Graph\n\nBody.\n'],
+        ['docs/engineering/rfcs/0001-alpha-examples.md', '# Examples\n\n## EX-0001-02 Second\n\nBody.\n\n## EX-0001-01 First\n\nBody.\n'],
+        ['docs/engineering/rfcs/0001-alpha-reference.md', '# Reference\n\n## REF-0001-01 Schema\n\nBody.\n'],
+        ['docs/engineering/rfcs/0001-alpha-test-plan.md', '# Test plan\n\n## TC-0001-01 Matrix\n\nBody.\n'],
+        ['docs/engineering/rfcs/0001-alpha-history.md', '# History\n\n## Versions\n\n- v1.0 initial.\n'],
+        ['docs/engineering/rfcs/0003-delta-examples.md', '# Delta Examples\n\n## EX-0003-01 Sample\n\nBody.\n'],
+      ] as const,
+      rng,
+    );
+    for (const [rel, body] of supFiles) writeRel(root, rel, body);
+
+    return { root, rawByRfc };
+  };
+
+  // Run baseline + 5 shuffled LF permutations: every single permutation must yield byte-identical rfc-index.json
+  const base = buildGraph(1, '\n');
+  const baseRes = runGovernanceSync({ root: base.root, check: false });
+  assert.equal(baseRes.exitCode, 0, `baseline REQ-GOV-072 sync failed: ${baseRes.stderr}`);
+  assert.ok(baseRes.compiled !== null);
+
+  const rawJson = baseRes.compiled.rfcIndexJson;
+  assert.equal(rawJson.includes('\r'), false, 'rfc-index.json must use LF');
+  assert.ok(rawJson.endsWith('\n'), 'rfc-index.json must end with trailing newline');
+  assert.equal(rawJson.includes(base.root), false, 'rfc-index.json must contain zero local paths');
+
+  const parsed = JSON.parse(rawJson) as {
+    schemaVersion: number;
+    rfcs: Array<{
+      accepted_by: string | null;
+      accepted_date: string | null;
+      authors: string[];
+      chars: number;
+      created: string;
+      decisions: string[];
+      description: string;
+      file: string;
+      in_links: string[];
+      open_questions: number;
+      out_links: string[];
+      required_by: string[];
+      requirements_by_domain: Record<string, { active: number; active_ranges: string[]; superseded: number; superseded_ids: string[] }>;
+      requires: string[];
+      rfc: string;
+      status: string;
+      superseded_by: string[];
+      supersedes: string[];
+      supplements: Array<{ file: string; kind: string; permanentIds: string[] }>;
+      target: string[];
+      title: string;
+      version: string;
+    }>;
+  };
+  assert.equal(rawJson, `${JSON.stringify(parsed, null, 2)}\n`, 'rfc-index.json must use exact 2-space indent + trailing LF');
+  assertKeysByteSorted(parsed);
+  assert.equal(parsed.schemaVersion, 1);
+  assert.deepEqual(
+    parsed.rfcs.map((r) => r.rfc),
+    ['0001', '0002', '0003', '0010'],
+    'rfcs array must be sorted by ascending integer RFC number',
+  );
+
+  const r1 = parsed.rfcs[0]!;
+  assert.deepEqual(r1.target, ['v0.0'], 'scalar target must normalize to string[]');
+  assert.equal(r1.chars, base.rawByRfc.get('0001')!.length, 'chars must equal UTF-16 length of source file');
+  assert.equal(r1.open_questions, 2, 'open_questions must exclude bare None.');
+  assert.deepEqual(
+    r1.decisions,
+    ['D1111-003', 'D1111-004'],
+    'decisions must derive strictly from active REQ-* rows (excluding accepted_by and superseded rows)',
+  );
+  assert.deepEqual(r1.required_by, ['0002', '0010']);
+  assert.deepEqual(r1.in_links, ['0002', '0010']);
+  assert.deepEqual(r1.out_links, []);
+  assert.deepEqual(r1.requirements_by_domain, {
+    AAA: { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] },
+    SEC: { active: 2, active_ranges: ['400..401'], superseded: 1, superseded_ids: ['REQ-SEC-004'] },
+  });
+  assert.deepEqual(r1.supplements, [
+    { file: 'docs/engineering/rfcs/0001-alpha-diagrams.md', kind: 'diagrams', permanentIds: ['FIG-0001-01'] },
+    { file: 'docs/engineering/rfcs/0001-alpha-examples.md', kind: 'examples', permanentIds: ['EX-0001-01', 'EX-0001-02'] },
+    { file: 'docs/engineering/rfcs/0001-alpha-history.md', kind: 'history', permanentIds: [] },
+    { file: 'docs/engineering/rfcs/0001-alpha-reference.md', kind: 'reference', permanentIds: ['REF-0001-01'] },
+    { file: 'docs/engineering/rfcs/0001-alpha-test-plan.md', kind: 'test-plan', permanentIds: ['TC-0001-01'] },
+  ]);
+
+  const r10 = parsed.rfcs[3]!;
+  assert.equal(r10.open_questions, 0, 'bare "- None" must count as 0 open questions');
+  assert.deepEqual(r10.requires, ['0001', '0002']);
+  assert.deepEqual(r10.out_links, ['0001', '0002'], 'out_links must exclude self, supplements, and fenced code blocks');
+
+  const r3 = parsed.rfcs[2]!;
+  assert.deepEqual(r3.in_links, [], 'fenced link to RFC-0003 must not create an in_link');
+
+  for (const seed of [2, 7, 19, 42, 99]) {
+    const perm = buildGraph(seed, '\n');
+    const permRes = runGovernanceSync({ root: perm.root, check: false });
+    assert.equal(permRes.exitCode, 0, `seed ${seed} failed: ${permRes.stderr}`);
+    assert.ok(permRes.compiled !== null);
+    assert.equal(permRes.compiled.rfcIndexJson, rawJson, `shuffled graph seed ${seed} must compile byte-identical rfc-index.json`);
+  }
+
+  // CRLF parity: CRLF RFC sources parse cleanly and produce identical fields
+  const crlf = buildGraph(1, '\r\n');
+  const crlfRes = runGovernanceSync({ root: crlf.root, check: false });
+  assert.equal(crlfRes.exitCode, 0, `CRLF graph failed: ${crlfRes.stderr}`);
+  assert.ok(crlfRes.compiled !== null);
+  const crlfParsed = JSON.parse(crlfRes.compiled.rfcIndexJson) as typeof parsed;
+  assert.equal(crlfParsed.rfcs.length, parsed.rfcs.length);
+  for (let i = 0; i < parsed.rfcs.length; i += 1) {
+    const a = parsed.rfcs[i]!;
+    const b = crlfParsed.rfcs[i]!;
+    const lfLen = base.rawByRfc.get(a.rfc)!.length;
+    const crlfLen = crlf.rawByRfc.get(b.rfc)!.length;
+    assert.ok(
+      b.chars === crlfLen || b.chars === lfLen,
+      `CRLF chars for RFC-${b.rfc} must equal raw (${crlfLen}) or LF-normalized (${lfLen}) length, got ${b.chars}`,
+    );
+    assert.deepEqual({ ...b, chars: 0 }, { ...a, chars: 0 }, `CRLF RFC-${b.rfc} fields must match LF identically`);
+  }
+
+  // Negative control: drifted rfc-index.json fails --check (exit 1) without writing
+  const idxPath = path.join(base.root, 'docs', 'engineering', 'rfc-index.json');
+  const drifted = `${rawJson}\n`;
+  fs.writeFileSync(idxPath, drifted, 'utf8');
+  const checkDrift = runGovernanceSync({ root: base.root, check: true });
+  assert.equal(checkDrift.exitCode, 1, 'drifted rfc-index.json must fail --check with exit 1');
+  assert.equal(fs.readFileSync(idxPath, 'utf8'), drifted, '--check must not write over drifted rfc-index.json');
+});
+
+test('REQ-GOV-073 property: compiles byte-identical governance-index.json with seven D2882-019 evidence stages across shuffled five-entity graphs', (t) => {
+  const buildFiveEntityRepo = (seed: number): { root: string; reqLines: Map<string, number> } => {
+    const rng = mulberry32(seed);
+    const root = tempDir(t, `viewsesh-gov073-p${seed}-`);
+
+    const preCutoffDecisions: SyntheticDecisionRow[] = [
+      {
+        id: 'D1000-001',
+        decision: 'Initial architecture direction',
+        date: '2026-12-01',
+        by: 'commander',
+        source: 'founding prompt: "initial"',
+        rationale: '',
+        supersededBy: 'D1000-002',
+      },
+      {
+        id: 'D1000-002',
+        decision: 'Interim refined direction',
+        date: '2026-12-02',
+        by: 'commander',
+        source: 'review prompt: "refine"',
+        rationale: 'Refines the initial architecture before final consolidation.',
+        supersededBy: 'D1000-003',
+      },
+      {
+        id: 'D8efc-001',
+        decision: 'Require 1 to 3 sentence rationale on new decisions',
+        date: '2026-12-10',
+        by: 'commander',
+        source: 'commander prompt: "add rationale column"',
+        rationale: 'Preserves decision reasoning inline without separate shadow ledgers.',
+      },
+    ];
+    const postCutoffDecisions: SyntheticDecisionRow[] = shuffle(
+      [
+        {
+          id: 'D1000-003',
+          decision: 'Accept RFC-0001 and RFC-0002 unified design',
+          date: '2026-12-15',
+          by: 'commander',
+          source: 'commander prompt: "accept unified"',
+          rationale: 'Final consolidated architecture superseding interim direction.',
+        },
+        {
+          id: 'D1000-004',
+          decision: 'Operational audit logging (#424, #101)',
+          date: '2026-12-16',
+          by: 'commander',
+          source: 'commander prompt: "audit log"',
+          rationale: 'Tracks operational logging work directly against GitHub issues.',
+        },
+        {
+          id: 'D1000-005',
+          decision: 'Retire legacy feature cleanly',
+          date: '2026-12-17',
+          by: 'commander',
+          source: 'commander prompt: "retire legacy"',
+          rationale: 'Removes obsolete workflow after migration completes.',
+        },
+      ],
+      rng,
+    );
+
+    const rfcs: SyntheticRfcSpec[] = [
+      {
+        rfc: '0001',
+        slug: 'core',
+        title: 'Core specification',
+        status: 'Accepted',
+        acceptedDate: '2026-12-15',
+        acceptedBy: 'D1000-003',
+        supersedes: ['0004'],
+        version: '1.1',
+        description: 'Accepted core specification exercising all proof tags and evidence stages.',
+        reqs: [
+          { id: 'REQ-COR-001', text: 'Example req satisfied by property test (`D1000-004`). [example]' },
+          { id: 'REQ-COR-002', text: 'Example req satisfied by environment test (`D1000-004`). [example]' },
+          { id: 'REQ-COR-003', text: 'Property req missing property test on passing feature (`D1000-004`). [property]' },
+          { id: 'REQ-COR-004', text: 'Paired property+env req fully proven (`D1000-004`). [property] [environment]' },
+          { id: 'REQ-COR-005', text: 'Property req on failing feature stays unverified (`D1000-004`). [property]' },
+          { id: 'REQ-COR-006', text: 'Superseded by REQ-COR-002 and REQ-COR-001.' },
+        ],
+      },
+      {
+        rfc: '0002',
+        slug: 'impl',
+        title: 'Implemented engine',
+        status: 'Implemented',
+        acceptedDate: '2026-12-15',
+        acceptedBy: 'D1000-003',
+        version: '1.0',
+        description: 'Implemented specification with passing untracked feature.',
+        reqs: [{ id: 'REQ-IMP-001', text: 'Engine runs deterministically (`D1000-003`). [example]' }],
+      },
+      {
+        rfc: '0003',
+        slug: 'proposed',
+        title: 'Proposed roadmap',
+        status: 'Proposed',
+        version: '0.5',
+        description: 'Proposed specification with untracked unmapped requirement.',
+        reqs: [{ id: 'REQ-PRO-001', text: 'Future feature may run offline (`D1000-004`). [property]' }],
+      },
+      {
+        rfc: '0004',
+        slug: 'superseded',
+        title: 'Superseded legacy',
+        status: 'Superseded',
+        acceptedDate: '2026-12-12',
+        acceptedBy: 'D1000-003',
+        supersededBy: ['0001'],
+        version: '1.0',
+        description: 'Superseded specification retaining acceptance history.',
+        reqs: [{ id: 'REQ-SUP-001', text: 'Legacy superseded requirement. [example]' }],
+      },
+      {
+        rfc: '0005',
+        slug: 'rejected',
+        title: 'Rejected draft',
+        status: 'Rejected',
+        version: '0.1',
+        description: 'Rejected proposal with not-applicable operational verification.',
+        reqs: [{ id: 'REQ-REJ-001', text: 'Rejected draft obligation. [example]' }],
+      },
+    ];
+
+    const features = shuffle(
+      [
+        {
+          id: 'F-COR-001',
+          title: 'Core passing feature',
+          requirements: shuffle(['REQ-COR-001', 'REQ-COR-002', 'REQ-COR-003', 'REQ-COR-004'], rng),
+          status: 'passing',
+          tests: shuffle(['tools/core/test/a.test.ts', 'tools/core/test/b.test.ts'], rng),
+          note: 'Tracked in #424 and #101.',
+        },
+        {
+          id: 'F-COR-002',
+          title: 'Core failing feature',
+          requirements: ['REQ-COR-005'],
+          status: 'failing',
+          tests: ['tools/core/test/b.test.ts'],
+          note: 'Pending rollout in #424.',
+        },
+        {
+          id: 'F-IMP-001',
+          title: 'Implemented passing untracked feature',
+          requirements: ['REQ-IMP-001'],
+          status: 'passing',
+          tests: ['tools/core/test/a.test.ts'],
+          note: 'Shipped cleanly without open tracking issues.',
+        },
+        {
+          id: 'F-SUP-001',
+          title: 'Superseded feature',
+          requirements: ['REQ-COR-001'],
+          status: 'superseded',
+          supersededBy: ['F-COR-001'],
+          tests: [],
+        },
+        {
+          id: 'F-RET-001',
+          title: 'Retired feature',
+          requirements: ['REQ-COR-006'],
+          status: 'retired',
+          retiredReason: 'Retired cleanly under adopted D1000-005 after migration.',
+          tests: [],
+        },
+      ],
+      rng,
+    );
+
+    const testFiles: Array<[string, string]> = shuffle(
+      [
+        [
+          'tools/core/test/a.test.ts',
+          shuffle(
+            [
+              "test('REQ-COR-001 property: property test satisfies example tag', () => {});",
+              "test('REQ-COR-002 environment: env test satisfies example tag', () => {});",
+              "test('REQ-COR-003 plain example test does not satisfy property tag', () => {});",
+              "test('REQ-IMP-001 implemented engine example test', () => {});",
+            ],
+            rng,
+          ).join('\n'),
+        ],
+        [
+          'tools/core/test/b.test.ts',
+          shuffle(
+            [
+              "test('REQ-COR-004 property: paired property half', () => {});",
+              "test('REQ-COR-004 environment: paired environment half', () => {});",
+              "test('REQ-COR-005 property: property test on failing feature', () => {});",
+            ],
+            rng,
+          ).join('\n'),
+        ],
+      ] as Array<[string, string]>,
+      rng,
+    );
+
+    writeRel(root, 'package.json', `${JSON.stringify({ name: '@synthetic/repo', private: true, workspaces: ['tools/*'] }, null, 2)}\n`);
+    writeRel(root, '.gitattributes', `${ALL_GENERATED_GITATTRIBUTES}\n`);
+    writeRel(
+      root,
+      'docs/design-principles.md',
+      [
+        '# viewsesh design principles',
+        '',
+        '## Product',
+        '',
+        '- **P1 A viewer anyone can screenshot.** Friendly desktop browser.',
+        '',
+        '## Agents and documentation',
+        '',
+        '- **P17 Maintain one source.** Keep canonical text in one file.',
+        '',
+      ].join('\n'),
+    );
+    writeRel(root, 'docs/decisions.md', renderDecisionsMd([...preCutoffDecisions, ...postCutoffDecisions]));
+    writeRel(root, 'docs/features.json', `${JSON.stringify({ version: 1, features }, null, 2)}\n`);
+
+    const reqLines = new Map<string, number>();
+    for (const r of shuffle(rfcs, rng)) {
+      const content = renderRfc(r);
+      writeRel(root, `rfcs/${r.rfc}-${r.slug}.md`, content);
+      const lines = content.split('\n');
+      for (const req of r.reqs ?? []) {
+        const ln = lines.findIndex((l) => l.startsWith(`| ${req.id} |`)) + 1;
+        reqLines.set(req.id, ln);
+      }
+    }
+    const readmeRows = [...rfcs]
+      .sort((a, b) => Number.parseInt(a.rfc, 10) - Number.parseInt(b.rfc, 10))
+      .map((r) => ({ rfc: r.rfc, fileName: `${r.rfc}-${r.slug}.md`, title: r.title, status: r.status }));
+    writeRel(root, 'rfcs/README.md', renderRfcsReadme(readmeRows));
+
+    for (const [rel, body] of testFiles) {
+      writeRel(root, rel, `import test from 'node:test';\n${body}\n`);
+    }
+
+    return { root, reqLines };
+  };
+
+  const base = buildFiveEntityRepo(1);
+  const baseRes = runGovernanceSync({ root: base.root, check: false });
+  assert.equal(baseRes.exitCode, 0, `baseline REQ-GOV-073 sync failed: ${baseRes.stderr}`);
+  assert.ok(baseRes.compiled !== null);
+
+  const rawJson = baseRes.compiled.governanceIndexJson;
+  assert.equal(rawJson.includes('\r'), false, 'governance-index.json must use LF');
+  assert.ok(rawJson.endsWith('\n'), 'governance-index.json must end with trailing newline');
+  assert.equal(rawJson.includes(base.root), false, 'governance-index.json must contain zero local paths');
+
+  const idx = JSON.parse(rawJson) as {
+    decisions: Record<
+      string,
+      {
+        active: boolean;
+        by: string;
+        date: string;
+        id: string;
+        linked_issues: string[];
+        linked_requirements: string[];
+        rationale: string | null;
+        superseded_by: string | null;
+        supersedes_back: string[];
+      }
+    >;
+    features: Record<
+      string,
+      {
+        decisions: string[];
+        id: string;
+        requirements: string[];
+        retiredReason: string | null;
+        status: string;
+        supersededBy: string[] | null;
+        tests: string[];
+      }
+    >;
+    principles: Record<string, { anchor: string; id: string; section: string; title: string }>;
+    requirements: Record<
+      string,
+      {
+        active: boolean;
+        decisions: string[];
+        evidence: {
+          acceptance: { accepted: boolean; date: string | null; decision: string | null };
+          execution: { verifiedBy: string };
+          implementation: { featureIds: string[]; hasPassingFeature: boolean };
+          operationalVerification: { status: string; trackingIssues: string[] };
+          proof: { tagsRequired: string[]; tagsSatisfied: boolean };
+          specification: { line: number; rfc: string; status: string };
+          testExistence: { files: string[]; kinds: string[] };
+        };
+        features: string[];
+        id: string;
+        proof_tags: string[];
+        rfc: string;
+        superseded_by: string[];
+      }
+    >;
+    rfcs: Record<
+      string,
+      {
+        active_requirements: number;
+        file: string;
+        rfc: string;
+        status: string;
+        superseded_requirements: number;
+        version: string;
+      }
+    >;
+    schemaVersion: number;
+  };
+
+  assert.equal(rawJson, `${JSON.stringify(idx, null, 2)}\n`, 'governance-index.json must use exact 2-space indent + trailing LF');
+  assertKeysByteSorted(idx);
+  assert.deepEqual(Object.keys(idx), ['decisions', 'features', 'principles', 'requirements', 'rfcs', 'schemaVersion']);
+  assert.equal(idx.schemaVersion, 1);
+
+  // Decisions checks: supersession chain, null pre-cutoff rationale, linked_issues, linked_requirements
+  assert.equal(idx.decisions['D1000-001']?.active, false);
+  assert.equal(idx.decisions['D1000-001']?.rationale, null);
+  assert.equal(idx.decisions['D1000-001']?.superseded_by, 'D1000-002');
+  assert.deepEqual(idx.decisions['D1000-001']?.supersedes_back, []);
+  assert.equal(idx.decisions['D1000-002']?.active, false);
+  assert.equal(idx.decisions['D1000-002']?.superseded_by, 'D1000-003');
+  assert.deepEqual(idx.decisions['D1000-002']?.supersedes_back, ['D1000-001']);
+  assert.equal(idx.decisions['D1000-003']?.active, true);
+  assert.equal(idx.decisions['D1000-003']?.superseded_by, null);
+  assert.deepEqual(idx.decisions['D1000-003']?.supersedes_back, ['D1000-002']);
+  assert.deepEqual(idx.decisions['D1000-004']?.linked_issues, ['#101', '#424']);
+  assert.deepEqual(idx.decisions['D1000-004']?.linked_requirements, ['REQ-COR-001', 'REQ-COR-002', 'REQ-COR-003', 'REQ-COR-004', 'REQ-COR-005', 'REQ-PRO-001']);
+
+  // Principles checks: standalone constitution without decisions array
+  assert.deepEqual(idx.principles.P1, { anchor: 'product', id: 'P1', section: 'Product', title: 'A viewer anyone can screenshot.' });
+  assert.deepEqual(idx.principles.P17, { anchor: 'agents-and-documentation', id: 'P17', section: 'Agents and documentation', title: 'Maintain one source.' });
+  assert.equal('decisions' in idx.principles.P1, false, 'principles must remain standalone without mandatory decisions array');
+
+  // Features checks across all 4 statuses
+  assert.deepEqual(idx.features['F-COR-001'], {
+    decisions: ['D1000-004'],
+    id: 'F-COR-001',
+    requirements: ['REQ-COR-001', 'REQ-COR-002', 'REQ-COR-003', 'REQ-COR-004'],
+    retiredReason: null,
+    status: 'passing',
+    supersededBy: null,
+    tests: ['tools/core/test/a.test.ts', 'tools/core/test/b.test.ts'],
+  });
+  assert.deepEqual(idx.features['F-SUP-001']?.supersededBy, ['F-COR-001']);
+  assert.equal(idx.features['F-SUP-001']?.retiredReason, null);
+  assert.equal(idx.features['F-RET-001']?.supersededBy, null);
+  assert.equal(idx.features['F-RET-001']?.retiredReason, 'Retired cleanly under adopted D1000-005 after migration.');
+
+  // Requirements & all 7 D2882-019 evidence stages
+  // REQ-COR-001: [example] satisfied by property test on passing feature (also listed in superseded F-SUP-001)
+  const req1 = idx.requirements['REQ-COR-001']!;
+  assert.equal(req1.active, true);
+  assert.deepEqual(req1.features, ['F-COR-001', 'F-SUP-001']);
+  assert.deepEqual(req1.evidence.specification, { line: base.reqLines.get('REQ-COR-001')!, rfc: '0001', status: 'Accepted' });
+  assert.deepEqual(req1.evidence.acceptance, { accepted: true, date: '2026-12-15', decision: 'D1000-003' });
+  assert.deepEqual(req1.evidence.implementation, { featureIds: ['F-COR-001', 'F-SUP-001'], hasPassingFeature: true });
+  assert.deepEqual(req1.evidence.testExistence, { files: ['tools/core/test/a.test.ts'], kinds: ['property'] });
+  assert.deepEqual(req1.evidence.execution, { verifiedBy: 'features:check' });
+  assert.deepEqual(req1.evidence.proof, { tagsRequired: ['example'], tagsSatisfied: true });
+  assert.deepEqual(req1.evidence.operationalVerification, { status: 'tracked', trackingIssues: ['#101', '#424'] });
+
+  // REQ-COR-002: [example] satisfied by environment test on passing feature
+  assert.deepEqual(idx.requirements['REQ-COR-002']?.evidence.proof, { tagsRequired: ['example'], tagsSatisfied: true });
+
+  // REQ-COR-003: [property] with only example test on passing feature -> tagsSatisfied: false
+  assert.deepEqual(idx.requirements['REQ-COR-003']?.evidence.execution, { verifiedBy: 'features:check' });
+  assert.deepEqual(idx.requirements['REQ-COR-003']?.evidence.proof, { tagsRequired: ['property'], tagsSatisfied: false });
+
+  // REQ-COR-004: [property] [environment] with both tests on passing feature -> tagsSatisfied: true
+  assert.deepEqual(idx.requirements['REQ-COR-004']?.evidence.testExistence, {
+    files: ['tools/core/test/b.test.ts'],
+    kinds: ['environment', 'property'],
+  });
+  assert.deepEqual(idx.requirements['REQ-COR-004']?.evidence.proof, {
+    tagsRequired: ['environment', 'property'],
+    tagsSatisfied: true,
+  });
+
+  // REQ-COR-005: [property] with property test on FAILING feature -> unverified & tagsSatisfied: false
+  assert.deepEqual(idx.requirements['REQ-COR-005']?.evidence.implementation, { featureIds: ['F-COR-002'], hasPassingFeature: false });
+  assert.deepEqual(idx.requirements['REQ-COR-005']?.evidence.execution, { verifiedBy: 'unverified' });
+  assert.deepEqual(idx.requirements['REQ-COR-005']?.evidence.proof, { tagsRequired: ['property'], tagsSatisfied: false });
+  assert.deepEqual(idx.requirements['REQ-COR-005']?.evidence.operationalVerification, { status: 'tracked', trackingIssues: ['#424'] });
+
+  // REQ-COR-006: superseded row -> active: false, superseded_by populated, operationalVerification: not-applicable
+  assert.equal(idx.requirements['REQ-COR-006']?.active, false);
+  assert.deepEqual(idx.requirements['REQ-COR-006']?.superseded_by, ['REQ-COR-001', 'REQ-COR-002']);
+  assert.deepEqual(idx.requirements['REQ-COR-006']?.evidence.operationalVerification, { status: 'not-applicable', trackingIssues: [] });
+
+  // REQ-IMP-001: Implemented + passing + no issue ref -> untracked
+  assert.deepEqual(idx.requirements['REQ-IMP-001']?.evidence.acceptance, { accepted: true, date: '2026-12-15', decision: 'D1000-003' });
+  assert.deepEqual(idx.requirements['REQ-IMP-001']?.evidence.operationalVerification, { status: 'untracked', trackingIssues: [] });
+
+  // REQ-PRO-001: Proposed -> accepted: false, untracked
+  assert.deepEqual(idx.requirements['REQ-PRO-001']?.evidence.acceptance, { accepted: false, date: null, decision: null });
+  assert.deepEqual(idx.requirements['REQ-PRO-001']?.evidence.operationalVerification, { status: 'untracked', trackingIssues: [] });
+
+  // REQ-SUP-001 & REQ-REJ-001: Superseded/Rejected RFC -> accepted: false, operationalVerification: not-applicable
+  assert.deepEqual(idx.requirements['REQ-SUP-001']?.evidence.acceptance, { accepted: false, date: '2026-12-12', decision: 'D1000-003' });
+  assert.deepEqual(idx.requirements['REQ-SUP-001']?.evidence.operationalVerification, { status: 'not-applicable', trackingIssues: [] });
+  assert.deepEqual(idx.requirements['REQ-REJ-001']?.evidence.operationalVerification, { status: 'not-applicable', trackingIssues: [] });
+
+  // RFC summary map inside governance-index.json
+  assert.deepEqual(idx.rfcs['0001'], {
+    active_requirements: 5,
+    file: 'rfcs/0001-core.md',
+    rfc: '0001',
+    status: 'Accepted',
+    superseded_requirements: 1,
+    version: '1.1',
+  });
+
+  // Property check: 5 shuffled permutations must produce byte-identical governance-index.json
+  for (const seed of [3, 11, 29, 57, 103]) {
+    const perm = buildFiveEntityRepo(seed);
+    const permRes = runGovernanceSync({ root: perm.root, check: false });
+    assert.equal(permRes.exitCode, 0, `seed ${seed} failed: ${permRes.stderr}`);
+    assert.ok(permRes.compiled !== null);
+    assert.equal(permRes.compiled.governanceIndexJson, rawJson, `shuffled five-entity graph seed ${seed} must compile byte-identical governance-index.json`);
+  }
+
+  // Negative controls: cyclic decision supersession, dangling ID, drifted governance-index.json
+  const cyclicRepo = seedMinimalRepo(t, 'viewsesh-gov073-cycle-', {
+    decisions: [
+      {
+        id: 'D1000-001',
+        decision: 'Cycle A',
+        date: '2026-12-20',
+        by: 'commander',
+        source: 'prompt A',
+        rationale: 'Cycle test decision A with sufficient length.',
+        supersededBy: 'D1000-002',
+      },
+      {
+        id: 'D1000-002',
+        decision: 'Cycle B',
+        date: '2026-12-20',
+        by: 'commander',
+        source: 'prompt B',
+        rationale: 'Cycle test decision B with sufficient length.',
+        supersededBy: 'D1000-001',
+      },
+    ],
+  });
+  const cyclicRes = runGovernanceSync({ root: cyclicRepo.root, check: true });
+  assert.equal(cyclicRes.exitCode, 1, 'cyclic decision supersession must fail --check with exit 1');
+  assert.equal(fs.existsSync(path.join(cyclicRepo.root, 'docs', 'engineering', 'governance-index.json')), false);
+
+  const danglingRepo = seedMinimalRepo(t, 'viewsesh-gov073-dangling-', {
+    decisions: [
+      {
+        id: 'D1000-001',
+        decision: 'Accept RFC-0001',
+        date: '2026-12-20',
+        by: 'commander',
+        source: 'prompt A',
+        rationale: 'Decision with dangling superseded_by target.',
+        supersededBy: 'D9999-999',
+      },
+      {
+        id: 'D1000-002',
+        decision: 'Active record rule',
+        date: '2026-12-21',
+        by: 'commander',
+        source: 'prompt B',
+        rationale: 'Active rule cited by RFC-0001.',
+      },
+    ],
+  });
+  const danglingRes = runGovernanceSync({ root: danglingRepo.root, check: true });
+  assert.equal(danglingRes.exitCode, 1, 'dangling superseded_by ID must fail --check with exit 1');
+  assert.equal(fs.existsSync(path.join(danglingRepo.root, 'docs', 'engineering', 'governance-index.json')), false);
+
+  const govIdxPath = path.join(base.root, 'docs', 'engineering', 'governance-index.json');
+  const driftedGov = rawJson.replace('"schemaVersion": 1', '"schemaVersion": 99');
+  fs.writeFileSync(govIdxPath, driftedGov, 'utf8');
+  const driftedGovRes = runGovernanceSync({ root: base.root, check: true });
+  assert.equal(driftedGovRes.exitCode, 1, 'drifted governance-index.json must fail --check with exit 1');
+  assert.equal(fs.readFileSync(govIdxPath, 'utf8'), driftedGov, '--check must leave drifted governance-index.json untouched');
+});
+
+test('REQ-GOV-074 compiles active-decisions.md omitting Source quotes and superseded rows, emits 204,800-byte advisory notice, and rejects REQ-HRN-108 code points', (t) => {
+  const SOURCE_SENTINEL = 'VERBATIM_SOURCE_QUOTE_DO_NOT_EMIT_73BF';
+  const fixture = seedMinimalRepo(t, 'viewsesh-gov074-', {
+    decisions: [
+      {
+        id: 'D1000-001',
+        decision: 'Legacy superseded rule',
+        date: '2026-12-10',
+        by: 'commander',
+        source: `prompt: "${SOURCE_SENTINEL}_OLD"`,
+        rationale: 'Replaced by the newer active decision below.',
+        supersededBy: 'D1000-002',
+      },
+      {
+        id: 'D1000-002',
+        decision: 'Accept RFC-0001 and keep pipe \\| syntax safe',
+        date: '2026-12-20',
+        by: 'commander',
+        source: `prompt: "${SOURCE_SENTINEL}_ACTIVE"`,
+        rationale: 'Pipes \\| inside rationale stay properly escaped in Markdown tables.',
+      },
+    ],
+    rfcs: [
+      {
+        rfc: '0001',
+        slug: 'alpha',
+        title: 'Alpha spec',
+        status: 'Accepted',
+        acceptedDate: '2026-12-20',
+        acceptedBy: 'D1000-002',
+        description: 'Alpha specification linked to active decision D1000-002.',
+        reqs: [{ id: 'REQ-ALP-001', text: 'Shall honor active rule (`D1000-002`). [example]' }],
+      },
+    ],
+  });
+
+  const res = runGovernanceSync({ root: fixture.root, check: false });
+  assert.equal(res.exitCode, 0, `expected exit 0, stderr=${res.stderr}`);
+  assert.ok(res.compiled !== null);
+
+  const md = res.compiled.activeDecisionsMd;
+  assert.equal(md.includes('\r'), false, 'active-decisions.md must use LF');
+  assert.ok(md.endsWith('\n'), 'active-decisions.md must end with trailing newline');
+  assert.match(md, /Active decisions:\s*1\b/);
+  assert.match(md, /Superseded decisions:\s*1\b/);
+  assert.ok(md.includes('[docs/decisions.md](../decisions.md)'), 'must include canonical pointer to ../decisions.md');
+  assert.ok(md.includes('| ID | Date | By | Decision | Rationale |'), 'must use exact 5-column table header');
+  assert.equal(md.includes(SOURCE_SENTINEL), false, 'must omit verbatim Source quotes completely');
+  assert.equal(md.includes('Legacy superseded rule'), false, 'must omit superseded decision rows');
+  assert.equal(md.includes('| D1000-001 |'), false, 'must omit superseded decision ID row');
+  assert.ok(md.includes('keep pipe \\| syntax safe'), 'must escape pipe characters in Decision cell');
+  assert.ok(md.includes('Pipes \\| inside rationale'), 'must escape pipe characters in Rationale cell');
+  assert.equal(res.envelope.warnings.length, 0, 'small active-decisions.md must emit zero growth warnings');
+
+  // Advisory growth notice when active-decisions.md exceeds 204,800 bytes (exit 0, owned by session commander)
+  const bigDecisions: SyntheticDecisionRow[] = [
+    {
+      id: 'D1000-001',
+      decision: 'Accept RFC-0001 baseline',
+      date: '2026-12-20',
+      by: 'commander',
+      source: 'commander prompt: "accept"',
+      rationale: 'Baseline acceptance row for the growth-threshold test fixture.',
+    },
+  ];
+  for (let i = 2; i <= 360; i += 1) {
+    bigDecisions.push({
+      id: `D1000-${String(i).padStart(3, '0')}`,
+      decision: `Active governance decision number ${i} ${'policy '.repeat(45).trim()}`,
+      date: '2026-12-21',
+      by: 'commander',
+      source: `prompt ${i}`,
+      rationale: `Single sentence rationale ${i} ${'explanation '.repeat(25).trim()}.`,
+    });
+  }
+  const bigFixture = seedMinimalRepo(t, 'viewsesh-gov074-growth-', {
+    decisions: bigDecisions,
+    rfcs: [
+      {
+        rfc: '0001',
+        slug: 'alpha',
+        title: 'Alpha spec',
+        status: 'Accepted',
+        acceptedDate: '2026-12-20',
+        acceptedBy: 'D1000-001',
+        description: 'Alpha spec verifying 204,800-byte active-decisions advisory notice.',
+        reqs: [{ id: 'REQ-ALP-001', text: 'Shall pass (`D1000-002`). [example]' }],
+      },
+    ],
+  });
+  const bigRes = runGovernanceSync({ root: bigFixture.root, check: false });
+  assert.equal(bigRes.exitCode, 0, `exceeding 204,800 bytes is advisory (exit 0), stderr=${bigRes.stderr}`);
+  assert.ok(bigRes.compiled !== null);
+  assert.ok(
+    Buffer.byteLength(bigRes.compiled.activeDecisionsMd, 'utf8') > ACTIVE_DECISIONS_WARN_BYTES,
+    'fixture must exceed ACTIVE_DECISIONS_WARN_BYTES (204,800 bytes)',
+  );
+  const growthWarn = bigRes.envelope.warnings.find((w) => w.file === 'docs/engineering/active-decisions.md');
+  assert.ok(growthWarn !== undefined, 'must emit advisory warning for docs/engineering/active-decisions.md');
+  assert.match(growthWarn.message, /session commander/i, 'growth notice must name session commander as owner');
+
+  // Negative controls: REQ-HRN-108 disallowed code points (bidi U+202E, zero-width U+200B, C1 U+009B) exit 1 without writing
+  for (const [label, char] of [
+    ['bidi-U+202E', '\u202E'],
+    ['zwsp-U+200B', '\u200B'],
+    ['c1-U+009B', '\u009B'],
+  ] as const) {
+    const badFixture = seedMinimalRepo(t, `viewsesh-gov074-${label}-`, {
+      decisions: [
+        {
+          id: 'D1000-001',
+          decision: `Accept RFC-0001 with hidden ${char} byte`,
+          date: '2026-12-20',
+          by: 'commander',
+          source: 'prompt',
+          rationale: 'Contains disallowed REQ-HRN-108 character that must be rejected.',
+        },
+        {
+          id: 'D1000-002',
+          decision: 'Clean decision',
+          date: '2026-12-21',
+          by: 'commander',
+          source: 'prompt',
+          rationale: 'Clean second decision with valid length and punctuation.',
+        },
+      ],
+    });
+    const priorSentinel = 'PRIOR_COMMITTED_ACTIVE_DECISIONS\n';
+    const activePath = path.join(badFixture.root, 'docs', 'engineering', 'active-decisions.md');
+    writeRel(badFixture.root, 'docs/engineering/active-decisions.md', priorSentinel);
+
+    const badRes = runGovernanceSync({ root: badFixture.root, check: false });
+    assert.equal(badRes.exitCode, 1, `${label} in docs/decisions.md must exit 1`);
+    assert.equal(fs.readFileSync(activePath, 'utf8'), priorSentinel, `${label} failure must leave prior committed active-decisions.md byte-identical`);
+  }
+
+  // Negative control: drifted active-decisions.md fails --check without writing
+  const actPath = path.join(fixture.root, 'docs', 'engineering', 'active-decisions.md');
+  const driftedAct = `${md}\n<!-- drifted -->\n`;
+  fs.writeFileSync(actPath, driftedAct, 'utf8');
+  const driftRes = runGovernanceSync({ root: fixture.root, check: true });
+  assert.equal(driftRes.exitCode, 1, 'drifted active-decisions.md must exit 1 under --check');
+  assert.equal(fs.readFileSync(actPath, 'utf8'), driftedAct);
+});
+
+test('REQ-GOV-075 environment: CLI subprocesses verify --help, P11-sanitized usage exit 2, write/--check/--json envelope, UTF-8 byte lengths, untouched --check, and .gitattributes validation', (t) => {
+  const fixture = seedMinimalRepo(t, 'viewsesh-gov075-cli-');
+
+  // 1. --help exits 0 with usage text
+  const help = runCliProc(fixture.root, ['--help']);
+  assert.equal(help.status, 0, `--help must exit 0, stderr=${help.stderr}`);
+  assert.equal(help.stderr, '');
+  assert.match(help.stdout, /--check/);
+  assert.match(help.stdout, /--root/);
+  assert.match(help.stdout, /--json/);
+
+  // 2. Usage errors exit 2 with empty stdout and P11-sanitized stderr (zero raw untrusted CLI payload echo)
+  const BAD_FLAG_CANARY = '--SYNTHETIC_UNTRUSTED_FLAG_73BF';
+  const badFlag = runCliProc(fixture.root, ['--root', fixture.root, BAD_FLAG_CANARY]);
+  assert.equal(badFlag.status, 2, `unknown flag must exit 2, got ${badFlag.status} stderr=${badFlag.stderr}`);
+  assert.equal(badFlag.stdout, '');
+  assert.ok(badFlag.stderr.trim().length > 0);
+  assert.equal(badFlag.stderr.includes('SYNTHETIC_UNTRUSTED_FLAG_73BF'), false, 'stderr must not echo raw untrusted flag');
+  assert.equal(badFlag.stderr.includes(fixture.root), false, 'stderr must not leak absolute repo path');
+
+  const missingRootArg = runCliProc(fixture.root, ['--root']);
+  assert.equal(missingRootArg.status, 2, 'missing --root value must exit 2');
+  assert.equal(missingRootArg.stdout, '');
+  assert.ok(missingRootArg.stderr.trim().length > 0);
+
+  const POS_CANARY = 'SYNTHETIC_UNTRUSTED_POSITIONAL_73BF';
+  const badPos = runCliProc(fixture.root, ['--root', fixture.root, POS_CANARY]);
+  assert.equal(badPos.status, 2, 'unexpected positional arg must exit 2');
+  assert.equal(badPos.stdout, '');
+  assert.equal(badPos.stderr.includes(POS_CANARY), false, 'stderr must not echo raw positional argument');
+
+  // 3. --check before outputs exist: exits 1, leaves disk completely untouched (does not create docs/engineering/)
+  const checkMissing = runCliProc(fixture.root, ['--root', fixture.root, '--check', '--json']);
+  assert.equal(checkMissing.status, 1, `--check on missing outputs must exit 1, stderr=${checkMissing.stderr}`);
+  const missingEnv = JSON.parse(checkMissing.stdout) as GovernanceSyncJsonEnvelope;
+  assert.equal(missingEnv.schemaVersion, 1);
+  assert.equal(missingEnv.command, 'governance:sync');
+  assert.equal(missingEnv.mode, 'check');
+  assert.equal(missingEnv.ok, false);
+  assert.equal(missingEnv.exitCode, 1);
+  assert.deepEqual(
+    missingEnv.outputs.map((o) => ({ file: o.file, status: o.status })),
+    OUTPUT_FILES.map((file) => ({ file, status: 'missing' })),
+  );
+  assert.equal(fs.existsSync(path.join(fixture.root, 'docs', 'engineering')), false, '--check must not create missing docs/engineering/ directory');
+
+  // 4. Write run with --json: exits 0, writes all 4 files with exact UTF-8 Buffer.byteLength (verified on multi-byte em-dash)
+  const writeRun = runCliProc(fixture.root, ['--root', fixture.root, '--json']);
+  assert.equal(writeRun.status, 0, `write run must exit 0, stderr=${writeRun.stderr}`);
+  assert.equal(writeRun.stderr, '');
+  const writeEnv = JSON.parse(writeRun.stdout) as GovernanceSyncJsonEnvelope;
+  assertKeysByteSorted(writeEnv);
+  assert.equal(writeEnv.schemaVersion, 1);
+  assert.equal(writeEnv.command, 'governance:sync');
+  assert.equal(writeEnv.mode, 'write');
+  assert.equal(writeEnv.ok, true);
+  assert.equal(writeEnv.exitCode, 0);
+  assert.deepEqual(writeEnv.diagnostics, []);
+  assert.deepEqual(writeEnv.warnings, []);
+  assert.deepEqual(
+    writeEnv.outputs.map((o) => o.file),
+    [...OUTPUT_FILES],
+  );
+  for (const outRec of writeEnv.outputs) {
+    assert.equal(outRec.status, 'written', `${outRec.file} must report status written on initial run`);
+    const diskText = fs.readFileSync(path.join(fixture.root, ...outRec.file.split('/')), 'utf8');
+    assert.equal(outRec.bytes, Buffer.byteLength(diskText, 'utf8'), `${outRec.file} bytes must equal UTF-8 Buffer.byteLength`);
+  }
+  const summaryRec = writeEnv.outputs.find((o) => o.file === 'docs/engineering/rfc-summary.md')!;
+  const summaryText = fs.readFileSync(path.join(fixture.root, 'docs', 'engineering', 'rfc-summary.md'), 'utf8');
+  assert.ok(summaryText.includes('—'), 'rfc-summary.md must include multi-byte UTF-8 em-dash');
+  assert.ok(summaryRec.bytes > summaryText.length, 'UTF-8 byte length must strictly exceed UTF-16 length when em-dash is present');
+
+  // 5. Subsequent --check --json exits 0 with all outputs unchanged
+  const checkClean = runCliProc(fixture.root, ['--root', fixture.root, '--check', '--json']);
+  assert.equal(checkClean.status, 0, `--check on synced outputs must exit 0, stderr=${checkClean.stderr}`);
+  const cleanEnv = JSON.parse(checkClean.stdout) as GovernanceSyncJsonEnvelope;
+  assert.equal(cleanEnv.mode, 'check');
+  assert.equal(cleanEnv.ok, true);
+  assert.deepEqual(
+    cleanEnv.outputs.map((o) => o.status),
+    ['unchanged', 'unchanged', 'unchanged', 'unchanged'],
+  );
+
+  // 6. --check on drifted output exits 1 and leaves file untouched with zero temp files
+  const summaryAbs = path.join(fixture.root, 'docs', 'engineering', 'rfc-summary.md');
+  const driftedContent = `${summaryText}<!-- drifted -->\n`;
+  fs.writeFileSync(summaryAbs, driftedContent, 'utf8');
+  const checkDrifted = runCliProc(fixture.root, ['--root', fixture.root, '--check', '--json']);
+  assert.equal(checkDrifted.status, 1, '--check on drifted output must exit 1');
+  const driftedEnv = JSON.parse(checkDrifted.stdout) as GovernanceSyncJsonEnvelope;
+  assert.equal(driftedEnv.outputs.find((o) => o.file === 'docs/engineering/rfc-summary.md')?.status, 'drifted');
+  assert.equal(fs.readFileSync(summaryAbs, 'utf8'), driftedContent, '--check must not overwrite drifted file');
+  assert.equal(fs.readdirSync(path.join(fixture.root, 'docs', 'engineering')).length, 4, '--check must leave zero temp files');
+
+  // Restore clean files before testing .gitattributes missing-marker validation
+  fs.writeFileSync(summaryAbs, summaryText, 'utf8');
+
+  // 7. Missing .gitattributes linguist-generated=true for any of the 5 paths exits 1 leaving prior committed files byte-identical
+  const requiredAttrPaths = [...OUTPUT_FILES, 'docs/traceability.md'] as const;
+  const beforeBuffers = new Map<string, Buffer>(OUTPUT_FILES.map((rel) => [rel, fs.readFileSync(path.join(fixture.root, ...rel.split('/')))]));
+  for (const omitPath of requiredAttrPaths) {
+    const partialAttrs = requiredAttrPaths
+      .filter((p) => p !== omitPath)
+      .map((p) => `${p} linguist-generated=true`)
+      .join('\n');
+    writeRel(fixture.root, '.gitattributes', `${partialAttrs}\n`);
+
+    const attrFail = runCliProc(fixture.root, ['--root', fixture.root, '--json']);
+    assert.equal(attrFail.status, 1, `missing .gitattributes marker for ${omitPath} must exit 1`);
+    const attrEnv = JSON.parse(attrFail.stdout) as GovernanceSyncJsonEnvelope;
+    assert.equal(attrEnv.ok, false);
+    assert.ok(
+      attrEnv.diagnostics.some((d) => `${d.file} ${d.message} ${d.fix}`.includes(omitPath)),
+      `diagnostic must name missing .gitattributes path ${omitPath}`,
+    );
+    for (const rel of OUTPUT_FILES) {
+      const current = fs.readFileSync(path.join(fixture.root, ...rel.split('/')));
+      assert.ok(current.equals(beforeBuffers.get(rel)!), `prior committed ${rel} must stay byte-identical when .gitattributes fails`);
+    }
+  }
+});
+
+test('REQ-GOV-075 environment: CLI subprocesses reject symlinked canonical inputs, intermediate symlink directories, and symlink/non-regular output destinations with exit 3 and P11-sanitized stderr', (t) => {
+  const outside = tempDir(t, 'viewsesh-gov075-outside-');
+  const outsideFile = writeRel(outside, 'secret.txt', 'OUTSIDE_SENTINEL_UNTOUCHED\n');
+  const outsideDir = path.join(outside, 'outside-dir');
+  fs.mkdirSync(outsideDir, { recursive: true });
+  writeRel(outsideDir, '0001-alpha.md', renderRfc({ rfc: '0001', slug: 'alpha', title: 'Outside', status: 'Proposed', description: 'Outside directory RFC.' }));
+
+  const assertExit3Sanitized = (label: string, repoRoot: string, args: string[]): void => {
+    const res = runCliProc(repoRoot, args);
+    assert.equal(res.status, 3, `${label} must exit 3, got ${res.status} stdout=${res.stdout} stderr=${res.stderr}`);
+    assert.ok(res.stderr.trim().length > 0, `${label} must emit non-empty P11-sanitized stderr`);
+    assert.match(res.stderr, /symlink|regular|containment|directory/i, `${label} stderr must explain containment/file-type failure`);
+    assert.equal(res.stderr.includes(repoRoot), false, `${label} stderr must not leak absolute repo root path`);
+    assert.equal(res.stderr.includes(outside), false, `${label} stderr must not leak absolute outside path`);
+  };
+
+  // 1-7: Leaf symlink on every canonical input class
+  const leafInputTargets: Array<[string, string]> = [
+    ['symlink RFC file', 'rfcs/0002-sym.md'],
+    ['symlink docs/decisions.md', 'docs/decisions.md'],
+    ['symlink docs/features.json', 'docs/features.json'],
+    ['symlink docs/design-principles.md', 'docs/design-principles.md'],
+    ['symlink rfcs/README.md', 'rfcs/README.md'],
+    ['symlink .gitattributes', '.gitattributes'],
+    ['symlink companion supplement', 'docs/engineering/rfcs/0001-alpha-examples.md'],
+  ];
+
+  for (const [label, relPath] of leafInputTargets) {
+    const f = seedMinimalRepo(t, 'viewsesh-gov075-in-');
+    const absTarget = path.join(f.root, ...relPath.split('/'));
+    if (fs.existsSync(absTarget)) fs.unlinkSync(absTarget);
+    createCrossOsLink(outsideFile, outsideDir, absTarget);
+    assertExit3Sanitized(label, f.root, ['--root', f.root, '--check']);
+  }
+
+  // 8: Intermediate symlink directory on canonical input (`rfcs/`)
+  const symRfcsRepo = seedMinimalRepo(t, 'viewsesh-gov075-symdir-rfcs-');
+  fs.rmSync(path.join(symRfcsRepo.root, 'rfcs'), { recursive: true, force: true });
+  createDirLink(outsideDir, path.join(symRfcsRepo.root, 'rfcs'));
+  assertExit3Sanitized('intermediate symlink rfcs/', symRfcsRepo.root, ['--root', symRfcsRepo.root, '--check']);
+
+  // 9: Intermediate symlink directory on output directory (`docs/engineering/`)
+  const symEngRepo = seedMinimalRepo(t, 'viewsesh-gov075-symdir-eng-');
+  createDirLink(outsideDir, path.join(symEngRepo.root, 'docs', 'engineering'));
+  assertExit3Sanitized('intermediate symlink docs/engineering/', symEngRepo.root, ['--root', symEngRepo.root]);
+
+  // 10: Leaf symlink at output destination (must exit 3 and leave outside target completely untouched)
+  const symOutRepo = seedMinimalRepo(t, 'viewsesh-gov075-symout-');
+  const outsideDest = writeRel(outside, 'dest-sentinel.md', 'DEST_TARGET_MUST_STAY_UNTOUCHED\n');
+  createCrossOsLink(outsideDest, outsideDir, path.join(symOutRepo.root, 'docs', 'engineering', 'rfc-summary.md'));
+  assertExit3Sanitized('leaf symlink output destination', symOutRepo.root, ['--root', symOutRepo.root]);
+  assert.equal(fs.readFileSync(outsideDest, 'utf8'), 'DEST_TARGET_MUST_STAY_UNTOUCHED\n', 'symlink output target must never be overwritten');
+
+  // 11: Non-regular file (directory) at output destination
+  const dirOutRepo = seedMinimalRepo(t, 'viewsesh-gov075-dirout-');
+  fs.mkdirSync(path.join(dirOutRepo.root, 'docs', 'engineering', 'rfc-index.json'), { recursive: true });
+  assertExit3Sanitized('non-regular directory at output path', dirOutRepo.root, ['--root', dirOutRepo.root]);
+});
+
+test('REQ-GOV-075 enforces exclusive wx staging before renames, bounded Windows EPERM/EBUSY retry, finally temp cleanup, and mid-rename rollback with P11-sanitized recovery', (t) => {
+  // 1. All 4 uniquely named same-directory temp files are staged via writeExclusive BEFORE the first rename begins
+  const stageFixture = seedMinimalRepo(t, 'viewsesh-gov075-stage-');
+  const events: Array<{ op: 'writeExclusive' | 'rename' | 'unlink'; filePath: string; target?: string }> = [];
+  const stageOps: GovernanceSyncFsOps = {
+    writeExclusive: (filePath, content) => {
+      events.push({ op: 'writeExclusive', filePath });
+      fs.writeFileSync(filePath, content, { encoding: 'utf8', flag: 'wx' });
+    },
+    rename: (oldPath, newPath) => {
+      events.push({ op: 'rename', filePath: oldPath, target: newPath });
+      fs.renameSync(oldPath, newPath);
+    },
+    unlink: (filePath) => {
+      events.push({ op: 'unlink', filePath });
+      fs.unlinkSync(filePath);
+    },
+  };
+
+  const stageRes = runGovernanceSync({ root: stageFixture.root, check: false, fsOps: stageOps });
+  assert.equal(stageRes.exitCode, 0, `staging run must exit 0, stderr=${stageRes.stderr}`);
+  const writes = events.filter((e) => e.op === 'writeExclusive');
+  const renames = events.filter((e) => e.op === 'rename');
+  assert.equal(writes.length, 4, 'must stage all 4 outputs via writeExclusive');
+  assert.equal(renames.length, 4, 'must rename all 4 staged temp files');
+  assert.equal(new Set(writes.map((w) => w.filePath)).size, 4, 'all 4 temp paths must be uniquely named');
+  const engDir = path.join(stageFixture.root, 'docs', 'engineering');
+  const engReal = fs.realpathSync(engDir);
+  for (const w of writes) {
+    assert.equal(fs.realpathSync(path.dirname(w.filePath)), engReal, 'temp file must be staged in same directory as target');
+  }
+  const lastWriteIdx = events.findLastIndex((e) => e.op === 'writeExclusive');
+  const firstRenameIdx = events.findIndex((e) => e.op === 'rename');
+  assert.ok(lastWriteIdx < firstRenameIdx, 'all 4 exclusive temp writes must complete before the first rename begins');
+  assert.equal(fs.readdirSync(engDir).length, 4, 'zero temp files may remain after clean write');
+
+  // 2. Bounded Windows EPERM/EBUSY retry on rename (fails twice with EBUSY then EPERM, succeeds on 3rd attempt with 25/50ms sleepSync backoff)
+  const retryFixture = seedMinimalRepo(t, 'viewsesh-gov075-retry-');
+  const sleeps: number[] = [];
+  let firstFileAttempts = 0;
+  let trackedTarget: string | null = null;
+  const retryOps: GovernanceSyncFsOps = {
+    rename: (oldPath, newPath) => {
+      if (trackedTarget === null) trackedTarget = newPath;
+      if (newPath === trackedTarget) {
+        firstFileAttempts += 1;
+        if (firstFileAttempts === 1) throw Object.assign(new Error('EBUSY simulated'), { code: 'EBUSY' });
+        if (firstFileAttempts === 2) throw Object.assign(new Error('EPERM simulated'), { code: 'EPERM' });
+      }
+      fs.renameSync(oldPath, newPath);
+    },
+    sleepSync: (ms) => {
+      sleeps.push(ms);
+    },
+  };
+  const retryRes = runGovernanceSync({ root: retryFixture.root, check: false, fsOps: retryOps });
+  assert.equal(retryRes.exitCode, 0, `bounded EBUSY/EPERM retry must succeed on 3rd attempt, stderr=${retryRes.stderr}`);
+  assert.equal(firstFileAttempts, 3, 'first target must have been attempted 3 times');
+  assert.deepEqual(sleeps, [25, 50], 'backoff delays for 2 retries must be 25ms then 50ms');
+
+  // 3. Staging failure on 2nd temp file: unlinks 1st temp in finally (0 leaks), leaves prior committed files untouched, exits 3
+  const stageFailFixture = seedMinimalRepo(t, 'viewsesh-gov075-stagefail-');
+  const priorRes = runGovernanceSync({ root: stageFailFixture.root, check: false });
+  assert.equal(priorRes.exitCode, 0);
+  const priorBuffers = new Map<string, Buffer>(OUTPUT_FILES.map((rel) => [rel, fs.readFileSync(path.join(stageFailFixture.root, ...rel.split('/')))]));
+  // Modify both docs/decisions.md and rfcs/0001-alpha.md so all 4 outputs differ from prior run
+  writeRel(
+    stageFailFixture.root,
+    'docs/decisions.md',
+    renderDecisionsMd([
+      ...stageFailFixture.decisions,
+      {
+        id: 'D1000-003',
+        decision: 'Additional decision forcing active-decisions and governance-index updates',
+        date: '2026-12-22',
+        by: 'commander',
+        source: 'prompt',
+        rationale: 'Ensures all four compiled outputs change ahead of staging failure.',
+      },
+    ]),
+  );
+  writeRel(
+    stageFailFixture.root,
+    'rfcs/0001-alpha.md',
+    renderRfc({
+      rfc: '0001',
+      slug: 'alpha',
+      title: 'Alpha spec',
+      status: 'Accepted',
+      acceptedDate: '2026-12-20',
+      acceptedBy: 'D1000-001',
+      version: '1.2',
+      target: ['v0.0'],
+      description: 'Updated alpha specification description before staging failure.',
+      reqs: [{ id: 'REQ-ALP-001', text: 'The alpha service shall emit structured records (`D1000-002`). [example]' }],
+      unresolvedQuestions: ['None.'],
+    }),
+  );
+
+  let writeCalls = 0;
+  let renameCalls = 0;
+  const stageFailRes = runGovernanceSync({
+    root: stageFailFixture.root,
+    check: false,
+    fsOps: {
+      writeExclusive: (filePath, content) => {
+        writeCalls += 1;
+        if (writeCalls === 2) throw Object.assign(new Error('ENOSPC simulated'), { code: 'ENOSPC' });
+        fs.writeFileSync(filePath, content, { encoding: 'utf8', flag: 'wx' });
+      },
+      rename: (oldPath, newPath) => {
+        renameCalls += 1;
+        fs.renameSync(oldPath, newPath);
+      },
+    },
+  });
+  assert.equal(stageFailRes.exitCode, 3, 'staging failure must exit 3');
+  assert.equal(renameCalls, 0, 'zero renames may run after staging failure');
+  assert.ok(stageFailRes.stderr.trim().length > 0, 'staging failure must emit sanitized stderr');
+  assert.ok(stageFailRes.envelope.diagnostics.length > 0, 'staging failure must populate diagnostics');
+  assert.equal(stageFailRes.stderr.includes(stageFailFixture.root), false, 'stderr must not leak absolute root path');
+  assert.equal(
+    fs.readdirSync(path.join(stageFailFixture.root, 'docs', 'engineering')).length,
+    4,
+    'finally block must unlink 1st staged temp file leaving zero temp leaks',
+  );
+  for (const rel of OUTPUT_FILES) {
+    const afterBuf = fs.readFileSync(path.join(stageFailFixture.root, ...rel.split('/')));
+    assert.ok(afterBuf.equals(priorBuffers.get(rel)!), `prior committed ${rel} must stay byte-identical after staging failure`);
+  }
+
+  // 4. Mid-rename failure on 3rd output: rolls back outputs 1 & 2 from pre-write buffers, unlinks unrenamed temps 3 & 4, exits 3 with sanitized recovery stderr
+  const rollbackFixture = seedMinimalRepo(t, 'viewsesh-gov075-rollback-');
+  assert.equal(runGovernanceSync({ root: rollbackFixture.root, check: false }).exitCode, 0);
+  const preWriteBuffers = new Map<string, Buffer>(OUTPUT_FILES.map((rel) => [rel, fs.readFileSync(path.join(rollbackFixture.root, ...rel.split('/')))]));
+  writeRel(
+    rollbackFixture.root,
+    'docs/decisions.md',
+    renderDecisionsMd([
+      ...rollbackFixture.decisions,
+      {
+        id: 'D1000-003',
+        decision: 'Additional decision forcing all four outputs to rewrite during rollback test',
+        date: '2026-12-22',
+        by: 'commander',
+        source: 'prompt',
+        rationale: 'Ensures all four outputs require rename so failure on 3rd rename triggers rollback.',
+      },
+    ]),
+  );
+  writeRel(
+    rollbackFixture.root,
+    'rfcs/0001-alpha.md',
+    renderRfc({
+      rfc: '0001',
+      slug: 'alpha',
+      title: 'Alpha spec',
+      status: 'Accepted',
+      acceptedDate: '2026-12-20',
+      acceptedBy: 'D1000-001',
+      version: '1.2',
+      target: ['v0.0'],
+      description: 'Updated alpha specification description before mid-rename failure.',
+      reqs: [{ id: 'REQ-ALP-001', text: 'The alpha service shall emit structured records (`D1000-002`). [example]' }],
+      unresolvedQuestions: ['None.'],
+    }),
+  );
+
+  let midRenameCount = 0;
+  const rollbackRes = runGovernanceSync({
+    root: rollbackFixture.root,
+    check: false,
+    fsOps: {
+      rename: (oldPath, newPath) => {
+        midRenameCount += 1;
+        if (midRenameCount === 3) throw Object.assign(new Error('EIO injected mid-rename'), { code: 'EIO' });
+        fs.renameSync(oldPath, newPath);
+      },
+    },
+  });
+  assert.equal(rollbackRes.exitCode, 3, 'mid-rename failure must exit 3');
+  assert.ok(rollbackRes.stderr.trim().length > 0, 'mid-rename failure must emit sanitized recovery stderr');
+  assert.ok(rollbackRes.envelope.diagnostics.length > 0, 'mid-rename failure must record diagnostic');
+  assert.equal(rollbackRes.stderr.includes(rollbackFixture.root), false, 'recovery stderr must not leak absolute root path');
+  assert.match(rollbackRes.stderr, /docs\/engineering\//, 'recovery stderr must name failing repo-relative path');
+  assert.match(rollbackRes.stderr, /npm run governance:sync|git checkout -- docs\/engineering\//, 'recovery stderr must include recovery command');
+  assert.equal(
+    fs.readdirSync(path.join(rollbackFixture.root, 'docs', 'engineering')).length,
+    4,
+    'finally block must unlink unrenamed temps 3 & 4 leaving zero temp leaks',
+  );
+  for (const rel of OUTPUT_FILES) {
+    const restored = fs.readFileSync(path.join(rollbackFixture.root, ...rel.split('/')));
+    assert.ok(restored.equals(preWriteBuffers.get(rel)!), `rollback must restore ${rel} to pre-write bytes`);
+  }
+
+  // 5. Mid-rename failure on first-time write (no pre-existing outputs): rollback unlinks newly created output 1 and leaves 0 files
+  const freshRollbackFixture = seedMinimalRepo(t, 'viewsesh-gov075-fresh-rollback-');
+  let freshRenameCount = 0;
+  const freshRollbackRes = runGovernanceSync({
+    root: freshRollbackFixture.root,
+    check: false,
+    fsOps: {
+      rename: (oldPath, newPath) => {
+        freshRenameCount += 1;
+        if (freshRenameCount === 2) throw Object.assign(new Error('EIO injected on fresh write'), { code: 'EIO' });
+        fs.renameSync(oldPath, newPath);
+      },
+    },
+  });
+  assert.equal(freshRollbackRes.exitCode, 3, 'fresh mid-rename failure must exit 3');
+  assert.ok(freshRollbackRes.stderr.trim().length > 0);
+  const freshEngDir = path.join(freshRollbackFixture.root, 'docs', 'engineering');
+  const leftover = fs.existsSync(freshEngDir) ? fs.readdirSync(freshEngDir) : [];
+  assert.deepEqual(leftover, [], 'rollback on fresh write must unlink newly renamed output 1 and all unrenamed temps');
+});
+
+test('REQ-GOV-076 verifies rfcs/README.md parity and rejects missing, orphaned, stale-status, mismatched-title, mismatched-link, out-of-order, and duplicate rows', (t) => {
+  const twoRfcs: SyntheticRfcSpec[] = [
+    {
+      rfc: '0001',
+      slug: 'alpha',
+      title: 'Alpha spec',
+      status: 'Accepted',
+      acceptedDate: '2026-12-20',
+      acceptedBy: 'D1000-001',
+      description: 'First RFC for README parity verification.',
+      reqs: [{ id: 'REQ-ALP-001', text: 'Alpha requirement (`D1000-002`). [example]' }],
+    },
+    {
+      rfc: '0002',
+      slug: 'beta',
+      title: 'Beta spec',
+      status: 'Proposed',
+      description: 'Second RFC for README parity verification.',
+      reqs: [],
+    },
+  ];
+
+  // Positive control: exact parity passes
+  const fixture = seedMinimalRepo(t, 'viewsesh-gov076-', { rfcs: twoRfcs });
+  const okRes = runGovernanceSync({ root: fixture.root, check: false });
+  assert.equal(okRes.exitCode, 0, `matching rfcs/README.md must exit 0, stderr=${okRes.stderr}`);
+
+  const cases: Array<{ label: string; rows: Array<{ rfc: string; fileName: string; title: string; status: string }>; expectedRfc: RegExp }> = [
+    {
+      label: 'missing RFC row',
+      rows: [{ rfc: '0001', fileName: '0001-alpha.md', title: 'Alpha spec', status: 'Accepted' }],
+      expectedRfc: /0002/,
+    },
+    {
+      label: 'orphaned RFC row',
+      rows: [
+        { rfc: '0001', fileName: '0001-alpha.md', title: 'Alpha spec', status: 'Accepted' },
+        { rfc: '0002', fileName: '0002-beta.md', title: 'Beta spec', status: 'Proposed' },
+        { rfc: '0099', fileName: '0099-ghost.md', title: 'Ghost spec', status: 'Proposed' },
+      ],
+      expectedRfc: /0099/,
+    },
+    {
+      label: 'stale status',
+      rows: [
+        { rfc: '0001', fileName: '0001-alpha.md', title: 'Alpha spec', status: 'Proposed' },
+        { rfc: '0002', fileName: '0002-beta.md', title: 'Beta spec', status: 'Proposed' },
+      ],
+      expectedRfc: /0001/,
+    },
+    {
+      label: 'mismatched title',
+      rows: [
+        { rfc: '0001', fileName: '0001-alpha.md', title: 'Wrong Alpha Title', status: 'Accepted' },
+        { rfc: '0002', fileName: '0002-beta.md', title: 'Beta spec', status: 'Proposed' },
+      ],
+      expectedRfc: /0001/,
+    },
+    {
+      label: 'mismatched filename link',
+      rows: [
+        { rfc: '0001', fileName: '0001-wrong-slug.md', title: 'Alpha spec', status: 'Accepted' },
+        { rfc: '0002', fileName: '0002-beta.md', title: 'Beta spec', status: 'Proposed' },
+      ],
+      expectedRfc: /0001/,
+    },
+    {
+      label: 'out-of-order rows',
+      rows: [
+        { rfc: '0002', fileName: '0002-beta.md', title: 'Beta spec', status: 'Proposed' },
+        { rfc: '0001', fileName: '0001-alpha.md', title: 'Alpha spec', status: 'Accepted' },
+      ],
+      expectedRfc: /0001|0002/,
+    },
+    {
+      label: 'duplicate RFC row',
+      rows: [
+        { rfc: '0001', fileName: '0001-alpha.md', title: 'Alpha spec', status: 'Accepted' },
+        { rfc: '0001', fileName: '0001-alpha.md', title: 'Alpha spec', status: 'Accepted' },
+        { rfc: '0002', fileName: '0002-beta.md', title: 'Beta spec', status: 'Proposed' },
+      ],
+      expectedRfc: /0001/,
+    },
+  ];
+
+  for (const c of cases) {
+    writeRel(fixture.root, 'rfcs/README.md', renderRfcsReadme(c.rows));
+    const failRes = runGovernanceSync({ root: fixture.root, check: true });
+    assert.equal(failRes.exitCode, 1, `rfcs/README.md ${c.label} must exit 1`);
+    assert.ok(failRes.envelope.diagnostics.length > 0, `${c.label} must emit diagnostic`);
+    const diagText = failRes.envelope.diagnostics.map((d) => `${d.file} ${d.message} ${d.fix}`).join('\n');
+    assert.match(diagText, c.expectedRfc, `${c.label} diagnostic must name offending RFC: ${diagText}`);
+    assert.match(diagText, /rfcs\/README\.md/, `${c.label} diagnostic must reference rfcs/README.md`);
+  }
+});
