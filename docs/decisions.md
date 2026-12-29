@@ -11,8 +11,8 @@ match `From`/`To`/`Decision IDs`, check `Effect`/scope;
 [Selectors](engineering/357-endpoints.csv)) await `#424` audit (D8326-023);
 verify primary sources first.
 
-v1.79 (2026-12-28, M1062-010) records `D1062-006` rejecting `RFC-0038`,
-superseding `D8326-012`, and moves v1.76 to [history](decisions-history.md).
+v1.79 (2026-12-28, M1062-010) records `D1062-006` rejecting `RFC-0038`
+(superseding `D8326-012`) and moves v1.76 to [history](decisions-history.md).
 
 v1.78 (2026-12-28, M1062-005) logs `D1062-005` (`review after`) reconciling
 `RFC-0040`–`0042`, updates `D1062-002`–`004` sources, and moves v1.75 to

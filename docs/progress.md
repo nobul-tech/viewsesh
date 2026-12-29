@@ -81,12 +81,12 @@ rejected `RFC-0038` under `D1062-006` (`#444`).
     `RFC-0006` from [agents/rules/exports.md](../agents/rules/exports.md)
     frontmatter, and synced generated harness and traceability outputs.
   - PR `#444` (`docs/M1062-010-rfc0038-explore-and-draft-pr`): audited all 36
-    `REQ-TDD-*` rows and four supplements of Proposed `RFC-0038`, recorded
-    commander decision `D1062-006` (superseding `D8326-012`) rejecting
-    `RFC-0038` while folding paired negative controls (`RFC-0000 REQ-GOV-029`),
-    pre-implementation adversarial test review (`RFC-0015 REQ-PRC-134`) and
-    seeded `[property]` verification (`RFC-0008 REQ-BLD-236`). Cleaned active
-    `RFC-0038` references across `rfcs/`, `docs/` and `agents/` and synced
+    `REQ-TDD-*` rows and four supplements, recorded commander decision
+    `D1062-006` (superseding `D8326-012`) that rejected `RFC-0038`, and folded
+    paired negative controls (`RFC-0000 REQ-GOV-029`), pre-implementation
+    adversarial test review (`RFC-0015 REQ-PRC-134`) and seeded `[property]`
+    verification (`RFC-0008 REQ-BLD-236`). Cleaned active references to
+    rejected `RFC-0038` across `rfcs/`, `docs/` and `agents/` and synced
     generated harness outputs.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks
