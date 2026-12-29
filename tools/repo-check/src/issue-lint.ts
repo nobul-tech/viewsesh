@@ -1609,7 +1609,11 @@ function evaluateStep2Body(
   const updReportedLines = new Set<number>();
   for (const sec of sections) {
     const rawH2Line = csLines[sec.startLineIdx] ?? '';
-    const isChronological = bannedHeadingRes.some((re) => re.test(rawH2Line));
+    const isChronological = bannedHeadingRes.some((re) => {
+      if (re.source.endsWith('update$') && !rawH2Line.endsWith('update')) return false;
+      if (re.source.includes('Update') && !rawH2Line.includes('Update')) return false;
+      return re.test(rawH2Line);
+    });
     const isChangelog = sec.heading.toLowerCase() === '## changelog';
     if (isChronological || isChangelog) {
       updReportedLines.add(sec.line);
@@ -1629,8 +1633,16 @@ function evaluateStep2Body(
 
   // ISS-ANTI-003 (Profiles 3, 4, 5): session-relative shorthand outside URLs, docs/research/ and fences
   for (let i = 0; i < csLines.length; i += 1) {
-    const maskedLine = maskUrlsAndResearchPaths(csLines[i]);
+    const rawLine = csLines[i];
+    let maskedLine: string | undefined;
     for (const re of shorthandRes) {
+      if (re.source === '\\bM[0-9a-f]{4}-\\d{3}\\b' && (!rawLine.includes('M') || !rawLine.includes('-'))) continue;
+      if (re.source.includes('mission') && !rawLine.includes('mission')) continue;
+      if (re.source.includes('RFI') && !rawLine.includes('RFI')) continue;
+      if (re.source.includes('Session') && !rawLine.includes('Session')) continue;
+      if (re.source.includes('note') && !rawLine.includes('note')) continue;
+      if (re.source.includes('Wave') && !rawLine.includes('Wave')) continue;
+      if (maskedLine === undefined) maskedLine = maskUrlsAndResearchPaths(rawLine);
       if (re.test(maskedLine)) {
         findings.push(
           makeFinding(
@@ -2372,8 +2384,12 @@ function evaluateStep2Body(
   if (dodForWarn !== undefined) {
     const dodLines = dodForWarn.text.split('\n');
     for (let i = 0; i < dodLines.length; i += 1) {
+      const dodLine = dodLines[i];
+      const dodLower = dodLine.toLowerCase();
       for (const re of dodForkRes) {
-        if (re.test(dodLines[i])) {
+        if (re.source.includes('decision') && !dodLower.includes('decision')) continue;
+        if (re.source.includes('whether') && !dodLower.includes('whether')) continue;
+        if (re.test(dodLine)) {
           findings.push(
             makeFinding(
               'ISS-W4',
