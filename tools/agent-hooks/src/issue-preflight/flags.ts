@@ -76,6 +76,7 @@ interface FlagOccurrence {
   boolValue?: boolean;
   missingValue?: boolean;
   invalidBool?: boolean;
+  invalidClusterChar?: boolean;
 }
 
 function hasShellVariableRef(occ: FlagOccurrence): boolean {
@@ -198,11 +199,41 @@ function parseSubcommandFlags(tokens: readonly ShellToken[]): ParsedFlags {
           occurrences.push({ canonical, rawFlag: `-${ch}`, boolValue: true });
         } else if (rest.toLowerCase() === '=false') {
           occurrences.push({ canonical, rawFlag: `-${ch}`, boolValue: false });
+        } else if (rest.startsWith('=')) {
+          occurrences.push({ canonical, rawFlag: `-${ch}`, invalidBool: true });
         } else {
-          // Bundled short boolean flags (e.g. -we).
-          for (const bCh of v.slice(1)) {
+          // Bundled short flag cluster (e.g. -we, -hb"inline", -hF-, -hTbug.yml, -hx).
+          for (let k = 1; k < v.length; k += 1) {
+            const bCh = v[k];
             if (SHORT_BOOL_FLAGS.has(bCh)) {
+              if (k + 1 < v.length && v[k + 1] === '=') {
+                const eqRest = v.slice(k + 1).toLowerCase();
+                if (eqRest === '=true') {
+                  occurrences.push({ canonical: canonicalizeShort(bCh), rawFlag: `-${bCh}`, boolValue: true });
+                } else if (eqRest === '=false') {
+                  occurrences.push({ canonical: canonicalizeShort(bCh), rawFlag: `-${bCh}`, boolValue: false });
+                } else {
+                  occurrences.push({ canonical: canonicalizeShort(bCh), rawFlag: `-${bCh}`, invalidBool: true });
+                }
+                break;
+              }
               occurrences.push({ canonical: canonicalizeShort(bCh), rawFlag: `-${bCh}`, boolValue: true });
+            } else if (SHORT_VALUE_FLAGS.has(bCh)) {
+              const bCanonical = canonicalizeShort(bCh);
+              if (k + 1 < v.length) {
+                occurrences.push({ canonical: bCanonical, rawFlag: `-${bCh}`, value: v.slice(k + 1), hasVar: t.hasVar });
+              } else if (t.hadQuotes) {
+                occurrences.push({ canonical: bCanonical, rawFlag: `-${bCh}`, value: '', hasVar: t.hasVar });
+              } else if (i + 1 < tokens.length) {
+                i += 1;
+                occurrences.push({ canonical: bCanonical, rawFlag: `-${bCh}`, value: tokens[i].value, hasVar: tokens[i].hasVar });
+              } else {
+                occurrences.push({ canonical: bCanonical, rawFlag: `-${bCh}`, missingValue: true });
+              }
+              break;
+            } else {
+              const safeFlag = /^[A-Za-z0-9?]$/.test(bCh) ? `-${bCh}` : '<unknown>';
+              occurrences.push({ canonical: safeFlag, rawFlag: safeFlag, invalidClusterChar: true });
             }
           }
         }
@@ -247,15 +278,38 @@ function parseIssueRefList(rawValues: readonly string[]): { nums: number[]; inva
   return { nums, invalid };
 }
 
-function parseCommaLabels(rawValues: readonly string[]): string[] {
-  const out: string[] = [];
+function parseCommaLabels(rawValues: readonly string[]): { labels: string[]; invalid: number } {
+  const labels: string[] = [];
+  let invalid = 0;
   for (const raw of rawValues) {
     for (const part of raw.split(',')) {
       const trimmed = part.trim();
-      if (trimmed !== '') out.push(trimmed);
+      if (trimmed === '') invalid += 1;
+      else labels.push(trimmed);
     }
   }
-  return out;
+  return { labels, invalid };
+}
+
+function pushInvalidFlagDefects(occurrences: readonly FlagOccurrence[], defects: string[]): void {
+  const seenInvalidBool = new Set<string>();
+  const seenInvalidCluster = new Set<string>();
+  for (const occ of occurrences) {
+    if (occ.invalidBool === true) {
+      const flagLabel = occ.canonical !== occ.rawFlag ? `${occ.canonical}/${occ.rawFlag}` : occ.canonical;
+      if (!seenInvalidBool.has(flagLabel)) {
+        seenInvalidBool.add(flagLabel);
+        defects.push(`${flagLabel} requires a boolean value (true or false)`);
+      }
+    }
+    if (occ.invalidClusterChar === true) {
+      if (!seenInvalidCluster.has(occ.rawFlag)) {
+        seenInvalidCluster.add(occ.rawFlag);
+        const detail = occ.rawFlag === '<unknown>' ? 'unrecognized short flag in flag cluster' : `unrecognized short flag ${occ.rawFlag} in flag cluster`;
+        defects.push(detail);
+      }
+    }
+  }
 }
 
 function findOverlap(a: readonly number[], b: readonly number[]): number[] {
@@ -298,14 +352,16 @@ export function validateCreateFlags(tokens: readonly ShellToken[]): FlagValidati
   const parsed = parseSubcommandFlags(tokens);
   const defects: string[] = [];
 
+  pushInvalidFlagDefects(parsed.occurrences, defects);
+
   // Forbidden body/interactive/upload flags.
   if (byCanonical(parsed.occurrences, '--body').length > 0) {
     defects.push('inline --body/-b is forbidden (write body to a file and pass --body-file)');
   }
-  if (byCanonical(parsed.occurrences, '--web').some((o) => o.boolValue === true || o.invalidBool === true)) {
+  if (byCanonical(parsed.occurrences, '--web').some((o) => o.boolValue === true)) {
     defects.push('--web/-w is forbidden for agent issue creation');
   }
-  if (byCanonical(parsed.occurrences, '--editor').some((o) => o.boolValue === true || o.invalidBool === true)) {
+  if (byCanonical(parsed.occurrences, '--editor').some((o) => o.boolValue === true)) {
     defects.push('--editor/-e is forbidden for agent issue creation');
   }
   if (byCanonical(parsed.occurrences, '--template').length > 0) {
@@ -347,10 +403,12 @@ export function validateCreateFlags(tokens: readonly ShellToken[]): FlagValidati
   else if (milestones[0].missingValue) defects.push('--milestone/-m is missing its value');
   else if ((milestones[0].value ?? '').trim() === '') defects.push('--milestone/-m must not be blank');
 
-  // Labels (comma-separated, disallow `rfi`).
+  // Labels (comma-separated, disallow empty segments and `rfi`).
   const labelOccs = byCanonical(parsed.occurrences, '--label');
   if (labelOccs.some((o) => o.missingValue)) defects.push('--label/-l is missing its value');
-  const labels = parseCommaLabels(labelOccs.map((o) => o.value ?? ''));
+  const labelParsed = parseCommaLabels(labelOccs.filter((o) => !o.missingValue).map((o) => o.value ?? ''));
+  if (labelParsed.invalid > 0) defects.push('--label/-l contains an empty or blank label segment');
+  const labels = labelParsed.labels;
   if (labels.some((l) => l.toLowerCase() === 'rfi')) {
     defects.push('--label rfi is retired (D2ffd-006)');
   }
@@ -429,6 +487,8 @@ export function validateEditFlags(tokens: readonly ShellToken[]): FlagValidation
     }
   }
 
+  pushInvalidFlagDefects(parsed.occurrences, defects);
+
   // Branch (d): forbidden body/title/upload/repeated forms.
   if (byCanonical(parsed.occurrences, '--body').length > 0) {
     defects.push('inline --body/-b is forbidden (write body to a file and pass --body-file)');
@@ -470,16 +530,18 @@ export function validateEditFlags(tokens: readonly ShellToken[]): FlagValidation
   }
 
   // Consistent forbidden metadata checks across ALL edit branches (a, b, c).
-  if (byCanonical(parsed.occurrences, '--remove-milestone').some((o) => o.boolValue === true || o.invalidBool === true)) {
+  if (byCanonical(parsed.occurrences, '--remove-milestone').some((o) => o.boolValue === true)) {
     defects.push('--remove-milestone is forbidden on viewsesh issues');
   }
-  if (byCanonical(parsed.occurrences, '--remove-type').some((o) => o.boolValue === true || o.invalidBool === true)) {
+  if (byCanonical(parsed.occurrences, '--remove-type').some((o) => o.boolValue === true)) {
     defects.push('--remove-type is forbidden on viewsesh issues');
   }
 
   const addLabelOccs = [...byCanonical(parsed.occurrences, '--add-label'), ...byCanonical(parsed.occurrences, '--label')];
   if (addLabelOccs.some((o) => o.missingValue)) defects.push('--add-label is missing its value');
-  const addLabels = parseCommaLabels(addLabelOccs.map((o) => o.value ?? ''));
+  const addLabelParsed = parseCommaLabels(addLabelOccs.filter((o) => !o.missingValue).map((o) => o.value ?? ''));
+  if (addLabelParsed.invalid > 0) defects.push('--add-label contains an empty or blank label segment');
+  const addLabels = addLabelParsed.labels;
   if (addLabels.some((l) => l.toLowerCase() === 'rfi')) {
     defects.push('--add-label rfi is retired (D2ffd-006)');
   }

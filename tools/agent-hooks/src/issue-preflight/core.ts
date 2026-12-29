@@ -409,8 +409,26 @@ function logDecisionIfNeeded(
 export function evaluateIssuePreflight(input: IssuePreflightInput, opts?: IssuePreflightOptions): IssuePreflightDecision {
   const startMs = performance.now();
   const finalize = (dec: IssuePreflightDecision): IssuePreflightDecision => {
-    logDecisionIfNeeded(input, dec, 'pass', performance.now() - startMs, opts);
-    return dec;
+    const logRes = logDecisionIfNeeded(input, dec, 'pass', performance.now() - startMs, opts);
+    const logWarnings = logRes === null ? [] : logRes.ok ? (logRes.warnings ?? []) : [logRes.warning];
+    if (logWarnings.length === 0) return dec;
+
+    const merged: string[] = [];
+    const pushSanitized = (list: readonly string[] | undefined): void => {
+      if (list === undefined) return;
+      for (const w of list) {
+        if (typeof w !== 'string') continue;
+        const clean = sanitizeDiagnosticText(w).replace(/\n+/g, ' ').trim();
+        if (clean === '') continue;
+        const bounded = fitUtf8Bytes(clean, MAX_COMBINED_OUTPUT_BYTES - 1);
+        if (bounded === '') continue;
+        if (!validatePreEmission({ harness: 'claude-code', stdout: '', stderr: `${bounded}\n` }).ok) continue;
+        if (!merged.includes(bounded)) merged.push(bounded);
+      }
+    };
+    pushSanitized(dec.warnings);
+    pushSanitized(logWarnings);
+    return merged.length > 0 ? { ...dec, warnings: merged } : dec;
   };
 
   // GitHub MCP single-path guard (REQ-HOK-606).

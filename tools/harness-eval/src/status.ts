@@ -455,7 +455,7 @@ export function createGhClient(cwd: string, opts: GhClientOptions = {}): IssuesC
           break;
         }
         for (const n of conn.nodes as GqlIssueNode[]) {
-          let labelNames: string[] = [];
+          const labelNames: string[] = [];
           const rawLabels: unknown = n.labels;
           if (rawLabels !== undefined && rawLabels !== null) {
             if (!isRec(rawLabels)) {
@@ -473,7 +473,19 @@ export function createGhClient(cwd: string, opts: GhClientOptions = {}): IssuesC
                   `harness:status: REQ-HRN-071 non-array labels.nodes on issue #${n.number}. Owner: session commander. Fix: inspect GraphQL labels.nodes payload on #${n.number} and rerun npm run harness:status.\n`,
                 );
               } else if (Array.isArray(rawLabels.nodes)) {
-                labelNames = rawLabels.nodes.map((l) => (isRec(l) && typeof l.name === 'string' ? l.name : '')).filter((name) => name !== '');
+                let malformedLabels = 0;
+                for (const l of rawLabels.nodes) {
+                  if (isRec(l) && typeof l.name === 'string' && l.name.trim() !== '') {
+                    labelNames.push(l.name);
+                  } else {
+                    malformedLabels += 1;
+                  }
+                }
+                if (malformedLabels > 0) {
+                  errOut(
+                    `harness:status: REQ-HRN-071 dropped ${malformedLabels} malformed or empty label ${malformedLabels === 1 ? 'entry' : 'entries'} from labels on issue #${n.number}. Owner: session commander. Fix: inspect GraphQL labels.nodes payload on #${n.number}. Retest: npm run harness:status.\n`,
+                  );
+                }
               }
             }
           }
