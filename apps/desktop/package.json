@@ -13,7 +13,7 @@
     "make": "electron-forge make"
   },
   "dependencies": {
-    "@tanstack/react-virtual": "3.14.28",
+    "@tanstack/react-virtual": "3.14.29",
     "@viewsesh/core": "0.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -29,6 +29,6 @@
     "@vitejs/plugin-react": "6.3.0",
     "axe-core": "4.14.1",
     "electron": "45.6.2",
-    "vite": "8.3.8"
+    "vite": "8.4.0"
   }
 }
