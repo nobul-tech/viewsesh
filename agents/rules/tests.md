@@ -39,10 +39,11 @@ invariants:
 # Fixtures and tests
 
 Read `fixtures/AGENTS.md`, `rfcs/0005-agent-harness.md#Corpus guard`,
-`rfcs/0008-repository-build-release.md#Test-first gates`, and
-`rfcs/0008-repository-build-release.md#Test isolation` before editing
-fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, `088`, and
-`D65ce-043` (`P8`, `P12`, `P14`, `P15`).
+`rfcs/0008-repository-build-release.md#Test-first gates`,
+`rfcs/0008-repository-build-release.md#Test isolation`, and
+`rfcs/0015-agentic-development.md#Verification` before editing fixtures or
+tests. Check `D7141-003`, `010`, `014`, `058`, `088`, `D65ce-043`, `D2882-007`,
+and `D1062-006` (`P8`, `P12`, `P14`, `P15`).
 
 - `TST-1` (`REQ-HRN-030`): Build every committed fixture data file under
   `fixtures/synthetic/` from its deterministic generator and regenerate

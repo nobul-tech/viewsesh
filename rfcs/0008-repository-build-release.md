@@ -32,8 +32,8 @@
 Versions:
 
 - v1.39 (2026-12-28, M1062-010) adds `REQ-BLD-236` (`F-BLD-043`, `TC-0008-100`,
-  `D1062-006`) requiring deterministic seeded `[property]` tests (`>= 100` runs
-  or exhaustive finite-domain proofs) and archives `v1.36`.
+  `D1062-006`) requiring deterministic seeded `[property]` tests (`>= 100`
+  inputs or exhaustive finite-domain proofs) and archives `v1.36`.
 - v1.38 (2026-12-28, M1062-005) updates `RFC-0040` refs to `Accepted`
   (`D1062-002`; zero normative changes) and archives `v1.35`.
 - v1.37 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
@@ -1111,8 +1111,8 @@ through an active requirement under D2432-001 and D2432-002 (S6).
 (REQ-BLD-137): `test('REQ-HRN-007 property: no generated transcript is
 written outside fixtures/synthetic/', ...)` is a property test of
 REQ-HRN-007, and `test('REQ-CLI-100, REQ-CLI-101: stream discipline', ...)`
-an example test of both IDs. A new or modified property test runs in-process as
-an exhaustive finite-domain proof (100% of declared finite space) or a seeded
+an example test of both IDs. A new or modified property test runs as an
+exhaustive finite-domain proof (100% of declared finite space) or a seeded
 generator (`VIEWSESH_PROP_SEED`/helper, fail-closed invalid-seed `REQ-HRN-071`,
 printing failing seeds, `>= 100` inputs or `>= 100` inner records for
 worker-spawning suites under `REQ-BLD-110` 60 s checks, `REQ-BLD-236`;
@@ -2565,6 +2565,6 @@ stays in RFC-0008:
 - S21: `docs/decisions.md` at `ab9c34c4` (`D8326-004`, `D8326-010`,
   `D8326-014`).
 - S22: `docs/decisions.md` v1.79 (`D2ffd-001`, `004`, `005`, `D1062-001`
-  superseding `D2ffd-003`, `D1062-002`, `006`); 100-input floor aligns w/
+  superseding `D2ffd-003`, `D1062-002`, `006`); 100-input floor aligns with
   QuickCheck/`fast-check` defaults vs `REQ-BLD-110` 60 s (`9006eeee`,
   2026-12-28).

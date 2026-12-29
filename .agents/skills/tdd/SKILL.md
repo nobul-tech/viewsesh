@@ -19,8 +19,8 @@ Run requirement-first RED-GREEN-REFACTOR with isolated contexts
 2. **Red test.** Launch isolated test author with spec/test plan. Write failing
    `REQ-*` tests (`REQ-BLD-236`: replay seed via `VIEWSESH_PROP_SEED`/helper
    failing closed on bad seeds, `>= 100` inputs or `REQ-BLD-110` inner floor,
-   printing failing seeds, or exhaustive finite domain; `<ID> environment:
-   <where>`), confirm assertion failure (`REQ-BLD-043`), run
+   printing failing seeds, or exhaustive finite domain;
+   `<ID> environment: <where>`), confirm assertion failure (`REQ-BLD-043`), run
    `trace`/`agents:sync`, commit.
 3. **Pre-impl review (`REQ-PRC-134`).** On `<base>` `tier3`
    (`agents/risk-tiers.json`) or `>= 2` `REQ-*` executable changes, run

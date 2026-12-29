@@ -112,7 +112,8 @@ Residual risks recorded under `D1062-006`:
   parent `REQ-*` appears in its companion `-test-plan.md` stays manual in
   `rfc-reviewer` Pass 4; revisit after `#424` lands `tools/governance/` or if
   any merged RFC omits a `-test-plan.md` row.
-- **`F-TDD-001`–`004` interim `"failing"` retention (`REQ-GOV-028`, `REQ-GOV-053`):**
-  Owner: `#424` implementer. Retained as `"failing"` noting `D1062-006` (matching
-  `F-HRN-258`) until `#424` Milestone 2 enables `"status": "retired"` in
-  `tools/features/src/features-check.ts`; revisit at `#424` Milestone 2 cutover.
+- **`F-TDD-001`–`004` interim `"failing"` retention (`REQ-GOV-028`,
+  `REQ-GOV-053`):** Owner: `#424` implementer. Retained as `"failing"` noting
+  `D1062-006` (matching `F-HRN-258`) until `#424` Milestone 2 enables
+  `"status": "retired"` in `tools/features/src/features-check.ts`; revisit at
+  `#424` Milestone 2 cutover.

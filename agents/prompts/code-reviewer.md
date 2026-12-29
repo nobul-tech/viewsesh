@@ -128,10 +128,10 @@ evidence; judge the diff, the tests and their output.
    contradicts its RFC rather than fixing it. When a PR touches a `<base>`
    `tier3` path in `agents/risk-tiers.json` or claims `>= 2` distinct `REQ-*`
    IDs on executable code or tests (`RFC-0015` `REQ-PRC-134`), verify PR
-   `## Evidence` holds a `P11`-sanitized `PRE-IMPL-VERDICT: pass` block whose
-   `TARGET:` matches the red commit SHA and a distinct reviewer (skipping
-   non-triggered or docs-only PRs cleanly); emit `BLOCKING` on skipped or
-   self-reviewed triggered PRs.
+   `## Evidence` holds a `P11`-sanitized `PRE-IMPL-VERDICT: pass` block with
+   `TARGET:` matching the red commit SHA and `REVIEWER:` naming a distinct
+   reviewer (skipping non-triggered or docs-only PRs cleanly); emit `BLOCKING`
+   on skipped or self-reviewed triggered PRs.
 3. **Code against requirements.** For each claimed requirement, does the
    code meet every obligation, including the unwanted-behaviour clauses?
    Check the whole diff against section D's "Removal is tested" row.
@@ -200,9 +200,8 @@ independently from both the test author and the planned implementer. Resolve
 (`git merge-base HEAD origin/main`). Execute red tests solely via the isolated
 test runner (`tools/repo-check/src/test-isolation.ts`, `REQ-BLD-210` to `219`,
 `REQ-HRN-045`) so real `.git`, `HOME`, index and refs stay untouched. Inspect
-the governing RFC rows, companion `-test-plan.md` (or
-inline `## Test plan`) and committed failing test diff against all eight defect
-vectors in
+the governing RFC rows, companion `-test-plan.md` (or inline `## Test plan`)
+and committed failing test diff against all eight defect vectors in
 [RFC-0015 Verification](../../rfcs/0015-agentic-development.md#verification)
 (stub-passable oracles passing against a no-op/constant stub or asserting only
 exit `0`/non-null, helper coupling under `REQ-BLD-098`, missing or incomplete

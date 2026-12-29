@@ -616,19 +616,20 @@ its issue and condensed form under REQ-PRC-101.
    randomness, `< 100` inputs without basis, unrejected invalid seed or
    omitted seed output), non-assertion red failures (`REQ-BLD-043`) and edited
    disputed tests (`REQ-PRC-017`). Bound rework at 2 rounds (at most 3 total
-   reviews) or non-decreasing blockers, emitting `PRE-IMPL-VERDICT:
-   needs-author` to escalate disputes (`REQ-PRC-017` / session RFI,
-   `D7141-071`). Copy the `P11`-sanitized `PRE-IMPL-VERDICT` block (zero local
-   paths, personal emails, raw transcript text or control/bidi chars; distinct
-   key avoiding `tools/ci/src/pr-body.ts` `VERDICT:` parsing collisions) with
-   pinned red commit SHA and reviewer attribution into existing PR
-   `## Evidence` without adding a new PR template heading (`D2ffd-005`). Final
-   `code-reviewer` cross-checks `TARGET:` against the PR's red commit SHA and
-   blocks skipped or self-reviewed triggered PRs (distinguishing exempt
-   non-triggered PRs from omissions). Rollout starts as active review guidance
-   (`observe` pending `RFC-0014 REQ-HRN-236` `pass^3 = 1` behavioural proof in
-   `#372`); roll back or narrow under `REQ-PRC-130` if audits show `> 20%`
-   false-positive halts or net-negative defect catch per review round.
+   reviews) or non-decreasing blockers, emitting
+   `PRE-IMPL-VERDICT: needs-author` to escalate disputes (`REQ-PRC-017` /
+   session RFI, `D7141-071`). Copy the `P11`-sanitized `PRE-IMPL-VERDICT` block
+   (zero local paths, personal emails, raw transcript text or control/bidi
+   chars; distinct key avoiding `tools/ci/src/pr-body.ts` `VERDICT:` parsing
+   collisions) with pinned red commit SHA and reviewer attribution into
+   existing PR `## Evidence` without adding a new PR template heading
+   (`D2ffd-005`). Final `code-reviewer` cross-checks `TARGET:` against the PR's
+   red commit SHA and blocks skipped or self-reviewed triggered PRs
+   (distinguishing exempt non-triggered PRs from omissions). Rollout starts as
+   active review guidance (`observe` pending `RFC-0014 REQ-HRN-236`
+   `pass^3 = 1` behavioural proof in `#372`); roll back or narrow under
+   `REQ-PRC-130` if audits show `> 20%` false-positive halts or net-negative
+   defect catch per review round.
 3. Give the implementer the ID and committed test path. Verify the red
    and green revisions independently. Preserve order and assertions.
    Report an authorized exception with its exact scope in Test changes.

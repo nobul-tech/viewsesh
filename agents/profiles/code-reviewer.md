@@ -31,9 +31,9 @@ request or commit range before merge.
   (`REQ-HRN-053`, `REQ-PRC-134`). Run `<base>` copies when this profile or
   `agents/prompts/code-reviewer.md` changes (`REQ-HRN-068`, `REQ-HRN-267`).
 - **Read in full:** `{diff}`, claimed requirement rows, Design sections,
-  companion `-test-plan.md` (`REQ-PRC-134`), `agentic-development.md` sections
-  D, G, H and I, and `docs/methodology.md` for acquisition, hashing, time,
-  dedup or exports.
+  companion `-test-plan.md` (or inline `## Test plan`, `REQ-PRC-134`),
+  `docs/engineering/agentic-development.md` sections D, G, H and I, and
+  `docs/methodology.md` for acquisition, hashing, time, dedup or exports.
 - **Search on demand:** Look up `D*` in `docs/decisions.md`, risk categories
   in `<base>` `agents/risk-tiers.json` (`REQ-PRC-006`) and
   `rfcs/0015-agentic-development.md`, `[property]` rules in
@@ -45,6 +45,6 @@ request or commit range before merge.
   equal evidence across authors (swap-author check; separate facts from
   inferences, `D2882-013`). Use `followed` for Proposed rows proved by a
   sibling mission, naming mission and gap (`D2882-008`). Select sources before
-  checking the 180,000-char figure in `context-profiles.md` (`D2432-003`).
-  Report truncated reads and reload missing lines before deciding, answering
-  context questions solely from loaded text (`Df9cf-048`).
+  checking the 180,000-char figure in `docs/engineering/context-profiles.md`
+  (`D2432-003`). Report truncated reads and reload missing lines before
+  deciding, answering context questions solely from loaded text (`Df9cf-048`).

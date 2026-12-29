@@ -14,8 +14,8 @@
 
 Versions:
 
-- v1.8 (2026-12-28, M1062-010) adds `REQ-GOV-029` (paired negative controls in
-  RFC test plans, `D1062-006`), extracts the `## Test plan` matrix to
+- v1.8 (2026-12-28, M1062-010) adds `REQ-GOV-029` (paired test-plan negative
+  controls, `D1062-006`), moves `## Test plan` to
   `0000-rfc-process-test-plan.md` (`TC-0000-01`, `D8326-010`), replaces the
   rejected `RFC-0038` `TC-` note with `REQ-GOV-018`/`RFC-0040` `REQ-GOV-064`,
   and archives `v1.5`.
@@ -466,9 +466,9 @@ any governance file (`docs/design-principles.md`, `docs/decisions.md`,
   show `> 20%` false-positive CI blocks or net-negative defect catch per
   review round (`RFC-0014`).
 - `REQ-GOV-029` paired negative controls (`D1062-006`) vs. Do Nothing
-  (untestable failures) or `RFC-0038` 9-col schema (breaks 37 `-test-plan.md`
-  files): drawback: Pass 0/4 time; revisit if false-positive `COR` > `20%`
-  (`RFC-0014`).
+  (untestable failures) or rejected `RFC-0038` 9-col schema (breaks 37 live
+  `-test-plan.md` files): drawback: Pass 0/4 time; revisit if false-positive
+  `COR` `> 20%` (`RFC-0014`).
 
 ## Security and privacy
 

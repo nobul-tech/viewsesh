@@ -133,10 +133,10 @@ evidence; judge the diff, the tests and their output.
    contradicts its RFC rather than fixing it. When a PR touches a `<base>`
    `tier3` path in `agents/risk-tiers.json` or claims `>= 2` distinct `REQ-*`
    IDs on executable code or tests (`RFC-0015` `REQ-PRC-134`), verify PR
-   `## Evidence` holds a `P11`-sanitized `PRE-IMPL-VERDICT: pass` block whose
-   `TARGET:` matches the red commit SHA and a distinct reviewer (skipping
-   non-triggered or docs-only PRs cleanly); emit `BLOCKING` on skipped or
-   self-reviewed triggered PRs.
+   `## Evidence` holds a `P11`-sanitized `PRE-IMPL-VERDICT: pass` block with
+   `TARGET:` matching the red commit SHA and `REVIEWER:` naming a distinct
+   reviewer (skipping non-triggered or docs-only PRs cleanly); emit `BLOCKING`
+   on skipped or self-reviewed triggered PRs.
 3. **Code against requirements.** For each claimed requirement, does the
    code meet every obligation, including the unwanted-behaviour clauses?
    Check the whole diff against section D's "Removal is tested" row.
@@ -205,9 +205,8 @@ independently from both the test author and the planned implementer. Resolve
 (`git merge-base HEAD origin/main`). Execute red tests solely via the isolated
 test runner (`tools/repo-check/src/test-isolation.ts`, `REQ-BLD-210` to `219`,
 `REQ-HRN-045`) so real `.git`, `HOME`, index and refs stay untouched. Inspect
-the governing RFC rows, companion `-test-plan.md` (or
-inline `## Test plan`) and committed failing test diff against all eight defect
-vectors in
+the governing RFC rows, companion `-test-plan.md` (or inline `## Test plan`)
+and committed failing test diff against all eight defect vectors in
 [RFC-0015 Verification](../../rfcs/0015-agentic-development.md#verification)
 (stub-passable oracles passing against a no-op/constant stub or asserting only
 exit `0`/non-null, helper coupling under `REQ-BLD-098`, missing or incomplete
@@ -290,9 +289,9 @@ request or commit range before merge.
   (`REQ-HRN-053`, `REQ-PRC-134`). Run `<base>` copies when this profile or
   `agents/prompts/code-reviewer.md` changes (`REQ-HRN-068`, `REQ-HRN-267`).
 - **Read in full:** `{diff}`, claimed requirement rows, Design sections,
-  companion `-test-plan.md` (`REQ-PRC-134`), `agentic-development.md` sections
-  D, G, H and I, and `docs/methodology.md` for acquisition, hashing, time,
-  dedup or exports.
+  companion `-test-plan.md` (or inline `## Test plan`, `REQ-PRC-134`),
+  `docs/engineering/agentic-development.md` sections D, G, H and I, and
+  `docs/methodology.md` for acquisition, hashing, time, dedup or exports.
 - **Search on demand:** Look up `D*` in `docs/decisions.md`, risk categories
   in `<base>` `agents/risk-tiers.json` (`REQ-PRC-006`) and
   `rfcs/0015-agentic-development.md`, `[property]` rules in
@@ -304,6 +303,6 @@ request or commit range before merge.
   equal evidence across authors (swap-author check; separate facts from
   inferences, `D2882-013`). Use `followed` for Proposed rows proved by a
   sibling mission, naming mission and gap (`D2882-008`). Select sources before
-  checking the 180,000-char figure in `context-profiles.md` (`D2432-003`).
-  Report truncated reads and reload missing lines before deciding, answering
-  context questions solely from loaded text (`Df9cf-048`).
+  checking the 180,000-char figure in `docs/engineering/context-profiles.md`
+  (`D2432-003`). Report truncated reads and reload missing lines before
+  deciding, answering context questions solely from loaded text (`Df9cf-048`).
