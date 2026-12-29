@@ -535,3 +535,106 @@ test('REQ-ISS-015: reviewGates default gh wiring executes cross-platform fake gh
     }
   });
 });
+
+test('REQ-ISS-015: reviewGates emits REQ-HRN-071 truncation stderr notice when GraphQL hasNextPage is true with null or empty endCursor', () => {
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
+  const refRel = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+
+  withTempRepo((dir, since) => {
+    fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'rfcs'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, refRel), path.join(dir, refRel));
+    addCommit(dir, 'feat(core): first', 1);
+    addCommit(dir, 'feat(core): second', 2);
+    writeGateModes(dir, {
+      'test-first': 'observe',
+      mutation: 'enforce',
+      decisions: { 'test-first': { since, 'decide-after': { 'feature-prs': 2 } } },
+    });
+
+    const openNode = { number: 88, title: 'Gate decision due: test-first', state: 'OPEN', createdAt: '2026-12-10T00:00:00Z' };
+
+    for (const [label, endCursor] of [
+      ['null endCursor', null],
+      ['empty endCursor', ''],
+    ] as const) {
+      let errText = '';
+      let gqlCalls = 0;
+      const deps = {
+        now: () => new Date('2026-12-13T00:00:00Z'),
+        stderr: (s: string) => {
+          errText += s;
+        },
+        execGh: (_root: string, args: string[]) => {
+          if (args[0] === 'api' && args[1] === 'graphql') {
+            gqlCalls += 1;
+            return {
+              status: 0,
+              stdout: JSON.stringify({
+                data: {
+                  repository: {
+                    issues: {
+                      totalCount: 120,
+                      pageInfo: { hasNextPage: true, endCursor },
+                      nodes: [openNode],
+                    },
+                  },
+                },
+              }),
+              stderr: '',
+            };
+          }
+          if (args[0] === 'issue' && args[1] === 'comment') {
+            return { status: 0, stdout: '', stderr: '' };
+          }
+          throw new Error(`unexpected gh args: ${args.join(' ')}`);
+        },
+      } as ReviewDeps;
+
+      const res = reviewGates({ root: dir, issues: true }, deps);
+      assert.equal(res.ok, true, `${label}: ${res.errors.join('; ')}`);
+      assert.equal(gqlCalls, 1, `${label}: must stop after page with missing cursor`);
+      assert.match(errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 truncation notice; got "${errText}"`);
+      assert.match(errText, /1\/120|endCursor|cursor|truncat/i, `${label}: notice must explain truncation or missing cursor`);
+      assert.match(errText, /Owner:\s*session commander/i, `${label}: notice must name session commander`);
+      assert.match(errText, /Fix:/i, `${label}: notice must include Fix guidance`);
+      assert.match(errText, /npm run gates:review/, `${label}: notice must include retest command`);
+    }
+
+    // Paired positive control: hasNextPage: false emits zero stderr notices.
+    for (const endCursor of [null, ''] as const) {
+      let cleanErr = '';
+      const cleanDeps = {
+        now: () => new Date('2026-12-13T00:00:00Z'),
+        stderr: (s: string) => {
+          cleanErr += s;
+        },
+        execGh: (_root: string, args: string[]) => {
+          if (args[0] === 'api' && args[1] === 'graphql') {
+            return {
+              status: 0,
+              stdout: JSON.stringify({
+                data: {
+                  repository: {
+                    issues: {
+                      totalCount: 1,
+                      pageInfo: { hasNextPage: false, endCursor },
+                      nodes: [openNode],
+                    },
+                  },
+                },
+              }),
+              stderr: '',
+            };
+          }
+          if (args[0] === 'issue' && args[1] === 'comment') {
+            return { status: 0, stdout: '', stderr: '' };
+          }
+          throw new Error(`unexpected gh args: ${args.join(' ')}`);
+        },
+      } as ReviewDeps;
+      const res = reviewGates({ root: dir, issues: true }, cleanDeps);
+      assert.equal(res.ok, true);
+      assert.equal(cleanErr, '', `hasNextPage=false (endCursor=${JSON.stringify(endCursor)}) must emit empty stderr`);
+    }
+  });
+});

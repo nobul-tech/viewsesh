@@ -14,10 +14,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { assertPropSeedContract, createPrng, resolvePropSeed, seedHint } from './prop-seed.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const CORE_MOD_PATH = path.join(REPO_ROOT, 'tools', 'agent-hooks', 'src', 'issue-preflight', 'index.ts');
 const CLI_MOD_PATH = path.join(REPO_ROOT, 'tools', 'agent-hooks', 'src', 'issue-preflight.ts');
+const CODEX_SCRIPT = path.join(REPO_ROOT, 'tools', 'agent-hooks', 'src', 'codex.ts');
 const P11_MOD_PATH = path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'p11.ts');
 const ISOLATION_MOD_PATH = path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'test-isolation.ts');
 
@@ -134,14 +136,6 @@ async function loadCore(): Promise<IssuePreflightCoreModule> {
 
 async function loadP11(): Promise<P11Module> {
   return (await import(pathToFileURL(P11_MOD_PATH).href)) as P11Module;
-}
-
-function lcg(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-    return state / 0x100000000;
-  };
 }
 
 // Dynamically assembled sensitive and shorthand test fixtures (zero literal leaks or shorthand in tracked source).
@@ -268,13 +262,18 @@ function assertValidLogSchema(rawLine: string, p11: P11Module, label: string): I
 test('REQ-HOK-608 property: pre-emission validator permits LF/TAB while rejecting NUL, CR/CRLF, C0/C1, lone surrogates, and all 24 REQ-HRN-108 invisible/bidi code points', async () => {
   const core = await loadCore();
 
+  const DEFAULT_SEED = 0x4206081;
+  assertPropSeedContract(DEFAULT_SEED);
+  const seed = resolvePropSeed(DEFAULT_SEED);
+  const hint = seedHint(seed);
+
   // LF (U+000A) and TAB (U+0009) are explicitly permitted.
   const okClean = core.validatePreEmission({
     harness: 'claude-code',
     stdout: '',
     stderr: 'issue-preflight (REQ-HOK-601):\n\tAuthor: pass --body-file <body-file> and run npm run check:issue.\n',
   });
-  assert.equal(okClean.ok, true, `LF and TAB must pass Step 1; got ${JSON.stringify(okClean)}`);
+  assert.equal(okClean.ok, true, `LF and TAB must pass Step 1; got ${JSON.stringify(okClean)} ${hint}`);
 
   // Every disallowed C0 control including NUL (0x00) and CR (0x0D) plus DEL (0x7F) and all C1 (0x80..0x9F) must fail Step 1.
   const disallowedControls: number[] = [];
@@ -292,8 +291,8 @@ test('REQ-HOK-608 property: pre-emission validator permits LF/TAB while rejectin
       stdout: '',
       stderr: `issue-preflight (REQ-HOK-601): bad${ch}text.\n`,
     });
-    assert.equal(resStderr.ok, false, `control U+${cp.toString(16).toUpperCase().padStart(4, '0')} in stderr must fail`);
-    assert.equal(resStderr.failedStep, 1, `control U+${cp.toString(16).toUpperCase().padStart(4, '0')} must fail at Step 1`);
+    assert.equal(resStderr.ok, false, `control U+${cp.toString(16).toUpperCase().padStart(4, '0')} in stderr must fail ${hint}`);
+    assert.equal(resStderr.failedStep, 1, `control U+${cp.toString(16).toUpperCase().padStart(4, '0')} must fail at Step 1 ${hint}`);
   }
 
   // CRLF sequence (\r\n) must also fail Step 1 because U+000D CR is explicitly disallowed.
@@ -302,11 +301,11 @@ test('REQ-HOK-608 property: pre-emission validator permits LF/TAB while rejectin
     stdout: '',
     stderr: 'issue-preflight (REQ-HOK-601): use --body-file <body-file>.\r\n',
   });
-  assert.equal(crlfRes.ok, false, 'CRLF containing U+000D must fail Step 1');
-  assert.equal(crlfRes.failedStep, 1);
+  assert.equal(crlfRes.ok, false, `CRLF containing U+000D must fail Step 1 ${hint}`);
+  assert.equal(crlfRes.failedStep, 1, hint);
 
   // All 24 RFC-0007 REQ-HRN-108 invisible/directional/line-separator code points must fail Step 1 in both stderr and JSON stdout.
-  assert.equal(DISALLOWED_24_BIDI.length, 24);
+  assert.equal(DISALLOWED_24_BIDI.length, 24, hint);
   for (const cp of DISALLOWED_24_BIDI) {
     const ch = String.fromCharCode(cp);
     const hex = `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
@@ -315,16 +314,16 @@ test('REQ-HOK-608 property: pre-emission validator permits LF/TAB while rejectin
       stdout: '',
       stderr: `issue-preflight (REQ-HOK-601): check${ch}body.\n`,
     });
-    assert.equal(resErr.ok, false, `bidi/invisible ${hex} in stderr must fail`);
-    assert.equal(resErr.failedStep, 1, `bidi/invisible ${hex} must fail at Step 1`);
+    assert.equal(resErr.ok, false, `bidi/invisible ${hex} in stderr must fail ${hint}`);
+    assert.equal(resErr.failedStep, 1, `bidi/invisible ${hex} must fail at Step 1 ${hint}`);
 
     const resOut = core.validatePreEmission({
       harness: 'antigravity',
       stdout: `${JSON.stringify({ decision: 'deny', reason: `issue-preflight (REQ-HOK-601): check${ch}body.` })}\n`,
       stderr: '',
     });
-    assert.equal(resOut.ok, false, `bidi/invisible ${hex} in stdout JSON must fail`);
-    assert.equal(resOut.failedStep, 1, `bidi/invisible ${hex} in stdout must fail at Step 1`);
+    assert.equal(resOut.ok, false, `bidi/invisible ${hex} in stdout JSON must fail ${hint}`);
+    assert.equal(resOut.failedStep, 1, `bidi/invisible ${hex} in stdout must fail at Step 1 ${hint}`);
   }
 
   // Lone UTF-16 surrogates (invalid UTF-8) must fail Step 1.
@@ -334,13 +333,63 @@ test('REQ-HOK-608 property: pre-emission validator permits LF/TAB while rejectin
       stdout: '',
       stderr: `issue-preflight (REQ-HOK-601): bad ${String.fromCharCode(surrogate)} char.\n`,
     });
-    assert.equal(res.ok, false, `lone surrogate U+${surrogate.toString(16).toUpperCase()} must fail Step 1`);
-    assert.equal(res.failedStep, 1);
+    assert.equal(res.ok, false, `lone surrogate U+${surrogate.toString(16).toUpperCase()} must fail Step 1 ${hint}`);
+    assert.equal(res.failedStep, 1, hint);
+  }
+
+  // Seeded Step 1 placement sweep (>= 120 generated payloads across all wire harnesses, clean LF/TAB vs disallowed chars).
+  const rand = createPrng(seed);
+  const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rand() * arr.length)]!;
+  const allBadCodes = [...disallowedControls, ...DISALLOWED_24_BIDI, 0xd800, 0xdfff];
+  const wireHarnesses: IssuePreflightHarness[] = ['claude-code', 'cursor', 'antigravity', 'codex'];
+  const buildWire = (h: IssuePreflightHarness, text: string): PreEmissionCheckInput => {
+    if (h === 'claude-code') return { harness: h, stdout: '', stderr: `${text}\n` };
+    if (h === 'cursor') {
+      return {
+        harness: h,
+        cursorEvent: 'beforeShellExecution',
+        stdout: `${JSON.stringify({ permission: 'deny', user_message: 'issue-preflight blocked.', agent_message: text })}\n`,
+        stderr: '',
+      };
+    }
+    if (h === 'antigravity') return { harness: h, stdout: `${JSON.stringify({ decision: 'deny', reason: text })}\n`, stderr: '' };
+    return {
+      harness: h,
+      stdout: `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: text } })}\n`,
+      stderr: '',
+    };
+  };
+
+  for (let trial = 0; trial < 120; trial += 1) {
+    const h = pick(wireHarnesses);
+    if (trial % 5 === 0) {
+      const cleanMsg = `issue-preflight (REQ-HOK-601):\n\tcase ${trial}\tuse --body-file <body-file> and run npm run check:issue.`;
+      const r = core.validatePreEmission(buildWire(h, cleanMsg));
+      assert.equal(r.ok, true, `trial=${trial} clean LF/TAB payload (${h}) must pass: ${JSON.stringify(r)} ${hint}`);
+      continue;
+    }
+    const badCode = pick(allBadCodes);
+    const badChar = String.fromCharCode(badCode);
+    const pos = trial % 3;
+    const msg =
+      pos === 0
+        ? `${badChar}issue-preflight (REQ-HOK-601): case ${trial}.`
+        : pos === 1
+          ? `issue-preflight (REQ-HOK-601): case ${trial}${badChar}mid.`
+          : `issue-preflight (REQ-HOK-601): case ${trial}${badChar}`;
+    const r = core.validatePreEmission(buildWire(h, msg));
+    assert.equal(r.ok, false, `trial=${trial} disallowed U+${badCode.toString(16).toUpperCase().padStart(4, '0')} (${h}) must fail ${hint}`);
+    assert.equal(r.failedStep, 1, `trial=${trial} disallowed code (${h}) must fail Step 1, got ${String(r.failedStep)} ${hint}`);
   }
 });
 
 test('REQ-HOK-608 property: pre-emission validator enforces per-harness JSON schema, 8,192-byte combined output cap, P11 redaction, permanent IDs without shorthand, and safe path tokens', async () => {
   const core = await loadCore();
+
+  const DEFAULT_SEED = 0x0042_0608;
+  assertPropSeedContract(DEFAULT_SEED);
+  const seed = resolvePropSeed(DEFAULT_SEED);
+  const hint = seedHint(seed);
 
   // Step 2: valid harness JSON schemas pass; malformed JSON or wrong schema fails Step 2.
   const validCases: PreEmissionCheckInput[] = [
@@ -495,42 +544,104 @@ test('REQ-HOK-608 property: pre-emission validator enforces per-harness JSON sch
     assert.equal(r.failedStep, 5, `non-repo absolute path ${badPath} must fail at Step 5; got ${JSON.stringify(r)}`);
   }
 
-  // Deterministic property sweep across generated valid and mutated payloads.
-  const rand = lcg(0x0042_0608);
+  // Seeded property sweep (>= 120 generated payloads across all 5 pre-emission rejection classes and valid boundary payloads).
+  const rand = createPrng(seed);
+  const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rand() * arr.length)]!;
   const harnesses: IssuePreflightHarness[] = ['claude-code', 'cursor', 'antigravity', 'codex'];
   const badInjectors: Array<{ step: 1 | 4 | 5; token: string }> = [
     { step: 1, token: String.fromCharCode(0x202e) },
     { step: 1, token: '\r' },
+    { step: 1, token: String.fromCharCode(0x00) },
+    { step: 1, token: String.fromCharCode(0x85) },
     { step: 4, token: buildPlantedSecrets()[0] },
     { step: 4, token: buildPlantedEmails()[0] },
     { step: 4, token: buildPlantedHomes()[0] },
+    { step: 4, token: buildPlantedTranscriptEnvelopes()[0] },
     { step: 5, token: buildPlantedShorthands()[0] },
+    { step: 5, token: buildPlantedShorthands()[2] },
     { step: 5, token: '/tmp/unredacted.md' },
+    { step: 5, token: 'C:\\temp\\raw-body.md' },
   ];
-  for (let i = 0; i < 40; i += 1) {
-    const h = harnesses[Math.floor(rand() * harnesses.length)];
-    const inj = badInjectors[Math.floor(rand() * badInjectors.length)];
-    const msg = `issue-preflight (REQ-HOK-601): case ${i} token ${inj.token} run npm run check:issue.`;
-    const wire: PreEmissionCheckInput =
-      h === 'claude-code'
-        ? { harness: h, stdout: '', stderr: `${msg}\n` }
-        : h === 'cursor'
-          ? {
+  const wrapMessage = (h: IssuePreflightHarness, msg: string): PreEmissionCheckInput =>
+    h === 'claude-code'
+      ? { harness: h, stdout: '', stderr: `${msg}\n` }
+      : h === 'cursor'
+        ? {
+            harness: h,
+            cursorEvent: 'beforeShellExecution',
+            stdout: `${JSON.stringify({ permission: 'deny', user_message: 'issue-preflight blocked.', agent_message: msg })}\n`,
+            stderr: '',
+          }
+        : h === 'antigravity'
+          ? { harness: h, stdout: `${JSON.stringify({ decision: 'deny', reason: msg })}\n`, stderr: '' }
+          : {
               harness: h,
-              cursorEvent: 'beforeShellExecution',
-              stdout: `${JSON.stringify({ permission: 'deny', user_message: 'issue-preflight blocked.', agent_message: msg })}\n`,
+              stdout: `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: msg } })}\n`,
               stderr: '',
-            }
-          : h === 'antigravity'
-            ? { harness: h, stdout: `${JSON.stringify({ decision: 'deny', reason: msg })}\n`, stderr: '' }
-            : {
-                harness: h,
-                stdout: `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: msg } })}\n`,
-                stderr: '',
-              };
-    const r = core.validatePreEmission(wire);
-    assert.equal(r.ok, false, `generated invalid payload #${i} (${h}, step ${inj.step}) must fail`);
-    assert.equal(r.failedStep, inj.step, `generated invalid payload #${i} (${h}) expected step ${inj.step}, got ${String(r.failedStep)}`);
+            };
+
+  for (let i = 0; i < 120; i += 1) {
+    const h = pick(harnesses);
+    const kind = i % 6;
+
+    if (kind === 0) {
+      // Valid boundary payloads across all 4 wire harnesses (including exact safe paths, permanent IDs, and allow-listed emails).
+      const safeMsg = pick([
+        `issue-preflight (REQ-HOK-601, RFC-0042, D2ffd-006): case ${i} use --body-file <body-file> and run npm run check:issue.`,
+        `issue-preflight (REQ-HOK-603): case ${i} check <scratch>/body-${i}.md and tools/repo-check/src/issue-lint.ts.`,
+        `issue-preflight (REQ-HOK-604): case ${i} contact ${projectContact} or ${commanderEmail} and run npm run check.`,
+      ]);
+      const r = core.validatePreEmission(wrapMessage(h, safeMsg));
+      assert.equal(r.ok, true, `generated valid payload #${i} (${h}) must pass; got ${JSON.stringify(r)} ${hint}`);
+      continue;
+    }
+
+    if (kind === 1) {
+      // Step 2 malformed JSON or wrong wire schema.
+      const badStep2: PreEmissionCheckInput =
+        h === 'claude-code'
+          ? { harness: h, stdout: '{"decision":"deny","reason":"bad"}\n', stderr: '' }
+          : h === 'cursor'
+            ? pick([
+                { harness: h, cursorEvent: 'beforeShellExecution', stdout: '{"decision":"deny","reason":"wrong-key"}\n', stderr: '' },
+                {
+                  harness: h,
+                  cursorEvent: 'beforeShellExecution',
+                  stdout: `${JSON.stringify({ permission: 'deny', user_message: 'u'.repeat(201 + (i % 20)), agent_message: 'fix' })}\n`,
+                  stderr: '',
+                },
+              ])
+            : h === 'antigravity'
+              ? pick([
+                  { harness: h, stdout: '{"decision":"deny"', stderr: '' },
+                  { harness: h, stdout: '{"decision":"allow"}\n', stderr: '' },
+                ])
+              : {
+                  harness: h,
+                  stdout: `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', permissionDecision: 'deny', permissionDecisionReason: 'bad' } })}\n`,
+                  stderr: '',
+                };
+      const r = core.validatePreEmission(badStep2);
+      assert.equal(r.ok, false, `generated Step 2 payload #${i} (${h}) must fail ${hint}`);
+      assert.equal(r.failedStep, 2, `generated Step 2 payload #${i} (${h}) expected step 2, got ${String(r.failedStep)} ${hint}`);
+      continue;
+    }
+
+    if (kind === 2) {
+      // Step 3 combined byte cap overflow (> 8,192 B using ASCII or 2-byte UTF-8).
+      const useUtf8 = rand() < 0.5;
+      const huge = useUtf8 ? '\u00e9'.repeat(4_100 + (i % 10)) : 'a'.repeat(8_200 + (i % 50));
+      const r = core.validatePreEmission(wrapMessage(h, huge));
+      assert.equal(r.ok, false, `generated Step 3 oversized payload #${i} (${h}) must fail ${hint}`);
+      assert.equal(r.failedStep, 3, `generated Step 3 payload #${i} (${h}) expected step 3, got ${String(r.failedStep)} ${hint}`);
+      continue;
+    }
+
+    const inj = pick(badInjectors);
+    const msg = `issue-preflight (REQ-HOK-601): case ${i} token ${inj.token} run npm run check:issue.`;
+    const r = core.validatePreEmission(wrapMessage(h, msg));
+    assert.equal(r.ok, false, `generated invalid payload #${i} (${h}, step ${inj.step}) must fail ${hint}`);
+    assert.equal(r.failedStep, inj.step, `generated invalid payload #${i} (${h}) expected step ${inj.step}, got ${String(r.failedStep)} ${hint}`);
   }
 });
 
@@ -631,12 +742,18 @@ test('REQ-HOK-608 environment: live adapter withholds corrupted wire payloads ac
 test('REQ-HOK-609 property: compliance logger writes exact 11-key closed-enum daily JSONL under viewsesh git-common-dir with zero leaked payloads and zero foreign-repo writes', async (t) => {
   const core = await loadCore();
   const p11 = await loadP11();
+
+  const DEFAULT_SEED = 0x0042_0609;
+  assertPropSeedContract(DEFAULT_SEED);
+  const seed = resolvePropSeed(DEFAULT_SEED);
+  const hint = seedHint(seed);
+
   const viewseshFx = makeTempGitRepo(t, 'viewsesh-ip-log-vs-', 'https://github.com/nobul-tech/viewsesh.git');
   const foreignFx = makeTempGitRepo(t, 'viewsesh-ip-log-for-', 'https://github.com/nobul-tech/aitools.git');
   const logDir = path.join(viewseshFx.dir, 'prop-logs');
   const env = { ...viewseshFx.env, VIEWSESH_HOOK_LOG_DIR: logDir };
 
-  const rand = lcg(0x0042_0609);
+  const rand = createPrng(seed);
   const secrets = buildPlantedSecrets();
   const homes = buildPlantedHomes();
   const emails = buildPlantedEmails();
@@ -644,8 +761,8 @@ test('REQ-HOK-609 property: compliance logger writes exact 11-key closed-enum da
 
   let expectedViewseshLogs = 0;
 
-  // Property sweep across 36 generated viewsesh, ambiguous, MCP, `gh issue new`, and verified foreign commands.
-  for (let i = 0; i < 36; i += 1) {
+  // Property sweep across 120 generated viewsesh, ambiguous, MCP, `gh issue new`, and verified foreign commands.
+  for (let i = 0; i < 120; i += 1) {
     const via = adapters[Math.floor(rand() * adapters.length)];
     const plantedSecret = secrets[i % secrets.length];
     const plantedHome = homes[i % homes.length];
@@ -714,47 +831,53 @@ test('REQ-HOK-609 property: compliance logger writes exact 11-key closed-enum da
     });
 
     if (isForeign) {
-      assert.equal(res.exitCode, 0, `foreign case #${i} must pass through`);
-      assert.equal(res.stdout, '', `foreign case #${i} must emit empty stdout`);
-      assert.equal(res.stderr, '', `foreign case #${i} must emit empty stderr`);
+      assert.equal(res.exitCode, 0, `foreign case #${i} must pass through ${hint}`);
+      assert.equal(res.stdout, '', `foreign case #${i} must emit empty stdout ${hint}`);
+      assert.equal(res.stderr, '', `foreign case #${i} must emit empty stderr ${hint}`);
     } else {
       expectedViewseshLogs += 1;
     }
   }
 
   // Zero writes inside foreign repo .git!
-  assert.equal(fs.existsSync(path.join(foreignFx.repoDir, '.git', 'viewsesh')), false, 'foreign repo .git must remain completely untouched');
+  assert.equal(fs.existsSync(path.join(foreignFx.repoDir, '.git', 'viewsesh')), false, `foreign repo .git must remain completely untouched ${hint}`);
 
   const dailyPath = path.join(logDir, 'issue-preflight-2026-12-29.jsonl');
-  assert.equal(fs.existsSync(dailyPath), true, 'expected daily JSONL log file for viewsesh/ambiguous calls');
+  assert.equal(fs.existsSync(dailyPath), true, `expected daily JSONL log file for viewsesh/ambiguous calls ${hint}`);
   const rawContent = fs.readFileSync(dailyPath, 'utf8');
   const lines = rawContent.trim().split('\n');
-  assert.equal(lines.length, expectedViewseshLogs, 'only viewsesh and ambiguous calls may write log entries (zero foreign entries)');
+  assert.equal(lines.length, expectedViewseshLogs, `only viewsesh and ambiguous calls may write log entries (zero foreign entries) ${hint}`);
 
   let sawCreateFromNew = false;
   let sawAmbiguous = false;
   let sawEdit = false;
   for (let idx = 0; idx < lines.length; idx += 1) {
     const line = lines[idx];
-    const rec = assertValidLogSchema(line, p11, `property record #${idx}`);
+    const rec = assertValidLogSchema(line, p11, `property record #${idx} ${hint}`);
     if (rec.operation === 'create') sawCreateFromNew = true;
     if (rec.operation === 'edit') sawEdit = true;
     if (rec.repoScope === 'ambiguous') sawAmbiguous = true;
-    assert.ok(!line.includes('unique-title-sentinel-'), 'log must never leak raw issue title');
-    assert.ok(!line.includes('unique-body-sentinel-'), 'log must never leak raw issue body');
-    assert.ok(!line.includes('gh issue'), 'log must never leak raw shell command');
-    for (const s of secrets) assert.ok(!line.includes(s), 'log must never leak secret token');
-    for (const h of homes) assert.ok(!line.includes(h), 'log must never leak home path');
-    for (const e of emails) assert.ok(!line.includes(e), 'log must never leak email');
+    assert.ok(!line.includes('unique-title-sentinel-'), `log must never leak raw issue title ${hint}`);
+    assert.ok(!line.includes('unique-body-sentinel-'), `log must never leak raw issue body ${hint}`);
+    assert.ok(!line.includes('gh issue'), `log must never leak raw shell command ${hint}`);
+    for (const s of secrets) assert.ok(!line.includes(s), `log must never leak secret token ${hint}`);
+    for (const h of homes) assert.ok(!line.includes(h), `log must never leak home path ${hint}`);
+    for (const e of emails) assert.ok(!line.includes(e), `log must never leak email ${hint}`);
   }
-  assert.equal(sawCreateFromNew, true, 'expected gh issue new to normalize to operation: "create"');
-  assert.equal(sawEdit, true, 'expected edit operations to log');
-  assert.equal(sawAmbiguous, true, 'expected ambiguous repo target to log repoScope: "ambiguous"');
+  assert.equal(sawCreateFromNew, true, `expected gh issue new to normalize to operation: "create" ${hint}`);
+  assert.equal(sawEdit, true, `expected edit operations to log ${hint}`);
+  assert.equal(sawAmbiguous, true, `expected ambiguous repo target to log repoScope: "ambiguous" ${hint}`);
 });
 
 test('REQ-HOK-609 property: compliance logger enforces POSIX 0700/0600 and non-symlink/junction checks, 16 MiB/128 MiB overflow pruning and skip warnings, 30-day atomic unlink, and unwritable-dir fail-open warnings', async (t) => {
   const core = await loadCore();
   const p11 = await loadP11();
+
+  const DEFAULT_SEED = 0x4206092;
+  assertPropSeedContract(DEFAULT_SEED);
+  const seed = resolvePropSeed(DEFAULT_SEED);
+  const hint = seedHint(seed);
+
   const fx = makeTempGitRepo(t, 'viewsesh-ip-log-caps-', 'https://github.com/nobul-tech/viewsesh.git');
 
   // 1. POSIX 0o700 dir and 0o600 file permissions + symlink/junction rejection.
@@ -869,9 +992,104 @@ test('REQ-HOK-609 property: compliance logger enforces POSIX 0700/0600 and non-s
   );
   assert.equal(unwritableRes.ok, false, 'unwritable log path must return ok: false');
   if (!unwritableRes.ok) {
-    assert.match(unwritableRes.warning, /hook maintainer/i);
-    assert.match(unwritableRes.warning, /npm run check/);
-    assert.deepEqual(p11.scanP11(unwritableRes.warning), [], 'unwritable-dir warning must be P11-clean');
+    assert.match(unwritableRes.warning, /hook maintainer/i, hint);
+    assert.match(unwritableRes.warning, /npm run check/, hint);
+    assert.deepEqual(p11.scanP11(unwritableRes.warning), [], `unwritable-dir warning must be P11-clean ${hint}`);
+  }
+
+  // 6. Seeded property sweep (>= 120 generated compliance-log cap, retention, and record trials).
+  const rand = createPrng(seed);
+  const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rand() * arr.length)]!;
+  const allHarnesses: IssuePreflightHarness[] = ['claude-code', 'cursor', 'antigravity', 'codex', 'opencode'];
+  const allSurfaces: IssuePreflightSurface[] = ['cli', 'tui', 'app', 'desktop'];
+  const allOps: IssuePreflightOperation[] = ['create', 'edit', 'mcp'];
+  const allDecisions: Array<'allow' | 'deny' | 'warn-allow'> = ['allow', 'deny', 'warn-allow'];
+  const allOutcomes: Array<'pass' | 'withheld'> = ['pass', 'withheld'];
+  const allScopes: Array<'viewsesh' | 'ambiguous'> = ['viewsesh', 'ambiguous'];
+  const allRuleIds = ['REQ-HOK-601', 'REQ-HOK-602', 'REQ-HOK-603', 'REQ-HOK-604', 'REQ-HOK-606', 'HOK-605-ALIAS-CONFLICT'];
+
+  const seededLogDir = path.join(fx.dir, 'seeded-cap-logs');
+  fs.mkdirSync(seededLogDir, { recursive: true, mode: 0o700 });
+  const seededEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: seededLogDir };
+
+  for (let trial = 0; trial < 120; trial += 1) {
+    const mode = trial % 4;
+    const day = 1 + (trial % 28);
+    const dayStr = String(day).padStart(2, '0');
+    const nowDate = new Date(`2026-12-${dayStr}T12:00:00.000Z`);
+    const rec = sampleLogRecord({
+      timestamp: nowDate.toISOString(),
+      harness: pick(allHarnesses),
+      surface: pick(allSurfaces),
+      operation: pick(allOps),
+      decision: pick(allDecisions),
+      exitCode: pick([0, 1, 2, 3]),
+      ruleIds: rand() < 0.5 ? [] : [pick(allRuleIds)],
+      validationOutcome: pick(allOutcomes),
+      durationMs: Math.floor(rand() * 500),
+      repoScope: pick(allScopes),
+    });
+
+    if (mode === 0) {
+      // Valid write across randomized enum combinations and UTC dates.
+      const res = core.appendComplianceLog(rec, seededEnv, { now: nowDate });
+      assert.equal(res.ok, true, `trial=${trial} valid append must succeed: ${JSON.stringify(res)} ${hint}`);
+      if (res.ok) {
+        assert.equal(path.basename(res.path), `issue-preflight-2026-12-${dayStr}.jsonl`, `trial=${trial} daily filename ${hint}`);
+        const lastLine = fs.readFileSync(res.path, 'utf8').trim().split('\n').at(-1) ?? '';
+        assertValidLogSchema(lastLine, p11, `trial=${trial} seeded record ${hint}`);
+      }
+      continue;
+    }
+
+    if (mode === 1) {
+      // Active-day file cap reached -> skip append and emit P11-clean warning.
+      const capDir = path.join(fx.dir, `seeded-file-cap-${trial}`);
+      fs.mkdirSync(capDir, { recursive: true, mode: 0o700 });
+      const capFile = path.join(capDir, `issue-preflight-2026-12-${dayStr}.jsonl`);
+      fs.writeFileSync(capFile, `${'x'.repeat(256)}\n`, 'utf8');
+      const res = core.appendComplianceLog(rec, { ...fx.env, VIEWSESH_HOOK_LOG_DIR: capDir }, { now: nowDate, maxFileBytes: 256, maxDirBytes: 4_096 });
+      assert.equal(res.ok, false, `trial=${trial} capped active-day file must skip append ${hint}`);
+      if (!res.ok) {
+        assert.match(res.warning, /cap|limit/i, `trial=${trial} ${hint}`);
+        assert.match(res.warning, /hook maintainer/i, `trial=${trial} ${hint}`);
+        assert.deepEqual(p11.scanP11(res.warning), [], `trial=${trial} P11 clean ${hint}`);
+      }
+      continue;
+    }
+
+    if (mode === 2) {
+      // 30-day retention boundary: file aged (31 + k) days is unlinked; file aged (1 + m) days <= 30 is kept.
+      const retDir = path.join(fx.dir, `seeded-ret-${trial}`);
+      fs.mkdirSync(retDir, { recursive: true, mode: 0o700 });
+      const oldDays = 31 + (trial % 15);
+      const keepDays = 1 + (trial % 29);
+      const oldDate = new Date(nowDate.getTime() - oldDays * 86_400_000).toISOString().slice(0, 10);
+      const keepDate = new Date(nowDate.getTime() - keepDays * 86_400_000).toISOString().slice(0, 10);
+      const oldFile = path.join(retDir, `issue-preflight-${oldDate}.jsonl`);
+      const keepFile = path.join(retDir, `issue-preflight-${keepDate}.jsonl`);
+      fs.writeFileSync(oldFile, '{}\n', 'utf8');
+      fs.writeFileSync(keepFile, '{}\n', 'utf8');
+      const res = core.appendComplianceLog(rec, { ...fx.env, VIEWSESH_HOOK_LOG_DIR: retDir }, { now: nowDate });
+      assert.equal(res.ok, true, `trial=${trial} retention append must succeed ${hint}`);
+      assert.equal(fs.existsSync(oldFile), false, `trial=${trial} file aged ${oldDays}d must be unlinked ${hint}`);
+      assert.equal(fs.existsSync(keepFile), true, `trial=${trial} file aged ${keepDays}d must be kept ${hint}`);
+      continue;
+    }
+
+    // Mode 3: Directory-cap overflow prunes oldest prior-day file first while preserving today's append.
+    const dCapDir = path.join(fx.dir, `seeded-dcap-${trial}`);
+    fs.mkdirSync(dCapDir, { recursive: true, mode: 0o700 });
+    const olderDate = new Date(nowDate.getTime() - 10 * 86_400_000).toISOString().slice(0, 10);
+    const newerDate = new Date(nowDate.getTime() - 2 * 86_400_000).toISOString().slice(0, 10);
+    const olderFile = path.join(dCapDir, `issue-preflight-${olderDate}.jsonl`);
+    const newerFile = path.join(dCapDir, `issue-preflight-${newerDate}.jsonl`);
+    fs.writeFileSync(olderFile, 'a'.repeat(500), 'utf8');
+    fs.writeFileSync(newerFile, 'b'.repeat(500), 'utf8');
+    const res = core.appendComplianceLog(rec, { ...fx.env, VIEWSESH_HOOK_LOG_DIR: dCapDir }, { now: nowDate, maxFileBytes: 4_096, maxDirBytes: 1_000 });
+    assert.equal(res.ok, true, `trial=${trial} directory-cap prune must succeed ${hint}`);
+    assert.equal(fs.existsSync(olderFile), false, `trial=${trial} oldest prior-day file must be pruned first ${hint}`);
+    assert.equal(fs.existsSync(newerFile), true, `trial=${trial} newer prior-day file fitting cap should remain ${hint}`);
   }
 });
 
@@ -1069,4 +1287,271 @@ test('REQ-HOK-609: compliance log failure emits sanitized stderr warning alongsi
   assert.match(agyRes.stderr, /npm run check/);
   assert.deepEqual(p11.scanP11(agyRes.stderr), [], 'agy log warning must be P11-clean');
   assert.ok(Buffer.byteLength(agyRes.stdout + agyRes.stderr, 'utf8') <= 8_192, 'combined agy stdout+stderr must stay <= 8,192 B');
+});
+
+test('REQ-HOK-609: appendComplianceLog reports sanitized REQ-HRN-071 diagnostics on rejected ruleIds and defaulted record fields', async (t) => {
+  const core = await loadCore();
+  const p11 = await loadP11();
+  const fx = makeTempGitRepo(t, 'viewsesh-ip-hok609-sanitize-', 'https://github.com/nobul-tech/viewsesh.git');
+
+  const extractDiag = (res: unknown): string => {
+    const r = res as { warnings?: unknown; warning?: unknown };
+    if (Array.isArray(r.warnings)) return r.warnings.filter((w): w is string => typeof w === 'string').join('\n');
+    if (typeof r.warning === 'string') return r.warning;
+    return '';
+  };
+
+  // appendComplianceLog / sanitizeRecord reports rejected ruleIds and invalid/defaulted fields via sanitized warnings/warning.
+  const okLogDir = path.join(fx.dir, 'ok-logs');
+  const okEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: okLogDir };
+  const plantedSecret = buildPlantedSecrets()[0];
+  const plantedEmail = buildPlantedEmails()[0];
+
+  // 1. Rejected ruleIds (malformed string, planted secret, non-string) while keeping valid REQ-HOK-601.
+  const badRuleIdsRes = core.appendComplianceLog(
+    sampleLogRecord({
+      ruleIds: ['REQ-HOK-601', 'bad rule id!', plantedSecret, 123 as unknown as string],
+    }),
+    okEnv,
+    { now: new Date('2026-12-29T12:00:00.000Z') },
+  );
+  assert.equal(badRuleIdsRes.ok, true, `appendComplianceLog should still write sanitized record: ${JSON.stringify(badRuleIdsRes)}`);
+  if (badRuleIdsRes.ok) {
+    const lastLine = fs.readFileSync(badRuleIdsRes.path, 'utf8').trim().split('\n').at(-1) ?? '';
+    const parsed = assertValidLogSchema(lastLine, p11, 'rejected ruleIds written record');
+    assert.deepEqual(parsed.ruleIds, ['REQ-HOK-601'], 'valid ruleIds must be kept and invalid ruleIds excluded from JSONL');
+  }
+  const ruleDiag = extractDiag(badRuleIdsRes);
+  assert.ok(ruleDiag.length > 0, `appendComplianceLog must return sanitized warnings/warning for rejected ruleIds; got ${JSON.stringify(badRuleIdsRes)}`);
+  assert.match(ruleDiag, /REQ-HRN-071/);
+  assert.match(ruleDiag, /ruleId/i);
+  assert.match(ruleDiag, /hook maintainer/i);
+  assert.match(ruleDiag, /npm run check/);
+  assert.equal(ruleDiag.includes('bad rule id!'), false, 'zero-echo: diagnostic must not echo raw rejected ruleId');
+  assert.equal(ruleDiag.includes(plantedSecret), false, 'zero-echo: diagnostic must not echo planted secret');
+  assert.deepEqual(p11.scanP11(ruleDiag), [], 'ruleIds diagnostic must be P11-clean');
+
+  // 2. Invalid enum, numeric, and timestamp fields defaulted during sanitization.
+  const badFieldsRes = core.appendComplianceLog(
+    {
+      schemaVersion: 1,
+      timestamp: 'not-an-iso-timestamp',
+      harness: 'unknown-harness' as unknown as IssuePreflightHarness,
+      surface: 'unknown-surface' as unknown as IssuePreflightSurface,
+      operation: 'delete' as unknown as IssuePreflightOperation,
+      decision: 'maybe' as unknown as 'allow',
+      exitCode: 1.5,
+      ruleIds: ['REQ-HOK-601'],
+      validationOutcome: 'unknown' as unknown as 'pass',
+      durationMs: -7,
+      repoScope: plantedEmail as unknown as 'viewsesh',
+    },
+    okEnv,
+    { now: new Date('2026-12-29T12:01:00.000Z') },
+  );
+  assert.equal(badFieldsRes.ok, true, `appendComplianceLog should still write defaulted closed-enum record: ${JSON.stringify(badFieldsRes)}`);
+  if (badFieldsRes.ok) {
+    const lastLine = fs.readFileSync(badFieldsRes.path, 'utf8').trim().split('\n').at(-1) ?? '';
+    assertValidLogSchema(lastLine, p11, 'defaulted fields written record');
+  }
+  const fieldsDiag = extractDiag(badFieldsRes);
+  assert.ok(fieldsDiag.length > 0, `appendComplianceLog must return sanitized warnings/warning for defaulted fields; got ${JSON.stringify(badFieldsRes)}`);
+  assert.match(fieldsDiag, /REQ-HRN-071/);
+  assert.match(fieldsDiag, /harness|surface|operation|decision|exitCode|durationMs|timestamp|repoScope/i);
+  assert.match(fieldsDiag, /hook maintainer/i);
+  assert.match(fieldsDiag, /npm run check/);
+  assert.equal(fieldsDiag.includes(plantedEmail), false, 'zero-echo: diagnostic must not echo planted email');
+  assert.deepEqual(p11.scanP11(fieldsDiag), [], 'defaulted-fields diagnostic must be P11-clean');
+
+  // 3. Paired positive control — valid record produces zero warnings.
+  const cleanRecRes = core.appendComplianceLog(sampleLogRecord(), okEnv, { now: new Date('2026-12-29T12:02:00.000Z') });
+  assert.equal(cleanRecRes.ok, true);
+  assert.equal(extractDiag(cleanRecRes), '', `clean log record must emit zero warnings; got ${JSON.stringify(cleanRecRes)}`);
+});
+
+test('REQ-HOK-609: compliance log failure surfaces bounded pre-emission-validated warnings alongside exit-2 denials on Claude Code and Cursor preToolUse', async (t) => {
+  const core = await loadCore();
+  const p11 = await loadP11();
+  const fx = makeTempGitRepo(t, 'viewsesh-ip-hok609-denials-', 'https://github.com/nobul-tech/viewsesh.git');
+  const okLogDir = path.join(fx.dir, 'ok-logs');
+  const okEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: okLogDir };
+
+  // Log failure on denial surfaces bounded pre-emission-validated REQ-HOK-609 warning on Claude Code and Cursor preToolUse.
+  const blockedLogFile = path.join(fx.dir, 'blocked-log-denial');
+  fs.writeFileSync(blockedLogFile, 'regular-file-blocks-mkdir\n', 'utf8');
+  const blockedEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: blockedLogFile };
+
+  // B1: Claude Code (--via claude, exit 2 denial) with unwritable log path.
+  const claudePayload = JSON.stringify({
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Bash',
+    tool_input: { command: 'gh issue create --title "bad" --body "inline"' },
+    cwd: fx.repoDir,
+  });
+  const claudeDeny = core.runIssuePreflightAdapter('claude', claudePayload, blockedEnv, { hookRepoRoot: fx.repoDir });
+  assert.equal(claudeDeny.exitCode, 2, 'Claude Code denial must preserve exit 2');
+  assert.equal(claudeDeny.stdout, '', 'Claude Code denial must keep stdout empty');
+  assert.match(claudeDeny.stderr, /--body-file/, 'Claude Code denial must preserve original denial reason');
+  assert.match(claudeDeny.stderr, /compliance log|REQ-HOK-609/i, `Claude Code denial must surface compliance-log warning; got "${claudeDeny.stderr}"`);
+  assert.match(claudeDeny.stderr, /hook maintainer/i, 'Claude Code log warning must name hook maintainer');
+  assert.match(claudeDeny.stderr, /npm run check/, 'Claude Code log warning must include npm run check');
+  assert.ok(Buffer.byteLength(claudeDeny.stderr, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES, 'Claude Code combined output must stay <= 8,192 B');
+  assert.equal(
+    core.validatePreEmission({ harness: 'claude-code', stdout: claudeDeny.stdout, stderr: claudeDeny.stderr }).ok,
+    true,
+    'Claude Code denial + log warning must pass REQ-HOK-608 pre-emission validation',
+  );
+  assert.equal(claudeDeny.stderr.includes(blockedLogFile), false, 'Claude Code warning must not leak raw log path');
+  assert.deepEqual(p11.scanP11(claudeDeny.stderr), [], 'Claude Code denial + log warning must be P11-clean');
+
+  // B2: Cursor preToolUse (exit 2 denial) with unwritable log path.
+  const cursorPrePayload = JSON.stringify({
+    hook_event_name: 'PreToolUse',
+    cursor_version: '2.4.0',
+    tool_name: 'run_terminal_command',
+    tool_input: { command: 'gh issue create --title "bad" --body "inline"' },
+    cwd: fx.repoDir,
+  });
+  const cursorPreDeny = core.runIssuePreflightAdapter('cursor', cursorPrePayload, blockedEnv, { hookRepoRoot: fx.repoDir });
+  assert.equal(cursorPreDeny.exitCode, 2, 'Cursor preToolUse denial must preserve exit 2');
+  assert.equal(cursorPreDeny.stdout, '', 'Cursor preToolUse denial must keep stdout empty');
+  assert.match(cursorPreDeny.stderr, /--body-file/, 'Cursor preToolUse denial must preserve original denial reason');
+  assert.match(
+    cursorPreDeny.stderr,
+    /compliance log|REQ-HOK-609/i,
+    `Cursor preToolUse denial must surface compliance-log warning; got "${cursorPreDeny.stderr}"`,
+  );
+  assert.match(cursorPreDeny.stderr, /hook maintainer/i);
+  assert.match(cursorPreDeny.stderr, /npm run check/);
+  assert.ok(Buffer.byteLength(cursorPreDeny.stderr, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES, 'Cursor preToolUse combined output must stay <= 8,192 B');
+  assert.equal(
+    core.validatePreEmission({ harness: 'cursor', cursorEvent: 'preToolUse', stdout: cursorPreDeny.stdout, stderr: cursorPreDeny.stderr }).ok,
+    true,
+    'Cursor preToolUse denial + log warning must pass REQ-HOK-608 pre-emission validation',
+  );
+  assert.equal(cursorPreDeny.stderr.includes(blockedLogFile), false, 'Cursor preToolUse warning must not leak raw log path');
+  assert.deepEqual(p11.scanP11(cursorPreDeny.stderr), [], 'Cursor preToolUse denial + log warning must be P11-clean');
+
+  // Paired positive controls — writable log dir emits zero compliance-log failure warnings on exit-2 denials.
+  const claudeOk = core.runIssuePreflightAdapter('claude', claudePayload, okEnv, { hookRepoRoot: fx.repoDir });
+  assert.equal(claudeOk.exitCode, 2);
+  assert.doesNotMatch(claudeOk.stderr, /compliance log/i, 'writable log dir must emit zero compliance-log warnings on Claude Code denial');
+
+  const cursorOk = core.runIssuePreflightAdapter('cursor', cursorPrePayload, okEnv, { hookRepoRoot: fx.repoDir });
+  assert.equal(cursorOk.exitCode, 2);
+  assert.doesNotMatch(cursorOk.stderr, /compliance log/i, 'writable log dir must emit zero compliance-log warnings on Cursor preToolUse denial');
+});
+
+test('REQ-HOK-609: compliance log failure surfaces bounded pre-emission-validated warnings alongside Codex PreToolUse shell and MCP denials', async (t) => {
+  const core = await loadCore();
+  const p11 = await loadP11();
+  const fx = makeTempGitRepo(t, 'viewsesh-ip-hok609-codex-', 'https://github.com/nobul-tech/viewsesh.git');
+  const okLogDir = path.join(fx.dir, 'ok-logs');
+  const okEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: okLogDir };
+  const blockedLogFile = path.join(fx.dir, 'blocked-log-codex');
+  fs.writeFileSync(blockedLogFile, 'regular-file-blocks-mkdir\n', 'utf8');
+  const blockedEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: blockedLogFile };
+
+  // Codex PreToolUse (codex.ts subprocess, shell denial AND MCP denial) with unwritable log path.
+  const runCodex = (payload: unknown, envObj: Record<string, string | undefined>) => {
+    const res = spawnSync(process.execPath, [CODEX_SCRIPT], {
+      cwd: fx.repoDir,
+      env: envObj,
+      input: JSON.stringify(payload),
+      encoding: 'utf8',
+      timeout: 15_000,
+    });
+    assert.equal(res.status, 0, `codex.ts must exit 0; status=${String(res.status)} stderr=${res.stderr}`);
+    const parsed = JSON.parse(res.stdout) as {
+      hookSpecificOutput?: { hookEventName?: string; permissionDecision?: string; permissionDecisionReason?: string };
+      systemMessage?: string;
+    };
+    return { raw: res, parsed };
+  };
+
+  const codexShellDeny = runCodex(
+    {
+      session_id: 'codex-log-fail-1',
+      turn_id: 'turn-1',
+      cwd: fx.repoDir,
+      hook_event_name: 'PreToolUse',
+      tool_use_id: 'tool-1',
+      tool_name: 'Bash',
+      tool_input: { command: 'gh issue create --title "bad" --body "inline"' },
+    },
+    blockedEnv,
+  );
+  assert.equal(codexShellDeny.parsed.hookSpecificOutput?.hookEventName, 'PreToolUse');
+  assert.equal(codexShellDeny.parsed.hookSpecificOutput?.permissionDecision, 'deny', 'Codex shell denial must preserve permissionDecision: deny');
+  assert.match(codexShellDeny.parsed.hookSpecificOutput?.permissionDecisionReason ?? '', /--body-file/, 'Codex denial must preserve --body-file reason');
+  const codexShellCarrier = [
+    codexShellDeny.parsed.systemMessage ?? '',
+    codexShellDeny.parsed.hookSpecificOutput?.permissionDecisionReason ?? '',
+    codexShellDeny.raw.stderr,
+  ].join('\n');
+  assert.match(
+    codexShellCarrier,
+    /compliance log|REQ-HOK-609/i,
+    `Codex shell denial must surface compliance-log failure warning; stdout=${codexShellDeny.raw.stdout} stderr=${codexShellDeny.raw.stderr}`,
+  );
+  assert.match(codexShellCarrier, /hook maintainer/i);
+  assert.match(codexShellCarrier, /npm run check/);
+  const codexShellCombined = `${codexShellDeny.raw.stdout}${codexShellDeny.raw.stderr}`;
+  assert.ok(Buffer.byteLength(codexShellCombined, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES, 'Codex combined output must stay <= 8,192 B');
+  assert.equal(
+    core.validatePreEmission({ harness: 'codex', stdout: codexShellDeny.raw.stdout, stderr: codexShellDeny.raw.stderr }).ok,
+    true,
+    'Codex denial + log warning must pass REQ-HOK-608 pre-emission validation',
+  );
+  assert.equal(codexShellCombined.includes(blockedLogFile), false, 'Codex warning must not leak raw log path');
+  assert.deepEqual(p11.scanP11(codexShellCombined), [], 'Codex denial + log warning must be P11-clean');
+
+  const codexMcpDeny = runCodex(
+    {
+      session_id: 'codex-log-fail-2',
+      turn_id: 'turn-2',
+      cwd: fx.repoDir,
+      hook_event_name: 'PreToolUse',
+      tool_use_id: 'tool-2',
+      tool_name: 'mcp__github__create_issue',
+      tool_input: { owner: 'nobul-tech', repo: 'viewsesh' },
+    },
+    blockedEnv,
+  );
+  assert.equal(codexMcpDeny.parsed.hookSpecificOutput?.permissionDecision, 'deny', 'Codex MCP denial must preserve permissionDecision: deny');
+  const codexMcpCarrier = [
+    codexMcpDeny.parsed.systemMessage ?? '',
+    codexMcpDeny.parsed.hookSpecificOutput?.permissionDecisionReason ?? '',
+    codexMcpDeny.raw.stderr,
+  ].join('\n');
+  assert.match(
+    codexMcpCarrier,
+    /compliance log|REQ-HOK-609/i,
+    `Codex MCP denial must surface compliance-log failure warning; stdout=${codexMcpDeny.raw.stdout} stderr=${codexMcpDeny.raw.stderr}`,
+  );
+  assert.equal(
+    core.validatePreEmission({ harness: 'codex', stdout: codexMcpDeny.raw.stdout, stderr: codexMcpDeny.raw.stderr }).ok,
+    true,
+    'Codex MCP denial + log warning must pass REQ-HOK-608 pre-emission validation',
+  );
+
+  // Paired positive control — writable log dir emits zero compliance-log failure warnings on Codex denial.
+  const codexOk = runCodex(
+    {
+      session_id: 'codex-log-ok',
+      turn_id: 'turn-1',
+      cwd: fx.repoDir,
+      hook_event_name: 'PreToolUse',
+      tool_use_id: 'tool-1',
+      tool_name: 'Bash',
+      tool_input: { command: 'gh issue create --title "bad" --body "inline"' },
+    },
+    okEnv,
+  );
+  assert.equal(codexOk.parsed.hookSpecificOutput?.permissionDecision, 'deny');
+  assert.doesNotMatch(
+    `${codexOk.raw.stdout}${codexOk.raw.stderr}`,
+    /compliance log/i,
+    'writable log dir must emit zero compliance-log warnings on Codex denial',
+  );
 });

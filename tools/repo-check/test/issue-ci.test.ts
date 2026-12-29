@@ -602,3 +602,126 @@ test('REQ-ISS-012: ci:issue-comment uses --slurp multi-page parsing, ignores spo
   assert.match(patchPayload.body, /<!-- viewsesh-issue-lint -->/);
   assert.match(patchPayload.body, /status:\s*pass/i);
 });
+
+test('REQ-ISS-012: ci:issue-comment exits 3 with sanitized stderr and zero writes on non-array comments API payloads or non-array slurped pages', async () => {
+  const mod = await loadIssueCi();
+
+  const validFailResult = JSON.stringify({
+    schemaVersion: 1,
+    issueNumber: 730,
+    status: 'fail',
+    authorClass: 'internal',
+    findings: [{ ruleId: 'ISS-DEP-001', severity: 'error', line: 3, templateId: 'ISS-DEP-001' }],
+  });
+
+  const nonArrayCases: Array<[string, string]> = [
+    ['top-level JSON object', JSON.stringify({ message: 'not array', documentation_url: 'https://docs.github.com' })],
+    ['top-level JSON string', JSON.stringify('unexpected string payload')],
+    ['slurped response with non-array object page', JSON.stringify([[{ id: 10, user: { login: 'nobul-jose' }, body: 'ok' }], { message: 'rate limit error' }])],
+    ['slurped response with non-array primitive page', JSON.stringify([[{ id: 10, user: { login: 'nobul-jose' }, body: 'ok' }], 'bad-page'])],
+  ];
+
+  for (const [label, payload] of nonArrayCases) {
+    let calls = 0;
+    const io = captureIo();
+    const res = mod.runCiComment({
+      resultJsonRaw: validFailResult,
+      repo: 'nobul-tech/viewsesh',
+      execGh: () => {
+        calls += 1;
+        return { status: 0, stdout: payload, stderr: '' };
+      },
+      io: io.io,
+    });
+    assert.equal(res.exitCode, 3, `${label}: expected exit 3 to prevent duplicate comment creation; got ${JSON.stringify(res)}`);
+    assert.equal(res.action, 'error', `${label}: expected action=error`);
+    assert.equal(calls, 1, `${label}: must abort after GET with zero POST/PATCH calls`);
+    assert.match(io.err(), /workflow maintainer/i, `${label}: stderr must name workflow maintainer`);
+    assert.match(io.err(), /npm run check/, `${label}: stderr must include npm run check retest`);
+    assert.match(io.err(), /REQ-HRN-071|array|page|comments/i, `${label}: stderr must describe non-array comments payload`);
+  }
+
+  // Paired positive control: valid empty slurped pages proceed to POST cleanly with empty stderr.
+  const okIo = captureIo();
+  const okCalls: Array<readonly string[]> = [];
+  const okRes = mod.runCiComment({
+    resultJsonRaw: validFailResult,
+    repo: 'nobul-tech/viewsesh',
+    execGh: (args) => {
+      okCalls.push(args);
+      if (okCalls.length === 1) return { status: 0, stdout: JSON.stringify([[]]), stderr: '' };
+      return { status: 0, stdout: '{}', stderr: '' };
+    },
+    io: okIo.io,
+  });
+  assert.equal(okRes.exitCode, 0);
+  assert.equal(okRes.action, 'created');
+  assert.equal(okCalls.length, 2);
+  assert.equal(okIo.err(), '', 'valid empty slurped pages must emit zero stderr');
+});
+
+test('REQ-ISS-012: ci:issue-comment emits sanitized REQ-HRN-071 stderr notice when skipping malformed non-object comment entries', async () => {
+  const mod = await loadIssueCi();
+
+  const validPassResult = JSON.stringify({
+    schemaVersion: 1,
+    issueNumber: 731,
+    status: 'pass',
+    authorClass: 'internal',
+    findings: [],
+  });
+
+  const plantedSecret = ['gh' + 'p_', 'abcdef0123456789abcdef0123'].join('');
+  const malformedIo = captureIo();
+  const calls: Array<readonly string[]> = [];
+  const res = mod.runCiComment({
+    resultJsonRaw: validPassResult,
+    repo: 'nobul-tech/viewsesh',
+    execGh: (args) => {
+      calls.push(args);
+      if (calls.length === 1) {
+        return {
+          status: 0,
+          stdout: JSON.stringify([
+            [null, `corrupt-${plantedSecret}`, 42, { id: 420, user: { login: 'github-actions[bot]' }, body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n' }],
+          ]),
+          stderr: '',
+        };
+      }
+      return { status: 0, stdout: '{}', stderr: '' };
+    },
+    io: malformedIo.io,
+  });
+
+  assert.equal(res.exitCode, 0, 'skipping malformed entries must still upsert trusted-bot comment cleanly');
+  assert.equal(res.action, 'updated');
+  assert.equal(calls.length, 2);
+  assert.ok(calls[1].includes('PATCH') && calls[1].some((a) => a.includes('/comments/420')));
+  assert.match(malformedIo.err(), /REQ-HRN-071/, `expected REQ-HRN-071 stderr notice; got "${malformedIo.err()}"`);
+  assert.match(malformedIo.err(), /\b3\b/, `expected skipped count 3 in stderr; got "${malformedIo.err()}"`);
+  assert.match(malformedIo.err(), /malformed|skipped/i);
+  assert.match(malformedIo.err(), /workflow maintainer/i);
+  assert.match(malformedIo.err(), /npm run check/);
+  assert.equal(malformedIo.err().includes(plantedSecret), false, 'zero-echo: stderr must never leak raw skipped entry');
+
+  // Paired positive control: clean slurped page emits zero stderr notices.
+  const cleanIo = captureIo();
+  const cleanRes = mod.runCiComment({
+    resultJsonRaw: validPassResult,
+    repo: 'nobul-tech/viewsesh',
+    execGh: (args) => {
+      if (args.includes('--paginate')) {
+        return {
+          status: 0,
+          stdout: JSON.stringify([[{ id: 420, user: { login: 'github-actions[bot]' }, body: '<!-- viewsesh-issue-lint -->\nstatus: fail\n' }]]),
+          stderr: '',
+        };
+      }
+      return { status: 0, stdout: '{}', stderr: '' };
+    },
+    io: cleanIo.io,
+  });
+  assert.equal(cleanRes.exitCode, 0);
+  assert.equal(cleanRes.action, 'updated');
+  assert.equal(cleanIo.err(), '', 'clean slurped comments page must emit zero stderr notices');
+});

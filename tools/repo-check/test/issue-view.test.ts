@@ -509,3 +509,135 @@ test('REQ-ISS-015: issue-view reports subIssuesOmitted, blockedByOmitted, blocki
   assert.equal(labelsOnly.view.truncation.blockingOmitted, 0);
   assert.match(labelsOnly.view.truncation.notice ?? '', /labelsOmitted=100/);
 });
+
+test('REQ-ISS-015: issue-view computes omitted malformed counts from pre-filter node lengths under REQ-HRN-071 when totalCount is absent', async () => {
+  const { runCli } = await loadIssueView();
+
+  const runJson = (overrides: Record<string, unknown>) => {
+    const io = captureIo();
+    const code = runCli(['425', '--repo', 'nobul-tech/viewsesh', '--json'], {
+      io: io.io,
+      execGh: () => ({ status: 0, stdout: makeGraphqlPayload(overrides), stderr: '' }),
+    });
+    assert.equal(code, 0, io.err());
+    return JSON.parse(io.out()) as {
+      issue: {
+        labels: string[];
+        dependencies: {
+          subIssues: Array<{ number: number }>;
+          blockedBy: Array<{ number: number }>;
+          blocking: Array<{ number: number }>;
+        };
+      };
+      truncation: {
+        anyTruncated: boolean;
+        subIssuesOmitted?: number;
+        blockedByOmitted?: number;
+        blockingOmitted?: number;
+        labelsOmitted?: number;
+        notice: string | null;
+      };
+    };
+  };
+
+  // Case A: totalCount absent on all four connections with null and malformed entries -> omitted counts reflect pre-filter vs post-filter delta.
+  const allMalformed = runJson({
+    subIssues: {
+      nodes: [
+        { number: 430, title: 'governance: valid child', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/430' },
+        null,
+        { number: 'bad' },
+      ],
+    },
+    blockedBy: {
+      nodes: [{ number: 424, title: 'governance: valid blocker', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/424' }, { number: 0 }],
+    },
+    blocking: {
+      nodes: [
+        null,
+        'corrupt-node',
+        { number: 426, title: 'governance: valid blocked', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/426' },
+      ],
+    },
+    labels: {
+      nodes: [{ name: 'structural' }, null, { name: '' }, { name: 42 }],
+    },
+  });
+
+  assert.deepEqual(
+    allMalformed.issue.dependencies.subIssues.map((d) => d.number),
+    [430],
+  );
+  assert.deepEqual(
+    allMalformed.issue.dependencies.blockedBy.map((d) => d.number),
+    [424],
+  );
+  assert.deepEqual(
+    allMalformed.issue.dependencies.blocking.map((d) => d.number),
+    [426],
+  );
+  assert.deepEqual(allMalformed.issue.labels, ['structural']);
+
+  assert.equal(
+    allMalformed.truncation.anyTruncated,
+    true,
+    `malformed nodes with absent totalCount must set anyTruncated=true: ${JSON.stringify(allMalformed.truncation)}`,
+  );
+  assert.equal(allMalformed.truncation.subIssuesOmitted, 2, 'expected 2 malformed subIssues omitted');
+  assert.equal(allMalformed.truncation.blockedByOmitted, 1, 'expected 1 malformed blockedBy omitted');
+  assert.equal(allMalformed.truncation.blockingOmitted, 2, 'expected 2 malformed blocking omitted');
+  assert.equal(allMalformed.truncation.labelsOmitted, 3, 'expected 3 malformed labels omitted');
+  const noticeA = allMalformed.truncation.notice ?? '';
+  assert.match(noticeA, /REQ-HRN-071/);
+  assert.match(noticeA, /subIssuesOmitted=2/);
+  assert.match(noticeA, /blockedByOmitted=1/);
+  assert.match(noticeA, /blockingOmitted=2/);
+  assert.match(noticeA, /labelsOmitted=3/);
+  assert.match(noticeA, /Owner:\s*caller/i);
+  assert.match(noticeA, /npm run issue:view -- 425 --json/);
+
+  // Case B: single connection malformed (labels only) with absent totalCount still sets anyTruncated=true.
+  const labelsMalformedOnly = runJson({
+    subIssues: {
+      nodes: [{ number: 430, title: 'governance: valid child', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/430' }],
+    },
+    blockedBy: {
+      nodes: [{ number: 424, title: 'governance: valid blocker', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/424' }],
+    },
+    blocking: {
+      nodes: [{ number: 426, title: 'governance: valid blocked', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/426' }],
+    },
+    labels: {
+      nodes: [{ name: 'rfc' }, null],
+    },
+  });
+  assert.equal(labelsMalformedOnly.truncation.anyTruncated, true);
+  assert.equal(labelsMalformedOnly.truncation.labelsOmitted, 1);
+  assert.equal(labelsMalformedOnly.truncation.subIssuesOmitted, 0);
+  assert.equal(labelsMalformedOnly.truncation.blockedByOmitted, 0);
+  assert.equal(labelsMalformedOnly.truncation.blockingOmitted, 0);
+  assert.match(labelsMalformedOnly.truncation.notice ?? '', /REQ-HRN-071/);
+  assert.match(labelsMalformedOnly.truncation.notice ?? '', /labelsOmitted=1/);
+
+  // Paired positive control: all valid nodes with absent totalCount emit zero omissions and null notice.
+  const cleanAbsentTotal = runJson({
+    subIssues: {
+      nodes: [{ number: 430, title: 'governance: valid child', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/430' }],
+    },
+    blockedBy: {
+      nodes: [{ number: 424, title: 'governance: valid blocker', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/424' }],
+    },
+    blocking: {
+      nodes: [{ number: 426, title: 'governance: valid blocked', state: 'OPEN', url: 'https://github.com/nobul-tech/viewsesh/issues/426' }],
+    },
+    labels: {
+      nodes: [{ name: 'rfc' }],
+    },
+  });
+  assert.equal(cleanAbsentTotal.truncation.anyTruncated, false, `clean connections must not report truncation: ${JSON.stringify(cleanAbsentTotal.truncation)}`);
+  assert.equal(cleanAbsentTotal.truncation.subIssuesOmitted, 0);
+  assert.equal(cleanAbsentTotal.truncation.blockedByOmitted, 0);
+  assert.equal(cleanAbsentTotal.truncation.blockingOmitted, 0);
+  assert.equal(cleanAbsentTotal.truncation.labelsOmitted, 0);
+  assert.equal(cleanAbsentTotal.truncation.notice, null);
+});

@@ -10,6 +10,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { REPO_ROOT } from './fixture-repo.ts';
+import { assertPropSeedContract, createPrng, resolvePropSeed, seedHint } from './prop-seed.ts';
 
 const MOD_PATH = path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'sentences.ts');
 
@@ -24,22 +25,19 @@ async function loadSentences(): Promise<SentencesModule> {
   return mod as SentencesModule;
 }
 
-function lcg(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-    return state / 0x100000000;
-  };
-}
-
 test('REQ-ISS-005 property: unified linear O(n) countSentences handles soft-wrapped paragraphs, six abbreviations, versions, decimals, dotted filenames, quotes/brackets, code/links, 0..6 counts and 100 KB < 100 ms ReDoS inputs', async () => {
   const { countSentences } = await loadSentences();
 
+  const DEFAULT_SEED = 0x425005;
+  assertPropSeedContract(DEFAULT_SEED);
+  const seed = resolvePropSeed(DEFAULT_SEED);
+  const hint = seedHint(seed);
+
   // Zero-sentence edge cases.
-  assert.equal(countSentences(''), 0);
-  assert.equal(countSentences('   \n\t  '), 0);
-  assert.equal(countSentences('...'), 0);
-  assert.equal(countSentences('!!! ???'), 0);
+  assert.equal(countSentences(''), 0, hint);
+  assert.equal(countSentences('   \n\t  '), 0, hint);
+  assert.equal(countSentences('...'), 0, hint);
+  assert.equal(countSentences('!!! ???'), 0, hint);
 
   // REQ-PRC-082 parity cases (must match tools/repo-check/src/progress.ts expectations).
   const parityCases: Array<[string, number]> = [
@@ -58,11 +56,11 @@ test('REQ-ISS-005 property: unified linear O(n) countSentences handles soft-wrap
     ['Shipped v0.1. Next step follows.', 2],
   ];
   for (const [sample, expected] of parityCases) {
-    assert.equal(countSentences(sample), expected, `countSentences(${JSON.stringify(sample)})`);
+    assert.equal(countSentences(sample), expected, `countSentences(${JSON.stringify(sample)}) ${hint}`);
   }
 
-  // Deterministic property generation across 0..6 sentences with embedded noise.
-  const nextRand = lcg(0x425005);
+  // Deterministic seeded property generation (>= 175 generated trials across boundary, malformed punctuation/backticks, and randomized 0..6 sentences).
+  const nextRand = createPrng(seed);
   const pick = <T>(arr: readonly T[]): T => arr[Math.floor(nextRand() * arr.length)]!;
   const phrases = [
     'Fixes drift in issues-sync.ts for v0.1',
@@ -71,22 +69,26 @@ test('REQ-ISS-005 property: unified linear O(n) countSentences handles soft-wrap
     'Checks [spec](https://example.test/a.b.c/ref.md) cf. RFC-0041',
     'Strips `a. b! c?` and keeps 2.1.3 intact, etc. safely',
     'Soft wraps\nacross a second line cleanly',
+    'Handles [unclosed link and (paren safely',
   ];
   const endings = ['.', '!', '?', '."', '.)', '.]', '!"', '?)'];
+  const malformedZeros = ['', '   ', '...', '  . . .  ', '!!! ???', '\n\t  \n', '"" () []'];
 
   for (let count = 0; count <= 6; count += 1) {
     for (let trial = 0; trial < 25; trial += 1) {
       if (count === 0) {
-        assert.equal(countSentences(pick(['', '   ', '...', '  . . .  '])), 0);
+        const zeroInput = pick(malformedZeros);
+        assert.equal(countSentences(zeroInput), 0, `trial=${trial} zeroInput=${JSON.stringify(zeroInput)} ${hint}`);
         continue;
       }
       const parts: string[] = [];
       for (let k = 0; k < count; k += 1) {
         const ending = k === count - 1 && nextRand() < 0.2 ? '' : pick(endings);
-        parts.push(`${pick(phrases)}${ending}`);
+        const strayTick = k === count - 1 && nextRand() < 0.25 ? ' with unmatched `tick' : '';
+        parts.push(`${pick(phrases)}${strayTick}${ending}`);
       }
       const text = parts.join(nextRand() < 0.3 ? '\n' : ' ');
-      assert.equal(countSentences(text), count, `expected ${count} sentences for: ${JSON.stringify(text)}`);
+      assert.equal(countSentences(text), count, `trial=${trial} expected ${count} sentences for: ${JSON.stringify(text)} ${hint}`);
     }
   }
 
@@ -105,8 +107,8 @@ test('REQ-ISS-005 property: unified linear O(n) countSentences handles soft-wrap
     const start = performance.now();
     const result = countSentences(payload);
     const elapsed = performance.now() - start;
-    assert.equal(typeof result, 'number', `${label} returns a number`);
-    assert.ok(elapsed < 100, `expected ${label} (${payload.length} B) to finish in < 100 ms, took ${elapsed.toFixed(1)} ms`);
+    assert.equal(typeof result, 'number', `${label} returns a number ${hint}`);
+    assert.ok(elapsed < 100, `expected ${label} (${payload.length} B) to finish in < 100 ms, took ${elapsed.toFixed(1)} ms ${hint}`);
   }
 });
 

@@ -845,3 +845,283 @@ test('REQ-ISS-014: audit-issues verifies trusted-bot lint comments, reports labe
   assert.equal(editRec.bodyExists, true, 'temp maintenance body file must exist during gh issue edit');
   assert.equal(editRec.bodyFile !== null && fs.existsSync(editRec.bodyFile), false, 'temp body file must be deleted after gh issue edit');
 });
+
+test('REQ-ISS-014: audit-issues reports REQ-HRN-071 findings for malformed or non-array nested GraphQL nodes and malformed parent refs', async (t) => {
+  const mod = await loadAuditIssues();
+  const root = makeTempRoot(t);
+  const nowMs = Date.parse('2026-12-29T12:00:00Z');
+
+  const res = mod.runNetworkAudit({
+    repo: 'nobul-tech/viewsesh',
+    root,
+    nowMs,
+    retryDelaysMs: [1],
+    execGh: () => ({
+      status: 0,
+      stdout: JSON.stringify({
+        data: {
+          repository: {
+            issues: {
+              totalCount: 6,
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [
+                // #201: malformed nodes in blockedBy (null + non-integer number).
+                makeIssueNode({
+                  number: 201,
+                  labels: { totalCount: 0, nodes: [] },
+                  blockedBy: {
+                    totalCount: 3,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 202, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } }, null, { number: 'bad' }],
+                  },
+                }),
+                // #202: malformed node in blocking (string entry).
+                makeIssueNode({
+                  number: 202,
+                  labels: { totalCount: 0, nodes: [] },
+                  blocking: {
+                    totalCount: 2,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 201, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } }, 'invalid-blocking-node'],
+                  },
+                }),
+                // #203: malformed node in subIssues (number <= 0).
+                makeIssueNode({
+                  number: 203,
+                  labels: { totalCount: 0, nodes: [] },
+                  subIssues: {
+                    totalCount: 2,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 204, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } }, { number: 0 }],
+                  },
+                }),
+                // #204: malformed node in comments (null entry).
+                makeIssueNode({
+                  number: 204,
+                  labels: { totalCount: 0, nodes: [] },
+                  parent: { number: 203, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } },
+                  comments: {
+                    totalCount: 2,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [
+                      {
+                        id: 'C_204',
+                        updatedAt: '2026-12-28T00:00:00Z',
+                        author: { login: 'nobul-jose' },
+                        body: 'Clean note',
+                      },
+                      null,
+                    ],
+                  },
+                }),
+                // #205: non-array nodes field inside nested blockedBy connection.
+                makeIssueNode({
+                  number: 205,
+                  labels: { totalCount: 0, nodes: [] },
+                  blockedBy: {
+                    totalCount: 1,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: { unexpected: 'not-an-array' },
+                  },
+                }),
+                // #206: non-null malformed parent object.
+                makeIssueNode({
+                  number: 206,
+                  labels: { totalCount: 0, nodes: [] },
+                  parent: { number: 'not-a-number', title: 'UNTRUSTED_PARENT_SENTINEL' },
+                }),
+              ],
+            },
+          },
+        },
+      }),
+      stderr: '',
+    }),
+  });
+
+  const serialized = JSON.stringify(res.findings);
+  assert.equal(serialized.includes('UNTRUSTED_RAW_TITLE_'), false, 'zero raw issue title echo in findings');
+  assert.equal(serialized.includes('UNTRUSTED_PARENT_SENTINEL'), false, 'zero raw parent title echo in findings');
+
+  const expectFinding = (issueNumber: number, connRe: RegExp, detailRe: RegExp, label: string): void => {
+    assert.equal(
+      res.findings.some(
+        (f) =>
+          f.issueNumber === issueNumber &&
+          /REQ-HRN-071/.test(f.found) &&
+          connRe.test(f.found) &&
+          detailRe.test(f.found) &&
+          /repo-check maintainer/i.test(f.fix) &&
+          /npm run audit:issues -- --network/.test(f.retest),
+      ),
+      true,
+      `expected REQ-HRN-071 finding for ${label} on #${issueNumber}; got ${serialized}`,
+    );
+  };
+
+  expectFinding(201, /blockedBy/i, /malformed|skipped/i, 'malformed blockedBy nodes');
+  expectFinding(202, /blocking/i, /malformed|skipped/i, 'malformed blocking node');
+  expectFinding(203, /subIssues/i, /malformed|skipped/i, 'malformed subIssues node');
+  expectFinding(204, /comments/i, /malformed|skipped/i, 'malformed comments node');
+  expectFinding(205, /blockedBy/i, /nodes|non-array|array|malformed/i, 'non-array blockedBy.nodes');
+  expectFinding(206, /parent/i, /malformed|invalid|skipped/i, 'malformed raw.parent');
+
+  // Paired positive control: clean nested connections and null/valid parent produce zero REQ-HRN-071 findings.
+  const cleanRes = mod.runNetworkAudit({
+    repo: 'nobul-tech/viewsesh',
+    root,
+    nowMs,
+    retryDelaysMs: [1],
+    execGh: () => ({
+      status: 0,
+      stdout: JSON.stringify({
+        data: {
+          repository: {
+            issues: {
+              totalCount: 3,
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [
+                makeIssueNode({
+                  number: 210,
+                  labels: { totalCount: 0, nodes: [] },
+                  subIssues: {
+                    totalCount: 1,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 211, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } }],
+                  },
+                  blockedBy: {
+                    totalCount: 1,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 212, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } }],
+                  },
+                }),
+                makeIssueNode({
+                  number: 211,
+                  labels: { totalCount: 0, nodes: [] },
+                  parent: { number: 210, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } },
+                }),
+                makeIssueNode({
+                  number: 212,
+                  labels: { totalCount: 0, nodes: [] },
+                  blocking: {
+                    totalCount: 1,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 210, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } }],
+                  },
+                }),
+              ],
+            },
+          },
+        },
+      }),
+      stderr: '',
+    }),
+  });
+  assert.equal(cleanRes.status, 'pass', `clean audit must pass: ${JSON.stringify(cleanRes.findings)}`);
+  assert.deepEqual(cleanRes.findings, []);
+});
+
+test('REQ-ISS-014: audit-issues reports REQ-HRN-071 finding when nested connection hasNextPage is false but loaded items are fewer than totalCount', async (t) => {
+  const mod = await loadAuditIssues();
+  const root = makeTempRoot(t);
+  const nowMs = Date.parse('2026-12-29T12:00:00Z');
+
+  const shortfallRes = mod.runNetworkAudit({
+    repo: 'nobul-tech/viewsesh',
+    root,
+    nowMs,
+    retryDelaysMs: [1],
+    execGh: () => ({
+      status: 0,
+      stdout: JSON.stringify({
+        data: {
+          repository: {
+            issues: {
+              totalCount: 2,
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [
+                makeIssueNode({
+                  number: 220,
+                  labels: { totalCount: 0, nodes: [] },
+                  blockedBy: {
+                    totalCount: 3,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 221, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } }],
+                  },
+                }),
+                makeIssueNode({
+                  number: 221,
+                  labels: { totalCount: 0, nodes: [] },
+                  blocking: {
+                    totalCount: 1,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 220, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } }],
+                  },
+                }),
+              ],
+            },
+          },
+        },
+      }),
+      stderr: '',
+    }),
+  });
+
+  assert.equal(
+    shortfallRes.findings.some(
+      (f) =>
+        f.issueNumber === 220 &&
+        /REQ-HRN-071/.test(f.found) &&
+        /blockedBy/i.test(f.found) &&
+        /1\/3|truncated|shortfall|omitted/i.test(f.found) &&
+        /repo-check maintainer/i.test(f.fix) &&
+        /npm run audit:issues -- --network/.test(f.retest),
+    ),
+    true,
+    `expected REQ-HRN-071 nested totalCount shortfall finding on #220; got ${JSON.stringify(shortfallRes.findings)}`,
+  );
+
+  // Paired positive control: matching totalCount === nodes.length with hasNextPage: false emits zero findings.
+  const exactRes = mod.runNetworkAudit({
+    repo: 'nobul-tech/viewsesh',
+    root,
+    nowMs,
+    retryDelaysMs: [1],
+    execGh: () => ({
+      status: 0,
+      stdout: JSON.stringify({
+        data: {
+          repository: {
+            issues: {
+              totalCount: 2,
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [
+                makeIssueNode({
+                  number: 220,
+                  labels: { totalCount: 0, nodes: [] },
+                  blockedBy: {
+                    totalCount: 1,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 221, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } }],
+                  },
+                }),
+                makeIssueNode({
+                  number: 221,
+                  labels: { totalCount: 0, nodes: [] },
+                  blocking: {
+                    totalCount: 1,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 220, state: 'OPEN', milestone: { title: 'v0.0', dueOn: null } }],
+                  },
+                }),
+              ],
+            },
+          },
+        },
+      }),
+      stderr: '',
+    }),
+  });
+  assert.equal(exactRes.status, 'pass', `exact totalCount control must pass: ${JSON.stringify(exactRes.findings)}`);
+  assert.deepEqual(exactRes.findings, []);
+});

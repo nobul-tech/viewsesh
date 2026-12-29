@@ -818,3 +818,94 @@ test('REQ-ISS-015: createGhClient default gh wiring executes cross-platform fake
   assert.equal(hasPair(recorded[4], '-F', 'milestone=7'), true);
   assert.equal(hasPair(recorded[4], '-f', `labels[]=${HARNESS_EVAL_LABEL}`), true);
 });
+
+test('REQ-ISS-015: createGhClient listIssues emits REQ-HRN-071 truncation stderr notice when GraphQL hasNextPage is true with null or empty endCursor', async (t) => {
+  const mod = (await import('../src/status.ts')) as {
+    createGhClient: (
+      cwd: string,
+      opts?: {
+        maxPages?: number;
+        stderr?: (s: string) => void;
+        execGh?: (args: readonly string[]) => { status: number | null; stdout: string; stderr: string; error?: Error };
+      },
+    ) => IssuesClient;
+  };
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-null-cursor-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 }));
+
+  const sampleNode = {
+    number: 147,
+    title: STATUS_ISSUE_TITLE,
+    body: 'Automated status (REQ-HRN-241).',
+    state: 'OPEN',
+    labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+    createdAt: '2026-12-01T00:00:00Z',
+  };
+
+  for (const [label, endCursor] of [
+    ['null endCursor', null],
+    ['empty endCursor', ''],
+  ] as const) {
+    let errText = '';
+    let gqlCalls = 0;
+    const client = mod.createGhClient(tmpRoot, {
+      stderr: (s) => {
+        errText += s;
+      },
+      execGh: () => {
+        gqlCalls += 1;
+        return {
+          status: 0,
+          stdout: JSON.stringify({
+            data: {
+              repository: {
+                issues: {
+                  totalCount: 150,
+                  pageInfo: { hasNextPage: true, endCursor },
+                  nodes: [sampleNode],
+                },
+              },
+            },
+          }),
+          stderr: '',
+        };
+      },
+    });
+    const issues = client.listIssues('open');
+    assert.equal(gqlCalls, 1, `${label}: must stop after page with missing cursor`);
+    assert.equal(issues.length, 1, `${label}: must still return loaded issues`);
+    assert.match(errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 truncation notice; got "${errText}"`);
+    assert.match(errText, /1\/150|endCursor|cursor|truncat/i, `${label}: notice must explain truncation or missing cursor`);
+    assert.match(errText, /Owner:\s*session commander/i, `${label}: notice must name session commander`);
+    assert.match(errText, /Fix:/i, `${label}: notice must include Fix guidance`);
+    assert.match(errText, /npm run harness:status/, `${label}: notice must include retest command`);
+  }
+
+  // Paired positive control: hasNextPage: false with null/empty endCursor emits zero stderr notices.
+  for (const endCursor of [null, ''] as const) {
+    let cleanErr = '';
+    const cleanClient = mod.createGhClient(tmpRoot, {
+      stderr: (s) => {
+        cleanErr += s;
+      },
+      execGh: () => ({
+        status: 0,
+        stdout: JSON.stringify({
+          data: {
+            repository: {
+              issues: {
+                totalCount: 1,
+                pageInfo: { hasNextPage: false, endCursor },
+                nodes: [sampleNode],
+              },
+            },
+          },
+        }),
+        stderr: '',
+      }),
+    });
+    const issues = cleanClient.listIssues('open');
+    assert.equal(issues.length, 1);
+    assert.equal(cleanErr, '', `hasNextPage=false (endCursor=${JSON.stringify(endCursor)}) must emit empty stderr`);
+  }
+});

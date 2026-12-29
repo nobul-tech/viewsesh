@@ -15,6 +15,7 @@ import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { REPO_ROOT } from './fixture-repo.ts';
+import { assertPropSeedContract, createPrng, resolvePropSeed, seedHint } from './prop-seed.ts';
 
 const P11_PATH = path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'p11.ts');
 const BOUNDED_PATH = path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'bounded-read.ts');
@@ -74,10 +75,15 @@ const EXPECTED_24_CODEPOINTS: readonly number[] = [
 test('REQ-ISS-007 property: shared P11 scanner permits allowed emails, synthetic paths, viewseshsynthetic, LF and tab while catching emails, home paths, secrets, PEM blocks, envelopes, C0/C1 and all 24 REQ-HRN-108 code points with zero-echo output', async () => {
   const p11 = await loadP11();
 
+  const DEFAULT_SEED = 0x425007;
+  assertPropSeedContract(DEFAULT_SEED);
+  const seed = resolvePropSeed(DEFAULT_SEED);
+  const hint = seedHint(seed);
+
   // Verify zero-dependency acyclic leaf boundary.
   const src = fs.readFileSync(P11_PATH, 'utf8');
-  assert.doesNotMatch(src, /from\s+['"]yaml['"]/, 'p11.ts must not import yaml');
-  assert.doesNotMatch(src, /agent-hooks/, 'p11.ts must not import from tools/agent-hooks');
+  assert.doesNotMatch(src, /from\s+['"]yaml['"]/, `p11.ts must not import yaml ${hint}`);
+  assert.doesNotMatch(src, /agent-hooks/, `p11.ts must not import from tools/agent-hooks ${hint}`);
 
   // Verify exact 24 RFC-0007 REQ-HRN-108 code points (D1062-005).
   assert.equal(p11.DISALLOWED_INVISIBLE_BIDI_CODEPOINTS.length, 24);
@@ -262,9 +268,132 @@ test('REQ-ISS-007 property: shared P11 scanner permits allowed emails, synthetic
   assert.equal(cleaned.includes('\n'), true, 'LF must be preserved');
 
   const redacted = p11.redactP11(`Email ${badEmail} path ${homePaths[0]} token ${secrets[2]}`);
-  assert.equal(redacted.includes(badEmail), false);
-  assert.equal(redacted.includes(badUser), false);
-  assert.equal(redacted.includes(secrets[2]), false);
+  assert.equal(redacted.includes(badEmail), false, hint);
+  assert.equal(redacted.includes(badUser), false, hint);
+  assert.equal(redacted.includes(secrets[2]), false, hint);
+
+  // Seeded property sweep (>= 120 generated combinations across clean, boundary, and malformed/planted inputs).
+  const nextRand = createPrng(seed);
+  const pick = <T>(arr: readonly T[]): T => arr[Math.floor(nextRand() * arr.length)]!;
+  const randLetters = (len: number): string => {
+    const alphabet = 'abcdefghjkmnpqrstuvwxyz';
+    let s = '';
+    for (let k = 0; k < len; k += 1) s += alphabet[Math.floor(nextRand() * alphabet.length)]!;
+    return s;
+  };
+  const wrapContainer = (payload: string, mode: number): string => {
+    if (mode === 0) return `Note line: ${payload} end.`;
+    if (mode === 1) return `\`\`\`\n${payload}\n\`\`\``;
+    if (mode === 2) return `Inline \`${payload}\` token.`;
+    return `<!-- ${payload} -->`;
+  };
+
+  for (let trial = 0; trial < 120; trial += 1) {
+    const category = trial % 7;
+    const container = Math.floor(nextRand() * 4);
+
+    if (category === 0) {
+      // Clean randomized allowed combinations (RFC 2606 emails, allow-listed contacts, synthetic paths, viewseshsynthetic).
+      const cleanToken = pick(allowedSamples);
+      const doc = `${wrapContainer(cleanToken, container)}\nLine ${trial}\tclean.\r\n`;
+      const hits = p11.scanP11(doc);
+      assert.deepEqual(hits, [], `trial=${trial} expected clean scan for allowed sample ${hint}`);
+      assert.equal(p11.hasDisallowedControlOrBidi(doc), false, `trial=${trial} clean sample must have no control/bidi ${hint}`);
+      continue;
+    }
+
+    if (category === 1) {
+      const localUser = `u${randLetters(6)}`;
+      const domain = `${randLetters(5)}-corp.io`;
+      const email = [localUser, domain].join(nextRand() < 0.35 ? '%40' : '@');
+      const doc = wrapContainer(`contact ${email}`, container);
+      const hits = p11.scanP11(doc);
+      assert.ok(
+        hits.some((h) => h.kind === 'email'),
+        `trial=${trial} expected email finding ${hint}`,
+      );
+      for (const h of hits) {
+        assert.equal(h.message.includes(domain), false, `trial=${trial} zero-echo violated for domain ${hint}`);
+        assert.match(h.sha, /^[0-9a-f]{12}$/, `trial=${trial} sha format ${hint}`);
+      }
+      assert.equal(p11.redactP11(doc).includes(domain), false, `trial=${trial} redactP11 must scrub email ${hint}`);
+      continue;
+    }
+
+    if (category === 2) {
+      const privUser = `p${randLetters(7)}`;
+      const hp = pick([
+        ['', 'Users', privUser, 'work'].join('/'),
+        ['', 'home', privUser, 'src'].join('/'),
+        ['C:', 'Users', privUser, 'docs'].join('\\'),
+        ['%2F', 'Users', '%2F', privUser, '%2Frepo'].join(''),
+      ]);
+      const doc = wrapContainer(`path=${hp}`, container);
+      const hits = p11.scanP11(doc);
+      assert.ok(
+        hits.some((h) => h.kind === 'home-path'),
+        `trial=${trial} expected home-path finding ${hint}`,
+      );
+      for (const h of hits) {
+        assert.equal(h.message.includes(privUser), false, `trial=${trial} zero-echo violated for home user ${hint}`);
+      }
+      assert.equal(p11.redactP11(doc).includes(privUser), false, `trial=${trial} redactP11 must scrub home user ${hint}`);
+      continue;
+    }
+
+    if (category === 3) {
+      const plantedSecret = pick(secrets);
+      const doc = wrapContainer(`token ${plantedSecret}`, container);
+      const hits = p11.scanP11(doc);
+      assert.ok(
+        hits.some((h) => h.kind === 'secret'),
+        `trial=${trial} expected secret finding ${hint}`,
+      );
+      for (const h of hits) {
+        assert.equal(h.message.includes(plantedSecret), false, `trial=${trial} zero-echo violated for secret ${hint}`);
+      }
+      assert.equal(p11.redactP11(doc).includes(plantedSecret), false, `trial=${trial} redactP11 must scrub secret ${hint}`);
+      continue;
+    }
+
+    if (category === 4) {
+      const envPayload = pick(envelopes);
+      const doc = wrapContainer(envPayload, container);
+      const hits = p11.scanP11(doc);
+      assert.ok(
+        hits.some((h) => h.kind === 'transcript-envelope'),
+        `trial=${trial} expected transcript-envelope finding ${hint}`,
+      );
+      continue;
+    }
+
+    if (category === 5) {
+      const cp = pick(controlSamples);
+      const doc = wrapContainer(`before${String.fromCodePoint(cp)}after`, container);
+      const hits = p11.scanP11(doc);
+      assert.ok(
+        hits.some((h) => h.kind === 'control-char'),
+        `trial=${trial} expected control-char finding for cp=${cp} ${hint}`,
+      );
+      assert.equal(p11.hasDisallowedControlOrBidi(doc), true, `trial=${trial} control-char detection ${hint}`);
+      assert.equal(p11.hasDisallowedControlOrBidi(p11.stripAnsiAndT8(doc)), false, `trial=${trial} stripAnsiAndT8 must clear cp=${cp} ${hint}`);
+      continue;
+    }
+
+    const bidiCp = pick(EXPECTED_24_CODEPOINTS);
+    const ch = String.fromCodePoint(bidiCp);
+    const hex = `U+${bidiCp.toString(16).toUpperCase().padStart(4, '0')}`;
+    const doc = wrapContainer(`pre${ch}post`, container);
+    const hits = p11.scanP11(doc);
+    assert.ok(
+      hits.some((h) => h.kind === 'invisible-bidi' && h.codePoint === hex),
+      `trial=${trial} expected invisible-bidi ${hex} ${hint}`,
+    );
+    for (const h of hits) {
+      assert.equal(h.message.includes(ch), false, `trial=${trial} zero-echo violated for ${hex} ${hint}`);
+    }
+    assert.equal(p11.hasDisallowedControlOrBidi(p11.stripAnsiAndT8(doc)), false, `trial=${trial} stripAnsiAndT8 must clear ${hex} ${hint}`);
+  }
 });
 
 test('REQ-ISS-007: bounded-read enforces descriptor-guarded regular-file checks, size caps, fatal UTF-8, Windows reserved device stems and bounded stdin reading', async (t) => {

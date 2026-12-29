@@ -16,6 +16,7 @@ import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { REPO_ROOT } from './fixture-repo.ts';
+import { assertPropSeedContract, createPrng, resolvePropSeed, seedHint } from './prop-seed.ts';
 
 const LINT_MOD_PATH = path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'issue-lint.ts');
 const CI_MOD_PATH = path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'issue-ci.ts');
@@ -73,6 +74,7 @@ interface IssueLintInput {
 interface IssueLintModule {
   loadIssueGovernanceSchemas(root: string): { ref004102: unknown; ref004105: Record<string, unknown>; managedLabels: string[] };
   lintIssue(input: IssueLintInput): IssueLintResult;
+  parseActionsEventFile(eventFile: string, root: string): { ok: true; event: { issueNumber: number; input: IssueLintInput } } | { ok: false; message: string };
   runCli(
     argv: readonly string[],
     deps?: {
@@ -89,6 +91,7 @@ async function loadIssueLint(): Promise<IssueLintModule> {
   const mod = (await import(pathToFileURL(LINT_MOD_PATH).href)) as Partial<IssueLintModule>;
   assert.equal(typeof mod.loadIssueGovernanceSchemas, 'function', 'issue-lint.ts must export loadIssueGovernanceSchemas');
   assert.equal(typeof mod.lintIssue, 'function', 'issue-lint.ts must export lintIssue');
+  assert.equal(typeof mod.parseActionsEventFile, 'function', 'issue-lint.ts must export parseActionsEventFile');
   assert.equal(typeof mod.runCli, 'function', 'issue-lint.ts must export runCli');
   return mod as IssueLintModule;
 }
@@ -107,14 +110,6 @@ function captureIo(): { out: () => string; err: () => string; io: { stdout: (s: 
         stderr += s;
       },
     },
-  };
-}
-
-function lcg(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-    return state / 0x100000000;
   };
 }
 
@@ -659,6 +654,11 @@ test('REQ-ISS-004: metadata checks for type, milestone, dueOn, title grammar, ma
 test('REQ-ISS-005 property: Condensed paragraph enforces prefix, placeholderDenylist, 1-3 unified countSentences across abbreviations/versions/quotes/soft-wraps, 15-360 char bounds and ISS-W1 at 281-360', async () => {
   const mod = await loadIssueLint();
 
+  const DEFAULT_SEED = 0x4250051;
+  assertPropSeedContract(DEFAULT_SEED);
+  const seed = resolvePropSeed(DEFAULT_SEED);
+  const hint = seedHint(seed);
+
   // Missing Condensed: prefix or missing space fails ISS-CND-001.
   for (const badHeader of ['No prefix on line one at all.', 'Condensed:missing space after colon.', '  Condensed: leading spaces.']) {
     const res = mod.lintIssue({
@@ -669,8 +669,8 @@ test('REQ-ISS-005 property: Condensed paragraph enforces prefix, placeholderDeny
       title: 'governance: condensed prefix check',
       body: validTaskBody({ condensed: badHeader }),
     });
-    assert.equal(res.status, 'fail');
-    assert.equal(hasRule(res, 'ISS-CND-001', 'error'), true, `expected ISS-CND-001 for ${JSON.stringify(badHeader)}`);
+    assert.equal(res.status, 'fail', hint);
+    assert.equal(hasRule(res, 'ISS-CND-001', 'error'), true, `expected ISS-CND-001 for ${JSON.stringify(badHeader)} ${hint}`);
   }
 
   // Exact and wrapped placeholderDenylist tokens fail ISS-CND-001.
@@ -683,12 +683,12 @@ test('REQ-ISS-005 property: Condensed paragraph enforces prefix, placeholderDeny
       title: 'governance: condensed placeholder check',
       body: validTaskBody({ condensed: `Condensed: ${ph}` }),
     });
-    assert.equal(res.status, 'fail', `expected placeholder failure for ${ph}`);
-    assert.equal(hasRule(res, 'ISS-CND-001', 'error'), true);
+    assert.equal(res.status, 'fail', `expected placeholder failure for ${ph} ${hint}`);
+    assert.equal(hasRule(res, 'ISS-CND-001', 'error'), true, hint);
   }
 
-  // Property loop over generated Condensed paragraphs with 0..6 sentences, abbreviations, versions, quotes, soft wraps, and 1..500 chars.
-  const nextRand = lcg(0x4250051);
+  // Seeded property loop (>= 140 generated trials across boundary, malformed punctuation/placeholders, and randomized 0..6 sentence paragraphs).
+  const nextRand = createPrng(seed);
   const pick = <T>(arr: readonly T[]): T => arr[Math.floor(nextRand() * arr.length)]!;
   const clauses = [
     'Validate issues-sync.ts for v0.1',
@@ -697,14 +697,16 @@ test('REQ-ISS-005 property: Condensed paragraph enforces prefix, placeholderDeny
     'Verify [spec](https://example.test/a.b.c/ref.md) cf. RFC-0041',
     'Mask `a. b! c?` and keep 2.1.3 intact, etc. safely',
     'Soft wrap\nacross two lines cleanly',
+    'Keep [unclosed bracket safe in v0.1',
   ];
   const endings = ['.', '!', '?', '."', '.)', '.]'];
+  const malformedZeros = ['...', '!!! ???', '   ', 'TBD', '(TODO)', '`N/A`', 'none.'];
 
   for (let count = 0; count <= 6; count += 1) {
-    for (let trial = 0; trial < 12; trial += 1) {
+    for (let trial = 0; trial < 20; trial += 1) {
       let text: string;
       if (count === 0) {
-        text = pick(['...', '!!! ???', '   ']);
+        text = pick(malformedZeros);
       } else {
         const parts: string[] = [];
         for (let k = 0; k < count; k += 1) parts.push(`${pick(clauses)}${pick(endings)}`);
@@ -728,11 +730,11 @@ test('REQ-ISS-005 property: Condensed paragraph enforces prefix, placeholderDeny
       assert.equal(
         hasRule(res, 'ISS-CND-001', 'error'),
         shouldFailCnd,
-        `count=${count} len=${joinedLen} text=${JSON.stringify(text)} findings=${JSON.stringify(res.findings)}`,
+        `trial=${trial} count=${count} len=${joinedLen} text=${JSON.stringify(text)} findings=${JSON.stringify(res.findings)} ${hint}`,
       );
       if (!shouldFailCnd && joinedLen >= 281 && joinedLen <= 360) {
-        assert.equal(hasRule(res, 'ISS-W1', 'warning'), true, `expected ISS-W1 warning at len=${joinedLen}`);
-        assert.equal(res.status, 'pass', 'advisory ISS-W1 must pass by default');
+        assert.equal(hasRule(res, 'ISS-W1', 'warning'), true, `expected ISS-W1 warning at len=${joinedLen} ${hint}`);
+        assert.equal(res.status, 'pass', `advisory ISS-W1 must pass by default ${hint}`);
       }
     }
   }
@@ -755,8 +757,8 @@ test('REQ-ISS-005 property: Condensed paragraph enforces prefix, placeholderDeny
       title: 'governance: condensed boundary check',
       body: validTaskBody({ condensed: `Condensed: ${makeLen(len)}` }),
     });
-    assert.equal(hasRule(res, 'ISS-CND-001', 'error'), expectErr, `len=${len} expected ISS-CND-001=${expectErr}`);
-    assert.equal(hasRule(res, 'ISS-W1', 'warning'), expectW1, `len=${len} expected ISS-W1=${expectW1}`);
+    assert.equal(hasRule(res, 'ISS-CND-001', 'error'), expectErr, `len=${len} expected ISS-CND-001=${expectErr} ${hint}`);
+    assert.equal(hasRule(res, 'ISS-W1', 'warning'), expectW1, `len=${len} expected ISS-W1=${expectW1} ${hint}`);
   }
 });
 
@@ -931,6 +933,11 @@ test('REQ-ISS-006: Task closed ordered H2 allow-list, conditional Scope, Out of 
 
 test('REQ-ISS-007 property: Step 1 unconditional P11 and Step 2 O(N) R6-COR-01 lexical scanner, dual views, anti-patterns, RFC/CSV lookup, Agent-Session and 256 KiB <= 50 ms ReDoS bounds', async (t) => {
   const mod = await loadIssueLint();
+
+  const DEFAULT_SEED = 0x4250071;
+  assertPropSeedContract(DEFAULT_SEED);
+  const seed = resolvePropSeed(DEFAULT_SEED);
+  const hint = seedHint(seed);
 
   // ---- Step 1: Unconditional raw ISS-P11-001 across all profiles (incl. fences, code spans, comments, external issues) ----
   const badEmail = ['al' + 'ice', 'exam' + 'ple.io'].join('@');
@@ -1248,32 +1255,226 @@ test('REQ-ISS-007 property: Step 1 unconditional P11 and Step 2 O(N) R6-COR-01 l
   });
   assert.equal(hasRule(badSession, 'ISS-PRV-001', 'error'), true);
 
-  // ---- 256 KiB <= 50 ms linear-time ReDoS bounds (TC-0041-02) ----
+  // ---- Seeded generated Markdown property sweep (>= 120 generated documents across code spans, escaped backticks, comments, fences, waivers, and anti-patterns) ----
+  const nextRand = createPrng(seed);
+  const pick = <T>(arr: readonly T[]): T => arr[Math.floor(nextRand() * arr.length)]!;
+  const randHex4 = (): string =>
+    Math.floor(nextRand() * 0x10000)
+      .toString(16)
+      .padStart(4, '0');
+  const benignCodeSpans = ['`alpha_1`', '`foo\\`', '`foo <!-- ` -->', '\\\\`Due date: 2027-01-10`', '`RFC-0041`'];
+  const benignComments = ['<!-- neutral note -->', '<!-- note ` -->', '<!--\nmulti-line\n\ncomment\n-->', '\\<!-- literal angle'];
+  const benignFences = ['```ts\nconst x = 1;\n```', '```markdown\n## Session 1a2b\nDue date: 2027-01-10\n```'];
+
+  for (let trial = 0; trial < 120; trial += 1) {
+    const category = trial % 6;
+    const day = String(10 + (trial % 18)).padStart(2, '0');
+    const noise = `${pick(benignComments)} ${pick(benignCodeSpans)}\n\n${pick(benignFences)}`;
+
+    if (category === 0) {
+      // Clean generated Markdown combining code spans, escaped backticks, comments, and fenced examples.
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded lexical clean trial',
+        body: validTaskBody({ problem: `Clean case ${trial}: ${noise}\n\nEscaped \\\`a. b.\\\` text passes.` }),
+      });
+      assert.equal(res.status, 'pass', `trial=${trial} clean generated doc must pass: ${JSON.stringify(res.findings)} ${hint}`);
+      continue;
+    }
+
+    if (category === 1) {
+      // Comment-wrapped backtick or token-splitting bypasses MUST fail closed.
+      const useDue = nextRand() < 0.5;
+      const trick = useDue
+        ? pick([
+            `<!-- \` -->\nDue date: 2027-01-${day}\n<!-- \` -->`,
+            `<!-->\nDue date: 2027-01-${day}\n<!-- -->`,
+            `Escaped \\\` opener then\nDue date: 2027-01-${day}\` trailing tick.`,
+          ])
+        : pick(['Copy 357-<!-- -->endpoints.csv directly.', 'Adopt RFC-<!-- -->0035 directly.']);
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded lexical bypass trial',
+        body: validTaskBody({ problem: `${noise}\n\n${trick}` }),
+      });
+      assert.equal(res.status, 'fail', `trial=${trial} bypass must fail (${trick}) ${hint}`);
+      assert.equal(
+        hasRule(res, useDue ? 'ISS-DUE-001' : 'ISS-ANTI-004', 'error'),
+        true,
+        `trial=${trial} expected ${useDue ? 'ISS-DUE-001' : 'ISS-ANTI-004'} for ${trick}: ${JSON.stringify(res.findings)} ${hint}`,
+      );
+      continue;
+    }
+
+    if (category === 2) {
+      // Malformed unclosed fence or unclosed HTML comment MUST fail closed ISS-SYN-001.
+      const malformed = nextRand() < 0.5 ? `Unclosed fence ${trial}:\n\`\`\`ts\nconst v = ${trial};` : `Unclosed comment ${trial} <!-- dangling`;
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded syntax error trial',
+        body: validTaskBody({ problem: malformed }),
+      });
+      assert.equal(res.status, 'fail', `trial=${trial} malformed syntax must fail ${hint}`);
+      assert.equal(hasRule(res, 'ISS-SYN-001', 'error'), true, `trial=${trial} expected ISS-SYN-001: ${JSON.stringify(res.findings)} ${hint}`);
+      continue;
+    }
+
+    if (category === 3) {
+      // Inline-code-wrapped waiver MUST NOT waive a real Due date:.
+      const fakeWaiver = `\`<!-- issue-lint-allow: ISS-DUE-001 reason="fake code waiver ${trial}" -->\``;
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded backticked waiver trial',
+        body: validTaskBody({ problem: `${noise}\n\nMention ${fakeWaiver}.\n\nDue date: 2027-02-${day}` }),
+      });
+      assert.equal(res.status, 'fail', `trial=${trial} backticked waiver must fail ${hint}`);
+      assert.equal(hasRule(res, 'ISS-DUE-001', 'error'), true, `trial=${trial} expected ISS-DUE-001 ${hint}`);
+      assert.equal(hasRule(res, 'ISS-WAV-001', 'error'), false, `trial=${trial} must not emit ISS-WAV-001 ${hint}`);
+      continue;
+    }
+
+    if (category === 4) {
+      // Valid real waiver paired with Due date: and generated Markdown noise MUST pass.
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded valid waiver trial',
+        body: `${validTaskBody({ problem: `${noise}\n\nDue date: 2027-03-${day}` })}<!-- issue-lint-allow: ISS-DUE-001 reason="Accepted D65ce-055 gate trial ${trial}" -->\n`,
+      });
+      assert.equal(res.status, 'pass', `trial=${trial} valid waiver doc must pass: ${JSON.stringify(res.findings)} ${hint}`);
+      continue;
+    }
+
+    // Category 5: dynamically assembled shorthand in inline code fails ISS-ANTI-003, while caveated Proposed RFC passes.
+    if (nextRand() < 0.5) {
+      const dynShorthand = pick([['M', randHex4(), '-', String(100 + trial)].join(''), ['Wave', ' ', String(1 + (trial % 9))].join('')]);
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded shorthand trial',
+        body: validTaskBody({ problem: `${noise}\n\nInspect \`${dynShorthand}\` notes.` }),
+      });
+      assert.equal(res.status, 'fail', `trial=${trial} shorthand must fail ${hint}`);
+      assert.equal(hasRule(res, 'ISS-ANTI-003', 'error'), true, `trial=${trial} expected ISS-ANTI-003: ${JSON.stringify(res.findings)} ${hint}`);
+    } else {
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded caveated rfc trial',
+        body: validTaskBody({ problem: `${noise}\n\nAudit \`RFC-0035\` (Proposed — audit before use) carefully.` }),
+      });
+      assert.equal(res.status, 'pass', `trial=${trial} caveated Proposed RFC must pass: ${JSON.stringify(res.findings)} ${hint}`);
+    }
+  }
+
+  // ---- 256 KiB linear-time ReDoS bounds (TC-0041-02): JIT warmup + CPU time <= 50 ms + 64 KiB vs 256 KiB linear ratio + wall ceiling ----
+  const descendingTicks64: string[] = [];
+  for (let len = 365; len >= 24; len -= 1) descendingTicks64.push(`${'`'.repeat(len)}a`);
+  const descendingPayload64 = descendingTicks64.join('');
+
   const descendingTicks: string[] = [];
   for (let len = 722; len >= 24; len -= 1) descendingTicks.push(`${'`'.repeat(len)}a`);
   const descendingPayload = descendingTicks.join('');
-  assert.equal(descendingPayload.length, 261_426, `expected exact 261,426 B descending payload, got ${descendingPayload.length}`);
+  assert.equal(descendingPayload.length, 261_426, `expected exact 261,426 B descending payload, got ${descendingPayload.length} ${hint}`);
 
-  const adversarialBodies: Array<[string, string]> = [
-    ['256 KiB repeated-space Session heading 1', validTaskBody({ problem: `## Session${' '.repeat(260_000)}x` })],
-    ['256 KiB repeated-space Session heading 2', validTaskBody({ problem: `## Session a${' '.repeat(260_000)}x` })],
-    ['256 KiB repeated 357- prefix', validTaskBody({ problem: '357-'.repeat(65_000) })],
-    ['256 KiB repeated or record', validTaskBody({ dod: `- [ ] ${'or record '.repeat(25_000)}done.` })],
-    ['261 KiB descending distinct unmatched backticks 722..24', validTaskBody({ problem: descendingPayload })],
-  ];
-  for (const [label, body] of adversarialBodies) {
-    const start = performance.now();
-    const res = mod.lintIssue({
+  // Warm up V8 JIT and young-gen heap twice on a representative adversarial body before CPU/wall timing.
+  const warmupBody = validTaskBody({
+    problem: `## Session${' '.repeat(16_000)}x\n${'357-'.repeat(4_000)}\n${'`'.repeat(80)}a`,
+    dod: `- [ ] ${'or record '.repeat(1_500)}done.`,
+  });
+  for (let w = 0; w < 2; w += 1) {
+    mod.lintIssue({
       mode: 'create',
       root: REPO_ROOT,
       type: 'Task',
       milestone: 'v0.0',
-      title: 'governance: linear time bound test',
-      body,
+      title: 'governance: linear time warmup',
+      body: warmupBody,
     });
-    const elapsed = performance.now() - start;
-    assert.equal(res.schemaVersion, 1, label);
-    assert.ok(elapsed <= 50, `expected ${label} (${body.length} B) to run in <= 50 ms, took ${elapsed.toFixed(1)} ms`);
+  }
+
+  const measureMedianLint = (body: string): { cpuMs: number; wallMs: number; schemaVersion: number } => {
+    const cpuSamples: number[] = [];
+    const wallSamples: number[] = [];
+    let schemaVersion = 0;
+    for (let sample = 0; sample < 3; sample += 1) {
+      const cpuStart = process.cpuUsage();
+      const wallStart = performance.now();
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: linear time bound test',
+        body,
+      });
+      const wallMs = performance.now() - wallStart;
+      const cpuDelta = process.cpuUsage(cpuStart);
+      schemaVersion = res.schemaVersion;
+      cpuSamples.push((cpuDelta.user + cpuDelta.system) / 1_000);
+      wallSamples.push(wallMs);
+    }
+    cpuSamples.sort((a, b) => a - b);
+    wallSamples.sort((a, b) => a - b);
+    return { cpuMs: cpuSamples[1], wallMs: wallSamples[1], schemaVersion };
+  };
+
+  const adversarialBodies: Array<[string, string, string]> = [
+    [
+      '256 KiB repeated-space Session heading 1',
+      validTaskBody({ problem: `## Session${' '.repeat(65_000)}x` }),
+      validTaskBody({ problem: `## Session${' '.repeat(260_000)}x` }),
+    ],
+    [
+      '256 KiB repeated-space Session heading 2',
+      validTaskBody({ problem: `## Session a${' '.repeat(65_000)}x` }),
+      validTaskBody({ problem: `## Session a${' '.repeat(260_000)}x` }),
+    ],
+    ['256 KiB repeated 357- prefix', validTaskBody({ problem: '357-'.repeat(16_250) }), validTaskBody({ problem: '357-'.repeat(65_000) })],
+    [
+      '256 KiB repeated or record',
+      validTaskBody({ dod: `- [ ] ${'or record '.repeat(6_250)}done.` }),
+      validTaskBody({ dod: `- [ ] ${'or record '.repeat(25_000)}done.` }),
+    ],
+    ['261 KiB descending distinct unmatched backticks 722..24', validTaskBody({ problem: descendingPayload64 }), validTaskBody({ problem: descendingPayload })],
+  ];
+  for (const [label, body64, body256] of adversarialBodies) {
+    const m64 = measureMedianLint(body64);
+    const m256 = measureMedianLint(body256);
+
+    assert.equal(m64.schemaVersion, 1, `${label} (64 KiB) ${hint}`);
+    assert.equal(m256.schemaVersion, 1, `${label} (256 KiB) ${hint}`);
+    assert.ok(
+      m256.cpuMs <= 50,
+      `expected ${label} (${body256.length} B) median CPU time <= 50 ms, took ${m256.cpuMs.toFixed(2)} ms (wall ${m256.wallMs.toFixed(1)} ms) ${hint}`,
+    );
+    const linearCeilingMs = Math.max(m64.cpuMs, 3) * 8;
+    assert.ok(
+      m256.cpuMs <= linearCeilingMs,
+      `expected ${label} 256 KiB median CPU (${m256.cpuMs.toFixed(2)} ms) <= 8x 64 KiB median CPU (${m64.cpuMs.toFixed(2)} ms, ceiling ${linearCeilingMs.toFixed(2)} ms) ${hint}`,
+    );
+    assert.ok(
+      m256.wallMs <= 250,
+      `expected ${label} (${body256.length} B) median wall time <= 250 ms, took ${m256.wallMs.toFixed(1)} ms (cpu ${m256.cpuMs.toFixed(2)} ms) ${hint}`,
+    );
   }
 });
 
@@ -1671,6 +1872,11 @@ test('REQ-ISS-010: closed four-producer automated alert carve-out, singleton Har
 test('REQ-ISS-011 property: generated waivers, bounded file/stdin caps, typed JSON findings schema and sanitized Found/Fix/Retest diagnostics', async (t) => {
   const mod = await loadIssueLint();
 
+  const DEFAULT_SEED = 0x425011;
+  assertPropSeedContract(DEFAULT_SEED);
+  const seed = resolvePropSeed(DEFAULT_SEED);
+  const hint = seedHint(seed);
+
   // Property check over generated waivers across waivable vs non-waivable rules and valid vs invalid reasons.
   const waivable = ['ISS-DUE-001', 'ISS-ANTI-004'] as const;
   const nonWaivable = ['ISS-P11-001', 'ISS-ANTI-001', 'ISS-DEP-001', 'ISS-SEC-001', 'ISS-UNKNOWN-999'] as const;
@@ -1691,7 +1897,7 @@ test('REQ-ISS-011 property: generated waivers, bounded file/stdin caps, typed JS
         title: 'governance: valid waiver trial',
         body,
       });
-      assert.equal(res.status, 'pass', `expected waiver for ${rule} (${reason}) to pass: ${JSON.stringify(res.findings)}`);
+      assert.equal(res.status, 'pass', `expected waiver for ${rule} (${reason}) to pass: ${JSON.stringify(res.findings)} ${hint}`);
     }
     for (const reason of badReasons) {
       const res = mod.lintIssue({
@@ -1702,7 +1908,7 @@ test('REQ-ISS-011 property: generated waivers, bounded file/stdin caps, typed JS
         title: 'governance: bad waiver reason trial',
         body: `${validTaskBody()}<!-- issue-lint-allow: ${rule} reason="${reason}" -->\n`,
       });
-      assert.equal(hasRule(res, 'ISS-WAV-001', 'error'), true, `expected ISS-WAV-001 for ${rule} reason=${JSON.stringify(reason)}`);
+      assert.equal(hasRule(res, 'ISS-WAV-001', 'error'), true, `expected ISS-WAV-001 for ${rule} reason=${JSON.stringify(reason)} ${hint}`);
     }
   }
 
@@ -1715,7 +1921,124 @@ test('REQ-ISS-011 property: generated waivers, bounded file/stdin caps, typed JS
       title: 'governance: non waivable rule rejection',
       body: `${validTaskBody()}<!-- issue-lint-allow: ${rule} reason="Valid length reason text" -->\n`,
     });
-    assert.equal(hasRule(res, 'ISS-WAV-001', 'error'), true, `expected ISS-WAV-001 rejecting ${rule}`);
+    assert.equal(hasRule(res, 'ISS-WAV-001', 'error'), true, `expected ISS-WAV-001 rejecting ${rule} ${hint}`);
+  }
+
+  // Seeded waiver property sweep (>= 120 generated waiver lines across valid, short/placeholder, unknown/unwaivable, malformed syntax, inline-code, and fenced classes).
+  const nextRand = createPrng(seed);
+  const pick = <T>(arr: readonly T[]): T => arr[Math.floor(nextRand() * arr.length)]!;
+  const randAlpha = (len: number): string => {
+    const chars = 'abcdefghjkmnpqrstuvwxyz';
+    let out = '';
+    for (let k = 0; k < len; k += 1) out += chars[Math.floor(nextRand() * chars.length)]!;
+    return out;
+  };
+
+  for (let trial = 0; trial < 120; trial += 1) {
+    const category = trial % 6;
+    const rule = pick(waivable);
+    const day = String(10 + (trial % 18)).padStart(2, '0');
+
+    if (category === 0) {
+      const reason = `Accepted D65ce-055 gate reason ${randAlpha(6)}-${trial}`;
+      const problem = rule === 'ISS-DUE-001' ? `Approved gate.\n\nDue date: 2027-04-${day}` : 'Audit RFC-0035 directly under tracking.';
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded valid waiver',
+        body: `${validTaskBody({ problem })}<!-- issue-lint-allow: ${rule} reason="${reason}" -->\n`,
+      });
+      assert.equal(res.status, 'pass', `trial=${trial} valid waiver (${rule}) must pass: ${JSON.stringify(res.findings)} ${hint}`);
+      assert.equal(hasRule(res, 'ISS-WAV-001', 'error'), false, `trial=${trial} ${hint}`);
+      continue;
+    }
+
+    if (category === 1) {
+      const badReason = nextRand() < 0.5 ? pick(badReasons) : randAlpha(1 + Math.floor(nextRand() * 4));
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded short or placeholder waiver',
+        body: `${validTaskBody()}<!-- issue-lint-allow: ${rule} reason="${badReason}" -->\n`,
+      });
+      assert.equal(res.status, 'fail', `trial=${trial} bad reason ${JSON.stringify(badReason)} must fail ${hint}`);
+      assert.equal(hasRule(res, 'ISS-WAV-001', 'error'), true, `trial=${trial} expected ISS-WAV-001 for ${JSON.stringify(badReason)} ${hint}`);
+      continue;
+    }
+
+    if (category === 2) {
+      const rejectedRule = nextRand() < 0.6 ? pick(nonWaivable) : `ISS-CUSTOM-${100 + trial}`;
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded unwaivable or unknown rule',
+        body: `${validTaskBody()}<!-- issue-lint-allow: ${rejectedRule} reason="Long enough reason ${trial}" -->\n`,
+      });
+      assert.equal(res.status, 'fail', `trial=${trial} rule ${rejectedRule} must fail ${hint}`);
+      assert.equal(hasRule(res, 'ISS-WAV-001', 'error'), true, `trial=${trial} expected ISS-WAV-001 for ${rejectedRule} ${hint}`);
+      continue;
+    }
+
+    if (category === 3) {
+      const malformedDirective = pick([
+        `<!-- issue-lint-allow: ${rule} -->`,
+        '<!-- issue-lint-allow: -->',
+        `<!-- issue-lint-allow: ${rule} reason=unquoted_${trial} -->`,
+        `<!-- issue-lint-allow: ${rule} reason="unclosed comment ${trial}"`,
+      ]);
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded malformed waiver syntax',
+        body: `${validTaskBody()}${malformedDirective}\n`,
+      });
+      assert.equal(res.status, 'fail', `trial=${trial} malformed directive must fail: ${malformedDirective} ${hint}`);
+      assert.equal(
+        hasRule(res, 'ISS-WAV-001', 'error') || hasRule(res, 'ISS-SYN-001', 'error'),
+        true,
+        `trial=${trial} expected ISS-WAV-001 or ISS-SYN-001 for ${malformedDirective}: ${JSON.stringify(res.findings)} ${hint}`,
+      );
+      continue;
+    }
+
+    if (category === 4) {
+      // Inline-code-wrapped waiver must stay inert and never waive a real violation.
+      const res = mod.lintIssue({
+        mode: 'create',
+        root: REPO_ROOT,
+        type: 'Task',
+        milestone: 'v0.0',
+        title: 'governance: seeded code-wrapped waiver inert',
+        body: validTaskBody({
+          problem: `Example \`<!-- issue-lint-allow: ISS-DUE-001 reason="Inert waiver ${trial}" -->\` text.\n\nDue date: 2027-05-${day}`,
+        }),
+      });
+      assert.equal(res.status, 'fail', `trial=${trial} code-wrapped waiver must not waive Due date ${hint}`);
+      assert.equal(hasRule(res, 'ISS-DUE-001', 'error'), true, `trial=${trial} expected ISS-DUE-001 ${hint}`);
+      assert.equal(hasRule(res, 'ISS-WAV-001', 'error'), false, `trial=${trial} code-wrapped waiver must not trigger ISS-WAV-001 ${hint}`);
+      continue;
+    }
+
+    // Category 5: fenced example waiver inside clean body stays inert and passes cleanly.
+    const res = mod.lintIssue({
+      mode: 'create',
+      root: REPO_ROOT,
+      type: 'Task',
+      milestone: 'v0.0',
+      title: 'governance: seeded fenced waiver example',
+      body: validTaskBody({
+        problem: `Example syntax:\n\n\`\`\`markdown\n<!-- issue-lint-allow: ISS-P11-001 reason="x" -->\n\`\`\``,
+      }),
+    });
+    assert.equal(res.status, 'pass', `trial=${trial} fenced waiver example must stay inert: ${JSON.stringify(res.findings)} ${hint}`);
   }
 
   // Bounded file/stdin readers: cap + 1, symlink, Windows reserved device, invalid UTF-8 exit 2.
@@ -1802,7 +2125,7 @@ test('REQ-ISS-011 property: generated waivers, bounded file/stdin caps, typed JS
 test('REQ-ISS-011 environment: real Node CLI execution of check:issue and audit:issues, package.json scripts, REF-0041-05 cutover pin 442, exit codes 0/1/2/3 and ci:issue-lint parity', async (t) => {
   const mod = await loadIssueLint();
 
-  // Verify package.json wiring and REF-0041-05 issueSchemaCutover pin 442.
+  // Verify package.json wiring and REF-0041-05 issueSchemaCutover pin 450.
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
   assert.equal(pkg.scripts?.['check:issue'], 'node tools/repo-check/src/issue-lint.ts');
   assert.equal(pkg.scripts?.['audit:issues'], 'node tools/repo-check/src/audit-issues.ts');
@@ -2198,4 +2521,202 @@ test('REQ-ISS-007: loadRfcStatusMap emits sanitized REQ-HRN-071 stderrNotices on
     missingRes.stderrNotices.some((n) => /rfcs\/README\.md|rfc-index\.json/i.test(n) && /repo-check maintainer/i.test(n) && /npm run check:issue/.test(n)),
     `expected REQ-HRN-071 stderrNotice when both RFC indexes are missing; got ${JSON.stringify(missingRes.stderrNotices)}`,
   );
+});
+
+test('REQ-ISS-011: loadIssueGovernanceSchemas and CLI fail closed on malformed .github/settings.json label entries', async (t) => {
+  const mod = await loadIssueLint();
+
+  const tmp = makeTempDir(t, 'viewsesh-iss-011-settings-');
+  const okBodyFile = path.join(tmp, 'ok.md');
+  fs.writeFileSync(okBodyFile, validTaskBody(), 'utf8');
+
+  const makeSettingsRoot = (labels: unknown[]): string => {
+    const dir = makeTempDir(t, 'viewsesh-settings-root-');
+    fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'rfcs'), { recursive: true });
+    fs.mkdirSync(path.join(dir, '.github'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'rfcs'), { recursive: true });
+    fs.copyFileSync(path.join(REPO_ROOT, ...REF_REL.split('/')), path.join(dir, ...REF_REL.split('/')));
+    fs.copyFileSync(path.join(REPO_ROOT, 'rfcs', 'README.md'), path.join(dir, 'rfcs', 'README.md'));
+    fs.writeFileSync(path.join(dir, '.github', 'settings.json'), JSON.stringify({ labels }), 'utf8');
+    return dir;
+  };
+
+  // Malformed .github/settings.json label entries MUST fail closed (throw + CLI exit 3).
+  const malformedSettingsCases: Array<[string, unknown[]]> = [
+    ['null label entry', [{ name: 'rfc' }, null]],
+    ['bare string label entry', [{ name: 'rfc' }, 'structural']],
+    ['empty name string', [{ name: 'rfc' }, { name: '' }]],
+    ['object missing name field', [{ name: 'rfc' }, { description: 'missing name' }]],
+  ];
+  for (const [label, labelsArr] of malformedSettingsCases) {
+    const badRoot = makeSettingsRoot(labelsArr);
+    assert.throws(() => mod.loadIssueGovernanceSchemas(badRoot), /settings\.json|label/i, `loadIssueGovernanceSchemas must fail closed on ${label}`);
+    assert.throws(
+      () =>
+        mod.lintIssue({
+          mode: 'create',
+          root: badRoot,
+          type: 'Task',
+          milestone: 'v0.0',
+          title: 'governance: malformed settings label test',
+          body: validTaskBody(),
+        }),
+      /settings\.json|label/i,
+      `lintIssue must fail closed on ${label}`,
+    );
+    const io = captureIo();
+    const code = await mod.runCli(
+      ['--mode', 'create', '--body-file', okBodyFile, '--type', 'Task', '--milestone', 'v0.0', '--title', 'governance: bad settings cli', '--root', badRoot],
+      { io: io.io },
+    );
+    assert.equal(code, 3, `CLI must exit 3 on ${label}; stderr=${io.err()}`);
+    assert.match(io.err(), /repo-check maintainer/i, `CLI exit 3 must name owner for ${label}`);
+    assert.match(io.err(), /settings\.json|label/i, `CLI exit 3 must reference settings.json or label for ${label}`);
+    assert.match(io.err(), /npm run check/, `CLI exit 3 must include retest for ${label}`);
+  }
+
+  // Paired positive control: valid .github/settings.json passes cleanly.
+  const goodSettingsRoot = makeSettingsRoot([{ name: 'rfc' }, { name: 'structural' }]);
+  const goodSchemas = mod.loadIssueGovernanceSchemas(goodSettingsRoot);
+  assert.deepEqual(goodSchemas.managedLabels, ['rfc', 'structural']);
+  const goodSettingsIo = captureIo();
+  const goodSettingsCode = await mod.runCli(
+    [
+      '--mode',
+      'create',
+      '--body-file',
+      okBodyFile,
+      '--type',
+      'Task',
+      '--milestone',
+      'v0.0',
+      '--title',
+      'governance: clean settings cli',
+      '--root',
+      goodSettingsRoot,
+    ],
+    { io: goodSettingsIo.io },
+  );
+  assert.equal(goodSettingsCode, 0, goodSettingsIo.err());
+  assert.equal(goodSettingsIo.err(), '');
+});
+
+test('REQ-ISS-011: actions webhook mode reports malformed issue.labels entries via sanitized REQ-HRN-071 stderrNotices while retaining valid labels', async (t) => {
+  const mod = await loadIssueLint();
+  const tmp = makeTempDir(t, 'viewsesh-iss-011-actions-');
+
+  // Actions webhook payload with malformed issue.labels emits sanitized REQ-HRN-071 stderrNotices while preserving valid labels.
+  const plantedSecret = ['gh' + 'p_', '9876543210fedcba9876543210'].join('');
+  const malformedEventPath = path.join(tmp, 'malformed-labels-event.json');
+  fs.writeFileSync(
+    malformedEventPath,
+    JSON.stringify({
+      action: 'opened',
+      sender: { login: 'nobul-jose' },
+      issue: {
+        number: 620,
+        title: 'governance: webhook malformed labels test',
+        body: validTaskBody(),
+        author_association: 'OWNER',
+        user: { login: 'nobul-jose' },
+        type: { name: 'Task' },
+        milestone: { title: 'v0.0', due_on: null },
+        labels: [{ name: 'structural' }, null, 123, {}, { name: '' }, '', { name: '', rawSecret: plantedSecret }],
+      },
+    }),
+    'utf8',
+  );
+
+  const parsedBad = mod.parseActionsEventFile(malformedEventPath, REPO_ROOT);
+  assert.equal(parsedBad.ok, true, 'event file with malformed label entries must still parse');
+  if (parsedBad.ok) {
+    const lintRes = mod.lintIssue(parsedBad.event.input);
+    assert.equal(lintRes.status, 'pass', `valid body + valid structural label must still pass: ${JSON.stringify(lintRes.findings)}`);
+    assert.ok(
+      lintRes.stderrNotices.some(
+        (n) =>
+          /REQ-HRN-071/.test(n) &&
+          /\b6\b/.test(n) &&
+          /malformed|skipped/i.test(n) &&
+          /label/i.test(n) &&
+          /repo-check maintainer/i.test(n) &&
+          /npm run check:issue/.test(n),
+      ),
+      `expected REQ-HRN-071 stderrNotice naming 6 skipped malformed labels; got ${JSON.stringify(lintRes.stderrNotices)}`,
+    );
+    assert.equal(lintRes.stderrNotices.join('\n').includes(plantedSecret), false, 'zero-echo: stderrNotices must never leak planted secret');
+  }
+
+  const cliBadIo = captureIo();
+  const cliBadCode = await mod.runCli(['--mode', 'actions', '--event-file', malformedEventPath, '--root', REPO_ROOT, '--json'], { io: cliBadIo.io });
+  assert.equal(cliBadCode, 0, `actions CLI must still pass valid Task body: ${cliBadIo.out()}\n${cliBadIo.err()}`);
+  assert.match(cliBadIo.err(), /REQ-HRN-071/);
+  assert.match(cliBadIo.err(), /\b6\b/);
+  assert.match(cliBadIo.err(), /label/i);
+  assert.match(cliBadIo.err(), /repo-check maintainer/i);
+  assert.equal(cliBadIo.err().includes(plantedSecret), false, 'CLI stderr must never echo planted secret');
+
+  // Valid label ('rfc') alongside malformed entries is still retained and enforces ## Scope (ISS-SEC-002) while reporting 2 skipped labels.
+  const rfcMixedEventPath = path.join(tmp, 'rfc-mixed-labels-event.json');
+  fs.writeFileSync(
+    rfcMixedEventPath,
+    JSON.stringify({
+      action: 'opened',
+      sender: { login: 'nobul-jose' },
+      issue: {
+        number: 621,
+        title: 'governance: webhook rfc mixed labels test',
+        body: validTaskBody(),
+        author_association: 'OWNER',
+        user: { login: 'nobul-jose' },
+        type: { name: 'Task' },
+        milestone: { title: 'v0.0', due_on: null },
+        labels: [{ name: 'rfc' }, null, 42],
+      },
+    }),
+    'utf8',
+  );
+  const cliMixedIo = captureIo();
+  const cliMixedCode = await mod.runCli(['--mode', 'actions', '--event-file', rfcMixedEventPath, '--root', REPO_ROOT, '--json'], { io: cliMixedIo.io });
+  assert.equal(cliMixedCode, 1, 'retained rfc label without ## Scope must fail ISS-SEC-002');
+  const mixedJson = JSON.parse(cliMixedIo.out()) as { findings: IssueLintFinding[] };
+  assert.equal(
+    mixedJson.findings.some((f) => f.ruleId === 'ISS-SEC-002' && f.severity === 'error'),
+    true,
+    `expected ISS-SEC-002 from retained rfc label: ${JSON.stringify(mixedJson.findings)}`,
+  );
+  assert.match(cliMixedIo.err(), /REQ-HRN-071/);
+  assert.match(cliMixedIo.err(), /\b2\b/);
+
+  // Paired positive control for Part B: clean webhook labels emit zero stderrNotices and empty stderr.
+  const cleanEventPath = path.join(tmp, 'clean-labels-event.json');
+  fs.writeFileSync(
+    cleanEventPath,
+    JSON.stringify({
+      action: 'opened',
+      sender: { login: 'nobul-jose' },
+      issue: {
+        number: 622,
+        title: 'governance: webhook clean labels test',
+        body: validTaskBody(),
+        author_association: 'OWNER',
+        user: { login: 'nobul-jose' },
+        type: { name: 'Task' },
+        milestone: { title: 'v0.0', due_on: null },
+        labels: [{ name: 'structural' }],
+      },
+    }),
+    'utf8',
+  );
+  const cleanParsed = mod.parseActionsEventFile(cleanEventPath, REPO_ROOT);
+  assert.equal(cleanParsed.ok, true);
+  if (cleanParsed.ok) {
+    const cleanLint = mod.lintIssue(cleanParsed.event.input);
+    assert.equal(cleanLint.status, 'pass');
+    assert.deepEqual(cleanLint.stderrNotices, []);
+  }
+  const cliCleanIo = captureIo();
+  const cliCleanCode = await mod.runCli(['--mode', 'actions', '--event-file', cleanEventPath, '--root', REPO_ROOT, '--json'], { io: cliCleanIo.io });
+  assert.equal(cliCleanCode, 0);
+  assert.equal(cliCleanIo.err(), '', 'clean webhook labels must emit zero stderr notices');
 });
