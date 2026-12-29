@@ -2408,3 +2408,122 @@ test('REQ-GOV-093 environment: real repository five-harness canonical and synced
     `code-agent rfcs counted files must not include full docs/decisions.md; got: ${rfcsArea.files}`,
   );
 });
+
+test('REQ-GOV-070 reports sanitized actionable errors for missing, corrupt, invalid-schema, and malformed docs/engineering/rfc-index.json entries and ranges', (t) => {
+  // Positive control: valid compiled rfc-index.json passes sync cleanly.
+  const okDir = createFixtureRepo(t, fullModeTree());
+  const okRes = runSync(okDir, { check: false });
+  assert.equal(okRes.ok, true, `valid rfc-index.json must pass sync; errors:\n${okRes.errors.join('\n')}`);
+  assert.deepEqual(okRes.errors, []);
+
+  const hasControlOrBidi = (text: string): boolean => {
+    for (let i = 0; i < text.length; i += 1) {
+      const c = text.charCodeAt(i);
+      if (
+        (c >= 0x00 && c <= 0x08) ||
+        c === 0x0b ||
+        c === 0x0c ||
+        (c >= 0x0e && c <= 0x1f) ||
+        c === 0x7f ||
+        (c >= 0x200b && c <= 0x200f) ||
+        (c >= 0x202a && c <= 0x202e) ||
+        (c >= 0x2066 && c <= 0x2069) ||
+        c === 0xfeff
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const baseIndex = () => JSON.parse(makeFixtureRfcIndex(false)) as { schemaVersion: number; rfcs: unknown[] };
+  const expectIndexRejected = (label: string, tree: Tree, expectedPattern?: RegExp): void => {
+    const dir = createFixtureRepo(t, tree);
+    const res = runSync(dir, { check: false });
+    assert.equal(res.ok, false, `${label}: expected runSync to fail, got ok=true`);
+    const combined = res.errors.join('\n');
+    const matching = res.errors.filter((e) => e.includes('REQ-GOV-070') && e.includes('docs/engineering/rfc-index.json') && /governance:sync/.test(e));
+    assert.ok(
+      matching.length > 0,
+      `${label}: expected actionable REQ-GOV-070 diagnostic naming docs/engineering/rfc-index.json and npm run governance:sync; got:\n${combined}`,
+    );
+    if (expectedPattern !== undefined) {
+      assert.match(matching.join('\n'), expectedPattern, `${label}: expected ${expectedPattern} in:\n${matching.join('\n')}`);
+    }
+    assert.equal(combined.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp directory`);
+    assert.equal(hasControlOrBidi(combined), false, `${label}: REQ-HRN-108 diagnostic must strip disallowed code points`);
+  };
+
+  // 1. Missing docs/engineering/rfc-index.json when numbered rfcs/ exist in full mode.
+  const missingTree = fullModeTree();
+  delete missingTree['docs/engineering/rfc-index.json'];
+  expectIndexRejected('missing rfc-index.json', missingTree, /missing/i);
+
+  // 2. Invalid JSON in docs/engineering/rfc-index.json.
+  expectIndexRejected('invalid JSON', fullModeTree({ 'docs/engineering/rfc-index.json': '{not-valid-json' }), /invalid JSON/i);
+
+  // 3. Non-object top-level JSON, wrong schemaVersion, or non-array rfcs.
+  expectIndexRejected('top-level array', fullModeTree({ 'docs/engineering/rfc-index.json': '[]\n' }), /schemaVersion/i);
+  expectIndexRejected(
+    'wrong schemaVersion',
+    fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify({ schemaVersion: 2, rfcs: [] })}\n` }),
+    /schemaVersion/i,
+  );
+  expectIndexRejected(
+    'non-array rfcs',
+    fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify({ schemaVersion: 1, rfcs: 'not-an-array' })}\n` }),
+    /rfcs/i,
+  );
+
+  // 4. Malformed entries in rfcs (non-object entry, empty rfc/file, non-object requirements_by_domain, non-object domain stats).
+  const malformedEntryCases: readonly [string, unknown][] = [
+    ['string entry in rfcs', 'not-an-object'],
+    ['null entry in rfcs', null],
+    ['array entry in rfcs', []],
+    ['empty rfc field', { rfc: '', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: {} }],
+    ['whitespace file field', { rfc: '0002', file: '   ', status: 'Proposed', requirements_by_domain: {} }],
+    ['array requirements_by_domain', { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: ['invalid'] }],
+    ['primitive requirements_by_domain', { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: 'invalid' }],
+    ['null domain stats', { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { TST: null } }],
+    ['array domain stats', { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { TST: [] } }],
+  ];
+  for (const [label, badEntry] of malformedEntryCases) {
+    const idx = baseIndex();
+    idx.rfcs.push(badEntry);
+    expectIndexRejected(label, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }));
+  }
+
+  // 5. Malformed or reversed active_ranges tokens and non-string/empty superseded_ids entries.
+  const malformedRangeCases: readonly [string, Record<string, unknown>][] = [
+    ['malformed active_ranges token', { active: 1, active_ranges: ['bad-token'], superseded: 0, superseded_ids: [] }],
+    ['disallowed code points in malformed active_ranges token', { active: 1, active_ranges: ['bad\u200B\u202E-token'], superseded: 0, superseded_ids: [] }],
+    ['reversed active_ranges token', { active: 1, active_ranges: ['010..005'], superseded: 0, superseded_ids: [] }],
+    ['non-string active_ranges entry', { active: 1, active_ranges: [42], superseded: 0, superseded_ids: [] }],
+    ['empty string superseded_ids entry', { active: 0, active_ranges: [], superseded: 1, superseded_ids: [''] }],
+    ['whitespace superseded_ids entry', { active: 0, active_ranges: [], superseded: 1, superseded_ids: ['   '] }],
+    ['non-string superseded_ids entry', { active: 0, active_ranges: [], superseded: 1, superseded_ids: [123] }],
+  ];
+  for (const [label, badStats] of malformedRangeCases) {
+    const idx = baseIndex();
+    idx.rfcs.push({
+      rfc: '0002',
+      file: 'rfcs/0002-extra.md',
+      status: 'Proposed',
+      requirements_by_domain: { TST: badStats },
+    });
+    expectIndexRejected(label, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }));
+  }
+
+  // 6. Real CLI wiring (--check) exits non-zero and prints REQ-GOV-070 diagnostic on malformed active_ranges.
+  const cliIdx = baseIndex();
+  cliIdx.rfcs.push({
+    rfc: '0002',
+    file: 'rfcs/0002-extra.md',
+    status: 'Proposed',
+    requirements_by_domain: { TST: { active: 1, active_ranges: ['010..005'], superseded: 0, superseded_ids: [] } },
+  });
+  const cliDir = createFixtureRepo(t, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(cliIdx, null, 2)}\n` }));
+  const cliRes = runCli(['--check', '--root', cliDir]);
+  assert.notEqual(cliRes.status, 0, 'CLI --check must exit non-zero on malformed active_ranges token');
+  assert.match(`${cliRes.stdout}${cliRes.stderr}`, /REQ-GOV-070/);
+});

@@ -720,3 +720,253 @@ test('REQ-RDR-004 environment: --header rejects a file whose only Summary is in 
     legacyExpectFailure(cwd, ['42', '--header'], /0042/, /summary|boundary/i);
   }
 });
+
+test('REQ-GOV-064 environment: stderr emits zero raw untrusted CLI echo for invalid --req and missing or ambiguous --section queries', (t) => {
+  const repo = tempDir(t, 'viewsesh-rfc-reader-noecho-');
+  const rfcWithReqsAndNotes = [
+    VALID_YAML_RFC_40.trimEnd(),
+    '',
+    '## Section One',
+    '',
+    '### Release Notes',
+    '',
+    'First release notes body.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    '| REQ-ALP-001 | The reader shall emit verbatim requirement rows. [example] | v0.0 |',
+    '',
+    '### Release Notes',
+    '',
+    'Second release notes body.',
+    '',
+  ].join('\n');
+  writeRel(repo, 'rfcs/0040-governance-lifecycle.md', rfcWithReqsAndNotes);
+
+  // Positive controls: valid --req and unambiguous --section succeed with empty stderr
+  const reqOk = runReader(repo, ['--root', repo, '40', '--req', 'REQ-ALP-001']);
+  assert.equal(reqOk.status, 0, reqOk.stderr);
+  assert.equal(reqOk.stderr, '');
+  assert.ok(reqOk.stdout.toString('utf8').includes('REQ-ALP-001'));
+
+  const secOk = runReader(repo, ['--root', repo, '40', '--section', 'Summary']);
+  assert.equal(secOk.status, 0, secOk.stderr);
+  assert.equal(secOk.stderr, '');
+  assert.ok(secOk.stdout.toString('utf8').includes('Summary body with UTF-8 Café.'));
+
+  // 1. Invalid --req syntax carrying path, email, or arbitrary canary exits 2 with static REQ- format guidance and zero raw echo
+  const badReqs = [
+    { token: '/Users/fixture-user/secret.md', leaks: ['fixture-user', 'secret'] },
+    { token: 'fixture-user@firm.example', leaks: ['fixture-user', 'firm'] },
+    { token: 'BAD_CANARY_TOKEN', leaks: ['BAD_CANARY_TOKEN'] },
+    { token: 'REQ-ALP-001,BAD_CANARY_TOKEN', leaks: ['BAD_CANARY_TOKEN'] },
+  ];
+  for (const tc of badReqs) {
+    const res = runReader(repo, ['--root', repo, '40', '--req', tc.token]);
+    assert.equal(res.status, 2, `invalid --req "${tc.token}" must exit 2, got ${res.status} stderr=${res.stderr}`);
+    assert.equal(res.stdout.length, 0, `invalid --req "${tc.token}" must emit empty stdout`);
+    assert.match(res.stderr, /REQ-/, `invalid --req "${tc.token}" stderr must guide REQ- format: ${res.stderr}`);
+    assert.equal(res.stderr.includes(repo), false, `stderr must not leak absolute root path: ${res.stderr}`);
+    for (const leak of tc.leaks) {
+      assert.equal(res.stderr.toLowerCase().includes(leak.toLowerCase()), false, `stderr must not echo untrusted --req token (${leak}): ${res.stderr}`);
+    }
+  }
+
+  // 2. Valid requirement ID syntax on miss exits 3, empty stdout, naming the canonical missing ID
+  const reqMiss = runReader(repo, ['--root', repo, '40', '--req', 'REQ-ZZZ-404']);
+  assert.equal(reqMiss.status, 3, `valid missing --req must exit 3, got ${reqMiss.status} stderr=${reqMiss.stderr}`);
+  assert.equal(reqMiss.stdout.length, 0);
+  assert.match(reqMiss.stderr, /REQ-ZZZ-404/, `valid missing --req stderr must name canonical REQ-ZZZ-404: ${reqMiss.stderr}`);
+  assert.equal(reqMiss.stderr.includes(repo), false);
+
+  // 3. Unmatched --section with private path exits 3, empty stdout, lists repo candidate headings and emits zero raw echo
+  const secMiss = runReader(repo, ['--root', repo, '40', '--section', '/Users/fixture-user/private-section']);
+  assert.equal(secMiss.status, 3, `unmatched --section must exit 3, got ${secMiss.status} stderr=${secMiss.stderr}`);
+  assert.equal(secMiss.stdout.length, 0);
+  assert.match(secMiss.stderr, /Summary/, `unmatched --section stderr must list candidate headings: ${secMiss.stderr}`);
+  assert.match(secMiss.stderr, /Section One/, `unmatched --section stderr must list candidate headings: ${secMiss.stderr}`);
+  assert.equal(secMiss.stderr.toLowerCase().includes('fixture-user'), false, `stderr must not echo untrusted --section path: ${secMiss.stderr}`);
+  assert.equal(secMiss.stderr.toLowerCase().includes('private-section'), false, `stderr must not echo untrusted --section token: ${secMiss.stderr}`);
+  assert.equal(secMiss.stderr.includes(repo), false);
+
+  // 4. Ambiguous --section matching repeated headings exits 3, lists repo candidate headings and emits zero raw CLI query echo
+  for (const rawQuery of ['  rElEaSe-NoTeS  ', 'rElEaSe nOtEs']) {
+    const secAmb = runReader(repo, ['--root', repo, '40', '--section', rawQuery]);
+    assert.equal(secAmb.status, 3, `ambiguous --section "${rawQuery}" must exit 3, got ${secAmb.status} stderr=${secAmb.stderr}`);
+    assert.equal(secAmb.stdout.length, 0);
+    assert.match(secAmb.stderr, /ambiguous/i);
+    assert.match(secAmb.stderr, /Release Notes/, `ambiguous --section stderr must list candidate headings: ${secAmb.stderr}`);
+    assert.equal(secAmb.stderr.includes(rawQuery.trim()), false, `stderr must not echo raw CLI query "${rawQuery.trim()}": ${secAmb.stderr}`);
+    assert.equal(secAmb.stderr.includes(repo), false);
+  }
+});
+
+test('REQ-RDR-001 REQ-RDR-003 environment: compactYamlHeader falls back to full file when frontmatter version diverges from leading Versions bullet', (t) => {
+  const repo = tempDir(t, 'viewsesh-rfc-reader-ver-diverge-');
+  const buildVersionDoc = (rfcNum: string, fmVersion: string, leadingBulletVersion: string): string =>
+    [
+      '---',
+      `rfc: "${rfcNum}"`,
+      'status: Accepted',
+      'accepted_date: "2026-12-28"',
+      'accepted_by: D1062-002',
+      'created: "2026-12-27"',
+      `version: "${fmVersion}"`,
+      'target:',
+      '  - v0.0',
+      'description: "Synthetic YAML RFC testing header compaction version consistency."',
+      'authors:',
+      '  - "mission test"',
+      'requires: []',
+      'supersedes: []',
+      'superseded_by: []',
+      '---',
+      '',
+      `# RFC-${rfcNum}: Version alignment test`,
+      '',
+      'Versions:',
+      '',
+      `- v${leadingBulletVersion} (2026-12-28, mission test) leading versions entry.`,
+      '- v1.3 (2026-12-27, mission test) initial revision.',
+      '',
+      '## Summary',
+      '',
+      'Summary body text.',
+      '',
+    ].join('\n');
+
+  const matchingRfc = buildVersionDoc('0040', '1.5', '1.5');
+  const divergedRfc = buildVersionDoc('0041', '1.5', '1.4');
+  writeRel(repo, 'rfcs/0040-matching.md', matchingRfc);
+  writeRel(repo, 'rfcs/0041-diverged.md', divergedRfc);
+
+  // Positive control: matching v1.5 compacts cleanly with empty stderr
+  const matchRes = runReader(repo, ['--root', repo, '40']);
+  assert.equal(matchRes.status, 0, matchRes.stderr);
+  assert.equal(matchRes.stderr, '');
+  const matchOut = matchRes.stdout.toString('utf8');
+  assert.ok(matchOut.length < matchingRfc.length, 'matching version header must compact cleanly');
+  assert.match(matchOut, /- Version: v1\.5/);
+  assert.equal(matchOut.slice(matchOut.indexOf('## Summary')), matchingRfc.slice(matchingRfc.indexOf('## Summary')));
+
+  // Negative control: frontmatter version 1.5 vs leading Versions bullet v1.4 falls back to exact full file + stderr notice
+  const divRes = runReader(repo, ['--root', repo, '41']);
+  assert.equal(divRes.status, 0, `diverged version fallback must exit 0, stderr=${divRes.stderr}`);
+  assert.ok(divRes.stdout.equals(Buffer.from(divergedRfc, 'utf8')), 'diverged version must emit full unmodified file bytes on stdout');
+  assert.match(divRes.stderr, /0041/, `fallback stderr must name RFC-0041: ${divRes.stderr}`);
+  assert.match(divRes.stderr, /unfamiliar|fallback|full/i, `fallback stderr must report full-file fallback: ${divRes.stderr}`);
+  assert.equal(divRes.stderr.includes(repo), false);
+
+  // Negative control in --json mode also falls back to kind: 'full'
+  const divJsonRes = runReader(repo, ['--root', repo, '41', '--json']);
+  assert.equal(divJsonRes.status, 0, divJsonRes.stderr);
+  assert.match(divJsonRes.stderr, /0041/);
+  const divPayload = JSON.parse(divJsonRes.stdout.toString('utf8')) as { slices: Array<{ kind: string; text: string }> };
+  assert.equal(divPayload.slices.length, 1);
+  assert.equal(divPayload.slices[0]?.kind, 'full');
+  assert.equal(divPayload.slices[0]?.text, divergedRfc);
+});
+
+test('REQ-GOV-064 environment: non-supplement modes skip discoverSupplements and RFC or supplement reads enforce a 4 MiB byte cap', (t) => {
+  const FOUR_MIB = 4 * 1024 * 1024;
+  const rfcWithReq = [
+    VALID_YAML_RFC_40.trimEnd(),
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    '| REQ-ALP-001 | The reader shall skip supplement loading in non-supplement modes. [example] | v0.0 |',
+    '',
+  ].join('\n');
+
+  // 1. Symlinked companion supplement alongside a valid RFC: --toc and --section exit 3, while non-supplement modes skip discoverSupplements and exit 0
+  const outside = tempDir(t, 'viewsesh-rfc-reader-skip-outside-');
+  const outsideSup = writeRel(outside, 'outside-diagrams.md', '# Outside\n\n## FIG-0040-01 Outside\n\nBody.\n');
+  const outsideDir = path.join(outside, 'outside-dir');
+  fs.mkdirSync(outsideDir, { recursive: true });
+
+  const symSupRepo = tempDir(t, 'viewsesh-rfc-reader-skipsup-');
+  writeRel(symSupRepo, 'rfcs/0040-governance-lifecycle.md', rfcWithReq);
+  createCrossOsLink(outsideSup, outsideDir, path.join(symSupRepo, 'docs', 'engineering', 'rfcs', '0040-governance-lifecycle-diagrams.md'));
+
+  for (const supArgs of [
+    ['--root', symSupRepo, '40', '--toc'],
+    ['--root', symSupRepo, '40', '--section', 'Summary'],
+  ]) {
+    const res = runReader(symSupRepo, supArgs);
+    assert.equal(
+      res.status,
+      3,
+      `supplement mode ${supArgs.slice(2).join(' ')} must reject symlinked supplement with exit 3, got ${res.status} stderr=${res.stderr}`,
+    );
+    assert.equal(res.stdout.length, 0);
+    assert.equal(res.stderr.includes(symSupRepo), false);
+    assert.equal(res.stderr.includes(outside), false);
+  }
+
+  for (const nonSupArgs of [
+    ['--root', symSupRepo, '--req', 'REQ-ALP-001'],
+    ['--root', symSupRepo, '40', '--req', 'REQ-ALP-001'],
+    ['--root', symSupRepo, '40', '--reqs'],
+    ['--root', symSupRepo, '40', '--header'],
+    ['--root', symSupRepo, '40', '--full'],
+    ['--root', symSupRepo, '40', '--range', '1:3'],
+    ['--root', symSupRepo, '40'],
+  ]) {
+    const res = runReader(symSupRepo, nonSupArgs);
+    assert.equal(
+      res.status,
+      0,
+      `non-supplement mode ${nonSupArgs.slice(2).join(' ')} must skip discoverSupplements and exit 0, got ${res.status} stderr=${res.stderr}`,
+    );
+    assert.equal(res.stderr, '', `non-supplement mode ${nonSupArgs.slice(2).join(' ')} must have empty stderr`);
+    assert.ok(res.stdout.length > 0);
+  }
+
+  // 2. Positive control: normal-sized RFC and companion supplement read cleanly
+  const okRepo = tempDir(t, 'viewsesh-rfc-reader-cap-ok-');
+  writeRel(okRepo, 'rfcs/0040-governance-lifecycle.md', rfcWithReq);
+  writeRel(okRepo, 'docs/engineering/rfcs/0040-governance-lifecycle-diagrams.md', '# Diagrams\n\n## FIG-0040-01 Small\n\nBody.\n');
+  assert.equal(runReader(okRepo, ['--root', okRepo, '40', '--full']).status, 0);
+  assert.equal(runReader(okRepo, ['--root', okRepo, '40', '--toc']).status, 0);
+
+  // 3. Oversized RFC (> 4 MiB) exits 3 with empty stdout and P11-sanitized stderr naming repo-relative path and 4 MiB cap
+  const overRfcRepo = tempDir(t, 'viewsesh-rfc-reader-overrfc-');
+  const overRfcPrefix = Buffer.from(`${rfcWithReq}\n`, 'utf8');
+  const overRfcBuf = Buffer.concat([overRfcPrefix, Buffer.alloc(FOUR_MIB + 1 - overRfcPrefix.length, 0x61)]);
+  assert.equal(overRfcBuf.length, FOUR_MIB + 1);
+  const overRfcAbs = path.join(overRfcRepo, 'rfcs', '0040-oversized.md');
+  fs.mkdirSync(path.dirname(overRfcAbs), { recursive: true });
+  fs.writeFileSync(overRfcAbs, overRfcBuf);
+
+  const overRfcRes = runReader(overRfcRepo, ['--root', overRfcRepo, '40', '--full']);
+  assert.equal(overRfcRes.status, 3, `oversized >4 MiB RFC must exit 3, got ${overRfcRes.status} stderr=${overRfcRes.stderr}`);
+  assert.equal(overRfcRes.stdout.length, 0, 'oversized >4 MiB RFC must emit empty stdout');
+  assert.match(overRfcRes.stderr, /rfcs\/0040-oversized\.md/, `stderr must name repo-relative RFC path: ${overRfcRes.stderr}`);
+  assert.match(overRfcRes.stderr, /4 MiB/i, `stderr must name 4 MiB safety bound: ${overRfcRes.stderr}`);
+  assert.equal(overRfcRes.stderr.includes(overRfcRepo), false, `stderr must not leak absolute root path: ${overRfcRes.stderr}`);
+
+  // 4. Oversized companion supplement (> 4 MiB) read via --toc exits 3 with empty stdout and P11-sanitized stderr naming repo-relative path and 4 MiB cap
+  const overSupRepo = tempDir(t, 'viewsesh-rfc-reader-oversup-');
+  writeRel(overSupRepo, 'rfcs/0040-governance-lifecycle.md', rfcWithReq);
+  const overSupPrefix = Buffer.from('# Diagrams\n\n## FIG-0040-01 Oversized\n\n', 'utf8');
+  const overSupBuf = Buffer.concat([overSupPrefix, Buffer.alloc(FOUR_MIB + 1 - overSupPrefix.length, 0x61)]);
+  assert.equal(overSupBuf.length, FOUR_MIB + 1);
+  const overSupAbs = path.join(overSupRepo, 'docs', 'engineering', 'rfcs', '0040-governance-lifecycle-diagrams.md');
+  fs.mkdirSync(path.dirname(overSupAbs), { recursive: true });
+  fs.writeFileSync(overSupAbs, overSupBuf);
+
+  const overSupRes = runReader(overSupRepo, ['--root', overSupRepo, '40', '--toc']);
+  assert.equal(overSupRes.status, 3, `oversized >4 MiB supplement must exit 3, got ${overSupRes.status} stderr=${overSupRes.stderr}`);
+  assert.equal(overSupRes.stdout.length, 0, 'oversized >4 MiB supplement must emit empty stdout');
+  assert.match(
+    overSupRes.stderr,
+    /docs\/engineering\/rfcs\/0040-governance-lifecycle-diagrams\.md/,
+    `stderr must name repo-relative supplement path: ${overSupRes.stderr}`,
+  );
+  assert.match(overSupRes.stderr, /4 MiB/i, `stderr must name 4 MiB safety bound: ${overSupRes.stderr}`);
+  assert.equal(overSupRes.stderr.includes(overSupRepo), false, `stderr must not leak absolute root path: ${overSupRes.stderr}`);
+});

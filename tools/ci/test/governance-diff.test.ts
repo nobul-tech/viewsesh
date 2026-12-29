@@ -1455,3 +1455,103 @@ test('REQ-GOV-092 environment: edge case 7 runs identical governance checks on D
     readyRes.findings.map((f) => f.req),
   );
 });
+
+test('REQ-GOV-091 rejects promoting an RFC mentioned only inside a parenthetical of a commander acceptance row while still authorizing the target RFC', (t) => {
+  const { dir, baseSha } = createGovRepo(t);
+  const parenDecisions = [
+    ...BASE_DECISION_ROWS,
+    '| D1062-081 | Accept RFC-0040 (superseding RFC-0035) v1.9. | 2026-12-28 | commander | commander ruling | Authorizes RFC-0040 while noting separate RFC-0035 context in parentheses. | |',
+    '| D1062-082 | RFC-0040 (superseding RFC-0035) is accepted for implementation. | 2026-12-28 | commander | commander ruling | Authorizes RFC-0040 in passive form while noting separate RFC-0035 context in parentheses. | |',
+    '| D1062-083 | Accept RFC-0001 and RFC-0040 (superseding RFC-0035) v1.9. | 2026-12-28 | commander | commander ruling | Authorizes RFC-0001 and RFC-0040 in a list while noting RFC-0035 in parentheses. | |',
+  ];
+  const extendedBase = commitBranch(
+    dir,
+    'main',
+    baseSha,
+    () => {
+      writeFiles(dir, { 'docs/decisions.md': makeDecisionsMd(parenDecisions) });
+      syncGeneratedIndexes(dir);
+    },
+    'docs: add parenthetical RFC acceptance decisions',
+  );
+
+  // Positive controls: each decision row still authorizes promoting RFC-0040 to Accepted.
+  for (const [label, decisionId] of [
+    ['active lead RFC-0040', 'D1062-081'],
+    ['passive RFC-0040', 'D1062-082'],
+    ['multi-RFC list RFC-0040', 'D1062-083'],
+  ] as const) {
+    const okHead = commitBranch(
+      dir,
+      `paren-ok-${decisionId.toLowerCase()}`,
+      extendedBase,
+      () => {
+        writeFiles(dir, {
+          'rfcs/0040-governance-lifecycle.md': makeRfc({
+            rfc: '0040',
+            title: 'Unified governance lifecycle',
+            status: 'Accepted',
+            acceptedDate: '2026-12-28',
+            acceptedBy: decisionId,
+            requires: ['0000'],
+            reqRows: ['| REQ-GOV-050 | Principles stay standalone (`D2ffd-002`). [example] | v0.0 |'],
+          }),
+          'rfcs/README.md': makeRfcsReadme(['| [0040](0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted |']),
+          'docs/features.json': makeFeaturesJson([
+            ...BASE_FEATURES,
+            { id: 'F-GOV-050', title: 'Unified governance', requirements: ['REQ-GOV-050'], status: 'failing', tests: [], note: 'Tracked in #424.' },
+          ]),
+        });
+        syncGeneratedIndexes(dir);
+      },
+      `docs: accept RFC-0040 via ${decisionId}`,
+    );
+    const okRes = runDiff({ root: dir, range: `${extendedBase}..${okHead}`, prBody: makePrBody() });
+    assert.equal(okRes.ok, true, `${label}: expected ok=true, got stderr=${okRes.stderr}`);
+    assert.equal(okRes.exitCode, 0, `${label}: expected exit 0`);
+  }
+
+  // Negative controls: RFC-0035 inside parenthetical text must NOT authorize promoting RFC-0035 to Accepted.
+  for (const [label, decisionId] of [
+    ['active lead parenthetical RFC-0035', 'D1062-081'],
+    ['passive parenthetical RFC-0035', 'D1062-082'],
+    ['multi-RFC list parenthetical RFC-0035', 'D1062-083'],
+  ] as const) {
+    const badHead = commitBranch(
+      dir,
+      `paren-bad-${decisionId.toLowerCase()}`,
+      extendedBase,
+      () => {
+        writeFiles(dir, {
+          'rfcs/0035-proposed-hook.md': makeRfc({
+            rfc: '0035',
+            title: 'Proposed hook contract',
+            status: 'Accepted',
+            acceptedDate: '2026-12-28',
+            acceptedBy: decisionId,
+            requires: ['0000'],
+            reqRows: ['| REQ-PRO-001 | Hook checks shall validate payloads (`D8efc-003`). [example] | v0.0 |'],
+          }),
+          'rfcs/README.md': makeRfcsReadme().replace(
+            '| [0035](0035-proposed-hook.md) | Proposed hook contract | Proposed |',
+            '| [0035](0035-proposed-hook.md) | Proposed hook contract | Accepted |',
+          ),
+        });
+        syncGeneratedIndexes(dir);
+      },
+      `docs: attempt to promote RFC-0035 via parenthetical ${decisionId}`,
+    );
+    const badRes = runDiff({ root: dir, range: `${extendedBase}..${badHead}`, prBody: makePrBody() });
+    assert.equal(badRes.ok, false, `${label}: parenthetical RFC-0035 mention must not authorize acceptance`);
+    assert.equal(badRes.exitCode, 1, `${label}: expected exit 1, got ${badRes.exitCode}`);
+    assert.ok(
+      badRes.findings.some((f) => f.req === 'REQ-GOV-091' && f.entity === 'RFC-0035'),
+      `${label}: expected REQ-GOV-091 finding for RFC-0035, got ${JSON.stringify(badRes.findings)}`,
+    );
+    assert.match(badRes.stderr, /\bRFC-0035\b/, `${label}: diagnostic must name RFC-0035`);
+    assert.match(badRes.stderr, /\baccepted_by\b/, `${label}: diagnostic must name accepted_by`);
+    assert.match(badRes.stderr, new RegExp(`\\b${decisionId}\\b`), `${label}: diagnostic must name ${decisionId}`);
+    assert.equal(badRes.stderr.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp root`);
+    assert.doesNotMatch(badRes.stderr, /\/Users\/|\/home\/|[A-Za-z]:\\Users\\/i, `${label}: P11 diagnostic must not leak host home path`);
+  }
+});

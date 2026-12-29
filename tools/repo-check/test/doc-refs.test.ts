@@ -2291,3 +2291,308 @@ test('REQ-GOV-081 property: declared reserved range END tokens and natural linea
   }
   assert.equal(posRes.exitCode, 0, `${seedTag} positive batch must exit 0; stderr=${posRes.stderr}`);
 });
+
+test('REQ-GOV-050 detects cross-line wrapped parenthetical decision citations inside P1-P25 bodies in docs/design-principles.md while allowing non-decision parentheticals', (t) => {
+  const decisionsWith048 = makeDecisionsMd([
+    '| D7141-048 | Read design principles in full at session start. | 2026-12-08 | commander | founding prompt | Ensures every session loads the repository constitution before editing. | |',
+  ]);
+
+  // Positive control: wrapped non-decision parenthetical (see\n  RFC-0000) inside P1 passes with exit 0.
+  const cleanPrinciples = makeDesignPrinciples({
+    p1Extra: '(see\n  RFC-0000) for process scope.',
+  });
+  const cleanRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/decisions.md': decisionsWith048,
+      'docs/design-principles.md': cleanPrinciples,
+    }),
+  );
+  const cleanRes = runDocRefs({ root: cleanRoot, files: ['docs/design-principles.md'] });
+  assert.equal(cleanRes.exitCode, 0, `non-decision wrapped parenthetical must pass; stderr=${cleanRes.stderr}`);
+  assert.deepEqual(cleanRes.envelope.findings, []);
+
+  // Negative controls: cross-line wrapped (see\n  D7141-048) in P1 and (history\n  and D7141-048\n  note) in P2 must fail with exact 1-based line numbers.
+  const wrappedPrinciples = makeDesignPrinciples({
+    p1Extra: '(see\n  D7141-048).',
+  }).replace(
+    '- **P2 Principle 2.** Concise standalone repository rule number 2.',
+    '- **P2 Principle 2.** Concise standalone repository rule number 2 (history\n  and D7141-048\n  note).',
+  );
+  const wrappedLines = wrappedPrinciples.split('\n');
+  const expectedP1Line = wrappedLines.findIndex((line) => line.includes('  D7141-048).')) + 1;
+  const expectedP2Line = wrappedLines.findIndex((line) => line.includes('  and D7141-048')) + 1;
+  assert.ok(expectedP1Line > 1 && expectedP2Line > expectedP1Line, 'fixture must place wrapped citations on distinct 1-based lines');
+
+  const wrappedRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/decisions.md': decisionsWith048,
+      'docs/design-principles.md': wrappedPrinciples,
+    }),
+  );
+  const badRes = runDocRefs({ root: wrappedRoot, files: ['docs/design-principles.md'] });
+  assert.equal(badRes.exitCode, 1, `cross-line wrapped (D*) citations must fail exit 1; findings=${JSON.stringify(badRes.envelope.findings)}`);
+
+  const dpFindings = badRes.envelope.findings.filter(
+    (f) => f.file === 'docs/design-principles.md' && f.severity === 'error' && f.rule === 'design-principles-citation' && f.token === 'D7141-048',
+  );
+  assert.deepEqual(
+    dpFindings.map((f) => f.line),
+    [expectedP1Line, expectedP2Line],
+    `expected exact 1-based lines [${expectedP1Line}, ${expectedP2Line}] for wrapped (D7141-048); got ${JSON.stringify(badRes.envelope.findings)}`,
+  );
+  for (const f of dpFindings) {
+    assertActionableBlock(formatFindingText(f), `REQ-GOV-050 line ${f.line}`);
+    assertNoDisallowedPerLine(formatFindingText(f), `REQ-GOV-050 line ${f.line} sanitized`);
+  }
+});
+
+test('REQ-GOV-085 rejects check-refs-allow waivers carrying REQ-HRN-108 disallowed code points in reason or token before placeholder and length validation', (t) => {
+  const root = fixtureRepo(t, makeCleanTree());
+
+  // Positive control: clean concrete waiver suppresses the superseded fixture decision and records an active waiver.
+  const okRel = 'docs/waiver-clean.md';
+  fs.writeFileSync(
+    path.join(root, ...okRel.split('/')),
+    [
+      '# Clean waiver control',
+      '',
+      '<!-- check-refs-allow: D7141-050 \u2014 Historical audit citation retained verbatim for context. -->',
+      'Historical citation D7141-050.',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+  const okRes = runDocRefs({ root, files: [okRel] });
+  assert.equal(okRes.exitCode, 0, `clean waiver positive control must exit 0; stderr=${okRes.stderr}`);
+  assert.equal(okRes.envelope.activeWaivers.length, 1);
+  assert.equal(okRes.envelope.activeWaivers[0]?.token, 'D7141-050');
+
+  // Negative controls: disallowed code-point padding in reason or token must fail with invalid-waiver and zero activeWaivers.
+  const badCases: readonly [string, string, string][] = [
+    ['ten U+200B reason', 'docs/waiver-zw-only.md', '<!-- check-refs-allow: D7141-050 \u2014 \u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B -->'],
+    ['placeholder none plus six U+200B', 'docs/waiver-zw-none.md', '<!-- check-refs-allow: D7141-050 \u2014 none\u200B\u200B\u200B\u200B\u200B\u200B -->'],
+    ['short plus five U+200B', 'docs/waiver-zw-short.md', '<!-- check-refs-allow: D7141-050 \u2014 short\u200B\u200B\u200B\u200B\u200B -->'],
+    ['short plus five U+202E', 'docs/waiver-bidi-short.md', '<!-- check-refs-allow: D7141-050 \u2014 short\u202E\u202E\u202E\u202E\u202E -->'],
+    [
+      'U+200B inside waiver token',
+      'docs/waiver-zw-token.md',
+      '<!-- check-refs-allow: D7141\u200B-050 \u2014 Historical audit citation retained verbatim for context. -->',
+    ],
+  ];
+
+  for (const [label, rel, commentLine] of badCases) {
+    fs.writeFileSync(
+      path.join(root, ...rel.split('/')),
+      ['# Waiver negative control', '', commentLine, 'Historical citation D7141-050.', ''].join('\n'),
+      'utf8',
+    );
+    const res = runDocRefs({ root, files: [rel] });
+    assert.equal(res.exitCode, 1, `${label}: expected exit 1, got ${res.exitCode} (activeWaivers=${JSON.stringify(res.envelope.activeWaivers)})`);
+    assert.equal(res.envelope.activeWaivers.length, 0, `${label}: must emit zero active waivers, got ${JSON.stringify(res.envelope.activeWaivers)}`);
+    const invalidFinding = res.envelope.findings.find((f) => f.file === rel && f.line === 3 && f.severity === 'error' && f.rule === 'invalid-waiver');
+    assert.ok(invalidFinding !== undefined, `${label}: expected invalid-waiver finding at line 3; got ${JSON.stringify(res.envelope.findings)}`);
+    assertActionableBlock(formatFindingText(invalidFinding), `REQ-GOV-085 ${label}`);
+    assertNoDisallowedPerLine(formatFindingText(invalidFinding), `REQ-GOV-085 ${label} sanitized`);
+  }
+});
+
+test('REQ-GOV-084 scans active docs/decisions.md Decision and rationale cells for session shorthand across audit, check, strict, staged, and diff while keeping untouched committed Decision cells advisory', (t) => {
+  const row090Base = '| D7141-090 | Committed historical rule mentioning Option A in prose. | 2026-12-08 | commander | founding prompt | | |';
+  const row091Sup =
+    '| D7141-091 | Superseded historical rule mentioning Phase 3 and Option B. | 2026-12-08 | commander | founding prompt | Superseded rationale mentioning Wave 2. | D1062-001 |';
+  const row1062Active =
+    '| D1062-090 | Active policy with permanent wording only. | 2026-12-28 | commander | commander ruling | Rationale referencing Wave 1 sequencing for advisory check. | |';
+
+  const baseDecisions = makeDecisionsMd([row1062Active]).replace(
+    '| D7141-001 | Project name viewsesh and MIT license. | 2026-12-08 | commander | founding prompt | | |',
+    ['| D7141-001 | Project name viewsesh and MIT license. | 2026-12-08 | commander | founding prompt | | |', row090Base, row091Sup].join('\n'),
+  );
+
+  const root = fixtureRepo(t, makeCleanTree({ 'docs/decisions.md': baseDecisions }));
+  const baseSha = git(root, ['rev-parse', 'HEAD']);
+  const baseLines = baseDecisions.split('\n');
+  const line090 = baseLines.findIndex((l) => l.startsWith('| D7141-090 |')) + 1;
+  const line091 = baseLines.findIndex((l) => l.startsWith('| D7141-091 |')) + 1;
+  const line1062 = baseLines.findIndex((l) => l.startsWith('| D1062-090 |')) + 1;
+  assert.ok(line090 > 0 && line091 > 0 && line1062 > 0);
+
+  // 1. audit:refs emits advisory warnings on active rows carrying shorthand with exit 0 and skips the superseded row.
+  const auditRes = runDocRefs({ root, all: true });
+  assert.equal(auditRes.exitCode, 0, `audit:refs must exit 0 for advisory shorthand warnings; stderr=${auditRes.stderr}`);
+  const auditDec = auditRes.envelope.findings.filter((f) => f.file === 'docs/decisions.md' && f.rule === 'session-shorthand');
+  assert.ok(
+    auditDec.some((f) => f.severity === 'warning' && f.line === line090 && f.token === 'Option A'),
+    `audit:refs must warn on active D7141-090 Option A; got ${JSON.stringify(auditDec)}`,
+  );
+  assert.ok(
+    auditDec.some((f) => f.severity === 'warning' && f.line === line1062 && f.token === 'Wave 1'),
+    `audit:refs must warn on active D1062-090 Wave 1; got ${JSON.stringify(auditDec)}`,
+  );
+  assert.equal(
+    auditDec.some((f) => f.line === line091),
+    false,
+    `audit:refs must skip superseded row D7141-091; got ${JSON.stringify(auditDec)}`,
+  );
+
+  // 2. check:refs -- docs/decisions.md emits advisory warnings with exit 0; --strict promotes both to blocking errors with exit 1.
+  const fileRes = runDocRefs({ root, files: ['docs/decisions.md'] });
+  assert.equal(fileRes.exitCode, 0, `check:refs on docs/decisions.md must exit 0 by default; stderr=${fileRes.stderr}`);
+  const fileDec = fileRes.envelope.findings.filter((f) => f.file === 'docs/decisions.md' && f.rule === 'session-shorthand');
+  assert.ok(fileDec.some((f) => f.severity === 'warning' && f.line === line090 && f.token === 'Option A'));
+  assert.ok(fileDec.some((f) => f.severity === 'warning' && f.line === line1062 && f.token === 'Wave 1'));
+  assert.equal(
+    fileDec.some((f) => f.line === line091),
+    false,
+  );
+
+  const strictRes = runDocRefs({ root, files: ['docs/decisions.md'], strict: true });
+  assert.equal(strictRes.exitCode, 1, `check:refs --strict on docs/decisions.md must exit 1; findings=${JSON.stringify(strictRes.envelope.findings)}`);
+  const strictDec = strictRes.envelope.findings.filter((f) => f.file === 'docs/decisions.md' && f.rule === 'session-shorthand');
+  assert.ok(strictDec.some((f) => f.severity === 'error' && f.line === line090 && f.token === 'Option A'));
+  assert.ok(strictDec.some((f) => f.severity === 'error' && f.line === line1062 && f.token === 'Wave 1'));
+  assert.equal(
+    strictDec.some((f) => f.line === line091),
+    false,
+  );
+
+  // 3. Under --staged and --diff: newly backfilled shorthand in rationale blocks (error, exit 1) while untouched committed Decision shorthand stays advisory (warning).
+  const row090BadBackfill =
+    '| D7141-090 | Committed historical rule mentioning Option A in prose. | 2026-12-08 | commander | founding prompt | Backfilled rationale referencing Wave 1 details. | |';
+  const badBackfillDecisions = baseDecisions.replace(row090Base, row090BadBackfill);
+  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), badBackfillDecisions, 'utf8');
+  git(root, ['add', 'docs/decisions.md']);
+
+  const assertBadBackfill = (res: ReturnType<typeof runDocRefs>, modeLabel: string): void => {
+    assert.equal(res.exitCode, 1, `${modeLabel}: shorthand in newly backfilled rationale must exit 1`);
+    const decHits = res.envelope.findings.filter((f) => f.file === 'docs/decisions.md' && f.rule === 'session-shorthand');
+    assert.ok(
+      decHits.some((f) => f.severity === 'error' && f.line === line090 && f.token === 'Wave 1'),
+      `${modeLabel}: newly backfilled rationale Wave 1 must be blocking error; got ${JSON.stringify(decHits)}`,
+    );
+    assert.ok(
+      decHits.some((f) => f.severity === 'warning' && f.line === line090 && f.token === 'Option A'),
+      `${modeLabel}: untouched committed Decision Option A must stay advisory warning (P25); got ${JSON.stringify(decHits)}`,
+    );
+    assert.equal(
+      decHits.some((f) => f.severity === 'error' && f.line === line090 && f.token === 'Option A'),
+      false,
+      `${modeLabel}: untouched committed Decision Option A must NOT become blocking error`,
+    );
+  };
+
+  assertBadBackfill(runDocRefs({ root, staged: true }), '--staged bad backfill');
+  git(root, ['checkout', '-q', '-B', 'feature/backfill-shorthand']);
+  git(root, ['commit', '-q', '--no-verify', '-m', 'docs: backfill rationale with shorthand']);
+  const badBackfillSha = git(root, ['rev-parse', 'HEAD']);
+  assertBadBackfill(runDocRefs({ root, diff: `${baseSha}..${badBackfillSha}` }), '--diff bad backfill');
+
+  // 4. Positive control under --staged and --diff: backfilling clean rationale exits 0 while untouched committed Decision shorthand stays advisory warning.
+  git(root, ['checkout', '-q', '-f', baseSha]);
+  const row090CleanBackfill =
+    '| D7141-090 | Committed historical rule mentioning Option A in prose. | 2026-12-08 | commander | founding prompt | Backfilled rationale referencing permanent issue #424. | |';
+  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), baseDecisions.replace(row090Base, row090CleanBackfill), 'utf8');
+  git(root, ['add', 'docs/decisions.md']);
+
+  const assertCleanBackfill = (res: ReturnType<typeof runDocRefs>, modeLabel: string): void => {
+    assert.equal(res.exitCode, 0, `${modeLabel}: clean rationale backfill must exit 0; stderr=${res.stderr}`);
+    assert.equal(res.envelope.blockingCount, 0);
+    const decHits = res.envelope.findings.filter((f) => f.file === 'docs/decisions.md' && f.rule === 'session-shorthand');
+    assert.ok(
+      decHits.some((f) => f.severity === 'warning' && f.line === line090 && f.token === 'Option A'),
+      `${modeLabel}: untouched committed Decision Option A must remain advisory warning; got ${JSON.stringify(decHits)}`,
+    );
+  };
+
+  assertCleanBackfill(runDocRefs({ root, staged: true }), '--staged clean backfill');
+  git(root, ['checkout', '-q', '-B', 'feature/backfill-clean']);
+  git(root, ['commit', '-q', '--no-verify', '-m', 'docs: backfill clean rationale']);
+  const cleanBackfillSha = git(root, ['rev-parse', 'HEAD']);
+  assertCleanBackfill(runDocRefs({ root, diff: `${baseSha}..${cleanBackfillSha}` }), '--diff clean backfill');
+
+  // 5. Brand-new decision rows carrying shorthand in Decision or rationale emit blocking errors under --staged and --diff while clean brand-new rows pass.
+  git(root, ['checkout', '-q', '-f', baseSha]);
+  const newRowDecBad =
+    '| D1062-095 | New ruling citing Option B directly. | 2026-12-28 | commander | commander ruling | Clean permanent rationale referencing #424. | |';
+  const newRowRatBad =
+    '| D1062-096 | New ruling with permanent prose only. | 2026-12-28 | commander | commander ruling | New rationale referencing Wave 2 sequencing. | |';
+  const newRowClean =
+    '| D1062-097 | New ruling with permanent identifier #424. | 2026-12-28 | commander | commander ruling | Clean rationale referencing permanent issue #424. | |';
+  const appendedDecisions = `${baseDecisions.trimEnd()}\n${newRowDecBad}\n${newRowRatBad}\n${newRowClean}\n`;
+  const appLines = appendedDecisions.split('\n');
+  const line095 = appLines.findIndex((l) => l.startsWith('| D1062-095 |')) + 1;
+  const line096 = appLines.findIndex((l) => l.startsWith('| D1062-096 |')) + 1;
+  const line097 = appLines.findIndex((l) => l.startsWith('| D1062-097 |')) + 1;
+
+  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), appendedDecisions, 'utf8');
+  git(root, ['add', 'docs/decisions.md']);
+
+  const assertNewRows = (res: ReturnType<typeof runDocRefs>, modeLabel: string): void => {
+    assert.equal(res.exitCode, 1, `${modeLabel}: brand-new rows with shorthand must exit 1`);
+    const decHits = res.envelope.findings.filter((f) => f.file === 'docs/decisions.md' && f.rule === 'session-shorthand');
+    assert.ok(
+      decHits.some((f) => f.severity === 'error' && f.line === line095 && f.token === 'Option B'),
+      `${modeLabel}: brand-new Decision Option B must be blocking error; got ${JSON.stringify(decHits)}`,
+    );
+    assert.ok(
+      decHits.some((f) => f.severity === 'error' && f.line === line096 && f.token === 'Wave 2'),
+      `${modeLabel}: brand-new rationale Wave 2 must be blocking error; got ${JSON.stringify(decHits)}`,
+    );
+    assert.equal(
+      decHits.some((f) => f.line === line097),
+      false,
+      `${modeLabel}: clean brand-new row D1062-097 must emit zero findings`,
+    );
+    assert.equal(
+      decHits.some((f) => f.severity === 'error' && f.line === line090),
+      false,
+      `${modeLabel}: untouched committed row D7141-090 must stay advisory`,
+    );
+  };
+
+  assertNewRows(runDocRefs({ root, staged: true }), '--staged new rows');
+  git(root, ['checkout', '-q', '-B', 'feature/new-shorthand-rows']);
+  git(root, ['commit', '-q', '--no-verify', '-m', 'docs: add new rows with shorthand']);
+  const newRowsSha = git(root, ['rev-parse', 'HEAD']);
+  assertNewRows(runDocRefs({ root, diff: `${baseSha}..${newRowsSha}` }), '--diff new rows');
+});
+
+test('REQ-GOV-080 REQ-GOV-083 enforces ACTIVE_TEXT_MAX_BYTES cap before reading Markdown anchor targets', (t) => {
+  const header = '# Sec\n\n';
+  const exactContent = `${header}${'a'.repeat(ACTIVE_TEXT_MAX_BYTES - header.length)}`;
+  const oversizedContent = `${header}${'a'.repeat(ACTIVE_TEXT_MAX_BYTES + 1 - header.length)}`;
+  assert.equal(Buffer.byteLength(exactContent, 'utf8'), ACTIVE_TEXT_MAX_BYTES);
+  assert.equal(Buffer.byteLength(oversizedContent, 'utf8'), ACTIVE_TEXT_MAX_BYTES + 1);
+
+  const root = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/small.md': `${header}Small target within the 1 MiB active text cap.\n`,
+      'docs/exact.md': exactContent,
+      'docs/big.md': oversizedContent,
+      'docs/link-small.md': '# Small link\n\nSee [small](small.md#sec) and [exact](exact.md#sec).\n',
+      'docs/link-big.md': '# Oversized anchor link\n\nSee [small](small.md#sec) and [big](big.md#sec).\n',
+    }),
+  );
+
+  // Positive control: anchor links to targets <= ACTIVE_TEXT_MAX_BYTES (including exact 1 MiB boundary) resolve cleanly.
+  const okRes = runDocRefs({ root, files: ['docs/link-small.md'] });
+  assert.equal(okRes.exitCode, 0, `anchor targets <= 1 MiB must resolve cleanly; stderr=${okRes.stderr}`);
+  assert.deepEqual(okRes.envelope.findings, []);
+
+  // Negative control: anchor link to target > ACTIVE_TEXT_MAX_BYTES exits 1 with file-too-large finding naming big.md, byte size, and cap.
+  const badRes = runDocRefs({ root, files: ['docs/link-big.md'] });
+  assert.equal(badRes.exitCode, 1, `anchor target exceeding ACTIVE_TEXT_MAX_BYTES must fail exit 1; findings=${JSON.stringify(badRes.envelope.findings)}`);
+  const tooLarge = badRes.envelope.findings.find((f) => f.file === 'docs/link-big.md' && f.line === 3 && f.severity === 'error' && f.rule === 'file-too-large');
+  assert.ok(tooLarge !== undefined, `expected file-too-large finding on docs/link-big.md line 3; got ${JSON.stringify(badRes.envelope.findings)}`);
+  assert.match(tooLarge.found, /big\.md/, `finding must name big.md; got "${tooLarge.found}"`);
+  assert.ok(tooLarge.found.includes(String(ACTIVE_TEXT_MAX_BYTES + 1)), `finding must report byte size; got "${tooLarge.found}"`);
+  assert.ok(tooLarge.found.includes(String(ACTIVE_TEXT_MAX_BYTES)), `finding must report ACTIVE_TEXT_MAX_BYTES cap; got "${tooLarge.found}"`);
+  assert.equal(
+    badRes.envelope.findings.some((f) => f.token.includes('small.md')),
+    false,
+    'valid sibling anchor small.md#sec must not produce a finding',
+  );
+  assertActionableBlock(formatFindingText(tooLarge), 'REQ-GOV-080 REQ-GOV-083 oversized anchor target');
+});

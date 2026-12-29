@@ -576,3 +576,157 @@ test('REQ-GOV-062: cross-RFC uniqueness, cycles, Superseded reciprocity, maturit
   const badArchived = validateRfcFile(archivedStructuralBad, 'rfcs/0032-legacy.md');
   assertHasActionableDiagnostics(badArchived.ok, badArchived.ok ? [] : badArchived.diagnostics, 'archived Rejected structural REQ-HRN-108 failure');
 });
+
+test('REQ-GOV-052 REQ-GOV-062: validateCrossRfcs rejects undefined requires or supersedes targets and populated superseded_by on non-Superseded RFCs', () => {
+  // Positive control: valid cross-RFC edges with defined targets and empty superseded_by on non-Superseded RFCs pass
+  const validGraph: CrossRfcInput[] = [
+    { file: 'rfcs/0000-rfc-process.md', filenameRfc: '0000', frontmatter: makeParsedFrontmatter({ rfc: '0000', status: 'Accepted' }) },
+    {
+      file: 'rfcs/0001-active.md',
+      filenameRfc: '0001',
+      frontmatter: makeParsedFrontmatter({ rfc: '0001', status: 'Accepted', requires: ['0000'], supersedes: ['0002'] }),
+    },
+    {
+      file: 'rfcs/0002-old.md',
+      filenameRfc: '0002',
+      frontmatter: makeParsedFrontmatter({ rfc: '0002', status: 'Superseded', superseded_by: ['0001'] }),
+    },
+    { file: 'rfcs/0003-prop.md', filenameRfc: '0003', frontmatter: makeParsedFrontmatter({ rfc: '0003', status: 'Proposed', requires: ['0000'] }) },
+    { file: 'rfcs/0004-imp.md', filenameRfc: '0004', frontmatter: makeParsedFrontmatter({ rfc: '0004', status: 'Implemented', requires: ['0000'] }) },
+    { file: 'rfcs/0005-rej.md', filenameRfc: '0005', frontmatter: makeParsedFrontmatter({ rfc: '0005', status: 'Rejected' }) },
+  ];
+  const validRes = validateCrossRfcs(validGraph);
+  assert.equal(validRes.ok, true, 'valid cross-RFC graph with defined targets must pass');
+  assert.equal(validRes.diagnostics.length, 0);
+  assert.equal(validRes.warnings.length, 0);
+
+  // Undefined target in requires (Proposed and Accepted)
+  for (const status of ['Proposed', 'Accepted'] as const) {
+    const file = 'rfcs/0010-missing-req-target.md';
+    const res = validateCrossRfcs([{ file, filenameRfc: '0010', frontmatter: makeParsedFrontmatter({ rfc: '0010', status, requires: ['9999'] }) }]);
+    assertHasActionableDiagnostics(res.ok, res.diagnostics, `undefined requires target on ${status}`);
+    const hit = res.diagnostics.find(
+      (d) => d.severity === 'error' && d.rfc === '0010' && d.file === file && (d.targetRfc === '9999' || d.message.includes('9999')),
+    );
+    assert.ok(hit !== undefined, `undefined requires target on ${status} must name source RFC 0010 and target 9999: ${JSON.stringify(res.diagnostics)}`);
+  }
+
+  // Undefined target in supersedes (Proposed and Accepted)
+  for (const status of ['Proposed', 'Accepted'] as const) {
+    const file = 'rfcs/0011-missing-sup-target.md';
+    const res = validateCrossRfcs([{ file, filenameRfc: '0011', frontmatter: makeParsedFrontmatter({ rfc: '0011', status, supersedes: ['9999'] }) }]);
+    assertHasActionableDiagnostics(res.ok, res.diagnostics, `undefined supersedes target on ${status}`);
+    const hit = res.diagnostics.find(
+      (d) => d.severity === 'error' && d.rfc === '0011' && d.file === file && (d.targetRfc === '9999' || d.message.includes('9999')),
+    );
+    assert.ok(hit !== undefined, `undefined supersedes target on ${status} must name source RFC 0011 and target 9999: ${JSON.stringify(res.diagnostics)}`);
+  }
+
+  // Populated superseded_by on every non-Superseded status (both existing target and undefined target)
+  const existingTarget: CrossRfcInput = {
+    file: 'rfcs/0000-rfc-process.md',
+    filenameRfc: '0000',
+    frontmatter: makeParsedFrontmatter({ rfc: '0000', status: 'Accepted' }),
+  };
+  for (const status of ['Proposed', 'Accepted', 'Implemented', 'Rejected'] as const) {
+    const file = 'rfcs/0020-non-superseded.md';
+
+    const withExistingTarget = validateCrossRfcs([
+      existingTarget,
+      { file, filenameRfc: '0020', frontmatter: makeParsedFrontmatter({ rfc: '0020', status, superseded_by: ['0000'] }) },
+    ]);
+    assertHasActionableDiagnostics(withExistingTarget.ok, withExistingTarget.diagnostics, `populated superseded_by (existing target) on ${status}`);
+    const existingHit = withExistingTarget.diagnostics.find(
+      (d) => d.severity === 'error' && d.rfc === '0020' && d.file === file && /superseded_by/i.test(`${d.code} ${d.message} ${d.fix}`),
+    );
+    assert.ok(
+      existingHit !== undefined,
+      `populated superseded_by on ${status} must report source RFC 0020 and superseded_by: ${JSON.stringify(withExistingTarget.diagnostics)}`,
+    );
+
+    const withUndefinedTarget = validateCrossRfcs([
+      { file, filenameRfc: '0020', frontmatter: makeParsedFrontmatter({ rfc: '0020', status, superseded_by: ['9999'] }) },
+    ]);
+    assertHasActionableDiagnostics(withUndefinedTarget.ok, withUndefinedTarget.diagnostics, `populated superseded_by (undefined target) on ${status}`);
+    const undefDiags = withUndefinedTarget.diagnostics.filter((d) => d.severity === 'error' && d.rfc === '0020' && d.file === file);
+    assert.ok(undefDiags.length > 0, `populated undefined superseded_by on ${status} must emit error on source RFC 0020`);
+    const undefText = undefDiags.map((d) => `${d.code} ${d.targetRfc ?? ''} ${d.message} ${d.fix}`).join('\n');
+    assert.match(undefText, /superseded_by/i, `diagnostics for ${status} with undefined superseded_by must name superseded_by`);
+    assert.match(undefText, /9999/, `diagnostics for ${status} with undefined superseded_by must name undefined target 9999`);
+  }
+});
+
+test('REQ-GOV-072: validateRfcFile stops counting openQuestions at ### Answered questions inside ## Unresolved questions', () => {
+  const file = 'rfcs/0040-open-questions.md';
+  const baseDoc = buildValidRfcDoc({ rfc: '0040', status: 'Proposed' });
+
+  // 1. Open bullet before ### Answered questions counts; answered bullets do not
+  const withAnswered = [
+    baseDoc,
+    '## Unresolved questions',
+    '',
+    '- Should offline validation stay deterministic across platforms?',
+    '',
+    '### Answered questions',
+    '',
+    '- Resolved decision one recorded in the decision log.',
+    '- Resolved decision two recorded in the decision log.',
+    '',
+  ].join('\n');
+  const resWithAnswered = validateRfcFile(withAnswered, file);
+  assert.equal(resWithAnswered.ok, true, 'valid RFC with ### Answered questions must pass');
+  if (resWithAnswered.ok) {
+    assert.equal(resWithAnswered.openQuestions, 1, 'openQuestions must count only open bullets before ### Answered questions');
+  }
+
+  // 2. Positive control: bullets under another H3 inside ## Unresolved questions still count, and stop at ### Answered Questions
+  const withOtherH3 = [
+    baseDoc,
+    '## Unresolved questions',
+    '',
+    '- Direct open question one?',
+    '',
+    '### Pending follow-ups',
+    '',
+    '- Subsection open question two?',
+    '',
+    '### Answered Questions',
+    '',
+    '- Resolved bullet one.',
+    '1. Numbered resolved item two.',
+    '* Star resolved item three.',
+    '',
+    '## Sources',
+    '',
+    '- S1: outside unresolved questions.',
+    '',
+  ].join('\n');
+  const resWithOtherH3 = validateRfcFile(withOtherH3, file);
+  assert.equal(resWithOtherH3.ok, true, 'valid RFC with other H3 and ### Answered Questions must pass');
+  if (resWithOtherH3.ok) {
+    assert.equal(
+      resWithOtherH3.openQuestions,
+      2,
+      'bullets directly under ## Unresolved questions and under non-answered H3 must count, excluding ### Answered Questions',
+    );
+  }
+
+  // 3. Only answered questions (after None.) yields zero open questions
+  const onlyAnswered = [
+    baseDoc,
+    '## Unresolved questions',
+    '',
+    'None.',
+    '',
+    '### Answered questions',
+    '',
+    '- Already answered item one.',
+    '- Already answered item two.',
+    '',
+  ].join('\n');
+  const resOnlyAnswered = validateRfcFile(onlyAnswered, file);
+  assert.equal(resOnlyAnswered.ok, true, 'valid RFC with only answered questions must pass');
+  if (resOnlyAnswered.ok) {
+    assert.equal(resOnlyAnswered.openQuestions, 0, 'only ### Answered questions bullets must yield openQuestions === 0');
+  }
+});

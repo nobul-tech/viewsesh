@@ -757,3 +757,111 @@ test('REQ-BLD-200 scanTestFile gives kind environment for a name whose text afte
     expected,
   );
 });
+
+test('REQ-BLD-037 REQ-GOV-070: parseRfcs and runTrace fail closed on malformed YAML frontmatter instead of silently defaulting to Proposed', (t) => {
+  // Positive control: valid YAML frontmatter RFC parses with its real status and passes runTrace cleanly
+  const validRoot = makeRepo(t, {
+    rfcs: {
+      '0001-valid-yaml.md': yamlRfc('0001', 'Accepted', 'Valid YAML RFC', [['REQ-TST-001', 'The tool shall validate frontmatter. [example]']]),
+    },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "import test from 'node:test';\ntest('REQ-TST-001 valid yaml coverage', () => {});\n",
+    },
+  });
+  const validParsed = parseRfcs(validRoot);
+  assert.strictEqual(validParsed.length, 1);
+  assert.strictEqual(validParsed[0].status, 'Accepted');
+  const validTrace = runTrace({ root: validRoot, write: false });
+  assert.strictEqual(validTrace.exitCode, 0, validTrace.stderr);
+  assert.strictEqual(validTrace.findings.length, 0);
+
+  // Negative control 1: malformed LF YAML frontmatter (unquoted rfc + comment carrying hostile canary)
+  const CANARY = 'SYNTHETIC_TRACE_YAML_CANARY_8842';
+  const malformedYaml = [
+    '---',
+    'rfc: 0001',
+    `# disallowed comment ${CANARY}`,
+    'status: Accepted',
+    '---',
+    '',
+    '# RFC-0001: Malformed YAML RFC',
+    '',
+    '## Summary',
+    '',
+    'Fixture summary.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    '| REQ-TST-001 | Active requirement under malformed frontmatter. [example] | v0.0 |',
+    '',
+  ].join('\n');
+
+  const badLfRoot = makeRepo(t, {
+    rfcs: { '0001-malformed-yaml.md': malformedYaml },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "import test from 'node:test';\ntest('REQ-TST-001 malformed yaml coverage', () => {});\n",
+    },
+  });
+  const badLfRes = runTrace({ root: badLfRoot, write: false });
+  assert.strictEqual(
+    badLfRes.exitCode,
+    1,
+    `malformed LF YAML frontmatter must fail closed with exitCode 1, got ${badLfRes.exitCode} stderr=${badLfRes.stderr}`,
+  );
+  assert.ok(badLfRes.findings.length > 0, 'malformed LF YAML frontmatter must emit at least one finding');
+  const lfFinding = badLfRes.findings.find(
+    (f) => f.message.includes('rfcs/0001-malformed-yaml.md') && /frontmatter|yaml|schema/i.test(`${f.message} ${f.action}`),
+  );
+  assert.ok(lfFinding !== undefined, `expected finding naming rfcs/0001-malformed-yaml.md and frontmatter error, got ${JSON.stringify(badLfRes.findings)}`);
+  assert.ok(lfFinding.action.length > 0, 'finding must include actionable remediation');
+  assert.match(badLfRes.stderr, /Action:/);
+  assert.strictEqual(badLfRes.stderr.includes(CANARY), false, `stderr must not echo raw untrusted frontmatter payload: ${badLfRes.stderr}`);
+  assert.strictEqual(badLfRes.stderr.includes(badLfRoot), false, `stderr must not leak absolute repo root path: ${badLfRes.stderr}`);
+
+  // Negative control 2: CRLF malformed YAML frontmatter (unclosed block on Implemented RFC that must not downgrade to Proposed)
+  const unclosedCrlfYaml = [
+    '---',
+    'rfc: "0002"',
+    'status: Implemented',
+    `unknown_key: "${CANARY}"`,
+    '',
+    '# RFC-0002: Unclosed YAML RFC',
+    '',
+    '## Summary',
+    '',
+    'Fixture summary.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    '| REQ-IMP-001 | Implemented requirement under unclosed frontmatter. [example] | v0.0 |',
+    '',
+  ].join('\r\n');
+
+  const badCrlfRoot = makeRepo(t, {
+    rfcs: { '0002-unclosed-yaml.md': unclosedCrlfYaml },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "import test from 'node:test';\ntest('REQ-IMP-001 unclosed yaml coverage', () => {});\n",
+    },
+  });
+  const badCrlfRes = runTrace({ root: badCrlfRoot, write: false });
+  assert.strictEqual(
+    badCrlfRes.exitCode,
+    1,
+    `unclosed CRLF YAML frontmatter must fail closed with exitCode 1, got ${badCrlfRes.exitCode} stderr=${badCrlfRes.stderr}`,
+  );
+  assert.ok(badCrlfRes.findings.length > 0, 'unclosed CRLF YAML frontmatter must emit at least one finding');
+  const crlfFinding = badCrlfRes.findings.find(
+    (f) => f.message.includes('rfcs/0002-unclosed-yaml.md') && /frontmatter|yaml|schema/i.test(`${f.message} ${f.action}`),
+  );
+  assert.ok(crlfFinding !== undefined, `expected finding naming rfcs/0002-unclosed-yaml.md and frontmatter error, got ${JSON.stringify(badCrlfRes.findings)}`);
+  assert.ok(crlfFinding.action.length > 0);
+  assert.strictEqual(badCrlfRes.stderr.includes(CANARY), false, `stderr must not echo raw untrusted frontmatter payload: ${badCrlfRes.stderr}`);
+  assert.strictEqual(badCrlfRes.stderr.includes(badCrlfRoot), false, `stderr must not leak absolute repo root path: ${badCrlfRes.stderr}`);
+});

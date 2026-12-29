@@ -34008,6 +34008,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/decisions.test.ts",
             "tools/repo-check/test/doc-refs.test.ts"
           ],
           "kinds": [
@@ -34072,6 +34073,7 @@
             "tools/governance/test/decisions.test.ts"
           ],
           "kinds": [
+            "example",
             "property"
           ]
         }
@@ -34128,6 +34130,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/frontmatter.test.ts",
             "tools/governance/test/governance-sync.test.ts"
           ],
           "kinds": [
@@ -34422,7 +34425,8 @@
         },
         "testExistence": {
           "files": [
-            "tools/governance/test/frontmatter.test.ts"
+            "tools/governance/test/frontmatter.test.ts",
+            "tools/governance/test/governance-sync.test.ts"
           ],
           "kinds": [
             "example"
@@ -34669,6 +34673,7 @@
           "files": [
             "tools/agent-sync/test/sync.test.ts",
             "tools/governance/test/frontmatter-codemod.test.ts",
+            "tools/governance/test/governance-sync.test.ts",
             "tools/governance/test/macos-metadata.test.ts",
             "tools/governance/test/trace.test.ts",
             "tools/repo-check/test/workflows.test.ts"
@@ -34790,9 +34795,11 @@
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/frontmatter.test.ts",
             "tools/governance/test/governance-sync.test.ts"
           ],
           "kinds": [
+            "example",
             "property"
           ]
         }
@@ -35332,6 +35339,7 @@
             "tools/repo-check/test/doc-refs.test.ts"
           ],
           "kinds": [
+            "example",
             "property"
           ]
         }

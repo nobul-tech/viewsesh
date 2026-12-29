@@ -324,3 +324,114 @@ test('REQ-GOV-051 property: unified linear O(n) countSentences grammar and 100 K
     assert.ok(elapsedMs < 100, `${label}: took ${elapsedMs.toFixed(1)} ms (must complete in < 100 ms)`);
   }
 });
+
+test('REQ-GOV-050 REQ-GOV-051: parseDecisions enforces exact 7-column header and row width and scans extra cells for REQ-HRN-108 disallowed code points', () => {
+  // Positive control: canonical 7-column header and rows pass
+  const validDoc = buildDecisionsMd([
+    CUTOFF_ROW,
+    [
+      'D2ffd-001',
+      'Keep principles standalone without a decisions principles column.',
+      '2026-12-27',
+      'commander',
+      'session 2ffd',
+      'Standalone principles keep always-loaded context compact and unambiguous.',
+      '',
+    ],
+  ]);
+  const validRes = parseDecisions(validDoc, 'docs/decisions.md');
+  assert.equal(validRes.ok, true, `canonical 7-column decision log must pass: ${JSON.stringify(validRes.diagnostics)}`);
+  assert.equal(validRes.diagnostics.length, 0);
+  assert.equal(validRes.rows.length, 2);
+
+  // 1. 8-column header containing forbidden principles column must fail closed
+  const principlesHeaderDoc = [
+    '# viewsesh decision log',
+    '',
+    '| ID | Decision | Date | By | Source | rationale | superseded_by | principles |',
+    '| ---- | ---------- | ------ | ---- | -------- | --------- | ------------- | ---------- |',
+    '| D8efc-001 | Add rationale and all-or-nothing superseded_by columns. | 2026-12-25 | commander | session 8efc | Recording concise rationale keeps status unambiguous. | | P20 |',
+    '',
+  ].join('\n');
+  const principlesRes = parseDecisions(principlesHeaderDoc, 'docs/decisions.md');
+  assert.equal(principlesRes.ok, false, '8-column header with forbidden principles column must be rejected');
+  assert.ok(principlesRes.diagnostics.length > 0, 'forbidden principles header must emit actionable diagnostic');
+  for (const d of principlesRes.diagnostics) {
+    assert.equal(d.file, 'docs/decisions.md');
+    assert.ok(d.line >= 1);
+    assert.ok(d.message.length > 0 && d.owner.length > 0 && d.fix.length > 0);
+  }
+
+  // 2. 7-column headers with renamed or swapped columns 4-7 must fail closed
+  const badHeaders = [
+    {
+      label: 'By renamed to Author',
+      header: '| ID | Decision | Date | Author | Source | rationale | superseded_by |',
+    },
+    {
+      label: 'swapped rationale and superseded_by',
+      header: '| ID | Decision | Date | By | Source | superseded_by | rationale |',
+    },
+    {
+      label: 'Source renamed to Origin',
+      header: '| ID | Decision | Date | By | Origin | rationale | superseded_by |',
+    },
+  ];
+  for (const tc of badHeaders) {
+    const doc = [
+      '# viewsesh decision log',
+      '',
+      tc.header,
+      '| ---- | ---------- | ------ | ---- | -------- | --------- | ------------- |',
+      `| ${CUTOFF_ROW.join(' | ')} |`,
+      '',
+    ].join('\n');
+    const res = parseDecisions(doc, 'docs/decisions.md');
+    assert.equal(res.ok, false, `invalid 7-column header (${tc.label}) must be rejected`);
+    assert.ok(res.diagnostics.length > 0, `invalid 7-column header (${tc.label}) must emit diagnostic`);
+    for (const d of res.diagnostics) {
+      assert.equal(d.file, 'docs/decisions.md');
+      assert.ok(d.line >= 1);
+      assert.ok(d.message.length > 0 && d.owner.length > 0 && d.fix.length > 0);
+    }
+  }
+
+  // 3. Row with > 7 columns (8 raw cells) must fail with code === 'column-count' and actionable fix
+  const extraColDoc = [
+    '# viewsesh decision log',
+    '',
+    '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+    '| ---- | ---------- | ------ | ---- | -------- | --------- | ------------- |',
+    `| ${CUTOFF_ROW.join(' | ')} |`,
+    '| D2ffd-001 | Valid decision text. | 2026-12-27 | commander | session 2ffd | Valid rationale with more than twenty non-whitespace characters. | | unexpected extra cell |',
+    '',
+  ].join('\n');
+  const extraColRes = parseDecisions(extraColDoc, 'docs/decisions.md');
+  assert.equal(extraColRes.ok, false, 'row with 8 columns must be rejected');
+  const colCountDiag = extraColRes.diagnostics.find((d) => d.code === 'column-count' && d.rowId === 'D2ffd-001');
+  assert.ok(colCountDiag !== undefined, `expected column-count diagnostic for 8-column row D2ffd-001, got ${JSON.stringify(extraColRes.diagnostics)}`);
+  assert.equal(colCountDiag.file, 'docs/decisions.md');
+  assert.equal(colCountDiag.line, 6);
+  assert.ok(colCountDiag.owner.length > 0 && colCountDiag.fix.length > 0);
+
+  // 4. Disallowed REQ-HRN-108 code point (U+200B) in extra 8th column (col === 7) must emit code === 'disallowed-code-point'
+  const extraColHostileDoc = [
+    '# viewsesh decision log',
+    '',
+    '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+    '| ---- | ---------- | ------ | ---- | -------- | --------- | ------------- |',
+    `| ${CUTOFF_ROW.join(' | ')} |`,
+    '| D2ffd-002 | Valid decision text. | 2026-12-27 | commander | session 2ffd | Valid rationale with more than twenty non-whitespace characters. | | extra \u200B hidden |',
+    '',
+  ].join('\n');
+  const hostileRes = parseDecisions(extraColHostileDoc, 'docs/decisions.md');
+  assert.equal(hostileRes.ok, false, '8-column row with U+200B in 8th column must be rejected');
+  const cpDiag = hostileRes.diagnostics.find((d) => d.code === 'disallowed-code-point' && d.rowId === 'D2ffd-002');
+  assert.ok(cpDiag !== undefined, `expected disallowed-code-point diagnostic for U+200B in 8th column, got ${JSON.stringify(hostileRes.diagnostics)}`);
+  assert.equal(cpDiag.file, 'docs/decisions.md');
+  assert.equal(cpDiag.line, 6);
+  assert.match(cpDiag.message, /U\+200B/i);
+  assert.ok(cpDiag.owner.length > 0 && cpDiag.fix.length > 0);
+  const hostileColDiag = hostileRes.diagnostics.find((d) => d.code === 'column-count' && d.rowId === 'D2ffd-002');
+  assert.ok(hostileColDiag !== undefined, 'expected column-count diagnostic alongside disallowed-code-point for 8-column row D2ffd-002');
+});

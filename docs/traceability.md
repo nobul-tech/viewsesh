@@ -244,20 +244,20 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-222 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-226 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-GOV-025 | 0000 | `tools/md-lint/test/pr-review-check.test.ts` |
-| REQ-GOV-050 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-050 | 0040 | `tools/governance/test/decisions.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-051 | 0040 | `tools/governance/test/decisions.test.ts` |
-| REQ-GOV-052 | 0040 | `tools/governance/test/governance-sync.test.ts` |
+| REQ-GOV-052 | 0040 | `tools/governance/test/frontmatter.test.ts`, `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-053 | 0040 | `tools/ci/test/features-diff.test.ts`, `tools/features/test/features-check.test.ts`, `tools/governance/test/features-schema.test.ts` |
 | REQ-GOV-055 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-060 | 0040 | `tools/governance/test/frontmatter.test.ts` |
 | REQ-GOV-061 | 0040 | `tools/governance/test/frontmatter.test.ts` |
-| REQ-GOV-062 | 0040 | `tools/governance/test/frontmatter.test.ts` |
+| REQ-GOV-062 | 0040 | `tools/governance/test/frontmatter.test.ts`, `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-063 | 0040 | `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-GOV-064 | 0040 | `tools/governance/test/rfc-reader.test.ts` |
 | REQ-GOV-065 | 0040 | `tools/governance/test/frontmatter-codemod.test.ts` |
-| REQ-GOV-070 | 0040 | `tools/agent-sync/test/sync.test.ts`, `tools/governance/test/frontmatter-codemod.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/governance/test/trace.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-GOV-070 | 0040 | `tools/agent-sync/test/sync.test.ts`, `tools/governance/test/frontmatter-codemod.test.ts`, `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/governance/test/trace.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-GOV-071 | 0040 | `tools/governance/test/governance-sync.test.ts` |
-| REQ-GOV-072 | 0040 | `tools/governance/test/governance-sync.test.ts` |
+| REQ-GOV-072 | 0040 | `tools/governance/test/frontmatter.test.ts`, `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-073 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-074 | 0040 | `tools/governance/test/governance-sync.test.ts`, `tools/md-lint/test/dupes.test.ts` |
 | REQ-GOV-075 | 0040 | `tools/governance/test/governance-sync.test.ts` |

@@ -2136,3 +2136,191 @@ test('REQ-GOV-074 compiled active-decisions.md places a blank line immediately a
   assert.match(driftDiagText, /npm run governance:sync/, `drift diagnostic must direct running npm run governance:sync; got:\n${driftDiagText}`);
   assert.equal(fs.readFileSync(activePath, 'utf8'), missingBlankMd, '--check must not overwrite drifted active-decisions.md');
 });
+
+test('REQ-GOV-052 REQ-GOV-062: runGovernanceSync fails closed on undefined requires or supersedes targets and populated superseded_by on non-Superseded RFCs', (t) => {
+  // Positive control: valid cross-RFC dependency compiles required_by cleanly
+  const valid = seedMinimalRepo(t, 'viewsesh-gov052-cross-ok-', {
+    rfcs: [
+      {
+        rfc: '0001',
+        slug: 'alpha',
+        title: 'Alpha spec',
+        status: 'Accepted',
+        acceptedDate: '2026-12-20',
+        acceptedBy: 'D1000-001',
+        description: 'Accepted baseline specification referenced by RFC-0002.',
+        reqs: [{ id: 'REQ-ALP-001', text: 'The alpha service shall emit structured records (`D1000-002`). [example]' }],
+      },
+      {
+        rfc: '0002',
+        slug: 'beta',
+        title: 'Beta spec',
+        status: 'Proposed',
+        requires: ['0001'],
+        description: 'Proposed specification requiring existing RFC-0001.',
+        reqs: [],
+      },
+    ],
+  });
+  const okRes = runGovernanceSync({ root: valid.root, check: false });
+  assert.equal(okRes.exitCode, 0, `valid cross-RFC graph must exit 0, stderr=${okRes.stderr}`);
+  assert.ok(okRes.compiled !== null);
+  const parsedIdx = JSON.parse(okRes.compiled.rfcIndexJson) as { rfcs: Array<{ rfc: string; required_by: string[] }> };
+  assert.deepEqual(parsedIdx.rfcs.find((r) => r.rfc === '0001')?.required_by, ['0002']);
+
+  // Negative controls: undefined requires, undefined supersedes, and populated superseded_by on non-Superseded RFCs
+  const invalidCases: Array<{ label: string; rfcs: SyntheticRfcSpec[]; expectToken: RegExp }> = [
+    {
+      label: 'undefined requires target 9999',
+      rfcs: [
+        {
+          rfc: '0001',
+          slug: 'alpha',
+          title: 'Alpha spec',
+          status: 'Accepted',
+          acceptedDate: '2026-12-20',
+          acceptedBy: 'D1000-001',
+          requires: ['9999'],
+          description: 'Accepted spec referencing an undefined required RFC.',
+          reqs: [{ id: 'REQ-ALP-001', text: 'The alpha service shall emit structured records (`D1000-002`). [example]' }],
+        },
+      ],
+      expectToken: /9999/,
+    },
+    {
+      label: 'undefined supersedes target 9999',
+      rfcs: [
+        {
+          rfc: '0001',
+          slug: 'alpha',
+          title: 'Alpha spec',
+          status: 'Accepted',
+          acceptedDate: '2026-12-20',
+          acceptedBy: 'D1000-001',
+          supersedes: ['9999'],
+          description: 'Accepted spec claiming to supersede an undefined RFC.',
+          reqs: [{ id: 'REQ-ALP-001', text: 'The alpha service shall emit structured records (`D1000-002`). [example]' }],
+        },
+      ],
+      expectToken: /9999/,
+    },
+    {
+      label: 'populated superseded_by on Proposed RFC pointing to existing RFC',
+      rfcs: [
+        {
+          rfc: '0001',
+          slug: 'alpha',
+          title: 'Alpha spec',
+          status: 'Accepted',
+          acceptedDate: '2026-12-20',
+          acceptedBy: 'D1000-001',
+          description: 'Accepted baseline specification.',
+          reqs: [{ id: 'REQ-ALP-001', text: 'The alpha service shall emit structured records (`D1000-002`). [example]' }],
+        },
+        {
+          rfc: '0002',
+          slug: 'beta',
+          title: 'Beta spec',
+          status: 'Proposed',
+          supersededBy: ['0001'],
+          description: 'Proposed RFC improperly setting superseded_by.',
+          reqs: [],
+        },
+      ],
+      expectToken: /superseded_by/i,
+    },
+    {
+      label: 'populated superseded_by on Accepted RFC pointing to undefined RFC 9999',
+      rfcs: [
+        {
+          rfc: '0001',
+          slug: 'alpha',
+          title: 'Alpha spec',
+          status: 'Accepted',
+          acceptedDate: '2026-12-20',
+          acceptedBy: 'D1000-001',
+          supersededBy: ['9999'],
+          description: 'Accepted RFC improperly setting undefined superseded_by.',
+          reqs: [{ id: 'REQ-ALP-001', text: 'The alpha service shall emit structured records (`D1000-002`). [example]' }],
+        },
+      ],
+      expectToken: /9999/,
+    },
+  ];
+
+  for (const tc of invalidCases) {
+    const f = seedMinimalRepo(t, 'viewsesh-gov052-cross-bad-', { rfcs: tc.rfcs });
+    const res = runGovernanceSync({ root: f.root, check: false });
+    assert.equal(res.exitCode, 1, `${tc.label}: expected exitCode 1, got ${res.exitCode} stderr=${res.stderr}`);
+    assert.equal(res.compiled, null, `${tc.label}: must not compile outputs on cross-RFC failure`);
+    assert.ok(res.envelope.diagnostics.length > 0, `${tc.label}: must emit actionable diagnostics`);
+    const diagText = res.envelope.diagnostics.map((d) => `${d.file} ${d.code} ${d.message} ${d.fix}`).join('\n');
+    assert.match(diagText, tc.expectToken, `${tc.label}: diagnostic must name offending target or field:\n${diagText}`);
+    assert.match(diagText, /governance:sync/i, `${tc.label}: diagnostic fix must direct recheck command`);
+    assert.equal(fs.existsSync(path.join(f.root, 'docs', 'engineering')), false, `${tc.label}: must not write outputs on failure`);
+  }
+});
+
+test('REQ-GOV-070 REQ-GOV-075: runGovernanceSync fails closed with sanitized diagnostics on malformed package.json, unsafe workspace or feature test paths, and symlinked test discovery targets', (t) => {
+  // Positive control: clean repository discovers tests and exits 0
+  const okFixture = seedMinimalRepo(t, 'viewsesh-gov070-disc-ok-');
+  const okRes = runGovernanceSync({ root: okFixture.root, check: false });
+  assert.equal(okRes.exitCode, 0, `clean test discovery must exit 0, stderr=${okRes.stderr}`);
+
+  const outside = tempDir(t, 'viewsesh-gov070-disc-outside-');
+  const outsideWs = path.join(outside, 'ext-ws');
+  writeRel(outsideWs, 'test/ext.test.ts', "import test from 'node:test';\ntest('REQ-ALP-001 outside workspace', () => {});\n");
+  const outsideTestFile = writeRel(outside, 'ext.test.ts', "import test from 'node:test';\ntest('REQ-ALP-001 outside test file', () => {});\n");
+
+  const assertFailsClosedSanitized = (label: string, repoRoot: string, expectedLocator: RegExp): void => {
+    const res = runGovernanceSync({ root: repoRoot, check: false });
+    assert.ok(res.exitCode === 1 || res.exitCode === 3, `${label}: expected fail-closed exitCode 1 or 3, got ${res.exitCode} stderr=${res.stderr}`);
+    assert.ok(res.envelope.diagnostics.length > 0, `${label}: expected non-empty diagnostics`);
+    const combined = `${res.stderr}\n${res.envelope.diagnostics.map((d) => `${d.file} ${d.code} ${d.message} ${d.fix}`).join('\n')}`;
+    assert.match(combined, expectedLocator, `${label}: diagnostic must name rejected input:\n${combined}`);
+    for (const d of res.envelope.diagnostics) {
+      assert.ok(d.file.length > 0 && d.message.length > 0 && d.fix.length > 0, `${label}: diagnostic must include file, message and fix`);
+    }
+    assert.equal(combined.includes(repoRoot), false, `${label}: output must not leak absolute repo root path:\n${combined}`);
+    assert.equal(combined.includes(outside), false, `${label}: output must not leak absolute outside path:\n${combined}`);
+    assert.equal(fs.existsSync(path.join(repoRoot, 'docs', 'engineering')), false, `${label}: fail-closed rejection must not write outputs`);
+  };
+
+  // 1. Malformed JSON in package.json
+  const badPkg = seedMinimalRepo(t, 'viewsesh-gov070-badpkg-');
+  writeRel(badPkg.root, 'package.json', '{ "workspaces": [ invalid json\n');
+  assertFailsClosedSanitized('malformed package.json', badPkg.root, /package\.json/);
+
+  // 2. Unsafe workspace paths in package.json (parent traversal and absolute path)
+  for (const unsafeWs of ['../outside', '/abs/path']) {
+    const f = seedMinimalRepo(t, 'viewsesh-gov070-unsafews-', { workspaces: ['tools/*', unsafeWs] });
+    assertFailsClosedSanitized(`unsafe workspace ${unsafeWs}`, f.root, /package\.json|workspace/i);
+  }
+
+  // 3. Unsafe feat.tests entries in docs/features.json (parent traversal and absolute path)
+  for (const unsafeTest of ['../outside.test.ts', '/abs/outside.test.ts']) {
+    const f = seedMinimalRepo(t, 'viewsesh-gov070-unsafetest-', {
+      features: [
+        {
+          id: 'F-ALP-001',
+          title: 'Alpha baseline feature',
+          requirements: ['REQ-ALP-001'],
+          status: 'passing',
+          tests: ['tools/alpha/test/alpha.test.ts', unsafeTest],
+          note: 'Tracked in #101.',
+        },
+      ],
+    });
+    assertFailsClosedSanitized(`unsafe feat.tests ${unsafeTest}`, f.root, /features\.json|F-ALP-001/i);
+  }
+
+  // 4. Symlinked workspace directory under tools/*
+  const symWsRepo = seedMinimalRepo(t, 'viewsesh-gov070-symws-');
+  createDirLink(outsideWs, path.join(symWsRepo.root, 'tools', 'linked-ws'));
+  assertFailsClosedSanitized('symlinked workspace directory tools/linked-ws', symWsRepo.root, /tools\/linked-ws|symlink/i);
+
+  // 5. Symlinked .test.ts file inside workspace test/ directory
+  const symTestRepo = seedMinimalRepo(t, 'viewsesh-gov070-symtest-');
+  createCrossOsLink(outsideTestFile, outsideWs, path.join(symTestRepo.root, 'tools', 'alpha', 'test', 'linked.test.ts'));
+  assertFailsClosedSanitized('symlinked test file tools/alpha/test/linked.test.ts', symTestRepo.root, /tools\/alpha\/test\/linked\.test\.ts|symlink/i);
+});

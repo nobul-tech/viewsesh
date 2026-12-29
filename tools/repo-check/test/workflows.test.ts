@@ -2357,3 +2357,35 @@ test('REQ-GOV-080 check:refs and audit:refs are allowed contract scripts', (t) =
   };
   assertPasses(check(t, files), REQ_030, [OTHER, PKG]);
 });
+
+test('REQ-HRN-081 malformed gates.yml emits active REQ-HRN-081 findings and zero superseded gate-job requirement findings', (t) => {
+  // Positive control: a valid gates.yml emits zero workflow findings.
+  assert.deepEqual(check(t, gatesTree()).findings, []);
+
+  const malformedCases: readonly GatesCase[] = [
+    { what: 'missing gate-review job', o: { jobId: 'review' }, names: [GATES_NAME, GATE_JOB] },
+    { what: 'unexpected extra job', o: { extraJobs: { lint: OTHER_GATES_JOB } }, names: [GATES_NAME, 'lint', GATE_JOB] },
+    {
+      what: 'incomplete gate-review permissions',
+      o: { perms: ['permissions:', '  contents: read', '  issues: write'] },
+      names: [GATES_NAME, GATE_JOB, ...GATES_PERM_NAMES],
+    },
+    { what: 'shallow checkout', o: { checkoutWith: ['fetch-depth: 1', 'persist-credentials: false'] }, names: [GATES_NAME, GATE_JOB, 'fetch-depth: 0'] },
+    {
+      what: 'missing GH_TOKEN env on gates:review step',
+      o: { reviewStep: run('Review the gates', [GATES_COMMAND], { GH_REPO: '${{ github.repository }}' }) },
+      names: [GATES_NAME, GATE_JOB, 'GH_TOKEN', 'env'],
+    },
+    {
+      what: 'harness execution step',
+      o: { extraSteps: [run('Evaluate the harness', ['npm run harness:eval -- --json'])] },
+      names: [GATES_NAME, GATE_JOB, 'harness'],
+    },
+  ];
+
+  for (const c of malformedCases) {
+    const r = check(t, gatesTree(c.o));
+    assertFinding(r, 'REQ-HRN-081', GATES_WF, ...c.names);
+    assert.deepEqual(findingsOf(r, 'REQ-HRN-264'), [], `${c.what}: must emit zero findings under superseded requirement ID; got ${JSON.stringify(r.findings)}`);
+  }
+});

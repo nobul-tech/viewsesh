@@ -278,3 +278,60 @@ test('REQ-GOV-053 rejects leading-dash and whitespace/control git refs with exit
   assert.equal(r.error, undefined);
   assert.equal(r.status, 0, `case-insensitive GIT_* stripping must succeed: stdout=${r.stdout} stderr=${r.stderr}`);
 });
+
+test('REQ-GOV-053 strips REQ-HRN-108 disallowed code points before checking 10-char and placeholder Test changes disclosures on retirement and deletion', (t) => {
+  // 1. Retired and superseded transitions reject disallowed code-point padding while accepting genuine >= 10 visible chars.
+  for (const [label, transitioned] of [
+    ['superseded', { ...F1, status: 'superseded', supersededBy: ['F-TST-002'] } satisfies GovFeature],
+    [
+      'retired',
+      { ...F1, status: 'retired', requirements: ['REQ-TST-001'], retiredReason: 'Retired under D1062-003 after consolidation.' } satisfies GovFeature,
+    ],
+  ] as const) {
+    const repo = fixtureRepo(t, { 'docs/features.json': govDoc([F1, F2]) });
+    const base = head(repo);
+    newBranch(repo, `feature/pad-${label}`);
+    const tip = commitFiles(repo, { 'docs/features.json': govDoc([transitioned, F2]) }, `chore: transition F-TST-001 to ${label}`);
+
+    // Positive control: genuine >= 10 visible non-whitespace characters pass exit 0.
+    const okBody = writeTmp(t, `ok-pad-${label}.md`, `## Test changes\n- F-TST-001: transitioned to ${label} under adopted governance policy\n`);
+    const okRes = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', okBody]);
+    assert.equal(okRes.status, 0, `${label} positive control: ${out(okRes)}`);
+
+    // Negative controls: disallowed code points (\u200B, \u202E, \uFEFF) must not pad short or placeholder reasons to >= 10 chars.
+    const paddedEntries: readonly [string, string][] = [
+      ['short plus U+200B', '- F-TST-001: short\u200B\u200B\u200B\u200B\u200B\u200B'],
+      ['placeholder none plus U+200B', '- F-TST-001: none\u200B\u200B\u200B\u200B\u200B\u200B'],
+      ['placeholder fix later plus U+202E', '- F-TST-001: fix\u202E later\u202E\u202E'],
+      ['only disallowed U+FEFF U+200B U+202E', '- F-TST-001: \uFEFF\u200B\u202E\u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B'],
+    ];
+    for (const [caseLabel, entry] of paddedEntries) {
+      const badBody = writeTmp(t, `bad-pad-${label}.md`, `## Test changes\n${entry}\n`);
+      const badRes = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', badBody]);
+      assert.equal(badRes.status, 1, `${label} (${caseLabel}) must fail exit 1: ${out(badRes)}`);
+      assert.ok(badRes.stderr.includes('F-TST-001'), `${label} (${caseLabel}) stderr must name F-TST-001: ${out(badRes)}`);
+      assert.match(badRes.stderr, /REQ-GOV-053/, `${label} (${caseLabel}) stderr must name REQ-GOV-053: ${out(badRes)}`);
+    }
+  }
+
+  // 2. Feature deletion citing an active 9-char decision ID padded with disallowed code points fails exit 1; genuine >= 10 visible chars pass exit 0.
+  const delRepo = fixtureRepo(t, { 'docs/features.json': govDoc([F1, F2]), 'docs/decisions.md': GOV_DECISIONS_MD });
+  const delBase = head(delRepo);
+  newBranch(delRepo, 'feature/pad-delete');
+  const delTip = commitFiles(delRepo, { 'docs/features.json': govDoc([F2]) }, 'chore: delete F-TST-001');
+
+  const delOkBody = writeTmp(t, 'ok-pad-del.md', '## Test changes\n- F-TST-001: retired and deleted under adopted D1062-003\n');
+  const delOkRes = runCli(['--repo', delRepo, '--base', delBase, '--head', delTip, '--body-file', delOkBody]);
+  assert.equal(delOkRes.status, 0, `deletion positive control: ${out(delOkRes)}`);
+
+  for (const [caseLabel, entry] of [
+    ['9-char active D1062-003 plus U+200B', '- F-TST-001: D1062-003\u200B\u200B\u200B'],
+    ['9-char active D1062-003 plus U+202E', '- F-TST-001: D1062-003\u202E\u202E'],
+  ] as const) {
+    const delBadBody = writeTmp(t, 'bad-pad-del.md', `## Test changes\n${entry}\n`);
+    const delBadRes = runCli(['--repo', delRepo, '--base', delBase, '--head', delTip, '--body-file', delBadBody]);
+    assert.equal(delBadRes.status, 1, `deletion (${caseLabel}) must fail exit 1: ${out(delBadRes)}`);
+    assert.ok(delBadRes.stderr.includes('F-TST-001'), `deletion (${caseLabel}) stderr must name F-TST-001: ${out(delBadRes)}`);
+    assert.match(delBadRes.stderr, /REQ-GOV-053/, `deletion (${caseLabel}) stderr must name REQ-GOV-053: ${out(delBadRes)}`);
+  }
+});

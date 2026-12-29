@@ -1201,3 +1201,31 @@ test('REQ-DLV-065 parseDecisionRollout accepts substantive entries and None with
     assert.equal(res.kind, 'invalid', `expected invalid for ${JSON.stringify(entry)}, got ${JSON.stringify(res)}`);
   }
 });
+
+test('REQ-DLV-065 parseDecisionRollout strips or rejects REQ-HRN-108 disallowed code-point padding before placeholder and length checks', async () => {
+  const { parseDecisionRollout } = await import('../src/pr-body.ts');
+
+  // Positive controls: genuine >= 10 visible non-whitespace characters pass cleanly.
+  const okNone = parseDecisionRollout(body('## Decision rollout', 'None \u2014 records decision provenance with zero unimplemented obligations.'));
+  assert.equal(okNone.kind, 'none-with-reason');
+  const okSubstantive = parseDecisionRollout(body('## Decision rollout', '- D1062-002 -> tools/ci/src/pr-body.ts, owner: ci maintainer, v0.0, #424'));
+  assert.equal(okSubstantive.kind, 'substantive');
+
+  // Negative controls: zero-width (\u200B), directional override (\u202E), and BOM (\uFEFF) padding must not satisfy placeholder or length gates.
+  const paddedEntries: readonly [string, string][] = [
+    ['None with ten U+200B', 'None \u2014 \u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B'],
+    ['None with placeholder none plus U+200B', 'None \u2014 none\u200B\u200B\u200B\u200B\u200B\u200B'],
+    ['None with ten U+202E', 'None \u2014 \u202E\u202E\u202E\u202E\u202E\u202E\u202E\u202E\u202E\u202E'],
+    ['None with mixed U+FEFF U+200B U+202E', 'None \u2014 \uFEFF\u200B\u202E\u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B'],
+    ['None with U+FEFF-split placeholder plus U+200B', 'None \u2014 t\uFEFFb\uFEFFd\u200B\u200B\u200B\u200B\u200B\u200B\u200B'],
+    ['substantive short abc plus U+200B', 'abc\u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B'],
+    ['substantive short abc plus U+202E', 'abc\u202E\u202E\u202E\u202E\u202E\u202E\u202E\u202E'],
+    ['substantive placeholder none plus U+200B', 'none\u200B\u200B\u200B\u200B\u200B\u200B'],
+  ];
+
+  for (const [label, entry] of paddedEntries) {
+    const res = parseDecisionRollout(body('## Decision rollout', entry));
+    assert.equal(res.kind, 'invalid', `${label}: expected kind=invalid, got ${JSON.stringify(res)}`);
+    assert.doesNotMatch(res.defect, /[\u200B\u202E\uFEFF]/, `${label}: P11 diagnostic must not echo disallowed code points`);
+  }
+});
