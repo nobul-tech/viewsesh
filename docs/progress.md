@@ -149,6 +149,18 @@ and hook gaps (`#450`).
     `tools/agent-hooks/src/attest/agy.ts` to omit `self=agent` when
     `VIEWSESH_AGENT_AGENT` matches observed `ANTIGRAVITY_CONVERSATION_ID`
     (`RFC-0007`).
+  - Implementation branch for
+    [#425](https://github.com/nobul-tech/viewsesh/issues/425) (`RFC-0041`
+    `REQ-ISS-001`–`017` and `RFC-0042` `REQ-HOK-600`–`610`, `D1062-003`,
+    `D1062-004`): shipped generated `.github/ISSUE_TEMPLATE/*.yml` forms,
+    shared local and Actions issue linter, `issue:view`, `issues.yml` and
+    `issue-maintenance.yml`, upgraded alert producers, four-harness
+    `issue-preflight` plus `opencode.jsonc` denies, canonical `issue-writer`
+    artifacts, `ISS-1`–`ISS-5` rules, and eight offline-isolated
+    `tools/harness-eval/cases/` fixtures. Promoted `F-ISS-001`, `F-ISS-002`,
+    and `F-HOK-600` to `passing` in [features.json](features.json) while
+    keeping `F-ISS-003`, `F-ISS-004`, `F-HOK-601`, and `F-HOK-602` `failing`
+    pending post-merge live verification and `#431` five-harness proof.
 - **Next:**
   - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocked by
     `#424`): clean remaining legacy `audit:refs` findings outside the `#424`
@@ -156,11 +168,10 @@ and hook gaps (`#450`).
     evaluations, wire `npm run audit:refs` into `npm run check` and CI `guard`,
     and promote `F-GOV-003` to `passing`.
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (v0.0; blocks
-    `#426`): implement Accepted `RFC-0041` (`D1062-003`) and `RFC-0042`
-    (`D1062-004`) test-first — ship prerequisites, generated
-    `.github/ISSUE_TEMPLATE/*.yml` forms, shared local and Actions issue
-    linter, five-harness `issue-writer`, `issue-preflight` hook and behavioral
-    evaluations.
+    `#426`): complete independent `doc-reviewer`, `compliance-verifier`, and
+    `code-reviewer` passes, run `npm run pr:preflight`, and land the unified
+    `RFC-0041` and `RFC-0042` implementation PR before post-merge webhook,
+    `repo:settings`, and `#147` verification.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; after
     `#424` and `#425`): land unified review storage under
     `docs/engineering/reviews/`, shared `RRR-TEMPLATE.md`, write access for

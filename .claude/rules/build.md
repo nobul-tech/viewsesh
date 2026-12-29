@@ -61,3 +61,18 @@ principles `P13`, `P14`, and `P18` plus decisions `D7141-058`, `070`, `094`,
   `227` to `229`, and `234` (`D2432-009`, `Df9cf-044`, `Df9cf-045`), and
   verify `viewsesh-update.json` in the canonical `files`-array schema
   (`REQ-BLD-230`).
+- `ISS-1` (`REQ-ISS-004`): Set `--type`, `--milestone`, a scoped title, and
+  managed labels on internal issues, keeping `--label rfi`, `"No due date"`
+  disclaimers, and mission footers out (`D2ffd-006`).
+- `ISS-2` (`REQ-ISS-006`): Use the closed `Task` H2 layout (`## Problem`,
+  conditional `## Scope`, `## Specifications and features`,
+  `## Definition of done`), moving execution plans into `docs/plans/`.
+- `ISS-3` (`REQ-ISS-007`): Keep raw issue titles and bodies free of `P11`
+  leaks, session-relative shorthand (`D8326-024`), and uncaveated `Proposed`
+  RFC or quarantined `357-*.csv` citations.
+- `ISS-4` (`REQ-ISS-009`): Express dependencies solely via native
+  `--blocked-by`, `--blocking`, and `--parent` flags, pairing `quarantined` or
+  `superseded` labels with a hold blockquote and blocker.
+- `ISS-5` (`REQ-ISS-011`): Validate issue bodies offline via
+  `npm run check:issue`, keep `.github/ISSUE_TEMPLATE/*.yml` synced via
+  `npm run issues:sync`, and inspect live issues with `npm run issue:view`.

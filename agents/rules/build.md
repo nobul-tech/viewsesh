@@ -34,7 +34,7 @@ rfcs:
   - "rfcs/0008-repository-build-release.md#Security and privacy"
   - "rfcs/0040-governance-lifecycle.md#Requirements"
   - "rfcs/0041-github-issue-governance.md#Requirements"
-decisions: ["D7141-035", "D7141-057", "D7141-058", "D7141-063", "D7141-070", "D7141-083", "D7141-093", "D7141-094", "D7141-095", "D7141-103", "D7141-104", "D7141-112", "D7141-113", "D7141-153", "D7141-156", "D40ff-004", "D40ff-009", "D717a-002", "D717a-004", "D717a-012", "D717a-013", "D717a-014", "D717a-015", "D717a-016", "D65ce-018", "D65ce-056", "D65ce-057", "D65ce-058", "D65ce-059", "D2432-009", "Df9cf-044", "Df9cf-045", "D2ffd-001", "D2ffd-004", "D2ffd-005", "D2ffd-006", "D1062-001", "D1062-002", "D1062-003"]
+decisions: ["D7141-035", "D7141-057", "D7141-058", "D7141-063", "D7141-070", "D7141-083", "D7141-093", "D7141-094", "D7141-095", "D7141-103", "D7141-104", "D7141-112", "D7141-113", "D7141-153", "D7141-156", "D40ff-004", "D40ff-009", "D717a-002", "D717a-004", "D717a-012", "D717a-013", "D717a-014", "D717a-015", "D717a-016", "D65ce-018", "D65ce-056", "D65ce-057", "D65ce-058", "D65ce-059", "D2432-009", "Df9cf-044", "Df9cf-045", "D8326-024", "D8efc-003", "D8efc-004", "D2ffd-001", "D2ffd-004", "D2ffd-005", "D2ffd-006", "D1062-001", "D1062-002", "D1062-003", "D1062-005"]
 principles: ["P13", "P14", "P18"]
 read-first: []
 invariants:
@@ -53,6 +53,21 @@ invariants:
   - id: BLD-5
     rule: "Invoke every CI repository check through an RFC-0008 npm script tested across macOS, Windows, and Linux."
     check: REQ-BLD-030
+  - id: ISS-1
+    rule: "Set valid type, milestone, scoped title, and managed labels on internal issues while keeping retired rfi labels and boilerplate footers out."
+    check: REQ-ISS-004
+  - id: ISS-2
+    rule: "Structure internal Task bodies with the closed ordered H2 allow-list and concrete Definition of done criteria, placing execution plans in docs/plans/."
+    check: REQ-ISS-006
+  - id: ISS-3
+    rule: "Keep raw GitHub issue titles and bodies free of P11 leaks, session-relative shorthand, and uncaveated Proposed RFC or quarantined 357-*.csv citations."
+    check: REQ-ISS-007
+  - id: ISS-4
+    rule: "Express issue dependencies solely through native GitHub --blocked-by, --blocking, and --parent links plus hold blockquotes on quarantined or superseded items."
+    check: REQ-ISS-009
+  - id: ISS-5
+    rule: "Validate local issue bodies via npm run check:issue and keep public .github/ISSUE_TEMPLATE/*.yml forms synced from REF-0041-02 via npm run issues:sync."
+    check: REQ-ISS-011
 ---
 
 # Build, release, and CI
@@ -85,3 +100,18 @@ principles `P13`, `P14`, and `P18` plus decisions `D7141-058`, `070`, `094`,
   `227` to `229`, and `234` (`D2432-009`, `Df9cf-044`, `Df9cf-045`), and
   verify `viewsesh-update.json` in the canonical `files`-array schema
   (`REQ-BLD-230`).
+- `ISS-1` (`REQ-ISS-004`): Set `--type`, `--milestone`, a scoped title, and
+  managed labels on internal issues, keeping `--label rfi`, `"No due date"`
+  disclaimers, and mission footers out (`D2ffd-006`).
+- `ISS-2` (`REQ-ISS-006`): Use the closed `Task` H2 layout (`## Problem`,
+  conditional `## Scope`, `## Specifications and features`,
+  `## Definition of done`), moving execution plans into `docs/plans/`.
+- `ISS-3` (`REQ-ISS-007`): Keep raw issue titles and bodies free of `P11`
+  leaks, session-relative shorthand (`D8326-024`), and uncaveated `Proposed`
+  RFC or quarantined `357-*.csv` citations.
+- `ISS-4` (`REQ-ISS-009`): Express dependencies solely via native
+  `--blocked-by`, `--blocking`, and `--parent` flags, pairing `quarantined` or
+  `superseded` labels with a hold blockquote and blocker.
+- `ISS-5` (`REQ-ISS-011`): Validate issue bodies offline via
+  `npm run check:issue`, keep `.github/ISSUE_TEMPLATE/*.yml` synced via
+  `npm run issues:sync`, and inspect live issues with `npm run issue:view`.

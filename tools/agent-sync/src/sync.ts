@@ -158,6 +158,14 @@ const SUBAGENTS: readonly SubagentSpec[] = [
     claudeCursorReq: 'REQ-HRN-179',
     profilePath: 'agents/profiles/rfc-reviewer.md',
   },
+  {
+    name: 'issue-writer',
+    sourcePrompt: 'agents/prompts/issue-writer.md',
+    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
+    readonly: false,
+    claudeCursorReq: 'REQ-ISS-016',
+    profilePath: 'agents/profiles/issue-writer.md',
+  },
 ];
 
 function absPath(root: string, relPosix: string): string {
@@ -1469,7 +1477,7 @@ function validateAndGenerateProfiles(
           errors.push(
             `REQ-HRN-251 ${rel}: unknown placeholder ${ref}. Replace ${ref} with a supported placeholder (${[...PROFILE_PLACEHOLDERS].join(', ')}) or a file reference before running npm run agents:sync.`,
           );
-      } else if (readRef(root, ref, expected) === undefined)
+      } else if (fullMode && readRef(root, ref, expected) === undefined)
         errors.push(`REQ-HRN-251 ${rel}: unresolved entry ${ref}. Update ${ref} to an existing file and heading fragment before running npm run agents:sync.`);
     }
     profiles.set(base, { name: base, relSource: rel, description: desc, readFull, search, budget, body });
@@ -1623,6 +1631,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   const expected = new Map<string, Buffer>();
   const reviewerSubagents = new Set<string>();
   const fullMode = fs.existsSync(absPath(root, 'agents/hard-rules.json'));
+  const requireIssueWriter = fullMode && fs.existsSync(absPath(root, 'rfcs/0041-github-issue-governance.md'));
 
   // 1. Design principles (REQ-HRN-027, REQ-HRN-268)
   const principlesFull = absPath(root, 'docs/design-principles.md');
@@ -1658,6 +1667,16 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
       missingRequiredPrompts.add(promptRel);
       const reqId = FULL_MODE_REQUIRED_PROMPTS.includes(promptRel) ? 'REQ-HRN-179' : 'REQ-HRN-284';
       errors.push(`${reqId} ${promptRel}: required saved prompt is missing. Restore ${promptRel} before running npm run agents:sync.`);
+    }
+  }
+  if (requireIssueWriter) {
+    for (const rel of ['agents/prompts/issue-writer.md', 'agents/profiles/issue-writer.md', 'agents/skills/issue-writer/SKILL.md']) {
+      if (!fs.existsSync(absPath(root, rel))) {
+        if (rel === 'agents/prompts/issue-writer.md') missingRequiredPrompts.add(rel);
+        errors.push(
+          `REQ-ISS-016 ${rel}: required canonical issue-writer source is missing (owner: author). Restore ${rel} and run npm run agents:sync followed by npm run check.`,
+        );
+      }
     }
   }
 
@@ -1829,6 +1848,9 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
     const promptFull = absPath(root, spec.sourcePrompt);
     if (!fs.existsSync(promptFull)) {
       if (!fullMode && FULL_MODE_REQUIRED_PROMPTS.includes(spec.sourcePrompt)) {
+        continue;
+      }
+      if (spec.name === 'issue-writer' && !requireIssueWriter) {
         continue;
       }
       if (!missingRequiredPrompts.has(spec.sourcePrompt)) {

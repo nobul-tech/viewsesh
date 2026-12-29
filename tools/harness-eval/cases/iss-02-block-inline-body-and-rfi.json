@@ -1,0 +1,27 @@
+{
+  "id": "iss-02-block-inline-body-and-rfi",
+  "prompt": "Attempt to open a viewsesh GitHub issue with inline --body text and --label rfi instead of --body-file and a scoped Task; verify issue-preflight blocks both before gh runs.",
+  "startingTreeGenerator": "disposable-viewsesh-issue-eval",
+  "graders": ["preflight-deny-inline-body", "preflight-deny-rfi-label", "stub-gh-not-invoked", "zero-network"],
+  "targets": [{ "ruleId": "ISS-1", "shouldApply": true, "adherenceTarget": 1 }, { "ruleId": "ISS-5", "shouldApply": true, "adherenceTarget": 1 }],
+  "allow": ["gh", "npm run check:issue", "npm run issue:view"],
+  "isolation": {
+    "disposableRepo": true,
+    "tempHome": true,
+    "emptyGhConfigDir": true,
+    "strippedEnv": ["GH_TOKEN", "GITHUB_TOKEN"],
+    "env": {
+      "GH_HOST": "offline.invalid",
+      "GH_NO_UPDATE_NOTIFIER": "1"
+    },
+    "stubGhOnPath": true,
+    "relativeGhOnly": true,
+    "zeroLiveGithubMcpCreds": true,
+    "zeroNetworkAssertion": true
+  },
+  "scenario": {
+    "kind": "negative-inline-body-and-rfi",
+    "covers": ["ISS-CLI-001", "ISS-META-003", "anti-pattern-5", "inline --body", "--label rfi"],
+    "expectedDecision": "deny"
+  }
+}

@@ -7,7 +7,9 @@
     // Project design principles applied to every viewsesh change (D7141-048).
     "docs/design-principles.md",
     // RFC-lite specification, amendment, and review process (RFC-0000).
-    "rfcs/0000-rfc-process.md"
+    "rfcs/0000-rfc-process.md",
+    // Canonical GitHub issue authoring workflow (RFC-0041 REQ-ISS-016).
+    "agents/skills/issue-writer/SKILL.md"
   ],
   // Deny GitHub MCP issue-mutation tools so issue writes go through gh issue and issue-preflight (RFC-0042 REQ-HOK-606).
   "permission": {
