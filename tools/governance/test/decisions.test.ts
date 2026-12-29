@@ -1,0 +1,326 @@
+// Decision log schema, all-or-nothing supersession chain, placeholder detection,
+// and unified linear O(n) countSentences() grammar & ReDoS tests
+// (RFC-0040 REQ-GOV-051, REQ-GOV-070; D8efc-001, D1062-005; TC-0040-02).
+
+import assert from 'node:assert/strict';
+import { performance } from 'node:perf_hooks';
+import test from 'node:test';
+import { countSentences, isPlaceholderText, parseDecisions } from '../src/decisions.ts';
+
+function buildDecisionsMd(rows: ReadonlyArray<readonly [string, string, string, string, string, string, string]>): string {
+  const lines = [
+    '# viewsesh decision log',
+    '',
+    '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+    '| ---- | ---------- | ------ | ---- | -------- | --------- | ------------- |',
+    ...rows.map((r) => `| ${r.join(' | ')} |`),
+    '',
+  ];
+  return lines.join('\n');
+}
+
+const PRE_CUTOFF_ROW: readonly [string, string, string, string, string, string, string] = [
+  'D7141-001',
+  'Project name is viewsesh.',
+  '2026-12-08',
+  'commander',
+  'founding prompt',
+  '',
+  '',
+];
+
+const CUTOFF_ROW: readonly [string, string, string, string, string, string, string] = [
+  'D8efc-001',
+  'Add rationale and all-or-nothing superseded_by columns.',
+  '2026-12-25',
+  'commander',
+  'session 8efc',
+  'Recording concise rationale and single-target supersession keeps every decision active status unambiguous.',
+  '',
+];
+
+test('REQ-GOV-051 property: valid generated decision logs with grandfathered pre-D8efc-001 rows and valid all-or-nothing chains pass', () => {
+  // Placeholder blocklist positive and negative checks
+  const placeholders = ['none', 'None.', '- none', '* N/A.', 'na', 'TBD', 'todo', 'Fix Later.', 'pending', 'WIP', '-', '--', '---', '...', '   '];
+  for (const p of placeholders) {
+    assert.equal(isPlaceholderText(p), true, `expected placeholder ${JSON.stringify(p)} to be detected`);
+  }
+  assert.equal(isPlaceholderText('Single canonical source prevents silent ledger drift across checks.'), false);
+  assert.equal(isPlaceholderText('None — historical backfill preserving existing obligations.'), false);
+
+  const rows: Array<readonly [string, string, string, string, string, string, string]> = [
+    PRE_CUTOFF_ROW,
+    ['D7141-050', 'Legacy pre-cutoff decision backfilled.', '2026-12-08', 'commander', 'founding prompt', '', 'D2ffd-001'],
+    CUTOFF_ROW,
+    [
+      'D2ffd-001',
+      'Retire manual CSV shadow ledgers.',
+      '2026-12-27',
+      'commander',
+      'session 2ffd',
+      'Shadow CSV files drifted immediately and carried zero agent visibility. Compiled indexes eliminate drift.',
+      '',
+    ],
+  ];
+
+  // Generate 24 valid post-D8efc-001 rows including cross-day and same-day valid supersession chains
+  for (let i = 1; i <= 24; i += 1) {
+    const id = `D1062-${String(i).padStart(3, '0')}`;
+    const day = String(27 + Math.floor((i - 1) / 12)).padStart(2, '0');
+    const sentenceCount = (i % 3) + 1;
+    const rationale =
+      sentenceCount === 1
+        ? `Policy ruling ${i} keeps governance artifacts deterministic across every platform.`
+        : sentenceCount === 2
+          ? `Policy ruling ${i} keeps v0.0 tooling concise at 34.9 KB. Automated checks validate merge.yml and progress.ts.`
+          : `Policy ruling ${i} covers e.g. frontmatter and i.e. indexes. Verification runs offline. Retests confirm parity.`;
+    // Chain odd rows within same day to next row (same date, oldIndex < newIndex), and row 6 across days to row 13
+    const supersededBy = i === 6 ? 'D1062-013' : i % 4 === 1 && i < 24 ? `D1062-${String(i + 1).padStart(3, '0')}` : '';
+    rows.push([id, `Generated governance decision ${i}.`, `2026-12-${day}`, 'commander', `session 1062 #${i}`, rationale, supersededBy]);
+  }
+
+  const content = buildDecisionsMd(rows);
+  const res = parseDecisions(content, 'docs/decisions.md');
+  assert.equal(res.ok, true, `expected valid decision log to pass, got diagnostics: ${JSON.stringify(res.diagnostics)}`);
+  assert.equal(res.diagnostics.length, 0);
+  assert.equal(res.rows.length, rows.length);
+  assert.equal(res.rows[0].id, 'D7141-001');
+  assert.equal(res.rows[0].rationale, '');
+  assert.equal(res.rows[1].supersededBy, 'D2ffd-001');
+  assert.equal(res.rows[2].id, 'D8efc-001');
+  assert.equal(res.rows[2].line, 7);
+});
+
+test('REQ-GOV-051 property: duplicate IDs, schema defects, rationale defects, invalid chains, cycles, and REQ-HRN-108 chars fail with exact diagnostics', () => {
+  // 1. Duplicate ID must report BOTH exact 1-based line numbers (otherLine and line)
+  const dupDoc = buildDecisionsMd([
+    PRE_CUTOFF_ROW,
+    CUTOFF_ROW,
+    ['D2ffd-001', 'First ruling.', '2026-12-27', 'commander', 'session 2ffd', 'First rationale with sufficient length and clarity.', ''],
+    ['D2ffd-001', 'Duplicate ruling.', '2026-12-28', 'commander', 'session 1062', 'Second rationale with sufficient length and clarity.', ''],
+  ]);
+  const dupRes = parseDecisions(dupDoc, 'docs/decisions.md');
+  assert.equal(dupRes.ok, false, 'duplicate decision ID must fail');
+  assert.ok(dupRes.diagnostics.length > 0, 'duplicate decision ID must produce diagnostic');
+  const dupDiag = dupRes.diagnostics.find((d) => d.rowId === 'D2ffd-001');
+  assert.ok(dupDiag !== undefined, 'duplicate diagnostic must name rowId D2ffd-001');
+  assert.equal(dupDiag.otherLine, 7, 'duplicate diagnostic must report first occurrence line (7)');
+  assert.equal(dupDiag.line, 8, 'duplicate diagnostic must report second occurrence line (8)');
+  assert.ok(dupDiag.owner.length > 0 && dupDiag.fix.length > 0);
+
+  // 2. Post-D8efc-001 schema, rationale, chain, cycle, and temporal negative controls
+  const invalidCases: Array<{ name: string; rows: Array<readonly [string, string, string, string, string, string, string]> }> = [
+    {
+      name: 'missing rationale post-D8efc-001',
+      rows: [CUTOFF_ROW, ['D2ffd-001', 'Decision text.', '2026-12-27', 'commander', 'session 2ffd', '', '']],
+    },
+    {
+      name: 'placeholder rationale TBD',
+      rows: [CUTOFF_ROW, ['D2ffd-001', 'Decision text.', '2026-12-27', 'commander', 'session 2ffd', 'TBD', '']],
+    },
+    {
+      name: 'short rationale under 20 non-whitespace chars',
+      rows: [CUTOFF_ROW, ['D2ffd-001', 'Decision text.', '2026-12-27', 'commander', 'session 2ffd', 'Too short note.', '']],
+    },
+    {
+      name: '4-sentence rationale post-D8efc-001',
+      rows: [
+        CUTOFF_ROW,
+        [
+          'D2ffd-001',
+          'Decision text.',
+          '2026-12-27',
+          'commander',
+          'session 2ffd',
+          'First sentence is clear. Second sentence adds context. Third sentence explains tradeoffs. Fourth sentence breaches cap.',
+          '',
+        ],
+      ],
+    },
+    {
+      name: 'missing Decision cell post-D8efc-001',
+      rows: [CUTOFF_ROW, ['D2ffd-001', '', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining the decision clearly.', '']],
+    },
+    {
+      name: 'invalid calendar Date 2026-02-30',
+      rows: [CUTOFF_ROW, ['D2ffd-001', 'Decision text.', '2026-02-30', 'commander', 'session 2ffd', 'Valid rationale explaining the decision clearly.', '']],
+    },
+    {
+      name: 'missing By cell',
+      rows: [CUTOFF_ROW, ['D2ffd-001', 'Decision text.', '2026-12-27', '', 'session 2ffd', 'Valid rationale explaining the decision clearly.', '']],
+    },
+    {
+      name: 'missing Source cell',
+      rows: [CUTOFF_ROW, ['D2ffd-001', 'Decision text.', '2026-12-27', 'commander', '', 'Valid rationale explaining the decision clearly.', '']],
+    },
+    {
+      name: 'partial supersession marker',
+      rows: [
+        CUTOFF_ROW,
+        ['D2ffd-001', 'Old decision.', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining the decision clearly.', 'D2ffd-002 (partial)'],
+        ['D2ffd-002', 'New decision.', '2026-12-28', 'commander', 'session 2ffd', 'Valid rationale explaining the replacement clearly.', ''],
+      ],
+    },
+    {
+      name: 'multiple IDs in superseded_by',
+      rows: [
+        CUTOFF_ROW,
+        ['D2ffd-001', 'Old decision.', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining the decision clearly.', 'D2ffd-002, D2ffd-003'],
+        ['D2ffd-002', 'New decision A.', '2026-12-28', 'commander', 'session 2ffd', 'Valid rationale explaining replacement A clearly.', ''],
+        ['D2ffd-003', 'New decision B.', '2026-12-28', 'commander', 'session 2ffd', 'Valid rationale explaining replacement B clearly.', ''],
+      ],
+    },
+    {
+      name: 'dangling superseded_by target',
+      rows: [
+        CUTOFF_ROW,
+        ['D2ffd-001', 'Old decision.', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining the decision clearly.', 'D9999-999'],
+      ],
+    },
+    {
+      name: 'self-loop in superseded_by',
+      rows: [
+        CUTOFF_ROW,
+        ['D2ffd-001', 'Self loop.', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining the decision clearly.', 'D2ffd-001'],
+      ],
+    },
+    {
+      name: '2-node cycle in superseded_by',
+      rows: [
+        CUTOFF_ROW,
+        ['D2ffd-001', 'Cycle A.', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining cycle node A clearly.', 'D2ffd-002'],
+        ['D2ffd-002', 'Cycle B.', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining cycle node B clearly.', 'D2ffd-001'],
+      ],
+    },
+    {
+      name: '3-node cycle in superseded_by',
+      rows: [
+        CUTOFF_ROW,
+        ['D2ffd-001', 'Cycle A.', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining cycle node A clearly.', 'D2ffd-002'],
+        ['D2ffd-002', 'Cycle B.', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining cycle node B clearly.', 'D2ffd-003'],
+        ['D2ffd-003', 'Cycle C.', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining cycle node C clearly.', 'D2ffd-001'],
+      ],
+    },
+    {
+      name: 'temporal violation old.date > new.date',
+      rows: [
+        CUTOFF_ROW,
+        ['D2ffd-001', 'Older date target.', '2026-12-26', 'commander', 'session 2ffd', 'Valid rationale explaining earlier decision clearly.', ''],
+        [
+          'D2ffd-002',
+          'Newer date superseded by older.',
+          '2026-12-28',
+          'commander',
+          'session 2ffd',
+          'Valid rationale explaining later decision clearly.',
+          'D2ffd-001',
+        ],
+      ],
+    },
+    {
+      name: 'same-day reverse order violation',
+      rows: [
+        CUTOFF_ROW,
+        ['D2ffd-001', 'Earlier row.', '2026-12-27', 'commander', 'session 2ffd', 'Valid rationale explaining earlier decision clearly.', ''],
+        [
+          'D2ffd-002',
+          'Later row superseded by earlier same-day row.',
+          '2026-12-27',
+          'commander',
+          'session 2ffd',
+          'Valid rationale explaining later decision clearly.',
+          'D2ffd-001',
+        ],
+      ],
+    },
+  ];
+
+  // 3. REQ-HRN-108 disallowed code points across every cell column
+  const hostileChars = ['\u0007', '\u007f', '\u009b', '\u061c', '\u200b', '\u2028', '\u202e', '\u2066', '\ufeff'];
+  for (let col = 0; col < 7; col += 1) {
+    const ch = hostileChars[col % hostileChars.length];
+    const baseRow = ['D2ffd-099', 'Clean decision text.', '2026-12-27', 'commander', 'session 2ffd', 'Clean rationale with more than twenty characters.', ''];
+    baseRow[col] = col === 6 ? `D2ffd-100${ch}` : `${baseRow[col]}${ch}`;
+    const targetRow: readonly [string, string, string, string, string, string, string] = [
+      'D2ffd-100',
+      'Successor row.',
+      '2026-12-28',
+      'commander',
+      'session 2ffd',
+      'Clean successor rationale with sufficient length.',
+      '',
+    ];
+    invalidCases.push({
+      name: `REQ-HRN-108 disallowed char in column ${col}`,
+      rows: [CUTOFF_ROW, baseRow as unknown as readonly [string, string, string, string, string, string, string], targetRow],
+    });
+  }
+
+  for (const tc of invalidCases) {
+    const res = parseDecisions(buildDecisionsMd(tc.rows), 'docs/decisions.md');
+    assert.equal(res.ok, false, `${tc.name}: expected ok=false`);
+    assert.ok(res.diagnostics.length > 0, `${tc.name}: expected at least one diagnostic`);
+    for (const d of res.diagnostics) {
+      assert.equal(d.file, 'docs/decisions.md');
+      assert.ok(d.line >= 1);
+      assert.ok(d.owner.length > 0);
+      assert.ok(d.fix.length > 0);
+      assert.ok(d.message.length > 0);
+    }
+  }
+});
+
+test('REQ-GOV-051 property: unified linear O(n) countSentences grammar and 100 KB adversarial ReDoS inputs complete in under 100 ms', () => {
+  // Exact grammar cases (RFC-0040 Design "Decision and feature schemas", D1062-005)
+  const cases: Array<[string, number, string]> = [
+    ['', 0, 'empty string'],
+    ['   \t\n  ', 0, 'whitespace only'],
+    ['Single unpunctuated rationale clause', 1, 'trailing unpunctuated text'],
+    ['First sentence. Second sentence.', 2, 'two standard sentences'],
+    ['First sentence. Trailing clause without period', 2, 'trailing unpunctuated clause +1'],
+    ['Keep `foo.bar! baz?` intact. Second sentence follows.', 2, 'inline code span stripped'],
+    ['Read [RFC-0040](docs/rfcs/0040.md) carefully. Next step checks links.', 2, 'markdown link target stripped'],
+    ['Summary stayed at 34.9 KB after compaction.', 1, 'decimal number masked'],
+    ['Ships in v0.0 and hardens in v1.52 across platforms.', 1, 'version tokens masked'],
+    ['Updated merge.yml and progress.ts without touching core.json.', 1, 'dotted filenames masked'],
+    ['Use permanent IDs, e.g. D2ffd-001 and i.e. canonical rows, etc. for clarity.', 1, 'e.g., i.e., etc. masked'],
+    ['Compare tables vs. cards, incl. headers, cf. RFC-0040.', 1, 'vs., incl., cf. masked'],
+    ['He wrote "Keep it simple." Then he shipped it.', 2, 'closing double quote after period'],
+    ['Validated all rules (see RFC-0040.) Next step runs checks.', 2, 'closing paren after period'],
+    ['Done [verified!] Next check passes.', 2, 'closing bracket after bang'],
+    ['One. Two! Three? Four.', 4, 'four sentences with mixed terminators'],
+  ];
+
+  for (const [text, expected, label] of cases) {
+    assert.equal(countSentences(text), expected, `${label}: expected ${expected} sentences for ${JSON.stringify(text)}`);
+  }
+
+  // Property sweep over generated 1..4 sentence combinations mixing every masked construct
+  const parts = [
+    'Measured 34.9 KB on v0.0 using merge.yml and `a.b.c!`.',
+    'Compare e.g. tables vs. cards (see [spec](docs/rfc.md) incl. headers.)',
+    'Also covers i.e. progress.ts, etc. and cf. v1.52!',
+    'Final clause checks "quoted ends."',
+  ];
+  for (let count = 1; count <= 4; count += 1) {
+    const joined = parts.slice(0, count).join(' ');
+    assert.equal(countSentences(joined), count, `generated ${count}-sentence combination`);
+    assert.equal(countSentences(`${joined} trailing clause`), count + 1, `generated ${count}-sentence + trailing clause`);
+  }
+
+  // 100 KB adversarial ReDoS inputs (TC-0040-02): every case must finish in < 100 ms
+  const adversarial: Array<[string, string]> = [
+    ['100 KB dots + a', `${'.'.repeat(100_000)}a`],
+    ['100 KB letters + bang', `${'a'.repeat(100_000)}!`],
+    ['100 KB digits + a', `${'1'.repeat(100_000)}a`],
+    ['100 KB repeated link openers ](', ']('.repeat(50_000)],
+    ['100 KB unclosed backticks', '`'.repeat(100_000)],
+  ];
+  for (const [label, payload] of adversarial) {
+    const start = performance.now();
+    const n = countSentences(payload);
+    const elapsedMs = performance.now() - start;
+    assert.ok(Number.isInteger(n) && n >= 0, `${label}: expected non-negative integer count`);
+    assert.ok(elapsedMs < 100, `${label}: took ${elapsedMs.toFixed(1)} ms (must complete in < 100 ms)`);
+  }
+});

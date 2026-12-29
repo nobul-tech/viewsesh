@@ -1,0 +1,311 @@
+// Four-status docs/features.json schema validation tests (RFC-0040 REQ-GOV-053; TC-0040-02).
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { type FeatureSchemaContext, validateFeaturesSchema } from '../src/features-schema.ts';
+
+function makeContext(): FeatureSchemaContext {
+  return {
+    requirements: new Map([
+      ['REQ-TST-001', { rfcStatus: 'Accepted', superseded: false }],
+      ['REQ-TST-002', { rfcStatus: 'Implemented', superseded: false }],
+      ['REQ-TST-003', { rfcStatus: 'Accepted', superseded: true }],
+      ['REQ-TST-004', { rfcStatus: 'Accepted', superseded: false }],
+      ['REQ-PRO-001', { rfcStatus: 'Proposed', superseded: false }],
+    ]),
+    decisions: new Map([
+      ['D2ffd-001', { active: true }],
+      ['D7141-050', { active: false }],
+    ]),
+  };
+}
+
+function assertInvalidFeature(features: readonly unknown[], ctx: FeatureSchemaContext, expectedFeatureId: string, label: string): void {
+  const res = validateFeaturesSchema(features, ctx);
+  assert.equal(res.ok, false, `${label}: expected ok=false`);
+  assert.ok(res.diagnostics.length > 0, `${label}: expected at least one diagnostic`);
+  const matching = res.diagnostics.filter((d) => d.featureId === expectedFeatureId);
+  assert.ok(matching.length > 0, `${label}: expected diagnostic naming featureId ${expectedFeatureId}, got ${JSON.stringify(res.diagnostics)}`);
+  for (const d of matching) {
+    assert.ok(d.owner.length > 0, `${label}: diagnostic must include owner`);
+    assert.ok(d.fix.length > 0, `${label}: diagnostic must include fix`);
+    assert.ok(d.message.length > 0, `${label}: diagnostic must include message`);
+  }
+}
+
+test('REQ-GOV-053: validates all four feature statuses including Proposed-only failing features and transitive superseded chains', () => {
+  const ctx = makeContext();
+  const validFeatures = [
+    {
+      id: 'F-PAS-001',
+      title: 'Active passing feature',
+      requirements: ['REQ-TST-001', 'REQ-TST-004'],
+      status: 'passing',
+      tests: ['tools/governance/test/frontmatter.test.ts'],
+    },
+    {
+      id: 'F-FAI-001',
+      title: 'Failing feature on Implemented RFC with tracking issue',
+      requirements: ['REQ-TST-002'],
+      status: 'failing',
+      tests: [],
+      note: 'Implementation tracked in #424.',
+    },
+    {
+      id: 'F-FAI-PRO',
+      title: 'Failing feature on Proposed RFC without issue reference',
+      requirements: ['REQ-PRO-001'],
+      status: 'failing',
+      tests: [],
+      note: 'Awaiting RFC acceptance before opening tracking issue.',
+    },
+    {
+      id: 'F-SUP-001',
+      title: 'Superseded feature pointing to active passing feature',
+      requirements: ['REQ-TST-003', 'REQ-TST-004'],
+      status: 'superseded',
+      tests: [],
+      supersededBy: ['F-PAS-001'],
+    },
+    {
+      id: 'F-SUP-002',
+      title: 'Transitively superseded feature terminating at active feature',
+      requirements: ['REQ-TST-004'],
+      status: 'superseded',
+      tests: [],
+      supersededBy: ['F-SUP-001'],
+    },
+    {
+      id: 'F-RET-001',
+      title: 'Retired feature with adopted decision and zero active requirements',
+      requirements: ['REQ-TST-003'],
+      status: 'retired',
+      tests: [],
+      retiredReason: 'Retired per D2ffd-001 after removing legacy shadow CSV ledgers.',
+    },
+  ];
+
+  const res = validateFeaturesSchema(validFeatures, ctx);
+  assert.equal(res.ok, true, `expected valid 4-status features to pass, got: ${JSON.stringify(res.diagnostics)}`);
+  assert.equal(res.diagnostics.length, 0);
+  assert.equal(res.entries.length, validFeatures.length);
+  assert.deepEqual(
+    res.entries.map((e) => e.status),
+    ['passing', 'failing', 'failing', 'superseded', 'superseded', 'retired'],
+  );
+});
+
+test('REQ-GOV-053: rejects unknown status, missing issue note on failing Accepted or Implemented feature, and misplaced status fields', () => {
+  const ctx = makeContext();
+
+  assertInvalidFeature([{ id: 'F-BAD-STAT', requirements: ['REQ-TST-001'], status: 'pending', tests: [] }], ctx, 'F-BAD-STAT', 'unknown status');
+
+  assertInvalidFeature(
+    [{ id: 'F-FAIL-ACC-NO-NOTE', requirements: ['REQ-TST-001'], status: 'failing', tests: [] }],
+    ctx,
+    'F-FAIL-ACC-NO-NOTE',
+    'failing Accepted feature missing note',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-FAIL-IMP-NO-ISSUE', requirements: ['REQ-TST-002'], status: 'failing', tests: [], note: 'Work in progress without issue number.' }],
+    ctx,
+    'F-FAIL-IMP-NO-ISSUE',
+    'failing Implemented feature missing #<n> in note',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-PAS-SUP', requirements: ['REQ-TST-001'], status: 'passing', tests: ['a.test.ts'], supersededBy: ['F-OTHER'] }],
+    ctx,
+    'F-PAS-SUP',
+    'supersededBy forbidden on passing',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-FAI-SUP', requirements: ['REQ-PRO-001'], status: 'failing', tests: [], supersededBy: ['F-OTHER'] }],
+    ctx,
+    'F-FAI-SUP',
+    'supersededBy forbidden on failing',
+  );
+
+  assertInvalidFeature(
+    [
+      {
+        id: 'F-RET-SUP',
+        requirements: ['REQ-TST-003'],
+        status: 'retired',
+        tests: [],
+        retiredReason: 'Retired per D2ffd-001 cleanly.',
+        supersededBy: ['F-OTHER'],
+      },
+    ],
+    ctx,
+    'F-RET-SUP',
+    'supersededBy forbidden on retired',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-PAS-RET', requirements: ['REQ-TST-001'], status: 'passing', tests: ['a.test.ts'], retiredReason: 'Retired per D2ffd-001 cleanly.' }],
+    ctx,
+    'F-PAS-RET',
+    'retiredReason forbidden on passing',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-FAI-RET', requirements: ['REQ-PRO-001'], status: 'failing', tests: [], retiredReason: 'Retired per D2ffd-001 cleanly.' }],
+    ctx,
+    'F-FAI-RET',
+    'retiredReason forbidden on failing',
+  );
+
+  assertInvalidFeature(
+    [
+      { id: 'F-ACT', requirements: ['REQ-TST-001'], status: 'passing', tests: ['a.test.ts'] },
+      {
+        id: 'F-SUP-RET',
+        requirements: ['REQ-TST-003'],
+        status: 'superseded',
+        tests: [],
+        supersededBy: ['F-ACT'],
+        retiredReason: 'Retired per D2ffd-001 cleanly.',
+      },
+    ],
+    ctx,
+    'F-SUP-RET',
+    'retiredReason forbidden on superseded',
+  );
+});
+
+test('REQ-GOV-053: rejects invalid superseded chains including self-loops, 2-node and 3-node cycles, missing or retired targets, and unreplaced active requirements', () => {
+  const ctx = makeContext();
+
+  assertInvalidFeature(
+    [{ id: 'F-SUP-NONE', requirements: ['REQ-TST-003'], status: 'superseded', tests: [] }],
+    ctx,
+    'F-SUP-NONE',
+    'superseded missing supersededBy',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-SUP-EMPTY', requirements: ['REQ-TST-003'], status: 'superseded', tests: [], supersededBy: [] }],
+    ctx,
+    'F-SUP-EMPTY',
+    'superseded empty supersededBy',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-SELF', requirements: ['REQ-TST-003'], status: 'superseded', tests: [], supersededBy: ['F-SELF'] }],
+    ctx,
+    'F-SELF',
+    'superseded self-loop',
+  );
+
+  assertInvalidFeature(
+    [
+      { id: 'F-CYC2-A', requirements: ['REQ-TST-003'], status: 'superseded', tests: [], supersededBy: ['F-CYC2-B'] },
+      { id: 'F-CYC2-B', requirements: ['REQ-TST-003'], status: 'superseded', tests: [], supersededBy: ['F-CYC2-A'] },
+    ],
+    ctx,
+    'F-CYC2-A',
+    'superseded 2-node cycle',
+  );
+
+  assertInvalidFeature(
+    [
+      { id: 'F-CYC3-A', requirements: ['REQ-TST-003'], status: 'superseded', tests: [], supersededBy: ['F-CYC3-B'] },
+      { id: 'F-CYC3-B', requirements: ['REQ-TST-003'], status: 'superseded', tests: [], supersededBy: ['F-CYC3-C'] },
+      { id: 'F-CYC3-C', requirements: ['REQ-TST-003'], status: 'superseded', tests: [], supersededBy: ['F-CYC3-A'] },
+    ],
+    ctx,
+    'F-CYC3-A',
+    'superseded 3-node cycle',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-SUP-MISS', requirements: ['REQ-TST-003'], status: 'superseded', tests: [], supersededBy: ['F-DOES-NOT-EXIST'] }],
+    ctx,
+    'F-SUP-MISS',
+    'superseded target missing',
+  );
+
+  assertInvalidFeature(
+    [
+      { id: 'F-RET-END', requirements: ['REQ-TST-003'], status: 'retired', tests: [], retiredReason: 'Retired per D2ffd-001 after deprecation.' },
+      { id: 'F-SUP-RET-TGT', requirements: ['REQ-TST-003'], status: 'superseded', tests: [], supersededBy: ['F-RET-END'] },
+    ],
+    ctx,
+    'F-SUP-RET-TGT',
+    'superseded target terminates at retired instead of active passing/failing',
+  );
+
+  assertInvalidFeature(
+    [
+      { id: 'F-ACT-PARTIAL', requirements: ['REQ-TST-004'], status: 'passing', tests: ['a.test.ts'] },
+      { id: 'F-SUP-UNREPLACED', requirements: ['REQ-TST-001', 'REQ-TST-004'], status: 'superseded', tests: [], supersededBy: ['F-ACT-PARTIAL'] },
+    ],
+    ctx,
+    'F-SUP-UNREPLACED',
+    'superseded lists unreplaced active requirement REQ-TST-001',
+  );
+});
+
+test('REQ-GOV-053: rejects retired features with missing, short, placeholder, or unadopted retiredReason or any active requirement', () => {
+  const ctx = makeContext();
+
+  assertInvalidFeature(
+    [{ id: 'F-RET-MISSING', requirements: ['REQ-TST-003'], status: 'retired', tests: [] }],
+    ctx,
+    'F-RET-MISSING',
+    'retired missing retiredReason',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-RET-SHORT', requirements: ['REQ-TST-003'], status: 'retired', tests: [], retiredReason: 'D2ffd-001' }],
+    ctx,
+    'F-RET-SHORT',
+    'retired reason under 10 non-whitespace chars',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-RET-PLACEHOLDER', requirements: ['REQ-TST-003'], status: 'retired', tests: [], retiredReason: 'TBD' }],
+    ctx,
+    'F-RET-PLACEHOLDER',
+    'retired placeholder reason',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-RET-NO-DECISION', requirements: ['REQ-TST-003'], status: 'retired', tests: [], retiredReason: 'Retired because no longer needed in product.' }],
+    ctx,
+    'F-RET-NO-DECISION',
+    'retired reason missing D* citation',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-RET-UNKNOWN-D', requirements: ['REQ-TST-003'], status: 'retired', tests: [], retiredReason: 'Retired per nonexistent D9999-999 ruling.' }],
+    ctx,
+    'F-RET-UNKNOWN-D',
+    'retired reason citing nonexistent D*',
+  );
+
+  assertInvalidFeature(
+    [{ id: 'F-RET-INACTIVE-D', requirements: ['REQ-TST-003'], status: 'retired', tests: [], retiredReason: 'Retired per superseded D7141-050 ruling.' }],
+    ctx,
+    'F-RET-INACTIVE-D',
+    'retired reason citing superseded D*',
+  );
+
+  assertInvalidFeature(
+    [
+      {
+        id: 'F-RET-ACTIVE-REQ',
+        requirements: ['REQ-TST-001'],
+        status: 'retired',
+        tests: [],
+        retiredReason: 'Retired per D2ffd-001 while active requirement remains.',
+      },
+    ],
+    ctx,
+    'F-RET-ACTIVE-REQ',
+    'retired feature listing active requirement',
+  );
+});

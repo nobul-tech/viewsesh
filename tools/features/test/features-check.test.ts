@@ -800,3 +800,134 @@ test('REQ-BLD-201 REQ-BLD-139: an [environment] mention in a code span is not a 
     },
   );
 });
+
+const DECISIONS_WITH_D2FFD_001 = [
+  '# viewsesh decision log',
+  '',
+  '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+  '| ---- | ---------- | ------ | ---- | -------- | --------- | ------------- |',
+  '| D2ffd-001 | Retire shadow CSV ledgers and allow superseded and retired feature statuses. | 2026-12-27 | commander | session 2ffd | Single canonical sources prevent ledger drift across checks. |  |',
+  '',
+].join('\n');
+
+test('REQ-GOV-053: checkFeatures accepts valid superseded and retired features without running their listed test files', async () => {
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'docs/decisions.md': DECISIONS_WITH_D2FFD_001,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [
+        ['REQ-TST-001', 'Superseded by REQ-TST-002. Legacy requirement.'],
+        ['REQ-TST-002', 'Active replacement requirement. [example]'],
+        ['REQ-TST-003', 'Superseded by REQ-TST-002. Retired requirement.'],
+      ]),
+      'docs/features.json': featuresJson([
+        { id: 'F-ACT-001', requirements: ['REQ-TST-002'], status: 'passing', tests: ['tools/ex/test/active.test.ts'] },
+        { id: 'F-SUP-010', requirements: ['REQ-TST-001'], status: 'superseded', tests: ['tools/ex/test/nonexistent-old.test.ts'], supersededBy: ['F-ACT-001'] },
+        {
+          id: 'F-RET-010',
+          requirements: ['REQ-TST-003'],
+          status: 'retired',
+          tests: ['tools/ex/test/nonexistent-retired.test.ts'],
+          retiredReason: 'Retired per D2ffd-001 after removing legacy shadow CSV workflow.',
+        },
+      ]),
+      'tools/ex/test/active.test.ts': testSource(['REQ-TST-002 active test']),
+    },
+    async (root) => {
+      const ran: string[] = [];
+      const result = await checkFeatures(root, {
+        runTestFile: async (absPath): Promise<TestRunResult> => {
+          ran.push(absPath);
+          return { code: 0, output: 'ok', durationMs: 1 };
+        },
+      });
+      assert.deepEqual(result.findings, [], `expected zero findings for valid superseded/retired features, got: ${JSON.stringify(result.findings)}`);
+      assert.equal(result.passingFeatures, 1);
+      assert.deepEqual(result.executedTests, ['tools/ex/test/active.test.ts']);
+      assert.equal(ran.length, 1);
+    },
+  );
+});
+
+test('REQ-GOV-053: checkFeatures rejects cyclic supersededBy, missing or unadopted retiredReason, and supersededBy on passing features', async () => {
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'docs/decisions.md': DECISIONS_WITH_D2FFD_001,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [
+        ['REQ-TST-001', 'Superseded by REQ-TST-002. Legacy requirement.'],
+        ['REQ-TST-002', 'Active replacement requirement. [example]'],
+      ]),
+      'docs/features.json': featuresJson([
+        { id: 'F-CYC-001', requirements: ['REQ-TST-001'], status: 'superseded', tests: [], supersededBy: ['F-CYC-002'] },
+        { id: 'F-CYC-002', requirements: ['REQ-TST-001'], status: 'superseded', tests: [], supersededBy: ['F-CYC-001'] },
+        { id: 'F-RET-BAD-1', requirements: ['REQ-TST-001'], status: 'retired', tests: [], retiredReason: 'TBD' },
+        { id: 'F-RET-BAD-2', requirements: ['REQ-TST-001'], status: 'retired', tests: [], retiredReason: 'Retired per unadopted D9999-999 ruling.' },
+        { id: 'F-PAS-BAD', requirements: ['REQ-TST-002'], status: 'passing', tests: ['tools/ex/test/active.test.ts'], supersededBy: ['F-CYC-001'] },
+      ]),
+      'tools/ex/test/active.test.ts': testSource(['REQ-TST-002 active test']),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      const gov053 = findingsFor(result, 'REQ-GOV-053');
+      assert.ok(gov053.length >= 4, `expected REQ-GOV-053 findings for all invalid entries, got: ${JSON.stringify(result.findings)}`);
+      assert.ok(
+        gov053.some((f) => (f.featureId === 'F-CYC-001' || f.featureId === 'F-CYC-002') && /cycle|supersededBy/i.test(f.message)),
+        `expected cyclic supersededBy finding, got: ${JSON.stringify(gov053)}`,
+      );
+      assert.ok(
+        gov053.some((f) => f.featureId === 'F-RET-BAD-1' && /retiredReason/i.test(f.message)),
+        `expected placeholder retiredReason finding, got: ${JSON.stringify(gov053)}`,
+      );
+      assert.ok(
+        gov053.some((f) => f.featureId === 'F-RET-BAD-2' && /retiredReason|D9999-999/i.test(f.message)),
+        `expected unadopted decision finding, got: ${JSON.stringify(gov053)}`,
+      );
+      assert.ok(
+        gov053.some((f) => f.featureId === 'F-PAS-BAD' && /supersededBy/i.test(f.message)),
+        `expected supersededBy-on-passing finding, got: ${JSON.stringify(gov053)}`,
+      );
+    },
+  );
+});
+
+test('REQ-GOV-053: checkFeatures rejects failing Accepted-RFC features missing #<n> in note while allowing Proposed-only failing features without #<n>', async () => {
+  const proposedRfc = [
+    '# RFC-0002: Proposed Sample',
+    '',
+    '- Status: Proposed',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) |',
+    '|----|--------------------|',
+    '| REQ-PRO-001 | Proposed requirement. [example] |',
+    '',
+  ].join('\n');
+
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [['REQ-TST-001', 'Accepted requirement. [example]']]),
+      'rfcs/0002-proposed.md': proposedRfc,
+      'docs/features.json': featuresJson([
+        { id: 'F-FAIL-ACC-NO-ISSUE', requirements: ['REQ-TST-001'], status: 'failing', tests: [], note: 'Work in progress without tracking issue.' },
+        { id: 'F-FAIL-ACC-OK', requirements: ['REQ-TST-001'], status: 'failing', tests: [], note: 'Tracked in #424.' },
+        { id: 'F-FAIL-PRO-OK', requirements: ['REQ-PRO-001'], status: 'failing', tests: [], note: 'Proposed RFC work without tracking issue yet.' },
+      ]),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      const gov053 = findingsFor(result, 'REQ-GOV-053');
+      assert.ok(
+        gov053.some((f) => f.featureId === 'F-FAIL-ACC-NO-ISSUE' && /#|issue|note/i.test(f.message)),
+        `expected REQ-GOV-053 finding for failing Accepted feature missing #<n> in note, got: ${JSON.stringify(result.findings)}`,
+      );
+      assert.deepEqual(
+        result.findings.filter((f) => f.featureId === 'F-FAIL-ACC-OK' || f.featureId === 'F-FAIL-PRO-OK'),
+        [],
+        'failing Accepted feature with #<n> and Proposed-only failing feature without #<n> must pass',
+      );
+    },
+  );
+});
