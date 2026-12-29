@@ -19,6 +19,7 @@ import {
   extractNestedInterpreterCommands,
   makeLiteralToken,
   matchCredentialPath,
+  MAX_CWD_CANDIDATES,
   parseCommandSegments,
   pickDirToken,
   resolveCdTransition,
@@ -30,6 +31,7 @@ import {
   type ShellToken,
   sliceAfterPrefix,
   sliceShellToken,
+  stripPureEmptyArgTokens,
   unwrapCommandArgs,
 } from './credential-guard.ts';
 
@@ -388,8 +390,23 @@ function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [Array<[s
           }
         }
 
+        const isAttachedValVariant = (fv: string): boolean => {
+          if (fv.startsWith('--')) return fv.includes('=');
+          if (fv.startsWith('-') && fv.length > 2) {
+            for (let k = 1; k < fv.length; k++) {
+              const ch = fv[k];
+              if (!/[A-Za-z0-9]/.test(ch)) break;
+              if (shortValChars.has(ch)) return k + 1 < fv.length;
+            }
+          }
+          return false;
+        };
+        const hasAttachedValVariant = flagVariants.some(isAttachedValVariant);
         let consumedNext = false;
         const getNextOnce = (): ShellToken | undefined => {
+          if (hasAttachedValVariant) {
+            return tokens[i + 1];
+          }
           if (!consumedNext) {
             consumedNext = true;
             return tokens[++i];
@@ -418,7 +435,10 @@ function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [Array<[s
         if (sawDashDash) dd = true;
         continue;
       }
-      if (canTokenElide(tok) && variants.every((v) => v === '')) {
+      if (
+        canTokenElide(tok) &&
+        (variants.every((v) => v === '') || (i + 1 < tokens.length && (tokens[i + 1].posix.startsWith('-') || canTokenElide(tokens[i + 1]))))
+      ) {
         continue;
       }
       pos.push(tok);
@@ -570,11 +590,12 @@ function targetFromCommand(
       if (nestedFound) return nestedFound;
     }
 
-    const argTokens = tokens.filter((t) => t.role === 'arg');
+    const rawArgTokens = tokens.filter((t) => t.role === 'arg');
     const redirInTokens = tokens.filter((t) => t.role === 'redir-in' || t.role === 'redir-rw');
     const hereStringTokens = tokens.filter((t) => t.role === 'here-string');
     let unwrapped: ReturnType<typeof unwrapCommandArgs>;
     try {
+      const argTokens = stripPureEmptyArgTokens(rawArgTokens);
       unwrapped = unwrapCommandArgs(argTokens);
     } catch (err) {
       pushWarning(warnings, classifyDirResolutionWarning(err, 'dir'));
@@ -604,10 +625,18 @@ function targetFromCommand(
       }
     }
 
+    const wrapperBases = wrapperDirGroups.length > 0 ? [...new Set([...dirState.currentCwds, ...effBases])] : effBases;
+    if (wrapperBases.length > MAX_CWD_CANDIDATES) {
+      pushWarning(
+        warnings,
+        `test-first: warning (REQ-HRN-071): skipped command directory after expansion exceeded the ${MAX_CWD_CANDIDATES}-item limit. Pass a regular repository path and run \`npm run check\` to verify.`,
+      );
+      continue;
+    }
     const childPrevCwds = wrapperClearsEnv ? [] : dirState.prevCwds;
     const childDirStack = wrapperClearsEnv ? [] : dirState.dirStack;
     for (const wrapperCmd of wrapperCommands) {
-      const nestedFound = targetFromCommand(wrapperCmd, effBases, env, warnings, canReadPatch, depth + 1, activeCdPath, childPrevCwds, childDirStack);
+      const nestedFound = targetFromCommand(wrapperCmd, wrapperBases, env, warnings, canReadPatch, depth + 1, activeCdPath, childPrevCwds, childDirStack);
       if (nestedFound) return nestedFound;
     }
     if (cmdToken === null) continue;
@@ -642,18 +671,36 @@ function targetFromCommand(
         continue;
       }
       effBases = gitRes.dirs;
-      const subTok = rest[gitRes.nextIndex];
-      let subNames: string[] = [];
-      if (subTok !== undefined) {
-        try {
-          subNames = expandWordVariants(subTok);
-        } catch (err) {
-          pushWarning(warnings, classifyDirResolutionWarning(err, 'git-c'));
-          continue;
+      const candIndices = gitRes.altNextIndices && gitRes.altNextIndices.length > 0 ? [gitRes.nextIndex, ...gitRes.altNextIndices] : [gitRes.nextIndex];
+      let chosenIdx = gitRes.nextIndex;
+      let chosenSubs: string[] = [];
+      let gitSubErr = false;
+      for (const candIdx of candIndices) {
+        const subTok = rest[candIdx];
+        let subNames: string[] = [];
+        if (subTok !== undefined) {
+          try {
+            subNames = expandWordVariants(subTok);
+          } catch (err) {
+            pushWarning(warnings, classifyDirResolutionWarning(err, 'git-c'));
+            gitSubErr = true;
+            break;
+          }
+        }
+        const lowered = subNames.map((s) => s.toLowerCase());
+        if (candIdx === gitRes.nextIndex) {
+          chosenIdx = candIdx;
+          chosenSubs = lowered;
+        }
+        if (lowered.some((s) => s === 'apply' || s === 'checkout' || s === 'restore')) {
+          chosenIdx = candIdx;
+          chosenSubs = lowered;
+          break;
         }
       }
-      activeCmds = new Set(subNames.map((s) => `git ${s.toLowerCase()}`));
-      rest = rest.slice(gitRes.nextIndex + 1);
+      if (gitSubErr) continue;
+      activeCmds = new Set(chosenSubs.map((s) => `git ${s}`));
+      rest = rest.slice(chosenIdx + 1);
     }
 
     if (activeCmds.has('tee')) {
@@ -694,7 +741,10 @@ function targetFromCommand(
         const variants = cleanExpandedVariants(rawVariants, cur.posix);
         const flagVariants = variants.filter((v) => v.startsWith('-') && v !== '-');
         if (flagVariants.length === 0) {
-          if (canTokenElide(cur) && variants.every((v) => v === '')) {
+          if (
+            canTokenElide(cur) &&
+            (variants.every((v) => v === '') || (i + 1 < rest.length && (rest[i + 1].posix.startsWith('-') || canTokenElide(rest[i + 1]))))
+          ) {
             i += 1;
             continue;
           }
@@ -831,9 +881,12 @@ function targetFromCommand(
           }
         }
 
-        const pFlags = fl.filter(([f]) => f === '-p' || f === '--strip' || /^-p\d+$/.test(f));
+        const pFlags = fl.filter(([f, v]) => {
+          if (f === '-p' || f === '--strip') return /^\d+$/.test(v.posix);
+          return /^-p\d+$/.test(f);
+        });
         const pf = pFlags.length > 0 ? pFlags[pFlags.length - 1] : undefined;
-        const strip = pf ? Number(pf[1].posix || pf[0].slice(2)) || 0 : isPatch ? null : 1;
+        const strip = pf ? Number(pf[1].posix || pf[0].slice(2)) : isPatch ? null : 1;
         const paths = isPatch ? [...expandWriteTokens(pos, dirState.prevCwds, effBases), ...outputTargets] : [];
         const patchReadBasesForArgs = isPatch ? [...new Set([...effBases, ...applyBases])] : effBases;
         const patchFileEntries: Array<{ tok: ShellToken; readBases: readonly string[] }> = [

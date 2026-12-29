@@ -71,7 +71,7 @@ const OS_HOME_EXTRACT_RE = /^(?:(?:\/System\/Volumes\/Data)?\/(?:Users|home|var\
 const MAX_SCAN_DEPTH = 32;
 const MAX_SYMLINK_HOPS = 40;
 const MAX_BRACE_EXPANSIONS = 64;
-const MAX_CWD_CANDIDATES = 16;
+export const MAX_CWD_CANDIDATES = 16;
 
 function toSlash(p: string): string {
   return p.replace(/\\/g, '/');
@@ -1889,6 +1889,25 @@ export function canTokenElide(tok: ShellToken): boolean {
   return expandWordVariants(tok).includes('');
 }
 
+const PURE_EMPTY_EXCLUDE_RE = /(?:HOME|USERPROFILE|OLDPWD|PWD|~)/i;
+
+/**
+ * Strips unquoted argument tokens that expand solely to empty string (plus raw
+ * unexpanded `${...}` placeholders) without referencing `HOME`, `USERPROFILE`,
+ * `OLDPWD`, `PWD`, or `~`. Preserves quoted empty tokens and tokens with clean
+ * non-empty variants.
+ */
+export function stripPureEmptyArgTokens(tokens: readonly ShellToken[]): ShellToken[] {
+  return tokens.filter((tok) => {
+    if (!tok.posix.includes('${')) return true;
+    if (!canTokenElide(tok)) return true;
+    if (PURE_EMPTY_EXCLUDE_RE.test(tok.raw) || PURE_EMPTY_EXCLUDE_RE.test(tok.posix)) return true;
+    const variants = expandWordVariants(tok);
+    if (!variants.includes('')) return true;
+    return !variants.every((v) => v === '' || v.includes('${'));
+  });
+}
+
 export function expandCommandNames(tok: ShellToken): string[] {
   const out = new Set<string>();
   const units = pickDirUnits(tok);
@@ -2086,6 +2105,29 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
           wrapperCommands.push(`env ${s}`);
         }
       };
+      const serializeTokens = (toks: readonly ShellToken[]): string => {
+        const parts: string[] = [];
+        for (const t of toks) {
+          for (const variant of expandWordVariants(t)) {
+            parts.push(shellQuoteSingle(variant));
+          }
+        }
+        return parts.join(' ');
+      };
+      const queueBareCBranch = (dirTok: ShellToken, restToks: readonly ShellToken[]): void => {
+        const trailingBare = serializeTokens(restToks);
+        if (trailingBare === '') return;
+        for (const dirVar of expandWordVariants(dirTok)) {
+          if (dirVar !== '') wrapperCommands.push(`env -C ${shellQuoteSingle(dirVar)} ${trailingBare}`);
+        }
+      };
+      const queueBareSBranch = (payloadTok: ShellToken, restToks: readonly ShellToken[]): void => {
+        const barePayload = payloadTok.posix;
+        if (barePayload.trim() === '') return;
+        wrapperCommands.push(`env ${barePayload}`);
+        const trailingBare = serializeTokens(restToks);
+        if (trailingBare !== '') wrapperCommands.push(`env ${barePayload} ${trailingBare}`);
+      };
       while (j < argTokens.length) {
         const cur = argTokens[j];
         const f = cur.posix;
@@ -2142,11 +2184,16 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
             break;
           }
           const chdirEqs = fVars.filter((v) => v.startsWith('--chdir='));
+          const hasBareChdir = fVars.includes('--chdir');
           if (chdirEqs.length > 0) {
             const group: ShellToken[] = [];
             for (const eqv of chdirEqs) {
               const val = eqv.slice('--chdir='.length);
               if (val !== '') group.push(makeLiteralToken(val));
+            }
+            if (hasBareChdir && j + 1 < argTokens.length) {
+              group.push(argTokens[j + 1]);
+              queueBareCBranch(argTokens[j + 1], argTokens.slice(j + 2));
             }
             pushDirGroup(group);
             j += 1;
@@ -2164,6 +2211,10 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
                 const val = ac.slice(ac.indexOf('C') + 1);
                 if (val !== '') group.push(makeLiteralToken(val));
               }
+              if (hasBareC && j + 1 < argTokens.length) {
+                group.push(argTokens[j + 1]);
+                queueBareCBranch(argTokens[j + 1], argTokens.slice(j + 2));
+              }
               pushDirGroup(group);
             }
             j += 1;
@@ -2175,8 +2226,12 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
             continue;
           }
           const splitEqs = fVars.filter((v) => v.startsWith('--split-string='));
+          const hasBareSplitLong = fVars.includes('--split-string');
           if (splitEqs.length > 0) {
             addSplitPayloads(splitEqs.map((v) => v.slice('--split-string='.length)));
+            if (hasBareSplitLong && j + 1 < argTokens.length) {
+              queueBareSBranch(argTokens[j + 1], argTokens.slice(j + 2));
+            }
             j += 1;
             continue;
           }
@@ -2187,6 +2242,9 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
               addSplitPayloads([f.slice(f.indexOf('S') + 1)]);
             } else {
               addSplitPayloads(attachedSList.map((v) => v.slice(v.indexOf('S') + 1)));
+              if (hasBareS && j + 1 < argTokens.length) {
+                queueBareSBranch(argTokens[j + 1], argTokens.slice(j + 2));
+              }
             }
             j += 1;
             continue;
@@ -2281,13 +2339,7 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
         break;
       }
       if (splitStrs.length > 0 && j < argTokens.length) {
-        const trailingParts: string[] = [];
-        for (const t of argTokens.slice(j)) {
-          for (const variant of expandWordVariants(t)) {
-            trailingParts.push(shellQuoteSingle(variant));
-          }
-        }
-        const trailing = trailingParts.join(' ');
+        const trailing = serializeTokens(argTokens.slice(j));
         for (const s of splitStrs) {
           wrapperCommands.push(`env ${s} ${trailing}`);
         }
@@ -2704,6 +2756,7 @@ export interface GitCResolution {
   dirs: string[];
   changed: boolean;
   nextIndex: number;
+  altNextIndices?: number[];
   credentialHit: string | null;
 }
 
@@ -2756,10 +2809,13 @@ export function resolveWrapperDirGroups(
   return { dirs: [...merged], credentialHit: null };
 }
 
+const MAX_GIT_C_BRANCH_DEPTH = 8;
+
 /**
  * Resolves `git -C` option chains, supporting elidable empty parameters,
- * parameter/brace-expanded `-C` flags, and both single-step and cumulative
- * multi-variant expansions bounded by `MAX_CWD_CANDIDATES`.
+ * parameter/brace-expanded `-C` flags, bare-and-attached flag overlaps, and
+ * both single-step and cumulative multi-variant expansions bounded by
+ * `MAX_CWD_CANDIDATES`.
  */
 export function resolveGitCFlags(
   rest: readonly ShellToken[],
@@ -2767,6 +2823,7 @@ export function resolveGitCFlags(
   prevCwds: readonly string[],
   env: Record<string, string | undefined>,
   dirStack: readonly (readonly string[])[] = [],
+  branchDepth = 0,
 ): GitCResolution {
   let gitCwds = [...activeCwds];
   let changed = false;
@@ -2824,6 +2881,43 @@ export function resolveGitCFlags(
           addDirs(cumulative);
         }
       }
+
+      if (hasBareC && i + 1 < rest.length) {
+        if (branchDepth >= MAX_GIT_C_BRANCH_DEPTH) {
+          throw new Error(`git -C branch nesting exceeded ${MAX_GIT_C_BRANCH_DEPTH}-branch limit (REQ-HRN-071)`);
+        }
+        const attachedCwds = merged.size > 0 ? [...merged] : gitCwds;
+        const attachedBranch = resolveGitCFlags(rest.slice(i + 1), attachedCwds, prevCwds, env, dirStack, branchDepth + 1);
+        if (attachedBranch.credentialHit !== null) return { dirs: [], changed: true, nextIndex: i, credentialHit: attachedBranch.credentialHit };
+
+        const bareRes = resolveExpandedDirCandidates(rest[i + 1], gitCwds, prevCwds, env, dirStack, true);
+        if (bareRes.credentialHit !== null) return { dirs: [], changed: true, nextIndex: i, credentialHit: bareRes.credentialHit };
+        const bareBranch = resolveGitCFlags(rest.slice(i + 2), bareRes.dirs, prevCwds, env, dirStack, branchDepth + 1);
+        if (bareBranch.credentialHit !== null) return { dirs: [], changed: true, nextIndex: i, credentialHit: bareBranch.credentialHit };
+
+        const unionDirs = new Set<string>();
+        for (const d of [...attachedBranch.dirs, ...bareBranch.dirs]) {
+          unionDirs.add(d);
+          if (unionDirs.size > MAX_CWD_CANDIDATES) {
+            throw new Error(`directory candidate expansion exceeded ${MAX_CWD_CANDIDATES}-item limit (REQ-HRN-071)`);
+          }
+        }
+        const idxSet = new Set<number>([
+          i + 1 + attachedBranch.nextIndex,
+          ...(attachedBranch.altNextIndices ?? []).map((x) => i + 1 + x),
+          i + 2 + bareBranch.nextIndex,
+          ...(bareBranch.altNextIndices ?? []).map((x) => i + 2 + x),
+        ]);
+        const sortedIndices = [...idxSet].sort((a, b) => a - b);
+        return {
+          dirs: [...unionDirs],
+          changed: true,
+          nextIndex: sortedIndices[0],
+          altNextIndices: sortedIndices.slice(1),
+          credentialHit: null,
+        };
+      }
+
       gitCwds = merged.size > 0 ? [...merged] : gitCwds;
       changed = true;
       i += 1;
@@ -3002,8 +3096,8 @@ export function resolveCdTransition(
         continue;
       }
       if (k + 1 < expandedArgs.length && item.elidable && pVals.includes('')) {
-        for (const cv of cleanVals) {
-          if (cv !== '' && cv !== '--' && !isOpt(cv)) elidedNonEmptyDirs.push(cv);
+        for (const pv of pVals) {
+          if (pv !== '' && pv !== '--' && !isOpt(pv)) elidedNonEmptyDirs.push(pv);
         }
         k += 1;
         continue;
@@ -3015,9 +3109,8 @@ export function resolveCdTransition(
     while (posItems.length > 1) {
       const firstVals = expandParamExprs(posItems[0].val);
       if (!(posItems[0].elidable && firstVals.includes(''))) break;
-      const firstClean = cleanExpandedVariants(firstVals, posItems[0].val);
-      for (const cv of firstClean) {
-        if (cv !== '') elidedNonEmptyDirs.push(cv);
+      for (const fv of firstVals) {
+        if (fv !== '' && fv !== '--' && !isOpt(fv)) elidedNonEmptyDirs.push(fv);
       }
       posItems = posItems.slice(1);
     }
@@ -3387,7 +3480,7 @@ function scanCommandLine(
       if (nestedHit !== null) return nestedHit;
     }
 
-    const argTokens = tokens.filter((t) => t.role === 'arg');
+    const argTokens = stripPureEmptyArgTokens(tokens.filter((t) => t.role === 'arg'));
     const hereStringTokens = tokens.filter((t) => t.role === 'here-string');
     const { cmdToken, cmdLowers, rest, wrapperDirGroups, wrapperCommands, wrapperClearsEnv, inlineCdPath } = unwrapCommandArgs(argTokens);
     const activeCdPath = inlineCdPath ?? shellCdPath;
@@ -3411,10 +3504,14 @@ function scanCommandLine(
         }
       }
     }
+    const wrapperCwds = wrapperDirGroups.length > 0 ? [...new Set([...dirState.currentCwds, ...activeCwds])] : activeCwds;
+    if (wrapperCwds.length > MAX_CWD_CANDIDATES) {
+      throw new Error(`directory candidate expansion exceeded ${MAX_CWD_CANDIDATES}-item limit (REQ-HRN-071)`);
+    }
     const childPrevCwds = wrapperClearsEnv ? [] : dirState.prevCwds;
     const childDirStack = wrapperClearsEnv ? [] : dirState.dirStack;
     for (const wrapperCmd of wrapperCommands) {
-      const nestedHit = scanCommandLine(wrapperCmd, env, activeCwds, depth + 1, activeCdPath, childPrevCwds, childDirStack);
+      const nestedHit = scanCommandLine(wrapperCmd, env, wrapperCwds, depth + 1, activeCdPath, childPrevCwds, childDirStack);
       if (nestedHit !== null) return nestedHit;
     }
     if (cmdToken === null) continue;
