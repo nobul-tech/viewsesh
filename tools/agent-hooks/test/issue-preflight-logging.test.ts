@@ -1835,3 +1835,207 @@ test('REQ-HOK-609: runIssuePreflightAdapter surfaces bounded REQ-HOK-609 complia
   assert.equal(codexRec.harness, 'codex');
   assert.equal(codexRec.decision, 'warn-allow');
 });
+
+test('REQ-HOK-609: direct evaluateIssuePreflight surfaces bounded compliance-log failure warnings on decision.warnings without skipLog', async (t) => {
+  const core = await loadCore();
+  const p11 = await loadP11();
+  type DirectEvaluateFn = (
+    input: {
+      harness: IssuePreflightHarness;
+      surface: IssuePreflightSurface;
+      toolKind: 'shell' | 'mcp';
+      command?: string;
+      mcpServer?: string;
+      mcpTool?: string;
+      cwd: string;
+      env: Readonly<Record<string, string | undefined>>;
+    },
+    opts?: IssuePreflightOptions,
+  ) => {
+    decision: 'allow' | 'deny' | 'warn-allow';
+    operation?: IssuePreflightOperation;
+    repoScope?: 'viewsesh' | 'ambiguous';
+    ruleIds: string[];
+    reason?: string;
+    exitCode: number;
+    warnings?: string[];
+  };
+  const rawCore = (await import(pathToFileURL(CORE_MOD_PATH).href)) as Partial<{ evaluateIssuePreflight: DirectEvaluateFn }>;
+  assert.equal(typeof rawCore.evaluateIssuePreflight, 'function', 'issue-preflight/index.ts must export evaluateIssuePreflight');
+  const evaluateIssuePreflight = rawCore.evaluateIssuePreflight as DirectEvaluateFn;
+
+  const fx = makeTempGitRepo(t, 'viewsesh-ip-direct-log-warn-', 'https://github.com/nobul-tech/viewsesh.git');
+  const validBodyPath = path.join(fx.repoDir, 'valid-direct-body.md');
+  fs.writeFileSync(
+    validBodyPath,
+    [
+      'Condensed: Verify direct evaluateIssuePreflight surfaces compliance-log failure warnings on decision.warnings.',
+      '',
+      '## Problem',
+      '',
+      'Direct core callers without skipLog must receive bounded compliance-log failure warnings.',
+      '',
+      '## Specifications and features',
+      '',
+      '- **RFCs and requirements:** `RFC-0042` (`REQ-HOK-609`)',
+      '- **Features and decisions:** `F-HOK-602`, `D2ffd-006`',
+      '',
+      '## Definition of done',
+      '',
+      '- [ ] Direct evaluateIssuePreflight attaches sanitized REQ-HOK-609 warnings on log write failure.',
+      '',
+      'Agent-Session: ses_example0000000000000009',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+
+  const blockedLogFile = path.join(fx.dir, 'blocked-direct-log');
+  fs.writeFileSync(blockedLogFile, 'regular-file-blocks-mkdir\n', 'utf8');
+  const blockedEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: blockedLogFile };
+
+  const validCreateCmd = 'gh issue create --type Task --milestone v0.0 --title "governance: direct allow log check" --body-file valid-direct-body.md';
+  const invalidInlineCmd = 'gh issue create --type Task --milestone v0.0 --title "governance: direct deny log check" --body "inline"';
+
+  const assertHok609Line = (line: string, label: string): void => {
+    assert.match(line, /REQ-HOK-609/, `${label}: warning line must cite REQ-HOK-609; got "${line}"`);
+    assert.match(line, /compliance\s+log/i, `${label}: warning line must name compliance log; got "${line}"`);
+    assert.match(line, /\b(?:failed|unwritable|cap|skip|cannot|unable|error)\b/i, `${label}: warning line must state failure reason; got "${line}"`);
+    assert.match(line, /Owner:\s*hook maintainer/i, `${label}: warning line must name Owner: hook maintainer; got "${line}"`);
+    assert.match(line, /npm run check/, `${label}: warning line must include npm run check retest; got "${line}"`);
+    assert.ok(Buffer.byteLength(line, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES, `${label}: warning line must stay <= 8,192 B`);
+    assert.equal(line.includes(blockedLogFile), false, `${label}: warning line must not echo raw blockedLogFile path`);
+    assert.deepEqual(p11.scanP11(line), [], `${label}: warning line must be P11-clean`);
+    assert.equal(
+      core.validatePreEmission({ harness: 'claude-code', stdout: '', stderr: `${line}\n` }).ok,
+      true,
+      `${label}: warning line must pass REQ-HOK-608 pre-emission validation`,
+    );
+  };
+
+  // Negative case 1a: unwritable log dir on direct evaluateIssuePreflight allow decision (valid --body-file create, no skipLog).
+  const allowDec = evaluateIssuePreflight(
+    {
+      harness: 'opencode',
+      surface: 'tui',
+      toolKind: 'shell',
+      command: validCreateCmd,
+      cwd: fx.repoDir,
+      env: blockedEnv,
+    },
+    { hookRepoRoot: fx.repoDir },
+  );
+  assert.equal(allowDec.decision, 'allow', `direct allow must remain allow; reason=${allowDec.reason ?? ''}`);
+  assert.equal(allowDec.exitCode, 0);
+  assert.ok(
+    Array.isArray(allowDec.warnings) && allowDec.warnings.length > 0,
+    `direct allow must attach compliance-log failure warning to decision.warnings; got ${JSON.stringify(allowDec.warnings)}`,
+  );
+  const allowHok609 = allowDec.warnings.find((w) => /REQ-HOK-609/.test(w));
+  assert.ok(allowHok609 !== undefined, `direct allow must include dedicated REQ-HOK-609 line; got ${JSON.stringify(allowDec.warnings)}`);
+  assertHok609Line(allowHok609, 'direct allow');
+
+  // Negative case 1b: unwritable log dir on direct evaluateIssuePreflight deny decisions (shell inline --body AND MCP create_issue, no skipLog).
+  const shellDenyDec = evaluateIssuePreflight(
+    {
+      harness: 'opencode',
+      surface: 'tui',
+      toolKind: 'shell',
+      command: invalidInlineCmd,
+      cwd: fx.repoDir,
+      env: blockedEnv,
+    },
+    { hookRepoRoot: fx.repoDir },
+  );
+  assert.equal(shellDenyDec.decision, 'deny');
+  assert.equal(shellDenyDec.exitCode, 2);
+  assert.ok(
+    Array.isArray(shellDenyDec.warnings) && shellDenyDec.warnings.length > 0,
+    `direct shell deny must attach compliance-log failure warning to decision.warnings; got ${JSON.stringify(shellDenyDec.warnings)}`,
+  );
+  const shellDenyHok609 = shellDenyDec.warnings.find((w) => /REQ-HOK-609/.test(w));
+  assert.ok(shellDenyHok609 !== undefined, `direct shell deny must include dedicated REQ-HOK-609 line; got ${JSON.stringify(shellDenyDec.warnings)}`);
+  assertHok609Line(shellDenyHok609, 'direct shell deny');
+
+  const mcpDenyDec = evaluateIssuePreflight(
+    {
+      harness: 'opencode',
+      surface: 'tui',
+      toolKind: 'mcp',
+      mcpServer: 'github',
+      mcpTool: 'create_issue',
+      cwd: fx.repoDir,
+      env: blockedEnv,
+    },
+    { hookRepoRoot: fx.repoDir },
+  );
+  assert.equal(mcpDenyDec.decision, 'deny');
+  assert.equal(mcpDenyDec.exitCode, 2);
+  assert.ok(mcpDenyDec.ruleIds.includes('REQ-HOK-606'));
+  assert.ok(
+    Array.isArray(mcpDenyDec.warnings) && mcpDenyDec.warnings.length > 0,
+    `direct MCP deny must attach compliance-log failure warning to decision.warnings; got ${JSON.stringify(mcpDenyDec.warnings)}`,
+  );
+  const mcpDenyHok609 = mcpDenyDec.warnings.find((w) => /REQ-HOK-609/.test(w));
+  assert.ok(mcpDenyHok609 !== undefined, `direct MCP deny must include dedicated REQ-HOK-609 line; got ${JSON.stringify(mcpDenyDec.warnings)}`);
+  assertHok609Line(mcpDenyHok609, 'direct MCP deny');
+
+  // Negative case 2: existing decision.warnings (invalid VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS) + unwritable log dir preserves BOTH distinct lines.
+  const combinedDec = evaluateIssuePreflight(
+    {
+      harness: 'opencode',
+      surface: 'tui',
+      toolKind: 'shell',
+      command: validCreateCmd,
+      cwd: fx.repoDir,
+      env: { ...blockedEnv, VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS: 'invalid-timeout' },
+    },
+    { hookRepoRoot: fx.repoDir },
+  );
+  assert.equal(combinedDec.decision, 'allow', `combined warning allow must remain allow; reason=${combinedDec.reason ?? ''}`);
+  assert.equal(combinedDec.exitCode, 0);
+  assert.ok(
+    Array.isArray(combinedDec.warnings) && combinedDec.warnings.length >= 2,
+    `expected both REQ-HRN-071 timeout and REQ-HOK-609 log warnings on decision.warnings; got ${JSON.stringify(combinedDec.warnings)}`,
+  );
+  const timeoutLine = combinedDec.warnings.find((w) => /REQ-HRN-071/.test(w) && /VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS/.test(w) && !/REQ-HOK-609/.test(w));
+  const combinedHok609 = combinedDec.warnings.find((w) => /REQ-HOK-609/.test(w) && !/REQ-HRN-071/.test(w));
+  assert.ok(timeoutLine !== undefined, `expected dedicated REQ-HRN-071 timeout line; got ${JSON.stringify(combinedDec.warnings)}`);
+  assert.ok(combinedHok609 !== undefined, `expected dedicated REQ-HOK-609 log line; got ${JSON.stringify(combinedDec.warnings)}`);
+  assert.notStrictEqual(timeoutLine, combinedHok609, 'timeout and compliance-log warnings must remain distinct entries');
+  assert.match(timeoutLine, /Owner:\s*hook maintainer/i);
+  assert.match(timeoutLine, /npm run check/);
+  assert.deepEqual(p11.scanP11(timeoutLine), [], 'timeout warning line must be P11-clean');
+  assertHok609Line(combinedHok609, 'combined allow');
+
+  // Paired positive clean control: writable VIEWSESH_HOOK_LOG_DIR emits zero REQ-HOK-609 warnings and writes exactly 1 valid JSONL record.
+  const okLogDir = path.join(fx.dir, 'ok-direct-logs');
+  const cleanDec = evaluateIssuePreflight(
+    {
+      harness: 'opencode',
+      surface: 'tui',
+      toolKind: 'shell',
+      command: validCreateCmd,
+      cwd: fx.repoDir,
+      env: { ...fx.env, VIEWSESH_HOOK_LOG_DIR: okLogDir },
+    },
+    { hookRepoRoot: fx.repoDir, now: new Date('2026-12-29T17:00:00.000Z') },
+  );
+  assert.equal(cleanDec.decision, 'allow', `clean direct allow must allow; reason=${cleanDec.reason ?? ''}`);
+  assert.equal(cleanDec.exitCode, 0);
+  const cleanWarnings = cleanDec.warnings ?? [];
+  assert.equal(
+    cleanWarnings.some((w) => /REQ-HOK-609/.test(w) || /compliance\s+log/i.test(w)),
+    false,
+    `writable log dir must emit zero REQ-HOK-609 warnings; got ${JSON.stringify(cleanWarnings)}`,
+  );
+  const dailyFile = path.join(okLogDir, 'issue-preflight-2026-12-29.jsonl');
+  assert.equal(fs.existsSync(dailyFile), true, 'expected daily JSONL log file for clean direct call');
+  const logLines = fs.readFileSync(dailyFile, 'utf8').trim().split('\n');
+  assert.equal(logLines.length, 1, 'expected exactly 1 JSONL record for clean direct call');
+  const parsedRec = assertValidLogSchema(logLines[0], p11, 'clean direct evaluateIssuePreflight record');
+  assert.equal(parsedRec.harness, 'opencode');
+  assert.equal(parsedRec.surface, 'tui');
+  assert.equal(parsedRec.operation, 'create');
+  assert.equal(parsedRec.decision, 'allow');
+});

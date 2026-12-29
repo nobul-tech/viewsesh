@@ -1121,3 +1121,109 @@ test('REQ-ISS-015: harness:status GraphQL listIssues reports truncated labels, m
   assert.equal(clean.issues.length, 1);
   assert.equal(clean.errText, '', `clean GraphQL response must emit empty stderr; got "${clean.errText}"`);
 });
+
+test('REQ-ISS-015: harness:status GraphQL listIssues reports malformed or empty elements dropped from labels.nodes with zero raw echo', async (t) => {
+  const mod = (await import('../src/status.ts')) as {
+    createGhClient: (
+      cwd: string,
+      opts?: {
+        maxPages?: number;
+        stderr?: (s: string) => void;
+        execGh?: (args: readonly string[]) => { status: number | null; stdout: string; stderr: string; error?: Error };
+      },
+    ) => IssuesClient;
+  };
+  const { scanP11 } = (await import('../../repo-check/src/p11.ts')) as {
+    scanP11: (text: string) => Array<{ kind: string; message: string }>;
+  };
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-label-nodes-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 }));
+
+  const labelElemMarker = 'UNTRUSTED_LABEL_ELEM_941';
+  const plantedSecret = [labelElemMarker, '_', 'gh', 'p_', '3344556677889900aabbccdd'].join('');
+
+  const runList = (payload: unknown) => {
+    let errText = '';
+    const client = mod.createGhClient(tmpRoot, {
+      stderr: (s) => {
+        errText += s;
+      },
+      execGh: () => ({ status: 0, stdout: JSON.stringify(payload), stderr: '' }),
+    });
+    const issues = client.listIssues('open');
+    return { issues, errText };
+  };
+
+  // Negative case: 6 elements in labels.nodes (1 valid 'harness-eval' + 5 malformed/empty entries: null, '', '   ', { bad: plantedSecret }, 42).
+  const bad = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 1,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 88,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: {
+                pageInfo: { hasNextPage: false },
+                nodes: [{ name: HARNESS_EVAL_LABEL }, null, { name: '' }, { name: '   ' }, { bad: plantedSecret }, 42],
+              },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+
+  assert.equal(bad.issues.length, 1, 'issue #88 must still be returned');
+  assert.deepEqual(bad.issues[0]?.labels, [HARNESS_EVAL_LABEL], 'only valid non-blank label names may be retained');
+  const noticeLines = bad.errText
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l !== '');
+  assert.equal(noticeLines.length, 1, `expected a single dedicated REQ-HRN-071 stderr notice; got ${JSON.stringify(noticeLines)}`);
+  const notice = noticeLines[0];
+  assert.match(notice, /REQ-HRN-071/, `notice must cite REQ-HRN-071; got "${notice}"`);
+  assert.match(notice, /#88\b/, `notice must name issue #88; got "${notice}"`);
+  assert.match(notice, /\b5\b/, `notice must report dropped count 5; got "${notice}"`);
+  assert.match(notice, /\blabels\b/i, `notice must name labels; got "${notice}"`);
+  assert.match(notice, /\b(?:malformed|empty|dropped|skipped)\b/i, `notice must state malformed/empty/dropped/skipped reason; got "${notice}"`);
+  assert.match(notice, /Owner:\s*session commander/i, `notice must name Owner: session commander; got "${notice}"`);
+  assert.match(notice, /Fix:/i, `notice must include Fix guidance; got "${notice}"`);
+  assert.match(notice, /npm run harness:status/, `notice must include npm run harness:status retest; got "${notice}"`);
+  assert.equal(notice.includes(labelElemMarker), false, 'zero-echo violated for label element marker');
+  assert.equal(notice.includes(plantedSecret), false, 'zero-echo violated for planted secret');
+  assert.deepEqual(scanP11(notice), [], `notice must be P11-clean; got "${notice}"`);
+
+  // Paired positive clean control: issue #89 with valid labels.nodes retains ['harness-eval'] and emits empty stderr.
+  const clean = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 1,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 89,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: {
+                pageInfo: { hasNextPage: false },
+                nodes: [{ name: HARNESS_EVAL_LABEL }],
+              },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(clean.issues.length, 1);
+  assert.deepEqual(clean.issues[0]?.labels, [HARNESS_EVAL_LABEL]);
+  assert.equal(clean.errText, '', `clean labels.nodes control must emit empty stderr; got "${clean.errText}"`);
+});

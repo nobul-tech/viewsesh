@@ -639,3 +639,255 @@ test('REQ-HOK-602: gh issue edit rejects shell variable references on --body-fil
     assert.ok(res.ruleIds.includes('REQ-HOK-602'), `edit ${label} must report REQ-HOK-602; got ${JSON.stringify(res.ruleIds)}`);
   }
 });
+
+test('REQ-HOK-601: create flag parser rejects empty --label segments, invalid short-boolean values, and bundled short value or unknown cluster flags', async (t) => {
+  type ParseGhResult =
+    | { kind: 'passthrough' }
+    | { kind: 'deny'; operation: 'create' | 'edit'; repoScope: 'viewsesh' | 'ambiguous'; ruleId: string; reason: string }
+    | { kind: 'intercept'; operation: 'create' | 'edit'; repoScope: 'viewsesh'; effectiveCwd: string; subcommandTokens: unknown[] };
+  type FlagResult =
+    | { kind: 'deny'; ruleId: 'REQ-HOK-601' | 'REQ-HOK-602'; reason: string }
+    | { kind: 'allow-metadata' }
+    | { kind: 'lint-body'; mode: 'create' | 'edit'; bodyFileRaw: string; lintArgs: string[] }
+    | { kind: 'lint-edit-title'; targetNumbers: number[]; baseLintArgs: string[] };
+  type ParseGhFn = (command: string, cwd: string, env: Readonly<Record<string, string | undefined>>) => ParseGhResult;
+  type ValidateCreateFn = (tokens: readonly unknown[]) => FlagResult;
+
+  const rawMod = (await import(pathToFileURL(CORE_MOD_PATH).href)) as Partial<{
+    parseGhIssueShellCommand: ParseGhFn;
+    validateCreateFlags: ValidateCreateFn;
+  }>;
+  const { scanP11 } = (await import(pathToFileURL(path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'p11.ts')).href)) as {
+    scanP11: (text: string) => Array<{ kind: string; message: string }>;
+  };
+  assert.equal(typeof rawMod.parseGhIssueShellCommand, 'function', 'issue-preflight/index.ts must export parseGhIssueShellCommand');
+  assert.equal(typeof rawMod.validateCreateFlags, 'function', 'issue-preflight/index.ts must export validateCreateFlags');
+  const parseGh = rawMod.parseGhIssueShellCommand as ParseGhFn;
+  const validateCreateFlags = rawMod.validateCreateFlags as ValidateCreateFn;
+
+  const tmp = makeTempDir(t);
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+  const env = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+
+  const runCreateFlags = (cmd: string): FlagResult => {
+    const parsed = parseGh(cmd, repo, env);
+    assert.equal(parsed.kind, 'intercept', `expected shell command to intercept: ${cmd}; got ${JSON.stringify(parsed)}`);
+    if (parsed.kind !== 'intercept') assert.fail(`expected intercept for ${cmd}`);
+    assert.equal(parsed.operation, 'create', `expected create operation: ${cmd}`);
+    return validateCreateFlags(parsed.subcommandTokens);
+  };
+
+  const assertCreateFlagDeny = (cmd: string, label: string): { reason: string; defectBody: string } => {
+    const res = runCreateFlags(cmd);
+    assert.equal(res.kind, 'deny', `${label}: expected kind === 'deny'; got ${JSON.stringify(res)}`);
+    if (res.kind !== 'deny') assert.fail(`${label}: expected deny`);
+    assert.equal(res.ruleId, 'REQ-HOK-601', `${label}: expected ruleId REQ-HOK-601; got ${res.ruleId}`);
+    assert.match(res.reason, /Owner:\s*author/i, `${label}: reason must name Owner: author; got "${res.reason}"`);
+    assert.match(res.reason, /Fix:/i, `${label}: reason must include Fix guidance; got "${res.reason}"`);
+    assert.match(res.reason, /npm run check:issue/, `${label}: reason must include npm run check:issue retest; got "${res.reason}"`);
+    assert.deepEqual(scanP11(res.reason), [], `${label}: reason must be P11-clean`);
+    const beforeOwner = res.reason.split(/\bOwner:/)[0] ?? '';
+    const defectBody = beforeOwner.replace(/^.*?\bflags:\s*/i, '').trim();
+    assert.ok(defectBody.length > 0, `${label}: expected non-empty defect body; got "${res.reason}"`);
+    return { reason: res.reason, defectBody };
+  };
+
+  const base = 'gh issue create --type Task --milestone v0.0 --title "governance: create flag validation" --body-file task.md';
+  const plantedSecret = ['ghp', '_', '99887766554433221100abcdef1234567890'].join('');
+
+  // 1 & 2: empty --label segments.
+  for (const [label, flag] of [
+    ['empty --label ""', '--label ""'],
+    ['double-comma --label "bug,,rfc"', '--label "bug,,rfc"'],
+    ['leading-comma --label ",bug"', '--label ",bug"'],
+    ['trailing-comma --label "bug,"', '--label "bug,"'],
+  ] as const) {
+    const { defectBody } = assertCreateFlagDeny(`${base} ${flag}`, label);
+    assert.match(defectBody, /\blabel\b/i, `${label}: defect must name label; got "${defectBody}"`);
+    assert.match(defectBody, /\b(?:empty|blank)\b/i, `${label}: defect must state empty/blank reason; got "${defectBody}"`);
+  }
+
+  // 3: bundled short boolean -h + short value -b (attached quoted, separate, and planted-secret zero-echo).
+  for (const [label, flag] of [
+    ['bundled attached -hb"inline"', '-hb"inline"'],
+    ['bundled separate -hb inline', '-hb inline'],
+    ['bundled secret -hb', `-hb"${plantedSecret}"`],
+  ] as const) {
+    const { reason, defectBody } = assertCreateFlagDeny(`${base} ${flag}`, label);
+    assert.match(defectBody, /--body(?!-file)|-b\b/, `${label}: defect must name --body/-b; got "${defectBody}"`);
+    assert.match(defectBody, /\b(?:inline|forbidden)\b/i, `${label}: defect must state inline/forbidden reason; got "${defectBody}"`);
+    assert.equal(reason.includes(plantedSecret), false, `${label}: reason must never echo planted secret`);
+  }
+
+  // 4: bundled short boolean -h + short value -F stdin (without separate --body-file so missing-body-file cannot mask stdin).
+  {
+    const { defectBody } = assertCreateFlagDeny(
+      'gh issue create --type Task --milestone v0.0 --title "governance: bundled stdin check" -hF-',
+      'bundled stdin -hF-',
+    );
+    assert.match(defectBody, /--body-file|-F\b/, `bundled stdin -hF-: defect must name --body-file/-F; got "${defectBody}"`);
+    assert.match(defectBody, /\bstdin\b/i, `bundled stdin -hF-: defect must state stdin reason; got "${defectBody}"`);
+    assert.doesNotMatch(defectBody, /missing required --body-file/i, `bundled stdin -hF- must not silently drop -F-; got "${defectBody}"`);
+  }
+
+  // 5: bundled short boolean -h + short value -T template.
+  {
+    const { defectBody } = assertCreateFlagDeny(`${base} -hTbug.yml`, 'bundled template -hTbug.yml');
+    assert.match(defectBody, /--template|-T\b/, `bundled template -hTbug.yml: defect must name --template/-T; got "${defectBody}"`);
+    assert.match(defectBody, /\bforbidden\b/i, `bundled template -hTbug.yml: defect must state forbidden reason; got "${defectBody}"`);
+  }
+
+  // 6: invalid short-boolean =value (-w=bogus and -h=bogus).
+  {
+    const { defectBody } = assertCreateFlagDeny(`${base} -w=bogus`, 'invalid short-bool -w=bogus');
+    assert.match(defectBody, /--web|-w\b/, `invalid short-bool -w=bogus: defect must name --web/-w; got "${defectBody}"`);
+    assert.match(defectBody, /\bboolean\b/i, `invalid short-bool -w=bogus: defect must state boolean reason; got "${defectBody}"`);
+  }
+  {
+    const { defectBody } = assertCreateFlagDeny(`${base} -h=bogus`, 'invalid short-bool -h=bogus');
+    assert.match(defectBody, /--help|-h\b/, `invalid short-bool -h=bogus: defect must name --help/-h; got "${defectBody}"`);
+    assert.match(defectBody, /\bboolean\b/i, `invalid short-bool -h=bogus: defect must state boolean reason; got "${defectBody}"`);
+  }
+
+  // 7: unknown short flag inside cluster (-hx).
+  {
+    const { defectBody } = assertCreateFlagDeny(`${base} -hx`, 'unknown cluster flag -hx');
+    assert.match(defectBody, /-x\b/, `unknown cluster flag -hx: defect must name -x; got "${defectBody}"`);
+    assert.match(defectBody, /\b(?:unrecognized|unknown|unsupported|invalid)\b/i, `unknown cluster flag -hx: defect must state reason; got "${defectBody}"`);
+  }
+
+  // Paired positive clean control: valid create with --label "bug,rfc" and -w=false yields kind === 'lint-body' with both labels forwarded.
+  const cleanRes = runCreateFlags(`${base} --label "bug,rfc" -w=false`);
+  assert.equal(cleanRes.kind, 'lint-body', `clean create control must return lint-body; got ${JSON.stringify(cleanRes)}`);
+  if (cleanRes.kind !== 'lint-body') assert.fail('clean create control must return lint-body');
+  assert.equal(cleanRes.mode, 'create');
+  assert.equal(cleanRes.bodyFileRaw, 'task.md');
+  const forwardedLabels: string[] = [];
+  for (let i = 0; i < cleanRes.lintArgs.length - 1; i += 1) {
+    if (cleanRes.lintArgs[i] === '--label') forwardedLabels.push(cleanRes.lintArgs[i + 1]);
+  }
+  assert.deepEqual(forwardedLabels, ['bug', 'rfc'], `clean create control must forward ['bug', 'rfc']; got ${JSON.stringify(cleanRes.lintArgs)}`);
+});
+
+test('REQ-HOK-602: edit flag parser rejects empty --add-label segments, invalid short-boolean values, and bundled short value or unknown cluster flags', async (t) => {
+  type ParseGhResult =
+    | { kind: 'passthrough' }
+    | { kind: 'deny'; operation: 'create' | 'edit'; repoScope: 'viewsesh' | 'ambiguous'; ruleId: string; reason: string }
+    | { kind: 'intercept'; operation: 'create' | 'edit'; repoScope: 'viewsesh'; effectiveCwd: string; subcommandTokens: unknown[] };
+  type FlagResult =
+    | { kind: 'deny'; ruleId: 'REQ-HOK-601' | 'REQ-HOK-602'; reason: string }
+    | { kind: 'allow-metadata' }
+    | { kind: 'lint-body'; mode: 'create' | 'edit'; bodyFileRaw: string; lintArgs: string[] }
+    | { kind: 'lint-edit-title'; targetNumbers: number[]; baseLintArgs: string[] };
+  type ParseGhFn = (command: string, cwd: string, env: Readonly<Record<string, string | undefined>>) => ParseGhResult;
+  type ValidateEditFn = (tokens: readonly unknown[]) => FlagResult;
+
+  const rawMod = (await import(pathToFileURL(CORE_MOD_PATH).href)) as Partial<{
+    parseGhIssueShellCommand: ParseGhFn;
+    validateEditFlags: ValidateEditFn;
+  }>;
+  const { scanP11 } = (await import(pathToFileURL(path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'p11.ts')).href)) as {
+    scanP11: (text: string) => Array<{ kind: string; message: string }>;
+  };
+  assert.equal(typeof rawMod.parseGhIssueShellCommand, 'function', 'issue-preflight/index.ts must export parseGhIssueShellCommand');
+  assert.equal(typeof rawMod.validateEditFlags, 'function', 'issue-preflight/index.ts must export validateEditFlags');
+  const parseGh = rawMod.parseGhIssueShellCommand as ParseGhFn;
+  const validateEditFlags = rawMod.validateEditFlags as ValidateEditFn;
+
+  const tmp = makeTempDir(t);
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+  const env = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+
+  const runEditFlags = (cmd: string): FlagResult => {
+    const parsed = parseGh(cmd, repo, env);
+    assert.equal(parsed.kind, 'intercept', `expected shell command to intercept: ${cmd}; got ${JSON.stringify(parsed)}`);
+    if (parsed.kind !== 'intercept') assert.fail(`expected intercept for ${cmd}`);
+    assert.equal(parsed.operation, 'edit', `expected edit operation: ${cmd}`);
+    return validateEditFlags(parsed.subcommandTokens);
+  };
+
+  const assertEditFlagDeny = (cmd: string, label: string): { reason: string; defectBody: string } => {
+    const res = runEditFlags(cmd);
+    assert.equal(res.kind, 'deny', `${label}: expected kind === 'deny'; got ${JSON.stringify(res)}`);
+    if (res.kind !== 'deny') assert.fail(`${label}: expected deny`);
+    assert.equal(res.ruleId, 'REQ-HOK-602', `${label}: expected ruleId REQ-HOK-602; got ${res.ruleId}`);
+    assert.match(res.reason, /Owner:\s*author/i, `${label}: reason must name Owner: author; got "${res.reason}"`);
+    assert.match(res.reason, /Fix:/i, `${label}: reason must include Fix guidance; got "${res.reason}"`);
+    assert.match(res.reason, /npm run check:issue/, `${label}: reason must include npm run check:issue retest; got "${res.reason}"`);
+    assert.deepEqual(scanP11(res.reason), [], `${label}: reason must be P11-clean`);
+    const beforeOwner = res.reason.split(/\bOwner:/)[0] ?? '';
+    const defectBody = beforeOwner.replace(/^.*?\bflags:\s*/i, '').trim();
+    assert.ok(defectBody.length > 0, `${label}: expected non-empty defect body; got "${res.reason}"`);
+    return { reason: res.reason, defectBody };
+  };
+
+  const plantedSecret = ['ghp', '_', '11223344556677889900fedcba0987654321'].join('');
+
+  // 1: empty --add-label segments.
+  for (const [label, flag] of [
+    ['empty --add-label ""', '--add-label ""'],
+    ['double-comma --add-label "bug,,rfc"', '--add-label "bug,,rfc"'],
+    ['leading-comma --add-label ",bug"', '--add-label ",bug"'],
+    ['trailing-comma --add-label "bug,"', '--add-label "bug,"'],
+  ] as const) {
+    const { defectBody } = assertEditFlagDeny(`gh issue edit 425 ${flag}`, label);
+    assert.match(defectBody, /\blabel\b/i, `${label}: defect must name label; got "${defectBody}"`);
+    assert.match(defectBody, /\b(?:empty|blank)\b/i, `${label}: defect must state empty/blank reason; got "${defectBody}"`);
+  }
+
+  // 2: bundled short boolean -h + short value -b on edit (attached quoted, separate, and planted-secret zero-echo).
+  for (const [label, flag] of [
+    ['edit bundled attached -hb"inline"', '-hb"inline"'],
+    ['edit bundled separate -hb inline', '-hb inline'],
+    ['edit bundled secret -hb', `-hb"${plantedSecret}"`],
+  ] as const) {
+    const { reason, defectBody } = assertEditFlagDeny(`gh issue edit 425 ${flag}`, label);
+    assert.match(defectBody, /--body(?!-file)|-b\b/, `${label}: defect must name --body/-b; got "${defectBody}"`);
+    assert.match(defectBody, /\b(?:inline|forbidden)\b/i, `${label}: defect must state inline/forbidden reason; got "${defectBody}"`);
+    assert.equal(reason.includes(plantedSecret), false, `${label}: reason must never echo planted secret`);
+  }
+
+  // 3: invalid short-boolean =value (-w=bogus and -h=bogus) on edit.
+  {
+    const { defectBody } = assertEditFlagDeny('gh issue edit 425 -w=bogus', 'edit invalid short-bool -w=bogus');
+    assert.match(defectBody, /--web|-w\b/, `edit -w=bogus: defect must name --web/-w; got "${defectBody}"`);
+    assert.match(defectBody, /\bboolean\b/i, `edit -w=bogus: defect must state boolean reason; got "${defectBody}"`);
+  }
+  {
+    const { defectBody } = assertEditFlagDeny('gh issue edit 425 -h=bogus', 'edit invalid short-bool -h=bogus');
+    assert.match(defectBody, /--help|-h\b/, `edit -h=bogus: defect must name --help/-h; got "${defectBody}"`);
+    assert.match(defectBody, /\bboolean\b/i, `edit -h=bogus: defect must state boolean reason; got "${defectBody}"`);
+  }
+
+  // 4: unknown short flag inside cluster (-hx) on edit.
+  {
+    const { defectBody } = assertEditFlagDeny('gh issue edit 425 -hx', 'edit unknown cluster flag -hx');
+    assert.match(defectBody, /-x\b/, `edit -hx: defect must name -x; got "${defectBody}"`);
+    assert.match(defectBody, /\b(?:unrecognized|unknown|unsupported|invalid)\b/i, `edit -hx: defect must state reason; got "${defectBody}"`);
+  }
+
+  // Paired positive clean controls: valid metadata-only edit and valid body-file edit with comma-separated --add-label.
+  const metaRes = runEditFlags('gh issue edit 425 --add-label "bug,rfc"');
+  assert.equal(metaRes.kind, 'allow-metadata', `clean metadata edit must return allow-metadata; got ${JSON.stringify(metaRes)}`);
+
+  const bodyRes = runEditFlags('gh issue edit 425 --body-file notes.md --add-label "bug,rfc"');
+  assert.equal(bodyRes.kind, 'lint-body', `clean body-file edit must return lint-body; got ${JSON.stringify(bodyRes)}`);
+  if (bodyRes.kind !== 'lint-body') assert.fail('clean body-file edit must return lint-body');
+  assert.equal(bodyRes.mode, 'edit');
+  assert.equal(bodyRes.bodyFileRaw, 'notes.md');
+  const forwardedLabels: string[] = [];
+  for (let i = 0; i < bodyRes.lintArgs.length - 1; i += 1) {
+    if (bodyRes.lintArgs[i] === '--label') forwardedLabels.push(bodyRes.lintArgs[i + 1]);
+  }
+  assert.deepEqual(forwardedLabels, ['bug', 'rfc'], `clean body-file edit must forward ['bug', 'rfc']; got ${JSON.stringify(bodyRes.lintArgs)}`);
+});
