@@ -642,14 +642,35 @@ test('REQ-HOK-604: invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS surfaces 
   fs.mkdirSync(repo, { recursive: true });
   initViewseshRepo(repo, homeDir);
   fs.writeFileSync(path.join(repo, 'valid.md'), validTaskBody(), 'utf8');
+  fs.writeFileSync(path.join(repo, 'invalid.md'), 'Missing condensed prefix and required sections.\n', 'utf8');
+  const missingLintScript = path.join(tmp, 'nonexistent-timeout-lint.mjs');
+  const codexScript = path.join(REPO_ROOT, 'tools', 'agent-hooks', 'src', 'codex.ts');
 
   const baseEnv = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
   delete baseEnv.VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS;
   delete baseEnv.VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT;
 
   const cmd = 'gh issue create --type Task --milestone v0.0 --title "governance: invalid timeout env check" --body-file valid.md';
+  const denyCmd = 'gh issue create --type Task --milestone v0.0 --title "governance: invalid body timeout check" --body-file invalid.md';
   const plantedSecret = ['gh', 'p_', 'TimeoutEnvSecret0123456789'].join('');
   const invalidSecretVal = ['abc', plantedSecret].join('-');
+
+  const assertTimeoutWarningLine = (text: string, label: string) => {
+    const lines = text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l !== '');
+    const matchLine = lines.find((l) => /REQ-HRN-071/.test(l) && /VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS/.test(l));
+    assert.ok(matchLine, `${label}: expected REQ-HRN-071 line naming VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS; got ${JSON.stringify(lines)}`);
+    assert.match(
+      matchLine,
+      /(?:invalid|default|fallback|ignored)/i,
+      `${label}: warning must state explicit invalid/default/fallback/ignored reason; got "${matchLine}"`,
+    );
+    assert.match(matchLine, /Owner:\s*hook maintainer/i, `${label}: warning must name Owner: hook maintainer; got "${matchLine}"`);
+    assert.match(matchLine, /npm run check/, `${label}: warning must include npm run check retest; got "${matchLine}"`);
+    return matchLine;
+  };
 
   // 1) Core evaluateIssuePreflight: test every invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS value individually.
   const invalidCases: Array<{ label: string; value: string; forbiddenSubstrings: readonly string[]; forbiddenRe?: RegExp }> = [
@@ -681,10 +702,7 @@ test('REQ-HOK-604: invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS surfaces 
       `${tc.label}: expected non-empty string[] warnings on decision; got ${JSON.stringify(warnings)}`,
     );
     const joined = (warnings as string[]).join('\n');
-    assert.match(joined, /REQ-HRN-071/, `${tc.label}: warning must cite REQ-HRN-071; got "${joined}"`);
-    assert.match(joined, /VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS/, `${tc.label}: warning must name VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS; got "${joined}"`);
-    assert.match(joined, /Owner:\s*hook maintainer/i, `${tc.label}: warning must name Owner: hook maintainer`);
-    assert.match(joined, /npm run check/, `${tc.label}: warning must include npm run check retest`);
+    assertTimeoutWarningLine(joined, `core ${tc.label}`);
     assert.deepEqual(p11.scanP11(joined), [], `${tc.label}: warning must be P11-clean`);
     for (const badSub of tc.forbiddenSubstrings) {
       assert.equal(joined.includes(badSub), false, `${tc.label}: warning must never echo raw value substring "${badSub}"`);
@@ -694,28 +712,30 @@ test('REQ-HOK-604: invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS surfaces 
     }
   }
 
-  // 2) Adapters (claude, cursor beforeShellExecution, cursor preToolUse, agy) surface bounded, pre-emission-validated stderr warnings with zero echo.
+  // 2a) Adapters (claude, cursor beforeShellExecution, cursor preToolUse, agy) on allow surface bounded, pre-emission-validated stderr warnings with zero echo.
   const adapterBadVal = ['bad', plantedSecret].join('-');
   const adapterBadEnv = { ...baseEnv, VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS: adapterBadVal };
-  const adapters: Array<{
+  const makeAdapters = (
+    commandText: string,
+  ): Array<{
     label: string;
     via: 'claude' | 'cursor' | 'agy';
     harness: 'claude-code' | 'cursor' | 'antigravity';
     cursorEvent?: 'preToolUse' | 'beforeShellExecution';
     payload: string;
-  }> = [
+  }> => [
     {
       label: 'claude',
       via: 'claude',
       harness: 'claude-code',
-      payload: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: cmd }, cwd: repo }),
+      payload: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: commandText }, cwd: repo }),
     },
     {
       label: 'cursor beforeShellExecution',
       via: 'cursor',
       harness: 'cursor',
       cursorEvent: 'beforeShellExecution',
-      payload: JSON.stringify({ hook_event_name: 'beforeShellExecution', cursor_version: '2.4.0', command: cmd, cwd: repo }),
+      payload: JSON.stringify({ hook_event_name: 'beforeShellExecution', cursor_version: '2.4.0', command: commandText, cwd: repo }),
     },
     {
       label: 'cursor preToolUse',
@@ -726,7 +746,7 @@ test('REQ-HOK-604: invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS surfaces 
         hook_event_name: 'PreToolUse',
         cursor_version: '2.4.0',
         tool_name: 'run_terminal_command',
-        tool_input: { command: cmd },
+        tool_input: { command: commandText },
         cwd: repo,
       }),
     },
@@ -739,20 +759,17 @@ test('REQ-HOK-604: invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS surfaces 
         conversationId: 'conv-timeout-env',
         rootConversationId: 'conv-timeout-env',
         cwd: repo,
-        toolCall: { id: 'tc-timeout-env', name: 'run_command', args: { CommandLine: cmd } },
+        toolCall: { id: 'tc-timeout-env', name: 'run_command', args: { CommandLine: commandText } },
       }),
     },
   ];
 
-  for (const ad of adapters) {
+  const allowAdapters = makeAdapters(cmd);
+  for (const ad of allowAdapters) {
     const wire = mod.runIssuePreflightAdapter(ad.via, ad.payload, adapterBadEnv, { hookRepoRoot: REPO_ROOT });
     assert.equal(wire.exitCode, 0, `${ad.label}: valid command with invalid timeout env must exit 0`);
     assert.equal(wire.stdout, '', `${ad.label}: allow warning must keep stdout empty`);
-    assert.ok(wire.stderr.length > 0, `${ad.label}: expected non-empty stderr warning for invalid VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS`);
-    assert.match(wire.stderr, /REQ-HRN-071/, `${ad.label}: stderr must cite REQ-HRN-071; got "${wire.stderr}"`);
-    assert.match(wire.stderr, /VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS/, `${ad.label}: stderr must name VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS`);
-    assert.match(wire.stderr, /Owner:\s*hook maintainer/i, `${ad.label}: stderr must name Owner: hook maintainer`);
-    assert.match(wire.stderr, /npm run check/, `${ad.label}: stderr must include npm run check`);
+    assertTimeoutWarningLine(wire.stderr, `${ad.label} allow`);
     assert.ok(Buffer.byteLength(wire.stderr, 'utf8') <= 8_192, `${ad.label}: stderr must stay <= 8,192 B`);
     assert.equal(
       preEmit.validatePreEmission({
@@ -769,7 +786,127 @@ test('REQ-HOK-604: invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS surfaces 
     assert.equal(wire.stderr.includes(plantedSecret), false, `${ad.label}: stderr must not echo planted secret`);
   }
 
-  // 3) Paired positive clean controls: VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS unset (undefined) AND valid ('15000') emit zero warnings.
+  // 2b) Non-allow adapter cases (deny via failing --body-file AND warn-allow via missing lintScriptPath) must still surface the REQ-HRN-071 timeout warning.
+  const denyAdapters = makeAdapters(denyCmd);
+  for (const ad of denyAdapters) {
+    const denyWire = mod.runIssuePreflightAdapter(ad.via, ad.payload, adapterBadEnv, { hookRepoRoot: REPO_ROOT });
+    const isJsonDeny = ad.via === 'agy' || (ad.via === 'cursor' && ad.cursorEvent === 'beforeShellExecution');
+    if (isJsonDeny) {
+      assert.equal(denyWire.exitCode, 0, `${ad.label} deny: JSON deny must exit 0`);
+      const parsedDeny = JSON.parse(denyWire.stdout) as { decision?: string; permission?: string };
+      assert.equal(ad.via === 'agy' ? parsedDeny.decision : parsedDeny.permission, 'deny', `${ad.label} deny: must preserve JSON deny payload`);
+      assertTimeoutWarningLine(denyWire.stderr, `${ad.label} deny`);
+    } else {
+      assert.equal(denyWire.exitCode, 2, `${ad.label} deny: exit-2 deny must preserve exit 2`);
+      assert.equal(denyWire.stdout, '', `${ad.label} deny: stdout must stay empty`);
+      assert.match(denyWire.stderr, /issue-preflight blocked/i, `${ad.label} deny: must preserve original denial text`);
+      assertTimeoutWarningLine(denyWire.stderr, `${ad.label} deny`);
+    }
+    const combined = `${denyWire.stdout}${denyWire.stderr}`;
+    assert.ok(Buffer.byteLength(combined, 'utf8') <= 8_192, `${ad.label} deny: combined output must stay <= 8,192 B`);
+    assert.equal(
+      preEmit.validatePreEmission({
+        harness: ad.harness,
+        stdout: denyWire.stdout,
+        stderr: denyWire.stderr,
+        ...(ad.cursorEvent !== undefined ? { cursorEvent: ad.cursorEvent } : {}),
+      }).ok,
+      true,
+      `${ad.label} deny: output must pass REQ-HOK-608 validatePreEmission`,
+    );
+    assert.deepEqual(p11.scanP11(combined), [], `${ad.label} deny: output must be P11-clean`);
+    assert.equal(combined.includes('bad-'), false, `${ad.label} deny: must not echo raw prefix`);
+    assert.equal(combined.includes(plantedSecret), false, `${ad.label} deny: must not echo planted secret`);
+  }
+
+  for (const ad of allowAdapters) {
+    const warnWire = mod.runIssuePreflightAdapter(ad.via, ad.payload, adapterBadEnv, {
+      hookRepoRoot: REPO_ROOT,
+      lintScriptPath: missingLintScript,
+    });
+    assert.equal(warnWire.exitCode, 0, `${ad.label} warn-allow: must exit 0`);
+    assert.equal(warnWire.stdout, '', `${ad.label} warn-allow: stdout must stay empty`);
+    const lines = warnWire.stderr
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l !== '');
+    const hok604Line = lines.find((l) => /REQ-HOK-604/.test(l) && !/VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS/.test(l));
+    const timeoutLine = assertTimeoutWarningLine(warnWire.stderr, `${ad.label} warn-allow`);
+    assert.ok(hok604Line, `${ad.label} warn-allow: must preserve REQ-HOK-604 fail-open warning; got ${JSON.stringify(lines)}`);
+    assert.notStrictEqual(hok604Line, timeoutLine, `${ad.label} warn-allow: REQ-HOK-604 and timeout warning must be separate lines`);
+    assert.ok(Buffer.byteLength(warnWire.stderr, 'utf8') <= 8_192, `${ad.label} warn-allow: stderr must stay <= 8,192 B`);
+    assert.equal(
+      preEmit.validatePreEmission({
+        harness: ad.harness,
+        stdout: warnWire.stdout,
+        stderr: warnWire.stderr,
+        ...(ad.cursorEvent !== undefined ? { cursorEvent: ad.cursorEvent } : {}),
+      }).ok,
+      true,
+      `${ad.label} warn-allow: output must pass REQ-HOK-608 validatePreEmission`,
+    );
+    assert.deepEqual(p11.scanP11(warnWire.stderr), [], `${ad.label} warn-allow: stderr must be P11-clean`);
+    assert.equal(warnWire.stderr.includes('bad-'), false, `${ad.label} warn-allow: must not echo raw prefix`);
+    assert.equal(warnWire.stderr.includes(plantedSecret), false, `${ad.label} warn-allow: must not echo planted secret`);
+  }
+
+  // 2c) Codex subprocess (codex.ts) surfaces sanitized REQ-HRN-071 timeout warning via systemMessage on allow and deny, with paired clean controls.
+  const runCodex = (commandText: string, envObj: Readonly<Record<string, string | undefined>>) => {
+    const res = spawnSync(process.execPath, [codexScript], {
+      cwd: repo,
+      env: envObj,
+      input: JSON.stringify({
+        session_id: 'codex-timeout-env-check',
+        turn_id: 'turn-1',
+        cwd: repo,
+        hook_event_name: 'PreToolUse',
+        tool_use_id: 'tool-1',
+        tool_name: 'Bash',
+        tool_input: { command: commandText },
+      }),
+      encoding: 'utf8',
+      timeout: 15_000,
+    });
+    assert.equal(res.error, undefined, `codex.ts must complete without spawn error: ${String(res.error)}`);
+    assert.equal(res.status, 0, `codex.ts must exit 0; status=${String(res.status)} stderr=${res.stderr}`);
+    const parsed = JSON.parse(res.stdout) as {
+      hookSpecificOutput?: { hookEventName?: string; permissionDecision?: string; permissionDecisionReason?: string };
+      systemMessage?: string;
+    };
+    return { res, parsed };
+  };
+
+  const codexAllowBad = runCodex(cmd, adapterBadEnv);
+  assert.equal(codexAllowBad.parsed.hookSpecificOutput?.permissionDecision, undefined, 'codex allow with invalid timeout env must not deny');
+  assert.equal(typeof codexAllowBad.parsed.systemMessage, 'string', `codex allow must emit systemMessage; stdout=${codexAllowBad.res.stdout}`);
+  assertTimeoutWarningLine(codexAllowBad.parsed.systemMessage ?? '', 'codex allow');
+  const codexAllowCombined = `${codexAllowBad.res.stdout}${codexAllowBad.res.stderr}`;
+  assert.ok(Buffer.byteLength(codexAllowCombined, 'utf8') <= 8_192, 'codex allow combined output must stay <= 8,192 B');
+  assert.equal(
+    preEmit.validatePreEmission({ harness: 'codex', stdout: codexAllowBad.res.stdout, stderr: codexAllowBad.res.stderr }).ok,
+    true,
+    'codex allow warning must pass REQ-HOK-608 validatePreEmission',
+  );
+  assert.deepEqual(p11.scanP11(codexAllowCombined), [], 'codex allow warning must be P11-clean');
+  assert.equal(codexAllowCombined.includes('bad-'), false, 'codex allow must not echo raw prefix');
+  assert.equal(codexAllowCombined.includes(plantedSecret), false, 'codex allow must not echo planted secret');
+
+  const codexDenyBad = runCodex(denyCmd, adapterBadEnv);
+  assert.equal(codexDenyBad.parsed.hookSpecificOutput?.permissionDecision, 'deny', 'codex deny with invalid timeout env must preserve deny');
+  assert.equal(typeof codexDenyBad.parsed.systemMessage, 'string', `codex deny must emit systemMessage; stdout=${codexDenyBad.res.stdout}`);
+  assertTimeoutWarningLine(codexDenyBad.parsed.systemMessage ?? '', 'codex deny');
+  const codexDenyCombined = `${codexDenyBad.res.stdout}${codexDenyBad.res.stderr}`;
+  assert.ok(Buffer.byteLength(codexDenyCombined, 'utf8') <= 8_192, 'codex deny combined output must stay <= 8,192 B');
+  assert.equal(
+    preEmit.validatePreEmission({ harness: 'codex', stdout: codexDenyBad.res.stdout, stderr: codexDenyBad.res.stderr }).ok,
+    true,
+    'codex deny warning must pass REQ-HOK-608 validatePreEmission',
+  );
+  assert.deepEqual(p11.scanP11(codexDenyCombined), [], 'codex deny warning must be P11-clean');
+  assert.equal(codexDenyCombined.includes('bad-'), false, 'codex deny must not echo raw prefix');
+  assert.equal(codexDenyCombined.includes(plantedSecret), false, 'codex deny must not echo planted secret');
+
+  // 3) Paired positive clean controls: VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS unset (undefined) AND valid ('15000') emit zero warnings across core, adapters, and codex.
   for (const [label, envObj] of [
     ['unset env', baseEnv],
     ['valid 15000 env', { ...baseEnv, VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS: '15000' }],
@@ -785,11 +922,16 @@ test('REQ-HOK-604: invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS surfaces 
       `${label}: must emit zero core warnings; got ${JSON.stringify(cleanWarnings)}`,
     );
 
-    for (const ad of adapters) {
+    for (const ad of allowAdapters) {
       const cleanWire = mod.runIssuePreflightAdapter(ad.via, ad.payload, envObj, { hookRepoRoot: REPO_ROOT });
       assert.equal(cleanWire.exitCode, 0, `${label} ${ad.label}: must exit 0`);
       assert.equal(cleanWire.stdout, '', `${label} ${ad.label}: stdout must be empty`);
       assert.equal(cleanWire.stderr, '', `${label} ${ad.label}: stderr must be empty; got "${cleanWire.stderr}"`);
     }
+
+    const codexClean = runCodex(cmd, envObj);
+    assert.equal(codexClean.parsed.hookSpecificOutput?.permissionDecision, undefined, `${label} codex: must allow`);
+    assert.equal(codexClean.parsed.systemMessage, undefined, `${label} codex: must omit systemMessage; got "${codexClean.parsed.systemMessage ?? ''}"`);
+    assert.equal(codexClean.res.stderr, '', `${label} codex: stderr must be empty`);
   }
 });

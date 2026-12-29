@@ -692,6 +692,7 @@ test('REQ-ISS-015: gates:review GraphQL defaultListOpenIssues reports missing co
       assert.equal(res.ok, true, `${label}: ${res.errors.join('; ')}`);
       assert.match(errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${errText}"`);
       assert.match(errText, /repository\.issues/, `${label}: must name repository.issues; got "${errText}"`);
+      assert.match(errText, /missing|non-array|non-object|malformed/i, `${label}: must state rejection reason; got "${errText}"`);
       assert.match(errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
       assert.match(errText, /npm run gates:review/, `${label}: must include npm run gates:review retest`);
     }
@@ -715,6 +716,7 @@ test('REQ-ISS-015: gates:review GraphQL defaultListOpenIssues reports missing co
       assert.equal(res.ok, true, `${label}: ${res.errors.join('; ')}`);
       assert.match(errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${errText}"`);
       assert.match(errText, /\bnodes\b/, `${label}: must name nodes; got "${errText}"`);
+      assert.match(errText, /missing|non-array|non-object|malformed/i, `${label}: must state rejection reason; got "${errText}"`);
       assert.match(errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
       assert.match(errText, /npm run gates:review/, `${label}: must include npm run gates:review retest`);
       assert.equal(errText.includes(nodesMarker), false, `${label}: zero-echo violated (marker)`);

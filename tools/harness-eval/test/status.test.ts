@@ -1002,6 +1002,7 @@ test('REQ-ISS-015: harness:status GraphQL listIssues reports truncated labels, m
     assert.equal(res.issues.length, 0);
     assert.match(res.errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${res.errText}"`);
     assert.match(res.errText, /repository\.issues/, `${label}: must name repository.issues; got "${res.errText}"`);
+    assert.match(res.errText, /missing|non-array|non-object|malformed/i, `${label}: must state rejection reason; got "${res.errText}"`);
     assert.match(res.errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
     assert.match(res.errText, /npm run harness:status/, `${label}: must include npm run harness:status retest`);
   }
@@ -1025,6 +1026,7 @@ test('REQ-ISS-015: harness:status GraphQL listIssues reports truncated labels, m
     assert.equal(res.issues.length, 0);
     assert.match(res.errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${res.errText}"`);
     assert.match(res.errText, /\bnodes\b/, `${label}: must name nodes; got "${res.errText}"`);
+    assert.match(res.errText, /missing|non-array|non-object|malformed/i, `${label}: must state rejection reason; got "${res.errText}"`);
     assert.match(res.errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
     assert.match(res.errText, /npm run harness:status/, `${label}: must include npm run harness:status retest`);
     assert.equal(res.errText.includes(nodesMarker), false, `${label}: zero-echo violated (marker)`);
@@ -1059,6 +1061,7 @@ test('REQ-ISS-015: harness:status GraphQL listIssues reports truncated labels, m
     assert.equal(res.issues.length, 1);
     assert.match(res.errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${res.errText}"`);
     assert.match(res.errText, /\blabels\b/i, `${label}: must name labels; got "${res.errText}"`);
+    assert.match(res.errText, /missing|non-array|non-object|malformed/i, `${label}: must state rejection reason; got "${res.errText}"`);
     assert.match(res.errText, new RegExp(`#${issueNum}\\b`), `${label}: must name #${issueNum}; got "${res.errText}"`);
     assert.match(res.errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
     assert.match(res.errText, /npm run harness:status/, `${label}: must include npm run harness:status retest`);

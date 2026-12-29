@@ -1709,7 +1709,27 @@ test('REQ-HOK-609: runIssuePreflightAdapter surfaces bounded REQ-HOK-609 complia
     },
   ];
 
-  // Unwritable VIEWSESH_HOOK_LOG_DIR on warn-allow must preserve REQ-HOK-604 AND surface REQ-HOK-609 on all 4 surfaces.
+  const assertSeparateHok604AndHok609Lines = (text: string, label: string) => {
+    const lines = text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l !== '');
+    const hok604Line = lines.find((l) => /REQ-HOK-604/.test(l) && !/REQ-HOK-609/.test(l));
+    const hok609Line = lines.find((l) => /REQ-HOK-609/.test(l) && !/REQ-HOK-604/.test(l));
+    assert.ok(hok604Line, `${label}: expected dedicated REQ-HOK-604 fail-open line; got ${JSON.stringify(lines)}`);
+    assert.ok(hok609Line, `${label}: expected dedicated REQ-HOK-609 compliance-log line; got ${JSON.stringify(lines)}`);
+    assert.notStrictEqual(hok604Line, hok609Line, `${label}: REQ-HOK-604 and REQ-HOK-609 warnings must be on separate lines`);
+    assert.match(hok609Line, /compliance\s+log/i, `${label}: REQ-HOK-609 line must name compliance log; got "${hok609Line}"`);
+    assert.match(
+      hok609Line,
+      /failed|unwritable|cap|skip|cannot|unable|error/i,
+      `${label}: REQ-HOK-609 line must state failure/cap reason; got "${hok609Line}"`,
+    );
+    assert.match(hok609Line, /hook maintainer/i, `${label}: REQ-HOK-609 line must name hook maintainer; got "${hok609Line}"`);
+    assert.match(hok609Line, /npm run check/, `${label}: REQ-HOK-609 line must include npm run check; got "${hok609Line}"`);
+  };
+
+  // Unwritable VIEWSESH_HOOK_LOG_DIR on warn-allow must preserve REQ-HOK-604 AND surface dedicated REQ-HOK-609 line on all 4 surfaces.
   for (const s of surfaces) {
     const wire = runAdapter(s.via, s.payload, blockedEnv, {
       hookRepoRoot: fx.repoDir,
@@ -1717,10 +1737,7 @@ test('REQ-HOK-609: runIssuePreflightAdapter surfaces bounded REQ-HOK-609 complia
     });
     assert.equal(wire.exitCode, 0, `${s.label}: warn-allow must exit 0`);
     assert.equal(wire.stdout, '', `${s.label}: warn-allow must keep stdout empty`);
-    assert.match(wire.stderr, /REQ-HOK-604/, `${s.label}: warn-allow must preserve original REQ-HOK-604 fail-open warning; got "${wire.stderr}"`);
-    assert.match(wire.stderr, /REQ-HOK-609/, `${s.label}: warn-allow must surface REQ-HOK-609 compliance-log failure warning; got "${wire.stderr}"`);
-    assert.match(wire.stderr, /hook maintainer/i, `${s.label}: warning must name hook maintainer`);
-    assert.match(wire.stderr, /npm run check/, `${s.label}: warning must include npm run check`);
+    assertSeparateHok604AndHok609Lines(wire.stderr, `${s.label} warn-allow`);
     assert.ok(Buffer.byteLength(wire.stderr, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES, `${s.label}: stderr must stay <= 8,192 B`);
     assert.equal(
       core.validatePreEmission({
@@ -1736,7 +1753,47 @@ test('REQ-HOK-609: runIssuePreflightAdapter surfaces bounded REQ-HOK-609 complia
     assert.deepEqual(p11.scanP11(wire.stderr), [], `${s.label}: combined stderr must be P11-clean`);
   }
 
-  // Paired positive clean control: writable VIEWSESH_HOOK_LOG_DIR preserves REQ-HOK-604, omits REQ-HOK-609, and writes 1 valid JSONL log record.
+  // Codex subprocess (codex.ts) warn-allow + unwritable VIEWSESH_HOOK_LOG_DIR must surface bounded, pre-emission-validated REQ-HOK-604 + REQ-HOK-609 lines via systemMessage.
+  const runCodexWarnAllow = (envObj: Record<string, string | undefined>) => {
+    const res = spawnSync(process.execPath, [CODEX_SCRIPT], {
+      cwd: fx.repoDir,
+      env: { ...envObj, VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT: missingLintScript },
+      input: JSON.stringify({
+        session_id: 'codex-warn-allow-log',
+        turn_id: 'turn-1',
+        cwd: fx.repoDir,
+        hook_event_name: 'PreToolUse',
+        tool_use_id: 'tool-1',
+        tool_name: 'Bash',
+        tool_input: { command: cmd },
+      }),
+      encoding: 'utf8',
+      timeout: 15_000,
+    });
+    assert.equal(res.error, undefined, `codex warn-allow spawn error: ${String(res.error)}`);
+    assert.equal(res.status, 0, `codex warn-allow must exit 0; status=${String(res.status)} stderr=${res.stderr}`);
+    const parsed = JSON.parse(res.stdout) as {
+      hookSpecificOutput?: { permissionDecision?: string };
+      systemMessage?: string;
+    };
+    return { res, parsed };
+  };
+
+  const codexBlocked = runCodexWarnAllow(blockedEnv);
+  assert.equal(codexBlocked.parsed.hookSpecificOutput?.permissionDecision, undefined, 'codex warn-allow must not deny');
+  assert.equal(typeof codexBlocked.parsed.systemMessage, 'string', `codex warn-allow must emit systemMessage; stdout=${codexBlocked.res.stdout}`);
+  assertSeparateHok604AndHok609Lines(codexBlocked.parsed.systemMessage ?? '', 'codex warn-allow');
+  const codexBlockedCombined = `${codexBlocked.res.stdout}${codexBlocked.res.stderr}`;
+  assert.ok(Buffer.byteLength(codexBlockedCombined, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES, 'codex warn-allow combined output must stay <= 8,192 B');
+  assert.equal(
+    core.validatePreEmission({ harness: 'codex', stdout: codexBlocked.res.stdout, stderr: codexBlocked.res.stderr }).ok,
+    true,
+    'codex warn-allow + log warning must pass REQ-HOK-608 validatePreEmission',
+  );
+  assert.equal(codexBlockedCombined.includes(blockedLogFile), false, 'codex warn-allow must not echo raw blockedLogFile path');
+  assert.deepEqual(p11.scanP11(codexBlockedCombined), [], 'codex warn-allow output must be P11-clean');
+
+  // Paired positive clean control: writable VIEWSESH_HOOK_LOG_DIR preserves REQ-HOK-604, omits REQ-HOK-609, and writes 1 valid JSONL log record across all 4 adapters + codex.
   for (let i = 0; i < surfaces.length; i += 1) {
     const s = surfaces[i];
     const okLogDir = path.join(fx.dir, `ok-warn-allow-logs-${i}`);
@@ -1763,4 +1820,18 @@ test('REQ-HOK-609: runIssuePreflightAdapter surfaces bounded REQ-HOK-609 complia
     const rec = assertValidLogSchema(lines[0], p11, `${s.label} clean warn-allow log record`);
     assert.equal(rec.decision, 'warn-allow');
   }
+
+  const codexOkLogDir = path.join(fx.dir, 'ok-warn-allow-logs-codex');
+  const codexOk = runCodexWarnAllow({ ...fx.env, VIEWSESH_HOOK_LOG_DIR: codexOkLogDir });
+  assert.equal(codexOk.parsed.hookSpecificOutput?.permissionDecision, undefined, 'codex clean warn-allow must not deny');
+  assert.match(codexOk.parsed.systemMessage ?? '', /REQ-HOK-604/, 'codex clean warn-allow must emit REQ-HOK-604');
+  assert.doesNotMatch(codexOk.parsed.systemMessage ?? '', /REQ-HOK-609/, 'codex clean warn-allow must omit REQ-HOK-609');
+  assert.doesNotMatch(codexOk.parsed.systemMessage ?? '', /compliance\s+log/i, 'codex clean warn-allow must omit compliance log warning');
+  const codexLogFiles = fs.readdirSync(codexOkLogDir).filter((f) => f.endsWith('.jsonl'));
+  assert.equal(codexLogFiles.length, 1, 'codex clean warn-allow must write 1 daily JSONL file');
+  const codexLogLines = fs.readFileSync(path.join(codexOkLogDir, codexLogFiles[0]), 'utf8').trim().split('\n');
+  assert.equal(codexLogLines.length, 1, 'codex clean warn-allow must write 1 JSONL record');
+  const codexRec = assertValidLogSchema(codexLogLines[0], p11, 'codex clean warn-allow log record');
+  assert.equal(codexRec.harness, 'codex');
+  assert.equal(codexRec.decision, 'warn-allow');
 });

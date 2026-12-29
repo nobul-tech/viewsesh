@@ -1179,11 +1179,12 @@ test('REQ-ISS-014: audit-issues --network reports non-array repository.issues.no
         (f) =>
           /REQ-HRN-071/.test(f.found) &&
           /repository\.issues\.nodes/.test(f.found) &&
+          /non-array|non-object|malformed/i.test(f.found) &&
           /repo-check maintainer/i.test(f.fix) &&
           /npm run audit:issues -- --network/.test(f.retest),
       ),
       true,
-      `${label}: expected REQ-HRN-071 finding naming repository.issues.nodes; got ${serialized}`,
+      `${label}: expected REQ-HRN-071 finding naming repository.issues.nodes with rejection reason; got ${serialized}`,
     );
     assert.equal(serialized.includes(topNodesMarker), false, `${label}: zero-echo violated (marker)`);
     assert.equal(serialized.includes(topNodesSecret), false, `${label}: zero-echo violated (secret)`);
@@ -1258,10 +1259,14 @@ test('REQ-ISS-014: audit-issues --network reports non-array repository.issues.no
   assert.equal(emptyCursorRes.exitCode, 1);
   assert.equal(
     emptyCursorRes.findings.some(
-      (f) => /REQ-HRN-071/.test(f.found) && /repo-check maintainer/i.test(f.fix) && /npm run audit:issues -- --network/.test(f.retest),
+      (f) =>
+        /REQ-HRN-071/.test(f.found) &&
+        /truncated|endCursor|1\/3/i.test(f.found) &&
+        /repo-check maintainer/i.test(f.fix) &&
+        /npm run audit:issues -- --network/.test(f.retest),
     ),
     true,
-    `expected REQ-HRN-071 finding on empty top-level endCursor; got ${JSON.stringify(emptyCursorRes.findings)}`,
+    `expected REQ-HRN-071 finding with truncation/endCursor reason on empty top-level endCursor; got ${JSON.stringify(emptyCursorRes.findings)}`,
   );
 
   // Case 4a: non-null non-object raw.labels (planted string, no totalCount).
@@ -1295,12 +1300,13 @@ test('REQ-ISS-014: audit-issues --network reports non-array repository.issues.no
         f.issueNumber === 304 &&
         /REQ-HRN-071/.test(f.found) &&
         /\blabels\b/i.test(f.found) &&
+        /non-array|non-object|malformed/i.test(f.found) &&
         /#304\b/.test(f.found) &&
         /repo-check maintainer/i.test(f.fix) &&
         /npm run audit:issues -- --network/.test(f.retest),
     ),
     true,
-    `expected REQ-HRN-071 finding for non-object raw.labels on #304; got ${badLabelsSer}`,
+    `expected REQ-HRN-071 finding with rejection reason for non-object raw.labels on #304; got ${badLabelsSer}`,
   );
   assert.equal(badLabelsSer.includes(labelsMarker), false, 'non-object raw.labels zero-echo violated (marker)');
   assert.equal(badLabelsSer.includes(labelsSecret), false, 'non-object raw.labels zero-echo violated (secret)');
@@ -1340,12 +1346,13 @@ test('REQ-ISS-014: audit-issues --network reports non-array repository.issues.no
           f.issueNumber === issueNum &&
           /REQ-HRN-071/.test(f.found) &&
           /\blabels\b/i.test(f.found) &&
+          /non-array|non-object|malformed/i.test(f.found) &&
           new RegExp(`#${issueNum}\\b`).test(f.found) &&
           /repo-check maintainer/i.test(f.fix) &&
           /npm run audit:issues -- --network/.test(f.retest),
       ),
       true,
-      `${label}: expected REQ-HRN-071 finding naming labels and #${issueNum}; got ${ser}`,
+      `${label}: expected REQ-HRN-071 finding naming labels and #${issueNum} with rejection reason; got ${ser}`,
     );
     assert.equal(ser.includes(labelNodesMarker), false, `${label}: zero-echo violated (marker)`);
     assert.equal(ser.includes(labelNodesSecret), false, `${label}: zero-echo violated (secret)`);
@@ -1389,6 +1396,7 @@ test('REQ-ISS-014: audit-issues --network reports non-array repository.issues.no
       /REQ-HRN-071/.test(f.found) &&
       /\bblockedBy\b/.test(f.found) &&
       !/\bsubIssues\b/.test(f.found) &&
+      /non-array|non-object|malformed/i.test(f.found) &&
       /repo-check maintainer/i.test(f.fix) &&
       /npm run audit:issues -- --network/.test(f.retest),
   );
@@ -1398,6 +1406,7 @@ test('REQ-ISS-014: audit-issues --network reports non-array repository.issues.no
       /REQ-HRN-071/.test(f.found) &&
       /\bsubIssues\b/.test(f.found) &&
       !/\bblockedBy\b/.test(f.found) &&
+      /non-array|non-object|malformed/i.test(f.found) &&
       /repo-check maintainer/i.test(f.fix) &&
       /npm run audit:issues -- --network/.test(f.retest),
   );
