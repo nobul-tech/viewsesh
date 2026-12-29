@@ -406,7 +406,7 @@ test('REQ-HRN-286 generates .agents/hooks.json with two named blocks, zero Stop 
     'viewsesh-credential-guard': {
       PreToolUse: [
         {
-          matcher: 'read_file|run_command|call_mcp_tool|mcp_.*',
+          matcher: 'read_file|write_file|edit_file|run_command|call_mcp_tool|mcp_.*',
           hooks: [
             {
               type: 'command',
