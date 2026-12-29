@@ -95,6 +95,9 @@ function createMatchingState(): FixtureState {
       { name: 'rfc', color: 'B60205', description: 'Changes an RFC (RFC-0000)' },
       { name: 'structural', color: '1D76DB', description: 'Pure structural or mechanical formatting change' },
       { name: 'harness-eval', color: '5319E7', description: 'Scheduled agent harness evaluation (RFC-0014)' },
+      { name: 'automated', color: '0E8A16', description: 'Automated operational alert opened by a closed repository producer (RFC-0041)' },
+      { name: 'superseded', color: 'CCCCCC', description: 'Held open while subsumed by a successor issue (RFC-0041)' },
+      { name: 'quarantined', color: 'D93F0B', description: 'Held open under quarantine pending audit or retirement (RFC-0041)' },
     ],
     releaseEnv: {
       name: 'release',
@@ -205,7 +208,7 @@ test('REQ-BLD-056: validateCommittedConfig accepts rfc, structural and harness-e
     assert.equal(okRes.ok, true, `expected validation pass without ready-to-merge: ${JSON.stringify(okRes.findings)}`);
     assert.deepEqual(
       okRes.settings?.labels.map((l) => l.name),
-      ['rfc', 'structural', 'harness-eval'],
+      ['rfc', 'structural', 'harness-eval', 'automated', 'superseded', 'quarantined'],
     );
   });
   withTempRepo((root) => {
@@ -328,7 +331,7 @@ test('REQ-BLD-057: applyRepoSettings updates existing and creates missing rulese
       calls.some((c) => c.method === m && c.apiPath === p),
       `expected ${m} ${p}`,
     );
-  assert.equal(calls.filter((c) => c.method === 'POST' && c.apiPath === `repos/${REPO}/labels`).length, 2);
+  assert.equal(calls.filter((c) => c.method === 'POST' && c.apiPath === `repos/${REPO}/labels`).length, 5);
   const envPut = calls.find((c) => c.method === 'PUT' && c.apiPath === `repos/${REPO}/environments/release`);
   assert.ok(envPut !== undefined, 'expected PUT environments/release');
   assert.deepEqual((envPut.body as { reviewers?: unknown }).reviewers, [{ type: 'User', id: 211140517 }]);
@@ -582,4 +585,112 @@ test('REQ-BLD-058: checkRepoSettings returns exit 1 validation finding on malfor
     assert.equal(res.exitCode, 1);
     assert.ok(res.findings.some((f) => f.req === 'REQ-BLD-056' && /security_and_analysis/i.test(`${f.item} ${f.message}`)));
   });
+});
+
+test('REQ-ISS-015: committed settings.json and schema.ts require automated, superseded and quarantined labels and reject rfi', () => {
+  const res = validateCommittedConfig(REPO_ROOT);
+  assert.equal(res.ok, true, `expected valid committed config: ${JSON.stringify(res.findings)}`);
+  const names = res.settings?.labels.map((l) => l.name) ?? [];
+  for (const required of ['rfc', 'structural', 'harness-eval', 'automated', 'superseded', 'quarantined']) {
+    assert.ok(names.includes(required), `committed .github/settings.json must include label "${required}"`);
+  }
+  assert.equal(names.includes('rfi'), false, 'committed .github/settings.json must omit retired label "rfi"');
+
+  for (const dropped of ['automated', 'superseded', 'quarantined']) {
+    withTempRepo((root) => {
+      mutateJson(path.join(root, '.github', 'settings.json'), (d) => {
+        d.labels = (d.labels as Array<{ name: string }>).filter((l) => l.name !== dropped);
+      });
+      const failRes = validateCommittedConfig(root);
+      assert.equal(failRes.ok, false, `expected validation failure when "${dropped}" is missing`);
+      assert.ok(
+        failRes.findings.some((f) => f.message.includes(dropped) && f.action.trim().length > 0),
+        `expected actionable finding naming missing "${dropped}": ${JSON.stringify(failRes.findings)}`,
+      );
+    });
+  }
+
+  withTempRepo((root) => {
+    mutateJson(path.join(root, '.github', 'settings.json'), (d) => {
+      (d.labels as Array<{ name: string; color: string; description: string }>).push({
+        name: 'rfi',
+        color: 'FBCA04',
+        description: 'Retired standalone RFI label',
+      });
+    });
+    const failRes = validateCommittedConfig(root);
+    assert.equal(failRes.ok, false, 'expected validation failure when retired label "rfi" is present');
+    assert.ok(
+      failRes.findings.some((f) => /\brfi\b/i.test(f.message) && f.action.trim().length > 0),
+      `expected actionable finding rejecting "rfi": ${JSON.stringify(failRes.findings)}`,
+    );
+  });
+});
+
+test('REQ-ISS-015: schema.ts narrows GitHub MCP denies to the exact four-tool allow-list per harness and rejects wildcards, release, admin and read tools', async () => {
+  const schemaMod = (await import('../src/schema.ts')) as Record<string, unknown>;
+  assert.equal(typeof schemaMod.isAllowedGitHubMcpDeny, 'function', 'schema.ts must export isAllowedGitHubMcpDeny');
+  assert.equal(typeof schemaMod.isDisallowedGitHubMcpDeny, 'function', 'schema.ts must export isDisallowedGitHubMcpDeny');
+  const allowedTools = schemaMod.ALLOWED_GITHUB_MCP_DENY_TOOLS;
+  assert.deepEqual(allowedTools, ['create_pull_request', 'update_pull_request', 'create_issue', 'update_issue']);
+
+  const claudeAllowed = ['mcp__github__create_pull_request', 'mcp__github__update_pull_request', 'mcp__github__create_issue', 'mcp__github__update_issue'];
+  const cursorAllowed = ['Mcp(github:create_pull_request)', 'Mcp(github:update_pull_request)', 'Mcp(github:create_issue)', 'Mcp(github:update_issue)'];
+
+  withTempRepo((root) => {
+    mutateJson(path.join(root, '.claude', 'settings.json'), (d) => {
+      (d.permissions as { deny: string[] }).deny.push(...claudeAllowed);
+    });
+    mutateJson(path.join(root, '.cursor', 'cli.json'), (d) => {
+      (d.permissions as { deny: string[] }).deny.push(...cursorAllowed);
+    });
+    assert.deepEqual(checkHarnessReleaseDenies(root), [], 'four-tool exact GitHub MCP denies must be allowed in their respective harness files');
+  });
+
+  const claudeRejected = [
+    'Mcp(github:create_issue)',
+    'mcp__github__*',
+    'mcp__github__create_issue*',
+    'mcp__github__create_issue:*',
+    'mcp__github__create_release',
+    'mcp__github__merge_pull_request',
+    'mcp__github__get_issue',
+    'mcp__github__list_issues',
+    'MCP__GITHUB__CREATE_ISSUE',
+  ];
+  for (const bad of claudeRejected) {
+    withTempRepo((root) => {
+      mutateJson(path.join(root, '.claude', 'settings.json'), (d) => {
+        (d.permissions as { deny: string[] }).deny.push(bad);
+      });
+      const hits = checkHarnessReleaseDenies(root);
+      assert.ok(
+        hits.some((f) => f.item === '.claude/settings.json' && f.message.includes(bad)),
+        `expected .claude/settings.json to reject "${bad}", got ${JSON.stringify(hits)}`,
+      );
+    });
+  }
+
+  const cursorRejected = [
+    'mcp__github__create_issue',
+    'Mcp(github:*)',
+    'Mcp(github:create_issue*)',
+    'Mcp( github:create_issue )',
+    'Mcp(github:create_release)',
+    'Mcp(github:merge_pull_request)',
+    'Mcp(github:get_issue)',
+    'Mcp(github:list_issues)',
+  ];
+  for (const bad of cursorRejected) {
+    withTempRepo((root) => {
+      mutateJson(path.join(root, '.cursor', 'cli.json'), (d) => {
+        (d.permissions as { deny: string[] }).deny.push(bad);
+      });
+      const hits = checkHarnessReleaseDenies(root);
+      assert.ok(
+        hits.some((f) => f.item === '.cursor/cli.json' && f.message.includes(bad)),
+        `expected .cursor/cli.json to reject "${bad}", got ${JSON.stringify(hits)}`,
+      );
+    });
+  }
 });

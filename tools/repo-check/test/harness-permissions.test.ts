@@ -234,3 +234,43 @@ test('REQ-HRN-282 REQ-BLD-116 non-array or non-string permissions.allow and perm
   assertFinding(denyResult, REQ_SERVER_SIDE, CLAUDE_SETTINGS, 'permissions.deny must be an array of strings', 'npm run repo:settings');
   assertFinding(denyResult, REQ_SERVER_SIDE, CURSOR_SETTINGS, 'permissions.deny must be an array of strings', 'npm run repo:settings');
 });
+
+// RFC-0041 REQ-ISS-015(1): shared exact-anchored four-tool GitHub MCP allow-list.
+
+test('REQ-ISS-015 harness-permissions allows exact four-tool GitHub MCP denies per harness and rejects wildcards, release, admin, read and wrong-harness forms', (t) => {
+  const claudeAllowed = ['mcp__github__create_pull_request', 'mcp__github__update_pull_request', 'mcp__github__create_issue', 'mcp__github__update_issue'];
+  const cursorAllowed = ['Mcp(github:create_pull_request)', 'Mcp(github:update_pull_request)', 'Mcp(github:create_issue)', 'Mcp(github:update_issue)'];
+
+  const isDenyWithPath = isReleaseActionDeny as (rule: string, settingsPath?: string) => boolean;
+  for (const rule of claudeAllowed) {
+    assert.equal(isDenyWithPath(rule, CLAUDE_SETTINGS), false, `${rule} must be allowed in ${CLAUDE_SETTINGS}`);
+    assert.equal(isDenyWithPath(rule, CURSOR_SETTINGS), true, `${rule} must be rejected in ${CURSOR_SETTINGS}`);
+  }
+  for (const rule of cursorAllowed) {
+    assert.equal(isDenyWithPath(rule, CURSOR_SETTINGS), false, `${rule} must be allowed in ${CURSOR_SETTINGS}`);
+    assert.equal(isDenyWithPath(rule, CLAUDE_SETTINGS), true, `${rule} must be rejected in ${CLAUDE_SETTINGS}`);
+  }
+
+  for (const bad of ['mcp__github__*', 'mcp__github__create_issue*', 'mcp__github__create_issue:*', 'mcp__github__get_issue', 'mcp__github__create_release']) {
+    assert.equal(isDenyWithPath(bad, CLAUDE_SETTINGS), true, `${bad} must be rejected in ${CLAUDE_SETTINGS}`);
+  }
+  for (const bad of ['Mcp(github:*)', 'Mcp(github:create_issue*)', 'Mcp( github:create_issue )', 'Mcp(github:get_issue)', 'Mcp(github:create_release)']) {
+    assert.equal(isDenyWithPath(bad, CURSOR_SETTINGS), true, `${bad} must be rejected in ${CURSOR_SETTINGS}`);
+  }
+
+  const validRoot = repo(t, {
+    [CLAUDE_SETTINGS]: json({ permissions: { allow: [...CLAUDE_REQUIRED_ALLOW], deny: [...SAMPLE_CLAUDE_DENY, ...claudeAllowed] } }),
+    [CURSOR_SETTINGS]: json({ permissions: { allow: [...CURSOR_REQUIRED_ALLOW], deny: [...SAMPLE_CURSOR_DENY, ...cursorAllowed] } }),
+  });
+  assert.deepEqual(checkHarnessPermissions(validRoot).findings, []);
+  assert.deepEqual(checkNoReleaseActionDenies(validRoot).findings, []);
+
+  const wrongHarnessRoot = repo(t, {
+    [CLAUDE_SETTINGS]: json({ permissions: { allow: [...CLAUDE_REQUIRED_ALLOW], deny: [...SAMPLE_CLAUDE_DENY, 'Mcp(github:create_issue)'] } }),
+    [CURSOR_SETTINGS]: json({ permissions: { allow: [...CURSOR_REQUIRED_ALLOW], deny: [...SAMPLE_CURSOR_DENY, 'mcp__github__create_issue'] } }),
+  });
+  assertFinding(checkHarnessPermissions(wrongHarnessRoot), REQ_ALLOW, CLAUDE_SETTINGS, 'Mcp(github:create_issue)');
+  assertFinding(checkHarnessPermissions(wrongHarnessRoot), REQ_ALLOW, CURSOR_SETTINGS, 'mcp__github__create_issue');
+  assertFinding(checkNoReleaseActionDenies(wrongHarnessRoot), REQ_SERVER_SIDE, CLAUDE_SETTINGS, 'Mcp(github:create_issue)');
+  assertFinding(checkNoReleaseActionDenies(wrongHarnessRoot), REQ_SERVER_SIDE, CURSOR_SETTINGS, 'mcp__github__create_issue');
+});

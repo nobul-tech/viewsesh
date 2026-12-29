@@ -354,3 +354,49 @@ test("REQ-BLD-213 under a git hook's GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE a
   assert.equal(fs.existsSync(sentinelProbe), false, 'the write left the sentinel repository alone');
   assert.deepEqual(snapshotTree(sentinelGit), before, "the sentinel repository's git directory is byte-identical");
 });
+
+// REQ-ISS-015(2): VIEWSESH_HOOK_LOG_DIR isolation ---------------------------------
+
+test('REQ-ISS-015 test-isolation sets VIEWSESH_HOOK_LOG_DIR inside the temporary home on POSIX and win32 and overwrites any inherited value', async (t) => {
+  const mod = (await import(MODULE_URL)) as { applyIsolation?: ApplyIsolation };
+  assert.equal(typeof mod.applyIsolation, 'function');
+
+  const posixHome = '/tmp/viewsesh-test-home-abc123';
+  const posixEnv: NodeJS.ProcessEnv = { HOME: '/var/tmp/outer', VIEWSESH_HOOK_LOG_DIR: '/var/tmp/outer-logs' };
+  mod.applyIsolation?.(posixHome, posixEnv, 'linux');
+  assert.equal(typeof posixEnv.VIEWSESH_HOOK_LOG_DIR, 'string', 'applyIsolation sets VIEWSESH_HOOK_LOG_DIR on POSIX');
+  assert.ok(
+    posixEnv.VIEWSESH_HOOK_LOG_DIR!.startsWith(`${posixHome}/`),
+    `expected POSIX VIEWSESH_HOOK_LOG_DIR inside ${posixHome}, got ${posixEnv.VIEWSESH_HOOK_LOG_DIR}`,
+  );
+  assert.notEqual(posixEnv.VIEWSESH_HOOK_LOG_DIR, '/var/tmp/outer-logs');
+
+  const winHome = 'C:\\Users\\fixture-user\\AppData\\Local\\Temp\\viewsesh-test-home-def456';
+  const winEnv: NodeJS.ProcessEnv = { HOME: 'C:\\Users\\fixture-user', viewsesh_hook_log_dir: 'C:\\outside\\logs' };
+  mod.applyIsolation?.(winHome, winEnv, 'win32');
+  assert.equal(typeof winEnv.VIEWSESH_HOOK_LOG_DIR, 'string', 'applyIsolation sets VIEWSESH_HOOK_LOG_DIR on win32');
+  assert.ok(
+    winEnv.VIEWSESH_HOOK_LOG_DIR!.startsWith(`${winHome}\\`),
+    `expected win32 VIEWSESH_HOOK_LOG_DIR inside ${winHome}, got ${winEnv.VIEWSESH_HOOK_LOG_DIR}`,
+  );
+  assert.equal(winEnv.viewsesh_hook_log_dir, undefined, 'mixed-case inherited viewsesh_hook_log_dir is cleared');
+
+  const s = sandbox(t);
+  const probeScript = path.join(s.root, 'hook-log-probe.mjs');
+  fs.writeFileSync(
+    probeScript,
+    "process.stdout.write(JSON.stringify({ home: process.env.HOME ?? '', hookLogDir: process.env.VIEWSESH_HOOK_LOG_DIR ?? '' }) + '\\n');\n",
+    'utf8',
+  );
+  const r = spawnSync(process.execPath, ['--import', MODULE_URL, probeScript], {
+    cwd: s.root,
+    env: { ...s.env, VIEWSESH_HOOK_LOG_DIR: path.join(s.outerHome, 'leaked-hook-logs') },
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  assert.equal(r.status, 0, `probe exited ${r.status}: ${r.stderr}`);
+  const parsed = JSON.parse(r.stdout.trim()) as { home: string; hookLogDir: string };
+  assert.ok(parsed.hookLogDir.length > 0, 'child process receives VIEWSESH_HOOK_LOG_DIR');
+  const rel = path.relative(parsed.home, parsed.hookLogDir);
+  assert.ok(rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel), `expected ${parsed.hookLogDir} inside ${parsed.home}`);
+});
