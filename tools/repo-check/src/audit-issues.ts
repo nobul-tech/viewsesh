@@ -48,6 +48,7 @@ const ISSUES_PAGE_QUERY = `query ($owner: String!, $name: String!, $first: Int!,
       nodes {
         id
         number
+        title
         state
         body
         issueType { name }
@@ -160,6 +161,7 @@ interface LoadedIssue {
   id: string;
   number: number;
   state: string;
+  isMaintenanceIssue: boolean;
   body: string;
   type: string | null;
   milestone: string | null;
@@ -620,11 +622,38 @@ function detectDependencyCycles(issues: readonly LoadedIssue[], maxGraphNodes: n
   }
 }
 
+function stripFencesForLinkScan(body: string): string {
+  const lines = body.replace(/\r\n/g, '\n').split('\n');
+  const out: string[] = [];
+  let fenceChar: '`' | '~' | null = null;
+  let fenceLen = 0;
+  for (const line of lines) {
+    if (fenceChar === null) {
+      const m = /^[ ]{0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+      if (m !== null && (m[1][0] === '~' || !m[2].includes('`'))) {
+        fenceChar = m[1][0] as '`' | '~';
+        fenceLen = m[1].length;
+        continue;
+      }
+      out.push(line);
+    } else {
+      const closeRe = fenceChar === '`' ? /^[ ]{0,3}(`{3,})[ \t]*$/ : /^[ ]{0,3}(~{3,})[ \t]*$/;
+      const cm = closeRe.exec(line);
+      if (cm !== null && cm[1].length >= fenceLen) {
+        fenceChar = null;
+        fenceLen = 0;
+      }
+    }
+  }
+  return out.join('\n');
+}
+
 function upsertMaintenanceIssue(
   repo: string,
   milestone: string,
   nowMs: number,
-  findings: readonly IssueLintFinding[],
+  findings: IssueLintFinding[],
+  existingIssueNumber: number | undefined,
   execGh: (args: readonly string[]) => GhExecResult,
 ): void {
   const dateStr = new Date(nowMs).toISOString().slice(0, 10);
@@ -647,22 +676,37 @@ function upsertMaintenanceIssue(
   const bodyFile = path.join(tmpDir, 'maintenance-body.md');
   try {
     fs.writeFileSync(bodyFile, body, 'utf8');
-    execGh([
-      'issue',
-      'create',
-      '--repo',
-      repo,
-      '--type',
-      'Task',
-      '--milestone',
-      milestone,
-      '--label',
-      'automated',
-      '--title',
-      'Repository maintenance due',
-      '--body-file',
-      bodyFile,
-    ]);
+    const ghArgs =
+      existingIssueNumber !== undefined
+        ? ['issue', 'edit', String(existingIssueNumber), '--repo', repo, '--body-file', bodyFile]
+        : [
+            'issue',
+            'create',
+            '--repo',
+            repo,
+            '--type',
+            'Task',
+            '--milestone',
+            milestone,
+            '--label',
+            'automated',
+            '--title',
+            'Repository maintenance due',
+            '--body-file',
+            bodyFile,
+          ];
+    const res = execGh(ghArgs);
+    if (res.error !== undefined || res.status !== 0) {
+      const detail = stripAnsiAndT8(res.error !== undefined ? res.error.message : res.stderr.trim() || `exit ${String(res.status ?? 1)}`).slice(0, 240);
+      findings.push(
+        makeFinding(
+          `Failed to ${existingIssueNumber !== undefined ? `update #${existingIssueNumber}` : 'open'} "Repository maintenance due" via gh (${detail}).`,
+          'Owner: session commander. Fix: verify gh auth and issues: write permission, then retry maintenance issue sync.',
+          'npm run audit:issues -- --network --open-maintenance-issue',
+          existingIssueNumber,
+        ),
+      );
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5 });
   }
@@ -871,6 +915,7 @@ export function runNetworkAudit(opts: {
         id: issueId,
         number: issueNum,
         state: typeof raw.state === 'string' ? raw.state : 'OPEN',
+        isMaintenanceIssue: raw.title === 'Repository maintenance due',
         body: typeof raw.body === 'string' ? raw.body : '',
         type: typeof typeObj?.name === 'string' ? typeObj.name : null,
         milestone: typeof msObj?.title === 'string' ? msObj.title : null,
@@ -1047,9 +1092,10 @@ export function runNetworkAudit(opts: {
         }
       }
 
-      // Invariant 9b: open issue linking nonexistent docs/plans/ path
+      // Invariant 9b: open issue linking nonexistent docs/plans/ path (outside fenced code blocks)
       const seenPlanLinks = new Set<string>();
-      for (const m of issue.body.matchAll(/\bdocs\/plans\/[A-Za-z0-9._/-]+\.md\b/g)) {
+      const bodyForLinks = stripFencesForLinkScan(issue.body);
+      for (const m of bodyForLinks.matchAll(/\bdocs\/plans\/[A-Za-z0-9._/-]+\.md\b/g)) {
         const relPlan = m[0];
         if (seenPlanLinks.has(relPlan) || relPlan.includes('..')) continue;
         seenPlanLinks.add(relPlan);
@@ -1137,7 +1183,8 @@ export function runNetworkAudit(opts: {
   }
 
   if (opts.openMaintenanceIssue === true && findings.length > 0) {
-    upsertMaintenanceIssue(opts.repo, schemas.ref004105.activeOperationalMilestone, nowMs, findings, execGh);
+    const existingMaint = loadedIssues.find((i) => i.state === 'OPEN' && i.isMaintenanceIssue && i.labels.includes('automated'));
+    upsertMaintenanceIssue(opts.repo, schemas.ref004105.activeOperationalMilestone, nowMs, findings, existingMaint?.number, execGh);
   }
 
   return {
