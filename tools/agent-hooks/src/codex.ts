@@ -168,7 +168,6 @@ function post(event: Event, root: string) {
     });
     // Shared diagnostics can quote source. Relay only the action and fixed reminders.
     if (response.stderr) warnings.add(formatWarning);
-    if (response.stdout.includes('REQ-HRN-028')) warnings.add('Check docs/decisions.md and docs/design-principles.md together (REQ-HRN-028).');
   }
   return warnings.size ? { systemMessage: [...warnings].join('\n') } : {};
 }

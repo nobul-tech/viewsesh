@@ -650,7 +650,7 @@ function assertMissingReason(run: Run, item: string): void {
   assert.ok(run.stderr.includes(reasonAction(item)), show(run));
 }
 
-/** docs/features.json holding one failing feature per ID (F-TST-001 lists REQ-TST-001 and tools/ci/test/F-TST-001.test.ts). */
+/** docs/features.json holding one failing synthetic feature per ID (mapping the feature prefix to its requirement ID and test path). */
 function featuresDoc(ids: readonly string[]): string {
   const features = ids.map((id) => ({
     id,
@@ -690,7 +690,7 @@ function assertRejectedEntries(run: (entry: string) => Run, entries: string[], i
 test('REQ-DLV-002 features-diff rejects adjacent feature IDs as reasons for each other', (t) => {
   const ids = ['F-TST-001', 'F-TST-002'];
   const run = declarations(t, FEATURES_DIFF, { 'docs/features.json': featuresDoc(ids) }, { 'docs/features.json': featuresDoc([]) });
-  const declared = run('- F-TST-001: retired fixture\n- F-TST-002: merged coverage');
+  const declared = run('- F-TST-001: retired fixture per D2ffd-001\n- F-TST-002: merged coverage per D2ffd-001');
   assert.equal(declared.status, 0, show(declared));
   assertRejectedEntries(run, ['- F-TST-001 F-TST-002', '- F-TST-001 F-TST-002: retired together', '- F-TST-0010: different feature'], ids);
 });
@@ -755,7 +755,7 @@ test('REQ-DLV-002 features-diff fails a removed feature listed under Test change
   for (const entry of ['- F-TST-001', '- F-TST-001: tbd', '- `F-TST-001`: n/a']) {
     assertMissingReason(runScript(FEATURES_DIFF, [...args, textFile(t, testChanges(entry))]), 'F-TST-001');
   }
-  const declared = runScript(FEATURES_DIFF, [...args, textFile(t, testChanges('- F-TST-001: retired feature'))]);
+  const declared = runScript(FEATURES_DIFF, [...args, textFile(t, testChanges('- F-TST-001: retired feature per D2ffd-001'))]);
   assert.equal(declared.status, 0, show(declared));
 });
 

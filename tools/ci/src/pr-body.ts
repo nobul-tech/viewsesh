@@ -8,6 +8,7 @@
 // anchored patterns without nested quantifiers.
 
 import path from 'node:path';
+import { isPlaceholderText } from '../../governance/src/decisions.ts';
 
 export const REQUIRED_SECTIONS = [
   'Summary',
@@ -20,7 +21,7 @@ export const REQUIRED_SECTIONS = [
   'Compliance review',
   'AI assistance',
 ] as const;
-export const KNOWN_SECTIONS = [...REQUIRED_SECTIONS, 'RFC review'] as const;
+export const KNOWN_SECTIONS = [...REQUIRED_SECTIONS, 'RFC review', 'Decision rollout'] as const;
 export type SectionName = (typeof KNOWN_SECTIONS)[number];
 export type NearMiss = { section: SectionName; line: string };
 export type ParsedPrBody = {
@@ -54,6 +55,12 @@ export type RfcReviewBlock = {
   evidence: string;
 };
 export type RfcReviewExempt = { reason: string; line: number };
+export type DecisionRolloutResult =
+  | { kind: 'missing'; nearMatchLine?: number; defect: string }
+  | { kind: 'empty'; defect: string }
+  | { kind: 'none-with-reason'; reason: string }
+  | { kind: 'substantive'; lines: string[] }
+  | { kind: 'invalid'; defect: string };
 
 const DEPENDS_LINE_RE = /^(?:\*\*)?Depends\s+on(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
 const SESSION_LINE_RE = /^(?:\*\*)?Agent-Session(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
@@ -314,9 +321,11 @@ export function parsePrBody(body: string): ParsedPrBody {
   return { sections, depends, sessions, nearMisses };
 }
 
-/** REQ-DLV-011, REQ-HRN-180: the message naming a near-match line and the exact heading it should be (omitting raw PR text for RFC review). */
+/** REQ-DLV-011, REQ-HRN-180, REQ-DLV-065: the message naming a near-match line and the exact heading it should be (omitting raw PR text for RFC review and Decision rollout). */
 export function nearMatchMessage(miss: NearMiss): string {
-  if (miss.section === 'RFC review') return `found near-match heading; the heading is "## ${miss.section}"`;
+  if (miss.section === 'RFC review' || miss.section === 'Decision rollout') {
+    return `found near-match heading; the heading is "## ${miss.section}"`;
+  }
   return `found "${miss.line}"; the heading is "## ${miss.section}"`;
 }
 
@@ -840,4 +849,70 @@ export function rfcReviewExempt(body: string, rejected: string[] = []): RfcRevie
     }
   }
   return results;
+}
+
+const DECISION_ROLLOUT_NONE_REASON_RE = /^none\s*(?:\u2014|--)\s*(.*)$/i;
+const DECISION_ROLLOUT_BARE_NONE_RE = /^none\.?$/i;
+const MIN_DECISION_ROLLOUT_NON_WS = 10;
+
+/**
+ * REQ-DLV-065: parses the conditional `## Decision rollout` section without echoing raw PR text (P11).
+ * Accepts substantive rollout entries (>= 10 non-whitespace non-placeholder characters) or
+ * `None — <reason>` / `None -- <reason>` (single- or multi-line reason >= 10 non-whitespace non-placeholder chars).
+ */
+export function parseDecisionRollout(body: string): DecisionRolloutResult {
+  const parsed = parsePrBody(body);
+  const lines = parsed.sections.get('Decision rollout');
+  if (lines === undefined) {
+    const nearMatchLine = nearMatchLineNumber(body, 'Decision rollout');
+    if (nearMatchLine !== undefined) {
+      return {
+        kind: 'missing',
+        nearMatchLine,
+        defect: `missing required section "## Decision rollout": found near-match heading at line ${nearMatchLine}; the heading is "## Decision rollout"`,
+      };
+    }
+    return { kind: 'missing', defect: 'missing required section "## Decision rollout"' };
+  }
+
+  const visible = nonFencedLines(lines);
+  if (visible.length === 0) {
+    return { kind: 'empty', defect: 'section "## Decision rollout" is empty' };
+  }
+
+  const firstStripped = stripBullet(visible[0] ?? '');
+  const joined = visible.length === 1 ? firstStripped : [firstStripped, ...visible.slice(1)].join(' ');
+
+  const noneMatch = DECISION_ROLLOUT_NONE_REASON_RE.exec(joined);
+  if (noneMatch !== null) {
+    const reason = (noneMatch[1] ?? '').trim();
+    if (isPlaceholderText(reason) || [...reason.replace(/\s+/g, '')].length < MIN_DECISION_ROLLOUT_NON_WS) {
+      return {
+        kind: 'invalid',
+        defect: 'section "## Decision rollout" "None" entry requires a non-placeholder reason of at least 10 non-whitespace characters',
+      };
+    }
+    return { kind: 'none-with-reason', reason };
+  }
+
+  if (DECISION_ROLLOUT_BARE_NONE_RE.test(joined)) {
+    return {
+      kind: 'invalid',
+      defect:
+        'section "## Decision rollout" cannot be bare "None"; write "None \u2014 <reason>" or list each affected artifact, owner, target version, and tracking issue',
+    };
+  }
+
+  if (visible.every((line) => isPlaceholderText(stripBullet(line))) || isPlaceholderText(joined)) {
+    return { kind: 'invalid', defect: 'section "## Decision rollout" cannot be a placeholder' };
+  }
+
+  if ([...joined.replace(/\s+/g, '')].length < MIN_DECISION_ROLLOUT_NON_WS) {
+    return {
+      kind: 'invalid',
+      defect: 'section "## Decision rollout" requires at least 10 non-whitespace non-placeholder characters',
+    };
+  }
+
+  return { kind: 'substantive', lines: visible };
 }

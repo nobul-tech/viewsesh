@@ -1,4 +1,4 @@
-// Tests for cross-harness format-on-edit hook (RFC-0005 REQ-HRN-008, 011, 012, 025, 026, 028, 044).
+// Tests for cross-harness format-on-edit hook (RFC-0005 REQ-HRN-008, 011, 012, 025, 026, 044, 182).
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -56,7 +56,7 @@ test('REQ-HRN-008 REQ-HRN-026 format-on-edit Claude Code PostToolUse formats wit
   assert.match(String(hso?.additionalContext ?? ''), /MD0(?:01|41)/);
 });
 
-test('REQ-HRN-028 REQ-HRN-026 REQ-HRN-044 format-on-edit Cursor postToolUse and afterFileEdit emit additional_context without leaking email', (t) => {
+test('REQ-HRN-182 REQ-HRN-026 REQ-HRN-044 format-on-edit Cursor postToolUse and afterFileEdit emit additional_context without parity reminder or leaking email', (t) => {
   const root = makeRepo(t, 'viewsesh-fmt-cur-');
   const dec = writeFile(path.join(root, 'docs', 'decisions.md'), '# Decisions\n');
   const pri = writeFile(path.join(root, 'docs', 'design-principles.md'), '# Principles\n');
@@ -67,16 +67,23 @@ test('REQ-HRN-028 REQ-HRN-026 REQ-HRN-044 format-on-edit Cursor postToolUse and 
   assert.equal(rPost.exitCode, 0);
   const pPost = parseJson(rPost.stdout);
   assert.deepEqual(Object.keys(pPost), ['additional_context']);
-  assert.ok(String(pPost.additional_context).includes('docs/design-principles.md') && String(pPost.additional_context).includes('MD013'));
+  assert.ok(String(pPost.additional_context).includes('MD013'));
+  assert.equal(String(pPost.additional_context).includes('docs/design-principles.md'), false);
   assert.ok(!rPost.stdout.includes(PLANTED_EMAIL) && !rPost.stderr.includes(PLANTED_EMAIL));
 
   const afterIn = J({ ...cur, hook_event_name: 'afterFileEdit', file_path: pri });
-  const rAfter = runFormatOnEdit(afterIn, {}, { runMarkdownLint: () => [] });
-  assert.equal(rAfter.exitCode, 0);
-  const pAfter = parseJson(rAfter.stdout);
+  const rAfterClean = runFormatOnEdit(afterIn, {}, { runMarkdownLint: () => [] });
+  assert.equal(rAfterClean.exitCode, 0);
+  assert.equal(rAfterClean.stdout, '');
+  assert.ok(!rAfterClean.stderr.includes(PLANTED_EMAIL));
+
+  const rAfterDirty = runFormatOnEdit(afterIn, {}, { runMarkdownLint: () => ['MD013 line-length at docs/design-principles.md:1'] });
+  assert.equal(rAfterDirty.exitCode, 0);
+  const pAfter = parseJson(rAfterDirty.stdout);
   assert.deepEqual(Object.keys(pAfter), ['additional_context']);
-  assert.ok(String(pAfter.additional_context).includes('docs/decisions.md'));
-  assert.ok(!rAfter.stdout.includes(PLANTED_EMAIL));
+  assert.ok(String(pAfter.additional_context).includes('MD013'));
+  assert.equal(String(pAfter.additional_context).includes('docs/decisions.md'), false);
+  assert.ok(!rAfterDirty.stdout.includes(PLANTED_EMAIL));
 });
 
 test('REQ-HRN-025 format-on-edit --via claude steps aside on cursor_version and runs when absent', (t) => {

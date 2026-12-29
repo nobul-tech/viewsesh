@@ -526,7 +526,7 @@ test('REQ-GOV-090 environment: runGovernanceDiff validates split endpoints, norm
     'feature/stale-sync',
     baseSha,
     () => {
-      writeFiles(dir, { 'docs/design-principles.md': makePrinciples('Updated wording without syncing.') });
+      writeFiles(dir, { 'docs/design-principles.md': makePrinciples().replace('**P1 Principle 1.**', '**P1 Updated principle title.**') });
     },
     'docs: edit principles without governance:sync',
   );
@@ -755,6 +755,7 @@ test('REQ-GOV-091 rejects status A and status M Accepted/Implemented RFCs on mis
           ...BASE_FEATURES,
           { id: 'F-NEW-001', title: 'Synthetic new feature', requirements: ['REQ-NEW-001'], status: 'failing', tests: [], note: 'Tracked in #424.' },
         ]),
+        'tools/sample/test/new.test.ts': "import { test } from 'node:test';\ntest('REQ-NEW-001 sample', () => {});\n",
       });
       syncGeneratedIndexes(dir);
     });
@@ -1118,7 +1119,7 @@ test('REQ-GOV-092 environment: edge case 2 hard-fails decision tamper, deletion,
   // (e) Git mode 120000 (symlink) and 160000 (gitlink) across BOTH status A and status T on governance paths.
   const blobSha = git(dir, ['hash-object', '-w', '--stdin'], 'docs/design-principles.md');
   const stageSpecialAndCheck = (label: string, branch: string, mode: '120000' | '160000', objSha: string, relPath: string, replaceExisting: boolean) => {
-    git(dir, ['checkout', '-q', '-B', branch, baseSha]);
+    git(dir, ['checkout', '-q', '-f', '-B', branch, baseSha]);
     if (replaceExisting) {
       git(dir, ['rm', '-q', '--cached', relPath]);
     }
@@ -1128,6 +1129,7 @@ test('REQ-GOV-092 environment: edge case 2 hard-fails decision tamper, deletion,
     const res = runDiff({ root: dir, range: `${baseSha}..${headSha}`, prBody: rolloutBody });
     assert.equal(res.ok, false, `${label}: expected mode ${mode} on ${relPath} to fail`);
     assert.equal(res.exitCode, 1, `${label}: expected exit 1, got ${res.exitCode}`);
+    git(dir, ['checkout', '-q', '-f', baseSha]);
   };
 
   stageSpecialAndCheck('mode 120000 status A', 'edge2-sym-a', '120000', blobSha, 'rfcs/0046-symlink.md', false);
@@ -1189,6 +1191,16 @@ test('REQ-GOV-092 environment: edge case 2 hard-fails decision tamper, deletion,
     baseSha,
     () => {
       writeFiles(dir, {
+        'rfcs/0001-sample.md': makeRfc({
+          rfc: '0001',
+          title: 'Sample governance spec',
+          status: 'Accepted',
+          acceptedDate: '2026-12-28',
+          acceptedBy: 'D1062-002',
+          requires: ['0000'],
+          supersedes: ['0035'],
+          reqRows: ['| REQ-TST-001 | The sample tool shall emit clean diagnostics (`D1062-002`). [example] | v0.0 |'],
+        }),
         'rfcs/0035-proposed-hook.md': makeRfc({
           rfc: '0035',
           title: 'Proposed hook contract',

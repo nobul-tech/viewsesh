@@ -797,7 +797,7 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews enforces ## RFC review on non-bot P
     assert.equal(res.ok, true, `${nonNumbered} must not require ## RFC review; got:\n${formatPrReviewsReport(res)}`);
   }
 
-  // Allow-listed bots are exempt from ## RFC review (and compliance review).
+  // REQ-GOV-063(a): bot exemption is revoked on governance paths including numbered RFCs.
   for (const botLogin of ['dependabot[bot]', 'viewsesh-release[bot]']) {
     const botRes = checkPrReviews({
       root: dir,
@@ -805,7 +805,9 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews enforces ## RFC review on non-bot P
       prBody: `## Doc review\n\n- \`${rfcFile}\`: pass\n`,
       prAuthorLogin: botLogin,
     });
-    assert.equal(botRes.ok, true, `${botLogin} must be exempt from ## RFC review; got:\n${formatPrReviewsReport(botRes)}`);
+    assert.equal(botRes.ok, false, `${botLogin} must NOT be exempt from ## RFC review on governance path; got:\n${formatPrReviewsReport(botRes)}`);
+    assert.equal(botRes.rfc?.exemptBot, false, `${botLogin} rfc.exemptBot must be false on ${rfcFile}`);
+    assert.equal(botRes.compliance?.exemptBot, false, `${botLogin} compliance.exemptBot must be false on ${rfcFile}`);
   }
 });
 
@@ -931,7 +933,11 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
       '',
       '## Summary',
       '',
-      'Initial summary prose with a minor typoo.',
+      'Initial summary prose.',
+      '',
+      '## Motivation',
+      '',
+      'Initial motivation prose with a minor typoo.',
       '',
       '## Requirements',
       '',
@@ -968,7 +974,7 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
 
   const mechanicalBody = (file: string, reason: string): string => `${docAndComplianceBody(file)}\n\n## RFC review\n\nEXEMPT: mechanical \u2014 ${reason}\n`;
 
-  // 1. Purely mechanical prose edit on existing RFC passes with EXEMPT: mechanical.
+  // 1. Purely mechanical prose edit inside non-normative ## Motivation on existing RFC passes with EXEMPT: mechanical (REQ-GOV-063(c)).
   git(['checkout', '-q', '-b', 'case-mechanical', baseSha]);
   fs.writeFileSync(
     path.join(dir, 'rfcs/0001-sample.md'),
@@ -978,7 +984,7 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
   git(['add', 'rfcs/0001-sample.md']);
   git(['commit', '-q', '-m', 'docs: fix typo']);
   const mechSha = git(['rev-parse', 'HEAD']);
-  const mechPass = runCli(`${baseSha}..${mechSha}`, mechanicalBody('rfcs/0001-sample.md', 'fix typo in summary prose'));
+  const mechPass = runCli(`${baseSha}..${mechSha}`, mechanicalBody('rfcs/0001-sample.md', 'fix typo in motivation prose'));
   assert.equal(mechPass.status, 0, `purely mechanical edit must pass; stderr:\n${mechPass.stderr}`);
 
   // 2. Adding a NEW RFC rejects EXEMPT: mechanical.
@@ -1233,8 +1239,8 @@ test('REQ-GOV-063 environment: CLI --range validates split endpoints, reads bot-
   const baseSha = git(['rev-parse', 'HEAD']);
 
   const runCli = (args: string[]) => spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, ...args], { encoding: 'utf8', env: cleanEnv });
-  const emptyBodyPath = path.join(dir, 'empty-body.md');
-  fs.writeFileSync(emptyBodyPath, '## Summary\n\nAutomated edit.\n', 'utf8');
+  const bodyDir = makeTempTree(t, { 'empty-body.md': '## Summary\n\nAutomated edit.\n' });
+  const emptyBodyPath = path.join(bodyDir, 'empty-body.md');
 
   // 1. Split-endpoint invalid ranges exit 2.
   for (const badRange of ['main..--output=/tmp/evil', 'main...--upload-pack=evil', '--base..HEAD', 'main ..HEAD']) {
@@ -1470,7 +1476,7 @@ test('REQ-GOV-063 environment: dual mergeBase/head fence-aware H2 mapping disqua
   const tRes = runMech(`${baseSha}..${tSha}`, 'rfcs/0010-sample.md');
   assert.equal(tRes.status, 1, `status T symlink retype must exit 1, got ${tRes.status}`);
 
-  git(['checkout', '-q', '-B', 'h2-status-a', baseSha]);
+  git(['checkout', '-q', '-f', '-B', 'h2-status-a', baseSha]);
   fs.writeFileSync(
     path.join(dir, 'rfcs/0012-added.md'),
     makeYamlRfc({ rfc: '0012', status: 'Proposed', acceptedDate: undefined, acceptedBy: undefined }),

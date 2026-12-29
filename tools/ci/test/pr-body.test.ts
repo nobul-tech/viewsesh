@@ -952,7 +952,7 @@ test('REQ-HRN-180 parsePrBody detects near-match headings for ## RFC review such
   ]);
 });
 
-// REQ-DLV-008: ## Requirements, ## Tests, and structured ## AI assistance (RFC-0016 v1.6, D8326-018).
+// REQ-DLV-008: ## Requirements, ## Tests, and structured ## AI assistance (RFC-0016 v1.6, D8efc-004).
 
 test('REQ-DLV-008 REQUIRED_SECTIONS includes Requirements, Tests, and AI assistance with exact heading matching', () => {
   const required = REQUIRED_SECTIONS as readonly string[];

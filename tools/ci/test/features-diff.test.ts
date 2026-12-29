@@ -72,7 +72,7 @@ function assertViolation(r: Run, needle: string): void {
 test('REQ-BLD-048 removed feature fails unless listed under Test changes', (t) => {
   const { repo, base, tip } = makeRange(t, [F1, F2], [F2]);
   assertViolation(runCli(['--repo', repo, '--base', base, '--head', tip]), 'F-TST-001');
-  const body = writeTmp(t, 'pr.md', '## Test changes\n- F-TST-001: retired feature\n');
+  const body = writeTmp(t, 'pr.md', '## Test changes\n- F-TST-001: retired feature per D2ffd-001\n');
   const listed = runCli(['--repo', repo, '--base', base, '--head', tip, '--pr-body-file', body]);
   assert.equal(listed.status, 0, out(listed));
 });
@@ -103,7 +103,7 @@ test('REQ-BLD-048 deleting docs/features.json fails unless listed under Test cha
   const failed = runCli(['--repo', repo, '--base', base, '--head', tip]);
   assertViolation(failed, 'docs/features.json');
   assert.ok(failed.stderr.includes('F-TST-001'), out(failed));
-  const body = writeTmp(t, 'pr.md', '## Test changes\n- `docs/features.json`: retired feature registry\n');
+  const body = writeTmp(t, 'pr.md', '## Test changes\n- `docs/features.json`: retired feature registry per D2ffd-001\n');
   const listed = runCli(['--repo', repo, '--base', base, '--head', tip, '--pr-body-file', body]);
   assert.equal(listed.status, 0, out(listed));
 });
@@ -120,7 +120,7 @@ test('REQ-BLD-048 unlisted second feature still fails when only the first is lis
   const body = writeTmp(
     t,
     'pr.md',
-    '## Summary\nTouches F-TST-002 outside section.\n\n## Test changes\n- F-TST-001: removed from docs/features.json\n<!-- F-TST-002 -->\n',
+    '## Summary\nTouches F-TST-002 outside section.\n\n## Test changes\n- F-TST-001: removed from docs/features.json per D2ffd-001\n<!-- F-TST-002 -->\n',
   );
   const failed = runCli(['--repo', repo, '--base', base, '--head', tip, '--pr-body-file', body]);
   assertViolation(failed, 'F-TST-002');

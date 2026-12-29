@@ -106,6 +106,7 @@ const CONTENT: Record<SectionName, readonly (readonly string[])[]> = {
     [],
   ],
   'RFC review': [['EXEMPT: mechanical \u2014 fix typo in summary prose'], []],
+  'Decision rollout': [['None \u2014 synthetic zero-impact ruling for property test.'], []],
   'AI assistance': [['Harness: antigravity-app/2.42.0', 'Model: synthetic-model-medium', 'Scope: Shared parser contract test.'], ['None'], []],
 };
 

@@ -1,11 +1,21 @@
 // PR metadata & provenance gate (`ci:pr-metadata`, `ci:pr-title`, `ci:pr-provenance`):
-// RFC-0015 REQ-PRC-001..004, RFC-0007 REQ-HRN-104, RFC-0008 REQ-BLD-052, REQ-BLD-055.
-// The PR body is read through the shared parser in pr-body.ts (RFC-0016 REQ-DLV-010, 011, 012).
+// RFC-0015 REQ-PRC-001..004, RFC-0007 REQ-HRN-104, RFC-0008 REQ-BLD-052, REQ-BLD-055,
+// RFC-0016 REQ-DLV-008..012, REQ-DLV-065, RFC-0040 REQ-GOV-090..092.
+// The PR body is read through the shared parser in pr-body.ts.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import {
+  isAllowListedBotAtRef,
+  isGovernanceOrBotListPath,
+  listRawDiffEntries,
+  parseGitRange,
+  resolveRangeEndpoints,
+  runGovernanceDiff,
+} from './governance-diff.ts';
 import { aiAssistanceFields, BODY_FILE_OPTIONS, bodyFileFromArgs, type ParsedPrBody, parsePrBody, type SectionName, sectionContentDefects } from './pr-body.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -73,7 +83,8 @@ export function isAllowListedBot(root: string, login: string | undefined, botAut
 
 /** Reads last-paragraph commit trailers in `range` (RFC-0007, RFC-0016 REQ-DLV-009). */
 export function readCommitProvenance(root: string, range: string): CommitProvenance {
-  const r = spawnSync('git', ['-C', root, 'log', '--format=%B%x1e', range], { encoding: 'utf8', maxBuffer: 1 << 24 });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  const r = spawnSync('git', ['-C', root, 'log', '--format=%B%x1e', range], { encoding: 'utf8', env, maxBuffer: 1 << 24, shell: false });
   if (r.status !== 0) throw new Error(`git log failed for range ${range}: ${(r.stderr ?? '').trim()}`);
   let hasAgentAttestation = false;
   const commitSessions = new Set<string>();
@@ -325,7 +336,9 @@ function main(args: string[]): number {
   const [baseOnly, titleOnly, provOnly] = [values['base-only'] === true, values['title-only'] === true, values['provenance-only'] === true];
   if (Number(baseOnly) + Number(titleOnly) + Number(provOnly) > 1) return usageError('--base-only, --title-only, and --provenance-only are mutually exclusive');
   const range = str('range');
-  if (range?.startsWith('-')) return usageError('--range must not start with "-"');
+  if (range !== undefined && parseGitRange(range) === null) {
+    return usageError('--range must be <base>..<head> or <base>...<head> with valid non-option git refs');
+  }
   const res = (k: string): string | undefined => (str(k) !== undefined ? path.resolve(str(k) ?? '') : undefined);
   const [root, eventPath, botAuthors] = [res('root') ?? REPO_ROOT, res('event'), res('bot-authors')];
   const bodyFile = bodyFileArg !== undefined ? path.resolve(bodyFileArg) : undefined;
@@ -337,6 +350,7 @@ function main(args: string[]): number {
   for (const [f, p] of fileChecks) if (p !== undefined && !fs.existsSync(p)) return usageError(`${f} file does not exist: ${p}`);
 
   let [base, title, author, body] = [str('base'), str('title'), str('author'), undefined as string | undefined];
+  let draft = false;
   const evPath = eventPath ?? process.env.GITHUB_EVENT_PATH;
   if (evPath && fs.existsSync(evPath)) {
     const pr = (JSON.parse(fs.readFileSync(evPath, 'utf8')) as { pull_request?: Record<string, unknown> }).pull_request;
@@ -346,10 +360,12 @@ function main(args: string[]): number {
     if (title === undefined && typeof pr?.title === 'string') title = pr.title;
     if (pr !== undefined) body = typeof pr.body === 'string' ? pr.body : '';
     if (author === undefined && typeof userLogin === 'string') author = userLogin;
+    if (typeof pr?.draft === 'boolean') draft = pr.draft;
   }
   if (bodyFile !== undefined) body = fs.readFileSync(bodyFile, 'utf8');
 
   const findings: Finding[] = [];
+  const auditLines: string[] = [];
   if (baseOnly || (!titleOnly && !provOnly && base !== undefined)) {
     if (base === undefined) return usageError('missing base branch: pass --base or --event');
     if (base !== 'main') {
@@ -364,19 +380,53 @@ function main(args: string[]): number {
       findings.push({ req: 'REQ-BLD-052', defect: `pull request title "${title}" is not a Conventional Commits subject`, action: act });
     }
   }
-  if (!baseOnly && !titleOnly && !isAllowListedBot(root, author, botAuthors)) {
-    if (body === undefined) return usageError('missing PR body: pass --body-file (or --pr-body-file) or --event');
-    const prov: CommitProvenance =
-      range !== undefined
-        ? readCommitProvenance(root, range)
-        : { hasAgentAttestation: true, commitSessions: new Set<string>(), commitHarnesses: new Set<string>(), commitModels: new Set<string>() };
-    checkBodyRules(body, prov, provOnly, range !== undefined, findings);
+  if (!baseOnly && !titleOnly) {
+    let resolvedRange: { baseSha: string; headSha: string; mergeBase: string } | undefined;
+    let touchedGovOrBot = false;
+    if (range !== undefined) {
+      const resolved = resolveRangeEndpoints(root, range);
+      if (!resolved.ok) {
+        if (resolved.exitCode === 2) return usageError(resolved.message);
+        return writeOut(process.stderr, `ci:pr-metadata: internal error: ${resolved.message}\n`, 3);
+      }
+      resolvedRange = resolved;
+      const diffEntries = listRawDiffEntries(root, resolved.mergeBase, resolved.headSha);
+      touchedGovOrBot = diffEntries.some((entry) => isGovernanceOrBotListPath(entry.path));
+    }
+
+    const allowListedBot =
+      resolvedRange !== undefined ? isAllowListedBotAtRef(root, author, resolvedRange.mergeBase, botAuthors) : isAllowListedBot(root, author, botAuthors);
+    const exemptBot = allowListedBot && !touchedGovOrBot;
+
+    if (!exemptBot) {
+      if (body === undefined) return usageError('missing PR body: pass --body-file (or --pr-body-file) or --event');
+      const prov: CommitProvenance =
+        resolvedRange !== undefined
+          ? readCommitProvenance(root, `${resolvedRange.mergeBase}..${resolvedRange.headSha}`)
+          : { hasAgentAttestation: true, commitSessions: new Set<string>(), commitHarnesses: new Set<string>(), commitModels: new Set<string>() };
+      checkBodyRules(body, prov, provOnly, range !== undefined, findings);
+
+      if (!provOnly && range !== undefined) {
+        const govRes = runGovernanceDiff({ root, range, prBody: body, prAuthorLogin: author, botAuthorsPath: botAuthors, draft });
+        if (govRes.exitCode === 2) return usageError(govRes.stderr.trim() || 'invalid governance-diff arguments');
+        if (govRes.exitCode === 3) return writeOut(process.stderr, `ci:pr-metadata: internal error: ${govRes.stderr.trim()}\n`, 3);
+        for (const f of govRes.findings) {
+          findings.push({ req: f.req, defect: `${f.file}: ${f.defect}`, action: f.action });
+        }
+        for (const notice of govRes.auditNotices) {
+          auditLines.push(`ci:pr-metadata: audit notice (${notice.req}, ${notice.file}): ${notice.message}`);
+        }
+      }
+    }
   }
-  if (findings.length === 0) return writeOut(process.stdout, 'ci:pr-metadata: clean\n', 0);
+  if (findings.length === 0) {
+    const outText = auditLines.length > 0 ? `${auditLines.join('\n')}\nci:pr-metadata: clean\n` : 'ci:pr-metadata: clean\n';
+    return writeOut(process.stdout, outText, 0);
+  }
   return writeOut(process.stderr, `${findings.map((f) => `${f.req}: ${f.defect}. Action: ${f.action}`).join('\n')}\n`, 1);
 }
 
-if (import.meta.main) {
+if (import.meta.main || (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {

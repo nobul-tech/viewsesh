@@ -492,7 +492,7 @@ test('REQ-HRN-104 --provenance-only rejects empty or whitespace-only parenthetic
   }
 });
 
-// REQ-DLV-008 & REQ-DLV-009: ## Requirements, ## Tests, ## AI assistance, and commit-trailer cross-check (RFC-0016 v1.6, D8326-018).
+// REQ-DLV-008 & REQ-DLV-009: ## Requirements, ## Tests, ## AI assistance, and commit-trailer cross-check (RFC-0016 v1.6, D8efc-004).
 
 function bodyWithDlv008(overrides: { requirements?: string; tests?: string; ai?: string; session?: string } = {}): string {
   const sessionLine = overrides.session === '' ? '' : `Agent-Session: ${overrides.session ?? SESSION_A}\n`;
@@ -1081,7 +1081,7 @@ test('REQ-GOV-090 environment: ci:pr-metadata --range rejects split-endpoint inv
 
   // 2. Stale governance:sync index exits 1.
   git(['checkout', '-q', '-B', 'feature/stale-index', baseSha]);
-  fs.writeFileSync(path.join(dir, 'docs/design-principles.md'), metaPrinciples('Edited without running governance:sync.'), 'utf8');
+  fs.writeFileSync(path.join(dir, 'docs/design-principles.md'), metaPrinciples().replace('**P1 Principle 1.**', '**P1 Updated principle title.**'), 'utf8');
   git(['add', 'docs/design-principles.md']);
   git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: stale principles edit', SESSION_A)]);
   const staleHead = git(['rev-parse', 'HEAD']);
