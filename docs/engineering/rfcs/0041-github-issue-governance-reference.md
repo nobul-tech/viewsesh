@@ -317,7 +317,7 @@ Agent-Session: <full-session-id>
 ## REF-0041-04
 
 Closed four-producer automated operational alert registry (`D2ffd-006`,
-`D65ce-055`). The carve-out matches strictly when all three signals match:
+`D65ce-055`). The carve-out applies strictly when all three signals match:
 trusted issue author (`issue.author_association` in
 `{OWNER, MEMBER, COLLABORATOR}` or `issue.user.login` in
 `{github-actions[bot], viewsesh-bot[bot]}` per `REF-0041-05` `trustedBots`),
@@ -445,7 +445,7 @@ number in the `#425` activation PR before enabling enforcement.)*
 | `ISS-META-001` | Hard fail (1) | 3, 4, 5 (Task, Bug/Feat, Alert) | No | Require `--type` in `{Task, Bug, Feature}` and `--milestone` in `{v0.0, v0.1, v0.2}` (`--mode create`/`actions`, incl. internal `issue_type === null` fallback to Profile 3; omitted unchanged flags allowed in `--mode edit`). |
 | `ISS-META-002` | Hard fail (1) | 3, 4, 5 (`edit-title` too) | No | Title non-empty, `<= 100` chars, zero `ISS-P11-001` leaks, zero session shorthand, zero `/\(v\d+\.\d+\)/i` echo; Profiles 3–4 match `^[a-z][a-z0-9-]+:\s+\S`; Profile 5 matches `REF-0041-04` prefix. |
 | `ISS-META-003` | Hard fail (1) | 3, 4, 5 | No | Labels from `.github/settings.json` + closed GitHub defaults; reject `--label rfi` (`D2ffd-006`) and non-producer `--label automated`. |
-| `ISS-P11-001` | Hard fail (1) | All (1–5, incl. legacy title/body & checkbox edits) | Never | Step 1 raw title + unstripped body scan (unconditional, never diff-ratcheted, never skipping fences/code spans/HTML comments): permit `\n`, `\t`, `viewseshsynthetic`, `info@nobul.tech`, `jose@nobul.tech`, `@users.noreply.github.com` and `REQ-HRN-033` RFC 2606 domains/synthetic paths; reject other emails, home paths, enumerated secret-prefix/PEM catalog, unmarked transcript envelopes, NUL/other C0 (incl. bare `\r` after CRLF->LF), C1 and all 24 `RFC-0007` `REQ-HRN-108` bidi/zero-width/line-separator code points (`U+061C`, `U+200B`–`U+200F`, `U+2028`–`U+2029`, `U+202A`–`U+202E`, `U+2060`–`U+2069`, `U+FEFF`; `D1062-005`) with zero-echo output. |
+| `ISS-P11-001` | Hard fail (1) | All (1–5, incl. legacy title/body and checkbox edits) | No (unconditional) | Step 1 raw title + unstripped body scan (unconditional, never diff-ratcheted, never skipping fences/code spans/HTML comments): permit `\n`, `\t`, `viewseshsynthetic`, `info@nobul.tech`, `jose@nobul.tech`, `@users.noreply.github.com` and `REQ-HRN-033` RFC 2606 domains/synthetic paths; reject other emails, home paths, enumerated secret-prefix/PEM catalog, unmarked transcript envelopes, NUL/other C0 (incl. bare `\r` after CRLF->LF), C1 and all 24 `RFC-0007` `REQ-HRN-108` bidi/zero-width/line-separator code points (`U+061C`, `U+200B`–`U+200F`, `U+2028`–`U+2029`, `U+202A`–`U+202E`, `U+2060`–`U+2069`, `U+FEFF`; `D1062-005`) with zero-echo output. |
 | `ISS-SYN-001` | Hard fail (1) | 3, 4, 5 | No | Step 2 implements the closed `O(N)` lexical subset (`REQ-ISS-007`): fails closed on unclosed fenced code blocks, pre-indexes leaf-block-scoped `{ offset, segmentId }` backtick runs into `O(N)` length buckets with monotonic cursors, honors §2.4 `\\`/`` \` ``/`\<` escapes outside matched code spans, and runs one single-pass left-to-right scan failing closed on unclosed HTML comments outside matched code spans while emitting aligned `commentStripped` and `codeSpanMasked` views simultaneously (`""` for single-line or `"\n".repeat(newlineCount)` for multi-line comments; zero second-pass re-scan). |
 | `ISS-CND-001` | Hard fail (1) | 3, 4 | No | Line 1 starts with `Condensed:` plus a space; trimmed text after prefix has `>= 15` non-placeholder chars (`placeholderDenylist`), `1` to `3` sentences via shared `countSentences()`, `<= 360` chars. |
 | `ISS-SEC-001` | Hard fail (1) | 3 (Task) | No | Closed ordered H2 allow-list outside fences (`## Problem`, optional/conditional `## Scope` permitting `###`, `## Specifications and features`, `## Definition of done`); reject banned H2s (`taskHeadings.banned` and `bannedHeadingPatterns`) with near-match hints and `###` outside `## Scope`. |
@@ -460,17 +460,17 @@ number in the `#425` activation PR before enabling enforcement.)*
 | `ISS-UPD-001` | Hard fail (1) | 3, 4, 5 (Internal, incl. legacy) | No | Reject chronological body headings matching `bannedHeadingPatterns` and `## Changelog`. |
 | `ISS-PRV-001` | Hard fail (local) / Warn (CI absent) | 3, 4 | No | Line-anchored end-of-body `Agent-Session:` matching `^[A-Za-z0-9][A-Za-z0-9._-]{15,127}$` with `!value.includes('..')`; required under `--require-agent-session` (exempting Profile 5 alerts); optional for humans in Actions pending `D7141-084`. |
 | `ISS-WAV-001` | Hard fail (1) | 3, 4, 5 | No | Reject malformed `<!-- issue-lint-allow: <RULE-ID> reason="<>=5 chars>" -->` directives (extracted during Step 2's single-pass closed `O(N)` lexical scan outside fences and inline code spans) or waivers targeting rules outside `waivableRules`. |
-| `ISS-GRP-001` | Hard fail (1) | `audit:issues --network` / M4 | No | Paginated GraphQL checks (supporting `--json` with per-finding `issueNumber`): missing/invalid type or milestone, open blocked by closed, cycles, child blocked by parent, milestone inversions, closed parent with open children, non-null `milestone.dueOn`, retirable holds, stale `docs/plans/` anchors, stray `rfi` labels, `status: fail` lint comments with `updatedAt > 7 days`. |
+| `ISS-GRP-001` | Hard fail (1) | `npm run audit:issues -- --network` / M4 | No | Paginated GraphQL checks (supporting `--json` with per-finding `issueNumber`): missing/invalid type or milestone, open blocked by closed, cycles, child blocked by parent, milestone inversions, closed parent with open children, non-null `milestone.dueOn`, retirable holds, stale `docs/plans/` anchors, stray `rfi` labels, `status: fail` lint comments with `updatedAt > 7 days`. |
 | `ISS-W1` to `ISS-W5` | Advisory (`--strict` fail) | 3, 4 | N/A | 1:1 with `REQ-ISS-008` (each with owner, action and retest): `ISS-W1` `Condensed:` `281` to `360` chars or trailing `Target v0.x.` echo; `ISS-W2` body `> 3,000` / `> 5,000` chars (`D40ff-011`), `> 7` DoD items, or Profile 3 non-`rfc` `Task` `> 2,000` chars without `## Scope`; `ISS-W3` `>= 5` consecutive numbered items in `## Problem`/`## Scope` or raw repo line-number pins; `ISS-W4` `dodForkPatterns` in DoD; `ISS-W5` title `91` to `100` chars or prose `ship/complete/due by YYYY-MM-DD`. |
 
 ### Seven `#425` core codebase prerequisites (`REQ-ISS-015`)
 
 1. Narrow both `tools/repo-settings/src/schema.ts` (`DENY_MCP_RE`) and
-   `tools/repo-check/src/harness-permissions.ts`
-   (`RELEASE_ACTION_DENY_PATTERNS`) via one shared exact-anchored four-tool
-   allow-list (`create_pull_request`, `update_pull_request`, `create_issue`,
-   `update_issue`, plus `Mcp(github:...)` strictly in `.cursor/cli.json` per
-   `REQ-HRN-171`).
+   `tools/repo-check/src/harness-permissions.ts` (`isReleaseActionDeny`,
+   replacing `RELEASE_ACTION_DENY_PATTERNS`) via one shared exact-anchored
+   four-tool allow-list (`create_pull_request`, `update_pull_request`,
+   `create_issue`, `update_issue`, plus `Mcp(github:...)` strictly in
+   `.cursor/cli.json` per `REQ-HRN-171`).
 2. Update `tools/repo-check/src/workflows.ts` (`allowIssues` for `issues.yml`
    job `issue-comment` and `issue-maintenance.yml` job `issue-maintenance`,
    `CONTRACT_SCRIPTS`, `checkIssuesWorkflow` and
@@ -490,8 +490,8 @@ number in the `#425` activation PR before enabling enforcement.)*
    `REQ-GOV-051`/`070`, `D1062-005`) canonically hosted in acyclic leaf
    `tools/governance/src/decisions.ts` across `decisions.ts`, `issue-lint.ts`
    and `tools/repo-check/src/progress.ts` (`REQ-PRC-082`; staged in
-   `tools/repo-check/` and relocated on `#424` Milestone 2 if `#425` precedes
-   `#424`).
+   `tools/repo-check/src/sentences.ts` and relocated on `#424` Milestone 2
+   if `#425` precedes `#424`).
 6. Ship plain-Node `npm run issue:view -- <n> [--json]` (`schemaVersion: 1`,
    T8 ANSI/C0/C1/bidi sanitization across body, comments and dependency titles,
    `256`-char dependency-title cap, bounded output, random-nonce untrusted-data

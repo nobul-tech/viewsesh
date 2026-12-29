@@ -12,13 +12,14 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 [RFC-0041](../rfcs/0041-github-issue-governance.md) /
 [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`),
 accepted and reconciled all three RFCs (`#442`, `9006eeee`,
-`D1062-002`–`005`), fixed four v0.0 live hook bugs with research and
-exports housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), rejected
-`RFC-0038` under `D1062-006` (`#444`, `926ff0fe`), implemented Accepted
-`RFC-0040` core lifecycle tooling, lossless migration, `#357` CSV
-retirement and five-harness guidance (`#460`, `25bf8672`, `#424`; follow-up
-`#454`), and closed `credential-guard` and `test-first` symlink bypasses
-and hook gaps (`#450`).
+`D1062-002`–`005`), fixed four v0.0 live hook bugs with research and exports
+housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), rejected `RFC-0038`
+under `D1062-006` (`#444`, `926ff0fe`), implemented Accepted `RFC-0040` core
+lifecycle tooling, lossless migration, `#357` CSV retirement and five-harness
+guidance (`#460`, `25bf8672`, `#424`; follow-up `#454`), closed
+`credential-guard` and `test-first` symlink bypasses and hook gaps (`#462`,
+`23292d06`, `#450`), and implemented the core `#425` GitHub issue governance
+and `issue-preflight` branch.
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -151,12 +152,13 @@ and hook gaps (`#450`).
     (`RFC-0007`).
   - Implementation branch for
     [#425](https://github.com/nobul-tech/viewsesh/issues/425) (`RFC-0041`
-    `REQ-ISS-001`–`017` and `RFC-0042` `REQ-HOK-600`–`610`, `D1062-003`,
-    `D1062-004`): shipped generated `.github/ISSUE_TEMPLATE/*.yml` forms,
-    shared local and Actions issue linter, `issue:view`, `issues.yml` and
+    `REQ-ISS-001`–`017`, `RFC-0042` `REQ-HOK-600`–`610`, `D1062-003`–`005`;
+    [plan #425](plans/425-github-issue-governance.md)): implemented generated
+    `.github/ISSUE_TEMPLATE/` web forms and `config.yml`, shared local and
+    Actions issue linter and auditor, `issue:view`, `issues.yml` and
     `issue-maintenance.yml`, upgraded alert producers, four-harness
-    `issue-preflight` plus `opencode.jsonc` denies, canonical `issue-writer`
-    artifacts, `ISS-1`–`ISS-5` rules, and eight offline-isolated
+    `issue-preflight` and MCP denies plus `opencode.jsonc` baseline, canonical
+    `issue-writer` artifacts, `ISS-1`–`ISS-5` rules, and eight offline-isolated
     `tools/harness-eval/cases/` fixtures. Promoted `F-ISS-001`, `F-ISS-002`,
     and `F-HOK-600` to `passing` in [features.json](features.json) while
     keeping `F-ISS-003`, `F-ISS-004`, `F-HOK-601`, and `F-HOK-602` `failing`
@@ -170,8 +172,10 @@ and hook gaps (`#450`).
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (v0.0; blocks
     `#426`): complete independent `doc-reviewer`, `compliance-verifier`, and
     `code-reviewer` passes, run `npm run pr:preflight`, and land the unified
-    `RFC-0041` and `RFC-0042` implementation PR before post-merge webhook,
-    `repo:settings`, and `#147` verification.
+    `RFC-0041` and `RFC-0042` GitHub issue governance implementation PR. Then
+    run post-merge `issues.yml` webhook, `repo:settings`, and `#147`
+    verification, finish the post-`#424` rebase and six-RFC companion
+    amendments, and complete `#431` five-harness proof.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; after
     `#424` and `#425`): land unified review storage under
     `docs/engineering/reviews/`, shared `RRR-TEMPLATE.md`, write access for
@@ -184,8 +188,8 @@ and hook gaps (`#450`).
 - **Blocked:**
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (unified durable
     review storage and review-report linting) waits on `#424` and `#425` on
-    GitHub so review tooling builds directly on the settled lifecycle and
-    issue specifications.
+    GitHub so review tooling builds directly on the landed lifecycle and
+    issue-governance tooling.
   - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (repo-wide legacy
     `audit:refs` cleanup, CI gate activation and `F-GOV-003` promotion) waits
     on `#424` merging to `main`.
