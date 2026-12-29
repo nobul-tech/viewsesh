@@ -8,6 +8,10 @@
 
 Versions:
 
+- v1.3 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
+  `RFC-0040` references from `Proposed` to `Accepted` (`D1062-002`; zero
+  normative behavior changes) and archives `v1.0` in
+  `0036-rfc-reader-history.md` (`REQ-GOV-016`).
 - v1.2 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) preserves
   passing `REQ-RDR-006` (`F-RDR-002`, live `FIG-`/`EX-`/`REF-`/`TP-` matching
   per `P8`) while linking Proposed `RFC-0040` (`REQ-GOV-064`, `REQ-GOV-070`,
@@ -22,7 +26,8 @@ Versions:
   and permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TP-`), resilient `Versions:`
   archive-pointer parsing, and the automated zero-`REQ-*` supplement table guard
   in `tools/trace/` (`REQ-RDR-006` to `REQ-RDR-013`, D8326-003, D8326-005).
-- v1.0 (2026-12-19, mission 0471-rfc-reader) specifies the local reader.
+- Older versions (v1.0): see
+  [version history](../docs/engineering/rfcs/0036-rfc-reader-history.md#versions).
 
 ## Summary
 
@@ -49,7 +54,7 @@ including for adoption history and precedence
 | REQ-RDR-003 | If the reader cannot recognize the header safely, then it shall return the entire file for the default view and report the fallback on stderr. [example] [environment] |
 | REQ-RDR-004 | If arguments are invalid, a file is missing, ambiguous or unreadable, or a requested header boundary is missing, then the reader shall exit nonzero with empty stdout and recovery guidance on stderr. [example] [environment] |
 | REQ-RDR-005 | When a downstream reader closes the pipe early and a write to stdout returns `EPIPE`, the reader shall exit zero without reporting the pipe error. [example] [environment] |
-| REQ-RDR-006 | When given `--toc` for one or more RFCs, the reader shall print each heading (`H1` to `H4`) with its 1-based start line, line count and character count, together with any companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`) and their permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TP-`, with `#424` cutover to canonical `TC-` per `RFC-0000 REQ-GOV-018` specified in Design and Proposed `RFC-0040 REQ-GOV-064`). [example] [environment] |
+| REQ-RDR-006 | When given `--toc` for one or more RFCs, the reader shall print each heading (`H1` to `H4`) with its 1-based start line, line count and character count, together with any companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`) and their permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TP-`, with `#424` cutover to canonical `TC-` per `RFC-0000 REQ-GOV-018` specified in Design and Accepted `RFC-0040 REQ-GOV-064`). [example] [environment] |
 | REQ-RDR-007 | When given one or more `--section <query>` flags, the reader shall match headings case-insensitively by heading text, GitHub anchor slug or permanent supplement H2 ID across the target RFC and its companion supplements, print each matched section verbatim through its child subsections, and exit nonzero with candidate headings on stderr when a query is missing or ambiguous. [example] [environment] |
 | REQ-RDR-008 | When given `--req <ID[,ID...]>` (with or without an RFC number) or `--reqs` (optionally with `--active`), the reader shall print the verbatim requirement table rows with their governing section heading and 1-based line number, omit `Superseded by` rows under `--active` with a count of omitted rows, and exit nonzero with recovery guidance when a requested ID is absent. [example] [environment] |
 | REQ-RDR-009 | When given `--range <start>:<end>`, the reader shall print lines `start` through `end` (1-based inclusive) verbatim from the target RFC, and when given `--lines` alongside any text view, prefix each emitted line with its original 1-based source line number (`L<n>:` followed by a space), exiting nonzero with recovery guidance on stderr on malformed or out-of-bounds ranges. [example] [environment] |
@@ -102,9 +107,9 @@ fallback.
 Discover companion supplements for `rfcs/<NNNN>-<slug>.md` at
 `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` where `<kind>` is one of the six
 closed D8326-004 and D8326-010 kinds: `diagrams`, `examples`, `reference`,
-`rollout`, `history`, `test-plan`. `#424` implementation under Proposed
+`rollout`, `history`, `test-plan`. `#424` implementation under Accepted
 [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-064`, `REQ-GOV-070`,
-`D2ffd-004`) renames `tools/trace/` to `tools/governance/`, switches
+`D2ffd-004`, `D1062-002`) renames `tools/trace/` to `tools/governance/`, switches
 `PERMANENT_ID_RE` from legacy `TP-` to canonical `TC-`
 (`/^((?:FIG|EX|REF|TC)-\d{4}-\d{2})\b/`, matching `RFC-0000 REQ-GOV-018`),
 adds YAML frontmatter compaction for default headers and adds `--list` and
@@ -136,7 +141,7 @@ adds YAML frontmatter compaction for default headers and adds `--list` and
 
 To enforce the non-normative boundary of D8326-004 and D8326-010,
 `tools/trace/src/trace.ts` (renamed to `tools/governance/src/trace.ts` in `#424`
-under Proposed [RFC-0040](0040-governance-lifecycle.md) `REQ-GOV-070`) scans
+under Accepted [RFC-0040](0040-governance-lifecycle.md) `REQ-GOV-070`) scans
 every `*.md` file in `docs/engineering/rfcs/` outside fenced code blocks during
 `npm run trace` and `npm run trace -- --check`. Any normative requirement table
 header (`| ID | Requirement ... |` followed by a separator row) or any table row
@@ -177,6 +182,11 @@ controls (`REQ-RDR-013`).
 ## Unresolved questions
 
 None.
+
+## Supplements
+
+- [0036-rfc-reader-history.md](../docs/engineering/rfcs/0036-rfc-reader-history.md):
+  archived `Versions:` entries (`v1.0`, `REQ-GOV-016`).
 
 ## Sources
 

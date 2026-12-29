@@ -1,14 +1,19 @@
 # RFC-0042: Hook — issue-preflight
 
-- Status: Proposed
+- Status: Accepted (2026-12-28, D1062-004)
 - Created: 2026-12-27
 - Authors: mission M2ffd-007-rfc0041-rfc0042-issue-governance (OpenCode) for
-  session commander 2ffd and the maintainer
+  session commander 2ffd and the maintainer; v1.4 by mission
+  M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.4 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) records
+  commander acceptance (`D1062-004`, zero normative requirement changes) and
+  archives `v1.1` verbatim into `0042-hook-issue-preflight-history.md`
+  (`REQ-GOV-016`).
 - v1.3 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) tightens
   `## Summary` telegraphically (`D8326-013`, `REQ-HRN-260` `4,000`-byte
   headroom) after PR `#441` (`88ce4833`), updates non-normative `## Sources`
@@ -29,17 +34,7 @@ Versions:
   Windows `lstatSync`/ACL and `16 MiB`/`128 MiB` overflow semantics; clarifies
   semantic `exitCode`, `Proposed` `RFC-0039`, macOS Keychain eval isolation,
   reconciled `## Sources` without unmerged SHAs and permanent rollout labels.
-- v1.1 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves
-  Round 1 `rfc-reviewer` findings: replaces `--issue` with positional
-  `gh issue edit` targets plus `--help` and comma/URL/boolean handling, denies
-  compound pre-write chains and `--attach`, mandates `readFileBounded` +
-  `matchCredentialPath` + Windows reserved-device guards, adds repo-scope
-  precedence and stdin/bounded-denial caps, moves logs to
-  `<git-common-dir>/viewsesh/issue-preflight/` omitting foreign targets per
-  `D65ce-071`/`D8326-015`, isolates `codex.ts` and unambiguous five-harness
-  wire formats, aligns core `#425` and `#431` rollout and offline stub-`gh`
-  evaluations, removes undefined observe mode and cleans provenance.
-- Older versions (v1.0): see
+- Older versions (v1.0 to v1.1): see
   [version history](../docs/engineering/rfcs/0042-hook-issue-preflight-history.md#versions).
 
 ## Summary
@@ -317,23 +312,21 @@ coordination pointer, `D8efc-004`, `D2ffd-006`).
   environment and live-surface qualification catalog (`TC-0042-01`) and unit,
   property, conformance and behavioral verification matrix (`TC-0042-02`).
 - [0042-hook-issue-preflight-history.md](../docs/engineering/rfcs/0042-hook-issue-preflight-history.md):
-  archived `Versions:` entries (`v1.0`, `REQ-GOV-016`).
+  archived `Versions:` entries (`v1.0` to `v1.1`, `REQ-GOV-016`).
 
 ## Sources
 
-- S1: `docs/decisions.md` (`88ce4833` plus `D2ffd-006` added on this branch for
-  `#425`: `D40ff-008`, `D65ce-014`, `015`, `021`, `038`, `043`, `044`, `053`,
-  `071`, `D7141-058`, `D717a-005`, `D2432-001`, `006`, `007`, `D2882-007`,
-  `024`, `Df9cf-001`, `038`, `055`, `056`, `057`, `D8326-004`, `009`, `013`,
-  `015`, `024`, `D8efc-003`, `004`, `D2ffd-004` to `006`) and
-  `docs/design-principles.md` (`88ce4833` as updated on this branch for
-  `#425`).
+- S1: `docs/decisions.md` (v1.77, `9ae8974d` plus `D1062-004`: `D40ff-008`,
+  `D65ce-014`, `015`, `021`, `038`, `043`, `044`, `053`, `071`, `D7141-058`,
+  `D717a-005`, `D2432-001`, `006`, `007`, `D2882-007`, `024`, `Df9cf-001`,
+  `038`, `055`, `056`, `057`, `D8326-004`, `009`, `013`, `015`, `024`,
+  `D8efc-003`, `004`, `D2ffd-004` to `006`, `D1062-004`) and
+  `docs/design-principles.md` (`9ae8974d`).
 - S2: GitHub issue `#425` (`gh issue view 425 --json number,title,body`),
   2026-12-28T03:11:35Z.
 - S3: Tracked independent governance compliance audit of Proposed `RFC-0035`
   (`VERDICT: fail`, `5 of 15` authorities, `2026-12-27`) recorded in
-  `docs/plans/425-github-issue-governance.md` (added on this branch for `#425`
-  atop `ea587bde`).
+  `docs/plans/425-github-issue-governance.md` at `9ae8974d`.
 - S4: Accepted `rfcs/0000-rfc-process.md` (v1.6, `REQ-GOV-016`, `020`),
   `rfcs/0004-threat-model.md` (T14–T16, `REQ-SEC-155`, `164`),
   `rfcs/0005-agent-harness.md` (`REQ-HRN-012`, `025`, `044`, `071`, `080`,
@@ -346,9 +339,10 @@ coordination pointer, `D8efc-004`, `D2ffd-006`).
   to `023`, "Gates born in enforce") and
   `rfcs/0021-developer-experience-and-releases.md` (v1.6, Sources standard) at
   `88ce4833`.
-- S6: Co-designed `rfcs/0041-github-issue-governance.md` (v1.7, `REQ-ISS-001`
-  to `017`) and `docs/engineering/rfcs/0041-github-issue-governance-reference.md`
-  (added on this branch for `#425` atop `ea587bde`).
+- S6: Co-designed Accepted `rfcs/0041-github-issue-governance.md` (v1.8,
+  `D1062-003`, `REQ-ISS-001` to `017`) and
+  `docs/engineering/rfcs/0041-github-issue-governance-reference.md`
+  (`9ae8974d`).
 - S7: `rfcs/README.md` at `ea587bde`, Requirement ID ranges.
 - S8: `gh --version` (`gh version 2.108.0 (2026-12-16)`), `gh issue create
   --help` and `gh issue edit --help`, 2026-12-28T03:11:35Z.

@@ -19,7 +19,8 @@ rfcs:
   - "rfcs/0016-change-delivery-lifecycle.md#Requirements"
   - "rfcs/0017-harness-engineering.md"
   - "rfcs/0023-harness-codex.md#Requirements"
-decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021", "D2882-001", "D2882-024", "D2882-025", "D2882-028", "D2882-029", "D2432-003", "D2432-004", "D2432-005", "D2432-006", "D2432-007", "D2432-008", "D2432-009", "D2432-010", "Df9cf-038", "Df9cf-041", "Df9cf-043", "Df9cf-051", "Df9cf-058", "Df9cf-059", "Df9cf-062", "D8326-003", "D8326-004", "D8326-008", "D8326-024", "D2ffd-002", "D1062-001"]
+  - "rfcs/0042-hook-issue-preflight.md#Requirements"
+decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021", "D2882-001", "D2882-024", "D2882-025", "D2882-028", "D2882-029", "D2432-003", "D2432-004", "D2432-005", "D2432-006", "D2432-007", "D2432-008", "D2432-009", "D2432-010", "Df9cf-038", "Df9cf-041", "Df9cf-043", "Df9cf-051", "Df9cf-058", "Df9cf-059", "Df9cf-062", "D8326-003", "D8326-004", "D8326-008", "D8326-024", "D2ffd-002", "D2ffd-006", "D1062-001", "D1062-004"]
 principles: ["P14", "P16", "P17", "P18", "P19", "P20", "P21", "P22", "P23", "P24", "P25"]
 read-first: []
 invariants:
@@ -45,13 +46,14 @@ invariants:
 Read `rfcs/0005-agent-harness.md`,
 `rfcs/0007-agent-attestation.md#Requirements`,
 `rfcs/0014-harness-evaluation.md#Requirements`,
-`rfcs/0015-agentic-development.md#Requirements`, and
-`rfcs/0016-change-delivery-lifecycle.md#Requirements` before editing harness
-sources or tools. Check principles `P14`, `P16` to `P25` and decisions
+`rfcs/0015-agentic-development.md#Requirements`,
+`rfcs/0016-change-delivery-lifecycle.md#Requirements`, and
+`rfcs/0042-hook-issue-preflight.md#Requirements` (`D1062-004`) before editing
+harness sources or tools. Check principles `P14`, `P16` to `P25` and decisions
 `D40ff-001`, `005`, `008`, `010`, `D717a-002`, `003`, `005`, `006`, `018`,
 `019`, `D65ce-007`, `008`, `009`, `011`, `021`, `D2882-001`, `D2432-003` to
 `010`, `Df9cf-038`, `041`, `043`, `051`, `058`, `059`, `062`, `D8326-003`,
-`004`, `008`, `024`, `D2ffd-002` and `D1062-001`.
+`004`, `008`, `024`, `D2ffd-002`, `006`, `D1062-001` and `D1062-004`.
 
 For Codex changes, read `rfcs/0017-harness-engineering.md` and
 `rfcs/0023-harness-codex.md`. Keep CLI fixture observations,

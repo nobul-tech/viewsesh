@@ -1,14 +1,19 @@
 # RFC-0041: GitHub issue governance
 
-- Status: Proposed
+- Status: Accepted (2026-12-28, D1062-003)
 - Created: 2026-12-27
 - Authors: mission M2ffd-007-rfc0041-rfc0042-issue-governance (OpenCode) for
-  session commander 2ffd and the maintainer
+  session commander 2ffd and the maintainer; v1.8 by mission
+  M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) records
+  commander acceptance (`D1062-003`, zero normative requirement changes) and
+  archives `v1.5` verbatim into `0041-github-issue-governance-history.md`
+  (`REQ-GOV-016`).
 - v1.7 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) applies a
   non-behavioral citation-only refresh and telegraphic `## Summary` tightening
   after PR `#441` (`88ce4833`, `D1062-001`, `D8326-013`, `P25`): replaces
@@ -32,18 +37,7 @@ Versions:
   `ISS-P11-001` remains unconditional), adds `R6-COR-01` tests in `TC-0041-02`,
   and archives `v1.3` into `0041-github-issue-governance-history.md`
   (`REQ-GOV-016`).
-- v1.5 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves all
-  three Round 5 `rfc-reviewer` findings (`R5-OBJ-01`, `R5-COR-01`, `R5-COR-02`;
-  post-Round-5 verification authorized under `D7141-071`): replaces
-  `taskHeadings.bannedHeadingPatterns[0]` with a strictly linear
-  whitespace-disjoint regex (and uses `[ \t]+` across
-  `bannedHeadingPatterns[0..2]`), upgrades Step 2 to true `O(N)` pre-indexed
-  backtick-run length buckets with monotonic per-length cursors emitting both
-  aligned `commentStripped` and `codeSpanMasked` views in one single pass
-  (eliminating descending-backtick slowdowns and backtick-coalescing bypasses),
-  aligns `ISS-WAV-001` wording with Step 2, and archives `v1.2` into
-  `0041-github-issue-governance-history.md` (`REQ-GOV-016`).
-- Older versions (v1.0 to v1.4): see
+- Older versions (v1.0 to v1.5): see
   [version history](../docs/engineering/rfcs/0041-github-issue-governance-history.md#versions).
 
 ## Summary
@@ -404,7 +398,7 @@ prerequisite design choices are settled in `D2ffd-004` through `D2ffd-006` and
   environment verification and live qualification catalog (`TC-0041-01`) and
   unit, property and behavioral verification matrix (`TC-0041-02`).
 - [0041-github-issue-governance-history.md](../docs/engineering/rfcs/0041-github-issue-governance-history.md):
-  archived `Versions:` entries (`v1.0` to `v1.4`, `REQ-GOV-016`).
+  archived `Versions:` entries (`v1.0` to `v1.5`, `REQ-GOV-016`).
 
 ## Sources
 
@@ -416,13 +410,12 @@ prerequisite design choices are settled in `D2ffd-004` through `D2ffd-006` and
   — not recorded in source audit log per `RFC-0021` `REQ-DOC-002`;
   `gh api graphql -H "GraphQL-Features: sub_issues,issue_types"` over
   `nobul-tech/viewsesh`) recorded in `docs/plans/425-github-issue-governance.md`
-  (added on this branch for `#425` atop `ea587bde`).
-- S4: `docs/decisions.md` (`88ce4833` plus `D2ffd-006` added on this branch for
-  `#425`: `D40ff-008`, `011`, `D65ce-014`, `015`, `038`, `044`, `045`, `048`,
-  `055`, `D7141-071`, `084`, `121`, `152`, `D2882-024`, `Df9cf-055`,
-  `D8326-003`, `004`, `013`, `014`, `023`, `024`, `D8efc-003`, `004`,
-  `D2ffd-001`, `004` to `006`, `D1062-001`) and `docs/design-principles.md`
-  (`88ce4833` as updated on this branch for `#425`).
+  at `9ae8974d`.
+- S4: `docs/decisions.md` (v1.77, `9ae8974d` plus `D1062-003`: `D40ff-008`,
+  `011`, `D65ce-014`, `015`, `038`, `044`, `045`, `048`, `055`, `D7141-071`,
+  `084`, `121`, `152`, `D2882-024`, `Df9cf-055`, `D8326-003`, `004`, `013`,
+  `014`, `023`, `024`, `D8efc-003`, `004`, `D2ffd-001`, `004` to `006`,
+  `D1062-001`, `D1062-003`) and `docs/design-principles.md` (`9ae8974d`).
 - S5: `.github/ISSUE_TEMPLATE/{bug_report,feature_request,harness_support,config}.yml`,
   `.github/settings.json`, `.github/bot-authors.json`, `.github/tool-pins.json`
   and `.gitleaks.toml` at `ea587bde`.

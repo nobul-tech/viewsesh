@@ -6,6 +6,12 @@
 
 ## Versions
 
+- v1.5 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the PR body skeleton (`EX-0016-01`), drift and RFI logs (`REF-0016-01`,
+  `REF-0016-02`) and delivery test matrices (`TC-0016-01`, `TC-0016-02`) to
+  typed supplements, archives `v1.0` through the `2882-101` `v1.3` revision in
+  `-history.md` and adds `## Supplements` (`D8326-004`, `D8326-010`,
+  `D8326-014`). All 46 Accepted requirement rows stay unchanged.
 - v1.4 (2026-12-19, mission 560b-4-engineering-delivery) applies #236.
   Withdraws the unadopted REQ-DLV-052. Adds REQ-DLV-053 to 056, 063,
   064, 076, 081 and 082 for maintenance, audit, rollout, authorization

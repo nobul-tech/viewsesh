@@ -7,10 +7,17 @@
   v1.4 for session commander 560b. Mission M8326-020-lean-rfc-core-and-remaining
   revised v1.5. Missions M942c-001-rfc-and-governance and M942c-003-rfc-revision
   revised v1.6. Mission M2ffd-006-rfc0040-governance-lifecycle revised v1.7.
+  Mission M1062-005-accept-rfcs-0040-0041-0042 revised v1.8.
 - Supersedes:
 - Superseded by:
 
 Versions:
+
+- v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
+  `RFC-0040` status references in Design from `Proposed` to `Accepted`
+  (`D1062-002`; keeping `REQ-DLV-004` active until `#424` implements
+  `REQ-GOV-063`, zero normative changes) and archives `v1.5` in
+  `0016-change-delivery-lifecycle-history.md`.
 
 - v1.7 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-DLV-060` with `REQ-DLV-065` keeping `## Decision rollout` conditional on
@@ -38,14 +45,7 @@ Versions:
   `2882-111` `v1.3` revision in `-history.md`. All 46 existing Accepted
   requirement rows stay unchanged.
 
-- v1.5 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
-  the PR body skeleton (`EX-0016-01`), drift and RFI logs (`REF-0016-01`,
-  `REF-0016-02`) and delivery test matrices (`TC-0016-01`, `TC-0016-02`) to
-  typed supplements, archives `v1.0` through the `2882-101` `v1.3` revision in
-  `-history.md` and adds `## Supplements` (`D8326-004`, `D8326-010`,
-  `D8326-014`). All 46 Accepted requirement rows stay unchanged.
-
-- Older versions (v1.0 to v1.4): see
+- Older versions (v1.0 to v1.5): see
   [version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md#versions).
 
 ## Summary
@@ -913,13 +913,12 @@ Automated diff-derived five-entity PR transition enforcement (`D2ffd-005`,
 covering paired moves, decision-row tamper/deletion protection, legacy
 backfills, atomic multi-entity PRs, shallow clones, `<mergeBase>` bot-list
 verification across all `pr-metadata.ts` checks, Draft PR parity and zero merge
-auto-acceptance per `RFC-0000 REQ-GOV-001`) is proposed separately in
-[RFC-0040](0040-governance-lifecycle.md) (`Proposed`, `REQ-GOV-090` to `092`,
-`#424`, `S17`). Under `P19`, while `RFC-0040` stays `Proposed`, frozen Accepted
-`REQ-DLV-004` (`F-DLV-003`, `passing`) remains intact; upon `RFC-0040`
-acceptance and `#424` implementation (`REQ-GOV-063`, updating
+auto-acceptance per `RFC-0000 REQ-GOV-001`) is specified separately in Accepted
+[RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-090` to `092`, `#424`,
+`D1062-002`, `S17`). Under `P19`, frozen Accepted `REQ-DLV-004` (`F-DLV-003`,
+`passing`) stays intact until `#424` implements `REQ-GOV-063` (updating
 `tools/md-lint/src/pr-review-check.ts` and `pr-review-check.test.ts` under
-`RFC-0008 REQ-BLD-045`), `D2ffd-004`/`D2ffd-005` narrow `REQ-DLV-004`'s
+`RFC-0008 REQ-BLD-045`), when `D2ffd-004`/`D2ffd-005` narrow `REQ-DLV-004`'s
 `"non-bot"` overlap so `checkPrComplianceReview` reads `.github/bot-authors.json`
 from `<mergeBase>` and revokes bot exemption whenever any governance file
 (`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`,
@@ -1176,7 +1175,7 @@ Verification cases for `RFC-0016` live in
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md):
-  archived `RFC-0016` changelog entries (`v1.0` to `v1.4`).
+  archived `RFC-0016` changelog entries (`v1.0` to `v1.5`).
 - [Examples](../docs/engineering/rfcs/0016-change-delivery-lifecycle-examples.md):
   synthetic `RFC-0016` pull request body skeleton (`EX-0016-01`).
 - [Reference](../docs/engineering/rfcs/0016-change-delivery-lifecycle-reference.md):
@@ -1230,6 +1229,6 @@ Verification cases for `RFC-0016` live in
 - S16. Session 8326 commander rulings (2026-12-21 and 2026-12-22,
   `D8326-018`, `RFI 8326-23`) on strict pull request body lint and
   attestation cross-checks.
-- S17. `docs/decisions.md` v1.74 at `ea587bde` (`D2ffd-001`, `D2ffd-004` and
-  `D2ffd-005`) and `docs/plans/424-unified-governance-lifecycle.md` at
-  `ea587bde`.
+- S17. `docs/decisions.md` v1.77 (`D2ffd-001`, `D2ffd-004`, `D2ffd-005`,
+  `D1062-002`) and `docs/plans/424-unified-governance-lifecycle.md` at
+  `9ae8974d`.

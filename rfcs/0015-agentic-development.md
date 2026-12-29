@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.13 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
+  `RFC-0040` in "Boundaries with other RFCs" from `Proposed` to `Accepted`
+  (`D1062-002`; zero normative changes) and archives `v1.10` in
+  `0015-agentic-development-history.md`.
+
 - v1.12 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-PRC-104` with `REQ-PRC-133` aligning `docs/progress.md` rotation with
   `D8326-006` (`docs/progress-history/YYYY-MM.md`, latest three inline entries,
@@ -23,14 +28,7 @@ Versions:
   `rfc-reviewer` convergence loop (`REQ-GOV-021` to `025`). Archives `v1.8` in
   `0015-agentic-development-history.md`.
 
-- v1.10 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
-  completed process rollout items and the resolved parser question
-  (`REF-0015-01`, `REF-0015-02`) plus the process test matrix (`TC-0015-01`) to
-  companion supplements, archives `v1.0` to `v1.7` in `-history.md` and adds
-  `## Supplements` (`D8326-004`, `D8326-010`, `D8326-014`). All 56 requirement
-  rows (50 active, 6 superseded) stay unchanged.
-
-- Older versions (v1.0 to v1.9): see
+- Older versions (v1.0 to v1.10): see
   [version history](../docs/engineering/rfcs/0015-agentic-development-history.md#versions).
 
 ## Summary
@@ -245,7 +243,7 @@ home (P17):
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
 | This RFC (`RFC-0015`) | Binding rules for PR provenance and metadata (REQ-PRC-001 to 005), risk tiers and PR size, review and compliance gates, failure actions, test oracles, delegation and parallel file ownership, progress logging, handoffs and the GitHub issue queue |
 | [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle, including the [pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle, scheduled maintenance, decision rollout, gate modes and the automated API review |
-| [RFC-0040](0040-governance-lifecycle.md) (Proposed) | Unified five-entity governance lifecycle, strict RFC YAML frontmatter, `tools/governance/` compiled indexes, `check:refs`/`audit:refs` validation and diff-derived pull request transitions (`#424`, `D2ffd-001`, `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001`, `P25`) |
+| [RFC-0040](0040-governance-lifecycle.md) | Unified five-entity governance lifecycle, strict RFC YAML frontmatter, `tools/governance/` compiled indexes, `check:refs`/`audit:refs` validation and diff-derived pull request transitions (`#424`, `D2ffd-001`, `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001`, `D1062-002`, `P25`) |
 | [agentic-development.md](../docs/engineering/agentic-development.md) | Non-authoritative reference material: suggestions, rationale, candidate tools and backlog ideas (D40ff-006) |
 
 ### Pull request metadata and bot exemptions
@@ -819,7 +817,7 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0015-agentic-development-history.md):
-  archived `RFC-0015` changelog entries (`v1.0` to `v1.9`).
+  archived `RFC-0015` changelog entries (`v1.0` to `v1.10`).
 - [Rollout](../docs/engineering/rfcs/0015-agentic-development-rollout.md):
   `RFC-0015` cross-document rollout checklist (`REF-0015-01`) and resolved
   parser question (`REF-0015-02`).
@@ -845,6 +843,6 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
   scheduled for retirement under `D8326-023` and `D2ffd-001`).
 - S9: `docs/decisions.md` (`2026-12-21`, `D8326-016`, `REQ-PRC-012` superseded
   by `RFC-0000 REQ-GOV-023`).
-- S10: `docs/decisions.md` v1.75 (`D8326-006`, `D2ffd-001`, `D2ffd-002`,
-  `D2ffd-004`, `D2ffd-005`, `D1062-001` superseding `D2ffd-003`) and
-  `docs/design-principles.md` v1.68 (`P25`).
+- S10: `docs/decisions.md` v1.77 (`D8326-006`, `D2ffd-001`, `D2ffd-002`,
+  `D2ffd-004`, `D2ffd-005`, `D1062-001` superseding `D2ffd-003`, `D1062-002`)
+  and `docs/design-principles.md` v1.68 (`P25`).

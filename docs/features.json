@@ -4,22 +4,12 @@
   "features": [
     {
       "id": "F-GOV-001",
-      "title": "RFC lifecycle, full and partial replacement records and checked impact index",
+      "title": "RFC lifecycle, frozen-ID amendments, companion supplements and feature lifecycle rules",
       "requirements": [
         "REQ-GOV-001",
         "REQ-GOV-002",
         "REQ-GOV-003",
         "REQ-GOV-005",
-        "REQ-GOV-006",
-        "REQ-GOV-007",
-        "REQ-GOV-008",
-        "REQ-GOV-009",
-        "REQ-GOV-010",
-        "REQ-GOV-011",
-        "REQ-GOV-012",
-        "REQ-GOV-013",
-        "REQ-GOV-014",
-        "REQ-GOV-015",
         "REQ-GOV-016",
         "REQ-GOV-017",
         "REQ-GOV-018",
@@ -31,7 +21,7 @@
       ],
       "status": "failing",
       "tests": [],
-      "note": "RFC-0000 v1.6 defines the v0.0 governance, frozen-ID keep-ID exceptions (REQ-GOV-026 superseding REQ-GOV-004), post-acceptance amendment UTC timing (REQ-GOV-027), feature four-status lifecycle (REQ-GOV-028) and companion-supplement contract (active REQ-GOV-001 to 003, 005 to 020, 026 to 028). Checker, generation, adverse cases and independent proof remain tracked in #424."
+      "note": "RFC-0000 v1.7 defines the active v0.0 governance, frozen-ID keep-ID exceptions (REQ-GOV-026 superseding REQ-GOV-004), post-acceptance amendment UTC timing (REQ-GOV-027), feature four-status lifecycle (REQ-GOV-028) and companion-supplement contract (REQ-GOV-001 to 003, 005, 016 to 020, 026 to 028). Displaced REQ-GOV-006 to 015 are superseded by Accepted RFC-0040 (F-GOV-003, D1062-002). Checker, generation, adverse cases and independent proof remain tracked in #424."
     },
     {
       "id": "F-GOV-002",
@@ -77,7 +67,7 @@
       ],
       "status": "failing",
       "tests": [],
-      "note": "Proposed RFC-0040 (D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424) specifies the v0.0 single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Implementation, lossless migration and cross-OS proof begin after RFC-0040 acceptance."
+      "note": "Accepted RFC-0040 (D1062-002, D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424) specifies the v0.0 single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Implementation, lossless migration and cross-OS proof remain open in #424."
     },
     {
       "id": "F-GOV-004",
@@ -85,7 +75,7 @@
       "requirements": ["REQ-GOV-100"],
       "status": "failing",
       "tests": [],
-      "note": "Proposed RFC-0040 (#424, v0.1): opt-in normalized SHA-256 upstream content fingerprinting in governance-index.json with advisory suspect-link notices in audit:refs."
+      "note": "Accepted RFC-0040 (D1062-002, #424, v0.1): opt-in normalized SHA-256 upstream content fingerprinting in governance-index.json with advisory suspect-link notices in audit:refs."
     },
     {
       "id": "F-HRN-179",
@@ -559,7 +549,7 @@
       "title": "Generated RFC summary index docs/engineering/rfc-summary.md (RFC-0005)",
       "requirements": ["REQ-HRN-258", "REQ-HRN-259", "REQ-HRN-260"],
       "status": "passing",
-      "note": "docs/engineering/rfc-summary.md generation, schema and size-cap checks pass in tools/agent-sync/test/sync.test.ts and npm run agents:sync -- --check.",
+      "note": "REQ-HRN-258 to 260 are superseded by Accepted RFC-0040 (REQ-GOV-060, 070 to 072, 075, 076, F-GOV-003, D1062-002); live tools/agent-sync/ generation and tools/agent-sync/test/sync.test.ts stay passing until #424 REQ-GOV-065 cutover adds superseded feature status.",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
     },
     {
@@ -3017,7 +3007,7 @@
       "title": "Canonical GitHub issue schema supplement and public web-form generation (RFC-0041)",
       "requirements": ["REQ-ISS-001", "REQ-ISS-002", "REQ-ISS-003"],
       "status": "failing",
-      "note": "Proposed RFC-0041 v1.7 specifies complete machine-readable web-form generation from REF-0041-02 via pinned yaml, drift checks in npm run check and npm test (issues-sync.test.ts), and deterministic five-profile author-by-type classification (#425, D2ffd-005, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "note": "Accepted RFC-0041 (D1062-003) specifies complete machine-readable web-form generation from REF-0041-02 via pinned yaml, drift checks in npm run check and npm test (issues-sync.test.ts), and deterministic five-profile author-by-type classification (#425, D2ffd-005, D2ffd-006). Implementation and proof remain open.",
       "tests": []
     },
     {
@@ -3025,7 +3015,7 @@
       "title": "Internal Task template, rfi retirement, lifecycle, native dependency graph and automated-alert carve-out (RFC-0041)",
       "requirements": ["REQ-ISS-004", "REQ-ISS-005", "REQ-ISS-006", "REQ-ISS-007", "REQ-ISS-008", "REQ-ISS-009", "REQ-ISS-010"],
       "status": "failing",
-      "note": "Proposed RFC-0041 v1.7 specifies CLI-only templated Task issues, shared countSentences() Condensed bounds (REQ-PRC-082), closed H2 allow-list, two-step raw ISS-P11-001 plus closed O(N) leaf-block-scoped bucket-cursor and §2.4-escape single-pass dual-view scanning and linear-time internal checks, advisory warnings, native dependency graph and four-producer alert carve-out (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "note": "Accepted RFC-0041 (D1062-003) specifies CLI-only templated Task issues, shared countSentences() Condensed bounds (REQ-PRC-082), closed H2 allow-list, two-step raw ISS-P11-001 plus closed O(N) leaf-block-scoped bucket-cursor and §2.4-escape single-pass dual-view scanning and linear-time internal checks, advisory warnings, native dependency graph and four-producer alert carve-out (#425, D2ffd-006). Implementation and proof remain open.",
       "tests": []
     },
     {
@@ -3033,7 +3023,7 @@
       "title": "Shared offline and Actions issue linter, legacy cutover, M4 graph audit and #425 codebase prerequisites (RFC-0041)",
       "requirements": ["REQ-ISS-011", "REQ-ISS-012", "REQ-ISS-013", "REQ-ISS-014", "REQ-ISS-015"],
       "status": "failing",
-      "note": "Proposed RFC-0041 v1.7 specifies REF-0041-02/05 schemas, check:issue CLI/--json contract, hardened issues.yml ($GITHUB_EVENT_PATH, permissions: {}, concurrency, !cancelled(), bounded Job 1 outputs:, fail->pass updates, ISSUES_LINT_ENABLED), ISSUE_SCHEMA_CUTOVER ratchet, guarded issue-maintenance.yml M4 audit and seven core prerequisites (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "note": "Accepted RFC-0041 (D1062-003) specifies REF-0041-02/05 schemas, check:issue CLI/--json contract, hardened issues.yml ($GITHUB_EVENT_PATH, permissions: {}, concurrency, !cancelled(), bounded Job 1 outputs:, fail->pass updates, ISSUES_LINT_ENABLED), ISSUE_SCHEMA_CUTOVER ratchet, guarded issue-maintenance.yml M4 audit and seven core prerequisites (#425, D2ffd-006). Implementation and proof remain open.",
       "tests": []
     },
     {
@@ -3041,7 +3031,7 @@
       "title": "Five-harness issue-writer artifacts and RFC-0014 behavioral evaluations (RFC-0041)",
       "requirements": ["REQ-ISS-016", "REQ-ISS-017"],
       "status": "failing",
-      "note": "Proposed RFC-0041 v1.7 specifies core #425 four-harness issue-writer plus OpenCode baseline and #431 five-harness native agent-sync and offline-isolated tools/harness-eval/cases/ evaluations targeting ISS-1..5 in agents/rules/build.md (#425, D8efc-003, D8efc-004). Acceptance, implementation and five-harness proof remain open.",
+      "note": "Accepted RFC-0041 (D1062-003) specifies core #425 four-harness issue-writer plus OpenCode baseline and #431 five-harness native agent-sync and offline-isolated tools/harness-eval/cases/ evaluations targeting ISS-1..5 in agents/rules/build.md (#425, D8efc-003, D8efc-004). Implementation and five-harness proof remain open.",
       "tests": []
     },
     {
@@ -3049,7 +3039,7 @@
       "title": "issue-preflight shared core, gh issue flag matrix, body-file safety and exit routing (RFC-0042)",
       "requirements": ["REQ-HOK-600", "REQ-HOK-601", "REQ-HOK-602", "REQ-HOK-603", "REQ-HOK-604"],
       "status": "failing",
-      "note": "Proposed RFC-0042 v1.3 specifies pure TS evaluateIssuePreflight core, positional gh issue edit and create flag matrix, denied compound chains/process substitution/--attach, parent-symlink matchCredentialPath plus extension-agnostic Windows device and readFileBounded safety, <= 7,168 B serialized wire denials and sanitized fail-open routing (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "note": "Accepted RFC-0042 (D1062-004) specifies pure TS evaluateIssuePreflight core, positional gh issue edit and create flag matrix, denied compound chains/process substitution/--attach, parent-symlink matchCredentialPath plus extension-agnostic Windows device and readFileBounded safety, <= 7,168 B serialized wire denials and sanitized fail-open routing (#425, D2ffd-006). Implementation and proof remain open.",
       "tests": []
     },
     {
@@ -3057,7 +3047,7 @@
       "title": "issue-preflight five-harness native I/O adapters, MCP denies and reach gating (RFC-0042)",
       "requirements": ["REQ-HOK-605", "REQ-HOK-606", "REQ-HOK-607"],
       "status": "failing",
-      "note": "Proposed RFC-0042 v1.3 specifies unambiguous five-harness Allow/Deny/Warn-allow wire formats, isolated codex.ts catch, core #425 four-harness plus OpenCode baseline and #431 plugin wiring, five-harness GitHub MCP denies and reach gating with D65ce-053 SHA-256 gap disclosure (#425, D8efc-004). Acceptance, implementation and proof remain open.",
+      "note": "Accepted RFC-0042 (D1062-004) specifies unambiguous five-harness Allow/Deny/Warn-allow wire formats, isolated codex.ts catch, core #425 four-harness plus OpenCode baseline and #431 plugin wiring, five-harness GitHub MCP denies and reach gating with D65ce-053 SHA-256 gap disclosure (#425, D8efc-004). Implementation and proof remain open.",
       "tests": []
     },
     {
@@ -3065,7 +3055,7 @@
       "title": "issue-preflight pre-emission validation, compliance logging and enforce activation with rollback (RFC-0042)",
       "requirements": ["REQ-HOK-608", "REQ-HOK-609", "REQ-HOK-610"],
       "status": "failing",
-      "note": "Proposed RFC-0042 v1.3 specifies inline five-step pre-emission validation (permitting LF/tab, rejecting CR/C0/C1/16+1 bidi, <= 8,192 B combined), daily-partitioned JSONL logging under viewsesh checkout <git-common-dir>/viewsesh/issue-preflight/ omitting foreign repos (D65ce-071, D8326-015), offline-isolated evals and agents:sync rollback (#425, D2ffd-006). Acceptance, implementation and proof remain open.",
+      "note": "Accepted RFC-0042 (D1062-004) specifies inline five-step pre-emission validation (permitting LF/tab, rejecting CR/C0/C1/16+1 bidi, <= 8,192 B combined), daily-partitioned JSONL logging under viewsesh checkout <git-common-dir>/viewsesh/issue-preflight/ omitting foreign repos (D65ce-071, D8326-015), offline-isolated evals and agents:sync rollback (#425, D2ffd-006). Implementation and proof remain open.",
       "tests": []
     }
   ]

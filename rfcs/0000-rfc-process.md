@@ -7,11 +7,15 @@
   560b-3-specification-governance (v1.2), mission
   560b-4-engineering-delivery (v1.3), mission
   M8326-017-rfc0000-governance-and-rules (v1.4), mission
-  M8326-037-rfc-reviewer-adversarial-redesign (v1.5) and mission
-  M2ffd-006-rfc0040-governance-lifecycle (v1.6)
+  M8326-037-rfc-reviewer-adversarial-redesign (v1.5), mission
+  M2ffd-006-rfc0040-governance-lifecycle (v1.6) and mission
+  M1062-005-accept-rfcs-0040-0041-0042 (v1.7)
 
 Versions:
 
+- v1.7 (2026-12-28, M1062-005) marks `REQ-GOV-006`–`015` superseded by Accepted
+  `RFC-0040` (`D1062-002`) and `RFC-0016` `REQ-DLV-065`, updates `RFC-0040`
+  status notes, aligns `F-GOV-001`/`F-GOV-003`, and archives `v1.4`.
 - v1.6 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-GOV-004` with `REQ-GOV-026` extending the frozen-ID keep-ID exception
   to non-behavioral legacy `RFI` removal and superseded citation refreshes
@@ -32,15 +36,7 @@ Versions:
   deadlock circuit-breaker, Disposition Ledger and non-squashed delta rule,
   and CI-checked `## RFC review` PR gate with mechanical exemptions. Archives
   `v1.2` in `0000-rfc-process-history.md`.
-- v1.4 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) codifies
-  lean RFCs and companion supplements (`REQ-GOV-016` to `020`, `D8326-004`,
-  `D8326-010`, `D8326-014`): latest-three inline `Versions:` with `-history.md`
-  rollover, closed six-kind taxonomy under `docs/engineering/rfcs/`, permanent
-  H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`), zero normative `REQ-*` tables
-  (`REQ-RDR-013`) and `D40ff-008` failure actions. Preserves the two `2432`
-  governance diagrams (`FIG-0000-01`, `FIG-0000-02`) and archives `v1.0` to
-  `v1.1` in `0000-rfc-process-history.md`.
-- Older versions (v1.0 to v1.3): see
+- Older versions (v1.0 to v1.4): see
   [version history](../docs/engineering/rfcs/0000-rfc-process-history.md).
 
 ## Summary
@@ -124,16 +120,16 @@ the planned checks. The [design](#design) defines recovery.
 | REQ-GOV-003 | If authority, order or scope is unclear, then the owner shall hold the disputed change, request a ruling with evidence and a suggested resolution, and recheck it after the ruling. [example] |
 | REQ-GOV-004 | Superseded by REQ-GOV-026 (v1.6). When amending a frozen requirement, the author shall follow the ID transition in [Amendments](#amendments), retaining an ID for the environment-only exception. [example] |
 | REQ-GOV-005 | When a decision, requirement or principle is fully superseded, the author shall link every displaced clause to all its adopted successors and preserve the original text and provenance. [example] |
-| REQ-GOV-006 | When a replacement is partial, the author shall identify each replaced clause and the active home and proof obligation of each surviving clause. [example] |
-| REQ-GOV-007 | The author shall record both endpoints of every relationship in machine-readable form at their canonical sources, with stable identities, original dates, authorities, references and changed and retained scope. [example] |
-| REQ-GOV-008 | When documenting a relationship, the owner shall trace the blast radius from each decision through the affected requirements and features to each artifact, preserving every route to a shared artifact. [example] |
-| REQ-GOV-009 | The owner shall give every affected artifact an action, specific change, responsible owner, status, remaining work and evidence under [Impact](#impact). [example] |
-| REQ-GOV-010 | The owner shall record specification, acceptance, implementation, test existence, successful execution by revision, proof and operational verification separately. [example] |
-| REQ-GOV-011 | If a relationship or impact record violates [Validation](#validation), then the checker shall reject the input with the recovery report of REQ-GOV-015. [property] |
-| REQ-GOV-012 | If a feature cites an undefined or fully superseded ID, or a binding obligation lacks a feature, then the checker shall fail with the affected IDs and direct the feature owner to restore the active mappings and rerun validation. [example] |
-| REQ-GOV-013 | When given valid sources, the generator shall produce a deterministic bidirectional index under [Index](#index), retaining intermediate and split targets. [property] |
-| REQ-GOV-014 | If the committed index is absent or differs from regeneration, then check mode shall fail without writing and direct the author to regenerate, review the diff and rerun check mode. [example] [environment] |
-| REQ-GOV-015 | When rejecting input, the checker shall identify the offending records, source locations, reason, responsible owner, required repair or ruling and retest without publishing a partial index. [example] |
+| REQ-GOV-006 | Superseded by REQ-GOV-051, REQ-GOV-052, REQ-GOV-053 (v1.7). When a replacement is partial, the author shall identify each replaced clause and the active home and proof obligation of each surviving clause. [example] |
+| REQ-GOV-007 | Superseded by REQ-GOV-051, REQ-GOV-052, REQ-GOV-053, REQ-GOV-060 (v1.7). The author shall record both endpoints of every relationship in machine-readable form at their canonical sources, with stable identities, original dates, authorities, references and changed and retained scope. [example] |
+| REQ-GOV-008 | Superseded by REQ-GOV-052, REQ-GOV-073, REQ-DLV-065 (v1.7). When documenting a relationship, the owner shall trace the blast radius from each decision through the affected requirements and features to each artifact, preserving every route to a shared artifact. [example] |
+| REQ-GOV-009 | Superseded by REQ-DLV-065, REQ-GOV-055, REQ-GOV-090 (v1.7). The owner shall give every affected artifact an action, specific change, responsible owner, status, remaining work and evidence under [Impact](#impact). [example] |
+| REQ-GOV-010 | Superseded by REQ-GOV-052, REQ-GOV-073 (v1.7). The owner shall record specification, acceptance, implementation, test existence, successful execution by revision, proof and operational verification separately. [example] |
+| REQ-GOV-011 | Superseded by REQ-GOV-051, REQ-GOV-062, REQ-GOV-073, REQ-GOV-081, REQ-GOV-083 (v1.7). If a relationship or impact record violates [Validation](#validation), then the checker shall reject the input with the recovery report of REQ-GOV-015. [property] |
+| REQ-GOV-012 | Superseded by REQ-GOV-052, REQ-GOV-053, REQ-GOV-081 (v1.7). If a feature cites an undefined or fully superseded ID, or a binding obligation lacks a feature, then the checker shall fail with the affected IDs and direct the feature owner to restore the active mappings and rerun validation. [example] |
+| REQ-GOV-013 | Superseded by REQ-GOV-072, REQ-GOV-073 (v1.7). When given valid sources, the generator shall produce a deterministic bidirectional index under [Index](#index), retaining intermediate and split targets. [property] |
+| REQ-GOV-014 | Superseded by REQ-GOV-072, REQ-GOV-073, REQ-GOV-074, REQ-GOV-075 (v1.7). If the committed index is absent or differs from regeneration, then check mode shall fail without writing and direct the author to regenerate, review the diff and rerun check mode. [example] [environment] |
+| REQ-GOV-015 | Superseded by REQ-GOV-073, REQ-GOV-075, REQ-GOV-086 (v1.7). When rejecting input, the checker shall identify the offending records, source locations, reason, responsible owner, required repair or ruling and retest without publishing a partial index. [example] |
 | REQ-GOV-016 | Each RFC header shall retain at most the latest three inline `Versions:` entries, moving older entries verbatim to `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing canonical archive pointer bullet (`- Older versions (...):`, RFC-0036 REQ-RDR-012); if an RFC holds more than three inline version entries or omits a valid archive pointer after rollover, then review and validation shall fail naming the RFC and excess entries and direct the author to archive older entries to `-history.md`, restore the archive pointer and rerun review and validation (D8326-004, D40ff-008). [example] |
 | REQ-GOV-017 | Each companion RFC supplement shall live at `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` with `<kind>` in `diagrams`, `examples`, `reference`, `rollout`, `history` or `test-plan`, open with the three-line non-normative header (`# RFC-<NNNN> <Kind Title>: <Title>`, `- Supplement to:`, `- Normative status:`), omit any `## Sources` H2 heading (inheriting the owning RFC's `## Sources` per RFC-0021) and be listed under `## Supplements` in the owning RFC; if a supplement uses an unlisted kind, omits the header or `## Supplements` link, or adds a `## Sources` H2, then review and validation shall fail naming the file and defect and direct the author to correct the supplement layout and rerun review and validation before merge (D8326-004, D8326-010, D8326-014, D40ff-008). [example] |
 | REQ-GOV-018 | Each addressable section in a non-history companion supplement shall carry a unique permanent H2 identifier prefixed `FIG-<NNNN>-<NN>` (`diagrams`), `EX-<NNNN>-<NN>` (`examples`), `REF-<NNNN>-<NN>` (`reference` or `rollout`) or `TC-<NNNN>-<NN>` (`test-plan`) that is cited from the owning RFC, while `-history.md` uses `## Versions`; if an H2 identifier collides, violates its prefix or `## Versions` heading rule, or is uncited or dangling from its owning RFC, then review and link checks shall fail naming the file and ID and direct the author to assign a unique permanent ID, fix every citation and rerun review and link checks (D8326-004, D8326-010, D8326-014, D40ff-008). [example] |
@@ -239,19 +235,14 @@ timing (`REQ-GOV-027`).
 A Proposed successor leaves the active row intact. For an overriding
 decision pending amendment, record the overlap, survivors and RFC owner.
 
-**Overriding-decision transition pending `RFC-0040` (`D8efc-001`, `D2ffd-001`,
-`#424`, S9):** Adopted decisions `D8efc-001` (all-or-nothing `superseded_by` on
-`docs/decisions.md`) and `D2ffd-001` (single-arrow zero-CSV governance graph
-retiring all six `docs/engineering/357-*.csv` shadow ledgers into derived
-`docs/engineering/governance-index.json`) override the `#357` CSV and
-partial-supersession mechanics in `REQ-GOV-006` through `015` (`### Source
-records`, `### Impact`, `### Validation` and `### Index`). Because the detailed
-replacement lives in Proposed [RFC-0040](0040-governance-lifecycle.md)
-(`REQ-GOV-050` to `100`, owner: `#424`), `REQ-GOV-006` through `015` stay
-intact here until `RFC-0040` receives acceptance under `D7141-071`, preserving
-surviving clauses (separate evidence stages per `D2882-019`, deterministic
-bidirectional compiled index, check-mode drift detection and actionable
-recovery reports) and flipping to `Superseded by` markers in the acceptance PR.
+**Transitioned to Accepted `RFC-0040` (`D8efc-001`, `D2ffd-001`, `D1062-002`,
+`#424`, S9):** Accepted [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-051`
+to `090`) and [RFC-0016](0016-change-delivery-lifecycle.md) (`REQ-DLV-065`) now
+supersede `REQ-GOV-006` through `015` (preserving separate evidence stages per
+`D2882-019`, deterministic bidirectional indexing, check-mode drift detection
+and actionable recovery reports). Sections `### Source records`, `### Impact`,
+`### Validation` and `### Index` stay historically until `#424` retires
+`docs/engineering/357-*.csv` (`REQ-GOV-055`).
 
 ### Source records
 
@@ -443,11 +434,12 @@ advisory observe logging) in a fix PR, document the root cause and rerun
 `npm run ci:doc-review` and `tools/md-lint/test/pr-review-check.test.ts` to
 verify recovery (`D40ff-008`).
 
-**Pending `P19` bot-exemption narrowing (`D2ffd-004`, `D2ffd-005`).** While
-[RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-063`, `090`, `092`) stays
-`Proposed`, frozen Accepted `REQ-GOV-025` remains intact (leaving non-governance
-bot PRs and the 13-field verdict contract surviving unchanged). Upon `RFC-0040`
-acceptance and `#424` implementation (`REQ-GOV-063`, updating
+**`P19` bot-exemption narrowing under Accepted `RFC-0040` (`D2ffd-004`,
+`D2ffd-005`, `D1062-002`):** With Accepted
+[RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-063`, `090`, `092`) awaiting
+`#424` implementation, frozen Accepted `REQ-GOV-025` stays intact (leaving
+non-governance bot PRs and the 13-field verdict contract surviving unchanged).
+Once `#424` implements `REQ-GOV-063` (updating
 `tools/md-lint/test/pr-review-check.test.ts` under `RFC-0008 REQ-BLD-045`),
 `D2ffd-004`/`D2ffd-005` narrow `REQ-GOV-025`'s `"non-bot"` overlap so
 `pr-review-check.ts` always reads `.github/bot-authors.json` from `<mergeBase>`
@@ -484,10 +476,10 @@ reports and public evidence. Report a rejected record by ID and field.
 
 ## Test plan
 
-Use F-GOV-001 for #357. Exercise the authoring decisions with named
-examples and review cases, the graph with unit and property tests and
-check mode through the actual CLI. Existing trace and feature checks
-cover the narrower [RFC-0008 contract][scripts].
+Use `F-GOV-001` for active `RFC-0000` requirements (`REQ-GOV-001`–`003`, `005`,
+`016`–`020`, `026`–`028`); displaced `REQ-GOV-006`–`015` transitioned to
+`F-GOV-003` (`RFC-0040`, `#424`, `D1062-002`). Existing trace and feature
+checks cover the narrower [RFC-0008 contract][scripts].
 
 | Requirements | Cases and expected observations |
 | --- | --- |
@@ -530,7 +522,7 @@ cover the narrower [RFC-0008 contract][scripts].
   decision propagation tree (`FIG-0000-01`) and supersession lifecycle flow
   (`FIG-0000-02`).
 - [0000-rfc-process-history.md](../docs/engineering/rfcs/0000-rfc-process-history.md):
-  archived version history (`v1.0` to `v1.3`).
+  archived version history (`v1.0` to `v1.4`).
 
 ## Sources
 
@@ -548,6 +540,6 @@ cover the narrower [RFC-0008 contract][scripts].
 - S7: `docs/engineering/357-consolidation-report.md` at `40d1fcf7`, section 4.
 - S8: `docs/research/8326-21-rfc-reviewer.md` v2.0 (`2026-12-22`, `S1` to
   `S24`) and `docs/decisions.md` (`2026-12-21`, `D8326-016`, `D8326-017`).
-- S9: `docs/decisions.md` v1.75 (`D8efc-001`, `D2ffd-001`, `D2ffd-002`,
-  `D2ffd-004`, `D2ffd-005`, `D1062-001` superseding `D2ffd-003`) and
-  `docs/plans/424-unified-governance-lifecycle.md` v1.1.
+- S9: `docs/decisions.md` v1.77 (`D8efc-001`, `D2ffd-001`, `D2ffd-002`,
+  `D2ffd-004`, `D2ffd-005`, `D1062-001` superseding `D2ffd-003`, `D1062-002`)
+  and `docs/plans/424-unified-governance-lifecycle.md` v1.1.

@@ -1,15 +1,22 @@
 # RFC-0040: Unified governance lifecycle
 
-- Status: Proposed
+- Status: Accepted (2026-12-28, D1062-002)
 - Created: 2026-12-27
 - Authors: mission M2ffd-006-rfc0040-governance-lifecycle for session commander
   2ffd (OpenCode), for the maintainer; v1.3–v1.7 by mission
-  M1062-001-rfc0040-r3-and-pr for session commander 1062 (Antigravity)
+  M1062-001-rfc0040-r3-and-pr and v1.8 by mission
+  M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) records
+  commander acceptance (`D1062-002`), tightens `## Summary` telegraphically to
+  preserve `rfc-summary.md` headroom (`D8326-013`), refreshes `Proposed`
+  references for accepted `RFC-0040`–`0042` with zero normative requirement
+  changes, and archives `v1.5` in `0040-governance-lifecycle-history.md`
+  (`REQ-GOV-016`).
 - v1.7 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves both Round 7
   `rfc-reviewer` findings (`R7-OBJ-01`, `R7-COR-01`) under `D1062-001`:
   broadens `REQ-GOV-081` reserved `REQ-<AREA>-<NNN>` range-start recognition to
@@ -42,32 +49,14 @@ Versions:
   `compliance-verifier.md`, `docs/progress.md` and Milestone 4 superseded-ID
   entries (`D2ffd-003`, `D8326-021`, `D8326-022`). Archives `v1.3` in
   `0040-governance-lifecycle-history.md`.
-- v1.5 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 3 Round 5
-  `rfc-reviewer` findings (`R5-OBJ-01`, `R5-OBJ-02`, `R5-OBJ-03`) under
-  commander ruling `D1062-001` (superseding `D2ffd-003`) and new design
-  principle `P25`: requires linear `O(n)` single-pass code/link stripping and
-  negative-lookbehind patterns in `REQ-GOV-051`'s sentence counter
-  (`decisions.ts` and `progress.ts`) with a `100 KB` `< 100 ms` ReDoS test;
-  exempts committed `docs/decisions.md` `Decision` and `rationale` cells from
-  `REQ-GOV-081` superseded/retired/Rejected failures while blocking nonexistent
-  IDs, `REQ-GOV-051`/`082` defects and newly added `+` decision rows citing
-  stale IDs, removing the pipe-table `check-refs-allow:` workaround; embeds
-  `P25` (`P1`–`P25`, plain-language new decision rows) and `D1062-001` across
-  `RFC-0040`, supplements and coordinated amendments; and adds active inbound
-  `357-rfc-consolidation.md` links, remaining `REQ-GOV-093` updates and
-  pre-`audit:refs` active superseded-`D*`/baseline cleanup sweeps to Milestone
-  4. Archives `v1.2` in `0040-governance-lifecycle-history.md`.
-- Older versions (v1.0 to v1.4): see
+- Older versions (v1.0 to v1.5): see
   [version history](../docs/engineering/rfcs/0040-governance-lifecycle-history.md).
 
 ## Summary
 
-Unify Decisions, Principles, Requirements, Features and Pull Requests through
-single-arrow inline links, strict RFC YAML frontmatter, `tools/governance/`
-compiled indexes (`rfc-summary.md`, `rfc-index.json`, `governance-index.json`,
-`active-decisions.md`), `check:refs`/`audit:refs` validation and diff-derived
-pull request transition checks, retiring all six `docs/engineering/357-*.csv`
-shadow ledgers.
+Unify Decisions, Principles, Requirements, Features and PRs via inline links,
+YAML frontmatter, `tools/governance/` indexes and `check:refs`/`audit:refs`,
+retiring `357-*.csv` (`#424`).
 
 ## Motivation
 
@@ -120,7 +109,8 @@ and OpenCode) (S3).
   [RFC-0032](0032-hook-decision-consistency.md) and Proposed
   [RFC-0036](0036-rfc-reader.md)) (S3, S4).
 - **Non-goals:** GitHub issue templates, issue linting and `issue-preflight`
-  belong to reserved `RFC-0041` and `RFC-0042` (`#425`); durable review
+  belong to Accepted `RFC-0041` (`D1062-003`) and `RFC-0042` (`D1062-004`,
+  `#425`); durable review
   storage, `tools/repo-check/src/review-reports.ts` (`check:review`/
   `audit:reviews`) and all-agent write permissions belong to `#426`
   (`D8efc-002`); native OpenCode generated artifacts belong to reserved
@@ -130,10 +120,10 @@ and OpenCode) (S3).
 ## Requirements
 
 Reserve range `REQ-GOV-050` to `149` belongs exclusively to this RFC
-([RFC index](README.md#requirement-id-ranges), S4). While `Proposed`, this
-file keeps the pre-migration `# RFC-0040:` and `- Status: Proposed` header so
-existing `npm run agents:sync` and `npm run trace` checks pass until the
-atomic `#424` frontmatter codemod lands (`REQ-GOV-065`). Process ownership
+([RFC index](README.md#requirement-id-ranges), S4). Until the atomic `#424`
+frontmatter codemod lands (`REQ-GOV-065`), this file keeps the pre-migration
+`# RFC-0040:` and `- Status:` header so existing `npm run agents:sync` and
+`npm run trace` checks pass. Process ownership
 stays disjoint (`P17`): [RFC-0000](0000-rfc-process.md) owns frozen-ID keep-ID
 exceptions (`REQ-GOV-026`), post-acceptance PR merge adoption timing
 (`REQ-GOV-027`) and feature authoring/retirement process rules (`REQ-GOV-028`);
@@ -581,12 +571,13 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
 Ordered delivery milestones tracked in
 [plan #424](../docs/plans/424-unified-governance-lifecycle.md):
 
-1. **Acceptance gate (`D7141-071`):** Converge this RFC through `rfc-reviewer`
-   to `VERDICT: pass`, record acceptance (`D7141-071`), flip pending
-   `Superseded by` markers on replaced `REQ-GOV-006`–`015` (`RFC-0000`) and
-   replaced `REQ-HRN-258`–`260` (`RFC-0005`), and activate `P19` bot-exemption
-   narrowing over `RFC-0000 REQ-GOV-025`, `RFC-0005 REQ-HRN-180`,
-   `RFC-0008 REQ-BLD-055` and `RFC-0016 REQ-DLV-004`.
+1. **Acceptance gate (`D7141-071`, completed under `D1062-002`):** Converge
+   this RFC through `rfc-reviewer` to `VERDICT: pass`, record acceptance
+   (`D1062-002`), flip pending `Superseded by` markers on replaced
+   `REQ-GOV-006`–`015` (`RFC-0000`) and replaced `REQ-HRN-258`–`260`
+   (`RFC-0005`), and activate `P19` bot-exemption narrowing over
+   `RFC-0000 REQ-GOV-025`, `RFC-0005 REQ-HRN-180`, `RFC-0008 REQ-BLD-055` and
+   `RFC-0016 REQ-DLV-004`.
 2. **Workspace rename and dual-format tooling (`REQ-GOV-070`, `#424`):** Rename
    `tools/trace/` to `tools/governance/` with acyclic leaf exports (relocating
    the single canonical `macos-metadata.ts` predicate per
@@ -841,7 +832,7 @@ None.
   `check:refs`/JSON/shorthand-fixture/waiver/PR-transition examples
   (`EX-0040-03`).
 - [0040-governance-lifecycle-history.md](../docs/engineering/rfcs/0040-governance-lifecycle-history.md):
-  archived `Versions:` entries (`v1.0` to `v1.4`, `REQ-GOV-016`).
+  archived `Versions:` entries (`v1.0` to `v1.5`, `REQ-GOV-016`).
 - [0040-governance-lifecycle-test-plan.md](../docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md):
   environment verification cases (`TC-0040-01`) and unit, property and
   negative-control verification matrix (`TC-0040-02`).
@@ -856,13 +847,13 @@ None.
   `docs/decisions.md` rows and 96 active files at `80595d0d` plus live 40-RFC
   active-range measurements on the proposed `RFC-0040` tree (2026-12-27;
   summarized in `docs/plans/424-unified-governance-lifecycle.md` at `ea587bde`).
-- S3: `docs/decisions.md` v1.75 (`D7141-029`, `D7141-035`, `D7141-038`,
+- S3: `docs/decisions.md` v1.77 (`D7141-029`, `D7141-035`, `D7141-038`,
   `D7141-041`, `D7141-051`, `D7141-056`, `D7141-071`, `D7141-136`, `D40ff-008`,
   `D65ce-063`, `D65ce-064`, `D2432-001`, `D2432-008`, `D2882-019`,
   `D8326-003`, `D8326-004`, `D8326-010`, `D8326-013`, `D8326-016`,
   `D8326-023`, `D8326-024`, `D8efc-001` to `D8efc-004`, `D2ffd-001`,
-  `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001`; plus superseded
-  `D7141-050`, `D2432-002`, `Df9cf-050`, `Df9cf-061`, `D8326-018`,
+  `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001` to `D1062-004`; plus
+  superseded `D7141-050`, `D2432-002`, `Df9cf-050`, `Df9cf-061`, `D8326-018`,
   `D8326-021`, `D8326-022`, `D2ffd-003`).
 - S4: Repository governance, workflow and tooling files at `c6f9fd55` (and
   proposed `RFC-0040` / `D1062-001` additions): `docs/design-principles.md`
