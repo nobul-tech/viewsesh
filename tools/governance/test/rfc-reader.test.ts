@@ -882,7 +882,34 @@ test('REQ-GOV-064 environment: non-supplement modes skip discoverSupplements and
     '',
   ].join('\n');
 
-  // 1. Symlinked companion supplement alongside a valid RFC: --toc and --section exit 3, while non-supplement modes skip discoverSupplements and exit 0
+  // 1. Positive boundary control: exact 4 MiB (4,194,304 bytes) RFC and companion supplement read cleanly
+  const exactRepo = tempDir(t, 'viewsesh-rfc-reader-cap-exact-');
+  const exactRfcPrefix = Buffer.from(`${rfcWithReq}\n`, 'utf8');
+  const exactRfcBuf = Buffer.concat([exactRfcPrefix, Buffer.alloc(FOUR_MIB - exactRfcPrefix.length, 0x61)]);
+  assert.equal(exactRfcBuf.length, FOUR_MIB);
+  const exactRfcAbs = path.join(exactRepo, 'rfcs', '0040-governance-lifecycle.md');
+  fs.mkdirSync(path.dirname(exactRfcAbs), { recursive: true });
+  fs.writeFileSync(exactRfcAbs, exactRfcBuf);
+
+  const exactSupPrefix = Buffer.from('# Diagrams\n\n## FIG-0040-01 Boundary\n\n', 'utf8');
+  const exactSupBuf = Buffer.concat([exactSupPrefix, Buffer.alloc(FOUR_MIB - exactSupPrefix.length, 0x61)]);
+  assert.equal(exactSupBuf.length, FOUR_MIB);
+  const exactSupAbs = path.join(exactRepo, 'docs', 'engineering', 'rfcs', '0040-governance-lifecycle-diagrams.md');
+  fs.mkdirSync(path.dirname(exactSupAbs), { recursive: true });
+  fs.writeFileSync(exactSupAbs, exactSupBuf);
+
+  const exactFullRes = runReader(exactRepo, ['--root', exactRepo, '40', '--full']);
+  assert.equal(exactFullRes.status, 0, `exact 4 MiB RFC must exit 0, got ${exactFullRes.status} stderr=${exactFullRes.stderr}`);
+  assert.equal(exactFullRes.stderr, '');
+  assert.equal(exactFullRes.stdout.length, FOUR_MIB);
+  assert.ok(exactFullRes.stdout.equals(exactRfcBuf), 'exact 4 MiB RFC --full must match bytes verbatim');
+
+  const exactTocRes = runReader(exactRepo, ['--root', exactRepo, '40', '--toc']);
+  assert.equal(exactTocRes.status, 0, `exact 4 MiB companion supplement --toc must exit 0, got ${exactTocRes.status} stderr=${exactTocRes.stderr}`);
+  assert.equal(exactTocRes.stderr, '');
+  assert.ok(exactTocRes.stdout.toString('utf8').includes('FIG-0040-01'));
+
+  // 2. Symlinked companion supplement alongside a valid RFC: --toc and --section exit 3, while non-supplement modes skip discoverSupplements and exit 0
   const outside = tempDir(t, 'viewsesh-rfc-reader-skip-outside-');
   const outsideSup = writeRel(outside, 'outside-diagrams.md', '# Outside\n\n## FIG-0040-01 Outside\n\nBody.\n');
   const outsideDir = path.join(outside, 'outside-dir');
@@ -926,14 +953,7 @@ test('REQ-GOV-064 environment: non-supplement modes skip discoverSupplements and
     assert.ok(res.stdout.length > 0);
   }
 
-  // 2. Positive control: normal-sized RFC and companion supplement read cleanly
-  const okRepo = tempDir(t, 'viewsesh-rfc-reader-cap-ok-');
-  writeRel(okRepo, 'rfcs/0040-governance-lifecycle.md', rfcWithReq);
-  writeRel(okRepo, 'docs/engineering/rfcs/0040-governance-lifecycle-diagrams.md', '# Diagrams\n\n## FIG-0040-01 Small\n\nBody.\n');
-  assert.equal(runReader(okRepo, ['--root', okRepo, '40', '--full']).status, 0);
-  assert.equal(runReader(okRepo, ['--root', okRepo, '40', '--toc']).status, 0);
-
-  // 3. Oversized RFC (> 4 MiB) exits 3 with empty stdout and P11-sanitized stderr naming repo-relative path and 4 MiB cap
+  // 3. Oversized RFC (4 MiB + 1 byte) exits 3 with empty stdout and P11-sanitized stderr naming repo-relative path and 4 MiB cap
   const overRfcRepo = tempDir(t, 'viewsesh-rfc-reader-overrfc-');
   const overRfcPrefix = Buffer.from(`${rfcWithReq}\n`, 'utf8');
   const overRfcBuf = Buffer.concat([overRfcPrefix, Buffer.alloc(FOUR_MIB + 1 - overRfcPrefix.length, 0x61)]);

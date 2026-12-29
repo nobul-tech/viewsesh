@@ -2291,6 +2291,19 @@ test('REQ-GOV-070 REQ-GOV-075: runGovernanceSync fails closed with sanitized dia
   writeRel(badPkg.root, 'package.json', '{ "workspaces": [ invalid json\n');
   assertFailsClosedSanitized('malformed package.json', badPkg.root, /package\.json/);
 
+  // 1b. Non-array package.json workspaces and non-string workspaces entry
+  const nonArrayWsPkg = seedMinimalRepo(t, 'viewsesh-gov070-nonarrayws-');
+  writeRel(nonArrayWsPkg.root, 'package.json', `${JSON.stringify({ name: '@synthetic/repo', private: true, workspaces: 'tools/*' }, null, 2)}\n`);
+  assertFailsClosedSanitized('non-array package.json workspaces', nonArrayWsPkg.root, /package\.json[\s\S]*workspaces|workspaces[\s\S]*package\.json/i);
+
+  const nonStringWsPkg = seedMinimalRepo(t, 'viewsesh-gov070-nonstringws-');
+  writeRel(nonStringWsPkg.root, 'package.json', `${JSON.stringify({ name: '@synthetic/repo', private: true, workspaces: ['tools/*', 42] }, null, 2)}\n`);
+  assertFailsClosedSanitized(
+    'non-string entry in package.json workspaces',
+    nonStringWsPkg.root,
+    /package\.json[\s\S]*workspaces|workspaces[\s\S]*package\.json/i,
+  );
+
   // 2. Unsafe workspace paths in package.json (parent traversal and absolute path)
   for (const unsafeWs of ['../outside', '/abs/path']) {
     const f = seedMinimalRepo(t, 'viewsesh-gov070-unsafews-', { workspaces: ['tools/*', unsafeWs] });

@@ -1226,6 +1226,8 @@ test('REQ-DLV-065 parseDecisionRollout strips or rejects REQ-HRN-108 disallowed 
   for (const [label, entry] of paddedEntries) {
     const res = parseDecisionRollout(body('## Decision rollout', entry));
     assert.equal(res.kind, 'invalid', `${label}: expected kind=invalid, got ${JSON.stringify(res)}`);
+    assert.ok(res.defect.trim().length > 0, `${label}: defect must be non-empty`);
+    assert.match(res.defect, /Decision rollout/i, `${label}: defect must name Decision rollout`);
     assert.doesNotMatch(res.defect, /[\u200B\u202E\uFEFF]/, `${label}: P11 diagnostic must not echo disallowed code points`);
   }
 });

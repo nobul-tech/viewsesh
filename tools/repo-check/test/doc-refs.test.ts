@@ -2292,6 +2292,23 @@ test('REQ-GOV-081 property: declared reserved range END tokens and natural linea
   assert.equal(posRes.exitCode, 0, `${seedTag} positive batch must exit 0; stderr=${posRes.stderr}`);
 });
 
+function assertNoDisallowedInlinePerLine(text: string, label: string): void {
+  for (const line of text.split('\n')) {
+    for (let i = 0; i < line.length; i += 1) {
+      const c = line.charCodeAt(i);
+      const isDisallowed =
+        c <= 0x1f ||
+        (c >= 0x7f && c <= 0x9f) ||
+        c === 0x061c ||
+        (c >= 0x200b && c <= 0x200f) ||
+        (c >= 0x2028 && c <= 0x202e) ||
+        (c >= 0x2060 && c <= 0x2069) ||
+        c === 0xfeff;
+      assert.equal(isDisallowed, false, `${label}: disallowed code point U+${c.toString(16).toUpperCase().padStart(4, '0')}`);
+    }
+  }
+}
+
 test('REQ-GOV-050 detects cross-line wrapped parenthetical decision citations inside P1-P25 bodies in docs/design-principles.md while allowing non-decision parentheticals', (t) => {
   const decisionsWith048 = makeDecisionsMd([
     '| D7141-048 | Read design principles in full at session start. | 2026-12-08 | commander | founding prompt | Ensures every session loads the repository constitution before editing. | |',
@@ -2344,7 +2361,7 @@ test('REQ-GOV-050 detects cross-line wrapped parenthetical decision citations in
   );
   for (const f of dpFindings) {
     assertActionableBlock(formatFindingText(f), `REQ-GOV-050 line ${f.line}`);
-    assertNoDisallowedPerLine(formatFindingText(f), `REQ-GOV-050 line ${f.line} sanitized`);
+    assertNoDisallowedInlinePerLine(formatFindingText(f), `REQ-GOV-050 line ${f.line} sanitized`);
   }
 });
 
@@ -2394,7 +2411,7 @@ test('REQ-GOV-085 rejects check-refs-allow waivers carrying REQ-HRN-108 disallow
     const invalidFinding = res.envelope.findings.find((f) => f.file === rel && f.line === 3 && f.severity === 'error' && f.rule === 'invalid-waiver');
     assert.ok(invalidFinding !== undefined, `${label}: expected invalid-waiver finding at line 3; got ${JSON.stringify(res.envelope.findings)}`);
     assertActionableBlock(formatFindingText(invalidFinding), `REQ-GOV-085 ${label}`);
-    assertNoDisallowedPerLine(formatFindingText(invalidFinding), `REQ-GOV-085 ${label} sanitized`);
+    assertNoDisallowedInlinePerLine(formatFindingText(invalidFinding), `REQ-GOV-085 ${label} sanitized`);
   }
 });
 
@@ -2558,12 +2575,13 @@ test('REQ-GOV-084 scans active docs/decisions.md Decision and rationale cells fo
   assertNewRows(runDocRefs({ root, diff: `${baseSha}..${newRowsSha}` }), '--diff new rows');
 });
 
-test('REQ-GOV-080 REQ-GOV-083 enforces ACTIVE_TEXT_MAX_BYTES cap before reading Markdown anchor targets', (t) => {
+test('REQ-GOV-080 REQ-GOV-083 enforces 1 MiB active text cap before reading Markdown anchor targets', (t) => {
+  const maxActiveBytes = 1_048_576;
   const header = '# Sec\n\n';
-  const exactContent = `${header}${'a'.repeat(ACTIVE_TEXT_MAX_BYTES - header.length)}`;
-  const oversizedContent = `${header}${'a'.repeat(ACTIVE_TEXT_MAX_BYTES + 1 - header.length)}`;
-  assert.equal(Buffer.byteLength(exactContent, 'utf8'), ACTIVE_TEXT_MAX_BYTES);
-  assert.equal(Buffer.byteLength(oversizedContent, 'utf8'), ACTIVE_TEXT_MAX_BYTES + 1);
+  const exactContent = `${header}${'a'.repeat(maxActiveBytes - header.length)}`;
+  const oversizedContent = `${header}${'a'.repeat(maxActiveBytes + 1 - header.length)}`;
+  assert.equal(Buffer.byteLength(exactContent, 'utf8'), maxActiveBytes);
+  assert.equal(Buffer.byteLength(oversizedContent, 'utf8'), maxActiveBytes + 1);
 
   const root = fixtureRepo(
     t,
@@ -2576,19 +2594,19 @@ test('REQ-GOV-080 REQ-GOV-083 enforces ACTIVE_TEXT_MAX_BYTES cap before reading 
     }),
   );
 
-  // Positive control: anchor links to targets <= ACTIVE_TEXT_MAX_BYTES (including exact 1 MiB boundary) resolve cleanly.
+  // Positive control: anchor links to targets <= 1 MiB (including exact 1,048,576-byte boundary) resolve cleanly.
   const okRes = runDocRefs({ root, files: ['docs/link-small.md'] });
   assert.equal(okRes.exitCode, 0, `anchor targets <= 1 MiB must resolve cleanly; stderr=${okRes.stderr}`);
   assert.deepEqual(okRes.envelope.findings, []);
 
-  // Negative control: anchor link to target > ACTIVE_TEXT_MAX_BYTES exits 1 with file-too-large finding naming big.md, byte size, and cap.
+  // Negative control: anchor link to target > 1 MiB exits 1 with file-too-large finding naming big.md, byte size, and cap.
   const badRes = runDocRefs({ root, files: ['docs/link-big.md'] });
-  assert.equal(badRes.exitCode, 1, `anchor target exceeding ACTIVE_TEXT_MAX_BYTES must fail exit 1; findings=${JSON.stringify(badRes.envelope.findings)}`);
+  assert.equal(badRes.exitCode, 1, `anchor target exceeding 1 MiB cap must fail exit 1; findings=${JSON.stringify(badRes.envelope.findings)}`);
   const tooLarge = badRes.envelope.findings.find((f) => f.file === 'docs/link-big.md' && f.line === 3 && f.severity === 'error' && f.rule === 'file-too-large');
   assert.ok(tooLarge !== undefined, `expected file-too-large finding on docs/link-big.md line 3; got ${JSON.stringify(badRes.envelope.findings)}`);
   assert.match(tooLarge.found, /big\.md/, `finding must name big.md; got "${tooLarge.found}"`);
-  assert.ok(tooLarge.found.includes(String(ACTIVE_TEXT_MAX_BYTES + 1)), `finding must report byte size; got "${tooLarge.found}"`);
-  assert.ok(tooLarge.found.includes(String(ACTIVE_TEXT_MAX_BYTES)), `finding must report ACTIVE_TEXT_MAX_BYTES cap; got "${tooLarge.found}"`);
+  assert.ok(tooLarge.found.includes(String(maxActiveBytes + 1)), `finding must report byte size; got "${tooLarge.found}"`);
+  assert.ok(tooLarge.found.includes(String(maxActiveBytes)), `finding must report 1 MiB byte cap; got "${tooLarge.found}"`);
   assert.equal(
     badRes.envelope.findings.some((f) => f.token.includes('small.md')),
     false,
