@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { hasDisallowedCodePoint } from '../../governance/src/frontmatter.ts';
+import { assertInvalidPropSeedsFailClosed, createSeededProp, runWithSeededReplay } from '../../governance/test/prop-seed.ts';
 import {
   ACTIVE_TEXT_MAX_BYTES,
   type CliIo,
@@ -961,230 +962,445 @@ test('REQ-GOV-080 environment: real subprocess CLI runs with node_modules absent
 // ============================================================================
 
 test('REQ-GOV-081 property: nonexistent and superseded/retired/Rejected IDs fail across generated active documents while fences, reserved ranges, lineage syntax, and closed exemptions pass', (t) => {
-  const rng = mulberry32(40_081);
+  const defaultSeed = 40_081;
+  assertInvalidPropSeedsFailClosed(defaultSeed);
+  const { seed, seedTag, rng, pick } = createSeededProp(defaultSeed);
 
-  // Property trials across all 5 ID domains (nonexistent + superseded/retired/Rejected)
-  const nonexistentTokens = ['D9999-999', 'P99', 'REQ-FAKE-999', 'REQ-GOV-999', 'F-FAKE-999', 'RFC-0999'];
-  const staleExpectations: Array<{ token: string; rule: string; successor?: string }> = [
-    { token: 'D7141-050', rule: 'superseded-decision', successor: 'D2ffd-002' },
-    { token: 'REQ-HRN-028', rule: 'superseded-req', successor: 'REQ-HRN-001' },
-    { token: 'REQ-HOK-400', rule: 'superseded-req' },
-    { token: 'REQ-OLD-001', rule: 'superseded-req' },
-    { token: 'F-HRN-028', rule: 'superseded-feature', successor: 'F-HRN-001' },
-    { token: 'F-OLD-001', rule: 'retired-feature' },
-    { token: 'RFC-0034', rule: 'superseded-rfc', successor: 'RFC-0001' },
-    { token: 'RFC-0032', rule: 'rejected-rfc' },
-  ];
+  runWithSeededReplay(seed, () => {
+    // Property trials across all 5 ID domains (nonexistent + superseded/retired/Rejected)
+    const nonexistentTokens = ['D9999-999', 'P99', 'REQ-FAKE-999', 'REQ-GOV-999', 'F-FAKE-999', 'RFC-0999'];
+    const staleExpectations: Array<{ token: string; rule: string; successor?: string }> = [
+      { token: 'D7141-050', rule: 'superseded-decision', successor: 'D2ffd-002' },
+      { token: 'REQ-HRN-028', rule: 'superseded-req', successor: 'REQ-HRN-001' },
+      { token: 'REQ-HOK-400', rule: 'superseded-req' },
+      { token: 'REQ-OLD-001', rule: 'superseded-req' },
+      { token: 'F-HRN-028', rule: 'superseded-feature', successor: 'F-HRN-001' },
+      { token: 'F-OLD-001', rule: 'retired-feature' },
+      { token: 'RFC-0034', rule: 'superseded-rfc', successor: 'RFC-0001' },
+      { token: 'RFC-0032', rule: 'rejected-rfc' },
+    ];
 
-  const baseRoot = fixtureRepo(t, makeCleanTree());
-  for (let trial = 0; trial < 12; trial += 1) {
-    const missingTok = nonexistentTokens[Math.floor(rng() * nonexistentTokens.length)];
-    const staleCase = staleExpectations[Math.floor(rng() * staleExpectations.length)];
-    const nl = trial % 2 === 0 ? '\n' : '\r\n';
-    const doc = [
-      `# Generated trial ${trial}`,
-      '',
-      `Active prose citing ${missingTok} and ${staleCase.token}.`,
-      '',
-      '```markdown',
-      'Fenced code block citing REQ-FAKE-777, D9999-888, D7141-050, RFC-0032, and F-OLD-001.',
-      '```',
-      '',
-      '~~~text',
-      'Tilde fence citing P99, REQ-HRN-028, and RFC-0034.',
-      '~~~',
-      '',
-    ].join(nl);
-    const rel = `docs/gen-${trial}.md`;
-    fs.writeFileSync(path.join(baseRoot, ...rel.split('/')), doc, 'utf8');
-    const res = runDocRefs({ root: baseRoot, files: [rel] });
-    assert.equal(res.exitCode, 1, `trial ${trial}: expected exit 1 for ${missingTok} + ${staleCase.token}`);
-    assert.ok(
-      res.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === missingTok),
-      `trial ${trial}: expected nonexistent-id for ${missingTok}; got ${JSON.stringify(res.envelope.findings)}`,
-    );
-    const staleHit = res.envelope.findings.find((f) => f.rule === staleCase.rule && f.token === staleCase.token);
-    assert.ok(staleHit !== undefined, `trial ${trial}: expected ${staleCase.rule} for ${staleCase.token}; got ${JSON.stringify(res.envelope.findings)}`);
-    if (staleCase.successor !== undefined) {
+    const baseRoot = fixtureRepo(t, makeCleanTree());
+    const trials: Array<{ rel: string; missingTok: string; staleCase: (typeof staleExpectations)[number] }> = [];
+    const totalTrials = 104;
+
+    // Cover every deterministic boundary pair across all 6 nonexistent tokens and 8 stale cases first, then randomized combinations to >= 100
+    for (let trial = 0; trial < totalTrials; trial += 1) {
+      const missingTok =
+        trial < nonexistentTokens.length * staleExpectations.length ? nonexistentTokens[Math.floor(trial / staleExpectations.length)] : pick(nonexistentTokens);
+      const staleCase =
+        trial < nonexistentTokens.length * staleExpectations.length ? staleExpectations[trial % staleExpectations.length] : pick(staleExpectations);
+      const nl = (trial < 48 ? trial % 2 === 0 : rng() < 0.5) ? '\n' : '\r\n';
+      const wrapMissing = rng() < 0.5 ? `\`${missingTok}\`` : missingTok;
+      const wrapStale = rng() < 0.5 ? `\`${staleCase.token}\`` : staleCase.token;
+      const doc = [
+        `# Generated trial ${trial}`,
+        '',
+        `Active prose citing ${wrapMissing} and ${wrapStale} alongside valid REQ-GOV-050 and D1062-001.`,
+        '',
+        '```markdown',
+        'Fenced code block citing REQ-FAKE-777, D9999-888, D7141-050, RFC-0032, and F-OLD-001.',
+        '```',
+        '',
+        '~~~text',
+        'Tilde fence citing P88, REQ-HRN-028, and RFC-0034.',
+        '~~~',
+        '',
+      ].join(nl);
+      const rel = `docs/gen-${String(trial).padStart(3, '0')}.md`;
+      fs.writeFileSync(path.join(baseRoot, ...rel.split('/')), doc, 'utf8');
+      trials.push({ rel, missingTok, staleCase });
+    }
+
+    assert.ok(trials.length >= 100, `${seedTag} REQ-BLD-236 requires >= 100 generated inputs`);
+
+    const batchRes = runDocRefs({ root: baseRoot, files: trials.map((item) => item.rel) });
+    assert.equal(batchRes.exitCode, 1, `${seedTag} generated active documents batch must exit 1`);
+    const findingsByFile = new Map<string, DocRefFinding[]>();
+    for (const f of batchRes.envelope.findings) {
+      const list = findingsByFile.get(f.file) ?? [];
+      list.push(f);
+      findingsByFile.set(f.file, list);
+    }
+
+    for (let trial = 0; trial < trials.length; trial += 1) {
+      const { rel, missingTok, staleCase } = trials[trial];
+      const fileFindings = findingsByFile.get(rel) ?? [];
       assert.ok(
-        staleHit.fix.includes(staleCase.successor),
-        `trial ${trial}: Fix for ${staleCase.token} must name active successor ${staleCase.successor}; got "${staleHit.fix}"`,
+        fileFindings.some((f) => f.rule === 'nonexistent-id' && f.token === missingTok),
+        `${seedTag} trial ${trial}: expected nonexistent-id for ${missingTok}; got ${JSON.stringify(fileFindings)}`,
+      );
+      const staleHit = fileFindings.find((f) => f.rule === staleCase.rule && f.token === staleCase.token);
+      assert.ok(staleHit !== undefined, `${seedTag} trial ${trial}: expected ${staleCase.rule} for ${staleCase.token}; got ${JSON.stringify(fileFindings)}`);
+      if (staleCase.successor !== undefined) {
+        assert.ok(
+          staleHit.fix.includes(staleCase.successor),
+          `${seedTag} trial ${trial}: Fix for ${staleCase.token} must name active successor ${staleCase.successor}; got "${staleHit.fix}"`,
+        );
+      }
+      assert.equal(staleHit.retest, `npm run check:refs -- ${rel}`);
+      // Ensure fenced tokens were NOT reported
+      assert.equal(
+        fileFindings.some((f) => f.token === 'REQ-FAKE-777' || f.token === 'D9999-888' || f.token === 'P88'),
+        false,
+        `${seedTag} trial ${trial}: fenced code block IDs must not be flagged`,
       );
     }
-    assert.equal(staleHit.retest, `npm run check:refs -- ${rel}`);
-    // Ensure fenced tokens were NOT reported
-    assert.equal(
-      res.envelope.findings.some((f) => f.token === 'REQ-FAKE-777' || f.token === 'D9999-888' || f.token === 'P99'),
-      false,
-      `trial ${trial}: fenced code block IDs must not be flagged`,
+
+    // Reserved RFC numbers and reserved REQ-<AREA>-<NNN> range starts (EX-0040-03 positive + negative fixtures)
+    const reservedOkDoc = [
+      '# Reserved ranges',
+      '',
+      'Reserved RFCs: RFC-0039, RFC-0041, RFC-0042.',
+      'Open range: REQ-HOC-001 and up, and backticked `REQ-HOC-001` and up.',
+      'Bounded ranges: `REQ-ISS-001` to `099`, `REQ-ISS-001`\u2013`099`, `REQ-HOK-600` to `649`, `REQ-HOK-600`-`649`.',
+      'Existing RFC sub-ranges: REQ-UI-243 to 259, `REQ-UI-243` to `259`, REQ-HRN-170 to 199.',
+      '',
+    ].join('\n');
+    fs.writeFileSync(path.join(baseRoot, 'docs', 'reserved-ok.md'), reservedOkDoc, 'utf8');
+    const reservedOkRes = runDocRefs({ root: baseRoot, files: ['docs/reserved-ok.md'] });
+    assert.equal(reservedOkRes.exitCode, 0, `${seedTag} valid reserved range starts must pass; stderr=${reservedOkRes.stderr}`);
+
+    const reservedBadCases = [
+      { name: 'bare unpaired reserved start', text: '# Bad\n\nBare REQ-HOC-001 without range syntax.\n', token: 'REQ-HOC-001' },
+      { name: 'unreserved start with range', text: '# Bad\n\nUnreserved REQ-HOC-002 to 099.\n', token: 'REQ-HOC-002' },
+      { name: 'nonexistent area with range', text: '# Bad\n\nUnknown REQ-FAKE-999 to 999.\n', token: 'REQ-FAKE-999' },
+    ];
+    for (const c of reservedBadCases) {
+      const rel = 'docs/reserved-bad.md';
+      fs.writeFileSync(path.join(baseRoot, ...rel.split('/')), c.text, 'utf8');
+      const res = runDocRefs({ root: baseRoot, files: [rel] });
+      assert.equal(res.exitCode, 1, `${seedTag} ${c.name}: must exit 1`);
+      assert.ok(
+        res.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === c.token),
+        `${seedTag} ${c.name}: expected nonexistent-id for ${c.token}; got ${JSON.stringify(res.envelope.findings)}`,
+      );
+    }
+
+    // Automatic lineage syntax (single-line, cross-line within block, optional [, backticks, RFC-NNNN bridge)
+    const lineageKeywords = [
+      'supersedes D7141-050',
+      'superseding\nD2432-002',
+      'superseded `REQ-HRN-028`',
+      'superseded by\nREQ-HRN-028',
+      'replaces RFC-0034 REQ-OLD-001',
+      'replacing superseded REQ-HRN-028',
+      'replaced `D7141-050`',
+      'retires F-OLD-001',
+      'retiring\nF-HRN-028',
+      'retired F-OLD-001',
+      'Rejected [RFC-0032](../rfcs/0032-rejected-hook.md)',
+      'folded into\nREQ-HRN-028',
+    ];
+    const lineageDoc = ['# Lineage examples', '', ...lineageKeywords.flatMap((line) => [line, ''])].join('\n');
+    fs.writeFileSync(path.join(baseRoot, 'docs', 'lineage-ok.md'), lineageDoc, 'utf8');
+    const lineageOkRes = runDocRefs({ root: baseRoot, files: ['docs/lineage-ok.md'] });
+    assert.equal(lineageOkRes.exitCode, 0, `${seedTag} valid automatic lineage syntax must pass; stderr=${lineageOkRes.stderr}`);
+
+    // Negative control: lineage keyword separated by blank line (cross-block) must NOT exempt
+    fs.writeFileSync(
+      path.join(baseRoot, 'docs', 'lineage-cross-block.md'),
+      '# Cross block\n\nThis paragraph says supersedes.\n\nREQ-HRN-028 stands alone.\n',
+      'utf8',
     );
-  }
+    const crossBlockRes = runDocRefs({ root: baseRoot, files: ['docs/lineage-cross-block.md'] });
+    assert.equal(crossBlockRes.exitCode, 1, `${seedTag} lineage keyword across block boundary must not exempt REQ-HRN-028`);
+    assert.ok(crossBlockRes.envelope.findings.some((f) => f.rule === 'superseded-req' && f.token === 'REQ-HRN-028'));
 
-  // Reserved RFC numbers and reserved REQ-<AREA>-<NNN> range starts (EX-0040-03 positive + negative fixtures)
-  const reservedOkDoc = [
-    '# Reserved ranges',
-    '',
-    'Reserved RFCs: RFC-0039, RFC-0041, RFC-0042.',
-    'Open range: REQ-HOC-001 and up, and backticked `REQ-HOC-001` and up.',
-    'Bounded ranges: `REQ-ISS-001` to `099`, `REQ-ISS-001`\u2013`099`, `REQ-HOK-600` to `649`, `REQ-HOK-600`-`649`.',
-    'Existing RFC sub-ranges: REQ-UI-243 to 259, `REQ-UI-243` to `259`, REQ-HRN-170 to 199.',
-    '',
-  ].join('\n');
-  fs.writeFileSync(path.join(baseRoot, 'docs', 'reserved-ok.md'), reservedOkDoc, 'utf8');
-  const reservedOkRes = runDocRefs({ root: baseRoot, files: ['docs/reserved-ok.md'] });
-  assert.equal(reservedOkRes.exitCode, 0, `valid reserved range starts must pass; stderr=${reservedOkRes.stderr}`);
-
-  const reservedBadCases = [
-    { name: 'bare unpaired reserved start', text: '# Bad\n\nBare REQ-HOC-001 without range syntax.\n', token: 'REQ-HOC-001' },
-    { name: 'unreserved start with range', text: '# Bad\n\nUnreserved REQ-HOC-002 to 099.\n', token: 'REQ-HOC-002' },
-    { name: 'nonexistent area with range', text: '# Bad\n\nUnknown REQ-FAKE-999 to 999.\n', token: 'REQ-FAKE-999' },
-  ];
-  for (const c of reservedBadCases) {
-    const rel = 'docs/reserved-bad.md';
-    fs.writeFileSync(path.join(baseRoot, ...rel.split('/')), c.text, 'utf8');
-    const res = runDocRefs({ root: baseRoot, files: [rel] });
-    assert.equal(res.exitCode, 1, `${c.name}: must exit 1`);
-    assert.ok(
-      res.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === c.token),
-      `${c.name}: expected nonexistent-id for ${c.token}; got ${JSON.stringify(res.envelope.findings)}`,
+    // Full closed exemption paths (archives, Rejected/Superseded RFCs + supplements, TEMPLATE, README ranges)
+    const exemptRoot = fixtureRepo(
+      t,
+      makeCleanTree({
+        'docs/decisions-history.md': '# History\n\nCites REQ-FAKE-101, D7141-050, and RFI 7141-10.\n',
+        'docs/research/README-history.md': '# Research history\n\nCites REQ-FAKE-102 and D7141-050.\n',
+        'docs/engineering/tool-evaluations/README-history.md': '# Eval history\n\nCites REQ-FAKE-103 and D7141-050.\n',
+        'docs/progress-history/2026-12.md': '# Progress archive\n\nCites REQ-FAKE-104 and D7141-050.\n',
+        'docs/research/2ffd-1-note.md': '# Research note\n\nCites REQ-FAKE-105 and D7141-050.\n',
+        'docs/plans/completed/357-archive.md': '# Completed plan\n\nCites REQ-FAKE-106 and D7141-050.\n',
+        'docs/engineering/reviews/rfcs/REV-0001-01.md': '# Review archive\n\nCites REQ-FAKE-107 and D7141-050.\n',
+      }),
     );
-  }
-
-  // Automatic lineage syntax (single-line, cross-line within block, optional [, backticks, RFC-NNNN bridge)
-  const lineageKeywords = [
-    'supersedes D7141-050',
-    'superseding\nD2432-002',
-    'superseded `REQ-HRN-028`',
-    'superseded by\nREQ-HRN-028',
-    'replaces RFC-0034 REQ-OLD-001',
-    'replacing superseded REQ-HRN-028',
-    'replaced `D7141-050`',
-    'retires F-OLD-001',
-    'retiring\nF-HRN-028',
-    'retired F-OLD-001',
-    'Rejected [RFC-0032](../rfcs/0032-rejected-hook.md)',
-    'folded into\nREQ-HRN-028',
-  ];
-  const lineageDoc = ['# Lineage examples', '', ...lineageKeywords.flatMap((line) => [line, ''])].join('\n');
-  fs.writeFileSync(path.join(baseRoot, 'docs', 'lineage-ok.md'), lineageDoc, 'utf8');
-  const lineageOkRes = runDocRefs({ root: baseRoot, files: ['docs/lineage-ok.md'] });
-  assert.equal(lineageOkRes.exitCode, 0, `valid automatic lineage syntax must pass; stderr=${lineageOkRes.stderr}`);
-
-  // Negative control: lineage keyword separated by blank line (cross-block) must NOT exempt
-  fs.writeFileSync(
-    path.join(baseRoot, 'docs', 'lineage-cross-block.md'),
-    '# Cross block\n\nThis paragraph says supersedes.\n\nREQ-HRN-028 stands alone.\n',
-    'utf8',
-  );
-  const crossBlockRes = runDocRefs({ root: baseRoot, files: ['docs/lineage-cross-block.md'] });
-  assert.equal(crossBlockRes.exitCode, 1, 'lineage keyword across block boundary must not exempt REQ-HRN-028');
-  assert.ok(crossBlockRes.envelope.findings.some((f) => f.rule === 'superseded-req' && f.token === 'REQ-HRN-028'));
-
-  // Full closed exemption paths (archives, Rejected/Superseded RFCs + supplements, TEMPLATE, README ranges)
-  const exemptRoot = fixtureRepo(
-    t,
-    makeCleanTree({
-      'docs/decisions-history.md': '# History\n\nCites REQ-FAKE-101, D7141-050, and RFI 7141-10.\n',
-      'docs/research/README-history.md': '# Research history\n\nCites REQ-FAKE-102 and D7141-050.\n',
-      'docs/engineering/tool-evaluations/README-history.md': '# Eval history\n\nCites REQ-FAKE-103 and D7141-050.\n',
-      'docs/progress-history/2026-12.md': '# Progress archive\n\nCites REQ-FAKE-104 and D7141-050.\n',
-      'docs/research/2ffd-1-note.md': '# Research note\n\nCites REQ-FAKE-105 and D7141-050.\n',
-      'docs/plans/completed/357-archive.md': '# Completed plan\n\nCites REQ-FAKE-106 and D7141-050.\n',
-      'docs/engineering/reviews/rfcs/REV-0001-01.md': '# Review archive\n\nCites REQ-FAKE-107 and D7141-050.\n',
-    }),
-  );
-  const exemptRes = runDocRefs({ root: exemptRoot, all: true });
-  assert.equal(exemptRes.exitCode, 0, `all closed exemption paths must pass audit:refs; stderr=${exemptRes.stderr}`);
+    const exemptRes = runDocRefs({ root: exemptRoot, all: true });
+    assert.equal(exemptRes.exitCode, 0, `${seedTag} all closed exemption paths must pass audit:refs; stderr=${exemptRes.stderr}`);
+  });
 });
 
 test('REQ-GOV-081 property: docs/decisions.md P25 row keying and non-RFC inline version-changelog paragraphs separate superseded exemptions from nonexistent and new-row blocks', (t) => {
-  // 1. Committed docs/decisions.md rows pass superseded IDs; blank-rationale backfill on pre-existing row stays unflagged under --staged and --diff
-  const root = fixtureRepo(
-    t,
-    makeCleanTree({
-      'docs/research/README.md':
-        '# Research index\n\nv1.2 (2026-12-28, M1062-001) updates index after D7141-050 and REQ-HRN-028.\n\n## Notes\n\nActive REQ-GOV-050.\n',
-      'docs/engineering/tool-evaluations/README.md':
-        '# Tool evaluations\n\nv1.3 (2026-12-28, M1062-001) notes D7141-050 and RFC-0032.\n\n## Records\n\nActive D1062-001.\n',
-      'docs/plans/active-plan.md':
-        '# Active plan\n\nv1.4 (2026-12-28, M1062-001) transitions off D2432-002 and REQ-HRN-028.\n\n## Steps\n\nActive REQ-GOV-080.\n',
-      'agents/prompts/sample.md': '# Sample prompt\n\nv1.8 (2026-12-28, M1062-001) updates guidance off D7141-050.\n\n## Instructions\n\nActive P25.\n',
-    }),
-  );
+  const defaultSeed = 40_081_100;
+  assertInvalidPropSeedsFailClosed(defaultSeed);
+  const { seed, seedTag, rng, pick, nextInt } = createSeededProp(defaultSeed);
 
-  const baselineAudit = runDocRefs({ root, all: true });
-  assert.equal(baselineAudit.exitCode, 0, `committed decisions + 5 non-RFC changelog headers must pass; stderr=${baselineAudit.stderr}`);
+  runWithSeededReplay(seed, () => {
+    // 1. Committed docs/decisions.md rows pass superseded IDs; blank-rationale backfill on pre-existing row stays unflagged under --staged and --diff
+    const root = fixtureRepo(
+      t,
+      makeCleanTree({
+        'docs/research/README.md':
+          '# Research index\n\nv1.2 (2026-12-28, M1062-001) updates index after D7141-050 and REQ-HRN-028.\n\n## Notes\n\nActive REQ-GOV-050.\n',
+        'docs/engineering/tool-evaluations/README.md':
+          '# Tool evaluations\n\nv1.3 (2026-12-28, M1062-001) notes D7141-050 and RFC-0032.\n\n## Records\n\nActive D1062-001.\n',
+        'docs/plans/active-plan.md':
+          '# Active plan\n\nv1.4 (2026-12-28, M1062-001) transitions off D2432-002 and REQ-HRN-028.\n\n## Steps\n\nActive REQ-GOV-080.\n',
+        'agents/prompts/sample.md': '# Sample prompt\n\nv1.8 (2026-12-28, M1062-001) updates guidance off D7141-050.\n\n## Instructions\n\nActive P25.\n',
+      }),
+    );
 
-  // Backfill blank rationale on pre-existing committed row whose Decision cites a superseded decision
-  const baseSha = git(root, ['rev-parse', 'HEAD']);
-  const origDecisions = fs.readFileSync(path.join(root, 'docs', 'decisions.md'), 'utf8');
-  const backfilled = origDecisions.replace(
-    '| D65ce-056 | Committed historical row mentioning RFI 65ce-12 and D7141-050 in prose. | 2026-12-14 | commander | session log RFI 65ce-12 | | |',
-    '| D65ce-056 | Committed historical row mentioning RFI 65ce-12 and D7141-050 in prose. | 2026-12-14 | commander | session log RFI 65ce-12 | Backfilled rationale explaining historical context cleanly. | |',
-  );
-  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), backfilled, 'utf8');
-  git(root, ['add', 'docs/decisions.md']);
-  const backfillStaged = runDocRefs({ root, staged: true });
-  assert.equal(backfillStaged.exitCode, 0, `pre-existing row backfill must pass --staged; stderr=${backfillStaged.stderr}`);
-  git(root, ['commit', '-q', '--no-verify', '-m', 'backfill rationale']);
-  const backfillDiff = runDocRefs({ root, diff: `${baseSha}..HEAD` });
-  assert.equal(backfillDiff.exitCode, 0, `pre-existing row backfill must pass --diff; stderr=${backfillDiff.stderr}`);
+    const baselineAudit = runDocRefs({ root, all: true });
+    assert.equal(baselineAudit.exitCode, 0, `${seedTag} committed decisions + 5 non-RFC changelog headers must pass; stderr=${baselineAudit.stderr}`);
 
-  // 2. Newly added + decision row (ID absent from HEAD / mergeBase) citing superseded/Rejected ID outside lineage MUST exit 1
-  const beforeNewSha = git(root, ['rev-parse', 'HEAD']);
-  const withBadNewRow = makeDecisionsMd([
-    '| D1062-010 | New policy citing stale D7141-050 and REQ-HRN-028 directly. | 2026-12-28 | commander | session log | Explains why the new policy was added cleanly. | |',
-  ]);
-  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), withBadNewRow, 'utf8');
-  git(root, ['add', 'docs/decisions.md']);
-  const newRowStaged = runDocRefs({ root, staged: true });
-  assert.equal(newRowStaged.exitCode, 1, 'new + decision row citing superseded ID must fail --staged');
-  assert.ok(
-    newRowStaged.envelope.findings.some((f) => f.rule === 'superseded-decision' && f.token === 'D7141-050'),
-    `expected superseded-decision on new row; got ${JSON.stringify(newRowStaged.envelope.findings)}`,
-  );
-  assert.ok(
-    newRowStaged.envelope.findings.some((f) => f.rule === 'superseded-req' && f.token === 'REQ-HRN-028'),
-    `expected superseded-req on new row; got ${JSON.stringify(newRowStaged.envelope.findings)}`,
-  );
-  git(root, ['commit', '-q', '--no-verify', '-m', 'new bad decision row']);
-  const newRowDiff = runDocRefs({ root, diff: `${beforeNewSha}..HEAD` });
-  assert.equal(newRowDiff.exitCode, 1, 'new + decision row citing superseded ID must fail --diff');
+    // Backfill blank rationale on pre-existing committed row whose Decision cites a superseded decision
+    const baseSha = git(root, ['rev-parse', 'HEAD']);
+    const origDecisions = fs.readFileSync(path.join(root, 'docs', 'decisions.md'), 'utf8');
+    const backfilled = origDecisions.replace(
+      '| D65ce-056 | Committed historical row mentioning RFI 65ce-12 and D7141-050 in prose. | 2026-12-14 | commander | session log RFI 65ce-12 | | |',
+      '| D65ce-056 | Committed historical row mentioning RFI 65ce-12 and D7141-050 in prose. | 2026-12-14 | commander | session log RFI 65ce-12 | Backfilled rationale explaining historical context cleanly. | |',
+    );
+    fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), backfilled, 'utf8');
+    git(root, ['add', 'docs/decisions.md']);
+    const backfillStaged = runDocRefs({ root, staged: true });
+    assert.equal(backfillStaged.exitCode, 0, `${seedTag} pre-existing row backfill must pass --staged; stderr=${backfillStaged.stderr}`);
+    git(root, ['commit', '-q', '--no-verify', '-m', 'backfill rationale']);
+    const backfillDiff = runDocRefs({ root, diff: `${baseSha}..HEAD` });
+    assert.equal(backfillDiff.exitCode, 0, `${seedTag} pre-existing row backfill must pass --diff; stderr=${backfillDiff.stderr}`);
 
-  // 3. Newly added + decision row using explicit lineage phrasing passes
-  const beforeLineageSha = git(root, ['rev-parse', 'HEAD']);
-  const withLineageRow = makeDecisionsMd([
-    '| D1062-011 | New policy that supersedes D7141-050 cleanly. | 2026-12-28 | commander | session log | Explains the replacement of the legacy policy cleanly. | |',
-  ]);
-  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), withLineageRow, 'utf8');
-  git(root, ['add', 'docs/decisions.md']);
-  const lineageRowStaged = runDocRefs({ root, staged: true });
-  assert.equal(lineageRowStaged.exitCode, 0, `new + decision row with lineage syntax must pass; stderr=${lineageRowStaged.stderr}`);
-  git(root, ['commit', '-q', '--no-verify', '-m', 'lineage decision row']);
-  assert.equal(runDocRefs({ root, diff: `${beforeLineageSha}..HEAD` }).exitCode, 0);
+    // 2. Newly added + decision row (ID absent from HEAD / mergeBase) citing superseded/Rejected ID outside lineage MUST exit 1
+    const beforeNewSha = git(root, ['rev-parse', 'HEAD']);
+    const withBadNewRow = makeDecisionsMd([
+      '| D1062-010 | New policy citing stale D7141-050 and REQ-HRN-028 directly. | 2026-12-28 | commander | session log | Explains why the new policy was added cleanly. | |',
+    ]);
+    fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), withBadNewRow, 'utf8');
+    git(root, ['add', 'docs/decisions.md']);
+    const newRowStaged = runDocRefs({ root, staged: true });
+    assert.equal(newRowStaged.exitCode, 1, `${seedTag} new + decision row citing superseded ID must fail --staged`);
+    assert.ok(
+      newRowStaged.envelope.findings.some((f) => f.rule === 'superseded-decision' && f.token === 'D7141-050'),
+      `${seedTag} expected superseded-decision on new row; got ${JSON.stringify(newRowStaged.envelope.findings)}`,
+    );
+    assert.ok(
+      newRowStaged.envelope.findings.some((f) => f.rule === 'superseded-req' && f.token === 'REQ-HRN-028'),
+      `${seedTag} expected superseded-req on new row; got ${JSON.stringify(newRowStaged.envelope.findings)}`,
+    );
+    git(root, ['commit', '-q', '--no-verify', '-m', 'new bad decision row']);
+    const newRowDiff = runDocRefs({ root, diff: `${beforeNewSha}..HEAD` });
+    assert.equal(newRowDiff.exitCode, 1, `${seedTag} new + decision row citing superseded ID must fail --diff`);
 
-  // 4. Nonexistent ID in committed docs/decisions.md OR inside non-RFC v<M>.<N> changelog paragraph MUST exit 1
-  const badCommittedRoot = fixtureRepo(
-    t,
-    makeCleanTree({
-      'docs/decisions.md': makeDecisionsMd([
-        '| D1062-012 | Committed row citing nonexistent REQ-FAKE-999. | 2026-12-28 | commander | session log | Records a test fixture with a broken requirement ID. | |',
-      ]),
-    }),
-  );
-  const badCommittedRes = runDocRefs({ root: badCommittedRoot, files: ['docs/decisions.md'] });
-  assert.equal(badCommittedRes.exitCode, 1, 'nonexistent ID in committed docs/decisions.md must exit 1');
-  assert.ok(badCommittedRes.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === 'REQ-FAKE-999'));
+    // 3. Newly added + decision row using explicit lineage phrasing passes
+    const beforeLineageSha = git(root, ['rev-parse', 'HEAD']);
+    const withLineageRow = makeDecisionsMd([
+      '| D1062-011 | New policy that supersedes D7141-050 cleanly. | 2026-12-28 | commander | session log | Explains the replacement of the legacy policy cleanly. | |',
+    ]);
+    fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), withLineageRow, 'utf8');
+    git(root, ['add', 'docs/decisions.md']);
+    const lineageRowStaged = runDocRefs({ root, staged: true });
+    assert.equal(lineageRowStaged.exitCode, 0, `${seedTag} new + decision row with lineage syntax must pass; stderr=${lineageRowStaged.stderr}`);
+    git(root, ['commit', '-q', '--no-verify', '-m', 'lineage decision row']);
+    assert.equal(runDocRefs({ root, diff: `${beforeLineageSha}..HEAD` }).exitCode, 0);
 
-  const badChangelogRoot = fixtureRepo(
-    t,
-    makeCleanTree({
-      'docs/plans/active-plan.md': '# Active plan\n\nv1.5 (2026-12-28, M1062-001) mentions nonexistent REQ-FAKE-999.\n\n## Steps\n\nActive.\n',
-    }),
-  );
-  const badChangelogRes = runDocRefs({ root: badChangelogRoot, files: ['docs/plans/active-plan.md'] });
-  assert.equal(badChangelogRes.exitCode, 1, 'nonexistent ID in non-RFC changelog paragraph must exit 1');
-  assert.ok(badChangelogRes.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === 'REQ-FAKE-999'));
+    // 4. Nonexistent ID in committed docs/decisions.md OR inside non-RFC v<M>.<N> changelog paragraph MUST exit 1
+    const badCommittedRoot = fixtureRepo(
+      t,
+      makeCleanTree({
+        'docs/decisions.md': makeDecisionsMd([
+          '| D1062-012 | Committed row citing nonexistent REQ-FAKE-999. | 2026-12-28 | commander | session log | Records a test fixture with a broken requirement ID. | |',
+        ]),
+      }),
+    );
+    const badCommittedRes = runDocRefs({ root: badCommittedRoot, files: ['docs/decisions.md'] });
+    assert.equal(badCommittedRes.exitCode, 1, `${seedTag} nonexistent ID in committed docs/decisions.md must exit 1`);
+    assert.ok(badCommittedRes.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === 'REQ-FAKE-999'));
+
+    const badChangelogRoot = fixtureRepo(
+      t,
+      makeCleanTree({
+        'docs/plans/active-plan.md': '# Active plan\n\nv1.5 (2026-12-28, M1062-001) mentions nonexistent REQ-FAKE-999.\n\n## Steps\n\nActive.\n',
+      }),
+    );
+    const badChangelogRes = runDocRefs({ root: badChangelogRoot, files: ['docs/plans/active-plan.md'] });
+    assert.equal(badChangelogRes.exitCode, 1, `${seedTag} nonexistent ID in non-RFC changelog paragraph must exit 1`);
+    assert.ok(badChangelogRes.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === 'REQ-FAKE-999'));
+
+    // 5. Seeded >= 100 generated P25 row-keying and non-RFC changelog inputs (boundary, malformed, and randomized)
+    const stalePool: ReadonlyArray<{ token: string; rule: string }> = [
+      { token: 'D7141-050', rule: 'superseded-decision' },
+      { token: 'D2432-002', rule: 'superseded-decision' },
+      { token: 'REQ-HRN-028', rule: 'superseded-req' },
+      { token: 'F-HRN-028', rule: 'superseded-feature' },
+      { token: 'F-OLD-001', rule: 'retired-feature' },
+      { token: 'RFC-0034', rule: 'superseded-rfc' },
+      { token: 'RFC-0032', rule: 'rejected-rfc' },
+    ];
+    const nonexistentPool = ['REQ-FAKE-901', 'D9999-901', 'F-FAKE-901', 'RFC-0991', 'P98'] as const;
+    const lineageVerbs = ['supersedes', 'replaces', 'retires'] as const;
+
+    // 5a. 60 generated decision rows (20 pre-existing committed rows backfilled cleanly + 20 new lineage rows + 20 new stale-citation rows)
+    const preRows: string[] = [];
+    const preRowsBackfilled: string[] = [];
+    for (let i = 0; i < 20; i += 1) {
+      const id = `D65ce-${String(100 + i)}`;
+      const stale = stalePool[i % stalePool.length];
+      preRows.push(`| ${id} | Committed historical record mentioning ${stale.token} in archived context. | 2026-12-14 | commander | session log | | |`);
+      preRowsBackfilled.push(
+        `| ${id} | Committed historical record mentioning ${stale.token} in archived context. | 2026-12-14 | commander | session log | Backfilled rationale for historical item ${i} referencing #424 cleanly. | |`,
+      );
+    }
+
+    const propDecBase = makeDecisionsMd().replace(
+      '| D65ce-056 | Committed historical row mentioning RFI 65ce-12 and D7141-050 in prose. | 2026-12-14 | commander | session log RFI 65ce-12 | | |',
+      [
+        '| D65ce-056 | Committed historical row mentioning RFI 65ce-12 and D7141-050 in prose. | 2026-12-14 | commander | session log RFI 65ce-12 | | |',
+        ...preRows,
+      ].join('\n'),
+    );
+    const propRoot = fixtureRepo(t, makeCleanTree({ 'docs/decisions.md': propDecBase }));
+    const propBaseSha = git(propRoot, ['rev-parse', 'HEAD']);
+
+    const cleanNewRows: string[] = [];
+    const expectedBadRows: Array<{ id: string; token: string; rule: string }> = [];
+    const badNewRows: string[] = [];
+
+    for (let i = 0; i < 20; i += 1) {
+      const id = `D1062-${String(200 + i)}`;
+      const stale = pick(stalePool);
+      const verb = pick(lineageVerbs);
+      cleanNewRows.push(
+        `| ${id} | Active ruling that ${verb} ${stale.token} under #424. | 2026-12-28 | commander | commander ruling | Explains why the updated ruling replaces the older policy cleanly. | |`,
+      );
+    }
+    for (let i = 0; i < 20; i += 1) {
+      const id = `D1062-${String(300 + i)}`;
+      const stale = stalePool[i % stalePool.length];
+      const inRationale = rng() < 0.5;
+      expectedBadRows.push({ id, token: stale.token, rule: stale.rule });
+      if (inRationale) {
+        badNewRows.push(
+          `| ${id} | Active ruling aligned with #424 governance lifecycle. | 2026-12-28 | commander | commander ruling | Rationale cites ${stale.token} directly without lineage syntax. | |`,
+        );
+      } else {
+        badNewRows.push(
+          `| ${id} | Active ruling citing ${stale.token} directly without lineage syntax. | 2026-12-28 | commander | commander ruling | Rationale explains governance alignment cleanly under #424. | |`,
+        );
+      }
+    }
+
+    // Apply clean backfills + 20 clean new lineage rows first: must pass --staged and --diff
+    let propDecClean = propDecBase;
+    for (let i = 0; i < 20; i += 1) {
+      propDecClean = propDecClean.replace(preRows[i], preRowsBackfilled[i]);
+    }
+    propDecClean = `${propDecClean.trimEnd()}\n${cleanNewRows.join('\n')}\n`;
+    fs.writeFileSync(path.join(propRoot, 'docs', 'decisions.md'), propDecClean, 'utf8');
+    git(propRoot, ['add', 'docs/decisions.md']);
+    const propCleanStaged = runDocRefs({ root: propRoot, staged: true });
+    assert.equal(propCleanStaged.exitCode, 0, `${seedTag} 20 clean backfills + 20 lineage new rows must exit 0; stderr=${propCleanStaged.stderr}`);
+
+    // Now append 20 bad new rows citing stale IDs outside lineage: every single one must be caught by exact line/rule/token
+    const propDecWithBad = `${propDecClean.trimEnd()}\n${badNewRows.join('\n')}\n`;
+    const propLines = propDecWithBad.split('\n');
+    fs.writeFileSync(path.join(propRoot, 'docs', 'decisions.md'), propDecWithBad, 'utf8');
+    git(propRoot, ['add', 'docs/decisions.md']);
+    const propBadStaged = runDocRefs({ root: propRoot, staged: true });
+    assert.equal(propBadStaged.exitCode, 1, `${seedTag} 20 bad new rows must exit 1 under --staged`);
+    git(propRoot, ['commit', '-q', '--no-verify', '-m', 'seeded P25 decision rows']);
+    const propBadDiff = runDocRefs({ root: propRoot, diff: `${propBaseSha}..HEAD` });
+    assert.equal(propBadDiff.exitCode, 1, `${seedTag} 20 bad new rows must exit 1 under --diff`);
+
+    for (const [label, res] of [
+      ['--staged', propBadStaged],
+      ['--diff', propBadDiff],
+    ] as const) {
+      for (const exp of expectedBadRows) {
+        const expLine = propLines.findIndex((l) => l.startsWith(`| ${exp.id} |`)) + 1;
+        assert.ok(
+          res.envelope.findings.some((f) => f.file === 'docs/decisions.md' && f.line === expLine && f.rule === exp.rule && f.token === exp.token),
+          `${seedTag} ${label}: expected [${exp.rule}] on ${exp.id} line ${expLine} (${exp.token}); got ${JSON.stringify(res.envelope.findings.filter((f) => f.line === expLine))}`,
+        );
+      }
+      // Verify all 20 backfilled committed rows and 20 clean lineage new rows produced zero blocking errors
+      for (let i = 0; i < 20; i += 1) {
+        const preLine = propLines.findIndex((l) => l.startsWith(`| D65ce-${String(100 + i)} |`)) + 1;
+        const cleanLine = propLines.findIndex((l) => l.startsWith(`| D1062-${String(200 + i)} |`)) + 1;
+        assert.equal(
+          res.envelope.findings.some((f) => f.severity === 'error' && (f.line === preLine || f.line === cleanLine)),
+          false,
+          `${seedTag} ${label}: committed backfill line ${preLine} and lineage row line ${cleanLine} must emit zero blocking errors`,
+        );
+      }
+    }
+
+    // 5b. 44 generated non-RFC changelog files (22 valid top-of-file superseded headers + 22 malformed/post-H2/nonexistent failures)
+    const clPassFiles: string[] = [];
+    const clFailCases: Array<{ rel: string; expectedRule: string; expectedToken: string }> = [];
+    fs.mkdirSync(path.join(propRoot, 'docs', 'plans'), { recursive: true });
+    fs.mkdirSync(path.join(propRoot, 'agents', 'prompts'), { recursive: true });
+
+    for (let i = 0; i < 22; i += 1) {
+      const dir = i % 2 === 0 ? 'docs/plans' : 'agents/prompts';
+      const rel = `${dir}/prop-cl-ok-${String(i).padStart(2, '0')}.md`;
+      const stale = pick(stalePool);
+      const major = nextInt(1, 5);
+      const minor = nextInt(0, 99);
+      const nl = rng() < 0.5 ? '\n' : '\r\n';
+      const doc = [
+        `# Changelog fixture ${i}`,
+        '',
+        `v${major}.${minor} (2026-12-28, M1062-001) transitions off ${stale.token} cleanly.`,
+        '',
+        '## Active section',
+        '',
+        'Active reference REQ-GOV-080 and D1062-001.',
+        '',
+      ].join(nl);
+      fs.writeFileSync(path.join(propRoot, ...rel.split('/')), doc, 'utf8');
+      clPassFiles.push(rel);
+    }
+
+    for (let i = 0; i < 22; i += 1) {
+      const dir = i % 2 === 0 ? 'docs/plans' : 'agents/prompts';
+      const rel = `${dir}/prop-cl-bad-${String(i).padStart(2, '0')}.md`;
+      const nl = rng() < 0.5 ? '\n' : '\r\n';
+      const major = nextInt(1, 5);
+      const minor = nextInt(0, 99);
+      if (i % 2 === 0) {
+        // Nonexistent ID inside valid top-of-file changelog header must still fail
+        const missing = pick(nonexistentPool);
+        const doc = [
+          `# Bad changelog ${i}`,
+          '',
+          `v${major}.${minor} (2026-12-28, M1062-001) mentions nonexistent ${missing}.`,
+          '',
+          '## Active section',
+          '',
+          'Clean body.',
+          '',
+        ].join(nl);
+        fs.writeFileSync(path.join(propRoot, ...rel.split('/')), doc, 'utf8');
+        clFailCases.push({ rel, expectedRule: 'nonexistent-id', expectedToken: missing });
+      } else {
+        // v<M>.<N> paragraph placed AFTER first H2 heading is NOT exempt from superseded checks
+        const stale = pick(stalePool);
+        const doc = [`# Post-H2 changelog ${i}`, '', '## Section', '', `v${major}.${minor} (2026-12-28, M1062-001) cites ${stale.token} after H2.`, ''].join(
+          nl,
+        );
+        fs.writeFileSync(path.join(propRoot, ...rel.split('/')), doc, 'utf8');
+        clFailCases.push({ rel, expectedRule: stale.rule, expectedToken: stale.token });
+      }
+    }
+
+    assert.ok(60 + clPassFiles.length + clFailCases.length >= 100, `${seedTag} REQ-BLD-236 requires >= 100 generated inputs`);
+
+    const clPassRes = runDocRefs({ root: propRoot, files: clPassFiles });
+    assert.equal(clPassRes.exitCode, 0, `${seedTag} all 22 valid non-RFC changelog files must pass; stderr=${clPassRes.stderr}`);
+    assert.deepEqual(clPassRes.envelope.findings, []);
+
+    const clFailRes = runDocRefs({ root: propRoot, files: clFailCases.map((c) => c.rel) });
+    assert.equal(clFailRes.exitCode, 1, `${seedTag} all 22 bad changelog files must fail`);
+    for (const c of clFailCases) {
+      assert.ok(
+        clFailRes.envelope.findings.some((f) => f.file === c.rel && f.rule === c.expectedRule && f.token === c.expectedToken),
+        `${seedTag} ${c.rel}: expected [${c.expectedRule}] on ${c.expectedToken}; got ${JSON.stringify(clFailRes.envelope.findings.filter((f) => f.file === c.rel))}`,
+      );
+    }
+  });
 });
 
 // ============================================================================
@@ -1192,99 +1408,169 @@ test('REQ-GOV-081 property: docs/decisions.md P25 row keying and non-RFC inline 
 // ============================================================================
 
 test('REQ-GOV-082 property: specific RFI citations fail across LF/CRLF, inline code, cross-line wraps, changelog paragraphs, and new decision rows while preserving block boundaries, generic nouns, and committed decisions', (t) => {
-  const rng = mulberry32(40_082);
-  const root = fixtureRepo(t, makeCleanTree());
+  const defaultSeed = 40_082;
+  assertInvalidPropSeedsFailClosed(defaultSeed);
+  const { seed, seedTag, rng, pick, nextInt } = createSeededProp(defaultSeed);
 
-  const positiveSamples = [
-    'See RFI 7141-82 for details.',
-    'Multiple RFIs 65ce-12 apply here.',
-    'Sub-item RFI 65ce-12-3 applies.',
-    'Numeric RFI 42 must be replaced.',
-    'Inline code `RFI 7141-82` is caught too.',
-    'Inline plural `RFIs 65ce-12` is caught too.',
-    'Cross-line wrapped RFI\n7141-82 inside one paragraph.',
-    'Cross-line wrapped RFIs\r\n65ce-12 inside CRLF paragraph.',
-  ];
+  runWithSeededReplay(seed, () => {
+    const root = fixtureRepo(t, makeCleanTree());
 
-  for (let i = 0; i < positiveSamples.length; i += 1) {
-    const nl = rng() < 0.5 ? '\n' : '\r\n';
-    const sample = positiveSamples[i].replace(/\r?\n/g, nl);
-    const rel = `docs/rfi-pos-${i}.md`;
-    fs.writeFileSync(path.join(root, ...rel.split('/')), `# Sample ${i}${nl}${nl}${sample}${nl}`, 'utf8');
-    const res = runDocRefs({ root, files: [rel] });
-    assert.equal(res.exitCode, 1, `sample ${i} (${JSON.stringify(sample)}) must exit 1`);
-    const hit = res.envelope.findings.find((f) => f.rule === 'rfi-citation' && f.severity === 'error');
-    assert.ok(hit !== undefined, `sample ${i}: expected rfi-citation finding; got ${JSON.stringify(res.envelope.findings)}`);
-    assert.match(hit.fix, /D\*|#<n>|permanent/i, `sample ${i}: Fix must direct permanent D* or #<n> replacement`);
-    assert.equal(hit.retest, `npm run check:refs -- ${rel}`);
-  }
+    const positiveSamples = [
+      'See RFI 7141-82 for details.',
+      'Multiple RFIs 65ce-12 apply here.',
+      'Sub-item RFI 65ce-12-3 applies.',
+      'Numeric RFI 42 must be replaced.',
+      'Inline code `RFI 7141-82` is caught too.',
+      'Inline plural `RFIs 65ce-12` is caught too.',
+      'Cross-line wrapped RFI\n7141-82 inside one paragraph.',
+      'Cross-line wrapped RFIs\r\n65ce-12 inside CRLF paragraph.',
+    ];
 
-  // Non-RFC v<M>.<N> changelog paragraph does NOT exempt specific RFI citations
-  const changelogRfiRel = 'docs/plans/rfi-changelog.md';
-  fs.mkdirSync(path.join(root, 'docs', 'plans'), { recursive: true });
-  fs.writeFileSync(
-    path.join(root, ...changelogRfiRel.split('/')),
-    '# Plan\n\nv1.2 (2026-12-28, M1062-001) resolves RFI 1062-4.\n\n## Steps\n\nClean.\n',
-    'utf8',
-  );
-  const changelogRfiRes = runDocRefs({ root, files: [changelogRfiRel] });
-  assert.equal(changelogRfiRes.exitCode, 1, 'RFI inside non-RFC changelog paragraph must exit 1');
-  assert.ok(changelogRfiRes.envelope.findings.some((f) => f.rule === 'rfi-citation'));
+    const posFiles: Array<{ rel: string; sample: string }> = [];
+    for (let i = 0; i < positiveSamples.length; i += 1) {
+      const nl = rng() < 0.5 ? '\n' : '\r\n';
+      const sample = positiveSamples[i].replace(/\r?\n/g, nl);
+      const rel = `docs/rfi-pos-${String(i).padStart(3, '0')}.md`;
+      fs.writeFileSync(path.join(root, ...rel.split('/')), `# Sample ${i}${nl}${nl}${sample}${nl}`, 'utf8');
+      posFiles.push({ rel, sample });
+    }
 
-  // Negative controls: generic nouns, lowercase rfi, fenced blocks, and cross-block boundaries MUST pass
-  const benignRfiDoc = [
-    '# Benign RFI prose',
-    '',
-    'Deadlock escalates to a session RFI, and agents reprint open RFIs or raise an RFI when blocked.',
-    'The bare `rfi` label and lowercase rfi 7141-82 are not specific uppercase RFI citations.',
-    '',
-    'This paragraph ends with RFI',
-    '',
-    '7141-82 starts a new paragraph after a blank line.',
-    '',
-    'Line ends with RFI',
-    '## 7141-82 heading starts a new block',
-    '',
-    'Line ends with RFI',
-    '- 7141-82 list item starts a new block',
-    '',
-    'Line ends with RFI',
-    '> 7141-82 blockquote starts a new block',
-    '',
-    'Line ends with RFI',
-    '---',
-    '7141-82 follows a thematic break.',
-    '',
-    '| Col |',
-    '| --- |',
-    '| Ends with RFI |',
-    '| 7141-82 next table row |',
-    '',
-    '```text',
-    'RFI 7141-82 inside fenced code block is exempt.',
-    '```',
-    '',
-  ].join('\n');
-  fs.writeFileSync(path.join(root, 'docs', 'rfi-benign.md'), benignRfiDoc, 'utf8');
-  const benignRes = runDocRefs({ root, files: ['docs/rfi-benign.md'] });
-  assert.equal(benignRes.exitCode, 0, `benign RFI prose and block boundaries must pass; stderr=${benignRes.stderr}`);
+    // Generate randomized positive RFI cases up to 60 total
+    while (posFiles.length < 60) {
+      const i = posFiles.length;
+      const nl = rng() < 0.5 ? '\n' : '\r\n';
+      const keyword = rng() < 0.5 ? 'RFI' : 'RFIs';
+      const sid4 = nextInt(0, 0xffff).toString(16).padStart(4, '0');
+      const num1 = nextInt(1, 999);
+      const num2 = nextInt(1, 99);
+      const idKind = i % 3;
+      const rfiId = idKind === 0 ? `${sid4}-${num1}` : idKind === 1 ? `${sid4}-${num1}-${num2}` : `${num1}`;
+      const isQuote = rng() < 0.25;
+      const sep = rng() < 0.35 ? (isQuote ? `${nl}> ` : nl) : ' ';
+      const expr = `${keyword}${sep}${rfiId}`;
+      const wrapped = !isQuote && rng() < 0.4 ? `\`${expr}\`` : expr;
+      const sample = isQuote ? `> Quoted note citing ${wrapped} in context.` : `Active prose citing ${wrapped} in context.`;
+      const rel = `docs/rfi-pos-${String(i).padStart(3, '0')}.md`;
+      fs.writeFileSync(path.join(root, ...rel.split('/')), `# Sample ${i}${nl}${nl}${sample}${nl}`, 'utf8');
+      posFiles.push({ rel, sample });
+    }
 
-  // Committed docs/decisions.md row passes historical grandfathering while newly added row fails
-  const baseSha = git(root, ['rev-parse', 'HEAD']);
-  assert.equal(runDocRefs({ root, files: ['docs/decisions.md'] }).exitCode, 0, 'committed decisions.md RFI must be grandfathered');
+    const posBatchRes = runDocRefs({ root, files: posFiles.map((item) => item.rel) });
+    assert.equal(posBatchRes.exitCode, 1, `${seedTag} positive RFI batch must exit 1`);
+    const posByFile = new Map<string, DocRefFinding[]>();
+    for (const f of posBatchRes.envelope.findings) {
+      const list = posByFile.get(f.file) ?? [];
+      list.push(f);
+      posByFile.set(f.file, list);
+    }
+    for (let i = 0; i < posFiles.length; i += 1) {
+      const { rel, sample } = posFiles[i];
+      const hits = posByFile.get(rel) ?? [];
+      const hit = hits.find((f) => f.rule === 'rfi-citation' && f.severity === 'error');
+      assert.ok(hit !== undefined, `${seedTag} sample ${i} (${JSON.stringify(sample)}): expected rfi-citation finding; got ${JSON.stringify(hits)}`);
+      assert.match(hit.fix, /D\*|#<n>|permanent/i, `${seedTag} sample ${i}: Fix must direct permanent D* or #<n> replacement`);
+      assert.equal(hit.retest, `npm run check:refs -- ${rel}`);
+    }
 
-  const withNewRfiRow = makeDecisionsMd([
-    '| D1062-020 | Newly added row citing RFI 1062-99 in Decision. | 2026-12-28 | commander | session log | Explains the new ruling without permanent provenance. | |',
-  ]);
-  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), withNewRfiRow, 'utf8');
-  git(root, ['add', 'docs/decisions.md']);
-  const stagedRfiRes = runDocRefs({ root, staged: true });
-  assert.equal(stagedRfiRes.exitCode, 1, 'new + decision row citing RFI must fail --staged');
-  assert.ok(stagedRfiRes.envelope.findings.some((f) => f.rule === 'rfi-citation' && f.file === 'docs/decisions.md'));
-  git(root, ['commit', '-q', '--no-verify', '-m', 'new rfi decision']);
-  const diffRfiRes = runDocRefs({ root, diff: `${baseSha}..HEAD` });
-  assert.equal(diffRfiRes.exitCode, 1, 'new + decision row citing RFI must fail --diff');
-  assert.ok(diffRfiRes.envelope.findings.some((f) => f.rule === 'rfi-citation' && f.file === 'docs/decisions.md'));
+    // Generate 45 randomized benign / boundary negative controls (total >= 105 generated inputs)
+    const negFiles: string[] = [];
+    const boundaryBreaks = ['\n\n', '\n## ', '\n- ', '\n> ', '\n---\n'] as const;
+    for (let i = 0; i < 45; i += 1) {
+      const nl = rng() < 0.5 ? '\n' : '\r\n';
+      const sid4 = nextInt(0, 0xffff).toString(16).padStart(4, '0');
+      const n = nextInt(1, 999);
+      const kind = i % 4;
+      let body: string;
+      if (kind === 0) {
+        body = `Process guidance allows raising a session RFI or reviewing open RFIs (bare \`rfi\` tag).`;
+      } else if (kind === 1) {
+        body = `Lowercase rfi ${sid4}-${n} and rfis ${n} stay unflagged as non-uppercase tokens.`;
+      } else if (kind === 2) {
+        const fence = rng() < 0.5 ? '```text' : '~~~text';
+        const close = fence.slice(0, 3);
+        body = `${fence}${nl}RFI ${sid4}-${n} and RFIs ${n} inside fence.${nl}${close}`;
+      } else {
+        const brk = pick(boundaryBreaks).replace(/\n/g, nl);
+        body = `Line ends with RFI${brk}${sid4}-${n} starts a separate block.`;
+      }
+      const rel = `docs/rfi-neg-${String(i).padStart(3, '0')}.md`;
+      fs.writeFileSync(path.join(root, ...rel.split('/')), `# Benign ${i}${nl}${nl}${body}${nl}`, 'utf8');
+      negFiles.push(rel);
+    }
+
+    assert.ok(posFiles.length + negFiles.length >= 100, `${seedTag} REQ-BLD-236 requires >= 100 generated inputs`);
+
+    const negBatchRes = runDocRefs({ root, files: negFiles });
+    assert.equal(negBatchRes.exitCode, 0, `${seedTag} benign RFI batch must exit 0; stderr=${negBatchRes.stderr}`);
+    assert.deepEqual(negBatchRes.envelope.findings, []);
+
+    // Non-RFC v<M>.<N> changelog paragraph does NOT exempt specific RFI citations
+    const changelogRfiRel = 'docs/plans/rfi-changelog.md';
+    fs.mkdirSync(path.join(root, 'docs', 'plans'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, ...changelogRfiRel.split('/')),
+      '# Plan\n\nv1.2 (2026-12-28, M1062-001) resolves RFI 1062-4.\n\n## Steps\n\nClean.\n',
+      'utf8',
+    );
+    const changelogRfiRes = runDocRefs({ root, files: [changelogRfiRel] });
+    assert.equal(changelogRfiRes.exitCode, 1, `${seedTag} RFI inside non-RFC changelog paragraph must exit 1`);
+    assert.ok(changelogRfiRes.envelope.findings.some((f) => f.rule === 'rfi-citation'));
+
+    // Negative controls: generic nouns, lowercase rfi, fenced blocks, and cross-block boundaries MUST pass
+    const benignRfiDoc = [
+      '# Benign RFI prose',
+      '',
+      'Deadlock escalates to a session RFI, and agents reprint open RFIs or raise an RFI when blocked.',
+      'The bare `rfi` label and lowercase rfi 7141-82 are not specific uppercase RFI citations.',
+      '',
+      'This paragraph ends with RFI',
+      '',
+      '7141-82 starts a new paragraph after a blank line.',
+      '',
+      'Line ends with RFI',
+      '## 7141-82 heading starts a new block',
+      '',
+      'Line ends with RFI',
+      '- 7141-82 list item starts a new block',
+      '',
+      'Line ends with RFI',
+      '> 7141-82 blockquote starts a new block',
+      '',
+      'Line ends with RFI',
+      '---',
+      '7141-82 follows a thematic break.',
+      '',
+      '| Col |',
+      '| --- |',
+      '| Ends with RFI |',
+      '| 7141-82 next table row |',
+      '',
+      '```text',
+      'RFI 7141-82 inside fenced code block is exempt.',
+      '```',
+      '',
+    ].join('\n');
+    fs.writeFileSync(path.join(root, 'docs', 'rfi-benign.md'), benignRfiDoc, 'utf8');
+    const benignRes = runDocRefs({ root, files: ['docs/rfi-benign.md'] });
+    assert.equal(benignRes.exitCode, 0, `${seedTag} benign RFI prose and block boundaries must pass; stderr=${benignRes.stderr}`);
+
+    // Committed docs/decisions.md row passes historical grandfathering while newly added row fails
+    const baseSha = git(root, ['rev-parse', 'HEAD']);
+    assert.equal(runDocRefs({ root, files: ['docs/decisions.md'] }).exitCode, 0, `${seedTag} committed decisions.md RFI must be grandfathered`);
+
+    const withNewRfiRow = makeDecisionsMd([
+      '| D1062-020 | Newly added row citing RFI 1062-99 in Decision. | 2026-12-28 | commander | session log | Explains the new ruling without permanent provenance. | |',
+    ]);
+    fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), withNewRfiRow, 'utf8');
+    git(root, ['add', 'docs/decisions.md']);
+    const stagedRfiRes = runDocRefs({ root, staged: true });
+    assert.equal(stagedRfiRes.exitCode, 1, `${seedTag} new + decision row citing RFI must fail --staged`);
+    assert.ok(stagedRfiRes.envelope.findings.some((f) => f.rule === 'rfi-citation' && f.file === 'docs/decisions.md'));
+    git(root, ['commit', '-q', '--no-verify', '-m', 'new rfi decision']);
+    const diffRfiRes = runDocRefs({ root, diff: `${baseSha}..HEAD` });
+    assert.equal(diffRfiRes.exitCode, 1, `${seedTag} new + decision row citing RFI must fail --diff`);
+    assert.ok(diffRfiRes.envelope.findings.some((f) => f.rule === 'rfi-citation' && f.file === 'docs/decisions.md'));
+  });
 });
 
 // ============================================================================
@@ -1394,61 +1680,111 @@ test('REQ-GOV-083 offline relative links, case-sensitive filenames, permanent H2
 // ============================================================================
 
 test('REQ-GOV-084 property: all seven shorthand classes warn by default and block on staged/diff added lines, new files, and --strict while sparing benign prose and exempt contexts', (t) => {
-  const rng = mulberry32(40_084);
-  const root = fixtureRepo(t, makeCleanTree());
+  const defaultSeed = 40_084;
+  assertInvalidPropSeedsFailClosed(defaultSeed);
+  const { seed, seedTag, rng, pick, nextInt } = createSeededProp(defaultSeed);
 
-  const positiveTokens = [
-    'Option A',
-    'Option D',
-    'Option (a)',
-    'Option (b)',
-    'Wave A',
-    'Wave 4A-2',
-    'Wave 5F-5a',
-    'Wave 3',
-    'turn 45',
-    'Turn 12',
-    'session 8326 step 3',
-    'Phase 1',
-    'Phase 3',
-    'Phase 8',
-    'Phase 20',
-    'R434',
-    'A0815',
-    'TBD',
-    'TODO',
-  ];
+  runWithSeededReplay(seed, () => {
+    const root = fixtureRepo(t, makeCleanTree());
 
-  // Property trials: every positive class warns (exit 0) in default check:refs and blocks (exit 1) under --strict
-  for (let i = 0; i < positiveTokens.length; i += 1) {
-    const tok = positiveTokens[i];
-    const nl = rng() < 0.5 ? '\n' : '\r\n';
-    const rel = `docs/short-${i}.md`;
-    const body = `# Shorthand ${i}${nl}${nl}Active prose referencing ${tok}.${nl}`;
-    fs.writeFileSync(path.join(root, ...rel.split('/')), body, 'utf8');
+    const positiveTokens: string[] = [
+      'Option A',
+      'Option D',
+      'Option (a)',
+      'Option (b)',
+      'Wave A',
+      'Wave 4A-2',
+      'Wave 5F-5a',
+      'Wave 3',
+      'turn 45',
+      'Turn 12',
+      'session 8326 step 3',
+      'Phase 1',
+      'Phase 3',
+      'Phase 8',
+      'Phase 20',
+      'R434',
+      'A0815',
+      'TBD',
+      'TODO',
+    ];
 
-    const defRes = runDocRefs({ root, files: [rel] });
-    assert.equal(defRes.exitCode, 0, `default check:refs on "${tok}" must warn (exit 0); stderr=${defRes.stderr}`);
+    const optLetters = ['A', 'B', 'C', 'D'] as const;
+    const optParens = ['a', 'b', 'c', 'd'] as const;
+    const waveSuffixes = ['1', '2a', '3b', '5a'] as const;
+    const nonTwoPhases = [1, 3, 4, 5, 6, 7, 8, 9, 10, 14, 21, 99] as const;
+
+    while (positiveTokens.length < 65) {
+      const cls = positiveTokens.length % 7;
+      if (cls === 0) {
+        positiveTokens.push(rng() < 0.5 ? `Option ${pick(optLetters)}` : `Option (${pick(optParens)})`);
+      } else if (cls === 1) {
+        const sub = positiveTokens.length % 3;
+        positiveTokens.push(
+          sub === 0 ? `Wave ${pick(optLetters)}` : sub === 1 ? `Wave ${nextInt(1, 9)}${pick(optLetters)}-${pick(waveSuffixes)}` : `Wave ${nextInt(1, 40)}`,
+        );
+      } else if (cls === 2) {
+        positiveTokens.push(`${rng() < 0.5 ? 'turn' : 'Turn'} ${nextInt(1, 500)}`);
+      } else if (cls === 3) {
+        const sid4 = nextInt(0, 0xffff).toString(16).padStart(4, '0');
+        positiveTokens.push(`session ${sid4} step ${nextInt(1, 99)}`);
+      } else if (cls === 4) {
+        positiveTokens.push(`Phase ${pick(nonTwoPhases)}`);
+      } else if (cls === 5) {
+        positiveTokens.push(rng() < 0.5 ? `R${String(nextInt(0, 999)).padStart(3, '0')}` : `A${String(nextInt(0, 9999)).padStart(4, '0')}`);
+      } else {
+        positiveTokens.push(rng() < 0.5 ? 'TBD' : 'TODO');
+      }
+    }
+
+    // Property trials: every positive class warns (exit 0) in default check:refs and blocks (exit 1) under --strict
+    const posEntries: Array<{ rel: string; tok: string }> = [];
+    for (let i = 0; i < positiveTokens.length; i += 1) {
+      const tok = positiveTokens[i];
+      const nl = rng() < 0.5 ? '\n' : '\r\n';
+      const rel = `docs/short-${String(i).padStart(3, '0')}.md`;
+      const body = `# Shorthand ${i}${nl}${nl}Active prose referencing ${tok}.${nl}`;
+      fs.writeFileSync(path.join(root, ...rel.split('/')), body, 'utf8');
+      posEntries.push({ rel, tok });
+    }
+
+    const posFilePaths = posEntries.map((e) => e.rel);
+    const defRes = runDocRefs({ root, files: posFilePaths });
+    assert.equal(defRes.exitCode, 0, `${seedTag} default check:refs on positive shorthand batch must warn (exit 0); stderr=${defRes.stderr}`);
     assert.equal(defRes.envelope.blockingCount, 0);
-    assert.ok(
-      defRes.envelope.findings.some((f) => f.rule === 'session-shorthand' && f.severity === 'warning'),
-      `default check:refs on "${tok}" must emit session-shorthand warning; got ${JSON.stringify(defRes.envelope.findings)}`,
-    );
-    assertActionableBlock(defRes.stdout, `REQ-GOV-084 warning (${tok})`);
+    assertActionableBlock(defRes.stdout, `${seedTag} REQ-GOV-084 warning batch`);
+    const defByFile = new Map<string, DocRefFinding[]>();
+    for (const f of defRes.envelope.findings) {
+      const list = defByFile.get(f.file) ?? [];
+      list.push(f);
+      defByFile.set(f.file, list);
+    }
 
-    const strictRes = runDocRefs({ root, files: [rel], strict: true });
-    assert.equal(strictRes.exitCode, 1, `--strict on "${tok}" must exit 1`);
-    assert.ok(
-      strictRes.envelope.findings.some((f) => f.rule === 'session-shorthand' && f.severity === 'error'),
-      `--strict on "${tok}" must emit session-shorthand error; got ${JSON.stringify(strictRes.envelope.findings)}`,
-    );
-    assertActionableBlock(strictRes.stderr, `REQ-GOV-084 strict (${tok})`);
-  }
+    const strictRes = runDocRefs({ root, files: posFilePaths, strict: true });
+    assert.equal(strictRes.exitCode, 1, `${seedTag} --strict on positive shorthand batch must exit 1`);
+    assertActionableBlock(strictRes.stderr, `${seedTag} REQ-GOV-084 strict batch`);
+    const strictByFile = new Map<string, DocRefFinding[]>();
+    for (const f of strictRes.envelope.findings) {
+      const list = strictByFile.get(f.file) ?? [];
+      list.push(f);
+      strictByFile.set(f.file, list);
+    }
 
-  // Negative controls: benign prose, boundary negatives, inline code, fences, docs/plans/, docs/research/, TS strings
-  const benignRoot = fixtureRepo(
-    t,
-    makeCleanTree({
+    for (const { rel, tok } of posEntries) {
+      const defHits = defByFile.get(rel) ?? [];
+      assert.ok(
+        defHits.some((f) => f.rule === 'session-shorthand' && f.severity === 'warning'),
+        `${seedTag} default check:refs on "${tok}" (${rel}) must emit session-shorthand warning; got ${JSON.stringify(defHits)}`,
+      );
+      const strictHits = strictByFile.get(rel) ?? [];
+      assert.ok(
+        strictHits.some((f) => f.rule === 'session-shorthand' && f.severity === 'error'),
+        `${seedTag} --strict on "${tok}" (${rel}) must emit session-shorthand error; got ${JSON.stringify(strictHits)}`,
+      );
+    }
+
+    // Negative controls: 40 generated benign/exempt files (total >= 105 generated inputs)
+    const benignTreeExtra: Tree = {
       'docs/benign-shorthand.md': [
         '# Benign prose',
         '',
@@ -1464,50 +1800,83 @@ test('REQ-GOV-084 property: all seven shorthand classes warn by default and bloc
       'docs/plans/active-plan.md': '# Plan\n\nPlanning doc mentioning Option A, Wave 4A-2, Phase 8, and TBD.\n',
       'docs/research/2ffd-1-study.md': '# Study\n\nResearch note mentioning Option A, Turn 12, and R434.\n',
       'tools/sample/src/strings.ts': 'export const LABELS = ["Option A", "Wave 4A-2", "TBD", "TODO", "R434"];\n',
-    }),
-  );
-  const benignAudit = runDocRefs({ root: benignRoot, all: true, strict: true });
-  assert.equal(benignAudit.exitCode, 0, `benign negatives and exempt contexts must stay unflagged even under --strict; stderr=${benignAudit.stderr}`);
-  assert.equal(benignAudit.envelope.warningCount, 0);
-  assert.equal(benignAudit.envelope.blockingCount, 0);
+    };
 
-  // Mode-dependent enforcement: untouched shorthand stays advisory while + lines and status A new files exit 1
-  const modeRoot = fixtureRepo(
-    t,
-    makeCleanTree({
-      'docs/legacy.md': '# Legacy\n\nUntouched Option A on line 3.\nClean line 4.\n',
-    }),
-  );
-  const modeBase = git(modeRoot, ['rev-parse', 'HEAD']);
+    const benignNegSamples = [
+      'Tool evaluation requires Phase 2 approval and step 9 completion.',
+      'Boundary negatives: Option Bword, Option (c)suffix, Option (d)_2, option B, Option E, Option (e).',
+      'Lowercase words: wave 7, phase 9, tbd, todo.',
+    ] as const;
 
-  // Edit clean line only (pre-existing shorthand stays untouched): --staged must stay exit 0
-  fs.writeFileSync(path.join(modeRoot, 'docs', 'legacy.md'), '# Legacy\n\nUntouched Option A on line 3.\nUpdated clean line 4.\n', 'utf8');
-  git(modeRoot, ['add', 'docs/legacy.md']);
-  const untouchedStaged = runDocRefs({ root: modeRoot, staged: true });
-  assert.equal(untouchedStaged.exitCode, 0, `untouched shorthand during clean edit must not block --staged; stderr=${untouchedStaged.stderr}`);
-  assert.equal(untouchedStaged.envelope.blockingCount, 0);
+    let benignCount = 4;
+    for (let i = 0; i < 36; i += 1) {
+      const nl = rng() < 0.5 ? '\n' : '\r\n';
+      const tok = pick(positiveTokens);
+      const kind = i % 5;
+      if (kind === 0) {
+        benignTreeExtra[`docs/benign-gen-${String(i).padStart(2, '0')}.md`] = `# Benign ${i}${nl}${nl}${pick(benignNegSamples)}${nl}`;
+      } else if (kind === 1) {
+        benignTreeExtra[`docs/benign-code-${String(i).padStart(2, '0')}.md`] = `# Inline ${i}${nl}${nl}Inline code \`${tok}\` stays exempt.${nl}`;
+      } else if (kind === 2) {
+        benignTreeExtra[`docs/plans/benign-plan-${String(i).padStart(2, '0')}.md`] = `# Plan ${i}${nl}${nl}Planning note citing ${tok}.${nl}`;
+      } else if (kind === 3) {
+        benignTreeExtra[`docs/research/2ffd-gen-${String(i).padStart(2, '0')}.md`] = `# Study ${i}${nl}${nl}Research note citing ${tok}.${nl}`;
+      } else {
+        benignTreeExtra[`tools/sample/src/str-${String(i).padStart(2, '0')}.ts`] = `export const L_${i} = ${JSON.stringify(tok)};${nl}`;
+      }
+      benignCount += 1;
+    }
 
-  // Add shorthand on a + line: --staged and --diff must exit 1
-  fs.writeFileSync(
-    path.join(modeRoot, 'docs', 'legacy.md'),
-    '# Legacy\n\nUntouched Option A on line 3.\nUpdated clean line 4.\nAdded Wave 4A-2 on line 5.\n',
-    'utf8',
-  );
-  git(modeRoot, ['add', 'docs/legacy.md']);
-  const addedLineStaged = runDocRefs({ root: modeRoot, staged: true });
-  assert.equal(addedLineStaged.exitCode, 1, 'added + shorthand line must exit 1 under --staged');
-  assert.ok(addedLineStaged.envelope.findings.some((f) => f.rule === 'session-shorthand' && f.severity === 'error' && f.line === 5));
+    assert.ok(posEntries.length + benignCount >= 100, `${seedTag} REQ-BLD-236 requires >= 100 generated inputs`);
 
-  // Brand-new file (status === 'A') with shorthand must exit 1 under --staged and --diff
-  fs.writeFileSync(path.join(modeRoot, 'docs', 'brand-new.md'), '# Brand new\n\nIntroduces Phase 8.\n', 'utf8');
-  git(modeRoot, ['add', 'docs/brand-new.md']);
-  const newFileStaged = runDocRefs({ root: modeRoot, staged: true });
-  assert.equal(newFileStaged.exitCode, 1, 'newly added file with shorthand must exit 1');
-  assert.ok(newFileStaged.envelope.findings.some((f) => f.file === 'docs/brand-new.md' && f.rule === 'session-shorthand' && f.severity === 'error'));
+    const benignRoot = fixtureRepo(t, makeCleanTree(benignTreeExtra));
+    const benignAudit = runDocRefs({ root: benignRoot, all: true, strict: true });
+    assert.equal(
+      benignAudit.exitCode,
+      0,
+      `${seedTag} benign negatives and exempt contexts must stay unflagged even under --strict; stderr=${benignAudit.stderr}`,
+    );
+    assert.equal(benignAudit.envelope.warningCount, 0);
+    assert.equal(benignAudit.envelope.blockingCount, 0);
 
-  git(modeRoot, ['commit', '-q', '--no-verify', '-m', 'add shorthand']);
-  const diffRes = runDocRefs({ root: modeRoot, diff: `${modeBase}..HEAD` });
-  assert.equal(diffRes.exitCode, 1, 'added shorthand lines and new files must exit 1 under --diff');
+    // Mode-dependent enforcement: untouched shorthand stays advisory while + lines and status A new files exit 1
+    const modeRoot = fixtureRepo(
+      t,
+      makeCleanTree({
+        'docs/legacy.md': '# Legacy\n\nUntouched Option A on line 3.\nClean line 4.\n',
+      }),
+    );
+    const modeBase = git(modeRoot, ['rev-parse', 'HEAD']);
+
+    // Edit clean line only (pre-existing shorthand stays untouched): --staged must stay exit 0
+    fs.writeFileSync(path.join(modeRoot, 'docs', 'legacy.md'), '# Legacy\n\nUntouched Option A on line 3.\nUpdated clean line 4.\n', 'utf8');
+    git(modeRoot, ['add', 'docs/legacy.md']);
+    const untouchedStaged = runDocRefs({ root: modeRoot, staged: true });
+    assert.equal(untouchedStaged.exitCode, 0, `${seedTag} untouched shorthand during clean edit must not block --staged; stderr=${untouchedStaged.stderr}`);
+    assert.equal(untouchedStaged.envelope.blockingCount, 0);
+
+    // Add shorthand on a + line: --staged and --diff must exit 1
+    fs.writeFileSync(
+      path.join(modeRoot, 'docs', 'legacy.md'),
+      '# Legacy\n\nUntouched Option A on line 3.\nUpdated clean line 4.\nAdded Wave 4A-2 on line 5.\n',
+      'utf8',
+    );
+    git(modeRoot, ['add', 'docs/legacy.md']);
+    const addedLineStaged = runDocRefs({ root: modeRoot, staged: true });
+    assert.equal(addedLineStaged.exitCode, 1, `${seedTag} added + shorthand line must exit 1 under --staged`);
+    assert.ok(addedLineStaged.envelope.findings.some((f) => f.rule === 'session-shorthand' && f.severity === 'error' && f.line === 5));
+
+    // Brand-new file (status === 'A') with shorthand must exit 1 under --staged and --diff
+    fs.writeFileSync(path.join(modeRoot, 'docs', 'brand-new.md'), '# Brand new\n\nIntroduces Phase 8.\n', 'utf8');
+    git(modeRoot, ['add', 'docs/brand-new.md']);
+    const newFileStaged = runDocRefs({ root: modeRoot, staged: true });
+    assert.equal(newFileStaged.exitCode, 1, `${seedTag} newly added file with shorthand must exit 1`);
+    assert.ok(newFileStaged.envelope.findings.some((f) => f.file === 'docs/brand-new.md' && f.rule === 'session-shorthand' && f.severity === 'error'));
+
+    git(modeRoot, ['commit', '-q', '--no-verify', '-m', 'add shorthand']);
+    const diffRes = runDocRefs({ root: modeRoot, diff: `${modeBase}..HEAD` });
+    assert.equal(diffRes.exitCode, 1, `${seedTag} added shorthand lines and new files must exit 1 under --diff`);
+  });
 });
 
 // ============================================================================
@@ -1656,111 +2025,166 @@ test('REQ-GOV-085 valid Markdown and TypeScript waivers suppress waivable rules 
 // ============================================================================
 
 test('REQ-GOV-086 property: diagnostics strip unsafe code points, redact home paths and personal emails, emit POSIX repo-relative paths, format Found/Fix/Retest, and emit deterministic schemaVersion 1 JSON', (t) => {
-  const rng = mulberry32(40_086);
-  const unsafeChars = ['\u0000', '\u0007', '\u001b', '\u007f', '\u009b', '\u061c', '\u200b', '\u200f', '\u2028', '\u2029', '\u202e', '\u2066', '\ufeff'];
-  const home = os.homedir();
-  const fakeRoot = path.join(home, 'repos', 'viewsesh-test');
+  const defaultSeed = 40_086;
+  assertInvalidPropSeedsFailClosed(defaultSeed);
+  const { seed, seedTag, pick, nextInt } = createSeededProp(defaultSeed);
 
-  // Property trials over sanitizeDiagnosticText and formatFindingText
-  for (let trial = 0; trial < 15; trial += 1) {
-    const ch1 = unsafeChars[Math.floor(rng() * unsafeChars.length)];
-    const ch2 = unsafeChars[Math.floor(rng() * unsafeChars.length)];
-    const raw = [
-      `path=${home}/private/doc.md`,
-      `root=${fakeRoot}/docs/guide.md`,
-      'unix=/Users/fixture-user/secret/a.md',
-      'linux=/home/fixture-user/work/b.md',
-      'win=C:\\Users\\fixture-user\\repo\\c.md',
-      `emails=alice${trial}@personal.example bob.smith@example.com info@nobul.tech jose@nobul.tech`,
-      `unsafe=${ch1}token${ch2}`,
-    ].join(' ');
+  runWithSeededReplay(seed, () => {
+    const unsafeChars = [
+      '\u0000',
+      '\u0007',
+      '\u0008',
+      '\u000b',
+      '\u000c',
+      '\u001b',
+      '\u007f',
+      '\u0085',
+      '\u009b',
+      '\u061c',
+      '\u200b',
+      '\u200c',
+      '\u200d',
+      '\u200e',
+      '\u200f',
+      '\u2028',
+      '\u2029',
+      '\u202a',
+      '\u202b',
+      '\u202c',
+      '\u202d',
+      '\u202e',
+      '\u2060',
+      '\u2066',
+      '\u2067',
+      '\u2068',
+      '\u2069',
+      '\ufeff',
+    ] as const;
+    const home = os.homedir();
+    const fakeRoot = path.join(home, 'repos', 'viewsesh-test');
+    const totalTrials = 105;
 
-    const cleaned = sanitizeDiagnosticText(raw, [fakeRoot]);
-    assert.equal(hasDisallowedCodePoint(cleaned), false, `trial ${trial}: sanitized output must contain zero REQ-HRN-108 code points`);
-    assert.equal(cleaned.includes(home), false, `trial ${trial}: must redact os.homedir()`);
-    assert.equal(cleaned.includes('/Users/fixture-user'), false, `trial ${trial}: must redact /Users/<name>`);
-    assert.equal(cleaned.includes('/home/fixture-user'), false, `trial ${trial}: must redact /home/<name>`);
-    assert.equal(cleaned.includes('C:\\Users\\fixture-user'), false, `trial ${trial}: must redact Windows user home path`);
-    assert.equal(cleaned.includes(`alice${trial}@personal.example`), false, `trial ${trial}: must redact personal email`);
-    assert.equal(cleaned.includes('bob.smith@example.com'), false, `trial ${trial}: must redact non-project example.com email`);
-    assert.ok(cleaned.includes('info@nobul.tech'), `trial ${trial}: must preserve published info@nobul.tech`);
-    assert.ok(cleaned.includes('jose@nobul.tech'), `trial ${trial}: must preserve commander jose@nobul.tech`);
+    // Property trials over sanitizeDiagnosticText and formatFindingText (>= 100 boundary + randomized inputs)
+    for (let trial = 0; trial < totalTrials; trial += 1) {
+      const ch1 = trial < unsafeChars.length ? unsafeChars[trial] : pick(unsafeChars);
+      const ch2 = pick(unsafeChars);
+      const userSlug = `fixture-user-${nextInt(1, 999)}`;
+      const lineNum = nextInt(1, 500);
+      const raw = [
+        `path=${home}/private/doc-${trial}.md`,
+        `root=${fakeRoot}/docs/guide.md`,
+        `unix=/Users/${userSlug}/secret/a.md`,
+        `linux=/home/${userSlug}/work/b.md`,
+        `win=C:\\Users\\${userSlug}\\repo\\c.md`,
+        `emails=alice${trial}@personal.example bob.smith${trial}@example.com info@nobul.tech jose@nobul.tech`,
+        `unsafe=${ch1}token${ch2}`,
+      ].join(' ');
 
-    const finding: DocRefFinding = {
-      file: 'docs/guide.md',
-      line: 12,
-      severity: 'error',
-      rule: 'rfi-citation',
-      token: `RFI 7141-82${ch1}`,
-      found: `cites ${home}/secret RFI 7141-82 from alice@personal.example${ch2}`,
-      fix: 'Author replaces RFI 7141-82 with permanent D* or #<n>.',
-      retest: 'npm run check:refs -- docs/guide.md',
-    };
-    const formatted = formatFindingText(finding);
-    assertNoDisallowedPerLine(formatted, `trial ${trial}: formatFindingText must strip disallowed code points`);
-    assert.equal(formatted.includes(home), false);
-    assert.equal(formatted.includes('alice@personal.example'), false);
-    assert.match(formatted, /^Found: docs\/guide\.md:12 \[rfi-citation\] .+\nFix: .+\nRetest: npm run check:refs -- docs\/guide\.md$/);
-  }
+      const cleaned = sanitizeDiagnosticText(raw, [fakeRoot]);
+      assert.equal(hasDisallowedCodePoint(cleaned), false, `${seedTag} trial ${trial}: sanitized output must contain zero REQ-HRN-108 code points`);
+      assert.equal(cleaned.includes(home), false, `${seedTag} trial ${trial}: must redact os.homedir()`);
+      assert.equal(cleaned.includes(`/Users/${userSlug}`), false, `${seedTag} trial ${trial}: must redact /Users/<name>`);
+      assert.equal(cleaned.includes(`/home/${userSlug}`), false, `${seedTag} trial ${trial}: must redact /home/<name>`);
+      assert.equal(cleaned.includes(`C:\\Users\\${userSlug}`), false, `${seedTag} trial ${trial}: must redact Windows user home path`);
+      assert.equal(cleaned.includes(`alice${trial}@personal.example`), false, `${seedTag} trial ${trial}: must redact personal email`);
+      assert.equal(cleaned.includes(`bob.smith${trial}@example.com`), false, `${seedTag} trial ${trial}: must redact non-project example.com email`);
+      assert.ok(cleaned.includes('info@nobul.tech'), `${seedTag} trial ${trial}: must preserve published info@nobul.tech`);
+      assert.ok(cleaned.includes('jose@nobul.tech'), `${seedTag} trial ${trial}: must preserve commander jose@nobul.tech`);
 
-  // End-to-end --json envelope and non-JSON text diagnostics on a hostile fixture file
-  const hostileRoot = fixtureRepo(
-    t,
-    makeCleanTree({
-      'docs/hostile.md': [
-        '# Hostile fixture',
-        '',
-        `Contact alice@personal.example at ${home}/secret regarding RFI 7141-82\u202e and REQ-FAKE-999.`,
-        '<!-- check-refs-allow: REQ-HRN-028 — historical migration note with \u200b hidden char -->',
-        'Notes REQ-HRN-028 cleanly.',
-        '',
-      ].join('\n'),
-    }),
-  );
+      const finding: DocRefFinding = {
+        file: 'docs/guide.md',
+        line: lineNum,
+        severity: 'error',
+        rule: 'rfi-citation',
+        token: `RFI 7141-82${ch1}`,
+        found: `cites ${home}/secret RFI 7141-82 from alice${trial}@personal.example${ch2}`,
+        fix: 'Author replaces RFI 7141-82 with permanent D* or #<n>.',
+        retest: 'npm run check:refs -- docs/guide.md',
+      };
+      const formatted = formatFindingText(finding);
+      assertNoDisallowedPerLine(formatted, `${seedTag} trial ${trial}: formatFindingText must strip disallowed code points`);
+      assert.equal(formatted.includes(home), false);
+      assert.equal(formatted.includes(`alice${trial}@personal.example`), false);
+      assert.match(
+        formatted,
+        new RegExp(`^Found: docs/guide\\.md:${lineNum} \\[rfi-citation\\] .+\\nFix: .+\\nRetest: npm run check:refs -- docs/guide\\.md$`),
+      );
+    }
 
-  const jsonRes = runDocRefs({ root: hostileRoot, files: ['docs/hostile.md'], json: true });
-  assert.equal(jsonRes.exitCode, 1, 'hostile fixture must exit 1');
-  assert.equal(jsonRes.stderr, '', '--json exit 1 must leave stderr empty');
-  assert.ok(jsonRes.stdout.endsWith('\n'), '--json stdout must end with trailing newline');
-  assertNoDisallowedPerLine(jsonRes.stdout, '--json stdout must contain zero disallowed code points');
-  assert.equal(jsonRes.stdout.includes(home), false, '--json stdout must not leak os.homedir()');
-  assert.equal(jsonRes.stdout.includes('alice@personal.example'), false, '--json stdout must not leak personal email');
+    assert.ok(totalTrials >= 100, `${seedTag} REQ-BLD-236 requires >= 100 generated inputs`);
 
-  const parsed = JSON.parse(jsonRes.stdout) as DocRefsJsonEnvelope;
-  assertKeysByteSorted(parsed);
-  assert.equal(jsonRes.stdout, `${JSON.stringify(parsed, null, 2)}\n`, '--json stdout must use deterministic 2-space indent with trailing newline');
-  assert.deepEqual(Object.keys(parsed), [
-    'activeWaivers',
-    'blockingCount',
-    'command',
-    'filesScanned',
-    'filesSkippedBinary',
-    'findings',
-    'schemaVersion',
-    'strict',
-    'warningCount',
-  ]);
-  assert.equal(parsed.schemaVersion, 1);
-  assert.equal(parsed.command, 'check:refs');
-  assert.equal(parsed.strict, false);
-  assert.equal(parsed.filesScanned, 1);
-  assert.equal(parsed.blockingCount, parsed.findings.filter((f) => f.severity === 'error').length);
-  assert.equal(parsed.warningCount, parsed.findings.filter((f) => f.severity === 'warning').length);
-  assert.ok(parsed.blockingCount >= 2);
-  assert.equal(parsed.activeWaivers.length, 1);
-  for (const f of parsed.findings) {
-    assert.equal(f.file.includes('\\'), false, 'finding file must use POSIX separators');
-    assert.equal(path.isAbsolute(f.file), false, 'finding file must be repo-relative');
-    assert.ok(f.found.length > 0 && f.fix.length > 0 && f.retest.length > 0);
-  }
+    // End-to-end --json envelope and non-JSON text diagnostics on a hostile fixture file
+    const hostileRoot = fixtureRepo(
+      t,
+      makeCleanTree({
+        'docs/hostile.md': [
+          '# Hostile fixture',
+          '',
+          `Contact alice@personal.example at ${home}/secret regarding RFI 7141-82\u202e and REQ-FAKE-999.`,
+          `<!-- check-refs-allow: REQ-HRN-028 — historical migration note from alice@personal.example at ${home}/secret -->`,
+          'Notes REQ-HRN-028 cleanly.',
+          '<!-- check-refs-allow: D7141-050 — disallowed waiver note carrying \u200b hidden char -->',
+          'Notes D7141-050 cleanly.',
+          '',
+        ].join('\n'),
+      }),
+    );
 
-  const textRes = runDocRefs({ root: hostileRoot, files: ['docs/hostile.md'], json: false });
-  assert.equal(textRes.exitCode, 1);
-  assertActionableBlock(textRes.stderr, 'REQ-GOV-086 text stderr');
-  assertNoDisallowedPerLine(textRes.stderr, 'REQ-GOV-086 text stderr must contain zero disallowed code points');
-  assertNoDisallowedPerLine(textRes.stdout, 'REQ-GOV-086 text stdout must contain zero disallowed code points');
-  assert.equal(textRes.stderr.includes(home), false);
-  assert.equal(textRes.stderr.includes('alice@personal.example'), false);
+    const jsonRes = runDocRefs({ root: hostileRoot, files: ['docs/hostile.md'], json: true });
+    assert.equal(jsonRes.exitCode, 1, `${seedTag} hostile fixture must exit 1`);
+    assert.equal(jsonRes.stderr, '', `${seedTag} --json exit 1 must leave stderr empty`);
+    assert.ok(jsonRes.stdout.endsWith('\n'), `${seedTag} --json stdout must end with trailing newline`);
+    assertNoDisallowedPerLine(jsonRes.stdout, `${seedTag} --json stdout must contain zero disallowed code points`);
+    assert.equal(jsonRes.stdout.includes(home), false, `${seedTag} --json stdout must not leak os.homedir()`);
+    assert.equal(jsonRes.stdout.includes('alice@personal.example'), false, `${seedTag} --json stdout must not leak personal email`);
+
+    const parsed = JSON.parse(jsonRes.stdout) as DocRefsJsonEnvelope;
+    assertKeysByteSorted(parsed);
+    assert.equal(
+      jsonRes.stdout,
+      `${JSON.stringify(parsed, null, 2)}\n`,
+      `${seedTag} --json stdout must use deterministic 2-space indent with trailing newline`,
+    );
+    assert.deepEqual(Object.keys(parsed), [
+      'activeWaivers',
+      'blockingCount',
+      'command',
+      'filesScanned',
+      'filesSkippedBinary',
+      'findings',
+      'schemaVersion',
+      'strict',
+      'warningCount',
+    ]);
+    assert.equal(parsed.schemaVersion, 1);
+    assert.equal(parsed.command, 'check:refs');
+    assert.equal(parsed.strict, false);
+    assert.equal(parsed.filesScanned, 1);
+    assert.equal(parsed.blockingCount, parsed.findings.filter((f) => f.severity === 'error').length);
+    assert.equal(parsed.warningCount, parsed.findings.filter((f) => f.severity === 'warning').length);
+    assert.ok(parsed.blockingCount >= 2);
+    assert.equal(parsed.activeWaivers.length, 1);
+    assert.equal(parsed.activeWaivers[0]?.token, 'REQ-HRN-028');
+    assert.equal(parsed.activeWaivers[0]?.reason.includes(home), false);
+    assert.equal(parsed.activeWaivers[0]?.reason.includes('alice@personal.example'), false);
+    assert.ok(
+      parsed.findings.some((f) => f.rule === 'invalid-waiver' && f.severity === 'error'),
+      `${seedTag} waiver carrying disallowed code point must emit sanitized invalid-waiver finding`,
+    );
+    for (const f of parsed.findings) {
+      assert.equal(f.file.includes('\\'), false, `${seedTag} finding file must use POSIX separators`);
+      assert.equal(path.isAbsolute(f.file), false, `${seedTag} finding file must be repo-relative`);
+      assert.ok(f.found.length > 0 && f.fix.length > 0 && f.retest.length > 0);
+    }
+
+    const textRes = runDocRefs({ root: hostileRoot, files: ['docs/hostile.md'], json: false });
+    assert.equal(textRes.exitCode, 1);
+    assertActionableBlock(textRes.stderr, `${seedTag} REQ-GOV-086 text stderr`);
+    assertNoDisallowedPerLine(textRes.stderr, `${seedTag} REQ-GOV-086 text stderr must contain zero disallowed code points`);
+    assertNoDisallowedPerLine(textRes.stdout, `${seedTag} REQ-GOV-086 text stdout must contain zero disallowed code points`);
+    assert.equal(textRes.stderr.includes(home), false);
+    assert.equal(textRes.stderr.includes('alice@personal.example'), false);
+  });
 });
 
 test('REQ-GOV-081: interior same-area REQ-* range expansion (<= 200 span) flags superseded interior IDs such as REQ-SEC-257 in REQ-SEC-250 to REQ-SEC-265 without flagging nonexistent gaps', (t) => {
@@ -2168,7 +2592,7 @@ test('REQ-GOV-081 property: declared reserved range END tokens and natural linea
     }
   }
 
-  // Build 60 positive cases (deterministic boundary + randomized) covering Bug 2 (reserved range END tokens) and Bug 3 (natural lineage phrasing)
+  // Build 60 positive cases (deterministic boundary + randomized) covering REQ-GOV-081 reserved range END tokens and natural lineage phrasing
   const positiveCases: PositiveCase[] = [];
   const addPos = (label: string, body: string, eol: '\n' | '\r\n' = '\n'): void => {
     const idx = positiveCases.length;
@@ -2177,7 +2601,7 @@ test('REQ-GOV-081 property: declared reserved range END tokens and natural linea
     positiveCases.push({ rel, label, content });
   };
 
-  // Deterministic boundary positive cases: Bug 2 (declared reserved range END tokens paired with declared starts)
+  // Deterministic boundary positive cases: REQ-GOV-081 declared reserved range END tokens paired with declared starts
   addPos('REQ-ISS-001 to REQ-ISS-099 backticked', 'Requirements reserve `REQ-ISS-001` to `REQ-ISS-099` in the RFC index.');
   addPos('REQ-HOK-600 to REQ-HOK-649 backticked', 'Requirements reserve `REQ-HOK-600` to `REQ-HOK-649` in the RFC index.');
   addPos('REQ-ISS-001 to REQ-ISS-099 plain', 'Requirements reserve REQ-ISS-001 to REQ-ISS-099 cleanly.');
@@ -2189,7 +2613,7 @@ test('REQ-GOV-081 property: declared reserved range END tokens and natural linea
   addPos('cross-line LF reserved end', 'Requirements reserve `REQ-ISS-001` to\n`REQ-ISS-099` inside one paragraph.', '\n');
   addPos('cross-line CRLF reserved end', 'Requirements reserve `REQ-HOK-600`\nto `REQ-HOK-649` inside one paragraph.', '\r\n');
 
-  // Deterministic boundary positive cases: Bug 3 (natural lineage phrasing)
+  // Deterministic boundary positive cases: REQ-GOV-081 natural lineage phrasing
   addPos('infinitive supersede feature', 'Update metadata and supersede F-HRN-028 on cutover.');
   addPos('infinitive supersede backticked req', 'Future rule will supersede `REQ-HRN-028` cleanly.');
   addPos('infinitive supersede decision and RFC', 'Adoption will supersede D7141-050 and supersede RFC-0034.');

@@ -36,6 +36,7 @@ const CUTOFF_ID = 'D8efc-001';
 const DECISION_ID_RE = /^D[0-9a-f]{4}-\d{3}$/;
 const PLACEHOLDER_TOKENS: ReadonlySet<string> = new Set(['none', 'n/a', 'na', 'tbd', 'todo', 'fix later', 'pending', 'wip', '-', '--', '---', '...']);
 const COLUMN_NAMES = ['ID', 'Decision', 'Date', 'By', 'Source', 'rationale', 'superseded_by'] as const;
+const EXPECTED_HEADER_LOWER = ['id', 'decision', 'date', 'by', 'source', 'rationale', 'superseded_by'] as const;
 
 /** Shared placeholder blocklist detector (RFC-0040 Design "Decision and feature schemas"). */
 export function isPlaceholderText(text: string): boolean {
@@ -217,9 +218,23 @@ export function parseDecisions(content: string, file = 'docs/decisions.md'): Dec
       if (trimmed.startsWith('|')) {
         const hdr = splitRawTableRow(line).map((c) => c.trim().toLowerCase());
         const nextLine = (lines[i + 1] ?? '').trim();
-        if (hdr.length >= 7 && hdr[0] === 'id' && hdr[1] === 'decision' && hdr[2] === 'date' && /^\|\s*:?-{3,}/.test(nextLine)) {
+        if (hdr.length >= 3 && hdr[0] === 'id' && hdr[1] === 'decision' && hdr[2] === 'date' && /^\|\s*:?-{3,}/.test(nextLine)) {
           foundTable = true;
           inTable = true;
+          const headerExact = hdr.length === EXPECTED_HEADER_LOWER.length && EXPECTED_HEADER_LOWER.every((col, idx) => hdr[idx] === col);
+          if (!headerExact) {
+            const hasPrinciples = hdr.includes('principles');
+            const detail = hasPrinciples
+              ? `Decision table header in ${file} includes forbidden "principles" column (found ${hdr.length} columns; expected exact 7 columns: ${COLUMN_NAMES.join(', ')}).`
+              : `Decision table header in ${file} has ${hdr.length} columns or mismatched column names; expected exact 7 columns: ${COLUMN_NAMES.join(', ')}.`;
+            addDiag(
+              i + 1,
+              '(header)',
+              'invalid-header',
+              detail,
+              `Restore the exact 7-column header "| ${COLUMN_NAMES.join(' | ')} |" on line ${i + 1} of ${file} and rerun npm run check:refs and npm run governance:sync -- --check.`,
+            );
+          }
           i += 1;
         }
       }
@@ -269,26 +284,27 @@ export function parseDecisions(content: string, file = 'docs/decisions.md'): Dec
     const rawCells = rawCellsByRow[idx];
     const label = row.id !== '' ? row.id : `line-${row.line}`;
 
-    if (rawCells.length < 7) {
+    if (rawCells.length !== 7) {
       addDiag(
         row.line,
         label,
         'column-count',
-        `Decision row ${label} has ${rawCells.length} columns; expected 7.`,
-        `Restore all 7 columns (ID, Decision, Date, By, Source, rationale, superseded_by) on line ${row.line} of ${file} and rerun npm run check:refs and npm run governance:sync -- --check.`,
+        `Decision row ${label} has ${rawCells.length} columns; expected exactly 7.`,
+        `Restore exact 7 columns (ID, Decision, Date, By, Source, rationale, superseded_by) on line ${row.line} of ${file} and rerun npm run check:refs and npm run governance:sync -- --check.`,
       );
     }
 
-    // Check REQ-HRN-108 disallowed code points across every raw cell BEFORE trimming (catches U+2028, U+FEFF, tabs)
-    for (let col = 0; col < Math.min(rawCells.length, 7); col += 1) {
+    // Check REQ-HRN-108 disallowed code points across every raw cell BEFORE trimming (catches U+2028, U+FEFF, tabs, and extra columns)
+    for (let col = 0; col < rawCells.length; col += 1) {
       const hit = findDisallowedCodePoint(rawCells[col]);
       if (hit !== undefined) {
+        const colLabel = col < COLUMN_NAMES.length ? `column "${COLUMN_NAMES[col]}"` : `extra column ${col + 1}`;
         addDiag(
           row.line,
           label,
           'disallowed-code-point',
-          `Decision row ${label} column "${COLUMN_NAMES[col]}" contains disallowed RFC-0007 REQ-HRN-108 code point ${hit.hex}.`,
-          `Remove code point ${hit.hex} from column "${COLUMN_NAMES[col]}" on line ${row.line} of ${file} and rerun npm run check:refs and npm run governance:sync -- --check.`,
+          `Decision row ${label} ${colLabel} contains disallowed RFC-0007 REQ-HRN-108 code point ${hit.hex}.`,
+          `Remove code point ${hit.hex} from ${colLabel} on line ${row.line} of ${file} and rerun npm run check:refs and npm run governance:sync -- --check.`,
         );
       }
     }

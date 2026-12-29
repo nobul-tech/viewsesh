@@ -453,9 +453,9 @@ function decisionMatchesRfcAcceptance(decisionText: string, num: string): boolea
   if (exactRe.test(decisionText)) return true;
   const rfcTokenRe = new RegExp(`\\bRFC-${num}\\b`, 'i');
   const lead = RFC_LIST_LEAD_RE.exec(decisionText);
-  if (lead !== null && rfcTokenRe.test(lead[1] ?? '')) return true;
+  if (lead !== null && rfcTokenRe.test((lead[1] ?? '').replace(/\([^)]*\)/g, ''))) return true;
   const passive = RFC_PASSIVE_LIST_RE.exec(decisionText);
-  if (passive !== null && rfcTokenRe.test(passive[1] ?? '')) return true;
+  if (passive !== null && rfcTokenRe.test((passive[1] ?? '').replace(/\([^)]*\)/g, ''))) return true;
   return false;
 }
 
@@ -903,7 +903,7 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
                 req: 'REQ-GOV-091',
                 file: tr.newPath,
                 entity: `RFC-${tr.num}`,
-                defect: `Decision ${decision.id} does not record acceptance of RFC-${tr.num}.`,
+                defect: `RFC-${tr.num} accepted_by decision ${decision.id} does not record acceptance of RFC-${tr.num}.`,
                 owner: 'RFC author',
                 action: `Cite a decision row explicitly accepting RFC-${tr.num} (e.g. "Accept RFC-${tr.num} ...") or keep status: Proposed, then re-run npm run pr:preflight.`,
               });

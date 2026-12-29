@@ -9,6 +9,7 @@
 
 import path from 'node:path';
 import { isPlaceholderText } from '../../governance/src/decisions.ts';
+import { stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
 
 export const REQUIRED_SECTIONS = [
   'Summary',
@@ -880,12 +881,20 @@ export function parseDecisionRollout(body: string): DecisionRolloutResult {
     return { kind: 'empty', defect: 'section "## Decision rollout" is empty' };
   }
 
-  const firstStripped = stripBullet(visible[0] ?? '');
-  const joined = visible.length === 1 ? firstStripped : [firstStripped, ...visible.slice(1)].join(' ');
+  const sanitizedVisible = visible.map((line) => stripDisallowedCodePoints(line).trim()).filter((line) => line !== '');
+  if (sanitizedVisible.length === 0) {
+    return {
+      kind: 'invalid',
+      defect: 'section "## Decision rollout" requires at least 10 non-whitespace non-placeholder characters',
+    };
+  }
+
+  const firstStripped = stripBullet(sanitizedVisible[0] ?? '');
+  const joined = (sanitizedVisible.length === 1 ? firstStripped : [firstStripped, ...sanitizedVisible.slice(1)].join(' ')).trim();
 
   const noneMatch = DECISION_ROLLOUT_NONE_REASON_RE.exec(joined);
   if (noneMatch !== null) {
-    const reason = (noneMatch[1] ?? '').trim();
+    const reason = stripDisallowedCodePoints(noneMatch[1] ?? '').trim();
     if (isPlaceholderText(reason) || [...reason.replace(/\s+/g, '')].length < MIN_DECISION_ROLLOUT_NON_WS) {
       return {
         kind: 'invalid',
@@ -903,7 +912,7 @@ export function parseDecisionRollout(body: string): DecisionRolloutResult {
     };
   }
 
-  if (visible.every((line) => isPlaceholderText(stripBullet(line))) || isPlaceholderText(joined)) {
+  if (sanitizedVisible.every((line) => isPlaceholderText(stripBullet(line))) || isPlaceholderText(joined)) {
     return { kind: 'invalid', defect: 'section "## Decision rollout" cannot be a placeholder' };
   }
 
@@ -914,5 +923,5 @@ export function parseDecisionRollout(body: string): DecisionRolloutResult {
     };
   }
 
-  return { kind: 'substantive', lines: visible };
+  return { kind: 'substantive', lines: sanitizedVisible };
 }

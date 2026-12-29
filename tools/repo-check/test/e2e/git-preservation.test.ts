@@ -188,6 +188,7 @@ function fixture(t: TestContext, format: string, linked: boolean) {
   const tools = 'tools/repo-check';
   fs.copyFileSync(path.join(REPO_ROOT, 'package.json'), path.join(source, 'package.json'));
   fs.cpSync(path.join(REPO_ROOT, tools, 'src'), path.join(source, tools, 'src'), { recursive: true });
+  fs.cpSync(path.join(REPO_ROOT, 'tools/governance/src'), path.join(source, 'tools/governance/src'), { recursive: true });
   fs.writeFileSync(path.join(source, 'dirty.txt'), 'tracked');
   fs.mkdirSync(path.join(source, tools, 'test'));
   fs.writeFileSync(path.join(source, tools, 'test', 'probe.test.ts'), probe(common, active, repo));

@@ -12,7 +12,7 @@ type QueryFilterKey = 'status' | 'req-area' | 'target' | 'decision' | 'requires'
 
 const QUERY_FILTER_KEYS: readonly QueryFilterKey[] = ['decision', 'req-area', 'requires', 'status', 'target'];
 const QUERY_FILTER_SET: ReadonlySet<string> = new Set(QUERY_FILTER_KEYS);
-const MAX_INDEX_BYTES = 4 * 1024 * 1024;
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
 class ReaderError extends Error {
   readonly exitCode: 2 | 3;
@@ -168,12 +168,6 @@ function sanitizeStderrText(text: string): string {
     .split('\n')
     .map((line) => stripDisallowedCodePoints(line))
     .join('\n');
-}
-
-function sanitizeQueryToken(raw: string): string {
-  return stripDisallowedCodePoints(raw)
-    .replace(/[@/\\]/g, '')
-    .slice(0, 128);
 }
 
 function escapeRegExp(value: string): string {
@@ -368,7 +362,7 @@ function compactYamlHeader(text: string, number: string, stem: string, newline: 
   if (!introduction || !history.length) return undefined;
 
   const latest = validateVersionsBlock(introduction, history, stem, newline);
-  if (!latest) return undefined;
+  if (!latest || latest !== `v${fm.version}`) return undefined;
 
   const statusLine =
     fm.accepted_date !== undefined && fm.accepted_by !== undefined
@@ -567,22 +561,83 @@ function assertSafeRegularFile(
   return { abs: realFile, stat: st };
 }
 
+function readBoundedSafeFile(
+  rootReal: string,
+  dirSegments: readonly string[],
+  filename: string,
+  allowMissing: boolean,
+  itemLabel?: string,
+): { abs: string; rel: string; buf: Buffer } | null {
+  const safe = assertSafeRegularFile(rootReal, dirSegments, filename, allowMissing, itemLabel);
+  if (safe === null) return null;
+  const rel = [...dirSegments, filename].join('/');
+  const label = itemLabel ?? rel;
+  if (safe.stat.size > MAX_FILE_BYTES) {
+    throw new ReaderError(3, `File ${rel} exceeds the 4 MiB safety bound. Reduce file size or inspect it directly.`);
+  }
+  const openFlags =
+    fs.constants.O_RDONLY |
+    (typeof fs.constants.O_NOFOLLOW === 'number' ? fs.constants.O_NOFOLLOW : 0) |
+    (typeof fs.constants.O_NONBLOCK === 'number' ? fs.constants.O_NONBLOCK : 0);
+  let fd: number;
+  try {
+    fd = fs.openSync(safe.abs, openFlags);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code;
+    if (code === 'ELOOP') {
+      throw new ReaderError(3, `Refusing symlink file ${rel}. Replace the symlink with a regular file inside the repository.`);
+    }
+    if (code === 'EACCES' || code === 'EPERM' || code === 'ERR_ACCESS_DENIED') {
+      throw new ReaderError(3, `Cannot read ${label} (permission denied: ${code}). Check ${rel} and file permissions.`);
+    }
+    throw new ReaderError(3, `Cannot read ${label}${code ? ` (${code})` : ''}. Check ${rel} and file permissions.`);
+  }
+  try {
+    const fdStat = fs.fstatSync(fd);
+    if (!fdStat.isFile()) {
+      throw new ReaderError(3, `Refusing non-regular file at ${rel}. Ensure ${rel} is a regular file.`);
+    }
+    if (fdStat.size > MAX_FILE_BYTES) {
+      throw new ReaderError(3, `File ${rel} exceeds the 4 MiB safety bound. Reduce file size or inspect it directly.`);
+    }
+    const chunks: Buffer[] = [];
+    let total = 0;
+    const chunkSize = 64 * 1024;
+    while (true) {
+      const remaining = MAX_FILE_BYTES + 1 - total;
+      const chunk = Buffer.allocUnsafe(Math.min(chunkSize, remaining));
+      const bytesRead = fs.readSync(fd, chunk, 0, chunk.length, null);
+      if (bytesRead === 0) break;
+      total += bytesRead;
+      if (total > MAX_FILE_BYTES) {
+        throw new ReaderError(3, `File ${rel} exceeds the 4 MiB safety bound. Reduce file size or inspect it directly.`);
+      }
+      chunks.push(bytesRead === chunk.length ? chunk : chunk.subarray(0, bytesRead));
+    }
+    const buf = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, total);
+    return { abs: safe.abs, rel, buf };
+  } catch (error) {
+    if (error instanceof ReaderError) throw error;
+    const code = (error as NodeJS.ErrnoException)?.code;
+    if (code === 'EACCES' || code === 'EPERM' || code === 'ERR_ACCESS_DENIED') {
+      throw new ReaderError(3, `Cannot read ${label} (permission denied: ${code}). Check ${rel} and file permissions.`);
+    }
+    throw new ReaderError(3, `Cannot read ${label}${code ? ` (${code})` : ''}. Check ${rel} and file permissions.`);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function discoverSupplements(rootReal: string, stem: string): SupplementDoc[] {
   const dirAbs = assertSafeDir(rootReal, ['docs', 'engineering', 'rfcs'], true);
   if (dirAbs === null) return [];
   const supplements: SupplementDoc[] = [];
   for (const kind of SUPPLEMENT_KINDS) {
     const filename = `${stem}-${kind}.md`;
-    const safe = assertSafeRegularFile(rootReal, ['docs', 'engineering', 'rfcs'], filename, true);
+    const safe = readBoundedSafeFile(rootReal, ['docs', 'engineering', 'rfcs'], filename, true);
     if (safe === null) continue;
-    let content: string;
-    try {
-      content = fs.readFileSync(safe.abs, 'utf8');
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException)?.code;
-      throw new ReaderError(3, `Cannot read companion supplement docs/engineering/rfcs/${filename}${code ? ` (${code})` : ''}. Check file permissions.`);
-    }
-    const rel = `docs/engineering/rfcs/${filename}`;
+    const content = safe.buf.toString('utf8');
+    const rel = safe.rel;
     const lines = splitLinesWithOffsets(content);
     const headings = parseHeadings(content, lines, rel);
     const permanentIds = headings.map((h) => h.permanentId).filter((id): id is string => id !== null);
@@ -591,7 +646,7 @@ function discoverSupplements(rootReal: string, stem: string): SupplementDoc[] {
   return supplements;
 }
 
-function loadRfc(rootReal: string, number: string): RfcTarget {
+function loadRfc(rootReal: string, number: string, includeSupplements: boolean): RfcTarget {
   const rfcsDir = assertSafeDir(rootReal, ['rfcs'], false);
   if (rfcsDir === null) {
     throw new ReaderError(3, `Cannot read RFC-${number}. Ensure rfcs/ exists.`);
@@ -610,28 +665,21 @@ function loadRfc(rootReal: string, number: string): RfcTarget {
   }
   const filename = matches[0].name;
   const stem = filename.slice(0, -3);
-  const safe = assertSafeRegularFile(rootReal, ['rfcs'], filename, false, `RFC-${number}`);
+  const safe = readBoundedSafeFile(rootReal, ['rfcs'], filename, false, `RFC-${number}`);
   if (safe === null) {
     throw new ReaderError(3, `Cannot read RFC-${number}. Ensure rfcs/${filename} exists.`);
-  }
-  let source: Buffer;
-  try {
-    source = fs.readFileSync(safe.abs);
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException)?.code;
-    throw new ReaderError(3, `Cannot read RFC-${number}${code ? ` (${code})` : ''}. Check rfcs/${filename} and file permissions.`);
   }
   return {
     number,
     rfcId: `RFC-${number}`,
     stem,
-    file: `rfcs/${filename}`,
-    source,
-    supplements: discoverSupplements(rootReal, stem),
+    file: safe.rel,
+    source: safe.buf,
+    supplements: includeSupplements ? discoverSupplements(rootReal, stem) : [],
   };
 }
 
-function loadAllRfcs(rootReal: string): RfcTarget[] {
+function loadAllRfcs(rootReal: string, includeSupplements: boolean): RfcTarget[] {
   const rfcsDir = assertSafeDir(rootReal, ['rfcs'], false);
   if (rfcsDir === null) {
     throw new ReaderError(3, 'Cannot read rfcs/. Check repository layout or pass --root <dir>.');
@@ -650,24 +698,17 @@ function loadAllRfcs(rootReal: string): RfcTarget[] {
   return names.map((filename) => {
     const number = filename.slice(0, 4);
     const stem = filename.slice(0, -3);
-    const safe = assertSafeRegularFile(rootReal, ['rfcs'], filename, false, `RFC-${number}`);
+    const safe = readBoundedSafeFile(rootReal, ['rfcs'], filename, false, `RFC-${number}`);
     if (safe === null) {
       throw new ReaderError(3, `Cannot read RFC-${number}. Ensure rfcs/${filename} exists.`);
-    }
-    let source: Buffer;
-    try {
-      source = fs.readFileSync(safe.abs);
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException)?.code;
-      throw new ReaderError(3, `Cannot read RFC-${number}${code ? ` (${code})` : ''}. Check rfcs/${filename} and file permissions.`);
     }
     return {
       number,
       rfcId: `RFC-${number}`,
       stem,
-      file: `rfcs/${filename}`,
-      source,
-      supplements: discoverSupplements(rootReal, stem),
+      file: safe.rel,
+      source: safe.buf,
+      supplements: includeSupplements ? discoverSupplements(rootReal, stem) : [],
     };
   });
 }
@@ -691,23 +732,11 @@ function isValidRfcIndexEntry(value: unknown): value is RfcIndexEntry {
 }
 
 function loadRfcIndex(rootReal: string): RfcIndexEntry[] {
-  const safe = assertSafeRegularFile(rootReal, ['docs', 'engineering'], 'rfc-index.json', false, 'docs/engineering/rfc-index.json');
+  const safe = readBoundedSafeFile(rootReal, ['docs', 'engineering'], 'rfc-index.json', false, 'docs/engineering/rfc-index.json');
   if (safe === null) {
     throw new ReaderError(3, 'Missing docs/engineering/rfc-index.json. Run npm run governance:sync to generate it.');
   }
-  if (safe.stat.size > MAX_INDEX_BYTES) {
-    throw new ReaderError(3, 'Index docs/engineering/rfc-index.json exceeds the 4 MiB safety bound. Regenerate it with npm run governance:sync.');
-  }
-  let buf: Buffer;
-  try {
-    buf = fs.readFileSync(safe.abs);
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException)?.code;
-    throw new ReaderError(3, `Cannot read docs/engineering/rfc-index.json${code ? ` (${code})` : ''}. Check file permissions.`);
-  }
-  if (buf.length > MAX_INDEX_BYTES) {
-    throw new ReaderError(3, 'Index docs/engineering/rfc-index.json exceeds the 4 MiB safety bound. Regenerate it with npm run governance:sync.');
-  }
+  const buf = safe.buf;
   if (!isUtf8(buf)) {
     throw new ReaderError(3, 'Index docs/engineering/rfc-index.json is not valid UTF-8. Regenerate it with npm run governance:sync.');
   }
@@ -804,13 +833,20 @@ function parseArgs(argv: string[]): ParsedArgs {
     } else if (arg === '--req') {
       setMode('req', '--req');
       const next = argv[i + 1];
-      if (!next || next.startsWith('-')) throw new ReaderError(2, 'Missing value for --req. Provide one or more REQ-IDs, or run with --help.');
-      const parts = next
-        .split(',')
-        .map((p) => p.trim())
-        .filter((p) => p.length > 0);
-      if (parts.length === 0) throw new ReaderError(2, 'Invalid empty --req value. Provide one or more REQ-IDs, or run with --help.');
-      reqIds.push(...parts);
+      if (!next || next.startsWith('-')) {
+        throw new ReaderError(2, 'Missing value for --req. Provide one or more REQ-<AREA>-<NNN> identifiers, or run with --help.');
+      }
+      const rawParts = next.split(',').map((p) => p.trim());
+      if (rawParts.length === 0 || rawParts.some((p) => p.length === 0)) {
+        throw new ReaderError(2, 'Invalid --req identifier. Expected REQ-<AREA>-<NNN> format (for example REQ-GOV-064), or run with --help.');
+      }
+      for (const part of rawParts) {
+        const canonical = part.toUpperCase();
+        if (!VALID_REQ_ID.test(canonical)) {
+          throw new ReaderError(2, 'Invalid --req identifier. Expected REQ-<AREA>-<NNN> format (for example REQ-GOV-064), or run with --help.');
+        }
+        reqIds.push(canonical);
+      }
       i += 1;
     } else if (arg === '--range') {
       setMode('range', '--range');
@@ -1096,17 +1132,16 @@ function renderSections(parsed: ParsedArgs, targets: readonly RfcTarget[]): stri
 
   for (const query of parsed.sections) {
     const q = query.trim().toLowerCase();
-    const safeQuery = sanitizeQueryToken(query);
     const matches = allHeadings.filter((h) => h.text.toLowerCase() === q || h.slug === q || (h.permanentId !== null && h.permanentId.toLowerCase() === q));
     if (matches.length === 0) {
       const candidates = allHeadings.map((h) => `  - ${h.file}:L${h.startLine} ${h.text}`);
-      throw new ReaderError(3, `Section "${safeQuery}" not found. Candidate headings:\n${candidates.join('\n')}\nChoose a listed heading or run with --toc.`);
+      throw new ReaderError(3, `Requested section was not found. Candidate headings:\n${candidates.join('\n')}\nChoose a listed heading or run with --toc.`);
     }
     if (matches.length > 1) {
       const candidates = matches.map((h) => `  - ${h.file}:L${h.startLine} ${h.text}`);
       throw new ReaderError(
         3,
-        `Section "${safeQuery}" is ambiguous (matched ${matches.length} headings):\n${candidates.join('\n')}\nUse a more specific heading, --range, or --toc.`,
+        `Requested section is ambiguous (matched ${matches.length} headings):\n${candidates.join('\n')}\nUse a more specific heading, --range, or --toc.`,
       );
     }
     const m = matches[0];
@@ -1125,7 +1160,7 @@ function renderSections(parsed: ParsedArgs, targets: readonly RfcTarget[]): stri
   return parsed.json ? buildJsonOutput(targets, slices) : parts.join('\n');
 }
 
-function renderReqOrReqs(parsed: ParsedArgs, targets: readonly RfcTarget[]): string {
+function renderReqOrReqs(parsed: ParsedArgs, targets: readonly RfcTarget[], rootReal: string): string {
   const allRows: ReqRow[] = [];
   for (const target of targets) {
     const content = target.source.toString('utf8');
@@ -1139,10 +1174,9 @@ function renderReqOrReqs(parsed: ParsedArgs, targets: readonly RfcTarget[]): str
   if (parsed.mode === 'req') {
     const matchedTargets = new Set<string>();
     for (const requestedId of parsed.reqIds) {
-      const matches = allRows.filter((r) => r.id.toUpperCase() === requestedId.toUpperCase());
+      const matches = allRows.filter((r) => r.id.toUpperCase() === requestedId);
       if (matches.length === 0) {
-        const safeId = sanitizeQueryToken(requestedId);
-        throw new ReaderError(3, `Requirement ${safeId} not found. Check the requirement ID or run with --reqs on the target RFC.`);
+        throw new ReaderError(3, `Requirement ${requestedId} not found. Check the requirement ID or run with --reqs on the target RFC.`);
       }
       for (const row of matches) {
         matchedTargets.add(row.file);
@@ -1160,7 +1194,11 @@ function renderReqOrReqs(parsed: ParsedArgs, targets: readonly RfcTarget[]): str
       }
     }
     const jsonTargets = parsed.rfcs.length > 0 ? targets : targets.filter((t) => matchedTargets.has(t.file));
-    return parsed.json ? buildJsonOutput(jsonTargets, slices) : `${outLines.join('\n')}\n`;
+    if (parsed.json) {
+      const hydrated = jsonTargets.map((t) => (t.supplements.length > 0 ? t : { ...t, supplements: discoverSupplements(rootReal, t.stem) }));
+      return buildJsonOutput(hydrated, slices);
+    }
+    return `${outLines.join('\n')}\n`;
   }
 
   // --reqs [--active]
@@ -1236,7 +1274,8 @@ function view(argv: string[]): Buffer | string {
     return renderListOrQuery(parsed, rootReal);
   }
 
-  const targets = parsed.rfcs.length > 0 ? parsed.rfcs.map((num) => loadRfc(rootReal, num)) : loadAllRfcs(rootReal);
+  const eagerSupplements = parsed.mode === 'toc' || parsed.mode === 'section' || (parsed.json && parsed.mode !== 'req');
+  const targets = parsed.rfcs.length > 0 ? parsed.rfcs.map((num) => loadRfc(rootReal, num, eagerSupplements)) : loadAllRfcs(rootReal, eagerSupplements);
 
   switch (parsed.mode) {
     case 'default':
@@ -1249,7 +1288,7 @@ function view(argv: string[]): Buffer | string {
       return renderSections(parsed, targets);
     case 'req':
     case 'reqs':
-      return renderReqOrReqs(parsed, targets);
+      return renderReqOrReqs(parsed, targets, rootReal);
     case 'range':
       return renderRange(parsed, targets);
   }

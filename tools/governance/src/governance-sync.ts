@@ -1008,27 +1008,85 @@ function discoverSafeTestFiles(rootReal: string, features: readonly FeatureEntry
   const candidateDirs: string[][] = [['fixtures', 'synthetic', 'generators', 'test']];
   const pkgSafe = assertSafeRegularFile(rootReal, [], 'package.json', true);
   if (pkgSafe !== null) {
+    const pkgText = readSafeUtf8(rootReal, [], 'package.json');
+    let parsedPkg: unknown;
     try {
-      const pkg = JSON.parse(fs.readFileSync(pkgSafe.abs, 'utf8')) as { workspaces?: unknown };
-      const patterns = Array.isArray(pkg.workspaces) ? pkg.workspaces.filter((w): w is string => typeof w === 'string') : [];
-      for (const pat of patterns) {
-        const clean = toPosix(pat).replace(/\/+$/, '');
-        if (clean === '' || clean.includes('..') || path.isAbsolute(clean)) continue;
-        if (clean.endsWith('/*')) {
-          const parentSegs = clean.slice(0, -2).split('/').filter(Boolean);
-          const parentAbs = assertSafeDir(rootReal, parentSegs, true);
+      parsedPkg = JSON.parse(pkgText);
+    } catch {
+      throw new GovernanceIoError(
+        'invalid-package-json',
+        'package.json',
+        'package.json is not valid JSON.',
+        'Repository maintainer repairs JSON syntax in package.json and reruns npm run governance:sync.',
+      );
+    }
+    if (typeof parsedPkg !== 'object' || parsedPkg === null || Array.isArray(parsedPkg)) {
+      throw new GovernanceIoError(
+        'invalid-package-json',
+        'package.json',
+        'package.json must contain a top-level JSON object.',
+        'Repository maintainer restores a valid JSON object in package.json and reruns npm run governance:sync.',
+      );
+    }
+    const rawWorkspaces = (parsedPkg as { workspaces?: unknown }).workspaces;
+    if (rawWorkspaces !== undefined) {
+      if (!Array.isArray(rawWorkspaces) || !rawWorkspaces.every((w): w is string => typeof w === 'string')) {
+        throw new GovernanceIoError(
+          'invalid-workspaces',
+          'package.json',
+          'package.json "workspaces" must be an array of repository-relative string paths.',
+          'Repository maintainer fixes "workspaces" in package.json to list only repository-relative workspace strings and reruns npm run governance:sync.',
+        );
+      }
+      for (const pat of rawWorkspaces) {
+        const posixPat = toPosix(pat);
+        const trimmed = posixPat.trim();
+        const noTrailing = trimmed.replace(/\/+$/, '');
+        const isWildcard = noTrailing.endsWith('/*');
+        const basePat = isWildcard ? noTrailing.slice(0, -2) : noTrailing;
+        const segs = basePat.split('/');
+        const unsafeWs =
+          trimmed === '' ||
+          trimmed !== posixPat ||
+          noTrailing === '' ||
+          basePat === '' ||
+          posixPat.startsWith('/') ||
+          path.isAbsolute(pat) ||
+          path.posix.isAbsolute(posixPat) ||
+          /^[A-Za-z]:/.test(posixPat) ||
+          segs.some((s) => s === '' || s === '.' || s === '..');
+        if (unsafeWs) {
+          throw new GovernanceIoError(
+            'unsafe-workspace-path',
+            'package.json',
+            'package.json "workspaces" contains an empty, absolute, or parent-traversing workspace path.',
+            'Repository maintainer replaces unsafe entries in package.json "workspaces" with repository-relative paths and reruns npm run governance:sync.',
+          );
+        }
+        if (isWildcard) {
+          const parentAbs = assertSafeDir(rootReal, segs, true);
           if (parentAbs === null) continue;
           const children = fs.readdirSync(parentAbs, { withFileTypes: true }).sort((a, b) => compareByteOrder(a.name, b.name));
           for (const child of children) {
-            if (isMacosMetadata(child.name) || child.isSymbolicLink() || !child.isDirectory()) continue;
-            candidateDirs.push([...parentSegs, child.name, 'test']);
+            if (isMacosMetadata(child.name)) continue;
+            if (child.isSymbolicLink()) {
+              const rel = [...segs, child.name].join('/');
+              throw new GovernanceIoError(
+                'symlink-directory',
+                rel,
+                `Refusing symlink workspace directory at ${rel}/.`,
+                `Repository maintainer replaces symlink workspace ${rel}/ with a regular directory inside the repository and reruns npm run governance:sync.`,
+              );
+            }
+            if (!child.isDirectory()) continue;
+            assertSafeDir(rootReal, [...segs, child.name], false);
+            candidateDirs.push([...segs, child.name, 'test']);
           }
         } else {
-          candidateDirs.push([...clean.split('/').filter(Boolean), 'test']);
+          assertSafeDir(rootReal, segs, true);
+          candidateDirs.push([...segs, 'test']);
         }
       }
-    } catch (err) {
-      if (err instanceof GovernanceIoError) throw err;
     }
   }
 
@@ -1038,11 +1096,20 @@ function discoverSafeTestFiles(rootReal: string, features: readonly FeatureEntry
     if (dirAbs === null) return;
     const entries = fs.readdirSync(dirAbs, { withFileTypes: true }).sort((a, b) => compareByteOrder(a.name, b.name));
     for (const entry of entries) {
-      if (entry.name === 'node_modules' || isMacosMetadata(entry.name) || entry.isSymbolicLink()) continue;
+      if (entry.name === 'node_modules' || isMacosMetadata(entry.name)) continue;
+      if (entry.isSymbolicLink()) {
+        const rel = [...dirSegs, entry.name].join('/');
+        throw new GovernanceIoError(
+          'symlink-file',
+          rel,
+          `Refusing symlink entry inside test directory at ${rel}.`,
+          `Repository maintainer replaces symlink ${rel} with a regular file or directory inside the repository and reruns npm run governance:sync.`,
+        );
+      }
       if (entry.isDirectory()) {
         walkTestDir([...dirSegs, entry.name]);
       } else if (entry.isFile() && (entry.name.endsWith('.test.ts') || entry.name.endsWith('.test.tsx'))) {
-        const safe = assertSafeRegularFile(rootReal, dirSegs, entry.name, true);
+        const safe = assertSafeRegularFile(rootReal, dirSegs, entry.name, false);
         if (safe !== null) found.add(safe.rel);
       }
     }
@@ -1052,18 +1119,31 @@ function discoverSafeTestFiles(rootReal: string, features: readonly FeatureEntry
 
   for (const feat of features) {
     for (const rawTest of feat.tests) {
-      const rel = toPosix(rawTest).replace(/^\.\//, '');
-      if (rel === '' || rel.includes('..') || path.isAbsolute(rel)) continue;
-      if (!rel.endsWith('.test.ts') && !rel.endsWith('.test.tsx')) continue;
-      const parts = rel.split('/');
+      const posixRaw = toPosix(rawTest);
+      const trimmed = posixRaw.trim();
+      const stripped = trimmed.replace(/^\.\//, '');
+      const parts = stripped.split('/');
+      const unsafeTestPath =
+        trimmed === '' ||
+        trimmed !== posixRaw ||
+        posixRaw.startsWith('/') ||
+        path.isAbsolute(rawTest) ||
+        path.posix.isAbsolute(posixRaw) ||
+        /^[A-Za-z]:/.test(posixRaw) ||
+        parts.some((s) => s === '' || s === '.' || s === '..');
+      if (unsafeTestPath) {
+        throw new GovernanceIoError(
+          'unsafe-feature-test-path',
+          'docs/features.json',
+          `Feature ${feat.id} in docs/features.json lists an empty, absolute, or parent-traversing test path.`,
+          `Feature owner replaces unsafe test paths on ${feat.id} in docs/features.json with repository-relative paths and reruns npm run governance:sync.`,
+        );
+      }
+      if (!stripped.endsWith('.test.ts') && !stripped.endsWith('.test.tsx')) continue;
       const filename = parts.pop();
       if (filename === undefined) continue;
-      try {
-        const safe = assertSafeRegularFile(rootReal, parts, filename, true);
-        if (safe !== null) found.add(safe.rel);
-      } catch (err) {
-        if (err instanceof GovernanceIoError) throw err;
-      }
+      const safe = assertSafeRegularFile(rootReal, parts, filename, true);
+      if (safe !== null) found.add(safe.rel);
     }
   }
 

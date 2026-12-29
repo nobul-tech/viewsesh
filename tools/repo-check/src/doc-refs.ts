@@ -8,7 +8,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type DecisionRow, isPlaceholderText, parseDecisions } from '../../governance/src/decisions.ts';
 import { type FeatureEntry, type FeatureSchemaContext, validateFeaturesSchema } from '../../governance/src/features-schema.ts';
-import { type ParsedFrontmatter, type RfcStatus, parseFrontmatter, stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
+import {
+  type ParsedFrontmatter,
+  type RfcStatus,
+  findDisallowedCodePoint,
+  parseFrontmatter,
+  stripDisallowedCodePoints,
+} from '../../governance/src/frontmatter.ts';
 import { isMacosMetadata } from '../../governance/src/macos-metadata.ts';
 import { type CrossRfcInput, validateCrossRfcs } from '../../governance/src/rfcs.ts';
 import { type ReqDef, parseRfcs, scanTestFile } from '../../governance/src/trace.ts';
@@ -246,11 +252,19 @@ type ContainmentResult =
   | { status: 'missing'; rel: string; reason: string }
   | { status: 'symlink-escape'; rel: string; reason: string };
 
+type AnchorLookupResult = { status: 'ok'; anchors: Set<string> } | { status: 'too-large'; size: number; maxCap: number };
+
+type BaseDecisionRow = {
+  decision: string;
+  rationale: string;
+  supersededBy: string;
+};
+
 type FsCaches = {
   rootReal: string;
   dirEntries: Map<string, Set<string> | null>;
   dirContainment: Map<string, { ok: true; real: string } | { ok: false; status: 'missing' | 'symlink-escape'; reason: string }>;
-  anchors: Map<string, Set<string>>;
+  anchors: Map<string, AnchorLookupResult>;
 };
 
 function compareByteOrder(a: string, b: string): number {
@@ -1429,8 +1443,35 @@ function parseWaiverBody(line: number, rawBody: string, redactPaths: readonly st
       errorDetail: 'malformed check-refs-allow syntax (expected "check-refs-allow: <token> \u2014 <reason>")',
     };
   }
-  const token = rest.slice(0, sepMatch.index).trim();
-  const reason = rest.slice(sepMatch.index + sepMatch[0].length).trim();
+  const rawToken = rest.slice(0, sepMatch.index).trim();
+  const rawReason = rest.slice(sepMatch.index + sepMatch[0].length).trim();
+
+  // Fail closed on any REQ-HRN-108 disallowed code point before empty, wildcard, placeholder, or length checks (REQ-GOV-085, P10).
+  const badTokenCp = findDisallowedCodePoint(rawToken);
+  if (badTokenCp !== undefined) {
+    return {
+      line,
+      rawBody,
+      valid: false,
+      token: sanitizeSingleLine(rawToken, redactPaths) || 'check-refs-allow',
+      reason: '',
+      errorDetail: `waiver token contains disallowed RFC-0007 REQ-HRN-108 code point ${badTokenCp.hex}`,
+    };
+  }
+  const badReasonCp = findDisallowedCodePoint(rawReason);
+  if (badReasonCp !== undefined) {
+    return {
+      line,
+      rawBody,
+      valid: false,
+      token: sanitizeSingleLine(rawToken, redactPaths) || 'check-refs-allow',
+      reason: '',
+      errorDetail: `waiver reason contains disallowed RFC-0007 REQ-HRN-108 code point ${badReasonCp.hex}`,
+    };
+  }
+
+  const token = stripDisallowedCodePoints(rawToken).trim();
+  const reason = stripDisallowedCodePoints(rawReason).trim();
   if (token === '') {
     return {
       line,
@@ -1446,8 +1487,8 @@ function parseWaiverBody(line: number, rawBody: string, redactPaths: readonly st
       line,
       rawBody,
       valid: false,
-      token,
-      reason,
+      token: sanitizeSingleLine(token, redactPaths),
+      reason: sanitizeSingleLine(reason, redactPaths),
       errorDetail: `wildcard waiver target "${token}" is disallowed`,
     };
   }
@@ -1456,8 +1497,8 @@ function parseWaiverBody(line: number, rawBody: string, redactPaths: readonly st
       line,
       rawBody,
       valid: false,
-      token,
-      reason,
+      token: sanitizeSingleLine(token, redactPaths),
+      reason: sanitizeSingleLine(reason, redactPaths),
       errorDetail: 'waiver reason cannot be blank or a placeholder token',
     };
   }
@@ -1467,8 +1508,8 @@ function parseWaiverBody(line: number, rawBody: string, redactPaths: readonly st
       line,
       rawBody,
       valid: false,
-      token,
-      reason,
+      token: sanitizeSingleLine(token, redactPaths),
+      reason: sanitizeSingleLine(reason, redactPaths),
       errorDetail: `waiver reason has ${nonWsLen} non-whitespace characters (minimum 10)`,
     };
   }
@@ -1587,19 +1628,40 @@ function githubSlug(heading: string): string {
     .replace(/\s+/g, '-');
 }
 
-function getMarkdownAnchors(caches: FsCaches, targetRel: string, targetAbs: string): Set<string> {
+function getMarkdownAnchors(caches: FsCaches, targetRel: string, targetAbs: string): AnchorLookupResult {
   const cached = caches.anchors.get(targetRel);
   if (cached !== undefined) return cached;
+
+  const maxCap = targetRel === 'docs/decisions.md' ? DECISIONS_MAX_BYTES : ACTIVE_TEXT_MAX_BYTES;
+  let statSize: number;
+  try {
+    statSize = fs.statSync(targetAbs).size;
+  } catch {
+    const empty: AnchorLookupResult = { status: 'ok', anchors: new Set<string>() };
+    caches.anchors.set(targetRel, empty);
+    return empty;
+  }
+  if (statSize > maxCap) {
+    const tooLarge: AnchorLookupResult = { status: 'too-large', size: statSize, maxCap };
+    caches.anchors.set(targetRel, tooLarge);
+    return tooLarge;
+  }
 
   const anchors = new Set<string>();
   const slugCounts = new Map<string, number>();
   let text = '';
   try {
     const buf = fs.readFileSync(targetAbs);
+    if (buf.length > maxCap) {
+      const tooLarge: AnchorLookupResult = { status: 'too-large', size: buf.length, maxCap };
+      caches.anchors.set(targetRel, tooLarge);
+      return tooLarge;
+    }
     if (isUtf8(buf)) text = buf.toString('utf8');
   } catch {
-    caches.anchors.set(targetRel, anchors);
-    return anchors;
+    const empty: AnchorLookupResult = { status: 'ok', anchors };
+    caches.anchors.set(targetRel, empty);
+    return empty;
   }
 
   const lines = text.split(/\r?\n/);
@@ -1631,8 +1693,9 @@ function getMarkdownAnchors(caches: FsCaches, targetRel: string, targetAbs: stri
     }
   }
 
-  caches.anchors.set(targetRel, anchors);
-  return anchors;
+  const result: AnchorLookupResult = { status: 'ok', anchors };
+  caches.anchors.set(targetRel, result);
+  return result;
 }
 
 /** Single-pass O(n) inline and reference-definition Markdown link href extractor. */
@@ -1817,8 +1880,21 @@ function checkRelativeHref(
       });
       return;
     }
-    const anchors = getMarkdownAnchors(caches, check.rel, check.abs);
-    if (!anchors.has(fragment.toLowerCase())) {
+    const anchorLookup = getMarkdownAnchors(caches, check.rel, check.abs);
+    if (anchorLookup.status === 'too-large') {
+      findings.push({
+        file: sourceRel,
+        line,
+        severity: 'error',
+        rule: 'file-too-large',
+        token: sanitizeSingleLine(trimmed, redactPaths),
+        found: `anchor target ${check.rel} is ${anchorLookup.size} bytes, exceeding the ${anchorLookup.maxCap}-byte active text cap.`,
+        fix: `Repository maintainer splits or archives ${check.rel} below ${anchorLookup.maxCap} bytes (or removes anchor link "${trimmed}" on line ${line} of ${sourceRel}) and reruns checks.`,
+        retest,
+      });
+      return;
+    }
+    if (!anchorLookup.anchors.has(fragment.toLowerCase())) {
       findings.push({
         file: sourceRel,
         line,
@@ -2192,8 +2268,9 @@ function scanTextForIdsRfiShorthand(
 // REQ-GOV-050: Parenthetical (D*) citations inside docs/design-principles.md P1..P25
 // ============================================================================
 
-function checkDesignPrincipleParentheticalDecisions(line: number, text: string, findings: DocRefFinding[]): void {
+function checkDesignPrincipleParentheticalDecisions(text: string, lineOffsets: readonly { offset: number; line: number }[], findings: DocRefFinding[]): void {
   const openStack: number[] = [];
+  const emittedOffsets = new Set<number>();
   for (let i = 0; i < text.length; i += 1) {
     if (text[i] === '(') {
       openStack.push(i);
@@ -2201,15 +2278,19 @@ function checkDesignPrincipleParentheticalDecisions(line: number, text: string, 
       const start = openStack.pop();
       if (start !== undefined) {
         const inner = text.slice(start + 1, i);
-        const hit = /\bD[0-9a-f]{4}-\d{3}\b/.exec(inner);
-        if (hit !== null) {
+        const normalizedInner = inner.replace(/\s+/g, ' ').trim();
+        for (const hit of inner.matchAll(DECISION_ID_RE)) {
+          const absOffset = start + 1 + (hit.index ?? 0);
+          if (emittedOffsets.has(absOffset)) continue;
+          emittedOffsets.add(absOffset);
+          const line = offsetToLine(lineOffsets, absOffset);
           findings.push({
             file: 'docs/design-principles.md',
             line,
             severity: 'error',
             rule: 'design-principles-citation',
             token: hit[0],
-            found: `parenthetical decision citation "(${inner.trim()})" inside principle body.`,
+            found: `parenthetical decision citation "(${normalizedInner})" inside principle body.`,
             fix: 'Document author removes parenthetical (D*) citations from P1–P25 bodies in docs/design-principles.md and keeps decision provenance in docs/decisions.md.',
             retest: 'npm run check:refs -- docs/design-principles.md',
           });
@@ -2349,13 +2430,13 @@ type MarkdownScanOptions = {
   strict: boolean;
   addedLines?: ReadonlySet<number>;
   fileIsAdded: boolean;
-  baseDecisionIds?: ReadonlySet<string> | null;
+  baseDecisions?: ReadonlyMap<string, BaseDecisionRow> | null;
   redactPaths: readonly string[];
   activeWaivers: DocRefActiveWaiver[];
 };
 
 function scanMarkdownFile(opts: MarkdownScanOptions): DocRefFinding[] {
-  const { file, content, registry, caches, strict, addedLines, fileIsAdded, baseDecisionIds, redactPaths, activeWaivers } = opts;
+  const { file, content, registry, caches, strict, addedLines, fileIsAdded, baseDecisions, redactPaths, activeWaivers } = opts;
   const findings: DocRefFinding[] = [];
   const waivers: WaiverDirective[] = [];
 
@@ -2530,25 +2611,33 @@ function scanMarkdownFile(opts: MarkdownScanOptions): DocRefFinding[] {
           // Superseded rows (superseded_by !== '') stay fully exempt from REQ-GOV-081/082/084
           if (supersededBy !== '') continue;
 
-          // Determine whether this row is brand-new under --staged/--diff (P25 keying by unique row ID)
-          const isNewDecisionRow = baseDecisionIds !== undefined && (baseDecisionIds === null || !baseDecisionIds.has(id));
+          // Determine row/cell provenance under --staged/--diff (P25 keying by unique row ID)
+          const hasBase = baseDecisions !== undefined;
+          const baseRow = hasBase && baseDecisions !== null ? baseDecisions.get(id) : undefined;
+          const isNewDecisionRow = hasBase && baseRow === undefined;
+          const decisionIsNew = isNewDecisionRow || (baseRow !== undefined && decisionText !== baseRow.decision);
+          const rationaleIsNew = isNewDecisionRow || (baseRow !== undefined && rationaleText !== baseRow.rationale && rationaleText !== '');
 
-          const rowPolicy: BlockScanPolicy = {
-            file,
-            checkNonexistent: true,
-            checkSuperseded: isNewDecisionRow,
-            checkRfi: isNewDecisionRow,
-            checkShorthand: isNewDecisionRow,
-            strictShorthand: isNewDecisionRow || strict,
-            addedLines,
-            fileIsAdded: isNewDecisionRow || fileIsAdded,
-            retest,
-          };
+          const cellChecks: ReadonlyArray<{ text: string; isNew: boolean }> = [
+            { text: decisionText, isNew: decisionIsNew },
+            { text: rationaleText, isNew: rationaleIsNew },
+          ];
 
-          for (const cellText of [decisionText, rationaleText]) {
+          for (const { text: cellText, isNew } of cellChecks) {
             if (cellText === '') continue;
+            const cellPolicy: BlockScanPolicy = {
+              file,
+              checkNonexistent: true,
+              checkSuperseded: isNew,
+              checkRfi: isNew,
+              checkShorthand: true,
+              strictShorthand: isNew || strict,
+              addedLines: undefined,
+              fileIsAdded: isNew,
+              retest,
+            };
             const cellNoCode = maskInlineCodeSpans(cellText);
-            scanTextForIdsRfiShorthand(cellText, [{ offset: 0, line: lineNum }], cellNoCode, [{ offset: 0, line: lineNum }], registry, rowPolicy, findings);
+            scanTextForIdsRfiShorthand(cellText, [{ offset: 0, line: lineNum }], cellNoCode, [{ offset: 0, line: lineNum }], registry, cellPolicy, findings);
           }
           continue;
         }
@@ -2623,9 +2712,7 @@ function scanMarkdownFile(opts: MarkdownScanOptions): DocRefFinding[] {
   // Scan every accumulated prose block
   for (const block of blocks) {
     if (block.inDesignPrincipleBody) {
-      for (const bl of block.lines) {
-        checkDesignPrincipleParentheticalDecisions(bl.line, bl.rawProse, findings);
-      }
+      checkDesignPrincipleParentheticalDecisions(block.textRaw, block.lineOffsetsRaw, findings);
     }
 
     const policy: BlockScanPolicy = {
@@ -3039,18 +3126,24 @@ function parseNameStatusZ(output: string): Array<{ status: 'A' | 'M' | 'T'; rel:
   return out;
 }
 
-function loadBaseDecisionIds(rootReal: string, baseSpec: string): Set<string> | null {
+function loadBaseDecisions(rootReal: string, baseSpec: string): Map<string, BaseDecisionRow> | null {
   const res = runGit(rootReal, ['show', `${baseSpec}:docs/decisions.md`], true);
   if (!res.ok) return null;
   const parsed = parseDecisions(res.stdout, 'docs/decisions.md');
-  const ids = new Set<string>();
+  const rows = new Map<string, BaseDecisionRow>();
   for (const row of parsed.rows) {
-    if (row.id !== '') ids.add(row.id);
+    if (row.id !== '' && !rows.has(row.id)) {
+      rows.set(row.id, {
+        decision: row.decision,
+        rationale: row.rationale,
+        supersededBy: row.supersededBy,
+      });
+    }
   }
-  return ids;
+  return rows;
 }
 
-function collectStagedTargets(rootReal: string): { targets: ChangedFileInfo[]; baseDecisionIds: Set<string> | null } {
+function collectStagedTargets(rootReal: string): { targets: ChangedFileInfo[]; baseDecisions: Map<string, BaseDecisionRow> | null } {
   const ns = runGit(rootReal, ['diff', '--cached', '--name-status', '--no-ext-diff', '--no-textconv', '--no-renames', '-z', '--diff-filter=AMT', '--']);
   const unified = runGit(rootReal, ['-c', 'core.quotePath=false', 'diff', '--cached', '--unified=0', '--no-ext-diff', '--no-textconv', '--no-renames', '--']);
   const addedByFile = parseAddedLinesByFile(unified.stdout);
@@ -3062,11 +3155,11 @@ function collectStagedTargets(rootReal: string): { targets: ChangedFileInfo[]; b
       addedLines: addedByFile.get(item.rel) ?? new Set(),
     });
   }
-  const baseDecisionIds = loadBaseDecisionIds(rootReal, 'HEAD');
-  return { targets, baseDecisionIds };
+  const baseDecisions = loadBaseDecisions(rootReal, 'HEAD');
+  return { targets, baseDecisions };
 }
 
-function collectDiffTargets(rootReal: string, range: string): { targets: ChangedFileInfo[]; baseDecisionIds: Set<string> | null } {
+function collectDiffTargets(rootReal: string, range: string): { targets: ChangedFileInfo[]; baseDecisions: Map<string, BaseDecisionRow> | null } {
   const endpoints = validateDiffRange(range);
   if (endpoints === null) {
     throw new DocRefsError(
@@ -3123,8 +3216,8 @@ function collectDiffTargets(rootReal: string, range: string): { targets: Changed
       addedLines: addedByFile.get(item.rel) ?? new Set(),
     });
   }
-  const baseDecisionIds = loadBaseDecisionIds(rootReal, mergeBase);
-  return { targets, baseDecisionIds };
+  const baseDecisions = loadBaseDecisions(rootReal, mergeBase);
+  return { targets, baseDecisions };
 }
 
 // ============================================================================
@@ -3203,7 +3296,7 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
     };
 
     const targetSpecs: TargetSpec[] = [];
-    let baseDecisionIds: ReadonlySet<string> | null | undefined;
+    let baseDecisions: ReadonlyMap<string, BaseDecisionRow> | null | undefined;
 
     if (options.all === true) {
       let tracked: string[];
@@ -3227,13 +3320,13 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
       }
     } else if (options.staged === true) {
       const staged = collectStagedTargets(rootReal);
-      baseDecisionIds = staged.baseDecisionIds;
+      baseDecisions = staged.baseDecisions;
       for (const item of staged.targets) {
         targetSpecs.push({ rawPath: item.rel, explicit: false, status: item.status, addedLines: item.addedLines });
       }
     } else if (options.diff !== undefined) {
       const diffed = collectDiffTargets(rootReal, options.diff);
-      baseDecisionIds = diffed.baseDecisionIds;
+      baseDecisions = diffed.baseDecisions;
       for (const item of diffed.targets) {
         targetSpecs.push({ rawPath: item.rel, explicit: false, status: item.status, addedLines: item.addedLines });
       }
@@ -3366,7 +3459,7 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
           strict,
           addedLines: spec.addedLines,
           fileIsAdded: spec.status === 'A',
-          baseDecisionIds: isDecisions ? baseDecisionIds : undefined,
+          baseDecisions: isDecisions ? baseDecisions : undefined,
           redactPaths,
           activeWaivers,
         });

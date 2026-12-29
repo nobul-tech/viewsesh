@@ -2053,7 +2053,7 @@ test('REQ-HRN-208 checkWorkflows and live .github/workflows/release.yml enforce 
 // still passes every rule, so only the real repository must hold the file.
 
 const REQ_050 = 'REQ-BLD-050';
-const REQ_HRN_264 = 'REQ-HRN-264';
+const REQ_HRN_081 = 'REQ-HRN-081';
 const GATES_WF = '.github/workflows/gates.yml';
 const GATES_NAME = 'gates.yml';
 const GATE_JOB = 'gate-review';
@@ -2191,7 +2191,7 @@ for (const c of GATES_050_CASES) {
 const OTHER_GATES_JOB: Job = [...head('ubuntu-24.04'), ...steps(CHECKOUT, SETUP, run('Tests', ['npm test']))];
 const REVIEW_ENV = { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' };
 
-const GATES_264_CASES: GatesCase[] = [
+const GATES_081_CASES: GatesCase[] = [
   { what: 'no gate-review job', o: { jobId: 'review' }, names: [GATES_NAME, GATE_JOB] },
   { what: 'a second job', o: { extraJobs: { lint: OTHER_GATES_JOB } }, names: [GATES_NAME, 'lint', GATE_JOB] },
   {
@@ -2252,9 +2252,9 @@ const GATES_264_CASES: GatesCase[] = [
   },
 ];
 
-for (const c of GATES_264_CASES) {
+for (const c of GATES_081_CASES) {
   test(`REQ-HRN-081 a gates.yml with ${c.what} fails, naming gates.yml, the job and the fix`, (t) => {
-    assertFinding(check(t, gatesTree(c.o)), REQ_HRN_264, GATES_WF, ...c.names);
+    assertFinding(check(t, gatesTree(c.o)), REQ_HRN_081, GATES_WF, ...c.names);
   });
 }
 

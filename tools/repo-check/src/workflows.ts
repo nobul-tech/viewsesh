@@ -46,7 +46,7 @@ const REQ_119 = 'REQ-BLD-119';
 const REQ_HRN_150 = 'REQ-HRN-150';
 const REQ_HRN_208 = 'REQ-HRN-208';
 const REQ_HRN_242 = 'REQ-HRN-242';
-const REQ_HRN_264 = 'REQ-HRN-264';
+const REQ_HRN_081 = 'REQ-HRN-081';
 const REQ_SEC_152 = 'REQ-SEC-152';
 const REQ_SEC_160 = 'REQ-SEC-160';
 const REQ_SEC_161 = 'REQ-SEC-161';
@@ -1063,29 +1063,29 @@ function checkGatesJob(run: Run, workflow: Parsed): void {
   const jobs = jobsOf(workflow.value);
   for (const job of jobs) {
     if (job.id !== GATE_JOB) {
-      report(run, REQ_HRN_264, rel, `${where(rel, job)}: unexpected job ${job.id}; gates.yml holds one job, ${GATE_JOB}, so remove ${job.id}`);
+      report(run, REQ_HRN_081, rel, `${where(rel, job)}: unexpected job ${job.id}; gates.yml holds one job, ${GATE_JOB}, so remove ${job.id}`);
     }
   }
   const gate = jobs.find((j) => j.id === GATE_JOB);
   if (gate === undefined) {
-    report(run, REQ_HRN_264, rel, `${rel}: missing ${GATE_JOB} job; add ${GATE_JOB} running ${GATES_COMMAND}`);
+    report(run, REQ_HRN_081, rel, `${rel}: missing ${GATE_JOB} job; add ${GATE_JOB} running ${GATES_COMMAND}`);
     return;
   }
   const at = where(rel, gate);
   if (!exactPerms(gate.value.permissions, { contents: 'read', actions: 'read', issues: 'write' })) {
-    report(run, REQ_HRN_264, rel, `${at}: permissions must be exactly contents: read, actions: read and issues: write`);
+    report(run, REQ_HRN_081, rel, `${at}: permissions must be exactly contents: read, actions: read and issues: write`);
   }
   const checkouts = gate.steps.filter((s) => (str(s.uses) ?? '').startsWith('actions/checkout@'));
   if (checkouts.length === 0) {
-    report(run, REQ_HRN_264, rel, `${at}: missing actions/checkout step; add one with fetch-depth: 0 and persist-credentials: false`);
+    report(run, REQ_HRN_081, rel, `${at}: missing actions/checkout step; add one with fetch-depth: 0 and persist-credentials: false`);
   }
   for (const step of checkouts) {
     const w = isObject(step.with) ? step.with : undefined;
     if (w?.['fetch-depth'] !== 0) {
-      report(run, REQ_HRN_264, rel, `${at}: actions/checkout must set fetch-depth: 0, the full history the feature-prs trigger counts`);
+      report(run, REQ_HRN_081, rel, `${at}: actions/checkout must set fetch-depth: 0, the full history the feature-prs trigger counts`);
     }
     if (w?.['persist-credentials'] !== false) {
-      report(run, REQ_HRN_264, rel, `${at}: actions/checkout must set persist-credentials: false`);
+      report(run, REQ_HRN_081, rel, `${at}: actions/checkout must set persist-credentials: false`);
     }
   }
   const reviewSteps = gate.steps.filter((s) =>
@@ -1095,20 +1095,20 @@ function checkGatesJob(run: Run, workflow: Parsed): void {
       .includes(GATES_COMMAND),
   );
   if (reviewSteps.length === 0) {
-    report(run, REQ_HRN_264, rel, `${at}: missing ${GATES_COMMAND} step; add it with GH_TOKEN in its env:`);
+    report(run, REQ_HRN_081, rel, `${at}: missing ${GATES_COMMAND} step; add it with GH_TOKEN in its env:`);
   }
   for (const step of reviewSteps) {
     if (!isObject(step.env) || !Object.hasOwn(step.env, 'GH_TOKEN')) {
       report(
         run,
-        REQ_HRN_264,
+        REQ_HRN_081,
         rel,
         `${at}: the ${GATES_COMMAND} step lacks GH_TOKEN in its env; set GH_TOKEN to the workflow token (github.token) under the step's env:`,
       );
     }
   }
   if (gate.steps.some((s) => HARNESS_EXEC_RE.test(str(s.run) ?? ''))) {
-    report(run, REQ_HRN_264, rel, `${at}: ${GATE_JOB} must run no harness; remove harness execution steps`);
+    report(run, REQ_HRN_081, rel, `${at}: ${GATE_JOB} must run no harness; remove harness execution steps`);
   }
 }
 

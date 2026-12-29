@@ -7,7 +7,7 @@ import { parseFrontmatter, type RfcStatus } from './frontmatter.ts';
 import { isMacosMetadata } from './macos-metadata.ts';
 
 export type { RfcStatus };
-export type FindingCode = 'REQ-BLD-037' | 'REQ-BLD-038' | 'REQ-BLD-039' | 'REQ-BLD-040' | 'REQ-BLD-041' | 'REQ-RDR-013';
+export type FindingCode = 'REQ-BLD-037' | 'REQ-BLD-038' | 'REQ-BLD-039' | 'REQ-BLD-040' | 'REQ-BLD-041' | 'REQ-RDR-013' | 'REQ-GOV-070';
 export type Finding = { code: FindingCode; message: string; action: string };
 // REQ-BLD-137, 200: a test is a property test of its leading IDs when the rest of its name begins `property:`,
 // and an environment test when it begins `environment:`.
@@ -19,7 +19,7 @@ export type CliIo = { stdout?: (text: string) => void; stderr?: (text: string) =
 
 type RangeRule = { area: string; min: number; max: number; raw: string };
 export type ReqDef = { id: string; rfcNum: string; file: string; line: number; superseded: boolean; status: RfcStatus; text: string };
-export type RfcDoc = { num: string; file: string; title: string; status: RfcStatus; reqs: ReqDef[] };
+export type RfcDoc = { num: string; file: string; title: string; status: RfcStatus; reqs: ReqDef[]; frontmatterErrors?: string[] };
 type Token = { kind: 'ident' | 'string' | 'punct' | 'other'; value: string; line: number };
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -256,12 +256,15 @@ export function parseRfcs(root: string): RfcDoc[] {
     let title = '';
     let status: RfcStatus | null = null;
     let startIndex = 0;
+    let frontmatterErrors: string[] | undefined;
 
-    if (raw.startsWith('---\n') || raw.startsWith('---\r\n')) {
+    if (raw.startsWith('---\n') || raw.startsWith('---\r\n') || raw.startsWith('\uFEFF---\n') || raw.startsWith('\uFEFF---\r\n')) {
       const fmRes = parseFrontmatter(raw, { file, filenameRfc: num });
       if (fmRes.ok) {
         status = fmRes.frontmatter.status;
         startIndex = fmRes.frontmatter.endLine;
+      } else {
+        frontmatterErrors = fmRes.diagnostics.map((d) => `line ${d.line}:${d.column} [${d.code}] ${d.message}`);
       }
     }
 
@@ -302,7 +305,9 @@ export function parseRfcs(root: string): RfcDoc[] {
         i -= 1;
       }
     }
-    return { num, file, title: title || `RFC-${num}`, status: status ?? 'Proposed', reqs };
+    const doc: RfcDoc = { num, file, title: title || `RFC-${num}`, status: status ?? 'Proposed', reqs };
+    if (frontmatterErrors !== undefined && frontmatterErrors.length > 0) doc.frontmatterErrors = frontmatterErrors;
+    return doc;
   });
 }
 
@@ -435,6 +440,15 @@ export function runTrace(options: TraceOptions): TraceResult {
     const add = (code: FindingCode, message: string, action: string): void => {
       findings.push({ code, message, action });
     };
+    for (const rfc of rfcs) {
+      for (const fmErr of rfc.frontmatterErrors ?? []) {
+        add(
+          'REQ-GOV-070',
+          `Malformed YAML frontmatter in ${rfc.file} (${fmErr}).`,
+          `Repair the YAML frontmatter schema in ${rfc.file} and rerun npm run governance:sync -- --check and npm run trace -- --check.`,
+        );
+      }
+    }
     const defsById = new Map<string, ReqDef[]>();
     for (const req of rfcs.flatMap((r) => r.reqs)) defsById.set(req.id, [...(defsById.get(req.id) ?? []), req]);
     for (const [id, defs] of [...defsById.entries()].sort((a, b) => compareReqId(a[0], b[0]))) {

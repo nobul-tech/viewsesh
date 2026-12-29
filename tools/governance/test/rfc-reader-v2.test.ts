@@ -232,7 +232,13 @@ test('REQ-RDR-007 environment: repeatable --section matches by heading text, Git
   const idxFig = repeated.indexOf(expectedFigSection);
   assert.ok(idxCli >= 0 && idxFig > idxCli, 'repeatable --section must emit both matched sections verbatim in order');
 
-  const missingErr = expectFailure(dir, ['42', '--section', 'no-such-section'], /no-such-section/i, /not found|no match|missing|candidate/i);
+  const missingErr = expectFailure(
+    dir,
+    ['42', '--section', 'no-such-section'],
+    /Summary|CLI Surface|FIG-0042-01|candidate/i,
+    /not found|no match|missing|candidate/i,
+  );
+  assert.doesNotMatch(missingErr, /no-such-section/i);
   assert.match(missingErr, /Summary/);
   assert.match(missingErr, /CLI Surface/);
   assert.match(missingErr, /FIG-0042-01/);

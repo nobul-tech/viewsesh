@@ -159,6 +159,11 @@ export function validateRfcFile(input: string | Buffer, file: string): RfcFileRe
       continue;
     }
 
+    if (inUnresolvedQuestions && /^ {0,3}###\s+answered\s+questions\b/i.test(line)) {
+      inUnresolvedQuestions = false;
+      continue;
+    }
+
     // Track Versions: block before the first H2 (## Summary)
     if (h2Lines.length === 0) {
       if (versionsLine === -1 && /^Versions:\s*$/.test(trimmed)) {
@@ -373,13 +378,14 @@ export function validateCrossRfcs(rfcs: readonly CrossRfcInput[]): CrossRfcValid
     }
   }
 
-  // 2. Self-loops and directed cycles in requires, supersedes, and superseded_by
+  // 2. Self-loops, undefined requires/supersedes targets, and directed cycles in requires, supersedes, and superseded_by
   const edgeFields = ['requires', 'supersedes', 'superseded_by'] as const;
   for (const field of edgeFields) {
     for (const item of rfcs) {
       const rfc = item.frontmatter.rfc;
       for (const targetId of item.frontmatter[field]) {
-        if (targetId === rfc || (/^\d+$/.test(rfc) && /^\d+$/.test(targetId) && Number.parseInt(rfc, 10) === Number.parseInt(targetId, 10))) {
+        const isSelf = targetId === rfc || (/^\d+$/.test(rfc) && /^\d+$/.test(targetId) && Number.parseInt(rfc, 10) === Number.parseInt(targetId, 10));
+        if (isSelf) {
           pushDiag(
             'error',
             item.file,
@@ -387,6 +393,16 @@ export function validateCrossRfcs(rfcs: readonly CrossRfcInput[]): CrossRfcValid
             `${field}-self-loop`,
             `RFC-${rfc} lists itself in frontmatter "${field}".`,
             `Remove self-reference "${targetId}" from "${field}" in ${item.file} and rerun npm run governance:sync -- --check.`,
+            targetId,
+          );
+        } else if ((field === 'requires' || field === 'supersedes') && !rfcMap.has(targetId)) {
+          pushDiag(
+            'error',
+            item.file,
+            rfc,
+            `${field}-missing-target`,
+            `RFC-${rfc} references nonexistent RFC-${targetId} in frontmatter "${field}".`,
+            `Update "${field}" in ${item.file} to reference an existing RFC or remove "${targetId}", then rerun npm run governance:sync -- --check.`,
             targetId,
           );
         }
@@ -474,6 +490,29 @@ export function validateCrossRfcs(rfcs: readonly CrossRfcInput[]): CrossRfcValid
               targetId,
             );
           }
+        }
+      }
+    } else if (fm.superseded_by.length > 0) {
+      pushDiag(
+        'error',
+        item.file,
+        fm.rfc,
+        'non-superseded-has-superseded-by',
+        `${fm.status} RFC-${fm.rfc} must leave "superseded_by" empty unless its status is "Superseded".`,
+        `Clear "superseded_by" (set to []) in ${item.file} or mark RFC-${fm.rfc} as Superseded, then rerun npm run governance:sync -- --check.`,
+      );
+      for (const targetId of fm.superseded_by) {
+        const isSelf = targetId === fm.rfc || (/^\d+$/.test(fm.rfc) && /^\d+$/.test(targetId) && Number.parseInt(fm.rfc, 10) === Number.parseInt(targetId, 10));
+        if (!isSelf && !rfcMap.has(targetId)) {
+          pushDiag(
+            'error',
+            item.file,
+            fm.rfc,
+            'superseded-by-missing-target',
+            `${fm.status} RFC-${fm.rfc} references nonexistent RFC-${targetId} in frontmatter "superseded_by".`,
+            `Remove nonexistent target "${targetId}" from "superseded_by" in ${item.file} and rerun npm run governance:sync -- --check.`,
+            targetId,
+          );
         }
       }
     }

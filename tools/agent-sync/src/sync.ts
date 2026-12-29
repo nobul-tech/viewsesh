@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateGateModes } from '../../agent-gates/src/review.ts';
+import { stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 import { CODEX_AGENTS, CODEX_HOOKS, CODEX_POLICY, checkCodexPaths, codexBindings, codexReviewer } from './codex.ts';
 import { buildHarnessMatrix, checkHarnessMatrixColumns, HARNESS_MATRIX_PATH } from './harness-matrix.ts';
@@ -813,22 +814,36 @@ type LoadedRfcIndex = {
   supersededReq: Set<string>;
 };
 
-function expandActiveRangeToken(area: string, token: string, target: Set<string>): void {
+const INDEX_REMEDIATION = 'Run npm run governance:sync before running npm run agents:sync.';
+const INDEX_UNIX_HOME_RE = /(?:\/Users|\/home)\/[^\s"'<>|:,;)\]]+/g;
+const INDEX_WIN_HOME_RE = /[A-Za-z]:[\\/]Users[\\/][^\s"'<>|:,;)\]]+/gi;
+
+function sanitizeIndexText(value: string, root: string): string {
+  const withoutRoot = root !== '' ? value.split(root).join('[redacted-path]') : value;
+  return stripDisallowedCodePoints(withoutRoot).replace(INDEX_UNIX_HOME_RE, '[redacted-path]').replace(INDEX_WIN_HOME_RE, '[redacted-path]').trim();
+}
+
+function expandActiveRangeToken(area: string, token: string, target: Set<string>): string | undefined {
   const spanMatch = /^(\d+)\.\.(\d+)$/.exec(token);
   if (spanMatch !== null) {
     const startStr = spanMatch[1];
     const endStr = spanMatch[2];
     const startNum = Number.parseInt(startStr, 10);
     const endNum = Number.parseInt(endStr, 10);
+    if (startNum > endNum) {
+      return 'reversed (start exceeds end)';
+    }
     const width = Math.max(startStr.length, endStr.length);
     for (let n = startNum; n <= endNum; n += 1) {
       target.add(`REQ-${area}-${String(n).padStart(width, '0')}`);
     }
-    return;
+    return undefined;
   }
   if (/^\d+$/.test(token)) {
     target.add(`REQ-${area}-${token}`);
+    return undefined;
   }
+  return 'malformed (expected NNN or NNN..NNN format)';
 }
 
 function loadRfcIndex(root: string, fullMode: boolean, errors: string[]): LoadedRfcIndex {
@@ -846,7 +861,7 @@ function loadRfcIndex(root: string, fullMode: boolean, errors: string[]): Loaded
       const hasNumberedRfcs =
         fs.existsSync(rfcsDir) && fs.readdirSync(rfcsDir, { withFileTypes: true }).some((e) => e.isFile() && /^\d{4}-.+\.md$/.test(e.name));
       if (hasNumberedRfcs) {
-        errors.push(`REQ-GOV-070 ${indexRel}: missing compiled RFC index. Run npm run governance:sync before running npm run agents:sync.`);
+        errors.push(`REQ-GOV-070 ${indexRel}: missing compiled RFC index. ${INDEX_REMEDIATION}`);
       }
     }
     return empty;
@@ -856,19 +871,22 @@ function loadRfcIndex(root: string, fullMode: boolean, errors: string[]): Loaded
   try {
     parsed = JSON.parse(fs.readFileSync(indexFull, 'utf8'));
   } catch (err) {
-    errors.push(
-      `REQ-GOV-070 ${indexRel}: invalid JSON (${err instanceof Error ? err.message : String(err)}). Run npm run governance:sync before running npm run agents:sync.`,
-    );
+    const detail = sanitizeIndexText(err instanceof Error ? err.message : String(err), root);
+    errors.push(`REQ-GOV-070 ${indexRel}: invalid JSON (${detail}). ${INDEX_REMEDIATION}`);
     return empty;
   }
 
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    errors.push(`REQ-GOV-070 ${indexRel}: expected schemaVersion 1 JSON object. Run npm run governance:sync before running npm run agents:sync.`);
+    errors.push(`REQ-GOV-070 ${indexRel}: expected schemaVersion 1 JSON object. ${INDEX_REMEDIATION}`);
     return empty;
   }
   const obj = parsed as Record<string, unknown>;
-  if (obj.schemaVersion !== 1 || !Array.isArray(obj.rfcs)) {
-    errors.push(`REQ-GOV-070 ${indexRel}: expected schemaVersion 1 and rfcs array. Run npm run governance:sync before running npm run agents:sync.`);
+  if (obj.schemaVersion !== 1) {
+    errors.push(`REQ-GOV-070 ${indexRel}: invalid schemaVersion (expected 1). ${INDEX_REMEDIATION}`);
+    return empty;
+  }
+  if (!Array.isArray(obj.rfcs)) {
+    errors.push(`REQ-GOV-070 ${indexRel}: invalid rfcs field (expected array). ${INDEX_REMEDIATION}`);
     return empty;
   }
 
@@ -877,13 +895,27 @@ function loadRfcIndex(root: string, fullMode: boolean, errors: string[]): Loaded
   const validReq = new Set<string>();
   const supersededReq = new Set<string>();
 
-  for (const rawEntry of obj.rfcs) {
-    if (typeof rawEntry !== 'object' || rawEntry === null || Array.isArray(rawEntry)) continue;
+  for (let idx = 0; idx < obj.rfcs.length; idx += 1) {
+    const rawEntry = obj.rfcs[idx];
+    if (typeof rawEntry !== 'object' || rawEntry === null || Array.isArray(rawEntry)) {
+      errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}] is malformed (expected object). ${INDEX_REMEDIATION}`);
+      continue;
+    }
     const entry = rawEntry as Record<string, unknown>;
-    const rfc = typeof entry.rfc === 'string' ? entry.rfc.trim() : '';
-    const file = typeof entry.file === 'string' ? entry.file.trim() : '';
+    const rawRfc = typeof entry.rfc === 'string' ? entry.rfc : '';
+    const rawFile = typeof entry.file === 'string' ? entry.file : '';
+    const rfc = stripDisallowedCodePoints(rawRfc).trim();
+    const file = stripDisallowedCodePoints(rawFile).trim();
     const status = typeof entry.status === 'string' ? entry.status.trim() : '';
-    if (rfc === '' || file === '') continue;
+    if (rfc === '' || file === '') {
+      const badFields: string[] = [];
+      if (rfc === '') badFields.push('rfc');
+      if (file === '') badFields.push('file');
+      errors.push(
+        `REQ-GOV-070 ${indexRel}: rfcs[${idx}] has missing or empty ${badFields.join(' and ')} field (expected non-empty string). ${INDEX_REMEDIATION}`,
+      );
+      continue;
+    }
 
     indexedRfcs.push({ num: rfc, filename: path.posix.basename(file), relPath: file });
     if (status === 'Accepted' || status === 'Implemented') {
@@ -892,18 +924,70 @@ function loadRfcIndex(root: string, fullMode: boolean, errors: string[]): Loaded
 
     const isRetiredRfc = status === 'Rejected' || status === 'Superseded';
     const byDomain = entry.requirements_by_domain;
-    if (typeof byDomain === 'object' && byDomain !== null && !Array.isArray(byDomain)) {
-      for (const [area, rawStats] of Object.entries(byDomain as Record<string, RfcIndexDomainStats>)) {
-        if (typeof rawStats !== 'object' || rawStats === null) continue;
-        if (Array.isArray(rawStats.active_ranges)) {
-          const target = isRetiredRfc ? supersededReq : validReq;
-          for (const rangeTok of rawStats.active_ranges) {
-            if (typeof rangeTok === 'string') expandActiveRangeToken(area, rangeTok, target);
+    if (byDomain !== undefined) {
+      if (typeof byDomain !== 'object' || byDomain === null || Array.isArray(byDomain)) {
+        errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain is malformed (expected object). ${INDEX_REMEDIATION}`);
+        continue;
+      }
+      for (const [rawArea, rawStats] of Object.entries(byDomain as Record<string, unknown>)) {
+        const area = sanitizeIndexText(rawArea, root);
+        if (typeof rawStats !== 'object' || rawStats === null || Array.isArray(rawStats)) {
+          errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area} is malformed (expected stats object). ${INDEX_REMEDIATION}`);
+          continue;
+        }
+        const stats = rawStats as RfcIndexDomainStats;
+        if (stats.active_ranges !== undefined) {
+          if (!Array.isArray(stats.active_ranges)) {
+            errors.push(
+              `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.active_ranges is malformed (expected array). ${INDEX_REMEDIATION}`,
+            );
+          } else {
+            const target = isRetiredRfc ? supersededReq : validReq;
+            for (const rangeTok of stats.active_ranges) {
+              if (typeof rangeTok !== 'string') {
+                errors.push(
+                  `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.active_ranges contains non-string entry (expected string token). ${INDEX_REMEDIATION}`,
+                );
+                continue;
+              }
+              const errReason = expandActiveRangeToken(area, rangeTok, target);
+              if (errReason !== undefined) {
+                const safeTok = sanitizeIndexText(rangeTok, root);
+                errors.push(
+                  `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.active_ranges token "${safeTok}" is ${errReason}. ${INDEX_REMEDIATION}`,
+                );
+              }
+            }
           }
         }
-        if (Array.isArray(rawStats.superseded_ids)) {
-          for (const supId of rawStats.superseded_ids) {
-            if (typeof supId === 'string' && supId.trim() !== '') supersededReq.add(supId.trim());
+        if (stats.superseded_ids !== undefined) {
+          if (!Array.isArray(stats.superseded_ids)) {
+            errors.push(
+              `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids is malformed (expected array). ${INDEX_REMEDIATION}`,
+            );
+          } else {
+            for (const supId of stats.superseded_ids) {
+              if (typeof supId !== 'string') {
+                errors.push(
+                  `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids contains non-string entry (expected non-empty string). ${INDEX_REMEDIATION}`,
+                );
+                continue;
+              }
+              const trimmed = stripDisallowedCodePoints(supId).trim();
+              if (trimmed === '') {
+                errors.push(
+                  `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids contains empty entry (expected non-empty string). ${INDEX_REMEDIATION}`,
+                );
+                continue;
+              }
+              if (trimmed !== supId.trim()) {
+                errors.push(
+                  `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids contains disallowed code point (invalid entry). ${INDEX_REMEDIATION}`,
+                );
+                continue;
+              }
+              supersededReq.add(trimmed);
+            }
           }
         }
       }

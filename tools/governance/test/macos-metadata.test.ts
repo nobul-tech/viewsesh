@@ -1,4 +1,4 @@
-// Milestone 2A workspace rename, acyclic leaf DAG, canonical macOS metadata predicate,
+// Workspace rename, acyclic leaf DAG, canonical macOS metadata predicate,
 // and consumer migration environment checks (RFC-0040 REQ-GOV-070, RFC-0008 REQ-BLD-235; TC-0040-01).
 
 import assert from 'node:assert/strict';

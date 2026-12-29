@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { isPlaceholderText, parseDecisions } from '../../governance/src/decisions.ts';
+import { stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
 import { BODY_FILE_OPTIONS, bodyFileFromArgs, declarationsByName, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
 
 const FEATURES_PATH = 'docs/features.json';
@@ -116,7 +117,8 @@ function activeAdoptedDecisionIds(decisionsText: string): ReadonlySet<string> {
 }
 
 function isGovDisclosureReason(reason: string): boolean {
-  return !isPlaceholderText(reason) && [...reason.replace(/\s+/g, '')].length >= MIN_GOV_REASON_NON_WS;
+  const clean = stripDisallowedCodePoints(reason).trim();
+  return !isPlaceholderText(clean) && [...clean.replace(/\s+/g, '')].length >= MIN_GOV_REASON_NON_WS;
 }
 
 function hasAdoptedDecisionCitation(reason: string, activeDecisions: ReadonlySet<string> | null, decisionsDeleted: boolean): boolean {
