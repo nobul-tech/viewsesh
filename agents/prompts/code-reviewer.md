@@ -136,9 +136,9 @@ evidence; judge the diff, the tests and their output.
    report rejections".
 4. **Review rules.** One pass per rule that governs a path the diff
    touches. Check every hard rule of the root `AGENTS.md` (including the
-   D7141-061 update-fetch exception). For `packages/core`, also check the
-   invariants of its `AGENTS.md` (until that file exists, the "Review
-   rules" row of section H). For `packages/` and `apps/`, check the
+   D7141-061 update-fetch exception). For `packages/core`, also check
+   [packages/core/AGENTS.md](../../packages/core/AGENTS.md) and the "Review
+   rules" row of section H. For `packages/` and `apps/`, check the
    architecture boundaries of section I. Check a diff that touches
    acquisition, hashing, time, dedup or export against
    `docs/methodology.md` too.

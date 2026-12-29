@@ -880,8 +880,8 @@ None.
   superseded `D7141-050`, `D2432-002`, `Df9cf-050`, `Df9cf-061`, `D8326-012`,
   `D8326-018`, `D8326-021`, `D8326-022`, `D2ffd-003`).
 - S4: Repository governance, workflow and tooling files at `c6f9fd55` (and
-  `9ae8974d` plus `D1062-002`–`005` additions): `docs/design-principles.md`
-  v1.70 (`P1`–`P25`), `docs/plans/424-unified-governance-lifecycle.md`,
+  `9ae8974d` plus `D1062-002`–`006` additions): `docs/design-principles.md`
+  v1.71 (`P1`–`P25`), `docs/plans/424-unified-governance-lifecycle.md`,
   `rfcs/README.md`, `rfcs/0000-rfc-process.md`, `rfcs/0004-threat-model.md`,
   `rfcs/0005-agent-harness.md`, `rfcs/0007-agent-attestation.md`,
   `rfcs/0008-repository-build-release.md`, `rfcs/0015-agentic-development.md`,

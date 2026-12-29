@@ -18,8 +18,8 @@ the complete procedure in
 [agents/skills/rfc-reviewer/SKILL.md](../../agents/skills/rfc-reviewer/SKILL.md).
 Leave repository edits to `rfc-writer`, Markdown formatting and link fixes to
 [doc-reviewer.md](doc-reviewer.md), mechanical repository-wide governance
-audits to [compliance-verifier.md](compliance-verifier.md) and Stage 4
-code/test diff proof to [code-reviewer.md](code-reviewer.md).
+audits to [compliance-verifier.md](compliance-verifier.md) and code/test
+review (`REQ-PRC-010`, `REQ-PRC-134`) to [code-reviewer.md](code-reviewer.md).
 
 v2.2 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): replaces
 rejected `RFC-0038` in Pass 0 authorities with Accepted `RFC-0000`
@@ -73,10 +73,9 @@ missing input so the caller can supply it and rerun.
    `research`):** Pin the round to one git commit SHA recorded in `TARGET:` and
    `EVIDENCE:`. Pass only the target RFC(s) and Pass 0 authorities (`RFC-0000`
    including `REQ-GOV-029`, `RFC-0008` `REQ-BLD-236`, `D40ff-008`, `D65ce-039`,
-   `D1062-006`). Wait for its structured
-   findings. Halt with `VERDICT: needs-author` (`PASSES: 0`) solely when
-   pervasive ambiguity blocks domain evaluation without guessing; otherwise
-   continue to step 2.
+   `D8326-010`, `D1062-006`). Wait for its structured findings. Halt with
+   `VERDICT: needs-author` (`PASSES: 0`) solely when pervasive ambiguity blocks
+   domain evaluation without guessing; otherwise continue to step 2.
 2. **Fan out Passes 1 to 4 specialist subagents in parallel (isolated,
    read-only `research`):** Dispatch four independent subagents concurrently at
    the pinned SHA, giving each only the target RFC(s), its pass rubric from
@@ -171,11 +170,12 @@ pass narrow domain authorities directly to each isolated pass subagent.
   every file present at `<base>` via `git show <base>:...` (`REQ-HRN-181`).
 - **Per-pass subagent slices (`P22`):** Give Pass 0 (`RFC-0000`,
   `RFC-0008#Test-first gates`), Pass 1 (`P1`/`P2`/`P5`/`P17`, `RFC-0011`),
-  Pass 2 (`RFC-0001`, `RFC-0002`, `docs/methodology.md`), Pass 3 (`RFC-0004`, `RFC-0007`,
-  `RFC-0013`, Proposed `RFC-0022`) and Pass 4 (`RFC-0008`, `RFC-0014`,
-  `RFC-0016`, companion `-test-plan.md`) only their domain authorities using
-  `npm run rfc` section scoping (`D8326-005`) for multi-RFC PRs or large Pass
-  3/Pass 4 authority sets so each pass stays isolated and within budget.
+  Pass 2 (`RFC-0001`, `RFC-0002`, `docs/methodology.md`), Pass 3 (`RFC-0004`,
+  `RFC-0007`, `RFC-0013`, Proposed `RFC-0022`) and Pass 4 (`RFC-0008`,
+  `RFC-0014`, `RFC-0016`, companion `-test-plan.md`) only their domain
+  authorities using `npm run rfc` section scoping (`D8326-005`) for multi-RFC
+  PRs or large Pass 3/Pass 4 authority sets so each pass stays isolated and
+  within budget.
 - **Search on demand:** Look up cited `D*` IDs in `docs/decisions.md`, sibling
   RFCs via `docs/engineering/rfc-summary.md` and `npm run rfc` (`D8326-005`),
   and prior studies via `docs/engineering/research-summary.md`.

@@ -32,7 +32,8 @@ Keep responsibilities disjoint across the viewsesh review stack (`P17`, `P18`,
 - `compliance-verifier` runs the separate mechanical repository-wide audit
   (`D*`, `P1`–`P25`, template order, frozen IDs, `RFC-0021`, budgets,
   `REQ-HRN-070`/`071`/`073`).
-- `code-reviewer` audits Stage 4 code and test diffs against requirements.
+- `code-reviewer` audits pre-implementation failing tests (`REQ-PRC-134`) and
+  final code and test diffs against requirements.
 - Final RFC acceptance stays with the commander or delegated session commander
   (`D7141-071`), separating review voice from approval authority.
 
@@ -166,9 +167,10 @@ Narrow authorities: `rfcs/0008-repository-build-release.md`,
   protection (`D2432-008`, `P24`).
 - Audit cross-OS operability (Apple-silicon macOS, Windows 11, Ubuntu LTS,
   `P4`), cross-harness qualification (Claude Code, Cursor agent CLI 2.x,
-  Antigravity, Codex, `P24`), diagnostic observability (SLO vs investigation
-  threshold, zero raw-text logs) and companion `-test-plan.md` / `TC-*` /
-  negative-control coverage (`REQ-GOV-029`, `D8326-010`, `D1062-006`, `P8`).
+  Antigravity, Codex, OpenCode, `P24`), diagnostic observability (SLO vs
+  investigation threshold, zero raw-text logs) and companion `-test-plan.md` /
+  `TC-*` / negative-control coverage (`REQ-GOV-029`, `D8326-010`, `D1062-006`,
+  `P8`).
 
 ## Four-code taxonomy and anti-bikeshed guardrails
 

@@ -1111,10 +1111,10 @@ through an active requirement under D2432-001 and D2432-002 (S6).
 (REQ-BLD-137): `test('REQ-HRN-007 property: no generated transcript is
 written outside fixtures/synthetic/', ...)` is a property test of
 REQ-HRN-007, and `test('REQ-CLI-100, REQ-CLI-101: stream discipline', ...)`
-an example test of both IDs. A property test runs its assertions over
-generated inputs: a seeded generator (`>= 100` cases printing the failing seed
-on failure, or an exhaustive finite-domain proof, `REQ-BLD-236`), or a
-property-testing library once one passes its tool evaluation
+an example test of both IDs. A property test runs an exhaustive finite-domain
+proof or checks generated inputs with a seeded generator (`>= 100` cases
+printing the failing seed on failure, `REQ-BLD-236`) or a property-testing
+library once one passes its tool evaluation
 ([agentic development, section D](../docs/engineering/agentic-development.md#d-test-strategy-tests-are-the-oracle)).
 For each `passing` feature, `features:check` reads the proof tags of the
 feature's listed active requirements. It ignores tags inside code spans,

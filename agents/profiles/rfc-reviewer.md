@@ -28,11 +28,12 @@ pass narrow domain authorities directly to each isolated pass subagent.
   every file present at `<base>` via `git show <base>:...` (`REQ-HRN-181`).
 - **Per-pass subagent slices (`P22`):** Give Pass 0 (`RFC-0000`,
   `RFC-0008#Test-first gates`), Pass 1 (`P1`/`P2`/`P5`/`P17`, `RFC-0011`),
-  Pass 2 (`RFC-0001`, `RFC-0002`, `docs/methodology.md`), Pass 3 (`RFC-0004`, `RFC-0007`,
-  `RFC-0013`, Proposed `RFC-0022`) and Pass 4 (`RFC-0008`, `RFC-0014`,
-  `RFC-0016`, companion `-test-plan.md`) only their domain authorities using
-  `npm run rfc` section scoping (`D8326-005`) for multi-RFC PRs or large Pass
-  3/Pass 4 authority sets so each pass stays isolated and within budget.
+  Pass 2 (`RFC-0001`, `RFC-0002`, `docs/methodology.md`), Pass 3 (`RFC-0004`,
+  `RFC-0007`, `RFC-0013`, Proposed `RFC-0022`) and Pass 4 (`RFC-0008`,
+  `RFC-0014`, `RFC-0016`, companion `-test-plan.md`) only their domain
+  authorities using `npm run rfc` section scoping (`D8326-005`) for multi-RFC
+  PRs or large Pass 3/Pass 4 authority sets so each pass stays isolated and
+  within budget.
 - **Search on demand:** Look up cited `D*` IDs in `docs/decisions.md`, sibling
   RFCs via `docs/engineering/rfc-summary.md` and `npm run rfc` (`D8326-005`),
   and prior studies via `docs/engineering/research-summary.md`.

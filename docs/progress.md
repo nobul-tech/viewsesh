@@ -10,8 +10,9 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 (v1.8–v1.9), recorded `D1062-001` (`P25`), merged Proposed
 [RFC-0040](../rfcs/0040-governance-lifecycle.md) (`#441`, `88ce4833`) and
 [RFC-0041](../rfcs/0041-github-issue-governance.md) /
-[RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`), and
-accepted all three RFCs under `D1062-002` through `D1062-005`.
+[RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`),
+accepted all three RFCs (`#442`, `9006eeee`, `D1062-002` through `D1062-005`),
+and prepared the Draft PR rejecting `RFC-0038` (`D1062-006`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -45,8 +46,8 @@ accepted all three RFCs under `D1062-002` through `D1062-005`.
     `doc-reviewer` and `compliance-verifier` (v1.9) passes, and registered
     `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to `F-HOK-602` in
     [features.json](features.json).
-  - Acceptance PR (`docs/M1062-005-accept-rfcs-0040-0041-0042`, part of
-    [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
+  - [#442](https://github.com/nobul-tech/viewsesh/pull/442) (`9006eeee`, part
+    of [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
     [#425](https://github.com/nobul-tech/viewsesh/issues/425)): recorded
     commander acceptance decisions `D1062-002` (`RFC-0040` v1.7), `D1062-003`
     (`RFC-0041` v1.7), `D1062-004` (`RFC-0042` v1.3) and review-after
@@ -67,8 +68,8 @@ accepted all three RFCs under `D1062-002` through `D1062-005`.
     `RFC-0038` while folding paired negative controls (`RFC-0000 REQ-GOV-029`),
     pre-implementation adversarial test review (`RFC-0015 REQ-PRC-134`) and
     seeded `[property]` verification (`RFC-0008 REQ-BLD-236`). Cleaned active
-    `RFC-0038` references across `rfcs/`, `docs/features.json` and `agents/`,
-    keeping the PR in Draft state pending commander review.
+    `RFC-0038` references across `rfcs/`, `docs/` and `agents/`, keeping the
+    PR in Draft state pending commander review.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks
     `#426` and `#357`): implement Accepted `RFC-0040` (`D1062-002`) test-first

@@ -4,7 +4,7 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
-Verification catalog for RFC-0008 (`REQ-BLD-001` through `REQ-BLD-235`,
+Verification catalog for RFC-0008 (`REQ-BLD-001` through `REQ-BLD-236`,
 referenced from
 [RFC-0008, "Test plan"](../../../rfcs/0008-repository-build-release.md#test-plan),
 `D8326-010`).

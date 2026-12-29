@@ -10,7 +10,7 @@
 Versions:
 
 - v1.14 (2026-12-28, M1062-010) adds `REQ-PRC-134` (`F-PRC-018`) and
-  `### Verification` step 1b for pre-implementation independent adversarial
+  `### Verification` step 2 for pre-implementation independent adversarial
   test review on high-risk, multi-requirement or RFC-feature changes
   (`D1062-006`) without adding PR template headings (`D2ffd-005`), and archives
   `v1.11` in `0015-agentic-development-history.md`.

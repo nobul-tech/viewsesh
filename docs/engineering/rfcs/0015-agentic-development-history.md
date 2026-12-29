@@ -4,6 +4,9 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0015)
 
+Archived `Versions:` entries (`v1.0` to `v1.11`, newest first) moved verbatim
+from `RFC-0015` (`REQ-GOV-016`, `D8326-004`).
+
 ## Versions
 
 - v1.11 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) marks
