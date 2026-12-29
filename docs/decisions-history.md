@@ -5,6 +5,14 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.75 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) records `D1062-001`
+(superseding `D2ffd-003` all-or-nothing per `D8efc-001`), establishing design
+principle `P25` for holistic upward-only citation and reference discipline and
+exempting committed `docs/decisions.md` `Decision` and `rationale` prose from
+superseded-ID and legacy-RFI failures while blocking stale citations and
+session RFIs on newly added decision rows, and moves v1.72 to
+[version history](decisions-history.md) (D8326-007).
+
 v1.74 (2026-12-27, mission M2ffd-004-2ffd-decisions-research-plan) records
 `D2ffd-001` through `D2ffd-005` establishing the single-arrow zero-CSV
 governance model, standalone [design-principles.md](design-principles.md)

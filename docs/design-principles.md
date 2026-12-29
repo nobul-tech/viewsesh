@@ -10,12 +10,9 @@ Prior `#357` maps (`P19@257a7795`,
 [Selectors](engineering/357-endpoints.csv)): quarantined for #424 audit and
 scheduled for retirement; halt before treating them as authoritative.
 
-v1.69 (2026-12-28, M1062-002) updates P16 for `D2ffd-006`: three generated
-public web forms + `config.yml`, CLI-only templated `Task` issues (`## Problem`,
-optional `## Scope`, `## Specifications and features`, `## Definition of done`,
-native dependency graph), zero standalone `rfi` issues, automated-alert
-carve-out, advisory length warnings and `#425` codebase prerequisites. See
-[version history](design-principles-history.md) through v1.68.
+v1.70 (2026-12-28, M1062-005) updates P12 separating queued Proposed
+RFC-0038/0039 from Accepted RFC-0040–0042 (`D1062-002`–`004`). See
+[version history](design-principles-history.md) through v1.69.
 
 ## Product
 
@@ -112,9 +109,10 @@ carve-out, advisory length warnings and `#425` codebase prerequisites. See
   `<= 250`-char `description`, `authors`, `requires` w/ maturity monotonicity,
   `supersedes`, `superseded_by`; omit `title:`, `decisions:`, `not_for:`; keep
   `# RFC-NNNN: Title` and `## Summary`). Queue Proposed RFC-0038
-  (`REQ-TDD-001`–`049`), RFC-0039 (`REQ-HOC-*`, #431), RFC-0040
-  (`REQ-GOV-050`–`149`, #424), RFC-0041 (`REQ-ISS-001`–`099`, #425), RFC-0042
-  (`REQ-HOK-600`–`649`, #425); schedule high-leverage `agents/skills/` for
+  (`REQ-TDD-001`–`049`) and RFC-0039 (`REQ-HOC-*`, #431); implement Accepted
+  RFC-0040 (`REQ-GOV-050`–`149`, #424), RFC-0041 (`REQ-ISS-001`–`099`, #425)
+  and RFC-0042 (`REQ-HOK-600`–`649`, #425); schedule high-leverage
+  `agents/skills/` for
   v0.0/v0.1. Persist `rfc-reviewer` runs in `docs/engineering/reviews/rfcs/`
   (UTC HH-MM, `REV-<NNNN>-<NN>`, all agent types write, caller commits/pushes,
   `rfc-reader.ts` unchanged, #426); commit new `D*` pre-review; sequence
