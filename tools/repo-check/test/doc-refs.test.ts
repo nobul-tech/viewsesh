@@ -1,0 +1,1764 @@
+// RFC-0040 REQ-GOV-050, REQ-GOV-055, REQ-GOV-080 to REQ-GOV-086 tests for tools/repo-check/src/doc-refs.ts
+// (EX-0040-03, TC-0040-01, TC-0040-02; D1062-001, D2ffd-001, D2ffd-002, D8326-024, D8efc-001, D40ff-008, D2432-001, P11, P25).
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test, { type TestContext } from 'node:test';
+import { hasDisallowedCodePoint } from '../../governance/src/frontmatter.ts';
+import {
+  ACTIVE_TEXT_MAX_BYTES,
+  type CliIo,
+  DECISIONS_MAX_BYTES,
+  DECISIONS_WARN_BYTES,
+  type DocRefFinding,
+  type DocRefsJsonEnvelope,
+  formatFindingText,
+  runCli,
+  runDocRefs,
+  sanitizeDiagnosticText,
+} from '../src/doc-refs.ts';
+import { fixtureRepo, git, json, type Tree, writeTree } from './fixture-repo.ts';
+
+const DOC_REFS_SRC = path.resolve(import.meta.dirname, '..', 'src', 'doc-refs.ts');
+const REPO_SRC = path.resolve(import.meta.dirname, '..', 'src', 'repo.ts');
+const GOVERNANCE_SRC_DIR = path.resolve(import.meta.dirname, '..', '..', 'governance', 'src');
+
+const ALL_GENERATED_GITATTRIBUTES = [
+  'docs/engineering/active-decisions.md linguist-generated=true',
+  'docs/engineering/governance-index.json linguist-generated=true',
+  'docs/engineering/rfc-index.json linguist-generated=true',
+  'docs/engineering/rfc-summary.md linguist-generated=true',
+  'docs/traceability.md linguist-generated=true',
+  '',
+].join('\n');
+
+function tempDir(t: TestContext, prefix: string): string {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  return dir;
+}
+
+function createCrossOsLink(targetFile: string, targetDir: string, linkPath: string): void {
+  fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+  if (process.platform === 'win32') {
+    try {
+      fs.symlinkSync(targetFile, linkPath);
+    } catch {
+      fs.symlinkSync(targetDir, linkPath, 'junction');
+    }
+  } else {
+    fs.symlinkSync(targetFile, linkPath);
+  }
+}
+
+function createDirLink(targetDir: string, linkPath: string): void {
+  fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+  fs.symlinkSync(targetDir, linkPath, process.platform === 'win32' ? 'junction' : 'dir');
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function assertKeysByteSorted(value: unknown, trail = '$'): void {
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) assertKeysByteSorted(value[i], `${trail}[${i}]`);
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    const keys = Object.keys(value);
+    const sorted = [...keys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    assert.deepEqual(keys, sorted, `JSON object keys at ${trail} must be byte-order sorted`);
+    for (const k of keys) assertKeysByteSorted((value as Record<string, unknown>)[k], `${trail}.${k}`);
+  }
+}
+
+function captureCli(argv: readonly string[]): { code: number; stdout: string; stderr: string } {
+  let stdout = '';
+  let stderr = '';
+  const io: CliIo = {
+    stdout: (text: string) => {
+      stdout += text;
+    },
+    stderr: (text: string) => {
+      stderr += text;
+    },
+  };
+  const code = runCli(argv, io);
+  return { code, stdout, stderr };
+}
+
+function runCliProc(
+  scriptPath: string,
+  cwd: string,
+  args: string[],
+  extraEnv?: Record<string, string>,
+): { status: number | null; stdout: string; stderr: string } {
+  const env: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    if (!/^GIT_/i.test(k)) env[k] = v;
+  }
+  if (extraEnv !== undefined) Object.assign(env, extraEnv);
+  const res = spawnSync(process.execPath, [scriptPath, ...args], {
+    cwd,
+    env,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  assert.ifError(res.error);
+  assert.equal(res.signal, null);
+  return { status: res.status, stdout: res.stdout, stderr: res.stderr };
+}
+
+function assertActionableBlock(text: string, label: string): void {
+  assert.match(text, /Found:\s+/, `${label}: expected Found: line`);
+  assert.match(text, /Fix:\s+/, `${label}: expected Fix: line`);
+  assert.match(text, /Retest:\s+/, `${label}: expected Retest: line`);
+}
+
+function assertNoDisallowedPerLine(text: string, label: string): void {
+  for (const line of text.split('\n')) {
+    assert.equal(hasDisallowedCodePoint(line), false, label);
+  }
+}
+
+function makeDesignPrinciples(options?: { versionHeader?: string; p1Extra?: string; p25Extra?: string }): string {
+  const header = options?.versionHeader ?? 'v1.0 (2026-12-28, M1062-005) establishes standalone governance principles (`D1062-002`).';
+  const lines = ['# viewsesh design principles', '', 'Standalone constitution for every change.', '', header, '', '## Principles', ''];
+  for (let n = 1; n <= 25; n += 1) {
+    const extra = n === 1 && options?.p1Extra ? ` ${options.p1Extra}` : n === 25 && options?.p25Extra ? ` ${options.p25Extra}` : '';
+    lines.push(`- **P${n} Principle ${n}.** Concise standalone repository rule number ${n}.${extra}`);
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+function makeDecisionsMd(extraRows: readonly string[] = [], changelogLine?: string): string {
+  const changelog = changelogLine ?? 'v1.1 (2026-12-28, M1062-001) records consolidated policies replacing D7141-050.';
+  const rows = [
+    '| D7141-001 | Project name viewsesh and MIT license. | 2026-12-08 | commander | founding prompt | | |',
+    '| D7141-050 | Legacy principle citation parity rule. | 2026-12-08 | commander | founding prompt | | D2ffd-002 |',
+    '| D65ce-056 | Committed historical row mentioning RFI 65ce-12 and D7141-050 in prose. | 2026-12-14 | commander | session log RFI 65ce-12 | | |',
+    '| D2432-002 | Legacy shadow spreadsheet tracking rule. | 2026-12-18 | commander | review note | | D2ffd-001 |',
+    '| D8efc-001 | Require rationale and all-or-nothing superseded_by on subsequent rows. | 2026-12-26 | commander | governance review | Captures decision intent inline so future maintainers understand why each ruling exists. | |',
+    '| D2ffd-001 | Unify governance entities via inline links and compiled indexes for #424. | 2026-12-27 | commander | session log RFI 2ffd-1 | Eliminates manual ledger drift by compiling derived views directly from canonical sources. | |',
+    '| D2ffd-002 | Keep design principles standalone without parenthetical decision citation lists (P20). | 2026-12-27 | commander | session log RFI 2ffd-2 | Preserves always-loaded rule budget while keeping rationale in the decision log. | |',
+    '| D2ffd-003 | Interim citation guideline later replaced by P25. | 2026-12-27 | commander | session log | Established initial citation hygiene prior to formal P25 adoption. | D1062-001 |',
+    '| D2ffd-004 | Adopt strict RFC YAML frontmatter and governance workspace, historically noting D7141-050. | 2026-12-27 | commander | session log | Enables deterministic zero-dependency parsing and compact passive indexes. | |',
+    '| D1062-001 | Adopt P25 upward-only permanent immutable citations across repository governance. | 2026-12-28 | commander | commander ruling | Prevents churn in historical decision prose while keeping active specifications fresh. | |',
+    '| D1062-002 | Accept RFC-0000, RFC-0001, RFC-0005, and RFC-0011 for implementation. | 2026-12-28 | commander | commander ruling | Authorizes implementation of the unified governance lifecycle specifications. | |',
+    '| D1062-003 | Reserve additional active decision slot for feature retirement checks. | 2026-12-28 | commander | commander ruling | Provides an adopted decision anchor for verifying retired features cleanly. | |',
+    ...extraRows,
+  ];
+  return [
+    '# viewsesh decision log',
+    '',
+    changelog,
+    '',
+    '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...rows,
+    '',
+  ].join('\n');
+}
+
+function makeRfc(spec: {
+  rfc: string;
+  title: string;
+  status: 'Proposed' | 'Accepted' | 'Implemented' | 'Rejected' | 'Superseded';
+  acceptedDate?: string;
+  acceptedBy?: string;
+  created?: string;
+  version?: string;
+  requires?: string[];
+  supersedes?: string[];
+  supersededBy?: string[];
+  versionsBody?: string;
+  summaryBody?: string;
+  reqRows?: string[];
+  sourcesBody?: string;
+}): string {
+  const fm = ['---', `rfc: "${spec.rfc}"`, `status: ${spec.status}`];
+  if (spec.acceptedDate !== undefined) fm.push(`accepted_date: "${spec.acceptedDate}"`);
+  if (spec.acceptedBy !== undefined) fm.push(`accepted_by: ${spec.acceptedBy}`);
+  fm.push(
+    `created: "${spec.created ?? '2026-12-27'}"`,
+    `version: "${spec.version ?? '1.0'}"`,
+    'target: v0.0',
+    `description: "${spec.title} specification for deterministic governance testing."`,
+    'authors:',
+    '  - "fixture author"',
+    `requires: [${(spec.requires ?? []).map((r) => `"${r}"`).join(', ')}]`,
+    `supersedes: [${(spec.supersedes ?? []).map((r) => `"${r}"`).join(', ')}]`,
+    `superseded_by: [${(spec.supersededBy ?? []).map((r) => `"${r}"`).join(', ')}]`,
+    '---',
+  );
+  const lines = [
+    ...fm,
+    '',
+    `# RFC-${spec.rfc}: ${spec.title}`,
+    '',
+    'Versions:',
+    '',
+    spec.versionsBody ?? `- v${spec.version ?? '1.0'} (2026-12-28) initial fixture specification.`,
+    '',
+    '## Summary',
+    '',
+    spec.summaryBody ?? `Summary prose for RFC-${spec.rfc}.`,
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    ...(spec.reqRows ?? []),
+  ];
+  if (spec.sourcesBody !== undefined) {
+    lines.push('', '## Sources', '', spec.sourcesBody);
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+function makeRfcsReadme(): string {
+  return [
+    '# RFCs',
+    '',
+    'Specification index for synthetic fixture testing.',
+    '',
+    '| RFC | Title | Status |',
+    '| --- | --- | --- |',
+    '| [0000](0000-rfc-process.md) | RFC-lite process | Accepted |',
+    '| [0001](0001-governance.md) | Unified governance lifecycle | Accepted |',
+    '| [0005](0005-agent-harness.md) | Agent harness | Accepted |',
+    '| [0011](0011-user-interface.md) | User interface | Accepted |',
+    '| [0032](0032-rejected-hook.md) | Hook decision-consistency | Rejected |',
+    '| [0034](0034-superseded-spec.md) | Superseded legacy spec | Superseded |',
+    '',
+    '## Requirement ID ranges',
+    '',
+    'RFC-0039 (`0039-harness-opencode.md`, `REQ-HOC-001` and up) is reserved for OpenCode harness support.',
+    'RFC-0041 (`REQ-ISS-001` to `099`) and RFC-0042 (`REQ-HOK-600` to `649`) are reserved for issue governance.',
+    '',
+    '| Range | RFC |',
+    '| --- | --- |',
+    '| `REQ-GOV-001` to `049` | 0000 (process) |',
+    '| `REQ-GOV-050` to `149` | 0001 (governance lifecycle) |',
+    '| `REQ-HRN-001` to `049`, `170` to `199` | 0005 (shared harness) |',
+    '| `REQ-UI-200` to `299` | 0011 (user interface) |',
+    '| `REQ-UI-243` to `259` | 0011 (reserved desktop sub-range) |',
+    '| `REQ-HOK-400` to `449` | 0032 (Rejected) |',
+    '| `REQ-OLD-001` to `049` | 0034 (Superseded) |',
+    '| `REQ-HOC-001` and up | 0039 (reserved OpenCode harness) |',
+    '| `REQ-ISS-001` to `099` | 0041 (reserved issue governance) |',
+    '| `REQ-HOK-600` to `649` | 0042 (reserved issue-preflight) |',
+    '',
+    '## Reservation history',
+    '',
+    'Historical reservation notes citing REQ-FAKE-777, D7141-050, and RFI 65ce-88 stay exempt below Requirement ID ranges.',
+    '',
+  ].join('\n');
+}
+
+function makeCleanTree(overrides: Tree = {}): Tree {
+  const base: Tree = {
+    'package.json': json({
+      name: '@viewsesh/fixture',
+      version: '0.0.0',
+      private: true,
+      type: 'module',
+      workspaces: ['packages/*', 'tools/*'],
+    }),
+    '.gitattributes': ALL_GENERATED_GITATTRIBUTES,
+    'README.md': '# Fixture repo\n\nSee [guide](docs/guide.md) and [RFC-0001](rfcs/0001-governance.md#summary).\n',
+    'AGENTS.md': '# Agent guide\n\nFollow P1 and P25 when updating `REQ-GOV-050`.\n',
+    'docs/design-principles.md': makeDesignPrinciples(),
+    'docs/decisions.md': makeDecisionsMd(),
+    'docs/features.json': json({
+      features: [
+        {
+          id: 'F-GOV-001',
+          title: 'Core RFC process',
+          requirements: ['REQ-GOV-001'],
+          status: 'passing',
+          tests: ['tools/sample/test/sample.test.ts'],
+        },
+        {
+          id: 'F-GOV-003',
+          title: 'Unified governance lifecycle',
+          requirements: ['REQ-GOV-050', 'REQ-GOV-051', 'REQ-GOV-080'],
+          status: 'failing',
+          tests: [],
+          note: 'Tracked in #424.',
+        },
+        {
+          id: 'F-HRN-001',
+          title: 'Harness foundation',
+          requirements: ['REQ-HRN-001', 'REQ-HRN-171'],
+          status: 'failing',
+          tests: [],
+          note: 'Tracked in #201.',
+        },
+        {
+          id: 'F-UI-200',
+          title: 'Desktop interface',
+          requirements: ['REQ-UI-200'],
+          status: 'failing',
+          tests: [],
+          note: 'Tracked in #204.',
+        },
+        {
+          id: 'F-HRN-028',
+          title: 'Legacy superseded feature',
+          requirements: ['REQ-HRN-028'],
+          status: 'superseded',
+          tests: [],
+          supersededBy: ['F-HRN-001'],
+          note: 'Historical entry citing REQ-HRN-028, D7141-050, and RFI 65ce-9.',
+        },
+        {
+          id: 'F-OLD-001',
+          title: 'Retired legacy feature',
+          requirements: ['REQ-OLD-001'],
+          status: 'retired',
+          tests: [],
+          retiredReason: 'Retired under D1062-001 after RFC-0034 supersession.',
+        },
+      ],
+    }),
+    'docs/guide.md': [
+      '# Governance guide',
+      '',
+      'Follow [RFC-0001](../rfcs/0001-governance.md#summary), [EX-0001-01](engineering/rfcs/0001-governance-examples.md#ex-0001-01),',
+      '[FIG-0001-01](engineering/rfcs/0001-governance-examples.md#fig-0001-01), [REF-0001-01](engineering/rfcs/0001-governance-examples.md#ref-0001-01),',
+      'and [TC-0001-01](engineering/rfcs/0001-governance-examples.md#tc-0001-01).',
+      'Active identifiers: D1062-001, P25, REQ-GOV-050, F-GOV-003, RFC-0001.',
+      '',
+    ].join('\n'),
+    'docs/engineering/357-baseline.md': [
+      '# 357 baseline snapshot',
+      '',
+      'Historical prose snapshot linking [Replacements](357-replacements.csv) and [plan](../plans/357-rfc-consolidation.md).',
+      'Historical tokens D7141-050, REQ-FAKE-555, RFI 7141-55, and Option A remain immutable here.',
+      '',
+    ].join('\n'),
+    'docs/engineering/357-consolidation-report.md': [
+      '# 357 consolidation report',
+      '',
+      'Immutable prose snapshot citing [Endpoints](357-endpoints.csv) and RFI 8326-7.',
+      '',
+    ].join('\n'),
+    'docs/engineering/rfc-summary.md': [
+      '<!-- Generated file marked linguist-generated=true -->',
+      '',
+      '# RFC summary',
+      '',
+      'Generated content with REQ-FAKE-888 and RFI 8888-1 must be skipped.',
+      '',
+    ].join('\n'),
+    'docs/engineering/rfcs/0001-governance-examples.md': [
+      '# RFC-0001 Examples',
+      '',
+      '## FIG-0001-01',
+      '',
+      'Figure example.',
+      '',
+      '## EX-0001-01',
+      '',
+      'Worked example.',
+      '',
+      '## REF-0001-01',
+      '',
+      'Reference table.',
+      '',
+      '## TC-0001-01',
+      '',
+      'Verification case.',
+      '',
+    ].join('\n'),
+    'docs/engineering/rfcs/0001-governance-test-plan.md': [
+      '# RFC-0001 Test plan',
+      '',
+      '## TC-0001-02',
+      '',
+      '| Case | Proves |',
+      '| --- | --- |',
+      '| Active check for `REQ-GOV-050` | REQ-GOV-050 |',
+      '| Superseded by REQ-GOV-050: historical row mentioning REQ-HRN-028, D7141-050, and RFI 65ce-5 | REQ-GOV-050 |',
+      '',
+    ].join('\n'),
+    'docs/engineering/rfcs/0001-governance-history.md': [
+      '# RFC-0001 History',
+      '',
+      'Immutable archive citing D7141-050, REQ-FAKE-111, RFI 7141-11, and Option A.',
+      '',
+    ].join('\n'),
+    'docs/engineering/rfcs/0032-rejected-hook-reference.md': [
+      '# RFC-0032 Reference',
+      '',
+      'Companion supplement of a Rejected RFC citing REQ-HOK-400, REQ-FAKE-332, and RFI 7141-32.',
+      '',
+    ].join('\n'),
+    'docs/engineering/rfcs/0034-superseded-spec-examples.md': [
+      '# RFC-0034 Examples',
+      '',
+      'Companion supplement of a Superseded RFC citing REQ-OLD-001, REQ-FAKE-334, and RFI 7141-34.',
+      '',
+    ].join('\n'),
+    'rfcs/README.md': makeRfcsReadme(),
+    'rfcs/TEMPLATE.md': ['# RFC-NNNN: Template title', '', 'Template placeholder citing REQ-FAKE-000, D7141-050, RFI 0000-1, and Option A.', ''].join('\n'),
+    'rfcs/0000-rfc-process.md': makeRfc({
+      rfc: '0000',
+      title: 'RFC-lite process',
+      status: 'Accepted',
+      acceptedDate: '2026-12-28',
+      acceptedBy: 'D1062-002',
+      versionsBody: '- v1.0 (2026-12-28) notes historical D7141-050, REQ-GOV-004, and RFI 7141-1.',
+      reqRows: [
+        '| REQ-GOV-001 | Requirements shall be written before code (`D7141-001`). [example] | v0.0 |',
+        '| REQ-GOV-004 | Superseded by REQ-GOV-001 (`D1062-001`, replacing D7141-050 and RFI 7141-4). [example] | v0.0 |',
+      ],
+      sourcesBody: '- S1: Historical source citing D7141-050, REQ-FAKE-404, and RFI 7141-2.',
+    }),
+    'rfcs/0001-governance.md': makeRfc({
+      rfc: '0001',
+      title: 'Unified governance lifecycle',
+      status: 'Accepted',
+      acceptedDate: '2026-12-28',
+      acceptedBy: 'D1062-002',
+      requires: ['0000'],
+      supersedes: ['0034'],
+      reqRows: [
+        '| REQ-GOV-050 | Principles stay standalone (`D2ffd-002`). [example] | v0.0 |',
+        '| REQ-GOV-051 | Decisions stay well-formed (`D8efc-001`). [property] | v0.0 |',
+        '| REQ-GOV-080 | Reference checker runs offline (`D1062-001`). [example] [environment] | v0.0 |',
+      ],
+    }),
+    'rfcs/0005-agent-harness.md': makeRfc({
+      rfc: '0005',
+      title: 'Agent harness',
+      status: 'Accepted',
+      acceptedDate: '2026-12-28',
+      acceptedBy: 'D1062-002',
+      requires: ['0000'],
+      reqRows: [
+        '| REQ-HRN-001 | Harness artifacts sync from one source (`D7141-001`). [example] | v0.0 |',
+        '| REQ-HRN-028 | Superseded by REQ-HRN-001 (`D2ffd-002`). [example] | v0.0 |',
+        '| REQ-HRN-171 | Active amendment requirement (`D2ffd-002`). [example] | v0.0 |',
+      ],
+    }),
+    'rfcs/0011-user-interface.md': makeRfc({
+      rfc: '0011',
+      title: 'User interface',
+      status: 'Accepted',
+      acceptedDate: '2026-12-28',
+      acceptedBy: 'D1062-002',
+      requires: ['0000'],
+      reqRows: ['| REQ-UI-200 | Render transcripts safely (`D7141-001`). [example] | v0.1 |'],
+    }),
+    'rfcs/0032-rejected-hook.md': makeRfc({
+      rfc: '0032',
+      title: 'Hook decision-consistency',
+      status: 'Rejected',
+      requires: ['0000'],
+      summaryBody: 'Rejected proposal mentioning REQ-FAKE-320 and RFI 7141-32.',
+      reqRows: ['| REQ-HOK-400 | Legacy rejected hook check (`D7141-050`). [example] | v0.0 |'],
+    }),
+    'rfcs/0034-superseded-spec.md': makeRfc({
+      rfc: '0034',
+      title: 'Superseded legacy spec',
+      status: 'Superseded',
+      acceptedDate: '2026-12-27',
+      acceptedBy: 'D2ffd-001',
+      requires: ['0000'],
+      supersededBy: ['0001'],
+      summaryBody: 'Superseded spec mentioning REQ-FAKE-340 and RFI 7141-34.',
+      reqRows: ['| REQ-OLD-001 | Legacy superseded requirement (`D7141-050`). [example] | v0.0 |'],
+    }),
+    'tools/sample/package.json': json({ name: '@viewsesh/sample', version: '0.0.0', private: true, type: 'module' }),
+    'tools/sample/src/helper.ts': '// Active helper citing REQ-GOV-050 and D1062-001.\nexport const SAMPLE_FIXTURE = "Option A TBD";\n',
+    'tools/sample/test/sample.test.ts': [
+      "import test from 'node:test';",
+      "test('REQ-GOV-001 sample test', () => {",
+      "  const synthetic = 'REQ-FAKE-999 RFI 7141-82 Option A TBD D7141-050';",
+      '  void synthetic;',
+      '});',
+      '',
+    ].join('\n'),
+  };
+  return { ...base, ...overrides };
+}
+
+// ============================================================================
+// REQ-GOV-050: Standalone docs/design-principles.md
+// ============================================================================
+
+test('REQ-GOV-050 standalone design-principles passes clean and rejects parenthetical decision citations, stale header IDs, and nonexistent IDs', (t) => {
+  const cleanRoot = fixtureRepo(t, makeCleanTree());
+  const cleanRes = runDocRefs({ root: cleanRoot, files: ['docs/design-principles.md'] });
+  assert.equal(cleanRes.exitCode, 0, `expected clean design-principles exit 0; stderr=${cleanRes.stderr}`);
+  assert.equal(cleanRes.envelope.blockingCount, 0);
+  assert.deepEqual(cleanRes.envelope.findings, []);
+
+  // Negative control 1: parenthetical (D*) citation inside P1 body
+  const p1Root = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/design-principles.md': makeDesignPrinciples({ p1Extra: '(D2ffd-001)' }),
+    }),
+  );
+  const p1Res = runDocRefs({ root: p1Root, files: ['docs/design-principles.md'] });
+  assert.equal(p1Res.exitCode, 1, 'parenthetical (D*) inside P1 must exit 1');
+  assert.ok(
+    p1Res.envelope.findings.some((f) => f.rule === 'design-principles-citation' && f.severity === 'error' && f.file === 'docs/design-principles.md'),
+    `expected design-principles-citation finding; got ${JSON.stringify(p1Res.envelope.findings)}`,
+  );
+  assertActionableBlock(p1Res.stderr, 'REQ-GOV-050 P1 citation');
+
+  // Negative control 2: parenthetical multi-decision citation inside P25 body
+  const p25Root = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/design-principles.md': makeDesignPrinciples({ p25Extra: '(D7141-001, D2ffd-002)' }),
+    }),
+  );
+  const p25Res = runDocRefs({ root: p25Root, files: ['docs/design-principles.md'] });
+  assert.equal(p25Res.exitCode, 1, 'parenthetical (D*) inside P25 must exit 1');
+  assert.ok(
+    p25Res.envelope.findings.some((f) => f.rule === 'design-principles-citation' && f.severity === 'error'),
+    `expected design-principles-citation finding on P25; got ${JSON.stringify(p25Res.envelope.findings)}`,
+  );
+
+  // Negative control 3: superseded D* ID in docs/design-principles.md version header (excluded from changelog exemption)
+  const staleHdrRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/design-principles.md': makeDesignPrinciples({
+        versionHeader: 'v1.1 (2026-12-28, M1062-005) cites stale `D7141-050` in latest header.',
+      }),
+    }),
+  );
+  const staleHdrRes = runDocRefs({ root: staleHdrRoot, files: ['docs/design-principles.md'] });
+  assert.equal(staleHdrRes.exitCode, 1, 'superseded D* in design-principles version header must exit 1');
+  assert.ok(
+    staleHdrRes.envelope.findings.some((f) => f.rule === 'superseded-decision' && f.severity === 'error' && f.token === 'D7141-050'),
+    `expected superseded-decision finding in design-principles header; got ${JSON.stringify(staleHdrRes.envelope.findings)}`,
+  );
+
+  // Negative control 4: nonexistent D* ID in docs/design-principles.md
+  const missingIdRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/design-principles.md': makeDesignPrinciples({
+        versionHeader: 'v1.2 (2026-12-28, M1062-005) cites nonexistent `D9999-999`.',
+      }),
+    }),
+  );
+  const missingIdRes = runDocRefs({ root: missingIdRoot, files: ['docs/design-principles.md'] });
+  assert.equal(missingIdRes.exitCode, 1, 'nonexistent D* in design-principles must exit 1');
+  assert.ok(
+    missingIdRes.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.severity === 'error' && f.token === 'D9999-999'),
+    `expected nonexistent-id finding; got ${JSON.stringify(missingIdRes.envelope.findings)}`,
+  );
+});
+
+// ============================================================================
+// REQ-GOV-055: Retired 357 CSV ledger files and active links
+// ============================================================================
+
+test('REQ-GOV-055 clean repo with retained 357 prose snapshots passes while planted 357 CSV files and active links fail', (t) => {
+  const cleanRoot = fixtureRepo(t, makeCleanTree());
+  const cleanRes = runDocRefs({ root: cleanRoot, all: true });
+  assert.equal(cleanRes.exitCode, 0, `expected clean audit:refs exit 0 with preserved 357 prose snapshots; stderr=${cleanRes.stderr}`);
+  assert.equal(cleanRes.envelope.blockingCount, 0);
+
+  // Negative control 1: planted tracked retired CSV ledger
+  const csvRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/engineering/357-replacements.csv': 'From,To\nREQ-HRN-028,REQ-HRN-001\n',
+    }),
+  );
+  const csvRes = runDocRefs({ root: csvRoot, all: true });
+  assert.equal(csvRes.exitCode, 1, 'planted 357-*.csv file must fail audit:refs with exit 1');
+  assert.ok(
+    csvRes.envelope.findings.some((f) => f.rule === 'retired-csv-file' && f.severity === 'error' && f.file === 'docs/engineering/357-replacements.csv'),
+    `expected retired-csv-file finding; got ${JSON.stringify(csvRes.envelope.findings)}`,
+  );
+  assertActionableBlock(csvRes.stderr, 'REQ-GOV-055 retired CSV file');
+
+  // Negative control 2: active non-archive Markdown link to retired CSV ledger
+  const linkRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/guide.md': '# Guide\n\nSee [Replacements](engineering/357-replacements.csv) for old rows.\n',
+    }),
+  );
+  const linkRes = runDocRefs({ root: linkRoot, files: ['docs/guide.md'] });
+  assert.equal(linkRes.exitCode, 1, 'active non-archive link to 357-*.csv must exit 1');
+  assert.ok(
+    linkRes.envelope.findings.some((f) => f.rule === 'retired-csv-link' && f.severity === 'error' && f.file === 'docs/guide.md'),
+    `expected retired-csv-link finding; got ${JSON.stringify(linkRes.envelope.findings)}`,
+  );
+  assertActionableBlock(linkRes.stderr, 'REQ-GOV-055 active CSV link');
+});
+
+// ============================================================================
+// REQ-GOV-080: Zero-dep boundary, CLI flags, scope, caps, containment, environment
+// ============================================================================
+
+test('REQ-GOV-080 zero-dependency import boundary forbids yaml, workflows.ts, and third-party packages while exposing constants and help', () => {
+  assert.equal(ACTIVE_TEXT_MAX_BYTES, 1_048_576);
+  assert.equal(DECISIONS_MAX_BYTES, 4_194_304);
+  assert.equal(DECISIONS_WARN_BYTES, 768_000);
+
+  const src = fs.readFileSync(DOC_REFS_SRC, 'utf8');
+  const specifiers: string[] = [];
+  for (const m of src.matchAll(/\b(?:import|export)\s+(?:type\s+)?[\s\S]*?\bfrom\s+['"]([^'"]+)['"]/g)) {
+    specifiers.push(m[1]);
+  }
+  for (const m of src.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    specifiers.push(m[1]);
+  }
+  assert.ok(specifiers.length > 0, 'doc-refs.ts must have at least one Node built-in import');
+  for (const spec of specifiers) {
+    const allowed = spec.startsWith('node:') || spec === './repo.ts' || spec.startsWith('../../governance/src/');
+    assert.equal(allowed, true, `disallowed import "${spec}" in doc-refs.ts (must use Node built-ins, ./repo.ts, or ../../governance/src/* only)`);
+    assert.equal(spec.includes('yaml'), false, 'doc-refs.ts must never import yaml');
+    assert.equal(spec.includes('workflows'), false, 'doc-refs.ts must never import workflows.ts');
+  }
+
+  const help = captureCli(['--help']);
+  assert.equal(help.code, 0, '--help must exit 0');
+  assert.equal(help.stderr, '');
+  assert.match(help.stdout, /--all/);
+  assert.match(help.stdout, /--staged/);
+  assert.match(help.stdout, /--diff/);
+  assert.match(help.stdout, /--strict/);
+  assert.match(help.stdout, /--json/);
+  assert.match(help.stdout, /--root/);
+});
+
+test('REQ-GOV-080 CLI flag matrix, mode conflicts, split-endpoint diff validation, and error exit codes', (t) => {
+  const root = fixtureRepo(t, makeCleanTree());
+
+  // -h exits 0 with usage on stdout
+  const shortHelp = captureCli(['-h']);
+  assert.equal(shortHelp.code, 0);
+  assert.notEqual(shortHelp.stdout.trim(), '');
+  assert.equal(shortHelp.stderr, '');
+
+  // Usage errors (exit 2, empty stdout, Found:/Fix:/Retest: on stderr)
+  const usageCases: Array<{ label: string; argv: string[] }> = [
+    { label: 'zero targets', argv: ['--root', root] },
+    { label: 'unknown flag', argv: ['--root', root, '--unknown-flag'] },
+    { label: 'mix --all and --staged', argv: ['--root', root, '--all', '--staged'] },
+    { label: 'mix --all and positional file', argv: ['--root', root, '--all', 'docs/guide.md'] },
+    { label: 'mix --staged and --diff', argv: ['--root', root, '--staged', '--diff', 'HEAD~1..HEAD'] },
+    { label: 'mix --diff and positional file', argv: ['--root', root, '--diff', 'HEAD~1..HEAD', 'docs/guide.md'] },
+    { label: 'missing --diff value', argv: ['--root', root, '--diff'] },
+    { label: 'missing --root value', argv: ['--root'] },
+    { label: 'diff leading dash on head', argv: ['--root', root, '--diff', 'main..--output=/tmp/pwn'] },
+    { label: 'diff leading dash on base', argv: ['--root', root, '--diff', '--all..HEAD'] },
+    { label: 'diff empty head endpoint', argv: ['--root', root, '--diff', 'main..'] },
+    { label: 'diff empty base endpoint', argv: ['--root', root, '--diff', '..HEAD'] },
+    { label: 'diff missing separator', argv: ['--root', root, '--diff', 'HEAD'] },
+    { label: 'diff multiple separators', argv: ['--root', root, '--diff', 'a..b..c'] },
+    { label: 'diff whitespace in endpoint', argv: ['--root', root, '--diff', 'main..bad ref'] },
+    { label: 'diff control char in endpoint', argv: ['--root', root, '--diff', 'main..bad\x00ref'] },
+    { label: 'diff equals-syntax invalid endpoint', argv: ['--root', root, '--diff=main..--exec=1'] },
+  ];
+  for (const c of usageCases) {
+    const res = captureCli(c.argv);
+    assert.equal(res.code, 2, `${c.label}: expected exit 2; got ${res.code} (stderr=${res.stderr})`);
+    assert.equal(res.stdout, '', `${c.label}: expected empty stdout on exit 2`);
+    assertActionableBlock(res.stderr, `REQ-GOV-080 usage (${c.label})`);
+  }
+
+  // Exit 3 internal/I/O/Git errors
+  const missingRoot = path.join(os.tmpdir(), `viewsesh-missing-root-${Date.now()}`);
+  const badRootRes = captureCli(['--root', missingRoot, '--all']);
+  assert.equal(badRootRes.code, 3, 'nonexistent --root must exit 3');
+  assert.equal(badRootRes.stdout, '');
+  assertActionableBlock(badRootRes.stderr, 'REQ-GOV-080 nonexistent root');
+
+  const badRefRes = captureCli(['--root', root, '--diff', 'nonexistent_base_ref..HEAD']);
+  assert.equal(badRefRes.code, 3, 'unresolvable git ref in --diff must exit 3');
+  assert.equal(badRefRes.stdout, '');
+  assertActionableBlock(badRefRes.stderr, 'REQ-GOV-080 unresolvable git ref');
+});
+
+test('REQ-GOV-080 scanning scope skips linguist-generated, .scratch, macOS metadata, binaries with count, and test string literals while checking TS comments, test titles, and features.json', (t) => {
+  const binaryPayload = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x01, 0x02, 0x03]);
+  const root = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/sample.bin': binaryPayload,
+      '.DS_Store': binaryPayload,
+      'docs/._guide.md': binaryPayload,
+    }),
+    {
+      '.scratch/session-temp/notes.md': '# Scratch\n\nREQ-FAKE-999 RFI 7141-99 Option A\n',
+    },
+  );
+
+  const auditRes = runDocRefs({ root, all: true });
+  assert.equal(auditRes.exitCode, 0, `expected clean audit with binary/metadata/generated skips; stderr=${auditRes.stderr}`);
+  assert.equal(auditRes.envelope.command, 'audit:refs');
+  assert.ok(auditRes.envelope.filesScanned > 0, 'filesScanned must count scanned active files');
+  assert.ok(auditRes.envelope.filesSkippedBinary >= 1, `expected filesSkippedBinary >= 1; got ${auditRes.envelope.filesSkippedBinary}`);
+  assert.match(auditRes.stdout, /binary/i, 'non-JSON stdout must report skipped binary count per REQ-HRN-071');
+
+  // Targeted multi-file scan reports exact filesScanned count
+  const twoFileRes = runDocRefs({ root, files: ['docs/guide.md', 'README.md'] });
+  assert.equal(twoFileRes.exitCode, 0);
+  assert.equal(twoFileRes.envelope.command, 'check:refs');
+  assert.equal(twoFileRes.envelope.filesScanned, 2);
+
+  // Negative control 1: TS comment outside string literal citing nonexistent REQ-* fails
+  const tsCommentRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'tools/sample/src/helper.ts': '// Tracks nonexistent REQ-FAKE-999 in a source comment.\nexport const ok = 1;\n',
+    }),
+  );
+  const tsCommentRes = runDocRefs({ root: tsCommentRoot, files: ['tools/sample/src/helper.ts'] });
+  assert.equal(tsCommentRes.exitCode, 1, 'nonexistent REQ-* in TS comment must exit 1');
+  assert.ok(
+    tsCommentRes.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === 'REQ-FAKE-999'),
+    `expected nonexistent-id in TS comment; got ${JSON.stringify(tsCommentRes.envelope.findings)}`,
+  );
+
+  // Negative control 2: leading test-title ID citing nonexistent REQ-* fails via trace.ts lexer
+  const tsTitleRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'tools/sample/test/sample.test.ts': "import test from 'node:test';\ntest('REQ-FAKE-999 unknown requirement title', () => {});\n",
+    }),
+  );
+  const tsTitleRes = runDocRefs({ root: tsTitleRoot, files: ['tools/sample/test/sample.test.ts'] });
+  assert.equal(tsTitleRes.exitCode, 1, 'nonexistent leading test-title REQ-* must exit 1');
+  assert.ok(
+    tsTitleRes.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === 'REQ-FAKE-999'),
+    `expected nonexistent-id in leading test title; got ${JSON.stringify(tsTitleRes.envelope.findings)}`,
+  );
+
+  // Negative control 3: invalid docs/features.json schema entry fails structurally
+  const badFeatureRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/features.json': json({
+        features: [{ id: 'F-GOV-001', title: 'Bad status', requirements: ['REQ-GOV-001'], status: 'archived', tests: [] }],
+      }),
+    }),
+  );
+  const badFeatureRes = runDocRefs({ root: badFeatureRoot, files: ['docs/features.json'] });
+  assert.equal(badFeatureRes.exitCode, 1, 'invalid features.json status must exit 1');
+  assert.ok(
+    badFeatureRes.envelope.findings.some((f) => f.rule === 'feature-schema' && f.severity === 'error'),
+    `expected feature-schema finding; got ${JSON.stringify(badFeatureRes.envelope.findings)}`,
+  );
+});
+
+test('REQ-GOV-080 file size caps enforce 1 MiB active fail-closed, 4 MiB decisions cap, and 750 KiB decisions advisory notice', (t) => {
+  // Exact 1 MiB active text file passes
+  const exactPayload = `${'# Exact cap\n\n'}${'a'.repeat(ACTIVE_TEXT_MAX_BYTES - '# Exact cap\n\n'.length)}`;
+  assert.equal(Buffer.byteLength(exactPayload, 'utf8'), ACTIVE_TEXT_MAX_BYTES);
+  const exactRoot = fixtureRepo(t, makeCleanTree({ 'docs/exact-cap.md': exactPayload }));
+  const exactRes = runDocRefs({ root: exactRoot, files: ['docs/exact-cap.md'] });
+  assert.equal(exactRes.exitCode, 0, `file at exact 1 MiB cap must exit 0; stderr=${exactRes.stderr}`);
+
+  // 1 MiB + 1 byte active text file fails closed with exit 1
+  const overPayload = `${exactPayload}x`;
+  assert.equal(Buffer.byteLength(overPayload, 'utf8'), ACTIVE_TEXT_MAX_BYTES + 1);
+  const overRoot = fixtureRepo(t, makeCleanTree({ 'docs/over-cap.md': overPayload }));
+  const overRes = runDocRefs({ root: overRoot, files: ['docs/over-cap.md'] });
+  assert.equal(overRes.exitCode, 1, 'active text file > 1 MiB must exit 1');
+  assert.ok(
+    overRes.envelope.findings.some((f) => f.rule === 'file-too-large' && f.severity === 'error' && f.file === 'docs/over-cap.md'),
+    `expected file-too-large finding; got ${JSON.stringify(overRes.envelope.findings)}`,
+  );
+  assertActionableBlock(overRes.stderr, 'REQ-GOV-080 >1 MiB active file');
+
+  // docs/decisions.md > 750 KiB (768,000 bytes) and <= 4 MiB emits advisory notice (exit 0)
+  const fillerChunk = 'Archived governance policy statement for size testing without forbidden tokens. '.repeat(500).trim();
+  const warnRows: string[] = [];
+  for (let i = 1; i <= 22; i += 1) {
+    const id = `D0001-${String(i).padStart(3, '0')}`;
+    warnRows.push(`| ${id} | ${fillerChunk} | 2026-12-07 | commander | historical log | | |`);
+  }
+  const baseDecisions = makeDecisionsMd();
+  const tableHeaderMarker = '| D7141-001 |';
+  const warnDecisions = baseDecisions.replace(tableHeaderMarker, `${warnRows.join('\n')}\n${tableHeaderMarker}`);
+  assert.ok(Buffer.byteLength(warnDecisions, 'utf8') > DECISIONS_WARN_BYTES, 'fixture decisions.md must exceed 750 KiB');
+  assert.ok(Buffer.byteLength(warnDecisions, 'utf8') <= DECISIONS_MAX_BYTES, 'fixture decisions.md must stay <= 4 MiB');
+
+  const warnRoot = fixtureRepo(t, makeCleanTree({ 'docs/decisions.md': warnDecisions }));
+  const warnRes = runDocRefs({ root: warnRoot, files: ['docs/decisions.md'] });
+  assert.equal(warnRes.exitCode, 0, `docs/decisions.md between 750 KiB and 4 MiB must exit 0; stderr=${warnRes.stderr}`);
+  assert.equal(warnRes.envelope.blockingCount, 0);
+  const notice = warnRes.envelope.findings.find((f) => f.rule === 'decisions-size-notice' && f.severity === 'warning');
+  assert.ok(notice !== undefined, `expected decisions-size-notice warning; got ${JSON.stringify(warnRes.envelope.findings)}`);
+  assert.match(notice.fix, /session commander/i, 'decisions-size-notice must name session commander as owner');
+  assert.match(notice.fix, /shard|archive/i, 'decisions-size-notice must direct filing sharding/archive issue');
+  assert.equal(notice.retest, 'npm run check:refs -- docs/decisions.md');
+  assertActionableBlock(warnRes.stdout, 'REQ-GOV-080 750 KiB decisions notice');
+
+  // docs/decisions.md > 4 MiB fails closed with exit 1
+  const hugeRows: string[] = [];
+  for (let i = 1; i <= 115; i += 1) {
+    const id = `D0002-${String(i).padStart(3, '0')}`;
+    hugeRows.push(`| ${id} | ${fillerChunk} | 2026-12-07 | commander | historical log | | |`);
+  }
+  const hugeDecisions = baseDecisions.replace(tableHeaderMarker, `${hugeRows.join('\n')}\n${tableHeaderMarker}`);
+  assert.ok(Buffer.byteLength(hugeDecisions, 'utf8') > DECISIONS_MAX_BYTES, 'fixture decisions.md must exceed 4 MiB');
+  const hugeRoot = fixtureRepo(t, makeCleanTree({ 'docs/decisions.md': hugeDecisions }));
+  const hugeRes = runDocRefs({ root: hugeRoot, files: ['docs/decisions.md'] });
+  assert.equal(hugeRes.exitCode, 1, 'docs/decisions.md > 4 MiB must exit 1');
+  assert.ok(
+    hugeRes.envelope.findings.some((f) => f.rule === 'file-too-large' && f.severity === 'error' && f.file === 'docs/decisions.md'),
+    `expected file-too-large on >4 MiB decisions.md; got ${JSON.stringify(hugeRes.envelope.findings)}`,
+  );
+});
+
+test('REQ-GOV-080 realpath containment and component-wise non-symlink regular-file enforcement', (t) => {
+  const root = fixtureRepo(t, makeCleanTree());
+  const outsideDir = tempDir(t, 'viewsesh-doc-refs-outside-');
+  const outsideFile = path.join(outsideDir, 'outside.md');
+  fs.writeFileSync(outsideFile, '# Outside\n\nExternal file.\n', 'utf8');
+
+  // Leaf symlink inside repo
+  const leafLink = path.join(root, 'docs', 'leaf-link.md');
+  createCrossOsLink(path.join(root, 'docs', 'guide.md'), path.join(root, 'docs'), leafLink);
+  const leafRes = runDocRefs({ root, files: ['docs/leaf-link.md'] });
+  assert.equal(leafRes.exitCode, 1, 'leaf symlink target must exit 1');
+  assert.ok(
+    leafRes.envelope.findings.some((f) => f.rule === 'symlink-escape' && f.severity === 'error'),
+    `expected symlink-escape on leaf symlink; got ${JSON.stringify(leafRes.envelope.findings)}`,
+  );
+  assertActionableBlock(leafRes.stderr, 'REQ-GOV-080 leaf symlink');
+
+  // Intermediate directory symlink escaping repo root
+  const dirLink = path.join(root, 'docs', 'linked-dir');
+  createDirLink(outsideDir, dirLink);
+  const interRes = runDocRefs({ root, files: ['docs/linked-dir/outside.md'] });
+  assert.equal(interRes.exitCode, 1, 'intermediate symlink directory must exit 1');
+  assert.ok(
+    interRes.envelope.findings.some((f) => f.rule === 'symlink-escape' && f.severity === 'error'),
+    `expected symlink-escape on intermediate dir symlink; got ${JSON.stringify(interRes.envelope.findings)}`,
+  );
+  assertActionableBlock(interRes.stderr, 'REQ-GOV-080 intermediate symlink');
+
+  // Direct relative path traversal outside repo root
+  const escapeRes = runDocRefs({ root, files: ['../outside.md'] });
+  assert.equal(escapeRes.exitCode, 1, 'repo-escaping relative path target must exit 1');
+  assert.ok(
+    escapeRes.envelope.findings.some((f) => f.rule === 'symlink-escape' && f.severity === 'error'),
+    `expected symlink-escape on path traversal; got ${JSON.stringify(escapeRes.envelope.findings)}`,
+  );
+});
+
+test('REQ-GOV-080 environment: real subprocess CLI runs with node_modules absent, staged, diff, leading-dash via --, and inherited GIT_DIR isolation', (t) => {
+  // 1. Subprocess run with node_modules/ completely absent (simulates ci.yml guard job)
+  const isolated = tempDir(t, 'viewsesh-doc-refs-nomodules-');
+  const tree = makeCleanTree({
+    'docs/crlf.md': '# CRLF document\r\n\r\nActive reference to REQ-GOV-050 and D1062-001.\r\n',
+    'docs/asset.bin': Uint8Array.from([0x00, 0x01, 0x02, 0x03]),
+    '-leading-dash.md': '# Leading dash file\n\nCites active REQ-GOV-050.\n',
+  });
+  git(isolated, ['init', '-q']);
+  writeTree(isolated, tree);
+
+  // Copy doc-refs.ts, repo.ts, and all tools/governance/src/*.ts into isolated tree with NO node_modules/
+  const isoDocRefs = path.join(isolated, 'tools', 'repo-check', 'src', 'doc-refs.ts');
+  const isoRepo = path.join(isolated, 'tools', 'repo-check', 'src', 'repo.ts');
+  const isoGovDir = path.join(isolated, 'tools', 'governance', 'src');
+  fs.mkdirSync(path.dirname(isoDocRefs), { recursive: true });
+  fs.mkdirSync(isoGovDir, { recursive: true });
+  fs.copyFileSync(DOC_REFS_SRC, isoDocRefs);
+  fs.copyFileSync(REPO_SRC, isoRepo);
+  for (const name of fs.readdirSync(GOVERNANCE_SRC_DIR)) {
+    if (name.endsWith('.ts')) {
+      fs.copyFileSync(path.join(GOVERNANCE_SRC_DIR, name), path.join(isoGovDir, name));
+    }
+  }
+  assert.equal(fs.existsSync(path.join(isolated, 'node_modules')), false, 'isolated temp dir must contain no node_modules');
+
+  // Track fixture files (excluding copied tooling src so we only scan the fixture repo files)
+  git(isolated, ['add', '--', ...Object.keys(tree)]);
+  git(isolated, ['commit', '-q', '--no-verify', '-m', 'base fixture']);
+
+  // Run with poisoned inherited GIT_DIR and lowercase git_dir to prove case-insensitive /^GIT_/i stripping
+  const auditProc = runCliProc(isoDocRefs, isolated, ['--all', '--json', '--root', isolated], {
+    GIT_DIR: '/nonexistent/poison-git-dir',
+    git_dir: '/nonexistent/poison-lowercase-git-dir',
+    GIT_WORK_TREE: '/nonexistent/poison-work-tree',
+  });
+  assert.equal(auditProc.status, 0, `node_modules-absent audit:refs must exit 0; stderr=${auditProc.stderr}`);
+  assert.equal(auditProc.stderr, '', '--json exit 0 must keep stderr empty');
+  assert.notEqual(auditProc.stdout.trim(), '', '--json must emit JSON envelope on stdout');
+  const auditEnv = JSON.parse(auditProc.stdout) as DocRefsJsonEnvelope;
+  assert.equal(auditEnv.schemaVersion, 1);
+  assert.equal(auditEnv.command, 'audit:refs');
+  assert.equal(auditEnv.blockingCount, 0);
+  assert.ok(auditEnv.filesScanned > 0);
+  assert.ok(auditEnv.filesSkippedBinary >= 1, 'binary file with NUL in first 8 KiB must be counted');
+
+  // 2. Leading-dash filename passed via --
+  const dashClean = runCliProc(isoDocRefs, isolated, ['--root', isolated, '--', '-leading-dash.md']);
+  assert.equal(dashClean.status, 0, `leading-dash clean file via -- must exit 0; stderr=${dashClean.stderr}`);
+
+  fs.writeFileSync(path.join(isolated, '-leading-dash.md'), '# Leading dash\n\nCites nonexistent REQ-FAKE-999.\n', 'utf8');
+  const dashFail = runCliProc(isoDocRefs, isolated, ['--root', isolated, '--', '-leading-dash.md']);
+  assert.equal(dashFail.status, 1, 'leading-dash file with nonexistent ID must exit 1');
+  assert.match(dashFail.stderr, /-leading-dash\.md/);
+  assertActionableBlock(dashFail.stderr, 'REQ-GOV-080 leading-dash fail');
+
+  // 3. --staged and --diff (both two-dot A..B and three-dot A...B) via real subprocess
+  git(isolated, ['add', '--', '-leading-dash.md']);
+  const stagedFail = runCliProc(isoDocRefs, isolated, ['--staged', '--json', '--root', isolated]);
+  assert.equal(stagedFail.status, 1, '--staged with bad file must exit 1');
+  assert.equal(stagedFail.stderr, '');
+  const stagedEnv = JSON.parse(stagedFail.stdout) as DocRefsJsonEnvelope;
+  assert.equal(stagedEnv.command, 'check:refs');
+  assert.ok(stagedEnv.findings.some((f) => f.file === '-leading-dash.md' && f.rule === 'nonexistent-id'));
+
+  const baseSha = git(isolated, ['rev-parse', 'HEAD']);
+  git(isolated, ['commit', '-q', '--no-verify', '-m', 'bad ref commit']);
+  const headSha = git(isolated, ['rev-parse', 'HEAD']);
+
+  const diffTwoDot = runCliProc(isoDocRefs, isolated, ['--diff', `${baseSha}..${headSha}`, '--json', '--root', isolated]);
+  assert.equal(diffTwoDot.status, 1, '--diff base..head must exit 1');
+  const diffThreeDot = runCliProc(isoDocRefs, isolated, ['--diff', `${baseSha}...${headSha}`, '--json', '--root', isolated]);
+  assert.equal(diffThreeDot.status, 1, '--diff base...head must exit 1');
+
+  // 4. Split-endpoint --diff rejection via real subprocess (exit 2)
+  const badDiffProc = runCliProc(isoDocRefs, isolated, ['--diff', 'main..--output=pwn', '--root', isolated]);
+  assert.equal(badDiffProc.status, 2, 'split-endpoint invalid --diff must exit 2');
+  assert.equal(badDiffProc.stdout, '');
+  assertActionableBlock(badDiffProc.stderr, 'REQ-GOV-080 subprocess bad --diff');
+
+  // 5. Intermediate symlink directory rejection via real subprocess (exit 1)
+  const outsideDir = tempDir(t, 'viewsesh-doc-refs-proc-out-');
+  fs.writeFileSync(path.join(outsideDir, 'note.md'), '# External\n', 'utf8');
+  createDirLink(outsideDir, path.join(isolated, 'docs', 'sym-escape'));
+  const symProc = runCliProc(isoDocRefs, isolated, ['--root', isolated, '--', 'docs/sym-escape/note.md']);
+  assert.equal(symProc.status, 1, 'intermediate symlink dir subprocess must exit 1');
+  assertActionableBlock(symProc.stderr, 'REQ-GOV-080 subprocess symlink');
+});
+
+// ============================================================================
+// REQ-GOV-081 [property]: Nonexistent, Superseded/Retired/Rejected, Reserved,
+// Lineage, Closed Exemptions, P25 decisions.md Keying, Changelogs
+// ============================================================================
+
+test('REQ-GOV-081 property: nonexistent and superseded/retired/Rejected IDs fail across generated active documents while fences, reserved ranges, lineage syntax, and closed exemptions pass', (t) => {
+  const rng = mulberry32(40_081);
+
+  // Property trials across all 5 ID domains (nonexistent + superseded/retired/Rejected)
+  const nonexistentTokens = ['D9999-999', 'P99', 'REQ-FAKE-999', 'REQ-GOV-999', 'F-FAKE-999', 'RFC-0999'];
+  const staleExpectations: Array<{ token: string; rule: string; successor?: string }> = [
+    { token: 'D7141-050', rule: 'superseded-decision', successor: 'D2ffd-002' },
+    { token: 'REQ-HRN-028', rule: 'superseded-req', successor: 'REQ-HRN-001' },
+    { token: 'REQ-HOK-400', rule: 'superseded-req' },
+    { token: 'REQ-OLD-001', rule: 'superseded-req' },
+    { token: 'F-HRN-028', rule: 'superseded-feature', successor: 'F-HRN-001' },
+    { token: 'F-OLD-001', rule: 'retired-feature' },
+    { token: 'RFC-0034', rule: 'superseded-rfc', successor: 'RFC-0001' },
+    { token: 'RFC-0032', rule: 'rejected-rfc' },
+  ];
+
+  const baseRoot = fixtureRepo(t, makeCleanTree());
+  for (let trial = 0; trial < 12; trial += 1) {
+    const missingTok = nonexistentTokens[Math.floor(rng() * nonexistentTokens.length)];
+    const staleCase = staleExpectations[Math.floor(rng() * staleExpectations.length)];
+    const nl = trial % 2 === 0 ? '\n' : '\r\n';
+    const doc = [
+      `# Generated trial ${trial}`,
+      '',
+      `Active prose citing ${missingTok} and ${staleCase.token}.`,
+      '',
+      '```markdown',
+      'Fenced code block citing REQ-FAKE-777, D9999-888, D7141-050, RFC-0032, and F-OLD-001.',
+      '```',
+      '',
+      '~~~text',
+      'Tilde fence citing P99, REQ-HRN-028, and RFC-0034.',
+      '~~~',
+      '',
+    ].join(nl);
+    const rel = `docs/gen-${trial}.md`;
+    fs.writeFileSync(path.join(baseRoot, ...rel.split('/')), doc, 'utf8');
+    const res = runDocRefs({ root: baseRoot, files: [rel] });
+    assert.equal(res.exitCode, 1, `trial ${trial}: expected exit 1 for ${missingTok} + ${staleCase.token}`);
+    assert.ok(
+      res.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === missingTok),
+      `trial ${trial}: expected nonexistent-id for ${missingTok}; got ${JSON.stringify(res.envelope.findings)}`,
+    );
+    const staleHit = res.envelope.findings.find((f) => f.rule === staleCase.rule && f.token === staleCase.token);
+    assert.ok(staleHit !== undefined, `trial ${trial}: expected ${staleCase.rule} for ${staleCase.token}; got ${JSON.stringify(res.envelope.findings)}`);
+    if (staleCase.successor !== undefined) {
+      assert.ok(
+        staleHit.fix.includes(staleCase.successor),
+        `trial ${trial}: Fix for ${staleCase.token} must name active successor ${staleCase.successor}; got "${staleHit.fix}"`,
+      );
+    }
+    assert.equal(staleHit.retest, `npm run check:refs -- ${rel}`);
+    // Ensure fenced tokens were NOT reported
+    assert.equal(
+      res.envelope.findings.some((f) => f.token === 'REQ-FAKE-777' || f.token === 'D9999-888' || f.token === 'P99'),
+      false,
+      `trial ${trial}: fenced code block IDs must not be flagged`,
+    );
+  }
+
+  // Reserved RFC numbers and reserved REQ-<AREA>-<NNN> range starts (EX-0040-03 positive + negative fixtures)
+  const reservedOkDoc = [
+    '# Reserved ranges',
+    '',
+    'Reserved RFCs: RFC-0039, RFC-0041, RFC-0042.',
+    'Open range: REQ-HOC-001 and up, and backticked `REQ-HOC-001` and up.',
+    'Bounded ranges: `REQ-ISS-001` to `099`, `REQ-ISS-001`\u2013`099`, `REQ-HOK-600` to `649`, `REQ-HOK-600`-`649`.',
+    'Existing RFC sub-ranges: REQ-UI-243 to 259, `REQ-UI-243` to `259`, REQ-HRN-170 to 199.',
+    '',
+  ].join('\n');
+  fs.writeFileSync(path.join(baseRoot, 'docs', 'reserved-ok.md'), reservedOkDoc, 'utf8');
+  const reservedOkRes = runDocRefs({ root: baseRoot, files: ['docs/reserved-ok.md'] });
+  assert.equal(reservedOkRes.exitCode, 0, `valid reserved range starts must pass; stderr=${reservedOkRes.stderr}`);
+
+  const reservedBadCases = [
+    { name: 'bare unpaired reserved start', text: '# Bad\n\nBare REQ-HOC-001 without range syntax.\n', token: 'REQ-HOC-001' },
+    { name: 'unreserved start with range', text: '# Bad\n\nUnreserved REQ-HOC-002 to 099.\n', token: 'REQ-HOC-002' },
+    { name: 'nonexistent area with range', text: '# Bad\n\nUnknown REQ-FAKE-999 to 999.\n', token: 'REQ-FAKE-999' },
+  ];
+  for (const c of reservedBadCases) {
+    const rel = 'docs/reserved-bad.md';
+    fs.writeFileSync(path.join(baseRoot, ...rel.split('/')), c.text, 'utf8');
+    const res = runDocRefs({ root: baseRoot, files: [rel] });
+    assert.equal(res.exitCode, 1, `${c.name}: must exit 1`);
+    assert.ok(
+      res.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === c.token),
+      `${c.name}: expected nonexistent-id for ${c.token}; got ${JSON.stringify(res.envelope.findings)}`,
+    );
+  }
+
+  // Automatic lineage syntax (single-line, cross-line within block, optional [, backticks, RFC-NNNN bridge)
+  const lineageKeywords = [
+    'supersedes D7141-050',
+    'superseding\nD2432-002',
+    'superseded `REQ-HRN-028`',
+    'superseded by\nREQ-HRN-028',
+    'replaces RFC-0034 REQ-OLD-001',
+    'replacing superseded REQ-HRN-028',
+    'replaced `D7141-050`',
+    'retires F-OLD-001',
+    'retiring\nF-HRN-028',
+    'retired F-OLD-001',
+    'Rejected [RFC-0032](../rfcs/0032-rejected-hook.md)',
+    'folded into\nREQ-HRN-028',
+  ];
+  const lineageDoc = ['# Lineage examples', '', ...lineageKeywords.flatMap((line) => [line, ''])].join('\n');
+  fs.writeFileSync(path.join(baseRoot, 'docs', 'lineage-ok.md'), lineageDoc, 'utf8');
+  const lineageOkRes = runDocRefs({ root: baseRoot, files: ['docs/lineage-ok.md'] });
+  assert.equal(lineageOkRes.exitCode, 0, `valid automatic lineage syntax must pass; stderr=${lineageOkRes.stderr}`);
+
+  // Negative control: lineage keyword separated by blank line (cross-block) must NOT exempt
+  fs.writeFileSync(
+    path.join(baseRoot, 'docs', 'lineage-cross-block.md'),
+    '# Cross block\n\nThis paragraph says supersedes.\n\nREQ-HRN-028 stands alone.\n',
+    'utf8',
+  );
+  const crossBlockRes = runDocRefs({ root: baseRoot, files: ['docs/lineage-cross-block.md'] });
+  assert.equal(crossBlockRes.exitCode, 1, 'lineage keyword across block boundary must not exempt REQ-HRN-028');
+  assert.ok(crossBlockRes.envelope.findings.some((f) => f.rule === 'superseded-req' && f.token === 'REQ-HRN-028'));
+
+  // Full closed exemption paths (archives, Rejected/Superseded RFCs + supplements, TEMPLATE, README ranges)
+  const exemptRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/decisions-history.md': '# History\n\nCites REQ-FAKE-101, D7141-050, and RFI 7141-10.\n',
+      'docs/research/README-history.md': '# Research history\n\nCites REQ-FAKE-102 and D7141-050.\n',
+      'docs/engineering/tool-evaluations/README-history.md': '# Eval history\n\nCites REQ-FAKE-103 and D7141-050.\n',
+      'docs/progress-history/2026-12.md': '# Progress archive\n\nCites REQ-FAKE-104 and D7141-050.\n',
+      'docs/research/2ffd-1-note.md': '# Research note\n\nCites REQ-FAKE-105 and D7141-050.\n',
+      'docs/plans/completed/357-archive.md': '# Completed plan\n\nCites REQ-FAKE-106 and D7141-050.\n',
+      'docs/engineering/reviews/rfcs/REV-0001-01.md': '# Review archive\n\nCites REQ-FAKE-107 and D7141-050.\n',
+    }),
+  );
+  const exemptRes = runDocRefs({ root: exemptRoot, all: true });
+  assert.equal(exemptRes.exitCode, 0, `all closed exemption paths must pass audit:refs; stderr=${exemptRes.stderr}`);
+});
+
+test('REQ-GOV-081 property: docs/decisions.md P25 row keying and non-RFC inline version-changelog paragraphs separate superseded exemptions from nonexistent and new-row blocks', (t) => {
+  // 1. Committed docs/decisions.md rows pass superseded IDs; blank-rationale backfill on pre-existing row stays unflagged under --staged and --diff
+  const root = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/research/README.md':
+        '# Research index\n\nv1.2 (2026-12-28, M1062-001) updates index after D7141-050 and REQ-HRN-028.\n\n## Notes\n\nActive REQ-GOV-050.\n',
+      'docs/engineering/tool-evaluations/README.md':
+        '# Tool evaluations\n\nv1.3 (2026-12-28, M1062-001) notes D7141-050 and RFC-0032.\n\n## Records\n\nActive D1062-001.\n',
+      'docs/plans/active-plan.md':
+        '# Active plan\n\nv1.4 (2026-12-28, M1062-001) transitions off D2432-002 and REQ-HRN-028.\n\n## Steps\n\nActive REQ-GOV-080.\n',
+      'agents/prompts/sample.md': '# Sample prompt\n\nv1.8 (2026-12-28, M1062-001) updates guidance off D7141-050.\n\n## Instructions\n\nActive P25.\n',
+    }),
+  );
+
+  const baselineAudit = runDocRefs({ root, all: true });
+  assert.equal(baselineAudit.exitCode, 0, `committed decisions + 5 non-RFC changelog headers must pass; stderr=${baselineAudit.stderr}`);
+
+  // Backfill blank rationale on pre-existing committed row whose Decision cites a superseded decision
+  const baseSha = git(root, ['rev-parse', 'HEAD']);
+  const origDecisions = fs.readFileSync(path.join(root, 'docs', 'decisions.md'), 'utf8');
+  const backfilled = origDecisions.replace(
+    '| D65ce-056 | Committed historical row mentioning RFI 65ce-12 and D7141-050 in prose. | 2026-12-14 | commander | session log RFI 65ce-12 | | |',
+    '| D65ce-056 | Committed historical row mentioning RFI 65ce-12 and D7141-050 in prose. | 2026-12-14 | commander | session log RFI 65ce-12 | Backfilled rationale explaining historical context cleanly. | |',
+  );
+  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), backfilled, 'utf8');
+  git(root, ['add', 'docs/decisions.md']);
+  const backfillStaged = runDocRefs({ root, staged: true });
+  assert.equal(backfillStaged.exitCode, 0, `pre-existing row backfill must pass --staged; stderr=${backfillStaged.stderr}`);
+  git(root, ['commit', '-q', '--no-verify', '-m', 'backfill rationale']);
+  const backfillDiff = runDocRefs({ root, diff: `${baseSha}..HEAD` });
+  assert.equal(backfillDiff.exitCode, 0, `pre-existing row backfill must pass --diff; stderr=${backfillDiff.stderr}`);
+
+  // 2. Newly added + decision row (ID absent from HEAD / mergeBase) citing superseded/Rejected ID outside lineage MUST exit 1
+  const beforeNewSha = git(root, ['rev-parse', 'HEAD']);
+  const withBadNewRow = makeDecisionsMd([
+    '| D1062-010 | New policy citing stale D7141-050 and REQ-HRN-028 directly. | 2026-12-28 | commander | session log | Explains why the new policy was added cleanly. | |',
+  ]);
+  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), withBadNewRow, 'utf8');
+  git(root, ['add', 'docs/decisions.md']);
+  const newRowStaged = runDocRefs({ root, staged: true });
+  assert.equal(newRowStaged.exitCode, 1, 'new + decision row citing superseded ID must fail --staged');
+  assert.ok(
+    newRowStaged.envelope.findings.some((f) => f.rule === 'superseded-decision' && f.token === 'D7141-050'),
+    `expected superseded-decision on new row; got ${JSON.stringify(newRowStaged.envelope.findings)}`,
+  );
+  assert.ok(
+    newRowStaged.envelope.findings.some((f) => f.rule === 'superseded-req' && f.token === 'REQ-HRN-028'),
+    `expected superseded-req on new row; got ${JSON.stringify(newRowStaged.envelope.findings)}`,
+  );
+  git(root, ['commit', '-q', '--no-verify', '-m', 'new bad decision row']);
+  const newRowDiff = runDocRefs({ root, diff: `${beforeNewSha}..HEAD` });
+  assert.equal(newRowDiff.exitCode, 1, 'new + decision row citing superseded ID must fail --diff');
+
+  // 3. Newly added + decision row using explicit lineage phrasing passes
+  const beforeLineageSha = git(root, ['rev-parse', 'HEAD']);
+  const withLineageRow = makeDecisionsMd([
+    '| D1062-011 | New policy that supersedes D7141-050 cleanly. | 2026-12-28 | commander | session log | Explains the replacement of the legacy policy cleanly. | |',
+  ]);
+  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), withLineageRow, 'utf8');
+  git(root, ['add', 'docs/decisions.md']);
+  const lineageRowStaged = runDocRefs({ root, staged: true });
+  assert.equal(lineageRowStaged.exitCode, 0, `new + decision row with lineage syntax must pass; stderr=${lineageRowStaged.stderr}`);
+  git(root, ['commit', '-q', '--no-verify', '-m', 'lineage decision row']);
+  assert.equal(runDocRefs({ root, diff: `${beforeLineageSha}..HEAD` }).exitCode, 0);
+
+  // 4. Nonexistent ID in committed docs/decisions.md OR inside non-RFC v<M>.<N> changelog paragraph MUST exit 1
+  const badCommittedRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/decisions.md': makeDecisionsMd([
+        '| D1062-012 | Committed row citing nonexistent REQ-FAKE-999. | 2026-12-28 | commander | session log | Records a test fixture with a broken requirement ID. | |',
+      ]),
+    }),
+  );
+  const badCommittedRes = runDocRefs({ root: badCommittedRoot, files: ['docs/decisions.md'] });
+  assert.equal(badCommittedRes.exitCode, 1, 'nonexistent ID in committed docs/decisions.md must exit 1');
+  assert.ok(badCommittedRes.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === 'REQ-FAKE-999'));
+
+  const badChangelogRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/plans/active-plan.md': '# Active plan\n\nv1.5 (2026-12-28, M1062-001) mentions nonexistent REQ-FAKE-999.\n\n## Steps\n\nActive.\n',
+    }),
+  );
+  const badChangelogRes = runDocRefs({ root: badChangelogRoot, files: ['docs/plans/active-plan.md'] });
+  assert.equal(badChangelogRes.exitCode, 1, 'nonexistent ID in non-RFC changelog paragraph must exit 1');
+  assert.ok(badChangelogRes.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === 'REQ-FAKE-999'));
+});
+
+// ============================================================================
+// REQ-GOV-082 [property]: Specific RFI citation ban
+// ============================================================================
+
+test('REQ-GOV-082 property: specific RFI citations fail across LF/CRLF, inline code, cross-line wraps, changelog paragraphs, and new decision rows while preserving block boundaries, generic nouns, and committed decisions', (t) => {
+  const rng = mulberry32(40_082);
+  const root = fixtureRepo(t, makeCleanTree());
+
+  const positiveSamples = [
+    'See RFI 7141-82 for details.',
+    'Multiple RFIs 65ce-12 apply here.',
+    'Sub-item RFI 65ce-12-3 applies.',
+    'Numeric RFI 42 must be replaced.',
+    'Inline code `RFI 7141-82` is caught too.',
+    'Inline plural `RFIs 65ce-12` is caught too.',
+    'Cross-line wrapped RFI\n7141-82 inside one paragraph.',
+    'Cross-line wrapped RFIs\r\n65ce-12 inside CRLF paragraph.',
+  ];
+
+  for (let i = 0; i < positiveSamples.length; i += 1) {
+    const nl = rng() < 0.5 ? '\n' : '\r\n';
+    const sample = positiveSamples[i].replace(/\r?\n/g, nl);
+    const rel = `docs/rfi-pos-${i}.md`;
+    fs.writeFileSync(path.join(root, ...rel.split('/')), `# Sample ${i}${nl}${nl}${sample}${nl}`, 'utf8');
+    const res = runDocRefs({ root, files: [rel] });
+    assert.equal(res.exitCode, 1, `sample ${i} (${JSON.stringify(sample)}) must exit 1`);
+    const hit = res.envelope.findings.find((f) => f.rule === 'rfi-citation' && f.severity === 'error');
+    assert.ok(hit !== undefined, `sample ${i}: expected rfi-citation finding; got ${JSON.stringify(res.envelope.findings)}`);
+    assert.match(hit.fix, /D\*|#<n>|permanent/i, `sample ${i}: Fix must direct permanent D* or #<n> replacement`);
+    assert.equal(hit.retest, `npm run check:refs -- ${rel}`);
+  }
+
+  // Non-RFC v<M>.<N> changelog paragraph does NOT exempt specific RFI citations
+  const changelogRfiRel = 'docs/plans/rfi-changelog.md';
+  fs.mkdirSync(path.join(root, 'docs', 'plans'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, ...changelogRfiRel.split('/')),
+    '# Plan\n\nv1.2 (2026-12-28, M1062-001) resolves RFI 1062-4.\n\n## Steps\n\nClean.\n',
+    'utf8',
+  );
+  const changelogRfiRes = runDocRefs({ root, files: [changelogRfiRel] });
+  assert.equal(changelogRfiRes.exitCode, 1, 'RFI inside non-RFC changelog paragraph must exit 1');
+  assert.ok(changelogRfiRes.envelope.findings.some((f) => f.rule === 'rfi-citation'));
+
+  // Negative controls: generic nouns, lowercase rfi, fenced blocks, and cross-block boundaries MUST pass
+  const benignRfiDoc = [
+    '# Benign RFI prose',
+    '',
+    'Deadlock escalates to a session RFI, and agents reprint open RFIs or raise an RFI when blocked.',
+    'The bare `rfi` label and lowercase rfi 7141-82 are not specific uppercase RFI citations.',
+    '',
+    'This paragraph ends with RFI',
+    '',
+    '7141-82 starts a new paragraph after a blank line.',
+    '',
+    'Line ends with RFI',
+    '## 7141-82 heading starts a new block',
+    '',
+    'Line ends with RFI',
+    '- 7141-82 list item starts a new block',
+    '',
+    'Line ends with RFI',
+    '> 7141-82 blockquote starts a new block',
+    '',
+    'Line ends with RFI',
+    '---',
+    '7141-82 follows a thematic break.',
+    '',
+    '| Col |',
+    '| --- |',
+    '| Ends with RFI |',
+    '| 7141-82 next table row |',
+    '',
+    '```text',
+    'RFI 7141-82 inside fenced code block is exempt.',
+    '```',
+    '',
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'docs', 'rfi-benign.md'), benignRfiDoc, 'utf8');
+  const benignRes = runDocRefs({ root, files: ['docs/rfi-benign.md'] });
+  assert.equal(benignRes.exitCode, 0, `benign RFI prose and block boundaries must pass; stderr=${benignRes.stderr}`);
+
+  // Committed docs/decisions.md row passes historical grandfathering while newly added row fails
+  const baseSha = git(root, ['rev-parse', 'HEAD']);
+  assert.equal(runDocRefs({ root, files: ['docs/decisions.md'] }).exitCode, 0, 'committed decisions.md RFI must be grandfathered');
+
+  const withNewRfiRow = makeDecisionsMd([
+    '| D1062-020 | Newly added row citing RFI 1062-99 in Decision. | 2026-12-28 | commander | session log | Explains the new ruling without permanent provenance. | |',
+  ]);
+  fs.writeFileSync(path.join(root, 'docs', 'decisions.md'), withNewRfiRow, 'utf8');
+  git(root, ['add', 'docs/decisions.md']);
+  const stagedRfiRes = runDocRefs({ root, staged: true });
+  assert.equal(stagedRfiRes.exitCode, 1, 'new + decision row citing RFI must fail --staged');
+  assert.ok(stagedRfiRes.envelope.findings.some((f) => f.rule === 'rfi-citation' && f.file === 'docs/decisions.md'));
+  git(root, ['commit', '-q', '--no-verify', '-m', 'new rfi decision']);
+  const diffRfiRes = runDocRefs({ root, diff: `${baseSha}..HEAD` });
+  assert.equal(diffRfiRes.exitCode, 1, 'new + decision row citing RFI must fail --diff');
+  assert.ok(diffRfiRes.envelope.findings.some((f) => f.rule === 'rfi-citation' && f.file === 'docs/decisions.md'));
+});
+
+// ============================================================================
+// REQ-GOV-083: Offline relative links, anchors, case sensitivity, D8efc-001, requires
+// ============================================================================
+
+test('REQ-GOV-083 offline relative links, case-sensitive filenames, permanent H2 anchors, archive 357 exemptions, external URLs, decision schema, and RFC requires checks', (t) => {
+  const root = fixtureRepo(t, makeCleanTree());
+
+  // Valid relative links, permanent H2 anchors, and external URLs pass
+  fs.writeFileSync(
+    path.join(root, 'docs', 'links-ok.md'),
+    [
+      '# Links ok',
+      '',
+      'Valid [RFC](../rfcs/0001-governance.md#summary), [EX](engineering/rfcs/0001-governance-examples.md#ex-0001-01),',
+      '[FIG](engineering/rfcs/0001-governance-examples.md#fig-0001-01), [REF](engineering/rfcs/0001-governance-examples.md#ref-0001-01),',
+      '[TC](engineering/rfcs/0001-governance-examples.md#tc-0001-01),',
+      'and external [site](https://example.invalid/offline-ignored) plus [mail](mailto:info@nobul.tech).',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+  const okRes = runDocRefs({ root, files: ['docs/links-ok.md'] });
+  assert.equal(okRes.exitCode, 0, `valid links and external URLs must pass; stderr=${okRes.stderr}`);
+
+  // Broken missing file link
+  fs.writeFileSync(path.join(root, 'docs', 'link-missing.md'), '# Missing\n\nSee [nope](does-not-exist.md).\n', 'utf8');
+  const missingRes = runDocRefs({ root, files: ['docs/link-missing.md'] });
+  assert.equal(missingRes.exitCode, 1);
+  assert.ok(missingRes.envelope.findings.some((f) => f.rule === 'broken-link' && f.severity === 'error'));
+
+  // Wrong-case relative file link (must fail even on case-insensitive APFS/NTFS)
+  fs.writeFileSync(path.join(root, 'docs', 'link-case.md'), '# Case\n\nSee [wrong case](Guide.md).\n', 'utf8');
+  const caseRes = runDocRefs({ root, files: ['docs/link-case.md'] });
+  assert.equal(caseRes.exitCode, 1, 'wrong-case link Guide.md (actual guide.md) must exit 1');
+  assert.ok(caseRes.envelope.findings.some((f) => f.rule === 'broken-link' && f.severity === 'error'));
+
+  // Repo-escaping relative link
+  fs.writeFileSync(path.join(root, 'docs', 'link-escape.md'), '# Escape\n\nSee [hosts](../../../../etc/hosts).\n', 'utf8');
+  const escapeRes = runDocRefs({ root, files: ['docs/link-escape.md'] });
+  assert.equal(escapeRes.exitCode, 1, 'repo-escaping link must exit 1');
+  assert.ok(escapeRes.envelope.findings.some((f) => f.rule === 'broken-link' && f.severity === 'error'));
+
+  // Symlinked target referenced by relative Markdown link
+  const symTarget = path.join(root, 'docs', 'sym-target.md');
+  createCrossOsLink(path.join(root, 'docs', 'guide.md'), path.join(root, 'docs'), symTarget);
+  fs.writeFileSync(path.join(root, 'docs', 'link-symlink.md'), '# Sym\n\nSee [sym](sym-target.md).\n', 'utf8');
+  const symRes = runDocRefs({ root, files: ['docs/link-symlink.md'] });
+  assert.equal(symRes.exitCode, 1, 'relative link resolving through symlink must exit 1');
+  assert.ok(symRes.envelope.findings.some((f) => f.rule === 'broken-link' && f.severity === 'error'));
+
+  // Broken heading / permanent H2 anchor
+  fs.writeFileSync(
+    path.join(root, 'docs', 'link-anchor.md'),
+    '# Anchor\n\nSee [bad anchor](engineering/rfcs/0001-governance-examples.md#ex-0001-99).\n',
+    'utf8',
+  );
+  const anchorRes = runDocRefs({ root, files: ['docs/link-anchor.md'] });
+  assert.equal(anchorRes.exitCode, 1, 'broken heading anchor must exit 1');
+  assert.ok(anchorRes.envelope.findings.some((f) => f.rule === 'broken-anchor' && f.severity === 'error'));
+
+  // Immutable archive exempts retired CSV and pre-archive plan links, yet still checks other broken offline links
+  assert.equal(runDocRefs({ root, files: ['docs/engineering/357-baseline.md'] }).exitCode, 0);
+  fs.writeFileSync(
+    path.join(root, 'docs', 'engineering', '357-baseline.md'),
+    '# 357 baseline\n\nAllowed [csv](357-replacements.csv), broken [other](still-missing.md).\n',
+    'utf8',
+  );
+  const archiveBrokenRes = runDocRefs({ root, files: ['docs/engineering/357-baseline.md'] });
+  assert.equal(archiveBrokenRes.exitCode, 1, 'non-357 broken offline link inside archive must still exit 1');
+  assert.ok(archiveBrokenRes.envelope.findings.some((f) => f.rule === 'broken-link' && f.token.includes('still-missing.md')));
+
+  // REQ-GOV-083(b): D8efc-001 schema violation in docs/decisions.md exits 1 with rule decision-schema
+  const badDecRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/decisions.md': makeDecisionsMd(['| D1062-030 | Missing rationale on post-cutoff row. | 2026-12-28 | commander | session log | | |']),
+    }),
+  );
+  const badDecRes = runDocRefs({ root: badDecRoot, files: ['docs/decisions.md'] });
+  assert.equal(badDecRes.exitCode, 1, 'D8efc-001 violation in decisions.md must exit 1');
+  assert.ok(badDecRes.envelope.findings.some((f) => f.rule === 'decision-schema' && f.severity === 'error'));
+
+  // REQ-GOV-083(c): Accepted RFC requiring Rejected or Superseded RFC exits 1 with rule rfc-requires-retired
+  const badReqRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'rfcs/0005-agent-harness.md': makeRfc({
+        rfc: '0005',
+        title: 'Agent harness',
+        status: 'Accepted',
+        acceptedDate: '2026-12-28',
+        acceptedBy: 'D1062-002',
+        requires: ['0000', '0032'],
+        reqRows: ['| REQ-HRN-001 | Harness artifacts sync (`D7141-001`). [example] | v0.0 |'],
+      }),
+    }),
+  );
+  const badReqRes = runDocRefs({ root: badReqRoot, files: ['rfcs/0005-agent-harness.md'] });
+  assert.equal(badReqRes.exitCode, 1, 'Accepted RFC requiring Rejected RFC must exit 1');
+  assert.ok(badReqRes.envelope.findings.some((f) => f.rule === 'rfc-requires-retired' && f.severity === 'error'));
+});
+
+// ============================================================================
+// REQ-GOV-084 [property]: Seven case-sensitive session-relative shorthand classes
+// ============================================================================
+
+test('REQ-GOV-084 property: all seven shorthand classes warn by default and block on staged/diff added lines, new files, and --strict while sparing benign prose and exempt contexts', (t) => {
+  const rng = mulberry32(40_084);
+  const root = fixtureRepo(t, makeCleanTree());
+
+  const positiveTokens = [
+    'Option A',
+    'Option D',
+    'Option (a)',
+    'Option (b)',
+    'Wave A',
+    'Wave 4A-2',
+    'Wave 5F-5a',
+    'Wave 3',
+    'turn 45',
+    'Turn 12',
+    'session 8326 step 3',
+    'Phase 1',
+    'Phase 3',
+    'Phase 8',
+    'Phase 20',
+    'R434',
+    'A0815',
+    'TBD',
+    'TODO',
+  ];
+
+  // Property trials: every positive class warns (exit 0) in default check:refs and blocks (exit 1) under --strict
+  for (let i = 0; i < positiveTokens.length; i += 1) {
+    const tok = positiveTokens[i];
+    const nl = rng() < 0.5 ? '\n' : '\r\n';
+    const rel = `docs/short-${i}.md`;
+    const body = `# Shorthand ${i}${nl}${nl}Active prose referencing ${tok}.${nl}`;
+    fs.writeFileSync(path.join(root, ...rel.split('/')), body, 'utf8');
+
+    const defRes = runDocRefs({ root, files: [rel] });
+    assert.equal(defRes.exitCode, 0, `default check:refs on "${tok}" must warn (exit 0); stderr=${defRes.stderr}`);
+    assert.equal(defRes.envelope.blockingCount, 0);
+    assert.ok(
+      defRes.envelope.findings.some((f) => f.rule === 'session-shorthand' && f.severity === 'warning'),
+      `default check:refs on "${tok}" must emit session-shorthand warning; got ${JSON.stringify(defRes.envelope.findings)}`,
+    );
+    assertActionableBlock(defRes.stdout, `REQ-GOV-084 warning (${tok})`);
+
+    const strictRes = runDocRefs({ root, files: [rel], strict: true });
+    assert.equal(strictRes.exitCode, 1, `--strict on "${tok}" must exit 1`);
+    assert.ok(
+      strictRes.envelope.findings.some((f) => f.rule === 'session-shorthand' && f.severity === 'error'),
+      `--strict on "${tok}" must emit session-shorthand error; got ${JSON.stringify(strictRes.envelope.findings)}`,
+    );
+    assertActionableBlock(strictRes.stderr, `REQ-GOV-084 strict (${tok})`);
+  }
+
+  // Negative controls: benign prose, boundary negatives, inline code, fences, docs/plans/, docs/research/, TS strings
+  const benignRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/benign-shorthand.md': [
+        '# Benign prose',
+        '',
+        'Tool evaluation requires Phase 2 approval and step 6 completion.',
+        'Boundary negatives: Option Aword, Option (b)suffix, Option (b)_1, option A, Option E, Option (e), wave 4, phase 8, tbd, todo.',
+        'Inline code spans: `Option A`, `Wave 4A-2`, `Turn 45`, `TBD`, `R434`, `A0815`, `Phase 8`.',
+        '',
+        '```text',
+        'Fenced block: Option A, Wave 4A-2, Turn 45, session 8326 step 3, Phase 8, R434, A0815, TBD, TODO.',
+        '```',
+        '',
+      ].join('\n'),
+      'docs/plans/active-plan.md': '# Plan\n\nPlanning doc mentioning Option A, Wave 4A-2, Phase 8, and TBD.\n',
+      'docs/research/2ffd-1-study.md': '# Study\n\nResearch note mentioning Option A, Turn 12, and R434.\n',
+      'tools/sample/src/strings.ts': 'export const LABELS = ["Option A", "Wave 4A-2", "TBD", "TODO", "R434"];\n',
+    }),
+  );
+  const benignAudit = runDocRefs({ root: benignRoot, all: true, strict: true });
+  assert.equal(benignAudit.exitCode, 0, `benign negatives and exempt contexts must stay unflagged even under --strict; stderr=${benignAudit.stderr}`);
+  assert.equal(benignAudit.envelope.warningCount, 0);
+  assert.equal(benignAudit.envelope.blockingCount, 0);
+
+  // Mode-dependent enforcement: untouched shorthand stays advisory while + lines and status A new files exit 1
+  const modeRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/legacy.md': '# Legacy\n\nUntouched Option A on line 3.\nClean line 4.\n',
+    }),
+  );
+  const modeBase = git(modeRoot, ['rev-parse', 'HEAD']);
+
+  // Edit clean line only (pre-existing shorthand stays untouched): --staged must stay exit 0
+  fs.writeFileSync(path.join(modeRoot, 'docs', 'legacy.md'), '# Legacy\n\nUntouched Option A on line 3.\nUpdated clean line 4.\n', 'utf8');
+  git(modeRoot, ['add', 'docs/legacy.md']);
+  const untouchedStaged = runDocRefs({ root: modeRoot, staged: true });
+  assert.equal(untouchedStaged.exitCode, 0, `untouched shorthand during clean edit must not block --staged; stderr=${untouchedStaged.stderr}`);
+  assert.equal(untouchedStaged.envelope.blockingCount, 0);
+
+  // Add shorthand on a + line: --staged and --diff must exit 1
+  fs.writeFileSync(
+    path.join(modeRoot, 'docs', 'legacy.md'),
+    '# Legacy\n\nUntouched Option A on line 3.\nUpdated clean line 4.\nAdded Wave 4A-2 on line 5.\n',
+    'utf8',
+  );
+  git(modeRoot, ['add', 'docs/legacy.md']);
+  const addedLineStaged = runDocRefs({ root: modeRoot, staged: true });
+  assert.equal(addedLineStaged.exitCode, 1, 'added + shorthand line must exit 1 under --staged');
+  assert.ok(addedLineStaged.envelope.findings.some((f) => f.rule === 'session-shorthand' && f.severity === 'error' && f.line === 5));
+
+  // Brand-new file (status === 'A') with shorthand must exit 1 under --staged and --diff
+  fs.writeFileSync(path.join(modeRoot, 'docs', 'brand-new.md'), '# Brand new\n\nIntroduces Phase 8.\n', 'utf8');
+  git(modeRoot, ['add', 'docs/brand-new.md']);
+  const newFileStaged = runDocRefs({ root: modeRoot, staged: true });
+  assert.equal(newFileStaged.exitCode, 1, 'newly added file with shorthand must exit 1');
+  assert.ok(newFileStaged.envelope.findings.some((f) => f.file === 'docs/brand-new.md' && f.rule === 'session-shorthand' && f.severity === 'error'));
+
+  git(modeRoot, ['commit', '-q', '--no-verify', '-m', 'add shorthand']);
+  const diffRes = runDocRefs({ root: modeRoot, diff: `${modeBase}..HEAD` });
+  assert.equal(diffRes.exitCode, 1, 'added shorthand lines and new files must exit 1 under --diff');
+});
+
+// ============================================================================
+// REQ-GOV-085: Audited single-token waivers (valid + rejected)
+// ============================================================================
+
+test('REQ-GOV-085 valid Markdown and TypeScript waivers suppress waivable rules and report activeWaivers while malformed, non-waivable, JSON, wildcard, placeholder, short, and stale waivers fail', (t) => {
+  // Valid waivers: Markdown em-dash preceding line, Markdown ASCII -- same line under --strict, TS // and /* */ comments, plus fenced waiver ignored
+  const validRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/waived.md': [
+        '# Waived examples',
+        '',
+        '<!-- check-refs-allow: REQ-HRN-028 — historical migration example explaining retired parity hook -->',
+        'Historical transition references REQ-HRN-028 cleanly.',
+        '',
+        'Legacy label Option A stays documented. <!-- check-refs-allow: Option A -- documented migration comparison label -->',
+        '',
+        '```markdown',
+        '<!-- check-refs-allow: REQ-HRN-028 — fenced waiver example is ignored -->',
+        '```',
+        '',
+      ].join('\n'),
+      'tools/sample/src/helper.ts': [
+        '// check-refs-allow: REQ-HRN-028 — historical adapter note explaining migration',
+        '// Keeps compatibility note for REQ-HRN-028.',
+        '/* check-refs-allow: D7141-050 -- legacy decision reference in migration comment */',
+        '// References D7141-050 in historical explanation.',
+        'export const value = 1;',
+        '',
+      ].join('\n'),
+    }),
+  );
+
+  const validMdRes = runDocRefs({ root: validRoot, files: ['docs/waived.md'], strict: true });
+  assert.equal(validMdRes.exitCode, 0, `valid Markdown waivers must pass even under --strict; stderr=${validMdRes.stderr}`);
+  assert.equal(validMdRes.envelope.blockingCount, 0);
+  assert.equal(validMdRes.envelope.activeWaivers.length, 2, `expected 2 active Markdown waivers; got ${JSON.stringify(validMdRes.envelope.activeWaivers)}`);
+  assert.ok(validMdRes.envelope.activeWaivers.some((w) => w.file === 'docs/waived.md' && w.token === 'REQ-HRN-028'));
+  assert.ok(validMdRes.envelope.activeWaivers.some((w) => w.file === 'docs/waived.md' && w.token === 'Option A'));
+  assert.match(validMdRes.stdout, /docs\/waived\.md:\d+/, 'non-JSON stdout must list sanitized active waiver locators');
+
+  const validTsRes = runDocRefs({ root: validRoot, files: ['tools/sample/src/helper.ts'] });
+  assert.equal(validTsRes.exitCode, 0, `valid TS // and /* */ waivers must pass; stderr=${validTsRes.stderr}`);
+  assert.equal(validTsRes.envelope.activeWaivers.length, 2);
+
+  // Negative controls: rejected waivers (each exits 1 with invalid-waiver or stale-waiver)
+  const badWaiverCases: Array<{ label: string; rel: string; content: string; rule: 'invalid-waiver' | 'stale-waiver' }> = [
+    {
+      label: 'waiver targeting non-waivable RFI ban (REQ-GOV-082)',
+      rel: 'docs/w-rfi.md',
+      content: '# Bad\n\n<!-- check-refs-allow: RFI 7141-82 — keep legacy session label -->\nSee RFI 7141-82.\n',
+      rule: 'invalid-waiver',
+    },
+    {
+      label: 'waiver targeting non-waivable broken link (REQ-GOV-083)',
+      rel: 'docs/w-link.md',
+      content: '# Bad\n\n<!-- check-refs-allow: missing.md — tolerate broken offline relative link -->\nSee [x](missing.md).\n',
+      rule: 'invalid-waiver',
+    },
+    {
+      label: 'waiver targeting non-waivable retired CSV (REQ-GOV-055)',
+      rel: 'docs/w-csv.md',
+      content: '# Bad\n\n<!-- check-refs-allow: 357-replacements.csv — tolerate retired csv pointer -->\nSee [c](engineering/357-replacements.csv).\n',
+      rule: 'invalid-waiver',
+    },
+    {
+      label: 'waiver targeting non-waivable nonexistent ID (REQ-GOV-081)',
+      rel: 'docs/w-missing-id.md',
+      content: '# Bad\n\n<!-- check-refs-allow: REQ-FAKE-999 — tolerate undefined requirement identifier -->\nSee REQ-FAKE-999.\n',
+      rule: 'invalid-waiver',
+    },
+    {
+      label: 'wildcard waiver target',
+      rel: 'docs/w-wildcard.md',
+      content: '# Bad\n\n<!-- check-refs-allow: * — ignore everything in this section -->\nSee REQ-HRN-028.\n',
+      rule: 'invalid-waiver',
+    },
+    {
+      label: 'short reason (< 10 non-whitespace chars)',
+      rel: 'docs/w-short.md',
+      content: '# Bad\n\n<!-- check-refs-allow: REQ-HRN-028 — too short -->\nSee REQ-HRN-028.\n',
+      rule: 'invalid-waiver',
+    },
+    {
+      label: 'placeholder reason',
+      rel: 'docs/w-placeholder.md',
+      content: '# Bad\n\n<!-- check-refs-allow: REQ-HRN-028 — fix later -->\nSee REQ-HRN-028.\n',
+      rule: 'invalid-waiver',
+    },
+    {
+      label: 'malformed syntax missing reason separator',
+      rel: 'docs/w-malformed.md',
+      content: '# Bad\n\n<!-- check-refs-allow: REQ-HRN-028 -->\nSee REQ-HRN-028.\n',
+      rule: 'invalid-waiver',
+    },
+    {
+      label: 'stale waiver matching zero findings',
+      rel: 'docs/w-stale.md',
+      content:
+        '# Bad\n\n<!-- check-refs-allow: REQ-HRN-028 — historical migration example explaining retired parity hook -->\nClean line referencing active REQ-GOV-050 only.\n',
+      rule: 'stale-waiver',
+    },
+  ];
+
+  for (const c of badWaiverCases) {
+    const r = fixtureRepo(t, makeCleanTree({ [c.rel]: c.content }));
+    const res = runDocRefs({ root: r, files: [c.rel] });
+    assert.equal(res.exitCode, 1, `${c.label}: must exit 1`);
+    assert.ok(
+      res.envelope.findings.some((f) => f.rule === c.rule && f.severity === 'error'),
+      `${c.label}: expected ${c.rule}; got ${JSON.stringify(res.envelope.findings)}`,
+    );
+    assertActionableBlock(res.stderr, `REQ-GOV-085 ${c.label}`);
+  }
+
+  // Disallowed waiver inside JSON (docs/features.json)
+  const jsonWaiverRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/features.json': json({
+        features: [
+          {
+            id: 'F-GOV-003',
+            title: 'Governance lifecycle',
+            requirements: ['REQ-GOV-050'],
+            status: 'failing',
+            tests: [],
+            note: 'Tracked in #424. check-refs-allow: REQ-HRN-028 — trying to waive inside JSON',
+          },
+        ],
+      }),
+    }),
+  );
+  const jsonWaiverRes = runDocRefs({ root: jsonWaiverRoot, files: ['docs/features.json'] });
+  assert.equal(jsonWaiverRes.exitCode, 1, 'waiver inside JSON must exit 1');
+  assert.ok(
+    jsonWaiverRes.envelope.findings.some((f) => f.rule === 'invalid-waiver' && f.severity === 'error'),
+    `expected invalid-waiver in JSON; got ${JSON.stringify(jsonWaiverRes.envelope.findings)}`,
+  );
+});
+
+// ============================================================================
+// REQ-GOV-086 [property]: P11 sanitization, Found/Fix/Retest, schemaVersion 1 JSON
+// ============================================================================
+
+test('REQ-GOV-086 property: diagnostics strip unsafe code points, redact home paths and personal emails, emit POSIX repo-relative paths, format Found/Fix/Retest, and emit deterministic schemaVersion 1 JSON', (t) => {
+  const rng = mulberry32(40_086);
+  const unsafeChars = ['\u0000', '\u0007', '\u001b', '\u007f', '\u009b', '\u061c', '\u200b', '\u200f', '\u2028', '\u2029', '\u202e', '\u2066', '\ufeff'];
+  const home = os.homedir();
+  const fakeRoot = path.join(home, 'repos', 'viewsesh-test');
+
+  // Property trials over sanitizeDiagnosticText and formatFindingText
+  for (let trial = 0; trial < 15; trial += 1) {
+    const ch1 = unsafeChars[Math.floor(rng() * unsafeChars.length)];
+    const ch2 = unsafeChars[Math.floor(rng() * unsafeChars.length)];
+    const raw = [
+      `path=${home}/private/doc.md`,
+      `root=${fakeRoot}/docs/guide.md`,
+      'unix=/Users/fixture-user/secret/a.md',
+      'linux=/home/fixture-user/work/b.md',
+      'win=C:\\Users\\fixture-user\\repo\\c.md',
+      `emails=alice${trial}@personal.example bob.smith@example.com info@nobul.tech jose@nobul.tech`,
+      `unsafe=${ch1}token${ch2}`,
+    ].join(' ');
+
+    const cleaned = sanitizeDiagnosticText(raw, [fakeRoot]);
+    assert.equal(hasDisallowedCodePoint(cleaned), false, `trial ${trial}: sanitized output must contain zero REQ-HRN-108 code points`);
+    assert.equal(cleaned.includes(home), false, `trial ${trial}: must redact os.homedir()`);
+    assert.equal(cleaned.includes('/Users/fixture-user'), false, `trial ${trial}: must redact /Users/<name>`);
+    assert.equal(cleaned.includes('/home/fixture-user'), false, `trial ${trial}: must redact /home/<name>`);
+    assert.equal(cleaned.includes('C:\\Users\\fixture-user'), false, `trial ${trial}: must redact Windows user home path`);
+    assert.equal(cleaned.includes(`alice${trial}@personal.example`), false, `trial ${trial}: must redact personal email`);
+    assert.equal(cleaned.includes('bob.smith@example.com'), false, `trial ${trial}: must redact non-project example.com email`);
+    assert.ok(cleaned.includes('info@nobul.tech'), `trial ${trial}: must preserve published info@nobul.tech`);
+    assert.ok(cleaned.includes('jose@nobul.tech'), `trial ${trial}: must preserve commander jose@nobul.tech`);
+
+    const finding: DocRefFinding = {
+      file: 'docs/guide.md',
+      line: 12,
+      severity: 'error',
+      rule: 'rfi-citation',
+      token: `RFI 7141-82${ch1}`,
+      found: `cites ${home}/secret RFI 7141-82 from alice@personal.example${ch2}`,
+      fix: 'Author replaces RFI 7141-82 with permanent D* or #<n>.',
+      retest: 'npm run check:refs -- docs/guide.md',
+    };
+    const formatted = formatFindingText(finding);
+    assertNoDisallowedPerLine(formatted, `trial ${trial}: formatFindingText must strip disallowed code points`);
+    assert.equal(formatted.includes(home), false);
+    assert.equal(formatted.includes('alice@personal.example'), false);
+    assert.match(formatted, /^Found: docs\/guide\.md:12 \[rfi-citation\] .+\nFix: .+\nRetest: npm run check:refs -- docs\/guide\.md$/);
+  }
+
+  // End-to-end --json envelope and non-JSON text diagnostics on a hostile fixture file
+  const hostileRoot = fixtureRepo(
+    t,
+    makeCleanTree({
+      'docs/hostile.md': [
+        '# Hostile fixture',
+        '',
+        `Contact alice@personal.example at ${home}/secret regarding RFI 7141-82\u202e and REQ-FAKE-999.`,
+        '<!-- check-refs-allow: REQ-HRN-028 — historical migration note with \u200b hidden char -->',
+        'Notes REQ-HRN-028 cleanly.',
+        '',
+      ].join('\n'),
+    }),
+  );
+
+  const jsonRes = runDocRefs({ root: hostileRoot, files: ['docs/hostile.md'], json: true });
+  assert.equal(jsonRes.exitCode, 1, 'hostile fixture must exit 1');
+  assert.equal(jsonRes.stderr, '', '--json exit 1 must leave stderr empty');
+  assert.ok(jsonRes.stdout.endsWith('\n'), '--json stdout must end with trailing newline');
+  assertNoDisallowedPerLine(jsonRes.stdout, '--json stdout must contain zero disallowed code points');
+  assert.equal(jsonRes.stdout.includes(home), false, '--json stdout must not leak os.homedir()');
+  assert.equal(jsonRes.stdout.includes('alice@personal.example'), false, '--json stdout must not leak personal email');
+
+  const parsed = JSON.parse(jsonRes.stdout) as DocRefsJsonEnvelope;
+  assertKeysByteSorted(parsed);
+  assert.equal(jsonRes.stdout, `${JSON.stringify(parsed, null, 2)}\n`, '--json stdout must use deterministic 2-space indent with trailing newline');
+  assert.deepEqual(Object.keys(parsed), [
+    'activeWaivers',
+    'blockingCount',
+    'command',
+    'filesScanned',
+    'filesSkippedBinary',
+    'findings',
+    'schemaVersion',
+    'strict',
+    'warningCount',
+  ]);
+  assert.equal(parsed.schemaVersion, 1);
+  assert.equal(parsed.command, 'check:refs');
+  assert.equal(parsed.strict, false);
+  assert.equal(parsed.filesScanned, 1);
+  assert.equal(parsed.blockingCount, parsed.findings.filter((f) => f.severity === 'error').length);
+  assert.equal(parsed.warningCount, parsed.findings.filter((f) => f.severity === 'warning').length);
+  assert.ok(parsed.blockingCount >= 2);
+  assert.equal(parsed.activeWaivers.length, 1);
+  for (const f of parsed.findings) {
+    assert.equal(f.file.includes('\\'), false, 'finding file must use POSIX separators');
+    assert.equal(path.isAbsolute(f.file), false, 'finding file must be repo-relative');
+    assert.ok(f.found.length > 0 && f.fix.length > 0 && f.retest.length > 0);
+  }
+
+  const textRes = runDocRefs({ root: hostileRoot, files: ['docs/hostile.md'], json: false });
+  assert.equal(textRes.exitCode, 1);
+  assertActionableBlock(textRes.stderr, 'REQ-GOV-086 text stderr');
+  assertNoDisallowedPerLine(textRes.stderr, 'REQ-GOV-086 text stderr must contain zero disallowed code points');
+  assertNoDisallowedPerLine(textRes.stdout, 'REQ-GOV-086 text stdout must contain zero disallowed code points');
+  assert.equal(textRes.stderr.includes(home), false);
+  assert.equal(textRes.stderr.includes('alice@personal.example'), false);
+});

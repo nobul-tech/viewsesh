@@ -2336,3 +2336,24 @@ test('REQ-GOV-070 governance:sync is an allowed contract script', (t) => {
   };
   assertPasses(check(t, files), REQ_030, [OTHER, PKG]);
 });
+
+test('REQ-GOV-080 check:refs and audit:refs are allowed contract scripts', (t) => {
+  const p = pkg() as { scripts: Record<string, string> };
+  p.scripts['check:refs'] = 'node tools/repo-check/src/doc-refs.ts';
+  p.scripts['audit:refs'] = 'node tools/repo-check/src/doc-refs.ts --all';
+  const files = {
+    ...withJobs(OTHER, (jobs) => {
+      jobs.guard = [
+        ...head('ubuntu-24.04'),
+        ...steps(
+          CHECKOUT,
+          SETUP,
+          run('Targeted doc refs check', ['npm run check:refs -- --staged']),
+          run('Repository-wide doc refs audit', ['npm run audit:refs']),
+        ),
+      ];
+    }),
+    [PKG]: json(p),
+  };
+  assertPasses(check(t, files), REQ_030, [OTHER, PKG]);
+});
