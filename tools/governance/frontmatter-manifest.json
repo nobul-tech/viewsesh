@@ -78,7 +78,7 @@
     },
     "0015": {
       "description": "Agentic engineering process for pull request provenance, size thresholds, reviews, delegation, worktrees, progress and issues.",
-      "target": ["v0.0"],
+      "target": ["v0.0", "v0.1", "v0.2"],
       "requires": ["0000", "0005", "0007", "0008"]
     },
     "0016": {
@@ -103,7 +103,7 @@
     },
     "0020": {
       "description": "Antigravity App and CLI harness integration covering loading order, permissions, hook shims, evaluation launches and evidence.",
-      "target": ["v0.1"],
+      "target": ["v0.0", "v0.1"],
       "requires": ["0005", "0014", "0017"]
     },
     "0021": {
@@ -182,7 +182,7 @@
       "requires": ["0005", "0016", "0017"]
     },
     "0036": {
-      "description": "Local RFC reader CLI providing compact headers, addressable section and requirement slices, JSON output and supplement guards.",
+      "description": "Local RFC reader CLI providing compact headers, addressable section and requirement slices, --list/--query index filtering, JSON output and supplement guards.",
       "target": ["v0.0"],
       "requires": ["0000", "0008", "0040"]
     },
@@ -199,7 +199,7 @@
     "0040": {
       "description": "Unifies five governance entities via inline links, strict RFC frontmatter, compiled indexes and diff-derived PR checks.",
       "target": ["v0.0", "v0.1"],
-      "requires": ["0000", "0005"]
+      "requires": ["0000", "0005", "0007", "0008", "0016"]
     },
     "0041": {
       "description": "Author-conditional GitHub issue schema, generated public web forms, shared local and CI linter, and five-harness issue-writer.",

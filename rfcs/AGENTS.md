@@ -18,8 +18,9 @@ before writing or changing an RFC or a companion supplement under
   omitted `## Sources` H2 and zero normative `REQ-*` tables (`REQ-GOV-017` to
   `019`, `REQ-RDR-013`, `D8326-004`, `D8326-010`, `D8326-014`).
 - Read RFCs and supplements via `npm run --silent rfc --` (`--toc`,
-  `--section`, `--req`, `--full`) for lossless addressable reads
-  ([RFC-0036](0036-rfc-reader.md), `D8326-005`).
+  `--section`, `--req`, `--full`) for lossless addressable slices, and filter
+  the compiled catalog with `--list` or `--query` (Proposed
+  [RFC-0036](0036-rfc-reader.md), `RFC-0040 REQ-GOV-064`, `D8326-005`).
 - Consult `docs/engineering/active-decisions.md` for active decisions and
   `docs/decisions.md` for full rationale history. After RFC, frontmatter or
   index edits, regenerate derived governance indexes via

@@ -7,6 +7,8 @@ created: "2026-12-11"
 version: "1.15"
 target:
   - v0.0
+  - v0.1
+  - v0.2
 description: "Agentic engineering process for pull request provenance, size thresholds, reviews, delegation, worktrees, progress and issues."
 authors:
   - "mission 40ff-13-rfc15-process for session commander 40ff (Antigravity), for the maintainer"
@@ -24,13 +26,15 @@ superseded_by: []
 Versions:
 
 - v1.15 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
-  after) applies `D1062-001` non-behavioral reference cleanup across active
-  prose and requirement citations (retaining every Accepted `REQ-PRC-*` ID
-  and frozen `Superseded by` rows unchanged): replaces legacy `RFI` and
-  turn-number shorthand citations with governing `D*` IDs, updates superseded
-  `D7141-015`/`050`/`086`/`092`/`151`, `D40ff-002`, `REQ-BLD-044` and
-  `REQ-PRC-012`/`018`/`103` citations to active successors, and archives
-  `v1.12` in `0015-agentic-development-history.md`.
+  after) applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
+  across active prose and retained Accepted `REQ-PRC-013` and `REQ-PRC-101`
+  (keeping frozen `Superseded by` rows and all `REQ-PRC-*` IDs and behavior
+  unchanged): replaces legacy `RFI` and turn-number shorthand citations with
+  governing `D*` IDs, updates superseded `D7141-015`/`050`/`086`/`092`/`151`,
+  `D40ff-002`, `REQ-BLD-044` and `REQ-PRC-012`/`018`/`103` citations to
+  active successors, aligns frontmatter `target` (`v0.0`, `v0.1`, `v0.2`) and
+  live `<mergeBase>` bot-exemption narrowing, and archives `v1.12` in
+  `0015-agentic-development-history.md`.
 
 - v1.14 (2026-12-28, M1062-010) adds `REQ-PRC-134` (`F-PRC-018`) and
   `### Verification` step 2 for pre-implementation independent adversarial
@@ -308,14 +312,14 @@ proposal (S2) left REQ-PRC-001 to 005 frozen under D7141-041 (S3).
   release-tool `CHANGELOG.md`). Under D717a-013, `pin-bump`
   (`viewsesh-bot[bot]`, RFC-0008 REQ-BLD-133) edits JSON, version and
   workflow files only, making zero `.md` edits and requiring no new
-  REQ-PRC-011 exemption. Under Accepted [RFC-0040](0040-governance-lifecycle.md)
-  (`REQ-GOV-063`, `REQ-GOV-092(6)`, `D2ffd-004`, `D2ffd-005`, `D1062-002`;
-  awaiting `#424` implementation), `P19` narrows these exemptions so
-  `tools/ci/src/pr-metadata.ts` and `tools/md-lint/src/pr-review-check.ts`
-  read `.github/bot-authors.json` from `<mergeBase>` and revoke bot exemptions
-  for `REQ-PRC-001` to `003` and `REQ-PRC-026` whenever any governance file
-  (`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`,
-  `docs/features.json`) or `.github/bot-authors.json` changes.
+  REQ-PRC-011 exemption. Under Accepted
+  [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-063`, `REQ-GOV-092(6)`,
+  `D2ffd-004`, `D2ffd-005`, `D1062-002`), `P19` narrows `REQ-PRC-001` to
+  `003` and `REQ-PRC-026`: `tools/ci/src/pr-metadata.ts` and
+  `tools/md-lint/src/pr-review-check.ts` load `.github/bot-authors.json`
+  from `<mergeBase>` and revoke bot exemptions whenever a pull request
+  changes `docs/design-principles.md`, `docs/decisions.md`,
+  `rfcs/NNNN-*.md`, `docs/features.json` or `.github/bot-authors.json`.
 
 ### Risk tiers and pull request size
 

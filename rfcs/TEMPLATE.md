@@ -28,8 +28,9 @@ purpose in one paragraph.
 Match the number, title and status in the [index](README.md). Follow
 [Lifecycle](0000-rfc-process.md#lifecycle) for status and supersession,
 adding `accepted_date` and `accepted_by` upon acceptance (`REQ-GOV-060`).
-Keep the YAML frontmatter and header order for the [reader](0036-rfc-reader.md)
-and [governance compiler](0040-governance-lifecycle.md#design). Add each dated
+Keep the YAML frontmatter and header order for the Proposed
+[reader](0036-rfc-reader.md) and
+[governance compiler](0040-governance-lifecycle.md#design). Add each dated
 version above earlier entries, naming the mission and changes; retain at
 most three inline entries and archive older ones verbatim in
 `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing
@@ -62,14 +63,18 @@ beside it for subjects outside the test process. See
 Describe inputs, behavior and exceptions. Identify the diagnostic,
 owner and retest for each failure.
 
-For [amendments](0000-rfc-process.md#amendments), link replaced and
-surviving obligations in the
-[source records](0000-rfc-process.md#source-records) and trace their
-[impact](0000-rfc-process.md#impact) through features to artifacts.
+For [amendments](0000-rfc-process.md#amendments), maintain upward inline
+links (`REQ-*` to `D*`, features to `REQ-*`, tests to `REQ-*`) per
+[RFC-0040](0040-governance-lifecycle.md#requirements) (`REQ-GOV-052`),
+regenerate derived indexes with `npm run governance:sync`, verify
+references via `npm run check:refs`, and record decision rollout effects
+per [RFC-0016](0016-change-delivery-lifecycle.md#decision-rollout).
 
 ## Alternatives
 
-Give each rejected option and its reason in one line.
+Evaluate Do Nothing alongside each rejected option, state concrete
+drawbacks of the chosen design, and name an owner-bound reversal trigger
+for material trade-offs.
 
 ## Security and privacy
 

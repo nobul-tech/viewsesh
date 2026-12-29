@@ -32,9 +32,9 @@ Versions:
 - v1.11 (2026-12-29, mission M914e-003-rfcs-0007-and-0008) cleans stale
   decision and requirement references (`D40ff-002` to `D40ff-009`,
   `D8326-018` to `D8efc-004`, `REQ-HRN-106` to `REQ-HRN-109`, `REQ-HRN-107`
-  to `REQ-HRN-108`) and legacy session RFI and shorthand tokens under
-  `D1062-001` and `P25` without altering any Accepted requirement behavior
-  or ID, and archives `v1.8` in `-history.md`.
+  to `REQ-HRN-108`) and legacy session RFI and shorthand tokens across prose
+  and retained Accepted `REQ-HRN-102` under `D1062-001`/`REQ-GOV-026` and
+  `P25` (zero behavioral or ID changes), and archives `v1.8` in `-history.md`.
 - v1.10 (2026-12-26, mission M8efc-001-governance-and-opencode-bootstrap)
   bootstraps OpenCode v0.0 attestation (`D8efc-004`, `#431`): supersedes
   `REQ-HRN-107` with `REQ-HRN-108` (expanding the closed canonical harness

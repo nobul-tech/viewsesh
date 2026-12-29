@@ -22,7 +22,8 @@ Versions:
 
 - v1.2 (2026-12-29, mission Mdc3a-004-rfcs-0021-0028-0029-0034-cleanup) drops
   the legacy session RFI reference in `Alternatives` under active ruling
-  `D8326-015` (`#284`/`#285`), preserving all `REQ-HOK-250`–`261` rows
+  `D8326-015` (`#284`/`#285`), lists `0029-hook-test-first-diagrams.md` under
+  `## Supplements` (`REQ-GOV-017`), and preserves all `REQ-HOK-250`–`261` rows
   (`D1062-001`, `REQ-GOV-082`).
 - v1.1 (2026-12-21, mission M8326-018-phase8-hook-rulings-and-pipe-fix)
   codifies commander ruling `D8326-015` settling `RFI 2432-11` (`#284`/`#285`)

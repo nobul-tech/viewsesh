@@ -4,9 +4,11 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Verification cases mapping RFC-0005 requirements (`REQ-HRN-001` to `017`, `025`
-to `074`, `080` to `082`, `171` to `182`, `250` to `293`, `306` to `307`) to
-their test layers (`D8326-010`).
+Verification cases mapping active RFC-0005 requirements (`REQ-HRN-001` to
+`008`, `011` to `017`, `025` to `027`, `029` to `041`, `043` to `053`, `056`
+to `074`, `080` to `082`, `171` to `182`, `250` to `255`, `263`, `265` to
+`271`, `274`, `276`, `278` to `281`, `283` to `287`, `289` to `293`, `306` to
+`307`) to their test layers (`D8326-010`).
 
 ## TC-0005-01
 
@@ -44,7 +46,7 @@ is proved by its behavioural cases.
 | TC-0005-25 | REQ-HRN-250 to 254 | Unit over generated `agents/` trees: the eight profiles of "Context profiles" exist with every field, and a `profile` unlike its file name fails; a missing file, a missing heading and an unknown placeholder each fail, named with the profile; a 2,001-character body fails and a 2,000-character one passes; `context-profiles.md` matches its snapshot, with one `code-agent` resolution per area rule, one `rfc-writer` resolution per RFC, each file's size and each room; a profile or resolution one character over its budget fails, printing each file and size, and one at its budget passes |
 | TC-0005-26 | REQ-HRN-291 | Unit: `session-context` with a generated `context-profiles.md` prints each profile's ID, path and total, and its whole output stays under 15,000 characters |
 | TC-0005-27 | REQ-HRN-283 | Unit: the generated `code-reviewer` and `doc-reviewer` subagents across all supported harnesses (`.claude/agents/`, `.cursor/agents/` and, alongside REQ-HRN-271, `.agents/agents/`) hold the saved prompt, then the profile body, matching their snapshots; omitting a profile body fails `agents:sync -- --check`, naming the file and directing `npm run agents:sync` |
-| TC-0005-28 | REQ-HRN-258 to 260 | Unit over generated RFC trees: `rfc-summary.md` matches its snapshot, entries in number order with every field, ranges joined, the first eight question sentences cut at 160 characters and the count of all, links both ways; an RFC lacking its title line, status line or Summary fails, named with the part; one with no versions or questions shows "unversioned" and none; a 3,501-character entry and a 40,001-character file each fail, with each entry's size, and entries at the caps pass |
+| Superseded by RFC-0040 [TC-0040-01](0040-governance-lifecycle-test-plan.md#tc-0040-01)/[TC-0040-02](0040-governance-lifecycle-test-plan.md#tc-0040-02) (TC-0005-28) | REQ-HRN-258 to 260 | Historical case (superseded by Accepted [RFC-0040](../../../rfcs/0040-governance-lifecycle.md) `REQ-GOV-060`, `070` to `072`, `075`, `076`; `F-HRN-258` superseded by `F-GOV-003`, `D2ffd-004`, `D1062-002`): Unit over generated RFC trees: `rfc-summary.md` matches its snapshot, entries in number order with every field, ranges joined, the first eight question sentences cut at 160 characters and the count of all, links both ways; an RFC lacking its title line, status line or Summary fails, named with the part; one with no versions or questions shows "unversioned" and none; a 3,501-character entry and a 40,001-character file each fail, with each entry's size, and entries at the caps pass |
 | TC-0005-29 | REQ-HRN-082 (superseding 262) | Unit: a `gate-modes.json` whose observe gate lacks `since`, `decide-after` or `decide-by`, names an unknown trigger, a zero count, a commit not on `main` or a `decide-by` that is no valid `YYYY-MM-DD` date fails, naming the gate and field; the file of "Gate decisions" passes, and a gate in `enforce` mode without the three fields passes |
 | TC-0005-30 | REQ-HRN-263, 081 (superseding 264) | Integration over throwaway repositories, with a recorded GitHub API: `feat:` first-parent commits after `since` count and `fix:` and `docs:` ones do not; only completed `mutation-full` runs on `main` count; a gate in `enforce` is skipped; at the threshold, or with an injected clock on the `decide-by` date below the threshold, `--issues` opens one issue with the count, the commits or runs, the `decide-by` date, the action, the owner and a due date seven days on, and comments while it is open; below the threshold and before the date it opens and comments on none; an unreadable gate entry or a failing API call exits non-zero naming the gate and step; without `--issues` it only prints |
 | TC-0005-31 | REQ-HRN-265 | Unit over generated trees: a principles file with two version entries fails, as does one with a single entry and no link to the history file; an `AGENTS.md` or `CLAUDE.md` with two version paragraphs fails, and one with none or one passes; the files of "Always-loaded text" pass |

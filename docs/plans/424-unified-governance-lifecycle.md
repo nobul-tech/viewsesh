@@ -185,11 +185,12 @@ is logged line by line in PR `## Test changes`.
 
 ### Stage 3 — `#425` TDD implementation and five-harness evaluations
 
-- Executed in parallel Track B (`RFC-0041` v1.8 and `RFC-0042` v1.4), rebasing
-  onto merged `#424` to replace interim `tools/repo-check/src/sentences.ts`
-  with canonical `tools/governance/src/decisions.ts` `countSentences()`
-  (`D1062-005`) and land its six narrow companion RFC amendments with unlocked
-  `rfc-writer` headroom; closes `#425`.
+- Executed in parallel under [#425][425] (`RFC-0041` v1.8 and
+  `RFC-0042` v1.4), rebasing onto merged `#424` to replace interim
+  `tools/repo-check/src/sentences.ts` with canonical
+  `tools/governance/src/decisions.ts` `countSentences()` (`D1062-005`) and land
+  its six narrow companion RFC amendments with unlocked `rfc-writer` headroom;
+  closes `#425`.
 
 ### Stage 4 — Downstream unblocked governance and harness work
 

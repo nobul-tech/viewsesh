@@ -30,14 +30,16 @@ superseded_by: []
 Versions:
 
 - v1.9 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
-  after) applies `D1062-001` non-behavioral reference cleanup across active
-  prose and requirement citations (retaining every Accepted `REQ-DLV-*` ID
-  unchanged): replaces legacy `RFI` citations with governing `D*` IDs,
-  updates superseded `D7141-086`/`092`, `D40ff-002`, `D8326-018`,
-  `REQ-PRC-018` and `REQ-BLD-044` citations to active successors,
-  replaces withdrawn `REQ-DLV-052` mentions with history pointers,
-  rebases `357-rfc-consolidation.md` links to `docs/plans/completed/`,
-  and archives `v1.6` in `0016-change-delivery-lifecycle-history.md`.
+  after) applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
+  across active prose and retained Accepted `REQ-DLV-002`, `REQ-DLV-008`,
+  `REQ-DLV-009` and `REQ-DLV-031` (zero behavioral or ID changes): replaces
+  legacy `RFI` citations with governing `D*` IDs, updates superseded
+  `D7141-086`/`092`, `D40ff-002`, `D8326-018`, `REQ-PRC-018` and
+  `REQ-BLD-044` citations to active successors, replaces withdrawn
+  `REQ-DLV-052` mentions with history pointers, rebases
+  `357-rfc-consolidation.md` links to `docs/plans/completed/`, aligns
+  `REQ-DLV-004` `<mergeBase>` bot-exemption narrowing to live tense, and
+  archives `v1.6` in `0016-change-delivery-lifecycle-history.md`.
 
 - v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
   `RFC-0040` status references in Design from `Proposed` to `Accepted`
@@ -937,15 +939,13 @@ verification across all `pr-metadata.ts` checks, Draft PR parity and zero merge
 auto-acceptance per `RFC-0000 REQ-GOV-001`) is specified separately in Accepted
 [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-090` to `092`, `#424`,
 `D1062-002`, `S17`). Under `P19`, frozen Accepted `REQ-DLV-004` (`F-DLV-003`,
-`passing`) stays intact until `#424` implements `REQ-GOV-063` (updating
-`tools/md-lint/src/pr-review-check.ts` and `pr-review-check.test.ts` under
-`RFC-0008 REQ-BLD-045`), when `D2ffd-004`/`D2ffd-005` narrow `REQ-DLV-004`'s
-`"non-bot"` overlap so `checkPrComplianceReview` reads
-`.github/bot-authors.json` from `<mergeBase>` and revokes bot exemption
-whenever any governance file (`docs/design-principles.md`, `docs/decisions.md`,
-`rfcs/NNNN-*.md`, `docs/features.json`) or `.github/bot-authors.json` changes,
-leaving non-governance bot exemptions and the `## Compliance review` verdict
-format surviving intact.
+`passing`) stays intact while `REQ-GOV-063` (`D2ffd-004`, `D2ffd-005`)
+narrows its `"non-bot"` overlap: `checkPrComplianceReview` reads the bot
+allow-list from `<mergeBase>` and withholds bot exemptions when governance
+records (`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`,
+`docs/features.json`) or `.github/bot-authors.json` are edited, keeping
+non-governance bot exemptions and the `## Compliance review` verdict format
+intact.
 
 The compliance verifier fails a missing entry and identifies its decision
 and artifact. The author repairs it and requests a new review. Notify

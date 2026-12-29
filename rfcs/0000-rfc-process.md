@@ -34,7 +34,8 @@ Versions:
   `REQ-GOV-006` and `D7141-086`, refreshes superseded `D2432-002`,
   `Df9cf-050` and `Df9cf-061` citations to `D2ffd-001`, removes retired
   `357-*.csv` links (`REQ-GOV-055`), rebases the `[plan]` link to
-  `docs/plans/completed/357-rfc-consolidation.md`, and archives `v1.6` in
+  `docs/plans/completed/357-rfc-consolidation.md`, aligns the `npm run rfc`
+  supplement prefix note to canonical `TC-`, and archives `v1.6` in
   `0000-rfc-process-history.md`.
 - v1.8 (2026-12-28, M1062-010) adds `REQ-GOV-029` (paired test-plan negative
   controls, `D1062-006`), moves `## Test plan` to
@@ -386,10 +387,10 @@ supplements remain outside `COMPLIANCE_TRIGGER_PREFIXES` (`D8326-014`), relying
 on `doc-reviewer` and this deterministic guard while edits to `rfcs/` trigger
 `compliance-verifier`. Pair every failure condition with owner, action and
 retest (`REQ-GOV-020`, `D40ff-008`), pairing each new or amended failure clause
-with a concrete negative control (`REQ-GOV-029`, `D1062-006`). Note: Proposed
-[RFC-0036](0036-rfc-reader.md) currently matches `FIG-`, `EX-`, `REF-` and
-`TP-` in `npm run rfc`; `TC-` is the canonical `test-plan` prefix
-(`REQ-GOV-018`, Accepted `RFC-0040` `REQ-GOV-064`).
+with a concrete negative control (`REQ-GOV-029`, `D1062-006`). `npm run rfc`
+matches canonical `FIG-`, `EX-`, `REF-` and `TC-` supplement prefixes
+(`REQ-GOV-018`, Accepted `RFC-0040` `REQ-GOV-064`, Proposed
+[RFC-0036](0036-rfc-reader.md) `REQ-RDR-006`).
 
 ### RFC review contract
 

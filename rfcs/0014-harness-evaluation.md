@@ -24,12 +24,16 @@ superseded_by: []
 Versions:
 
 - v1.13 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
-  after): applies `D1062-001` non-behavioral reference cleanup across active
-  prose and requirement citations (retaining every Accepted `REQ-HRN-*` ID
-  unchanged); replaces legacy `RFI` citations with governing `D*` IDs,
-  updates superseded `D7141-089`/`D7141-092`, `REQ-HRN-010`/`256`/`282` and
-  `REQ-BLD-044` citations to active successors, clarifies open reserved
-  slots `166` to `169` under `REQ-HRN-153` to `169`, and archives `v1.10` in
+  after): applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
+  across active prose and retained Accepted requirements `REQ-HRN-202`,
+  `REQ-HRN-217`, `REQ-HRN-244` and `REQ-HRN-245` (zero behavioral or ID
+  changes); replaces legacy `RFI` citations with governing `D*` IDs, updates
+  superseded `D7141-089`/`D7141-092`, `REQ-HRN-010`/`256`/`258`–`260`,
+  `262`/`282` and `REQ-BLD-044` citations to active successors (adding
+  `docs/engineering/active-decisions.md` and `tools/governance/` to Harness
+  artifacts and `governance:sync` `REQ-GOV-060`/`071`/`075` in Must-fail
+  proofs), clarifies open reserved slots `166` to `169` under `REQ-HRN-153`
+  to `169`, and archives `v1.10` in
   [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 - v1.12 (2026-12-22, mission M8326-019-lean-rfc-heavyweights, review after):
   completes the `D8326-004`, `D8326-010` and `D8326-014` lean refactor and
@@ -343,12 +347,15 @@ are the first cases of REQ-HRN-200 and REQ-HRN-211.
 A change to any of these runs the live and behavioural tiers: `agents/`,
 every `AGENTS.md` and `CLAUDE.md`, `docs/design-principles.md`,
 `REVIEW.md`, `.claude/`, `.cursor/`, `.cursorignore`, `.agents/`,
-`.codex/`, the generated `docs/engineering/context-profiles.md` and
-`docs/engineering/rfc-summary.md` (RFC-0005 REQ-HRN-253, 258),
+`.codex/`, the generated `docs/engineering/context-profiles.md` (RFC-0005
+REQ-HRN-253), `docs/engineering/rfc-summary.md`
+([RFC-0040](0040-governance-lifecycle.md) `REQ-GOV-071`),
+`docs/engineering/active-decisions.md` (`REQ-GOV-074`),
 `docs/engineering/agentic-development.md`, `tools/agent-hooks/`,
-`tools/agent-sync/`, `tools/agent-gates/`, `tools/md-lint/`,
-`tools/harness-eval/`, `.github/workflows/harness-eval.yml`, and a harness
-version or model in `tools/harness-eval/models.json`.
+`tools/agent-sync/`, `tools/governance/`, `tools/agent-gates/`,
+`tools/md-lint/`, `tools/harness-eval/`,
+`.github/workflows/harness-eval.yml`, and a harness version or model in
+`tools/harness-eval/models.json`.
 `docs/decisions.md` and the RFCs, which profiles read in full, change
 too often to rerun the tiers on each change: the weekly run covers them,
 and RFC-0005 REQ-HRN-254 fails a change that pushes a profile over its
@@ -858,12 +865,13 @@ and fail-closed wrapper (RFC-0004 REQ-SEC-164, RFC-0005 REQ-HRN-274), the
 pull-request checks (RFC-0005 REQ-HRN-016 and 278, RFC-0008 REQ-BLD-043,
 REQ-BLD-045 to 048 and REQ-BLD-128), the instruction lint (RFC-0005
 REQ-HRN-067), the repository permission checks (RFC-0005 REQ-HRN-080,
-RFC-0008 REQ-BLD-116) and each rule of `agents:sync`'s own checks
-(RFC-0005 REQ-HRN-006, 043, 047 to 049, 051, 066, 069, v1.7's 251, 252,
-254, 259, 260, 262, 265, v1.9's 276 and 280, v1.10's 283 and 284, and
-v1.15's 289, which supersedes 275). Inputs are generated into a temporary
-directory by the test that uses them, as RFC-0008 asks of must-fail
-fixtures.
+RFC-0008 REQ-BLD-116), each rule of `agents:sync`'s own checks (RFC-0005
+REQ-HRN-006, 043, 047 to 049, 051, 066, 069, 082, v1.7's 251, 252, 254,
+265, v1.9's 276 and 280, v1.10's 283 and 284, and v1.15's 289, which
+supersedes 275) and `governance:sync`'s decoupled RFC summary and
+frontmatter checks (RFC-0040 REQ-GOV-060, 071, 075). Inputs are generated
+into a temporary directory by the test that uses them, as RFC-0008 asks
+of must-fail fixtures.
 
 Permission rules (both credential denies under RFC-0004 REQ-SEC-155 and
 checked-in `permissions.allow` entries under RFC-0005 REQ-HRN-080,

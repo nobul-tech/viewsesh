@@ -58,9 +58,13 @@ Versions:
   cross-references (`REQ-SEC-166` to `REQ-SEC-199`, `REQ-BLD-073` to
   `REQ-BLD-116`, split ranges excluding `REQ-BLD-044` and `REQ-BLD-226`,
   `D2432-002` to `D2ffd-001`, `D40ff-002` to `D40ff-009`, `D7141-017` to
-  `D717a-001`, `D7141-059` to `D7141-085`, `D7141-102` to `D717a-002`),
-  removes legacy session RFI and shorthand tokens per `D1062-001` and `P25`
-  (zero behavioral or ID changes), and archives `v1.37` in `-history.md`.
+  `D717a-001`, `D7141-059` to `D7141-085`, `D7141-102` to `D717a-002`) and
+  legacy session RFI and shorthand tokens across prose and retained Accepted
+  `REQ-BLD-111`, `REQ-BLD-112`, `REQ-BLD-129` and `REQ-BLD-131` under
+  `D1062-001`/`REQ-GOV-026` and `P25` (zero behavioral or ID changes),
+  records live `governance:sync -- --check`, `#454`-deferred `audit:refs`
+  wiring and live `<mergeBase>` `REQ-BLD-055` bot-exemption narrowing, and
+  archives `v1.37` in `-history.md`.
 - v1.39 (2026-12-28, M1062-010) adds `REQ-BLD-236` (`F-BLD-043`, `TC-0008-100`,
   `D1062-006`) requiring deterministic seeded `[property]` tests (`>= 100`
   inputs or exhaustive finite-domain proofs) and archives `v1.36`.
@@ -1054,10 +1058,10 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 
 | Script | Steps |
 | --- | --- |
-| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (once `#424` governance tooling lands, ahead of `agents:sync -- --check`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (once `#424` reference-integrity migration lands), `check:progress`, `progress:rotate -- --check`, and `check:leaks -- --after` last (REQ-BLD-214, 228, D1062-001, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
-| `governance:sync` | Compiles `docs/engineering/rfc-summary.md`, `rfc-index.json`, `governance-index.json` and `active-decisions.md` from canonical inline sources (`tools/governance/`, renamed from `tools/trace/` under `#424`, D2ffd-001, D2ffd-004); `-- --check` verifies byte-identical output without writing (added to `tools/repo-check/src/workflows.ts` `CONTRACT_SCRIPTS` under `#424`) |
+| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (live ahead of `agents:sync -- --check`, `#424`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (wired into `check` and `ci.yml` `guard` once `#454` clears legacy repo-wide findings; targeted `check:refs -- --diff` runs in `#424`), `check:progress`, `progress:rotate -- --check`, and `check:leaks -- --after` last (REQ-BLD-214, 228, D1062-001, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
+| `governance:sync` | Compiles `docs/engineering/rfc-summary.md`, `rfc-index.json`, `governance-index.json` and `active-decisions.md` from canonical inline sources (`tools/governance/`, renamed from `tools/trace/` under `#424`, D2ffd-001, D2ffd-004); `-- --check` verifies byte-identical output without writing (in `tools/repo-check/src/workflows.ts` `CONTRACT_SCRIPTS`, `#424`) |
 | `rfc` | Reads RFCs and companion supplements losslessly (`tools/governance/src/rfc-reader.ts`, D8326-005, D2ffd-004) |
-| `check:refs`, `audit:refs` | Targeted (`check:refs -- <file...>`, `--staged`, `--diff`) and repo-wide (`audit:refs`) reference-integrity checks in `tools/repo-check/src/doc-refs.ts` (D1062-001, `#424`; added to `CONTRACT_SCRIPTS` under `#424`) |
+| `check:refs`, `audit:refs` | Targeted (`check:refs -- <file...>`, `--staged`, `--diff`) and repo-wide (`audit:refs`) reference-integrity checks in `tools/repo-check/src/doc-refs.ts` (D1062-001, `#424`; in `CONTRACT_SCRIPTS`, with repo-wide `audit:refs` CI wiring tracked in `#454`) |
 | `inventory` | Generates `docs/engineering/repo-inventory.json` from `tools/repo-check/naming.json` and Git tracked paths (`tools/repo-check/src/inventory.ts`); `-- --check` verifies schema, classification, joins, ownership, migration constraints and byte-identical output without editing files; `-- --audit [--out <path>]` emits the separate Git `revision`/`objectId`/`lastEdit` audit envelope (REQ-BLD-220 to 225, 227 to 229 and 234) |
 | `dev` (v0.1) | Watch the three Vite builds, then launch Electron in the `dev` flavour through `app://` (RFC-0021 REQ-DEV-001 to 006, D65ce-056, D65ce-057) |
 | `check:full` | `check`, then `test` and `test:e2e` |
@@ -1588,10 +1592,10 @@ The `pin-bump` job's pull requests come from the same GitHub App, so they
 count as release-tool pull requests here; the dependency gate finds each
 pin's record in `tool-pins.json` (REQ-BLD-131, 133; `workflows: write`,
 D717a-015). Under Accepted [RFC-0040](0040-governance-lifecycle.md)
-(`REQ-GOV-092(6)`, `D2ffd-005`, `D1062-002`; awaiting `#424` implementation),
-`REQ-BLD-055` bot exemptions narrow on pull requests touching governance files
-or `.github/bot-authors.json`, reading `.github/bot-authors.json` from
-`<mergeBase>` (`P19`).
+(`REQ-GOV-092(6)`, `D2ffd-005`, `D1062-002`), frozen `REQ-BLD-055` stays
+intact while `pr-metadata.ts` loads `.github/bot-authors.json` from
+`<mergeBase>` and revokes bot exemptions on pull requests modifying core
+governance files or `.github/bot-authors.json` (`P19`).
 
 ### Commit identities
 
