@@ -135,6 +135,15 @@ test('REQ-BLD-236: createSeededProp and mulberry32 replay deterministically and 
     'default 1-arg createSeededProp with VIEWSESH_PROP_SEED override must match mulberry32(override)',
   );
 
+  const explicitUndefinedUnderEnv = createSeededProp(99, undefined);
+  assert.equal(explicitUndefinedUnderEnv.seed, 99, 'explicit undefined 2nd arg must preserve defaultSeed even when VIEWSESH_PROP_SEED is set');
+  assert.equal(explicitUndefinedUnderEnv.seedTag, '[VIEWSESH_PROP_SEED=99]');
+  assert.notDeepEqual(
+    Array.from({ length: 20 }, () => explicitUndefinedUnderEnv.rng()),
+    seqDirect,
+    'explicit undefined 2nd arg must not collapse into VIEWSESH_PROP_SEED sequence',
+  );
+
   for (const badEnvSeed of ['not-a-seed', '4294967296', 'bad\u202e\u200b\x1b-seed']) {
     process.env.VIEWSESH_PROP_SEED = badEnvSeed;
     assert.throws(

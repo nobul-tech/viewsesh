@@ -42,7 +42,7 @@ export function mulberry32(seed: number): () => number {
 
 export function createSeededProp(
   defaultSeed: number,
-  rawSeed: string | undefined = process.env.VIEWSESH_PROP_SEED,
+  ...seedArg: [] | [string | undefined]
 ): {
   seed: number;
   seedTag: string;
@@ -51,6 +51,7 @@ export function createSeededProp(
   pick: <T>(items: readonly T[]) => T;
   shuffle: <T>(items: readonly T[]) => T[];
 } {
+  const rawSeed = seedArg.length === 0 ? process.env.VIEWSESH_PROP_SEED : seedArg[0];
   const seed = parsePropSeed(rawSeed, defaultSeed);
   const rng = mulberry32(seed);
   const nextInt = (min: number, maxInclusive: number): number => min + Math.floor(rng() * (maxInclusive - min + 1));
