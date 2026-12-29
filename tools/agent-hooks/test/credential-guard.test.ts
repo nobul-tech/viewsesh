@@ -5,6 +5,9 @@
 // run time and never appear literally.
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 
 import { main as credentialGuardMain, runCredentialGuard } from '../src/credential-guard.ts';
@@ -277,4 +280,234 @@ test('REQ-HRN-274 credential-guard --via agy catches malformed stdin and injecte
   assert.ok(!reason.includes(PLANTED_EMAIL));
   assert.ok(!reason.includes(REAL_LIKE_MAC_HOME));
   assert.ok(!reason.includes(REAL_LIKE_WIN_HOME));
+});
+
+test('REQ-SEC-164 credential-guard denies non-existent credential targets through parent symlinks, multi-level ancestor symlinks, and dangling leaf symlinks', (t) => {
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-cg-sym-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const realHome = path.join(top, 'synth-home');
+  const realGeminiCfg = path.join(realHome, '.gemini', 'config');
+  fs.mkdirSync(realGeminiCfg, { recursive: true });
+
+  const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+  const linkHome = path.join(top, 'alias-home');
+  fs.symlinkSync(realHome, linkHome, linkType);
+
+  const linkGeminiCfg = path.join(top, 'alias-cfg');
+  fs.symlinkSync(realGeminiCfg, linkGeminiCfg, linkType);
+
+  const env = { HOME: realHome, USERPROFILE: realHome };
+
+  // Non-existent targets under direct parent symlink and multi-level ancestor symlinks
+  const symlinkedTargets: Array<[string, string]> = [
+    ['parent symlink to ~/.npmrc', path.join(linkHome, '.npmrc')],
+    ['multi-level ancestor symlink to ~/.ssh/new_key', path.join(linkHome, '.ssh', 'new_key')],
+    ['multi-level ancestor symlink to ~/.aws/nested/credentials', path.join(linkHome, '.aws', 'nested', 'credentials')],
+    ['parent symlink to .gemini/config/config.json', path.join(linkGeminiCfg, 'config.json')],
+  ];
+
+  for (const [label, target] of symlinkedTargets) {
+    assert.equal(fs.existsSync(target), false, `${label}: target must be non-existent on disk`);
+    const readRes = runCredentialGuard(preToolPayload('read_file', { Path: target }), env);
+    const parsedRead = assertDenied(readRes, `read_file ${label}`);
+    assert.match(String(parsedRead.reason), /REQ-SEC-164/);
+    assert.equal(String(parsedRead.reason).includes(realHome), false, `${label}: must not leak resolved home path`);
+    assert.equal(String(parsedRead.reason).includes(top), false, `${label}: must not leak temp dir path`);
+
+    const cmdTarget = target.split(path.sep).join('/');
+    const cmdRes = runCredentialGuard(preToolPayload('run_command', { CommandLine: `cat "${cmdTarget}"` }), env);
+    assertDenied(cmdRes, `run_command ${label}`);
+  }
+
+  // Dangling leaf symlinks (absolute, relative, and targeting a parent-symlinked credential path)
+  const danglingLinks: Array<[string, string, string]> = [
+    ['dangling absolute leaf symlink to ~/.npmrc', path.join(realHome, '.npmrc'), path.join(top, 'innocent-abs.txt')],
+    ['dangling relative leaf symlink to ~/.npmrc', path.join('synth-home', '.npmrc'), path.join(top, 'innocent-rel.txt')],
+    ['dangling leaf symlink through parent symlink to ~/.npmrc', path.join(linkHome, '.npmrc'), path.join(top, 'innocent-nested.txt')],
+  ];
+
+  for (const [label, linkTarget, linkPath] of danglingLinks) {
+    let created = false;
+    try {
+      fs.symlinkSync(linkTarget, linkPath, 'file');
+      created = true;
+    } catch (err) {
+      if (process.platform !== 'win32' || (err as NodeJS.ErrnoException).code !== 'EPERM') throw err;
+    }
+    if (!created) continue;
+    assert.equal(fs.existsSync(linkPath), false, `${label}: dangling symlink must not exist when followed`);
+    const res = runCredentialGuard(preToolPayload('read_file', { Path: linkPath }), env);
+    const parsed = assertDenied(res, label);
+    assert.match(String(parsed.reason), /REQ-SEC-164/);
+    assert.equal(String(parsed.reason).includes(realHome), false, `${label}: must not leak resolved home path`);
+  }
+
+  // Benign non-existent path through the same symlinked home stays allowed
+  const benignRes = runCredentialGuard(preToolPayload('read_file', { Path: path.join(linkHome, 'notes', 'readme.md') }), env);
+  assert.equal(benignRes.exitCode, 0);
+  assert.equal(benignRes.stdout, '');
+  assert.equal(benignRes.stderr, '');
+});
+
+test('REQ-SEC-164 REQ-HRN-274 credential-guard --via agy denies write_file and edit_file on credential and parent-symlinked credential paths while allowing benign writes', (t) => {
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-cg-write-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const realHome = path.join(top, 'synth-home');
+  fs.mkdirSync(realHome, { recursive: true });
+  const linkHome = path.join(top, 'alias-home');
+  fs.symlinkSync(realHome, linkHome, process.platform === 'win32' ? 'junction' : 'dir');
+
+  const env = { HOME: realHome, USERPROFILE: realHome };
+  const deniedPaths: Array<[string, string]> = [
+    ['repo .env', '/synthetic/repo/.env'],
+    ['repo PEM key', '/synthetic/repo/certs/server.pem'],
+    ['home ~/.npmrc', '~/.npmrc'],
+    ['expanded macOS ~/.aws/credentials', `${REAL_LIKE_MAC_HOME}/.aws/credentials`],
+    ['expanded Windows ~/.ssh/config', `${REAL_LIKE_WIN_HOME}${BSL}.ssh${BSL}config`],
+    ['parent-symlinked non-existent ~/.npmrc', path.join(linkHome, '.npmrc')],
+    ['ancestor-symlinked non-existent ~/.ssh/new_key', path.join(linkHome, '.ssh', 'new_key')],
+  ];
+
+  for (const [label, target] of deniedPaths) {
+    const writeRes = runCredentialGuard(preToolPayload('write_file', { Path: target, Content: 'synthetic\n' }), env);
+    const parsedWrite = assertDenied(writeRes, `write_file ${label}`);
+    assert.match(String(parsedWrite.reason), /REQ-SEC-164/);
+    assert.equal(String(parsedWrite.reason).includes(realHome), false);
+    assert.equal(String(parsedWrite.reason).includes(REAL_LIKE_MAC_HOME), false);
+    assert.equal(String(parsedWrite.reason).includes(REAL_LIKE_WIN_HOME), false);
+
+    const editRes = runCredentialGuard(preToolPayload('edit_file', { Path: target, Target: 'a', Replacement: 'b' }), env);
+    const parsedEdit = assertDenied(editRes, `edit_file ${label}`);
+    assert.match(String(parsedEdit.reason), /REQ-SEC-164/);
+    assert.equal(String(parsedEdit.reason).includes(realHome), false);
+    assert.equal(String(parsedEdit.reason).includes(REAL_LIKE_MAC_HOME), false);
+    assert.equal(String(parsedEdit.reason).includes(REAL_LIKE_WIN_HOME), false);
+  }
+
+  // Missing Path on write_file and edit_file fails closed under REQ-HRN-274
+  for (const toolName of ['write_file', 'edit_file'] as const) {
+    const missingRes = runCredentialGuard(preToolPayload(toolName, {}), env);
+    const parsedMissing = assertDenied(missingRes, `${toolName} missing Path`);
+    assert.match(String(parsedMissing.reason), /internal error/i);
+    assert.match(String(parsedMissing.reason), /npm run check/);
+  }
+
+  // Benign write_file and edit_file paths stay allowed
+  for (const [toolName, args] of [
+    ['write_file', { Path: '/synthetic/repo/README.md', Content: '# ok\n' }],
+    ['edit_file', { Path: '/synthetic/repo/README.md', Target: 'a', Replacement: 'b' }],
+    ['write_file', { Path: path.join(linkHome, 'notes.md'), Content: '# note\n' }],
+    ['edit_file', { Path: path.join(linkHome, 'notes.md'), Target: 'a', Replacement: 'b' }],
+  ] as const) {
+    const res = runMainCapture(['--via', 'agy'], preToolPayload(toolName, args), env);
+    assert.equal(res.exitCode, 0, `benign ${toolName} must exit 0`);
+    assert.equal(res.stdout, '', `benign ${toolName} must emit empty stdout`);
+    assert.equal(res.stderr, '', `benign ${toolName} must emit empty stderr`);
+  }
+});
+
+test('REQ-SEC-164 REQ-HRN-274 REQ-HRN-071 credential-guard denies relative dangling symlinks behind symlinked parent dirs and fails closed on symlink loops or >40-hop chains', (t) => {
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-cg-relsym-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const realHome = path.join(top, 'synth-home');
+  const realSub = path.join(realHome, 'sub');
+  const work = path.join(top, 'work');
+  fs.mkdirSync(realSub, { recursive: true });
+  fs.mkdirSync(work, { recursive: true });
+
+  const dirLinkType = process.platform === 'win32' ? 'junction' : 'dir';
+  const linkSub = path.join(work, 'link-sub');
+  fs.symlinkSync(realSub, linkSub, dirLinkType);
+
+  const env = { HOME: realHome, USERPROFILE: realHome };
+
+  const tryFileSymlink = (target: string, linkPath: string): boolean => {
+    try {
+      fs.symlinkSync(target, linkPath, 'file');
+      return true;
+    } catch (err) {
+      if (process.platform !== 'win32' || (err as NodeJS.ErrnoException).code !== 'EPERM') throw err;
+      return false;
+    }
+  };
+
+  // Relative dangling symlink behind a symlinked parent dir: work/link-sub/dang -> ../.npmrc -> realHome/.npmrc
+  const dangInSub = path.join(realSub, 'dang');
+  const dangViaParent = path.join(linkSub, 'dang');
+  if (tryFileSymlink('../.npmrc', dangInSub)) {
+    assert.equal(fs.existsSync(path.join(realHome, '.npmrc')), false, 'target ~/.npmrc must not exist on disk');
+    assert.equal(fs.existsSync(dangViaParent), false, 'dangling relative symlink must not exist when followed');
+
+    const toolCases: Array<[string, string, Record<string, unknown>]> = [
+      ['read_file', 'read_file', { Path: dangViaParent }],
+      ['write_file', 'write_file', { Path: dangViaParent, Content: 'synthetic\n' }],
+      ['edit_file', 'edit_file', { Path: dangViaParent, Target: 'a', Replacement: 'b' }],
+      ['run_command', 'run_command', { CommandLine: `cat "${dangViaParent.split(path.sep).join('/')}"` }],
+    ];
+    for (const [label, toolName, args] of toolCases) {
+      const res = runCredentialGuard(preToolPayload(toolName, args, work), env);
+      const parsed = assertDenied(res, `${label} relative dangling symlink behind symlinked parent`);
+      const reason = String(parsed.reason);
+      assert.match(reason, /REQ-SEC-164/, `${label}: must cite REQ-SEC-164`);
+      assert.equal(reason.includes(realHome), false, `${label}: must not leak realHome`);
+      assert.equal(reason.includes(top), false, `${label}: must not leak top`);
+    }
+  }
+
+  // Symlink loop (loopA -> loopB -> loopA) fails closed under REQ-HRN-274
+  const loopA = path.join(work, 'loopA');
+  const loopB = path.join(work, 'loopB');
+  if (tryFileSymlink(loopB, loopA) && tryFileSymlink(loopA, loopB)) {
+    for (const [toolName, args] of [
+      ['write_file', { Path: loopA, Content: 'synthetic\n' }],
+      ['read_file', { Path: loopA }],
+    ] as const) {
+      const res = runCredentialGuard(preToolPayload(toolName, args, work), env);
+      const parsed = assertDenied(res, `${toolName} symlink loop`);
+      const reason = String(parsed.reason);
+      assert.match(reason, /REQ-HRN-274/, `${toolName} symlink loop: must cite REQ-HRN-274`);
+      assert.match(reason, /symlink|loop|hop/i, `${toolName} symlink loop: must mention symlink, loop, or hop`);
+      assert.match(reason, /npm run check/, `${toolName} symlink loop: must include npm run check action`);
+      assert.equal(reason.includes(top), false, `${toolName} symlink loop: must not leak top`);
+      assert.equal(reason.includes(realHome), false, `${toolName} symlink loop: must not leak realHome`);
+    }
+  }
+
+  // 17-hop dangling symlink chain (h1 -> ... -> h17 -> <realHome>/.npmrc) resolves and denies under REQ-SEC-164
+  const chain17Dir = path.join(work, 'chain17');
+  fs.mkdirSync(chain17Dir, { recursive: true });
+  let chain17Ready = tryFileSymlink(path.join(realHome, '.npmrc'), path.join(chain17Dir, 'h17'));
+  for (let i = 16; chain17Ready && i >= 1; i--) {
+    chain17Ready = tryFileSymlink(path.join(chain17Dir, `h${i + 1}`), path.join(chain17Dir, `h${i}`));
+  }
+  if (chain17Ready) {
+    const res = runCredentialGuard(preToolPayload('write_file', { Path: path.join(chain17Dir, 'h1'), Content: 'synthetic\n' }, work), env);
+    const parsed = assertDenied(res, 'write_file 17-hop dangling symlink to ~/.npmrc');
+    const reason = String(parsed.reason);
+    assert.match(reason, /REQ-SEC-164/, '17-hop chain: must cite REQ-SEC-164');
+    assert.ok(reason.includes('~/.npmrc'), '17-hop chain: must cite ~/.npmrc rule');
+    assert.equal(reason.includes(realHome), false, '17-hop chain: must not leak realHome');
+    assert.equal(reason.includes(top), false, '17-hop chain: must not leak top');
+  }
+
+  // 41-hop dangling symlink chain (c1 -> ... -> c41 -> <top>/benign.txt) exceeds MAX_SYMLINK_HOPS = 40 and fails closed
+  const chain41Dir = path.join(work, 'chain41');
+  fs.mkdirSync(chain41Dir, { recursive: true });
+  let chain41Ready = tryFileSymlink(path.join(top, 'benign.txt'), path.join(chain41Dir, 'c41'));
+  for (let i = 40; chain41Ready && i >= 1; i--) {
+    chain41Ready = tryFileSymlink(path.join(chain41Dir, `c${i + 1}`), path.join(chain41Dir, `c${i}`));
+  }
+  if (chain41Ready) {
+    const res = runCredentialGuard(preToolPayload('write_file', { Path: path.join(chain41Dir, 'c1'), Content: 'synthetic\n' }, work), env);
+    const parsed = assertDenied(res, 'write_file 41-hop dangling symlink chain');
+    const reason = String(parsed.reason);
+    assert.match(reason, /REQ-HRN-274/, '41-hop chain: must cite REQ-HRN-274');
+    assert.match(reason, /symlink|hop/i, '41-hop chain: must mention symlink or hop limit');
+    assert.match(reason, /npm run check/, '41-hop chain: must include npm run check action');
+    assert.equal(reason.includes(top), false, '41-hop chain: must not leak top');
+    assert.equal(reason.includes(realHome), false, '41-hop chain: must not leak realHome');
+  }
 });

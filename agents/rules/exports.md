@@ -6,7 +6,6 @@ paths:
   - "apps/desktop/src/export/**"
 rfcs:
   - "rfcs/0009-session-exports.md"
-  - "rfcs/0006-exports-and-bates-numbering.md"
   - "rfcs/0001-architecture.md#Exports"
 decisions: [D7141-008, D7141-018, D7141-038, D7141-047, D7141-068, D7141-072, D7141-091]
 principles: [P1, P3, P7, P8, P10]
@@ -35,11 +34,12 @@ invariants:
 # Exports
 
 Read `docs/methodology.md` ("Rendering and its transformations", "Markdown
-export") before changing export code (D7141-018). Governing specs live in
-`rfcs/0009-session-exports.md` (`REQ-EXP-200` to `REQ-EXP-226`,
-`REQ-SEC-250` to `REQ-SEC-265`), `rfcs/0006-exports-and-bates-numbering.md`
-(`REQ-EXP-100` to `REQ-EXP-108`, `REQ-SEC-200` to `REQ-SEC-201`), and
-`rfcs/0001-architecture.md` ("Exports").
+export") before changing export code (D7141-018). Active v0.1 governing
+specs live in `rfcs/0009-session-exports.md` (`REQ-EXP-200` to `REQ-EXP-226`,
+`REQ-SEC-250` to `REQ-SEC-256`, `REQ-SEC-258` to `REQ-SEC-265`) and
+`rfcs/0001-architecture.md` ("Exports"). Proposed v0.2
+`rfcs/0006-exports-and-bates-numbering.md` stays outside active v0.1
+requirements until accepted.
 
 ## Core orders
 

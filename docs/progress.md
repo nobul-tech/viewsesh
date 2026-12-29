@@ -10,8 +10,10 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 (v1.8–v1.9), recorded `D1062-001` (`P25`), merged Proposed
 [RFC-0040](../rfcs/0040-governance-lifecycle.md) (`#441`, `88ce4833`) and
 [RFC-0041](../rfcs/0041-github-issue-governance.md) /
-[RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`), and
-accepted all three RFCs under `D1062-002` through `D1062-005`.
+[RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`),
+accepted and reconciled all three RFCs (`#442`, `9006eeee`,
+`D1062-002`–`005`), and fixed four v0.0 live hook bugs with research and
+exports housekeeping (`#283`, `#400`, `#375`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -45,8 +47,8 @@ accepted all three RFCs under `D1062-002` through `D1062-005`.
     `doc-reviewer` and `compliance-verifier` (v1.9) passes, and registered
     `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to `F-HOK-602` in
     [features.json](features.json).
-  - Acceptance PR (`docs/M1062-005-accept-rfcs-0040-0041-0042`, part of
-    [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
+  - [#442](https://github.com/nobul-tech/viewsesh/pull/442) (`9006eeee`, part
+    of [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
     [#425](https://github.com/nobul-tech/viewsesh/issues/425)): recorded
     commander acceptance decisions `D1062-002` (`RFC-0040` v1.7), `D1062-003`
     (`RFC-0041` v1.7), `D1062-004` (`RFC-0042` v1.3) and review-after
@@ -61,6 +63,23 @@ accepted all three RFCs under `D1062-002` through `D1062-005`.
     `F-ISS-001`–`004` and `F-HOK-600`–`602` in [features.json](features.json),
     and registered section-sliced `RFC-0040`/`0041`/`0042` `#Requirements` in
     `agents/rules/{build,harness}.md` (`REQ-HRN-069`, `REQ-ISS-015(7)`).
+  - Live hook fixes and housekeeping
+    (`fix/M1062-013-fix-v0-live-bugs-housekeeping`, closing
+    [#283](https://github.com/nobul-tech/viewsesh/issues/283) and
+    [#400](https://github.com/nobul-tech/viewsesh/issues/400), referencing
+    [#375](https://github.com/nobul-tech/viewsesh/issues/375)): fixed
+    `GROK_AGENT` detection in `commit-msg.ts` (`RFC-0007`), non-existent
+    parent and dangling-symlink resolution plus Antigravity
+    `write_file`/`edit_file` coverage in `credential-guard.ts` (`RFC-0004`,
+    `RFC-0005`), linked-worktree denylist merging and error sanitization in
+    `corpus-guard.ts` (`RFC-0005`), and bounded device- and
+    credential-screened patch reads, zero-inode rejection and non-throwing
+    `appendLog` in `test-first.ts` (`RFC-0004`, `RFC-0005`). Recovered and
+    indexed [65ce-13-3](research/65ce-13-3-agent-cli-2-probes.md) in
+    [research/README.md](research/README.md) (v1.40, rotating v1.37 to
+    [README-history.md](research/README-history.md)), removed Proposed v0.2
+    `RFC-0006` from [agents/rules/exports.md](../agents/rules/exports.md)
+    frontmatter, and synced generated harness and traceability outputs.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks
     `#426` and `#357`): implement Accepted `RFC-0040` (`D1062-002`) test-first

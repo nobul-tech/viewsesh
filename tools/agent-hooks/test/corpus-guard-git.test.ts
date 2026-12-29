@@ -267,3 +267,65 @@ test('REQ-HRN-035 the local denylist is read from .viewsesh-guard.local at the r
   assert.match(r.out, /G7/);
   assert.ok(!/contoso/i.test(r.out), 'never prints the term');
 });
+
+test('REQ-HRN-035 local denylist in main checkout .viewsesh-guard.local is enforced from linked worktrees and merged with worktree additions (#400)', (t) => {
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-guard-wt-400-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const mainDir = path.join(top, 'main-repo');
+  const wtDir = path.join(top, 'linked-wt');
+  fs.mkdirSync(mainDir, { recursive: true });
+  git(mainDir, 'init', '-q', '-b', 'main');
+  write(mainDir, 'README.md', '# base\n');
+  const base = commit(mainDir, 'base');
+
+  // Local denylist exists ONLY in the main checkout (untracked)
+  write(mainDir, '.viewsesh-guard.local', '# main checkout denylist\ncontoso-main-matter\n');
+  git(mainDir, 'worktree', 'add', '-q', '-b', 'feature/wt-400', wtDir);
+
+  assert.equal(guard(wtDir, ['--tree']).status, 0, 'clean linked worktree passes');
+
+  // 1. Linked worktree stages and commits a file hitting the main checkout denylist term
+  write(wtDir, 'docs/note.md', 'Notes on the Contoso-Main-Matter file.\n');
+  git(wtDir, 'add', 'docs/note.md');
+  const stagedMain = guard(wtDir, ['--staged']);
+  assert.equal(stagedMain.status, 1, `linked worktree --staged must enforce main .viewsesh-guard.local:\n${stagedMain.out}`);
+  assert.match(stagedMain.out, /G7/);
+  assert.equal(/contoso-main-matter/i.test(stagedMain.out), false, 'never prints the main denylist term');
+
+  const hitCommit = commit(wtDir, 'add main-denylist note');
+  const treeMain = guard(wtDir, ['--tree']);
+  assert.equal(treeMain.status, 1, `linked worktree --tree must enforce main .viewsesh-guard.local:\n${treeMain.out}`);
+  assert.match(treeMain.out, /G7/);
+  assert.equal(/contoso-main-matter/i.test(treeMain.out), false, 'never prints the main denylist term');
+
+  const rangeMain = guard(wtDir, ['--range', `${base}..${hitCommit}`]);
+  assert.equal(rangeMain.status, 1, `linked worktree --range must enforce main .viewsesh-guard.local:\n${rangeMain.out}`);
+  assert.match(rangeMain.out, /G7/);
+  assert.equal(/contoso-main-matter/i.test(rangeMain.out), false, 'never prints the main denylist term');
+
+  // 2. Both main checkout and linked worktree hold .viewsesh-guard.local: merged and deduplicated
+  git(wtDir, 'rm', '-q', 'docs/note.md');
+  const cleanBase = commit(wtDir, 'remove main-denylist note');
+  assert.equal(guard(wtDir, ['--tree']).status, 0, 'cleaned worktree passes');
+
+  write(wtDir, '.viewsesh-guard.local', '# worktree additions\nfabrikam-wt-matter\ncontoso-main-matter\n');
+  write(wtDir, 'docs/both.md', 'Mentions Contoso-Main-Matter and Fabrikam-Wt-Matter.\n');
+  git(wtDir, 'add', 'docs/both.md');
+
+  const stagedBoth = guard(wtDir, ['--staged', '--counts']);
+  assert.equal(stagedBoth.status, 1, `merged denylist --staged must reject:\n${stagedBoth.out}`);
+  assert.match(stagedBoth.out, /^G7\s+2\s+docs\/both\.md$/m, `expected deduplicated count of 2 G7 findings:\n${stagedBoth.out}`);
+  assert.equal(/contoso-main-matter|fabrikam-wt-matter/i.test(stagedBoth.out), false, 'never prints either denylist term');
+
+  const bothCommit = commit(wtDir, 'add both terms');
+  const treeBoth = guard(wtDir, ['--tree', '--counts']);
+  assert.equal(treeBoth.status, 1, treeBoth.out);
+  assert.match(treeBoth.out, /^G7\s+2\s+docs\/both\.md$/m);
+  assert.equal(/contoso-main-matter|fabrikam-wt-matter/i.test(treeBoth.out), false);
+
+  const rangeBoth = guard(wtDir, ['--range', `${cleanBase}..${bothCommit}`, '--counts']);
+  assert.equal(rangeBoth.status, 1, rangeBoth.out);
+  assert.match(rangeBoth.out, /^G7\s+2\s+docs\/both\.md$/m);
+  assert.equal(/contoso-main-matter|fabrikam-wt-matter/i.test(rangeBoth.out), false);
+});

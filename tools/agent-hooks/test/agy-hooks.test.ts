@@ -5,7 +5,7 @@
 // assembled at run time rather than written literally.
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,6 +14,7 @@ import { test } from 'node:test';
 import * as agyHook from '../src/agy-hook.ts';
 import { cleanGitEnv, hasViaAgy, normalizeAgyInput } from '../src/agy-hook.ts';
 import { main as corpusGuardMain } from '../src/corpus-guard.ts';
+import { main as credentialGuardMain } from '../src/credential-guard.ts';
 import { runFormatOnEdit } from '../src/format-on-edit.ts';
 import { runSessionContext } from '../src/session-context.ts';
 import { runTestFirst } from '../src/test-first.ts';
@@ -724,4 +725,191 @@ test('REQ-HRN-287 REQ-HRN-012 test-first --via agy defaults to observe when gate
   assert.equal(bad.stdout, '');
   assert.ok(bad.stderr.length > 0, 'fail-open error must be reported on stderr');
   assert.ok(!bad.stderr.includes(PLANTED_EMAIL));
+});
+
+// ---------------------------------------------------------------- REQ-SEC-164 REQ-HRN-274 credential-guard write_file & edit_file
+
+test('REQ-SEC-164 REQ-HRN-274 credential-guard --via agy denies write_file and edit_file on credential and parent-symlinked credential paths while allowing benign writes', (t) => {
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-cg-write-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const realHome = path.join(top, 'synth-home');
+  fs.mkdirSync(realHome, { recursive: true });
+  const linkHome = path.join(top, 'alias-home');
+  fs.symlinkSync(realHome, linkHome, process.platform === 'win32' ? 'junction' : 'dir');
+
+  const env = { HOME: realHome, USERPROFILE: realHome };
+  const payload = (name: string, args: Record<string, unknown>): string =>
+    JSON.stringify({
+      hookEventName: 'PreToolUse',
+      conversationId: 'c1',
+      rootConversationId: 'c1',
+      cwd: top,
+      toolCall: { id: 'tc-1', name, args },
+    });
+
+  const deniedCases: Array<[string, string, Record<string, unknown>]> = [
+    ['write_file .env', 'write_file', { Path: path.join(top, '.env'), Content: 'SECRET=1\n' }],
+    ['write_file ~/.aws/credentials', 'write_file', { Path: `${PLANTED_MAC_HOME}/.aws/credentials`, Content: '[default]\n' }],
+    ['write_file parent-symlink ~/.npmrc', 'write_file', { Path: path.join(linkHome, '.npmrc'), Content: '//reg/:_authToken=x\n' }],
+    ['write_file ancestor-symlink ~/.ssh/new_key', 'write_file', { Path: path.join(linkHome, '.ssh', 'new_key'), Content: 'key\n' }],
+    ['edit_file Credentials.json', 'edit_file', { Path: path.join(top, 'sub', 'Credentials.json'), Target: 'a', Replacement: 'b' }],
+    ['edit_file ~/.netrc', 'edit_file', { Path: '~/.netrc', Edits: [{ Target: 'a', Replacement: 'b' }] }],
+    ['edit_file parent-symlink ~/.npmrc', 'edit_file', { Path: path.join(linkHome, '.npmrc'), Target: 'a', Replacement: 'b' }],
+  ];
+
+  for (const [label, toolName, args] of deniedCases) {
+    const res = runMainCapture(credentialGuardMain, ['--via', 'agy'], payload(toolName, args), env);
+    assert.equal(res.exitCode, 0, `${label}: expected exit 0`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr`);
+    assert.ok(res.stdout.length > 0, `${label}: expected deny JSON on stdout`);
+    const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(parsed).sort(), ['decision', 'reason'], `${label}: exact protojson keys`);
+    assert.equal(parsed.decision, 'deny', `${label}: expected decision=deny`);
+    const reason = String(parsed.reason);
+    assert.match(reason, /REQ-SEC-164/, `${label}: reason must cite REQ-SEC-164`);
+    assert.equal(reason.includes(realHome), false, `${label}: reason must not leak resolved home`);
+    assert.equal(reason.includes(PLANTED_MAC_HOME), false, `${label}: reason must not leak planted home`);
+  }
+
+  for (const toolName of ['write_file', 'edit_file'] as const) {
+    const res = runMainCapture(credentialGuardMain, ['--via', 'agy'], payload(toolName, {}), env);
+    assert.equal(res.exitCode, 0, `${toolName} missing Path: expected exit 0`);
+    assert.ok(res.stdout.length > 0, `${toolName} missing Path: expected fail-closed deny JSON`);
+    const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+    assert.equal(parsed.decision, 'deny');
+    assert.match(String(parsed.reason), /internal error/i);
+    assert.match(String(parsed.reason), /npm run check/);
+  }
+
+  for (const [label, toolName, args] of [
+    ['benign write_file', 'write_file', { Path: path.join(top, 'docs', 'note.md'), Content: '# Note\n' }],
+    ['benign edit_file', 'edit_file', { Path: path.join(linkHome, 'notes.md'), Target: 'a', Replacement: 'b' }],
+  ] as const) {
+    const res = runMainCapture(credentialGuardMain, ['--via', 'agy'], payload(toolName, args), env);
+    assert.equal(res.exitCode, 0, `${label}: expected exit 0`);
+    assert.equal(res.stdout, '', `${label}: expected empty stdout`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr`);
+  }
+});
+
+test('REQ-HRN-070 REQ-SEC-164 REQ-HRN-274 credential-guard spawned CLI entry point enforces denies, symlink protection, fail-closed errors, and benign allows over real stdin/stdout/stderr', (t) => {
+  const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-cg-cli-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const realHome = path.join(top, 'synth-home');
+  const realSub = path.join(realHome, 'sub');
+  const work = path.join(top, 'work');
+  fs.mkdirSync(realSub, { recursive: true });
+  fs.mkdirSync(work, { recursive: true });
+
+  const dirLinkType = process.platform === 'win32' ? 'junction' : 'dir';
+  const linkHome = path.join(work, 'link-home');
+  const linkSub = path.join(work, 'link-sub');
+  fs.symlinkSync(realHome, linkHome, dirLinkType);
+  fs.symlinkSync(realSub, linkSub, dirLinkType);
+
+  const tryFileSymlink = (target: string, linkPath: string): boolean => {
+    try {
+      fs.symlinkSync(target, linkPath, 'file');
+      return true;
+    } catch (err) {
+      if (process.platform !== 'win32' || (err as NodeJS.ErrnoException).code !== 'EPERM') throw err;
+      return false;
+    }
+  };
+
+  const dangCreated = tryFileSymlink('../.npmrc', path.join(realSub, 'dang'));
+  const loopA = path.join(work, 'loopA');
+  const loopB = path.join(work, 'loopB');
+  const loopCreated = tryFileSymlink(loopB, loopA) && tryFileSymlink(loopA, loopB);
+
+  const spawnGuard = (input: string) => {
+    const res = spawnSync(process.execPath, ['../tools/agent-hooks/src/credential-guard.ts', '--via', 'agy'], {
+      cwd: path.join(REPO_ROOT, '.agents'),
+      input,
+      encoding: 'utf8',
+      timeout: 15_000,
+      env: {
+        PATH: process.env.PATH,
+        HOME: realHome,
+        USERPROFILE: realHome,
+        ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+      },
+    });
+    assert.ifError(res.error);
+    return res;
+  };
+
+  const payload = (name: string, args: Record<string, unknown>): string =>
+    JSON.stringify({
+      hookEventName: 'PreToolUse',
+      conversationId: 'c1',
+      rootConversationId: 'c1',
+      cwd: work,
+      toolCall: { id: 'tc-1', name, args },
+    });
+
+  const assertCliDenied = (res: ReturnType<typeof spawnGuard>, label: string): string => {
+    assert.equal(res.status, 0, `${label}: expected exit 0`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr`);
+    assert.ok(res.stdout.length > 0, `${label}: expected deny protojson on stdout`);
+    const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(parsed).sort(), ['decision', 'reason'], `${label}: exact protojson keys`);
+    assert.equal(parsed.decision, 'deny', `${label}: expected decision=deny`);
+    assert.ok(typeof parsed.reason === 'string' && parsed.reason.length > 0, `${label}: expected non-empty reason`);
+    return parsed.reason;
+  };
+
+  // a. read_file on ~/.npmrc
+  const reasonA = assertCliDenied(spawnGuard(payload('read_file', { Path: path.join(realHome, '.npmrc') })), 'CLI read_file ~/.npmrc');
+  assert.match(reasonA, /REQ-SEC-164/);
+  assert.equal(reasonA.includes(realHome), false);
+
+  // b. write_file on parent-symlinked non-existent ~/.npmrc
+  const reasonB = assertCliDenied(
+    spawnGuard(payload('write_file', { Path: path.join(linkHome, '.npmrc'), Content: 'synthetic\n' })),
+    'CLI write_file parent-symlink ~/.npmrc',
+  );
+  assert.match(reasonB, /REQ-SEC-164/);
+  assert.equal(reasonB.includes(realHome), false);
+  assert.equal(reasonB.includes(top), false);
+
+  // c. edit_file on relative dangling symlink behind symlinked parent dir
+  if (dangCreated) {
+    const reasonC = assertCliDenied(
+      spawnGuard(payload('edit_file', { Path: path.join(linkSub, 'dang'), Target: 'a', Replacement: 'b' })),
+      'CLI edit_file relative dangling symlink behind symlinked parent',
+    );
+    assert.match(reasonC, /REQ-SEC-164/);
+    assert.equal(reasonC.includes(realHome), false);
+    assert.equal(reasonC.includes(top), false);
+  }
+
+  // d. write_file on symlink loop fails closed
+  if (loopCreated) {
+    const reasonD = assertCliDenied(spawnGuard(payload('write_file', { Path: loopA, Content: 'synthetic\n' })), 'CLI write_file symlink loop');
+    assert.match(reasonD, /REQ-HRN-274/);
+    assert.match(reasonD, /symlink|loop|hop/i);
+    assert.match(reasonD, /npm run check/);
+    assert.equal(reasonD.includes(realHome), false);
+    assert.equal(reasonD.includes(top), false);
+  }
+
+  // e. malformed stdin fails closed with sanitized reason
+  const malformedRaw = `{ "email": "${PLANTED_EMAIL}", "home": "${PLANTED_MAC_HOME}/secret", bad`;
+  const reasonE = assertCliDenied(spawnGuard(malformedRaw), 'CLI malformed stdin');
+  assert.match(reasonE, /REQ-HRN-274/);
+  assert.match(reasonE, /internal error/i);
+  assert.match(reasonE, /npm run check/);
+  assert.equal(reasonE.includes(PLANTED_EMAIL), false);
+  assert.equal(reasonE.includes(PLANTED_MAC_HOME), false);
+  assert.equal(reasonE.includes('"email"'), false);
+
+  // f. benign write_file allows with exit 0 and empty stdout/stderr
+  const benignRes = spawnGuard(payload('write_file', { Path: path.join(work, 'docs', 'notes.md'), Content: '# Note\n' }));
+  assert.equal(benignRes.status, 0, 'CLI benign write_file: expected exit 0');
+  assert.equal(benignRes.stdout, '', 'CLI benign write_file: expected empty stdout');
+  assert.equal(benignRes.stderr, '', 'CLI benign write_file: expected empty stderr');
 });
