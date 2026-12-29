@@ -271,17 +271,24 @@ test('REQ-HOK-607 concurrent PreToolUse execution alongside credential-guard, co
     assert.equal(aTf.exitCode, expectTestFirstCode, `${label}: test-first exit code mismatch`);
   }
 
-  // 3. issue-preflight vs corpus-guard (Claude Code --via claude) in both orders.
+  // 3. issue-preflight vs corpus-guard (Claude Code --via claude) on Write|Edit payloads in both orders
+  // (corpus-guard matches Write|Edit and intentionally fails closed per REQ-HRN-012 without file_path).
   const claudeJsonlWrite = JSON.stringify({
     hook_event_name: 'PreToolUse',
     tool_name: 'Write',
     tool_input: { file_path: path.join(fx.cwd, 'notes.jsonl'), content: '{"ok":true}\n' },
     cwd: fx.cwd,
   });
+  const claudeCleanWrite = JSON.stringify({
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Write',
+    tool_input: { file_path: path.join(fx.cwd, 'docs', 'note.md'), content: '# Clean note\n' },
+    cwd: fx.cwd,
+  });
 
   for (const [label, payload, expectPreflightCode, expectCorpusCode] of [
     ['jsonl write blocked by corpus-guard', claudeJsonlWrite, 0, 2],
-    ['invalid gh issue blocked by issue-preflight', claudeInvalidIssue, 2, 0],
+    ['clean markdown write allowed by both hooks', claudeCleanWrite, 0, 0],
   ] as const) {
     const aIp = core.runIssuePreflightAdapter('claude', payload, fx.env, opts);
     const aCg = runCorpusGuard(payload, fx.env, 'claude');
@@ -351,29 +358,49 @@ test('REQ-HOK-607 environment: parallel real-process PreToolUse execution alongs
     assert.equal(isAgyDeny(forward.tf), false, `${label}: test-first should not block read/gh commands`);
   }
 
-  // Parallel Claude Code subprocesses with corpus-guard + issue-preflight + test-first.
+  // Parallel Claude Code subprocesses: Bash (issue-preflight + test-first) and
+  // Write (issue-preflight + corpus-guard + test-first, matching .claude/settings.json matchers).
   const claudeInvalidIssue = JSON.stringify({
     hook_event_name: 'PreToolUse',
     tool_name: 'Bash',
     tool_input: { command: 'gh issue create --title "t" --body "inline"' },
     cwd: fx.cwd,
   });
-  const [cIp1, cCg1, cTf1] = await Promise.all([
+  const [cIp1, cTf1] = await Promise.all([
     spawnHookAsync(CLI_MOD_PATH, ['--via', 'claude'], claudeInvalidIssue, fx.cwd, fx.env),
-    spawnHookAsync(CORPUS_GUARD_SCRIPT, ['--hook', '--via', 'claude'], claudeInvalidIssue, fx.cwd, fx.env),
     spawnHookAsync(TEST_FIRST_SCRIPT, ['--via', 'claude'], claudeInvalidIssue, fx.cwd, fx.env),
   ]);
-  const [cTf2, cCg2, cIp2] = await Promise.all([
+  const [cTf2, cIp2] = await Promise.all([
     spawnHookAsync(TEST_FIRST_SCRIPT, ['--via', 'claude'], claudeInvalidIssue, fx.cwd, fx.env),
-    spawnHookAsync(CORPUS_GUARD_SCRIPT, ['--hook', '--via', 'claude'], claudeInvalidIssue, fx.cwd, fx.env),
     spawnHookAsync(CLI_MOD_PATH, ['--via', 'claude'], claudeInvalidIssue, fx.cwd, fx.env),
   ]);
   assert.deepEqual(cIp1, cIp2);
-  assert.deepEqual(cCg1, cCg2);
   assert.deepEqual(cTf1, cTf2);
   assert.equal(cIp1.exitCode, 2);
-  assert.equal(cCg1.exitCode, 0);
   assert.equal(cTf1.exitCode, 0);
+
+  const claudeWriteJsonl = JSON.stringify({
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Write',
+    tool_input: { file_path: path.join(fx.cwd, 'notes.jsonl'), content: '{"ok":true}\n' },
+    cwd: fx.cwd,
+  });
+  const [wIp1, wCg1, wTf1] = await Promise.all([
+    spawnHookAsync(CLI_MOD_PATH, ['--via', 'claude'], claudeWriteJsonl, fx.cwd, fx.env),
+    spawnHookAsync(CORPUS_GUARD_SCRIPT, ['--hook', '--via', 'claude'], claudeWriteJsonl, fx.cwd, fx.env),
+    spawnHookAsync(TEST_FIRST_SCRIPT, ['--via', 'claude'], claudeWriteJsonl, fx.cwd, fx.env),
+  ]);
+  const [wTf2, wCg2, wIp2] = await Promise.all([
+    spawnHookAsync(TEST_FIRST_SCRIPT, ['--via', 'claude'], claudeWriteJsonl, fx.cwd, fx.env),
+    spawnHookAsync(CORPUS_GUARD_SCRIPT, ['--hook', '--via', 'claude'], claudeWriteJsonl, fx.cwd, fx.env),
+    spawnHookAsync(CLI_MOD_PATH, ['--via', 'claude'], claudeWriteJsonl, fx.cwd, fx.env),
+  ]);
+  assert.deepEqual(wIp1, wIp2);
+  assert.deepEqual(wCg1, wCg2);
+  assert.deepEqual(wTf1, wTf2);
+  assert.equal(wIp1.exitCode, 0);
+  assert.equal(wCg1.exitCode, 2);
+  assert.equal(wTf1.exitCode, 0);
 
   // Concurrent compliance-log appends produce valid, uncorrupted JSONL lines.
   const parallelLogDir = path.join(fx.dir, 'parallel-logs');

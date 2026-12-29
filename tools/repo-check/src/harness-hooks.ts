@@ -1,8 +1,10 @@
 // Cross-harness hook wiring checks (RFC-0005 REQ-HRN-007, 008, 025, 026, 061,
-// 255, 274, 279, 285..287, 290; D717a-003, D717a-018, D40ff-008). Validates:
-// - .claude/settings.json (Claude Code hook wiring, --via claude)
+// 255, 274, 279, 285..287, 290; RFC-0042 REQ-HOK-605, 606; D717a-003,
+// D717a-018, D40ff-008, D2ffd-006). Validates:
+// - .claude/settings.json (Claude Code hook wiring, --via claude, MCP denies)
 // - .cursor/hooks.json (Cursor hook wiring, version: 1, --via cursor)
 // - .agents/hooks.json (Antigravity generated hook blocks, --via agy)
+// - opencode.jsonc (OpenCode GitHub MCP issue-mutation denies)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,15 +14,25 @@ import type { CheckResult, Finding } from './types.ts';
 export const CLAUDE_SETTINGS = '.claude/settings.json';
 export const CURSOR_HOOKS = '.cursor/hooks.json';
 export const AGY_HOOKS = '.agents/hooks.json';
+export const OPENCODE_CONFIG = 'opencode.jsonc';
 
 const HOOKS_SRC = 'tools/agent-hooks/src/';
 const SHELL_META_RE = /[&|;`$<>\\'"\r\n\t]/;
-const FIX_CLAUDE = `restore the RFC-0005 hook wiring in ${CLAUDE_SETTINGS} before merge`;
-const FIX_CURSOR = `restore the RFC-0005 hook wiring in ${CURSOR_HOOKS} before merge`;
+const FIX_CLAUDE = `restore the RFC-0005/RFC-0042 hook wiring in ${CLAUDE_SETTINGS} before merge`;
+const FIX_CURSOR = `restore the RFC-0005/RFC-0042 hook wiring in ${CURSOR_HOOKS} before merge`;
 const FIX_AGY = `run npm run agents:sync to regenerate ${AGY_HOOKS}`;
+const FIX_CLAUDE_MCP = `restore mcp__github__create_issue and mcp__github__update_issue in ${CLAUDE_SETTINGS} permissions.deny while preserving GitHub MCP read controls (owner: hook maintainer) and retest with npm run check`;
+const FIX_OPENCODE = `restore permission.mcp__github__create_issue and permission.mcp__github__update_issue denies in ${OPENCODE_CONFIG} while preserving GitHub MCP read controls (owner: hook maintainer) and retest with npm run check`;
 const FIX_STOP_CLAUDE = `remove Stop check-on-stop/npm run check entries from ${CLAUDE_SETTINGS} before merge`;
 const FIX_STOP_CURSOR = `remove stop check-on-stop/npm run check entries from ${CURSOR_HOOKS} before merge`;
 const STOP_FORBIDDEN_CMD_RE = /\bcheck-on-stop\.ts\b|\bnpm\s+run\s+check\b/;
+const REQUIRED_GITHUB_MCP_DENIES: readonly string[] = ['mcp__github__create_issue', 'mcp__github__update_issue'];
+const PRESERVED_GITHUB_MCP_READS: readonly string[] = [
+  'mcp__github__get_issue',
+  'mcp__github__list_issues',
+  'mcp__github__search_issues',
+  'mcp__github__list_issue_comments',
+];
 
 interface ParsedCmd {
   tokens: string[];
@@ -52,6 +64,7 @@ const CLAUDE_BINDINGS: readonly BindingSpec[] = [
   { req: 'REQ-HRN-255', event: 'SubagentStart', script: 'subagent-context.ts' },
   { req: 'REQ-HRN-007', event: 'PreToolUse', script: 'corpus-guard.ts', matcher: ['Write', 'Edit'], requireHook: true, requireOnFailureBlock: true },
   { req: 'REQ-HRN-061', event: 'PreToolUse', script: 'test-first.ts', matcher: ['Write', 'Edit', 'Bash'] },
+  { req: 'REQ-HOK-605', event: 'PreToolUse', script: 'issue-preflight.ts', matcher: ['Bash', 'PowerShell'] },
   { req: 'REQ-HRN-008', event: 'PostToolUse', script: 'format-on-edit.ts', matcher: ['Write', 'Edit'] },
 ];
 
@@ -60,6 +73,7 @@ const CURSOR_BINDINGS: readonly BindingSpec[] = [
   { req: 'REQ-HRN-007', event: 'preToolUse', script: 'corpus-guard.ts', matcher: ['Write'], requireHook: true, requireFailClosed: true },
   { req: 'REQ-HRN-061', event: 'preToolUse', script: 'test-first.ts', matcher: ['Write'] },
   { req: 'REQ-HRN-061', event: 'beforeShellExecution', script: 'test-first.ts' },
+  { req: 'REQ-HOK-605', event: 'beforeShellExecution', script: 'issue-preflight.ts' },
   { req: 'REQ-HRN-008', event: 'postToolUse', script: 'format-on-edit.ts', matcher: ['Write'] },
 ];
 
@@ -74,6 +88,13 @@ const AGY_BINDINGS: readonly BindingSpec[] = [
   { req: 'REQ-HRN-279', block: 'viewsesh-harness', event: 'SessionStart', script: 'session-context.ts' },
   { req: 'REQ-HRN-274', block: 'viewsesh-harness', event: 'PreToolUse', script: 'corpus-guard.ts', matcher: ['write_file', 'edit_file'] },
   { req: 'REQ-HRN-061', block: 'viewsesh-harness', event: 'PreToolUse', script: 'test-first.ts', matcher: ['write_file', 'edit_file', 'run_command'] },
+  {
+    req: 'REQ-HOK-605',
+    block: 'viewsesh-harness',
+    event: 'PreToolUse',
+    script: 'issue-preflight.ts',
+    matcher: ['run_command', 'call_mcp_tool', 'mcp_.*'],
+  },
   { req: 'REQ-HRN-008', block: 'viewsesh-harness', event: 'PostToolUse', script: 'format-on-edit.ts', matcher: ['write_file', 'edit_file'] },
 ];
 
@@ -157,9 +178,31 @@ function checkBindings(records: readonly HookRecord[], specs: readonly BindingSp
   }
 }
 
+function checkClaudeMcpDenies(doc: Record<string, unknown>, findings: Finding[]): void {
+  const denyList = isObject(doc.permissions) && Array.isArray(doc.permissions.deny) ? doc.permissions.deny : undefined;
+  if (denyList === undefined) {
+    for (const tool of REQUIRED_GITHUB_MCP_DENIES) {
+      add(findings, 'REQ-HOK-606', CLAUDE_SETTINGS, `permissions.deny missing required GitHub MCP deny ${tool} (Claude Code)`, FIX_CLAUDE_MCP);
+    }
+    return;
+  }
+  const denySet = new Set(denyList.filter((entry): entry is string => typeof entry === 'string'));
+  for (const tool of REQUIRED_GITHUB_MCP_DENIES) {
+    if (!denySet.has(tool)) {
+      add(findings, 'REQ-HOK-606', CLAUDE_SETTINGS, `permissions.deny missing required GitHub MCP deny ${tool} (Claude Code)`, FIX_CLAUDE_MCP);
+    }
+  }
+  for (const readTool of PRESERVED_GITHUB_MCP_READS) {
+    if (denySet.has(readTool)) {
+      add(findings, 'REQ-HOK-606', CLAUDE_SETTINGS, `permissions.deny must preserve GitHub MCP read control ${readTool} (Claude Code)`, FIX_CLAUDE_MCP);
+    }
+  }
+}
+
 function checkClaude(root: string, findings: Finding[]): void {
   const doc = readJsonObj(root, CLAUDE_SETTINGS, 'REQ-HRN-026', FIX_CLAUDE, findings);
   if (doc === undefined) return;
+  checkClaudeMcpDenies(doc, findings);
   if (!isObject(doc.hooks)) {
     add(findings, 'REQ-HRN-026', CLAUDE_SETTINGS, 'hooks is not a JSON object', FIX_CLAUDE);
     return;
@@ -309,16 +352,118 @@ function checkAgy(root: string, findings: Finding[]): void {
   checkBindings(records, AGY_BINDINGS, AGY_HOOKS, FIX_AGY, findings);
 }
 
+function stripJsoncComments(raw: string): string | null {
+  let out = '';
+  let inString = false;
+  let i = 0;
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (inString) {
+      out += ch;
+      if (ch === '\\' && i + 1 < raw.length) {
+        out += raw[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === '"') inString = false;
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && raw[i + 1] === '/') {
+      i += 2;
+      while (i < raw.length && raw[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && raw[i + 1] === '*') {
+      i += 2;
+      let closed = false;
+      while (i + 1 < raw.length) {
+        if (raw[i] === '*' && raw[i + 1] === '/') {
+          i += 2;
+          closed = true;
+          break;
+        }
+        i += 1;
+      }
+      if (!closed) return null;
+      out += ' ';
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+function readJsoncObj(root: string, file: string, req: string, fix: string, findings: Finding[]): Record<string, unknown> | undefined {
+  let text: string;
+  try {
+    text = fs.readFileSync(abs(root, file), 'utf8');
+  } catch (err) {
+    if ((err as { code?: unknown }).code === 'ENOENT') {
+      add(findings, req, file, 'file is missing', fix);
+      return undefined;
+    }
+    throw err;
+  }
+  const stripped = stripJsoncComments(text);
+  if (stripped === null) {
+    add(findings, req, file, 'not a valid JSONC object (unclosed block comment)', fix);
+    return undefined;
+  }
+  try {
+    const value: unknown = JSON.parse(stripped);
+    if (!isObject(value)) {
+      add(findings, req, file, 'not a JSON object', fix);
+      return undefined;
+    }
+    return value;
+  } catch {
+    add(findings, req, file, 'not a valid JSONC object', fix);
+    return undefined;
+  }
+}
+
+function checkOpenCode(root: string, findings: Finding[]): void {
+  const doc = readJsoncObj(root, OPENCODE_CONFIG, 'REQ-HOK-606', FIX_OPENCODE, findings);
+  if (doc === undefined) return;
+  const permission = isObject(doc.permission) ? doc.permission : undefined;
+  if (permission === undefined) {
+    for (const tool of REQUIRED_GITHUB_MCP_DENIES) {
+      add(findings, 'REQ-HOK-606', OPENCODE_CONFIG, `permission.${tool} must be "deny" (OpenCode)`, FIX_OPENCODE);
+    }
+    return;
+  }
+  for (const tool of REQUIRED_GITHUB_MCP_DENIES) {
+    if (permission[tool] !== 'deny') {
+      add(findings, 'REQ-HOK-606', OPENCODE_CONFIG, `permission.${tool} must be "deny" (OpenCode)`, FIX_OPENCODE);
+    }
+  }
+  for (const readTool of PRESERVED_GITHUB_MCP_READS) {
+    if (permission[readTool] === 'deny') {
+      add(findings, 'REQ-HOK-606', OPENCODE_CONFIG, `permission.${readTool} must not be "deny" (OpenCode read control)`, FIX_OPENCODE);
+    }
+  }
+}
+
 /**
- * Checks `.claude/settings.json`, `.cursor/hooks.json`, and `.agents/hooks.json`
- * for RFC-0005 cross-harness hook wiring parity, portability, script resolution,
- * fail-closed guards, and double-fire prevention.
+ * Checks `.claude/settings.json`, `.cursor/hooks.json`, `.agents/hooks.json`,
+ * and `opencode.jsonc` for RFC-0005 and RFC-0042 cross-harness hook wiring
+ * parity, portability, script resolution, fail-closed guards, double-fire
+ * prevention, and GitHub MCP issue-mutation denies.
  */
 export function checkHarnessHooks(root: string): CheckResult {
   const findings: Finding[] = [];
-  const checked = [CLAUDE_SETTINGS, CURSOR_HOOKS, AGY_HOOKS];
+  const checked = [CLAUDE_SETTINGS, CURSOR_HOOKS, AGY_HOOKS, OPENCODE_CONFIG];
   checkClaude(root, findings);
   checkCursor(root, findings);
   checkAgy(root, findings);
+  checkOpenCode(root, findings);
   return { findings, checked };
 }

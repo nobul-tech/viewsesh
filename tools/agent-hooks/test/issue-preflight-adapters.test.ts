@@ -622,6 +622,7 @@ test('REQ-HOK-605 Codex codex.ts runs credentialDeny first, resolves event.cwd, 
   const isolatedRoot = path.join(fx.dir, 'codex-isolated');
   const srcCopy = path.join(isolatedRoot, 'tools', 'agent-hooks', 'src');
   fs.cpSync(path.join(REPO_ROOT, 'tools', 'agent-hooks', 'src'), srcCopy, { recursive: true });
+  fs.cpSync(path.join(REPO_ROOT, 'tools', 'agent-sync', 'src'), path.join(isolatedRoot, 'tools', 'agent-sync', 'src'), { recursive: true });
   fs.mkdirSync(path.join(srcCopy, 'issue-preflight'), { recursive: true });
   fs.writeFileSync(path.join(srcCopy, 'issue-preflight', 'index.ts'), 'throw new Error("simulated issue-preflight module load failure");\n', 'utf8');
   const isolated = runCodex(path.join(srcCopy, 'codex.ts'), invalidCmdPayload, fx.outside);

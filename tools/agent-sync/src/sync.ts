@@ -456,6 +456,16 @@ function generateAgyHooksJson(): string {
             },
           ],
         },
+        {
+          matcher: 'run_command|call_mcp_tool|mcp_.*',
+          hooks: [
+            {
+              type: 'command',
+              command: 'node ../tools/agent-hooks/src/issue-preflight.ts --via agy',
+              timeout: 15,
+            },
+          ],
+        },
       ],
       PostToolUse: [
         {

@@ -79,10 +79,13 @@ const guideWarning =
 const testWarning = 'Test-first check failed. Run npm run check and verify the workspace test before continuing.';
 const testDenial =
   'Test-first blocked the source write (REQ-HRN-061). Add a requirement-named test in the workspace or document a reason in .test-first-bypass.';
+const issuePreflightWarning =
+  'issue-preflight warning: local hook failed open; .github/workflows/issues.yml remains active. Owner: hook maintainer. Fix: inspect issue-preflight logs and wire output. Retest: npm run check.';
 
-function pre(event: Event, root: string) {
+async function pre(event: Event, root: string) {
   const tool = event.tool_name;
   const cwd = process.cwd();
+  const issueCwd = typeof event.cwd === 'string' && event.cwd.trim() !== '' ? event.cwd : cwd;
   const files = new Set<string>();
   const warnings = new Set<string>();
   const credentialDeny = (name: string, args: unknown) => {
@@ -99,10 +102,64 @@ function pre(event: Event, root: string) {
     if (result.stderr && result.exitCode === 0) warnings.add(testWarning);
     return result.exitCode !== 0;
   };
+  const checkIssuePreflight = async (input: { toolKind: 'shell' | 'mcp'; command?: string; mcpServer?: string; mcpTool?: string }) => {
+    const startMs = Date.now();
+    try {
+      const mod = await import('./issue-preflight/index.ts');
+      const decision = mod.evaluateIssuePreflight({ harness: 'codex', surface: 'cli', ...input, cwd: issueCwd, env: process.env }, { skipLog: true });
+      let validationOutcome: 'pass' | 'withheld' = 'pass';
+      let denyReason: string | null = null;
+      if (decision.decision !== 'allow') {
+        const wire = mod.formatWireResponse('codex', decision);
+        const check = mod.validatePreEmission({ harness: 'codex', stdout: wire.stdout, stderr: wire.stderr });
+        if (!check.ok) {
+          validationOutcome = 'withheld';
+          const failOpen = mod.staticFailOpenWire('codex');
+          const parsed = JSON.parse(failOpen.stdout) as { systemMessage?: string };
+          warnings.add(parsed.systemMessage ?? issuePreflightWarning);
+        } else {
+          const parsed = JSON.parse(wire.stdout) as {
+            hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string };
+            systemMessage?: string;
+          };
+          if (decision.decision === 'deny' && parsed.hookSpecificOutput?.permissionDecision === 'deny' && parsed.hookSpecificOutput.permissionDecisionReason) {
+            denyReason = parsed.hookSpecificOutput.permissionDecisionReason;
+          } else {
+            warnings.add(parsed.systemMessage ?? issuePreflightWarning);
+          }
+        }
+      }
+      if (decision.operation !== undefined && decision.repoScope !== undefined) {
+        const logRes = mod.appendComplianceLog(
+          {
+            schemaVersion: 1,
+            timestamp: new Date().toISOString(),
+            harness: 'codex',
+            surface: 'cli',
+            operation: decision.operation,
+            decision: validationOutcome === 'withheld' ? 'warn-allow' : decision.decision,
+            exitCode: decision.exitCode,
+            ruleIds: [...decision.ruleIds],
+            validationOutcome,
+            durationMs: Math.max(0, Date.now() - startMs),
+            repoScope: decision.repoScope,
+          },
+          process.env,
+        );
+        if (!logRes.ok && denyReason === null) warnings.add(logRes.warning);
+      }
+      return denyReason !== null ? deny(denyReason) : null;
+    } catch {
+      warnings.add(issuePreflightWarning);
+      return null;
+    }
+  };
   let writes: Change[];
   if (tool === 'Bash') {
     const command = commandOf(event);
     if (credentialDeny('run_command', { CommandLine: command })) return deny(protectedTarget);
+    const issueDeny = await checkIssuePreflight({ toolKind: 'shell', command });
+    if (issueDeny) return issueDeny;
     const paths = shellPaths(command);
     for (const file of paths.reads) files.add(path.resolve(file));
     writes = Array.from(paths.writes, (file) => ({ file, operation: 'Update', lines: [command] }));
@@ -111,7 +168,15 @@ function pre(event: Event, root: string) {
     writes = changes(commandOf(event));
     if (writes.some(({ file }) => matchCredentialPath(file, process.env, cwd))) return deny(protectedTarget);
   } else {
-    if (typeof tool === 'string' && tool.startsWith('mcp__') && credentialDeny('call_mcp_tool', { Arguments: event.tool_input })) return deny(protectedTarget);
+    if (typeof tool === 'string' && tool.startsWith('mcp__')) {
+      if (credentialDeny('call_mcp_tool', { Arguments: event.tool_input })) return deny(protectedTarget);
+      if (tool === 'mcp__github__create_issue' || tool === 'mcp__github__update_issue') {
+        const mcpTool = tool === 'mcp__github__create_issue' ? 'create_issue' : 'update_issue';
+        const issueDeny = await checkIssuePreflight({ toolKind: 'mcp', mcpServer: 'github', mcpTool });
+        if (issueDeny) return issueDeny;
+        return warnings.size ? { systemMessage: [...warnings].join('\n') } : {};
+      }
+    }
     return {};
   }
 
@@ -172,7 +237,7 @@ function post(event: Event, root: string) {
   return warnings.size ? { systemMessage: [...warnings].join('\n') } : {};
 }
 
-function run() {
+async function run() {
   let name: unknown;
   try {
     const event = parseJsonObject(fs.readFileSync(0, 'utf8'));
@@ -192,7 +257,7 @@ function run() {
       return systemMessage ? { systemMessage } : {};
     }
     if (name === 'PreToolUse') {
-      const checked = pre(event, root);
+      const checked = await pre(event, root);
       if (checked.hookSpecificOutput && 'permissionDecision' in checked.hookSpecificOutput) return checked;
       const reason = readingDenial(root, event);
       return reason ? deny(reason) : checked;
@@ -207,5 +272,5 @@ function run() {
 
 if (import.meta.main) {
   if (process.argv[2] === 'read') read(process.argv.slice(3));
-  else process.stdout.write(JSON.stringify(run()) + '\n');
+  else process.stdout.write(JSON.stringify(await run()) + '\n');
 }

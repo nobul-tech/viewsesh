@@ -8,5 +8,10 @@
     "docs/design-principles.md",
     // RFC-lite specification, amendment, and review process (RFC-0000).
     "rfcs/0000-rfc-process.md"
-  ]
+  ],
+  // Deny GitHub MCP issue-mutation tools so issue writes go through gh issue and issue-preflight (RFC-0042 REQ-HOK-606).
+  "permission": {
+    "mcp__github__create_issue": "deny",
+    "mcp__github__update_issue": "deny"
+  }
 }
