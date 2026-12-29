@@ -638,3 +638,121 @@ test('REQ-ISS-015: reviewGates emits REQ-HRN-071 truncation stderr notice when G
     }
   });
 });
+
+test('REQ-ISS-015: gates:review GraphQL defaultListOpenIssues reports missing conn, non-array nodes, and hasNextPage=false totalCount shortfalls', () => {
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
+  const refRel = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+
+  const nodesMarker = 'UNTRUSTED_GATES_NODES_931';
+  const nodesSecret = [nodesMarker, '_', 'gh', 'p_', '0123456789abcdef01234567'].join('');
+
+  withTempRepo((dir, since) => {
+    fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'rfcs'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, refRel), path.join(dir, refRel));
+    addCommit(dir, 'feat(core): first', 1);
+    addCommit(dir, 'feat(core): second', 2);
+    writeGateModes(dir, {
+      'test-first': 'observe',
+      mutation: 'enforce',
+      decisions: { 'test-first': { since, 'decide-after': { 'feature-prs': 2 } } },
+    });
+
+    const openNode = { number: 88, title: 'Gate decision due: test-first', state: 'OPEN', createdAt: '2026-12-10T00:00:00Z' };
+
+    const runWithGraphql = (gqlPayload: unknown) => {
+      let errText = '';
+      const deps: ReviewDeps = {
+        now: () => new Date('2026-12-13T00:00:00Z'),
+        stderr: (s: string) => {
+          errText += s;
+        },
+        execGh: (_root: string, args: string[]) => {
+          if (args[0] === 'api' && args[1] === 'graphql') {
+            return { status: 0, stdout: JSON.stringify(gqlPayload), stderr: '' };
+          }
+          if (args[0] === 'issue' && args[1] === 'create') {
+            return { status: 0, stdout: 'https://github.com/nobul-tech/viewsesh/issues/399\n', stderr: '' };
+          }
+          if (args[0] === 'issue' && args[1] === 'comment') {
+            return { status: 0, stdout: '', stderr: '' };
+          }
+          throw new Error(`unexpected gh args: ${args.join(' ')}`);
+        },
+      };
+      const res = reviewGates({ root: dir, issues: true }, deps);
+      return { res, errText };
+    };
+
+    // Case 1: missing repository.issues (data: { repository: {} } and data: {}).
+    for (const [label, payload] of [
+      ['missing repository.issues', { data: { repository: {} } }],
+      ['missing repository object', { data: {} }],
+    ] as const) {
+      const { res, errText } = runWithGraphql(payload);
+      assert.equal(res.ok, true, `${label}: ${res.errors.join('; ')}`);
+      assert.match(errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${errText}"`);
+      assert.match(errText, /repository\.issues/, `${label}: must name repository.issues; got "${errText}"`);
+      assert.match(errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
+      assert.match(errText, /npm run gates:review/, `${label}: must include npm run gates:review retest`);
+    }
+
+    // Case 2: non-array repository.issues.nodes (null and plantedSecret).
+    for (const [label, badNodes] of [
+      ['null nodes', null],
+      ['string nodes', nodesSecret],
+    ] as const) {
+      const { res, errText } = runWithGraphql({
+        data: {
+          repository: {
+            issues: {
+              totalCount: 0,
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: badNodes,
+            },
+          },
+        },
+      });
+      assert.equal(res.ok, true, `${label}: ${res.errors.join('; ')}`);
+      assert.match(errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${errText}"`);
+      assert.match(errText, /\bnodes\b/, `${label}: must name nodes; got "${errText}"`);
+      assert.match(errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
+      assert.match(errText, /npm run gates:review/, `${label}: must include npm run gates:review retest`);
+      assert.equal(errText.includes(nodesMarker), false, `${label}: zero-echo violated (marker)`);
+      assert.equal(errText.includes(nodesSecret), false, `${label}: zero-echo violated (secret)`);
+    }
+
+    // Case 3: hasNextPage: false, totalCount: 4, nodes: [1 valid issue].
+    const shortfall = runWithGraphql({
+      data: {
+        repository: {
+          issues: {
+            totalCount: 4,
+            pageInfo: { hasNextPage: false, endCursor: null },
+            nodes: [openNode],
+          },
+        },
+      },
+    });
+    assert.equal(shortfall.res.ok, true, shortfall.res.errors.join('; '));
+    assert.match(shortfall.errText, /REQ-HRN-071/);
+    assert.match(shortfall.errText, /\b1\/4\b/);
+    assert.match(shortfall.errText, /hasNextPage=false/);
+    assert.match(shortfall.errText, /Owner:\s*session commander/i);
+    assert.match(shortfall.errText, /npm run gates:review/);
+
+    // Paired positive clean control: totalCount: 1, hasNextPage: false, valid nodes -> empty stderr.
+    const clean = runWithGraphql({
+      data: {
+        repository: {
+          issues: {
+            totalCount: 1,
+            pageInfo: { hasNextPage: false, endCursor: null },
+            nodes: [openNode],
+          },
+        },
+      },
+    });
+    assert.equal(clean.res.ok, true, clean.res.errors.join('; '));
+    assert.equal(clean.errText, '', `clean GraphQL response must emit empty stderr; got "${clean.errText}"`);
+  });
+});

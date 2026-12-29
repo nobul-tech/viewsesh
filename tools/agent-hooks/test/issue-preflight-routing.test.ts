@@ -616,3 +616,180 @@ test('REQ-HOK-604 environment: short 200 ms child timeout and DEFAULT_LINT_TIMEO
     assert.match(r.stderr, /npm run check/);
   }
 });
+
+test('REQ-HOK-604: invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS surfaces sanitized REQ-HRN-071 warning without echoing raw value across core and adapters', async (t) => {
+  const mod = await loadIssuePreflight();
+  const p11 = (await import(pathToFileURL(path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'p11.ts')).href)) as {
+    scanP11(text: string): Array<{ kind: string; message: string }>;
+  };
+  const preEmit = (await import(pathToFileURL(CORE_MOD_PATH).href)) as {
+    validatePreEmission(input: {
+      harness: 'claude-code' | 'cursor' | 'antigravity' | 'codex' | 'opencode';
+      stdout: string;
+      stderr: string;
+      cursorEvent?: 'preToolUse' | 'beforeShellExecution';
+    }): { ok: boolean; failedStep?: number; message?: string };
+  };
+
+  type EvalWithSkip = (input: IssuePreflightInput, opts?: IssuePreflightOptions & { skipLog?: boolean }) => IssuePreflightDecision;
+  const evalPreflight = mod.evaluateIssuePreflight as EvalWithSkip;
+
+  const tmp = makeTempDir(t, 'viewsesh-ip-timeout-env-');
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+  fs.writeFileSync(path.join(repo, 'valid.md'), validTaskBody(), 'utf8');
+
+  const baseEnv = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+  delete baseEnv.VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS;
+  delete baseEnv.VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT;
+
+  const cmd = 'gh issue create --type Task --milestone v0.0 --title "governance: invalid timeout env check" --body-file valid.md';
+  const plantedSecret = ['gh', 'p_', 'TimeoutEnvSecret0123456789'].join('');
+  const invalidSecretVal = ['abc', plantedSecret].join('-');
+
+  // 1) Core evaluateIssuePreflight: test every invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS value individually.
+  const invalidCases: Array<{ label: string; value: string; forbiddenSubstrings: readonly string[]; forbiddenRe?: RegExp }> = [
+    { label: 'empty string', value: '', forbiddenSubstrings: [], forbiddenRe: /VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS\s*=\s*['"`]{2}/ },
+    { label: 'zero', value: '0', forbiddenSubstrings: [], forbiddenRe: /(?:VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS\s*=\s*0\b|['"`]0['"`])/ },
+    { label: 'negative integer', value: '-5', forbiddenSubstrings: ['-5'] },
+    { label: 'unit suffix 5s', value: '5s', forbiddenSubstrings: ['5s'] },
+    { label: 'planted secret value', value: invalidSecretVal, forbiddenSubstrings: ['abc-', plantedSecret, invalidSecretVal] },
+  ];
+
+  for (const tc of invalidCases) {
+    const decision = evalPreflight(
+      {
+        harness: 'claude-code',
+        surface: 'cli',
+        toolKind: 'shell',
+        command: cmd,
+        cwd: repo,
+        env: { ...baseEnv, VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS: tc.value },
+      },
+      { hookRepoRoot: REPO_ROOT, skipLog: true },
+    );
+    assert.equal(decision.decision, 'allow', `${tc.label}: valid command must still allow; reason=${decision.reason ?? ''}`);
+    assert.equal(decision.exitCode, 0, `${tc.label}: valid command must return semantic exitCode 0`);
+
+    const warnings = (decision as { warnings?: unknown }).warnings;
+    assert.ok(
+      Array.isArray(warnings) && warnings.length > 0 && warnings.every((w): w is string => typeof w === 'string'),
+      `${tc.label}: expected non-empty string[] warnings on decision; got ${JSON.stringify(warnings)}`,
+    );
+    const joined = (warnings as string[]).join('\n');
+    assert.match(joined, /REQ-HRN-071/, `${tc.label}: warning must cite REQ-HRN-071; got "${joined}"`);
+    assert.match(joined, /VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS/, `${tc.label}: warning must name VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS; got "${joined}"`);
+    assert.match(joined, /Owner:\s*hook maintainer/i, `${tc.label}: warning must name Owner: hook maintainer`);
+    assert.match(joined, /npm run check/, `${tc.label}: warning must include npm run check retest`);
+    assert.deepEqual(p11.scanP11(joined), [], `${tc.label}: warning must be P11-clean`);
+    for (const badSub of tc.forbiddenSubstrings) {
+      assert.equal(joined.includes(badSub), false, `${tc.label}: warning must never echo raw value substring "${badSub}"`);
+    }
+    if (tc.forbiddenRe !== undefined) {
+      assert.doesNotMatch(joined, tc.forbiddenRe, `${tc.label}: warning must never echo raw value`);
+    }
+  }
+
+  // 2) Adapters (claude, cursor beforeShellExecution, cursor preToolUse, agy) surface bounded, pre-emission-validated stderr warnings with zero echo.
+  const adapterBadVal = ['bad', plantedSecret].join('-');
+  const adapterBadEnv = { ...baseEnv, VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS: adapterBadVal };
+  const adapters: Array<{
+    label: string;
+    via: 'claude' | 'cursor' | 'agy';
+    harness: 'claude-code' | 'cursor' | 'antigravity';
+    cursorEvent?: 'preToolUse' | 'beforeShellExecution';
+    payload: string;
+  }> = [
+    {
+      label: 'claude',
+      via: 'claude',
+      harness: 'claude-code',
+      payload: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: cmd }, cwd: repo }),
+    },
+    {
+      label: 'cursor beforeShellExecution',
+      via: 'cursor',
+      harness: 'cursor',
+      cursorEvent: 'beforeShellExecution',
+      payload: JSON.stringify({ hook_event_name: 'beforeShellExecution', cursor_version: '2.4.0', command: cmd, cwd: repo }),
+    },
+    {
+      label: 'cursor preToolUse',
+      via: 'cursor',
+      harness: 'cursor',
+      cursorEvent: 'preToolUse',
+      payload: JSON.stringify({
+        hook_event_name: 'PreToolUse',
+        cursor_version: '2.4.0',
+        tool_name: 'run_terminal_command',
+        tool_input: { command: cmd },
+        cwd: repo,
+      }),
+    },
+    {
+      label: 'agy',
+      via: 'agy',
+      harness: 'antigravity',
+      payload: JSON.stringify({
+        hookEventName: 'PreToolUse',
+        conversationId: 'conv-timeout-env',
+        rootConversationId: 'conv-timeout-env',
+        cwd: repo,
+        toolCall: { id: 'tc-timeout-env', name: 'run_command', args: { CommandLine: cmd } },
+      }),
+    },
+  ];
+
+  for (const ad of adapters) {
+    const wire = mod.runIssuePreflightAdapter(ad.via, ad.payload, adapterBadEnv, { hookRepoRoot: REPO_ROOT });
+    assert.equal(wire.exitCode, 0, `${ad.label}: valid command with invalid timeout env must exit 0`);
+    assert.equal(wire.stdout, '', `${ad.label}: allow warning must keep stdout empty`);
+    assert.ok(wire.stderr.length > 0, `${ad.label}: expected non-empty stderr warning for invalid VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS`);
+    assert.match(wire.stderr, /REQ-HRN-071/, `${ad.label}: stderr must cite REQ-HRN-071; got "${wire.stderr}"`);
+    assert.match(wire.stderr, /VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS/, `${ad.label}: stderr must name VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS`);
+    assert.match(wire.stderr, /Owner:\s*hook maintainer/i, `${ad.label}: stderr must name Owner: hook maintainer`);
+    assert.match(wire.stderr, /npm run check/, `${ad.label}: stderr must include npm run check`);
+    assert.ok(Buffer.byteLength(wire.stderr, 'utf8') <= 8_192, `${ad.label}: stderr must stay <= 8,192 B`);
+    assert.equal(
+      preEmit.validatePreEmission({
+        harness: ad.harness,
+        stdout: wire.stdout,
+        stderr: wire.stderr,
+        ...(ad.cursorEvent !== undefined ? { cursorEvent: ad.cursorEvent } : {}),
+      }).ok,
+      true,
+      `${ad.label}: stderr warning must pass REQ-HOK-608 validatePreEmission`,
+    );
+    assert.deepEqual(p11.scanP11(wire.stderr), [], `${ad.label}: stderr warning must be P11-clean`);
+    assert.equal(wire.stderr.includes('bad-'), false, `${ad.label}: stderr must not echo raw prefix`);
+    assert.equal(wire.stderr.includes(plantedSecret), false, `${ad.label}: stderr must not echo planted secret`);
+  }
+
+  // 3) Paired positive clean controls: VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS unset (undefined) AND valid ('15000') emit zero warnings.
+  for (const [label, envObj] of [
+    ['unset env', baseEnv],
+    ['valid 15000 env', { ...baseEnv, VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS: '15000' }],
+  ] as const) {
+    const cleanDecision = evalPreflight(
+      { harness: 'claude-code', surface: 'cli', toolKind: 'shell', command: cmd, cwd: repo, env: envObj },
+      { hookRepoRoot: REPO_ROOT, skipLog: true },
+    );
+    assert.equal(cleanDecision.decision, 'allow', `${label}: must allow`);
+    const cleanWarnings = (cleanDecision as { warnings?: unknown }).warnings;
+    assert.ok(
+      cleanWarnings === undefined || (Array.isArray(cleanWarnings) && cleanWarnings.length === 0),
+      `${label}: must emit zero core warnings; got ${JSON.stringify(cleanWarnings)}`,
+    );
+
+    for (const ad of adapters) {
+      const cleanWire = mod.runIssuePreflightAdapter(ad.via, ad.payload, envObj, { hookRepoRoot: REPO_ROOT });
+      assert.equal(cleanWire.exitCode, 0, `${label} ${ad.label}: must exit 0`);
+      assert.equal(cleanWire.stdout, '', `${label} ${ad.label}: stdout must be empty`);
+      assert.equal(cleanWire.stderr, '', `${label} ${ad.label}: stderr must be empty; got "${cleanWire.stderr}"`);
+    }
+  }
+});

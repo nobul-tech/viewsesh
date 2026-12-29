@@ -909,3 +909,212 @@ test('REQ-ISS-015: createGhClient listIssues emits REQ-HRN-071 truncation stderr
     assert.equal(cleanErr, '', `hasNextPage=false (endCursor=${JSON.stringify(endCursor)}) must emit empty stderr`);
   }
 });
+
+test('REQ-ISS-015: harness:status GraphQL listIssues reports truncated labels, missing conn, non-array nodes, malformed labels.nodes, and hasNextPage=false totalCount shortfalls', async (t) => {
+  const mod = (await import('../src/status.ts')) as {
+    createGhClient: (
+      cwd: string,
+      opts?: {
+        maxPages?: number;
+        stderr?: (s: string) => void;
+        execGh?: (args: readonly string[]) => { status: number | null; stdout: string; stderr: string; error?: Error };
+      },
+    ) => IssuesClient;
+  };
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-gql-shapes-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 }));
+
+  const nodesMarker = 'UNTRUSTED_STATUS_NODES_921';
+  const nodesSecret = [nodesMarker, '_', 'gh', 'p_', '0123456789abcdef01234567'].join('');
+  const labelMarker = 'UNTRUSTED_STATUS_LABEL_922';
+  const labelSecret = [labelMarker, '_', 'gh', 'p_', '11223344556677889900abcd'].join('');
+  const labelNodesMarker = 'UNTRUSTED_STATUS_LABEL_NODES_923';
+  const labelNodesSecret = [labelNodesMarker, '_', 'gh', 'p_', '22334455667788990011bcde'].join('');
+
+  const runList = (payload: unknown) => {
+    let errText = '';
+    const client = mod.createGhClient(tmpRoot, {
+      stderr: (s) => {
+        errText += s;
+      },
+      execGh: () => ({ status: 0, stdout: JSON.stringify(payload), stderr: '' }),
+    });
+    const issues = client.listIssues('open');
+    return { issues, errText };
+  };
+
+  // Case 1 (paired positive & negative for status.ts truncated labels): labels.pageInfo.hasNextPage: true on #77 vs false control.
+  const truncLabels = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 1,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 77,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: { pageInfo: { hasNextPage: true }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(truncLabels.issues.length, 1);
+  assert.match(truncLabels.errText, /REQ-HRN-071/);
+  assert.match(truncLabels.errText, /truncated labels on issue #77/);
+  assert.match(truncLabels.errText, /Owner:\s*session commander/i);
+  assert.match(truncLabels.errText, /npm run harness:status/);
+
+  const labelsNotTrunc = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 1,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 77,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(labelsNotTrunc.issues.length, 1);
+  assert.equal(labelsNotTrunc.errText, '', 'labels.pageInfo.hasNextPage=false control must emit empty stderr');
+
+  // Case 2: missing repository.issues (data: { repository: {} } and data: {}).
+  for (const [label, payload] of [
+    ['missing repository.issues', { data: { repository: {} } }],
+    ['missing repository object', { data: {} }],
+  ] as const) {
+    const res = runList(payload);
+    assert.equal(res.issues.length, 0);
+    assert.match(res.errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${res.errText}"`);
+    assert.match(res.errText, /repository\.issues/, `${label}: must name repository.issues; got "${res.errText}"`);
+    assert.match(res.errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
+    assert.match(res.errText, /npm run harness:status/, `${label}: must include npm run harness:status retest`);
+  }
+
+  // Case 3: non-array repository.issues.nodes (null and plantedSecret).
+  for (const [label, badNodes] of [
+    ['null nodes', null],
+    ['string nodes', nodesSecret],
+  ] as const) {
+    const res = runList({
+      data: {
+        repository: {
+          issues: {
+            totalCount: 0,
+            pageInfo: { hasNextPage: false, endCursor: null },
+            nodes: badNodes,
+          },
+        },
+      },
+    });
+    assert.equal(res.issues.length, 0);
+    assert.match(res.errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${res.errText}"`);
+    assert.match(res.errText, /\bnodes\b/, `${label}: must name nodes; got "${res.errText}"`);
+    assert.match(res.errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
+    assert.match(res.errText, /npm run harness:status/, `${label}: must include npm run harness:status retest`);
+    assert.equal(res.errText.includes(nodesMarker), false, `${label}: zero-echo violated (marker)`);
+    assert.equal(res.errText.includes(nodesSecret), false, `${label}: zero-echo violated (secret)`);
+  }
+
+  // Case 4: malformed n.labels (non-object) AND non-array n.labels.nodes verified individually.
+  for (const [label, issueNum, badLabels, marker, secret] of [
+    ['non-object labels', 78, labelSecret, labelMarker, labelSecret],
+    ['non-array labels.nodes', 79, { pageInfo: { hasNextPage: false }, nodes: labelNodesSecret }, labelNodesMarker, labelNodesSecret],
+  ] as const) {
+    const res = runList({
+      data: {
+        repository: {
+          issues: {
+            totalCount: 1,
+            pageInfo: { hasNextPage: false, endCursor: null },
+            nodes: [
+              {
+                number: issueNum,
+                title: STATUS_ISSUE_TITLE,
+                body: 'Automated status (REQ-HRN-241).',
+                state: 'OPEN',
+                labels: badLabels,
+                createdAt: '2026-12-01T00:00:00Z',
+              },
+            ],
+          },
+        },
+      },
+    });
+    assert.equal(res.issues.length, 1);
+    assert.match(res.errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${res.errText}"`);
+    assert.match(res.errText, /\blabels\b/i, `${label}: must name labels; got "${res.errText}"`);
+    assert.match(res.errText, new RegExp(`#${issueNum}\\b`), `${label}: must name #${issueNum}; got "${res.errText}"`);
+    assert.match(res.errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
+    assert.match(res.errText, /npm run harness:status/, `${label}: must include npm run harness:status retest`);
+    assert.equal(res.errText.includes(marker), false, `${label}: zero-echo violated (marker)`);
+    assert.equal(res.errText.includes(secret), false, `${label}: zero-echo violated (secret)`);
+  }
+
+  // Case 5: hasNextPage: false with totalCount: 5 and only 1 node loaded -> REQ-HRN-071 shortfall notice.
+  const shortfall = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 5,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 80,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(shortfall.issues.length, 1);
+  assert.match(shortfall.errText, /REQ-HRN-071/);
+  assert.match(shortfall.errText, /\b1\/5\b/);
+  assert.match(shortfall.errText, /hasNextPage=false/);
+  assert.match(shortfall.errText, /Owner:\s*session commander/i);
+  assert.match(shortfall.errText, /npm run harness:status/);
+
+  // Paired positive clean control: totalCount: 1, hasNextPage: false, valid nodes + valid labels.nodes -> empty stderr.
+  const clean = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 1,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 81,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(clean.issues.length, 1);
+  assert.equal(clean.errText, '', `clean GraphQL response must emit empty stderr; got "${clean.errText}"`);
+});

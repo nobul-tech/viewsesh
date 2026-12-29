@@ -641,3 +641,103 @@ test('REQ-ISS-015: issue-view computes omitted malformed counts from pre-filter 
   assert.equal(cleanAbsentTotal.truncation.labelsOmitted, 0);
   assert.equal(cleanAbsentTotal.truncation.notice, null);
 });
+
+test('REQ-ISS-015: issue-view reports malformed non-null parent and non-array nested connection nodes via REQ-HRN-071 truncation notice with zero raw echo', async () => {
+  const { runCli } = await loadIssueView();
+
+  const parentObjMarker = 'UNTRUSTED_PARENT_OBJ_911';
+  const parentObjSecret = [parentObjMarker, '_', 'gh', 'p_', '0123456789abcdef01234567'].join('');
+  const parentStrMarker = 'UNTRUSTED_PARENT_STR_912';
+  const parentStrSecret = [parentStrMarker, '_', 'gh', 'p_', '11223344556677889900abcd'].join('');
+  const connNodesMarker = 'UNTRUSTED_CONN_NODES_913';
+  const connNodesSecret = [connNodesMarker, '_', 'gh', 'p_', '22334455667788990011bcde'].join('');
+  const connWrapperMarker = 'UNTRUSTED_CONN_WRAPPER_914';
+  const connWrapperSecret = [connWrapperMarker, '_', 'gh', 'p_', '33445566778899001122cdef'].join('');
+
+  const cleanBase: Record<string, unknown> = {
+    parent: null,
+    subIssues: { nodes: [] },
+    blockedBy: { nodes: [] },
+    blocking: { nodes: [] },
+    labels: { nodes: [] },
+    comments: { pageInfo: { hasNextPage: false }, nodes: [] },
+  };
+
+  const runJson = (overrides: Record<string, unknown>) => {
+    const io = captureIo();
+    const code = runCli(['425', '--repo', 'nobul-tech/viewsesh', '--json'], {
+      io: io.io,
+      execGh: () => ({ status: 0, stdout: makeGraphqlPayload({ ...cleanBase, ...overrides }), stderr: '' }),
+    });
+    assert.equal(code, 0, io.err());
+    const rawOut = io.out();
+    const view = JSON.parse(rawOut) as {
+      issue: { dependencies: { parent: unknown } };
+      truncation: { anyTruncated: boolean; notice: string | null };
+    };
+    return { rawOut, view };
+  };
+
+  // Case 1a: malformed object rawIssue.parent ({ number: -1, title: plantedSecret }).
+  const badParentObj = runJson({ parent: { number: -1, title: parentObjSecret } });
+  assert.equal(badParentObj.view.issue.dependencies.parent, null);
+  assert.equal(badParentObj.view.truncation.anyTruncated, true, `malformed object parent must set anyTruncated=true: ${badParentObj.rawOut}`);
+  const notice1a = badParentObj.view.truncation.notice ?? '';
+  assert.match(notice1a, /REQ-HRN-071/);
+  assert.match(notice1a, /\bparent\b/i);
+  assert.match(notice1a, /Owner:\s*caller/i);
+  assert.match(notice1a, /npm run issue:view --/);
+  assert.equal(notice1a.includes(parentObjMarker), false, 'Case 1a notice must not echo raw parent marker');
+  assert.equal(notice1a.includes(parentObjSecret), false, 'Case 1a notice must not echo raw parent secret');
+  assert.equal(badParentObj.rawOut.includes(parentObjMarker), false, 'Case 1a JSON output must not echo malformed parent marker');
+  assert.equal(badParentObj.rawOut.includes(parentObjSecret), false, 'Case 1a JSON output must not echo malformed parent secret');
+
+  // Case 1b: malformed non-object rawIssue.parent (plantedSecret2).
+  const badParentStr = runJson({ parent: parentStrSecret });
+  assert.equal(badParentStr.view.issue.dependencies.parent, null);
+  assert.equal(badParentStr.view.truncation.anyTruncated, true, `non-object parent must set anyTruncated=true: ${badParentStr.rawOut}`);
+  const notice1b = badParentStr.view.truncation.notice ?? '';
+  assert.match(notice1b, /REQ-HRN-071/);
+  assert.match(notice1b, /\bparent\b/i);
+  assert.match(notice1b, /Owner:\s*caller/i);
+  assert.match(notice1b, /npm run issue:view --/);
+  assert.equal(notice1b.includes(parentStrMarker), false, 'Case 1b notice must not echo raw parent marker');
+  assert.equal(notice1b.includes(parentStrSecret), false, 'Case 1b notice must not echo raw parent secret');
+  assert.equal(badParentStr.rawOut.includes(parentStrMarker), false, 'Case 1b JSON output must not echo malformed parent marker');
+  assert.equal(badParentStr.rawOut.includes(parentStrSecret), false, 'Case 1b JSON output must not echo malformed parent secret');
+
+  // Case 2: 5 individual single-connection checks with totalCount omitted and non-array nodes.
+  for (const connName of ['subIssues', 'blockedBy', 'blocking', 'labels', 'comments'] as const) {
+    const badConnValue = connName === 'comments' ? { pageInfo: { hasNextPage: false }, nodes: connNodesSecret } : { nodes: connNodesSecret };
+    const { rawOut, view } = runJson({ [connName]: badConnValue });
+    assert.equal(view.truncation.anyTruncated, true, `${connName}: non-array nodes must set anyTruncated=true: ${rawOut}`);
+    const notice = view.truncation.notice ?? '';
+    assert.match(notice, /REQ-HRN-071/, `${connName}: notice must cite REQ-HRN-071; got "${notice}"`);
+    assert.match(notice, new RegExp(`\\b${connName}\\b`), `${connName}: notice must name exact connection "${connName}"; got "${notice}"`);
+    assert.match(notice, /Owner:\s*caller/i, `${connName}: notice must name Owner: caller`);
+    assert.match(notice, /npm run issue:view --/, `${connName}: notice must include npm run issue:view -- retest`);
+    assert.equal(notice.includes(connNodesMarker), false, `${connName}: notice zero-echo violated (marker)`);
+    assert.equal(notice.includes(connNodesSecret), false, `${connName}: notice zero-echo violated (secret)`);
+    assert.equal(rawOut.includes(connNodesMarker), false, `${connName}: JSON output zero-echo violated (marker)`);
+    assert.equal(rawOut.includes(connNodesSecret), false, `${connName}: JSON output zero-echo violated (secret)`);
+  }
+
+  // Case 2b: non-object connection wrapper check (blockedBy: plantedWrapperSecret).
+  const badWrapper = runJson({ blockedBy: connWrapperSecret });
+  assert.equal(badWrapper.view.truncation.anyTruncated, true, `non-object blockedBy wrapper must set anyTruncated=true: ${badWrapper.rawOut}`);
+  const wrapperNotice = badWrapper.view.truncation.notice ?? '';
+  assert.match(wrapperNotice, /REQ-HRN-071/);
+  assert.match(wrapperNotice, /\bblockedBy\b/);
+  assert.match(wrapperNotice, /Owner:\s*caller/i);
+  assert.match(wrapperNotice, /npm run issue:view --/);
+  assert.equal(wrapperNotice.includes(connWrapperMarker), false, 'wrapper notice zero-echo violated (marker)');
+  assert.equal(wrapperNotice.includes(connWrapperSecret), false, 'wrapper notice zero-echo violated (secret)');
+  assert.equal(badWrapper.rawOut.includes(connWrapperMarker), false, 'wrapper JSON output zero-echo violated (marker)');
+  assert.equal(badWrapper.rawOut.includes(connWrapperSecret), false, 'wrapper JSON output zero-echo violated (secret)');
+
+  // Paired positive clean control: valid parent: null and valid { nodes: [] } on all 5 connections.
+  const clean = runJson({});
+  assert.equal(clean.view.issue.dependencies.parent, null);
+  assert.equal(clean.view.truncation.anyTruncated, false, `clean payload must not report truncation: ${clean.rawOut}`);
+  assert.equal(clean.view.truncation.notice, null);
+});

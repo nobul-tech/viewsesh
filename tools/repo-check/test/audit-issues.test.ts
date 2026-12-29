@@ -1130,3 +1130,313 @@ test('REQ-ISS-014: audit-issues reports REQ-HRN-071 finding when nested connecti
   assert.equal(exactRes.status, 'pass', `exact totalCount control must pass: ${JSON.stringify(exactRes.findings)}`);
   assert.deepEqual(exactRes.findings, []);
 });
+
+test('REQ-ISS-014: audit-issues --network reports non-array repository.issues.nodes, top-level hasNextPage=false shortfall, empty top-level endCursor, malformed labels/labels.nodes, and non-object initialConn', async (t) => {
+  const mod = await loadAuditIssues();
+  const root = makeTempRoot(t);
+  const nowMs = Date.parse('2026-12-29T12:00:00Z');
+
+  const topNodesMarker = 'UNTRUSTED_TOP_NODES_MARKER_901';
+  const topNodesSecret = [topNodesMarker, '_', 'gh', 'p_', '0123456789abcdef01234567'].join('');
+  const labelsMarker = 'UNTRUSTED_RAW_LABELS_MARKER_902';
+  const labelsSecret = [labelsMarker, '_', 'gh', 'p_', '11223344556677889900abcd'].join('');
+  const labelNodesMarker = 'UNTRUSTED_LABEL_NODES_MARKER_903';
+  const labelNodesSecret = [labelNodesMarker, '_', 'gh', 'p_', '22334455667788990011bcde'].join('');
+  const connMarker = 'UNTRUSTED_CONN_WRAPPER_MARKER_904';
+  const connSecret = [connMarker, '_', 'gh', 'p_', '33445566778899001122cdef'].join('');
+
+  // Case 1: non-array top-level repository.issues.nodes (null and dynamic planted string).
+  for (const [label, badNodes] of [
+    ['null repository.issues.nodes', null],
+    ['string repository.issues.nodes', topNodesSecret],
+  ] as const) {
+    const res = mod.runNetworkAudit({
+      repo: 'nobul-tech/viewsesh',
+      root,
+      nowMs,
+      retryDelaysMs: [1],
+      execGh: () => ({
+        status: 0,
+        stdout: JSON.stringify({
+          data: {
+            repository: {
+              issues: {
+                totalCount: 0,
+                pageInfo: { hasNextPage: false, endCursor: null },
+                nodes: badNodes,
+              },
+            },
+          },
+        }),
+        stderr: '',
+      }),
+    });
+    const serialized = JSON.stringify(res.findings);
+    assert.equal(res.status, 'fail', `${label}: must fail audit; got ${serialized}`);
+    assert.equal(res.exitCode, 1, `${label}: must return exitCode 1`);
+    assert.equal(
+      res.findings.some(
+        (f) =>
+          /REQ-HRN-071/.test(f.found) &&
+          /repository\.issues\.nodes/.test(f.found) &&
+          /repo-check maintainer/i.test(f.fix) &&
+          /npm run audit:issues -- --network/.test(f.retest),
+      ),
+      true,
+      `${label}: expected REQ-HRN-071 finding naming repository.issues.nodes; got ${serialized}`,
+    );
+    assert.equal(serialized.includes(topNodesMarker), false, `${label}: zero-echo violated (marker)`);
+    assert.equal(serialized.includes(topNodesSecret), false, `${label}: zero-echo violated (secret)`);
+  }
+
+  // Case 2: top-level hasNextPage=false shortfall (totalCount: 5, nodes: [1 valid issue]).
+  const topShortfall = mod.runNetworkAudit({
+    repo: 'nobul-tech/viewsesh',
+    root,
+    nowMs,
+    retryDelaysMs: [1],
+    execGh: () => ({
+      status: 0,
+      stdout: JSON.stringify({
+        data: {
+          repository: {
+            issues: {
+              totalCount: 5,
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [makeIssueNode({ number: 301, labels: { totalCount: 0, nodes: [] } })],
+            },
+          },
+        },
+      }),
+      stderr: '',
+    }),
+  });
+  assert.equal(topShortfall.status, 'fail', 'top-level hasNextPage=false shortfall must fail');
+  assert.equal(topShortfall.exitCode, 1);
+  assert.equal(
+    topShortfall.findings.some(
+      (f) =>
+        /REQ-HRN-071/.test(f.found) &&
+        /\b1\/5\b/.test(f.found) &&
+        /hasNextPage=false/.test(f.found) &&
+        /repo-check maintainer/i.test(f.fix) &&
+        /npm run audit:issues -- --network/.test(f.retest),
+    ),
+    true,
+    `expected REQ-HRN-071 top-level shortfall 1/5 with hasNextPage=false; got ${JSON.stringify(topShortfall.findings)}`,
+  );
+
+  // Case 3: top-level hasNextPage: true with empty endCursor ('') must stop after 1 call and report REQ-HRN-071.
+  let emptyCursorCalls = 0;
+  const emptyCursorRes = mod.runNetworkAudit({
+    repo: 'nobul-tech/viewsesh',
+    root,
+    nowMs,
+    maxPagesPerConn: 5,
+    retryDelaysMs: [1],
+    execGh: () => {
+      emptyCursorCalls += 1;
+      return {
+        status: 0,
+        stdout: JSON.stringify({
+          data: {
+            repository: {
+              issues: {
+                totalCount: 3,
+                pageInfo: { hasNextPage: true, endCursor: '' },
+                nodes: [makeIssueNode({ number: 302, labels: { totalCount: 0, nodes: [] } })],
+              },
+            },
+          },
+        }),
+        stderr: '',
+      };
+    },
+  });
+  assert.equal(emptyCursorCalls, 1, `empty top-level endCursor must not loop/re-query; called ${emptyCursorCalls} times`);
+  assert.equal(emptyCursorRes.status, 'fail');
+  assert.equal(emptyCursorRes.exitCode, 1);
+  assert.equal(
+    emptyCursorRes.findings.some(
+      (f) => /REQ-HRN-071/.test(f.found) && /repo-check maintainer/i.test(f.fix) && /npm run audit:issues -- --network/.test(f.retest),
+    ),
+    true,
+    `expected REQ-HRN-071 finding on empty top-level endCursor; got ${JSON.stringify(emptyCursorRes.findings)}`,
+  );
+
+  // Case 4a: non-null non-object raw.labels (planted string, no totalCount).
+  const badLabelsWrapper = mod.runNetworkAudit({
+    repo: 'nobul-tech/viewsesh',
+    root,
+    nowMs,
+    retryDelaysMs: [1],
+    execGh: () => ({
+      status: 0,
+      stdout: JSON.stringify({
+        data: {
+          repository: {
+            issues: {
+              totalCount: 1,
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [makeIssueNode({ number: 304, labels: labelsSecret })],
+            },
+          },
+        },
+      }),
+      stderr: '',
+    }),
+  });
+  const badLabelsSer = JSON.stringify(badLabelsWrapper.findings);
+  assert.equal(badLabelsWrapper.status, 'fail', 'non-object raw.labels must fail audit');
+  assert.equal(badLabelsWrapper.exitCode, 1);
+  assert.equal(
+    badLabelsWrapper.findings.some(
+      (f) =>
+        f.issueNumber === 304 &&
+        /REQ-HRN-071/.test(f.found) &&
+        /\blabels\b/i.test(f.found) &&
+        /#304\b/.test(f.found) &&
+        /repo-check maintainer/i.test(f.fix) &&
+        /npm run audit:issues -- --network/.test(f.retest),
+    ),
+    true,
+    `expected REQ-HRN-071 finding for non-object raw.labels on #304; got ${badLabelsSer}`,
+  );
+  assert.equal(badLabelsSer.includes(labelsMarker), false, 'non-object raw.labels zero-echo violated (marker)');
+  assert.equal(badLabelsSer.includes(labelsSecret), false, 'non-object raw.labels zero-echo violated (secret)');
+
+  // Case 4b: object raw.labels with non-array labels.nodes (null and object, no totalCount) verified individually.
+  for (const [label, issueNum, badLabelNodes] of [
+    ['null labels.nodes', 305, null],
+    ['object labels.nodes', 306, { bad: labelNodesSecret }],
+  ] as const) {
+    const res = mod.runNetworkAudit({
+      repo: 'nobul-tech/viewsesh',
+      root,
+      nowMs,
+      retryDelaysMs: [1],
+      execGh: () => ({
+        status: 0,
+        stdout: JSON.stringify({
+          data: {
+            repository: {
+              issues: {
+                totalCount: 1,
+                pageInfo: { hasNextPage: false, endCursor: null },
+                nodes: [makeIssueNode({ number: issueNum, labels: { nodes: badLabelNodes } })],
+              },
+            },
+          },
+        }),
+        stderr: '',
+      }),
+    });
+    const ser = JSON.stringify(res.findings);
+    assert.equal(res.status, 'fail', `${label}: must fail audit; got ${ser}`);
+    assert.equal(res.exitCode, 1, `${label}: must return exitCode 1`);
+    assert.equal(
+      res.findings.some(
+        (f) =>
+          f.issueNumber === issueNum &&
+          /REQ-HRN-071/.test(f.found) &&
+          /\blabels\b/i.test(f.found) &&
+          new RegExp(`#${issueNum}\\b`).test(f.found) &&
+          /repo-check maintainer/i.test(f.fix) &&
+          /npm run audit:issues -- --network/.test(f.retest),
+      ),
+      true,
+      `${label}: expected REQ-HRN-071 finding naming labels and #${issueNum}; got ${ser}`,
+    );
+    assert.equal(ser.includes(labelNodesMarker), false, `${label}: zero-echo violated (marker)`);
+    assert.equal(ser.includes(labelNodesSecret), false, `${label}: zero-echo violated (secret)`);
+  }
+
+  // Case 5: non-null non-undefined non-object initialConn on nested connections (blockedBy and subIssues) emit separate findings.
+  const badInitialConn = mod.runNetworkAudit({
+    repo: 'nobul-tech/viewsesh',
+    root,
+    nowMs,
+    retryDelaysMs: [1],
+    execGh: () => ({
+      status: 0,
+      stdout: JSON.stringify({
+        data: {
+          repository: {
+            issues: {
+              totalCount: 1,
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [
+                makeIssueNode({
+                  number: 307,
+                  labels: { totalCount: 0, nodes: [] },
+                  blockedBy: connSecret,
+                  subIssues: 42,
+                }),
+              ],
+            },
+          },
+        },
+      }),
+      stderr: '',
+    }),
+  });
+  const badConnSer = JSON.stringify(badInitialConn.findings);
+  assert.equal(badInitialConn.status, 'fail', 'non-object nested initialConn must fail audit');
+  assert.equal(badInitialConn.exitCode, 1);
+  const blockedByFinding = badInitialConn.findings.find(
+    (f) =>
+      f.issueNumber === 307 &&
+      /REQ-HRN-071/.test(f.found) &&
+      /\bblockedBy\b/.test(f.found) &&
+      !/\bsubIssues\b/.test(f.found) &&
+      /repo-check maintainer/i.test(f.fix) &&
+      /npm run audit:issues -- --network/.test(f.retest),
+  );
+  const subIssuesFinding = badInitialConn.findings.find(
+    (f) =>
+      f.issueNumber === 307 &&
+      /REQ-HRN-071/.test(f.found) &&
+      /\bsubIssues\b/.test(f.found) &&
+      !/\bblockedBy\b/.test(f.found) &&
+      /repo-check maintainer/i.test(f.fix) &&
+      /npm run audit:issues -- --network/.test(f.retest),
+  );
+  assert.ok(blockedByFinding, `expected dedicated REQ-HRN-071 finding for non-object blockedBy on #307; got ${badConnSer}`);
+  assert.ok(subIssuesFinding, `expected dedicated REQ-HRN-071 finding for non-object subIssues on #307; got ${badConnSer}`);
+  assert.notStrictEqual(blockedByFinding, subIssuesFinding, 'blockedBy and subIssues must be reported as separate findings');
+  assert.equal(badConnSer.includes(connMarker), false, 'non-object initialConn zero-echo violated (marker)');
+  assert.equal(badConnSer.includes(connSecret), false, 'non-object initialConn zero-echo violated (secret)');
+
+  // Paired positive clean control: valid repository.issues, valid labels, null/undefined optional connections pass cleanly.
+  const cleanRes = mod.runNetworkAudit({
+    repo: 'nobul-tech/viewsesh',
+    root,
+    nowMs,
+    retryDelaysMs: [1],
+    execGh: () => ({
+      status: 0,
+      stdout: JSON.stringify({
+        data: {
+          repository: {
+            issues: {
+              totalCount: 1,
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [
+                makeIssueNode({
+                  number: 310,
+                  labels: { totalCount: 0, nodes: [] },
+                  blockedBy: null,
+                  subIssues: undefined,
+                }),
+              ],
+            },
+          },
+        },
+      }),
+      stderr: '',
+    }),
+  });
+  assert.equal(cleanRes.status, 'pass', `clean control must pass: ${JSON.stringify(cleanRes.findings)}`);
+  assert.equal(cleanRes.exitCode, 0);
+  assert.deepEqual(cleanRes.findings, []);
+});

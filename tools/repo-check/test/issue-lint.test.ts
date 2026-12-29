@@ -2770,3 +2770,91 @@ test('REQ-ISS-011: actions webhook mode reports malformed issue.labels entries v
   assert.equal(cliCleanCode, 0);
   assert.equal(cliCleanIo.err(), '', 'clean webhook labels must emit zero stderr notices');
 });
+
+test('REQ-ISS-007: quarantined 357-*.csv detection and URL masking handle mixed-case extensions and schemes case-insensitively', async () => {
+  const mod = await loadIssueLint();
+  const syntheticShorthand = ['M', '1062', '-', '001'].join('');
+
+  // Case 1a: mixed-case docs/engineering/357-endpoints.Csv without caveat/hold triggers ISS-ANTI-004.
+  const mixedCsvA = mod.lintIssue({
+    mode: 'create',
+    root: REPO_ROOT,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: mixed case csv endpoints check',
+    body: validTaskBody({ problem: 'Read docs/engineering/357-endpoints.Csv directly as source.' }),
+  });
+  assert.equal(mixedCsvA.status, 'fail', 'mixed-case 357-endpoints.Csv without caveat/hold must fail');
+  assert.equal(hasRule(mixedCsvA, 'ISS-ANTI-004', 'error'), true, `expected ISS-ANTI-004 for 357-endpoints.Csv; got ${JSON.stringify(mixedCsvA.findings)}`);
+
+  // Case 1b: mixed-case 357-replacements.cSv without caveat/hold triggers ISS-ANTI-004.
+  const mixedCsvB = mod.lintIssue({
+    mode: 'create',
+    root: REPO_ROOT,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: mixed case csv replacements check',
+    body: validTaskBody({ problem: 'Look up `357-replacements.cSv` directly for selectors.' }),
+  });
+  assert.equal(mixedCsvB.status, 'fail', 'mixed-case 357-replacements.cSv without caveat/hold must fail');
+  assert.equal(hasRule(mixedCsvB, 'ISS-ANTI-004', 'error'), true, `expected ISS-ANTI-004 for 357-replacements.cSv; got ${JSON.stringify(mixedCsvB.findings)}`);
+
+  // Case 1c: mixed-case 357-endpoints.Csv with same-line caveat ONLY (no D8326-023 hold blockquote) still triggers ISS-ANTI-004.
+  const mixedCsvNoHold = mod.lintIssue({
+    mode: 'create',
+    root: REPO_ROOT,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: mixed case csv missing hold check',
+    body: validTaskBody({ problem: 'Review docs/engineering/357-endpoints.Csv (quarantined for #424 audit) pending retirement.' }),
+  });
+  assert.equal(mixedCsvNoHold.status, 'fail', 'mixed-case 357-endpoints.Csv without D8326-023 hold blockquote must fail');
+  assert.equal(hasRule(mixedCsvNoHold, 'ISS-ANTI-004', 'error'), true);
+
+  // Case 2 (paired positive clean control): mixed-case 357-endpoints.Csv WITH same-line caveat AND D8326-023 hold blockquote passes cleanly.
+  const mixedCsvCaveated = mod.lintIssue({
+    mode: 'create',
+    root: REPO_ROOT,
+    type: 'Task',
+    milestone: 'v0.0',
+    labels: ['quarantined'],
+    blockedBy: [424],
+    title: 'governance: mixed case csv with caveat and hold',
+    body: validTaskBody({
+      afterCondensed: '> **Status: Quarantined (`D8326-023`)** — Held open pending `#424`; closes once `#424` completes audit.',
+      problem: 'Prior `docs/engineering/357-endpoints.Csv` (quarantined for #424 audit) remains held pending migration.',
+    }),
+  });
+  assert.equal(mixedCsvCaveated.status, 'pass', `caveated mixed-case CSV with D8326-023 hold must pass: ${JSON.stringify(mixedCsvCaveated.findings)}`);
+  assert.equal(hasRule(mixedCsvCaveated, 'ISS-ANTI-004', 'error'), false);
+
+  // Case 3a: mixed-case URL schemes (Https:// and Http://) containing shorthand-looking segment are masked so zero ISS-ANTI-003 error fires.
+  for (const scheme of ['Https', 'Http'] as const) {
+    const urlRes = mod.lintIssue({
+      mode: 'create',
+      root: REPO_ROOT,
+      type: 'Task',
+      milestone: 'v0.0',
+      title: 'governance: mixed case url scheme masking check',
+      body: validTaskBody({ problem: `Inspect ${scheme}://example.test/${syntheticShorthand}/path for reference context.` }),
+    });
+    assert.equal(urlRes.status, 'pass', `${scheme}:// URL masking must pass cleanly: ${JSON.stringify(urlRes.findings)}`);
+    assert.equal(hasRule(urlRes, 'ISS-ANTI-003', 'error'), false, `${scheme}:// URL must not trigger ISS-ANTI-003`);
+  }
+
+  // Case 3b (paired negative control): unmasked prose shorthand outside any URL triggers ISS-ANTI-003 error.
+  const unmaskedProse = mod.lintIssue({
+    mode: 'create',
+    root: REPO_ROOT,
+    type: 'Task',
+    milestone: 'v0.0',
+    title: 'governance: unmasked prose shorthand negative control',
+    body: validTaskBody({ problem: `Follow up on ${syntheticShorthand} outside any URL reference.` }),
+  });
+  assert.equal(unmaskedProse.status, 'fail', 'unmasked prose shorthand must fail');
+  assert.equal(
+    hasRule(unmaskedProse, 'ISS-ANTI-003', 'error'),
+    true,
+    `expected ISS-ANTI-003 for unmasked prose; got ${JSON.stringify(unmaskedProse.findings)}`,
+  );
+});

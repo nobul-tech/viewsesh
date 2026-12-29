@@ -1628,3 +1628,139 @@ test('REQ-HOK-609: compliance log failure surfaces bounded pre-emission-validate
     'writable log dir must emit zero compliance-log warnings on Codex denial',
   );
 });
+
+test('REQ-HOK-609: runIssuePreflightAdapter surfaces bounded REQ-HOK-609 compliance-log failure warning on warn-allow across claude, cursor, and agy', async (t) => {
+  const core = await loadCore();
+  const p11 = await loadP11();
+  const fx = makeTempGitRepo(t, 'viewsesh-ip-hok609-warnallow-', 'https://github.com/nobul-tech/viewsesh.git');
+
+  type RunAdapterWithLintPath = (
+    via: 'claude' | 'cursor' | 'agy',
+    stdin: string | Buffer,
+    env?: Readonly<Record<string, string | undefined>>,
+    opts?: IssuePreflightOptions & { lintScriptPath?: string },
+  ) => WireResponse;
+  const runAdapter = core.runIssuePreflightAdapter as RunAdapterWithLintPath;
+
+  const bodyFile = path.join(fx.repoDir, 'warn-allow-body.md');
+  fs.writeFileSync(bodyFile, 'Condensed: Placeholder body to reach missing lint script fail-open path.\n', 'utf8');
+  const missingLintScript = path.join(fx.dir, 'nonexistent-issue-lint.mjs');
+
+  const blockedLogFile = path.join(fx.dir, 'blocked-log-warn-allow');
+  fs.writeFileSync(blockedLogFile, 'regular-file-blocks-mkdir\n', 'utf8');
+  const blockedEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: blockedLogFile };
+
+  const cmd = 'gh issue create --type Task --milestone v0.0 --title "governance: warn allow log check" --body-file warn-allow-body.md';
+
+  const surfaces: Array<{
+    label: string;
+    via: 'claude' | 'cursor' | 'agy';
+    harness: IssuePreflightHarness;
+    cursorEvent?: 'preToolUse' | 'beforeShellExecution';
+    payload: string;
+  }> = [
+    {
+      label: 'claude',
+      via: 'claude',
+      harness: 'claude-code',
+      payload: JSON.stringify({
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command: cmd },
+        cwd: fx.repoDir,
+      }),
+    },
+    {
+      label: 'cursor beforeShellExecution',
+      via: 'cursor',
+      harness: 'cursor',
+      cursorEvent: 'beforeShellExecution',
+      payload: JSON.stringify({
+        hook_event_name: 'beforeShellExecution',
+        cursor_version: '2.4.0',
+        command: cmd,
+        cwd: fx.repoDir,
+      }),
+    },
+    {
+      label: 'cursor preToolUse',
+      via: 'cursor',
+      harness: 'cursor',
+      cursorEvent: 'preToolUse',
+      payload: JSON.stringify({
+        hook_event_name: 'PreToolUse',
+        cursor_version: '2.4.0',
+        tool_name: 'run_terminal_command',
+        tool_input: { command: cmd },
+        cwd: fx.repoDir,
+      }),
+    },
+    {
+      label: 'agy',
+      via: 'agy',
+      harness: 'antigravity',
+      payload: JSON.stringify({
+        hookEventName: 'PreToolUse',
+        conversationId: 'conv-warn-allow',
+        rootConversationId: 'conv-warn-allow',
+        cwd: fx.repoDir,
+        toolCall: { id: 'tc-warn-allow', name: 'run_command', args: { CommandLine: cmd } },
+      }),
+    },
+  ];
+
+  // Unwritable VIEWSESH_HOOK_LOG_DIR on warn-allow must preserve REQ-HOK-604 AND surface REQ-HOK-609 on all 4 surfaces.
+  for (const s of surfaces) {
+    const wire = runAdapter(s.via, s.payload, blockedEnv, {
+      hookRepoRoot: fx.repoDir,
+      lintScriptPath: missingLintScript,
+    });
+    assert.equal(wire.exitCode, 0, `${s.label}: warn-allow must exit 0`);
+    assert.equal(wire.stdout, '', `${s.label}: warn-allow must keep stdout empty`);
+    assert.match(wire.stderr, /REQ-HOK-604/, `${s.label}: warn-allow must preserve original REQ-HOK-604 fail-open warning; got "${wire.stderr}"`);
+    assert.match(wire.stderr, /REQ-HOK-609/, `${s.label}: warn-allow must surface REQ-HOK-609 compliance-log failure warning; got "${wire.stderr}"`);
+    assert.match(wire.stderr, /hook maintainer/i, `${s.label}: warning must name hook maintainer`);
+    assert.match(wire.stderr, /npm run check/, `${s.label}: warning must include npm run check`);
+    assert.ok(Buffer.byteLength(wire.stderr, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES, `${s.label}: stderr must stay <= 8,192 B`);
+    assert.equal(
+      core.validatePreEmission({
+        harness: s.harness,
+        stdout: wire.stdout,
+        stderr: wire.stderr,
+        ...(s.cursorEvent !== undefined ? { cursorEvent: s.cursorEvent } : {}),
+      }).ok,
+      true,
+      `${s.label}: combined warn-allow + log warning must pass REQ-HOK-608 validatePreEmission`,
+    );
+    assert.equal(wire.stderr.includes(blockedLogFile), false, `${s.label}: warning must not echo raw blockedLogFile path`);
+    assert.deepEqual(p11.scanP11(wire.stderr), [], `${s.label}: combined stderr must be P11-clean`);
+  }
+
+  // Paired positive clean control: writable VIEWSESH_HOOK_LOG_DIR preserves REQ-HOK-604, omits REQ-HOK-609, and writes 1 valid JSONL log record.
+  for (let i = 0; i < surfaces.length; i += 1) {
+    const s = surfaces[i];
+    const okLogDir = path.join(fx.dir, `ok-warn-allow-logs-${i}`);
+    const okWire = runAdapter(
+      s.via,
+      s.payload,
+      { ...fx.env, VIEWSESH_HOOK_LOG_DIR: okLogDir },
+      {
+        hookRepoRoot: fx.repoDir,
+        lintScriptPath: missingLintScript,
+        now: new Date('2026-12-29T16:00:00.000Z'),
+      },
+    );
+    assert.equal(okWire.exitCode, 0, `${s.label} clean control: must exit 0`);
+    assert.equal(okWire.stdout, '', `${s.label} clean control: stdout must be empty`);
+    assert.match(okWire.stderr, /REQ-HOK-604/, `${s.label} clean control: must still emit REQ-HOK-604 fail-open warning`);
+    assert.doesNotMatch(okWire.stderr, /REQ-HOK-609/, `${s.label} clean control: must not emit REQ-HOK-609 when log write succeeds`);
+    assert.doesNotMatch(okWire.stderr, /compliance log/i, `${s.label} clean control: must not emit compliance log warning when log write succeeds`);
+
+    const dailyFile = path.join(okLogDir, 'issue-preflight-2026-12-29.jsonl');
+    assert.equal(fs.existsSync(dailyFile), true, `${s.label} clean control: expected daily JSONL log file`);
+    const lines = fs.readFileSync(dailyFile, 'utf8').trim().split('\n');
+    assert.equal(lines.length, 1, `${s.label} clean control: expected exactly 1 JSONL log record`);
+    const rec = assertValidLogSchema(lines[0], p11, `${s.label} clean warn-allow log record`);
+    assert.equal(rec.decision, 'warn-allow');
+  }
+});
