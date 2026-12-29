@@ -1763,4 +1763,4 @@ Resolved historical questions live in
 | S5 | `rfcs/README.md` | `29400c66` |
 | S6 | `docs/decisions.md` (`D8326-003` to `005`, `D8326-010`, `D8326-013`, `D8326-014`) | `40d1fcf7` |
 | S7 | `docs/research/8326-21-rfc-reviewer.md` v2.0 and `docs/decisions.md` (`D8326-016`, `2026-12-22`) | `5fa8b4c8` |
-| S8 | `docs/decisions.md` v1.77 (`D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-002`, `2026-12-28`) | `9ae8974d` |
+| S8 | `docs/decisions.md` v1.77 (`D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-002`, `2026-12-28`) | `9ae8974d` plus `D1062-002` |

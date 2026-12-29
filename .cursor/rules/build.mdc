@@ -58,6 +58,7 @@ Check principles `P13`, `P14`, and `P18` plus decisions `D7141-058`,
   environment, and token RBAC authoritative via `npm run repo:settings`.
 - `BLD-5` (`REQ-BLD-030`): Run CI checks through `package.json` scripts so
   local `npm run check` matches Linux PR jobs and post-merge platform runs,
-  keep repository naming and inventory aligned with `REQ-BLD-220` to `229`
-  (`D2432-009`, `Df9cf-044`, `Df9cf-045`), and verify `viewsesh-update.json`
-  in the canonical `files`-array schema (`REQ-BLD-230`).
+  keep repository naming and inventory aligned with `REQ-BLD-220` to `225`,
+  `227` to `229`, and `234` (`D2432-009`, `Df9cf-044`, `Df9cf-045`), and
+  verify `viewsesh-update.json` in the canonical `files`-array schema
+  (`REQ-BLD-230`).

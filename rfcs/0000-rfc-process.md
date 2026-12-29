@@ -182,7 +182,7 @@ diff and rerun `npm run trace -- --check` (REQ-BLD-037 to 040).
 features (REQ-BLD-049, 138, 139, 201). Verify assertions, results and
 revision independently. Supply missing proof or keep the feature
 `failing` with a linked issue. This tracks the gap without proving it.
-Check stale links separately under REQ-GOV-012 and, in v0.1, feature
+Check stale links under REQ-GOV-052, 053, 081 and, in v0.1, feature
 dependencies under REQ-BLD-203.
 
 ## Writing and review
@@ -198,9 +198,9 @@ dependencies under REQ-BLD-203.
 2. Map each ID to its tests and proof type. Run `npm run trace` and
    `npm run agents:sync`. Compare the [summary][summary] to the source.
    Fix missing fields or shorten the lead under
-   [REQ-HRN-258 to 260](0005-agent-harness.md#rfc-summary) (`D8326-013`,
-   S6) and recheck. Use the [reader](0036-rfc-reader.md) with `--full` for
-   full reads.
+   [RFC summary](0005-agent-harness.md#rfc-summary) (`D8326-013`, S6) and
+   recheck. Use the [reader](0036-rfc-reader.md) with `--full` for full
+   reads.
 3. Follow the [PR process][pr] (D7141-016), apply the `rfc` label
    (Df9cf-002) and obtain
    [independent reviews](0015-agentic-development.md#review-matrix-and-compliance-verification),
@@ -297,7 +297,7 @@ evidence to the owner of
 
 ### Evidence model
 
-For each replacement and each stage in REQ-GOV-010, cite the evidence
+For each replacement and each stage in REQ-GOV-052, cite the evidence
 and revision or record the gap. Track evaluations separately from test
 runs and operational checks. Credit only what each result establishes
 (D2882-019, Df9cf-061).
@@ -476,10 +476,10 @@ reports and public evidence. Report a rejected record by ID and field.
 
 ## Test plan
 
-Use `F-GOV-001` for active `RFC-0000` requirements (`REQ-GOV-001`–`003`, `005`,
-`016`–`020`, `026`–`028`); displaced `REQ-GOV-006`–`015` transitioned to
-`F-GOV-003` (`RFC-0040`, `#424`, `D1062-002`). Existing trace and feature
-checks cover the narrower [RFC-0008 contract][scripts].
+Use `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`, `026`–`028`) and
+`F-GOV-002` (`REQ-GOV-021`–`025`) for active rows; superseded
+`REQ-GOV-006`–`015` moved to `F-GOV-003` (`RFC-0040`, `#424`, `D1062-002`).
+Existing checks cover [RFC-0008][scripts].
 
 | Requirements | Cases and expected observations |
 | --- | --- |

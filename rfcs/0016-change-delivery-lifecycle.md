@@ -919,12 +919,12 @@ auto-acceptance per `RFC-0000 REQ-GOV-001`) is specified separately in Accepted
 `passing`) stays intact until `#424` implements `REQ-GOV-063` (updating
 `tools/md-lint/src/pr-review-check.ts` and `pr-review-check.test.ts` under
 `RFC-0008 REQ-BLD-045`), when `D2ffd-004`/`D2ffd-005` narrow `REQ-DLV-004`'s
-`"non-bot"` overlap so `checkPrComplianceReview` reads `.github/bot-authors.json`
-from `<mergeBase>` and revokes bot exemption whenever any governance file
-(`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`,
-`docs/features.json`) or `.github/bot-authors.json` changes, leaving
-non-governance bot exemptions and the `## Compliance review` verdict format
-surviving intact.
+`"non-bot"` overlap so `checkPrComplianceReview` reads
+`.github/bot-authors.json` from `<mergeBase>` and revokes bot exemption
+whenever any governance file (`docs/design-principles.md`, `docs/decisions.md`,
+`rfcs/NNNN-*.md`, `docs/features.json`) or `.github/bot-authors.json` changes,
+leaving non-governance bot exemptions and the `## Compliance review` verdict
+format surviving intact.
 
 The compliance verifier fails a missing entry and identifies its decision
 and artifact. The author repairs it and requests a new review. Notify

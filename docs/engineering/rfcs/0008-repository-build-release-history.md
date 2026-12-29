@@ -4,6 +4,9 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
+Archived `Versions:` entries (`v1.0` to `v1.35`, newest first) moved verbatim
+from `RFC-0008` (`REQ-GOV-016`, `D8326-004`).
+
 ## Versions
 
 - v1.35 (2026-12-21, mission M8326-001-repository-services) consolidates

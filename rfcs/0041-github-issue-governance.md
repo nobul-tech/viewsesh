@@ -366,11 +366,11 @@ until all five harnesses pass under `P8`).
 
 ## Test plan
 
-Requirements map to four planned feature groups (`F-ISS-001` to `F-ISS-004`,
-marked `failing` in `docs/features.json` pending acceptance and proof under
-`P8`, tracked in `#425`). Detailed offline `environment:` tests, live
-qualification boundaries (`## Environment evidence`, `D65ce-038`), unit,
-property and behavioral cases plus negative controls live in
+Requirements map to four feature groups (`F-ISS-001` to `F-ISS-004`, marked
+`failing` in `docs/features.json` pending implementation and proof under `P8`,
+tracked in `#425`). Detailed offline `environment:` tests, live qualification
+boundaries (`## Environment evidence`, `D65ce-038`), unit, property and
+behavioral cases plus negative controls live in
 [0041-github-issue-governance-test-plan.md](../docs/engineering/rfcs/0041-github-issue-governance-test-plan.md)
 (`TC-0041-01` and `TC-0041-02`).
 

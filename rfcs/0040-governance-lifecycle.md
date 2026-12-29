@@ -110,10 +110,9 @@ and OpenCode) (S3).
   [RFC-0036](0036-rfc-reader.md)) (S3, S4).
 - **Non-goals:** GitHub issue templates, issue linting and `issue-preflight`
   belong to Accepted `RFC-0041` (`D1062-003`) and `RFC-0042` (`D1062-004`,
-  `#425`); durable review
-  storage, `tools/repo-check/src/review-reports.ts` (`check:review`/
-  `audit:reviews`) and all-agent write permissions belong to `#426`
-  (`D8efc-002`); native OpenCode generated artifacts belong to reserved
+  `#425`); durable review storage, `tools/repo-check/src/review-reports.ts`
+  (`check:review`/`audit:reviews`) and all-agent write permissions belong to
+  `#426` (`D8efc-002`); native OpenCode generated artifacts belong to reserved
   `RFC-0039` (`#431`, sequenced after `#426` per `D8efc-003`/`D8efc-004`);
   and product runtime code (`packages/`, `apps/`) stays untouched (S3, S4).
 
@@ -123,10 +122,10 @@ Reserve range `REQ-GOV-050` to `149` belongs exclusively to this RFC
 ([RFC index](README.md#requirement-id-ranges), S4). Until the atomic `#424`
 frontmatter codemod lands (`REQ-GOV-065`), this file keeps the pre-migration
 `# RFC-0040:` and `- Status:` header so existing `npm run agents:sync` and
-`npm run trace` checks pass. Process ownership
-stays disjoint (`P17`): [RFC-0000](0000-rfc-process.md) owns frozen-ID keep-ID
-exceptions (`REQ-GOV-026`), post-acceptance PR merge adoption timing
-(`REQ-GOV-027`) and feature authoring/retirement process rules (`REQ-GOV-028`);
+`npm run trace` checks pass. Process ownership stays disjoint (`P17`):
+[RFC-0000](0000-rfc-process.md) owns frozen-ID keep-ID exceptions
+(`REQ-GOV-026`), post-acceptance PR merge adoption timing (`REQ-GOV-027`) and
+feature authoring/retirement process rules (`REQ-GOV-028`);
 [RFC-0005](0005-agent-harness.md) `REQ-HRN-182` owns retiring the
 `format-on-edit` parity reminder; and
 [RFC-0016](0016-change-delivery-lifecycle.md) `REQ-DLV-065` owns the

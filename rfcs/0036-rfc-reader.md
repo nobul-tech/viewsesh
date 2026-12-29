@@ -90,8 +90,9 @@ Preserve line endings and the final newline state (`REQ-RDR-002`).
 The default view shortens recognized headers (`REQ-RDR-001`). Recognize the
 template fields (`Status`, `Created`, `Authors` with plain continuations,
 optional `Supersedes` and `Superseded by`) and the `Versions:` list (including
-parenthetical introductions and blank lines between version entries). Accept one
-optional trailing archive pointer bullet in either canonical form (`REQ-RDR-012`):
+parenthetical introductions and blank lines between version entries). Accept
+one optional trailing archive pointer bullet in either canonical form
+(`REQ-RDR-012`):
 
 - `- Older versions (v<oldest>[–|-| to ]v<cutoff>): ...` or `(v<oldest>): ...`
 - `- v<oldest> to v<cutoff>: ...`
@@ -109,8 +110,8 @@ Discover companion supplements for `rfcs/<NNNN>-<slug>.md` at
 closed D8326-004 and D8326-010 kinds: `diagrams`, `examples`, `reference`,
 `rollout`, `history`, `test-plan`. `#424` implementation under Accepted
 [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-064`, `REQ-GOV-070`,
-`D2ffd-004`, `D1062-002`) renames `tools/trace/` to `tools/governance/`, switches
-`PERMANENT_ID_RE` from legacy `TP-` to canonical `TC-`
+`D2ffd-004`, `D1062-002`) renames `tools/trace/` to `tools/governance/`,
+switches `PERMANENT_ID_RE` from legacy `TP-` to canonical `TC-`
 (`/^((?:FIG|EX|REF|TC)-\d{4}-\d{2})\b/`, matching `RFC-0000 REQ-GOV-018`),
 adds YAML frontmatter compaction for default headers and adds `--list` and
 `--query` over `docs/engineering/rfc-index.json` while keeping `REQ-RDR-001` to

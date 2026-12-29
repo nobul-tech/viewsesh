@@ -284,9 +284,9 @@ staying inside `leak-check.ts`'s `viewsesh` allow-list (`D65ce-043`,
 
 ## Test plan
 
-Requirements map to three planned feature groups (`F-HOK-600` to `F-HOK-602`,
-marked `failing` in `docs/features.json` pending acceptance and proof under
-`P8`, tracked in `#425`). Detailed offline `environment:` tests, live surface
+Requirements map to three feature groups (`F-HOK-600` to `F-HOK-602`, marked
+`failing` in `docs/features.json` pending implementation and proof under `P8`,
+tracked in `#425`). Detailed offline `environment:` tests, live surface
 qualification boundaries (`## Environment evidence`, `D65ce-038`), unit,
 property, conformance, concurrent-hook and offline-isolated behavioral cases
 live in
