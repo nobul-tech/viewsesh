@@ -12,6 +12,9 @@ supplement in `docs/engineering/rfcs/` or any governed Markdown file
 [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions, design
 principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
 
+v1.9 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): adds
+`REQ-GOV-029` paired test-plan negative-control guidance to step 6
+(`D1062-006`).
 v1.8 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr): replaces superseded
 `D7141-050` paired-update wording with `P20`/`D2ffd-002` standalone
 `docs/design-principles.md`, adds `P25` upward-only plain-language new
@@ -133,8 +136,11 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 6. **Test plan and unresolved questions.** Map every requirement ID to its
    test layer in `## Test plan`, placing verbose verification tables in
    `docs/engineering/rfcs/<NNNN>-<slug>-test-plan.md` (`TC-<NNNN>-<NN>`) with
-   a concise `#test-plan` pointer in the RFC (`D8326-010`, `REQ-GOV-018`), and
-   give every item in `## Unresolved questions` a concrete suggested answer.
+   a concise `#test-plan` pointer in the RFC (`D8326-010`, `REQ-GOV-018`), pair
+   each new or amended failure clause with a concrete negative control stating
+   both failure input and expected diagnostic/exit/recovery outcome
+   (`REQ-GOV-029`, `D1062-006`), and give every item in
+   `## Unresolved questions` a concrete suggested answer.
 
 ## Authoring governed Markdown
 

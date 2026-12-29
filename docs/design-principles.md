@@ -10,9 +10,10 @@ Prior `#357` maps (`P19@257a7795`,
 [Selectors](engineering/357-endpoints.csv)): quarantined for #424 audit and
 scheduled for retirement; halt before treating them as authoritative.
 
-v1.70 (2026-12-28, M1062-005) updates P12 separating queued Proposed
-RFC-0038/0039 from Accepted RFC-0040–0042 (`D1062-002`–`004`). See
-[version history](design-principles-history.md) through v1.69.
+v1.71 (2026-12-28, M1062-010) updates P12 for `D1062-006` (paired test-plan
+negative controls, pre-implementation test review and seeded `[property]`
+verification). See [version history](design-principles-history.md) through
+v1.70.
 
 ## Product
 
@@ -108,15 +109,17 @@ RFC-0038/0039 from Accepted RFC-0040–0042 (`D1062-002`–`004`). See
   conditional `accepted_date`/`accepted_by`, `created`, `version`, `target`,
   `<= 250`-char `description`, `authors`, `requires` w/ maturity monotonicity,
   `supersedes`, `superseded_by`; omit `title:`, `decisions:`, `not_for:`; keep
-  `# RFC-NNNN: Title` and `## Summary`). Queue Proposed RFC-0038
-  (`REQ-TDD-001`–`049`) and RFC-0039 (`REQ-HOC-*`, #431); implement Accepted
-  RFC-0040 (`REQ-GOV-050`–`149`, #424), RFC-0041 (`REQ-ISS-001`–`099`, #425)
+  `# RFC-NNNN: Title` and `## Summary`). Pair reviewed RFC failure clauses with
+  negative controls, run pre-implementation test review on high-risk or
+  multi-requirement executable changes, and seed `[property]` tests (`>= 100`
+  inputs or exhaustive finite domain). Queue Proposed RFC-0039 (`REQ-HOC-*`,
+  #431); implement Accepted RFC-0040 (`REQ-GOV-050`–`149`, #424), RFC-0041
   and RFC-0042 (`REQ-HOK-600`–`649`, #425); schedule high-leverage
   `agents/skills/` for v0.0/v0.1. Persist `rfc-reviewer` runs in
   `docs/engineering/reviews/rfcs/` (UTC HH-MM, `REV-<NNNN>-<NN>`, all agent
   types write, caller commits/pushes, `rfc-reader.ts` unchanged, #426); commit
   new `D*` pre-review; sequence bootstrap (#431) -> #424+#425 -> #426 ->
-  RFC-0039 + 22 Proposed RFCs ([RFC-0000](../rfcs/0000-rfc-process.md)).
+  RFC-0039 + remaining Proposed RFCs ([RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** MIT; free OSS preferred.
   Evaluate/approve tools (explicit advisory exceptions). Exact pins/approvals
   in `.github/tool-pins.json`; 30-day age except security fixes + exact-version

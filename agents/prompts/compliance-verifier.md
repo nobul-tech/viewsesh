@@ -13,6 +13,12 @@ check covers code, harness artifacts and Markdown files, running alongside
 [code-reviewer.md](code-reviewer.md) (tests and implementation proof). Run
 read-only inspections and commands, leaving all file edits to the author.
 
+v1.10 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): updates
+step 3's status boundary to list `RFC-0040`–`0042` as `Accepted`
+(`D1062-002`–`004`) and `RFC-0038` as `Rejected` (`D1062-006`) alongside
+`RFC-0032` (`D2ffd-002`), extends step 1 through `D2ffd-006` and
+`D1062-001`–`006`, and updates step 5's `rfc-summary.md` cap reference to
+`REQ-GOV-071`.
 v1.9 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr): extends principle
 checks to `P1`–`P25` (adding `P25` upward-only citation and committed
 decision-row immutability verification per `D2432-001` and `D1062-001`),
@@ -112,7 +118,7 @@ relying on the author's summary or self-review.
    complies with the active settled decisions in `docs/decisions.md`,
    including the `D2432-001`–`010`, `Df9cf-038`–`062`, `D0ea4-001`,
    `D8326-001`–`024`, `D8efc-001`–`004`, `D2ffd-001`, `D2ffd-002`,
-   `D2ffd-004`, `D2ffd-005` and `D1062-001` series. Apply
+   `D2ffd-004`–`006` and `D1062-001`–`006` series. Apply
    [P19](../../docs/design-principles.md#agents-and-documentation) where
    clauses conflict so the latest original adoption governs only the overlap,
    and honor `superseded_by` links (`D8efc-001`). Confirm that amendments
@@ -138,13 +144,14 @@ relying on the author's summary or self-review.
 3. **RFC conformance and cross-RFC consistency (`P12`).** For RFC edits, verify
    [template](../../rfcs/TEMPLATE.md) structure, compliance with
    [RFC-0000](../../rfcs/0000-rfc-process.md) and agreement with sibling
-   RFCs. Enforce the status boundary: `RFC-0016` v1.4 (`D0ea4-001`) and
-   `RFC-0021` (`D65ce-063`) are `Accepted` and binding, whereas `RFC-0006`,
-   `RFC-0017`–`0020`, `RFC-0022`–`0031`, `RFC-0033`–`0038` and `RFC-0040`
-   remain `Proposed` until accepted (rejected `RFC-0032` per `D2ffd-002`,
-   while already-adopted decisions still govern their own scope per
-   `RFC-0000`). Check [acceptance](../../rfcs/0000-rfc-process.md#lifecycle),
-   EARS patterns and the required
+   RFCs. Enforce the status boundary: `RFC-0016` v1.4 (`D0ea4-001`),
+   `RFC-0021` (`D65ce-063`) and `RFC-0040`–`0042` (`D1062-002`–`004`) are
+   `Accepted` and binding, whereas `RFC-0006`, `RFC-0017`–`0020`,
+   `RFC-0022`–`0031` and `RFC-0033`–`0037` remain `Proposed` until accepted
+   (rejected `RFC-0032` per `D2ffd-002` and `RFC-0038` per `D1062-006`, while
+   already-adopted decisions still govern their own scope per `RFC-0000`).
+   Check [acceptance](../../rfcs/0000-rfc-process.md#lifecycle), EARS patterns
+   and the required
    [proof tags](../../rfcs/0000-rfc-process.md#proof-tags), including
    `[environment]` beside `[example]` or `[property]` where applicable.
    Verify [ID ranges](../../rfcs/README.md#requirement-id-ranges),
@@ -209,7 +216,7 @@ relying on the author's summary or self-review.
    code blocks or `agents/instructions-allow.json` when present). Confirm
    always-loaded files keep one version entry (`REQ-HRN-265`), respect
    `D2432-003` selection-before-measurement planning alongside `D8326-003`
-   `REQ-HRN-254` profile budgets, keep `REQ-HRN-260` (`40,000` characters for
+   `REQ-HRN-254` profile budgets, keep `REQ-GOV-071` (`40,000` characters for
    `rfc-summary.md`) and `REQ-HRN-276` (`24,000` bytes for `.agents/rules/`)
    caps unchanged via telegraphic tightening (`D8326-013`), and match their
    generated artifacts across `.claude/`, `.cursor/`, `.agents/` and `.codex/`

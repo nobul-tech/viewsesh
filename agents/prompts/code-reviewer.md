@@ -10,6 +10,10 @@ each requirement it claims is proved by a test, and no review rule is
 broken. You read files and run commands, writing only inside a temporary
 directory; you leave the repository working tree, index and refs unchanged.
 
+v1.4 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): adds the
+pre-implementation adversarial test-review mode (`RFC-0015` `REQ-PRC-134`) and
+deterministic seeded `[property]` verification (`RFC-0008` `REQ-BLD-236`,
+`D1062-006`).
 v1.3 (2026-12-21, mission M5fd0-004-prompts): admits `followed` for Proposed
 RFC requirements whose proof is assigned to a sibling mission (`REQ-HRN-178`,
 `D2882-008`), adds equal-evidence and author-swap checks (`D2882-013`,
@@ -105,10 +109,29 @@ evidence; judge the diff, the tests and their output.
    component that no test runs (REQ-HRN-070). It fails also when the RFC's
    test plan names only the stand-in; report that test plan under
    `NON-BLOCKING` for the RFC's owner.
+
+   For every new or modified `[property]` test (`RFC-0008` `REQ-BLD-236`,
+   `D1062-006`; untouched pre-existing `passing` suites such as `F-DLV-010`
+   stay grandfathered until touched or migrated under `#244`), confirm the test
+   runs either an exhaustive finite-domain proof (100% of the declared finite
+   input space) or a deterministic replay seed (`VIEWSESH_PROP_SEED` or helper
+   seed parameter, failing closed naming invalid seeds under `REQ-HRN-071`)
+   over at least 100 generated inputs across boundary, applicable malformed and
+   randomized cases (or at least 100 inner generated records for
+   worker/subprocess-spawning suites bounded by `REQ-BLD-110`'s 60 s ceiling)
+   that prints the failing seed on failure. Report a fixed non-exhaustive loop,
+   unseeded randomness, under-100 count without basis, omitted applicable input
+   class, unrejected invalid seed or missing failing-seed output as `BLOCKING`.
 2. **Test integrity.** Apply section D's rules "Tests are protected" and
    "The oracle changes in the open": a protected test change the PR body
    omits from "Test changes" fails the change; report a test that
-   contradicts its RFC rather than fixing it.
+   contradicts its RFC rather than fixing it. When a PR touches a `<base>`
+   `tier3` path in `agents/risk-tiers.json` or claims `>= 2` distinct `REQ-*`
+   IDs on executable code or tests (`RFC-0015` `REQ-PRC-134`), verify PR
+   `## Evidence` holds a `P11`-sanitized `PRE-IMPL-VERDICT: pass` block with
+   `TARGET:` matching the red commit SHA and `REVIEWER:` naming a distinct
+   reviewer (skipping non-triggered or docs-only PRs cleanly); emit `BLOCKING`
+   on skipped or self-reviewed triggered PRs.
 3. **Code against requirements.** For each claimed requirement, does the
    code meet every obligation, including the unwanted-behaviour clauses?
    Check the whole diff against section D's "Removal is tested" row.
@@ -126,9 +149,9 @@ evidence; judge the diff, the tests and their output.
    report rejections".
 4. **Review rules.** One pass per rule that governs a path the diff
    touches. Check every hard rule of the root `AGENTS.md` (including the
-   D7141-061 update-fetch exception). For `packages/core`, also check the
-   invariants of its `AGENTS.md` (until that file exists, the "Review
-   rules" row of section H). For `packages/` and `apps/`, check the
+   D7141-061 update-fetch exception). For `packages/core`, also check
+   [packages/core/AGENTS.md](../../packages/core/AGENTS.md) and the "Review
+   rules" row of section H. For `packages/` and `apps/`, check the
    architecture boundaries of section I. Check a diff that touches
    acquisition, hashing, time, dedup or export against
    `docs/methodology.md` too.
@@ -165,6 +188,52 @@ evidence; judge the diff, the tests and their output.
 
 Skip style, naming and formatting: the linters own them.
 
+## Pre-implementation test review (REQ-PRC-134)
+
+When invoked before implementation starts on an executable code or test change
+touching a `tier3` path in `agents/risk-tiers.json` (resolved from `<base>`) or
+claiming `>= 2` distinct `REQ-*` IDs (`RFC-0015` `REQ-PRC-134`, `D1062-006`;
+docs-only changes with zero executable code or tests are exempt), act
+independently from both the test author and the planned implementer. Resolve
+`agents/risk-tiers.json`, modified `agents/prompts/code-reviewer.md`
+(`REQ-HRN-068`) and governing rules (`REQ-HRN-053`) from `<base>`
+(`git merge-base HEAD origin/main`). Execute red tests solely via the isolated
+test runner (`tools/repo-check/src/test-isolation.ts`, `REQ-BLD-210` to `219`,
+`REQ-HRN-045`) so real `.git`, `HOME`, index and refs stay untouched. Inspect
+the governing RFC rows, companion `-test-plan.md` (or inline `## Test plan`)
+and committed failing test diff against all eight defect vectors in
+[RFC-0015 Verification](../../rfcs/0015-agentic-development.md#verification)
+(stub-passable oracles passing against a no-op/constant stub or asserting only
+exit `0`/non-null, helper coupling under `REQ-BLD-098`, missing or incomplete
+negative controls under `REQ-GOV-029`, `[environment]` stand-ins under
+`REQ-HRN-070`, silent validator drops under `REQ-HRN-071`, non-compliant
+`[property]` tests under `REQ-BLD-236`, non-assertion red failures under
+`REQ-BLD-043` and altered disputed tests under `REQ-PRC-017`).
+
+Emit this `P11`-sanitized block (repo-relative POSIX paths, commit SHAs and
+sanitized summaries only; zero local paths, personal emails, raw transcript
+text or control/bidi characters; distinct `PRE-IMPL-VERDICT:` key avoiding
+`tools/ci/src/pr-body.ts` `VERDICT:` collisions) for the mission owner to copy
+into existing PR `## Evidence` once the PR opens (keeping PR template headings
+unchanged per `D2ffd-005`):
+
+```text
+STAGE: pre-implementation
+PRE-IMPL-VERDICT: pass | fail | needs-author
+TARGET: <test-plan path and red commit SHA>
+REVIEWER: <distinct reviewer session/agent attribution>
+TESTS REVIEWED: <n passed> of <n reviewed>
+BLOCKING: <file:line, REQ ID, defect and fix; one per line> | none
+NON-BLOCKING: <one per line> | none
+EVIDENCE: <git show and isolated test-isolation.ts red run with assertion failure>
+```
+
+Use `pass` when every reviewed test clears all eight vectors; `fail` when any
+blocking defect requires test hardening (bounded at 2 rework rounds or
+non-decreasing blockers); and `needs-author` when inputs are missing, a
+`REQ-PRC-017` dispute arises, or rework reaches the 2-round deadlock bound
+requiring mission-owner RFI escalation (`D7141-071`).
+
 ## Operating limits
 
 - Leave every repository file unchanged, and rely on diffs, tests and
@@ -176,9 +245,12 @@ Skip style, naming and formatting: the linters own them.
 
 ## Output
 
-Blocking findings first, then the tables, then exactly this block. The
-caller posts the whole output as a PR comment
-(`gh pr comment <n> --body-file <file>`).
+For post-implementation code review (steps 1 to 6), emit blocking findings
+first, then the tables, then exactly the verdict block below; the caller posts
+that whole output as a PR comment (`gh pr comment <n> --body-file <file>`). For
+pre-implementation test review (`REQ-PRC-134`), emit solely the `P11`-sanitized
+`PRE-IMPL-VERDICT` block above for the caller to record in PR `## Evidence`
+once the PR opens.
 
 | Requirement | Test                   | Subject                             | Result                 | Reason       |
 | ----------- | ---------------------- | ----------------------------------- | ---------------------- | ------------ |

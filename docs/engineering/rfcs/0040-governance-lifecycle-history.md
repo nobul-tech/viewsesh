@@ -4,11 +4,30 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0040)
 
-Archived `Versions:` entries (`v1.0` to `v1.5`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.6`, newest first) moved verbatim
 from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.6 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 7 Round 6
+  `rfc-reviewer` findings (`R6-OBJ-01` to `03`, `R6-COR-01` to `04`) under
+  commander ruling `D1062-001`: grandfathers committed `docs/decisions.md`
+  `Decision` and `rationale` cells from `REQ-GOV-082` `RFI` failures while
+  keeping newly added `+` decision rows strictly blocking (keyed by unique row
+  `ID` against `HEAD`/`<mergeBase>` so permitted blank-`rationale` backfills
+  stay unflagged); recognizes exact reserved `REQ-<AREA>-<NNN>` range-start
+  tokens in `rfcs/README.md` `## Requirement ID ranges` paired with range
+  syntax (`REQ-GOV-081`); exempts non-RFC top-of-file inline `v<M>.<N>`
+  version-changelog paragraphs (excluding `docs/design-principles.md`) strictly
+  from superseded/retired/Rejected failures and adds standalone `superseded` to
+  automatic lineage keywords (`REQ-GOV-081`); moves `P25` plain-language
+  new-decision authoring out of `[property]` `REQ-GOV-051` into Design and
+  `REQ-GOV-093`; corrects committed-row immutability attribution from
+  `D7141-051` to `D2432-001`/`D1062-001`/`P25`; updates `rfcs/{0000,0008,0015}`
+  `## Sources` to `v1.75`/`v1.68` and `0040-examples.md`; and fixes active
+  `compliance-verifier.md`, `docs/progress.md` and Milestone 4 superseded-ID
+  entries (`D2ffd-003`, `D8326-021`, `D8326-022`). Archives `v1.3` in
+  `0040-governance-lifecycle-history.md`.
 - v1.5 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 3 Round 5
   `rfc-reviewer` findings (`R5-OBJ-01`, `R5-OBJ-02`, `R5-OBJ-03`) under
   commander ruling `D1062-001` (superseding `D2ffd-003`) and new design

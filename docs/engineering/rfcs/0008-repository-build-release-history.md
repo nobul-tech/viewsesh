@@ -4,11 +4,21 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
-Archived `Versions:` entries (`v1.0` to `v1.35`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.36`, newest first) moved verbatim
 from `RFC-0008` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.36 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) completes the
+  lean-RFC refactor under D8326-004, D8326-010 and D8326-014 (S21) with zero
+  normative changes: moves `## Test plan` to `-test-plan.md` (`TC-0008-01`),
+  moves the bring-up checklist to `-rollout.md` (`REF-0008-02`), moves the
+  historical MCP probe, StrykerJS notes and resolved questions (`v1.1` to
+  `v1.22`) to `-reference.md` (`REF-0008-03` to `05`), archives `v1.33` in
+  `-history.md`, updates the inventory table for `test-plan` (`TC-`) and
+  `## Security and privacy` for RFC-0004 v1.27–v1.28 (`REQ-BLD-140`, `141`,
+  `230` to `233`, `T27`), standardizes all six companion supplements, adds
+  `## Supplements` and restores inline RFC-0003 and RFC-0012 links.
 - v1.35 (2026-12-21, mission M8326-001-repository-services) consolidates
   repository naming, generated inventory, separate audit records and
   missing-owner routing (REQ-BLD-220 to 229, #354, D2432-009, Df9cf-044,

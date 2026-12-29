@@ -31,6 +31,9 @@
 
 Versions:
 
+- v1.39 (2026-12-28, M1062-010) adds `REQ-BLD-236` (`F-BLD-043`, `TC-0008-100`,
+  `D1062-006`) requiring deterministic seeded `[property]` tests (`>= 100`
+  inputs or exhaustive finite-domain proofs) and archives `v1.36`.
 - v1.38 (2026-12-28, M1062-005) updates `RFC-0040` refs to `Accepted`
   (`D1062-002`; zero normative changes) and archives `v1.35`.
 - v1.37 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
@@ -48,17 +51,7 @@ Versions:
   `### Bot pull requests` (`D2ffd-005`) and updates `EX-0008-02`, `TC-0008-87`
   and `TC-0008-95` (`S22`). Archives `v1.34` in
   `0008-repository-build-release-history.md`.
-- v1.36 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) completes the
-  lean-RFC refactor under D8326-004, D8326-010 and D8326-014 (S21) with zero
-  normative changes: moves `## Test plan` to `-test-plan.md` (`TC-0008-01`),
-  moves the bring-up checklist to `-rollout.md` (`REF-0008-02`), moves the
-  historical MCP probe, StrykerJS notes and resolved questions (`v1.1` to
-  `v1.22`) to `-reference.md` (`REF-0008-03` to `05`), archives `v1.33` in
-  `-history.md`, updates the inventory table for `test-plan` (`TC-`) and
-  `## Security and privacy` for RFC-0004 v1.27–v1.28 (`REQ-BLD-140`, `141`,
-  `230` to `233`, `T27`), standardizes all six companion supplements, adds
-  `## Supplements` and restores inline RFC-0003 and RFC-0012 links.
-- Older versions (v1.0 to v1.35): see
+- Older versions (v1.0 to v1.36): see
   [version history](../docs/engineering/rfcs/0008-repository-build-release-history.md).
 
 ## Summary
@@ -364,7 +357,7 @@ which run earlier, make test-first work the easy path for an agent
 | `tdd` skill | when an agent chooses it | tests shaped by the code the agent plans | RFC-0005 REQ-HRN-059 |
 | `red-first` | each pull request | a requirement test that never failed by an assertion | REQ-BLD-043, 128 |
 | `test-integrity`, `features-diff`, `features:check` | each pull request | an undeclared change to a passing test, fewer assertions, added skips; feature edits; a `passing` feature whose requirement has no test of the kind its tag names, an environment test for `[environment]` included | REQ-BLD-045 to 049, 137 to 139, 200, 201 |
-| Code reviewer | each pull request | a declared change that weakens a failing test; a test that checks the code against itself | REQ-BLD-097, 098 |
+| Code reviewer | each pull request | a declared change that weakens a failing test; a test that checks the code against itself; non-compliant `[property]` tests | REQ-BLD-097, 098, 236 |
 | `mutation` | each pull request, once its tool is approved | tests that pass whatever the changed code does | REQ-BLD-099 to 102 |
 | Behavioural evals | on a rule, model or harness change | how often agents actually work test-first | [RFC-0014](0014-harness-evaluation.md) |
 
@@ -380,6 +373,7 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-049 | If `docs/features.json` marks a feature `passing` while one of its tests is missing or failing, then `npm run features:check` shall fail and name the test. [example] |
 | REQ-BLD-137 | `npm run trace` and `npm run features:check` shall read a test's proof kind from its name (Design, "Script contract"): a test whose name, after the leading requirement IDs `npm run trace` reads and any spaces, commas or colons after them, begins with `property:` is a property test of each of those IDs, and every other test named with an ID is an example test of it; reading the kind shall leave `docs/traceability.md` unchanged. [example] |
 | REQ-BLD-138 | If `docs/features.json` marks a feature `passing` while a requirement it lists is tagged `[property]` in a requirement-table row its RFC does not mark superseded, and no test in that feature's `tests` files is a property test of it (REQ-BLD-137), then `npm run features:check` shall fail naming the feature, the requirement and its proof tag, and the fix: add a test named `<ID> property: ...` that runs over generated inputs to one of those files, or set the feature to `failing` (D65ce-027, D40ff-008). [example] |
+| REQ-BLD-236 | Every new or modified `[property]` test (`<ID> property: <invariant>`, `REQ-BLD-137`; untouched `passing` suites like `F-DLV-010` stay grandfathered until touched/`#244`) shall run either an exhaustive finite-domain proof (100% of declared finite input space) or a deterministic replay seed (default deterministic, overridable via `VIEWSESH_PROP_SEED` or helper parameter, failing closed naming invalid seeds per `REQ-HRN-071`) printing failing seeds over `>= 100` generated boundary, applicable malformed and randomized inputs (or `>= 100` inner records for worker-spawning suites under `REQ-BLD-110` 60 s checks, `D1062-006`, `S22`); if a new/modified test uses fixed non-exhaustive examples, unseeded randomness, `< 100` inputs without basis, omits applicable classes, accepts invalid seeds or omits seed output, then independent review shall emit `BLOCKING` naming it and direct the test author to harden and retest (`D40ff-008`). [example] |
 | REQ-BLD-139 | If `docs/features.json` marks a feature `passing` while a requirement it lists is defined in no requirement table of `rfcs/`, or is defined by a row its RFC does not mark superseded that carries neither proof tag of the RFC template (`[property]`, `[example]`), or is tagged `[example]` and named by no test in that feature's `tests` files, then `npm run features:check` shall fail naming the feature, the requirement and its proof tag or its absence, and the fix: define or tag the requirement in its RFC, add a test named with it to one of those files or list the file that holds one, or set the feature to `failing` (D65ce-027, D40ff-008). [example] |
 | REQ-BLD-200 | `npm run trace` and `npm run features:check` shall read a test whose name, after the leading requirement IDs `npm run trace` reads and any spaces, commas or colons after them, begins with `environment:` as an environment test of each of those IDs (Design, "Script contract"), besides the example test of them that REQ-BLD-137 makes it; reading it shall leave `docs/traceability.md` unchanged. [example] |
 | REQ-BLD-201 | If `docs/features.json` marks a feature `passing` while a requirement it lists is tagged `[environment]` in a requirement-table row its RFC does not mark superseded, and no test in that feature's `tests` files is an environment test of it (REQ-BLD-200), then `npm run features:check` shall fail naming the feature, the requirement and its proof tag, and the fix: add a test named `<ID> environment: ...` that runs the code where it really runs to one of those files, or set the feature to `failing` (D65ce-039, D65ce-027, D40ff-008). [example] |
@@ -1117,9 +1111,13 @@ through an active requirement under D2432-001 and D2432-002 (S6).
 (REQ-BLD-137): `test('REQ-HRN-007 property: no generated transcript is
 written outside fixtures/synthetic/', ...)` is a property test of
 REQ-HRN-007, and `test('REQ-CLI-100, REQ-CLI-101: stream discipline', ...)`
-an example test of both IDs. A property test runs its assertions over
-generated inputs: a seeded generator, so that a failing case replays, or a
-property-testing library once one passes its tool evaluation
+an example test of both IDs. A new or modified property test runs as an
+exhaustive finite-domain proof (100% of declared finite space) or a seeded
+generator (`VIEWSESH_PROP_SEED`/helper, fail-closed invalid-seed `REQ-HRN-071`,
+printing failing seeds, `>= 100` inputs or `>= 100` inner records for
+worker-spawning suites under `REQ-BLD-110` 60 s checks, `REQ-BLD-236`;
+untouched `passing` suites grandfathered until touched/`#244`) or an evaluated
+property-testing library
 ([agentic development, section D](../docs/engineering/agentic-development.md#d-test-strategy-tests-are-the-oracle)).
 For each `passing` feature, `features:check` reads the proof tags of the
 feature's listed active requirements. It ignores tags inside code spans,
@@ -2292,6 +2290,10 @@ v1.34 live in
   `e2e/` tier and the platform-skip helper already place each environment
   test where its environment is (REQ-BLD-031, 080), and the name marks its
   kind.
+- `REQ-BLD-236` seeded/exhaustive `[property]` floor (`D1062-006`) vs. Do
+  Nothing (`REQ-BLD-138` prefix-only), strict seeded-only (breaks finite
+  proofs) or unevaluated library: drawback: review/seed plumbing; revisit if
+  runs breach `REQ-BLD-110` 60 s or a library passes Phase 2 evaluation.
 
 ## Security and privacy
 
@@ -2413,7 +2415,7 @@ v1.34 live in
 
 ## Test plan
 
-Verification cases mapping `REQ-BLD-001` through `REQ-BLD-235` live in
+Verification cases mapping `REQ-BLD-001` through `REQ-BLD-236` live in
 [TC-0008-01](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md#tc-0008-01)
 (`D8326-010`).
 
@@ -2520,9 +2522,9 @@ stays in RFC-0008:
   `v1.34`) and repository bring-up checklist.
 - [Test plan](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md)
   (`TC-0008-01`): verification cases mapping `REQ-BLD-001` through
-  `REQ-BLD-235`.
+  `REQ-BLD-236`.
 - [Version history](../docs/engineering/rfcs/0008-repository-build-release-history.md)
-  (`Versions`): archived version entries (`v1.0` to `v1.35`).
+  (`Versions`): archived version entries (`v1.0` to `v1.36`).
 
 ## Sources
 
@@ -2562,5 +2564,7 @@ stays in RFC-0008:
   #387).
 - S21: `docs/decisions.md` at `ab9c34c4` (`D8326-004`, `D8326-010`,
   `D8326-014`).
-- S22: `docs/decisions.md` v1.77 (`D2ffd-001`, `D2ffd-004`, `D2ffd-005`,
-  `D1062-001` superseding `D2ffd-003`, `D1062-002`).
+- S22: `docs/decisions.md` v1.79 (`D2ffd-001`, `004`, `005`, `D1062-001`
+  superseding `D2ffd-003`, `D1062-002`, `006`); 100-input floor aligns with
+  QuickCheck/`fast-check` defaults vs `REQ-BLD-110` 60 s (`9006eeee`,
+  2026-12-28).

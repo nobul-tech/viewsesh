@@ -5,6 +5,11 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.76 (2026-12-28, M1062-002) records `D2ffd-006` (`#425` CLI-only `Task`
+schema, three public web forms, `rfi` retirement, alert carve-out,
+prerequisites) and moves v1.73 to [version history](decisions-history.md)
+(D8326-007).
+
 v1.75 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) records `D1062-001`
 (superseding `D2ffd-003` all-or-nothing per `D8efc-001`), establishing design
 principle `P25` for holistic upward-only citation and reference discipline and

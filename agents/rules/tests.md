@@ -7,7 +7,8 @@ rfcs:
   - "rfcs/0005-agent-harness.md#Corpus guard"
   - "rfcs/0008-repository-build-release.md#Test-first gates"
   - "rfcs/0008-repository-build-release.md#Test isolation"
-decisions: ["D7141-003", "D7141-010", "D7141-014", "D7141-058", "D7141-088", "D65ce-043", "D2882-007"]
+  - "rfcs/0015-agentic-development.md#Verification"
+decisions: ["D7141-003", "D7141-010", "D7141-014", "D7141-058", "D7141-088", "D65ce-043", "D2882-007", "D1062-006"]
 principles: ["P8", "P12", "P14", "P15"]
 read-first:
   - "fixtures/AGENTS.md"
@@ -19,7 +20,7 @@ invariants:
     rule: "Embed the designated synthetic marker inside every committed transcript record under fixtures/synthetic/."
     check: REQ-HRN-031
   - id: TST-3
-    rule: "Name every requirement test with its REQ-* ID and commit the failing test before writing production code."
+    rule: "Name every requirement test with its REQ-* ID and commit failing tests before code."
     check: REQ-BLD-043
   - id: TST-4
     rule: "Preserve existing passing tests and assertion counts, documenting any required test edit under Test changes in the PR body."
@@ -33,15 +34,22 @@ invariants:
   - id: TST-7
     rule: "Exercise Git writes in disposable copies and record the limits of the explicit macOS trials."
     check: review
+  - id: TST-8
+    rule: "Seed new or modified [property] tests (VIEWSESH_PROP_SEED or helper, >= 100 inputs or REQ-BLD-110 inner-record floor, printing failing seeds) or prove 100% of a declared finite domain (REQ-BLD-236)."
+    check: review
+  - id: TST-9
+    rule: "Obtain independent pre-implementation adversarial test review (PRE-IMPL-VERDICT in PR ## Evidence) on executable changes touching a `<base>` tier3 path in agents/risk-tiers.json or claiming >= 2 distinct REQ-* IDs (REQ-PRC-134)."
+    check: review
 ---
 
 # Fixtures and tests
 
 Read `fixtures/AGENTS.md`, `rfcs/0005-agent-harness.md#Corpus guard`,
-`rfcs/0008-repository-build-release.md#Test-first gates`, and
-`rfcs/0008-repository-build-release.md#Test isolation` before editing
-fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, `088`, and
-`D65ce-043` (`P8`, `P12`, `P14`, `P15`).
+`rfcs/0008-repository-build-release.md#Test-first gates`,
+`rfcs/0008-repository-build-release.md#Test isolation`, and
+`rfcs/0015-agentic-development.md#Verification` before editing fixtures or
+tests. Check `D7141-003`, `010`, `014`, `058`, `088`, `D65ce-043`, `D2882-007`,
+and `D1062-006` (`P8`, `P12`, `P14`, `P15`).
 
 - `TST-1` (`REQ-HRN-030`): Build every committed fixture data file under
   `fixtures/synthetic/` from its deterministic generator and regenerate
@@ -63,6 +71,15 @@ fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, `088`, and
   with a suggested exemption.
 - `TST-7` (`review`): Exercise Git writes only in disposable copies.
   Follow [Git protection](../../rfcs/0008-repository-build-release.md#protecting-git-state)
-  for explicit macOS trials (REQ-BLD-219). Report affected paths and
+  for explicit macOS trials (`REQ-BLD-219`). Report affected paths and
   isolate the writer before retrying. Record unsupported platforms as
   unverified.
+- `TST-8` (`review`, `REQ-BLD-236`): Give new or modified `[property]` tests a
+  deterministic replay seed (`VIEWSESH_PROP_SEED`/helper, fail-closed invalid
+  seeds, `>= 100` generated inputs or `REQ-BLD-110` inner-record floor,
+  printing failing seeds) or an exhaustive finite-domain proof.
+- `TST-9` (`review`, `REQ-PRC-134`): Run independent pre-implementation
+  adversarial test review (`code-reviewer.md`, `P11`-sanitized
+  `PRE-IMPL-VERDICT` in PR `## Evidence`) before coding on executable changes
+  touching `<base>` `tier3` paths in `agents/risk-tiers.json` or claiming
+  `>= 2` distinct `REQ-*` IDs.

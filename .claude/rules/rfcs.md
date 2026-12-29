@@ -14,7 +14,7 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 `agents/prompts/rfc-writer.md` before authoring or amending an RFC or
 supplement (`P12`, `P17`, `P19`, `P20`, `P25`; `D7141-003`, `041`, `056`,
 `071`, `086`, `125`, `151`, `D40ff-008`, `D65ce-039`, `064`, `D8326-016`,
-`024`, `D8efc-001`, `D2ffd-001`, `002`, `D1062-001`). Follow
+`024`, `D8efc-001`, `D2ffd-001`, `002`, `D1062-001`, `006`). Follow
 [RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
 (`REQ-DOC-001` to `012`, `D65ce-060` to `062`).
 
@@ -50,10 +50,11 @@ bulky non-normative material in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   `D1062-001`).
 - `RFC-8` (`review`): Tag `[example]` or `[property]` plus `[environment]` for
   external subjects (`D65ce-039`,
-  [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)). Prove both when
-  paired; `npm run features:check` validates passing features (`REQ-BLD-049`,
-  `138`, `139`, `201`;
-  [traceability](../../rfcs/0000-rfc-process.md#traceability)).
+  [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)) and pair each new or
+  amended failure clause with a concrete negative control in `-test-plan.md` or
+  inline `## Test plan` (`REQ-GOV-029`, `D1062-006`). Prove both when paired;
+  `npm run features:check` validates passing features (`REQ-BLD-049`, `138`,
+  `139`, `201`; [traceability](../../rfcs/0000-rfc-process.md#traceability)).
 - `RFC-9` (`review`): Keep `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   within the six closed kinds (`diagrams`, `examples`, `reference`, `rollout`,
   `history`, `test-plan`), listed under `## Supplements` with three-line

@@ -7,6 +7,13 @@ The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
 
+v1.14 (2026-12-28, session 1062, mission M1062-010-rfc0038-explore-and-draft-pr)
+updates item 4 of the
+[post-consolidation roadmap](#post-consolidation-roadmap-and-quarantine-notice)
+for rejected `RFC-0038` (`D1062-006`) and rejected `RFC-0032` (`D2ffd-002`),
+listing the remaining Proposed RFCs (`0006`, `0017`–`0020`, `0022`–`0031`,
+`0033`–`0037`).
+
 v1.13 (2026-12-26, session 8efc, mission
 M8efc-001-governance-and-opencode-bootstrap) updates the
 [post-consolidation roadmap and quarantine notice](#post-consolidation-roadmap-and-quarantine-notice)
@@ -209,10 +216,11 @@ artifact (`D8326-024`):
    types across all five harnesses with calling-session commit/push ownership,
    pre-review `D*` commits and `#422` Antigravity worker notes (`D8326-021`,
    `D8efc-002`, `D8efc-003`).
-4. **Full `RFC-0039` ([#431][431]) and 22 Proposed RFCs (after `#426`):**
+4. **Full `RFC-0039` ([#431][431]) and remaining Proposed RFCs (after `#426`):**
    Author and converge `rfcs/0039-harness-opencode.md` (`#431`) and run
-   independent `rfc-reviewer` acceptance reviews on the 22 Proposed RFCs
-   (`0006`, `0017`–`0020`, `0022`–`0038`), persisting review reports under
+   independent `rfc-reviewer` acceptance reviews on the remaining Proposed RFCs
+   (`0006`, `0017`–`0020`, `0022`–`0031`, `0033`–`0037`; excluding Rejected
+   `0032` and `0038`), persisting review reports under
    `docs/engineering/reviews/rfcs/`, then resume the `v0.0`, `v0.1` and `v0.2`
    implementation queue (`D8efc-003`, `D8efc-004`; `#319` and `#343` stay
    gated on explicit commander authorization).

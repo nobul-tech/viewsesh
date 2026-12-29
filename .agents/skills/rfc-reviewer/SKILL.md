@@ -32,7 +32,8 @@ Keep responsibilities disjoint across the viewsesh review stack (`P17`, `P18`,
 - `compliance-verifier` runs the separate mechanical repository-wide audit
   (`D*`, `P1`–`P25`, template order, frozen IDs, `RFC-0021`, budgets,
   `REQ-HRN-070`/`071`/`073`).
-- `code-reviewer` audits Stage 4 code and test diffs against requirements.
+- `code-reviewer` audits pre-implementation failing tests (`REQ-PRC-134`) and
+  final code and test diffs against requirements.
 - Final RFC acceptance stays with the commander or delegated session commander
   (`D7141-071`), separating review voice from approval authority.
 
@@ -82,8 +83,8 @@ of running every pass inside one monolithic context:
 ### Pass 0: Specification precision, evidence and EARS verifiability
 
 Narrow authorities: `rfcs/0000-rfc-process.md`,
-`rfcs/0038-tdd-and-verification.md` (Proposed), `docs/decisions.md`
-(`D40ff-008`, `D65ce-039`, `D8326-010`).
+`rfcs/0008-repository-build-release.md#Test-first gates`, `docs/decisions.md`
+(`D40ff-008`, `D65ce-039`, `D8326-010`, `D1062-006`).
 
 - Flag untestable adjectives (`fast`, `robust`, `scalable`, `gracefully`,
   `appropriate`) lacking observable thresholds or conditions.
@@ -93,12 +94,13 @@ Narrow authorities: `rfcs/0000-rfc-process.md`,
 - Verify every cost, quota, throughput or latency number exposes redoable
   arithmetic backed by a dated vendor/plan source or benchmark rather than an
   undated or model-estimated figure.
-- Check Stage 2 oracle determinacy (Proposed `RFC-0038`): verify two isolated
-  test authors would derive the same failing test from each `REQ-*` row, proof
-  tags (`[example]`, `[property]`, `[environment]`) match the actual subject,
-  every failure clause names a `D40ff-008` action, owner and retest paired with
-  a concrete negative control (Proposed `REQ-TDD-006`), and `Proposed` RFC
-  citations are labeled explicitly (`P19`).
+- Check test-oracle determinacy (`RFC-0000` `REQ-GOV-020`, `REQ-GOV-029`;
+  `RFC-0008` `REQ-BLD-236`): verify two isolated test authors would derive the
+  same failing test from each `REQ-*` row, proof tags (`[example]`,
+  `[property]`, `[environment]`) match the actual subject, every failure clause
+  names a `D40ff-008` action, owner and retest paired with a concrete negative
+  control (`REQ-GOV-029`), and `Proposed` RFC citations are labeled explicitly
+  (`P19`).
 
 ### Pass 1: Problem framing, scope, UX and alternatives
 
@@ -165,9 +167,10 @@ Narrow authorities: `rfcs/0008-repository-build-release.md`,
   protection (`D2432-008`, `P24`).
 - Audit cross-OS operability (Apple-silicon macOS, Windows 11, Ubuntu LTS,
   `P4`), cross-harness qualification (Claude Code, Cursor agent CLI 2.x,
-  Antigravity, Codex, `P24`), diagnostic observability (SLO vs investigation
-  threshold, zero raw-text logs) and companion `-test-plan.md` / `TC-*` /
-  negative-control coverage (`D8326-010`, `P8`).
+  Antigravity, Codex, OpenCode, `P24`), diagnostic observability (SLO vs
+  investigation threshold, zero raw-text logs) and companion `-test-plan.md` /
+  `TC-*` / negative-control coverage (`REQ-GOV-029`, `D8326-010`, `D1062-006`,
+  `P8`).
 
 ## Four-code taxonomy and anti-bikeshed guardrails
 

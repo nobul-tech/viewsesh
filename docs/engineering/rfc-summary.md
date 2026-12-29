@@ -5,7 +5,7 @@
 
 ## RFC-0000: RFC-lite process
 
-Accepted (2026-12-08, D7141-076); v1.7; 46464c; Q:1; REQ-GOV-001 to 028;
+Accepted (2026-12-08, D7141-076); v1.8; 43899c; Q:1; REQ-GOV-001 to 029;
 Out:0005,0008,0015,0016,0017,0021,0036,0040;
 In:0005,0008,0010,0012,0013,0015,0016,0017,0018,0019,0020,0021,0022,0023,0026,0027,0028,0029,0032,0034,0035,0038,0040
 
@@ -165,8 +165,8 @@ resulting commit on `main`.
 
 ## RFC-0008: Repository, build and release
 
-Accepted (2026-12-09, D7141-107); v1.38; 249713c; Q:11; REQ-BLD-001 to 104, 110
-to 141, 180 to 185, 190 to 194, 200 to 203, 210 to 235;
+Accepted (2026-12-09, D7141-107); v1.39; 250862c; Q:11; REQ-BLD-001 to 104, 110
+to 141, 180 to 185, 190 to 194, 200 to 203, 210 to 236;
 Out:0000,0001,0003,0004,0005,0007,0010,0012,0013,0014,0015,0016,0017,0021,0022,0040;
 In:0000,0002,0004,0005,0007,0010,0011,0012,0013,0014,0015,0016,0021,0022,0038,0040
 
@@ -352,8 +352,8 @@ D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Accepted (2026-12-12, D717a-011); v1.13; 76782c; Q:2; REQ-PRC-001 to 027, 080 to
-083, 095 to 106, 120 to 133;
+Accepted (2026-12-12, D717a-011); v1.14; 83070c; Q:2; REQ-PRC-001 to 027, 080 to
+083, 095 to 106, 120 to 134;
 Out:0000,0004,0005,0007,0008,0014,0016,0034,0040,0041,0042;
 In:0000,0005,0008,0016,0017,0021,0023,0034,0038,0040,0041
 
@@ -705,7 +705,7 @@ deletion awareness (#363, #367).
 
 ## RFC-0038: Test-driven development and verification architecture
 
-Proposed; v1.0; 32874c; Q:2; REQ-TDD-001 to 036;
+Rejected (2026-12-28, D1062-006); v1.1; 35022c; Q:2; REQ-TDD-001 to 036;
 Out:0000,0008,0015,0016,0017,0029,0036; In:none
 
 Unified TDD architecture: WHAT/HOW `-test-plan.md` split, four-stage adversarial
@@ -717,7 +717,7 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 ## RFC-0040: Unified governance lifecycle
 
-Accepted (2026-12-28, D1062-002); v1.8; 98242c; Q:none; REQ-GOV-050 to 053, 055,
+Accepted (2026-12-28, D1062-002); v1.9; 97124c; Q:none; REQ-GOV-050 to 053, 055,
 060 to 065, 070 to 076, 080 to 086, 090 to 093, 100;
 Out:0000,0005,0008,0015,0016,0032,0036,0041; In:0000,0005,0008,0015,0016,0036
 

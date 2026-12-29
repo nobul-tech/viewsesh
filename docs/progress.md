@@ -12,8 +12,9 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 [RFC-0041](../rfcs/0041-github-issue-governance.md) /
 [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`),
 accepted and reconciled all three RFCs (`#442`, `9006eeee`,
-`D1062-002`–`005`), and fixed four v0.0 live hook bugs with research and
-exports housekeeping (`#283`, `#400`, `#375`).
+`D1062-002`–`005`), fixed four v0.0 live hook bugs with research and
+exports housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), and
+rejected `RFC-0038` under `D1062-006` (`#444`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -63,9 +64,8 @@ exports housekeeping (`#283`, `#400`, `#375`).
     `F-ISS-001`–`004` and `F-HOK-600`–`602` in [features.json](features.json),
     and registered section-sliced `RFC-0040`/`0041`/`0042` `#Requirements` in
     `agents/rules/{build,harness}.md` (`REQ-HRN-069`, `REQ-ISS-015(7)`).
-  - Live hook fixes and housekeeping
-    (`fix/M1062-013-fix-v0-live-bugs-housekeeping`, closing
-    [#283](https://github.com/nobul-tech/viewsesh/issues/283) and
+  - [#443](https://github.com/nobul-tech/viewsesh/pull/443) (`075d1bb8`,
+    closing [#283](https://github.com/nobul-tech/viewsesh/issues/283) and
     [#400](https://github.com/nobul-tech/viewsesh/issues/400), referencing
     [#375](https://github.com/nobul-tech/viewsesh/issues/375)): fixed
     `GROK_AGENT` detection in `commit-msg.ts` (`RFC-0007`), non-existent
@@ -80,6 +80,15 @@ exports housekeeping (`#283`, `#400`, `#375`).
     [README-history.md](research/README-history.md)), removed Proposed v0.2
     `RFC-0006` from [agents/rules/exports.md](../agents/rules/exports.md)
     frontmatter, and synced generated harness and traceability outputs.
+  - [#444](https://github.com/nobul-tech/viewsesh/pull/444) (squash SHA once
+    merged, `docs/M1062-010-rfc0038-explore-and-draft-pr`): audited all 36
+    `REQ-TDD-*` rows and four supplements, recorded commander decision
+    `D1062-006` (superseding `D8326-012`) that rejected `RFC-0038`, and folded
+    paired negative controls (`RFC-0000 REQ-GOV-029`), pre-implementation
+    adversarial test review (`RFC-0015 REQ-PRC-134`) and seeded `[property]`
+    verification (`RFC-0008 REQ-BLD-236`). Cleaned active references to
+    rejected `RFC-0038` across `rfcs/`, `docs/` and `agents/` and synced
+    generated harness outputs.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks
     `#426` and `#357`): implement Accepted `RFC-0040` (`D1062-002`) test-first

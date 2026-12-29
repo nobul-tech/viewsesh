@@ -4,11 +4,20 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0000)
 
-Archived `Versions:` entries (`v1.0` to `v1.4`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.5`, newest first) moved verbatim
 from `RFC-0000` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.5 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) adds
+  `REQ-GOV-021` to `025` (`D8326-016`, `docs/research/8326-21-rfc-reviewer.md`
+  v2.0) defining the independent, subagent-orchestrating `rfc-reviewer`
+  workflow (Pass 0 pre-gate + four parallel domain specialist subagents),
+  four-code taxonomy (`OBJ`, `COR`, `RISK`, `REC`) with anti-bikeshed
+  guardrails, convergence loop overriding `D7141-086`/`REQ-PRC-012` with a
+  deadlock circuit-breaker, Disposition Ledger and non-squashed delta rule,
+  and CI-checked `## RFC review` PR gate with mechanical exemptions. Archives
+  `v1.2` in `0000-rfc-process-history.md`.
 - v1.4 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) codifies
   lean RFCs and companion supplements (`REQ-GOV-016` to `020`, `D8326-004`,
   `D8326-010`, `D8326-014`): latest-three inline `Versions:` with `-history.md`
