@@ -7,6 +7,7 @@
 // without a checked-in permissions.allow file (D717a-002, D717a-003); its
 // credential-read denies live in .agents/hooks.json (RFC-0004 REQ-SEC-164).
 
+import { isDisallowedGitHubMcpDeny } from '../../repo-settings/src/schema.ts';
 import { isObject, readManifest } from './repo.ts';
 import type { CheckResult, Finding } from './types.ts';
 
@@ -53,19 +54,17 @@ const HARNESS_SPECS: readonly HarnessSpec[] = [
   { path: CURSOR_SETTINGS, requiredAllow: CURSOR_REQUIRED_ALLOW },
 ];
 
-// Matches command or GitHub MCP deny entries targeting release, repository
-// administration or PR actions (superseded REQ-BLD-073), without matching
-// Read(...) credential-read deny rules (RFC-0004 REQ-SEC-155).
-const RELEASE_ACTION_DENY_PATTERNS: readonly RegExp[] = [
-  /^(?:Bash|Shell)\(\s*(?:gh\s+(?:pr|release|api|repo\s+edit|secret|variable)|npm\s+(?:publish|run\s+repo:settings)|curl)\b/i,
-  /^mcp__github__/i,
-  /^Mcp\(\s*github:/i,
-];
+// Matches command deny entries targeting release, repository administration or
+// PR actions (superseded REQ-BLD-073), without matching Read(...) credential
+// deny rules (RFC-0004 REQ-SEC-155). GitHub MCP rules are checked through the
+// shared exact four-tool allow-list owned by tools/repo-settings/src/schema.ts
+// (RFC-0041 REQ-ISS-015(1)).
+const RELEASE_COMMAND_DENY_RE = /^(?:Bash|Shell)\(\s*(?:gh\s+(?:pr|release|api|repo\s+edit|secret|variable)|npm\s+(?:publish|run\s+repo:settings)|curl)\b/i;
 
-/** True when a permissions.deny entry denies a release, repo-admin or PR action. */
-export function isReleaseActionDeny(rule: string): boolean {
+/** True when a permissions.deny entry denies a release, repo-admin or disallowed GitHub MCP action. */
+export function isReleaseActionDeny(rule: string, settingsPath?: string): boolean {
   const trimmed = rule.trim();
-  return RELEASE_ACTION_DENY_PATTERNS.some((pattern) => pattern.test(trimmed));
+  return RELEASE_COMMAND_DENY_RE.test(trimmed) || isDisallowedGitHubMcpDeny(rule, settingsPath);
 }
 
 function stringArray(value: unknown): string[] | undefined {
@@ -144,7 +143,7 @@ export function checkHarnessPermissions(root: string): CheckResult {
     }
 
     for (const rule of deny) {
-      if (isReleaseActionDeny(rule)) {
+      if (isReleaseActionDeny(rule, spec.path)) {
         findings.push({
           req: REQ_ALLOW,
           path: spec.path,
@@ -184,7 +183,7 @@ export function checkNoReleaseActionDenies(root: string): CheckResult {
     }
 
     for (const rule of deny) {
-      if (isReleaseActionDeny(rule)) {
+      if (isReleaseActionDeny(rule, spec.path)) {
         findings.push({
           req: REQ_SERVER_SIDE,
           path: spec.path,

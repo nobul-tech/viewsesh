@@ -29,3 +29,6 @@ docs/engineering/governance-index.json linguist-generated=true
 docs/engineering/rfc-index.json linguist-generated=true
 docs/engineering/rfc-summary.md linguist-generated=true
 docs/traceability.md linguist-generated=true
+
+# Generated GitHub issue forms (RFC-0041 REQ-ISS-001)
+.github/ISSUE_TEMPLATE/*.yml linguist-generated=true

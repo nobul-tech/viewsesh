@@ -1,6 +1,9 @@
+# Generated from docs/engineering/rfcs/0041-github-issue-governance-reference.md; edit the source and run npm run issues:sync.
 name: Feature request
 description: Suggest something viewsesh should do.
-labels: ["enhancement"]
+type: Feature
+labels:
+  - enhancement
 body:
   - type: markdown
     attributes:
@@ -32,14 +35,3 @@ body:
       label: Alternatives considered
     validations:
       required: false
-  - type: dropdown
-    id: rfc
-    attributes:
-      label: Does this need an RFC?
-      description: New features, harness adapters and changes to the data model, hashing or exports do. See [RFC-0000](https://github.com/nobul-tech/viewsesh/blob/main/rfcs/0000-rfc-process.md).
-      options:
-        - "Yes"
-        - "No"
-        - Not sure
-    validations:
-      required: true
