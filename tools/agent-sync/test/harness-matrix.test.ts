@@ -845,7 +845,7 @@ test('REQ-HCD-003 a Codex model needs all nine cells, a launch and a generated c
   assertError(runSync(dir, { check: true }), 'gap needs a control', ['REQ-HEN-005'], ['codex', 'hooks', 'compensatingControl']);
 });
 
-test('REQ-BLD-184 the harness walker skips AppleDouble JSON entries', (t) => {
+test('REQ-BLD-235 the harness walker skips AppleDouble JSON entries', (t) => {
   const tree = matrixTree({ extra: { 'agents/harnesses/._alpha.json': 'not a harness' } });
   assertOk(syncTree(t, tree), 'AppleDouble metadata');
 });

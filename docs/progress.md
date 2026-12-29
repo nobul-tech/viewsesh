@@ -13,8 +13,10 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`),
 accepted and reconciled all three RFCs (`#442`, `9006eeee`,
 `D1062-002`–`005`), fixed four v0.0 live hook bugs with research and
-exports housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), and
-rejected `RFC-0038` under `D1062-006` (`#444`).
+exports housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), rejected
+`RFC-0038` under `D1062-006` (`#444`, `926ff0fe`), and implemented Accepted
+`RFC-0040` core lifecycle tooling, lossless migration, `#357` CSV
+retirement and five-harness guidance (`#424`; follow-up `#454`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -57,12 +59,13 @@ rejected `RFC-0038` under `D1062-006` (`#444`).
     updated `P12` in [design-principles.md](design-principles.md) (v1.70), and
     promoted all three RFCs to `Accepted` in `rfcs/` and
     [rfcs/README.md](../rfcs/README.md). Applied acceptance-triggered
-    supersessions (`REQ-GOV-006`–`015` in `RFC-0000`, `REQ-HRN-258`–`260` in
-    `RFC-0005`), status updates (`RFC-0008`, `0015`, `0016`, `0036`) and
-    pre-landing cross-RFC reconciliations across `RFC-0040`–`0042` and
-    companion supplements, updated `F-GOV-001`/`003`/`004`, `F-HRN-258`,
-    `F-ISS-001`–`004` and `F-HOK-600`–`602` in [features.json](features.json),
-    and registered section-sliced `RFC-0040`/`0041`/`0042` `#Requirements` in
+    supersessions (superseding `REQ-GOV-006`–`015` in `RFC-0000` and
+    superseding `REQ-HRN-258`–`260` in `RFC-0005`), status updates (`RFC-0008`,
+    `0015`, `0016`, `0036`) and pre-landing cross-RFC reconciliations across
+    `RFC-0040`–`0042` and companion supplements, updated `F-GOV-001`/`003`/`004`
+    (superseding `F-HRN-258`), `F-ISS-001`–`004` and `F-HOK-600`–`602` in
+    [features.json](features.json), and registered section-sliced
+    `RFC-0040`/`0041`/`0042` `#Requirements` in
     `agents/rules/{build,harness}.md` (`REQ-HRN-069`, `REQ-ISS-015(7)`).
   - [#443](https://github.com/nobul-tech/viewsesh/pull/443) (`075d1bb8`,
     closing [#283](https://github.com/nobul-tech/viewsesh/issues/283) and
@@ -80,8 +83,8 @@ rejected `RFC-0038` under `D1062-006` (`#444`).
     [README-history.md](research/README-history.md)), removed Proposed v0.2
     `RFC-0006` from [agents/rules/exports.md](../agents/rules/exports.md)
     frontmatter, and synced generated harness and traceability outputs.
-  - [#444](https://github.com/nobul-tech/viewsesh/pull/444) (squash SHA once
-    merged, `docs/M1062-010-rfc0038-explore-and-draft-pr`): audited all 36
+  - [#444](https://github.com/nobul-tech/viewsesh/pull/444) (`926ff0fe`,
+    `docs/M1062-010-rfc0038-explore-and-draft-pr`): audited all 36
     `REQ-TDD-*` rows and four supplements, recorded commander decision
     `D1062-006` (superseding `D8326-012`) that rejected `RFC-0038`, and folded
     paired negative controls (`RFC-0000 REQ-GOV-029`), pre-implementation
@@ -89,12 +92,25 @@ rejected `RFC-0038` under `D1062-006` (`#444`).
     verification (`RFC-0008 REQ-BLD-236`). Cleaned active references to
     rejected `RFC-0038` across `rfcs/`, `docs/` and `agents/` and synced
     generated harness outputs.
+  - Core Accepted [RFC-0040](../rfcs/0040-governance-lifecycle.md)
+    implementation (`feature/M1062-011-impl-424-governance-lifecycle`, part of
+    [#424](https://github.com/nobul-tech/viewsesh/issues/424)): renamed
+    `tools/trace/` to `tools/governance/`, migrated all 42 RFCs to strict YAML
+    frontmatter, implemented `governance:sync`, `check:refs`/`audit:refs`, PR
+    governance diff checks and `REQ-HRN-182` reminder retirement, applied the
+    16 `decisions.md` backfills, retired all six `#357` CSV ledgers, archived
+    [357-rfc-consolidation.md](plans/completed/357-rfc-consolidation.md),
+    switched active profiles and Codex baseline to
+    [active-decisions.md](engineering/active-decisions.md), retired
+    `F-TDD-001`–`004` (`D1062-006`) and tracked deferred repo-wide legacy
+    `audit:refs` cleanup and CI wiring in
+    [#454](https://github.com/nobul-tech/viewsesh/issues/454).
 - **Next:**
-  - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks
-    `#426` and `#357`): implement Accepted `RFC-0040` (`D1062-002`) test-first
-    — rename `tools/trace/` to `tools/governance/`, migrate RFCs to inline YAML
-    frontmatter, compile compact 5-column `rfc-summary.md`, enforce
-    `check:refs`/`audit:refs`, and retire the six `357-*.csv` ledgers.
+  - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocked by
+    `#424`): clean remaining legacy `audit:refs` findings outside the `#424`
+    diff across `packages/`, `apps/`, `fixtures/`, `tools/` and dated tool
+    evaluations, wire `npm run audit:refs` into `npm run check` and CI `guard`,
+    and promote `F-GOV-003` to `passing`.
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (v0.0; blocks
     `#426`): implement Accepted `RFC-0041` (`D1062-003`) and `RFC-0042`
     (`D1062-004`) test-first — ship prerequisites, generated
@@ -115,10 +131,9 @@ rejected `RFC-0038` under `D1062-006` (`#444`).
     review storage and review-report linting) waits on `#424` and `#425` on
     GitHub so review tooling builds directly on the settled lifecycle and
     issue specifications.
-  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) (RFC
-    consolidation) stays quarantined behind `#424` until migration retires all
-    six `357-*.csv` files and archives
-    [357-rfc-consolidation.md](plans/357-rfc-consolidation.md).
+  - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (repo-wide legacy
+    `audit:refs` cleanup, CI gate activation and `F-GOV-003` promotion) waits
+    on `#424` merging to `main`.
   - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (full `RFC-0039`
     specification) waits on `#426` so its review records persist under
     `docs/engineering/reviews/rfcs/`.
@@ -142,8 +157,9 @@ companion supplements, and backfilled `#435`'s squash SHA (`80595d0d`).
     of [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
     [#425](https://github.com/nobul-tech/viewsesh/issues/425)): recorded
     `D2ffd-001` through `D2ffd-005` in [decisions.md](decisions.md) (v1.74,
-    marking `D7141-050`, `D2432-002`, `Df9cf-050`, `Df9cf-061`, `D8326-021`
-    and `D8326-022` superseded), converted
+    superseding `D7141-050`, superseding `D2432-002`, superseding `Df9cf-050`,
+    superseding `Df9cf-061`, superseding `D8326-021` and superseding
+    `D8326-022`), converted
     [design-principles.md](design-principles.md) (v1.67) into a standalone
     constitution free of `(D*)` citation walls, updated
     [docs/AGENTS.md](AGENTS.md) and
@@ -196,8 +212,8 @@ companion supplements, and backfilled `#435`'s squash SHA (`80595d0d`).
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) (RFC
     consolidation) remains quarantined and blocked by `#424` until migration
     deletes all six `357-*.csv` ledgers and archives
-    [357-rfc-consolidation.md](plans/357-rfc-consolidation.md) (`D8326-023`,
-    `D2ffd-001`).
+    [357-rfc-consolidation.md](plans/completed/357-rfc-consolidation.md)
+    (`D8326-023`, `D2ffd-001`).
   - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (full `RFC-0039`
     OpenCode harness specification) waits on `#426` so its review records
     persist under `docs/engineering/reviews/rfcs/` (`D8efc-004`).
@@ -249,7 +265,7 @@ Added OpenCode V2 project configuration (`D8efc-004`) and backfilled Session
     five-entity lifecycle specification (`D8efc-003`).
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) (RFC
     consolidation) remains quarantined until `#424` completes its audit and
-    retires [357-rfc-consolidation.md](plans/357-rfc-consolidation.md)
+    retires [357-rfc-consolidation.md](plans/completed/357-rfc-consolidation.md)
     (`D8326-023`, `D8efc-003`).
   - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (full
     `RFC-0039` authoring) waits on `#426` so its review reports persist in
@@ -263,17 +279,17 @@ Added OpenCode V2 project configuration (`D8efc-004`) and backfilled Session
 ## 2026-12-19: session 01a28ba7 (Codex, 560b)
 
 Phases 1–3 merged. See the
-[phase handoff](plans/357-rfc-consolidation.md#phase-handoff),
-[plans and waves](plans/357-rfc-consolidation.md#plans-and-waves) and
-[29 selections and instructions](plans/357-rfc-consolidation.md#session-560b-reading-and-instructions).
+[phase handoff](plans/completed/357-rfc-consolidation.md#phase-handoff),
+[plans and waves](plans/completed/357-rfc-consolidation.md#plans-and-waves) and
+[29 selections and instructions](plans/completed/357-rfc-consolidation.md#session-560b-reading-and-instructions).
 If startup output cuts this entry, read it in full in `docs/progress.md`.
 
 - **Done:**
   - [#384](https://github.com/nobul-tech/viewsesh/pull/384)
     (`b3f705b9`) established the [baseline](engineering/357-baseline.md)
-    and [plan](plans/357-rfc-consolidation.md). It reconciled 386 decisions
-    with 24 principles and mapped all 1,475 active Accepted requirements
-    to features.
+    and [plan](plans/completed/357-rfc-consolidation.md). It reconciled 386
+    decisions with 24 principles and mapped all 1,475 active Accepted
+    requirements to features.
   - The baseline recorded the adapter version rule, partial replacements
     and gaps in proof. It listed 34 passing and 113 failing features,
     leaving 39 Proposed requirements unmapped pending acceptance review.
@@ -289,7 +305,7 @@ If startup output cuts this entry, read it in full in `docs/progress.md`.
   - [#389](https://github.com/nobul-tech/viewsesh/pull/389)
     (`4c6af032`) recorded acceptance of RFC-0016 v1.4
     (D0ea4-001) and revised RFC-0007 and RFC-0015. The
-    [delivery plan](plans/357-rfc-consolidation.md#phase-3-results-and-ownership)
+    [delivery plan](plans/completed/357-rfc-consolidation.md#phase-3-results-and-ownership)
     traces the three replacements and remaining proof.
   - Reviewed the Phase 3–11 briefs against b518's research. Phase 4
     stopped during reading when the launch narrowed to Phase 3.

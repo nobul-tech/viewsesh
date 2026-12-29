@@ -2,16 +2,15 @@
 
 Use this index to find a specification and reserve requirement IDs. Follow
 [the RFC process](0000-rfc-process.md) and [template](TEMPLATE.md).
-[Replacement records](../docs/engineering/357-replacements.csv) and
-[source selectors](../docs/engineering/357-endpoints.csv) are quarantined
-pending independent #424 audit (D8326-023); verify primary sources first.
 
 Run `npm run --silent rfc -- 8` to read RFC-0008 with a short header
 and the full text from Summary onward. Append `--header` for only the
 original header and change log, `--toc`, `--section <query>` or
 `--req <ID>` for lossless addressable slices, or `--full` for the complete
-file whenever a full read is required ([RFC-0036](0036-rfc-reader.md),
-D8326-005).
+file whenever a full read is required. Pass `--list` or `--query`
+(`--status`, `--req-area`, `--target`, `--decision`, `--requires`, `--json`)
+to filter `docs/engineering/rfc-index.json` directly (Proposed
+[RFC-0036](0036-rfc-reader.md), `RFC-0040 REQ-GOV-064`, D8326-005).
 
 Non-normative RFC supplements live beside `rfcs/` in
 `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`. Follow

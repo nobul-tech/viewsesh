@@ -1,11 +1,21 @@
-# RFC-0030: Hook — format-on-edit
+---
+rfc: "0030"
+status: Proposed
+created: "2026-12-21"
+version: "1.2"
+target:
+  - v0.1
+description: "Post-edit format-on-edit hook formatting eligible repository files with Biome across harnesses while preserving tool results."
+authors:
+  - "mission Mb34e-004-format-lint-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+requires:
+  - "0005"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb34e-004-format-lint-hooks for
-  M8326-005-hook-specifications (Antigravity), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0030: Hook — format-on-edit
 
 Versions:
 

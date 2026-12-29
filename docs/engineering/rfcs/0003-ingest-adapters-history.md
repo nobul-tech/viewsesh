@@ -6,6 +6,21 @@
 
 ## Versions
 
+- v1.7 (2026-12-13, mission 65ce-25-ingest-conformance, writer
+  65ce-25-3-os-metadata-skip; by pull request, D7141-056): follows
+  D65ce-036 and D65ce-037 (the commander, 2026-12-13; recorded by mission
+  65ce-11 in the [decision log](../../decisions.md)). Adds REQ-ING-039
+  (a `.DS_Store` or `._*` file is neither claimed nor opened, before the
+  credential list and every claim rule) and REQ-ING-040 (its occurrence is
+  recorded as skipped with reason `os-metadata`, since RFC-0002
+  REQ-PRV-010 records every directory entry); "Claim rules" tries those
+  names first, so a file the credential list also matches is skipped, not
+  stored on opt-in (REQ-SEC-107, RFC-0002 REQ-PRV-033); one test-plan
+  row. Table separator rows take spaced pipes (markdownlint MD060,
+  D7141-049). Doc review 07b6-1-doc-review-0003: the decisions are cited
+  by ID, their words kept in the decision log. Compliance review
+  07b6-2-compliance: the credential-list precedence is stated, and a
+  directory named `._d` is tested.
 - v1.6 (2026-12-10, mission 7141-83-accept, writer 745c-8): the fixes of
   conformance review 745c-3 for acceptance. Each requirement that held
   more than one obligation keeps its first, and the others move to new IDs

@@ -327,3 +327,64 @@ test('REQ-BLD-045 detects undisclosed edits to passing tests with hash or backsl
   const okSkipped = runGate(['--repo', skipRepo, '--base', skipBase]);
   assert.equal(okSkipped.status, 0, `real SKIP/TODO directives must not count as passing tests: ${okSkipped.stdout} ${okSkipped.stderr}`);
 });
+
+test('REQ-BLD-045 REQ-BLD-046 skips redundant test-file re-execution once changed tests and assertion drops are already flagged across multi-commit histories', (t) => {
+  // Case 1: base passing test edited after 3 unrelated commits runs only at base (1 run, not 4).
+  const countDir1 = tempDir(t, 'viewsesh-ti-count1-');
+  const countFile1 = path.join(countDir1, 'runs.txt');
+  const baseTest = [
+    "import assert from 'node:assert/strict';",
+    "import fs from 'node:fs';",
+    "import { test } from 'node:test';",
+    "import { add } from '../src/calc.ts';",
+    `fs.appendFileSync(${JSON.stringify(countFile1)}, '1\\n');`,
+    "test('REQ-DEMO-060 multi-commit base test', () => {",
+    '  assert.equal(add(1, 2), 3);',
+    '  assert.equal(add(2, 3), 5);',
+    '});',
+    '',
+  ].join('\n');
+  const weakenedTest = baseTest.replace('  assert.equal(add(2, 3), 5);\n', '');
+  const repo1 = fixtureRepo(t, { 'package.json': PKG, 'src/calc.ts': ADD_OK, 'test/calc.test.ts': baseTest });
+  const base1 = head(repo1);
+  newBranch(repo1, 'feature/multi-commit-base');
+  commitFiles(repo1, { 'src/note1.txt': 'a\n' }, 'chore: unrelated 1');
+  commitFiles(repo1, { 'src/note2.txt': 'b\n' }, 'chore: unrelated 2');
+  commitFiles(repo1, { 'src/note3.txt': 'c\n' }, 'chore: unrelated 3');
+  commitFiles(repo1, { 'test/calc.test.ts': weakenedTest }, 'test: weaken passing base test');
+
+  const fail1 = runGate(['--repo', repo1, '--base', base1]);
+  assertViolation(fail1, 'REQ-BLD-045', /REQ-DEMO-060 multi-commit base test/);
+  assertViolation(fail1, 'REQ-BLD-046', /assertion count dropped from 2/);
+  const runs1 = fs.readFileSync(countFile1, 'utf8').trim().split('\n').filter(Boolean).length;
+  assert.equal(runs1, 1, `expected already-flagged base test to run once (at base), got ${runs1} runs`);
+
+  // Case 2: test added RED, turned GREEN at commit 2, untouched at commit 3, modified at commit 4
+  // still catches REQ-BLD-045 at commit 2 and skips redundant execution at commit 3 (2 runs, not 3).
+  const countDir2 = tempDir(t, 'viewsesh-ti-count2-');
+  const countFile2 = path.join(countDir2, 'runs.txt');
+  const redGreenTest = [
+    "import assert from 'node:assert/strict';",
+    "import fs from 'node:fs';",
+    "import { test } from 'node:test';",
+    "import { add } from '../src/calc.ts';",
+    `fs.appendFileSync(${JSON.stringify(countFile2)}, '1\\n');`,
+    "test('REQ-DEMO-061 red then green then modified', () => {",
+    '  assert.equal(add(1, 2), 3);',
+    '});',
+    '',
+  ].join('\n');
+  const modifiedRedGreenTest = redGreenTest.replace('add(1, 2), 3', 'add(2, 2), 4');
+  const repo2 = fixtureRepo(t, { 'package.json': PKG, 'src/calc.ts': ADD_BAD });
+  const base2 = head(repo2);
+  newBranch(repo2, 'feature/multi-commit-red-green');
+  commitFiles(repo2, { 'test/calc.test.ts': redGreenTest }, 'test: add failing test');
+  const greenSha = commitFiles(repo2, { 'src/calc.ts': ADD_OK }, 'feat: make test pass');
+  commitFiles(repo2, { 'src/note.txt': 'unrelated\n' }, 'chore: unrelated');
+  commitFiles(repo2, { 'test/calc.test.ts': modifiedRedGreenTest }, 'test: modify passing test');
+
+  const fail2 = runGate(['--repo', repo2, '--base', base2]);
+  assertViolation(fail2, 'REQ-BLD-045', new RegExp(`passed at ${greenSha.slice(0, 7)}`));
+  const runs2 = fs.readFileSync(countFile2, 'utf8').trim().split('\n').filter(Boolean).length;
+  assert.equal(runs2, 2, `expected red->green->unrelated->modified test to run twice (red + first green), got ${runs2} runs`);
+});

@@ -37,7 +37,7 @@ const fullReads = [
   'AGENTS.md',
   'docs/design-principles.md',
   'rfcs/0000-rfc-process.md',
-  'docs/decisions.md',
+  'docs/engineering/active-decisions.md',
   'docs/engineering/agentic-development.md',
   ...['build', 'harness', 'provenance', 'rfcs', 'tests'].map((name) => `agents/rules/${name}.md`),
   ...['pr-ship', 'tdd', 'verify'].map((name) => `agents/skills/${name}/SKILL.md`),

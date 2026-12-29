@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { codexBindings } from '../src/codex.ts';
 import { runSync } from '../src/sync.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -960,6 +961,41 @@ function makeAreaRule(name: string, opts: AreaRuleOpts = {}): string {
   return `---\ndescription: Area rule for ${name}.\npaths:\n${y(opts.paths ?? [`packages/${name}/**`])}\nrfcs:\n${y(opts.rfcs ?? ['rfcs/0001-architecture.md'])}\ndecisions:\n${y(opts.decisions ?? ['D7141-010'])}\nprinciples:\n${y(opts.principles ?? ['P1'])}\nread-first:\n${y(opts.readFirst ?? ['rfcs/0001-architecture.md'])}\ninvariants:\n${inv}\n---\n\n${opts.body ?? `# ${name}\n\nFollow the governing RFC.\n`}`;
 }
 
+function makeFixtureRfcIndex(includeExtra = false): string {
+  const rfcs: Record<string, unknown>[] = [
+    {
+      rfc: '0000',
+      file: 'rfcs/0000-rfc-process.md',
+      status: 'Accepted',
+      title: 'RFC-lite process',
+      version: '1.0',
+      requirements_by_domain: {},
+    },
+    {
+      rfc: '0001',
+      file: 'rfcs/0001-architecture.md',
+      status: 'Accepted',
+      title: 'Architecture',
+      version: '1.0',
+      requirements_by_domain: {
+        HRN: { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] },
+        ING: { active: 2, active_ranges: ['001..002'], superseded: 0, superseded_ids: [] },
+      },
+    },
+  ];
+  if (includeExtra) {
+    rfcs.push({
+      rfc: '0002',
+      file: 'rfcs/0002-extra.md',
+      status: 'Accepted',
+      title: 'Extra',
+      version: '1.0',
+      requirements_by_domain: {},
+    });
+  }
+  return `${JSON.stringify({ schemaVersion: 1, rfcs }, null, 2)}\n`;
+}
+
 function fullModeTree(overrides: Tree = {}): Tree {
   const rules: Tree = {};
   for (const [name, globs, check] of ALL_AREAS) {
@@ -972,6 +1008,7 @@ function fullModeTree(overrides: Tree = {}): Tree {
     'AGENTS.md': FIXTURE_AGENTS_HR,
     'agents/hard-rules.json': `${JSON.stringify(FIXTURE_HARD_RULES, null, 2)}\n`,
     'docs/decisions.md': FIXTURE_DECISIONS,
+    'docs/engineering/rfc-index.json': makeFixtureRfcIndex(false),
     'rfcs/0000-rfc-process.md': FIXTURE_RFC_0000,
     'rfcs/0001-architecture.md': FIXTURE_RFC_0001,
     'packages/core/src/adapters/a.ts': 'export const ok = true;\n',
@@ -1034,7 +1071,10 @@ test('REQ-HRN-046 REQ-HRN-293 REQ-HRN-047 REQ-HRN-069 enforces all 14 area rules
   failTree(t, fullModeTree({ 'agents/rules/ingest.md': noCheck }), 'missing invariant check', ['REQ-HRN-046', 'agents/rules/ingest.md']);
   const uncovered = fullModeTree({ 'packages/orphan/src/a.ts': 'export {};\n', 'tools/orphan/src/b.ts': 'export {};\n' });
   failTree(t, uncovered, 'uncovered files', ['REQ-HRN-047', 'packages/orphan/src/a.ts', 'tools/orphan/src/b.ts']);
-  const orphanRfc = fullModeTree({ 'rfcs/0002-extra.md': '# RFC-0002: Extra\n\n- Status: Accepted\n\n## Summary\n\nUncovered.\n' });
+  const orphanRfc = fullModeTree({
+    'rfcs/0002-extra.md': '# RFC-0002: Extra\n\n- Status: Accepted\n\n## Summary\n\nUncovered.\n',
+    'docs/engineering/rfc-index.json': makeFixtureRfcIndex(true),
+  });
   failTree(t, orphanRfc, 'uncovered Accepted RFC', ['REQ-HRN-069', 'rfcs/0002-extra.md']);
 });
 
@@ -1267,48 +1307,6 @@ test('REQ-HRN-250 REQ-HRN-251 REQ-HRN-252 REQ-HRN-253 REQ-HRN-254 validates the 
   failTree(t, rwTree(rfcLen - 1), 'over rfc budget', ['REQ-HRN-254', 'rfcs/0001-architecture.md', String(rfcLen)]);
 });
 
-test('REQ-HRN-258 REQ-HRN-259 REQ-HRN-260 generates rfc-summary.md in order with ranges, questions, links, missing-part errors, and size caps', (t) => {
-  const qs = [`- ${'Q'.repeat(175)} OVER_160_TAIL. Second sentence ignored.`, ...Array.from({ length: 8 }, (_, i) => `- Question ${i + 2} body?`)].join('\n');
-  const rfc1 = `# RFC-0001: Alpha\n\n- Status: Accepted\n\nVersions:\n\n- v1.2 (2026-12-10): latest.\n\n## Summary\n\nAlpha first paragraph links [RFC-0002](0002-beta.md).\n\nSecond paragraph omitted.\n\n## Requirements\n\n| ID | Requirement (EARS) |\n|----|--------------------|\n| REQ-HRN-001 | One. |\n| REQ-HRN-002 | Two. |\n| REQ-HRN-003 | Three. |\n| REQ-HRN-005 | Five. |\n\n## Unresolved questions\n\n${qs}\n`;
-  const rfc2 = '# RFC-0002: Beta\n\n- Status: Proposed\n\n## Summary\n\nBeta summary.\n';
-  const index =
-    '# RFCs\n\n| RFC | Title | Status |\n|-----|-------|--------|\n| [0002](0002-beta.md) | Beta | Proposed |\n| [0000](0000-rfc-process.md) | Process | Accepted |\n| [0001](0001-alpha.md) | Alpha | Accepted |\n';
-  const rfcFiles = { 'rfcs/README.md': index, 'rfcs/0000-rfc-process.md': FIXTURE_RFC_0000, 'rfcs/0001-alpha.md': rfc1, 'rfcs/0002-beta.md': rfc2 };
-  const dir = createFixtureRepo(t, baseTree(rfcFiles));
-  assert.equal(runSync(dir, { check: false }).ok, true, 'valid RFC tree generates rfc-summary.md');
-
-  assert.equal(fs.existsSync(path.join(dir, 'docs/engineering/rfc-summary.md')), true, 'generates docs/engineering/rfc-summary.md');
-  const sum = readRel(dir, 'docs/engineering/rfc-summary.md');
-  const [idx0, idx1, idx2] = [sum.indexOf('RFC-0000'), sum.indexOf('RFC-0001'), sum.indexOf('RFC-0002')];
-  assert.ok(idx0 !== -1 && idx0 < idx1 && idx1 < idx2, 'entries are sorted in RFC number order');
-  assert.ok(sum.includes('unversioned') && sum.includes('none'), 'shows unversioned and none when optional parts absent');
-  assert.ok(sum.includes('REQ-HRN-001 to 003, 005') && sum.includes('v1.2'), 'joins requirement ranges and shows version');
-  assert.ok(sum.includes('Alpha first paragraph') && !sum.includes('Second paragraph omitted.'), 'keeps Summary first paragraph only');
-  assert.ok(/\b9\b/.test(sum.slice(idx1, idx2)) && sum.includes('Question 8 body?') && !sum.includes('Question 9 body?'), 'counts 9 and caps at 8 questions');
-  assert.ok(!sum.includes('OVER_160_TAIL') && !sum.includes('Second sentence ignored.'), 'cuts first sentence at 160 chars');
-  assert.ok(sum.includes(String(rfc1.length)) && sum.slice(idx1, idx2).includes('0002') && sum.slice(idx2).includes('0001'), 'char size and two-way links');
-
-  const oneIdx = '| RFC | Title | Status |\n|---|----|---|\n| [0002](0002-beta.md) | Beta | Proposed |\n';
-  for (const [part, body] of [
-    ['title', 'Not a title\n\n- Status: Proposed\n\n## Summary\n\nHi.\n'],
-    ['status', '# RFC-0002: Beta\n\n## Summary\n\nHi.\n'],
-    ['summary', '# RFC-0002: Beta\n\n- Status: Proposed\n\n## Design\n\nHi.\n'],
-  ] as const) {
-    failTree(t, baseTree({ 'rfcs/README.md': oneIdx, 'rfcs/0002-beta.md': body }), `missing ${part}`, ['REQ-HRN-259', '0002-beta.md', new RegExp(part, 'i')]);
-  }
-  const bigRfc = `# RFC-0002: Beta\n\n- Status: Proposed\n\n## Summary\n\n${'x'.repeat(3500)}\n`;
-  failTree(t, baseTree({ 'rfcs/README.md': oneIdx, 'rfcs/0002-beta.md': bigRfc }), 'entry > 3500 chars', ['REQ-HRN-260', '0002', /\d{4,}/]);
-
-  const many: Tree = {};
-  const rows = ['| RFC | Title | Status |', '|-----|-------|--------|'];
-  for (let i = 1; i <= 16; i += 1) {
-    const num = String(i).padStart(4, '0');
-    rows.push(`| [${num}](${num}-r.md) | R${num} | Proposed |`);
-    many[`rfcs/${num}-r.md`] = `# RFC-${num}: R${num}\n\n- Status: Proposed\n\n## Summary\n\n${'y'.repeat(2600)}\n`;
-  }
-  failTree(t, baseTree({ 'rfcs/README.md': `${rows.join('\n')}\n`, ...many }), 'file > 40000 chars', ['REQ-HRN-260', '0001', /\d{4,}/]);
-});
-
 test('REQ-HRN-283 embeds demoted profile bodies in all reviewer subagents and fails --check citing REQ-HRN-283 when omitted', (t) => {
   const dir = createFixtureRepo(
     t,
@@ -1339,7 +1337,7 @@ test('REQ-HRN-283 embeds demoted profile bodies in all reviewer subagents and fa
   }
 });
 
-test('REQ-HRN-262 validates agents/gate-modes.json via validateGateModes in sync and --check when present', (t) => {
+test('REQ-HRN-082 validates agents/gate-modes.json via validateGateModes in sync and --check when present', (t) => {
   const cleanGitEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
   const git = (cwd: string, args: string[]): string => {
     const r = spawnSync('git', ['-C', cwd, ...args], { env: cleanGitEnv, encoding: 'utf8' });
@@ -1427,7 +1425,7 @@ test('REQ-HRN-262 validates agents/gate-modes.json via validateGateModes in sync
   }
 });
 
-test('REQ-HRN-262 allows historical since SHA beyond shallow clone boundary while still validating gate-modes schema', (t) => {
+test('REQ-HRN-082 allows historical since SHA beyond shallow clone boundary while still validating gate-modes schema', (t) => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
   const git = (cwd: string, args: string[]) => {
     const r = spawnSync('git', ['-C', cwd, '-c', 'core.autocrlf=false', ...args], { env, encoding: 'utf8' });
@@ -1570,89 +1568,6 @@ test('REQ-HRN-006 generates docs/engineering/research-summary.md <= 8000 chars c
   for (const target of indexedTargets) {
     assert.ok(summary.includes(`../research/${target}`), `expected research-summary.md to link ../research/${target}`);
   }
-});
-
-// D8326-013: compact docs/engineering/rfc-summary.md formatting preserving REQ-HRN-258..260 fields with >= 4,000 B headroom
-
-test('REQ-HRN-258 REQ-HRN-260 compacts docs/engineering/rfc-summary.md to <= 36000 chars (>= 4000 B headroom) on real rfcs/ while preserving all required fields (D8326-013)', (t) => {
-  const rfcsDir = path.join(REPO_ROOT, 'rfcs');
-  const codexReadingRaw = fs.readFileSync(path.join(REPO_ROOT, 'agents/codex-reading.json'), 'utf8');
-  const codexReading = JSON.parse(codexReadingRaw) as { items: { path: string }[] };
-  const realRfcs: Tree = {
-    'agents/codex-reading.json': codexReadingRaw,
-    'agents/codex.json': fs.readFileSync(path.join(REPO_ROOT, 'agents/codex.json'), 'utf8'),
-  };
-  for (const item of codexReading.items) {
-    if (item.path !== 'AGENTS.md' && item.path !== 'docs/design-principles.md' && !item.path.startsWith('rfcs/')) {
-      realRfcs[item.path] = fs.readFileSync(path.join(REPO_ROOT, item.path), 'utf8');
-    }
-  }
-  for (const entry of fs.readdirSync(rfcsDir, { withFileTypes: true })) {
-    if (entry.isFile() && entry.name.endsWith('.md')) {
-      realRfcs[`rfcs/${entry.name}`] = fs.readFileSync(path.join(rfcsDir, entry.name), 'utf8');
-    }
-  }
-
-  const indexText = realRfcs['rfcs/README.md'];
-  assert.ok(indexText !== undefined, 'real rfcs/README.md exists');
-  const indexed: { num: string; filename: string }[] = [];
-  const seen = new Set<string>();
-  for (const line of indexText.replace(/\r\n/g, '\n').split('\n')) {
-    const m = /^\|\s*\[(\d{4})\]\(([^)\s]+\.md)\)\s*\|/.exec(line);
-    if (m !== null && !seen.has(m[1])) {
-      seen.add(m[1]);
-      indexed.push({ num: m[1], filename: m[2] });
-    }
-  }
-  indexed.sort((a, b) => Number.parseInt(a.num, 10) - Number.parseInt(b.num, 10));
-  assert.ok(indexed.length >= 30, `expected real rfcs/README.md to index RFCs; got ${indexed.length}`);
-
-  const dir = createFixtureRepo(t, baseTree(realRfcs));
-  const r = runSync(dir, { check: false });
-  assert.equal(r.ok, true, `expected sync on real rfcs/ to succeed; errors: ${r.errors.join('\n')}`);
-
-  const sum = readRel(dir, 'docs/engineering/rfc-summary.md');
-  assert.ok(sum.length <= 36000, `expected compact rfc-summary.md <= 36000 chars (>= 4000 B headroom under 40000); got ${sum.length}`);
-  assert.ok(
-    Buffer.byteLength(sum, 'utf8') <= 36000,
-    `expected compact rfc-summary.md <= 36000 bytes (>= 4000 B headroom under 40000); got ${Buffer.byteLength(sum, 'utf8')}`,
-  );
-
-  // Every indexed RFC stays present in ascending order with required metadata fields preserved
-  let prevIdx = -1;
-  for (const rfc of indexed) {
-    const raw = realRfcs[`rfcs/${rfc.filename}`];
-    assert.ok(raw !== undefined, `rfcs/${rfc.filename} exists`);
-    const lines = raw.replace(/\r\n/g, '\n').split('\n');
-    const titleM = /^# RFC-\d{4}:\s+(.+)$/.exec(lines[0] ?? '');
-    const statusLine = lines.find((l) => /^- Status:\s*\S/.test(l));
-    assert.ok(titleM !== null && statusLine !== undefined, `rfcs/${rfc.filename} has title and status`);
-    const status = statusLine.replace(/^- Status:\s*/, '').trim();
-
-    const heading = `## RFC-${rfc.num}: ${titleM[1].trim()}`;
-    const idx = sum.indexOf(heading);
-    assert.ok(idx > prevIdx, `expected "${heading}" in ascending RFC order`);
-    prevIdx = idx;
-
-    const nextIdx = sum.indexOf('\n## RFC-', idx + heading.length);
-    const section = sum.slice(idx, nextIdx === -1 ? sum.length : nextIdx);
-    assert.ok(section.includes(status), `RFC-${rfc.num} preserves status "${status}"`);
-    assert.ok(section.includes(String(raw.length)), `RFC-${rfc.num} preserves size ${raw.length}`);
-  }
-
-  // Spot-check requirement ranges, two-way links, lead summary, and open questions on RFC-0000 and RFC-0001
-  const rfc0Start = sum.indexOf('## RFC-0000:');
-  const rfc1Start = sum.indexOf('## RFC-0001:');
-  const rfc2Start = sum.indexOf('## RFC-0002:');
-  const sec0 = sum.slice(rfc0Start, rfc1Start);
-  const sec1 = sum.slice(rfc1Start, rfc2Start);
-  assert.ok(sec0.includes('REQ-GOV-001 to 029'), 'RFC-0000 preserves joined requirement ranges');
-  assert.ok(sec0.includes('0005'), 'RFC-0000 preserves RFC cross-links');
-  assert.ok(sec0.includes('Write testable requirements before code'), 'RFC-0000 preserves lead summary');
-  assert.ok(sec1.includes('REQ-CLI-001') && sec1.includes('REQ-UI-001'), 'RFC-0001 preserves requirement ranges');
-  assert.ok(sec1.includes('0002') && sec1.includes('0003'), 'RFC-0001 preserves out/in links');
-  assert.ok(sec1.includes('viewsesh is an Electron desktop app'), 'RFC-0001 preserves lead summary');
-  assert.match(sec1, /^- /m, 'RFC-0001 preserves open question bullets');
 });
 
 // REQ-HRN-179: canonical rfc-reviewer skill, profile, prompt and four-harness read-only native subagent sync (D8326-016)
@@ -1808,4 +1723,1555 @@ test('REQ-SEC-164 REQ-HRN-286 generated .agents/hooks.json viewsesh-credential-g
     assert.equal(matcherRe.test(toolName), true, `viewsesh-credential-guard matcher "${matcher}" must match ${toolName}`);
   }
   assert.equal(entries[0].hooks[0]?.command, 'node ../tools/agent-hooks/src/credential-guard.ts --via agy');
+});
+
+test('REQ-HRN-069 REQ-HRN-048 REQ-GOV-070 reads docs/engineering/rfc-index.json for Accepted RFC coverage, leaves rfc-summary.md untouched for governance:sync, and rejects superseded REQ-* citations in area rules', (t) => {
+  const yamlRfc0000 = [
+    '---',
+    'rfc: "0000"',
+    'status: Accepted',
+    'accepted_date: "2026-12-08"',
+    'accepted_by: D7141-010',
+    'created: "2026-12-08"',
+    'version: "1.0"',
+    'target:',
+    '  - v0.0',
+    'description: "RFC-lite process specification for synthetic agent-sync decoupling test."',
+    'authors:',
+    '  - "fixture author"',
+    'requires: []',
+    'supersedes: []',
+    'superseded_by: []',
+    '---',
+    '',
+    '# RFC-0000: RFC-lite process',
+    '',
+    'Versions:',
+    '',
+    '- v1.0 (2026-12-08) initial fixture.',
+    '',
+    '## Summary',
+    '',
+    'Short RFC process summary.',
+    '',
+  ].join('\n');
+
+  const yamlRfc0001 = [
+    '---',
+    'rfc: "0001"',
+    'status: Accepted',
+    'accepted_date: "2026-12-10"',
+    'accepted_by: D7141-010',
+    'created: "2026-12-08"',
+    'version: "1.0"',
+    'target:',
+    '  - v0.1',
+    'description: "Architecture specification for synthetic agent-sync decoupling test."',
+    'authors:',
+    '  - "fixture author"',
+    'requires:',
+    '  - "0000"',
+    'supersedes: []',
+    'superseded_by: []',
+    '---',
+    '',
+    '# RFC-0001: Architecture',
+    '',
+    'Versions:',
+    '',
+    '- v1.0 (2026-12-10) initial fixture.',
+    '',
+    '## Summary',
+    '',
+    'Core architecture summary.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    '| REQ-HRN-001 | Root guide (`D7141-010`). [example] | v0.0 |',
+    '| REQ-ING-001 | Parse valid (`D7141-010`). [example] | v0.1 |',
+    '| REQ-ING-002 | Reject bad (`D7141-010`). [example] | v0.1 |',
+    '| REQ-ING-003 | Superseded by REQ-ING-001 (`D7141-010`). [example] | v0.1 |',
+    '| REQ-ING-004 | Active ingest check (`D7141-010`). [example] | v0.1 |',
+    '| REQ-ING-006 | Active ingest check after gap (`D7141-010`). [example] | v0.1 |',
+    '',
+  ].join('\n');
+
+  const yamlRfc0002 = [
+    '---',
+    'rfc: "0002"',
+    'status: Accepted',
+    'accepted_date: "2026-12-10"',
+    'accepted_by: D7141-010',
+    'created: "2026-12-08"',
+    'version: "1.0"',
+    'target:',
+    '  - v0.1',
+    'description: "Uncovered Accepted RFC specification for synthetic agent-sync coverage check."',
+    'authors:',
+    '  - "fixture author"',
+    'requires:',
+    '  - "0000"',
+    'supersedes: []',
+    'superseded_by: []',
+    '---',
+    '',
+    '# RFC-0002: Extra',
+    '',
+    'Versions:',
+    '',
+    '- v1.0 (2026-12-10) initial fixture.',
+    '',
+    '## Summary',
+    '',
+    'Uncovered Accepted YAML RFC.',
+    '',
+  ].join('\n');
+
+  const preExistingFiveColSummary = [
+    '<!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-071);',
+    '     edit the source and run npm run governance:sync. -->',
+    '',
+    '# RFC summary',
+    '',
+    'Query full sections with `npm run --silent rfc -- <N> --toc|--section|--req|--full`',
+    'or machine index `docs/engineering/rfc-index.json`.',
+    '',
+    '| RFC | Status | Ver | Requirements | Description |',
+    '| --- | --- | --- | --- | --- |',
+    '| [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.0 | — | **RFC-lite process** — RFC-lite process specification for synthetic agent-sync decoupling test. |',
+    '| [0001](../../rfcs/0001-architecture.md) | Accepted | v1.0 | HRN-001, ING-001..002, 004, 006 | **Architecture** — Architecture specification for synthetic agent-sync decoupling test. |',
+    '',
+  ].join('\n');
+
+  const makeIndexJson = (includeExtra: boolean): string => {
+    const rfcs: Record<string, unknown>[] = [
+      {
+        accepted_by: 'D7141-010',
+        accepted_date: '2026-12-08',
+        authors: ['fixture author'],
+        chars: yamlRfc0000.length,
+        created: '2026-12-08',
+        decisions: [],
+        description: 'RFC-lite process specification for synthetic agent-sync decoupling test.',
+        file: 'rfcs/0000-rfc-process.md',
+        in_links: [],
+        open_questions: 0,
+        out_links: [],
+        required_by: includeExtra ? ['0001', '0002'] : ['0001'],
+        requirements_by_domain: {},
+        requires: [],
+        rfc: '0000',
+        status: 'Accepted',
+        superseded_by: [],
+        supersedes: [],
+        supplements: [],
+        target: ['v0.0'],
+        title: 'RFC-lite process',
+        version: '1.0',
+      },
+      {
+        accepted_by: 'D7141-010',
+        accepted_date: '2026-12-10',
+        authors: ['fixture author'],
+        chars: yamlRfc0001.length,
+        created: '2026-12-08',
+        decisions: ['D7141-010'],
+        description: 'Architecture specification for synthetic agent-sync decoupling test.',
+        file: 'rfcs/0001-architecture.md',
+        in_links: [],
+        open_questions: 0,
+        out_links: [],
+        required_by: [],
+        requirements_by_domain: {
+          HRN: { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] },
+          ING: { active: 4, active_ranges: ['001..002', '004', '006'], superseded: 1, superseded_ids: ['REQ-ING-003'] },
+        },
+        requires: ['0000'],
+        rfc: '0001',
+        status: 'Accepted',
+        superseded_by: [],
+        supersedes: [],
+        supplements: [],
+        target: ['v0.1'],
+        title: 'Architecture',
+        version: '1.0',
+      },
+    ];
+    if (includeExtra) {
+      rfcs.push({
+        accepted_by: 'D7141-010',
+        accepted_date: '2026-12-10',
+        authors: ['fixture author'],
+        chars: yamlRfc0002.length,
+        created: '2026-12-08',
+        decisions: [],
+        description: 'Uncovered Accepted RFC specification for synthetic agent-sync coverage check.',
+        file: 'rfcs/0002-extra.md',
+        in_links: [],
+        open_questions: 0,
+        out_links: [],
+        required_by: [],
+        requirements_by_domain: {},
+        requires: ['0000'],
+        rfc: '0002',
+        status: 'Accepted',
+        superseded_by: [],
+        supersedes: [],
+        supplements: [],
+        target: ['v0.1'],
+        title: 'Extra',
+        version: '1.0',
+      });
+    }
+    return `${JSON.stringify({ rfcs, schemaVersion: 1 }, null, 2)}\n`;
+  };
+
+  const yamlBase = (overrides: Tree = {}): Tree =>
+    fullModeTree({
+      'rfcs/README.md': FIXTURE_RFC_INDEX,
+      'rfcs/0000-rfc-process.md': yamlRfc0000,
+      'rfcs/0001-architecture.md': yamlRfc0001,
+      'docs/engineering/rfc-index.json': makeIndexJson(false),
+      'docs/engineering/rfc-summary.md': preExistingFiveColSummary,
+      ...overrides,
+    });
+
+  // 1. Clean YAML repo with rfc-index.json succeeds and leaves governance:sync's 5-column rfc-summary.md untouched
+  const cleanDir = createFixtureRepo(t, yamlBase());
+  const cleanSync = runSync(cleanDir, { check: false });
+  assert.equal(cleanSync.ok, true, `YAML RFC repo with rfc-index.json must pass sync; errors:\n${cleanSync.errors.join('\n')}`);
+  assert.equal(cleanSync.written.includes('docs/engineering/rfc-summary.md'), false, 'agents:sync must not write docs/engineering/rfc-summary.md');
+  assert.equal(readRel(cleanDir, 'docs/engineering/rfc-summary.md'), preExistingFiveColSummary, 'pre-existing 5-column rfc-summary.md must stay untouched');
+  assert.equal(runSync(cleanDir, { check: true }).ok, true, '--check must pass on clean YAML RFC repo');
+
+  // 2. Clean active range with nonexistent interior gap only (004..006 where 005 does not exist) still passes
+  const gapRule = makeAreaRule('ingest', {
+    paths: ['packages/core/src/adapters/**'],
+    body: '# Ingest\n\nFollow `REQ-ING-001` to `002` and `REQ-ING-004` to `006`.\n',
+    invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+  });
+  assert.equal(syncTree(t, yamlBase({ 'agents/rules/ingest.md': gapRule })).ok, true, 'valid active range with nonexistent gap must pass');
+
+  // 3. Uncovered Accepted YAML RFC (no - Status: bullet) listed in rfc-index.json fails REQ-HRN-069
+  const orphanTree = yamlBase({
+    'rfcs/0002-extra.md': yamlRfc0002,
+    'docs/engineering/rfc-index.json': makeIndexJson(true),
+  });
+  failTree(t, orphanTree, 'uncovered Accepted YAML RFC via rfc-index.json', ['REQ-HRN-069', 'rfcs/0002-extra.md']);
+
+  // 4. Area rule citing a superseded REQ-* (in body, invariant check, or interior range) fails REQ-HRN-048 naming that ID
+  const directBodyRule = makeAreaRule('ingest', {
+    paths: ['packages/core/src/adapters/**'],
+    body: '# Ingest\n\nFollow `REQ-ING-003`.\n',
+    invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+  });
+  failTree(t, yamlBase({ 'agents/rules/ingest.md': directBodyRule }), 'superseded REQ in body', ['REQ-HRN-048', 'agents/rules/ingest.md', 'REQ-ING-003']);
+
+  const directInvRule = makeAreaRule('ingest', {
+    paths: ['packages/core/src/adapters/**'],
+    invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-003' }],
+  });
+  failTree(t, yamlBase({ 'agents/rules/ingest.md': directInvRule }), 'superseded REQ in invariant check', [
+    'REQ-HRN-048',
+    'agents/rules/ingest.md',
+    'REQ-ING-003',
+  ]);
+
+  const interiorRangeRule = makeAreaRule('ingest', {
+    paths: ['packages/core/src/adapters/**'],
+    body: '# Ingest\n\nFollow `REQ-ING-001` to `REQ-ING-004`.\n',
+    invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+  });
+  failTree(t, yamlBase({ 'agents/rules/ingest.md': interiorRangeRule }), 'superseded interior REQ in range', [
+    'REQ-HRN-048',
+    'agents/rules/ingest.md',
+    'REQ-ING-003',
+  ]);
+
+  const hasDisallowedControlOrBidi = (text: string): boolean => {
+    for (const line of text.split('\n')) {
+      for (let i = 0; i < line.length; i += 1) {
+        const c = line.charCodeAt(i);
+        if (
+          c <= 0x1f ||
+          (c >= 0x7f && c <= 0x9f) ||
+          c === 0x061c ||
+          (c >= 0x200b && c <= 0x200f) ||
+          (c >= 0x2028 && c <= 0x202e) ||
+          (c >= 0x2060 && c <= 0x2069) ||
+          c === 0xfeff
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  // 5. Requirement range with a superseded start or end endpoint fails REQ-HRN-048 with item, reason, remediation, and P11 sanitization.
+  const endpointCases: readonly [string, string, string, string][] = [
+    ['superseded start endpoint', '# Ingest\n\nFollow `REQ-ING-003` to `REQ-ING-004`.\n', 'REQ-ING-003', 'REQ-ING-004'],
+    ['superseded end endpoint', '# Ingest\n\nFollow `REQ-ING-001` to `REQ-ING-003`.\n', 'REQ-ING-001', 'REQ-ING-003'],
+  ];
+  for (const [label, body, startId, endId] of endpointCases) {
+    const endpointRule = makeAreaRule('ingest', {
+      paths: ['packages/core/src/adapters/**'],
+      body,
+      invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+    });
+    const dir = createFixtureRepo(t, yamlBase({ 'agents/rules/ingest.md': endpointRule }));
+    const res = runSync(dir, { check: false });
+    assert.equal(res.ok, false, `${label}: expected runSync to fail on superseded range endpoint`);
+    const combined = res.errors.join('\n');
+    assert.ok(combined.includes('REQ-HRN-048'), `${label}: expected REQ-HRN-048 in:\n${combined}`);
+    assert.ok(combined.includes('agents/rules/ingest.md'), `${label}: expected agents/rules/ingest.md in:\n${combined}`);
+    assert.ok(combined.includes(startId) && combined.includes(endId), `${label}: expected range ${startId}..${endId} in:\n${combined}`);
+    assert.match(combined, /cites superseded requirement REQ-ING-003/i, `${label}: expected superseded-endpoint reason in:\n${combined}`);
+    assert.match(combined, /replace superseded endpoints with active successors/i, `${label}: expected replacement action in:\n${combined}`);
+    assert.match(combined, /npm run agents:sync/, `${label}: expected rerun action in:\n${combined}`);
+    assert.equal(combined.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp dir`);
+    assert.equal(combined.includes(os.homedir()), false, `${label}: P11 diagnostic must not leak home dir`);
+    assert.equal(hasDisallowedControlOrBidi(combined), false, `${label}: P11 diagnostic must contain zero disallowed code points`);
+  }
+
+  // 6. agents/hard-rules.json entry citing a superseded requirement fails REQ-HRN-048 with item, reason, remediation, and P11 sanitization.
+  const supersededHardRules = [{ ...FIXTURE_HARD_RULES[0], check: 'REQ-ING-003' }, FIXTURE_HARD_RULES[1]];
+  const hardRuleDir = createFixtureRepo(t, yamlBase({ 'agents/hard-rules.json': `${JSON.stringify(supersededHardRules, null, 2)}\n` }));
+  const hardRuleRes = runSync(hardRuleDir, { check: false });
+  assert.equal(hardRuleRes.ok, false, 'hard-rules.json citing superseded REQ-ING-003 must fail sync');
+  const hardRuleMsg = hardRuleRes.errors.join('\n');
+  assert.ok(hardRuleMsg.includes('REQ-HRN-048'), `hard-rules superseded: expected REQ-HRN-048 in:\n${hardRuleMsg}`);
+  assert.ok(hardRuleMsg.includes('agents/hard-rules.json'), `hard-rules superseded: expected agents/hard-rules.json in:\n${hardRuleMsg}`);
+  assert.match(hardRuleMsg, /superseded requirement REQ-ING-003/i, `hard-rules superseded: expected superseded reason in:\n${hardRuleMsg}`);
+  assert.match(hardRuleMsg, /replace REQ-ING-003 with its active successor/i, `hard-rules superseded: expected replacement action in:\n${hardRuleMsg}`);
+  assert.match(hardRuleMsg, /npm run agents:sync/, `hard-rules superseded: expected rerun action in:\n${hardRuleMsg}`);
+  assert.equal(hardRuleMsg.includes(hardRuleDir), false, 'hard-rules superseded: P11 diagnostic must not leak absolute temp dir');
+  assert.equal(hardRuleMsg.includes(os.homedir()), false, 'hard-rules superseded: P11 diagnostic must not leak home dir');
+  assert.equal(hasDisallowedControlOrBidi(hardRuleMsg), false, 'hard-rules superseded: P11 diagnostic must contain zero disallowed code points');
+
+  // 7. Rejected and Superseded RFC active_ranges route into supersededReq and fail REQ-HRN-048 when cited without failing REQ-HRN-069 when uncited.
+  const retiredIdxObj = JSON.parse(makeIndexJson(false)) as { schemaVersion: number; rfcs: Record<string, unknown>[] };
+  retiredIdxObj.rfcs.push(
+    {
+      rfc: '0003',
+      file: 'rfcs/0003-rejected.md',
+      status: 'Rejected',
+      title: 'Rejected spec',
+      version: '1.0',
+      requirements_by_domain: {
+        REJ: { active: 2, active_ranges: ['001..002'], superseded: 0, superseded_ids: [] },
+      },
+    },
+    {
+      rfc: '0004',
+      file: 'rfcs/0004-superseded.md',
+      status: 'Superseded',
+      title: 'Superseded spec',
+      version: '1.0',
+      requirements_by_domain: {
+        SUP: { active: 2, active_ranges: ['001..002'], superseded: 0, superseded_ids: [] },
+      },
+    },
+  );
+  const retiredIndexJson = `${JSON.stringify(retiredIdxObj, null, 2)}\n`;
+  const retiredCleanDir = createFixtureRepo(t, yamlBase({ 'docs/engineering/rfc-index.json': retiredIndexJson }));
+  const retiredCleanRes = runSync(retiredCleanDir, { check: false });
+  assert.equal(
+    retiredCleanRes.ok,
+    true,
+    `Rejected/Superseded RFCs in rfc-index.json must not fail REQ-HRN-069 when uncited; errors:\n${retiredCleanRes.errors.join('\n')}`,
+  );
+
+  const retiredCiteCases: readonly [string, Tree, string, string][] = [
+    [
+      'Rejected RFC active_ranges cited in area rule',
+      yamlBase({
+        'docs/engineering/rfc-index.json': retiredIndexJson,
+        'agents/rules/ingest.md': makeAreaRule('ingest', {
+          paths: ['packages/core/src/adapters/**'],
+          body: '# Ingest\n\nFollow `REQ-REJ-001`.\n',
+          invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+        }),
+      }),
+      'agents/rules/ingest.md',
+      'REQ-REJ-001',
+    ],
+    [
+      'Superseded RFC active_ranges cited in area rule',
+      yamlBase({
+        'docs/engineering/rfc-index.json': retiredIndexJson,
+        'agents/rules/ingest.md': makeAreaRule('ingest', {
+          paths: ['packages/core/src/adapters/**'],
+          body: '# Ingest\n\nFollow `REQ-SUP-002`.\n',
+          invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+        }),
+      }),
+      'agents/rules/ingest.md',
+      'REQ-SUP-002',
+    ],
+    [
+      'Rejected RFC active_ranges cited in hard-rules.json',
+      yamlBase({
+        'docs/engineering/rfc-index.json': retiredIndexJson,
+        'agents/hard-rules.json': `${JSON.stringify([{ ...FIXTURE_HARD_RULES[0], check: 'REQ-REJ-002' }, FIXTURE_HARD_RULES[1]], null, 2)}\n`,
+      }),
+      'agents/hard-rules.json',
+      'REQ-REJ-002',
+    ],
+  ];
+  for (const [label, tree, expectedFile, expectedId] of retiredCiteCases) {
+    const dir = createFixtureRepo(t, tree);
+    const res = runSync(dir, { check: false });
+    assert.equal(res.ok, false, `${label}: expected runSync to fail REQ-HRN-048`);
+    const combined = res.errors.join('\n');
+    assert.ok(combined.includes('REQ-HRN-048'), `${label}: expected REQ-HRN-048 in:\n${combined}`);
+    assert.ok(combined.includes(expectedFile), `${label}: expected ${expectedFile} in:\n${combined}`);
+    assert.match(combined, new RegExp(`superseded requirement ${expectedId}`, 'i'), `${label}: expected superseded reason for ${expectedId} in:\n${combined}`);
+    assert.match(combined, new RegExp(`replace ${expectedId} with its active successor`, 'i'), `${label}: expected replacement action in:\n${combined}`);
+    assert.match(combined, /npm run agents:sync/, `${label}: expected rerun action in:\n${combined}`);
+    assert.equal(combined.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp dir`);
+    assert.equal(combined.includes(os.homedir()), false, `${label}: P11 diagnostic must not leak home dir`);
+    assert.equal(hasDisallowedControlOrBidi(combined), false, `${label}: P11 diagnostic must contain zero disallowed code points`);
+  }
+});
+
+// ============================================================================
+// REQ-GOV-093: Five-harness guidance cutover, active-decisions.md switch,
+// RFC-4 -> REQ-GOV-071, P25 review rules, and REQ-HRN-254 headroom
+// ============================================================================
+
+function parseYamlFrontmatterList(markdown: string, key: string): string[] {
+  const normalized = markdown.replace(/\r\n/g, '\n');
+  if (!normalized.startsWith('---\n')) return [];
+  const endIdx = normalized.indexOf('\n---\n', 4);
+  if (endIdx === -1) return [];
+  const lines = normalized.slice(4, endIdx).split('\n');
+  const items: string[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const m = new RegExp(`^${key}:\\s*(.*)$`).exec(lines[i]);
+    if (m === null) continue;
+    const inline = m[1].trim();
+    if (inline === '[]') return [];
+    if (inline.startsWith('[') && inline.endsWith(']')) {
+      return inline
+        .slice(1, -1)
+        .split(',')
+        .map((s) => s.trim().replace(/^["']|["']$/g, ''))
+        .filter((s) => s !== '');
+    }
+    for (let j = i + 1; j < lines.length; j += 1) {
+      const itemMatch = /^\s+-\s+(.+)$/.exec(lines[j]);
+      if (itemMatch === null) break;
+      items.push(itemMatch[1].trim().replace(/^["']|["']$/g, ''));
+    }
+    return items;
+  }
+  return items;
+}
+
+function collectFilesRecursive(rootDir: string, relDir: string): string[] {
+  const absDir = path.join(rootDir, ...relDir.split('/'));
+  if (!fs.existsSync(absDir)) return [];
+  const out: string[] = [];
+  const walk = (curAbs: string, curRel: string): void => {
+    for (const entry of fs.readdirSync(curAbs, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      if (entry.name === '.DS_Store' || entry.name.startsWith('._')) continue;
+      const nextAbs = path.join(curAbs, entry.name);
+      const nextRel = `${curRel}/${entry.name}`;
+      if (entry.isDirectory()) walk(nextAbs, nextRel);
+      else if (entry.isFile()) out.push(nextRel);
+    }
+  };
+  walk(absDir, relDir);
+  return out;
+}
+
+test('REQ-GOV-093 codexBindings and agents:sync --check require docs/engineering/active-decisions.md in agents/codex-reading.json and reject drift off active-decisions.md', (t) => {
+  const activeDecisionsFixture = [
+    '<!-- Generated from docs/decisions.md by npm run governance:sync (RFC-0040 REQ-GOV-074);',
+    '     edit docs/decisions.md and run npm run governance:sync. -->',
+    '',
+    '# Active decisions',
+    '',
+    'Active decisions: 2 | Superseded decisions: 0 (full audit log lives in [docs/decisions.md](../decisions.md)).',
+    '',
+    '| ID | Date | By | Decision | Rationale |',
+    '| --- | --- | --- | --- | --- |',
+    '| D7141-010 | 2026-12-08 | commander | Synthetic only. | |',
+    '',
+  ].join('\n');
+
+  const makeSkill = (name: string): string => `---\nname: ${name}\ntarget-version: v0.0\ndescription: Skill ${name}.\n---\n\n# ${name}\n`;
+  const codexConfig = fs.readFileSync(path.join(REPO_ROOT, 'agents/codex.json'), 'utf8');
+
+  const baseReadingItems = [
+    { id: 'root-guide', kind: 'file', path: 'AGENTS.md', scope: 'full' },
+    { id: 'principles', kind: 'file', path: 'docs/design-principles.md', scope: 'full' },
+    { id: 'rfc-process', kind: 'file', path: 'rfcs/0000-rfc-process.md', scope: 'full' },
+    { id: 'active-decisions', kind: 'file', path: 'docs/engineering/active-decisions.md', scope: 'full' },
+    { id: 'practice', kind: 'file', path: 'docs/engineering/agentic-development.md', scope: 'full' },
+    { id: 'features', kind: 'file', path: 'docs/features.json', scope: { keys: ['features'] } },
+    { id: 'progress', kind: 'file', path: 'docs/progress.md', scope: { lines: [1, 60] } },
+    { id: 'rule-build', kind: 'file', path: 'agents/rules/build.md', scope: 'full' },
+    { id: 'rule-harness', kind: 'file', path: 'agents/rules/harness.md', scope: 'full' },
+    { id: 'rule-provenance', kind: 'file', path: 'agents/rules/provenance.md', scope: 'full' },
+    { id: 'rule-rfcs', kind: 'file', path: 'agents/rules/rfcs.md', scope: 'full' },
+    { id: 'rule-tests', kind: 'file', path: 'agents/rules/tests.md', scope: 'full' },
+    { id: 'skill-pr-ship', kind: 'file', path: 'agents/skills/pr-ship/SKILL.md', scope: 'full' },
+    { id: 'skill-tdd', kind: 'file', path: 'agents/skills/tdd/SKILL.md', scope: 'full' },
+    { id: 'skill-verify', kind: 'file', path: 'agents/skills/verify/SKILL.md', scope: 'full' },
+  ];
+
+  // Negative control 1 (already passing): over-budget read-full using active-decisions.md breaches REQ-HRN-254
+  const overBudgetTree = fullProfilesTree({
+    'docs/engineering/active-decisions.md': activeDecisionsFixture,
+    'agents/profiles/session-commander.md': makeProfile(
+      'session-commander',
+      ['docs/engineering/active-decisions.md'],
+      ['docs/decisions.md'],
+      activeDecisionsFixture.length - 1,
+    ),
+  });
+  failTree(t, overBudgetTree, 'active-decisions over REQ-HRN-254 budget', [
+    'REQ-HRN-254',
+    'docs/engineering/active-decisions.md',
+    String(activeDecisionsFixture.length),
+  ]);
+
+  // Negative control 2 (already passing): synced .claude/rules/rfcs.md drifting off active-decisions.md fails CLI --check
+  const ruleDriftDir = createFixtureRepo(
+    t,
+    fullProfilesTree({
+      'docs/engineering/active-decisions.md': activeDecisionsFixture,
+      'agents/rules/rfcs.md': makeAreaRule('rfcs', {
+        paths: ['rfcs/**', 'docs/engineering/rfcs/**'],
+        readFirst: ['rfcs/0001-architecture.md', 'docs/engineering/active-decisions.md'],
+        body: '# RFC writing\n\nRead `docs/engineering/active-decisions.md` before editing.\n',
+      }),
+    }),
+  );
+  assert.equal(runSync(ruleDriftDir, { check: false }).ok, true, 'fixture sync with active-decisions.md rule passes');
+  const syncedRfcsPath = path.join(ruleDriftDir, '.claude/rules/rfcs.md');
+  fs.writeFileSync(syncedRfcsPath, readRel(ruleDriftDir, '.claude/rules/rfcs.md').replace('docs/engineering/active-decisions.md', 'docs/decisions.md'), 'utf8');
+  const driftedRuleCli = runCli(['--check', '--root', ruleDriftDir]);
+  assert.notEqual(driftedRuleCli.status, 0, 'drifted .claude/rules/rfcs.md must fail agents:sync --check');
+  assert.ok(`${driftedRuleCli.stdout}${driftedRuleCli.stderr}`.includes('.claude/rules/rfcs.md'));
+  assert.match(`${driftedRuleCli.stdout}${driftedRuleCli.stderr}`, /npm run agents:sync/);
+
+  // Positive control: codexBindings and agents:sync --check accept docs/engineering/active-decisions.md in agents/codex-reading.json
+  const codexDir = createFixtureRepo(
+    t,
+    fullProfilesTree({
+      'docs/engineering/active-decisions.md': activeDecisionsFixture,
+      'docs/engineering/agentic-development.md': '# Agentic development\n',
+      'docs/features.json': '{"features": []}\n',
+      'docs/progress.md': '# Progress\n',
+      'rfcs/0023-harness-codex.md': '# RFC-0023: Codex\n\n- Status: Proposed\n',
+      'agents/codex.json': codexConfig,
+      'agents/codex-reading.json': `${JSON.stringify({ version: 1, items: baseReadingItems }, null, 2)}\n`,
+      'agents/profiles/session-commander.md': makeProfile('session-commander', ['docs/engineering/active-decisions.md'], ['docs/decisions.md'], 100000),
+      'agents/profiles/mission-commander.md': makeProfile(
+        'mission-commander',
+        ['{brief}', 'docs/engineering/active-decisions.md', '{named}'],
+        ['docs/decisions.md'],
+        100000,
+      ),
+      'agents/profiles/rfc-writer.md': makeProfile('rfc-writer', ['{rfc}', 'docs/engineering/active-decisions.md'], ['docs/decisions.md'], 100000),
+      'agents/rules/rfcs.md': makeAreaRule('rfcs', {
+        paths: ['rfcs/**', 'docs/engineering/rfcs/**'],
+        readFirst: ['rfcs/0001-architecture.md', 'docs/engineering/active-decisions.md'],
+        body: '# RFC writing\n\nRead `docs/engineering/active-decisions.md` before editing.\n',
+      }),
+      'agents/skills/pr-ship/SKILL.md': makeSkill('pr-ship'),
+      'agents/skills/tdd/SKILL.md': makeSkill('tdd'),
+      'agents/skills/verify/SKILL.md': makeSkill('verify'),
+      'agents/skills/rfc-reviewer/SKILL.md': makeSkill('rfc-reviewer'),
+    }),
+  );
+
+  const codexErrors: string[] = [];
+  const bindings = codexBindings(codexDir, codexErrors);
+  assert.ok(
+    bindings !== undefined,
+    `codexBindings must accept docs/engineering/active-decisions.md in agents/codex-reading.json; errors:\n${codexErrors.join('\n')}`,
+  );
+  assert.deepEqual(codexErrors, []);
+
+  const syncOk = runSync(codexDir, { check: false });
+  assert.equal(syncOk.ok, true, `agents:sync must pass with active-decisions.md codex baseline; errors:\n${syncOk.errors.join('\n')}`);
+  const checkCliOk = runCli(['--check', '--root', codexDir]);
+  assert.equal(checkCliOk.status, 0, `agents:sync --check must exit 0; stdout:\n${checkCliOk.stdout}\nstderr:\n${checkCliOk.stderr}`);
+
+  // Negative controls: drifting agents/codex-reading.json back to docs/decisions.md, removing active-decisions.md, or narrowing its scope fails
+  const writeReading = (items: unknown[]): void => {
+    fs.writeFileSync(path.join(codexDir, 'agents/codex-reading.json'), `${JSON.stringify({ version: 1, items }, null, 2)}\n`, 'utf8');
+  };
+
+  // NC3: revert to docs/decisions.md
+  writeReading(baseReadingItems.map((item) => (item.path === 'docs/engineering/active-decisions.md' ? { ...item, path: 'docs/decisions.md' } : item)));
+  const revertErrors: string[] = [];
+  assert.equal(codexBindings(codexDir, revertErrors), undefined, 'codexBindings must reject agents/codex-reading.json drifted back to docs/decisions.md');
+  assert.ok(revertErrors.some((e) => e.includes('REQ-HCD-020') && e.includes('agents/codex-reading.json') && e.includes('npm run agents:sync')));
+  const revertCli = runCli(['--check', '--root', codexDir]);
+  assert.notEqual(revertCli.status, 0, 'CLI --check must exit non-zero when agents/codex-reading.json drifts back to docs/decisions.md');
+  assert.ok(`${revertCli.stdout}${revertCli.stderr}`.includes('agents/codex-reading.json'));
+
+  // NC4: omit active-decisions.md entry
+  writeReading(baseReadingItems.filter((item) => item.path !== 'docs/engineering/active-decisions.md'));
+  const omitErrors: string[] = [];
+  assert.equal(codexBindings(codexDir, omitErrors), undefined, 'codexBindings must reject omitted docs/engineering/active-decisions.md');
+  assert.ok(omitErrors.some((e) => e.includes('docs/engineering/active-decisions.md')));
+
+  // NC5: narrow scope on active-decisions.md
+  writeReading(baseReadingItems.map((item) => (item.path === 'docs/engineering/active-decisions.md' ? { ...item, scope: { lines: [1, 20] } } : item)));
+  const narrowErrors: string[] = [];
+  assert.equal(codexBindings(codexDir, narrowErrors), undefined, 'codexBindings must reject narrowed selector on docs/engineering/active-decisions.md');
+  assert.ok(narrowErrors.some((e) => e.includes('docs/engineering/active-decisions.md') && /restore/i.test(e)));
+});
+
+test('REQ-GOV-093 environment: real repository five-harness canonical and synced trees remove 357-*.csv instructions, switch active-decisions.md profiles/rules/codex baseline, enforce P25 guidance, and unlock REQ-HRN-254 headroom', () => {
+  // 1. Real subprocess agents:sync --check passes on the real repository
+  const cli = runCli(['--check', '--root', REPO_ROOT]);
+  assert.equal(cli.status, 0, `expected agents:sync --check exit 0 on real repository; stdout:\n${cli.stdout}\nstderr:\n${cli.stderr}`);
+
+  // 2. Zero concrete 357-*.csv filenames or links across canonical guidance and all synced harness trees
+  const canonicalFiles = [
+    'AGENTS.md',
+    'docs/AGENTS.md',
+    'rfcs/AGENTS.md',
+    'docs/design-principles.md',
+    'agents/rules/rfcs.md',
+    'agents/rules/build.md',
+    'agents/rules/harness.md',
+    'agents/profiles/session-commander.md',
+    'agents/profiles/mission-commander.md',
+    'agents/profiles/rfc-writer.md',
+    'agents/profiles/rfc-reviewer.md',
+    'agents/profiles/code-agent.md',
+    'agents/prompts/compliance-verifier.md',
+    'agents/prompts/rfc-writer.md',
+    'agents/codex-reading.json',
+    'opencode.jsonc',
+  ];
+  const syncedFiles = [
+    ...collectFilesRecursive(REPO_ROOT, '.claude'),
+    ...collectFilesRecursive(REPO_ROOT, '.cursor'),
+    ...collectFilesRecursive(REPO_ROOT, '.agents'),
+    ...collectFilesRecursive(REPO_ROOT, '.codex'),
+  ];
+  assert.ok(syncedFiles.length > 0, 'synced harness directories (.claude/.cursor/.agents/.codex) must contain generated files');
+
+  for (const rel of [...canonicalFiles, ...syncedFiles]) {
+    const content = readRel(REPO_ROOT, rel);
+    assert.doesNotMatch(content, /\b357-[a-z0-9_-]+\.csv\b/i, `${rel} must not cite a concrete retired 357-*.csv ledger`);
+    assert.doesNotMatch(content, /\]\([^)]*357-[^)]*\.csv[^)]*\)/i, `${rel} must not link to a retired 357-*.csv ledger`);
+  }
+
+  // 3. Profile switch: session-commander, mission-commander, and rfc-writer use active-decisions.md in read-full and docs/decisions.md in search
+  for (const profileName of ['session-commander', 'mission-commander', 'rfc-writer'] as const) {
+    const rel = `agents/profiles/${profileName}.md`;
+    const content = readRel(REPO_ROOT, rel);
+    const readFull = parseYamlFrontmatterList(content, 'read-full');
+    const search = parseYamlFrontmatterList(content, 'search');
+    assert.ok(readFull.includes('docs/engineering/active-decisions.md'), `${rel} read-full must include docs/engineering/active-decisions.md`);
+    assert.equal(readFull.includes('docs/decisions.md'), false, `${rel} read-full must not include full docs/decisions.md`);
+    assert.ok(search.includes('docs/decisions.md'), `${rel} search must include docs/decisions.md`);
+    assert.ok(content.includes('docs/engineering/active-decisions.md'), `${rel} body must document docs/engineering/active-decisions.md`);
+  }
+
+  // rfc-reviewer and code-agent stay search-only on decision indexes
+  for (const profileName of ['rfc-reviewer', 'code-agent'] as const) {
+    const rel = `agents/profiles/${profileName}.md`;
+    const content = readRel(REPO_ROOT, rel);
+    const readFull = parseYamlFrontmatterList(content, 'read-full');
+    const search = parseYamlFrontmatterList(content, 'search');
+    assert.equal(readFull.includes('docs/decisions.md'), false, `${rel} must remain search-only (no docs/decisions.md in read-full)`);
+    assert.equal(readFull.includes('docs/engineering/active-decisions.md'), false, `${rel} must remain search-only (no active-decisions.md in read-full)`);
+    assert.ok(search.includes('docs/decisions.md'), `${rel} search must keep docs/decisions.md on demand`);
+  }
+
+  // agents/rules/rfcs.md + synced copies switch read-first to docs/engineering/active-decisions.md
+  const rfcsRule = readRel(REPO_ROOT, 'agents/rules/rfcs.md');
+  const rfcsReadFirst = parseYamlFrontmatterList(rfcsRule, 'read-first');
+  assert.ok(
+    rfcsReadFirst.includes('docs/engineering/active-decisions.md'),
+    'agents/rules/rfcs.md read-first must include docs/engineering/active-decisions.md',
+  );
+  assert.equal(rfcsReadFirst.includes('docs/decisions.md'), false, 'agents/rules/rfcs.md read-first must not include full docs/decisions.md');
+  for (const syncedRfcs of ['.claude/rules/rfcs.md', '.cursor/rules/rfcs.mdc', '.agents/rules/rfcs.md']) {
+    assert.ok(
+      readRel(REPO_ROOT, syncedRfcs).includes('docs/engineering/active-decisions.md'),
+      `${syncedRfcs} must reference docs/engineering/active-decisions.md`,
+    );
+  }
+
+  // agents/codex-reading.json uses docs/engineering/active-decisions.md instead of docs/decisions.md
+  const codexReading = JSON.parse(readRel(REPO_ROOT, 'agents/codex-reading.json')) as {
+    items: Array<{ path: string; scope: unknown }>;
+  };
+  assert.deepEqual(
+    codexReading.items.find((i) => i.path === 'docs/engineering/active-decisions.md')?.scope,
+    'full',
+    'agents/codex-reading.json must read docs/engineering/active-decisions.md with scope "full"',
+  );
+  assert.equal(
+    codexReading.items.some((i) => i.path === 'docs/decisions.md'),
+    false,
+    'agents/codex-reading.json must not load full docs/decisions.md',
+  );
+
+  // OpenCode V2 compatibility surface (opencode.jsonc + .claude/rules/rfcs.md)
+  const opencodeRaw = readRel(REPO_ROOT, 'opencode.jsonc');
+  const opencodeStripped = opencodeRaw.replace(/^\s*\/\/.*$/gm, '');
+  const opencodeCfg = JSON.parse(opencodeStripped) as { instructions?: string[] };
+  assert.ok(opencodeCfg.instructions?.includes('docs/design-principles.md'), 'opencode.jsonc must load docs/design-principles.md');
+  assert.ok(opencodeCfg.instructions?.includes('rfcs/0000-rfc-process.md'), 'opencode.jsonc must load rfcs/0000-rfc-process.md');
+
+  // 4. RFC-4 points to REQ-GOV-071 across agents/rules/rfcs.md and generated docs/engineering/rule-checks.md; zero superseded summary requirement pointers in rfc-writer prompt/profile
+  assert.match(rfcsRule, /id:\s*RFC-4[\s\S]*?check:\s*REQ-GOV-071/, 'agents/rules/rfcs.md RFC-4 invariant must check REQ-GOV-071');
+  const ruleChecks = readRel(REPO_ROOT, 'docs/engineering/rule-checks.md');
+  assert.match(
+    ruleChecks,
+    /\|\s*`rfcs`\s*\|\s*`RFC-4`\s*\|\s*`REQ-GOV-071`\s*\|\s*passing\s*\|/,
+    'docs/engineering/rule-checks.md RFC-4 row must point to passing REQ-GOV-071',
+  );
+  for (const rel of ['agents/rules/rfcs.md', 'agents/prompts/rfc-writer.md', 'agents/profiles/rfc-writer.md']) {
+    const content = readRel(REPO_ROOT, rel);
+    assert.doesNotMatch(content, /\bREQ-HRN-259\b/, `${rel} must not cite superseded REQ-HRN-259`);
+    assert.doesNotMatch(content, /\bREQ-HRN-260\b/, `${rel} must not cite superseded REQ-HRN-260`);
+    assert.match(content, /\bREQ-GOV-071\b/, `${rel} must cite REQ-GOV-071`);
+  }
+
+  // 5. P25 plain-language new-decision review rules and governance tooling pointers across prompts, synced compliance-verifier subagents, and canonical guides
+  for (const rel of [
+    'agents/prompts/compliance-verifier.md',
+    '.claude/agents/compliance-verifier.md',
+    '.cursor/agents/compliance-verifier.md',
+    '.agents/agents/compliance-verifier.md',
+    '.codex/agents/compliance-verifier.toml',
+  ]) {
+    const content = readRel(REPO_ROOT, rel);
+    assert.match(content, /\bP25\b/, `${rel} must reference P25`);
+    assert.match(content, /docs\/decisions\.md/, `${rel} must cover docs/decisions.md`);
+    assert.match(content, /plain[\s-]policy[\s-]language|plain[\s-]language/i, `${rel} must enforce plain-language new decision rows`);
+    assert.match(content, /\bBLOCKING\b/, `${rel} must emit BLOCKING on P25 decision-row violations`);
+    assert.match(content, /rewrite/i, `${rel} must direct rewriting offending decision clauses`);
+    assert.match(content, /governance:sync/, `${rel} must reference governance:sync`);
+    assert.match(content, /check:refs/, `${rel} must reference check:refs`);
+    assert.match(content, /audit:refs/, `${rel} must reference audit:refs`);
+  }
+
+  const rfcWriterPrompt = readRel(REPO_ROOT, 'agents/prompts/rfc-writer.md');
+  assert.match(rfcWriterPrompt, /\bP25\b/, 'agents/prompts/rfc-writer.md must reference P25');
+  assert.match(
+    rfcWriterPrompt,
+    /plain[\s-]language|plain[\s-]policy[\s-]language/i,
+    'agents/prompts/rfc-writer.md must enforce plain-language new decision rows',
+  );
+  assert.match(rfcWriterPrompt, /governance:sync/, 'agents/prompts/rfc-writer.md must reference governance:sync');
+  assert.match(rfcWriterPrompt, /check:refs/, 'agents/prompts/rfc-writer.md must reference check:refs');
+  assert.match(rfcWriterPrompt, /audit:refs/, 'agents/prompts/rfc-writer.md must reference audit:refs');
+
+  const rootAgents = readRel(REPO_ROOT, 'AGENTS.md');
+  assert.match(rootAgents, /governance:sync/, 'AGENTS.md must document npm run governance:sync');
+  assert.match(rootAgents, /check:refs/, 'AGENTS.md must document npm run check:refs');
+  assert.match(rootAgents, /audit:refs/, 'AGENTS.md must document npm run audit:refs');
+  assert.match(rootAgents, /active-decisions\.md/, 'AGENTS.md must reference active-decisions.md');
+
+  const docsAgents = readRel(REPO_ROOT, 'docs/AGENTS.md');
+  assert.match(docsAgents, /active-decisions\.md/, 'docs/AGENTS.md must document active-decisions.md');
+  assert.match(docsAgents, /governance:sync/, 'docs/AGENTS.md must document governance:sync');
+  assert.match(docsAgents, /check:refs|audit:refs/, 'docs/AGENTS.md must document check:refs or audit:refs');
+
+  const rfcsAgents = readRel(REPO_ROOT, 'rfcs/AGENTS.md');
+  assert.match(rfcsAgents, /governance:sync/, 'rfcs/AGENTS.md must document governance:sync');
+  assert.match(rfcsAgents, /check:refs|audit:refs/, 'rfcs/AGENTS.md must document check:refs or audit:refs');
+
+  // 6. REQ-HRN-254 headroom unlocked in generated docs/engineering/context-profiles.md
+  const cpMd = readRel(REPO_ROOT, 'docs/engineering/context-profiles.md').replace(/\r\n/g, '\n');
+
+  // Parse top summary table rows
+  const summaryRooms = new Map<string, { total: number; budget: number; room: number }>();
+  const summarySection = cpMd.slice(0, cpMd.indexOf('\n## '));
+  for (const line of summarySection.split('\n')) {
+    const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)[^|]*\|\s*(\d+)\s*\|\s*(-?\d+)\s*\|/.exec(line);
+    if (m !== null) {
+      summaryRooms.set(m[1], {
+        total: Number.parseInt(m[2], 10),
+        budget: Number.parseInt(m[3], 10),
+        room: Number.parseInt(m[4], 10),
+      });
+    }
+  }
+  assert.ok(summaryRooms.size >= 7, `expected >= 7 profiles in context-profiles.md summary table; parsed ${summaryRooms.size}`);
+  for (const [name, stats] of summaryRooms) {
+    assert.ok(stats.room >= 0 && stats.total <= stats.budget, `profile ${name} must stay within REQ-HRN-254 budget (room=${stats.room})`);
+  }
+  for (const unlocked of ['session-commander', 'mission-commander', 'rfc-writer'] as const) {
+    const stats = summaryRooms.get(unlocked);
+    assert.ok(stats !== undefined, `missing summary row for ${unlocked} in docs/engineering/context-profiles.md`);
+    assert.ok(stats.room > 50_000, `profile ${unlocked} must unlock > 50,000 chars REQ-HRN-254 headroom; got room=${stats.room}`);
+  }
+
+  // Parse ## code-agent area table: assert every area (including harness) has room >= 0 and rfcs area has room > 50,000 using active-decisions.md
+  const codeAgentStart = cpMd.indexOf('\n## code-agent\n');
+  assert.ok(codeAgentStart !== -1, 'docs/engineering/context-profiles.md must have a ## code-agent section');
+  const nextSection = cpMd.indexOf('\n## ', codeAgentStart + 15);
+  const codeAgentSection = nextSection === -1 ? cpMd.slice(codeAgentStart) : cpMd.slice(codeAgentStart, nextSection);
+
+  const areaRows = new Map<string, { files: string; total: number; budget: number; room: number }>();
+  for (const line of codeAgentSection.split('\n')) {
+    const m = /^\|\s*`([^`]+)`\s*\|\s*(.+?)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(-?\d+)\s*\|/.exec(line);
+    if (m !== null) {
+      areaRows.set(m[1], {
+        files: m[2],
+        total: Number.parseInt(m[3], 10),
+        budget: Number.parseInt(m[4], 10),
+        room: Number.parseInt(m[5], 10),
+      });
+    }
+  }
+  assert.ok(areaRows.size >= 14, `expected >= 14 code-agent areas in context-profiles.md; parsed ${areaRows.size}`);
+  for (const [area, stats] of areaRows) {
+    assert.ok(
+      stats.room >= 0 && stats.total <= stats.budget,
+      `code-agent area ${area} must stay within budget (total=${stats.total}, budget=${stats.budget}, room=${stats.room})`,
+    );
+  }
+  assert.ok(areaRows.has('harness'), 'code-agent table must include harness area');
+  const rfcsArea = areaRows.get('rfcs');
+  assert.ok(rfcsArea !== undefined, 'code-agent table must include rfcs area');
+  assert.ok(rfcsArea.room > 50_000, `code-agent rfcs area must unlock > 50,000 chars headroom; got room=${rfcsArea.room}`);
+  assert.ok(
+    rfcsArea.files.includes('docs/engineering/active-decisions.md'),
+    `code-agent rfcs counted files must include active-decisions.md; got: ${rfcsArea.files}`,
+  );
+  assert.equal(
+    rfcsArea.files.includes('docs/decisions.md'),
+    false,
+    `code-agent rfcs counted files must not include full docs/decisions.md; got: ${rfcsArea.files}`,
+  );
+});
+
+test('REQ-GOV-070 reports sanitized actionable errors for missing, corrupt, invalid-schema, and malformed docs/engineering/rfc-index.json entries and ranges', (t) => {
+  // Positive control: valid compiled rfc-index.json passes sync cleanly.
+  const okDir = createFixtureRepo(t, fullModeTree());
+  const okRes = runSync(okDir, { check: false });
+  assert.equal(okRes.ok, true, `valid rfc-index.json must pass sync; errors:\n${okRes.errors.join('\n')}`);
+  assert.deepEqual(okRes.errors, []);
+
+  const hasDisallowedPerLine = (text: string): boolean => {
+    for (const line of text.split('\n')) {
+      for (let i = 0; i < line.length; i += 1) {
+        const c = line.charCodeAt(i);
+        if (
+          c <= 0x1f ||
+          (c >= 0x7f && c <= 0x9f) ||
+          c === 0x061c ||
+          (c >= 0x200b && c <= 0x200f) ||
+          (c >= 0x2028 && c <= 0x202e) ||
+          (c >= 0x2060 && c <= 0x2069) ||
+          c === 0xfeff
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const baseIndex = () => JSON.parse(makeFixtureRfcIndex(false)) as { schemaVersion: number; rfcs: unknown[] };
+  const expectIndexRejected = (label: string, tree: Tree, expectedField: RegExp, expectedReason: RegExp): void => {
+    const dir = createFixtureRepo(t, tree);
+    const res = runSync(dir, { check: false });
+    assert.equal(res.ok, false, `${label}: expected runSync to fail, got ok=true`);
+    const combined = res.errors.join('\n');
+    const matching = res.errors.filter((e) => e.includes('REQ-GOV-070') && e.includes('docs/engineering/rfc-index.json') && /governance:sync/.test(e));
+    assert.ok(
+      matching.length > 0,
+      `${label}: expected actionable REQ-GOV-070 diagnostic naming docs/engineering/rfc-index.json and npm run governance:sync; got:\n${combined}`,
+    );
+    const matchedText = matching.join('\n');
+    assert.match(matchedText, expectedField, `${label}: expected field/item match ${expectedField} in:\n${matchedText}`);
+    assert.match(matchedText, expectedReason, `${label}: expected rejection reason ${expectedReason} in:\n${matchedText}`);
+    assert.equal(combined.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp directory`);
+    assert.equal(hasDisallowedPerLine(combined), false, `${label}: REQ-HRN-108 diagnostic must strip disallowed code points`);
+  };
+
+  // 1. Missing docs/engineering/rfc-index.json when numbered rfcs/ exist in full mode.
+  const missingTree = fullModeTree();
+  delete missingTree['docs/engineering/rfc-index.json'];
+  expectIndexRejected('missing rfc-index.json', missingTree, /rfc-index\.json/i, /missing/i);
+
+  // 2. Invalid JSON in docs/engineering/rfc-index.json.
+  expectIndexRejected('invalid JSON', fullModeTree({ 'docs/engineering/rfc-index.json': '{not-valid-json' }), /rfc-index\.json/i, /invalid JSON/i);
+
+  // 3. Non-object top-level JSON, wrong schemaVersion, or non-array rfcs.
+  expectIndexRejected('top-level array', fullModeTree({ 'docs/engineering/rfc-index.json': '[]\n' }), /schemaVersion|object/i, /expected|invalid|object/i);
+  expectIndexRejected(
+    'wrong schemaVersion',
+    fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify({ schemaVersion: 2, rfcs: [] })}\n` }),
+    /schemaVersion/i,
+    /expected|1|invalid|unsupported/i,
+  );
+  expectIndexRejected(
+    'non-array rfcs',
+    fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify({ schemaVersion: 1, rfcs: 'not-an-array' })}\n` }),
+    /\brfcs\b/i,
+    /array|expected|invalid/i,
+  );
+
+  // 4. Malformed entries in rfcs (non-object entry, empty rfc/file, non-object requirements_by_domain, non-object domain stats).
+  const malformedEntryCases: readonly [string, unknown, RegExp, RegExp][] = [
+    ['string entry in rfcs', 'not-an-object', /rfcs\[\d+\]|\brfcs\b|entry/i, /object|malformed|invalid/i],
+    ['null entry in rfcs', null, /rfcs\[\d+\]|\brfcs\b|entry/i, /object|malformed|invalid/i],
+    ['array entry in rfcs', [], /rfcs\[\d+\]|\brfcs\b|entry/i, /object|malformed|invalid/i],
+    [
+      'empty rfc field',
+      { rfc: '', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /\brfc\b|rfcs\[\d+\]/i,
+      /empty|missing|non-empty|invalid|required/i,
+    ],
+    [
+      'whitespace file field',
+      { rfc: '0002', file: '   ', status: 'Proposed', requirements_by_domain: {} },
+      /\bfile\b|rfcs\[\d+\]/i,
+      /empty|missing|non-empty|invalid|required/i,
+    ],
+    [
+      'array requirements_by_domain',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: ['invalid'] },
+      /requirements_by_domain/i,
+      /object|malformed|invalid/i,
+    ],
+    [
+      'primitive requirements_by_domain',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: 'invalid' },
+      /requirements_by_domain/i,
+      /object|malformed|invalid/i,
+    ],
+    [
+      'null domain stats',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { TST: null } },
+      /requirements_by_domain|domain|\bTST\b/i,
+      /object|stats|malformed|invalid/i,
+    ],
+    [
+      'array domain stats',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { TST: [] } },
+      /requirements_by_domain|domain|\bTST\b/i,
+      /object|stats|malformed|invalid/i,
+    ],
+  ];
+  for (const [label, badEntry, expectedField, expectedReason] of malformedEntryCases) {
+    const idx = baseIndex();
+    idx.rfcs.push(badEntry);
+    expectIndexRejected(label, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }), expectedField, expectedReason);
+  }
+
+  // 5. Non-array active_ranges/superseded_ids, malformed or reversed active_ranges tokens, and non-string/empty superseded_ids entries.
+  const malformedRangeCases: readonly [string, Record<string, unknown>, RegExp, RegExp][] = [
+    [
+      'non-array active_ranges string',
+      { active: 1, active_ranges: '001..005', superseded: 0, superseded_ids: [] },
+      /active_ranges/i,
+      /array|expected|invalid|malformed/i,
+    ],
+    [
+      'non-array active_ranges object',
+      { active: 1, active_ranges: {}, superseded: 0, superseded_ids: [] },
+      /active_ranges/i,
+      /array|expected|invalid|malformed/i,
+    ],
+    [
+      'non-array superseded_ids string',
+      { active: 0, active_ranges: [], superseded: 1, superseded_ids: 'REQ-TST-001' },
+      /superseded_ids/i,
+      /array|expected|invalid|malformed/i,
+    ],
+    [
+      'non-array superseded_ids number',
+      { active: 0, active_ranges: [], superseded: 1, superseded_ids: 123 },
+      /superseded_ids/i,
+      /array|expected|invalid|malformed/i,
+    ],
+    [
+      'malformed active_ranges token',
+      { active: 1, active_ranges: ['bad-token'], superseded: 0, superseded_ids: [] },
+      /active_ranges|range|bad-token/i,
+      /malformed|invalid|expected|token|format/i,
+    ],
+    [
+      'disallowed code points in malformed active_ranges token',
+      { active: 1, active_ranges: ['bad\u200B\u202E-token'], superseded: 0, superseded_ids: [] },
+      /active_ranges|range|bad-token/i,
+      /malformed|invalid|expected|token|format/i,
+    ],
+    [
+      'reversed active_ranges token',
+      { active: 1, active_ranges: ['010..005'], superseded: 0, superseded_ids: [] },
+      /active_ranges|range|010\.\.005/i,
+      /reversed|invalid|malformed|start|end|order/i,
+    ],
+    [
+      'non-string active_ranges entry',
+      { active: 1, active_ranges: [42], superseded: 0, superseded_ids: [] },
+      /active_ranges|range/i,
+      /string|non-string|malformed|invalid/i,
+    ],
+    [
+      'empty string superseded_ids entry',
+      { active: 0, active_ranges: [], superseded: 1, superseded_ids: [''] },
+      /superseded_ids/i,
+      /empty|non-empty|string|invalid|malformed/i,
+    ],
+    [
+      'whitespace superseded_ids entry',
+      { active: 0, active_ranges: [], superseded: 1, superseded_ids: ['   '] },
+      /superseded_ids/i,
+      /empty|non-empty|string|invalid|malformed/i,
+    ],
+    [
+      'non-string superseded_ids entry',
+      { active: 0, active_ranges: [], superseded: 1, superseded_ids: [123] },
+      /superseded_ids/i,
+      /string|non-string|invalid|malformed/i,
+    ],
+  ];
+  for (const [label, badStats, expectedField, expectedReason] of malformedRangeCases) {
+    const idx = baseIndex();
+    idx.rfcs.push({
+      rfc: '0002',
+      file: 'rfcs/0002-extra.md',
+      status: 'Proposed',
+      requirements_by_domain: { TST: badStats },
+    });
+    expectIndexRejected(label, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }), expectedField, expectedReason);
+  }
+
+  // 5b. superseded_ids entries containing REQ-HRN-108 disallowed code points fail closed with item, reason, remediation, and zero raw payload echo.
+  const disallowedSupCases: readonly [string, string, readonly string[]][] = [
+    ['bidi U+202E with raw payload in superseded_ids', 'REQ-TST-001\u202Ehostile-sup-secret', ['hostile-sup-secret']],
+    ['zero-width U+200B in superseded_ids', 'REQ-\u200BTST-001', []],
+    ['ESC U+001B in superseded_ids', 'REQ-TST-001\x1B', []],
+    ['newline U+000A in superseded_ids', 'REQ-TST-\n001', []],
+  ];
+  for (const [label, badSupId, forbiddenEchoes] of disallowedSupCases) {
+    const idx = baseIndex();
+    idx.rfcs.push({
+      rfc: '0002',
+      file: 'rfcs/0002-extra.md',
+      status: 'Proposed',
+      requirements_by_domain: { TST: { active: 0, active_ranges: [], superseded: 1, superseded_ids: [badSupId] } },
+    });
+    const dir = createFixtureRepo(t, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }));
+    const res = runSync(dir, { check: false });
+    assert.equal(res.ok, false, `${label}: expected runSync to fail on disallowed code point in superseded_ids`);
+    const combined = res.errors.join('\n');
+    assert.ok(combined.includes('REQ-GOV-070'), `${label}: expected REQ-GOV-070 in:\n${combined}`);
+    assert.ok(combined.includes('docs/engineering/rfc-index.json'), `${label}: expected docs/engineering/rfc-index.json in:\n${combined}`);
+    assert.match(combined, /superseded_ids/i, `${label}: expected superseded_ids item in:\n${combined}`);
+    assert.match(combined, /disallowed code point/i, `${label}: expected disallowed code point reason in:\n${combined}`);
+    assert.match(combined, /npm run governance:sync/, `${label}: expected governance:sync remediation in:\n${combined}`);
+    assert.equal(combined.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp directory`);
+    assert.equal(combined.includes(os.homedir()), false, `${label}: P11 diagnostic must not leak home directory`);
+    assert.equal(hasDisallowedPerLine(combined), false, `${label}: REQ-HRN-108 diagnostic must contain zero disallowed code points`);
+    for (const forbidden of forbiddenEchoes) {
+      assert.equal(combined.includes(forbidden), false, `${label}: P11 diagnostic must not echo raw untrusted value "${forbidden}"; got:\n${combined}`);
+    }
+  }
+
+  // 6. Real CLI wiring (--check) exits non-zero and prints sanitized actionable REQ-GOV-070 diagnostic naming the malformed field/token and reason.
+  const cliIdx = baseIndex();
+  cliIdx.rfcs.push({
+    rfc: '0002',
+    file: 'rfcs/0002-extra.md',
+    status: 'Proposed',
+    requirements_by_domain: { TST: { active: 1, active_ranges: ['010..005'], superseded: 0, superseded_ids: [] } },
+  });
+  const cliDir = createFixtureRepo(t, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(cliIdx, null, 2)}\n` }));
+  const cliRes = runCli(['--check', '--root', cliDir]);
+  assert.notEqual(cliRes.status, 0, 'CLI --check must exit non-zero on malformed active_ranges token');
+  const cliOutput = `${cliRes.stdout}${cliRes.stderr}`;
+  assert.match(cliOutput, /REQ-GOV-070/, `CLI output must name REQ-GOV-070; got:\n${cliOutput}`);
+  assert.match(cliOutput, /docs\/engineering\/rfc-index\.json/, `CLI output must name docs/engineering/rfc-index.json; got:\n${cliOutput}`);
+  assert.match(cliOutput, /active_ranges|range|010\.\.005/i, `CLI output must name malformed active_ranges field or token; got:\n${cliOutput}`);
+  assert.match(cliOutput, /reversed|invalid|malformed|start|end|order/i, `CLI output must name rejection reason; got:\n${cliOutput}`);
+  assert.match(cliOutput, /governance:sync/, `CLI output must name governance:sync remediation; got:\n${cliOutput}`);
+  assert.equal(cliOutput.includes(cliDir), false, 'CLI output must not leak absolute temp directory');
+  assert.equal(hasDisallowedPerLine(cliOutput), false, 'CLI output must not emit disallowed code points');
+});
+
+function hasDisallowedCodePointPerLine(text: string): boolean {
+  for (const line of text.split('\n')) {
+    for (let i = 0; i < line.length; i += 1) {
+      const c = line.charCodeAt(i);
+      if (
+        c <= 0x1f ||
+        (c >= 0x7f && c <= 0x9f) ||
+        c === 0x061c ||
+        (c >= 0x200b && c <= 0x200f) ||
+        (c >= 0x2028 && c <= 0x202e) ||
+        (c >= 0x2060 && c <= 0x2069) ||
+        c === 0xfeff
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function assertRfcIndexRejected(
+  t: TestContext,
+  label: string,
+  tree: Tree,
+  expectedField: RegExp,
+  expectedReason: RegExp,
+  forbiddenEchoes: readonly string[] = [],
+): void {
+  const dir = createFixtureRepo(t, tree);
+  const res = runSync(dir, { check: false });
+  assert.equal(res.ok, false, `${label}: expected runSync to fail, got ok=true`);
+  const combined = res.errors.join('\n');
+  const matching = res.errors.filter((e) => e.includes('REQ-GOV-070') && e.includes('docs/engineering/rfc-index.json') && /governance:sync/.test(e));
+  assert.ok(
+    matching.length > 0,
+    `${label}: expected actionable REQ-GOV-070 diagnostic naming docs/engineering/rfc-index.json and npm run governance:sync; got:\n${combined}`,
+  );
+  const matchedText = matching.join('\n');
+  assert.match(matchedText, expectedField, `${label}: expected field/item match ${expectedField} in:\n${matchedText}`);
+  assert.match(matchedText, expectedReason, `${label}: expected rejection reason ${expectedReason} in:\n${matchedText}`);
+  assert.equal(combined.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp directory`);
+  assert.equal(combined.includes(os.homedir()), false, `${label}: P11 diagnostic must not leak home directory`);
+  assert.equal(hasDisallowedCodePointPerLine(combined), false, `${label}: REQ-HRN-108 diagnostic must strip disallowed code points`);
+  for (const forbidden of forbiddenEchoes) {
+    assert.equal(combined.includes(forbidden), false, `${label}: P11 diagnostic must not echo raw untrusted value "${forbidden}"; got:\n${combined}`);
+  }
+}
+
+test('REQ-HRN-048 REQ-GOV-070 rejects wide requirement ranges exceeding 200 span when covering an interior superseded requirement while allowing clean wide ranges', (t) => {
+  const wideIndex = `${JSON.stringify(
+    {
+      schemaVersion: 1,
+      rfcs: [
+        {
+          rfc: '0000',
+          file: 'rfcs/0000-rfc-process.md',
+          status: 'Accepted',
+          title: 'RFC-lite process',
+          version: '1.0',
+          requirements_by_domain: {},
+        },
+        {
+          rfc: '0001',
+          file: 'rfcs/0001-architecture.md',
+          status: 'Accepted',
+          title: 'Architecture',
+          version: '1.0',
+          requirements_by_domain: {
+            HRN: { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] },
+            ING: { active: 2, active_ranges: ['001..002'], superseded: 1, superseded_ids: ['REQ-ING-003'] },
+            SRC: { active: 6, active_ranges: ['001', '055', '254', '256', '357', '600'], superseded: 1, superseded_ids: ['REQ-SRC-255'] },
+          },
+        },
+      ],
+    },
+    null,
+    2,
+  )}\n`;
+
+  const makeSearchRule = (body: string, invRule = 'Hold search.'): string =>
+    makeAreaRule('search', {
+      paths: ['packages/core/src/search/**'],
+      body,
+      invariants: [{ id: 'INV-SEARCH', rule: invRule, check: 'REQ-HRN-001' }],
+    });
+
+  // Positive control: wide ranges (> 200 span) containing zero same-area superseded interior IDs pass even though another area has REQ-ING-003 inside the numeric span.
+  const cleanWideDir = createFixtureRepo(
+    t,
+    fullModeTree({
+      'docs/engineering/rfc-index.json': wideIndex,
+      'agents/rules/search.md': makeSearchRule('# Search\n\nFollow `REQ-SRC-001` to `REQ-SRC-254` and `REQ-SRC-357` to `REQ-SRC-600`.\n'),
+    }),
+  );
+  const cleanWideRes = runSync(cleanWideDir, { check: false });
+  assert.equal(cleanWideRes.ok, true, `clean wide range > 200 span without interior superseded IDs must pass; errors:\n${cleanWideRes.errors.join('\n')}`);
+
+  // Negative controls: ranges wider than 200 (boundary span 201 and 356-span live shape) spanning interior superseded REQ-SRC-255 must fail REQ-HRN-048.
+  const wideBadCases: readonly [string, string, string, string, string][] = [
+    ['boundary 201-span body range', '# Search\n\nFollow `REQ-SRC-055` to `REQ-SRC-256`.\n', 'Hold search.', 'REQ-SRC-055', 'REQ-SRC-256'],
+    ['356-span body range', '# Search\n\nFollow `REQ-SRC-001` to `REQ-SRC-357`.\n', 'Hold search.', 'REQ-SRC-001', 'REQ-SRC-357'],
+    ['356-span invariant shorthand en-dash range', '# Search\n\nFollow `REQ-SRC-001`.\n', 'Hold `REQ-SRC-001`\u2013`357`.', 'REQ-SRC-001', 'REQ-SRC-357'],
+  ];
+
+  for (const [label, body, invRule, startId, endId] of wideBadCases) {
+    const dir = createFixtureRepo(
+      t,
+      fullModeTree({
+        'docs/engineering/rfc-index.json': wideIndex,
+        'agents/rules/search.md': makeSearchRule(body, invRule),
+      }),
+    );
+    const res = runSync(dir, { check: false });
+    assert.equal(res.ok, false, `${label}: wide range spanning superseded REQ-SRC-255 must fail sync`);
+    const combined = res.errors.join('\n');
+    assert.ok(combined.includes('REQ-HRN-048'), `${label}: expected REQ-HRN-048 in:\n${combined}`);
+    assert.ok(combined.includes('agents/rules/search.md'), `${label}: expected source file agents/rules/search.md in:\n${combined}`);
+    assert.ok(combined.includes(startId) && combined.includes(endId), `${label}: expected range ${startId}..${endId} in:\n${combined}`);
+    assert.ok(combined.includes('REQ-SRC-255'), `${label}: expected interior superseded ID REQ-SRC-255 in:\n${combined}`);
+    assert.match(combined, /split|exclude|replace|successor/i, `${label}: expected split/replace remediation action in:\n${combined}`);
+    assert.match(combined, /npm run agents:sync/, `${label}: expected npm run agents:sync rerun action in:\n${combined}`);
+    assert.equal(combined.includes(dir), false, `${label}: diagnostic must not leak absolute temp directory`);
+    assert.equal(hasDisallowedCodePointPerLine(combined), false, `${label}: diagnostic must contain zero disallowed code points`);
+  }
+
+  // Real CLI wiring: sync mode exits non-zero and prints sanitized actionable REQ-HRN-048 diagnostic on 356-span range.
+  const cliDir = createFixtureRepo(
+    t,
+    fullModeTree({
+      'docs/engineering/rfc-index.json': wideIndex,
+      'agents/rules/search.md': makeSearchRule('# Search\n\nFollow `REQ-SRC-001` to `REQ-SRC-357`.\n'),
+    }),
+  );
+  const cliRes = runCli(['--root', cliDir]);
+  assert.notEqual(cliRes.status, 0, 'CLI sync must exit non-zero on 356-span range covering superseded REQ-SRC-255');
+  const cliOut = `${cliRes.stdout}${cliRes.stderr}`;
+  assert.ok(cliOut.includes('REQ-HRN-048'), `CLI output must cite REQ-HRN-048; got:\n${cliOut}`);
+  assert.ok(cliOut.includes('agents/rules/search.md'), `CLI output must name agents/rules/search.md; got:\n${cliOut}`);
+  assert.ok(cliOut.includes('REQ-SRC-001') && cliOut.includes('REQ-SRC-357'), `CLI output must name wide range; got:\n${cliOut}`);
+  assert.ok(cliOut.includes('REQ-SRC-255'), `CLI output must name interior superseded REQ-SRC-255; got:\n${cliOut}`);
+  assert.match(cliOut, /split|exclude|replace|successor/i, `CLI output must state split/replace remediation; got:\n${cliOut}`);
+  assert.equal(cliOut.includes(cliDir), false, 'CLI output must not leak absolute temp directory');
+  assert.equal(hasDisallowedCodePointPerLine(cliOut), false, 'CLI output must not emit disallowed code points');
+});
+
+test('REQ-GOV-070 rejects missing, non-string, and unrecognized rfc-index.json entry status outside the closed five-value enum without raw echo', (t) => {
+  const baseIndex = () => JSON.parse(makeFixtureRfcIndex(false)) as { schemaVersion: number; rfcs: Record<string, unknown>[] };
+
+  // Positive control: all five closed RFC statuses (Accepted, Implemented, Proposed, Superseded, Rejected) pass sync cleanly.
+  const allFive = baseIndex();
+  allFive.rfcs[1].status = 'Implemented';
+  allFive.rfcs.push(
+    { rfc: '0002', file: 'rfcs/0002-prop.md', status: 'Proposed', title: 'Prop', version: '1.0', requirements_by_domain: {} },
+    { rfc: '0003', file: 'rfcs/0003-sup.md', status: 'Superseded', title: 'Sup', version: '1.0', requirements_by_domain: {} },
+    { rfc: '0004', file: 'rfcs/0004-rej.md', status: 'Rejected', title: 'Rej', version: '1.0', requirements_by_domain: {} },
+  );
+  const okDir = createFixtureRepo(t, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(allFive, null, 2)}\n` }));
+  const okRes = runSync(okDir, { check: false });
+  assert.equal(okRes.ok, true, `all five valid RFC statuses must pass sync; errors:\n${okRes.errors.join('\n')}`);
+  assert.deepEqual(okRes.errors, []);
+
+  // Negative controls: missing, non-string, empty, wrong-case, or hostile unrecognized entry.status must fail closed with sanitized REQ-GOV-070 diagnostic.
+  const badStatusCases: readonly [string, Record<string, unknown>, readonly string[]][] = [
+    ['missing status key', { rfc: '0002', file: 'rfcs/0002-extra.md', requirements_by_domain: {} }, []],
+    ['null status', { rfc: '0002', file: 'rfcs/0002-extra.md', status: null, requirements_by_domain: {} }, []],
+    ['numeric status', { rfc: '0002', file: 'rfcs/0002-extra.md', status: 42, requirements_by_domain: {} }, []],
+    ['array status', { rfc: '0002', file: 'rfcs/0002-extra.md', status: ['Accepted'], requirements_by_domain: {} }, []],
+    ['empty string status', { rfc: '0002', file: 'rfcs/0002-extra.md', status: '', requirements_by_domain: {} }, []],
+    ['lowercase accepted status', { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'accepted', requirements_by_domain: {} }, []],
+    [
+      'unrecognized hostile status with bidi and ANSI escape',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Draft\u202E\x1B[31mhostile-status-secret', requirements_by_domain: {} },
+      ['hostile-status-secret'],
+    ],
+  ];
+
+  for (const [label, badEntry, forbiddenEchoes] of badStatusCases) {
+    const idx = baseIndex();
+    idx.rfcs.push(badEntry);
+    assertRfcIndexRejected(
+      t,
+      label,
+      fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }),
+      /rfcs\[\d+\].*status|\bstatus\b/i,
+      /missing|invalid|unrecognized|expected|Proposed|Accepted|Implemented|Superseded|Rejected|string|enum/i,
+      forbiddenEchoes,
+    );
+  }
+
+  // Real CLI --check wiring on synced repo after corrupting entry.status.
+  const cliDir = createFixtureRepo(t, fullModeTree());
+  assert.equal(runSync(cliDir, { check: false }).ok, true);
+  assert.equal(runCli(['--check', '--root', cliDir]).status, 0);
+  const badCliIdx = baseIndex();
+  badCliIdx.rfcs.push({
+    rfc: '0002',
+    file: 'rfcs/0002-extra.md',
+    status: 'Unknown\u200Bhostile-cli-status',
+    requirements_by_domain: {},
+  });
+  fs.writeFileSync(path.join(cliDir, 'docs/engineering/rfc-index.json'), `${JSON.stringify(badCliIdx, null, 2)}\n`, 'utf8');
+  const cliRes = runCli(['--check', '--root', cliDir]);
+  assert.notEqual(cliRes.status, 0, 'CLI --check must exit non-zero on unrecognized rfc-index.json status');
+  const cliOut = `${cliRes.stdout}${cliRes.stderr}`;
+  assert.match(cliOut, /REQ-GOV-070/);
+  assert.match(cliOut, /docs\/engineering\/rfc-index\.json/);
+  assert.match(cliOut, /\bstatus\b/i);
+  assert.match(cliOut, /governance:sync/);
+  assert.equal(cliOut.includes(cliDir), false);
+  assert.equal(cliOut.includes('hostile-cli-status'), false);
+  assert.equal(hasDisallowedCodePointPerLine(cliOut), false);
+});
+
+test('REQ-GOV-070 rejects rfc-index.json rfc, file, and domain keys carrying REQ-HRN-108 disallowed code points or non-canonical domain names', (t) => {
+  const baseIndex = () => JSON.parse(makeFixtureRfcIndex(false)) as { schemaVersion: number; rfcs: Record<string, unknown>[] };
+
+  // Positive control: canonical uppercase ASCII domain key and clean rfc/file pass sync cleanly.
+  const cleanIdx = baseIndex();
+  cleanIdx.rfcs.push({
+    rfc: '0002',
+    file: 'rfcs/0002-extra.md',
+    status: 'Proposed',
+    requirements_by_domain: {
+      GOV: { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] },
+    },
+  });
+  const cleanDir = createFixtureRepo(t, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(cleanIdx, null, 2)}\n` }));
+  assert.equal(runSync(cleanDir, { check: false }).ok, true, 'clean canonical domain key and rfc/file must pass sync');
+
+  const validStats = { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] };
+  const badCases: readonly [string, Record<string, unknown>, RegExp, RegExp, readonly string[]][] = [
+    [
+      'entry.rfc with bidi U+202E',
+      { rfc: '0002\u202Ehostile-rfc', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*rfc|\brfc\b/i,
+      /disallowed|code point|invalid|malformed|format/i,
+      ['hostile-rfc'],
+    ],
+    [
+      'entry.rfc with zero-width U+200B',
+      { rfc: '00\u200B02', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*rfc|\brfc\b/i,
+      /disallowed|code point|invalid|malformed|format/i,
+      [],
+    ],
+    [
+      'entry.rfc with ESC U+001B',
+      { rfc: '0002\x1B', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*rfc|\brfc\b/i,
+      /disallowed|code point|invalid|malformed|format/i,
+      [],
+    ],
+    [
+      'entry.rfc with newline U+000A',
+      { rfc: '00\n02', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*rfc|\brfc\b/i,
+      /disallowed|code point|invalid|malformed|format/i,
+      [],
+    ],
+    [
+      'entry.file with bidi U+202E',
+      { rfc: '0002', file: 'rfcs/0002-hostile-file\u202E.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*file|\bfile\b/i,
+      /disallowed|code point|invalid|malformed/i,
+      ['hostile-file'],
+    ],
+    [
+      'entry.file with zero-width U+200B',
+      { rfc: '0002', file: 'rfcs/\u200B0002-extra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*file|\bfile\b/i,
+      /disallowed|code point|invalid|malformed/i,
+      [],
+    ],
+    [
+      'entry.file with ESC U+001B',
+      { rfc: '0002', file: 'rfcs/0002-\x1Bextra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*file|\bfile\b/i,
+      /disallowed|code point|invalid|malformed/i,
+      [],
+    ],
+    [
+      'entry.file with newline U+000A',
+      { rfc: '0002', file: 'rfcs/0002-\nextra.md', status: 'Proposed', requirements_by_domain: {} },
+      /rfcs\[\d+\].*file|\bfile\b/i,
+      /disallowed|code point|invalid|malformed/i,
+      [],
+    ],
+    [
+      'rawArea with bidi U+202E',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { 'TST\u202Ehostile-area': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /disallowed|code point|canonical|uppercase|domain|invalid|malformed/i,
+      ['hostile-area'],
+    ],
+    [
+      'rawArea with zero-width U+200B',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { 'T\u200BST': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /disallowed|code point|canonical|uppercase|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'rawArea with ESC U+001B',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { 'TST\x1B': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /disallowed|code point|canonical|uppercase|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'rawArea with newline U+000A',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { 'T\nST': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /disallowed|code point|canonical|uppercase|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'non-canonical lowercase domain key gov',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { gov: validStats } },
+      /requirements_by_domain|domain|area/i,
+      /canonical|uppercase|A-Z|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'non-canonical hyphenated domain key GOV-1',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { 'GOV-1': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /canonical|uppercase|A-Z|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'non-canonical empty domain key',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { '': validStats } },
+      /requirements_by_domain|domain|area/i,
+      /canonical|uppercase|A-Z|empty|domain|invalid|malformed/i,
+      [],
+    ],
+    [
+      'non-canonical hostile domain key outside /^[A-Z]+$/',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed', requirements_by_domain: { bad_hostile_domain: validStats } },
+      /requirements_by_domain|domain|area/i,
+      /canonical|uppercase|A-Z|domain|invalid|malformed/i,
+      ['bad_hostile_domain'],
+    ],
+  ];
+
+  for (const [label, badEntry, expectedField, expectedReason, forbiddenEchoes] of badCases) {
+    const idx = baseIndex();
+    idx.rfcs.push(badEntry);
+    assertRfcIndexRejected(
+      t,
+      label,
+      fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }),
+      expectedField,
+      expectedReason,
+      forbiddenEchoes,
+    );
+  }
+});
+
+test('REQ-GOV-070 rejects schemaVersion 1 rfc-index.json entries missing required requirements_by_domain, active_ranges, or superseded_ids fields', (t) => {
+  const baseIndex = () => JSON.parse(makeFixtureRfcIndex(false)) as { schemaVersion: number; rfcs: Record<string, unknown>[] };
+
+  // Positive control: complete schemaVersion 1 entry passes cleanly.
+  const okDir = createFixtureRepo(t, fullModeTree());
+  assert.equal(runSync(okDir, { check: false }).ok, true, 'complete schemaVersion 1 rfc-index.json must pass sync');
+
+  const missingFieldCases: readonly [string, Record<string, unknown>, RegExp, RegExp][] = [
+    [
+      'missing requirements_by_domain on schemaVersion 1 entry',
+      { rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed' },
+      /requirements_by_domain/i,
+      /missing|required|expected|object|invalid|malformed/i,
+    ],
+    [
+      'missing active_ranges in domain stats',
+      {
+        rfc: '0002',
+        file: 'rfcs/0002-extra.md',
+        status: 'Proposed',
+        requirements_by_domain: { TST: { active: 0, superseded: 0, superseded_ids: [] } },
+      },
+      /active_ranges/i,
+      /missing|required|expected|array|invalid|malformed/i,
+    ],
+    [
+      'missing superseded_ids in domain stats',
+      {
+        rfc: '0002',
+        file: 'rfcs/0002-extra.md',
+        status: 'Proposed',
+        requirements_by_domain: { TST: { active: 1, active_ranges: ['001'], superseded: 0 } },
+      },
+      /superseded_ids/i,
+      /missing|required|expected|array|invalid|malformed/i,
+    ],
+  ];
+
+  for (const [label, badEntry, expectedField, expectedReason] of missingFieldCases) {
+    const idx = baseIndex();
+    idx.rfcs.push(badEntry);
+    assertRfcIndexRejected(t, label, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }), expectedField, expectedReason);
+  }
+
+  // Real CLI --check wiring on synced repo after dropping requirements_by_domain.
+  const cliDir = createFixtureRepo(t, fullModeTree());
+  assert.equal(runSync(cliDir, { check: false }).ok, true);
+  assert.equal(runCli(['--check', '--root', cliDir]).status, 0);
+  const badCliIdx = baseIndex();
+  badCliIdx.rfcs.push({ rfc: '0002', file: 'rfcs/0002-extra.md', status: 'Proposed' });
+  fs.writeFileSync(path.join(cliDir, 'docs/engineering/rfc-index.json'), `${JSON.stringify(badCliIdx, null, 2)}\n`, 'utf8');
+  const cliRes = runCli(['--check', '--root', cliDir]);
+  assert.notEqual(cliRes.status, 0, 'CLI --check must exit non-zero when requirements_by_domain is missing');
+  const cliOut = `${cliRes.stdout}${cliRes.stderr}`;
+  assert.match(cliOut, /REQ-GOV-070/);
+  assert.match(cliOut, /requirements_by_domain/);
+  assert.match(cliOut, /governance:sync/);
+  assert.equal(cliOut.includes(cliDir), false);
+  assert.equal(hasDisallowedCodePointPerLine(cliOut), false);
+});
+
+test('REQ-GOV-070 rejects corrupted oversized active_ranges spans in rfc-index.json fail-closed while allowing normal spans', (t) => {
+  const baseIndex = () => JSON.parse(makeFixtureRfcIndex(false)) as { schemaVersion: number; rfcs: Record<string, unknown>[] };
+
+  // Positive control: normal 400-ID active_ranges span succeeds cleanly.
+  const normalIdx = baseIndex();
+  normalIdx.rfcs.push({
+    rfc: '0002',
+    file: 'rfcs/0002-extra.md',
+    status: 'Proposed',
+    requirements_by_domain: {
+      FOO: { active: 400, active_ranges: ['001..400'], superseded: 0, superseded_ids: [] },
+    },
+  });
+  const normalDir = createFixtureRepo(t, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(normalIdx, null, 2)}\n` }));
+  const normalRes = runSync(normalDir, { check: false });
+  assert.equal(normalRes.ok, true, `normal active_ranges span 001..400 must pass sync; errors:\n${normalRes.errors.join('\n')}`);
+
+  // Negative control: corrupted oversized span 001..50000 (safe from OOM while exceeding fail-closed cap) fails closed with actionable REQ-GOV-070 diagnostic.
+  const hugeIdx = baseIndex();
+  hugeIdx.rfcs.push({
+    rfc: '0002',
+    file: 'rfcs/0002-extra.md',
+    status: 'Proposed',
+    requirements_by_domain: {
+      FOO: { active: 50_000, active_ranges: ['001..50000'], superseded: 0, superseded_ids: [] },
+    },
+  });
+  assertRfcIndexRejected(
+    t,
+    'oversized active_ranges span 001..50000',
+    fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(hugeIdx, null, 2)}\n` }),
+    /active_ranges|FOO|001\.\.50000/i,
+    /span|exceed|cap|limit|large|max|bound|wide/i,
+  );
+
+  // Real CLI --check wiring on synced repo after planting oversized active_ranges span.
+  const cliDir = createFixtureRepo(t, fullModeTree());
+  assert.equal(runSync(cliDir, { check: false }).ok, true);
+  assert.equal(runCli(['--check', '--root', cliDir]).status, 0);
+  fs.writeFileSync(path.join(cliDir, 'docs/engineering/rfc-index.json'), `${JSON.stringify(hugeIdx, null, 2)}\n`, 'utf8');
+  const cliRes = runCli(['--check', '--root', cliDir]);
+  assert.notEqual(cliRes.status, 0, 'CLI --check must exit non-zero on corrupted oversized active_ranges span');
+  const cliOut = `${cliRes.stdout}${cliRes.stderr}`;
+  assert.match(cliOut, /REQ-GOV-070/);
+  assert.match(cliOut, /docs\/engineering\/rfc-index\.json/);
+  assert.match(cliOut, /active_ranges|FOO|001\.\.50000/i);
+  assert.match(cliOut, /span|exceed|cap|limit|large|max|bound|wide/i);
+  assert.match(cliOut, /governance:sync/);
+  assert.equal(cliOut.includes(cliDir), false);
+  assert.equal(hasDisallowedCodePointPerLine(cliOut), false);
 });

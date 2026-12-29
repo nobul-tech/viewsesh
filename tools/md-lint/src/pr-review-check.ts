@@ -1,5 +1,6 @@
-// PR-body doc-review and compliance-review check: RFC-0005 REQ-HRN-016,
-// REQ-HRN-278; RFC-0015 REQ-PRC-026; RFC-0008 REQ-BLD-055; D7141-081, D40ff-010.
+// PR-body doc-review, compliance-review and RFC-review check: RFC-0005 REQ-HRN-016,
+// REQ-HRN-180, REQ-HRN-278; RFC-0015 REQ-PRC-026; RFC-0008 REQ-BLD-055; RFC-0040 REQ-GOV-063;
+// D7141-081, D40ff-010, D2ffd-004, D2ffd-005.
 // Section headings, near matches, doc review entries, compliance blocks and the
 // body-file flags come from the shared PR-body parser (RFC-0016 REQ-DLV-010,
 // 011, 012; D65ce-020).
@@ -7,6 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   bodyFileFromArgs,
   type ComplianceBlock,
@@ -25,6 +27,7 @@ import {
   rfcReviewExempt,
   type SectionName,
 } from '../../ci/src/pr-body.ts';
+import { type ParsedFrontmatter, parseFrontmatter, stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
 import { isGeneratedMarkdownPath, toPosix } from './generated.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -32,9 +35,19 @@ const DEFAULT_BOT_AUTHORS = '.github/bot-authors.json';
 const RELEASE_ROLES: ReadonlySet<string> = new Set(['release', 'release-tool', 'release-please']);
 const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.agents/', '.codex/'];
 const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.md', 'docs/design-principles.md']);
-const RFC_NUMBERED_RE = /^rfcs\/\d{4}-.+\.md$/;
+const GOVERNANCE_OR_BOT_EXACT: ReadonlySet<string> = new Set([
+  'docs/design-principles.md',
+  'docs/decisions.md',
+  'docs/features.json',
+  '.github/bot-authors.json',
+]);
+const RFC_NUMBERED_RE = /^rfcs\/(\d{4})-.+\.md$/;
 const RFC_STATUS_DIFF_RE = /^[+-]\s*-\s*Status:/;
 const RFC_REQ_ROW_DIFF_RE = /^[+-]\s*\|\s*REQ-[A-Z]+-\d{3,}\s*\|/;
+const HUNK_HEADER_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
+const MECHANICAL_ALLOWED_H2: ReadonlySet<string> = new Set(['motivation', 'alternatives', 'unresolved questions', 'supplements', 'sources']);
+const NORMATIVE_SCALAR_KEYS = ['rfc', 'status', 'accepted_date', 'accepted_by', 'created', 'version'] as const;
+const NORMATIVE_ARRAY_KEYS = ['target', 'requires', 'supersedes', 'superseded_by'] as const;
 
 export type { ComplianceVerdict, DocVerdict, RfcReviewBlock, RfcReviewExempt, RfcReviewVerdict };
 export type PrReviewMode = 'all' | 'doc-only' | 'compliance-only' | 'rfc-only';
@@ -76,6 +89,8 @@ export type PrDocReviewInput = {
   prBody: string;
   prAuthorLogin?: string;
   botAuthorsPath?: string;
+  botAuthorsJson?: string | null;
+  governanceOrBotListTouched?: boolean;
   root?: string;
 };
 
@@ -100,6 +115,68 @@ type BotAuthorEntry = {
   merge_app?: unknown;
 };
 
+type ParsedGitRange = {
+  base: string;
+  head: string;
+  dots: '..' | '...';
+};
+
+type H2LineMeta = {
+  h2: string | null;
+  isH2Heading: boolean;
+  isFenceBoundary: boolean;
+  isFrontmatter: boolean;
+};
+
+function sanitizeReportText(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => stripDisallowedCodePoints(line))
+    .join('\n');
+}
+
+function hasWhitespaceOrControl(text: string): boolean {
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x20 || code === 0x7f) return true;
+  }
+  return /\s/.test(text);
+}
+
+function parseGitRange(range: string): ParsedGitRange | null {
+  if (range === '' || hasWhitespaceOrControl(range)) return null;
+  let runStart = -1;
+  let runLen = 0;
+  let runCount = 0;
+  for (let i = 0; i < range.length; ) {
+    if (range[i] === '.') {
+      const start = i;
+      while (i < range.length && range[i] === '.') i += 1;
+      const len = i - start;
+      if (len >= 2) {
+        runCount += 1;
+        runStart = start;
+        runLen = len;
+      }
+    } else {
+      i += 1;
+    }
+  }
+  if (runCount !== 1 || (runLen !== 2 && runLen !== 3)) return null;
+  const base = range.slice(0, runStart);
+  const head = range.slice(runStart + runLen);
+  if (base === '' || head === '' || base.startsWith('-') || head.startsWith('-') || base.includes('..') || head.includes('..')) {
+    return null;
+  }
+  return { base, head, dots: runLen === 3 ? '...' : '..' };
+}
+
+/** True when `relPath` is a governance file or `.github/bot-authors.json` (RFC-0040 REQ-GOV-063(a)). */
+function isGovernanceOrBotListPath(relPath: string): boolean {
+  const p = toPosix(relPath);
+  return GOVERNANCE_OR_BOT_EXACT.has(p) || RFC_NUMBERED_RE.test(p);
+}
+
 /** REQ-DLV-011, REQ-HRN-180: `; <near-match message>` when the body lacks the exact `## <name>` section but has a near match, else ''. */
 function nearMatchSuffix(prBody: string, name: SectionName): string {
   const parsed = parsePrBody(prBody);
@@ -117,30 +194,41 @@ export function parseDocReviewVerdicts(prBody: string): Map<string, DocVerdict> 
   return docReviewEntries(prBody);
 }
 
-/** Returns the matching `.github/bot-authors.json` entry for `prAuthorLogin`, or `undefined` (REQ-BLD-055). */
-function findBotAuthor(root: string, prAuthorLogin: string | undefined, botAuthorsPath?: string): BotAuthorEntry | undefined {
-  if (prAuthorLogin === undefined || prAuthorLogin.trim() === '') return undefined;
-  const login = prAuthorLogin.trim().toLowerCase();
-  const absPath = botAuthorsPath !== undefined ? path.resolve(botAuthorsPath) : path.join(root, ...DEFAULT_BOT_AUTHORS.split('/'));
-  if (!fs.existsSync(absPath)) return undefined;
+function parseBotAuthorsJson(rawText: string, sourceLabel: string): BotAuthorEntry[] {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(fs.readFileSync(absPath, 'utf8'));
+    parsed = JSON.parse(rawText);
   } catch (err) {
-    throw new Error(`invalid JSON in ${absPath}: ${err instanceof Error ? err.message : String(err)}`);
+    throw new Error(`invalid JSON in ${sourceLabel}: ${err instanceof Error ? err.message : String(err)}`);
   }
   if (typeof parsed !== 'object' || parsed === null || !Array.isArray((parsed as { bots?: unknown }).bots)) {
-    throw new Error(`malformed bot allow-list in ${absPath}: expected a JSON object with a "bots" array`);
+    throw new Error(`malformed bot allow-list in ${sourceLabel}: expected a JSON object with a "bots" array`);
   }
-  for (const bot of (parsed as { bots: unknown[] }).bots as BotAuthorEntry[]) {
+  return (parsed as { bots: unknown[] }).bots as BotAuthorEntry[];
+}
+
+/** Returns the matching `.github/bot-authors.json` entry for `prAuthorLogin`, or `undefined` (REQ-BLD-055, REQ-GOV-063). */
+function findBotAuthor(root: string, prAuthorLogin: string | undefined, botAuthorsPath?: string, botAuthorsJson?: string | null): BotAuthorEntry | undefined {
+  if (prAuthorLogin === undefined || prAuthorLogin.trim() === '') return undefined;
+  const login = prAuthorLogin.trim().toLowerCase();
+  let entries: BotAuthorEntry[];
+  if (botAuthorsJson !== undefined) {
+    if (botAuthorsJson === null) return undefined;
+    entries = parseBotAuthorsJson(botAuthorsJson, `<mergeBase>:${DEFAULT_BOT_AUTHORS}`);
+  } else {
+    const absPath = botAuthorsPath !== undefined ? path.resolve(botAuthorsPath) : path.join(root, ...DEFAULT_BOT_AUTHORS.split('/'));
+    if (!fs.existsSync(absPath)) return undefined;
+    entries = parseBotAuthorsJson(fs.readFileSync(absPath, 'utf8'), DEFAULT_BOT_AUTHORS);
+  }
+  for (const bot of entries) {
     if (typeof bot === 'object' && bot !== null && typeof bot.login === 'string' && bot.login.trim().toLowerCase() === login) return bot;
   }
   return undefined;
 }
 
-/** True when `prAuthorLogin` matches a release-tool bot in `.github/bot-authors.json` (REQ-BLD-055). */
-export function isReleaseToolAuthor(root: string, prAuthorLogin: string | undefined, botAuthorsPath?: string): boolean {
-  const bot = findBotAuthor(root, prAuthorLogin, botAuthorsPath);
+/** True when `prAuthorLogin` matches a release-tool bot in `.github/bot-authors.json` (REQ-BLD-055, REQ-GOV-063). */
+export function isReleaseToolAuthor(root: string, prAuthorLogin: string | undefined, botAuthorsPath?: string, botAuthorsJson?: string | null): boolean {
+  const bot = findBotAuthor(root, prAuthorLogin, botAuthorsPath, botAuthorsJson);
   if (bot === undefined) return false;
   const role = typeof bot.role === 'string' ? bot.role.trim().toLowerCase() : '';
   return role !== 'dependabot' && (RELEASE_ROLES.has(role) || bot.merge_app === true);
@@ -158,9 +246,10 @@ export function parseComplianceVerdicts(prBody: string): ComplianceVerdictBlock[
   return complianceBlocks(prBody);
 }
 
-/** Verifies compliance-gated PRs carry a passing `compliance-verifier.md` verdict block and zero failing verdicts (REQ-HRN-278, REQ-PRC-026). */
+/** Verifies compliance-gated PRs carry a passing `compliance-verifier.md` verdict block and zero failing verdicts (REQ-HRN-278, REQ-PRC-026, REQ-GOV-063). */
 export function checkPrComplianceReview(input: PrDocReviewInput): PrComplianceReviewResult {
-  const exemptBot = findBotAuthor(input.root ?? REPO_ROOT, input.prAuthorLogin, input.botAuthorsPath) !== undefined;
+  const govOrBotTouched = input.governanceOrBotListTouched === true || input.changedFiles.some(isGovernanceOrBotListPath);
+  const exemptBot = !govOrBotTouched && findBotAuthor(input.root ?? REPO_ROOT, input.prAuthorLogin, input.botAuthorsPath, input.botAuthorsJson) !== undefined;
   const triggerFiles = [...new Set(input.changedFiles.map(toPosix).filter(isComplianceTriggerPath))].sort();
   const rejected: string[] = [];
   const verdicts = complianceBlocks(input.prBody, rejected);
@@ -192,10 +281,10 @@ function isProgressRotationPath(file: string): boolean {
   return file === 'docs/progress.md' || PROGRESS_HISTORY_RE.test(file);
 }
 
-/** Verifies every changed non-exempt Markdown file has a passing doc-review verdict in `prBody` (REQ-HRN-016). */
+/** Verifies every changed non-exempt Markdown file has a passing doc-review verdict in `prBody` (REQ-HRN-016, REQ-GOV-063). */
 export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
   const root = input.root ?? REPO_ROOT;
-  const releaseToolPr = isReleaseToolAuthor(root, input.prAuthorLogin, input.botAuthorsPath);
+  const releaseToolPr = isReleaseToolAuthor(root, input.prAuthorLogin, input.botAuthorsPath, input.botAuthorsJson);
   const rejected: string[] = [];
   const verdicts = docReviewEntries(input.prBody, rejected);
   const nearSuffix = nearMatchSuffix(input.prBody, 'Doc review');
@@ -257,12 +346,17 @@ export function isRfcReviewTriggerPath(relPath: string): boolean {
   return RFC_NUMBERED_RE.test(toPosix(relPath));
 }
 
-/** Verifies non-bot PRs touching `rfcs/NNNN-*.md` carry a passing `## RFC review` verdict block or valid mechanical exemption (REQ-GOV-025, REQ-HRN-180). */
+/** Verifies PRs touching `rfcs/NNNN-*.md` carry a passing `## RFC review` verdict block or valid mechanical exemption (REQ-GOV-025, REQ-HRN-180, REQ-GOV-063). */
 export function checkPrRfcReview(
   input: PrDocReviewInput & { deletedRfcFiles?: readonly string[]; rfcDisqualifiers?: readonly RfcMechanicalDisqualifier[]; rfcDiffChecked?: boolean },
 ): PrRfcReviewResult {
-  const exemptBot = findBotAuthor(input.root ?? REPO_ROOT, input.prAuthorLogin, input.botAuthorsPath) !== undefined;
   const triggerFiles = [...new Set([...input.changedFiles, ...(input.deletedRfcFiles ?? [])].map(toPosix).filter(isRfcReviewTriggerPath))].sort();
+  const govOrBotTouched =
+    input.governanceOrBotListTouched === true ||
+    triggerFiles.length > 0 ||
+    input.changedFiles.some(isGovernanceOrBotListPath) ||
+    (input.deletedRfcFiles ?? []).some(isGovernanceOrBotListPath);
+  const exemptBot = !govOrBotTouched && findBotAuthor(input.root ?? REPO_ROOT, input.prAuthorLogin, input.botAuthorsPath, input.botAuthorsJson) !== undefined;
   const rejected: string[] = [];
   const verdicts = rfcReviewBlocks(input.prBody, rejected);
   const exemptions = rfcReviewExempt(input.prBody, rejected);
@@ -308,7 +402,7 @@ export function checkPrRfcReview(
           triggerFiles,
           reason: `PR claims EXEMPT: mechanical on RFC file(s) with non-mechanical changes: ${disqualifiers.map((d) => `${d.file} (${d.reason})`).join(', ')}`,
           action:
-            'Mechanical exemptions apply only to existing RFCs with zero - Status: changes and zero | REQ-* | row edits. Run agents/prompts/rfc-reviewer.md independently and record VERDICT: pass under ## RFC review.',
+            'Mechanical exemptions apply only to existing RFCs with non-normative edits inside allowed sections (Motivation, Alternatives, Unresolved questions, Supplements, Sources, description/authors). Run agents/prompts/rfc-reviewer.md independently and record VERDICT: pass under ## RFC review.',
         });
       } else {
         return { ok: true, required: true, exemptBot: false, exemptMechanical: true, triggerFiles, verdicts, exemptions, rejected, findings: [] };
@@ -325,7 +419,7 @@ export function checkPrRfcReview(
   return { ok: findings.length === 0, required: true, exemptBot: false, exemptMechanical: false, triggerFiles, verdicts, exemptions, rejected, findings };
 }
 
-/** Runs PR doc-review (`REQ-HRN-016`), compliance-review (`REQ-HRN-278`, `REQ-PRC-026`) and RFC-review (`REQ-GOV-025`, `REQ-HRN-180`) checks per mode. */
+/** Runs PR doc-review (`REQ-HRN-016`), compliance-review (`REQ-HRN-278`, `REQ-PRC-026`) and RFC-review (`REQ-GOV-025`, `REQ-HRN-180`, `REQ-GOV-063`) checks per mode. */
 export function checkPrReviews(
   input: PrDocReviewInput & {
     mode?: PrReviewMode;
@@ -336,10 +430,15 @@ export function checkPrReviews(
   },
 ): PrReviewsResult {
   const mode = input.mode ?? 'all';
-  const doc = mode === 'compliance-only' || mode === 'rfc-only' ? undefined : checkPrDocReviews(input);
+  const govOrBotTouched =
+    input.governanceOrBotListTouched === true ||
+    input.changedFiles.some(isGovernanceOrBotListPath) ||
+    (input.deletedRfcFiles ?? []).some(isGovernanceOrBotListPath);
+  const shared = { ...input, governanceOrBotListTouched: govOrBotTouched };
+  const doc = mode === 'compliance-only' || mode === 'rfc-only' ? undefined : checkPrDocReviews(shared);
   const changedFiles = [...input.changedFiles, ...(input.removedCodexFiles ?? [])];
-  const compliance = mode === 'doc-only' || mode === 'rfc-only' ? undefined : checkPrComplianceReview({ ...input, changedFiles });
-  const rfc = mode === 'all' || mode === 'rfc-only' ? checkPrRfcReview(input) : undefined;
+  const compliance = mode === 'doc-only' || mode === 'rfc-only' ? undefined : checkPrComplianceReview({ ...shared, changedFiles });
+  const rfc = mode === 'all' || mode === 'rfc-only' ? checkPrRfcReview(shared) : undefined;
   return {
     ok: (doc?.ok ?? true) && (compliance?.ok ?? true) && (rfc?.ok ?? true),
     mode,
@@ -378,55 +477,273 @@ export function formatPrReviewsReport(result: PrReviewsResult): string {
     lines.push(...result.compliance.findings.map((f) => `REQ-HRN-278/REQ-PRC-026 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`));
   }
   if (result.rfc !== undefined && !result.rfc.ok) {
-    lines.push(...result.rfc.findings.map((f) => `REQ-GOV-025/REQ-HRN-180 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`));
+    lines.push(...result.rfc.findings.map((f) => `REQ-GOV-025/REQ-HRN-180/REQ-GOV-063 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`));
   }
-  return `${lines.join('\n')}\n`;
+  return sanitizeReportText(`${lines.join('\n')}\n`);
 }
 
 function cleanGitEnv(): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
 }
 
-function inspectModifiedRfcDiff(root: string, range: string, file: string): RfcMechanicalDisqualifier[] {
-  const r = spawnSync('git', ['-C', root, 'diff', '-U0', '--no-renames', range, '--', file], {
+function runGit(root: string, args: readonly string[]): { status: number; stdout: string; stderr: string } {
+  const r = spawnSync('git', ['-C', root, ...args], {
     encoding: 'utf8',
     maxBuffer: 1 << 24,
+    shell: false,
     env: cleanGitEnv(),
   });
-  if (r.status !== 0) {
-    throw new Error(`git diff failed for ${file} in range ${range}: ${(r.stderr ?? '').trim()}`);
+  if (r.error !== undefined) throw new Error(`git ${args[0] ?? ''} failed to start: ${r.error.message}`);
+  if (r.status === null) throw new Error(`git ${args[0] ?? ''} terminated by signal`);
+  return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+}
+
+function resolveRangeCommits(root: string, parsed: ParsedGitRange): { mergeBase: string; headSha: string } {
+  const baseRes = runGit(root, ['rev-parse', '--verify', '--quiet', `${parsed.base}^{commit}`]);
+  if (baseRes.status !== 0 || baseRes.stdout.trim() === '') {
+    throw new Error(`cannot resolve base revision; ensure history is available (run git fetch --unshallow if shallow)`);
   }
-  let statusChanged = false;
-  let reqChanged = false;
-  for (const line of r.stdout.split('\n')) {
-    if (line.startsWith('+++ ') || line.startsWith('--- ')) continue;
-    if (!statusChanged && RFC_STATUS_DIFF_RE.test(line)) statusChanged = true;
-    if (!reqChanged && RFC_REQ_ROW_DIFF_RE.test(line)) reqChanged = true;
+  const headRes = runGit(root, ['rev-parse', '--verify', '--quiet', `${parsed.head}^{commit}`]);
+  if (headRes.status !== 0 || headRes.stdout.trim() === '') {
+    throw new Error(`cannot resolve head revision; ensure history is available (run git fetch --unshallow if shallow)`);
   }
+  const baseSha = baseRes.stdout.trim();
+  const headSha = headRes.stdout.trim();
+  const mbRes = runGit(root, ['merge-base', baseSha, headSha]);
+  if (mbRes.status !== 0 || mbRes.stdout.trim() === '') {
+    throw new Error(`cannot resolve merge-base for range (shallow clone or unrelated history); run git fetch --unshallow`);
+  }
+  return { mergeBase: mbRes.stdout.trim(), headSha };
+}
+
+function readBotAuthorsFromRef(root: string, ref: string): string | null {
+  const ls = runGit(root, ['ls-tree', ref, '--', DEFAULT_BOT_AUTHORS]);
+  if (ls.status !== 0) throw new Error(`git ls-tree failed for ${DEFAULT_BOT_AUTHORS}: ${ls.stderr.trim()}`);
+  if (ls.stdout.trim() === '') return null;
+  const show = runGit(root, ['show', `${ref}:${DEFAULT_BOT_AUTHORS}`]);
+  if (show.status !== 0) throw new Error(`git show failed for ${DEFAULT_BOT_AUTHORS}: ${show.stderr.trim()}`);
+  return show.stdout;
+}
+
+function gitShowFile(root: string, ref: string, file: string): string {
+  const show = runGit(root, ['show', `${ref}:${file}`]);
+  if (show.status !== 0) throw new Error(`git show failed for ${file}: ${show.stderr.trim()}`);
+  return show.stdout;
+}
+
+function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((item, idx) => item === b[idx]);
+}
+
+function diffNormativeFrontmatterKeys(baseFm: ParsedFrontmatter, headFm: ParsedFrontmatter): string[] {
+  const changed: string[] = [];
+  for (const key of NORMATIVE_SCALAR_KEYS) {
+    if (baseFm[key] !== headFm[key]) changed.push(key);
+  }
+  for (const key of NORMATIVE_ARRAY_KEYS) {
+    if (!arraysEqual(baseFm[key], headFm[key])) changed.push(key);
+  }
+  return changed;
+}
+
+/** Builds a 1-indexed fence-aware H2 line map over LF-normalized RFC text (REQ-GOV-063(c)). */
+function buildFenceAwareH2Map(normText: string, fmEndLine: number): H2LineMeta[] {
+  const lines = normText.split('\n');
+  const map: H2LineMeta[] = [{ h2: null, isH2Heading: false, isFenceBoundary: false, isFrontmatter: false }];
+  let fence: { ch: string; len: number } | null = null;
+  let currentH2: string | null = null;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const lineNum = i + 1;
+    if (lineNum <= fmEndLine) {
+      map.push({ h2: null, isH2Heading: false, isFenceBoundary: false, isFrontmatter: true });
+      continue;
+    }
+    const line = lines[i] ?? '';
+    const fenceMatch = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    let isFenceBoundary = false;
+    if (fence === null) {
+      if (fenceMatch !== null) {
+        const ch = fenceMatch[1][0];
+        const info = fenceMatch[2] ?? '';
+        if (ch === '~' || !info.includes('`')) {
+          fence = { ch, len: fenceMatch[1].length };
+          isFenceBoundary = true;
+        }
+      }
+    } else if (fenceMatch !== null && fenceMatch[1][0] === fence.ch && fenceMatch[1].length >= fence.len && /^[ \t]*$/.test(fenceMatch[2] ?? '')) {
+      fence = null;
+      isFenceBoundary = true;
+    }
+
+    let isH2Heading = false;
+    if (!isFenceBoundary && fence === null) {
+      const h2Match = /^ {0,3}##(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/.exec(line);
+      if (h2Match !== null) {
+        currentH2 = (h2Match[1] ?? '').trim().toLowerCase();
+        isH2Heading = true;
+      } else if (/^ {0,3}#(?:[ \t]|$)/.test(line)) {
+        currentH2 = null;
+      }
+    }
+
+    map.push({ h2: currentH2, isH2Heading, isFenceBoundary, isFrontmatter: false });
+  }
+  return map;
+}
+
+function inspectModifiedRfcDiff(root: string, mergeBase: string, headSha: string, file: string): RfcMechanicalDisqualifier[] {
   const out: RfcMechanicalDisqualifier[] = [];
-  if (statusChanged) out.push({ file, reason: '- Status: header changed' });
-  if (reqChanged) out.push({ file, reason: '| REQ-* | requirement row changed' });
+  const seen = new Set<string>();
+  const addDisq = (reason: string): void => {
+    if (!seen.has(reason)) {
+      seen.add(reason);
+      out.push({ file, reason });
+    }
+  };
+
+  const baseNorm = gitShowFile(root, mergeBase, file).replace(/\r\n/g, '\n');
+  const headNorm = gitShowFile(root, headSha, file).replace(/\r\n/g, '\n');
+  const baseHasYaml = baseNorm.startsWith('---\n');
+  const headHasYaml = headNorm.startsWith('---\n');
+
+  if (baseHasYaml !== headHasYaml) {
+    addDisq('frontmatter format switched between legacy header and YAML frontmatter');
+    return out;
+  }
+
+  let baseFmEndLine = 0;
+  let headFmEndLine = 0;
+  if (baseHasYaml && headHasYaml) {
+    const filenameRfc = RFC_NUMBERED_RE.exec(file)?.[1];
+    const baseFm = parseFrontmatter(baseNorm, { file, filenameRfc });
+    const headFm = parseFrontmatter(headNorm, { file, filenameRfc });
+    if (!baseFm.ok || !headFm.ok) {
+      addDisq('invalid or unparseable YAML frontmatter');
+      return out;
+    }
+    baseFmEndLine = baseFm.frontmatter.endLine;
+    headFmEndLine = headFm.frontmatter.endLine;
+    const changedNorm = diffNormativeFrontmatterKeys(baseFm.frontmatter, headFm.frontmatter);
+    if (changedNorm.length > 0) {
+      addDisq(`normative frontmatter key(s) changed: ${changedNorm.join(', ')}`);
+    }
+  }
+
+  const baseMap = buildFenceAwareH2Map(baseNorm, baseFmEndLine);
+  const headMap = buildFenceAwareH2Map(headNorm, headFmEndLine);
+
+  const diffRes = runGit(root, [
+    'diff',
+    '-U0',
+    '--no-ext-diff',
+    '--no-textconv',
+    '--no-renames',
+    '--ignore-cr-at-eol',
+    '--end-of-options',
+    mergeBase,
+    headSha,
+    '--',
+    file,
+  ]);
+  if (diffRes.status !== 0) {
+    throw new Error(`git diff failed for ${file}: ${diffRes.stderr.trim()}`);
+  }
+
+  let inHunk = false;
+  let oldLine = 0;
+  let newLine = 0;
+  for (const rawLine of diffRes.stdout.split('\n')) {
+    const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+    if (line.startsWith('@@ ')) {
+      const hm = HUNK_HEADER_RE.exec(line);
+      if (hm !== null) {
+        oldLine = Number.parseInt(hm[1] ?? '0', 10);
+        newLine = Number.parseInt(hm[3] ?? '0', 10);
+        inHunk = true;
+      }
+      continue;
+    }
+    if (!inHunk) continue;
+    if (line.startsWith('+++ ') || line.startsWith('--- ') || line.startsWith('\\')) continue;
+
+    if (line.startsWith('-')) {
+      if (!baseHasYaml && RFC_STATUS_DIFF_RE.test(line)) addDisq('- Status: header changed');
+      if (RFC_REQ_ROW_DIFF_RE.test(line)) addDisq('| REQ-* | requirement row changed');
+      const meta = baseMap[oldLine];
+      if (meta === undefined) {
+        addDisq('diff line out of range in mergeBase copy');
+      } else if (!meta.isFrontmatter) {
+        if (meta.isH2Heading) addDisq('H2 heading line modified or deleted');
+        else if (meta.isFenceBoundary) addDisq('fenced code block boundary modified or deleted');
+        else if (meta.h2 === null || !MECHANICAL_ALLOWED_H2.has(meta.h2)) addDisq('edit outside non-normative section allowlist');
+      }
+      oldLine += 1;
+    } else if (line.startsWith('+')) {
+      if (!headHasYaml && RFC_STATUS_DIFF_RE.test(line)) addDisq('- Status: header changed');
+      if (RFC_REQ_ROW_DIFF_RE.test(line)) addDisq('| REQ-* | requirement row changed');
+      const meta = headMap[newLine];
+      if (meta === undefined) {
+        addDisq('diff line out of range in head copy');
+      } else if (!meta.isFrontmatter) {
+        if (meta.isH2Heading) addDisq('H2 heading line added or modified');
+        else if (meta.isFenceBoundary) addDisq('fenced code block boundary added or modified');
+        else if (meta.h2 === null || !MECHANICAL_ALLOWED_H2.has(meta.h2)) addDisq('edit outside non-normative section allowlist');
+      }
+      newLine += 1;
+    } else if (line.startsWith(' ')) {
+      oldLine += 1;
+      newLine += 1;
+    }
+  }
+
   return out;
 }
 
 function changedFilesFromGitRange(root: string, range: string) {
-  // Splitting moves into removal and addition keeps the original Codex path visible (REQ-PRC-120).
-  const r = spawnSync('git', ['-C', root, 'diff', '--name-status', '-z', '--no-renames', '--diff-filter=ADMT', range, '--'], {
-    encoding: 'utf8',
-    maxBuffer: 1 << 24,
-    env: cleanGitEnv(),
-  });
+  const parsed = parseGitRange(range);
+  if (parsed === null) {
+    throw new Error('invalid git range passed to changedFilesFromGitRange');
+  }
+  const { mergeBase, headSha } = resolveRangeCommits(root, parsed);
+  const botAuthorsJson = readBotAuthorsFromRef(root, mergeBase);
+  if (mergeBase === headSha) {
+    return {
+      changedFiles: [] as string[],
+      removedCodexFiles: [] as string[],
+      deletedRfcFiles: [] as string[],
+      rfcDisqualifiers: [] as RfcMechanicalDisqualifier[],
+      governanceOrBotListTouched: false,
+      botAuthorsJson,
+    };
+  }
+  // Splitting moves into removal and addition keeps original Codex and RFC paths visible (REQ-PRC-120, REQ-GOV-063).
+  const r = runGit(root, [
+    'diff',
+    '--name-status',
+    '-z',
+    '--no-ext-diff',
+    '--no-textconv',
+    '--no-renames',
+    '--diff-filter=ADMT',
+    '--end-of-options',
+    mergeBase,
+    headSha,
+    '--',
+  ]);
   if (r.status !== 0) {
-    throw new Error(`git diff failed for range ${range}: ${(r.stderr ?? '').trim()}`);
+    throw new Error(`git diff failed for range: ${r.stderr.trim()}`);
   }
   const fields = r.stdout.split('\0');
   const changedFiles: string[] = [];
   const removedCodexFiles: string[] = [];
   const deletedRfcFiles: string[] = [];
   const rfcDisqualifiers: RfcMechanicalDisqualifier[] = [];
+  let governanceOrBotListTouched = false;
   for (let i = 0; i + 1 < fields.length; i += 2) {
     const status = fields[i];
     const file = fields[i + 1];
+    if (isGovernanceOrBotListPath(file)) governanceOrBotListTouched = true;
     if (status === 'A' || status === 'M' || status === 'T') changedFiles.push(file);
     else if (file.startsWith('.codex/')) removedCodexFiles.push(file);
     if (isRfcReviewTriggerPath(file)) {
@@ -435,10 +752,10 @@ function changedFilesFromGitRange(root: string, range: string) {
         deletedRfcFiles.push(file);
         rfcDisqualifiers.push({ file, reason: 'RFC deleted' });
       } else if (status === 'T') rfcDisqualifiers.push({ file, reason: 'RFC file type changed' });
-      else if (status === 'M') rfcDisqualifiers.push(...inspectModifiedRfcDiff(root, range, file));
+      else if (status === 'M') rfcDisqualifiers.push(...inspectModifiedRfcDiff(root, mergeBase, headSha, file));
     }
   }
-  return { changedFiles, removedCodexFiles, deletedRfcFiles, rfcDisqualifiers };
+  return { changedFiles, removedCodexFiles, deletedRfcFiles, rfcDisqualifiers, governanceOrBotListTouched, botAuthorsJson };
 }
 
 const USAGE = `Usage: node tools/md-lint/src/pr-review-check.ts [options]
@@ -446,7 +763,8 @@ const USAGE = `Usage: node tools/md-lint/src/pr-review-check.ts [options]
 Verifies PR-body doc-review verdicts (RFC-0005 REQ-HRN-016, D7141-081, RFC-0008
 REQ-BLD-055), compliance-verifier verdicts on governance and harness paths
 (RFC-0005 REQ-HRN-278, RFC-0015 REQ-PRC-026, D40ff-010), and RFC-review verdicts
-on numbered RFCs (RFC-0000 REQ-GOV-025, RFC-0005 REQ-HRN-180, D8326-016).
+on numbered RFCs (RFC-0000 REQ-GOV-025, RFC-0005 REQ-HRN-180, RFC-0040 REQ-GOV-063,
+D8326-016, D2ffd-004, D2ffd-005).
 
 Options:
   --root <dir>          Repository root (defaults to this repository).
@@ -458,11 +776,12 @@ Options:
   --files <a,b,...>     Comma-separated list of changed file paths.
   --file <path>         One changed file path (repeatable).
   --range <base..head>  Read changed files from git diff (required to verify
-                        EXEMPT: mechanical on RFCs; includes Codex removals).
+                        EXEMPT: mechanical on RFCs; reads bot-authors.json from
+                        mergeBase; includes Codex removals).
   --bot-authors <file>  Path to bot-authors.json (default: .github/bot-authors.json).
   --doc-only            Run doc-review check (REQ-HRN-016) only.
   --compliance-only     Run compliance-review check (REQ-HRN-278/REQ-PRC-026) only.
-  --rfc-only            Run RFC-review check (REQ-GOV-025/REQ-HRN-180) only.
+  --rfc-only            Run RFC-review check (REQ-GOV-025/REQ-HRN-180/REQ-GOV-063) only.
   --help, -h            Print this text.
 
 Exit codes: 0 clean, 1 missing or non-passing verdicts, 2 usage error, 3 internal error.
@@ -528,7 +847,9 @@ function parseArgs(args: string[]): CliOptions | { help: true } | { error: strin
       i += 1;
     } else if (arg === '--range') {
       const v = needValue(args[i + 1]);
-      if (v === undefined || v.startsWith('-')) return { error: '--range requires a git commit range not starting with "-"' };
+      if (v === undefined || parseGitRange(v) === null) {
+        return { error: '--range requires a valid <base>..<head> or <base>...<head> range with non-dash endpoints and no whitespace or control characters' };
+      }
       opts.range = v;
       i += 1;
     } else if (arg === '--bot-authors') {
@@ -608,6 +929,9 @@ function main(args: string[]): number {
   }
 
   const range = parsed.range === undefined ? undefined : changedFilesFromGitRange(parsed.root, parsed.range);
+  const useMergeBaseBotAuthors =
+    range !== undefined &&
+    (parsed.botAuthorsPath === undefined || path.resolve(parsed.botAuthorsPath) === path.resolve(parsed.root, ...DEFAULT_BOT_AUTHORS.split('/')));
 
   const result = checkPrReviews({
     root: parsed.root,
@@ -616,9 +940,11 @@ function main(args: string[]): number {
     deletedRfcFiles: range?.deletedRfcFiles,
     rfcDisqualifiers: range?.rfcDisqualifiers,
     rfcDiffChecked: parsed.range !== undefined,
+    governanceOrBotListTouched: range?.governanceOrBotListTouched,
     prBody,
     prAuthorLogin,
-    botAuthorsPath: parsed.botAuthorsPath,
+    botAuthorsPath: useMergeBaseBotAuthors ? undefined : parsed.botAuthorsPath,
+    botAuthorsJson: useMergeBaseBotAuthors ? range.botAuthorsJson : undefined,
     mode: parsed.mode,
   });
   const report = formatPrReviewsReport(result);
@@ -630,11 +956,11 @@ function main(args: string[]): number {
   return 1;
 }
 
-if (import.meta.main) {
+if (import.meta.main || (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {
-    process.stderr.write(`ci:doc-review: internal error: ${err instanceof Error ? err.message : String(err)}\n`);
+    process.stderr.write(sanitizeReportText(`ci:doc-review: internal error: ${err instanceof Error ? err.message : String(err)}\n`));
     process.exitCode = 3;
   }
 }

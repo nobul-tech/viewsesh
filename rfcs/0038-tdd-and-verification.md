@@ -1,10 +1,25 @@
-# RFC-0038: Test-driven development and verification architecture
+---
+rfc: "0038"
+status: Rejected
+created: "2026-12-21"
+version: "1.1"
+target:
+  - v0.0
+  - v0.1
+description: "Rejected TDD architecture proposal defining test-plan splits, adversarial verification stages, requirement-test provenance and evidence."
+authors:
+  - "mission M8326-014-rfc0038-tdd-architecture (Antigravity)"
+requires:
+  - "0000"
+  - "0008"
+  - "0015"
+  - "0029"
+  - "0036"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Rejected (2026-12-28, D1062-006)
-- Created: 2026-12-21
-- Authors: mission M8326-014-rfc0038-tdd-architecture (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0038: Test-driven development and verification architecture
 
 Versions:
 

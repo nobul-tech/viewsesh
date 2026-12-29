@@ -1,14 +1,31 @@
-# RFC-0013: Application files and logging
+---
+rfc: "0013"
+status: Accepted
+accepted_date: "2026-12-10"
+accepted_by: D7141-162
+created: "2026-12-09"
+version: "1.11"
+target:
+  - v0.1
+description: "Cross-OS config, data, state and cache directory paths, backup exclusions, structured JSONL product logging and CLI streams."
+authors:
+  - "mission 7141-74-files-logging-rfc for session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0002"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-10, D7141-162)
-- Created: 2026-12-09
-- Authors: mission 7141-74-files-logging-rfc for session commander 7141
-  (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0013: Application files and logging
 
 Versions:
 
+- v1.11 (2026-12-29, mission Mdc3a-003-rfcs-0013-0018-0019-0020-cleanup)
+  removes the legacy `RFI` parenthetical from the `D7141-154` motivation
+  entry under `D1062-001` and archives `v1.8` in `-history.md`
+  (`REQ-GOV-016`). All 130 Accepted requirement IDs remain unchanged.
 - v1.10 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves
   files-and-logging rollout records (`REF-0013-01`), closed v1.6 questions
   (`REF-0013-02`) and test matrices (`TC-0013-01`, `TC-0013-02`) into
@@ -18,17 +35,7 @@ Versions:
 - v1.9 (2026-12-21, mission M8326-008-independent-reconciliation): aligns CLI
   output prose with merged Phase 6 RFC-0012 v1.21 (`159d1ddf`, REQ-SRC-357 and
   REQ-SEC-474 under D8326-002). Accepted requirement IDs remain unchanged.
-- v1.8 (2026-12-21, mission Mcdf7-004-consolidate-rfc0001-rfc0013):
-  clarifies the logger implementation path
-  (`packages/core/src/logging/index.ts` at `29400c66`, S23) relative to
-  Terms and Event registry, records D8326-002 (#379) confirming the CLI
-  stderr warning vs aggregate-only `search.completed` product-log boundary
-  (with Phase 6 amending RFC-0012), separates product-log pruning
-  (D7141-129) from v0.1 append-only evidence retention and v0.2 deletion
-  (D7141-114, `#367`), and reconciles implemented vs open proof items across
-  platforms (`#381`, `#250`, D2882-019) under Test plan. Accepted
-  requirement IDs and obligations remain unchanged.
-- Older versions (v1.0 to v1.7): see
+- Older versions (v1.0 to v1.8): see
   [version history](../docs/engineering/rfcs/0013-application-files-and-logging-history.md#versions).
 
 ## Summary
@@ -72,12 +79,12 @@ the choices (S13).
 - D7141-135: the inherited Windows ACL.
 
 Also built on: D7141-154 (viewsesh asks to confirm a library in a synced
-or unknown location at every open until confirmed; RFI 7141-131),
-D7141-024 (no network), 028 (no encryption at rest), 029 (record text
-never in logs), 047 (one SQLite library), 061 (the update process), 085
-and 101 (platforms), 114 (libraries of tens of gigabytes), 116 (the
-search index in `index/`), 123 (indexing always runs) and 125 (plain,
-positive instructions); principles P4, P6, P9, P11 and P14.
+or unknown location at every open until confirmed), D7141-024 (no
+network), 028 (no encryption at rest), 029 (record text never in logs),
+047 (one SQLite library), 061 (the update process), 085 and 101
+(platforms), 114 (libraries of tens of gigabytes), 116 (the search index
+in `index/`), 123 (indexing always runs) and 125 (plain, positive
+instructions); principles P4, P6, P9, P11 and P14.
 
 The original design drew on the
 [eight runner probes](../docs/research/7141-74-runner-spikes.md#1-summary)
@@ -999,7 +1006,7 @@ for completed `RFC-0013` cross-document changes from PR #34 and v1.6.
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0013-application-files-and-logging-history.md):
-  archived `RFC-0013` changelog entries (`v1.0` to `v1.7`).
+  archived `RFC-0013` changelog entries (`v1.0` to `v1.8`).
 - [Rollout](../docs/engineering/rfcs/0013-application-files-and-logging-rollout.md):
   completed `RFC-0013` cross-document change records (`REF-0013-01`).
 - [Reference](../docs/engineering/rfcs/0013-application-files-and-logging-reference.md):

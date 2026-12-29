@@ -1,0 +1,11 @@
+{
+  "name": "@viewsesh/governance",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Unified governance lifecycle parsing, indexing, RFC reader, and traceability (RFC-0000, RFC-0008, RFC-0036, RFC-0040)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  }
+}

@@ -28,8 +28,8 @@ test('REQ-RDR-005 environment: the RFC reader exits quietly when the downstream 
     '',
     '',
   ].join('\n');
-  // Keep more data pending than the pipe can buffer while its consumer reads the first chunk.
-  const body = 'A long RFC.\n'.repeat(512 * 1024);
+  // Keep more data pending than the pipe can buffer (3 MiB) while staying within the 4 MiB reader file cap (REQ-GOV-064).
+  const body = 'A long RFC.\n'.repeat(256 * 1024);
   const file = path.join(cwd, 'rfcs', '0042-long.md');
   fs.writeFileSync(file, header + body);
 

@@ -1,6 +1,7 @@
 // `npm run features:check`: verifies every `passing` feature in `docs/features.json`
 // has existing, passing tests (RFC-0008 REQ-BLD-049) that prove each listed requirement
-// as its RFC tags it (REQ-BLD-137 to 139, 200, 201; D65ce-027; D65ce-039; D40ff-008).
+// as its RFC tags it (REQ-BLD-137 to 139, 200, 201; D65ce-027; D65ce-039; D40ff-008)
+// and enforces the four-status feature schema (RFC-0040 REQ-GOV-053; D2ffd-001).
 // CLI: node tools/features/src/features-check.ts [--root <dir>] [--help] (exit 0/1/2/3).
 
 import { spawn } from 'node:child_process';
@@ -9,10 +10,24 @@ import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { parseArgs } from 'node:util';
-import { type ProofKind, parseRfcs, type ReqDef, scanTestFile } from '../../trace/src/trace.ts';
+import { parseDecisions } from '../../governance/src/decisions.ts';
+import {
+  type FeatureEntry,
+  type FeatureSchemaContext,
+  type FeatureSchemaDiagnostic,
+  type FeatureStatus,
+  validateFeaturesSchema,
+} from '../../governance/src/features-schema.ts';
+import { stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
+import { type ProofKind, parseRfcs, type ReqDef, scanTestFile } from '../../governance/src/trace.ts';
 
-export type FeatureEntry = { id: string; title?: string; requirements: string[]; status: 'passing' | 'failing'; tests: string[]; note?: string };
-export type FeatureFinding = { req: 'REQ-BLD-049' | 'REQ-BLD-138' | 'REQ-BLD-139' | 'REQ-BLD-201'; featureId?: string; path: string; message: string };
+export type { FeatureEntry, FeatureStatus };
+export type FeatureFinding = {
+  req: 'REQ-BLD-049' | 'REQ-BLD-138' | 'REQ-BLD-139' | 'REQ-BLD-201' | 'REQ-GOV-053';
+  featureId?: string;
+  path: string;
+  message: string;
+};
 export type TestRunResult = { code: number; output: string; durationMs: number };
 export type TestFileRunner = (absPath: string, root: string) => Promise<TestRunResult>;
 export type CheckFeaturesOptions = { runTestFile?: TestFileRunner; concurrency?: number };
@@ -94,12 +109,8 @@ function proofTag(def: ReqDef): ProofKind | undefined {
 const hasEnvironmentTag = (def: ReqDef): boolean => tagText(def).includes('[environment]');
 
 // REQ-BLD-138, 139, 201: each requirement of a passing feature needs a test of its tags' kinds in the files the feature lists.
-function checkProofs(resolvedRoot: string, targets: readonly ProofTarget[]): FeatureFinding[] {
+function checkProofs(defsById: ReadonlyMap<string, readonly ReqDef[]>, targets: readonly ProofTarget[]): FeatureFinding[] {
   if (targets.length === 0) return [];
-  const defsById = new Map<string, ReqDef[]>();
-  if (statKind(path.join(resolvedRoot, 'rfcs'), 'dir')) {
-    for (const def of parseRfcs(resolvedRoot).flatMap((r) => r.reqs)) defsById.set(def.id, [...(defsById.get(def.id) ?? []), def]);
-  }
   const kindsByFile = new Map<string, Map<string, Set<ProofKind>>>();
   const kindsIn = (file: { absPath: string; relPosix: string }): Map<string, Set<ProofKind>> => {
     let kinds = kindsByFile.get(file.relPosix);
@@ -173,63 +184,174 @@ function loadFeaturesArray(resolvedRoot: string): { features: unknown[] } | { er
     return { error: `${FEATURES_REL} must have a "features" array. Action: restore it in ${FEATURES_REL}.` };
   return { features: parsed.features };
 }
+const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const ALLOWED_EMAILS: ReadonlySet<string> = new Set(['info@nobul.tech', 'jose@nobul.tech']);
+const UNIX_HOME_PATH_RE = /\/(?:Users|home)\/[^\s"'`<>|]+/g;
+const WIN_HOME_PATH_RE = /[A-Za-z]:\\Users\\[^\s"'`<>|]+/g;
+
+function sanitizeFindingText(text: string, redactPaths: readonly string[]): string {
+  let out = stripDisallowedCodePoints(text);
+  const candidates = new Set<string>();
+  for (const p of redactPaths) {
+    if (p !== '') {
+      candidates.add(p);
+      candidates.add(p.replaceAll('\\', '/'));
+    }
+  }
+  const home = os.homedir();
+  if (home !== '') {
+    candidates.add(home);
+    candidates.add(home.replaceAll('\\', '/'));
+  }
+  const ordered = [...candidates].sort((a, b) => b.length - a.length);
+  for (const candidate of ordered) {
+    if (candidate.length >= 2) out = out.replaceAll(candidate, '<path>');
+  }
+  out = out.replace(UNIX_HOME_PATH_RE, '<path>').replace(WIN_HOME_PATH_RE, '<path>');
+  out = out.replace(EMAIL_RE, (match) => (ALLOWED_EMAILS.has(match.toLowerCase()) ? match : '<email>'));
+  return out;
+}
+
+function collectRedactPaths(resolvedRoot: string): string[] {
+  const paths = [resolvedRoot];
+  try {
+    const real = fs.realpathSync(resolvedRoot);
+    if (real !== resolvedRoot) paths.push(real);
+  } catch {
+    // Non-existent root handled separately by caller
+  }
+  return paths;
+}
+
+function sanitizeStatusValue(rawVal: unknown, redactPaths: readonly string[] = []): string {
+  if (typeof rawVal === 'string') {
+    const cleaned = sanitizeFindingText(rawVal, redactPaths);
+    return JSON.stringify(cleaned.slice(0, 64));
+  }
+  if (rawVal === null || typeof rawVal === 'number' || typeof rawVal === 'boolean') return JSON.stringify(rawVal);
+  if (rawVal === undefined) return 'undefined';
+  return Array.isArray(rawVal) ? 'array' : typeof rawVal;
+}
+
+function formatSchemaDiagnostic(d: FeatureSchemaDiagnostic, rawStatusById: ReadonlyMap<string, unknown>, redactPaths: readonly string[]): FeatureFinding {
+  let base = sanitizeFindingText(d.message, redactPaths);
+  if (d.field === 'status' && d.featureId !== undefined && rawStatusById.has(d.featureId)) {
+    const rendered = sanitizeStatusValue(rawStatusById.get(d.featureId), redactPaths);
+    base = base.includes('has invalid status;') ? base.replace('has invalid status;', `has invalid status ${rendered};`) : `${base} (got ${rendered})`;
+  }
+  const cleanFix = sanitizeFindingText(d.fix, redactPaths);
+  const message = base.includes('Action:') ? base : `${base} Action: ${cleanFix}`;
+  return d.featureId === undefined ? { req: d.req, path: d.path, message } : { req: d.req, featureId: d.featureId, path: d.path, message };
+}
+
 export async function checkFeatures(root: string, options?: CheckFeaturesOptions): Promise<CheckFeaturesResult> {
   const start = performance.now();
   const resolvedRoot = path.resolve(root);
+  const redactPaths = collectRedactPaths(resolvedRoot);
   const loaded = loadFeaturesArray(resolvedRoot);
   if ('error' in loaded) {
     const durationMs = Math.round(performance.now() - start);
     return { findings: [makeFinding(FEATURES_REL, loaded.error)], passingFeatures: 0, skippedFailingFeatures: 0, executedTests: [], durationMs };
   }
-  const findings: FeatureFinding[] = [];
+
+  const preFindings: FeatureFinding[] = [];
+  const defsById = new Map<string, ReqDef[]>();
+  const hasRfcsDir = statKind(path.join(resolvedRoot, 'rfcs'), 'dir');
+  if (hasRfcsDir) {
+    for (const rfcDoc of parseRfcs(resolvedRoot)) {
+      if (rfcDoc.frontmatterErrors !== undefined && rfcDoc.frontmatterErrors.length > 0) {
+        const relPosix = rfcDoc.file.replaceAll('\\', '/');
+        for (const fmErr of rfcDoc.frontmatterErrors) {
+          const cleanErr = sanitizeFindingText(fmErr, redactPaths);
+          preFindings.push({
+            req: 'REQ-GOV-053',
+            path: relPosix,
+            message: `malformed RFC frontmatter (${cleanErr}). Action: repair the YAML frontmatter in ${relPosix} and rerun npm run governance:sync -- --check and npm run features:check.`,
+          });
+        }
+      }
+      for (const def of rfcDoc.reqs) {
+        defsById.set(def.id, [...(defsById.get(def.id) ?? []), def]);
+      }
+    }
+  }
+
+  const schemaCtx: FeatureSchemaContext = {};
+  if (hasRfcsDir) {
+    const requirements = new Map<string, { rfcStatus: ReqDef['status']; superseded: boolean }>();
+    for (const [reqId, defs] of defsById) {
+      const activeDef = defs.find((d) => !d.superseded);
+      const def = activeDef ?? defs[0];
+      if (def !== undefined) requirements.set(reqId, { rfcStatus: def.status, superseded: activeDef === undefined });
+    }
+    schemaCtx.requirements = requirements;
+  }
+
+  const decisionsPath = path.join(resolvedRoot, 'docs', 'decisions.md');
+  const decisions = new Map<string, { active: boolean }>();
+  if (statKind(decisionsPath, 'file')) {
+    const rawDecBuf = fs.readFileSync(decisionsPath);
+    let rawDecText: string | undefined;
+    try {
+      rawDecText = new TextDecoder('utf-8', { fatal: true }).decode(rawDecBuf);
+    } catch {
+      preFindings.push({
+        req: 'REQ-GOV-053',
+        path: 'docs/decisions.md',
+        message: 'docs/decisions.md is not valid UTF-8. Action: re-save docs/decisions.md as valid UTF-8 and rerun npm run features:check.',
+      });
+    }
+    if (rawDecText !== undefined) {
+      const parsedDecisions = parseDecisions(rawDecText, 'docs/decisions.md');
+      if (!parsedDecisions.ok) {
+        for (const d of parsedDecisions.diagnostics) {
+          const cleanMsg = sanitizeFindingText(d.message, redactPaths);
+          const cleanFix = sanitizeFindingText(d.fix, redactPaths);
+          preFindings.push({
+            req: 'REQ-GOV-053',
+            path: 'docs/decisions.md',
+            message: `line ${d.line} [${d.code}]: ${cleanMsg} Action: ${cleanFix}`,
+          });
+        }
+      }
+      for (const row of parsedDecisions.rows) {
+        if (row.id !== '' && !decisions.has(row.id)) decisions.set(row.id, { active: row.supersededBy === '' });
+      }
+    }
+  }
+  schemaCtx.decisions = decisions;
+
+  const rawStatusById = new Map<string, unknown>();
+  for (const raw of loaded.features) {
+    if (isPlainObject(raw) && typeof raw.id === 'string') {
+      const trimmedId = raw.id.trim();
+      if (trimmedId !== '' && !rawStatusById.has(trimmedId)) rawStatusById.set(trimmedId, raw.status);
+    }
+  }
+
+  const schema = validateFeaturesSchema(loaded.features, schemaCtx);
+  const findings: FeatureFinding[] = [...preFindings, ...schema.diagnostics.map((d) => formatSchemaDiagnostic(d, rawStatusById, redactPaths))];
   const add = (relPath: string, message: string, featureId?: string): void => {
     findings.push(makeFinding(relPath, message, featureId));
   };
-  const seenIds = new Set<string>();
   const uniqueTests = new Map<string, { absPath: string; featureIds: string[] }>();
   const proofTargets: ProofTarget[] = [];
   let passingFeatures = 0;
   let skippedFailingFeatures = 0;
-  for (let i = 0; i < loaded.features.length; i++) {
-    const entry = loaded.features[i];
-    if (!isPlainObject(entry) || typeof entry.id !== 'string' || entry.id.trim().length === 0) {
-      add(FEATURES_REL, `features[${i}] must have a non-empty string "id". Action: fix features[${i}] in ${FEATURES_REL}.`);
-      continue;
-    }
-    const id = entry.id;
-    if (seenIds.has(id)) {
-      add(FEATURES_REL, `duplicate feature ID "${id}". Action: remove or rename duplicate "${id}" in ${FEATURES_REL}.`, id);
-      continue;
-    }
-    seenIds.add(id);
-    let schemaOk = true;
-    const failSchema = (cond: boolean, msg: string): void => {
-      if (cond) {
-        schemaOk = false;
-        add(FEATURES_REL, msg, id);
-      }
-    };
-    const badStatus = entry.status !== 'passing' && entry.status !== 'failing';
-    failSchema(badStatus, `feature ${id} has unknown status ${JSON.stringify(entry.status)}. Action: set "passing" or "failing" in ${FEATURES_REL}.`);
-    const badReqs = !Array.isArray(entry.requirements) || !entry.requirements.every((r) => typeof r === 'string' && r.trim().length > 0);
-    failSchema(badReqs, `feature ${id} must have a string array "requirements". Action: fix requirements for ${id} in ${FEATURES_REL}.`);
-    const badTests = !Array.isArray(entry.tests) || !entry.tests.every((t) => typeof t === 'string');
-    failSchema(badTests, `feature ${id} must have a string array "tests". Action: fix tests for ${id} in ${FEATURES_REL}.`);
-    if (!schemaOk) continue;
-
-    if (entry.status === 'failing') {
-      skippedFailingFeatures++;
+  for (const entry of schema.entries) {
+    if (entry.status !== 'passing') {
+      if (entry.status === 'failing') skippedFailingFeatures++;
       continue;
     }
     passingFeatures++;
-    const tests = entry.tests as string[];
+    const id = entry.id;
     const proofFiles: { absPath: string; relPosix: string }[] = [];
-    proofTargets.push({ featureId: id, requirements: entry.requirements as string[], files: proofFiles });
-    if (tests.length === 0) {
+    proofTargets.push({ featureId: id, requirements: entry.requirements, files: proofFiles });
+    if (entry.tests.length === 0) {
       add(FEATURES_REL, `passing feature ${id} lists no tests. Action: add test path(s) for ${id} or set status to "failing".`, id);
       continue;
     }
-    for (const rawTest of tests) {
+    for (const rawTest of entry.tests) {
       const norm = rawTest.replaceAll('\\', '/');
       const safe = resolveSafeTestPath(resolvedRoot, rawTest, norm);
       if (safe === undefined) {
@@ -274,7 +396,7 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
       }
     }
   }
-  findings.push(...checkProofs(resolvedRoot, proofTargets));
+  findings.push(...checkProofs(defsById, proofTargets));
   const executedTests = testEntries.map(([rel]) => rel);
   return { findings, passingFeatures, skippedFailingFeatures, executedTests, durationMs: Math.round(performance.now() - start) };
 }

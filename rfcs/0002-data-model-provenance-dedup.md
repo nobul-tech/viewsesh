@@ -1,13 +1,30 @@
-# RFC-0002: Data model, provenance and dedup
+---
+rfc: "0002"
+status: Accepted
+accepted_date: "2026-12-10"
+accepted_by: D7141-159
+created: "2026-12-08"
+version: "1.20"
+target:
+  - v0.1
+description: "Content-addressed SHA-256 source storage, byte-exact reconstruction, per-record provenance hashing and multi-occurrence dedup."
+authors:
+  - "session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-10, D7141-159)
-- Created: 2026-12-08
-- Authors: session commander 7141 (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0002: Data model, provenance and dedup
 
 Versions:
 
+- v1.20 (2026-12-29, mission M914e-001-rfcs-readme-0000-to-0003) adds
+  explicit lineage phrasing for superseded `D65ce-078` in Design ("Adapter
+  upgrades") without changing normative obligations (`D1062-001`) and
+  archives `v1.17` in `0002-data-model-provenance-dedup-history.md`.
 - v1.19 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   `line-hash.py` and the synthetic source trace (`EX-0002-01`, `EX-0002-02`)
   plus the verification matrix (`TC-0002-01`) into `docs/engineering/rfcs/`,
@@ -36,18 +53,7 @@ Versions:
   only" removes the stale `(Proposed)` label on Accepted RFC-0013
   (D7141-162). "Test plan" credits #209 and retains #230, #231, #233, #234,
   #252, and #378 proof gaps.
-- v1.17 (2026-12-10, by pull request 42 (D7141-056), mission
-  8070-14-rfc12-pr for orchestrator 7141-75-spike-amendments): new
-  REQ-STO-101, the `Store` module reads every write statement's results
-  as BigInt, from spike S8 of mission 7141-67 (section 5.2); "Storage"
-  gives the finding, and a test row proves REQ-STO-101 under Node 24 and
-  26 by repeating S8's sequence. REQ-STO-101 is the next free ID of the
-  100 to 149 range, reserved for this pull request in v1.16; 010 to 049
-  are all taken. Doc review 8070-14-6: this entry leaves the finding to
-  "Storage", whose bullet is split into shorter sentences and links
-  section 5.2 itself. Mission 8070-17-pr42-mac numbered this entry after
-  v1.16 of mission 7141-83, which accepted this RFC (D7141-159).
-- Older versions (v1.1 to v1.16): see
+- Older versions (v1.1 to v1.17): see
   [version history](../docs/engineering/rfcs/0002-data-model-provenance-dedup-history.md#versions).
 
 ## Summary
@@ -811,8 +817,8 @@ version. A newer build's adapter preserves all stored records:
 - **Historical collision chronology (#167, #193, #252):** PR #167 changed
   stored output in both `cursor-cli` (1.x and 2.x) and `antigravity` from
   four to five records and shifted two locators (from `1, 2` to `10, 20`)
-  while leaving both adapters at `0.1.0` under the superseded pre-release
-  rationale (D65ce-078, rationale superseded by Df9cf-049). PR #193 moved
+  while leaving both adapters at `0.1.0` under the pre-release rationale of
+  superseded D65ce-078 (replaced by Df9cf-049). PR #193 moved
   `cursor-cli` to `0.1.1` for its top-level timestamp fix while keeping
   `claude-code` at `0.1.0` (D65ce-077). Because two historical `0.1.0`
   behaviors exist for `cursor-cli` and `antigravity`, adapter version alone
@@ -1090,4 +1096,4 @@ Verification cases and open proof gaps for `RFC-0002` live in
 - [Test plan](../docs/engineering/rfcs/0002-data-model-provenance-dedup-test-plan.md):
   `TC-0002-01` (verification matrix and proof gaps).
 - [Version history](../docs/engineering/rfcs/0002-data-model-provenance-dedup-history.md):
-  `Versions` (`v1.1` to `v1.16`).
+  `Versions` (`v1.1` to `v1.17`).

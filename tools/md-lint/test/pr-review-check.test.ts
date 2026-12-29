@@ -797,7 +797,7 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews enforces ## RFC review on non-bot P
     assert.equal(res.ok, true, `${nonNumbered} must not require ## RFC review; got:\n${formatPrReviewsReport(res)}`);
   }
 
-  // Allow-listed bots are exempt from ## RFC review (and compliance review).
+  // REQ-GOV-063(a): bot exemption is revoked on governance paths including numbered RFCs.
   for (const botLogin of ['dependabot[bot]', 'viewsesh-release[bot]']) {
     const botRes = checkPrReviews({
       root: dir,
@@ -805,7 +805,9 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews enforces ## RFC review on non-bot P
       prBody: `## Doc review\n\n- \`${rfcFile}\`: pass\n`,
       prAuthorLogin: botLogin,
     });
-    assert.equal(botRes.ok, true, `${botLogin} must be exempt from ## RFC review; got:\n${formatPrReviewsReport(botRes)}`);
+    assert.equal(botRes.ok, false, `${botLogin} must NOT be exempt from ## RFC review on governance path; got:\n${formatPrReviewsReport(botRes)}`);
+    assert.equal(botRes.rfc?.exemptBot, false, `${botLogin} rfc.exemptBot must be false on ${rfcFile}`);
+    assert.equal(botRes.compliance?.exemptBot, false, `${botLogin} compliance.exemptBot must be false on ${rfcFile}`);
   }
 });
 
@@ -931,7 +933,11 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
       '',
       '## Summary',
       '',
-      'Initial summary prose with a minor typoo.',
+      'Initial summary prose.',
+      '',
+      '## Motivation',
+      '',
+      'Initial motivation prose with a minor typoo.',
       '',
       '## Requirements',
       '',
@@ -968,7 +974,7 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
 
   const mechanicalBody = (file: string, reason: string): string => `${docAndComplianceBody(file)}\n\n## RFC review\n\nEXEMPT: mechanical \u2014 ${reason}\n`;
 
-  // 1. Purely mechanical prose edit on existing RFC passes with EXEMPT: mechanical.
+  // 1. Purely mechanical prose edit inside non-normative ## Motivation on existing RFC passes with EXEMPT: mechanical (REQ-GOV-063(c)).
   git(['checkout', '-q', '-b', 'case-mechanical', baseSha]);
   fs.writeFileSync(
     path.join(dir, 'rfcs/0001-sample.md'),
@@ -978,7 +984,7 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
   git(['add', 'rfcs/0001-sample.md']);
   git(['commit', '-q', '-m', 'docs: fix typo']);
   const mechSha = git(['rev-parse', 'HEAD']);
-  const mechPass = runCli(`${baseSha}..${mechSha}`, mechanicalBody('rfcs/0001-sample.md', 'fix typo in summary prose'));
+  const mechPass = runCli(`${baseSha}..${mechSha}`, mechanicalBody('rfcs/0001-sample.md', 'fix typo in motivation prose'));
   assert.equal(mechPass.status, 0, `purely mechanical edit must pass; stderr:\n${mechPass.stderr}`);
 
   // 2. Adding a NEW RFC rejects EXEMPT: mechanical.
@@ -1065,4 +1071,572 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
     env: cleanEnv,
   });
   assert.equal(rfcOnlyConflict.status, 2, '--rfc-only with --doc-only must exit 2');
+});
+
+// REQ-GOV-063: P19 narrowing over RFC-0000 REQ-GOV-025, RFC-0005 REQ-HRN-180, RFC-0016 REQ-DLV-004 (D2ffd-004, D2ffd-005).
+
+function makeYamlRfc(
+  overrides: {
+    rfc?: string;
+    status?: string;
+    acceptedDate?: string;
+    acceptedBy?: string;
+    created?: string;
+    version?: string;
+    target?: string;
+    description?: string;
+    authors?: string[];
+    requires?: string[];
+    supersedes?: string[];
+    supersededBy?: string[];
+    summary?: string;
+    motivation?: string;
+    reqRow?: string;
+    designLines?: string[];
+    alternatives?: string;
+    unresolved?: string;
+    supplements?: string;
+    sources?: string;
+    eol?: '\n' | '\r\n';
+  } = {},
+): string {
+  const eol = overrides.eol ?? '\n';
+  const rfc = overrides.rfc ?? '0010';
+  const fm = ['---', `rfc: "${rfc}"`, `status: ${overrides.status ?? 'Accepted'}`];
+  if (overrides.acceptedDate !== undefined) fm.push(`accepted_date: "${overrides.acceptedDate}"`);
+  else if ((overrides.status ?? 'Accepted') === 'Accepted') fm.push('accepted_date: "2026-12-28"');
+  if (overrides.acceptedBy !== undefined) fm.push(`accepted_by: ${overrides.acceptedBy}`);
+  else if ((overrides.status ?? 'Accepted') === 'Accepted') fm.push('accepted_by: D1062-002');
+  fm.push(
+    `created: "${overrides.created ?? '2026-12-20'}"`,
+    `version: "${overrides.version ?? '1.0'}"`,
+    `target: ${overrides.target ?? 'v0.0'}`,
+    `description: "${overrides.description ?? 'Synthetic RFC description with minor typoo for mechanical tests.'}"`,
+    'authors:',
+    ...(overrides.authors ?? ['fixture author with minor typoo']).map((a) => `  - "${a}"`),
+  );
+  const reqs = overrides.requires ?? ['0000'];
+  if (reqs.length === 0) fm.push('requires: []');
+  else fm.push('requires:', ...reqs.map((r) => `  - "${r}"`));
+  const sups = overrides.supersedes ?? [];
+  if (sups.length === 0) fm.push('supersedes: []');
+  else fm.push('supersedes:', ...sups.map((r) => `  - "${r}"`));
+  const supBy = overrides.supersededBy ?? [];
+  if (supBy.length === 0) fm.push('superseded_by: []');
+  else fm.push('superseded_by:', ...supBy.map((r) => `  - "${r}"`));
+  fm.push('---');
+
+  const defaultDesign: string[] = [];
+  for (let i = 1; i <= 25; i += 1) defaultDesign.push(`Design clause line ${i}.`);
+  defaultDesign.push('```md', '## Motivation', 'Fenced heading example inside Design.', '```');
+  defaultDesign.push('Normative design rule immediately below fenced Motivation heading.');
+  for (let i = 26; i <= 55; i += 1) defaultDesign.push(`Deep design clause line ${i}.`);
+
+  const lines = [
+    ...fm,
+    '',
+    `# RFC-${rfc}: Synthetic specification`,
+    '',
+    'Versions:',
+    '',
+    `- v${overrides.version ?? '1.0'} (2026-12-28) initial specification.`,
+    '',
+    '## Summary',
+    '',
+    overrides.summary ?? 'Concise summary with minor typoo.',
+    '',
+    '## Motivation',
+    '',
+    overrides.motivation ?? 'Motivation context with minor typoo.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    overrides.reqRow ?? '| REQ-TST-001 | The checker shall validate mechanical exemptions (`D1062-002`). [example] | v0.0 |',
+    '',
+    '## Design',
+    '',
+    ...(overrides.designLines ?? defaultDesign),
+    '',
+    '## Alternatives',
+    '',
+    overrides.alternatives ?? 'Rejected alternative with minor typoo.',
+    '',
+    '## Unresolved questions',
+    '',
+    overrides.unresolved ?? '- Open question with minor typoo.',
+    '',
+    '## Supplements',
+    '',
+    overrides.supplements ?? '- Companion supplement note with minor typoo.',
+    '',
+    '## Sources',
+    '',
+    overrides.sources ?? '- S1: synthetic source note with minor typoo.',
+    '',
+  ];
+  return lines.join(eol);
+}
+
+test('REQ-GOV-063 unit: revokes bot exemption on governance files and bot-authors.json while keeping non-governance bot PRs exempt', (t) => {
+  const dir = makeTempTree(t, { '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE });
+
+  // Governance files revoke compliance and RFC review bot exemptions.
+  for (const files of [
+    ['docs/decisions.md'],
+    ['docs/design-principles.md'],
+    ['rfcs/0010-sample.md'],
+    ['docs/features.json', '.claude/settings.json'],
+    ['.github/bot-authors.json', '.claude/settings.json'],
+  ]) {
+    const comp = checkPrComplianceReview({ root: dir, changedFiles: files, prBody: '', prAuthorLogin: 'dependabot[bot]' });
+    assert.equal(comp.ok, false, `dependabot[bot] must NOT be exempt on ${files.join(', ')}`);
+    assert.equal(comp.exemptBot, false, `exemptBot must be false on ${files.join(', ')}`);
+  }
+
+  for (const botLogin of ['dependabot[bot]', 'viewsesh-release[bot]']) {
+    const rfcRev = checkPrReviews({
+      root: dir,
+      changedFiles: ['rfcs/0010-sample.md'],
+      prBody: '## Doc review\n\n- `rfcs/0010-sample.md`: pass\n',
+      prAuthorLogin: botLogin,
+    });
+    assert.equal(rfcRev.ok, false, `${botLogin} must NOT be exempt from compliance/RFC review on rfcs/0010-sample.md`);
+  }
+
+  // Non-governance PR by allow-listed bot stays exempt.
+  const nonGov = checkPrComplianceReview({ root: dir, changedFiles: ['.claude/settings.json'], prBody: '', prAuthorLogin: 'dependabot[bot]' });
+  assert.equal(nonGov.ok, true);
+  assert.equal(nonGov.exemptBot, true);
+});
+
+test('REQ-GOV-063 environment: CLI --range validates split endpoints, reads bot-authors.json from mergeBase, and revokes bot exemption on governance paths', (t) => {
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+    '.claude/settings.json': '{"permissions":{"allow":[]}}\n',
+    'CHANGELOG.md': '# Changelog\n',
+    'docs/decisions.md': '# Decisions\n',
+    'docs/design-principles.md': '# Principles\n',
+    'docs/features.json': '{"version":1,"features":[]}\n',
+    'rfcs/0010-sample.md': makeYamlRfc(),
+  });
+
+  const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  delete cleanEnv.GITHUB_EVENT_PATH;
+  delete cleanEnv.GITHUB_ACTOR;
+  const git = (args: string[]): string => {
+    const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', env: cleanEnv });
+    assert.equal(r.status, 0, `git ${args.join(' ')} failed: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+
+  git(['init', '-q', '-b', 'main']);
+  git(['config', 'user.name', 'Test User']);
+  git(['config', 'user.email', 'info@nobul.tech']);
+  git(['add', '.']);
+  git(['commit', '-q', '-m', 'chore: base']);
+  const baseSha = git(['rev-parse', 'HEAD']);
+
+  const runCli = (args: string[]) => spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, ...args], { encoding: 'utf8', env: cleanEnv });
+  const bodyDir = makeTempTree(t, { 'empty-body.md': '## Summary\n\nAutomated edit.\n' });
+  const emptyBodyPath = path.join(bodyDir, 'empty-body.md');
+
+  // 1. Split-endpoint invalid ranges exit 2 with sanitized --range and usage remediation in stderr.
+  for (const badRange of ['main..--output=/tmp/evil', 'main...--upload-pack=evil', '--base..HEAD', 'main ..HEAD']) {
+    const res = runCli(['--range', badRange, '--body-file', emptyBodyPath, '--author', 'nobul-jose']);
+    assert.equal(res.status, 2, `bad range "${badRange}" must exit 2, got ${res.status}: ${res.stderr}`);
+    assert.equal(res.stdout, '', `bad range "${badRange}" stdout must be empty`);
+    assert.match(res.stderr, /--range requires a valid/i, `bad range "${badRange}" stderr must state --range reason: ${res.stderr}`);
+    assert.match(res.stderr, /Usage:/i, `bad range "${badRange}" stderr must include usage remediation: ${res.stderr}`);
+    assert.equal(res.stderr.includes(badRange), false, `bad range "${badRange}" must not echo raw argument: ${res.stderr}`);
+    assert.doesNotMatch(res.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `bad range "${badRange}" must not leak host path: ${res.stderr}`);
+  }
+
+  // 2. Self-added bot in head (.github/bot-authors.json) cannot exempt itself across doc, compliance, or rfc review.
+  git(['checkout', '-q', '-B', 'case-self-bot', baseSha]);
+  const tamperedBots = JSON.parse(BOT_AUTHORS_WITH_RELEASE) as { version: number; bots: Array<Record<string, unknown>> };
+  tamperedBots.bots.push({
+    role: 'release-tool',
+    login: 'rogue-bot[bot]',
+    author_name: 'rogue-bot[bot]',
+    author_email: 'rogue-bot@example.com',
+    merge_app: true,
+  });
+  fs.writeFileSync(path.join(dir, '.github/bot-authors.json'), `${JSON.stringify(tamperedBots, null, 2)}\n`, 'utf8');
+  fs.writeFileSync(path.join(dir, '.claude/settings.json'), '{"permissions":{"allow":["Bash(echo:*)"]}}\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'CHANGELOG.md'), '# Changelog\n\n- v0.1.0\n', 'utf8');
+  git(['add', '.github/bot-authors.json', '.claude/settings.json', 'CHANGELOG.md']);
+  git(['commit', '-q', '-m', 'chore: self-add rogue bot']);
+  const selfBotSha = git(['rev-parse', 'HEAD']);
+  const selfBotRes = runCli(['--range', `${baseSha}..${selfBotSha}`, '--body-file', emptyBodyPath, '--author', 'rogue-bot[bot]']);
+  assert.equal(selfBotRes.status, 1, `self-added bot must fail exit 1, got ${selfBotRes.status}:\n${selfBotRes.stdout}\n${selfBotRes.stderr}`);
+
+  // 3. Allow-listed bot editing governance paths fails compliance/RFC review.
+  for (const [branch, mutate] of [
+    ['case-bot-decisions', () => fs.writeFileSync(path.join(dir, 'docs/decisions.md'), '# Decisions\n\nEdited.\n', 'utf8')],
+    ['case-bot-principles', () => fs.writeFileSync(path.join(dir, 'docs/design-principles.md'), '# Principles\n\nEdited.\n', 'utf8')],
+    ['case-bot-rfc', () => fs.writeFileSync(path.join(dir, 'rfcs/0010-sample.md'), makeYamlRfc({ motivation: 'Bot edit.' }), 'utf8')],
+    [
+      'case-bot-features',
+      () => {
+        fs.writeFileSync(path.join(dir, 'docs/features.json'), '{"version":1,"features":[{"id":"F-X-001"}]}\n', 'utf8');
+        fs.writeFileSync(path.join(dir, '.claude/settings.json'), '{"permissions":{"allow":["Bash(ls:*)"]}}\n', 'utf8');
+      },
+    ],
+  ] as const) {
+    git(['checkout', '-q', '-B', branch, baseSha]);
+    mutate();
+    git(['add', '-A']);
+    git(['commit', '-q', '-m', `chore: ${branch}`]);
+    const headSha = git(['rev-parse', 'HEAD']);
+    const res = runCli(['--range', `${baseSha}..${headSha}`, '--body-file', emptyBodyPath, '--author', 'dependabot[bot]']);
+    assert.equal(res.status, 1, `${branch} must fail exit 1 for dependabot[bot], got ${res.status}:\n${res.stdout}\n${res.stderr}`);
+  }
+
+  // 4. Control: allow-listed bot editing ONLY non-governance .claude/settings.json stays exempt (exit 0).
+  git(['checkout', '-q', '-B', 'case-bot-nongov', baseSha]);
+  fs.writeFileSync(path.join(dir, '.claude/settings.json'), '{"permissions":{"allow":["Bash(pwd:*)"]}}\n', 'utf8');
+  git(['add', '.claude/settings.json']);
+  git(['commit', '-q', '-m', 'chore: non-governance bot edit']);
+  const nonGovSha = git(['rev-parse', 'HEAD']);
+  const nonGovRes = runCli(['--range', `${baseSha}..${nonGovSha}`, '--body-file', emptyBodyPath, '--author', 'dependabot[bot]']);
+  assert.equal(nonGovRes.status, 0, `non-governance bot PR must stay exempt: ${nonGovRes.stderr}`);
+});
+
+test('REQ-GOV-063 environment: YAML frontmatter diff disqualifies EXEMPT: mechanical on normative keys, block-sequence requires, parse errors, and format switches without raw echo', (t) => {
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+    'rfcs/0010-sample.md': makeYamlRfc(),
+    'rfcs/0011-legacy.md': '# RFC-0011: Legacy header\n\n- Status: Proposed\n- Created: 2026-12-20\n\n## Summary\n\nLegacy RFC.\n',
+  });
+
+  const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  delete cleanEnv.GITHUB_EVENT_PATH;
+  const git = (args: string[]): string => {
+    const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', env: cleanEnv });
+    assert.equal(r.status, 0, `git ${args.join(' ')} failed: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+
+  git(['init', '-q', '-b', 'main']);
+  git(['config', 'user.name', 'Test User']);
+  git(['config', 'user.email', 'info@nobul.tech']);
+  git(['add', '.']);
+  git(['commit', '-q', '-m', 'chore: base yaml rfc']);
+  const baseSha = git(['rev-parse', 'HEAD']);
+
+  const runMech = (range: string, file: string, reason = 'fix typo in non-normative field') => {
+    const bodyPath = path.join(dir, 'pr-body.md');
+    fs.writeFileSync(bodyPath, `${docAndComplianceBody(file)}\n\n## RFC review\n\nEXEMPT: mechanical \u2014 ${reason}\n`, 'utf8');
+    return spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, '--range', range, '--body-file', bodyPath, '--author', 'nobul-jose'], {
+      encoding: 'utf8',
+      env: cleanEnv,
+    });
+  };
+
+  // Every normative frontmatter key (including block-sequence +  - "0099" under requires:) disqualifies EXEMPT: mechanical.
+  const normativeMutations: readonly [string, string, RegExp][] = [
+    ['requires-block-seq', makeYamlRfc({ requires: ['0000', '0099'] }), /normative frontmatter key\(s\) changed: requires/i],
+    ['rfc-key', makeYamlRfc({ rfc: '0019' }), /invalid or unparseable YAML frontmatter|normative frontmatter key\(s\) changed: rfc/i],
+    [
+      'status-key',
+      makeYamlRfc({ status: 'Implemented', acceptedDate: '2026-12-28', acceptedBy: 'D1062-002' }),
+      /normative frontmatter key\(s\) changed: status/i,
+    ],
+    ['accepted-date', makeYamlRfc({ acceptedDate: '2026-12-29' }), /normative frontmatter key\(s\) changed: accepted_date/i],
+    ['accepted-by', makeYamlRfc({ acceptedBy: 'D1062-005' }), /normative frontmatter key\(s\) changed: accepted_by/i],
+    ['created-key', makeYamlRfc({ created: '2026-12-21' }), /normative frontmatter key\(s\) changed: created/i],
+    ['version-key', makeYamlRfc({ version: '1.1' }), /normative frontmatter key\(s\) changed: version/i],
+    ['target-key', makeYamlRfc({ target: 'v0.1' }), /normative frontmatter key\(s\) changed: target/i],
+    ['supersedes-key', makeYamlRfc({ supersedes: ['0005'] }), /normative frontmatter key\(s\) changed: supersedes/i],
+    ['superseded-by-key', makeYamlRfc({ supersededBy: ['0040'] }), /normative frontmatter key\(s\) changed: superseded_by/i],
+  ];
+
+  for (const [label, content, reasonRe] of normativeMutations) {
+    git(['checkout', '-q', '-B', `fm-${label}`, baseSha]);
+    fs.writeFileSync(path.join(dir, 'rfcs/0010-sample.md'), content, 'utf8');
+    git(['add', 'rfcs/0010-sample.md']);
+    git(['commit', '-q', '-m', `docs: ${label}`]);
+    const headSha = git(['rev-parse', 'HEAD']);
+    const res = runMech(`${baseSha}..${headSha}`, 'rfcs/0010-sample.md');
+    assert.equal(res.status, 1, `normative frontmatter edit (${label}) must exit 1, got ${res.status}:\n${res.stdout}\n${res.stderr}`);
+    assert.equal(res.stdout, '', `${label}: stdout must be empty on exit 1`);
+    assert.ok(res.stderr.includes('rfcs/0010-sample.md'), `${label}: stderr must name file`);
+    assert.match(res.stderr, reasonRe, `${label}: stderr must state disqualifier reason`);
+    assert.match(res.stderr, /Action:/, `${label}: stderr must include Action:`);
+    assert.match(res.stderr, /rfc-reviewer\.md/, `${label}: stderr must direct running rfc-reviewer.md`);
+    assert.equal(res.stderr.includes(dir), false, `${label}: stderr must not leak temp repo path`);
+    assert.doesNotMatch(res.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${label}: stderr must not leak host path`);
+  }
+
+  // Malformed YAML frontmatter fails closed without echoing raw untrusted frontmatter payload (P11).
+  git(['checkout', '-q', '-B', 'fm-malformed', baseSha]);
+  const sentinel = 'synthetic-frontmatter-secret-999';
+  fs.writeFileSync(path.join(dir, 'rfcs/0010-sample.md'), `---\nrfc: '0010'\nunknown_secret: "${sentinel}"\n---\n\n# RFC-0010: Broken\n`, 'utf8');
+  git(['add', 'rfcs/0010-sample.md']);
+  git(['commit', '-q', '-m', 'docs: malformed frontmatter']);
+  const badFmSha = git(['rev-parse', 'HEAD']);
+  const badFmRes = runMech(`${baseSha}..${badFmSha}`, 'rfcs/0010-sample.md');
+  assert.equal(badFmRes.status, 1, `malformed frontmatter must fail closed with exit 1, got ${badFmRes.status}`);
+  assert.equal(badFmRes.stdout, '', 'malformed frontmatter stdout must be empty on exit 1');
+  assert.ok(badFmRes.stderr.includes('rfcs/0010-sample.md'), 'malformed frontmatter stderr must name file');
+  assert.match(badFmRes.stderr, /invalid or unparseable YAML frontmatter/i, 'malformed frontmatter stderr must state disqualifier reason');
+  assert.match(badFmRes.stderr, /Action:/, 'malformed frontmatter stderr must include Action:');
+  assert.match(badFmRes.stderr, /rfc-reviewer\.md/, 'malformed frontmatter stderr must direct running rfc-reviewer.md');
+  assert.equal(badFmRes.stderr.includes(dir), false, 'malformed frontmatter stderr must not leak temp repo path');
+  assert.doesNotMatch(badFmRes.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, 'malformed frontmatter stderr must not leak host path');
+  assert.doesNotMatch(`${badFmRes.stdout}${badFmRes.stderr}`, new RegExp(sentinel), 'P11: diagnostics must not echo raw frontmatter payload');
+
+  // Legacy-to-YAML frontmatter format switch fails closed.
+  git(['checkout', '-q', '-B', 'fm-legacy-switch', baseSha]);
+  fs.writeFileSync(
+    path.join(dir, 'rfcs/0011-legacy.md'),
+    makeYamlRfc({ rfc: '0011', status: 'Proposed', acceptedDate: undefined, acceptedBy: undefined }),
+    'utf8',
+  );
+  git(['add', 'rfcs/0011-legacy.md']);
+  git(['commit', '-q', '-m', 'docs: migrate legacy RFC to YAML']);
+  const switchSha = git(['rev-parse', 'HEAD']);
+  const switchRes = runMech(`${baseSha}..${switchSha}`, 'rfcs/0011-legacy.md');
+  assert.equal(switchRes.status, 1, `legacy-to-YAML format switch must exit 1, got ${switchRes.status}`);
+  assert.equal(switchRes.stdout, '', 'legacy-to-YAML format switch stdout must be empty on exit 1');
+  assert.ok(switchRes.stderr.includes('rfcs/0011-legacy.md'), 'legacy-to-YAML format switch stderr must name file');
+  assert.match(switchRes.stderr, /frontmatter format switched/i, 'legacy-to-YAML format switch stderr must state disqualifier reason');
+  assert.match(switchRes.stderr, /Action:/, 'legacy-to-YAML format switch stderr must include Action:');
+  assert.match(switchRes.stderr, /rfc-reviewer\.md/, 'legacy-to-YAML format switch stderr must direct running rfc-reviewer.md');
+  assert.equal(switchRes.stderr.includes(dir), false, 'legacy-to-YAML format switch stderr must not leak temp repo path');
+  assert.doesNotMatch(switchRes.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, 'legacy-to-YAML format switch stderr must not leak host path');
+
+  // Control: genuine mechanical typo fixes strictly in description and authors (including CRLF) pass exit 0.
+  for (const [branch, eol] of [
+    ['fm-mech-lf', '\n'],
+    ['fm-mech-crlf', '\r\n'],
+  ] as const) {
+    git(['checkout', '-q', '-B', branch, baseSha]);
+    fs.writeFileSync(
+      path.join(dir, 'rfcs/0010-sample.md'),
+      makeYamlRfc({
+        description: 'Synthetic RFC description with minor typo for mechanical tests.',
+        authors: ['fixture author with minor typo'],
+        eol,
+      }),
+      'utf8',
+    );
+    git(['add', 'rfcs/0010-sample.md']);
+    git(['commit', '-q', '-m', `docs: ${branch}`]);
+    const okSha = git(['rev-parse', 'HEAD']);
+    const okRes = runMech(`${baseSha}..${okSha}`, 'rfcs/0010-sample.md');
+    assert.equal(okRes.status, 0, `${branch} non-normative frontmatter typo fix must exit 0:\n${okRes.stderr}`);
+  }
+});
+
+test('REQ-GOV-063 environment: dual mergeBase/head fence-aware H2 mapping disqualifies normative edits, H2 smuggling, and absent --range while passing allowlisted non-normative typos', (t) => {
+  const rfc0000 = makeYamlRfc({
+    rfc: '0000',
+    requires: [],
+    designLines: ['## Lifecycle', '', 'Normative lifecycle rule in RFC-0000.'],
+  });
+  const rfc0013Fenced = makeYamlRfc({
+    rfc: '0013',
+    motivation: 'Motivation context with minor typoo.\n\n```text\nFenced motivation example.\n```',
+  });
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+    'rfcs/0010-sample.md': makeYamlRfc(),
+    'rfcs/0000-rfc-process.md': rfc0000,
+    'rfcs/0013-fenced-motivation.md': rfc0013Fenced,
+  });
+
+  const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  delete cleanEnv.GITHUB_EVENT_PATH;
+  const git = (args: string[], input?: string): string => {
+    const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', env: cleanEnv, input });
+    assert.equal(r.status, 0, `git ${args.join(' ')} failed: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+
+  git(['init', '-q', '-b', 'main']);
+  git(['config', 'user.name', 'Test User']);
+  git(['config', 'user.email', 'info@nobul.tech']);
+  git(['add', '.']);
+  git(['commit', '-q', '-m', 'chore: base h2 mapping']);
+  const baseSha = git(['rev-parse', 'HEAD']);
+
+  const runMech = (range: string, file: string) => {
+    const bodyPath = path.join(dir, 'pr-body.md');
+    fs.writeFileSync(bodyPath, `${docAndComplianceBody(file)}\n\n## RFC review\n\nEXEMPT: mechanical \u2014 fix typo in prose\n`, 'utf8');
+    return spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, '--range', range, '--body-file', bodyPath, '--author', 'nobul-jose'], {
+      encoding: 'utf8',
+      env: cleanEnv,
+    });
+  };
+
+  const baseText = makeYamlRfc();
+
+  const assertDisqualifiedStderr = (res: ReturnType<typeof runMech>, relFile: string, reasonRe: RegExp, label: string, extraActionRe?: RegExp): void => {
+    assert.equal(res.status, 1, `${label} must disqualify EXEMPT: mechanical (exit 1), got ${res.status}:\n${res.stdout}\n${res.stderr}`);
+    assert.equal(res.stdout, '', `${label}: stdout must be empty on exit 1`);
+    assert.ok(res.stderr.includes(relFile), `${label}: stderr must name ${relFile}, got:\n${res.stderr}`);
+    assert.match(res.stderr, reasonRe, `${label}: stderr must state disqualifier reason, got:\n${res.stderr}`);
+    assert.match(res.stderr, /Action:/, `${label}: stderr must include Action:`);
+    assert.match(res.stderr, /rfc-reviewer\.md/, `${label}: stderr must direct running rfc-reviewer.md`);
+    if (extraActionRe !== undefined) assert.match(res.stderr, extraActionRe, `${label}: stderr must include expected remediation`);
+    assert.equal(res.stderr.includes(dir), false, `${label}: stderr must not leak temp repo path`);
+    assert.doesNotMatch(res.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${label}: stderr must not leak host path`);
+  };
+
+  // Disqualified H2, normative, and fenced-block boundary edits (all must exit 1 with sanitized stderr reports).
+  const disqualifiedCases: readonly [string, string, (current: string) => string, RegExp][] = [
+    [
+      'summary-edit',
+      'rfcs/0010-sample.md',
+      (s) => s.replace('Concise summary with minor typoo.', 'Concise summary with minor typo.'),
+      /edit outside non-normative section allowlist/i,
+    ],
+    [
+      'design-50-lines-below',
+      'rfcs/0010-sample.md',
+      (s) => s.replace('Deep design clause line 55.', 'Deep design clause line 55 amended.'),
+      /edit outside non-normative section allowlist/i,
+    ],
+    ['delete-design-heading', 'rfcs/0010-sample.md', (s) => s.replace('## Design\n', ''), /H2 heading line modified or deleted/i],
+    [
+      'insert-motivation-in-design',
+      'rfcs/0010-sample.md',
+      (s) => s.replace('Design clause line 10.', '## Motivation\n\nDesign clause line 10.'),
+      /H2 heading line added or modified/i,
+    ],
+    [
+      'edit-below-fenced-motivation',
+      'rfcs/0010-sample.md',
+      (s) => s.replace('Normative design rule immediately below fenced Motivation heading.', 'Weakened design rule below fenced heading.'),
+      /edit outside non-normative section allowlist/i,
+    ],
+    [
+      'req-row-edit',
+      'rfcs/0010-sample.md',
+      (s) => s.replace('validate mechanical exemptions', 'relax mechanical exemptions'),
+      /\| REQ-\* \| requirement row changed/i,
+    ],
+    [
+      'rfc0000-lifecycle',
+      'rfcs/0000-rfc-process.md',
+      (s) => s.replace('Normative lifecycle rule in RFC-0000.', 'Altered lifecycle rule in RFC-0000.'),
+      /edit outside non-normative section allowlist/i,
+    ],
+    // REQ-GOV-063(c): adding, deleting, and modifying fenced-block boundaries inside allowlisted ## Motivation all disqualify EXEMPT: mechanical.
+    [
+      'add-fence-in-motivation',
+      'rfcs/0010-sample.md',
+      (s) => s.replace('Motivation context with minor typoo.', 'Motivation context with minor typoo.\n\n```text\nAdded fenced snippet.\n```'),
+      /fenced code block boundary added or modified/i,
+    ],
+    [
+      'delete-fence-in-motivation',
+      'rfcs/0013-fenced-motivation.md',
+      (s) => s.replace('```text\nFenced motivation example.\n```', 'Fenced motivation example.'),
+      /fenced code block boundary modified or deleted/i,
+    ],
+    [
+      'modify-fence-in-motivation',
+      'rfcs/0013-fenced-motivation.md',
+      (s) => s.replace('```text\nFenced motivation example.\n```', '~~~md\nFenced motivation example.\n~~~'),
+      /fenced code block boundary/i,
+    ],
+  ];
+
+  for (const [label, relFile, transform, reasonRe] of disqualifiedCases) {
+    git(['checkout', '-q', '-B', `h2-${label}`, baseSha]);
+    const current = fs.readFileSync(path.join(dir, relFile), 'utf8');
+    fs.writeFileSync(path.join(dir, relFile), transform(current), 'utf8');
+    git(['add', relFile]);
+    git(['commit', '-q', '-m', `docs: ${label}`]);
+    const headSha = git(['rev-parse', 'HEAD']);
+    const res = runMech(`${baseSha}..${headSha}`, relFile);
+    assertDisqualifiedStderr(res, relFile, reasonRe, label);
+  }
+
+  // Type change (status T: mode 120000 symlink), status A (added RFC), status D (deleted RFC), and absent --range all disqualify EXEMPT: mechanical.
+  git(['checkout', '-q', '-B', 'h2-typechange-t', baseSha]);
+  const symBlob = git(['hash-object', '-w', '--stdin'], 'rfcs/0000-rfc-process.md');
+  git(['rm', '-q', '--cached', 'rfcs/0010-sample.md']);
+  git(['update-index', '--add', '--cacheinfo', `120000,${symBlob},rfcs/0010-sample.md`]);
+  git(['commit', '-q', '-m', 'docs: retype RFC to symlink']);
+  const tSha = git(['rev-parse', 'HEAD']);
+  const tRes = runMech(`${baseSha}..${tSha}`, 'rfcs/0010-sample.md');
+  assertDisqualifiedStderr(tRes, 'rfcs/0010-sample.md', /RFC file type changed/i, 'status T symlink retype');
+
+  git(['checkout', '-q', '-f', '-B', 'h2-status-a', baseSha]);
+  fs.writeFileSync(
+    path.join(dir, 'rfcs/0012-added.md'),
+    makeYamlRfc({ rfc: '0012', status: 'Proposed', acceptedDate: undefined, acceptedBy: undefined }),
+    'utf8',
+  );
+  git(['add', 'rfcs/0012-added.md']);
+  git(['commit', '-q', '-m', 'docs: add RFC-0012']);
+  const aSha = git(['rev-parse', 'HEAD']);
+  const aRes = runMech(`${baseSha}..${aSha}`, 'rfcs/0012-added.md');
+  assertDisqualifiedStderr(aRes, 'rfcs/0012-added.md', /new RFC added/i, 'status A added RFC');
+
+  git(['checkout', '-q', '-B', 'h2-status-d', baseSha]);
+  git(['rm', '-q', 'rfcs/0010-sample.md']);
+  git(['commit', '-q', '-m', 'docs: delete RFC-0010']);
+  const dSha = git(['rev-parse', 'HEAD']);
+  const delBodyPath = path.join(dir, 'pr-body-del.md');
+  fs.writeFileSync(delBodyPath, `${VALID_COMPLIANCE_BLOCK}\n\n## RFC review\n\nEXEMPT: mechanical \u2014 remove RFC\n`, 'utf8');
+  const dRes = spawnSync(
+    process.execPath,
+    [PR_CHECK_CLI, '--root', dir, '--range', `${baseSha}..${dSha}`, '--body-file', delBodyPath, '--author', 'nobul-jose'],
+    { encoding: 'utf8', env: cleanEnv },
+  );
+  assertDisqualifiedStderr(dRes, 'rfcs/0010-sample.md', /RFC deleted/i, 'status D deleted RFC');
+
+  git(['checkout', '-q', 'main']);
+  const noRangeBodyPath = path.join(dir, 'pr-body-norange.md');
+  fs.writeFileSync(noRangeBodyPath, `${docAndComplianceBody('rfcs/0010-sample.md')}\n\n## RFC review\n\nEXEMPT: mechanical \u2014 fix typo in prose\n`, 'utf8');
+  const noRangeRes = spawnSync(
+    process.execPath,
+    [PR_CHECK_CLI, '--root', dir, '--files', 'rfcs/0010-sample.md', '--body-file', noRangeBodyPath, '--author', 'nobul-jose'],
+    { encoding: 'utf8', env: cleanEnv },
+  );
+  assertDisqualifiedStderr(
+    noRangeRes,
+    'rfcs/0010-sample.md',
+    /without git diff verification \(--range\)/i,
+    'absent --range with EXEMPT: mechanical',
+    /--range <base\.\.head>/,
+  );
+
+  // Passing controls: genuine mechanical typo fixes strictly inside closed non-normative allowlist sections.
+  const allowedCases: readonly [string, string][] = [
+    ['motivation', baseText.replace('Motivation context with minor typoo.', 'Motivation context with minor typo.')],
+    ['alternatives', baseText.replace('Rejected alternative with minor typoo.', 'Rejected alternative with minor typo.')],
+    ['unresolved-questions', baseText.replace('Open question with minor typoo.', 'Open question with minor typo.')],
+    ['supplements', baseText.replace('Companion supplement note with minor typoo.', 'Companion supplement note with minor typo.')],
+    ['sources', baseText.replace('synthetic source note with minor typoo.', 'synthetic source note with minor typo.')],
+  ];
+
+  for (const [label, updated] of allowedCases) {
+    git(['checkout', '-q', '-B', `h2-ok-${label}`, baseSha]);
+    fs.writeFileSync(path.join(dir, 'rfcs/0010-sample.md'), updated, 'utf8');
+    git(['add', 'rfcs/0010-sample.md']);
+    git(['commit', '-q', '-m', `docs: typo in ${label}`]);
+    const okSha = git(['rev-parse', 'HEAD']);
+    const okRes = runMech(`${baseSha}..${okSha}`, 'rfcs/0010-sample.md');
+    assert.equal(okRes.status, 0, `allowlisted ${label} typo fix must exit 0:\n${okRes.stderr}`);
+  }
+
+  // Positive control: editing prose inside ## Motivation of rfcs/0013-fenced-motivation.md without touching fence boundary lines passes exit 0.
+  git(['checkout', '-q', '-B', 'h2-ok-fenced-motivation-prose', baseSha]);
+  fs.writeFileSync(
+    path.join(dir, 'rfcs/0013-fenced-motivation.md'),
+    rfc0013Fenced.replace('Motivation context with minor typoo.', 'Motivation context with minor typo.'),
+    'utf8',
+  );
+  git(['add', 'rfcs/0013-fenced-motivation.md']);
+  git(['commit', '-q', '-m', 'docs: typo in motivation outside fence boundary']);
+  const okFencedSha = git(['rev-parse', 'HEAD']);
+  const okFencedRes = runMech(`${baseSha}..${okFencedSha}`, 'rfcs/0013-fenced-motivation.md');
+  assert.equal(okFencedRes.status, 0, `prose typo in rfcs/0013-fenced-motivation.md must exit 0:\n${okFencedRes.stderr}`);
 });

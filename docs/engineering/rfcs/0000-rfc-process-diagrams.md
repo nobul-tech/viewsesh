@@ -13,8 +13,11 @@ checkpoint lines 1110–1120 and 1125–1145; audited in
 ## FIG-0000-01
 
 Decision propagation tree illustrating downstream artifact classes traced under
-[RFC-0000 Impact](../../../rfcs/0000-rfc-process.md#impact) (`REQ-GOV-008`,
-`REQ-GOV-009`).
+historical [RFC-0000 Impact](../../../rfcs/0000-rfc-process.md#impact),
+transitioned to Accepted [RFC-0040](../../../rfcs/0040-governance-lifecycle.md)
+(`REQ-GOV-052`, `055`, `073`, `090`) and
+[RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md#decision-rollout)
+(`REQ-DLV-065`, `D2ffd-001`).
 
 ```text
 Decision
@@ -33,7 +36,11 @@ Decision
 Supersession lifecycle flow separating adoption, reconciliation,
 implementation, testing and operational verification under
 [RFC-0000 Evidence model](../../../rfcs/0000-rfc-process.md#evidence-model)
-(`REQ-GOV-005` to `REQ-GOV-010`, `Df9cf-061`).
+(`REQ-GOV-005`), Accepted
+[RFC-0040](../../../rfcs/0040-governance-lifecycle.md) (`REQ-GOV-051` to `053`,
+`055`, `060`, `073`, `090`) and
+[RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md#decision-rollout)
+(`REQ-DLV-065`, `D2ffd-001`).
 
 ```text
 Decision established

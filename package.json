@@ -15,7 +15,7 @@
     "tools/*"
   ],
   "scripts": {
-    "check": "npm run check:leaks -- --before && npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins && npm run check:progress && npm run progress:rotate -- --check && npm run check:leaks -- --after",
+    "check": "npm run check:leaks -- --before && npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run governance:sync -- --check && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins && npm run check:progress && npm run progress:rotate -- --check && npm run check:leaks -- --after",
     "smoke": "npm run typecheck && npm run test:unit",
     "lint": "node --import ./tools/repo-check/src/test-isolation.ts tools/repo-check/src/lint-format.ts lint",
     "format": "biome format --write",
@@ -31,8 +31,11 @@
     "ci:doc-review": "node tools/md-lint/src/pr-review-check.ts",
     "guard": "node tools/agent-hooks/src/corpus-guard.ts",
     "agents:sync": "node tools/agent-sync/src/sync.ts",
-    "rfc": "node tools/trace/src/rfc-reader.ts",
-    "trace": "node tools/trace/src/trace.ts",
+    "governance:sync": "node tools/governance/src/governance-sync.ts",
+    "check:refs": "node tools/repo-check/src/doc-refs.ts",
+    "audit:refs": "node tools/repo-check/src/doc-refs.ts --all",
+    "rfc": "node tools/governance/src/rfc-reader.ts",
+    "trace": "node tools/governance/src/trace.ts",
     "features:check": "node --import ./tools/repo-check/src/test-isolation.ts tools/features/src/features-check.ts",
     "check:threat-table": "node tools/repo-check/src/threat-table.ts",
     "check:readme-platforms": "node tools/repo-check/src/readme-platforms.ts",

@@ -4,11 +4,24 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0041)
 
-Archived `Versions:` entries (`v1.0` to `v1.5`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.6`, newest first) moved verbatim
 from `RFC-0041` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.6 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves the
+  sole Round 6 `rfc-reviewer` correction (`R6-COR-01`; post-Round-6
+  verification and closed-lexical-subset scope boundary authorized under
+  `D7141-071`): scopes Step 2 backtick-run length buckets with monotonic
+  leaf-block `segmentId` values (incrementing on blank lines, blockquote blank
+  lines, stripped fences, blockquote entry/exit transitions, ATX headings,
+  thematic breaks, list items and block-start `<!--` lines), honors CommonMark
+  §2.4 backslash escapes (`\\`, `` \` ``, `\<`) outside matched code spans,
+  defines Step 2 explicitly as that closed, deterministic `O(N)` lexical subset
+  rather than claiming full CommonMark/GFM AST equivalence (while Step 1 raw
+  `ISS-P11-001` remains unconditional), adds `R6-COR-01` tests in `TC-0041-02`,
+  and archives `v1.3` into `0041-github-issue-governance-history.md`
+  (`REQ-GOV-016`).
 - v1.5 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves all
   three Round 5 `rfc-reviewer` findings (`R5-OBJ-01`, `R5-COR-01`, `R5-COR-02`;
   post-Round-5 verification authorized under `D7141-071`): replaces

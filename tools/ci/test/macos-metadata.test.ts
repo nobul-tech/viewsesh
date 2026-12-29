@@ -1,4 +1,4 @@
-// REQ-BLD-184 (RFC-0008, "macOS metadata files"; D65ce-036): the directory
+// REQ-BLD-235 (RFC-0008, "macOS metadata files"; D65ce-036): the directory
 // walkers of tools/ci skip every macOS metadata file (`.DS_Store`, or a
 // name starting with `._`). Each test runs a walker over a tree under
 // os.tmpdir(), then over a second tree with both planted beside the files
@@ -46,7 +46,7 @@ function assetDir(t: TestContext): string {
   return dir;
 }
 
-test('REQ-BLD-184 ci:release checksums lists no ._* or .DS_Store in SHA256SUMS', (t) => {
+test('REQ-BLD-235 ci:release checksums lists no ._* or .DS_Store in SHA256SUMS', (t) => {
   const out = tempDir(t, 'viewsesh-meta-sums-');
   const clean = generateChecksums({ dir: assetDir(t), outFile: path.join(out, 'clean') });
   assert.deepEqual(Object.keys(clean.entries).sort(), [...ASSETS].sort());
@@ -55,7 +55,7 @@ test('REQ-BLD-184 ci:release checksums lists no ._* or .DS_Store in SHA256SUMS',
   assert.equal(generateChecksums({ dir: planted, outFile: path.join(out, 'planted') }).content, clean.content);
 });
 
-test('REQ-BLD-184 ci:release check-assets passes an asset directory with ._* and .DS_Store planted, as it passes the clean one', (t) => {
+test('REQ-BLD-235 ci:release check-assets passes an asset directory with ._* and .DS_Store planted, as it passes the clean one', (t) => {
   // The CLI reports to stdout and stderr; only its exit code is compared.
   t.mock.method(process.stdout, 'write', () => true);
   t.mock.method(process.stderr, 'write', () => true);
@@ -66,7 +66,7 @@ test('REQ-BLD-184 ci:release check-assets passes an asset directory with ._* and
   assert.equal(run(planted), 0, 'the planted asset directory passes');
 });
 
-test('REQ-BLD-184 pin-bump lists the same workflows with ._* and .DS_Store beside them', (t) => {
+test('REQ-BLD-235 pin-bump lists the same workflows with ._* and .DS_Store beside them', (t) => {
   const copy = (): string => {
     const dir = tempDir(t, 'viewsesh-meta-workflows-');
     for (const rel of trackedFiles(REPO_ROOT).filter((r) => r.startsWith('.github/workflows/'))) {

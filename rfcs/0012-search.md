@@ -1,14 +1,35 @@
-# RFC-0012: Search
+---
+rfc: "0012"
+status: Accepted
+accepted_date: "2026-12-12"
+accepted_by: D717a-009
+created: "2026-12-09"
+version: "1.23"
+target:
+  - v0.1
+  - v0.2
+description: "Offline two-leg keyword and bundled-model semantic search fused by reciprocal rank inside SQLite with session context."
+authors:
+  - "mission 2e00-1-rfc12-write for orchestrator 7141-68-search-rfc and session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0002"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-12, D717a-009)
-- Created: 2026-12-09
-- Authors: mission 2e00-1-rfc12-write for orchestrator 7141-68-search-rfc
-  and session commander 7141 (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0012: Search
 
 Versions:
 
+- v1.23 (2026-12-29, mission M914e-004-rfcs-0009-to-0012): non-behavioral
+  search reference cleanup (`D1062-001`, `#424`) replaces legacy RFI notes
+  with permanent IDs (`D7141-126`, `D7141-150`, `Df9cf-003`, `Df9cf-006`,
+  `Df9cf-014`, `#49`), updates `RFC-0004` `REQ-SEC-166` citations to
+  `REQ-SEC-199`, clarifies `REQ-SEC-450` range declarations around
+  superseded `REQ-SEC-472`, and archives `v1.20` to `-history.md` with all
+  348 search requirement rows untouched.
 - v1.22 (2026-12-22, mission Meb88-003-lean-rfc-0012 for
   M8326-019-lean-rfc-heavyweights): refactors RFC-0012 into a lean RFC with
   companion supplements under D8326-004, D8326-010 and D8326-014, keeping all
@@ -46,17 +67,7 @@ Versions:
   and presentation), adds Design "User paths and recovery cases", and adds
   "Implementation and evidence status" (`3a14a95d`, D2882-019) in Test
   plan.
-- v1.20 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
-  updates Unresolved question 2 to cite RFC-0004 REQ-SEC-166 and record that
-  v0.1 `ci:dependency-gate` checks the 30-day Hugging Face commit age on
-  manual `models.json` pull requests while `ci:pin-bump` leaves `models.json`
-  untouched (D7141-117, D717a-013, RFC-0008 REQ-BLD-133; zero requirement
-  changes). Doc review 4dfd-14-docrev-rfc12: reconciles two superseded
-  RFC-0004 REQ-SEC-151 citations in Design ("Semantic leg", "Model supply")
-  to REQ-SEC-166, drops backticks on v0.1 and filler wording in Unresolved
-  question 2, and adds D717a-013, RFC-0004 v1.24 and RFC-0008 v1.22 to
-  Sources.
-- Older versions (v1.0 to v1.19): see
+- Older versions (v1.0 to v1.20): see
   [version history](../docs/engineering/rfcs/0012-search-history.md).
 
 ## Summary
@@ -102,10 +113,10 @@ want semantic search day 1, runtime i defer to you based on that 93) yes"
 (D7141-108 to 111), and set the scale and the never-hang rule as a
 decision (D7141-114). Later he ordered that the setting gate queries only,
 with embedding and the index always maintained (D7141-123). He then
-answered RFI 7141-114 with "114) pause/resume/reindex should all be
-supported actions on embeddings.  what about sqlite3 fts?" (D7141-126) and
-asked how indexing uses threads and behaves when sessions arrive or leave
-mid-run. Each of his questions has its answer here:
+settled D7141-126 with "114) pause/resume/reindex should all be supported
+actions on embeddings.  what about sqlite3 fts?" and asked how indexing
+uses threads and behaves when sessions arrive or leave mid-run. Each of
+his questions has its answer here:
 
 | The commander's words | Answered by |
 | ----------------------- | ------------- |
@@ -150,7 +161,7 @@ it, Design, "Spikes").
 ## Requirements
 
 IDs are `REQ-SRC-001` and up, an area this RFC declares, and `REQ-SEC-450`
-to `499` (approved by the session commander, 2026-12-09). Every
+through `499` (approved by the session commander, 2026-12-09). Every
 requirement is for v0.1 unless it names v0.2.
 
 Terms:
@@ -796,7 +807,7 @@ the mapper gave 0 errors.
   and 26.04 (x64 and arm64), `windows-2025` and `windows-11-arm`, and saw
   0 network sockets on macOS and Linux (measured). Its `.wasm` is 14.8 MB.
   Each package needs its tool evaluation and Phase 2 approval (D7141-069,
-  RFC-0004 REQ-SEC-166); `onnxruntime-web` declares two stale dependencies
+  RFC-0004 REQ-SEC-199); `onnxruntime-web` declares two stale dependencies
   it does not use, a yellow flag for its record (S1).
 - **Input and chunking.** Natural-language text is 2.8% of line bytes;
   tool output 24.8%, tool-call arguments 3.4%, base64 9.4%, harness
@@ -1249,7 +1260,7 @@ commander's Apple M5 Max with 128 GB (D7141-149; "Terms"), while CI runner
 figures remain non-normative data. For v0.1, REQ-SRC-080 targets 50 GB of
 distinct-line content (D7141-114), REQ-SRC-082 sets 150 ms warm p95 at
 1,900,000 vectors beside background indexing, REQ-SRC-155 retains the 1,000
-candidate cap (answering mission 7141-79 RFI ddbc-3-1), and REQ-SRC-083, 230
+candidate cap (Df9cf-014, from research 7141-79, #49), and REQ-SRC-083, 230
 and 355 set the 300,000 estimated-match threshold (counting `word*` prefixes
 by the sum of matching terms' document counts; Unresolved question 9 tracks
 prefix first-page timing in most-recently-added order).
@@ -1291,7 +1302,7 @@ ranking measurements, build-time tables and measurement conditions live in
   a third party's conversion, not IBM's (research 7141-61 section 12);
   spike S6 read its tokenizer at commit
   `536a9f241cb3f02a9c5995a1e708c784bd274859`. The pin is a commit at least
-  30 days old (RFC-0004 REQ-SEC-166, by inference; Unresolved question 2).
+  30 days old (RFC-0004 REQ-SEC-199, by inference; Unresolved question 2).
 - **Licence.** Apache-2.0, shipped in the third-party notices and shown in
   About (REQ-SRC-028).
 
@@ -1344,8 +1355,7 @@ still exits 3 under REQ-SRC-253.
 ### Spikes
 
 Completed spikes (S1 to S6, S8, scale projection and mission 7141-79's
-reference-machine run) and closed rulings (RFIs 44f6-1 and 44f6-2) are
-catalogued in
+reference-machine run) and closed rulings (Df9cf-003) are catalogued in
 [REF-0012-01](../docs/engineering/rfcs/0012-search-reference.md#ref-0012-01).
 
 ### User paths and recovery cases
@@ -1417,8 +1427,8 @@ the primary search user paths and recovery flows.
   (spikes S2, S4, S5; Design, "Indexing").
 - An integer dot product of int8 codes: rejected; it lost 42% to 57% of
   nDCG@10 in spike S4 (Design, "Semantic leg").
-- A Pause that resets at restart (v1.10's suggestion for RFI 7141-114):
-  rejected; Pause lasts until Resume (D7141-126).
+- A Pause that resets at restart (v1.10's initial proposal before
+  D7141-126): rejected; Pause lasts until Resume (D7141-126, Df9cf-006).
 - FTS5 `optimize` after each ingest: rejected; it reorganizes the whole
   keyword index (Design, "Keyword index maintenance").
 - RFC-0001's raw FTS5 "advanced syntax": dropped; input could change the
@@ -1474,7 +1484,7 @@ the primary search user paths and recovery flows.
 ## Test plan
 
 Verification cases mapping all 346 active requirements (REQ-SRC-001 to 357
-and REQ-SEC-450 to 474) live in
+and REQ-SEC-450 to 471, 473 and 474) live in
 [TC-0012-01](../docs/engineering/rfcs/0012-search-test-plan.md#tc-0012-01),
 and implementation and evidence status at `3a14a95d` lives in
 [TC-0012-65](../docs/engineering/rfcs/0012-search-test-plan.md#tc-0012-65)
@@ -1490,7 +1500,7 @@ archived in
    done; v0.1 uses the lowest priority, the batch bound and Pause, which
    lasts until Resume, D7141-126).
 2. **The 30-day age rule for model weights.** Suggested answer: in v0.1,
-   apply RFC-0004 REQ-SEC-166 through `ci:dependency-gate` to enforce the
+   apply RFC-0004 REQ-SEC-199 through `ci:dependency-gate` to enforce the
    30-day Hugging Face commit age on manual `models.json` pull requests
    (research 7141-61 section 11; the tool-evaluation record reads the date of
    `536a9f24`), while `ci:pin-bump` leaves `models.json` untouched
@@ -1605,7 +1615,7 @@ archived in
     evidence, a "found by" filter and passage snippets for semantic matches,
     in local sessions with the commander and a few reviewers, with no
     telemetry; (5) specify what wins. One more v0.2 candidate for step (2),
-    from research [7141-79][m79] sections 5 and 6 (RFI ddbc-2-1, the session
+    from research [7141-79][m79] sections 5 and 6 (#49, D7141-150, session
     commander's ruling, review after; full figures in Unresolved question
     7): keep blink-8M vectors for every text and fuse them with granite-97m
     by RRF, which measured +24.8% (±7.8%) nDCG@10 over granite alone on
@@ -1638,7 +1648,7 @@ Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
   (`TC-0012-01`, `TC-0012-65`): requirement verification matrix
   (`TC-0012-01` to `TC-0012-64`) and implementation evidence status.
 - [Version history](../docs/engineering/rfcs/0012-search-history.md)
-  (`Versions`): archived version entries `v1.19` down to `v1.0`.
+  (`Versions`): archived version entries `v1.20` down to `v1.0`.
 
 ## Sources
 

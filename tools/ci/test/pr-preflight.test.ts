@@ -1171,3 +1171,53 @@ test('REQ-DLV-009 REQ-HRN-071 local [local-attestation] emits sanitized warning 
   assert.match(rNonObj.stderr, /remove|start a fresh session|repair/i);
   assert.equal(rNonObj.stderr.includes(nonObj.root), false, `must not leak absolute path: ${rNonObj.stderr}`);
 });
+
+// REQ-GOV-090: checkCheckout tracks tools/ci/src/governance-diff.ts and tools/repo-check/src/doc-refs.ts while PREFLIGHT_JOBS stays 1:1 with pr.yml.
+
+test('REQ-GOV-090 checkCheckout rejects uncommitted drift in governance-diff.ts and doc-refs.ts while PREFLIGHT_JOBS stays 1:1 with pr.yml', (t) => {
+  assert.deepEqual(
+    PREFLIGHT_JOBS.map((j) => j.job),
+    PR_YML_JOBS,
+  );
+  assert.deepEqual(checkParity(REPO_ROOT), []);
+
+  const noopScript = 'process.exit(0);\n';
+  const baseFiles: Record<string, string> = {
+    'package.json': `${JSON.stringify({ name: 'viewsesh-preflight-checkout-fixture', private: true, scripts: FIXTURE_SCRIPTS }, null, 2)}\n`,
+    'tools/ci/src/pr-metadata.ts': noopScript,
+    'tools/ci/src/pr-size.ts': noopScript,
+    'tools/ci/src/red-first.ts': noopScript,
+    'tools/ci/src/test-integrity.ts': noopScript,
+    'tools/ci/src/features-diff.ts': noopScript,
+    'tools/md-lint/src/pr-review-check.ts': noopScript,
+    'tools/ci/src/dependency-gate.ts': noopScript,
+    'tools/ci/src/governance-diff.ts': 'export const marker = 1;\n',
+    'tools/repo-check/src/doc-refs.ts': 'export const marker = 1;\n',
+  };
+  const repo = fixtureRepo(t, baseFiles);
+  const baseSha = head(repo);
+  newBranch(repo, 'feature/checkout-check');
+  const headSha = commitFiles(repo, { 'README.md': 'feature commit\n' }, 'docs: touch readme');
+  const bodyDir = tempDir(t, 'viewsesh-preflight-checkout-body-');
+  const bodyFile = path.join(bodyDir, 'pr-body.md');
+  fs.writeFileSync(bodyFile, BODY, 'utf8');
+
+  // Clean working tree passes with real default runner and checkCheckout.
+  const cleanRes = withoutGitEnv(() => runPreflight(options(repo, bodyFile, { range: `${baseSha}..${headSha}` })));
+  assert.equal(cleanRes.code, 0, `clean checkout must pass:\n${cleanRes.stdout}\n${cleanRes.stderr}`);
+
+  // Uncommitted drift in tools/ci/src/governance-diff.ts must fail checkCheckout with exit 3.
+  const govDiffPath = path.join(repo, 'tools', 'ci', 'src', 'governance-diff.ts');
+  fs.writeFileSync(govDiffPath, 'export const marker = 2;\n', 'utf8');
+  const dirtyGov = withoutGitEnv(() => runPreflight(options(repo, bodyFile, { range: `${baseSha}..${headSha}` })));
+  assert.equal(dirtyGov.code, 3, `expected exit 3 on dirty governance-diff.ts, got ${dirtyGov.code}:\n${dirtyGov.stdout}\n${dirtyGov.stderr}`);
+  assert.match(dirtyGov.stderr, /tools\/ci\/src\/governance-diff\.ts/);
+  fs.writeFileSync(govDiffPath, 'export const marker = 1;\n', 'utf8');
+
+  // Uncommitted drift in tools/repo-check/src/doc-refs.ts must fail checkCheckout with exit 3.
+  const docRefsPath = path.join(repo, 'tools', 'repo-check', 'src', 'doc-refs.ts');
+  fs.writeFileSync(docRefsPath, 'export const marker = 2;\n', 'utf8');
+  const dirtyRefs = withoutGitEnv(() => runPreflight(options(repo, bodyFile, { range: `${baseSha}..${headSha}` })));
+  assert.equal(dirtyRefs.code, 3, `expected exit 3 on dirty doc-refs.ts, got ${dirtyRefs.code}:\n${dirtyRefs.stdout}\n${dirtyRefs.stderr}`);
+  assert.match(dirtyRefs.stderr, /tools\/repo-check\/src\/doc-refs\.ts/);
+});

@@ -10,9 +10,9 @@ description: "Ingest adapters, acquisition, and hostile-input rules for packages
 
 Read `docs/methodology.md` before changing acquisition or adapter code
 (D7141-018). Governing specs live in `rfcs/0003-ingest-adapters.md`
-(`REQ-ING-001` to `REQ-ING-041`, `REQ-SEC-100` to `REQ-SEC-109`) and
-`rfcs/0002-data-model-provenance-dedup.md` ("Acquisition", "Adapter
-upgrades", "Hostile input").
+(`REQ-ING-001` to `020`, `REQ-ING-022` to `041`, `REQ-SEC-100` to
+`REQ-SEC-109`) and `rfcs/0002-data-model-provenance-dedup.md` ("Acquisition",
+"Adapter upgrades", "Hostile input").
 
 ## Core orders
 

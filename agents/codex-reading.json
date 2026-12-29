@@ -20,9 +20,9 @@
       "scope": "full"
     },
     {
-      "id": "decisions",
+      "id": "active-decisions",
       "kind": "file",
-      "path": "docs/decisions.md",
+      "path": "docs/engineering/active-decisions.md",
       "scope": "full"
     },
     {

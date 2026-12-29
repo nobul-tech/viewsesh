@@ -179,8 +179,9 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
   };
 
   const flagged = new Map<string, { message: string; names: string[] }>();
+  const flagKey = (req: string, file: string, testName?: string): string => `${req}:${file}:${testName ?? ''}`;
   const add = (req: string, file: string, msg: string, testName?: string): void => {
-    const key = `${req}:${file}:${testName ?? ''}`;
+    const key = flagKey(req, file, testName);
     if (flagged.has(key)) return;
     const names = testName ? [testName, file] : [file];
     flagged.set(key, { message: `ci:test-integrity: ${req} ${file}: ${msg}`, names });
@@ -213,8 +214,10 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
       for (let i = 0; i < snaps.length - 1; i += 1) {
         const snap = snaps[i];
         if (snap === null) continue;
-        const changed = [...snap.blocks.entries()].filter(([n, b]) => headSnap === null || headSnap.blocks.get(n) !== b).map(([n]) => n);
-        const drop = headSnap !== null && headSnap.asserts < snap.asserts;
+        const changed = [...snap.blocks.entries()]
+          .filter(([n, b]) => (headSnap === null || headSnap.blocks.get(n) !== b) && !flagged.has(flagKey('REQ-BLD-045', rel, n)))
+          .map(([n]) => n);
+        const drop = headSnap !== null && headSnap.asserts < snap.asserts && !flagged.has(flagKey('REQ-BLD-046', rel));
         if (changed.length === 0 && !drop) continue;
         const passed = passingAt(snap.rev, rel);
         for (const name of changed) {

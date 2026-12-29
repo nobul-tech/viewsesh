@@ -7,7 +7,7 @@ import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 
 const root = path.resolve(import.meta.dirname, '../../..');
-const entry = 'tools/trace/src/rfc-reader.ts';
+const entry = 'tools/governance/src/rfc-reader.ts';
 
 function temporaryRepo(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-reader-v2-'));
@@ -167,7 +167,7 @@ test('REQ-RDR-006 environment: --toc lists H1 to H4 headings with start line, li
   writeRel(dir, 'docs/engineering/rfcs/0042-example-reference.md', '# Reference\n\n## REF-0042-01 Flag matrix\n\nReference body.\n');
   writeRel(dir, 'docs/engineering/rfcs/0042-example-rollout.md', '# Rollout\n\n## Rollout phases\n\nRollout body.\n');
   writeRel(dir, 'docs/engineering/rfcs/0042-example-history.md', '# History\n\n## REF-0042-02 Older versions\n\nHistory body.\n');
-  writeRel(dir, 'docs/engineering/rfcs/0042-example-test-plan.md', '# Test plan\n\n## TP-0042-01 CLI verification\n\nTest plan body.\n');
+  writeRel(dir, 'docs/engineering/rfcs/0042-example-test-plan.md', '# Test plan\n\n## TC-0042-01 CLI verification\n\nTest plan body.\n');
   writeRel(dir, 'docs/engineering/rfcs/0042-example-notes.md', '# Unrecognized kind\n\n## REF-0042-99 Ignored\n');
 
   const out = runSuccess(dir, '42', '--toc').toString('utf8');
@@ -198,7 +198,7 @@ test('REQ-RDR-006 environment: --toc lists H1 to H4 headings with start line, li
   for (const kind of ['diagrams', 'examples', 'reference', 'rollout', 'history', 'test-plan']) {
     assert.ok(out.includes(`0042-example-${kind}.md`), `expected supplement kind ${kind} in --toc:\n${out}`);
   }
-  for (const permanentId of ['FIG-0042-01', 'EX-0042-01', 'REF-0042-01', 'REF-0042-02', 'TP-0042-01']) {
+  for (const permanentId of ['FIG-0042-01', 'EX-0042-01', 'REF-0042-01', 'REF-0042-02', 'TC-0042-01']) {
     assert.ok(out.includes(permanentId), `expected permanent H2 ID ${permanentId} in --toc:\n${out}`);
   }
   assert.doesNotMatch(out, /0042-example-notes\.md/);
@@ -232,7 +232,13 @@ test('REQ-RDR-007 environment: repeatable --section matches by heading text, Git
   const idxFig = repeated.indexOf(expectedFigSection);
   assert.ok(idxCli >= 0 && idxFig > idxCli, 'repeatable --section must emit both matched sections verbatim in order');
 
-  const missingErr = expectFailure(dir, ['42', '--section', 'no-such-section'], /no-such-section/i, /not found|no match|missing|candidate/i);
+  const missingErr = expectFailure(
+    dir,
+    ['42', '--section', 'no-such-section'],
+    /Summary|CLI Surface|FIG-0042-01|candidate/i,
+    /not found|no match|missing|candidate/i,
+  );
+  assert.doesNotMatch(missingErr, /no-such-section/i);
   assert.match(missingErr, /Summary/);
   assert.match(missingErr, /CLI Surface/);
   assert.match(missingErr, /FIG-0042-01/);

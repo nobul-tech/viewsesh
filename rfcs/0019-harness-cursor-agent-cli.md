@@ -1,15 +1,30 @@
+---
+rfc: "0019"
+status: Proposed
+created: "2026-12-13"
+version: "1.3"
+target:
+  - v0.1
+description: "Cursor agent CLI 2.x development harness integration covering artifact delivery, hook shims, isolated evaluation and controls."
+authors:
+  - "mission 65ce-13-5-rfc0019 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer"
+  - "reconciled in v1.1 by mission M6c72-002-rfc0019-cursor for M8326-006-native-harnesses (Antigravity)"
+requires:
+  - "0005"
+  - "0014"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
+
 # RFC-0019: Cursor agent CLI harness engineering
 
-- Status: Proposed
-- Created: 2026-12-13
-- Authors: mission 65ce-13-5-rfc0019 for mission
-  65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer;
-  reconciled in v1.1 by mission M6c72-002-rfc0019-cursor for
-  M8326-006-native-harnesses (Antigravity)
-- Supersedes:
-- Superseded by:
-
 Versions:
+
+- v1.3 (2026-12-29, mission Mdc3a-003-rfcs-0013-0018-0019-0020-cleanup)
+  removes the undefined `#201` requirement citation under `RFC-0005`
+  `REQ-HRN-172` (`D1062-001`) and archives `v1.0` in `-history.md`
+  (`REQ-GOV-016`). All 16 `REQ-HCU-*` rows stay unchanged.
 
 - v1.2 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   the Cursor agent CLI test cases (`TC-0019-01`) into `-test-plan.md`, aligns
@@ -40,16 +55,8 @@ Versions:
   categories (`instructions`, `principles`, `hooks`, `subagents`, `skills`,
   `saved-prompts`, `context-profiles`, `permissions`, `data`, `tools`).
 
-- v1.0 (2026-12-13, missions 65ce-13-5-rfc0019 and
-  65ce-13-7-rfc-consistency, Claude Code `65ce`): first version on
-  [RFC-0017](0017-harness-engineering.md)'s template. Makes the agent CLI 2.x
-  the supported and evaluated Cursor development harness and retires 1.x
-  (`D65ce-035`), records 2.x artifact delivery, exact evaluation launch under
-  `D65ce-028` with isolated `HOME`, and gaps including the SHA-256 hooks gap
-  (`D65ce-053`); adds `REQ-HCU-001` to `016` from note `65ce-13-3` and probes
-  `q1` to `q3` on `agent` 2.0.15; records `D65ce-048`, `052`, `055`, `065` and
-  `066`, and tags `REQ-HCU-003`, `004`, `009` and `012` to `015` with
-  `[environment]` beside `[example]` (review round 1).
+- Older versions (v1.0): see
+  [version history](../docs/engineering/rfcs/0019-harness-cursor-agent-cli-history.md#versions).
 
 ## Summary
 
@@ -149,10 +156,10 @@ remain tracked in [#275](https://github.com/nobul-tech/viewsesh/issues/275)
 - **Supported line and product boundary** (`D65ce-035`, `D65ce-066`): the agent
   CLI 2.x is the supported and evaluated Cursor development harness, and the
   1.x development harness is retired. Legacy `.cursor/cli.json` retires under
-  RFC-0005 `REQ-HRN-172` (folding `#201` proposal `REQ-HRN-170`, `#275` item
-  7), while active `REQ-HRN-219` and `213` remain in force until `REQ-HCU-014`
-  and `015` are adopted (`D2432-001`). Cursor editor generated files
-  (`.cursor/rules/*.mdc`, `.cursor/hooks.json`, `.cursor/agents/`,
+  RFC-0005 `REQ-HRN-172` (consolidating the `#201` removal proposal, `#275`
+  item 7), while active `REQ-HRN-219` and `213` remain in force until
+  `REQ-HCU-014` and `015` are adopted (`D2432-001`). Cursor editor generated
+  files (`.cursor/rules/*.mdc`, `.cursor/hooks.json`, `.cursor/agents/`,
   `.cursorignore`) stay for the editor outside the evaluated set (`D7141-019`,
   `D65ce-066`). The product's `cursor-cli` ingest adapter continues reading
   both 1.x and 2.x transcripts (`RFC-0003`, `D65ce-002`, `D8326-001`).
@@ -407,7 +414,7 @@ rename and `area-rules` to `area-context` migration (`REQ-HEN-021`).
 - **Delivery**: shared hook commands (`tools/agent-hooks/src/<hook>/`), thin
   generated `-cu` shims (`tools/agent-hooks/src/shims/`), shared helpers
   (`tools/agent-hooks/src/shared/`), `tools/agent-sync`, `tools/harness-eval`,
-  `tools/repo-check`, `tools/trace`, and `@viewsesh/core` / `@viewsesh/cli`
+  `tools/repo-check`, `tools/governance`, and `@viewsesh/core` / `@viewsesh/cli`
   transcript readers (`Df9cf-040`).
 - **Enforcement**: `advises` (`blocks` on deterministic CI/pre-push checks).
   **Verified**: `2.0.15` for `agent` invocation and `tools/agent-hooks` SHA-1
@@ -541,6 +548,8 @@ Verification cases for `RFC-0019` live in
 
 ## Supplements
 
+- [Version history](../docs/engineering/rfcs/0019-harness-cursor-agent-cli-history.md):
+  archived `RFC-0019` changelog entries (`v1.0`).
 - [Reference](../docs/engineering/rfcs/0019-harness-cursor-agent-cli-reference.md)
   (`REF-0019-01` to `04`): Phase 8 hook bindings, launch-option rationales,
   empirical 2.0.15 probes, built-in sensitive-file patterns and `#275`

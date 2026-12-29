@@ -1,14 +1,32 @@
-# RFC-0009: Session exports
+---
+rfc: "0009"
+status: Accepted
+accepted_date: "2026-12-09"
+accepted_by: D7141-099
+created: "2026-12-09"
+version: "1.13"
+target:
+  - v0.1
+description: "Deterministic HTML, Markdown and JSON session exports sharing renderer safety, custody files and CLI byte parity."
+authors:
+  - "mission 7141-36-export-rfc for session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0002"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-09, D7141-099)
-- Created: 2026-12-09
-- Authors: mission 7141-36-export-rfc for session commander 7141 (Claude
-  Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0009: Session exports
 
 Versions:
 
+- v1.13 (2026-12-29, mission M914e-004-rfcs-0009-to-0012): non-behavioral
+  export reference cleanup (`D1062-001`, `#424`) rewrites the security range
+  declaration as `REQ-SEC-250` through `299`, advances the npm zip gate note
+  to `RFC-0004` `REQ-SEC-199`, and archives `v1.10` to `-history.md` without
+  altering any export requirement ID.
 - v1.12 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   session-export test cases and `3a14a95d` evidence (`TC-0009-01`,
   `TC-0009-02`) to `-test-plan.md`, archives `v1.0` to `v1.9` in `-history.md`
@@ -21,15 +39,7 @@ Versions:
   productions and `#363` `REDACTED` overlays), adds a multi-session user path
   and `.partial`/concurrent-ingest recovery case, and records implementation
   and evidence status at `3a14a95d` (D2882-019).
-- v1.10 (2026-12-13, mission 717a-30-merge-only-and-features-sync), by pull
-  request (D7141-056); no requirement changed: updates the unresolved-question
-  citation from superseded REQ-SEC-151 to REQ-SEC-166 per RFC-0004 v1.24 and
-  fixes MD060 table-separator spacing (D7141-049). Doc review
-  57de-8-docrev-rfc-0009: replaces the duplicated turn-45 D7141-068 quote in
-  "Motivation" with a link to `docs/decisions.md` (REQ-HRN-014), names
-  RFC-0004 beside REQ-SEC-166 in "Unresolved questions", and reflows a
-  ragged line break in "Security and privacy".
-- Older versions (v1.0 to v1.9): see
+- Older versions (v1.0 to v1.10): see
   [version history](../docs/engineering/rfcs/0009-session-exports-history.md#versions).
 
 ## Summary
@@ -154,7 +164,7 @@ IDs REQ-EXP-200 to 299 ([ranges](README.md#requirement-id-ranges)).
 
 ### Security
 
-IDs REQ-SEC-250 to 299 ([ranges](README.md#requirement-id-ranges)).
+IDs `REQ-SEC-250` through `299` ([ranges](README.md#requirement-id-ranges)).
 
 | ID | Requirement (EARS) |
 | ---- | -------------------- |
@@ -645,7 +655,7 @@ and
   prefers built-ins and in-repo helpers
   ([agentic development](../docs/engineering/agentic-development.md),
   section I). A zip library from npm would need a tool evaluation and
-  RFC-0004 REQ-SEC-166's gate; choose one only if the writer grows past a
+  RFC-0004 REQ-SEC-199's gate; choose one only if the writer grows past a
   few hundred lines.
 - Export every version of a session, not only the shown ones? Suggested
   answer: not in v0.1; the data file lists the shown versions and each
@@ -691,4 +701,4 @@ and
   (`TC-0009-01`, `TC-0009-02`): verification matrix and `3a14a95d` evidence
   status.
 - [Version history](../docs/engineering/rfcs/0009-session-exports-history.md)
-  (`v1.0` to `v1.9`): archived `RFC-0009` changelog prior to `v1.10`.
+  (`v1.0` to `v1.10`): archived `RFC-0009` changelog prior to `v1.11`.

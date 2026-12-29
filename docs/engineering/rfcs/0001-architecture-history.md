@@ -9,6 +9,9 @@
 Undated entries refer to 2026-12-08, with design review by mission 7141-19 for
 v1.1 through v1.6.
 
+- v1.20 (2026-12-15, mission 2882-53-rfc21, #173) clarifies the renderer
+  directory in development builds under D65ce-056 and fixes Markdown table
+  spacing and the display of REQ-UI-031's message. Obligations stand.
 - v1.19 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
   aligns "Versions and patches" and "Unresolved questions" with D7141-069,
   D7141-070, D7141-094, D717a-013 and RFC-0008 REQ-BLD-129: Electron 45.x

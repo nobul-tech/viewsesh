@@ -1,11 +1,23 @@
-# RFC-0035: Hook — pr-preflight
+---
+rfc: "0035"
+status: Proposed
+created: "2026-12-21"
+version: "1.1"
+target:
+  - v0.0
+  - v0.1
+description: "Pre-tool pr-preflight hook checking gh pr create and edit metadata offline and denying direct MCP pull-request mutations."
+authors:
+  - "mission Mb34e-006-status-pr-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+requires:
+  - "0005"
+  - "0016"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb34e-006-status-pr-hooks for
-  M8326-005-hook-specifications (Antigravity), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0035: Hook — pr-preflight
 
 Versions:
 

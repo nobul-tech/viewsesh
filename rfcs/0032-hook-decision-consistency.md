@@ -1,11 +1,21 @@
-# RFC-0032: Hook — decision-consistency
+---
+rfc: "0032"
+status: Rejected
+created: "2026-12-21"
+version: "1.2"
+target:
+  - v0.1
+description: "Rejected single-purpose decision-consistency hook proposal for reciprocal decisions and design-principles edit reminders."
+authors:
+  - "mission Mb34e-005-decision-attest-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+requires:
+  - "0005"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Rejected (2026-12-27, D2ffd-002)
-- Created: 2026-12-21
-- Authors: mission Mb34e-005-decision-attest-hooks for
-  M8326-005-hook-specifications (Antigravity), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0032: Hook — decision-consistency
 
 Versions:
 

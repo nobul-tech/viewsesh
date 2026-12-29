@@ -191,3 +191,15 @@ test('REQ-HRN-014 exempts generated docs/engineering/research-summary.md (D8326-
   assert.deepEqual(result.findings, []);
   assert.deepEqual(result.checked, ['docs/guide.md']);
 });
+
+test('REQ-GOV-074 exempts generated docs/engineering/active-decisions.md from duplicate-sentence checks', (t) => {
+  assert.equal(isDupesExempt('docs/engineering/active-decisions.md'), true);
+  const dir = makeTempTree(t, {
+    'docs/decisions.md': `# Decisions\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/active-decisions.md': `# Active decisions\n\n${TWELVE_WORD_SENTENCE}\n`,
+  });
+  const result = checkDupes(dir);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.findings, []);
+  assert.deepEqual(result.checked, ['docs/decisions.md']);
+});

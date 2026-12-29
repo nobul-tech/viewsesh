@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "rfcs": {
+    "0000": {
+      "description": "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof.",
+      "target": ["v0.0"],
+      "requires": []
+    },
+    "0001": {
+      "description": "Electron desktop viewer and CLI over one offline TypeScript core with SQLite storage and allow-listed rendering.",
+      "target": ["v0.1"],
+      "requires": ["0000"]
+    },
+    "0002": {
+      "description": "Content-addressed SHA-256 source storage, byte-exact reconstruction, per-record provenance hashing and multi-occurrence dedup.",
+      "target": ["v0.1"],
+      "requires": ["0000", "0001"]
+    },
+    "0003": {
+      "description": "Offline ingest adapters for Claude Code, Cursor agent CLI, Antigravity and Codex transcripts with field catalogs and hash checks.",
+      "target": ["v0.1"],
+      "requires": ["0000", "0002"]
+    },
+    "0004": {
+      "description": "Threat model mapping product, supply-chain and repository agent risks to security requirements and residual risk disclosures.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0000", "0001", "0002", "0003"]
+    },
+    "0005": {
+      "description": "Shared harness guides, area rules, hooks, skills, profiles and saved reviewers generated from canonical sources in agents/.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0000"]
+    },
+    "0006": {
+      "description": "Bates-numbered v0.2 e-discovery productions with PDF and native load files, custody logs and page-level content verification.",
+      "target": ["v0.2"],
+      "requires": ["0000", "0001", "0002", "0009"]
+    },
+    "0007": {
+      "description": "Git provenance trailers Assisted-by, Agent-Session and Agent-Attestation preserved across squash merges and verified on main.",
+      "target": ["v0.0"],
+      "requires": ["0000", "0005"]
+    },
+    "0008": {
+      "description": "Monorepo workspaces, pinned toolchains, cross-platform scripts, check gates, CI workflows, rulesets and release artifacts.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0000", "0005", "0007"]
+    },
+    "0009": {
+      "description": "Deterministic HTML, Markdown and JSON session exports sharing renderer safety, custody files and CLI byte parity.",
+      "target": ["v0.1"],
+      "requires": ["0000", "0001", "0002"]
+    },
+    "0010": {
+      "description": "Isolated desktop auto-updater fetching GitHub Releases and verifying Ed25519-signed update manifests offline.",
+      "target": ["v0.1"],
+      "requires": ["0000", "0001", "0008"]
+    },
+    "0011": {
+      "description": "Desktop main window layout, provenance band, detail panel, keyboard model, OS menus, theming and WCAG 2.2 AA accessibility.",
+      "target": ["v0.1"],
+      "requires": ["0000", "0001", "0002"]
+    },
+    "0012": {
+      "description": "Offline two-leg keyword and bundled-model semantic search fused by reciprocal rank inside SQLite with session context.",
+      "target": ["v0.1", "v0.2"],
+      "requires": ["0000", "0001", "0002"]
+    },
+    "0013": {
+      "description": "Cross-OS config, data, state and cache directory paths, backup exclusions, structured JSONL product logging and CLI streams.",
+      "target": ["v0.1"],
+      "requires": ["0000", "0001", "0002"]
+    },
+    "0014": {
+      "description": "Deterministic, live-loading and behavioural evaluations for harness rules, hooks, skills and permissions across supported tools.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0000", "0005", "0008"]
+    },
+    "0015": {
+      "description": "Agentic engineering process for pull request provenance, size thresholds, reviews, delegation, worktrees, progress and issues.",
+      "target": ["v0.0", "v0.1", "v0.2"],
+      "requires": ["0000", "0005", "0007", "0008"]
+    },
+    "0016": {
+      "description": "End-to-end change delivery lifecycle covering pull request metadata, decision rollout, gate transitions, squash merges and audit.",
+      "target": ["v0.0"],
+      "requires": ["0000", "0005", "0007", "0008", "0015"]
+    },
+    "0017": {
+      "description": "Engineering standard for development harnesses and hooks: lifecycles, ten artifact categories, shims, qualification and matrices.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0000", "0005", "0014", "0015"]
+    },
+    "0018": {
+      "description": "Claude Code native harness integration covering loading order, permissions, hook shims, evaluation launches and attestation.",
+      "target": ["v0.1"],
+      "requires": ["0005", "0014", "0017"]
+    },
+    "0019": {
+      "description": "Cursor agent CLI 2.x development harness integration covering artifact delivery, hook shims, isolated evaluation and controls.",
+      "target": ["v0.1"],
+      "requires": ["0005", "0014", "0017"]
+    },
+    "0020": {
+      "description": "Antigravity App and CLI harness integration covering loading order, permissions, hook shims, evaluation launches and evidence.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0005", "0014", "0017"]
+    },
+    "0021": {
+      "description": "Developer experience, dev build flavour, release candidates and repository sources standard.",
+      "target": ["v0.0", "v0.1", "v0.2"],
+      "requires": ["0000", "0008"]
+    },
+    "0022": {
+      "description": "Shared engineering policy for metered external AI APIs, monthly planning caps, per-operation cost checks and viewsesh-api skill.",
+      "target": ["v0.0"],
+      "requires": ["0000", "0005", "0008", "0014"]
+    },
+    "0023": {
+      "description": "Codex development harness integration with local synthetic fixture testing for instruction delivery, child isolation and trials.",
+      "target": ["v0.0"],
+      "requires": ["0005", "0014", "0017"]
+    },
+    "0024": {
+      "description": "Single-purpose required-context hook delivering three reading scopes, lifecycle triggers, fresh retrieval and pre-emission checks.",
+      "target": ["v0.0"],
+      "requires": ["0005", "0017"]
+    },
+    "0025": {
+      "description": "Single-purpose area-context hook loading co-located JSON and Markdown area guidance with static shell matching and gap reporting.",
+      "target": ["v0.0"],
+      "requires": ["0005", "0017"]
+    },
+    "0026": {
+      "description": "Startup dependency-check hook verifying pinned Node, npm, Python oracle and node_modules freshness without coupling bootstrap.",
+      "target": ["v0.1"],
+      "requires": ["0005", "0008", "0017"]
+    },
+    "0027": {
+      "description": "Pre-tool credential-guard hook blocking credential reads and writes across file, shell, patch and MCP tools fail-closed.",
+      "target": ["v0.1"],
+      "requires": ["0004", "0005", "0017"]
+    },
+    "0028": {
+      "description": "Corpus-guard hook blocking real transcripts, private identities and hidden bidi or zero-width characters across hooks and CI.",
+      "target": ["v0.1"],
+      "requires": ["0004", "0005", "0017"]
+    },
+    "0029": {
+      "description": "Test-first hook requiring requirement-named tests ahead of source edits with merge-base mode checks, bypasses and audit logs.",
+      "target": ["v0.1"],
+      "requires": ["0005", "0008", "0017"]
+    },
+    "0030": {
+      "description": "Post-edit format-on-edit hook formatting eligible repository files with Biome across harnesses while preserving tool results.",
+      "target": ["v0.1"],
+      "requires": ["0005", "0017"]
+    },
+    "0031": {
+      "description": "Read-only post-edit lint-on-edit hook reporting Biome and Markdown diagnostics through native context channels without mutating.",
+      "target": ["v0.1"],
+      "requires": ["0005", "0017"]
+    },
+    "0032": {
+      "description": "Rejected single-purpose decision-consistency hook proposal for reciprocal decisions and design-principles edit reminders.",
+      "target": ["v0.1"],
+      "requires": ["0005", "0017"]
+    },
+    "0033": {
+      "description": "Session-attestation hook recording harness session identity into the common Git directory for commit trailers with probe mode.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0005", "0007", "0017"]
+    },
+    "0034": {
+      "description": "Offline engineering-status session-start hook reporting open issues per milestone from a local snapshot without blocking startup.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0005", "0017"]
+    },
+    "0035": {
+      "description": "Pre-tool pr-preflight hook checking gh pr create and edit metadata offline and denying direct MCP pull-request mutations.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0005", "0016", "0017"]
+    },
+    "0036": {
+      "description": "Local RFC reader CLI providing compact headers, addressable section and requirement slices, --list/--query index filtering, JSON output and supplement guards.",
+      "target": ["v0.0"],
+      "requires": ["0000", "0008", "0040"]
+    },
+    "0037": {
+      "description": "Read-only stdio MCP server exposing local viewsesh library listing, inspection and bounded search with hostile-data envelopes.",
+      "target": ["v0.2"],
+      "requires": ["0000", "0001", "0002", "0012", "0013"]
+    },
+    "0038": {
+      "description": "Rejected TDD architecture proposal defining test-plan splits, adversarial verification stages, requirement-test provenance and evidence.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0000", "0008", "0015", "0029", "0036"]
+    },
+    "0040": {
+      "description": "Unifies five governance entities via inline links, strict RFC frontmatter, compiled indexes and diff-derived PR checks.",
+      "target": ["v0.0", "v0.1"],
+      "requires": ["0000", "0005", "0007", "0008", "0016"]
+    },
+    "0041": {
+      "description": "Author-conditional GitHub issue schema, generated public web forms, shared local and CI linter, and five-harness issue-writer.",
+      "target": ["v0.0"],
+      "requires": ["0000", "0005", "0015", "0016", "0040"]
+    },
+    "0042": {
+      "description": "Five-harness issue-preflight hook gating gh issue create and edit offline with GitHub MCP issue-mutation denials.",
+      "target": ["v0.0"],
+      "requires": ["0005", "0040", "0041"]
+    }
+  }
+}

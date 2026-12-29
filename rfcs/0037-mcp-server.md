@@ -1,11 +1,24 @@
-# RFC-0037: Read-only stdio MCP server
+---
+rfc: "0037"
+status: Proposed
+created: "2026-12-21"
+version: "1.1"
+target:
+  - v0.2
+description: "Read-only stdio MCP server exposing local viewsesh library listing, inspection and bounded search with hostile-data envelopes."
+authors:
+  - "mission Mb3e6-004-author-rfc0037-and-v02-plan for M8326-003-product-capabilities (Antigravity), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0002"
+  - "0012"
+  - "0013"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb3e6-004-author-rfc0037-and-v02-plan for
-  M8326-003-product-capabilities (Antigravity), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0037: Read-only stdio MCP server
 
 Versions:
 

@@ -4,12 +4,19 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.29`) from
+Archived `Versions:` entries (`v1.0` to `v1.30`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). The latest three
 version entries stay in RFC-0005.
 
 ## Versions
 
+- v1.30 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) adds
+  `REQ-HRN-179` to `181` (`D8326-016`) for the canonical subagent-orchestrating
+  `rfc-reviewer` skill, profile, prompt and four-harness native subagent sync
+  (including `invoke_subagent` orchestration tool), CI-checked `## RFC review`
+  gate wiring in `tools/ci/src/pr-body.ts` and
+  `tools/md-lint/src/pr-review-check.ts`, and base-commit self-review rules.
+  Archives `v1.27` in `0005-agent-harness-history.md`.
 - v1.29 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) refactors
   RFC-0005 to a lean RFC under `D8326-004`, `D8326-010`, `D8326-014` and
   `RFC-0000` v1.4 (`REQ-GOV-016` to `020`) with zero normative changes (all

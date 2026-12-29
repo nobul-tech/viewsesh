@@ -388,14 +388,14 @@ test('REQ-BLD-216 new .DS_Store and ._x files in the working tree, the common gi
 
 // Compare calls to the shared predicate in the real child, without replacing
 // its implementation. Only the two files in agent-attestation change.
-test('REQ-BLD-184, REQ-HRN-306 the leak check uses the shared metadata predicate in agent-attestation', (t) => {
+test('REQ-BLD-235, REQ-HRN-306 the leak check uses the shared metadata predicate in agent-attestation', (t) => {
   const s = sandbox(t);
   function callsAfter(): number {
     const coverage = fs.mkdtempSync(path.join(s.tmp, 'coverage-'));
     const r = leak({ ...s, env: { ...s.env, NODE_V8_COVERAGE: coverage } }, ['--after']);
     assertExit(r, 0);
     assertOmits(r, '.DS_Store', '._probe.json', 'REQ-HRN-306');
-    const url = new URL('../src/macos-metadata.ts', import.meta.url).href;
+    const url = new URL('../../governance/src/macos-metadata.ts', import.meta.url).href;
     type Script = { url: string; functions: { functionName: string; ranges: { count: number }[] }[] };
     for (const file of fs.readdirSync(coverage)) {
       const { result } = JSON.parse(fs.readFileSync(path.join(coverage, file), 'utf8')) as { result: Script[] };

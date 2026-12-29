@@ -571,7 +571,7 @@ test('REQ-BLD-138 REQ-BLD-139: superseded requirements and every requirement of 
       ]),
       'docs/features.json': featuresJson([
         proofFeat('F-SUP-001', 'passing', ['REQ-TST-001', 'REQ-TST-002'], ['tools/ex/test/sup.test.ts']),
-        proofFeat('F-OFF-001', 'failing', ['REQ-TST-002', 'REQ-TST-003', 'REQ-TST-098'], []),
+        { ...proofFeat('F-OFF-001', 'failing', ['REQ-TST-002', 'REQ-TST-003', 'REQ-TST-098'], []), note: 'Tracked in #1.' },
         proofFeat('F-CHK-001', 'passing', ['REQ-TST-003'], ['tools/ex/test/chk.test.ts']),
       ]),
       'tools/ex/test/sup.test.ts': testSource(['REQ-TST-002 property: holds over generated inputs']),
@@ -777,7 +777,7 @@ test('REQ-BLD-201 REQ-BLD-139: an [environment] mention in a code span is not a 
       'docs/features.json': featuresJson([
         proofFeat('F-ENV-120', 'passing', ['REQ-TST-001'], ['tools/ex/test/span.test.ts']),
         proofFeat('F-ENV-121', 'passing', ['REQ-TST-002', 'REQ-TST-003'], ['tools/ex/test/sup.test.ts']),
-        proofFeat('F-ENV-122', 'failing', ['REQ-TST-004'], []),
+        { ...proofFeat('F-ENV-122', 'failing', ['REQ-TST-004'], []), note: 'Tracked in #1.' },
         proofFeat('F-ENV-123', 'passing', ['REQ-TST-005'], ['tools/ex/test/alone.test.ts']),
       ]),
       'tools/ex/test/span.test.ts': testSource(['REQ-TST-001 example case']),
@@ -797,6 +797,269 @@ test('REQ-BLD-201 REQ-BLD-139: an [environment] mention in a code span is not a 
       assertNamesFeatureRequirementAndFix(untagged[0], 'F-ENV-123', 'REQ-TST-005', result.findings);
       assert.match(untagged[0].message, /\[environment\]/, 'names the [environment] tag the row carries');
       assert.match(untagged[0].message, /\[example\] or \[property\]/, 'names the tag missing beside it');
+    },
+  );
+});
+
+const DECISIONS_WITH_D2FFD_001 = [
+  '# viewsesh decision log',
+  '',
+  '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+  '| ---- | ---------- | ------ | ---- | -------- | --------- | ------------- |',
+  '| D2ffd-001 | Retire shadow CSV ledgers and allow superseded and retired feature statuses. | 2026-12-27 | commander | session 2ffd | Single canonical sources prevent ledger drift across checks. |  |',
+  '',
+].join('\n');
+
+test('REQ-GOV-053: checkFeatures accepts valid superseded and retired features without running their listed test files', async () => {
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'docs/decisions.md': DECISIONS_WITH_D2FFD_001,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [
+        ['REQ-TST-001', 'Superseded by REQ-TST-002. Legacy requirement.'],
+        ['REQ-TST-002', 'Active replacement requirement. [example]'],
+        ['REQ-TST-003', 'Superseded by REQ-TST-002. Retired requirement.'],
+      ]),
+      'docs/features.json': featuresJson([
+        { id: 'F-ACT-001', requirements: ['REQ-TST-002'], status: 'passing', tests: ['tools/ex/test/active.test.ts'] },
+        { id: 'F-SUP-010', requirements: ['REQ-TST-001'], status: 'superseded', tests: ['tools/ex/test/nonexistent-old.test.ts'], supersededBy: ['F-ACT-001'] },
+        {
+          id: 'F-RET-010',
+          requirements: ['REQ-TST-003'],
+          status: 'retired',
+          tests: ['tools/ex/test/nonexistent-retired.test.ts'],
+          retiredReason: 'Retired per D2ffd-001 after removing legacy shadow CSV workflow.',
+        },
+      ]),
+      'tools/ex/test/active.test.ts': testSource(['REQ-TST-002 active test']),
+    },
+    async (root) => {
+      const ran: string[] = [];
+      const result = await checkFeatures(root, {
+        runTestFile: async (absPath): Promise<TestRunResult> => {
+          ran.push(absPath);
+          return { code: 0, output: 'ok', durationMs: 1 };
+        },
+      });
+      assert.deepEqual(result.findings, [], `expected zero findings for valid superseded/retired features, got: ${JSON.stringify(result.findings)}`);
+      assert.equal(result.passingFeatures, 1);
+      assert.deepEqual(result.executedTests, ['tools/ex/test/active.test.ts']);
+      assert.equal(ran.length, 1);
+    },
+  );
+});
+
+test('REQ-GOV-053: checkFeatures rejects cyclic supersededBy, missing or unadopted retiredReason, and supersededBy on passing features', async () => {
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'docs/decisions.md': DECISIONS_WITH_D2FFD_001,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [
+        ['REQ-TST-001', 'Superseded by REQ-TST-002. Legacy requirement.'],
+        ['REQ-TST-002', 'Active replacement requirement. [example]'],
+      ]),
+      'docs/features.json': featuresJson([
+        { id: 'F-CYC-001', requirements: ['REQ-TST-001'], status: 'superseded', tests: [], supersededBy: ['F-CYC-002'] },
+        { id: 'F-CYC-002', requirements: ['REQ-TST-001'], status: 'superseded', tests: [], supersededBy: ['F-CYC-001'] },
+        { id: 'F-RET-BAD-1', requirements: ['REQ-TST-001'], status: 'retired', tests: [], retiredReason: 'TBD' },
+        { id: 'F-RET-BAD-2', requirements: ['REQ-TST-001'], status: 'retired', tests: [], retiredReason: 'Retired per unadopted D9999-999 ruling.' },
+        { id: 'F-PAS-BAD', requirements: ['REQ-TST-002'], status: 'passing', tests: ['tools/ex/test/active.test.ts'], supersededBy: ['F-CYC-001'] },
+      ]),
+      'tools/ex/test/active.test.ts': testSource(['REQ-TST-002 active test']),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      const gov053 = findingsFor(result, 'REQ-GOV-053');
+      assert.ok(gov053.length >= 4, `expected REQ-GOV-053 findings for all invalid entries, got: ${JSON.stringify(result.findings)}`);
+      assert.ok(
+        gov053.some((f) => (f.featureId === 'F-CYC-001' || f.featureId === 'F-CYC-002') && /cycle|supersededBy/i.test(f.message)),
+        `expected cyclic supersededBy finding, got: ${JSON.stringify(gov053)}`,
+      );
+      assert.ok(
+        gov053.some((f) => f.featureId === 'F-RET-BAD-1' && /retiredReason/i.test(f.message)),
+        `expected placeholder retiredReason finding, got: ${JSON.stringify(gov053)}`,
+      );
+      assert.ok(
+        gov053.some((f) => f.featureId === 'F-RET-BAD-2' && /retiredReason|D9999-999/i.test(f.message)),
+        `expected unadopted decision finding, got: ${JSON.stringify(gov053)}`,
+      );
+      assert.ok(
+        gov053.some((f) => f.featureId === 'F-PAS-BAD' && /supersededBy/i.test(f.message)),
+        `expected supersededBy-on-passing finding, got: ${JSON.stringify(gov053)}`,
+      );
+    },
+  );
+});
+
+test('REQ-GOV-053: checkFeatures rejects failing Accepted-RFC features missing #<n> in note while allowing Proposed-only failing features without #<n>', async () => {
+  const proposedRfc = [
+    '# RFC-0002: Proposed Sample',
+    '',
+    '- Status: Proposed',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) |',
+    '|----|--------------------|',
+    '| REQ-PRO-001 | Proposed requirement. [example] |',
+    '',
+  ].join('\n');
+
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [['REQ-TST-001', 'Accepted requirement. [example]']]),
+      'rfcs/0002-proposed.md': proposedRfc,
+      'docs/features.json': featuresJson([
+        { id: 'F-FAIL-ACC-NO-ISSUE', requirements: ['REQ-TST-001'], status: 'failing', tests: [], note: 'Work in progress without tracking issue.' },
+        { id: 'F-FAIL-ACC-OK', requirements: ['REQ-TST-001'], status: 'failing', tests: [], note: 'Tracked in #424.' },
+        { id: 'F-FAIL-PRO-OK', requirements: ['REQ-PRO-001'], status: 'failing', tests: [], note: 'Proposed RFC work without tracking issue yet.' },
+      ]),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      const gov053 = findingsFor(result, 'REQ-GOV-053');
+      assert.ok(
+        gov053.some((f) => f.featureId === 'F-FAIL-ACC-NO-ISSUE' && /#|issue|note/i.test(f.message)),
+        `expected REQ-GOV-053 finding for failing Accepted feature missing #<n> in note, got: ${JSON.stringify(result.findings)}`,
+      );
+      assert.deepEqual(
+        result.findings.filter((f) => f.featureId === 'F-FAIL-ACC-OK' || f.featureId === 'F-FAIL-PRO-OK'),
+        [],
+        'failing Accepted feature with #<n> and Proposed-only failing feature without #<n> must pass',
+      );
+    },
+  );
+});
+
+function findDisallowedCodePointInline(text: string): string | undefined {
+  for (let i = 0; i < text.length; ) {
+    const cp = text.codePointAt(i);
+    if (cp === undefined) break;
+    const disallowed =
+      (cp >= 0x0000 && cp <= 0x001f) ||
+      (cp >= 0x007f && cp <= 0x009f) ||
+      cp === 0x061c ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      (cp >= 0x2028 && cp <= 0x202e) ||
+      (cp >= 0x2060 && cp <= 0x2069) ||
+      cp === 0xfeff;
+    if (disallowed) return `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
+    i += cp > 0xffff ? 2 : 1;
+  }
+  return undefined;
+}
+
+test('REQ-GOV-053: checkFeatures surfaces parseRfcs frontmatterErrors and parsedDecisions diagnostics as blocking sanitized findings with Action remediation', async () => {
+  // 1. Accepted RFC with malformed YAML frontmatter (missing required accepted_date and accepted_by)
+  // must NOT silently downgrade to Proposed and skip the failing-feature #<n> check.
+  const brokenAcceptedYamlRfc = [
+    '---',
+    'rfc: "0001"',
+    'status: Accepted',
+    'created: "2026-12-27"',
+    'version: "1.0"',
+    'target:',
+    '  - v0.0',
+    'description: "Accepted RFC intentionally missing acceptance pair to trigger frontmatterErrors."',
+    'authors:',
+    '  - "tester"',
+    'requires: []',
+    'supersedes: []',
+    'superseded_by: []',
+    '---',
+    '',
+    '# RFC-0001: Broken Accepted Sample',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) |',
+    '|----|--------------------|',
+    '| REQ-TST-001 | Accepted requirement whose RFC has malformed YAML frontmatter. [example] |',
+    '',
+  ].join('\n');
+
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'rfcs/0001-sample.md': brokenAcceptedYamlRfc,
+      'docs/features.json': featuresJson([
+        { id: 'F-FAIL-BROKEN-RFC', requirements: ['REQ-TST-001'], status: 'failing', tests: [], note: 'No issue reference on broken Accepted RFC.' },
+      ]),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      const fmFindings = result.findings.filter((f) => f.req === 'REQ-GOV-053' && f.path === 'rfcs/0001-sample.md');
+      assert.ok(
+        fmFindings.length > 0,
+        `expected blocking REQ-GOV-053 finding for rfcs/0001-sample.md frontmatterErrors, got ${JSON.stringify(result.findings)}`,
+      );
+      for (const f of fmFindings) {
+        assert.match(f.message, /frontmatter|accepted_date|accepted_by|malformed|invalid/i);
+        assert.match(f.message, /Action:/);
+        assert.equal(f.message.includes(root), false, 'frontmatter finding must not leak absolute host root path');
+        assert.equal(findDisallowedCodePointInline(f.message), undefined, 'frontmatter finding must contain zero REQ-HRN-108 disallowed code points');
+      }
+
+      const cli = runCli(['--root', root]);
+      assert.equal(cli.status, 1, `CLI must exit 1 on malformed RFC frontmatter; stdout=${cli.stdout} stderr=${cli.stderr}`);
+      assert.equal(cli.stdout, '');
+      assert.match(cli.stderr, /rfcs\/0001-sample\.md/);
+      assert.match(cli.stderr, /Action:/);
+      assert.equal(cli.stderr.includes(root), false, 'CLI stderr must not leak absolute host root path');
+      for (const line of cli.stderr.split('\n')) {
+        assert.equal(findDisallowedCodePointInline(line), undefined, `CLI stderr leaked disallowed code point: ${JSON.stringify(line)}`);
+      }
+    },
+  );
+
+  // 2. Malformed docs/decisions.md (parsedDecisions.diagnostics, including hostile column-0 ID and missing post-D8efc-001 rationale)
+  const brokenDecisionsMd = [
+    '# viewsesh decision log',
+    '',
+    '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+    '| ---- | ---------- | ------ | ---- | -------- | --------- | ------------- |',
+    '| D8efc-001 | Add rationale and all-or-nothing superseded_by columns. | 2026-12-25 | commander | session 8efc | Recording concise rationale keeps active status unambiguous. |  |',
+    '| BAD-\u202e\u200b\x1b-alice@example.invalid-/Users/fixture-user/secret | Broken post-cutoff decision row. | 2026-12-27 | commander | session 1062 |  |  |',
+    '',
+  ].join('\n');
+
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [['REQ-TST-001', 'Accepted requirement. [example]']]),
+      'docs/decisions.md': brokenDecisionsMd,
+      'docs/features.json': featuresJson([{ id: 'F-FAIL-DEC-ERR', requirements: ['REQ-TST-001'], status: 'failing', tests: [], note: 'Tracked in #424.' }]),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      const decFindings = result.findings.filter((f) => f.req === 'REQ-GOV-053' && f.path === 'docs/decisions.md');
+      assert.ok(
+        decFindings.length > 0,
+        `expected blocking REQ-GOV-053 finding for docs/decisions.md parsedDecisions.diagnostics, got ${JSON.stringify(result.findings)}`,
+      );
+      for (const f of decFindings) {
+        assert.match(f.message, /decision|rationale|invalid|line/i);
+        assert.match(f.message, /Action:/);
+        assert.equal(f.message.includes(root), false, 'decisions finding must not leak absolute host root path');
+        assert.equal(f.message.includes('BAD-'), false, 'decisions finding must not echo raw column-0 prefix');
+        assert.equal(f.message.includes('alice@example.invalid'), false, 'decisions finding must not echo synthetic email');
+        assert.equal(f.message.includes('/Users/fixture-user/secret'), false, 'decisions finding must not echo host path');
+        assert.equal(findDisallowedCodePointInline(f.message), undefined, 'decisions finding must contain zero REQ-HRN-108 disallowed code points');
+      }
+
+      const cli = runCli(['--root', root]);
+      assert.equal(cli.status, 1, `CLI must exit 1 on malformed docs/decisions.md; stdout=${cli.stdout} stderr=${cli.stderr}`);
+      assert.equal(cli.stdout, '');
+      assert.match(cli.stderr, /docs\/decisions\.md/);
+      assert.match(cli.stderr, /Action:/);
+      assert.equal(cli.stderr.includes(root), false, 'CLI stderr must not leak absolute host root path');
+      assert.equal(cli.stderr.includes('BAD-'), false, 'CLI stderr must not echo raw column-0 prefix');
+      assert.equal(cli.stderr.includes('alice@example.invalid'), false, 'CLI stderr must not echo synthetic email');
+      assert.equal(cli.stderr.includes('/Users/fixture-user/secret'), false, 'CLI stderr must not echo host path');
+      for (const line of cli.stderr.split('\n')) {
+        assert.equal(findDisallowedCodePointInline(line), undefined, `CLI stderr leaked disallowed code point: ${JSON.stringify(line)}`);
+      }
     },
   );
 });

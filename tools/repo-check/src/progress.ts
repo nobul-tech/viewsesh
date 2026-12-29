@@ -6,7 +6,10 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { countSentences } from '../../governance/src/decisions.ts';
 import type { CheckResult, Finding } from './types.ts';
+
+export { countSentences } from '../../governance/src/decisions.ts';
 
 export type CliIo = { stdout?: (text: string) => void; stderr?: (text: string) => void };
 export type ProgressResult = CheckResult & { notices: string[] };
@@ -60,19 +63,6 @@ function closeParen(text: string, open: number): number {
     }
   }
   return -1;
-}
-
-/** Sentences in an overview, leaving out inline code, link targets and e.g., i.e., etc., vs. (REQ-PRC-082). */
-export function countSentences(overview: string): number {
-  const s = overview
-    .replace(/`[^`]*`/g, 'code')
-    .replace(/\]\([^)]*\)/g, ']')
-    .replace(/\b(?:e\.g|i\.e)\./gi, 'eg')
-    .replace(/\b(?:etc|vs)\./gi, 'etc');
-  const ends = [...s.matchAll(/[.!?]+(?=\s|$)/g)];
-  const last = ends.length > 0 ? ends[ends.length - 1] : undefined;
-  const tail = last === undefined ? s : s.slice((last.index ?? 0) + last[0].length);
-  return ends.length + (/[A-Za-z0-9]/.test(tail) ? 1 : 0);
 }
 
 /** What REQ-PRC-083 needs of the history of HEAD. */

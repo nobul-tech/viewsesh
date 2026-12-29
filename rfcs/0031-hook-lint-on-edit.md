@@ -1,11 +1,21 @@
-# RFC-0031: Hook — lint-on-edit
+---
+rfc: "0031"
+status: Proposed
+created: "2026-12-21"
+version: "1.2"
+target:
+  - v0.1
+description: "Read-only post-edit lint-on-edit hook reporting Biome and Markdown diagnostics through native context channels without mutating."
+authors:
+  - "mission Mb34e-004-format-lint-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+requires:
+  - "0005"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb34e-004-format-lint-hooks for
-  M8326-005-hook-specifications (Antigravity), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0031: Hook — lint-on-edit
 
 Versions:
 

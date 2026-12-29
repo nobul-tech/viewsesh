@@ -1,4 +1,5 @@
-// Tests for @viewsesh/trace (RFC-0000, RFC-0008 REQ-BLD-037 to 042, 137, D40ff-008).
+// Dual-format YAML frontmatter and legacy RFC parsing tests for tools/governance/src/trace.ts
+// (RFC-0040 REQ-GOV-070; TC-0040-02).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -7,7 +8,144 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { runTrace, scanTestFile, type TestIdMatch } from '../src/trace.ts';
+import { parseRfcs, runTrace, scanTestFile, type TestIdMatch } from '../src/trace.ts';
+
+function yamlRfc(num: string, status: string, title: string, reqRows: ReadonlyArray<readonly [string, string]>): string {
+  const lines = ['---', `rfc: "${num}"`, `status: ${status}`];
+  if (status === 'Accepted' || status === 'Implemented') {
+    lines.push('accepted_date: "2026-12-28"', 'accepted_by: D1062-002');
+  }
+  lines.push(
+    'created: "2026-12-27"',
+    'version: "1.0"',
+    'target: v0.0',
+    'description: "Synthetic RFC fixture for parseRfcs dual-format status and line testing."',
+    'authors:',
+    '  - "mission test"',
+    'requires: []',
+    'supersedes: []',
+    status === 'Superseded' ? 'superseded_by:\n  - "0001"' : 'superseded_by: []',
+    '---',
+    '',
+    `# RFC-${num}: ${title}`,
+    '',
+    'Versions:',
+    '',
+    '- v1.0 (2026-12-27, mission test) initial version.',
+    '',
+    '## Summary',
+    '',
+    'Fixture summary.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    ...reqRows.map(([id, text]) => `| ${id} | ${text} | v0.0 |`),
+    '',
+  );
+  return lines.join('\n');
+}
+
+function legacyRfc(num: string, status: string, title: string, reqRows: ReadonlyArray<readonly [string, string]>): string {
+  return [
+    `# RFC-${num}: ${title}`,
+    '',
+    `- Status: ${status}`,
+    '- Created: 2026-12-08',
+    '- Authors: mission test',
+    '',
+    '## Summary',
+    '',
+    'Legacy fixture summary.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) |',
+    '| --- | --- |',
+    ...reqRows.map(([id, text]) => `| ${id} | ${text} |`),
+    '',
+  ].join('\n');
+}
+
+function exactLineOf(content: string, token: string): number {
+  const idx = content.split('\n').findIndex((l) => l.includes(token));
+  assert.ok(idx >= 0, `expected line containing ${token}`);
+  return idx + 1;
+}
+
+test('REQ-GOV-070: parseRfcs reads status and requirement rows with exact 1-based line numbers from both YAML-frontmatter and legacy RFCs', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-gov-trace-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+  const rfcsDir = path.join(root, 'rfcs');
+  fs.mkdirSync(rfcsDir, { recursive: true });
+
+  const fixtures: Array<{ filename: string; content: string; expectedStatus: string; expectedTitle: string }> = [
+    {
+      filename: '0001-yaml-accepted.md',
+      content: yamlRfc('0001', 'Accepted', 'YAML Accepted', [
+        ['REQ-TST-001', 'Active accepted requirement. [example]'],
+        ['REQ-TST-002', 'Superseded by REQ-TST-001. Old requirement.'],
+      ]),
+      expectedStatus: 'Accepted',
+      expectedTitle: 'YAML Accepted',
+    },
+    {
+      filename: '0002-yaml-implemented.md',
+      content: yamlRfc('0002', 'Implemented', 'YAML Implemented', [['REQ-TST-003', 'Implemented requirement. [example]']]),
+      expectedStatus: 'Implemented',
+      expectedTitle: 'YAML Implemented',
+    },
+    {
+      filename: '0003-yaml-superseded.md',
+      content: yamlRfc('0003', 'Superseded', 'YAML Superseded', [['REQ-TST-004', 'Superseded RFC requirement. [example]']]),
+      expectedStatus: 'Superseded',
+      expectedTitle: 'YAML Superseded',
+    },
+    {
+      filename: '0004-yaml-rejected.md',
+      content: yamlRfc('0004', 'Rejected', 'YAML Rejected', [['REQ-TST-005', 'Rejected RFC requirement. [example]']]),
+      expectedStatus: 'Rejected',
+      expectedTitle: 'YAML Rejected',
+    },
+    {
+      filename: '0005-yaml-proposed.md',
+      content: yamlRfc('0005', 'Proposed', 'YAML Proposed', [['REQ-TST-006', 'Proposed RFC requirement. [example]']]),
+      expectedStatus: 'Proposed',
+      expectedTitle: 'YAML Proposed',
+    },
+    {
+      filename: '0006-legacy-accepted.md',
+      content: legacyRfc('0006', 'Accepted', 'Legacy Accepted', [['REQ-TST-007', 'Legacy accepted requirement. [example]']]),
+      expectedStatus: 'Accepted',
+      expectedTitle: 'Legacy Accepted',
+    },
+  ];
+
+  for (const fx of fixtures) {
+    fs.writeFileSync(path.join(rfcsDir, fx.filename), fx.content, 'utf8');
+  }
+
+  const parsed = parseRfcs(root);
+  assert.equal(parsed.length, fixtures.length);
+
+  for (let i = 0; i < fixtures.length; i += 1) {
+    const fx = fixtures[i];
+    const doc = parsed[i];
+    assert.equal(doc.file, `rfcs/${fx.filename}`);
+    assert.equal(doc.title, fx.expectedTitle, `${fx.filename}: title mismatch`);
+    assert.equal(doc.status, fx.expectedStatus, `${fx.filename}: expected status ${fx.expectedStatus}, got ${doc.status}`);
+    for (const req of doc.reqs) {
+      assert.equal(req.status, fx.expectedStatus, `${req.id}: req.status must match RFC status ${fx.expectedStatus}`);
+      assert.equal(req.line, exactLineOf(fx.content, `| ${req.id} |`), `${req.id}: exact 1-based line number mismatch`);
+    }
+  }
+
+  assert.equal(parsed[0].reqs[0].superseded, false);
+  assert.equal(parsed[0].reqs[1].superseded, true);
+});
+
+// Tests for @viewsesh/governance trace (RFC-0000, RFC-0008 REQ-BLD-037 to 042, 137, 200, D40ff-008).
 
 const TRACE_CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'trace.ts');
 
@@ -618,4 +756,112 @@ test('REQ-BLD-200 scanTestFile gives kind environment for a name whose text afte
     matches.map((m) => ({ id: m.id, line: m.line, kind: (m as TestIdMatch & { kind?: string }).kind })),
     expected,
   );
+});
+
+test('REQ-BLD-037 REQ-GOV-070: parseRfcs and runTrace fail closed on malformed YAML frontmatter instead of silently defaulting to Proposed', (t) => {
+  // Positive control: valid YAML frontmatter RFC parses with its real status and passes runTrace cleanly
+  const validRoot = makeRepo(t, {
+    rfcs: {
+      '0001-valid-yaml.md': yamlRfc('0001', 'Accepted', 'Valid YAML RFC', [['REQ-TST-001', 'The tool shall validate frontmatter. [example]']]),
+    },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "import test from 'node:test';\ntest('REQ-TST-001 valid yaml coverage', () => {});\n",
+    },
+  });
+  const validParsed = parseRfcs(validRoot);
+  assert.strictEqual(validParsed.length, 1);
+  assert.strictEqual(validParsed[0].status, 'Accepted');
+  const validTrace = runTrace({ root: validRoot, write: false });
+  assert.strictEqual(validTrace.exitCode, 0, validTrace.stderr);
+  assert.strictEqual(validTrace.findings.length, 0);
+
+  // Negative control 1: malformed LF YAML frontmatter (unquoted rfc + comment carrying hostile canary)
+  const CANARY = 'SYNTHETIC_TRACE_YAML_CANARY_8842';
+  const malformedYaml = [
+    '---',
+    'rfc: 0001',
+    `# disallowed comment ${CANARY}`,
+    'status: Accepted',
+    '---',
+    '',
+    '# RFC-0001: Malformed YAML RFC',
+    '',
+    '## Summary',
+    '',
+    'Fixture summary.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    '| REQ-TST-001 | Active requirement under malformed frontmatter. [example] | v0.0 |',
+    '',
+  ].join('\n');
+
+  const badLfRoot = makeRepo(t, {
+    rfcs: { '0001-malformed-yaml.md': malformedYaml },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "import test from 'node:test';\ntest('REQ-TST-001 malformed yaml coverage', () => {});\n",
+    },
+  });
+  const badLfRes = runTrace({ root: badLfRoot, write: false });
+  assert.strictEqual(
+    badLfRes.exitCode,
+    1,
+    `malformed LF YAML frontmatter must fail closed with exitCode 1, got ${badLfRes.exitCode} stderr=${badLfRes.stderr}`,
+  );
+  assert.ok(badLfRes.findings.length > 0, 'malformed LF YAML frontmatter must emit at least one finding');
+  const lfFinding = badLfRes.findings.find(
+    (f) => f.message.includes('rfcs/0001-malformed-yaml.md') && /frontmatter|yaml|schema/i.test(`${f.message} ${f.action}`),
+  );
+  assert.ok(lfFinding !== undefined, `expected finding naming rfcs/0001-malformed-yaml.md and frontmatter error, got ${JSON.stringify(badLfRes.findings)}`);
+  assert.ok(lfFinding.action.length > 0, 'finding must include actionable remediation');
+  assert.match(badLfRes.stderr, /Action:/);
+  assert.strictEqual(badLfRes.stderr.includes(CANARY), false, `stderr must not echo raw untrusted frontmatter payload: ${badLfRes.stderr}`);
+  assert.strictEqual(badLfRes.stderr.includes(badLfRoot), false, `stderr must not leak absolute repo root path: ${badLfRes.stderr}`);
+
+  // Negative control 2: CRLF malformed YAML frontmatter (unclosed block on Implemented RFC that must not downgrade to Proposed)
+  const unclosedCrlfYaml = [
+    '---',
+    'rfc: "0002"',
+    'status: Implemented',
+    `unknown_key: "${CANARY}"`,
+    '',
+    '# RFC-0002: Unclosed YAML RFC',
+    '',
+    '## Summary',
+    '',
+    'Fixture summary.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    '| REQ-IMP-001 | Implemented requirement under unclosed frontmatter. [example] | v0.0 |',
+    '',
+  ].join('\r\n');
+
+  const badCrlfRoot = makeRepo(t, {
+    rfcs: { '0002-unclosed-yaml.md': unclosedCrlfYaml },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "import test from 'node:test';\ntest('REQ-IMP-001 unclosed yaml coverage', () => {});\n",
+    },
+  });
+  const badCrlfRes = runTrace({ root: badCrlfRoot, write: false });
+  assert.strictEqual(
+    badCrlfRes.exitCode,
+    1,
+    `unclosed CRLF YAML frontmatter must fail closed with exitCode 1, got ${badCrlfRes.exitCode} stderr=${badCrlfRes.stderr}`,
+  );
+  assert.ok(badCrlfRes.findings.length > 0, 'unclosed CRLF YAML frontmatter must emit at least one finding');
+  const crlfFinding = badCrlfRes.findings.find(
+    (f) => f.message.includes('rfcs/0002-unclosed-yaml.md') && /frontmatter|yaml|schema/i.test(`${f.message} ${f.action}`),
+  );
+  assert.ok(crlfFinding !== undefined, `expected finding naming rfcs/0002-unclosed-yaml.md and frontmatter error, got ${JSON.stringify(badCrlfRes.findings)}`);
+  assert.ok(crlfFinding.action.length > 0);
+  assert.strictEqual(badCrlfRes.stderr.includes(CANARY), false, `stderr must not echo raw untrusted frontmatter payload: ${badCrlfRes.stderr}`);
+  assert.strictEqual(badCrlfRes.stderr.includes(badCrlfRoot), false, `stderr must not leak absolute repo root path: ${badCrlfRes.stderr}`);
 });

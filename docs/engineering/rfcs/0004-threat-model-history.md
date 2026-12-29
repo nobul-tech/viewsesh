@@ -6,6 +6,25 @@
 
 ## Versions
 
+- v1.28 (2026-12-21, mission Mcdf7-006-consolidate-rfc0004 under
+  M8326-002-product-architecture; no requirement changed, D7141-041):
+  integrates Phase 4 (`M8326-001`) threat-table clauses into T13 (maps
+  RFC-0008 REQ-BLD-230 to 233 in place of superseded 190, 191 and 194,
+  keeping REQ-SEC-199 pending #376 alignment; updates the `approvedPackages`
+  residual risk for #186 and #292 and adds the #386 manifest-schema gap),
+  T16 (maps REQ-HRN-080 and RFC-0016 REQ-DLV-022, replaces legacy
+  REQ-HRN-272 with 286 per D717a-018, updates the harness-settings and
+  credential-deny residual risk for D65ce-021/#309, D2882-026, Phase 7
+  reconciliation of REQ-HRN-170/#308/legacy `.cursor/cli.json` and RFC-0014
+  REQ-HRN-202, holding REQ-SEC-155 supersession until verified on every
+  surface), T21 (maps REQ-BLD-230 and appends the #386 manifest-schema
+  residual risk), T26 and T27 (cites Proposed RFC-0022 #343 controls
+  REQ-API-001, 002, 003, 011, 013, 020 to 023, 030 to 032 as Proposed
+  pending acceptance per P19); updates T15 to replace legacy REQ-HRN-272
+  and 273 with 286 and 287 (D717a-018); notes RFC-0003 REQ-ING-039 and 040
+  macOS metadata skip (D65ce-036, D65ce-037, #230) in T4 and T12; verifies
+  all active product `REQ-SEC` mappings across RFC-0001 to RFC-0003 and
+  RFC-0013.
 - v1.27 (2026-12-15, mission 2882-53-rfc21, #173) maps the publication
   boundary and release flags of
   [RFC-0021](../../../rfcs/0021-developer-experience-and-releases.md) to T13

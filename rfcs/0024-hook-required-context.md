@@ -1,11 +1,21 @@
-# RFC-0024: Hook — required-context
+---
+rfc: "0024"
+status: Proposed
+created: "2026-12-21"
+version: "1.1"
+target:
+  - v0.0
+description: "Single-purpose required-context hook delivering three reading scopes, lifecycle triggers, fresh retrieval and pre-emission checks."
+authors:
+  - "mission Mb34e-001-context-hooks for M8326-005-hook-specifications (Antigravity)"
+requires:
+  - "0005"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb34e-001-context-hooks for M8326-005-hook-specifications
-  (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0024: Hook — required-context
 
 Versions:
 

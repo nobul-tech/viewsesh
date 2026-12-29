@@ -1,5 +1,5 @@
-// PostToolUse format, lint and decisions/principles reminder hook
-// (RFC-0005 REQ-HRN-008, 012, 028, 044, 273).
+// PostToolUse format and lint hook
+// (RFC-0005 REQ-HRN-008, 012, 044, 182, 287).
 //
 // Run with Node 26: node tools/agent-hooks/src/format-on-edit.ts --via agy
 
@@ -158,16 +158,6 @@ export function runFormatOnEdit(stdin: string, env: Record<string, string | unde
           notes.push(`Markdown lint findings (${relPosix || path.basename(absPath)}):\n${findings.join('\n')}`);
         }
       }
-    }
-
-    if (relPosix === 'docs/decisions.md') {
-      notes.push(
-        'Reminder (REQ-HRN-028, D7141-050): docs/decisions.md changed. Check docs/design-principles.md in the same change so every decision is cited by a principle.',
-      );
-    } else if (relPosix === 'docs/design-principles.md') {
-      notes.push(
-        'Reminder (REQ-HRN-028, D7141-050): docs/design-principles.md changed. Check docs/decisions.md in the same change so every principle cites its settled decisions.',
-      );
     }
 
     if (notes.length === 0) return agyAllow();

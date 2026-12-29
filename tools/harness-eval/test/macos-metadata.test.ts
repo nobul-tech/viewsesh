@@ -1,4 +1,4 @@
-// REQ-BLD-184 (RFC-0008, "macOS metadata files"; D65ce-036): the directory
+// REQ-BLD-235 (RFC-0008, "macOS metadata files"; D65ce-036): the directory
 // walker of tools/harness-eval/src/eval.ts (`listDir`) skips every macOS
 // metadata file (`.DS_Store`, or a name starting with `._`). The test runs
 // validateCases over a copy, under os.tmpdir(), of the repository's tracked
@@ -52,7 +52,7 @@ function plant(dir: string): void {
   for (const name of names) fs.writeFileSync(path.join(dir, `._${name}`), APPLE_DOUBLE);
 }
 
-test('REQ-BLD-184 harness:eval validateCases gives the same checks with ._* and .DS_Store beside the cases and rules', (t) => {
+test('REQ-BLD-235 harness:eval validateCases gives the same checks with ._* and .DS_Store beside the cases and rules', (t) => {
   const cleanRoot = copy(t);
   const clean = validateCases(cleanRoot);
   assert.deepEqual([clean.ok, clean.cases.length], [true, 2], `the clean copy's two cases are valid: ${JSON.stringify(clean.checks)}`);

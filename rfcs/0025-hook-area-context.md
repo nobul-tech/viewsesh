@@ -1,11 +1,21 @@
-# RFC-0025: Hook — area-context
+---
+rfc: "0025"
+status: Proposed
+created: "2026-12-21"
+version: "1.1"
+target:
+  - v0.0
+description: "Single-purpose area-context hook loading co-located JSON and Markdown area guidance with static shell matching and gap reporting."
+authors:
+  - "mission Mb34e-001-context-hooks for M8326-005-hook-specifications (Antigravity)"
+requires:
+  - "0005"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb34e-001-context-hooks for M8326-005-hook-specifications
-  (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0025: Hook — area-context
 
 Versions:
 

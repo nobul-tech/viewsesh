@@ -1,5 +1,5 @@
 // Tests for Antigravity (`--via agy`) hooks (RFC-0005 REQ-HRN-287, 274, 279,
-// 008, 010, 012, 028, 044, 056, 255, 256; RFC-0007 REQ-HRN-103, 024).
+// 008, 010, 012, 182, 044, 056, 255, 256; RFC-0007 REQ-HRN-103, 024).
 //
 // corpus-guard scans this file too, so identities and harness record keys are
 // assembled at run time rather than written literally.
@@ -517,9 +517,9 @@ test('REQ-HRN-290 session-context --via agy stays compact and untruncated with 4
   assert.ok(msg.includes('docs/progress.md') && msg.includes('docs/plans/'));
 });
 
-// ---------------------------------------------------------------- REQ-HRN-287 REQ-HRN-008 REQ-HRN-028 format-on-edit
+// ---------------------------------------------------------------- REQ-HRN-287 REQ-HRN-008 REQ-HRN-182 format-on-edit
 
-test('REQ-HRN-287 REQ-HRN-008 REQ-HRN-028 format-on-edit --via agy appends diagnostics and decisions/principles reminder via overwriteResult preserving result', (t) => {
+test('REQ-HRN-287 REQ-HRN-008 REQ-HRN-182 format-on-edit --via agy appends diagnostics via overwriteResult preserving result without retired parity reminder', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-fmt-');
   fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
   const decisionsPath = path.join(root, 'docs', 'decisions.md');
@@ -540,12 +540,31 @@ test('REQ-HRN-287 REQ-HRN-008 REQ-HRN-028 format-on-edit --via agy appends diagn
     { runMarkdownLint: () => [] },
   );
   assert.equal(rDec.exitCode, 0);
-  const pDec = JSON.parse(rDec.stdout) as Record<string, unknown>;
+  assert.equal(rDec.stdout, '');
+  assert.equal(rDec.stderr, '');
+  assert.equal(rDec.stdout.includes('docs/design-principles.md'), false);
+  assert.equal(rDec.stdout.includes('REQ-HRN-028'), false);
+
+  const rDecDirty = runFormatOnEdit(
+    JSON.stringify({
+      hookEventName: 'PostToolUse',
+      conversationId: 'c1',
+      rootConversationId: 'c1',
+      cwd: root,
+      toolCall: { id: 't1b', name: 'edit_file', args: { Path: decisionsPath, Target: 'a', Replacement: 'b' } },
+      result: 'Edited docs/decisions.md successfully',
+    }),
+    {},
+    { runMarkdownLint: () => ['MD013 line-length at docs/decisions.md:1'] },
+  );
+  assert.equal(rDecDirty.exitCode, 0);
+  const pDec = JSON.parse(rDecDirty.stdout) as Record<string, unknown>;
   assert.deepEqual(Object.keys(pDec), ['overwriteResult']);
   const decText = String(pDec.overwriteResult);
   assert.ok(decText.startsWith('Edited docs/decisions.md successfully'));
-  assert.ok(decText.includes('docs/design-principles.md'));
-  assert.ok(decText.includes('REQ-HRN-028'));
+  assert.ok(decText.includes('MD013'));
+  assert.equal(decText.includes('docs/design-principles.md'), false);
+  assert.equal(decText.includes('REQ-HRN-028'), false);
 
   const rPri = runFormatOnEdit(
     JSON.stringify({
@@ -560,10 +579,9 @@ test('REQ-HRN-287 REQ-HRN-008 REQ-HRN-028 format-on-edit --via agy appends diagn
     { runMarkdownLint: () => [] },
   );
   assert.equal(rPri.exitCode, 0);
-  const pPri = JSON.parse(rPri.stdout) as Record<string, unknown>;
-  assert.deepEqual(Object.keys(pPri), ['overwriteResult']);
-  assert.ok(String(pPri.overwriteResult).includes('Wrote file'));
-  assert.ok(String(pPri.overwriteResult).includes('docs/decisions.md'));
+  assert.equal(rPri.stdout, '');
+  assert.equal(rPri.stderr, '');
+  assert.equal(rPri.stdout.includes('docs/decisions.md'), false);
 
   // Markdown edit invokes runMarkdownLint and surfaces findings in overwriteResult preserving result.
   const mdPath = path.join(root, 'docs', 'notes.md');

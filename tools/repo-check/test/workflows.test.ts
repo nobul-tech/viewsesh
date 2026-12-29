@@ -2046,14 +2046,14 @@ test('REQ-HRN-208 checkWorkflows and live .github/workflows/release.yml enforce 
 // row and the "gates.yml makes RFC-0005's gate decisions due" bullet; RFC-0005,
 // "Gate decisions"; D65ce-029). Events, the main-only condition and the runner
 // report under REQ-BLD-050; the one job, its permissions, checkout and command
-// under REQ-HRN-264, the requirement the job serves (RFC-0008 follow-up F2
+// under REQ-HRN-081, the requirement the job serves (RFC-0008 follow-up F2
 // names no requirement of its own yet); `issues: write` on gate-review alone
 // under REQ-BLD-095. Every expected finding names gates.yml, the job and the
 // fix (D40ff-008). The fixture tree of the tests above holds no gates.yml and
 // still passes every rule, so only the real repository must hold the file.
 
 const REQ_050 = 'REQ-BLD-050';
-const REQ_HRN_264 = 'REQ-HRN-264';
+const REQ_HRN_081 = 'REQ-HRN-081';
 const GATES_WF = '.github/workflows/gates.yml';
 const GATES_NAME = 'gates.yml';
 const GATE_JOB = 'gate-review';
@@ -2183,7 +2183,7 @@ for (const c of GATES_050_CASES) {
   });
 }
 
-// REQ-HRN-264: gate-review is the one job, holds exactly contents: read,
+// REQ-HRN-081: gate-review is the one job, holds exactly contents: read,
 // actions: read and issues: write, checks out with full history and no
 // persisted token, and runs gates:review --issues with GH_TOKEN from env:; it
 // runs no harness.
@@ -2191,7 +2191,7 @@ for (const c of GATES_050_CASES) {
 const OTHER_GATES_JOB: Job = [...head('ubuntu-24.04'), ...steps(CHECKOUT, SETUP, run('Tests', ['npm test']))];
 const REVIEW_ENV = { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' };
 
-const GATES_264_CASES: GatesCase[] = [
+const GATES_081_CASES: GatesCase[] = [
   { what: 'no gate-review job', o: { jobId: 'review' }, names: [GATES_NAME, GATE_JOB] },
   { what: 'a second job', o: { extraJobs: { lint: OTHER_GATES_JOB } }, names: [GATES_NAME, 'lint', GATE_JOB] },
   {
@@ -2252,9 +2252,9 @@ const GATES_264_CASES: GatesCase[] = [
   },
 ];
 
-for (const c of GATES_264_CASES) {
-  test(`REQ-HRN-264 a gates.yml with ${c.what} fails, naming gates.yml, the job and the fix`, (t) => {
-    assertFinding(check(t, gatesTree(c.o)), REQ_HRN_264, GATES_WF, ...c.names);
+for (const c of GATES_081_CASES) {
+  test(`REQ-HRN-081 a gates.yml with ${c.what} fails, naming gates.yml, the job and the fix`, (t) => {
+    assertFinding(check(t, gatesTree(c.o)), REQ_HRN_081, GATES_WF, ...c.names);
   });
 }
 
@@ -2284,7 +2284,7 @@ test('REQ-BLD-095 a job named gate-review in another workflow holding issues: wr
 
 // The real repository holds gates.yml as RFC-0008 gives it, and passes.
 
-test('REQ-BLD-050, REQ-HRN-264 live .github/workflows/gates.yml exists, parses, holds gate-review as RFC-0008 gives it, and the repository workflows hold no finding', () => {
+test('REQ-BLD-050, REQ-HRN-081 live .github/workflows/gates.yml exists, parses, holds gate-review as RFC-0008 gives it, and the repository workflows hold no finding', () => {
   const wfPath = path.join(REPO_ROOT, GATES_WF);
   assert.equal(fs.existsSync(wfPath), true, `${GATES_WF} must exist (RFC-0008, "CI workflows"; D65ce-029)`);
   const parsed = parseDocument(fs.readFileSync(wfPath, 'utf8'));
@@ -2323,4 +2323,69 @@ test('REQ-BLD-050, REQ-HRN-264 live .github/workflows/gates.yml exists, parses, 
   );
 
   assert.deepEqual(checkWorkflows(REPO_ROOT).findings, []);
+});
+
+test('REQ-GOV-070 governance:sync is an allowed contract script', (t) => {
+  const p = pkg() as { scripts: Record<string, string> };
+  p.scripts['governance:sync'] = 'node tools/governance/src/governance-sync.ts';
+  const files = {
+    ...withJobs(OTHER, (jobs) => {
+      jobs.guard = [...head('ubuntu-24.04'), ...steps(CHECKOUT, SETUP, run('Governance sync check', ['npm run governance:sync -- --check']))];
+    }),
+    [PKG]: json(p),
+  };
+  assertPasses(check(t, files), REQ_030, [OTHER, PKG]);
+});
+
+test('REQ-GOV-080 check:refs and audit:refs are allowed contract scripts', (t) => {
+  const p = pkg() as { scripts: Record<string, string> };
+  p.scripts['check:refs'] = 'node tools/repo-check/src/doc-refs.ts';
+  p.scripts['audit:refs'] = 'node tools/repo-check/src/doc-refs.ts --all';
+  const files = {
+    ...withJobs(OTHER, (jobs) => {
+      jobs.guard = [
+        ...head('ubuntu-24.04'),
+        ...steps(
+          CHECKOUT,
+          SETUP,
+          run('Targeted doc refs check', ['npm run check:refs -- --staged']),
+          run('Repository-wide doc refs audit', ['npm run audit:refs']),
+        ),
+      ];
+    }),
+    [PKG]: json(p),
+  };
+  assertPasses(check(t, files), REQ_030, [OTHER, PKG]);
+});
+
+test('REQ-HRN-081 malformed gates.yml emits active REQ-HRN-081 findings and zero superseded gate-job requirement findings', (t) => {
+  // Positive control: a valid gates.yml emits zero workflow findings.
+  assert.deepEqual(check(t, gatesTree()).findings, []);
+
+  const malformedCases: readonly GatesCase[] = [
+    { what: 'missing gate-review job', o: { jobId: 'review' }, names: [GATES_NAME, GATE_JOB] },
+    { what: 'unexpected extra job', o: { extraJobs: { lint: OTHER_GATES_JOB } }, names: [GATES_NAME, 'lint', GATE_JOB] },
+    {
+      what: 'incomplete gate-review permissions',
+      o: { perms: ['permissions:', '  contents: read', '  issues: write'] },
+      names: [GATES_NAME, GATE_JOB, ...GATES_PERM_NAMES],
+    },
+    { what: 'shallow checkout', o: { checkoutWith: ['fetch-depth: 1', 'persist-credentials: false'] }, names: [GATES_NAME, GATE_JOB, 'fetch-depth: 0'] },
+    {
+      what: 'missing GH_TOKEN env on gates:review step',
+      o: { reviewStep: run('Review the gates', [GATES_COMMAND], { GH_REPO: '${{ github.repository }}' }) },
+      names: [GATES_NAME, GATE_JOB, 'GH_TOKEN', 'env'],
+    },
+    {
+      what: 'harness execution step',
+      o: { extraSteps: [run('Evaluate the harness', ['npm run harness:eval -- --json'])] },
+      names: [GATES_NAME, GATE_JOB, 'harness'],
+    },
+  ];
+
+  for (const c of malformedCases) {
+    const r = check(t, gatesTree(c.o));
+    assertFinding(r, 'REQ-HRN-081', GATES_WF, ...c.names);
+    assert.deepEqual(findingsOf(r, 'REQ-HRN-264'), [], `${c.what}: must emit zero findings under superseded requirement ID; got ${JSON.stringify(r.findings)}`);
+  }
 });

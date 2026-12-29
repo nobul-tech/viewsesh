@@ -1,10 +1,23 @@
-# RFC-0006: Exports and Bates numbering
+---
+rfc: "0006"
+status: Proposed
+created: "2026-12-08"
+version: "1.4"
+target:
+  - v0.2
+description: "Bates-numbered v0.2 e-discovery productions with PDF and native load files, custody logs and page-level content verification."
+authors:
+  - "session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0002"
+  - "0009"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-08
-- Authors: session commander 7141 (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0006: Exports and Bates numbering
 
 Versions:
 

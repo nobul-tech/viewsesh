@@ -4,11 +4,18 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0015)
 
-Archived `Versions:` entries (`v1.0` to `v1.11`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.12`, newest first) moved verbatim
 from `RFC-0015` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.12 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
+  `REQ-PRC-104` with `REQ-PRC-133` aligning `docs/progress.md` rotation with
+  `D8326-006` (`docs/progress-history/YYYY-MM.md`, latest three inline entries,
+  zero day-count constraint, `v0.0`, `#241`), adds Proposed `RFC-0040` to
+  "Boundaries with other RFCs", and notes
+  `docs/engineering/357-replacements.csv` retirement under `D2ffd-001` (`S10`).
+  Archives `v1.9` in `0015-agentic-development-history.md`.
 - v1.11 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) marks
   `REQ-PRC-012` superseded by `RFC-0000` `REQ-GOV-023` (`D8326-016`, `P19`) and
   updates the review matrix for the CI-checked subagent-orchestrating

@@ -47,7 +47,7 @@ const USAGE =
 const BUDGET_ACT = 'Move detail to agents/rules/, trim prose keeping principles/citations, or record decision/RFI raising RFC-0005 & RFC-0014 budget.';
 const unq = (s: string) => ((s[0] === '"' && s.endsWith('"')) || (s[0] === "'" && s.endsWith("'")) ? s.slice(1, -1) : s);
 const readIf = (p: string) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null);
-// macOS metadata files are never cases or rules (RFC-0008 REQ-BLD-184, D65ce-036).
+// macOS metadata files are never cases or rules (RFC-0008 REQ-BLD-235, D65ce-036).
 const listDir = (d: string, e: string) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(e) && !isMacosMetadata(f)) : []).sort();
 const sum = <T>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
 const avg = <T>(a: T[], f: (x: T) => number) => sum(a, f) / a.length;

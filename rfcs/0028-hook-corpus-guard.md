@@ -1,14 +1,30 @@
-# RFC-0028: Hook — corpus-guard
+---
+rfc: "0028"
+status: Proposed
+created: "2026-12-21"
+version: "1.2"
+target:
+  - v0.1
+description: "Corpus-guard hook blocking real transcripts, private identities and hidden bidi or zero-width characters across hooks and CI."
+authors:
+  - "mission Mb34e-003-corpus-tdd-hooks for M8326-005-hook-specifications (Antigravity)"
+requires:
+  - "0004"
+  - "0005"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb34e-003-corpus-tdd-hooks for M8326-005-hook-specifications
-  (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0028: Hook — corpus-guard
 
 Versions:
 
+- v1.2 (2026-12-29, mission Mdc3a-004-rfcs-0021-0028-0029-0034-cleanup) removes
+  two legacy session RFI tags in `Design` and `Alternatives` already governed
+  by `D8326-015` and `#355`, adds `## Supplements` linking
+  `0028-hook-corpus-guard-diagrams.md` (`REQ-GOV-017`), and keeps all
+  `REQ-HOK-200`–`211` rows unchanged (`D1062-001`, `REQ-GOV-082`).
 - v1.1 (2026-12-21, mission M8326-018-phase8-hook-rulings-and-pipe-fix) adopts
   Commander decision `D8326-015` resolving `RFI 2432-10` (`#355`): scopes
   default `corpus-guard` enforcement (`REQ-HOK-201`) to repository paths
@@ -117,11 +133,11 @@ and its linked worktrees undergo G1 path checks, G3/G4 transcript-shape checks
 (including nested JSON values and multi-line blocks), whole-file
 synthetic-marker verification for `fixtures/synthetic/**/*.jsonl` and `#213`
 hidden bidirectional, directional or zero-width Unicode scanning outside
-`MANIFEST.json` generated fixtures. Under `D8326-015` (`RFI 2432-10`, `#355`,
-`S4`), default pre-write protection starts at the repository and its linked
-worktrees: destinations resolved outside those boundaries are allowed by
-default, while multi-file patches still check every in-repository target. Any
-wider external-write coverage requires an explicit opt-in policy.
+`MANIFEST.json` generated fixtures. Under `D8326-015` (`#355`, `S4`), default
+pre-write protection starts at the repository and its linked worktrees:
+destinations resolved outside those boundaries are allowed by default, while
+multi-file patches still check every in-repository target. Any wider
+external-write coverage requires an explicit opt-in policy.
 
 ### Native input and output contract
 
@@ -237,9 +253,9 @@ CI guards remain active (`REQ-HOK-211`).
   `D65ce-015`); silent mutation hides hostile input and breaks fixture byte
   fidelity.
 - Enforce `corpus-guard` by default on writes outside the repository and its
-  linked worktrees: rejected (`D8326-015`, `RFI 2432-10`, `#355`); default
-  protection starts at the repository and linked worktrees while keeping any
-  wider external-write policy explicit and opt-in.
+  linked worktrees: rejected (`D8326-015`, `#355`); default protection starts
+  at the repository and linked worktrees while keeping any wider external-write
+  policy explicit and opt-in.
 
 ## Security and privacy
 
@@ -283,6 +299,12 @@ implementation migration.
 ## Unresolved questions
 
 None.
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0028-hook-corpus-guard-diagrams.md)
+  (`FIG-0028-01`, `FIG-0028-02`): pre-write hook scanning flow and layered
+  agent, Git and CI corpus protection.
 
 ## Sources
 

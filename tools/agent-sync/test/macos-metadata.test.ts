@@ -1,4 +1,4 @@
-// REQ-BLD-184 (RFC-0008, "macOS metadata files"; D65ce-036): `npm run
+// REQ-BLD-235 (RFC-0008, "macOS metadata files"; D65ce-036): `npm run
 // agents:sync` lists agents/, rfcs/, the generated directories and the
 // code it checks area-rule coverage of without reading a macOS metadata
 // file (`.DS_Store`, or a name starting with `._`). Each test runs sync over
@@ -69,7 +69,7 @@ function plant(root: string): string[] {
   return planted;
 }
 
-test('REQ-BLD-184 agents:sync --check gives the same result with ._* and .DS_Store beside its sources, outputs and checked code', (t) => {
+test('REQ-BLD-235 agents:sync --check gives the same result with ._* and .DS_Store beside its sources, outputs and checked code', (t) => {
   const clean = runSync(copyRepository(t), { check: true });
   assert.ok(clean.ok && clean.alwaysLoaded.claude.total > 0, `sync passes over the clean copy: ${clean.errors.join('\n')}`);
   const planted = copyRepository(t);
@@ -77,7 +77,7 @@ test('REQ-BLD-184 agents:sync --check gives the same result with ._* and .DS_Sto
   assert.deepEqual(runSync(planted, { check: true }), clean);
 });
 
-test('REQ-BLD-184 agents:sync writes and removes the same files with ._* and .DS_Store planted, and leaves each planted file in place', (t) => {
+test('REQ-BLD-235 agents:sync writes and removes the same files with ._* and .DS_Store planted, and leaves each planted file in place', (t) => {
   const clean = runSync(copyRepository(t), { check: false });
   const root = copyRepository(t);
   const planted = plant(root);

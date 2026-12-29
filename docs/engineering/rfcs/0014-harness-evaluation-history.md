@@ -4,12 +4,32 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0014)
 
-Archived version entries (`v1.0` through `v1.9`) for RFC-0014 under
-`D8326-004`. The latest three versions (`v1.10` through `v1.12`) stay inline
+Archived version entries (`v1.0` through `v1.10`) for RFC-0014 under
+`D8326-004`. The latest three versions (`v1.11` through `v1.13`) stay inline
 in RFC-0014.
 
 ## Versions
 
+- v1.10 (2026-12-21, mission Mae92-004-rfc0014 for M8326-004-shared-harness,
+  review after): consolidates RFC-0014 across all four supported harnesses
+  (Claude Code, Cursor agent CLI 2.x, Antigravity and Codex); updates the
+  Requirements range note to include `REQ-HRN-310` while keeping `153` to
+  `169` reserved for `#201` recovery (`154` and `155` retired to RFC-0019
+  `HCU-014`/`015`, `153` and `156` to `165` allocated here, and `166` to
+  `169` open for `#176` after prerequisites); reconciles the seven `#201`
+  shared evaluation proposals (`REQ-HRN-153`, `156` to `161`) from
+  `65ce-13-rfcs` (`34f37b3e`) with review-round-1 outcome deadlines
+  (`D65ce-055`) and `#275` items 1 to 5; adds `REQ-HRN-162` to `165`
+  (seven-stage deterministic, live and behavioural grading with the
+  93-ack/3-page negative control; physical-limit enforcement replacing
+  administrative reading caps; outcome, quota, timeout and auth-failure
+  precedence with unavailable dollar cost distinct from zero; and
+  author-neutral evaluation with author-label swap testing); preserves the
+  `2432` handoff self-report probe and negative-control ASCII art; and
+  documents `#176` scheduled-runner prerequisites (`D65ce-040`) and the
+  Codex trial profile (`D2882-027`). Existing Accepted IDs (`REQ-HRN-152`,
+  `202`, `207`, `213`, `219`, `246`) stay intact until their replacements
+  are adopted (`D7141-041`).
 - v1.9 (2026-12-15, mission 2882, review after)
   distinguishes empty tiers from passing evaluations
   under REQ-HRN-310 (D2882-024). Earlier rows retain their IDs.

@@ -1,15 +1,32 @@
+---
+rfc: "0020"
+status: Proposed
+created: "2026-12-13"
+version: "1.3"
+target:
+  - v0.0
+  - v0.1
+description: "Antigravity App and CLI harness integration covering loading order, permissions, hook shims, evaluation launches and evidence."
+authors:
+  - "mission 65ce-13-4-rfc0020 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer"
+  - "recovered and reconciled in v1.1 by mission M6c72-003-rfc0020-antigravity for M8326-006-native-harnesses (Antigravity)"
+requires:
+  - "0005"
+  - "0014"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
+
 # RFC-0020: Antigravity harness engineering
 
-- Status: Proposed
-- Created: 2026-12-13
-- Authors: mission 65ce-13-4-rfc0020 for mission
-  65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer;
-  recovered and reconciled in v1.1 by mission M6c72-003-rfc0020-antigravity
-  for M8326-006-native-harnesses (Antigravity)
-- Supersedes:
-- Superseded by:
-
 Versions:
+
+- v1.3 (2026-12-29, mission Mdc3a-003-rfcs-0013-0018-0019-0020-cleanup)
+  replaces the undefined `#274` requirement placeholder and unregistered
+  feature ID with plain prose (`D1062-001`), aligns frontmatter `target`
+  (`v0.0`, `v0.1`) with `REQ-HAG-010`, and archives `v1.0` in `-history.md`
+  (`REQ-GOV-016`). All 10 `REQ-HAG-*` rows stay unchanged.
 
 - v1.2 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   the Antigravity test cases (`TC-0020-01`) into `-test-plan.md`, aligns
@@ -37,19 +54,8 @@ Versions:
   [0020-harness-antigravity-reference.md](../docs/engineering/rfcs/0020-harness-antigravity-reference.md)
   (`REF-0020-01` to `03`).
 
-- v1.0 (2026-12-13, mission 65ce-13-4-rfc0020): first version, on
-  RFC-0017's template. Records how Antigravity (App 2.0 and the `agy` CLI)
-  delivers each artifact type, its exact evaluation launch under D65ce-028,
-  and its gaps; adds REQ-HAG-001 to 010 for the launch's timeouts, quota
-  stops, denial evidence, allow-list form, the maintainer's global
-  customizations and three live probes. Facts from research
-  [40ff-1](../docs/research/40ff-1-agy-mech-mechanisms.md) (`agy` 1.5.28)
-  and three canary sessions on `agy` 1.5.30. Mission
-  65ce-13-7-rfc-consistency aligned it with RFC-0005 v1.17 and RFC-0014 v1.9
-  (REQ-HRN-156, 157 and 170, object format REQ-HRN-158), named its isolation
-  for REQ-HRN-159 as a declared gap, recorded the SHA-256 git event watcher
-  gap (D65ce-053), added outcome deadlines (D65ce-055) and tagged
-  REQ-HAG-008, 009 and 010 with `[environment]`.
+- Older versions (v1.0): see
+  [version history](../docs/engineering/rfcs/0020-harness-antigravity-history.md#versions).
 
 ## Summary
 
@@ -94,8 +100,8 @@ that shared RFCs leave open:
 This RFC declares requirement area `HAG` (`REQ-HAG-001` to `010`;
 [reserved ranges](README.md#requirement-id-ranges)) using
 [RFC-0000](0000-rfc-process.md#requirements) EARS patterns and proof tags.
-`REQ-HAG-011` remains a suggested placeholder only and carries no defining row
-in this RFC. Every requirement targets v0.1 (`D65ce-007`, `#201`) except
+Follow-up `#274` isolation work carries no defining requirement row in this
+RFC yet. Every requirement targets v0.1 (`D65ce-007`, `#201`) except
 `REQ-HAG-010`, which targets v0.0 with `D65ce-021` (`#310`, `#314`) and lives
 here under [RFC-0017](0017-harness-engineering.md) `REQ-HEN-002`.
 
@@ -485,8 +491,9 @@ App), build and OS ([REF-0020-02](../docs/engineering/rfcs/0020-harness-antigrav
 - `.agents/hooks.json` and `tools/agent-hooks/`: generate `-ag` shims for
   `RFC-0024` through `0035`, including `pr-preflight` (`#310`, `#314`,
   `#354`).
-- `docs/features.json` and `rfcs/README.md`: add failing feature `F-HAG-001`
-  (`REQ-HAG-001` to `010`) and update `RFC-0020` status on acceptance.
+- `docs/features.json` and `rfcs/README.md`: add a failing Antigravity harness
+  feature entry (`REQ-HAG-001` to `010`) and update `RFC-0020` status on
+  acceptance.
 
 ## Alternatives
 
@@ -535,6 +542,8 @@ Verification cases for `RFC-0020` live in
 
 ## Supplements
 
+- [Version history](../docs/engineering/rfcs/0020-harness-antigravity-history.md):
+  archived `RFC-0020` changelog entries (`v1.0`).
 - [Reference](../docs/engineering/rfcs/0020-harness-antigravity-reference.md)
   (`REF-0020-01` to `03`): Phase 8 `-ag` hook bindings, `agy` 1.5.30 canary
   probe records and CLI vs App 2.0 surface evidence table.

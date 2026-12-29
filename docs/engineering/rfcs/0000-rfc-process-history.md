@@ -4,11 +4,22 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0000)
 
-Archived `Versions:` entries (`v1.0` to `v1.5`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.6`, newest first) moved verbatim
 from `RFC-0000` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.6 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
+  `REQ-GOV-004` with `REQ-GOV-026` extending the frozen-ID keep-ID exception
+  to non-behavioral legacy `RFI` removal and superseded citation refreshes
+  (`D1062-001`), adds `REQ-GOV-027` adopting squash-merge UTC timestamps for
+  reviewed post-acceptance RFC amendments (`D7141-056`, `D2ffd-001`) and
+  `REQ-GOV-028` codifying `docs/features.json` creation, extension and
+  `"superseded"`/`"retired"` lifecycle rules (`D2ffd-001`), and records the
+  `D8efc-001`/`D2ffd-001`/`D2ffd-004`/`D2ffd-005` overriding-decision
+  transitions keeping `REQ-GOV-006` to `015` and `REQ-GOV-025`'s `"non-bot"`
+  wording intact pending Proposed `RFC-0040` acceptance. Archives `v1.3` in
+  `0000-rfc-process-history.md`.
 - v1.5 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) adds
   `REQ-GOV-021` to `025` (`D8326-016`, `docs/research/8326-21-rfc-reviewer.md`
   v2.0) defining the independent, subagent-orchestrating `rfc-reviewer`

@@ -96,7 +96,7 @@ Paths: `package.json`, `packages/*/package.json`, `packages/*/tsconfig.json`,
 `apps/desktop/index.html`, `biome.jsonc`, `lefthook.yml`, `tsconfig.base.json`,
 `scripts/**`, `.github/**`, `tools/AGENTS.md`, `tools/CLAUDE.md`,
 `tools/build-info/**`, `tools/ci/**`, `tools/repo-check/**`,
-`tools/repo-settings/**`, `tools/trace/**`, `tools/features/**`
+`tools/repo-settings/**`, `tools/governance/**`, `tools/features/**`
 
 - None.
 

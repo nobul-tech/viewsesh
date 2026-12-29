@@ -11,7 +11,8 @@ Read the design principles in full at session start (D7141-048).
 
 ## Read before working
 
-- [docs/decisions.md](docs/decisions.md): settled decisions to follow.
+- [docs/engineering/active-decisions.md](docs/engineering/active-decisions.md)
+  (compiled active view) and [docs/decisions.md](docs/decisions.md) (full log).
 - [rfcs/0000-rfc-process.md](rfcs/0000-rfc-process.md): RFC process.
 - [docs/engineering/agentic-development.md](docs/engineering/agentic-development.md):
   reference practices (binding process lives in
@@ -58,10 +59,9 @@ These steps are the definition of done.
    (`npm run attest -- squash-body` with `--author jose@nobul.tech`,
    `gh pr merge --squash --author-email --match-head-commit`, then
    `attest check-commit`; D7141-104, D40ff-004), GitHub web
-   (`COMMIT_MESSAGES`), or `.github/workflows/merge.yml` (`/merge`; D40ff-002,
-   D40ff-009, D717a-012;
-   [RFC-0007](rfcs/0007-agent-attestation.md#squash-merges)). A failed macOS
-   or Windows run on `main` opens an issue (D7141-095).
+   (`COMMIT_MESSAGES`), or `.github/workflows/merge.yml` (`/merge`; D40ff-009,
+   D717a-012; [RFC-0007](rfcs/0007-agent-attestation.md#squash-merges)). A
+   failed macOS or Windows run on `main` opens an issue (D7141-095).
 
 Multi-session work uses `docs/progress.md` Entry 0, GitHub issues, and
 `docs/plans/<issue>-<slug>.md` (D8326-008).
@@ -79,10 +79,10 @@ Multi-session work uses `docs/progress.md` Entry 0, GitHub issues, and
 | `npm run guard -- --staged` | Corpus guard over the staged files; `lefthook` `pre-commit` runs it; `--help` lists the other modes |
 | `npm run test:corpus` | Opt-in tier over a real local corpus (`VIEWSESH_CORPUS=<path>`) |
 | `npm run agents:sync` | Regenerate `.claude/`, `.cursor/`, `.agents/` and `.codex/` files from `agents/` |
+| `npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` | Compile derived governance indexes (`active-decisions.md`, `governance-index.json`, `rfc-index.json`, `rfc-summary.md`) and verify reference integrity ([RFC-0040](rfcs/0040-governance-lifecycle.md)) |
 | `npm run lint:md` | markdownlint, then `lint:dupes` (sentences repeated across files) |
 
-See [feature status](docs/features.json) for implemented commands and
-directories.
+See [feature status](docs/features.json) for implemented commands and paths.
 
 ## Layout
 
@@ -137,9 +137,9 @@ directories.
   [RFC-0007](rfcs/0007-agent-attestation.md) trailers instead of
   `Signed-off-by`, which people use (D7141-065). The `commit-msg` hook fills
   readable trailers; set the rest via `VIEWSESH_AGENT_*`.
-- Squash-merge via step 7's paths (D7141-103, D40ff-002, D40ff-009, D717a-012):
-  agent PRs land under `jose@nobul.tech` or the PR author (`merge.yml`); person
-  or bot PRs keep their author (D7141-104, D40ff-004; RFC-0007).
+- Squash-merge via step 7's paths (D7141-103, D40ff-009, D717a-012): agent PRs
+  land under `jose@nobul.tech` or the PR author (`merge.yml`); person or bot PRs
+  keep their author (D7141-104, D40ff-004; RFC-0007).
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Edit in a git worktree so the
   main checkout stays clean.
 - Reach GitHub through the commander's `gh` CLI or `github` MCP/connector

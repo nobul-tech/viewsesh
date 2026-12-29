@@ -375,7 +375,7 @@ test('REQ-HCD-020 declares both compact transitions and a repository reading bas
     'AGENTS.md',
     'docs/design-principles.md',
     'rfcs/0000-rfc-process.md',
-    'docs/decisions.md',
+    'docs/engineering/active-decisions.md',
     'docs/engineering/agentic-development.md',
     'docs/features.json',
     'docs/progress.md',

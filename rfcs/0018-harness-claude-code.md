@@ -1,15 +1,31 @@
+---
+rfc: "0018"
+status: Proposed
+created: "2026-12-13"
+version: "1.3"
+target:
+  - v0.1
+description: "Claude Code native harness integration covering loading order, permissions, hook shims, evaluation launches and attestation."
+authors:
+  - "mission 65ce-13-2-rfc0018 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer"
+  - "recovered and reconciled in v1.1 by mission M6c72-001-rfc0018-claude-code for M8326-006-native-harnesses (Antigravity)"
+requires:
+  - "0005"
+  - "0014"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
+
 # RFC-0018: Claude Code harness engineering
 
-- Status: Proposed
-- Created: 2026-12-13
-- Authors: mission 65ce-13-2-rfc0018 for mission
-  65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer;
-  recovered and reconciled in v1.1 by mission M6c72-001-rfc0018-claude-code
-  for M8326-006-native-harnesses (Antigravity)
-- Supersedes:
-- Superseded by:
-
 Versions:
+
+- v1.3 (2026-12-29, mission Mdc3a-003-rfcs-0013-0018-0019-0020-cleanup)
+  replaces superseded `D7141-050` with `D2ffd-002` in the hook binding table,
+  rephrases the unregistered feature placeholder in plain prose (`D1062-001`),
+  and archives `v1.0` in `-history.md` (`REQ-GOV-016`). All 7 `REQ-HCC-*`
+  rows stay unchanged.
 
 - v1.2 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   the Claude Code test cases (`TC-0018-01`) into `-test-plan.md` and adds
@@ -32,27 +48,8 @@ Versions:
   `201-recovery.csv` while keeping `Status: Proposed` and one remaining design
   review round (`D7141-086`, `D8326-003`, `D8326-004`).
 
-- v1.0 (2026-12-13, mission 65ce-13-2-rfc0018): first version, on
-  [RFC-0017](0017-harness-engineering.md)'s template. Records how Claude Code
-  delivers each of the nine artifact types, its loading order, sign-in,
-  permission model, subagent channel and attestation adapter, the exact launch
-  of its evaluation runs on the maintainer's Mac and in CI, and its gaps with
-  their compensating controls; adds REQ-HCC-001 to 007 (D65ce-007, D65ce-008,
-  D65ce-028). Mission 65ce-13-7-rfc-consistency aligned it with RFC-0005 v1.17
-  and RFC-0014 v1.9: REQ-HRN-170 for REQ-HRN-282, the checkout's object format
-  (REQ-HRN-158) and the named isolation (REQ-HRN-159); its second pass states
-  each failure action as action, owner and target version, with no deadline
-  (D65ce-048). Its third pass records mission 65ce-20's launch details: the
-  probe hook in `.claude/settings.local.json`, the `ccprobe` repository and
-  real `HOME`, the output buffer, the fixed prompts, and the per-invocation
-  timeout as a code follow-up. Its fourth pass (review round 1): RFC-0014
-  outcome and security actions in "Gaps and compensating controls" carry
-  RFC-0014's deadlines and credential rotation is immediate (D65ce-055); the
-  Explore, Plan and `web-fetch` row names its action and owner; the isolation
-  of REQ-HRN-159 covers hooks and settings, and the user instructions that
-  still load are the recorded gap; REQ-HCC-005, 006 and 007 take
-  `[environment]` beside `[example]` (RFC-0000, "Proof tags"); the `live.ts`
-  facts cite the code instead of a session file.
+- Older versions (v1.0): see
+  [version history](../docs/engineering/rfcs/0018-harness-claude-code-history.md#versions).
 
 ## Summary
 
@@ -336,7 +333,7 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
 | `0029` | `test-first-cc` | v0.1 | `PreToolUse` (`Write\|Edit\|Bash\|PowerShell`) | `PreToolUse` deny in `enforce` mode (`D65ce-029`) |
 | `0030` | `format-on-edit-cc` | v0.1 | `PostToolUse` (`Write\|Edit`, 30 s timeout) | Post-edit format; sanitized stderr on error |
 | `0031` | `lint-on-edit-cc` | v0.1 | `PostToolUse` (`Write\|Edit`) | Non-destructive lint feedback preserving tool result |
-| `0032` | `decision-consistency-cc` | v0.1 | `PostToolUse` (`Write\|Edit`) | Native reminder / `additionalContext` (`D7141-050`) |
+| `0032` | `decision-consistency-cc` | v0.1 | `PostToolUse` (`Write\|Edit`) | Native reminder / `additionalContext` (proposal retired under `D2ffd-002`, `P20`) |
 | `0033` | `session-attestation-cc` | v0.0 / v0.1 | `SessionStart`, `PreToolUse` (`Bash`) | Writes `<git-common-dir>/agent-attestation/<uuid>.json` for `REQ-HCC-007` (`#177`, `#161`) |
 | `0034` | `engineering-status-cc` | v0.0 / v0.1 | `SessionStart` | Native reminder / `additionalContext` (offline status, `#202`, `REQ-PRC-123`) |
 | `0035` | `pr-preflight-cc` | v0.0 / v0.1 | `PreToolUse` (`Bash\|PowerShell`) | `PreToolUse` deny gating `gh pr create` / `gh pr edit` (`RFC-0016`, `#314`) |
@@ -455,7 +452,7 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
   `tools/agent-hooks/` (consolidated hook commands, `src/shared/`,
   `src/schemas/`, `src/shims/`, `src/attest/claude-code.ts`),
   `tools/agent-sync/`, `tools/harness-eval/`, `tools/md-lint/`,
-  `tools/repo-check/` and `tools/trace/`. Claude Code invokes hook shims
+  `tools/repo-check/` and `tools/governance/`. Claude Code invokes hook shims
   directly via `.claude/settings.json` and CLI scripts via `npm run ...` on
   macOS, Windows 11 and Ubuntu LTS (`D7141-058`, `REQ-HEN-016`).
 - **Enforcement**: `blocks` in `npm run check`, `pre-commit`, `pre-push` and
@@ -521,9 +518,9 @@ nested-session drift.
 - `tools/agent-hooks/`: implement `src/attest/claude-code.ts` (`REQ-HCC-007`),
   `commit-msg` (`#161`), and Phase 8 `-cc` shims (`RFC-0024` to `0035`,
   `#177`, `#354`).
-- `docs/features.json` and `rfcs/README.md`: register failing feature
-  `F-HCC-001` (`REQ-HCC-001` to `007`) and update `RFC-0018` status on
-  acceptance.
+- `docs/features.json` and `rfcs/README.md`: register a failing Claude Code
+  harness feature entry (`REQ-HCC-001` to `007`) and update `RFC-0018` status
+  on acceptance.
 
 ## Alternatives
 
@@ -591,6 +588,8 @@ Verification cases for `RFC-0018` live in
 
 ## Supplements
 
+- [Version history](../docs/engineering/rfcs/0018-harness-claude-code-history.md):
+  archived `RFC-0018` changelog entries (`v1.0`).
 - [Test plan](../docs/engineering/rfcs/0018-harness-claude-code-test-plan.md)
   (`TC-0018-01`): verification cases for `REQ-HCC-001` to `007` and the
   manual release gate.

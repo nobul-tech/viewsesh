@@ -6,6 +6,14 @@
 
 ## Versions
 
+- v1.10 (2026-12-13, mission 717a-30-merge-only-and-features-sync), by pull
+  request (D7141-056); no requirement changed: updates the unresolved-question
+  citation from superseded REQ-SEC-151 to REQ-SEC-166 per RFC-0004 v1.24 and
+  fixes MD060 table-separator spacing (D7141-049). Doc review
+  57de-8-docrev-rfc-0009: replaces the duplicated turn-45 D7141-068 quote in
+  "Motivation" with a link to `docs/decisions.md` (REQ-HRN-014), names
+  RFC-0004 beside REQ-SEC-166 in "Unresolved questions", and reflows a
+  ragged line break in "Security and privacy".
 - v1.9 (2026-12-10, mission 7141-83-accept), by pull request (D7141-056);
   no requirement changed. The E2E row for a large export samples and
   reports main-process lag, and holds it to RFC-0001 REQ-STO-002 only in

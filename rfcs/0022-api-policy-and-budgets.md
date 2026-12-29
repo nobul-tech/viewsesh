@@ -1,11 +1,23 @@
-# RFC-0022: Shared API policy and budgets
+---
+rfc: "0022"
+status: Proposed
+created: "2026-12-21"
+version: "1.1"
+target:
+  - v0.0
+description: "Shared engineering policy for metered external AI APIs, monthly planning caps, per-operation cost checks and viewsesh-api skill."
+authors:
+  - "mission M316c-003-rfc0022-api-policy for M8326-001-repository-services (Antigravity), for the maintainer"
+requires:
+  - "0000"
+  - "0005"
+  - "0008"
+  - "0014"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission M316c-003-rfc0022-api-policy for
-  M8326-001-repository-services (Antigravity), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0022: Shared API policy and budgets
 
 Versions:
 
