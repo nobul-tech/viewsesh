@@ -3,12 +3,13 @@ profile: mission-commander
 description: Context profile for a delegate coordinating sub-missions and briefing sub-delegates.
 read-full:
   - "{brief}"
-  - docs/decisions.md
+  - docs/engineering/active-decisions.md
   - docs/engineering/rfc-summary.md
   - rfcs/0000-rfc-process.md
   - rfcs/README.md
   - "{named}"
 search:
+  - docs/decisions.md
   - docs/progress.md
   - docs/features.json
   - docs/research/README.md
@@ -25,13 +26,14 @@ sub-delegates with governing specifications and active handoffs.
   and `required-context` (`subagent-context` during migration) at child start
   and after compaction (`D2432-004`). Let each touched path load its area rule
   and directory guide through `area-context` (`D2432-005`).
-- **Read in full:** Your `{brief}`, `docs/decisions.md`,
+- **Read in full:** Your `{brief}`, `docs/engineering/active-decisions.md`,
   `docs/engineering/rfc-summary.md`, `rfcs/0000-rfc-process.md`,
   `rfcs/README.md` and every RFC or reference listed in `{named}`.
-- **Search on demand:** Query sibling RFCs by requirement ID or `npm run rfc`
-  (`D8326-005`), check `docs/engineering/rfcs/` supplements (`D8326-004`), and
-  consult `docs/progress.md` Entry 0, `docs/plans/`, GitHub issues
-  (`D8326-008`), `docs/features.json`, `docs/research/README.md` and
+- **Search on demand:** Open `docs/decisions.md` for full historical decision
+  records, query sibling RFCs by requirement ID or `npm run rfc` (`D8326-005`),
+  check `docs/engineering/rfcs/` supplements (`D8326-004`), and consult
+  `docs/progress.md` Entry 0, `docs/plans/`, GitHub issues (`D8326-008`),
+  `docs/features.json`, `docs/research/README.md` and
   `docs/engineering/research-summary.md`.
 - **Planning and recursive hand-down (`REQ-HRN-173`):** Determine each child's
   obligations from mission scope, authority, dependencies and proof before

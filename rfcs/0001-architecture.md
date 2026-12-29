@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-10"
 accepted_by: D7141-158
 created: "2026-12-08"
-version: "1.22"
+version: "1.23"
 target:
   - v0.1
 description: "Electron desktop viewer and CLI over one offline TypeScript core with SQLite storage and allow-listed rendering."
@@ -20,6 +20,11 @@ superseded_by: []
 
 Versions:
 
+- v1.23 (2026-12-29, mission M914e-001-rfcs-readme-0000-to-0003) updates
+  Motivation from superseded `D7141-059` to `D7141-085`, rephrases the
+  RFC-0004, RFC-0009 and RFC-0010 `REQ-SEC` allocation blocks in Security
+  and privacy without altering normative obligations (`D1062-001`), and
+  archives `v1.20` in `0001-architecture-history.md`.
 - v1.22 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
   component map (`FIG-0001-01`), verification matrix and `29400c66` status
   (`TC-0001-01`, `TC-0001-02`) and closed render-role question (`REF-0001-01`)
@@ -34,10 +39,7 @@ Versions:
   #306, D65ce-004) and RFC-0002 upgrade, timestamp and deletion interfaces
   (#252, #362, #367) at `29400c66` under Test plan. Accepted requirement
   IDs and obligations remain unchanged.
-- v1.20 (2026-12-15, mission 2882-53-rfc21, #173) clarifies the renderer
-  directory in development builds under D65ce-056 and fixes Markdown table
-  spacing and the display of REQ-UI-031's message. Obligations stand.
-- Older versions (v1.1 to v1.19): see
+- Older versions (v1.1 to v1.20): see
   [version history](../docs/engineering/rfcs/0001-architecture-history.md#versions).
 
 ## Summary
@@ -60,7 +62,7 @@ D7141-008 (one copy of content), D7141-011 (manifest in export footers),
 D7141-024 (no network) as amended by D7141-061 (fetching updates from
 GitHub Releases, RFC-0010), D7141-032 (configurable provenance band),
 D7141-038 (claims discipline), D7141-044 (screenshot-ready viewer),
-D7141-059 as amended by D7141-085 and D7141-101 (supported platforms) and
+D7141-085 and D7141-101 (supported platforms) and
 D7141-072 (formatted content). Stack: verified research
 [7141-4](../docs/research/7141-4-stack-app-stack.md), approved at the
 versions its
@@ -749,10 +751,11 @@ Each RFC owns the threats of its own part
   (REQ-SEC-050 to 099)
 - RFC-0003: the adapters (REQ-SEC-100 to 149)
 - RFC-0004: the supply chain and the agents that build viewsesh
-  (REQ-SEC-150 to 199); it also cross-checks the whole set
+  (REQ-SEC-150 through 199 block); it also cross-checks the whole set
 - RFC-0006: productions (REQ-SEC-200 to 249)
-- [RFC-0009](0009-session-exports.md): session exports (REQ-SEC-250 to 299)
-- [RFC-0010](0010-updates.md): updates (REQ-SEC-300 to 349)
+- [RFC-0009](0009-session-exports.md): session exports
+  (REQ-SEC-250 through 299 block)
+- [RFC-0010](0010-updates.md): updates (REQ-SEC-300 through 349 block)
 - [RFC-0013](0013-application-files-and-logging.md): application files
   and logging (REQ-SEC-500 to 549)
 
@@ -867,4 +870,4 @@ Answered questions live in
 - [Reference](../docs/engineering/rfcs/0001-architecture-reference.md):
   `REF-0001-01` (archived answered render-role question).
 - [Version history](../docs/engineering/rfcs/0001-architecture-history.md):
-  `Versions` (`v1.1` to `v1.19`).
+  `Versions` (`v1.1` to `v1.20`).

@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-28"
 accepted_by: D1062-002
 created: "2026-12-27"
-version: "1.9"
+version: "1.10"
 target:
   - v0.0
   - v0.1
@@ -23,6 +23,11 @@ superseded_by: []
 
 Versions:
 
+- v1.10 (2026-12-29, mission Mdc3a-002-rfcs-0036-0040-0041-cleanup) applies
+  non-behavioral `check:refs` lineage-syntax cleanup on superseded `F-HRN-258`
+  and `REQ-HRN-258`–`260` citations in Design and Security and privacy
+  (`D1062-001`, zero normative changes), and archives `v1.7` in
+  `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
 - v1.9 (2026-12-28, M1062-010) removes rejected `RFC-0038` from Rollout
   Milestone 4's active cleanup list (exempt as `Rejected` under `REQ-GOV-081`,
   `D1062-006`), replaces `F-TDD-001` with a synthetic `Proposed`-only failing
@@ -37,20 +42,7 @@ Versions:
   context-profile headroom, `rfcs/README.md`/`0041-reference.md` bot scope),
   and archives `v1.5` in `0040-governance-lifecycle-history.md`
   (`REQ-GOV-016`).
-- v1.7 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves both Round 7
-  `rfc-reviewer` findings (`R7-OBJ-01`, `R7-COR-01`) under `D1062-001`:
-  broadens `REQ-GOV-081` reserved `REQ-<AREA>-<NNN>` range-start recognition to
-  every exact range start declared in the `Range` column of `rfcs/README.md`
-  `## Requirement ID ranges` (covering both reserved unwritten RFCs and
-  unallocated reserved sub-ranges on existing RFCs such as
-  `0011-user-interface-test-plan.md` and `rfcs/0005-agent-harness.md`) with
-  optional inline backtick and ASCII-hyphen tolerance around range bounds,
-  pairs inline reserved range-start examples with valid range syntax across
-  `RFC-0040` and `0040-governance-lifecycle-test-plan.md`, moves synthetic
-  nonexistent negative-control fixtures into fenced `EX-0040-03` blocks, and
-  re-syncs `EX-0040-01/02/03` exact counts. Archives `v1.4` in
-  `0040-governance-lifecycle-history.md`.
-- Older versions (v1.0 to v1.6): see
+- Older versions (v1.0 to v1.7): see
   [version history](../docs/engineering/rfcs/0040-governance-lifecycle-history.md).
 
 ## Summary
@@ -265,10 +257,10 @@ agents while introducing `npm run governance:sync`:
   `on.push.paths`), root `package.json` (`trace`, `rfc`, `governance:sync`,
   `check:refs`, `audit:refs`), `package-lock.json`, `docs/features.json`
   (`F-GOV-001` already dropped replaced `REQ-GOV-006`–`015` at acceptance under
-  `D1062-002`; update `F-RDR-001`/`002`, `F-BLD-037`/`043`/`184` test paths,
-  and supersede `F-HRN-258` on `REQ-GOV-065` cutover), `F-RDR-002` `TP-` ->
-  `TC-` test updates (`REQ-BLD-045`/`048`) and hardcoded `tools/trace/` test
-  fixtures.
+  `D1062-002`; update `F-RDR-001`/`002`, `F-BLD-037`/`043`/`184` test paths
+  while superseding `F-HRN-258` with `F-GOV-003` on `REQ-GOV-065` cutover),
+  `F-RDR-002` `TP-` -> `TC-` test updates (`REQ-BLD-045`/`048`) and hardcoded
+  `tools/trace/` test fixtures.
 
 ### Decision and feature schemas
 
@@ -818,16 +810,18 @@ Ordered delivery milestones tracked in
   `session commander`; revisit trigger: widen `REQ-GOV-063`/`092(6)` during
   `#424`/`#425` implementation or immediately if any allow-listed bot modifies
   either file.
-- **Residual pre-cutover `F-HRN-258` / `RFC-4` window:** Marking `RFC-0005`
-  `REQ-HRN-258`–`260` superseded at acceptance flips
-  `docs/engineering/rule-checks.md` `RFC-4` (`REQ-HRN-259`) to `untested` and
-  causes `tools/features/src/features-check.ts` to skip proof-tag checks on
-  passing `F-HRN-258`. Owner: `#424 implementer / session commander`;
-  compensating control: `tools/agent-sync/test/sync.test.ts` continues running
-  in `npm run check` and `npm test` (`RFC-0008 REQ-BLD-045`); closure trigger:
-  `#424` Milestones 2–4 (`REQ-GOV-053` adding `"superseded"` feature status,
-  `REQ-GOV-065` decoupling `tools/agent-sync/` and marking `F-HRN-258`
-  `"superseded"`, and `REQ-GOV-093` repointing `RFC-4` to `REQ-GOV-071`).
+- **Residual pre-cutover superseded `F-HRN-258` / `RFC-4` window:**
+  Superseding `RFC-0005` `REQ-HRN-258`–`260` at acceptance flips
+  `docs/engineering/rule-checks.md` `RFC-4` (replaced `REQ-HRN-259`, now
+  `REQ-GOV-071`) to `untested` and causes
+  `tools/features/src/features-check.ts` to skip proof-tag checks on passing
+  superseded `F-HRN-258` (replaced by `F-GOV-003`). Owner:
+  `#424 implementer / session commander`; compensating control:
+  `tools/agent-sync/test/sync.test.ts` continues running in `npm run check`
+  and `npm test` (`RFC-0008 REQ-BLD-045`); closure trigger: `#424` Milestones
+  2–4 (`REQ-GOV-053` adding `"superseded"` feature status, `REQ-GOV-065`
+  decoupling `tools/agent-sync/` and superseding `F-HRN-258` with `F-GOV-003`,
+  and `REQ-GOV-093` repointing `RFC-4` to `REQ-GOV-071`).
 - **Residual pre-`#424` context-profile headroom:** Until Milestone 4 switches
   `read-full` profiles to `active-decisions.md` (`REQ-GOV-074`/`093`),
   `rfc-writer` (`RFC-0008`) and `code-agent` (`rfcs`, `harness`) run with tight
@@ -868,7 +862,7 @@ None.
   `check:refs`/JSON/shorthand-fixture/waiver/PR-transition examples
   (`EX-0040-03`).
 - [0040-governance-lifecycle-history.md](../docs/engineering/rfcs/0040-governance-lifecycle-history.md):
-  archived `Versions:` entries (`v1.0` to `v1.6`, `REQ-GOV-016`).
+  archived `Versions:` entries (`v1.0` to `v1.7`, `REQ-GOV-016`).
 - [0040-governance-lifecycle-test-plan.md](../docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md):
   environment verification cases (`TC-0040-01`) and unit, property and
   negative-control verification matrix (`TC-0040-02`).

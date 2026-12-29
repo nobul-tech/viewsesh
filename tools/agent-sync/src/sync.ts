@@ -1745,7 +1745,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   // 10. .gitattributes verification (REQ-HRN-066)
   checkGitattributes(root, expected, errors);
 
-  // 11. Observe-mode gate decisions (REQ-HRN-262)
+  // 11. Observe-mode gate decisions (REQ-HRN-082)
   const gateModesFull = absPath(root, 'agents/gate-modes.json');
   if (fs.existsSync(gateModesFull)) {
     try {

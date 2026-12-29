@@ -4,11 +4,24 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0040)
 
-Archived `Versions:` entries (`v1.0` to `v1.6`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.7`, newest first) moved verbatim
 from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.7 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves both Round 7
+  `rfc-reviewer` findings (`R7-OBJ-01`, `R7-COR-01`) under `D1062-001`:
+  broadens `REQ-GOV-081` reserved `REQ-<AREA>-<NNN>` range-start recognition to
+  every exact range start declared in the `Range` column of `rfcs/README.md`
+  `## Requirement ID ranges` (covering both reserved unwritten RFCs and
+  unallocated reserved sub-ranges on existing RFCs such as
+  `0011-user-interface-test-plan.md` and `rfcs/0005-agent-harness.md`) with
+  optional inline backtick and ASCII-hyphen tolerance around range bounds,
+  pairs inline reserved range-start examples with valid range syntax across
+  `RFC-0040` and `0040-governance-lifecycle-test-plan.md`, moves synthetic
+  nonexistent negative-control fixtures into fenced `EX-0040-03` blocks, and
+  re-syncs `EX-0040-01/02/03` exact counts. Archives `v1.4` in
+  `0040-governance-lifecycle-history.md`.
 - v1.6 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 7 Round 6
   `rfc-reviewer` findings (`R6-OBJ-01` to `03`, `R6-COR-01` to `04`) under
   commander ruling `D1062-001`: grandfathers committed `docs/decisions.md`

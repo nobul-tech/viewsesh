@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-15"
 accepted_by: D65ce-063
 created: "2026-12-13"
-version: "1.6"
+version: "1.7"
 target:
   - v0.0
   - v0.1
@@ -23,6 +23,11 @@ superseded_by: []
 
 Versions:
 
+- v1.7 (2026-12-29, mission Mdc3a-004-rfcs-0021-0028-0029-0034-cleanup)
+  replaces legacy session RFI citations in `Design` and `Unresolved questions`
+  with active permanent decision IDs (`D65ce-056` to `D65ce-063`, `D7141-071`)
+  and archives `v1.4` to `-history.md`, retaining all 24 Accepted requirement
+  IDs unchanged (`D1062-001`, `REQ-GOV-016`, `REQ-GOV-061`).
 - v1.6 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves
   companion document updates (`REF-0021-01`), resolved RFI rows (`REF-0021-02`)
   and DX/release test cases (`TC-0021-01`) into typed supplements, archives
@@ -36,12 +41,7 @@ Versions:
   `D8326-004`, `D8326-014`). Archives `v1.0` to `v1.2` in
   `0021-developer-experience-and-releases-history.md` and adds
   `## Supplements`. Accepted requirement rows stay unchanged.
-- v1.4 (2026-12-21, mission M8326-001-repository-services) reconciles the
-  release-channel and signing cross-links with RFC-0008 v1.35 (`REQ-BLD-230`
-  canonical `files`-array update manifest contract for #386), notes live
-  Vite `8.3.8` (#320) alongside historical snapshot `8.3.7` (S6), and links
-  Proposed RFC-0022 (#343) for engineering API policy.
-- Older versions (v1.0 to v1.3): see
+- Older versions (v1.0 to v1.4): see
   [version history](../docs/engineering/rfcs/0021-developer-experience-and-releases-history.md#versions).
 
 ## Summary
@@ -207,7 +207,7 @@ server. Electron recommends a custom protocol for local pages (S8).
 Opening a port would change the release loading path (S10) and widen
 access if configured too broadly (S7). In v0.1 a contributor reloads the
 window after a renderer change. A later development server needs its own
-security design before use (D65ce-056, RFI 8097-3-1).
+security design before use (D65ce-056).
 
 **Forge (D65ce-018, Wave 5F-6).** RFC-0008's script contract names
 behaviour, not a tool. `electron-forge start` with the Vite plugin starts the
@@ -484,12 +484,13 @@ Verification cases for `RFC-0021` live in
 
 ## Unresolved questions
 
-None. The commander answered RFIs 65ce-14-1 to 7. The session commander
-set the acceptance condition for 65ce-14-8 under D7141-071.
+None. The commander resolved the seven design questions under D65ce-056 to
+D65ce-062. The session commander set the acceptance condition in D65ce-063
+under D7141-071.
 
 See
 [REF-0021-02](../docs/engineering/rfcs/0021-developer-experience-and-releases-reference.md#ref-0021-02)
-for the `RFC-0021` resolved RFI table (`65ce-14-1` to `65ce-14-8`).
+for the `RFC-0021` resolved-question table (`D65ce-056` to `D65ce-063`).
 
 ## Supplements
 
@@ -500,7 +501,7 @@ for the `RFC-0021` resolved RFI table (`65ce-14-1` to `65ce-14-8`).
 - [Test plan](../docs/engineering/rfcs/0021-developer-experience-and-releases-test-plan.md):
   verification and environment test cases (`TC-0021-01`).
 - [Version history](../docs/engineering/rfcs/0021-developer-experience-and-releases-history.md):
-  archived version history (`v1.0` to `v1.3`).
+  archived version history (`v1.0` to `v1.4`).
 
 ## Sources
 

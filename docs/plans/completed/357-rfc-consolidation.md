@@ -2,7 +2,7 @@
 
 This plan tracks the work to specify, implement and independently verify
 the changes in the [19 December baseline][baseline] for [#357][357].
-The [decision log](../decisions.md) records authority and adoption.
+The [decision log](../../decisions.md) records authority and adoption.
 The [GitHub queue][queue] tracks scope, target versions and dependencies.
 Existing gate and security deadlines remain in effect. When #357 closes,
 move this plan to `docs/plans/completed/` under [REQ-PRC-100][plans].
@@ -42,7 +42,7 @@ through `D8326-012` in `docs/decisions.md` (v1.68) and
 for RFC-0038 in `rfcs/README.md`, aligned RFC-0013 v1.9 with Phase 6
 (`159d1ddf`), audited all 26 `2432` ASCII diagrams (24/26 preserved; two
 RFC-0000 diagrams flagged for follow-up) and published the
-[final consolidation report and roadmap](../engineering/357-consolidation-report.md).
+[final consolidation report and roadmap](../../engineering/357-consolidation-report.md).
 
 v1.10 (2026-12-21, session 8326, mission M8326-007-agent-artifacts)
 records Phase 8’s squash merge ([#407][phase8], `dc0a9062`) and Phase 10
@@ -125,8 +125,8 @@ Keep the existing observations at their cited revisions.
 v1.0 (2026-12-19, mission 560b-1-phase-one-baseline) covers the review
 at [21dbd5fc][base] through the v0.0 governance decisions, v0.1 product
 contracts and named v0.2 extensions. It preserves the scope of the
-[65ce recovery](completed/226-65ce-work-plan.md) and
-[Codex plan](216-codex-bootstrap.md).
+[65ce recovery](226-65ce-work-plan.md) and
+[Codex plan](../216-codex-bootstrap.md).
 
 ## Phase handoff
 
@@ -138,7 +138,7 @@ Phases 1–10 merged through [#408][phase10] (`2efcf6b8`), after
 [#389][phase3] (`4c6af032`) and #390 (`29400c66`). Phase 11
 (`M8326-008-independent-reconciliation`) completed repository-wide
 reconciliation and published the
-[consolidation report and roadmap](../engineering/357-consolidation-report.md).
+[consolidation report and roadmap](../../engineering/357-consolidation-report.md).
 The [queue][queue] holds 171 open issues (75 `v0.0`, 82 `v0.1`, 13 `v0.2` and
 standing status #147); #357 remains open for `npm run supersession`
 implementation and independent proof (`F-GOV-001`).
@@ -160,12 +160,12 @@ Phase 11 checks all ten handbacks.
 | 8 · Hooks | [#407][phase8] (`dc0a9062`) authored all [twelve Proposed hook RFCs][hooks] (`0024`–`0035`, `REQ-HOK-001`–`599`) and twelve `D8326-004` diagram supplements preserving `2432` hook ASCII art, codified `D8326-009` pointer-only output (`0024`, `0025`, `0034`) and aligned native contracts with Phase 9. `RFI 2432-10` (#355), `RFI 2432-11` (#284, #285) and #375 stay held in Unresolved questions under `REQ-PRC-017`; acceptance, implementation and proof remain open under #177, #191, #202, #216, #308–#310, #314, #334, #342, #354 and #355. |
 | 9 · Native harnesses | [#406][phase9] (`9c3f6035`) recovered Proposed RFC-0018 v1.1 (`REQ-HCC-001`–`007`), Proposed RFC-0019 v1.1 (`REQ-HCU-001`–`016`) and Proposed RFC-0020 v1.1 (`REQ-HAG-001`–`010`), and reconciled Proposed RFC-0023 v1.9 (`REQ-HCD-001`–`026`) with four `D8326-004` companion docs, aligning `0`/`1`/`many` allow-list transport (`REQ-HRN-153`), quota/timeout precedence (`REQ-HRN-160`/`164`), Phase 8 twelve-hook `-cc`/`-cu`/`-ag`/`-cd` shims and all seven #275 items. All four RFCs remain Proposed; acceptance, remaining design review round, #201, #216, #275 and #354 implementation and surface-specific proof remain open. |
 | 10 · Agent guidance | [#408][phase10] (`2efcf6b8`) reconciled root and directory guides (restoring #356 `tools/AGENTS.md` + `tools/CLAUDE.md`), `.github/PULL_REQUEST_TEMPLATE.md` (`6972b196`, `## Environment evidence`), area rules (including Phase 5/6 deferred updates and 11-consumer-family map), all eight context profiles (adding `hook-writer.md`), all five saved prompts (adding `hook-writer.md` with the `2432` ASCII diagram) and all five repository skills (adding `hook-writer` and `viewsesh-api` for #343), synced via `npm run agents:sync` while keeping legacy static routes (`D2432-008`) and `#172`/`#203` role boundaries intact. Native delivery, launch and behavioral proofs remain open under #316, #317, #334, #342, #343, #354, #356, #371 and #372. |
-| 11 · Independent reconciliation | `M8326-008-independent-reconciliation` audited Phases 1–10 against `2efcf6b8`, verified all joins (399 decisions = 399 principle citations, 38 RFCs, 1,895 requirement rows, 164 features with 34 passing / 130 failing and 1,575/1,575 active Accepted mapped), backfilled `201-recovery.csv` (`0e75f277`/`9c3f6035`), recorded `D8326-006`/`007`/`009`–`012`, aligned RFC-0013, audited all 26 `2432` ASCII diagrams (24/26 preserved; two RFC-0000 diagrams flagged) and published the [consolidation report and roadmap](../engineering/357-consolidation-report.md). #357 remains open for `npm run supersession` and independent proof (`F-GOV-001`). |
+| 11 · Independent reconciliation | `M8326-008-independent-reconciliation` audited Phases 1–10 against `2efcf6b8`, verified all joins (399 decisions = 399 principle citations, 38 RFCs, 1,895 requirement rows, 164 features with 34 passing / 130 failing and 1,575/1,575 active Accepted mapped), backfilled `201-recovery.csv` (`0e75f277`/`9c3f6035`), recorded `D8326-006`/`007`/`009`–`012`, aligned RFC-0013, audited all 26 `2432` ASCII diagrams (24/26 preserved; two RFC-0000 diagrams flagged) and published the [consolidation report and roadmap](../../engineering/357-consolidation-report.md). #357 remains open for `npm run supersession` and independent proof (`F-GOV-001`). |
 
 Phase 6 brings the register to 432 relationships, 607 source selectors and
 2,042 artifact actions (up from 430 / 603 / 2,040 after Phases 5 and 7).
 All 46 delivery requirements have feature entries. The current
-[ledger](../features.json) has 34 passing and 130 failing groups,
+[ledger](../../features.json) has 34 passing and 130 failing groups,
 updating `F-SRC-090` (`REQ-SRC-357` replacing `REQ-SRC-255`) and
 `F-SEC-450` (`REQ-SEC-474` replacing `REQ-SEC-472`) under `D8326-002` and
 adding `F-MCP-001` (`REQ-MCP-001`–`020`, #368, v0.2).
@@ -240,13 +240,13 @@ merged provisions before treating a prerequisite as satisfied.
 | Repository path | Use |
 | --- | --- |
 | [`docs/plans/357-rfc-consolidation.md`](#phase-handoff) | This eleven-phase program, owners, dependencies and evidence handoffs under #357. |
-| [`docs/plans/216-codex-bootstrap.md`](216-codex-bootstrap.md#wave-1-integration) | Wave 1, Codex integration and separate CLI and Desktop qualification under #216. |
-| [`docs/plans/completed/226-65ce-work-plan.md`](completed/226-65ce-work-plan.md#missions) | The #226 mission history. Wave 5F-5a (#204) owns the host, 5F-5b (#205) owns end-to-end tests and 5F-6 (#206) owns packaging. |
-| [`docs/plans/completed/rfc-v1.6-minor-findings.md`](completed/rfc-v1.6-minor-findings.md) | Earlier design findings under #227. Verify each against the live clauses. |
+| [`docs/plans/216-codex-bootstrap.md`](../216-codex-bootstrap.md#wave-1-integration) | Wave 1, Codex integration and separate CLI and Desktop qualification under #216. |
+| [`docs/plans/completed/226-65ce-work-plan.md`](226-65ce-work-plan.md#missions) | The #226 mission history. Wave 5F-5a (#204) owns the host, 5F-5b (#205) owns end-to-end tests and 5F-6 (#206) owns packaging. |
+| [`docs/plans/completed/rfc-v1.6-minor-findings.md`](rfc-v1.6-minor-findings.md) | Earlier design findings under #227. Verify each against the live clauses. |
 | [`docs/engineering/357-baseline.md`][baseline] | Entry point for the source, replacement and impact records under `docs/engineering/357-*`. |
-| [`docs/engineering/201-recovery.csv`](../engineering/201-recovery.csv) | Reviewed proposals, earlier copies, tests and receiving revisions for #201. |
+| [`docs/engineering/201-recovery.csv`](../../engineering/201-recovery.csv) | Reviewed proposals, earlier copies, tests and receiving revisions for #201. |
 | [`rfcs/README.md`][ranges] | RFC statuses, owner ranges and outstanding reservations, including #220. |
-| [`docs/progress.md`](../progress.md) | Merged work, current tasks and blockers. Read the complete top entry when startup output cuts it. |
+| [`docs/progress.md`](../../progress.md) | Merged work, current tasks and blockers. Read the complete top entry when startup output cuts it. |
 
 ## Session 560b reading and instructions
 
@@ -266,16 +266,16 @@ Local paths and the private source key stay with the session commander.
 | 2 | viewsesh `agents/profiles/rfc-writer.md` and `agents/profiles/session-commander.md`. |
 
 Each recipient chooses any additional reading. Follow
-[REQ-PRC-122](../../rfcs/0015-agentic-development.md#delegation-worktrees-progress-and-handoff)
+[REQ-PRC-122](../../../rfcs/0015-agentic-development.md#delegation-worktrees-progress-and-handoff)
 at startup and recovery. Within the same context, reuse complete
 material already present. Report each cut and reread smaller ranges
 from the source before dependent work. Answer context-only questions
 from existing context. Treat sizes as planning measurements.
 
 Follow [delegation and verification](#delegation-and-verification) and
-[RFC-0015’s assignment contract](../../rfcs/0015-agentic-development.md#assignment-contract).
+[RFC-0015’s assignment contract](../../../rfcs/0015-agentic-development.md#assignment-contract).
 Include the applicable
-[trailer block](../../rfcs/0007-agent-attestation.md#trailers)
+[trailer block](../../../rfcs/0007-agent-attestation.md#trailers)
 and pass the reading set and corrections to every descendant.
 Each commander owns authorized delivery through review, CI, recovery
 and handback. Serialize integration against the latest reviewed base.
@@ -297,7 +297,7 @@ wakeup replaces 5-minute transcript polling.
 [phase8]: https://github.com/nobul-tech/viewsesh/pull/407
 [phase9]: https://github.com/nobul-tech/viewsesh/pull/406
 [phase10]: https://github.com/nobul-tech/viewsesh/pull/408
-[hooks]: ../engineering/357-baseline.md#hook-allocations
+[hooks]: ../../engineering/357-baseline.md#hook-allocations
 
 ## Completed baseline work
 
@@ -314,7 +314,7 @@ wakeup replaces 5-minute transcript polling.
   features, named tests, related source files, open PRs and recovered
   work. The [maps][baseline] record scope, missing proof, retained clauses
   and affected files. No RFC acquired Accepted status through this review.
-- Corrected six obsolete references in the [feature list](../features.json)
+- Corrected six obsolete references in the [feature list](../../features.json)
   and linked five previously unmapped Accepted requirements. Two new
   failing groups and 22 changes from passing to failing leave 34 passing
   and 113 failing. Preserve the evidence for each tested clause while
@@ -336,10 +336,10 @@ implementation tests.
 | --- | --- | --- |
 | REQ-GOV-001, REQ-PRC-012 | Retain Proposed status after merge until acceptance takes effect. After two design rounds, record unresolved blockers and ask the commander for a ruling. | Fails. RFC-0000 says merging accepts it. RFC-0017 and 0023 remain Proposed. |
 | REQ-GOV-002 to 004 | Apply the latest adoption only to the overlap. Hold disputed clauses for a ruling. Give a changed Accepted obligation a fresh ID. Keep the ID for an environment-only retag and list it in the version entry. | Partial. RFC-0000 v1.1 preserves the retag but limits amendments to a new RFC or a status change. |
-| REQ-GOV-005 to 010 | Traverse REQ-BLD-065 and 096 to all seven direct successors. Follow D65ce-078 to Df9cf-049 without discarding #167’s history. For each path identify artifact, action, owner and proof. | Fails. The [relationship map](../engineering/357-replacements.csv) lists the successors but the [area map](../engineering/357-impact.csv) groups actions by subject. |
+| REQ-GOV-005 to 010 | Traverse REQ-BLD-065 and 096 to all seven direct successors. Follow D65ce-078 to Df9cf-049 without discarding #167’s history. For each path identify artifact, action, owner and proof. | Fails. The relationship map (`docs/engineering/357-replacements.csv`) lists the successors but the area map (`docs/engineering/357-impact.csv`) groups actions by subject. |
 | REQ-GOV-011 to 015 | Reject missing survivors, a stale feature link, conflicting targets, a cycle or stale output. Give the owner a repair and retest. | Fails as a specification. RFC-0000 defines no checked replacement index. [#357][357] retains implementation and independent verification. |
-| REQ-BLD-037 to 042 | Reject dangling, duplicate and out-of-range IDs. List untested Accepted rows. Fail missing tests on Implemented RFCs or passing features. | The [trace tests](../../tools/trace/test/trace.test.ts) pass. RFC-0000 still says every untested Accepted row fails. |
-| REQ-BLD-138, 139 and 201 | Require proof of both kinds for a property tested in its real environment. | The [feature tests](../../tools/features/test/features-check.test.ts) reject missing kinds. They skip superseded rows, leaving stale membership to a separate check. |
+| REQ-BLD-037 to 042 | Reject dangling, duplicate and out-of-range IDs. List untested Accepted rows. Fail missing tests on Implemented RFCs or passing features. | The trace tests (`tools/trace/test/trace.test.ts`) pass. RFC-0000 still says every untested Accepted row fails. |
+| REQ-BLD-138, 139 and 201 | Require proof of both kinds for a property tested in its real environment. | The [feature tests](../../../tools/features/test/features-check.test.ts) reject missing kinds. They skip superseded rows, leaving stale membership to a separate check. |
 | REQ-HEN-002 and 008 to 010 | Keep a release review alongside a named test and hold Proposed work outside Accepted coverage. | The [recovered checker](#phase-7-coverage-proposal-for-v01) rejected both a review for a Proposed requirement and a release gate beside a test. [#273][273] covers enrollment before v0.1. |
 
 ### Phase 3 acceptance cases
@@ -362,18 +362,20 @@ document checks. Execution and proof have separate owners.
 
 The RFCs specify tests and recovery for the document cases.
 
-- [RFC-0015](../../rfcs/0015-agentic-development.md#verification)
+- [RFC-0015](../../../rfcs/0015-agentic-development.md#verification)
   covers assignment, verification and handback.
-- [RFC-0007](../../rfcs/0007-agent-attestation.md#confirming-the-body)
+- [RFC-0007](../../../rfcs/0007-agent-attestation.md#confirming-the-body)
   covers squash checks and recovery.
-- [RFC-0016](../../rfcs/0016-change-delivery-lifecycle.md#definition-of-done)
+- [RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md#definition-of-done)
   covers delivery. Track acceptance, implementation and proof separately.
 
-Preserve the [four original maps](../engineering/357-baseline.md#reading-the-extended-maps)
+Preserve the [four original maps](../../engineering/357-baseline.md#reading-the-extended-maps)
 at their cited revisions. For active obligations, follow the
-[replacements][replacements] under the [source record rules][records].
+retired `docs/engineering/357-replacements.csv` under the
+[source record rules][records].
 Check the changed and retained clauses against the current
-[feature list](../features.json) and [artifact actions][actions].
+[feature list](../../features.json) and
+`docs/engineering/357-artifacts.csv`.
 Use `09b91754` for the three RFC-0015 successors below.
 
 | Relationship | Original → active | What survives |
@@ -382,7 +384,8 @@ Use `09b91754` for the three RFC-0015 successors below.
 | R423 | REQ-PRC-020 → REQ-PRC-122 | Full selections and recovery. Sizes guide planning. |
 | R424 | REQ-PRC-103 → REQ-PRC-123 | The local snapshot, one-day threshold and recovery. Only the startup counts move to `engineering-status`. |
 
-Check the `Record basis` of each [requirement row][requirements].
+Check the `Record basis` of each requirement row
+(`docs/engineering/357-requirements.csv`).
 Revision `59c6d1d0` first specified REQ-PRC-124 to 132. At #384, 28 of
 38 delivery rows lacked a feature. RFC-0016 v1.4 withdrew REQ-DLV-052
 under D65ce-048, leaving 27. Include the nine delivery requirements
@@ -410,7 +413,7 @@ operational audit and paid activation outstanding.
 | 6, shipping | `6972b196` holds the unmerged guide, skill, template and review fixes. | Preserve the branch. Phase 10 reconciles the guide and prompts under #316. #317 needs raw template and guide checks. |
 
 The 65ce-16 investigation and #172 inform the
-[audit design](../../rfcs/0016-change-delivery-lifecycle.md#independent-audit).
+[audit design](../../../rfcs/0016-change-delivery-lifecycle.md#independent-audit).
 The first operational pass remains open. The evaluation owner takes
 the nested launch, missing proof and author-swap controls in #342 and
 issue #344. A parent interruption requires roster recovery. For the separate
@@ -431,7 +434,7 @@ execution evidence on the affected revision.
 | REQ-BLD-210 to 218, #244 and #330 | Compare the exact outgoing revision with the local check and CI jobs. #333 (`32ea3650`) isolates test homes, strips Git variables and detects watched additions. Separate CI steps leave the full leak comparison open. Reproduce the live pre-push environment under #276. Track temporary exemptions under #253 and existing home files under #300. |
 | REQ-BLD-219, #329 | Use a disposable repository and descendants to test creation, edits, deletion, directory entries and transient attempts. Require prevention and independent observation. Stop on unverified protection, name the affected paths safely, isolate the writer and retest. #339 (`d92ec227`) covers explicit macOS runs. Ordinary tests, historical replays (#246), Windows and Linux need independent proof. |
 
-Retain the [per-item checks](../../rfcs/README.md#rulings-awaiting-review)
+Retain the [per-item checks](../../../rfcs/README.md#rulings-awaiting-review)
 for #275. The missing launch, isolation, object-format and scheduling
 proofs under #176 remain separate. #220 still requires both #200 and
 issue #201 to release their own reservations. Preserve each dependency link
@@ -445,7 +448,8 @@ until its particular condition has merged evidence.
    Adding F-GOV-001 brings the ledger to 34 passing and 114 failing.
    Keep it failing until the checker and its independent proof land
    in [#357][357].
-2. The delivery owner follows the [actions][actions] under RFC-0016
+2. The delivery owner follows the actions
+   (`docs/engineering/357-artifacts.csv`) under RFC-0016
    and #200. Verify each relationship, surviving clause,
    branch and dependency before changing its status. Coordinate the exact
    action IDs with the affected owners, including shared artifacts,
@@ -525,7 +529,7 @@ RFC-0018 to 0020 are absent.
 - **v0.0.** [#354][354] owns the shared architecture, both context hooks
   for all four harnesses, the dedicated writer, generation, inventory,
   native integration and independent trials. Use the approved
-  [allocations](../engineering/357-baseline.md#hook-allocations) in the
+  [allocations](../../engineering/357-baseline.md#hook-allocations) in the
   [register][ranges]. Recheck availability before defining rows. #355
   owns field parity and native effects. Confirm each sender, including
   #190’s Claude Code event capture. Recheck sign-in separately. The #151
@@ -677,11 +681,11 @@ job and configurable model with RFC-0016 v1.4 under #318.
 Recheck the skill against D2882-010 under #343. The tests on that branch
 leave trusted execution unproved (#319).
 
-The [extended maps](../engineering/357-baseline.md#reading-the-extended-maps)
+The [extended maps](../../engineering/357-baseline.md#reading-the-extended-maps)
 keep the original observations. Phase 2 checked the following changes
 against those records. Each row credits only the artifacts named here.
 After merge, confirm the receiving revision in the
-[progress log](../progress.md) before crediting downstream work.
+[progress log](../../progress.md) before crediting downstream work.
 
 | Action IDs | Phase 2 evidence | Still open |
 | --- | --- | --- |
@@ -697,7 +701,7 @@ The impact review covered 35 areas. Of 22 actions without requirement
 IDs, 17 await individual requirements for API policy (#343) or
 inventory (#354). Five document a historical or user-specific limit.
 Some Proposed rows have no feature pending acceptance. Follow the
-specific owner and repair in [the action record][actions]. Recheck
+specific owner and repair in `docs/engineering/357-artifacts.csv`. Recheck
 every path, including empty cells and new work, before reporting closure.
 
 Use the [recovered proposals][recovery] and [seven rulings][rulings]
@@ -709,12 +713,12 @@ and handling of an unsupported form. Keep the Accepted checks pending
 adoption. Include that pair in Phase 11’s transfer review.
 
 Under #361, Phase 6 should narrow the open-ended allocation in
-[Proposed RFC-0006](../../rfcs/0006-exports-and-bates-numbering.md#productions)
+[Proposed RFC-0006](../../../rfcs/0006-exports-and-bates-numbering.md#productions)
 to REQ-EXP-100 through 199. RFC-0009 owns 200 through 299. The
 [register][ranges] already separates the two. No definition overlaps.
 
 Under #201, Phase 7 should correct
-[RFC-0014’s range description](../../rfcs/0014-harness-evaluation.md#requirements).
+[RFC-0014’s range description](../../../rfcs/0014-harness-evaluation.md#requirements).
 Include REQ-HRN-310 and keep 153 through 169 reserved for recovery.
 Verify the relevant #176 prerequisites and remaining numbers before
 allocating installation and heartbeat checks.
@@ -735,7 +739,7 @@ specifies the read-only case for the RFC-0008 owner (REQ-BLD-128).
 Use F-PRC-018 (REQ-PRC-019, 023 to 025, 121, 122 and 124 to 132),
 F-PRC-009 (REQ-PRC-009 to 014 and 026) and F-PRC-095 (REQ-PRC-095
 to 101).
-Apply [P16, P19 and P22](../design-principles.md#agents-and-documentation)
+Apply [P16, P19 and P22](../../design-principles.md#agents-and-documentation)
 at every level. The commander specified these steps for this consolidation.
 
 1. Pass on the [session reading set](#session-560b-reading-and-instructions).
@@ -782,19 +786,16 @@ only for the behavior it checks.
 [427]: https://github.com/nobul-tech/viewsesh/issues/427
 [431]: https://github.com/nobul-tech/viewsesh/issues/431
 [aitools268]: https://github.com/nobul-tech/aitools/issues/268
-[red-first]: ../../.github/workflows/pr.yml
+[red-first]: ../../../.github/workflows/pr.yml
 [queue]: https://github.com/nobul-tech/viewsesh/issues
 [base]: https://github.com/nobul-tech/viewsesh/commit/21dbd5fcace2dd241158a8dbe2e61ba8bdf00630d4419e23d1326e051b461cd6
-[baseline]: ../engineering/357-baseline.md
-[plans]: ../../rfcs/0015-agentic-development.md#work-queue-progress-citations-and-plans
-[rfc0]: ../../rfcs/0000-rfc-process.md
-[records]: ../../rfcs/0000-rfc-process.md#source-records
-[replacements]: ../engineering/357-replacements.csv
-[requirements]: ../engineering/357-requirements.csv
-[tests]: ../../rfcs/0000-rfc-process.md#test-plan
-[ranges]: ../../rfcs/README.md#requirement-id-ranges
-[actions]: ../engineering/357-artifacts.csv
-[hen]: ../../rfcs/0017-harness-engineering.md#coverage-check
-[recovery]: ../../rfcs/README.md#harness-recovery-for-201
-[rulings]: ../../rfcs/README.md#rulings-awaiting-review
-[delivery]: ../../AGENTS.md#process-for-every-task
+[baseline]: ../../engineering/357-baseline.md
+[plans]: ../../../rfcs/0015-agentic-development.md#work-queue-progress-citations-and-plans
+[rfc0]: ../../../rfcs/0000-rfc-process.md
+[records]: ../../../rfcs/0000-rfc-process.md#source-records
+[tests]: ../../../rfcs/0000-rfc-process.md#test-plan
+[ranges]: ../../../rfcs/README.md#requirement-id-ranges
+[hen]: ../../../rfcs/0017-harness-engineering.md#coverage-check
+[recovery]: ../../../rfcs/README.md#harness-recovery-for-201
+[rulings]: ../../../rfcs/README.md#rulings-awaiting-review
+[delivery]: ../../../AGENTS.md#process-for-every-task

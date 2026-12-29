@@ -18,6 +18,10 @@ check covers code, harness artifacts and Markdown files, running alongside
 [code-reviewer.md](code-reviewer.md) (tests and implementation proof). Run
 read-only inspections and commands, leaving all file edits to the author.
 
+v1.11 (2026-12-29, mission Mff61-003-tooling-and-guidance-impl): adds
+`npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` and
+`docs/engineering/active-decisions.md` verification pointers (`RFC-0040`
+`REQ-GOV-093`).
 v1.10 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): updates
 step 3's status boundary to list `RFC-0040`–`0042` as `Accepted`
 (`D1062-002`–`004`) and `RFC-0038` as `Rejected` (`D1062-006`) alongside
@@ -107,7 +111,8 @@ relying on the author's summary or self-review.
 
 1. [AGENTS.md](../../AGENTS.md) and the `AGENTS.md` of every directory the
    change touches.
-2. [docs/decisions.md](../../docs/decisions.md) and
+2. [docs/decisions.md](../../docs/decisions.md) (and compiled
+   [active-decisions.md](../../docs/engineering/active-decisions.md)) plus
    [docs/design-principles.md](../../docs/design-principles.md) in full.
 3. [rfcs/README.md](../../rfcs/README.md),
    [RFC-0000](../../rfcs/0000-rfc-process.md) and every RFC governing the
@@ -167,7 +172,11 @@ relying on the author's summary or self-review.
    [full and partial replacements](../../rfcs/0000-rfc-process.md#design).
    [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability)
    covers report generation (`npm run trace`) and the read-only check
-   (`npm run trace -- --check`). Apply
+   (`npm run trace -- --check`).
+   [RFC-0040](../../rfcs/0040-governance-lifecycle.md#requirements) governs
+   derived governance index compilation (`npm run governance:sync` and
+   `npm run governance:sync -- --check`) plus active reference checks
+   (`npm run check:refs` and `npm run audit:refs`). Apply
    [RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
    to citations (including supplement source inheritance) and `RFC-0000`
    `REQ-GOV-016`–`020` (`D8326-004`, `D8326-010`, `D8326-014`): latest-three
@@ -259,7 +268,8 @@ relying on the author's summary or self-review.
      or `D1062-001` and actionable remediation: replace each shorthand or stale
      label with permanent active identifiers (`#<n>`, `RFC-NNNN`, `REQ-*`,
      `D<sid4>-<nnn>`, `F-*` or canonical paths), filing prerequisite issues or
-     logging decisions first, then rerun.
+     logging decisions first, then rerun `npm run check:refs` (and
+     `npm run audit:refs` for repo-wide sweeps).
 
 ## Operating limits
 

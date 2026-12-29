@@ -13,6 +13,11 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.71 (2026-12-28, M1062-010) updates P12 for `D1062-006` (paired test-plan
+negative controls, pre-implementation test review and seeded `[property]`
+verification). See [version history](design-principles-history.md) through
+v1.70.
+
 v1.70 (2026-12-28, M1062-005) updates P12 separating queued Proposed
 RFC-0038/0039 from Accepted RFC-0040–0042 (`D1062-002`–`004`). See
 [version history](design-principles-history.md) through v1.69.

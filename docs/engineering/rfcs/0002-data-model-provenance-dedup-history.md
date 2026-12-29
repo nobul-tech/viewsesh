@@ -9,6 +9,17 @@
 Entries from 2026-12-08 unless dated; v1.1 to v1.6 record design review rounds
 by mission 7141-19.
 
+- v1.17 (2026-12-10, by pull request 42 (D7141-056), mission
+  8070-14-rfc12-pr for orchestrator 7141-75-spike-amendments): new
+  REQ-STO-101, the `Store` module reads every write statement's results
+  as BigInt, from spike S8 of mission 7141-67 (section 5.2); "Storage"
+  gives the finding, and a test row proves REQ-STO-101 under Node 24 and
+  26 by repeating S8's sequence. REQ-STO-101 is the next free ID of the
+  100 to 149 range, reserved for this pull request in v1.16; 010 to 049
+  are all taken. Doc review 8070-14-6: this entry leaves the finding to
+  "Storage", whose bullet is split into shorter sentences and links
+  section 5.2 itself. Mission 8070-17-pr42-mac numbered this entry after
+  v1.16 of mission 7141-83, which accepted this RFC (D7141-159).
 - v1.16 (2026-12-10, mission 7141-83-accept, writer 745c-7): the fixes of
   conformance review 745c-2. F1: REQ-SEC-060 keeps the parse process and the row
   budget, now cited as REQ-PRV-072 and 073; new REQ-SEC-095 (the watchdog kill),

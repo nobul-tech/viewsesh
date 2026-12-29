@@ -78,7 +78,7 @@ test('REQ-HCD-025 REQ-HCD-012 compact restart supplies each complete repository 
     baseline,
     'docs/design-principles.md',
     'rfcs/0000-rfc-process.md',
-    'docs/decisions.md',
+    'docs/engineering/active-decisions.md',
     'docs/engineering/agentic-development.md',
     'docs/features.json',
     'docs/progress.md',

@@ -1337,7 +1337,7 @@ test('REQ-HRN-283 embeds demoted profile bodies in all reviewer subagents and fa
   }
 });
 
-test('REQ-HRN-262 validates agents/gate-modes.json via validateGateModes in sync and --check when present', (t) => {
+test('REQ-HRN-082 validates agents/gate-modes.json via validateGateModes in sync and --check when present', (t) => {
   const cleanGitEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
   const git = (cwd: string, args: string[]): string => {
     const r = spawnSync('git', ['-C', cwd, ...args], { env: cleanGitEnv, encoding: 'utf8' });
@@ -1425,7 +1425,7 @@ test('REQ-HRN-262 validates agents/gate-modes.json via validateGateModes in sync
   }
 });
 
-test('REQ-HRN-262 allows historical since SHA beyond shallow clone boundary while still validating gate-modes schema', (t) => {
+test('REQ-HRN-082 allows historical since SHA beyond shallow clone boundary while still validating gate-modes schema', (t) => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
   const git = (cwd: string, args: string[]) => {
     const r = spawnSync('git', ['-C', cwd, '-c', 'core.autocrlf=false', ...args], { env, encoding: 'utf8' });

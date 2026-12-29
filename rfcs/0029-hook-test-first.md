@@ -2,7 +2,7 @@
 rfc: "0029"
 status: Proposed
 created: "2026-12-21"
-version: "1.1"
+version: "1.2"
 target:
   - v0.1
 description: "Test-first hook requiring requirement-named tests ahead of source edits with merge-base mode checks, bypasses and audit logs."
@@ -20,6 +20,10 @@ superseded_by: []
 
 Versions:
 
+- v1.2 (2026-12-29, mission Mdc3a-004-rfcs-0021-0028-0029-0034-cleanup) drops
+  the legacy session RFI reference in `Alternatives` under active ruling
+  `D8326-015` (`#284`/`#285`), preserving all `REQ-HOK-250`–`261` rows
+  (`D1062-001`, `REQ-GOV-061`).
 - v1.1 (2026-12-21, mission M8326-018-phase8-hook-rulings-and-pipe-fix)
   codifies commander ruling `D8326-015` settling `RFI 2432-11` (`#284`/`#285`)
   and `#375`: requires one sanitized warning for a verified foreign
@@ -261,9 +265,9 @@ preserving `enforce` mode and existing worktree logs (`REQ-HOK-261`).
   protection, a broken TDD hook should avoid blocking unrelated work while
   still preserving denials already reached before a logging error (`#375`).
 - Stay completely silent on verified foreign repository writes: rejected
-  (`D8326-015`, `RFI 2432-11`, `#284`/`#285`); one sanitized stderr warning
-  surfaces cross-repository writes while retaining `D65ce-071` decision and
-  log exclusion.
+  (`D8326-015`, `#284`/`#285`); one sanitized stderr warning surfaces
+  cross-repository writes while retaining `D65ce-071` decision and log
+  exclusion.
 - Omit `test-first.jsonl` records for matching-test allows: rejected
   (`D8326-015`, `#375`); logging every checked in-scope write satisfies
   `REQ-HRN-064` auditability while keeping `unknown-tool` logs and unlogged

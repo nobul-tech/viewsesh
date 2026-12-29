@@ -2046,7 +2046,7 @@ test('REQ-HRN-208 checkWorkflows and live .github/workflows/release.yml enforce 
 // row and the "gates.yml makes RFC-0005's gate decisions due" bullet; RFC-0005,
 // "Gate decisions"; D65ce-029). Events, the main-only condition and the runner
 // report under REQ-BLD-050; the one job, its permissions, checkout and command
-// under REQ-HRN-264, the requirement the job serves (RFC-0008 follow-up F2
+// under REQ-HRN-081, the requirement the job serves (RFC-0008 follow-up F2
 // names no requirement of its own yet); `issues: write` on gate-review alone
 // under REQ-BLD-095. Every expected finding names gates.yml, the job and the
 // fix (D40ff-008). The fixture tree of the tests above holds no gates.yml and
@@ -2183,7 +2183,7 @@ for (const c of GATES_050_CASES) {
   });
 }
 
-// REQ-HRN-264: gate-review is the one job, holds exactly contents: read,
+// REQ-HRN-081: gate-review is the one job, holds exactly contents: read,
 // actions: read and issues: write, checks out with full history and no
 // persisted token, and runs gates:review --issues with GH_TOKEN from env:; it
 // runs no harness.
@@ -2253,7 +2253,7 @@ const GATES_264_CASES: GatesCase[] = [
 ];
 
 for (const c of GATES_264_CASES) {
-  test(`REQ-HRN-264 a gates.yml with ${c.what} fails, naming gates.yml, the job and the fix`, (t) => {
+  test(`REQ-HRN-081 a gates.yml with ${c.what} fails, naming gates.yml, the job and the fix`, (t) => {
     assertFinding(check(t, gatesTree(c.o)), REQ_HRN_264, GATES_WF, ...c.names);
   });
 }
@@ -2284,7 +2284,7 @@ test('REQ-BLD-095 a job named gate-review in another workflow holding issues: wr
 
 // The real repository holds gates.yml as RFC-0008 gives it, and passes.
 
-test('REQ-BLD-050, REQ-HRN-264 live .github/workflows/gates.yml exists, parses, holds gate-review as RFC-0008 gives it, and the repository workflows hold no finding', () => {
+test('REQ-BLD-050, REQ-HRN-081 live .github/workflows/gates.yml exists, parses, holds gate-review as RFC-0008 gives it, and the repository workflows hold no finding', () => {
   const wfPath = path.join(REPO_ROOT, GATES_WF);
   assert.equal(fs.existsSync(wfPath), true, `${GATES_WF} must exist (RFC-0008, "CI workflows"; D65ce-029)`);
   const parsed = parseDocument(fs.readFileSync(wfPath, 'utf8'));

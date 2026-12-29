@@ -8,6 +8,13 @@ in [#424][424] and co-designed with [#425][425] ahead of [#426][426] and
 and Accepted RFCs under [rfcs/](../../rfcs/README.md). Move this file to
 `docs/plans/completed/` when [#424][424] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.3 (2026-12-29, mission `Mff61-004-decisions-principles-csv-research-plans`):
+records follow-up issue [#454][454] for the deferred repo-wide legacy
+`audit:refs` sweep and CI activation (keeping `F-GOV-003` `"failing"` per `P8`
+while `#424` ships `check:refs`, retires all six `#357` CSV ledgers and moves
+[357-rfc-consolidation.md](completed/357-rfc-consolidation.md) to
+`docs/plans/completed/`) and aligns superseded requirement lineage syntax.
+
 v1.2 (2026-12-29, mission `M1062-011-impl-424-governance-lifecycle`): expands
 Stage 2 into the concrete `#424` execution plan off `main` (`9006eeee`) after
 Stage 1 acceptance (`D1062-002`–`005`), adding exact file ownership, TDD
@@ -32,8 +39,13 @@ audit baselines `M2ffd-002` and `M2ffd-003`.
   Requirements, Features and Pull Requests on top of `D8efc-001`. Ship
   Accepted `RFC-0040` v1.8 (`D1062-002`), rename `tools/trace/` to
   `tools/governance/`, migrate all 42 RFCs to strict inline YAML frontmatter,
-  retire all six `docs/engineering/357-*.csv` ledgers and enforce
-  `check:refs`/`audit:refs` in `npm run check`.
+  retire all six `docs/engineering/357-*.csv` ledgers and ship
+  `check:refs`/`audit:refs` (deferring the repo-wide legacy `audit:refs` sweep
+  and CI activation to [#454][454], keeping `F-GOV-003` `"failing"` per `P8`).
+- [#454][454] (v0.0; follow-up to `#424`): complete the deferred repo-wide
+  legacy `audit:refs` sweep across pre-existing files, wire `npm run audit:refs`
+  into `npm run check` and `.github/workflows/ci.yml`, and transition
+  `F-GOV-003` to `"passing"` once repo-wide audit and cross-OS proof pass.
 - [#425][425] (co-designed with `#424`; v0.0; blocks `#426`): standardize
   GitHub issue authoring, lifecycle transitions and dependencies across all
   five v0.0 harnesses via one author-conditional schema (Accepted `RFC-0041`
@@ -51,8 +63,8 @@ audit baselines `M2ffd-002` and `M2ffd-003`.
 - [#357][357] (v0.0; quarantined and blocked by `#424`): original RFC
   consolidation and supersession tracking issue. Closes once `#424` completes
   lossless migration, deletes all six `357-*.csv` shadow ledgers and moves
-  `357-rfc-consolidation.md` to `docs/plans/completed/` (`D8326-023`,
-  `D2ffd-001`).
+  [357-rfc-consolidation.md](completed/357-rfc-consolidation.md) to
+  `docs/plans/completed/` (`D8326-023`, `D2ffd-001`).
 - [#431][431] (v0.0; attestation bootstrap merged in `#432` / `81f8b119`, root
   `opencode.jsonc` merged in `#435` / `80595d0d`; full RFC blocked by `#426`):
   author and converge `rfcs/0039-harness-opencode.md` (`REQ-HOC-*`) with
@@ -90,8 +102,8 @@ implementation contract:
 - Converged `RFC-0040` v1.8, `RFC-0041` v1.8 and `RFC-0042` v1.4 through
   independent `rfc-reviewer`, `compliance-verifier` and `doc-reviewer`,
   accepted under `D1062-002`–`005` (`#442`), flipped superseded `REQ-GOV-006`–
-  `015` and `REQ-HRN-258`–`260` markers, updated `F-GOV-001` and registered
-  `F-GOV-003` (v0.0) and `F-GOV-004` (v0.1).
+  `015` and superseded `REQ-HRN-258`–`260` markers, updated `F-GOV-001` and
+  registered `F-GOV-003` (v0.0) and `F-GOV-004` (v0.1).
 
 ## Stage 2 — Concrete `#424` TDD execution plan
 
@@ -109,12 +121,12 @@ is logged line by line in PR `## Test changes`.
 | Area | Files created, renamed, modified or deleted |
 | --- | --- |
 | `tools/governance/` (renamed from `tools/trace/`) | Rename workspace `@viewsesh/trace` -> `@viewsesh/governance`; relocate canonical `macos-metadata.ts` (`REQ-BLD-235`); add `frontmatter.ts`, `decisions.ts` (canonical `countSentences()`), `features-schema.ts`, `rfcs.ts`, `governance-sync.ts`, `frontmatter-codemod.ts`, `frontmatter-manifest.json`; update `trace.ts`, `rfc-reader.ts` (`TC-`, YAML, `--list`/`--query`, `realpath`/non-symlink); add `test/{frontmatter,decisions,features-schema,governance-sync,frontmatter-codemod}.test.ts` and update `test/{macos-metadata,rfc-reader,rfc-reader-v2,rfc-pipe,trace,trace-supplements}.test.ts`. |
-| `tools/repo-check/` | Add zero-dependency `src/doc-refs.ts` + `test/doc-refs.test.ts` (`check:refs`/`audit:refs`); re-export `isMacosMetadata` & `MACOS_METADATA_PATTERNS` in `src/macos-metadata.ts`; import `countSentences()` from `../../governance/src/decisions.ts` in `src/progress.ts`; update `src/progress-rotate.ts` + `test/progress-rotate.test.ts` (`REQ-PRC-104` -> `REQ-PRC-133`); update `test/leak-check.test.ts` (`NODE_V8_COVERAGE` URL + `REQ-BLD-235`) and `test/macos-metadata.test.ts` (`REQ-BLD-235`); add `'governance:sync'`, `'check:refs'`, `'audit:refs'` to `CONTRACT_SCRIPTS` in `src/workflows.ts`. |
+| `tools/repo-check/` | Add zero-dependency `src/doc-refs.ts` + `test/doc-refs.test.ts` (`check:refs`/`audit:refs`); re-export `isMacosMetadata` & `MACOS_METADATA_PATTERNS` in `src/macos-metadata.ts`; import `countSentences()` from `../../governance/src/decisions.ts` in `src/progress.ts`; update `src/progress-rotate.ts` + `test/progress-rotate.test.ts` (`REQ-PRC-133` superseding `REQ-PRC-104`); update `test/leak-check.test.ts` (`NODE_V8_COVERAGE` URL + `REQ-BLD-235`) and `test/macos-metadata.test.ts` (`REQ-BLD-235`); add `'governance:sync'`, `'check:refs'`, `'audit:refs'` to `CONTRACT_SCRIPTS` in `src/workflows.ts`. |
 | `tools/features/` | Update `src/features-check.ts` + `test/features-check.test.ts` to import from `tools/governance/` and enforce four-status schema (`REQ-GOV-053`). |
 | `tools/agent-sync/` | Decouple `src/sync.ts` off raw RFC header parsing and `rfc-summary.md` generation (reading `docs/engineering/rfc-index.json` for `REQ-HRN-069` & `indexedRfcs`); update `src/qualification.ts` import; update `src/codex.ts` baseline (`docs/engineering/active-decisions.md`); update `test/{sync,codex-reading,harness-matrix,macos-metadata}.test.ts`. |
 | `tools/md-lint/` | Add `docs/engineering/active-decisions.md` to `GENERATED_EXACT` in `src/generated.ts`; harden `src/pr-review-check.ts` (`REQ-GOV-063` split-endpoint validation, `<mergeBase>` bot revocation, YAML frontmatter + dual base/head fence-aware H2 span checks) + `test/{pr-review-check,macos-metadata}.test.ts`. |
 | `tools/ci/` | Add `src/governance-diff.ts` + `test/governance-diff.test.ts` (`REQ-GOV-090`–`092`); extend `src/pr-body.ts` `KNOWN_SECTIONS` with `'Decision rollout'` (`REQ-DLV-065`) + `test/pr-body.test.ts`; invoke `governance-diff.ts` from `src/pr-metadata.ts` (with `<mergeBase>` bot revocation) + `test/pr-metadata.test.ts`; update `src/features-diff.ts` (`REQ-GOV-053` + Git hardening) + `test/features-diff.test.ts`; update `src/pr-preflight.ts` `checkCheckout`; update `src/release.ts`, `src/progress-rotate-pr.ts`, `test/{macos-metadata,progress-rotate-pr}.test.ts`. |
-| `tools/agent-hooks/` & `tools/harness-eval/` | Remove retired `REQ-HRN-028` reminder in `tools/agent-hooks/src/{format-on-edit,codex}.ts` + update `test/{format-on-edit,agy-hooks,codex-reading,codex-compact-skills}.test.ts`; refresh line-1 comment in `tools/agent-hooks/test/attest-commit-msg.test.ts`; update `REQ-BLD-184` -> `REQ-BLD-235` in `tools/harness-eval/src/eval.ts:50` and `test/macos-metadata.test.ts:1,55`. |
+| `tools/agent-hooks/` & `tools/harness-eval/` | Remove retired `REQ-HRN-028` reminder in `tools/agent-hooks/src/{format-on-edit,codex}.ts` + update `test/{format-on-edit,agy-hooks,codex-reading,codex-compact-skills}.test.ts`; refresh line-1 comment in `tools/agent-hooks/test/attest-commit-msg.test.ts`; update to `REQ-BLD-235` (superseding `REQ-BLD-184`) in `tools/harness-eval/src/eval.ts:50` and `test/macos-metadata.test.ts:1,55`. |
 | Root configs & CI | Update `package.json` (`governance:sync`, `check:refs`, `audit:refs`, updated `rfc`/`trace`, `check` order), `package-lock.json`, `.gitattributes`, `.github/workflows/ci.yml` (`guard` job `governance-check` steps), `.github/workflows/harness-eval.yml` (`on.push.paths`). Leave `opencode.jsonc` untouched for `#425`. |
 | RFCs, governance docs & agents | Migrate all 42 `rfcs/NNNN-*.md` to strict YAML frontmatter + update `rfcs/TEMPLATE.md`, `rfcs/README.md`, `rfcs/0004-threat-model.md` (`T14`/`T16`/`T24`/`T26`), `rfcs/0036-rfc-reader.md` (`TC-`), and active stale/RFI/CSV citations (`D1062-001` retained-ID cleanups logged in `Versions:`); backfill 16 verified `superseded_by` cells in `docs/decisions.md` (preserving all committed prose per `P25`); refresh `docs/design-principles.md` (+ `docs/design-principles-history.md`), `docs/research/README.md`, `AGENTS.md`, `docs/AGENTS.md`, `rfcs/AGENTS.md`, `agents/rules/{rfcs,build,harness}.md`, `agents/profiles/{session-commander,mission-commander,rfc-writer}.md`, `agents/prompts/{compliance-verifier,rfc-writer}.md`, `agents/codex-reading.json`; delete all six `docs/engineering/357-*.csv` files; archive `docs/plans/357-rfc-consolidation.md` to `docs/plans/completed/`; regenerate `docs/engineering/{rfc-summary.md,rfc-index.json,governance-index.json,active-decisions.md}`, `docs/traceability.md`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`; update `docs/features.json` and `docs/progress.md`. |
 
@@ -125,9 +137,9 @@ is logged line by line in PR `## Test changes`.
 | 1 | `M7596-001-governance-workspace-and-core` | Rename `tools/trace/` -> `tools/governance/`, relocate `macos-metadata.ts` (`REQ-BLD-235`), build `frontmatter.ts`, `decisions.ts` (canonical `countSentences()`), `features-schema.ts`, `rfcs.ts`, `features-check.ts`, updated `trace.ts` & `rfc-reader.ts` (`REQ-GOV-051`, `053`, `060`–`062`, `064`, `070`, `REQ-RDR-006`). | `test(governance): ...` (with typed stubs) -> `feat(governance): ...` |
 | 2 | `M7596-002-governance-sync-and-indexes` | Implement `governance-sync.ts` (`npm run governance:sync`, 4 outputs, `'wx'` staging, Windows retry, `finally` cleanup, rollback, `--json`, `rfcs/README.md` parity), update `generated.ts`, `.gitattributes`, `package.json`, `workflows.ts` `CONTRACT_SCRIPTS` (`REQ-GOV-052`, `071`–`076`). | `test(governance): ...` (with typed stub) -> `feat(governance): ...` |
 | 3 | `M7596-003-doc-refs-checker` | Implement zero-dependency `tools/repo-check/src/doc-refs.ts` (`check:refs`, `audit:refs`), all 7 shorthand rules, cross-line `RFI`, `P25` committed-row immutability, reserved range starts, case-sensitive offline links, audited waivers, `--json` (`REQ-GOV-050`, `055`, `080`–`086`). | `test(repo-check): ...` (with typed stub) -> `feat(repo-check): ...` |
-| 4 | `M7596-004-pr-gates-and-hrn028-retirement` | Harden `pr-review-check.ts` (`REQ-GOV-063`), extend `pr-body.ts` (`REQ-DLV-065`), build `governance-diff.ts` + wire into `pr-metadata.ts` (`REQ-GOV-090`–`092`), update `features-diff.ts` & `pr-preflight.ts`, retire `REQ-HRN-028` in `format-on-edit.ts`/`codex.ts` (`REQ-HRN-182`). | `test(ci): ...` (with typed stub) -> `feat(ci): ...` |
+| 4 | `M7596-004-pr-gates-and-hrn028-retirement` | Harden `pr-review-check.ts` (`REQ-GOV-063`), extend `pr-body.ts` (`REQ-DLV-065`), build `governance-diff.ts` + wire into `pr-metadata.ts` (`REQ-GOV-090`–`092`), update `features-diff.ts` & `pr-preflight.ts`, retiring `REQ-HRN-028` in `format-on-edit.ts`/`codex.ts` (`REQ-HRN-182`). | `test(ci): ...` (with typed stub) -> `feat(ci): ...` |
 | 5 | `M7596-005-codemod-agent-sync-and-rfcs` | Build `frontmatter-codemod.ts` + reviewed 42-RFC `frontmatter-manifest.json`, verify SHA-256 parity on disposable copy (`TST-7`), migrate all 42 `rfcs/NNNN-*.md` + `rfcs/TEMPLATE.md`, decouple `tools/agent-sync/`, regenerate indexes, wire `governance:sync -- --check` into `check` and `ci.yml` (`REQ-GOV-065`, `070`). | `test(governance): ...` (with typed stub) -> `feat(governance): ...` |
-| 6 | `M7596-006-lossless-migration-csv-retirement-and-guidance` | Apply 16 `docs/decisions.md` `superseded_by` backfills, refresh `docs/design-principles.md` & `rfcs/0004` (`T14`/`T16`/`T24`/`T26`) + `rfcs/0036` (`TC-`), clean active `RFI`/stale-ID/`357-*.csv` citations, archive `357-rfc-consolidation.md` to `docs/plans/completed/`, delete all six `357-*.csv` files, complete `REQ-GOV-093` 5-harness guidance + `active-decisions.md` profile cutover, wire `audit:refs` into `check` and `ci.yml`, update `docs/features.json` & `docs/progress.md` (`REQ-GOV-050`, `053`, `055`, `080`, `093`). | `test(agent-sync): ...` -> `feat(governance): ...` |
+| 6 | `M7596-006-lossless-migration-csv-retirement-and-guidance` | Apply 16 `docs/decisions.md` `superseded_by` backfills, refresh `docs/design-principles.md` & `rfcs/0004` (`T14`/`T16`/`T24`/`T26`) + `rfcs/0036` (`TC-`), clean active `RFI`/stale-ID/`357-*.csv` citations, archive `357-rfc-consolidation.md` to `docs/plans/completed/`, delete all six `357-*.csv` files, complete `REQ-GOV-093` 5-harness guidance + `active-decisions.md` profile cutover, track deferred repo-wide legacy `audit:refs` sweep and CI activation in [#454][454] (keeping `F-GOV-003` `"failing"` per `P8`), update `docs/features.json` & `docs/progress.md` (`REQ-GOV-050`, `053`, `055`, `080`, `093`). | `test(agent-sync): ...` -> `feat(governance): ...` |
 | 7 | `M7596-007-full-verification` | Run full local verification suite, measure `context-profiles.md` headroom and latency, prove `node_modules/`-absent `doc-refs.ts` execution, gather `## Environment evidence` (`D65ce-038`). | Verification report (zero code edits) |
 | 8–11 | `M7596-008` (`doc-reviewer`), `M7596-009` (`compliance-verifier`), `M7596-010` (`code-reviewer`), `M7596-011` (`rfc-reviewer`) | Run all four independent reviews in parallel against pinned HEAD SHA (base prompt for edited `compliance-verifier.md` per `REQ-PRC-009`; full `rfc-reviewer` Pass 0 + Passes 1–4 because legacy-to-YAML switch disqualifies `EXEMPT: mechanical` per `REQ-GOV-063`), fix any findings in delta commits, pass `npm run pr:preflight`, open PR, watch CI to green, pause before merge. | Review verdicts + delta fixes if needed |
 
@@ -196,3 +208,4 @@ is logged line by line in PR `## Test changes`.
 [427]: https://github.com/nobul-tech/viewsesh/issues/427
 [357]: https://github.com/nobul-tech/viewsesh/issues/357
 [431]: https://github.com/nobul-tech/viewsesh/issues/431
+[454]: https://github.com/nobul-tech/viewsesh/issues/454

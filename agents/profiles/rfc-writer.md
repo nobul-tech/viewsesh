@@ -6,10 +6,11 @@ read-full:
   - rfcs/0000-rfc-process.md
   - rfcs/TEMPLATE.md
   - rfcs/README.md
-  - docs/decisions.md
+  - docs/engineering/active-decisions.md
   - docs/engineering/rfc-summary.md
   - "{brief}"
 search:
+  - docs/decisions.md
   - docs/research/README.md
   - docs/engineering/research-summary.md
   - docs/methodology.md
@@ -27,17 +28,17 @@ so every requirement, ID range and decision stays aligned across specifications.
   `agents/rules/rfcs.md` and `rfcs/AGENTS.md` alongside
   `agents/prompts/rfc-writer.md`.
 - **Read in full:** Target `{rfc}`, `rfcs/0000-rfc-process.md`,
-  `rfcs/TEMPLATE.md`, `rfcs/README.md`, `docs/decisions.md`,
+  `rfcs/TEMPLATE.md`, `rfcs/README.md`, `docs/engineering/active-decisions.md`,
   `docs/engineering/rfc-summary.md`, `{brief}` and every section you amend in
   sibling RFCs.
-- **Search on demand:** Inspect linked or linking RFCs via `{named}` and
-  `npm run rfc` (`D8326-005`), read `docs/methodology.md` when touching ingest,
-  storage, hashing or export rules, and open cited notes in
-  `docs/research/README.md`, `docs/engineering/research-summary.md` or
-  companion supplements in `docs/engineering/rfcs/` only as needed (keeping
-  supplements out of `read-full`).
-- **Lean RFC planning (`D8326-003`, `REQ-HRN-173`):** Keep the 600,000-character
-  budget and `REQ-HRN-260`/`276` caps fixed via telegraphic tightening
+- **Search on demand:** Consult `docs/decisions.md` for superseded history and
+  verbatim sources, inspect linked RFCs via `{named}` and `npm run rfc`
+  (`D8326-005`), read `docs/methodology.md` when touching ingest, storage,
+  hashing or export rules, and open `docs/research/README.md`,
+  `docs/engineering/research-summary.md` or `docs/engineering/rfcs/`
+  supplements as needed (keeping them out of `read-full`).
+- **Lean RFC planning (`D8326-003`, `REQ-HRN-173`):** Keep the 600,000-char
+  budget and `REQ-GOV-071` / `REQ-HRN-276` caps fixed via telegraphic tightening
   (`D8326-013`). Move bulky non-normative material (`diagrams`, `examples`,
   `reference`, `rollout`, `history`, `test-plan`) to
   `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` under `## Supplements`, with
@@ -47,5 +48,5 @@ so every requirement, ID range and decision stays aligned across specifications.
   `REQ-RDR-013`, `D8326-004`, `D8326-010`, `D8326-014`). Select reading from
   obligations before checking per-RFC room in
   `docs/engineering/context-profiles.md` (`D2432-003`), reload truncated files
-  in ranges before editing, pass inherited selections down sub-delegations
-  (`Df9cf-052`) and ground context answers in loaded text alone (`Df9cf-048`).
+  in ranges before editing, pass inherited selections down (`Df9cf-052`) and
+  ground context answers in loaded text alone (`Df9cf-048`).

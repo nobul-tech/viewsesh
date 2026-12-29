@@ -7,6 +7,10 @@ written.
 
 ## Version history
 
+v1.38 (2026-12-22, M8326-037-rfc-reviewer-adversarial-redesign) indexes
+[8326-21](8326-21-rfc-reviewer.md) (v2.0 contemporary RFC review practice and
+adversarial subagent-orchestrating `rfc-reviewer` redesign).
+
 v1.37 (2026-12-21, Mf65f-004-histories-and-plans) moves v1.34 and earlier
 into [version history](README-history.md) under D8326-007 and updates
 `[plan65]` to `../plans/completed/226-65ce-work-plan.md`.

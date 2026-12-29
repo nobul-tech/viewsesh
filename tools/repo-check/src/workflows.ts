@@ -16,7 +16,7 @@
 // - REQ-BLD-095: `issues: write` only on platforms.yml's report-failure job,
 //   which keeps its conditions and needs every other job (and on the other
 //   issue-writing jobs RFC-0008 lists, gates.yml's gate-review among them).
-// - REQ-BLD-050 and RFC-0005 REQ-HRN-264 for gates.yml: weekly and manual
+// - REQ-BLD-050 and RFC-0005 REQ-HRN-081 for gates.yml: weekly and manual
 //   events, a main-only versioned Linux job, and one gate-review job with
 //   exactly contents: read, actions: read and issues: write that checks out
 //   full history and runs npm run gates:review -- --issues (D65ce-029).
@@ -1057,7 +1057,7 @@ function checkGatesEvents(run: Run, workflow: Parsed): void {
   }
 }
 
-/** RFC-0005 REQ-HRN-264 for `.github/workflows/gates.yml`: its one job, gate-review, as RFC-0008 "CI workflows" gives it (D65ce-029). */
+/** RFC-0005 REQ-HRN-081 for `.github/workflows/gates.yml`: its one job, gate-review, as RFC-0008 "CI workflows" gives it (D65ce-029). */
 function checkGatesJob(run: Run, workflow: Parsed): void {
   const rel = workflow.rel;
   const jobs = jobsOf(workflow.value);

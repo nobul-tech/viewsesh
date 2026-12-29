@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-09"
 accepted_by: D7141-078
 created: "2026-12-08"
-version: "1.10"
+version: "1.11"
 target:
   - v0.0
 description: "Git provenance trailers Assisted-by, Agent-Session and Agent-Attestation preserved across squash merges and verified on main."
@@ -17,6 +17,7 @@ authors:
   - "v1.8 by mission M8326-020-lean-rfc-core-and-remaining"
   - "v1.9 by missions M942c-001-rfc-and-governance and M942c-003-rfc-revision"
   - "v1.10 by mission M8efc-001-governance-and-opencode-bootstrap"
+  - "v1.11 by mission M914e-003-rfcs-0007-and-0008"
 requires:
   - "0000"
   - "0005"
@@ -28,6 +29,12 @@ superseded_by: []
 
 Versions:
 
+- v1.11 (2026-12-29, mission M914e-003-rfcs-0007-and-0008) cleans stale
+  decision and requirement references (`D40ff-002` to `D40ff-009`,
+  `D8326-018` to `D8efc-004`, `REQ-HRN-106` to `REQ-HRN-109`, `REQ-HRN-107`
+  to `REQ-HRN-108`) and legacy session RFI and shorthand tokens under
+  `D1062-001` and `P25` without altering any Accepted requirement behavior
+  or ID, and archives `v1.8` in `-history.md`.
 - v1.10 (2026-12-26, mission M8efc-001-governance-and-opencode-bootstrap)
   bootstraps OpenCode v0.0 attestation (`D8efc-004`, `#431`): supersedes
   `REQ-HRN-107` with `REQ-HRN-108` (expanding the closed canonical harness
@@ -48,13 +55,7 @@ Versions:
   `agent != Agent-Session` distinctness), archives `v1.6` in `-history.md`,
   updates `TC-0007-03` for v0.0 and closes the `commit-msg` detection
   question. All 13 existing Accepted requirement rows stay unchanged.
-- v1.8 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
-  attestation verification matrices (`TC-0007-01`, `TC-0007-02`, `TC-0007-03`)
-  and the closed `--author-email` note (`REF-0007-01`) to companion
-  supplements, archives `v1.0` to `v1.5` in `-history.md` and adds
-  `## Supplements` (`D8326-004`, `D8326-010`, `D8326-014`). All 13 requirement
-  rows stay unchanged.
-- Older versions (v1.0 to v1.7): see
+- Older versions (v1.0 to v1.8): see
   [version history](../docs/engineering/rfcs/0007-agent-attestation-history.md#versions).
 
 ## Summary
@@ -92,15 +93,13 @@ checks. D7141-077 limits a person's own address to that person's own commits:
 agent commits and every tracked file keep to `info@nobul.tech` (amended for
 `jose@nobul.tech` by D40ff-004, below).
 
-[D7141-103](../docs/decisions.md), from the commander's answer to RFI
-7141-82, asked as 7141-57 ("lets use squash, thats decided"): pull
-requests merge by squash only. GitHub's squash runs no hooks and takes
-the merging account's default email, so v1.3 specifies the tool that
-builds the squash commit's message and author, and a check of each
-commit that reaches `main`, which no pull-request check sees.
+[D7141-103](../docs/decisions.md) ("lets use squash, thats decided"): pull
+requests merge by squash only. GitHub's squash runs no hooks and takes the
+merging account's default email, so v1.3 specifies the tool that builds the
+squash commit's message and author, and a check of each commit that reaches
+`main`, which no pull-request check sees.
 
-[D7141-104](../docs/decisions.md), from the commander's answers to RFI
-7141-83, asked as 7141-58, and RFI 7141-89, clarified and amended by
+[D7141-104](../docs/decisions.md), clarified and amended by
 [D40ff-004](../docs/decisions.md): the squash commit of a pull request with
 any agent commit is authored by the account that merges under
 `jose@nobul.tech` (which may be logged, while agents' own commits keep
@@ -114,10 +113,10 @@ Session 40ff added five further decisions:
 - Antigravity (App 2.0 and `agy` CLI) is a supported harness (D40ff-001;
   research [40ff-1](../docs/research/40ff-1-agy-mech-mechanisms.md)).
 - GitHub web and app merges pass post-merge attestation without requiring CLI
-  `attest squash-body` (D40ff-002), implemented as Option B multi-paragraph
-  trailer parsing plus the curated `.github/workflows/merge.yml` workflow
-  while failing loudly on blank or title-only squash bodies such as pull
-  request #52 `7a412a4` (D40ff-009).
+  `attest squash-body`, implemented through multi-paragraph trailer parsing
+  plus the curated `.github/workflows/merge.yml` workflow while failing
+  loudly on blank or title-only squash bodies such as pull request #52
+  `7a412a4` (D40ff-009, superseding D40ff-002).
 - Pull request metadata records pull request dependencies and the filing
   agent's full session ID (D40ff-003).
 - Every failure condition specifies the action to take when it triggers
@@ -130,25 +129,25 @@ to `contents: write` and `pull-requests: write` (D717a-012, D717a-015), and
 person's `Signed-off-by` fix commits instead of exiting 1 (D717a-013;
 research [717a-5](../docs/research/717a-5-age-gated-dep-updates.md)).
 
-Session 8326 (`D8326-018`, `RFI 8326-23`, `#161`) accelerated the live
-`commit-msg` hook and `agy-trailers` helper from v0.1 to v0.0 after hand-copied
-trailers drifted across harnesses, introducing non-canonical harness names and
-subagent `agent=` IDs that duplicated `Agent-Session`. Deterministic hook
-insertion (`REQ-HRN-106`, superseded by `REQ-HRN-109`) and canonical validation
-(`REQ-HRN-107`, superseded by `REQ-HRN-108`) eliminate manual trailer copying
-before commits enter review.
+Session 8326 (`#161`, under `D8efc-004` superseding `D8326-018`) accelerated
+the live `commit-msg` hook and `agy-trailers` helper from v0.1 to v0.0 after
+hand-copied trailers drifted across harnesses, introducing non-canonical
+harness names and subagent `agent=` IDs that duplicated `Agent-Session`.
+Deterministic hook insertion (`REQ-HRN-109`, superseding `REQ-HRN-106`) and
+canonical validation (`REQ-HRN-108`, superseding `REQ-HRN-107`) eliminate
+manual trailer copying before commits enter review.
 
 Session 8efc (`D8efc-004`, `#431`) added OpenCode (V2) as the fifth first-class
 supported development harness in v0.0 using the single canonical harness name
 `opencode` (reflecting OpenCode V2's shared `opencode-cli serve --service`
 daemon and shared `~/.local/share/opencode/opencode.db` transcript store),
 while keeping product transcript ingest on v0.2 (`RFC-0003`, `#364`). Because
-`main`'s closed eight-harness allow-list (`REQ-HRN-107`) and `merge.yml`'s
-`attest squash-body` rejected `opencode` commits, v1.10 supersedes `REQ-HRN-107`
-with `REQ-HRN-108` (nine canonical harness names adding `opencode`) and
-`REQ-HRN-106` with `REQ-HRN-109` (adding observed `OPENCODE_SESSION_ID`
-detection and OpenCode recovery guidance in `commit-msg.ts`) ahead of full
-`RFC-0039` drafting (S4).
+`main`'s prior closed eight-harness allow-list and `merge.yml`'s
+`attest squash-body` rejected `opencode` commits, v1.10 supersedes
+`REQ-HRN-107` with `REQ-HRN-108` (nine canonical harness names adding
+`opencode`) and supersedes `REQ-HRN-106` with `REQ-HRN-109` (adding observed
+`OPENCODE_SESSION_ID` detection and OpenCode recovery guidance in
+`commit-msg.ts`) ahead of full `RFC-0039` drafting (S4).
 
 Prior art: the Linux kernel requires `Assisted-by: AGENT_NAME:MODEL_VERSION
 [TOOL1] [TOOL2]` and forbids agents from adding `Signed-off-by`
@@ -178,7 +177,7 @@ REQ-BLD-055 identifies bot pull requests and their commits.
 | REQ-HRN-100 | Superseded by REQ-HRN-105 (v1.5). When `attest squash-body` builds a squash commit's message, it shall set the author as "Squash merges" says; if a commit is at fault or no author rule there applies, then it shall exit 1, name each commit at fault and write no message; if a pull request with any agent commit is given no `--author`, then it shall exit 2. [example] |
 | REQ-HRN-105 | When `attest squash-body` builds a squash commit's message, it shall set the author by the rules of "Squash merges" (including a pull request whose commits are by allow-listed bot(s) plus one person's `Signed-off-by` commits, selecting that person's signed-off address while preserving every distinct carried trailer); if any commit is at fault or no author rule applies, then it shall exit 1, name each offending commit by short SHA and rule, write no body file and instruct the caller to fix or amend the offending commits per "Failure recovery"; if a pull request with any agent commit omits `--author`, then it shall exit 2 and instruct the caller to pass `--author jose@nobul.tech` (D7141-104, D40ff-004, D40ff-008, D717a-013). [example] |
 | REQ-HRN-101 | Superseded by REQ-HRN-102 (v1.4). When a commit reaches `main`, CI shall check it with `attest check-commit` and fail if its author and trailers break REQ-HRN-020 to 022 or RFC-0008 REQ-BLD-054, except that a commit carrying `Agent-Attestation` may be authored by the agent identity, or by an address GitHub resolves to the account that pushed it to `main` (`--author-login`, D7141-104), and such a commit may carry `Signed-off-by` beside its attestations. [example] |
-| REQ-HRN-102 | When a commit reaches `main`, CI shall check it with `attest check-commit`, reading trailers from every valid trailer-block paragraph after the subject paragraph (never from the subject line and never from a non-trailer paragraph), and shall fail loudly when its author and trailers break REQ-HRN-020 to 022 or RFC-0008 REQ-BLD-111 — including any blank or title-only body whose author is not an allow-listed bot (preserving REQ-HRN-022 and RFC-0008 REQ-BLD-055) — except that a commit carrying `Agent-Attestation` may carry `Signed-off-by` beside its attestations and may be authored by the agent identity, by an address GitHub resolves to the `--author-login` account (D7141-104, D40ff-004), or, when `--author-login` matches a `"merge_app": true` entry in `.github/bot-authors.json`, by an address GitHub resolves to the author of the merged pull request (`merged_at` non-null) whose `merge_commit_sha` equals the commit (D40ff-009, D7141-122); on failure, `attest check-commit` shall print the recovery action of Design, "Failure recovery" (D40ff-002, D40ff-008). [example] |
+| REQ-HRN-102 | When a commit reaches `main`, CI shall check it with `attest check-commit`, reading trailers from every valid trailer-block paragraph after the subject paragraph (never from the subject line and never from a non-trailer paragraph), and shall fail loudly when its author and trailers break REQ-HRN-020 to 022 or RFC-0008 REQ-BLD-111 — including any blank or title-only body whose author is not an allow-listed bot (preserving REQ-HRN-022 and RFC-0008 REQ-BLD-055) — except that a commit carrying `Agent-Attestation` may carry `Signed-off-by` beside its attestations and may be authored by the agent identity, by an address GitHub resolves to the `--author-login` account (D7141-104, D40ff-004), or, when `--author-login` matches a `"merge_app": true` entry in `.github/bot-authors.json`, by an address GitHub resolves to the author of the merged pull request (`merged_at` non-null) whose `merge_commit_sha` equals the commit (D40ff-009, D7141-122); on failure, `attest check-commit` shall print the recovery action of Design, "Failure recovery" (D40ff-009, D40ff-008). [example] |
 | REQ-HRN-103 | When the Antigravity harness adapter (`tools/agent-hooks/src/attest/agy.ts`) runs with `ANTIGRAVITY_AGENT=1`, it shall read harness and version from `ANTIGRAVITY_LS_VERSION` (`cli-<ver>` as `agy/<ver>`, `hub-<ver>` as `antigravity-app/<ver>`), session and subagent provenance from non-empty `ANTIGRAVITY_CONVERSATION_ID` and `ANTIGRAVITY_SOURCE_METADATA` (`role=subagent`, `agent` set to `ANTIGRAVITY_CONVERSATION_ID` and `Agent-Session` set to `rootConversationId` when both are non-empty strings and differ; otherwise `role=session` and `Agent-Session` set to `ANTIGRAVITY_CONVERSATION_ID`), `env` (`ci` when `CI` is set, else `local`, overridable via `VIEWSESH_AGENT_ENV` under `self`), and `model` (retaining the full harness-reported slug, and also setting `effort` when the slug ends with `-low`, `-medium`, `-high`, `-xhigh` or `-max`) from `<git-common-dir>/agent-attestation/<conversationId>.json` written at `SessionStart`, excluding `ANTIGRAVITY_APP_DATA_DIR` and internal paths or IDs (REQ-HRN-024); if `ANTIGRAVITY_LS_VERSION` or `ANTIGRAVITY_CONVERSATION_ID` is missing or unrecognized or the session file is missing, unreadable or records `"auto"`, then it shall omit only the unavailable keys (accepting `VIEWSESH_AGENT_*` declarations under `self`, REQ-HRN-019), and if a required key (`harness`, `model`) or `Agent-Session` remains absent, then `commit-msg` shall fail naming the missing fields and instructing the agent to set the corresponding `VIEWSESH_AGENT_*` variables or start a fresh session so `SessionStart` writes `<conversationId>.json` (D40ff-001, D40ff-008). [example] |
 | REQ-HRN-104 | When an agent opens a pull request, the pull request body shall contain a `Depends on:` line and an `Agent-Session:` line matching the grammar of Design, "Pull request provenance metadata" (naming each prerequisite `#<number>` or `none`, and a full non-truncated session ID); if a pull request with any agent commit omits either line or fails that grammar, excluding allow-listed bot pull requests (RFC-0008 REQ-BLD-055), then RFC-0008's `pr-provenance` check (`npm run ci:pr-provenance`) shall fail and instruct the filing agent to edit the pull request body to add or fix the `Depends on:` and full `Agent-Session:` lines (D40ff-003, D40ff-008). [example] |
 | REQ-HRN-106 | Superseded by REQ-HRN-109 (v1.10). When `git commit` runs under `lefthook.yml`'s `commit-msg` job (`tools/agent-hooks/src/attest/commit-msg.ts`, invoked via `npm run attest -- commit-msg "{1}"`), it shall detect active agent harness environments (`ANTIGRAVITY_AGENT=1` via `formatAgyTrailers`, non-empty `CODEX_THREAD_ID` via `formatCodexTrailers`, `CLAUDECODE`, `CURSOR_AGENT`, `CURSOR_CLI`, or any non-empty `VIEWSESH_AGENT_*` fallback under `self`), leave empty or comment-only messages and commits whose last non-comment paragraph already carries a valid `Agent-Attestation` (passing `REQ-HRN-018`, `020`, `024` and `107`) unchanged and exit 0, reject `\r`, `\n`, `;`, ASCII control chars (`\x00`–`\x1f`, `\x7f`) and Unicode bidi/invisible chars across every trailer value in all three branches, `--amend` and the no-harness-marker branch, append `Assisted-by`, `Agent-Session` and `Agent-Attestation` atomically before any Git scissors line or trailing `#` comment block when absent and exit 0, and if a required field (`harness`, `model` or `Agent-Session`) remains absent, exit 1 without modifying the file while naming each missing field and emitting harness-accurate recovery (for Antigravity, setting `VIEWSESH_AGENT_*` or starting a fresh session so `SessionStart` writes `<git-common-dir>/agent-attestation/<conversationId>.json`; for Codex, setting `VIEWSESH_AGENT_HARNESS`/`MODEL` or running `codex-trailers`; for Claude Code or Cursor CLI, setting `VIEWSESH_AGENT_{HARNESS,MODEL,SESSION}` or pre-formatting trailers until `#177` lands); with no active agent harness marker, it shall leave non-agent-identity commits untouched (exit 0), and if the commit author is `info@nobul.tech` (or `--agent-email`) without `Agent-Attestation`, exit 1 naming `REQ-HRN-021` and instructing the author to commit under their own address with `Signed-off-by` or supply valid agent provenance; diagnostics shall omit resolved absolute paths (printing literal `<git-common-dir>/agent-attestation/<id>.json`), redact values failing `REQ-HRN-024`, and escape or strip control and bidi chars (`P11`); alongside `codex-trailers`, `npm run attest -- agy-trailers` shall format Antigravity trailers via `formatAgyTrailers` on stdout (exit 0) or print the missing-field recovery error to stderr (exit 2) (`#161`, `D8326-018`, `RFI 8326-23`, `D40ff-008`). Target v0.0. [example] [environment] |
@@ -703,7 +702,7 @@ Keep an independent record of each step (Df9cf-024, D2882-018, S1).
 | Parent and actual child | Match the dispatch and child-start evidence to the assignment and child result. A title or shared parent session alone cannot identify the actor. Check CLI and Desktop surfaces independently under `D2882-024`: for Codex under Proposed [RFC-0023](0023-harness-codex.md) and for OpenCode (`opencode`) under queued `RFC-0039` (`#431`, `D8efc-004`). Retain REQ-HRN-103's Antigravity-specific mapping. |
 | Session capture | The planned session-attestation hook (RFC-0033, #177) needs a write-free probe, UUID-only state files and safe diagnostics on failed writes. A session file alone proves neither a commit nor a successful hook installation. |
 | Committing agent | Put the applicable [trailer block](#trailers) in every brief. For each commit, including branch merges, take the committing agent's own values. Distinguish observed fields from declarations under `self`. Keep unavailable optional fields absent. Repair missing required values before committing. |
-| Commit enforcement | #161 and #431 deliver the live `commit-msg` hook (including `OPENCODE_SESSION_ID`), `agy-trailers` helper and closed nine-harness allow-list in v0.0 (`REQ-HRN-108`, `REQ-HRN-109`, `D8efc-004`). Test conflicting child identifiers, non-canonical harness names and missing values under a real Git hook separately from adapter tests. Live OpenCode CLI/TUI and Desktop `OPENCODE_SESSION_ID` propagation and subagent child-session env behavior stay unverified until queued `RFC-0039` (`#431`, residual risk with `VIEWSESH_AGENT_*` / pre-formatted fallback). Consumer migration updates `docs/features.json` `F-HRN-007` from `REQ-HRN-106`/`107` to `REQ-HRN-108`/`109` (refreshing `F-HRN-011`'s note) alongside `tools/repo-check/src/lefthook.ts` (`D2432-008`, `D65ce-068`). |
+| Commit enforcement | #161 and #431 deliver the live `commit-msg` hook (including `OPENCODE_SESSION_ID`), `agy-trailers` helper and closed nine-harness allow-list in v0.0 (`REQ-HRN-108`, `REQ-HRN-109`, `D8efc-004`). Test conflicting child identifiers, non-canonical harness names and missing values under a real Git hook separately from adapter tests. Live OpenCode CLI/TUI and Desktop `OPENCODE_SESSION_ID` propagation and subagent child-session env behavior stay unverified until queued `RFC-0039` (`#431`, residual risk with `VIEWSESH_AGENT_*` / pre-formatted fallback). Consumer migration updates `docs/features.json` `F-HRN-007` to `REQ-HRN-108`/`109` (replacing `REQ-HRN-106` and replacing `REQ-HRN-107`, refreshing `F-HRN-011`'s note) alongside `tools/repo-check/src/lefthook.ts` (`D2432-008`, `D65ce-068`). |
 | Filing and merging | Check the filing ID against a commit under REQ-PRC-002. Verify every source commit separately (#282). Confirm the resulting squash author and complete trailer set even after a clean PR. |
 
 ### Squash merges
@@ -718,7 +717,7 @@ Pull requests merge by squash only (D7141-103): one commit per pull
 request on `main`. Rebase merges and merge commits are no longer used;
 pull requests #1 to #4 merged by rebase before the decision and stay as
 they are. Three merge paths land a valid squash commit on `main`
-(D40ff-002, D40ff-009):
+(D40ff-009):
 
 1. **CLI with `attest`.** The merging agent runs, in order:
 
@@ -734,9 +733,9 @@ they are. Three merge paths land a valid squash commit on `main`
 2. **GitHub web one-click squash (`COMMIT_MESSAGES`).** With the repository's
    default squash commit message set to `COMMIT_MESSAGES` (RFC-0008,
    "Rulesets"), GitHub concatenates the pull request's commit messages so
-   each squashed commit's trailer block sits in its own paragraph. Option B
-   parsing in `check-commit` (REQ-HRN-102) accepts those commits directly
-   without running `attest squash-body` first (D40ff-002, D40ff-009).
+   each squashed commit's trailer block sits in its own paragraph.
+   Multi-paragraph parsing in `check-commit` (REQ-HRN-102) accepts those
+   commits directly without running `attest squash-body` first (D40ff-009).
 3. **Curated web and mobile merge workflow (`.github/workflows/merge.yml`).**
    Posting `/merge` as a pull request comment (`issue_comment`) triggers
    `merge.yml` (D717a-012, RFC-0008 REQ-BLD-134 to 136, "Curated web and mobile
@@ -797,17 +796,16 @@ trailer line that is not in the commits (no invented value, REQ-HRN-019's
 rule), and the same input always gives the same output (REQ-HRN-023).
 
 Both commands parse trailer lines the same way, with one scope difference
-for Option B multi-paragraph squash bodies (D40ff-002, D40ff-009). The
-message is the full subject, a blank line, then the message body in
-`squash-body`, and the message git holds in `check-commit`. Paragraphs are
-separated by blank or whitespace-only lines; paragraph 0 is the subject
-paragraph and never holds trailers. A paragraph after paragraph 0 is a valid
-trailer block only when every line of it is a trailer line: `Key: value`, a
-key of letters, digits and hyphens that starts with a letter or digit, a
-colon, then at least one space. A continuation line, which starts with no
-key, leaves its paragraph non-trailer; so does a `Key:value` line with no
-space after the colon, such as a URL. Lines may end in CRLF. Keys match
-without regard to case.
+for multi-paragraph squash bodies (D40ff-009). The message is the full
+subject, a blank line, then the message body in `squash-body`, and the
+message git holds in `check-commit`. Paragraphs are separated by blank or
+whitespace-only lines; paragraph 0 is the subject paragraph and never holds
+trailers. A paragraph after paragraph 0 is a valid trailer block only when
+every line of it is a trailer line: `Key: value`, a key of letters, digits
+and hyphens that starts with a letter or digit, a colon, then at least one
+space. A continuation line, which starts with no key, leaves its paragraph
+non-trailer; so does a `Key:value` line with no space after the colon, such
+as a URL. Lines may end in CRLF. Keys match without regard to case.
 
 - In `squash-body` (and the pull-request commit check), each individual
   commit's trailers come from its **last paragraph only**, as git reads
@@ -1221,7 +1219,7 @@ is settled by `REQ-HRN-109`.
 - [Reference](../docs/engineering/rfcs/0007-agent-attestation-reference.md)
   (`REF-0007-01`): closed `--author-email` question note.
 - [Version history](../docs/engineering/rfcs/0007-agent-attestation-history.md)
-  (`v1.0` to `v1.7`): archived `RFC-0007` changelog prior to `v1.8`.
+  (`v1.0` to `v1.8`): archived `RFC-0007` changelog prior to `v1.9`.
 
 ## Sources
 

@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 83 | 25 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 85 | 23 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 157 | 102 | 55 |
@@ -48,7 +48,7 @@ Generated from `rfcs/` and repository test files.
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 | [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Rejected | 36 | 0 | 36 |
-| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 28 | 2 |
+| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 29 | 1 |
 | [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 0 | 17 |
 | [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 0 | 11 |
 
@@ -272,6 +272,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-090 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
 | REQ-GOV-091 | 0040 | `tools/ci/test/governance-diff.test.ts` |
 | REQ-GOV-092 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts` |
+| REQ-GOV-093 | 0040 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HCD-001 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-002 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-003 | 0023 | `tools/agent-sync/test/harness-matrix.test.ts` |
@@ -360,6 +361,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-070 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-071 | 0005 | `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
 | REQ-HRN-073 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
+| REQ-HRN-081 | 0005 | `tools/repo-check/test/workflows.test.ts` |
+| REQ-HRN-082 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-102 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-HRN-103 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-104 | 0007 | `tools/ci/test/pr-metadata.test.ts` |
@@ -1200,7 +1203,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-027 | 0000 |
 | REQ-GOV-028 | 0000 |
 | REQ-GOV-029 | 0000 |
-| REQ-GOV-093 | 0040 |
 | REQ-GOV-100 | 0040 |
 | REQ-HOK-600 | 0042 |
 | REQ-HOK-601 | 0042 |
@@ -1228,8 +1230,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-072 | 0005 |
 | REQ-HRN-074 | 0005 |
 | REQ-HRN-080 | 0005 |
-| REQ-HRN-081 | 0005 |
-| REQ-HRN-082 | 0005 |
 | REQ-HRN-153 | 0014 |
 | REQ-HRN-156 | 0014 |
 | REQ-HRN-157 | 0014 |

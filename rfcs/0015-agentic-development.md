@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-12"
 accepted_by: D717a-011
 created: "2026-12-11"
-version: "1.14"
+version: "1.15"
 target:
   - v0.0
 description: "Agentic engineering process for pull request provenance, size thresholds, reviews, delegation, worktrees, progress and issues."
@@ -23,6 +23,15 @@ superseded_by: []
 
 Versions:
 
+- v1.15 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
+  after) applies `D1062-001` non-behavioral reference cleanup across active
+  prose and requirement citations (retaining every Accepted `REQ-PRC-*` ID
+  and frozen `Superseded by` rows unchanged): replaces legacy `RFI` and
+  turn-number shorthand citations with governing `D*` IDs, updates superseded
+  `D7141-015`/`050`/`086`/`092`/`151`, `D40ff-002`, `REQ-BLD-044` and
+  `REQ-PRC-012`/`018`/`103` citations to active successors, and archives
+  `v1.12` in `0015-agentic-development-history.md`.
+
 - v1.14 (2026-12-28, M1062-010) adds `REQ-PRC-134` (`F-PRC-018`) and
   `### Verification` step 2 for pre-implementation independent adversarial
   test review on high-risk (`tier3`) or multi-requirement (`>= 2` `REQ-*`)
@@ -37,15 +46,7 @@ Versions:
   `RFC-0040` (`REQ-GOV-063`, `REQ-GOV-092(6)`; zero normative changes), and
   archives `v1.10` in `0015-agentic-development-history.md`.
 
-- v1.12 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
-  `REQ-PRC-104` with `REQ-PRC-133` aligning `docs/progress.md` rotation with
-  `D8326-006` (`docs/progress-history/YYYY-MM.md`, latest three inline entries,
-  zero day-count constraint, `v0.0`, `#241`), adds Proposed `RFC-0040` to
-  "Boundaries with other RFCs", and notes
-  `docs/engineering/357-replacements.csv` retirement under `D2ffd-001` (`S10`).
-  Archives `v1.9` in `0015-agentic-development-history.md`.
-
-- Older versions (v1.0 to v1.11): see
+- Older versions (v1.0 to v1.12): see
   [version history](../docs/engineering/rfcs/0015-agentic-development-history.md#versions).
 
 ## Summary
@@ -60,8 +61,8 @@ provides background (D40ff-006).
 
 ## Motivation
 
-Until this RFC, viewsesh's engineering practices lived in
-`docs/engineering/agentic-development.md` (D7141-015): an informal catalog
+Until D40ff-006 established this RFC, viewsesh's engineering practices
+lived in `docs/engineering/agentic-development.md`: an informal catalog
 mixing binding rules, candidate tools, background rationale and outdated
 thresholds. Agents and reviewers treated advisory numbers (such as 400 and
 200 changed lines per pull request) as hard gates without defined remedies,
@@ -72,47 +73,47 @@ actionable failure remedies) had no testable requirements.
 The commander settled these directions in session 40ff
 ([decision log](../docs/decisions.md)):
 
-- **Authoritative process RFC (D40ff-006, turns 4 and 5, RFI 40ff-7):** the
-  commander directed that engineering process rules belong in a formal
-  RFC rather than an unstructured engineering document, leaving
-  `agentic-development.md` as non-authoritative reference material.
-- **Pull request provenance (D40ff-003, turn 4):** every pull request
-  records which pull requests it depends on, and the filing agent records
-  its full session ID so future agents and users can trace a pull request
-  back to its session transcript file.
-- **Raised soft PR size thresholds (D40ff-007, turn 5; D40ff-011, turn 10,
-  RFI 11):** the commander noted that 400 and 200 changed lines were too
-  small and accepted soft thresholds of 1,500 changed lines overall and
-  800 on Tier-3 paths, excluding generated files and fixtures, with
-  non-failing CI and `NON-BLOCKING` code review guidance.
-- **Actionable failure conditions (D40ff-008, turn 5):** every decision
-  or requirement that defines a failure condition also specifies the
-  action to take when triggered (such as proposing a budget increase,
-  running a workflow or splitting a pull request).
-- **Compliance verifier and RFC writer prompts (D40ff-010, turn 10,
-  RFI 10; amended by D717a-005 and D717a-006):** the commander approved
-  two saved prompts (`compliance-verifier.md` to verify code, harness
-  artifacts and Markdown files against RFCs, decisions and principles,
-  and `rfc-writer.md` to guide compliant RFC authoring), later directing
-  that high-leverage repository skills carry explicit `v0.0` or `v0.1`
-  target versions under `agents/skills/` (RFC-0005 REQ-HRN-284).
+- **Authoritative process RFC (D40ff-006):** the commander directed that
+  engineering process rules belong in a formal RFC rather than an
+  unstructured engineering document, leaving `agentic-development.md` as
+  non-authoritative reference material.
+- **Pull request provenance (D40ff-003):** every pull request records
+  which pull requests it depends on, and the filing agent records its full
+  session ID so future agents and users can trace a pull request back to
+  its session transcript file.
+- **Raised soft PR size thresholds (D40ff-007, D40ff-011):** the commander
+  noted that 400 and 200 changed lines were too small and accepted soft
+  thresholds of 1,500 changed lines overall and 800 on Tier-3 paths,
+  excluding generated files and fixtures, with non-failing CI and
+  `NON-BLOCKING` code review guidance.
+- **Actionable failure conditions (D40ff-008):** every decision or
+  requirement that defines a failure condition also specifies the action
+  to take when triggered (such as proposing a budget increase, running a
+  workflow or splitting a pull request).
+- **Compliance verifier and RFC writer prompts (D40ff-010, amended by
+  D717a-005 and D717a-006):** the commander approved two saved prompts
+  (`compliance-verifier.md` to verify code, harness artifacts and Markdown
+  files against RFCs, decisions and principles, and `rfc-writer.md` to
+  guide compliant RFC authoring), later directing that high-leverage
+  repository skills carry explicit `v0.0` or `v0.1` target versions under
+  `agents/skills/` (RFC-0005 REQ-HRN-284).
 
 This RFC also builds on earlier settled decisions in
 [docs/decisions.md](../docs/decisions.md):
 
-- D7141-003, D7141-041, D7141-056, D7141-071 and D7141-086: RFC-lite,
-  TDD, frozen accepted IDs, delegated RFC acceptance and the two-round
-  design-review cap.
-- D7141-016, D7141-030, D7141-087, D7141-095, D7141-103, D40ff-002 and
-  D40ff-009: independent review before merge, squash-only merges across
-  CLI, web and `merge.yml`, and fast Linux PR checks.
-- D7141-021, D7141-049, D7141-050, D7141-081 and D7141-125: independent
-  Markdown review, immediate cosmetic fixes, decisions-principles parity
-  and plain positive agent instructions.
-- D7141-073, D7141-074, D7141-092, D7141-151 and D7141-157 introduced
-  progress logging, delegation, worktree retention and reading duties.
-  See [Worktrees and context](#delegation-worktrees-progress-and-handoff)
-  for later changes to retention and reading.
+- D7141-003, D7141-041, D7141-056, D7141-071 and D8326-016: RFC-lite,
+  TDD, frozen accepted IDs, delegated RFC acceptance and independent RFC
+  engineering review.
+- D7141-016, D7141-030, D7141-087, D7141-095, D7141-103 and D40ff-009:
+  independent review before merge, squash-only merges across CLI, web and
+  `merge.yml`, and fast Linux PR checks.
+- D7141-021, D7141-049, D2ffd-002, D7141-081 and D7141-125: independent
+  Markdown review, immediate cosmetic fixes, standalone principles with
+  self-contained decisions and plain positive agent instructions.
+- D7141-073, D7141-074, D65ce-003 and D7141-157: progress logging,
+  delegation, worktree retention and reading duties. See
+  [Worktrees and context](#delegation-worktrees-progress-and-handoff) for
+  later changes to retention and reading.
 
 ## Requirements
 
@@ -159,7 +160,7 @@ Terms used below:
 | REQ-PRC-010 | When a non-bot pull request modifies any non-Markdown file or any file under `agents/**`, `.claude/**`, `.cursor/**` or `.agents/**`, an independent code reviewer running `agents/prompts/code-reviewer.md` (RFC-0005 REQ-HRN-041, 045, 053, 068) shall post its full verdict block as a pull request comment before merge (reviewing Tier-3 paths at full depth and checking `docs/methodology.md` where acquisition, hashing, time, dedup or export code changes, D7141-016, D7141-018, D7141-030); if the verdict is `fail` or `needs-author`, then the author shall leave the pull request unmerged, resolve every blocking finding or author question and obtain a fresh independent `pass` verdict before merging (D40ff-008). [example] |
 | REQ-PRC-011 | When any pull request changes a Markdown file outside the exemptions of RFC-0005 REQ-HRN-016 and RFC-0008 REQ-BLD-055 (files generated by `npm run agents:sync` or `npm run trace`, D7141-081, and a release-tool pull request's generated `CHANGELOG.md`), that file shall receive an independent review using `agents/prompts/doc-reviewer.md` that fixes every standards, link, readability and cosmetic finding in place with zero deferred cosmetic fixes (D7141-021, D7141-049); if the doc reviewer returns `needs-author` or reports a cross-file consistency fix under `NEEDS AUTHOR`, then the author shall apply the fix (or open a tracked follow-up issue when the other file lies outside the pull request's scope) and re-run doc review on any subsequently edited file before merging (D40ff-008). [example] |
 | REQ-PRC-012 | Superseded by REQ-GOV-023 (v1.11). Each RFC shall undergo at most two rounds of independent design review before acceptance or escalation (D7141-086); if blocking findings remain after round 2, then the session commander shall stop design-review rounds, record the unresolved disagreement in the RFC's `Unresolved questions` section and raise a session RFI to the commander with a suggested resolution instead of launching a third round (D40ff-008). [example] |
-| REQ-PRC-013 | When an agent or maintainer prepares to squash-merge a pull request, it shall verify that every required Linux CI check (`ci-ok`, `pr-ok` and CodeQL where applicable) has passed, every required independent review verdict for the changed paths (Design, "Review matrix and compliance verification") is recorded and passing, and no prerequisite in `Depends on:` remains open (D7141-016, D7141-087, D7141-095, D7141-103, D40ff-002, D40ff-009); if any required check is pending or failing, any required verdict is absent or failing, or an open dependency blocks integration, then the merging agent shall halt the merge, resolve or surface the blocking item and re-verify before merging (D40ff-008). [example] |
+| REQ-PRC-013 | When an agent or maintainer prepares to squash-merge a pull request, it shall verify that every required Linux CI check (`ci-ok`, `pr-ok` and CodeQL where applicable) has passed, every required independent review verdict for the changed paths (Design, "Review matrix and compliance verification") is recorded and passing, and no prerequisite in `Depends on:` remains open (D7141-016, D7141-087, D7141-095, D7141-103, D40ff-009); if any required check is pending or failing, any required verdict is absent or failing, or an open dependency blocks integration, then the merging agent shall halt the merge, resolve or surface the blocking item and re-verify before merging (D40ff-008). [example] |
 | REQ-PRC-014 | When the responsible agent pushes commits to a pull request branch, it shall watch the pull request's Linux CI and CodeQL checks to completion; if any check fails, then the agent shall inspect the failing job logs, push a fix (or quarantine a flaky test per REQ-PRC-024, or surface an external runner outage to the delegating agent) and re-watch until every required check passes before reporting done, leaving post-merge macOS and Windows failures to the issue `platforms.yml` opens (RFC-0008 REQ-BLD-095, D7141-095, D40ff-008). [example] |
 
 ### Actionable failure conditions and oracle discipline
@@ -212,7 +213,7 @@ Design, "Work queue".
 | REQ-PRC-098 | When a commander prompt turn ends, the session commander shall update the current session's entry at the top of `docs/progress.md` (newest entry first) with its Done lines (D65ce-016) and its Next and Blocked bullets, each Next or Blocked sub-bullet naming its issue or issues as `#<n>` and giving their condensed form (D7141-073, D65ce-045, D65ce-046); if a session ends or compacts before `docs/progress.md` is updated, then the resuming session shall reconstruct the missing entry from git history, open pull requests, the open issues and the session transcript before starting new work (D40ff-008). Supersedes REQ-PRC-021. Target v0.0. [example] |
 | REQ-PRC-099 | When `npm run check` runs, the progress-entry check (REQ-PRC-080 to 083) shall read the sub-bullets of the Next and Blocked lists of the newest `docs/progress.md` entry; if a sub-bullet names no issue as `#<n>` or its text after the issue references holds no condensed form of one to three sentences, then the check shall fail, naming the entry, the line and the missing part, and instruct the author to cite the issue and its condensed form (D65ce-045, D65ce-046, D40ff-008). Target v0.0. [example] |
 | REQ-PRC-100 | When work spans more than one session, the responsible agent shall keep its plan at `docs/plans/<issue>-<slug>.md`, named after its GitHub issue, recording steps, progress, decisions, outcomes and requirement IDs and citing each open item by its issue number and condensed form, and shall move the plan to `docs/plans/completed/` when its issue closes (D65ce-045); if a multi-session task has no issue or no plan file at handoff or resumption, then the agent shall open the issue and write the plan from the repository state and the open issues before further code edits (D40ff-008). Supersedes REQ-PRC-022. Target v0.0. [example] |
-| REQ-PRC-101 | When a top-level session hands off to a new session, the departing session commander shall record a structured handoff holding the current `main` SHA, open pull requests with their dependencies, active worktrees, the full session ID and each open item and open RFI as its issue number with its condensed form, carrying no open item that lacks an issue (D7141-092, D40ff-003, D65ce-045); if a resuming session receives a missing or incomplete handoff, then it shall reconstruct the missing state from `git`, `gh pr list`, `gh issue list`, `docs/progress.md` and the prior session transcript before starting new work (D40ff-008). Supersedes REQ-PRC-027. Target v0.0. [example] |
+| REQ-PRC-101 | When a top-level session hands off to a new session, the departing session commander shall record a structured handoff holding the current `main` SHA, open pull requests with their dependencies, active worktrees, the full session ID and each open item and open RFI as its issue number with its condensed form, carrying no open item that lacks an issue (D65ce-003, D40ff-003, D65ce-045); if a resuming session receives a missing or incomplete handoff, then it shall reconstruct the missing state from `git`, `gh pr list`, `gh issue list`, `docs/progress.md` and the prior session transcript before starting new work (D40ff-008). Supersedes REQ-PRC-027. Target v0.0. [example] |
 | REQ-PRC-102 | When the weekly maintenance job of RFC-0016 runs, it shall list the open issues with no milestone or no type, the open issues blocked by a closed issue, the plans in `docs/plans/` whose issue is closed or that name no issue, and the open issues labelled `rfi`, without any due-date test (D65ce-045, D65ce-048, D65ce-049); if it lists any item, then it shall open or update the maintenance issue naming each item and its action, for the `maintainer` skill's queue-hygiene pass (D40ff-008). Target v0.0. [example] |
 | REQ-PRC-103 | Superseded by REQ-PRC-123 (v1.9). When a session starts, `session-context` shall print one line counting the open issues per milestone, read offline from the cached `gh issue list --json` result that the local maintenance run writes in the common git directory (D65ce-045); if the cache is missing, unreadable or older than one day, then the line shall give its age or absence and the refresh command, and the hook shall fail open (RFC-0005 REQ-HRN-012, D40ff-008). Target v0.0. [example] |
 | REQ-PRC-104 | Superseded by REQ-PRC-133 (v1.12). When a month begins, the `maintainer` skill's monthly pass shall move the `docs/progress.md` entries older than the previous month to `docs/progress/<yyyy-mm>.md`, linked from the top of `docs/progress.md` (D65ce-045); if the monthly pass finds such an entry still in `docs/progress.md`, then it shall list the file in the maintenance issue with the move as its action (D40ff-008). Target v0.1. [example] |
@@ -465,16 +466,16 @@ the test stays unchanged and the PR (or mission report if no PR is open)
 records `BLOCKED: <test> contradicts <REQ id>` so the oracle changes only
 in the open by maintainer decision. CI test integrity mechanics
 (`red-first`, `test-integrity`, `features-diff`, `mutation`) remain owned
-by [RFC-0008](0008-repository-build-release.md) REQ-BLD-043 to 049 and 097
-to 102. Separating structural refactors (`structural` label in RFC-0008)
-from behavioural PRs remains reference guidance in
-`agentic-development.md` until formalized if needed.
+by [RFC-0008](0008-repository-build-release.md) REQ-BLD-043, REQ-BLD-045
+to 049, REQ-BLD-097 to 102 and REQ-BLD-128. Separating structural refactors
+(`structural` label in RFC-0008) from behavioural PRs remains reference
+guidance in `agentic-development.md` until formalized if needed.
 
 ### Delegation, worktrees, progress and handoff
 
-REQ-PRC-121, 122 and 123 carry the surviving clauses of REQ-PRC-018,
-020 and 103 respectively (S8). The prior rows retain their sources.
-See [Work queue](#work-queue) for the milestone line.
+REQ-PRC-121, 122 and 123 supersede REQ-PRC-018, 020 and 103 respectively,
+carrying their surviving clauses (S8). The prior rows retain their
+sources. See [Work queue](#work-queue) for the milestone line.
 
 - **Worktrees (REQ-PRC-121):** Start a dedicated `feature/`, `fix/`
   or `docs/` branch from fresh `origin/main`. Keep the main checkout's
@@ -778,9 +779,9 @@ with its `Due:` line and overdue checks dropped (D65ce-048):
 | T8 `npm run status` | REQ-PRC-105 | v0.1 |
 | T9 trackers reviewed, not adopted | REQ-PRC-106 | v0.2 |
 
-D2432-007 (S3) moves only REQ-PRC-103's startup milestone counts from
-`session-context` to `engineering-status`
-([RFC-0034](0034-hook-engineering-status.md), Proposed, #354). Under
+D2432-007 (S3) moves only startup milestone counts from `session-context`
+to `engineering-status` (REQ-PRC-123, superseding REQ-PRC-103;
+[RFC-0034](0034-hook-engineering-status.md), Proposed, #354). Under
 REQ-PRC-123, local maintenance writes the `gh issue list --json`
 snapshot in the common Git directory (#202). Read it offline and print
 one line counting open issues per milestone. If the snapshot is missing,
@@ -821,12 +822,12 @@ for the merged `RFC-0015` cross-document rollout record (including
 - Allow stacked pull requests targeting feature branches: rejected;
   retaining `main` as the single PR base avoids stranded branches on
   squash merges.
-- Uncapped RFC design-review rounds: originally rejected by `D7141-086`
-  (`REQ-PRC-012`); `v1.11` superseded `REQ-PRC-012` with `RFC-0000`
-  `REQ-GOV-023` (`D8326-016`, `S9`), replacing the fixed two-round cap with a
-  bounded convergence loop and deadlock circuit-breaker (`origin + 2`,
-  two non-decreasing transitions, `Round 5` ceiling) that escalates stalled
-  trade-offs to `## Unresolved questions` and a session RFI (`D7141-071`).
+- Uncapped RFC design-review rounds: rejected under `D8326-016` (`S9`),
+  where `v1.11` superseded `REQ-PRC-012` with `RFC-0000` `REQ-GOV-023`,
+  replacing the earlier fixed two-round cap with a bounded convergence
+  loop and deadlock circuit-breaker (`origin + 2`, two non-decreasing
+  transitions, `Round 5` ceiling) that escalates stalled trade-offs to
+  `## Unresolved questions` and a session RFI (`D7141-071`).
 - Copy harness, attestation, CI and evaluation requirements into this RFC:
   rejected (P17); single-source links to RFC-0005, RFC-0007, RFC-0008 and
   RFC-0014 prevent drift and duplicate-sentence failures.
@@ -897,7 +898,7 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0015-agentic-development-history.md):
-  archived `RFC-0015` changelog entries (`v1.0` to `v1.11`).
+  archived `RFC-0015` changelog entries (`v1.0` to `v1.12`).
 - [Rollout](../docs/engineering/rfcs/0015-agentic-development-rollout.md):
   `RFC-0015` cross-document rollout checklist (`REF-0015-01`) and resolved
   parser question (`REF-0015-02`).

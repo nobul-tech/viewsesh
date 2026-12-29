@@ -20,3 +20,9 @@ before writing or changing an RFC or a companion supplement under
 - Read RFCs and supplements via `npm run --silent rfc --` (`--toc`,
   `--section`, `--req`, `--full`) for lossless addressable reads
   ([RFC-0036](0036-rfc-reader.md), `D8326-005`).
+- Consult `docs/engineering/active-decisions.md` for active decisions and
+  `docs/decisions.md` for full rationale history. After RFC, frontmatter or
+  index edits, regenerate derived governance indexes via
+  `npm run governance:sync` and verify links and identifiers with
+  `npm run check:refs` and `npm run audit:refs`
+  ([RFC-0040](0040-governance-lifecycle.md), `P25`).

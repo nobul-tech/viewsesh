@@ -2,9 +2,6 @@
 
 Use this index to find a specification and reserve requirement IDs. Follow
 [the RFC process](0000-rfc-process.md) and [template](TEMPLATE.md).
-[Replacement records](../docs/engineering/357-replacements.csv) and
-[source selectors](../docs/engineering/357-endpoints.csv) are quarantined
-pending independent #424 audit (D8326-023); verify primary sources first.
 
 Run `npm run --silent rfc -- 8` to read RFC-0008 with a short header
 and the full text from Summary onward. Append `--header` for only the

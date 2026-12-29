@@ -5,11 +5,16 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0021)
 
-Archived `Versions:` entries (`v1.0` to `v1.3`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.4`, newest first) moved verbatim
 from `RFC-0021` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.4 (2026-12-21, mission M8326-001-repository-services) reconciles the
+  release-channel and signing cross-links with RFC-0008 v1.35 (`REQ-BLD-230`
+  canonical `files`-array update manifest contract for #386), notes live
+  Vite `8.3.8` (#320) alongside historical snapshot `8.3.7` (S6), and links
+  Proposed RFC-0022 (#343) for engineering API policy.
 - v1.3 (2026-12-19, mission 560b-4-engineering-delivery) links the
   development and release terms to Accepted RFC-0016 (D0ea4-001).
 - v1.2 (2026-12-19, mission 560b-3-specification-governance) links the

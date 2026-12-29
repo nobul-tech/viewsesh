@@ -2,7 +2,7 @@
 rfc: "0034"
 status: Proposed
 created: "2026-12-21"
-version: "1.1"
+version: "1.2"
 target:
   - v0.0
   - v0.1
@@ -20,6 +20,10 @@ superseded_by: []
 
 Versions:
 
+- v1.2 (2026-12-29, mission Mdc3a-004-rfcs-0021-0028-0029-0034-cleanup)
+  updates the stale `REQ-PRC-103` citation in `Motivation` to active
+  successor `REQ-PRC-123` while leaving all `REQ-HOK-500` to `509` rows
+  unchanged (`D1062-001`, `REQ-GOV-061`).
 - v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   the 10 `engineering-status` verification cases (`TC-0034-01`) to
   `-test-plan.md`, normalizes `-diagrams.md` headers and adds `## Supplements`
@@ -46,7 +50,7 @@ open GitHub issues by milestone without issuing network calls at startup or
 mixing status data with mandatory document retrieval (`P4`, `P22`, `P23`).
 
 **Problem and evidence.** Earlier startup summaries bundled milestone counts
-(`RFC-0015 REQ-PRC-103`), dependency readiness, and required reading inside
+(now `RFC-0015 REQ-PRC-123`), dependency readiness, and required reading inside
 `session-context`, causing output truncation during `Done` before `Next` and
 `Blocked` (S2). `D2432-007` split those responsibilities into dedicated
 single-purpose hooks and superseded `REQ-PRC-103` with `REQ-PRC-123`, moving

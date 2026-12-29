@@ -55,7 +55,7 @@ Conventions:
 ## 1. Summary
 
 | # | Finding | Confidence |
-|---|---------|------------|
+| --- | --------- | ------------ |
 | 1 | RFC-0001's suggested 32 Mi chunk fails on the reference machine: the export window crashed (`render-process-gone`, reason `crashed`) in 5 of 5 runs for each content with markers at 32 Mi (one marker per 4, 8 or 64 code units), at 16 Mi for markers every 4 or 8 units, and at 4 and 8 Mi for markers every 4 units. Only benign text completed at 32 Mi, at 6.1 GiB. | verified |
 | 2 | The sampled peaks before the crashes of single chunks (8 to 32 Mi) were 7,257 to 7,667 MiB (7.1 to 7.5 GiB); crashes in a later chunk at 4 Mi showed 6,641 to 6,930 MiB, the 50 ms sampling missing the last growth (inferred). Chromium limits a sandboxed renderer's data segment on Linux to 8 GiB when the host has 16 GiB or less of physical memory (the runners have 15.3 or 15.6 GiB), and to 16 or 32 GiB on larger hosts. | verified (crash level), documented (limit) |
 | 3 | Memory grows with DOM elements, not only code units: at 4 Mi, a chunk of benign text (57,589 elements) peaked at 0.87 GiB and one of literal U+202E and U+2066 (605,357 elements) at 2.1 GiB. The print phase set the peak in all 4,132 full chunks of the new-window runs checked, and in 2,124 of 2,137 of the one-window runs. | verified |
@@ -110,7 +110,7 @@ gives the RFC text.
    run `⟦U+200B ×349525 b0-1048574⟧`. Content kinds:
 
    | Kind | Content | Markers |
-   |------|---------|---------|
+   | ------ | --------- | --------- |
    | `benign` | REQ-UI-009 profile: 100,000 JSON lines, sizes log-normal with median 1,700 bytes and p99 70,000 bytes, clamped to 200 to 1,500,000, and ten lines of 2,000,000 bytes (625,337,131 bytes; p50 1,717, p99 69,981); ASCII words with a JSON `\n` escape every 60 to 100 characters | none |
    | `ff` | one 1 GiB line of 0xFF bytes | one run marker per 1 MiB window |
    | `zwsp` | one 1 GiB line of literal U+200B | one run marker per window |
@@ -188,7 +188,7 @@ export window's peak in the first chunk; "Export" is its peak over the
 case; "Print" is the median print time of a chunk.
 
 | Kind | Chunk Mi | Elements per chunk | Chunk 1 MiB | Export MiB | Compositor MiB | Print s | Pages per chunk | Outcome |
-|------|----------|--------------------|-------------|------------|----------------|---------|-----------------|---------|
+| ------ | ---------- | -------------------- | ------------- | ------------ | ---------------- | --------- | ----------------- | --------- |
 | benign | 1 | 14,392 | 321 [301-335] | 663 [627-727] | 115 | 0.8 | 181 | 5/5 |
 | benign | 4 | 57,589 | 893 [869-904] | 1,801 [1,772-2,560] | 251 | 5.8 | 724 | 5/5 |
 | benign | 8 | 115,089 | 1,581 [1,558-1,604] | 2,364 [1,640-2,376] | 432 | 18.7 | 1,447 | 5/5 |
@@ -243,7 +243,7 @@ the median `buildWallMs` of the full chunks; "Wall" is the median wall
 time of a case.
 
 | Kind | Chunk Mi | Rendered per chunk | Elements per chunk | Export MiB | Compositor MiB | Build and layout s | Print s | Pages per chunk | Wall s |
-|------|----------|--------------------|--------------------|------------|----------------|--------------------|---------|-----------------|--------|
+| ------ | ---------- | -------------------- | -------------------- | ------------ | ---------------- | -------------------- | --------- | ----------------- | -------- |
 | benign | 2 | 2,097,129 | 28,813 | 498 [496-502] | 159 | 0.4 | 2.8 | 362 | 122 |
 | mix | 2 | 1,866,266 | 67,346 | 578 [575-579] | 190 | 0.5 | 2.2 | 244 | 108 |
 | bidi-lit | 2 | 1,054,002 | 152,132 | 684 [683-686] | 202 | 0.7 | 2.0 | 138 | 107 |
@@ -278,7 +278,7 @@ and 3,050 MiB; `benign` 32 Mi at 6,822 MiB, printing in 123 s.
 0xFF and U+200B rows are run 1's, at any chunk size.
 
 | Range | Runs completed | Chunks (files) | Rendered code units | Pages | PDF MiB | Time | Export peak MiB | Export per chunk p50 / p99 MiB |
-|-------|----------------|----------------|---------------------|-------|---------|------|-----------------|-------------------------------|
+| ------- | ---------------- | ---------------- | --------------------- | ------- | --------- | ------ | ----------------- | ------------------------------- |
 | 100,000-record profile | 5/5 | 146 | 611,848,607 | 105,502 | 762.7 | 1,026 to 1,028 s | 918 [912-925] | 864 / 915 |
 | 1 GiB 0xFF (run 1, any chunk size) | 15/15 | 1 | 97,047 | 27 | 0.1 | 50 to 122 s | 147 [142-148] | |
 | 1 GiB U+200B (run 1, any chunk size) | 15/15 | 1 | 100,223 | 27 | 0.1 | 30 to 53 s | 148 [147-148] | |
@@ -402,7 +402,7 @@ Proposed:
 > chunk's DOM elements, and Chromium gives back only part of what a chunk
 > used when its DOM is emptied, so a window prints one chunk and closes
 > (REQ-EXP-002, REQ-EXP-015, REQ-SEC-018, REQ-SEC-047;
-> [spike 7141-65](../docs/research/7141-65-export-memory.md)).
+> [spike 7141-65](7141-65-export-memory.md)).
 
 (Review 4647-11: v1.0 said Chromium does not return what a chunk used;
 finding 4.)
@@ -451,7 +451,7 @@ Proposed: remove the item, and add to the version list:
 > PDF chunks of 4 Mi rendered code units, markers counted as at least 16,
 > one export window per chunk, and a 3 GiB bound on its process
 > (REQ-EXP-002, 015, REQ-SEC-018, 047, Design "Exports", the export test
-> row), from [spike 7141-65](../docs/research/7141-65-export-memory.md):
+> row), from [spike 7141-65](7141-65-export-memory.md):
 > 32 Mi crashed the export window on the reference machine.
 
 **Open for 7141-63 (not proposed text).** One print call is one file,
@@ -621,7 +621,7 @@ renderer limit applies. The job's conclusion was `success`, from
 2026-12-09T19:29:42Z to 2026-12-10T00:13:37Z.
 
 | Measure | Result |
-|---------|--------|
+| --------- | -------- |
 | Outcome | Completed: `stopReason` `source-end`, chunks 1 to 4,107 with none missing, case exit code 0, no failed case; no `render-process-gone`, `memory-guard` or `Printing failed` line |
 | Time | 17,010.1 s (`elapsedS`, as section 4.3 counts; 4 h 44 min), 17,012.892 s case wall time, under the 19,000 s limit; 4.14 s per chunk (inferred, 17,010.1 s over 4,107 chunks) |
 | Code units | 17,224,670,050 counted, 4,339,768,162 rendered; 1,056,718 rendered per full chunk |

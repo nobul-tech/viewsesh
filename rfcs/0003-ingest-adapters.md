@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-10"
 accepted_by: D7141-160
 created: "2026-12-08"
-version: "1.9"
+version: "1.10"
 target:
   - v0.1
 description: "Offline ingest adapters for Claude Code, Cursor agent CLI, Antigravity and Codex transcripts with field catalogs and hash checks."
@@ -21,6 +21,12 @@ superseded_by: []
 
 Versions:
 
+- v1.10 (2026-12-29, mission M914e-001-rfcs-readme-0000-to-0003) updates
+  Design ("Adapter versioning") with explicit lineage phrasing for
+  superseded `D65ce-078`, replaces the unallocated `REQ-ING-042`
+  placeholder in Unresolved questions (#231) with a reference to new
+  `REQ-ING` rows after `REQ-ING-041` (`D1062-001`), and archives `v1.7` in
+  `0003-ingest-adapters-history.md`.
 - v1.9 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
   ingest verification matrix and proof-gap notes (`TC-0003-01`) into
   `0003-ingest-adapters-test-plan.md`, archives `v1.0` to `v1.6` in
@@ -40,22 +46,7 @@ Versions:
   (#233) in Design "Field maps and catalogs". Updates "Test plan" and
   "Unresolved questions" to credit #209 and retain #230, #231, #233, #234,
   #252, and #378 proof gaps.
-- v1.7 (2026-12-13, mission 65ce-25-ingest-conformance, writer
-  65ce-25-3-os-metadata-skip; by pull request, D7141-056): follows
-  D65ce-036 and D65ce-037 (the commander, 2026-12-13; recorded by mission
-  65ce-11 in the [decision log](../docs/decisions.md)). Adds REQ-ING-039
-  (a `.DS_Store` or `._*` file is neither claimed nor opened, before the
-  credential list and every claim rule) and REQ-ING-040 (its occurrence is
-  recorded as skipped with reason `os-metadata`, since RFC-0002
-  REQ-PRV-010 records every directory entry); "Claim rules" tries those
-  names first, so a file the credential list also matches is skipped, not
-  stored on opt-in (REQ-SEC-107, RFC-0002 REQ-PRV-033); one test-plan
-  row. Table separator rows take spaced pipes (markdownlint MD060,
-  D7141-049). Doc review 07b6-1-doc-review-0003: the decisions are cited
-  by ID, their words kept in the decision log. Compliance review
-  07b6-2-compliance: the credential-list precedence is stated, and a
-  directory named `._d` is tested.
-- Older versions (v1.0 to v1.6): see
+- Older versions (v1.0 to v1.7): see
   [version history](../docs/engineering/rfcs/0003-ingest-adapters-history.md#versions).
 
 ## Summary
@@ -247,8 +238,8 @@ synthetic libraries. Parser-only changes that preserve stored records (such
 as exact parsed numbers in `rawNumbers`, D65ce-076, and keeping the final
 member of a repeated JSON key, D65ce-079) require no bump. Historically,
 PR #167 altered SQLite stored rows and locators in `cursor-cli` and
-`antigravity` while keeping `0.1.0` under D65ce-078 (rationale now
-superseded), whereas PR #193 moved `cursor-cli` to `0.1.1` for its top-level
+`antigravity` while keeping `0.1.0` under superseded D65ce-078 (replaced by
+Df9cf-049), whereas PR #193 moved `cursor-cli` to `0.1.1` for its top-level
 timestamp fix and left `claude-code` at `0.1.0` (D65ce-077). Under D8326-001
 (#252), `antigravity` takes corrective version `0.1.1`, `cursor-cli` remains
 at `0.1.1` until #233 and #234 land, and `viewsesh verify` flags historical
@@ -509,8 +500,9 @@ Verification cases and open proof gaps for `RFC-0003` live in
   agent CLI 1.x workspace directory hash (7141-2 section 2) on one Windows
   and one Linux machine before release.
 - Four shared identity readings and CR-only fixture (#231)? Suggested answer:
-  adopt the four readings in Design "Identity" as formal rows in `REQ-ING-042`
-  to `049` and commit a generator-made CR-only line fixture.
+  adopt the four readings in Design "Identity" as new formal `REQ-ING` rows
+  (next open IDs after `REQ-ING-041`) and commit a generator-made CR-only
+  line fixture.
 - Escaped field-path grammar migration (#233)? Suggested answer: move
   `uninterpretedPaths` and span-path filters onto the escaped grammar in
   Design "Field maps and catalogs" and bump affected adapter versions under
@@ -521,4 +513,4 @@ Verification cases and open proof gaps for `RFC-0003` live in
 - [Test plan](../docs/engineering/rfcs/0003-ingest-adapters-test-plan.md):
   `TC-0003-01` (verification matrix and proof gaps).
 - [Version history](../docs/engineering/rfcs/0003-ingest-adapters-history.md):
-  `Versions` (`v1.0` to `v1.6`).
+  `Versions` (`v1.0` to `v1.7`).

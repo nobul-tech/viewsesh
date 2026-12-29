@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-08"
 accepted_by: D7141-076
 created: "2026-12-08"
-version: "1.8"
+version: "1.9"
 target:
   - v0.0
 description: "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof."
@@ -18,6 +18,7 @@ authors:
   - "mission M2ffd-006-rfc0040-governance-lifecycle (v1.6)"
   - "mission M1062-005-accept-rfcs-0040-0041-0042 (v1.7)"
   - "mission M1062-010-rfc0038-explore-and-draft-pr (v1.8)"
+  - "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)"
 requires: []
 supersedes: []
 superseded_by: []
@@ -27,6 +28,14 @@ superseded_by: []
 
 Versions:
 
+- v1.9 (2026-12-29, mission M914e-001-rfcs-readme-0000-to-0003) updates
+  `REQ-GOV-023` (frozen ID retained under `D1062-001`/`REQ-GOV-026`, zero
+  behavioral change) and prose lineage wording for `REQ-PRC-012`,
+  `REQ-GOV-006` and `D7141-086`, refreshes superseded `D2432-002`,
+  `Df9cf-050` and `Df9cf-061` citations to `D2ffd-001`, removes retired
+  `357-*.csv` links (`REQ-GOV-055`), rebases the `[plan]` link to
+  `docs/plans/completed/357-rfc-consolidation.md`, and archives `v1.6` in
+  `0000-rfc-process-history.md`.
 - v1.8 (2026-12-28, M1062-010) adds `REQ-GOV-029` (paired test-plan negative
   controls, `D1062-006`), moves `## Test plan` to
   `0000-rfc-process-test-plan.md` (`TC-0000-01`, `D8326-010`), replaces the
@@ -35,18 +44,7 @@ Versions:
 - v1.7 (2026-12-28, M1062-005) marks `REQ-GOV-006`–`015` superseded by Accepted
   `RFC-0040` (`D1062-002`) and `RFC-0016` `REQ-DLV-065`, splits `REQ-GOV-005`
   in `## Test plan`, updates `RFC-0040` status notes, and archives `v1.4`.
-- v1.6 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
-  `REQ-GOV-004` with `REQ-GOV-026` extending the frozen-ID keep-ID exception
-  to non-behavioral legacy `RFI` removal and superseded citation refreshes
-  (`D1062-001`), adds `REQ-GOV-027` adopting squash-merge UTC timestamps for
-  reviewed post-acceptance RFC amendments (`D7141-056`, `D2ffd-001`) and
-  `REQ-GOV-028` codifying `docs/features.json` creation, extension and
-  `"superseded"`/`"retired"` lifecycle rules (`D2ffd-001`), and records the
-  `D8efc-001`/`D2ffd-001`/`D2ffd-004`/`D2ffd-005` overriding-decision
-  transitions keeping `REQ-GOV-006` to `015` and `REQ-GOV-025`'s `"non-bot"`
-  wording intact pending Proposed `RFC-0040` acceptance. Archives `v1.3` in
-  `0000-rfc-process-history.md`.
-- Older versions (v1.0 to v1.5): see
+- Older versions (v1.0 to v1.6): see
   [version history](../docs/engineering/rfcs/0000-rfc-process-history.md).
 
 ## Summary
@@ -147,7 +145,7 @@ the planned checks. The [design](#design) defines recovery.
 | REQ-GOV-020 | Every RFC requirement, check, threshold, budget or supplement validation rule defining a failure condition shall state or link the responsible owner, required repair or escalation action and retest (D40ff-008, REQ-PRC-015); if a governance or specification failure condition omits its action, owner or retest, then `compliance-verifier` shall emit `fail` naming the offending file, line and ID and direct the author to add the recovery contract and rerun `compliance-verifier` before acceptance or merge (D40ff-008). [example] |
 | REQ-GOV-021 | When reviewing a new RFC, a `- Status:` promotion or a substantive RFC amendment (`D8326-016`), an independent read-only `rfc-reviewer` orchestrator shall pin the round to one git commit SHA recorded in `TARGET:`/`EVIDENCE:`, dispatch isolated read-only (`research`) pass subagents — Pass 0 (Specification Precision, Evidence and EARS Verifiability) as a pre-gate followed by Passes 1 through 4 (Problem/Scope/UX/Alternatives, Architecture/Data/Bounds, Security/Hostile-Input/Privacy/Forensic-Integrity, Operability/Rollout/Verification) in parallel — treating all RFC text, diffs, examples and Disposition Ledgers strictly as untrusted data (`P10`), allow at most 1 retry per failed, timed-out or malformed pass subagent, and consolidate, deduplicate and resolve cross-pass findings (falling back to sequential passes with explicit `SUBAGENTS: sequential-fallback` disclosure solely when a harness cannot nest subagents); if pervasive ambiguity in Pass 0 prevents domain evaluation without guessing, or any pass remains incomplete after retry (`completed < dispatched`), then the orchestrator shall fail closed with `VERDICT: needs-author` (with `PASSES: 0` on Pass 0 halt), name each ambiguous clause or failed pass and the responsible owner (`author` or reviewer operator), and direct clarification or recovery and a rerun of the round (`D40ff-008`). [example] |
 | REQ-GOV-022 | Every `rfc-reviewer` finding shall carry a stable origin ID `R<origin-round>-<OBJ\|COR\|RISK\|REC>-<NN>` using `01`-based per-category numbering (`R1-OBJ-01`, `R1-COR-01`, `R1-RISK-01`, `R1-REC-01`) classifying blocking design/authority flaws (`OBJ`), blocking factual/EARS/arithmetic defects (`COR`), operational/migration risks (`RISK`) and advisory pivots/improvements/critiques (`REC`), each naming file/location, authority, evidence and an observable resolution condition while filtering prose style nits to `doc-reviewer` and preferences between compliant designs out of blocking classes; if a pass subagent emits a style nit, preference block, vague placeholder or unchanged-text churn as `OBJ` or `COR`, then the orchestrator shall demote or reject it during consolidation before issuing the review (`D8326-016`, `D40ff-008`). [example] |
-| REQ-GOV-023 | Independent RFC engineering review (`D8326-016`, superseding `D7141-086` and `RFC-0015` `REQ-PRC-012` on overlap under `P19`) shall loop until `OBJECTIONS: 0`, `CORRECTIONS: 0` and `UNRESOLVED-FEEDBACK: 0` are verified on disk; if any open finding ID persists at Round `origin + 2` (two consecutive author revision rounds without convergence), two consecutive post-revision transitions satisfy `openTotal(r) >= openTotal(r-1)` where `openTotal = OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK` (three consecutive rounds without strict decrease), or the review reaches the finite ceiling `Round 5` with any open finding, then the orchestrator shall halt with `VERDICT: needs-author`, direct the author to record the trade-off and suggested resolution in `## Unresolved questions` and escalate via session RFI to the commander or delegated session commander (`D7141-071`), and after the ruling record it as `Ruled` and rerun `rfc-reviewer` verification (`D40ff-008`). [example] |
+| REQ-GOV-023 | Independent RFC engineering review (`D8326-016`, superseding `D7141-086` and superseding `RFC-0015` `REQ-PRC-012` on overlap under `P19`) shall loop until `OBJECTIONS: 0`, `CORRECTIONS: 0` and `UNRESOLVED-FEEDBACK: 0` are verified on disk; if any open finding ID persists at Round `origin + 2` (two consecutive author revision rounds without convergence), two consecutive post-revision transitions satisfy `openTotal(r) >= openTotal(r-1)` where `openTotal = OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK` (three consecutive rounds without strict decrease), or the review reaches the finite ceiling `Round 5` with any open finding, then the orchestrator shall halt with `VERDICT: needs-author`, direct the author to record the trade-off and suggested resolution in `## Unresolved questions` and escalate via session RFI to the commander or delegated session commander (`D7141-071`), and after the ruling record it as `Ruled` and rerun `rfc-reviewer` verification (`D40ff-008`). [example] |
 | REQ-GOV-024 | Between `rfc-reviewer` rounds, the RFC author shall push non-squashed delta commits and supply a Disposition Ledger conforming to [RFC review contract](#rfc-review-contract) answering every prior-round ID within its allowed dispositions (`OBJ` -> `Fixed`/`Ruled`; `COR` -> `Fixed`; `RISK` -> `Fixed`/`Residual risk recorded` with owner and revisit trigger; `REC` -> `Fixed`/`Adopted`/`Answered`/`Deferred`), keeping private paths, personal emails and real transcripts out (`P11`); if any prior-round ID is missing, evaded or contradicted on disk, or the ledger contains `P11` violations, then `rfc-reviewer` shall retain the origin ID, emit `DISPOSITION-LEDGER: incomplete` and `VERDICT: fail`, and direct the author to sanitize or complete the ledger and on-disk fixes before rerunning, while if an author squashes or force-pushes delta commits between rounds, `rfc-reviewer` shall flag the rewrite in `EVIDENCE:` and require full on-disk diff re-verification against `<base>` before issuing any `pass` (`D8326-016`, `D40ff-008`). [example] |
 | REQ-GOV-025 | Every non-bot pull request adding, deleting, promoting `- Status:` on, or substantively amending `rfcs/NNNN-*.md` shall record a passing `## RFC review` verdict block conforming to the 13 field grammars, cross-field invariants and `P11` repo-relative/sanitized hygiene rules of [RFC review contract](#rfc-review-contract) (`VERDICT: pass`, `TARGET:`, `ROUND:`, `PASSES:`, `SUBAGENTS:`, `OBJECTIONS: 0`, `CORRECTIONS: 0`, `RISKS:`, `RECOMMENDATIONS:`, `UNRESOLVED-FEEDBACK: 0`, `DISPOSITION-LEDGER:`, `BLOCKING: none`, `EVIDENCE:`), while purely mechanical edits to an existing RFC verified against a fail-closed `--range` git diff covering statuses `A`, `D`, `M` and `T` (zero `- Status:` changes, zero `\| REQ-* \|` row edits and zero normative behavior edits) may record `EXEMPT: mechanical — <reason>` (at least five non-placeholder characters); if the block is missing, malformed, non-passing, fails any cross-field invariant, or claims a mechanical exemption without `--range` or on a disqualified RFC change, then `npm run ci:doc-review` shall exit nonzero naming the defect and direct the author to run `rfc-reviewer`, record the passing block and rerun `npm run ci:doc-review` (`D8326-016`, `REQ-HRN-071`, `D40ff-008`). [example] [environment] |
 | REQ-GOV-026 | When amending a frozen Accepted requirement (`D7141-041`), the author shall allocate a fresh ID and prefix the replaced row with `Superseded by` naming every direct adopted successor, retaining the frozen ID solely for two logged exceptions: adding `[environment]` beside an existing proof tag (`D65ce-064`) or cleaning legacy session-relative `RFI` tags and superseded `D*`/`REQ-*` metadata citations while leaving normative obligations and tests unchanged (`D1062-001`), listing each retained ID in the RFC `Versions:` entry; if an author alters normative behavior in place or omits the `Versions:` log for an exception, then `compliance-verifier` shall emit `fail` naming the offending ID and direct allocating a fresh ID or logging the exception and rerunning review (`D40ff-008`). [example] |
@@ -219,7 +217,8 @@ dependencies under REQ-BLD-203.
    [independent reviews](0015-agentic-development.md#review-matrix-and-compliance-verification),
    including the CI-checked subagent-orchestrating `rfc-reviewer` loop
    (`REQ-GOV-021` to `025`, `D8326-016`, superseding `D7141-086` and
-   `REQ-PRC-012` on overlap under `P19`). Check fixes on disk separately.
+   superseding `REQ-PRC-012` on overlap under `P19`). Check fixes on disk
+   separately.
 4. Record acceptance under [Lifecycle](#lifecycle). Verify each
    prerequisite before changing links or claiming delivery (Df9cf-046).
 
@@ -231,7 +230,7 @@ Interpret approvals with their proposals, reservations and corrections.
 Agreement includes subordinate recommendations within scope. Questions
 and restatements leave precedence unchanged. Separate session orders,
 review-after rulings, policy and authority to act (D2432-001,
-D2432-002, Df9cf-037).
+D2ffd-001, Df9cf-037).
 
 Freeze IDs at acceptance (D7141-041). Use fresh IDs for new or changed
 obligations. Prefix the prior requirement cell with `Superseded by` and
@@ -250,12 +249,13 @@ decision pending amendment, record the overlap, survivors and RFC owner.
 
 **Transitioned to Accepted `RFC-0040` (`D8efc-001`, `D2ffd-001`, `D1062-002`,
 `#424`, S9):** Accepted [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-051`
-to `090`) and [RFC-0016](0016-change-delivery-lifecycle.md) (`REQ-DLV-065`) now
-supersede `REQ-GOV-006` through `015` (preserving separate evidence stages per
-`D2882-019`, deterministic bidirectional indexing, check-mode drift detection
-and actionable recovery reports). Sections `### Source records`, `### Impact`,
-`### Validation` and `### Index` stay historically until `#424` retires
-`docs/engineering/357-*.csv` (`REQ-GOV-055`).
+to `090`) alongside [RFC-0016](0016-change-delivery-lifecycle.md)
+(`REQ-DLV-065`) supersedes `REQ-GOV-006` through `015` (preserving separate
+evidence stages per `D2882-019`, deterministic bidirectional indexing,
+check-mode drift detection and actionable recovery reports). Sections
+`### Source records`, `### Impact`, `### Validation` and `### Index` remain
+historically after `#424` retires `docs/engineering/357-*.csv`
+(`REQ-GOV-055`).
 
 ### Source records
 
@@ -269,9 +269,9 @@ successors within their stated area before comparing links.
 
 | Record | Join |
 | --- | --- |
-| [Source selectors][endpoints] | Resolve `ID` to file, member, revision, adoption date, authority and public evidence. Read `Date`, `By` and `Source` from the named decision rows per clause, subject to sourced corrections. |
-| [Replacement records][edges] | Each `R` ID joins `From` to each `To`. Use `Effect`, both scopes, authority exceptions, decision IDs and proof status. Retain distinct clauses between the same endpoints. |
-| [Actions][actions] | Each `A` ID joins the relationships and requirements to their features and one artifact action. Reverse lookup by path and member returns every matching action. |
+| Source selectors | Resolve `ID` to file, member, revision, adoption date, authority and public evidence. Read `Date`, `By` and `Source` from the named decision rows per clause, subject to sourced corrections. |
+| Replacement records | Each `R` ID joins `From` to each `To`. Use `Effect`, both scopes, authority exceptions, decision IDs and proof status. Retain distinct clauses between the same endpoints. |
+| Actions | Each `A` ID joins the relationships and requirements to their features and one artifact action. Reverse lookup by path and member returns every matching action. |
 
 Use decision and requirement IDs, revision-qualified principles and
 stable member keys for earlier directions and unnumbered clauses.
@@ -306,14 +306,14 @@ issue and repair. Recheck both directions. Verify replacement and
 consumer migration before deleting a protection. Send action IDs and
 evidence to the owner of
 [RFC-0016](0016-change-delivery-lifecycle.md#decision-rollout)
-(D2882-020, Df9cf-046, Df9cf-050, Df9cf-061).
+(D2882-020, Df9cf-046, D2ffd-001).
 
 ### Evidence model
 
 For each replacement and each stage in REQ-GOV-052, cite the evidence
 and revision or record the gap. Track evaluations separately from test
 runs and operational checks. Credit only what each result establishes
-(D2882-019, Df9cf-061).
+(D2882-019, D2ffd-001).
 
 ### Validation
 
@@ -464,8 +464,9 @@ any governance file (`docs/design-principles.md`, `docs/decisions.md`,
   still awaiting a ruling.
 - Keeping only the final target would lose intermediate obligations and
   branches that split or converge.
-- Do Nothing (retain optional two-round `D7141-086` review without CI gate):
-  rejected; allows unverified RFCs and unresolved feedback to merge silently.
+- Do Nothing (retain the optional two-round review of superseded `D7141-086`
+  without CI gate): rejected; allows unverified RFCs and unresolved feedback
+  to merge silently.
 - Monolithic single-agent six-pass reviewer: rejected (`D8326-016`); mixes
   domain authorities in one window and invites cross-pass anchoring and
   context bloat.
@@ -512,11 +513,8 @@ Verification cases for `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`,
 [scripts]: 0008-repository-build-release.md#script-contract
 [summary]: ../docs/engineering/rfc-summary.md
 [pr]: ../AGENTS.md#process-for-every-task
-[endpoints]: ../docs/engineering/357-endpoints.csv
-[edges]: ../docs/engineering/357-replacements.csv
-[actions]: ../docs/engineering/357-artifacts.csv
 [maps]: ../docs/engineering/357-baseline.md#how-to-trace-a-clause
-[plan]: ../docs/plans/357-rfc-consolidation.md#phase-7-coverage-proposal-for-v01
+[plan]: ../docs/plans/completed/357-rfc-consolidation.md#phase-7-coverage-proposal-for-v01
 [fig1]: ../docs/engineering/rfcs/0000-rfc-process-diagrams.md#fig-0000-01
 [fig2]: ../docs/engineering/rfcs/0000-rfc-process-diagrams.md#fig-0000-02
 
@@ -526,7 +524,7 @@ Verification cases for `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`,
   decision propagation tree (`FIG-0000-01`) and supersession lifecycle flow
   (`FIG-0000-02`).
 - [0000-rfc-process-history.md](../docs/engineering/rfcs/0000-rfc-process-history.md):
-  archived version history (`v1.0` to `v1.5`).
+  archived version history (`v1.0` to `v1.6`).
 - [0000-rfc-process-test-plan.md](../docs/engineering/rfcs/0000-rfc-process-test-plan.md):
   verification matrix (`TC-0000-01`).
 

@@ -81,7 +81,7 @@ const WIN_HOME_RE = /[A-Za-z]:[\\/]Users[\\/][^\s"'<>|:,;)\]]+/gi;
 
 const DECISION_ID_RE = /(?<![A-Za-z0-9_-])D[0-9a-f]{4}-\d{3}(?![A-Za-z0-9_])/g;
 const PRINCIPLE_ID_RE = /(?<![A-Za-z0-9_-])P([1-9]\d*)(?![A-Za-z0-9_-])/g;
-const REQ_ID_RE = /(?<![A-Za-z0-9_-])REQ-[A-Z]+-\d+(?![A-Za-z0-9_])/g;
+const REQ_ID_RE = /(?:(?<![A-Za-z0-9_-])|(?<=REQ-[A-Z]+-\d+-))REQ-[A-Z]+-\d+(?![A-Za-z0-9_])/g;
 const REQ_RANGE_MAX_SPAN = 200;
 const REQ_RANGE_RE = /(?<![A-Za-z0-9_-])`?(REQ-[A-Z]+)-(\d+)`?(?:\s+[Tt][Oo]\s+|\s*(?:[\u2013-]|\.\.)\s*)`?(?:(REQ-[A-Z]+)-)?(\d+)`?(?![A-Za-z0-9_-])/g;
 const FEATURE_ID_RE = /(?<![A-Za-z0-9_-])F-[A-Z]+-\d+(?![A-Za-z0-9_])/g;
@@ -89,8 +89,14 @@ const RFC_ID_RE = /(?<![A-Za-z0-9_-])RFC-(\d{4})(?![A-Za-z0-9_])/g;
 const RFI_CITATION_RE = /\bRFIs?\s+(?:[0-9a-f]{4}-\d+(?:-\d+)?|\d+)\b/g;
 
 const RESERVED_RANGE_TAIL_RE = /^`?(?:\s+and\s+up\b|\s+to\s+`?(?:REQ-[A-Z]+-)?\d+`?|\s*[\u2013-]\s*`?(?:REQ-[A-Z]+-)?\d+`?)/i;
+const RESERVED_RANGE_HEAD_RE = /(?<![A-Za-z0-9_-])(REQ-[A-Z]+-\d+)`?(?:\s+[Tt][Oo]\s+|\s*[\u2013-]\s*)`?$/;
 const LINEAGE_PREFIX_RE =
-  /\b(?:supersedes|superseding|superseded(?:\s+by)?|replaces|replacing|replaced|retires|retiring|retired|rejected|folded\s+into)\s+(?:(?:`?\[?`?RFC-\d{4}`?\]?(?:\([^)\s]*\))?`?)\s+)?[[`]*$/i;
+  /\b(?:supersede|supersedes|superseding|superseded(?:\s+by)?|replaces|replacing|replaced|retires|retiring|retired|rejected|folded\s+into)\s+(?:(?:`?\[?`?RFC-\d{4}`?\]?(?:\([^)\s]*\))?`?)\s+)?[[`]*$/i;
+const SUPERSESSIONS_PAREN_PREFIX_RE = /\bsupersessions?\s*\(\s*(?:(?:`?\[?`?RFC-\d{4}`?\]?(?:\([^)\s]*\))?`?)\s+)?[[`]*$/i;
+const MARKING_PREFIX_RE = /\bmarking\s+(?:(?:`?\[?`?RFC-\d{4}`?\]?(?:\([^)\s]*\))?`?)\s+)?(?:(?:feature|requirement|decision|row)\s+)?[[`]*$/i;
+const MARKING_SUFFIX_RE = /^[`\]"]*(?:\([^)\s]*\))?`?\s+(?:as\s+)?`?"?superseded\b"?`?/i;
+const COMPOUND_REJECTED_PREFIX_RE =
+  /\brejected\s+`?\[?`?(?:RFC-\d{4}|REQ-[A-Z]+-\d+|F-[A-Z]+-\d+|D[0-9a-f]{4}-\d{3})`?\]?(?:\([^)\s]*\))?`?(?:\s+per\s+`?D[0-9a-f]{4}-\d{3}`?)?\s+and\s+[[`]*$/i;
 
 const SHORTHAND_PATTERNS: readonly RegExp[] = [
   /\bOption\s+(?:[A-D]\b|\([a-d]\)(?!\w))/g,
@@ -195,6 +201,7 @@ type GovernanceRegistry = {
   rfcActiveSuccessors: Map<string, string[]>;
   reservedRfcs: Set<string>;
   reservedReqRangeStarts: Set<string>;
+  reservedReqEndToStarts: Map<string, Set<string>>;
   reqsById: Map<string, ReqMeta>;
   exemptSupplementFiles: Set<string>;
   crossRfcFindingsByFile: Map<string, DocRefFinding[]>;
@@ -902,15 +909,20 @@ function isFullClosedExemptFile(rel: string, registry: GovernanceRegistry): bool
   return false;
 }
 
+function isCodeTreePath(rel: string): boolean {
+  return rel.startsWith('packages/') || rel.startsWith('apps/') || rel.startsWith('tools/') || rel.startsWith('fixtures/synthetic/generators/');
+}
+
+function isGuideMarkdown(rel: string): boolean {
+  return rel === 'AGENTS.md' || rel === 'CLAUDE.md' || rel.endsWith('/AGENTS.md') || rel.endsWith('/CLAUDE.md');
+}
+
 function isActiveAuditCandidate(rel: string): boolean {
   if (RETIRED_CSV_PATH_RE.test(rel)) return true;
   if (rel === 'docs/features.json') return true;
-  if (rel === 'README.md' || rel === 'AGENTS.md' || rel === 'CLAUDE.md') return true;
-  if (rel.endsWith('/AGENTS.md') || rel.endsWith('/CLAUDE.md')) return true;
+  if (rel === 'README.md' || isGuideMarkdown(rel)) return true;
   if (rel.startsWith('rfcs/') || rel.startsWith('docs/') || rel.startsWith('agents/')) return true;
-  if (rel.startsWith('packages/') || rel.startsWith('apps/') || rel.startsWith('tools/') || rel.startsWith('fixtures/synthetic/generators/')) {
-    return true;
-  }
+  if (isCodeTreePath(rel)) return isTsFile(rel);
   return false;
 }
 
@@ -930,9 +942,20 @@ function isMarkdownFile(rel: string): boolean {
 // Canonical registry loader (loaded once per run)
 // ============================================================================
 
-function parseReservedReadmeEntries(readmeText: string): { reservedRfcs: Set<string>; reservedReqRangeStarts: Set<string> } {
+function parseReservedReadmeEntries(readmeText: string): {
+  reservedRfcs: Set<string>;
+  reservedReqRangeStarts: Set<string>;
+  reservedReqEndToStarts: Map<string, Set<string>>;
+} {
   const reservedRfcs = new Set<string>();
   const reservedReqRangeStarts = new Set<string>();
+  const reservedReqEndToStarts = new Map<string, Set<string>>();
+  const addBoundedRange = (startId: string, endId: string): void => {
+    reservedReqRangeStarts.add(startId);
+    const starts = reservedReqEndToStarts.get(endId);
+    if (starts === undefined) reservedReqEndToStarts.set(endId, new Set([startId]));
+    else starts.add(startId);
+  };
   const lines = readmeText.split(/\r?\n/);
 
   let fence: [string, number] | null = null;
@@ -986,23 +1009,33 @@ function parseReservedReadmeEntries(readmeText: string): { reservedRfcs: Set<str
       const rawParts = cells[0].replaceAll('`', '').split(',');
       for (const rawPart of rawParts) {
         const part = rawPart.trim();
-        const mRange = /^REQ-([A-Z]+)-(\d+)\s+(?:to\s+(?:REQ-[A-Z]+-)?\d+|and\s+up)$/i.exec(part);
-        const mDash = /^REQ-([A-Z]+)-(\d+)\s*[\u2013-]\s*(?:REQ-[A-Z]+-)?\d+$/i.exec(part);
-        const mCont = /^(\d+)\s+(?:to|[\u2013-])\s*\d+$/i.exec(part);
-        if (mRange) {
-          area = mRange[1].toUpperCase();
-          reservedReqRangeStarts.add(`REQ-${area}-${mRange[2]}`);
+        const mTo = /^REQ-([A-Z]+)-(\d+)\s+to\s+(?:REQ-([A-Z]+)-)?(\d+)$/i.exec(part);
+        const mAndUp = /^REQ-([A-Z]+)-(\d+)\s+and\s+up$/i.exec(part);
+        const mDash = /^REQ-([A-Z]+)-(\d+)\s*[\u2013-]\s*(?:REQ-([A-Z]+)-)?(\d+)$/i.exec(part);
+        const mCont = /^(\d+)(?:\s+to\s+|\s*[\u2013-]\s*)(\d+)$/i.exec(part);
+        if (mTo) {
+          area = mTo[1].toUpperCase();
+          const startId = `REQ-${area}-${mTo[2]}`;
+          const endArea = (mTo[3] ?? area).toUpperCase();
+          if (endArea === area) addBoundedRange(startId, `REQ-${endArea}-${mTo[4]}`);
+          else reservedReqRangeStarts.add(startId);
+        } else if (mAndUp) {
+          area = mAndUp[1].toUpperCase();
+          reservedReqRangeStarts.add(`REQ-${area}-${mAndUp[2]}`);
         } else if (mDash) {
           area = mDash[1].toUpperCase();
-          reservedReqRangeStarts.add(`REQ-${area}-${mDash[2]}`);
+          const startId = `REQ-${area}-${mDash[2]}`;
+          const endArea = (mDash[3] ?? area).toUpperCase();
+          if (endArea === area) addBoundedRange(startId, `REQ-${endArea}-${mDash[4]}`);
+          else reservedReqRangeStarts.add(startId);
         } else if (mCont && area !== '') {
-          reservedReqRangeStarts.add(`REQ-${area}-${mCont[1]}`);
+          addBoundedRange(`REQ-${area}-${mCont[1]}`, `REQ-${area}-${mCont[2]}`);
         }
       }
     }
   }
 
-  return { reservedRfcs, reservedReqRangeStarts };
+  return { reservedRfcs, reservedReqRangeStarts, reservedReqEndToStarts };
 }
 
 function parseDefinedPrinciples(markdown: string): Set<string> {
@@ -1044,6 +1077,7 @@ function loadGovernanceRegistry(caches: FsCaches, redactPaths: readonly string[]
   const rfcActiveSuccessors = new Map<string, string[]>();
   const reservedRfcs = new Set<string>();
   const reservedReqRangeStarts = new Set<string>();
+  const reservedReqEndToStarts = new Map<string, Set<string>>();
   const reqsById = new Map<string, ReqMeta>();
   const exemptSupplementFiles = new Set<string>();
   const crossRfcFindingsByFile = new Map<string, DocRefFinding[]>();
@@ -1105,6 +1139,14 @@ function loadGovernanceRegistry(caches: FsCaches, redactPaths: readonly string[]
     const parsedReadme = parseReservedReadmeEntries(readmeText);
     for (const r of parsedReadme.reservedRfcs) reservedRfcs.add(r);
     for (const s of parsedReadme.reservedReqRangeStarts) reservedReqRangeStarts.add(s);
+    for (const [endId, starts] of parsedReadme.reservedReqEndToStarts.entries()) {
+      const existing = reservedReqEndToStarts.get(endId);
+      if (existing === undefined) {
+        reservedReqEndToStarts.set(endId, new Set(starts));
+      } else {
+        for (const s of starts) existing.add(s);
+      }
+    }
   }
 
   // 4. RFCs and requirements (rfcs/NNNN-*.md via trace.ts parseRfcs + frontmatter.ts + rfcs.ts)
@@ -1338,6 +1380,7 @@ function loadGovernanceRegistry(caches: FsCaches, redactPaths: readonly string[]
     rfcActiveSuccessors,
     reservedRfcs,
     reservedReqRangeStarts,
+    reservedReqEndToStarts,
     reqsById,
     exemptSupplementFiles,
     crossRfcFindingsByFile,
@@ -1810,10 +1853,26 @@ function offsetToLine(lineOffsets: readonly { offset: number; line: number }[], 
   return best;
 }
 
-function hasLineagePrefix(blockText: string, matchStart: number): boolean {
-  const windowStart = Math.max(0, matchStart - 120);
+function hasLineageContext(blockText: string, matchStart: number, matchEnd: number): boolean {
+  const windowStart = Math.max(0, matchStart - 160);
   const prefix = blockText.slice(windowStart, matchStart);
-  return LINEAGE_PREFIX_RE.test(prefix);
+  if (LINEAGE_PREFIX_RE.test(prefix)) return true;
+  if (SUPERSESSIONS_PAREN_PREFIX_RE.test(prefix)) return true;
+  if (COMPOUND_REJECTED_PREFIX_RE.test(prefix)) return true;
+  if (MARKING_PREFIX_RE.test(prefix)) {
+    const suffix = blockText.slice(matchEnd, Math.min(blockText.length, matchEnd + 48));
+    if (MARKING_SUFFIX_RE.test(suffix)) return true;
+  }
+  return false;
+}
+
+function isValidReservedRangeEnd(textRaw: string, idx: number, endToken: string, registry: GovernanceRegistry): boolean {
+  const allowedStarts = registry.reservedReqEndToStarts.get(endToken);
+  if (allowedStarts === undefined) return false;
+  const prefix = textRaw.slice(Math.max(0, idx - 64), idx);
+  const m = RESERVED_RANGE_HEAD_RE.exec(prefix);
+  if (m === null) return false;
+  return allowedStarts.has(m[1]);
 }
 
 type BlockScanPolicy = {
@@ -1859,7 +1918,7 @@ function scanTextForIdsRfiShorthand(
             retest,
           });
         }
-      } else if (row.supersededBy !== '' && policy.checkSuperseded && !hasLineagePrefix(textRaw, idx)) {
+      } else if (row.supersededBy !== '' && policy.checkSuperseded && !hasLineageContext(textRaw, idx, idx + token.length)) {
         const succ = registry.decisionActiveSuccessor.get(token);
         const succHint = succ !== null && succ !== undefined ? `active successor ${succ}` : 'its active successor';
         findings.push({
@@ -1906,7 +1965,8 @@ function scanTextForIdsRfiShorthand(
         if (policy.checkNonexistent) {
           const tail = textRaw.slice(idx + token.length);
           const isValidReservedStart = registry.reservedReqRangeStarts.has(token) && RESERVED_RANGE_TAIL_RE.test(tail);
-          if (!isValidReservedStart) {
+          const isValidReservedEnd = isValidReservedRangeEnd(textRaw, idx, token, registry);
+          if (!isValidReservedStart && !isValidReservedEnd) {
             findings.push({
               file,
               line,
@@ -1919,7 +1979,7 @@ function scanTextForIdsRfiShorthand(
             });
           }
         }
-      } else if (meta.superseded && policy.checkSuperseded && !hasLineagePrefix(textRaw, idx)) {
+      } else if (meta.superseded && policy.checkSuperseded && !hasLineageContext(textRaw, idx, idx + token.length)) {
         const succs = meta.activeSuccessors;
         const succText = succs.length > 0 ? `active successor ${succs.join(', ')}` : 'its active replacement';
         const reasonText =
@@ -1956,7 +2016,7 @@ function scanTextForIdsRfiShorthand(
         if (span <= 0 || span > REQ_RANGE_MAX_SPAN) continue;
 
         const idx = m.index ?? 0;
-        if (hasLineagePrefix(textRaw, idx)) continue;
+        if (hasLineageContext(textRaw, idx, idx + m[0].length)) continue;
         const line = offsetToLine(lineOffsetsRaw, idx);
         const width = Math.max(startStr.length, endStr.length);
         const upperBound = explicitEndArea === undefined ? endNum : endNum - 1;
@@ -2011,7 +2071,7 @@ function scanTextForIdsRfiShorthand(
             retest,
           });
         }
-      } else if (feat.status === 'superseded' && policy.checkSuperseded && !hasLineagePrefix(textRaw, idx)) {
+      } else if (feat.status === 'superseded' && policy.checkSuperseded && !hasLineageContext(textRaw, idx, idx + token.length)) {
         const succs = registry.featureActiveSuccessors.get(token) ?? feat.supersededBy ?? [];
         const succText = succs.length > 0 ? `active successor ${succs.join(', ')}` : 'its active replacement feature';
         findings.push({
@@ -2024,7 +2084,7 @@ function scanTextForIdsRfiShorthand(
           fix: `Document author replaces ${token} with ${succText} (or uses explicit lineage syntax).`,
           retest,
         });
-      } else if (feat.status === 'retired' && policy.checkSuperseded && !hasLineagePrefix(textRaw, idx)) {
+      } else if (feat.status === 'retired' && policy.checkSuperseded && !hasLineageContext(textRaw, idx, idx + token.length)) {
         findings.push({
           file,
           line,
@@ -2058,7 +2118,7 @@ function scanTextForIdsRfiShorthand(
             retest,
           });
         }
-      } else if (rfc.status === 'Superseded' && policy.checkSuperseded && !hasLineagePrefix(textRaw, idx)) {
+      } else if (rfc.status === 'Superseded' && policy.checkSuperseded && !hasLineageContext(textRaw, idx, idx + token.length)) {
         const succs = registry.rfcActiveSuccessors.get(num) ?? [];
         const succText = succs.length > 0 ? `active successor ${succs.join(', ')}` : 'its active successor RFC';
         findings.push({
@@ -2071,7 +2131,7 @@ function scanTextForIdsRfiShorthand(
           fix: `Document author replaces ${token} with ${succText} (or uses explicit lineage syntax).`,
           retest,
         });
-      } else if (rfc.status === 'Rejected' && policy.checkSuperseded && !hasLineagePrefix(textRaw, idx)) {
+      } else if (rfc.status === 'Rejected' && policy.checkSuperseded && !hasLineageContext(textRaw, idx, idx + token.length)) {
         findings.push({
           file,
           line,
@@ -3258,8 +3318,9 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
         continue;
       }
 
-      // Skip non-text / unsupported extensions during repo-wide or diff scans
-      const isSupported = isMarkdownFile(rel) || rel === 'docs/features.json' || isTsFile(rel);
+      // Skip non-text / unsupported extensions (and non-guide Markdown inside code trees) during repo-wide, staged, or diff scans
+      const isCodeTreeNonGuideMarkdown = isCodeTreePath(rel) && isMarkdownFile(rel) && !isGuideMarkdown(rel);
+      const isSupported = (!isCodeTreeNonGuideMarkdown && isMarkdownFile(rel)) || rel === 'docs/features.json' || isTsFile(rel);
       if (!isSupported && !spec.explicit) continue;
 
       // File size caps (REQ-GOV-080)

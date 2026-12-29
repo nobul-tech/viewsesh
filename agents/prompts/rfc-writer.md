@@ -12,6 +12,11 @@ supplement in `docs/engineering/rfcs/` or any governed Markdown file
 [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions, design
 principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
 
+v1.10 (2026-12-29, mission Mff61-003-tooling-and-guidance-impl): updates
+`rfc-summary.md` cap reference to `REQ-GOV-071` and adds
+`npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` and
+`docs/engineering/active-decisions.md` workflow pointers (`RFC-0040`
+`REQ-GOV-093`).
 v1.9 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): adds
 `REQ-GOV-029` paired test-plan negative-control guidance to step 6
 (`D1062-006`).
@@ -49,7 +54,9 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 1. [AGENTS.md](../../AGENTS.md) and the directory `AGENTS.md` covering the
    files you edit (such as [rfcs/AGENTS.md](../../rfcs/AGENTS.md) or
    [docs/AGENTS.md](../../docs/AGENTS.md)).
-2. Full copies of [docs/decisions.md](../../docs/decisions.md) and
+2. Full copies of
+   [active-decisions.md](../../docs/engineering/active-decisions.md) (searching
+   [docs/decisions.md](../../docs/decisions.md) for historical rationale) and
    [docs/design-principles.md](../../docs/design-principles.md) so new text
    aligns with settled choices.
 3. When writing or amending an RFC or companion supplement, read the
@@ -63,7 +70,9 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    (`rfcs/NNNN-hook-<name>.md`), also read the
    [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template).
    Consult [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability)
-   for `npm run trace` and `npm run trace -- --check`.
+   for `npm run trace` and `npm run trace -- --check`, and
+   [RFC-0040](../../rfcs/0040-governance-lifecycle.md#requirements) for
+   `npm run governance:sync`, `npm run check:refs` and `npm run audit:refs`.
 4. The target file in full, every file it links to and any sibling RFCs
    sharing interfaces, IDs or constraints.
 5. [docs/methodology.md](../../docs/methodology.md) when touching ingest,
@@ -168,11 +177,12 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    `docs/design-principles-history.md`. Apply `D2432-003`
    selection-before-measurement planning while keeping RFCs lean within
    `REQ-HRN-254` profile budgets (`D8326-003`: `600,000` characters for
-   `rfc-writer`, `360,000` for `code-agent`). Keep `REQ-HRN-260` (`40,000`
-   characters for `docs/engineering/rfc-summary.md`, `3,500` per entry) and
+   `rfc-writer`, `360,000` for `code-agent`). Keep `REQ-GOV-071` (`40,000`
+   characters for `docs/engineering/rfc-summary.md`, `1,000` per row) and
    `REQ-HRN-276` (`24,000` bytes per `.agents/rules/` file, including
    `.agents/rules/design-principles.md`) caps unchanged via telegraphic
-   tightening (`D8326-013`). Regenerate derived files across `.claude/`,
+   tightening (`D8326-013`). Regenerate derived governance indexes via
+   `npm run governance:sync` and synced harness files across `.claude/`,
    `.cursor/`, `.agents/` and `.codex/` via `npm run agents:sync`
    (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`).
 4. **Public repository hygiene and permanent IDs (`P11`, `P25`).** Use
@@ -199,10 +209,11 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    `CORRECTIONS: 0`, `UNRESOLVED-FEEDBACK: 0`), and record the passing block
    under `## RFC review` in the PR body (or `EXEMPT: mechanical — <reason>`
    for purely mechanical edits on existing RFCs, `REQ-GOV-025`).
-4. Run `npm run lint:md`, `npm run guard -- --staged` and `npm run check`
-   (covering `lint:instructions`, `agents:sync -- --check` and
-   `trace -- --check`), resolving every failure before opening the pull
-   request.
+4. Run `npm run governance:sync`, `npm run lint:md`, `npm run check:refs`,
+   `npm run audit:refs`, `npm run guard -- --staged` and `npm run check`
+   (covering `lint:instructions`, `governance:sync -- --check`,
+   `agents:sync -- --check` and `trace -- --check`), resolving every failure
+   before opening the pull request.
 5. Record doc-review verdicts, compliance-verifier verdict, RFC review verdict,
    `Test changes`, `Review after` (old -> new), `Depends on:` and
    `Agent-Session:` (full session ID) in the pull request body, then run

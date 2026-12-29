@@ -2012,8 +2012,11 @@ test('REQ-GOV-081 property: declared reserved range END tokens and natural linea
   const pick = <T>(items: readonly T[]): T => items[Math.floor(rng() * items.length)];
   const seedTag = `[VIEWSESH_PROP_SEED=${seed}]`;
 
-  const extendedReadme = [makeRfcsReadme().trimEnd(), '| `REQ-RES-010` to `050` | 0043 (reserved unwritten spec) |', '']
-    .join('\n')
+  const extendedReadme = makeRfcsReadme()
+    .replace(
+      '| `REQ-HOK-600` to `649` | 0042 (reserved issue-preflight) |',
+      ['| `REQ-HOK-600` to `649` | 0042 (reserved issue-preflight) |', '| `REQ-RES-010` to `050` | 0043 (reserved unwritten spec) |'].join('\n'),
+    )
     .replace(
       '| [0034](0034-superseded-spec.md) | Superseded legacy spec | Superseded |',
       [

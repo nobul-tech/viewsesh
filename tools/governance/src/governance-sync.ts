@@ -123,6 +123,7 @@ const ACTIVE_DECISIONS_HEADER_TOP = [
   '',
   '# Active decisions',
   '',
+  '',
 ].join('\n');
 
 const USAGE = [

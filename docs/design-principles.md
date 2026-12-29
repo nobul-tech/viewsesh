@@ -5,15 +5,10 @@ Standalone constitution for every viewsesh change. See
 [AGENTS.md](../AGENTS.md). Personal style stays in user instructions; P19
 resolves conflicts.
 
-Prior `#357` maps (`P19@257a7795`,
-[Replacements](engineering/357-replacements.csv),
-[Selectors](engineering/357-endpoints.csv)): quarantined for #424 audit and
-scheduled for retirement; halt before treating them as authoritative.
-
-v1.71 (2026-12-28, M1062-010) updates P12 for `D1062-006` (paired test-plan
-negative controls, pre-implementation test review and seeded `[property]`
-verification). See [version history](design-principles-history.md) through
-v1.70.
+v1.72 (2026-12-29, Mff61-004) drops the `#357` CSV quarantine banner, retires
+shadow-ledger CSV references, and updates `P18`, `P20` and `P22` active
+requirement references (`#424`). See
+[version history](design-principles-history.md) through v1.71.
 
 ## Product
 
@@ -220,7 +215,7 @@ v1.70.
   direction inline (`REQ-*` -> `D*`, `features.json` -> `REQ-*`, tests ->
   `REQ-*`), compile derived indexes (`governance-index.json`,
   `active-decisions.md`, `rfc-index.json`, 5-column `rfc-summary.md`)
-  mechanically, and retire all six `357-*.csv` ledgers under #424. Supplemental
+  mechanically, and retire all six `#357` CSV ledgers under #424. Supplemental
   history convention applies to top-level governance/index docs (`<= 8 KB`
   `research-summary.md`). Exempt dated research, tool records, generated files
   and `docs/engineering/reviews/**` from dupe-sentence checks. Define shared
@@ -235,7 +230,7 @@ v1.70.
   governed five-entity transition boundary deriving transitions from `git diff`
   in `npm run check` and `pr:preflight` without new always-required PR template
   headings (`## Decision rollout` stays conditional on `docs/decisions.md` edits
-  under `REQ-DLV-060`, permitting `None — <reason>`), keeping merges free of
+  under `REQ-DLV-065`, permitting `None — <reason>`), keeping merges free of
   auto-acceptance or auto-supersession (`RFC-0000 REQ-GOV-001`). Back claims
   with evidence. Squash-merge to 1 attested `main` commit after passing review,
   green CI, resolved prereqs. `attest check-commit` checks trailers across
@@ -262,7 +257,7 @@ v1.70.
   (`REQ-*` -> `D*`, non-RFC decisions -> `#NNN`, `F-*` -> `REQ-*` adding
   `superseded`/`retired` feature statuses, tests -> `REQ-*`), compile derived
   `governance-index.json` + compact `active-decisions.md`, and retire all six
-  `357-*.csv` files under #424 (retaining `357-baseline.md` and
+  `#357` CSV files under #424 (retaining `357-baseline.md` and
   `357-consolidation-report.md` as historical prose snapshots). Pair failures
   with actions. Keep names Cursor and agent CLI. Enforce `check:refs` (targeted)
   and `audit:refs` (repo-wide): hard-fail nonexistent/superseded IDs (with
@@ -279,8 +274,9 @@ v1.70.
   and [decisions.md](decisions.md) as the numbered log of decisions at any
   scope (each new row carrying 1–3 sentence `rationale` and all-or-nothing
   `superseded_by`). Decisions may cite principles informally in prose without a
-  dedicated column or mandatory two-file link check; retire `REQ-HRN-028`
-  reminders and retire or descope Proposed `RFC-0032` under #424.
+  dedicated column or mandatory two-file link check; enforce `REQ-HRN-182`
+  (retiring two-file edit reminders) and keep rejected `RFC-0032` retired under
+  #424.
 - **P21 Give plain, positive instructions.** Check guides, rules, prompts,
   skills, hook messages, area guidance for booster words and negated openings.
   Use natural developer prose in issues, PR bodies and commits (telegraphic for
@@ -294,7 +290,7 @@ v1.70.
   text. `session-context` emits 1-line feature summary + pointers; inspect
   failing features only without active sprint. Keep `rfc-writer` (600K) +
   `code-agent` (360K) budgets via RFC supplements, compact `active-decisions.md`
-  and `npm run rfc` v2. Keep `REQ-HRN-260` (40 KB `rfc-summary.md`, via compact
+  and `npm run rfc` v2. Keep `REQ-GOV-071` (40 KB `rfc-summary.md`, via compact
   5-column passive table + `rfc-index.json`, `<= 250`-char `description`) +
   `REQ-HRN-276` (24 KB `.agents/rules/design-principles.md`) caps cleanly via
   telegraphic tightening and standalone principles. Keep area guidance separate;

@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-09"
 accepted_by: D7141-097
 created: "2026-12-09"
-version: "1.12"
+version: "1.13"
 target:
   - v0.1
 description: "Isolated desktop auto-updater fetching GitHub Releases and verifying Ed25519-signed update manifests offline."
@@ -22,6 +22,11 @@ superseded_by: []
 
 Versions:
 
+- v1.13 (2026-12-29, mission M914e-004-rfcs-0009-to-0012): non-behavioral
+  updater reference cleanup (`D1062-001`, `#424`) writes `D7141-085`
+  lineage as `replacing D7141-059`, changes the security block declaration
+  to `REQ-SEC-300` through `349`, and archives `v1.10` to `-history.md`
+  with all update requirement IDs preserved.
 - v1.12 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
   update component diagram (`FIG-0010-01`), signing notes and closed questions
   (`REF-0010-01`, `REF-0010-02`), completed rollout items (`REF-0010-03`) and
@@ -38,10 +43,7 @@ Versions:
   (D65ce-058 `#328`, D65ce-059, D7141-090/100 `#366`), adds a signed-update
   user path and mismatch recovery case, and records implementation and evidence
   status at `3a14a95d` (D2882-019).
-- v1.10 (2026-12-15, mission 2882-53-rfc21, #173) adds candidate
-  discovery (REQ-UPD-020) and records the separate v0.2 beta and removal
-  of staged rollouts (D65ce-058, D65ce-059). Repairs table spacing.
-- Older versions (v1.0 to v1.9): see
+- Older versions (v1.0 to v1.10): see
   [version history](../docs/engineering/rfcs/0010-updates-history.md#versions).
 
 ## Summary
@@ -99,7 +101,7 @@ the key on my machine, dont worry about offline"; and yes to the signed
 apt repository and to Windows' conditional route (D7141-090). He narrowed
 the platforms to the latest macOS on Apple silicon, Windows 11, and Ubuntu
 26.04 and 24.04 LTS, x64 and arm64 where the OS runs on both ("26 and 24
-only, forget 22"; D7141-085, amending D7141-059). He said agents reach
+only, forget 22"; D7141-085, replacing D7141-059). He said agents reach
 GitHub "for now" through "the authenticated gh cli or github
 connector/mcp", made "easy to move to an agent token later" (D7141-084).
 
@@ -121,7 +123,7 @@ release.
 
 ## Requirements
 
-IDs are `REQ-UPD-001` and up, and `REQ-SEC-300` to `349`
+IDs are `REQ-UPD-001` and up, and `REQ-SEC-300` through `349`
 ([reserved ranges](README.md#requirement-id-ranges)). Every requirement is
 for v0.1; Design, "Versions" says what v0.2 adds.
 
@@ -736,7 +738,7 @@ Closed `v1.2` and `v1.3` questions (`D7141-090`, `D7141-100`): archived in
   (`TC-0010-01`, `TC-0010-02`, `TC-0010-03`): verification matrix, spikes and
   `3a14a95d` evidence status.
 - [Version history](../docs/engineering/rfcs/0010-updates-history.md)
-  (`v1.0` to `v1.9`): archived `RFC-0010` changelog prior to `v1.10`.
+  (`v1.0` to `v1.10`): archived `RFC-0010` changelog prior to `v1.11`.
 
 ## Sources
 

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Requirements come from rfcs/. Tests list existing evidence, including partial coverage for failing groups. Passing requires the right proof for every listed requirement. See docs/engineering/357-baseline.md for the reconciliation.",
+  "note": "Requirements come from rfcs/. Tests list existing evidence, including partial coverage for failing groups. Passing requires the right proof for every listed requirement. See docs/engineering/governance-index.json for compiled traceability.",
   "features": [
     {
       "id": "F-GOV-001",
@@ -67,8 +67,28 @@
         "REQ-GOV-093"
       ],
       "status": "failing",
-      "tests": [],
-      "note": "Accepted RFC-0040 (D1062-002, D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424) specifies the v0.0 single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Implementation, lossless migration and cross-OS proof remain open in #424."
+      "tests": [
+        "tools/agent-sync/test/sync.test.ts",
+        "tools/ci/test/features-diff.test.ts",
+        "tools/ci/test/governance-diff.test.ts",
+        "tools/ci/test/pr-body.test.ts",
+        "tools/ci/test/pr-metadata.test.ts",
+        "tools/ci/test/pr-preflight.test.ts",
+        "tools/features/test/features-check.test.ts",
+        "tools/governance/test/decisions.test.ts",
+        "tools/governance/test/features-schema.test.ts",
+        "tools/governance/test/frontmatter-codemod.test.ts",
+        "tools/governance/test/frontmatter.test.ts",
+        "tools/governance/test/governance-sync.test.ts",
+        "tools/governance/test/macos-metadata.test.ts",
+        "tools/governance/test/rfc-reader.test.ts",
+        "tools/governance/test/trace.test.ts",
+        "tools/md-lint/test/dupes.test.ts",
+        "tools/md-lint/test/pr-review-check.test.ts",
+        "tools/repo-check/test/doc-refs.test.ts",
+        "tools/repo-check/test/workflows.test.ts"
+      ],
+      "note": "Accepted RFC-0040 (D1062-002, D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424) specifies the v0.0 single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Core tooling, lossless migration and targeted check:refs land in #424; remains failing per P8 pending follow-up issue #454 (deferred repo-wide legacy audit:refs sweep and CI activation) and cross-OS proof."
     },
     {
       "id": "F-GOV-004",
@@ -1779,7 +1799,7 @@
         "REQ-ING-011"
       ],
       "status": "failing",
-      "note": "PRs #167 and #193 added generated checks of record order, counts, types and exact parsed numbers. A SQLite row-order case still fails REQ-ING-026 (#234). Recheck unknown paths and conformance (#233, #378) and assess each stored-record change under REQ-ING-021 (#252) in v0.1.",
+      "note": "PRs #167 and #193 added generated checks of record order, counts, types and exact parsed numbers. A SQLite row-order case still fails REQ-ING-026 (#234). Recheck unknown paths and conformance (#233, #378) and assess each stored-record change under REQ-ING-041 (#252) in v0.1.",
       "tests": [
         "packages/core/test/claude-code-adapter.test.ts",
         "packages/core/test/codex-adapter.test.ts",
@@ -2637,7 +2657,7 @@
       "requirements": ["REQ-PRC-009", "REQ-PRC-026", "REQ-PRC-010", "REQ-PRC-011", "REQ-PRC-013", "REQ-PRC-014"],
       "status": "failing",
       "tests": ["tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "The review check covers REQ-PRC-026. REQ-PRC-012 was superseded by RFC-0000 REQ-GOV-023 (F-GOV-002, D8326-016). REQ-PRC-009 to 011, 013 and 014 still need evidence of independent review, merge decisions and CI follow-up (#372)."
+      "note": "The review check covers REQ-PRC-026. RFC-0000 REQ-GOV-023 (F-GOV-002, D8326-016) supersedes REQ-PRC-012. REQ-PRC-009 to 011, 013 and 014 still need evidence of independent review, merge decisions and CI follow-up (#372)."
     },
     {
       "id": "F-PRC-015",
@@ -2703,7 +2723,7 @@
       ],
       "status": "failing",
       "tests": [],
-      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). Progress rotation (#241, REQ-PRC-133 superseding REQ-PRC-104 per D8326-006) is implemented in tools/repo-check/src/progress-rotate.ts with tests currently named REQ-PRC-104 (test-title migration to REQ-PRC-133 and [environment] proof queued in #424); status and tracker review remain open in #242 and #243."
+      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). Progress rotation (#241, REQ-PRC-133 superseding REQ-PRC-104 per D8326-006) is implemented in tools/repo-check/src/progress-rotate.ts with tests in tools/repo-check/test/progress-rotate.test.ts (test-title migration to REQ-PRC-133 and [environment] proof tracked in #424 and #454); status and tracker review remain open in #242 and #243."
     },
     {
       "id": "F-DLV-005",
@@ -2812,7 +2832,7 @@
       "title": "Strict PR body Requirements, Tests, AI assistance and provenance cross-checks (RFC-0016)",
       "requirements": ["REQ-DLV-008", "REQ-DLV-009"],
       "status": "passing",
-      "note": "RFC-0016 v1.6 (D8326-018, #161): lint-enforced ## Requirements, ## Tests and structured ## AI assistance (REQ-DLV-008) plus commit-trailer and local session-file provenance cross-checks (REQ-DLV-009, with real disposable-repo environment proof) are implemented and passing.",
+      "note": "RFC-0016 v1.6 (D8efc-004, #161): lint-enforced ## Requirements, ## Tests and structured ## AI assistance (REQ-DLV-008) plus commit-trailer and local session-file provenance cross-checks (REQ-DLV-009, with real disposable-repo environment proof) are implemented and passing.",
       "tests": [
         "tools/ci/test/pr-body.test.ts",
         "tools/ci/test/pr-metadata.test.ts",
@@ -2880,7 +2900,7 @@
       "title": "Cross-reader credential-deny parity and reconciled settings files (RFC-0005)",
       "requirements": ["REQ-HRN-171", "REQ-HRN-172"],
       "status": "failing",
-      "note": "RFC-0005 v1.27 reconciles #201/#275 item 7: REQ-HRN-171 enforces cross-reader credential-deny parity and REQ-HRN-172 (folding REQ-HRN-170 while keeping active REQ-HRN-080) retires .cursor/cli.json while retaining REQ-DLV-022 PR tool denies and D2882-026/D2882-032 Codex protections (#201, #270, #275, #308, #309). Implementation and cross-reader proof remain open.",
+      "note": "RFC-0005 v1.27 reconciles #201/#275 item 7: REQ-HRN-171 enforces cross-reader credential-deny parity and REQ-HRN-172 (reconciling the #201 settings proposal while keeping active REQ-HRN-080) retires .cursor/cli.json while retaining REQ-DLV-022 PR tool denies and D2882-026/D2882-032 Codex protections (#201, #270, #275, #308, #309). Implementation and cross-reader proof remain open.",
       "tests": []
     },
     {
@@ -2963,24 +2983,24 @@
       "id": "F-TDD-001",
       "title": "WHAT-vs-HOW RFC separation, supplement rules and ISO 29119-3 test-plan catalog (RFC-0038)",
       "requirements": ["REQ-TDD-001", "REQ-TDD-002", "REQ-TDD-003", "REQ-TDD-004", "REQ-TDD-005", "REQ-TDD-006"],
-      "status": "failing",
-      "note": "RFC-0038 is Rejected (D1062-006; REQ-TDD-006 folded into RFC-0000 REQ-GOV-029 under F-GOV-001). Retained as failing pending #424 Milestone 2 (REQ-GOV-053) conversion to status retired (matching F-HRN-258).",
+      "status": "retired",
+      "retiredReason": "Retired under D1062-006 rejecting RFC-0038; paired test-plan negative-control requirement folded into RFC-0000 REQ-GOV-029 (F-GOV-001).",
       "tests": []
     },
     {
       "id": "F-TDD-002",
       "title": "Four-stage independent adversarial verification pipeline (RFC-0038)",
       "requirements": ["REQ-TDD-007", "REQ-TDD-008", "REQ-TDD-009", "REQ-TDD-010", "REQ-TDD-011", "REQ-TDD-012", "REQ-TDD-013", "REQ-TDD-014"],
-      "status": "failing",
-      "note": "RFC-0038 is Rejected (D1062-006; REQ-TDD-010 folded into RFC-0015 REQ-PRC-134 under F-PRC-018). Retained as failing pending #424 Milestone 2 (REQ-GOV-053) conversion to status retired (matching F-HRN-258).",
+      "status": "retired",
+      "retiredReason": "Retired under D1062-006 rejecting RFC-0038; pre-implementation adversarial test-review requirement folded into RFC-0015 REQ-PRC-134 (F-PRC-018).",
       "tests": []
     },
     {
       "id": "F-TDD-003",
       "title": "Machine-checked bidirectional provenance, features:check, oracle independence and RFC-0036 v2 integration (RFC-0038)",
       "requirements": ["REQ-TDD-015", "REQ-TDD-016", "REQ-TDD-017", "REQ-TDD-018", "REQ-TDD-019", "REQ-TDD-020", "REQ-TDD-021", "REQ-TDD-022"],
-      "status": "failing",
-      "note": "RFC-0038 is Rejected (D1062-006; superseded/duplicated by Accepted RFC-0040 and RFC-0008). Retained as failing pending #424 Milestone 2 (REQ-GOV-053) conversion to status retired (matching F-HRN-258).",
+      "status": "retired",
+      "retiredReason": "Retired under D1062-006 rejecting RFC-0038; provenance and index obligations are covered by Accepted RFC-0040 (F-GOV-003) and RFC-0008.",
       "tests": []
     },
     {
@@ -3002,8 +3022,8 @@
         "REQ-TDD-035",
         "REQ-TDD-036"
       ],
-      "status": "failing",
-      "note": "RFC-0038 is Rejected (D1062-006; REQ-TDD-026 folded into RFC-0008 REQ-BLD-236 under F-BLD-043). Retained as failing pending #424 Milestone 2 (REQ-GOV-053) conversion to status retired (matching F-HRN-258).",
+      "status": "retired",
+      "retiredReason": "Retired under D1062-006 rejecting RFC-0038; seeded property-test requirement folded into RFC-0008 REQ-BLD-236 (F-BLD-043).",
       "tests": []
     },
     {

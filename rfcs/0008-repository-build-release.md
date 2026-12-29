@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-09"
 accepted_by: D7141-107
 created: "2026-12-09"
-version: "1.39"
+version: "1.40"
 target:
   - v0.0
   - v0.1
@@ -54,27 +54,19 @@ superseded_by: []
 
 Versions:
 
+- v1.40 (2026-12-29, mission M914e-003-rfcs-0007-and-0008) migrates stale
+  cross-references (`REQ-SEC-166` to `REQ-SEC-199`, `REQ-BLD-073` to
+  `REQ-BLD-116`, split ranges excluding `REQ-BLD-044` and `REQ-BLD-226`,
+  `D2432-002` to `D2ffd-001`, `D40ff-002` to `D40ff-009`, `D7141-017` to
+  `D717a-001`, `D7141-059` to `D7141-085`, `D7141-102` to `D717a-002`),
+  removes legacy session RFI and shorthand tokens per `D1062-001` and `P25`
+  (zero behavioral or ID changes), and archives `v1.37` in `-history.md`.
 - v1.39 (2026-12-28, M1062-010) adds `REQ-BLD-236` (`F-BLD-043`, `TC-0008-100`,
   `D1062-006`) requiring deterministic seeded `[property]` tests (`>= 100`
   inputs or exhaustive finite-domain proofs) and archives `v1.36`.
 - v1.38 (2026-12-28, M1062-005) updates `RFC-0040` refs to `Accepted`
   (`D1062-002`; zero normative changes) and archives `v1.35`.
-- v1.37 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
-  `REQ-BLD-226` with `REQ-BLD-234` replacing hardcoded
-  `docs/engineering/357-replacements.csv` lookups in `historyRefs` with
-  canonical inline supersession records and derived
-  `docs/engineering/governance-index.json` (`D2ffd-001`), supersedes
-  `REQ-BLD-184` with `REQ-BLD-235` relocating the single canonical macOS
-  metadata predicate to leaf `tools/governance/src/macos-metadata.ts`
-  (re-exported by `tools/repo-check/src/macos-metadata.ts` for `#424`
-  `REQ-BLD-003` acyclic workspaces, `D2ffd-004`), removes live `357-*.csv`
-  design prose references, adds `governance:sync`, `rfc`, `check:refs` and
-  `audit:refs` to Design "Script contract" (`D1062-001`, `D2ffd-004`), records
-  the pending `P19` `REQ-BLD-055` bot-exemption narrowing cross-reference under
-  `### Bot pull requests` (`D2ffd-005`) and updates `EX-0008-02`, `TC-0008-87`
-  and `TC-0008-95` (`S22`). Archives `v1.34` in
-  `0008-repository-build-release-history.md`.
-- Older versions (v1.0 to v1.36): see
+- Older versions (v1.0 to v1.37): see
   [version history](../docs/engineering/rfcs/0008-repository-build-release-history.md).
 
 ## Summary
@@ -104,100 +96,93 @@ directories, [RFC-0000](0000-rfc-process.md) names `npm run trace`, and
 jobs, but no requirement says how the repository is laid out, built,
 checked or released, so the scaffolding cannot start test-first.
 
-He answered v1.0's open questions at turn 45 (2026-12-09): "i defer to you
-on repo management.  define the naming conventions in the RFCs" and "idk
-if i want to be locked into npm.  what about bazel? ... all code should be
+He answered v1.0's open questions on 2026-12-09: "i defer to you on repo
+management.  define the naming conventions in the RFCs" and "idk if i want
+to be locked into npm.  what about bazel? ... all code should be
 cross-platform ready for windows mac linux" (D7141-057). The
 [decision log](../docs/decisions.md) records his cross-platform script and
-test requirements (D7141-058) and initial OS list (D7141-059). He also
-specified zero required approvals (D7141-062) and asked to commit under
-his own address "without issues" (D7141-065, D7141-077). At turn 46 he
-approved the app stack ("59) all ten approved", D7141-069) and an
+test requirements (D7141-058) and supported OS list (D7141-085, superseding
+D7141-059). He also specified zero required approvals (D7141-062) and asked
+to commit under his own address "without issues" (D7141-065, D7141-077). He
+then approved the app stack ("59) all ten approved", D7141-069) and an
 exception to the dependency age rule for security fixes ("60) approved",
-D7141-070) and delegated RFC acceptance under D7141-071. At turn 48 he
-approved Node 26 and Python 3.15
-("49-1) approved.", D7141-082) and D7141-058's exceptions ("73)
-approved", D7141-083), kept agents on his own GitHub access for now
-("75) for now just use the authenticated gh cli or github
-connector/mcp.  make it easy to move to an agent token later.",
-D7141-084), narrowed the platforms ("76) 26 and 24 only, forget 22
-77) yes", D7141-085) and allowed merges whenever they make sense ("71)
-merges always allowed when they make sense, yes now and yes later",
-D7141-087). At turn 49 he approved the Actions by exception
-("79) approved as suggested", D7141-093), pins moved by automated pull
-requests ("80) approved.", D7141-094) and pull requests gated only by
-fast Linux checks ("81) ok lets go with all your suggestions here",
-D7141-095). Answering RFI 7141-82, he settled the merge method: "lets use
-squash, thats decided." (D7141-103). Answering RFI 7141-83, he chose the
-account that merges to author each squash commit of an agent pull
-request; after GitHub refused that account's noreply address, he chose,
-answering RFI 7141-89, the address it authors under "for now"
-(D7141-104), designated as `jose@nobul.tech` in session 40ff turn 5
-(D40ff-004). He was asked the first two as RFIs 7141-57 and 58,
-renumbered because turn 45's RFIs already held those numbers. In session
-40ff turns 4, 5 and 10 (RFI 40ff-9), he decided that GitHub web and app
-merges must pass post-merge attestation without requiring CLI
-`attest squash-body` (D40ff-002), choosing Option B multi-paragraph
-trailer checking on `COMMIT_MESSAGES` plus a curated
-`.github/workflows/merge.yml` workflow (`ready-to-merge` label or `/merge`
-comment, using the GitHub App token of D7141-122) while continuing to fail
-loudly on blank or title-only squash bodies such as PR #52 `7a412a4`
-(D40ff-009), and requiring every failure condition to specify the action to
-take when triggered (D40ff-008). In session 717a (turns 8, 9 and 11), he
-kept CI on the single `main`-scoped Anthropic OIDC federation rule with
-pull request reviews staying session-driven (D717a-001), replaced
-checked-in release-action deny rules with server-side enforcement,
-least-privilege identity/token RBAC and explicit per-harness allow rules
-where needed (D717a-002, superseding D7141-102), required first-class
-Antigravity parity with generic harness naming across RFCs (D717a-003),
-authorized agents to run `npm run repo:settings` (D717a-004), and required
-an explicit target version on every planned item (D717a-005). Answering
-RFIs 7141-129 and 7141-133 on 2026-12-10, he stored an App Store Connect
-team API key in his login keychain as `viewsesh-notary` (D7141-153) and
-directed "133) sign and notorize wherever it is easiest.  i like
+D7141-070) and delegated RFC acceptance under D7141-071. Next he approved
+Node 26 and Python 3.15 ("49-1) approved.", D7141-082) and D7141-058's
+exceptions ("73) approved", D7141-083), kept agents on his own GitHub access
+for now ("75) for now just use the authenticated gh cli or github
+connector/mcp.  make it easy to move to an agent token later.", D7141-084),
+narrowed the platforms ("76) 26 and 24 only, forget 22 77) yes", D7141-085)
+and allowed merges whenever they make sense ("71) merges always allowed when
+they make sense, yes now and yes later", D7141-087). He also approved the
+Actions by exception ("79) approved as suggested", D7141-093), pins moved by
+automated pull requests ("80) approved.", D7141-094) and pull requests gated
+only by fast Linux checks ("81) ok lets go with all your suggestions here",
+D7141-095). Under D7141-103, he settled the merge method: "lets use squash,
+thats decided." Under D7141-104, he chose the account that merges to author
+each squash commit of an agent pull request and, after GitHub refused that
+account's noreply address, chose the address it authors under "for now",
+designated as `jose@nobul.tech` in D40ff-004. In session 40ff, he decided
+that GitHub web and app merges pass post-merge attestation without requiring
+CLI `attest squash-body`, adopting multi-paragraph trailer checking on
+`COMMIT_MESSAGES` plus a curated `.github/workflows/merge.yml` workflow
+(`ready-to-merge` label or `/merge` comment, using the GitHub App token of
+D7141-122) while continuing to fail loudly on blank or title-only squash
+bodies such as PR #52 `7a412a4` (D40ff-009, superseding D40ff-002), and
+requiring every failure condition to specify the action to take when
+triggered (D40ff-008). In session 717a, he kept CI on the single
+`main`-scoped Anthropic OIDC federation rule with pull request reviews
+staying session-driven (D717a-001), replaced checked-in release-action deny
+rules with server-side enforcement, least-privilege identity/token RBAC and
+explicit per-harness allow rules where needed (D717a-002, superseding
+D7141-102), required first-class Antigravity parity with generic harness
+naming across RFCs (D717a-003), authorized agents to run
+`npm run repo:settings` (D717a-004), and required an explicit target version
+on every planned item (D717a-005). On 2026-12-10, he stored an App Store
+Connect team API key in his login keychain as `viewsesh-notary` (D7141-153)
+and directed "133) sign and notorize wherever it is easiest.  i like
 automating it as much as possible" (read as D7141-156, review after: local
-macOS signing, notarization, stapling and manifest signing in one command
-on his Mac, keeping Apple credentials out of GitHub secrets).
+macOS signing, notarization, stapling and manifest signing in one command on
+his Mac, keeping Apple credentials out of GitHub secrets).
 
 Decisions this builds on ([decision log](../docs/decisions.md)): D7141-001
 (the repository), D7141-002 (MIT), D7141-004 (three OSes), D7141-009 (free
 and open-source tools), D7141-010 (public, guarded before the first push),
 D7141-012 (unsigned builds, CI ready for signing), D7141-016 (agents merge
-after CI and a review), D7141-017 (reviews run from agent sessions; settled
-by D717a-001 without a CI review action, which D65ce-024 partly reverses
-with one advisory API review), D7141-020 and D7141-035 (tooling
-is product-grade TypeScript run by Node), D7141-022 and D7141-031 (the
-project identity and attested agent commits), D7141-040 (the CLI ships
-inside the app), D7141-041 (IDs frozen at acceptance), D7141-045 (organized
-as a top-tier open-source project), D7141-046 (Electron), D7141-056 (the
-commander accepts an RFC by his word), D7141-057 to D7141-066 (turn 45),
-D7141-069 to D7141-071 (turn 46), D7141-075 to D7141-077 (the decision
-audit), D7141-080 (the age rule covers runtimes and Actions), D7141-082 to
-D7141-087 and D7141-090 (turn 48; D7141-090: macOS builds can be Developer
-ID signed and notarized), D7141-093 to D7141-095 (turn 49), D7141-101
-(turn 52: "Windows 11" means its two newest feature updates), D7141-102
-(superseded by D717a-002), D7141-103 (RFI 7141-82: pull requests merge by
-squash only), D7141-104 (RFIs 7141-83 and 89: squash commits are authored
-by the merging account), D7141-153 (notarization team API key in login
-keychain profile `viewsesh-notary`), D7141-156 (local macOS signing,
-notarization, stapling and manifest signing on the commander's Mac with no
-Apple secrets in GitHub), D40ff-002 (GitHub web and app merges pass
-post-merge attestation), D40ff-004 (`jose@nobul.tech` is the merging and
-commander email and may be logged), D40ff-008 (every failure condition
-specifies the action to take when triggered), D40ff-009 (Option B
-multi-paragraph trailer checking plus curated `merge.yml` workflow),
-D717a-001 (single `main`-scoped OIDC rule, session-driven reviews),
-D717a-002 (server-side enforcement, least-privilege RBAC and explicit
-harness allow rules), D717a-003 (first-class Antigravity parity and generic
-harness naming), D717a-004 (agents may run `npm run repo:settings`),
-D717a-005 (explicit target version on every planned item), D717a-012
-(`/merge`-only `merge.yml`), D717a-013 (30-day age-gated Dependabot,
-`ci:pin-bump`, fail-closed `ci:dependency-gate` and single-source
-`.github/tool-pins.json`), D717a-014 (strict v0.0 approval for `<30d`
-unapproved transitive security updates), D717a-015 (`viewsesh-bot`
-per-workflow token down-scoping for `pins.yml`), D717a-016 (`red-first`
-conditional PR comment) and D717a-017 (trial CI Anthropic OIDC with
-`HARNESS_EVAL_CI_ENABLED=false` Plan B contingency).
+after CI and a review), D7141-020 and D7141-035 (tooling is product-grade
+TypeScript run by Node), D7141-022 and D7141-031 (the project identity and
+attested agent commits), D7141-040 (the CLI ships inside the app), D7141-041
+(IDs frozen at acceptance), D7141-045 (organized as a top-tier open-source
+project), D7141-046 (Electron), D7141-056 (the commander accepts an RFC by
+his word), D7141-057 to D7141-066 (monorepo, tooling and identity
+decisions), D7141-069 to D7141-071 (approved app stack, security-fix age
+exception and delegated RFC acceptance), D7141-075 to D7141-077 (the
+decision audit), D7141-080 (the age rule covers runtimes and Actions),
+D7141-082 to D7141-087 and D7141-090 (Node 26, Python 3.15, platform list
+and merge policy; D7141-090: macOS builds can be Developer ID signed and
+notarized), D7141-093 to D7141-095 (Actions, automated pin bumps and fast
+Linux PR checks), D7141-101 ("Windows 11" means its two newest feature
+updates), D7141-103 (pull requests merge by squash only), D7141-104 (squash
+commits are authored by the merging account), D7141-153 (notarization team
+API key in login keychain profile `viewsesh-notary`), D7141-156 (local macOS
+signing, notarization, stapling and manifest signing on the commander's Mac
+with no Apple secrets in GitHub), D40ff-004 (`jose@nobul.tech` is the
+merging and commander email and may be logged), D40ff-008 (every failure
+condition specifies the action to take when triggered), D40ff-009
+(multi-paragraph trailer checking plus curated `merge.yml` workflow so
+GitHub web and app merges pass post-merge attestation, superseding
+D40ff-002), D717a-001 (single `main`-scoped OIDC rule and session-driven
+reviews, superseding D7141-017; partly reversed by D65ce-024 with one
+advisory API review), D717a-002 (server-side enforcement, least-privilege
+RBAC and explicit harness allow rules, superseding D7141-102), D717a-003
+(first-class Antigravity parity and generic harness naming), D717a-004
+(agents may run `npm run repo:settings`), D717a-005 (explicit target version
+on every planned item), D717a-012 (`/merge`-only `merge.yml`), D717a-013
+(30-day age-gated Dependabot, `ci:pin-bump`, fail-closed
+`ci:dependency-gate` and single-source `.github/tool-pins.json`), D717a-014
+(strict v0.0 approval for `<30d` unapproved transitive security updates),
+D717a-015 (`viewsesh-bot` per-workflow token down-scoping for `pins.yml`),
+D717a-016 (`red-first` conditional PR comment) and D717a-017 (trial CI
+Anthropic OIDC with `HARNESS_EVAL_CI_ENABLED=false` Plan B contingency).
 
 Evidence: research [7141-5](../docs/research/7141-5-oss-devops-plan.md)
 sections 3, 5, 9 and 10;
@@ -278,7 +263,7 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-190 | Superseded by REQ-BLD-231 (v1.35). If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-191), then `ci:dependency-gate` shall pass that entry when the entry's `versions` lists its exact version, and otherwise shall exit 1 naming the package, the version, its published and eligibility UTC timestamps, the versions the entry approves and the remedy (wait until the version is eligible, pin a listed version, or list the version in the entry under a commander decision ID); a version-scoped entry approves no other version, under D7141-070 included (D65ce-018, D40ff-008). [example] |
 | REQ-BLD-231 | If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-232), then `ci:dependency-gate` shall validate that `versions` is a non-empty array of exact SemVer strings (exiting 1 naming the package key, field, each invalid item and repair to fix `.github/tool-pins.json` and rerun when malformed) and that `reason` matches a row in `docs/decisions.md` at the pull request's merge base whose `By` column is `commander` (exiting 1 naming the package, `reason`, merge-base mismatch and repair to land a commander decision in `docs/decisions.md` on `main` or remove the version-scoped approval and rerun when absent or not commander-approved), and shall pass the entry only when `versions` lists its exact version; otherwise it shall exit 1 naming the package, version, published and eligibility UTC timestamps, approved versions and narrower remedy (wait until eligibility UTC, pin a listed version or obtain a merge-base commander decision ID); a version-scoped entry approves no other version, under D7141-070 included (D65ce-018, D40ff-008, issues #186, #292, v0.1). [example] |
 | REQ-BLD-088 | Superseded by REQ-BLD-131 (v1.22). If a pull request changes a toolchain pin (Design, "Toolchain pins"), then the `dependency-gate` job shall fail unless the new release meets REQ-SEC-151's age, counted from its publication, or its security-fix exception with the advisory or release notes cited, and the pull request body names the pin's tool-evaluation record (D7141-080). [example] |
-| REQ-BLD-131 | If a pull request changes a toolchain pin (Design, "Toolchain pins"), then `ci:dependency-gate` shall fail closed unless its key maps to a tool-evaluation record in `.github/tool-pins.json` and its new release meets RFC-0004 REQ-SEC-166's 30-day age or D7141-070 security-fix exception: peeled Action tag Release `published_at` (rejecting untagged commits), `codeql-action` `src/defaults.json` `bundleVersion` age `max(action, bundle)`, `zizmor-action` `support/locks/` compatibility with pinned `zizmor` CLI and `max(action, pypi)` age, Node `max(index.json date 23:59:59Z, published_at)`, Python `max(tagger date, python.org release_date)`, npm packument `time` and CLI Release `published_at`; on failure it shall exit 1 naming pin, timestamps, eligibility UTC and remedy (pin an eligible release, cite advisory or update `tool-pins.json`), and on API error retry three times then exit 2 fail closed (D7141-080, D717a-013, D40ff-008). [example] |
+| REQ-BLD-131 | If a pull request changes a toolchain pin (Design, "Toolchain pins"), then `ci:dependency-gate` shall fail closed unless its key maps to a tool-evaluation record in `.github/tool-pins.json` and its new release meets RFC-0004 REQ-SEC-199's 30-day age or D7141-070 security-fix exception: peeled Action tag Release `published_at` (rejecting untagged commits), `codeql-action` `src/defaults.json` `bundleVersion` age `max(action, bundle)`, `zizmor-action` `support/locks/` compatibility with pinned `zizmor` CLI and `max(action, pypi)` age, Node `max(index.json date 23:59:59Z, published_at)`, Python `max(tagger date, python.org release_date)`, npm packument `time` and CLI Release `published_at`; on failure it shall exit 1 naming pin, timestamps, eligibility UTC and remedy (pin an eligible release, cite advisory or update `tool-pins.json`), and on API error retry three times then exit 2 fail closed (D7141-080, D717a-013, D40ff-008). [example] |
 | REQ-BLD-091 | `npm run ci:fetch-tool -- <name>` shall download only the release binary that `.github/tool-pins.json` names for that tool and the runner's OS and architecture, and if its SHA-256 differs from the pinned value, shall exit non-zero and leave no file at its destination. [example] |
 | REQ-BLD-093 | Superseded by REQ-BLD-132 (v1.22). If a value that a workflow pins (a tool's version or SHA-256, a version an Action is told to install, the floor job's Node) differs from `.github/tool-pins.json`, or a release binary's or Node archive's version or SHA-256 there differs from the one its tool-evaluation record pins, then a check shall fail and name the value. [example] |
 | REQ-BLD-132 | The repository shall maintain `.github/tool-pins.json` as the single machine-validated source of truth for live toolchain pins and `approvedPackages` (Node 26 and floor 24 with 5-platform SHA-256 and bundled `sqlite`, Python 3.15, npm, atomic `zizmor` Action SHA and `with.version`, `codeql` bundle tracking, and 5-platform `gh`, `gitleaks` and `actionlint` entries with archive `path` templates), leaving human-authored `docs/engineering/tool-evaluations/*.md` records unedited by `ci:pin-bump`; if a workflow pin, version file or structured `tool-pins.json` field disagrees or omits a required platform, `path` template or record path, then a repository check shall exit non-zero naming the mismatched key and file and direct the author to reconcile `.github/tool-pins.json` or the workflow (D717a-013, D40ff-008). [example] |
@@ -419,10 +404,10 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-052 | If a pull request's title is not a Conventional Commits subject, then the `pr-title` job shall fail. [example] |
 | REQ-BLD-053 | Workflows shall pass a pull request's title, body and branch name to a step only through an environment variable or the event payload file, never written into a `run:` line. [example] |
 | REQ-BLD-054 | Superseded by REQ-BLD-111 (v1.19). If a commit that the `trailers` job checks (REQ-BLD-086) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` and whose author GitHub resolves to the pushing account (`attest check-commit --author-login`), then the `trailers` job shall fail (D7141-022, D7141-065, D7141-104). [example] |
-| REQ-BLD-111 | If a commit that the `trailers` job checks (REQ-BLD-112) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` in any valid trailer-block paragraph after the subject and whose author GitHub resolves either to the pushing account (`attest check-commit --author-login`) or, when the pushing account matches a `"merge_app": true` entry in `.github/bot-authors.json`, to the author of the merged pull request (`merged_at` non-null) whose `merge_commit_sha` equals the commit, then the `trailers` job shall fail and print the failure recovery action of RFC-0007, "Failure recovery" (D7141-022, D7141-065, D7141-104, D40ff-002, D40ff-004, D40ff-008, D40ff-009). [example] |
+| REQ-BLD-111 | If a commit that the `trailers` job checks (REQ-BLD-112) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` in any valid trailer-block paragraph after the subject and whose author GitHub resolves either to the pushing account (`attest check-commit --author-login`) or, when the pushing account matches a `"merge_app": true` entry in `.github/bot-authors.json`, to the author of the merged pull request (`merged_at` non-null) whose `merge_commit_sha` equals the commit, then the `trailers` job shall fail and print the failure recovery action of RFC-0007, "Failure recovery" (D7141-022, D7141-065, D7141-104, D40ff-004, D40ff-008, D40ff-009). [example] |
 | REQ-BLD-055 | The CI checks that read commit trailers, the pull request body or dependency changes shall identify Dependabot and release-tool pull requests by the pull request author's login (never the workflow run's actor), and their commits by the author identities on the bot allow-list `.github/bot-authors.json`, and apply to them exactly the exemptions of Design, "Bot pull requests". [example] |
 | REQ-BLD-086 | Superseded by REQ-BLD-112 (v1.19). When the `trailers` job runs for a pull request, it shall check exactly the commits that the pull request adds to its base, and no other commit (D7141-065); when it runs for a push to `main`, it shall check only the pushed commit, with RFC-0007's `attest check-commit --author-login` given the pushing account's login (REQ-HRN-101; D7141-103, D7141-104). [example] |
-| REQ-BLD-112 | When the `trailers` job runs for a pull request, it shall check exactly the commits that the pull request adds to its base, and no other commit (D7141-065); when it runs for a push to `main`, it shall check only the pushed commit with RFC-0007's `attest check-commit --author-login` given the pushing account's login (REQ-HRN-102, holding read-only `contents: read` and `pull-requests: read`), accepting valid trailer-block paragraphs anywhere in a multi-paragraph squash body, failing loudly on any blank or title-only body whose author is not an allow-listed bot (preserving REQ-BLD-055) and printing the failure recovery action of RFC-0007, "Failure recovery" (D7141-103, D7141-104, D40ff-002, D40ff-008, D40ff-009). [example] |
+| REQ-BLD-112 | When the `trailers` job runs for a pull request, it shall check exactly the commits that the pull request adds to its base, and no other commit (D7141-065); when it runs for a push to `main`, it shall check only the pushed commit with RFC-0007's `attest check-commit --author-login` given the pushing account's login (REQ-HRN-102, holding read-only `contents: read` and `pull-requests: read`), accepting valid trailer-block paragraphs anywhere in a multi-paragraph squash body, failing loudly on any blank or title-only body whose author is not an allow-listed bot (preserving REQ-BLD-055) and printing the failure recovery action of RFC-0007, "Failure recovery" (D7141-103, D7141-104, D40ff-008, D40ff-009). [example] |
 | REQ-BLD-113 | Superseded by REQ-BLD-134 (v1.22). When the `ready-to-merge` label is added to a pull request (`pull_request_target: [labeled]`) or a comment is posted on a pull request (`issue_comment: [created]`), `.github/workflows/merge.yml` shall gate its entry job `authorize` by a job-level `if:` skipping non-`ready-to-merge` labels and plain issues, check out `main` only (`ref: main`, `persist-credentials: false`, never pull request head code, RFC-0004 REQ-SEC-161), pass every untrusted event field only through `env:` or `$GITHUB_EVENT_PATH` (REQ-BLD-053), pass `zizmor --persona pedantic` (with narrow justified `dangerous-triggers` ignores), and run its logic through `npm run ci:merge` (REQ-BLD-030); if a comment's trimmed body is not `/merge`, then `authorize` shall exit 0 cleanly with no action, and if the GitHub App credentials (D7141-122) are not configured when `merge` runs, then it shall remove the `ready-to-merge` label when present, post a comment stating the App is not yet configured and to merge via GitHub web (`COMMIT_MESSAGES`) or CLI `attest squash-body`, and exit 0 without merging (D40ff-008, D40ff-009). [example] |
 | REQ-BLD-134 | When an issue comment is created on a pull request (`issue_comment: [created]` only, removing `pull_request_target` and the `ready-to-merge` label trigger/removal per D717a-012), `.github/workflows/merge.yml` shall use concurrency group `merge-${{ github.event.issue.number }}` (`cancel-in-progress: false`), gate `authorize` with `if: github.event.issue.pull_request != null`, check out `main` only (`ref: main`, `persist-credentials: false`, RFC-0004 REQ-SEC-161), pass untrusted fields only via `env:` or `$GITHUB_EVENT_PATH` (REQ-BLD-053), pass `zizmor --persona pedantic`, and run via `npm run ci:merge` (REQ-BLD-030); if a comment's trimmed body is not `/merge`, `authorize` shall exit 0 silently, and if GitHub App credentials (D7141-122) are unset when `merge` runs, it shall post a comment directing the maintainer to merge via GitHub web (`COMMIT_MESSAGES`) or CLI `attest squash-body` and exit 0 without merging (D40ff-008, D40ff-009, D717a-012). [example] |
 | REQ-BLD-114 | Superseded by REQ-BLD-135 (v1.22). In `.github/workflows/merge.yml`, the `authorize` job shall run with no secrets and read-only permissions (`contents: read`, `pull-requests: read`, `checks: read`, `statuses: read`, preserving RFC-0004 REQ-SEC-160 on untrusted triggers) and shall verify via `npm run ci:merge -- --authorize` that the triggering actor holds repository `admin` or `maintain` permission, that the pull request is open, targets `main` and is not a draft, and that every required check context returned by `GET /repos/{owner}/{repo}/rules/branches/main` (`required_status_checks`, failing closed if empty) has concluded `success` in `/commits/<head.sha>/check-runs` or `/commits/<head.sha>/status` on the pull request's current head SHA; if authorization fails on an `issue_comment` without `ready-to-merge`, then it shall exit 0 silently (preventing comment spam) and the `merge` job shall never run; if `ready-to-merge` was applied or an authorized actor's pull request fails state or check gates, then `authorize` shall signal the secret-free `report-block` job (`pull-requests: write`, never `issues: write`) to remove `ready-to-merge` and post a comment naming the failing condition and required remediation of Design, "Curated web and mobile merge (`merge.yml`)" without starting `merge` (D40ff-008, D40ff-009). [example] |
@@ -485,7 +470,7 @@ which run earlier, make test-first work the easy path for an agent
 | ID | Requirement (EARS) |
 | --- | --- |
 | REQ-BLD-068 | Superseded by REQ-BLD-129 (v1.22). `.github/dependabot.yml` shall request daily, grouped version updates for the `npm` and `github-actions` ecosystems, with a cooldown equal to the package age RFC-0004 REQ-SEC-151 requires, so each new version enters a pull request on the day it meets that age (D7141-094). [example] |
-| REQ-BLD-129 | `.github/dependabot.yml` shall request daily grouped version updates for `npm` (split into `dev-tooling`, `app-runtime`, `test-stack` and `search-runtime` groups) and `github-actions` (excluding `zizmorcore/zizmor-action`, owned atomically with `zizmor` CLI by `ci:pin-bump` per REQ-BLD-133), with `cooldown.default-days: 30` (matching RFC-0004 REQ-SEC-166 with no `cooldown.exclude`) and `ignore: version-update:semver-major` so unapproved major lines do not open PRs; if a repository check detects missing daily schedule, 30-day cooldown, `semver-major` ignore, split npm groups or `zizmor-action` exclusion, then it shall exit non-zero naming the offending ecosystem and field and print the required YAML snippet (D7141-094, D717a-013, D40ff-008). [example] |
+| REQ-BLD-129 | `.github/dependabot.yml` shall request daily grouped version updates for `npm` (split into `dev-tooling`, `app-runtime`, `test-stack` and `search-runtime` groups) and `github-actions` (excluding `zizmorcore/zizmor-action`, owned atomically with `zizmor` CLI by `ci:pin-bump` per REQ-BLD-133), with `cooldown.default-days: 30` (matching RFC-0004 REQ-SEC-199 with no `cooldown.exclude`) and `ignore: version-update:semver-major` so unapproved major lines do not open PRs; if a repository check detects missing daily schedule, 30-day cooldown, `semver-major` ignore, split npm groups or `zizmor-action` exclusion, then it shall exit non-zero naming the offending ecosystem and field and print the required YAML snippet (D7141-094, D717a-013, D40ff-008). [example] |
 | REQ-BLD-069 | If a tracked path has no owner in `.github/CODEOWNERS`, then a check shall fail. [example] |
 | REQ-BLD-070 | `.github/CODEOWNERS` shall have its own line for each path of the tier-3 list in `agents/risk-tiers.json`, the path list that [agentic development, section G](../docs/engineering/agentic-development.md#g-parallel-agents-and-risk) keeps in `agents/` (created with the scaffolding). [example] |
 | REQ-BLD-071 | If the installed Node release differs from `.node-version`, then the bootstrap scripts (`scripts/bootstrap.sh`, `scripts/bootstrap.ps1`) shall exit non-zero, naming the required release and the official Node.js download page. [example] |
@@ -621,10 +606,10 @@ and the CLI's lookup agree.
 
 ### Repository inventory and audit records
 
-`tools/repo-check` owns repository structure validation (REQ-BLD-220 to 229,
-D2432-009, Df9cf-044, Df9cf-045, #354). Keeping path rules inside
-`tools/repo-check` reuses build-area ownership and keeps path metadata separate
-from harness-specific qualification evidence in `agents/`.
+`tools/repo-check` owns repository structure validation (REQ-BLD-220 to 225,
+227 to 229 and 234, D2432-009, Df9cf-044, Df9cf-045, #354). Keeping path rules
+inside `tools/repo-check` reuses build-area ownership and keeps path metadata
+separate from harness-specific qualification evidence in `agents/`.
 
 | File | Kind | Responsibility |
 | --- | --- | --- |
@@ -765,7 +750,7 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   workspaces, is `>=` followed by the `.node-version` major, or by an
   `M.m.p` release of that major no later than the pinned one, since
   `engine-strict` would refuse the pinned Node under a later floor
-  (RFI 305f-7, review after). Electron bundles its own Node (24.23
+  (Df9cf-007, review after). Electron bundles its own Node (24.23
   in Electron 45, RFC-0001); the `electron` job runs the core's
   conformance tier and the capability test under it on the platform
   matrix, through `vitest run` with `ELECTRON_RUN_AS_NODE=1` against the
@@ -775,10 +760,10 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   on Windows 11 arm64, with the npm `electron` binary, unfused like the
   test build (research 7141-65 section 9): every pool's workers ran in
   Electron's Node and a failing test failed the run
-  ([research 7141-65](../docs/research/7141-65-vitest-electron.md);
-  closes RFI 8097-4-5). The job runs the default `forks` pool, and one
-  of its tests fails unless `process.versions.electron` is the pinned
-  Electron release, so a run that silently used the runner's Node fails.
+  ([research 7141-65](../docs/research/7141-65-vitest-electron.md)). The job
+  runs the default `forks` pool, and one of its tests fails unless
+  `process.versions.electron` is the pinned Electron release, so a run that
+  silently used the runner's Node fails.
   A build with the RunAsNode fuse off cannot host the job: Electron then
   ignores the variable and refuses `child_process.fork`. If a later
   Electron or Vitest release breaks the route, the `electron` job instead
@@ -864,7 +849,7 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   commander decision adds it to the entry's `versions`; known-advisory hard
   blocks still apply (D65ce-018;
   [Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
-  RFI 8097-2-2 and "D65ce-018 install").
+  "D65ce-018 install").
 - **Line endings.** `.gitattributes` sets `* text=auto eol=lf` and
   `fixtures/synthetic/** -text` (7141-5 section 5); mission 7141-26 writes
   the file. Committed test vectors and golden outputs (RFC-0002
@@ -878,7 +863,7 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   `python3`, `python` and, on Windows, `py -3.<minor>` and `py -3`, keeps
   the first interpreter whose version has the `.python-version` minor
   version, starts it with `-I`, and fails naming the required release when
-  none has it (RFI 305f-9); `ci:versions` finds Python the same way
+  none has it (Df9cf-007); `ci:versions` finds Python the same way
   (REQ-BLD-104). Oracle tests are integration or conformance tests, never
   unit tests, so only the `test` job needs Python.
 
@@ -1073,7 +1058,7 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 | `governance:sync` | Compiles `docs/engineering/rfc-summary.md`, `rfc-index.json`, `governance-index.json` and `active-decisions.md` from canonical inline sources (`tools/governance/`, renamed from `tools/trace/` under `#424`, D2ffd-001, D2ffd-004); `-- --check` verifies byte-identical output without writing (added to `tools/repo-check/src/workflows.ts` `CONTRACT_SCRIPTS` under `#424`) |
 | `rfc` | Reads RFCs and companion supplements losslessly (`tools/governance/src/rfc-reader.ts`, D8326-005, D2ffd-004) |
 | `check:refs`, `audit:refs` | Targeted (`check:refs -- <file...>`, `--staged`, `--diff`) and repo-wide (`audit:refs`) reference-integrity checks in `tools/repo-check/src/doc-refs.ts` (D1062-001, `#424`; added to `CONTRACT_SCRIPTS` under `#424`) |
-| `inventory` | Generates `docs/engineering/repo-inventory.json` from `tools/repo-check/naming.json` and Git tracked paths (`tools/repo-check/src/inventory.ts`); `-- --check` verifies schema, classification, joins, ownership, migration constraints and byte-identical output without editing files; `-- --audit [--out <path>]` emits the separate Git `revision`/`objectId`/`lastEdit` audit envelope (REQ-BLD-220 to 229) |
+| `inventory` | Generates `docs/engineering/repo-inventory.json` from `tools/repo-check/naming.json` and Git tracked paths (`tools/repo-check/src/inventory.ts`); `-- --check` verifies schema, classification, joins, ownership, migration constraints and byte-identical output without editing files; `-- --audit [--out <path>]` emits the separate Git `revision`/`objectId`/`lastEdit` audit envelope (REQ-BLD-220 to 225, 227 to 229 and 234) |
 | `dev` (v0.1) | Watch the three Vite builds, then launch Electron in the `dev` flavour through `app://` (RFC-0021 REQ-DEV-001 to 006, D65ce-056, D65ce-057) |
 | `check:full` | `check`, then `test` and `test:e2e` |
 | `test` | Unit, integration and conformance tiers, Python oracles included (REQ-BLD-032, 078), under the test-isolation module (REQ-BLD-210) |
@@ -1128,7 +1113,7 @@ requirement cells start with `Superseded by` from missing-test checks
 and the report of active requirements (S8).
 Follow [RFC-0000](0000-rfc-process.md#amendments) to name each replacement
 ID. For a partial replacement, keep every surviving obligation traceable
-through an active requirement under D2432-001 and D2432-002 (S6).
+through an active requirement under D2432-001 and D2ffd-001 (S6).
 
 `trace` and `features:check` read a test's proof kind from the same name
 (REQ-BLD-137): `test('REQ-HRN-007 property: no generated transcript is
@@ -1396,7 +1381,7 @@ Every OS stays tested, only not before a merge.
 | `ci.yml`: pull request to `main`, push to `main` | `guard` (the corpus guard, RFC-0005 REQ-HRN-017; `ci:fetch-tool gitleaks`, then `ci:secret-scan` over the pull request's or the push's commits, REQ-BLD-090) | Linux |
 | | `check` (`ci:check`; its checkout fetches full history, `fetch-depth: 0`, so `agents:sync -- --check` can test with `git merge-base --is-ancestor` that each gate's `since` is on `main`, RFC-0005 REQ-HRN-082) | Linux |
 | | `test` (integration and conformance tiers, Python oracles included; `ci:fetch-tool gitleaks` first, for REQ-BLD-090's and 092's tests, then `ci:versions`, REQ-BLD-104) | `ubuntu-24.04` and `ubuntu-26.04` |
-| | `trailers` (on a pull request, the commits it adds: RFC-0007 REQ-HRN-020 to 022, REQ-BLD-111, 112, arriving with the scaffolding and skipped until then; on a push to `main`, `npm run attest -- check-commit "$AFTER_SHA" --author-login "$ACTOR"`, with `AFTER_SHA: ${{ github.sha }}`, `ACTOR: ${{ github.actor }}` and `GH_TOKEN: ${{ github.token }}` in the step's `env:` (REQ-BLD-053) and read-only `permissions: contents: read` and `pull-requests: read`; `gh` is the pinned release from `ci:fetch-tool gh` (D7141-113); Option B multi-paragraph parsing accepts GitHub web `COMMIT_MESSAGES` merges, fails loudly with recovery steps on blank or title-only bodies for non-bot commits, and resolves the merged PR's author when `$ACTOR` matches a `"merge_app": true` entry in `.github/bot-authors.json`: RFC-0007 REQ-HRN-102, REQ-BLD-111, 112, D7141-104, D40ff-002, D40ff-008, D40ff-009) | Linux |
+| | `trailers` (on a pull request, the commits it adds: RFC-0007 REQ-HRN-020 to 022, REQ-BLD-111, 112, arriving with the scaffolding and skipped until then; on a push to `main`, `npm run attest -- check-commit "$AFTER_SHA" --author-login "$ACTOR"`, with `AFTER_SHA: ${{ github.sha }}`, `ACTOR: ${{ github.actor }}` and `GH_TOKEN: ${{ github.token }}` in the step's `env:` (REQ-BLD-053) and read-only `permissions: contents: read` and `pull-requests: read`; `gh` is the pinned release from `ci:fetch-tool gh` (D7141-113); multi-paragraph parsing accepts GitHub web `COMMIT_MESSAGES` merges, fails loudly with recovery steps on blank or title-only bodies for non-bot commits, and resolves the merged PR's author when `$ACTOR` matches a `"merge_app": true` entry in `.github/bot-authors.json`: RFC-0007 REQ-HRN-102, REQ-BLD-111, 112, D7141-104, D40ff-008, D40ff-009) | Linux |
 | | `workflow-lint` (zizmor's pinned Action with the pedantic persona, gating by exit code; `ci:fetch-tool actionlint`, then `ci:workflow-lint`; approved by D7141-063) | Linux |
 | | `ci-ok` | Linux |
 | `pr.yml`: pull request to any base (`opened`, `synchronize`, `reopened`, `edited`), so `pr-base` can reject a base other than `main` | `pr-base` (`ci:pr-metadata -- --base-only`, RFC-0015 REQ-PRC-004), `pr-title`, `pr-provenance` (RFC-0007 REQ-HRN-104), `pr-metadata` (RFC-0015 REQ-PRC-001 to 003), `pr-size` (advisory, exits 0; RFC-0015 REQ-PRC-007), `red-first`, `test-integrity`, `features-diff`, `doc-review` (RFC-0005 REQ-HRN-016, RFC-0015 REQ-PRC-026), `dependency-gate`, and `pr-ok` over all ten. [RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract) describes the body grammar. `pr-title` checks the event title even on `edited` under REQ-BLD-052 and 053, independently of [local pre-flight](0016-change-delivery-lifecycle.md#title-checks) | Linux |
@@ -1436,7 +1421,7 @@ saved by the commander on 2026-12-10 and untested on `main` until the first
 repository variable `HARNESS_EVAL_CI_ENABLED=false` skips the OIDC
 `harness-eval` job while keeping `harness-status` and local
 `harness:scheduled` active (Plan B contingency, D717a-017, REQ-HRN-150).
-Pull request reviews run in sessions (D717a-001, settling D7141-017
+Pull request reviews run in sessions (D717a-001, superseding D7141-017
 and narrowing D7141-142). D65ce-024 adds a planned advisory review
 through the Anthropic API. Keep it off until provider and per-operation
 controls are verified and the commander approves activation and sets
@@ -1588,7 +1573,7 @@ The owner's default, the session commander's reading (review after):
 | PR provenance (RFC-0007 REQ-HRN-104) | exempt | exempt |
 | Doc review (RFC-0005 REQ-HRN-016) | applies | `CHANGELOG.md` exempt, as generated; `pin-bump` edits zero `.md` files (REQ-BLD-132, 133, D717a-013) |
 | Dependency gate (REQ-SEC-199, REQ-BLD-081, 131, 231, 233) | applies; record resolved by exact key in `.github/tool-pins.json` `approvedPackages` | applies |
-| Test-first gates (REQ-BLD-043 to 049) | apply | apply |
+| Test-first gates (REQ-BLD-043, 045 to 049 and 128) | apply | apply |
 
 `.github/bot-authors.json` lists each bot's commit author identity:
 Dependabot's (`dependabot[bot]`) and the release tool's GitHub App's
@@ -1628,8 +1613,8 @@ the pull request adds (REQ-BLD-112), so earlier history, the squashed root
 commit of D7141-066 included, is never checked again, and a pull request's
 own commits are checked only as part of it. Each commit pushed to `main`, the
 squash commit of a merge included, is checked by the job's push run with
-Option B multi-paragraph parsing (RFC-0007 REQ-HRN-102; REQ-BLD-111, 112;
-D40ff-002, D40ff-009). A squash commit's author follows RFC-0007, "Squash
+multi-paragraph parsing (RFC-0007 REQ-HRN-102; REQ-BLD-111, 112;
+D40ff-009). A squash commit's author follows RFC-0007, "Squash
 merges", and the table's last row. The push run passes the pushing account's
 login to `check-commit --author-login`, so REQ-BLD-111 accepts a commit
 carrying `Agent-Attestation` in any valid trailer-block paragraph after the
@@ -1669,8 +1654,8 @@ REQ-BLD-134). The merge method is squash only, with rebase and merge commits
 off (D7141-103); the squash commit's default subject is the pull request
 title (`PR_TITLE`) and its default message the commits' messages
 (`COMMIT_MESSAGES`), so a one-click merge in GitHub's web interface keeps
-each commit's trailer block and passes Option B in `trailers`'s push run
-(RFC-0007 REQ-HRN-102; REQ-BLD-111, 112; D40ff-002, D40ff-009), while a
+each commit's trailer block and passes `trailers`'s push run
+(RFC-0007 REQ-HRN-102; REQ-BLD-111, 112; D40ff-009), while a
 blank or title-only merge (such as an accidental GitHub mobile app merge)
 fails loudly with recovery steps (D40ff-008) and
 `.github/workflows/merge.yml` provides the curated one-tap web and mobile
@@ -1701,7 +1686,7 @@ pre-flight, [merging](0016-change-delivery-lifecycle.md#merging) and
 - Agents merge when appropriate, before and after the first push
   (D7141-087), once required checks and independent reviews pass, verdicts
   are recorded and prerequisites have merged (D7141-016, REQ-PRC-013).
-  Use one of three squash paths (D7141-103, D40ff-002, D40ff-009).
+  Use one of three squash paths (D7141-103, D40ff-009).
   1. **CLI.** `attest squash-body` with `--author jose@nobul.tech`
      (D7141-104, D40ff-004) builds the squash commit's subject, message
      and author; `gh pr merge --squash --author-email` merges under that
@@ -1740,8 +1725,8 @@ pre-flight, [merging](0016-change-delivery-lifecycle.md#merging) and
   protected environment (REQ-BLD-064) and least-privilege
   identity/token RBAC (D7141-084) enforce release and repository-admin
   controls instead of checked-in harness deny rules (REQ-BLD-116,
-  superseding REQ-BLD-073 and D7141-102; D717a-002). Across every
-  supported harness (D717a-003, D2882-001), checked-in
+  superseding REQ-BLD-073 and superseding D7141-102; D717a-002). Across
+  every supported harness (D717a-003, D2882-001), checked-in
   `permissions.allow` settings where needed for release actions,
   `npm run repo:settings`, `gh pr create` and
   `gh pr merge` are owned by [RFC-0005](0005-agent-harness.md)
@@ -1751,8 +1736,8 @@ pre-flight, [merging](0016-change-delivery-lifecycle.md#merging) and
   (D65ce-021, RFC-0016 REQ-DLV-022). Residual risk while agents
   share the maintainer's GitHub sign-in (D7141-084) lives in "Security and
   privacy" and [RFC-0004](0004-threat-model.md) T13 and T16.
-- The historical 2026-12-09 MCP deny probe (predating D717a-002's supersession
-  of REQ-BLD-073) lives in
+- The historical 2026-12-09 MCP deny probe (predating D717a-002 superseding
+  REQ-BLD-073) lives in
   [REF-0008-03](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-03).
 
 ### Curated web and mobile merge (`merge.yml`)
@@ -1938,11 +1923,10 @@ licence.
 
 Electron Forge 8 packages every artifact (D7141-069,
 [Forge record](../docs/engineering/tool-evaluations/electron-forge.md)),
-so its makers set the installer types. Which installers ship in v0.1 is
-mission 7141-31's RFI 8097-2-3 (Unresolved questions). No `.rpm`: Ubuntu
-is the only supported Linux (D7141-059, D7141-085). Fetching updates from
-the project's GitHub Releases is the one network access the product makes
-(D7141-061); the app updates itself where
+so its makers set the installer types. Which installers ship in v0.1 stays
+open (Unresolved questions). No `.rpm`: Ubuntu is the only supported Linux
+(D7141-085). Fetching updates from the project's GitHub Releases is the one
+network access the product makes (D7141-061); the app updates itself where
 [RFC-0010](0010-updates.md#install-routes) gives an automatic route, and
 elsewhere shows the new version with a link to its release page.
 
@@ -2123,7 +2107,7 @@ secrets (D7141-153, D7141-156; REQ-BLD-118, 119, 122 to 126).
 
 ### Supported platforms
 
-D7141-085, which amends D7141-059, sets them, and D7141-101 reads its
+D7141-085, which supersedes D7141-059, sets them, and D7141-101 reads its
 "Windows 11" as the two newest feature updates; v0.1 claims support only
 for what is tested
 ([principle P8](../docs/design-principles.md#evidence)):
@@ -2282,8 +2266,8 @@ v1.34 live in
   three OSes.
 - Python packages for the test oracles: rejected (D7141-058); the standard
   library runs on every OS with nothing to install or evaluate.
-- macOS x64 artifacts: dropped with D7141-059's platforms; macOS 27 runs
-  only on Apple silicon.
+- macOS x64 artifacts: dropped under D7141-085's platform list; macOS 27
+  runs only on Apple silicon.
 - A version per workspace (Changesets): rejected; one product, one version
   on the band and in the custody log.
 - `.node-version` naming only a major: rejected; two runs of one commit
@@ -2370,11 +2354,10 @@ v1.34 live in
   (D7141-104, D40ff-004) or defaults to the pull request author under
   `.github/workflows/merge.yml` (D40ff-009); after the merge, the
   `trailers` push run (with read-only `contents: read` and
-  `pull-requests: read`) verifies Option B trailer paragraphs and checks
+  `pull-requests: read`) verifies multi-paragraph trailer blocks and checks
   that GitHub resolves the commit's author to the pushing account or,
   under a `"merge_app": true` GitHub App login, to the merged pull
-  request's author (RFC-0007 REQ-HRN-102; D7141-103, D7141-104, D40ff-002,
-  D40ff-009).
+  request's author (RFC-0007 REQ-HRN-102; D7141-103, D7141-104, D40ff-009).
 - `.github/workflows/merge.yml` runs only on `/merge` via
   `issue_comment` without ever checking out pull request code (`ref: main`
   only, `persist-credentials: false`, RFC-0004 REQ-SEC-161), reads every
@@ -2447,9 +2430,9 @@ Verification cases mapping `REQ-BLD-001` through `REQ-BLD-236` live in
 Resolved questions from v1.1 through v1.22 live in
 [REF-0008-05](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-05).
 
-- Which installers ship in v0.1? Suggested answer: follow 7141-31's RFI
-  8097-2-3: `.zip` on every OS now; `.dmg`, the Windows installer and
-  `.deb` after their makers pass the Forge record's test B with their
+- Which installers ship in v0.1? Suggested answer: follow the Forge
+  evaluation record: `.zip` on every OS now; `.dmg`, the Windows installer
+  and `.deb` after their makers pass the Forge record's test B with their
   overrides; and whatever format RFC-0010's updater needs.
 - How does the Linux `.zip` start with Chromium's sandbox on, since a zip
   cannot make `chrome-sandbox` root-owned with mode 4755 ("Builds")?
@@ -2547,7 +2530,7 @@ stays in RFC-0008:
   (`TC-0008-01`): verification cases mapping `REQ-BLD-001` through
   `REQ-BLD-236`.
 - [Version history](../docs/engineering/rfcs/0008-repository-build-release-history.md)
-  (`Versions`): archived version entries (`v1.0` to `v1.36`).
+  (`Versions`): archived version entries (`v1.0` to `v1.37`).
 
 ## Sources
 

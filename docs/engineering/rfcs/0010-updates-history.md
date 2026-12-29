@@ -6,6 +6,9 @@
 
 ## Versions
 
+- v1.10 (2026-12-15, mission 2882-53-rfc21, #173) adds candidate
+  discovery (REQ-UPD-020) and records the separate v0.2 beta and removal
+  of staged rollouts (D65ce-058, D65ce-059). Repairs table spacing.
 - v1.9 (2026-12-12, mission 717a-8-macos-signing; by pull request,
   D7141-056), no requirement ID or obligation changed: Motivation adds
   D7141-153, D7141-156 and D717a-005; "Install routes", "Verification

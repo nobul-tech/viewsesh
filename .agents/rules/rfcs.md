@@ -9,17 +9,19 @@ description: "RFC authoring, requirement ID ranges, versioning, and review rules
 # RFC writing
 
 Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
-`docs/engineering/rfc-summary.md`, `docs/decisions.md` and
+`docs/engineering/rfc-summary.md`, `docs/engineering/active-decisions.md` and
 `agents/prompts/rfc-writer.md` before authoring or amending an RFC or
 supplement (`P12`, `P17`, `P19`, `P20`, `P25`; `D7141-003`, `041`, `056`,
-`071`, `086`, `125`, `151`, `D40ff-008`, `D65ce-039`, `064`, `D8326-016`,
-`024`, `D8efc-001`, `D2ffd-001`, `002`, `004`, `D1062-001`, `002`, `006`).
+`071`, `125`, `157`, `D40ff-008`, `D65ce-039`, `064`, `D8326-016`, `024`,
+`D8efc-001`, `D2ffd-001`, `002`, `004`, `D1062-001`, `002`, `006`).
 Follow
 [RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
 (`REQ-DOC-001` to `012`, `D65ce-060` to `062`).
 
 Use [RFC-0000](../../rfcs/0000-rfc-process.md#design) for replacements
-(`D2432-001`, `D2ffd-001`, `D1062-001`) and
+(`D2432-001`, `D2ffd-001`, `D1062-001`),
+[RFC-0040](../../rfcs/0040-governance-lifecycle.md#requirements) for
+`npm run governance:sync`, `npm run check:refs` and `npm run audit:refs`, and
 [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability) for
 `npm run trace` (`REQ-BLD-037` to `042`). Keep RFCs within `REQ-HRN-254`
 budgets (`600,000` `rfc-writer`, `360,000` `code-agent`, `D8326-003`), place

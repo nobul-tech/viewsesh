@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-28"
 accepted_by: D1062-003
 created: "2026-12-27"
-version: "1.8"
+version: "1.9"
 target:
   - v0.0
 description: "Author-conditional GitHub issue schema, generated public web forms, shared local and CI linter, and five-harness issue-writer."
@@ -25,6 +25,12 @@ superseded_by: []
 
 Versions:
 
+- v1.9 (2026-12-29, mission Mdc3a-002-rfcs-0036-0040-0041-cleanup) applies
+  non-behavioral `D1062-001` superseded-decision cleanup replacing tentative
+  `D7141-121` with final `yaml` approval `D7141-136` in `REQ-ISS-001`,
+  `## Design` and `## Sources` `S4` (zero normative behavior changes;
+  `REQ-ISS-001` ID retained under `D1062-001`), and archives `v1.6` verbatim
+  into `0041-github-issue-governance-history.md` (`REQ-GOV-016`).
 - v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) records
   commander acceptance (`D1062-003`), reconciles three pre-landing cross-RFC
   items under `D1062-005` (`review after`: honest `REQ-ISS-001` `'wx'` temp
@@ -44,20 +50,7 @@ Versions:
   preserve `REQ-HRN-260` `4,000`-byte summary headroom, and archives `v1.4`
   verbatim into `0041-github-issue-governance-history.md` (`REQ-GOV-016`; zero
   normative behavior changes).
-- v1.6 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) resolves the
-  sole Round 6 `rfc-reviewer` correction (`R6-COR-01`; post-Round-6
-  verification and closed-lexical-subset scope boundary authorized under
-  `D7141-071`): scopes Step 2 backtick-run length buckets with monotonic
-  leaf-block `segmentId` values (incrementing on blank lines, blockquote blank
-  lines, stripped fences, blockquote entry/exit transitions, ATX headings,
-  thematic breaks, list items and block-start `<!--` lines), honors CommonMark
-  §2.4 backslash escapes (`\\`, `` \` ``, `\<`) outside matched code spans,
-  defines Step 2 explicitly as that closed, deterministic `O(N)` lexical subset
-  rather than claiming full CommonMark/GFM AST equivalence (while Step 1 raw
-  `ISS-P11-001` remains unconditional), adds `R6-COR-01` tests in `TC-0041-02`,
-  and archives `v1.3` into `0041-github-issue-governance-history.md`
-  (`REQ-GOV-016`).
-- Older versions (v1.0 to v1.5): see
+- Older versions (v1.0 to v1.6): see
   [version history](../docs/engineering/rfcs/0041-github-issue-governance-history.md#versions).
 
 ## Summary
@@ -126,7 +119,7 @@ notice with its diagnostic, owner, repair action and retest (`REQ-GOV-020`,
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-ISS-001 | The repository shall define the complete machine-readable web-form definitions (including `type: markdown` `P11` warning blocks and all field attributes and validations) in `REF-0041-02` and the complete machine-readable linter schema (`issueLintSchema`) in `REF-0041-05` inside [0041-github-issue-governance-reference.md](../docs/engineering/rfcs/0041-github-issue-governance-reference.md) (`REF-0041-01` to `REF-0041-05`), and `npm run issues:sync` shall parse the complete JSON definition in `REF-0041-02`, serialize YAML via already-pinned `yaml` (`D7141-121`), validate all four outputs in memory before writing, stage each output to a same-directory temp file via `flag: 'wx'` with `finally` unlink and bounded Windows `EPERM`/`EBUSY` rename retry for per-file atomic replace (matching `RFC-0040` `REQ-GOV-075`; mid-batch crash recovery via `npm run issues:sync` or `git checkout -- .github/ISSUE_TEMPLATE/`), and generate strictly LF-only `.github/ISSUE_TEMPLATE/bug_report.yml` (`type: Bug`, 8 inputs), `.github/ISSUE_TEMPLATE/feature_request.yml` (`type: Feature`, 4 inputs omitting `"Does this need an RFC?"`), `.github/ISSUE_TEMPLATE/harness_support.yml` (`type: Feature`, 8 inputs) and `.github/ISSUE_TEMPLATE/config.yml` (`blank_issues_enabled: false`), omitting any public `Task` web form and any agent-metadata inputs (`P17`, `D2ffd-005`, `D2ffd-006`, `D1062-005`); if `npm run issues:sync` encounters a malformed `REF-0041-02` JSON block, missing field definition, unlisted output filename or filesystem write/rename error, then it shall exit non-zero without writing invalid files (cleaning staged temps via `finally`), naming the supplement heading or path, defect, owner (`author`) and recovery (`npm run issues:sync` or `git checkout -- .github/ISSUE_TEMPLATE/`) before rerunning `npm run issues:sync -- --check` (`D40ff-008`). [example] | v0.0 |
+| REQ-ISS-001 | The repository shall define the complete machine-readable web-form definitions (including `type: markdown` `P11` warning blocks and all field attributes and validations) in `REF-0041-02` and the complete machine-readable linter schema (`issueLintSchema`) in `REF-0041-05` inside [0041-github-issue-governance-reference.md](../docs/engineering/rfcs/0041-github-issue-governance-reference.md) (`REF-0041-01` to `REF-0041-05`), and `npm run issues:sync` shall parse the complete JSON definition in `REF-0041-02`, serialize YAML via already-pinned `yaml` (`D7141-136`), validate all four outputs in memory before writing, stage each output to a same-directory temp file via `flag: 'wx'` with `finally` unlink and bounded Windows `EPERM`/`EBUSY` rename retry for per-file atomic replace (matching `RFC-0040` `REQ-GOV-075`; mid-batch crash recovery via `npm run issues:sync` or `git checkout -- .github/ISSUE_TEMPLATE/`), and generate strictly LF-only `.github/ISSUE_TEMPLATE/bug_report.yml` (`type: Bug`, 8 inputs), `.github/ISSUE_TEMPLATE/feature_request.yml` (`type: Feature`, 4 inputs omitting `"Does this need an RFC?"`), `.github/ISSUE_TEMPLATE/harness_support.yml` (`type: Feature`, 8 inputs) and `.github/ISSUE_TEMPLATE/config.yml` (`blank_issues_enabled: false`), omitting any public `Task` web form and any agent-metadata inputs (`P17`, `D2ffd-005`, `D2ffd-006`, `D1062-005`); if `npm run issues:sync` encounters a malformed `REF-0041-02` JSON block, missing field definition, unlisted output filename or filesystem write/rename error, then it shall exit non-zero without writing invalid files (cleaning staged temps via `finally`), naming the supplement heading or path, defect, owner (`author`) and recovery (`npm run issues:sync` or `git checkout -- .github/ISSUE_TEMPLATE/`) before rerunning `npm run issues:sync -- --check` (`D40ff-008`). [example] | v0.0 |
 | REQ-ISS-002 | When `npm run issues:sync -- --check` runs inside `npm run check` and when `tools/repo-check/test/issues-sync.test.ts` runs inside `npm test` (`.github/workflows/ci.yml`), both shall compare regenerated `.github/ISSUE_TEMPLATE/*.yml` bytes against disk without writing; if any generated form differs, is missing, or an ungenerated file (such as a public `task.yml`) exists under `.github/ISSUE_TEMPLATE/`, then the check shall exit non-zero naming each offending path, owner (`author`), remediation (`npm run issues:sync` or removing the stray template) and retest (`npm run issues:sync -- --check`, `D40ff-008`, `D2ffd-006`). [example] [environment] | v0.0 |
 | REQ-ISS-003 | When validating an issue under the single author-conditional schema (`D2ffd-005`, `D2ffd-006`), the shared issue linter shall classify strictly by `(issue.author_association, issue.user.login, issue_type, channel)` (never substituting `event.sender` on `edited` events so a maintainer redacting an external issue under `REQ-PRC-097` preserves its external profile) in deterministic precedence order: (1) **Profile 1 — External contributor** (`NONE`, `FIRST_TIME_CONTRIBUTOR`, `FIRST_TIMER`, `CONTRIBUTOR`, `MANNEQUIN` or absent/unrecognized association, excluding allow-listed automation logins `github-actions[bot]` and `viewsesh-bot[bot]` per `REF-0041-05` `trustedBots`, extending `.github/bot-authors.json`'s `viewsesh-bot[bot]` with GitHub Actions' `github-actions[bot]`) runs universal checks only: `ISS-P11-001` (raw title and body), `ISS-UNI-001` (non-empty title `<= 256` chars) and `ISS-UNI-002` (non-empty problem text `>= 15` non-placeholder chars), leaving all internal fields optional; (2) **Profile 5 — Automated alert** (evaluated before Profile 3 `Task`, matching strictly when all three `REQ-ISS-010` signals match) runs `ISS-P11-001`, `ISS-META-001` to `003`, `ISS-OPS-001` (`REQ-ISS-010`), `ISS-SYN-001`, `ISS-ANTI-003`, `ISS-UPD-001` and `ISS-WAV-001`; (3) **Profile 2 — Maintainer web-form intake** (`OWNER`, `MEMBER` or `COLLABORATOR`, `issue_type` in `{Bug, Feature}` or omitted in offline `--mode edit`, body opening with `### Synthetic data only`, and absent `Agent-Session:`) runs `ISS-P11-001`, `ISS-UNI-001` (passing when unchanged `--title` is omitted in offline `--mode edit`; validating any supplied `--title` change) and `ISS-WEB-001` (non-empty required web-form `###` sections loaded from `REF-0041-02`, selecting the form deterministically across all three public web forms: `issue_type === "Bug"` or omitted `--type` with `### Steps to reproduce` -> `bug_report.yml`; else `### Harness name` -> `harness_support.yml`; else `feature_request.yml`); (4) **Profile 4 — Agent or maintainer `Bug`/`Feature`** (covering both local CLI `--type Bug\|Feature` and GitHub Actions `--mode actions` for trusted authors with `issue_type` in `{Bug, Feature}` not matching Profile 2, `RFC-0015` `REQ-PRC-095`) runs `REQ-ISS-004`, `005`, `007`, `008`, `009`, `ISS-BF-001` (non-empty `## Problem` `>= 15` non-placeholder chars plus `## Definition of done` per `ISS-SEC-003`, or for `Bug` issues the closed reproduction heading set `## Problem`, `## Steps to reproduce`, `## Expected behavior` or `## Expected behaviour`, and `## Actual behavior` or `## Actual behaviour` each `>= 10` non-placeholder chars) and `ISS-PRV-001`; and (5) **Profile 3 — Internal `Task`** (`issue_type === "Task"`, plus fallback for trusted internal issues with `issue_type === null` in Actions so `ISS-META-001` fires) runs full `REQ-ISS-004` to `009`; in offline `--mode edit` when unchanged `--type` is omitted, the linter selects Profile 2 if the body opens with `### Synthetic data only` without `Agent-Session:`, else Profile 5 if supplied `--label` and `--title` match a `REF-0041-04` producer, else Profile 3 (`Task`); if author association is absent or unrecognized in GitHub Actions, then the linter shall classify as Profile 1 untrusted external data (`P10`, `REQ-PRC-097`), log the fallback for `session commander` to inspect the event payload and retest via `npm run check:issue` (`D40ff-008`). [example] | v0.0 |
 | REQ-ISS-004 | When validating Profile 3 (`Task`) or Profile 4 (`Bug`/`Feature`) metadata in `--mode create` or `--mode actions`, the shared linter shall require `--type` in `{Task, Bug, Feature}`, `--milestone` in `{v0.0, v0.1, v0.2}` (checking `milestone.dueOn === null` in Actions and `REQ-ISS-014` GraphQL; offline `--mode create` checks milestone name membership only), a non-empty title `<= 100` characters matching `^[a-z][a-z0-9-]+:\s+\S` free of `ISS-P11-001` leaks, session-relative shorthand (`D8326-024`) and `/\(v\d+\.\d+\)/i` echoes, and labels drawn strictly from `.github/settings.json` plus the closed GitHub default set (`bug`, `documentation`, `duplicate`, `enhancement`, `good first issue`, `help wanted`, `invalid`, `question`, `wontfix`) while rejecting `--label rfi` (`D2ffd-006`); in `--mode edit`, omitted unchanged `--type`, `--milestone` or `--title` flags shall pass while every supplied metadata flag and `--title` change validates against these rules; in `--mode edit-title`, `--title` is required and the linter shall validate Step 1 raw title `ISS-P11-001`, `ISS-META-002` and every supplied metadata flag without requiring `--body-file`; if any check fails, then `npm run check:issue` shall exit 1 naming the field, owner (`author`), concrete repair and retest (`npm run check:issue`, `D40ff-008`). [example] | v0.0 |
@@ -157,7 +150,7 @@ closed six-kind taxonomy while keeping this RFC lean (`D8326-003`, `D8326-004`)
 
 `npm run issues:sync` parses the complete JSON definition in `REF-0041-02`,
 serializes YAML via already-pinned `yaml` (`tools/repo-check/package.json`,
-zero new dependencies per `P13` and `D7141-121`), validates all four outputs in
+zero new dependencies per `P13` and `D7141-136`), validates all four outputs in
 memory before writing, stages each file in the target directory with
 `flag: 'wx'` (`finally` unlink and bounded Windows `EPERM`/`EBUSY` rename retry
 matching `RFC-0040` `REQ-GOV-075`, with mid-batch crash recovery via
@@ -448,7 +441,7 @@ prerequisite design choices are settled in `D2ffd-004` through `D2ffd-006` and
   environment verification and live qualification catalog (`TC-0041-01`) and
   unit, property and behavioral verification matrix (`TC-0041-02`).
 - [0041-github-issue-governance-history.md](../docs/engineering/rfcs/0041-github-issue-governance-history.md):
-  archived `Versions:` entries (`v1.0` to `v1.5`, `REQ-GOV-016`).
+  archived `Versions:` entries (`v1.0` to `v1.6`, `REQ-GOV-016`).
 
 ## Sources
 
@@ -463,7 +456,7 @@ prerequisite design choices are settled in `D2ffd-004` through `D2ffd-006` and
   at `9ae8974d`.
 - S4: `docs/decisions.md` (v1.78, `9ae8974d` plus `D1062-003`, `D1062-005`:
   `D40ff-008`, `011`, `D65ce-014`, `015`, `038`, `044`, `045`, `048`, `055`,
-  `D7141-071`, `084`, `121`, `152`, `D2882-024`, `Df9cf-055`, `D8326-003`,
+  `D7141-071`, `084`, `136`, `152`, `D2882-024`, `Df9cf-055`, `D8326-003`,
   `004`, `013`, `014`, `023`, `024`, `D8efc-003`, `004`, `D2ffd-001`, `004` to
   `006`, `D1062-001`, `D1062-003`, `D1062-005`) and
   `docs/design-principles.md` v1.70 (`9ae8974d` plus `P12` update).

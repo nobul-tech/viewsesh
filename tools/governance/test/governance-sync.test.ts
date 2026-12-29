@@ -1280,7 +1280,7 @@ test('REQ-GOV-073 property: compiles byte-identical governance-index.json with s
   assert.equal(idx.features['F-RET-001']?.retiredReason, 'Retired cleanly under adopted D1000-005 after migration.');
 
   // Requirements & all 7 D2882-019 evidence stages
-  // REQ-COR-001: [example] satisfied by property test on passing feature (also listed in superseded F-SUP-001)
+  // Core example requirement satisfied by property test on passing feature (also listed in superseded fixture feature)
   const req1 = idx.requirements['REQ-COR-001']!;
   assert.equal(req1.active, true);
   assert.deepEqual(req1.features, ['F-COR-001', 'F-SUP-001']);
@@ -1292,14 +1292,14 @@ test('REQ-GOV-073 property: compiles byte-identical governance-index.json with s
   assert.deepEqual(req1.evidence.proof, { tagsRequired: ['example'], tagsSatisfied: true });
   assert.deepEqual(req1.evidence.operationalVerification, { status: 'tracked', trackingIssues: ['#101', '#424'] });
 
-  // REQ-COR-002: [example] satisfied by environment test on passing feature
+  // Second core example requirement satisfied by environment test on passing feature
   assert.deepEqual(idx.requirements['REQ-COR-002']?.evidence.proof, { tagsRequired: ['example'], tagsSatisfied: true });
 
-  // REQ-COR-003: [property] with only example test on passing feature -> tagsSatisfied: false
+  // Property-tagged core requirement with only example test on passing feature -> tagsSatisfied: false
   assert.deepEqual(idx.requirements['REQ-COR-003']?.evidence.execution, { verifiedBy: 'features:check' });
   assert.deepEqual(idx.requirements['REQ-COR-003']?.evidence.proof, { tagsRequired: ['property'], tagsSatisfied: false });
 
-  // REQ-COR-004: [property] [environment] with both tests on passing feature -> tagsSatisfied: true
+  // Paired property and environment core requirement with both tests on passing feature -> tagsSatisfied: true
   assert.deepEqual(idx.requirements['REQ-COR-004']?.evidence.testExistence, {
     files: ['tools/core/test/b.test.ts'],
     kinds: ['environment', 'property'],
@@ -1309,26 +1309,26 @@ test('REQ-GOV-073 property: compiles byte-identical governance-index.json with s
     tagsSatisfied: true,
   });
 
-  // REQ-COR-005: [property] with property test on FAILING feature -> unverified & tagsSatisfied: false
+  // Property-tagged core requirement with property test on failing feature -> unverified & tagsSatisfied: false
   assert.deepEqual(idx.requirements['REQ-COR-005']?.evidence.implementation, { featureIds: ['F-COR-002'], hasPassingFeature: false });
   assert.deepEqual(idx.requirements['REQ-COR-005']?.evidence.execution, { verifiedBy: 'unverified' });
   assert.deepEqual(idx.requirements['REQ-COR-005']?.evidence.proof, { tagsRequired: ['property'], tagsSatisfied: false });
   assert.deepEqual(idx.requirements['REQ-COR-005']?.evidence.operationalVerification, { status: 'tracked', trackingIssues: ['#424'] });
 
-  // REQ-COR-006: superseded row -> active: false, superseded_by populated, operationalVerification: not-applicable
+  // Superseded core requirement row -> active: false, superseded_by populated, operationalVerification: not-applicable
   assert.equal(idx.requirements['REQ-COR-006']?.active, false);
   assert.deepEqual(idx.requirements['REQ-COR-006']?.superseded_by, ['REQ-COR-001', 'REQ-COR-002']);
   assert.deepEqual(idx.requirements['REQ-COR-006']?.evidence.operationalVerification, { status: 'not-applicable', trackingIssues: [] });
 
-  // REQ-IMP-001: Implemented + passing + no issue ref -> untracked
+  // Implemented fixture requirement + passing + no issue ref -> untracked
   assert.deepEqual(idx.requirements['REQ-IMP-001']?.evidence.acceptance, { accepted: true, date: '2026-12-15', decision: 'D1000-003' });
   assert.deepEqual(idx.requirements['REQ-IMP-001']?.evidence.operationalVerification, { status: 'untracked', trackingIssues: [] });
 
-  // REQ-PRO-001: Proposed -> accepted: false, untracked
+  // Proposed fixture requirement -> accepted: false, untracked
   assert.deepEqual(idx.requirements['REQ-PRO-001']?.evidence.acceptance, { accepted: false, date: null, decision: null });
   assert.deepEqual(idx.requirements['REQ-PRO-001']?.evidence.operationalVerification, { status: 'untracked', trackingIssues: [] });
 
-  // REQ-SUP-001 & REQ-REJ-001: Superseded/Rejected RFC -> accepted: false, operationalVerification: not-applicable
+  // Superseded and Rejected RFC fixture requirements -> accepted: false, operationalVerification: not-applicable
   assert.deepEqual(idx.requirements['REQ-SUP-001']?.evidence.acceptance, { accepted: false, date: '2026-12-12', decision: 'D1000-003' });
   assert.deepEqual(idx.requirements['REQ-SUP-001']?.evidence.operationalVerification, { status: 'not-applicable', trackingIssues: [] });
   assert.deepEqual(idx.requirements['REQ-REJ-001']?.evidence.operationalVerification, { status: 'not-applicable', trackingIssues: [] });

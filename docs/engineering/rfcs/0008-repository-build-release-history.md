@@ -4,11 +4,26 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
-Archived `Versions:` entries (`v1.0` to `v1.36`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.37`, newest first) moved verbatim
 from `RFC-0008` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.37 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
+  `REQ-BLD-226` with `REQ-BLD-234` replacing hardcoded
+  `docs/engineering/357-replacements.csv` lookups in `historyRefs` with
+  canonical inline supersession records and derived
+  `docs/engineering/governance-index.json` (`D2ffd-001`), supersedes
+  `REQ-BLD-184` with `REQ-BLD-235` relocating the single canonical macOS
+  metadata predicate to leaf `tools/governance/src/macos-metadata.ts`
+  (re-exported by `tools/repo-check/src/macos-metadata.ts` for `#424`
+  `REQ-BLD-003` acyclic workspaces, `D2ffd-004`), removes live `357-*.csv`
+  design prose references, adds `governance:sync`, `rfc`, `check:refs` and
+  `audit:refs` to Design "Script contract" (`D1062-001`, `D2ffd-004`), records
+  the pending `P19` `REQ-BLD-055` bot-exemption narrowing cross-reference under
+  `### Bot pull requests` (`D2ffd-005`) and updates `EX-0008-02`, `TC-0008-87`
+  and `TC-0008-95` (`S22`). Archives `v1.34` in
+  `0008-repository-build-release-history.md`.
 - v1.36 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) completes the
   lean-RFC refactor under D8326-004, D8326-010 and D8326-014 (S21) with zero
   normative changes: moves `## Test plan` to `-test-plan.md` (`TC-0008-01`),

@@ -6,6 +6,12 @@
 
 ## Versions
 
+- v1.8 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  attestation verification matrices (`TC-0007-01`, `TC-0007-02`, `TC-0007-03`)
+  and the closed `--author-email` note (`REF-0007-01`) to companion
+  supplements, archives `v1.0` to `v1.5` in `-history.md` and adds
+  `## Supplements` (`D8326-004`, `D8326-010`, `D8326-014`). All 13 requirement
+  rows stay unchanged.
 - v1.7 (2026-12-19, mission 560b-4-engineering-delivery) separates
   assignment and commit evidence. Adds squash verification and recovery
   cases for #385. Keeps REQ-HRN-023, 102 and 105 unchanged.

@@ -4,8 +4,20 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0016)
 
+Archived `Versions:` entries (`v1.0` to `v1.6`, newest first) moved verbatim
+from `RFC-0016` (`REQ-GOV-016`, `D8326-004`).
+
 ## Versions
 
+- v1.6 (2026-12-22, missions M942c-001-rfc-and-governance and
+  M942c-003-rfc-revision) adds `REQ-DLV-008` (lint-enforced `## Requirements`,
+  `## Tests` and structured `## AI assistance` with `Harness:`, `Model:` and
+  `Scope:`) and `REQ-DLV-009` (commit-trailer cross-check in `ci:pr-metadata` /
+  `pr:preflight` and local `<git-common-dir>/agent-attestation/<id>.json` model
+  cross-check in `pr:preflight`; `D8326-018`, `RFI 8326-23`), updates "Pull
+  request contract", `EX-0016-01` and `TC-0016-01`/`02`, and archives the
+  `2882-111` `v1.3` revision in `-history.md`. All 46 existing Accepted
+  requirement rows stay unchanged.
 - v1.5 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   the PR body skeleton (`EX-0016-01`), drift and RFI logs (`REF-0016-01`,
   `REF-0016-02`) and delivery test matrices (`TC-0016-01`, `TC-0016-02`) to

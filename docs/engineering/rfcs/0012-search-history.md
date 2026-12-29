@@ -4,12 +4,22 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0012)
 
-Archived `Versions:` entries (`v1.19` down to `v1.0`) moved from
+Archived `Versions:` entries (`v1.20` down to `v1.0`) moved from
 [RFC-0012](../../../rfcs/0012-search.md) (`D8326-004`). The latest three
 versions stay in RFC-0012.
 
 ## Versions
 
+- v1.20 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
+  updates Unresolved question 2 to cite RFC-0004 REQ-SEC-166 and record that
+  v0.1 `ci:dependency-gate` checks the 30-day Hugging Face commit age on
+  manual `models.json` pull requests while `ci:pin-bump` leaves `models.json`
+  untouched (D7141-117, D717a-013, RFC-0008 REQ-BLD-133; zero requirement
+  changes). Doc review 4dfd-14-docrev-rfc12: reconciles two superseded
+  RFC-0004 REQ-SEC-151 citations in Design ("Semantic leg", "Model supply")
+  to REQ-SEC-166, drops backticks on v0.1 and filler wording in Unresolved
+  question 2, and adds D717a-013, RFC-0004 v1.24 and RFC-0008 v1.22 to
+  Sources.
 - v1.19 (2026-12-12, mission 717a-17-accept-rfcs): reconciles superseded
   RFC-0008 REQ-BLD-065 citations in REQ-SRC-118, 173, 174 and the Test
   plan to RFC-0008 v1.21 REQ-BLD-124, 125 and 127 (D7141-153, D7141-156),
