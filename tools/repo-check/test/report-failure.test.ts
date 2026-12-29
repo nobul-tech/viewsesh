@@ -17,6 +17,7 @@ import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { test } from 'node:test';
 import { parse } from 'yaml';
+import { lintIssue } from '../src/issue-lint.ts';
 import { REPO_ROOT } from './fixture-repo.ts';
 
 const PLATFORMS = path.join(REPO_ROOT, '.github', 'workflows', 'platforms.yml');
@@ -170,12 +171,15 @@ interface FakeIssue {
 
 interface GhCall {
   args: string[];
+  body?: string;
+  bodyFilePath?: string;
 }
 
 function runReportStep(
   t: TestContext,
   openIssues: FakeIssue[],
   vars: { runUrl: string; eventName: string; commitSha: string },
+  extraEnv: Record<string, string | undefined> = {},
 ): { status: number | null; stdout: string; stderr: string; calls: GhCall[] } {
   const { step } = loadReportFailure();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-report-failure-'));
@@ -195,7 +199,17 @@ function runReportStep(
       "import fs from 'node:fs';",
       "import { spawnSync } from 'node:child_process';",
       'const args = process.argv.slice(2);',
-      'fs.appendFileSync(process.env.FAKE_GH_CALLS, JSON.stringify({ args }) + "\\n");',
+      'let body;',
+      'let bodyFilePath;',
+      "const bfIdx = args.indexOf('--body-file');",
+      'if (bfIdx >= 0 && args[bfIdx + 1]) {',
+      '  bodyFilePath = args[bfIdx + 1];',
+      "  body = fs.readFileSync(bodyFilePath, 'utf8');",
+      '} else {',
+      "  const bIdx = args.indexOf('--body');",
+      '  if (bIdx >= 0 && args[bIdx + 1] !== undefined) body = args[bIdx + 1];',
+      '}',
+      'fs.appendFileSync(process.env.FAKE_GH_CALLS, JSON.stringify({ args, body, bodyFilePath }) + "\\n");',
       "if (args[0] === 'issue' && args[1] === 'list') {",
       "  const jqIdx = args.indexOf('--jq');",
       '  const data = fs.readFileSync(process.env.FAKE_GH_ISSUES, "utf8");',
@@ -233,6 +247,7 @@ function runReportStep(
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ''}`,
+    GITHUB_WORKSPACE: REPO_ROOT,
     GH_TOKEN: 'test-token',
     GH_REPO: 'nobul-tech/viewsesh',
     ISSUE_TITLE: issueTitle,
@@ -241,7 +256,11 @@ function runReportStep(
     COMMIT_SHA: vars.commitSha,
     FAKE_GH_ISSUES: issuesFile,
     FAKE_GH_CALLS: callsFile,
+    ...extraEnv,
   };
+  for (const [k, v] of Object.entries(extraEnv)) {
+    if (v === undefined) delete env[k];
+  }
 
   const res = spawnSync(bashCommand(), ['--noprofile', '--norc', '-eo', 'pipefail', stepFile], {
     cwd: dir,
@@ -333,6 +352,11 @@ test('REQ-BLD-095 report-failure does not run in a fork repository', () => {
 
 // Step-level issue creation and commenting against a fake `gh`.
 
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const idx = args.indexOf(flag);
+  return idx >= 0 ? args[idx + 1] : undefined;
+}
+
 test('REQ-BLD-095 opens one issue with the fixed title and a body naming run, event and commit when none is open', (t) => {
   const vars = {
     runUrl: 'https://github.com/nobul-tech/viewsesh/actions/runs/90001',
@@ -343,10 +367,18 @@ test('REQ-BLD-095 opens one issue with the fixed title and a body naming run, ev
   assert.equal(res.status, 0, res.stderr);
   assert.equal(res.calls.length, 2, JSON.stringify(res.calls));
   assert.deepEqual(res.calls[0].args.slice(0, 2), ['issue', 'list']);
-  assert.deepEqual(res.calls[1].args.slice(0, 4), ['issue', 'create', '--title', FIXED_TITLE]);
-  const bodyIdx = res.calls[1].args.indexOf('--body');
-  assert.ok(bodyIdx >= 0, JSON.stringify(res.calls[1].args));
-  const body = res.calls[1].args[bodyIdx + 1];
+  assert.deepEqual(res.calls[1].args.slice(0, 2), ['issue', 'create']);
+  assert.equal(flagValue(res.calls[1].args, '--title'), FIXED_TITLE, JSON.stringify(res.calls[1].args));
+  assert.equal(flagValue(res.calls[1].args, '--type'), 'Task', JSON.stringify(res.calls[1].args));
+  assert.equal(flagValue(res.calls[1].args, '--label'), 'automated', JSON.stringify(res.calls[1].args));
+  assert.equal(flagValue(res.calls[1].args, '--milestone'), 'v0.0', JSON.stringify(res.calls[1].args));
+  assert.ok(res.calls[1].args.includes('--body-file'), JSON.stringify(res.calls[1].args));
+  const body = res.calls[1].body ?? '';
+  assert.match(body, /^Outcome:\s*platform-failure$/m);
+  assert.match(body, /^Evidence:\s*\S/m);
+  assert.match(body, /^Action:\s*\S/m);
+  assert.match(body, /^Owner:\s*session commander$/m);
+  assert.match(body, /^Due date:\s*\d{4}-\d{2}-\d{2}$/m);
   assert.ok(body.includes(vars.runUrl), body);
   assert.ok(body.includes(vars.eventName), body);
   assert.ok(body.includes(vars.commitSha), body);
@@ -370,10 +402,67 @@ test('REQ-BLD-095 comments on the existing open failure issue instead of opening
   assert.equal(res.calls.length, 2, JSON.stringify(res.calls));
   assert.deepEqual(res.calls[0].args.slice(0, 2), ['issue', 'list']);
   assert.deepEqual(res.calls[1].args.slice(0, 3), ['issue', 'comment', '42']);
-  const bodyIdx = res.calls[1].args.indexOf('--body');
-  assert.ok(bodyIdx >= 0, JSON.stringify(res.calls[1].args));
-  const body = res.calls[1].args[bodyIdx + 1];
+  assert.ok(res.calls[1].args.includes('--body-file'), JSON.stringify(res.calls[1].args));
+  const body = res.calls[1].body ?? '';
+  assert.match(body, /^Outcome:\s*platform-failure$/m);
+  assert.match(body, /^Owner:\s*session commander$/m);
+  assert.match(body, /^Due date:\s*\d{4}-\d{2}-\d{2}$/m);
   assert.ok(body.includes(vars.runUrl), body);
   assert.ok(body.includes(vars.eventName), body);
   assert.ok(body.includes(vars.commitSha), body);
+});
+
+test('REQ-ISS-015 platforms.yml report-failure resolves activeOperationalMilestone from REF-0041-05 with env override, computes 7-day ISO Due date, cleans up temp body file, and passes issue-lint Profile 5', (t) => {
+  const vars = {
+    runUrl: 'https://github.com/nobul-tech/viewsesh/actions/runs/90003',
+    eventName: 'push',
+    commitSha: 'fedcba9876543210fedcba9876543210fedcba98',
+  };
+
+  // 1) Reads custom REF-0041-05 activeOperationalMilestone via GITHUB_WORKSPACE.
+  const customRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-platforms-ref-'));
+  t.after(() => fs.rmSync(customRoot, { recursive: true, force: true, maxRetries: 5 }));
+  const refRel = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+  const srcRef = fs.readFileSync(path.join(REPO_ROOT, refRel), 'utf8').replace('"activeOperationalMilestone": "v0.0"', '"activeOperationalMilestone": "v0.1"');
+  fs.mkdirSync(path.join(customRoot, 'docs', 'engineering', 'rfcs'), { recursive: true });
+  fs.writeFileSync(path.join(customRoot, refRel), srcRef, 'utf8');
+
+  const beforeDue = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const resCustom = runReportStep(t, [], vars, { GITHUB_WORKSPACE: customRoot, ACTIVE_OPERATIONAL_MILESTONE: undefined });
+  const afterDue = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+
+  assert.equal(resCustom.status, 0, resCustom.stderr);
+  assert.equal(resCustom.calls.length, 2, JSON.stringify(resCustom.calls));
+  assert.equal(flagValue(resCustom.calls[1].args, '--milestone'), 'v0.1', JSON.stringify(resCustom.calls[1].args));
+  assert.equal(flagValue(resCustom.calls[1].args, '--type'), 'Task');
+  assert.equal(flagValue(resCustom.calls[1].args, '--label'), 'automated');
+  assert.ok(resCustom.calls[1].bodyFilePath !== undefined, 'must pass --body-file');
+  assert.equal(fs.existsSync(resCustom.calls[1].bodyFilePath), false, 'temp body file must be removed on exit');
+
+  const customBody = resCustom.calls[1].body ?? '';
+  const dueMatch = /^Due date:\s*(\d{4}-\d{2}-\d{2})$/m.exec(customBody);
+  assert.ok(dueMatch !== null, `missing ISO Due date in body:\n${customBody}`);
+  assert.ok(dueMatch[1] === beforeDue || dueMatch[1] === afterDue, `expected 7-day UTC due date (${beforeDue} or ${afterDue}), got ${dueMatch[1]}`);
+
+  // 2) ACTIVE_OPERATIONAL_MILESTONE env override works cleanly in isolated temp cwd without GITHUB_WORKSPACE.
+  const resOverride = runReportStep(t, [], vars, { GITHUB_WORKSPACE: undefined, ACTIVE_OPERATIONAL_MILESTONE: 'v0.2' });
+  assert.equal(resOverride.status, 0, resOverride.stderr);
+  assert.equal(flagValue(resOverride.calls[1].args, '--milestone'), 'v0.2', JSON.stringify(resOverride.calls[1].args));
+
+  // 3) Emitted issue passes shared RFC-0041 issue-lint Profile 5 cleanly.
+  const lintRes = lintIssue({
+    mode: 'actions',
+    root: REPO_ROOT,
+    authorLogin: 'github-actions[bot]',
+    authorAssociation: 'NONE',
+    type: 'Task',
+    milestone: 'v0.0',
+    labels: ['automated'],
+    title: FIXED_TITLE,
+    body: customBody,
+    issueNumber: 900,
+    action: 'opened',
+  });
+  assert.equal(lintRes.profile, 5, JSON.stringify(lintRes.findings));
+  assert.equal(lintRes.status, 'pass', JSON.stringify(lintRes.findings));
 });

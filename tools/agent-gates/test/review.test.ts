@@ -205,3 +205,185 @@ test('REQ-HRN-264 --issues comments on existing open issue using original 7-day 
     assert.ok(h.commented[0].body.includes('9001') && h.commented[0].body.includes('2026-12-17'));
   });
 });
+
+test('REQ-ISS-015 reviewGates uses cursor pagination with REQ-HRN-071 truncation reporting and creates issues with --type Task, --label automated, REF-0041-05 milestone and cleaned temp --body-file', async () => {
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
+  const reviewSrc = fs.readFileSync(path.join(repoRoot, 'tools', 'agent-gates', 'src', 'review.ts'), 'utf8');
+  assert.equal(reviewSrc.includes("'--limit', '200'"), false, 'review.ts must remove hardcoded --limit 200');
+
+  type ReviewModExt = {
+    loadActiveOperationalMilestone?: (root: string) => string;
+  };
+  const mod = (await import('../src/review.ts')) as unknown as ReviewModExt;
+  const loadMilestone = mod.loadActiveOperationalMilestone;
+  assert.equal(typeof loadMilestone, 'function', 'review.ts must export loadActiveOperationalMilestone');
+  assert.equal((loadMilestone as (root: string) => string)(repoRoot), 'v0.0');
+
+  const { lintIssue } = await import('../../repo-check/src/issue-lint.ts');
+
+  // 1) Multi-page cursor pagination + --type Task --label automated --milestone <REF-0041-05> --body-file + finally cleanup.
+  withTempRepo((dir, since) => {
+    addCommit(dir, 'feat: first due', 1);
+    addCommit(dir, 'feat: second due', 2);
+    writeGateModes(dir, {
+      'test-first': 'observe',
+      mutation: 'enforce',
+      decisions: { 'test-first': { since, 'decide-after': { 'feature-prs': 2 } } },
+    });
+    const refRel = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+    const customRef = fs
+      .readFileSync(path.join(repoRoot, refRel), 'utf8')
+      .replace('"activeOperationalMilestone": "v0.0"', '"activeOperationalMilestone": "v0.1"');
+    fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'rfcs'), { recursive: true });
+    fs.writeFileSync(path.join(dir, refRel), customRef, 'utf8');
+
+    const calls: string[][] = [];
+    let bodyFilePath = '';
+    let capturedBody = '';
+    let stderrText = '';
+
+    const extDeps = {
+      now: () => new Date('2026-12-13T00:00:00Z'),
+      stderr: (s: string) => {
+        stderrText += s;
+      },
+      execGh: (_root: string, args: string[]) => {
+        calls.push(args);
+        if (args[0] === 'api' && args[1] === 'graphql') {
+          const cur = args.find((a) => a.startsWith('endCursor='));
+          if (cur === undefined) {
+            return {
+              status: 0,
+              stdout: JSON.stringify({
+                data: {
+                  repository: {
+                    issues: {
+                      totalCount: 2,
+                      pageInfo: { hasNextPage: true, endCursor: 'GATE_P2' },
+                      nodes: [{ number: 10, title: 'Unrelated open issue', state: 'OPEN', createdAt: '2026-12-01T00:00:00Z' }],
+                    },
+                  },
+                },
+              }),
+              stderr: '',
+            };
+          }
+          assert.equal(cur, 'endCursor=GATE_P2');
+          return {
+            status: 0,
+            stdout: JSON.stringify({
+              data: {
+                repository: {
+                  issues: {
+                    totalCount: 2,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ number: 11, title: 'Another unrelated issue', state: 'OPEN', createdAt: '2026-12-02T00:00:00Z' }],
+                  },
+                },
+              },
+            }),
+            stderr: '',
+          };
+        }
+        if (args[0] === 'issue' && args[1] === 'create') {
+          const bfIdx = args.indexOf('--body-file');
+          assert.ok(bfIdx >= 0 && args[bfIdx + 1], `create must use --body-file; got ${JSON.stringify(args)}`);
+          bodyFilePath = args[bfIdx + 1];
+          assert.equal(fs.existsSync(bodyFilePath), true, 'temp body file must exist during gh invocation');
+          capturedBody = fs.readFileSync(bodyFilePath, 'utf8');
+          return { status: 0, stdout: 'https://github.com/nobul-tech/viewsesh/issues/321\n', stderr: '' };
+        }
+        throw new Error(`unexpected gh args: ${args.join(' ')}`);
+      },
+    } as ReviewDeps;
+
+    const res = reviewGates({ root: dir, issues: true }, extDeps);
+    assert.equal(res.ok, true, res.errors.join('; '));
+    assert.equal(res.evaluations[0].issueAction, 'opened');
+    assert.equal(res.evaluations[0].issueNumber, 321);
+    assert.equal(stderrText, '');
+    assert.equal(
+      calls.some((c) => c.includes('--limit')),
+      false,
+      'must not use --limit 200',
+    );
+    const createCall = calls.find((c) => c[0] === 'issue' && c[1] === 'create');
+    assert.ok(createCall !== undefined);
+    const flagVal = (flag: string): string | undefined => {
+      const idx = createCall.indexOf(flag);
+      return idx >= 0 ? createCall[idx + 1] : undefined;
+    };
+    assert.equal(flagVal('--type'), 'Task');
+    assert.equal(flagVal('--label'), 'automated');
+    assert.equal(flagVal('--milestone'), 'v0.1');
+    assert.equal(flagVal('--title'), 'Gate decision due: test-first');
+    assert.equal(createCall.includes('--body'), false, 'must pass --body-file instead of inline --body');
+    assert.equal(fs.existsSync(bodyFilePath), false, 'temp body file must be removed in finally');
+
+    // Cross-validate emitted body against issue-lint Profile 5 (REQ-ISS-010(2)).
+    const lr = lintIssue({
+      mode: 'actions',
+      root: repoRoot,
+      authorLogin: 'github-actions[bot]',
+      authorAssociation: 'NONE',
+      type: 'Task',
+      milestone: 'v0.1',
+      labels: ['automated'],
+      title: 'Gate decision due: test-first',
+      body: capturedBody,
+      issueNumber: 901,
+      action: 'opened',
+    });
+    assert.equal(lr.profile, 5, JSON.stringify(lr.findings));
+    assert.equal(lr.status, 'pass', JSON.stringify(lr.findings));
+
+    // 2) Existing open issue on page 2 comments via temp --body-file + cleans up even on error; REQ-HRN-071 truncation warns on maxIssuePages.
+    let truncStderr = '';
+    let commentBodyFile = '';
+    const truncDeps = {
+      now: () => new Date('2026-12-13T00:00:00Z'),
+      maxIssuePages: 2,
+      stderr: (s: string) => {
+        truncStderr += s;
+      },
+      execGh: (_root: string, args: string[]) => {
+        if (args[0] === 'api' && args[1] === 'graphql') {
+          const cur = args.find((a) => a.startsWith('endCursor='));
+          return {
+            status: 0,
+            stdout: JSON.stringify({
+              data: {
+                repository: {
+                  issues: {
+                    totalCount: 250,
+                    pageInfo: { hasNextPage: true, endCursor: cur === undefined ? 'P2' : 'P3' },
+                    nodes:
+                      cur === undefined
+                        ? [{ number: 1, title: 'Other', state: 'OPEN', createdAt: '2026-12-01T00:00:00Z' }]
+                        : [{ number: 88, title: 'Gate decision due: test-first', state: 'OPEN', createdAt: '2026-12-10T00:00:00Z' }],
+                  },
+                },
+              },
+            }),
+            stderr: '',
+          };
+        }
+        if (args[0] === 'issue' && args[1] === 'comment') {
+          const bfIdx = args.indexOf('--body-file');
+          assert.ok(bfIdx >= 0 && args[bfIdx + 1], `comment must use --body-file; got ${JSON.stringify(args)}`);
+          commentBodyFile = args[bfIdx + 1];
+          assert.equal(fs.existsSync(commentBodyFile), true);
+          return { status: 0, stdout: '', stderr: '' };
+        }
+        throw new Error(`unexpected gh args: ${args.join(' ')}`);
+      },
+    } as ReviewDeps;
+    const res2 = reviewGates({ root: dir, issues: true }, truncDeps);
+    assert.equal(res2.ok, true);
+    assert.equal(res2.evaluations[0].issueAction, 'commented');
+    assert.equal(res2.evaluations[0].issueNumber, 88);
+    assert.equal(fs.existsSync(commentBodyFile), false, 'comment temp body file must be cleaned up in finally');
+    assert.match(truncStderr, /REQ-HRN-071/);
+    assert.match(truncStderr, /2\/250/);
+  });
+});

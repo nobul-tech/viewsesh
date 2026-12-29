@@ -433,3 +433,221 @@ test('REQ-HRN-151 records pins.yml last successful run in status.json and flags 
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('REQ-ISS-015 createGhClient uses cursor pagination with REQ-HRN-071 truncation reporting and creates issues with -f type=Task and typed -F milestone from REF-0041-05', async () => {
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
+  const statusSrc = fs.readFileSync(path.join(repoRoot, 'tools', 'harness-eval', 'src', 'status.ts'), 'utf8');
+  assert.equal(statusSrc.includes("'--limit', '200'"), false, 'status.ts must remove hardcoded --limit 200');
+
+  type GhExec = (args: readonly string[], cwd: string) => { status: number | null; stdout: string; stderr: string; error?: Error };
+  type StatusExt = {
+    loadActiveOperationalMilestone?: (root: string) => string;
+    createGhClient: (cwd: string, opts?: { execGh?: GhExec; stderr?: (s: string) => void; maxPages?: number }) => IssuesClient;
+  };
+
+  const mod = (await import('../src/status.ts')) as unknown as StatusExt;
+  const loadMilestone = mod.loadActiveOperationalMilestone;
+  assert.equal(typeof loadMilestone, 'function', 'status.ts must export loadActiveOperationalMilestone');
+  assert.equal((loadMilestone as (root: string) => string)(repoRoot), 'v0.0');
+
+  // Verify custom REF-0041-05 milestone resolution in an isolated fixture root.
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-ref-'));
+  try {
+    const refRel = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+    const customRef = fs
+      .readFileSync(path.join(repoRoot, refRel), 'utf8')
+      .replace('"activeOperationalMilestone": "v0.0"', '"activeOperationalMilestone": "v0.1"');
+    fs.mkdirSync(path.join(tmpRoot, 'docs', 'engineering', 'rfcs'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRoot, refRel), customRef, 'utf8');
+    assert.equal((loadMilestone as (root: string) => string)(tmpRoot), 'v0.1');
+
+    // 1) Multi-page cursor pagination across 2 pages (zero --limit 200, zero PRs) + REST milestone lookup + typed -F milestone=<num> and raw -f type=Task.
+    const calls: Array<readonly string[]> = [];
+    let errText = '';
+    const client = mod.createGhClient(tmpRoot, {
+      stderr: (s) => {
+        errText += s;
+      },
+      execGh: (args) => {
+        calls.push(args);
+        if (args[0] === 'api' && args[1] === 'graphql') {
+          const cursorArg = args.find((a) => a.startsWith('endCursor='));
+          if (cursorArg === undefined) {
+            return {
+              status: 0,
+              stdout: JSON.stringify({
+                data: {
+                  repository: {
+                    issues: {
+                      totalCount: 2,
+                      pageInfo: { hasNextPage: true, endCursor: 'CUR_P2' },
+                      nodes: [
+                        {
+                          number: 147,
+                          title: STATUS_ISSUE_TITLE,
+                          body: 'Automated status (REQ-HRN-241).',
+                          state: 'OPEN',
+                          labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+                          createdAt: '2026-12-01T00:00:00Z',
+                        },
+                      ],
+                    },
+                  },
+                },
+              }),
+              stderr: '',
+            };
+          }
+          assert.equal(cursorArg, 'endCursor=CUR_P2');
+          return {
+            status: 0,
+            stdout: JSON.stringify({
+              data: {
+                repository: {
+                  issues: {
+                    totalCount: 2,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [
+                      {
+                        number: 250,
+                        title: 'Harness evaluation: probe failed (cursor)',
+                        body: 'Outcome: probe-failed\nEvidence: x\nAction: y\nOwner: session commander\nDue date: 2026-12-20\n',
+                        state: 'OPEN',
+                        labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+                        createdAt: '2026-12-13T00:00:00Z',
+                      },
+                    ],
+                  },
+                },
+              },
+            }),
+            stderr: '',
+          };
+        }
+        if (args[0] === 'api' && args[1].startsWith('repos/{owner}/{repo}/milestones')) {
+          return {
+            status: 0,
+            stdout: JSON.stringify([
+              [
+                { number: 3, title: 'v0.0' },
+                { number: 7, title: 'v0.1' },
+              ],
+            ]),
+            stderr: '',
+          };
+        }
+        if (args[0] === 'api' && args[1] === 'repos/{owner}/{repo}/issues' && args.includes('POST')) {
+          return {
+            status: 0,
+            stdout: JSON.stringify({ number: 512, created_at: '2026-12-29T00:00:00Z' }),
+            stderr: '',
+          };
+        }
+        throw new Error(`unexpected gh args: ${args.join(' ')}`);
+      },
+    });
+
+    const listed = client.listIssues('open');
+    assert.deepEqual(
+      listed.map((i) => i.number),
+      [147, 250],
+    );
+    assert.equal(errText, '');
+    assert.equal(
+      calls.some((c) => c.includes('--limit')),
+      false,
+      'must not use --limit 200',
+    );
+
+    const created = client.createIssue(
+      'Harness evaluation: probe failed (antigravity)',
+      'Outcome: probe-failed\nEvidence: harness=antigravity\nAction: fix-forward\nOwner: session commander\nDue date: 2027-01-05\n',
+      [HARNESS_EVAL_LABEL],
+    );
+    assert.equal(created.number, 512);
+    const postCall = calls.find((c) => c[1] === 'repos/{owner}/{repo}/issues' && c.includes('POST'));
+    assert.ok(postCall !== undefined, `expected POST repos/{owner}/{repo}/issues; got ${JSON.stringify(calls)}`);
+    const hasFlagPair = (arr: readonly string[], flag: string, val: string): boolean => arr.some((a, idx) => a === flag && arr[idx + 1] === val);
+    assert.equal(hasFlagPair(postCall, '-f', 'type=Task'), true, `expected raw -f type=Task; got ${JSON.stringify(postCall)}`);
+    assert.equal(hasFlagPair(postCall, '-F', 'milestone=7'), true, `expected typed integer -F milestone=7; got ${JSON.stringify(postCall)}`);
+    assert.equal(hasFlagPair(postCall, '-f', `labels[]=${HARNESS_EVAL_LABEL}`), true, `expected harness-eval label; got ${JSON.stringify(postCall)}`);
+
+    // 2) REQ-HRN-071 truncation warning when hasNextPage remains true at maxPages cap.
+    let truncErr = '';
+    const truncClient = mod.createGhClient(tmpRoot, {
+      maxPages: 2,
+      stderr: (s) => {
+        truncErr += s;
+      },
+      execGh: (args) => {
+        if (args[0] === 'api' && args[1] === 'graphql') {
+          return {
+            status: 0,
+            stdout: JSON.stringify({
+              data: {
+                repository: {
+                  issues: {
+                    totalCount: 250,
+                    pageInfo: { hasNextPage: true, endCursor: 'NEXT' },
+                    nodes: [
+                      {
+                        number: 1,
+                        title: STATUS_ISSUE_TITLE,
+                        body: 'Automated status (REQ-HRN-241).',
+                        state: 'OPEN',
+                        labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+                        createdAt: '2026-12-01T00:00:00Z',
+                      },
+                    ],
+                  },
+                },
+              },
+            }),
+            stderr: '',
+          };
+        }
+        throw new Error(`unexpected args: ${args.join(' ')}`);
+      },
+    });
+    const partial = truncClient.listIssues('open');
+    assert.equal(partial.length, 2);
+    assert.match(truncErr, /REQ-HRN-071/);
+    assert.match(truncErr, /2\/250/);
+
+    // 3) Cross-validate status.ts emitted alerts (outcome, overdue, review, singleton) against issue-lint Profile 5.
+    const { lintIssue } = await import('../../repo-check/src/issue-lint.ts');
+    const fc = fakeClient();
+    runStatusIssues(
+      fc.client,
+      {
+        schemaVersion: 1,
+        writer: 'harness-status',
+        generatedAt: '2026-12-13T10:00:00Z',
+        runs: [R('claude-code', 'haiku', 0.1, 1000)],
+        findings: [F('probe-failed', 'antigravity', 'gemini-4-carbon-low')],
+      },
+      NOW,
+      { runOverdue: true, runReview: true },
+    );
+    assert.ok(fc.issues.length >= 3, 'expected singleton status, outcome, overdue, and review issues');
+    for (const iss of fc.issues) {
+      const lr = lintIssue({
+        mode: 'actions',
+        root: repoRoot,
+        authorLogin: 'github-actions[bot]',
+        authorAssociation: 'NONE',
+        type: 'Task',
+        milestone: 'v0.0',
+        labels: iss.labels,
+        title: iss.title,
+        body: iss.body,
+        issueNumber: 900 + iss.number,
+        action: 'opened',
+      });
+      assert.equal(lr.profile, 5, `${iss.title}: expected Profile 5, got ${lr.profile} (${JSON.stringify(lr.findings)})`);
+      assert.equal(lr.status, 'pass', `${iss.title}: expected pass, got ${JSON.stringify(lr.findings)}`);
+    }
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
