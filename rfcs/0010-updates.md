@@ -1,11 +1,24 @@
-# RFC-0010: Updates
+---
+rfc: "0010"
+status: Accepted
+accepted_date: "2026-12-09"
+accepted_by: D7141-097
+created: "2026-12-09"
+version: "1.12"
+target:
+  - v0.1
+description: "Isolated desktop auto-updater fetching GitHub Releases and verifying Ed25519-signed update manifests offline."
+authors:
+  - "mission 7141-37-updates-rfc for session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0008"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-09, D7141-097)
-- Created: 2026-12-09
-- Authors: mission 7141-37-updates-rfc for session commander 7141 (Claude
-  Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0010: Updates
 
 Versions:
 

@@ -1,13 +1,23 @@
-# RFC-0019: Cursor agent CLI harness engineering
+---
+rfc: "0019"
+status: Proposed
+created: "2026-12-13"
+version: "1.2"
+target:
+  - v0.1
+description: "Cursor agent CLI 2.x development harness integration covering artifact delivery, hook shims, isolated evaluation and controls."
+authors:
+  - "mission 65ce-13-5-rfc0019 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer"
+  - "reconciled in v1.1 by mission M6c72-002-rfc0019-cursor for M8326-006-native-harnesses (Antigravity)"
+requires:
+  - "0005"
+  - "0014"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-13
-- Authors: mission 65ce-13-5-rfc0019 for mission
-  65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer;
-  reconciled in v1.1 by mission M6c72-002-rfc0019-cursor for
-  M8326-006-native-harnesses (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0019: Cursor agent CLI harness engineering
 
 Versions:
 

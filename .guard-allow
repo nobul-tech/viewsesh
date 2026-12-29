@@ -13,3 +13,4 @@ G5 docs/engineering/tool-evaluations/lefthook.md lefthook@evilmartians.com -- th
 G5 docs/research/7141-74-runner-spikes.md runner -- the account of GitHub-hosted macOS and Linux runners, quoted from job logs; names no person
 G5 docs/research/7141-74-runner-spikes.md runneradmin -- the account of GitHub-hosted Windows runners, quoted from job logs; names no person
 G5 docs/research/7141-74-runner-spikes.md RUNNER~1 -- the 8.3 short name of the Windows runner account, a finding of spike S3; names no person
+G6 docs/engineering/governance-index.json * -- compiled RFC-0040 REQ-GOV-073 governance index (2.5 MiB across 2025 requirements); content still scanned

@@ -82,6 +82,8 @@ const WIN_HOME_RE = /[A-Za-z]:[\\/]Users[\\/][^\s"'<>|:,;)\]]+/gi;
 const DECISION_ID_RE = /(?<![A-Za-z0-9_-])D[0-9a-f]{4}-\d{3}(?![A-Za-z0-9_])/g;
 const PRINCIPLE_ID_RE = /(?<![A-Za-z0-9_-])P([1-9]\d*)(?![A-Za-z0-9_-])/g;
 const REQ_ID_RE = /(?<![A-Za-z0-9_-])REQ-[A-Z]+-\d+(?![A-Za-z0-9_])/g;
+const REQ_RANGE_MAX_SPAN = 200;
+const REQ_RANGE_RE = /(?<![A-Za-z0-9_-])`?(REQ-[A-Z]+)-(\d+)`?(?:\s+[Tt][Oo]\s+|\s*(?:[\u2013-]|\.\.)\s*)`?(?:(REQ-[A-Z]+)-)?(\d+)`?(?![A-Za-z0-9_-])/g;
 const FEATURE_ID_RE = /(?<![A-Za-z0-9_-])F-[A-Z]+-\d+(?![A-Za-z0-9_])/g;
 const RFC_ID_RE = /(?<![A-Za-z0-9_-])RFC-(\d{4})(?![A-Za-z0-9_])/g;
 const RFI_CITATION_RE = /\bRFIs?\s+(?:[0-9a-f]{4}-\d+(?:-\d+)?|\d+)\b/g;
@@ -1893,7 +1895,8 @@ function scanTextForIdsRfiShorthand(
       }
     }
 
-    // 3. REQ-GOV-081: Requirement IDs (REQ-<AREA>-<NNN>)
+    // 3. REQ-GOV-081: Requirement IDs (REQ-<AREA>-<NNN>) and bounded interior range checks (<= 200 span)
+    const emittedSupersededReqs = new Set<string>();
     for (const m of textRaw.matchAll(REQ_ID_RE)) {
       const token = m[0];
       const idx = m.index ?? 0;
@@ -1925,6 +1928,7 @@ function scanTextForIdsRfiShorthand(
             : meta.rfcStatus === 'Rejected' || meta.rfcStatus === 'Superseded'
               ? `owned by ${meta.rfcStatus} RFC-${meta.def.rfcNum}`
               : 'superseded';
+        emittedSupersededReqs.add(`${line}:${token}`);
         findings.push({
           file,
           line,
@@ -1935,6 +1939,56 @@ function scanTextForIdsRfiShorthand(
           fix: `Document author replaces ${token} with ${succText} (or uses explicit lineage syntax).`,
           retest,
         });
+      }
+    }
+
+    if (policy.checkSuperseded) {
+      for (const m of textRaw.matchAll(REQ_RANGE_RE)) {
+        const area = m[1];
+        const startStr = m[2];
+        const explicitEndArea = m[3];
+        const endArea = explicitEndArea ?? area;
+        const endStr = m[4];
+        if (endArea !== area) continue;
+        const startNum = Number.parseInt(startStr, 10);
+        const endNum = Number.parseInt(endStr, 10);
+        const span = endNum - startNum;
+        if (span <= 0 || span > REQ_RANGE_MAX_SPAN) continue;
+
+        const idx = m.index ?? 0;
+        if (hasLineagePrefix(textRaw, idx)) continue;
+        const line = offsetToLine(lineOffsetsRaw, idx);
+        const width = Math.max(startStr.length, endStr.length);
+        const upperBound = explicitEndArea === undefined ? endNum : endNum - 1;
+        const rangeExpr = m[0].replace(/\s+/g, ' ');
+
+        for (let k = startNum + 1; k <= upperBound; k += 1) {
+          const interiorId = `${area}-${String(k).padStart(width, '0')}`;
+          const meta = registry.reqsById.get(interiorId);
+          if (meta === undefined || !meta.superseded) continue;
+          const dedupKey = `${line}:${interiorId}`;
+          if (emittedSupersededReqs.has(dedupKey)) continue;
+          emittedSupersededReqs.add(dedupKey);
+
+          const succs = meta.activeSuccessors;
+          const succText = succs.length > 0 ? `active successor ${succs.join(', ')}` : 'its active replacement';
+          const reasonText =
+            meta.def.superseded && succs.length > 0
+              ? `superseded by ${succs.join(', ')}`
+              : meta.rfcStatus === 'Rejected' || meta.rfcStatus === 'Superseded'
+                ? `owned by ${meta.rfcStatus} RFC-${meta.def.rfcNum}`
+                : 'superseded';
+          findings.push({
+            file,
+            line,
+            severity: 'error',
+            rule: 'superseded-req',
+            token: interiorId,
+            found: `range "${rangeExpr}" spans superseded requirement ${interiorId} (${reasonText}).`,
+            fix: `Document author splits range "${rangeExpr}" to exclude ${interiorId} and cite ${succText} (or uses explicit lineage syntax).`,
+            retest,
+          });
+        }
       }
     }
 

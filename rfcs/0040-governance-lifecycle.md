@@ -1,13 +1,25 @@
-# RFC-0040: Unified governance lifecycle
+---
+rfc: "0040"
+status: Accepted
+accepted_date: "2026-12-28"
+accepted_by: D1062-002
+created: "2026-12-27"
+version: "1.9"
+target:
+  - v0.0
+  - v0.1
+description: "Unifies five governance entities via inline links, strict RFC frontmatter, compiled indexes and diff-derived PR checks."
+authors:
+  - "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer"
+  - "v1.3–v1.7 by mission M1062-001-rfc0040-r3-and-pr and v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
+requires:
+  - "0000"
+  - "0005"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-28, D1062-002)
-- Created: 2026-12-27
-- Authors: mission M2ffd-006-rfc0040-governance-lifecycle for session commander
-  2ffd (OpenCode), for the maintainer; v1.3–v1.7 by mission
-  M1062-001-rfc0040-r3-and-pr and v1.8 by mission
-  M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0040: Unified governance lifecycle
 
 Versions:
 

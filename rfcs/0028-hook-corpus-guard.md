@@ -1,11 +1,22 @@
-# RFC-0028: Hook — corpus-guard
+---
+rfc: "0028"
+status: Proposed
+created: "2026-12-21"
+version: "1.1"
+target:
+  - v0.1
+description: "Corpus-guard hook blocking real transcripts, private identities and hidden bidi or zero-width characters across hooks and CI."
+authors:
+  - "mission Mb34e-003-corpus-tdd-hooks for M8326-005-hook-specifications (Antigravity)"
+requires:
+  - "0004"
+  - "0005"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb34e-003-corpus-tdd-hooks for M8326-005-hook-specifications
-  (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0028: Hook — corpus-guard
 
 Versions:
 

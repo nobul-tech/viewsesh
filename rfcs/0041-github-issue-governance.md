@@ -1,12 +1,27 @@
-# RFC-0041: GitHub issue governance
+---
+rfc: "0041"
+status: Accepted
+accepted_date: "2026-12-28"
+accepted_by: D1062-003
+created: "2026-12-27"
+version: "1.8"
+target:
+  - v0.0
+description: "Author-conditional GitHub issue schema, generated public web forms, shared local and CI linter, and five-harness issue-writer."
+authors:
+  - "mission M2ffd-007-rfc0041-rfc0042-issue-governance (OpenCode) for session commander 2ffd and the maintainer"
+  - "v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
+requires:
+  - "0000"
+  - "0005"
+  - "0015"
+  - "0016"
+  - "0040"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-28, D1062-003)
-- Created: 2026-12-27
-- Authors: mission M2ffd-007-rfc0041-rfc0042-issue-governance (OpenCode) for
-  session commander 2ffd and the maintainer; v1.8 by mission
-  M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0041: GitHub issue governance
 
 Versions:
 

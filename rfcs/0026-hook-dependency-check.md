@@ -1,11 +1,22 @@
-# RFC-0026: Hook — dependency-check
+---
+rfc: "0026"
+status: Proposed
+created: "2026-12-21"
+version: "1.1"
+target:
+  - v0.1
+description: "Startup dependency-check hook verifying pinned Node, npm, Python oracle and node_modules freshness without coupling bootstrap."
+authors:
+  - "mission Mb34e-002-dep-cred-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+requires:
+  - "0005"
+  - "0008"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb34e-002-dep-cred-hooks for M8326-005-hook-specifications
-  (Antigravity), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0026: Hook — dependency-check
 
 Versions:
 

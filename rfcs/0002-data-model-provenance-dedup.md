@@ -1,10 +1,23 @@
-# RFC-0002: Data model, provenance and dedup
+---
+rfc: "0002"
+status: Accepted
+accepted_date: "2026-12-10"
+accepted_by: D7141-159
+created: "2026-12-08"
+version: "1.19"
+target:
+  - v0.1
+description: "Content-addressed SHA-256 source storage, byte-exact reconstruction, per-record provenance hashing and multi-occurrence dedup."
+authors:
+  - "session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-10, D7141-159)
-- Created: 2026-12-08
-- Authors: session commander 7141 (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0002: Data model, provenance and dedup
 
 Versions:
 

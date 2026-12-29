@@ -1,10 +1,20 @@
-# RFC-NNNN: Title
+---
+rfc: "NNNN"
+status: Proposed
+created: "YYYY-MM-DD"
+version: "1.0"
+target:
+  - v0.1
+description: "One-line plain-text summary (10 to 250 chars, zero links or angle brackets)."
+authors:
+  - "Mission and author"
+requires:
+  - "0000"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: YYYY-MM-DD
-- Authors: Mission and author
-- Supersedes:
-- Superseded by:
+# RFC-NNNN: Title
 
 Versions:
 
@@ -16,9 +26,11 @@ Use this template for a numbered RFC. Summarize the change and its
 purpose in one paragraph.
 
 Match the number, title and status in the [index](README.md). Follow
-[Lifecycle](0000-rfc-process.md#lifecycle) for status and supersession.
-Keep the header order for the [reader](0036-rfc-reader.md) and
-[summary generator](0005-agent-harness.md#rfc-summary). Add each dated
+[Lifecycle](0000-rfc-process.md#lifecycle) for status and supersession,
+adding `accepted_date` and `accepted_by` upon acceptance (`REQ-GOV-060`).
+Keep the YAML frontmatter and header order for the
+[reader](0036-rfc-reader.md) and
+[governance compiler](0040-governance-lifecycle.md#design). Add each dated
 version above earlier entries, naming the mission and changes; retain at
 most three inline entries and archive older ones verbatim in
 `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing

@@ -1,10 +1,22 @@
-# RFC-0036: Reading RFCs without the change log
+---
+rfc: "0036"
+status: Proposed
+created: "2026-12-19"
+version: "1.3"
+target:
+  - v0.0
+description: "Local RFC reader CLI providing compact headers, addressable section and requirement slices, JSON output and supplement guards."
+authors:
+  - "mission 0471-rfc-reader"
+  - "v1.1 by mission M8326-011-rfc0036-reader-v2"
+requires:
+  - "0000"
+  - "0008"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-19
-- Authors: mission 0471-rfc-reader; v1.1 by mission M8326-011-rfc0036-reader-v2
-- Supersedes:
-- Superseded by:
+# RFC-0036: Reading RFCs without the change log
 
 Versions:
 

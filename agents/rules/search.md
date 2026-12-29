@@ -32,9 +32,9 @@ invariants:
 # Search and indexing
 
 Governing spec: `rfcs/0012-search.md` (`REQ-SRC-001` to `REQ-SRC-357`,
-`REQ-SEC-450` to `REQ-SEC-474`). Search design background lives in
-`docs/research/7141-61-search-research.md` (consult on demand to stay
-within context budgets).
+`REQ-SEC-450` to `471`, `REQ-SEC-473` to `474`). Search design background
+lives in `docs/research/7141-61-search-research.md` (consult on demand to
+stay within context budgets).
 
 ## Core orders
 

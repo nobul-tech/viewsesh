@@ -1,15 +1,31 @@
-# RFC-0016: Change delivery lifecycle
+---
+rfc: "0016"
+status: Accepted
+accepted_date: "2026-12-19"
+accepted_by: D0ea4-001
+created: "2026-12-13"
+version: "1.8"
+target:
+  - v0.0
+description: "End-to-end change delivery lifecycle covering pull request metadata, decision rollout, gate transitions, squash merges and audit."
+authors:
+  - "mission 65ce-12-1-rfc-0016 for session commander 65ce (Claude Code), for the maintainer"
+  - "Mission 560b-4-engineering-delivery revised v1.4 for session commander 560b"
+  - "Mission M8326-020-lean-rfc-core-and-remaining revised v1.5"
+  - "Missions M942c-001-rfc-and-governance and M942c-003-rfc-revision revised v1.6"
+  - "Mission M2ffd-006-rfc0040-governance-lifecycle revised v1.7"
+  - "Mission M1062-005-accept-rfcs-0040-0041-0042 revised v1.8"
+requires:
+  - "0000"
+  - "0005"
+  - "0007"
+  - "0008"
+  - "0015"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-19, D0ea4-001)
-- Created: 2026-12-13
-- Authors: mission 65ce-12-1-rfc-0016 for session commander 65ce (Claude
-  Code), for the maintainer. Mission 560b-4-engineering-delivery revised
-  v1.4 for session commander 560b. Mission M8326-020-lean-rfc-core-and-remaining
-  revised v1.5. Missions M942c-001-rfc-and-governance and M942c-003-rfc-revision
-  revised v1.6. Mission M2ffd-006-rfc0040-governance-lifecycle revised v1.7.
-  Mission M1062-005-accept-rfcs-0040-0041-0042 revised v1.8.
-- Supersedes:
-- Superseded by:
+# RFC-0016: Change delivery lifecycle
 
 Versions:
 

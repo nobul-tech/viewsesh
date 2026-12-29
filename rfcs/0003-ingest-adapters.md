@@ -1,10 +1,23 @@
-# RFC-0003: Ingest adapters
+---
+rfc: "0003"
+status: Accepted
+accepted_date: "2026-12-10"
+accepted_by: D7141-160
+created: "2026-12-08"
+version: "1.9"
+target:
+  - v0.1
+description: "Offline ingest adapters for Claude Code, Cursor agent CLI, Antigravity and Codex transcripts with field catalogs and hash checks."
+authors:
+  - "session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0002"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-10, D7141-160)
-- Created: 2026-12-08
-- Authors: session commander 7141 (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0003: Ingest adapters
 
 Versions:
 

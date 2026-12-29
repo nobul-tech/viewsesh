@@ -1,33 +1,56 @@
-# RFC-0008: Repository, build and release
+---
+rfc: "0008"
+status: Accepted
+accepted_date: "2026-12-09"
+accepted_by: D7141-107
+created: "2026-12-09"
+version: "1.39"
+target:
+  - v0.0
+  - v0.1
+description: "Monorepo workspaces, pinned toolchains, cross-platform scripts, check gates, CI workflows, rulesets and release artifacts."
+authors:
+  - "mission 7141-33-repo-rfc for session commander 7141 (Claude Code), for the maintainer"
+  - "v1.1 by mission 7141-38-rfc8-v11"
+  - "v1.2 by mission 7141-46-followups"
+  - "v1.3 by the session commander"
+  - "v1.4 by mission 7141-51-accept-fixes"
+  - "v1.5 by mission 7141-54-followups"
+  - "v1.6 by mission 7141-55-rfc8-accept"
+  - "v1.7 by mission 7141-58-rfc8-followup"
+  - "v1.8 by mission 7141-60-squash-merge"
+  - "v1.9 by mission 7141-62-rfc8-accept"
+  - "v1.10 by mission 7141-73-harness-rfcs"
+  - "v1.11 by mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc"
+  - "v1.12 by mission 7141-75-spike-amendments"
+  - "v1.13 by mission 7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish"
+  - "v1.14 by mission 7141-76-oidc-docs"
+  - "v1.15 by mission 7141-83-accept"
+  - "v1.16 by mission ba50-8-rfc8-gates of orchestrator 7141-81-context-evals"
+  - "v1.17 by mission 305f-15-ci"
+  - "v1.18 by mission 40ff-7-pr51"
+  - "v1.19 by mission 40ff-11-rfc7-8-merge"
+  - "v1.20 by mission 104d-2-rfc8-rfc10 of orchestrator 717a-2-decisions-allow-rules"
+  - "v1.21 by mission 717a-8-macos-signing"
+  - "v1.22 by mission 717a-26-unified-rfc-amendments-and-decisions"
+  - "v1.23 by mission 65ce-18-features-proof-check"
+  - "v1.24 by mission 65ce-23-ignore-macos-metadata"
+  - "v1.25 by mission 65ce-29-environment-proof-tag"
+  - "v1.26 by mission 65ce-12-1-rfc-0016"
+  - "v1.27 by mission 65ce-27-wave-5f-6-forge"
+  - "v1.28 by mission 2882-53-rfc21"
+  - "v1.29 by missions 65ce-31-test-isolation and 2882-56-isolation"
+  - "v1.30 by mission 2882-56-isolation"
+  - "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
+requires:
+  - "0000"
+  - "0005"
+  - "0007"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-09, D7141-107)
-- Created: 2026-12-09
-- Authors: mission 7141-33-repo-rfc for session commander 7141 (Claude
-  Code), for the maintainer; v1.1 by mission 7141-38-rfc8-v11; v1.2 by
-  mission 7141-46-followups; v1.3 by the session commander; v1.4 by
-  mission 7141-51-accept-fixes; v1.5 by mission 7141-54-followups; v1.6
-  by mission 7141-55-rfc8-accept; v1.7 by mission 7141-58-rfc8-followup;
-  v1.8 by mission 7141-60-squash-merge; v1.9 by mission
-  7141-62-rfc8-accept; v1.10 by mission 7141-73-harness-rfcs; v1.11 by
-  mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc; v1.12
-  by mission 7141-75-spike-amendments; v1.13 by mission
-  7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish; v1.14
-  by mission 7141-76-oidc-docs; v1.15 by mission 7141-83-accept; v1.16
-  by mission ba50-8-rfc8-gates of orchestrator 7141-81-context-evals;
-  v1.17 by mission 305f-15-ci; v1.18 by mission 40ff-7-pr51; v1.19 by
-  mission 40ff-11-rfc7-8-merge; v1.20 by mission 104d-2-rfc8-rfc10 of
-  orchestrator 717a-2-decisions-allow-rules; v1.21 by mission
-  717a-8-macos-signing; v1.22 by mission
-  717a-26-unified-rfc-amendments-and-decisions; v1.23 by mission
-  65ce-18-features-proof-check; v1.24 by mission
-  65ce-23-ignore-macos-metadata; v1.25 by mission
-  65ce-29-environment-proof-tag; v1.26 by mission 65ce-12-1-rfc-0016; v1.27 by
-  mission 65ce-27-wave-5f-6-forge, v1.28 by mission 2882-53-rfc21,
-  v1.29 by missions 65ce-31-test-isolation and 2882-56-isolation,
-  v1.30 by mission 2882-56-isolation, v1.31 by session 2882 with missions
-  2882-96-protected-ci and 2882-101-windows-and-delivery
-- Supersedes:
-- Superseded by:
+# RFC-0008: Repository, build and release
 
 Versions:
 

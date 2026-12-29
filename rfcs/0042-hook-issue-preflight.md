@@ -1,12 +1,25 @@
-# RFC-0042: Hook — issue-preflight
+---
+rfc: "0042"
+status: Accepted
+accepted_date: "2026-12-28"
+accepted_by: D1062-004
+created: "2026-12-27"
+version: "1.4"
+target:
+  - v0.0
+description: "Five-harness issue-preflight hook gating gh issue create and edit offline with GitHub MCP issue-mutation denials."
+authors:
+  - "mission M2ffd-007-rfc0041-rfc0042-issue-governance (OpenCode) for session commander 2ffd and the maintainer"
+  - "v1.4 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
+requires:
+  - "0005"
+  - "0040"
+  - "0041"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-28, D1062-004)
-- Created: 2026-12-27
-- Authors: mission M2ffd-007-rfc0041-rfc0042-issue-governance (OpenCode) for
-  session commander 2ffd and the maintainer; v1.4 by mission
-  M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0042: Hook — issue-preflight
 
 Versions:
 

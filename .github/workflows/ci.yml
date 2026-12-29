@@ -90,6 +90,10 @@ jobs:
         env:
           AFTER_SHA: ${{ github.sha }}
         run: npm run ci:secret-scan -- "$AFTER_SHA"
+      - name: Governance index sync check
+        run: npm run governance:sync -- --check
+      - name: Traceability index check
+        run: npm run trace -- --check
 
   test:
     name: test (${{ matrix.os }})

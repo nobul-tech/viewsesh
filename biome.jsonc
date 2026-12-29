@@ -32,6 +32,9 @@
       "**/fixtures/synthetic/generators",
       // npm writes the lockfile.
       "!**/package-lock.json",
+      // governance:sync compiles and byte-checks derived governance JSON indexes (RFC-0040 REQ-GOV-070).
+      "!**/docs/engineering/governance-index.json",
+      "!**/docs/engineering/rfc-index.json",
       // Claude Code workflow scripts are function bodies with a top-level
       // return, which no JavaScript parser accepts as a module (RFC-0005).
       "!**/.claude/workflows",

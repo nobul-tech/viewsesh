@@ -1,11 +1,24 @@
-# RFC-0013: Application files and logging
+---
+rfc: "0013"
+status: Accepted
+accepted_date: "2026-12-10"
+accepted_by: D7141-162
+created: "2026-12-09"
+version: "1.10"
+target:
+  - v0.1
+description: "Cross-OS config, data, state and cache directory paths, backup exclusions, structured JSONL product logging and CLI streams."
+authors:
+  - "mission 7141-74-files-logging-rfc for session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0002"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-10, D7141-162)
-- Created: 2026-12-09
-- Authors: mission 7141-74-files-logging-rfc for session commander 7141
-  (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0013: Application files and logging
 
 Versions:
 

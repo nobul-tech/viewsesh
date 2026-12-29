@@ -1,12 +1,25 @@
-# RFC-0021: Developer experience, development builds and releases
+---
+rfc: "0021"
+status: Accepted
+accepted_date: "2026-12-15"
+accepted_by: D65ce-063
+created: "2026-12-13"
+version: "1.6"
+target:
+  - v0.0
+  - v0.1
+  - v0.2
+description: "Developer experience, dev build flavour, release candidates and repository sources standard."
+authors:
+  - "mission 65ce-14-5-write-rfc21 of mission 65ce-14-dx-dev-environment-and-releases, for Session Commander 65ce (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0008"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-15, D65ce-063, D7141-071)
-- Created: 2026-12-13
-- Authors: mission 65ce-14-5-write-rfc21 of mission
-  65ce-14-dx-dev-environment-and-releases, for Session Commander 65ce
-  (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0021: Developer experience, development builds and releases
 
 Versions:
 

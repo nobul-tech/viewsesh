@@ -1,13 +1,23 @@
-# RFC-0020: Antigravity harness engineering
+---
+rfc: "0020"
+status: Proposed
+created: "2026-12-13"
+version: "1.2"
+target:
+  - v0.1
+description: "Antigravity App and CLI harness integration covering loading order, permissions, hook shims, evaluation launches and evidence."
+authors:
+  - "mission 65ce-13-4-rfc0020 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer"
+  - "recovered and reconciled in v1.1 by mission M6c72-003-rfc0020-antigravity for M8326-006-native-harnesses (Antigravity)"
+requires:
+  - "0005"
+  - "0014"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-13
-- Authors: mission 65ce-13-4-rfc0020 for mission
-  65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer;
-  recovered and reconciled in v1.1 by mission M6c72-003-rfc0020-antigravity
-  for M8326-006-native-harnesses (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0020: Antigravity harness engineering
 
 Versions:
 

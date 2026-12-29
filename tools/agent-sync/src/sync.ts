@@ -1,6 +1,6 @@
 // Harness artifact generator and checker: REQ-HRN-005, 006, 015, 027, 041,
-// 043, 046..052, 058, 059, 066, 069, 250..254, 258..260, 265, 268..272, 276,
-// 280, 281, 283, 284, 289, 293 (RFC-0005). Plain Node 26 built-ins only.
+// 043, 046..052, 058, 059, 066, 069, 250..254, 265, 268..272, 276, 280, 281,
+// 283, 284, 289, 293 (RFC-0005) and REQ-GOV-070 (RFC-0040). Plain Node 26 built-ins only.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -17,9 +17,8 @@ const ALWAYS_LOADED_SOFT_BUDGET = 36_000;
 const AGY_RULE_MAX_BYTES = 24_000;
 const AREA_BODY_MAX_CHARS = 4_000;
 const PROFILE_BODY_MAX_CHARS = 2_000;
-const RFC_ENTRY_MAX = 3_500;
-const RFC_FILE_MAX = 40_000;
 const RESEARCH_SUMMARY_MAX = 8_000;
+const REQ_RANGE_MAX_SPAN = 200;
 const REQ_ID_RE = /^REQ-[A-Z]+-\d{3,}$/;
 const AREA_RULES: readonly string[] = [
   'ingest',
@@ -675,33 +674,6 @@ function demoteHeadingsIfH1(markdown: string): string {
     .join('\n');
 }
 
-function joinReqRanges(ids: Iterable<string>): string {
-  const byArea = new Map<string, Set<number>>();
-  for (const id of ids) {
-    const m = /^(REQ-[A-Z]+)-(\d+)$/.exec(id);
-    if (m === null) continue;
-    const set = byArea.get(m[1]) ?? new Set<number>();
-    set.add(Number.parseInt(m[2], 10));
-    byArea.set(m[1], set);
-  }
-  if (byArea.size === 0) return 'none';
-  return [...byArea.keys()]
-    .sort()
-    .map((area) => {
-      const nums = [...(byArea.get(area) ?? [])].sort((a, b) => a - b);
-      const pad = (n: number): string => String(n).padStart(3, '0');
-      const runs: string[] = [];
-      for (let i = 0; i < nums.length; ) {
-        let j = i;
-        while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j += 1;
-        runs.push(i === j ? pad(nums[i]) : `${pad(nums[i])} to ${pad(nums[j])}`);
-        i = j + 1;
-      }
-      return `${area}-${runs.join(', ')}`;
-    })
-    .join('; ');
-}
-
 function readRef(root: string, ref: string, expected: Map<string, Buffer>): string | undefined {
   const hashIdx = ref.indexOf('#');
   const filePart = hashIdx === -1 ? ref : ref.slice(0, hashIdx);
@@ -829,163 +801,130 @@ function generateResearchSummary(root: string, expected: Map<string, Buffer>, er
   expected.set('docs/engineering/research-summary.md', Buffer.from(doc, 'utf8'));
 }
 
-function generateRfcSummary(root: string, expected: Map<string, Buffer>, errors: string[]): IndexedRfc[] {
-  const indexFull = absPath(root, 'rfcs/README.md');
-  if (!fs.existsSync(indexFull)) return [];
-  const seen = new Set<string>();
-  const indexed: IndexedRfc[] = [];
-  for (const line of fs.readFileSync(indexFull, 'utf8').replace(/\r\n/g, '\n').split('\n')) {
-    const m = /^\|\s*\[(\d{4})\]\(([^)\s]+\.md)\)\s*\|/.exec(line);
-    if (m !== null && !seen.has(m[1])) {
-      seen.add(m[1]);
-      indexed.push({ num: m[1], filename: m[2], relPath: `rfcs/${m[2]}` });
+type RfcIndexDomainStats = {
+  active_ranges?: unknown;
+  superseded_ids?: unknown;
+};
+
+type LoadedRfcIndex = {
+  indexedRfcs: IndexedRfc[];
+  acceptedRfcs: Array<{ rfc: string; file: string }>;
+  validReq: Set<string>;
+  supersededReq: Set<string>;
+};
+
+function expandActiveRangeToken(area: string, token: string, target: Set<string>): void {
+  const spanMatch = /^(\d+)\.\.(\d+)$/.exec(token);
+  if (spanMatch !== null) {
+    const startStr = spanMatch[1];
+    const endStr = spanMatch[2];
+    const startNum = Number.parseInt(startStr, 10);
+    const endNum = Number.parseInt(endStr, 10);
+    const width = Math.max(startStr.length, endStr.length);
+    for (let n = startNum; n <= endNum; n += 1) {
+      target.add(`REQ-${area}-${String(n).padStart(width, '0')}`);
     }
+    return;
   }
-  indexed.sort((a, b) => Number.parseInt(a.num, 10) - Number.parseInt(b.num, 10));
-  if (indexed.length === 0) return [];
-
-  const indexedNums = new Set(indexed.map((r) => r.num));
-  const parsed: {
-    rfc: IndexedRfc;
-    title: string;
-    status: string;
-    version: string;
-    reqs: string;
-    summary: string;
-    totalQ: number;
-    qs: string[];
-    out: string[];
-    chars: number;
-  }[] = [];
-  for (const rfc of indexed) {
-    const full = absPath(root, rfc.relPath);
-    if (!fs.existsSync(full)) {
-      errors.push(
-        `REQ-HRN-259 ${rfc.relPath}: indexed RFC file is missing. Restore ${rfc.relPath} or remove its row from rfcs/README.md before running npm run agents:sync.`,
-      );
-      continue;
-    }
-    const raw = fs.readFileSync(full, 'utf8');
-    const text = raw.replace(/\r\n/g, '\n');
-    const lines = text.split('\n');
-    const titleM = /^# RFC-\d{4}:\s+(.+)$/.exec(lines[0] ?? '');
-    const statusLine = lines.find((l) => /^- Status:\s*\S/.test(l));
-    const sumSec = extractHeadingSection(text, 'Summary');
-    const sumLines: string[] = [];
-    if (sumSec !== undefined) {
-      let started = false;
-      for (const l of sumSec.split('\n').slice(1)) {
-        if (l.trim() === '') {
-          if (started) break;
-          continue;
-        }
-        if (/^#{1,6}\s/.test(l)) break;
-        started = true;
-        sumLines.push(l.trim());
-      }
-    }
-    const summary = sumLines.join(' ').trim();
-    if (titleM === null || titleM[1].trim() === '')
-      errors.push(
-        `REQ-HRN-259 ${rfc.relPath}: missing required title (# RFC-${rfc.num}: <title>). Add a level-1 "# RFC-${rfc.num}: <title>" heading before running npm run agents:sync.`,
-      );
-    if (statusLine === undefined)
-      errors.push(`REQ-HRN-259 ${rfc.relPath}: missing required status (- Status: ...). Add a "- Status: <status>" line before running npm run agents:sync.`);
-    if (summary === '')
-      errors.push(
-        `REQ-HRN-259 ${rfc.relPath}: missing required summary (## Summary first paragraph). Add a "## Summary" section with a lead paragraph before running npm run agents:sync.`,
-      );
-    if (titleM === null || titleM[1].trim() === '' || statusLine === undefined || summary === '') continue;
-
-    let version = 'unversioned';
-    const vIdx = lines.findIndex((l) => l.startsWith('Versions'));
-    if (vIdx !== -1) {
-      for (let j = vIdx + 1; j < lines.length && !/^##\s/.test(lines[j]); j += 1) {
-        const vm = /^- (v\d+\.\d+)\b/.exec(lines[j]);
-        if (vm !== null) {
-          version = vm[1];
-          break;
-        }
-      }
-    }
-    const stripped = stripFrontmatterAndCodeBlocks(text);
-    const reqIds = [...stripped.matchAll(/^\|\s*(REQ-[A-Z]+-\d{3,})\s*\|/gm)].map((m) => m[1]);
-    const outSet = new Set<string>();
-    for (const l of stripped.split('\n')) {
-      for (const m of l.replace(/`[^`]*`/g, '').matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)) {
-        const rm = /(?:^|\/)(\d{4})-[^/#?]+\.md$/.exec(m[1].split(/[?#]/)[0]);
-        if (rm !== null && rm[1] !== rfc.num && indexedNums.has(rm[1])) outSet.add(rm[1]);
-      }
-    }
-    const qSec = extractHeadingSection(text, 'Unresolved questions');
-    const rawQs = qSec === undefined ? [] : extractBullets(qSec).filter((q) => !/^none\.?$/i.test(q));
-    const qs = rawQs.slice(0, 8).map((q) => {
-      const s = firstSentence(q);
-      return s.length > 160 ? `${s.slice(0, 157).trimEnd()}...` : s;
-    });
-    parsed.push({
-      rfc,
-      title: titleM[1].trim(),
-      status: statusLine.replace(/^- Status:\s*/, '').trim(),
-      version,
-      reqs: joinReqRanges(reqIds),
-      summary,
-      totalQ: rawQs.length,
-      qs,
-      out: [...outSet].sort(),
-      chars: raw.length,
-    });
+  if (/^\d+$/.test(token)) {
+    target.add(`REQ-${area}-${token}`);
   }
-  if (parsed.length === 0) return indexed;
-
-  const incoming = new Map<string, string[]>();
-  for (const p of parsed)
-    for (const t of p.out) {
-      const a = incoming.get(t) ?? [];
-      a.push(p.rfc.num);
-      incoming.set(t, a);
-    }
-  const entries = parsed.map((p) => {
-    const outLinks = p.out.length === 0 ? 'none' : p.out.join(',');
-    const inArr = (incoming.get(p.rfc.num) ?? []).sort();
-    const inLinks = inArr.length === 0 ? 'none' : inArr.join(',');
-    const lines = [
-      `## RFC-${p.rfc.num}: ${p.title}`,
-      '',
-      wrapText(`${p.status}; ${p.version}; ${p.chars}c; Q:${p.totalQ === 0 ? 'none' : p.totalQ}; ${p.reqs}; Out:${outLinks}; In:${inLinks}`),
-      '',
-      wrapText(stripMdLinks(p.summary)),
-      '',
-    ];
-    if (p.qs.length > 0) {
-      for (const q of p.qs) lines.push(wrapText(stripMdLinks(q), 80, '- ', '  '));
-      lines.push('');
-    }
-    return { num: p.rfc.num, text: lines.join('\n') };
-  });
-
-  const doc = `${generatedComment('rfcs/', 'REQ-HRN-258')}\n\n# RFC summary\n\n${entries
-    .map((e) => e.text)
-    .join('\n')
-    .trimEnd()}\n`;
-  const over = entries.filter((e) => e.text.length > RFC_ENTRY_MAX);
-  if (over.length > 0 || doc.length > RFC_FILE_MAX) {
-    const sizes = entries.map((e) => `  - RFC-${e.num}: ${e.text.length} chars`).join('\n');
-    const why =
-      over.length > 0
-        ? `entry exceeds ${RFC_ENTRY_MAX} chars (${over.map((e) => `RFC-${e.num}`).join(', ')})`
-        : `file ${doc.length} chars exceeds ${RFC_FILE_MAX}`;
-    errors.push(
-      `REQ-HRN-260 docs/engineering/rfc-summary.md: ${why}:\n${sizes}\nShorten the oversized Summary or open questions, or raise the cap in RFC-0005 before running npm run agents:sync.`,
-    );
-  }
-  expected.set('docs/engineering/rfc-summary.md', Buffer.from(doc, 'utf8'));
-  return indexed;
 }
 
-function validateReqReferences(relSource: string, texts: readonly string[], validReq: Set<string>, errors: string[], reportedReqs: Set<string>): void {
+function loadRfcIndex(root: string, fullMode: boolean, errors: string[]): LoadedRfcIndex {
+  const empty: LoadedRfcIndex = {
+    indexedRfcs: [],
+    acceptedRfcs: [],
+    validReq: new Set(),
+    supersededReq: new Set(),
+  };
+  const indexRel = 'docs/engineering/rfc-index.json';
+  const indexFull = absPath(root, indexRel);
+  if (!fs.existsSync(indexFull)) {
+    if (fullMode) {
+      const rfcsDir = absPath(root, 'rfcs');
+      const hasNumberedRfcs =
+        fs.existsSync(rfcsDir) && fs.readdirSync(rfcsDir, { withFileTypes: true }).some((e) => e.isFile() && /^\d{4}-.+\.md$/.test(e.name));
+      if (hasNumberedRfcs) {
+        errors.push(`REQ-GOV-070 ${indexRel}: missing compiled RFC index. Run npm run governance:sync before running npm run agents:sync.`);
+      }
+    }
+    return empty;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(indexFull, 'utf8'));
+  } catch (err) {
+    errors.push(
+      `REQ-GOV-070 ${indexRel}: invalid JSON (${err instanceof Error ? err.message : String(err)}). Run npm run governance:sync before running npm run agents:sync.`,
+    );
+    return empty;
+  }
+
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    errors.push(`REQ-GOV-070 ${indexRel}: expected schemaVersion 1 JSON object. Run npm run governance:sync before running npm run agents:sync.`);
+    return empty;
+  }
+  const obj = parsed as Record<string, unknown>;
+  if (obj.schemaVersion !== 1 || !Array.isArray(obj.rfcs)) {
+    errors.push(`REQ-GOV-070 ${indexRel}: expected schemaVersion 1 and rfcs array. Run npm run governance:sync before running npm run agents:sync.`);
+    return empty;
+  }
+
+  const indexedRfcs: IndexedRfc[] = [];
+  const acceptedRfcs: Array<{ rfc: string; file: string }> = [];
+  const validReq = new Set<string>();
+  const supersededReq = new Set<string>();
+
+  for (const rawEntry of obj.rfcs) {
+    if (typeof rawEntry !== 'object' || rawEntry === null || Array.isArray(rawEntry)) continue;
+    const entry = rawEntry as Record<string, unknown>;
+    const rfc = typeof entry.rfc === 'string' ? entry.rfc.trim() : '';
+    const file = typeof entry.file === 'string' ? entry.file.trim() : '';
+    const status = typeof entry.status === 'string' ? entry.status.trim() : '';
+    if (rfc === '' || file === '') continue;
+
+    indexedRfcs.push({ num: rfc, filename: path.posix.basename(file), relPath: file });
+    if (status === 'Accepted' || status === 'Implemented') {
+      acceptedRfcs.push({ rfc, file });
+    }
+
+    const isRetiredRfc = status === 'Rejected' || status === 'Superseded';
+    const byDomain = entry.requirements_by_domain;
+    if (typeof byDomain === 'object' && byDomain !== null && !Array.isArray(byDomain)) {
+      for (const [area, rawStats] of Object.entries(byDomain as Record<string, RfcIndexDomainStats>)) {
+        if (typeof rawStats !== 'object' || rawStats === null) continue;
+        if (Array.isArray(rawStats.active_ranges)) {
+          const target = isRetiredRfc ? supersededReq : validReq;
+          for (const rangeTok of rawStats.active_ranges) {
+            if (typeof rangeTok === 'string') expandActiveRangeToken(area, rangeTok, target);
+          }
+        }
+        if (Array.isArray(rawStats.superseded_ids)) {
+          for (const supId of rawStats.superseded_ids) {
+            if (typeof supId === 'string' && supId.trim() !== '') supersededReq.add(supId.trim());
+          }
+        }
+      }
+    }
+  }
+
+  indexedRfcs.sort((a, b) => Number.parseInt(a.num, 10) - Number.parseInt(b.num, 10) || a.num.localeCompare(b.num));
+  acceptedRfcs.sort((a, b) => Number.parseInt(a.rfc, 10) - Number.parseInt(b.rfc, 10) || a.rfc.localeCompare(b.rfc));
+  return { indexedRfcs, acceptedRfcs, validReq, supersededReq };
+}
+
+function validateReqReferences(
+  relSource: string,
+  texts: readonly string[],
+  validReq: Set<string>,
+  supersededReq: Set<string>,
+  errors: string[],
+  reportedReqs: Set<string>,
+): void {
   const reportedRanges = new Set<string>();
-  const rangeRe = /`?\b(REQ-[A-Z]+)-(\d{3,})\b`?\s+(?:to|[-–—]|\.\.)\s+`?(?:(REQ-[A-Z]+)-)?(\d{3,})\b`?/g;
+  const rangeRe = /`?\b(REQ-[A-Z]+)-(\d{3,})\b`?(?:\s+to\s+|\s*(?:[-–]|\.\.)\s*)`?(?:(REQ-[A-Z]+)-)?(\d{3,})\b`?/g;
   const singleRe = /\b(REQ-[A-Z]+-\d{3,})\b/g;
 
   for (const raw of texts) {
@@ -1003,17 +942,40 @@ function validateReqReferences(relSource: string, texts: readonly string[], vali
         const rangeKey = `${startId}..${endId}`;
         if (!reportedRanges.has(rangeKey)) {
           reportedRanges.add(rangeKey);
-          errors.push(
-            `REQ-HRN-048 ${relSource}: unresolved requirement range ${startId} to ${endId}. Fix the range endpoints to match an RFC requirement table before running npm run agents:sync.`,
-          );
+          if (supersededReq.has(startId) || supersededReq.has(endId)) {
+            const supIds = [startId, endId].filter((id) => supersededReq.has(id));
+            errors.push(
+              `REQ-HRN-048 ${relSource}: requirement range ${startId} to ${endId} cites superseded requirement ${supIds.join(', ')}. Replace superseded endpoints with active successors before running npm run agents:sync.`,
+            );
+          } else {
+            errors.push(
+              `REQ-HRN-048 ${relSource}: unresolved requirement range ${startId} to ${endId}. Fix the range endpoints to match an RFC requirement table before running npm run agents:sync.`,
+            );
+          }
         }
         if (!validReq.has(startId)) reportedReqs.add(startId);
         if (!validReq.has(endId)) reportedReqs.add(endId);
+      } else if (endNum > startNum && endNum - startNum <= REQ_RANGE_MAX_SPAN) {
+        const width = Math.max(startStr.length, endStr.length);
+        for (let k = startNum + 1; k < endNum; k += 1) {
+          const interiorId = `${area}-${String(k).padStart(width, '0')}`;
+          if (supersededReq.has(interiorId) && !reportedReqs.has(interiorId)) {
+            reportedReqs.add(interiorId);
+            errors.push(
+              `REQ-HRN-048 ${relSource}: requirement range ${startId} to ${endId} spans superseded requirement ${interiorId}. Split the range to exclude ${interiorId} and cite its active successor before running npm run agents:sync.`,
+            );
+          }
+        }
       }
     }
     for (const m of norm.matchAll(singleRe)) {
       const id = m[1];
-      if (!validReq.has(id) && !reportedReqs.has(id)) {
+      if (supersededReq.has(id)) {
+        if (!reportedReqs.has(id)) {
+          reportedReqs.add(id);
+          errors.push(`REQ-HRN-048 ${relSource}: superseded requirement ${id}. Replace ${id} with its active successor before running npm run agents:sync.`);
+        }
+      } else if (!validReq.has(id) && !reportedReqs.has(id)) {
         reportedReqs.add(id);
         errors.push(
           `REQ-HRN-048 ${relSource}: unresolved requirement ${id}. Update the requirement ID to match an RFC requirement table before running npm run agents:sync.`,
@@ -1023,7 +985,13 @@ function validateReqReferences(relSource: string, texts: readonly string[], vali
   }
 }
 
-function validateAndGenerateFullMode(root: string, parsedRules: Map<string, ParsedRule>, expected: Map<string, Buffer>, errors: string[]): void {
+function validateAndGenerateFullMode(
+  root: string,
+  parsedRules: Map<string, ParsedRule>,
+  rfcIndex: LoadedRfcIndex,
+  expected: Map<string, Buffer>,
+  errors: string[],
+): void {
   const hardRules: HardRule[] = [];
   try {
     const parsed: unknown = JSON.parse(fs.readFileSync(absPath(root, 'agents/hard-rules.json'), 'utf8'));
@@ -1122,16 +1090,12 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
     );
 
   const coveredRfcs = new Set(areaRules.flatMap((r) => r.rfcs.map((ref) => ref.split('#')[0])));
-  const rfcsDir = absPath(root, 'rfcs');
-  if (fs.existsSync(rfcsDir)) {
-    for (const e of fs.readdirSync(rfcsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      if (!e.isFile() || !/^\d{4}-.+\.md$/.test(e.name) || e.name.startsWith('0000-')) continue;
-      const rel = `rfcs/${e.name}`;
-      if (/^- Status:\s*(?:Accepted|Implemented)\b/m.test(fs.readFileSync(absPath(root, rel), 'utf8')) && !coveredRfcs.has(rel)) {
-        errors.push(
-          `REQ-HRN-069 ${rel}: Accepted/Implemented RFC is named in rfcs of no area rule. Add ${rel} to the rfcs list of its governing area rule under agents/rules/ before running npm run agents:sync.`,
-        );
-      }
+  for (const rfc of rfcIndex.acceptedRfcs) {
+    if (rfc.rfc === '0000') continue;
+    if (!coveredRfcs.has(rfc.file)) {
+      errors.push(
+        `REQ-HRN-069 ${rfc.file}: Accepted/Implemented RFC is named in rfcs of no area rule. Add ${rfc.file} to the rfcs list of its governing area rule under agents/rules/ before running npm run agents:sync.`,
+      );
     }
   }
 
@@ -1226,23 +1190,23 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
       ? [...fs.readFileSync(absPath(root, 'docs/design-principles.md'), 'utf8').matchAll(/\*\*(P\d+)\b/g)].map((m) => m[1])
       : [],
   );
-  const validReq = new Set<string>();
-  if (fs.existsSync(rfcsDir)) {
-    for (const e of fs.readdirSync(rfcsDir, { withFileTypes: true })) {
-      if (!e.isFile() || !e.name.endsWith('.md') || isMacosMetadata(e.name)) continue;
-      for (const m of stripFrontmatterAndCodeBlocks(fs.readFileSync(absPath(root, `rfcs/${e.name}`), 'utf8')).matchAll(/^\|\s*(REQ-[A-Z]+-\d{3,})\s*\|/gm))
-        validReq.add(m[1]);
-    }
-  }
+  const validReq = rfcIndex.validReq;
+  const supersededReq = rfcIndex.supersededReq;
   const seenIds = new Map<string, string>();
   for (const h of hardRules) {
     if (seenIds.has(h.id))
       errors.push(`REQ-HRN-048 agents/hard-rules.json: duplicate ID ${h.id}. Assign a unique ID in agents/hard-rules.json before running npm run agents:sync.`);
     else seenIds.set(h.id, 'agents/hard-rules.json');
-    if (h.check !== 'review' && h.check !== 'unenforced' && !validReq.has(h.check))
-      errors.push(
-        `REQ-HRN-048 agents/hard-rules.json: unresolved requirement ${h.check}. Update the requirement ID to match an RFC requirement table before running npm run agents:sync.`,
-      );
+    if (h.check !== 'review' && h.check !== 'unenforced') {
+      if (supersededReq.has(h.check))
+        errors.push(
+          `REQ-HRN-048 agents/hard-rules.json: superseded requirement ${h.check}. Replace ${h.check} with its active successor before running npm run agents:sync.`,
+        );
+      else if (!validReq.has(h.check))
+        errors.push(
+          `REQ-HRN-048 agents/hard-rules.json: unresolved requirement ${h.check}. Update the requirement ID to match an RFC requirement table before running npm run agents:sync.`,
+        );
+    }
   }
   for (const r of areaRules) {
     for (const d of r.decisions)
@@ -1268,14 +1232,28 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
           `REQ-HRN-048 ${r.relSource}: duplicate invariant ID ${inv.id} (also in ${seenIds.get(inv.id)}). Assign a unique invariant ID in ${r.relSource} before running npm run agents:sync.`,
         );
       else seenIds.set(inv.id, r.relSource);
-      if (inv.check !== 'review' && inv.check !== 'unenforced' && !validReq.has(inv.check)) {
-        reportedReqs.add(inv.check);
-        errors.push(
-          `REQ-HRN-048 ${r.relSource}: unresolved requirement ${inv.check}. Update the requirement ID to match an RFC requirement table before running npm run agents:sync.`,
-        );
+      if (inv.check !== 'review' && inv.check !== 'unenforced') {
+        if (supersededReq.has(inv.check)) {
+          reportedReqs.add(inv.check);
+          errors.push(
+            `REQ-HRN-048 ${r.relSource}: superseded requirement ${inv.check}. Replace ${inv.check} with its active successor before running npm run agents:sync.`,
+          );
+        } else if (!validReq.has(inv.check)) {
+          reportedReqs.add(inv.check);
+          errors.push(
+            `REQ-HRN-048 ${r.relSource}: unresolved requirement ${inv.check}. Update the requirement ID to match an RFC requirement table before running npm run agents:sync.`,
+          );
+        }
       }
     }
-    validateReqReferences(r.relSource, [stripFrontmatterAndCodeBlocks(r.body), ...ruleInvs.map((inv) => inv.rule)], validReq, errors, reportedReqs);
+    validateReqReferences(
+      r.relSource,
+      [stripFrontmatterAndCodeBlocks(r.body), ...ruleInvs.map((inv) => inv.rule)],
+      validReq,
+      supersededReq,
+      errors,
+      reportedReqs,
+    );
   }
 }
 
@@ -1520,8 +1498,8 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
     }
   }
 
-  // 3. RFC summary (REQ-HRN-258..260) and research summary (D8326-007) generated before read-first and profile checks
-  const indexedRfcs = generateRfcSummary(root, expected, errors);
+  // 3. Load compiled RFC index (RFC-0040 REQ-GOV-070) and generate research summary (D8326-007) before read-first and profile checks
+  const rfcIndex = loadRfcIndex(root, fullMode, errors);
   generateResearchSummary(root, expected, errors);
 
   // 4. Source rules in agents/rules/*.md (REQ-HRN-043, REQ-HRN-269, REQ-HRN-280)
@@ -1617,7 +1595,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
 
   // 5. Full-mode area rules, hard rules, REVIEW.md and rule-checks.md (REQ-HRN-046..052, 069, 261)
   if (fullMode) {
-    validateAndGenerateFullMode(root, parsedRules, expected, errors);
+    validateAndGenerateFullMode(root, parsedRules, rfcIndex, expected, errors);
   }
 
   // 6. Skills in agents/skills/<name>/ (REQ-HRN-058, REQ-HRN-059, REQ-HRN-270)
@@ -1680,7 +1658,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   }
 
   // 7. Context profiles (REQ-HRN-250..254)
-  validateAndGenerateProfiles(root, fullMode, parsedRules, indexedRfcs, expected, errors);
+  validateAndGenerateProfiles(root, fullMode, parsedRules, rfcIndex.indexedRfcs, expected, errors);
 
   // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281, 283, REQ-HCD-010)
   const codex = codexBindings(root, errors);

@@ -1,11 +1,25 @@
-# RFC-0012: Search
+---
+rfc: "0012"
+status: Accepted
+accepted_date: "2026-12-12"
+accepted_by: D717a-009
+created: "2026-12-09"
+version: "1.22"
+target:
+  - v0.1
+  - v0.2
+description: "Offline two-leg keyword and bundled-model semantic search fused by reciprocal rank inside SQLite with session context."
+authors:
+  - "mission 2e00-1-rfc12-write for orchestrator 7141-68-search-rfc and session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0002"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-12, D717a-009)
-- Created: 2026-12-09
-- Authors: mission 2e00-1-rfc12-write for orchestrator 7141-68-search-rfc
-  and session commander 7141 (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0012: Search
 
 Versions:
 

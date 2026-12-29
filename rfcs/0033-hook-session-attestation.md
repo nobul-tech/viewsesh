@@ -1,11 +1,23 @@
-# RFC-0033: Hook — session-attestation
+---
+rfc: "0033"
+status: Proposed
+created: "2026-12-21"
+version: "1.1"
+target:
+  - v0.0
+  - v0.1
+description: "Session-attestation hook recording harness session identity into the common Git directory for commit trailers with probe mode."
+authors:
+  - "mission Mb34e-005-decision-attest-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+requires:
+  - "0005"
+  - "0007"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb34e-005-decision-attest-hooks for
-  M8326-005-hook-specifications (Antigravity), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0033: Hook — session-attestation
 
 Versions:
 

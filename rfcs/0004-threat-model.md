@@ -1,10 +1,26 @@
-# RFC-0004: Threat model
+---
+rfc: "0004"
+status: Accepted
+accepted_date: "2026-12-10"
+accepted_by: D7141-161
+created: "2026-12-08"
+version: "1.30"
+target:
+  - v0.0
+  - v0.1
+description: "Threat model mapping product, supply-chain and repository agent risks to security requirements and residual risk disclosures."
+authors:
+  - "session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0002"
+  - "0003"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-10, D7141-161)
-- Created: 2026-12-08
-- Authors: session commander 7141 (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0004: Threat model
 
 Versions:
 

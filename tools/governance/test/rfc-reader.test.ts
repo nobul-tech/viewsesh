@@ -549,8 +549,14 @@ test('REQ-RDR-001 environment: the npm reader shortens every repository RFC and 
     assert.ok(start > 0 && start < boundary, name);
     assert.ok(output.subarray(start).equals(source.subarray(boundary)), name);
     const compact = output.subarray(0, start).toString();
-    assert.equal(compact.split(/\r?\n/)[0], lines[0], name);
-    assert.ok(compact.split(/\r?\n/).includes(lines[2]), name);
+    const h1Line = lines.find((line) => /^# RFC-\d{4}: /.test(line));
+    const statusLine = lines.find((line) => /^- Status: /.test(line));
+    const yamlStatus = /^status:\s*(\S+)/m.exec(before)?.[1];
+    assert.equal(compact.split(/\r?\n/)[0], h1Line, name);
+    assert.ok(
+      compact.split(/\r?\n/).some((line) => (statusLine !== undefined ? line === statusLine : line.startsWith(`- Status: ${yamlStatus}`))),
+      name,
+    );
     assert.doesNotMatch(compact, /^- (?:Created:|Authors:|Supersedes:\s*$|Superseded by:\s*$)/m, name);
     assert.ok(compact.includes(latest), name);
     assert.match(compact, /--header/, name);

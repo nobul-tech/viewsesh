@@ -1,16 +1,29 @@
-# RFC-0000: RFC-lite process
+---
+rfc: "0000"
+status: Accepted
+accepted_date: "2026-12-08"
+accepted_by: D7141-076
+created: "2026-12-08"
+version: "1.8"
+target:
+  - v0.0
+description: "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof."
+authors:
+  - "session commander 7141 (Claude Code) for the maintainer"
+  - "mission 65ce-29-environment-proof-tag (v1.1)"
+  - "mission 560b-3-specification-governance (v1.2)"
+  - "mission 560b-4-engineering-delivery (v1.3)"
+  - "mission M8326-017-rfc0000-governance-and-rules (v1.4)"
+  - "mission M8326-037-rfc-reviewer-adversarial-redesign (v1.5)"
+  - "mission M2ffd-006-rfc0040-governance-lifecycle (v1.6)"
+  - "mission M1062-005-accept-rfcs-0040-0041-0042 (v1.7)"
+  - "mission M1062-010-rfc0038-explore-and-draft-pr (v1.8)"
+requires: []
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-08, D7141-076)
-- Created: 2026-12-08
-- Authors: session commander 7141 (Claude Code) for the maintainer,
-  mission 65ce-29-environment-proof-tag (v1.1), mission
-  560b-3-specification-governance (v1.2), mission
-  560b-4-engineering-delivery (v1.3), mission
-  M8326-017-rfc0000-governance-and-rules (v1.4), mission
-  M8326-037-rfc-reviewer-adversarial-redesign (v1.5), mission
-  M2ffd-006-rfc0040-governance-lifecycle (v1.6), mission
-  M1062-005-accept-rfcs-0040-0041-0042 (v1.7) and mission
-  M1062-010-rfc0038-explore-and-draft-pr (v1.8)
+# RFC-0000: RFC-lite process
 
 Versions:
 

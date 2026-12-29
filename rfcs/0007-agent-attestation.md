@@ -1,16 +1,30 @@
-# RFC-0007: Agent provenance attestation
+---
+rfc: "0007"
+status: Accepted
+accepted_date: "2026-12-09"
+accepted_by: D7141-078
+created: "2026-12-08"
+version: "1.10"
+target:
+  - v0.0
+description: "Git provenance trailers Assisted-by, Agent-Session and Agent-Attestation preserved across squash merges and verified on main."
+authors:
+  - "session commander 7141 (Claude Code), for the maintainer"
+  - "v1.4 by mission 40ff-11-rfc7-8-merge"
+  - "v1.5 by mission 717a-26-unified-rfc-amendments-and-decisions"
+  - "v1.6 by mission 65ce-12-1-rfc-0016"
+  - "v1.7 by mission 560b-4-engineering-delivery"
+  - "v1.8 by mission M8326-020-lean-rfc-core-and-remaining"
+  - "v1.9 by missions M942c-001-rfc-and-governance and M942c-003-rfc-revision"
+  - "v1.10 by mission M8efc-001-governance-and-opencode-bootstrap"
+requires:
+  - "0000"
+  - "0005"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-09, D7141-078)
-- Created: 2026-12-08
-- Authors: session commander 7141 (Claude Code), for the maintainer; v1.4 by
-  mission 40ff-11-rfc7-8-merge; v1.5 by mission
-  717a-26-unified-rfc-amendments-and-decisions; v1.6 by mission
-  65ce-12-1-rfc-0016; v1.7 by mission 560b-4-engineering-delivery; v1.8 by
-  mission M8326-020-lean-rfc-core-and-remaining; v1.9 by missions
-  M942c-001-rfc-and-governance and M942c-003-rfc-revision; v1.10 by mission
-  M8efc-001-governance-and-opencode-bootstrap
-- Supersedes:
-- Superseded by:
+# RFC-0007: Agent provenance attestation
 
 Versions:
 

@@ -1,11 +1,23 @@
-# RFC-0023: Codex harness
+---
+rfc: "0023"
+status: Proposed
+created: "2026-12-15"
+version: "1.10"
+target:
+  - v0.0
+description: "Codex development harness integration with local synthetic fixture testing for instruction delivery, child isolation and trials."
+authors:
+  - "mission 2882-20-codex-rfc (Codex)"
+  - "reconciled in v1.9 by mission M6c72-004-rfc0023-codex (Antigravity)"
+requires:
+  - "0005"
+  - "0014"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-15
-- Authors: mission 2882-20-codex-rfc (Codex); reconciled in v1.9 by mission
-  M6c72-004-rfc0023-codex (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0023: Codex harness
 
 Versions:
 

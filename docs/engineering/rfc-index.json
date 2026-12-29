@@ -1,0 +1,4310 @@
+{
+  "rfcs": [
+    {
+      "accepted_by": "D7141-076",
+      "accepted_date": "2026-12-08",
+      "authors": [
+        "session commander 7141 (Claude Code) for the maintainer",
+        "mission 65ce-29-environment-proof-tag (v1.1)",
+        "mission 560b-3-specification-governance (v1.2)",
+        "mission 560b-4-engineering-delivery (v1.3)",
+        "mission M8326-017-rfc0000-governance-and-rules (v1.4)",
+        "mission M8326-037-rfc-reviewer-adversarial-redesign (v1.5)",
+        "mission M2ffd-006-rfc0040-governance-lifecycle (v1.6)",
+        "mission M1062-005-accept-rfcs-0040-0041-0042 (v1.7)",
+        "mission M1062-010-rfc0038-explore-and-draft-pr (v1.8)"
+      ],
+      "chars": 44182,
+      "created": "2026-12-08",
+      "decisions": [
+        "D1062-001",
+        "D1062-006",
+        "D2ffd-001",
+        "D40ff-008",
+        "D65ce-064",
+        "D7141-041",
+        "D7141-056",
+        "D7141-071",
+        "D7141-086",
+        "D8326-004",
+        "D8326-010",
+        "D8326-014",
+        "D8326-016"
+      ],
+      "description": "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof.",
+      "file": "rfcs/0000-rfc-process.md",
+      "in_links": [
+        "0005",
+        "0008",
+        "0010",
+        "0012",
+        "0013",
+        "0015",
+        "0016",
+        "0017",
+        "0018",
+        "0019",
+        "0020",
+        "0021",
+        "0022",
+        "0023",
+        "0026",
+        "0027",
+        "0028",
+        "0029",
+        "0032",
+        "0034",
+        "0035",
+        "0038",
+        "0040"
+      ],
+      "open_questions": 1,
+      "out_links": [
+        "0005",
+        "0008",
+        "0015",
+        "0016",
+        "0017",
+        "0021",
+        "0036",
+        "0040"
+      ],
+      "required_by": [
+        "0001",
+        "0002",
+        "0003",
+        "0004",
+        "0005",
+        "0006",
+        "0007",
+        "0008",
+        "0009",
+        "0010",
+        "0011",
+        "0012",
+        "0013",
+        "0014",
+        "0015",
+        "0016",
+        "0017",
+        "0021",
+        "0022",
+        "0036",
+        "0037",
+        "0038",
+        "0040",
+        "0041"
+      ],
+      "requirements_by_domain": {
+        "GOV": {
+          "active": 18,
+          "active_ranges": [
+            "001..003",
+            "005",
+            "016..029"
+          ],
+          "superseded": 11,
+          "superseded_ids": [
+            "REQ-GOV-004",
+            "REQ-GOV-006",
+            "REQ-GOV-007",
+            "REQ-GOV-008",
+            "REQ-GOV-009",
+            "REQ-GOV-010",
+            "REQ-GOV-011",
+            "REQ-GOV-012",
+            "REQ-GOV-013",
+            "REQ-GOV-014",
+            "REQ-GOV-015"
+          ]
+        }
+      },
+      "requires": [],
+      "rfc": "0000",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0000-rfc-process-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0000-01",
+            "FIG-0000-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0000-rfc-process-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0000-rfc-process-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0000-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "RFC-lite process",
+      "version": "1.8"
+    },
+    {
+      "accepted_by": "D7141-158",
+      "accepted_date": "2026-12-10",
+      "authors": [
+        "session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 75816,
+      "created": "2026-12-08",
+      "decisions": [
+        "D7141-008",
+        "D7141-025",
+        "D7141-038",
+        "D7141-040",
+        "D7141-047",
+        "D7141-085",
+        "D7141-146"
+      ],
+      "description": "Electron desktop viewer and CLI over one offline TypeScript core with SQLite storage and allow-listed rendering.",
+      "file": "rfcs/0001-architecture.md",
+      "in_links": [
+        "0003",
+        "0004",
+        "0005",
+        "0006",
+        "0008",
+        "0009",
+        "0010",
+        "0011",
+        "0012",
+        "0013",
+        "0021"
+      ],
+      "open_questions": 5,
+      "out_links": [
+        "0002",
+        "0009",
+        "0010",
+        "0012",
+        "0013",
+        "0021"
+      ],
+      "required_by": [
+        "0002",
+        "0004",
+        "0006",
+        "0009",
+        "0010",
+        "0011",
+        "0012",
+        "0013",
+        "0037"
+      ],
+      "requirements_by_domain": {
+        "CLI": {
+          "active": 27,
+          "active_ranges": [
+            "001",
+            "003..028"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "EXP": {
+          "active": 24,
+          "active_ranges": [
+            "001..009",
+            "011..025"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "SEC": {
+          "active": 51,
+          "active_ranges": [
+            "001..049",
+            "400..401"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "STO": {
+          "active": 17,
+          "active_ranges": [
+            "001..009",
+            "050..057"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "UI": {
+          "active": 119,
+          "active_ranges": [
+            "001..010",
+            "013..121"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000"
+      ],
+      "rfc": "0001",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0001-architecture-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0001-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0001-architecture-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0001-architecture-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0001-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0001-architecture-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0001-01",
+            "TC-0001-02"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Architecture",
+      "version": "1.22"
+    },
+    {
+      "accepted_by": "D7141-159",
+      "accepted_date": "2026-12-10",
+      "authors": [
+        "session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 91052,
+      "created": "2026-12-08",
+      "decisions": [
+        "D7141-025",
+        "D7141-043",
+        "D7141-135"
+      ],
+      "description": "Content-addressed SHA-256 source storage, byte-exact reconstruction, per-record provenance hashing and multi-occurrence dedup.",
+      "file": "rfcs/0002-data-model-provenance-dedup.md",
+      "in_links": [
+        "0001",
+        "0003",
+        "0004",
+        "0006",
+        "0009",
+        "0011",
+        "0012",
+        "0013"
+      ],
+      "open_questions": 12,
+      "out_links": [
+        "0008",
+        "0009",
+        "0010",
+        "0012",
+        "0013"
+      ],
+      "required_by": [
+        "0003",
+        "0004",
+        "0006",
+        "0009",
+        "0011",
+        "0012",
+        "0013",
+        "0037"
+      ],
+      "requirements_by_domain": {
+        "DED": {
+          "active": 12,
+          "active_ranges": [
+            "001..012"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "PRV": {
+          "active": 94,
+          "active_ranges": [
+            "001..094"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "SEC": {
+          "active": 49,
+          "active_ranges": [
+            "050..098"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "STO": {
+          "active": 43,
+          "active_ranges": [
+            "010..049",
+            "100..102"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0001"
+      ],
+      "rfc": "0002",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0002-data-model-provenance-dedup-examples.md",
+          "kind": "examples",
+          "permanentIds": [
+            "EX-0002-01",
+            "EX-0002-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0002-data-model-provenance-dedup-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0002-data-model-provenance-dedup-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0002-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Data model, provenance and dedup",
+      "version": "1.19"
+    },
+    {
+      "accepted_by": "D7141-160",
+      "accepted_date": "2026-12-10",
+      "authors": [
+        "session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 34729,
+      "created": "2026-12-08",
+      "decisions": [
+        "D40ff-008",
+        "D65ce-036",
+        "D7141-025",
+        "Df9cf-049"
+      ],
+      "description": "Offline ingest adapters for Claude Code, Cursor agent CLI, Antigravity and Codex transcripts with field catalogs and hash checks.",
+      "file": "rfcs/0003-ingest-adapters.md",
+      "in_links": [
+        "0004",
+        "0005",
+        "0008",
+        "0012"
+      ],
+      "open_questions": 8,
+      "out_links": [
+        "0001",
+        "0002",
+        "0007",
+        "0012"
+      ],
+      "required_by": [
+        "0004"
+      ],
+      "requirements_by_domain": {
+        "ING": {
+          "active": 40,
+          "active_ranges": [
+            "001..020",
+            "022..041"
+          ],
+          "superseded": 1,
+          "superseded_ids": [
+            "REQ-ING-021"
+          ]
+        },
+        "SEC": {
+          "active": 10,
+          "active_ranges": [
+            "100..109"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0002"
+      ],
+      "rfc": "0003",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0003-ingest-adapters-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0003-ingest-adapters-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0003-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Ingest adapters",
+      "version": "1.9"
+    },
+    {
+      "accepted_by": "D7141-161",
+      "accepted_date": "2026-12-10",
+      "authors": [
+        "session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 45186,
+      "created": "2026-12-08",
+      "decisions": [
+        "D40ff-001",
+        "D40ff-008",
+        "D65ce-018",
+        "D7141-055",
+        "D7141-064",
+        "D7141-070",
+        "D7141-156",
+        "D717a-013",
+        "D717a-014"
+      ],
+      "description": "Threat model mapping product, supply-chain and repository agent risks to security requirements and residual risk disclosures.",
+      "file": "rfcs/0004-threat-model.md",
+      "in_links": [
+        "0005",
+        "0008",
+        "0010",
+        "0011",
+        "0012",
+        "0013",
+        "0014",
+        "0015",
+        "0021",
+        "0022"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0001",
+        "0002",
+        "0003",
+        "0005",
+        "0006",
+        "0007",
+        "0008",
+        "0009",
+        "0010",
+        "0011",
+        "0012",
+        "0013",
+        "0014",
+        "0016",
+        "0021"
+      ],
+      "required_by": [
+        "0027",
+        "0028"
+      ],
+      "requirements_by_domain": {
+        "SEC": {
+          "active": 14,
+          "active_ranges": [
+            "150",
+            "152..156",
+            "158..161",
+            "163..165",
+            "199"
+          ],
+          "superseded": 3,
+          "superseded_ids": [
+            "REQ-SEC-151",
+            "REQ-SEC-162",
+            "REQ-SEC-166"
+          ]
+        }
+      },
+      "requires": [
+        "0000",
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "rfc": "0004",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0004-threat-model-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0004-threat-model-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0004-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1"
+      ],
+      "title": "Threat model",
+      "version": "1.30"
+    },
+    {
+      "accepted_by": "D7141-098",
+      "accepted_date": "2026-12-09",
+      "authors": [
+        "session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 168596,
+      "created": "2026-12-08",
+      "decisions": [
+        "D2432-003",
+        "D2432-004",
+        "D2432-005",
+        "D2432-006",
+        "D2432-007",
+        "D2432-008",
+        "D2432-010",
+        "D2882-008",
+        "D2882-026",
+        "D2882-032",
+        "D2ffd-002",
+        "D40ff-001",
+        "D40ff-005",
+        "D40ff-008",
+        "D40ff-010",
+        "D65ce-011",
+        "D65ce-021",
+        "D65ce-029",
+        "D65ce-035",
+        "D65ce-036",
+        "D65ce-042",
+        "D65ce-051",
+        "D65ce-066",
+        "D7141-029",
+        "D7141-033",
+        "D7141-048",
+        "D7141-079",
+        "D7141-081",
+        "D7141-089",
+        "D7141-125",
+        "D717a-002",
+        "D717a-003",
+        "D717a-004",
+        "D717a-005",
+        "D717a-006",
+        "D717a-018",
+        "D717a-019",
+        "D8326-014",
+        "D8326-016",
+        "Df9cf-036",
+        "Df9cf-038",
+        "Df9cf-039",
+        "Df9cf-040",
+        "Df9cf-041",
+        "Df9cf-042",
+        "Df9cf-047",
+        "Df9cf-048",
+        "Df9cf-051",
+        "Df9cf-052",
+        "Df9cf-059",
+        "Df9cf-062"
+      ],
+      "description": "Shared harness guides, area rules, hooks, skills, profiles and saved reviewers generated from canonical sources in agents/.",
+      "file": "rfcs/0005-agent-harness.md",
+      "in_links": [
+        "0000",
+        "0004",
+        "0007",
+        "0008",
+        "0014",
+        "0015",
+        "0016",
+        "0017",
+        "0019",
+        "0020",
+        "0022",
+        "0023",
+        "0040"
+      ],
+      "open_questions": 5,
+      "out_links": [
+        "0000",
+        "0001",
+        "0003",
+        "0004",
+        "0007",
+        "0008",
+        "0010",
+        "0012",
+        "0013",
+        "0014",
+        "0015",
+        "0016",
+        "0017",
+        "0021",
+        "0023",
+        "0040",
+        "0041",
+        "0042"
+      ],
+      "required_by": [
+        "0007",
+        "0008",
+        "0014",
+        "0015",
+        "0016",
+        "0017",
+        "0018",
+        "0019",
+        "0020",
+        "0022",
+        "0023",
+        "0024",
+        "0025",
+        "0026",
+        "0027",
+        "0028",
+        "0029",
+        "0030",
+        "0031",
+        "0032",
+        "0033",
+        "0034",
+        "0035",
+        "0040",
+        "0041",
+        "0042"
+      ],
+      "requirements_by_domain": {
+        "HRN": {
+          "active": 108,
+          "active_ranges": [
+            "001..008",
+            "011..017",
+            "025..027",
+            "029..041",
+            "043..053",
+            "056..074",
+            "080..082",
+            "171..182",
+            "250..255",
+            "263",
+            "265..271",
+            "274",
+            "276",
+            "278..281",
+            "283..287",
+            "289..293",
+            "306..307"
+          ],
+          "superseded": 20,
+          "superseded_ids": [
+            "REQ-HRN-009",
+            "REQ-HRN-010",
+            "REQ-HRN-028",
+            "REQ-HRN-042",
+            "REQ-HRN-054",
+            "REQ-HRN-055",
+            "REQ-HRN-256",
+            "REQ-HRN-257",
+            "REQ-HRN-258",
+            "REQ-HRN-259",
+            "REQ-HRN-260",
+            "REQ-HRN-261",
+            "REQ-HRN-262",
+            "REQ-HRN-264",
+            "REQ-HRN-272",
+            "REQ-HRN-273",
+            "REQ-HRN-275",
+            "REQ-HRN-277",
+            "REQ-HRN-282",
+            "REQ-HRN-288"
+          ]
+        }
+      },
+      "requires": [
+        "0000"
+      ],
+      "rfc": "0005",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0005-agent-harness-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0005-01",
+            "FIG-0005-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0005-agent-harness-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0005-agent-harness-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0005-01",
+            "REF-0005-02",
+            "REF-0005-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0005-agent-harness-rollout.md",
+          "kind": "rollout",
+          "permanentIds": [
+            "REF-0005-04",
+            "REF-0005-06"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0005-agent-harness-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0005-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1"
+      ],
+      "title": "Agent harness",
+      "version": "1.32"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 16590,
+      "created": "2026-12-08",
+      "decisions": [
+        "D7141-013"
+      ],
+      "description": "Bates-numbered v0.2 e-discovery productions with PDF and native load files, custody logs and page-level content verification.",
+      "file": "rfcs/0006-exports-and-bates-numbering.md",
+      "in_links": [
+        "0004",
+        "0009"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0001",
+        "0002",
+        "0009"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "EXP": {
+          "active": 9,
+          "active_ranges": [
+            "100..108"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "SEC": {
+          "active": 2,
+          "active_ranges": [
+            "200..201"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0001",
+        "0002",
+        "0009"
+      ],
+      "rfc": "0006",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0006-exports-and-bates-numbering-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0006-exports-and-bates-numbering-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0006-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.2"
+      ],
+      "title": "Exports and Bates numbering",
+      "version": "1.4"
+    },
+    {
+      "accepted_by": "D7141-078",
+      "accepted_date": "2026-12-09",
+      "authors": [
+        "session commander 7141 (Claude Code), for the maintainer",
+        "v1.4 by mission 40ff-11-rfc7-8-merge",
+        "v1.5 by mission 717a-26-unified-rfc-amendments-and-decisions",
+        "v1.6 by mission 65ce-12-1-rfc-0016",
+        "v1.7 by mission 560b-4-engineering-delivery",
+        "v1.8 by mission M8326-020-lean-rfc-core-and-remaining",
+        "v1.9 by missions M942c-001-rfc-and-governance and M942c-003-rfc-revision",
+        "v1.10 by mission M8efc-001-governance-and-opencode-bootstrap"
+      ],
+      "chars": 91495,
+      "created": "2026-12-08",
+      "decisions": [
+        "D40ff-001",
+        "D40ff-002",
+        "D40ff-003",
+        "D40ff-004",
+        "D40ff-008",
+        "D40ff-009",
+        "D65ce-015",
+        "D7141-104",
+        "D7141-122",
+        "D717a-013",
+        "D8efc-004"
+      ],
+      "description": "Git provenance trailers Assisted-by, Agent-Session and Agent-Attestation preserved across squash merges and verified on main.",
+      "file": "rfcs/0007-agent-attestation.md",
+      "in_links": [
+        "0003",
+        "0004",
+        "0005",
+        "0008",
+        "0014",
+        "0015",
+        "0016",
+        "0020",
+        "0023",
+        "0033"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0005",
+        "0008",
+        "0016",
+        "0023"
+      ],
+      "required_by": [
+        "0008",
+        "0015",
+        "0016",
+        "0033"
+      ],
+      "requirements_by_domain": {
+        "HRN": {
+          "active": 13,
+          "active_ranges": [
+            "018..024",
+            "102..105",
+            "108..109"
+          ],
+          "superseded": 4,
+          "superseded_ids": [
+            "REQ-HRN-100",
+            "REQ-HRN-101",
+            "REQ-HRN-106",
+            "REQ-HRN-107"
+          ]
+        }
+      },
+      "requires": [
+        "0000",
+        "0005"
+      ],
+      "rfc": "0007",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0007-agent-attestation-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0007-agent-attestation-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0007-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0007-agent-attestation-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0007-01",
+            "TC-0007-02",
+            "TC-0007-03"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Agent provenance attestation",
+      "version": "1.10"
+    },
+    {
+      "accepted_by": "D7141-107",
+      "accepted_date": "2026-12-09",
+      "authors": [
+        "mission 7141-33-repo-rfc for session commander 7141 (Claude Code), for the maintainer",
+        "v1.1 by mission 7141-38-rfc8-v11",
+        "v1.2 by mission 7141-46-followups",
+        "v1.3 by the session commander",
+        "v1.4 by mission 7141-51-accept-fixes",
+        "v1.5 by mission 7141-54-followups",
+        "v1.6 by mission 7141-55-rfc8-accept",
+        "v1.7 by mission 7141-58-rfc8-followup",
+        "v1.8 by mission 7141-60-squash-merge",
+        "v1.9 by mission 7141-62-rfc8-accept",
+        "v1.10 by mission 7141-73-harness-rfcs",
+        "v1.11 by mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc",
+        "v1.12 by mission 7141-75-spike-amendments",
+        "v1.13 by mission 7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish",
+        "v1.14 by mission 7141-76-oidc-docs",
+        "v1.15 by mission 7141-83-accept",
+        "v1.16 by mission ba50-8-rfc8-gates of orchestrator 7141-81-context-evals",
+        "v1.17 by mission 305f-15-ci",
+        "v1.18 by mission 40ff-7-pr51",
+        "v1.19 by mission 40ff-11-rfc7-8-merge",
+        "v1.20 by mission 104d-2-rfc8-rfc10 of orchestrator 717a-2-decisions-allow-rules",
+        "v1.21 by mission 717a-8-macos-signing",
+        "v1.22 by mission 717a-26-unified-rfc-amendments-and-decisions",
+        "v1.23 by mission 65ce-18-features-proof-check",
+        "v1.24 by mission 65ce-23-ignore-macos-metadata",
+        "v1.25 by mission 65ce-29-environment-proof-tag",
+        "v1.26 by mission 65ce-12-1-rfc-0016",
+        "v1.27 by mission 65ce-27-wave-5f-6-forge",
+        "v1.28 by mission 2882-53-rfc21",
+        "v1.29 by missions 65ce-31-test-isolation and 2882-56-isolation",
+        "v1.30 by mission 2882-56-isolation",
+        "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
+      ],
+      "chars": 251245,
+      "created": "2026-12-09",
+      "decisions": [
+        "D1062-006",
+        "D2432-009",
+        "D2882-007",
+        "D2ffd-001",
+        "D2ffd-004",
+        "D40ff-002",
+        "D40ff-004",
+        "D40ff-008",
+        "D40ff-009",
+        "D65ce-018",
+        "D65ce-027",
+        "D65ce-036",
+        "D65ce-039",
+        "D65ce-043",
+        "D7141-012",
+        "D7141-022",
+        "D7141-035",
+        "D7141-058",
+        "D7141-062",
+        "D7141-064",
+        "D7141-065",
+        "D7141-070",
+        "D7141-080",
+        "D7141-084",
+        "D7141-090",
+        "D7141-093",
+        "D7141-094",
+        "D7141-095",
+        "D7141-103",
+        "D7141-104",
+        "D7141-117",
+        "D7141-122",
+        "D7141-149",
+        "D7141-153",
+        "D7141-156",
+        "D717a-002",
+        "D717a-004",
+        "D717a-012",
+        "D717a-013",
+        "D717a-014",
+        "D717a-015",
+        "D717a-016",
+        "Df9cf-044",
+        "Df9cf-045"
+      ],
+      "description": "Monorepo workspaces, pinned toolchains, cross-platform scripts, check gates, CI workflows, rulesets and release artifacts.",
+      "file": "rfcs/0008-repository-build-release.md",
+      "in_links": [
+        "0000",
+        "0002",
+        "0004",
+        "0005",
+        "0007",
+        "0010",
+        "0011",
+        "0012",
+        "0013",
+        "0014",
+        "0015",
+        "0016",
+        "0021",
+        "0022",
+        "0038",
+        "0040"
+      ],
+      "open_questions": 11,
+      "out_links": [
+        "0000",
+        "0001",
+        "0003",
+        "0004",
+        "0005",
+        "0007",
+        "0010",
+        "0012",
+        "0013",
+        "0014",
+        "0015",
+        "0016",
+        "0017",
+        "0021",
+        "0022",
+        "0040"
+      ],
+      "required_by": [
+        "0010",
+        "0014",
+        "0015",
+        "0016",
+        "0021",
+        "0022",
+        "0026",
+        "0029",
+        "0036",
+        "0038"
+      ],
+      "requirements_by_domain": {
+        "BLD": {
+          "active": 157,
+          "active_ranges": [
+            "001..035",
+            "037..043",
+            "045..053",
+            "055..064",
+            "066..067",
+            "069..072",
+            "074..085",
+            "089..092",
+            "095",
+            "097..104",
+            "110..112",
+            "116..129",
+            "131..141",
+            "180..183",
+            "185",
+            "192..193",
+            "200..203",
+            "210..225",
+            "227..236"
+          ],
+          "superseded": 21,
+          "superseded_ids": [
+            "REQ-BLD-036",
+            "REQ-BLD-044",
+            "REQ-BLD-054",
+            "REQ-BLD-065",
+            "REQ-BLD-068",
+            "REQ-BLD-073",
+            "REQ-BLD-086",
+            "REQ-BLD-087",
+            "REQ-BLD-088",
+            "REQ-BLD-093",
+            "REQ-BLD-094",
+            "REQ-BLD-096",
+            "REQ-BLD-113",
+            "REQ-BLD-114",
+            "REQ-BLD-115",
+            "REQ-BLD-130",
+            "REQ-BLD-184",
+            "REQ-BLD-190",
+            "REQ-BLD-191",
+            "REQ-BLD-194",
+            "REQ-BLD-226"
+          ]
+        }
+      },
+      "requires": [
+        "0000",
+        "0005",
+        "0007"
+      ],
+      "rfc": "0008",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0008-repository-build-release-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0008-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0008-repository-build-release-examples.md",
+          "kind": "examples",
+          "permanentIds": [
+            "EX-0008-01",
+            "EX-0008-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0008-repository-build-release-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0008-repository-build-release-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0008-03",
+            "REF-0008-04",
+            "REF-0008-05"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0008-repository-build-release-rollout.md",
+          "kind": "rollout",
+          "permanentIds": [
+            "REF-0008-01",
+            "REF-0008-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0008-repository-build-release-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0008-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1"
+      ],
+      "title": "Repository, build and release",
+      "version": "1.39"
+    },
+    {
+      "accepted_by": "D7141-099",
+      "accepted_date": "2026-12-09",
+      "authors": [
+        "mission 7141-36-export-rfc for session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 50235,
+      "created": "2026-12-09",
+      "decisions": [
+        "D7141-008",
+        "D7141-038",
+        "D7141-043",
+        "D7141-047",
+        "D7141-135"
+      ],
+      "description": "Deterministic HTML, Markdown and JSON session exports sharing renderer safety, custody files and CLI byte parity.",
+      "file": "rfcs/0009-session-exports.md",
+      "in_links": [
+        "0001",
+        "0002",
+        "0004",
+        "0006",
+        "0011"
+      ],
+      "open_questions": 11,
+      "out_links": [
+        "0001",
+        "0002",
+        "0006"
+      ],
+      "required_by": [
+        "0006"
+      ],
+      "requirements_by_domain": {
+        "EXP": {
+          "active": 27,
+          "active_ranges": [
+            "200..226"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "SEC": {
+          "active": 15,
+          "active_ranges": [
+            "250..256",
+            "258..265"
+          ],
+          "superseded": 1,
+          "superseded_ids": [
+            "REQ-SEC-257"
+          ]
+        }
+      },
+      "requires": [
+        "0000",
+        "0001",
+        "0002"
+      ],
+      "rfc": "0009",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0009-session-exports-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0009-session-exports-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0009-01",
+            "TC-0009-02"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Session exports",
+      "version": "1.12"
+    },
+    {
+      "accepted_by": "D7141-097",
+      "accepted_date": "2026-12-09",
+      "authors": [
+        "mission 7141-37-updates-rfc for session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 51676,
+      "created": "2026-12-09",
+      "decisions": [],
+      "description": "Isolated desktop auto-updater fetching GitHub Releases and verifying Ed25519-signed update manifests offline.",
+      "file": "rfcs/0010-updates.md",
+      "in_links": [
+        "0001",
+        "0002",
+        "0004",
+        "0005",
+        "0008",
+        "0011",
+        "0012",
+        "0013",
+        "0014",
+        "0016",
+        "0021"
+      ],
+      "open_questions": 3,
+      "out_links": [
+        "0000",
+        "0001",
+        "0004",
+        "0008",
+        "0013",
+        "0021"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "SEC": {
+          "active": 16,
+          "active_ranges": [
+            "300..306",
+            "308..316"
+          ],
+          "superseded": 1,
+          "superseded_ids": [
+            "REQ-SEC-307"
+          ]
+        },
+        "UPD": {
+          "active": 20,
+          "active_ranges": [
+            "001..020"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0001",
+        "0008"
+      ],
+      "rfc": "0010",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0010-updates-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0010-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0010-updates-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0010-updates-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0010-01",
+            "REF-0010-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0010-updates-rollout.md",
+          "kind": "rollout",
+          "permanentIds": [
+            "REF-0010-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0010-updates-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0010-01",
+            "TC-0010-02",
+            "TC-0010-03"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Updates",
+      "version": "1.12"
+    },
+    {
+      "accepted_by": "D717a-008",
+      "accepted_date": "2026-12-12",
+      "authors": [
+        "mission 7141-66-ui-rfc for session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 57536,
+      "created": "2026-12-09",
+      "decisions": [],
+      "description": "Desktop main window layout, provenance band, detail panel, keyboard model, OS menus, theming and WCAG 2.2 AA accessibility.",
+      "file": "rfcs/0011-user-interface.md",
+      "in_links": [
+        "0004",
+        "0012",
+        "0013"
+      ],
+      "open_questions": 7,
+      "out_links": [
+        "0001",
+        "0002",
+        "0004",
+        "0008",
+        "0009",
+        "0010",
+        "0012",
+        "0013"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "SEC": {
+          "active": 4,
+          "active_ranges": [
+            "350..353"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "UI": {
+          "active": 43,
+          "active_ranges": [
+            "200..242"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0001",
+        "0002"
+      ],
+      "rfc": "0011",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0011-user-interface-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0011-user-interface-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0011-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0011-user-interface-rollout.md",
+          "kind": "rollout",
+          "permanentIds": [
+            "REF-0011-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0011-user-interface-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0011-01",
+            "TC-0011-02"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "User interface",
+      "version": "1.10"
+    },
+    {
+      "accepted_by": "D717a-009",
+      "accepted_date": "2026-12-12",
+      "authors": [
+        "mission 2e00-1-rfc12-write for orchestrator 7141-68-search-rfc and session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 150332,
+      "created": "2026-12-09",
+      "decisions": [
+        "D7141-029",
+        "D7141-088",
+        "D7141-110",
+        "D7141-114",
+        "D8326-002"
+      ],
+      "description": "Offline two-leg keyword and bundled-model semantic search fused by reciprocal rank inside SQLite with session context.",
+      "file": "rfcs/0012-search.md",
+      "in_links": [
+        "0001",
+        "0002",
+        "0003",
+        "0004",
+        "0005",
+        "0008",
+        "0011",
+        "0013",
+        "0014",
+        "0021"
+      ],
+      "open_questions": 10,
+      "out_links": [
+        "0000",
+        "0001",
+        "0002",
+        "0003",
+        "0004",
+        "0008",
+        "0010",
+        "0011",
+        "0013"
+      ],
+      "required_by": [
+        "0037"
+      ],
+      "requirements_by_domain": {
+        "SEC": {
+          "active": 24,
+          "active_ranges": [
+            "450..471",
+            "473..474"
+          ],
+          "superseded": 1,
+          "superseded_ids": [
+            "REQ-SEC-472"
+          ]
+        },
+        "SRC": {
+          "active": 322,
+          "active_ranges": [
+            "001..033",
+            "040..053",
+            "060..066",
+            "070..074",
+            "080..084",
+            "090..095",
+            "100..107",
+            "110..160",
+            "162..254",
+            "258..357"
+          ],
+          "superseded": 1,
+          "superseded_ids": [
+            "REQ-SRC-255"
+          ]
+        }
+      },
+      "requires": [
+        "0000",
+        "0001",
+        "0002"
+      ],
+      "rfc": "0012",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0012-search-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0012-01",
+            "FIG-0012-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0012-search-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0012-search-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0012-01",
+            "REF-0012-02",
+            "REF-0012-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0012-search-rollout.md",
+          "kind": "rollout",
+          "permanentIds": [
+            "REF-0012-04"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0012-search-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0012-01",
+            "TC-0012-65"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1",
+        "v0.2"
+      ],
+      "title": "Search",
+      "version": "1.22"
+    },
+    {
+      "accepted_by": "D7141-162",
+      "accepted_date": "2026-12-10",
+      "authors": [
+        "mission 7141-74-files-logging-rfc for session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 73762,
+      "created": "2026-12-09",
+      "decisions": [
+        "D7141-129",
+        "D7141-130",
+        "D7141-131",
+        "D7141-132",
+        "D7141-133",
+        "D7141-134",
+        "D7141-135",
+        "D7141-154"
+      ],
+      "description": "Cross-OS config, data, state and cache directory paths, backup exclusions, structured JSONL product logging and CLI streams.",
+      "file": "rfcs/0013-application-files-and-logging.md",
+      "in_links": [
+        "0001",
+        "0002",
+        "0004",
+        "0005",
+        "0008",
+        "0010",
+        "0011",
+        "0012",
+        "0020"
+      ],
+      "open_questions": 12,
+      "out_links": [
+        "0000",
+        "0001",
+        "0002",
+        "0004",
+        "0008",
+        "0010",
+        "0011",
+        "0012"
+      ],
+      "required_by": [
+        "0037"
+      ],
+      "requirements_by_domain": {
+        "CLI": {
+          "active": 14,
+          "active_ranges": [
+            "100..113"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "LOG": {
+          "active": 41,
+          "active_ranges": [
+            "001..041"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "PTH": {
+          "active": 37,
+          "active_ranges": [
+            "001..037"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "SEC": {
+          "active": 38,
+          "active_ranges": [
+            "500..537"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0001",
+        "0002"
+      ],
+      "rfc": "0013",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0013-application-files-and-logging-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0013-application-files-and-logging-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0013-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0013-application-files-and-logging-rollout.md",
+          "kind": "rollout",
+          "permanentIds": [
+            "REF-0013-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0013-application-files-and-logging-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0013-01",
+            "TC-0013-02"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Application files and logging",
+      "version": "1.10"
+    },
+    {
+      "accepted_by": "D717a-010",
+      "accepted_date": "2026-12-12",
+      "authors": [
+        "mission 7141-73-harness-rfcs for session commander 7141 (Claude Code), for the maintainer"
+      ],
+      "chars": 127793,
+      "created": "2026-12-09",
+      "decisions": [
+        "D2432-003",
+        "D2432-007",
+        "D2882-013",
+        "D2882-021",
+        "D2882-027",
+        "D40ff-001",
+        "D40ff-005",
+        "D40ff-008",
+        "D65ce-011",
+        "D65ce-028",
+        "D65ce-035",
+        "D65ce-053",
+        "D65ce-055",
+        "D65ce-065",
+        "D7141-029",
+        "D7141-058",
+        "D7141-124",
+        "D7141-142",
+        "D7141-143",
+        "D7141-152",
+        "D7141-155",
+        "D717a-002",
+        "D717a-003",
+        "D717a-007",
+        "D717a-017",
+        "Df9cf-031",
+        "Df9cf-035",
+        "Df9cf-043",
+        "Df9cf-048",
+        "Df9cf-051",
+        "Df9cf-057"
+      ],
+      "description": "Deterministic, live-loading and behavioural evaluations for harness rules, hooks, skills and permissions across supported tools.",
+      "file": "rfcs/0014-harness-evaluation.md",
+      "in_links": [
+        "0004",
+        "0005",
+        "0008",
+        "0015",
+        "0016",
+        "0017",
+        "0019",
+        "0020",
+        "0022",
+        "0023",
+        "0034"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0004",
+        "0005",
+        "0007",
+        "0008",
+        "0010",
+        "0012",
+        "0017",
+        "0023"
+      ],
+      "required_by": [
+        "0017",
+        "0018",
+        "0019",
+        "0020",
+        "0022",
+        "0023"
+      ],
+      "requirements_by_domain": {
+        "HRN": {
+          "active": 64,
+          "active_ranges": [
+            "150..153",
+            "156..165",
+            "200..203",
+            "205..249",
+            "310"
+          ],
+          "superseded": 1,
+          "superseded_ids": [
+            "REQ-HRN-204"
+          ]
+        }
+      },
+      "requires": [
+        "0000",
+        "0005",
+        "0008"
+      ],
+      "rfc": "0014",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0014-harness-evaluation-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0014-01",
+            "FIG-0014-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0014-harness-evaluation-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0014-harness-evaluation-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0014-02",
+            "REF-0014-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0014-harness-evaluation-rollout.md",
+          "kind": "rollout",
+          "permanentIds": [
+            "REF-0014-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0014-harness-evaluation-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0014-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1"
+      ],
+      "title": "Harness evaluation",
+      "version": "1.12"
+    },
+    {
+      "accepted_by": "D717a-011",
+      "accepted_date": "2026-12-12",
+      "authors": [
+        "mission 40ff-13-rfc15-process for session commander 40ff (Antigravity), for the maintainer"
+      ],
+      "chars": 83348,
+      "created": "2026-12-11",
+      "decisions": [
+        "D1062-006",
+        "D2ffd-005",
+        "D40ff-002",
+        "D40ff-003",
+        "D40ff-007",
+        "D40ff-008",
+        "D40ff-009",
+        "D40ff-010",
+        "D40ff-011",
+        "D65ce-016",
+        "D65ce-026",
+        "D65ce-045",
+        "D65ce-046",
+        "D65ce-048",
+        "D65ce-049",
+        "D7141-016",
+        "D7141-018",
+        "D7141-021",
+        "D7141-029",
+        "D7141-030",
+        "D7141-049",
+        "D7141-071",
+        "D7141-073",
+        "D7141-074",
+        "D7141-081",
+        "D7141-087",
+        "D7141-092",
+        "D7141-095",
+        "D7141-103",
+        "D7141-125",
+        "D717a-005",
+        "D8326-006"
+      ],
+      "description": "Agentic engineering process for pull request provenance, size thresholds, reviews, delegation, worktrees, progress and issues.",
+      "file": "rfcs/0015-agentic-development.md",
+      "in_links": [
+        "0000",
+        "0005",
+        "0008",
+        "0016",
+        "0017",
+        "0021",
+        "0023",
+        "0034",
+        "0038",
+        "0040",
+        "0041"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0000",
+        "0004",
+        "0005",
+        "0007",
+        "0008",
+        "0014",
+        "0016",
+        "0034",
+        "0040",
+        "0041",
+        "0042"
+      ],
+      "required_by": [
+        "0016",
+        "0017",
+        "0038",
+        "0041"
+      ],
+      "requirements_by_domain": {
+        "PRC": {
+          "active": 50,
+          "active_ranges": [
+            "001..011",
+            "013..017",
+            "019",
+            "023..026",
+            "080..083",
+            "095..102",
+            "105..106",
+            "120..134"
+          ],
+          "superseded": 8,
+          "superseded_ids": [
+            "REQ-PRC-012",
+            "REQ-PRC-018",
+            "REQ-PRC-020",
+            "REQ-PRC-021",
+            "REQ-PRC-022",
+            "REQ-PRC-027",
+            "REQ-PRC-103",
+            "REQ-PRC-104"
+          ]
+        }
+      },
+      "requires": [
+        "0000",
+        "0005",
+        "0007",
+        "0008"
+      ],
+      "rfc": "0015",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0015-agentic-development-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0015-agentic-development-rollout.md",
+          "kind": "rollout",
+          "permanentIds": [
+            "REF-0015-01",
+            "REF-0015-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0015-agentic-development-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0015-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Agentic development process",
+      "version": "1.14"
+    },
+    {
+      "accepted_by": "D0ea4-001",
+      "accepted_date": "2026-12-19",
+      "authors": [
+        "mission 65ce-12-1-rfc-0016 for session commander 65ce (Claude Code), for the maintainer",
+        "Mission 560b-4-engineering-delivery revised v1.4 for session commander 560b",
+        "Mission M8326-020-lean-rfc-core-and-remaining revised v1.5",
+        "Missions M942c-001-rfc-and-governance and M942c-003-rfc-revision revised v1.6",
+        "Mission M2ffd-006-rfc0040-governance-lifecycle revised v1.7",
+        "Mission M1062-005-accept-rfcs-0040-0041-0042 revised v1.8"
+      ],
+      "chars": 93757,
+      "created": "2026-12-13",
+      "decisions": [
+        "D2882-044",
+        "D2ffd-001",
+        "D2ffd-005",
+        "D40ff-002",
+        "D40ff-008",
+        "D40ff-009",
+        "D40ff-010",
+        "D65ce-019",
+        "D65ce-020",
+        "D65ce-021",
+        "D65ce-022",
+        "D65ce-023",
+        "D65ce-024",
+        "D65ce-029",
+        "D65ce-030",
+        "D65ce-031",
+        "D65ce-032",
+        "D65ce-038",
+        "D65ce-044",
+        "D65ce-049",
+        "D7141-016",
+        "D7141-021",
+        "D7141-029",
+        "D7141-103",
+        "D7141-152",
+        "D717a-012",
+        "D8326-018",
+        "Df9cf-019",
+        "Df9cf-020",
+        "Df9cf-021",
+        "Df9cf-025",
+        "Df9cf-026",
+        "Df9cf-028",
+        "Df9cf-030"
+      ],
+      "description": "End-to-end change delivery lifecycle covering pull request metadata, decision rollout, gate transitions, squash merges and audit.",
+      "file": "rfcs/0016-change-delivery-lifecycle.md",
+      "in_links": [
+        "0000",
+        "0004",
+        "0005",
+        "0007",
+        "0008",
+        "0015",
+        "0017",
+        "0021",
+        "0022",
+        "0023",
+        "0035",
+        "0038",
+        "0040",
+        "0041"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0000",
+        "0005",
+        "0007",
+        "0008",
+        "0010",
+        "0014",
+        "0015",
+        "0017",
+        "0021",
+        "0023",
+        "0040",
+        "0041"
+      ],
+      "required_by": [
+        "0035",
+        "0041"
+      ],
+      "requirements_by_domain": {
+        "DLV": {
+          "active": 48,
+          "active_ranges": [
+            "001..015",
+            "020..023",
+            "030..032",
+            "040..044",
+            "050..051",
+            "053..056",
+            "061..065",
+            "070..076",
+            "080..082"
+          ],
+          "superseded": 1,
+          "superseded_ids": [
+            "REQ-DLV-060"
+          ]
+        }
+      },
+      "requires": [
+        "0000",
+        "0005",
+        "0007",
+        "0008",
+        "0015"
+      ],
+      "rfc": "0016",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0016-change-delivery-lifecycle-examples.md",
+          "kind": "examples",
+          "permanentIds": [
+            "EX-0016-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0016-change-delivery-lifecycle-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0016-01",
+            "REF-0016-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0016-change-delivery-lifecycle-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0016-01",
+            "TC-0016-02"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Change delivery lifecycle",
+      "version": "1.8"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission 65ce-13-1-rfc0017 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer",
+        "expanded in v1.4 by mission Mae92-005-rfc0017 (Antigravity)"
+      ],
+      "chars": 39127,
+      "created": "2026-12-13",
+      "decisions": [
+        "D2432-006",
+        "D2432-007",
+        "D2432-008",
+        "D2432-009",
+        "D2882-001",
+        "D2882-019",
+        "D2882-024",
+        "D40ff-008",
+        "D65ce-007",
+        "D65ce-008",
+        "D65ce-028",
+        "D65ce-035",
+        "D7141-041",
+        "D7141-058",
+        "D717a-005",
+        "Df9cf-017",
+        "Df9cf-035",
+        "Df9cf-038",
+        "Df9cf-039",
+        "Df9cf-040",
+        "Df9cf-043",
+        "Df9cf-044",
+        "Df9cf-045",
+        "Df9cf-055",
+        "Df9cf-056",
+        "Df9cf-057",
+        "Df9cf-058",
+        "Df9cf-059",
+        "Df9cf-062"
+      ],
+      "description": "Engineering standard for development harnesses and hooks: lifecycles, ten artifact categories, shims, qualification and matrices.",
+      "file": "rfcs/0017-harness-engineering.md",
+      "in_links": [
+        "0000",
+        "0005",
+        "0008",
+        "0014",
+        "0016",
+        "0018",
+        "0019",
+        "0020",
+        "0023",
+        "0024",
+        "0025",
+        "0026",
+        "0027",
+        "0028",
+        "0029",
+        "0030",
+        "0031",
+        "0032",
+        "0038"
+      ],
+      "open_questions": 4,
+      "out_links": [
+        "0000",
+        "0005",
+        "0014",
+        "0015",
+        "0016",
+        "0018",
+        "0019",
+        "0020",
+        "0023"
+      ],
+      "required_by": [
+        "0018",
+        "0019",
+        "0020",
+        "0023",
+        "0024",
+        "0025",
+        "0026",
+        "0027",
+        "0028",
+        "0029",
+        "0030",
+        "0031",
+        "0032",
+        "0033",
+        "0034",
+        "0035"
+      ],
+      "requirements_by_domain": {
+        "HEN": {
+          "active": 22,
+          "active_ranges": [
+            "001..022"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0005",
+        "0014",
+        "0015"
+      ],
+      "rfc": "0017",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0017-harness-engineering-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0017-01",
+            "FIG-0017-02",
+            "FIG-0017-03",
+            "FIG-0017-04",
+            "FIG-0017-05",
+            "FIG-0017-06",
+            "FIG-0017-07",
+            "FIG-0017-08",
+            "FIG-0017-09",
+            "FIG-0017-10",
+            "FIG-0017-11",
+            "FIG-0017-12"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0017-harness-engineering-examples.md",
+          "kind": "examples",
+          "permanentIds": [
+            "EX-0017-01",
+            "EX-0017-02",
+            "EX-0017-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0017-harness-engineering-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0017-harness-engineering-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0017-01",
+            "REF-0017-02",
+            "REF-0017-03",
+            "REF-0017-04",
+            "REF-0017-05",
+            "REF-0017-06",
+            "REF-0017-07",
+            "REF-0017-08",
+            "REF-0017-09",
+            "REF-0017-10",
+            "REF-0017-11",
+            "REF-0017-12"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0017-harness-engineering-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0017-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1"
+      ],
+      "title": "Harness and hook engineering standards",
+      "version": "1.7"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission 65ce-13-2-rfc0018 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer",
+        "recovered and reconciled in v1.1 by mission M6c72-001-rfc0018-claude-code for M8326-006-native-harnesses (Antigravity)"
+      ],
+      "chars": 47161,
+      "created": "2026-12-13",
+      "decisions": [
+        "D40ff-008",
+        "D65ce-028",
+        "D65ce-048",
+        "Df9cf-035"
+      ],
+      "description": "Claude Code native harness integration covering loading order, permissions, hook shims, evaluation launches and attestation.",
+      "file": "rfcs/0018-harness-claude-code.md",
+      "in_links": [
+        "0017"
+      ],
+      "open_questions": 5,
+      "out_links": [
+        "0000",
+        "0017"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HCC": {
+          "active": 7,
+          "active_ranges": [
+            "001..007"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0014",
+        "0017"
+      ],
+      "rfc": "0018",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0018-harness-claude-code-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0018-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Claude Code harness engineering",
+      "version": "1.2"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission 65ce-13-5-rfc0019 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer",
+        "reconciled in v1.1 by mission M6c72-002-rfc0019-cursor for M8326-006-native-harnesses (Antigravity)"
+      ],
+      "chars": 49804,
+      "created": "2026-12-13",
+      "decisions": [
+        "D2432-003",
+        "D2432-007",
+        "D40ff-008",
+        "D65ce-028",
+        "D65ce-035",
+        "D65ce-048",
+        "D65ce-052",
+        "D65ce-053",
+        "D65ce-055",
+        "D65ce-066",
+        "D7141-048",
+        "D7141-143"
+      ],
+      "description": "Cursor agent CLI 2.x development harness integration covering artifact delivery, hook shims, isolated evaluation and controls.",
+      "file": "rfcs/0019-harness-cursor-agent-cli.md",
+      "in_links": [
+        "0017"
+      ],
+      "open_questions": 7,
+      "out_links": [
+        "0000",
+        "0005",
+        "0014",
+        "0017"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HCU": {
+          "active": 16,
+          "active_ranges": [
+            "001..016"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0014",
+        "0017"
+      ],
+      "rfc": "0019",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0019-harness-cursor-agent-cli-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0019-01",
+            "REF-0019-02",
+            "REF-0019-03",
+            "REF-0019-04"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0019-harness-cursor-agent-cli-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0019-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Cursor agent CLI harness engineering",
+      "version": "1.2"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission 65ce-13-4-rfc0020 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer",
+        "recovered and reconciled in v1.1 by mission M6c72-003-rfc0020-antigravity for M8326-006-native-harnesses (Antigravity)"
+      ],
+      "chars": 44805,
+      "created": "2026-12-13",
+      "decisions": [
+        "D40ff-008",
+        "D65ce-021",
+        "D65ce-028",
+        "D65ce-055"
+      ],
+      "description": "Antigravity App and CLI harness integration covering loading order, permissions, hook shims, evaluation launches and evidence.",
+      "file": "rfcs/0020-harness-antigravity.md",
+      "in_links": [
+        "0017"
+      ],
+      "open_questions": 4,
+      "out_links": [
+        "0000",
+        "0005",
+        "0007",
+        "0013",
+        "0014",
+        "0017"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HAG": {
+          "active": 10,
+          "active_ranges": [
+            "001..010"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0014",
+        "0017"
+      ],
+      "rfc": "0020",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0020-harness-antigravity-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0020-01",
+            "REF-0020-02",
+            "REF-0020-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0020-harness-antigravity-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0020-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Antigravity harness engineering",
+      "version": "1.2"
+    },
+    {
+      "accepted_by": "D65ce-063",
+      "accepted_date": "2026-12-15",
+      "authors": [
+        "mission 65ce-14-5-write-rfc21 of mission 65ce-14-dx-dev-environment-and-releases, for Session Commander 65ce (Claude Code), for the maintainer"
+      ],
+      "chars": 42277,
+      "created": "2026-12-13",
+      "decisions": [
+        "D65ce-061",
+        "D7141-029",
+        "D7141-095",
+        "D7141-149"
+      ],
+      "description": "Developer experience, dev build flavour, release candidates and repository sources standard.",
+      "file": "rfcs/0021-developer-experience-and-releases.md",
+      "in_links": [
+        "0000",
+        "0001",
+        "0004",
+        "0005",
+        "0008",
+        "0010",
+        "0016",
+        "0022"
+      ],
+      "open_questions": 0,
+      "out_links": [
+        "0000",
+        "0001",
+        "0004",
+        "0008",
+        "0010",
+        "0012",
+        "0015",
+        "0016",
+        "0022"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "DEV": {
+          "active": 12,
+          "active_ranges": [
+            "001..007",
+            "020..024"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        },
+        "DOC": {
+          "active": 12,
+          "active_ranges": [
+            "001..012"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0008"
+      ],
+      "rfc": "0021",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0021-developer-experience-and-releases-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0021-developer-experience-and-releases-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0021-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0021-developer-experience-and-releases-rollout.md",
+          "kind": "rollout",
+          "permanentIds": [
+            "REF-0021-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0021-developer-experience-and-releases-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0021-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1",
+        "v0.2"
+      ],
+      "title": "Developer experience, development builds and releases",
+      "version": "1.6"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission M316c-003-rfc0022-api-policy for M8326-001-repository-services (Antigravity), for the maintainer"
+      ],
+      "chars": 34432,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2882-003",
+        "D2882-004",
+        "D2882-005",
+        "D2882-010",
+        "D2882-012",
+        "D2882-016",
+        "D40ff-008",
+        "D65ce-024",
+        "D65ce-025",
+        "D7141-024",
+        "D7141-061",
+        "D7141-142",
+        "D7141-143",
+        "D717a-001",
+        "D717a-017",
+        "Df9cf-021",
+        "Df9cf-028",
+        "Df9cf-030"
+      ],
+      "description": "Shared engineering policy for metered external AI APIs, monthly planning caps, per-operation cost checks and viewsesh-api skill.",
+      "file": "rfcs/0022-api-policy-and-budgets.md",
+      "in_links": [
+        "0008",
+        "0021"
+      ],
+      "open_questions": 3,
+      "out_links": [
+        "0000",
+        "0004",
+        "0005",
+        "0008",
+        "0014",
+        "0016",
+        "0021"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "API": {
+          "active": 19,
+          "active_ranges": [
+            "001..003",
+            "010..013",
+            "020..024",
+            "030..032",
+            "040..043"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0005",
+        "0008",
+        "0014"
+      ],
+      "rfc": "0022",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0022-api-policy-and-budgets-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0022-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Shared API policy and budgets",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission 2882-20-codex-rfc (Codex)",
+        "reconciled in v1.9 by mission M6c72-004-rfc0023-codex (Antigravity)"
+      ],
+      "chars": 40352,
+      "created": "2026-12-15",
+      "decisions": [],
+      "description": "Codex development harness integration with local synthetic fixture testing for instruction delivery, child isolation and trials.",
+      "file": "rfcs/0023-harness-codex.md",
+      "in_links": [
+        "0005",
+        "0007",
+        "0014",
+        "0016",
+        "0017",
+        "0026",
+        "0028",
+        "0029",
+        "0032",
+        "0033"
+      ],
+      "open_questions": 0,
+      "out_links": [
+        "0000",
+        "0005",
+        "0007",
+        "0014",
+        "0015",
+        "0016",
+        "0017"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HCD": {
+          "active": 26,
+          "active_ranges": [
+            "001..026"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0014",
+        "0017"
+      ],
+      "rfc": "0023",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0023-harness-codex-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0023-harness-codex-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0023-01",
+            "REF-0023-02",
+            "REF-0023-03",
+            "REF-0023-04"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0023-harness-codex-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0023-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Codex harness",
+      "version": "1.10"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-001-context-hooks for M8326-005-hook-specifications (Antigravity)"
+      ],
+      "chars": 23665,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-003",
+        "D2432-004",
+        "D2432-006",
+        "D2432-007",
+        "D2432-008",
+        "D40ff-008",
+        "D65ce-053",
+        "D7141-058",
+        "D7141-125",
+        "D8326-009",
+        "Df9cf-035",
+        "Df9cf-038",
+        "Df9cf-039",
+        "Df9cf-047",
+        "Df9cf-052",
+        "Df9cf-053",
+        "Df9cf-054",
+        "Df9cf-056",
+        "Df9cf-057",
+        "Df9cf-062"
+      ],
+      "description": "Single-purpose required-context hook delivering three reading scopes, lifecycle triggers, fresh retrieval and pre-emission checks.",
+      "file": "rfcs/0024-hook-required-context.md",
+      "in_links": [
+        "0025"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0017",
+        "0025",
+        "0026",
+        "0033",
+        "0034"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 15,
+          "active_ranges": [
+            "001..015"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0017"
+      ],
+      "rfc": "0024",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0024-hook-required-context-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0024-01",
+            "FIG-0024-02",
+            "FIG-0024-03",
+            "FIG-0024-04",
+            "FIG-0024-05",
+            "FIG-0024-06"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0024-hook-required-context-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0024-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Hook — required-context",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-001-context-hooks for M8326-005-hook-specifications (Antigravity)"
+      ],
+      "chars": 20870,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-005",
+        "D2432-006",
+        "D2432-007",
+        "D2432-008",
+        "D40ff-008",
+        "D7141-058",
+        "D7141-125",
+        "D8326-009",
+        "Df9cf-035",
+        "Df9cf-038",
+        "Df9cf-039",
+        "Df9cf-041",
+        "Df9cf-056",
+        "Df9cf-057",
+        "Df9cf-062"
+      ],
+      "description": "Single-purpose area-context hook loading co-located JSON and Markdown area guidance with static shell matching and gap reporting.",
+      "file": "rfcs/0025-hook-area-context.md",
+      "in_links": [
+        "0024"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0017",
+        "0024",
+        "0027",
+        "0028"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 14,
+          "active_ranges": [
+            "050..063"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0017"
+      ],
+      "rfc": "0025",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0025-hook-area-context-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0025-01",
+            "FIG-0025-02",
+            "FIG-0025-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0025-hook-area-context-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0025-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Hook — area-context",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-002-dep-cred-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+      ],
+      "chars": 18413,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-006",
+        "D2432-007",
+        "D2432-008",
+        "D40ff-008",
+        "D7141-058",
+        "Df9cf-042"
+      ],
+      "description": "Startup dependency-check hook verifying pinned Node, npm, Python oracle and node_modules freshness without coupling bootstrap.",
+      "file": "rfcs/0026-hook-dependency-check.md",
+      "in_links": [
+        "0024"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0000",
+        "0017",
+        "0023"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 11,
+          "active_ranges": [
+            "100..110"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0008",
+        "0017"
+      ],
+      "rfc": "0026",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0026-hook-dependency-check-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0026-01",
+            "FIG-0026-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0026-hook-dependency-check-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0026-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Hook — dependency-check",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-002-dep-cred-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+      ],
+      "chars": 19232,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2882-026",
+        "D2882-032",
+        "D40ff-001",
+        "D40ff-008",
+        "D7141-064"
+      ],
+      "description": "Pre-tool credential-guard hook blocking credential reads and writes across file, shell, patch and MCP tools fail-closed.",
+      "file": "rfcs/0027-hook-credential-guard.md",
+      "in_links": [
+        "0025"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0000",
+        "0017"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 11,
+          "active_ranges": [
+            "150..160"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0004",
+        "0005",
+        "0017"
+      ],
+      "rfc": "0027",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0027-hook-credential-guard-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0027-01",
+            "FIG-0027-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0027-hook-credential-guard-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0027-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Hook — credential-guard",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-003-corpus-tdd-hooks for M8326-005-hook-specifications (Antigravity)"
+      ],
+      "chars": 23316,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-007",
+        "D40ff-008",
+        "D65ce-014",
+        "D65ce-015",
+        "D7141-010",
+        "D7141-058",
+        "D8326-015",
+        "Df9cf-057"
+      ],
+      "description": "Corpus-guard hook blocking real transcripts, private identities and hidden bidi or zero-width characters across hooks and CI.",
+      "file": "rfcs/0028-hook-corpus-guard.md",
+      "in_links": [
+        "0025"
+      ],
+      "open_questions": 0,
+      "out_links": [
+        "0000",
+        "0017",
+        "0023"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 12,
+          "active_ranges": [
+            "200..211"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0004",
+        "0005",
+        "0017"
+      ],
+      "rfc": "0028",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0028-hook-corpus-guard-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0028-01",
+            "FIG-0028-02"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Hook — corpus-guard",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-003-corpus-tdd-hooks for M8326-005-hook-specifications (Antigravity)"
+      ],
+      "chars": 25264,
+      "created": "2026-12-21",
+      "decisions": [
+        "D40ff-008",
+        "D65ce-029",
+        "D65ce-070",
+        "D65ce-071",
+        "D7141-058",
+        "D8326-015"
+      ],
+      "description": "Test-first hook requiring requirement-named tests ahead of source edits with merge-base mode checks, bypasses and audit logs.",
+      "file": "rfcs/0029-hook-test-first.md",
+      "in_links": [
+        "0038"
+      ],
+      "open_questions": 0,
+      "out_links": [
+        "0000",
+        "0017",
+        "0023"
+      ],
+      "required_by": [
+        "0038"
+      ],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 12,
+          "active_ranges": [
+            "250..261"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0008",
+        "0017"
+      ],
+      "rfc": "0029",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0029-hook-test-first-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0029-01",
+            "FIG-0029-02"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Hook — test-first",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-004-format-lint-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+      ],
+      "chars": 15578,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-006",
+        "D2ffd-002",
+        "D40ff-008",
+        "D7141-058"
+      ],
+      "description": "Post-edit format-on-edit hook formatting eligible repository files with Biome across harnesses while preserving tool results.",
+      "file": "rfcs/0030-hook-format-on-edit.md",
+      "in_links": [
+        "0031",
+        "0032"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0017",
+        "0031"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 10,
+          "active_ranges": [
+            "300..309"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0017"
+      ],
+      "rfc": "0030",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0030-hook-format-on-edit-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0030-01",
+            "FIG-0030-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0030-hook-format-on-edit-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0030-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Hook — format-on-edit",
+      "version": "1.2"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-004-format-lint-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+      ],
+      "chars": 15908,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-006",
+        "D2ffd-002",
+        "D40ff-008",
+        "D7141-058"
+      ],
+      "description": "Read-only post-edit lint-on-edit hook reporting Biome and Markdown diagnostics through native context channels without mutating.",
+      "file": "rfcs/0031-hook-lint-on-edit.md",
+      "in_links": [
+        "0030",
+        "0032"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0017",
+        "0030"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 10,
+          "active_ranges": [
+            "350..359"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0017"
+      ],
+      "rfc": "0031",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0031-hook-lint-on-edit-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0031-01",
+            "FIG-0031-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0031-hook-lint-on-edit-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0031-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Hook — lint-on-edit",
+      "version": "1.2"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-005-decision-attest-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+      ],
+      "chars": 14313,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-006",
+        "D2432-007",
+        "D40ff-008",
+        "D7141-050",
+        "D7141-125",
+        "Df9cf-056",
+        "Df9cf-057"
+      ],
+      "description": "Rejected single-purpose decision-consistency hook proposal for reciprocal decisions and design-principles edit reminders.",
+      "file": "rfcs/0032-hook-decision-consistency.md",
+      "in_links": [
+        "0040"
+      ],
+      "open_questions": 1,
+      "out_links": [
+        "0000",
+        "0017",
+        "0023",
+        "0030",
+        "0031"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 7,
+          "active_ranges": [
+            "400..406"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0017"
+      ],
+      "rfc": "0032",
+      "status": "Rejected",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0032-hook-decision-consistency-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0032-01"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0032-hook-decision-consistency-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0032-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.1"
+      ],
+      "title": "Hook — decision-consistency",
+      "version": "1.2"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-005-decision-attest-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+      ],
+      "chars": 16191,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-006",
+        "D2432-007",
+        "D2882-018",
+        "D40ff-008",
+        "D65ce-051",
+        "Df9cf-024",
+        "Df9cf-056",
+        "Df9cf-057"
+      ],
+      "description": "Session-attestation hook recording harness session identity into the common Git directory for commit trailers with probe mode.",
+      "file": "rfcs/0033-hook-session-attestation.md",
+      "in_links": [
+        "0024"
+      ],
+      "open_questions": 1,
+      "out_links": [
+        "0007",
+        "0023"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 10,
+          "active_ranges": [
+            "450..459"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0007",
+        "0017"
+      ],
+      "rfc": "0033",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0033-hook-session-attestation-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0033-01",
+            "FIG-0033-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0033-hook-session-attestation-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0033-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1"
+      ],
+      "title": "Hook — session-attestation",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-006-status-pr-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+      ],
+      "chars": 16829,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-006",
+        "D2432-007",
+        "D2432-008",
+        "D40ff-008",
+        "D65ce-045",
+        "D7141-024",
+        "D7141-094",
+        "D8326-009",
+        "Df9cf-039",
+        "Df9cf-056",
+        "Df9cf-057"
+      ],
+      "description": "Offline engineering-status session-start hook reporting open issues per milestone from a local snapshot without blocking startup.",
+      "file": "rfcs/0034-hook-engineering-status.md",
+      "in_links": [
+        "0015",
+        "0024"
+      ],
+      "open_questions": 2,
+      "out_links": [
+        "0000",
+        "0014",
+        "0015"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 10,
+          "active_ranges": [
+            "500..509"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0017"
+      ],
+      "rfc": "0034",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0034-hook-engineering-status-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0034-01",
+            "FIG-0034-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0034-hook-engineering-status-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0034-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1"
+      ],
+      "title": "Hook — engineering-status",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb34e-006-status-pr-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+      ],
+      "chars": 17664,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-006",
+        "D2432-007",
+        "D2432-008",
+        "D2882-041",
+        "D2882-044",
+        "D40ff-008",
+        "D65ce-021",
+        "Df9cf-029",
+        "Df9cf-056",
+        "Df9cf-057"
+      ],
+      "description": "Pre-tool pr-preflight hook checking gh pr create and edit metadata offline and denying direct MCP pull-request mutations.",
+      "file": "rfcs/0035-hook-pr-preflight.md",
+      "in_links": [],
+      "open_questions": 2,
+      "out_links": [
+        "0000",
+        "0016"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 11,
+          "active_ranges": [
+            "550..560"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0016",
+        "0017"
+      ],
+      "rfc": "0035",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0035-hook-pr-preflight-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0035-01",
+            "FIG-0035-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0035-hook-pr-preflight-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0035-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1"
+      ],
+      "title": "Hook — pr-preflight",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission 0471-rfc-reader",
+        "v1.1 by mission M8326-011-rfc0036-reader-v2"
+      ],
+      "chars": 14008,
+      "created": "2026-12-19",
+      "decisions": [],
+      "description": "Local RFC reader CLI providing compact headers, addressable section and requirement slices, JSON output and supplement guards.",
+      "file": "rfcs/0036-rfc-reader.md",
+      "in_links": [
+        "0000",
+        "0038",
+        "0040"
+      ],
+      "open_questions": 0,
+      "out_links": [
+        "0040"
+      ],
+      "required_by": [
+        "0038"
+      ],
+      "requirements_by_domain": {
+        "RDR": {
+          "active": 13,
+          "active_ranges": [
+            "001..013"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0008"
+      ],
+      "rfc": "0036",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0036-rfc-reader-history.md",
+          "kind": "history",
+          "permanentIds": []
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Reading RFCs without the change log",
+      "version": "1.3"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission Mb3e6-004-author-rfc0037-and-v02-plan for M8326-003-product-capabilities (Antigravity), for the maintainer"
+      ],
+      "chars": 29877,
+      "created": "2026-12-21",
+      "decisions": [
+        "D7141-024",
+        "D7141-038",
+        "D7141-040",
+        "D7141-112",
+        "D7141-114",
+        "D7141-118",
+        "D7141-134",
+        "D7141-154",
+        "D8326-002"
+      ],
+      "description": "Read-only stdio MCP server exposing local viewsesh library listing, inspection and bounded search with hostile-data envelopes.",
+      "file": "rfcs/0037-mcp-server.md",
+      "in_links": [],
+      "open_questions": 4,
+      "out_links": [],
+      "required_by": [],
+      "requirements_by_domain": {
+        "MCP": {
+          "active": 20,
+          "active_ranges": [
+            "001..020"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0001",
+        "0002",
+        "0012",
+        "0013"
+      ],
+      "rfc": "0037",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0037-mcp-server-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0037-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.2"
+      ],
+      "title": "Read-only stdio MCP server",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission M8326-014-rfc0038-tdd-architecture (Antigravity)"
+      ],
+      "chars": 35280,
+      "created": "2026-12-21",
+      "decisions": [
+        "D2432-005",
+        "D2882-008",
+        "D2882-013",
+        "D2882-019",
+        "D40ff-008",
+        "D65ce-029",
+        "D65ce-038",
+        "D65ce-071",
+        "D7141-016",
+        "D7141-071",
+        "D7141-095",
+        "D8326-003",
+        "D8326-004",
+        "D8326-005",
+        "D8326-010",
+        "D8326-013",
+        "D8326-014",
+        "D8326-015",
+        "Df9cf-035"
+      ],
+      "description": "Rejected TDD architecture proposal defining test-plan splits, adversarial verification stages, requirement-test provenance and evidence.",
+      "file": "rfcs/0038-tdd-and-verification.md",
+      "in_links": [],
+      "open_questions": 2,
+      "out_links": [
+        "0000",
+        "0008",
+        "0015",
+        "0016",
+        "0017",
+        "0029",
+        "0036"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "TDD": {
+          "active": 36,
+          "active_ranges": [
+            "001..036"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0008",
+        "0015",
+        "0029",
+        "0036"
+      ],
+      "rfc": "0038",
+      "status": "Rejected",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0038-tdd-and-verification-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0038-01",
+            "FIG-0038-02",
+            "FIG-0038-03",
+            "FIG-0038-04"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0038-tdd-and-verification-examples.md",
+          "kind": "examples",
+          "permanentIds": [
+            "EX-0038-01",
+            "EX-0038-02",
+            "EX-0038-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0038-tdd-and-verification-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0038-01",
+            "REF-0038-02",
+            "REF-0038-03",
+            "REF-0038-04"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0038-tdd-and-verification-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0038-01",
+            "TC-0038-06",
+            "TC-0038-09",
+            "TC-0038-14"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1"
+      ],
+      "title": "Test-driven development and verification architecture",
+      "version": "1.1"
+    },
+    {
+      "accepted_by": "D1062-002",
+      "accepted_date": "2026-12-28",
+      "authors": [
+        "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer",
+        "v1.3–v1.7 by mission M1062-001-rfc0040-r3-and-pr and v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
+      ],
+      "chars": 97382,
+      "created": "2026-12-27",
+      "decisions": [
+        "D1062-001",
+        "D1062-005",
+        "D2432-001",
+        "D2882-019",
+        "D2ffd-001",
+        "D2ffd-002",
+        "D2ffd-004",
+        "D2ffd-005",
+        "D40ff-008",
+        "D65ce-063",
+        "D7141-051",
+        "D8326-013",
+        "D8326-023",
+        "D8326-024",
+        "D8efc-001",
+        "D8efc-003",
+        "D8efc-004"
+      ],
+      "description": "Unifies five governance entities via inline links, strict RFC frontmatter, compiled indexes and diff-derived PR checks.",
+      "file": "rfcs/0040-governance-lifecycle.md",
+      "in_links": [
+        "0000",
+        "0005",
+        "0008",
+        "0015",
+        "0016",
+        "0036"
+      ],
+      "open_questions": 0,
+      "out_links": [
+        "0000",
+        "0005",
+        "0008",
+        "0015",
+        "0016",
+        "0032",
+        "0036",
+        "0041"
+      ],
+      "required_by": [
+        "0041",
+        "0042"
+      ],
+      "requirements_by_domain": {
+        "GOV": {
+          "active": 30,
+          "active_ranges": [
+            "050..053",
+            "055",
+            "060..065",
+            "070..076",
+            "080..086",
+            "090..093",
+            "100"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0005"
+      ],
+      "rfc": "0040",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0040-governance-lifecycle-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0040-01",
+            "FIG-0040-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0040-governance-lifecycle-examples.md",
+          "kind": "examples",
+          "permanentIds": [
+            "EX-0040-01",
+            "EX-0040-02",
+            "EX-0040-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0040-governance-lifecycle-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0040-01",
+            "TC-0040-02"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0",
+        "v0.1"
+      ],
+      "title": "Unified governance lifecycle",
+      "version": "1.9"
+    },
+    {
+      "accepted_by": "D1062-003",
+      "accepted_date": "2026-12-28",
+      "authors": [
+        "mission M2ffd-007-rfc0041-rfc0042-issue-governance (OpenCode) for session commander 2ffd and the maintainer",
+        "v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
+      ],
+      "chars": 67871,
+      "created": "2026-12-27",
+      "decisions": [
+        "D1062-001",
+        "D1062-003",
+        "D1062-005",
+        "D2882-024",
+        "D2ffd-005",
+        "D2ffd-006",
+        "D40ff-008",
+        "D40ff-011",
+        "D65ce-014",
+        "D65ce-045",
+        "D65ce-048",
+        "D65ce-055",
+        "D7141-071",
+        "D7141-084",
+        "D7141-121",
+        "D7141-152",
+        "D8326-023",
+        "D8326-024",
+        "D8efc-003",
+        "D8efc-004",
+        "Df9cf-055"
+      ],
+      "description": "Author-conditional GitHub issue schema, generated public web forms, shared local and CI linter, and five-harness issue-writer.",
+      "file": "rfcs/0041-github-issue-governance.md",
+      "in_links": [
+        "0005",
+        "0015",
+        "0016",
+        "0040",
+        "0042"
+      ],
+      "open_questions": 0,
+      "out_links": [
+        "0015",
+        "0016",
+        "0042"
+      ],
+      "required_by": [
+        "0042"
+      ],
+      "requirements_by_domain": {
+        "ISS": {
+          "active": 17,
+          "active_ranges": [
+            "001..017"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0005",
+        "0015",
+        "0016",
+        "0040"
+      ],
+      "rfc": "0041",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0041-github-issue-governance-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0041-01",
+            "FIG-0041-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0041-github-issue-governance-examples.md",
+          "kind": "examples",
+          "permanentIds": [
+            "EX-0041-01",
+            "EX-0041-02",
+            "EX-0041-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0041-github-issue-governance-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0041-github-issue-governance-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0041-01",
+            "REF-0041-02",
+            "REF-0041-03",
+            "REF-0041-04",
+            "REF-0041-05"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0041-github-issue-governance-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0041-01",
+            "TC-0041-02"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "GitHub issue governance",
+      "version": "1.8"
+    },
+    {
+      "accepted_by": "D1062-004",
+      "accepted_date": "2026-12-28",
+      "authors": [
+        "mission M2ffd-007-rfc0041-rfc0042-issue-governance (OpenCode) for session commander 2ffd and the maintainer",
+        "v1.4 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
+      ],
+      "chars": 46353,
+      "created": "2026-12-27",
+      "decisions": [
+        "D1062-005",
+        "D2432-006",
+        "D2432-007",
+        "D2882-007",
+        "D2882-024",
+        "D2ffd-006",
+        "D40ff-008",
+        "D65ce-014",
+        "D65ce-021",
+        "D65ce-038",
+        "D65ce-043",
+        "D65ce-053",
+        "D65ce-071",
+        "D7141-058",
+        "D8326-009",
+        "D8326-015",
+        "D8326-024",
+        "D8efc-003",
+        "D8efc-004",
+        "Df9cf-001",
+        "Df9cf-038",
+        "Df9cf-055",
+        "Df9cf-056",
+        "Df9cf-057"
+      ],
+      "description": "Five-harness issue-preflight hook gating gh issue create and edit offline with GitHub MCP issue-mutation denials.",
+      "file": "rfcs/0042-hook-issue-preflight.md",
+      "in_links": [
+        "0005",
+        "0015",
+        "0041"
+      ],
+      "open_questions": 0,
+      "out_links": [
+        "0041"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "HOK": {
+          "active": 11,
+          "active_ranges": [
+            "600..610"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0005",
+        "0040",
+        "0041"
+      ],
+      "rfc": "0042",
+      "status": "Accepted",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0042-hook-issue-preflight-diagrams.md",
+          "kind": "diagrams",
+          "permanentIds": [
+            "FIG-0042-01",
+            "FIG-0042-02"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0042-hook-issue-preflight-history.md",
+          "kind": "history",
+          "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0042-hook-issue-preflight-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0042-01",
+            "TC-0042-02"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Hook — issue-preflight",
+      "version": "1.4"
+    }
+  ],
+  "schemaVersion": 1
+}

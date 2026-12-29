@@ -960,6 +960,41 @@ function makeAreaRule(name: string, opts: AreaRuleOpts = {}): string {
   return `---\ndescription: Area rule for ${name}.\npaths:\n${y(opts.paths ?? [`packages/${name}/**`])}\nrfcs:\n${y(opts.rfcs ?? ['rfcs/0001-architecture.md'])}\ndecisions:\n${y(opts.decisions ?? ['D7141-010'])}\nprinciples:\n${y(opts.principles ?? ['P1'])}\nread-first:\n${y(opts.readFirst ?? ['rfcs/0001-architecture.md'])}\ninvariants:\n${inv}\n---\n\n${opts.body ?? `# ${name}\n\nFollow the governing RFC.\n`}`;
 }
 
+function makeFixtureRfcIndex(includeExtra = false): string {
+  const rfcs: Record<string, unknown>[] = [
+    {
+      rfc: '0000',
+      file: 'rfcs/0000-rfc-process.md',
+      status: 'Accepted',
+      title: 'RFC-lite process',
+      version: '1.0',
+      requirements_by_domain: {},
+    },
+    {
+      rfc: '0001',
+      file: 'rfcs/0001-architecture.md',
+      status: 'Accepted',
+      title: 'Architecture',
+      version: '1.0',
+      requirements_by_domain: {
+        HRN: { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] },
+        ING: { active: 2, active_ranges: ['001..002'], superseded: 0, superseded_ids: [] },
+      },
+    },
+  ];
+  if (includeExtra) {
+    rfcs.push({
+      rfc: '0002',
+      file: 'rfcs/0002-extra.md',
+      status: 'Accepted',
+      title: 'Extra',
+      version: '1.0',
+      requirements_by_domain: {},
+    });
+  }
+  return `${JSON.stringify({ schemaVersion: 1, rfcs }, null, 2)}\n`;
+}
+
 function fullModeTree(overrides: Tree = {}): Tree {
   const rules: Tree = {};
   for (const [name, globs, check] of ALL_AREAS) {
@@ -972,6 +1007,7 @@ function fullModeTree(overrides: Tree = {}): Tree {
     'AGENTS.md': FIXTURE_AGENTS_HR,
     'agents/hard-rules.json': `${JSON.stringify(FIXTURE_HARD_RULES, null, 2)}\n`,
     'docs/decisions.md': FIXTURE_DECISIONS,
+    'docs/engineering/rfc-index.json': makeFixtureRfcIndex(false),
     'rfcs/0000-rfc-process.md': FIXTURE_RFC_0000,
     'rfcs/0001-architecture.md': FIXTURE_RFC_0001,
     'packages/core/src/adapters/a.ts': 'export const ok = true;\n',
@@ -1034,7 +1070,10 @@ test('REQ-HRN-046 REQ-HRN-293 REQ-HRN-047 REQ-HRN-069 enforces all 14 area rules
   failTree(t, fullModeTree({ 'agents/rules/ingest.md': noCheck }), 'missing invariant check', ['REQ-HRN-046', 'agents/rules/ingest.md']);
   const uncovered = fullModeTree({ 'packages/orphan/src/a.ts': 'export {};\n', 'tools/orphan/src/b.ts': 'export {};\n' });
   failTree(t, uncovered, 'uncovered files', ['REQ-HRN-047', 'packages/orphan/src/a.ts', 'tools/orphan/src/b.ts']);
-  const orphanRfc = fullModeTree({ 'rfcs/0002-extra.md': '# RFC-0002: Extra\n\n- Status: Accepted\n\n## Summary\n\nUncovered.\n' });
+  const orphanRfc = fullModeTree({
+    'rfcs/0002-extra.md': '# RFC-0002: Extra\n\n- Status: Accepted\n\n## Summary\n\nUncovered.\n',
+    'docs/engineering/rfc-index.json': makeFixtureRfcIndex(true),
+  });
   failTree(t, orphanRfc, 'uncovered Accepted RFC', ['REQ-HRN-069', 'rfcs/0002-extra.md']);
 });
 
@@ -1265,48 +1304,6 @@ test('REQ-HRN-250 REQ-HRN-251 REQ-HRN-252 REQ-HRN-253 REQ-HRN-254 validates the 
   const rwTree = (b: number) => fullProfilesTree({ 'agents/profiles/rfc-writer.md': makeProfile('rfc-writer', ['{rfc}'], [], b) });
   assert.equal(syncTree(t, rwTree(rfcLen)).ok, true, 'exact resolution budget passes');
   failTree(t, rwTree(rfcLen - 1), 'over rfc budget', ['REQ-HRN-254', 'rfcs/0001-architecture.md', String(rfcLen)]);
-});
-
-test('REQ-HRN-258 REQ-HRN-259 REQ-HRN-260 generates rfc-summary.md in order with ranges, questions, links, missing-part errors, and size caps', (t) => {
-  const qs = [`- ${'Q'.repeat(175)} OVER_160_TAIL. Second sentence ignored.`, ...Array.from({ length: 8 }, (_, i) => `- Question ${i + 2} body?`)].join('\n');
-  const rfc1 = `# RFC-0001: Alpha\n\n- Status: Accepted\n\nVersions:\n\n- v1.2 (2026-12-10): latest.\n\n## Summary\n\nAlpha first paragraph links [RFC-0002](0002-beta.md).\n\nSecond paragraph omitted.\n\n## Requirements\n\n| ID | Requirement (EARS) |\n|----|--------------------|\n| REQ-HRN-001 | One. |\n| REQ-HRN-002 | Two. |\n| REQ-HRN-003 | Three. |\n| REQ-HRN-005 | Five. |\n\n## Unresolved questions\n\n${qs}\n`;
-  const rfc2 = '# RFC-0002: Beta\n\n- Status: Proposed\n\n## Summary\n\nBeta summary.\n';
-  const index =
-    '# RFCs\n\n| RFC | Title | Status |\n|-----|-------|--------|\n| [0002](0002-beta.md) | Beta | Proposed |\n| [0000](0000-rfc-process.md) | Process | Accepted |\n| [0001](0001-alpha.md) | Alpha | Accepted |\n';
-  const rfcFiles = { 'rfcs/README.md': index, 'rfcs/0000-rfc-process.md': FIXTURE_RFC_0000, 'rfcs/0001-alpha.md': rfc1, 'rfcs/0002-beta.md': rfc2 };
-  const dir = createFixtureRepo(t, baseTree(rfcFiles));
-  assert.equal(runSync(dir, { check: false }).ok, true, 'valid RFC tree generates rfc-summary.md');
-
-  assert.equal(fs.existsSync(path.join(dir, 'docs/engineering/rfc-summary.md')), true, 'generates docs/engineering/rfc-summary.md');
-  const sum = readRel(dir, 'docs/engineering/rfc-summary.md');
-  const [idx0, idx1, idx2] = [sum.indexOf('RFC-0000'), sum.indexOf('RFC-0001'), sum.indexOf('RFC-0002')];
-  assert.ok(idx0 !== -1 && idx0 < idx1 && idx1 < idx2, 'entries are sorted in RFC number order');
-  assert.ok(sum.includes('unversioned') && sum.includes('none'), 'shows unversioned and none when optional parts absent');
-  assert.ok(sum.includes('REQ-HRN-001 to 003, 005') && sum.includes('v1.2'), 'joins requirement ranges and shows version');
-  assert.ok(sum.includes('Alpha first paragraph') && !sum.includes('Second paragraph omitted.'), 'keeps Summary first paragraph only');
-  assert.ok(/\b9\b/.test(sum.slice(idx1, idx2)) && sum.includes('Question 8 body?') && !sum.includes('Question 9 body?'), 'counts 9 and caps at 8 questions');
-  assert.ok(!sum.includes('OVER_160_TAIL') && !sum.includes('Second sentence ignored.'), 'cuts first sentence at 160 chars');
-  assert.ok(sum.includes(String(rfc1.length)) && sum.slice(idx1, idx2).includes('0002') && sum.slice(idx2).includes('0001'), 'char size and two-way links');
-
-  const oneIdx = '| RFC | Title | Status |\n|---|----|---|\n| [0002](0002-beta.md) | Beta | Proposed |\n';
-  for (const [part, body] of [
-    ['title', 'Not a title\n\n- Status: Proposed\n\n## Summary\n\nHi.\n'],
-    ['status', '# RFC-0002: Beta\n\n## Summary\n\nHi.\n'],
-    ['summary', '# RFC-0002: Beta\n\n- Status: Proposed\n\n## Design\n\nHi.\n'],
-  ] as const) {
-    failTree(t, baseTree({ 'rfcs/README.md': oneIdx, 'rfcs/0002-beta.md': body }), `missing ${part}`, ['REQ-HRN-259', '0002-beta.md', new RegExp(part, 'i')]);
-  }
-  const bigRfc = `# RFC-0002: Beta\n\n- Status: Proposed\n\n## Summary\n\n${'x'.repeat(3500)}\n`;
-  failTree(t, baseTree({ 'rfcs/README.md': oneIdx, 'rfcs/0002-beta.md': bigRfc }), 'entry > 3500 chars', ['REQ-HRN-260', '0002', /\d{4,}/]);
-
-  const many: Tree = {};
-  const rows = ['| RFC | Title | Status |', '|-----|-------|--------|'];
-  for (let i = 1; i <= 16; i += 1) {
-    const num = String(i).padStart(4, '0');
-    rows.push(`| [${num}](${num}-r.md) | R${num} | Proposed |`);
-    many[`rfcs/${num}-r.md`] = `# RFC-${num}: R${num}\n\n- Status: Proposed\n\n## Summary\n\n${'y'.repeat(2600)}\n`;
-  }
-  failTree(t, baseTree({ 'rfcs/README.md': `${rows.join('\n')}\n`, ...many }), 'file > 40000 chars', ['REQ-HRN-260', '0001', /\d{4,}/]);
 });
 
 test('REQ-HRN-283 embeds demoted profile bodies in all reviewer subagents and fails --check citing REQ-HRN-283 when omitted', (t) => {
@@ -1570,89 +1567,6 @@ test('REQ-HRN-006 generates docs/engineering/research-summary.md <= 8000 chars c
   for (const target of indexedTargets) {
     assert.ok(summary.includes(`../research/${target}`), `expected research-summary.md to link ../research/${target}`);
   }
-});
-
-// D8326-013: compact docs/engineering/rfc-summary.md formatting preserving REQ-HRN-258..260 fields with >= 4,000 B headroom
-
-test('REQ-HRN-258 REQ-HRN-260 compacts docs/engineering/rfc-summary.md to <= 36000 chars (>= 4000 B headroom) on real rfcs/ while preserving all required fields (D8326-013)', (t) => {
-  const rfcsDir = path.join(REPO_ROOT, 'rfcs');
-  const codexReadingRaw = fs.readFileSync(path.join(REPO_ROOT, 'agents/codex-reading.json'), 'utf8');
-  const codexReading = JSON.parse(codexReadingRaw) as { items: { path: string }[] };
-  const realRfcs: Tree = {
-    'agents/codex-reading.json': codexReadingRaw,
-    'agents/codex.json': fs.readFileSync(path.join(REPO_ROOT, 'agents/codex.json'), 'utf8'),
-  };
-  for (const item of codexReading.items) {
-    if (item.path !== 'AGENTS.md' && item.path !== 'docs/design-principles.md' && !item.path.startsWith('rfcs/')) {
-      realRfcs[item.path] = fs.readFileSync(path.join(REPO_ROOT, item.path), 'utf8');
-    }
-  }
-  for (const entry of fs.readdirSync(rfcsDir, { withFileTypes: true })) {
-    if (entry.isFile() && entry.name.endsWith('.md')) {
-      realRfcs[`rfcs/${entry.name}`] = fs.readFileSync(path.join(rfcsDir, entry.name), 'utf8');
-    }
-  }
-
-  const indexText = realRfcs['rfcs/README.md'];
-  assert.ok(indexText !== undefined, 'real rfcs/README.md exists');
-  const indexed: { num: string; filename: string }[] = [];
-  const seen = new Set<string>();
-  for (const line of indexText.replace(/\r\n/g, '\n').split('\n')) {
-    const m = /^\|\s*\[(\d{4})\]\(([^)\s]+\.md)\)\s*\|/.exec(line);
-    if (m !== null && !seen.has(m[1])) {
-      seen.add(m[1]);
-      indexed.push({ num: m[1], filename: m[2] });
-    }
-  }
-  indexed.sort((a, b) => Number.parseInt(a.num, 10) - Number.parseInt(b.num, 10));
-  assert.ok(indexed.length >= 30, `expected real rfcs/README.md to index RFCs; got ${indexed.length}`);
-
-  const dir = createFixtureRepo(t, baseTree(realRfcs));
-  const r = runSync(dir, { check: false });
-  assert.equal(r.ok, true, `expected sync on real rfcs/ to succeed; errors: ${r.errors.join('\n')}`);
-
-  const sum = readRel(dir, 'docs/engineering/rfc-summary.md');
-  assert.ok(sum.length <= 36000, `expected compact rfc-summary.md <= 36000 chars (>= 4000 B headroom under 40000); got ${sum.length}`);
-  assert.ok(
-    Buffer.byteLength(sum, 'utf8') <= 36000,
-    `expected compact rfc-summary.md <= 36000 bytes (>= 4000 B headroom under 40000); got ${Buffer.byteLength(sum, 'utf8')}`,
-  );
-
-  // Every indexed RFC stays present in ascending order with required metadata fields preserved
-  let prevIdx = -1;
-  for (const rfc of indexed) {
-    const raw = realRfcs[`rfcs/${rfc.filename}`];
-    assert.ok(raw !== undefined, `rfcs/${rfc.filename} exists`);
-    const lines = raw.replace(/\r\n/g, '\n').split('\n');
-    const titleM = /^# RFC-\d{4}:\s+(.+)$/.exec(lines[0] ?? '');
-    const statusLine = lines.find((l) => /^- Status:\s*\S/.test(l));
-    assert.ok(titleM !== null && statusLine !== undefined, `rfcs/${rfc.filename} has title and status`);
-    const status = statusLine.replace(/^- Status:\s*/, '').trim();
-
-    const heading = `## RFC-${rfc.num}: ${titleM[1].trim()}`;
-    const idx = sum.indexOf(heading);
-    assert.ok(idx > prevIdx, `expected "${heading}" in ascending RFC order`);
-    prevIdx = idx;
-
-    const nextIdx = sum.indexOf('\n## RFC-', idx + heading.length);
-    const section = sum.slice(idx, nextIdx === -1 ? sum.length : nextIdx);
-    assert.ok(section.includes(status), `RFC-${rfc.num} preserves status "${status}"`);
-    assert.ok(section.includes(String(raw.length)), `RFC-${rfc.num} preserves size ${raw.length}`);
-  }
-
-  // Spot-check requirement ranges, two-way links, lead summary, and open questions on RFC-0000 and RFC-0001
-  const rfc0Start = sum.indexOf('## RFC-0000:');
-  const rfc1Start = sum.indexOf('## RFC-0001:');
-  const rfc2Start = sum.indexOf('## RFC-0002:');
-  const sec0 = sum.slice(rfc0Start, rfc1Start);
-  const sec1 = sum.slice(rfc1Start, rfc2Start);
-  assert.ok(sec0.includes('REQ-GOV-001 to 029'), 'RFC-0000 preserves joined requirement ranges');
-  assert.ok(sec0.includes('0005'), 'RFC-0000 preserves RFC cross-links');
-  assert.ok(sec0.includes('Write testable requirements before code'), 'RFC-0000 preserves lead summary');
-  assert.ok(sec1.includes('REQ-CLI-001') && sec1.includes('REQ-UI-001'), 'RFC-0001 preserves requirement ranges');
-  assert.ok(sec1.includes('0002') && sec1.includes('0003'), 'RFC-0001 preserves out/in links');
-  assert.ok(sec1.includes('viewsesh is an Electron desktop app'), 'RFC-0001 preserves lead summary');
-  assert.match(sec1, /^- /m, 'RFC-0001 preserves open question bullets');
 });
 
 // REQ-HRN-179: canonical rfc-reviewer skill, profile, prompt and four-harness read-only native subagent sync (D8326-016)

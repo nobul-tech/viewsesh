@@ -1,10 +1,22 @@
-# RFC-0001: Architecture
+---
+rfc: "0001"
+status: Accepted
+accepted_date: "2026-12-10"
+accepted_by: D7141-158
+created: "2026-12-08"
+version: "1.22"
+target:
+  - v0.1
+description: "Electron desktop viewer and CLI over one offline TypeScript core with SQLite storage and allow-listed rendering."
+authors:
+  - "session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-10, D7141-158)
-- Created: 2026-12-08
-- Authors: session commander 7141 (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0001: Architecture
 
 Versions:
 

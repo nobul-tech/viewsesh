@@ -1,12 +1,25 @@
-# RFC-0017: Harness and hook engineering standards
+---
+rfc: "0017"
+status: Proposed
+created: "2026-12-13"
+version: "1.7"
+target:
+  - v0.0
+  - v0.1
+description: "Engineering standard for development harnesses and hooks: lifecycles, ten artifact categories, shims, qualification and matrices."
+authors:
+  - "mission 65ce-13-1-rfc0017 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer"
+  - "expanded in v1.4 by mission Mae92-005-rfc0017 (Antigravity)"
+requires:
+  - "0000"
+  - "0005"
+  - "0014"
+  - "0015"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-13
-- Authors: mission 65ce-13-1-rfc0017 for mission
-  65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer;
-  expanded in v1.4 by mission Mae92-005-rfc0017 (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0017: Harness and hook engineering standards
 
 Versions:
 

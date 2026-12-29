@@ -1,11 +1,25 @@
-# RFC-0015: Agentic development process
+---
+rfc: "0015"
+status: Accepted
+accepted_date: "2026-12-12"
+accepted_by: D717a-011
+created: "2026-12-11"
+version: "1.14"
+target:
+  - v0.0
+description: "Agentic engineering process for pull request provenance, size thresholds, reviews, delegation, worktrees, progress and issues."
+authors:
+  - "mission 40ff-13-rfc15-process for session commander 40ff (Antigravity), for the maintainer"
+requires:
+  - "0000"
+  - "0005"
+  - "0007"
+  - "0008"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-12, D717a-011)
-- Created: 2026-12-11
-- Authors: mission 40ff-13-rfc15-process for session commander 40ff
-  (Antigravity), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0015: Agentic development process
 
 Versions:
 

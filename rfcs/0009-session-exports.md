@@ -1,11 +1,24 @@
-# RFC-0009: Session exports
+---
+rfc: "0009"
+status: Accepted
+accepted_date: "2026-12-09"
+accepted_by: D7141-099
+created: "2026-12-09"
+version: "1.12"
+target:
+  - v0.1
+description: "Deterministic HTML, Markdown and JSON session exports sharing renderer safety, custody files and CLI byte parity."
+authors:
+  - "mission 7141-36-export-rfc for session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0002"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-09, D7141-099)
-- Created: 2026-12-09
-- Authors: mission 7141-36-export-rfc for session commander 7141 (Claude
-  Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0009: Session exports
 
 Versions:
 

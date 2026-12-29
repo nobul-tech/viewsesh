@@ -1,10 +1,23 @@
-# RFC-0005: Agent harness
+---
+rfc: "0005"
+status: Accepted
+accepted_date: "2026-12-09"
+accepted_by: D7141-098
+created: "2026-12-08"
+version: "1.32"
+target:
+  - v0.0
+  - v0.1
+description: "Shared harness guides, area rules, hooks, skills, profiles and saved reviewers generated from canonical sources in agents/."
+authors:
+  - "session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-09, D7141-098)
-- Created: 2026-12-08
-- Authors: session commander 7141 (Claude Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0005: Agent harness
 
 Versions:
 

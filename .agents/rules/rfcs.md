@@ -13,7 +13,8 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 `agents/prompts/rfc-writer.md` before authoring or amending an RFC or
 supplement (`P12`, `P17`, `P19`, `P20`, `P25`; `D7141-003`, `041`, `056`,
 `071`, `086`, `125`, `151`, `D40ff-008`, `D65ce-039`, `064`, `D8326-016`,
-`024`, `D8efc-001`, `D2ffd-001`, `002`, `D1062-001`, `006`). Follow
+`024`, `D8efc-001`, `D2ffd-001`, `002`, `004`, `D1062-001`, `002`, `006`).
+Follow
 [RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
 (`REQ-DOC-001` to `012`, `D65ce-060` to `062`).
 
@@ -32,10 +33,11 @@ bulky non-normative material in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   non-behavioral legacy RFI/superseded-ID cleanups (`D1062-001`).
 - `RFC-2` (`REQ-BLD-039`) and `RFC-3` (`REQ-BLD-038`): Pick unique IDs inside
   the RFC's [reserved range](../../rfcs/README.md#requirement-id-ranges).
-- `RFC-4` (`REQ-HRN-259`): Preserve `# RFC-<NNNN>: <title>`, `- Status:` and
-  `## Summary` lead; stay inside
-  [summary limits](../../rfcs/0005-agent-harness.md#rfc-summary)
-  (`REQ-HRN-260`, `D8326-013`).
+- `RFC-4` (`REQ-GOV-071`): Maintain strict YAML frontmatter (`REQ-GOV-060`),
+  sole `# RFC-<NNNN>: <title>`, `Versions:` block and `## Summary`; keep
+  descriptions `<= 250` chars within
+  [governance summary limits](../../rfcs/0040-governance-lifecycle.md#requirements)
+  (`REQ-GOV-071`, `D2ffd-004`, `D8326-013`).
 - `RFC-5` (`review`): Name mission and changes in `Versions:`, keep at most
   three inline entries and archive older ones verbatim in `-history.md` with
   one trailing pointer (`REQ-GOV-016`, `D8326-004`).

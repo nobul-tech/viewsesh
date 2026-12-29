@@ -1,11 +1,25 @@
-# RFC-0014: Harness evaluation
+---
+rfc: "0014"
+status: Accepted
+accepted_date: "2026-12-12"
+accepted_by: D717a-010
+created: "2026-12-09"
+version: "1.12"
+target:
+  - v0.0
+  - v0.1
+description: "Deterministic, live-loading and behavioural evaluations for harness rules, hooks, skills and permissions across supported tools."
+authors:
+  - "mission 7141-73-harness-rfcs for session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0005"
+  - "0008"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-12, D717a-010)
-- Created: 2026-12-09
-- Authors: mission 7141-73-harness-rfcs for session commander 7141 (Claude
-  Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0014: Harness evaluation
 
 Versions:
 

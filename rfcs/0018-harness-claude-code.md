@@ -1,13 +1,23 @@
-# RFC-0018: Claude Code harness engineering
+---
+rfc: "0018"
+status: Proposed
+created: "2026-12-13"
+version: "1.2"
+target:
+  - v0.1
+description: "Claude Code native harness integration covering loading order, permissions, hook shims, evaluation launches and attestation."
+authors:
+  - "mission 65ce-13-2-rfc0018 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer"
+  - "recovered and reconciled in v1.1 by mission M6c72-001-rfc0018-claude-code for M8326-006-native-harnesses (Antigravity)"
+requires:
+  - "0005"
+  - "0014"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-13
-- Authors: mission 65ce-13-2-rfc0018 for mission
-  65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer;
-  recovered and reconciled in v1.1 by mission M6c72-001-rfc0018-claude-code
-  for M8326-006-native-harnesses (Antigravity)
-- Supersedes:
-- Superseded by:
+# RFC-0018: Claude Code harness engineering
 
 Versions:
 

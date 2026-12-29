@@ -1,11 +1,24 @@
-# RFC-0011: User interface
+---
+rfc: "0011"
+status: Accepted
+accepted_date: "2026-12-12"
+accepted_by: D717a-008
+created: "2026-12-09"
+version: "1.10"
+target:
+  - v0.1
+description: "Desktop main window layout, provenance band, detail panel, keyboard model, OS menus, theming and WCAG 2.2 AA accessibility."
+authors:
+  - "mission 7141-66-ui-rfc for session commander 7141 (Claude Code), for the maintainer"
+requires:
+  - "0000"
+  - "0001"
+  - "0002"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Accepted (2026-12-12, D717a-008)
-- Created: 2026-12-09
-- Authors: mission 7141-66-ui-rfc for session commander 7141 (Claude
-  Code), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0011: User interface
 
 Versions:
 

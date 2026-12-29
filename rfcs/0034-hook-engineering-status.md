@@ -1,11 +1,22 @@
-# RFC-0034: Hook — engineering-status
+---
+rfc: "0034"
+status: Proposed
+created: "2026-12-21"
+version: "1.1"
+target:
+  - v0.0
+  - v0.1
+description: "Offline engineering-status session-start hook reporting open issues per milestone from a local snapshot without blocking startup."
+authors:
+  - "mission Mb34e-006-status-pr-hooks for M8326-005-hook-specifications (Antigravity), for the maintainer"
+requires:
+  - "0005"
+  - "0017"
+supersedes: []
+superseded_by: []
+---
 
-- Status: Proposed
-- Created: 2026-12-21
-- Authors: mission Mb34e-006-status-pr-hooks for
-  M8326-005-hook-specifications (Antigravity), for the maintainer
-- Supersedes:
-- Superseded by:
+# RFC-0034: Hook — engineering-status
 
 Versions:
 

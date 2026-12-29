@@ -549,9 +549,10 @@
       "id": "F-HRN-258",
       "title": "Generated RFC summary index docs/engineering/rfc-summary.md (RFC-0005)",
       "requirements": ["REQ-HRN-258", "REQ-HRN-259", "REQ-HRN-260"],
-      "status": "passing",
-      "note": "REQ-HRN-258 to 260 are superseded by Accepted RFC-0040 (REQ-GOV-060, 070 to 072, 075, 076, F-GOV-003, D1062-002); live tools/agent-sync/ generation and tools/agent-sync/test/sync.test.ts stay passing until #424 Milestone 2 (REQ-GOV-053) adds superseded feature status and Milestone 3 (REQ-GOV-065) decouples tools/agent-sync/ and marks F-HRN-258 superseded (bounded interim RFC-4 untested and proof-skip residual risk tracked in RFC-0005 and RFC-0040).",
-      "tests": ["tools/agent-sync/test/sync.test.ts"]
+      "status": "superseded",
+      "supersededBy": ["F-GOV-003"],
+      "note": "Superseded by F-GOV-003 under Accepted RFC-0040 (REQ-GOV-060, REQ-GOV-070 to 072, REQ-GOV-075, REQ-GOV-076, D2ffd-004, D1062-002, #424); docs/engineering/rfc-summary.md and docs/engineering/rfc-index.json are now compiled by npm run governance:sync in tools/governance/.",
+      "tests": []
     },
     {
       "id": "F-HRN-262",

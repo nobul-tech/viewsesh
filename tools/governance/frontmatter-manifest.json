@@ -192,7 +192,7 @@
       "requires": ["0000", "0001", "0002", "0012", "0013"]
     },
     "0038": {
-      "description": "Unified TDD architecture defining test-plan splits, adversarial verification stages, requirement-test provenance and evidence.",
+      "description": "Rejected TDD architecture proposal defining test-plan splits, adversarial verification stages, requirement-test provenance and evidence.",
       "target": ["v0.0", "v0.1"],
       "requires": ["0000", "0008", "0015", "0029", "0036"]
     },

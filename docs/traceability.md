@@ -48,7 +48,7 @@ Generated from `rfcs/` and repository test files.
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 | [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Rejected | 36 | 0 | 36 |
-| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 27 | 3 |
+| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 28 | 2 |
 | [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 0 | 17 |
 | [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 0 | 11 |
 
@@ -254,7 +254,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-062 | 0040 | `tools/governance/test/frontmatter.test.ts` |
 | REQ-GOV-063 | 0040 | `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-GOV-064 | 0040 | `tools/governance/test/rfc-reader.test.ts` |
-| REQ-GOV-070 | 0040 | `tools/governance/test/macos-metadata.test.ts`, `tools/governance/test/trace.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-GOV-065 | 0040 | `tools/governance/test/frontmatter-codemod.test.ts` |
+| REQ-GOV-070 | 0040 | `tools/agent-sync/test/sync.test.ts`, `tools/governance/test/frontmatter-codemod.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/governance/test/trace.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-GOV-071 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-072 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-073 | 0040 | `tools/governance/test/governance-sync.test.ts` |
@@ -1199,7 +1200,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-027 | 0000 |
 | REQ-GOV-028 | 0000 |
 | REQ-GOV-029 | 0000 |
-| REQ-GOV-065 | 0040 |
 | REQ-GOV-093 | 0040 |
 | REQ-GOV-100 | 0040 |
 | REQ-HOK-600 | 0042 |
