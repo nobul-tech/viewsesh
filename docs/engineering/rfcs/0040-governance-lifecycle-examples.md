@@ -84,8 +84,9 @@ Rejected frontmatter samples (each exits 1 fail-closed):
 Compiled derived index snapshots and JSON CLI output from
 `npm run governance:sync` (`REQ-GOV-071` to `REQ-GOV-075`).
 
-Compact 5-column passive `docs/engineering/rfc-summary.md` excerpt (exact
-372-char header + active-only multi-domain ranges):
+Compact 5-column passive `docs/engineering/rfc-summary.md` excerpt (historical
+pre-acceptance `v1.7` snapshot; exact 372-char header + active-only
+multi-domain ranges; `RFC-0040` is now Accepted under `D1062-002`):
 
 ```markdown
 <!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-071);
@@ -104,7 +105,8 @@ or machine index `docs/engineering/rfc-index.json`.
 ```
 
 `docs/engineering/rfc-index.json` entry excerpt (`schemaVersion: 1`,
-byte-order-sorted keys, illustrative `chars` value):
+historical pre-acceptance `v1.7` snapshot, byte-order-sorted keys,
+illustrative `chars` value):
 
 ```json
 {
@@ -171,7 +173,8 @@ byte-order-sorted keys, illustrative `chars` value):
 ```
 
 `docs/engineering/governance-index.json` excerpt (`schemaVersion: 1`,
-byte-order-sorted keys, seven independent `D2882-019` evidence stages):
+historical pre-acceptance `v1.7` snapshot, byte-order-sorted keys, seven
+independent `D2882-019` evidence stages):
 
 ```json
 {

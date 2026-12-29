@@ -5,7 +5,7 @@
 
 ## RFC-0000: RFC-lite process
 
-Accepted (2026-12-08, D7141-076); v1.7; 46886c; Q:1; REQ-GOV-001 to 028;
+Accepted (2026-12-08, D7141-076); v1.7; 46486c; Q:1; REQ-GOV-001 to 028;
 Out:0005,0008,0015,0016,0017,0021,0036,0040;
 In:0005,0008,0010,0012,0013,0015,0016,0017,0018,0019,0020,0021,0022,0023,0026,0027,0028,0029,0032,0034,0035,0038,0040
 
@@ -111,9 +111,9 @@ agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Accepted (2026-12-09, D7141-098); v1.32; 167003c; Q:5; REQ-HRN-001 to 017, 025
+Accepted (2026-12-09, D7141-098); v1.32; 168345c; Q:5; REQ-HRN-001 to 017, 025
 to 074, 080 to 082, 171 to 182, 250 to 293, 306 to 307;
-Out:0000,0001,0003,0004,0007,0008,0010,0012,0013,0014,0015,0016,0017,0021,0023,0040;
+Out:0000,0001,0003,0004,0007,0008,0010,0012,0013,0014,0015,0016,0017,0021,0023,0040,0041,0042;
 In:0000,0004,0007,0008,0014,0015,0016,0017,0019,0020,0022,0023,0040
 
 Guides, rules, hooks, skills, profiles and saved reviewers keep Claude Code,
@@ -352,8 +352,9 @@ D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Accepted (2026-12-12, D717a-011); v1.13; 75187c; Q:2; REQ-PRC-001 to 027, 080 to
-083, 095 to 106, 120 to 133; Out:0000,0004,0005,0007,0008,0014,0016,0034,0040;
+Accepted (2026-12-12, D717a-011); v1.13; 76782c; Q:2; REQ-PRC-001 to 027, 080 to
+083, 095 to 106, 120 to 133;
+Out:0000,0004,0005,0007,0008,0014,0016,0034,0040,0041,0042;
 In:0000,0005,0008,0016,0017,0021,0023,0034,0038,0040,0041
 
 This RFC sets the engineering process for agents working on viewsesh. It covers
@@ -368,9 +369,9 @@ provides background (D40ff-006).
 
 ## RFC-0016: Change delivery lifecycle
 
-Accepted (2026-12-19, D0ea4-001); v1.8; 93102c; Q:2; REQ-DLV-001 to 015, 020 to
+Accepted (2026-12-19, D0ea4-001); v1.8; 93450c; Q:2; REQ-DLV-001 to 015, 020 to
 023, 030 to 032, 040 to 044, 050 to 051, 053 to 056, 060 to 065, 070 to 076, 080
-to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023,0040;
+to 082; Out:0000,0005,0007,0008,0010,0014,0015,0017,0021,0023,0040,0041;
 In:0000,0004,0005,0007,0008,0015,0017,0021,0022,0023,0035,0038,0040,0041
 
 Follow a change from its branch through review, verified squash on `main` and
@@ -672,7 +673,7 @@ with a warning to CI on internal errors.
 
 ## RFC-0036: Reading RFCs without the change log
 
-Proposed; v1.3; 13653c; Q:none; REQ-RDR-001 to 013; Out:0040; In:0000,0038,0040
+Proposed; v1.3; 13773c; Q:none; REQ-RDR-001 to 013; Out:0040; In:0000,0038,0040
 
 Read RFCs and companion supplements losslessly via compact headers, addressable
 slices, JSON output, and a zero-REQ supplement table guard.
@@ -716,24 +717,23 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 ## RFC-0040: Unified governance lifecycle
 
-Accepted (2026-12-28, D1062-002); v1.8; 94833c; Q:none; REQ-GOV-050 to 053, 055,
+Accepted (2026-12-28, D1062-002); v1.8; 98215c; Q:none; REQ-GOV-050 to 053, 055,
 060 to 065, 070 to 076, 080 to 086, 090 to 093, 100;
-Out:0000,0005,0008,0015,0016,0032,0036; In:0000,0005,0008,0015,0016,0036
+Out:0000,0005,0008,0015,0016,0032,0036,0041; In:0000,0005,0008,0015,0016,0036
 
-Unify Decisions, Principles, Requirements, Features and PRs via inline links,
-YAML frontmatter, `tools/governance/` indexes and `check:refs`/`audit:refs`,
-retiring `357-*.csv` (`#424`).
+Unify Decisions, Principles, Requirements, Features and PRs via YAML
+frontmatter, `tools/governance/` indexes and `check:refs`/`audit:refs` (`#424`).
 
 ## RFC-0041: GitHub issue governance
 
-Accepted (2026-12-28, D1062-003); v1.8; 63697c; Q:none; REQ-ISS-001 to 017;
-Out:0015,0016,0042; In:0042
+Accepted (2026-12-28, D1062-003); v1.8; 67583c; Q:none; REQ-ISS-001 to 017;
+Out:0015,0016,0042; In:0005,0015,0016,0040,0042
 
 GitHub issue schema, web forms, linter and writer (`#425`).
 
 ## RFC-0042: Hook — issue-preflight
 
-Accepted (2026-12-28, D1062-004); v1.4; 45127c; Q:none; REQ-HOK-600 to 610;
-Out:0041; In:0041
+Accepted (2026-12-28, D1062-004); v1.4; 46095c; Q:none; REQ-HOK-600 to 610;
+Out:0041; In:0005,0015,0041
 
 Five-harness `gh issue` pre-flight hook and MCP denies (`#425`).

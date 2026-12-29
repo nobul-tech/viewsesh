@@ -110,7 +110,7 @@ Discover companion supplements for `rfcs/<NNNN>-<slug>.md` at
 closed D8326-004 and D8326-010 kinds: `diagrams`, `examples`, `reference`,
 `rollout`, `history`, `test-plan`. `#424` implementation under Accepted
 [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-064`, `REQ-GOV-070`,
-`D2ffd-004`, `D1062-002`) renames `tools/trace/` to `tools/governance/`,
+`D2ffd-004`, `D1062-002`, S3) renames `tools/trace/` to `tools/governance/`,
 switches `PERMANENT_ID_RE` from legacy `TP-` to canonical `TC-`
 (`/^((?:FIG|EX|REF|TC)-\d{4}-\d{2})\b/`, matching `RFC-0000 REQ-GOV-018`),
 adds YAML frontmatter compaction for default headers and adds `--list` and
@@ -193,4 +193,6 @@ None.
 
 - S1: `rfcs/0008-repository-build-release.md` at `257a7795`.
 - S2: Commander decisions D8326-003, D8326-004, D8326-005 and D8326-010
-  (`docs/decisions.md`).
+  (`docs/decisions.md` at `315e94bf`).
+- S3: `docs/decisions.md` v1.78 (`9ae8974d` plus `D1062-002`, listing
+  `D2ffd-004` and `D1062-002`).

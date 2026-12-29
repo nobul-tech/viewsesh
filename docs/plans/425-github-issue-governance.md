@@ -9,6 +9,10 @@ policy lives in [decisions.md](../decisions.md),
 [rfcs/](../../rfcs/README.md). Move this file to `docs/plans/completed/` once
 [#425][425] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.4 (2026-12-28): updates `RFC-0040`, `RFC-0041` and `RFC-0042` status to
+`Accepted` (`D1062-002` to `D1062-005`, `decisions.md` `v1.78`,
+`design-principles.md` `v1.70`).
+
 v1.3 (2026-12-28): reconciles citations after PR `#441` (`88ce4833`,
 `D1062-001`, `P25`), replacing superseded `D2ffd-003` with `D1062-001` and
 updating `decisions.md` (`v1.76`) and `design-principles.md` (`v1.69`).
@@ -37,11 +41,12 @@ compliance audit baseline and the 204-issue empirical `Task` schema baseline.
   native plugin/agent-sync and Codex/OpenCode evaluation enrollment with
   `#431`.
 - [#424][424] (co-designed peer; v0.0; blocks `#426` and `#357`): deliver the
-  unified five-entity governance lifecycle (`Proposed` `RFC-0040`,
+  unified five-entity governance lifecycle (Accepted `RFC-0040`, `D1062-002`,
   `tools/governance/`, RFC YAML frontmatter, `check:refs`/`audit:refs`,
-  retirement of all six `357-*.csv` shadow ledgers). Merged `Proposed`
-  `RFC-0040` and coordinated RFC amendments in `#441` (`88ce4833`), clearing
-  `#425`'s narrow follow-up amendments (`REQ-PRC-019`).
+  retirement of all six `357-*.csv` shadow ledgers). Merged `RFC-0040` and
+  coordinated RFC amendments in `#441` (`88ce4833`) and accepted under
+  `D1062-002`/`D1062-005`, clearing `#425`'s narrow follow-up amendments
+  (`REQ-PRC-019`).
 - [#426][426] (v0.0; blocked by `#424` and `#425`; blocks `#431`): unify durable
   review storage under `docs/engineering/reviews/` with shared
   `RRR-TEMPLATE.md`, five-harness agent write permissions and

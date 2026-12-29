@@ -16,8 +16,9 @@ Versions:
 - v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
   `RFC-0040` status references in Design from `Proposed` to `Accepted`
   (`D1062-002`; keeping `REQ-DLV-004` active until `#424` implements
-  `REQ-GOV-063`, zero normative changes) and archives `v1.5` in
-  `0016-change-delivery-lifecycle-history.md`.
+  `REQ-GOV-063`), adds a `P19` interim-overlap note on maintenance item 19
+  citing `D2ffd-006` and Accepted `RFC-0041` (`D1062-003`; zero normative
+  changes), and archives `v1.5` in `0016-change-delivery-lifecycle-history.md`.
 
 - v1.7 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-DLV-060` with `REQ-DLV-065` keeping `## Decision rollout` conditional on
@@ -834,7 +835,7 @@ Apply the following amendments before implementation under #202.
 | 16. Missing type or milestone, closed blocker | Weekly M4 lists each gap. M6 verifies the item and corrects its links. |
 | 17. Missing issue or condensed form | On change, the entry author repairs the cited line (REQ-PRC-099). In v0.0 `npm run progress:rotate` and its scheduled workflow roll older unpinned entries to `docs/progress-history/YYYY-MM.md` under `REQ-PRC-133` (`D8326-006`). |
 | 18. Missing or stale plan | Weekly M4 reports it. The session commander restores the issue and plan or archives a closed plan. |
-| 19. Open RFIs | File at handoff with the `rfi` label. Weekly M4 lists all and flags those unanswered for seven days for renewed review, without imposing a response deadline. |
+| 19. Open RFIs | File at handoff with the `rfi` label. Weekly M4 lists all and flags those unanswered for seven days for renewed review, without imposing a response deadline. (Under `P19`, `D2ffd-006` and Accepted [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-004` retire standalone `rfi`-labelled GitHub issues so open questions resolve in session, pending `#425`'s companion amendment.) |
 
 Target versions (D717a-005), from research 65ce-9, section 8 (D65ce-030):
 
@@ -1229,6 +1230,6 @@ Verification cases for `RFC-0016` live in
 - S16. Session 8326 commander rulings (2026-12-21 and 2026-12-22,
   `D8326-018`, `RFI 8326-23`) on strict pull request body lint and
   attestation cross-checks.
-- S17. `docs/decisions.md` v1.77 (`D2ffd-001`, `D2ffd-004`, `D2ffd-005`,
-  `D1062-002`) and `docs/plans/424-unified-governance-lifecycle.md` at
-  `9ae8974d`.
+- S17. `docs/decisions.md` v1.78 (`D2ffd-001`, `D2ffd-004` to `006`,
+  `D1062-002`, `D1062-003`) and
+  `docs/plans/424-unified-governance-lifecycle.md` at `9ae8974d`.

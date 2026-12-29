@@ -82,7 +82,7 @@ Prior `#357` shadow CSV ledgers drifted from canonical inline sources and remain
 
 ## Specifications and features
 
-- **RFCs and requirements:** `RFC-0000` (`REQ-GOV-001` to `003`, `005` to `015`, `026`), `RFC-0040` (`Proposed — audit before use`)
+- **RFCs and requirements:** `RFC-0000` (`REQ-GOV-001` to `003`, `005`, `026`), `RFC-0040` (`Accepted`, `D1062-002`), `RFC-0036` (`Proposed — audit before use`)
 - **Features and decisions:** `F-GOV-001`, `D8326-023`, `D2ffd-001`
 - **Plan and coordination:** `docs/plans/357-rfc-consolidation.md`
 

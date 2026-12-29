@@ -11,7 +11,7 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 [RFC-0040](../rfcs/0040-governance-lifecycle.md) (`#441`, `88ce4833`) and
 [RFC-0041](../rfcs/0041-github-issue-governance.md) /
 [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`), and
-accepted all three RFCs under `D1062-002` through `D1062-004`.
+accepted all three RFCs under `D1062-002` through `D1062-005`.
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -49,12 +49,15 @@ accepted all three RFCs under `D1062-002` through `D1062-004`.
     [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
     [#425](https://github.com/nobul-tech/viewsesh/issues/425)): recorded
     commander acceptance decisions `D1062-002` (`RFC-0040` v1.7), `D1062-003`
-    (`RFC-0041` v1.7) and `D1062-004` (`RFC-0042` v1.3) in
-    [decisions.md](decisions.md) (v1.77), promoted all three RFCs to
-    `Accepted` in `rfcs/` and [rfcs/README.md](../rfcs/README.md), applied
-    acceptance-triggered supersessions (`REQ-GOV-006`–`015` in `RFC-0000`,
-    `REQ-HRN-258`–`260` in `RFC-0005`) and status updates (`RFC-0008`,
-    `0015`, `0016`, `0036`), updated `F-GOV-001`/`003`/`004`, `F-HRN-258`,
+    (`RFC-0041` v1.7), `D1062-004` (`RFC-0042` v1.3) and review-after
+    reconciliation ruling `D1062-005` in [decisions.md](decisions.md) (v1.78),
+    updated `P12` in [design-principles.md](design-principles.md) (v1.70),
+    promoted all three RFCs to `Accepted` in `rfcs/` and
+    [rfcs/README.md](../rfcs/README.md), applied acceptance-triggered
+    supersessions (`REQ-GOV-006`–`015` in `RFC-0000`, `REQ-HRN-258`–`260` in
+    `RFC-0005`), status updates (`RFC-0008`, `0015`, `0016`, `0036`) and
+    pre-landing cross-RFC reconciliations across `RFC-0040`–`0042` and
+    companion supplements, updated `F-GOV-001`/`003`/`004`, `F-HRN-258`,
     `F-ISS-001`–`004` and `F-HOK-600`–`602` in [features.json](features.json),
     and registered section-sliced `RFC-0040`/`0041`/`0042` `#Requirements` in
     `agents/rules/{build,harness}.md` (`REQ-HRN-069`, `REQ-ISS-015(7)`).

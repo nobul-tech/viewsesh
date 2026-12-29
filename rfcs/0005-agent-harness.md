@@ -10,9 +10,12 @@ Versions:
 
 - v1.32 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) marks
   `REQ-HRN-258` to `260` superseded by Accepted `RFC-0040` (`REQ-GOV-060`,
-  `070` to `072`, `075`, `076`, `D2ffd-004`, `D1062-002`; keeping `F-HRN-258`
-  passing until `#424` `REQ-GOV-065` cutover), updates `RFC-0040` status
-  references in Design (leaving `REQ-HRN-180` active until `#424` implements
+  `070` to `072`, `075`, `076`, `D2ffd-004`, `D1062-002`; recording the bounded
+  interim `F-HRN-258`/`RFC-4` residual risk until `#424` Milestones 2–4),
+  aligns "Always-loaded text" with `P20` (`D2ffd-002`, `REQ-GOV-050`), notes
+  `P19` overlap on `REQ-HRN-080`/`172` with Accepted `RFC-0041`/`0042`
+  (`D2ffd-006`, `D1062-003`, `D1062-004`), updates `RFC-0040` status references
+  in Design (leaving `REQ-HRN-180` active until `#424` implements
   `REQ-GOV-063`), and archives `v1.29` in `0005-agent-harness-history.md`.
 
 - v1.31 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
@@ -436,7 +439,13 @@ superseding REQ-HRN-282; D717a-002, D717a-003, D717a-004):
   `gh pr edit` stay the one path and the `pr-preflight` hook sees every
   pull request ([RFC-0016](0016-change-delivery-lifecycle.md)
   REQ-DLV-020, 022, 023; D65ce-021). These denies are the only GitHub MCP
-  denies REQ-HRN-080 admits. A Claude Code deny rule takes precedence over
+  denies REQ-HRN-080 admits. Under `P19`, settled decision `D2ffd-006` and
+  Accepted [RFC-0041](0041-github-issue-governance.md) (`REQ-ISS-015(1)`) /
+  [RFC-0042](0042-hook-issue-preflight.md) (`REQ-HOK-606`) widen these
+  single-path denies to four PR and issue tools (`create`/`update` pull request
+  and issue), pending `#425`'s coordinated companion amendment to `REQ-HRN-080`
+  and `REQ-HRN-172` (`D1062-003`, `D1062-004`, S8). A Claude Code deny rule
+  takes precedence over
   an allow rule, so `mcp__github__*` stays in the allow list and still
   covers every other GitHub MCP tool.
 
@@ -895,8 +904,16 @@ header parsing and 5-column `docs/engineering/rfc-summary.md` plus
 `docs/engineering/rfc-index.json` compilation into `tools/governance/` within
 the unchanged 40,000-character cap (`D8326-013`). `tools/agent-sync/` retains
 live `rfc-summary.md` generation and `F-HRN-258` stays `passing` until
-`#424`'s atomic `REQ-GOV-065` cutover decouples `tools/agent-sync/` and marks
-`F-HRN-258` `"superseded"`.
+`#424` Milestone 2 (`REQ-GOV-053`) adds `"superseded"` feature status and
+Milestone 3 (`REQ-GOV-065`) decouples `tools/agent-sync/` and marks
+`F-HRN-258` `"superseded"`. *Interim residual risk:* during this pre-cutover
+window, `docs/engineering/rule-checks.md` reports `RFC-4` (`REQ-HRN-259`) as
+`untested` and `tools/features/src/features-check.ts` skips proof-tag checks on
+`F-HRN-258` (`REQ-HRN-258`–`260` no longer active); owner: `#424 implementer /
+session commander`; compensating control: `tools/agent-sync/test/sync.test.ts`
+continues running in `npm run check` and `npm test` (protected by
+`RFC-0008 REQ-BLD-045`); closure trigger: `#424` Milestones 2–4 (`REQ-GOV-053`,
+`065`, `093` repointing `RFC-4` to `REQ-GOV-071`).
 
 ### Always-loaded text
 
@@ -918,8 +935,9 @@ so each root guide and `docs/design-principles.md` keeps only its latest
 version entry (REQ-HRN-265); earlier principle entries live in
 `docs/design-principles-history.md`, newest first. Single-area
 implementation detail belongs in its governing area rule under
-`agents/rules/`, leaving every principle statement and every `D*` citation
-intact in `docs/design-principles.md` (D40ff-005, D7141-048, P20).
+`agents/rules/`, leaving every standalone principle statement intact in
+`docs/design-principles.md` free of parenthetical `(D*)` walls (`D40ff-005`,
+`D7141-048`, `D2ffd-002`, `P20`, Accepted `RFC-0040` `REQ-GOV-050`).
 
 Historical always-loaded size snapshots (`729857b`, `e3a9fdb`) and the
 `D65ce-011` budget trade-off note live in
@@ -1763,4 +1781,4 @@ Resolved historical questions live in
 | S5 | `rfcs/README.md` | `29400c66` |
 | S6 | `docs/decisions.md` (`D8326-003` to `005`, `D8326-010`, `D8326-013`, `D8326-014`) | `40d1fcf7` |
 | S7 | `docs/research/8326-21-rfc-reviewer.md` v2.0 and `docs/decisions.md` (`D8326-016`, `2026-12-22`) | `5fa8b4c8` |
-| S8 | `docs/decisions.md` v1.77 (`D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-002`, `2026-12-28`) | `9ae8974d` plus `D1062-002` |
+| S8 | `docs/decisions.md` v1.78 (`D2ffd-002`, `D2ffd-004` to `006`, `D1062-002` to `004`, `2026-12-28`) | `9ae8974d` plus `D1062-002` to `004` |
