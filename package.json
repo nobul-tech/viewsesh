@@ -32,6 +32,8 @@
     "guard": "node tools/agent-hooks/src/corpus-guard.ts",
     "agents:sync": "node tools/agent-sync/src/sync.ts",
     "governance:sync": "node tools/governance/src/governance-sync.ts",
+    "check:refs": "node tools/repo-check/src/doc-refs.ts",
+    "audit:refs": "node tools/repo-check/src/doc-refs.ts --all",
     "rfc": "node tools/governance/src/rfc-reader.ts",
     "trace": "node tools/governance/src/trace.ts",
     "features:check": "node --import ./tools/repo-check/src/test-isolation.ts tools/features/src/features-check.ts",

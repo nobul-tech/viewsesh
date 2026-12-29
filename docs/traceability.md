@@ -48,7 +48,7 @@ Generated from `rfcs/` and repository test files.
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 | [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Rejected | 36 | 0 | 36 |
-| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 14 | 16 |
+| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 23 | 7 |
 | [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 0 | 17 |
 | [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 0 | 11 |
 
@@ -243,9 +243,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-222 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-226 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-GOV-025 | 0000 | `tools/md-lint/test/pr-review-check.test.ts` |
+| REQ-GOV-050 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-051 | 0040 | `tools/governance/test/decisions.test.ts` |
 | REQ-GOV-052 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-053 | 0040 | `tools/features/test/features-check.test.ts`, `tools/governance/test/features-schema.test.ts` |
+| REQ-GOV-055 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-060 | 0040 | `tools/governance/test/frontmatter.test.ts` |
 | REQ-GOV-061 | 0040 | `tools/governance/test/frontmatter.test.ts` |
 | REQ-GOV-062 | 0040 | `tools/governance/test/frontmatter.test.ts` |
@@ -257,6 +259,13 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-074 | 0040 | `tools/governance/test/governance-sync.test.ts`, `tools/md-lint/test/dupes.test.ts` |
 | REQ-GOV-075 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-076 | 0040 | `tools/governance/test/governance-sync.test.ts` |
+| REQ-GOV-080 | 0040 | `tools/repo-check/test/doc-refs.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-GOV-081 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-082 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-083 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-084 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-085 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-086 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-HCD-001 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-002 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-003 | 0023 | `tools/agent-sync/test/harness-matrix.test.ts` |
@@ -1185,17 +1194,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-027 | 0000 |
 | REQ-GOV-028 | 0000 |
 | REQ-GOV-029 | 0000 |
-| REQ-GOV-050 | 0040 |
-| REQ-GOV-055 | 0040 |
 | REQ-GOV-063 | 0040 |
 | REQ-GOV-065 | 0040 |
-| REQ-GOV-080 | 0040 |
-| REQ-GOV-081 | 0040 |
-| REQ-GOV-082 | 0040 |
-| REQ-GOV-083 | 0040 |
-| REQ-GOV-084 | 0040 |
-| REQ-GOV-085 | 0040 |
-| REQ-GOV-086 | 0040 |
 | REQ-GOV-090 | 0040 |
 | REQ-GOV-091 | 0040 |
 | REQ-GOV-092 | 0040 |
