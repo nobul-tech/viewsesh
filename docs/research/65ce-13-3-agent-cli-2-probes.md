@@ -529,7 +529,7 @@ across every run, and each empty `HOME` stayed empty (RFC-0019, "Probes
 behind this RFC").
 
 | Probe | Setup | Result |
-| ---- | ---- | ---- |
+| --- | --- | --- |
 | q1, commands | `agent inspect --json`, `agent whoami`, `agent models` | Exit 0 each; `projectTrusted` true; instructions, hooks and the one permission source all inside the repository, none from `~/.claude` or `~/.cursor`; project skills from `.agents/skills/`; `agent models` printed `You are logged in with cursor.com.` |
 | q1, session | Canary in `AGENTS.md`; a logging hook on five events in `.claude/settings.json`; `--allow "Bash(echo *)"` | Exit 0 in 21 s, `result/success`, `apiKeySource` `login`; printed the canary; the hook logged `session_start`, three `pre_tool_use` and `post_tool_use`, two `stop` and `session_end`; the stored context held the project's guide and rules and none of the maintainer's user rules or user `CLAUDE.md` |
 | q2, session | Logging hooks with matchers `Write\|Edit`, `Write\|Edit\|Bash\|PowerShell` and `*`; allow `Bash(echo *)`, `Write(probe/**)`, `Edit(probe/**)` | Exit 0 in 10 s; `Write\|Edit` fired for `write` (input `file_path`, `content`), the four-name matcher for `write` and `run_terminal_command` (input `command`, `description`) |
