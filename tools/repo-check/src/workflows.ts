@@ -135,6 +135,7 @@ const CONTRACT_SCRIPTS: ReadonlySet<string> = new Set([
   'harness:status',
   'gates:review',
   'guard',
+  'governance:sync',
   'trace',
   'features:check',
   'build',
