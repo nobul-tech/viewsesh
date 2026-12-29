@@ -38,7 +38,7 @@ const SCRIPT_NAMES = [
 ];
 
 /** The source directories those scripts load, with their cross-workspace imports, and the data files they read. */
-const SOURCE_DIRS = ['tools/ci/src', 'tools/md-lint/src', 'tools/repo-check/src'];
+const SOURCE_DIRS = ['tools/ci/src', 'tools/governance/src', 'tools/md-lint/src', 'tools/repo-check/src'];
 const DATA_FILES = ['agents/risk-tiers.json', '.gitattributes'];
 
 const FEATURE = 'feature/synthetic-preflight';

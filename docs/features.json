@@ -91,14 +91,14 @@
       "title": "Local RFC reader with a compact header and byte-exact body, header and full views",
       "requirements": ["REQ-RDR-001", "REQ-RDR-002", "REQ-RDR-003", "REQ-RDR-004", "REQ-RDR-005"],
       "status": "passing",
-      "tests": ["tools/trace/test/rfc-reader.test.ts", "tools/trace/test/rfc-pipe.test.ts"]
+      "tests": ["tools/governance/test/rfc-reader.test.ts", "tools/governance/test/rfc-pipe.test.ts"]
     },
     {
       "id": "F-RDR-002",
       "title": "RFC reader v2 addressable slicing, companion supplements, JSON output and zero-REQ supplement table guard",
       "requirements": ["REQ-RDR-006", "REQ-RDR-007", "REQ-RDR-008", "REQ-RDR-009", "REQ-RDR-010", "REQ-RDR-011", "REQ-RDR-012", "REQ-RDR-013"],
       "status": "passing",
-      "tests": ["tools/trace/test/rfc-reader-v2.test.ts", "tools/trace/test/trace-supplements.test.ts"]
+      "tests": ["tools/governance/test/rfc-reader-v2.test.ts", "tools/governance/test/trace-supplements.test.ts"]
     },
     {
       "id": "F-HCD-001",
@@ -822,7 +822,7 @@
       "title": "Requirement and test traceability (RFC-0008)",
       "requirements": ["REQ-BLD-037", "REQ-BLD-038", "REQ-BLD-039", "REQ-BLD-040", "REQ-BLD-041", "REQ-BLD-042"],
       "status": "failing",
-      "tests": ["tools/trace/test/trace.test.ts"],
+      "tests": ["tools/governance/test/trace.test.ts"],
       "note": "The npm run trace report in docs/traceability.md joins requirement and test IDs. Check duplicate and out-of-range IDs, superseded rows and untested requirements separately. The current test files agree with an independent syntax scan. A synthetic case still reverses two REQ-BLD-037 associations. Add both regressions and verify the corrected trace under #348."
     },
     {
@@ -850,7 +850,7 @@
         "tools/ci/test/test-integrity.test.ts",
         "tools/ci/test/features-diff.test.ts",
         "tools/features/test/features-check.test.ts",
-        "tools/trace/test/trace.test.ts"
+        "tools/governance/test/trace.test.ts"
       ]
     },
     {
@@ -1053,7 +1053,7 @@
       "tests": [
         "tools/repo-check/test/macos-metadata.test.ts",
         "tools/md-lint/test/macos-metadata.test.ts",
-        "tools/trace/test/macos-metadata.test.ts",
+        "tools/governance/test/macos-metadata.test.ts",
         "tools/ci/test/macos-metadata.test.ts",
         "tools/agent-sync/test/macos-metadata.test.ts",
         "tools/harness-eval/test/macos-metadata.test.ts",

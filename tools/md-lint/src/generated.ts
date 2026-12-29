@@ -110,7 +110,7 @@ export function walkFiles(root: string, predicate: (relPosix: string) => boolean
     }
     entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const entry of entries) {
-      // macOS metadata files are never repository content (RFC-0008 REQ-BLD-184, D65ce-036).
+      // macOS metadata files are never repository content (RFC-0008 REQ-BLD-235, D65ce-036).
       if (isMacosMetadata(entry.name)) continue;
       if (entry.isDirectory()) {
         if (IGNORED_DIRS.has(entry.name)) continue;

@@ -484,3 +484,233 @@ test('REQ-GOV-064 environment: realpath containment, zero symlink components, no
   assert.equal(badFlagRes.stderr.includes('SYNTHETIC_BAD_FLAG_CANARY'), false, `stderr must not echo raw untrusted flag: ${badFlagRes.stderr}`);
   assert.equal(badFlagRes.stderr.includes(repo), false, `stderr must not echo absolute root path: ${badFlagRes.stderr}`);
 });
+
+// RFC-0036 (REQ-RDR-001 to REQ-RDR-004). Exercise the reader as a separate process and compare its bytes with the files on disk.
+const legacyRoot = path.resolve(import.meta.dirname, '../../..');
+const legacyEntry = 'tools/governance/src/rfc-reader.ts';
+const legacyHeader = [
+  '# RFC-0042: Café',
+  '',
+  '- Status: Superseded',
+  '- Created: 2026-12-19',
+  '- Authors: mission example',
+  '  and a second author',
+  '- Supersedes: RFC-0010',
+  '- Superseded by: RFC-0050',
+  '',
+  'Versions:',
+  '',
+  '- v2.10 (2026-12-19, mission example) corrects the wording.',
+  '  This continuation belongs to the newest entry.',
+  '- v2.9 (2026-12-18, mission example) first draft.',
+  '',
+  '',
+].join('\r\n');
+const legacyBody = '## Summary\r\n\r\nélève\r\n\r\n## Design\r\n\r\n## Summary\r\nLast line';
+const legacyFilename = '0042-example.md';
+
+function legacyTemporaryRepo(t: TestContext): string {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-reader-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5 }));
+  fs.mkdirSync(path.join(cwd, 'rfcs'));
+  return cwd;
+}
+
+function legacyRead(cwd: string, args: string[], nodeFlags: string[] = []) {
+  const cli = path.join(legacyRoot, legacyEntry);
+  const result = spawnSync(process.execPath, [...nodeFlags, cli, ...args], { cwd, maxBuffer: 8 * 1024 * 1024 });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr.toString() };
+}
+
+function legacySuccess(cwd: string, ...args: string[]): Buffer {
+  const { status, stdout, stderr } = legacyRead(cwd, args);
+  assert.equal(status, 0, `${args.join(' ')}: ${stderr}`);
+  assert.equal(stderr, '');
+  return stdout;
+}
+
+test('REQ-RDR-001 environment: the npm reader shortens every repository RFC and preserves its body byte for byte', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(legacyRoot, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.rfc, `node ${legacyEntry}`);
+  const names = fs.readdirSync(path.join(legacyRoot, 'rfcs')).filter((name) => /^\d{4}-.*\.md$/.test(name));
+  assert.ok(names.includes('0008-repository-build-release.md'));
+  for (const name of names) {
+    const source = fs.readFileSync(path.join(legacyRoot, 'rfcs', name));
+    const boundary = source.indexOf('\n## Summary') + 1;
+    assert.ok(boundary > 0, name);
+    const before = source.subarray(0, boundary).toString();
+    const lines = before.split(/\r?\n/);
+    const latest = /^- (v\d+\.\d+)/m.exec(before)?.[1];
+    assert.ok(latest, name);
+    const output = legacySuccess(legacyRoot, String(Number(name.slice(0, 4))));
+    const start = output.indexOf('\n## Summary') + 1;
+    assert.ok(start > 0 && start < boundary, name);
+    assert.ok(output.subarray(start).equals(source.subarray(boundary)), name);
+    const compact = output.subarray(0, start).toString();
+    assert.equal(compact.split(/\r?\n/)[0], lines[0], name);
+    assert.ok(compact.split(/\r?\n/).includes(lines[2]), name);
+    assert.doesNotMatch(compact, /^- (?:Created:|Authors:|Supersedes:\s*$|Superseded by:\s*$)/m, name);
+    assert.ok(compact.includes(latest), name);
+    assert.match(compact, /--header/, name);
+    assert.match(compact, new RegExp(`\\b${lines.length}\\b`), name);
+  }
+});
+
+test('REQ-RDR-001 environment: a prefixed RFC number retains both supersession lines and omits version history', (t) => {
+  const cwd = legacyTemporaryRepo(t);
+  const file = path.join(cwd, 'rfcs', legacyFilename);
+  fs.writeFileSync(file, legacyHeader + legacyBody);
+  fs.mkdirSync(path.join(cwd, 'rfcs', '0042-directory.md'));
+  fs.writeFileSync(path.join(cwd, 'rfcs', '0042-example.md.bak'), 'backup');
+  const output = legacySuccess(cwd, 'RFC-42').toString();
+  const compact = output.slice(0, output.indexOf('\n## Summary') + 1);
+  assert.ok(compact.startsWith('# RFC-0042: Café\r\n'));
+  assert.ok(compact.includes('- Status: Superseded\r\n'));
+  assert.ok(compact.includes('- Supersedes: RFC-0010\r\n'));
+  assert.ok(compact.includes('- Superseded by: RFC-0050\r\n'));
+  assert.match(compact, /\bv2\.10\b/);
+  assert.match(compact, /--header/);
+  assert.match(compact, /\b16\b/);
+  assert.doesNotMatch(compact, /v2\.9|first draft|continuation|corrects the wording|Authors:|Created:/);
+  assert.equal(output.slice(compact.length), legacyBody);
+  assert.equal(fs.readFileSync(file, 'utf8'), legacyHeader + legacyBody);
+});
+
+test('REQ-RDR-002 environment: --header and --full preserve CRLF, UTF-8 and the original final newline state', (t) => {
+  const cwd = legacyTemporaryRepo(t);
+  const file = path.join(cwd, 'rfcs', legacyFilename);
+  for (const prefix of [legacyHeader, legacyHeader.replace('Versions:', 'Other metadata:')]) {
+    fs.writeFileSync(file, prefix + legacyBody);
+    assert.deepEqual(legacySuccess(cwd, '--header', '042'), Buffer.from(prefix));
+    assert.deepEqual(legacySuccess(cwd, 'RFC-0042', '--full'), Buffer.from(prefix + legacyBody));
+  }
+  fs.writeFileSync(file, 'No heading\n');
+  assert.deepEqual(legacySuccess(cwd, '42', '--full'), Buffer.from('No heading\n'));
+});
+
+test('REQ-RDR-003 environment: an unsafe header or boundary returns the entire source and reports fallback', (t) => {
+  const cwd = legacyTemporaryRepo(t);
+  for (const source of [
+    legacyHeader.replace('- Created:', '- New field: keep this\r\n- Created:') + legacyBody,
+    legacyHeader.replace('Versions:', 'Stray prose\r\n\r\nVersions:') + legacyBody,
+    legacyHeader + 'Unlisted instructions\r\n\r\n' + legacyBody,
+    legacyHeader.replace('- Status: Superseded\r\n', '') + legacyBody,
+    legacyHeader.slice(0, legacyHeader.indexOf('Versions:')) + legacyBody,
+    legacyHeader + '## Other\r\n\r\n' + legacyBody,
+    legacyHeader + '## Summary notes\r\n',
+    legacyHeader,
+  ]) {
+    fs.writeFileSync(path.join(cwd, 'rfcs', legacyFilename), source);
+    const { status, stdout, stderr } = legacyRead(cwd, ['42']);
+    assert.equal(status, 0, stderr);
+    assert.deepEqual(stdout, Buffer.from(source));
+    assert.match(stderr, /0042/);
+    assert.match(stderr, /header|summary|boundary|structure|format/i);
+    assert.match(stderr, /fall(?:ing)?[ -]?back|full|entire|whole|unshortened/i);
+  }
+});
+
+function legacyExpectFailure(cwd: string, args: string[], item: RegExp, reason: RegExp, nodeFlags?: string[]): void {
+  const { status, stdout, stderr } = legacyRead(cwd, args, nodeFlags);
+  assert.ok(status !== null && status > 0, args.join(' '));
+  assert.equal(stdout.length, 0);
+  assert.match(stderr, item);
+  assert.match(stderr, reason);
+  assert.match(stderr, /--help|--full|usage|\b(?:check|try|run|use|restore|fix|provide|ensure|choose|remove)\b/i, args.join(' '));
+}
+
+test('REQ-RDR-004 environment: --help gives syntax and invalid arguments fail with recovery guidance', (t) => {
+  const cwd = legacyTemporaryRepo(t);
+  fs.writeFileSync(path.join(cwd, 'rfcs', legacyFilename), legacyHeader + legacyBody);
+  const usage = legacySuccess(cwd, '--help').toString();
+  assert.match(usage, /--header/);
+  assert.match(usage, /--full/);
+  for (const args of [
+    [],
+    ['--header'],
+    ['42', '42'],
+    ['42', '--unknown'],
+    ['42', '--header', '--full'],
+    ['--full', '42', '--full'],
+    ['00042'],
+    ['42x'],
+    ['../42'],
+    ['RFC-'],
+  ]) {
+    legacyExpectFailure(
+      cwd,
+      args,
+      /argument|flag|option|number|mode|input|RFC/i,
+      /invalid|missing|require|expect|unknown|extra|duplicate|only|one|specify|must/i,
+    );
+  }
+});
+
+test('REQ-RDR-004 environment: missing, ambiguous and unreadable RFCs and missing header boundaries fail without output', (t) => {
+  const cwd = legacyTemporaryRepo(t);
+  const file = path.join(cwd, 'rfcs', legacyFilename);
+  legacyExpectFailure(cwd, ['42'], /0042/, /missing|not found|no (?:regular |matching )?(?:RFC|file|match)|cannot find|found 0/i);
+  for (const source of [legacyHeader, legacyHeader + '## Earlier\r\n' + legacyBody, legacyHeader + '## Summary notes\r\n']) {
+    fs.writeFileSync(file, source);
+    legacyExpectFailure(cwd, ['42', '--header'], /0042/, /summary|boundary/i);
+  }
+  fs.writeFileSync(file, legacyHeader + legacyBody);
+  const unreadable = /denied|read|permission|EACCES|EPERM/i;
+  legacyExpectFailure(cwd, ['42'], /rfcs|0042/i, unreadable, ['--permission', `--allow-fs-read=${legacyRoot}`]);
+  if (process.platform !== 'win32' && process.getuid?.() !== 0) {
+    fs.chmodSync(file, 0o000);
+    try {
+      legacyExpectFailure(cwd, ['42'], /0042/, unreadable);
+    } finally {
+      fs.chmodSync(file, 0o600);
+    }
+  }
+  fs.writeFileSync(path.join(cwd, 'rfcs', '0042-other.md'), legacyHeader + legacyBody);
+  legacyExpectFailure(cwd, ['42'], /0042/, /ambiguous|multiple|more than one|found 2|two|duplicate/i);
+});
+
+test('REQ-RDR-003 environment: nested metadata, extra fields, invalid bytes, mixed endings and unsafe titles preserve the entire file', (t) => {
+  const cwd = legacyTemporaryRepo(t);
+  const invalid = Buffer.from(legacyHeader + legacyBody);
+  invalid[invalid.indexOf('mission example')] = 0xff;
+  const sources = {
+    nested: Buffer.from(legacyHeader.replace('  and a second author', '  - New field: retain this') + legacyBody),
+    supersession: Buffer.from(legacyHeader.replace('  and a second author', '  - Supersedes: RFC-0035') + legacyBody),
+    extra: Buffer.from(legacyHeader.replace('Versions:', '- New field: retain this\r\n\r\nVersions:') + legacyBody),
+    trailing: Buffer.from(legacyHeader.replace('- Superseded by: RFC-0050', '- Superseded by: RFC-0050\r\n- New field: retain this') + legacyBody),
+    invalid,
+    mixed: Buffer.from(legacyHeader.replace('Superseded\r\n', 'Superseded\n') + legacyBody),
+    malformed: Buffer.from(legacyHeader.replace('# RFC-0042:', '# Note:') + legacyBody),
+    mismatched: Buffer.from(legacyHeader.replace('RFC-0042', 'RFC-0043') + legacyBody),
+  };
+  for (const [name, source] of Object.entries(sources)) {
+    fs.writeFileSync(path.join(cwd, 'rfcs', legacyFilename), source);
+    const { status, stdout, stderr } = legacyRead(cwd, ['42']);
+    assert.equal(status, 0, stderr);
+    assert.ok(stdout.equals(source), name);
+    assert.match(stderr, /0042/);
+    assert.match(stderr, /header|structure|format|utf-?8|encoding|line endings|title/i);
+    assert.match(stderr, /fall(?:ing)?[ -]?back|full|entire|whole|unshortened/i);
+  }
+});
+
+const legacyLiteralHeadings = ['```md\r\n## Summary\r\n```\r\n\r\n', '~~~\r\n## Summary\r\n~~~\r\n\r\n', '<!--\r\n## Summary\r\n-->\r\n\r\n'];
+
+test('REQ-RDR-002 environment: --header preserves fenced and commented Summary examples before the real heading', (t) => {
+  const cwd = legacyTemporaryRepo(t);
+  for (const example of legacyLiteralHeadings) {
+    const prefix = legacyHeader + example;
+    fs.writeFileSync(path.join(cwd, 'rfcs', legacyFilename), prefix + legacyBody);
+    assert.ok(legacySuccess(cwd, '42', '--header').equals(Buffer.from(prefix)), example);
+  }
+});
+
+test('REQ-RDR-004 environment: --header rejects a file whose only Summary is in a fence or comment', (t) => {
+  const cwd = legacyTemporaryRepo(t);
+  for (const example of legacyLiteralHeadings) {
+    fs.writeFileSync(path.join(cwd, 'rfcs', legacyFilename), legacyHeader + example);
+    legacyExpectFailure(cwd, ['42', '--header'], /0042/, /summary|boundary/i);
+  }
+});

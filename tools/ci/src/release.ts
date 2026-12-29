@@ -38,7 +38,7 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const stat = (p: string, k: 'isFile' | 'isDirectory'): boolean => fs.existsSync(p) && fs.statSync(p)[k]();
 const sha256 = (p: string): string => createHash('sha256').update(fs.readFileSync(p)).digest('hex');
-// macOS metadata files are never release assets (RFC-0008 REQ-BLD-184, D65ce-036).
+// macOS metadata files are never release assets (RFC-0008 REQ-BLD-235, D65ce-036).
 const listFiles = (dir: string, skip = '') =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isFile() && d.name !== skip && !isMacosMetadata(d.name) ? [d.name] : []));
 const writeOut = (p: string, d: string): number => {

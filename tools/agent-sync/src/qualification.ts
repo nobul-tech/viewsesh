@@ -2,8 +2,8 @@
 // Independent review establishes what the evidence actually demonstrates.
 import fs from 'node:fs';
 import path from 'node:path';
+import { scanTestFile } from '../../governance/src/trace.ts';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
-import { scanTestFile } from '../../trace/src/trace.ts';
 
 type Json = Record<string, unknown>;
 type Obligation = { source: string; artifact: string; requirement: string; test: string; failure: string; target?: string; retest?: string };

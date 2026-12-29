@@ -18,7 +18,7 @@ function sandbox(t: TestContext) {
   const format = git(REPO_ROOT, ['rev-parse', '--show-object-format']);
   git(root, ['init', '--bare', '--object-format=' + format, 'seed']);
   git(root, ['clone', '--no-local', 'seed', cwd]);
-  for (const file of ['package.json', 'biome.jsonc', 'tools/repo-check/src', 'tools/repo-check/lint']) {
+  for (const file of ['package.json', 'biome.jsonc', 'tools/governance/src', 'tools/repo-check/src', 'tools/repo-check/lint']) {
     fs.cpSync(path.join(REPO_ROOT, file), path.join(cwd, file), { recursive: true });
   }
   fs.symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(cwd, 'node_modules'), 'junction');

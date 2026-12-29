@@ -1,4 +1,4 @@
-// REQ-BLD-184 (RFC-0008, "macOS metadata files"; D65ce-036): the directory
+// REQ-BLD-235 (RFC-0008, "macOS metadata files"; D65ce-036): the directory
 // walker of tools/md-lint (generated.ts walkFiles, behind lint:dupes and
 // lint:instructions) skips every macOS metadata file (`.DS_Store`, or a name
 // starting with `._`). Each test runs over a copy of the repository's
@@ -57,7 +57,7 @@ const PLANTED = {
   'agents/skills/tdd': ['SKILL.md'],
 };
 
-test('REQ-BLD-184 walkMarkdownFiles and the agent-facing walk list no ._* or .DS_Store file', (t) => {
+test('REQ-BLD-235 walkMarkdownFiles and the agent-facing walk list no ._* or .DS_Store file', (t) => {
   const clean = copyMarkdown(t);
   const md = walkMarkdownFiles(clean);
   const agentFacing = walkFiles(clean, isAgentFacingFile);
@@ -68,7 +68,7 @@ test('REQ-BLD-184 walkMarkdownFiles and the agent-facing walk list no ._* or .DS
   assert.deepEqual(walkFiles(planted, isAgentFacingFile), agentFacing);
 });
 
-test('REQ-BLD-184 lint:dupes and lint:instructions give the same result with ._* and .DS_Store planted', (t) => {
+test('REQ-BLD-235 lint:dupes and lint:instructions give the same result with ._* and .DS_Store planted', (t) => {
   const clean = copyMarkdown(t);
   const dupes = checkDupes(clean);
   const instructions = checkInstructions(clean);

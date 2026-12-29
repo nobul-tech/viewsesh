@@ -571,7 +571,7 @@ test('REQ-BLD-138 REQ-BLD-139: superseded requirements and every requirement of 
       ]),
       'docs/features.json': featuresJson([
         proofFeat('F-SUP-001', 'passing', ['REQ-TST-001', 'REQ-TST-002'], ['tools/ex/test/sup.test.ts']),
-        proofFeat('F-OFF-001', 'failing', ['REQ-TST-002', 'REQ-TST-003', 'REQ-TST-098'], []),
+        { ...proofFeat('F-OFF-001', 'failing', ['REQ-TST-002', 'REQ-TST-003', 'REQ-TST-098'], []), note: 'Tracked in #1.' },
         proofFeat('F-CHK-001', 'passing', ['REQ-TST-003'], ['tools/ex/test/chk.test.ts']),
       ]),
       'tools/ex/test/sup.test.ts': testSource(['REQ-TST-002 property: holds over generated inputs']),
@@ -777,7 +777,7 @@ test('REQ-BLD-201 REQ-BLD-139: an [environment] mention in a code span is not a 
       'docs/features.json': featuresJson([
         proofFeat('F-ENV-120', 'passing', ['REQ-TST-001'], ['tools/ex/test/span.test.ts']),
         proofFeat('F-ENV-121', 'passing', ['REQ-TST-002', 'REQ-TST-003'], ['tools/ex/test/sup.test.ts']),
-        proofFeat('F-ENV-122', 'failing', ['REQ-TST-004'], []),
+        { ...proofFeat('F-ENV-122', 'failing', ['REQ-TST-004'], []), note: 'Tracked in #1.' },
         proofFeat('F-ENV-123', 'passing', ['REQ-TST-005'], ['tools/ex/test/alone.test.ts']),
       ]),
       'tools/ex/test/span.test.ts': testSource(['REQ-TST-001 example case']),

@@ -6,7 +6,7 @@
 //   whose global excludes file is empty, ignores both at every depth.
 // - REQ-BLD-181: the tracked-file check fails on a tracked metadata file,
 //   naming its path and `git rm --cached`; the real repository passes.
-// - REQ-BLD-184: the one predicate every repository tool uses, and each
+// - REQ-BLD-235: the one predicate every repository tool uses, and each
 //   directory walker of tools/repo-check: over a temporary tree, with both
 //   files planted beside the files it reads, a check gives the same result
 //   as without them.
@@ -121,21 +121,21 @@ test('REQ-BLD-181 the repository tracks no macOS metadata file', () => {
   assert.ok(r.checked.includes('package.json'), 'the check reads the tracked files');
 });
 
-// REQ-BLD-184: the predicate's truth table.
+// REQ-BLD-235: the predicate's truth table.
 
 const METADATA = ['.DS_Store', '._x', '._', '._x.ts', 'a/.DS_Store', 'a/b/._x', 'C:\\x\\.DS_Store', 'C:\\x\\._y.md', 'a\\b/._x'];
 const NOT_METADATA = ['', 'x._y', '.DS_Store.md', 'DS_Store', '_x', '.x', '._dir/file.ts', 'a/.DS_Store/b', 'C:\\._x\\y.md', 'a/x.DS_Store'];
 
-test('REQ-BLD-184 isMacosMetadata is true exactly for .DS_Store and ._* as the last path segment, split on / and \\', () => {
+test('REQ-BLD-235 isMacosMetadata is true exactly for .DS_Store and ._* as the last path segment, split on / and \\', () => {
   for (const name of NOT_METADATA) assert.equal(isMacosMetadata(name), false, name);
   for (const name of METADATA) assert.equal(isMacosMetadata(name), true, name);
 });
 
-test('REQ-BLD-184 MACOS_METADATA_PATTERNS names exactly .DS_Store and ._*', () => {
+test('REQ-BLD-235 MACOS_METADATA_PATTERNS names exactly .DS_Store and ._*', () => {
   assert.deepEqual([...MACOS_METADATA_PATTERNS], ['.DS_Store', '._*']);
 });
 
-// REQ-BLD-184: the directory walkers of tools/repo-check.
+// REQ-BLD-235: the directory walkers of tools/repo-check.
 
 /** The start of an AppleDouble header (magic, version 2), then its filler. */
 const APPLE_DOUBLE = Buffer.concat([Buffer.from([0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00]), Buffer.from('Mac OS X        ', 'latin1')]);
@@ -163,7 +163,7 @@ function plant(root: string, dirs: Record<string, string[]>): void {
   }
 }
 
-test('REQ-BLD-184 the pins check gives the same result with ._* and .DS_Store beside the workflows and the pins file', (t) => {
+test('REQ-BLD-235 the pins check gives the same result with ._* and .DS_Store beside the workflows and the pins file', (t) => {
   const include = (rel: string): boolean =>
     rel.startsWith('.github/') || rel.startsWith('docs/engineering/tool-evaluations/') || ['.node-version', '.python-version', 'package.json'].includes(rel);
   const clean = checkPins(copyTracked(t, include));
@@ -173,7 +173,7 @@ test('REQ-BLD-184 the pins check gives the same result with ._* and .DS_Store be
   assert.deepEqual(checkPins(planted), clean);
 });
 
-test('REQ-BLD-184 the threat-table check gives the same result with ._* and .DS_Store beside the RFCs', (t) => {
+test('REQ-BLD-235 the threat-table check gives the same result with ._* and .DS_Store beside the RFCs', (t) => {
   const include = (rel: string): boolean => rel.startsWith('rfcs/');
   const clean = checkThreatTable(copyTracked(t, include));
   assert.ok(clean.checked.includes('rfcs/0004-threat-model.md'), `the check reads the RFCs: ${JSON.stringify(clean.checked)}`);
@@ -182,7 +182,7 @@ test('REQ-BLD-184 the threat-table check gives the same result with ._* and .DS_
   assert.deepEqual(checkThreatTable(planted), clean);
 });
 
-test('REQ-BLD-184 the tracked-owners check outside a git repository lists no ._* or .DS_Store as an unowned path', (t) => {
+test('REQ-BLD-235 the tracked-owners check outside a git repository lists no ._* or .DS_Store as an unowned path', (t) => {
   // A plain directory, so git ls-files fails and the check walks the tree.
   const make = (): string => {
     const dir = tempDir(t, 'viewsesh-meta-owners-');
@@ -204,11 +204,11 @@ test('REQ-BLD-184 the tracked-owners check outside a git repository lists no ._*
   assert.deepEqual(checkTrackedOwners(planted), clean);
 });
 
-test('REQ-BLD-184 workspace discovery gives the same workspaces with ._* and .DS_Store beside the workspace directories', (t) => {
+test('REQ-BLD-235 workspace discovery gives the same workspaces with ._* and .DS_Store beside the workspace directories', (t) => {
   const include = (rel: string): boolean => rel === 'package.json' || /^(packages|apps|tools)\/[^/]+\/package\.json$/.test(rel);
   const clean = discoverWorkspaces(copyTracked(t, include));
   assert.ok(clean.length > 3, `the copy holds the workspaces: ${clean.map((w) => w.dir).join(', ')}`);
   const planted = copyTracked(t, include);
-  plant(planted, { '': ['packages'], packages: ['core', 'cli'], apps: ['desktop'], tools: ['repo-check', 'trace'] });
+  plant(planted, { '': ['packages'], packages: ['core', 'cli'], apps: ['desktop'], tools: ['repo-check', 'governance'] });
   assert.deepEqual(discoverWorkspaces(planted), clean);
 });

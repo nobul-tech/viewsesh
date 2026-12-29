@@ -24,7 +24,7 @@ paths:
   - "tools/ci/**"
   - "tools/repo-check/**"
   - "tools/repo-settings/**"
-  - "tools/trace/**"
+  - "tools/governance/**"
   - "tools/features/**"
 ---
 

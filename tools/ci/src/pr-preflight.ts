@@ -379,6 +379,7 @@ function checkCheckout(root: string, sha: string, jobs: ResolvedJob[]): string |
     'tools/ci/src/pr-body.ts',
     'tools/ci/src/pr-preflight.ts',
     'tools/md-lint/src/generated.ts',
+    'tools/governance/src',
     'tools/repo-check/src/macos-metadata.ts',
     'tools/repo-check/src/tool-pins.ts',
     'tools/repo-check/src/repo.ts',

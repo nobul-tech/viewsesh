@@ -1,11 +1,27 @@
-// RFC-0036 v1.1 (REQ-RDR-001 to REQ-RDR-012). Only the compact header is regenerated; every other view is a verbatim slice of the source.
+// RFC-0036 v1.2 (REQ-RDR-001 to REQ-RDR-012) and RFC-0040 (REQ-GOV-064).
+// Only the compact header is regenerated; every other view is a verbatim slice of the source.
 import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseFrontmatter, stripDisallowedCodePoints } from './frontmatter.ts';
 
 const SUPPLEMENT_KINDS = ['diagrams', 'examples', 'reference', 'rollout', 'history', 'test-plan'] as const;
 type SupplementKind = (typeof SUPPLEMENT_KINDS)[number];
-type Mode = 'default' | 'header' | 'full' | 'toc' | 'section' | 'req' | 'reqs' | 'range';
+type Mode = 'default' | 'header' | 'full' | 'toc' | 'section' | 'req' | 'reqs' | 'range' | 'list' | 'query';
+type QueryFilterKey = 'status' | 'req-area' | 'target' | 'decision' | 'requires';
+
+const QUERY_FILTER_KEYS: readonly QueryFilterKey[] = ['decision', 'req-area', 'requires', 'status', 'target'];
+const QUERY_FILTER_SET: ReadonlySet<string> = new Set(QUERY_FILTER_KEYS);
+const MAX_INDEX_BYTES = 4 * 1024 * 1024;
+
+class ReaderError extends Error {
+  readonly exitCode: 2 | 3;
+
+  constructor(exitCode: 2 | 3, message: string) {
+    super(message);
+    this.exitCode = exitCode;
+  }
+}
 
 type LineInfo = {
   lineNum: number;
@@ -74,6 +90,38 @@ type JsonTarget = {
   supplements: Array<{ kind: SupplementKind; file: string; permanentIds: string[] }>;
 };
 
+type RfcIndexDomainStats = {
+  active: number;
+  active_ranges: string[];
+  superseded: number;
+  superseded_ids: string[];
+};
+
+type RfcIndexEntry = {
+  accepted_by: string | null;
+  accepted_date: string | null;
+  authors: string[];
+  chars: number;
+  created: string;
+  decisions: string[];
+  description: string;
+  file: string;
+  in_links: string[];
+  open_questions: number;
+  out_links: string[];
+  required_by: string[];
+  requirements_by_domain: Record<string, RfcIndexDomainStats>;
+  requires: string[];
+  rfc: string;
+  status: string;
+  superseded_by: string[];
+  supersedes: string[];
+  supplements: Array<{ file: string; kind: string; permanentIds: string[] }>;
+  target: string[];
+  title: string;
+  version: string;
+};
+
 type ParsedArgs = {
   help: boolean;
   root?: string;
@@ -85,9 +133,10 @@ type ParsedArgs = {
   range?: string;
   lines: boolean;
   json: boolean;
+  filters: Map<QueryFilterKey, string[]>;
 };
 
-const PERMANENT_ID_RE = /^((?:FIG|EX|REF|TP)-\d{4}-\d{2})\b/;
+const PERMANENT_ID_RE = /^((?:FIG|EX|REF|TC)-\d{4}-\d{2})\b/;
 const VALID_REQ_ID = /^REQ-[A-Z]+-\d+$/;
 const ARCHIVE_POINTER_PREFIX = /^- (?:Older versions \(v\d+\.\d+(?:(?:–|-| to )v\d+\.\d+)?\):|v\d+\.\d+ to v\d+\.\d+:)/;
 
@@ -102,10 +151,30 @@ const usage = `Usage: npm run --silent rfc -- [RFC-]<number>... [options]
   --active             With --reqs, omit Superseded by rows and report omitted count.
   --range <start:end>  Print 1-based inclusive line range verbatim.
   --lines              Prefix emitted text lines with original 1-based L<n>: numbers.
+  --list               List all indexed RFCs from docs/engineering/rfc-index.json.
+  --query              Filter docs/engineering/rfc-index.json using literal filter flags:
+    --status <val>       Match RFC status (exact; repeatable for OR).
+    --req-area <AREA>    Match requirement domain area (exact; repeatable for OR).
+    --target <v0.x>      Match target release (exact; repeatable for OR).
+    --decision <D*>      Match linked decision ID (exact; repeatable for OR).
+    --requires <NNNN>    Match required 4-digit RFC (exact; repeatable for OR).
   --json               Emit deterministic UTF-8 JSON (schemaVersion: 1).
   --root <dir>         Resolve rfcs/ and docs/engineering/rfcs/ under <dir>.
   --help               Show this help.
 `;
+
+function sanitizeStderrText(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => stripDisallowedCodePoints(line))
+    .join('\n');
+}
+
+function sanitizeQueryToken(raw: string): string {
+  return stripDisallowedCodePoints(raw)
+    .replace(/[@/\\]/g, '')
+    .slice(0, 128);
+}
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -117,6 +186,14 @@ function githubSlug(heading: string): string {
     .replace(/[^\p{L}\p{N}\s-]/gu, '')
     .trim()
     .replace(/\s+/g, '-');
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
 function splitLinesWithOffsets(content: string): LineInfo[] {
@@ -145,10 +222,17 @@ function splitTableRow(line: string): string[] {
     .map((cell) => cell.replaceAll('\\|', '|').trim());
 }
 
+function frontmatterBodyStartLineIndex(content: string, file: string): number {
+  if (!content.startsWith('---\n') && !content.startsWith('---\r\n')) return 0;
+  const fmRes = parseFrontmatter(content, { file });
+  return fmRes.ok ? fmRes.frontmatter.endLine : 0;
+}
+
 function parseHeadings(content: string, lines: readonly LineInfo[], file: string): HeadingInfo[] {
   const rawHeadings: Array<{ level: number; text: string; lineIndex: number }> = [];
+  const startIdx = frontmatterBodyStartLineIndex(content, file);
   let fence: [string, number] | null = null;
-  for (let i = 0; i < lines.length; i += 1) {
+  for (let i = startIdx; i < lines.length; i += 1) {
     const text = lines[i].text;
     const fm = /^\s{0,3}(`{3,}|~{3,})/.exec(text);
     if (fence !== null) {
@@ -194,11 +278,12 @@ function parseHeadings(content: string, lines: readonly LineInfo[], file: string
   });
 }
 
-function parseReqRows(lines: readonly LineInfo[], rfcNumber: string, file: string): ReqRow[] {
+function parseReqRows(content: string, lines: readonly LineInfo[], rfcNumber: string, file: string): ReqRow[] {
   const rows: ReqRow[] = [];
+  const startIdx = frontmatterBodyStartLineIndex(content, file);
   let fence: [string, number] | null = null;
   let currentHeading = `RFC-${rfcNumber}`;
-  for (let i = 0; i < lines.length; i += 1) {
+  for (let i = startIdx; i < lines.length; i += 1) {
     const text = lines[i].text;
     const fm = /^\s{0,3}(`{3,}|~{3,})/.exec(text);
     if (fence !== null) {
@@ -237,11 +322,80 @@ function parseReqRows(lines: readonly LineInfo[], rfcNumber: string, file: strin
   return rows;
 }
 
+function validateVersionsBlock(introduction: string, history: readonly string[], stem: string, newline: '\n' | '\r\n'): string | undefined {
+  // RFC-0001 and RFC-0002 introduce the list with a wrapped parenthetical.
+  if (introduction !== 'Versions:' && !/^Versions \([^()]+\):?$/.test(introduction)) return undefined;
+  const version = /^- (v\d+\.\d+)(?= |:|$)/;
+  const entries = history.join(newline + newline).split(newline);
+  const bullets: string[][] = [];
+  for (const line of entries) {
+    if (line === '') continue;
+    if (line.startsWith('  ')) {
+      if (bullets.length === 0) return undefined;
+      bullets[bullets.length - 1].push(line);
+    } else {
+      bullets.push([line]);
+    }
+  }
+  if (bullets.length === 0) return undefined;
+
+  const historyHrefRe = new RegExp(`\\]\\(\\.\\.\\/docs\\/engineering\\/rfcs\\/${escapeRegExp(stem)}-history\\.md(?:#[^)\\s]+)?\\)`);
+  for (let i = 0; i < bullets.length; i += 1) {
+    const first = bullets[i][0];
+    if (ARCHIVE_POINTER_PREFIX.test(first)) {
+      // Must be a single trailing archive pointer after at least one version bullet.
+      if (i === 0 || i !== bullets.length - 1) return undefined;
+      const joined = bullets[i].map((l) => l.trim()).join(' ');
+      if (!historyHrefRe.test(joined)) return undefined;
+    } else if (!version.test(first)) {
+      return undefined;
+    }
+  }
+
+  return version.exec(bullets[0][0])?.[1];
+}
+
+function compactYamlHeader(text: string, number: string, stem: string, newline: '\n' | '\r\n'): string | undefined {
+  const fmRes = parseFrontmatter(text, { file: `rfcs/${stem}.md`, filenameRfc: number });
+  if (!fmRes.ok) return undefined;
+  const fm = fmRes.frontmatter;
+  if (fm.rfc !== number) return undefined;
+
+  const rawRest = text.slice(fm.bodyStartOffset);
+  const rest = rawRest.startsWith(newline) ? rawRest.slice(newline.length) : rawRest;
+  const [title, introduction, ...history] = rest.split(newline + newline);
+  if (!title?.startsWith(`# RFC-${number}: `) || !/^# RFC-\d{4}: \S.*$/.test(title) || title.includes(newline)) return undefined;
+  if (!introduction || !history.length) return undefined;
+
+  const latest = validateVersionsBlock(introduction, history, stem, newline);
+  if (!latest) return undefined;
+
+  const statusLine =
+    fm.accepted_date !== undefined && fm.accepted_by !== undefined
+      ? `- Status: ${fm.status} (${fm.accepted_date}, ${fm.accepted_by})`
+      : `- Status: ${fm.status}`;
+  const kept: string[] = [title, '', statusLine, `- Version: v${fm.version}`, `- Target: ${fm.target.join(', ')}`];
+  if (fm.supersedes.length > 0) {
+    kept.push(`- Supersedes: ${fm.supersedes.map((n) => `RFC-${n}`).join(', ')}`);
+  }
+  if (fm.superseded_by.length > 0) {
+    kept.push(`- Superseded by: ${fm.superseded_by.map((n) => `RFC-${n}`).join(', ')}`);
+  }
+  const summary = text.split(newline).length;
+  kept.push(`- Summary starts at line ${summary}. Read the original header with \`npm run --silent rfc -- ${number} --header\`.`, '', '');
+  return kept.join(newline);
+}
+
 function compactHeader(header: Buffer, number: string, stem: string): string | undefined {
   if (!isUtf8(header)) return;
   const text = header.toString();
   const newline = text.includes('\r\n') ? '\r\n' : '\n';
   if (/[\r\n]/.test(text.replaceAll(newline, ''))) return;
+
+  if (text.startsWith(`---${newline}`)) {
+    return compactYamlHeader(text, number, stem, newline);
+  }
+
   const [title, metadata, introduction, ...history] = text.split(newline + newline);
   if (!title.startsWith(`# RFC-${number}: `) || !/^# RFC-\d{4}: \S.*$/.test(title)) return;
   if (!metadata || !introduction || !history.length) return;
@@ -264,36 +418,7 @@ function compactHeader(header: Buffer, number: string, stem: string): string | u
   }
   if (index !== rest.length) return;
 
-  // RFC-0001 and RFC-0002 introduce the list with a wrapped parenthetical.
-  if (introduction !== 'Versions:' && !/^Versions \([^()]+\):?$/.test(introduction)) return;
-  const version = /^- (v\d+\.\d+)(?= |:|$)/;
-  const entries = history.join(newline + newline).split(newline);
-  const bullets: string[][] = [];
-  for (const line of entries) {
-    if (line === '') continue;
-    if (line.startsWith('  ')) {
-      if (bullets.length === 0) return;
-      bullets[bullets.length - 1].push(line);
-    } else {
-      bullets.push([line]);
-    }
-  }
-  if (bullets.length === 0) return;
-
-  const historyHrefRe = new RegExp(`\\]\\(\\.\\.\\/docs\\/engineering\\/rfcs\\/${escapeRegExp(stem)}-history\\.md(?:#[^)\\s]+)?\\)`);
-  for (let i = 0; i < bullets.length; i += 1) {
-    const first = bullets[i][0];
-    if (ARCHIVE_POINTER_PREFIX.test(first)) {
-      // Must be a single trailing archive pointer after at least one version bullet.
-      if (i === 0 || i !== bullets.length - 1) return;
-      const joined = bullets[i].map((l) => l.trim()).join(' ');
-      if (!historyHrefRe.test(joined)) return;
-    } else if (!version.test(first)) {
-      return;
-    }
-  }
-
-  const latest = version.exec(bullets[0][0])?.[1];
+  const latest = validateVersionsBlock(introduction, history, stem, newline);
   if (!latest) return;
 
   const summary = text.split(newline).length;
@@ -329,37 +454,134 @@ function summaryOffset(source: Buffer): number | undefined {
   }
 }
 
+function isContainedPath(rootReal: string, targetReal: string): boolean {
+  const rel = path.relative(rootReal, targetReal);
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
 function resolveRoot(explicitRoot: string | undefined): string {
   if (explicitRoot !== undefined) return path.resolve(explicitRoot);
   const cwd = process.cwd();
   const cwdRfcs = path.join(cwd, 'rfcs');
   try {
-    if (fs.statSync(cwdRfcs).isDirectory()) return cwd;
+    const st = fs.lstatSync(cwdRfcs);
+    if (st.isDirectory() || st.isSymbolicLink()) return cwd;
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'EACCES' || code === 'EPERM' || code === 'ERR_ACCESS_DENIED') {
-      throw new Error(`Cannot read rfcs/ in ${cwd}. Check directory permissions or pass --root <dir>. ${error}`);
+      throw new ReaderError(3, `Cannot read rfcs/ (permission denied: ${code}). Check directory permissions or pass --root <dir>.`);
     }
   }
   return path.resolve(import.meta.dirname, '..', '..', '..');
 }
 
-function discoverSupplements(repoRoot: string, stem: string): SupplementDoc[] {
-  const dir = path.join(repoRoot, 'docs', 'engineering', 'rfcs');
+function resolveSafeRoot(repoRoot: string): string {
+  try {
+    return fs.realpathSync(repoRoot);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code;
+    if (code === 'EACCES' || code === 'EPERM' || code === 'ERR_ACCESS_DENIED') {
+      throw new ReaderError(3, `Cannot read rfcs/ (permission denied: ${code}). Check directory permissions or pass --root <dir>.`);
+    }
+    throw new ReaderError(3, `Cannot resolve repository root${code ? ` (${code})` : ''}. Check --root <dir> and directory permissions.`);
+  }
+}
+
+function assertSafeDir(rootReal: string, segments: readonly string[], allowMissing: boolean): string | null {
+  let current = rootReal;
+  for (let i = 0; i < segments.length; i += 1) {
+    const seg = segments[i];
+    const rel = segments.slice(0, i + 1).join('/');
+    current = path.join(current, seg);
+    let st: fs.Stats;
+    try {
+      st = fs.lstatSync(current);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException)?.code;
+      if (allowMissing && (code === 'ENOENT' || code === 'ENOTDIR')) return null;
+      if (code === 'EACCES' || code === 'EPERM' || code === 'ERR_ACCESS_DENIED') {
+        throw new ReaderError(3, `Cannot read ${rel}/ (permission denied: ${code}). Check directory permissions or pass --root <dir>.`);
+      }
+      throw new ReaderError(3, `Cannot read ${rel}/${code ? ` (${code})` : ''}. Check repository layout or pass --root <dir>.`);
+    }
+    if (st.isSymbolicLink()) {
+      throw new ReaderError(3, `Refusing symlink directory ${rel}/. Replace the symlink with a regular directory inside the repository.`);
+    }
+    if (!st.isDirectory()) {
+      if (allowMissing) return null;
+      throw new ReaderError(3, `Expected directory at ${rel}/, found non-directory. Check repository layout or pass --root <dir>.`);
+    }
+    let realCur: string;
+    try {
+      realCur = fs.realpathSync(current);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException)?.code;
+      throw new ReaderError(3, `Cannot resolve ${rel}/${code ? ` (${code})` : ''}. Check directory permissions.`);
+    }
+    if (!isContainedPath(rootReal, realCur)) {
+      throw new ReaderError(3, `Refusing directory outside repository root at ${rel}/. Keep all files inside the repository.`);
+    }
+  }
+  return current;
+}
+
+function assertSafeRegularFile(
+  rootReal: string,
+  dirSegments: readonly string[],
+  filename: string,
+  allowMissing: boolean,
+  itemLabel?: string,
+): { abs: string; stat: fs.Stats } | null {
+  const dirAbs = assertSafeDir(rootReal, dirSegments, allowMissing);
+  if (dirAbs === null) return null;
+  const abs = path.join(dirAbs, filename);
+  const rel = [...dirSegments, filename].join('/');
+  const label = itemLabel ?? rel;
+  let st: fs.Stats;
+  try {
+    st = fs.lstatSync(abs);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code;
+    if (allowMissing && (code === 'ENOENT' || code === 'ENOTDIR')) return null;
+    if (code === 'EACCES' || code === 'EPERM' || code === 'ERR_ACCESS_DENIED') {
+      throw new ReaderError(3, `Cannot read ${label} (permission denied: ${code}). Check ${rel} and file permissions.`);
+    }
+    throw new ReaderError(3, `Cannot read ${label}${code ? ` (${code})` : ''}. Ensure ${rel} exists and is readable.`);
+  }
+  if (st.isSymbolicLink()) {
+    throw new ReaderError(3, `Refusing symlink file ${rel}. Replace the symlink with a regular file inside the repository.`);
+  }
+  if (!st.isFile()) {
+    throw new ReaderError(3, `Refusing non-regular file at ${rel}. Ensure ${rel} is a regular file.`);
+  }
+  let realFile: string;
+  try {
+    realFile = fs.realpathSync(abs);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code;
+    throw new ReaderError(3, `Cannot resolve ${label}${code ? ` (${code})` : ''}. Check ${rel} and file permissions.`);
+  }
+  if (!isContainedPath(rootReal, realFile)) {
+    throw new ReaderError(3, `Refusing file outside repository root at ${rel}. Keep all files inside the repository.`);
+  }
+  return { abs: realFile, stat: st };
+}
+
+function discoverSupplements(rootReal: string, stem: string): SupplementDoc[] {
+  const dirAbs = assertSafeDir(rootReal, ['docs', 'engineering', 'rfcs'], true);
+  if (dirAbs === null) return [];
   const supplements: SupplementDoc[] = [];
   for (const kind of SUPPLEMENT_KINDS) {
     const filename = `${stem}-${kind}.md`;
-    const abs = path.join(dir, filename);
-    let stat: fs.Stats;
+    const safe = assertSafeRegularFile(rootReal, ['docs', 'engineering', 'rfcs'], filename, true);
+    if (safe === null) continue;
+    let content: string;
     try {
-      stat = fs.statSync(abs);
+      content = fs.readFileSync(safe.abs, 'utf8');
     } catch (error) {
       const code = (error as NodeJS.ErrnoException)?.code;
-      if (code === 'ENOENT' || code === 'ENOTDIR') continue;
-      throw new Error(`Cannot read companion supplement docs/engineering/rfcs/${filename}. Check file permissions. ${error}`);
+      throw new ReaderError(3, `Cannot read companion supplement docs/engineering/rfcs/${filename}${code ? ` (${code})` : ''}. Check file permissions.`);
     }
-    if (!stat.isFile()) continue;
-    const content = fs.readFileSync(abs, 'utf8');
     const rel = `docs/engineering/rfcs/${filename}`;
     const lines = splitLinesWithOffsets(content);
     const headings = parseHeadings(content, lines, rel);
@@ -369,26 +591,35 @@ function discoverSupplements(repoRoot: string, stem: string): SupplementDoc[] {
   return supplements;
 }
 
-function loadRfc(repoRoot: string, number: string): RfcTarget {
-  const rfcsDir = path.join(repoRoot, 'rfcs');
+function loadRfc(rootReal: string, number: string): RfcTarget {
+  const rfcsDir = assertSafeDir(rootReal, ['rfcs'], false);
+  if (rfcsDir === null) {
+    throw new ReaderError(3, `Cannot read RFC-${number}. Ensure rfcs/ exists.`);
+  }
   let matches: fs.Dirent[];
   try {
     matches = fs
       .readdirSync(rfcsDir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.startsWith(`${number}-`) && entry.name.endsWith('.md'));
+      .filter((entry) => entry.name.startsWith(`${number}-`) && entry.name.endsWith('.md') && (!entry.isDirectory() || entry.isSymbolicLink()));
   } catch (error) {
-    throw new Error(`Cannot read RFC-${number}. Check rfcs/ and file permissions. ${error}`);
+    const code = (error as NodeJS.ErrnoException)?.code;
+    throw new ReaderError(3, `Cannot read RFC-${number}${code ? ` (${code})` : ''}. Check rfcs/ and file permissions.`);
   }
   if (matches.length !== 1) {
-    throw new Error(`Cannot read RFC-${number}. Found ${matches.length} files. Ensure exactly one rfcs/${number}-*.md exists.`);
+    throw new ReaderError(3, `Cannot read RFC-${number}. Found ${matches.length} files. Ensure exactly one rfcs/${number}-*.md exists.`);
   }
   const filename = matches[0].name;
   const stem = filename.slice(0, -3);
+  const safe = assertSafeRegularFile(rootReal, ['rfcs'], filename, false, `RFC-${number}`);
+  if (safe === null) {
+    throw new ReaderError(3, `Cannot read RFC-${number}. Ensure rfcs/${filename} exists.`);
+  }
   let source: Buffer;
   try {
-    source = fs.readFileSync(path.join(rfcsDir, filename));
+    source = fs.readFileSync(safe.abs);
   } catch (error) {
-    throw new Error(`Cannot read RFC-${number}. Check rfcs/${filename} and file permissions. ${error}`);
+    const code = (error as NodeJS.ErrnoException)?.code;
+    throw new ReaderError(3, `Cannot read RFC-${number}${code ? ` (${code})` : ''}. Check rfcs/${filename} and file permissions.`);
   }
   return {
     number,
@@ -396,40 +627,112 @@ function loadRfc(repoRoot: string, number: string): RfcTarget {
     stem,
     file: `rfcs/${filename}`,
     source,
-    supplements: discoverSupplements(repoRoot, stem),
+    supplements: discoverSupplements(rootReal, stem),
   };
 }
 
-function loadAllRfcs(repoRoot: string): RfcTarget[] {
-  const rfcsDir = path.join(repoRoot, 'rfcs');
+function loadAllRfcs(rootReal: string): RfcTarget[] {
+  const rfcsDir = assertSafeDir(rootReal, ['rfcs'], false);
+  if (rfcsDir === null) {
+    throw new ReaderError(3, 'Cannot read rfcs/. Check repository layout or pass --root <dir>.');
+  }
   let names: string[];
   try {
     names = fs
       .readdirSync(rfcsDir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && /^\d{4}-.*\.md$/.test(entry.name))
+      .filter((entry) => /^\d{4}-.*\.md$/.test(entry.name) && (!entry.isDirectory() || entry.isSymbolicLink()))
       .map((entry) => entry.name)
       .sort();
   } catch (error) {
-    throw new Error(`Cannot read rfcs/ under ${repoRoot}. Check directory permissions or pass --root <dir>. ${error}`);
+    const code = (error as NodeJS.ErrnoException)?.code;
+    throw new ReaderError(3, `Cannot read rfcs/${code ? ` (${code})` : ''}. Check directory permissions or pass --root <dir>.`);
   }
   return names.map((filename) => {
     const number = filename.slice(0, 4);
     const stem = filename.slice(0, -3);
-    const source = fs.readFileSync(path.join(rfcsDir, filename));
+    const safe = assertSafeRegularFile(rootReal, ['rfcs'], filename, false, `RFC-${number}`);
+    if (safe === null) {
+      throw new ReaderError(3, `Cannot read RFC-${number}. Ensure rfcs/${filename} exists.`);
+    }
+    let source: Buffer;
+    try {
+      source = fs.readFileSync(safe.abs);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException)?.code;
+      throw new ReaderError(3, `Cannot read RFC-${number}${code ? ` (${code})` : ''}. Check rfcs/${filename} and file permissions.`);
+    }
     return {
       number,
       rfcId: `RFC-${number}`,
       stem,
       file: `rfcs/${filename}`,
       source,
-      supplements: discoverSupplements(repoRoot, stem),
+      supplements: discoverSupplements(rootReal, stem),
     };
   });
 }
 
+function isValidRfcIndexEntry(value: unknown): value is RfcIndexEntry {
+  if (!isPlainObject(value)) return false;
+  if (
+    typeof value.rfc !== 'string' ||
+    typeof value.status !== 'string' ||
+    typeof value.version !== 'string' ||
+    typeof value.title !== 'string' ||
+    typeof value.file !== 'string'
+  ) {
+    return false;
+  }
+  if (!isStringArray(value.target) || !isStringArray(value.decisions) || !isStringArray(value.requires)) {
+    return false;
+  }
+  if (!isPlainObject(value.requirements_by_domain)) return false;
+  return true;
+}
+
+function loadRfcIndex(rootReal: string): RfcIndexEntry[] {
+  const safe = assertSafeRegularFile(rootReal, ['docs', 'engineering'], 'rfc-index.json', false, 'docs/engineering/rfc-index.json');
+  if (safe === null) {
+    throw new ReaderError(3, 'Missing docs/engineering/rfc-index.json. Run npm run governance:sync to generate it.');
+  }
+  if (safe.stat.size > MAX_INDEX_BYTES) {
+    throw new ReaderError(3, 'Index docs/engineering/rfc-index.json exceeds the 4 MiB safety bound. Regenerate it with npm run governance:sync.');
+  }
+  let buf: Buffer;
+  try {
+    buf = fs.readFileSync(safe.abs);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code;
+    throw new ReaderError(3, `Cannot read docs/engineering/rfc-index.json${code ? ` (${code})` : ''}. Check file permissions.`);
+  }
+  if (buf.length > MAX_INDEX_BYTES) {
+    throw new ReaderError(3, 'Index docs/engineering/rfc-index.json exceeds the 4 MiB safety bound. Regenerate it with npm run governance:sync.');
+  }
+  if (!isUtf8(buf)) {
+    throw new ReaderError(3, 'Index docs/engineering/rfc-index.json is not valid UTF-8. Regenerate it with npm run governance:sync.');
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(buf.toString('utf8'));
+  } catch {
+    throw new ReaderError(3, 'Index docs/engineering/rfc-index.json is not valid JSON. Regenerate it with npm run governance:sync.');
+  }
+  if (!isPlainObject(parsed) || parsed.schemaVersion !== 1 || !Array.isArray(parsed.rfcs)) {
+    throw new ReaderError(3, 'Index docs/engineering/rfc-index.json failed schemaVersion 1 validation. Regenerate it with npm run governance:sync.');
+  }
+  const entries: RfcIndexEntry[] = [];
+  for (const item of parsed.rfcs) {
+    if (!isValidRfcIndexEntry(item)) {
+      throw new ReaderError(3, 'Index docs/engineering/rfc-index.json contains a malformed RFC entry. Regenerate it with npm run governance:sync.');
+    }
+    entries.push(item);
+  }
+  return entries.sort((a, b) => Number.parseInt(a.rfc, 10) - Number.parseInt(b.rfc, 10) || (a.rfc < b.rfc ? -1 : a.rfc > b.rfc ? 1 : 0));
+}
+
 function parseArgs(argv: string[]): ParsedArgs {
   if (argv.length === 1 && argv[0] === '--help') {
-    return { help: true, mode: 'default', rfcs: [], sections: [], reqIds: [], active: false, lines: false, json: false };
+    return { help: true, mode: 'default', rfcs: [], sections: [], reqIds: [], active: false, lines: false, json: false, filters: new Map() };
   }
   let root: string | undefined;
   const modeState: { mode: Mode; flag?: string } = { mode: 'default' };
@@ -437,6 +740,7 @@ function parseArgs(argv: string[]): ParsedArgs {
   const seenRfcs = new Set<string>();
   const sections: string[] = [];
   const reqIds: string[] = [];
+  const filters = new Map<QueryFilterKey, string[]>();
   let active = false;
   let range: string | undefined;
   let lines = false;
@@ -444,19 +748,25 @@ function parseArgs(argv: string[]): ParsedArgs {
 
   const setMode = (nextMode: Mode, flag: string): void => {
     if (modeState.mode !== 'default' && modeState.mode !== nextMode) {
-      throw new Error(`Conflicting mode flags (${modeState.flag} and ${flag}). Choose only one mode, or run with --help.`);
+      throw new ReaderError(2, `Conflicting mode flags (${modeState.flag} and ${flag}). Choose only one mode, or run with --help.`);
     }
     if (modeState.mode === nextMode && nextMode !== 'section' && nextMode !== 'req') {
-      throw new Error(`Duplicate flag ${flag}. Pass ${flag} at most once, or run with --help.`);
+      throw new ReaderError(2, `Duplicate flag ${flag}. Pass ${flag} at most once, or run with --help.`);
     }
     modeState.mode = nextMode;
     modeState.flag = flag;
   };
 
+  const addFilter = (key: QueryFilterKey, value: string): void => {
+    const existing = filters.get(key);
+    if (existing === undefined) filters.set(key, [value]);
+    else existing.push(value);
+  };
+
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help') {
-      throw new Error(`Invalid arguments: --help cannot be combined with other options.\n${usage}`);
+      throw new ReaderError(2, `Invalid arguments: --help cannot be combined with other options.\n${usage}`);
     }
     if (arg === '--header') {
       setMode('header', '--header');
@@ -466,67 +776,104 @@ function parseArgs(argv: string[]): ParsedArgs {
       setMode('toc', '--toc');
     } else if (arg === '--reqs') {
       setMode('reqs', '--reqs');
+    } else if (arg === '--list') {
+      setMode('list', '--list');
+    } else if (arg === '--query') {
+      setMode('query', '--query');
     } else if (arg === '--active') {
-      if (active) throw new Error(`Duplicate flag --active. Pass --active at most once, or run with --help.`);
+      if (active) throw new ReaderError(2, 'Duplicate flag --active. Pass --active at most once, or run with --help.');
       active = true;
     } else if (arg === '--lines') {
-      if (lines) throw new Error(`Duplicate flag --lines. Pass --lines at most once, or run with --help.`);
+      if (lines) throw new ReaderError(2, 'Duplicate flag --lines. Pass --lines at most once, or run with --help.');
       lines = true;
     } else if (arg === '--json') {
-      if (json) throw new Error(`Duplicate flag --json. Pass --json at most once, or run with --help.`);
+      if (json) throw new ReaderError(2, 'Duplicate flag --json. Pass --json at most once, or run with --help.');
       json = true;
     } else if (arg === '--root') {
-      if (root !== undefined) throw new Error(`Duplicate flag --root. Pass --root at most once, or run with --help.`);
+      if (root !== undefined) throw new ReaderError(2, 'Duplicate flag --root. Pass --root at most once, or run with --help.');
       const next = argv[i + 1];
-      if (!next || next.startsWith('-')) throw new Error(`Missing value for --root. Provide a directory path, or run with --help.`);
+      if (!next || next.startsWith('-')) throw new ReaderError(2, 'Missing value for --root. Provide a directory path, or run with --help.');
       root = next;
       i += 1;
     } else if (arg === '--section') {
       setMode('section', '--section');
       const next = argv[i + 1];
-      if (!next || next.startsWith('-')) throw new Error(`Missing value for --section. Provide a heading text, slug or ID, or run with --help.`);
+      if (!next || next.startsWith('-')) throw new ReaderError(2, 'Missing value for --section. Provide a heading text, slug or ID, or run with --help.');
       sections.push(next);
       i += 1;
     } else if (arg === '--req') {
       setMode('req', '--req');
       const next = argv[i + 1];
-      if (!next || next.startsWith('-')) throw new Error(`Missing value for --req. Provide one or more REQ-IDs, or run with --help.`);
+      if (!next || next.startsWith('-')) throw new ReaderError(2, 'Missing value for --req. Provide one or more REQ-IDs, or run with --help.');
       const parts = next
         .split(',')
         .map((p) => p.trim())
         .filter((p) => p.length > 0);
-      if (parts.length === 0) throw new Error(`Invalid empty --req value. Provide one or more REQ-IDs, or run with --help.`);
+      if (parts.length === 0) throw new ReaderError(2, 'Invalid empty --req value. Provide one or more REQ-IDs, or run with --help.');
       reqIds.push(...parts);
       i += 1;
     } else if (arg === '--range') {
       setMode('range', '--range');
       const next = argv[i + 1];
-      if (next === undefined) throw new Error(`Missing value for --range. Use format <start>:<end>, or run with --help.`);
+      if (next === undefined) throw new ReaderError(2, 'Missing value for --range. Use format <start>:<end>, or run with --help.');
       range = next;
       i += 1;
+    } else if (arg.startsWith('--')) {
+      const eqIdx = arg.indexOf('=');
+      if (eqIdx !== -1) {
+        const flagName = arg.slice(2, eqIdx);
+        const val = arg.slice(eqIdx + 1);
+        if (QUERY_FILTER_SET.has(flagName)) {
+          if (val.length === 0) throw new ReaderError(2, `Missing value for --${flagName}. Provide a value or run with --help.`);
+          addFilter(flagName as QueryFilterKey, val);
+          continue;
+        }
+      } else {
+        const flagName = arg.slice(2);
+        if (QUERY_FILTER_SET.has(flagName)) {
+          const next = argv[i + 1];
+          if (!next || next.startsWith('-')) throw new ReaderError(2, `Missing value for --${flagName}. Provide a value or run with --help.`);
+          addFilter(flagName as QueryFilterKey, next);
+          i += 1;
+          continue;
+        }
+      }
+      throw new ReaderError(2, `Unknown option. Remove the unsupported option or run with --help.\n${usage}`);
     } else if (arg.startsWith('-')) {
-      throw new Error(`Unknown option ${arg}. Remove ${arg} or run with --help.\n${usage}`);
+      throw new ReaderError(2, `Unknown option. Remove the unsupported option or run with --help.\n${usage}`);
     } else {
       const digits = /^(?:RFC-)?(\d{1,4})$/.exec(arg)?.[1];
       if (!digits) {
-        throw new Error(`Invalid RFC number "${arg}". Provide a 1-4 digit RFC number (e.g. 36 or RFC-0036), or run with --help.`);
+        throw new ReaderError(2, 'Invalid RFC number argument. Provide a 1-4 digit RFC number (e.g. 36 or RFC-0036), or run with --help.');
       }
       const padded = digits.padStart(4, '0');
       if (seenRfcs.has(padded)) {
-        throw new Error(`Duplicate RFC number RFC-${padded}. Pass distinct RFC numbers only once, or run with --help.`);
+        throw new ReaderError(2, `Duplicate RFC number RFC-${padded}. Pass distinct RFC numbers only once, or run with --help.`);
       }
       seenRfcs.add(padded);
       rfcs.push(padded);
     }
   }
 
+  if (filters.size > 0 && modeState.mode !== 'query') {
+    throw new ReaderError(2, 'Query filter flags require --query. Pass --query alongside filter options, or run with --help.');
+  }
+  if ((modeState.mode === 'list' || modeState.mode === 'query') && rfcs.length > 0) {
+    throw new ReaderError(
+      2,
+      `Mode --${modeState.mode} does not accept positional RFC arguments. Remove RFC numbers or choose another mode, or run with --help.`,
+    );
+  }
+  if ((modeState.mode === 'list' || modeState.mode === 'query') && lines) {
+    throw new ReaderError(2, `Flag --lines cannot be combined with --${modeState.mode}. Remove --lines or run with --help.`);
+  }
   if (active && modeState.mode !== 'reqs') {
-    throw new Error(`Flag --active requires --reqs. Use --reqs --active or remove --active.`);
+    throw new ReaderError(2, 'Flag --active requires --reqs. Use --reqs --active or remove --active.');
   }
-  if (rfcs.length === 0 && modeState.mode !== 'req') {
-    throw new Error(`Missing RFC number. Provide one or more RFC numbers or use --req <ID>, or run with --help.`);
+  if (rfcs.length === 0 && modeState.mode !== 'req' && modeState.mode !== 'list' && modeState.mode !== 'query') {
+    throw new ReaderError(2, 'Missing RFC number. Provide one or more RFC numbers or use --req <ID>, --list, or --query, or run with --help.');
   }
-  return { help: false, root, mode: modeState.mode, rfcs, sections, reqIds, active, range, lines, json };
+  return { help: false, root, mode: modeState.mode, rfcs, sections, reqIds, active, range, lines, json, filters };
 }
 
 function prefixLines(text: string, startLine: number): string {
@@ -550,6 +897,60 @@ function buildJsonOutput(targets: readonly RfcTarget[], slices: readonly JsonSli
   return `${JSON.stringify({ schemaVersion: 1, targets: targets.map(toJsonTarget), slices }, null, 2)}\n`;
 }
 
+function formatIndexLine(entry: RfcIndexEntry): string {
+  const ver = entry.version.startsWith('v') ? entry.version : `v${entry.version}`;
+  const targets = entry.target.length > 0 ? entry.target.join(', ') : '-';
+  return `RFC-${entry.rfc} | ${entry.status} | ${ver} | ${targets} | ${entry.title}`;
+}
+
+function matchesQueryFilters(entry: RfcIndexEntry, filters: ReadonlyMap<QueryFilterKey, string[]>): boolean {
+  for (const [key, values] of filters.entries()) {
+    let matched = false;
+    switch (key) {
+      case 'status':
+        matched = values.some((v) => entry.status === v);
+        break;
+      case 'req-area':
+        matched = values.some((v) => Object.hasOwn(entry.requirements_by_domain, v));
+        break;
+      case 'target':
+        matched = values.some((v) => entry.target.includes(v));
+        break;
+      case 'decision':
+        matched = values.some((v) => entry.decisions.includes(v) || entry.accepted_by === v);
+        break;
+      case 'requires':
+        matched = values.some((v) => entry.requires.includes(v));
+        break;
+    }
+    if (!matched) return false;
+  }
+  return true;
+}
+
+function renderListOrQuery(parsed: ParsedArgs, rootReal: string): string {
+  const entries = loadRfcIndex(rootReal);
+  const matched = parsed.mode === 'list' ? entries : entries.filter((entry) => matchesQueryFilters(entry, parsed.filters));
+  if (parsed.json) {
+    const filtersObj: Record<string, string[]> = {};
+    if (parsed.mode === 'query') {
+      for (const key of QUERY_FILTER_KEYS) {
+        const vals = parsed.filters.get(key);
+        if (vals !== undefined && vals.length > 0) filtersObj[key] = vals;
+      }
+    }
+    const payload = {
+      count: matched.length,
+      filters: filtersObj,
+      mode: parsed.mode,
+      rfcs: matched,
+      schemaVersion: 1,
+    };
+    return `${JSON.stringify(payload, null, 2)}\n`;
+  }
+  return matched.length === 0 ? '' : `${matched.map(formatIndexLine).join('\n')}\n`;
+}
+
 function renderDefaultOrFullOrHeader(parsed: ParsedArgs, targets: readonly RfcTarget[]): Buffer | string {
   if (!parsed.json && !parsed.lines && targets.length === 1) {
     const target = targets[0];
@@ -561,7 +962,7 @@ function renderDefaultOrFullOrHeader(parsed: ParsedArgs, targets: readonly RfcTa
       const compact = compactHeader(header, target.number, target.stem);
       if (compact) return Buffer.concat([Buffer.from(compact), target.source.subarray(offset)]);
     } else if (parsed.mode === 'header') {
-      throw new Error(`RFC-${target.number} has no safe Summary boundary. Use --full.`);
+      throw new ReaderError(3, `RFC-${target.number} has no safe Summary boundary. Use --full.`);
     }
     process.stderr.write(`RFC-${target.number} has an unfamiliar header. Showing the full file.\n`);
     return target.source;
@@ -623,7 +1024,7 @@ function renderDefaultOrFullOrHeader(parsed: ParsedArgs, targets: readonly RfcTa
         continue;
       }
     } else if (parsed.mode === 'header') {
-      throw new Error(`RFC-${target.number} has no safe Summary boundary. Use --full.`);
+      throw new ReaderError(3, `RFC-${target.number} has no safe Summary boundary. Use --full.`);
     }
 
     process.stderr.write(`RFC-${target.number} has an unfamiliar header. Showing the full file.\n`);
@@ -695,15 +1096,17 @@ function renderSections(parsed: ParsedArgs, targets: readonly RfcTarget[]): stri
 
   for (const query of parsed.sections) {
     const q = query.trim().toLowerCase();
+    const safeQuery = sanitizeQueryToken(query);
     const matches = allHeadings.filter((h) => h.text.toLowerCase() === q || h.slug === q || (h.permanentId !== null && h.permanentId.toLowerCase() === q));
     if (matches.length === 0) {
       const candidates = allHeadings.map((h) => `  - ${h.file}:L${h.startLine} ${h.text}`);
-      throw new Error(`Section "${query}" not found. Candidate headings:\n${candidates.join('\n')}\nChoose a listed heading or run with --toc.`);
+      throw new ReaderError(3, `Section "${safeQuery}" not found. Candidate headings:\n${candidates.join('\n')}\nChoose a listed heading or run with --toc.`);
     }
     if (matches.length > 1) {
       const candidates = matches.map((h) => `  - ${h.file}:L${h.startLine} ${h.text}`);
-      throw new Error(
-        `Section "${query}" is ambiguous (matched ${matches.length} headings):\n${candidates.join('\n')}\nUse a more specific heading, --range, or --toc.`,
+      throw new ReaderError(
+        3,
+        `Section "${safeQuery}" is ambiguous (matched ${matches.length} headings):\n${candidates.join('\n')}\nUse a more specific heading, --range, or --toc.`,
       );
     }
     const m = matches[0];
@@ -727,7 +1130,7 @@ function renderReqOrReqs(parsed: ParsedArgs, targets: readonly RfcTarget[]): str
   for (const target of targets) {
     const content = target.source.toString('utf8');
     const lines = splitLinesWithOffsets(content);
-    allRows.push(...parseReqRows(lines, target.number, target.file));
+    allRows.push(...parseReqRows(content, lines, target.number, target.file));
   }
 
   const slices: JsonSlice[] = [];
@@ -738,7 +1141,8 @@ function renderReqOrReqs(parsed: ParsedArgs, targets: readonly RfcTarget[]): str
     for (const requestedId of parsed.reqIds) {
       const matches = allRows.filter((r) => r.id.toUpperCase() === requestedId.toUpperCase());
       if (matches.length === 0) {
-        throw new Error(`Requirement ${requestedId} not found. Check the requirement ID or run with --reqs on the target RFC.`);
+        const safeId = sanitizeQueryToken(requestedId);
+        throw new ReaderError(3, `Requirement ${safeId} not found. Check the requirement ID or run with --reqs on the target RFC.`);
       }
       for (const row of matches) {
         matchedTargets.add(row.file);
@@ -788,12 +1192,12 @@ function renderRange(parsed: ParsedArgs, targets: readonly RfcTarget[]): string 
   const rawRange = parsed.range ?? '';
   const match = /^(\d+):(\d+)$/.exec(rawRange);
   if (!match) {
-    throw new Error(`Invalid --range "${rawRange}". Use format <start>:<end> with positive 1-based integers.`);
+    throw new ReaderError(2, 'Invalid --range format. Use <start>:<end> with positive 1-based integers, or run with --help.');
   }
   const start = Number(match[1]);
   const end = Number(match[2]);
   if (start < 1 || end < start) {
-    throw new Error(`Invalid --range "${rawRange}". Expected 1 <= start <= end.`);
+    throw new ReaderError(2, 'Invalid --range bounds. Expected 1 <= start <= end, or run with --help.');
   }
 
   const slices: JsonSlice[] = [];
@@ -803,7 +1207,7 @@ function renderRange(parsed: ParsedArgs, targets: readonly RfcTarget[]): string 
     const content = target.source.toString('utf8');
     const lines = splitLinesWithOffsets(content);
     if (end > lines.length) {
-      throw new Error(`Range "${rawRange}" is out of bounds for ${target.file} (${lines.length} lines). Use 1 <= start <= end <= ${lines.length}.`);
+      throw new ReaderError(3, `Range ${start}:${end} is out of bounds for ${target.file} (${lines.length} lines). Use 1 <= start <= end <= ${lines.length}.`);
     }
     const sliceText = content.slice(lines[start - 1].startOffset, lines[end - 1].endOffset);
     slices.push({
@@ -826,7 +1230,13 @@ function view(argv: string[]): Buffer | string {
   if (parsed.help) return usage;
 
   const repoRoot = resolveRoot(parsed.root);
-  const targets = parsed.rfcs.length > 0 ? parsed.rfcs.map((num) => loadRfc(repoRoot, num)) : loadAllRfcs(repoRoot);
+  const rootReal = resolveSafeRoot(repoRoot);
+
+  if (parsed.mode === 'list' || parsed.mode === 'query') {
+    return renderListOrQuery(parsed, rootReal);
+  }
+
+  const targets = parsed.rfcs.length > 0 ? parsed.rfcs.map((num) => loadRfc(rootReal, num)) : loadAllRfcs(rootReal);
 
   switch (parsed.mode) {
     case 'default':
@@ -847,13 +1257,21 @@ function view(argv: string[]): Buffer | string {
 
 process.stdout.on('error', (error: NodeJS.ErrnoException) => {
   if (error.code === 'EPIPE' || error.code === 'ENOTCONN') return;
-  process.stderr.write(`Cannot write RFC output. Check the destination. ${error}\n`);
-  process.exitCode = 1;
+  const suffix = typeof error.code === 'string' ? ` (${error.code})` : '';
+  process.stderr.write(`Cannot write RFC output${suffix}. Check the destination.\n`);
+  process.exitCode = 3;
 });
 
 try {
   process.stdout.write(view(process.argv.slice(2)));
 } catch (error) {
-  process.stderr.write(`${error}\n`);
-  process.exitCode = 1;
+  if (error instanceof ReaderError) {
+    process.stderr.write(`${sanitizeStderrText(error.message)}\n`);
+    process.exitCode = error.exitCode;
+  } else {
+    const code = (error as NodeJS.ErrnoException)?.code;
+    const suffix = typeof code === 'string' ? ` (${code})` : '';
+    process.stderr.write(`Cannot read RFC input${suffix}. Check files, permissions, or arguments, or run with --help.\n`);
+    process.exitCode = 3;
+  }
 }

@@ -25,7 +25,7 @@ paths:
   - "tools/ci/**"
   - "tools/repo-check/**"
   - "tools/repo-settings/**"
-  - "tools/trace/**"
+  - "tools/governance/**"
   - "tools/features/**"
 rfcs:
   - "rfcs/0021-developer-experience-and-releases.md#Requirements"

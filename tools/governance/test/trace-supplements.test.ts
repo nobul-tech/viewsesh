@@ -1,4 +1,4 @@
-// RFC-0036 v1.1 (REQ-RDR-013, D8326-004, D8326-010). Exercise tools/trace/src/trace.ts CLI against companion supplements.
+// RFC-0036 v1.1 (REQ-RDR-013, D8326-004, D8326-010). Exercise tools/governance/src/trace.ts CLI against companion supplements.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
-const traceCli = path.join(repoRoot, 'tools/trace/src/trace.ts');
+const traceCli = path.join(repoRoot, 'tools/governance/src/trace.ts');
 
 const DEFAULT_README = ['# RFCs', '', '## Requirement ID ranges', '', '| Range | RFC |', '| --- | --- |', '| `REQ-TST-001` and up | 0001 |', ''].join('\n');
 
