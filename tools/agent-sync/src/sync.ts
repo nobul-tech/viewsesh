@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateGateModes } from '../../agent-gates/src/review.ts';
-import { stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
+import { hasDisallowedCodePoint, stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 import { CODEX_AGENTS, CODEX_HOOKS, CODEX_POLICY, checkCodexPaths, codexBindings, codexReviewer } from './codex.ts';
 import { buildHarnessMatrix, checkHarnessMatrixColumns, HARNESS_MATRIX_PATH } from './harness-matrix.ts';
@@ -19,8 +19,11 @@ const AGY_RULE_MAX_BYTES = 24_000;
 const AREA_BODY_MAX_CHARS = 4_000;
 const PROFILE_BODY_MAX_CHARS = 2_000;
 const RESEARCH_SUMMARY_MAX = 8_000;
-const REQ_RANGE_MAX_SPAN = 200;
+const ACTIVE_RANGE_MAX_SPAN = 10_000;
+const VALID_RFC_STATUSES: ReadonlySet<string> = new Set(['Proposed', 'Accepted', 'Implemented', 'Superseded', 'Rejected']);
+const CANONICAL_DOMAIN_RE = /^[A-Z]+$/;
 const REQ_ID_RE = /^REQ-[A-Z]+-\d{3,}$/;
+const REQ_PARTS_RE = /^(REQ-[A-Z]+)-(\d{3,})$/;
 const AREA_RULES: readonly string[] = [
   'ingest',
   'store',
@@ -807,11 +810,17 @@ type RfcIndexDomainStats = {
   superseded_ids?: unknown;
 };
 
+type SupersededReqEntry = {
+  id: string;
+  num: number;
+};
+
 type LoadedRfcIndex = {
   indexedRfcs: IndexedRfc[];
   acceptedRfcs: Array<{ rfc: string; file: string }>;
   validReq: Set<string>;
   supersededReq: Set<string>;
+  supersededByArea: Map<string, SupersededReqEntry[]>;
 };
 
 const INDEX_REMEDIATION = 'Run npm run governance:sync before running npm run agents:sync.';
@@ -833,6 +842,9 @@ function expandActiveRangeToken(area: string, token: string, target: Set<string>
     if (startNum > endNum) {
       return 'reversed (start exceeds end)';
     }
+    if (!Number.isSafeInteger(startNum) || !Number.isSafeInteger(endNum) || endNum - startNum > ACTIVE_RANGE_MAX_SPAN) {
+      return `oversized (span exceeds max ${ACTIVE_RANGE_MAX_SPAN})`;
+    }
     const width = Math.max(startStr.length, endStr.length);
     for (let n = startNum; n <= endNum; n += 1) {
       target.add(`REQ-${area}-${String(n).padStart(width, '0')}`);
@@ -852,6 +864,7 @@ function loadRfcIndex(root: string, fullMode: boolean, errors: string[]): Loaded
     acceptedRfcs: [],
     validReq: new Set(),
     supersededReq: new Set(),
+    supersededByArea: new Map(),
   };
   const indexRel = 'docs/engineering/rfc-index.json';
   const indexFull = absPath(root, indexRel);
@@ -902,20 +915,47 @@ function loadRfcIndex(root: string, fullMode: boolean, errors: string[]): Loaded
       continue;
     }
     const entry = rawEntry as Record<string, unknown>;
-    const rawRfc = typeof entry.rfc === 'string' ? entry.rfc : '';
-    const rawFile = typeof entry.file === 'string' ? entry.file : '';
-    const rfc = stripDisallowedCodePoints(rawRfc).trim();
-    const file = stripDisallowedCodePoints(rawFile).trim();
-    const status = typeof entry.status === 'string' ? entry.status.trim() : '';
-    if (rfc === '' || file === '') {
-      const badFields: string[] = [];
-      if (rfc === '') badFields.push('rfc');
-      if (file === '') badFields.push('file');
+    let entryInvalid = false;
+    const rawRfc = entry.rfc;
+    const rawFile = entry.file;
+    const rawStatus = entry.status;
+    if (typeof rawRfc !== 'string') {
+      errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].rfc is missing or non-string (expected non-empty string). ${INDEX_REMEDIATION}`);
+      entryInvalid = true;
+    } else if (hasDisallowedCodePoint(rawRfc)) {
+      errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].rfc contains disallowed code point (invalid entry). ${INDEX_REMEDIATION}`);
+      entryInvalid = true;
+    } else if (rawRfc.trim() === '') {
+      errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].rfc is empty (expected non-empty string). ${INDEX_REMEDIATION}`);
+      entryInvalid = true;
+    }
+    if (typeof rawFile !== 'string') {
+      errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].file is missing or non-string (expected non-empty string). ${INDEX_REMEDIATION}`);
+      entryInvalid = true;
+    } else if (hasDisallowedCodePoint(rawFile)) {
+      errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].file contains disallowed code point (invalid entry). ${INDEX_REMEDIATION}`);
+      entryInvalid = true;
+    } else if (rawFile.trim() === '') {
+      errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].file is empty (expected non-empty string). ${INDEX_REMEDIATION}`);
+      entryInvalid = true;
+    }
+    if (typeof rawStatus !== 'string') {
       errors.push(
-        `REQ-GOV-070 ${indexRel}: rfcs[${idx}] has missing or empty ${badFields.join(' and ')} field (expected non-empty string). ${INDEX_REMEDIATION}`,
+        `REQ-GOV-070 ${indexRel}: rfcs[${idx}].status is missing or non-string (expected one of Proposed, Accepted, Implemented, Superseded, Rejected). ${INDEX_REMEDIATION}`,
       );
+      entryInvalid = true;
+    } else if (!VALID_RFC_STATUSES.has(rawStatus)) {
+      errors.push(
+        `REQ-GOV-070 ${indexRel}: rfcs[${idx}].status is unrecognized (expected one of Proposed, Accepted, Implemented, Superseded, Rejected). ${INDEX_REMEDIATION}`,
+      );
+      entryInvalid = true;
+    }
+    if (entryInvalid) {
       continue;
     }
+    const rfc = (rawRfc as string).trim();
+    const file = (rawFile as string).trim();
+    const status = rawStatus as string;
 
     indexedRfcs.push({ num: rfc, filename: path.posix.basename(file), relPath: file });
     if (status === 'Accepted' || status === 'Implemented') {
@@ -924,79 +964,103 @@ function loadRfcIndex(root: string, fullMode: boolean, errors: string[]): Loaded
 
     const isRetiredRfc = status === 'Rejected' || status === 'Superseded';
     const byDomain = entry.requirements_by_domain;
-    if (byDomain !== undefined) {
-      if (typeof byDomain !== 'object' || byDomain === null || Array.isArray(byDomain)) {
-        errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain is malformed (expected object). ${INDEX_REMEDIATION}`);
+    if (byDomain === undefined) {
+      errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain is missing (expected object). ${INDEX_REMEDIATION}`);
+      continue;
+    }
+    if (typeof byDomain !== 'object' || byDomain === null || Array.isArray(byDomain)) {
+      errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain is malformed (expected object). ${INDEX_REMEDIATION}`);
+      continue;
+    }
+    for (const [rawArea, rawStats] of Object.entries(byDomain as Record<string, unknown>)) {
+      if (hasDisallowedCodePoint(rawArea)) {
+        errors.push(
+          `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain contains a domain key with disallowed code point (expected canonical uppercase A-Z domain key). ${INDEX_REMEDIATION}`,
+        );
         continue;
       }
-      for (const [rawArea, rawStats] of Object.entries(byDomain as Record<string, unknown>)) {
-        const area = sanitizeIndexText(rawArea, root);
-        if (typeof rawStats !== 'object' || rawStats === null || Array.isArray(rawStats)) {
-          errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area} is malformed (expected stats object). ${INDEX_REMEDIATION}`);
-          continue;
-        }
-        const stats = rawStats as RfcIndexDomainStats;
-        if (stats.active_ranges !== undefined) {
-          if (!Array.isArray(stats.active_ranges)) {
+      if (!CANONICAL_DOMAIN_RE.test(rawArea)) {
+        errors.push(
+          `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain contains non-canonical domain key (expected canonical uppercase A-Z domain key). ${INDEX_REMEDIATION}`,
+        );
+        continue;
+      }
+      const area = rawArea;
+      if (typeof rawStats !== 'object' || rawStats === null || Array.isArray(rawStats)) {
+        errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area} is malformed (expected stats object). ${INDEX_REMEDIATION}`);
+        continue;
+      }
+      const stats = rawStats as RfcIndexDomainStats;
+      if (stats.active_ranges === undefined) {
+        errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.active_ranges is missing (expected array). ${INDEX_REMEDIATION}`);
+      } else if (!Array.isArray(stats.active_ranges)) {
+        errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.active_ranges is malformed (expected array). ${INDEX_REMEDIATION}`);
+      } else {
+        const target = isRetiredRfc ? supersededReq : validReq;
+        for (const rangeTok of stats.active_ranges) {
+          if (typeof rangeTok !== 'string') {
             errors.push(
-              `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.active_ranges is malformed (expected array). ${INDEX_REMEDIATION}`,
+              `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.active_ranges contains non-string entry (expected string token). ${INDEX_REMEDIATION}`,
             );
-          } else {
-            const target = isRetiredRfc ? supersededReq : validReq;
-            for (const rangeTok of stats.active_ranges) {
-              if (typeof rangeTok !== 'string') {
-                errors.push(
-                  `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.active_ranges contains non-string entry (expected string token). ${INDEX_REMEDIATION}`,
-                );
-                continue;
-              }
-              const errReason = expandActiveRangeToken(area, rangeTok, target);
-              if (errReason !== undefined) {
-                const safeTok = sanitizeIndexText(rangeTok, root);
-                errors.push(
-                  `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.active_ranges token "${safeTok}" is ${errReason}. ${INDEX_REMEDIATION}`,
-                );
-              }
-            }
+            continue;
+          }
+          const errReason = expandActiveRangeToken(area, rangeTok, target);
+          if (errReason !== undefined) {
+            const safeTok = sanitizeIndexText(rangeTok, root);
+            errors.push(
+              `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.active_ranges token "${safeTok}" is ${errReason}. ${INDEX_REMEDIATION}`,
+            );
           }
         }
-        if (stats.superseded_ids !== undefined) {
-          if (!Array.isArray(stats.superseded_ids)) {
+      }
+      if (stats.superseded_ids === undefined) {
+        errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids is missing (expected array). ${INDEX_REMEDIATION}`);
+      } else if (!Array.isArray(stats.superseded_ids)) {
+        errors.push(`REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids is malformed (expected array). ${INDEX_REMEDIATION}`);
+      } else {
+        for (const supId of stats.superseded_ids) {
+          if (typeof supId !== 'string') {
             errors.push(
-              `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids is malformed (expected array). ${INDEX_REMEDIATION}`,
+              `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids contains non-string entry (expected non-empty string). ${INDEX_REMEDIATION}`,
             );
-          } else {
-            for (const supId of stats.superseded_ids) {
-              if (typeof supId !== 'string') {
-                errors.push(
-                  `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids contains non-string entry (expected non-empty string). ${INDEX_REMEDIATION}`,
-                );
-                continue;
-              }
-              const trimmed = stripDisallowedCodePoints(supId).trim();
-              if (trimmed === '') {
-                errors.push(
-                  `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids contains empty entry (expected non-empty string). ${INDEX_REMEDIATION}`,
-                );
-                continue;
-              }
-              if (trimmed !== supId.trim()) {
-                errors.push(
-                  `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids contains disallowed code point (invalid entry). ${INDEX_REMEDIATION}`,
-                );
-                continue;
-              }
-              supersededReq.add(trimmed);
-            }
+            continue;
           }
+          if (hasDisallowedCodePoint(supId)) {
+            errors.push(
+              `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids contains disallowed code point (invalid entry). ${INDEX_REMEDIATION}`,
+            );
+            continue;
+          }
+          const trimmed = supId.trim();
+          if (trimmed === '') {
+            errors.push(
+              `REQ-GOV-070 ${indexRel}: rfcs[${idx}].requirements_by_domain.${area}.superseded_ids contains empty entry (expected non-empty string). ${INDEX_REMEDIATION}`,
+            );
+            continue;
+          }
+          supersededReq.add(trimmed);
         }
       }
     }
   }
 
+  const supersededByArea = new Map<string, SupersededReqEntry[]>();
+  for (const id of supersededReq) {
+    const m = REQ_PARTS_RE.exec(id);
+    if (m === null) continue;
+    const areaKey = m[1];
+    const num = Number.parseInt(m[2], 10);
+    const list = supersededByArea.get(areaKey);
+    if (list === undefined) supersededByArea.set(areaKey, [{ id, num }]);
+    else list.push({ id, num });
+  }
+  for (const list of supersededByArea.values()) {
+    list.sort((a, b) => a.num - b.num || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+
   indexedRfcs.sort((a, b) => Number.parseInt(a.num, 10) - Number.parseInt(b.num, 10) || a.num.localeCompare(b.num));
   acceptedRfcs.sort((a, b) => Number.parseInt(a.rfc, 10) - Number.parseInt(b.rfc, 10) || a.rfc.localeCompare(b.rfc));
-  return { indexedRfcs, acceptedRfcs, validReq, supersededReq };
+  return { indexedRfcs, acceptedRfcs, validReq, supersededReq, supersededByArea };
 }
 
 function validateReqReferences(
@@ -1004,6 +1068,7 @@ function validateReqReferences(
   texts: readonly string[],
   validReq: Set<string>,
   supersededReq: Set<string>,
+  supersededByArea: ReadonlyMap<string, readonly SupersededReqEntry[]>,
   errors: string[],
   reportedReqs: Set<string>,
 ): void {
@@ -1039,15 +1104,18 @@ function validateReqReferences(
         }
         if (!validReq.has(startId)) reportedReqs.add(startId);
         if (!validReq.has(endId)) reportedReqs.add(endId);
-      } else if (endNum > startNum && endNum - startNum <= REQ_RANGE_MAX_SPAN) {
-        const width = Math.max(startStr.length, endStr.length);
-        for (let k = startNum + 1; k < endNum; k += 1) {
-          const interiorId = `${area}-${String(k).padStart(width, '0')}`;
-          if (supersededReq.has(interiorId) && !reportedReqs.has(interiorId)) {
-            reportedReqs.add(interiorId);
-            errors.push(
-              `REQ-HRN-048 ${relSource}: requirement range ${startId} to ${endId} spans superseded requirement ${interiorId}. Split the range to exclude ${interiorId} and cite its active successor before running npm run agents:sync.`,
-            );
+      } else if (endNum > startNum) {
+        const areaSuperseded = supersededByArea.get(area);
+        if (areaSuperseded !== undefined) {
+          for (const entry of areaSuperseded) {
+            if (entry.num <= startNum) continue;
+            if (entry.num >= endNum) break;
+            if (!reportedReqs.has(entry.id)) {
+              reportedReqs.add(entry.id);
+              errors.push(
+                `REQ-HRN-048 ${relSource}: requirement range ${startId} to ${endId} spans superseded requirement ${entry.id}. Split the range to exclude ${entry.id} and cite its active successor before running npm run agents:sync.`,
+              );
+            }
           }
         }
       }
@@ -1335,6 +1403,7 @@ function validateAndGenerateFullMode(
       [stripFrontmatterAndCodeBlocks(r.body), ...ruleInvs.map((inv) => inv.rule)],
       validReq,
       supersededReq,
+      rfcIndex.supersededByArea,
       errors,
       reportedReqs,
     );

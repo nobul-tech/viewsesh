@@ -18,6 +18,7 @@ import {
   type FeatureStatus,
   validateFeaturesSchema,
 } from '../../governance/src/features-schema.ts';
+import { stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
 import { type ProofKind, parseRfcs, type ReqDef, scanTestFile } from '../../governance/src/trace.ts';
 
 export type { FeatureEntry, FeatureStatus };
@@ -183,56 +184,95 @@ function loadFeaturesArray(resolvedRoot: string): { features: unknown[] } | { er
     return { error: `${FEATURES_REL} must have a "features" array. Action: restore it in ${FEATURES_REL}.` };
   return { features: parsed.features };
 }
-function sanitizeStatusValue(rawVal: unknown): string {
-  if (typeof rawVal === 'string') {
-    let out = '';
-    for (const ch of rawVal) {
-      const cp = ch.codePointAt(0);
-      if (cp === undefined) continue;
-      const disallowed =
-        cp <= 0x1f ||
-        (cp >= 0x7f && cp <= 0x9f) ||
-        cp === 0x061c ||
-        (cp >= 0x200b && cp <= 0x200f) ||
-        (cp >= 0x2028 && cp <= 0x202e) ||
-        (cp >= 0x2060 && cp <= 0x2069) ||
-        cp === 0xfeff;
-      if (!disallowed) {
-        out += ch;
-        if (out.length >= 64) break;
-      }
+const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const ALLOWED_EMAILS: ReadonlySet<string> = new Set(['info@nobul.tech', 'jose@nobul.tech']);
+const UNIX_HOME_PATH_RE = /\/(?:Users|home)\/[^\s"'`<>|]+/g;
+const WIN_HOME_PATH_RE = /[A-Za-z]:\\Users\\[^\s"'`<>|]+/g;
+
+function sanitizeFindingText(text: string, redactPaths: readonly string[]): string {
+  let out = stripDisallowedCodePoints(text);
+  const candidates = new Set<string>();
+  for (const p of redactPaths) {
+    if (p !== '') {
+      candidates.add(p);
+      candidates.add(p.replaceAll('\\', '/'));
     }
-    return JSON.stringify(out);
+  }
+  const home = os.homedir();
+  if (home !== '') {
+    candidates.add(home);
+    candidates.add(home.replaceAll('\\', '/'));
+  }
+  const ordered = [...candidates].sort((a, b) => b.length - a.length);
+  for (const candidate of ordered) {
+    if (candidate.length >= 2) out = out.replaceAll(candidate, '<path>');
+  }
+  out = out.replace(UNIX_HOME_PATH_RE, '<path>').replace(WIN_HOME_PATH_RE, '<path>');
+  out = out.replace(EMAIL_RE, (match) => (ALLOWED_EMAILS.has(match.toLowerCase()) ? match : '<email>'));
+  return out;
+}
+
+function collectRedactPaths(resolvedRoot: string): string[] {
+  const paths = [resolvedRoot];
+  try {
+    const real = fs.realpathSync(resolvedRoot);
+    if (real !== resolvedRoot) paths.push(real);
+  } catch {
+    // Non-existent root handled separately by caller
+  }
+  return paths;
+}
+
+function sanitizeStatusValue(rawVal: unknown, redactPaths: readonly string[] = []): string {
+  if (typeof rawVal === 'string') {
+    const cleaned = sanitizeFindingText(rawVal, redactPaths);
+    return JSON.stringify(cleaned.slice(0, 64));
   }
   if (rawVal === null || typeof rawVal === 'number' || typeof rawVal === 'boolean') return JSON.stringify(rawVal);
   if (rawVal === undefined) return 'undefined';
   return Array.isArray(rawVal) ? 'array' : typeof rawVal;
 }
 
-function formatSchemaDiagnostic(d: FeatureSchemaDiagnostic, rawStatusById: ReadonlyMap<string, unknown>): FeatureFinding {
-  let base = d.message;
+function formatSchemaDiagnostic(d: FeatureSchemaDiagnostic, rawStatusById: ReadonlyMap<string, unknown>, redactPaths: readonly string[]): FeatureFinding {
+  let base = sanitizeFindingText(d.message, redactPaths);
   if (d.field === 'status' && d.featureId !== undefined && rawStatusById.has(d.featureId)) {
-    const rendered = sanitizeStatusValue(rawStatusById.get(d.featureId));
+    const rendered = sanitizeStatusValue(rawStatusById.get(d.featureId), redactPaths);
     base = base.includes('has invalid status;') ? base.replace('has invalid status;', `has invalid status ${rendered};`) : `${base} (got ${rendered})`;
   }
-  const message = base.includes('Action:') ? base : `${base} Action: ${d.fix}`;
+  const cleanFix = sanitizeFindingText(d.fix, redactPaths);
+  const message = base.includes('Action:') ? base : `${base} Action: ${cleanFix}`;
   return d.featureId === undefined ? { req: d.req, path: d.path, message } : { req: d.req, featureId: d.featureId, path: d.path, message };
 }
 
 export async function checkFeatures(root: string, options?: CheckFeaturesOptions): Promise<CheckFeaturesResult> {
   const start = performance.now();
   const resolvedRoot = path.resolve(root);
+  const redactPaths = collectRedactPaths(resolvedRoot);
   const loaded = loadFeaturesArray(resolvedRoot);
   if ('error' in loaded) {
     const durationMs = Math.round(performance.now() - start);
     return { findings: [makeFinding(FEATURES_REL, loaded.error)], passingFeatures: 0, skippedFailingFeatures: 0, executedTests: [], durationMs };
   }
 
+  const preFindings: FeatureFinding[] = [];
   const defsById = new Map<string, ReqDef[]>();
   const hasRfcsDir = statKind(path.join(resolvedRoot, 'rfcs'), 'dir');
   if (hasRfcsDir) {
-    for (const def of parseRfcs(resolvedRoot).flatMap((r) => r.reqs)) {
-      defsById.set(def.id, [...(defsById.get(def.id) ?? []), def]);
+    for (const rfcDoc of parseRfcs(resolvedRoot)) {
+      if (rfcDoc.frontmatterErrors !== undefined && rfcDoc.frontmatterErrors.length > 0) {
+        const relPosix = rfcDoc.file.replaceAll('\\', '/');
+        for (const fmErr of rfcDoc.frontmatterErrors) {
+          const cleanErr = sanitizeFindingText(fmErr, redactPaths);
+          preFindings.push({
+            req: 'REQ-GOV-053',
+            path: relPosix,
+            message: `malformed RFC frontmatter (${cleanErr}). Action: repair the YAML frontmatter in ${relPosix} and rerun npm run governance:sync -- --check and npm run features:check.`,
+          });
+        }
+      }
+      for (const def of rfcDoc.reqs) {
+        defsById.set(def.id, [...(defsById.get(def.id) ?? []), def]);
+      }
     }
   }
 
@@ -250,9 +290,33 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
   const decisionsPath = path.join(resolvedRoot, 'docs', 'decisions.md');
   const decisions = new Map<string, { active: boolean }>();
   if (statKind(decisionsPath, 'file')) {
-    const parsedDecisions = parseDecisions(fs.readFileSync(decisionsPath, 'utf8'), 'docs/decisions.md');
-    for (const row of parsedDecisions.rows) {
-      if (row.id !== '' && !decisions.has(row.id)) decisions.set(row.id, { active: row.supersededBy === '' });
+    const rawDecBuf = fs.readFileSync(decisionsPath);
+    let rawDecText: string | undefined;
+    try {
+      rawDecText = new TextDecoder('utf-8', { fatal: true }).decode(rawDecBuf);
+    } catch {
+      preFindings.push({
+        req: 'REQ-GOV-053',
+        path: 'docs/decisions.md',
+        message: 'docs/decisions.md is not valid UTF-8. Action: re-save docs/decisions.md as valid UTF-8 and rerun npm run features:check.',
+      });
+    }
+    if (rawDecText !== undefined) {
+      const parsedDecisions = parseDecisions(rawDecText, 'docs/decisions.md');
+      if (!parsedDecisions.ok) {
+        for (const d of parsedDecisions.diagnostics) {
+          const cleanMsg = sanitizeFindingText(d.message, redactPaths);
+          const cleanFix = sanitizeFindingText(d.fix, redactPaths);
+          preFindings.push({
+            req: 'REQ-GOV-053',
+            path: 'docs/decisions.md',
+            message: `line ${d.line} [${d.code}]: ${cleanMsg} Action: ${cleanFix}`,
+          });
+        }
+      }
+      for (const row of parsedDecisions.rows) {
+        if (row.id !== '' && !decisions.has(row.id)) decisions.set(row.id, { active: row.supersededBy === '' });
+      }
     }
   }
   schemaCtx.decisions = decisions;
@@ -266,7 +330,7 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
   }
 
   const schema = validateFeaturesSchema(loaded.features, schemaCtx);
-  const findings: FeatureFinding[] = schema.diagnostics.map((d) => formatSchemaDiagnostic(d, rawStatusById));
+  const findings: FeatureFinding[] = [...preFindings, ...schema.diagnostics.map((d) => formatSchemaDiagnostic(d, rawStatusById, redactPaths))];
   const add = (relPath: string, message: string, featureId?: string): void => {
     findings.push(makeFinding(relPath, message, featureId));
   };

@@ -256,7 +256,7 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
   }
   for (const line of govReasonDefects) process.stderr.write(`${line}\n`);
   process.stderr.write(
-    `Remediation: list each ID (or ${FEATURES_PATH} if deleted) on its own line under "## Test changes" in the PR body with a non-placeholder reason (and active D<sid4>-<nnn> ID for deletions), or revert.\n`,
+    `Remediation (PR author / Feature owner): list each ID (or ${FEATURES_PATH} if deleted) on its own line under "## Test changes" in the PR body with a non-placeholder reason (and active D<sid4>-<nnn> ID for deletions), or revert, then re-run npm run ci:features-diff and npm run pr:preflight.\n`,
   );
   return 1;
 }

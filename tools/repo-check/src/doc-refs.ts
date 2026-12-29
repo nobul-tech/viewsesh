@@ -734,7 +734,17 @@ type GitAttrRule = {
 
 function loadGeneratedRules(caches: FsCaches): GitAttrRule[] {
   const check = checkContainedPath(caches, '.gitattributes', { caseSensitive: false, allowDirectory: false });
-  if (check.status !== 'ok') return [];
+  if (check.status === 'missing') return [];
+  if (check.status === 'symlink-escape') {
+    throw new DocRefsError(
+      3,
+      'symlink-escape',
+      '.gitattributes',
+      `Refusing uncontained or symlinked .gitattributes (${check.reason}).`,
+      'Repository maintainer replaces symlinked or non-regular .gitattributes with a regular file inside the repository root and reruns npm run check:refs.',
+      'npm run check:refs -- .gitattributes',
+    );
+  }
   const text = readUtf8Safe(check.abs, '.gitattributes');
   const rules: GitAttrRule[] = [];
   for (const rawLine of text.split(/\r?\n/)) {
@@ -3242,6 +3252,7 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
   const command: 'check:refs' | 'audit:refs' = options.all === true ? 'audit:refs' : 'check:refs';
   const strict = Boolean(options.strict);
   const rawRedactPaths = [options.root, path.resolve(options.root)];
+  let redactPaths = rawRedactPaths;
 
   try {
     // Validate mutually exclusive target modes
@@ -3283,7 +3294,7 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
     }
 
     const rootReal = resolveSafeRoot(options.root);
-    const redactPaths = [...rawRedactPaths, rootReal];
+    redactPaths = [...rawRedactPaths, rootReal];
     const caches = createFsCaches(rootReal);
     const generatedRules = loadGeneratedRules(caches);
     const registry = loadGovernanceRegistry(caches, redactPaths);
@@ -3384,10 +3395,40 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
       if (seenRel.has(rel)) continue;
       seenRel.add(rel);
 
-      if (rel === '.scratch' || rel.startsWith('.scratch/') || rel.startsWith('node_modules/') || isMacosMetadata(rel)) {
+      const isScratch = rel === '.scratch' || rel.startsWith('.scratch/');
+      const isNodeModules = rel === 'node_modules' || rel.startsWith('node_modules/');
+      const isMacos = isMacosMetadata(rel);
+      if (isScratch || isNodeModules || isMacos) {
+        if (spec.explicit) {
+          const reason = isScratch ? 'ignored .scratch path' : isNodeModules ? 'ignored node_modules path' : 'ignored macOS metadata file';
+          allFindings.push({
+            file: rel,
+            line: 1,
+            severity: 'warning',
+            rule: 'skipped-explicit-target',
+            token: rel,
+            found: `skipped explicit target ${rel} (${reason}).`,
+            fix: `CLI caller omits ignored target ${rel} and passes active repository files to npm run check:refs.`,
+            retest: 'npm run audit:refs',
+          });
+        }
         continue;
       }
-      if (isLinguistGenerated(rel, generatedRules)) continue;
+      if (isLinguistGenerated(rel, generatedRules)) {
+        if (spec.explicit) {
+          allFindings.push({
+            file: rel,
+            line: 1,
+            severity: 'warning',
+            rule: 'skipped-explicit-target',
+            token: rel,
+            found: `skipped explicit target ${rel} (linguist-generated=true file).`,
+            fix: `CLI caller edits the canonical source instead of generated file ${rel} and omits ${rel} from npm run check:refs.`,
+            retest: 'npm run audit:refs',
+          });
+        }
+        continue;
+      }
 
       // REQ-GOV-055: retired 357-*.csv file check
       if (RETIRED_CSV_PATH_RE.test(rel)) {
@@ -3411,10 +3452,27 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
         continue;
       }
 
-      // Skip non-text / unsupported extensions (and non-guide Markdown inside code trees) during repo-wide, staged, or diff scans
+      // Skip non-text / unsupported extensions (and non-guide Markdown inside code trees)
       const isCodeTreeNonGuideMarkdown = isCodeTreePath(rel) && isMarkdownFile(rel) && !isGuideMarkdown(rel);
       const isSupported = (!isCodeTreeNonGuideMarkdown && isMarkdownFile(rel)) || rel === 'docs/features.json' || isTsFile(rel);
-      if (!isSupported && !spec.explicit) continue;
+      if (!isSupported) {
+        if (spec.explicit) {
+          const reason = isCodeTreeNonGuideMarkdown
+            ? 'unsupported non-guide Markdown inside code tree'
+            : 'unsupported file type or extension (supported targets are Markdown, TypeScript, and docs/features.json)';
+          allFindings.push({
+            file: rel,
+            line: 1,
+            severity: 'warning',
+            rule: 'skipped-explicit-target',
+            token: rel,
+            found: `skipped explicit target ${rel} (${reason}).`,
+            fix: `CLI caller omits unsupported target ${rel} and passes supported Markdown, TypeScript, or docs/features.json files to npm run check:refs.`,
+            retest: 'npm run audit:refs',
+          });
+        }
+        continue;
+      }
 
       // File size caps (REQ-GOV-080)
       const isDecisions = rel === 'docs/decisions.md';
@@ -3566,7 +3624,7 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
   } catch (err) {
     const envelope = makeEmptyEnvelope(command, strict);
     if (err instanceof DocRefsError) {
-      const block = formatErrorBlock(err.file, 1, err.rule, err.message, err.fix, err.retest, rawRedactPaths);
+      const block = formatErrorBlock(err.file, 1, err.rule, err.message, err.fix, err.retest, redactPaths);
       return {
         envelope,
         exitCode: err.exitCode,
@@ -3582,7 +3640,7 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
       `Unexpected internal error: ${detail}`,
       'Tooling maintainer inspects repository permissions and environment and reruns npm run check:refs.',
       command === 'audit:refs' ? 'npm run audit:refs' : 'npm run check:refs -- --help',
-      rawRedactPaths,
+      redactPaths,
     );
     return {
       envelope,

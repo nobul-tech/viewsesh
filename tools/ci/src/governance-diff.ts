@@ -76,10 +76,12 @@ const SPECIAL_MODES: ReadonlySet<string> = new Set(['120000', '160000']);
 const DERIVED_INDEX_PATHS: ReadonlySet<string> = new Set<string>([...OUTPUT_FILES, TRACEABILITY_PATH]);
 const ACCEPTANCE_BY_RE = /^(?:commander|session commander [0-9a-f]{4})$/i;
 const CONDITIONAL_ACCEPT_RE = /\b(?:conditional(?:ly)?|once|subject to)\b/i;
+const DECISION_ID_RE = /^D[0-9a-f]{4}-\d{3}$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ALLOWED_EMAILS: ReadonlySet<string> = new Set(['info@nobul.tech', 'jose@nobul.tech']);
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
-const UNIX_HOME_RE = /(?:\/Users|\/home)\/[^\s"'<>|:,;)\]]+/g;
-const WIN_HOME_RE = /[A-Za-z]:[\\/]Users[\\/][^\s"'<>|:,;)\]]+/gi;
+const UNIX_HOST_PATH_RE = /(?:\/Users|\/home|\/private|\/var|\/tmp)\/[^\s"'<>|:,;)\]]+/g;
+const WIN_HOST_PATH_RE = /[A-Za-z]:[\\/][^\s"'<>|:,;)\]]*/g;
 const RFC_LIST_LEAD_RE = /^Accept(?:ed)?\s+((?:`?RFC-\d{4}`?(?:\s+\([^)]+\))?(?:\s+v\d+\.\d+)?(?:\s*(?:,|and|&)\s*)?)+)\b/i;
 const RFC_PASSIVE_LIST_RE = /^((?:`?RFC-\d{4}`?(?:\s+\([^)]+\))?(?:\s+v\d+\.\d+)?(?:\s*(?:,|and|&)\s*)?)+)\s+(?:is|was|are|were)\s+accepted\b/i;
 
@@ -122,10 +124,11 @@ function runGit(root: string, args: readonly string[]): { status: number; stdout
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
-function sanitizeText(value: string): string {
+/** Sanitizes untrusted diagnostic strings by stripping REQ-HRN-108 code points and redacting host paths and non-allowlisted emails (P11). */
+export function sanitizeText(value: string): string {
   const cleaned = stripDisallowedCodePoints(value)
-    .replace(UNIX_HOME_RE, '[redacted-path]')
-    .replace(WIN_HOME_RE, '[redacted-path]')
+    .replace(UNIX_HOST_PATH_RE, '[redacted-path]')
+    .replace(WIN_HOST_PATH_RE, '[redacted-path]')
     .replace(EMAIL_RE, (m) => (ALLOWED_EMAILS.has(m.toLowerCase()) ? m : '[redacted-email]'));
   return cleaned.trim();
 }
@@ -280,18 +283,19 @@ export function isAllowListedBotAtRef(root: string, login: string | undefined, r
   const target = login.trim().toLowerCase();
   const defaultBotPath = path.resolve(root, '.github', 'bot-authors.json');
   let raw: string | null = null;
-  let sourceLabel = `${ref}:${BOT_AUTHORS_PATH}`;
+  let sourceLabel = `${sanitizeText(ref)}:${BOT_AUTHORS_PATH}`;
 
   if (botAuthorsPath !== undefined && path.resolve(botAuthorsPath) !== defaultBotPath) {
     const abs = path.resolve(botAuthorsPath);
     if (!fs.existsSync(abs)) return false;
     raw = fs.readFileSync(abs, 'utf8');
-    sourceLabel = abs;
+    const rel = path.relative(path.resolve(root), abs);
+    sourceLabel = rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel) ? normalizePosix(rel) : '<external bot-authors file>';
   } else {
     const blob = readBlobAtRef(root, ref, BOT_AUTHORS_PATH);
     if (!blob.exists) return false;
     if (SPECIAL_MODES.has(blob.mode)) {
-      throw new Error(`disallowed Git mode ${blob.mode} on ${BOT_AUTHORS_PATH} at ${ref}`);
+      throw new Error(`disallowed Git mode ${blob.mode} on ${BOT_AUTHORS_PATH} at ${sanitizeText(ref)}`);
     }
     raw = blob.content;
   }
@@ -299,11 +303,13 @@ export function isAllowListedBotAtRef(root: string, login: string | undefined, r
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
-  } catch (err) {
-    throw new Error(`malformed bot allow-list in ${sourceLabel}: ${err instanceof Error ? err.message : String(err)}`);
+  } catch {
+    throw new Error(`malformed bot allow-list in ${sourceLabel}: invalid JSON syntax. Action: repair the bot allow-list JSON and re-run npm run pr:preflight.`);
   }
   if (typeof parsed !== 'object' || parsed === null || !Array.isArray((parsed as { bots?: unknown }).bots)) {
-    throw new Error(`malformed bot allow-list in ${sourceLabel}: expected object with "bots" array`);
+    throw new Error(
+      `malformed bot allow-list in ${sourceLabel}: expected object with "bots" array. Action: restore the "bots" array in the bot allow-list and re-run npm run pr:preflight.`,
+    );
   }
   for (const b of (parsed as { bots: unknown[] }).bots) {
     if (typeof b === 'object' && b !== null && typeof (b as { login?: unknown }).login === 'string') {
@@ -533,6 +539,76 @@ function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
+function sanitizeFinding(finding: GovernanceDiffFinding): GovernanceDiffFinding {
+  return {
+    req: sanitizeText(finding.req),
+    file: sanitizeText(finding.file),
+    ...(finding.entity !== undefined ? { entity: sanitizeText(finding.entity) } : {}),
+    defect: sanitizeText(finding.defect),
+    owner: sanitizeText(finding.owner),
+    action: sanitizeText(finding.action),
+  };
+}
+
+function sanitizeAuditNotice(notice: GovernanceDiffAuditNotice): GovernanceDiffAuditNotice {
+  return {
+    req: sanitizeText(notice.req),
+    file: sanitizeText(notice.file),
+    decisionId: sanitizeText(notice.decisionId),
+    message: sanitizeText(notice.message),
+  };
+}
+
+function computeChangedDecisionIds(baseRows: readonly DecisionRow[], headRows: readonly DecisionRow[]): string[] {
+  const baseById = new Map<string, DecisionRow>();
+  for (const row of baseRows) {
+    if (DECISION_ID_RE.test(row.id) && !baseById.has(row.id)) baseById.set(row.id, row);
+  }
+  const headById = new Map<string, DecisionRow[]>();
+  for (const row of headRows) {
+    if (!DECISION_ID_RE.test(row.id)) continue;
+    const list = headById.get(row.id);
+    if (list === undefined) headById.set(row.id, [row]);
+    else list.push(row);
+  }
+
+  const changed = new Set<string>();
+  for (const [id, rowsForId] of headById) {
+    const baseRow = baseById.get(id);
+    if (baseRow === undefined) {
+      changed.add(id);
+      continue;
+    }
+    if (rowsForId.length > 1) {
+      changed.add(id);
+      continue;
+    }
+    const headRow = rowsForId[0];
+    if (
+      headRow !== undefined &&
+      (headRow.decision !== baseRow.decision ||
+        headRow.date !== baseRow.date ||
+        headRow.by !== baseRow.by ||
+        headRow.source !== baseRow.source ||
+        headRow.rationale !== baseRow.rationale ||
+        headRow.supersededBy !== baseRow.supersededBy)
+    ) {
+      changed.add(id);
+    }
+  }
+  return [...changed].sort();
+}
+
+function scrubInvalidRowIds(text: string, invalidRows: readonly { rawId: string; replacement: string }[]): string {
+  let out = text;
+  for (const item of invalidRows) {
+    if (item.rawId !== '' && out.includes(item.rawId)) {
+      out = out.split(item.rawId).join(item.replacement);
+    }
+  }
+  return out;
+}
+
 function formatResult(
   exitCode: 0 | 1 | 2 | 3,
   findings: GovernanceDiffFinding[],
@@ -541,40 +617,42 @@ function formatResult(
   governanceChanged: boolean,
   overrideMessage?: string,
 ): GovernanceDiffResult {
+  const safeFindings = findings.map(sanitizeFinding);
+  const safeAuditNotices = auditNotices.map(sanitizeAuditNotice);
   if (exitCode === 2 || exitCode === 3) {
     const msg = sanitizeText(overrideMessage ?? (exitCode === 2 ? 'usage error' : 'internal error'));
     return {
       ok: false,
       exitCode,
-      findings,
-      auditNotices,
+      findings: safeFindings,
+      auditNotices: safeAuditNotices,
       botExemptRevoked,
       governanceChanged,
       stdout: '',
       stderr: `governance-diff: ${msg}\n`,
     };
   }
-  if (findings.length > 0 || exitCode === 1) {
-    const lines = findings.map((f) => `${f.req} (${sanitizeText(f.file)}): ${sanitizeText(f.defect)} Action: ${sanitizeText(f.action)}`);
+  if (safeFindings.length > 0 || exitCode === 1) {
+    const lines = safeFindings.map((f) => `${f.req} (${f.file}): ${f.defect} Action: ${f.action}`);
     const body = `${lines.join('\n')}\nRemediation: fix the governance transition findings above and re-run npm run pr:preflight.\n`;
     return {
       ok: false,
       exitCode: 1,
-      findings,
-      auditNotices,
+      findings: safeFindings,
+      auditNotices: safeAuditNotices,
       botExemptRevoked,
       governanceChanged,
       stdout: '',
       stderr: body,
     };
   }
-  const outLines = auditNotices.map((n) => `governance-diff: audit notice (${n.req}, ${sanitizeText(n.file)}): ${sanitizeText(n.message)}`);
+  const outLines = safeAuditNotices.map((n) => `governance-diff: audit notice (${n.req}, ${n.file}): ${n.message}`);
   outLines.push(governanceChanged ? 'governance-diff: clean' : 'governance-diff: no governance changes');
   return {
     ok: true,
     exitCode: 0,
     findings: [],
-    auditNotices,
+    auditNotices: safeAuditNotices,
     botExemptRevoked,
     governanceChanged,
     stdout: `${outLines.join('\n')}\n`,
@@ -642,6 +720,7 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
   const headDecisionsById = new Map<string, DecisionRow>();
   const duplicateHeadDecisionIds = new Set<string>();
   const baseDecisionIds = new Set<string>();
+  const invalidHeadRowIds: Array<{ rawId: string; replacement: string }> = [];
   let baseDecisionsRows: DecisionRow[] = [];
   let headDecisionsRows: DecisionRow[] = [];
   let headDecisionsDiagnostics: ReturnType<typeof parseDecisions>['diagnostics'] = [];
@@ -652,7 +731,9 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
       if (baseDecBlob.exists && !SPECIAL_MODES.has(baseDecBlob.mode)) {
         const parsedBase = parseDecisions(baseDecBlob.content, DECISIONS_PATH);
         baseDecisionsRows = parsedBase.rows;
-        for (const r of parsedBase.rows) baseDecisionIds.add(r.id);
+        for (const r of parsedBase.rows) {
+          if (DECISION_ID_RE.test(r.id)) baseDecisionIds.add(r.id);
+        }
       }
 
       const headDecBlob = readBlobAtRef(root, headSha, DECISIONS_PATH);
@@ -661,8 +742,12 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
         headDecisionsRows = parsedHead.rows;
         headDecisionsDiagnostics = parsedHead.diagnostics;
         const seenCounts = new Map<string, number>();
-        for (const r of parsedHead.rows) seenCounts.set(r.id, (seenCounts.get(r.id) ?? 0) + 1);
         for (const r of parsedHead.rows) {
+          if (DECISION_ID_RE.test(r.id)) seenCounts.set(r.id, (seenCounts.get(r.id) ?? 0) + 1);
+          else if (r.id !== '') invalidHeadRowIds.push({ rawId: r.id, replacement: `line-${r.line}` });
+        }
+        for (const r of parsedHead.rows) {
+          if (!DECISION_ID_RE.test(r.id)) continue;
           if ((seenCounts.get(r.id) ?? 0) === 1) headDecisionsById.set(r.id, r);
           else duplicateHeadDecisionIds.add(r.id);
         }
@@ -677,13 +762,16 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
   if (decisionsEntry !== undefined && !specialModePaths.has(DECISIONS_PATH)) {
     const rollout = parseDecisionRollout(options.prBody);
     if (rollout.kind === 'missing' || rollout.kind === 'empty' || rollout.kind === 'invalid') {
+      const changedDecisionIds = decisionsEntry.status === 'D' ? [] : computeChangedDecisionIds(baseDecisionsRows, headDecisionsRows);
+      const changedLabel = changedDecisionIds.join(', ');
       findings.push({
         req: 'REQ-DLV-065',
         file: DECISIONS_PATH,
-        defect: rollout.defect,
+        entity: changedDecisionIds.length > 0 ? changedLabel : DECISIONS_PATH,
+        defect: changedDecisionIds.length > 0 ? `Changed decision(s) ${changedLabel}: ${rollout.defect}` : `${DECISIONS_PATH} changed: ${rollout.defect}`,
         owner: 'PR author',
         action:
-          'Add a valid "## Decision rollout" section (substantive rollout list or "None \u2014 <reason>" of at least 10 non-whitespace characters) to the PR body and re-run npm run pr:preflight.',
+          'Complete "## Decision rollout" in the PR body (substantive rollout list or "None \u2014 <reason>" of at least 10 non-whitespace characters), then re-run review and npm run pr:preflight.',
       });
     }
 
@@ -746,13 +834,14 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
 
       for (const diag of headDecisionsDiagnostics) {
         if (diag.code === 'duplicate-id') continue;
+        const safeEntity = DECISION_ID_RE.test(diag.rowId) ? diag.rowId : `line-${diag.line}`;
         findings.push({
           req: 'REQ-GOV-092',
           file: DECISIONS_PATH,
-          entity: diag.rowId,
-          defect: diag.message,
+          entity: safeEntity,
+          defect: scrubInvalidRowIds(diag.message, invalidHeadRowIds),
           owner: diag.owner,
-          action: `${diag.fix} Then re-run npm run pr:preflight.`,
+          action: `${scrubInvalidRowIds(diag.fix, invalidHeadRowIds)} Then re-run npm run pr:preflight.`,
         });
       }
     }
@@ -864,6 +953,15 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
             owner: 'RFC author',
             action: `Record accepted_by and accepted_date referencing an active commander acceptance decision in ${DECISIONS_PATH} (or keep status: Proposed) and re-run npm run pr:preflight.`,
           });
+        } else if (!DECISION_ID_RE.test(headMeta.acceptedBy)) {
+          findings.push({
+            req: 'REQ-GOV-091',
+            file: tr.newPath,
+            entity: `RFC-${tr.num}`,
+            defect: `RFC-${tr.num} accepted_by is not a valid D<sid4>-<nnn> decision ID in ${DECISIONS_PATH}.`,
+            owner: 'RFC author',
+            action: `Point accepted_by to a unique active commander acceptance decision in ${DECISIONS_PATH} and re-run npm run pr:preflight.`,
+          });
         } else {
           const decision = headDecisionsById.get(headMeta.acceptedBy);
           if (decision === undefined) {
@@ -879,11 +977,12 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
             });
           } else {
             if (decision.supersededBy !== '') {
+              const safeSup = DECISION_ID_RE.test(decision.supersededBy) ? ` by ${decision.supersededBy}` : '';
               findings.push({
                 req: 'REQ-GOV-091',
                 file: tr.newPath,
                 entity: `RFC-${tr.num}`,
-                defect: `RFC-${tr.num} accepted_by ${decision.id} is superseded by ${decision.supersededBy}.`,
+                defect: `RFC-${tr.num} accepted_by ${decision.id} is superseded${safeSup}.`,
                 owner: 'RFC author',
                 action: `Anchor accepted_by to an active (non-superseded) acceptance decision in ${DECISIONS_PATH} and re-run npm run pr:preflight.`,
               });
@@ -893,7 +992,7 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
                 req: 'REQ-GOV-091',
                 file: tr.newPath,
                 entity: `RFC-${tr.num}`,
-                defect: `RFC-${tr.num} accepted_by ${decision.id} has unauthorized By value "${decision.by}" (must be "commander" or "session commander <sid4>").`,
+                defect: `RFC-${tr.num} accepted_by ${decision.id} has an unauthorized By value (must be "commander" or "session commander <sid4>").`,
                 owner: 'RFC author',
                 action: `Obtain commander or delegated session-commander acceptance in ${DECISIONS_PATH} and re-run npm run pr:preflight.`,
               });
@@ -909,23 +1008,34 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
               });
             }
             const isConditional = CONDITIONAL_ACCEPT_RE.test(decision.decision);
-            const dateOk = isConditional ? headMeta.acceptedDate >= decision.date : headMeta.acceptedDate === decision.date;
+            const hasValidHeadDate = ISO_DATE_RE.test(headMeta.acceptedDate);
+            const hasValidDecisionDate = ISO_DATE_RE.test(decision.date);
+            const safeDecisionDate = hasValidDecisionDate ? decision.date : 'valid YYYY-MM-DD';
+            const dateOk =
+              hasValidHeadDate && hasValidDecisionDate && (isConditional ? headMeta.acceptedDate >= decision.date : headMeta.acceptedDate === decision.date);
             if (!dateOk) {
               findings.push({
                 req: 'REQ-GOV-091',
                 file: tr.newPath,
                 entity: `RFC-${tr.num}`,
-                defect: isConditional
-                  ? `RFC-${tr.num} accepted_date (${headMeta.acceptedDate}) precedes conditional acceptance decision ${decision.id} date (${decision.date}).`
-                  : `RFC-${tr.num} accepted_date (${headMeta.acceptedDate}) does not match unconditional acceptance decision ${decision.id} date (${decision.date}).`,
+                defect: !hasValidHeadDate
+                  ? `RFC-${tr.num} accepted_date is not a valid YYYY-MM-DD date matching acceptance decision ${decision.id}.`
+                  : isConditional
+                    ? `RFC-${tr.num} accepted_date (${headMeta.acceptedDate}) precedes conditional acceptance decision ${decision.id} date (${safeDecisionDate}).`
+                    : `RFC-${tr.num} accepted_date (${headMeta.acceptedDate}) does not match unconditional acceptance decision ${decision.id} date (${safeDecisionDate}).`,
                 owner: 'RFC author',
-                action: `Set accepted_date to match ${decision.id} (${decision.date}${isConditional ? ' or later' : ''}) and re-run npm run pr:preflight.`,
+                action: `Set accepted_date to match ${decision.id} (${safeDecisionDate}${isConditional ? ' or later' : ''}) and re-run npm run pr:preflight.`,
               });
             }
           }
         }
 
-        if (findings.length === beforeCount && headMeta.acceptedBy !== undefined && !baseDecisionIds.has(headMeta.acceptedBy)) {
+        if (
+          findings.length === beforeCount &&
+          headMeta.acceptedBy !== undefined &&
+          DECISION_ID_RE.test(headMeta.acceptedBy) &&
+          !baseDecisionIds.has(headMeta.acceptedBy)
+        ) {
           auditNotices.push({
             req: 'REQ-GOV-091',
             file: tr.newPath,
@@ -1010,9 +1120,9 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
             findings.push({
               req: 'REQ-GOV-090',
               file: d.file,
-              defect: `governance:sync (${d.code}): ${d.message}`,
+              defect: `governance:sync (${d.code}): ${scrubInvalidRowIds(d.message, invalidHeadRowIds)}`,
               owner: 'PR author',
-              action: `${d.fix} Then re-run npm run pr:preflight.`,
+              action: `${scrubInvalidRowIds(d.fix, invalidHeadRowIds)} Then re-run npm run pr:preflight.`,
             });
           }
         } else {
@@ -1074,9 +1184,9 @@ export function runGovernanceDiff(options: GovernanceDiffOptions): GovernanceDif
             findings.push({
               req: 'REQ-GOV-090',
               file: f.file,
-              defect: `check:refs (${f.rule}) line ${f.line}: ${f.found}`,
+              defect: `check:refs (${f.rule}) line ${f.line}: ${scrubInvalidRowIds(f.found, invalidHeadRowIds)}`,
               owner: 'PR author',
-              action: `${f.fix} Run npm run check:refs and re-run npm run pr:preflight.`,
+              action: `${scrubInvalidRowIds(f.fix, invalidHeadRowIds)} Run npm run check:refs and re-run npm run pr:preflight.`,
             });
           }
         } else {
@@ -1151,8 +1261,8 @@ export function runCli(argv: readonly string[], io?: { stdout?: (text: string) =
           if (author === undefined && typeof login === 'string') author = login;
           if (!draft && typeof pr.draft === 'boolean') draft = pr.draft;
         }
-      } catch (e) {
-        err(`governance-diff: invalid event JSON: ${e instanceof Error ? e.message : String(e)}\n`);
+      } catch {
+        err('governance-diff: invalid event JSON syntax. Action: repair the pull request event JSON and re-run npm run pr:preflight.\n');
         return 3;
       }
     }
@@ -1177,7 +1287,7 @@ if (import.meta.main || (process.argv[1] !== undefined && path.resolve(process.a
   try {
     process.exitCode = runCli(process.argv.slice(2));
   } catch (e) {
-    process.stderr.write(`governance-diff: internal error: ${e instanceof Error ? e.message : String(e)}\n`);
+    process.stderr.write(`governance-diff: internal error: ${sanitizeText(e instanceof Error ? e.message : String(e))}\n`);
     process.exitCode = 3;
   }
 }

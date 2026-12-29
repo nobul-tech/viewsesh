@@ -910,10 +910,10 @@ test('REQ-GOV-091 accepts valid unconditional and conditional RFC-0021/D65ce-063
     `expected audit notice for same-PR accepted_by D1062-030, got ${JSON.stringify(samePrRes.auditNotices)}`,
   );
 
-  // 4. Superseded by on Accepted requirement targeting undefined or Proposed ID fails exit 1.
-  for (const [label, targetId] of [
-    ['undefined successor', 'REQ-FAKE-999'],
-    ['Proposed RFC successor', 'REQ-PRO-001'],
+  // 4. Superseded by on Accepted requirement targeting undefined or Proposed ID fails exit 1 with sanitized report.
+  for (const [label, targetId, reasonRe] of [
+    ['undefined successor', 'REQ-FAKE-999', /does not exist in any head RFC/i],
+    ['Proposed RFC successor', 'REQ-PRO-001', /RFC-0035 \(status Proposed; must be Accepted or Implemented\)/i],
   ] as const) {
     const badSupHead = commitBranch(
       dir,
@@ -938,6 +938,20 @@ test('REQ-GOV-091 accepts valid unconditional and conditional RFC-0021/D65ce-063
     const badSupRes = runDiff({ root: dir, range: `${baseSha}..${badSupHead}`, prBody: makePrBody() });
     assert.equal(badSupRes.ok, false, `${label}: expected failure`);
     assert.equal(badSupRes.exitCode, 1, `${label}: expected exit 1`);
+    assert.equal(badSupRes.stdout, '', `${label}: stdout must be empty on exit 1`);
+    const supFinding = badSupRes.findings.find((f) => f.req === 'REQ-GOV-091' && f.entity === 'REQ-TST-001');
+    assert.ok(supFinding !== undefined, `${label}: expected REQ-GOV-091 finding for REQ-TST-001, got ${JSON.stringify(badSupRes.findings)}`);
+    assert.equal(supFinding.file, 'rfcs/0001-sample.md', `${label}: finding file must be rfcs/0001-sample.md`);
+    assert.ok(supFinding.defect.includes(targetId), `${label}: defect must name ${targetId}`);
+    assert.match(supFinding.defect, reasonRe, `${label}: defect must state reason`);
+    assert.ok(supFinding.owner.length > 0, `${label}: finding must name owner`);
+    assert.match(supFinding.action, /pr:preflight/, `${label}: action must direct re-running pr:preflight`);
+    assert.match(badSupRes.stderr, /REQ-GOV-091/, `${label}: stderr must name REQ-GOV-091`);
+    assert.ok(badSupRes.stderr.includes('rfcs/0001-sample.md'), `${label}: stderr must name file`);
+    assert.ok(badSupRes.stderr.includes(targetId), `${label}: stderr must name ${targetId}`);
+    assert.match(badSupRes.stderr, /Action:/, `${label}: stderr must include Action:`);
+    assert.equal(badSupRes.stderr.includes(dir), false, `${label}: stderr must not leak temp repo path`);
+    assert.doesNotMatch(badSupRes.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${label}: stderr must not leak host path`);
   }
 
   // 5. Superseded by pointing to a fresh ID added to an already-Accepted RFC in the same PR passes.
@@ -1045,39 +1059,52 @@ test('REQ-GOV-092 environment: edge case 2 hard-fails decision tamper, deletion,
   const { dir, baseSha } = createGovRepo(t);
   const rolloutBody = makePrBody({ decisionRollout: 'None \u2014 synthetic edge-case negative control for tamper detection.' });
 
-  const expectEdge2Fail = (label: string, branch: string, mutate: () => void, prBody = rolloutBody) => {
+  const expectEdge2Fail = (label: string, branch: string, expected: { entity: string; reasonRe: RegExp }, mutate: () => void, prBody = rolloutBody) => {
     const headSha = commitBranch(dir, branch, baseSha, mutate, `test: ${label}`);
     const res = runDiff({ root: dir, range: `${baseSha}..${headSha}`, prBody });
     assert.equal(res.ok, false, `${label}: expected failure`);
     assert.equal(res.exitCode, 1, `${label}: expected exit 1, got ${res.exitCode}`);
+    assert.equal(res.stdout, '', `${label}: stdout must be empty on exit 1`);
+    const finding = res.findings.find((f) => f.req === 'REQ-GOV-092' && f.file === 'docs/decisions.md' && f.entity === expected.entity);
+    assert.ok(finding !== undefined, `${label}: expected REQ-GOV-092 finding for ${expected.entity}, got ${JSON.stringify(res.findings)}`);
+    assert.match(finding.defect, expected.reasonRe, `${label}: defect must state reason, got ${JSON.stringify(finding.defect)}`);
+    assert.ok(finding.owner.length > 0, `${label}: finding must name owner`);
+    assert.match(finding.action, /pr:preflight/, `${label}: action must direct re-running pr:preflight`);
+    assert.match(res.stderr, /REQ-GOV-092/, `${label}: stderr must name REQ-GOV-092`);
+    assert.ok(res.stderr.includes('docs/decisions.md'), `${label}: stderr must name docs/decisions.md`);
+    assert.ok(res.stderr.includes(expected.entity), `${label}: stderr must name ${expected.entity}`);
+    assert.match(res.stderr, expected.reasonRe, `${label}: stderr must state reason`);
+    assert.match(res.stderr, /Action:/, `${label}: stderr must include Action:`);
+    assert.equal(res.stderr.includes(dir), false, `${label}: stderr must not leak temp repo path`);
+    assert.doesNotMatch(res.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${label}: stderr must not leak host path`);
   };
 
   // (a) Deleting a pre-existing decision row.
-  expectEdge2Fail('delete decision row', 'edge2-del-row', () => {
+  expectEdge2Fail('delete decision row', 'edge2-del-row', { entity: 'D7141-001', reasonRe: /deleted from docs\/decisions\.md/i }, () => {
     writeFiles(dir, { 'docs/decisions.md': makeDecisionsMd(BASE_DECISION_ROWS.filter((r) => !r.startsWith('| D7141-001 |'))) });
     syncGeneratedIndexes(dir);
   });
 
   // (b) In-place mutation of Decision, Date, By, or Source on pre-existing row.
-  expectEdge2Fail('mutate Decision cell', 'edge2-mut-decision', () => {
+  expectEdge2Fail('mutate Decision cell', 'edge2-mut-decision', { entity: 'D7141-001', reasonRe: /immutable column\(s\):.*Decision/i }, () => {
     writeFiles(dir, {
       'docs/decisions.md': makeDecisionsMd(BASE_DECISION_ROWS.map((r) => (r.startsWith('| D7141-001 |') ? r.replace('MIT license.', 'Apache license.') : r))),
     });
     syncGeneratedIndexes(dir);
   });
-  expectEdge2Fail('mutate Date cell', 'edge2-mut-date', () => {
+  expectEdge2Fail('mutate Date cell', 'edge2-mut-date', { entity: 'D7141-001', reasonRe: /immutable column\(s\):.*Date/i }, () => {
     writeFiles(dir, {
       'docs/decisions.md': makeDecisionsMd(BASE_DECISION_ROWS.map((r) => (r.startsWith('| D7141-001 |') ? r.replace('2026-12-08', '2026-12-09') : r))),
     });
     syncGeneratedIndexes(dir);
   });
-  expectEdge2Fail('mutate By cell', 'edge2-mut-by', () => {
+  expectEdge2Fail('mutate By cell', 'edge2-mut-by', { entity: 'D7141-001', reasonRe: /immutable column\(s\):.*By/i }, () => {
     writeFiles(dir, {
       'docs/decisions.md': makeDecisionsMd(BASE_DECISION_ROWS.map((r) => (r.startsWith('| D7141-001 |') ? r.replace('| commander |', '| maintainer |') : r))),
     });
     syncGeneratedIndexes(dir);
   });
-  expectEdge2Fail('mutate Source cell', 'edge2-mut-source', () => {
+  expectEdge2Fail('mutate Source cell', 'edge2-mut-source', { entity: 'D7141-001', reasonRe: /immutable column\(s\):.*Source/i }, () => {
     writeFiles(dir, {
       'docs/decisions.md': makeDecisionsMd(
         BASE_DECISION_ROWS.map((r) => (r.startsWith('| D7141-001 |') ? r.replace('| founding prompt |', '| altered source |') : r)),
@@ -1086,14 +1113,14 @@ test('REQ-GOV-092 environment: edge case 2 hard-fails decision tamper, deletion,
     syncGeneratedIndexes(dir);
   });
 
-  // (c) Clearing already-populated superseded_by (D1062-003) or modifying non-blank rationale (D8efc-001).
-  expectEdge2Fail('clear populated superseded_by', 'edge2-clear-sup', () => {
+  // (c) Clearing already-populated superseded_by or modifying non-blank rationale on pre-existing rows.
+  expectEdge2Fail('clear populated superseded_by', 'edge2-clear-sup', { entity: 'D1062-003', reasonRe: /immutable column\(s\):.*superseded_by/i }, () => {
     writeFiles(dir, {
       'docs/decisions.md': makeDecisionsMd(BASE_DECISION_ROWS.map((r) => (r.startsWith('| D1062-003 |') ? r.replace('| D1062-004 |', '| |') : r))),
     });
     syncGeneratedIndexes(dir);
   });
-  expectEdge2Fail('modify non-blank rationale', 'edge2-mut-rat', () => {
+  expectEdge2Fail('modify non-blank rationale', 'edge2-mut-rat', { entity: 'D8efc-001', reasonRe: /immutable column\(s\):.*rationale/i }, () => {
     writeFiles(dir, {
       'docs/decisions.md': makeDecisionsMd(
         BASE_DECISION_ROWS.map((r) =>
@@ -1110,7 +1137,7 @@ test('REQ-GOV-092 environment: edge case 2 hard-fails decision tamper, deletion,
   });
 
   // (d) Duplicate D<sid4>-<nnn> append-shadowing.
-  expectEdge2Fail('duplicate ID append-shadowing', 'edge2-dup-id', () => {
+  expectEdge2Fail('duplicate ID append-shadowing', 'edge2-dup-id', { entity: 'D8efc-003', reasonRe: /Duplicate decision ID D8efc-003/i }, () => {
     const shadow =
       '| D8efc-003 | Accept RFC-0035 for implementation. | 2026-12-28 | commander | shadowed row | Attempts to shadow an existing decision ID by appending a duplicate row. | |';
     writeFiles(dir, { 'docs/decisions.md': makeDecisionsMd([...BASE_DECISION_ROWS, shadow]) });
@@ -1127,8 +1154,20 @@ test('REQ-GOV-092 environment: edge case 2 hard-fails decision tamper, deletion,
     git(dir, ['commit', '-q', '--no-verify', '-m', `test: ${label}`]);
     const headSha = git(dir, ['rev-parse', 'HEAD']);
     const res = runDiff({ root: dir, range: `${baseSha}..${headSha}`, prBody: rolloutBody });
+    const expectedStatus = replaceExisting ? 'T' : 'A';
     assert.equal(res.ok, false, `${label}: expected mode ${mode} on ${relPath} to fail`);
     assert.equal(res.exitCode, 1, `${label}: expected exit 1, got ${res.exitCode}`);
+    assert.equal(res.stdout, '', `${label}: stdout must be empty on exit 1`);
+    const modeFinding = res.findings.find((f) => f.req === 'REQ-GOV-092' && f.file === relPath);
+    assert.ok(modeFinding !== undefined, `${label}: expected REQ-GOV-092 finding for ${relPath}, got ${JSON.stringify(res.findings)}`);
+    assert.match(modeFinding.defect, new RegExp(`disallowed Git mode ${mode}.*status ${expectedStatus}`, 'i'), `${label}: defect must name mode and status`);
+    assert.ok(modeFinding.owner.length > 0, `${label}: finding must name owner`);
+    assert.match(modeFinding.action, /regular tracked file.*pr:preflight/i, `${label}: action must direct replacing with regular tracked file and rerunning`);
+    assert.match(res.stderr, /REQ-GOV-092/, `${label}: stderr must name REQ-GOV-092`);
+    assert.ok(res.stderr.includes(relPath), `${label}: stderr must name ${relPath}`);
+    assert.match(res.stderr, /Action:/, `${label}: stderr must include Action:`);
+    assert.equal(res.stderr.includes(dir), false, `${label}: stderr must not leak temp repo path`);
+    assert.doesNotMatch(res.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${label}: stderr must not leak host path`);
     git(dir, ['checkout', '-q', '-f', baseSha]);
   };
 
@@ -1173,9 +1212,27 @@ test('REQ-GOV-092 environment: edge case 2 hard-fails decision tamper, deletion,
     },
     'docs: reject RFC-0035',
   );
+  const assertRetirementReport = (res: ReturnType<typeof runGovernanceDiff>, label: string, reasonRe: RegExp): void => {
+    assert.equal(res.ok, false, `${label}: expected failure`);
+    assert.equal(res.exitCode, 1, `${label}: expected exit 1`);
+    assert.equal(res.stdout, '', `${label}: stdout must be empty on exit 1`);
+    const finding = res.findings.find((f) => f.req === 'REQ-GOV-092' && f.file === 'rfcs/0035-proposed-hook.md' && f.entity === 'RFC-0035');
+    assert.ok(finding !== undefined, `${label}: expected REQ-GOV-092 finding for RFC-0035, got ${JSON.stringify(res.findings)}`);
+    assert.match(finding.defect, reasonRe, `${label}: defect must state retirement reason`);
+    assert.match(finding.defect, /## Review after/, `${label}: defect must name ## Review after`);
+    assert.ok(finding.owner.length > 0, `${label}: finding must name owner`);
+    assert.match(finding.action, /## Review after.*pr:preflight/i, `${label}: action must direct documenting under ## Review after and rerunning`);
+    assert.match(res.stderr, /REQ-GOV-092/, `${label}: stderr must name REQ-GOV-092`);
+    assert.ok(res.stderr.includes('rfcs/0035-proposed-hook.md'), `${label}: stderr must name RFC file`);
+    assert.ok(res.stderr.includes('RFC-0035'), `${label}: stderr must name RFC-0035`);
+    assert.match(res.stderr, /## Review after/, `${label}: stderr must name ## Review after`);
+    assert.match(res.stderr, /Action:/, `${label}: stderr must include Action:`);
+    assert.equal(res.stderr.includes(dir), false, `${label}: stderr must not leak temp repo path`);
+    assert.doesNotMatch(res.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${label}: stderr must not leak host path`);
+  };
+
   const retireNoDisclosure = runDiff({ root: dir, range: `${baseSha}..${retireHead}`, prBody: makePrBody({ reviewAfter: 'None' }) });
-  assert.equal(retireNoDisclosure.ok, false);
-  assert.equal(retireNoDisclosure.exitCode, 1);
+  assertRetirementReport(retireNoDisclosure, 'RFC Rejected without Review after', /transition to Rejected/i);
 
   const retireDisclosed = runDiff({
     root: dir,
@@ -1232,8 +1289,7 @@ test('REQ-GOV-092 environment: edge case 2 hard-fails decision tamper, deletion,
     'docs: mark RFC-0035 Superseded',
   );
   const supNoDisclosure = runDiff({ root: dir, range: `${baseSha}..${supRetireHead}`, prBody: makePrBody({ reviewAfter: 'None' }) });
-  assert.equal(supNoDisclosure.ok, false);
-  assert.equal(supNoDisclosure.exitCode, 1);
+  assertRetirementReport(supNoDisclosure, 'RFC Superseded without Review after', /transition to Superseded/i);
 
   const delRfcHead = commitBranch(
     dir,
@@ -1262,8 +1318,7 @@ test('REQ-GOV-092 environment: edge case 2 hard-fails decision tamper, deletion,
     'docs: delete RFC-0035',
   );
   const delNoDisclosure = runDiff({ root: dir, range: `${baseSha}..${delRfcHead}`, prBody: makePrBody({ reviewAfter: 'None' }) });
-  assert.equal(delNoDisclosure.ok, false);
-  assert.equal(delNoDisclosure.exitCode, 1);
+  assertRetirementReport(delNoDisclosure, 'RFC deleted without Review after', /Deleted RFC-0035/i);
 });
 
 test('REQ-GOV-092 environment: edge case 3 allows superseded_by-only backfill on pre-D8efc-001 decision row with grandfathered blank rationale', (t) => {

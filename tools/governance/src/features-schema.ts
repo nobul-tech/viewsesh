@@ -1,7 +1,7 @@
 // Four-status docs/features.json schema validator (RFC-0040 REQ-GOV-053, RFC-0008 REQ-BLD-049).
 
 import { isPlaceholderText } from './decisions.ts';
-import type { RfcStatus } from './frontmatter.ts';
+import { hasDisallowedCodePoint, type RfcStatus } from './frontmatter.ts';
 
 export type FeatureStatus = 'passing' | 'failing' | 'superseded' | 'retired';
 
@@ -42,6 +42,11 @@ const OWNER = 'Feature owner';
 const VALID_STATUSES: ReadonlySet<string> = new Set<FeatureStatus>(['passing', 'failing', 'superseded', 'retired']);
 const ISSUE_REF_RE = /(?<![A-Za-z0-9_])#\d+\b/;
 const DECISION_ID_RE = /\bD[0-9a-f]{4}-\d{3}\b/g;
+const SAFE_FEATURE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+function safeFeatureIdLabel(rawId: string, fallback: string): string {
+  return !hasDisallowedCodePoint(rawId) && SAFE_FEATURE_ID_RE.test(rawId) ? rawId : fallback;
+}
 
 function isStringArray(value: unknown, requireNonEmptyItems: boolean): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string' && (!requireNonEmptyItems || item.trim() !== ''));
@@ -86,26 +91,39 @@ export function validateFeaturesSchema(rawFeatures: readonly unknown[], ctx?: Fe
       continue;
     }
 
+    const idSafe = !hasDisallowedCodePoint(id) && SAFE_FEATURE_ID_RE.test(id);
+    const displayId = idSafe ? id : `feature[${i}]`;
+    let structuralValid = idSafe;
+
+    if (!idSafe) {
+      addDiag(
+        'REQ-BLD-049',
+        `Feature at index ${i} has an invalid "id" containing disallowed characters, whitespace, paths, or email-like text.`,
+        `Replace "id" on feature index ${i} in ${FILE_PATH} with a clean identifier (letters, digits, '.', '_', '-') and rerun npm run features:check.`,
+        displayId,
+        'id',
+      );
+    }
+
     if (seenIds.has(id)) {
       addDiag(
         'REQ-BLD-049',
-        `Duplicate feature ID ${id}.`,
-        `Remove or rename duplicate feature ${id} in ${FILE_PATH} and rerun npm run features:check.`,
-        id,
+        `Duplicate feature ID ${displayId}.`,
+        `Remove or rename duplicate feature ${displayId} in ${FILE_PATH} and rerun npm run features:check.`,
+        displayId,
         'id',
       );
       continue;
     }
     seenIds.add(id);
 
-    let structuralValid = true;
     if (!isStringArray(obj.requirements, true)) {
       structuralValid = false;
       addDiag(
         'REQ-BLD-049',
-        `Feature ${id} "requirements" must be an array of non-empty requirement ID strings.`,
-        `Fix "requirements" on ${id} in ${FILE_PATH} and rerun npm run features:check.`,
-        id,
+        `Feature ${displayId} "requirements" must be an array of non-empty requirement ID strings.`,
+        `Fix "requirements" on ${displayId} in ${FILE_PATH} and rerun npm run features:check.`,
+        displayId,
         'requirements',
       );
     }
@@ -114,9 +132,9 @@ export function validateFeaturesSchema(rawFeatures: readonly unknown[], ctx?: Fe
       structuralValid = false;
       addDiag(
         'REQ-BLD-049',
-        `Feature ${id} "tests" must be an array of strings.`,
-        `Fix "tests" on ${id} in ${FILE_PATH} and rerun npm run features:check.`,
-        id,
+        `Feature ${displayId} "tests" must be an array of strings.`,
+        `Fix "tests" on ${displayId} in ${FILE_PATH} and rerun npm run features:check.`,
+        displayId,
         'tests',
       );
     }
@@ -125,9 +143,9 @@ export function validateFeaturesSchema(rawFeatures: readonly unknown[], ctx?: Fe
       structuralValid = false;
       addDiag(
         'REQ-BLD-049',
-        `Feature ${id} "title" must be a string when present.`,
-        `Fix "title" on ${id} in ${FILE_PATH} and rerun npm run features:check.`,
-        id,
+        `Feature ${displayId} "title" must be a string when present.`,
+        `Fix "title" on ${displayId} in ${FILE_PATH} and rerun npm run features:check.`,
+        displayId,
         'title',
       );
     }
@@ -136,9 +154,9 @@ export function validateFeaturesSchema(rawFeatures: readonly unknown[], ctx?: Fe
       structuralValid = false;
       addDiag(
         'REQ-BLD-049',
-        `Feature ${id} "note" must be a string when present.`,
-        `Fix "note" on ${id} in ${FILE_PATH} and rerun npm run features:check.`,
-        id,
+        `Feature ${displayId} "note" must be a string when present.`,
+        `Fix "note" on ${displayId} in ${FILE_PATH} and rerun npm run features:check.`,
+        displayId,
         'note',
       );
     }
@@ -146,9 +164,9 @@ export function validateFeaturesSchema(rawFeatures: readonly unknown[], ctx?: Fe
     if (typeof obj.status !== 'string' || !VALID_STATUSES.has(obj.status)) {
       addDiag(
         'REQ-GOV-053',
-        `Feature ${id} has invalid status; allowed values are "passing", "failing", "superseded", or "retired".`,
-        `Set "status" on ${id} in ${FILE_PATH} to one of passing, failing, superseded, or retired and rerun npm run features:check.`,
-        id,
+        `Feature ${displayId} has invalid status; allowed values are "passing", "failing", "superseded", or "retired".`,
+        `Set "status" on ${displayId} in ${FILE_PATH} to one of passing, failing, superseded, or retired and rerun npm run features:check.`,
+        displayId,
         'status',
       );
       continue;
@@ -159,9 +177,9 @@ export function validateFeaturesSchema(rawFeatures: readonly unknown[], ctx?: Fe
     if (status !== 'superseded' && obj.supersededBy !== undefined) {
       addDiag(
         'REQ-GOV-053',
-        `Feature ${id} sets "supersededBy" while status is "${status}" (permitted only on status "superseded").`,
-        `Remove "supersededBy" from ${id} in ${FILE_PATH} or set status to "superseded" and rerun npm run features:check.`,
-        id,
+        `Feature ${displayId} sets "supersededBy" while status is "${status}" (permitted only on status "superseded").`,
+        `Remove "supersededBy" from ${displayId} in ${FILE_PATH} or set status to "superseded" and rerun npm run features:check.`,
+        displayId,
         'supersededBy',
       );
     }
@@ -169,9 +187,9 @@ export function validateFeaturesSchema(rawFeatures: readonly unknown[], ctx?: Fe
     if (status !== 'retired' && obj.retiredReason !== undefined) {
       addDiag(
         'REQ-GOV-053',
-        `Feature ${id} sets "retiredReason" while status is "${status}" (permitted only on status "retired").`,
-        `Remove "retiredReason" from ${id} in ${FILE_PATH} or set status to "retired" and rerun npm run features:check.`,
-        id,
+        `Feature ${displayId} sets "retiredReason" while status is "${status}" (permitted only on status "retired").`,
+        `Remove "retiredReason" from ${displayId} in ${FILE_PATH} or set status to "retired" and rerun npm run features:check.`,
+        displayId,
         'retiredReason',
       );
     }
@@ -318,10 +336,11 @@ export function validateFeaturesSchema(rawFeatures: readonly unknown[], ctx?: Fe
         const target = entryMap.get(targetId);
         if (target === undefined) {
           chainOk = false;
+          const safeTarget = safeFeatureIdLabel(targetId, '<invalid-id>');
           addDiag(
             'REQ-GOV-053',
-            `Superseded feature ${entry.id} references missing replacement feature ${targetId}.`,
-            `Replace missing target ${targetId} in "supersededBy" on ${entry.id} in ${FILE_PATH} with an existing active feature and rerun npm run features:check.`,
+            `Superseded feature ${entry.id} references missing replacement feature ${safeTarget}.`,
+            `Replace missing target ${safeTarget} in "supersededBy" on ${entry.id} in ${FILE_PATH} with an existing active feature and rerun npm run features:check.`,
             entry.id,
             'supersededBy',
           );

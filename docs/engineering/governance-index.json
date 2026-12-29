@@ -22392,8 +22392,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/governance/test/prop-seed.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -28116,6 +28120,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/ci/test/governance-diff.test.ts",
             "tools/ci/test/pr-body.test.ts",
             "tools/ci/test/pr-metadata.test.ts"
           ],
@@ -35578,9 +35583,11 @@
         },
         "testExistence": {
           "files": [
-            "tools/ci/test/governance-diff.test.ts"
+            "tools/ci/test/governance-diff.test.ts",
+            "tools/ci/test/pr-metadata.test.ts"
           ],
           "kinds": [
+            "environment",
             "example"
           ]
         }

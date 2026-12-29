@@ -1989,6 +1989,152 @@ test('REQ-HRN-069 REQ-HRN-048 REQ-GOV-070 reads docs/engineering/rfc-index.json 
     'agents/rules/ingest.md',
     'REQ-ING-003',
   ]);
+
+  const hasDisallowedControlOrBidi = (text: string): boolean => {
+    for (const line of text.split('\n')) {
+      for (let i = 0; i < line.length; i += 1) {
+        const c = line.charCodeAt(i);
+        if (
+          c <= 0x1f ||
+          (c >= 0x7f && c <= 0x9f) ||
+          c === 0x061c ||
+          (c >= 0x200b && c <= 0x200f) ||
+          (c >= 0x2028 && c <= 0x202e) ||
+          (c >= 0x2060 && c <= 0x2069) ||
+          c === 0xfeff
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  // 5. Requirement range with a superseded start or end endpoint fails REQ-HRN-048 with item, reason, remediation, and P11 sanitization.
+  const endpointCases: readonly [string, string, string, string][] = [
+    ['superseded start endpoint', '# Ingest\n\nFollow `REQ-ING-003` to `REQ-ING-004`.\n', 'REQ-ING-003', 'REQ-ING-004'],
+    ['superseded end endpoint', '# Ingest\n\nFollow `REQ-ING-001` to `REQ-ING-003`.\n', 'REQ-ING-001', 'REQ-ING-003'],
+  ];
+  for (const [label, body, startId, endId] of endpointCases) {
+    const endpointRule = makeAreaRule('ingest', {
+      paths: ['packages/core/src/adapters/**'],
+      body,
+      invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+    });
+    const dir = createFixtureRepo(t, yamlBase({ 'agents/rules/ingest.md': endpointRule }));
+    const res = runSync(dir, { check: false });
+    assert.equal(res.ok, false, `${label}: expected runSync to fail on superseded range endpoint`);
+    const combined = res.errors.join('\n');
+    assert.ok(combined.includes('REQ-HRN-048'), `${label}: expected REQ-HRN-048 in:\n${combined}`);
+    assert.ok(combined.includes('agents/rules/ingest.md'), `${label}: expected agents/rules/ingest.md in:\n${combined}`);
+    assert.ok(combined.includes(startId) && combined.includes(endId), `${label}: expected range ${startId}..${endId} in:\n${combined}`);
+    assert.match(combined, /cites superseded requirement REQ-ING-003/i, `${label}: expected superseded-endpoint reason in:\n${combined}`);
+    assert.match(combined, /replace superseded endpoints with active successors/i, `${label}: expected replacement action in:\n${combined}`);
+    assert.match(combined, /npm run agents:sync/, `${label}: expected rerun action in:\n${combined}`);
+    assert.equal(combined.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp dir`);
+    assert.equal(combined.includes(os.homedir()), false, `${label}: P11 diagnostic must not leak home dir`);
+    assert.equal(hasDisallowedControlOrBidi(combined), false, `${label}: P11 diagnostic must contain zero disallowed code points`);
+  }
+
+  // 6. agents/hard-rules.json entry citing a superseded requirement fails REQ-HRN-048 with item, reason, remediation, and P11 sanitization.
+  const supersededHardRules = [{ ...FIXTURE_HARD_RULES[0], check: 'REQ-ING-003' }, FIXTURE_HARD_RULES[1]];
+  const hardRuleDir = createFixtureRepo(t, yamlBase({ 'agents/hard-rules.json': `${JSON.stringify(supersededHardRules, null, 2)}\n` }));
+  const hardRuleRes = runSync(hardRuleDir, { check: false });
+  assert.equal(hardRuleRes.ok, false, 'hard-rules.json citing superseded REQ-ING-003 must fail sync');
+  const hardRuleMsg = hardRuleRes.errors.join('\n');
+  assert.ok(hardRuleMsg.includes('REQ-HRN-048'), `hard-rules superseded: expected REQ-HRN-048 in:\n${hardRuleMsg}`);
+  assert.ok(hardRuleMsg.includes('agents/hard-rules.json'), `hard-rules superseded: expected agents/hard-rules.json in:\n${hardRuleMsg}`);
+  assert.match(hardRuleMsg, /superseded requirement REQ-ING-003/i, `hard-rules superseded: expected superseded reason in:\n${hardRuleMsg}`);
+  assert.match(hardRuleMsg, /replace REQ-ING-003 with its active successor/i, `hard-rules superseded: expected replacement action in:\n${hardRuleMsg}`);
+  assert.match(hardRuleMsg, /npm run agents:sync/, `hard-rules superseded: expected rerun action in:\n${hardRuleMsg}`);
+  assert.equal(hardRuleMsg.includes(hardRuleDir), false, 'hard-rules superseded: P11 diagnostic must not leak absolute temp dir');
+  assert.equal(hardRuleMsg.includes(os.homedir()), false, 'hard-rules superseded: P11 diagnostic must not leak home dir');
+  assert.equal(hasDisallowedControlOrBidi(hardRuleMsg), false, 'hard-rules superseded: P11 diagnostic must contain zero disallowed code points');
+
+  // 7. Rejected and Superseded RFC active_ranges route into supersededReq and fail REQ-HRN-048 when cited without failing REQ-HRN-069 when uncited.
+  const retiredIdxObj = JSON.parse(makeIndexJson(false)) as { schemaVersion: number; rfcs: Record<string, unknown>[] };
+  retiredIdxObj.rfcs.push(
+    {
+      rfc: '0003',
+      file: 'rfcs/0003-rejected.md',
+      status: 'Rejected',
+      title: 'Rejected spec',
+      version: '1.0',
+      requirements_by_domain: {
+        REJ: { active: 2, active_ranges: ['001..002'], superseded: 0, superseded_ids: [] },
+      },
+    },
+    {
+      rfc: '0004',
+      file: 'rfcs/0004-superseded.md',
+      status: 'Superseded',
+      title: 'Superseded spec',
+      version: '1.0',
+      requirements_by_domain: {
+        SUP: { active: 2, active_ranges: ['001..002'], superseded: 0, superseded_ids: [] },
+      },
+    },
+  );
+  const retiredIndexJson = `${JSON.stringify(retiredIdxObj, null, 2)}\n`;
+  const retiredCleanDir = createFixtureRepo(t, yamlBase({ 'docs/engineering/rfc-index.json': retiredIndexJson }));
+  const retiredCleanRes = runSync(retiredCleanDir, { check: false });
+  assert.equal(
+    retiredCleanRes.ok,
+    true,
+    `Rejected/Superseded RFCs in rfc-index.json must not fail REQ-HRN-069 when uncited; errors:\n${retiredCleanRes.errors.join('\n')}`,
+  );
+
+  const retiredCiteCases: readonly [string, Tree, string, string][] = [
+    [
+      'Rejected RFC active_ranges cited in area rule',
+      yamlBase({
+        'docs/engineering/rfc-index.json': retiredIndexJson,
+        'agents/rules/ingest.md': makeAreaRule('ingest', {
+          paths: ['packages/core/src/adapters/**'],
+          body: '# Ingest\n\nFollow `REQ-REJ-001`.\n',
+          invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+        }),
+      }),
+      'agents/rules/ingest.md',
+      'REQ-REJ-001',
+    ],
+    [
+      'Superseded RFC active_ranges cited in area rule',
+      yamlBase({
+        'docs/engineering/rfc-index.json': retiredIndexJson,
+        'agents/rules/ingest.md': makeAreaRule('ingest', {
+          paths: ['packages/core/src/adapters/**'],
+          body: '# Ingest\n\nFollow `REQ-SUP-002`.\n',
+          invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+        }),
+      }),
+      'agents/rules/ingest.md',
+      'REQ-SUP-002',
+    ],
+    [
+      'Rejected RFC active_ranges cited in hard-rules.json',
+      yamlBase({
+        'docs/engineering/rfc-index.json': retiredIndexJson,
+        'agents/hard-rules.json': `${JSON.stringify([{ ...FIXTURE_HARD_RULES[0], check: 'REQ-REJ-002' }, FIXTURE_HARD_RULES[1]], null, 2)}\n`,
+      }),
+      'agents/hard-rules.json',
+      'REQ-REJ-002',
+    ],
+  ];
+  for (const [label, tree, expectedFile, expectedId] of retiredCiteCases) {
+    const dir = createFixtureRepo(t, tree);
+    const res = runSync(dir, { check: false });
+    assert.equal(res.ok, false, `${label}: expected runSync to fail REQ-HRN-048`);
+    const combined = res.errors.join('\n');
+    assert.ok(combined.includes('REQ-HRN-048'), `${label}: expected REQ-HRN-048 in:\n${combined}`);
+    assert.ok(combined.includes(expectedFile), `${label}: expected ${expectedFile} in:\n${combined}`);
+    assert.match(combined, new RegExp(`superseded requirement ${expectedId}`, 'i'), `${label}: expected superseded reason for ${expectedId} in:\n${combined}`);
+    assert.match(combined, new RegExp(`replace ${expectedId} with its active successor`, 'i'), `${label}: expected replacement action in:\n${combined}`);
+    assert.match(combined, /npm run agents:sync/, `${label}: expected rerun action in:\n${combined}`);
+    assert.equal(combined.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp dir`);
+    assert.equal(combined.includes(os.homedir()), false, `${label}: P11 diagnostic must not leak home dir`);
+    assert.equal(hasDisallowedControlOrBidi(combined), false, `${label}: P11 diagnostic must contain zero disallowed code points`);
+  }
 });
 
 // ============================================================================
@@ -2603,6 +2749,38 @@ test('REQ-GOV-070 reports sanitized actionable errors for missing, corrupt, inva
       requirements_by_domain: { TST: badStats },
     });
     expectIndexRejected(label, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }), expectedField, expectedReason);
+  }
+
+  // 5b. superseded_ids entries containing REQ-HRN-108 disallowed code points fail closed with item, reason, remediation, and zero raw payload echo.
+  const disallowedSupCases: readonly [string, string, readonly string[]][] = [
+    ['bidi U+202E with raw payload in superseded_ids', 'REQ-TST-001\u202Ehostile-sup-secret', ['hostile-sup-secret']],
+    ['zero-width U+200B in superseded_ids', 'REQ-\u200BTST-001', []],
+    ['ESC U+001B in superseded_ids', 'REQ-TST-001\x1B', []],
+    ['newline U+000A in superseded_ids', 'REQ-TST-\n001', []],
+  ];
+  for (const [label, badSupId, forbiddenEchoes] of disallowedSupCases) {
+    const idx = baseIndex();
+    idx.rfcs.push({
+      rfc: '0002',
+      file: 'rfcs/0002-extra.md',
+      status: 'Proposed',
+      requirements_by_domain: { TST: { active: 0, active_ranges: [], superseded: 1, superseded_ids: [badSupId] } },
+    });
+    const dir = createFixtureRepo(t, fullModeTree({ 'docs/engineering/rfc-index.json': `${JSON.stringify(idx, null, 2)}\n` }));
+    const res = runSync(dir, { check: false });
+    assert.equal(res.ok, false, `${label}: expected runSync to fail on disallowed code point in superseded_ids`);
+    const combined = res.errors.join('\n');
+    assert.ok(combined.includes('REQ-GOV-070'), `${label}: expected REQ-GOV-070 in:\n${combined}`);
+    assert.ok(combined.includes('docs/engineering/rfc-index.json'), `${label}: expected docs/engineering/rfc-index.json in:\n${combined}`);
+    assert.match(combined, /superseded_ids/i, `${label}: expected superseded_ids item in:\n${combined}`);
+    assert.match(combined, /disallowed code point/i, `${label}: expected disallowed code point reason in:\n${combined}`);
+    assert.match(combined, /npm run governance:sync/, `${label}: expected governance:sync remediation in:\n${combined}`);
+    assert.equal(combined.includes(dir), false, `${label}: P11 diagnostic must not leak absolute temp directory`);
+    assert.equal(combined.includes(os.homedir()), false, `${label}: P11 diagnostic must not leak home directory`);
+    assert.equal(hasDisallowedPerLine(combined), false, `${label}: REQ-HRN-108 diagnostic must contain zero disallowed code points`);
+    for (const forbidden of forbiddenEchoes) {
+      assert.equal(combined.includes(forbidden), false, `${label}: P11 diagnostic must not echo raw untrusted value "${forbidden}"; got:\n${combined}`);
+    }
   }
 
   // 6. Real CLI wiring (--check) exits non-zero and prints sanitized actionable REQ-GOV-070 diagnostic naming the malformed field/token and reason.

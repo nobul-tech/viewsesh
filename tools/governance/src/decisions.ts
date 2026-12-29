@@ -282,7 +282,7 @@ export function parseDecisions(content: string, file = 'docs/decisions.md'): Dec
   for (let idx = 0; idx < rows.length; idx += 1) {
     const row = rows[idx];
     const rawCells = rawCellsByRow[idx];
-    const label = row.id !== '' ? row.id : `line-${row.line}`;
+    const label = DECISION_ID_RE.test(row.id) ? row.id : `line-${row.line}`;
 
     if (rawCells.length !== 7) {
       addDiag(
@@ -412,7 +412,7 @@ export function parseDecisions(content: string, file = 'docs/decisions.md'): Dec
   // Validate all-or-nothing superseded_by edges, temporal ordering (strictly along edges), and cycles
   for (const row of rows) {
     if (row.supersededBy === '') continue;
-    const label = row.id !== '' ? row.id : `line-${row.line}`;
+    const label = DECISION_ID_RE.test(row.id) ? row.id : `line-${row.line}`;
 
     if (!DECISION_ID_RE.test(row.supersededBy)) {
       addDiag(
@@ -454,11 +454,13 @@ export function parseDecisions(content: string, file = 'docs/decisions.md'): Dec
       isValidCalendarDate(target.date) &&
       (row.date < target.date || (row.date === target.date && row.rowIndex < target.rowIndex));
     if (!validTemporalOrder) {
+      const rowDateLabel = isValidCalendarDate(row.date) ? row.date : 'invalid-date';
+      const targetDateLabel = isValidCalendarDate(target.date) ? target.date : 'invalid-date';
       addDiag(
         row.line,
         label,
         'temporal-order-violation',
-        `Decision row ${label} (${row.date}, line ${row.line}) cannot be superseded by earlier row ${target.id} (${target.date}, line ${target.line}).`,
+        `Decision row ${label} (${rowDateLabel}, line ${row.line}) cannot be superseded by earlier row ${target.id} (${targetDateLabel}, line ${target.line}).`,
         `Point superseded_by on line ${row.line} of ${file} only to a later decision (strictly later date, or later row on the same date) and rerun npm run check:refs and npm run governance:sync -- --check.`,
       );
     }
@@ -467,7 +469,7 @@ export function parseDecisions(content: string, file = 'docs/decisions.md'): Dec
   // Cycle detection across superseded_by chains
   const reportedCycleIds = new Set<string>();
   for (const row of rows) {
-    if (row.supersededBy === '' || row.supersededBy === row.id) continue;
+    if (!DECISION_ID_RE.test(row.id) || row.supersededBy === '' || row.supersededBy === row.id) continue;
     const seen = new Set<string>([row.id]);
     let cur: DecisionRow | undefined = firstById.get(row.supersededBy);
     while (cur !== undefined && cur.supersededBy !== '' && DECISION_ID_RE.test(cur.supersededBy)) {

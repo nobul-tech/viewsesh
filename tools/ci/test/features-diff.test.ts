@@ -199,17 +199,36 @@ test('REQ-GOV-053 status transition to superseded or retired requires Test chang
     newBranch(repo, `feature/${label}`);
     const tip = commitFiles(repo, { 'docs/features.json': govDoc([transitioned, F2]) }, `chore: mark F-TST-001 ${label}`);
 
-    // Missing ## Test changes disclosure must fail exit 1.
+    // Missing ## Test changes disclosure must fail exit 1 with sanitized item, reason, owner, and rerun remediation.
     const missing = runCli(['--repo', repo, '--base', base, '--head', tip]);
     assert.equal(missing.status, 1, `${label} missing disclosure: ${out(missing)}`);
+    assert.equal(missing.stdout, '', `${label} missing disclosure stdout must be empty: ${out(missing)}`);
     assert.ok(missing.stderr.includes('F-TST-001'), `${label} stderr names F-TST-001: ${out(missing)}`);
+    assert.match(missing.stderr, /REQ-GOV-053/, `${label}: ${out(missing)}`);
+    assert.match(missing.stderr, new RegExp(`status transitioned to "${label}"`), `${label}: ${out(missing)}`);
     assert.match(missing.stderr, /Test changes/, `${label}: ${out(missing)}`);
+    assert.match(missing.stderr, /\b(?:PR author|Feature owner)\b/, `${label}: ${out(missing)}`);
+    assert.match(missing.stderr, /re-?run[^\n]*(?:ci:features-diff|pr:preflight)/i, `${label}: ${out(missing)}`);
+    assert.equal(missing.stderr.includes(repo), false, `${label}: must not leak temp repo path: ${out(missing)}`);
+    assert.doesNotMatch(missing.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${label}: must not leak host path: ${out(missing)}`);
 
-    // Short (< 10 non-whitespace chars) or placeholder reasons must fail exit 1.
+    // Short (< 10 non-whitespace chars) or placeholder reasons must fail exit 1 with sanitized item, reason, owner, and rerun remediation.
     for (const badEntry of ['- F-TST-001: retired', '- F-TST-001: fix later', '- F-TST-001: pending', '- F-TST-001: wip']) {
       const badBody = writeTmp(t, `bad-${label}.md`, `## Test changes\n${badEntry}\n`);
       const badRes = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', badBody]);
       assert.equal(badRes.status, 1, `${label} bad entry "${badEntry}": ${out(badRes)}`);
+      assert.equal(badRes.stdout, '', `${label} bad entry "${badEntry}" stdout must be empty: ${out(badRes)}`);
+      assert.ok(badRes.stderr.includes('F-TST-001'), `${label} bad entry "${badEntry}" stderr names F-TST-001: ${out(badRes)}`);
+      assert.match(badRes.stderr, /REQ-GOV-053/, `${label} bad entry "${badEntry}": ${out(badRes)}`);
+      assert.match(badRes.stderr, /at least (?:10 non-whitespace|five) characters/i, `${label} bad entry "${badEntry}": ${out(badRes)}`);
+      assert.match(badRes.stderr, /\b(?:PR author|Feature owner)\b/, `${label} bad entry "${badEntry}": ${out(badRes)}`);
+      assert.match(badRes.stderr, /re-?run[^\n]*(?:ci:features-diff|pr:preflight)/i, `${label} bad entry "${badEntry}": ${out(badRes)}`);
+      assert.equal(badRes.stderr.includes(repo), false, `${label} bad entry "${badEntry}" must not leak temp repo path: ${out(badRes)}`);
+      assert.doesNotMatch(
+        badRes.stderr,
+        /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i,
+        `${label} bad entry "${badEntry}" must not leak host path: ${out(badRes)}`,
+      );
     }
 
     // Valid disclosure (>= 10 non-whitespace non-placeholder chars) passes exit 0.
@@ -225,21 +244,32 @@ test('REQ-GOV-053 feature deletion requires Test changes disclosure citing an ad
   newBranch(repo, 'feature/delete-feature');
   const tip = commitFiles(repo, { 'docs/features.json': govDoc([F2]) }, 'chore: delete F-TST-001');
 
+  const assertDeletionReport = (r: Run, caseLabel: string): void => {
+    assert.equal(r.status, 1, `${caseLabel} must fail: ${out(r)}`);
+    assert.equal(r.stdout, '', `${caseLabel} stdout must be empty: ${out(r)}`);
+    assert.ok(r.stderr.includes('F-TST-001'), `${caseLabel} stderr names F-TST-001: ${out(r)}`);
+    assert.match(r.stderr, /REQ-GOV-053/, `${caseLabel} stderr names REQ-GOV-053: ${out(r)}`);
+    assert.match(r.stderr, /active adopted D<sid4>-<nnn> decision ID in docs\/decisions\.md/, `${caseLabel} stderr states deletion reason: ${out(r)}`);
+    assert.match(r.stderr, /\b(?:PR author|Feature owner)\b/, `${caseLabel} stderr names owner: ${out(r)}`);
+    assert.match(r.stderr, /re-?run[^\n]*(?:ci:features-diff|pr:preflight)/i, `${caseLabel} stderr directs rerun: ${out(r)}`);
+    assert.equal(r.stderr.includes(repo), false, `${caseLabel} must not leak temp repo path: ${out(r)}`);
+    assert.doesNotMatch(r.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `${caseLabel} must not leak host path: ${out(r)}`);
+  };
+
   // Deletion disclosed without any D<sid4>-<nnn> ID fails exit 1.
   const noDecisionBody = writeTmp(t, 'del-no-dec.md', '## Test changes\n- F-TST-001: deleted obsolete feature without citing decision\n');
   const noDecision = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', noDecisionBody]);
-  assert.equal(noDecision.status, 1, `deletion without D* must fail: ${out(noDecision)}`);
-  assert.ok(noDecision.stderr.includes('F-TST-001'), out(noDecision));
+  assertDeletionReport(noDecision, 'deletion without D*');
 
   // Deletion citing a nonexistent synthetic decision ID fails exit 1.
   const missingDecBody = writeTmp(t, 'del-missing-dec.md', '## Test changes\n- F-TST-001: deleted per nonexistent D9999-999\n');
   const missingDec = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', missingDecBody]);
-  assert.equal(missingDec.status, 1, `deletion citing nonexistent D* must fail: ${out(missingDec)}`);
+  assertDeletionReport(missingDec, 'deletion citing nonexistent D*');
 
   // Deletion citing superseded D7141-050 fails exit 1.
   const supersededDecBody = writeTmp(t, 'del-superseded-dec.md', '## Test changes\n- F-TST-001: deleted per superseded D7141-050\n');
   const supersededDec = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', supersededDecBody]);
-  assert.equal(supersededDec.status, 1, `deletion citing superseded D* must fail: ${out(supersededDec)}`);
+  assertDeletionReport(supersededDec, 'deletion citing superseded D*');
 
   // Deletion citing active adopted D1062-003 passes exit 0.
   const okBody = writeTmp(t, 'del-ok-dec.md', '## Test changes\n- F-TST-001: retired and removed per adopted D1062-003\n');
@@ -253,14 +283,19 @@ test('REQ-GOV-053 rejects leading-dash and whitespace/control git refs with exit
   newBranch(repo, 'feature/hardening');
   const tip = commitFiles(repo, { 'README.md': 'unchanged features\n' }, 'docs: touch readme');
 
-  for (const args of [
-    ['--repo', repo, '--base=-bad', '--head', tip],
-    ['--repo', repo, '--base', base, '--head=--output=/tmp/evil'],
-    ['--repo', repo, '--base', 'main ref', '--head', tip],
-    ['--repo', repo, '--base', base, '--head', 'HEAD\nref'],
-  ]) {
-    const r = runCli(args);
+  for (const [expectedFlag, args] of [
+    ['--base', ['--repo', repo, '--base=-bad', '--head', tip]],
+    ['--head', ['--repo', repo, '--base', base, '--head=--output=/tmp/evil']],
+    ['--base', ['--repo', repo, '--base', 'main ref', '--head', tip]],
+    ['--head', ['--repo', repo, '--base', base, '--head', 'HEAD\nref']],
+  ] as const) {
+    const r = runCli([...args]);
     assert.equal(r.status, 2, `invalid ref args ${JSON.stringify(args)} must exit 2: ${out(r)}`);
+    assert.equal(r.stdout, '', `invalid ref args ${JSON.stringify(args)} stdout must be empty: ${out(r)}`);
+    assert.match(r.stderr, new RegExp(`invalid ${expectedFlag} git ref`, 'i'), `stderr names ${expectedFlag} reason: ${out(r)}`);
+    assert.match(r.stderr, /Usage:/i, `stderr prints usage remediation: ${out(r)}`);
+    assert.equal(r.stderr.includes(repo), false, `stderr must not leak temp repo path: ${out(r)}`);
+    assert.doesNotMatch(r.stderr, /\/(?:Users|home|private|var|tmp)\/|[A-Za-z]:\\/i, `stderr must not leak host path: ${out(r)}`);
   }
 
   const dirtyEnv: Record<string, string | undefined> = {

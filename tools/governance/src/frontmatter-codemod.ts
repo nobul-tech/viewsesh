@@ -3,9 +3,10 @@
 import { isUtf8 } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { parseDecisions } from './decisions.ts';
-import { hasDisallowedCodePoint, isValidCalendarDate, type RfcStatus } from './frontmatter.ts';
+import { hasDisallowedCodePoint, isValidCalendarDate, type RfcStatus, stripDisallowedCodePoints } from './frontmatter.ts';
 import { isMacosMetadata } from './macos-metadata.ts';
 import { type CrossRfcInput, validateCrossRfcs, validateRfcFile } from './rfcs.ts';
 
@@ -87,6 +88,70 @@ const DECISION_ID_GLOBAL_RE = /\bD[0-9a-f]{4}-\d{3}\b/g;
 const ISO_DATE_RE = /\b(\d{4}-\d{2}-\d{2})\b/;
 const RFC_REF_GLOBAL_RE = /(?:RFC-)?(\d{4})\b/gi;
 const RFC_FILE_RE = /^(\d{4})-.*\.md$/;
+const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const ALLOWED_EMAILS: ReadonlySet<string> = new Set(['info@nobul.tech', 'jose@nobul.tech']);
+const UNIX_HOME_PATH_RE = /\/(?:Users|home)\/[^\s"'`<>|]+/g;
+const WIN_HOME_PATH_RE = /[A-Za-z]:\\Users\\[^\s"'`<>|]+/g;
+
+function toPosix(p: string): string {
+  return p.replaceAll('\\', '/');
+}
+
+function resolveRedactPaths(root: string): string[] {
+  const out = [root];
+  try {
+    const real = fs.realpathSync(root);
+    if (real !== root) out.push(real);
+  } catch {
+    // Non-existent root handled separately
+  }
+  return out;
+}
+
+function sanitizeDiagnosticText(text: string, redactPaths: readonly string[] = []): string {
+  let out = stripDisallowedCodePoints(text);
+  const candidates = new Set<string>();
+  for (const p of redactPaths) {
+    if (p !== '') {
+      candidates.add(p);
+      candidates.add(toPosix(p));
+    }
+  }
+  const home = os.homedir();
+  if (home !== '') {
+    candidates.add(home);
+    candidates.add(toPosix(home));
+  }
+  const ordered = [...candidates].sort((a, b) => b.length - a.length);
+  for (const candidate of ordered) {
+    if (candidate.length >= 2) out = out.replaceAll(candidate, '<path>');
+  }
+  out = out.replace(UNIX_HOME_PATH_RE, '<path>').replace(WIN_HOME_PATH_RE, '<path>');
+  out = out.replace(EMAIL_RE, (match) => (ALLOWED_EMAILS.has(match.toLowerCase()) ? match : '<email>'));
+  return out;
+}
+
+function formatDisplayPath(targetPath: string, root: string, fallbackName: string): string {
+  const redact = resolveRedactPaths(root);
+  const rel = path.relative(root, targetPath);
+  if (rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel)) {
+    return sanitizeDiagnosticText(toPosix(rel), redact);
+  }
+  try {
+    const realRoot = fs.realpathSync(root);
+    const realTarget = fs.existsSync(targetPath)
+      ? fs.realpathSync(targetPath)
+      : path.join(fs.realpathSync(path.dirname(targetPath)), path.basename(targetPath));
+    const realRel = path.relative(realRoot, realTarget);
+    if (realRel !== '' && !realRel.startsWith('..') && !path.isAbsolute(realRel)) {
+      return sanitizeDiagnosticText(toPosix(realRel), redact);
+    }
+  } catch {
+    // Fall back to sanitized basename when path lies outside root or cannot be resolved
+  }
+  const base = sanitizeDiagnosticText(path.basename(targetPath), redact);
+  return base !== '' ? base : fallbackName;
+}
 
 const USAGE = [
   'Usage: node tools/governance/src/frontmatter-codemod.ts [--root <dir>] [--manifest <path>] [--dry-run | --check] [--json] [--help]',
@@ -285,36 +350,49 @@ export function migrateRfcContent(
   manifestEntry: ManifestEntry,
   options?: { decisions?: ReadonlyMap<string, DecisionHint> },
 ): MigrateRfcResult {
+  const safeFile = sanitizeDiagnosticText(file);
   if (Buffer.isBuffer(raw) && raw.length >= 3 && raw[0] === 0xef && raw[1] === 0xbb && raw[2] === 0xbf) {
-    return { ok: false, error: `${file}: UTF-8 BOM is disallowed in RFC files.` };
+    return {
+      ok: false,
+      error: `${safeFile}: UTF-8 BOM is disallowed in RFC files. Action: remove the leading UTF-8 BOM from ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
   const text = decodeUtf8(raw);
   if (text === null) {
-    return { ok: false, error: `${file}: file is not valid UTF-8.` };
+    return {
+      ok: false,
+      error: `${safeFile}: file is not valid UTF-8. Action: re-save ${safeFile} as valid UTF-8 and rerun frontmatter-codemod.`,
+    };
   }
   if (text.startsWith('\uFEFF')) {
-    return { ok: false, error: `${file}: UTF-8 BOM is disallowed in RFC files.` };
+    return {
+      ok: false,
+      error: `${safeFile}: UTF-8 BOM is disallowed in RFC files. Action: remove the leading UTF-8 BOM from ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
 
   const summarySha256Before = hashFromSummary(text);
   if (summarySha256Before === null) {
-    return { ok: false, error: `${file}: missing ## Summary heading.` };
+    return {
+      ok: false,
+      error: `${safeFile}: missing ## Summary heading. Action: add a "## Summary" section to ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
 
   // Idempotent path: already starts with YAML frontmatter delimiter
   if (text.startsWith('---\n') || text.startsWith('---\r\n')) {
-    const validated = validateRfcFile(text, file);
+    const validated = validateRfcFile(text, safeFile);
     if (!validated.ok) {
       return {
         ok: false,
-        error: `${file}: existing YAML frontmatter failed validation: ${validated.diagnostics.map((d) => `${d.code}: ${d.message}`).join('; ')}`,
+        error: `${safeFile}: existing YAML frontmatter failed validation: ${validated.diagnostics.map((d) => `[${d.code}] ${sanitizeDiagnosticText(d.message)}`).join('; ')} Action: fix the YAML frontmatter diagnostics in ${safeFile} and rerun frontmatter-codemod.`,
       };
     }
     const fm = validated.frontmatter;
     if (fm.description !== manifestEntry.description || !arraysEqual(fm.target, manifestEntry.target) || !arraysEqual(fm.requires, manifestEntry.requires)) {
       return {
         ok: false,
-        error: `${file}: existing YAML frontmatter differs from manifest entry (description, target, or requires).`,
+        error: `${safeFile}: existing YAML frontmatter differs from frontmatter-manifest.json (description, target, or requires). Action: align ${safeFile} and frontmatter-manifest.json, then rerun frontmatter-codemod.`,
       };
     }
     return {
@@ -329,7 +407,10 @@ export function migrateRfcContent(
   const newline: '\n' | '\r\n' = text.includes('\r\n') ? '\r\n' : '\n';
   const summaryMatch = SUMMARY_HEADING_RE.exec(text);
   if (summaryMatch === null) {
-    return { ok: false, error: `${file}: missing ## Summary heading.` };
+    return {
+      ok: false,
+      error: `${safeFile}: missing ## Summary heading. Action: add a "## Summary" section to ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
 
   const beforeSummary = text.slice(0, summaryMatch.index);
@@ -339,23 +420,35 @@ export function migrateRfcContent(
   // Locate H1 title line
   const h1Idx = preLines.findIndex((line) => line.trim() !== '');
   if (h1Idx === -1) {
-    return { ok: false, error: `${file}: missing H1 title line before ## Summary.` };
+    return {
+      ok: false,
+      error: `${safeFile}: missing H1 title line before ## Summary. Action: add a "# RFC-NNNN: <Title>" heading before ## Summary in ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
   const titleLine = preLines[h1Idx];
   const h1Match = H1_RFC_RE.exec(titleLine);
   if (h1Match === null) {
-    return { ok: false, error: `${file}: H1 heading must match "# RFC-NNNN: <Title>".` };
+    return {
+      ok: false,
+      error: `${safeFile}: H1 heading must match "# RFC-NNNN: <Title>". Action: update the H1 heading in ${safeFile} to "# RFC-NNNN: <Title>" and rerun frontmatter-codemod.`,
+    };
   }
   const rfcNum = h1Match[1];
-  const filenameRfc = extractFilenameRfc(file);
+  const filenameRfc = extractFilenameRfc(safeFile);
   if (filenameRfc !== undefined && filenameRfc !== rfcNum) {
-    return { ok: false, error: `${file}: H1 RFC-${rfcNum} does not match filename prefix ${filenameRfc}.` };
+    return {
+      ok: false,
+      error: `${safeFile}: H1 RFC-${rfcNum} does not match filename prefix ${filenameRfc}. Action: align the H1 RFC number with the filename prefix in ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
 
   // Locate Versions: introduction line
   const versionsIdx = preLines.findIndex((line, idx) => idx > h1Idx && VERSIONS_INTRO_RE.test(line.trim()));
   if (versionsIdx === -1) {
-    return { ok: false, error: `${file}: missing Versions: block before ## Summary.` };
+    return {
+      ok: false,
+      error: `${safeFile}: missing Versions: block before ## Summary. Action: restore the "Versions:" block before ## Summary in ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
 
   // Extract latest version from first Versions: bullet
@@ -371,7 +464,10 @@ export function migrateRfcContent(
     }
   }
   if (version === undefined) {
-    return { ok: false, error: `${file}: missing leading "- v<M>.<N>" bullet in Versions: block.` };
+    return {
+      ok: false,
+      error: `${safeFile}: missing leading "- v<M>.<N>" bullet in Versions: block. Action: add a leading "- v<M>.<N>" version entry in ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
 
   // Parse legacy metadata bullet block between H1 and Versions:
@@ -392,17 +488,26 @@ export function migrateRfcContent(
       const cont = line.trim();
       metaMap.set(currentKey, prev === '' ? cont : `${prev} ${cont}`);
     } else {
-      return { ok: false, error: `${file}: unexpected legacy header line "${line}" before Versions:.` };
+      return {
+        ok: false,
+        error: `${safeFile}:${i + 1}: unexpected legacy header line before Versions:. Action: replace line ${i + 1} in ${safeFile} with a valid "- <Field>:" metadata bullet or remove it, then rerun frontmatter-codemod.`,
+      };
     }
   }
 
   const rawStatus = metaMap.get('status');
   if (rawStatus === undefined || rawStatus === '') {
-    return { ok: false, error: `${file}: missing legacy "- Status:" line.` };
+    return {
+      ok: false,
+      error: `${safeFile}: missing legacy "- Status:" line. Action: add a valid "- Status: <Proposed|Accepted|Implemented|Rejected|Superseded>" line to ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
   const statusMatch = STATUS_LINE_RE.exec(rawStatus);
   if (statusMatch === null) {
-    return { ok: false, error: `${file}: unrecognized legacy "- Status: ${rawStatus}" format.` };
+    return {
+      ok: false,
+      error: `${safeFile}: unrecognized legacy "- Status:" value (expected Proposed, Accepted, Implemented, Rejected, or Superseded). Action: fix the "- Status:" line in ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
   const status = statusMatch[1] as RfcStatus;
   const statusParen = statusMatch[2] ?? '';
@@ -413,7 +518,10 @@ export function migrateRfcContent(
     const dateMatch = ISO_DATE_RE.exec(statusParen);
     const decisionIds = [...statusParen.matchAll(DECISION_ID_GLOBAL_RE)].map((m) => m[0]);
     if (dateMatch === null || decisionIds.length === 0) {
-      return { ok: false, error: `${file}: ${status} RFC status must include acceptance date and D<sid4>-<nnn> decision ID.` };
+      return {
+        ok: false,
+        error: `${safeFile}: ${status} RFC status must include acceptance date and D<sid4>-<nnn> decision ID. Action: include both YYYY-MM-DD and a D<sid4>-<nnn> ID in "- Status:" in ${safeFile} and rerun frontmatter-codemod.`,
+      };
     }
     acceptedDate = dateMatch[1];
     acceptedBy = selectAcceptanceDecision(rfcNum, decisionIds, options?.decisions);
@@ -429,20 +537,33 @@ export function migrateRfcContent(
 
   const created = metaMap.get('created')?.trim() ?? '';
   if (!isValidCalendarDate(created)) {
-    return { ok: false, error: `${file}: invalid or missing legacy "- Created:" date "${created}".` };
+    return {
+      ok: false,
+      error: `${safeFile}: invalid or missing legacy "- Created:" calendar date (expected YYYY-MM-DD). Action: set "- Created:" in ${safeFile} to a valid YYYY-MM-DD date and rerun frontmatter-codemod.`,
+    };
   }
 
   const rawAuthors = metaMap.get('authors') ?? '';
   const authors = splitAuthors(rawAuthors);
   if (authors.length === 0) {
-    return { ok: false, error: `${file}: missing legacy "- Authors:" value.` };
+    return {
+      ok: false,
+      error: `${safeFile}: missing legacy "- Authors:" value. Action: populate "- Authors:" in ${safeFile} and rerun frontmatter-codemod.`,
+    };
   }
-  for (const author of authors) {
+  for (let authorIdx = 0; authorIdx < authors.length; authorIdx += 1) {
+    const author = authors[authorIdx];
     if (author.length < 1 || author.length > 200) {
-      return { ok: false, error: `${file}: split author length (${author.length}) exceeds 1..200 chars: "${author.slice(0, 60)}..."` };
+      return {
+        ok: false,
+        error: `${safeFile}: split author entry #${authorIdx + 1} length (${author.length}) exceeds 1..200 chars. Action: split or shorten "- Authors:" entries in ${safeFile} to 1..200 chars each and rerun frontmatter-codemod.`,
+      };
     }
     if (hasDisallowedCodePoint(author)) {
-      return { ok: false, error: `${file}: author entry contains a disallowed code point.` };
+      return {
+        ok: false,
+        error: `${safeFile}: author entry #${authorIdx + 1} contains a disallowed RFC-0007 REQ-HRN-108 code point. Action: remove disallowed control or bidi characters from "- Authors:" in ${safeFile} and rerun frontmatter-codemod.`,
+      };
     }
   }
 
@@ -476,14 +597,14 @@ export function migrateRfcContent(
   if (!parity.ok || parity.afterHash === null) {
     return {
       ok: false,
-      error: `${file}: internal parity mismatch at byte offset ${parity.firstDiffByteOffset ?? -1}.`,
+      error: `${safeFile}: internal ## Summary..EOF parity mismatch at byte offset ${parity.firstDiffByteOffset ?? -1}. Action: inspect ${safeFile} for unexpected header formatting and rerun frontmatter-codemod.`,
     };
   }
-  const validated = validateRfcFile(migrated, file);
+  const validated = validateRfcFile(migrated, safeFile);
   if (!validated.ok) {
     return {
       ok: false,
-      error: `${file}: migrated YAML failed strict validation: ${validated.diagnostics.map((d) => `${d.code}: ${d.message}`).join('; ')}`,
+      error: `${safeFile}: migrated YAML failed strict validation: ${validated.diagnostics.map((d) => `[${d.code}] ${sanitizeDiagnosticText(d.message)}`).join('; ')} Action: fix source metadata or frontmatter-manifest.json for ${safeFile} and rerun frontmatter-codemod.`,
     };
   }
 
@@ -496,48 +617,127 @@ export function migrateRfcContent(
   };
 }
 
-function loadDecisionHints(root: string): ReadonlyMap<string, DecisionHint> {
+type LoadDecisionHintsResult = { ok: true; hints: ReadonlyMap<string, DecisionHint> } | { ok: false; exitCode: 1 | 3; diagnostics: string[] };
+
+function loadDecisionHints(root: string): LoadDecisionHintsResult {
   const hints = new Map<string, DecisionHint>();
   const decPath = path.join(root, 'docs', 'decisions.md');
-  if (!fs.existsSync(decPath)) return hints;
+  const redact = resolveRedactPaths(root);
+  let rawBuf: Buffer;
   try {
-    const parsed = parseDecisions(fs.readFileSync(decPath, 'utf8'));
-    for (const row of parsed.rows) {
-      if (!hints.has(row.id)) {
-        hints.set(row.id, { id: row.id, date: row.date, decision: row.decision });
-      }
-    }
-  } catch {
-    // Missing or unreadable optional hints fall back cleanly to first decision ID.
-  }
-  return hints;
-}
-
-function parseManifestFile(manifestPath: string): { ok: true; manifest: FrontmatterManifest } | { ok: false; error: string } {
-  let raw: string;
-  try {
-    raw = fs.readFileSync(manifestPath, 'utf8');
+    rawBuf = fs.readFileSync(decPath);
   } catch (err) {
     const code = (err as NodeJS.ErrnoException)?.code;
-    return { ok: false, error: `Cannot read manifest ${manifestPath}${code ? ` (${code})` : ''}.` };
+    if (code === 'ENOENT') return { ok: true, hints };
+    return {
+      ok: false,
+      exitCode: 3,
+      diagnostics: [
+        `Cannot read docs/decisions.md${code ? ` (${code})` : ''}. Action: ensure docs/decisions.md is a readable UTF-8 file and rerun frontmatter-codemod.`,
+      ],
+    };
+  }
+  let rawText: string;
+  try {
+    rawText = new TextDecoder('utf-8', { fatal: true }).decode(rawBuf);
+  } catch {
+    return {
+      ok: false,
+      exitCode: 3,
+      diagnostics: ['docs/decisions.md is not valid UTF-8. Action: re-save docs/decisions.md as valid UTF-8 and rerun frontmatter-codemod.'],
+    };
+  }
+  const parsed = parseDecisions(rawText, 'docs/decisions.md');
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      exitCode: 1,
+      diagnostics: parsed.diagnostics.map((d) => sanitizeDiagnosticText(`${d.file}:${d.line}: [${d.code}] ${d.message} Action: ${d.fix}`, redact)),
+    };
+  }
+  for (const row of parsed.rows) {
+    if (!hints.has(row.id)) {
+      hints.set(row.id, { id: row.id, date: row.date, decision: row.decision });
+    }
+  }
+  return { ok: true, hints };
+}
+
+function parseManifestFile(
+  manifestPath: string,
+  root: string,
+): { ok: true; manifest: FrontmatterManifest; displayPath: string } | { ok: false; exitCode: 1 | 3; error: string } {
+  const displayPath = formatDisplayPath(manifestPath, root, 'frontmatter-manifest.json');
+  let rawBuf: Buffer;
+  try {
+    rawBuf = fs.readFileSync(manifestPath);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    return {
+      ok: false,
+      exitCode: 3,
+      error: `Cannot read manifest ${displayPath}${code ? ` (${code})` : ''}. Action: restore ${displayPath} or pass a readable --manifest path, then rerun frontmatter-codemod.`,
+    };
+  }
+  let raw: string;
+  try {
+    raw = new TextDecoder('utf-8', { fatal: true }).decode(rawBuf);
+  } catch {
+    return {
+      ok: false,
+      exitCode: 3,
+      error: `Manifest ${displayPath} is not valid UTF-8. Action: re-save ${displayPath} as valid UTF-8 and rerun frontmatter-codemod.`,
+    };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
-  } catch (err) {
-    return { ok: false, error: `Malformed JSON in manifest ${manifestPath}: ${err instanceof Error ? err.message : String(err)}` };
+  } catch {
+    return {
+      ok: false,
+      exitCode: 3,
+      error: `Malformed JSON syntax in manifest ${displayPath}. Action: fix the JSON syntax in ${displayPath} and rerun frontmatter-codemod.`,
+    };
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    return { ok: false, error: `Manifest ${manifestPath} must be a JSON object.` };
+    return {
+      ok: false,
+      exitCode: 3,
+      error: `Manifest ${displayPath} must be a JSON object. Action: restore a JSON object with schemaVersion: 1 and an "rfcs" map in ${displayPath} and rerun frontmatter-codemod.`,
+    };
   }
   const obj = parsed as Record<string, unknown>;
-  if (obj.schemaVersion !== 1 || typeof obj.rfcs !== 'object' || obj.rfcs === null || Array.isArray(obj.rfcs)) {
-    return { ok: false, error: `Manifest ${manifestPath} must have schemaVersion: 1 and an "rfcs" map.` };
+  if (obj.schemaVersion !== 1) {
+    return {
+      ok: false,
+      exitCode: 3,
+      error: `Manifest ${displayPath} has unsupported schemaVersion (expected 1). Action: set "schemaVersion": 1 in ${displayPath} and rerun frontmatter-codemod.`,
+    };
+  }
+  if (typeof obj.rfcs !== 'object' || obj.rfcs === null || Array.isArray(obj.rfcs)) {
+    return {
+      ok: false,
+      exitCode: 3,
+      error: `Manifest ${displayPath} must contain an "rfcs" object map. Action: restore the "rfcs" object map in ${displayPath} and rerun frontmatter-codemod.`,
+    };
   }
   const rfcs: Record<string, ManifestEntry> = {};
-  for (const [key, val] of Object.entries(obj.rfcs as Record<string, unknown>)) {
-    if (!/^\d{4}$/.test(key) || typeof val !== 'object' || val === null || Array.isArray(val)) {
-      return { ok: false, error: `Invalid manifest entry for key "${key}".` };
+  const entries = Object.entries(obj.rfcs as Record<string, unknown>);
+  for (let idx = 0; idx < entries.length; idx += 1) {
+    const [key, val] = entries[idx];
+    if (!/^\d{4}$/.test(key)) {
+      return {
+        ok: false,
+        exitCode: 3,
+        error: `Invalid manifest entry key at index ${idx} in ${displayPath} (expected a 4-digit RFC number). Action: replace invalid keys in "rfcs" in ${displayPath} with 4-digit strings and rerun frontmatter-codemod.`,
+      };
+    }
+    if (typeof val !== 'object' || val === null || Array.isArray(val)) {
+      return {
+        ok: false,
+        exitCode: 3,
+        error: `Invalid manifest entry for RFC-${key} in ${displayPath} (expected a JSON object). Action: restore an entry object for RFC-${key} in ${displayPath} and rerun frontmatter-codemod.`,
+      };
     }
     const e = val as Record<string, unknown>;
     if (
@@ -547,11 +747,15 @@ function parseManifestFile(manifestPath: string): { ok: true; manifest: Frontmat
       !Array.isArray(e.requires) ||
       !e.requires.every((r) => typeof r === 'string')
     ) {
-      return { ok: false, error: `Manifest entry for RFC-${key} must have string description, string[] target, and string[] requires.` };
+      return {
+        ok: false,
+        exitCode: 3,
+        error: `Manifest entry for RFC-${key} in ${displayPath} must have string description, string[] target, and string[] requires. Action: repair the RFC-${key} entry in ${displayPath} and rerun frontmatter-codemod.`,
+      };
     }
     rfcs[key] = { description: e.description, target: e.target, requires: e.requires };
   }
-  return { ok: true, manifest: { schemaVersion: 1, rfcs } };
+  return { ok: true, manifest: { schemaVersion: 1, rfcs }, displayPath };
 }
 
 function writeAtomicUtf8(targetPath: string, content: string): void {
@@ -574,11 +778,13 @@ function writeAtomicUtf8(targetPath: string, content: string): void {
 /** Runs the deterministic 42-RFC YAML frontmatter migration codemod in write, `--dry-run`, or `--check` mode. */
 export function runFrontmatterCodemod(options: CodemodOptions): CodemodResult {
   const root = path.resolve(options.root);
+  const redactPaths = resolveRedactPaths(root);
   const mode = options.check ? 'check' : options.dryRun ? 'dry-run' : 'write';
   const manifestPath = options.manifestPath ? path.resolve(options.manifestPath) : path.join(root, 'tools', 'governance', 'frontmatter-manifest.json');
 
-  const formatOutput = (exitCode: 0 | 1 | 2 | 3, files: CodemodFileResult[], diagnostics: string[]): CodemodResult => {
+  const formatOutput = (exitCode: 0 | 1 | 2 | 3, files: CodemodFileResult[], rawDiagnostics: string[]): CodemodResult => {
     const ok = exitCode === 0;
+    const diagnostics = rawDiagnostics.map((d) => sanitizeDiagnosticText(d, redactPaths));
     let stdout = '';
     let stderr = '';
     if (options.json) {
@@ -600,20 +806,34 @@ export function runFrontmatterCodemod(options: CodemodOptions): CodemodResult {
   };
 
   if (options.dryRun && options.check) {
-    return formatOutput(2, [], ['Conflicting flags: --dry-run and --check cannot be combined.']);
+    return formatOutput(
+      2,
+      [],
+      ['Conflicting flags: --dry-run and --check cannot be combined. Action: pass either --dry-run or --check (not both) and rerun frontmatter-codemod.'],
+    );
   }
 
   const rfcsDir = path.join(root, 'rfcs');
   if (!fs.existsSync(rfcsDir) || !fs.statSync(rfcsDir).isDirectory()) {
-    return formatOutput(3, [], [`Missing rfcs/ directory under ${root}.`]);
+    return formatOutput(
+      3,
+      [],
+      ['Missing rfcs/ directory in repository root. Action: pass a repository root containing rfcs/ via --root <dir> and rerun frontmatter-codemod.'],
+    );
   }
 
-  const manifestRes = parseManifestFile(manifestPath);
+  const manifestRes = parseManifestFile(manifestPath, root);
   if (!manifestRes.ok) {
-    return formatOutput(3, [], [manifestRes.error]);
+    return formatOutput(manifestRes.exitCode, [], [manifestRes.error]);
   }
   const manifest = manifestRes.manifest;
-  const decisions = loadDecisionHints(root);
+  const manifestDisplay = manifestRes.displayPath;
+
+  const decisionsRes = loadDecisionHints(root);
+  if (!decisionsRes.ok) {
+    return formatOutput(decisionsRes.exitCode, [], decisionsRes.diagnostics);
+  }
+  const decisions = decisionsRes.hints;
 
   let rfcFiles: string[];
   try {
@@ -623,7 +843,12 @@ export function runFrontmatterCodemod(options: CodemodOptions): CodemodResult {
       .map((e) => e.name)
       .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   } catch (err) {
-    return formatOutput(3, [], [`Cannot read rfcs/ directory: ${err instanceof Error ? err.message : String(err)}`]);
+    const code = (err as NodeJS.ErrnoException)?.code;
+    return formatOutput(
+      3,
+      [],
+      [`Cannot read rfcs/ directory${code ? ` (${code})` : ''}. Action: verify rfcs/ directory permissions and rerun frontmatter-codemod.`],
+    );
   }
 
   const diagnostics: string[] = [];
@@ -647,7 +872,9 @@ export function runFrontmatterCodemod(options: CodemodOptions): CodemodResult {
     const absFile = path.join(rfcsDir, name);
     const entry = manifest.rfcs[rfcNum];
     if (entry === undefined) {
-      diagnostics.push(`${relFile}: missing entry for RFC-${rfcNum} in frontmatter-manifest.json.`);
+      diagnostics.push(
+        `${relFile}: missing entry for RFC-${rfcNum} in ${manifestDisplay}. Action: add an entry for "${rfcNum}" to ${manifestDisplay} and rerun frontmatter-codemod.`,
+      );
       continue;
     }
 
@@ -655,7 +882,12 @@ export function runFrontmatterCodemod(options: CodemodOptions): CodemodResult {
     try {
       original = fs.readFileSync(absFile);
     } catch (err) {
-      return formatOutput(3, [], [`Cannot read ${relFile}: ${err instanceof Error ? err.message : String(err)}`]);
+      const code = (err as NodeJS.ErrnoException)?.code;
+      return formatOutput(
+        3,
+        [],
+        [`Cannot read ${relFile}${code ? ` (${code})` : ''}. Action: verify file permissions on ${relFile} and rerun frontmatter-codemod.`],
+      );
     }
 
     const res = migrateRfcContent(original, relFile, entry, { decisions });
@@ -665,14 +897,16 @@ export function runFrontmatterCodemod(options: CodemodOptions): CodemodResult {
     }
 
     if (options.check && !res.alreadyMigrated) {
-      diagnostics.push(`${relFile}: RFC is not migrated to YAML frontmatter. Run the codemod without --check.`);
+      diagnostics.push(
+        `${relFile}: RFC is not migrated to YAML frontmatter. Action: run frontmatter-codemod without --check to migrate ${relFile}, then rerun --check.`,
+      );
       continue;
     }
 
     const validated = validateRfcFile(res.content, relFile);
     if (!validated.ok) {
       for (const d of validated.diagnostics) {
-        diagnostics.push(`${relFile}:${d.line}: [${d.code}] ${d.message}`);
+        diagnostics.push(`${relFile}:${d.line}: [${d.code}] ${d.message} Action: ${d.fix}`);
       }
       continue;
     }
@@ -693,7 +927,9 @@ export function runFrontmatterCodemod(options: CodemodOptions): CodemodResult {
   // Check for manifest entries without a corresponding live file
   for (const rfcNum of Object.keys(manifest.rfcs).sort()) {
     if (!seenRfcs.has(rfcNum)) {
-      diagnostics.push(`Manifest entry RFC-${rfcNum} has no matching rfcs/${rfcNum}-*.md file.`);
+      diagnostics.push(
+        `Manifest entry RFC-${rfcNum} in ${manifestDisplay} has no matching rfcs/${rfcNum}-*.md file. Action: remove stale entry "${rfcNum}" from ${manifestDisplay} or restore rfcs/${rfcNum}-*.md, then rerun frontmatter-codemod.`,
+      );
     }
   }
 
@@ -702,7 +938,7 @@ export function runFrontmatterCodemod(options: CodemodOptions): CodemodResult {
     const cross = validateCrossRfcs(crossInputs);
     if (!cross.ok) {
       for (const d of cross.diagnostics) {
-        diagnostics.push(`${d.file}: [${d.code}] ${d.message}`);
+        diagnostics.push(`${d.file}: [${d.code}] ${d.message} Action: ${d.fix}`);
       }
     }
   }
@@ -720,10 +956,15 @@ export function runFrontmatterCodemod(options: CodemodOptions): CodemodResult {
         const readBack = fs.readFileSync(item.absFile);
         const parity = verifySummaryParity(item.original, readBack);
         if (!parity.ok) {
-          return formatOutput(3, files, [`${item.relFile}: post-write ## Summary..EOF SHA-256 parity check failed.`]);
+          return formatOutput(3, files, [
+            `${item.relFile}: post-write ## Summary..EOF SHA-256 parity check failed. Action: restore ${item.relFile} from git and rerun frontmatter-codemod.`,
+          ]);
         }
       } catch (err) {
-        return formatOutput(3, files, [`Failed writing ${item.relFile}: ${err instanceof Error ? err.message : String(err)}`]);
+        const code = (err as NodeJS.ErrnoException)?.code;
+        return formatOutput(3, files, [
+          `Failed writing ${item.relFile}${code ? ` (${code})` : ''}. Action: check file permissions and disk space for ${item.relFile}, then rerun frontmatter-codemod.`,
+        ]);
       }
     }
 
@@ -760,7 +1001,7 @@ export function runCli(argv: readonly string[], io?: CliIo): number {
     if (arg === '--root') {
       const next = argv[i + 1];
       if (!next || next.startsWith('-')) {
-        err(`Missing value for --root.\n\n${USAGE}`);
+        err(`Missing value for --root. Action: pass a repository root directory after --root or run with --help.\n\n${USAGE}`);
         return 2;
       }
       root = path.resolve(next);
@@ -768,7 +1009,7 @@ export function runCli(argv: readonly string[], io?: CliIo): number {
     } else if (arg === '--manifest') {
       const next = argv[i + 1];
       if (!next || next.startsWith('-')) {
-        err(`Missing value for --manifest.\n\n${USAGE}`);
+        err(`Missing value for --manifest. Action: pass a manifest file path after --manifest or run with --help.\n\n${USAGE}`);
         return 2;
       }
       manifestPath = path.resolve(next);
@@ -780,7 +1021,7 @@ export function runCli(argv: readonly string[], io?: CliIo): number {
     } else if (arg === '--json') {
       json = true;
     } else {
-      err(`Unknown argument: ${arg}\n\n${USAGE}`);
+      err(`Unknown argument at position ${i + 1}. Action: remove the unrecognized option and pass only supported flags shown by --help.\n\n${USAGE}`);
       return 2;
     }
   }

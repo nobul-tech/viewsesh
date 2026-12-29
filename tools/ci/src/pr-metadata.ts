@@ -15,6 +15,7 @@ import {
   parseGitRange,
   resolveRangeEndpoints,
   runGovernanceDiff,
+  sanitizeText,
 } from './governance-diff.ts';
 import { aiAssistanceFields, BODY_FILE_OPTIONS, bodyFileFromArgs, type ParsedPrBody, parsePrBody, type SectionName, sectionContentDefects } from './pr-body.ts';
 
@@ -69,11 +70,20 @@ export function isAllowListedBot(root: string, login: string | undefined, botAut
   const target = login.trim().toLowerCase();
   const abs = botAuthorsPath !== undefined ? path.resolve(botAuthorsPath) : path.join(root, '.github', 'bot-authors.json');
   if (!fs.existsSync(abs)) return false;
-  const parsed = JSON.parse(fs.readFileSync(abs, 'utf8')) as { bots?: unknown };
-  if (typeof parsed !== 'object' || parsed === null || !Array.isArray(parsed.bots)) {
-    throw new Error(`malformed bot allow-list in ${abs}: expected object with "bots" array`);
+  const rel = path.relative(path.resolve(root), abs);
+  const sourceLabel = rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel.replaceAll('\\', '/') : '<external bot-authors file>';
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(abs, 'utf8'));
+  } catch {
+    throw new Error(`malformed bot allow-list in ${sourceLabel}: invalid JSON syntax. Action: repair the bot allow-list JSON and re-run npm run pr:preflight.`);
   }
-  for (const b of parsed.bots) {
+  if (typeof parsed !== 'object' || parsed === null || !Array.isArray((parsed as { bots?: unknown }).bots)) {
+    throw new Error(
+      `malformed bot allow-list in ${sourceLabel}: expected object with "bots" array. Action: restore the "bots" array in the bot allow-list and re-run npm run pr:preflight.`,
+    );
+  }
+  for (const b of (parsed as { bots: unknown[] }).bots) {
     if (typeof b === 'object' && b !== null && typeof (b as { login?: unknown }).login === 'string') {
       if ((b as { login: string }).login.trim().toLowerCase() === target) return true;
     }
@@ -310,7 +320,7 @@ function writeOut(stream: NodeJS.WriteStream, text: string, code: number): numbe
   return code;
 }
 
-const usageError = (msg: string): number => writeOut(process.stderr, `${msg}\n\n${USAGE}`, 2);
+const usageError = (msg: string): number => writeOut(process.stderr, `${sanitizeText(msg)}\n\n${USAGE}`, 2);
 
 function main(args: string[]): number {
   let values: Record<string, string | boolean | undefined>;
@@ -387,7 +397,7 @@ function main(args: string[]): number {
       const resolved = resolveRangeEndpoints(root, range);
       if (!resolved.ok) {
         if (resolved.exitCode === 2) return usageError(resolved.message);
-        return writeOut(process.stderr, `ci:pr-metadata: internal error: ${resolved.message}\n`, 3);
+        return writeOut(process.stderr, `ci:pr-metadata: internal error: ${sanitizeText(resolved.message)}\n`, 3);
       }
       resolvedRange = resolved;
       const diffEntries = listRawDiffEntries(root, resolved.mergeBase, resolved.headSha);
@@ -408,13 +418,17 @@ function main(args: string[]): number {
 
       if (!provOnly && range !== undefined) {
         const govRes = runGovernanceDiff({ root, range, prBody: body, prAuthorLogin: author, botAuthorsPath: botAuthors, draft });
-        if (govRes.exitCode === 2) return usageError(govRes.stderr.trim() || 'invalid governance-diff arguments');
-        if (govRes.exitCode === 3) return writeOut(process.stderr, `ci:pr-metadata: internal error: ${govRes.stderr.trim()}\n`, 3);
+        if (govRes.exitCode === 2) return usageError(sanitizeText(govRes.stderr.trim()) || 'invalid governance-diff arguments');
+        if (govRes.exitCode === 3) return writeOut(process.stderr, `ci:pr-metadata: internal error: ${sanitizeText(govRes.stderr.trim())}\n`, 3);
         for (const f of govRes.findings) {
-          findings.push({ req: f.req, defect: `${f.file}: ${f.defect}`, action: f.action });
+          findings.push({
+            req: sanitizeText(f.req),
+            defect: `${sanitizeText(f.file)}: ${sanitizeText(f.defect)}`,
+            action: sanitizeText(f.action),
+          });
         }
         for (const notice of govRes.auditNotices) {
-          auditLines.push(`ci:pr-metadata: audit notice (${notice.req}, ${notice.file}): ${notice.message}`);
+          auditLines.push(`ci:pr-metadata: audit notice (${sanitizeText(notice.req)}, ${sanitizeText(notice.file)}): ${sanitizeText(notice.message)}`);
         }
       }
     }
@@ -423,14 +437,18 @@ function main(args: string[]): number {
     const outText = auditLines.length > 0 ? `${auditLines.join('\n')}\nci:pr-metadata: clean\n` : 'ci:pr-metadata: clean\n';
     return writeOut(process.stdout, outText, 0);
   }
-  return writeOut(process.stderr, `${findings.map((f) => `${f.req}: ${f.defect}. Action: ${f.action}`).join('\n')}\n`, 1);
+  return writeOut(
+    process.stderr,
+    `${findings.map((f) => `${sanitizeText(f.req)}: ${sanitizeText(f.defect)}. Action: ${sanitizeText(f.action)}`).join('\n')}\n`,
+    1,
+  );
 }
 
 if (import.meta.main || (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {
-    process.stderr.write(`ci:pr-metadata: internal error: ${err instanceof Error ? err.message : String(err)}\n`);
+    process.stderr.write(`ci:pr-metadata: internal error: ${sanitizeText(err instanceof Error ? err.message : String(err))}\n`);
     process.exitCode = 3;
   }
 }

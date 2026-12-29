@@ -174,6 +174,96 @@ test('REQ-GOV-053: rejects unknown status, missing issue note on failing Accepte
     'F-SUP-RET',
     'retiredReason forbidden on superseded',
   );
+
+  // Structural validator negative controls (features-schema.ts: non-object, missing/empty id, requirements, tests, title, note)
+  for (const badEntry of [null, 42, ['not-an-object'], 'scalar-entry']) {
+    const res = validateFeaturesSchema([badEntry], ctx);
+    assert.equal(res.ok, false, `non-object feature entry ${JSON.stringify(badEntry)} must fail`);
+    const d = res.diagnostics.find((item) => item.req === 'REQ-BLD-049' && item.field === undefined);
+    assert.ok(d !== undefined, `expected structural REQ-BLD-049 diagnostic for non-object entry, got ${JSON.stringify(res.diagnostics)}`);
+    assert.equal(d.path, 'docs/features.json');
+    assert.equal(d.req, 'REQ-BLD-049');
+    assert.equal(d.featureId, undefined);
+    assert.ok(d.owner.length > 0);
+    assert.match(d.message, /index 0/i);
+    assert.match(d.message, /JSON object/i);
+    assert.match(d.fix, /features:check/);
+  }
+
+  for (const missingIdEntry of [
+    { requirements: ['REQ-TST-001'], status: 'failing', tests: [] },
+    { id: '   ', requirements: ['REQ-TST-001'], status: 'failing', tests: [] },
+    { id: 123, requirements: ['REQ-TST-001'], status: 'failing', tests: [] },
+  ]) {
+    const res = validateFeaturesSchema([missingIdEntry], ctx);
+    assert.equal(res.ok, false, `missing/empty id entry ${JSON.stringify(missingIdEntry)} must fail`);
+    const d = res.diagnostics.find((item) => item.req === 'REQ-BLD-049' && item.field === 'id');
+    assert.ok(d !== undefined, `expected id structural diagnostic, got ${JSON.stringify(res.diagnostics)}`);
+    assert.equal(d.path, 'docs/features.json');
+    assert.equal(d.req, 'REQ-BLD-049');
+    assert.equal(d.featureId, undefined);
+    assert.equal(d.field, 'id');
+    assert.ok(d.owner.length > 0);
+    assert.match(d.message, /index 0/i);
+    assert.match(d.message, /non-empty string "id"/i);
+    assert.match(d.fix, /features:check/);
+  }
+
+  for (const badReqs of ['REQ-TST-001', [''], [123]]) {
+    const res = validateFeaturesSchema([{ id: 'F-BAD-REQS', requirements: badReqs, status: 'failing', tests: [], note: 'Tracked in #1.' }], ctx);
+    assert.equal(res.ok, false, `invalid requirements ${JSON.stringify(badReqs)} must fail`);
+    const d = res.diagnostics.find((item) => item.featureId === 'F-BAD-REQS' && item.field === 'requirements');
+    assert.ok(d !== undefined, `expected requirements structural diagnostic, got ${JSON.stringify(res.diagnostics)}`);
+    assert.equal(d.path, 'docs/features.json');
+    assert.equal(d.req, 'REQ-BLD-049');
+    assert.equal(d.field, 'requirements');
+    assert.ok(d.owner.length > 0);
+    assert.match(d.message, /F-BAD-REQS/);
+    assert.match(d.message, /"requirements".*array/i);
+    assert.match(d.fix, /features:check/);
+  }
+
+  for (const badTests of ['tools/ex/test/a.test.ts', [42]]) {
+    const res = validateFeaturesSchema([{ id: 'F-BAD-TESTS', requirements: ['REQ-PRO-001'], status: 'failing', tests: badTests }], ctx);
+    assert.equal(res.ok, false, `invalid tests ${JSON.stringify(badTests)} must fail`);
+    const d = res.diagnostics.find((item) => item.featureId === 'F-BAD-TESTS' && item.field === 'tests');
+    assert.ok(d !== undefined, `expected tests structural diagnostic, got ${JSON.stringify(res.diagnostics)}`);
+    assert.equal(d.path, 'docs/features.json');
+    assert.equal(d.req, 'REQ-BLD-049');
+    assert.equal(d.field, 'tests');
+    assert.ok(d.owner.length > 0);
+    assert.match(d.message, /F-BAD-TESTS/);
+    assert.match(d.message, /"tests".*array/i);
+    assert.match(d.fix, /features:check/);
+  }
+
+  {
+    const res = validateFeaturesSchema([{ id: 'F-BAD-TITLE', title: 42, requirements: ['REQ-PRO-001'], status: 'failing', tests: [] }], ctx);
+    assert.equal(res.ok, false, 'non-string title must fail');
+    const d = res.diagnostics.find((item) => item.featureId === 'F-BAD-TITLE' && item.field === 'title');
+    assert.ok(d !== undefined, `expected title structural diagnostic, got ${JSON.stringify(res.diagnostics)}`);
+    assert.equal(d.path, 'docs/features.json');
+    assert.equal(d.req, 'REQ-BLD-049');
+    assert.equal(d.field, 'title');
+    assert.ok(d.owner.length > 0);
+    assert.match(d.message, /F-BAD-TITLE/);
+    assert.match(d.message, /"title".*string/i);
+    assert.match(d.fix, /features:check/);
+  }
+
+  {
+    const res = validateFeaturesSchema([{ id: 'F-BAD-NOTE', requirements: ['REQ-PRO-001'], status: 'failing', tests: [], note: ['not-a-string'] }], ctx);
+    assert.equal(res.ok, false, 'non-string note must fail');
+    const d = res.diagnostics.find((item) => item.featureId === 'F-BAD-NOTE' && item.field === 'note');
+    assert.ok(d !== undefined, `expected note structural diagnostic, got ${JSON.stringify(res.diagnostics)}`);
+    assert.equal(d.path, 'docs/features.json');
+    assert.equal(d.req, 'REQ-BLD-049');
+    assert.equal(d.field, 'note');
+    assert.ok(d.owner.length > 0);
+    assert.match(d.message, /F-BAD-NOTE/);
+    assert.match(d.message, /"note".*string/i);
+    assert.match(d.fix, /features:check/);
+  }
 });
 
 test('REQ-GOV-053: rejects invalid superseded chains including self-loops, 2-node and 3-node cycles, missing or retired targets, and unreplaced active requirements', () => {

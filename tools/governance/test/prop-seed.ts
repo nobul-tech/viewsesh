@@ -5,6 +5,12 @@ import assert from 'node:assert/strict';
 
 export const INVALID_PROP_SEEDS = ['', '   ', '-1', '01', '12.5', 'abc', 'NaN', '4294967296', '99999999999999999999'] as const;
 
+const SAFE_ASCII_SEED_TOKEN_RE = /^[A-Za-z0-9 .+\-_]{0,32}$/;
+
+function formatInvalidSeedForError(rawSeed: string): string {
+  return SAFE_ASCII_SEED_TOKEN_RE.test(rawSeed) ? `"${rawSeed}"` : '<redacted>';
+}
+
 export function parsePropSeed(rawSeed: string | undefined, defaultSeed: number): number {
   if (!Number.isSafeInteger(defaultSeed) || defaultSeed < 0 || defaultSeed > 0xffff_ffff) {
     throw new Error(`Invalid defaultSeed "${String(defaultSeed)}": expected a non-negative 32-bit integer (0..4294967295).`);
@@ -12,13 +18,13 @@ export function parsePropSeed(rawSeed: string | undefined, defaultSeed: number):
   if (rawSeed === undefined) return defaultSeed;
   if (!/^(?:0|[1-9]\d*)$/.test(rawSeed)) {
     throw new Error(
-      `Invalid VIEWSESH_PROP_SEED "${rawSeed}": expected a non-negative 32-bit integer (0..4294967295). Set VIEWSESH_PROP_SEED=<uint32> or unset it to use default ${defaultSeed}.`,
+      `Invalid VIEWSESH_PROP_SEED ${formatInvalidSeedForError(rawSeed)}: expected a non-negative 32-bit integer (0..4294967295). Set VIEWSESH_PROP_SEED=<uint32> or unset it to use default ${defaultSeed}.`,
     );
   }
   const parsed = Number(rawSeed);
   if (!Number.isSafeInteger(parsed) || parsed > 0xffff_ffff) {
     throw new Error(
-      `Invalid VIEWSESH_PROP_SEED "${rawSeed}": exceeds 32-bit unsigned integer range (0..4294967295). Set VIEWSESH_PROP_SEED=<uint32> or unset it to use default ${defaultSeed}.`,
+      `Invalid VIEWSESH_PROP_SEED ${formatInvalidSeedForError(rawSeed)}: exceeds 32-bit unsigned integer range (0..4294967295). Set VIEWSESH_PROP_SEED=<uint32> or unset it to use default ${defaultSeed}.`,
     );
   }
   return parsed;
@@ -60,16 +66,29 @@ export function createSeededProp(
   return { seed, seedTag: `[VIEWSESH_PROP_SEED=${seed}]`, rng, nextInt, pick, shuffle };
 }
 
-/** Runs `fn` and ensures any thrown error includes `[VIEWSESH_PROP_SEED=<seed>]` for replay (REQ-BLD-236). */
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return value !== null && (typeof value === 'object' || typeof value === 'function') && typeof (value as { then?: unknown }).then === 'function';
+}
+
+/** Runs `fn` and ensures any sync throw or rejected Promise includes `[VIEWSESH_PROP_SEED=<seed>]` for replay (REQ-BLD-236). */
 export function runWithSeededReplay<T>(seed: number, fn: () => T): T {
   const tag = `[VIEWSESH_PROP_SEED=${seed}]`;
-  try {
-    return fn();
-  } catch (err) {
+  const prefixError = (err: unknown): unknown => {
     if (err instanceof Error && !err.message.includes(tag)) {
       err.message = `${tag} ${err.message}`;
     }
-    throw err;
+    return err;
+  };
+  try {
+    const result = fn();
+    if (isPromiseLike(result)) {
+      return Promise.resolve(result).catch((err: unknown) => {
+        throw prefixError(err);
+      }) as T;
+    }
+    return result;
+  } catch (err) {
+    throw prefixError(err);
   }
 }
 

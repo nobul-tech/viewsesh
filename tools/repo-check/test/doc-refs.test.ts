@@ -7,7 +7,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { hasDisallowedCodePoint } from '../../governance/src/frontmatter.ts';
 import { assertInvalidPropSeedsFailClosed, createSeededProp, runWithSeededReplay } from '../../governance/test/prop-seed.ts';
 import {
   ACTIVE_TEXT_MAX_BYTES,
@@ -58,16 +57,6 @@ function createCrossOsLink(targetFile: string, targetDir: string, linkPath: stri
 function createDirLink(targetDir: string, linkPath: string): void {
   fs.mkdirSync(path.dirname(linkPath), { recursive: true });
   fs.symlinkSync(targetDir, linkPath, process.platform === 'win32' ? 'junction' : 'dir');
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let x = Math.imul(a ^ (a >>> 15), 1 | a);
-    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 function assertKeysByteSorted(value: unknown, trail = '$'): void {
@@ -124,6 +113,26 @@ function assertActionableBlock(text: string, label: string): void {
   assert.match(text, /Found:\s+/, `${label}: expected Found: line`);
   assert.match(text, /Fix:\s+/, `${label}: expected Fix: line`);
   assert.match(text, /Retest:\s+/, `${label}: expected Retest: line`);
+}
+
+function hasDisallowedCodePoint(text: string): boolean {
+  for (let i = 0; i < text.length; ) {
+    const cp = text.codePointAt(i);
+    if (cp === undefined) break;
+    if (
+      (cp >= 0x0000 && cp <= 0x001f) ||
+      (cp >= 0x007f && cp <= 0x009f) ||
+      cp === 0x061c ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      (cp >= 0x2028 && cp <= 0x202e) ||
+      (cp >= 0x2060 && cp <= 0x2069) ||
+      cp === 0xfeff
+    ) {
+      return true;
+    }
+    i += cp > 0xffff ? 2 : 1;
+  }
+  return false;
 }
 
 function assertNoDisallowedPerLine(text: string, label: string): void {
@@ -695,10 +704,72 @@ test('REQ-GOV-080 CLI flag matrix, mode conflicts, split-endpoint diff validatio
   assert.equal(badRefRes.code, 3, 'unresolvable git ref in --diff must exit 3');
   assert.equal(badRefRes.stdout, '');
   assertActionableBlock(badRefRes.stderr, 'REQ-GOV-080 unresolvable git ref');
+
+  // Negative control: invalid UTF-8 file exits 3 with empty stdout, sanitized repo-relative Found/Fix/Retest stderr, and zero raw payload or host path echo
+  const invalidUtf8Payload = Buffer.concat([Buffer.from('# Invalid UTF-8 '), Buffer.from([0xff, 0xfe]), Buffer.from(' RAW-INVALID-UTF8-SECRET-PAYLOAD\n')]);
+  const invalidUtf8Root = fixtureRepo(t, makeCleanTree({ 'docs/bad-utf8.md': invalidUtf8Payload }));
+  for (const [label, argv] of [
+    ['invalid-utf8 text', ['--root', invalidUtf8Root, 'docs/bad-utf8.md']],
+    ['invalid-utf8 json', ['--root', invalidUtf8Root, '--json', 'docs/bad-utf8.md']],
+  ] as const) {
+    const res = captureCli(argv);
+    assert.equal(res.code, 3, `${label}: invalid UTF-8 must exit 3; got ${res.code}`);
+    assert.equal(res.stdout, '', `${label}: exit 3 must leave stdout empty`);
+    assertActionableBlock(res.stderr, `REQ-GOV-080 ${label}`);
+    assert.ok(res.stderr.includes('docs/bad-utf8.md'), `${label}: stderr must name repo-relative docs/bad-utf8.md; got:\n${res.stderr}`);
+    assert.ok(res.stderr.includes('[invalid-utf8]'), `${label}: stderr must name [invalid-utf8] rule; got:\n${res.stderr}`);
+    assert.match(res.stderr, /invalid UTF-8/i, `${label}: stderr must state invalid UTF-8 reason; got:\n${res.stderr}`);
+    assert.match(res.stderr, /re-encod|valid UTF-8/i, `${label}: stderr must state re-encode remediation; got:\n${res.stderr}`);
+    assert.ok(res.stderr.includes('npm run check:refs -- docs/bad-utf8.md'), `${label}: stderr must include Retest command; got:\n${res.stderr}`);
+    assert.equal(res.stderr.includes(invalidUtf8Root), false, `${label}: stderr must not leak host repository path`);
+    assert.equal(res.stderr.includes(os.homedir()), false, `${label}: stderr must not leak home directory`);
+    assert.equal(res.stderr.includes('RAW-INVALID-UTF8-SECRET-PAYLOAD'), false, `${label}: stderr must not echo raw file payload`);
+    assertNoDisallowedPerLine(res.stderr, `REQ-GOV-080 ${label} stderr`);
+  }
+  const invalidUtf8Proc = runCliProc(DOC_REFS_SRC, invalidUtf8Root, ['--root', invalidUtf8Root, 'docs/bad-utf8.md']);
+  assert.equal(invalidUtf8Proc.status, 3, 'subprocess invalid-utf8 must exit 3');
+  assert.equal(invalidUtf8Proc.stdout, '', 'subprocess invalid-utf8 must leave stdout empty');
+  assertActionableBlock(invalidUtf8Proc.stderr, 'REQ-GOV-080 subprocess invalid-utf8');
+  assert.ok(invalidUtf8Proc.stderr.includes('docs/bad-utf8.md'));
+  assert.equal(invalidUtf8Proc.stderr.includes(invalidUtf8Root), false);
+  assert.equal(invalidUtf8Proc.stderr.includes('RAW-INVALID-UTF8-SECRET-PAYLOAD'), false);
+
+  // Negative control: explicit missing-file target exits 3 with empty stdout, sanitized repo-relative Found/Fix/Retest stderr, and zero host path leak
+  for (const [label, argv] of [
+    ['explicit missing-file text', ['--root', root, 'docs/does-not-exist.md']],
+    ['explicit missing-file json', ['--root', root, '--json', 'docs/does-not-exist.md']],
+  ] as const) {
+    const res = captureCli(argv);
+    assert.equal(res.code, 3, `${label}: missing explicit file must exit 3; got ${res.code}`);
+    assert.equal(res.stdout, '', `${label}: exit 3 must leave stdout empty`);
+    assertActionableBlock(res.stderr, `REQ-GOV-080 ${label}`);
+    assert.ok(res.stderr.includes('docs/does-not-exist.md'), `${label}: stderr must name repo-relative docs/does-not-exist.md; got:\n${res.stderr}`);
+    assert.ok(res.stderr.includes('[missing-file]'), `${label}: stderr must name [missing-file] rule; got:\n${res.stderr}`);
+    assert.match(res.stderr, /does not exist/i, `${label}: stderr must state missing-file reason; got:\n${res.stderr}`);
+    assert.match(res.stderr, /verifies the path|reruns/i, `${label}: stderr must state verification remediation; got:\n${res.stderr}`);
+    assert.ok(res.stderr.includes('npm run check:refs -- docs/does-not-exist.md'), `${label}: stderr must include Retest command; got:\n${res.stderr}`);
+    assert.equal(res.stderr.includes(root), false, `${label}: stderr must not leak host repository path`);
+    assert.equal(res.stderr.includes(os.homedir()), false, `${label}: stderr must not leak home directory`);
+    assertNoDisallowedPerLine(res.stderr, `REQ-GOV-080 ${label} stderr`);
+  }
+  const missingHostileRes = captureCli(['--root', root, 'docs/missing-\u202E-target.md']);
+  assert.equal(missingHostileRes.code, 3, 'missing explicit file with disallowed bidi code point must exit 3');
+  assert.equal(missingHostileRes.stdout, '');
+  assertActionableBlock(missingHostileRes.stderr, 'REQ-GOV-080 missing-file bidi sanitization');
+  assert.ok(missingHostileRes.stderr.includes('[missing-file]'));
+  assert.equal(missingHostileRes.stderr.includes(root), false);
+  assertNoDisallowedPerLine(missingHostileRes.stderr, 'REQ-GOV-080 missing-file bidi stderr');
+
+  const missingProc = runCliProc(DOC_REFS_SRC, root, ['--root', root, 'docs/does-not-exist.md']);
+  assert.equal(missingProc.status, 3, 'subprocess explicit missing-file must exit 3');
+  assert.equal(missingProc.stdout, '', 'subprocess explicit missing-file must leave stdout empty');
+  assertActionableBlock(missingProc.stderr, 'REQ-GOV-080 subprocess explicit missing-file');
+  assert.ok(missingProc.stderr.includes('docs/does-not-exist.md'));
+  assert.equal(missingProc.stderr.includes(root), false);
 });
 
 test('REQ-GOV-080 scanning scope skips linguist-generated, .scratch, macOS metadata, binaries with count, and test string literals while checking TS comments, test titles, and features.json', (t) => {
-  const binaryPayload = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x01, 0x02, 0x03]);
+  const binaryPayload = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x01, 0x02, 0x03]), Buffer.from('RAW-BINARY-SECRET-PAYLOAD')]);
   const root = fixtureRepo(
     t,
     makeCleanTree({
@@ -716,7 +787,19 @@ test('REQ-GOV-080 scanning scope skips linguist-generated, .scratch, macOS metad
   assert.equal(auditRes.envelope.command, 'audit:refs');
   assert.ok(auditRes.envelope.filesScanned > 0, 'filesScanned must count scanned active files');
   assert.ok(auditRes.envelope.filesSkippedBinary >= 1, `expected filesSkippedBinary >= 1; got ${auditRes.envelope.filesSkippedBinary}`);
+  assert.equal(auditRes.envelope.filesSkippedBinary, 1, `expected exactly 1 skipped binary file; got ${auditRes.envelope.filesSkippedBinary}`);
   assert.match(auditRes.stdout, /binary/i, 'non-JSON stdout must report skipped binary count per REQ-HRN-071');
+  assert.match(auditRes.stdout, /Notice:\s+skipped 1 binary file\(s\)/, `non-JSON stdout must report exact skipped binary count; got:\n${auditRes.stdout}`);
+  assert.match(auditRes.stdout, /NUL byte in first 8 KiB/, `binary notice must state NUL-byte detection reason; got:\n${auditRes.stdout}`);
+  assert.match(
+    auditRes.stdout,
+    /confirm binary files belong outside active text documentation/i,
+    `binary notice must state operator action; got:\n${auditRes.stdout}`,
+  );
+  assert.equal(auditRes.stdout.includes('RAW-BINARY-SECRET-PAYLOAD'), false, 'binary notice stdout must not echo raw binary payload');
+  assert.equal(auditRes.stderr.includes('RAW-BINARY-SECRET-PAYLOAD'), false, 'binary notice stderr must not echo raw binary payload');
+  assert.equal(auditRes.stdout.includes(root), false, 'binary notice stdout must not leak host repository path');
+  assertNoDisallowedPerLine(auditRes.stdout, 'REQ-GOV-080 binary notice stdout');
 
   // Targeted multi-file scan reports exact filesScanned count
   const twoFileRes = runDocRefs({ root, files: ['docs/guide.md', 'README.md'] });
@@ -2287,22 +2370,6 @@ test('REQ-GOV-081: interior same-area REQ-* range expansion (<= 200 span) flags 
 
 const DEFAULT_DOC_REFS_PROP_SEED = 40_081_236;
 
-function parsePropSeed(rawSeed: string | undefined): number {
-  if (rawSeed === undefined) return DEFAULT_DOC_REFS_PROP_SEED;
-  if (!/^(?:0|[1-9]\d*)$/.test(rawSeed)) {
-    throw new Error(
-      `Invalid VIEWSESH_PROP_SEED "${rawSeed}": expected a non-negative 32-bit integer (0..4294967295). Set VIEWSESH_PROP_SEED=<uint32> or unset it to use default ${DEFAULT_DOC_REFS_PROP_SEED}.`,
-    );
-  }
-  const parsed = Number(rawSeed);
-  if (!Number.isSafeInteger(parsed) || parsed > 0xffff_ffff) {
-    throw new Error(
-      `Invalid VIEWSESH_PROP_SEED "${rawSeed}": exceeds 32-bit unsigned integer range (0..4294967295). Set VIEWSESH_PROP_SEED=<uint32> or unset it to use default ${DEFAULT_DOC_REFS_PROP_SEED}.`,
-    );
-  }
-  return parsed;
-}
-
 test('REQ-GOV-080 environment: audit:refs and check:refs --staged exclude non-guide Markdown fixtures under tools/*/test/fixtures/** while checking tools/AGENTS.md, tool guides, and TypeScript source/test files', (t) => {
   // Negative controls first: verify real tools guides and TypeScript source/test files remain strictly checked
   const badToolsGuideRoot = fixtureRepo(
@@ -2413,307 +2480,294 @@ test('REQ-GOV-080 environment: audit:refs and check:refs --staged exclude non-gu
 
 test('REQ-GOV-081 property: declared reserved range END tokens and natural lineage phrasings pass while unpaired/unreserved IDs and bare or cross-block retired citations fail across >= 100 seeded inputs', (t) => {
   // 1. REQ-BLD-236 + REQ-HRN-071: verify deterministic replay-seed validation fails closed on malformed seeds
-  const invalidSeeds = ['', '   ', '-1', '01', '12.5', 'abc', 'NaN', '4294967296', '99999999999999999999'];
-  for (const badSeed of invalidSeeds) {
-    assert.throws(
-      () => parsePropSeed(badSeed),
-      (err: unknown) => {
-        assert.ok(err instanceof Error, `invalid seed "${badSeed}" must throw Error`);
-        assert.ok(err.message.includes(badSeed), `error must name invalid seed "${badSeed}"; got "${err.message}"`);
-        assert.match(err.message, /VIEWSESH_PROP_SEED/, `error must state VIEWSESH_PROP_SEED remediation; got "${err.message}"`);
-        return true;
-      },
-      `parsePropSeed must reject invalid seed "${badSeed}"`,
-    );
-  }
-  assert.equal(parsePropSeed(undefined), DEFAULT_DOC_REFS_PROP_SEED);
-  assert.equal(parsePropSeed('0'), 0);
-  assert.equal(parsePropSeed('40081'), 40081);
-  assert.equal(parsePropSeed('4294967295'), 4294967295);
+  assertInvalidPropSeedsFailClosed(DEFAULT_DOC_REFS_PROP_SEED);
+  const { seed, seedTag, rng, pick } = createSeededProp(DEFAULT_DOC_REFS_PROP_SEED);
 
-  const seed = parsePropSeed(process.env.VIEWSESH_PROP_SEED);
-  const rng = mulberry32(seed);
-  const pick = <T>(items: readonly T[]): T => items[Math.floor(rng() * items.length)];
-  const seedTag = `[VIEWSESH_PROP_SEED=${seed}]`;
-
-  const extendedReadme = makeRfcsReadme()
-    .replace(
-      '| `REQ-HOK-600` to `649` | 0042 (reserved issue-preflight) |',
-      ['| `REQ-HOK-600` to `649` | 0042 (reserved issue-preflight) |', '| `REQ-RES-010` to `050` | 0043 (reserved unwritten spec) |'].join('\n'),
-    )
-    .replace(
-      '| [0034](0034-superseded-spec.md) | Superseded legacy spec | Superseded |',
-      [
+  runWithSeededReplay(seed, () => {
+    const extendedReadme = makeRfcsReadme()
+      .replace(
+        '| `REQ-HOK-600` to `649` | 0042 (reserved issue-preflight) |',
+        ['| `REQ-HOK-600` to `649` | 0042 (reserved issue-preflight) |', '| `REQ-RES-010` to `050` | 0043 (reserved unwritten spec) |'].join('\n'),
+      )
+      .replace(
         '| [0034](0034-superseded-spec.md) | Superseded legacy spec | Superseded |',
-        '| [0038](0038-rejected-tdd.md) | Rejected verification spec | Rejected |',
-        '| [0041](0041-issue-governance.md) | Issue governance | Accepted |',
-        '| [0042](0042-issue-preflight.md) | Issue preflight hook | Accepted |',
-      ].join('\n'),
+        [
+          '| [0034](0034-superseded-spec.md) | Superseded legacy spec | Superseded |',
+          '| [0038](0038-rejected-tdd.md) | Rejected verification spec | Rejected |',
+          '| [0041](0041-issue-governance.md) | Issue governance | Accepted |',
+          '| [0042](0042-issue-preflight.md) | Issue preflight hook | Accepted |',
+        ].join('\n'),
+      );
+
+    const root = fixtureRepo(
+      t,
+      makeCleanTree({
+        'rfcs/README.md': extendedReadme,
+        'rfcs/0038-rejected-tdd.md': makeRfc({
+          rfc: '0038',
+          title: 'Rejected verification spec',
+          status: 'Rejected',
+          requires: ['0000'],
+          reqRows: ['| REQ-TDD-001 | Rejected verification clause (`D7141-050`). [example] | v0.0 |'],
+        }),
+        'rfcs/0041-issue-governance.md': makeRfc({
+          rfc: '0041',
+          title: 'Issue governance',
+          status: 'Accepted',
+          acceptedDate: '2026-12-28',
+          acceptedBy: 'D1062-002',
+          requires: ['0000'],
+          reqRows: [
+            '| REQ-ISS-001 | Issue templates compile cleanly (`D1062-002`). [example] | v0.0 |',
+            '| REQ-ISS-002 | Issue check verifies templates (`D1062-002`). [example] | v0.0 |',
+          ],
+        }),
+        'rfcs/0042-issue-preflight.md': makeRfc({
+          rfc: '0042',
+          title: 'Issue preflight hook',
+          status: 'Accepted',
+          acceptedDate: '2026-12-28',
+          acceptedBy: 'D1062-002',
+          requires: ['0000', '0041'],
+          reqRows: [
+            '| REQ-HOK-600 | Preflight evaluates issue commands (`D1062-002`). [example] | v0.0 |',
+            '| REQ-HOK-601 | Preflight checks issue create flags (`D1062-002`). [example] | v0.0 |',
+          ],
+        }),
+      }),
     );
 
-  const root = fixtureRepo(
-    t,
-    makeCleanTree({
-      'rfcs/README.md': extendedReadme,
-      'rfcs/0038-rejected-tdd.md': makeRfc({
-        rfc: '0038',
-        title: 'Rejected verification spec',
-        status: 'Rejected',
-        requires: ['0000'],
-        reqRows: ['| REQ-TDD-001 | Rejected verification clause (`D7141-050`). [example] | v0.0 |'],
-      }),
-      'rfcs/0041-issue-governance.md': makeRfc({
-        rfc: '0041',
-        title: 'Issue governance',
-        status: 'Accepted',
-        acceptedDate: '2026-12-28',
-        acceptedBy: 'D1062-002',
-        requires: ['0000'],
-        reqRows: [
-          '| REQ-ISS-001 | Issue templates compile cleanly (`D1062-002`). [example] | v0.0 |',
-          '| REQ-ISS-002 | Issue check verifies templates (`D1062-002`). [example] | v0.0 |',
-        ],
-      }),
-      'rfcs/0042-issue-preflight.md': makeRfc({
-        rfc: '0042',
-        title: 'Issue preflight hook',
-        status: 'Accepted',
-        acceptedDate: '2026-12-28',
-        acceptedBy: 'D1062-002',
-        requires: ['0000', '0041'],
-        reqRows: [
-          '| REQ-HOK-600 | Preflight evaluates issue commands (`D1062-002`). [example] | v0.0 |',
-          '| REQ-HOK-601 | Preflight checks issue create flags (`D1062-002`). [example] | v0.0 |',
-        ],
-      }),
-    }),
-  );
+    type NegativeCase = {
+      rel: string;
+      label: string;
+      content: string;
+      expectedRule: string;
+      expectedToken: string;
+    };
+    type PositiveCase = {
+      rel: string;
+      label: string;
+      content: string;
+    };
 
-  type NegativeCase = {
-    rel: string;
-    label: string;
-    content: string;
-    expectedRule: string;
-    expectedToken: string;
-  };
-  type PositiveCase = {
-    rel: string;
-    label: string;
-    content: string;
-  };
+    const negativeCases: NegativeCase[] = [];
+    const addNeg = (label: string, body: string, expectedRule: string, expectedToken: string, eol: '\n' | '\r\n' = '\n'): void => {
+      const idx = negativeCases.length;
+      const rel = `docs/prop-neg-${String(idx).padStart(3, '0')}.md`;
+      const content = `# Negative case ${idx}${eol}${eol}${body.replace(/\r?\n/g, eol)}${eol}`;
+      negativeCases.push({ rel, label, content, expectedRule, expectedToken });
+    };
 
-  const negativeCases: NegativeCase[] = [];
-  const addNeg = (label: string, body: string, expectedRule: string, expectedToken: string, eol: '\n' | '\r\n' = '\n'): void => {
-    const idx = negativeCases.length;
-    const rel = `docs/prop-neg-${String(idx).padStart(3, '0')}.md`;
-    const content = `# Negative case ${idx}${eol}${eol}${body.replace(/\r?\n/g, eol)}${eol}`;
-    negativeCases.push({ rel, label, content, expectedRule, expectedToken });
-  };
-
-  // Deterministic boundary & malformed negative cases: unpaired/mismatched/off-by-one/cross-area/cross-block reserved END tokens
-  addNeg('unpaired REQ-ISS-099', 'Bare REQ-ISS-099 without range start.', 'nonexistent-id', 'REQ-ISS-099');
-  addNeg('unpaired backticked REQ-HOK-649', 'Bare `REQ-HOK-649` without range start.', 'nonexistent-id', 'REQ-HOK-649');
-  addNeg('unpaired REQ-UI-259', 'Bare REQ-UI-259 stands alone.', 'nonexistent-id', 'REQ-UI-259');
-  addNeg('unpaired REQ-RES-050', 'Bare REQ-RES-050 stands alone.', 'nonexistent-id', 'REQ-RES-050');
-  addNeg('defined non-start REQ-ISS-002 paired with REQ-ISS-099', 'Spans `REQ-ISS-002` to `REQ-ISS-099` improperly.', 'nonexistent-id', 'REQ-ISS-099');
-  addNeg('defined non-start REQ-HOK-601 paired with REQ-HOK-649', 'Spans `REQ-HOK-601` to `REQ-HOK-649` improperly.', 'nonexistent-id', 'REQ-HOK-649');
-  addNeg('defined non-start REQ-UI-200 paired with REQ-UI-259', 'Spans REQ-UI-200 to REQ-UI-259 improperly.', 'nonexistent-id', 'REQ-UI-259');
-  addNeg('off-by-one end REQ-ISS-098', 'Spans `REQ-ISS-001` to `REQ-ISS-098`.', 'nonexistent-id', 'REQ-ISS-098');
-  addNeg('off-by-one end REQ-ISS-100', 'Spans `REQ-ISS-001` to `REQ-ISS-100`.', 'nonexistent-id', 'REQ-ISS-100');
-  addNeg('off-by-one end REQ-HOK-648', 'Spans `REQ-HOK-600` to `REQ-HOK-648`.', 'nonexistent-id', 'REQ-HOK-648');
-  addNeg('off-by-one end REQ-HOK-650', 'Spans `REQ-HOK-600` to `REQ-HOK-650`.', 'nonexistent-id', 'REQ-HOK-650');
-  addNeg('cross-area start/end REQ-ISS-001 to REQ-HOK-649', 'Spans `REQ-ISS-001` to `REQ-HOK-649`.', 'nonexistent-id', 'REQ-HOK-649');
-  addNeg('cross-area start/end REQ-HOK-600 to REQ-ISS-099', 'Spans `REQ-HOK-600` to `REQ-ISS-099`.', 'nonexistent-id', 'REQ-ISS-099');
-  addNeg('cross-block split REQ-ISS-001 to / blank / REQ-ISS-099', 'Reserve REQ-ISS-001 to\n\nREQ-ISS-099 across paragraphs.', 'nonexistent-id', 'REQ-ISS-099');
-  addNeg(
-    'cross-heading split REQ-HOK-600 to / H2 / REQ-HOK-649',
-    'Reserve REQ-HOK-600 to\n## Next\nREQ-HOK-649 below heading.',
-    'nonexistent-id',
-    'REQ-HOK-649',
-  );
-  addNeg('malformed separator slash REQ-ISS-001 / REQ-ISS-099', 'Lists REQ-ISS-001 / REQ-ISS-099 without range.', 'nonexistent-id', 'REQ-ISS-099');
-  addNeg('malformed separator comma REQ-HOK-600, REQ-HOK-649', 'Lists REQ-HOK-600, REQ-HOK-649 without range.', 'nonexistent-id', 'REQ-HOK-649');
-  addNeg('unreserved pair REQ-FAKE-001 to REQ-FAKE-099', 'Spans REQ-FAKE-001 to REQ-FAKE-099.', 'nonexistent-id', 'REQ-FAKE-099');
-  addNeg('unpaired reserved start REQ-HOC-001', 'Bare REQ-HOC-001 without range suffix.', 'nonexistent-id', 'REQ-HOC-001');
-  addNeg('unpaired reserved start REQ-UI-243', 'Bare REQ-UI-243 without range suffix.', 'nonexistent-id', 'REQ-UI-243');
-
-  // Deterministic boundary & malformed negative cases: bare retired citations, cross-block lineage splits, and false-friend non-lineage prose
-  addNeg('bare superseded feature F-HRN-028', 'Active text cites F-HRN-028 directly.', 'superseded-feature', 'F-HRN-028');
-  addNeg('bare superseded req REQ-HRN-028', 'Active text cites REQ-HRN-028 directly.', 'superseded-req', 'REQ-HRN-028');
-  addNeg('bare superseded decision D7141-050', 'Active text cites D7141-050 directly.', 'superseded-decision', 'D7141-050');
-  addNeg('bare rejected RFC-0032', 'Active text cites RFC-0032 directly.', 'rejected-rfc', 'RFC-0032');
-  addNeg('bare rejected RFC-0038', 'Active text cites RFC-0038 directly.', 'rejected-rfc', 'RFC-0038');
-  addNeg('bare superseded RFC-0034', 'Active text cites RFC-0034 directly.', 'superseded-rfc', 'RFC-0034');
-  addNeg('bare retired feature F-OLD-001', 'Active text cites F-OLD-001 directly.', 'retired-feature', 'F-OLD-001');
-  addNeg('cross-block supersede F-HRN-028', 'We will supersede\n\nF-HRN-028 in another paragraph.', 'superseded-feature', 'F-HRN-028');
-  addNeg('cross-block supersessions (D7141-050)', 'Prior supersessions\n\n(D7141-050) in another paragraph.', 'superseded-decision', 'D7141-050');
-  addNeg('cross-block marking F-HRN-028 / blank / superseded', 'Marking F-HRN-028\n\nsuperseded in another paragraph.', 'superseded-feature', 'F-HRN-028');
-  addNeg(
-    'cross-block compound rejected RFC-0032 per D2ffd-002 / blank / and RFC-0038',
-    'Rejected RFC-0032 per D2ffd-002\n\nand RFC-0038 in another paragraph.',
-    'rejected-rfc',
-    'RFC-0038',
-  );
-  addNeg('cross-heading marking / H2 / REQ-HRN-028 superseded', 'Marking\n## Section\nREQ-HRN-028 active here.', 'superseded-req', 'REQ-HRN-028');
-  addNeg('false-friend marking active F-HRN-028', 'Plan keeps marking F-HRN-028 active on cutover.', 'superseded-feature', 'F-HRN-028');
-  addNeg('false-friend parenthetical without supersessions', 'Discussion notes (D7141-050) for planning.', 'superseded-decision', 'D7141-050');
-  addNeg('false-friend per D and B without rejected', 'Guidance cites per D2ffd-002 and RFC-0038 directly.', 'rejected-rfc', 'RFC-0038');
-  addNeg('false-friend later sentence supersede', 'Active rule cites D7141-050. Next sentence mentions supersede.', 'superseded-decision', 'D7141-050');
-
-  // Randomized negative cases to bring negative count to 60
-  const unreservedRandomTargets = ['REQ-ISS-050', 'REQ-HOK-625', 'REQ-UI-250', 'REQ-RES-025', 'REQ-HOC-099', 'REQ-ZZZ-777'];
-  const retiredPool: readonly { token: string; rule: string }[] = [
-    { token: 'F-HRN-028', rule: 'superseded-feature' },
-    { token: 'REQ-HRN-028', rule: 'superseded-req' },
-    { token: 'D7141-050', rule: 'superseded-decision' },
-    { token: 'D2432-002', rule: 'superseded-decision' },
-    { token: 'RFC-0032', rule: 'rejected-rfc' },
-    { token: 'RFC-0038', rule: 'rejected-rfc' },
-    { token: 'RFC-0034', rule: 'superseded-rfc' },
-    { token: 'F-OLD-001', rule: 'retired-feature' },
-  ];
-  const blockBreaks = ['\n\n', '\n## Break\n', '\n- ', '\n> '];
-  while (negativeCases.length < 60) {
-    const eol: '\n' | '\r\n' = rng() < 0.5 ? '\n' : '\r\n';
-    const variant = negativeCases.length % 3;
-    if (variant === 0) {
-      const tok = pick(unreservedRandomTargets);
-      const wrap = rng() < 0.5 ? `\`${tok}\`` : tok;
-      addNeg(`randomized unreserved ${tok}`, `Unreserved token ${wrap} cited in active prose.`, 'nonexistent-id', tok, eol);
-    } else if (variant === 1) {
-      const target = pick(retiredPool);
-      const brk = pick(blockBreaks);
-      const kw = pick(['supersede', 'supersessions', 'rejected']);
-      addNeg(`randomized cross-block ${kw} ${target.token}`, `Context mentions ${kw}${brk}${target.token} outside block.`, target.rule, target.token, eol);
-    } else {
-      const target = pick(retiredPool);
-      const wrap = rng() < 0.5 ? `\`${target.token}\`` : target.token;
-      addNeg(`randomized bare ${target.token}`, `Ordinary active documentation references ${wrap} without lineage.`, target.rule, target.token, eol);
-    }
-  }
-
-  // Build 60 positive cases (deterministic boundary + randomized) covering REQ-GOV-081 reserved range END tokens and natural lineage phrasing
-  const positiveCases: PositiveCase[] = [];
-  const addPos = (label: string, body: string, eol: '\n' | '\r\n' = '\n'): void => {
-    const idx = positiveCases.length;
-    const rel = `docs/prop-pos-${String(idx).padStart(3, '0')}.md`;
-    const content = `# Positive case ${idx}${eol}${eol}${body.replace(/\r?\n/g, eol)}${eol}`;
-    positiveCases.push({ rel, label, content });
-  };
-
-  // Deterministic boundary positive cases: REQ-GOV-081 declared reserved range END tokens paired with declared starts
-  addPos('REQ-ISS-001 to REQ-ISS-099 backticked', 'Requirements reserve `REQ-ISS-001` to `REQ-ISS-099` in the RFC index.');
-  addPos('REQ-HOK-600 to REQ-HOK-649 backticked', 'Requirements reserve `REQ-HOK-600` to `REQ-HOK-649` in the RFC index.');
-  addPos('REQ-ISS-001 to REQ-ISS-099 plain', 'Requirements reserve REQ-ISS-001 to REQ-ISS-099 cleanly.');
-  addPos('REQ-HOK-600 to REQ-HOK-649 plain', 'Requirements reserve REQ-HOK-600 to REQ-HOK-649 cleanly.');
-  addPos('en-dash reserved ends', 'Spans `REQ-ISS-001`\u2013`REQ-ISS-099` and `REQ-HOK-600`\u2013`REQ-HOK-649`.');
-  addPos('hyphen reserved ends', 'Spans REQ-ISS-001-REQ-ISS-099 and REQ-HOK-600-REQ-HOK-649.');
-  addPos('unwritten sub-range REQ-UI-243 to REQ-UI-259', 'Reserved sub-range `REQ-UI-243` to `REQ-UI-259` stays valid.');
-  addPos('unwritten range REQ-RES-010 to REQ-RES-050', 'Reserved unwritten spec range `REQ-RES-010` to `REQ-RES-050` stays valid.');
-  addPos('cross-line LF reserved end', 'Requirements reserve `REQ-ISS-001` to\n`REQ-ISS-099` inside one paragraph.', '\n');
-  addPos('cross-line CRLF reserved end', 'Requirements reserve `REQ-HOK-600`\nto `REQ-HOK-649` inside one paragraph.', '\r\n');
-
-  // Deterministic boundary positive cases: REQ-GOV-081 natural lineage phrasing
-  addPos('infinitive supersede feature', 'Update metadata and supersede F-HRN-028 on cutover.');
-  addPos('infinitive supersede backticked req', 'Future rule will supersede `REQ-HRN-028` cleanly.');
-  addPos('infinitive supersede decision and RFC', 'Adoption will supersede D7141-050 and supersede RFC-0034.');
-  addPos('cross-line infinitive supersede', 'Cutover steps supersede\n`F-HRN-028` cleanly.');
-  addPos('noun supersessions (D7141-050)', 'Historical supersessions (D7141-050) remain recorded.');
-  addPos('noun supersessions (`REQ-HRN-028`)', 'Recorded supersessions (`REQ-HRN-028`) stay linked cleanly.');
-  addPos('noun supersessions (F-HRN-028)', 'Documented supersessions (F-HRN-028) stay traceable.');
-  addPos('noun supersession (RFC-0034)', 'Prior supersession (RFC-0034) is logged in frontmatter.');
-  addPos('marking feature superseded', 'Cutover finishes marking F-HRN-028 superseded cleanly.');
-  addPos('marking backticked feature quoted superseded', 'Cutover finishes marking `F-HRN-028` `"superseded"` cleanly.');
-  addPos('marking RFC-0005 req superseded', 'Marking RFC-0005 `REQ-HRN-028` superseded at acceptance.');
-  addPos('marking decision superseded', 'Updating table by marking D7141-050 superseded.');
-  addPos('cross-line marking superseded', 'Cutover finishes marking `F-HRN-028`\n`"superseded"` cleanly.');
-  addPos('compound rejected A per D and B plain', 'Status boundary notes (rejected RFC-0032 per D2ffd-002 and RFC-0038 per D1062-002).');
-  addPos('compound rejected A per D and B backticked', 'Status boundary notes (rejected `RFC-0032` per `D2ffd-002` and `RFC-0038` per `D1062-002`).');
-  addPos('compound rejected A per D and B without second per', 'Boundary tracks rejected RFC-0032 per D1062-001 and RFC-0038 cleanly.');
-  addPos('cross-line compound rejected', 'Status boundary notes (rejected `RFC-0032` per `D2ffd-002`\nand `RFC-0038` per `D1062-002`).', '\r\n');
-
-  // Randomized positive cases to bring positive count to 60 (total >= 120 generated inputs!)
-  const reservedPairs: readonly [string, string][] = [
-    ['REQ-ISS-001', 'REQ-ISS-099'],
-    ['REQ-HOK-600', 'REQ-HOK-649'],
-    ['REQ-UI-243', 'REQ-UI-259'],
-    ['REQ-RES-010', 'REQ-RES-050'],
-  ];
-  const rangeSeps = [' to ', '\u2013', '-'] as const;
-  const activeDecs = ['D1062-001', 'D1062-002', 'D1062-003', 'D2ffd-001', 'D2ffd-002'] as const;
-  const supersedeTargets = ['F-HRN-028', 'REQ-HRN-028', 'D7141-050', 'D2432-002', 'RFC-0034'] as const;
-
-  while (positiveCases.length < 60) {
-    const eol: '\n' | '\r\n' = rng() < 0.5 ? '\n' : '\r\n';
-    const bt = (tok: string): string => (rng() < 0.5 ? `\`${tok}\`` : tok);
-    const kind = positiveCases.length % 5;
-    if (kind === 0) {
-      const [startTok, endTok] = pick(reservedPairs);
-      const sep = pick(rangeSeps);
-      const body =
-        sep === ' to ' && rng() < 0.35
-          ? `Spec reserves ${bt(startTok)} to\n${bt(endTok)} for this area.`
-          : `Spec reserves ${bt(startTok)}${sep}${bt(endTok)} for this area.`;
-      addPos(`randomized reserved pair ${startTok}..${endTok}`, body, eol);
-    } else if (kind === 1) {
-      const tok = pick(supersedeTargets);
-      const joiner = rng() < 0.35 ? '\n' : ' ';
-      addPos(`randomized supersede ${tok}`, `Migration steps supersede${joiner}${bt(tok)} cleanly.`, eol);
-    } else if (kind === 2) {
-      const tok = pick(supersedeTargets);
-      addPos(`randomized supersessions (${tok})`, `Audit tracks supersessions (${bt(tok)}) inline.`, eol);
-    } else if (kind === 3) {
-      const tok = pick(supersedeTargets);
-      const supWord = pick(['superseded', '"superseded"', '`"superseded"`']);
-      const mid = rng() < 0.3 ? 'RFC-0005 ' : '';
-      addPos(`randomized marking ${tok} ${supWord}`, `Migration completes marking ${mid}${bt(tok)} ${supWord} cleanly.`, eol);
-    } else {
-      const d1 = pick(activeDecs);
-      const d2 = pick(activeDecs);
-      const joiner = rng() < 0.35 ? '\nand ' : ' and ';
-      const tail = rng() < 0.5 ? ` per ${bt(d2)}` : '';
-      addPos(`randomized compound rejected (${d1}/${d2})`, `Review notes (rejected ${bt('RFC-0032')} per ${bt(d1)}${joiner}${bt('RFC-0038')}${tail}).`, eol);
-    }
-  }
-
-  assert.ok(negativeCases.length + positiveCases.length >= 100, `${seedTag} REQ-BLD-236 requires >= 100 generated inputs`);
-
-  for (const c of negativeCases) fs.writeFileSync(path.join(root, ...c.rel.split('/')), c.content, 'utf8');
-  for (const c of positiveCases) fs.writeFileSync(path.join(root, ...c.rel.split('/')), c.content, 'utf8');
-
-  // 2. Verify all 60 negative/boundary/malformed inputs fail individually with exact expected rule, token, and Found/Fix/Retest diagnostics
-  const negRes = runDocRefs({ root, files: negativeCases.map((c) => c.rel) });
-  assert.equal(negRes.exitCode, 1, `${seedTag} negative batch must exit 1`);
-  const negByFile = new Map<string, DocRefFinding[]>();
-  for (const f of negRes.envelope.findings) {
-    const list = negByFile.get(f.file) ?? [];
-    list.push(f);
-    negByFile.set(f.file, list);
-  }
-  for (const c of negativeCases) {
-    const hits = negByFile.get(c.rel) ?? [];
-    const match = hits.find((f) => f.severity === 'error' && f.rule === c.expectedRule && f.token === c.expectedToken);
-    assert.ok(
-      match !== undefined,
-      `${seedTag} negative case "${c.label}" (${c.rel}) expected error [${c.expectedRule}] on ${c.expectedToken}; got ${JSON.stringify(hits)}`,
+    // Deterministic boundary & malformed negative cases: unpaired/mismatched/off-by-one/cross-area/cross-block reserved END tokens
+    addNeg('unpaired REQ-ISS-099', 'Bare REQ-ISS-099 without range start.', 'nonexistent-id', 'REQ-ISS-099');
+    addNeg('unpaired backticked REQ-HOK-649', 'Bare `REQ-HOK-649` without range start.', 'nonexistent-id', 'REQ-HOK-649');
+    addNeg('unpaired REQ-UI-259', 'Bare REQ-UI-259 stands alone.', 'nonexistent-id', 'REQ-UI-259');
+    addNeg('unpaired REQ-RES-050', 'Bare REQ-RES-050 stands alone.', 'nonexistent-id', 'REQ-RES-050');
+    addNeg('defined non-start REQ-ISS-002 paired with REQ-ISS-099', 'Spans `REQ-ISS-002` to `REQ-ISS-099` improperly.', 'nonexistent-id', 'REQ-ISS-099');
+    addNeg('defined non-start REQ-HOK-601 paired with REQ-HOK-649', 'Spans `REQ-HOK-601` to `REQ-HOK-649` improperly.', 'nonexistent-id', 'REQ-HOK-649');
+    addNeg('defined non-start REQ-UI-200 paired with REQ-UI-259', 'Spans REQ-UI-200 to REQ-UI-259 improperly.', 'nonexistent-id', 'REQ-UI-259');
+    addNeg('off-by-one end REQ-ISS-098', 'Spans `REQ-ISS-001` to `REQ-ISS-098`.', 'nonexistent-id', 'REQ-ISS-098');
+    addNeg('off-by-one end REQ-ISS-100', 'Spans `REQ-ISS-001` to `REQ-ISS-100`.', 'nonexistent-id', 'REQ-ISS-100');
+    addNeg('off-by-one end REQ-HOK-648', 'Spans `REQ-HOK-600` to `REQ-HOK-648`.', 'nonexistent-id', 'REQ-HOK-648');
+    addNeg('off-by-one end REQ-HOK-650', 'Spans `REQ-HOK-600` to `REQ-HOK-650`.', 'nonexistent-id', 'REQ-HOK-650');
+    addNeg('cross-area start/end REQ-ISS-001 to REQ-HOK-649', 'Spans `REQ-ISS-001` to `REQ-HOK-649`.', 'nonexistent-id', 'REQ-HOK-649');
+    addNeg('cross-area start/end REQ-HOK-600 to REQ-ISS-099', 'Spans `REQ-HOK-600` to `REQ-ISS-099`.', 'nonexistent-id', 'REQ-ISS-099');
+    addNeg(
+      'cross-block split REQ-ISS-001 to / blank / REQ-ISS-099',
+      'Reserve REQ-ISS-001 to\n\nREQ-ISS-099 across paragraphs.',
+      'nonexistent-id',
+      'REQ-ISS-099',
     );
-    assert.equal(match.retest, `npm run check:refs -- ${c.rel}`, `${seedTag} negative case "${c.label}" retest mismatch`);
-    assertActionableBlock(formatFindingText(match), `${seedTag} REQ-GOV-081 negative (${c.label})`);
-  }
+    addNeg(
+      'cross-heading split REQ-HOK-600 to / H2 / REQ-HOK-649',
+      'Reserve REQ-HOK-600 to\n## Next\nREQ-HOK-649 below heading.',
+      'nonexistent-id',
+      'REQ-HOK-649',
+    );
+    addNeg('malformed separator slash REQ-ISS-001 / REQ-ISS-099', 'Lists REQ-ISS-001 / REQ-ISS-099 without range.', 'nonexistent-id', 'REQ-ISS-099');
+    addNeg('malformed separator comma REQ-HOK-600, REQ-HOK-649', 'Lists REQ-HOK-600, REQ-HOK-649 without range.', 'nonexistent-id', 'REQ-HOK-649');
+    addNeg('unreserved pair REQ-FAKE-001 to REQ-FAKE-099', 'Spans REQ-FAKE-001 to REQ-FAKE-099.', 'nonexistent-id', 'REQ-FAKE-099');
+    addNeg('unpaired reserved start REQ-HOC-001', 'Bare REQ-HOC-001 without range suffix.', 'nonexistent-id', 'REQ-HOC-001');
+    addNeg('unpaired reserved start REQ-UI-243', 'Bare REQ-UI-243 without range suffix.', 'nonexistent-id', 'REQ-UI-243');
 
-  // 3. Verify all 60 positive inputs pass cleanly with zero findings
-  const posRes = runDocRefs({ root, files: positiveCases.map((c) => c.rel) });
-  const posByFile = new Map<string, DocRefFinding[]>();
-  for (const f of posRes.envelope.findings) {
-    const list = posByFile.get(f.file) ?? [];
-    list.push(f);
-    posByFile.set(f.file, list);
-  }
-  for (const c of positiveCases) {
-    const hits = posByFile.get(c.rel) ?? [];
-    assert.deepEqual(hits, [], `${seedTag} positive case "${c.label}" (${c.rel}) must emit 0 findings; got ${JSON.stringify(hits)}`);
-  }
-  assert.equal(posRes.exitCode, 0, `${seedTag} positive batch must exit 0; stderr=${posRes.stderr}`);
+    // Deterministic boundary & malformed negative cases: bare retired citations, cross-block lineage splits, and false-friend non-lineage prose
+    addNeg('bare superseded feature F-HRN-028', 'Active text cites F-HRN-028 directly.', 'superseded-feature', 'F-HRN-028');
+    addNeg('bare superseded req REQ-HRN-028', 'Active text cites REQ-HRN-028 directly.', 'superseded-req', 'REQ-HRN-028');
+    addNeg('bare superseded decision D7141-050', 'Active text cites D7141-050 directly.', 'superseded-decision', 'D7141-050');
+    addNeg('bare rejected RFC-0032', 'Active text cites RFC-0032 directly.', 'rejected-rfc', 'RFC-0032');
+    addNeg('bare rejected RFC-0038', 'Active text cites RFC-0038 directly.', 'rejected-rfc', 'RFC-0038');
+    addNeg('bare superseded RFC-0034', 'Active text cites RFC-0034 directly.', 'superseded-rfc', 'RFC-0034');
+    addNeg('bare retired feature F-OLD-001', 'Active text cites F-OLD-001 directly.', 'retired-feature', 'F-OLD-001');
+    addNeg('cross-block supersede F-HRN-028', 'We will supersede\n\nF-HRN-028 in another paragraph.', 'superseded-feature', 'F-HRN-028');
+    addNeg('cross-block supersessions (D7141-050)', 'Prior supersessions\n\n(D7141-050) in another paragraph.', 'superseded-decision', 'D7141-050');
+    addNeg('cross-block marking F-HRN-028 / blank / superseded', 'Marking F-HRN-028\n\nsuperseded in another paragraph.', 'superseded-feature', 'F-HRN-028');
+    addNeg(
+      'cross-block compound rejected RFC-0032 per D2ffd-002 / blank / and RFC-0038',
+      'Rejected RFC-0032 per D2ffd-002\n\nand RFC-0038 in another paragraph.',
+      'rejected-rfc',
+      'RFC-0038',
+    );
+    addNeg('cross-heading marking / H2 / REQ-HRN-028 superseded', 'Marking\n## Section\nREQ-HRN-028 active here.', 'superseded-req', 'REQ-HRN-028');
+    addNeg('false-friend marking active F-HRN-028', 'Plan keeps marking F-HRN-028 active on cutover.', 'superseded-feature', 'F-HRN-028');
+    addNeg('false-friend parenthetical without supersessions', 'Discussion notes (D7141-050) for planning.', 'superseded-decision', 'D7141-050');
+    addNeg('false-friend per D and B without rejected', 'Guidance cites per D2ffd-002 and RFC-0038 directly.', 'rejected-rfc', 'RFC-0038');
+    addNeg('false-friend later sentence supersede', 'Active rule cites D7141-050. Next sentence mentions supersede.', 'superseded-decision', 'D7141-050');
+
+    // Randomized negative cases to bring negative count to 60
+    const unreservedRandomTargets = ['REQ-ISS-050', 'REQ-HOK-625', 'REQ-UI-250', 'REQ-RES-025', 'REQ-HOC-099', 'REQ-ZZZ-777'];
+    const retiredPool: readonly { token: string; rule: string }[] = [
+      { token: 'F-HRN-028', rule: 'superseded-feature' },
+      { token: 'REQ-HRN-028', rule: 'superseded-req' },
+      { token: 'D7141-050', rule: 'superseded-decision' },
+      { token: 'D2432-002', rule: 'superseded-decision' },
+      { token: 'RFC-0032', rule: 'rejected-rfc' },
+      { token: 'RFC-0038', rule: 'rejected-rfc' },
+      { token: 'RFC-0034', rule: 'superseded-rfc' },
+      { token: 'F-OLD-001', rule: 'retired-feature' },
+    ];
+    const blockBreaks = ['\n\n', '\n## Break\n', '\n- ', '\n> '];
+    while (negativeCases.length < 60) {
+      const eol: '\n' | '\r\n' = rng() < 0.5 ? '\n' : '\r\n';
+      const variant = negativeCases.length % 3;
+      if (variant === 0) {
+        const tok = pick(unreservedRandomTargets);
+        const wrap = rng() < 0.5 ? `\`${tok}\`` : tok;
+        addNeg(`randomized unreserved ${tok}`, `Unreserved token ${wrap} cited in active prose.`, 'nonexistent-id', tok, eol);
+      } else if (variant === 1) {
+        const target = pick(retiredPool);
+        const brk = pick(blockBreaks);
+        const kw = pick(['supersede', 'supersessions', 'rejected']);
+        addNeg(`randomized cross-block ${kw} ${target.token}`, `Context mentions ${kw}${brk}${target.token} outside block.`, target.rule, target.token, eol);
+      } else {
+        const target = pick(retiredPool);
+        const wrap = rng() < 0.5 ? `\`${target.token}\`` : target.token;
+        addNeg(`randomized bare ${target.token}`, `Ordinary active documentation references ${wrap} without lineage.`, target.rule, target.token, eol);
+      }
+    }
+
+    // Build 60 positive cases (deterministic boundary + randomized) covering REQ-GOV-081 reserved range END tokens and natural lineage phrasing
+    const positiveCases: PositiveCase[] = [];
+    const addPos = (label: string, body: string, eol: '\n' | '\r\n' = '\n'): void => {
+      const idx = positiveCases.length;
+      const rel = `docs/prop-pos-${String(idx).padStart(3, '0')}.md`;
+      const content = `# Positive case ${idx}${eol}${eol}${body.replace(/\r?\n/g, eol)}${eol}`;
+      positiveCases.push({ rel, label, content });
+    };
+
+    // Deterministic boundary positive cases: REQ-GOV-081 declared reserved range END tokens paired with declared starts
+    addPos('REQ-ISS-001 to REQ-ISS-099 backticked', 'Requirements reserve `REQ-ISS-001` to `REQ-ISS-099` in the RFC index.');
+    addPos('REQ-HOK-600 to REQ-HOK-649 backticked', 'Requirements reserve `REQ-HOK-600` to `REQ-HOK-649` in the RFC index.');
+    addPos('REQ-ISS-001 to REQ-ISS-099 plain', 'Requirements reserve REQ-ISS-001 to REQ-ISS-099 cleanly.');
+    addPos('REQ-HOK-600 to REQ-HOK-649 plain', 'Requirements reserve REQ-HOK-600 to REQ-HOK-649 cleanly.');
+    addPos('en-dash reserved ends', 'Spans `REQ-ISS-001`\u2013`REQ-ISS-099` and `REQ-HOK-600`\u2013`REQ-HOK-649`.');
+    addPos('hyphen reserved ends', 'Spans REQ-ISS-001-REQ-ISS-099 and REQ-HOK-600-REQ-HOK-649.');
+    addPos('unwritten sub-range REQ-UI-243 to REQ-UI-259', 'Reserved sub-range `REQ-UI-243` to `REQ-UI-259` stays valid.');
+    addPos('unwritten range REQ-RES-010 to REQ-RES-050', 'Reserved unwritten spec range `REQ-RES-010` to `REQ-RES-050` stays valid.');
+    addPos('cross-line LF reserved end', 'Requirements reserve `REQ-ISS-001` to\n`REQ-ISS-099` inside one paragraph.', '\n');
+    addPos('cross-line CRLF reserved end', 'Requirements reserve `REQ-HOK-600`\nto `REQ-HOK-649` inside one paragraph.', '\r\n');
+
+    // Deterministic boundary positive cases: REQ-GOV-081 natural lineage phrasing
+    addPos('infinitive supersede feature', 'Update metadata and supersede F-HRN-028 on cutover.');
+    addPos('infinitive supersede backticked req', 'Future rule will supersede `REQ-HRN-028` cleanly.');
+    addPos('infinitive supersede decision and RFC', 'Adoption will supersede D7141-050 and supersede RFC-0034.');
+    addPos('cross-line infinitive supersede', 'Cutover steps supersede\n`F-HRN-028` cleanly.');
+    addPos('noun supersessions (D7141-050)', 'Historical supersessions (D7141-050) remain recorded.');
+    addPos('noun supersessions (`REQ-HRN-028`)', 'Recorded supersessions (`REQ-HRN-028`) stay linked cleanly.');
+    addPos('noun supersessions (F-HRN-028)', 'Documented supersessions (F-HRN-028) stay traceable.');
+    addPos('noun supersession (RFC-0034)', 'Prior supersession (RFC-0034) is logged in frontmatter.');
+    addPos('marking feature superseded', 'Cutover finishes marking F-HRN-028 superseded cleanly.');
+    addPos('marking backticked feature quoted superseded', 'Cutover finishes marking `F-HRN-028` `"superseded"` cleanly.');
+    addPos('marking RFC-0005 req superseded', 'Marking RFC-0005 `REQ-HRN-028` superseded at acceptance.');
+    addPos('marking decision superseded', 'Updating table by marking D7141-050 superseded.');
+    addPos('cross-line marking superseded', 'Cutover finishes marking `F-HRN-028`\n`"superseded"` cleanly.');
+    addPos('compound rejected A per D and B plain', 'Status boundary notes (rejected RFC-0032 per D2ffd-002 and RFC-0038 per D1062-002).');
+    addPos('compound rejected A per D and B backticked', 'Status boundary notes (rejected `RFC-0032` per `D2ffd-002` and `RFC-0038` per `D1062-002`).');
+    addPos('compound rejected A per D and B without second per', 'Boundary tracks rejected RFC-0032 per D1062-001 and RFC-0038 cleanly.');
+    addPos('cross-line compound rejected', 'Status boundary notes (rejected `RFC-0032` per `D2ffd-002`\nand `RFC-0038` per `D1062-002`).', '\r\n');
+
+    // Randomized positive cases to bring positive count to 60 (total >= 120 generated inputs!)
+    const reservedPairs: readonly [string, string][] = [
+      ['REQ-ISS-001', 'REQ-ISS-099'],
+      ['REQ-HOK-600', 'REQ-HOK-649'],
+      ['REQ-UI-243', 'REQ-UI-259'],
+      ['REQ-RES-010', 'REQ-RES-050'],
+    ];
+    const rangeSeps = [' to ', '\u2013', '-'] as const;
+    const activeDecs = ['D1062-001', 'D1062-002', 'D1062-003', 'D2ffd-001', 'D2ffd-002'] as const;
+    const supersedeTargets = ['F-HRN-028', 'REQ-HRN-028', 'D7141-050', 'D2432-002', 'RFC-0034'] as const;
+
+    while (positiveCases.length < 60) {
+      const eol: '\n' | '\r\n' = rng() < 0.5 ? '\n' : '\r\n';
+      const bt = (tok: string): string => (rng() < 0.5 ? `\`${tok}\`` : tok);
+      const kind = positiveCases.length % 5;
+      if (kind === 0) {
+        const [startTok, endTok] = pick(reservedPairs);
+        const sep = pick(rangeSeps);
+        const body =
+          sep === ' to ' && rng() < 0.35
+            ? `Spec reserves ${bt(startTok)} to\n${bt(endTok)} for this area.`
+            : `Spec reserves ${bt(startTok)}${sep}${bt(endTok)} for this area.`;
+        addPos(`randomized reserved pair ${startTok}..${endTok}`, body, eol);
+      } else if (kind === 1) {
+        const tok = pick(supersedeTargets);
+        const joiner = rng() < 0.35 ? '\n' : ' ';
+        addPos(`randomized supersede ${tok}`, `Migration steps supersede${joiner}${bt(tok)} cleanly.`, eol);
+      } else if (kind === 2) {
+        const tok = pick(supersedeTargets);
+        addPos(`randomized supersessions (${tok})`, `Audit tracks supersessions (${bt(tok)}) inline.`, eol);
+      } else if (kind === 3) {
+        const tok = pick(supersedeTargets);
+        const supWord = pick(['superseded', '"superseded"', '`"superseded"`']);
+        const mid = rng() < 0.3 ? 'RFC-0005 ' : '';
+        addPos(`randomized marking ${tok} ${supWord}`, `Migration completes marking ${mid}${bt(tok)} ${supWord} cleanly.`, eol);
+      } else {
+        const d1 = pick(activeDecs);
+        const d2 = pick(activeDecs);
+        const joiner = rng() < 0.35 ? '\nand ' : ' and ';
+        const tail = rng() < 0.5 ? ` per ${bt(d2)}` : '';
+        addPos(`randomized compound rejected (${d1}/${d2})`, `Review notes (rejected ${bt('RFC-0032')} per ${bt(d1)}${joiner}${bt('RFC-0038')}${tail}).`, eol);
+      }
+    }
+
+    assert.ok(negativeCases.length + positiveCases.length >= 100, `${seedTag} REQ-BLD-236 requires >= 100 generated inputs`);
+
+    for (const c of negativeCases) fs.writeFileSync(path.join(root, ...c.rel.split('/')), c.content, 'utf8');
+    for (const c of positiveCases) fs.writeFileSync(path.join(root, ...c.rel.split('/')), c.content, 'utf8');
+
+    // 2. Verify all 60 negative/boundary/malformed inputs fail individually with exact expected rule, token, and Found/Fix/Retest diagnostics
+    const negRes = runDocRefs({ root, files: negativeCases.map((c) => c.rel) });
+    assert.equal(negRes.exitCode, 1, `${seedTag} negative batch must exit 1`);
+    const negByFile = new Map<string, DocRefFinding[]>();
+    for (const f of negRes.envelope.findings) {
+      const list = negByFile.get(f.file) ?? [];
+      list.push(f);
+      negByFile.set(f.file, list);
+    }
+    for (const c of negativeCases) {
+      const hits = negByFile.get(c.rel) ?? [];
+      const match = hits.find((f) => f.severity === 'error' && f.rule === c.expectedRule && f.token === c.expectedToken);
+      assert.ok(
+        match !== undefined,
+        `${seedTag} negative case "${c.label}" (${c.rel}) expected error [${c.expectedRule}] on ${c.expectedToken}; got ${JSON.stringify(hits)}`,
+      );
+      assert.equal(match.retest, `npm run check:refs -- ${c.rel}`, `${seedTag} negative case "${c.label}" retest mismatch`);
+      assertActionableBlock(formatFindingText(match), `${seedTag} REQ-GOV-081 negative (${c.label})`);
+    }
+
+    // 3. Verify all 60 positive inputs pass cleanly with zero findings
+    const posRes = runDocRefs({ root, files: positiveCases.map((c) => c.rel) });
+    const posByFile = new Map<string, DocRefFinding[]>();
+    for (const f of posRes.envelope.findings) {
+      const list = posByFile.get(f.file) ?? [];
+      list.push(f);
+      posByFile.set(f.file, list);
+    }
+    for (const c of positiveCases) {
+      const hits = posByFile.get(c.rel) ?? [];
+      assert.deepEqual(hits, [], `${seedTag} positive case "${c.label}" (${c.rel}) must emit 0 findings; got ${JSON.stringify(hits)}`);
+    }
+    assert.equal(posRes.exitCode, 0, `${seedTag} positive batch must exit 0; stderr=${posRes.stderr}`);
+  });
 });
 
 function assertNoDisallowedInlinePerLine(text: string, label: string): void {
