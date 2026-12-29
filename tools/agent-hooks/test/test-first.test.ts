@@ -13,7 +13,7 @@ import { test } from 'node:test';
 
 import { cleanGitEnv, gitCommonDir, gitDir } from '../src/agy-hook.ts';
 import * as testFirstModule from '../src/test-first.ts';
-import { main as testFirstMain } from '../src/test-first.ts';
+import { runTestFirst, main as testFirstMain } from '../src/test-first.ts';
 
 const [AT, SLASH, BSL] = ['@', '/', '\\'];
 const PLANTED_EMAIL = 'alice.smith' + AT + 'corp-mail.io';
@@ -988,4 +988,136 @@ test('REQ-HRN-061 REQ-HRN-064 REQ-HRN-071 REQ-HRN-044 test-first preserves enfor
   assert.equal(obsRes.exitCode, 0, 'observe must stay exit 0 when appendLog fails');
   assert.equal(obsRes.stdout, '', 'observe must keep empty stdout');
   assertLogDiag(obsRes.stderr, 'observe');
+});
+
+test('REQ-HRN-071 REQ-HRN-044 REQ-SEC-164 REQ-HRN-061 test-first reports sanitized stderr warnings for disallowed, non-regular, unreadable, and symlink-loop patch arguments without leaking paths', (t) => {
+  const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/patch-validators' });
+  const okPatchBody = '--- a/tools/demo/src/app.ts\n+++ b/tools/demo/src/app.ts\n@@ -1 +1 @@\n-old\n+new\n';
+  writeRel(root, 'ok.patch', okPatchBody);
+  fs.mkdirSync(path.join(root, 'subdir'), { recursive: true });
+  writeRel(root, 'notadir.txt', 'regular file\n');
+  const env: Record<string, string | undefined> = {};
+
+  const claudePayload = (command: string): string =>
+    j({ hook_event_name: 'PreToolUse', session_id: 'cc-1', cwd: root, tool_name: 'Bash', tool_input: { command } });
+  const agyPayload = (command: string): string => j({ ...agyMeta(root), toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: command } } });
+
+  // a. canReadPatch returning false emits sanitized disallowed warning
+  const disallowed = runTestFirst(claudePayload('git apply ok.patch'), env, ['--via', 'claude'], () => false);
+  assert.equal(disallowed.exitCode, 0, 'disallowed patch must exit 0');
+  assert.equal(disallowed.stdout, '', 'disallowed patch must emit empty stdout');
+  assert.match(disallowed.stderr, /REQ-HRN-071/);
+  assert.match(disallowed.stderr, /disallowed/i);
+  assert.match(disallowed.stderr, /npm run check/);
+  assert.equal(disallowed.stderr.includes(root), false, 'disallowed warning must not leak repo root');
+  assert.equal(disallowed.stderr.includes('ok.patch'), false, 'disallowed warning must not leak patch name');
+
+  // b. non-regular patch argument (directory) emits sanitized non-regular warning
+  for (const [harness, res] of [
+    ['claude', runTestFirst(claudePayload('git apply subdir'), env, ['--via', 'claude'])],
+    ['agy', runTestFirst(agyPayload('git apply subdir'), env, ['--via', 'agy'])],
+  ] as const) {
+    assert.equal(res.exitCode, 0, `${harness} non-regular patch must exit 0`);
+    assert.equal(res.stdout, '', `${harness} non-regular patch must emit empty stdout`);
+    assert.match(res.stderr, /REQ-HRN-071/, `${harness} non-regular warning must cite REQ-HRN-071`);
+    assert.match(res.stderr, /non-regular/i, `${harness} non-regular warning must describe non-regular file`);
+    assert.match(res.stderr, /npm run check/, `${harness} non-regular warning must include npm run check action`);
+    assert.equal(res.stderr.includes(root), false, `${harness} non-regular warning must not leak repo root`);
+    assert.equal(res.stderr.includes('subdir'), false, `${harness} non-regular warning must not leak subdir name`);
+  }
+
+  // c. io unreadable patch file (POSIX ENOTDIR, plus non-root POSIX EACCES) emits sanitized errno code without leaking paths
+  if (process.platform !== 'win32') {
+    for (const [harness, res] of [
+      ['claude', runTestFirst(claudePayload('git apply notadir.txt/sub.patch'), env, ['--via', 'claude'])],
+      ['agy', runTestFirst(agyPayload('git apply notadir.txt/sub.patch'), env, ['--via', 'agy'])],
+    ] as const) {
+      assert.equal(res.exitCode, 0, `${harness} ENOTDIR patch must exit 0`);
+      assert.equal(res.stdout, '', `${harness} ENOTDIR patch must emit empty stdout`);
+      assert.match(res.stderr, /REQ-HRN-071/, `${harness} ENOTDIR warning must cite REQ-HRN-071`);
+      assert.match(res.stderr, /unreadable patch file \(ENOTDIR\)/, `${harness} ENOTDIR warning must report sanitized ENOTDIR code`);
+      assert.match(res.stderr, /npm run check/, `${harness} ENOTDIR warning must include npm run check action`);
+      for (const leak of [root, 'notadir.txt', 'sub.patch']) {
+        assert.equal(res.stderr.includes(leak), false, `${harness} ENOTDIR warning must not leak ${leak}`);
+      }
+    }
+
+    if (typeof process.getuid === 'function' && process.getuid() !== 0) {
+      const noAccessPath = writeRel(root, 'noaccess.patch', okPatchBody);
+      fs.chmodSync(noAccessPath, 0o000);
+      t.after(() => {
+        try {
+          fs.chmodSync(noAccessPath, 0o600);
+        } catch {
+          // Already removed or restored.
+        }
+      });
+      for (const [harness, res] of [
+        ['claude', runTestFirst(claudePayload('git apply noaccess.patch'), env, ['--via', 'claude'])],
+        ['agy', runTestFirst(agyPayload('git apply noaccess.patch'), env, ['--via', 'agy'])],
+      ] as const) {
+        assert.equal(res.exitCode, 0, `${harness} EACCES patch must exit 0`);
+        assert.equal(res.stdout, '', `${harness} EACCES patch must emit empty stdout`);
+        assert.match(res.stderr, /REQ-HRN-071/, `${harness} EACCES warning must cite REQ-HRN-071`);
+        assert.match(res.stderr, /unreadable patch file \(EACCES\)/, `${harness} EACCES warning must report sanitized EACCES code`);
+        assert.match(res.stderr, /npm run check/, `${harness} EACCES warning must include npm run check action`);
+        for (const leak of [root, 'noaccess.patch']) {
+          assert.equal(res.stderr.includes(leak), false, `${harness} EACCES warning must not leak ${leak}`);
+        }
+      }
+    }
+  }
+
+  // d. symlink loop emits sanitized warning citing REQ-SEC-164 and continues scanning subsequent patch args
+  if (process.platform !== 'win32') {
+    const loopA = path.join(root, 'loopA');
+    const loopB = path.join(root, 'loopB');
+    fs.symlinkSync(loopB, loopA, 'file');
+    fs.symlinkSync(loopA, loopB, 'file');
+
+    for (const [harness, res] of [
+      ['claude', runTestFirst(claudePayload('git apply loopA'), env, ['--via', 'claude'])],
+      ['agy', runTestFirst(agyPayload('git apply loopA'), env, ['--via', 'agy'])],
+    ] as const) {
+      assert.equal(res.exitCode, 0, `${harness} symlink-loop patch must exit 0`);
+      assert.equal(res.stdout, '', `${harness} symlink-loop patch must emit empty stdout`);
+      assert.match(res.stderr, /REQ-HRN-071/, `${harness} symlink-loop warning must cite REQ-HRN-071`);
+      assert.match(res.stderr, /symlink/i, `${harness} symlink-loop warning must mention symlink`);
+      assert.match(res.stderr, /REQ-SEC-164/, `${harness} symlink-loop warning must cite REQ-SEC-164`);
+      assert.match(res.stderr, /npm run check/, `${harness} symlink-loop warning must include npm run check action`);
+      for (const leak of [root, 'loopA']) {
+        assert.equal(res.stderr.includes(leak), false, `${harness} symlink-loop warning must not leak ${leak}`);
+      }
+    }
+
+    const ccBoth = runTestFirst(claudePayload('git apply loopA ok.patch'), env, ['--via', 'claude']);
+    assert.equal(ccBoth.exitCode, 2, 'claude git apply loopA ok.patch must deny ok.patch target');
+    const ccParsed = JSON.parse(ccBoth.stdout) as Record<string, unknown>;
+    assert.equal(ccParsed.permission, 'deny');
+    assert.ok(String(ccParsed.user_message).includes('tools/demo/src/app.ts'));
+    assert.ok(String(ccParsed.agent_message).includes('.test-first-bypass'));
+    assert.ok(ccBoth.stderr.includes('tools/demo/src/app.ts'));
+    assert.match(ccBoth.stderr, /REQ-HRN-071/);
+    assert.match(ccBoth.stderr, /symlink/i);
+    assert.match(ccBoth.stderr, /REQ-SEC-164/);
+    assert.match(ccBoth.stderr, /npm run check/);
+    for (const leak of [root, 'loopA']) {
+      assert.equal(ccBoth.stderr.includes(leak), false, `claude loopA+ok.patch stderr must not leak ${leak}`);
+    }
+
+    const agyBoth = runTestFirst(agyPayload('git apply loopA ok.patch'), env, ['--via', 'agy']);
+    assert.equal(agyBoth.exitCode, 0, 'agy git apply loopA ok.patch must exit 0');
+    const agyParsed = JSON.parse(agyBoth.stdout) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(agyParsed).sort(), ['decision', 'reason']);
+    assert.equal(agyParsed.decision, 'deny');
+    assert.ok(String(agyParsed.reason).includes('tools/demo/src/app.ts'));
+    assert.ok(String(agyParsed.reason).includes('.test-first-bypass'));
+    assert.match(agyBoth.stderr, /REQ-HRN-071/);
+    assert.match(agyBoth.stderr, /symlink/i);
+    assert.match(agyBoth.stderr, /REQ-SEC-164/);
+    assert.match(agyBoth.stderr, /npm run check/);
+    for (const leak of [root, 'loopA']) {
+      assert.equal(agyBoth.stderr.includes(leak), false, `agy loopA+ok.patch stderr must not leak ${leak}`);
+    }
+  }
 });

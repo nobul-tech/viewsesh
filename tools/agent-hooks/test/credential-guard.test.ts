@@ -407,3 +407,107 @@ test('REQ-SEC-164 REQ-HRN-274 credential-guard --via agy denies write_file and e
     assert.equal(res.stderr, '', `benign ${toolName} must emit empty stderr`);
   }
 });
+
+test('REQ-SEC-164 REQ-HRN-274 REQ-HRN-071 credential-guard denies relative dangling symlinks behind symlinked parent dirs and fails closed on symlink loops or >40-hop chains', (t) => {
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-cg-relsym-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const realHome = path.join(top, 'synth-home');
+  const realSub = path.join(realHome, 'sub');
+  const work = path.join(top, 'work');
+  fs.mkdirSync(realSub, { recursive: true });
+  fs.mkdirSync(work, { recursive: true });
+
+  const dirLinkType = process.platform === 'win32' ? 'junction' : 'dir';
+  const linkSub = path.join(work, 'link-sub');
+  fs.symlinkSync(realSub, linkSub, dirLinkType);
+
+  const env = { HOME: realHome, USERPROFILE: realHome };
+
+  const tryFileSymlink = (target: string, linkPath: string): boolean => {
+    try {
+      fs.symlinkSync(target, linkPath, 'file');
+      return true;
+    } catch (err) {
+      if (process.platform !== 'win32' || (err as NodeJS.ErrnoException).code !== 'EPERM') throw err;
+      return false;
+    }
+  };
+
+  // Relative dangling symlink behind a symlinked parent dir: work/link-sub/dang -> ../.npmrc -> realHome/.npmrc
+  const dangInSub = path.join(realSub, 'dang');
+  const dangViaParent = path.join(linkSub, 'dang');
+  if (tryFileSymlink('../.npmrc', dangInSub)) {
+    assert.equal(fs.existsSync(path.join(realHome, '.npmrc')), false, 'target ~/.npmrc must not exist on disk');
+    assert.equal(fs.existsSync(dangViaParent), false, 'dangling relative symlink must not exist when followed');
+
+    const toolCases: Array<[string, string, Record<string, unknown>]> = [
+      ['read_file', 'read_file', { Path: dangViaParent }],
+      ['write_file', 'write_file', { Path: dangViaParent, Content: 'synthetic\n' }],
+      ['edit_file', 'edit_file', { Path: dangViaParent, Target: 'a', Replacement: 'b' }],
+      ['run_command', 'run_command', { CommandLine: `cat "${dangViaParent.split(path.sep).join('/')}"` }],
+    ];
+    for (const [label, toolName, args] of toolCases) {
+      const res = runCredentialGuard(preToolPayload(toolName, args, work), env);
+      const parsed = assertDenied(res, `${label} relative dangling symlink behind symlinked parent`);
+      const reason = String(parsed.reason);
+      assert.match(reason, /REQ-SEC-164/, `${label}: must cite REQ-SEC-164`);
+      assert.equal(reason.includes(realHome), false, `${label}: must not leak realHome`);
+      assert.equal(reason.includes(top), false, `${label}: must not leak top`);
+    }
+  }
+
+  // Symlink loop (loopA -> loopB -> loopA) fails closed under REQ-HRN-274
+  const loopA = path.join(work, 'loopA');
+  const loopB = path.join(work, 'loopB');
+  if (tryFileSymlink(loopB, loopA) && tryFileSymlink(loopA, loopB)) {
+    for (const [toolName, args] of [
+      ['write_file', { Path: loopA, Content: 'synthetic\n' }],
+      ['read_file', { Path: loopA }],
+    ] as const) {
+      const res = runCredentialGuard(preToolPayload(toolName, args, work), env);
+      const parsed = assertDenied(res, `${toolName} symlink loop`);
+      const reason = String(parsed.reason);
+      assert.match(reason, /REQ-HRN-274/, `${toolName} symlink loop: must cite REQ-HRN-274`);
+      assert.match(reason, /symlink|loop|hop/i, `${toolName} symlink loop: must mention symlink, loop, or hop`);
+      assert.match(reason, /npm run check/, `${toolName} symlink loop: must include npm run check action`);
+      assert.equal(reason.includes(top), false, `${toolName} symlink loop: must not leak top`);
+      assert.equal(reason.includes(realHome), false, `${toolName} symlink loop: must not leak realHome`);
+    }
+  }
+
+  // 17-hop dangling symlink chain (h1 -> ... -> h17 -> <realHome>/.npmrc) resolves and denies under REQ-SEC-164
+  const chain17Dir = path.join(work, 'chain17');
+  fs.mkdirSync(chain17Dir, { recursive: true });
+  let chain17Ready = tryFileSymlink(path.join(realHome, '.npmrc'), path.join(chain17Dir, 'h17'));
+  for (let i = 16; chain17Ready && i >= 1; i--) {
+    chain17Ready = tryFileSymlink(path.join(chain17Dir, `h${i + 1}`), path.join(chain17Dir, `h${i}`));
+  }
+  if (chain17Ready) {
+    const res = runCredentialGuard(preToolPayload('write_file', { Path: path.join(chain17Dir, 'h1'), Content: 'synthetic\n' }, work), env);
+    const parsed = assertDenied(res, 'write_file 17-hop dangling symlink to ~/.npmrc');
+    const reason = String(parsed.reason);
+    assert.match(reason, /REQ-SEC-164/, '17-hop chain: must cite REQ-SEC-164');
+    assert.ok(reason.includes('~/.npmrc'), '17-hop chain: must cite ~/.npmrc rule');
+    assert.equal(reason.includes(realHome), false, '17-hop chain: must not leak realHome');
+    assert.equal(reason.includes(top), false, '17-hop chain: must not leak top');
+  }
+
+  // 41-hop dangling symlink chain (c1 -> ... -> c41 -> <top>/benign.txt) exceeds MAX_SYMLINK_HOPS = 40 and fails closed
+  const chain41Dir = path.join(work, 'chain41');
+  fs.mkdirSync(chain41Dir, { recursive: true });
+  let chain41Ready = tryFileSymlink(path.join(top, 'benign.txt'), path.join(chain41Dir, 'c41'));
+  for (let i = 40; chain41Ready && i >= 1; i--) {
+    chain41Ready = tryFileSymlink(path.join(chain41Dir, `c${i + 1}`), path.join(chain41Dir, `c${i}`));
+  }
+  if (chain41Ready) {
+    const res = runCredentialGuard(preToolPayload('write_file', { Path: path.join(chain41Dir, 'c1'), Content: 'synthetic\n' }, work), env);
+    const parsed = assertDenied(res, 'write_file 41-hop dangling symlink chain');
+    const reason = String(parsed.reason);
+    assert.match(reason, /REQ-HRN-274/, '41-hop chain: must cite REQ-HRN-274');
+    assert.match(reason, /symlink|hop/i, '41-hop chain: must mention symlink or hop limit');
+    assert.match(reason, /npm run check/, '41-hop chain: must include npm run check action');
+    assert.equal(reason.includes(top), false, '41-hop chain: must not leak top');
+    assert.equal(reason.includes(realHome), false, '41-hop chain: must not leak realHome');
+  }
+});
