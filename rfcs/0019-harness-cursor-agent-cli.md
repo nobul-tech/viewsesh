@@ -414,7 +414,7 @@ rename and `area-rules` to `area-context` migration (`REQ-HEN-021`).
 - **Delivery**: shared hook commands (`tools/agent-hooks/src/<hook>/`), thin
   generated `-cu` shims (`tools/agent-hooks/src/shims/`), shared helpers
   (`tools/agent-hooks/src/shared/`), `tools/agent-sync`, `tools/harness-eval`,
-  `tools/repo-check`, `tools/trace`, and `@viewsesh/core` / `@viewsesh/cli`
+  `tools/repo-check`, `tools/governance`, and `@viewsesh/core` / `@viewsesh/cli`
   transcript readers (`Df9cf-040`).
 - **Enforcement**: `advises` (`blocks` on deterministic CI/pre-push checks).
   **Verified**: `2.0.15` for `agent` invocation and `tools/agent-hooks` SHA-1

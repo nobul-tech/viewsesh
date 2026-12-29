@@ -61,11 +61,10 @@ D7141-005 (drag and drop of folders), D7141-006 (per-line provenance),
 D7141-008 (one copy of content), D7141-011 (manifest in export footers),
 D7141-024 (no network) as amended by D7141-061 (fetching updates from
 GitHub Releases, RFC-0010), D7141-032 (configurable provenance band),
-D7141-038 (claims discipline), D7141-044 (screenshot-ready viewer),
-D7141-085 and D7141-101 (supported platforms) and
-D7141-072 (formatted content). Stack: verified research
-[7141-4](../docs/research/7141-4-stack-app-stack.md), approved at the
-versions its
+D7141-038 (claims discipline), D7141-044 (screenshot-ready viewer), D7141-085
+and D7141-101 (supported platforms) and D7141-072 (formatted content). Stack:
+verified research [7141-4](../docs/research/7141-4-stack-app-stack.md),
+approved at the versions its
 [evaluation records](../docs/engineering/tool-evaluations/README.md) pin
 (D7141-069).
 

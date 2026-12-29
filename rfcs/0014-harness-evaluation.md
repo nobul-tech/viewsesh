@@ -26,7 +26,7 @@ Versions:
 - v1.13 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
   after): applies `D1062-001` non-behavioral reference cleanup across active
   prose and requirement citations (retaining every Accepted `REQ-HRN-*` ID
-  unchanged): replaces legacy `RFI` citations with governing `D*` IDs,
+  unchanged); replaces legacy `RFI` citations with governing `D*` IDs,
   updates superseded `D7141-089`/`D7141-092`, `REQ-HRN-010`/`256`/`282` and
   `REQ-BLD-044` citations to active successors, clarifies open reserved
   slots `166` to `169` under `REQ-HRN-153` to `169`, and archives `v1.10` in

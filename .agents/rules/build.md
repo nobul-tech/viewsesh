@@ -17,8 +17,8 @@ governance tooling and GitHub issue tooling, also read
 `npm run governance:sync`, `npm run check:refs` and `npm run audit:refs`) and
 `rfcs/0041-github-issue-governance.md#Requirements` (`D1062-003`). Check
 principles `P13`, `P14`, and `P18` plus decisions `D7141-058`, `070`, `094`,
-`095`, `103`, `156`, `D40ff-009`, `D717a-002`, `004`,
-`012` to `016`, `D2ffd-001`, `004` to `006`, and `D1062-001` to `003`.
+`095`, `103`, `156`, `D40ff-009`, `D717a-002`, `004`, `012` to `016`,
+`D2ffd-001`, `004` to `006`, and `D1062-001` to `003`.
 
 - `BLD-1` (`REQ-SEC-199`): Pin dependencies, tool binaries, and Actions by
   exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-131`, `231` to

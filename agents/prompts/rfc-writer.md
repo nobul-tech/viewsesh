@@ -202,7 +202,7 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 2. On governed paths ([scope](compliance-verifier.md#scope-and-triggers)), run
    an independent [compliance-verifier.md](compliance-verifier.md) pass and
    resolve every blocking finding before pushing.
-3. For new RFCs, RFC deletions, `- Status:` changes or substantive RFC
+3. For new RFCs, RFC deletions, `status:` changes or substantive RFC
    amendments, run an independent [rfc-reviewer.md](rfc-reviewer.md) pass
    (`D8326-016`), answer every finding in a Disposition Ledger with
    non-squashed delta commits until `VERDICT: pass` (`OBJECTIONS: 0`,

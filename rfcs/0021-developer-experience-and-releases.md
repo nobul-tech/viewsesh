@@ -27,7 +27,7 @@ Versions:
   replaces legacy session RFI citations in `Design` and `Unresolved questions`
   with active permanent decision IDs (`D65ce-056` to `D65ce-063`, `D7141-071`)
   and archives `v1.4` to `-history.md`, retaining all 24 Accepted requirement
-  IDs unchanged (`D1062-001`, `REQ-GOV-016`, `REQ-GOV-061`).
+  IDs unchanged (`D1062-001`, `REQ-GOV-016`, `REQ-GOV-082`).
 - v1.6 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves
   companion document updates (`REF-0021-01`), resolved RFI rows (`REF-0021-02`)
   and DX/release test cases (`TC-0021-01`) into typed supplements, archives

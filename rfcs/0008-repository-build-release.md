@@ -1113,7 +1113,7 @@ requirement cells start with `Superseded by` from missing-test checks
 and the report of active requirements (S8).
 Follow [RFC-0000](0000-rfc-process.md#amendments) to name each replacement
 ID. For a partial replacement, keep every surviving obligation traceable
-through an active requirement under D2432-001 and D2ffd-001 (S6).
+through an active requirement under D2432-001 and D2ffd-001 (S6, S22).
 
 `trace` and `features:check` read a test's proof kind from the same name
 (REQ-BLD-137): `test('REQ-HRN-007 property: no generated transcript is

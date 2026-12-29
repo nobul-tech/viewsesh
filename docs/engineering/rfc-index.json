@@ -15,7 +15,7 @@
         "mission M1062-010-rfc0038-explore-and-draft-pr (v1.8)",
         "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)"
       ],
-      "chars": 43846,
+      "chars": 43708,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -61,7 +61,6 @@
       ],
       "open_questions": 1,
       "out_links": [
-        "0005",
         "0008",
         "0015",
         "0016",
@@ -658,7 +657,6 @@
       "description": "Shared harness guides, area rules, hooks, skills, profiles and saved reviewers generated from canonical sources in agents/.",
       "file": "rfcs/0005-agent-harness.md",
       "in_links": [
-        "0000",
         "0004",
         "0007",
         "0008",
@@ -1040,7 +1038,7 @@
         "v1.30 by mission 2882-56-isolation",
         "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
       ],
-      "chars": 250408,
+      "chars": 250413,
       "created": "2026-12-09",
       "decisions": [
         "D1062-006",
@@ -2408,7 +2406,7 @@
         "mission 65ce-13-2-rfc0018 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer",
         "recovered and reconciled in v1.1 by mission M6c72-001-rfc0018-claude-code for M8326-006-native-harnesses (Antigravity)"
       ],
-      "chars": 46229,
+      "chars": 46234,
       "created": "2026-12-13",
       "decisions": [
         "D40ff-008",
@@ -2473,7 +2471,7 @@
         "mission 65ce-13-5-rfc0019 for mission 65ce-13-harness-engineering-rfcs (Claude Code), for the maintainer",
         "reconciled in v1.1 by mission M6c72-002-rfc0019-cursor for M8326-006-native-harnesses (Antigravity)"
       ],
-      "chars": 49634,
+      "chars": 49639,
       "created": "2026-12-13",
       "decisions": [
         "D2432-003",
@@ -3212,7 +3210,7 @@
       "authors": [
         "mission Mb34e-003-corpus-tdd-hooks for M8326-005-hook-specifications (Antigravity)"
       ],
-      "chars": 23552,
+      "chars": 23757,
       "created": "2026-12-21",
       "decisions": [
         "D2432-007",
@@ -3277,7 +3275,7 @@
       "authors": [
         "mission Mb34e-003-corpus-tdd-hooks for M8326-005-hook-specifications (Antigravity)"
       ],
-      "chars": 25503,
+      "chars": 25731,
       "created": "2026-12-21",
       "decisions": [
         "D40ff-008",
@@ -3768,7 +3766,7 @@
         "mission 0471-rfc-reader",
         "v1.1 by mission M8326-011-rfc0036-reader-v2"
       ],
-      "chars": 18369,
+      "chars": 18380,
       "created": "2026-12-19",
       "decisions": [],
       "description": "Local RFC reader CLI providing compact headers, addressable section and requirement slices, JSON output and supplement guards.",
@@ -3798,7 +3796,8 @@
       },
       "requires": [
         "0000",
-        "0008"
+        "0008",
+        "0040"
       ],
       "rfc": "0036",
       "status": "Proposed",
@@ -3997,7 +3996,7 @@
         "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer",
         "v1.3–v1.7 by mission M1062-001-rfc0040-r3-and-pr and v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
       ],
-      "chars": 96907,
+      "chars": 96702,
       "created": "2026-12-27",
       "decisions": [
         "D1062-001",
@@ -4041,6 +4040,7 @@
         "0041"
       ],
       "required_by": [
+        "0036",
         "0041",
         "0042"
       ],

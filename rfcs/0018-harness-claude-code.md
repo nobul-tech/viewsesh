@@ -452,7 +452,7 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
   `tools/agent-hooks/` (consolidated hook commands, `src/shared/`,
   `src/schemas/`, `src/shims/`, `src/attest/claude-code.ts`),
   `tools/agent-sync/`, `tools/harness-eval/`, `tools/md-lint/`,
-  `tools/repo-check/` and `tools/trace/`. Claude Code invokes hook shims
+  `tools/repo-check/` and `tools/governance/`. Claude Code invokes hook shims
   directly via `.claude/settings.json` and CLI scripts via `npm run ...` on
   macOS, Windows 11 and Ubuntu LTS (`D7141-058`, `REQ-HEN-016`).
 - **Enforcement**: `blocks` in `npm run check`, `pre-commit`, `pre-push` and

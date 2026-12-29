@@ -111,10 +111,8 @@ and OpenCode) (S3).
 ## Requirements
 
 Reserve range `REQ-GOV-050` to `149` belongs exclusively to this RFC
-([RFC index](README.md#requirement-id-ranges), S4). Until the atomic `#424`
-frontmatter codemod lands (`REQ-GOV-065`), this file keeps the pre-migration
-`# RFC-0040:` and `- Status:` header so existing `npm run agents:sync` and
-`npm run trace` checks pass. Process ownership stays disjoint (`P17`):
+([RFC index](README.md#requirement-id-ranges), S4). Process ownership stays
+disjoint (`P17`):
 [RFC-0000](0000-rfc-process.md) owns frozen-ID keep-ID exceptions
 (`REQ-GOV-026`), post-acceptance PR merge adoption timing (`REQ-GOV-027`) and
 feature authoring/retirement process rules (`REQ-GOV-028`);

@@ -23,7 +23,7 @@ Versions:
 - v1.2 (2026-12-29, mission Mdc3a-004-rfcs-0021-0028-0029-0034-cleanup)
   updates the stale `REQ-PRC-103` citation in `Motivation` to active
   successor `REQ-PRC-123` while leaving all `REQ-HOK-500` to `509` rows
-  unchanged (`D1062-001`, `REQ-GOV-061`).
+  unchanged (`D1062-001`, `REQ-GOV-081`).
 - v1.1 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   the 10 `engineering-status` verification cases (`TC-0034-01`) to
   `-test-plan.md`, normalizes `-diagrams.md` headers and adds `## Supplements`

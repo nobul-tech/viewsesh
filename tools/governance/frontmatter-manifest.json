@@ -184,7 +184,7 @@
     "0036": {
       "description": "Local RFC reader CLI providing compact headers, addressable section and requirement slices, JSON output and supplement guards.",
       "target": ["v0.0"],
-      "requires": ["0000", "0008"]
+      "requires": ["0000", "0008", "0040"]
     },
     "0037": {
       "description": "Read-only stdio MCP server exposing local viewsesh library listing, inspection and bounded search with hostile-data envelopes.",

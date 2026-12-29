@@ -23,7 +23,7 @@ Versions:
 - v1.2 (2026-12-29, mission Mdc3a-004-rfcs-0021-0028-0029-0034-cleanup) drops
   the legacy session RFI reference in `Alternatives` under active ruling
   `D8326-015` (`#284`/`#285`), preserving all `REQ-HOK-250`–`261` rows
-  (`D1062-001`, `REQ-GOV-061`).
+  (`D1062-001`, `REQ-GOV-082`).
 - v1.1 (2026-12-21, mission M8326-018-phase8-hook-rulings-and-pipe-fix)
   codifies commander ruling `D8326-015` settling `RFI 2432-11` (`#284`/`#285`)
   and `#375`: requires one sanitized warning for a verified foreign
@@ -316,6 +316,12 @@ under `RFC-0015 REQ-PRC-017`, deferring runtime hook test updates for
 ## Unresolved questions
 
 None.
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0029-hook-test-first-diagrams.md)
+  (`FIG-0029-01`, `FIG-0029-02`): repository-identity and merge-base mode
+  resolution flow and `test-first` enforcement and logging flow.
 
 ## Sources
 

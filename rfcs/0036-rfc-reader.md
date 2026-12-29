@@ -12,6 +12,7 @@ authors:
 requires:
   - "0000"
   - "0008"
+  - "0040"
 supersedes: []
 superseded_by: []
 ---
@@ -22,7 +23,7 @@ Versions:
 
 - v1.4 (2026-12-29, mission Mdc3a-002-rfcs-0036-0040-0041-cleanup) syncs the
   Proposed specification with shipped `#424` implementation in
-  `tools/governance/src/{rfc-reader,trace}.ts` (`RFC-0040` `REQ-GOV-050`,
+  `tools/governance/src/{rfc-reader,trace}.ts` (`RFC-0040` `REQ-GOV-061`,
   `REQ-GOV-064`, `REQ-GOV-070`, `REQ-GOV-072`): cuts `REQ-RDR-006` and prose
   over to canonical `TC-` permanent IDs (`RFC-0000 REQ-GOV-018`), documents
   YAML frontmatter header compaction, `--list`/`--query` over
@@ -218,7 +219,7 @@ reduction on targeted reads with 100% verbatim fidelity (S2).
 
 Treat every local RFC, companion supplement, compiled index and CLI argument as
 untrusted input (`P10`, `P11`, Accepted [RFC-0040](0040-governance-lifecycle.md)
-`REQ-GOV-050`, `REQ-GOV-064`):
+`REQ-GOV-061`, `REQ-GOV-064`):
 
 - **Containment and non-symlink checks:** Resolve `repoRoot` with
   `fs.realpathSync` and validate every traversed directory segment and leaf
@@ -273,7 +274,7 @@ None.
 - S2: Commander decisions D8326-003, D8326-004, D8326-005 and D8326-010
   (`docs/decisions.md` at `315e94bf`).
 - S3: `docs/decisions.md` v1.78 (`9ae8974d` plus `D1062-002`, listing
-  `D2ffd-004` and `D1062-002`), Accepted `RFC-0040` (`REQ-GOV-050`,
+  `D2ffd-004` and `D1062-002`), Accepted `RFC-0040` (`REQ-GOV-061`,
   `REQ-GOV-064`, `REQ-GOV-070`, `REQ-GOV-072`),
   `docs/plans/424-unified-governance-lifecycle.md` and
   `tools/governance/src/{rfc-reader,trace,frontmatter}.ts`.

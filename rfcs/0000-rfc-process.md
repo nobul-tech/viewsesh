@@ -205,11 +205,10 @@ dependencies under REQ-BLD-203.
    [source rules](0021-developer-experience-and-releases.md#sources-standard)
    of RFC-0021 (S5).
 2. Map each ID to its tests, proof type and paired failure negative controls
-   (`REQ-GOV-029`). Run `npm run trace` and
+   (`REQ-GOV-029`). Run `npm run governance:sync`, `npm run trace` and
    `npm run agents:sync`. Compare the [summary][summary] to the source.
-   Fix missing fields or shorten the lead under
-   [RFC summary](0005-agent-harness.md#rfc-summary) (transitioning to
-   [RFC-0040](0040-governance-lifecycle.md) `REQ-GOV-071`; `D8326-013`, S6)
+   Fix missing fields or shorten the description under
+   [RFC-0040](0040-governance-lifecycle.md) `REQ-GOV-071` (`D8326-013`, S6)
    and recheck. Use the [reader](0036-rfc-reader.md) (Proposed) with `--full`
    for full reads.
 3. Follow the [PR process][pr] (D7141-016), apply the `rfc` label
@@ -450,10 +449,9 @@ advisory observe logging) in a fix PR, document the root cause and rerun
 verify recovery (`D40ff-008`).
 
 **`P19` bot-exemption narrowing under Accepted `RFC-0040` (`D2ffd-004`,
-`D2ffd-005`, `D1062-002`):** Awaiting `#424` implementation of
+`D2ffd-005`, `D1062-002`):** Under Accepted
 [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-063`, `090`, `092`), frozen
-`REQ-GOV-025` stays intact. Once `#424` ships `REQ-GOV-063` (updating
-`pr-review-check.test.ts` per `REQ-BLD-045`), `pr-review-check.ts` reads
+`REQ-GOV-025` stays intact while `pr-review-check.ts` reads
 `.github/bot-authors.json` from `<mergeBase>` and revokes bot exemptions when
 any governance file (`docs/design-principles.md`, `docs/decisions.md`,
 `rfcs/NNNN-*.md`, `docs/features.json`) or `.github/bot-authors.json` changes.

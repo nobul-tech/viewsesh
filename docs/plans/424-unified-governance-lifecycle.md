@@ -56,7 +56,7 @@ audit baselines `M2ffd-002` and `M2ffd-003`.
   governed by shared `RRR-TEMPLATE.md`, grant file-write access to all
   generated agent types across five harnesses with caller-owned commits, and
   enforce `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
-- [#427][427] (v0.0; coordinated with `#424`): complete `RFC-0036` v1.3 cutover
+- [#427][427] (v0.0; coordinated with `#424`): complete `RFC-0036` v1.4 cutover
   of `npm run rfc` (`TC-` permanent H2 IDs, YAML frontmatter header compaction,
   `--list`/`--query` over `docs/engineering/rfc-index.json`, `realpath` and
   non-symlink containment, `tools/governance/` relocation).
@@ -107,7 +107,7 @@ implementation contract:
 
 ## Stage 2 — Concrete `#424` TDD execution plan
 
-All `#424` work executes in one isolated git worktree off `main` (`9006eeee`),
+All `#424` work executes in one isolated git worktree off `main` (`926ff0fe`),
 strictly adhering to `ci:red-first` (`REQ-BLD-043`) and `ci:test-integrity`
 (`REQ-BLD-045`–`048`). Because `tools/ci/src/red-first.ts` requires every newly
 added requirement-named test to fail strictly by `AssertionError` (never by
@@ -139,7 +139,7 @@ is logged line by line in PR `## Test changes`.
 | 3 | `M7596-003-doc-refs-checker` | Implement zero-dependency `tools/repo-check/src/doc-refs.ts` (`check:refs`, `audit:refs`), all 7 shorthand rules, cross-line `RFI`, `P25` committed-row immutability, reserved range starts, case-sensitive offline links, audited waivers, `--json` (`REQ-GOV-050`, `055`, `080`–`086`). | `test(repo-check): ...` (with typed stub) -> `feat(repo-check): ...` |
 | 4 | `M7596-004-pr-gates-and-hrn028-retirement` | Harden `pr-review-check.ts` (`REQ-GOV-063`), extend `pr-body.ts` (`REQ-DLV-065`), build `governance-diff.ts` + wire into `pr-metadata.ts` (`REQ-GOV-090`–`092`), update `features-diff.ts` & `pr-preflight.ts`, retiring `REQ-HRN-028` in `format-on-edit.ts`/`codex.ts` (`REQ-HRN-182`). | `test(ci): ...` (with typed stub) -> `feat(ci): ...` |
 | 5 | `M7596-005-codemod-agent-sync-and-rfcs` | Build `frontmatter-codemod.ts` + reviewed 42-RFC `frontmatter-manifest.json`, verify SHA-256 parity on disposable copy (`TST-7`), migrate all 42 `rfcs/NNNN-*.md` + `rfcs/TEMPLATE.md`, decouple `tools/agent-sync/`, regenerate indexes, wire `governance:sync -- --check` into `check` and `ci.yml` (`REQ-GOV-065`, `070`). | `test(governance): ...` (with typed stub) -> `feat(governance): ...` |
-| 6 | `M7596-006-lossless-migration-csv-retirement-and-guidance` | Apply 16 `docs/decisions.md` `superseded_by` backfills, refresh `docs/design-principles.md` & `rfcs/0004` (`T14`/`T16`/`T24`/`T26`) + `rfcs/0036` (`TC-`), clean active `RFI`/stale-ID/`357-*.csv` citations, archive `357-rfc-consolidation.md` to `docs/plans/completed/`, delete all six `357-*.csv` files, complete `REQ-GOV-093` 5-harness guidance + `active-decisions.md` profile cutover, track deferred repo-wide legacy `audit:refs` sweep and CI activation in [#454][454] (keeping `F-GOV-003` `"failing"` per `P8`), update `docs/features.json` & `docs/progress.md` (`REQ-GOV-050`, `053`, `055`, `080`, `093`). | `test(agent-sync): ...` -> `feat(governance): ...` |
+| 6 | `M7596-006-lossless-migration-csv-retirement-and-guidance` | Apply 16 `docs/decisions.md` `superseded_by` backfills, refresh `docs/design-principles.md` & `rfcs/0004-threat-model.md` (`T14`/`T16`/`T24`/`T26`) + `rfcs/0036-rfc-reader.md` (`TC-`), clean active `RFI`/stale-ID/`357-*.csv` citations, archive `357-rfc-consolidation.md` to `docs/plans/completed/`, delete all six `357-*.csv` files, complete `REQ-GOV-093` 5-harness guidance + `active-decisions.md` profile cutover, track deferred repo-wide legacy `audit:refs` sweep and CI activation in [#454][454] (keeping `F-GOV-003` `"failing"` per `P8`), update `docs/features.json` & `docs/progress.md` (`REQ-GOV-050`, `053`, `055`, `080`, `093`). | `test(agent-sync): ...` -> `feat(governance): ...` |
 | 7 | `M7596-007-full-verification` | Run full local verification suite, measure `context-profiles.md` headroom and latency, prove `node_modules/`-absent `doc-refs.ts` execution, gather `## Environment evidence` (`D65ce-038`). | Verification report (zero code edits) |
 | 8–11 | `M7596-008` (`doc-reviewer`), `M7596-009` (`compliance-verifier`), `M7596-010` (`code-reviewer`), `M7596-011` (`rfc-reviewer`) | Run all four independent reviews in parallel against pinned HEAD SHA (base prompt for edited `compliance-verifier.md` per `REQ-PRC-009`; full `rfc-reviewer` Pass 0 + Passes 1–4 because legacy-to-YAML switch disqualifies `EXEMPT: mechanical` per `REQ-GOV-063`), fix any findings in delta commits, pass `npm run pr:preflight`, open PR, watch CI to green, pause before merge. | Review verdicts + delta fixes if needed |
 
@@ -170,12 +170,12 @@ is logged line by line in PR `## Test changes`.
   42 numbered RFCs (`0000`–`0038`, `0040`–`0042`), while `rfc`, `status`,
   `accepted_date`/`accepted_by` (extracting RFC-specific decision IDs such as
   `D65ce-063` for `RFC-0021` with `accepted_date: "2026-12-15"`), `created`,
-  `version`, `authors`, `supersedes` and `superseded_by` derive deterministically
-  from existing RFC headers and `Versions:`.
+  `version`, `authors`, `supersedes` and `superseded_by` derive
+  deterministically from existing RFC headers and `Versions:`.
 - **Disposable-copy gate (`TST-7`):** Run `frontmatter-codemod.ts` in a
   temporary clone first, verify byte-exact SHA-256 parity from `## Summary` to
-  EOF on all 42 RFCs, and confirm `governance:sync -- --check`, `trace -- --check`,
-  and `lint:md` exit `0` before applying to the worktree.
+  EOF on all 42 RFCs, and confirm `governance:sync -- --check`,
+  `trace -- --check`, and `lint:md` exit `0` before applying to the worktree.
 - **Rollback (`D40ff-008`):** Before any post-`#424` YAML RFC merges to `main`,
   revert via `git revert` in a fix PR; after later YAML RFCs land, ship a
   forward-fix PR narrowing the offending check or adding an audited

@@ -13,9 +13,9 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`),
 accepted and reconciled all three RFCs (`#442`, `9006eeee`,
 `D1062-002`–`005`), fixed four v0.0 live hook bugs with research and
-exports housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), and
-rejected `RFC-0038` under `D1062-006` (`#444`, `926ff0fe`), and implemented
-Accepted `RFC-0040` core lifecycle tooling, lossless migration, `#357` CSV
+exports housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), rejected
+`RFC-0038` under `D1062-006` (`#444`, `926ff0fe`), and implemented Accepted
+`RFC-0040` core lifecycle tooling, lossless migration, `#357` CSV
 retirement and five-harness guidance (`#424`; follow-up `#454`).
 
 - **Done:**
@@ -98,8 +98,8 @@ retirement and five-harness guidance (`#424`; follow-up `#454`).
     `tools/trace/` to `tools/governance/`, migrated all 42 RFCs to strict YAML
     frontmatter, implemented `governance:sync`, `check:refs`/`audit:refs`, PR
     governance diff checks and `REQ-HRN-182` reminder retirement, applied the
-    16 `decisions.md` backfills, retired all six `#357` CSV ledgers and
-    archived [357-rfc-consolidation.md](plans/completed/357-rfc-consolidation.md),
+    16 `decisions.md` backfills, retired all six `#357` CSV ledgers, archived
+    [357-rfc-consolidation.md](plans/completed/357-rfc-consolidation.md),
     switched active profiles and Codex baseline to
     [active-decisions.md](engineering/active-decisions.md), retired
     `F-TDD-001`–`004` (`D1062-006`) and tracked deferred repo-wide legacy
@@ -212,8 +212,8 @@ companion supplements, and backfilled `#435`'s squash SHA (`80595d0d`).
   - [#357](https://github.com/nobul-tech/viewsesh/issues/357) (RFC
     consolidation) remains quarantined and blocked by `#424` until migration
     deletes all six `357-*.csv` ledgers and archives
-    [357-rfc-consolidation.md](plans/completed/357-rfc-consolidation.md) (`D8326-023`,
-    `D2ffd-001`).
+    [357-rfc-consolidation.md](plans/completed/357-rfc-consolidation.md)
+    (`D8326-023`, `D2ffd-001`).
   - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (full `RFC-0039`
     OpenCode harness specification) waits on `#426` so its review records
     persist under `docs/engineering/reviews/rfcs/` (`D8efc-004`).
@@ -287,9 +287,9 @@ If startup output cuts this entry, read it in full in `docs/progress.md`.
 - **Done:**
   - [#384](https://github.com/nobul-tech/viewsesh/pull/384)
     (`b3f705b9`) established the [baseline](engineering/357-baseline.md)
-    and [plan](plans/completed/357-rfc-consolidation.md). It reconciled 386 decisions
-    with 24 principles and mapped all 1,475 active Accepted requirements
-    to features.
+    and [plan](plans/completed/357-rfc-consolidation.md). It reconciled 386
+    decisions with 24 principles and mapped all 1,475 active Accepted
+    requirements to features.
   - The baseline recorded the adapter version rule, partial replacements
     and gaps in proof. It listed 34 passing and 113 failing features,
     leaving 39 Proposed requirements unmapped pending acceptance review.

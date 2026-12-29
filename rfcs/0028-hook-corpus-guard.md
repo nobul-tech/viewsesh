@@ -23,7 +23,7 @@ Versions:
 - v1.2 (2026-12-29, mission Mdc3a-004-rfcs-0021-0028-0029-0034-cleanup) removes
   two legacy session RFI tags in `Design` and `Alternatives` already governed
   by `D8326-015` and `#355`, keeping all `REQ-HOK-200`–`211` rows unchanged
-  (`D1062-001`, `REQ-GOV-061`).
+  (`D1062-001`, `REQ-GOV-082`).
 - v1.1 (2026-12-21, mission M8326-018-phase8-hook-rulings-and-pipe-fix) adopts
   Commander decision `D8326-015` resolving `RFI 2432-10` (`#355`): scopes
   default `corpus-guard` enforcement (`REQ-HOK-201`) to repository paths
@@ -298,6 +298,12 @@ implementation migration.
 ## Unresolved questions
 
 None.
+
+## Supplements
+
+- [Diagrams](../docs/engineering/rfcs/0028-hook-corpus-guard-diagrams.md)
+  (`FIG-0028-01`, `FIG-0028-02`): pre-write hook scanning flow and layered
+  agent, Git and CI corpus protection.
 
 ## Sources
 

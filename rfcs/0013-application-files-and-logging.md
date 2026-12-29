@@ -79,12 +79,12 @@ the choices (S13).
 - D7141-135: the inherited Windows ACL.
 
 Also built on: D7141-154 (viewsesh asks to confirm a library in a synced
-or unknown location at every open until confirmed),
-D7141-024 (no network), 028 (no encryption at rest), 029 (record text
-never in logs), 047 (one SQLite library), 061 (the update process), 085
-and 101 (platforms), 114 (libraries of tens of gigabytes), 116 (the
-search index in `index/`), 123 (indexing always runs) and 125 (plain,
-positive instructions); principles P4, P6, P9, P11 and P14.
+or unknown location at every open until confirmed), D7141-024 (no
+network), 028 (no encryption at rest), 029 (record text never in logs),
+047 (one SQLite library), 061 (the update process), 085 and 101
+(platforms), 114 (libraries of tens of gigabytes), 116 (the search index
+in `index/`), 123 (indexing always runs) and 125 (plain, positive
+instructions); principles P4, P6, P9, P11 and P14.
 
 The original design drew on the
 [eight runner probes](../docs/research/7141-74-runner-spikes.md#1-summary)

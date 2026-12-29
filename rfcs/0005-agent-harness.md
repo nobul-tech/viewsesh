@@ -176,8 +176,7 @@ defined in the RFCs as you suggest and perhaps with more thought into
 it.  All of these harness artifacts, again, have to be evaluated and the
 evals have to be actionable predetermined action needs to be scheduled so
 that they go unused." (D7141-152; "so that they go unused" read as "so
-that none goes unused", session commander, review after). D7141-074's
-reading
+that none goes unused", session commander, review after). D7141-074's reading
 (the progress log, the decisions, the principles and every RFC) was about
 1,130,000 characters on 2026-12-10, the RFCs about 1,016,000 of them. The
 commander, on 2026-12-09: "right now, im asking all agents to load
@@ -572,11 +571,11 @@ The `rfcs` rule serves RFC writers, who need the process, the ID ranges
 and the decisions every RFC must meet (P12) more than any one area's
 invariants. Its `read-first` names RFC-0000, `rfcs/TEMPLATE.md`,
 `rfcs/README.md`, `docs/engineering/rfc-summary.md` and
-`docs/decisions.md`. Its decisions are D7141-003, 041, 056, 071, 125, 157, D40ff-008,
-D65ce-039, D65ce-060 to 064, D2432-001, D8326-003 to 005, D8326-010,
-D8326-013, D8326-014, D8326-016, D2ffd-001, D2ffd-002, D2ffd-004,
-D1062-001, D1062-002 and D1062-006 (S1, S6, S7, S8). Its principles are
-P12, P17, P19, P20 and P25. The rule carries these invariants.
+`docs/decisions.md`. Its decisions are D7141-003, 041, 056, 071, 125, 157,
+D40ff-008, D65ce-039, D65ce-060 to 064, D2432-001, D8326-003 to 005, D8326-010,
+D8326-013, D8326-014, D8326-016, D2ffd-001, D2ffd-002, D2ffd-004, D1062-001,
+D1062-002 and D1062-006 (S1, S6, S7, S8). Its principles are P12, P17, P19,
+P20 and P25. The rule carries these invariants.
 
 | ID | Invariant | Check |
 | ---- | ----------- | ------- |
@@ -1202,9 +1201,8 @@ to fit and ends with a truncation marker. It prints the failing features
 before the latest progress entry, so while the sections up to the failing
 features fit under the cap, a cut falls in the progress entry and the
 failing features agents act on stay whole (v1.16, D65ce-011). At `e3a9fdb`
-the output reached
-its 9,800-character cut point under the 10,000 cap; with v1.15 it reaches
-its new 14,700-character cut point (measured by mission
+the output reached its 9,800-character cut point under the 10,000 cap; with
+v1.15 it reaches its new 14,700-character cut point (measured by mission
 65ce-4-budgets-and-decisions with `tools/agent-hooks/src/session-context.ts`
 over this repository). When root `package-lock.json` is
 present, it verifies `node_modules/` presence and compares
