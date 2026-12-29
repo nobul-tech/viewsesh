@@ -830,7 +830,7 @@ Ordered delivery milestones tracked in
   superseded `F-HRN-258` as `"superseded"` (replaced by `F-GOV-003`),
   decoupling `tools/agent-sync/` from RFC summary generation and repointing
   `RFC-4` to `REQ-GOV-071` (`docs/engineering/rule-checks.md`).
-- **Closed pre-`#424` context-profile headroom window (closed at `#424`):**
+- **Closed pre-cutover context-profile headroom window (`#424`):**
   `#424` switched `session-commander`, `mission-commander` and `rfc-writer`
   `read-full` profiles to compiled `active-decisions.md` (`REQ-GOV-074`,
   `093`). Section-slicing `rfcs/0005-agent-harness.md` in
