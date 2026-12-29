@@ -64,29 +64,91 @@ function makeWriteWarning(detail: string): string {
   );
 }
 
-function sanitizeRecord(record: IssuePreflightLogRecord, now: Date): IssuePreflightLogRecord {
-  const timestamp =
-    typeof record.timestamp === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(record.timestamp) ? record.timestamp : now.toISOString();
+function sanitizeRecord(record: IssuePreflightLogRecord, now: Date): { record: IssuePreflightLogRecord; warnings: string[] } {
+  const warnings: string[] = [];
+  const defaultedFields: string[] = [];
+
+  const timestampValid = typeof record.timestamp === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(record.timestamp);
+  const timestamp = timestampValid ? record.timestamp : now.toISOString();
+  if (!timestampValid) defaultedFields.push('timestamp');
+
+  const harnessValid = VALID_HARNESSES.has(record.harness);
+  const harness = harnessValid ? record.harness : 'claude-code';
+  if (!harnessValid) defaultedFields.push('harness');
+
+  const surfaceValid = VALID_SURFACES.has(record.surface);
+  const surface = surfaceValid ? record.surface : 'cli';
+  if (!surfaceValid) defaultedFields.push('surface');
+
+  const operationValid = VALID_OPERATIONS.has(record.operation);
+  const operation = operationValid ? record.operation : 'create';
+  if (!operationValid) defaultedFields.push('operation');
+
+  const decisionValid = VALID_DECISIONS.has(record.decision);
+  const decision = decisionValid ? record.decision : 'warn-allow';
+  if (!decisionValid) defaultedFields.push('decision');
+
+  const exitCodeValid = Number.isInteger(record.exitCode);
+  const exitCode = exitCodeValid ? record.exitCode : 3;
+  if (!exitCodeValid) defaultedFields.push('exitCode');
+
+  const validationOutcomeValid = VALID_OUTCOMES.has(record.validationOutcome);
+  const validationOutcome = validationOutcomeValid ? record.validationOutcome : 'pass';
+  if (!validationOutcomeValid) defaultedFields.push('validationOutcome');
+
+  const durationMsValid = Number.isFinite(record.durationMs) && record.durationMs >= 0;
+  const durationMs = durationMsValid ? Math.round(record.durationMs) : 0;
+  if (!durationMsValid) defaultedFields.push('durationMs');
+
+  const repoScopeValid = VALID_SCOPES.has(record.repoScope);
+  const repoScope = repoScopeValid ? record.repoScope : 'ambiguous';
+  if (!repoScopeValid) defaultedFields.push('repoScope');
+
   const ruleIds: string[] = [];
-  if (Array.isArray(record.ruleIds)) {
+  if (!Array.isArray(record.ruleIds)) {
+    warnings.push(
+      'issue-preflight warning (REQ-HRN-071): non-array ruleIds field defaulted to empty array during compliance log sanitization. ' +
+        'Owner: hook maintainer. Fix: pass a string array of closed ruleIds to appendComplianceLog. Retest: npm run check.',
+    );
+  } else {
+    let rejectedRuleIdCount = 0;
     for (const id of record.ruleIds) {
-      if (typeof id === 'string' && SAFE_RULE_ID_RE.test(id) && !ruleIds.includes(id)) {
-        ruleIds.push(id);
+      if (typeof id === 'string' && SAFE_RULE_ID_RE.test(id)) {
+        if (!ruleIds.includes(id)) ruleIds.push(id);
+      } else {
+        rejectedRuleIdCount += 1;
       }
     }
+    if (rejectedRuleIdCount > 0) {
+      warnings.push(
+        `issue-preflight warning (REQ-HRN-071): rejected ${rejectedRuleIdCount} invalid ruleIds ${rejectedRuleIdCount === 1 ? 'entry' : 'entries'} during compliance log sanitization. ` +
+          'Owner: hook maintainer. Fix: emit only safe closed ruleIds to appendComplianceLog. Retest: npm run check.',
+      );
+    }
   }
+
+  if (defaultedFields.length > 0) {
+    warnings.push(
+      `issue-preflight warning (REQ-HRN-071): defaulted invalid compliance log field(s): ${defaultedFields.join(', ')}. ` +
+        'Owner: hook maintainer. Fix: pass closed-enum compliance log fields to appendComplianceLog. Retest: npm run check.',
+    );
+  }
+
   return {
-    schemaVersion: 1,
-    timestamp,
-    harness: VALID_HARNESSES.has(record.harness) ? record.harness : 'claude-code',
-    surface: VALID_SURFACES.has(record.surface) ? record.surface : 'cli',
-    operation: VALID_OPERATIONS.has(record.operation) ? record.operation : 'create',
-    decision: VALID_DECISIONS.has(record.decision) ? record.decision : 'warn-allow',
-    exitCode: Number.isInteger(record.exitCode) ? record.exitCode : 3,
-    ruleIds,
-    validationOutcome: VALID_OUTCOMES.has(record.validationOutcome) ? record.validationOutcome : 'pass',
-    durationMs: Number.isFinite(record.durationMs) && record.durationMs >= 0 ? Math.round(record.durationMs) : 0,
-    repoScope: VALID_SCOPES.has(record.repoScope) ? record.repoScope : 'ambiguous',
+    record: {
+      schemaVersion: 1,
+      timestamp,
+      harness,
+      surface,
+      operation,
+      decision,
+      exitCode,
+      ruleIds,
+      validationOutcome,
+      durationMs,
+      repoScope,
+    },
+    warnings,
   };
 }
 
@@ -212,7 +274,7 @@ export function appendComplianceLog(
   record: IssuePreflightLogRecord,
   env: Readonly<Record<string, string | undefined>>,
   opts?: { hookRepoRoot?: string; now?: Date; maxFileBytes?: number; maxDirBytes?: number },
-): { ok: true; path: string } | { ok: false; warning: string } {
+): { ok: true; path: string; warnings?: string[] } | { ok: false; warning: string } {
   const logDir = resolveLogDir(env, opts?.hookRepoRoot);
   if (logDir === null) {
     return { ok: false, warning: makeWriteWarning('could not resolve viewsesh git common dir') };
@@ -229,7 +291,7 @@ export function appendComplianceLog(
   const maxFileBytes = opts?.maxFileBytes ?? MAX_LOG_FILE_BYTES;
   const maxDirBytes = opts?.maxDirBytes ?? MAX_LOG_DIR_BYTES;
 
-  const sanitized = sanitizeRecord(record, now);
+  const { record: sanitized, warnings: sanitizeWarnings } = sanitizeRecord(record, now);
   const line = `${JSON.stringify(sanitized)}\n`;
   const lineBuf = Buffer.from(line, 'utf8');
   const lineBytes = lineBuf.length;
@@ -318,7 +380,7 @@ export function appendComplianceLog(
       }
     }
 
-    return { ok: true, path: filePath };
+    return sanitizeWarnings.length > 0 ? { ok: true, path: filePath, warnings: sanitizeWarnings } : { ok: true, path: filePath };
   } catch {
     return { ok: false, warning: makeWriteWarning('unexpected filesystem error') };
   }

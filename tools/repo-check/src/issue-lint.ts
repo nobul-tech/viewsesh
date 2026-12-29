@@ -107,6 +107,7 @@ export interface IssueLintInput {
   removeType?: boolean;
   requireAgentSession?: boolean;
   strict?: boolean;
+  eventNotices?: readonly string[];
 }
 
 export interface Ref004102BodyItem {
@@ -190,6 +191,7 @@ interface LexicalScanResult {
 
 interface SectionBlock {
   heading: string;
+  headingLower: string;
   line: number;
   startLineIdx: number;
   endLineIdx: number;
@@ -373,8 +375,12 @@ function getCompiledSchemas(root: string): CompiledSchemaCache {
     throw new Error(`${SETTINGS_REL} must contain a labels array`);
   }
   const managedLabels: string[] = [];
-  for (const entry of settingsRaw.labels) {
-    if (isObj(entry) && isNonEmptyStr(entry.name)) managedLabels.push(entry.name);
+  for (let i = 0; i < settingsRaw.labels.length; i += 1) {
+    const entry = settingsRaw.labels[i];
+    if (!isObj(entry) || !isNonEmptyStr(entry.name)) {
+      throw new Error(`${SETTINGS_REL} labels[${i}] must be an object with a non-empty string "name"`);
+    }
+    managedLabels.push(entry.name);
   }
 
   const entry: CompiledSchemaCache = {
@@ -1032,11 +1038,11 @@ function maskUrlsAndResearchPaths(line: string): string {
 function parseH2Sections(lines: readonly string[]): {
   sections: SectionBlock[];
   byLower: Map<string, SectionBlock>;
-  h3List: Array<{ heading: string; line: number; parentH2: string | null }>;
+  h3List: Array<{ heading: string; line: number; parentH2: string | null; parentH2Lower: string | null }>;
 } {
   const sections: SectionBlock[] = [];
   const byLower = new Map<string, SectionBlock>();
-  const h3List: Array<{ heading: string; line: number; parentH2: string | null }> = [];
+  const h3List: Array<{ heading: string; line: number; parentH2: string | null; parentH2Lower: string | null }> = [];
   let current: SectionBlock | null = null;
 
   for (let i = 0; i < lines.length; i += 1) {
@@ -1048,15 +1054,20 @@ function parseH2Sections(lines: readonly string[]): {
         current.text = lines.slice(current.startLineIdx + 1, i).join('\n');
       }
       const heading = `## ${h2[1].trim()}`;
-      current = { heading, line: i + 1, startLineIdx: i, endLineIdx: lines.length, text: '' };
+      const headingLower = heading.toLowerCase();
+      current = { heading, headingLower, line: i + 1, startLineIdx: i, endLineIdx: lines.length, text: '' };
       sections.push(current);
-      const key = heading.toLowerCase();
-      if (!byLower.has(key)) byLower.set(key, current);
+      if (!byLower.has(headingLower)) byLower.set(headingLower, current);
       continue;
     }
     const h3 = /^###[ \t]+(\S.*)$/.exec(line);
     if (h3 !== null) {
-      h3List.push({ heading: `### ${h3[1].trim()}`, line: i + 1, parentH2: current !== null ? current.heading : null });
+      h3List.push({
+        heading: `### ${h3[1].trim()}`,
+        line: i + 1,
+        parentH2: current !== null ? current.heading : null,
+        parentH2Lower: current !== null ? current.headingLower : null,
+      });
     }
   }
   if (current !== null) {
@@ -1730,7 +1741,7 @@ function evaluateStep2Body(
       if (re.source.includes('Update') && !rawH2Line.includes('Update')) return false;
       return re.test(rawH2Line);
     });
-    const isChangelog = sec.heading.toLowerCase() === '## changelog';
+    const isChangelog = sec.headingLower === '## changelog';
     if (isChronological || isChangelog) {
       updReportedLines.add(sec.line);
       findings.push(
@@ -1956,7 +1967,7 @@ function evaluateStep2Body(
 
     for (const sec of sections) {
       if (updReportedLines.has(sec.line)) continue;
-      const lower = sec.heading.toLowerCase();
+      const lower = sec.headingLower;
       const bannedHint = bannedLowerMap.get(lower);
       if (bannedHint !== undefined) {
         findings.push(
@@ -2020,7 +2031,7 @@ function evaluateStep2Body(
 
     // ### subheadings permitted strictly inside ## Scope
     for (const h3 of h3List) {
-      if (h3.parentH2 === null || h3.parentH2.toLowerCase() !== '## scope') {
+      if (h3.parentH2Lower !== '## scope') {
         findings.push(
           makeFinding(
             'ISS-SEC-001',
@@ -2589,7 +2600,7 @@ export function lintIssue(input: IssueLintInput): IssueLintResult {
   const root = input.root ?? REPO_ROOT;
   const compiled = getCompiledSchemas(root);
   const { ref004102, ref004105, managedLabels } = compiled.schemas;
-  const stderrNotices: string[] = [];
+  const stderrNotices: string[] = input.eventNotices !== undefined ? [...input.eventNotices] : [];
   const findings: IssueLintFinding[] = [];
   const issueNumber = input.issueNumber;
 
@@ -2861,10 +2872,26 @@ export function parseActionsEventFile(eventFile: string, root: string): { ok: tr
   const milestoneDueOn = typeof msObj?.due_on === 'string' ? msObj.due_on : null;
 
   const labels: string[] = [];
-  if (Array.isArray(issue.labels)) {
-    for (const l of issue.labels) {
-      if (typeof l === 'string' && l !== '') labels.push(l);
-      else if (isObj(l) && typeof l.name === 'string' && l.name !== '') labels.push(l.name);
+  const eventNotices: string[] = [];
+  if (issue.labels !== undefined) {
+    if (!Array.isArray(issue.labels)) {
+      eventNotices.push(
+        'Warning: webhook event.issue.labels is non-array; defaulting to an empty label list (REQ-HRN-071). ' +
+          'Owner: repo-check maintainer. Fix: inspect webhook issue.labels payload shape. Retest: npm run check:issue.',
+      );
+    } else {
+      let skippedLabels = 0;
+      for (const l of issue.labels) {
+        if (typeof l === 'string' && l !== '') labels.push(l);
+        else if (isObj(l) && typeof l.name === 'string' && l.name !== '') labels.push(l.name);
+        else skippedLabels += 1;
+      }
+      if (skippedLabels > 0) {
+        eventNotices.push(
+          `Warning: skipped ${skippedLabels} malformed webhook issue.labels ${skippedLabels === 1 ? 'entry' : 'entries'} (REQ-HRN-071). ` +
+            'Owner: repo-check maintainer. Fix: inspect webhook issue.labels payload entries. Retest: npm run check:issue.',
+        );
+      }
     }
   }
 
@@ -2898,6 +2925,7 @@ export function parseActionsEventFile(eventFile: string, root: string): { ok: tr
         changesTitleFrom,
         hasSubIssues,
         removeMilestone: action === 'demilestoned',
+        ...(eventNotices.length > 0 ? { eventNotices } : {}),
       },
     },
   };

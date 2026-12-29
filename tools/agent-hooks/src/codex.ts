@@ -129,6 +129,7 @@ async function pre(event: Event, root: string) {
           }
         }
       }
+      let denySystemMessage: string | undefined;
       if (decision.operation !== undefined && decision.repoScope !== undefined) {
         const logRes = mod.appendComplianceLog(
           {
@@ -146,9 +147,39 @@ async function pre(event: Event, root: string) {
           },
           process.env,
         );
-        if (!logRes.ok && denyReason === null) warnings.add(logRes.warning);
+        if (!logRes.ok) {
+          if (denyReason === null) {
+            warnings.add(logRes.warning);
+          } else {
+            let warnMsg = mod.stripDisallowedStep1Chars(logRes.warning);
+            if (Buffer.byteLength(`${JSON.stringify({ ...deny(denyReason), systemMessage: warnMsg })}\n`, 'utf8') > mod.MAX_COMBINED_OUTPUT_BYTES) {
+              let lo = 0;
+              let hi = warnMsg.length;
+              while (lo < hi) {
+                const mid = Math.ceil((lo + hi) / 2);
+                let cut = mid;
+                if (cut > 0 && warnMsg.charCodeAt(cut - 1) >= 0xd800 && warnMsg.charCodeAt(cut - 1) <= 0xdbff) cut -= 1;
+                const trial = warnMsg.slice(0, cut);
+                if (Buffer.byteLength(`${JSON.stringify({ ...deny(denyReason), systemMessage: trial })}\n`, 'utf8') <= mod.MAX_COMBINED_OUTPUT_BYTES) {
+                  lo = mid;
+                } else {
+                  hi = mid - 1;
+                }
+              }
+              let finalCut = lo;
+              if (finalCut > 0 && warnMsg.charCodeAt(finalCut - 1) >= 0xd800 && warnMsg.charCodeAt(finalCut - 1) <= 0xdbff) finalCut -= 1;
+              warnMsg = warnMsg.slice(0, finalCut);
+            }
+            if (warnMsg !== '') {
+              const serialized = `${JSON.stringify({ ...deny(denyReason), systemMessage: warnMsg })}\n`;
+              if (mod.validatePreEmission({ harness: 'codex', stdout: serialized, stderr: '' }).ok) {
+                denySystemMessage = warnMsg;
+              }
+            }
+          }
+        }
       }
-      return denyReason !== null ? deny(denyReason) : null;
+      return denyReason !== null ? (denySystemMessage !== undefined ? { ...deny(denyReason), systemMessage: denySystemMessage } : deny(denyReason)) : null;
     } catch {
       warnings.add(issuePreflightWarning);
       return null;

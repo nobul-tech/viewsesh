@@ -458,7 +458,14 @@ export function createGhClient(cwd: string, opts: GhClientOptions = {}): IssuesC
         }
         const hasNext = conn?.pageInfo?.hasNextPage === true;
         const nextCursor = typeof conn?.pageInfo?.endCursor === 'string' && conn.pageInfo.endCursor !== '' ? conn.pageInfo.endCursor : null;
-        if (!hasNext || nextCursor === null) break;
+        if (!hasNext) break;
+        if (nextCursor === null) {
+          const total = typeof conn?.totalCount === 'number' ? conn.totalCount : out.length;
+          errOut(
+            `harness:status: REQ-HRN-071 truncated issue list at ${out.length}/${total} (missing endCursor with hasNextPage=true). Owner: session commander. Fix: inspect GraphQL pagination cursor and rerun npm run harness:status.\n`,
+          );
+          break;
+        }
         cursor = nextCursor;
         if (page === maxPages - 1) {
           const total = typeof conn?.totalCount === 'number' ? conn.totalCount : out.length;

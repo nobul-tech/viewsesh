@@ -144,7 +144,14 @@ function defaultListOpenIssues(root: string, execGh: NonNullable<ReviewDeps['exe
     for (const node of conn?.nodes ?? []) out.push(node);
     const hasNext = conn?.pageInfo?.hasNextPage === true;
     const nextCursor = typeof conn?.pageInfo?.endCursor === 'string' && conn.pageInfo.endCursor !== '' ? conn.pageInfo.endCursor : null;
-    if (!hasNext || nextCursor === null) break;
+    if (!hasNext) break;
+    if (nextCursor === null) {
+      const total = typeof conn?.totalCount === 'number' ? conn.totalCount : out.length;
+      errOut(
+        `gates:review: REQ-HRN-071 truncated open issues at ${out.length}/${total} (missing endCursor with hasNextPage=true). Owner: session commander. Fix: inspect GraphQL pagination cursor and rerun npm run gates:review.\n`,
+      );
+      break;
+    }
     cursor = nextCursor;
     if (page === maxPages - 1) {
       const total = typeof conn?.totalCount === 'number' ? conn.totalCount : out.length;

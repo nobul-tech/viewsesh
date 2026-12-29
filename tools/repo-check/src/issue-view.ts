@@ -368,24 +368,30 @@ function buildView(repo: string, issueNumber: number, rawIssue: RawIssue, nonce:
     };
   };
 
-  const mapDepList = (conn: { nodes?: Array<RawDepNode | null> | null } | null | undefined): DepNode[] => {
+  const mapDepList = (nodes: readonly (RawDepNode | null)[]): DepNode[] => {
     const out: DepNode[] = [];
-    for (const node of conn?.nodes ?? []) {
+    for (const node of nodes) {
       const mapped = mapDep(node);
       if (mapped !== null) out.push(mapped);
     }
     return out;
   };
 
+  const rawSubIssueNodes = Array.isArray(rawIssue.subIssues?.nodes) ? rawIssue.subIssues.nodes : [];
+  const rawBlockedByNodes = Array.isArray(rawIssue.blockedBy?.nodes) ? rawIssue.blockedBy.nodes : [];
+  const rawBlockingNodes = Array.isArray(rawIssue.blocking?.nodes) ? rawIssue.blocking.nodes : [];
+  const rawLabelNodes = Array.isArray(rawIssue.labels?.nodes) ? rawIssue.labels.nodes : [];
+  const rawCommentsArray = Array.isArray(rawIssue.comments?.nodes) ? rawIssue.comments.nodes : [];
+
   const parent = mapDep(rawIssue.parent);
-  const subIssues = mapDepList(rawIssue.subIssues);
-  const blockedBy = mapDepList(rawIssue.blockedBy);
-  const blocking = mapDepList(rawIssue.blocking);
+  const subIssues = mapDepList(rawSubIssueNodes);
+  const blockedBy = mapDepList(rawBlockedByNodes);
+  const blocking = mapDepList(rawBlockingNodes);
 
   const bodyBlock = sanitizeUntrustedBlock(asStr(rawIssue.body), nonce, MAX_BODY_BYTES);
 
-  const rawCommentNodes = (rawIssue.comments?.nodes ?? []).filter((c): c is RawCommentNode => c !== null && typeof c === 'object');
-  const commentsTotal = Math.max(asNum(rawIssue.comments?.totalCount, rawCommentNodes.length), rawCommentNodes.length);
+  const rawCommentNodes = rawCommentsArray.filter((c): c is RawCommentNode => c !== null && typeof c === 'object');
+  const commentsTotal = Math.max(asNum(rawIssue.comments?.totalCount, rawCommentsArray.length), rawCommentsArray.length);
   const keptComments = rawCommentNodes.slice(0, MAX_COMMENTS);
   let truncatedCommentBodies = 0;
 
@@ -406,17 +412,15 @@ function buildView(repo: string, issueNumber: number, rawIssue: RawIssue, nonce:
     };
   });
 
-  const labels = (rawIssue.labels?.nodes ?? [])
-    .map((l) => (l !== null && typeof l === 'object' ? sanitizeSingleLine(asStr(l.name)) : ''))
-    .filter((name) => name !== '');
+  const labels = rawLabelNodes.map((l) => (l !== null && typeof l === 'object' ? sanitizeSingleLine(asStr(l.name)) : '')).filter((name) => name !== '');
 
   const commentsShown = comments.length;
   const commentsOmitted = Math.max(0, commentsTotal - commentsShown);
   const hasNextCommentsPage = rawIssue.comments?.pageInfo?.hasNextPage === true;
-  const subIssuesOmitted = Math.max(0, asNum(rawIssue.subIssues?.totalCount, subIssues.length) - subIssues.length);
-  const blockedByOmitted = Math.max(0, asNum(rawIssue.blockedBy?.totalCount, blockedBy.length) - blockedBy.length);
-  const blockingOmitted = Math.max(0, asNum(rawIssue.blocking?.totalCount, blocking.length) - blocking.length);
-  const labelsOmitted = Math.max(0, asNum(rawIssue.labels?.totalCount, labels.length) - labels.length);
+  const subIssuesOmitted = Math.max(0, Math.max(asNum(rawIssue.subIssues?.totalCount, rawSubIssueNodes.length), rawSubIssueNodes.length) - subIssues.length);
+  const blockedByOmitted = Math.max(0, Math.max(asNum(rawIssue.blockedBy?.totalCount, rawBlockedByNodes.length), rawBlockedByNodes.length) - blockedBy.length);
+  const blockingOmitted = Math.max(0, Math.max(asNum(rawIssue.blocking?.totalCount, rawBlockingNodes.length), rawBlockingNodes.length) - blocking.length);
+  const labelsOmitted = Math.max(0, Math.max(asNum(rawIssue.labels?.totalCount, rawLabelNodes.length), rawLabelNodes.length) - labels.length);
 
   const anyTruncated =
     bodyBlock.truncated ||

@@ -574,10 +574,32 @@ export function runCiComment(opts: {
     return { exitCode: 3, action: 'error' };
   }
 
-  const rawList = Array.isArray(parsedComments) ? parsedComments.flat() : [];
+  if (!Array.isArray(parsedComments)) {
+    err(
+      'ci:issue-comment: REQ-HRN-071 unexpected non-array comments API payload; aborting without writes. ' +
+        'Owner: workflow maintainer. Fix: inspect gh api --paginate --slurp comments output. Retest: npm run check.\n',
+    );
+    return { exitCode: 3, action: 'error' };
+  }
+
+  const isSlurped = parsedComments.some((entry) => Array.isArray(entry));
+  if (isSlurped && !parsedComments.every((page) => Array.isArray(page))) {
+    err(
+      'ci:issue-comment: REQ-HRN-071 unexpected non-array page in slurped comments API payload; aborting without writes. ' +
+        'Owner: workflow maintainer. Fix: inspect gh api --paginate --slurp comments output. Retest: npm run check.\n',
+    );
+    return { exitCode: 3, action: 'error' };
+  }
+
+  const rawList: unknown[] = isSlurped ? parsedComments.flat() : parsedComments;
   let existingId: number | undefined;
+  let skippedMalformed = 0;
   for (const item of rawList) {
-    if (!isObj(item)) continue;
+    if (!isObj(item)) {
+      skippedMalformed += 1;
+      continue;
+    }
+    if (existingId !== undefined) continue;
     const authorLogin = isObj(item.user) && typeof item.user.login === 'string' ? item.user.login : '';
     if (
       typeof item.id === 'number' &&
@@ -588,8 +610,13 @@ export function runCiComment(opts: {
       item.body.includes(COMMENT_MARKER)
     ) {
       existingId = item.id;
-      break;
     }
+  }
+  if (skippedMalformed > 0) {
+    err(
+      `ci:issue-comment: REQ-HRN-071 skipped ${skippedMalformed} malformed non-object comment ${skippedMalformed === 1 ? 'entry' : 'entries'} from comments API. ` +
+        'Owner: workflow maintainer. Fix: inspect gh api --paginate --slurp comments output. Retest: npm run check.\n',
+    );
   }
 
   if (result.status === 'pass' && existingId === undefined) {

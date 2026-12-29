@@ -365,7 +365,7 @@ function logDecisionIfNeeded(
   validationOutcome: 'pass' | 'withheld',
   durationMs: number,
   opts?: IssuePreflightOptions,
-): { ok: true; path: string } | { ok: false; warning: string } | null {
+): ReturnType<typeof appendComplianceLog> | null {
   if (opts?.skipLog === true) return null;
   if (decision.operation === undefined || decision.repoScope === undefined) return null;
 
@@ -744,11 +744,22 @@ export function runIssuePreflightAdapter(
     const isSilentAllow = wire.exitCode === 0 && wire.stdout === '' && wire.stderr === '';
     const isJsonDeny =
       wire.exitCode === 0 && wire.stdout !== '' && wire.stderr === '' && (via === 'agy' || (via === 'cursor' && cursorEvent === 'beforeShellExecution'));
+    const isStderrDeny = wire.exitCode === 2 && wire.stdout === '' && (via === 'claude' || (via === 'cursor' && cursorEvent === 'preToolUse'));
     if (isSilentAllow || isJsonDeny) {
       const remainingBytes = MAX_COMBINED_OUTPUT_BYTES - Buffer.byteLength(wire.stdout, 'utf8');
       if (remainingBytes >= 2) {
         const warnBody = fitUtf8Bytes(sanitizeDiagnosticText(logRes.warning), remainingBytes - 1);
         const candidateStderr = `${warnBody}\n`;
+        if (warnBody !== '' && validatePreEmission({ harness, stdout: wire.stdout, stderr: candidateStderr, cursorEvent }).ok) {
+          wire = { ...wire, stderr: candidateStderr };
+        }
+      }
+    } else if (isStderrDeny) {
+      const baseStderr = wire.stderr === '' ? '' : wire.stderr.endsWith('\n') ? wire.stderr : `${wire.stderr}\n`;
+      const remainingBytes = MAX_COMBINED_OUTPUT_BYTES - Buffer.byteLength(baseStderr, 'utf8');
+      if (remainingBytes >= 2) {
+        const warnBody = fitUtf8Bytes(sanitizeDiagnosticText(logRes.warning), remainingBytes - 1);
+        const candidateStderr = `${baseStderr}${warnBody}\n`;
         if (warnBody !== '' && validatePreEmission({ harness, stdout: wire.stdout, stderr: candidateStderr, cursorEvent }).ok) {
           wire = { ...wire, stderr: candidateStderr };
         }

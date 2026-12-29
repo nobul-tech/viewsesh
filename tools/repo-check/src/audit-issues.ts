@@ -492,19 +492,27 @@ function paginateNestedConnection<T>(
   const items: T[] = [];
   if (!isObj(initialConn)) return { ok: true, items };
 
+  let nonArrayNodesPages = 0;
+  let malformedNodes = 0;
+
   const pushNodes = (connObj: Record<string, unknown>): void => {
-    if (!Array.isArray(connObj.nodes)) return;
+    if (!Array.isArray(connObj.nodes)) {
+      nonArrayNodesPages += 1;
+      return;
+    }
     for (const node of connObj.nodes) {
       const mapped = mapper(node);
       if (mapped !== null) items.push(mapped);
+      else malformedNodes += 1;
     }
   };
 
   pushNodes(initialConn);
-  const totalCount = typeof initialConn.totalCount === 'number' ? initialConn.totalCount : items.length;
+  const rawTotalCount = typeof initialConn.totalCount === 'number' && Number.isFinite(initialConn.totalCount) ? initialConn.totalCount : null;
+  const totalCount = rawTotalCount ?? items.length;
   let pageInfo = isObj(initialConn.pageInfo) ? initialConn.pageInfo : null;
   let hasNextPage = pageInfo?.hasNextPage === true;
-  let endCursor = typeof pageInfo?.endCursor === 'string' ? pageInfo.endCursor : null;
+  let endCursor = typeof pageInfo?.endCursor === 'string' && pageInfo.endCursor !== '' ? pageInfo.endCursor : null;
   let pagesLoaded = 1;
 
   while (hasNextPage && endCursor !== null && pagesLoaded < maxPagesPerConn) {
@@ -530,8 +538,30 @@ function paginateNestedConnection<T>(
     pushNodes(nextConn);
     pageInfo = isObj(nextConn.pageInfo) ? nextConn.pageInfo : null;
     hasNextPage = pageInfo?.hasNextPage === true;
-    endCursor = typeof pageInfo?.endCursor === 'string' ? pageInfo.endCursor : null;
+    endCursor = typeof pageInfo?.endCursor === 'string' && pageInfo.endCursor !== '' ? pageInfo.endCursor : null;
     pagesLoaded += 1;
+  }
+
+  if (nonArrayNodesPages > 0) {
+    findings.push(
+      makeFinding(
+        `REQ-HRN-071: issue #${issueNumber} ${connName} GraphQL connection returned non-array nodes field (${nonArrayNodesPages} page(s)).`,
+        'Owner: repo-check maintainer. Fix: inspect nested GraphQL connection payload shape and parser handling.',
+        'npm run audit:issues -- --network',
+        issueNumber,
+      ),
+    );
+  }
+
+  if (malformedNodes > 0) {
+    findings.push(
+      makeFinding(
+        `REQ-HRN-071: skipped ${malformedNodes} malformed issue #${issueNumber} ${connName} node(s) in GraphQL response.`,
+        'Owner: repo-check maintainer. Fix: inspect nested GraphQL payload shape and parser handling.',
+        'npm run audit:issues -- --network',
+        issueNumber,
+      ),
+    );
   }
 
   if (hasNextPage) {
@@ -539,6 +569,15 @@ function paginateNestedConnection<T>(
       makeFinding(
         `REQ-HRN-071: issue #${issueNumber} ${connName} connection truncated (${items.length}/${totalCount} loaded after ${pagesLoaded} page(s)).`,
         'Owner: repo-check maintainer. Fix: inspect pagination page limits and nested connection size.',
+        'npm run audit:issues -- --network',
+        issueNumber,
+      ),
+    );
+  } else if (rawTotalCount !== null && items.length < rawTotalCount) {
+    findings.push(
+      makeFinding(
+        `REQ-HRN-071: issue #${issueNumber} ${connName} connection shortfall (${items.length}/${rawTotalCount} loaded with hasNextPage=false).`,
+        'Owner: repo-check maintainer. Fix: inspect nested GraphQL pagination and totalCount consistency.',
         'npm run audit:issues -- --network',
         issueNumber,
       ),
@@ -958,6 +997,18 @@ export function runNetworkAudit(opts: {
         );
       }
 
+      const parsedParent = parseLinkedRef(raw.parent);
+      if (raw.parent !== null && raw.parent !== undefined && parsedParent === null) {
+        findings.push(
+          makeFinding(
+            `REQ-HRN-071: skipped malformed parent reference on issue #${issueNum} in GraphQL response.`,
+            'Owner: repo-check maintainer. Fix: inspect parent GraphQL payload shape and parser handling.',
+            retest,
+            issueNum,
+          ),
+        );
+      }
+
       loadedIssues.push({
         id: issueId,
         number: issueNum,
@@ -968,7 +1019,7 @@ export function runNetworkAudit(opts: {
         milestone: typeof msObj?.title === 'string' ? msObj.title : null,
         milestoneDueOn: typeof msObj?.dueOn === 'string' ? msObj.dueOn : null,
         labels,
-        parent: parseLinkedRef(raw.parent),
+        parent: parsedParent,
         blockedBy: blockedByRes.items,
         blocking: blockingRes.items,
         subIssues: subIssuesRes.items,
