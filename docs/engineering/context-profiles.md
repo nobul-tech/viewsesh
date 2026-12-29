@@ -12,7 +12,7 @@
 | `code-agent` | 359126 (max area) | 360000 | 874 | {area}, {brief} |
 | `code-reviewer` | 48371 | 180000 | 131629 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
-| `researcher` | 7585 | 225000 | 217415 | {brief}, {named} |
+| `researcher` | 7720 | 225000 | 217280 | {brief}, {named} |
 | `hook-writer` | 55785 | 360000 | 304215 | {brief}, {named} |
 
 ## session-commander
@@ -199,7 +199,7 @@ area.
 | `provenance` | `rfcs/0002-data-model-provenance-dedup.md#Integrity and custody` (7324), `rfcs/0002-data-model-provenance-dedup.md#Hash definitions` (2029), `rfcs/0001-architecture.md#Provenance band` (1759), `docs/methodology.md` (26399) | 37511 | 360000 | 322489 |
 | `search` | `rfcs/0012-search.md` (150064) | 150064 | 360000 | 209936 |
 | `files-logging` | `rfcs/0013-application-files-and-logging.md` (73497), `rfcs/0001-architecture.md#Security` (10385) | 83882 | 360000 | 276118 |
-| `exports` | `rfcs/0009-session-exports.md` (49981), `rfcs/0006-exports-and-bates-numbering.md` (16339), `rfcs/0001-architecture.md#Exports` (2367), `docs/methodology.md` (26399) | 95086 | 360000 | 264914 |
+| `exports` | `rfcs/0009-session-exports.md` (49981), `rfcs/0001-architecture.md#Exports` (2367), `docs/methodology.md` (26399) | 78747 | 360000 | 281253 |
 | `ui` | `rfcs/0001-architecture.md#Session view` (11790), `rfcs/0001-architecture.md#Content rendering (D7141-072)` (5442), `rfcs/0011-user-interface.md` (57272) | 74504 | 360000 | 285496 |
 | `cli` | `rfcs/0001-architecture.md#Command line` (4192), `rfcs/0013-application-files-and-logging.md#Requirements` (24083) | 28275 | 360000 | 331725 |
 | `updates` | `rfcs/0010-updates.md` (51426) | 51426 | 360000 | 308574 |
@@ -261,9 +261,9 @@ harness behaviour or external tools.
 
 | Read-in-full file | Chars |
 | --- | ---: |
-| `docs/engineering/research-summary.md` | 7585 |
+| `docs/engineering/research-summary.md` | 7720 |
 
-Read-in-full total: 7585 chars | Budget: 225000 chars | Room: 217415 chars
+Read-in-full total: 7720 chars | Budget: 225000 chars | Room: 217280 chars
 
 ## hook-writer
 

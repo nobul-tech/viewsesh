@@ -4,10 +4,9 @@ Use this index to find each mission’s dated findings, verification results,
 corrections and citations. Contributors, reviewers and agents can follow
 the links to the original notes and the decisions and RFCs they informed.
 
-v1.39 (2026-12-27, M2ffd-004-2ffd-decisions-research-plan) indexes
-[2ffd-1](2ffd-1-rfc-frontmatter-adr-sdlc.md) (61-source study of RFC YAML
-frontmatter, compact passive indexes, ADR guardrails and five-entity SDLC
-integration for `#424` and `#425`) and moves v1.36 to
+v1.40 (2026-12-28, M27c5-003-housekeeping-research-exports) recovers and
+indexes [65ce-13-3](65ce-13-3-agent-cli-2-probes.md) (Cursor agent CLI 2.x
+live probes from commit `34f37b3e`) and moves v1.37 to
 [version history](README-history.md) (D8326-007). See
 [version history](#version-history).
 
@@ -88,6 +87,7 @@ establishes neither adoption nor implementation.
 | [65ce-15](65ce-15-progress-tracking.md) | 65ce-15-progress-tracking-research (delegates c678-1 to c678-3) | 2026-12-13 | How to track progress and to-dos (RFI 65ce-8-1, D65ce-026): where viewsesh keeps done work, next work, plans, handoffs and RFIs at `8a736cd` and what goes wrong; the state of the art (Anthropic, OpenAI, Cursor, Antigravity, spec-kit, Kiro); eight options weighed, among them Linear and Plane, GitHub issues, milestones and Projects, Beads, Backlog.md and git-bug; a recommendation (one queue of GitHub issues with a milestone per target version, T1 to T9), its split between whoever finds a to-do and the `maintainer` (regular maintenance items 16 to 19 for note 65ce-9) and RFIs 65ce-15-1 to 65ce-15-6 | no independent verifier; the author spot-checked five delegate claims in the browser and with `gh` and re-read the repository facts at `8a736cd`; doc-reviewed by c678-4-docrev-note | none | [RFC-0015][rfc15], [65ce plan][plan65], [progress][progress], [D65ce-045 to 050][decisions] and `docs/engineering/357-artifacts.csv`. The original plan for RFIs 65ce-15-1 to 65ce-15-5 also named [RFC-0005][rfc5], [RFC-0008][rfc8] and [RFC-0016][rfc16]. |
 | [65ce-16](65ce-16-shipped-broken-harness.md) | 65ce-16-rca-shipped-broken-harness | 2026-12-13 | Why four harness-evaluation defects that failed where they run (the LaunchAgent `PATH` without `/bin`, tests leaking fixture data into the real common git directory, the status writer dropping runs, the live runner that parses no stream) shipped with green test-first gates and passing reviews: timeline from sessions 717a and 65ce and seven PRs, #91 to #152, five whys, Swiss cheese layers, why each gate and reviewer passed, why D717a-007's install went unverified and why fake status went unnoticed; prevention E1 to E11 with barrier analysis and RFIs 65ce-16-1 to 65ce-16-6 | no independent verifier; the author re-read each cited PR, diff, commit, transcript step and log, and re-ran the checks in its section 9; doc-reviewed by 65ce-16-1-docrev-note, which re-checked fifteen cited facts and refined two | none | [RFC-0000](../../rfcs/0000-rfc-process.md) (E2), [RFC-0005][rfc5], [RFC-0008][rfc8], [65ce plan][plan65], [progress][progress], [D65ce-038 to 044][decisions] and `docs/engineering/357-artifacts.csv`. The original plan also named the [template][template], [RFC-0014][rfc14], [RFC-0015][rfc15] and the Definition of Done in [RFC-0016][rfc16]. |
 | [65ce-22](65ce-22-attestation-leaks.md) | 65ce-22-attestation-leak-rca | 2026-12-13 | Where the seven unexplained files in the main checkout's `.git/agent-attestation/` came from (six manual `session-context` probes by agents, written into the common git directory every worktree shares, and one orphaned `check-on-stop` state file), their root causes (five whys, Swiss cheese layers), reproductions showing the probe leak still possible at `8a736cd` and the test leak closed, prevention proposals P1 to P5 with barrier analysis, the files' checked removal (RFI 65ce-14), and RFIs 65ce-22-1 and 65ce-22-2 | no independent verifier; the author matched each file's modification time to a transcript, reproduced the probe leak in a temporary repository and re-ran the agent-hooks and harness-eval tests in a throwaway clone; doc-reviewed | none | [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC register](../../rfcs/README.md#reservation-history), [65ce plan][plan65], [progress][progress] and `docs/engineering/357-artifacts.csv`. RFI 65ce-22-1 originally reserved REQ-HRN-300 to 309 in RFC-0005 and REQ-PRC-090 to 094 in [RFC-0015][rfc15]. The plan also named [RFC-0007][rfc7] and [RFC-0016][rfc16]. [D65ce-051][decisions] answers RFI 65ce-22-2. Issue #177 tracks P1 and P2 separately from P3. |
+| [65ce-13-3](65ce-13-3-agent-cli-2-probes.md) | 65ce-13-3-cursor2x-probes (committed by 65ce-13-7-rfc-consistency) | 2026-12-14 | Live probes of the Cursor agent CLI 2.x (2.0.15) on the maintainer's Mac: 19 headless sessions and 4 `agent inspect --json` runs covering project loading and folder trust (`GROK_FOLDER_TRUST=0` against `--trust`), `.mdc` rules, `.claude/settings.json` hooks and their input, deny-rule forms and the built-in sensitive-file list, subagents, the SHA-256 hooks gap, the LaunchAgent environment, `stream-json` usage, auto-update suppression and the `agent --version` gate; side effects, recommended evaluation launch, 1.x removal implications and five open questions | no independent verifier; the author checked each finding against the probe outputs and stored sessions; "Verification by 65ce-13-5" adds that mission's three sessions with an empty `HOME` | none | [RFC-0005][rfc5], [RFC-0014][rfc14], proposed [RFC-0019][rfc19], [harness comparison][parity], [RFC register](../../rfcs/README.md#reservation-history) and `docs/engineering/357-artifacts.csv` |
 | [2882-8](2882-8-codex-capabilities.md) | 2882-8-capability-research | 2026-12-15 | Codex CLI discovery, compaction and delegation with a synthetic provider, plus a Desktop message exchange | 2882-11 independently reproduced the nine CLI rows. | None | [Codex evaluation][codex], [bootstrap plan][plan2882], [harness comparison][parity], [progress][progress] and [RFC-0023][rfc23] |
 | [2882-38](2882-38-codex-rca.md) | 2882-38-rca | 2026-12-15 | Why native artifacts went unassigned in Codex onboarding | Reproduction in a detached checkout. | None | [Bootstrap plan][plan2882], [progress][progress], [RFC-0023][rfc23] and `docs/engineering/357-artifacts.csv` |
 | [2882-39](2882-39-codex-native.md) | 2882-39-capabilities | 2026-12-15 | Codex CLI trust, hooks, role delivery and worktree differences on two builds | Controlled trials with both Git object formats. | None | [RFC-0023][rfc23], [Codex evaluation][codex], [bootstrap plan][plan2882] |
@@ -129,16 +129,19 @@ and reviewers 4647-7, 4647-8 and f899-2-verify.
 
 ## Version history
 
+v1.39 (2026-12-27, M2ffd-004-2ffd-decisions-research-plan) indexes
+[2ffd-1](2ffd-1-rfc-frontmatter-adr-sdlc.md) (61-source study of RFC YAML
+frontmatter, compact passive indexes, ADR guardrails and five-entity SDLC
+integration for `#424` and `#425`) and moves v1.36 to
+[version history](README-history.md) (D8326-007). See
+[version history](#version-history).
+
 v1.38 (2026-12-22, M8326-037-rfc-reviewer-adversarial-redesign) indexes
 [8326-21](8326-21-rfc-reviewer.md) (v2.0 contemporary RFC review practice and
 adversarial subagent-orchestrating `rfc-reviewer` redesign). See
 [version history](#version-history).
 
-v1.37 (2026-12-21, Mf65f-004-histories-and-plans) moves v1.34 and earlier
-into [version history](README-history.md) under D8326-007 and updates
-`[plan65]` to `../plans/completed/226-65ce-work-plan.md`.
-
-See [version history](README-history.md) for v1.36 through v1.0.
+See [version history](README-history.md) for v1.37 through v1.0.
 
 [decisions]: ../decisions.md
 [principles]: ../design-principles.md
@@ -171,6 +174,7 @@ See [version history](README-history.md) for v1.36 through v1.0.
 [progress]: ../progress.md
 [parity]: ../engineering/harness-parity.md
 [rfc16]: ../../rfcs/0016-change-delivery-lifecycle.md
+[rfc19]: ../../rfcs/0019-harness-cursor-agent-cli.md
 [rfc23]: ../../rfcs/0023-harness-codex.md
 [plan65]: ../plans/completed/226-65ce-work-plan.md
 [plan2882]: ../plans/216-codex-bootstrap.md

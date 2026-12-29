@@ -61,6 +61,24 @@ accepted all three RFCs under `D1062-002` through `D1062-005`.
     `F-ISS-001`–`004` and `F-HOK-600`–`602` in [features.json](features.json),
     and registered section-sliced `RFC-0040`/`0041`/`0042` `#Requirements` in
     `agents/rules/{build,harness}.md` (`REQ-HRN-069`, `REQ-ISS-015(7)`).
+  - Live hook fixes and housekeeping
+    (`fix/M1062-013-fix-v0-live-bugs-housekeeping`, closing
+    [#283](https://github.com/nobul-tech/viewsesh/issues/283) and
+    [#400](https://github.com/nobul-tech/viewsesh/issues/400), referencing
+    [#375](https://github.com/nobul-tech/viewsesh/issues/375)): fixed
+    `GROK_AGENT` detection in `commit-msg.ts` (`RFC-0007`), symlinked
+    non-existent path resolution and Antigravity `write_file`/`edit_file`
+    coverage in `credential-guard.ts` (`RFC-0004`, `RFC-0005`),
+    linked-worktree denylist merging and error sanitization in
+    `corpus-guard.ts` (`RFC-0005`), and bounded credential-screened patch
+    reads, zero-inode rejection and non-throwing `appendLog` in
+    `test-first.ts` (`RFC-0004`, `RFC-0005`). Recovered and indexed
+    [docs/research/65ce-13-3-agent-cli-2-probes.md](research/65ce-13-3-agent-cli-2-probes.md)
+    in [docs/research/README.md](research/README.md) (`v1.40`, rotating
+    `v1.37` to [README-history.md](research/README-history.md)), removed
+    Proposed `v0.2` `RFC-0006` from
+    [agents/rules/exports.md](../agents/rules/exports.md), and synced
+    generated harness outputs.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks
     `#426` and `#357`): implement Accepted `RFC-0040` (`D1062-002`) test-first
