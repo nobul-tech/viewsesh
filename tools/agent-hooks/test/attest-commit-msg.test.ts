@@ -30,7 +30,7 @@ const SUBAGENT_ID_2 = '33333333-3333-4333-8333-333333333333';
 const CODEX_SESSION = '44444444-4444-4444-8444-444444444444';
 const CLAUDE_SESSION = '55555555-5555-4555-8555-555555555555';
 
-const AMBIENT_HARNESS_PREFIXES = ['ANTIGRAVITY_', 'CURSOR_', 'VIEWSESH_AGENT_'];
+const AMBIENT_HARNESS_PREFIXES = ['ANTIGRAVITY_', 'CURSOR_', 'GROK_', 'VIEWSESH_AGENT_'];
 const AMBIENT_HARNESS_KEYS = new Set(['CODEX_THREAD_ID', 'CLAUDECODE', 'OPENCODE_SESSION_ID', 'CI']);
 
 function tempDir(t: TestContext, prefix: string): string {
@@ -1997,4 +1997,171 @@ test('REQ-HRN-109 prependEnvPath preserves Windows mixed-case Path without dupli
   assert.equal(emptyDirUpdated.Path, 'C:\\Git\\cmd');
   assert.equal(Object.hasOwn(emptyDirUpdated, 'PATH'), false);
   assert.deepEqual(pathKeys(emptyDirUpdated), ['Path']);
+});
+
+test('REQ-HRN-109 REQ-HRN-108 REQ-HRN-020 REQ-HRN-071 commit-msg detects GROK_AGENT across Branch 4 trailers, missing-field recovery, Signed-off-by, raw env validation, multi-marker warnings, and real git commits', (t) => {
+  const top = tempDir(t, 'viewsesh-req-hrn-109-grok-');
+  const homeDir = path.join(top, 'isolated-home');
+  const dir = path.join(top, 'unit');
+  const gitCommonDir = path.join(dir, '.git');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(gitCommonDir, { recursive: true });
+  const orig = 'feat: grok agent cli commit\n';
+
+  // 1. GROK_AGENT=1 + valid VIEWSESH_AGENT_* appends valid cursor-cli trailers
+  const okFile = path.join(dir, 'grok-ok.txt');
+  fs.writeFileSync(okFile, orig, 'utf8');
+  const okRun = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(homeDir, {
+      GROK_AGENT: '1',
+      VIEWSESH_AGENT_HARNESS: 'cursor-cli/2.1.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-cursor-model',
+      VIEWSESH_AGENT_SESSION: CLAUDE_SESSION,
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', okFile], okRun.io), 0, okRun.err.join('\n'));
+  const okText = fs.readFileSync(okFile, 'utf8');
+  assert.match(okText, /^Assisted-by: cursor-cli:synthetic-cursor-model$/m);
+  assert.match(okText, new RegExp(`^Agent-Session: ${CLAUDE_SESSION}$`, 'm'));
+  assert.match(
+    okText,
+    /^Agent-Attestation: v=1; harness=cursor-cli\/2\.1\.0; model=synthetic-cursor-model; env=local; os=[^;]+; role=session; self=harness,model,session$/m,
+  );
+
+  // 2. GROK_AGENT=1 with missing VIEWSESH_AGENT_* exits 1 naming REQ-HRN-109 and GROK_AGENT POSIX/PowerShell clearing
+  for (const [label, userEmail] of [
+    ['agent-email', AGENT_EMAIL],
+    ['human-email', HUMAN_EMAIL],
+  ] as const) {
+    const missingFile = path.join(dir, `grok-missing-${label}.txt`);
+    fs.writeFileSync(missingFile, orig, 'utf8');
+    const missingRun = makeFakeGitIo(dir, gitCommonDir, isolatedEnv(homeDir, { GROK_AGENT: '1' }), userEmail);
+    assert.equal(runAttest(['commit-msg', missingFile], missingRun.io), 1, `${label}: GROK_AGENT=1 without VIEWSESH_AGENT_* must exit 1`);
+    assert.equal(fs.readFileSync(missingFile, 'utf8'), orig, `${label}: file must stay untouched`);
+    const missingErr = missingRun.err.join('\n');
+    assert.match(missingErr, /REQ-HRN-109/, `${label}: ${missingErr}`);
+    assert.match(missingErr, /VIEWSESH_AGENT_/, `${label}: ${missingErr}`);
+    assert.match(missingErr, /unset GROK_AGENT/, `${label}: ${missingErr}`);
+    assert.match(missingErr, /Remove-Item Env:GROK_AGENT/, `${label}: ${missingErr}`);
+    assert.doesNotMatch(missingErr, /SessionStart/, `${label}: ${missingErr}`);
+  }
+
+  // 3. Step 7a Signed-off-by guard triggers for GROK_AGENT=1 alone naming REQ-HRN-020 and GROK_AGENT
+  const dcoFile = path.join(dir, 'grok-dco.txt');
+  const dcoMsg = `fix: human commit from inherited grok shell\n\nSigned-off-by: Pat Doe <${HUMAN_EMAIL}>\n`;
+  fs.writeFileSync(dcoFile, dcoMsg, 'utf8');
+  const dcoRun = makeFakeGitIo(dir, gitCommonDir, isolatedEnv(homeDir, { GROK_AGENT: '1' }), HUMAN_EMAIL);
+  assert.equal(runAttest(['commit-msg', dcoFile], dcoRun.io), 1, 'GROK_AGENT=1 with Signed-off-by must exit 1 in Step 7a');
+  assert.equal(fs.readFileSync(dcoFile, 'utf8'), dcoMsg, 'file must stay untouched on Step 7a rejection');
+  const dcoErr = dcoRun.err.join('\n');
+  assert.match(dcoErr, /REQ-HRN-020/, dcoErr);
+  assert.match(dcoErr, /GROK_AGENT/, dcoErr);
+  assert.match(dcoErr, /unset GROK_AGENT/, dcoErr);
+  assert.match(dcoErr, /Remove-Item Env:GROK_AGENT/, dcoErr);
+  assert.match(dcoErr, /LEFTHOOK_EXCLUDE=attest/, dcoErr);
+
+  // 4. Step 7c pre-trim raw env validation rejects unsafe characters in GROK_AGENT under REQ-HRN-108
+  for (const [idx, badVal] of ['1\u202ebidi', '1;role=session', '1\nInjected: yes'].entries()) {
+    const rawFile = path.join(dir, `grok-raw-${idx}.txt`);
+    fs.writeFileSync(rawFile, orig, 'utf8');
+    const rawRun = makeFakeGitIo(
+      dir,
+      gitCommonDir,
+      isolatedEnv(homeDir, {
+        GROK_AGENT: badVal,
+        VIEWSESH_AGENT_HARNESS: 'cursor-cli/2.1.0',
+        VIEWSESH_AGENT_MODEL: 'synthetic-cursor-model',
+        VIEWSESH_AGENT_SESSION: CLAUDE_SESSION,
+      }),
+    );
+    assert.equal(runAttest(['commit-msg', rawFile], rawRun.io), 1, `bad GROK_AGENT ${idx} must exit 1`);
+    assert.equal(fs.readFileSync(rawFile, 'utf8'), orig, `bad GROK_AGENT ${idx} must leave file untouched`);
+    const rawErr = rawRun.err.join('\n');
+    assert.match(rawErr, /REQ-HRN-108/, rawErr);
+    assert.match(rawErr, /GROK_AGENT/, rawErr);
+    assert.match(rawErr, /unset GROK_AGENT/, rawErr);
+    assert.match(rawErr, /Remove-Item Env:GROK_AGENT/, rawErr);
+    assert.equal(rawErr.includes('\u202e'), false, `diagnostics must not echo raw bidi char: ${rawErr}`);
+  }
+
+  // 5. Step 7d multi-marker warning when GROK_AGENT=1 is set alongside higher-precedence OPENCODE_SESSION_ID
+  const multiFile = path.join(dir, 'grok-multi.txt');
+  fs.writeFileSync(multiFile, orig, 'utf8');
+  const multiRun = makeFakeGitIo(
+    dir,
+    gitCommonDir,
+    isolatedEnv(homeDir, {
+      OPENCODE_SESSION_ID: OPENCODE_ROOT,
+      GROK_AGENT: '1',
+      VIEWSESH_AGENT_HARNESS: 'opencode/2.0.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-opencode-model',
+    }),
+  );
+  assert.equal(runAttest(['commit-msg', multiFile], multiRun.io), 0, multiRun.err.join('\n'));
+  assert.match(fs.readFileSync(multiFile, 'utf8'), /harness=opencode\/2\.0\.0/);
+  const multiWarn = multiRun.err.join('\n');
+  assert.match(multiWarn, /REQ-HRN-071/, multiWarn);
+  assert.match(multiWarn, /OPENCODE_SESSION_ID/, multiWarn);
+  assert.match(multiWarn, /GROK_AGENT/, multiWarn);
+  assert.match(multiWarn, /unset GROK_AGENT/, multiWarn);
+  assert.match(multiWarn, /Remove-Item Env:GROK_AGENT/, multiWarn);
+  assert.equal(multiWarn.includes(OPENCODE_ROOT), false, `multi-marker warning must not echo raw OPENCODE_SESSION_ID: ${multiWarn}`);
+
+  // 6. Real spawned CLI and real disposable git commit execution (REQ-HRN-070 Subject: default)
+  const repoDir = path.join(top, 'grok-repo');
+  fs.mkdirSync(repoDir, { recursive: true });
+  const baseEnv = isolatedEnv(homeDir);
+  assert.equal(gitRun(repoDir, ['init', '-q', '-b', 'main'], baseEnv).status, 0);
+  assert.equal(gitRun(repoDir, ['config', 'user.name', 'Viewsesh Agent'], baseEnv).status, 0);
+  assert.equal(gitRun(repoDir, ['config', 'user.email', AGENT_EMAIL], baseEnv).status, 0);
+  assert.equal(gitRun(repoDir, ['config', 'commit.gpgsign', 'false'], baseEnv).status, 0);
+
+  const nodeBin = process.execPath.replaceAll('\\', '/');
+  const cliPosix = CLI.replaceAll('\\', '/');
+  const shSingleQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`;
+  const hookPath = path.join(repoDir, '.git', 'hooks', 'commit-msg');
+  fs.writeFileSync(hookPath, `#!/bin/sh\nexec ${shSingleQuote(nodeBin)} ${shSingleQuote(cliPosix)} commit-msg "$1"\n`, { mode: 0o755 });
+
+  // Spawned CLI missing-field recovery under GROK_AGENT=1
+  const cliMsgFile = path.join(top, 'cli-grok-missing.txt');
+  fs.writeFileSync(cliMsgFile, orig, 'utf8');
+  const cliMissing = runCli(['commit-msg', cliMsgFile], repoDir, isolatedEnv(homeDir, { GROK_AGENT: '1' }));
+  assert.equal(cliMissing.status, 1, `spawned CLI under GROK_AGENT=1 must exit 1: ${cliMissing.stdout}\n${cliMissing.stderr}`);
+  assert.match(cliMissing.stderr, /REQ-HRN-109/);
+  assert.match(cliMissing.stderr, /unset GROK_AGENT/);
+
+  // Real git commit with GROK_AGENT=1 + valid VIEWSESH_AGENT_* passes commit-msg and check-commit
+  const botsFilePath = path.join(ROOT, '.github', 'bot-authors.json');
+  fs.writeFileSync(path.join(repoDir, 'grok.txt'), 'grok\n', 'utf8');
+  assert.equal(gitRun(repoDir, ['add', 'grok.txt'], baseEnv).status, 0);
+  const grokCommit = gitRun(
+    repoDir,
+    ['commit', '-m', 'feat: real git commit under GROK_AGENT'],
+    isolatedEnv(homeDir, {
+      GROK_AGENT: '1',
+      VIEWSESH_AGENT_HARNESS: 'cursor-cli/2.1.0',
+      VIEWSESH_AGENT_MODEL: 'synthetic-cursor-model',
+      VIEWSESH_AGENT_SESSION: CLAUDE_SESSION,
+    }),
+  );
+  assert.equal(grokCommit.status, 0, `${grokCommit.stdout}\n${grokCommit.stderr}`);
+  const committedBody = gitRun(repoDir, ['log', '-1', '--pretty=%B'], baseEnv).stdout;
+  assert.match(committedBody, /Assisted-by: cursor-cli:synthetic-cursor-model/);
+  assert.match(committedBody, new RegExp(`Agent-Session: ${CLAUDE_SESSION}`));
+  assert.equal(runCli(['check-commit', 'HEAD', '--bots', botsFilePath], repoDir, baseEnv).status, 0);
+
+  // Real git commit -s under HUMAN_EMAIL with inherited GROK_AGENT=1 fails REQ-HRN-020 naming GROK_AGENT
+  fs.writeFileSync(path.join(repoDir, 'human-dco.txt'), 'dco\n', 'utf8');
+  assert.equal(gitRun(repoDir, ['add', 'human-dco.txt'], baseEnv).status, 0);
+  const blockedHuman = gitRun(
+    repoDir,
+    ['-c', `user.email=${HUMAN_EMAIL}`, '-c', 'user.name=Pat Doe', 'commit', '-s', '-m', 'fix: human commit under inherited GROK_AGENT'],
+    isolatedEnv(homeDir, { GROK_AGENT: '1' }),
+  );
+  assert.notEqual(blockedHuman.status, 0, 'human git commit -s under inherited GROK_AGENT=1 must fail');
+  const blockedDiag = `${blockedHuman.stdout}\n${blockedHuman.stderr}`;
+  assert.match(blockedDiag, /REQ-HRN-020/);
+  assert.match(blockedDiag, /GROK_AGENT/);
 });

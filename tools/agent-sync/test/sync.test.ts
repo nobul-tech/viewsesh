@@ -1789,3 +1789,23 @@ Follow RFC-0000 REQ-GOV-021 to REQ-GOV-025.
     assert.match(missingMsg, /npm run agents:sync/, `missing-source error directs running npm run agents:sync for ${source.path}; got:\n${missingMsg}`);
   }
 });
+
+test('REQ-SEC-164 REQ-HRN-286 generated .agents/hooks.json viewsesh-credential-guard PreToolUse matcher covers write_file and edit_file alongside read_file, run_command, and MCP tools', (t) => {
+  const dir = createFixtureRepo(t, baseTree());
+  const r = runSync(dir, { check: false });
+  assert.equal(r.ok, true, `expected sync to succeed; errors: ${r.errors.join('\n')}`);
+
+  const parsed = JSON.parse(readRel(dir, '.agents/hooks.json')) as {
+    'viewsesh-credential-guard': {
+      PreToolUse: Array<{ matcher: string; hooks: Array<{ type: string; command: string; timeout: number }> }>;
+    };
+  };
+  const entries = parsed['viewsesh-credential-guard'].PreToolUse;
+  assert.equal(entries.length, 1, 'expected one PreToolUse entry for viewsesh-credential-guard');
+  const matcher = entries[0].matcher;
+  const matcherRe = new RegExp(`^(?:${matcher})$`);
+  for (const toolName of ['read_file', 'write_file', 'edit_file', 'run_command', 'call_mcp_tool', 'mcp_fs_read_file']) {
+    assert.equal(matcherRe.test(toolName), true, `viewsesh-credential-guard matcher "${matcher}" must match ${toolName}`);
+  }
+  assert.equal(entries[0].hooks[0]?.command, 'node ../tools/agent-hooks/src/credential-guard.ts --via agy');
+});

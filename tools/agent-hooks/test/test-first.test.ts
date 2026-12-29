@@ -804,3 +804,188 @@ test('REQ-HRN-063 reads .test-first-bypass from the root of the linked worktree 
   for (const e of log.slice(cases.length)) assert.deepEqual([e.decision, e.bypassReason, e.path], ['bypass', 'worktree refactor', WT_SRC]);
   assert.equal(readLog(mainRoot).length, 0, 'the main checkout git dir gets no log line');
 });
+
+test('REQ-SEC-164 REQ-HRN-071 REQ-HRN-044 REQ-HRN-061 test-first skips credential, symlinked, oversized, and Windows-device patch files without reading credential contents and emits sanitized stderr warnings', (t) => {
+  const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/patch-guard' });
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-tf-patch-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const fakeHome = path.join(top, 'synth-home');
+  fs.mkdirSync(path.join(fakeHome, '.aws'), { recursive: true });
+  const linkHome = path.join(top, 'alias-home');
+  fs.symlinkSync(fakeHome, linkHome, process.platform === 'win32' ? 'junction' : 'dir');
+
+  const env = { HOME: fakeHome, USERPROFILE: fakeHome };
+  const fakeDiff = '--- a/tools/demo/src/secret.ts\n+++ b/tools/demo/src/secret.ts\n@@ -1 +1 @@\n-old\n+new\n';
+
+  // Plant fake diff headers inside synthetic credential files (direct home, parent-symlinked home, and repo .env)
+  const awsCreds = path.join(fakeHome, '.aws', 'credentials');
+  fs.writeFileSync(awsCreds, fakeDiff, 'utf8');
+  fs.writeFileSync(path.join(fakeHome, '.npmrc'), fakeDiff, 'utf8');
+  const symNpmrc = path.join(linkHome, '.npmrc');
+  writeRel(root, '.env', fakeDiff);
+
+  // Plant a non-credential symlinked patch file and an oversized (> 1 MiB) patch file
+  const outsidePatch = path.join(top, 'outside.patch');
+  fs.writeFileSync(outsidePatch, fakeDiff, 'utf8');
+  const symPatch = path.join(root, 'sym.patch');
+  try {
+    fs.symlinkSync(outsidePatch, symPatch, 'file');
+  } catch (err) {
+    if (process.platform !== 'win32' || (err as NodeJS.ErrnoException).code !== 'EPERM') throw err;
+    const junctionDir = path.join(top, 'junction-dir');
+    fs.mkdirSync(junctionDir, { recursive: true });
+    fs.symlinkSync(junctionDir, symPatch, 'junction');
+  }
+
+  const hugePatchPath = path.join(root, 'huge.patch');
+  const hugePayload = Buffer.concat([
+    Buffer.from(`# ${'x'.repeat(1024 * 1024 + 64)}\n`),
+    Buffer.from('--- a/tools/demo/src/big.ts\n+++ b/tools/demo/src/big.ts\n@@ -1 +1 @@\n-old\n+new\n'),
+  ]);
+  fs.writeFileSync(hugePatchPath, hugePayload);
+
+  // Normal small regular patch file stays enforced
+  writeRel(root, 'ok.patch', '--- a/tools/demo/src/app.ts\n+++ b/tools/demo/src/app.ts\n@@ -1 +1 @@\n-old\n+new\n');
+
+  const claudeCmd = (command: string): HookResult =>
+    runMain(['--via', 'claude'], j({ hook_event_name: 'PreToolUse', session_id: 'cc-1', cwd: root, tool_name: 'Bash', tool_input: { command } }), env);
+  const agyCmd = (command: string): HookResult =>
+    runMain(['--via', 'agy'], j({ ...agyMeta(root), toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: command } } }), env);
+
+  const skippedCases: Array<[string, string, RegExp]> = [
+    ['git apply home ~/.aws/credentials', `git apply "${posix(awsCreds)}"`, /credential/i],
+    ['patch -i home ~/.aws/credentials', `patch -p1 -i "${posix(awsCreds)}"`, /credential/i],
+    ['git apply parent-symlinked ~/.npmrc', `git apply "${posix(symNpmrc)}"`, /credential/i],
+    ['patch -i parent-symlinked ~/.npmrc', `patch -p1 -i "${posix(symNpmrc)}"`, /credential/i],
+    ['git apply repo .env', 'git apply .env', /credential/i],
+    ['git apply symlinked patch', 'git apply sym.patch', /symlink|non-regular/i],
+    ['git apply oversized > 1 MiB patch', 'git apply huge.patch', /oversized|size|1\s*MiB|1048576|1,048,576/i],
+    ['git apply Windows reserved device NUL', 'git apply NUL', /device/i],
+    ['git apply Windows extended device namespace', "git apply '\\\\.\\NUL'", /device/i],
+  ];
+
+  for (const [label, command, reasonRe] of skippedCases) {
+    for (const [harness, res] of [
+      ['claude', claudeCmd(command)],
+      ['agy', agyCmd(command)],
+    ] as const) {
+      assert.equal(res.exitCode, 0, `${harness} ${label}: must not read or deny on skipped patch file (stderr=${res.stderr})`);
+      assert.equal(res.stdout, '', `${harness} ${label}: must emit empty stdout`);
+      assert.match(res.stderr, reasonRe, `${harness} ${label}: expected skip-class warning on stderr; got ${JSON.stringify(res.stderr)}`);
+      assert.match(res.stderr, /npm run check/, `${harness} ${label}: warning must include npm run check action; got ${JSON.stringify(res.stderr)}`);
+      for (const secret of [fakeHome, linkHome, top, root]) {
+        assert.equal(res.stderr.includes(secret), false, `${harness} ${label}: stderr must not leak path ${secret}`);
+      }
+    }
+  }
+
+  assert.equal(readLog(root).length, 0, 'skipped patch files must not trigger source-file enforcement logs');
+
+  // Missing patch file stays silent (normal enoent produces no stderr warning)
+  assertAllowed(claudeCmd('git apply nonexistent.patch'), 'missing patch file stays silent');
+
+  // Normal small regular patch file still enforces as expected
+  assertDenied(claudeCmd('git apply ok.patch'), false, 'tools/demo/src/app.ts', 'regular patch file still denied under claude');
+  assertDenied(agyCmd('git apply ok.patch'), true, 'tools/demo/src/app.ts', 'regular patch file still denied under agy');
+});
+
+test('REQ-HRN-064 sameCommonDir treats zero inodes as non-identifying for distinct paths while keeping lexical equality intact (#283)', () => {
+  const same = sameCommonDirFn();
+  const zeroInoStat = (): StatId => ({ dev: 7n, ino: 0n });
+  assert.equal(
+    same('D:\\repo-a\\.git', 'D:\\repo-b\\.git', { platform: 'win32', realpath: identity, stat: zeroInoStat }),
+    false,
+    'win32 distinct paths with ino === 0n must not collapse to one repository',
+  );
+  assert.equal(
+    same('/mnt/share/repo-a/.git', '/mnt/share/repo-b/.git', { platform: 'linux', realpath: identity, stat: zeroInoStat }),
+    false,
+    'POSIX distinct paths with ino === 0n must not collapse to one repository',
+  );
+  assert.equal(
+    same('D:\\repo-a\\.git', 'd:/repo-a/.git/', { platform: 'win32', realpath: identity, stat: zeroInoStat }),
+    true,
+    'lexically equal paths on win32 still match even when stat reports ino === 0n',
+  );
+  assert.equal(
+    same('/mnt/share/repo-a/.git', '/mnt/share/repo-a/.git', { platform: 'linux', realpath: identity, stat: zeroInoStat }),
+    true,
+    'lexically equal paths on POSIX still match even when stat reports ino === 0n',
+  );
+});
+
+test('REQ-HRN-061 REQ-HRN-064 REQ-HRN-071 REQ-HRN-044 test-first preserves enforce denials and emits sanitized stderr diagnostics when appendLog fails across observe, enforce, bypass, and unknown-tool (#375)', (t) => {
+  const assertLogDiag = (stderr: string, label: string): void => {
+    assert.ok(stderr.length > 0, `${label}: expected sanitized log diagnostic on stderr`);
+    assert.match(stderr, /\.git\/viewsesh|viewsesh/i, `${label}: diagnostic must name .git/viewsesh`);
+    assert.match(stderr, /npm run check/, `${label}: diagnostic must direct npm run check retest`);
+    for (const secret of [PLANTED_EMAIL, PLANTED_MAC_HOME, PLANTED_WIN_HOME]) {
+      assert.equal(stderr.includes(secret), false, `${label}: stderr must not leak ${secret}`);
+    }
+    const home = os.homedir();
+    if (home.length > 4) {
+      assert.equal(stderr.includes(home), false, `${label}: stderr must not leak os.homedir()`);
+    }
+  };
+
+  // 1. Enforce mode with <gitDir>/viewsesh/test-first.jsonl replaced by a directory so appendFileSync fails on all OSes
+  const enfRoot = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/log-fail-enf' });
+  fs.mkdirSync(logFilePath(enfRoot), { recursive: true });
+  writeRel(enfRoot, '.test-first-bypass', 'tools/demo/src/bypassed.ts -- intentional bypass\n');
+
+  const srcRel = 'tools/demo/src/app.ts';
+  const srcFull = path.join(enfRoot, ...srcRel.split('/'));
+
+  // Claude Code enforce deny stays exit 2 + deny JSON + sanitized log diagnostic on stderr
+  const ccEnf = runMain(['--via', 'claude'], claudeFile(enfRoot, 'Write', srcFull));
+  assert.equal(ccEnf.exitCode, 2, `claude enforce must still exit 2 when appendLog fails (stderr=${ccEnf.stderr})`);
+  assert.ok(ccEnf.stdout.length > 0, 'claude enforce must still emit deny JSON');
+  assert.equal((JSON.parse(ccEnf.stdout) as Record<string, unknown>).permission, 'deny');
+  assert.ok(ccEnf.stderr.includes(srcRel), 'claude enforce stderr must include blocked source path');
+  assertLogDiag(ccEnf.stderr, 'claude enforce');
+
+  // Cursor enforce deny stays exit 2 + deny JSON + sanitized log diagnostic on stderr
+  const curEnf = runMain(['--via', 'cursor'], cursorWrite(enfRoot, srcFull));
+  assert.equal(curEnf.exitCode, 2, `cursor enforce must still exit 2 when appendLog fails (stderr=${curEnf.stderr})`);
+  assert.ok(curEnf.stdout.length > 0, 'cursor enforce must still emit deny JSON');
+  assert.equal((JSON.parse(curEnf.stdout) as Record<string, unknown>).permission, 'deny');
+  assert.ok(curEnf.stderr.includes(srcRel), 'cursor enforce stderr must include blocked source path');
+  assertLogDiag(curEnf.stderr, 'cursor enforce');
+
+  // Antigravity enforce deny stays exit 0 + exact protojson deny + sanitized log diagnostic on stderr
+  const agyEnf = runMain(['--via', 'agy'], agyFile(enfRoot, 'write_file', srcFull));
+  assert.equal(agyEnf.exitCode, 0, 'agy enforce must exit 0');
+  assert.ok(agyEnf.stdout.length > 0, 'agy enforce must still emit deny protojson when appendLog fails');
+  const parsedAgy = JSON.parse(agyEnf.stdout) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(parsedAgy).sort(), ['decision', 'reason']);
+  assert.equal(parsedAgy.decision, 'deny');
+  assert.ok(String(parsedAgy.reason).includes(srcRel));
+  assertLogDiag(agyEnf.stderr, 'agy enforce');
+
+  // Bypass path still allows with exit 0 + empty stdout + sanitized log diagnostic on stderr
+  const bypassRes = runMain(['--via', 'claude'], claudeFile(enfRoot, 'Write', path.join(enfRoot, 'tools/demo/src/bypassed.ts')));
+  assert.equal(bypassRes.exitCode, 0, 'bypass must stay exit 0 when appendLog fails');
+  assert.equal(bypassRes.stdout, '', 'bypass must keep empty stdout');
+  assertLogDiag(bypassRes.stderr, 'bypass');
+
+  // Unknown-tool path still allows with exit 0 + empty stdout + sanitized log diagnostic on stderr
+  const unknownPayload = j({
+    hook_event_name: 'PreToolUse',
+    cwd: enfRoot,
+    tool_name: 'apply_patch_v9',
+    tool_input: { file_path: path.join(enfRoot, 'tools/demo/src/unknown.ts') },
+  });
+  const unknownRes = runMain(['--via', 'claude'], unknownPayload);
+  assert.equal(unknownRes.exitCode, 0, 'unknown-tool must stay exit 0 when appendLog fails');
+  assert.equal(unknownRes.stdout, '', 'unknown-tool must keep empty stdout');
+  assertLogDiag(unknownRes.stderr, 'unknown-tool');
+
+  // 2. Observe mode still allows with exit 0 + empty stdout + sanitized log diagnostic on stderr
+  const obsRoot = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/log-fail-obs' });
+  fs.mkdirSync(logFilePath(obsRoot), { recursive: true });
+  const obsRes = runMain(['--via', 'agy'], agyFile(obsRoot, 'write_file', path.join(obsRoot, srcRel)));
+  assert.equal(obsRes.exitCode, 0, 'observe must stay exit 0 when appendLog fails');
+  assert.equal(obsRes.stdout, '', 'observe must keep empty stdout');
+  assertLogDiag(obsRes.stderr, 'observe');
+});
