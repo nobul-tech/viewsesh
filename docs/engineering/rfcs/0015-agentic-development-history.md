@@ -6,6 +6,11 @@
 
 ## Versions
 
+- v1.11 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) marks
+  `REQ-PRC-012` superseded by `RFC-0000` `REQ-GOV-023` (`D8326-016`, `P19`) and
+  updates the review matrix for the CI-checked subagent-orchestrating
+  `rfc-reviewer` convergence loop (`REQ-GOV-021` to `025`). Archives `v1.8` in
+  `0015-agentic-development-history.md`.
 - v1.10 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   completed process rollout items and the resolved parser question
   (`REF-0015-01`, `REF-0015-02`) plus the process test matrix (`TC-0015-01`) to

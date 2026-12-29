@@ -11,6 +11,11 @@
 
 Versions:
 
+- v1.9 (2026-12-28, M1062-010) removes rejected `RFC-0038` from Rollout
+  Milestone 4's active cleanup list (exempt as `Rejected` under `REQ-GOV-081`,
+  `D1062-006`), replaces `F-TDD-001` with `F-MCP-001` in `TC-0040-02` (zero
+  normative changes), and archives `v1.6` in
+  `0040-governance-lifecycle-history.md`.
 - v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) records
   commander acceptance (`D1062-002`), reconciles `REQ-GOV-051`/`070`
   `countSentences()` grammar and `#425` staging under `D1062-005` (`review
@@ -33,26 +38,7 @@ Versions:
   nonexistent negative-control fixtures into fenced `EX-0040-03` blocks, and
   re-syncs `EX-0040-01/02/03` exact counts. Archives `v1.4` in
   `0040-governance-lifecycle-history.md`.
-- v1.6 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 7 Round 6
-  `rfc-reviewer` findings (`R6-OBJ-01` to `03`, `R6-COR-01` to `04`) under
-  commander ruling `D1062-001`: grandfathers committed `docs/decisions.md`
-  `Decision` and `rationale` cells from `REQ-GOV-082` `RFI` failures while
-  keeping newly added `+` decision rows strictly blocking (keyed by unique row
-  `ID` against `HEAD`/`<mergeBase>` so permitted blank-`rationale` backfills
-  stay unflagged); recognizes exact reserved `REQ-<AREA>-<NNN>` range-start
-  tokens in `rfcs/README.md` `## Requirement ID ranges` paired with range
-  syntax (`REQ-GOV-081`); exempts non-RFC top-of-file inline `v<M>.<N>`
-  version-changelog paragraphs (excluding `docs/design-principles.md`) strictly
-  from superseded/retired/Rejected failures and adds standalone `superseded` to
-  automatic lineage keywords (`REQ-GOV-081`); moves `P25` plain-language
-  new-decision authoring out of `[property]` `REQ-GOV-051` into Design and
-  `REQ-GOV-093`; corrects committed-row immutability attribution from
-  `D7141-051` to `D2432-001`/`D1062-001`/`P25`; updates `rfcs/{0000,0008,0015}`
-  `## Sources` to `v1.75`/`v1.68` and `0040-examples.md`; and fixes active
-  `compliance-verifier.md`, `docs/progress.md` and Milestone 4 superseded-ID
-  entries (`D2ffd-003`, `D8326-021`, `D8326-022`). Archives `v1.3` in
-  `0040-governance-lifecycle-history.md`.
-- Older versions (v1.0 to v1.5): see
+- Older versions (v1.0 to v1.6): see
   [version history](../docs/engineering/rfcs/0040-governance-lifecycle-history.md).
 
 ## Summary
@@ -652,9 +638,7 @@ Ordered delivery milestones tracked in
    (adding `Superseded by` prefix on `TC-0005-28`),
    `rfcs/0007-agent-attestation.md`, `rfcs/0008-repository-build-release.md`,
    `rfcs/0015-agentic-development.md`, `rfcs/0016-change-delivery-lifecycle.md`,
-   Proposed `rfcs/0038-tdd-and-verification.md` +
-   `0038-tdd-and-verification-{diagrams,reference}.md`, pre-existing
-   active supplements (`0008-repository-build-release-rollout.md`,
+   pre-existing active supplements (`0008-repository-build-release-rollout.md`,
    `0015-agentic-development-rollout.md`,
    `0016-change-delivery-lifecycle-reference.md`), `docs/features.json`
    (`F-DLV-011`), `docs/progress.md`, `tools/repo-check/src/progress-rotate.ts`
@@ -872,7 +856,7 @@ None.
   `check:refs`/JSON/shorthand-fixture/waiver/PR-transition examples
   (`EX-0040-03`).
 - [0040-governance-lifecycle-history.md](../docs/engineering/rfcs/0040-governance-lifecycle-history.md):
-  archived `Versions:` entries (`v1.0` to `v1.5`, `REQ-GOV-016`).
+  archived `Versions:` entries (`v1.0` to `v1.6`, `REQ-GOV-016`).
 - [0040-governance-lifecycle-test-plan.md](../docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md):
   environment verification cases (`TC-0040-01`) and unit, property and
   negative-control verification matrix (`TC-0040-02`).
@@ -887,14 +871,14 @@ None.
   `docs/decisions.md` rows and 96 active files at `80595d0d` plus live 40-RFC
   active-range measurements on the proposed `RFC-0040` tree (2026-12-27;
   summarized in `docs/plans/424-unified-governance-lifecycle.md` at `ea587bde`).
-- S3: `docs/decisions.md` v1.78 (`D7141-029`, `D7141-035`, `D7141-038`,
+- S3: `docs/decisions.md` v1.79 (`D7141-029`, `D7141-035`, `D7141-038`,
   `D7141-041`, `D7141-051`, `D7141-056`, `D7141-071`, `D7141-136`, `D40ff-008`,
   `D65ce-063`, `D65ce-064`, `D2432-001`, `D2432-008`, `D2882-019`,
   `D8326-003`, `D8326-004`, `D8326-010`, `D8326-013`, `D8326-016`,
   `D8326-023`, `D8326-024`, `D8efc-001` to `D8efc-004`, `D2ffd-001`,
-  `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001` to `D1062-005`; plus
-  superseded `D7141-050`, `D2432-002`, `Df9cf-050`, `Df9cf-061`, `D8326-018`,
-  `D8326-021`, `D8326-022`, `D2ffd-003`).
+  `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001` to `D1062-006`; plus
+  superseded `D7141-050`, `D2432-002`, `Df9cf-050`, `Df9cf-061`, `D8326-012`,
+  `D8326-018`, `D8326-021`, `D8326-022`, `D2ffd-003`).
 - S4: Repository governance, workflow and tooling files at `c6f9fd55` (and
   `9ae8974d` plus `D1062-002`–`005` additions): `docs/design-principles.md`
   v1.70 (`P1`–`P25`), `docs/plans/424-unified-governance-lifecycle.md`,

@@ -60,7 +60,7 @@ rollover (REQ-GOV-016 to 019, REQ-RDR-013, D8326-004, D8326-010, D8326-014).
 | [0035](0035-hook-pr-preflight.md) | Hook — pr-preflight | Proposed |
 | [0036](0036-rfc-reader.md) | Reading RFCs without the change log | Proposed |
 | [0037](0037-mcp-server.md) | Read-only stdio MCP server | Proposed |
-| [0038](0038-tdd-and-verification.md) | Test-driven development and verification architecture | Proposed |
+| [0038](0038-tdd-and-verification.md) | Test-driven development and verification architecture | Rejected |
 | [0040](0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted |
 | [0041](0041-github-issue-governance.md) | GitHub issue governance | Accepted |
 | [0042](0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted |
@@ -91,7 +91,7 @@ governance and `issue-preflight` (#425, D2ffd-006).
 
 | Range | RFC |
 | ----- | --- |
-| `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements, `rfc-reviewer` and lifecycle rules, `001`–`028` defined, #195, #357, #424, D8326-004, D8326-010, D8326-014, D8326-016, D2ffd-001, D1062-001, v0.0) |
+| `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements, `rfc-reviewer` and lifecycle rules, `001`–`029` defined, #195, #357, #424, D8326-004, D8326-010, D8326-014, D8326-016, D2ffd-001, D1062-001, D1062-006, v0.0) |
 | `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`–`086`, `090`–`093`, `100` defined, Accepted D1062-002, D2ffd-001/002/004/005, D1062-001, P25, #424, v0.0/v0.1) |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
@@ -156,7 +156,7 @@ governance and `issue-preflight` (#425, D2ffd-006).
 | `REQ-HOK-600` to `649` | 0042 (`issue-preflight`, `600`–`610` defined, `611`–`649` open, Accepted D1062-004, D2ffd-004/006, #425, v0.0) |
 | `REQ-RDR-001` and up | 0036 (local RFC reader) |
 | `REQ-MCP-001` to `049` | 0037 (read-only stdio MCP server, Phase 6, #368, D7141-118, v0.2) |
-| `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, `001`–`036` defined, `037`–`049` open, D8326-012, v0.0 and v0.1) |
+| `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, Rejected under D1062-006; `001`–`036` retained historically) |
 | `REQ-HOC-001` and up | 0039 (OpenCode development harness, `0039-harness-opencode.md`, queued under D8efc-004, #431, v0.0) |
 | `REQ-ISS-001` to `099` | 0041 (issue governance, `001`–`017` defined, `018`–`099` open, Accepted D1062-003, D2ffd-004–006, #425, v0.0) |
 

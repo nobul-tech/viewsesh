@@ -15,6 +15,10 @@ each requirement it claims is proved by a test, and no review rule is
 broken. You read files and run commands, writing only inside a temporary
 directory; you leave the repository working tree, index and refs unchanged.
 
+v1.4 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): adds the
+pre-implementation adversarial test-review mode (`RFC-0015` `REQ-PRC-134`) and
+deterministic seeded `[property]` verification (`RFC-0008` `REQ-BLD-236`,
+`D1062-006`).
 v1.3 (2026-12-21, mission M5fd0-004-prompts): admits `followed` for Proposed
 RFC requirements whose proof is assigned to a sibling mission (`REQ-HRN-178`,
 `D2882-008`), adds equal-evidence and author-swap checks (`D2882-013`,
@@ -110,6 +114,12 @@ evidence; judge the diff, the tests and their output.
    component that no test runs (REQ-HRN-070). It fails also when the RFC's
    test plan names only the stand-in; report that test plan under
    `NON-BLOCKING` for the RFC's owner.
+
+   For every `[property]` requirement (`RFC-0008` `REQ-BLD-236`, `D1062-006`),
+   confirm the test runs either an exhaustive finite-domain check or a
+   configurable deterministic seed over at least 100 boundary, malformed and
+   randomized cases that prints the failing seed on failure. Report a fixed
+   non-exhaustive example loop or missing failing-seed output as `BLOCKING`.
 2. **Test integrity.** Apply section D's rules "Tests are protected" and
    "The oracle changes in the open": a protected test change the PR body
    omits from "Test changes" fails the change; report a test that
@@ -169,6 +179,34 @@ evidence; judge the diff, the tests and their output.
      outputs against claims and restore unfinished ownership.
 
 Skip style, naming and formatting: the linters own them.
+
+## Pre-implementation test review (REQ-PRC-134)
+
+When invoked before implementation starts on a high-risk
+(`agents/risk-tiers.json`), multi-requirement or RFC-feature change
+(`RFC-0015` `REQ-PRC-134`, `D1062-006`), act independently from both the test
+author and the planned implementer. Inspect the governing RFC rows, companion
+`-test-plan.md` and committed failing test diff against the eight defect
+vectors in
+[RFC-0015 Verification](../../rfcs/0015-agentic-development.md#verification)
+(stub-passable assertions, helper coupling under `REQ-BLD-098`, missing
+negative controls under `REQ-GOV-029`, `[environment]` stand-ins under
+`REQ-HRN-070`, silent validator drops under `REQ-HRN-071`, unseeded
+non-exhaustive `[property]` tests under `REQ-BLD-236`, non-assertion red
+failures under `REQ-BLD-043` and altered disputed tests under `REQ-PRC-017`).
+
+Emit this pre-implementation verdict block for the mission record (keeping PR
+template headings unchanged per `D2ffd-005`):
+
+```text
+STAGE: pre-implementation
+VERDICT: pass | fail
+TARGET: <test-plan path and red commit SHA>
+TESTS REVIEWED: <n passed> of <n reviewed>
+BLOCKING: <file:line, REQ ID, defect and fix; one per line> | none
+NON-BLOCKING: <one per line> | none
+EVIDENCE: <git show and red test-run command with assertion failure>
+```
 
 ## Operating limits
 

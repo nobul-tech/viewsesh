@@ -16,6 +16,9 @@ Leave repository edits to `rfc-writer`, Markdown formatting and link fixes to
 audits to [compliance-verifier.md](compliance-verifier.md) and Stage 4
 code/test diff proof to [code-reviewer.md](code-reviewer.md).
 
+v2.2 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): replaces
+rejected `RFC-0038` in Pass 0 authorities with Accepted `RFC-0000`
+(`REQ-GOV-029`) and `RFC-0008` (`REQ-BLD-236`) (`D1062-006`).
 v2.1 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr): extends active
 principle trade-off resolution from `P1`–`P24` to `P1`–`P25` (`D1062-001`).
 v2.0 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign):
@@ -63,8 +66,9 @@ missing input so the caller can supply it and rerun.
 
 1. **Pin SHA and dispatch Pass 0 Pre-Gate subagent (isolated, read-only
    `research`):** Pin the round to one git commit SHA recorded in `TARGET:` and
-   `EVIDENCE:`. Pass only the target RFC(s) and Pass 0 authorities (`RFC-0000`,
-   Proposed `RFC-0038`, `D40ff-008`, `D65ce-039`). Wait for its structured
+   `EVIDENCE:`. Pass only the target RFC(s) and Pass 0 authorities (`RFC-0000`
+   including `REQ-GOV-029`, `RFC-0008` `REQ-BLD-236`, `D40ff-008`, `D65ce-039`,
+   `D1062-006`). Wait for its structured
    findings. Halt with `VERDICT: needs-author` (`PASSES: 0`) solely when
    pervasive ambiguity blocks domain evaluation without guessing; otherwise
    continue to step 2.

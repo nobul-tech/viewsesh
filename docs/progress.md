@@ -61,6 +61,14 @@ accepted all three RFCs under `D1062-002` through `D1062-005`.
     `F-ISS-001`–`004` and `F-HOK-600`–`602` in [features.json](features.json),
     and registered section-sliced `RFC-0040`/`0041`/`0042` `#Requirements` in
     `agents/rules/{build,harness}.md` (`REQ-HRN-069`, `REQ-ISS-015(7)`).
+  - Draft PR (`docs/M1062-010-rfc0038-explore-and-draft-pr`): audited all 36
+    `REQ-TDD-*` rows and four supplements of Proposed `RFC-0038`, recorded
+    review-after decision `D1062-006` (superseding `D8326-012`) rejecting
+    `RFC-0038` while folding paired negative controls (`RFC-0000 REQ-GOV-029`),
+    pre-implementation adversarial test review (`RFC-0015 REQ-PRC-134`) and
+    seeded `[property]` verification (`RFC-0008 REQ-BLD-236`). Cleaned active
+    `RFC-0038` references across `rfcs/`, `docs/features.json` and `agents/`,
+    keeping the PR in Draft state pending commander review.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks
     `#426` and `#357`): implement Accepted `RFC-0040` (`D1062-002`) test-first

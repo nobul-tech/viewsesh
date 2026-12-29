@@ -9,6 +9,12 @@
 
 Versions:
 
+- v1.14 (2026-12-28, M1062-010) adds `REQ-PRC-134` (`F-PRC-018`) and
+  `### Verification` step 1b for pre-implementation independent adversarial
+  test review on high-risk, multi-requirement or RFC-feature changes
+  (`D1062-006`) without adding PR template headings (`D2ffd-005`), and archives
+  `v1.11` in `0015-agentic-development-history.md`.
+
 - v1.13 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
   `RFC-0040` to `Accepted` (`D1062-002`) and adds Accepted `RFC-0041`
   (`D1062-003`) and `RFC-0042` (`D1062-004`) to "Boundaries with other RFCs"
@@ -25,13 +31,7 @@ Versions:
   `docs/engineering/357-replacements.csv` retirement under `D2ffd-001` (`S10`).
   Archives `v1.9` in `0015-agentic-development-history.md`.
 
-- v1.11 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) marks
-  `REQ-PRC-012` superseded by `RFC-0000` `REQ-GOV-023` (`D8326-016`, `P19`) and
-  updates the review matrix for the CI-checked subagent-orchestrating
-  `rfc-reviewer` convergence loop (`REQ-GOV-021` to `025`). Archives `v1.8` in
-  `0015-agentic-development-history.md`.
-
-- Older versions (v1.0 to v1.10): see
+- Older versions (v1.0 to v1.11): see
   [version history](../docs/engineering/rfcs/0015-agentic-development-history.md#versions).
 
 ## Summary
@@ -218,6 +218,7 @@ Design, "Work queue".
 | REQ-PRC-125 | When a mission starts, its owner shall retain responsibility through the authorized steps and verified handback in [Recovery](#recovery). [example] [environment] |
 | REQ-PRC-126 | If an interruption leaves a mission without verified results, then its parent shall reconcile the roster and recover unfinished assignments under [Recovery](#recovery). [example] [environment] |
 | REQ-PRC-127 | When work changes executable behavior, the mission owner shall assign the failing test, implementation and independent review to distinct authors under [Verification](#verification). [example] |
+| REQ-PRC-134 | Before implementation begins on any high-risk (`agents/risk-tiers.json`), multi-requirement or RFC-feature change, the mission owner shall obtain an independent pre-implementation adversarial test review (distinct from both test author and implementer) auditing the companion test plan and committed failing tests against the eight defect checks in [Verification](#verification) without adding a new always-required PR template heading (`D1062-006`, `D2ffd-005`); if a blocking defect is found (stub-passable oracle, helper coupling, missing negative control, `[environment]` stand-in, silent validator drop, non-exhaustive unseeded `[property]` test, non-assertion failure or altered disputed test), then implementation shall halt until the test author hardens the tests and obtains a passing pre-implementation review (`D40ff-008`). [example] |
 | REQ-PRC-128 | When reporting a result, the owner shall support each claim with the corresponding evidence stage and revision in [Verification](#verification). [example] |
 | REQ-PRC-129 | When asked what context it has, the agent shall answer from the material present when asked, identifying incomplete or uncertain selections under [Context reading](#delegation-worktrees-progress-and-handoff). [example] |
 | REQ-PRC-130 | When considering a governance simplification, the process owner shall compare effectiveness, cost and rework under [Measurement](#measurement) before proposing the change. [example] |
@@ -591,24 +592,37 @@ its issue and condensed form under REQ-PRC-101.
    Commit a named failing assertion against the intended subject. Run
    `npm run trace` and `npm run agents:sync` and commit derived changes
    with the test (Df9cf-027). A setup error requires repair and a rerun.
-2. Give the implementer the ID and committed test path. Verify the red
+2. For high-risk (`agents/risk-tiers.json`), multi-requirement or RFC-feature
+   changes (`REQ-PRC-134`, `D1062-006`), run an independent pre-implementation
+   adversarial test review (`agents/prompts/code-reviewer.md` pre-implementation
+   mode, distinct from both test author and implementer) over the companion test
+   plan and committed failing tests before implementation starts. Check eight
+   defect vectors: stub-passable oracles, production-helper coupling
+   (`REQ-BLD-098`), missing negative controls (`RFC-0000 REQ-GOV-029`), stand-in
+   `[environment]` wiring (`REQ-HRN-070`), silent validator drops
+   (`REQ-HRN-071`), unseeded or non-exhaustive fixed `[property]` tests
+   (`REQ-BLD-236`), non-assertion red failures (`REQ-BLD-043`) and edited
+   disputed tests (`REQ-PRC-017`). Record the passing pre-implementation review
+   in the mission log or PR `## Evidence` without adding a new always-required
+   PR template heading (`D2ffd-005`).
+3. Give the implementer the ID and committed test path. Verify the red
    and green revisions independently. Preserve order and assertions.
    Report an authorized exception with its exact scope in Test changes.
    Apply REQ-PRC-017 to a dispute. Include hook instructions, data and
    behavioral cases in test-first work (Df9cf-058).
-3. Apply the [review matrix](#review-matrix-and-compliance-verification).
+4. Apply the [review matrix](#review-matrix-and-compliance-verification).
    Check the default dependency and all rejection diagnostics under
    REQ-HRN-070 to 073. Missing coverage of the claimed subject or a
    silent rejection blocks the claim. Require a corrected test or
    diagnostic and fresh independent review. Scrubbed real output tests
    a parser. An environment claim also needs the actual invocation.
-4. Record [each stage](0000-rfc-process.md#evidence-model) separately.
+5. Record [each stage](0000-rfc-process.md#evidence-model) separately.
    Identify the command, subject, revision, configuration, result and
    limitations. For Proposed work awaiting a sibling's proof, identify
    the sibling and gap with `followed` (D2882-008). Keep the distinct
    scaffolding case of REQ-HRN-045. Return unsupported claims for
    evidence. Track partial delivery in a failing feature and issue.
-5. Verify the outgoing revision and each required job, including
+6. Verify the outgoing revision and each required job, including
    `ci-ok`, even if a watcher returns earlier. Recheck after a head
    change. For
    [protected tests](0008-repository-build-release.md#protecting-git-state),
@@ -829,7 +843,7 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0015-agentic-development-history.md):
-  archived `RFC-0015` changelog entries (`v1.0` to `v1.10`).
+  archived `RFC-0015` changelog entries (`v1.0` to `v1.11`).
 - [Rollout](../docs/engineering/rfcs/0015-agentic-development-rollout.md):
   `RFC-0015` cross-document rollout checklist (`REF-0015-01`) and resolved
   parser question (`REF-0015-02`).
@@ -855,6 +869,6 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
   scheduled for retirement under `D8326-023` and `D2ffd-001`).
 - S9: `docs/decisions.md` (`2026-12-21`, `D8326-016`, `REQ-PRC-012` superseded
   by `RFC-0000 REQ-GOV-023`).
-- S10: `docs/decisions.md` v1.78 (`D8326-006`, `D2ffd-001`, `D2ffd-002`,
+- S10: `docs/decisions.md` v1.79 (`D8326-006`, `D2ffd-001`, `D2ffd-002`,
   `D2ffd-004` to `006`, `D1062-001` superseding `D2ffd-003`, `D1062-002` to
-  `005`) and `docs/design-principles.md` v1.70 (`P12`, `P25`).
+  `006`) and `docs/design-principles.md` v1.71 (`P12`, `P25`).

@@ -1,6 +1,6 @@
 # RFC-0038: Test-driven development and verification architecture
 
-- Status: Proposed
+- Status: Rejected (2026-12-28, D1062-006)
 - Created: 2026-12-21
 - Authors: mission M8326-014-rfc0038-tdd-architecture (Antigravity)
 - Supersedes:
@@ -8,6 +8,11 @@
 
 Versions:
 
+- v1.1 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr) marks this
+  proposal `Rejected` under `D1062-006` (superseding `D8326-012`), retaining
+  the historical proposal and companion supplements per `RFC-0000` "Lifecycle"
+  while folding its three unique controls into Accepted `RFC-0000`
+  (`REQ-GOV-029`), `RFC-0008` (`REQ-BLD-236`) and `RFC-0015` (`REQ-PRC-134`).
 - v1.0 (2026-12-21, mission M8326-014-rfc0038-tdd-architecture) proposes the
   unified TDD and verification architecture (`REQ-TDD-001` to `036`, targets
   `v0.0` and `v0.1`), codifying `D8326-010` WHAT-vs-HOW separation, the
