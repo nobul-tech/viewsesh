@@ -5,6 +5,17 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.74 (2026-12-27, mission M2ffd-004-2ffd-decisions-research-plan) records
+`D2ffd-001` through `D2ffd-005` establishing the single-arrow zero-CSV
+governance model, standalone [design-principles.md](design-principles.md)
+without `(D*)` citation walls, `check:<target>` and `audit:<plural>` reference
+and review linters, `RFC-0040` through `RFC-0042` (`tools/governance/`, strict
+YAML frontmatter and compact 5-column `rfc-summary.md`), diff-derived PR
+transitions and the single author-conditional GitHub issue schema, marks
+`D7141-050`, `D2432-002`, `Df9cf-050`, `Df9cf-061`, `D8326-021` and
+`D8326-022` superseded, and moves v1.71 to
+[version history](decisions-history.md) (D8326-007).
+
 v1.73 (2026-12-26, mission M8efc-001-governance-and-opencode-bootstrap) adds
 `rationale` and all-or-nothing `superseded_by` columns (`D8efc-001`), logs
 `D8efc-001` through `D8efc-004` (unifying durable review storage under
