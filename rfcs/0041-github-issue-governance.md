@@ -179,10 +179,9 @@ runs one shared two-step preprocessor preserving 1-based raw line numbers:
    home-path and envelope shapes while adding secret, PEM, control and full
    24-code-point `REQ-HRN-108` bidi/zero-width/line-separator checks) over the
    raw title and raw unstripped body across all five profiles so secrets,
-   private paths, unmarked transcript envelopes and hidden
-   bidi characters inside fenced code blocks (such as `bug_report.yml`'s
-   `render: text` field), inline code spans, HTML comments or titles never
-   evade detection.
+   private paths, unmarked transcript envelopes and hidden bidi characters
+   inside fenced code blocks (such as `bug_report.yml`'s `render: text`
+   field), inline code spans, HTML comments or titles never evade detection.
 2. **Step 2 (Internal profiles 3–5 only):** Execute a closed, deterministic
    `O(N)` lexical subset rather than a full CommonMark/GFM block, link or
    autolink AST parser (`D7141-071` scope boundary): replace fenced code blocks
@@ -296,8 +295,8 @@ per `REQ-PRC-019`):
 - `RFC-0004` (`T14`–`T16`): cover `issues.yml`, `issue:view` and
   `issue-preflight` threat rows.
 - `RFC-0005` (`REQ-HRN-080`, `172`): widen the MCP single-path deny carve-out
-  from PR mutations to the shared four-tool PR + issue allow-list (section-sliced
-  `RFC-0041#Requirements` in `agents/rules/build.md` and
+  from PR mutations to the shared four-tool PR + issue allow-list
+  (section-sliced `RFC-0041#Requirements` in `agents/rules/build.md` and
   `RFC-0042#Requirements` in `agents/rules/harness.md` per `REQ-HRN-069` /
   `REQ-ISS-015(7)` already completed at acceptance under `D1062-003`/`004`).
 - `RFC-0008` (`REQ-BLD-116`, CI workflows): align `workflows.ts` `allowIssues`,

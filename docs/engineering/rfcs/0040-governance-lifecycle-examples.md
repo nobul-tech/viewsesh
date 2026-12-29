@@ -232,7 +232,8 @@ independent `D2882-019` evidence stages):
 }
 ```
 
-Compact `docs/engineering/active-decisions.md` excerpt:
+Compact `docs/engineering/active-decisions.md` excerpt (historical
+pre-acceptance `docs/decisions.md` v1.75 snapshot):
 
 ```markdown
 <!-- Generated from docs/decisions.md by npm run governance:sync (RFC-0040 REQ-GOV-074);
@@ -277,7 +278,7 @@ em-dashes in `RFC-0024`–`0035` H1 titles — and the JSON indexes):
 
 `check:refs`/`audit:refs` text and `--json` diagnostics, waivers, fixtures,
 diff-derived pull request rollout and `rfc --query` JSON examples
-(`REQ-GOV-064`, `REQ-GOV-080` to `REQ-GOV-092`).
+(`REQ-GOV-064`, `REQ-GOV-080`–`086`, `REQ-GOV-090`–`092`).
 
 Blocking `Found:`/`Fix:`/`Retest:` text output:
 
@@ -382,8 +383,9 @@ rows per `D8efc-001`; active obligations and implementation code stay unchanged.
 
 Deterministic
 `npm run --silent rfc -- --query --status=Accepted --req-area=GOV --json`
-output (`schemaVersion: 1`, `REQ-GOV-064`, emitting full `RfcIndexEntry`
-objects matching `docs/engineering/rfc-index.json`):
+output (`schemaVersion: 1`, `REQ-GOV-064`, historical pre-acceptance snapshot
+before `RFC-0000` v1.7 and `D1062-002` acceptance of `RFC-0040`, emitting full
+`RfcIndexEntry` objects matching `docs/engineering/rfc-index.json`):
 
 ```json
 {

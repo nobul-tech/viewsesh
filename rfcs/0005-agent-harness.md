@@ -445,9 +445,8 @@ superseding REQ-HRN-282; D717a-002, D717a-003, D717a-004):
   single-path denies to four PR and issue tools (`create`/`update` pull request
   and issue), pending `#425`'s coordinated companion amendment to `REQ-HRN-080`
   and `REQ-HRN-172` (`D1062-003`, `D1062-004`, S8). A Claude Code deny rule
-  takes precedence over
-  an allow rule, so `mcp__github__*` stays in the allow list and still
-  covers every other GitHub MCP tool.
+  takes precedence over an allow rule, so `mcp__github__*` stays in the allow
+  list and still covers every other GitHub MCP tool.
 
 | Harness | Checked-in file | Explicit `permissions.allow` entries | Notes |
 | --------- | ----------------- | -------------------------------------- | ------- |

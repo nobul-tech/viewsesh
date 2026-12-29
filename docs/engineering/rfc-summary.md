@@ -111,7 +111,7 @@ agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Accepted (2026-12-09, D7141-098); v1.32; 168345c; Q:5; REQ-HRN-001 to 017, 025
+Accepted (2026-12-09, D7141-098); v1.32; 168343c; Q:5; REQ-HRN-001 to 017, 025
 to 074, 080 to 082, 171 to 182, 250 to 293, 306 to 307;
 Out:0000,0001,0003,0004,0007,0008,0010,0012,0013,0014,0015,0016,0017,0021,0023,0040,0041,0042;
 In:0000,0004,0007,0008,0014,0015,0016,0017,0019,0020,0022,0023,0040
@@ -717,7 +717,7 @@ pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019` evidence,
 
 ## RFC-0040: Unified governance lifecycle
 
-Accepted (2026-12-28, D1062-002); v1.8; 98215c; Q:none; REQ-GOV-050 to 053, 055,
+Accepted (2026-12-28, D1062-002); v1.8; 98247c; Q:none; REQ-GOV-050 to 053, 055,
 060 to 065, 070 to 076, 080 to 086, 090 to 093, 100;
 Out:0000,0005,0008,0015,0016,0032,0036,0041; In:0000,0005,0008,0015,0016,0036
 
@@ -726,14 +726,14 @@ frontmatter, `tools/governance/` indexes and `check:refs`/`audit:refs` (`#424`).
 
 ## RFC-0041: GitHub issue governance
 
-Accepted (2026-12-28, D1062-003); v1.8; 67583c; Q:none; REQ-ISS-001 to 017;
+Accepted (2026-12-28, D1062-003); v1.8; 67580c; Q:none; REQ-ISS-001 to 017;
 Out:0015,0016,0042; In:0005,0015,0016,0040,0042
 
 GitHub issue schema, web forms, linter and writer (`#425`).
 
 ## RFC-0042: Hook — issue-preflight
 
-Accepted (2026-12-28, D1062-004); v1.4; 46095c; Q:none; REQ-HOK-600 to 610;
+Accepted (2026-12-28, D1062-004); v1.4; 46097c; Q:none; REQ-HOK-600 to 610;
 Out:0041; In:0005,0015,0041
 
 Five-harness `gh issue` pre-flight hook and MCP denies (`#425`).

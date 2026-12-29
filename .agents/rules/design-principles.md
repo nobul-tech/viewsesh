@@ -120,12 +120,11 @@ RFC-0038/0039 from Accepted RFC-0040–0042 (`D1062-002`–`004`). See
   (`REQ-TDD-001`–`049`) and RFC-0039 (`REQ-HOC-*`, #431); implement Accepted
   RFC-0040 (`REQ-GOV-050`–`149`, #424), RFC-0041 (`REQ-ISS-001`–`099`, #425)
   and RFC-0042 (`REQ-HOK-600`–`649`, #425); schedule high-leverage
-  `agents/skills/` for
-  v0.0/v0.1. Persist `rfc-reviewer` runs in `docs/engineering/reviews/rfcs/`
-  (UTC HH-MM, `REV-<NNNN>-<NN>`, all agent types write, caller commits/pushes,
-  `rfc-reader.ts` unchanged, #426); commit new `D*` pre-review; sequence
-  bootstrap (#431) -> #424+#425 -> #426 -> RFC-0039 + 22 Proposed RFCs
-  ([RFC-0000](rfcs/0000-rfc-process.md)).
+  `agents/skills/` for v0.0/v0.1. Persist `rfc-reviewer` runs in
+  `docs/engineering/reviews/rfcs/` (UTC HH-MM, `REV-<NNNN>-<NN>`, all agent
+  types write, caller commits/pushes, `rfc-reader.ts` unchanged, #426); commit
+  new `D*` pre-review; sequence bootstrap (#431) -> #424+#425 -> #426 ->
+  RFC-0039 + 22 Proposed RFCs ([RFC-0000](rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** MIT; free OSS preferred.
   Evaluate/approve tools (explicit advisory exceptions). Exact pins/approvals
   in `.github/tool-pins.json`; 30-day age except security fixes + exact-version

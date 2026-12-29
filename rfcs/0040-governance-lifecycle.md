@@ -586,11 +586,11 @@ Ordered delivery milestones tracked in
    (`RFC-0005`), drop replaced `REQ-GOV-006`–`015` from failing `F-GOV-001` in
    `docs/features.json` (with `## Test changes` disclosure per
    `RFC-0008 REQ-BLD-048`), and record spec-level `P19` bot-exemption narrowing
-   notes across `RFC-0000 REQ-GOV-025`, `RFC-0005 REQ-HRN-180`, `RFC-0007
-   REQ-HRN-104`, `RFC-0008 REQ-BLD-055`, `RFC-0015 REQ-PRC-001`–`003`/`026` and
-   `RFC-0016 REQ-DLV-004`/`008`–`009` (runtime `<mergeBase>`
-   `.github/bot-authors.json` enforcement activates in Milestones 2 and 4 when
-   `pr-review-check.ts` and `pr-metadata.ts` ship).
+   notes across `RFC-0000 REQ-GOV-025`, `RFC-0005 REQ-HRN-180`, `RFC-0008
+   REQ-BLD-055` (inherited by `RFC-0007 REQ-HRN-104`), `RFC-0015
+   REQ-PRC-001`–`003`/`026` and `RFC-0016 REQ-DLV-004`/`008`–`009` (runtime
+   `<mergeBase>` `.github/bot-authors.json` enforcement activates in Milestones
+   2 and 4 when `pr-review-check.ts` and `pr-metadata.ts` ship).
 2. **Workspace rename and dual-format tooling (`REQ-GOV-070`, `#424`):** Rename
    `tools/trace/` to `tools/governance/` with acyclic leaf exports (relocating
    the single canonical `macos-metadata.ts` predicate per
@@ -649,10 +649,10 @@ Ordered delivery milestones tracked in
    `rfcs/0005-agent-harness.md` (`## Motivation`, `### Context profiles`,
    `### RFC summary`, `### Always-loaded text`),
    `0005-agent-harness-rollout.md` and `0005-agent-harness-test-plan.md`
-   (adding `Superseded by` prefix on `TC-0005-28`), `rfcs/0007-agent-attestation.md`,
-   `rfcs/0008-repository-build-release.md`, `rfcs/0015-agentic-development.md`,
-   `rfcs/0016-change-delivery-lifecycle.md`, Proposed
-   `rfcs/0038-tdd-and-verification.md` +
+   (adding `Superseded by` prefix on `TC-0005-28`),
+   `rfcs/0007-agent-attestation.md`, `rfcs/0008-repository-build-release.md`,
+   `rfcs/0015-agentic-development.md`, `rfcs/0016-change-delivery-lifecycle.md`,
+   Proposed `rfcs/0038-tdd-and-verification.md` +
    `0038-tdd-and-verification-{diagrams,reference}.md`, pre-existing
    active supplements (`0008-repository-build-release-rollout.md`,
    `0015-agentic-development-rollout.md`,
@@ -681,10 +681,9 @@ Ordered delivery milestones tracked in
    active `357-*.csv` links, rebase or remove all active inbound Markdown
    links to `docs/plans/357-rfc-consolidation.md`
    (`rfcs/0000-rfc-process.md` `[plan]` reference,
-   `rfcs/0016-change-delivery-lifecycle.md` `REQ-DLV-065` / maintenance
-   sections, active `docs/progress.md`
-   entries, and refreshing or archiving
-   `docs/plans/424-unified-governance-lifecycle.md` to
+   `rfcs/0016-change-delivery-lifecycle.md` `## Requirements` and
+   `### Automated API review` sections, active `docs/progress.md` entries, and
+   refreshing or archiving `docs/plans/424-unified-governance-lifecycle.md` to
    `docs/plans/completed/` in the closing `#424` PR) before archiving
    `docs/plans/357-rfc-consolidation.md` to `docs/plans/completed/`, delete
    all six `docs/engineering/357-*.csv` files (`REQ-GOV-055`), wire

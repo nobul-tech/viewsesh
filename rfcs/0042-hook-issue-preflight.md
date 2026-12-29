@@ -114,10 +114,9 @@ zero-dependency `P11` detector/redactor helper canonically hosted in acyclic
 leaf `tools/governance/src/` (or staged unidirectionally in
 `tools/repo-check/src/` until `#424` Milestone 2 relocates it, ensuring
 in-process `evaluateIssueLint()` imports stay strictly acyclic per `RFC-0008`
-`REQ-BLD-003`). This RFC has
-zero normative dependence on unaccepted `Proposed` RFCs; any reference to
-`Proposed` `RFC-0017`–`0020`, `0023` or `0039` (`#431`) is a non-normative
-coordination pointer only (`P19`, `D2432-001`).
+`REQ-BLD-003`). This RFC has zero normative dependence on unaccepted `Proposed`
+RFCs; any reference to `Proposed` `RFC-0017`–`0020`, `0023` or `0039` (`#431`)
+is a non-normative coordination pointer only (`P19`, `D2432-001`).
 
 Pure core TypeScript interface (`tools/agent-hooks/src/issue-preflight/`);
 `IssuePreflightDecision.exitCode` is the semantic core/linter exit code (`0`
@@ -257,15 +256,16 @@ staying inside `leak-check.ts`'s `viewsesh` allow-list (`D65ce-043`,
 - **Sanitized output and logs (`P11`, `REQ-HRN-044`, `071`):** All warnings,
   denials and daily JSONL compliance logs strip home paths, emails, secrets,
   raw commands, issue bodies and C0/C1/24-code-point `REQ-HRN-108`
-  bidi/zero-width/line-separator characters via the shared
-  `P11` helper and five-step pre-emission validator (`REQ-HOK-604`, `608`,
-  `609`), resolving `<git-common-dir>` strictly from the viewsesh checkout.
-- **Residual risks (tracked in `RFC-0004` T15 and T16 with owners and triggers):**
+  bidi/zero-width/line-separator characters via the shared `P11` helper and
+  five-step pre-emission validator (`REQ-HOK-604`, `608`, `609`), resolving
+  `<git-common-dir>` strictly from the viewsesh checkout.
+- **Residual risks (tracked in `RFC-0004` T15 and T16 with owners and
+  triggers):**
   1. *Opaque shell wrappers and direct REST calls:* Commands hidden inside
      `sh -c "$CMD"`, `$VAR` expansion, PowerShell `&`, or raw `curl`/`gh api`
      calls to `/issues` bypass static command tokenization. Mitigated by
-     `issue-writer`, `RFC-0014` evals and `issues.yml`. Owner: `hook maintainer`;
-     trigger: `>= 1` observed agent bypass in `issues.yml`.
+     `issue-writer`, `RFC-0014` evals and `issues.yml`. Owner:
+     `hook maintainer`; trigger: `>= 1` observed agent bypass in `issues.yml`.
   2. *`D65ce-053` SHA-256 unloaded project hooks:* Cursor 2.x and Antigravity
      watcher on SHA-256 repos may skip project hooks until vendor fixes ship
      (`#219`). Mitigated by `npm run check:issue`, `issues.yml` and M4. Owner:

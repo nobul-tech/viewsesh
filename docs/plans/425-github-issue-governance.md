@@ -34,12 +34,12 @@ compliance audit baseline and the 204-issue empirical `Task` schema baseline.
 
 - [#425][425] (this plan; v0.0; blocks `#426`): standardize GitHub issue
   creation, lifecycle rules and native dependency governance across all five
-  v0.0 harnesses via `RFC-0041` and `RFC-0042`. Auto-generate the three public
-  web forms plus `config.yml`, keep templated `Task` issues CLI-only, ship the
-  shared local and Actions linter, deliver core four-harness plus OpenCode
-  baseline authoring and `issue-preflight` ahead of `#426`, and track OpenCode
-  native plugin/agent-sync and Codex/OpenCode evaluation enrollment with
-  `#431`.
+  v0.0 harnesses via Accepted `RFC-0041` (`D1062-003`) and `RFC-0042`
+  (`D1062-004`, `D1062-005`). Auto-generate the three public web forms plus
+  `config.yml`, keep templated `Task` issues CLI-only, ship the shared local
+  and Actions linter, deliver core four-harness plus OpenCode baseline
+  authoring and `issue-preflight` ahead of `#426`, and track OpenCode native
+  plugin/agent-sync and Codex/OpenCode evaluation enrollment with `#431`.
 - [#424][424] (co-designed peer; v0.0; blocks `#426` and `#357`): deliver the
   unified five-entity governance lifecycle (Accepted `RFC-0040`, `D1062-002`,
   `tools/governance/`, RFC YAML frontmatter, `check:refs`/`audit:refs`,
@@ -143,33 +143,37 @@ supplements (`5 of 15` authorities passed, excluded as a template per
 
 ## Delivery sequence and gates
 
-### Foundation decision and plan (`D2ffd-006`)
+### Foundation decision and plan (`D2ffd-006`, merged in `#438`)
 
-- Record `D2ffd-006` in [decisions.md](../decisions.md) (v1.76), update
-  `P16` in [design-principles.md](../design-principles.md) (v1.69) and commit
-  this plan ahead of `rfc-reviewer` (`D1062-001`).
+- Recorded `D2ffd-006` in [decisions.md](../decisions.md) (v1.76), updated
+  `P16` in [design-principles.md](../design-principles.md) (v1.69) and
+  committed this plan ahead of `rfc-reviewer` (`#438`, `9ae8974d`,
+  `D1062-001`).
 
-### Specification and independent review (`RFC-0041`, `RFC-0042`)
+### Specification, independent review and acceptance (`RFC-0041`, `RFC-0042`)
 
-- Author `rfcs/0041-github-issue-governance.md` (`REQ-ISS-001` to `017`) plus
-  `docs/engineering/rfcs/0041-github-issue-governance-{reference,diagrams,examples,test-plan,history}.md`.
-- Author `rfcs/0042-hook-issue-preflight.md` (`REQ-HOK-600` to `610`) plus
-  `docs/engineering/rfcs/0042-hook-issue-preflight-{diagrams,test-plan,history}.md`.
-- Register both RFCs as `Proposed` in [rfcs/README.md](../../rfcs/README.md)
-  and add failing feature groups (`F-ISS-001` to `F-ISS-004`, `F-HOK-600` to
-  `F-HOK-602`) in [docs/features.json](../features.json) (`P8`).
-- Converge both RFCs through subagent-orchestrating `rfc-reviewer`
-  (`REQ-GOV-021` to `025`), `doc-reviewer` and `compliance-verifier`.
-- Obtain commander or delegated session-commander acceptance (`D7141-071`)
-  before implementation code edits; register section-sliced
+- Authored and merged `rfcs/0041-github-issue-governance.md` (`REQ-ISS-001` to
+  `017`) plus
+  `docs/engineering/rfcs/0041-github-issue-governance-{reference,diagrams,examples,test-plan,history}.md`,
+  and `rfcs/0042-hook-issue-preflight.md` (`REQ-HOK-600` to `610`) plus
+  `docs/engineering/rfcs/0042-hook-issue-preflight-{diagrams,test-plan,history}.md`;
+  converged both through `rfc-reviewer` (`REQ-GOV-021` to `025`),
+  `doc-reviewer` and `compliance-verifier`, and registered failing feature
+  groups (`F-ISS-001` to `F-ISS-004`, `F-HOK-600` to `F-HOK-602`) in
+  [docs/features.json](../features.json) (`#438`, `9ae8974d`, `P8`).
+- Promoted both RFCs to `Accepted` in [rfcs/README.md](../../rfcs/README.md)
+  under commander rulings `D1062-003` (`RFC-0041` v1.7, reconciled v1.8 under
+  `D1062-005`) and `D1062-004` (`RFC-0042` v1.3, reconciled v1.4 under
+  `D1062-005`), and registered section-sliced
   `rfcs/0041-github-issue-governance.md#Requirements` in `agents/rules/build.md`
   and `rfcs/0042-hook-issue-preflight.md#Requirements` in
-  `agents/rules/harness.md` (`REQ-HRN-069`, `REQ-HRN-254`), and follow up with
-  coordinated narrow amendments to Accepted `RFC-0004` (`T14`–`T16`),
-  `RFC-0005` (`REQ-HRN-080`, `172`), `RFC-0008` (`REQ-BLD-116`,
-  `workflows.ts`), `RFC-0014`, `RFC-0015` (`REQ-PRC-095`, `101`, `102`) and
-  `RFC-0016` (maintenance item 19) following `#424`'s merged RFC amendments
-  (`#441`, `88ce4833`; `REQ-PRC-019`).
+  `agents/rules/harness.md` (`REQ-HRN-069`, `REQ-HRN-254`, `REQ-ISS-015(7)`).
+- Remaining specification gate ahead of or atomically with `#425` code PRs:
+  land coordinated narrow companion amendments to Accepted `RFC-0004`
+  (`T14`–`T16`), `RFC-0005` (`REQ-HRN-080`, `172`), `RFC-0008`
+  (`REQ-BLD-116`, `workflows.ts`), `RFC-0014`, `RFC-0015` (`REQ-PRC-095`,
+  `101`, `102`) and `RFC-0016` (maintenance item 19) following `#424`'s
+  merged RFC amendments (`#441`, `88ce4833`; `REQ-PRC-019`).
 
 ### Core prerequisites, forms, linter and four-harness baseline (`#425`)
 
@@ -185,8 +189,11 @@ supplements (`5 of 15` authorities passed, excluded as a template per
   (structured `REQ-ISS-010(3)` body, `--type Task`, `--label automated`,
   `--body-file`, node-computed ISO dates, `activeOperationalMilestone` env
   resolution and `report-failure.test.ts`, plus removing `--limit 200` on
-  `status.ts` and `review.ts`) and `#147`; extract shared `countSentences()`
-  with `tools/repo-check/src/progress.ts`; and ship bounded, T8-sanitized
+  `status.ts` and `review.ts`) and `#147`; share unified linear `O(n)`
+  `countSentences()` in leaf `tools/governance/src/decisions.ts` across
+  `decisions.ts`, `issue-lint.ts` and `tools/repo-check/src/progress.ts`
+  (interim `tools/repo-check/` staging if `#425` precedes `#424`;
+  `D1062-005`); and ship bounded, T8-sanitized
   `npm run issue:view -- <n> [--json]`.
 - Implement `.github/ISSUE_TEMPLATE/*.yml` generation from `REF-0041-02` with
   drift checks in `npm run check` and
