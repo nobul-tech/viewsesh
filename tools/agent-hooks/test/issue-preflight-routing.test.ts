@@ -1,0 +1,618 @@
+// Unit and fast environment tests for issue-preflight exit routing, bounded
+// denial formatting, <body-file> redaction, P11 sanitization, and short child
+// timeout fail-open behavior (RFC-0042 REQ-HOK-604; TC-0042-01, TC-0042-02;
+// REQ-HRN-044, REQ-HRN-071, D40ff-008, D65ce-021).
+//
+// Sensitive test inputs are assembled dynamically at runtime so corpus-guard
+// and secret-scan stay clean. Uses an existence-guarded dynamic import so the
+// RED commit fails strictly by AssertionError (REQ-BLD-043).
+
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+const CORE_MOD_PATH = path.join(REPO_ROOT, 'tools', 'agent-hooks', 'src', 'issue-preflight', 'index.ts');
+const CLI_MOD_PATH = path.join(REPO_ROOT, 'tools', 'agent-hooks', 'src', 'issue-preflight.ts');
+
+const SLASH = '/';
+const BSL = '\\';
+const PLANTED_EMAIL = ['al' + 'ice', 'corp-mail.io'].join('@');
+const PLANTED_MAC_HOME = `${SLASH}Users${SLASH}alice`;
+const PLANTED_WIN_HOME = `C:${BSL}Users${BSL}bob`;
+const PLANTED_SECRET = ['gh', 'p_', 'A'.repeat(24)].join('');
+const BIDI_RLO = String.fromCharCode(0x202e);
+
+interface IssuePreflightInput {
+  harness: 'claude-code' | 'cursor' | 'antigravity' | 'codex' | 'opencode';
+  surface: 'cli' | 'tui' | 'app' | 'desktop';
+  toolKind: 'shell' | 'mcp';
+  command?: string;
+  cwd: string;
+  env: Readonly<Record<string, string | undefined>>;
+}
+
+interface IssuePreflightDecision {
+  decision: 'allow' | 'deny' | 'warn-allow';
+  operation?: 'create' | 'edit' | 'mcp';
+  repoScope?: 'viewsesh' | 'ambiguous';
+  ruleIds: string[];
+  reason?: string;
+  exitCode: number;
+  redactedBodyFile?: string;
+  totalFindings?: number;
+  shortSummary?: string;
+}
+
+interface IssuePreflightOptions {
+  lintTimeoutMs?: number;
+  lintScriptPath?: string;
+  hookRepoRoot?: string;
+}
+
+interface WireResponse {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+}
+
+interface IssuePreflightModule {
+  DEFAULT_LINT_TIMEOUT_MS: number;
+  MAX_WIRE_PAYLOAD_BYTES: number;
+  MAX_CURSOR_USER_MESSAGE_BYTES: number;
+  evaluateIssuePreflight(input: IssuePreflightInput, opts?: IssuePreflightOptions): IssuePreflightDecision;
+  runIssuePreflightAdapter(
+    via: 'claude' | 'cursor' | 'agy',
+    stdin: string | Buffer,
+    env?: Readonly<Record<string, string | undefined>>,
+    opts?: IssuePreflightOptions,
+  ): WireResponse;
+  formatWireResponse(
+    via: 'claude' | 'cursor' | 'agy' | 'codex',
+    decision: IssuePreflightDecision,
+    context?: { cursorEvent?: 'preToolUse' | 'beforeShellExecution' },
+  ): WireResponse;
+  redactBodyFilePath(resolvedPath: string, repoRoot: string): string;
+}
+
+async function loadIssuePreflight(): Promise<IssuePreflightModule> {
+  assert.equal(fs.existsSync(CORE_MOD_PATH), true, `expected ${CORE_MOD_PATH} to exist`);
+  const mod = (await import(pathToFileURL(CORE_MOD_PATH).href)) as Partial<IssuePreflightModule>;
+  assert.equal(typeof mod.evaluateIssuePreflight, 'function', 'issue-preflight/index.ts must export evaluateIssuePreflight');
+  assert.equal(typeof mod.runIssuePreflightAdapter, 'function', 'issue-preflight/index.ts must export runIssuePreflightAdapter');
+  assert.equal(typeof mod.formatWireResponse, 'function', 'issue-preflight/index.ts must export formatWireResponse');
+  assert.equal(typeof mod.redactBodyFilePath, 'function', 'issue-preflight/index.ts must export redactBodyFilePath');
+  assert.equal(typeof mod.DEFAULT_LINT_TIMEOUT_MS, 'number', 'issue-preflight/index.ts must export DEFAULT_LINT_TIMEOUT_MS');
+  assert.equal(typeof mod.MAX_WIRE_PAYLOAD_BYTES, 'number', 'issue-preflight/index.ts must export MAX_WIRE_PAYLOAD_BYTES');
+  assert.equal(typeof mod.MAX_CURSOR_USER_MESSAGE_BYTES, 'number', 'issue-preflight/index.ts must export MAX_CURSOR_USER_MESSAGE_BYTES');
+  return mod as IssuePreflightModule;
+}
+
+function makeTempDir(t: { after: (fn: () => void) => void }, prefix = 'viewsesh-ip-route-'): string {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  return dir;
+}
+
+function cleanEnv(extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    if (/^GIT_/i.test(k)) continue;
+    if (k === 'GH_TOKEN' || k === 'GITHUB_TOKEN' || k === 'GH_REPO' || k === 'VIEWSESH_HOOK_LOG_DIR') continue;
+    out[k] = v;
+  }
+  return { ...out, ...extra };
+}
+
+function initViewseshRepo(dir: string, homeDir: string): void {
+  const gitEnv = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, GIT_CONFIG_NOSYSTEM: '1' });
+  const runGit = (args: string[]): void => {
+    execFileSync('git', args, { cwd: dir, env: gitEnv, stdio: 'ignore' });
+  };
+  runGit(['init', '-b', 'main']);
+  runGit(['config', 'user.email', 'info@nobul.tech']);
+  runGit(['config', 'user.name', 'viewsesh-test']);
+  runGit(['config', 'commit.gpgsign', 'false']);
+  fs.writeFileSync(path.join(dir, 'README.md'), '# test\n', 'utf8');
+  runGit(['add', 'README.md']);
+  runGit(['commit', '-m', 'chore: init']);
+  runGit(['remote', 'add', 'origin', 'https://github.com/nobul-tech/viewsesh.git']);
+}
+
+function validTaskBody(): string {
+  return [
+    'Condensed: Route issue-lint exit codes deterministically and bound denial wire payloads across harnesses.',
+    '',
+    '## Problem',
+    '',
+    'Hook adapters must route linter results predictably and keep denial output under wire byte limits.',
+    '',
+    '## Specifications and features',
+    '',
+    '- **RFCs and requirements:** `RFC-0042` (`REQ-HOK-604`)',
+    '- **Features and decisions:** `F-HOK-600`, `D2ffd-006`',
+    '',
+    '## Definition of done',
+    '',
+    '- [ ] Exit routing, bounding, path redaction, and timeout tests pass cleanly.',
+    '',
+    'Agent-Session: ses_example0000000000000001',
+    '',
+  ].join('\n');
+}
+
+function assertNoPlantedLeaks(text: string, label: string): void {
+  assert.equal(text.includes(PLANTED_EMAIL), false, `${label} must strip planted email`);
+  assert.equal(text.includes(PLANTED_MAC_HOME), false, `${label} must strip macOS home path`);
+  assert.equal(text.includes(PLANTED_WIN_HOME), false, `${label} must strip Windows home path`);
+  assert.equal(text.includes(PLANTED_SECRET), false, `${label} must strip planted secret prefix`);
+  assert.equal(text.includes(BIDI_RLO), false, `${label} must strip disallowed bidi character`);
+}
+
+test('REQ-HOK-604: routes issue-lint exit 0 to allow and exits 1 and 2 to bounded sanitized denials', async (t) => {
+  const mod = await loadIssuePreflight();
+  const tmp = makeTempDir(t);
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+
+  fs.writeFileSync(path.join(repo, 'valid.md'), validTaskBody(), 'utf8');
+  fs.writeFileSync(
+    path.join(repo, 'invalid.md'),
+    ['Missing condensed header.', '', '## Implementation plan', '', `Contact ${PLANTED_EMAIL} with details.`, ''].join('\n'),
+    'utf8',
+  );
+
+  const env = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+
+  // Exit 0 -> allow
+  const okRes = mod.evaluateIssuePreflight(
+    {
+      harness: 'claude-code',
+      surface: 'cli',
+      toolKind: 'shell',
+      command: 'gh issue create --type Task --milestone v0.0 --title "governance: routing pass" --body-file valid.md',
+      cwd: repo,
+      env,
+    },
+    { hookRepoRoot: REPO_ROOT },
+  );
+  assert.equal(okRes.decision, 'allow', `valid body must allow; reason=${okRes.reason ?? ''}`);
+  assert.equal(okRes.exitCode, 0);
+  assert.deepEqual(okRes.ruleIds, []);
+
+  // Exit 1 -> deny with ISS-* rule IDs and sanitized diagnostic
+  const lintFailRes = mod.evaluateIssuePreflight(
+    {
+      harness: 'claude-code',
+      surface: 'cli',
+      toolKind: 'shell',
+      command: 'gh issue create --type Task --milestone v0.0 --title "governance: routing fail" --body-file invalid.md',
+      cwd: repo,
+      env,
+    },
+    { hookRepoRoot: REPO_ROOT },
+  );
+  assert.equal(lintFailRes.decision, 'deny');
+  assert.equal(lintFailRes.exitCode, 1);
+  assert.ok(lintFailRes.ruleIds.includes('ISS-CND-001'), `expected ISS-CND-001; got ${JSON.stringify(lintFailRes.ruleIds)}`);
+  assert.ok(lintFailRes.ruleIds.includes('ISS-P11-001'), `expected ISS-P11-001; got ${JSON.stringify(lintFailRes.ruleIds)}`);
+  assert.ok(lintFailRes.ruleIds.includes('ISS-PRV-001'), `expected ISS-PRV-001; got ${JSON.stringify(lintFailRes.ruleIds)}`);
+  assert.match(lintFailRes.reason ?? '', /author/i);
+  assert.match(lintFailRes.reason ?? '', /npm run check:issue/);
+  assertNoPlantedLeaks(lintFailRes.reason ?? '', 'exit 1 denial');
+
+  // Exit 2 (CLI usage failure from child) -> deny with exitCode 2 and sanitized diagnostic
+  const exit2Script = path.join(tmp, 'stub-exit2.mjs');
+  fs.writeFileSync(
+    exit2Script,
+    [
+      `process.stderr.write(${JSON.stringify(`usage error for ${PLANTED_EMAIL} at ${PLANTED_MAC_HOME}/f ${PLANTED_WIN_HOME}\\g ${PLANTED_SECRET} ${BIDI_RLO}\n`)});`,
+      'process.exit(2);',
+    ].join('\n'),
+    'utf8',
+  );
+
+  const usageFailRes = mod.evaluateIssuePreflight(
+    {
+      harness: 'claude-code',
+      surface: 'cli',
+      toolKind: 'shell',
+      command: 'gh issue create --type Task --milestone v0.0 --title "governance: exit 2 check" --body-file valid.md',
+      cwd: repo,
+      env,
+    },
+    { hookRepoRoot: REPO_ROOT, lintScriptPath: exit2Script },
+  );
+  assert.equal(usageFailRes.decision, 'deny');
+  assert.equal(usageFailRes.exitCode, 2);
+  assert.match(usageFailRes.reason ?? '', /author/i);
+  assert.match(usageFailRes.reason ?? '', /npm run check:issue/);
+  assertNoPlantedLeaks(usageFailRes.reason ?? '', 'exit 2 denial');
+});
+
+test('REQ-HOK-604: bounds 50+ findings to first 10 plus overflow count and caps complete serialized wire payload at 7,168 bytes including Cursor 200-byte user_message', async (t) => {
+  const mod = await loadIssuePreflight();
+  assert.equal(mod.MAX_WIRE_PAYLOAD_BYTES, 7_168);
+  assert.equal(mod.MAX_CURSOR_USER_MESSAGE_BYTES, 200);
+
+  const tmp = makeTempDir(t);
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+  fs.writeFileSync(path.join(repo, 'body.md'), validTaskBody(), 'utf8');
+
+  const env = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+
+  // Stub emitting 65 verbose findings with quotes and backslashes to stress JSON escaping expansion.
+  const manyFindingsScript = path.join(tmp, 'stub-65-findings.mjs');
+  fs.writeFileSync(
+    manyFindingsScript,
+    [
+      'const findings = Array.from({ length: 65 }, (_, i) => {',
+      '  const idx = String(i + 1).padStart(3, "0");',
+      '  return {',
+      '    ruleId: "ISS-SEC-001",',
+      '    severity: "error",',
+      '    line: i + 1,',
+      '    found: "FINDING_MARKER_" + idx + " quoted \\"value\\" with \\\\ escapes and " + "detail ".repeat(24),',
+      '    fix: "Owner: author. Fix: repair item " + idx + " using \\"--body-file\\" and valid headings.",',
+      '    retest: "npm run check:issue",',
+      '  };',
+      '});',
+      'process.stdout.write(JSON.stringify({ schemaVersion: 1, status: "fail", profile: 3, authorClass: "internal", findings }) + "\\n");',
+      'process.exit(1);',
+    ].join('\n'),
+    'utf8',
+  );
+
+  const cmd = 'gh issue create --type Task --milestone v0.0 --title "governance: many findings check" --body-file body.md';
+  const res = mod.evaluateIssuePreflight(
+    { harness: 'claude-code', surface: 'cli', toolKind: 'shell', command: cmd, cwd: repo, env },
+    { hookRepoRoot: REPO_ROOT, lintScriptPath: manyFindingsScript },
+  );
+
+  assert.equal(res.decision, 'deny');
+  assert.equal(res.exitCode, 1);
+  assert.equal(res.totalFindings, 65, 'must preserve exact totalFindings count');
+  const reason = res.reason ?? '';
+  assert.match(reason, /\+55\s+more/i, `expected (+55 more) overflow note for 65 findings; got ${reason}`);
+  assert.match(reason, /npm run check:issue/);
+  assert.match(reason, /author/i);
+  assert.equal(reason.includes('FINDING_MARKER_001'), true, 'first finding must appear in bounded summary');
+  assert.equal(reason.includes('FINDING_MARKER_011'), false, 'finding 11 must be omitted from bounded first-10 summary');
+  assert.equal(reason.includes('FINDING_MARKER_065'), false, 'finding 65 must be omitted from bounded first-10 summary');
+
+  // Verify complete serialized wire payload stays <= 7,168 bytes and stays DENY across every adapter.
+  const wireCases: Array<{
+    label: string;
+    via: 'claude' | 'cursor' | 'agy' | 'codex';
+    ctx?: { cursorEvent?: 'preToolUse' | 'beforeShellExecution' };
+  }> = [
+    { label: 'claude', via: 'claude' },
+    { label: 'cursor PreToolUse', via: 'cursor', ctx: { cursorEvent: 'preToolUse' } },
+    { label: 'cursor beforeShellExecution', via: 'cursor', ctx: { cursorEvent: 'beforeShellExecution' } },
+    { label: 'antigravity', via: 'agy' },
+    { label: 'codex', via: 'codex' },
+  ];
+
+  for (const wc of wireCases) {
+    const wire = mod.formatWireResponse(wc.via, res, wc.ctx);
+    const totalBytes = Buffer.byteLength(wire.stdout, 'utf8') + Buffer.byteLength(wire.stderr, 'utf8');
+    assert.ok(totalBytes <= 7_168, `${wc.label}: complete serialized wire payload ${totalBytes} B must be <= 7,168 B`);
+
+    if (wc.via === 'claude' || (wc.via === 'cursor' && wc.ctx?.cursorEvent === 'preToolUse')) {
+      assert.equal(wire.exitCode, 2, `${wc.label}: must remain deny (exit 2)`);
+      assert.equal(wire.stdout, '');
+      assert.ok(wire.stderr.length > 0);
+    } else if (wc.via === 'cursor' && wc.ctx?.cursorEvent === 'beforeShellExecution') {
+      assert.equal(wire.exitCode, 0);
+      assert.equal(wire.stderr, '');
+      const parsed = JSON.parse(wire.stdout) as { permission?: string; user_message?: string; agent_message?: string };
+      assert.equal(parsed.permission, 'deny', 'cursor beforeShellExecution must stay deny');
+      assert.ok(typeof parsed.user_message === 'string' && parsed.user_message.length > 0);
+      assert.ok(
+        Buffer.byteLength(parsed.user_message, 'utf8') <= 200,
+        `cursor user_message ${Buffer.byteLength(parsed.user_message, 'utf8')} B must be <= 200 B`,
+      );
+      assert.ok(typeof parsed.agent_message === 'string' && parsed.agent_message.length > 0);
+    } else if (wc.via === 'agy') {
+      assert.equal(wire.exitCode, 0);
+      assert.equal(wire.stderr, '');
+      const parsed = JSON.parse(wire.stdout) as { decision?: string; reason?: string };
+      assert.equal(parsed.decision, 'deny', 'antigravity must stay deny');
+      assert.ok(typeof parsed.reason === 'string' && parsed.reason.length > 0);
+    } else if (wc.via === 'codex') {
+      assert.equal(wire.exitCode, 0);
+      assert.equal(wire.stderr, '');
+      const parsed = JSON.parse(wire.stdout) as { hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string } };
+      assert.equal(parsed.hookSpecificOutput?.permissionDecision, 'deny', 'codex must stay deny');
+      assert.ok(typeof parsed.hookSpecificOutput?.permissionDecisionReason === 'string');
+    }
+  }
+
+  // End-to-end adapter pipeline (including REQ-HOK-608 pre-emission check) must NOT flip 65-finding DENY into fail-open ALLOW.
+  const cursorLive = mod.runIssuePreflightAdapter('cursor', JSON.stringify({ hook_event_name: 'beforeShellExecution', command: cmd, cwd: repo }), env, {
+    hookRepoRoot: REPO_ROOT,
+    lintScriptPath: manyFindingsScript,
+  });
+  assert.equal(cursorLive.exitCode, 0);
+  assert.equal(cursorLive.stderr, '');
+  assert.ok(Buffer.byteLength(cursorLive.stdout, 'utf8') <= 7_168);
+  const cursorLiveJson = JSON.parse(cursorLive.stdout) as { permission?: string; user_message?: string };
+  assert.equal(cursorLiveJson.permission, 'deny', '65-finding denial must never overflow REQ-HOK-608 into allow');
+  assert.ok(Buffer.byteLength(cursorLiveJson.user_message ?? '', 'utf8') <= 200);
+
+  const agyLive = mod.runIssuePreflightAdapter(
+    'agy',
+    JSON.stringify({ hookEventName: 'PreToolUse', cwd: repo, toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: cmd } } }),
+    env,
+    { hookRepoRoot: REPO_ROOT, lintScriptPath: manyFindingsScript },
+  );
+  assert.equal(agyLive.exitCode, 0);
+  assert.equal(agyLive.stderr, '');
+  assert.ok(Buffer.byteLength(agyLive.stdout, 'utf8') <= 7_168);
+  const agyLiveJson = JSON.parse(agyLive.stdout) as { decision?: string };
+  assert.equal(agyLiveJson.decision, 'deny', '65-finding Antigravity denial must never overflow REQ-HOK-608 into allow');
+
+  // Extreme JSON escaping expansion (many quotes and backslashes) still stays <= 7,168 bytes serialized.
+  const heavyEscapeDecision: IssuePreflightDecision = {
+    decision: 'deny',
+    operation: 'create',
+    repoScope: 'viewsesh',
+    ruleIds: ['ISS-SEC-001'],
+    exitCode: 1,
+    totalFindings: 10,
+    reason: `Owner: author. Fix: repair findings. Retest: npm run check:issue. ${'"\\'.repeat(2_800)}`,
+  };
+  for (const [via, ctx] of [
+    ['agy', undefined],
+    ['cursor', { cursorEvent: 'beforeShellExecution' as const }],
+    ['codex', undefined],
+  ] as const) {
+    const wire = mod.formatWireResponse(via, heavyEscapeDecision, ctx);
+    assert.ok(Buffer.byteLength(wire.stdout, 'utf8') + Buffer.byteLength(wire.stderr, 'utf8') <= 7_168, `${via} JSON-escaped wire output must stay <= 7,168 B`);
+  }
+});
+
+test('REQ-HOK-604: redacts non-repo non-scratch body-file paths to <body-file> and strips planted P11 secrets, emails, home paths, and bidi chars from child findings', async (t) => {
+  const mod = await loadIssuePreflight();
+  const tmp = makeTempDir(t);
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  const outsideDir = path.join(tmp, 'outside-non-repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  fs.mkdirSync(outsideDir, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+
+  // Direct redactBodyFilePath checks.
+  const repoRelPath = path.join(repo, 'docs', 'tmp-issue.md');
+  assert.equal(mod.redactBodyFilePath(repoRelPath, repo), 'docs/tmp-issue.md');
+
+  const scratchPath = path.join(repo, '.scratch', 'session-test', 'issue-body.md');
+  const redactedScratch = mod.redactBodyFilePath(scratchPath, repo);
+  assert.match(redactedScratch, /^(?:<scratch>\/issue-body\.md|\.scratch\/session-test\/issue-body\.md)$/);
+  assert.equal(redactedScratch.includes(repo), false);
+
+  const outsidePath = path.join(outsideDir, 'outside-draft.md');
+  assert.equal(mod.redactBodyFilePath(outsidePath, repo), '<body-file>');
+
+  // End-to-end denial on an outside non-repo body file redacts path to <body-file>.
+  fs.writeFileSync(outsidePath, 'Invalid issue body without headings.\n', 'utf8');
+  const env = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+  const outsidePosix = outsidePath.split(path.sep).join('/');
+  const outsideRes = mod.evaluateIssuePreflight(
+    {
+      harness: 'claude-code',
+      surface: 'cli',
+      toolKind: 'shell',
+      command: `gh issue create --type Task --milestone v0.0 --title "governance: outside body file" --body-file "${outsidePosix}"`,
+      cwd: repo,
+      env,
+    },
+    { hookRepoRoot: REPO_ROOT },
+  );
+  assert.equal(outsideRes.decision, 'deny');
+  assert.equal(outsideRes.exitCode, 1);
+  assert.equal(outsideRes.redactedBodyFile, '<body-file>');
+  assert.equal((outsideRes.reason ?? '').includes(outsideDir), false, 'denial must not leak outside directory path');
+  assert.equal((outsideRes.reason ?? '').includes('outside-draft.md'), false, 'denial must redact outside filename to <body-file>');
+  assert.equal((outsideRes.reason ?? '').includes('<body-file>'), true, 'denial must emit neutral <body-file> token');
+
+  // Negative control: child exit 1 JSON containing planted email, home paths, secret prefix, and bidi char is sanitized.
+  fs.writeFileSync(path.join(repo, 'body.md'), validTaskBody(), 'utf8');
+  const leakyStub = path.join(tmp, 'stub-leaky-finding.mjs');
+  fs.writeFileSync(
+    leakyStub,
+    [
+      'const payload = {',
+      '  schemaVersion: 1,',
+      '  status: "fail",',
+      '  profile: 3,',
+      '  authorClass: "internal",',
+      '  findings: [{',
+      '    ruleId: "ISS-P11-001",',
+      '    severity: "error",',
+      '    line: 2,',
+      `    found: ${JSON.stringify(`Leak ${PLANTED_EMAIL} ${PLANTED_MAC_HOME}/x ${PLANTED_WIN_HOME}\\y ${PLANTED_SECRET} ${BIDI_RLO}`)},`,
+      `    fix: ${JSON.stringify(`Owner: author. Fix: remove ${PLANTED_EMAIL} and ${PLANTED_SECRET}.`)},`,
+      '    retest: "npm run check:issue",',
+      '  }],',
+      '};',
+      'process.stdout.write(JSON.stringify(payload) + "\\n");',
+      'process.exit(1);',
+    ].join('\n'),
+    'utf8',
+  );
+
+  const leakyRes = mod.evaluateIssuePreflight(
+    {
+      harness: 'claude-code',
+      surface: 'cli',
+      toolKind: 'shell',
+      command: 'gh issue create --type Task --milestone v0.0 --title "governance: p11 strip" --body-file body.md',
+      cwd: repo,
+      env,
+    },
+    { hookRepoRoot: REPO_ROOT, lintScriptPath: leakyStub },
+  );
+  assert.equal(leakyRes.decision, 'deny');
+  assertNoPlantedLeaks(leakyRes.reason ?? '', 'evaluateIssuePreflight leaky finding');
+  for (const via of ['claude', 'cursor', 'agy', 'codex'] as const) {
+    const wire = mod.formatWireResponse(via, leakyRes, via === 'cursor' ? { cursorEvent: 'beforeShellExecution' } : undefined);
+    assertNoPlantedLeaks(`${wire.stdout}\n${wire.stderr}`, `${via} wire leaky finding`);
+  }
+});
+
+test('REQ-HOK-604: routes exit 3, child crash, and missing lint script to sanitized fail-open warn-allow naming .github/workflows/issues.yml', async (t) => {
+  const mod = await loadIssuePreflight();
+  const tmp = makeTempDir(t);
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+  fs.writeFileSync(path.join(repo, 'body.md'), validTaskBody(), 'utf8');
+  const env = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+
+  const exit3Script = path.join(tmp, 'stub-exit3.mjs');
+  fs.writeFileSync(
+    exit3Script,
+    [`process.stderr.write(${JSON.stringify(`schema error at ${PLANTED_MAC_HOME}/ref for ${PLANTED_EMAIL}\n`)});`, 'process.exit(3);'].join('\n'),
+    'utf8',
+  );
+
+  const crashScript = path.join(tmp, 'stub-crash.mjs');
+  fs.writeFileSync(crashScript, 'process.stderr.write("fatal crash\\n"); process.exit(7);\n', 'utf8');
+
+  const missingScript = path.join(tmp, 'nonexistent-lint.mjs');
+
+  for (const [label, scriptPath] of [
+    ['exit 3 internal error', exit3Script],
+    ['child crash exit 7', crashScript],
+    ['missing lint script', missingScript],
+  ] as const) {
+    const res = mod.evaluateIssuePreflight(
+      {
+        harness: 'claude-code',
+        surface: 'cli',
+        toolKind: 'shell',
+        command: 'gh issue create --type Task --milestone v0.0 --title "governance: fail open check" --body-file body.md',
+        cwd: repo,
+        env,
+      },
+      { hookRepoRoot: REPO_ROOT, lintScriptPath: scriptPath },
+    );
+    assert.equal(res.decision, 'warn-allow', `${label} must fail open with warn-allow`);
+    assert.equal(res.exitCode, 3, `${label} must report semantic exitCode 3`);
+    const reason = res.reason ?? '';
+    assert.match(reason, /\.github\/workflows\/issues\.yml/, `${label} must name .github/workflows/issues.yml`);
+    assert.match(reason, /hook maintainer/i, `${label} must name owner hook maintainer`);
+    assert.match(reason, /npm run check/, `${label} must name npm run check retest`);
+    assertNoPlantedLeaks(reason, label);
+
+    // Verify Warn-allow wire format across all adapters.
+    for (const via of ['claude', 'cursor', 'agy'] as const) {
+      const wire = mod.formatWireResponse(via, res, via === 'cursor' ? { cursorEvent: 'beforeShellExecution' } : undefined);
+      assert.equal(wire.exitCode, 0, `${label} ${via} warn-allow must exit 0`);
+      assert.equal(wire.stdout, '', `${label} ${via} warn-allow must keep stdout empty`);
+      assert.match(wire.stderr, /\.github\/workflows\/issues\.yml/);
+      assert.match(wire.stderr, /hook maintainer/i);
+      assert.match(wire.stderr, /npm run check/);
+    }
+    const codexWire = mod.formatWireResponse('codex', res);
+    assert.equal(codexWire.exitCode, 0);
+    assert.equal(codexWire.stderr, '');
+    const codexParsed = JSON.parse(codexWire.stdout) as { systemMessage?: string };
+    assert.match(codexParsed.systemMessage ?? '', /\.github\/workflows\/issues\.yml/);
+    assert.match(codexParsed.systemMessage ?? '', /hook maintainer/i);
+    assert.match(codexParsed.systemMessage ?? '', /npm run check/);
+  }
+});
+
+test('REQ-HOK-604 environment: short 200 ms child timeout and DEFAULT_LINT_TIMEOUT_MS === 10_000 enforce sanitized fail-open warn-allow before native kill', async (t) => {
+  assert.equal(fs.existsSync(CLI_MOD_PATH), true, `expected ${CLI_MOD_PATH} to exist`);
+  const mod = await loadIssuePreflight();
+  assert.equal(mod.DEFAULT_LINT_TIMEOUT_MS, 10_000, 'default child timeout must be 10,000 ms (shorter than 15 s-30 s harness timeouts)');
+
+  const tmp = makeTempDir(t, 'viewsesh-ip-timeout200-');
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+  fs.writeFileSync(path.join(repo, 'body.md'), validTaskBody(), 'utf8');
+
+  const stallScript = path.join(tmp, 'stall-lint.mjs');
+  fs.writeFileSync(stallScript, 'setTimeout(() => {}, 30_000);\n', 'utf8');
+
+  const env = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+  const cmd = 'gh issue create --type Task --milestone v0.0 --title "governance: short timeout check" --body-file body.md';
+
+  // 1) In-process evaluateIssuePreflight with lintTimeoutMs: 200.
+  const t0 = performance.now();
+  const res = mod.evaluateIssuePreflight(
+    { harness: 'claude-code', surface: 'cli', toolKind: 'shell', command: cmd, cwd: repo, env },
+    { hookRepoRoot: REPO_ROOT, lintTimeoutMs: 200, lintScriptPath: stallScript },
+  );
+  const elapsedInProc = performance.now() - t0;
+  assert.equal(res.decision, 'warn-allow');
+  assert.equal(res.exitCode, 3);
+  assert.ok(elapsedInProc < 5_000, `200 ms timeout should finish well under 5 s (took ${Math.round(elapsedInProc)} ms)`);
+  assert.match(res.reason ?? '', /timeout|timed out/i);
+  assert.match(res.reason ?? '', /\.github\/workflows\/issues\.yml/);
+  assert.match(res.reason ?? '', /hook maintainer/i);
+  assert.match(res.reason ?? '', /npm run check/);
+
+  // 2) Real CLI subprocess with VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS=200 on Claude and Antigravity adapters.
+  const subEnv = cleanEnv({
+    HOME: homeDir,
+    USERPROFILE: homeDir,
+    VIEWSESH_HOOK_LOG_DIR: logDir,
+    VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS: '200',
+    VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT: stallScript,
+  });
+
+  const adapterPayloads: Array<{ via: 'claude' | 'agy'; payload: string }> = [
+    { via: 'claude', payload: JSON.stringify({ tool_name: 'Bash', tool_input: { command: cmd }, cwd: repo }) },
+    {
+      via: 'agy',
+      payload: JSON.stringify({ hookEventName: 'PreToolUse', cwd: repo, toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: cmd } } }),
+    },
+  ];
+
+  for (const ap of adapterPayloads) {
+    const start = performance.now();
+    const r = spawnSync(process.execPath, [CLI_MOD_PATH, '--via', ap.via], {
+      cwd: REPO_ROOT,
+      env: subEnv,
+      input: ap.payload,
+      encoding: 'utf8',
+      timeout: 10_000,
+    });
+    const elapsed = performance.now() - start;
+    assert.equal(r.error, undefined, `${ap.via} subprocess must complete without spawn error`);
+    assert.equal(r.status, 0, `${ap.via} timed-out child must fail open with exit 0; stderr=${r.stderr}`);
+    assert.equal(r.stdout, '', `${ap.via} fail-open must keep stdout empty`);
+    assert.ok(elapsed < 5_000, `${ap.via} 200 ms override must complete well under 5 s (took ${Math.round(elapsed)} ms)`);
+    assert.match(r.stderr, /timeout|timed out/i);
+    assert.match(r.stderr, /\.github\/workflows\/issues\.yml/);
+    assert.match(r.stderr, /hook maintainer/i);
+    assert.match(r.stderr, /npm run check/);
+  }
+});
