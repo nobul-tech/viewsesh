@@ -119,7 +119,7 @@ Paths: `fixtures/**`, `**/test/**`
   seeds) or prove 100% of a declared finite domain (REQ-BLD-236).
 - `TST-9` (`review`): Obtain independent pre-implementation adversarial test
   review (PRE-IMPL-VERDICT in PR ## Evidence) on executable changes touching a
-  <base> tier3 path in agents/risk-tiers.json or claiming >= 2 distinct REQ-*
+  `<base>` tier3 path in agents/risk-tiers.json or claiming >= 2 distinct REQ-*
   IDs (REQ-PRC-134).
 
 ## rfcs
