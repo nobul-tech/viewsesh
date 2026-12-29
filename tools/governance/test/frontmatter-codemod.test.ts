@@ -842,6 +842,30 @@ test('REQ-GOV-065: codemod and CLI rejection reports emit sanitized repo-relativ
   assert.match(malformedJsonRes.stderr, /manifest|JSON/i);
   assertSanitizedActionableReport('malformed manifest JSON', malformedJsonRes.stderr, malformedJsonRes.diagnostics, [badManifestRoot]);
 
+  const nonObjectManifestPath = writeMinimalCodemodRepo(badManifestRoot, { '0000-rfc-process.md': LEGACY_COMMA_MULTI_AUTHOR }, '[]\n');
+  const nonObjectManifestRes = runFrontmatterCodemod({ root: badManifestRoot, manifestPath: nonObjectManifestPath, dryRun: true });
+  assert.equal(nonObjectManifestRes.ok, false, 'non-object JSON manifest must fail');
+  assert.ok(nonObjectManifestRes.exitCode === 1 || nonObjectManifestRes.exitCode === 3);
+  assert.match(nonObjectManifestRes.stderr, /tools\/governance\/frontmatter-manifest\.json/);
+  assert.match(nonObjectManifestRes.stderr, /object/i);
+  assertSanitizedActionableReport('non-object manifest JSON', nonObjectManifestRes.stderr, nonObjectManifestRes.diagnostics, [badManifestRoot]);
+
+  const badSchemaVerPath = writeMinimalCodemodRepo(badManifestRoot, { '0000-rfc-process.md': LEGACY_COMMA_MULTI_AUTHOR }, { schemaVersion: 2, rfcs: {} });
+  const badSchemaVerRes = runFrontmatterCodemod({ root: badManifestRoot, manifestPath: badSchemaVerPath, dryRun: true });
+  assert.equal(badSchemaVerRes.ok, false, 'manifest with wrong schemaVersion must fail');
+  assert.ok(badSchemaVerRes.exitCode === 1 || badSchemaVerRes.exitCode === 3);
+  assert.match(badSchemaVerRes.stderr, /tools\/governance\/frontmatter-manifest\.json/);
+  assert.match(badSchemaVerRes.stderr, /schemaVersion/i);
+  assertSanitizedActionableReport('wrong manifest schemaVersion', badSchemaVerRes.stderr, badSchemaVerRes.diagnostics, [badManifestRoot]);
+
+  const nonObjectRfcsPath = writeMinimalCodemodRepo(badManifestRoot, { '0000-rfc-process.md': LEGACY_COMMA_MULTI_AUTHOR }, { schemaVersion: 1, rfcs: [] });
+  const nonObjectRfcsRes = runFrontmatterCodemod({ root: badManifestRoot, manifestPath: nonObjectRfcsPath, dryRun: true });
+  assert.equal(nonObjectRfcsRes.ok, false, 'manifest with non-object rfcs must fail');
+  assert.ok(nonObjectRfcsRes.exitCode === 1 || nonObjectRfcsRes.exitCode === 3);
+  assert.match(nonObjectRfcsRes.stderr, /tools\/governance\/frontmatter-manifest\.json/);
+  assert.match(nonObjectRfcsRes.stderr, /rfcs|map|object/i);
+  assertSanitizedActionableReport('non-object manifest rfcs', nonObjectRfcsRes.stderr, nonObjectRfcsRes.diagnostics, [badManifestRoot]);
+
   const hostileManifestKey = 'BAD\u202e\u200b\x1b-alice@example.invalid-/Users/fixture-user/secret';
   const hostileKeyPath = writeMinimalCodemodRepo(
     badManifestRoot,
@@ -873,9 +897,10 @@ test('REQ-GOV-065: codemod and CLI rejection reports emit sanitized repo-relativ
   // 7. Hostile raw input non-echo and Action remediation across migrateRfcContent failure paths
   const sampleEntry = manifest0000.rfcs['0000'];
   const hostileToken = '\u202e\u200b\x1b-alice@example.invalid-/Users/fixture-user/secret';
-  const hostileMigrateFixtures: Array<{ label: string; content: string; reasonRe: RegExp }> = [
+  const hostileMigrateFixtures: Array<{ label: string; rawSentinel: string; content: string; reasonRe: RegExp }> = [
     {
       label: 'unexpected legacy header line',
+      rawSentinel: 'STRAY-',
       content: [
         '# RFC-0000: Hostile header',
         '',
@@ -895,6 +920,7 @@ test('REQ-GOV-065: codemod and CLI rejection reports emit sanitized repo-relativ
     },
     {
       label: 'unrecognized legacy Status',
+      rawSentinel: 'BOGUS-',
       content: [
         '# RFC-0000: Hostile status',
         '',
@@ -915,6 +941,7 @@ test('REQ-GOV-065: codemod and CLI rejection reports emit sanitized repo-relativ
     },
     {
       label: 'invalid legacy Created date',
+      rawSentinel: 'BADDATE-',
       content: [
         '# RFC-0000: Hostile created',
         '',
@@ -935,6 +962,7 @@ test('REQ-GOV-065: codemod and CLI rejection reports emit sanitized repo-relativ
     },
     {
       label: 'over-length legacy Authors entry',
+      rawSentinel: 'OVERLONG-',
       content: [
         '# RFC-0000: Hostile author',
         '',
@@ -959,7 +987,12 @@ test('REQ-GOV-065: codemod and CLI rejection reports emit sanitized repo-relativ
     assert.equal(mig.ok, false, `${tc.label}: expected migrateRfcContent to fail`);
     assert.match(mig.error, /rfcs\/0000-rfc-process\.md/);
     assert.match(mig.error, tc.reasonRe);
-    assertSanitizedActionableReport(`migrateRfcContent (${tc.label})`, mig.error, [mig.error], ['alice@example.invalid', '/Users/fixture-user/secret']);
+    assertSanitizedActionableReport(
+      `migrateRfcContent (${tc.label})`,
+      mig.error,
+      [mig.error],
+      [tc.rawSentinel, 'alice@example.invalid', '/Users/fixture-user/secret'],
+    );
   }
 
   // 8. CLI usage errors (--root, --manifest, hostile unknown flag via in-process runCli and real subprocess)

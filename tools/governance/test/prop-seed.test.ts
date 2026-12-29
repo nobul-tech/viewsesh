@@ -43,9 +43,16 @@ test('REQ-BLD-236: parsePropSeed accepts valid uint32 seeds, rejects invalid def
     );
   }
 
-  // 3. INVALID_PROP_SEEDS fail closed with VIEWSESH_PROP_SEED remediation
+  // 3. Test-owned boundary seed list and INVALID_PROP_SEEDS fail closed with VIEWSESH_PROP_SEED remediation
+  const expectedInvalidSeeds = ['', '   ', '-1', '01', '12.5', 'abc', 'NaN', '4294967296', '99999999999999999999'] as const;
+  for (const expectedSeed of expectedInvalidSeeds) {
+    assert.ok(
+      (INVALID_PROP_SEEDS as readonly string[]).includes(expectedSeed),
+      `INVALID_PROP_SEEDS must include required boundary seed ${JSON.stringify(expectedSeed)}`,
+    );
+  }
   assertInvalidPropSeedsFailClosed(12345);
-  for (const badSeed of INVALID_PROP_SEEDS) {
+  for (const badSeed of expectedInvalidSeeds) {
     assert.throws(
       () => parsePropSeed(badSeed, 12345),
       (err: unknown) => {
@@ -79,7 +86,13 @@ test('REQ-BLD-236: parsePropSeed accepts valid uint32 seeds, rejects invalid def
   }
 });
 
-test('REQ-BLD-236: createSeededProp and mulberry32 replay deterministically and runWithSeededReplay prefixes both synchronous throws and async rejections without double-tagging', async () => {
+test('REQ-BLD-236: createSeededProp and mulberry32 replay deterministically and runWithSeededReplay prefixes both synchronous throws and async rejections without double-tagging', async (t) => {
+  const prevEnvSeed = process.env.VIEWSESH_PROP_SEED;
+  t.after(() => {
+    if (prevEnvSeed === undefined) delete process.env.VIEWSESH_PROP_SEED;
+    else process.env.VIEWSESH_PROP_SEED = prevEnvSeed;
+  });
+
   // 1. Replay determinism for identical seeds and divergence across distinct seeds
   const a = createSeededProp(99, '12345');
   const b = createSeededProp(99, '12345');
@@ -101,9 +114,48 @@ test('REQ-BLD-236: createSeededProp and mulberry32 replay deterministically and 
   for (const v of seqA) {
     assert.ok(v >= 0 && v < 1, `rng output must stay in [0, 1); got ${v}`);
   }
+  assert.ok(new Set(seqA).size > 1, 'PRNG sequence must vary rather than return a constant');
   assert.deepEqual(seqA, seqDirect, 'createSeededProp.rng must match mulberry32(seed)');
   assert.deepEqual(seqA, seqB, 'identical seeds must produce identical rng sequences');
   assert.notDeepEqual(seqA, seqC, 'distinct seeds must produce distinct rng sequences');
+
+  // 1b. Default 1-arg createSeededProp(defaultSeed) reads process.env.VIEWSESH_PROP_SEED (unset, valid override, invalid/hostile fail-closed)
+  delete process.env.VIEWSESH_PROP_SEED;
+  const envUnset = createSeededProp(99);
+  assert.equal(envUnset.seed, 99);
+  assert.equal(envUnset.seedTag, '[VIEWSESH_PROP_SEED=99]');
+
+  process.env.VIEWSESH_PROP_SEED = '12345';
+  const envOverride = createSeededProp(99);
+  assert.equal(envOverride.seed, 12345);
+  assert.equal(envOverride.seedTag, '[VIEWSESH_PROP_SEED=12345]');
+  assert.deepEqual(
+    Array.from({ length: 20 }, () => envOverride.rng()),
+    seqDirect,
+    'default 1-arg createSeededProp with VIEWSESH_PROP_SEED override must match mulberry32(override)',
+  );
+
+  for (const badEnvSeed of ['not-a-seed', '4294967296', 'bad\u202e\u200b\x1b-seed']) {
+    process.env.VIEWSESH_PROP_SEED = badEnvSeed;
+    assert.throws(
+      () => createSeededProp(99),
+      (err: unknown) => {
+        assert.ok(err instanceof Error, `invalid env VIEWSESH_PROP_SEED ${JSON.stringify(badEnvSeed)} must throw Error`);
+        assert.match(err.message, /VIEWSESH_PROP_SEED/);
+        assert.match(err.message, /0\.\.4294967295|uint32|unset/i);
+        assert.equal(
+          findDisallowedCodePointInline(err.message),
+          undefined,
+          `createSeededProp env error leaked REQ-HRN-108 disallowed code point for ${JSON.stringify(badEnvSeed)}: ${JSON.stringify(err.message)}`,
+        );
+        if (findDisallowedCodePointInline(badEnvSeed) !== undefined) {
+          assert.equal(err.message.includes(badEnvSeed), false, `createSeededProp env error echoed raw hostile seed ${JSON.stringify(badEnvSeed)}`);
+        }
+        return true;
+      },
+    );
+  }
+  delete process.env.VIEWSESH_PROP_SEED;
 
   const intsA = Array.from({ length: 30 }, () => a.nextInt(10, 20));
   const intsB = Array.from({ length: 30 }, () => b.nextInt(10, 20));

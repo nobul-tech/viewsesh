@@ -1042,6 +1042,7 @@ test('REQ-GOV-053: checkFeatures surfaces parseRfcs frontmatterErrors and parsed
         assert.match(f.message, /decision|rationale|invalid|line/i);
         assert.match(f.message, /Action:/);
         assert.equal(f.message.includes(root), false, 'decisions finding must not leak absolute host root path');
+        assert.equal(f.message.includes('BAD-'), false, 'decisions finding must not echo raw column-0 prefix');
         assert.equal(f.message.includes('alice@example.invalid'), false, 'decisions finding must not echo synthetic email');
         assert.equal(f.message.includes('/Users/fixture-user/secret'), false, 'decisions finding must not echo host path');
         assert.equal(findDisallowedCodePointInline(f.message), undefined, 'decisions finding must contain zero REQ-HRN-108 disallowed code points');
@@ -1053,6 +1054,7 @@ test('REQ-GOV-053: checkFeatures surfaces parseRfcs frontmatterErrors and parsed
       assert.match(cli.stderr, /docs\/decisions\.md/);
       assert.match(cli.stderr, /Action:/);
       assert.equal(cli.stderr.includes(root), false, 'CLI stderr must not leak absolute host root path');
+      assert.equal(cli.stderr.includes('BAD-'), false, 'CLI stderr must not echo raw column-0 prefix');
       assert.equal(cli.stderr.includes('alice@example.invalid'), false, 'CLI stderr must not echo synthetic email');
       assert.equal(cli.stderr.includes('/Users/fixture-user/secret'), false, 'CLI stderr must not echo host path');
       for (const line of cli.stderr.split('\n')) {
