@@ -1809,3 +1809,269 @@ test('REQ-SEC-164 REQ-HRN-286 generated .agents/hooks.json viewsesh-credential-g
   }
   assert.equal(entries[0].hooks[0]?.command, 'node ../tools/agent-hooks/src/credential-guard.ts --via agy');
 });
+
+test('REQ-HRN-069 REQ-HRN-048 REQ-GOV-070 reads docs/engineering/rfc-index.json for Accepted RFC coverage, leaves rfc-summary.md untouched for governance:sync, and rejects superseded REQ-* citations in area rules', (t) => {
+  const yamlRfc0000 = [
+    '---',
+    'rfc: "0000"',
+    'status: Accepted',
+    'accepted_date: "2026-12-08"',
+    'accepted_by: D7141-010',
+    'created: "2026-12-08"',
+    'version: "1.0"',
+    'target:',
+    '  - v0.0',
+    'description: "RFC-lite process specification for synthetic agent-sync decoupling test."',
+    'authors:',
+    '  - "fixture author"',
+    'requires: []',
+    'supersedes: []',
+    'superseded_by: []',
+    '---',
+    '',
+    '# RFC-0000: RFC-lite process',
+    '',
+    'Versions:',
+    '',
+    '- v1.0 (2026-12-08) initial fixture.',
+    '',
+    '## Summary',
+    '',
+    'Short RFC process summary.',
+    '',
+  ].join('\n');
+
+  const yamlRfc0001 = [
+    '---',
+    'rfc: "0001"',
+    'status: Accepted',
+    'accepted_date: "2026-12-10"',
+    'accepted_by: D7141-010',
+    'created: "2026-12-08"',
+    'version: "1.0"',
+    'target:',
+    '  - v0.1',
+    'description: "Architecture specification for synthetic agent-sync decoupling test."',
+    'authors:',
+    '  - "fixture author"',
+    'requires:',
+    '  - "0000"',
+    'supersedes: []',
+    'superseded_by: []',
+    '---',
+    '',
+    '# RFC-0001: Architecture',
+    '',
+    'Versions:',
+    '',
+    '- v1.0 (2026-12-10) initial fixture.',
+    '',
+    '## Summary',
+    '',
+    'Core architecture summary.',
+    '',
+    '## Requirements',
+    '',
+    '| ID | Requirement (EARS) | Target |',
+    '| --- | --- | --- |',
+    '| REQ-HRN-001 | Root guide (`D7141-010`). [example] | v0.0 |',
+    '| REQ-ING-001 | Parse valid (`D7141-010`). [example] | v0.1 |',
+    '| REQ-ING-002 | Reject bad (`D7141-010`). [example] | v0.1 |',
+    '| REQ-ING-003 | Superseded by REQ-ING-001 (`D7141-010`). [example] | v0.1 |',
+    '| REQ-ING-004 | Active ingest check (`D7141-010`). [example] | v0.1 |',
+    '| REQ-ING-006 | Active ingest check after gap (`D7141-010`). [example] | v0.1 |',
+    '',
+  ].join('\n');
+
+  const yamlRfc0002 = [
+    '---',
+    'rfc: "0002"',
+    'status: Accepted',
+    'accepted_date: "2026-12-10"',
+    'accepted_by: D7141-010',
+    'created: "2026-12-08"',
+    'version: "1.0"',
+    'target:',
+    '  - v0.1',
+    'description: "Uncovered Accepted RFC specification for synthetic agent-sync coverage check."',
+    'authors:',
+    '  - "fixture author"',
+    'requires:',
+    '  - "0000"',
+    'supersedes: []',
+    'superseded_by: []',
+    '---',
+    '',
+    '# RFC-0002: Extra',
+    '',
+    'Versions:',
+    '',
+    '- v1.0 (2026-12-10) initial fixture.',
+    '',
+    '## Summary',
+    '',
+    'Uncovered Accepted YAML RFC.',
+    '',
+  ].join('\n');
+
+  const preExistingFiveColSummary = [
+    '<!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-071);',
+    '     edit the source and run npm run governance:sync. -->',
+    '',
+    '# RFC summary',
+    '',
+    'Query full sections with `npm run --silent rfc -- <N> --toc|--section|--req|--full`',
+    'or machine index `docs/engineering/rfc-index.json`.',
+    '',
+    '| RFC | Status | Ver | Requirements | Description |',
+    '| --- | --- | --- | --- | --- |',
+    '| [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.0 | — | **RFC-lite process** — RFC-lite process specification for synthetic agent-sync decoupling test. |',
+    '| [0001](../../rfcs/0001-architecture.md) | Accepted | v1.0 | HRN-001, ING-001..002, 004, 006 | **Architecture** — Architecture specification for synthetic agent-sync decoupling test. |',
+    '',
+  ].join('\n');
+
+  const makeIndexJson = (includeExtra: boolean): string => {
+    const rfcs: Record<string, unknown>[] = [
+      {
+        accepted_by: 'D7141-010',
+        accepted_date: '2026-12-08',
+        authors: ['fixture author'],
+        chars: yamlRfc0000.length,
+        created: '2026-12-08',
+        decisions: [],
+        description: 'RFC-lite process specification for synthetic agent-sync decoupling test.',
+        file: 'rfcs/0000-rfc-process.md',
+        in_links: [],
+        open_questions: 0,
+        out_links: [],
+        required_by: includeExtra ? ['0001', '0002'] : ['0001'],
+        requirements_by_domain: {},
+        requires: [],
+        rfc: '0000',
+        status: 'Accepted',
+        superseded_by: [],
+        supersedes: [],
+        supplements: [],
+        target: ['v0.0'],
+        title: 'RFC-lite process',
+        version: '1.0',
+      },
+      {
+        accepted_by: 'D7141-010',
+        accepted_date: '2026-12-10',
+        authors: ['fixture author'],
+        chars: yamlRfc0001.length,
+        created: '2026-12-08',
+        decisions: ['D7141-010'],
+        description: 'Architecture specification for synthetic agent-sync decoupling test.',
+        file: 'rfcs/0001-architecture.md',
+        in_links: [],
+        open_questions: 0,
+        out_links: [],
+        required_by: [],
+        requirements_by_domain: {
+          HRN: { active: 1, active_ranges: ['001'], superseded: 0, superseded_ids: [] },
+          ING: { active: 4, active_ranges: ['001..002', '004', '006'], superseded: 1, superseded_ids: ['REQ-ING-003'] },
+        },
+        requires: ['0000'],
+        rfc: '0001',
+        status: 'Accepted',
+        superseded_by: [],
+        supersedes: [],
+        supplements: [],
+        target: ['v0.1'],
+        title: 'Architecture',
+        version: '1.0',
+      },
+    ];
+    if (includeExtra) {
+      rfcs.push({
+        accepted_by: 'D7141-010',
+        accepted_date: '2026-12-10',
+        authors: ['fixture author'],
+        chars: yamlRfc0002.length,
+        created: '2026-12-08',
+        decisions: [],
+        description: 'Uncovered Accepted RFC specification for synthetic agent-sync coverage check.',
+        file: 'rfcs/0002-extra.md',
+        in_links: [],
+        open_questions: 0,
+        out_links: [],
+        required_by: [],
+        requirements_by_domain: {},
+        requires: ['0000'],
+        rfc: '0002',
+        status: 'Accepted',
+        superseded_by: [],
+        supersedes: [],
+        supplements: [],
+        target: ['v0.1'],
+        title: 'Extra',
+        version: '1.0',
+      });
+    }
+    return `${JSON.stringify({ rfcs, schemaVersion: 1 }, null, 2)}\n`;
+  };
+
+  const yamlBase = (overrides: Tree = {}): Tree =>
+    fullModeTree({
+      'rfcs/README.md': FIXTURE_RFC_INDEX,
+      'rfcs/0000-rfc-process.md': yamlRfc0000,
+      'rfcs/0001-architecture.md': yamlRfc0001,
+      'docs/engineering/rfc-index.json': makeIndexJson(false),
+      'docs/engineering/rfc-summary.md': preExistingFiveColSummary,
+      ...overrides,
+    });
+
+  // 1. Clean YAML repo with rfc-index.json succeeds and leaves governance:sync's 5-column rfc-summary.md untouched
+  const cleanDir = createFixtureRepo(t, yamlBase());
+  const cleanSync = runSync(cleanDir, { check: false });
+  assert.equal(cleanSync.ok, true, `YAML RFC repo with rfc-index.json must pass sync; errors:\n${cleanSync.errors.join('\n')}`);
+  assert.equal(cleanSync.written.includes('docs/engineering/rfc-summary.md'), false, 'agents:sync must not write docs/engineering/rfc-summary.md');
+  assert.equal(readRel(cleanDir, 'docs/engineering/rfc-summary.md'), preExistingFiveColSummary, 'pre-existing 5-column rfc-summary.md must stay untouched');
+  assert.equal(runSync(cleanDir, { check: true }).ok, true, '--check must pass on clean YAML RFC repo');
+
+  // 2. Clean active range with nonexistent interior gap only (004..006 where 005 does not exist) still passes
+  const gapRule = makeAreaRule('ingest', {
+    paths: ['packages/core/src/adapters/**'],
+    body: '# Ingest\n\nFollow `REQ-ING-001` to `002` and `REQ-ING-004` to `006`.\n',
+    invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+  });
+  assert.equal(syncTree(t, yamlBase({ 'agents/rules/ingest.md': gapRule })).ok, true, 'valid active range with nonexistent gap must pass');
+
+  // 3. Uncovered Accepted YAML RFC (no - Status: bullet) listed in rfc-index.json fails REQ-HRN-069
+  const orphanTree = yamlBase({
+    'rfcs/0002-extra.md': yamlRfc0002,
+    'docs/engineering/rfc-index.json': makeIndexJson(true),
+  });
+  failTree(t, orphanTree, 'uncovered Accepted YAML RFC via rfc-index.json', ['REQ-HRN-069', 'rfcs/0002-extra.md']);
+
+  // 4. Area rule citing a superseded REQ-* (in body, invariant check, or interior range) fails REQ-HRN-048 naming that ID
+  const directBodyRule = makeAreaRule('ingest', {
+    paths: ['packages/core/src/adapters/**'],
+    body: '# Ingest\n\nFollow `REQ-ING-003`.\n',
+    invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+  });
+  failTree(t, yamlBase({ 'agents/rules/ingest.md': directBodyRule }), 'superseded REQ in body', ['REQ-HRN-048', 'agents/rules/ingest.md', 'REQ-ING-003']);
+
+  const directInvRule = makeAreaRule('ingest', {
+    paths: ['packages/core/src/adapters/**'],
+    invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-003' }],
+  });
+  failTree(t, yamlBase({ 'agents/rules/ingest.md': directInvRule }), 'superseded REQ in invariant check', [
+    'REQ-HRN-048',
+    'agents/rules/ingest.md',
+    'REQ-ING-003',
+  ]);
+
+  const interiorRangeRule = makeAreaRule('ingest', {
+    paths: ['packages/core/src/adapters/**'],
+    body: '# Ingest\n\nFollow `REQ-ING-001` to `REQ-ING-004`.\n',
+    invariants: [{ id: 'INV-INGEST', rule: 'Hold ingest.', check: 'REQ-ING-001' }],
+  });
+  failTree(t, yamlBase({ 'agents/rules/ingest.md': interiorRangeRule }), 'superseded interior REQ in range', [
+    'REQ-HRN-048',
+    'agents/rules/ingest.md',
+    'REQ-ING-003',
+  ]);
+});

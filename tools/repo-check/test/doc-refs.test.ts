@@ -1762,3 +1762,96 @@ test('REQ-GOV-086 property: diagnostics strip unsafe code points, redact home pa
   assert.equal(textRes.stderr.includes(home), false);
   assert.equal(textRes.stderr.includes('alice@personal.example'), false);
 });
+
+test('REQ-GOV-081: interior same-area REQ-* range expansion (<= 200 span) flags superseded interior IDs such as REQ-SEC-257 in REQ-SEC-250 to REQ-SEC-265 without flagging nonexistent gaps', (t) => {
+  const secRfc = makeRfc({
+    rfc: '0009',
+    title: 'Session exports',
+    status: 'Accepted',
+    acceptedDate: '2026-12-28',
+    acceptedBy: 'D1062-002',
+    requires: ['0000'],
+    reqRows: [
+      '| REQ-SEC-250 | Export entry names come strictly from fixed parts and computed values (`D7141-001`). [example] | v0.1 |',
+      '| REQ-SEC-257 | Superseded by REQ-SEC-265 (`D1062-001`). [example] | v0.1 |',
+      '| REQ-SEC-260 | Active export path guard (`D7141-001`). [example] | v0.1 |',
+      '| REQ-SEC-265 | Active replacement export security requirement (`D1062-001`). [example] | v0.1 |',
+      '| REQ-SEC-500 | High-number active security requirement for span bound test (`D7141-001`). [example] | v0.1 |',
+    ],
+  });
+
+  const root = fixtureRepo(
+    t,
+    makeCleanTree({
+      'rfcs/0009-session-exports.md': secRfc,
+    }),
+  );
+
+  // 1. All five same-area range syntaxes covering superseded interior ID must fail naming it, without flagging nonexistent interior gaps
+  const rangeSyntaxes: readonly { label: string; expr: string }[] = [
+    { label: 'full prefix to full prefix', expr: 'REQ-SEC-250 to REQ-SEC-265' },
+    { label: 'full prefix to bare number', expr: 'REQ-SEC-250 to 265' },
+    { label: 'backticked endpoints', expr: '`REQ-SEC-250` to `265`' },
+    { label: 'en-dash shorthand', expr: 'REQ-SEC-250\u2013265' },
+    { label: 'hyphen shorthand', expr: 'REQ-SEC-250-265' },
+  ];
+
+  for (let i = 0; i < rangeSyntaxes.length; i += 1) {
+    const c = rangeSyntaxes[i];
+    const rel = `docs/range-sup-${i}.md`;
+    fs.writeFileSync(path.join(root, ...rel.split('/')), `# Range ${i}\n\nApplies ${c.expr} across exports.\n`, 'utf8');
+    const res = runDocRefs({ root, files: [rel] });
+    assert.equal(res.exitCode, 1, `${c.label} (${c.expr}): must exit 1 for superseded interior REQ-SEC-257`);
+    const hit = res.envelope.findings.find((f) => f.rule === 'superseded-req' && f.severity === 'error' && f.token === 'REQ-SEC-257');
+    assert.ok(hit !== undefined, `${c.label}: expected superseded-req finding for REQ-SEC-257; got ${JSON.stringify(res.envelope.findings)}`);
+    assert.ok(hit.fix.includes('REQ-SEC-265'), `${c.label}: Fix must name active successor REQ-SEC-265; got "${hit.fix}"`);
+    assert.equal(hit.retest, `npm run check:refs -- ${rel}`);
+    assert.equal(
+      res.envelope.findings.some((f) => f.rule === 'nonexistent-id'),
+      false,
+      `${c.label}: unallocated interior gap numbers must not emit nonexistent-id findings`,
+    );
+  }
+
+  // 2. Clean same-area range with nonexistent interior gaps only (261..264 absent) must pass
+  const gapRel = 'docs/range-gap-clean.md';
+  fs.writeFileSync(path.join(root, ...gapRel.split('/')), '# Clean gap range\n\nApplies REQ-SEC-260 to REQ-SEC-265.\n', 'utf8');
+  const gapRes = runDocRefs({ root, files: [gapRel] });
+  assert.equal(gapRes.exitCode, 0, `range with nonexistent interior gaps only must pass; stderr=${gapRes.stderr}`);
+  assert.deepEqual(gapRes.envelope.findings, []);
+
+  // 3. Span > 200 (250 -> 500 = span 250) stays unexpanded and passes when endpoints are active
+  const wideRel = 'docs/range-over-200.md';
+  fs.writeFileSync(path.join(root, ...wideRel.split('/')), '# Wide range\n\nSpans REQ-SEC-250 to REQ-SEC-500.\n', 'utf8');
+  const wideRes = runDocRefs({ root, files: [wideRel] });
+  assert.equal(wideRes.exitCode, 0, `range with span > 200 must stay unexpanded; stderr=${wideRes.stderr}`);
+  assert.deepEqual(wideRes.envelope.findings, []);
+
+  // 4. Lineage prefix exempts interior superseded ID inside range
+  const lineageRel = 'docs/range-lineage.md';
+  fs.writeFileSync(path.join(root, ...lineageRel.split('/')), '# Lineage range\n\nNew rule replaces REQ-SEC-250 to REQ-SEC-265 cleanly.\n', 'utf8');
+  const lineageRes = runDocRefs({ root, files: [lineageRel] });
+  assert.equal(lineageRes.exitCode, 0, `lineage prefix before range must exempt interior superseded ID; stderr=${lineageRes.stderr}`);
+  assert.deepEqual(lineageRes.envelope.findings, []);
+
+  // 5. Audited single-token waiver suppresses interior superseded ID finding and records activeWaivers
+  const waivedRel = 'docs/range-waived.md';
+  fs.writeFileSync(
+    path.join(root, ...waivedRel.split('/')),
+    [
+      '# Waived range',
+      '',
+      '<!-- check-refs-allow: REQ-SEC-257 — historical export range summary citing legacy span -->',
+      'Historical export range REQ-SEC-250 to REQ-SEC-265 documented here.',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+  const waivedRes = runDocRefs({ root, files: [waivedRel] });
+  assert.equal(waivedRes.exitCode, 0, `valid waiver for interior superseded ID must exit 0; stderr=${waivedRes.stderr}`);
+  assert.equal(waivedRes.envelope.blockingCount, 0);
+  assert.ok(
+    waivedRes.envelope.activeWaivers.some((w) => w.file === waivedRel && w.token === 'REQ-SEC-257'),
+    `expected activeWaivers to record REQ-SEC-257; got ${JSON.stringify(waivedRes.envelope.activeWaivers)}`,
+  );
+});
