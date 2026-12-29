@@ -1,0 +1,43 @@
+# Weekly GitHub issue governance maintenance audit (RFC-0041 REQ-ISS-014;
+# RFC-0015 REQ-PRC-102; RFC-0004 REQ-SEC-152; RFC-0008 REQ-BLD-053; D2ffd-006).
+#
+# Runs weekly off the hour on Mondays at 07:23 UTC (staggered from gates.yml
+# and harness-eval.yml) and on manual dispatch, strictly on `main` of
+# `nobul-tech/viewsesh`, with zero secrets and zero AI harness execution.
+# Opens or updates "Repository maintenance due" when live graph or governance
+# invariants fail.
+name: issue-maintenance
+
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: issue-maintenance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  issue-maintenance:
+    name: issue-maintenance
+    if: github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # open or update Repository maintenance due (RFC-0041 REQ-ISS-014)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Fetch gh (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gh
+      - name: Run weekly issue maintenance audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: npm run audit:issues -- --network --open-maintenance-issue

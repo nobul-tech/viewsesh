@@ -6,6 +6,26 @@ import { type CliResult, DAY_MS, finishCli, gitRun, type HarnessId, LIVE_HARNESS
 
 export const STATUS_ISSUE_TITLE = 'Harness evaluation status';
 export const HARNESS_EVAL_LABEL = 'harness-eval';
+const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+const REF_0041_REL = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+const DEFAULT_MAX_ISSUE_PAGES = 50;
+const LIST_ISSUES_OPEN_QUERY = `query ($owner: String!, $name: String!, $first: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    issues(first: $first, after: $endCursor, states: [OPEN], orderBy: { field: CREATED_AT, direction: ASC }) {
+      totalCount
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number
+        title
+        body
+        state
+        createdAt
+        labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
+      }
+    }
+  }
+}`;
+const LIST_ISSUES_ALL_QUERY = LIST_ISSUES_OPEN_QUERY.replace('states: [OPEN]', 'states: [OPEN, CLOSED]');
 
 type SNull = string | null;
 type NNull = number | null;
@@ -29,6 +49,9 @@ type CRead = {
 };
 type CWrite = { createIssue: (t: string, b: string, l: string[]) => GitHubIssue; createComment: MutC; updateComment: MutC };
 export type IssuesClient = CRead & CWrite;
+export type GhExecResult = { status: number | null; stdout: string; stderr: string; error?: Error };
+export type GhExec = (args: readonly string[], cwd: string) => GhExecResult;
+export type GhClientOptions = { execGh?: GhExec; stderr?: (s: string) => void; maxPages?: number };
 type RevOpts = { modelsChanged?: boolean; releaseTag?: string };
 type IssOpts = { modelsChanged?: boolean; runOverdue?: boolean; runReview?: boolean };
 type HarnessEntry = { harness: HarnessId; lastRunDate: SNull; commit: SNull; harnessVersion: SNull; model: SNull; writer: SNull };
@@ -322,23 +345,134 @@ export function formatOfflineStatusReport(statusPath: string, now: Date = new Da
   if (!Number.isFinite(ageMs) || ageMs > DAY_MS) lines.push('Status is stale (>1d). Run `npm run harness:status` to refresh.');
   return `${lines.join('\n')}\n`;
 }
-function gh(args: string[], cwd: string): unknown {
-  const r = spawnSync('gh', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 24 });
-  if (r.error !== undefined || r.status !== 0) throw new Error(`gh ${args.join(' ')} failed: ${r.error?.message ?? (r.stderr ?? '').trim()}`);
-  return r.stdout.trim() ? JSON.parse(r.stdout) : null;
+export function loadActiveOperationalMilestone(root: string): string {
+  const candidate = path.join(root, REF_0041_REL);
+  const refPath = fs.existsSync(candidate) ? candidate : path.join(REPO_ROOT, REF_0041_REL);
+  if (!fs.existsSync(refPath)) throw new Error(`Missing ${REF_0041_REL} at ${refPath}`);
+  const lines = fs.readFileSync(refPath, 'utf8').replace(/\r\n/g, '\n').split('\n');
+  const start = lines.findIndex((l) => /^##[ \t]+REF-0041-05\s*$/.test(l));
+  if (start < 0) throw new Error(`Missing ## REF-0041-05 in ${refPath}`);
+  const nextH2 = lines.findIndex((l, i) => i > start && /^##[ \t]+/.test(l));
+  const end = nextH2 < 0 ? lines.length : nextH2;
+  const open = lines.findIndex((l, i) => i > start && i < end && /^```json\s*$/.test(l));
+  if (open < 0) throw new Error(`Missing json code block under REF-0041-05 in ${refPath}`);
+  const close = lines.findIndex((l, i) => i > open && i < end && /^```\s*$/.test(l));
+  if (close < 0) throw new Error(`Unclosed json code block under REF-0041-05 in ${refPath}`);
+  const parsed: unknown = JSON.parse(lines.slice(open + 1, close).join('\n'));
+  if (!isObj(parsed) || typeof parsed.activeOperationalMilestone !== 'string' || parsed.activeOperationalMilestone.trim() === '') {
+    throw new Error(`Missing or malformed activeOperationalMilestone in REF-0041-05 (${refPath})`);
+  }
+  return parsed.activeOperationalMilestone.trim();
 }
-export function createGhClient(cwd: string): IssuesClient {
+export function createGhClient(cwd: string, opts: GhClientOptions = {}): IssuesClient {
   type RC = { id: number; body: string; updated_at: string };
-  type RI = { number: number; title: string; body: string; state: string; labels: Array<{ name: string }>; createdAt: string };
+  type GqlIssueNode = {
+    number: number;
+    title: string;
+    body?: string | null;
+    state: string;
+    createdAt: string;
+    labels?: { pageInfo?: { hasNextPage?: boolean }; nodes?: Array<{ name: string }> };
+  };
+  type GqlPage = {
+    data?: {
+      repository?: {
+        issues?: {
+          totalCount?: number;
+          pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
+          nodes?: GqlIssueNode[];
+        };
+      };
+    };
+  };
+  const runGh: GhExec =
+    opts.execGh ??
+    ((args, dir) => {
+      const r = spawnSync('gh', [...args], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 24 });
+      return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error };
+    });
+  const errOut = opts.stderr ?? ((s: string) => process.stderr.write(s));
+  const maxPages = opts.maxPages ?? DEFAULT_MAX_ISSUE_PAGES;
+  const ghJson = (args: readonly string[]): unknown => {
+    const r = runGh(args, cwd);
+    if (r.error !== undefined || r.status !== 0) throw new Error(`gh ${args.join(' ')} failed: ${r.error?.message ?? r.stderr.trim()}`);
+    return r.stdout.trim() ? JSON.parse(r.stdout) : null;
+  };
   const toC = (c: RC): GitHubComment => ({ id: c.id, body: c.body, updatedAt: c.updated_at });
-  const api = (ep: string, m: string, f: string[]) => gh(['api', `repos/{owner}/{repo}/${ep}`, '-X', m, ...f.flatMap((x) => ['-f', x])], cwd);
-  const mapI = (i: RI): GitHubIssue => ({ ...i, state: i.state.toLowerCase() === 'open' ? 'open' : 'closed', labels: i.labels.map((l) => l.name) });
+  const api = (ep: string, m: string, f: string[]) => ghJson(['api', `repos/{owner}/{repo}/${ep}`, '-X', m, ...f.flatMap((x) => ['-f', x])]);
+  let cachedMilestoneNum: number | null = null;
+  const resolveMilestoneNumber = (): number => {
+    if (cachedMilestoneNum !== null) return cachedMilestoneNum;
+    const title = loadActiveOperationalMilestone(cwd);
+    const raw = ghJson(['api', 'repos/{owner}/{repo}/milestones?state=open&per_page=100', '--paginate', '--slurp']);
+    const list = (Array.isArray(raw) ? raw.flat() : []) as Array<{ number?: unknown; title?: unknown }>;
+    const hit = list.find((m) => isObj(m) && m.title === title && typeof m.number === 'number' && Number.isInteger(m.number));
+    if (!hit) {
+      throw new Error(
+        `Open milestone "${title}" not found in repository. Owner: session commander. Fix: create open milestone "${title}" and rerun npm run harness:status.`,
+      );
+    }
+    cachedMilestoneNum = hit.number as number;
+    return cachedMilestoneNum;
+  };
   return {
-    listIssues: (s) => (gh(['issue', 'list', '--state', s, '--limit', '200', '--json', 'number,title,body,state,labels,createdAt'], cwd) as RI[]).map(mapI),
+    listIssues: (s) => {
+      const query = s === 'open' ? LIST_ISSUES_OPEN_QUERY : LIST_ISSUES_ALL_QUERY;
+      const out: GitHubIssue[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < maxPages; page += 1) {
+        const args = ['api', 'graphql', '-F', 'owner={owner}', '-F', 'name={repo}', '-F', 'first=100', '-f', `query=${query}`];
+        if (cursor !== null) args.push('-f', `endCursor=${cursor}`);
+        const res = ghJson(args) as GqlPage | null;
+        const conn = res?.data?.repository?.issues;
+        for (const n of conn?.nodes ?? []) {
+          if (n.labels?.pageInfo?.hasNextPage === true) {
+            errOut(
+              `harness:status: REQ-HRN-071 truncated labels on issue #${n.number}. Owner: session commander. Fix: inspect labels on #${n.number} and rerun npm run harness:status.\n`,
+            );
+          }
+          out.push({
+            number: n.number,
+            title: n.title,
+            body: n.body ?? '',
+            state: n.state.toLowerCase() === 'open' ? 'open' : 'closed',
+            labels: (n.labels?.nodes ?? []).map((l) => l.name),
+            createdAt: n.createdAt,
+          });
+        }
+        const hasNext = conn?.pageInfo?.hasNextPage === true;
+        const nextCursor = typeof conn?.pageInfo?.endCursor === 'string' && conn.pageInfo.endCursor !== '' ? conn.pageInfo.endCursor : null;
+        if (!hasNext || nextCursor === null) break;
+        cursor = nextCursor;
+        if (page === maxPages - 1) {
+          const total = typeof conn?.totalCount === 'number' ? conn.totalCount : out.length;
+          errOut(
+            `harness:status: REQ-HRN-071 truncated issue list at ${out.length}/${total} (maxPages=${maxPages}). Owner: session commander. Fix: inspect pagination cap and rerun npm run harness:status.\n`,
+          );
+        }
+      }
+      return out;
+    },
     listComments: (n) =>
-      (((gh(['api', `repos/{owner}/{repo}/issues/${n}/comments`, '--paginate', '--slurp'], cwd) as Array<RC | RC[]>) ?? []).flat() as RC[]).map(toC),
+      (((ghJson(['api', `repos/{owner}/{repo}/issues/${n}/comments`, '--paginate', '--slurp']) as Array<RC | RC[]>) ?? []).flat() as RC[]).map(toC),
     createIssue: (title, body, labels) => {
-      const r = api('issues', 'POST', [`title=${title}`, `body=${body}`, ...labels.map((l) => `labels[]=${l}`)]) as { number: number; created_at: string };
+      const milestoneNum = resolveMilestoneNumber();
+      const args = [
+        'api',
+        'repos/{owner}/{repo}/issues',
+        '-X',
+        'POST',
+        '-f',
+        `title=${title}`,
+        '-f',
+        `body=${body}`,
+        '-f',
+        'type=Task',
+        '-F',
+        `milestone=${milestoneNum}`,
+        ...labels.flatMap((l) => ['-f', `labels[]=${l}`]),
+      ];
+      const r = ghJson(args) as { number: number; created_at: string };
       return { number: r.number, title, body, state: 'open', labels, createdAt: r.created_at };
     },
     createComment: (n, body) => toC(api(`issues/${n}/comments`, 'POST', [`body=${body}`]) as RC),
@@ -346,7 +480,7 @@ export function createGhClient(cwd: string): IssuesClient {
     getPinsWorkflowStatus: () => {
       const safe = <T>(ep: string): T | null => {
         try {
-          return gh(['api', `repos/{owner}/{repo}/${ep}`], cwd) as T | null;
+          return ghJson(['api', `repos/{owner}/{repo}/${ep}`]) as T | null;
         } catch {
           return null;
         }

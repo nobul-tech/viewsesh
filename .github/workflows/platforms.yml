@@ -155,12 +155,52 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          body="The platforms workflow failed (event: ${EVENT_NAME}, commit ${COMMIT_SHA}): ${RUN_URL}"
+          if [ -n "${ACTIVE_OPERATIONAL_MILESTONE:-}" ]; then
+            milestone="$ACTIVE_OPERATIONAL_MILESTONE"
+          else
+            milestone="$(node -e '
+              const fs = require("node:fs");
+              const path = require("node:path");
+              const root = process.env.GITHUB_WORKSPACE || process.cwd();
+              const refPath = path.join(root, "docs", "engineering", "rfcs", "0041-github-issue-governance-reference.md");
+              const lines = fs.readFileSync(refPath, "utf8").replace(/\r\n/g, "\n").split("\n");
+              const start = lines.findIndex((l) => /^##[ \t]+REF-0041-05\s*$/.test(l));
+              if (start < 0) throw new Error("Missing ## REF-0041-05 in " + refPath);
+              const nextH2 = lines.findIndex((l, i) => i > start && /^##[ \t]+/.test(l));
+              const end = nextH2 < 0 ? lines.length : nextH2;
+              const fence = String.fromCharCode(96).repeat(3);
+              const open = lines.findIndex((l, i) => i > start && i < end && l.trim() === fence + "json");
+              if (open < 0) throw new Error("Missing json block under REF-0041-05");
+              const close = lines.findIndex((l, i) => i > open && i < end && l.trim() === fence);
+              if (close < 0) throw new Error("Unclosed json block under REF-0041-05");
+              const data = JSON.parse(lines.slice(open + 1, close).join("\n"));
+              if (typeof data.activeOperationalMilestone !== "string" || !data.activeOperationalMilestone.trim()) {
+                throw new Error("Missing activeOperationalMilestone in REF-0041-05");
+              }
+              process.stdout.write(data.activeOperationalMilestone.trim());
+            ')"
+          fi
+          due_date="$(node -e 'process.stdout.write(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10))')"
+          tmp_dir="$(node -e 'const fs = require("node:fs"), os = require("node:os"), path = require("node:path"); process.stdout.write(fs.mkdtempSync(path.join(os.tmpdir(), "viewsesh-platform-failure-")).replace(/\\/g, "/"))')"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          body_file="${tmp_dir}/body.md"
+          printf '%s\n' \
+            "Outcome: platform-failure" \
+            "Evidence: event=${EVENT_NAME}, commit=${COMMIT_SHA}, run=${RUN_URL}" \
+            "Action: Inspect the failed macOS or Windows workflow run and land a fix-forward PR on main." \
+            "Owner: session commander" \
+            "Due date: ${due_date}" \
+            > "$body_file"
           number="$(gh issue list --state open --limit 1000 \
             --json number,title --jq '[.[] | select(.title == env.ISSUE_TITLE)][0].number // empty')"
           if [ -n "$number" ]; then
-            gh issue comment "$number" --body "$body"
+            gh issue comment "$number" --body-file "$body_file"
             echo "commented on issue #${number}"
           else
-            gh issue create --title "$ISSUE_TITLE" --body "$body"
+            gh issue create \
+              --type Task \
+              --label automated \
+              --milestone "$milestone" \
+              --title "$ISSUE_TITLE" \
+              --body-file "$body_file"
           fi
