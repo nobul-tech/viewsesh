@@ -54,9 +54,9 @@ compliance audit baseline and the 204-issue empirical `Task` schema baseline.
   unified five-entity governance lifecycle (Accepted `RFC-0040`, `D1062-002`,
   `tools/governance/`, RFC YAML frontmatter, `check:refs`/`audit:refs`,
   retirement of all six `357-*.csv` shadow ledgers). Merged `RFC-0040` and
-  coordinated RFC amendments in `#441` (`88ce4833`) and accepted under
-  `D1062-002`/`D1062-005`, clearing `#425`'s narrow follow-up amendments
-  (`REQ-PRC-019`).
+  its RFC amendments in `#441` (`88ce4833`) and accepted them in `#442`
+  (`9006eeee`, `D1062-002`, `D1062-005`); `#425`'s six-RFC companion
+  amendments wait on `#424`'s YAML frontmatter codemod (`REQ-PRC-019`).
 - [#426][426] (v0.0; blocked by `#424` and `#425`; blocks `#431`): unify durable
   review storage under `docs/engineering/reviews/` with shared
   `RRR-TEMPLATE.md`, five-harness agent write permissions and
@@ -358,10 +358,10 @@ gate PR creation and merge:
 | --- | --- | --- | --- |
 | `F-ISS-001` | `REQ-ISS-001`–`003` | `issues-sync.test.ts` (`REQ-ISS-002 environment:`), `issue-lint.test.ts` | Promoted to `passing` |
 | `F-ISS-002` | `REQ-ISS-004`–`010` | `issue-lint.test.ts` (`REQ-ISS-005 property:`, `REQ-ISS-007 property:`), `sentences.test.ts` (`REQ-ISS-005 property:`), `p11-bounded-read.test.ts` (`REQ-ISS-007 property:`) | Promoted to `passing` |
-| `F-ISS-003` | `REQ-ISS-011`–`015` | `issue-lint.test.ts`, `issue-ci.test.ts`, `audit-issues.test.ts` (`REQ-ISS-014 environment:`), `issues-workflow.test.ts`, `issue-view.test.ts`, `p11-bounded-read.test.ts`, `sentences.test.ts`, `harness-permissions.test.ts`, `test-isolation.test.ts`, `report-failure.test.ts`, `repo-settings.test.ts`, `status.test.ts`, `review.test.ts` | Kept `failing` pending post-merge live `issues.yml` webhook, `repo:settings` and `#147` backfill verification |
+| `F-ISS-003` | `REQ-ISS-011`–`015` | `issue-lint.test.ts` (`REQ-ISS-011 property:`, `REQ-ISS-011 environment:`), `issue-ci.test.ts`, `audit-issues.test.ts` (`REQ-ISS-014 environment:`), `issues-workflow.test.ts` (`REQ-ISS-012 environment:`, `REQ-ISS-015 environment:`), `issue-view.test.ts`, `p11-bounded-read.test.ts`, `sentences.test.ts`, `harness-permissions.test.ts`, `test-isolation.test.ts`, `report-failure.test.ts`, `repo-settings.test.ts`, `status.test.ts`, `review.test.ts` | Kept `failing` pending post-merge live `issues.yml` webhook, `repo:settings` and `#147` backfill verification |
 | `F-ISS-004` | `REQ-ISS-016`–`017` | `issue-writer-sync.test.ts` (`REQ-ISS-016 environment:`), `issue-eval-cases.test.ts` (`REQ-ISS-017 environment:`) | Kept `failing` pending `#431` OpenCode native agent-sync and five-harness live eval proof |
 | `F-HOK-600` | `REQ-HOK-600`–`604` | `issue-preflight-{parse,flags,fs,routing}.test.ts` (`REQ-HOK-600 environment:`, `REQ-HOK-604 environment:`), `integration/issue-preflight-timeout.test.ts` (`REQ-HOK-604 environment:`) | Promoted to `passing` |
-| `F-HOK-601` | `REQ-HOK-605`–`607` | `issue-preflight-{adapters,concurrent}.test.ts`, `harness-hooks.test.ts`, `sync.test.ts` | Kept `failing` pending `#431` OpenCode V2 TS plugin and live five-harness reach qualification |
+| `F-HOK-601` | `REQ-HOK-605`–`607` | `issue-preflight-adapters.test.ts` (`REQ-HOK-605 environment:`, `REQ-HOK-606 environment:`), `issue-preflight-concurrent.test.ts` (`REQ-HOK-607 environment:`), `harness-hooks.test.ts`, `sync.test.ts` | Kept `failing` pending `#431` OpenCode V2 TS plugin and live five-harness reach qualification |
 | `F-HOK-602` | `REQ-HOK-608`–`610` | `issue-preflight-logging.test.ts` (`REQ-HOK-608 property:`, `REQ-HOK-608 environment:`, `REQ-HOK-609 property:`, `REQ-HOK-609 environment:`), `issue-eval-cases.test.ts` (`REQ-HOK-610 environment:`) | Kept `failing` pending `#431` five-harness live behavioral evals |
 
 ### Post-`#424` rebase contract and deferred six-RFC amendments
