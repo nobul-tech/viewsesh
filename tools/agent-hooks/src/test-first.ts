@@ -298,6 +298,9 @@ function classifyDirResolutionWarning(err: unknown, context: 'dir' | 'git-c' | '
     }
     return 'test-first: warning (REQ-HRN-071): skipped directory change after shell expansion exceeded the safety limit. Pass a regular repository directory and run `npm run check` to verify.';
   }
+  if (msg.includes('branch nesting')) {
+    return 'test-first: warning (REQ-HRN-071): skipped git -C target after branch nesting exceeded the 8-branch safety limit. Pass a regular repository path and run `npm run check` to verify.';
+  }
   if (context === 'git-c') {
     return 'test-first: warning (REQ-HRN-071): skipped git -C target after symlink resolution exceeded the safety limit (REQ-SEC-164). Pass a regular repository path and run `npm run check` to verify.';
   }
@@ -312,13 +315,28 @@ function classifyDirResolutionWarning(err: unknown, context: 'dir' | 'git-c' | '
 
 const EMPTY_TOKEN = makeLiteralToken('');
 
-function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [Array<[string, ShellToken]>, ShellToken[]] {
+type FlagEntry = [string, ShellToken, number];
+
+function groupFlagsByToken(entries: readonly FlagEntry[]): FlagEntry[][] {
+  const grouped = new Map<number, FlagEntry[]>();
+  for (const entry of entries) {
+    const existing = grouped.get(entry[2]);
+    if (existing !== undefined) {
+      existing.push(entry);
+    } else {
+      grouped.set(entry[2], [entry]);
+    }
+  }
+  return [...grouped.values()];
+}
+
+function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [FlagEntry[], ShellToken[]] {
   const vals = valSpec ? valSpec.split(' ') : [];
   const shortValChars = new Set(vals.filter((v) => v.length === 2 && v.startsWith('-')).map((v) => v[1]));
-  const fl: Array<[string, ShellToken]> = [];
+  const fl: FlagEntry[] = [];
   const pos: ShellToken[] = [];
 
-  const processShortFlagString = (a: string, tok: ShellToken | null, getNext: () => ShellToken | undefined): boolean => {
+  const processShortFlagString = (a: string, tok: ShellToken | null, getNext: () => ShellToken | undefined, groupId: number): boolean => {
     let matchedVal = false;
     let stoppedNonOption = false;
     for (let k = 1; k < a.length; k++) {
@@ -332,25 +350,26 @@ function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [Array<[s
         if (k + 1 < a.length) {
           if (tok !== null) {
             const prefix = a.slice(0, k + 1);
-            fl.push([flag, sliceAfterPrefix(tok, k + 1, prefix)]);
+            fl.push([flag, sliceAfterPrefix(tok, k + 1, prefix), groupId]);
           } else {
-            fl.push([flag, makeLiteralToken(a.slice(k + 1))]);
+            fl.push([flag, makeLiteralToken(a.slice(k + 1)), groupId]);
           }
         } else {
-          fl.push([flag, getNext() ?? EMPTY_TOKEN]);
+          fl.push([flag, getNext() ?? EMPTY_TOKEN, groupId]);
         }
         matchedVal = true;
         break;
       }
-      fl.push([`-${ch}`, EMPTY_TOKEN]);
+      fl.push([`-${ch}`, EMPTY_TOKEN, groupId]);
     }
     if (!matchedVal && stoppedNonOption && a.length > 2) {
-      fl.push([a, EMPTY_TOKEN]);
+      fl.push([a, EMPTY_TOKEN, groupId]);
     }
     return !stoppedNonOption || matchedVal;
   };
 
   for (let i = 0, dd = false; i < tokens.length; i++) {
+    const groupId = i;
     const tok = tokens[i];
     const a = tok.posix;
     if (!dd && a === '--') {
@@ -368,7 +387,7 @@ function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [Array<[s
           const litFlag = a.slice(0, litEq);
           if (flagVariants.every((fv) => fv.startsWith(`${litFlag}=`))) {
             const rawEq = tok.raw.indexOf('=');
-            fl.push([litFlag, sliceShellToken(tok, litEq + 1, rawEq !== -1 ? rawEq + 1 : litEq + 1)]);
+            fl.push([litFlag, sliceShellToken(tok, litEq + 1, rawEq !== -1 ? rawEq + 1 : litEq + 1), groupId]);
             continue;
           }
         }
@@ -385,7 +404,7 @@ function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [Array<[s
             }
           }
           if (litValIdx !== -1 && flagVariants.every((fv) => fv.startsWith(litShortPrefix) && fv.length > litShortPrefix.length)) {
-            processShortFlagString(a, tok, () => tokens[++i]);
+            processShortFlagString(a, tok, () => tokens[++i], groupId);
             continue;
           }
         }
@@ -422,14 +441,14 @@ function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [Array<[s
           if (fv.startsWith('--')) {
             const mEq = fv.indexOf('=');
             if (mEq !== -1) {
-              fl.push([fv.slice(0, mEq), makeLiteralToken(fv.slice(mEq + 1))]);
+              fl.push([fv.slice(0, mEq), makeLiteralToken(fv.slice(mEq + 1)), groupId]);
             } else if (vals.includes(fv)) {
-              fl.push([fv, getNextOnce() ?? EMPTY_TOKEN]);
+              fl.push([fv, getNextOnce() ?? EMPTY_TOKEN, groupId]);
             } else {
-              fl.push([fv, EMPTY_TOKEN]);
+              fl.push([fv, EMPTY_TOKEN, groupId]);
             }
           } else {
-            processShortFlagString(fv, null, getNextOnce);
+            processShortFlagString(fv, null, getNextOnce, groupId);
           }
         }
         if (sawDashDash) dd = true;
@@ -449,14 +468,14 @@ function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [Array<[s
         const eq = a.indexOf('=');
         if (eq !== -1) {
           const rawEq = tok.raw.indexOf('=');
-          fl.push([a.slice(0, eq), sliceShellToken(tok, eq + 1, rawEq !== -1 ? rawEq + 1 : eq + 1)]);
+          fl.push([a.slice(0, eq), sliceShellToken(tok, eq + 1, rawEq !== -1 ? rawEq + 1 : eq + 1), groupId]);
         } else if (vals.includes(a)) {
-          fl.push([a, tokens[++i] ?? EMPTY_TOKEN]);
+          fl.push([a, tokens[++i] ?? EMPTY_TOKEN, groupId]);
         } else {
-          fl.push([a, EMPTY_TOKEN]);
+          fl.push([a, EMPTY_TOKEN, groupId]);
         }
       } else {
-        processShortFlagString(a, tok, () => tokens[++i]);
+        processShortFlagString(a, tok, () => tokens[++i], groupId);
       }
     } else {
       pos.push(tok);
@@ -714,7 +733,7 @@ function targetFromCommand(
       const targets = expandWriteTokens(pos, dirState.prevCwds, effBases);
       found = firstSourceAcrossBases(targets, effBases, 'tee', warnings);
     } else if (activeCmds.has('sed')) {
-      let fl: Array<[string, ShellToken]>;
+      let fl: FlagEntry[];
       let pos: ShellToken[];
       try {
         [fl, pos] = parseTokenFlags(rest, '-e -f --expression --file');
@@ -775,7 +794,7 @@ function targetFromCommand(
       const isInstall = activeCmds.has('install');
       const isMv = activeCmds.has('mv');
       const patternName = isMv ? 'mv' : isInstall ? 'install' : 'cp';
-      let fl: Array<[string, ShellToken]>;
+      let fl: FlagEntry[];
       let pos: ShellToken[];
       try {
         [fl, pos] = parseTokenFlags(rest, isInstall ? '-t --target-directory -m -o -g -S -Z' : '-t --target-directory -S --suffix');
@@ -800,7 +819,7 @@ function targetFromCommand(
     } else if (activeCmds.has('patch') || activeCmds.has('git apply')) {
       const isPatch = activeCmds.has('patch');
       const patternName = isPatch ? 'patch' : 'git apply';
-      let fl: Array<[string, ShellToken]>;
+      let fl: FlagEntry[];
       let pos: ShellToken[];
       try {
         [fl, pos] = parseTokenFlags(rest, isPatch ? '-i --input -d --directory -p --strip -o --output -r -B -Y -z -F -V -D -g' : '--include --directory -p');
@@ -809,55 +828,55 @@ function targetFromCommand(
         continue;
       }
       if (!fl.some(([f]) => (isPatch ? f === '--dry-run' : /^--(?:check|stat|summary|numstat)$/.test(f)))) {
-        const dirFlags = fl.filter(([f]) => (isPatch ? f === '-d' || f === '--directory' : f === '--directory')).map(([, v]) => v);
+        const dirFlagEntries = fl.filter(([f]) => (isPatch ? f === '-d' || f === '--directory' : f === '--directory'));
+        const dirFlagGroups: ShellToken[][] = groupFlagsByToken(dirFlagEntries).map((grp) => grp.map(([, v]) => v));
         const repoRoots = isPatch ? [] : [...new Set(effBases.map((b) => findRepoRoot(toOsPath(b))))];
         const applyBasesSet = new Set<string>();
         let invalidDir = false;
-        if (dirFlags.length === 0) {
+        if (dirFlagGroups.length === 0) {
           if (isPatch) {
             for (const b of effBases) applyBasesSet.add(toOsPath(b));
           } else {
             for (const r of repoRoots) applyBasesSet.add(r);
           }
         } else if (isPatch) {
-          let cumulativeBases = [...effBases];
-          for (const dTok of dirFlags) {
-            if (dTok.posix === '' && dTok.raw === '') continue;
+          const nonEmptyGroups = dirFlagGroups.map((grp) => grp.filter((dTok) => dTok.posix !== '' || dTok.raw !== '')).filter((grp) => grp.length > 0);
+          if (nonEmptyGroups.length === 0) {
+            for (const b of effBases) applyBasesSet.add(toOsPath(b));
+          } else {
             try {
-              const res = resolveExpandedDirCandidates(dTok, cumulativeBases, dirState.prevCwds, env, dirState.dirStack, false);
-              cumulativeBases = res.dirs;
-            } catch (err) {
-              pushWarning(warnings, classifyDirResolutionWarning(err, 'patch-d'));
-              invalidDir = true;
-              break;
-            }
-          }
-          if (!invalidDir) {
-            for (const b of cumulativeBases) applyBasesSet.add(toOsPath(b));
-            if (dirFlags.length > 1) {
-              const lastDirTok = dirFlags[dirFlags.length - 1];
-              if (lastDirTok.posix !== '' || lastDirTok.raw !== '') {
-                try {
-                  const lastRes = resolveExpandedDirCandidates(lastDirTok, effBases, dirState.prevCwds, env, dirState.dirStack, false);
-                  for (const b of lastRes.dirs) applyBasesSet.add(toOsPath(b));
-                } catch (err) {
-                  pushWarning(warnings, classifyDirResolutionWarning(err, 'patch-d'));
-                  invalidDir = true;
-                }
-              }
-            }
-          }
-        } else {
-          // Real `git apply` anchors `--directory` to the repository root and uses the last flag.
-          const lastDirTok = dirFlags[dirFlags.length - 1];
-          if (lastDirTok.posix !== '' || lastDirTok.raw !== '') {
-            try {
-              const res = resolveExpandedDirCandidates(lastDirTok, repoRoots, dirState.prevCwds, env, dirState.dirStack, false);
+              const res = resolveWrapperDirGroups(nonEmptyGroups, effBases, dirState.prevCwds, env, dirState.dirStack, false);
               for (const b of res.dirs) applyBasesSet.add(toOsPath(b));
             } catch (err) {
               pushWarning(warnings, classifyDirResolutionWarning(err, 'patch-d'));
               invalidDir = true;
             }
+          }
+        } else {
+          // Real `git apply` anchors `--directory` to the repository root and uses the last flag group.
+          const lastDirGroup = dirFlagGroups[dirFlagGroups.length - 1];
+          try {
+            for (const dTok of lastDirGroup) {
+              if (dTok.posix === '' && dTok.raw === '') {
+                for (const r of repoRoots) {
+                  applyBasesSet.add(r);
+                  if (applyBasesSet.size > MAX_CWD_CANDIDATES) {
+                    throw new Error(`directory candidate expansion exceeded ${MAX_CWD_CANDIDATES}-item limit (REQ-HRN-071)`);
+                  }
+                }
+              } else {
+                const res = resolveExpandedDirCandidates(dTok, repoRoots, dirState.prevCwds, env, dirState.dirStack, false);
+                for (const b of res.dirs) {
+                  applyBasesSet.add(toOsPath(b));
+                  if (applyBasesSet.size > MAX_CWD_CANDIDATES) {
+                    throw new Error(`directory candidate expansion exceeded ${MAX_CWD_CANDIDATES}-item limit (REQ-HRN-071)`);
+                  }
+                }
+              }
+            }
+          } catch (err) {
+            pushWarning(warnings, classifyDirResolutionWarning(err, 'patch-d'));
+            invalidDir = true;
           }
         }
         if (invalidDir) continue;
@@ -881,13 +900,29 @@ function targetFromCommand(
           }
         }
 
-        const pFlags = fl.filter(([f, v]) => {
-          if (f === '-p' || f === '--strip') return /^\d+$/.test(v.posix);
-          return /^-p\d+$/.test(f);
-        });
-        const pf = pFlags.length > 0 ? pFlags[pFlags.length - 1] : undefined;
-        const strip = pf ? Number(pf[1].posix || pf[0].slice(2)) : isPatch ? null : 1;
-        const paths = isPatch ? [...expandWriteTokens(pos, dirState.prevCwds, effBases), ...outputTargets] : [];
+        const pFlagGroups = groupFlagsByToken(fl.filter(([f]) => f === '-p' || f === '--strip' || /^-p\d+$/.test(f)));
+        const stripSet = new Set<number>();
+        for (let g = pFlagGroups.length - 1; g >= 0; g--) {
+          for (const [f, v] of pFlagGroups[g]) {
+            if (/^-p\d+$/.test(f) && v.posix === '' && v.raw === '') {
+              stripSet.add(Number(f.slice(2)));
+              continue;
+            }
+            let pVals: string[];
+            try {
+              pVals = cleanExpandedVariants(expandWordVariants(v), v.posix);
+            } catch (err) {
+              pushWarning(warnings, classifyDirResolutionWarning(err, 'write'));
+              continue;
+            }
+            for (const sv of pVals) {
+              if (/^\d+$/.test(sv)) stripSet.add(Number(sv));
+            }
+          }
+          if (stripSet.size > 0) break;
+        }
+        const stripCandidates: Array<number | null> = stripSet.size > 0 ? [...stripSet] : [isPatch ? null : 1];
+        const pathSet = new Set<string>(isPatch ? [...expandWriteTokens(pos, dirState.prevCwds, effBases), ...outputTargets] : []);
         const patchReadBasesForArgs = isPatch ? [...new Set([...effBases, ...applyBases])] : effBases;
         const patchFileEntries: Array<{ tok: ShellToken; readBases: readonly string[] }> = [
           ...redirInTokens.map((tok) => ({ tok, readBases: effBases })),
@@ -976,17 +1011,19 @@ function targetFromCommand(
                 const p = line.startsWith('+++ ') || line.startsWith('--- ') ? line.slice(4).split('\t')[0].trim().replace(/^"|"$/g, '') : '';
                 if (p === '' || p === '/dev/null') continue;
                 const pts = p.replaceAll('\\', '/').split('/');
-                if (strip === null && (pts[0] === 'a' || pts[0] === 'b') && pts.length > 1) paths.push(pts.slice(1).join('/'));
-                paths.push(strip !== null && pts.length > strip ? pts.slice(strip).join('/') : p);
+                for (const strip of stripCandidates) {
+                  if (strip === null && (pts[0] === 'a' || pts[0] === 'b') && pts.length > 1) pathSet.add(pts.slice(1).join('/'));
+                  pathSet.add(strip !== null && pts.length > strip ? pts.slice(strip).join('/') : p);
+                }
               }
             }
           }
         }
-        found = firstSourceAcrossBases(paths, applyBases, patternName, warnings);
+        found = firstSourceAcrossBases([...pathSet], applyBases, patternName, warnings);
       }
     } else if (activeCmds.has('git checkout') || activeCmds.has('git restore')) {
       const isCheckout = activeCmds.has('git checkout');
-      let fl: Array<[string, ShellToken]>;
+      let fl: FlagEntry[];
       let pos: ShellToken[];
       try {
         [fl, pos] = parseTokenFlags(rest, '-s --source --conflict -t --track --pathspec-from-file');
