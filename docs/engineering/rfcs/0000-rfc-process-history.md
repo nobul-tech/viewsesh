@@ -4,11 +4,19 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0000)
 
-Archived `Versions:` entries (`v1.0` to `v1.3`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.4`, newest first) moved verbatim
 from `RFC-0000` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.4 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) codifies
+  lean RFCs and companion supplements (`REQ-GOV-016` to `020`, `D8326-004`,
+  `D8326-010`, `D8326-014`): latest-three inline `Versions:` with `-history.md`
+  rollover, closed six-kind taxonomy under `docs/engineering/rfcs/`, permanent
+  H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`), zero normative `REQ-*` tables
+  (`REQ-RDR-013`) and `D40ff-008` failure actions. Preserves the two `2432`
+  governance diagrams (`FIG-0000-01`, `FIG-0000-02`) and archives `v1.0` to
+  `v1.1` in `0000-rfc-process-history.md`.
 - v1.3 (2026-12-19, mission 560b-4-engineering-delivery) updates the
   RFC-0016 reference after acceptance (D0ea4-001).
 - v1.2 (2026-12-19, mission 560b-3-specification-governance) incorporates

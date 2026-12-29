@@ -9,6 +9,14 @@
 
 Versions:
 
+- v1.13 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
+  `RFC-0040` to `Accepted` (`D1062-002`) and adds Accepted `RFC-0041`
+  (`D1062-003`) and `RFC-0042` (`D1062-004`) to "Boundaries with other RFCs"
+  (narrowing `RFC-0015`'s work-queue scope for `D2ffd-006` `rfi` retirement),
+  adds the `P19` `<mergeBase>` bot-exemption narrowing note under Accepted
+  `RFC-0040` (`REQ-GOV-063`, `REQ-GOV-092(6)`; zero normative changes), and
+  archives `v1.10` in `0015-agentic-development-history.md`.
+
 - v1.12 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-PRC-104` with `REQ-PRC-133` aligning `docs/progress.md` rotation with
   `D8326-006` (`docs/progress-history/YYYY-MM.md`, latest three inline entries,
@@ -23,14 +31,7 @@ Versions:
   `rfc-reviewer` convergence loop (`REQ-GOV-021` to `025`). Archives `v1.8` in
   `0015-agentic-development-history.md`.
 
-- v1.10 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
-  completed process rollout items and the resolved parser question
-  (`REF-0015-01`, `REF-0015-02`) plus the process test matrix (`TC-0015-01`) to
-  companion supplements, archives `v1.0` to `v1.7` in `-history.md` and adds
-  `## Supplements` (`D8326-004`, `D8326-010`, `D8326-014`). All 56 requirement
-  rows (50 active, 6 superseded) stay unchanged.
-
-- Older versions (v1.0 to v1.9): see
+- Older versions (v1.0 to v1.10): see
   [version history](../docs/engineering/rfcs/0015-agentic-development-history.md#versions).
 
 ## Summary
@@ -243,9 +244,11 @@ home (P17):
 | [RFC-0007](0007-agent-attestation.md) | Commit and squash trailers (`Assisted-by`, `Agent-Session`, `Agent-Attestation`, `Signed-off-by`), DCO rules, `attest squash-body`, `attest check-commit` and multi-paragraph squash verification |
 | [RFC-0008](0008-repository-build-release.md) | Repository layout, workspaces, toolchain pins, CI workflows (`ci.yml`, `pr.yml`, `platforms.yml`, `merge.yml`, `gates.yml`), `red-first`, `test-integrity`, `features-diff`, `mutation`, `dependency-gate`, rulesets and releases |
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
-| This RFC (`RFC-0015`) | Binding rules for PR provenance and metadata (REQ-PRC-001 to 005), risk tiers and PR size, review and compliance gates, failure actions, test oracles, delegation and parallel file ownership, progress logging, handoffs and the GitHub issue queue |
+| This RFC (`RFC-0015`) | Binding rules for PR provenance and metadata (REQ-PRC-001 to 005), risk tiers and PR size, review and compliance gates, failure actions, test oracles, delegation and parallel file ownership, progress logging, handoffs and work-queue/progress/plan coordination (`D2ffd-006` and Accepted `RFC-0041` override standalone `rfi`-label clauses on overlap under `P19` pending `#425` companion amendment) |
 | [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle, including the [pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle, scheduled maintenance, decision rollout, gate modes and the automated API review |
-| [RFC-0040](0040-governance-lifecycle.md) (Proposed) | Unified five-entity governance lifecycle, strict RFC YAML frontmatter, `tools/governance/` compiled indexes, `check:refs`/`audit:refs` validation and diff-derived pull request transitions (`#424`, `D2ffd-001`, `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001`, `P25`) |
+| [RFC-0040](0040-governance-lifecycle.md) | Unified five-entity governance lifecycle, strict RFC YAML frontmatter, `tools/governance/` compiled indexes, `check:refs`/`audit:refs` validation and diff-derived pull request transitions (`#424`, `D2ffd-001`, `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001`, `D1062-002`, `D1062-005`, `P25`) |
+| [RFC-0041](0041-github-issue-governance.md) | Canonical GitHub issue schema, generated public web forms, shared local and Actions issue linter, `rfi` retirement, native dependency graph, four-producer automated-alert carve-out and five-harness `issue-writer` (`#425`, `D2ffd-005`, `D2ffd-006`, `D1062-003`, `D1062-005`) |
+| [RFC-0042](0042-hook-issue-preflight.md) | Single-purpose `P23` five-harness `issue-preflight` `PreToolUse` hook, GitHub MCP `create_issue`/`update_issue` denies, pre-emission validation and daily JSONL compliance logging (`#425`, `D2ffd-006`, `D1062-004`, `D1062-005`) |
 | [agentic-development.md](../docs/engineering/agentic-development.md) | Non-authoritative reference material: suggestions, rationale, candidate tools and backlog ideas (D40ff-006) |
 
 ### Pull request metadata and bot exemptions
@@ -289,7 +292,14 @@ proposal (S2) left REQ-PRC-001 to 005 frozen under D7141-041 (S3).
   release-tool `CHANGELOG.md`). Under D717a-013, `pin-bump`
   (`viewsesh-bot[bot]`, RFC-0008 REQ-BLD-133) edits JSON, version and
   workflow files only, making zero `.md` edits and requiring no new
-  REQ-PRC-011 exemption.
+  REQ-PRC-011 exemption. Under Accepted [RFC-0040](0040-governance-lifecycle.md)
+  (`REQ-GOV-063`, `REQ-GOV-092(6)`, `D2ffd-004`, `D2ffd-005`, `D1062-002`;
+  awaiting `#424` implementation), `P19` narrows these exemptions so
+  `tools/ci/src/pr-metadata.ts` and `tools/md-lint/src/pr-review-check.ts`
+  read `.github/bot-authors.json` from `<mergeBase>` and revoke bot exemptions
+  for `REQ-PRC-001` to `003` and `REQ-PRC-026` whenever any governance file
+  (`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`,
+  `docs/features.json`) or `.github/bot-authors.json` changes.
 
 ### Risk tiers and pull request size
 
@@ -819,7 +829,7 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0015-agentic-development-history.md):
-  archived `RFC-0015` changelog entries (`v1.0` to `v1.9`).
+  archived `RFC-0015` changelog entries (`v1.0` to `v1.10`).
 - [Rollout](../docs/engineering/rfcs/0015-agentic-development-rollout.md):
   `RFC-0015` cross-document rollout checklist (`REF-0015-01`) and resolved
   parser question (`REF-0015-02`).
@@ -845,6 +855,6 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
   scheduled for retirement under `D8326-023` and `D2ffd-001`).
 - S9: `docs/decisions.md` (`2026-12-21`, `D8326-016`, `REQ-PRC-012` superseded
   by `RFC-0000 REQ-GOV-023`).
-- S10: `docs/decisions.md` v1.75 (`D8326-006`, `D2ffd-001`, `D2ffd-002`,
-  `D2ffd-004`, `D2ffd-005`, `D1062-001` superseding `D2ffd-003`) and
-  `docs/design-principles.md` v1.68 (`P25`).
+- S10: `docs/decisions.md` v1.78 (`D8326-006`, `D2ffd-001`, `D2ffd-002`,
+  `D2ffd-004` to `006`, `D1062-001` superseding `D2ffd-003`, `D1062-002` to
+  `005`) and `docs/design-principles.md` v1.70 (`P12`, `P25`).

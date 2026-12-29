@@ -4,12 +4,23 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.28`) from
+Archived `Versions:` entries (`v1.0` to `v1.29`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). The latest three
 version entries stay in RFC-0005.
 
 ## Versions
 
+- v1.29 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) refactors
+  RFC-0005 to a lean RFC under `D8326-004`, `D8326-010`, `D8326-014` and
+  `RFC-0000` v1.4 (`REQ-GOV-016` to `020`) with zero normative changes (all
+  124 `REQ-HRN-*` rows stay byte-for-byte unchanged): extracts `## Test plan`
+  to
+  [0005-agent-harness-test-plan.md](0005-agent-harness-test-plan.md)
+  (`TC-0005-01`), moves the `v1.25` rollout checklist to
+  [0005-agent-harness-rollout.md](0005-agent-harness-rollout.md)
+  (`REF-0005-06`), archives `v1.26` in
+  [0005-agent-harness-history.md](0005-agent-harness-history.md),
+  updates `## Supplements` and restores the inline `RFC-0010` link.
 - v1.28 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) supersedes
   `REQ-HRN-261` with `REQ-HRN-293` to expand `agents/rules/rfcs.md` `paths:` to
   `["rfcs/**", "docs/engineering/rfcs/**"]` (`D8326-014`), updates `RFC-5` for

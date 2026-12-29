@@ -445,7 +445,7 @@ number in the `#425` activation PR before enabling enforcement.)*
 | `ISS-META-001` | Hard fail (1) | 3, 4, 5 (Task, Bug/Feat, Alert) | No | Require `--type` in `{Task, Bug, Feature}` and `--milestone` in `{v0.0, v0.1, v0.2}` (`--mode create`/`actions`, incl. internal `issue_type === null` fallback to Profile 3; omitted unchanged flags allowed in `--mode edit`). |
 | `ISS-META-002` | Hard fail (1) | 3, 4, 5 (`edit-title` too) | No | Title non-empty, `<= 100` chars, zero `ISS-P11-001` leaks, zero session shorthand, zero `/\(v\d+\.\d+\)/i` echo; Profiles 3–4 match `^[a-z][a-z0-9-]+:\s+\S`; Profile 5 matches `REF-0041-04` prefix. |
 | `ISS-META-003` | Hard fail (1) | 3, 4, 5 | No | Labels from `.github/settings.json` + closed GitHub defaults; reject `--label rfi` (`D2ffd-006`) and non-producer `--label automated`. |
-| `ISS-P11-001` | Hard fail (1) | All (1–5, incl. legacy title/body & checkbox edits) | Never | Step 1 raw title + unstripped body scan (unconditional, never diff-ratcheted, never skipping fences/code spans/HTML comments): permit `\n`, `\t`, `viewseshsynthetic`, `info@nobul.tech`, `jose@nobul.tech`, `@users.noreply.github.com` and `REQ-HRN-033` RFC 2606 domains/synthetic paths; reject other emails, home paths, enumerated secret-prefix/PEM catalog, unmarked transcript envelopes, NUL/other C0 (incl. bare `\r` after CRLF->LF), C1 and 16 `D65ce-014`/`015` bidi/zero-width + `U+2060` (`REQ-HRN-108`) with zero-echo output. |
+| `ISS-P11-001` | Hard fail (1) | All (1–5, incl. legacy title/body & checkbox edits) | Never | Step 1 raw title + unstripped body scan (unconditional, never diff-ratcheted, never skipping fences/code spans/HTML comments): permit `\n`, `\t`, `viewseshsynthetic`, `info@nobul.tech`, `jose@nobul.tech`, `@users.noreply.github.com` and `REQ-HRN-033` RFC 2606 domains/synthetic paths; reject other emails, home paths, enumerated secret-prefix/PEM catalog, unmarked transcript envelopes, NUL/other C0 (incl. bare `\r` after CRLF->LF), C1 and all 24 `RFC-0007` `REQ-HRN-108` bidi/zero-width/line-separator code points (`U+061C`, `U+200B`–`U+200F`, `U+2028`–`U+2029`, `U+202A`–`U+202E`, `U+2060`–`U+2069`, `U+FEFF`; `D1062-005`) with zero-echo output. |
 | `ISS-SYN-001` | Hard fail (1) | 3, 4, 5 | No | Step 2 implements the closed `O(N)` lexical subset (`REQ-ISS-007`): fails closed on unclosed fenced code blocks, pre-indexes leaf-block-scoped `{ offset, segmentId }` backtick runs into `O(N)` length buckets with monotonic cursors, honors §2.4 `\\`/`` \` ``/`\<` escapes outside matched code spans, and runs one single-pass left-to-right scan failing closed on unclosed HTML comments outside matched code spans while emitting aligned `commentStripped` and `codeSpanMasked` views simultaneously (`""` for single-line or `"\n".repeat(newlineCount)` for multi-line comments; zero second-pass re-scan). |
 | `ISS-CND-001` | Hard fail (1) | 3, 4 | No | Line 1 starts with `Condensed:` plus a space; trimmed text after prefix has `>= 15` non-placeholder chars (`placeholderDenylist`), `1` to `3` sentences via shared `countSentences()`, `<= 360` chars. |
 | `ISS-SEC-001` | Hard fail (1) | 3 (Task) | No | Closed ordered H2 allow-list outside fences (`## Problem`, optional/conditional `## Scope` permitting `###`, `## Specifications and features`, `## Definition of done`); reject banned H2s (`taskHeadings.banned` and `bannedHeadingPatterns`) with near-match hints and `###` outside `## Scope`. |
@@ -486,14 +486,19 @@ number in the `#425` activation PR before enabling enforcement.)*
    `--milestone`, temp `--body-file`, structured `REQ-ISS-010(3)` body with
    node-computed 7-day ISO `Due date:` and `activeOperationalMilestone` env
    resolution compatible with `report-failure.test.ts`).
-5. Extract one shared hardened `countSentences()` helper consumed by both
-   `issue-lint.ts` and `tools/repo-check/src/progress.ts` (`REQ-PRC-082`).
+5. Share the single unified linear `O(n)` `countSentences()` helper (`RFC-0040`
+   `REQ-GOV-051`/`070`, `D1062-005`) canonically hosted in acyclic leaf
+   `tools/governance/src/decisions.ts` across `decisions.ts`, `issue-lint.ts`
+   and `tools/repo-check/src/progress.ts` (`REQ-PRC-082`; staged in
+   `tools/repo-check/` and relocated on `#424` Milestone 2 if `#425` precedes
+   `#424`).
 6. Ship plain-Node `npm run issue:view -- <n> [--json]` (`schemaVersion: 1`,
    T8 ANSI/C0/C1/bidi sanitization across body, comments and dependency titles,
    `256`-char dependency-title cap, bounded output, random-nonce untrusted-data
    fence delimiters escaping matching nonce strings inside content, and
    `REQ-PRC-097` trust banners on both issue author and every comment author).
 7. Register section-sliced `rfcs/0041-github-issue-governance.md#Requirements`
-   (plus `ISS-1`–`ISS-5`) in `agents/rules/build.md` and
+   in `agents/rules/build.md` and
    `rfcs/0042-hook-issue-preflight.md#Requirements` in `agents/rules/harness.md`
-   upon RFC acceptance (`REQ-HRN-069`, `REQ-HRN-254`).
+   upon RFC acceptance (`REQ-HRN-069`, `REQ-HRN-254`; completed under
+   `D1062-003`/`004`, with `ISS-1`–`ISS-5` rule checks added in `#425`).

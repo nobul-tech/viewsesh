@@ -4,11 +4,26 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0040)
 
-Archived `Versions:` entries (`v1.0` to `v1.4`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.5`, newest first) moved verbatim
 from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.5 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 3 Round 5
+  `rfc-reviewer` findings (`R5-OBJ-01`, `R5-OBJ-02`, `R5-OBJ-03`) under
+  commander ruling `D1062-001` (superseding `D2ffd-003`) and new design
+  principle `P25`: requires linear `O(n)` single-pass code/link stripping and
+  negative-lookbehind patterns in `REQ-GOV-051`'s sentence counter
+  (`decisions.ts` and `progress.ts`) with a `100 KB` `< 100 ms` ReDoS test;
+  exempts committed `docs/decisions.md` `Decision` and `rationale` cells from
+  `REQ-GOV-081` superseded/retired/Rejected failures while blocking nonexistent
+  IDs, `REQ-GOV-051`/`082` defects and newly added `+` decision rows citing
+  stale IDs, removing the pipe-table `check-refs-allow:` workaround; embeds
+  `P25` (`P1`–`P25`, plain-language new decision rows) and `D1062-001` across
+  `RFC-0040`, supplements and coordinated amendments; and adds active inbound
+  `357-rfc-consolidation.md` links, remaining `REQ-GOV-093` updates and
+  pre-`audit:refs` active superseded-`D*`/baseline cleanup sweeps to Milestone
+  4. Archives `v1.2` in `0040-governance-lifecycle-history.md`.
 - v1.4 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves all 4 Round 4
   `rfc-reviewer` findings (`R4-OBJ-01`, `R4-COR-01`, `R4-REC-01`, `R4-REC-02`)
   and `D8326-024`/`D40ff-008` compliance items: adds post-acceptance

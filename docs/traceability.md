@@ -9,12 +9,12 @@ Generated from `rfcs/` and repository test files.
 
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
-| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 27 | 1 | 26 |
+| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 17 | 1 | 16 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 111 | 85 | 26 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 82 | 26 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 156 | 101 | 55 |
@@ -48,9 +48,9 @@ Generated from `rfcs/` and repository test files.
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 | [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Proposed | 36 | 0 | 36 |
-| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Proposed | 30 | 0 | 30 |
-| [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Proposed | 17 | 0 | 17 |
-| [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Proposed | 11 | 0 | 11 |
+| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 0 | 30 |
+| [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 0 | 17 |
+| [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 0 | 11 |
 
 ## Tested requirements
 
@@ -383,9 +383,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-253 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-254 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-255 | 0005 | `tools/agent-hooks/test/subagent-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
-| REQ-HRN-258 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-259 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-260 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-263 | 0005 | `tools/agent-gates/test/review.test.ts` |
 | REQ-HRN-265 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-268 | 0005 | `tools/agent-sync/test/harness-scope.test.ts`, `tools/agent-sync/test/sync.test.ts` |
@@ -1160,16 +1157,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-002 | 0000 |
 | REQ-GOV-003 | 0000 |
 | REQ-GOV-005 | 0000 |
-| REQ-GOV-006 | 0000 |
-| REQ-GOV-007 | 0000 |
-| REQ-GOV-008 | 0000 |
-| REQ-GOV-009 | 0000 |
-| REQ-GOV-010 | 0000 |
-| REQ-GOV-011 | 0000 |
-| REQ-GOV-012 | 0000 |
-| REQ-GOV-013 | 0000 |
-| REQ-GOV-014 | 0000 |
-| REQ-GOV-015 | 0000 |
 | REQ-GOV-016 | 0000 |
 | REQ-GOV-017 | 0000 |
 | REQ-GOV-018 | 0000 |
@@ -1182,6 +1169,47 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-026 | 0000 |
 | REQ-GOV-027 | 0000 |
 | REQ-GOV-028 | 0000 |
+| REQ-GOV-050 | 0040 |
+| REQ-GOV-051 | 0040 |
+| REQ-GOV-052 | 0040 |
+| REQ-GOV-053 | 0040 |
+| REQ-GOV-055 | 0040 |
+| REQ-GOV-060 | 0040 |
+| REQ-GOV-061 | 0040 |
+| REQ-GOV-062 | 0040 |
+| REQ-GOV-063 | 0040 |
+| REQ-GOV-064 | 0040 |
+| REQ-GOV-065 | 0040 |
+| REQ-GOV-070 | 0040 |
+| REQ-GOV-071 | 0040 |
+| REQ-GOV-072 | 0040 |
+| REQ-GOV-073 | 0040 |
+| REQ-GOV-074 | 0040 |
+| REQ-GOV-075 | 0040 |
+| REQ-GOV-076 | 0040 |
+| REQ-GOV-080 | 0040 |
+| REQ-GOV-081 | 0040 |
+| REQ-GOV-082 | 0040 |
+| REQ-GOV-083 | 0040 |
+| REQ-GOV-084 | 0040 |
+| REQ-GOV-085 | 0040 |
+| REQ-GOV-086 | 0040 |
+| REQ-GOV-090 | 0040 |
+| REQ-GOV-091 | 0040 |
+| REQ-GOV-092 | 0040 |
+| REQ-GOV-093 | 0040 |
+| REQ-GOV-100 | 0040 |
+| REQ-HOK-600 | 0042 |
+| REQ-HOK-601 | 0042 |
+| REQ-HOK-602 | 0042 |
+| REQ-HOK-603 | 0042 |
+| REQ-HOK-604 | 0042 |
+| REQ-HOK-605 | 0042 |
+| REQ-HOK-606 | 0042 |
+| REQ-HOK-607 | 0042 |
+| REQ-HOK-608 | 0042 |
+| REQ-HOK-609 | 0042 |
+| REQ-HOK-610 | 0042 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
 | REQ-HRN-004 | 0005 |
@@ -1236,6 +1264,23 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
 | REQ-ING-041 | 0003 |
+| REQ-ISS-001 | 0041 |
+| REQ-ISS-002 | 0041 |
+| REQ-ISS-003 | 0041 |
+| REQ-ISS-004 | 0041 |
+| REQ-ISS-005 | 0041 |
+| REQ-ISS-006 | 0041 |
+| REQ-ISS-007 | 0041 |
+| REQ-ISS-008 | 0041 |
+| REQ-ISS-009 | 0041 |
+| REQ-ISS-010 | 0041 |
+| REQ-ISS-011 | 0041 |
+| REQ-ISS-012 | 0041 |
+| REQ-ISS-013 | 0041 |
+| REQ-ISS-014 | 0041 |
+| REQ-ISS-015 | 0041 |
+| REQ-ISS-016 | 0041 |
+| REQ-ISS-017 | 0041 |
 | REQ-LOG-009 | 0013 |
 | REQ-LOG-011 | 0013 |
 | REQ-LOG-026 | 0013 |

@@ -8,10 +8,10 @@ order and timing.
 
 Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 (v1.8–v1.9), recorded `D1062-001` (`P25`), merged Proposed
-[RFC-0040](../rfcs/0040-governance-lifecycle.md) (`#441`, `88ce4833`), and
-converged Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md) and
-[RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`) with `D2ffd-006` and
-[plan #425](plans/425-github-issue-governance.md).
+[RFC-0040](../rfcs/0040-governance-lifecycle.md) (`#441`, `88ce4833`) and
+[RFC-0041](../rfcs/0041-github-issue-governance.md) /
+[RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`), and
+accepted all three RFCs under `D1062-002` through `D1062-005`.
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -33,8 +33,8 @@ converged Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md) and
     and supplements plus coordinated amendments to `RFC-0000`, `0005`, `0008`,
     `0015`, `0016`, `0030`–`0032` (`0032` Rejected per `D2ffd-002`) and `0036`,
     registering `F-GOV-003` and `F-GOV-004` in [features.json](features.json).
-  - [#438](https://github.com/nobul-tech/viewsesh/pull/438) (squash SHA once
-    merged, part of [#425](https://github.com/nobul-tech/viewsesh/issues/425)):
+  - [#438](https://github.com/nobul-tech/viewsesh/pull/438) (`9ae8974d`, part
+    of [#425](https://github.com/nobul-tech/viewsesh/issues/425)):
     recorded `D2ffd-006` in [decisions.md](decisions.md) (v1.76), updated
     `P16` in [design-principles.md](design-principles.md) (v1.69), added
     [plan #425](plans/425-github-issue-governance.md), and reconciled
@@ -45,17 +45,34 @@ converged Proposed [RFC-0041](../rfcs/0041-github-issue-governance.md) and
     `doc-reviewer` and `compliance-verifier` (v1.9) passes, and registered
     `F-ISS-001` to `F-ISS-004` and `F-HOK-600` to `F-HOK-602` in
     [features.json](features.json).
+  - Acceptance PR (`docs/M1062-005-accept-rfcs-0040-0041-0042`, part of
+    [#424](https://github.com/nobul-tech/viewsesh/issues/424) and
+    [#425](https://github.com/nobul-tech/viewsesh/issues/425)): recorded
+    commander acceptance decisions `D1062-002` (`RFC-0040` v1.7), `D1062-003`
+    (`RFC-0041` v1.7), `D1062-004` (`RFC-0042` v1.3) and review-after
+    reconciliation ruling `D1062-005` in [decisions.md](decisions.md) (v1.78),
+    updated `P12` in [design-principles.md](design-principles.md) (v1.70), and
+    promoted all three RFCs to `Accepted` in `rfcs/` and
+    [rfcs/README.md](../rfcs/README.md). Applied acceptance-triggered
+    supersessions (`REQ-GOV-006`–`015` in `RFC-0000`, `REQ-HRN-258`–`260` in
+    `RFC-0005`), status updates (`RFC-0008`, `0015`, `0016`, `0036`) and
+    pre-landing cross-RFC reconciliations across `RFC-0040`–`0042` and
+    companion supplements, updated `F-GOV-001`/`003`/`004`, `F-HRN-258`,
+    `F-ISS-001`–`004` and `F-HOK-600`–`602` in [features.json](features.json),
+    and registered section-sliced `RFC-0040`/`0041`/`0042` `#Requirements` in
+    `agents/rules/{build,harness}.md` (`REQ-HRN-069`, `REQ-ISS-015(7)`).
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; blocks
-    `#426` and `#357`): accept Proposed `RFC-0040` after `#441`, then build
-    `tools/governance/`, inline RFC YAML frontmatter, compact 5-column
-    `rfc-summary.md` and `check:refs`/`audit:refs`, and retire the six
-    `357-*.csv` ledgers.
+    `#426` and `#357`): implement Accepted `RFC-0040` (`D1062-002`) test-first
+    — rename `tools/trace/` to `tools/governance/`, migrate RFCs to inline YAML
+    frontmatter, compile compact 5-column `rfc-summary.md`, enforce
+    `check:refs`/`audit:refs`, and retire the six `357-*.csv` ledgers.
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (v0.0; blocks
-    `#426`): accept Proposed `RFC-0041` and `RFC-0042` after `#438`, then
-    build generated `.github/ISSUE_TEMPLATE/*.yml` forms, the shared local and
-    Actions issue linter, five-harness `issue-writer`, `issue-preflight` hook
-    and behavioral evaluations.
+    `#426`): implement Accepted `RFC-0041` (`D1062-003`) and `RFC-0042`
+    (`D1062-004`) test-first — ship prerequisites, generated
+    `.github/ISSUE_TEMPLATE/*.yml` forms, shared local and Actions issue
+    linter, five-harness `issue-writer`, `issue-preflight` hook and behavioral
+    evaluations.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; after
     `#424` and `#425`): land unified review storage under
     `docs/engineering/reviews/`, shared `RRR-TEMPLATE.md`, write access for

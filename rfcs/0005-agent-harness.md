@@ -8,6 +8,16 @@
 
 Versions:
 
+- v1.32 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) marks
+  `REQ-HRN-258` to `260` superseded by Accepted `RFC-0040` (`REQ-GOV-060`,
+  `070` to `072`, `075`, `076`, `D2ffd-004`, `D1062-002`; recording the bounded
+  interim `F-HRN-258`/`RFC-4` residual risk until `#424` Milestones 2–4),
+  aligns "Always-loaded text" with `P20` (`D2ffd-002`, `REQ-GOV-050`), notes
+  `P19` overlap on `REQ-HRN-080`/`172` with Accepted `RFC-0041`/`0042`
+  (`D2ffd-006`, `D1062-003`, `D1062-004`), updates `RFC-0040` status references
+  in Design (leaving `REQ-HRN-180` active until `#424` implements
+  `REQ-GOV-063`), and archives `v1.29` in `0005-agent-harness-history.md`.
+
 - v1.31 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-HRN-028` with `REQ-HRN-182` retiring the mandatory two-file
   `decisions.md`/`design-principles.md` edit parity reminder per `D2ffd-002`
@@ -27,19 +37,7 @@ Versions:
   `tools/md-lint/src/pr-review-check.ts`, and base-commit self-review rules.
   Archives `v1.27` in `0005-agent-harness-history.md`.
 
-- v1.29 (2026-12-22, mission M8326-019-lean-rfc-heavyweights) refactors
-  RFC-0005 to a lean RFC under `D8326-004`, `D8326-010`, `D8326-014` and
-  `RFC-0000` v1.4 (`REQ-GOV-016` to `020`) with zero normative changes (all
-  124 `REQ-HRN-*` rows stay byte-for-byte unchanged): extracts `## Test plan`
-  to
-  [0005-agent-harness-test-plan.md](../docs/engineering/rfcs/0005-agent-harness-test-plan.md)
-  (`TC-0005-01`), moves the `v1.25` rollout checklist to
-  [0005-agent-harness-rollout.md](../docs/engineering/rfcs/0005-agent-harness-rollout.md)
-  (`REF-0005-06`), archives `v1.26` in
-  [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md),
-  updates `## Supplements` and restores the inline `RFC-0010` link.
-
-- Older versions (v1.0 to v1.28): see
+- Older versions (v1.0 to v1.29): see
   [version history](../docs/engineering/rfcs/0005-agent-harness-history.md#versions).
 
 ## Summary
@@ -270,9 +268,9 @@ live in [RFC-0017](0017-harness-engineering.md), and per-hook contracts
 | REQ-HRN-255 | When a Claude Code subagent starts, the `subagent-context` hook shall add to its context, in under 2,000 characters, the paths of the design principles, the decision log, the RFC index, `docs/engineering/rfc-summary.md`, `REVIEW.md`, `agents/rules/`, `agents/profiles/` and `docs/engineering/context-profiles.md`; that the area rule of each path holds that area's RFCs, decisions and invariants; and, when the subagent's type is a profile ID, that profile's path. [example] |
 | REQ-HRN-256 | Superseded by REQ-HRN-291 (v1.15). When an agent session starts, the `session-context` hook shall also print each profile's ID, path and read-in-full total, as `docs/engineering/context-profiles.md` gives them, within REQ-HRN-010's 10,000 characters. [example] |
 | REQ-HRN-257 | Superseded by REQ-HRN-283 (v1.10). `npm run agents:sync` shall generate the Claude Code and Cursor `code-reviewer` and `doc-reviewer` subagents with the body of the profile of the same ID after their saved prompt. [example] |
-| REQ-HRN-258 | `npm run agents:sync` shall generate `docs/engineering/rfc-summary.md` with one entry per RFC of the RFC index, in number order, holding the fields of Design, "RFC summary". [example] |
-| REQ-HRN-259 | If an RFC lacks a part that Design, "RFC summary" requires for its entry, then `npm run agents:sync` shall fail and name the RFC and the part. [example] |
-| REQ-HRN-260 | If an entry of `docs/engineering/rfc-summary.md` is longer than 3,500 characters, or the whole file longer than 40,000, then `npm run agents:sync` shall fail and print the size of each entry. [example] |
+| REQ-HRN-258 | Superseded by RFC-0040 REQ-GOV-070, REQ-GOV-071, REQ-GOV-072 and REQ-GOV-076 (v1.32, D2ffd-004, D1062-002). `npm run agents:sync` shall generate `docs/engineering/rfc-summary.md` with one entry per RFC of the RFC index, in number order, holding the fields of Design, "RFC summary". [example] |
+| REQ-HRN-259 | Superseded by RFC-0040 REQ-GOV-060, REQ-GOV-071 and REQ-GOV-075 (v1.32, D2ffd-004, D1062-002). If an RFC lacks a part that Design, "RFC summary" requires for its entry, then `npm run agents:sync` shall fail and name the RFC and the part. [example] |
+| REQ-HRN-260 | Superseded by RFC-0040 REQ-GOV-071 (v1.32, D2ffd-004, D8326-013, D1062-002). If an entry of `docs/engineering/rfc-summary.md` is longer than 3,500 characters, or the whole file longer than 40,000, then `npm run agents:sync` shall fail and print the size of each entry. [example] |
 | REQ-HRN-261 | Superseded by REQ-HRN-293 (v1.28). `agents/rules/` shall hold the area rule `rfcs.md`, whose `paths` is `rfcs/**` and whose `read-first` and invariants are those Design, "Area rules" gives it. [example] |
 | REQ-HRN-262 | Superseded by REQ-HRN-082 (v1.17). If a gate of `agents/gate-modes.json` (`test-first`, `mutation`) whose mode is `observe` lacks, under `decisions`, a `since` that names a commit on `main` or a `decide-after` that names one trigger of Design, "Gate decisions" with a positive count, then `npm run agents:sync` shall fail and name the gate. [example] |
 | REQ-HRN-263 | `npm run gates:review` shall count, for each gate whose mode is `observe`, the events of its trigger on `main` after its `since` commit (Design, "Gate decisions"), and print each gate's count and threshold. [example] |
@@ -441,9 +439,14 @@ superseding REQ-HRN-282; D717a-002, D717a-003, D717a-004):
   `gh pr edit` stay the one path and the `pr-preflight` hook sees every
   pull request ([RFC-0016](0016-change-delivery-lifecycle.md)
   REQ-DLV-020, 022, 023; D65ce-021). These denies are the only GitHub MCP
-  denies REQ-HRN-080 admits. A Claude Code deny rule takes precedence over
-  an allow rule, so `mcp__github__*` stays in the allow list and still
-  covers every other GitHub MCP tool.
+  denies REQ-HRN-080 admits. Under `P19`, settled decision `D2ffd-006` and
+  Accepted [RFC-0041](0041-github-issue-governance.md) (`REQ-ISS-015(1)`) /
+  [RFC-0042](0042-hook-issue-preflight.md) (`REQ-HOK-606`) widen these
+  single-path denies to four PR and issue tools (`create`/`update` pull request
+  and issue), pending `#425`'s coordinated companion amendment to `REQ-HRN-080`
+  and `REQ-HRN-172` (`D1062-003`, `D1062-004`, S8). A Claude Code deny rule
+  takes precedence over an allow rule, so `mcp__github__*` stays in the allow
+  list and still covers every other GitHub MCP tool.
 
 | Harness | Checked-in file | Explicit `permissions.allow` entries | Notes |
 | --------- | ----------------- | -------------------------------------- | ------- |
@@ -893,16 +896,23 @@ its cap raises it here, with the reason. Generated and compared by
 `agents:sync -- --check` (REQ-HRN-006), it is never stale on `main`, as a
 summary kept by hand would be.
 
-**Pending `D2ffd-004` transition (`#424`, S8):** Adopted decision `D2ffd-004`
-moves RFC header parsing and `docs/engineering/rfc-summary.md` compilation
-out of `tools/agent-sync/` into `tools/governance/` (`npm run governance:sync`),
-adopting a 5-column multi-domain routing table plus
-`docs/engineering/rfc-index.json` within the unchanged 40,000-character cap
-(`D8326-013`). Per `RFC-0000` "Amendments", `REQ-HRN-258` through `REQ-HRN-260`
-stay intact here until Proposed [RFC-0040](0040-governance-lifecycle.md)
-(`REQ-GOV-070` to `076`) receives acceptance under `D7141-071`, at which point
-they flip to `Superseded by` markers and `tools/agent-sync/` drops RFC
-compilation.
+**`D2ffd-004` transition under Accepted `RFC-0040` (`#424`, `D1062-002`, S8):**
+Accepted [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-060`, `070` to
+`072`, `075`, `076`) supersedes `REQ-HRN-258` through `REQ-HRN-260`, moving RFC
+header parsing and 5-column `docs/engineering/rfc-summary.md` plus
+`docs/engineering/rfc-index.json` compilation into `tools/governance/` within
+the unchanged 40,000-character cap (`D8326-013`). `tools/agent-sync/` retains
+live `rfc-summary.md` generation and `F-HRN-258` stays `passing` until
+`#424` Milestone 2 (`REQ-GOV-053`) adds `"superseded"` feature status and
+Milestone 3 (`REQ-GOV-065`) decouples `tools/agent-sync/` and marks
+`F-HRN-258` `"superseded"`. *Interim residual risk:* during this pre-cutover
+window, `docs/engineering/rule-checks.md` reports `RFC-4` (`REQ-HRN-259`) as
+`untested` and `tools/features/src/features-check.ts` skips proof-tag checks on
+`F-HRN-258` (`REQ-HRN-258`–`260` no longer active); owner: `#424 implementer /
+session commander`; compensating control: `tools/agent-sync/test/sync.test.ts`
+continues running in `npm run check` and `npm test` (protected by
+`RFC-0008 REQ-BLD-045`); closure trigger: `#424` Milestones 2–4 (`REQ-GOV-053`,
+`065`, `093` repointing `RFC-4` to `REQ-GOV-071`).
 
 ### Always-loaded text
 
@@ -924,8 +934,9 @@ so each root guide and `docs/design-principles.md` keeps only its latest
 version entry (REQ-HRN-265); earlier principle entries live in
 `docs/design-principles-history.md`, newest first. Single-area
 implementation detail belongs in its governing area rule under
-`agents/rules/`, leaving every principle statement and every `D*` citation
-intact in `docs/design-principles.md` (D40ff-005, D7141-048, P20).
+`agents/rules/`, leaving every standalone principle statement intact in
+`docs/design-principles.md` free of parenthetical `(D*)` walls (`D40ff-005`,
+`D7141-048`, `D2ffd-002`, `P20`, Accepted `RFC-0040` `REQ-GOV-050`).
 
 Historical always-loaded size snapshots (`729857b`, `e3a9fdb`) and the
 `D65ce-011` budget trade-off note live in
@@ -1091,17 +1102,17 @@ Copilot code review and Bugbot read their rules from the head, so their
 verdict on a rules change counts for less; Bugbot is not evaluated
 (RFI 05fc-6, session commander, review after).
 
-Under `P19`, while [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-063`,
-`090`, `092`) stays `Proposed`, frozen Accepted `REQ-HRN-180` remains intact;
-upon `RFC-0040` acceptance and `#424` implementation (`REQ-GOV-063`, updating
-`tools/md-lint/src/pr-review-check.ts` and `pr-review-check.test.ts` under
-`RFC-0008 REQ-BLD-045`), `D2ffd-004`/`D2ffd-005` (S8) narrow `REQ-HRN-180`'s
-`"non-bot"` overlap so `.github/bot-authors.json` is always read from
-`<mergeBase>` and bot exemption is revoked whenever any governance file
-(`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`,
+Under `P19`, with Accepted [RFC-0040](0040-governance-lifecycle.md)
+(`REQ-GOV-063`, `090`, `092`, `D1062-002`) awaiting `#424` implementation,
+frozen Accepted `REQ-HRN-180` stays active until `#424` implements `REQ-GOV-063`
+(updating `tools/md-lint/src/pr-review-check.ts` and
+`pr-review-check.test.ts` under `RFC-0008 REQ-BLD-045`), narrowing
+`REQ-HRN-180`'s `"non-bot"` overlap so `.github/bot-authors.json` is always
+read from `<mergeBase>` and bot exemption is revoked whenever any governance
+file (`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`,
 `docs/features.json`) or `.github/bot-authors.json` changes, leaving
 non-governance bot behavior and `REQ-HRN-071` sanitized diagnostics surviving
-intact.
+intact (S8).
 
 ### Skills
 
@@ -1756,7 +1767,7 @@ Resolved historical questions live in
 - [0005-agent-harness-test-plan.md](../docs/engineering/rfcs/0005-agent-harness-test-plan.md):
   verification cases (`TC-0005-01`) mapping `REQ-HRN-*` to test layers.
 - [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md):
-  archived version history (`v1.0` to `v1.28`).
+  archived version history (`v1.0` to `v1.29`).
 
 ## Sources
 
@@ -1769,4 +1780,4 @@ Resolved historical questions live in
 | S5 | `rfcs/README.md` | `29400c66` |
 | S6 | `docs/decisions.md` (`D8326-003` to `005`, `D8326-010`, `D8326-013`, `D8326-014`) | `40d1fcf7` |
 | S7 | `docs/research/8326-21-rfc-reviewer.md` v2.0 and `docs/decisions.md` (`D8326-016`, `2026-12-22`) | `5fa8b4c8` |
-| S8 | `docs/decisions.md` v1.74 (`D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `2026-12-27`) | `ea587bde` |
+| S8 | `docs/decisions.md` v1.78 (`D2ffd-002`, `D2ffd-004` to `006`, `D1062-002` to `004`, `2026-12-28`) | `9ae8974d` plus `D1062-002` to `004` |

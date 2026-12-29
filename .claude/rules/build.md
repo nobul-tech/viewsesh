@@ -36,10 +36,13 @@ paths:
 Read `rfcs/0008-repository-build-release.md` before editing repository
 configuration, workflows or build tools. For development builds and
 release channels, also read `rfcs/0021-developer-experience-and-releases.md`
-(`REQ-DEV-001` to `007` and `020` to `024`, `D65ce-056` to `059`).
+(`REQ-DEV-001` to `007` and `020` to `024`, `D65ce-056` to `059`). For
+governance tooling and GitHub issue tooling, also read
+`rfcs/0040-governance-lifecycle.md#Requirements` (`D1062-002`) and
+`rfcs/0041-github-issue-governance.md#Requirements` (`D1062-003`).
 Check principles `P13`, `P14`, and `P18` plus decisions `D7141-058`,
-`070`, `094`, `095`, `103`, `156`, `D40ff-002`, `009`, `D717a-002`, `004`, and
-`012` to `016`.
+`070`, `094`, `095`, `103`, `156`, `D40ff-002`, `009`, `D717a-002`, `004`,
+`012` to `016`, `D2ffd-001`, `004` to `006`, and `D1062-001` to `003`.
 
 - `BLD-1` (`REQ-SEC-199`): Pin dependencies, tool binaries, and Actions by
   exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-131`, `231` to
@@ -53,6 +56,7 @@ Check principles `P13`, `P14`, and `P18` plus decisions `D7141-058`,
   environment, and token RBAC authoritative via `npm run repo:settings`.
 - `BLD-5` (`REQ-BLD-030`): Run CI checks through `package.json` scripts so
   local `npm run check` matches Linux PR jobs and post-merge platform runs,
-  keep repository naming and inventory aligned with `REQ-BLD-220` to `229`
-  (`D2432-009`, `Df9cf-044`, `Df9cf-045`), and verify `viewsesh-update.json`
-  in the canonical `files`-array schema (`REQ-BLD-230`).
+  keep repository naming and inventory aligned with `REQ-BLD-220` to `225`,
+  `227` to `229`, and `234` (`D2432-009`, `Df9cf-044`, `Df9cf-045`), and
+  verify `viewsesh-update.json` in the canonical `files`-array schema
+  (`REQ-BLD-230`).

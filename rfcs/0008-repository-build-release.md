@@ -31,6 +31,8 @@
 
 Versions:
 
+- v1.38 (2026-12-28, M1062-005) updates `RFC-0040` refs to `Accepted`
+  (`D1062-002`; zero normative changes) and archives `v1.35`.
 - v1.37 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-BLD-226` with `REQ-BLD-234` replacing hardcoded
   `docs/engineering/357-replacements.csv` lookups in `historyRefs` with
@@ -56,18 +58,7 @@ Versions:
   `## Security and privacy` for RFC-0004 v1.27–v1.28 (`REQ-BLD-140`, `141`,
   `230` to `233`, `T27`), standardizes all six companion supplements, adds
   `## Supplements` and restores inline RFC-0003 and RFC-0012 links.
-- v1.35 (2026-12-21, mission M8326-001-repository-services) consolidates
-  repository naming, generated inventory, separate audit records and
-  missing-owner routing (REQ-BLD-220 to 229, #354, D2432-009, Df9cf-044,
-  Df9cf-045), resolves #386 with the canonical RFC-0010 `files`-array
-  update manifest contract and synthetic Ed25519 test vector (REQ-BLD-230),
-  hardens version-scoped dependency approvals and downgrade diagnostics
-  (REQ-BLD-231 to 233 superseding REQ-BLD-190, 191 and 194; #186, #291,
-  #292), reconciles delivered pin updates (#320, #351 to #353, #359),
-  records CI and Git-state protection handoffs (#387, #282, #244, #330,
-  #276, #253, #300, #329, #246) with the preserved isolation diagram, and
-  links Proposed RFC-0022 (#343).
-- Older versions (v1.0 to v1.34): see
+- Older versions (v1.0 to v1.35): see
   [version history](../docs/engineering/rfcs/0008-repository-build-release-history.md).
 
 ## Summary
@@ -669,7 +660,7 @@ from harness-specific qualification evidence in `agents/`.
    `retired`, `planned`), plus `historyRefs` linking to canonical inline
    supersession records (`docs/decisions.md` `superseded_by`, `rfcs/*.md`
    `Superseded by`) or `docs/engineering/governance-index.json` (`D2ffd-001`;
-   see Proposed [RFC-0040](0040-governance-lifecycle.md)). Retiring or removing
+   see Accepted [RFC-0040](0040-governance-lifecycle.md)). Retiring or removing
    a path while active unmigrated consumers remain fails `--check`
    (`REQ-BLD-234`). When any declaration, inventory entry or tracked path lacks
    a valid owner handle or `.github/CODEOWNERS` resolution, `npm run inventory`
@@ -1590,10 +1581,10 @@ workflow's own token start no workflow runs, so `ci-ok` would never report.
 The `pin-bump` job's pull requests come from the same GitHub App, so they
 count as release-tool pull requests here; the dependency gate finds each
 pin's record in `tool-pins.json` (REQ-BLD-131, 133; `workflows: write`,
-D717a-015). Pending Proposed [RFC-0040](0040-governance-lifecycle.md)
-acceptance (`REQ-GOV-092(6)`, `D2ffd-005`), `REQ-BLD-055` bot exemptions will
-narrow on pull requests touching governance files or
-`.github/bot-authors.json`, reading `.github/bot-authors.json` from
+D717a-015). Under Accepted [RFC-0040](0040-governance-lifecycle.md)
+(`REQ-GOV-092(6)`, `D2ffd-005`, `D1062-002`; awaiting `#424` implementation),
+`REQ-BLD-055` bot exemptions narrow on pull requests touching governance files
+or `.github/bot-authors.json`, reading `.github/bot-authors.json` from
 `<mergeBase>` (`P19`).
 
 ### Commit identities
@@ -2531,7 +2522,7 @@ stays in RFC-0008:
   (`TC-0008-01`): verification cases mapping `REQ-BLD-001` through
   `REQ-BLD-235`.
 - [Version history](../docs/engineering/rfcs/0008-repository-build-release-history.md)
-  (`Versions`): archived version entries (`v1.0` to `v1.34`).
+  (`Versions`): archived version entries (`v1.0` to `v1.35`).
 
 ## Sources
 
@@ -2571,5 +2562,5 @@ stays in RFC-0008:
   #387).
 - S21: `docs/decisions.md` at `ab9c34c4` (`D8326-004`, `D8326-010`,
   `D8326-014`).
-- S22: `docs/decisions.md` v1.75 (`D2ffd-001`, `D2ffd-004`, `D2ffd-005`,
-  `D1062-001` superseding `D2ffd-003`).
+- S22: `docs/decisions.md` v1.77 (`D2ffd-001`, `D2ffd-004`, `D2ffd-005`,
+  `D1062-001` superseding `D2ffd-003`, `D1062-002`).

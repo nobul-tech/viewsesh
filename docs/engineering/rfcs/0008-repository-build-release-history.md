@@ -4,8 +4,22 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
+Archived `Versions:` entries (`v1.0` to `v1.35`, newest first) moved verbatim
+from `RFC-0008` (`REQ-GOV-016`, `D8326-004`).
+
 ## Versions
 
+- v1.35 (2026-12-21, mission M8326-001-repository-services) consolidates
+  repository naming, generated inventory, separate audit records and
+  missing-owner routing (REQ-BLD-220 to 229, #354, D2432-009, Df9cf-044,
+  Df9cf-045), resolves #386 with the canonical RFC-0010 `files`-array
+  update manifest contract and synthetic Ed25519 test vector (REQ-BLD-230),
+  hardens version-scoped dependency approvals and downgrade diagnostics
+  (REQ-BLD-231 to 233 superseding REQ-BLD-190, 191 and 194; #186, #291,
+  #292), reconciles delivered pin updates (#320, #351 to #353, #359),
+  records CI and Git-state protection handoffs (#387, #282, #244, #330,
+  #276, #253, #300, #329, #246) with the preserved isolation diagram, and
+  links Proposed RFC-0022 (#343).
 - v1.34 (2026-12-19, mission 560b-4-engineering-delivery) aligns live
   delivery, maintenance and attestation references with D0ea4-001,
   D65ce-048 and D65ce-055. Implementation stays separate.

@@ -58,8 +58,8 @@ compliance logging flow (`REQ-HOK-600` to `604`, `608`, `609`).
                                             +-------------------------+-----------+
                                                                       v
                                   5-step inline pre-emission validator (REQ-HOK-608)
-                                  (UTF-8/LF+tab/no CR-C0-C1-16+1 bidi, schema JSON,
-                                   <= 8,192 B combined, P11, refs+<body-file>)
+                                  (UTF-8/LF+tab/no CR-C0-C1-24 REQ-HRN-108 bidi,
+                                   schema JSON, <= 8,192 B, P11, refs+<body-file>)
                                   fail live -> withhold + static fail-open Warn-allow
                                                                       |
                                                                       v

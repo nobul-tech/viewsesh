@@ -6,6 +6,12 @@
 
 ## Versions
 
+- v1.10 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  completed process rollout items and the resolved parser question
+  (`REF-0015-01`, `REF-0015-02`) plus the process test matrix (`TC-0015-01`) to
+  companion supplements, archives `v1.0` to `v1.7` in `-history.md` and adds
+  `## Supplements` (`D8326-004`, `D8326-010`, `D8326-014`). All 56 requirement
+  rows (50 active, 6 superseded) stay unchanged.
 - v1.9 (2026-12-19, mission 560b-4-engineering-delivery) replaces
   REQ-PRC-018, 020 and 103 with REQ-PRC-121, 122 and 123. Adds
   REQ-PRC-124 to 132 and cases for delegation, test authorship, evidence

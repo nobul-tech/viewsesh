@@ -13,6 +13,13 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.69 (2026-12-28, M1062-002) updates P16 for `D2ffd-006`: three generated
+public web forms + `config.yml`, CLI-only templated `Task` issues (`## Problem`,
+optional `## Scope`, `## Specifications and features`, `## Definition of done`,
+native dependency graph), zero standalone `rfi` issues, automated-alert
+carve-out, advisory length warnings and `#425` codebase prerequisites. See
+[version history](design-principles-history.md) through v1.68.
+
 v1.68 (2026-12-28, M1062-001) adds P25 establishing holistic upward-only
 citation and reference discipline and updates P19 for committed decision-log
 immutability (`D1062-001`, superseding `D2ffd-003`). See
