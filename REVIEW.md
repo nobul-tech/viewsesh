@@ -114,6 +114,13 @@ Paths: `fixtures/**`, `**/test/**`
 
 - `TST-7` (`review`): Exercise Git writes in disposable copies and record the
   limits of the explicit macOS trials.
+- `TST-8` (`review`): Seed new or modified [property] tests (VIEWSESH_PROP_SEED
+  or helper, >= 100 inputs or REQ-BLD-110 inner-record floor, printing failing
+  seeds) or prove 100% of a declared finite domain (REQ-BLD-236).
+- `TST-9` (`review`): Obtain independent pre-implementation adversarial test
+  review (PRE-IMPL-VERDICT in PR ## Evidence) on executable changes touching a
+  <base> tier3 path in agents/risk-tiers.json or claiming >= 2 distinct REQ-*
+  IDs (REQ-PRC-134).
 
 ## rfcs
 

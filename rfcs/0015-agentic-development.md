@@ -218,7 +218,7 @@ Design, "Work queue".
 | REQ-PRC-125 | When a mission starts, its owner shall retain responsibility through the authorized steps and verified handback in [Recovery](#recovery). [example] [environment] |
 | REQ-PRC-126 | If an interruption leaves a mission without verified results, then its parent shall reconcile the roster and recover unfinished assignments under [Recovery](#recovery). [example] [environment] |
 | REQ-PRC-127 | When work changes executable behavior, the mission owner shall assign the failing test, implementation and independent review to distinct authors under [Verification](#verification). [example] |
-| REQ-PRC-134 | Before implementation begins on any executable code or test change that touches a `tier3` path in `agents/risk-tiers.json` (resolved from `<base>`) or claims `>= 2` distinct `REQ-*` IDs (excluding docs-only changes with zero executable code or tests), the mission owner shall obtain an independent pre-implementation adversarial test review (distinct from both test author and implementer, reading `agents/risk-tiers.json`, modified `agents/prompts/code-reviewer.md` per `REQ-HRN-068` and governing rules per `REQ-HRN-053` from `<base>`, executing red tests strictly through `tools/repo-check/src/test-isolation.ts` per `REQ-BLD-210` to `219` while leaving the repository untouched per `REQ-HRN-045`) auditing the companion `-test-plan.md` (or inline `## Test plan`) and committed failing tests against all eight defect checks in [Verification](#verification) and copying the `P11`-sanitized `PRE-IMPL-VERDICT` block into existing PR `## Evidence` without adding a new PR template heading (`D1062-006`, `D2ffd-005`); if a blocking defect is found (stub-passable oracle passing against a no-op or constant stub, helper coupling `REQ-BLD-098`, missing/incomplete negative control `REQ-GOV-029`, `[environment]` stand-in `REQ-HRN-070`, silent validator drop `REQ-HRN-071`, non-compliant `[property]` test under `REQ-BLD-236` — fixed non-exhaustive loop, unseeded randomness, `< 100` inputs without basis, unrejected invalid seed or omitted seed output — non-assertion red failure `REQ-BLD-043` or altered disputed test `REQ-PRC-017`), then implementation shall halt until the test author hardens the tests and obtains `PRE-IMPL-VERDICT: pass` (bounded at 2 rework rounds or non-decreasing blockers, where the reviewer emits `PRE-IMPL-VERDICT: needs-author` directing the mission owner to record any `REQ-PRC-017` dispute and escalate via session RFI under `D7141-071`), and if a triggered PR skips pre-implementation review or relies on self-review, then final `code-reviewer` shall emit `BLOCKING` naming the missing or self-reviewed verdict and direct the mission owner to obtain an independent pre-implementation review and rerun final review (`D40ff-008`). [example] |
+| REQ-PRC-134 | Before implementation begins on any executable code or test change that touches a `tier3` path in `agents/risk-tiers.json` (resolved from `<base>`) or claims `>= 2` distinct `REQ-*` IDs (excluding docs-only changes with zero executable code or tests), the mission owner shall obtain an independent pre-implementation adversarial test review (distinct from both test author and implementer, reading `agents/risk-tiers.json`, modified `agents/prompts/code-reviewer.md` per `REQ-HRN-068` and governing rules per `REQ-HRN-053` from `<base>`, executing red tests strictly through `tools/repo-check/src/test-isolation.ts` per `REQ-BLD-210` to `219` while leaving the repository untouched per `REQ-HRN-045`) auditing the companion `-test-plan.md` (or inline `## Test plan`) and committed failing tests against all eight defect checks in [Verification](#verification) and copying the `P11`-sanitized `PRE-IMPL-VERDICT` block into existing PR `## Evidence` without adding a new PR template heading (`D1062-006`, `D2ffd-005`); if a blocking defect is found (stub-passable oracle passing against a no-op or constant stub, helper coupling `REQ-BLD-098`, missing/incomplete negative control `REQ-GOV-029`, `[environment]` stand-in `REQ-HRN-070`, silent validator drop `REQ-HRN-071`, non-compliant `[property]` test under `REQ-BLD-236` — fixed non-exhaustive loop, unseeded randomness, `< 100` inputs without basis, omitted applicable class, unrejected invalid seed or omitted seed output — non-assertion red failure `REQ-BLD-043` or altered disputed test `REQ-PRC-017`), then implementation shall halt until the test author hardens the tests and obtains `PRE-IMPL-VERDICT: pass` (bounded at 2 rework rounds or non-decreasing blockers, where the reviewer emits `PRE-IMPL-VERDICT: needs-author` directing the mission owner to record any `REQ-PRC-017` dispute and escalate via session RFI under `D7141-071`), and if a triggered PR skips pre-implementation review or relies on self-review, then final `code-reviewer` shall emit `BLOCKING` naming the missing or self-reviewed verdict and direct the mission owner to obtain an independent pre-implementation review and rerun final review (`D40ff-008`). [example] |
 | REQ-PRC-128 | When reporting a result, the owner shall support each claim with the corresponding evidence stage and revision in [Verification](#verification). [example] |
 | REQ-PRC-129 | When asked what context it has, the agent shall answer from the material present when asked, identifying incomplete or uncertain selections under [Context reading](#delegation-worktrees-progress-and-handoff). [example] |
 | REQ-PRC-130 | When considering a governance simplification, the process owner shall compare effectiveness, cost and rework under [Measurement](#measurement) before proposing the change. [example] |
@@ -613,10 +613,10 @@ its issue and condensed form under REQ-PRC-101.
    controls (`RFC-0000 REQ-GOV-029`), stand-in `[environment]` wiring
    (`REQ-HRN-070`), silent validator drops (`REQ-HRN-071`), non-compliant
    `[property]` tests (`REQ-BLD-236`: fixed non-exhaustive examples, unseeded
-   randomness, `< 100` inputs without basis, unrejected invalid seed or
-   omitted seed output), non-assertion red failures (`REQ-BLD-043`) and edited
-   disputed tests (`REQ-PRC-017`). Bound rework at 2 rounds (at most 3 total
-   reviews) or non-decreasing blockers, emitting
+   randomness, `< 100` inputs without basis, omitted applicable class,
+   unrejected invalid seed or omitted seed output), non-assertion red failures
+   (`REQ-BLD-043`) and edited disputed tests (`REQ-PRC-017`). Bound rework at 2
+   rounds (at most 3 total reviews) or non-decreasing blockers, emitting
    `PRE-IMPL-VERDICT: needs-author` to escalate disputes (`REQ-PRC-017` /
    session RFI, `D7141-071`). Copy the `P11`-sanitized `PRE-IMPL-VERDICT` block
    (zero local paths, personal emails, raw transcript text or control/bidi
@@ -625,11 +625,11 @@ its issue and condensed form under REQ-PRC-101.
    existing PR `## Evidence` without adding a new PR template heading
    (`D2ffd-005`). Final `code-reviewer` cross-checks `TARGET:` against the PR's
    red commit SHA and blocks skipped or self-reviewed triggered PRs
-   (distinguishing exempt non-triggered PRs from omissions). Rollout starts as
-   active review guidance (`observe` pending `RFC-0014 REQ-HRN-236`
-   `pass^3 = 1` behavioural proof in `#372`); roll back or narrow under
-   `REQ-PRC-130` if audits show `> 20%` false-positive halts or net-negative
-   defect catch per review round.
+   (distinguishing exempt non-triggered PRs from omissions). Rollout starts
+   immediately as blocking `code-reviewer` guidance with no CI parser gate
+   (`F-PRC-018` stays `"failing"` until `#372` proves `RFC-0014 REQ-HRN-236`
+   `pass^3 = 1`); roll back or narrow under `REQ-PRC-130` if audits show
+   `> 20%` false-positive halts or net-negative defect catch per review round.
 3. Give the implementer the ID and committed test path. Verify the red
    and green revisions independently. Preserve order and assertions.
    Report an authorized exception with its exact scope in Test changes.

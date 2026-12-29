@@ -9,7 +9,7 @@
 | --- | ---: |
 | Requirement with passing test | 67 |
 | Requirement still untested | 13 |
-| Review alone | 12 |
+| Review alone | 14 |
 | Unenforced | 1 |
 
 ## Hard rules
@@ -100,11 +100,13 @@
 | `harness` | `HRN-5` | `REQ-HRN-067` | passing | Write every agent-facing instruction in plain, positive prose without uppercase booster words or negated openings. |
 | `tests` | `TST-1` | `REQ-HRN-030` | passing | Generate every committed fixture from fixtures/synthetic/generators/ and keep MANIFEST.json SHA-256 entries current. |
 | `tests` | `TST-2` | `REQ-HRN-031` | passing | Embed the designated synthetic marker inside every committed transcript record under fixtures/synthetic/. |
-| `tests` | `TST-3` | `REQ-BLD-043` | passing | Name every requirement test with its REQ-* ID, commit failing tests before code (seeded >= 100-input or exhaustive [property] tests per REQ-BLD-236), and run pre-implementation review on tier3 or >= 2-REQ executable changes (REQ-PRC-134). |
+| `tests` | `TST-3` | `REQ-BLD-043` | passing | Name every requirement test with its REQ-* ID and commit failing tests before code. |
 | `tests` | `TST-4` | `REQ-BLD-045` | passing | Preserve existing passing tests and assertion counts, documenting any required test edit under Test changes in the PR body. |
 | `tests` | `TST-5` | `REQ-BLD-077` | untested | Restrict Python test oracles to Python 3 standard-library modules and local test/oracles/ helpers run in isolated mode. |
 | `tests` | `TST-6` | `REQ-BLD-210` | passing | Run tests through the test scripts, which load tools/repo-check/src/test-isolation.ts, and report a suite that needs the real HOME as a finding with a suggested exemption. |
 | `tests` | `TST-7` | `review` | review | Exercise Git writes in disposable copies and record the limits of the explicit macOS trials. |
+| `tests` | `TST-8` | `review` | review | Seed new or modified [property] tests (VIEWSESH_PROP_SEED or helper, >= 100 inputs or REQ-BLD-110 inner-record floor, printing failing seeds) or prove 100% of a declared finite domain (REQ-BLD-236). |
+| `tests` | `TST-9` | `review` | review | Obtain independent pre-implementation adversarial test review (PRE-IMPL-VERDICT in PR ## Evidence) on executable changes touching a <base> tier3 path in agents/risk-tiers.json or claiming >= 2 distinct REQ-* IDs (REQ-PRC-134). |
 | `rfcs` | `RFC-1` | `review` | review | Give a revised Accepted requirement a new ID and start the old requirement cell with Superseded by and all direct successor IDs (D7141-041). Keep the ID and log the change in Versions: when only adding [environment] beside the proof tag (D65ce-064) or cleaning legacy session RFI or superseded references without altering normative behavior or tests (D1062-001). |
 | `rfcs` | `RFC-2` | `REQ-BLD-039` | passing | Allocate each new requirement ID inside the range reserved for its RFC in rfcs/README.md. |
 | `rfcs` | `RFC-3` | `REQ-BLD-038` | passing | Define each requirement ID in exactly one requirement table across the repository. |

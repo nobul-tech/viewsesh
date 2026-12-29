@@ -20,7 +20,7 @@ invariants:
     rule: "Embed the designated synthetic marker inside every committed transcript record under fixtures/synthetic/."
     check: REQ-HRN-031
   - id: TST-3
-    rule: "Name every requirement test with its REQ-* ID, commit failing tests before code (seeded >= 100-input or exhaustive [property] tests per REQ-BLD-236), and run pre-implementation review on tier3 or >= 2-REQ executable changes (REQ-PRC-134)."
+    rule: "Name every requirement test with its REQ-* ID and commit failing tests before code."
     check: REQ-BLD-043
   - id: TST-4
     rule: "Preserve existing passing tests and assertion counts, documenting any required test edit under Test changes in the PR body."
@@ -33,6 +33,12 @@ invariants:
     check: REQ-BLD-210
   - id: TST-7
     rule: "Exercise Git writes in disposable copies and record the limits of the explicit macOS trials."
+    check: review
+  - id: TST-8
+    rule: "Seed new or modified [property] tests (VIEWSESH_PROP_SEED or helper, >= 100 inputs or REQ-BLD-110 inner-record floor, printing failing seeds) or prove 100% of a declared finite domain (REQ-BLD-236)."
+    check: review
+  - id: TST-9
+    rule: "Obtain independent pre-implementation adversarial test review (PRE-IMPL-VERDICT in PR ## Evidence) on executable changes touching a <base> tier3 path in agents/risk-tiers.json or claiming >= 2 distinct REQ-* IDs (REQ-PRC-134)."
     check: review
 ---
 
@@ -50,15 +56,8 @@ and `D1062-006` (`P8`, `P12`, `P14`, `P15`).
   `MANIFEST.json` before running `npm run guard -- --staged`.
 - `TST-2` (`REQ-HRN-031`): Keep real transcripts in local corpus storage only;
   every committed transcript record carries its designated synthetic marker.
-- `TST-3` (`REQ-BLD-043`, `REQ-BLD-236`, `REQ-PRC-134`): Commit a failing
-  requirement-named test first so CI `red-first` confirms an assertion failure
-  before implementation lands. Use a deterministic replay seed (`>= 100` inputs
-  or `REQ-BLD-110` inner-record floor, printing failing seeds) or exhaustive
-  finite-domain proof for new or modified `[property]` tests (`REQ-BLD-236`),
-  and run independent pre-implementation review (`code-reviewer.md`,
-  `PRE-IMPL-VERDICT` in PR `## Evidence`) on executable changes touching a
-  `<base>` `tier3` path in `agents/risk-tiers.json` or claiming `>= 2` distinct
-  `REQ-*` IDs (`REQ-PRC-134`).
+- `TST-3` (`REQ-BLD-043`): Commit a failing requirement-named test first so CI
+  `red-first` confirms an assertion failure before implementation lands.
 - `TST-4` (`REQ-BLD-045`): Keep passing tests and assertion counts intact
   (`REQ-BLD-046`, `047`), using the platform-skip helper (`REQ-BLD-080`) for
   OS-specific skips.
@@ -75,3 +74,12 @@ and `D1062-006` (`P8`, `P12`, `P14`, `P15`).
   for explicit macOS trials (REQ-BLD-219). Report affected paths and
   isolate the writer before retrying. Record unsupported platforms as
   unverified.
+- `TST-8` (`review`, `REQ-BLD-236`): Give new or modified `[property]` tests a
+  deterministic replay seed (`VIEWSESH_PROP_SEED`/helper, fail-closed invalid
+  seeds, `>= 100` generated inputs or `REQ-BLD-110` inner-record floor,
+  printing failing seeds) or an exhaustive finite-domain proof.
+- `TST-9` (`review`, `REQ-PRC-134`): Run independent pre-implementation
+  adversarial test review (`code-reviewer.md`, `P11`-sanitized
+  `PRE-IMPL-VERDICT` in PR `## Evidence`) before coding on executable changes
+  touching `<base>` `tier3` paths in `agents/risk-tiers.json` or claiming
+  `>= 2` distinct `REQ-*` IDs.
