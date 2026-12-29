@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { agyAllow, agyDeny, agyInternalErrorDeny, hasViaAgy, normalizeAgyInput } from './agy-hook.ts';
+import { agyAllow, agyDeny, agyInternalErrorDeny, gitCommonDir, hasViaAgy, normalizeAgyInput, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
 
 export type RuleId = 'G1' | 'G2' | 'G3' | 'G4' | 'G5' | 'G6' | 'G7' | 'G8' | 'G9' | 'ALLOW';
 
@@ -1144,8 +1144,39 @@ function corpusPathsFrom(env: Record<string, string | undefined>): string[] {
 }
 
 function readDenylist(root: string): string[] {
-  const p = path.join(root, DENYLIST_FILE);
-  return fs.existsSync(p) ? parseDenylist(fs.readFileSync(p, 'utf8')) : [];
+  const dirs: string[] = [];
+  const seenDirs = new Set<string>();
+  const addDir = (dir: string): void => {
+    const resolved = path.resolve(dir);
+    let key = resolved;
+    try {
+      key = fs.realpathSync(resolved);
+    } catch {
+      // Directory may not resolve via realpath; fall back to resolved path.
+    }
+    if (process.platform === 'win32') key = key.toLowerCase();
+    if (!seenDirs.has(key)) {
+      seenDirs.add(key);
+      dirs.push(resolved);
+    }
+  };
+
+  const common = gitCommonDir(root);
+  if (common !== null && path.basename(common).toLowerCase() === '.git') {
+    addDir(path.dirname(common));
+  }
+  addDir(root);
+
+  const terms = new Set<string>();
+  for (const dir of dirs) {
+    const p = path.join(dir, DENYLIST_FILE);
+    if (fs.existsSync(p)) {
+      for (const term of parseDenylist(fs.readFileSync(p, 'utf8'))) {
+        terms.add(term);
+      }
+    }
+  }
+  return [...terms];
 }
 
 function formatFinding(f: Finding): string {
@@ -1215,9 +1246,7 @@ function findRoot(start: string): string {
  */
 export function runHook(stdin: string, env: Record<string, string | undefined>, via?: 'agy' | 'claude' | 'cursor'): HookResult {
   try {
-    const input: unknown = JSON.parse(stdin);
-    if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new Error('hook input is not a JSON object');
-    const raw = input as Record<string, unknown>;
+    const raw = parseJsonObject(stdin);
     if (via === 'claude' && 'cursor_version' in raw) return { exitCode: 0, stdout: '', stderr: '' };
     const ti = raw.tool_input ?? raw.toolInput;
     if (ti === null || typeof ti !== 'object' || Array.isArray(ti)) throw new Error('hook input has no tool_input');
@@ -1267,7 +1296,7 @@ export function runHook(stdin: string, env: Record<string, string | undefined>, 
         'Transcripts live only in fixtures/synthetic/, synthetic and marked (D7141-010).',
     );
   } catch (e) {
-    return blockResult(`corpus-guard blocked the call: internal error: ${(e as Error).message} (fails closed, REQ-HRN-012)`);
+    return blockResult(`corpus-guard blocked the call: internal error: ${sanitizeErrorMessage(e)} (fails closed, REQ-HRN-012)`);
   }
 }
 
@@ -1425,7 +1454,7 @@ export function main(
     if (args.counts) reproduce += ' --counts';
     return report(findings, args.counts, reproduce, write);
   } catch (e) {
-    writeErr(`corpus-guard: internal error: ${(e as Error).message} (fails closed, REQ-HRN-012)\n`);
+    writeErr(`corpus-guard: internal error: ${sanitizeErrorMessage(e)} (fails closed, REQ-HRN-012)\n`);
     return 3;
   }
 }

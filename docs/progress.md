@@ -11,8 +11,10 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 [RFC-0040](../rfcs/0040-governance-lifecycle.md) (`#441`, `88ce4833`) and
 [RFC-0041](../rfcs/0041-github-issue-governance.md) /
 [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`),
-accepted all three RFCs (`#442`, `9006eeee`, `D1062-002` through `D1062-005`),
-and prepared the Draft PR rejecting `RFC-0038` (`D1062-006`).
+accepted and reconciled all three RFCs (`#442`, `9006eeee`,
+`D1062-002`–`005`), fixed four v0.0 live hook bugs with research and
+exports housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), and
+prepared the Draft PR rejecting `RFC-0038` (`D1062-006`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -62,6 +64,23 @@ and prepared the Draft PR rejecting `RFC-0038` (`D1062-006`).
     `F-ISS-001`–`004` and `F-HOK-600`–`602` in [features.json](features.json),
     and registered section-sliced `RFC-0040`/`0041`/`0042` `#Requirements` in
     `agents/rules/{build,harness}.md` (`REQ-HRN-069`, `REQ-ISS-015(7)`).
+  - Live hook fixes and housekeeping
+    (`fix/M1062-013-fix-v0-live-bugs-housekeeping`, closing
+    [#283](https://github.com/nobul-tech/viewsesh/issues/283) and
+    [#400](https://github.com/nobul-tech/viewsesh/issues/400), referencing
+    [#375](https://github.com/nobul-tech/viewsesh/issues/375)): fixed
+    `GROK_AGENT` detection in `commit-msg.ts` (`RFC-0007`), non-existent
+    parent and dangling-symlink resolution plus Antigravity
+    `write_file`/`edit_file` coverage in `credential-guard.ts` (`RFC-0004`,
+    `RFC-0005`), linked-worktree denylist merging and error sanitization in
+    `corpus-guard.ts` (`RFC-0005`), and bounded device- and
+    credential-screened patch reads, zero-inode rejection and non-throwing
+    `appendLog` in `test-first.ts` (`RFC-0004`, `RFC-0005`). Recovered and
+    indexed [65ce-13-3](research/65ce-13-3-agent-cli-2-probes.md) in
+    [research/README.md](research/README.md) (v1.40, rotating v1.37 to
+    [README-history.md](research/README-history.md)), removed Proposed v0.2
+    `RFC-0006` from [agents/rules/exports.md](../agents/rules/exports.md)
+    frontmatter, and synced generated harness and traceability outputs.
   - Draft PR (`docs/M1062-010-rfc0038-explore-and-draft-pr`): audited all 36
     `REQ-TDD-*` rows and four supplements of Proposed `RFC-0038`, recorded
     review-after decision `D1062-006` (superseding `D8326-012`) rejecting

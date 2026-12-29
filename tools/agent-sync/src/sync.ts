@@ -413,7 +413,7 @@ function generateAgyHooksJson(): string {
     'viewsesh-credential-guard': {
       PreToolUse: [
         {
-          matcher: 'read_file|run_command|call_mcp_tool|mcp_.*',
+          matcher: 'read_file|write_file|edit_file|run_command|call_mcp_tool|mcp_.*',
           hooks: [
             {
               type: 'command',

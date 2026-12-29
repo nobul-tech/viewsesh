@@ -251,7 +251,7 @@ function detectActiveHarness(env: NodeJS.ProcessEnv): HarnessDetection {
   const hasAgy = env.ANTIGRAVITY_AGENT === '1' || (env.ANTIGRAVITY_AGENT !== undefined && hasUnsafeTrailerChars(env.ANTIGRAVITY_AGENT));
   const hasCodex = isEnvVarPresent(env.CODEX_THREAD_ID);
   const hasOpenCode = isEnvVarPresent(env.OPENCODE_SESSION_ID);
-  const genericPrimaryVars = (['CLAUDECODE', 'CURSOR_AGENT', 'CURSOR_CLI'] as const).filter((k) => isEnvVarPresent(env[k]));
+  const genericPrimaryVars = (['CLAUDECODE', 'CURSOR_AGENT', 'CURSOR_CLI', 'GROK_AGENT'] as const).filter((k) => isEnvVarPresent(env[k]));
   const hasGenericPrimary = genericPrimaryVars.length > 0;
   const fallbackVar = VIEWSESH_AGENT_VARS.find((k) => isEnvVarPresent(env[k]));
 
@@ -279,7 +279,7 @@ function validateActiveBranchRawEnv(branch: ActiveBranch, env: NodeJS.ProcessEnv
   } else if (branch === 'opencode') {
     keys.push('OPENCODE_SESSION_ID');
   } else {
-    keys.push('CLAUDECODE', 'CURSOR_AGENT', 'CURSOR_CLI');
+    keys.push('CLAUDECODE', 'CURSOR_AGENT', 'CURSOR_CLI', 'GROK_AGENT');
   }
 
   for (const key of keys) {

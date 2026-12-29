@@ -832,3 +832,59 @@ test('REQ-HRN-026 corpus-guard inspects camelCase edits[].newString and lists --
   assert.equal(helpErr.join(''), '');
   assert.match(helpOut.join(''), /--via claude\|cursor\|agy/);
 });
+
+test('REQ-HRN-012 REQ-HRN-044 runHook and CLI error handlers sanitize malformed stdin and internal errors without leaking raw stdin, home paths, or emails', () => {
+  const shortMacHome = MAC_HOME + 'al';
+  const shortWinHome = 'C:' + SLASH + 'Users' + SLASH + 'b';
+  const shortEmail = 'al' + AT + 'corp.io';
+  const rawToken = 'tok91827';
+  const fullMacHome = MAC_HOME + 'alice';
+  const fullWinHome = 'C:' + BSL + 'Users' + BSL + 'bob';
+
+  const invokeMain = (argv: string[], reader: () => string) => {
+    const out: string[] = [];
+    const err: string[] = [];
+    const exitCode = main(
+      argv,
+      {},
+      reader,
+      (s) => void out.push(s),
+      (s) => void err.push(s),
+    );
+    return { exitCode, stdout: out.join(''), stderr: err.join('') };
+  };
+
+  for (const [label, badStdin, forbidden] of [
+    ['leading macOS home path', shortMacHome, shortMacHome],
+    ['leading Windows home path', shortWinHome, shortWinHome],
+    ['leading email', shortEmail, shortEmail],
+    ['leading raw token', rawToken, rawToken],
+  ] as const) {
+    const direct = runHook(badStdin, {});
+    assert.equal(direct.exitCode, 2, `runHook ${label}: expected exit 2`);
+    assert.ok(direct.stdout.length > 0, `runHook ${label}: expected deny JSON`);
+    const parsedDirect = JSON.parse(direct.stdout) as Record<string, unknown>;
+    assert.equal(parsedDirect.permission, 'deny', `runHook ${label}: expected deny`);
+    assert.match(direct.stderr, /REQ-HRN-012/, `runHook ${label}: must cite REQ-HRN-012`);
+    assert.equal(direct.stdout.includes(forbidden), false, `runHook ${label}: stdout must not leak raw stdin (${direct.stdout})`);
+    assert.equal(direct.stderr.includes(forbidden), false, `runHook ${label}: stderr must not leak raw stdin (${direct.stderr})`);
+
+    const viaMain = invokeMain(['--hook'], () => badStdin);
+    assert.equal(viaMain.exitCode, 2, `main(--hook) ${label}: expected exit 2`);
+    assert.ok(viaMain.stdout.length > 0, `main(--hook) ${label}: expected deny JSON`);
+    assert.equal((JSON.parse(viaMain.stdout) as Record<string, unknown>).permission, 'deny');
+    assert.match(viaMain.stderr, /REQ-HRN-012/);
+    assert.equal(viaMain.stdout.includes(forbidden), false, `main(--hook) ${label}: stdout must not leak raw stdin`);
+    assert.equal(viaMain.stderr.includes(forbidden), false, `main(--hook) ${label}: stderr must not leak raw stdin`);
+  }
+
+  // CLI internal error catch sanitizes planted macOS/Windows home paths and emails (exit 3)
+  const cliErr = invokeMain(['--pre-push'], () => {
+    throw new Error(`internal failure at ${fullMacHome}/file and ${fullWinHome}${BSL}file for ${corpEmail}`);
+  });
+  assert.equal(cliErr.exitCode, 3, 'CLI internal error must fail closed with exit 3');
+  assert.match(cliErr.stderr, /REQ-HRN-012/);
+  assert.equal(cliErr.stderr.includes(fullMacHome), false, `CLI stderr must not leak macOS home path: ${cliErr.stderr}`);
+  assert.equal(cliErr.stderr.includes(fullWinHome), false, `CLI stderr must not leak Windows home path: ${cliErr.stderr}`);
+  assert.equal(cliErr.stderr.includes(corpEmail), false, `CLI stderr must not leak email: ${cliErr.stderr}`);
+});

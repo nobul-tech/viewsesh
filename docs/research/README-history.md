@@ -7,6 +7,10 @@ written.
 
 ## Version history
 
+v1.37 (2026-12-21, Mf65f-004-histories-and-plans) moves v1.34 and earlier
+into [version history](README-history.md) under D8326-007 and updates
+`[plan65]` to `../plans/completed/226-65ce-work-plan.md`.
+
 v1.36 (2026-12-19, mission 560b-3-specification-governance) updates
 citations for pull requests, maintenance, the queue, proof and attestation.
 Mission 6105-9-research-index-review also links tool evaluations, harness

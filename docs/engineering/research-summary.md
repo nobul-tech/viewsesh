@@ -52,6 +52,7 @@ Full index, verification and errata: [docs/research/README.md](../research/READM
 | [65ce-15](../research/65ce-15-progress-tracking.md) | 2026-12-13 | How to track progress and to-do... | RFC-0015, D65ce-045 +3 |
 | [65ce-16](../research/65ce-16-shipped-broken-harness.md) | 2026-12-13 | Why four harness-evaluation def... | RFC-0000, RFC-0005 +5 |
 | [65ce-22](../research/65ce-22-attestation-leaks.md) | 2026-12-13 | Where the seven unexplained fil... | RFC-0005, RFC-0008 +4 |
+| [65ce-13-3](../research/65ce-13-3-agent-cli-2-probes.md) | 2026-12-14 | Live probes of the Cursor agent... | RFC-0005, RFC-0014 +1 |
 | [2882-8](../research/2882-8-codex-capabilities.md) | 2026-12-15 | Codex CLI discovery, compaction... | RFC-0023 |
 | [2882-38](../research/2882-38-codex-rca.md) | 2026-12-15 | Why native artifacts went unass... | RFC-0023 |
 | [2882-39](../research/2882-39-codex-native.md) | 2026-12-15 | Codex CLI trust, hooks, role de... | RFC-0023 |

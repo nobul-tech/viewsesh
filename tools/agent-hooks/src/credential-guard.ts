@@ -57,6 +57,7 @@ const HOME_EXACT_FILES: readonly { rel: string; label: string }[] = [
 const HOME_VAR_PREFIX_RE = /^(?:~|\$home|\$\{home\}|%userprofile%|\$env:userprofile)(?:\/(.*))?$/i;
 const OS_HOME_EXTRACT_RE = /^(?:(?:\/System\/Volumes\/Data)?\/(?:Users|home|var\/home)\/[^/]+|[a-z]:\/users\/[^/]+)\/(.+)$/i;
 const MAX_SCAN_DEPTH = 32;
+const MAX_SYMLINK_HOPS = 40;
 
 function toSlash(p: string): string {
   return p.replace(/\\/g, '/');
@@ -138,6 +139,84 @@ function checkNormalizedPath(norm: string, homeBases: string[]): string | null {
   return null;
 }
 
+function resolveNonExistentAndParentPaths(startPath: string, out: Set<string>): void {
+  if (HOME_VAR_PREFIX_RE.test(startPath)) return;
+  let target = startPath;
+  const seen = new Set<string>();
+  for (let hop = 0; hop <= MAX_SYMLINK_HOPS; hop++) {
+    let cur = target.replace(/[\\/]+$/, '');
+    if (cur === '' || /^[A-Za-z]:$/.test(cur)) return;
+    const explicitDotRel = /^\.[\\/]/.test(target);
+    const tail: string[] = [];
+    let hopped = false;
+
+    for (;;) {
+      if (cur === '.' && !explicitDotRel) return;
+      if (fs.existsSync(cur)) {
+        try {
+          const realAncestor = fs.realpathSync(cur);
+          const joined = tail.length === 0 ? realAncestor : path.join(realAncestor, ...tail);
+          out.add(toSlash(joined));
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException | null)?.code === 'ELOOP') {
+            throw new Error('symlink resolution loop detected (REQ-HRN-071)');
+          }
+          // Ignore inaccessible ancestor; lexical candidate is still checked.
+        }
+        return;
+      }
+
+      let isSymlink = false;
+      try {
+        isSymlink = fs.lstatSync(cur).isSymbolicLink();
+      } catch {
+        // Component does not exist on disk; continue walking up to an existing ancestor.
+      }
+
+      if (isSymlink) {
+        let linkDir = path.dirname(cur);
+        try {
+          linkDir = fs.realpathSync(linkDir);
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException | null)?.code === 'ELOOP') {
+            throw new Error('symlink resolution loop detected (REQ-HRN-071)');
+          }
+        }
+        const canonicalLink = path.join(linkDir, path.basename(cur));
+        const stateKey = toSlash(tail.length === 0 ? canonicalLink : path.join(canonicalLink, ...tail));
+        const normKey = process.platform === 'win32' ? stateKey.toLowerCase() : stateKey;
+        if (seen.has(normKey)) {
+          throw new Error('symlink resolution loop detected (REQ-HRN-071)');
+        }
+        if (hop === MAX_SYMLINK_HOPS) {
+          throw new Error(`symlink resolution exceeded ${MAX_SYMLINK_HOPS} hops (REQ-HRN-071)`);
+        }
+        seen.add(normKey);
+        let linkTarget: string;
+        try {
+          linkTarget = fs.readlinkSync(cur);
+        } catch {
+          throw new Error('unreadable symlink during credential path resolution (REQ-HRN-071)');
+        }
+        const resolvedLink = path.resolve(linkDir, linkTarget);
+        const nextTarget = tail.length === 0 ? resolvedLink : path.join(resolvedLink, ...tail);
+        out.add(toSlash(nextTarget));
+        target = nextTarget;
+        hopped = true;
+        break;
+      }
+
+      const parent = path.dirname(cur);
+      if (parent === cur) return;
+      const base = path.basename(cur);
+      if (base !== '') tail.unshift(base);
+      cur = parent;
+    }
+
+    if (!hopped) return;
+  }
+}
+
 export function matchCredentialPath(rawPath: string, env: Record<string, string | undefined> = {}, cwd = ''): string | null {
   const cleaned = stripFileUri(rawPath.trim());
   if (cleaned === '') return null;
@@ -149,13 +228,7 @@ export function matchCredentialPath(rawPath: string, env: Record<string, string 
   }
 
   for (const cand of [...candidates]) {
-    if (!HOME_VAR_PREFIX_RE.test(cand) && fs.existsSync(cand)) {
-      try {
-        candidates.add(toSlash(fs.realpathSync(cand)));
-      } catch {
-        // Ignore broken symlinks or inaccessible targets; lexical path is still checked.
-      }
-    }
+    resolveNonExistentAndParentPaths(cand, candidates);
   }
 
   for (const cand of candidates) {
@@ -255,7 +328,7 @@ function scanValueRecursive(value: unknown, env: Record<string, string | undefin
 function denyFor(toolName: string, ruleLabel: string): AgyHookResult {
   return agyDeny(
     `credential-guard denied ${toolName}: matched credential rule "${ruleLabel}" (RFC-0004 REQ-SEC-164, D7141-064). ` +
-      'Keep credentials outside agent tool reads.',
+      'Keep credentials outside agent tool access.',
   );
 }
 
@@ -266,8 +339,8 @@ export function runCredentialGuard(stdin: string, env: Record<string, string | u
       throw new Error('hook input has no toolCall');
     }
     const { toolName, cwd } = input;
-    if (toolName === 'read_file') {
-      if (input.filePath === '') throw new Error('read_file toolCall.args has no Path');
+    if (toolName === 'read_file' || toolName === 'write_file' || toolName === 'edit_file') {
+      if (input.filePath === '') throw new Error(`${toolName} toolCall.args has no Path`);
       const hit = matchCredentialPath(input.filePath, env, cwd);
       return hit !== null ? denyFor(toolName, hit) : agyAllow();
     }

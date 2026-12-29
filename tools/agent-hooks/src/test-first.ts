@@ -7,11 +7,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { type AgyHookResult, agyAllow, agyDeny, cleanGitEnv, findRepoRoot, gitCommonDir, gitDir, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
+import { readFileBounded } from './attest/bounded-read.ts';
+import { matchCredentialPath } from './credential-guard.ts';
 
 type GateMode = 'observe' | 'enforce';
 type Harness = 'agy' | 'claude' | 'cursor';
 
 const SOURCE_FILE_RE = /^((?:packages|apps|tools)\/[^/]+)\/src\/.+/;
+const MAX_PATCH_READ_BYTES = 1024 * 1024;
+const WIN_RESERVED_DEVICE_RE = /^(?:CON|NUL|PRN|AUX|COM[1-9]|LPT[1-9])(?:\.|$)/i;
 /** A tool name the log may hold as written; any other name logs as "unknown" (REQ-HRN-044). */
 const SAFE_TOOL_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
 /** Tools that read files in Claude Code, Cursor, the agent CLI 2.x and Antigravity; they never reach the log. */
@@ -166,12 +170,40 @@ function workspaceHasReqTest(root: string, workspace: string, mergeBase: string 
   return disk.some((rel) => hasReqTestCall(readUtf8(path.join(root, ...rel.split('/'))) ?? ''));
 }
 
-function appendLog(root: string, record: Record<string, unknown>): void {
-  const gd = gitDir(root);
-  if (gd === null) return;
-  const logFile = path.join(gd, 'viewsesh', 'test-first.jsonl');
-  fs.mkdirSync(path.dirname(logFile), { recursive: true });
-  fs.appendFileSync(logFile, JSON.stringify(record) + '\n', 'utf8');
+function appendLog(root: string, record: Record<string, unknown>): string | null {
+  try {
+    const gd = gitDir(root);
+    if (gd === null) return null;
+    const logFile = path.join(gd, 'viewsesh', 'test-first.jsonl');
+    fs.mkdirSync(path.dirname(logFile), { recursive: true });
+    fs.appendFileSync(logFile, JSON.stringify(record) + '\n', 'utf8');
+    return null;
+  } catch (e) {
+    const code = (e as { code?: unknown } | null)?.code;
+    const detail = typeof code === 'string' && code !== '' ? code : sanitizeErrorMessage(e);
+    return (
+      `test-first: warning (REQ-HRN-071): failed to append log under .git/viewsesh/ (${detail}). ` +
+      'Repair .git/viewsesh/ permissions or path and run `npm run check` to verify.'
+    );
+  }
+}
+
+function isWindowsDevicePath(rawArg: string, resolvedPath: string): boolean {
+  for (const candidate of [rawArg, resolvedPath]) {
+    if (/^(?:\\\\|\/\/)[.?][\\/]/.test(candidate)) return true;
+    const base = path.posix.basename(candidate.replaceAll('\\', '/')).replace(/:$/, '');
+    if (WIN_RESERVED_DEVICE_RE.test(base)) return true;
+  }
+  return false;
+}
+
+function pushWarning(warnings: string[], message: string): void {
+  if (!warnings.includes(message)) warnings.push(message);
+}
+
+function formatDiagnostics(warnings: readonly string[], logErr: string | null = null): string {
+  const parts = logErr === null ? warnings : [...warnings, logErr];
+  return parts.length === 0 ? '' : `${parts.join('\n')}\n`;
 }
 
 function firstSource(paths: readonly string[], base: string, pattern: string): ShellTarget | null {
@@ -233,7 +265,13 @@ export function parseShellSegments(cmd: string): Array<[string[], string[], stri
   return segs;
 }
 
-function targetFromCommand(command: string, base: string, canReadPatch?: (file: string) => boolean): ShellTarget | null {
+function targetFromCommand(
+  command: string,
+  base: string,
+  env: Record<string, string | undefined>,
+  warnings: string[],
+  canReadPatch?: (file: string) => boolean,
+): ShellTarget | null {
   for (const [args, redirOut, redirIn] of parseShellSegments(command)) {
     let found = firstSource(redirOut, base, 'redirect');
     if (found) return found;
@@ -280,9 +318,59 @@ function targetFromCommand(command: string, base: string, canReadPatch?: (file: 
         const strip = pf ? Number(pf[1] || pf[0].slice(2)) || 0 : isPatch ? null : 1;
         const paths = isPatch ? [...pos] : fl.filter(([f]) => f === '--include').map(([, v]) => v);
         for (const f of [...redirIn, ...(isPatch ? fl.filter(([f]) => f === '-i' || f === '--input').map(([, v]) => v) : []), ...pos]) {
+          if (!f || f === '-') continue;
           const file = path.resolve(effBase, f);
-          if (!f || f === '-' || (canReadPatch && !canReadPatch(file))) continue;
-          for (const line of (readUtf8(file) ?? '').split(/\r?\n/)) {
+          if (isWindowsDevicePath(f, file)) {
+            pushWarning(
+              warnings,
+              'test-first: warning (REQ-HRN-071): skipped Windows device patch path without reading it. Pass a regular repository patch file and run `npm run check` to verify.',
+            );
+            continue;
+          }
+          let credMatch: string | null = null;
+          try {
+            credMatch = matchCredentialPath(f, env, effBase) ?? matchCredentialPath(file, env, effBase);
+          } catch {
+            pushWarning(
+              warnings,
+              'test-first: warning (REQ-HRN-071): skipped patch path after symlink resolution exceeded the safety limit (REQ-SEC-164). Pass a regular repository patch file and run `npm run check` to verify.',
+            );
+            continue;
+          }
+          if (credMatch !== null) {
+            pushWarning(
+              warnings,
+              'test-first: warning (REQ-HRN-071): skipped credential-matched patch path without reading it (REQ-SEC-164). Pass a non-credential patch file and run `npm run check` to verify.',
+            );
+            continue;
+          }
+          if (canReadPatch && !canReadPatch(file)) {
+            pushWarning(
+              warnings,
+              'test-first: warning (REQ-HRN-071): skipped disallowed patch path without reading it. Pass an allowed regular patch file and run `npm run check` to verify.',
+            );
+            continue;
+          }
+          const bounded = readFileBounded(file, MAX_PATCH_READ_BYTES);
+          if (!bounded.ok) {
+            if (bounded.kind !== 'enoent') {
+              const ioCode = /^([A-Z0-9_]+):/.exec(bounded.message)?.[1] ?? 'I/O error';
+              const reason =
+                bounded.kind === 'symlink'
+                  ? 'symlink patch path'
+                  : bounded.kind === 'non-regular'
+                    ? 'non-regular patch file'
+                    : bounded.kind === 'oversized'
+                      ? `oversized patch file (exceeds ${MAX_PATCH_READ_BYTES} bytes / 1 MiB)`
+                      : `unreadable patch file (${ioCode})`;
+              pushWarning(
+                warnings,
+                `test-first: warning (REQ-HRN-071): skipped ${reason} without reading it. Pass a regular patch file within 1 MiB and run \`npm run check\` to verify.`,
+              );
+            }
+            continue;
+          }
+          for (const line of bounded.text.split(/\r?\n/)) {
             const p = line.startsWith('+++ ') || line.startsWith('--- ') ? line.slice(4).split('\t')[0].trim().replace(/^"|"$/g, '') : '';
             if (p === '' || p === '/dev/null') continue;
             const pts = p.replaceAll('\\', '/').split('/');
@@ -320,6 +408,7 @@ export function sameCommonDir(a: string, b: string, deps: SameCommonDirDeps = {}
     const key = (p: string): string => (platform === 'win32' ? p.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase() : p);
     if (key(ra) === key(rb)) return true;
     const [sa, sb] = [stat(ra), stat(rb)];
+    if (sa.ino === 0n || sb.ino === 0n) return false;
     return sa.dev === sb.dev && sa.ino === sb.ino;
   } catch {
     return false;
@@ -366,33 +455,34 @@ export function runTestFirst(
     const isFile = /^(?:Write|Edit|MultiEdit|write_file|edit_file|write|search_replace)$/.test(toolName);
     const isRead = READ_TOOL_RE.test(toolName);
     const rawArg = isShell ? str(ta.CommandLine) || str(ta.command) || str(raw.command) : str(ta.Path) || str(ta.path) || str(ta.file_path) || str(ta.filePath);
+    const warnings: string[] = [];
     const target =
       isShell || isFile || (!isRead && toolName !== '')
         ? isShell
-          ? targetFromCommand(rawArg, base, canReadPatch)
+          ? targetFromCommand(rawArg, base, env, warnings, canReadPatch)
           : firstSource([rawArg], base, toolName)
         : null;
-    if (target === null) return agyAllow();
+    if (target === null) return { exitCode: 0, stdout: '', stderr: formatDiagnostics(warnings) };
     const { relPath, workspace, pattern: toolLabel, root } = target;
     // A write into another repository than the session's is left alone, so its .git stays untouched (RFI 65ce-17-r3-1).
-    if (!sameRepository(base, root)) return agyAllow();
+    if (!sameRepository(base, root)) return { exitCode: 0, stdout: '', stderr: formatDiagnostics(warnings) };
 
     const mergeBase = mergeBaseWithOriginMain(root);
     if (!isShell && !isFile) {
       // RFC-0005 "Test-first hook" names the writes it sees; an unknown tool naming a source file is logged and allowed.
       const unknown = { branch: gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD'])?.trim() ?? '', mode: readGateMode(root, mergeBase) };
       const tool = SAFE_TOOL_RE.test(toolLabel) ? toolLabel : 'unknown';
-      appendLog(root, { time: new Date().toISOString(), ...unknown, path: relPath, tool, decision: 'unknown-tool', bypassReason: null });
-      return agyAllow();
+      const logErr = appendLog(root, { time: new Date().toISOString(), ...unknown, path: relPath, tool, decision: 'unknown-tool', bypassReason: null });
+      return { exitCode: 0, stdout: '', stderr: formatDiagnostics(warnings, logErr) };
     }
-    if (workspaceHasReqTest(root, workspace, mergeBase)) return agyAllow();
+    if (workspaceHasReqTest(root, workspace, mergeBase)) return { exitCode: 0, stdout: '', stderr: formatDiagnostics(warnings) };
 
     const mode = readGateMode(root, mergeBase);
     const branch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD'])?.trim() ?? '';
     const bypassReason = readBypassReason(root, relPath);
 
     if (bypassReason !== null) {
-      appendLog(root, {
+      const logErr = appendLog(root, {
         time: new Date().toISOString(),
         branch,
         path: relPath,
@@ -401,11 +491,11 @@ export function runTestFirst(
         decision: 'bypass',
         bypassReason,
       });
-      return agyAllow();
+      return { exitCode: 0, stdout: '', stderr: formatDiagnostics(warnings, logErr) };
     }
 
     const decision = mode === 'enforce' ? 'deny' : 'allow';
-    appendLog(root, {
+    const logErr = appendLog(root, {
       time: new Date().toISOString(),
       branch,
       path: relPath,
@@ -414,16 +504,17 @@ export function runTestFirst(
       decision,
       bypassReason: null,
     });
+    const diag = formatDiagnostics(warnings, logErr);
 
     if (mode === 'enforce') {
       const reason =
         `test-first blocked write to ${relPath}: add a requirement-named test (REQ-...) in ${workspace}/test/ first, ` +
         'or add a reasoned entry in .test-first-bypass (<path-glob> -- <reason>) (REQ-HRN-061, REQ-HRN-287).';
       return isAgy
-        ? agyDeny(reason)
-        : { exitCode: 2, stdout: JSON.stringify({ permission: 'deny', user_message: reason, agent_message: reason }) + '\n', stderr: `${reason}\n` };
+        ? { ...agyDeny(reason), stderr: diag }
+        : { exitCode: 2, stdout: JSON.stringify({ permission: 'deny', user_message: reason, agent_message: reason }) + '\n', stderr: `${reason}\n${diag}` };
     }
-    return agyAllow();
+    return { exitCode: 0, stdout: '', stderr: diag };
   } catch (e) {
     return { exitCode: 0, stdout: '', stderr: `test-first: ${sanitizeErrorMessage(e)}\n` };
   }
