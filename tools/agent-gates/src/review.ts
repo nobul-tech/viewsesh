@@ -123,30 +123,41 @@ function withTempBodyFile<T>(body: string, fn: (bodyFile: string) => T): T {
   }
 }
 function defaultListOpenIssues(root: string, execGh: NonNullable<ReviewDeps['execGh']>, errOut: (s: string) => void, maxPages: number): GitHubIssue[] {
-  type GqlPage = {
-    data?: {
-      repository?: {
-        issues?: {
-          totalCount?: number;
-          pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
-          nodes?: GitHubIssue[];
-        };
-      };
-    };
-  };
   const out: GitHubIssue[] = [];
   let cursor: string | null = null;
   for (let page = 0; page < maxPages; page += 1) {
     const args = ['api', 'graphql', '-F', 'owner={owner}', '-F', 'name={repo}', '-F', 'first=100', '-f', `query=${OPEN_ISSUES_QUERY}`];
     if (cursor !== null) args.push('-f', `endCursor=${cursor}`);
-    const parsed = JSON.parse(ghOrThrow(root, args, 'graphql issues', execGh)) as GqlPage;
-    const conn = parsed.data?.repository?.issues;
-    for (const node of conn?.nodes ?? []) out.push(node);
-    const hasNext = conn?.pageInfo?.hasNextPage === true;
-    const nextCursor = typeof conn?.pageInfo?.endCursor === 'string' && conn.pageInfo.endCursor !== '' ? conn.pageInfo.endCursor : null;
-    if (!hasNext) break;
+    const parsed: unknown = JSON.parse(ghOrThrow(root, args, 'graphql issues', execGh));
+    const dataObj = isRec(parsed) && isRec(parsed.data) ? parsed.data : null;
+    const repoObj = dataObj !== null && isRec(dataObj.repository) ? dataObj.repository : null;
+    const conn = repoObj !== null ? repoObj.issues : undefined;
+    if (!isRec(conn)) {
+      errOut(
+        'gates:review: REQ-HRN-071 missing or malformed repository.issues in GraphQL response. Owner: session commander. Fix: inspect GraphQL repository.issues payload and rerun npm run gates:review.\n',
+      );
+      break;
+    }
+    if (!Array.isArray(conn.nodes)) {
+      errOut(
+        'gates:review: REQ-HRN-071 non-array repository.issues.nodes in GraphQL response. Owner: session commander. Fix: inspect GraphQL repository.issues.nodes payload and rerun npm run gates:review.\n',
+      );
+      break;
+    }
+    for (const node of conn.nodes) out.push(node as GitHubIssue);
+    const pageInfo = isRec(conn.pageInfo) ? conn.pageInfo : null;
+    const hasNext = pageInfo?.hasNextPage === true;
+    const nextCursor = typeof pageInfo?.endCursor === 'string' && pageInfo.endCursor !== '' ? pageInfo.endCursor : null;
+    if (!hasNext) {
+      if (typeof conn.totalCount === 'number' && Number.isFinite(conn.totalCount) && out.length < conn.totalCount) {
+        errOut(
+          `gates:review: REQ-HRN-071 open issues shortfall at ${out.length}/${conn.totalCount} (hasNextPage=false). Owner: session commander. Fix: inspect GraphQL pagination and totalCount consistency, then rerun npm run gates:review.\n`,
+        );
+      }
+      break;
+    }
     if (nextCursor === null) {
-      const total = typeof conn?.totalCount === 'number' ? conn.totalCount : out.length;
+      const total = typeof conn.totalCount === 'number' ? conn.totalCount : out.length;
       errOut(
         `gates:review: REQ-HRN-071 truncated open issues at ${out.length}/${total} (missing endCursor with hasNextPage=true). Owner: session commander. Fix: inspect GraphQL pagination cursor and rerun npm run gates:review.\n`,
       );
@@ -154,7 +165,7 @@ function defaultListOpenIssues(root: string, execGh: NonNullable<ReviewDeps['exe
     }
     cursor = nextCursor;
     if (page === maxPages - 1) {
-      const total = typeof conn?.totalCount === 'number' ? conn.totalCount : out.length;
+      const total = typeof conn.totalCount === 'number' ? conn.totalCount : out.length;
       errOut(
         `gates:review: REQ-HRN-071 truncated open issues at ${out.length}/${total} (maxPages=${maxPages}). Owner: session commander. Fix: inspect pagination cap and rerun npm run gates:review.\n`,
       );

@@ -351,9 +351,11 @@ function sanitizeUntrustedBlock(
 
 function buildView(repo: string, issueNumber: number, rawIssue: RawIssue, nonce: string): IssueViewJson {
   let truncatedDependencyTitles = 0;
+  const malformedFields: string[] = [];
+  const isPlainObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
   const mapDep = (node: RawDepNode | null | undefined): DepNode | null => {
-    if (node === null || node === undefined || typeof node !== 'object') return null;
+    if (!isPlainObj(node)) return null;
     const num = asNum(node.number, -1);
     if (num <= 0) return null;
     const sanitized = sanitizeSingleLine(asStr(node.title));
@@ -377,13 +379,40 @@ function buildView(repo: string, issueNumber: number, rawIssue: RawIssue, nonce:
     return out;
   };
 
-  const rawSubIssueNodes = Array.isArray(rawIssue.subIssues?.nodes) ? rawIssue.subIssues.nodes : [];
-  const rawBlockedByNodes = Array.isArray(rawIssue.blockedBy?.nodes) ? rawIssue.blockedBy.nodes : [];
-  const rawBlockingNodes = Array.isArray(rawIssue.blocking?.nodes) ? rawIssue.blocking.nodes : [];
-  const rawLabelNodes = Array.isArray(rawIssue.labels?.nodes) ? rawIssue.labels.nodes : [];
-  const rawCommentsArray = Array.isArray(rawIssue.comments?.nodes) ? rawIssue.comments.nodes : [];
+  const inspectConn = <T>(
+    fieldName: 'subIssues' | 'blockedBy' | 'blocking' | 'labels' | 'comments',
+    rawConn: unknown,
+  ): { obj: Record<string, unknown> | null; nodes: T[] } => {
+    if (rawConn === null || rawConn === undefined) {
+      return { obj: null, nodes: [] };
+    }
+    if (!isPlainObj(rawConn)) {
+      malformedFields.push(`${fieldName} (non-object)`);
+      return { obj: null, nodes: [] };
+    }
+    if (rawConn.nodes !== undefined && !Array.isArray(rawConn.nodes)) {
+      malformedFields.push(`${fieldName}.nodes (non-array)`);
+      return { obj: rawConn, nodes: [] };
+    }
+    return { obj: rawConn, nodes: Array.isArray(rawConn.nodes) ? (rawConn.nodes as T[]) : [] };
+  };
+
+  const subIssuesConn = inspectConn<RawDepNode | null>('subIssues', rawIssue.subIssues);
+  const blockedByConn = inspectConn<RawDepNode | null>('blockedBy', rawIssue.blockedBy);
+  const blockingConn = inspectConn<RawDepNode | null>('blocking', rawIssue.blocking);
+  const labelsConn = inspectConn<{ name?: unknown } | null>('labels', rawIssue.labels);
+  const commentsConn = inspectConn<RawCommentNode | null>('comments', rawIssue.comments);
+
+  const rawSubIssueNodes = subIssuesConn.nodes;
+  const rawBlockedByNodes = blockedByConn.nodes;
+  const rawBlockingNodes = blockingConn.nodes;
+  const rawLabelNodes = labelsConn.nodes;
+  const rawCommentsArray = commentsConn.nodes;
 
   const parent = mapDep(rawIssue.parent);
+  if (rawIssue.parent !== null && rawIssue.parent !== undefined && parent === null) {
+    malformedFields.push(isPlainObj(rawIssue.parent) ? 'parent (malformed)' : 'parent (non-object)');
+  }
   const subIssues = mapDepList(rawSubIssueNodes);
   const blockedBy = mapDepList(rawBlockedByNodes);
   const blocking = mapDepList(rawBlockingNodes);
@@ -391,7 +420,7 @@ function buildView(repo: string, issueNumber: number, rawIssue: RawIssue, nonce:
   const bodyBlock = sanitizeUntrustedBlock(asStr(rawIssue.body), nonce, MAX_BODY_BYTES);
 
   const rawCommentNodes = rawCommentsArray.filter((c): c is RawCommentNode => c !== null && typeof c === 'object');
-  const commentsTotal = Math.max(asNum(rawIssue.comments?.totalCount, rawCommentsArray.length), rawCommentsArray.length);
+  const commentsTotal = Math.max(asNum(commentsConn.obj?.totalCount, rawCommentsArray.length), rawCommentsArray.length);
   const keptComments = rawCommentNodes.slice(0, MAX_COMMENTS);
   let truncatedCommentBodies = 0;
 
@@ -416,11 +445,12 @@ function buildView(repo: string, issueNumber: number, rawIssue: RawIssue, nonce:
 
   const commentsShown = comments.length;
   const commentsOmitted = Math.max(0, commentsTotal - commentsShown);
-  const hasNextCommentsPage = rawIssue.comments?.pageInfo?.hasNextPage === true;
-  const subIssuesOmitted = Math.max(0, Math.max(asNum(rawIssue.subIssues?.totalCount, rawSubIssueNodes.length), rawSubIssueNodes.length) - subIssues.length);
-  const blockedByOmitted = Math.max(0, Math.max(asNum(rawIssue.blockedBy?.totalCount, rawBlockedByNodes.length), rawBlockedByNodes.length) - blockedBy.length);
-  const blockingOmitted = Math.max(0, Math.max(asNum(rawIssue.blocking?.totalCount, rawBlockingNodes.length), rawBlockingNodes.length) - blocking.length);
-  const labelsOmitted = Math.max(0, Math.max(asNum(rawIssue.labels?.totalCount, rawLabelNodes.length), rawLabelNodes.length) - labels.length);
+  const commentsPageInfo = commentsConn.obj !== null && isPlainObj(commentsConn.obj.pageInfo) ? commentsConn.obj.pageInfo : null;
+  const hasNextCommentsPage = commentsPageInfo?.hasNextPage === true;
+  const subIssuesOmitted = Math.max(0, Math.max(asNum(subIssuesConn.obj?.totalCount, rawSubIssueNodes.length), rawSubIssueNodes.length) - subIssues.length);
+  const blockedByOmitted = Math.max(0, Math.max(asNum(blockedByConn.obj?.totalCount, rawBlockedByNodes.length), rawBlockedByNodes.length) - blockedBy.length);
+  const blockingOmitted = Math.max(0, Math.max(asNum(blockingConn.obj?.totalCount, rawBlockingNodes.length), rawBlockingNodes.length) - blocking.length);
+  const labelsOmitted = Math.max(0, Math.max(asNum(labelsConn.obj?.totalCount, rawLabelNodes.length), rawLabelNodes.length) - labels.length);
 
   const anyTruncated =
     bodyBlock.truncated ||
@@ -431,14 +461,17 @@ function buildView(repo: string, issueNumber: number, rawIssue: RawIssue, nonce:
     subIssuesOmitted > 0 ||
     blockedByOmitted > 0 ||
     blockingOmitted > 0 ||
-    labelsOmitted > 0;
+    labelsOmitted > 0 ||
+    malformedFields.length > 0;
 
   const num = asNum(rawIssue.number, issueNumber);
+  const malformedClause = malformedFields.length > 0 ? `, malformedFields=[${malformedFields.join(', ')}]` : '';
   const notice = anyTruncated
     ? `REQ-HRN-071 truncation notice: bodyTruncated=${String(bodyBlock.truncated)} (${bodyBlock.shownBytes}/${bodyBlock.totalBytes} B), ` +
       `comments=${commentsShown}/${commentsTotal} (omitted=${commentsOmitted}, truncatedBodies=${truncatedCommentBodies}), ` +
       `truncatedDependencyTitles=${truncatedDependencyTitles}, ` +
-      `subIssuesOmitted=${subIssuesOmitted}, blockedByOmitted=${blockedByOmitted}, blockingOmitted=${blockingOmitted}, labelsOmitted=${labelsOmitted}. ` +
+      `subIssuesOmitted=${subIssuesOmitted}, blockedByOmitted=${blockedByOmitted}, blockingOmitted=${blockingOmitted}, labelsOmitted=${labelsOmitted}` +
+      `${malformedClause}. ` +
       `Owner: caller. Fix: inspect counts via --json or GitHub Web. Retest: npm run issue:view -- ${num} --json.`
     : null;
 

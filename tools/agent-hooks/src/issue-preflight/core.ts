@@ -50,6 +50,7 @@ export interface IssuePreflightDecision {
   redactedBodyFile?: string;
   totalFindings?: number;
   shortSummary?: string;
+  warnings?: string[];
 }
 
 export interface IssuePreflightOptions {
@@ -105,12 +106,18 @@ function asString(v: unknown): string {
   return typeof v === 'string' ? v : '';
 }
 
-function parsePositiveIntEnv(raw: string | undefined): number | undefined {
-  if (typeof raw !== 'string') return undefined;
+function parsePositiveIntEnv(raw: string | undefined): { value?: number; warning?: string } {
+  if (raw === undefined) return {};
   const trimmed = raw.trim();
-  if (!/^[1-9]\d*$/.test(trimmed)) return undefined;
-  const n = Number(trimmed);
-  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+  if (/^[1-9]\d*$/.test(trimmed)) {
+    const n = Number(trimmed);
+    if (Number.isSafeInteger(n) && n > 0) return { value: n };
+  }
+  return {
+    warning:
+      `issue-preflight warning (REQ-HRN-071): VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS has an invalid value and was ignored; falling back to default ${DEFAULT_LINT_TIMEOUT_MS} ms timeout. ` +
+      'Owner: hook maintainer. Fix: set VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS to a positive integer in milliseconds or unset it. Retest: npm run check.',
+  };
 }
 
 /**
@@ -290,10 +297,13 @@ function invokeChildIssueLint(
 ): IssuePreflightDecision {
   const envScript = typeof env.VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT === 'string' ? env.VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT.trim() : '';
   const lintScript = opts?.lintScriptPath ?? (envScript !== '' ? envScript : DEFAULT_LINT_SCRIPT);
-  const timeoutMs = opts?.lintTimeoutMs ?? parsePositiveIntEnv(env.VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS) ?? DEFAULT_LINT_TIMEOUT_MS;
+  const timeoutParsed = opts?.lintTimeoutMs === undefined ? parsePositiveIntEnv(env.VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS) : { value: opts.lintTimeoutMs };
+  const timeoutMs = timeoutParsed.value ?? DEFAULT_LINT_TIMEOUT_MS;
+  const withWarnings = (dec: IssuePreflightDecision): IssuePreflightDecision =>
+    timeoutParsed.warning === undefined ? dec : { ...dec, warnings: [...(dec.warnings ?? []), timeoutParsed.warning] };
 
   if (!fs.existsSync(lintScript)) {
-    return makeFailOpenDecision(operation, 'failed to load (lint script not found)');
+    return withWarnings(makeFailOpenDecision(operation, 'failed to load (lint script not found)'));
   }
 
   const res = spawnSync(process.execPath, [lintScript, ...lintArgs], {
@@ -307,21 +317,21 @@ function invokeChildIssueLint(
 
   const errCode = (res.error as NodeJS.ErrnoException | undefined)?.code;
   if (errCode === 'ETIMEDOUT' || res.signal === 'SIGTERM' || res.signal === 'SIGKILL') {
-    return makeFailOpenDecision(operation, `timed out after ${timeoutMs} ms`);
+    return withWarnings(makeFailOpenDecision(operation, `timed out after ${timeoutMs} ms`));
   }
   if (res.error !== undefined || res.signal !== null) {
-    return makeFailOpenDecision(operation, 'crashed during execution');
+    return withWarnings(makeFailOpenDecision(operation, 'crashed during execution'));
   }
 
   if (res.status === 0) {
-    return {
+    return withWarnings({
       decision: 'allow',
       operation,
       repoScope: 'viewsesh',
       ruleIds: [],
       exitCode: 0,
       redactedBodyFile,
-    };
+    });
   }
 
   if (res.status === 1) {
@@ -329,20 +339,20 @@ function invokeChildIssueLint(
     try {
       parsed = JSON.parse(res.stdout);
     } catch {
-      return makeFailOpenDecision(operation, 'crashed with non-JSON exit 1 output');
+      return withWarnings(makeFailOpenDecision(operation, 'crashed with non-JSON exit 1 output'));
     }
     if (!isRecord(parsed) || !Array.isArray((parsed as ChildLintJson).findings)) {
-      return makeFailOpenDecision(operation, 'crashed with malformed exit 1 JSON');
+      return withWarnings(makeFailOpenDecision(operation, 'crashed with malformed exit 1 JSON'));
     }
     const findings = (parsed as { findings: ChildLintFinding[] }).findings;
-    return formatLintFindingsDenial(findings, operation, redactedBodyFile);
+    return withWarnings(formatLintFindingsDenial(findings, operation, redactedBodyFile));
   }
 
   if (res.status === 2) {
     const cleanErr = fitUtf8Bytes(sanitizeDiagnosticText(res.stderr).replace(/\s+/g, ' ').trim(), 300);
     const detail = cleanErr !== '' ? `: ${cleanErr}` : '';
     const fileRef = redactedBodyFile ?? '<body-file>';
-    return {
+    return withWarnings({
       decision: 'deny',
       operation,
       repoScope: 'viewsesh',
@@ -352,11 +362,11 @@ function invokeChildIssueLint(
       reason:
         `issue-preflight (REQ-HOK-604): issue-lint rejected CLI usage${detail}. ` +
         `Owner: author. Fix: check gh issue flags and --body-file ${fileRef}. Retest: npm run check:issue.`,
-    };
+    });
   }
 
   const label = res.status === 3 ? 'exited with internal error (exit 3)' : `crashed (exit ${String(res.status)})`;
-  return makeFailOpenDecision(operation, label);
+  return withWarnings(makeFailOpenDecision(operation, label));
 }
 
 function logDecisionIfNeeded(
@@ -595,6 +605,38 @@ function surfaceForVia(via: 'claude' | 'cursor' | 'agy'): IssuePreflightSurface 
   return via === 'agy' ? 'app' : 'cli';
 }
 
+function appendAdapterWarnings(
+  wire: WireResponse,
+  extraWarnings: readonly string[],
+  via: 'claude' | 'cursor' | 'agy',
+  harness: IssuePreflightHarness,
+  cursorEvent: 'preToolUse' | 'beforeShellExecution' | undefined,
+): WireResponse {
+  if (extraWarnings.length === 0) return wire;
+  const isSilentAllow = wire.exitCode === 0 && wire.stdout === '' && wire.stderr === '';
+  const isStderrWarnAllow = wire.exitCode === 0 && wire.stdout === '' && wire.stderr !== '';
+  const isJsonDeny =
+    wire.exitCode === 0 && wire.stdout !== '' && wire.stderr === '' && (via === 'agy' || (via === 'cursor' && cursorEvent === 'beforeShellExecution'));
+  const isStderrDeny = wire.exitCode === 2 && wire.stdout === '' && (via === 'claude' || (via === 'cursor' && cursorEvent === 'preToolUse'));
+  if (!isSilentAllow && !isStderrWarnAllow && !isJsonDeny && !isStderrDeny) return wire;
+
+  const stdoutBytes = Buffer.byteLength(wire.stdout, 'utf8');
+  let currentStderr = wire.stderr === '' ? '' : wire.stderr.endsWith('\n') ? wire.stderr : `${wire.stderr}\n`;
+  for (const rawWarning of extraWarnings) {
+    const remainingBytes = MAX_COMBINED_OUTPUT_BYTES - stdoutBytes - Buffer.byteLength(currentStderr, 'utf8');
+    if (remainingBytes < 2) break;
+    const cleanLine = sanitizeDiagnosticText(rawWarning).replace(/\n+/g, ' ').trim();
+    if (cleanLine === '') continue;
+    const warnBody = fitUtf8Bytes(cleanLine, remainingBytes - 1);
+    if (warnBody === '') continue;
+    const candidateStderr = `${currentStderr}${warnBody}\n`;
+    if (validatePreEmission({ harness, stdout: wire.stdout, stderr: candidateStderr, cursorEvent }).ok) {
+      currentStderr = candidateStderr;
+    }
+  }
+  return currentStderr === wire.stderr ? wire : { ...wire, stderr: currentStderr };
+}
+
 /**
  * Runs the full adapter pipeline for `--via claude|cursor|agy`:
  * 1) bounded 1 MiB stdin + JSON object parsing (empty passes through; oversized/malformed fails open);
@@ -740,32 +782,21 @@ export function runIssuePreflightAdapter(
   }
 
   const logRes = logDecisionIfNeeded(input, decisionForLog, validationOutcome, performance.now() - startMs, { ...opts, aliasConflict });
-  if (logRes !== null && !logRes.ok) {
-    const isSilentAllow = wire.exitCode === 0 && wire.stdout === '' && wire.stderr === '';
-    const isJsonDeny =
-      wire.exitCode === 0 && wire.stdout !== '' && wire.stderr === '' && (via === 'agy' || (via === 'cursor' && cursorEvent === 'beforeShellExecution'));
-    const isStderrDeny = wire.exitCode === 2 && wire.stdout === '' && (via === 'claude' || (via === 'cursor' && cursorEvent === 'preToolUse'));
-    if (isSilentAllow || isJsonDeny) {
-      const remainingBytes = MAX_COMBINED_OUTPUT_BYTES - Buffer.byteLength(wire.stdout, 'utf8');
-      if (remainingBytes >= 2) {
-        const warnBody = fitUtf8Bytes(sanitizeDiagnosticText(logRes.warning), remainingBytes - 1);
-        const candidateStderr = `${warnBody}\n`;
-        if (warnBody !== '' && validatePreEmission({ harness, stdout: wire.stdout, stderr: candidateStderr, cursorEvent }).ok) {
-          wire = { ...wire, stderr: candidateStderr };
-        }
-      }
-    } else if (isStderrDeny) {
-      const baseStderr = wire.stderr === '' ? '' : wire.stderr.endsWith('\n') ? wire.stderr : `${wire.stderr}\n`;
-      const remainingBytes = MAX_COMBINED_OUTPUT_BYTES - Buffer.byteLength(baseStderr, 'utf8');
-      if (remainingBytes >= 2) {
-        const warnBody = fitUtf8Bytes(sanitizeDiagnosticText(logRes.warning), remainingBytes - 1);
-        const candidateStderr = `${baseStderr}${warnBody}\n`;
-        if (warnBody !== '' && validatePreEmission({ harness, stdout: wire.stdout, stderr: candidateStderr, cursorEvent }).ok) {
-          wire = { ...wire, stderr: candidateStderr };
-        }
+  const extraWarnings: string[] = [];
+  const pushUniqueWarning = (list: readonly string[] | undefined): void => {
+    if (list === undefined) return;
+    for (const w of list) {
+      if (typeof w === 'string' && w.trim() !== '' && !extraWarnings.includes(w)) {
+        extraWarnings.push(w);
       }
     }
+  };
+  pushUniqueWarning(decision.warnings);
+  if (logRes !== null) {
+    if (!logRes.ok) pushUniqueWarning([logRes.warning]);
+    else pushUniqueWarning(logRes.warnings);
   }
+  wire = appendAdapterWarnings(wire, extraWarnings, via, harness, cursorEvent);
 
   return wire;
 }

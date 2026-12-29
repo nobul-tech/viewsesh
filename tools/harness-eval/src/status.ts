@@ -433,6 +433,7 @@ export function createGhClient(cwd: string, opts: GhClientOptions = {}): IssuesC
   };
   return {
     listIssues: (s) => {
+      const isRec = (v: unknown): v is Record<string, unknown> => isObj(v) && !Array.isArray(v);
       const query = s === 'open' ? LIST_ISSUES_OPEN_QUERY : LIST_ISSUES_ALL_QUERY;
       const out: GitHubIssue[] = [];
       let cursor: string | null = null;
@@ -440,27 +441,64 @@ export function createGhClient(cwd: string, opts: GhClientOptions = {}): IssuesC
         const args = ['api', 'graphql', '-F', 'owner={owner}', '-F', 'name={repo}', '-F', 'first=100', '-f', `query=${query}`];
         if (cursor !== null) args.push('-f', `endCursor=${cursor}`);
         const res = ghJson(args) as GqlPage | null;
-        const conn = res?.data?.repository?.issues;
-        for (const n of conn?.nodes ?? []) {
-          if (n.labels?.pageInfo?.hasNextPage === true) {
-            errOut(
-              `harness:status: REQ-HRN-071 truncated labels on issue #${n.number}. Owner: session commander. Fix: inspect labels on #${n.number} and rerun npm run harness:status.\n`,
-            );
+        const conn: unknown = res?.data?.repository?.issues;
+        if (!isRec(conn)) {
+          errOut(
+            'harness:status: REQ-HRN-071 missing or malformed repository.issues in GraphQL response. Owner: session commander. Fix: inspect GraphQL repository.issues payload and rerun npm run harness:status.\n',
+          );
+          break;
+        }
+        if (!Array.isArray(conn.nodes)) {
+          errOut(
+            'harness:status: REQ-HRN-071 non-array repository.issues.nodes in GraphQL response. Owner: session commander. Fix: inspect GraphQL repository.issues.nodes payload and rerun npm run harness:status.\n',
+          );
+          break;
+        }
+        for (const n of conn.nodes as GqlIssueNode[]) {
+          let labelNames: string[] = [];
+          const rawLabels: unknown = n.labels;
+          if (rawLabels !== undefined && rawLabels !== null) {
+            if (!isRec(rawLabels)) {
+              errOut(
+                `harness:status: REQ-HRN-071 malformed non-object labels on issue #${n.number}. Owner: session commander. Fix: inspect GraphQL labels payload on #${n.number} and rerun npm run harness:status.\n`,
+              );
+            } else {
+              if (isRec(rawLabels.pageInfo) && rawLabels.pageInfo.hasNextPage === true) {
+                errOut(
+                  `harness:status: REQ-HRN-071 truncated labels on issue #${n.number}. Owner: session commander. Fix: inspect labels on #${n.number} and rerun npm run harness:status.\n`,
+                );
+              }
+              if (rawLabels.nodes !== undefined && !Array.isArray(rawLabels.nodes)) {
+                errOut(
+                  `harness:status: REQ-HRN-071 non-array labels.nodes on issue #${n.number}. Owner: session commander. Fix: inspect GraphQL labels.nodes payload on #${n.number} and rerun npm run harness:status.\n`,
+                );
+              } else if (Array.isArray(rawLabels.nodes)) {
+                labelNames = rawLabels.nodes.map((l) => (isRec(l) && typeof l.name === 'string' ? l.name : '')).filter((name) => name !== '');
+              }
+            }
           }
           out.push({
             number: n.number,
             title: n.title,
             body: n.body ?? '',
             state: n.state.toLowerCase() === 'open' ? 'open' : 'closed',
-            labels: (n.labels?.nodes ?? []).map((l) => l.name),
+            labels: labelNames,
             createdAt: n.createdAt,
           });
         }
-        const hasNext = conn?.pageInfo?.hasNextPage === true;
-        const nextCursor = typeof conn?.pageInfo?.endCursor === 'string' && conn.pageInfo.endCursor !== '' ? conn.pageInfo.endCursor : null;
-        if (!hasNext) break;
+        const pageInfo = isRec(conn.pageInfo) ? conn.pageInfo : null;
+        const hasNext = pageInfo?.hasNextPage === true;
+        const nextCursor = typeof pageInfo?.endCursor === 'string' && pageInfo.endCursor !== '' ? pageInfo.endCursor : null;
+        if (!hasNext) {
+          if (typeof conn.totalCount === 'number' && Number.isFinite(conn.totalCount) && out.length < conn.totalCount) {
+            errOut(
+              `harness:status: REQ-HRN-071 issue list shortfall at ${out.length}/${conn.totalCount} (hasNextPage=false). Owner: session commander. Fix: inspect GraphQL pagination and totalCount consistency, then rerun npm run harness:status.\n`,
+            );
+          }
+          break;
+        }
         if (nextCursor === null) {
-          const total = typeof conn?.totalCount === 'number' ? conn.totalCount : out.length;
+          const total = typeof conn.totalCount === 'number' ? conn.totalCount : out.length;
           errOut(
             `harness:status: REQ-HRN-071 truncated issue list at ${out.length}/${total} (missing endCursor with hasNextPage=true). Owner: session commander. Fix: inspect GraphQL pagination cursor and rerun npm run harness:status.\n`,
           );
@@ -468,7 +506,7 @@ export function createGhClient(cwd: string, opts: GhClientOptions = {}): IssuesC
         }
         cursor = nextCursor;
         if (page === maxPages - 1) {
-          const total = typeof conn?.totalCount === 'number' ? conn.totalCount : out.length;
+          const total = typeof conn.totalCount === 'number' ? conn.totalCount : out.length;
           errOut(
             `harness:status: REQ-HRN-071 truncated issue list at ${out.length}/${total} (maxPages=${maxPages}). Owner: session commander. Fix: inspect pagination cap and rerun npm run harness:status.\n`,
           );

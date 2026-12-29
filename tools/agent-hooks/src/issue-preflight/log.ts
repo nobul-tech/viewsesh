@@ -52,14 +52,14 @@ function utcDayMs(year: number, month1: number, day: number): number {
 
 function makeCapWarning(): string {
   return (
-    'issue-preflight warning: compliance log cap reached; skipped log append. ' +
+    'issue-preflight warning (REQ-HOK-609): compliance log cap reached; skipped log append. ' +
     'Owner: hook maintainer. Fix: inspect and prune viewsesh issue-preflight log volume. Retest: npm run check.'
   );
 }
 
 function makeWriteWarning(detail: string): string {
   return (
-    `issue-preflight warning: compliance log write failed (${detail}); continuing fail-open. ` +
+    `issue-preflight warning (REQ-HOK-609): compliance log write failed (${detail}); continuing fail-open. ` +
     'Owner: hook maintainer. Fix: inspect viewsesh issue-preflight log directory permissions and path. Retest: npm run check.'
   );
 }

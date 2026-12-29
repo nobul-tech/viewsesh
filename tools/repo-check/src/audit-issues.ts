@@ -490,7 +490,18 @@ function paginateNestedConnection<T>(
   findings: IssueLintFinding[],
 ): { ok: true; items: T[] } | { ok: false; detail: string } {
   const items: T[] = [];
-  if (!isObj(initialConn)) return { ok: true, items };
+  if (initialConn === null || initialConn === undefined) return { ok: true, items };
+  if (!isObj(initialConn)) {
+    findings.push(
+      makeFinding(
+        `REQ-HRN-071: issue #${issueNumber} ${connName} GraphQL connection is malformed (non-object).`,
+        'Owner: repo-check maintainer. Fix: inspect nested GraphQL connection payload shape and parser handling.',
+        'npm run audit:issues -- --network',
+        issueNumber,
+      ),
+    );
+    return { ok: true, items };
+  }
 
   let nonArrayNodesPages = 0;
   let malformedNodes = 0;
@@ -814,7 +825,8 @@ export function runNetworkAudit(opts: {
   let cursor: string | null = null;
   let hasNextPage = true;
   let topPages = 0;
-  let topTotalCount = 0;
+  let rawTopTotalCount: number | null = null;
+  let nonArrayTopNodesPages = 0;
   let malformedIssueNodes = 0;
 
   while (hasNextPage && topPages < maxPagesPerConn) {
@@ -858,8 +870,15 @@ export function runNetworkAudit(opts: {
       return { schemaVersion: 1, status: 'fail', exitCode: 3, findings };
     }
 
-    topTotalCount = typeof issuesConn.totalCount === 'number' ? issuesConn.totalCount : loadedIssues.length;
-    const rawNodes = Array.isArray(issuesConn.nodes) ? issuesConn.nodes : [];
+    if (typeof issuesConn.totalCount === 'number' && Number.isFinite(issuesConn.totalCount)) {
+      rawTopTotalCount = issuesConn.totalCount;
+    }
+    let rawNodes: unknown[] = [];
+    if (!Array.isArray(issuesConn.nodes)) {
+      nonArrayTopNodesPages += 1;
+    } else {
+      rawNodes = issuesConn.nodes;
+    }
 
     for (const raw of rawNodes) {
       if (!isObj(raw) || typeof raw.number !== 'number' || !Number.isInteger(raw.number) || raw.number <= 0) {
@@ -964,6 +983,25 @@ export function runNetworkAudit(opts: {
       const typeObj = isObj(raw.issueType) ? raw.issueType : null;
       const msObj = isObj(raw.milestone) ? raw.milestone : null;
       const labelsObj = isObj(raw.labels) ? raw.labels : null;
+      if (raw.labels !== null && raw.labels !== undefined && labelsObj === null) {
+        findings.push(
+          makeFinding(
+            `REQ-HRN-071: issue #${issueNum} labels GraphQL connection is malformed (non-object).`,
+            'Owner: repo-check maintainer. Fix: inspect labels GraphQL payload shape and parser handling.',
+            retest,
+            issueNum,
+          ),
+        );
+      } else if (labelsObj !== null && labelsObj.nodes !== undefined && !Array.isArray(labelsObj.nodes)) {
+        findings.push(
+          makeFinding(
+            `REQ-HRN-071: issue #${issueNum} labels.nodes GraphQL field is non-array.`,
+            'Owner: repo-check maintainer. Fix: inspect labels GraphQL payload shape and parser handling.',
+            retest,
+            issueNum,
+          ),
+        );
+      }
       const rawLabelNodes = labelsObj !== null && Array.isArray(labelsObj.nodes) ? labelsObj.nodes : [];
       const labelsTotalCount =
         labelsObj !== null && typeof labelsObj.totalCount === 'number' && Number.isFinite(labelsObj.totalCount) ? labelsObj.totalCount : rawLabelNodes.length;
@@ -1029,16 +1067,35 @@ export function runNetworkAudit(opts: {
 
     const pageInfo = isObj(issuesConn.pageInfo) ? issuesConn.pageInfo : null;
     hasNextPage = pageInfo?.hasNextPage === true;
-    cursor = typeof pageInfo?.endCursor === 'string' ? pageInfo.endCursor : null;
+    cursor = typeof pageInfo?.endCursor === 'string' && pageInfo.endCursor !== '' ? pageInfo.endCursor : null;
     topPages += 1;
     if (hasNextPage && cursor === null) break;
   }
 
+  if (nonArrayTopNodesPages > 0) {
+    findings.push(
+      makeFinding(
+        `REQ-HRN-071: repository.issues.nodes GraphQL field is non-array (${nonArrayTopNodesPages} page(s)).`,
+        'Owner: repo-check maintainer. Fix: inspect repository.issues GraphQL payload shape and parser handling.',
+        retest,
+      ),
+    );
+  }
+
   if (hasNextPage) {
+    const topTotalCount = rawTopTotalCount ?? loadedIssues.length;
     findings.push(
       makeFinding(
         `REQ-HRN-071: top-level issues connection truncated (${loadedIssues.length}/${topTotalCount} loaded after ${topPages} page(s)).`,
         'Owner: repo-check maintainer. Fix: inspect pagination bounds for repository.issues.',
+        retest,
+      ),
+    );
+  } else if (rawTopTotalCount !== null && loadedIssues.length < rawTopTotalCount) {
+    findings.push(
+      makeFinding(
+        `REQ-HRN-071: top-level issues connection shortfall (${loadedIssues.length}/${rawTopTotalCount} loaded with hasNextPage=false).`,
+        'Owner: repo-check maintainer. Fix: inspect repository.issues pagination and totalCount consistency.',
         retest,
       ),
     );

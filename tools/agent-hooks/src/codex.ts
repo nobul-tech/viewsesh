@@ -102,10 +102,47 @@ async function pre(event: Event, root: string) {
     if (result.stderr && result.exitCode === 0) warnings.add(testWarning);
     return result.exitCode !== 0;
   };
+  let issuePreflightMod: typeof import('./issue-preflight/index.ts') | null = null;
+  const fitCodexSystemMessage = (mod: typeof import('./issue-preflight/index.ts'), base: Event, rawLines: readonly string[]): string | undefined => {
+    const cleanLines: string[] = [];
+    for (const raw of rawLines) {
+      const clean = mod.stripDisallowedStep1Chars(raw).replace(/\n+/g, ' ').trim();
+      if (clean !== '' && !cleanLines.includes(clean)) cleanLines.push(clean);
+    }
+    if (cleanLines.length === 0) return undefined;
+    let msg = cleanLines.join('\n');
+    const fits = (candidate: string): boolean =>
+      Buffer.byteLength(`${JSON.stringify({ ...base, systemMessage: candidate })}\n`, 'utf8') <= mod.MAX_COMBINED_OUTPUT_BYTES;
+    if (!fits(msg)) {
+      let lo = 0;
+      let hi = msg.length;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        let cut = mid;
+        if (cut > 0 && msg.charCodeAt(cut - 1) >= 0xd800 && msg.charCodeAt(cut - 1) <= 0xdbff) cut -= 1;
+        if (fits(msg.slice(0, cut))) lo = mid;
+        else hi = mid - 1;
+      }
+      let finalCut = lo;
+      if (finalCut > 0 && msg.charCodeAt(finalCut - 1) >= 0xd800 && msg.charCodeAt(finalCut - 1) <= 0xdbff) finalCut -= 1;
+      msg = msg.slice(0, finalCut);
+    }
+    if (msg === '') return undefined;
+    const serialized = `${JSON.stringify({ ...base, systemMessage: msg })}\n`;
+    return mod.validatePreEmission({ harness: 'codex', stdout: serialized, stderr: '' }).ok ? msg : undefined;
+  };
+  const formatSystemMessage = (base: Event): string | undefined => {
+    if (warnings.size === 0) return undefined;
+    if (issuePreflightMod !== null) {
+      return fitCodexSystemMessage(issuePreflightMod, base, [...warnings]);
+    }
+    return [...warnings].join('\n');
+  };
   const checkIssuePreflight = async (input: { toolKind: 'shell' | 'mcp'; command?: string; mcpServer?: string; mcpTool?: string }) => {
     const startMs = Date.now();
     try {
       const mod = await import('./issue-preflight/index.ts');
+      issuePreflightMod = mod;
       const decision = mod.evaluateIssuePreflight({ harness: 'codex', surface: 'cli', ...input, cwd: issueCwd, env: process.env }, { skipLog: true });
       let validationOutcome: 'pass' | 'withheld' = 'pass';
       let denyReason: string | null = null;
@@ -129,7 +166,16 @@ async function pre(event: Event, root: string) {
           }
         }
       }
-      let denySystemMessage: string | undefined;
+      const extraWarnings: string[] = [];
+      const pushExtra = (list: readonly string[] | undefined): void => {
+        if (list === undefined) return;
+        for (const w of list) {
+          if (typeof w === 'string' && w.trim() !== '' && !extraWarnings.includes(w)) {
+            extraWarnings.push(w);
+          }
+        }
+      };
+      pushExtra(decision.warnings);
       if (decision.operation !== undefined && decision.repoScope !== undefined) {
         const logRes = mod.appendComplianceLog(
           {
@@ -148,38 +194,18 @@ async function pre(event: Event, root: string) {
           process.env,
         );
         if (!logRes.ok) {
-          if (denyReason === null) {
-            warnings.add(logRes.warning);
-          } else {
-            let warnMsg = mod.stripDisallowedStep1Chars(logRes.warning);
-            if (Buffer.byteLength(`${JSON.stringify({ ...deny(denyReason), systemMessage: warnMsg })}\n`, 'utf8') > mod.MAX_COMBINED_OUTPUT_BYTES) {
-              let lo = 0;
-              let hi = warnMsg.length;
-              while (lo < hi) {
-                const mid = Math.ceil((lo + hi) / 2);
-                let cut = mid;
-                if (cut > 0 && warnMsg.charCodeAt(cut - 1) >= 0xd800 && warnMsg.charCodeAt(cut - 1) <= 0xdbff) cut -= 1;
-                const trial = warnMsg.slice(0, cut);
-                if (Buffer.byteLength(`${JSON.stringify({ ...deny(denyReason), systemMessage: trial })}\n`, 'utf8') <= mod.MAX_COMBINED_OUTPUT_BYTES) {
-                  lo = mid;
-                } else {
-                  hi = mid - 1;
-                }
-              }
-              let finalCut = lo;
-              if (finalCut > 0 && warnMsg.charCodeAt(finalCut - 1) >= 0xd800 && warnMsg.charCodeAt(finalCut - 1) <= 0xdbff) finalCut -= 1;
-              warnMsg = warnMsg.slice(0, finalCut);
-            }
-            if (warnMsg !== '') {
-              const serialized = `${JSON.stringify({ ...deny(denyReason), systemMessage: warnMsg })}\n`;
-              if (mod.validatePreEmission({ harness: 'codex', stdout: serialized, stderr: '' }).ok) {
-                denySystemMessage = warnMsg;
-              }
-            }
-          }
+          pushExtra([logRes.warning]);
+        } else {
+          pushExtra(logRes.warnings);
         }
       }
-      return denyReason !== null ? (denySystemMessage !== undefined ? { ...deny(denyReason), systemMessage: denySystemMessage } : deny(denyReason)) : null;
+      if (denyReason !== null) {
+        const denyPayload = deny(denyReason);
+        const denySystemMessage = fitCodexSystemMessage(mod, denyPayload, extraWarnings);
+        return denySystemMessage !== undefined ? { ...denyPayload, systemMessage: denySystemMessage } : denyPayload;
+      }
+      for (const w of extraWarnings) warnings.add(w);
+      return null;
     } catch {
       warnings.add(issuePreflightWarning);
       return null;
@@ -205,7 +231,8 @@ async function pre(event: Event, root: string) {
         const mcpTool = tool === 'mcp__github__create_issue' ? 'create_issue' : 'update_issue';
         const issueDeny = await checkIssuePreflight({ toolKind: 'mcp', mcpServer: 'github', mcpTool });
         if (issueDeny) return issueDeny;
-        return warnings.size ? { systemMessage: [...warnings].join('\n') } : {};
+        const msg = formatSystemMessage({});
+        return msg !== undefined ? { systemMessage: msg } : {};
       }
     }
     return {};
@@ -238,7 +265,9 @@ async function pre(event: Event, root: string) {
   } catch {
     warnings.add('Area guidance unavailable. Check agents/rules/ and directory AGENTS.md files before editing.');
   }
-  return { ...context('PreToolUse', guidance), ...(warnings.size ? { systemMessage: [...warnings].join('\n') } : {}) };
+  const ctx = context('PreToolUse', guidance);
+  const msg = formatSystemMessage(ctx);
+  return { ...ctx, ...(msg !== undefined ? { systemMessage: msg } : {}) };
 }
 
 const formatWarning = 'Post-edit checks failed. Run npm ci and npm run check, then review the changed files.';

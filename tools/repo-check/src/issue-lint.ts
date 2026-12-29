@@ -1026,7 +1026,7 @@ function isCheckboxOnlyToggle(before: string, after: string): boolean {
 
 function maskUrlsAndResearchPaths(line: string): string {
   let out = line;
-  if (out.includes('http://') || out.includes('https://') || out.includes('HTTP://') || out.includes('HTTPS://')) {
+  if (/https?:\/\//i.test(out)) {
     out = out.replace(/https?:\/\/[^\s)>`]+/gi, (m) => ' '.repeat(m.length));
   }
   if (out.includes('docs/research/')) {
@@ -2303,7 +2303,7 @@ function evaluateStep2Body(
       }
 
       // 2) Quarantined 357-*.csv / 357-<name>.csv
-      if (line.includes('357-') && (line.includes('.csv') || line.includes('.CSV'))) {
+      if (line.includes('357-') && /\.csv\b/i.test(line)) {
         quarantinedRe.lastIndex = 0;
         if (quarantinedRe.test(line)) {
           const hasLineCaveat = caveatRe.test(line);
