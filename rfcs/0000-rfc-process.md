@@ -140,7 +140,7 @@ the planned checks. The [design](#design) defines recovery.
 | REQ-GOV-026 | When amending a frozen Accepted requirement (`D7141-041`), the author shall allocate a fresh ID and prefix the replaced row with `Superseded by` naming every direct adopted successor, retaining the frozen ID solely for two logged exceptions: adding `[environment]` beside an existing proof tag (`D65ce-064`) or cleaning legacy session-relative `RFI` tags and superseded `D*`/`REQ-*` metadata citations while leaving normative obligations and tests unchanged (`D1062-001`), listing each retained ID in the RFC `Versions:` entry; if an author alters normative behavior in place or omits the `Versions:` log for an exception, then `compliance-verifier` shall emit `fail` naming the offending ID and direct allocating a fresh ID or logging the exception and rerunning review (`D40ff-008`). [example] |
 | REQ-GOV-027 | When a reviewed amendment pull request merges to an already-Accepted RFC (`D7141-056`), its squash-merge UTC timestamp on `main` paired with its pull request number (and governing `D*` IDs where recorded) shall establish the authoritative adoption timestamp for added or amended rows, closing the eight historical `REQ-GOV-003` amendment endpoints (`#23`, `#34`, `#44`, `#77`) (`D2ffd-001`); if an amendment record omits verifiable merge provenance or carries a disputed same-day order, then review and validation shall hold the disputed clause under `REQ-GOV-003` naming the ID and direct verification against Git history or a commander ruling before rechecking (`D40ff-008`). [example] |
 | REQ-GOV-028 | Each feature entry in `docs/features.json` shall follow the closed status set `"passing"`, `"failing"`, `"superseded"` or `"retired"` (`D2ffd-001`, `P8`): owners shall extend an existing `failing` feature only within the same subsystem and verification milestone, open a fresh `failing` `F-<AREA>-<NNN>` group rather than adding unproved obligations to a `passing` feature, and mark displaced or retired groups `"superseded"` (citing non-empty `supersededBy: string[]` resolving transitively to an active feature) or `"retired"` (citing `retiredReason` of at least 10 non-placeholder chars naming an adopted `D*` ID) while keeping feature-object deletions forbidden unless declared in `## Test changes` citing an adopted `D<sid4>-<nnn>` decision (`RFC-0008 REQ-BLD-048`), with `tools/ci/src/features-diff.ts` (`ci:features-diff`) enforcing `## Test changes` disclosures (`>= 10` non-placeholder chars) on every status transition to `"superseded"` or `"retired"` as well as feature deletions; if a change deletes a feature without a declared adopted `D*` citation, omits `## Test changes` disclosure on a status retirement/supersession, leaves an active `Accepted` or `Implemented` requirement unmapped or omits required lifecycle fields, then `ci:features-diff` and governance checks shall exit non-zero naming the ID, owner and repair step and direct a rerun (`D40ff-008`). [example] |
-| REQ-GOV-029 | Every RFC requirement defining an unwanted-behavior or failure clause shall pair with at least one concrete negative control in its companion `-test-plan.md` (or inline `## Test plan`) stating the invalid, boundary, tampered or failure input and its expected diagnostic, exit status or recovery action (`D1062-006`, `D40ff-008`, `D8326-010`); if a failure clause omits a paired negative control, then `rfc-reviewer` Pass 0 or Pass 4 shall emit a blocking `COR` naming the requirement ID and direct the author to add the negative control and rerun review before acceptance. [example] |
+| REQ-GOV-029 | Every new RFC, `- Status:` promotion or new/amended RFC row defining unwanted-behavior or failure clauses shall pair each distinct failure clause with `>= 1` concrete negative control in `-test-plan.md` (or inline `## Test plan`) stating both invalid/boundary/tampered/failure input and expected diagnostic, exit status or recovery action (`D1062-006`, `D40ff-008`, `D8326-010`; untouched legacy Accepted rows route to `REC` per `REQ-GOV-022`); if a reviewed failure clause omits a control or either input or outcome, `rfc-reviewer` Pass 0 or 4 shall emit blocking `COR` naming ID and gap, directing repair and re-review before acceptance or merge. [example] |
 
 ## Proof tags
 
@@ -193,7 +193,8 @@ dependencies under REQ-BLD-203.
    (`REQ-GOV-016` to `019`). Preserve the Summary lead and apply the
    [source rules](0021-developer-experience-and-releases.md#sources-standard)
    of RFC-0021 (S5).
-2. Map each ID to its tests and proof type. Run `npm run trace` and
+2. Map each ID to its tests, proof type and paired failure negative controls
+   (`REQ-GOV-029`). Run `npm run trace` and
    `npm run agents:sync`. Compare the [summary][summary] to the source.
    Fix missing fields or shorten the lead under
    [RFC summary](0005-agent-harness.md#rfc-summary) (transitioning to
@@ -372,7 +373,8 @@ in `docs/engineering/rfcs/*.md` (`REQ-GOV-019`, `REQ-RDR-013`). Companion
 supplements remain outside `COMPLIANCE_TRIGGER_PREFIXES` (`D8326-014`), relying
 on `doc-reviewer` and this deterministic guard while edits to `rfcs/` trigger
 `compliance-verifier`. Pair every failure condition with owner, action and
-retest (`REQ-GOV-020`, `D40ff-008`). Note: Proposed
+retest (`REQ-GOV-020`, `D40ff-008`), pairing each new or amended failure clause
+with a concrete negative control (`REQ-GOV-029`, `D1062-006`). Note: Proposed
 [RFC-0036](0036-rfc-reader.md) currently matches `FIG-`, `EX-`, `REF-` and
 `TP-` in `npm run rfc`; `TC-` is the canonical `test-plan` prefix
 (`REQ-GOV-018`, Accepted `RFC-0040` `REQ-GOV-064`).
@@ -463,6 +465,10 @@ any governance file (`docs/design-principles.md`, `docs/decisions.md`,
   nesting degrade to `sequential-fallback`; revisit if harness evaluations
   show `> 20%` false-positive CI blocks or net-negative defect catch per
   review round (`RFC-0014`).
+- `REQ-GOV-029` paired negative controls (`D1062-006`) vs. Do Nothing
+  (untestable failures) or `RFC-0038` 9-col schema (breaks 37 `-test-plan.md`
+  files): drawback: Pass 0/4 time; revisit if false-positive `COR` > `20%`
+  (`RFC-0014`).
 
 ## Security and privacy
 

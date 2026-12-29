@@ -117,11 +117,11 @@ v1.70.
   conditional `accepted_date`/`accepted_by`, `created`, `version`, `target`,
   `<= 250`-char `description`, `authors`, `requires` w/ maturity monotonicity,
   `supersedes`, `superseded_by`; omit `title:`, `decisions:`, `not_for:`; keep
-  `# RFC-NNNN: Title` and `## Summary`). Pair RFC failure clauses with negative
-  controls, run pre-implementation test review on high-risk or multi-requirement
-  changes, and seed `[property]` tests (`>= 100` runs or exhaustive finite
-  domain). Queue Proposed RFC-0039 (`REQ-HOC-*`, #431); implement Accepted
-  RFC-0040 (`REQ-GOV-050`–`149`, #424), RFC-0041 (`REQ-ISS-001`–`099`, #425)
+  `# RFC-NNNN: Title` and `## Summary`). Pair reviewed RFC failure clauses with
+  negative controls, run pre-implementation test review on high-risk or
+  multi-requirement executable changes, and seed `[property]` tests (`>= 100`
+  inputs or exhaustive finite domain). Queue Proposed RFC-0039 (`REQ-HOC-*`,
+  #431); implement Accepted RFC-0040 (`REQ-GOV-050`–`149`, #424), RFC-0041
   and RFC-0042 (`REQ-HOK-600`–`649`, #425); schedule high-leverage
   `agents/skills/` for v0.0/v0.1. Persist `rfc-reviewer` runs in
   `docs/engineering/reviews/rfcs/` (UTC HH-MM, `REV-<NNNN>-<NN>`, all agent

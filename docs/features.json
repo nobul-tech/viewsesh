@@ -844,7 +844,7 @@
         "REQ-BLD-236"
       ],
       "status": "failing",
-      "note": "The feature and proof-tag checks have examples. REQ-BLD-236 (D1062-006) adds seeded replayable property-test verification (>= 100 cases or exhaustive finite domain). The red-first and test-integrity checks still miss tests named by a constant (#222). Resolve listed platform skips under #303 and recheck REQ-BLD-043 and 045. Verify the read-only token case for REQ-BLD-128 offline (#387).",
+      "note": "The feature and proof-tag checks have examples. REQ-BLD-236 (D1062-006) adds seeded replayable property-test verification (>= 100 generated inputs or exhaustive finite domain / REQ-BLD-110 inner-record floor on new/modified suites). The red-first and test-integrity checks still miss tests named by a constant (#222). Resolve listed platform skips under #303 and recheck REQ-BLD-043 and 045. Verify the read-only token case for REQ-BLD-128 offline (#387).",
       "tests": [
         "tools/ci/test/red-first.test.ts",
         "tools/ci/test/test-integrity.test.ts",
@@ -2956,6 +2956,53 @@
       ],
       "status": "failing",
       "note": "Proposed RFC-0037 v1.0 specifies the v0.2 read-only stdio MCP server (viewsesh mcp), five read-only tools, hostile-data containment envelopes, aggregate-only search logging (D8326-002) and v0.2 redaction/deletion awareness (#368, D7141-118). Acceptance, implementation and proof remain open.",
+      "tests": []
+    },
+    {
+      "id": "F-TDD-001",
+      "title": "WHAT-vs-HOW RFC separation, supplement rules and ISO 29119-3 test-plan catalog (RFC-0038)",
+      "requirements": ["REQ-TDD-001", "REQ-TDD-002", "REQ-TDD-003", "REQ-TDD-004", "REQ-TDD-005", "REQ-TDD-006"],
+      "status": "failing",
+      "note": "RFC-0038 is Rejected (D1062-006; REQ-TDD-006 folded into RFC-0000 REQ-GOV-029 under F-GOV-001). Retained as failing pending #424 Milestone 2 (REQ-GOV-053) conversion to status retired (matching F-HRN-258).",
+      "tests": []
+    },
+    {
+      "id": "F-TDD-002",
+      "title": "Four-stage independent adversarial verification pipeline (RFC-0038)",
+      "requirements": ["REQ-TDD-007", "REQ-TDD-008", "REQ-TDD-009", "REQ-TDD-010", "REQ-TDD-011", "REQ-TDD-012", "REQ-TDD-013", "REQ-TDD-014"],
+      "status": "failing",
+      "note": "RFC-0038 is Rejected (D1062-006; REQ-TDD-010 folded into RFC-0015 REQ-PRC-134 under F-PRC-018). Retained as failing pending #424 Milestone 2 (REQ-GOV-053) conversion to status retired (matching F-HRN-258).",
+      "tests": []
+    },
+    {
+      "id": "F-TDD-003",
+      "title": "Machine-checked bidirectional provenance, features:check, oracle independence and RFC-0036 v2 integration (RFC-0038)",
+      "requirements": ["REQ-TDD-015", "REQ-TDD-016", "REQ-TDD-017", "REQ-TDD-018", "REQ-TDD-019", "REQ-TDD-020", "REQ-TDD-021", "REQ-TDD-022"],
+      "status": "failing",
+      "note": "RFC-0038 is Rejected (D1062-006; superseded/duplicated by Accepted RFC-0040 and RFC-0008). Retained as failing pending #424 Milestone 2 (REQ-GOV-053) conversion to status retired (matching F-HRN-258).",
+      "tests": []
+    },
+    {
+      "id": "F-TDD-004",
+      "title": "Seven-stage evidence separation, test-first hook D8326-015 alignment and verification governance (RFC-0038)",
+      "requirements": [
+        "REQ-TDD-023",
+        "REQ-TDD-024",
+        "REQ-TDD-025",
+        "REQ-TDD-026",
+        "REQ-TDD-027",
+        "REQ-TDD-028",
+        "REQ-TDD-029",
+        "REQ-TDD-030",
+        "REQ-TDD-031",
+        "REQ-TDD-032",
+        "REQ-TDD-033",
+        "REQ-TDD-034",
+        "REQ-TDD-035",
+        "REQ-TDD-036"
+      ],
+      "status": "failing",
+      "note": "RFC-0038 is Rejected (D1062-006; REQ-TDD-026 folded into RFC-0008 REQ-BLD-236 under F-BLD-043). Retained as failing pending #424 Milestone 2 (REQ-GOV-053) conversion to status retired (matching F-HRN-258).",
       "tests": []
     },
     {

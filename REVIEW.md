@@ -131,9 +131,10 @@ Paths: `rfcs/**`, `docs/engineering/rfcs/**`
   with one trailing archive pointer (REQ-GOV-016, D8326-004).
 - `RFC-6` (`review`): Keep exact EARS wording in requirement rows and write all
   other new RFC prose in plain, positive phrasing (D7141-125).
-- `RFC-8` (`review`): Tag each requirement [example] or [property], and add
-  [environment] beside that tag when its subject runs outside the test process
-  (RFC-0000, Proof tags).
+- `RFC-8` (`review`): Tag each requirement [example] or [property], add
+  [environment] for external subjects (RFC-0000, Proof tags), and pair each new
+  or amended failure clause with a concrete negative control in -test-plan.md or
+  inline Test plan (REQ-GOV-029).
 - `RFC-9` (`review`): Keep companion supplements under
   `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` within the six closed kinds
   (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`),

@@ -16,6 +16,8 @@ search:
   - docs/engineering/rfc-summary.md
   - docs/engineering/research-summary.md
   - rfcs/0015-agentic-development.md
+  - agents/risk-tiers.json
+  - rfcs/0008-repository-build-release.md
 budget: 180000
 ---
 
@@ -24,26 +26,25 @@ budget: 180000
 Use this reading set when performing an independent read-only review of a pull
 request or commit range before merge.
 
-- **Base-commit rule layer:** Read `REVIEW.md`, `agents/hard-rules.json` and
-  every area rule matching touched paths from the change's base commit
-  (`REQ-HRN-053`). When a change modifies `agents/prompts/code-reviewer.md` or
-  this profile, run from the base commit copy (`REQ-HRN-068`, `REQ-HRN-267`).
-- **Read in full:** The `{diff}`, claimed requirement rows and Design sections,
-  `docs/engineering/agentic-development.md` sections D, G, H and I, and
-  `docs/methodology.md` when touching acquisition, hashing, time, deduplication
-  or exports.
-- **Search on demand:** Look up cited `D*` IDs in `docs/decisions.md`, risk
-  tiers in `rfcs/0015-agentic-development.md`, research summaries in
-  `docs/engineering/research-summary.md`, supplemental references in
-  `docs/engineering/rfcs/` (`D8326-004`), and sibling RFC entries via
-  `rfcs/README.md`, `docs/engineering/rfc-summary.md` and `npm run rfc`
-  (`D8326-005`).
+- **Base-commit rules:** Read `REVIEW.md`, `agents/hard-rules.json`,
+  `agents/risk-tiers.json` and matching area rules from `<base>`
+  (`REQ-HRN-053`, `REQ-PRC-134`). Run `<base>` copies when this profile or
+  `agents/prompts/code-reviewer.md` changes (`REQ-HRN-068`, `REQ-HRN-267`).
+- **Read in full:** `{diff}`, claimed requirement rows, Design sections,
+  companion `-test-plan.md` (`REQ-PRC-134`), `agentic-development.md` sections
+  D, G, H and I, and `docs/methodology.md` for acquisition, hashing, time,
+  dedup or exports.
+- **Search on demand:** Look up `D*` in `docs/decisions.md`, risk categories
+  in `<base>` `agents/risk-tiers.json` (`REQ-PRC-006`) and
+  `rfcs/0015-agentic-development.md`, `[property]` rules in
+  `rfcs/0008-repository-build-release.md#Test-first gates` (`REQ-BLD-236`),
+  `docs/engineering/research-summary.md`, `docs/engineering/rfcs/`
+  (`D8326-004`), `rfcs/README.md`, `docs/engineering/rfc-summary.md` and
+  `npm run rfc` (`D8326-005`).
 - **Evidence and planning (`REQ-HRN-173`, `D2882-008`, `D2882-013`):** Apply
-  one evidentiary standard to every author, verifying verdicts by swapping
-  author labels and separating observed facts from inferences (`D2882-013`).
-  Use `followed` for a Proposed requirement whose proof belongs to a sibling
-  mission, naming the mission and remaining proof (`D2882-008`). Select all
-  review sources before checking the 180,000-character planning figure in
-  `docs/engineering/context-profiles.md` (`D2432-003`). Report truncated diffs
-  or specs and reload missing lines in smaller calls before issuing a verdict,
-  answering context questions solely from loaded evidence (`Df9cf-048`).
+  equal evidence across authors (swap-author check; separate facts from
+  inferences, `D2882-013`). Use `followed` for Proposed rows proved by a
+  sibling mission, naming mission and gap (`D2882-008`). Select sources before
+  checking the 180,000-char figure in `context-profiles.md` (`D2432-003`).
+  Report truncated reads and reload missing lines before deciding, answering
+  context questions solely from loaded text (`Df9cf-048`).

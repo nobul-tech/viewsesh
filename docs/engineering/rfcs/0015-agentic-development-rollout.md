@@ -68,7 +68,16 @@ Still needed in follow-up pull requests:
   `Test changes` cites an open quarantine issue with evidence of intermittent
   failure (REQ-PRC-024).
 - [RFC-0014](../../../rfcs/0014-harness-evaluation.md): register RFC-0015's
-  model-judged requirements under "Model-judged requirements" (REQ-HRN-236).
+  model-judged requirements (including `REQ-PRC-134` pre-implementation test
+  review at `pass^3 = 1` under `#372`, `D1062-006`) under "Model-judged
+  requirements" (REQ-HRN-236). `REQ-PRC-134` starts as active review guidance
+  (`observe` until `#372` behavioural proof lands) with `REQ-PRC-130` rollback
+  if audits show `> 20%` false-positive halts or net-negative defect catch per
+  review round. Residual risk (`P24`): `agents/rules/tests.md` delivers
+  `REQ-PRC-134`/`REQ-BLD-236` pointers to Cursor (`.cursor/rules/tests.mdc`),
+  while full `tdd/SKILL.md` skill-file delivery on Cursor and OpenCode remains
+  tracked by the harness owner until `#431` (`RFC-0039`) and Proposed
+  `RFC-0019` land.
 - Review the [template's test plan](../../../rfcs/TEMPLATE.md#test-plan) against
   [RFC-0000's proof tags](../../../rfcs/0000-rfc-process.md#proof-tags) when
   updating the test strategy.

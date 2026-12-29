@@ -133,8 +133,11 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 6. **Test plan and unresolved questions.** Map every requirement ID to its
    test layer in `## Test plan`, placing verbose verification tables in
    `docs/engineering/rfcs/<NNNN>-<slug>-test-plan.md` (`TC-<NNNN>-<NN>`) with
-   a concise `#test-plan` pointer in the RFC (`D8326-010`, `REQ-GOV-018`), and
-   give every item in `## Unresolved questions` a concrete suggested answer.
+   a concise `#test-plan` pointer in the RFC (`D8326-010`, `REQ-GOV-018`), pair
+   each new or amended failure clause with a concrete negative control stating
+   both failure input and expected diagnostic/exit/recovery outcome
+   (`REQ-GOV-029`, `D1062-006`), and give every item in
+   `## Unresolved questions` a concrete suggested answer.
 
 ## Authoring governed Markdown
 

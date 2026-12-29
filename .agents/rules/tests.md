@@ -19,8 +19,15 @@ fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, `088`, and
   `MANIFEST.json` before running `npm run guard -- --staged`.
 - `TST-2` (`REQ-HRN-031`): Keep real transcripts in local corpus storage only;
   every committed transcript record carries its designated synthetic marker.
-- `TST-3` (`REQ-BLD-043`): Commit a failing requirement-named test first so CI
-  `red-first` confirms an assertion failure before implementation lands.
+- `TST-3` (`REQ-BLD-043`, `REQ-BLD-236`, `REQ-PRC-134`): Commit a failing
+  requirement-named test first so CI `red-first` confirms an assertion failure
+  before implementation lands. Use a deterministic replay seed (`>= 100` inputs
+  or `REQ-BLD-110` inner-record floor, printing failing seeds) or exhaustive
+  finite-domain proof for new or modified `[property]` tests (`REQ-BLD-236`),
+  and run independent pre-implementation review (`code-reviewer.md`,
+  `PRE-IMPL-VERDICT` in PR `## Evidence`) on executable changes touching a
+  `<base>` `tier3` path in `agents/risk-tiers.json` or claiming `>= 2` distinct
+  `REQ-*` IDs (`REQ-PRC-134`).
 - `TST-4` (`REQ-BLD-045`): Keep passing tests and assertion counts intact
   (`REQ-BLD-046`, `047`), using the platform-skip helper (`REQ-BLD-080`) for
   OS-specific skips.

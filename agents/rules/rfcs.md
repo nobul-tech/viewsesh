@@ -8,7 +8,7 @@ rfcs:
   - "rfcs/0000-rfc-process.md"
   - "rfcs/0008-repository-build-release.md#Traceability"
   - "rfcs/0005-agent-harness.md#RFC summary"
-decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D40ff-008", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D8326-003", "D8326-004", "D8326-005", "D8326-010", "D8326-013", "D8326-014", "D8326-016", "D8326-024", "D8efc-001", "D2ffd-001", "D2ffd-002", "D1062-001"]
+decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D40ff-008", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D8326-003", "D8326-004", "D8326-005", "D8326-010", "D8326-013", "D8326-014", "D8326-016", "D8326-024", "D8efc-001", "D2ffd-001", "D2ffd-002", "D1062-001", "D1062-006"]
 principles: ["P12", "P17", "P19", "P20", "P25"]
 read-first:
   - "rfcs/0000-rfc-process.md"
@@ -39,7 +39,7 @@ invariants:
     rule: "Complete independent subagent-orchestrated rfc-reviewer convergence until 0 OBJ, 0 COR and 0 unresolved feedback (with deadlock breaker escalating via Unresolved questions and session RFI) and record the passing ## RFC review verdict block or mechanical exemption (D8326-016, REQ-GOV-021 to 025)."
     check: REQ-GOV-025
   - id: RFC-8
-    rule: "Tag each requirement [example] or [property], and add [environment] beside that tag when its subject runs outside the test process (RFC-0000, Proof tags)."
+    rule: "Tag each requirement [example] or [property], add [environment] for external subjects (RFC-0000, Proof tags), and pair each new or amended failure clause with a concrete negative control in -test-plan.md or inline Test plan (REQ-GOV-029)."
     check: review
   - id: RFC-9
     rule: "Keep companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` within the six closed kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`), listed under `## Supplements` with the three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014)."
@@ -89,10 +89,11 @@ bulky non-normative material in `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   `D1062-001`).
 - `RFC-8` (`review`): Tag `[example]` or `[property]` plus `[environment]` for
   external subjects (`D65ce-039`,
-  [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)). Prove both when
-  paired; `npm run features:check` validates passing features (`REQ-BLD-049`,
-  `138`, `139`, `201`;
-  [traceability](../../rfcs/0000-rfc-process.md#traceability)).
+  [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)) and pair each new or
+  amended failure clause with a concrete negative control in `-test-plan.md` or
+  inline `## Test plan` (`REQ-GOV-029`, `D1062-006`). Prove both when paired;
+  `npm run features:check` validates passing features (`REQ-BLD-049`, `138`,
+  `139`, `201`; [traceability](../../rfcs/0000-rfc-process.md#traceability)).
 - `RFC-9` (`review`): Keep `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   within the six closed kinds (`diagrams`, `examples`, `reference`, `rollout`,
   `history`, `test-plan`), listed under `## Supplements` with three-line

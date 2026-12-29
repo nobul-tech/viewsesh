@@ -11,9 +11,9 @@ Versions:
 
 - v1.14 (2026-12-28, M1062-010) adds `REQ-PRC-134` (`F-PRC-018`) and
   `### Verification` step 2 for pre-implementation independent adversarial
-  test review on high-risk, multi-requirement or RFC-feature changes
-  (`D1062-006`) without adding PR template headings (`D2ffd-005`), and archives
-  `v1.11` in `0015-agentic-development-history.md`.
+  test review on high-risk (`tier3`) or multi-requirement (`>= 2` `REQ-*`)
+  executable changes (`D1062-006`) without adding PR template headings
+  (`D2ffd-005`), and archives `v1.11` in `0015-agentic-development-history.md`.
 
 - v1.13 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
   `RFC-0040` to `Accepted` (`D1062-002`) and adds Accepted `RFC-0041`
@@ -218,7 +218,7 @@ Design, "Work queue".
 | REQ-PRC-125 | When a mission starts, its owner shall retain responsibility through the authorized steps and verified handback in [Recovery](#recovery). [example] [environment] |
 | REQ-PRC-126 | If an interruption leaves a mission without verified results, then its parent shall reconcile the roster and recover unfinished assignments under [Recovery](#recovery). [example] [environment] |
 | REQ-PRC-127 | When work changes executable behavior, the mission owner shall assign the failing test, implementation and independent review to distinct authors under [Verification](#verification). [example] |
-| REQ-PRC-134 | Before implementation begins on any high-risk (`agents/risk-tiers.json`), multi-requirement or RFC-feature change, the mission owner shall obtain an independent pre-implementation adversarial test review (distinct from both test author and implementer) auditing the companion test plan and committed failing tests against the eight defect checks in [Verification](#verification) without adding a new always-required PR template heading (`D1062-006`, `D2ffd-005`); if a blocking defect is found (stub-passable oracle, helper coupling, missing negative control, `[environment]` stand-in, silent validator drop, non-exhaustive unseeded `[property]` test, non-assertion failure or altered disputed test), then implementation shall halt until the test author hardens the tests and obtains a passing pre-implementation review (`D40ff-008`). [example] |
+| REQ-PRC-134 | Before implementation begins on any executable code or test change that touches a `tier3` path in `agents/risk-tiers.json` (resolved from `<base>`) or claims `>= 2` distinct `REQ-*` IDs (excluding docs-only changes with zero executable code or tests), the mission owner shall obtain an independent pre-implementation adversarial test review (distinct from both test author and implementer, reading `agents/risk-tiers.json`, modified `agents/prompts/code-reviewer.md` per `REQ-HRN-068` and governing rules per `REQ-HRN-053` from `<base>`, executing red tests strictly through `tools/repo-check/src/test-isolation.ts` per `REQ-BLD-210` to `219` while leaving the repository untouched per `REQ-HRN-045`) auditing the companion `-test-plan.md` (or inline `## Test plan`) and committed failing tests against all eight defect checks in [Verification](#verification) and copying the `P11`-sanitized `PRE-IMPL-VERDICT` block into existing PR `## Evidence` without adding a new PR template heading (`D1062-006`, `D2ffd-005`); if a blocking defect is found (stub-passable oracle passing against a no-op or constant stub, helper coupling `REQ-BLD-098`, missing/incomplete negative control `REQ-GOV-029`, `[environment]` stand-in `REQ-HRN-070`, silent validator drop `REQ-HRN-071`, non-compliant `[property]` test under `REQ-BLD-236` — fixed non-exhaustive loop, unseeded randomness, `< 100` inputs without basis, unrejected invalid seed or omitted seed output — non-assertion red failure `REQ-BLD-043` or altered disputed test `REQ-PRC-017`), then implementation shall halt until the test author hardens the tests and obtains `PRE-IMPL-VERDICT: pass` (bounded at 2 rework rounds or non-decreasing blockers, where the reviewer emits `PRE-IMPL-VERDICT: needs-author` directing the mission owner to record any `REQ-PRC-017` dispute and escalate via session RFI under `D7141-071`), and if a triggered PR skips pre-implementation review or relies on self-review, then final `code-reviewer` shall emit `BLOCKING` naming the missing or self-reviewed verdict and direct the mission owner to obtain an independent pre-implementation review and rerun final review (`D40ff-008`). [example] |
 | REQ-PRC-128 | When reporting a result, the owner shall support each claim with the corresponding evidence stage and revision in [Verification](#verification). [example] |
 | REQ-PRC-129 | When asked what context it has, the agent shall answer from the material present when asked, identifying incomplete or uncertain selections under [Context reading](#delegation-worktrees-progress-and-handoff). [example] |
 | REQ-PRC-130 | When considering a governance simplification, the process owner shall compare effectiveness, cost and rework under [Measurement](#measurement) before proposing the change. [example] |
@@ -371,7 +371,7 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
 
 | PR touches | `doc-reviewer.md` (PR body) | `compliance-verifier.md` (PR body) | `code-reviewer.md` (PR comment) | Design review |
 | --- | --- | --- | --- | --- |
-| Product, tool, script or CI code (`packages/`, `apps/`, `tools/`, `.github/`, `scripts/`) | For every changed non-generated `.md` | Required when implementing or changing an RFC requirement (REQ-PRC-009) | Required (full depth on Tier 3) | Optional |
+| Product, tool, script or CI code (`packages/`, `apps/`, `tools/`, `.github/`, `scripts/`) | For every changed non-generated `.md` | Required when implementing or changing an RFC requirement (REQ-PRC-009) | Required (full depth on Tier 3; pre-implementation `REQ-PRC-134` mode in `## Evidence` on `tier3` or `>= 2` `REQ-*`) | Optional |
 | Harness artifacts (`agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`) | For every non-generated `.md` | Required (CI-gated by REQ-PRC-026 and REQ-PRC-120) | Required (base copy per RFC-0005 REQ-HRN-053, 068, 181, 267) | Optional |
 | `rfcs/*.md` (new or amended RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Required (CI-gated `rfc-reviewer` loop, `RFC-0000` `REQ-GOV-021` to `025`, `D8326-016`) |
 | `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md` | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Optional |
@@ -395,12 +395,15 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
   (`pass`, `fail` or `needs-author`) is recorded in the PR body under
   `Compliance review`. Any `fail` or `needs-author` verdict requires
   fixing the finding and re-running the verifier until `pass`.
-- **Code review (`agents/prompts/code-reviewer.md`, REQ-PRC-010):** runs
-  read-only (RFC-0005 REQ-HRN-045), reads test diffs first, checks review
-  rules from the base commit (RFC-0005 REQ-HRN-053), checks
-  `docs/methodology.md` for acquisition, hashing, time, dedup and export
-  code (D7141-018), and posts its full verdict block as a PR comment
-  (GitHub refuses self-approval on same-account PRs).
+- **Code review (`agents/prompts/code-reviewer.md`, REQ-PRC-010,
+  REQ-PRC-134):** runs read-only (RFC-0005 REQ-HRN-045), reads test diffs
+  first, checks review rules and `agents/risk-tiers.json` from the base commit
+  (RFC-0005 REQ-HRN-053, 068), checks `docs/methodology.md` for acquisition,
+  hashing, time, dedup and export code (D7141-018), runs pre-implementation
+  mode on triggered executable changes (`REQ-PRC-134`, `PRE-IMPL-VERDICT`
+  copied into PR `## Evidence`), and posts its final post-implementation
+  verdict block as a PR comment (GitHub refuses self-approval on same-account
+  PRs).
 - **Doc review (`agents/prompts/doc-reviewer.md`, REQ-PRC-011):** fixes
   every standards, link, concision, accuracy, readability and cosmetic
   finding in place, leaving none deferred (D7141-049). Generated files
@@ -592,19 +595,40 @@ its issue and condensed form under REQ-PRC-101.
    Commit a named failing assertion against the intended subject. Run
    `npm run trace` and `npm run agents:sync` and commit derived changes
    with the test (Df9cf-027). A setup error requires repair and a rerun.
-2. For high-risk (`agents/risk-tiers.json`), multi-requirement or RFC-feature
-   changes (`REQ-PRC-134`, `D1062-006`), run an independent pre-implementation
-   adversarial test review (`agents/prompts/code-reviewer.md` pre-implementation
-   mode, distinct from both test author and implementer) over the companion test
-   plan and committed failing tests before implementation starts. Check eight
-   defect vectors: stub-passable oracles, production-helper coupling
-   (`REQ-BLD-098`), missing negative controls (`RFC-0000 REQ-GOV-029`), stand-in
-   `[environment]` wiring (`REQ-HRN-070`), silent validator drops
-   (`REQ-HRN-071`), unseeded or non-exhaustive fixed `[property]` tests
-   (`REQ-BLD-236`), non-assertion red failures (`REQ-BLD-043`) and edited
-   disputed tests (`REQ-PRC-017`). Record the passing pre-implementation review
-   in the mission log or PR `## Evidence` without adding a new always-required
-   PR template heading (`D2ffd-005`).
+2. For executable code or test changes touching a `tier3` path in
+   `agents/risk-tiers.json` (resolved from `<base>`) or claiming `>= 2`
+   distinct `REQ-*` IDs (`REQ-PRC-134`, `D1062-006`; docs-only changes with
+   zero executable code or tests are exempt), run an independent
+   pre-implementation adversarial test review (`agents/prompts/code-reviewer.md`
+   pre-implementation mode, distinct from both test author and implementer,
+   reading `agents/risk-tiers.json`, modified `code-reviewer.md` per
+   `REQ-HRN-068` and rules per `REQ-HRN-053` from `<base>`) over the companion
+   `-test-plan.md` (or inline `## Test plan`) and committed failing tests
+   before implementation starts. Run unreviewed red tests strictly through
+   `tools/repo-check/src/test-isolation.ts` (`REQ-BLD-210` to `219`, leaving
+   working tree, index, refs, real `.git` and real `HOME` untouched per
+   `REQ-HRN-045`). Check eight defect vectors: stub-passable oracles (passing
+   against a no-op or constant stub or asserting only exit `0`/non-null),
+   production-helper coupling (`REQ-BLD-098`), missing or incomplete negative
+   controls (`RFC-0000 REQ-GOV-029`), stand-in `[environment]` wiring
+   (`REQ-HRN-070`), silent validator drops (`REQ-HRN-071`), non-compliant
+   `[property]` tests (`REQ-BLD-236`: fixed non-exhaustive examples, unseeded
+   randomness, `< 100` inputs without basis, unrejected invalid seed or
+   omitted seed output), non-assertion red failures (`REQ-BLD-043`) and edited
+   disputed tests (`REQ-PRC-017`). Bound rework at 2 rounds (at most 3 total
+   reviews) or non-decreasing blockers, emitting `PRE-IMPL-VERDICT:
+   needs-author` to escalate disputes (`REQ-PRC-017` / session RFI,
+   `D7141-071`). Copy the `P11`-sanitized `PRE-IMPL-VERDICT` block (zero local
+   paths, personal emails, raw transcript text or control/bidi chars; distinct
+   key avoiding `tools/ci/src/pr-body.ts` `VERDICT:` parsing collisions) with
+   pinned red commit SHA and reviewer attribution into existing PR
+   `## Evidence` without adding a new PR template heading (`D2ffd-005`). Final
+   `code-reviewer` cross-checks `TARGET:` against the PR's red commit SHA and
+   blocks skipped or self-reviewed triggered PRs (distinguishing exempt
+   non-triggered PRs from omissions). Rollout starts as active review guidance
+   (`observe` pending `RFC-0014 REQ-HRN-236` `pass^3 = 1` behavioural proof in
+   `#372`); roll back or narrow under `REQ-PRC-130` if audits show `> 20%`
+   false-positive halts or net-negative defect catch per review round.
 3. Give the implementer the ID and committed test path. Verify the red
    and green revisions independently. Preserve order and assertions.
    Report an authorized exception with its exact scope in Test changes.
@@ -791,6 +815,16 @@ for the merged `RFC-0015` cross-document rollout record (including
 - Copy harness, attestation, CI and evaluation requirements into this RFC:
   rejected (P17); single-source links to RFC-0005, RFC-0007, RFC-0008 and
   RFC-0014 prevent drift and duplicate-sentence failures.
+- `REQ-PRC-134` scoped `code-reviewer.md` pre-implementation mode recorded in
+  existing PR `## Evidence` (`D1062-006`, `D2ffd-005`) vs. Do Nothing
+  (post-implementation review only, allowing late oracle rework),
+  unconditional pre-implementation review on every PR (excess latency and token
+  cost on trivial edits) or a dedicated `test-reviewer.md` + CI PR heading
+  (duplicates review rules and violates `D2ffd-005`/`P17`): adopted scoped mode
+  with `PRE-IMPL-VERDICT` in `## Evidence`; drawback: added third-agent latency
+  and token spend on triggered PRs; revisit or roll back under `REQ-PRC-130` if
+  `RFC-0014` or PR audits show `> 20%` false-positive halts or net-negative
+  defect catch per review round.
 
 ## Security and privacy
 
@@ -801,11 +835,16 @@ for the merged `RFC-0015` cross-document rollout record (including
   D7141-029; RFC-0007 REQ-HRN-024, REQ-HRN-104). UI evidence screenshots
   use synthetic fixtures only.
 - **Independent verification:** separating author from `code-reviewer`,
-  `doc-reviewer` and `compliance-verifier`, with `code-reviewer` reading
-  its rules from the base commit (RFC-0005 REQ-HRN-053, 068) and
-  `compliance-verifier` running from the base commit's prompt whenever
-  that prompt changes (REQ-PRC-009), prevents a change from silently
-  loosening the checks that judge it.
+  `doc-reviewer` and `compliance-verifier`, with `code-reviewer` reading its
+  rules, `agents/risk-tiers.json` and modified `code-reviewer.md` from the base
+  commit in both pre-implementation (`REQ-PRC-134`) and final review
+  (RFC-0005 REQ-HRN-053, 068) and `compliance-verifier` running from the base
+  commit's prompt whenever that prompt changes (REQ-PRC-009), prevents a change
+  from silently downgrading its own risk class or loosening the checks that
+  judge it. Pre-implementation red-test execution runs strictly under
+  `tools/repo-check/src/test-isolation.ts` (`REQ-BLD-210` to `219`,
+  `REQ-HRN-045`), and `PRE-IMPL-VERDICT` blocks copied into PR `## Evidence`
+  are `P11`-sanitized (repo-relative paths, SHAs and sanitized summaries only).
 - **CI script injection safety:** `ci:pr-metadata` and `ci:pr-size` read
   PR bodies, titles and branch names exclusively through environment
   variables or the GitHub event payload file, keeping them out of `run:`

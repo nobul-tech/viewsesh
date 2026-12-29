@@ -9,10 +9,13 @@
 Versions:
 
 - v1.1 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr) marks this
-  proposal `Rejected` under `D1062-006` (superseding `D8326-012`), retaining
-  the historical proposal and companion supplements per `RFC-0000` "Lifecycle"
-  while folding its three unique controls into Accepted `RFC-0000`
-  (`REQ-GOV-029`), `RFC-0008` (`REQ-BLD-236`) and `RFC-0015` (`REQ-PRC-134`).
+  proposal `Rejected` under `D1062-006` (superseding `D8326-012`) because 33 of
+  36 clauses duplicate existing Accepted/Proposed specifications, conflict with
+  Accepted `RFC-0040` or live `-test-plan.md` files, or are deferred non-goals
+  (full crosswalk in `REF-0038-04`), retaining the historical proposal and
+  supplements per `RFC-0000` "Lifecycle" while folding only `REQ-TDD-006` ->
+  `RFC-0000` (`REQ-GOV-029`), `REQ-TDD-010` -> `RFC-0015` (`REQ-PRC-134`) and
+  `REQ-TDD-026` -> `RFC-0008` (`REQ-BLD-236`).
 - v1.0 (2026-12-21, mission M8326-014-rfc0038-tdd-architecture) proposes the
   unified TDD and verification architecture (`REQ-TDD-001` to `036`, targets
   `v0.0` and `v0.1`), codifying `D8326-010` WHAT-vs-HOW separation, the
@@ -25,6 +28,15 @@ Versions:
 Unified TDD architecture: WHAT/HOW `-test-plan.md` split, four-stage
 adversarial pipeline, bidirectional `REQ <-> Test` provenance, `D2882-019`
 evidence, `RFC-0029` and `RFC-0036` v2.
+
+**Rejection notice (`2026-12-28`, `D1062-006`):** This proposal is `Rejected`
+because 33 of 36 clauses duplicate existing specifications, conflict with
+Accepted `RFC-0040` and live `-test-plan.md` files, or represent deferred
+non-goals (see
+[REF-0038-04](../docs/engineering/rfcs/0038-tdd-and-verification-reference.md#ref-0038-04)).
+Active folded controls live in [RFC-0000](0000-rfc-process.md) (`REQ-GOV-029`),
+[RFC-0008](0008-repository-build-release.md) (`REQ-BLD-236`) and
+[RFC-0015](0015-agentic-development.md) (`REQ-PRC-134`).
 
 ## Motivation
 
@@ -244,6 +256,16 @@ name file/line or ID, cause, responsible owner and exact remediation command
   deterministic tooling catches drift and broken IDs on every commit.
 - Embed full RFC or test-plan text in hook injections: rejected (`D8326-009`,
   `P23`); hooks emit concise pointers and counts only.
+- Reject `RFC-0038` and fold its three net-new controls (`D1062-006`,
+  `REF-0038-04`) vs. Do Nothing (leave `Proposed` `RFC-0038` duplicating 16+
+  Accepted rules and conflicting with `RFC-0040` and 37 live `-test-plan.md`
+  files) or pruning `RFC-0038` into a standalone 3-requirement RFC (violates
+  `P17` single-source ownership and wastes `REQ-HRN-254` summary/profile
+  headroom): adopted rejection plus 3-clause fold; concrete drawbacks: defers
+  automated `REQ-TDD-018` forward `-test-plan.md` checks and `REQ-TDD-033`
+  uniform CLI-exit spec, adding manual review steps; revisit if post-`#424`
+  audits find repeated unmapped `-test-plan.md` rows or divergent verification
+  rules warranting a dedicated RFC.
 
 ## Security and privacy
 
@@ -283,8 +305,9 @@ types, fixtures and negative controls live in
   (`EX-0038-01` to `EX-0038-03`): bidirectional `trace --json` payload, Stage 2
   adversarial verdict block and reverse-provenance test annotations.
 - [Reference](../docs/engineering/rfcs/0038-tdd-and-verification-reference.md)
-  (`REF-0038-01` to `REF-0038-03`): IEEE 29148 / ISO/IEC/IEEE 29119-3 crosswalk,
-  Stage 2 attack checklist and seven-stage evidence separation matrix.
+  (`REF-0038-01` to `REF-0038-04`): IEEE 29148 / ISO/IEC/IEEE 29119-3 crosswalk,
+  Stage 2 attack checklist, seven-stage evidence separation matrix and 36-row
+  `D1062-006` rejection disposition crosswalk.
 - [Test plan](../docs/engineering/rfcs/0038-tdd-and-verification-test-plan.md)
   (`TC-0038-01` to `TC-0038-18`): full verification catalog for `REQ-TDD-001`
   to `036`.
@@ -316,3 +339,6 @@ types, fixtures and negative controls live in
   documentation*, ISO/IEC/IEEE — not read directly (paywalled standard; cited
   for standard test-plan and test-case field terminology only); archive: none
   (paywalled standard).
+- S8: `docs/decisions.md` v1.79 (`D1062-006`, superseding `D8326-012`) and
+  `docs/engineering/rfcs/0038-tdd-and-verification-reference.md`
+  (`REF-0038-04`, 36-row disposition crosswalk and residual risks, 2026-12-28).

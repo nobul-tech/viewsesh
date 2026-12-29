@@ -12,28 +12,30 @@ Run requirement-first RED-GREEN-REFACTOR with isolated contexts
 
 ## Steps
 
-1. **Locate spec.** Read `REQ-*`, proof tags (`[example]`, `[property]`,
-   `[environment]`), Design and `-test-plan.md` negative controls
-   (`REQ-GOV-029`). Cover hook instructions, data and behavior (`Df9cf-058`).
-2. **Failing test.** Launch an isolated test author with spec, test plan and
-   conventions. Write a failing `REQ-*` test (seeded `>= 100`-case generator
-   printing failing seed or exhaustive finite domain for `[property]`,
-   `REQ-BLD-236`; `<ID> environment: <where>` for `[environment]`), confirm an
-   assertion failure (`REQ-BLD-043`), run `trace`/`agents:sync` and commit.
-3. **Pre-implementation review (`REQ-PRC-134`).** On high-risk
-   (`agents/risk-tiers.json`), multi-requirement or RFC-feature changes, run
-   `code-reviewer.md` pre-implementation mode independently from test author
-   and implementer before coding; halt on blockers.
-4. **Implementation.** Launch an isolated implementer with only ID and test
-   path to write minimal passing code and commit.
-5. **Disputed tests (`REQ-PRC-017`).** Leave contradicting tests intact, record
-   `BLOCKED: <test> contradicts <REQ id>` and stop for a ruling.
-6. **Verify and bypasses.** Confirm red->green, refactor under `npm run check`
-   and `npm test`, and copy `.test-first-bypass` (`REQ-HRN-063`/`065`) into PR
-   "Test changes".
+1. **Spec.** Read `REQ-*`, proof tags (`[example]`, `[property]`,
+   `[environment]`), Design and `-test-plan.md` (or `## Test plan`) negative
+   controls (`REQ-GOV-029`). Cover hook instructions, data, behavior
+   (`Df9cf-058`).
+2. **Red test.** Launch isolated test author with spec/test plan. Write failing
+   `REQ-*` tests (`REQ-BLD-236`: replay seed via `VIEWSESH_PROP_SEED`/helper
+   failing closed on bad seeds, `>= 100` inputs or `REQ-BLD-110` inner floor,
+   printing failing seeds, or exhaustive finite domain; `<ID> environment:
+   <where>`), confirm assertion failure (`REQ-BLD-043`), run
+   `trace`/`agents:sync`, commit.
+3. **Pre-impl review (`REQ-PRC-134`).** On `<base>` `tier3`
+   (`agents/risk-tiers.json`) or `>= 2` `REQ-*` executable changes, run
+   `code-reviewer.md` pre-impl mode independently (isolated runner, `<base>`
+   rules); halt on blockers (2-round cap -> `needs-author` RFI); copy
+   `P11`-sanitized `PRE-IMPL-VERDICT` to PR `## Evidence`.
+4. **Implement.** Launch isolated implementer with only ID and test path to
+   write minimal passing code and commit.
+5. **Disputes (`REQ-PRC-017`).** Keep contradicting tests intact, record
+   `BLOCKED: <test> contradicts <REQ id>`, stop for ruling.
+6. **Verify.** Confirm red->green, refactor under `npm run check`/`npm test`,
+   copy `.test-first-bypass` (`REQ-HRN-063`/`065`) to PR "Test changes".
 
 ## Completion criteria
 
-- Commit 1 fails by assertion matching proof tags and negative controls
-  (passing `REQ-PRC-134` review when required), commit 2 passes checks,
-  disputes halt with `BLOCKED:`, and bypasses appear in PR "Test changes".
+- Commit 1 fails by assertion matching tags/negative controls (`REQ-PRC-134`
+  pass when triggered); commit 2 passes checks; disputes halt (`BLOCKED:`);
+  bypasses appear in PR "Test changes".

@@ -7,7 +7,8 @@ rfcs:
   - "rfcs/0005-agent-harness.md#Corpus guard"
   - "rfcs/0008-repository-build-release.md#Test-first gates"
   - "rfcs/0008-repository-build-release.md#Test isolation"
-decisions: ["D7141-003", "D7141-010", "D7141-014", "D7141-058", "D7141-088", "D65ce-043", "D2882-007"]
+  - "rfcs/0015-agentic-development.md#Verification"
+decisions: ["D7141-003", "D7141-010", "D7141-014", "D7141-058", "D7141-088", "D65ce-043", "D2882-007", "D1062-006"]
 principles: ["P8", "P12", "P14", "P15"]
 read-first:
   - "fixtures/AGENTS.md"
@@ -19,7 +20,7 @@ invariants:
     rule: "Embed the designated synthetic marker inside every committed transcript record under fixtures/synthetic/."
     check: REQ-HRN-031
   - id: TST-3
-    rule: "Name every requirement test with its REQ-* ID and commit the failing test before writing production code."
+    rule: "Name every requirement test with its REQ-* ID, commit failing tests before code (seeded >= 100-input or exhaustive [property] tests per REQ-BLD-236), and run pre-implementation review on tier3 or >= 2-REQ executable changes (REQ-PRC-134)."
     check: REQ-BLD-043
   - id: TST-4
     rule: "Preserve existing passing tests and assertion counts, documenting any required test edit under Test changes in the PR body."
@@ -48,8 +49,15 @@ fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, `088`, and
   `MANIFEST.json` before running `npm run guard -- --staged`.
 - `TST-2` (`REQ-HRN-031`): Keep real transcripts in local corpus storage only;
   every committed transcript record carries its designated synthetic marker.
-- `TST-3` (`REQ-BLD-043`): Commit a failing requirement-named test first so CI
-  `red-first` confirms an assertion failure before implementation lands.
+- `TST-3` (`REQ-BLD-043`, `REQ-BLD-236`, `REQ-PRC-134`): Commit a failing
+  requirement-named test first so CI `red-first` confirms an assertion failure
+  before implementation lands. Use a deterministic replay seed (`>= 100` inputs
+  or `REQ-BLD-110` inner-record floor, printing failing seeds) or exhaustive
+  finite-domain proof for new or modified `[property]` tests (`REQ-BLD-236`),
+  and run independent pre-implementation review (`code-reviewer.md`,
+  `PRE-IMPL-VERDICT` in PR `## Evidence`) on executable changes touching a
+  `<base>` `tier3` path in `agents/risk-tiers.json` or claiming `>= 2` distinct
+  `REQ-*` IDs (`REQ-PRC-134`).
 - `TST-4` (`REQ-BLD-045`): Keep passing tests and assertion counts intact
   (`REQ-BLD-046`, `047`), using the platform-skip helper (`REQ-BLD-080`) for
   OS-specific skips.
