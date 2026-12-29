@@ -229,7 +229,8 @@ function parseGitRemoteRepo(remoteUrl: string): string | null {
 }
 
 function resolveOriginRepo(cwd: string): string {
-  const res = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd, encoding: 'utf8' });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  const res = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd, env, encoding: 'utf8' });
   if (res.error !== undefined || res.status !== 0) {
     const detail = res.error !== undefined ? res.error.message : (res.stderr || res.stdout || '').trim();
     throw new Error(`Could not resolve origin remote via git (${detail}); pass --repo <owner/name>.`);
@@ -535,9 +536,9 @@ export function runCli(argv: readonly string[], deps?: IssueViewDeps): number {
     'graphql',
     '-H',
     'GraphQL-Features: sub_issues,issue_types',
-    '-F',
+    '-f',
     `owner=${owner}`,
-    '-F',
+    '-f',
     `name=${name}`,
     '-F',
     `number=${issueNumber}`,
