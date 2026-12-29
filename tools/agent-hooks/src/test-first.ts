@@ -9,6 +9,10 @@ import path from 'node:path';
 import { type AgyHookResult, agyAllow, agyDeny, cleanGitEnv, findRepoRoot, gitCommonDir, gitDir, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
 import { readFileBounded } from './attest/bounded-read.ts';
 import {
+  applyDirStackTransition,
+  canTokenElide,
+  cleanExpandedVariants,
+  type DirStackState,
   expandDirTokenRawCandidates,
   expandTokenPathCandidates,
   expandWordVariants,
@@ -19,8 +23,10 @@ import {
   pickDirToken,
   resolveCdTransition,
   resolveExpandedDirCandidates,
+  resolveGitCFlags,
   resolvePathSymlinkAware,
   resolvePopdTransition,
+  resolveWrapperDirGroups,
   type ShellToken,
   sliceAfterPrefix,
   sliceShellToken,
@@ -349,6 +355,75 @@ function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [Array<[s
       dd = true;
       continue;
     }
+    if (!dd && (tok.hasUnquotedBrace || a.includes('${'))) {
+      const variants = cleanExpandedVariants(expandWordVariants(tok), a);
+      const flagVariants = variants.filter((v) => v.startsWith('-') && v !== '-');
+      if (flagVariants.length > 0) {
+        // Preserve the original ShellToken when the flag prefix itself is literal and
+        // only the attached value expands (e.g. `--directory={a,b}` or `-d{a,b}`).
+        const litEq = a.startsWith('--') ? a.indexOf('=') : -1;
+        if (litEq !== -1 && !a.slice(0, litEq).includes('${') && !a.slice(0, litEq).includes('{')) {
+          const litFlag = a.slice(0, litEq);
+          if (flagVariants.every((fv) => fv.startsWith(`${litFlag}=`))) {
+            const rawEq = tok.raw.indexOf('=');
+            fl.push([litFlag, sliceShellToken(tok, litEq + 1, rawEq !== -1 ? rawEq + 1 : litEq + 1)]);
+            continue;
+          }
+        }
+        if (a.startsWith('-') && !a.startsWith('--') && a.length > 2) {
+          let litShortPrefix = '';
+          let litValIdx = -1;
+          for (let k = 1; k < a.length; k++) {
+            const ch = a[k];
+            if (!/[A-Za-z0-9]/.test(ch)) break;
+            if (shortValChars.has(ch)) {
+              litShortPrefix = a.slice(0, k + 1);
+              litValIdx = k + 1;
+              break;
+            }
+          }
+          if (litValIdx !== -1 && flagVariants.every((fv) => fv.startsWith(litShortPrefix) && fv.length > litShortPrefix.length)) {
+            processShortFlagString(a, tok, () => tokens[++i]);
+            continue;
+          }
+        }
+
+        let consumedNext = false;
+        const getNextOnce = (): ShellToken | undefined => {
+          if (!consumedNext) {
+            consumedNext = true;
+            return tokens[++i];
+          }
+          return tokens[i];
+        };
+        let sawDashDash = false;
+        for (const fv of flagVariants) {
+          if (fv === '--') {
+            sawDashDash = true;
+            continue;
+          }
+          if (fv.startsWith('--')) {
+            const mEq = fv.indexOf('=');
+            if (mEq !== -1) {
+              fl.push([fv.slice(0, mEq), makeLiteralToken(fv.slice(mEq + 1))]);
+            } else if (vals.includes(fv)) {
+              fl.push([fv, getNextOnce() ?? EMPTY_TOKEN]);
+            } else {
+              fl.push([fv, EMPTY_TOKEN]);
+            }
+          } else {
+            processShortFlagString(fv, null, getNextOnce);
+          }
+        }
+        if (sawDashDash) dd = true;
+        continue;
+      }
+      if (canTokenElide(tok) && variants.every((v) => v === '')) {
+        continue;
+      }
+      pos.push(tok);
+      continue;
+    }
     if (!dd && a.startsWith('-') && a !== '-') {
       if (a.startsWith('--')) {
         const eq = a.indexOf('=');
@@ -357,61 +432,11 @@ function parseTokenFlags(tokens: readonly ShellToken[], valSpec = ''): [Array<[s
           fl.push([a.slice(0, eq), sliceShellToken(tok, eq + 1, rawEq !== -1 ? rawEq + 1 : eq + 1)]);
         } else if (vals.includes(a)) {
           fl.push([a, tokens[++i] ?? EMPTY_TOKEN]);
-        } else if (tok.hasUnquotedBrace || a.includes('${')) {
-          const variants = expandWordVariants(tok);
-          const matchedLong = variants.find((v) => v.startsWith('--'));
-          if (matchedLong !== undefined) {
-            const mEq = matchedLong.indexOf('=');
-            if (mEq !== -1) {
-              fl.push([matchedLong.slice(0, mEq), makeLiteralToken(matchedLong.slice(mEq + 1))]);
-            } else if (vals.includes(matchedLong)) {
-              fl.push([matchedLong, tokens[++i] ?? EMPTY_TOKEN]);
-            } else {
-              fl.push([matchedLong, EMPTY_TOKEN]);
-            }
-          } else {
-            fl.push([a, EMPTY_TOKEN]);
-          }
         } else {
           fl.push([a, EMPTY_TOKEN]);
         }
       } else {
-        const firstChar = a[1];
-        if (!/[A-Za-z0-9]/.test(firstChar) && (tok.hasUnquotedBrace || a.includes('${'))) {
-          const variants = expandWordVariants(tok);
-          const flagVar = variants.find((v) => v.startsWith('-') && v.length > 1 && /[A-Za-z0-9-]/.test(v[1]));
-          if (flagVar !== undefined) {
-            if (flagVar === '--') {
-              dd = true;
-            } else if (flagVar.startsWith('--')) {
-              const mEq = flagVar.indexOf('=');
-              if (mEq !== -1) fl.push([flagVar.slice(0, mEq), makeLiteralToken(flagVar.slice(mEq + 1))]);
-              else if (vals.includes(flagVar)) fl.push([flagVar, tokens[++i] ?? EMPTY_TOKEN]);
-              else fl.push([flagVar, EMPTY_TOKEN]);
-            } else {
-              processShortFlagString(flagVar, null, () => tokens[++i]);
-            }
-            continue;
-          }
-        }
         processShortFlagString(a, tok, () => tokens[++i]);
-      }
-    } else if (!dd && (tok.hasUnquotedBrace || a.includes('${'))) {
-      const variants = expandWordVariants(tok);
-      const flagVar = variants.find((v) => v.startsWith('-') && v !== '-');
-      if (flagVar !== undefined) {
-        if (flagVar === '--') {
-          dd = true;
-        } else if (flagVar.startsWith('--')) {
-          const mEq = flagVar.indexOf('=');
-          if (mEq !== -1) fl.push([flagVar.slice(0, mEq), makeLiteralToken(flagVar.slice(mEq + 1))]);
-          else if (vals.includes(flagVar)) fl.push([flagVar, tokens[++i] ?? EMPTY_TOKEN]);
-          else fl.push([flagVar, EMPTY_TOKEN]);
-        } else {
-          processShortFlagString(flagVar, null, () => tokens[++i]);
-        }
-      } else {
-        pos.push(tok);
       }
     } else {
       pos.push(tok);
@@ -430,9 +455,9 @@ export function parseShellSegments(cmd: string): Array<[string[], string[], stri
     const redirIn: string[] = [];
     for (const tok of entry.tokens) {
       const val = pickDirToken(tok);
-      if (tok.role === 'redir-out') redirOut.push(val);
-      else if (tok.role === 'redir-in') redirIn.push(val);
-      else if (tok.role === 'arg') args.push(val);
+      if (tok.role === 'redir-out' || tok.role === 'redir-rw') redirOut.push(val);
+      if (tok.role === 'redir-in' || tok.role === 'redir-rw') redirIn.push(val);
+      if (tok.role === 'arg') args.push(val);
     }
     if (args.length > 0 || redirOut.length > 0 || redirIn.length > 0) {
       segs.push([args, redirOut, redirIn]);
@@ -460,6 +485,8 @@ function targetFromCommand(
   canReadPatch?: (file: string) => boolean,
   depth = 0,
   inheritedCdPath?: string,
+  initialPrevCwds: readonly string[] = [],
+  initialDirStack: readonly (readonly string[])[] = [],
 ): ShellTarget | null {
   if (depth > MAX_NESTED_CMD_DEPTH) {
     pushWarning(
@@ -470,10 +497,12 @@ function targetFromCommand(
   }
 
   const initialBases = typeof cwdInput === 'string' ? [cwdInput] : cwdInput.length > 0 ? [...new Set(cwdInput)] : [''];
-  let currentCwds = [...initialBases];
-  let prevCwds: string[] = [];
+  const dirState: DirStackState = {
+    currentCwds: [...initialBases],
+    prevCwds: [...initialPrevCwds],
+    dirStack: initialDirStack.map((d) => [...d]),
+  };
   let shellCdPath = inheritedCdPath ?? env.CDPATH ?? '';
-  const dirStack: string[][] = [];
   const subshellStack: Array<{ cwds: string[]; prev: string[]; stack: string[][]; skipAnd: boolean; cdPath: string }> = [];
   let skipAndChain = false;
 
@@ -481,7 +510,7 @@ function targetFromCommand(
     const out: string[] = [];
     for (const tok of toks) {
       try {
-        for (const p of expandTokenPathCandidates(tok, prev, bases, env, dirStack)) {
+        for (const p of expandTokenPathCandidates(tok, prev, bases, env, dirState.dirStack)) {
           out.push(p);
         }
       } catch (err) {
@@ -494,9 +523,9 @@ function targetFromCommand(
   for (const entry of parseCommandSegments(command)) {
     if (entry.kind === 'push-subshell') {
       subshellStack.push({
-        cwds: [...currentCwds],
-        prev: [...prevCwds],
-        stack: dirStack.map((d) => [...d]),
+        cwds: [...dirState.currentCwds],
+        prev: [...dirState.prevCwds],
+        stack: dirState.dirStack.map((d) => [...d]),
         skipAnd: skipAndChain,
         cdPath: shellCdPath,
       });
@@ -505,11 +534,11 @@ function targetFromCommand(
     if (entry.kind === 'pop-subshell') {
       const saved = subshellStack.pop();
       if (saved !== undefined) {
-        currentCwds = saved.cwds;
-        prevCwds = saved.prev;
+        dirState.currentCwds = saved.cwds;
+        dirState.prevCwds = saved.prev;
         shellCdPath = saved.cdPath;
-        dirStack.length = 0;
-        dirStack.push(...saved.stack);
+        dirState.dirStack.length = 0;
+        dirState.dirStack.push(...saved.stack);
         skipAndChain = saved.skipAnd;
       }
       continue;
@@ -521,18 +550,28 @@ function targetFromCommand(
       continue;
     }
 
-    const redirOutTokens = tokens.filter((t) => t.role === 'redir-out');
-    const redirOutPaths = expandWriteTokens(redirOutTokens, prevCwds, currentCwds);
-    let found = firstSourceAcrossBases(redirOutPaths, currentCwds, 'redirect', warnings);
+    const redirOutTokens = tokens.filter((t) => t.role === 'redir-out' || t.role === 'redir-rw');
+    const redirOutPaths = expandWriteTokens(redirOutTokens, dirState.prevCwds, dirState.currentCwds);
+    let found = firstSourceAcrossBases(redirOutPaths, dirState.currentCwds, 'redirect', warnings);
     if (found) return found;
 
     for (const nestedCmd of nestedCommands) {
-      const nestedFound = targetFromCommand(nestedCmd, currentCwds, env, warnings, canReadPatch, depth + 1, shellCdPath);
+      const nestedFound = targetFromCommand(
+        nestedCmd,
+        dirState.currentCwds,
+        env,
+        warnings,
+        canReadPatch,
+        depth + 1,
+        shellCdPath,
+        dirState.prevCwds,
+        dirState.dirStack,
+      );
       if (nestedFound) return nestedFound;
     }
 
     const argTokens = tokens.filter((t) => t.role === 'arg');
-    const redirInTokens = tokens.filter((t) => t.role === 'redir-in');
+    const redirInTokens = tokens.filter((t) => t.role === 'redir-in' || t.role === 'redir-rw');
     const hereStringTokens = tokens.filter((t) => t.role === 'here-string');
     let unwrapped: ReturnType<typeof unwrapCommandArgs>;
     try {
@@ -541,36 +580,34 @@ function targetFromCommand(
       pushWarning(warnings, classifyDirResolutionWarning(err, 'dir'));
       continue;
     }
-    const { cmdToken, cmdLowers, rest: unwrappedRest, wrapperDirs, wrapperCommands, inlineCdPath } = unwrapped;
+    const { cmdToken, cmdLowers, rest: unwrappedRest, wrapperDirGroups, wrapperCommands, wrapperClearsEnv, inlineCdPath } = unwrapped;
     const activeCdPath = inlineCdPath ?? shellCdPath;
     if (cmdToken === null && inlineCdPath !== null && separator !== '|' && separator !== '|&') {
       shellCdPath = inlineCdPath;
     }
 
-    let effBases = [...currentCwds];
-    let invalidWrapperDir = false;
-    for (const dirTok of wrapperDirs) {
+    let effBases = [...dirState.currentCwds];
+    if (wrapperDirGroups.length > 0) {
       try {
-        const res = resolveExpandedDirCandidates(dirTok, effBases, prevCwds, env, dirStack, true);
+        const res = resolveWrapperDirGroups(wrapperDirGroups, effBases, dirState.prevCwds, env, dirState.dirStack, true);
         if (res.credentialHit !== null) {
           pushWarning(
             warnings,
             'test-first: warning (REQ-HRN-071): skipped credential-matched command directory without reading it (REQ-SEC-164). Pass a non-credential repository path and run `npm run check` to verify.',
           );
-          invalidWrapperDir = true;
-          break;
+          continue;
         }
         effBases = res.dirs;
       } catch (err) {
         pushWarning(warnings, classifyDirResolutionWarning(err, 'dir'));
-        invalidWrapperDir = true;
-        break;
+        continue;
       }
     }
-    if (invalidWrapperDir) continue;
 
+    const childPrevCwds = wrapperClearsEnv ? [] : dirState.prevCwds;
+    const childDirStack = wrapperClearsEnv ? [] : dirState.dirStack;
     for (const wrapperCmd of wrapperCommands) {
-      const nestedFound = targetFromCommand(wrapperCmd, effBases, env, warnings, canReadPatch, depth + 1, activeCdPath);
+      const nestedFound = targetFromCommand(wrapperCmd, effBases, env, warnings, canReadPatch, depth + 1, activeCdPath, childPrevCwds, childDirStack);
       if (nestedFound) return nestedFound;
     }
     if (cmdToken === null) continue;
@@ -585,58 +622,27 @@ function targetFromCommand(
       pushWarning(warnings, classifyDirResolutionWarning(err, 'dir'));
     }
     for (const nestedCmd of nestedInterpCmds) {
-      const nestedFound = targetFromCommand(nestedCmd, effBases, env, warnings, canReadPatch, depth + 1, activeCdPath);
+      const nestedFound = targetFromCommand(nestedCmd, effBases, env, warnings, canReadPatch, depth + 1, activeCdPath, childPrevCwds, childDirStack);
       if (nestedFound) return nestedFound;
     }
 
-    let invalidGitBase = false;
     if (activeCmds.has('git')) {
-      let i = 0;
-      while (i < rest.length) {
-        const cur = rest[i];
-        const arg = pickDirToken(cur);
-        let flagVariants: string[];
-        try {
-          flagVariants = cur.hasUnquotedBrace || arg.includes('${') ? [...new Set([arg, ...expandWordVariants(cur)])] : [arg];
-        } catch (err) {
-          pushWarning(warnings, classifyDirResolutionWarning(err, 'git-c'));
-          invalidGitBase = true;
-          break;
-        }
-        if (!flagVariants.some((v) => v.startsWith('-'))) break;
-        const attachedC = arg.startsWith('-C') && arg.length > 2;
-        const expandedAttachedC = !attachedC ? flagVariants.find((v) => v.startsWith('-C') && v.length > 2) : undefined;
-        if (arg === '-C' || flagVariants.includes('-C') || attachedC || expandedAttachedC !== undefined) {
-          const dirTok = attachedC
-            ? sliceAfterPrefix(cur, 2, '-C')
-            : expandedAttachedC !== undefined
-              ? makeLiteralToken(expandedAttachedC.slice(2))
-              : rest[i + 1];
-          if (dirTok !== undefined) {
-            try {
-              const res = resolveExpandedDirCandidates(dirTok, effBases, prevCwds, env, dirStack, true);
-              if (res.credentialHit !== null) {
-                pushWarning(
-                  warnings,
-                  'test-first: warning (REQ-HRN-071): skipped credential-matched git -C target without reading it (REQ-SEC-164). Pass a non-credential repository path and run `npm run check` to verify.',
-                );
-                invalidGitBase = true;
-                break;
-              }
-              effBases = res.dirs;
-            } catch (err) {
-              pushWarning(warnings, classifyDirResolutionWarning(err, 'git-c'));
-              invalidGitBase = true;
-              break;
-            }
-          }
-          i += attachedC || expandedAttachedC !== undefined ? 1 : 2;
-          continue;
-        }
-        i += flagVariants.some((v) => /^(?:-c|--(?:git-dir|work-tree|namespace|super-prefix|config-env))$/.test(v)) ? 2 : 1;
+      let gitRes: ReturnType<typeof resolveGitCFlags>;
+      try {
+        gitRes = resolveGitCFlags(rest, effBases, dirState.prevCwds, env, dirState.dirStack);
+      } catch (err) {
+        pushWarning(warnings, classifyDirResolutionWarning(err, 'git-c'));
+        continue;
       }
-      if (invalidGitBase) continue;
-      const subTok = rest[i];
+      if (gitRes.credentialHit !== null) {
+        pushWarning(
+          warnings,
+          'test-first: warning (REQ-HRN-071): skipped credential-matched git -C target without reading it (REQ-SEC-164). Pass a non-credential repository path and run `npm run check` to verify.',
+        );
+        continue;
+      }
+      effBases = gitRes.dirs;
+      const subTok = rest[gitRes.nextIndex];
       let subNames: string[] = [];
       if (subTok !== undefined) {
         try {
@@ -647,7 +653,7 @@ function targetFromCommand(
         }
       }
       activeCmds = new Set(subNames.map((s) => `git ${s.toLowerCase()}`));
-      rest = rest.slice(i + 1);
+      rest = rest.slice(gitRes.nextIndex + 1);
     }
 
     if (activeCmds.has('tee')) {
@@ -658,7 +664,7 @@ function targetFromCommand(
         pushWarning(warnings, classifyDirResolutionWarning(err, 'write'));
         continue;
       }
-      const targets = expandWriteTokens(pos, prevCwds, effBases);
+      const targets = expandWriteTokens(pos, dirState.prevCwds, effBases);
       found = firstSourceAcrossBases(targets, effBases, 'tee', warnings);
     } else if (activeCmds.has('sed')) {
       let fl: Array<[string, ShellToken]>;
@@ -670,35 +676,50 @@ function targetFromCommand(
         continue;
       }
       if (fl.some(([f]) => /^--in-place$|^-(?![ef-])[^-]*i/.test(f))) {
-        found = firstSourceAcrossBases(expandWriteTokens(pos, prevCwds, effBases), effBases, 'sed -i', warnings);
+        found = firstSourceAcrossBases(expandWriteTokens(pos, dirState.prevCwds, effBases), effBases, 'sed -i', warnings);
       }
     } else if (activeCmds.has('perl')) {
       let [inP, hasE, i] = [false, false, 0];
       let flagErr = false;
       while (i < rest.length) {
         const cur = rest[i];
-        let variants: string[];
+        let rawVariants: string[];
         try {
-          variants = cur.hasUnquotedBrace || cur.posix.includes('${') ? expandWordVariants(cur) : [cur.posix];
+          rawVariants = cur.hasUnquotedBrace || cur.posix.includes('${') ? expandWordVariants(cur) : [cur.posix];
         } catch (err) {
           pushWarning(warnings, classifyDirResolutionWarning(err, 'write'));
           flagErr = true;
           break;
         }
-        const a = variants.find((v) => v.startsWith('-') && v !== '-');
-        if (a === undefined) break;
-        i += 1;
-        if (a === '--') break;
-        const [ei, ii] = a.startsWith('--') ? [-1, -1] : [a.search(/[eE]/), a.indexOf('i')];
-        if (a === '-I' || a === '-M' || a === '-m') i += 1;
-        else {
-          if (ii !== -1 && (ei === -1 || ii < ei)) inP = true;
-          if (ei !== -1) [hasE, i] = [true, i + (ei === a.length - 1 ? 1 : 0)];
+        const variants = cleanExpandedVariants(rawVariants, cur.posix);
+        const flagVariants = variants.filter((v) => v.startsWith('-') && v !== '-');
+        if (flagVariants.length === 0) {
+          if (canTokenElide(cur) && variants.every((v) => v === '')) {
+            i += 1;
+            continue;
+          }
+          break;
         }
+        i += 1;
+        if (flagVariants.includes('--')) break;
+        let consumeNext = false;
+        for (const a of flagVariants) {
+          const [ei, ii] = a.startsWith('--') ? [-1, -1] : [a.search(/[eE]/), a.indexOf('i')];
+          if (a === '-I' || a === '-M' || a === '-m') {
+            consumeNext = true;
+          } else {
+            if (ii !== -1 && (ei === -1 || ii < ei)) inP = true;
+            if (ei !== -1) {
+              hasE = true;
+              if (ei === a.length - 1) consumeNext = true;
+            }
+          }
+        }
+        if (consumeNext) i += 1;
       }
       if (flagErr) continue;
       if (inP) {
-        found = firstSourceAcrossBases(expandWriteTokens(rest.slice(hasE ? i : i + 1), prevCwds, effBases), effBases, 'perl -i', warnings);
+        found = firstSourceAcrossBases(expandWriteTokens(rest.slice(hasE ? i : i + 1), dirState.prevCwds, effBases), effBases, 'perl -i', warnings);
       }
     } else if (activeCmds.has('cp') || activeCmds.has('mv') || activeCmds.has('install')) {
       const isInstall = activeCmds.has('install');
@@ -712,19 +733,19 @@ function targetFromCommand(
         pushWarning(warnings, classifyDirResolutionWarning(err, 'write'));
         continue;
       }
-      const tDirTok = fl.find(([f]) => f === '-t' || f === '--target-directory')?.[1];
-      const dstTokens = tDirTok ? [tDirTok] : pos.length >= 2 ? [pos[pos.length - 1]] : [];
-      const srcTokens = tDirTok ? pos : pos.length >= 2 ? pos.slice(0, -1) : [];
+      const tDirToks = fl.filter(([f]) => f === '-t' || f === '--target-directory').map(([, v]) => v);
+      const dstTokens = tDirToks.length > 0 ? tDirToks : pos.length >= 2 ? [pos[pos.length - 1]] : [];
+      const srcTokens = tDirToks.length > 0 ? pos : pos.length >= 2 ? pos.slice(0, -1) : [];
       const out: string[] = [];
-      const expandedSrcs = expandWriteTokens(srcTokens, prevCwds, effBases);
-      for (const dst of expandWriteTokens(dstTokens, prevCwds, effBases)) {
+      const expandedSrcs = expandWriteTokens(srcTokens, dirState.prevCwds, effBases);
+      for (const dst of expandWriteTokens(dstTokens, dirState.prevCwds, effBases)) {
         if (dst === '') continue;
         out.push(dst);
         for (const s of expandedSrcs) {
           if (s !== '') out.push(path.join(dst, path.basename(s)));
         }
       }
-      const mvTargets = isMv ? [...out, ...expandWriteTokens(pos, prevCwds, effBases)] : out;
+      const mvTargets = isMv ? [...out, ...expandWriteTokens(pos, dirState.prevCwds, effBases)] : out;
       found = firstSourceAcrossBases(mvTargets, effBases, patternName, warnings);
     } else if (activeCmds.has('patch') || activeCmds.has('git apply')) {
       const isPatch = activeCmds.has('patch');
@@ -739,19 +760,21 @@ function targetFromCommand(
       }
       if (!fl.some(([f]) => (isPatch ? f === '--dry-run' : /^--(?:check|stat|summary|numstat)$/.test(f)))) {
         const dirFlags = fl.filter(([f]) => (isPatch ? f === '-d' || f === '--directory' : f === '--directory')).map(([, v]) => v);
+        const repoRoots = isPatch ? [] : [...new Set(effBases.map((b) => findRepoRoot(toOsPath(b))))];
         const applyBasesSet = new Set<string>();
         let invalidDir = false;
         if (dirFlags.length === 0) {
-          for (const b of effBases) {
-            const osBase = toOsPath(b);
-            applyBasesSet.add(isPatch ? osBase : findRepoRoot(osBase));
+          if (isPatch) {
+            for (const b of effBases) applyBasesSet.add(toOsPath(b));
+          } else {
+            for (const r of repoRoots) applyBasesSet.add(r);
           }
         } else if (isPatch) {
           let cumulativeBases = [...effBases];
           for (const dTok of dirFlags) {
             if (dTok.posix === '' && dTok.raw === '') continue;
             try {
-              const res = resolveExpandedDirCandidates(dTok, cumulativeBases, prevCwds, env, dirStack, false);
+              const res = resolveExpandedDirCandidates(dTok, cumulativeBases, dirState.prevCwds, env, dirState.dirStack, false);
               cumulativeBases = res.dirs;
             } catch (err) {
               pushWarning(warnings, classifyDirResolutionWarning(err, 'patch-d'));
@@ -765,7 +788,7 @@ function targetFromCommand(
               const lastDirTok = dirFlags[dirFlags.length - 1];
               if (lastDirTok.posix !== '' || lastDirTok.raw !== '') {
                 try {
-                  const lastRes = resolveExpandedDirCandidates(lastDirTok, effBases, prevCwds, env, dirStack, false);
+                  const lastRes = resolveExpandedDirCandidates(lastDirTok, effBases, dirState.prevCwds, env, dirState.dirStack, false);
                   for (const b of lastRes.dirs) applyBasesSet.add(toOsPath(b));
                 } catch (err) {
                   pushWarning(warnings, classifyDirResolutionWarning(err, 'patch-d'));
@@ -775,11 +798,11 @@ function targetFromCommand(
             }
           }
         } else {
-          // Real `git apply` uses the last --directory flag.
+          // Real `git apply` anchors `--directory` to the repository root and uses the last flag.
           const lastDirTok = dirFlags[dirFlags.length - 1];
           if (lastDirTok.posix !== '' || lastDirTok.raw !== '') {
             try {
-              const res = resolveExpandedDirCandidates(lastDirTok, effBases, prevCwds, env, dirStack, false);
+              const res = resolveExpandedDirCandidates(lastDirTok, repoRoots, dirState.prevCwds, env, dirState.dirStack, false);
               for (const b of res.dirs) applyBasesSet.add(toOsPath(b));
             } catch (err) {
               pushWarning(warnings, classifyDirResolutionWarning(err, 'patch-d'));
@@ -791,22 +814,27 @@ function targetFromCommand(
         const applyBases = [...applyBasesSet];
 
         const outputTokens = isPatch ? fl.filter(([f]) => f === '-o' || f === '--output').map(([, v]) => v) : [];
-        const outputTargets = expandWriteTokens(outputTokens, prevCwds, effBases).filter((v) => v !== '');
+        const outputTargets = expandWriteTokens(outputTokens, dirState.prevCwds, effBases).filter((v) => v !== '');
         if (outputTargets.length > 0) {
           const outBases = [...new Set([...effBases, ...applyBases])];
           found = firstSourceAcrossBases(outputTargets, outBases, patternName, warnings);
           if (found) return found;
         }
 
-        const pf = fl.find(([f]) => f === '-p' || f === '--strip' || /^-p\d+$/.test(f));
+        // Real `git apply --include` matches post-`--directory` repo-root-relative paths.
+        if (!isPatch) {
+          const includeTokens = fl.filter(([f]) => f === '--include').map(([, v]) => v);
+          if (includeTokens.length > 0) {
+            const includePaths = expandWriteTokens(includeTokens, dirState.prevCwds, effBases);
+            found = firstSourceAcrossBases(includePaths, repoRoots, patternName, warnings);
+            if (found) return found;
+          }
+        }
+
+        const pFlags = fl.filter(([f]) => f === '-p' || f === '--strip' || /^-p\d+$/.test(f));
+        const pf = pFlags.length > 0 ? pFlags[pFlags.length - 1] : undefined;
         const strip = pf ? Number(pf[1].posix || pf[0].slice(2)) || 0 : isPatch ? null : 1;
-        const paths = isPatch
-          ? [...expandWriteTokens(pos, prevCwds, effBases), ...outputTargets]
-          : expandWriteTokens(
-              fl.filter(([f]) => f === '--include').map(([, v]) => v),
-              prevCwds,
-              effBases,
-            );
+        const paths = isPatch ? [...expandWriteTokens(pos, dirState.prevCwds, effBases), ...outputTargets] : [];
         const patchReadBasesForArgs = isPatch ? [...new Set([...effBases, ...applyBases])] : effBases;
         const patchFileEntries: Array<{ tok: ShellToken; readBases: readonly string[] }> = [
           ...redirInTokens.map((tok) => ({ tok, readBases: effBases })),
@@ -817,7 +845,7 @@ function targetFromCommand(
           if (tok.posix === '' && tok.raw === '') continue;
           let expandedFiles: string[];
           try {
-            expandedFiles = expandDirTokenRawCandidates(tok, prevCwds, effBases, env, dirStack);
+            expandedFiles = expandDirTokenRawCandidates(tok, dirState.prevCwds, effBases, env, dirState.dirStack);
           } catch (err) {
             pushWarning(warnings, classifyDirResolutionWarning(err, 'write'));
             continue;
@@ -916,7 +944,7 @@ function targetFromCommand(
       const hasF = (s: string, l: string): boolean => fl.some(([f]) => f === l || (!f.startsWith('--') && f.includes(s)));
       const ok = isCheckout ? !fl.some(([f]) => f === '-b' || f === '-B' || f === '--orphan') : !hasF('S', '--staged') || hasF('W', '--worktree');
       if (ok) {
-        found = firstSourceAcrossBases(expandWriteTokens(pos, prevCwds, effBases), effBases, isCheckout ? 'git checkout' : 'git restore', warnings);
+        found = firstSourceAcrossBases(expandWriteTokens(pos, dirState.prevCwds, effBases), effBases, isCheckout ? 'git checkout' : 'git restore', warnings);
       }
     } else if (separator !== '|' && separator !== '|&') {
       if (activeCmds.has('export') || activeCmds.has('typeset') || activeCmds.has('declare') || activeCmds.has('local')) {
@@ -929,15 +957,15 @@ function targetFromCommand(
         }
       } else if (activeCmds.has('popd') || activeCmds.has('pop-location')) {
         try {
-          const popTransition = resolvePopdTransition(activeCmds.has('popd') ? rest : [], dirStack.length);
+          const popTransition = resolvePopdTransition(activeCmds.has('popd') ? rest : [], dirState.dirStack.length);
           if (popTransition.kind === 'pop-and-set') {
-            const popped = dirStack.pop();
+            const popped = dirState.dirStack.pop();
             if (popped !== undefined) {
-              prevCwds = currentCwds;
-              currentCwds = popped;
+              dirState.prevCwds = dirState.currentCwds;
+              dirState.currentCwds = popped;
             }
           } else if (popTransition.kind === 'remove-stack-index' && popTransition.stackIndex !== undefined) {
-            dirStack.splice(popTransition.stackIndex, 1);
+            dirState.dirStack.splice(popTransition.stackIndex, 1);
           }
         } catch (err) {
           pushWarning(warnings, classifyDirResolutionWarning(err, 'dir'));
@@ -945,50 +973,8 @@ function targetFromCommand(
         }
       } else {
         try {
-          const transition = resolveCdTransition(cmdLowers, rest, effBases, prevCwds, env, activeCdPath, dirStack);
-          if (transition.kind === 'swap-prev') {
-            if (prevCwds.length > 0) {
-              const next = prevCwds;
-              prevCwds = currentCwds;
-              currentCwds = next;
-            }
-          } else if (transition.kind === 'swap-top') {
-            const top = dirStack.pop();
-            if (top !== undefined) {
-              dirStack.push(currentCwds);
-              prevCwds = currentCwds;
-              currentCwds = top;
-            }
-          } else if (transition.kind === 'rotate-stack' && transition.rotateIndex !== undefined) {
-            const dirs = [currentCwds, ...[...dirStack].reverse()];
-            const r = transition.rotateIndex;
-            if (r > 0 && r < dirs.length) {
-              const rotated = [...dirs.slice(r), ...dirs.slice(0, r)];
-              prevCwds = currentCwds;
-              currentCwds = rotated[0];
-              dirStack.length = 0;
-              dirStack.push(...rotated.slice(1).reverse());
-            }
-          } else if (transition.kind === 'rotate-stack-only' && transition.rotateIndex !== undefined) {
-            if (dirStack.length > 1) {
-              const stackTopFirst = [...dirStack].reverse();
-              const r = transition.rotateIndex % stackTopFirst.length;
-              if (r > 0) {
-                const rotated = [...stackTopFirst.slice(r), ...stackTopFirst.slice(0, r)];
-                dirStack.length = 0;
-                dirStack.push(...rotated.reverse());
-              }
-            }
-          } else if (transition.kind === 'push-stack-only' && transition.nextCwds !== undefined) {
-            dirStack.push(transition.nextCwds);
-          } else if (transition.kind === 'push-and-set' && transition.nextCwds !== undefined) {
-            dirStack.push(currentCwds);
-            prevCwds = currentCwds;
-            currentCwds = transition.nextCwds;
-          } else if (transition.kind === 'set' && transition.nextCwds !== undefined) {
-            prevCwds = currentCwds;
-            currentCwds = transition.nextCwds;
-          }
+          const transition = resolveCdTransition(cmdLowers, rest, effBases, dirState.prevCwds, env, activeCdPath, dirState.dirStack);
+          applyDirStackTransition(dirState, transition);
         } catch (err) {
           pushWarning(warnings, classifyDirResolutionWarning(err, 'dir'));
           if (separator === '&&') skipAndChain = true;

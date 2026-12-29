@@ -785,7 +785,7 @@ export interface ShellToken {
   hasUnquotedBrace: boolean;
   rawUnits: CharUnit[];
   posixUnits: CharUnit[];
-  role: 'arg' | 'redir-in' | 'redir-out' | 'here-string';
+  role: 'arg' | 'redir-in' | 'redir-out' | 'redir-rw' | 'here-string';
 }
 
 function unitsHaveUnquotedBrace(units: readonly CharUnit[]): boolean {
@@ -1808,7 +1808,7 @@ export function parseCommandSegments(text: string): CommandEntry[] {
       flushToken();
       if (text[i + 1] === '>') {
         i += 1;
-        bucket = 'redir-out';
+        bucket = 'redir-rw';
         fdDupCandidate = false;
       } else if (text[i + 1] === '<') {
         i += 1;
@@ -1851,7 +1851,9 @@ export interface UnwrappedCommand {
   cmdLowers: string[];
   rest: ShellToken[];
   wrapperDirs: ShellToken[];
+  wrapperDirGroups: ShellToken[][];
   wrapperCommands: string[];
+  wrapperClearsEnv: boolean;
   inlineCdPath: string | null;
 }
 
@@ -1873,6 +1875,20 @@ export function expandWordVariants(tok: ShellToken): string[] {
   return [...out];
 }
 
+/** Filters unexpanded raw `${...}` forms when clean expanded variants exist. */
+export function cleanExpandedVariants(variants: readonly string[], rawToken: string): string[] {
+  if (!rawToken.includes('${')) return [...variants];
+  const cleaned = variants.filter((v) => !v.includes('${'));
+  return cleaned.length > 0 ? cleaned : [...variants];
+}
+
+/** True when an unquoted token can expand to empty string and be word-elided by the shell. */
+export function canTokenElide(tok: ShellToken): boolean {
+  if (tok.posixUnits.length === 0 || !tok.posixUnits.every((u) => u.unquoted)) return false;
+  if (!tok.hasUnquotedBrace && !tok.posix.includes('${')) return false;
+  return expandWordVariants(tok).includes('');
+}
+
 export function expandCommandNames(tok: ShellToken): string[] {
   const out = new Set<string>();
   const units = pickDirUnits(tok);
@@ -1891,8 +1907,16 @@ export function expandCommandNames(tok: ShellToken): string[] {
 export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCommand {
   let idx = 0;
   const wrapperDirs: ShellToken[] = [];
+  const wrapperDirGroups: ShellToken[][] = [];
   const wrapperCommands: string[] = [];
+  let wrapperClearsEnv = false;
   let inlineCdPath: string | null = null;
+
+  const pushDirGroup = (group: ShellToken[]): void => {
+    if (group.length === 0) return;
+    wrapperDirGroups.push(group);
+    for (const t of group) wrapperDirs.push(t);
+  };
 
   const captureAssignment = (tok: ShellToken): void => {
     if (tok.posix.startsWith('CDPATH=')) {
@@ -1930,12 +1954,16 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
     if (bases.includes('time')) {
       idx += 1;
       while (idx < argTokens.length) {
-        const fVars = expandWordVariants(argTokens[idx]);
+        const fVars = cleanExpandedVariants(expandWordVariants(argTokens[idx]), argTokens[idx].posix);
         if (fVars.includes('--')) {
           idx += 1;
           break;
         }
         if (fVars.includes('-p')) {
+          idx += 1;
+          continue;
+        }
+        if (canTokenElide(argTokens[idx]) && (fVars.every((v) => v === '') || (idx + 1 < argTokens.length && argTokens[idx + 1].posix.startsWith('-')))) {
           idx += 1;
           continue;
         }
@@ -1945,7 +1973,7 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
     }
     if (bases.includes('builtin') || bases.includes('nohup')) {
       idx += 1;
-      if (idx < argTokens.length && expandWordVariants(argTokens[idx]).includes('--')) idx += 1;
+      if (idx < argTokens.length && cleanExpandedVariants(expandWordVariants(argTokens[idx]), argTokens[idx].posix).includes('--')) idx += 1;
       continue;
     }
     if (bases.includes('noglob') || bases.includes('nocorrect')) {
@@ -1959,7 +1987,7 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
     if (bases.includes('nice')) {
       let j = idx + 1;
       while (j < argTokens.length) {
-        const fVars = expandWordVariants(argTokens[j]);
+        const fVars = cleanExpandedVariants(expandWordVariants(argTokens[j]), argTokens[j].posix);
         if (fVars.includes('--')) {
           j += 1;
           break;
@@ -1972,6 +2000,10 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
           j += 1;
           continue;
         }
+        if (canTokenElide(argTokens[j]) && (fVars.every((v) => v === '') || (j + 1 < argTokens.length && argTokens[j + 1].posix.startsWith('-')))) {
+          j += 1;
+          continue;
+        }
         break;
       }
       idx = j;
@@ -1981,37 +2013,58 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
       let j = idx + 1;
       let inspectOnly = false;
       while (j < argTokens.length) {
-        const fVars = expandWordVariants(argTokens[j]);
+        const fVars = cleanExpandedVariants(expandWordVariants(argTokens[j]), argTokens[j].posix);
         if (fVars.includes('--')) {
           j += 1;
           break;
         }
-        const matchFlag = fVars.find((f) => /^-[pvV]+$/.test(f));
-        if (matchFlag !== undefined) {
-          if (matchFlag.includes('v') || matchFlag.includes('V')) inspectOnly = true;
+        const matchFlags = fVars.filter((f) => /^-[pvV]+$/.test(f));
+        if (matchFlags.length > 0) {
+          if (matchFlags.every((f) => f.includes('v') || f.includes('V'))) inspectOnly = true;
+          j += 1;
+          continue;
+        }
+        if (canTokenElide(argTokens[j]) && (fVars.every((v) => v === '') || (j + 1 < argTokens.length && argTokens[j + 1].posix.startsWith('-')))) {
           j += 1;
           continue;
         }
         break;
       }
-      if (inspectOnly) return { cmdToken: null, cmdName: '', cmdLower: '', cmdLowers: [], rest: [], wrapperDirs, wrapperCommands, inlineCdPath };
+      if (inspectOnly) {
+        return {
+          cmdToken: null,
+          cmdName: '',
+          cmdLower: '',
+          cmdLowers: [],
+          rest: [],
+          wrapperDirs,
+          wrapperDirGroups,
+          wrapperCommands,
+          wrapperClearsEnv,
+          inlineCdPath,
+        };
+      }
       idx = j;
       continue;
     }
     if (bases.includes('exec')) {
       let j = idx + 1;
       while (j < argTokens.length) {
-        const fVars = expandWordVariants(argTokens[j]);
+        const fVars = cleanExpandedVariants(expandWordVariants(argTokens[j]), argTokens[j].posix);
         if (fVars.includes('--')) {
           j += 1;
           break;
         }
-        const matchA = fVars.find((f) => /^-[cl]*a/.test(f));
-        if (matchA !== undefined) {
-          j += matchA.endsWith('a') ? 2 : 1;
+        const matchAs = fVars.filter((f) => /^-[cl]*a/.test(f));
+        if (matchAs.length > 0) {
+          j += matchAs.some((f) => f.endsWith('a')) ? 2 : 1;
           continue;
         }
         if (fVars.some((f) => /^-[cl]+$/.test(f))) {
+          j += 1;
+          continue;
+        }
+        if (canTokenElide(argTokens[j]) && (fVars.every((v) => v === '') || (j + 1 < argTokens.length && argTokens[j + 1].posix.startsWith('-')))) {
           j += 1;
           continue;
         }
@@ -2022,7 +2075,17 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
     }
     if (bases.includes('env')) {
       let j = idx + 1;
-      let splitStr: string | null = null;
+      const splitStrs: string[] = [];
+      let separateSplitFlags = 0;
+      const addSplitPayloads = (payloads: readonly string[]): void => {
+        const nonEmpty = payloads.filter((s) => s.trim() !== '');
+        if (nonEmpty.length === 0) return;
+        separateSplitFlags += 1;
+        for (const s of nonEmpty) {
+          splitStrs.push(s);
+          wrapperCommands.push(`env ${s}`);
+        }
+      };
       while (j < argTokens.length) {
         const cur = argTokens[j];
         const f = cur.posix;
@@ -2031,104 +2094,130 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
           break;
         }
         if (f === '-') {
+          wrapperClearsEnv = true;
+          j += 1;
+          continue;
+        }
+        if (f === '-i' || f === '--ignore-environment') {
+          wrapperClearsEnv = true;
           j += 1;
           continue;
         }
         if (f === '--chdir') {
-          if (j + 1 < argTokens.length) wrapperDirs.push(argTokens[j + 1]);
+          if (j + 1 < argTokens.length) pushDirGroup([argTokens[j + 1]]);
           j += 2;
           continue;
         }
         if (f.startsWith('--chdir=')) {
           const rawEq = cur.raw.indexOf('=');
           const sliced = sliceShellToken(cur, '--chdir='.length, rawEq !== -1 ? rawEq + 1 : '--chdir='.length);
-          if (sliced.posix !== '' || sliced.raw !== '') wrapperDirs.push(sliced);
+          if (sliced.posix !== '' || sliced.raw !== '') pushDirGroup([sliced]);
           j += 1;
           continue;
         }
         if (f === '--split-string') {
-          if (j + 1 < argTokens.length) {
-            splitStr = argTokens[j + 1].posix;
-            if (splitStr.trim() !== '') wrapperCommands.push(`env ${splitStr}`);
-          }
+          if (j + 1 < argTokens.length) addSplitPayloads([argTokens[j + 1].posix]);
           j += 2;
           continue;
         }
         if (f.startsWith('--split-string=')) {
-          const val = f.slice('--split-string='.length);
-          if (val !== '') {
-            splitStr = val;
-            wrapperCommands.push(`env ${val}`);
-          }
+          addSplitPayloads([f.slice('--split-string='.length)]);
           j += 1;
           continue;
         }
         if (f === '--unset' || f === '--argv0') {
+          if (f === '--unset' && j + 1 < argTokens.length && argTokens[j + 1].posix === 'OLDPWD') {
+            wrapperClearsEnv = true;
+          }
           j += 2;
           continue;
         }
         // Check parameter/brace-expanded env flags ahead of literal `--`/`-` skips so forms
         // like `env -C${UNSET:-}`, `env -S${UNSET:-}`, `env --chdir${UNSET:-}`, and
-        // `env --ch{d..d}ir` dispatch cleanly.
+        // `env --ch{d..d}ir={a,b}` evaluate every expanded variant cleanly.
         if (cur.hasUnquotedBrace || f.includes('${')) {
-          const fVars = expandWordVariants(cur);
+          const fVars = cleanExpandedVariants(expandWordVariants(cur), f);
           if (fVars.includes('--')) {
             j += 1;
             break;
           }
-          if (fVars.some((v) => v === '--chdir' || /^-[A-Za-z]*C$/.test(v))) {
-            if (j + 1 < argTokens.length) wrapperDirs.push(argTokens[j + 1]);
-            j += 2;
-            continue;
-          }
-          const chdirEq = fVars.find((v) => v.startsWith('--chdir='));
-          if (chdirEq !== undefined) {
-            const val = chdirEq.slice('--chdir='.length);
-            if (val !== '') wrapperDirs.push(makeLiteralToken(val));
+          const chdirEqs = fVars.filter((v) => v.startsWith('--chdir='));
+          if (chdirEqs.length > 0) {
+            const group: ShellToken[] = [];
+            for (const eqv of chdirEqs) {
+              const val = eqv.slice('--chdir='.length);
+              if (val !== '') group.push(makeLiteralToken(val));
+            }
+            pushDirGroup(group);
             j += 1;
             continue;
           }
-          if (fVars.some((v) => v === '--split-string' || /^-[A-Za-z]*S$/.test(v))) {
-            if (j + 1 < argTokens.length) {
-              splitStr = argTokens[j + 1].posix;
-              if (splitStr.trim() !== '') wrapperCommands.push(`env ${splitStr}`);
-            }
-            j += 2;
-            continue;
-          }
-          const splitEq = fVars.find((v) => v.startsWith('--split-string='));
-          if (splitEq !== undefined) {
-            const val = splitEq.slice('--split-string='.length);
-            if (val !== '') {
-              splitStr = val;
-              wrapperCommands.push(`env ${val}`);
-            }
-            j += 1;
-            continue;
-          }
-          const attachedC = fVars.find((v) => /^-[A-Za-z]*C.+/.test(v));
-          if (attachedC !== undefined) {
-            if (/^-[A-Za-z]*C.+/.test(f)) {
+          const attachedCList = fVars.filter((v) => /^-[A-Za-z]*C.+/.test(v));
+          const hasBareC = fVars.some((v) => v === '--chdir' || /^-[A-Za-z]*C$/.test(v));
+          if (attachedCList.length > 0) {
+            if (!hasBareC && /^-[A-Za-z]*C.+/.test(f)) {
               const cIdx = f.indexOf('C');
-              wrapperDirs.push(sliceAfterPrefix(cur, cIdx + 1, f.slice(0, cIdx + 1)));
+              pushDirGroup([sliceAfterPrefix(cur, cIdx + 1, f.slice(0, cIdx + 1))]);
             } else {
-              wrapperDirs.push(makeLiteralToken(attachedC.slice(attachedC.indexOf('C') + 1)));
+              const group: ShellToken[] = [];
+              for (const ac of attachedCList) {
+                const val = ac.slice(ac.indexOf('C') + 1);
+                if (val !== '') group.push(makeLiteralToken(val));
+              }
+              pushDirGroup(group);
             }
             j += 1;
             continue;
           }
-          const attachedS = fVars.find((v) => /^-[A-Za-z]*S.+/.test(v));
-          if (attachedS !== undefined) {
-            splitStr = /^-[A-Za-z]*S.+/.test(f) ? f.slice(f.indexOf('S') + 1) : attachedS.slice(attachedS.indexOf('S') + 1);
-            if (splitStr.trim() !== '') wrapperCommands.push(`env ${splitStr}`);
+          if (hasBareC) {
+            if (j + 1 < argTokens.length) pushDirGroup([argTokens[j + 1]]);
+            j += 2;
+            continue;
+          }
+          const splitEqs = fVars.filter((v) => v.startsWith('--split-string='));
+          if (splitEqs.length > 0) {
+            addSplitPayloads(splitEqs.map((v) => v.slice('--split-string='.length)));
             j += 1;
+            continue;
+          }
+          const attachedSList = fVars.filter((v) => /^-[A-Za-z]*S.+/.test(v));
+          const hasBareS = fVars.some((v) => v === '--split-string' || /^-[A-Za-z]*S$/.test(v));
+          if (attachedSList.length > 0) {
+            if (!hasBareS && /^-[A-Za-z]*S.+/.test(f)) {
+              addSplitPayloads([f.slice(f.indexOf('S') + 1)]);
+            } else {
+              addSplitPayloads(attachedSList.map((v) => v.slice(v.indexOf('S') + 1)));
+            }
+            j += 1;
+            continue;
+          }
+          if (hasBareS) {
+            if (j + 1 < argTokens.length) addSplitPayloads([argTokens[j + 1].posix]);
+            j += 2;
             continue;
           }
           if (fVars.some((v) => v === '--unset' || v === '--argv0' || /^-[A-Za-z]*[uPa]$/.test(v))) {
+            if (j + 1 < argTokens.length && argTokens[j + 1].posix === 'OLDPWD' && fVars.some((v) => v === '--unset' || /^-[A-Za-z]*u$/.test(v))) {
+              wrapperClearsEnv = true;
+            }
             j += 2;
             continue;
           }
+          if (fVars.some((v) => v === '-i' || v === '--ignore-environment' || v === '-')) {
+            wrapperClearsEnv = true;
+            j += 1;
+            continue;
+          }
           if (fVars.some((v) => v.startsWith('-') && v.length > 1)) {
+            j += 1;
+            continue;
+          }
+          if (
+            canTokenElide(cur) &&
+            (fVars.every((v) => v === '') ||
+              (j + 1 < argTokens.length &&
+                (argTokens[j + 1].posix.startsWith('-') || /^[A-Za-z_][A-Za-z0-9_]*=/.test(argTokens[j + 1].raw) || canTokenElide(argTokens[j + 1]))))
+          ) {
             j += 1;
             continue;
           }
@@ -2141,13 +2230,16 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
           let handled = false;
           for (let k = 1; k < f.length; k++) {
             const ch = f[k];
+            if (ch === 'i') {
+              wrapperClearsEnv = true;
+            }
             if (ch === 'C') {
               if (k + 1 < f.length) {
                 const prefix = f.slice(0, k + 1);
-                wrapperDirs.push(sliceAfterPrefix(cur, k + 1, prefix));
+                pushDirGroup([sliceAfterPrefix(cur, k + 1, prefix)]);
                 j += 1;
               } else {
-                if (j + 1 < argTokens.length) wrapperDirs.push(argTokens[j + 1]);
+                if (j + 1 < argTokens.length) pushDirGroup([argTokens[j + 1]]);
                 j += 2;
               }
               handled = true;
@@ -2155,20 +2247,20 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
             }
             if (ch === 'S') {
               if (k + 1 < f.length) {
-                splitStr = f.slice(k + 1);
-                if (splitStr.trim() !== '') wrapperCommands.push(`env ${splitStr}`);
+                addSplitPayloads([f.slice(k + 1)]);
                 j += 1;
               } else {
-                if (j + 1 < argTokens.length) {
-                  splitStr = argTokens[j + 1].posix;
-                  if (splitStr.trim() !== '') wrapperCommands.push(`env ${splitStr}`);
-                }
+                if (j + 1 < argTokens.length) addSplitPayloads([argTokens[j + 1].posix]);
                 j += 2;
               }
               handled = true;
               break;
             }
             if (ch === 'u' || ch === 'P' || ch === 'a') {
+              if (ch === 'u') {
+                const unsetTarget = k + 1 < f.length ? f.slice(k + 1) : j + 1 < argTokens.length ? argTokens[j + 1].posix : '';
+                if (unsetTarget === 'OLDPWD') wrapperClearsEnv = true;
+              }
               j += k + 1 < f.length ? 1 : 2;
               handled = true;
               break;
@@ -2188,14 +2280,20 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
         }
         break;
       }
-      if (splitStr !== null && j < argTokens.length) {
+      if (splitStrs.length > 0 && j < argTokens.length) {
         const trailingParts: string[] = [];
         for (const t of argTokens.slice(j)) {
           for (const variant of expandWordVariants(t)) {
             trailingParts.push(shellQuoteSingle(variant));
           }
         }
-        wrapperCommands.push(`env ${splitStr} ${trailingParts.join(' ')}`);
+        const trailing = trailingParts.join(' ');
+        for (const s of splitStrs) {
+          wrapperCommands.push(`env ${s} ${trailing}`);
+        }
+        if (separateSplitFlags > 1 && splitStrs.length === separateSplitFlags) {
+          wrapperCommands.push(`env ${splitStrs.join(' ')} ${trailing}`);
+        }
       }
       idx = j;
       continue;
@@ -2204,7 +2302,18 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
   }
 
   if (idx >= argTokens.length) {
-    return { cmdToken: null, cmdName: '', cmdLower: '', cmdLowers: [], rest: [], wrapperDirs, wrapperCommands, inlineCdPath };
+    return {
+      cmdToken: null,
+      cmdName: '',
+      cmdLower: '',
+      cmdLowers: [],
+      rest: [],
+      wrapperDirs,
+      wrapperDirGroups,
+      wrapperCommands,
+      wrapperClearsEnv,
+      inlineCdPath,
+    };
   }
   const cmdToken = argTokens[idx];
   const expandedNames = expandCommandNames(cmdToken);
@@ -2217,7 +2326,9 @@ export function unwrapCommandArgs(argTokens: readonly ShellToken[]): UnwrappedCo
     cmdLowers: cmdLowers.length > 0 ? cmdLowers : [cmdName.toLowerCase()],
     rest: argTokens.slice(idx + 1),
     wrapperDirs,
+    wrapperDirGroups,
     wrapperCommands,
+    wrapperClearsEnv,
     inlineCdPath,
   };
 }
@@ -2583,6 +2694,219 @@ export interface PopdTransition {
   stackIndex?: number;
 }
 
+export interface DirStackState {
+  currentCwds: string[];
+  prevCwds: string[];
+  dirStack: string[][];
+}
+
+export interface GitCResolution {
+  dirs: string[];
+  changed: boolean;
+  nextIndex: number;
+  credentialHit: string | null;
+}
+
+/**
+ * Resolves wrapper directory groups (e.g. `env -C` / `--chdir`) with per-token
+ * variant unioning and, on duplicate flags, both cumulative and last-flag-wins
+ * resolutions bounded by `MAX_CWD_CANDIDATES`.
+ */
+export function resolveWrapperDirGroups(
+  groups: readonly (readonly ShellToken[])[],
+  preCwds: readonly string[],
+  prevCwds: readonly string[],
+  env: Record<string, string | undefined>,
+  dirStack: readonly (readonly string[])[] = [],
+  screenCredentials = true,
+): { dirs: string[]; credentialHit: string | null } {
+  if (groups.length === 0) return { dirs: [...preCwds], credentialHit: null };
+  const resolveGroup = (group: readonly ShellToken[], bases: readonly string[]): { dirs: string[]; credentialHit: string | null } => {
+    const outSet = new Set<string>();
+    for (const tok of group) {
+      const res = resolveExpandedDirCandidates(tok, bases, prevCwds, env, dirStack, screenCredentials);
+      if (res.credentialHit !== null) return { dirs: [], credentialHit: res.credentialHit };
+      for (const d of res.dirs) {
+        outSet.add(d);
+        if (outSet.size > MAX_CWD_CANDIDATES) {
+          throw new Error(`directory candidate expansion exceeded ${MAX_CWD_CANDIDATES}-item limit (REQ-HRN-071)`);
+        }
+      }
+    }
+    return { dirs: outSet.size > 0 ? [...outSet] : [...bases], credentialHit: null };
+  };
+
+  let cumulative = [...preCwds];
+  for (const group of groups) {
+    const res = resolveGroup(group, cumulative);
+    if (res.credentialHit !== null) return res;
+    cumulative = res.dirs;
+  }
+  if (groups.length === 1) return { dirs: cumulative, credentialHit: null };
+
+  const lastRes = resolveGroup(groups[groups.length - 1], preCwds);
+  if (lastRes.credentialHit !== null) return lastRes;
+  const merged = new Set<string>(cumulative);
+  for (const d of lastRes.dirs) {
+    merged.add(d);
+    if (merged.size > MAX_CWD_CANDIDATES) {
+      throw new Error(`directory candidate expansion exceeded ${MAX_CWD_CANDIDATES}-item limit (REQ-HRN-071)`);
+    }
+  }
+  return { dirs: [...merged], credentialHit: null };
+}
+
+/**
+ * Resolves `git -C` option chains, supporting elidable empty parameters,
+ * parameter/brace-expanded `-C` flags, and both single-step and cumulative
+ * multi-variant expansions bounded by `MAX_CWD_CANDIDATES`.
+ */
+export function resolveGitCFlags(
+  rest: readonly ShellToken[],
+  activeCwds: readonly string[],
+  prevCwds: readonly string[],
+  env: Record<string, string | undefined>,
+  dirStack: readonly (readonly string[])[] = [],
+): GitCResolution {
+  let gitCwds = [...activeCwds];
+  let changed = false;
+  let i = 0;
+
+  while (i < rest.length) {
+    const cur = rest[i];
+    const t = pickDirToken(cur);
+    const hasExp = cur.hasUnquotedBrace || t.includes('${');
+    const cleanVariants = hasExp ? cleanExpandedVariants(expandWordVariants(cur), t) : [t];
+    const flagVariants = cleanVariants.filter((v) => v.startsWith('-'));
+
+    if (flagVariants.length === 0) {
+      if (
+        canTokenElide(cur) &&
+        (cleanVariants.every((v) => v === '') || (i + 1 < rest.length && (pickDirToken(rest[i + 1]).startsWith('-') || canTokenElide(rest[i + 1]))))
+      ) {
+        i += 1;
+        continue;
+      }
+      break;
+    }
+
+    const attachedDirs = flagVariants.filter((v) => v.startsWith('-C') && v.length > 2).map((v) => v.slice(2));
+    const hasBareC = flagVariants.includes('-C');
+
+    if (attachedDirs.length > 0) {
+      const merged = new Set<string>();
+      const addDirs = (dirs: readonly string[]): void => {
+        for (const d of dirs) {
+          merged.add(d);
+          if (merged.size > MAX_CWD_CANDIDATES) {
+            throw new Error(`directory candidate expansion exceeded ${MAX_CWD_CANDIDATES}-item limit (REQ-HRN-071)`);
+          }
+        }
+      };
+
+      if (!hasExp && t.startsWith('-C') && t.length > 2) {
+        const res = resolveExpandedDirCandidates(sliceAfterPrefix(cur, 2, '-C'), gitCwds, prevCwds, env, dirStack, true);
+        if (res.credentialHit !== null) return { dirs: [], changed, nextIndex: i, credentialHit: res.credentialHit };
+        addDirs(res.dirs);
+      } else {
+        // Evaluate both single-step per-variant resolution and cumulative left-to-right
+        // composition (e.g. brace-expanded `git -{C..C}{nested,../symHome}`).
+        let cumulative = [...gitCwds];
+        for (const dirVal of attachedDirs) {
+          const tok = makeLiteralToken(dirVal);
+          const singleRes = resolveExpandedDirCandidates(tok, gitCwds, prevCwds, env, dirStack, true);
+          if (singleRes.credentialHit !== null) return { dirs: [], changed, nextIndex: i, credentialHit: singleRes.credentialHit };
+          addDirs(singleRes.dirs);
+
+          const cumRes = resolveExpandedDirCandidates(tok, cumulative, prevCwds, env, dirStack, true);
+          if (cumRes.credentialHit !== null) return { dirs: [], changed, nextIndex: i, credentialHit: cumRes.credentialHit };
+          cumulative = cumRes.dirs;
+          addDirs(cumulative);
+        }
+      }
+      gitCwds = merged.size > 0 ? [...merged] : gitCwds;
+      changed = true;
+      i += 1;
+      continue;
+    }
+
+    if (t === '-C' || hasBareC) {
+      if (i + 1 < rest.length) {
+        const res = resolveExpandedDirCandidates(rest[i + 1], gitCwds, prevCwds, env, dirStack, true);
+        if (res.credentialHit !== null) return { dirs: [], changed, nextIndex: i, credentialHit: res.credentialHit };
+        gitCwds = res.dirs;
+        changed = true;
+      }
+      i += 2;
+      continue;
+    }
+
+    if (flagVariants.some((v) => /^(?:-c|--(?:git-dir|work-tree|namespace|super-prefix|config-env))$/.test(v))) {
+      i += 2;
+    } else {
+      i += 1;
+    }
+  }
+
+  return { dirs: gitCwds, changed, nextIndex: i, credentialHit: null };
+}
+
+/** Applies a resolved `cd`/`pushd` transition to `state` (shared by `credential-guard` and `test-first`). */
+export function applyDirStackTransition(state: DirStackState, transition: CdTransition): void {
+  if (transition.kind === 'swap-prev') {
+    if (state.prevCwds.length > 0) {
+      const next = state.prevCwds;
+      state.prevCwds = state.currentCwds;
+      state.currentCwds = next;
+    }
+  } else if (transition.kind === 'swap-top') {
+    const top = state.dirStack.pop();
+    if (top !== undefined) {
+      state.dirStack.push(state.currentCwds);
+      state.prevCwds = state.currentCwds;
+      state.currentCwds = top;
+    }
+  } else if (transition.kind === 'rotate-stack' && transition.rotateIndex !== undefined) {
+    const dirs = [state.currentCwds, ...[...state.dirStack].reverse()];
+    const r = transition.rotateIndex;
+    if (r > 0 && r < dirs.length) {
+      const rotated = [...dirs.slice(r), ...dirs.slice(0, r)];
+      state.prevCwds = state.currentCwds;
+      state.currentCwds = rotated[0];
+      state.dirStack.length = 0;
+      state.dirStack.push(...rotated.slice(1).reverse());
+    }
+  } else if (transition.kind === 'rotate-stack-only' && transition.rotateIndex !== undefined) {
+    const dirs = [state.currentCwds, ...[...state.dirStack].reverse()];
+    const r = transition.rotateIndex;
+    if (r > 0 && r < dirs.length) {
+      // Union real bash full-stack rotation (CWD kept unchanged) with zsh unchanged stack per slot.
+      const rotated = [...dirs.slice(r), ...dirs.slice(0, r)];
+      const bashStack = rotated.slice(1).reverse();
+      const zshStack = state.dirStack;
+      const merged: string[][] = [];
+      for (let idx = 0; idx < zshStack.length; idx++) {
+        const union = [...new Set([...bashStack[idx], ...zshStack[idx]])];
+        if (union.length > MAX_CWD_CANDIDATES) {
+          throw new Error(`directory candidate expansion exceeded ${MAX_CWD_CANDIDATES}-item limit (REQ-HRN-071)`);
+        }
+        merged.push(union);
+      }
+      state.dirStack.length = 0;
+      state.dirStack.push(...merged);
+    }
+  } else if (transition.kind === 'push-stack-only' && transition.nextCwds !== undefined) {
+    state.dirStack.push(transition.nextCwds);
+  } else if (transition.kind === 'push-and-set' && transition.nextCwds !== undefined) {
+    state.dirStack.push(state.currentCwds);
+    state.prevCwds = state.currentCwds;
+    state.currentCwds = transition.nextCwds;
+  } else if (transition.kind === 'set' && transition.nextCwds !== undefined) {
+    state.prevCwds = state.currentCwds;
+    state.currentCwds = transition.nextCwds;
+  }
+}
+
 /**
  * Resolves bash/zsh `popd [-n] [+N | -N]` directory-stack transitions without
  * mutating the caller's stack. Index `0` without `-n` pops into active CWD;
@@ -2595,7 +2919,7 @@ export function resolvePopdTransition(rest: readonly ShellToken[], dirStackLengt
   let sawDoubleDash = false;
 
   for (const tok of rest) {
-    const variants = expandWordVariants(tok);
+    const variants = cleanExpandedVariants(expandWordVariants(tok), tok.posix);
     if (variants.every((v) => v === '')) continue;
     if (!sawDoubleDash && variants.includes('--')) {
       sawDoubleDash = true;
@@ -2608,7 +2932,9 @@ export function resolvePopdTransition(rest: readonly ShellToken[], dirStackLengt
     const idxMatch = variants.find((v) => /^[+-]\d+$/.test(v));
     if (idxMatch !== undefined && indexArg === null) {
       indexArg = idxMatch;
+      continue;
     }
+    if (canTokenElide(tok)) continue;
   }
 
   const total = dirStackLength + 1;
@@ -2644,20 +2970,18 @@ export function resolveCdTransition(
     const isPushd = cmdLower === 'pushd';
     const expandedArgs: Array<{ val: string; fromBrace: boolean; elidable: boolean }> = [];
     for (const tok of rest) {
-      const units = pickDirUnits(tok);
-      const isUnquotedTok = units.length > 0 && units.every((u) => u.unquoted);
+      const elidable = canTokenElide(tok);
       if (tok.hasUnquotedBrace) {
-        for (const item of expandBracesUnits(units)) {
-          expandedArgs.push({ val: item, fromBrace: true, elidable: isUnquotedTok });
+        for (const item of expandBracesUnits(pickDirUnits(tok))) {
+          expandedArgs.push({ val: item, fromBrace: true, elidable });
         }
       } else {
-        expandedArgs.push({ val: pickDirToken(tok), fromBrace: false, elidable: isUnquotedTok });
+        expandedArgs.push({ val: pickDirToken(tok), fromBrace: false, elidable });
       }
     }
 
     const isOpt = (t: string): boolean => (isPushd ? /^-[nLPe@sq]+$/.test(t) : /^-[LPe@sq]+$/.test(t)) || t.toLowerCase() === '/d';
-    const isPureElidable = (item: { val: string; elidable: boolean }, pVals: readonly string[]): boolean =>
-      item.elidable && pVals.includes('') && pVals.every((v) => v === '' || v === item.val);
+    const elidedNonEmptyDirs: string[] = [];
     let k = 0;
     let sawDoubleDash = false;
     let suppressCd = false;
@@ -2665,18 +2989,22 @@ export function resolveCdTransition(
       const item = expandedArgs[k];
       const t = item.val;
       const pVals = expandParamExprs(t);
-      if (k + 1 < expandedArgs.length && isPureElidable(item, pVals)) {
-        k += 1;
-        continue;
-      }
-      if (t === '--' || (k + 1 < expandedArgs.length && pVals.includes('--'))) {
+      const cleanVals = cleanExpandedVariants(pVals, t);
+      if (t === '--' || (k + 1 < expandedArgs.length && cleanVals.includes('--'))) {
         k += 1;
         sawDoubleDash = true;
         break;
       }
-      const matchedOpt = isOpt(t) ? t : k + 1 < expandedArgs.length ? pVals.find(isOpt) : undefined;
+      const matchedOpt = isOpt(t) ? t : k + 1 < expandedArgs.length ? cleanVals.find(isOpt) : undefined;
       if (matchedOpt !== undefined) {
         if (isPushd && matchedOpt.includes('n')) suppressCd = true;
+        k += 1;
+        continue;
+      }
+      if (k + 1 < expandedArgs.length && item.elidable && pVals.includes('')) {
+        for (const cv of cleanVals) {
+          if (cv !== '' && cv !== '--' && !isOpt(cv)) elidedNonEmptyDirs.push(cv);
+        }
         k += 1;
         continue;
       }
@@ -2686,22 +3014,27 @@ export function resolveCdTransition(
     let posItems = expandedArgs.slice(k);
     while (posItems.length > 1) {
       const firstVals = expandParamExprs(posItems[0].val);
-      if (!isPureElidable(posItems[0], firstVals)) break;
+      if (!(posItems[0].elidable && firstVals.includes(''))) break;
+      const firstClean = cleanExpandedVariants(firstVals, posItems[0].val);
+      for (const cv of firstClean) {
+        if (cv !== '') elidedNonEmptyDirs.push(cv);
+      }
       posItems = posItems.slice(1);
     }
     if (posItems.length === 0) {
       if (isPushd) {
-        if (dirStack.length === 0) return { kind: 'none' };
-        return suppressCd ? { kind: 'rotate-stack-only', rotateIndex: 1 } : { kind: 'swap-top' };
+        if (dirStack.length === 0 || suppressCd) return { kind: 'none' };
+        return { kind: 'swap-top' };
       }
       const homeCwds = resolveDirTokenCandidates('~', activeCwds, env);
       return { kind: 'set', nextCwds: homeCwds };
     }
-    if (!isPushd && posItems.length === 1 && posItems[0].val === '-') {
+    if (!isPushd && posItems.length === 1 && posItems[0].val === '-' && elidedNonEmptyDirs.length === 0) {
       return { kind: 'swap-prev' };
     }
     if (isPushd && !sawDoubleDash && posItems.length === 1) {
-      const rotArg = expandParamExprs(posItems[0].val).find((v) => /^[+-]\d+$/.test(v));
+      const rotVals = cleanExpandedVariants(expandParamExprs(posItems[0].val), posItems[0].val);
+      const rotArg = rotVals.find((v) => /^[+-]\d+$/.test(v));
       if (rotArg !== undefined) {
         const sign = rotArg[0];
         const n = Number.parseInt(rotArg.slice(1), 10);
@@ -2713,7 +3046,7 @@ export function resolveCdTransition(
       }
     }
 
-    const dirItems: string[] = [];
+    const dirItems: string[] = [...elidedNonEmptyDirs];
     if (!isPushd && posItems.length === 2) {
       const [oldItem, newItem] = posItems;
       const oldVals = expandParamExprs(oldItem.val);
@@ -2823,7 +3156,7 @@ export function extractNestedInterpreterCommands(
       let i = 0;
       let foundC = false;
       while (i < rest.length) {
-        const variants = expandWordVariants(rest[i]);
+        const variants = cleanExpandedVariants(expandWordVariants(rest[i]), rest[i].posix);
         if (variants.some((t) => t === '--' || t === '-')) {
           i += 1;
           break;
@@ -2838,41 +3171,55 @@ export function extractNestedInterpreterCommands(
           continue;
         }
         if (cmdLower === 'fish') {
-          const fishEq = variants.find((t) => t.startsWith('--command='));
-          if (fishEq !== undefined) {
-            const val = fishEq.slice('--command='.length);
-            if (val !== '') out.add(val);
+          const fishEqs = variants.filter((t) => t.startsWith('--command='));
+          if (fishEqs.length > 0) {
+            for (const fishEq of fishEqs) {
+              const val = fishEq.slice('--command='.length);
+              if (val !== '') out.add(val);
+            }
             break;
           }
         }
-        const shortOpt = variants.find((t) => /^-[A-Za-z0-9]+$/.test(t) || /^-[A-Za-z0-9]*[oO][A-Za-z0-9_-]+$/.test(t));
-        if (shortOpt !== undefined) {
+        const shortOpts = variants.filter((t) => /^-[A-Za-z0-9]+$/.test(t) || /^-[A-Za-z0-9]*[oO][A-Za-z0-9_-]+$/.test(t));
+        if (shortOpts.length > 0) {
           let consumesNext = false;
-          for (let k = 1; k < shortOpt.length; k++) {
-            const ch = shortOpt[k];
-            if (ch === 'c') foundC = true;
-            if (ch === 'o' || ch === 'O') {
-              if (k === shortOpt.length - 1) consumesNext = true;
-              break;
+          for (const shortOpt of shortOpts) {
+            for (let k = 1; k < shortOpt.length; k++) {
+              const ch = shortOpt[k];
+              if (ch === 'c') foundC = true;
+              if (ch === 'o' || ch === 'O') {
+                if (k === shortOpt.length - 1) consumesNext = true;
+                break;
+              }
             }
           }
           i += consumesNext ? 2 : 1;
           continue;
         }
-        const plusOpt = variants.find((t) => /^\+[A-Za-z0-9]+$/.test(t) || /^\+[A-Za-z0-9]*[oO][A-Za-z0-9_-]+$/.test(t));
-        if (plusOpt !== undefined) {
+        const plusOpts = variants.filter((t) => /^\+[A-Za-z0-9]+$/.test(t) || /^\+[A-Za-z0-9]*[oO][A-Za-z0-9_-]+$/.test(t));
+        if (plusOpts.length > 0) {
           let consumesNext = false;
-          for (let k = 1; k < plusOpt.length; k++) {
-            const ch = plusOpt[k];
-            if (ch === 'o' || ch === 'O') {
-              if (k === plusOpt.length - 1) consumesNext = true;
-              break;
+          for (const plusOpt of plusOpts) {
+            for (let k = 1; k < plusOpt.length; k++) {
+              const ch = plusOpt[k];
+              if (ch === 'o' || ch === 'O') {
+                if (k === plusOpt.length - 1) consumesNext = true;
+                break;
+              }
             }
           }
           i += consumesNext ? 2 : 1;
           continue;
         }
         if (variants.some((t) => /^--[A-Za-z][A-Za-z0-9_-]*(?:=[^\s]*)?$/.test(t))) {
+          i += 1;
+          continue;
+        }
+        if (
+          canTokenElide(rest[i]) &&
+          (variants.every((v) => v === '') ||
+            (!foundC && i + 1 < rest.length && (rest[i + 1].posix.startsWith('-') || rest[i + 1].posix.startsWith('+') || canTokenElide(rest[i + 1]))))
+        ) {
           i += 1;
           continue;
         }
@@ -2885,7 +3232,7 @@ export function extractNestedInterpreterCommands(
     }
 
     if (cmdLower === 'eval') {
-      const start = rest[0] && expandWordVariants(rest[0]).includes('--') ? 1 : 0;
+      const start = rest[0] && cleanExpandedVariants(expandWordVariants(rest[0]), rest[0].posix).includes('--') ? 1 : 0;
       if (start < rest.length) {
         const joinedPosix = rest
           .slice(start)
@@ -2904,7 +3251,7 @@ export function extractNestedInterpreterCommands(
     if (cmdLower === 'cmd') {
       addHereStrings();
       for (let i = 0; i < rest.length; i++) {
-        const variants = expandWordVariants(rest[i]);
+        const variants = cleanExpandedVariants(expandWordVariants(rest[i]), rest[i].posix);
         const lowVariants = [...new Set([rest[i].raw.toLowerCase(), ...variants.map((v) => v.toLowerCase())])];
         if (lowVariants.some((low) => low === '/c' || low === '/k')) {
           if (i + 1 < rest.length) {
@@ -2917,11 +3264,13 @@ export function extractNestedInterpreterCommands(
           }
           break;
         }
-        const attached = lowVariants.find((low) => (low.startsWith('/c') || low.startsWith('/k')) && low.length > 2);
-        if (attached !== undefined) {
-          const first = rest[i].raw.length > 2 && /^\/[ck]/i.test(rest[i].raw) ? rest[i].raw.slice(2) : attached.slice(2);
+        const attachedList = lowVariants.filter((low) => (low.startsWith('/c') || low.startsWith('/k')) && low.length > 2 && !low.includes('${'));
+        if (attachedList.length > 0) {
           const tail = rest.slice(i + 1).map((t) => t.raw);
-          out.add([first, ...tail].join(' '));
+          for (const attached of attachedList) {
+            const first = rest[i].raw.length > 2 && /^\/[ck]/i.test(rest[i].raw) && !rest[i].raw.includes('${') ? rest[i].raw.slice(2) : attached.slice(2);
+            out.add([first, ...tail].join(' '));
+          }
           break;
         }
         if (!lowVariants.some((low) => low.startsWith('/'))) break;
@@ -2932,8 +3281,9 @@ export function extractNestedInterpreterCommands(
     if (cmdLower === 'pwsh' || cmdLower === 'powershell') {
       addHereStrings();
       for (let i = 0; i < rest.length; i++) {
-        const variants = [...new Set([rest[i].raw, ...expandWordVariants(rest[i])])];
-        if (variants.some((v) => /^-(?:c|co|com|comm|comma|comman|command|cmd)$/i.test(v))) {
+        const variants = cleanExpandedVariants(expandWordVariants(rest[i]), rest[i].posix);
+        const allVariants = [...new Set([rest[i].raw, ...variants])];
+        if (allVariants.some((v) => /^-(?:c|co|com|comm|comma|comman|command|cmd)$/i.test(v))) {
           if (i + 1 < rest.length) {
             const joinedRaw = rest
               .slice(i + 1)
@@ -2948,10 +3298,12 @@ export function extractNestedInterpreterCommands(
           }
           break;
         }
-        const colonV = variants.find((v) => /^-(?:c|co|com|comm|comma|comman|command|cmd):(.+)$/i.test(v));
-        if (colonV !== undefined) {
-          const colonM = /^-(?:c|co|com|comm|comma|comman|command|cmd):(.+)$/i.exec(colonV);
-          if (colonM !== null) out.add(colonM[1]);
+        const colonVs = allVariants.filter((v) => /^-(?:c|co|com|comm|comma|comman|command|cmd):(.+)$/i.test(v) && !v.includes('${'));
+        if (colonVs.length > 0) {
+          for (const colonV of colonVs) {
+            const colonM = /^-(?:c|co|com|comm|comma|comman|command|cmd):(.+)$/i.exec(colonV);
+            if (colonM !== null) out.add(colonM[1]);
+          }
           break;
         }
       }
@@ -2982,22 +3334,26 @@ function scanCommandLine(
   cwdInput: string | readonly string[],
   depth = 0,
   inheritedCdPath?: string,
+  initialPrevCwds: readonly string[] = [],
+  initialDirStack: readonly (readonly string[])[] = [],
 ): string | null {
   if (depth > MAX_SCAN_DEPTH) {
     throw new Error('command nesting exceeded maximum scan depth (REQ-HRN-071)');
   }
-  let effectiveCwds = typeof cwdInput === 'string' ? [cwdInput] : [...cwdInput];
-  let prevCwds: string[] = [];
+  const dirState: DirStackState = {
+    currentCwds: typeof cwdInput === 'string' ? [cwdInput] : [...cwdInput],
+    prevCwds: [...initialPrevCwds],
+    dirStack: initialDirStack.map((d) => [...d]),
+  };
   let shellCdPath = inheritedCdPath ?? env.CDPATH ?? '';
-  const dirStack: string[][] = [];
   const subshellStack: Array<{ cwds: string[]; prev: string[]; stack: string[][]; cdPath: string }> = [];
 
   for (const entry of parseCommandSegments(commandLine)) {
     if (entry.kind === 'push-subshell') {
       subshellStack.push({
-        cwds: [...effectiveCwds],
-        prev: [...prevCwds],
-        stack: dirStack.map((d) => [...d]),
+        cwds: [...dirState.currentCwds],
+        prev: [...dirState.prevCwds],
+        stack: dirState.dirStack.map((d) => [...d]),
         cdPath: shellCdPath,
       });
       continue;
@@ -3005,11 +3361,11 @@ function scanCommandLine(
     if (entry.kind === 'pop-subshell') {
       const saved = subshellStack.pop();
       if (saved !== undefined) {
-        effectiveCwds = saved.cwds;
-        prevCwds = saved.prev;
+        dirState.currentCwds = saved.cwds;
+        dirState.prevCwds = saved.prev;
         shellCdPath = saved.cdPath;
-        dirStack.length = 0;
-        dirStack.push(...saved.stack);
+        dirState.dirStack.length = 0;
+        dirState.dirStack.push(...saved.stack);
       }
       continue;
     }
@@ -3017,8 +3373,8 @@ function scanCommandLine(
     const { tokens, separator, nestedCommands } = entry;
     for (const tok of tokens) {
       for (const rawCand of expandShellToken(tok)) {
-        for (const cand of expandCwdRefCandidate(rawCand, prevCwds, effectiveCwds, env, dirStack)) {
-          for (const baseCwd of effectiveCwds) {
+        for (const cand of expandCwdRefCandidate(rawCand, dirState.prevCwds, dirState.currentCwds, env, dirState.dirStack)) {
+          for (const baseCwd of dirState.currentCwds) {
             const hit = matchCredentialPath(cand, env, baseCwd);
             if (hit !== null) return hit;
           }
@@ -3027,28 +3383,26 @@ function scanCommandLine(
     }
 
     for (const nestedCmd of nestedCommands) {
-      const nestedHit = scanCommandLine(nestedCmd, env, effectiveCwds, depth + 1, shellCdPath);
+      const nestedHit = scanCommandLine(nestedCmd, env, dirState.currentCwds, depth + 1, shellCdPath, dirState.prevCwds, dirState.dirStack);
       if (nestedHit !== null) return nestedHit;
     }
 
     const argTokens = tokens.filter((t) => t.role === 'arg');
     const hereStringTokens = tokens.filter((t) => t.role === 'here-string');
-    const { cmdToken, cmdLowers, rest, wrapperDirs, wrapperCommands, inlineCdPath } = unwrapCommandArgs(argTokens);
+    const { cmdToken, cmdLowers, rest, wrapperDirGroups, wrapperCommands, wrapperClearsEnv, inlineCdPath } = unwrapCommandArgs(argTokens);
     const activeCdPath = inlineCdPath ?? shellCdPath;
     if (cmdToken === null && inlineCdPath !== null && separator !== '|' && separator !== '|&') {
       shellCdPath = inlineCdPath;
     }
-    let activeCwds = effectiveCwds;
-    if (wrapperDirs.length > 0) {
-      for (const dirTok of wrapperDirs) {
-        const res = resolveExpandedDirCandidates(dirTok, activeCwds, prevCwds, env, dirStack, true);
-        if (res.credentialHit !== null) return res.credentialHit;
-        activeCwds = res.dirs;
-      }
+    let activeCwds = dirState.currentCwds;
+    if (wrapperDirGroups.length > 0) {
+      const res = resolveWrapperDirGroups(wrapperDirGroups, activeCwds, dirState.prevCwds, env, dirState.dirStack, true);
+      if (res.credentialHit !== null) return res.credentialHit;
+      activeCwds = res.dirs;
       const execTokens = cmdToken !== null ? [cmdToken, ...rest] : rest;
       for (const tok of execTokens) {
         for (const rawCand of expandShellToken(tok)) {
-          for (const cand of expandCwdRefCandidate(rawCand, prevCwds, activeCwds, env, dirStack)) {
+          for (const cand of expandCwdRefCandidate(rawCand, dirState.prevCwds, activeCwds, env, dirState.dirStack)) {
             for (const baseCwd of activeCwds) {
               const hit = matchCredentialPath(cand, env, baseCwd);
               if (hit !== null) return hit;
@@ -3057,63 +3411,28 @@ function scanCommandLine(
         }
       }
     }
+    const childPrevCwds = wrapperClearsEnv ? [] : dirState.prevCwds;
+    const childDirStack = wrapperClearsEnv ? [] : dirState.dirStack;
     for (const wrapperCmd of wrapperCommands) {
-      const nestedHit = scanCommandLine(wrapperCmd, env, activeCwds, depth + 1, activeCdPath);
+      const nestedHit = scanCommandLine(wrapperCmd, env, activeCwds, depth + 1, activeCdPath, childPrevCwds, childDirStack);
       if (nestedHit !== null) return nestedHit;
     }
     if (cmdToken === null) continue;
 
     const nestedInterpCmds = extractNestedInterpreterCommands(cmdLowers, rest, hereStringTokens);
     for (const nestedCmd of nestedInterpCmds) {
-      const nestedHit = scanCommandLine(nestedCmd, env, activeCwds, depth + 1, activeCdPath);
+      const nestedHit = scanCommandLine(nestedCmd, env, activeCwds, depth + 1, activeCdPath, childPrevCwds, childDirStack);
       if (nestedHit !== null) return nestedHit;
     }
 
     if (cmdLowers.includes('git')) {
-      let gitCwds = activeCwds;
-      let changedGitCwd = false;
-      let i = 0;
-      while (i < rest.length) {
-        const cur = rest[i];
-        const t = pickDirToken(cur);
-        const variants = !t.startsWith('-') && (cur.hasUnquotedBrace || t.includes('${')) ? expandWordVariants(cur) : [t];
-        const flagVariants = t.startsWith('-') && (cur.hasUnquotedBrace || t.includes('${')) ? [...new Set([t, ...expandWordVariants(cur)])] : variants;
-        if (!flagVariants.some((v) => v.startsWith('-'))) break;
-        if (t === '-C' || flagVariants.includes('-C')) {
-          if (i + 1 < rest.length) {
-            const res = resolveExpandedDirCandidates(rest[i + 1], gitCwds, prevCwds, env, dirStack, true);
-            if (res.credentialHit !== null) return res.credentialHit;
-            gitCwds = res.dirs;
-            changedGitCwd = true;
-          }
-          i += 2;
-        } else if (t.startsWith('-C') && t.length > 2) {
-          const dirTok = sliceAfterPrefix(cur, 2, '-C');
-          const res = resolveExpandedDirCandidates(dirTok, gitCwds, prevCwds, env, dirStack, true);
-          if (res.credentialHit !== null) return res.credentialHit;
-          gitCwds = res.dirs;
-          changedGitCwd = true;
-          i += 1;
-        } else if (flagVariants.some((v) => v.startsWith('-C') && v.length > 2)) {
-          for (const v of flagVariants) {
-            if (!v.startsWith('-C') || v.length <= 2) continue;
-            const res = resolveExpandedDirCandidates(makeLiteralToken(v.slice(2)), gitCwds, prevCwds, env, dirStack, true);
-            if (res.credentialHit !== null) return res.credentialHit;
-            gitCwds = res.dirs;
-            changedGitCwd = true;
-          }
-          i += 1;
-        } else if (flagVariants.some((v) => /^(?:-c|--(?:git-dir|work-tree|namespace|super-prefix|config-env))$/.test(v))) {
-          i += 2;
-        } else {
-          i += 1;
-        }
-      }
-      if (changedGitCwd) {
-        for (const tok of rest.slice(i)) {
+      const gitRes = resolveGitCFlags(rest, activeCwds, dirState.prevCwds, env, dirState.dirStack);
+      if (gitRes.credentialHit !== null) return gitRes.credentialHit;
+      if (gitRes.changed) {
+        for (const tok of rest.slice(gitRes.nextIndex)) {
           for (const rawCand of expandShellToken(tok)) {
-            for (const cand of expandCwdRefCandidate(rawCand, prevCwds, gitCwds, env, dirStack)) {
-              for (const baseCwd of gitCwds) {
+            for (const cand of expandCwdRefCandidate(rawCand, dirState.prevCwds, gitRes.dirs, env, dirState.dirStack)) {
+              for (const baseCwd of gitRes.dirs) {
                 const hit = matchCredentialPath(cand, env, baseCwd);
                 if (hit !== null) return hit;
               }
@@ -3129,63 +3448,21 @@ function scanCommandLine(
     shellCdPath = updateShellCdPath(cmdLowers, rest, shellCdPath);
 
     if (cmdLowers.includes('popd') || cmdLowers.includes('pop-location')) {
-      const popTransition = resolvePopdTransition(cmdLowers.includes('popd') ? rest : [], dirStack.length);
+      const popTransition = resolvePopdTransition(cmdLowers.includes('popd') ? rest : [], dirState.dirStack.length);
       if (popTransition.kind === 'pop-and-set') {
-        const popped = dirStack.pop();
+        const popped = dirState.dirStack.pop();
         if (popped !== undefined) {
-          prevCwds = effectiveCwds;
-          effectiveCwds = popped;
+          dirState.prevCwds = dirState.currentCwds;
+          dirState.currentCwds = popped;
         }
       } else if (popTransition.kind === 'remove-stack-index' && popTransition.stackIndex !== undefined) {
-        dirStack.splice(popTransition.stackIndex, 1);
+        dirState.dirStack.splice(popTransition.stackIndex, 1);
       }
       continue;
     }
 
-    const transition = resolveCdTransition(cmdLowers, rest, activeCwds, prevCwds, env, activeCdPath, dirStack);
-    if (transition.kind === 'swap-prev') {
-      if (prevCwds.length > 0) {
-        const next = prevCwds;
-        prevCwds = effectiveCwds;
-        effectiveCwds = next;
-      }
-    } else if (transition.kind === 'swap-top') {
-      const top = dirStack.pop();
-      if (top !== undefined) {
-        dirStack.push(effectiveCwds);
-        prevCwds = effectiveCwds;
-        effectiveCwds = top;
-      }
-    } else if (transition.kind === 'rotate-stack' && transition.rotateIndex !== undefined) {
-      const dirs = [effectiveCwds, ...[...dirStack].reverse()];
-      const r = transition.rotateIndex;
-      if (r > 0 && r < dirs.length) {
-        const rotated = [...dirs.slice(r), ...dirs.slice(0, r)];
-        prevCwds = effectiveCwds;
-        effectiveCwds = rotated[0];
-        dirStack.length = 0;
-        dirStack.push(...rotated.slice(1).reverse());
-      }
-    } else if (transition.kind === 'rotate-stack-only' && transition.rotateIndex !== undefined) {
-      if (dirStack.length > 1) {
-        const stackTopFirst = [...dirStack].reverse();
-        const r = transition.rotateIndex % stackTopFirst.length;
-        if (r > 0) {
-          const rotated = [...stackTopFirst.slice(r), ...stackTopFirst.slice(0, r)];
-          dirStack.length = 0;
-          dirStack.push(...rotated.reverse());
-        }
-      }
-    } else if (transition.kind === 'push-stack-only' && transition.nextCwds !== undefined) {
-      dirStack.push(transition.nextCwds);
-    } else if (transition.kind === 'push-and-set' && transition.nextCwds !== undefined) {
-      dirStack.push(effectiveCwds);
-      prevCwds = effectiveCwds;
-      effectiveCwds = transition.nextCwds;
-    } else if (transition.kind === 'set' && transition.nextCwds !== undefined) {
-      prevCwds = effectiveCwds;
-      effectiveCwds = transition.nextCwds;
-    }
+    const transition = resolveCdTransition(cmdLowers, rest, activeCwds, dirState.prevCwds, env, activeCdPath, dirState.dirStack);
+    applyDirStackTransition(dirState, transition);
   }
   return null;
 }
