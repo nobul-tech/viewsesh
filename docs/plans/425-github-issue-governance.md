@@ -9,6 +9,12 @@ policy lives in [decisions.md](../decisions.md),
 [rfcs/](../../rfcs/README.md). Move this file to `docs/plans/completed/` once
 [#425][425] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.5 (2026-12-29): refines the `#425` implementation execution plan with the
+concrete file map, acyclic module boundaries, six-milestone TDD sequence,
+proof and environment-evidence matrix, interim `countSentences()` rebase
+contract (`D1062-005`) and deferred post-`#424` six-RFC companion amendment
+checklist.
+
 v1.4 (2026-12-28): updates `RFC-0040`, `RFC-0041` and `RFC-0042` status to
 `Accepted` (`D1062-002` to `D1062-005`, `decisions.md` `v1.78`,
 `design-principles.md` `v1.70`).
@@ -229,6 +235,146 @@ supplements (`5 of 15` authorities passed, excluded as a template per
 - Move this plan to `docs/plans/completed/425-github-issue-governance.md` when
   `#425` closes (`REQ-PRC-100`), unblocking `#426` once `#425`'s core
   prerequisites, linter, forms and four-harness baseline land.
+
+## Concrete execution plan (`#425` core implementation)
+
+Implementation executes test-first (`test:` failing commits verified by
+`AssertionError` ahead of `feat:` commits per `P12`, `RFC-0008` `REQ-BLD-043`)
+inside an isolated git worktree off `main` (`9006eeee`) with disjoint file
+ownership from `#424` (`RFC-0040`) and concurrent `v0.0` hook fixes.
+
+### File map and acyclic module boundaries
+
+- **Shared zero-dependency leaf helpers (`tools/repo-check/src/`):**
+  - `sentences.ts`: interim unified linear `O(n)` `countSentences()` matching
+    `D1062-005` verbatim (zero `yaml`, zero `tools/agent-hooks/` imports).
+  - `p11.ts`: zero-dependency `P11` detector and redactor covering emails,
+    home paths, enumerated secrets and PEM blocks, unmarked harness envelopes,
+    C0/C1 controls and all 24 `RFC-0007` `REQ-HRN-108` code points.
+  - `bounded-read.ts`: descriptor-guarded `readFileBoundedStrict`,
+    `readStdinBoundedStrict` and extension-agnostic Windows reserved-device
+    guards with fatal UTF-8 decoding.
+- **Prerequisites, forms, linter, CI runner and auditor (`tools/repo-settings/`,
+  `tools/repo-check/`, `tools/harness-eval/`, `tools/agent-gates/`, `.github/`):**
+  - `tools/repo-settings/src/schema.ts` and
+    `tools/repo-check/src/harness-permissions.ts`: canonical exact-anchored
+    four-tool GitHub MCP allow-list (`create_pull_request`,
+    `update_pull_request`, `create_issue`, `update_issue`, plus `Mcp(github:...)`
+    in `.cursor/cli.json`) and six required labels in `.github/settings.json`
+    (`rfc`, `structural`, `harness-eval`, `automated`, `superseded`,
+    `quarantined`).
+  - `tools/repo-check/src/test-isolation.ts`: set `VIEWSESH_HOOK_LOG_DIR`
+    inside each test process's temporary home directory.
+  - `tools/repo-check/src/issues-sync.ts`: single-source `.github/ISSUE_TEMPLATE/`
+    generator (`bug_report.yml`, `feature_request.yml`, `harness_support.yml`,
+    `config.yml`) via pinned `yaml`, atomic `'wx'` temp replace (`D1062-005`),
+    `--check` drift gate and `.gitattributes` `linguist-generated=true` entry.
+  - `tools/repo-check/src/issue-view.ts`: bounded, T8-sanitized, random-nonce
+    GraphQL viewer with `REQ-PRC-097` author and comment trust banners.
+  - `tools/repo-check/src/issue-lint.ts`: zero-`yaml` five-profile offline
+    engine (`REF-0041-02`/`05`, pinning `issueSchemaCutover: 442` in
+    `docs/engineering/rfcs/0041-github-issue-governance-reference.md`),
+    `tools/repo-check/src/issue-ci.ts` (`ci:issue-lint` and `ci:issue-comment`,
+    keeping `tools/ci/` untouched during parallel `#424` work), and
+    `tools/repo-check/src/audit-issues.ts` (offline schema check plus paginated
+    `--network` GraphQL and `O(V+E)` cycle auditor).
+  - `.github/workflows/issues.yml`, `.github/workflows/issue-maintenance.yml`,
+    `tools/repo-check/src/workflows.ts`, `tools/harness-eval/src/status.ts`,
+    `tools/agent-gates/src/review.ts`, `.github/workflows/platforms.yml` and
+    `tools/repo-check/test/report-failure.test.ts`.
+- **Pre-flight hook, adapters, authoring bundle and evaluations
+  (`tools/agent-hooks/`, `agents/`, `tools/agent-sync/`, `tools/harness-eval/`):**
+  - `tools/agent-hooks/src/issue-preflight/{index,core,parse,flags,body-file,pre-emission,log}.ts`,
+    `tools/agent-hooks/src/issue-preflight.ts`, `tools/agent-hooks/src/codex.ts`
+    (`PreToolUse` only; `PostToolUse` stays untouched for `#424`),
+    `tools/repo-check/src/harness-hooks.ts`, `.claude/settings.json`,
+    `.cursor/{cli,hooks}.json`, `.agents/hooks.json`, `opencode.jsonc`.
+  - `agents/skills/issue-writer/SKILL.md`, `agents/prompts/issue-writer.md`,
+    `agents/profiles/issue-writer.md`, `ISS-1`–`ISS-5` in `agents/rules/build.md`,
+    `issue-preflight` notes in `agents/rules/harness.md`,
+    `tools/agent-sync/src/sync.ts`, `tools/harness-eval/cases/*.json`,
+    `package.json`, `docs/features.json` and `docs/progress.md`.
+- **Strict parallel-wave exclusions (untouched until `#424` merges):**
+  `rfcs/*.md`, `docs/decisions.md`, `tools/trace/`, `tools/governance/`,
+  `tools/md-lint/`, `tools/ci/`, `tools/features/`,
+  `tools/repo-check/src/progress.ts`,
+  `tools/agent-hooks/src/{format-on-edit,attest/commit-msg,credential-guard,corpus-guard,test-first}.ts`,
+  `agents/rules/exports.md` and `docs/engineering/357-*.csv`.
+
+### Implementation milestones and delegation slices
+
+1. **Batch 1 — Prerequisites and public web-form sync:** `REQ-ISS-001`,
+   `REQ-ISS-002`, `REQ-ISS-015(1),(2-isolation),(3),(5),(6)` (`schema.ts`,
+   `harness-permissions.ts`, `.github/settings.json`, `test-isolation.ts`,
+   `sentences.ts`, `p11.ts`, `bounded-read.ts`, `issues-sync.ts`,
+   `.github/ISSUE_TEMPLATE/*.yml`, `.gitattributes`, `issue-view.ts`).
+2. **Batch 2 — Shared offline issue linter, CI handler and auditor:**
+   `REQ-ISS-003`–`011`, `REQ-ISS-012` CLI handler, `REQ-ISS-013`, `REQ-ISS-014`
+   (`issue-lint.ts`, `issue-ci.ts`, `audit-issues.ts`, `REF-0041-05`
+   `issueSchemaCutover: 442`).
+3. **Batch 3 — Workflows, workflow guards and alert producers:**
+   `REQ-ISS-012`, `REQ-ISS-014`, `REQ-ISS-015(2),(4)` (`issues.yml`,
+   `issue-maintenance.yml`, `workflows.ts`, `status.ts`, `review.ts`,
+   `platforms.yml`, `report-failure.test.ts`, `package.json` `check` wiring).
+4. **Batch 4 — `RFC-0042` `issue-preflight` core, adapters and MCP denies:**
+   `REQ-HOK-600`–`609` (`issue-preflight/*`, `issue-preflight.ts`, `codex.ts`
+   `PreToolUse`, `.claude/settings.json`, `.cursor/{cli,hooks}.json`,
+   `sync.ts` -> `.agents/hooks.json`, `opencode.jsonc`, `harness-hooks.ts`).
+5. **Batch 5 — `issue-writer` bundle, `ISS-1`–`ISS-5` rules, eval cases and
+   tracking:** `REQ-ISS-016`, `REQ-ISS-017`, `REQ-HOK-610` (`agents/`,
+   `sync.ts`, `opencode.jsonc`, `tools/harness-eval/cases/*.json`,
+   `docs/features.json`, `docs/progress.md`).
+6. **Batch 6 — Full verification and environment evidence:** `npm run check`,
+   `npm test`, `npm run agents:sync -- --check`, `npm run features:check`,
+   `npm run guard -- --range origin/main..HEAD`, `npm run lint:md`,
+   `npm run lint:instructions`, `git rev-parse --show-object-format`,
+   read-only `issue:view` / `audit:issues -- --network` probes, and isolated
+   native hook reach checks.
+7. **Batches 7–9 — Independent reviews:** `doc-reviewer` (every changed
+   non-generated `.md`), `compliance-verifier` (governed paths and RFC code),
+   and `code-reviewer` (full branch diff), followed by `npm run pr:preflight`
+   and green GitHub CI before pausing for commander merge review.
+
+### Proof and feature promotion matrix (`P8`)
+
+| Feature | Requirements | Proof suites (`[example]` / `[property]` / `[environment]`) | `#425` core PR status |
+| --- | --- | --- | --- |
+| `F-ISS-001` | `REQ-ISS-001`–`003` | `issues-sync.test.ts` (`REQ-ISS-002 environment:`), `issue-lint.test.ts` | Promote to `passing` |
+| `F-ISS-002` | `REQ-ISS-004`–`010` | `issue-lint.test.ts` (`REQ-ISS-005 property:`, `REQ-ISS-007 property:`) | Promote to `passing` |
+| `F-ISS-003` | `REQ-ISS-011`–`015` | `issue-lint.test.ts`, `issues-workflow.test.ts`, `audit-issues.test.ts`, `issue-view.test.ts`, `harness-permissions.test.ts`, `workflows.test.ts`, `report-failure.test.ts` | Keep `failing` pending live `issues.yml` webhook, `repo:settings` and `#147` post-merge verification |
+| `F-ISS-004` | `REQ-ISS-016`–`017` | `issue-writer-sync.test.ts`, `issue-eval-cases.test.ts` | Keep `failing` pending `#431` OpenCode native agent-sync and five-harness live eval proof |
+| `F-HOK-600` | `REQ-HOK-600`–`604` | `issue-preflight-{parse,flags,fs,routing}.test.ts` (`REQ-HOK-600 environment:`, `REQ-HOK-604 environment:`), `integration/issue-preflight-timeout.test.ts` | Promote to `passing` |
+| `F-HOK-601` | `REQ-HOK-605`–`607` | `issue-preflight-{adapters,concurrent}.test.ts`, `harness-hooks.test.ts` | Keep `failing` pending `#431` OpenCode V2 TS plugin and live five-harness reach qualification |
+| `F-HOK-602` | `REQ-HOK-608`–`610` | `issue-preflight-logging.test.ts` (`REQ-HOK-608 property:`, `REQ-HOK-609 property:`), `issue-eval-cases.test.ts` | Keep `failing` pending `#431` five-harness live behavioral evals |
+
+### Post-`#424` rebase contract and deferred six-RFC amendments
+
+1. **Unified `countSentences()` swap (`D1062-005`):** Once `#424` merges
+   canonical `countSentences()` in `tools/governance/src/decisions.ts`, update
+   `tools/repo-check/src/issue-lint.ts` (and its tests) to import from
+   `../../governance/src/decisions.ts` and delete interim
+   `tools/repo-check/src/sentences.ts` (keeping `#424`'s `progress.ts` wiring
+   intact). Optionally relocate `tools/repo-check/src/p11.ts` into acyclic leaf
+   `tools/governance/src/` if shared by `#424` checks.
+2. **Deferred six-RFC narrow companion amendments:** Apply on top of `#424`'s
+   YAML frontmatter codemod and freed `rfc-writer` context headroom (`~50`–`80`
+   KB), running `rfc-reviewer` if triggered:
+   - `rfcs/0004-threat-model.md`: add `T14`–`T16` threat rows for `issues.yml`,
+     `issue:view` and `issue-preflight`.
+   - `rfcs/0005-agent-harness.md`: widen `REQ-HRN-080` and `REQ-HRN-172` MCP
+     allow-list from pull-request tools to the four-tool PR + issue allow-list.
+   - `rfcs/0008-repository-build-release.md`: align `REQ-BLD-116` and CI
+     workflows table with `issues.yml`, `issue-maintenance.yml`, `allowIssues`
+     and `CONTRACT_SCRIPTS`.
+   - `rfcs/0014-harness-evaluation.md`: register `ISS-1`–`ISS-5` behavioral
+     cases and `#431` five-harness enrollment.
+   - `rfcs/0015-agentic-development.md` (`REQ-PRC-095`, `101`, `102`) and
+     `rfcs/0016-change-delivery-lifecycle.md` (maintenance item 19): retire
+     standalone `rfi`-issue clauses (`D2ffd-006`).
+3. **Post-merge live operational follow-ups (commander approval required):**
+   run `npm run repo:settings` to sync live `automated`/`superseded`/`quarantined`
+   labels, backfill `#147` with `--type Task --milestone v0.0`, and exercise one
+   real `issues.yml` webhook cycle.
 
 [424]: https://github.com/nobul-tech/viewsesh/issues/424
 [425]: https://github.com/nobul-tech/viewsesh/issues/425
