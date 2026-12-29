@@ -724,3 +724,532 @@ test('REQ-DLV-009 ci:pr-metadata cross-checks AI assistance Harness and Model ag
   const noRangeRes = runMeta(['--base', 'main', '--title', 'feat(ci): no range', '--body-file', wrongModelFile, '--author', 'nobul-jose']);
   assert.equal(noRangeRes.status, 0, combined(noRangeRes));
 });
+
+// REQ-DLV-065, REQ-GOV-090, REQ-GOV-092: governance-diff integration, conditional ## Decision rollout, and <mergeBase> bot-authors enforcement in ci:pr-metadata.
+
+const META_GITATTRIBUTES = [
+  'docs/engineering/active-decisions.md linguist-generated=true',
+  'docs/engineering/governance-index.json linguist-generated=true',
+  'docs/engineering/rfc-index.json linguist-generated=true',
+  'docs/engineering/rfc-summary.md linguist-generated=true',
+  'docs/traceability.md linguist-generated=true',
+  '',
+].join('\n');
+
+const META_BOT_AUTHORS = JSON.stringify(
+  {
+    version: 1,
+    bots: [
+      {
+        role: 'dependabot',
+        login: 'dependabot[bot]',
+        author_name: 'dependabot[bot]',
+        author_email: '49699333+dependabot[bot]@users.noreply.github.com',
+      },
+      {
+        role: 'release',
+        login: 'viewsesh-bot[bot]',
+        author_name: 'viewsesh-bot[bot]',
+        author_email: '368325104+viewsesh-bot[bot]@users.noreply.github.com',
+        merge_app: true,
+      },
+    ],
+  },
+  null,
+  2,
+);
+
+const META_BASE_DECISIONS = [
+  '| D7141-076 | RFC-0000 is accepted by the commander. | 2026-12-08 | commander | founding prompt | | |',
+  '| D8efc-001 | Require rationale and all-or-nothing superseded_by on subsequent rows. | 2026-12-25 | commander | governance review | Captures decision intent inline for every subsequent governance ruling. | |',
+  '| D1062-002 | Accept RFC-0001 for implementation. | 2026-12-28 | commander | commander ruling | Authorizes the sample governance specification for implementation. | |',
+];
+
+function metaPrinciples(extra = ''): string {
+  const lines = [
+    '# viewsesh design principles',
+    '',
+    'Standalone constitution for every change.',
+    '',
+    'v1.0 (2026-12-28, M1062-005) records standalone principles (`D1062-002`).',
+    '',
+    '## Principles',
+    '',
+  ];
+  for (let n = 1; n <= 25; n += 1) {
+    lines.push(`- **P${n} Principle ${n}.** Standalone repository invariant ${n}.${n === 1 && extra ? ` ${extra}` : ''}`);
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+function metaDecisions(rows: readonly string[] = META_BASE_DECISIONS): string {
+  return [
+    '# viewsesh decision log',
+    '',
+    'v1.0 (2026-12-28, M1062-005) establishes baseline decisions.',
+    '',
+    '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...rows,
+    '',
+  ].join('\n');
+}
+
+async function createMetaGovRepo(t: TestContext): Promise<{ dir: string; baseSha: string; sync: () => void; git: (args: string[]) => string }> {
+  const { runGovernanceSync } = await import('../../governance/src/governance-sync.ts');
+  const { runTrace } = await import('../../governance/src/trace.ts');
+  const { runDocRefs } = await import('../../repo-check/src/doc-refs.ts');
+  const dir = tempDir(t, 'viewsesh-pr-meta-gov-');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k) && k !== 'NODE_TEST_CONTEXT'));
+  const git = (args: string[]): string => {
+    const r = spawnSync(
+      'git',
+      ['-c', 'user.name=viewsesh-test', '-c', 'user.email=info@nobul.tech', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=.git/no-hooks', ...args],
+      { cwd: dir, env, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
+    );
+    assert.equal(r.status, 0, `git ${args.join(' ')} failed: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  const write = (files: Record<string, string>) => {
+    for (const [rel, content] of Object.entries(files)) {
+      const abs = path.join(dir, ...rel.split('/'));
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, content, 'utf8');
+    }
+  };
+  const sync = () => {
+    const s = runGovernanceSync({ root: dir });
+    assert.equal(s.exitCode, 0, s.stderr);
+    const tr = runTrace({ root: dir, write: true });
+    assert.equal(tr.exitCode, 0, tr.stderr);
+  };
+
+  git(['init', '-q', '-b', 'main']);
+  write({
+    'package.json': `${JSON.stringify({ name: '@viewsesh/meta-gov-fixture', version: '0.0.0', private: true, type: 'module', workspaces: ['tools/*'] }, null, 2)}\n`,
+    '.gitattributes': META_GITATTRIBUTES,
+    '.github/bot-authors.json': META_BOT_AUTHORS,
+    'README.md': '# Fixture\n\nFollow P1 and P25.\n',
+    'docs/design-principles.md': metaPrinciples(),
+    'docs/decisions.md': metaDecisions(),
+    'docs/features.json': `${JSON.stringify(
+      {
+        version: 1,
+        features: [
+          { id: 'F-GOV-001', title: 'Core process', requirements: ['REQ-GOV-001'], status: 'passing', tests: ['tools/sample/test/sample.test.ts'] },
+          { id: 'F-TST-001', title: 'Sample feature', requirements: ['REQ-TST-001'], status: 'failing', tests: [], note: 'Tracked in #101.' },
+        ],
+      },
+      null,
+      2,
+    )}\n`,
+    'rfcs/README.md': [
+      '# RFCs',
+      '',
+      '| RFC | Title | Status |',
+      '| --- | --- | --- |',
+      '| [0000](0000-rfc-process.md) | RFC-lite process | Accepted |',
+      '| [0001](0001-sample.md) | Sample spec | Accepted |',
+      '',
+      '## Requirement ID ranges',
+      '',
+      '| Range | RFC |',
+      '| --- | --- |',
+      '| `REQ-GOV-001` to `049` | 0000 |',
+      '| `REQ-TST-001` to `099` | 0001 |',
+      '',
+    ].join('\n'),
+    'rfcs/0000-rfc-process.md': [
+      '---',
+      'rfc: "0000"',
+      'status: Accepted',
+      'accepted_date: "2026-12-08"',
+      'accepted_by: D7141-076',
+      'created: "2026-12-08"',
+      'version: "1.0"',
+      'target: v0.0',
+      'description: "RFC process specification for synthetic metadata tests."',
+      'authors:',
+      '  - "fixture author"',
+      'requires: []',
+      'supersedes: []',
+      'superseded_by: []',
+      '---',
+      '',
+      '# RFC-0000: RFC-lite process',
+      '',
+      'Versions:',
+      '',
+      '- v1.0 (2026-12-08) initial fixture.',
+      '',
+      '## Summary',
+      '',
+      'RFC process summary.',
+      '',
+      '## Requirements',
+      '',
+      '| ID | Requirement (EARS) | Target |',
+      '| --- | --- | --- |',
+      '| REQ-GOV-001 | Merge shall not auto-accept RFCs (`D7141-076`). [example] | v0.0 |',
+      '',
+    ].join('\n'),
+    'rfcs/0001-sample.md': [
+      '---',
+      'rfc: "0001"',
+      'status: Accepted',
+      'accepted_date: "2026-12-28"',
+      'accepted_by: D1062-002',
+      'created: "2026-12-27"',
+      'version: "1.0"',
+      'target: v0.0',
+      'description: "Sample specification for synthetic metadata tests."',
+      'authors:',
+      '  - "fixture author"',
+      'requires:',
+      '  - "0000"',
+      'supersedes: []',
+      'superseded_by: []',
+      '---',
+      '',
+      '# RFC-0001: Sample spec',
+      '',
+      'Versions:',
+      '',
+      '- v1.0 (2026-12-28) initial fixture.',
+      '',
+      '## Summary',
+      '',
+      'Sample summary.',
+      '',
+      '## Requirements',
+      '',
+      '| ID | Requirement (EARS) | Target |',
+      '| --- | --- | --- |',
+      '| REQ-TST-001 | Sample tool shall validate inputs (`D1062-002`). [example] | v0.0 |',
+      '',
+    ].join('\n'),
+    'tools/sample/test/sample.test.ts': "import { test } from 'node:test';\ntest('REQ-GOV-001 sample', () => {});\n",
+  });
+  sync();
+  git(['add', '-A']);
+  git(['commit', '-q', '--no-verify', '-m', 'chore: base metadata governance repo']);
+  const refsRes = runDocRefs({ root: dir, all: true });
+  assert.equal(refsRes.exitCode, 0, `base meta fixture audit:refs must be clean:\n${refsRes.stderr}`);
+  return { dir, baseSha: git(['rev-parse', 'HEAD']), sync, git };
+}
+
+test('REQ-DLV-065 environment: ci:pr-metadata --range requires Decision rollout when docs/decisions.md changes including bots, accepts None-with-reason and substantive entries, and allows omission when untouched', async (t) => {
+  const { dir, baseSha, sync, git } = await createMetaGovRepo(t);
+  const newRow =
+    '| D1062-090 | Record conditional decision rollout check. | 2026-12-28 | commander | governance test | Verifies conditional Decision rollout enforcement in ci:pr-metadata. | |';
+
+  // Branch editing docs/decisions.md with fresh synced indexes.
+  git(['checkout', '-q', '-B', 'feature/dec-edit', baseSha]);
+  fs.writeFileSync(path.join(dir, 'docs/decisions.md'), metaDecisions([...META_BASE_DECISIONS, newRow]), 'utf8');
+  sync();
+  git(['add', '-A']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: add D1062-090', SESSION_A)]);
+  const decHead = git(['rev-parse', 'HEAD']);
+
+  // Missing ## Decision rollout (even with near-match heading) fails exit 1 without echoing raw PR sentinel.
+  const missingFile = writeTmp(t, 'dlv065-missing.md', `${FULL_VALID_BODY}\n### Decision Rollout (synthetic-private-meta-sentinel)\n\nNone\n`);
+  const missingRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${decHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: add decision',
+    '--body-file',
+    missingFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(missingRes.status, 1, `missing Decision rollout must exit 1:\n${combined(missingRes)}`);
+  assert.match(combined(missingRes), /Decision rollout/);
+  assert.doesNotMatch(combined(missingRes), /synthetic-private-meta-sentinel/, 'P11: must not echo raw PR text');
+
+  // Allow-listed bot editing docs/decisions.md without Decision rollout also fails exit 1.
+  const botMissingFile = writeTmp(t, 'dlv065-bot.md', 'Automated bot edit.\n');
+  const botRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${decHead}`,
+    '--base',
+    'main',
+    '--title',
+    'chore: bot decision edit',
+    '--body-file',
+    botMissingFile,
+    '--author',
+    'dependabot[bot]',
+  ]);
+  assert.equal(botRes.status, 1, `allow-listed bot editing docs/decisions.md must exit 1:\n${combined(botRes)}`);
+
+  // None — <reason> passes exit 0.
+  const noneReasonFile = writeTmp(
+    t,
+    'dlv065-none.md',
+    `${FULL_VALID_BODY}\n## Decision rollout\n\nNone \u2014 records synthetic governance policy with zero pending code obligations.\n`,
+  );
+  const noneRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${decHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: add decision with none-reason',
+    '--body-file',
+    noneReasonFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(noneRes.status, 0, `None with reason must exit 0:\n${combined(noneRes)}`);
+
+  // Substantive Decision rollout passes exit 0.
+  const substFile = writeTmp(
+    t,
+    'dlv065-subst.md',
+    `${FULL_VALID_BODY}\n## Decision rollout\n\n- D1062-090 -> tools/ci/src/pr-metadata.ts, F-TST-001, owner: ci maintainer, v0.0, #424\n`,
+  );
+  const substRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${decHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: add decision with substantive rollout',
+    '--body-file',
+    substFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(substRes.status, 0, `substantive Decision rollout must exit 0:\n${combined(substRes)}`);
+
+  // Untouched docs/decisions.md allows missing ## Decision rollout (exit 0).
+  git(['checkout', '-q', '-B', 'feature/readme-only', baseSha]);
+  fs.writeFileSync(path.join(dir, 'README.md'), '# Fixture\n\nFollow P1 and P25 in README.\n', 'utf8');
+  git(['add', 'README.md']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: edit readme only', SESSION_A)]);
+  const readmeHead = git(['rev-parse', 'HEAD']);
+  const noRolloutFile = writeTmp(t, 'dlv065-untouched.md', FULL_VALID_BODY);
+  const untouchedRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${readmeHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: edit readme',
+    '--body-file',
+    noRolloutFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(untouchedRes.status, 0, `untouched docs/decisions.md must exit 0 without Decision rollout:\n${combined(untouchedRes)}`);
+});
+
+test('REQ-GOV-090 environment: ci:pr-metadata --range rejects split-endpoint invalid refs with exit 2, normalizes behind-main two-dot ranges, and blocks stale indexes or check:refs failures', async (t) => {
+  const { dir, baseSha, sync, git } = await createMetaGovRepo(t);
+  const validBodyFile = writeTmp(t, 'gov090-body.md', FULL_VALID_BODY);
+
+  // 1. Split-endpoint invalid ref exits 2.
+  const badRange = runMeta([
+    '--root',
+    dir,
+    '--range',
+    'main..--output=/tmp/evil',
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): bad range',
+    '--body-file',
+    validBodyFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(badRange.status, 2, `split-endpoint invalid range must exit 2:\n${combined(badRange)}`);
+
+  // 2. Stale governance:sync index exits 1.
+  git(['checkout', '-q', '-B', 'feature/stale-index', baseSha]);
+  fs.writeFileSync(path.join(dir, 'docs/design-principles.md'), metaPrinciples('Edited without running governance:sync.'), 'utf8');
+  git(['add', 'docs/design-principles.md']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: stale principles edit', SESSION_A)]);
+  const staleHead = git(['rev-parse', 'HEAD']);
+  const staleRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${staleHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: stale index',
+    '--body-file',
+    validBodyFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(staleRes.status, 1, `stale governance index must exit 1:\n${combined(staleRes)}`);
+
+  // 3. Targeted check:refs --diff failure exits 1.
+  git(['checkout', '-q', '-B', 'feature/bad-ref', baseSha]);
+  fs.writeFileSync(path.join(dir, 'docs/design-principles.md'), metaPrinciples('Cites nonexistent REQ-FAKE-999.'), 'utf8');
+  sync();
+  git(['add', '-A']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: add broken ref', SESSION_A)]);
+  const badRefHead = git(['rev-parse', 'HEAD']);
+  const badRefRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${badRefHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: broken ref',
+    '--body-file',
+    validBodyFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(badRefRes.status, 1, `check:refs --diff violation must exit 1:\n${combined(badRefRes)}`);
+
+  // 4. Behind-main two-dot range where main added a decision after branch-off passes cleanly for non-governance branch.
+  git(['checkout', '-q', '-B', 'feature/clean-behind', baseSha]);
+  fs.writeFileSync(path.join(dir, 'README.md'), '# Fixture\n\nFollow P1 and P25 clearly.\n', 'utf8');
+  git(['add', 'README.md']);
+  git(['commit', '-q', '--no-verify', '-m', agentCommitMsg('docs: clean readme edit', SESSION_A)]);
+  const cleanHead = git(['rev-parse', 'HEAD']);
+
+  git(['checkout', '-q', 'main']);
+  const mainRow =
+    '| D1062-091 | Main-only decision after branch-off. | 2026-12-28 | commander | main commit | Confirms behind-main two-dot ranges normalize through merge-base. | |';
+  fs.writeFileSync(path.join(dir, 'docs/decisions.md'), metaDecisions([...META_BASE_DECISIONS, mainRow]), 'utf8');
+  sync();
+  git(['add', '-A']);
+  git(['commit', '-q', '--no-verify', '-m', 'docs: advance main']);
+  const advancedMain = git(['rev-parse', 'HEAD']);
+
+  git(['checkout', '-q', 'feature/clean-behind']);
+  const behindRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${advancedMain}..${cleanHead}`,
+    '--base',
+    'main',
+    '--title',
+    'docs: behind main clean',
+    '--body-file',
+    validBodyFile,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(behindRes.status, 0, `behind-main non-governance branch must exit 0:\n${combined(behindRes)}`);
+});
+
+test('REQ-GOV-092 environment: ci:pr-metadata --range reads .github/bot-authors.json from mergeBase across all checks and rejects bot self-addition and bot governance edits', async (t) => {
+  const { dir, baseSha, sync, git } = await createMetaGovRepo(t);
+  const bareBotBody = writeTmp(t, 'gov092-bot-body.md', 'Automated dependency update without standard PR sections.\n');
+
+  // 1. A4 self-exemption attack: unlisted rogue-bot[bot] adds itself to .github/bot-authors.json in head and submits bare body.
+  git(['checkout', '-q', '-B', 'feature/rogue-bot', baseSha]);
+  const tampered = JSON.parse(META_BOT_AUTHORS) as { version: number; bots: Array<Record<string, unknown>> };
+  tampered.bots.push({
+    role: 'dependabot',
+    login: 'rogue-bot[bot]',
+    author_name: 'rogue-bot[bot]',
+    author_email: 'rogue-bot@example.com',
+  });
+  fs.writeFileSync(path.join(dir, '.github/bot-authors.json'), `${JSON.stringify(tampered, null, 2)}\n`, 'utf8');
+  git(['add', '.github/bot-authors.json']);
+  git(['commit', '-q', '--no-verify', '-m', 'chore: add rogue-bot[bot]']);
+  const rogueHead = git(['rev-parse', 'HEAD']);
+  const rogueRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${rogueHead}`,
+    '--base',
+    'main',
+    '--title',
+    'chore: update bot authors',
+    '--body-file',
+    bareBotBody,
+    '--author',
+    'rogue-bot[bot]',
+  ]);
+  assert.equal(rogueRes.status, 1, `self-added bot must exit 1:\n${combined(rogueRes)}`);
+
+  // 1b. Allow-listed dependabot[bot] editing .github/bot-authors.json also loses exemption and fails exit 1.
+  const allowBotEditListRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${rogueHead}`,
+    '--base',
+    'main',
+    '--title',
+    'chore: dependabot edits bot list',
+    '--body-file',
+    bareBotBody,
+    '--author',
+    'dependabot[bot]',
+  ]);
+  assert.equal(allowBotEditListRes.status, 1, `allow-listed bot editing .github/bot-authors.json must exit 1:\n${combined(allowBotEditListRes)}`);
+
+  // 2. Allow-listed dependabot[bot] editing governance file (docs/design-principles.md) loses exemption and fails exit 1.
+  git(['checkout', '-q', '-B', 'feature/bot-gov', baseSha]);
+  fs.writeFileSync(path.join(dir, 'docs/design-principles.md'), metaPrinciples('Bot edited principles.'), 'utf8');
+  sync();
+  git(['add', '-A']);
+  git(['commit', '-q', '--no-verify', '-m', 'chore: bot edits principles']);
+  const botGovHead = git(['rev-parse', 'HEAD']);
+  const botGovRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${botGovHead}`,
+    '--base',
+    'main',
+    '--title',
+    'chore: bot governance edit',
+    '--body-file',
+    bareBotBody,
+    '--author',
+    'dependabot[bot]',
+  ]);
+  assert.equal(botGovRes.status, 1, `allow-listed bot editing governance file must exit 1:\n${combined(botGovRes)}`);
+
+  // 3. Control: allow-listed dependabot[bot] editing non-governance file (README.md) stays exempt (exit 0).
+  git(['checkout', '-q', '-B', 'feature/bot-nongov', baseSha]);
+  fs.writeFileSync(path.join(dir, 'README.md'), '# Fixture\n\nBot updated README.\n', 'utf8');
+  git(['add', 'README.md']);
+  git(['commit', '-q', '--no-verify', '-m', 'chore(deps): bot readme bump']);
+  const botNonGovHead = git(['rev-parse', 'HEAD']);
+  const botNonGovRes = runMeta([
+    '--root',
+    dir,
+    '--range',
+    `${baseSha}..${botNonGovHead}`,
+    '--base',
+    'main',
+    '--title',
+    'chore(deps): bump readme',
+    '--body-file',
+    bareBotBody,
+    '--author',
+    'dependabot[bot]',
+  ]);
+  assert.equal(botNonGovRes.status, 0, `allow-listed bot editing non-governance file must stay exempt:\n${combined(botNonGovRes)}`);
+});

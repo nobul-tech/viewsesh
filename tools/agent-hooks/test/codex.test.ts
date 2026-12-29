@@ -288,3 +288,29 @@ test('REQ-HCD-016 reports formatter failure with recovery even when the subseque
   assert.match(warning.systemMessage ?? '', /npm (?:run check|ci)/);
   assert.equal(read('example.ts'), input);
 });
+
+test('REQ-HRN-182 Codex PostToolUse omits retired two-file parity reminder on docs/decisions.md and docs/design-principles.md while preserving Markdown lint warnings', (t) => {
+  const { post, write } = fixture(t);
+  const retiredId = 'REQ-HRN-028';
+  write('docs/decisions.md', '# Decisions\n\nClean synthetic decision log entry.\n');
+  write('docs/design-principles.md', '# Principles\n\nClean synthetic principle statement.\n');
+
+  const decRes = post(patch('*** Update File: docs/decisions.md', '+# Decisions'), 'Success. Updated the following files:\nM docs/decisions.md', 0);
+  assert.equal(decRes.systemMessage, undefined, `expected no systemMessage parity reminder on clean docs/decisions.md, got: ${decRes.systemMessage}`);
+  assert.equal(JSON.stringify(decRes).includes(retiredId), false);
+
+  const priRes = post(
+    patch('*** Update File: docs/design-principles.md', '+# Principles'),
+    'Success. Updated the following files:\nM docs/design-principles.md',
+    0,
+  );
+  assert.equal(priRes.systemMessage, undefined, `expected no systemMessage parity reminder on clean docs/design-principles.md, got: ${priRes.systemMessage}`);
+  assert.equal(JSON.stringify(priRes).includes(retiredId), false);
+
+  // Dirty Markdown still triggers Markdown lint warning without any parity reminder.
+  write('docs/decisions.md', '## Skipped H1\n\n#### Skipped H3\n');
+  const dirtyRes = post(patch('*** Update File: docs/decisions.md', '+## Skipped H1'), 'Success. Updated the following files:\nM docs/decisions.md', 0);
+  assert.match(dirtyRes.systemMessage ?? '', /Markdown lint failed/i);
+  assert.equal((dirtyRes.systemMessage ?? '').includes(retiredId), false);
+  assert.equal((dirtyRes.systemMessage ?? '').includes('docs/design-principles.md'), false);
+});

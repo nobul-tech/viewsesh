@@ -166,3 +166,115 @@ test('REQ-BLD-048 uses merge-base when main adds features after branch-off and p
   assert.equal(badRef.status, 3, out(badRef));
   assert.match(badRef.stderr, /Remediation/i, out(badRef));
 });
+
+// REQ-GOV-053: status transitions to superseded/retired, feature deletion citing adopted D*, and Git ref/env hardening.
+
+type GovFeature = Feature & { supersededBy?: string[]; retiredReason?: string };
+
+function govDoc(features: GovFeature[]): string {
+  return `${JSON.stringify({ version: 1, features }, null, 2)}\n`;
+}
+
+const GOV_DECISIONS_MD = [
+  '# viewsesh decision log',
+  '',
+  '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+  '| --- | --- | --- | --- | --- | --- | --- |',
+  '| D7141-050 | Retired legacy rule. | 2026-12-08 | commander | founding prompt | | D1062-003 |',
+  '| D8efc-001 | Require rationale on subsequent rows. | 2026-12-25 | commander | review | Captures ruling intent clearly for downstream audits. | |',
+  '| D1062-003 | Authorize retirement of obsolete feature entries. | 2026-12-28 | commander | commander ruling | Provides an active adopted decision anchor for feature deletions. | |',
+  '',
+].join('\n');
+
+test('REQ-GOV-053 status transition to superseded or retired requires Test changes disclosure of at least 10 non-placeholder chars', (t) => {
+  for (const [label, transitioned] of [
+    ['superseded', { ...F1, status: 'superseded', supersededBy: ['F-TST-002'] } satisfies GovFeature],
+    [
+      'retired',
+      { ...F1, status: 'retired', requirements: ['REQ-TST-001'], retiredReason: 'Retired under D1062-003 after consolidation.' } satisfies GovFeature,
+    ],
+  ] as const) {
+    const repo = fixtureRepo(t, { 'docs/features.json': govDoc([F1, F2]) });
+    const base = head(repo);
+    newBranch(repo, `feature/${label}`);
+    const tip = commitFiles(repo, { 'docs/features.json': govDoc([transitioned, F2]) }, `chore: mark F-TST-001 ${label}`);
+
+    // Missing ## Test changes disclosure must fail exit 1.
+    const missing = runCli(['--repo', repo, '--base', base, '--head', tip]);
+    assert.equal(missing.status, 1, `${label} missing disclosure: ${out(missing)}`);
+    assert.ok(missing.stderr.includes('F-TST-001'), `${label} stderr names F-TST-001: ${out(missing)}`);
+    assert.match(missing.stderr, /Test changes/, `${label}: ${out(missing)}`);
+
+    // Short (< 10 non-whitespace chars) or placeholder reasons must fail exit 1.
+    for (const badEntry of ['- F-TST-001: retired', '- F-TST-001: fix later', '- F-TST-001: pending', '- F-TST-001: wip']) {
+      const badBody = writeTmp(t, `bad-${label}.md`, `## Test changes\n${badEntry}\n`);
+      const badRes = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', badBody]);
+      assert.equal(badRes.status, 1, `${label} bad entry "${badEntry}": ${out(badRes)}`);
+    }
+
+    // Valid disclosure (>= 10 non-whitespace non-placeholder chars) passes exit 0.
+    const okBody = writeTmp(t, `ok-${label}.md`, `## Test changes\n- F-TST-001: transitioned to ${label} under governance consolidation\n`);
+    const okRes = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', okBody]);
+    assert.equal(okRes.status, 0, `${label} valid disclosure: ${out(okRes)}`);
+  }
+});
+
+test('REQ-GOV-053 feature deletion requires Test changes disclosure citing an adopted active decision ID in docs/decisions.md', (t) => {
+  const repo = fixtureRepo(t, { 'docs/features.json': govDoc([F1, F2]), 'docs/decisions.md': GOV_DECISIONS_MD });
+  const base = head(repo);
+  newBranch(repo, 'feature/delete-feature');
+  const tip = commitFiles(repo, { 'docs/features.json': govDoc([F2]) }, 'chore: delete F-TST-001');
+
+  // Deletion disclosed without any D<sid4>-<nnn> ID fails exit 1.
+  const noDecisionBody = writeTmp(t, 'del-no-dec.md', '## Test changes\n- F-TST-001: deleted obsolete feature without citing decision\n');
+  const noDecision = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', noDecisionBody]);
+  assert.equal(noDecision.status, 1, `deletion without D* must fail: ${out(noDecision)}`);
+  assert.ok(noDecision.stderr.includes('F-TST-001'), out(noDecision));
+
+  // Deletion citing a nonexistent synthetic decision ID fails exit 1.
+  const missingDecBody = writeTmp(t, 'del-missing-dec.md', '## Test changes\n- F-TST-001: deleted per nonexistent D9999-999\n');
+  const missingDec = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', missingDecBody]);
+  assert.equal(missingDec.status, 1, `deletion citing nonexistent D* must fail: ${out(missingDec)}`);
+
+  // Deletion citing superseded D7141-050 fails exit 1.
+  const supersededDecBody = writeTmp(t, 'del-superseded-dec.md', '## Test changes\n- F-TST-001: deleted per superseded D7141-050\n');
+  const supersededDec = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', supersededDecBody]);
+  assert.equal(supersededDec.status, 1, `deletion citing superseded D* must fail: ${out(supersededDec)}`);
+
+  // Deletion citing active adopted D1062-003 passes exit 0.
+  const okBody = writeTmp(t, 'del-ok-dec.md', '## Test changes\n- F-TST-001: retired and removed per adopted D1062-003\n');
+  const okRes = runCli(['--repo', repo, '--base', base, '--head', tip, '--body-file', okBody]);
+  assert.equal(okRes.status, 0, `deletion citing active adopted D1062-003 must pass: ${out(okRes)}`);
+});
+
+test('REQ-GOV-053 rejects leading-dash and whitespace/control git refs with exit 2 and strips inherited GIT_* case-insensitively', (t) => {
+  const repo = fixtureRepo(t, { 'docs/features.json': govDoc([F1]) });
+  const base = head(repo);
+  newBranch(repo, 'feature/hardening');
+  const tip = commitFiles(repo, { 'README.md': 'unchanged features\n' }, 'docs: touch readme');
+
+  for (const args of [
+    ['--repo', repo, '--base=-bad', '--head', tip],
+    ['--repo', repo, '--base', base, '--head=--output=/tmp/evil'],
+    ['--repo', repo, '--base', 'main ref', '--head', tip],
+    ['--repo', repo, '--base', base, '--head', 'HEAD\nref'],
+  ]) {
+    const r = runCli(args);
+    assert.equal(r.status, 2, `invalid ref args ${JSON.stringify(args)} must exit 2: ${out(r)}`);
+  }
+
+  const dirtyEnv: Record<string, string | undefined> = {
+    ...cleanEnv(),
+    GIT_DIR: '/nonexistent-upper-git-dir',
+    git_dir: '/nonexistent-lower-git-dir',
+    Git_Work_Tree: '/nonexistent-mixed-work-tree',
+  };
+  const r = spawnSync(process.execPath, [CLI, '--repo', repo, '--base', base, '--head', tip], {
+    cwd: REPO_ROOT,
+    env: dirtyEnv,
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
+  assert.equal(r.error, undefined);
+  assert.equal(r.status, 0, `case-insensitive GIT_* stripping must succeed: stdout=${r.stdout} stderr=${r.stderr}`);
+});

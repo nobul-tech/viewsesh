@@ -109,3 +109,53 @@ test('REQ-HRN-011 REQ-HRN-012 REQ-HRN-044 format-on-edit normalizes agent CLI 2.
   assert.deepEqual([rErr.exitCode, rErr.stdout], [0, '']);
   assert.ok(rErr.stderr.includes('format-on-edit:') && !rErr.stderr.includes(PLANTED_EMAIL) && !rErr.stderr.includes(PLANTED_MAC_HOME));
 });
+
+test('REQ-HRN-182 format-on-edit omits retired two-file parity reminder on docs/decisions.md and docs/design-principles.md across harnesses while preserving Markdown lint findings', (t) => {
+  const root = makeRepo(t, 'viewsesh-fmt-hrn182-');
+  const dec = writeFile(path.join(root, 'docs', 'decisions.md'), '# Decisions\n');
+  const pri = writeFile(path.join(root, 'docs', 'design-principles.md'), '# Principles\n');
+  const cleanDeps = { runMarkdownLint: () => [] };
+  const retiredId = 'REQ-HRN-028';
+
+  // Claude Code, Cursor (postToolUse & afterFileEdit), agent CLI 2.x, and Antigravity emit zero parity reminder on clean Markdown.
+  const payloads: readonly [string, string, string[]][] = [
+    ['claude-decisions', J({ hook_event_name: 'PostToolUse', tool_name: 'Write', tool_input: { file_path: dec }, cwd: root }), ['--via', 'claude']],
+    ['claude-principles', J({ hook_event_name: 'PostToolUse', tool_name: 'Write', tool_input: { file_path: pri }, cwd: root }), ['--via', 'claude']],
+    [
+      'cursor-postToolUse-decisions',
+      J({ cursor_version: '1.0.0', workspace_roots: [root], user_email: PLANTED_EMAIL, hook_event_name: 'postToolUse', tool_input: { file_path: dec } }),
+      [],
+    ],
+    [
+      'cursor-afterFileEdit-principles',
+      J({ cursor_version: '1.0.0', workspace_roots: [root], user_email: PLANTED_EMAIL, hook_event_name: 'afterFileEdit', file_path: pri }),
+      [],
+    ],
+    ['cli2-decisions', J({ hookEventName: 'post_tool_use', sessionId: 'cli2-182', workspaceRoot: root, toolInput: { file_path: dec } }), []],
+    ['cli2-principles', J({ hookEventName: 'post_tool_use', sessionId: 'cli2-182', workspaceRoot: root, toolInput: { file_path: pri } }), []],
+    ['agy-decisions', J({ hookEventName: 'PostToolUse', cwd: root, toolCall: { name: 'edit_file', args: { Path: dec } }, result: 'ok' }), ['--via', 'agy']],
+    ['agy-principles', J({ hookEventName: 'PostToolUse', cwd: root, toolCall: { name: 'edit_file', args: { Path: pri } }, result: 'ok' }), ['--via', 'agy']],
+  ];
+
+  for (const [label, stdin, argv] of payloads) {
+    const res = runFormatOnEdit(stdin, {}, cleanDeps, argv);
+    assert.equal(res.exitCode, 0, label);
+    assert.equal(res.stderr, '', label);
+    assert.equal(res.stdout, '', `${label}: expected empty stdout (zero parity reminder), got ${res.stdout}`);
+    assert.equal(res.stdout.includes(retiredId), false, `${label}: must omit retired parity reminder`);
+  }
+
+  // Dirty Markdown on docs/decisions.md still emits Markdown lint findings without any parity reminder.
+  const dirtyCursor = runFormatOnEdit(
+    J({ cursor_version: '1.0.0', workspace_roots: [root], user_email: PLANTED_EMAIL, hook_event_name: 'postToolUse', tool_input: { file_path: dec } }),
+    {},
+    { runMarkdownLint: () => ['MD013 line-length at docs/decisions.md:1'] },
+  );
+  assert.equal(dirtyCursor.exitCode, 0);
+  const parsed = parseJson(dirtyCursor.stdout);
+  const ctx = String(parsed.additional_context ?? '');
+  assert.ok(ctx.includes('MD013'), `expected Markdown lint finding preserved, got: ${ctx}`);
+  assert.equal(ctx.includes(retiredId), false, `must not include retired parity reminder alongside lint finding: ${ctx}`);
+  assert.equal(ctx.includes('docs/design-principles.md'), false, `must not include principles parity pointer: ${ctx}`);
+  assert.equal(dirtyCursor.stdout.includes(PLANTED_EMAIL), false);
+});

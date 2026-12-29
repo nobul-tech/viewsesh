@@ -1070,3 +1070,134 @@ test('REQ-DLV-008 REQ-DLV-011 parsePrBody detects near-match headings for Requir
     { section: 'AI assistance', line: '### AI assistance' },
   ]);
 });
+
+// REQ-DLV-065: conditional ## Decision rollout section in KNOWN_SECTIONS (omitted from REQUIRED_SECTIONS) and parseDecisionRollout.
+
+type DecisionRolloutResult =
+  | { kind: 'missing'; nearMatchLine?: number; defect: string }
+  | { kind: 'empty'; defect: string }
+  | { kind: 'none-with-reason'; reason: string }
+  | { kind: 'substantive'; lines: string[] }
+  | { kind: 'invalid'; defect: string };
+
+test('REQ-DLV-065 KNOWN_SECTIONS includes Decision rollout while REQUIRED_SECTIONS omits it and exactSectionHeading matches it', async () => {
+  const prBody = await import('../src/pr-body.ts');
+  const known = prBody.KNOWN_SECTIONS as readonly string[];
+  const required = REQUIRED_SECTIONS as readonly string[];
+  assert.equal(known.includes('Decision rollout'), true, 'KNOWN_SECTIONS must include Decision rollout');
+  assert.equal(required.includes('Decision rollout'), false, 'REQUIRED_SECTIONS must NOT include Decision rollout');
+
+  assert.equal(exactSectionHeading('## Decision rollout') as string | undefined, 'Decision rollout');
+  assert.equal(exactSectionHeading('## decision ROLLOUT ##') as string | undefined, 'Decision rollout');
+  for (const invalid of ['### Decision rollout', '## Decision rollout:', '## Decision rollouts', 'Decision rollout: none']) {
+    assert.equal(exactSectionHeading(invalid), undefined, invalid);
+  }
+
+  const parsed = parsePrBody(
+    body(
+      '## Summary',
+      'Updates decisions.',
+      '## Requirements',
+      '- RFC-0016 REQ-DLV-065',
+      '## Tests',
+      '- npm run check',
+      '## Test changes',
+      'None',
+      '## Review after',
+      'None',
+      '## Evidence',
+      'npm run check passes.',
+      '## AI assistance',
+      'None',
+      '## Decision rollout',
+      'None \u2014 records ruling with zero code or artifact impact.',
+    ),
+  );
+  const sections = parsed.sections as Map<string, string[]>;
+  assert.equal(sections.has('Decision rollout'), true, 'parsePrBody must key Decision rollout');
+  assert.deepEqual(sectionContentDefects(parsed), [], 'Decision rollout remains conditional and does not fail sectionContentDefects');
+});
+
+test('REQ-DLV-065 parseDecisionRollout accepts substantive entries and None with reason while rejecting missing, empty, bare None, short, and placeholder entries without raw echo', async () => {
+  const prBody = await import('../src/pr-body.ts');
+  const fn: unknown = Reflect.get(prBody, 'parseDecisionRollout');
+  assert.equal(typeof fn, 'function', 'parseDecisionRollout must be exported as a function from tools/ci/src/pr-body.ts');
+  const parseDecisionRollout = fn as (text: string) => DecisionRolloutResult;
+
+  // 1. Missing section (no near match).
+  const missingPlain = parseDecisionRollout(body('## Summary', 'Text only.'));
+  assert.equal(missingPlain.kind, 'missing');
+  assert.equal(missingPlain.nearMatchLine, undefined);
+  assert.match(missingPlain.defect, /## Decision rollout/);
+
+  // 2. Missing section with near match reports line number and expected heading WITHOUT echoing raw PR text (P11).
+  const missingNear = parseDecisionRollout(body('## Summary', 'Text.', '### Decision Rollout (synthetic-private-sentinel)', 'None'));
+  assert.equal(missingNear.kind, 'missing');
+  assert.equal(missingNear.nearMatchLine, 3);
+  assert.match(missingNear.defect, /## Decision rollout/);
+  assert.match(missingNear.defect, /line\s+3\b/i);
+  assert.doesNotMatch(missingNear.defect, /synthetic-private-sentinel/, 'must not echo raw PR text');
+  assert.doesNotMatch(missingNear.defect, /### Decision Rollout/, 'must not echo raw near-match heading');
+
+  // 3. Empty section (blank or HTML comment only).
+  for (const emptyBody of [body('## Decision rollout', ''), body('## Decision rollout', '<!-- placeholder hint -->')]) {
+    const res = parseDecisionRollout(emptyBody);
+    assert.equal(res.kind, 'empty', emptyBody);
+  }
+
+  // 4. Substantive rollout entries (>= 10 non-whitespace non-placeholder chars).
+  const substantive = parseDecisionRollout(
+    body('## Decision rollout', '- D1062-002 -> rfcs/0040-governance-lifecycle.md, F-GOV-003, owner: implementer, v0.0, #424'),
+  );
+  assert.equal(substantive.kind, 'substantive');
+  assert.equal(substantive.lines.length, 1);
+
+  // 5. Single-line None with em dash (\u2014) and ASCII double dash (--), plus multi-line wrapped reason.
+  const noneEm = parseDecisionRollout(body('## Decision rollout', 'None \u2014 historical superseded_by backfill with zero active obligation changes.'));
+  assert.equal(noneEm.kind, 'none-with-reason');
+  assert.match(noneEm.reason, /historical superseded_by backfill/);
+
+  const noneAscii = parseDecisionRollout(body('## Decision rollout', 'None -- clarifies process boundary with zero artifact edits required.'));
+  assert.equal(noneAscii.kind, 'none-with-reason');
+  assert.match(noneAscii.reason, /clarifies process boundary/);
+
+  const noneMulti = parseDecisionRollout(
+    body('## Decision rollout', 'None \u2014 historical', 'superseded_by backfill wrapped across lines with zero code changes.'),
+  );
+  assert.equal(noneMulti.kind, 'none-with-reason');
+  assert.match(noneMulti.reason, /wrapped across lines/);
+
+  // 6. Rejects bare None, short reasons (< 10 non-whitespace chars), and placeholder words.
+  const invalidEntries = [
+    'None',
+    '- None',
+    'None.',
+    'None \u2014 ',
+    'None \u2014 short',
+    'None -- tiny fix',
+    'None \u2014 tbd',
+    'None -- n/a',
+    'None \u2014 na',
+    'None \u2014 todo',
+    'None \u2014 fix later',
+    'None \u2014 pending',
+    'None \u2014 wip',
+    'None \u2014 ---',
+    'None \u2014 ...',
+    'ok fix',
+    'n/a',
+    'TBD',
+    'TODO',
+    'fix later',
+    'pending',
+    'wip',
+    '-',
+    '--',
+    '---',
+    '...',
+  ];
+  for (const entry of invalidEntries) {
+    const res = parseDecisionRollout(body('## Decision rollout', entry));
+    assert.equal(res.kind, 'invalid', `expected invalid for ${JSON.stringify(entry)}, got ${JSON.stringify(res)}`);
+  }
+});
