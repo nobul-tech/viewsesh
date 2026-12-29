@@ -2051,3 +2051,88 @@ test('REQ-GOV-076 verifies rfcs/README.md parity and rejects missing, orphaned, 
     assert.match(diagText, /rfcs\/README\.md/, `${c.label} diagnostic must reference rfcs/README.md`);
   }
 });
+
+test('REQ-GOV-074 compiled active-decisions.md places a blank line immediately after # Active decisions (MD022) and --check rejects a missing blank line as drift', (t) => {
+  const fixture = seedMinimalRepo(t, 'viewsesh-gov074-md022-', {
+    decisions: [
+      {
+        id: 'D1000-001',
+        decision: 'Superseded baseline rule',
+        date: '2026-12-19',
+        by: 'commander',
+        source: 'prompt: "baseline"',
+        rationale: 'Replaced by the active decision below for MD022 heading spacing checks.',
+        supersededBy: 'D1000-002',
+      },
+      {
+        id: 'D1000-002',
+        decision: 'Accept RFC-0001 and emit MD022-compliant active-decisions heading spacing',
+        date: '2026-12-20',
+        by: 'commander',
+        source: 'prompt: "md022 spacing"',
+        rationale: 'Ensures generated active-decisions.md passes markdownlint MD022 cleanly.',
+      },
+    ],
+    rfcs: [
+      {
+        rfc: '0001',
+        slug: 'alpha',
+        title: 'Alpha spec',
+        status: 'Accepted',
+        acceptedDate: '2026-12-20',
+        acceptedBy: 'D1000-002',
+        description: 'Alpha specification verifying MD022 heading spacing in active-decisions.md.',
+        reqs: [{ id: 'REQ-ALP-001', text: 'Shall honor active decisions (`D1000-002`). [example]' }],
+      },
+    ],
+  });
+
+  const writeRes = runGovernanceSync({ root: fixture.root, check: false });
+  assert.equal(writeRes.exitCode, 0, `expected governance:sync write exit 0, stderr=${writeRes.stderr}`);
+  assert.ok(writeRes.compiled !== null, 'compiled outputs must be populated');
+
+  const activePath = path.join(fixture.root, 'docs', 'engineering', 'active-decisions.md');
+  const diskMd = fs.readFileSync(activePath, 'utf8');
+  assert.equal(diskMd, writeRes.compiled.activeDecisionsMd, 'written active-decisions.md must match compiled output byte-for-byte');
+
+  // MD022 positive control: blank line immediately before and after `# Active decisions`
+  assert.match(
+    diskMd,
+    /\n\n# Active decisions\n\nActive decisions:\s*1 \| Superseded decisions:\s*1\b/,
+    `expected blank line immediately after "# Active decisions" (MD022); got header:\n${diskMd.slice(0, 320)}`,
+  );
+  assert.ok(diskMd.includes('| ID | Date | By | Decision | Rationale |'), 'must retain exact 5-column table header');
+
+  // Verify every ATX heading in compiled active-decisions.md satisfies MD022 (surrounded by blank lines)
+  const lines = diskMd.split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    if (/^#{1,6}\s+/.test(lines[i])) {
+      if (i > 0) assert.equal(lines[i - 1], '', `MD022: expected blank line before heading on line ${i + 1}`);
+      assert.equal(lines[i + 1], '', `MD022: expected blank line immediately after heading on line ${i + 1}`);
+    }
+  }
+
+  // Clean --check passes right after write
+  const cleanCheck = runGovernanceSync({ root: fixture.root, check: true });
+  assert.equal(cleanCheck.exitCode, 0, `clean --check after MD022 write must exit 0; stderr=${cleanCheck.stderr}`);
+
+  // Negative control: remove the blank line after `# Active decisions` and verify CLI --check detects drift without modifying disk
+  const missingBlankMd = diskMd.replace('# Active decisions\n\nActive decisions:', '# Active decisions\nActive decisions:');
+  assert.notEqual(missingBlankMd, diskMd, 'negative-control mutation must remove the blank line after # Active decisions');
+  fs.writeFileSync(activePath, missingBlankMd, 'utf8');
+
+  const driftCli = runCliProc(fixture.root, ['--root', fixture.root, '--check', '--json']);
+  assert.equal(driftCli.status, 1, 'missing blank line after # Active decisions must exit 1 under --check');
+  const driftEnv = JSON.parse(driftCli.stdout) as GovernanceSyncJsonEnvelope;
+  assert.equal(driftEnv.ok, false);
+  assert.equal(driftEnv.exitCode, 1);
+  assert.equal(
+    driftEnv.outputs.find((o) => o.file === 'docs/engineering/active-decisions.md')?.status,
+    'drifted',
+    `expected active-decisions.md status drifted; got ${JSON.stringify(driftEnv.outputs)}`,
+  );
+  const driftDiagText = driftEnv.diagnostics.map((d) => `${d.file} ${d.message} ${d.fix}`).join('\n');
+  assert.match(driftDiagText, /docs\/engineering\/active-decisions\.md/, `drift diagnostic must name active-decisions.md; got:\n${driftDiagText}`);
+  assert.match(driftDiagText, /npm run governance:sync/, `drift diagnostic must direct running npm run governance:sync; got:\n${driftDiagText}`);
+  assert.equal(fs.readFileSync(activePath, 'utf8'), missingBlankMd, '--check must not overwrite drifted active-decisions.md');
+});

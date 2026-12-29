@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { codexBindings } from '../src/codex.ts';
 import { runSync } from '../src/sync.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -1988,4 +1989,422 @@ test('REQ-HRN-069 REQ-HRN-048 REQ-GOV-070 reads docs/engineering/rfc-index.json 
     'agents/rules/ingest.md',
     'REQ-ING-003',
   ]);
+});
+
+// ============================================================================
+// REQ-GOV-093: Five-harness guidance cutover, active-decisions.md switch,
+// RFC-4 -> REQ-GOV-071, P25 review rules, and REQ-HRN-254 headroom
+// ============================================================================
+
+function parseYamlFrontmatterList(markdown: string, key: string): string[] {
+  const normalized = markdown.replace(/\r\n/g, '\n');
+  if (!normalized.startsWith('---\n')) return [];
+  const endIdx = normalized.indexOf('\n---\n', 4);
+  if (endIdx === -1) return [];
+  const lines = normalized.slice(4, endIdx).split('\n');
+  const items: string[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const m = new RegExp(`^${key}:\\s*(.*)$`).exec(lines[i]);
+    if (m === null) continue;
+    const inline = m[1].trim();
+    if (inline === '[]') return [];
+    if (inline.startsWith('[') && inline.endsWith(']')) {
+      return inline
+        .slice(1, -1)
+        .split(',')
+        .map((s) => s.trim().replace(/^["']|["']$/g, ''))
+        .filter((s) => s !== '');
+    }
+    for (let j = i + 1; j < lines.length; j += 1) {
+      const itemMatch = /^\s+-\s+(.+)$/.exec(lines[j]);
+      if (itemMatch === null) break;
+      items.push(itemMatch[1].trim().replace(/^["']|["']$/g, ''));
+    }
+    return items;
+  }
+  return items;
+}
+
+function collectFilesRecursive(rootDir: string, relDir: string): string[] {
+  const absDir = path.join(rootDir, ...relDir.split('/'));
+  if (!fs.existsSync(absDir)) return [];
+  const out: string[] = [];
+  const walk = (curAbs: string, curRel: string): void => {
+    for (const entry of fs.readdirSync(curAbs, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      if (entry.name === '.DS_Store' || entry.name.startsWith('._')) continue;
+      const nextAbs = path.join(curAbs, entry.name);
+      const nextRel = `${curRel}/${entry.name}`;
+      if (entry.isDirectory()) walk(nextAbs, nextRel);
+      else if (entry.isFile()) out.push(nextRel);
+    }
+  };
+  walk(absDir, relDir);
+  return out;
+}
+
+test('REQ-GOV-093 codexBindings and agents:sync --check require docs/engineering/active-decisions.md in agents/codex-reading.json and reject drift off active-decisions.md', (t) => {
+  const activeDecisionsFixture = [
+    '<!-- Generated from docs/decisions.md by npm run governance:sync (RFC-0040 REQ-GOV-074);',
+    '     edit docs/decisions.md and run npm run governance:sync. -->',
+    '',
+    '# Active decisions',
+    '',
+    'Active decisions: 2 | Superseded decisions: 0 (full audit log lives in [docs/decisions.md](../decisions.md)).',
+    '',
+    '| ID | Date | By | Decision | Rationale |',
+    '| --- | --- | --- | --- | --- |',
+    '| D7141-010 | 2026-12-08 | commander | Synthetic only. | |',
+    '',
+  ].join('\n');
+
+  const makeSkill = (name: string): string => `---\nname: ${name}\ntarget-version: v0.0\ndescription: Skill ${name}.\n---\n\n# ${name}\n`;
+  const codexConfig = fs.readFileSync(path.join(REPO_ROOT, 'agents/codex.json'), 'utf8');
+
+  const baseReadingItems = [
+    { id: 'root-guide', kind: 'file', path: 'AGENTS.md', scope: 'full' },
+    { id: 'principles', kind: 'file', path: 'docs/design-principles.md', scope: 'full' },
+    { id: 'rfc-process', kind: 'file', path: 'rfcs/0000-rfc-process.md', scope: 'full' },
+    { id: 'active-decisions', kind: 'file', path: 'docs/engineering/active-decisions.md', scope: 'full' },
+    { id: 'practice', kind: 'file', path: 'docs/engineering/agentic-development.md', scope: 'full' },
+    { id: 'features', kind: 'file', path: 'docs/features.json', scope: { keys: ['features'] } },
+    { id: 'progress', kind: 'file', path: 'docs/progress.md', scope: { lines: [1, 60] } },
+    { id: 'rule-build', kind: 'file', path: 'agents/rules/build.md', scope: 'full' },
+    { id: 'rule-harness', kind: 'file', path: 'agents/rules/harness.md', scope: 'full' },
+    { id: 'rule-provenance', kind: 'file', path: 'agents/rules/provenance.md', scope: 'full' },
+    { id: 'rule-rfcs', kind: 'file', path: 'agents/rules/rfcs.md', scope: 'full' },
+    { id: 'rule-tests', kind: 'file', path: 'agents/rules/tests.md', scope: 'full' },
+    { id: 'skill-pr-ship', kind: 'file', path: 'agents/skills/pr-ship/SKILL.md', scope: 'full' },
+    { id: 'skill-tdd', kind: 'file', path: 'agents/skills/tdd/SKILL.md', scope: 'full' },
+    { id: 'skill-verify', kind: 'file', path: 'agents/skills/verify/SKILL.md', scope: 'full' },
+  ];
+
+  // Negative control 1 (already passing): over-budget read-full using active-decisions.md breaches REQ-HRN-254
+  const overBudgetTree = fullProfilesTree({
+    'docs/engineering/active-decisions.md': activeDecisionsFixture,
+    'agents/profiles/session-commander.md': makeProfile(
+      'session-commander',
+      ['docs/engineering/active-decisions.md'],
+      ['docs/decisions.md'],
+      activeDecisionsFixture.length - 1,
+    ),
+  });
+  failTree(t, overBudgetTree, 'active-decisions over REQ-HRN-254 budget', [
+    'REQ-HRN-254',
+    'docs/engineering/active-decisions.md',
+    String(activeDecisionsFixture.length),
+  ]);
+
+  // Negative control 2 (already passing): synced .claude/rules/rfcs.md drifting off active-decisions.md fails CLI --check
+  const ruleDriftDir = createFixtureRepo(
+    t,
+    fullProfilesTree({
+      'docs/engineering/active-decisions.md': activeDecisionsFixture,
+      'agents/rules/rfcs.md': makeAreaRule('rfcs', {
+        paths: ['rfcs/**', 'docs/engineering/rfcs/**'],
+        readFirst: ['rfcs/0001-architecture.md', 'docs/engineering/active-decisions.md'],
+        body: '# RFC writing\n\nRead `docs/engineering/active-decisions.md` before editing.\n',
+      }),
+    }),
+  );
+  assert.equal(runSync(ruleDriftDir, { check: false }).ok, true, 'fixture sync with active-decisions.md rule passes');
+  const syncedRfcsPath = path.join(ruleDriftDir, '.claude/rules/rfcs.md');
+  fs.writeFileSync(syncedRfcsPath, readRel(ruleDriftDir, '.claude/rules/rfcs.md').replace('docs/engineering/active-decisions.md', 'docs/decisions.md'), 'utf8');
+  const driftedRuleCli = runCli(['--check', '--root', ruleDriftDir]);
+  assert.notEqual(driftedRuleCli.status, 0, 'drifted .claude/rules/rfcs.md must fail agents:sync --check');
+  assert.ok(`${driftedRuleCli.stdout}${driftedRuleCli.stderr}`.includes('.claude/rules/rfcs.md'));
+  assert.match(`${driftedRuleCli.stdout}${driftedRuleCli.stderr}`, /npm run agents:sync/);
+
+  // Positive control: codexBindings and agents:sync --check accept docs/engineering/active-decisions.md in agents/codex-reading.json
+  const codexDir = createFixtureRepo(
+    t,
+    fullProfilesTree({
+      'docs/engineering/active-decisions.md': activeDecisionsFixture,
+      'docs/engineering/agentic-development.md': '# Agentic development\n',
+      'docs/features.json': '{"features": []}\n',
+      'docs/progress.md': '# Progress\n',
+      'rfcs/0023-harness-codex.md': '# RFC-0023: Codex\n\n- Status: Proposed\n',
+      'agents/codex.json': codexConfig,
+      'agents/codex-reading.json': `${JSON.stringify({ version: 1, items: baseReadingItems }, null, 2)}\n`,
+      'agents/profiles/session-commander.md': makeProfile('session-commander', ['docs/engineering/active-decisions.md'], ['docs/decisions.md'], 100000),
+      'agents/profiles/mission-commander.md': makeProfile(
+        'mission-commander',
+        ['{brief}', 'docs/engineering/active-decisions.md', '{named}'],
+        ['docs/decisions.md'],
+        100000,
+      ),
+      'agents/profiles/rfc-writer.md': makeProfile('rfc-writer', ['{rfc}', 'docs/engineering/active-decisions.md'], ['docs/decisions.md'], 100000),
+      'agents/rules/rfcs.md': makeAreaRule('rfcs', {
+        paths: ['rfcs/**', 'docs/engineering/rfcs/**'],
+        readFirst: ['rfcs/0001-architecture.md', 'docs/engineering/active-decisions.md'],
+        body: '# RFC writing\n\nRead `docs/engineering/active-decisions.md` before editing.\n',
+      }),
+      'agents/skills/pr-ship/SKILL.md': makeSkill('pr-ship'),
+      'agents/skills/tdd/SKILL.md': makeSkill('tdd'),
+      'agents/skills/verify/SKILL.md': makeSkill('verify'),
+      'agents/skills/rfc-reviewer/SKILL.md': makeSkill('rfc-reviewer'),
+    }),
+  );
+
+  const codexErrors: string[] = [];
+  const bindings = codexBindings(codexDir, codexErrors);
+  assert.ok(
+    bindings !== undefined,
+    `codexBindings must accept docs/engineering/active-decisions.md in agents/codex-reading.json; errors:\n${codexErrors.join('\n')}`,
+  );
+  assert.deepEqual(codexErrors, []);
+
+  const syncOk = runSync(codexDir, { check: false });
+  assert.equal(syncOk.ok, true, `agents:sync must pass with active-decisions.md codex baseline; errors:\n${syncOk.errors.join('\n')}`);
+  const checkCliOk = runCli(['--check', '--root', codexDir]);
+  assert.equal(checkCliOk.status, 0, `agents:sync --check must exit 0; stdout:\n${checkCliOk.stdout}\nstderr:\n${checkCliOk.stderr}`);
+
+  // Negative controls: drifting agents/codex-reading.json back to docs/decisions.md, removing active-decisions.md, or narrowing its scope fails
+  const writeReading = (items: unknown[]): void => {
+    fs.writeFileSync(path.join(codexDir, 'agents/codex-reading.json'), `${JSON.stringify({ version: 1, items }, null, 2)}\n`, 'utf8');
+  };
+
+  // NC3: revert to docs/decisions.md
+  writeReading(baseReadingItems.map((item) => (item.path === 'docs/engineering/active-decisions.md' ? { ...item, path: 'docs/decisions.md' } : item)));
+  const revertErrors: string[] = [];
+  assert.equal(codexBindings(codexDir, revertErrors), undefined, 'codexBindings must reject agents/codex-reading.json drifted back to docs/decisions.md');
+  assert.ok(revertErrors.some((e) => e.includes('REQ-HCD-020') && e.includes('agents/codex-reading.json') && e.includes('npm run agents:sync')));
+  const revertCli = runCli(['--check', '--root', codexDir]);
+  assert.notEqual(revertCli.status, 0, 'CLI --check must exit non-zero when agents/codex-reading.json drifts back to docs/decisions.md');
+  assert.ok(`${revertCli.stdout}${revertCli.stderr}`.includes('agents/codex-reading.json'));
+
+  // NC4: omit active-decisions.md entry
+  writeReading(baseReadingItems.filter((item) => item.path !== 'docs/engineering/active-decisions.md'));
+  const omitErrors: string[] = [];
+  assert.equal(codexBindings(codexDir, omitErrors), undefined, 'codexBindings must reject omitted docs/engineering/active-decisions.md');
+  assert.ok(omitErrors.some((e) => e.includes('docs/engineering/active-decisions.md')));
+
+  // NC5: narrow scope on active-decisions.md
+  writeReading(baseReadingItems.map((item) => (item.path === 'docs/engineering/active-decisions.md' ? { ...item, scope: { lines: [1, 20] } } : item)));
+  const narrowErrors: string[] = [];
+  assert.equal(codexBindings(codexDir, narrowErrors), undefined, 'codexBindings must reject narrowed selector on docs/engineering/active-decisions.md');
+  assert.ok(narrowErrors.some((e) => e.includes('docs/engineering/active-decisions.md') && /restore/i.test(e)));
+});
+
+test('REQ-GOV-093 environment: real repository five-harness canonical and synced trees remove 357-*.csv instructions, switch active-decisions.md profiles/rules/codex baseline, enforce P25 guidance, and unlock REQ-HRN-254 headroom', () => {
+  // 1. Real subprocess agents:sync --check passes on the real repository
+  const cli = runCli(['--check', '--root', REPO_ROOT]);
+  assert.equal(cli.status, 0, `expected agents:sync --check exit 0 on real repository; stdout:\n${cli.stdout}\nstderr:\n${cli.stderr}`);
+
+  // 2. Zero concrete 357-*.csv filenames or links across canonical guidance and all synced harness trees
+  const canonicalFiles = [
+    'AGENTS.md',
+    'docs/AGENTS.md',
+    'rfcs/AGENTS.md',
+    'docs/design-principles.md',
+    'agents/rules/rfcs.md',
+    'agents/rules/build.md',
+    'agents/rules/harness.md',
+    'agents/profiles/session-commander.md',
+    'agents/profiles/mission-commander.md',
+    'agents/profiles/rfc-writer.md',
+    'agents/profiles/rfc-reviewer.md',
+    'agents/profiles/code-agent.md',
+    'agents/prompts/compliance-verifier.md',
+    'agents/prompts/rfc-writer.md',
+    'agents/codex-reading.json',
+    'opencode.jsonc',
+  ];
+  const syncedFiles = [
+    ...collectFilesRecursive(REPO_ROOT, '.claude'),
+    ...collectFilesRecursive(REPO_ROOT, '.cursor'),
+    ...collectFilesRecursive(REPO_ROOT, '.agents'),
+    ...collectFilesRecursive(REPO_ROOT, '.codex'),
+  ];
+  assert.ok(syncedFiles.length > 0, 'synced harness directories (.claude/.cursor/.agents/.codex) must contain generated files');
+
+  for (const rel of [...canonicalFiles, ...syncedFiles]) {
+    const content = readRel(REPO_ROOT, rel);
+    assert.doesNotMatch(content, /\b357-[a-z0-9_-]+\.csv\b/i, `${rel} must not cite a concrete retired 357-*.csv ledger`);
+    assert.doesNotMatch(content, /\]\([^)]*357-[^)]*\.csv[^)]*\)/i, `${rel} must not link to a retired 357-*.csv ledger`);
+  }
+
+  // 3. Profile switch: session-commander, mission-commander, and rfc-writer use active-decisions.md in read-full and docs/decisions.md in search
+  for (const profileName of ['session-commander', 'mission-commander', 'rfc-writer'] as const) {
+    const rel = `agents/profiles/${profileName}.md`;
+    const content = readRel(REPO_ROOT, rel);
+    const readFull = parseYamlFrontmatterList(content, 'read-full');
+    const search = parseYamlFrontmatterList(content, 'search');
+    assert.ok(readFull.includes('docs/engineering/active-decisions.md'), `${rel} read-full must include docs/engineering/active-decisions.md`);
+    assert.equal(readFull.includes('docs/decisions.md'), false, `${rel} read-full must not include full docs/decisions.md`);
+    assert.ok(search.includes('docs/decisions.md'), `${rel} search must include docs/decisions.md`);
+    assert.ok(content.includes('docs/engineering/active-decisions.md'), `${rel} body must document docs/engineering/active-decisions.md`);
+  }
+
+  // rfc-reviewer and code-agent stay search-only on decision indexes
+  for (const profileName of ['rfc-reviewer', 'code-agent'] as const) {
+    const rel = `agents/profiles/${profileName}.md`;
+    const content = readRel(REPO_ROOT, rel);
+    const readFull = parseYamlFrontmatterList(content, 'read-full');
+    const search = parseYamlFrontmatterList(content, 'search');
+    assert.equal(readFull.includes('docs/decisions.md'), false, `${rel} must remain search-only (no docs/decisions.md in read-full)`);
+    assert.equal(readFull.includes('docs/engineering/active-decisions.md'), false, `${rel} must remain search-only (no active-decisions.md in read-full)`);
+    assert.ok(search.includes('docs/decisions.md'), `${rel} search must keep docs/decisions.md on demand`);
+  }
+
+  // agents/rules/rfcs.md + synced copies switch read-first to docs/engineering/active-decisions.md
+  const rfcsRule = readRel(REPO_ROOT, 'agents/rules/rfcs.md');
+  const rfcsReadFirst = parseYamlFrontmatterList(rfcsRule, 'read-first');
+  assert.ok(
+    rfcsReadFirst.includes('docs/engineering/active-decisions.md'),
+    'agents/rules/rfcs.md read-first must include docs/engineering/active-decisions.md',
+  );
+  assert.equal(rfcsReadFirst.includes('docs/decisions.md'), false, 'agents/rules/rfcs.md read-first must not include full docs/decisions.md');
+  for (const syncedRfcs of ['.claude/rules/rfcs.md', '.cursor/rules/rfcs.mdc', '.agents/rules/rfcs.md']) {
+    assert.ok(
+      readRel(REPO_ROOT, syncedRfcs).includes('docs/engineering/active-decisions.md'),
+      `${syncedRfcs} must reference docs/engineering/active-decisions.md`,
+    );
+  }
+
+  // agents/codex-reading.json uses docs/engineering/active-decisions.md instead of docs/decisions.md
+  const codexReading = JSON.parse(readRel(REPO_ROOT, 'agents/codex-reading.json')) as {
+    items: Array<{ path: string; scope: unknown }>;
+  };
+  assert.deepEqual(
+    codexReading.items.find((i) => i.path === 'docs/engineering/active-decisions.md')?.scope,
+    'full',
+    'agents/codex-reading.json must read docs/engineering/active-decisions.md with scope "full"',
+  );
+  assert.equal(
+    codexReading.items.some((i) => i.path === 'docs/decisions.md'),
+    false,
+    'agents/codex-reading.json must not load full docs/decisions.md',
+  );
+
+  // OpenCode V2 compatibility surface (opencode.jsonc + .claude/rules/rfcs.md)
+  const opencodeRaw = readRel(REPO_ROOT, 'opencode.jsonc');
+  const opencodeStripped = opencodeRaw.replace(/^\s*\/\/.*$/gm, '');
+  const opencodeCfg = JSON.parse(opencodeStripped) as { instructions?: string[] };
+  assert.ok(opencodeCfg.instructions?.includes('docs/design-principles.md'), 'opencode.jsonc must load docs/design-principles.md');
+  assert.ok(opencodeCfg.instructions?.includes('rfcs/0000-rfc-process.md'), 'opencode.jsonc must load rfcs/0000-rfc-process.md');
+
+  // 4. RFC-4 points to REQ-GOV-071 across agents/rules/rfcs.md and generated docs/engineering/rule-checks.md; zero superseded summary requirement pointers in rfc-writer prompt/profile
+  assert.match(rfcsRule, /id:\s*RFC-4[\s\S]*?check:\s*REQ-GOV-071/, 'agents/rules/rfcs.md RFC-4 invariant must check REQ-GOV-071');
+  const ruleChecks = readRel(REPO_ROOT, 'docs/engineering/rule-checks.md');
+  assert.match(
+    ruleChecks,
+    /\|\s*`rfcs`\s*\|\s*`RFC-4`\s*\|\s*`REQ-GOV-071`\s*\|\s*passing\s*\|/,
+    'docs/engineering/rule-checks.md RFC-4 row must point to passing REQ-GOV-071',
+  );
+  for (const rel of ['agents/rules/rfcs.md', 'agents/prompts/rfc-writer.md', 'agents/profiles/rfc-writer.md']) {
+    const content = readRel(REPO_ROOT, rel);
+    assert.doesNotMatch(content, /\bREQ-HRN-259\b/, `${rel} must not cite superseded REQ-HRN-259`);
+    assert.doesNotMatch(content, /\bREQ-HRN-260\b/, `${rel} must not cite superseded REQ-HRN-260`);
+    assert.match(content, /\bREQ-GOV-071\b/, `${rel} must cite REQ-GOV-071`);
+  }
+
+  // 5. P25 plain-language new-decision review rules and governance tooling pointers across prompts, synced compliance-verifier subagents, and canonical guides
+  for (const rel of [
+    'agents/prompts/compliance-verifier.md',
+    '.claude/agents/compliance-verifier.md',
+    '.cursor/agents/compliance-verifier.md',
+    '.agents/agents/compliance-verifier.md',
+    '.codex/agents/compliance-verifier.toml',
+  ]) {
+    const content = readRel(REPO_ROOT, rel);
+    assert.match(content, /\bP25\b/, `${rel} must reference P25`);
+    assert.match(content, /docs\/decisions\.md/, `${rel} must cover docs/decisions.md`);
+    assert.match(content, /plain[\s-]policy[\s-]language|plain[\s-]language/i, `${rel} must enforce plain-language new decision rows`);
+    assert.match(content, /\bBLOCKING\b/, `${rel} must emit BLOCKING on P25 decision-row violations`);
+    assert.match(content, /rewrite/i, `${rel} must direct rewriting offending decision clauses`);
+    assert.match(content, /governance:sync/, `${rel} must reference governance:sync`);
+    assert.match(content, /check:refs/, `${rel} must reference check:refs`);
+    assert.match(content, /audit:refs/, `${rel} must reference audit:refs`);
+  }
+
+  const rfcWriterPrompt = readRel(REPO_ROOT, 'agents/prompts/rfc-writer.md');
+  assert.match(rfcWriterPrompt, /\bP25\b/, 'agents/prompts/rfc-writer.md must reference P25');
+  assert.match(
+    rfcWriterPrompt,
+    /plain[\s-]language|plain[\s-]policy[\s-]language/i,
+    'agents/prompts/rfc-writer.md must enforce plain-language new decision rows',
+  );
+  assert.match(rfcWriterPrompt, /governance:sync/, 'agents/prompts/rfc-writer.md must reference governance:sync');
+  assert.match(rfcWriterPrompt, /check:refs/, 'agents/prompts/rfc-writer.md must reference check:refs');
+  assert.match(rfcWriterPrompt, /audit:refs/, 'agents/prompts/rfc-writer.md must reference audit:refs');
+
+  const rootAgents = readRel(REPO_ROOT, 'AGENTS.md');
+  assert.match(rootAgents, /governance:sync/, 'AGENTS.md must document npm run governance:sync');
+  assert.match(rootAgents, /check:refs/, 'AGENTS.md must document npm run check:refs');
+  assert.match(rootAgents, /audit:refs/, 'AGENTS.md must document npm run audit:refs');
+  assert.match(rootAgents, /active-decisions\.md/, 'AGENTS.md must reference active-decisions.md');
+
+  const docsAgents = readRel(REPO_ROOT, 'docs/AGENTS.md');
+  assert.match(docsAgents, /active-decisions\.md/, 'docs/AGENTS.md must document active-decisions.md');
+  assert.match(docsAgents, /governance:sync/, 'docs/AGENTS.md must document governance:sync');
+  assert.match(docsAgents, /check:refs|audit:refs/, 'docs/AGENTS.md must document check:refs or audit:refs');
+
+  const rfcsAgents = readRel(REPO_ROOT, 'rfcs/AGENTS.md');
+  assert.match(rfcsAgents, /governance:sync/, 'rfcs/AGENTS.md must document governance:sync');
+  assert.match(rfcsAgents, /check:refs|audit:refs/, 'rfcs/AGENTS.md must document check:refs or audit:refs');
+
+  // 6. REQ-HRN-254 headroom unlocked in generated docs/engineering/context-profiles.md
+  const cpMd = readRel(REPO_ROOT, 'docs/engineering/context-profiles.md').replace(/\r\n/g, '\n');
+
+  // Parse top summary table rows
+  const summaryRooms = new Map<string, { total: number; budget: number; room: number }>();
+  const summarySection = cpMd.slice(0, cpMd.indexOf('\n## '));
+  for (const line of summarySection.split('\n')) {
+    const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)[^|]*\|\s*(\d+)\s*\|\s*(-?\d+)\s*\|/.exec(line);
+    if (m !== null) {
+      summaryRooms.set(m[1], {
+        total: Number.parseInt(m[2], 10),
+        budget: Number.parseInt(m[3], 10),
+        room: Number.parseInt(m[4], 10),
+      });
+    }
+  }
+  assert.ok(summaryRooms.size >= 7, `expected >= 7 profiles in context-profiles.md summary table; parsed ${summaryRooms.size}`);
+  for (const [name, stats] of summaryRooms) {
+    assert.ok(stats.room >= 0 && stats.total <= stats.budget, `profile ${name} must stay within REQ-HRN-254 budget (room=${stats.room})`);
+  }
+  for (const unlocked of ['session-commander', 'mission-commander', 'rfc-writer'] as const) {
+    const stats = summaryRooms.get(unlocked);
+    assert.ok(stats !== undefined, `missing summary row for ${unlocked} in docs/engineering/context-profiles.md`);
+    assert.ok(stats.room > 50_000, `profile ${unlocked} must unlock > 50,000 chars REQ-HRN-254 headroom; got room=${stats.room}`);
+  }
+
+  // Parse ## code-agent area table: assert every area (including harness) has room >= 0 and rfcs area has room > 50,000 using active-decisions.md
+  const codeAgentStart = cpMd.indexOf('\n## code-agent\n');
+  assert.ok(codeAgentStart !== -1, 'docs/engineering/context-profiles.md must have a ## code-agent section');
+  const nextSection = cpMd.indexOf('\n## ', codeAgentStart + 15);
+  const codeAgentSection = nextSection === -1 ? cpMd.slice(codeAgentStart) : cpMd.slice(codeAgentStart, nextSection);
+
+  const areaRows = new Map<string, { files: string; total: number; budget: number; room: number }>();
+  for (const line of codeAgentSection.split('\n')) {
+    const m = /^\|\s*`([^`]+)`\s*\|\s*(.+?)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(-?\d+)\s*\|/.exec(line);
+    if (m !== null) {
+      areaRows.set(m[1], {
+        files: m[2],
+        total: Number.parseInt(m[3], 10),
+        budget: Number.parseInt(m[4], 10),
+        room: Number.parseInt(m[5], 10),
+      });
+    }
+  }
+  assert.ok(areaRows.size >= 14, `expected >= 14 code-agent areas in context-profiles.md; parsed ${areaRows.size}`);
+  for (const [area, stats] of areaRows) {
+    assert.ok(
+      stats.room >= 0 && stats.total <= stats.budget,
+      `code-agent area ${area} must stay within budget (total=${stats.total}, budget=${stats.budget}, room=${stats.room})`,
+    );
+  }
+  assert.ok(areaRows.has('harness'), 'code-agent table must include harness area');
+  const rfcsArea = areaRows.get('rfcs');
+  assert.ok(rfcsArea !== undefined, 'code-agent table must include rfcs area');
+  assert.ok(rfcsArea.room > 50_000, `code-agent rfcs area must unlock > 50,000 chars headroom; got room=${rfcsArea.room}`);
+  assert.ok(
+    rfcsArea.files.includes('docs/engineering/active-decisions.md'),
+    `code-agent rfcs counted files must include active-decisions.md; got: ${rfcsArea.files}`,
+  );
+  assert.equal(
+    rfcsArea.files.includes('docs/decisions.md'),
+    false,
+    `code-agent rfcs counted files must not include full docs/decisions.md; got: ${rfcsArea.files}`,
+  );
 });
