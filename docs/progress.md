@@ -14,9 +14,11 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 accepted and reconciled all three RFCs (`#442`, `9006eeee`,
 `D1062-002`–`005`), fixed four v0.0 live hook bugs with research and
 exports housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), rejected
-`RFC-0038` under `D1062-006` (`#444`, `926ff0fe`), and implemented Accepted
+`RFC-0038` under `D1062-006` (`#444`, `926ff0fe`), implemented Accepted
 `RFC-0040` core lifecycle tooling, lossless migration, `#357` CSV
-retirement and five-harness guidance (`#424`; follow-up `#454`).
+retirement and five-harness guidance (`#460`, `25bf8672`, `#424`; follow-up
+`#454`), and closed `credential-guard` and `test-first` symlink bypasses
+and hook gaps (`#450`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -92,19 +94,61 @@ retirement and five-harness guidance (`#424`; follow-up `#454`).
     verification (`RFC-0008 REQ-BLD-236`). Cleaned active references to
     rejected `RFC-0038` across `rfcs/`, `docs/` and `agents/` and synced
     generated harness outputs.
-  - Core Accepted [RFC-0040](../rfcs/0040-governance-lifecycle.md)
-    implementation (`feature/M1062-011-impl-424-governance-lifecycle`, part of
-    [#424](https://github.com/nobul-tech/viewsesh/issues/424)): renamed
-    `tools/trace/` to `tools/governance/`, migrated all 42 RFCs to strict YAML
-    frontmatter, implemented `governance:sync`, `check:refs`/`audit:refs`, PR
-    governance diff checks and `REQ-HRN-182` reminder retirement, applied the
-    16 `decisions.md` backfills, retired all six `#357` CSV ledgers, archived
+  - [#460](https://github.com/nobul-tech/viewsesh/pull/460) (`25bf8672`, part
+    of [#424](https://github.com/nobul-tech/viewsesh/issues/424)): implemented
+    core Accepted [RFC-0040](../rfcs/0040-governance-lifecycle.md) lifecycle
+    tooling — renamed `tools/trace/` to `tools/governance/`, migrated all 42
+    RFCs to strict YAML frontmatter, implemented `governance:sync`,
+    `check:refs`/`audit:refs`, PR governance diff checks and `REQ-HRN-182`
+    reminder retirement, applied the 16 `decisions.md` backfills, retired all
+    six `#357` CSV ledgers, archived
     [357-rfc-consolidation.md](plans/completed/357-rfc-consolidation.md),
     switched active profiles and Codex baseline to
     [active-decisions.md](engineering/active-decisions.md), retired
     `F-TDD-001`–`004` (`D1062-006`) and tracked deferred repo-wide legacy
     `audit:refs` cleanup and CI wiring in
     [#454](https://github.com/nobul-tech/viewsesh/issues/454).
+  - Symlink-aware credential and hook fixes (closing
+    [#450](https://github.com/nobul-tech/viewsesh/issues/450), referencing
+    [#455](https://github.com/nobul-tech/viewsesh/issues/455) and
+    [#458](https://github.com/nobul-tech/viewsesh/issues/458)): added
+    component-wise `resolvePathSymlinkAware` with intermediate-hop tracing and
+    a shared shell parser to `tools/agent-hooks/src/credential-guard.ts`,
+    wiring them across `matchCredentialPath`, `scanCommandLine` and
+    `tools/agent-hooks/src/test-first.ts` — denying credential targets via
+    parent or dangling symlinks, whitespace-padded or trailing-space home
+    paths, literal-home (regular or symlinked) or POSIX colon-named directories
+    (such as `c:/`, `d:/`), multi-step `..` across symlinked home
+    subdirectories, POSIX `//./` or backslash paths, and Windows device, UNC,
+    `file://` URI, drive-root/drive-relative and NTFS forms; handling
+    zsh/PowerShell/`~<user>` home, `HOME`/`PWD`/`OLDPWD` colon-modifier and
+    substring-arithmetic, nested double-quoted and unquoted `${...}`, POSIX
+    parameter-operand, and quoted-`$` brace-list and integer/ASCII-range
+    expansions plus substitution-headed and zsh brace-delimited `case` blocks,
+    `function`/`coproc` headers, bare `pushd` swaps, `pushd -n`/`+N`/`-N` and
+    `popd -n`/`+N`/`-N` stack modifiers, elided empty `cd`/`pushd` parameters,
+    `~N`/`~+N`/`~-N` directory-stack refs, strict FD-duplication plus zsh
+    clobber/noclobber and `>>&`/`>>&!`/`>>&|` append-both redirects, colon-less
+    and subscripted `$IFS` splitting, shell `<<<` here-strings, `csh`/`tcsh`
+    and post-`-c` shell flags, parameter- and brace-expanded command/wrapper
+    names and `env`/wrapper/shell flags, `env -S` embedded flags and expanded
+    trailing arguments, `env -C` command targets,
+    `nice`/`noglob`/`nocorrect`/`repeat` wrappers, `CDPATH`, `OLDPWD` and
+    two-argument `cd`; failing closed on loops, >40-hop chains, >16 directory
+    candidates (across `cd`, `pushd`, `Set-Location`, `env -C`/`-S` and
+    `git -C`), >64 brace/parameter expansions and >32-deep command or MCP
+    object/JSON-string nesting across Antigravity and Codex; and hardening
+    `test-first` multi-candidate CWD propagation, duplicate `patch -d` loop and
+    limit warnings, unified home-anchored directory and write-target expansion,
+    `git -C`, `env -C`/`-S`, bundled `patch` flags, `patch -o`,
+    `cd`/`pushd`/`popd` and escaped-redirect guards (`RFC-0004`, `RFC-0005`,
+    `RFC-0023`). Updated `tools/repo-check/src/harness-hooks.ts` to enforce
+    Antigravity `write_file`/`edit_file` `credential-guard` bindings, migrated
+    silent Windows, POSIX-root and `EPERM` hook-test skips to tracked
+    `t.skip()` and `ctx.skip()` calls, and fixed
+    `tools/agent-hooks/src/attest/agy.ts` to omit `self=agent` when
+    `VIEWSESH_AGENT_AGENT` matches observed `ANTIGRAVITY_CONVERSATION_ID`
+    (`RFC-0007`).
 - **Next:**
   - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocked by
     `#424`): clean remaining legacy `audit:refs` findings outside the `#424`

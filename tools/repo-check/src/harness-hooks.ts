@@ -69,7 +69,7 @@ const AGY_BINDINGS: readonly BindingSpec[] = [
     block: 'viewsesh-credential-guard',
     event: 'PreToolUse',
     script: 'credential-guard.ts',
-    matcher: ['read_file', 'run_command', 'call_mcp_tool', 'mcp_.*'],
+    matcher: ['read_file', 'write_file', 'edit_file', 'run_command', 'call_mcp_tool', 'mcp_.*'],
   },
   { req: 'REQ-HRN-279', block: 'viewsesh-harness', event: 'SessionStart', script: 'session-context.ts' },
   { req: 'REQ-HRN-274', block: 'viewsesh-harness', event: 'PreToolUse', script: 'corpus-guard.ts', matcher: ['write_file', 'edit_file'] },
