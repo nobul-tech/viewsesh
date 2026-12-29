@@ -939,6 +939,9 @@ test('REQ-ISS-014: audit-issues reports REQ-HRN-071 findings for malformed or no
     }),
   });
 
+  assert.equal(res.status, 'fail', 'malformed nested/parent GraphQL nodes must fail the audit');
+  assert.equal(res.exitCode, 1, 'malformed nested/parent GraphQL nodes must return exitCode 1');
+
   const serialized = JSON.stringify(res.findings);
   assert.equal(serialized.includes('UNTRUSTED_RAW_TITLE_'), false, 'zero raw issue title echo in findings');
   assert.equal(serialized.includes('UNTRUSTED_PARENT_SENTINEL'), false, 'zero raw parent title echo in findings');
@@ -1067,6 +1070,8 @@ test('REQ-ISS-014: audit-issues reports REQ-HRN-071 finding when nested connecti
     }),
   });
 
+  assert.equal(shortfallRes.status, 'fail', 'nested totalCount shortfall must fail the audit');
+  assert.equal(shortfallRes.exitCode, 1, 'nested totalCount shortfall must return exitCode 1');
   assert.equal(
     shortfallRes.findings.some(
       (f) =>

@@ -2688,6 +2688,56 @@ test('REQ-ISS-011: actions webhook mode reports malformed issue.labels entries v
   assert.match(cliMixedIo.err(), /REQ-HRN-071/);
   assert.match(cliMixedIo.err(), /\b2\b/);
 
+  // Negative control: non-array issue.labels value (object or string) emits sanitized REQ-HRN-071 stderrNotice with zero echo.
+  for (const [caseLabel, nonArrayLabels] of [
+    ['object issue.labels', { unexpected: plantedSecret }],
+    ['string issue.labels', `structural-${plantedSecret}`],
+  ] as const) {
+    const nonArrEventPath = path.join(tmp, `non-array-labels-${caseLabel.replace(/\s+/g, '-')}.json`);
+    fs.writeFileSync(
+      nonArrEventPath,
+      JSON.stringify({
+        action: 'opened',
+        sender: { login: 'nobul-jose' },
+        issue: {
+          number: 623,
+          title: 'governance: webhook non-array labels test',
+          body: validTaskBody(),
+          author_association: 'OWNER',
+          user: { login: 'nobul-jose' },
+          type: { name: 'Task' },
+          milestone: { title: 'v0.0', due_on: null },
+          labels: nonArrayLabels,
+        },
+      }),
+      'utf8',
+    );
+    const parsedNonArr = mod.parseActionsEventFile(nonArrEventPath, REPO_ROOT);
+    assert.equal(parsedNonArr.ok, true, `${caseLabel}: event file must still parse`);
+    if (parsedNonArr.ok) {
+      const lintNonArr = mod.lintIssue(parsedNonArr.event.input);
+      assert.equal(lintNonArr.status, 'pass', `${caseLabel}: valid body must still lint cleanly`);
+      assert.ok(
+        lintNonArr.stderrNotices.some(
+          (n) =>
+            /REQ-HRN-071/.test(n) &&
+            /labels/i.test(n) &&
+            /non-array|array|malformed/i.test(n) &&
+            /repo-check maintainer/i.test(n) &&
+            /npm run check:issue/.test(n),
+        ),
+        `${caseLabel}: expected sanitized REQ-HRN-071 stderrNotice for non-array issue.labels; got ${JSON.stringify(lintNonArr.stderrNotices)}`,
+      );
+      assert.equal(lintNonArr.stderrNotices.join('\n').includes(plantedSecret), false, `${caseLabel}: zero-echo violated in stderrNotices`);
+    }
+    const cliNonArrIo = captureIo();
+    const cliNonArrCode = await mod.runCli(['--mode', 'actions', '--event-file', nonArrEventPath, '--root', REPO_ROOT, '--json'], { io: cliNonArrIo.io });
+    assert.equal(cliNonArrCode, 0, `${caseLabel}: actions CLI must still exit 0 on valid body`);
+    assert.match(cliNonArrIo.err(), /REQ-HRN-071/, `${caseLabel}: CLI stderr must cite REQ-HRN-071`);
+    assert.match(cliNonArrIo.err(), /labels/i, `${caseLabel}: CLI stderr must mention labels`);
+    assert.equal(cliNonArrIo.err().includes(plantedSecret), false, `${caseLabel}: zero-echo violated in CLI stderr`);
+  }
+
   // Paired positive control for Part B: clean webhook labels emit zero stderrNotices and empty stderr.
   const cleanEventPath = path.join(tmp, 'clean-labels-event.json');
   fs.writeFileSync(

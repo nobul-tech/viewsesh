@@ -614,11 +614,15 @@ test('REQ-ISS-012: ci:issue-comment exits 3 with sanitized stderr and zero write
     findings: [{ ruleId: 'ISS-DEP-001', severity: 'error', line: 3, templateId: 'ISS-DEP-001' }],
   });
 
+  const plantedToken = ['gh' + 'p_', '00112233445566778899aabbcc'].join('');
   const nonArrayCases: Array<[string, string]> = [
-    ['top-level JSON object', JSON.stringify({ message: 'not array', documentation_url: 'https://docs.github.com' })],
-    ['top-level JSON string', JSON.stringify('unexpected string payload')],
-    ['slurped response with non-array object page', JSON.stringify([[{ id: 10, user: { login: 'nobul-jose' }, body: 'ok' }], { message: 'rate limit error' }])],
-    ['slurped response with non-array primitive page', JSON.stringify([[{ id: 10, user: { login: 'nobul-jose' }, body: 'ok' }], 'bad-page'])],
+    ['top-level JSON object', JSON.stringify({ message: `not array ${plantedToken}`, documentation_url: 'https://docs.github.com' })],
+    ['top-level JSON string', JSON.stringify(`unexpected string payload ${plantedToken}`)],
+    [
+      'slurped response with non-array object page',
+      JSON.stringify([[{ id: 10, user: { login: 'nobul-jose' }, body: 'ok' }], { message: `rate limit ${plantedToken}` }]),
+    ],
+    ['slurped response with non-array primitive page', JSON.stringify([[{ id: 10, user: { login: 'nobul-jose' }, body: 'ok' }], `bad-page-${plantedToken}`])],
   ];
 
   for (const [label, payload] of nonArrayCases) {
@@ -639,6 +643,7 @@ test('REQ-ISS-012: ci:issue-comment exits 3 with sanitized stderr and zero write
     assert.match(io.err(), /workflow maintainer/i, `${label}: stderr must name workflow maintainer`);
     assert.match(io.err(), /npm run check/, `${label}: stderr must include npm run check retest`);
     assert.match(io.err(), /REQ-HRN-071|array|page|comments/i, `${label}: stderr must describe non-array comments payload`);
+    assert.equal(io.err().includes(plantedToken), false, `${label}: zero-echo violated on stderr`);
   }
 
   // Paired positive control: valid empty slurped pages proceed to POST cleanly with empty stderr.

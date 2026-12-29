@@ -1307,7 +1307,7 @@ test('REQ-HOK-609: appendComplianceLog reports sanitized REQ-HRN-071 diagnostics
   const plantedSecret = buildPlantedSecrets()[0];
   const plantedEmail = buildPlantedEmails()[0];
 
-  // 1. Rejected ruleIds (malformed string, planted secret, non-string) while keeping valid REQ-HOK-601.
+  // 1. Rejected ruleIds (3 invalid entries: malformed string, planted secret, non-string) while keeping valid REQ-HOK-601.
   const badRuleIdsRes = core.appendComplianceLog(
     sampleLogRecord({
       ruleIds: ['REQ-HOK-601', 'bad rule id!', plantedSecret, 123 as unknown as string],
@@ -1324,14 +1324,73 @@ test('REQ-HOK-609: appendComplianceLog reports sanitized REQ-HRN-071 diagnostics
   const ruleDiag = extractDiag(badRuleIdsRes);
   assert.ok(ruleDiag.length > 0, `appendComplianceLog must return sanitized warnings/warning for rejected ruleIds; got ${JSON.stringify(badRuleIdsRes)}`);
   assert.match(ruleDiag, /REQ-HRN-071/);
-  assert.match(ruleDiag, /ruleId/i);
+  assert.match(ruleDiag, /\b3\b/, `expected rejected ruleIds count 3 in diagnostic; got "${ruleDiag}"`);
+  assert.match(ruleDiag, /ruleIds?/i);
   assert.match(ruleDiag, /hook maintainer/i);
   assert.match(ruleDiag, /npm run check/);
   assert.equal(ruleDiag.includes('bad rule id!'), false, 'zero-echo: diagnostic must not echo raw rejected ruleId');
   assert.equal(ruleDiag.includes(plantedSecret), false, 'zero-echo: diagnostic must not echo planted secret');
   assert.deepEqual(p11.scanP11(ruleDiag), [], 'ruleIds diagnostic must be P11-clean');
 
-  // 2. Invalid enum, numeric, and timestamp fields defaulted during sanitization.
+  // 1b. Non-array ruleIds (string and number) must default to [] and emit sanitized REQ-HRN-071 warning naming ruleIds.
+  for (const [label, badRuleIds] of [
+    ['string ruleIds', `not-an-array-${plantedSecret}` as unknown as string[]],
+    ['numeric ruleIds', 42 as unknown as string[]],
+  ] as const) {
+    const nonArrRes = core.appendComplianceLog(sampleLogRecord({ ruleIds: badRuleIds }), okEnv, { now: new Date('2026-12-29T12:00:30.000Z') });
+    assert.equal(nonArrRes.ok, true, `${label}: appendComplianceLog should still write sanitized record`);
+    if (nonArrRes.ok) {
+      const lastLine = fs.readFileSync(nonArrRes.path, 'utf8').trim().split('\n').at(-1) ?? '';
+      const parsed = assertValidLogSchema(lastLine, p11, `${label} written record`);
+      assert.deepEqual(parsed.ruleIds, [], `${label}: non-array ruleIds must sanitize to empty array`);
+    }
+    const nonArrDiag = extractDiag(nonArrRes);
+    assert.ok(nonArrDiag.length > 0, `${label}: must emit sanitized REQ-HRN-071 warning; got ${JSON.stringify(nonArrRes)}`);
+    assert.match(nonArrDiag, /REQ-HRN-071/, `${label}: warning must cite REQ-HRN-071`);
+    assert.match(nonArrDiag, /\bruleIds\b/, `${label}: warning must name ruleIds`);
+    assert.match(nonArrDiag, /hook maintainer/i, `${label}: warning must name hook maintainer`);
+    assert.match(nonArrDiag, /npm run check/, `${label}: warning must name npm run check`);
+    assert.equal(nonArrDiag.includes(plantedSecret), false, `${label}: zero-echo violated`);
+    assert.deepEqual(p11.scanP11(nonArrDiag), [], `${label}: warning must be P11-clean`);
+  }
+
+  // 2. All 9 defaulted sanitizeRecord fields verified both individually and together (zero OR-masking).
+  const singleFieldMutations: Array<{ field: string; override: Partial<IssuePreflightLogRecord>; rawToken?: string }> = [
+    { field: 'timestamp', override: { timestamp: `not-iso-${plantedEmail}` }, rawToken: plantedEmail },
+    { field: 'harness', override: { harness: 'unknown-harness' as unknown as IssuePreflightHarness }, rawToken: 'unknown-harness' },
+    { field: 'surface', override: { surface: 'unknown-surface' as unknown as IssuePreflightSurface }, rawToken: 'unknown-surface' },
+    { field: 'operation', override: { operation: 'delete' as unknown as IssuePreflightOperation }, rawToken: 'delete' },
+    { field: 'decision', override: { decision: 'maybe' as unknown as 'allow' }, rawToken: 'maybe' },
+    { field: 'exitCode', override: { exitCode: 1.5 } },
+    { field: 'validationOutcome', override: { validationOutcome: 'unknown-outcome' as unknown as 'pass' }, rawToken: 'unknown-outcome' },
+    { field: 'durationMs', override: { durationMs: -7 } },
+    { field: 'repoScope', override: { repoScope: plantedEmail as unknown as 'viewsesh' }, rawToken: plantedEmail },
+  ];
+
+  for (const mut of singleFieldMutations) {
+    const singleRes = core.appendComplianceLog(sampleLogRecord(mut.override), okEnv, { now: new Date('2026-12-29T12:01:00.000Z') });
+    assert.equal(singleRes.ok, true, `field=${mut.field}: appendComplianceLog should still write defaulted record`);
+    if (singleRes.ok) {
+      const lastLine = fs.readFileSync(singleRes.path, 'utf8').trim().split('\n').at(-1) ?? '';
+      assertValidLogSchema(lastLine, p11, `single defaulted field ${mut.field}`);
+    }
+    const singleDiag = extractDiag(singleRes);
+    assert.ok(singleDiag.length > 0, `field=${mut.field}: must return sanitized warnings/warning; got ${JSON.stringify(singleRes)}`);
+    assert.match(singleDiag, /REQ-HRN-071/, `field=${mut.field}: diagnostic must cite REQ-HRN-071`);
+    assert.match(
+      singleDiag,
+      new RegExp(`\\b${mut.field}\\b`),
+      `field=${mut.field}: diagnostic must specifically name defaulted field "${mut.field}"; got "${singleDiag}"`,
+    );
+    assert.match(singleDiag, /hook maintainer/i, `field=${mut.field}: diagnostic must name hook maintainer`);
+    assert.match(singleDiag, /npm run check/, `field=${mut.field}: diagnostic must name npm run check`);
+    if (mut.rawToken !== undefined) {
+      assert.equal(singleDiag.includes(mut.rawToken), false, `field=${mut.field}: zero-echo violated for raw value`);
+    }
+    assert.deepEqual(p11.scanP11(singleDiag), [], `field=${mut.field}: diagnostic must be P11-clean`);
+  }
+
+  // Combined mutation across all 9 fields simultaneously must report every one of the 9 field names.
   const badFieldsRes = core.appendComplianceLog(
     {
       schemaVersion: 1,
@@ -1347,7 +1406,7 @@ test('REQ-HOK-609: appendComplianceLog reports sanitized REQ-HRN-071 diagnostics
       repoScope: plantedEmail as unknown as 'viewsesh',
     },
     okEnv,
-    { now: new Date('2026-12-29T12:01:00.000Z') },
+    { now: new Date('2026-12-29T12:01:30.000Z') },
   );
   assert.equal(badFieldsRes.ok, true, `appendComplianceLog should still write defaulted closed-enum record: ${JSON.stringify(badFieldsRes)}`);
   if (badFieldsRes.ok) {
@@ -1357,7 +1416,9 @@ test('REQ-HOK-609: appendComplianceLog reports sanitized REQ-HRN-071 diagnostics
   const fieldsDiag = extractDiag(badFieldsRes);
   assert.ok(fieldsDiag.length > 0, `appendComplianceLog must return sanitized warnings/warning for defaulted fields; got ${JSON.stringify(badFieldsRes)}`);
   assert.match(fieldsDiag, /REQ-HRN-071/);
-  assert.match(fieldsDiag, /harness|surface|operation|decision|exitCode|durationMs|timestamp|repoScope/i);
+  for (const mut of singleFieldMutations) {
+    assert.match(fieldsDiag, new RegExp(`\\b${mut.field}\\b`), `combined diagnostic must name defaulted field "${mut.field}"; got "${fieldsDiag}"`);
+  }
   assert.match(fieldsDiag, /hook maintainer/i);
   assert.match(fieldsDiag, /npm run check/);
   assert.equal(fieldsDiag.includes(plantedEmail), false, 'zero-echo: diagnostic must not echo planted email');
@@ -1518,7 +1579,13 @@ test('REQ-HOK-609: compliance log failure surfaces bounded pre-emission-validate
     },
     blockedEnv,
   );
+  assert.equal(codexMcpDeny.parsed.hookSpecificOutput?.hookEventName, 'PreToolUse');
   assert.equal(codexMcpDeny.parsed.hookSpecificOutput?.permissionDecision, 'deny', 'Codex MCP denial must preserve permissionDecision: deny');
+  assert.match(
+    codexMcpDeny.parsed.hookSpecificOutput?.permissionDecisionReason ?? '',
+    /REQ-HOK-606|create_issue/,
+    'Codex MCP denial must preserve REQ-HOK-606 / create_issue denial reason',
+  );
   const codexMcpCarrier = [
     codexMcpDeny.parsed.systemMessage ?? '',
     codexMcpDeny.parsed.hookSpecificOutput?.permissionDecisionReason ?? '',
@@ -1529,11 +1596,17 @@ test('REQ-HOK-609: compliance log failure surfaces bounded pre-emission-validate
     /compliance log|REQ-HOK-609/i,
     `Codex MCP denial must surface compliance-log failure warning; stdout=${codexMcpDeny.raw.stdout} stderr=${codexMcpDeny.raw.stderr}`,
   );
+  assert.match(codexMcpCarrier, /hook maintainer/i, 'Codex MCP log warning must name hook maintainer');
+  assert.match(codexMcpCarrier, /npm run check/, 'Codex MCP log warning must include npm run check');
+  const codexMcpCombined = `${codexMcpDeny.raw.stdout}${codexMcpDeny.raw.stderr}`;
+  assert.ok(Buffer.byteLength(codexMcpCombined, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES, 'Codex MCP combined output must stay <= 8,192 B');
   assert.equal(
     core.validatePreEmission({ harness: 'codex', stdout: codexMcpDeny.raw.stdout, stderr: codexMcpDeny.raw.stderr }).ok,
     true,
     'Codex MCP denial + log warning must pass REQ-HOK-608 pre-emission validation',
   );
+  assert.equal(codexMcpCombined.includes(blockedLogFile), false, 'Codex MCP warning must not leak raw log path');
+  assert.deepEqual(p11.scanP11(codexMcpCombined), [], 'Codex MCP denial + log warning must be P11-clean');
 
   // Paired positive control — writable log dir emits zero compliance-log failure warnings on Codex denial.
   const codexOk = runCodex(
