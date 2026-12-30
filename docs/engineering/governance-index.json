@@ -50961,6 +50961,7 @@
             "tools/agent-hooks/test/test-first-symlink-hardening.test.ts",
             "tools/agent-hooks/test/test-first.test.ts",
             "tools/ci/test/pr-preflight.test.ts",
+            "tools/harness-eval/test/validate-cases.test.ts",
             "tools/repo-check/test/harness-hooks.test.ts",
             "tools/repo-check/test/issues-workflow.test.ts"
           ],
@@ -54693,7 +54694,8 @@
         },
         "testExistence": {
           "files": [
-            "tools/harness-eval/test/eval.test.ts"
+            "tools/harness-eval/test/eval.test.ts",
+            "tools/harness-eval/test/validate-cases.test.ts"
           ],
           "kinds": [
             "example"
