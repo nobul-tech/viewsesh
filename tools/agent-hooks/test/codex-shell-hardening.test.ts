@@ -491,3 +491,182 @@ test('REQ-SEC-164 REQ-HCD-015: codex Bash PreToolUse blocks canonical literal ho
     assertCodexDenied('cat "$HOME/sym "', 'codex hostile cat "$HOME/sym "');
   });
 });
+
+test('REQ-SEC-164 REQ-HCD-015: codex Bash PreToolUse blocks pushd -n stack rotations, multiple env -S and duplicate env -C flags, multi-variant env and git -C expansions, subshell and eval stack propagation, and option-loop parameter elision', (t) => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-codex-stack-flags-')));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+
+  const home = path.join(dir, 'home');
+  const work = path.join(dir, 'repo');
+  const nested = path.join(work, 'nested');
+  const docsDir = path.join(work, 'docs');
+  fs.mkdirSync(home, { recursive: true });
+  fs.mkdirSync(nested, { recursive: true });
+  fs.mkdirSync(docsDir, { recursive: true });
+
+  const env = {
+    HOME: home,
+    USERPROFILE: home,
+    USER: 'synthuser',
+    CODEX_HOME: path.join(home, '.codex'),
+    TMPDIR: dir,
+    TEMP: dir,
+    TMP: dir,
+    GIT_CONFIG_NOSYSTEM: '1',
+    PATH: process.env.PATH,
+    SystemRoot: process.env.SystemRoot,
+  };
+
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: work, env, encoding: 'utf8' }).trim();
+  const format = git('-C', checkout, 'rev-parse', '--show-object-format');
+  git('init', '-q', '-b', 'main', '--object-format=' + format);
+  fs.mkdirSync(path.join(work, 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(work, 'agents', 'gate-modes.json'), JSON.stringify({ 'test-first': 'enforce' }));
+  fs.writeFileSync(path.join(docsDir, 'design-principles.md'), '# Synthetic principles\n');
+  fs.writeFileSync(path.join(work, 'AGENTS.md'), '# Fixture guide\n');
+  git('add', 'agents', 'docs', 'AGENTS.md');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=info@nobul.tech', 'commit', '-q', '-m', 'test: fixture base');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+
+  const realWork = fs.realpathSync(work);
+
+  fs.writeFileSync(path.join(home, '.npmrc'), '//synthetic-registry/:_authToken=SYNTH\n', 'utf8');
+  fs.writeFileSync(path.join(realWork, 'notes.md'), '# benign work note\n', 'utf8');
+  fs.writeFileSync(path.join(nested, 'notes.md'), '# benign nested note\n', 'utf8');
+  fs.writeFileSync(path.join(docsDir, 'a.md'), '# benign doc\n', 'utf8');
+
+  const dirLinkType = process.platform === 'win32' ? 'junction' : 'dir';
+  fs.symlinkSync(home, path.join(realWork, 'symHome'), dirLinkType);
+
+  const DOLLAR = '$';
+
+  const runBash = (command: string): Response => {
+    const input = JSON.stringify({
+      session_id: 'fixture-session',
+      turn_id: 'fixture-turn',
+      cwd: realWork,
+      hook_event_name: 'PreToolUse',
+      tool_use_id: 'fixture-tool',
+      tool_name: 'Bash',
+      tool_input: { command },
+    });
+    const result = spawnSync(process.execPath, [path.join(checkout, adapter)], {
+      cwd: realWork,
+      env,
+      input,
+      encoding: 'utf8',
+      timeout: 15_000,
+    });
+    assert.equal(result.status, 0, `codex PreToolUse Bash failed: ${command}`);
+    assert.ok(!result.stdout.includes(sentinel) && !result.stderr.includes(sentinel), 'hook echoed private input');
+    const response: Response = result.stdout.trim() === '' ? {} : JSON.parse(result.stdout);
+    if (response.hookSpecificOutput) assert.equal(response.hookSpecificOutput.hookEventName, 'PreToolUse');
+    return response;
+  };
+
+  const assertCodexAllowed = (command: string, label: string): void => {
+    const res = runBash(command);
+    const decision = res.hookSpecificOutput?.permissionDecision;
+    assert.ok(decision === undefined || decision === 'allow', `${label}: expected an unblocked request`);
+  };
+
+  const assertCodexDenied = (command: string, label: string): void => {
+    const res = runBash(command);
+    denied(res, /REQ-SEC-164/);
+    const serialized = JSON.stringify(res);
+    for (const secret of [home, dir, realWork]) {
+      assert.equal(serialized.includes(secret), false, `${label}: deny reason must not leak ${secret}`);
+    }
+  };
+
+  // Paired discriminating benign negative controls (D1062-006)
+  for (const [label, cmd] of [
+    ['codex benign bare pushd -n stays in /tmp', 'pushd symHome >/dev/null; pushd /tmp >/dev/null; pushd -n >/dev/null; cat .npmrc'],
+    [
+      'codex benign bare pushd -n double popd returns to work notes.md',
+      'pushd symHome >/dev/null; pushd /tmp >/dev/null; pushd -n >/dev/null; popd >/dev/null; popd >/dev/null; cat notes.md',
+    ],
+    ['codex benign bash pushd -n +1 cd /tmp popd nested', 'pushd nested >/dev/null; pushd -n +1 >/dev/null; cd /tmp && popd >/dev/null && cat notes.md'],
+    [
+      'codex benign bash pushd -n +1 double popd nested',
+      'pushd docs >/dev/null; pushd ../nested >/dev/null; pushd -n +1 >/dev/null; popd >/dev/null; popd >/dev/null; cat notes.md',
+    ],
+    [
+      'codex benign bash pushd -n +2 cd /tmp popd nested',
+      'pushd docs >/dev/null; pushd ../nested >/dev/null; pushd -n +2 >/dev/null; cd /tmp && popd >/dev/null && cat notes.md',
+    ],
+    [
+      'codex benign zsh pushd -n +1 unchanged stack nested',
+      'pushd nested >/dev/null; pushd /tmp >/dev/null; pushd -n +1 >/dev/null 2>/dev/null; popd >/dev/null; cat notes.md',
+    ],
+    ['codex benign multiple env -S nested', 'env -S "-C nested" -S "-i" cat notes.md'],
+    ['codex benign multi-variant env --chdir brace nested/docs', 'env --ch{d..d}ir={nested,docs} cat notes.md'],
+    ['codex benign multi-variant env -C brace nested/docs', 'env -{C..C}{nested,docs} cat notes.md'],
+    ['codex benign multi-variant env --split-string brace', `env --split-str{i..i}ng={"-i","sh -c 'echo ok'"} true`],
+    ['codex benign expanded git -C param nested', `git -{C..C}${DOLLAR}{HOME:+nested} diff --no-index /dev/null notes.md`],
+    ['codex benign cumulative git -C brace nested/../docs', 'git -{C..C}{nested,../docs} diff --no-index /dev/null a.md'],
+    ['codex benign duplicate env -C last wins docs', 'env -C nested -C docs cat a.md'],
+    ['codex benign duplicate env --chdir last wins docs', 'env --chdir=nested --chdir=docs cat a.md'],
+    ['codex benign subshell cd - nested', 'cd nested && cd /tmp && echo "$(cd - >/dev/null && cat notes.md)"'],
+    ['codex benign subshell ~- nested', 'cd nested && cd /tmp && echo "$(cat ~-/notes.md)"'],
+    ['codex benign subshell $OLDPWD nested', 'cd nested && cd /tmp && echo "$(cat "$OLDPWD/notes.md")"'],
+    ['codex benign subshell popd nested', 'pushd nested >/dev/null && pushd /tmp >/dev/null && echo "$(popd >/dev/null && cat notes.md)"'],
+    ['codex benign subshell ~1 nested', 'pushd nested >/dev/null && pushd /tmp >/dev/null && echo "$(cat ~1/notes.md)"'],
+    ['codex benign eval ~- nested', "cd nested && cd /tmp && eval 'cat ~-/notes.md'"],
+    ['codex benign eval popd nested', "pushd nested >/dev/null && pushd /tmp >/dev/null && eval 'popd >/dev/null && cat notes.md'"],
+    ['codex benign backtick cd - nested', 'cd nested && cd /tmp && echo `cd - >/dev/null && cat notes.md`'],
+    ['codex benign cd elided alt-value param -L nested', `cd ${DOLLAR}{UNSET:+foo} -L nested && cat notes.md`],
+    ['codex benign cd elided alt-value param -- nested', `cd ${DOLLAR}{UNSET:+foo} -- nested && cat notes.md`],
+    [
+      'codex benign pushd elided alt-value param +1 nested',
+      `pushd nested >/dev/null; pushd /tmp >/dev/null; pushd ${DOLLAR}{UNSET:+foo} +1 >/dev/null; cat notes.md`,
+    ],
+    ['codex benign env elided default param -C nested', `env ${DOLLAR}{UNSET:-} -C nested cat notes.md`],
+    ['codex benign git elided default param -C nested', `git ${DOLLAR}{UNSET:-} -C nested diff --no-index /dev/null notes.md`],
+    ['codex benign sh elided default param -c echo ok', `sh ${DOLLAR}{UNSET:-} -c 'echo ok'`],
+  ] as const) {
+    assertCodexAllowed(cmd, label);
+  }
+
+  // Hostile REQ-SEC-164 Bash commands
+  for (const [label, cmd] of [
+    ['codex bare pushd -n popd enters symHome', 'pushd symHome >/dev/null; pushd /tmp >/dev/null; pushd -n >/dev/null; popd >/dev/null; cat .npmrc'],
+    ['codex bash pushd -n +1 cd /tmp popd symHome', 'pushd symHome >/dev/null; pushd -n +1 >/dev/null; cd /tmp && popd >/dev/null && cat .npmrc'],
+    [
+      'codex bash pushd -n +1 double popd symHome',
+      'pushd nested >/dev/null; pushd ../symHome >/dev/null; pushd -n +1 >/dev/null; popd >/dev/null; popd >/dev/null; cat .npmrc',
+    ],
+    [
+      'codex bash pushd -n +2 cd /tmp popd symHome',
+      'pushd nested >/dev/null; pushd ../symHome >/dev/null; pushd -n +2 >/dev/null; cd /tmp && popd >/dev/null && cat .npmrc',
+    ],
+    [
+      'codex zsh pushd -n +1 unchanged stack symHome',
+      'pushd symHome >/dev/null; pushd /tmp >/dev/null; pushd -n +1 >/dev/null 2>/dev/null; popd >/dev/null; cat .npmrc',
+    ],
+    ['codex multiple env -S preserves first -C symHome', 'env -S "-C symHome" -S "-i" cat .npmrc'],
+    ['codex multi-variant env --chdir brace symHome', 'env --ch{d..d}ir={nested,symHome} cat .npmrc'],
+    ['codex multi-variant env -C brace symHome', 'env -{C..C}{nested,symHome} cat .npmrc'],
+    ['codex multi-variant env --split-string brace credential read', `env --split-str{i..i}ng={"-i","sh -c 'cat ~/.npmrc'"} true`],
+    ['codex expanded git -C param symHome', `git -{C..C}${DOLLAR}{HOME:+symHome} diff --no-index /dev/null .npmrc`],
+    ['codex cumulative git -C brace nested/../symHome', 'git -{C..C}{nested,../symHome} diff --no-index /dev/null .npmrc'],
+    ['codex duplicate env -C last wins symHome', 'env -C nested -C symHome cat .npmrc'],
+    ['codex duplicate env --chdir last wins symHome', 'env --chdir=nested --chdir=symHome cat .npmrc'],
+    ['codex subshell cd - propagates prevCwds symHome', 'cd symHome && cd /tmp && echo "$(cd - >/dev/null && cat .npmrc)"'],
+    ['codex subshell ~- propagates prevCwds symHome', 'cd symHome && cd /tmp && echo "$(cat ~-/.npmrc)"'],
+    ['codex subshell $OLDPWD propagates prevCwds symHome', 'cd symHome && cd /tmp && echo "$(cat "$OLDPWD/.npmrc")"'],
+    ['codex subshell popd propagates dirStack symHome', 'pushd symHome >/dev/null && pushd /tmp >/dev/null && echo "$(popd >/dev/null && cat .npmrc)"'],
+    ['codex subshell ~1 propagates dirStack symHome', 'pushd symHome >/dev/null && pushd /tmp >/dev/null && echo "$(cat ~1/.npmrc)"'],
+    ['codex eval ~- propagates prevCwds symHome', "cd symHome && cd /tmp && eval 'cat ~-/.npmrc'"],
+    ['codex eval popd propagates dirStack symHome', "pushd symHome >/dev/null && pushd /tmp >/dev/null && eval 'popd >/dev/null && cat .npmrc'"],
+    ['codex backtick cd - propagates prevCwds symHome', 'cd symHome && cd /tmp && echo `cd - >/dev/null && cat .npmrc`'],
+    ['codex cd elided alt-value param -L symHome', `cd ${DOLLAR}{UNSET:+foo} -L symHome && cat .npmrc`],
+    ['codex cd elided alt-value param -- symHome', `cd ${DOLLAR}{UNSET:+foo} -- symHome && cat .npmrc`],
+    ['codex pushd elided alt-value param +1 symHome', `pushd symHome >/dev/null; pushd /tmp >/dev/null; pushd ${DOLLAR}{UNSET:+foo} +1 >/dev/null; cat .npmrc`],
+    ['codex env elided default param -C symHome', `env ${DOLLAR}{UNSET:-} -C symHome cat .npmrc`],
+    ['codex git elided default param -C symHome', `git ${DOLLAR}{UNSET:-} -C symHome diff --no-index /dev/null .npmrc`],
+    ['codex sh elided default param -c credential read', `sh ${DOLLAR}{UNSET:-} -c 'cat ~/.npmrc'`],
+  ] as const) {
+    assertCodexDenied(cmd, label);
+  }
+});

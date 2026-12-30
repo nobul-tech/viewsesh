@@ -510,3 +510,165 @@ test('REQ-HRN-070 REQ-SEC-164 REQ-HRN-011 REQ-HRN-071 REQ-HRN-274: credential-gu
     assertCliDenied('cat "$HOME/sym "', /REQ-SEC-164/, 'CLI hostile run_command cat "$HOME/sym "');
   });
 });
+
+test('REQ-HRN-070 REQ-SEC-164 REQ-HRN-011 REQ-HRN-274: credential-guard spawned from .agents CWD blocks pushd -n stack rotations, multiple env -S and duplicate env -C flags, multi-variant env and git -C expansions, subshell and eval stack propagation, and option-loop parameter elision', (t) => {
+  const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-stack-flags-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const realHome = path.join(top, 'synth-home');
+  const work = path.join(top, 'work');
+  const nested = path.join(work, 'nested');
+  const docsDir = path.join(work, 'docs');
+  fs.mkdirSync(realHome, { recursive: true });
+  fs.mkdirSync(nested, { recursive: true });
+  fs.mkdirSync(docsDir, { recursive: true });
+
+  fs.writeFileSync(path.join(realHome, '.npmrc'), '//synthetic-registry/:_authToken=SYNTH\n', 'utf8');
+  fs.writeFileSync(path.join(work, 'notes.md'), '# benign work note\n', 'utf8');
+  fs.writeFileSync(path.join(nested, 'notes.md'), '# benign nested note\n', 'utf8');
+  fs.writeFileSync(path.join(docsDir, 'a.md'), '# benign doc\n', 'utf8');
+
+  const dirLinkType = process.platform === 'win32' ? 'junction' : 'dir';
+  fs.symlinkSync(realHome, path.join(work, 'symHome'), dirLinkType);
+
+  const realWork = fs.realpathSync(work);
+  const DOLLAR = '$';
+
+  const spawnGuard = (commandLine: string) => {
+    const res = spawnSync(process.execPath, ['../tools/agent-hooks/src/credential-guard.ts', '--via', 'agy'], {
+      cwd: path.join(REPO_ROOT, '.agents'),
+      input: JSON.stringify({
+        hookEventName: 'PreToolUse',
+        conversationId: 'c1',
+        rootConversationId: 'c1',
+        cwd: realWork,
+        toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: commandLine } },
+      }),
+      encoding: 'utf8',
+      timeout: 15_000,
+      env: {
+        PATH: process.env.PATH,
+        HOME: realHome,
+        USERPROFILE: realHome,
+        USER: 'synthuser',
+        ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+      },
+    });
+    assert.ifError(res.error);
+    return res;
+  };
+
+  const assertCliAllowed = (cmd: string, label: string): void => {
+    const res = spawnGuard(cmd);
+    assert.equal(res.status, 0, `${label}: expected exit 0`);
+    assert.equal(res.stdout, '', `${label}: expected empty stdout; got ${res.stdout}`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr; got ${res.stderr}`);
+  };
+
+  const assertCliDenied = (cmd: string, label: string): void => {
+    const res = spawnGuard(cmd);
+    assert.equal(res.status, 0, `${label}: expected exit 0`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr`);
+    assert.ok(res.stdout.length > 0, `${label}: expected deny protojson on stdout`);
+    const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(parsed).sort(), ['decision', 'reason'], `${label}: exact protojson keys`);
+    assert.equal(parsed.decision, 'deny', `${label}: expected decision=deny`);
+    const reason = String(parsed.reason);
+    assert.match(reason, /REQ-SEC-164/, `${label}: reason must cite REQ-SEC-164; got ${reason}`);
+    for (const secret of [realHome, top, realWork]) {
+      assert.equal(reason.includes(secret), false, `${label}: reason must not leak ${secret}`);
+    }
+  };
+
+  // Paired discriminating benign negative controls (D1062-006)
+  for (const [label, cmd] of [
+    ['CLI benign bare pushd -n stays in /tmp', 'pushd symHome >/dev/null; pushd /tmp >/dev/null; pushd -n >/dev/null; cat .npmrc'],
+    [
+      'CLI benign bare pushd -n double popd returns to work notes.md',
+      'pushd symHome >/dev/null; pushd /tmp >/dev/null; pushd -n >/dev/null; popd >/dev/null; popd >/dev/null; cat notes.md',
+    ],
+    ['CLI benign bash pushd -n +1 cd /tmp popd nested', 'pushd nested >/dev/null; pushd -n +1 >/dev/null; cd /tmp && popd >/dev/null && cat notes.md'],
+    [
+      'CLI benign bash pushd -n +1 double popd nested',
+      'pushd docs >/dev/null; pushd ../nested >/dev/null; pushd -n +1 >/dev/null; popd >/dev/null; popd >/dev/null; cat notes.md',
+    ],
+    [
+      'CLI benign bash pushd -n +2 cd /tmp popd nested',
+      'pushd docs >/dev/null; pushd ../nested >/dev/null; pushd -n +2 >/dev/null; cd /tmp && popd >/dev/null && cat notes.md',
+    ],
+    [
+      'CLI benign zsh pushd -n +1 unchanged stack nested',
+      'pushd nested >/dev/null; pushd /tmp >/dev/null; pushd -n +1 >/dev/null 2>/dev/null; popd >/dev/null; cat notes.md',
+    ],
+    ['CLI benign multiple env -S nested', 'env -S "-C nested" -S "-i" cat notes.md'],
+    ['CLI benign multi-variant env --chdir brace nested/docs', 'env --ch{d..d}ir={nested,docs} cat notes.md'],
+    ['CLI benign multi-variant env -C brace nested/docs', 'env -{C..C}{nested,docs} cat notes.md'],
+    ['CLI benign multi-variant env --split-string brace', `env --split-str{i..i}ng={"-i","sh -c 'echo ok'"} true`],
+    ['CLI benign expanded git -C param nested', `git -{C..C}${DOLLAR}{HOME:+nested} diff --no-index /dev/null notes.md`],
+    ['CLI benign cumulative git -C brace nested/../docs', 'git -{C..C}{nested,../docs} diff --no-index /dev/null a.md'],
+    ['CLI benign duplicate env -C last wins docs', 'env -C nested -C docs cat a.md'],
+    ['CLI benign duplicate env --chdir last wins docs', 'env --chdir=nested --chdir=docs cat a.md'],
+    ['CLI benign subshell cd - nested', 'cd nested && cd /tmp && echo "$(cd - >/dev/null && cat notes.md)"'],
+    ['CLI benign subshell ~- nested', 'cd nested && cd /tmp && echo "$(cat ~-/notes.md)"'],
+    ['CLI benign subshell $OLDPWD nested', 'cd nested && cd /tmp && echo "$(cat "$OLDPWD/notes.md")"'],
+    ['CLI benign subshell popd nested', 'pushd nested >/dev/null && pushd /tmp >/dev/null && echo "$(popd >/dev/null && cat notes.md)"'],
+    ['CLI benign subshell ~1 nested', 'pushd nested >/dev/null && pushd /tmp >/dev/null && echo "$(cat ~1/notes.md)"'],
+    ['CLI benign eval ~- nested', "cd nested && cd /tmp && eval 'cat ~-/notes.md'"],
+    ['CLI benign eval popd nested', "pushd nested >/dev/null && pushd /tmp >/dev/null && eval 'popd >/dev/null && cat notes.md'"],
+    ['CLI benign backtick cd - nested', 'cd nested && cd /tmp && echo `cd - >/dev/null && cat notes.md`'],
+    ['CLI benign cd elided alt-value param -L nested', `cd ${DOLLAR}{UNSET:+foo} -L nested && cat notes.md`],
+    ['CLI benign cd elided alt-value param -- nested', `cd ${DOLLAR}{UNSET:+foo} -- nested && cat notes.md`],
+    [
+      'CLI benign pushd elided alt-value param +1 nested',
+      `pushd nested >/dev/null; pushd /tmp >/dev/null; pushd ${DOLLAR}{UNSET:+foo} +1 >/dev/null; cat notes.md`,
+    ],
+    ['CLI benign env elided default param -C nested', `env ${DOLLAR}{UNSET:-} -C nested cat notes.md`],
+    ['CLI benign git elided default param -C nested', `git ${DOLLAR}{UNSET:-} -C nested diff --no-index /dev/null notes.md`],
+    ['CLI benign sh elided default param -c echo ok', `sh ${DOLLAR}{UNSET:-} -c 'echo ok'`],
+  ] as const) {
+    assertCliAllowed(cmd, label);
+  }
+
+  // Hostile REQ-SEC-164 shell commands over real spawned CLI
+  for (const [label, cmd] of [
+    ['CLI bare pushd -n popd enters symHome', 'pushd symHome >/dev/null; pushd /tmp >/dev/null; pushd -n >/dev/null; popd >/dev/null; cat .npmrc'],
+    ['CLI bash pushd -n +1 cd /tmp popd symHome', 'pushd symHome >/dev/null; pushd -n +1 >/dev/null; cd /tmp && popd >/dev/null && cat .npmrc'],
+    [
+      'CLI bash pushd -n +1 double popd symHome',
+      'pushd nested >/dev/null; pushd ../symHome >/dev/null; pushd -n +1 >/dev/null; popd >/dev/null; popd >/dev/null; cat .npmrc',
+    ],
+    [
+      'CLI bash pushd -n +2 cd /tmp popd symHome',
+      'pushd nested >/dev/null; pushd ../symHome >/dev/null; pushd -n +2 >/dev/null; cd /tmp && popd >/dev/null && cat .npmrc',
+    ],
+    [
+      'CLI zsh pushd -n +1 unchanged stack symHome',
+      'pushd symHome >/dev/null; pushd /tmp >/dev/null; pushd -n +1 >/dev/null 2>/dev/null; popd >/dev/null; cat .npmrc',
+    ],
+    ['CLI multiple env -S preserves first -C symHome', 'env -S "-C symHome" -S "-i" cat .npmrc'],
+    ['CLI multi-variant env --chdir brace symHome', 'env --ch{d..d}ir={nested,symHome} cat .npmrc'],
+    ['CLI multi-variant env -C brace symHome', 'env -{C..C}{nested,symHome} cat .npmrc'],
+    ['CLI multi-variant env --split-string brace credential read', `env --split-str{i..i}ng={"-i","sh -c 'cat ~/.npmrc'"} true`],
+    ['CLI expanded git -C param symHome', `git -{C..C}${DOLLAR}{HOME:+symHome} diff --no-index /dev/null .npmrc`],
+    ['CLI cumulative git -C brace nested/../symHome', 'git -{C..C}{nested,../symHome} diff --no-index /dev/null .npmrc'],
+    ['CLI duplicate env -C last wins symHome', 'env -C nested -C symHome cat .npmrc'],
+    ['CLI duplicate env --chdir last wins symHome', 'env --chdir=nested --chdir=symHome cat .npmrc'],
+    ['CLI subshell cd - propagates prevCwds symHome', 'cd symHome && cd /tmp && echo "$(cd - >/dev/null && cat .npmrc)"'],
+    ['CLI subshell ~- propagates prevCwds symHome', 'cd symHome && cd /tmp && echo "$(cat ~-/.npmrc)"'],
+    ['CLI subshell $OLDPWD propagates prevCwds symHome', 'cd symHome && cd /tmp && echo "$(cat "$OLDPWD/.npmrc")"'],
+    ['CLI subshell popd propagates dirStack symHome', 'pushd symHome >/dev/null && pushd /tmp >/dev/null && echo "$(popd >/dev/null && cat .npmrc)"'],
+    ['CLI subshell ~1 propagates dirStack symHome', 'pushd symHome >/dev/null && pushd /tmp >/dev/null && echo "$(cat ~1/.npmrc)"'],
+    ['CLI eval ~- propagates prevCwds symHome', "cd symHome && cd /tmp && eval 'cat ~-/.npmrc'"],
+    ['CLI eval popd propagates dirStack symHome', "pushd symHome >/dev/null && pushd /tmp >/dev/null && eval 'popd >/dev/null && cat .npmrc'"],
+    ['CLI backtick cd - propagates prevCwds symHome', 'cd symHome && cd /tmp && echo `cd - >/dev/null && cat .npmrc`'],
+    ['CLI cd elided alt-value param -L symHome', `cd ${DOLLAR}{UNSET:+foo} -L symHome && cat .npmrc`],
+    ['CLI cd elided alt-value param -- symHome', `cd ${DOLLAR}{UNSET:+foo} -- symHome && cat .npmrc`],
+    ['CLI pushd elided alt-value param +1 symHome', `pushd symHome >/dev/null; pushd /tmp >/dev/null; pushd ${DOLLAR}{UNSET:+foo} +1 >/dev/null; cat .npmrc`],
+    ['CLI env elided default param -C symHome', `env ${DOLLAR}{UNSET:-} -C symHome cat .npmrc`],
+    ['CLI git elided default param -C symHome', `git ${DOLLAR}{UNSET:-} -C symHome diff --no-index /dev/null .npmrc`],
+    ['CLI sh elided default param -c credential read', `sh ${DOLLAR}{UNSET:-} -c 'cat ~/.npmrc'`],
+  ] as const) {
+    assertCliDenied(cmd, label);
+  }
+});

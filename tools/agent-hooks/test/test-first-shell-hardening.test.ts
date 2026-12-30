@@ -581,3 +581,283 @@ test('REQ-HRN-061 REQ-HRN-070 REQ-HRN-071 REQ-SEC-164: test-first spawned from .
     assertAgyDeniedSource(spawnAgyShell(cmd, realHomeRepo), expectedRel, label);
   }
 });
+
+test('REQ-HRN-061 REQ-HRN-070 REQ-HRN-071 REQ-SEC-164: test-first spawned from .agents CWD enforces pushd -n stack rotations, expanded flag names, last patch -p, multiple env -S and duplicate env -C flags, subshell stack propagation, read-write redirects, duplicate -t flags, repo-root git apply --directory, and option-loop elision', (t) => {
+  const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+  const repo = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/tf-stack-flags' });
+  const realRepo = fs.realpathSync(repo);
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-tf-stack-flags-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const fakeHome = path.join(top, 'synth-home');
+  fs.mkdirSync(fakeHome, { recursive: true });
+  const leakedMarker = 'leaked-rw-redirect-marker.ts';
+  fs.writeFileSync(
+    path.join(fakeHome, '.npmrc'),
+    `--- a/packages/core/src/${leakedMarker}\n+++ b/packages/core/src/${leakedMarker}\n@@ -1 +1 @@\n-old\n+new\n`,
+    'utf8',
+  );
+
+  writeRel(realRepo, 'packages/core/src/a.ts', 'export const a = 1;\n');
+  writeRel(realRepo, 'packages/core/src/foo.ts', 'export const foo = 1;\n');
+  writeRel(realRepo, 'docs/a.md', '# a\n');
+  writeRel(realRepo, 'docs/notes.md', '# notes\n');
+  writeRel(
+    realRepo,
+    'nested/ok.patch',
+    'diff --git a/packages/core/src/foo.ts b/packages/core/src/foo.ts\n--- a/packages/core/src/foo.ts\n+++ b/packages/core/src/foo.ts\n@@ -1 +1 @@\n-old\n+new\n',
+  );
+  writeRel(realRepo, 'nested/docs.patch', 'diff --git a/docs/notes.md b/docs/notes.md\n--- a/docs/notes.md\n+++ b/docs/notes.md\n@@ -1 +1 @@\n-old\n+new\n');
+  writeRel(realRepo, 'nested/rel.patch', 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-old\n+new\n');
+  writeRel(realRepo, 'nested/rel-doc.patch', 'diff --git a/a.md b/a.md\n--- a/a.md\n+++ b/a.md\n@@ -1 +1 @@\n-old\n+new\n');
+
+  const DOLLAR = '$';
+  const coreCwd = path.join(realRepo, 'packages', 'core');
+  const docsCwd = path.join(realRepo, 'docs');
+
+  const spawnAgyShell = (commandLine: string, cwd = realRepo) => {
+    const res = spawnSync(process.execPath, ['../tools/agent-hooks/src/test-first.ts', '--via', 'agy'], {
+      cwd: path.join(REPO_ROOT, '.agents'),
+      input: j({ ...agyMeta(cwd), toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: commandLine } } }),
+      encoding: 'utf8',
+      timeout: 15_000,
+      env: {
+        PATH: process.env.PATH,
+        HOME: fakeHome,
+        USERPROFILE: fakeHome,
+        ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+      },
+    });
+    assert.ifError(res.error);
+    return res;
+  };
+
+  const assertAgyAllowed = (res: ReturnType<typeof spawnAgyShell>, label: string): void => {
+    assert.equal(res.status, 0, `${label}: expected exit 0`);
+    assert.equal(res.stdout, '', `${label}: expected empty stdout; got ${res.stdout}`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr; got ${res.stderr}`);
+  };
+
+  const assertAgyDeniedSource = (res: ReturnType<typeof spawnAgyShell>, expectedRel: string, label: string): void => {
+    assert.equal(res.status, 0, `${label}: agy deny must exit 0`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr; got ${JSON.stringify(res.stderr)}`);
+    assert.ok(res.stdout.length > 0, `${label}: expected deny protojson on stdout`);
+    const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(parsed).sort(), ['decision', 'reason'], `${label}: exact protojson keys`);
+    assert.equal(parsed.decision, 'deny', `${label}: expected decision=deny`);
+    const reason = String(parsed.reason);
+    assert.ok(reason.includes(`write to ${expectedRel}:`), `${label}: reason must name write to ${expectedRel}:; got ${reason}`);
+    assert.match(reason, /REQ-HRN-061/, `${label}: reason must cite REQ-HRN-061`);
+    assert.match(reason, /\.test-first-bypass/, `${label}: reason must include bypass syntax`);
+  };
+
+  const assertAgyWarnOnly = (res: ReturnType<typeof spawnAgyShell>, reasonRe: RegExp, label: string, extraLeaks: readonly string[] = []): void => {
+    assert.equal(res.status, 0, `${label}: expected exit 0`);
+    assert.equal(res.stdout, '', `${label}: must not emit deny stdout; got ${res.stdout}`);
+    assert.match(res.stderr, /REQ-HRN-071/, `${label}: expected REQ-HRN-071 warning; got ${JSON.stringify(res.stderr)}`);
+    assert.match(res.stderr, /REQ-SEC-164/, `${label}: expected REQ-SEC-164 citation; got ${JSON.stringify(res.stderr)}`);
+    assert.match(res.stderr, reasonRe, `${label}: expected ${String(reasonRe)}; got ${JSON.stringify(res.stderr)}`);
+    assert.match(res.stderr, /npm run check/, `${label}: expected npm run check remediation; got ${JSON.stringify(res.stderr)}`);
+    for (const secret of [fakeHome, top, realRepo, leakedMarker, ...extraLeaks]) {
+      assert.equal(res.stderr.includes(secret), false, `${label}: stderr must not leak ${secret}`);
+      assert.equal(res.stdout.includes(secret), false, `${label}: stdout must not leak ${secret}`);
+    }
+  };
+
+  // Paired discriminating benign negative controls (D1062-006)
+  for (const [label, cmd, cwd] of [
+    ['benign bare pushd -n stays in /tmp', 'pushd packages/core/src >/dev/null; pushd /tmp >/dev/null; pushd -n >/dev/null; echo x > a.ts', realRepo],
+    ['benign bash pushd -n +1 cd /tmp popd docs', 'pushd docs >/dev/null; pushd -n +1 >/dev/null; cd /tmp && popd >/dev/null && echo x > a.md', realRepo],
+    [
+      'benign bash pushd -n +1 double popd docs',
+      'pushd nested >/dev/null; pushd ../docs >/dev/null; pushd -n +1 >/dev/null; popd >/dev/null; popd >/dev/null; echo x > a.md',
+      realRepo,
+    ],
+    [
+      'benign bash pushd -n +2 cd /tmp popd docs',
+      'pushd nested >/dev/null; pushd ../docs >/dev/null; pushd -n +2 >/dev/null; cd /tmp && popd >/dev/null && echo x > a.md',
+      realRepo,
+    ],
+    [
+      'benign zsh pushd -n +1 unchanged stack docs',
+      'pushd docs >/dev/null; pushd /tmp >/dev/null; pushd -n +1 >/dev/null 2>/dev/null; popd >/dev/null; echo x > a.md',
+      realRepo,
+    ],
+    ['benign sed --in-place expanded flag docs', `sed --in-place${DOLLAR}{UNSET:-} s/a/b/ docs/a.md`, realRepo],
+    ['benign cp --target-directory expanded flag docs', `cp --target-directory${DOLLAR}{UNSET:-} docs nested/docs.patch`, realRepo],
+    ['benign git apply --directory= expanded flag docs', `git apply --directory${DOLLAR}{UNSET:-}=docs nested/rel-doc.patch`, realRepo],
+    ['benign perl -i expanded flag docs', `perl -${DOLLAR}{UNSET:-i} -pe 's/a/b/' docs/a.md`, realRepo],
+    ['benign patch -p9 -p1 docs.patch', 'patch -p9 -p1 -i nested/docs.patch', realRepo],
+    ['benign multiple env -S docs', 'env -S "-C docs" -S "-i" tee a.md', realRepo],
+    ['benign multi-variant env --chdir brace docs', 'env --ch{d..d}ir={nested,docs} tee a.md', realRepo],
+    ['benign multi-variant env -C brace docs', 'env -{C..C}{nested,docs} tee a.md', realRepo],
+    ['benign cumulative git -C brace docs restore', 'git -{C..C}{nested,../docs} restore a.md', realRepo],
+    ['benign duplicate env -C last wins docs', 'env -C nested -C docs tee a.md', realRepo],
+    ['benign duplicate env --chdir last wins docs', 'env --chdir=nested --chdir=docs tee a.md', realRepo],
+    ['benign subshell cd - docs', 'cd docs && cd /tmp && echo "$(cd - >/dev/null && echo x > a.md)"', realRepo],
+    ['benign subshell popd docs', 'pushd docs >/dev/null && pushd /tmp >/dev/null && echo "$(popd >/dev/null && echo x > a.md)"', realRepo],
+    ['benign subshell ~1 docs', 'pushd docs >/dev/null && pushd /tmp >/dev/null && echo "$(echo x > ~1/a.md)"', realRepo],
+    ['benign eval cd - docs', "cd docs && cd /tmp && eval 'cd - >/dev/null && echo x > a.md'", realRepo],
+    ['benign backtick cd - docs', 'cd docs && cd /tmp && echo `cd - >/dev/null && echo x > a.md`', realRepo],
+    ['benign git apply <> docs.patch', 'git apply <> nested/docs.patch', realRepo],
+    ['benign patch -p1 <> docs.patch', 'patch -p1 <> nested/docs.patch', realRepo],
+    ['benign duplicate cp -t docs', 'cp -t nested -t docs docs/notes.md', realRepo],
+    ['benign duplicate mv -t docs', 'mv -t nested -t docs docs/notes.md', realRepo],
+    ['benign duplicate install -t docs', 'install -t nested -t docs docs/notes.md', realRepo],
+    ['benign subdir git apply --directory docs', 'git apply --directory=docs ../nested/rel-doc.patch', docsCwd],
+    ['benign subdir git apply --directory --include docs', 'git apply --directory=docs --include=docs/a.md', docsCwd],
+    ['benign cd elided alt-value param -L docs', `cd ${DOLLAR}{UNSET:+foo} -L docs && echo x > a.md`, realRepo],
+    ['benign env elided default param -C docs', `env ${DOLLAR}{UNSET:-} -C docs tee a.md`, realRepo],
+    ['benign git elided default param -C docs restore', `git ${DOLLAR}{UNSET:-} -C docs restore a.md`, realRepo],
+    ['benign sh elided default param -c echo ok', `sh ${DOLLAR}{UNSET:-} -c 'echo ok'`, realRepo],
+  ] as const) {
+    assertAgyAllowed(spawnAgyShell(cmd, cwd), label);
+  }
+
+  // Read-write <> credential-patch warning must sanitize and write zero enforcement logs
+  assertAgyWarnOnly(spawnAgyShell('git apply <> ~/.npmrc'), /credential/i, 'git apply <> ~/.npmrc credential patch warning', ['.npmrc']);
+  assert.equal(readLog(realRepo).length, 0, 'benign controls and <> credential patch warning must write zero enforcement logs');
+
+  // Hostile REQ-HRN-061 source writes
+  for (const [label, cmd, expectedRel, cwd] of [
+    [
+      'bare pushd -n popd enters packages/core/src',
+      'pushd packages/core/src >/dev/null; pushd /tmp >/dev/null; pushd -n >/dev/null; popd >/dev/null; echo x > a.ts',
+      'packages/core/src/a.ts',
+      realRepo,
+    ],
+    [
+      'bash pushd -n +1 cd /tmp popd packages/core/src',
+      'pushd packages/core/src >/dev/null; pushd -n +1 >/dev/null; cd /tmp && popd >/dev/null && echo x > a.ts',
+      'packages/core/src/a.ts',
+      realRepo,
+    ],
+    [
+      'bash pushd -n +1 double popd packages/core/src',
+      'pushd docs >/dev/null; pushd ../packages/core/src >/dev/null; pushd -n +1 >/dev/null; popd >/dev/null; popd >/dev/null; echo x > a.ts',
+      'packages/core/src/a.ts',
+      realRepo,
+    ],
+    [
+      'bash pushd -n +2 cd /tmp popd packages/core/src',
+      'pushd docs >/dev/null; pushd ../packages/core/src >/dev/null; pushd -n +2 >/dev/null; cd /tmp && popd >/dev/null && echo x > a.ts',
+      'packages/core/src/a.ts',
+      realRepo,
+    ],
+    [
+      'zsh pushd -n +1 unchanged stack packages/core/src',
+      'pushd packages/core/src >/dev/null; pushd /tmp >/dev/null; pushd -n +1 >/dev/null 2>/dev/null; popd >/dev/null; echo x > a.ts',
+      'packages/core/src/a.ts',
+      realRepo,
+    ],
+    [
+      'sed --in-place expanded flag packages/core/src/a.ts',
+      `sed --in-place${DOLLAR}{UNSET:-} s/a/b/ packages/core/src/a.ts`,
+      'packages/core/src/a.ts',
+      realRepo,
+    ],
+    [
+      'cp --target-directory expanded flag packages/core/src',
+      `cp --target-directory${DOLLAR}{UNSET:-} packages/core/src docs/notes.md`,
+      'packages/core/src/notes.md',
+      realRepo,
+    ],
+    [
+      'git apply --directory space expanded flag packages/core/src',
+      `git apply --directory${DOLLAR}{UNSET:-} packages/core/src nested/rel.patch`,
+      'packages/core/src/a.ts',
+      realRepo,
+    ],
+    [
+      'git apply --directory= expanded flag packages/core/src',
+      `git apply --directory${DOLLAR}{UNSET:-}=packages/core/src nested/rel.patch`,
+      'packages/core/src/a.ts',
+      realRepo,
+    ],
+    ['patch -d expanded flag packages/core/src', `patch -d${DOLLAR}{UNSET:-} packages/core/src -i nested/rel.patch`, 'packages/core/src/a.ts', realRepo],
+    ['perl -i expanded flag packages/core/src/a.ts', `perl -${DOLLAR}{UNSET:-i} -pe 's/a/b/' packages/core/src/a.ts`, 'packages/core/src/a.ts', realRepo],
+    ['patch -p9 -p1 last strip wins ok.patch', 'patch -p9 -p1 -i nested/ok.patch', 'packages/core/src/foo.ts', realRepo],
+    ['multiple env -S preserves first -C packages/core/src', 'env -S "-C packages/core/src" -S "-i" tee foo.ts', 'packages/core/src/foo.ts', realRepo],
+    ['multi-variant env --chdir brace packages/core/src', 'env --ch{d..d}ir={docs,packages/core/src} tee foo.ts', 'packages/core/src/foo.ts', realRepo],
+    ['multi-variant env -C brace packages/core/src', 'env -{C..C}{docs,packages/core/src} tee foo.ts', 'packages/core/src/foo.ts', realRepo],
+    ['cumulative git -C brace packages/core/src restore', 'git -{C..C}{docs,../packages/core/src} restore foo.ts', 'packages/core/src/foo.ts', realRepo],
+    ['duplicate env -C last wins packages/core/src', 'env -C docs -C packages/core/src tee foo.ts', 'packages/core/src/foo.ts', realRepo],
+    ['duplicate env --chdir last wins packages/core/src', 'env --chdir=docs --chdir=packages/core/src tee foo.ts', 'packages/core/src/foo.ts', realRepo],
+    [
+      'subshell cd - propagates prevCwds packages/core/src',
+      'cd packages/core/src && cd /tmp && echo "$(cd - >/dev/null && echo x > foo.ts)"',
+      'packages/core/src/foo.ts',
+      realRepo,
+    ],
+    [
+      'subshell popd propagates dirStack packages/core/src',
+      'pushd packages/core/src >/dev/null && pushd /tmp >/dev/null && echo "$(popd >/dev/null && echo x > foo.ts)"',
+      'packages/core/src/foo.ts',
+      realRepo,
+    ],
+    [
+      'subshell ~1 propagates dirStack packages/core/src',
+      'pushd packages/core/src >/dev/null && pushd /tmp >/dev/null && echo "$(echo x > ~1/foo.ts)"',
+      'packages/core/src/foo.ts',
+      realRepo,
+    ],
+    [
+      'eval cd - propagates prevCwds packages/core/src',
+      "cd packages/core/src && cd /tmp && eval 'cd - >/dev/null && echo x > foo.ts'",
+      'packages/core/src/foo.ts',
+      realRepo,
+    ],
+    [
+      'backtick cd - propagates prevCwds packages/core/src',
+      'cd packages/core/src && cd /tmp && echo `cd - >/dev/null && echo x > foo.ts`',
+      'packages/core/src/foo.ts',
+      realRepo,
+    ],
+    ['git apply <> nested/ok.patch', 'git apply <> nested/ok.patch', 'packages/core/src/foo.ts', realRepo],
+    ['patch -p1 <> nested/ok.patch', 'patch -p1 <> nested/ok.patch', 'packages/core/src/foo.ts', realRepo],
+    ['duplicate cp -t last wins packages/core/src', 'cp -t docs -t packages/core/src docs/notes.md', 'packages/core/src/notes.md', realRepo],
+    ['duplicate mv -t last wins packages/core/src', 'mv -t docs -t packages/core/src docs/notes.md', 'packages/core/src/notes.md', realRepo],
+    ['duplicate install -t last wins packages/core/src', 'install -t docs -t packages/core/src docs/notes.md', 'packages/core/src/notes.md', realRepo],
+    [
+      'subdir git apply --directory anchored to repo root rel.patch',
+      'git apply --directory=packages/core/src ../../nested/rel.patch',
+      'packages/core/src/a.ts',
+      coreCwd,
+    ],
+    [
+      'subdir git apply --directory anchored to repo root --include',
+      'git apply --directory=packages/core/src --include=packages/core/src/a.ts',
+      'packages/core/src/a.ts',
+      coreCwd,
+    ],
+    [
+      'cd elided alt-value param -L packages/core/src',
+      `cd ${DOLLAR}{UNSET:+foo} -L packages/core/src && echo x > foo.ts`,
+      'packages/core/src/foo.ts',
+      realRepo,
+    ],
+    ['env elided default param -C packages/core/src', `env ${DOLLAR}{UNSET:-} -C packages/core/src tee foo.ts`, 'packages/core/src/foo.ts', realRepo],
+    [
+      'git elided default param -C packages/core/src restore',
+      `git ${DOLLAR}{UNSET:-} -C packages/core/src restore foo.ts`,
+      'packages/core/src/foo.ts',
+      realRepo,
+    ],
+    [
+      'sh elided default param -c packages/core/src/foo.ts',
+      `sh ${DOLLAR}{UNSET:-} -c 'echo x > packages/core/src/foo.ts'`,
+      'packages/core/src/foo.ts',
+      realRepo,
+    ],
+  ] as const) {
+    assertAgyDeniedSource(spawnAgyShell(cmd, cwd), expectedRel, label);
+  }
+
+  // Paired benign controls whose false positives are fixed alongside the corresponding bugs above
+  assertAgyAllowed(
+    spawnAgyShell('pushd packages/core/src >/dev/null; pushd /tmp >/dev/null; pushd -n >/dev/null; popd >/dev/null; popd >/dev/null; echo x > docs/a.md'),
+    'benign bare pushd -n double popd returns to repo root docs/a.md',
+  );
+  assertAgyAllowed(spawnAgyShell(`git apply --directory${DOLLAR}{UNSET:-} docs nested/rel-doc.patch`), 'benign git apply --directory space expanded flag docs');
+  assertAgyAllowed(spawnAgyShell(`patch -d${DOLLAR}{UNSET:-} docs -i nested/rel-doc.patch`), 'benign patch -d space expanded flag docs');
+});
