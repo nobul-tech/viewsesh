@@ -48,7 +48,7 @@ Generated from `rfcs/` and repository test files.
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 | [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Rejected | 36 | 0 | 36 |
-| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 25 | 5 |
+| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 29 | 1 |
 | [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 17 | 0 |
 | [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 11 | 0 |
 
@@ -256,20 +256,24 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-063 | 0040 | `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-GOV-064 | 0040 | `tools/governance/test/rfc-reader.test.ts` |
 | REQ-GOV-065 | 0040 | `tools/governance/test/frontmatter-codemod.test.ts` |
-| REQ-GOV-070 | 0040 | `tools/agent-sync/test/sync.test.ts`, `tools/governance/test/frontmatter-codemod.test.ts`, `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/governance/test/trace.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-GOV-070 | 0040 | `tools/agent-sync/test/sync.test.ts`, `tools/governance/test/frontmatter-codemod.test.ts`, `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/governance/test/trace.test.ts`, `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-GOV-071 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-072 | 0040 | `tools/governance/test/frontmatter.test.ts`, `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-073 | 0040 | `tools/governance/test/governance-sync-superseded.test.ts`, `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-074 | 0040 | `tools/governance/test/governance-sync.test.ts`, `tools/md-lint/test/dupes.test.ts` |
 | REQ-GOV-075 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-076 | 0040 | `tools/governance/test/governance-sync.test.ts` |
-| REQ-GOV-080 | 0040 | `tools/repo-check/test/doc-refs.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-GOV-080 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-GOV-085 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-086 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-087 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts` |
+| REQ-GOV-088 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts` |
+| REQ-GOV-089 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts` |
 | REQ-GOV-090 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
 | REQ-GOV-091 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts` |
 | REQ-GOV-092 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts` |
 | REQ-GOV-093 | 0040 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-GOV-094 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts` |
 | REQ-HCD-001 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-002 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-003 | 0023 | `tools/agent-sync/test/harness-matrix.test.ts` |
@@ -1227,10 +1231,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-027 | 0000 |
 | REQ-GOV-028 | 0000 |
 | REQ-GOV-029 | 0000 |
-| REQ-GOV-087 | 0040 |
-| REQ-GOV-088 | 0040 |
-| REQ-GOV-089 | 0040 |
-| REQ-GOV-094 | 0040 |
 | REQ-GOV-100 | 0040 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
