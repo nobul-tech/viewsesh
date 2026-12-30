@@ -37389,6 +37389,8 @@
         },
         "testExistence": {
           "files": [
+            "tools/agent-hooks/test/codex-shell-hardening.test.ts",
+            "tools/agent-hooks/test/codex-symlink-hardening.test.ts",
             "tools/agent-hooks/test/codex.test.ts",
             "tools/agent-sync/test/codex-policy.test.ts"
           ],
@@ -47548,6 +47550,9 @@
         },
         "testExistence": {
           "files": [
+            "tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts",
+            "tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts",
+            "tools/agent-hooks/test/credential-guard.test.ts",
             "tools/agent-hooks/test/format-on-edit.test.ts"
           ],
           "kinds": [
@@ -50268,6 +50273,8 @@
         },
         "testExistence": {
           "files": [
+            "tools/agent-hooks/test/test-first-shell-hardening.test.ts",
+            "tools/agent-hooks/test/test-first-symlink-hardening.test.ts",
             "tools/agent-hooks/test/test-first-templates.test.ts",
             "tools/agent-hooks/test/test-first.test.ts"
           ],
@@ -50769,9 +50776,13 @@
         },
         "testExistence": {
           "files": [
+            "tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts",
+            "tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts",
             "tools/agent-hooks/test/agy-hooks.test.ts",
             "tools/agent-hooks/test/session-context.test.ts",
-            "tools/agent-hooks/test/subagent-context.test.ts"
+            "tools/agent-hooks/test/subagent-context.test.ts",
+            "tools/agent-hooks/test/test-first-shell-hardening.test.ts",
+            "tools/agent-hooks/test/test-first-symlink-hardening.test.ts"
           ],
           "kinds": [
             "example"
@@ -50830,9 +50841,13 @@
         },
         "testExistence": {
           "files": [
+            "tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts",
+            "tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts",
             "tools/agent-hooks/test/attest-commit-msg.test.ts",
             "tools/agent-hooks/test/credential-guard.test.ts",
             "tools/agent-hooks/test/session-context.test.ts",
+            "tools/agent-hooks/test/test-first-shell-hardening.test.ts",
+            "tools/agent-hooks/test/test-first-symlink-hardening.test.ts",
             "tools/agent-hooks/test/test-first.test.ts",
             "tools/ci/test/pr-preflight.test.ts"
           ],
@@ -57575,6 +57590,8 @@
         },
         "testExistence": {
           "files": [
+            "tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts",
+            "tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts",
             "tools/agent-hooks/test/agy-hooks.test.ts",
             "tools/agent-hooks/test/credential-guard.test.ts",
             "tools/repo-check/test/harness-hooks.test.ts"
@@ -83194,8 +83211,14 @@
         },
         "testExistence": {
           "files": [
+            "tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts",
+            "tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts",
             "tools/agent-hooks/test/agy-hooks.test.ts",
+            "tools/agent-hooks/test/codex-shell-hardening.test.ts",
+            "tools/agent-hooks/test/codex-symlink-hardening.test.ts",
             "tools/agent-hooks/test/credential-guard.test.ts",
+            "tools/agent-hooks/test/test-first-shell-hardening.test.ts",
+            "tools/agent-hooks/test/test-first-symlink-hardening.test.ts",
             "tools/agent-hooks/test/test-first.test.ts",
             "tools/agent-sync/test/sync.test.ts"
           ],
