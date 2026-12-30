@@ -1682,9 +1682,8 @@ contributors' workflow runs, a read-only default workflow token, wiki
 off, Discussions on (D7141-062), and the six managed labels `rfc`,
 `structural`, `harness-eval`, `automated`, `superseded` and `quarantined`
 (omitting retired `rfi` per `D2ffd-006` and `RFC-0041` `REQ-ISS-015(3)`;
-`harness-eval` in place before
-the first scheduled harness evaluation writes an issue, RFC-0014
-REQ-HRN-238; `merge.yml` uses `/merge` only, D717a-012,
+`harness-eval` in place before the first scheduled harness evaluation writes
+an issue, RFC-0014 REQ-HRN-238; `merge.yml` uses `/merge` only, D717a-012,
 REQ-BLD-134). The merge method is squash only, with rebase and merge commits
 off (D7141-103); the squash commit's default subject is the pull request
 title (`PR_TITLE`) and its default message the commits' messages
@@ -1840,7 +1839,7 @@ that App's credentials are configured.
        absent at `c53166dc` (S16). Issue #200 tracks implementation and proof.
   2. **`report-block`** (no secrets; `contents: read`,
      `pull-requests: write`, never `issues: write`, preserving "CI
-     workflows"'s five issue-writing jobs; `needs: [authorize]`,
+     workflows"'s six live issue-writing jobs; `needs: [authorize]`,
      `if: needs.authorize.outputs.cleanup == 'true'`): checks out `main`
      only and runs `npm run ci:merge -- --report-block` to post the comment.
   3. **`merge`** (`needs: [authorize]`,

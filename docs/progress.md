@@ -109,9 +109,9 @@ GitHub issue governance and `issue-preflight` PR (`#457`).
     `F-TDD-001`–`004` (`D1062-006`) and tracked deferred repo-wide legacy
     `audit:refs` cleanup and CI wiring in
     [#454](https://github.com/nobul-tech/viewsesh/issues/454).
-  - Symlink-aware credential and hook fixes (closing
-    [#450](https://github.com/nobul-tech/viewsesh/issues/450), referencing
-    [#455](https://github.com/nobul-tech/viewsesh/issues/455) and
+  - [#462](https://github.com/nobul-tech/viewsesh/pull/462) (`23292d06`,
+    closing [#450](https://github.com/nobul-tech/viewsesh/issues/450),
+    referencing [#455](https://github.com/nobul-tech/viewsesh/issues/455) and
     [#458](https://github.com/nobul-tech/viewsesh/issues/458)): added
     component-wise `resolvePathSymlinkAware` with intermediate-hop tracing and
     a shared shell parser to `tools/agent-hooks/src/credential-guard.ts`,
@@ -170,8 +170,8 @@ GitHub issue governance and `issue-preflight` PR (`#457`).
     `F-HOK-601`, and `F-HOK-602` `failing` pending post-merge live
     verification and `#431` five-harness proof.
 - **Next:**
-  - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocked by
-    `#424`): clean remaining legacy `audit:refs` findings outside the `#424`
+  - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocks
+    `#424`): clean remaining legacy `audit:refs` findings outside the `#460`
     diff across `packages/`, `apps/`, `fixtures/`, `tools/` and dated tool
     evaluations, wire `npm run audit:refs` into `npm run check` and CI `guard`,
     and promote `F-GOV-003` to `passing`.
@@ -196,9 +196,6 @@ GitHub issue governance and `issue-preflight` PR (`#457`).
     review storage and review-report linting) waits on `#424` and `#425` on
     GitHub so review tooling builds directly on the landed lifecycle and
     issue-governance tooling.
-  - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (repo-wide legacy
-    `audit:refs` cleanup, CI gate activation and `F-GOV-003` promotion) waits
-    on `#424` merging to `main`.
   - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (full `RFC-0039`
     specification) waits on `#426` so its review records persist under
     `docs/engineering/reviews/rfcs/`.

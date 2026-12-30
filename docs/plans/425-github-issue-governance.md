@@ -9,6 +9,11 @@ policy lives in [decisions.md](../decisions.md),
 [rfcs/](../../rfcs/README.md). Move this file to `docs/plans/completed/` once
 [#425][425] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.8 (2026-12-30): updates plan state for `#457` after `#460` (`25bf8672`)
+merged core `#424` (leaving follow-up `#454` open) and the six companion RFC
+cross-reference amendments (`RFC-0004`, `0005`, `0008`, `0014`, `0015`, `0016`)
+landed on `#457` and converged through `rfc-reviewer`.
+
 v1.7 (2026-12-30): records the rebase onto `origin/main` (`23292d06`), unifies
 `countSentences()` in `tools/governance/src/decisions.ts` (`D1062-005`,
 retiring interim `tools/repo-check/src/sentences.ts`), hardens `body-file.ts`
@@ -57,13 +62,14 @@ compliance audit baseline and the 204-issue empirical `Task` schema baseline.
   and Actions linter, deliver core four-harness plus OpenCode baseline
   authoring and `issue-preflight` ahead of `#426`, and track OpenCode native
   plugin/agent-sync and Codex/OpenCode evaluation enrollment with `#431`.
-- [#424][424] (co-designed peer; v0.0; blocks `#426` and `#357`): deliver the
-  unified five-entity governance lifecycle (Accepted `RFC-0040`, `D1062-002`,
+- [#424][424] (co-designed peer; v0.0; blocks `#426`): deliver the unified
+  five-entity governance lifecycle (Accepted `RFC-0040`, `D1062-002`,
   `tools/governance/`, RFC YAML frontmatter, `check:refs`/`audit:refs`,
-  retirement of all six `357-*.csv` shadow ledgers). Merged `RFC-0040` and
-  its RFC amendments in `#441` (`88ce4833`) and accepted them in `#442`
-  (`9006eeee`, `D1062-002`, `D1062-005`); `#425`'s six-RFC companion
-  amendments wait on `#424`'s YAML frontmatter codemod (`REQ-PRC-019`).
+  retirement of all six `357-*.csv` shadow ledgers). Merged `RFC-0040` in
+  `#441` (`88ce4833`), accepted it in `#442` (`9006eeee`), and landed core
+  lifecycle tooling, the 42-RFC YAML codemod, and `#357` closure in `#460`
+  (`25bf8672`), unblocking `#425`'s six-RFC companion amendments on `#457`
+  (`REQ-PRC-019`; `#424` remains open pending follow-up `#454`).
 - [#426][426] (v0.0; blocked by `#424` and `#425`; blocks `#431`): unify durable
   review storage under `docs/engineering/reviews/` with shared
   `RRR-TEMPLATE.md`, five-harness agent write permissions and
@@ -186,11 +192,12 @@ supplements (`5 of 15` authorities passed, excluded as a template per
   `rfcs/0041-github-issue-governance.md#Requirements` in `agents/rules/build.md`
   and `rfcs/0042-hook-issue-preflight.md#Requirements` in
   `agents/rules/harness.md` (`REQ-HRN-069`, `REQ-HRN-254`, `REQ-ISS-015(7)`).
-- Deferred specification gate: coordinated narrow companion amendments to six
-  Accepted RFCs (`RFC-0004`, `0005`, `0008`, `0014`, `0015`, `0016`) wait on
-  `#424`'s YAML frontmatter codemod under `REQ-PRC-019` parallel-wave file
-  ownership while `D2ffd-006` governs interim `P19` overlap (see
-  [post-`#424` rebase and six-RFC amendments][post-424]).
+- Companion RFC cross-reference amendments: applied on `#457` atop `#460`
+  (`25bf8672`) across six Accepted RFCs (`RFC-0004` v1.32, `RFC-0005` v1.34,
+  `RFC-0008` v1.41, `RFC-0014` v1.14, `RFC-0015` v1.16, `RFC-0016` v1.10) and
+  their companion `-history.md` and `-test-plan.md` supplements with zero
+  edits to frozen Accepted `REQ-*` rows (`D7141-041`), converging through
+  `rfc-reviewer` (see [post-`#424` rebase and six-RFC amendments][post-424]).
 
 ### Core prerequisites, forms, linter and four-harness baseline (`#425`)
 
@@ -262,12 +269,13 @@ inside an isolated git worktree rebased onto `origin/main` (`23292d06`, after
     `countSentences()` matching `D1062-005` with zero-content punctuation
     handling (interim `tools/repo-check/src/sentences.ts` retired; zero `yaml`
     or `tools/agent-hooks/` imports).
-  - `p11.ts`: zero-dependency `P11` detector and redactor covering emails,
-    home paths, enumerated secrets and PEM blocks, unmarked harness envelopes,
-    C0/C1 controls and all 24 `RFC-0007` `REQ-HRN-108` code points.
-  - `bounded-read.ts`: descriptor-guarded `readFileBoundedStrict`,
-    `readStdinBoundedStrict` and extension-agnostic Windows reserved-device
-    guards with fatal UTF-8 decoding.
+  - `tools/repo-check/src/p11.ts`: zero-dependency `P11` detector and redactor
+    covering emails, home paths, enumerated secrets and PEM blocks, unmarked
+    harness envelopes, C0/C1 controls and all 24 `RFC-0007` `REQ-HRN-108` code
+    points.
+  - `tools/repo-check/src/bounded-read.ts`: descriptor-guarded
+    `readFileBoundedStrict`, `readStdinBoundedStrict` and extension-agnostic
+    Windows reserved-device guards with fatal UTF-8 decoding.
 - **Prerequisites, forms, linter, CI runner and auditor (`tools/repo-settings/`,
   `tools/repo-check/`, `tools/harness-eval/`, `tools/agent-gates/`, `.github/`):**
   - `tools/repo-settings/src/schema.ts` and
@@ -300,7 +308,7 @@ inside an isolated git worktree rebased onto `origin/main` (`23292d06`, after
   (`tools/agent-hooks/`, `agents/`, `tools/agent-sync/`, `tools/harness-eval/`):**
   - `tools/agent-hooks/src/issue-preflight/{index,core,parse,flags,body-file,pre-emission,log}.ts`,
     `tools/agent-hooks/src/issue-preflight.ts`, `tools/agent-hooks/src/codex.ts`
-    (`PreToolUse` only; `PostToolUse` stays untouched for `#424`),
+    (`PreToolUse` only; `PostToolUse` stays untouched),
     `tools/repo-check/src/harness-hooks.ts`, `.claude/settings.json`,
     `.cursor/{cli,hooks}.json`, `.agents/hooks.json`, `opencode.jsonc`.
   - `agents/skills/issue-writer/SKILL.md`, `agents/prompts/issue-writer.md`,
@@ -308,8 +316,20 @@ inside an isolated git worktree rebased onto `origin/main` (`23292d06`, after
     `issue-preflight` notes in `agents/rules/harness.md`,
     `tools/agent-sync/src/sync.ts`, `tools/harness-eval/cases/*.json`,
     `package.json`, `docs/features.json` and `docs/progress.md`.
-- **Branch exclusions (untouched on this branch after rebase onto `#424` and
-  `#462`):** `rfcs/*.md` (handled in the follow-up six-RFC amendment step),
+- **Companion RFC cross-reference amendments and regenerated indexes (`rfcs/`,
+  `docs/engineering/`):**
+  - `rfcs/0004-threat-model.md`, `rfcs/0005-agent-harness.md`,
+    `rfcs/0008-repository-build-release.md`,
+    `rfcs/0014-harness-evaluation.md`, `rfcs/0015-agentic-development.md`,
+    and `rfcs/0016-change-delivery-lifecycle.md`, their companion
+    `-history.md` and `-test-plan.md` supplements, and regenerated
+    `docs/engineering/governance-index.json`,
+    `docs/engineering/rfc-index.json`, `docs/engineering/rfc-summary.md`,
+    `docs/engineering/context-profiles.md`,
+    `docs/engineering/rule-checks.md`, `docs/traceability.md`, and
+    `REVIEW.md`.
+- **Branch exclusions (untouched on this branch after rebase onto `#460` and
+  `#462`):** all other `rfcs/*.md` files outside the six amended RFCs above,
   `docs/decisions.md`, `tools/md-lint/`, `tools/ci/`, `tools/features/`,
   `tools/repo-check/src/progress.ts`,
   `tools/agent-hooks/src/{format-on-edit,attest/commit-msg,credential-guard,corpus-guard,test-first}.ts`
@@ -322,8 +342,8 @@ inside an isolated git worktree rebased onto `origin/main` (`23292d06`, after
 
 ### Implementation milestones and verification gates
 
-Milestones 1 to 5 are committed test-first on the `#425` branch; items 6 to 8
-gate PR creation and merge:
+Milestones 1 to 6 are committed on the `#457` (`#425`) branch; items 7 to 9
+gate PR readiness and merge:
 
 1. **Prerequisites and public web-form sync (committed):** `REQ-ISS-001`,
    `REQ-ISS-002`, `REQ-ISS-015(1)`, `(2)` (test isolation), `(3)`, `(5)`, `(6)`
@@ -348,18 +368,24 @@ gate PR creation and merge:
    (committed):** `REQ-ISS-016`, `REQ-ISS-017`, `REQ-HOK-610` (`agents/`,
    `sync.ts`, `opencode.jsonc`, `tools/harness-eval/cases/*.json`,
    `docs/features.json`, `docs/progress.md`).
-6. **Full verification and environment evidence:** `npm run check`, `npm test`,
+6. **Six companion RFC cross-reference amendments (committed):** narrow
+   cross-reference amendments across `RFC-0004`, `0005`, `0008`, `0014`, `0015`
+   and `0016` plus companion `-history.md` and `-test-plan.md` supplements and
+   regenerated governance indexes, converged through `rfc-reviewer` with zero
+   edits to frozen Accepted `REQ-*` rows (`D7141-041`).
+7. **Full verification and environment evidence:** `npm run check`, `npm test`,
    `npm run agents:sync -- --check`, `npm run features:check`,
    `npm run guard -- --range origin/main..HEAD`, `npm run lint:md`,
    `npm run lint:instructions`, `git rev-parse --show-object-format`,
    read-only `issue:view` / `audit:issues -- --network` probes, and isolated
    native hook reach checks.
-7. **Independent reviews and PR preflight:** `doc-reviewer` (every changed
-   non-generated `.md`), `compliance-verifier` (governed paths and RFC code),
-   and `code-reviewer` (full branch diff), followed by `npm run pr:preflight`
-   and green GitHub CI before pausing for commander merge review.
-8. **Pre-merge live cutover re-check (`REQ-ISS-013`):** Right before merging
-   `#425` after `#424` lands, re-check the live maximum GitHub issue number on
+8. **Independent reviews and PR preflight:** `rfc-reviewer` (converged across
+   the six amended RFCs), `doc-reviewer` (every changed non-generated `.md`),
+   `compliance-verifier` (governed paths and RFC code), and `code-reviewer`
+   (full branch diff), followed by `npm run pr:preflight` and green GitHub CI
+   before pausing for commander merge review.
+9. **Pre-merge live cutover re-check (`REQ-ISS-013`):** Right before merging
+   `#457` (`#425`), re-check the live maximum GitHub issue number on
    `nobul-tech/viewsesh` (accounting for both issues and pull requests in
    GitHub's shared numbering sequence). If the live maximum exceeds `464`, the
    implementer updates `REF-0041-05` `issueSchemaCutover` and its pin check in
@@ -378,7 +404,7 @@ gate PR creation and merge:
 | `F-HOK-601` | `REQ-HOK-605`–`607` | `issue-preflight-adapters.test.ts` (`REQ-HOK-605 environment:`, `REQ-HOK-606 environment:`), `issue-preflight-concurrent.test.ts` (`REQ-HOK-607 environment:`), `harness-hooks.test.ts`, `sync.test.ts` | Kept `failing` pending `#431` OpenCode V2 TS plugin and live five-harness reach qualification |
 | `F-HOK-602` | `REQ-HOK-608`–`610` | `issue-preflight-logging.test.ts` (`REQ-HOK-608 property:`, `REQ-HOK-608 environment:`, `REQ-HOK-609 property:`, `REQ-HOK-609 environment:`), `issue-eval-cases.test.ts` (`REQ-HOK-610 environment:`) | Kept `failing` pending `#431` five-harness live behavioral evals |
 
-### Post-`#424` rebase contract and deferred six-RFC amendments
+### Post-`#424` rebase integration and six-RFC amendments
 
 1. **Post-`#424` rebase integration (completed on `23292d06`):** Unified
    `countSentences()` in `tools/governance/src/decisions.ts` with zero-content
@@ -391,22 +417,28 @@ gate PR creation and merge:
    against `#462` `REQ-HRN-071` throws and untrimmed whitespace
    (`REQ-HOK-603`), preserved `#462`'s `AGY_BINDINGS`, and bumped
    `REF-0041-05` `issueSchemaCutover` from `450` to `464` (re-check live max
-   issue number right before merge per item 8).
-2. **Deferred six-RFC narrow companion amendments:** Apply on top of `#424`'s
-   YAML frontmatter codemod and freed `rfc-writer` context headroom (`~50`–`80`
-   KB), running `rfc-reviewer` if triggered:
-   - `rfcs/0004-threat-model.md`: update `T14`–`T16` threat rows to cover
-     `issues.yml`, `issue:view` and `issue-preflight`.
-   - `rfcs/0005-agent-harness.md`: widen `REQ-HRN-080` and `REQ-HRN-172` MCP
-     allow-list from pull-request tools to the four-tool PR + issue allow-list.
-   - `rfcs/0008-repository-build-release.md`: align `REQ-BLD-116` and CI
-     workflows table with `issues.yml`, `issue-maintenance.yml`, `allowIssues`
-     and `CONTRACT_SCRIPTS`.
-   - `rfcs/0014-harness-evaluation.md`: register `ISS-1`–`ISS-5` behavioral
-     cases and `#431` five-harness enrollment.
-   - `rfcs/0015-agentic-development.md` (`REQ-PRC-095`, `101`, `102`) and
-     `rfcs/0016-change-delivery-lifecycle.md` (maintenance item 19): retire
-     standalone `rfi`-issue clauses (`D2ffd-006`).
+   issue number right before merge per item 9).
+2. **Six-RFC narrow companion amendments (applied on `#457`, converged through
+   `rfc-reviewer`):** Applied atop `#460` (`25bf8672`) with zero edits to
+   frozen Accepted `REQ-*` table rows (`D7141-041`), rolling displaced
+   `Versions:` entries into companion `-history.md` files (`REQ-GOV-016`) and
+   adding paired `REQ-GOV-029` negative controls in companion `-test-plan.md`
+   supplements:
+   - `rfcs/0004-threat-model.md` (v1.32): updated `T14`–`T16` threat rows and
+     residual risks for `issues.yml`, `issue:view` and `issue-preflight`.
+   - `rfcs/0005-agent-harness.md` (v1.34): reconciled `Summary`, `Layout`,
+     `Harness permissions`, `Context profiles`, `Skills`, `Hooks` and
+     `Antigravity` prose for the four-tool GitHub MCP policy allow-list,
+     five-harness issue-mutation denies, `issue-writer` and `issue-preflight`.
+   - `rfcs/0008-repository-build-release.md` (v1.41): aligned `Naming
+     conventions`, `Script contract`, `workflows.ts` `allowIssues` and
+     `CONTRACT_SCRIPTS` with `issues.yml` and `issue-maintenance.yml`.
+   - `rfcs/0014-harness-evaluation.md` (v1.14): registered offline-isolated
+     `ISS-1`–`ISS-5` behavioral cases and `#431` five-harness enrollment.
+   - `rfcs/0015-agentic-development.md` (v1.16) and
+     `rfcs/0016-change-delivery-lifecycle.md` (v1.10): retired standalone
+     `rfi`-issue clauses (`D2ffd-006`) and reconciled M4/M6 maintenance prose
+     (`issue-maintenance.yml` and `#202` coordination).
 3. **Post-merge live operational follow-ups (commander approval required):**
    run `npm run repo:settings` to sync live `automated`, `superseded` and
    `quarantined` labels, backfill `#147` with `--type Task --milestone v0.0`,
@@ -418,4 +450,4 @@ gate PR creation and merge:
 [431]: https://github.com/nobul-tech/viewsesh/issues/431
 [309]: https://github.com/nobul-tech/viewsesh/issues/309
 [exec-plan]: #concrete-execution-plan-425-core-implementation
-[post-424]: #post-424-rebase-contract-and-deferred-six-rfc-amendments
+[post-424]: #post-424-rebase-integration-and-six-rfc-amendments

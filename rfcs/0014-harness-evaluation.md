@@ -78,15 +78,14 @@ examples, skill lint and a size budget for the text every session loads. A
 live-loading tier runs real headless Claude Code, Cursor agent CLI,
 Antigravity (`agy -p`) and Codex sessions in a throwaway repository and
 checks which instructions and hooks loaded for which file. A behavioural tier
-runs scripted tasks
-several times per harness and model, grades them by code, and compares each
-changed rule with its previous version. The live and behavioural tiers run
-each harness's command-line tool in print mode on the maintainer's machine
-and subscriptions, with the most cost-efficient model that serves the case,
-after every change to a harness artifact and weekly (D7141-124, D40ff-001).
-Claude Code's also run in CI, signed in through GitHub OIDC workload
-identity federation, since CI holds no subscription token (D7141-142,
-D7141-143).
+runs scripted tasks several times per harness and model, grades them by code,
+and compares each changed rule with its previous version. The live and
+behavioural tiers run each harness's command-line tool in print mode on the
+maintainer's machine and subscriptions, with the most cost-efficient model
+that serves the case, after every change to a harness artifact and weekly
+(D7141-124, D40ff-001). Claude Code's also run in CI, signed in through GitHub
+OIDC workload identity federation, since CI holds no subscription token
+(D7141-142, D7141-143).
 
 Every evaluation runs on a schedule, and each of its outcomes has a
 predetermined action, an owner and a deadline (D7141-152, D40ff-008). CI
@@ -781,7 +780,7 @@ Owners:
 | The status writer rejects a run or finding | REQ-HRN-241 | fix the producer in a fix-forward pull request | session commander | 7 days |
 | CI API spend exceeds budget or commander invokes Plan B | REQ-HRN-150 (D717a-017) | set `HARNESS_EVAL_CI_ENABLED=false` (`gh variable set HARNESS_EVAL_CI_ENABLED --body false`), confirm LaunchAgent is loaded and record the switch in the status issue (D40ff-008) | session commander or maintainer | immediate |
 | `pins.yml` last successful run >48h old or absent | REQ-HRN-151, `session-context` | run `gh workflow enable pins.yml` and `gh workflow run pins.yml` (D40ff-008) | session commander | 7 days |
-| A gate's decision trigger is reached | RFC-0005's `gates:review` (REQ-HRN-263, 264) | in one pull request, record the decision in `docs/decisions.md`, review after, and set the gate's mode in `agents/gate-modes.json`: `enforce`, or `observe` with a new `since` and `decide-after` under `decisions.<gate>`; or ask the commander by RFI | session commander | 7 days |
+| A gate's decision trigger is reached | RFC-0005's `gates:review` (REQ-HRN-081, 263) | in one pull request, record the decision in `docs/decisions.md`, review after, and set the gate's mode in `agents/gate-modes.json`: `enforce`, or `observe` with a new `since` and `decide-after` under `decisions.<gate>`; or ask the commander by RFI | session commander | 7 days |
 | Harness review due | REQ-HRN-208, 249 | run the harness review (agentic development, section K) and close the issue with its record | session commander; the maintainer reads it | 7 days |
 | An outcome issue passes its due date | `session-context`, the harness review | the harness review records why and sets a new date, or reverts the change behind it | session commander | the harness review |
 | `agent --version` fails or prints no `grok 2.` line | RFC-0019 REQ-HCU-014 | reinstall or update the agent CLI 2.x (`agent update`) so `agent` runs 2.x, then rerun; 1.x stays unsupported (D65ce-035, D65ce-055) | maintainer | 7 days |
@@ -1451,11 +1450,10 @@ Completed companion updates (`v1.2` through `v1.10`, covering `RFC-0004`,
   Keychain auth bypasses; "Behavioural cases", `REQ-ISS-017`, `REQ-HOK-610`);
   the residual risk is an agent under test reaching his real `gh` through an
   admitted command or absolute path outside that stub isolation. Once
-  `harness:scheduled` ships, agents or the maintainer may
-  install and load the generated user LaunchAgent plist into
-  `~/Library/LaunchAgents/` (D717a-007), while `--print-launchd` itself
-  writes no file and starts no job (REQ-HRN-240). Its log stays in the
-  common git directory.
+  `harness:scheduled` ships, agents or the maintainer may install and load
+  the generated user LaunchAgent plist into `~/Library/LaunchAgents/`
+  (D717a-007), while `--print-launchd` itself writes no file and starts no
+  job (REQ-HRN-240). Its log stays in the common git directory.
 - Status, outcome and review issues are public: their bodies hold
   figures, IDs, versions, model names and commits only, never record
   text, a path or a person's address (D7141-029, D7141-077), and
