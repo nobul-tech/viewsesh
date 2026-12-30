@@ -1,0 +1,178 @@
+# RFC Review Report Template (`RRR-TEMPLATE`)
+
+Canonical single-source schema for persisted `rfc-reviewer` reports (`P17`,
+`D8efc-002`, `D1062-001`, [RFC-0000](../../../rfcs/0000-rfc-process.md)
+`REQ-GOV-030` to `033`). Specifications, prompts, skills, hooks and linters
+reference this file rather than duplicating format definitions.
+`tools/repo-check/src/review-reports.ts` (`npm run check:review`,
+`npm run audit:reviews`) reads the required `REV-<NNNN>-<NN>` H2 headings
+directly from the fenced `markdown` skeleton below.
+
+## Filename and location
+
+Persist every `rfc-reviewer` run under `docs/engineering/reviews/rfcs/` using
+UTC hour and minute without numeric collision suffixes:
+
+```text
+docs/engineering/reviews/rfcs/<NNNN>-<slug>-review-v<M.N>-<YYYY>-<MM>-<DD>-<HH>-<MM>.md
+```
+
+- `<NNNN>`: four-digit RFC number matching `rfcs/<NNNN>-<slug>.md`.
+- `<slug>`: lowercase ASCII slug (`[a-z0-9-]+`) matching the RFC file.
+- `v<M.N>`: reviewed RFC version (`<major>.<minor>`).
+- `<YYYY>-<MM>-<DD>-<HH>-<MM>`: valid UTC calendar date (`MM` `01`–`12`, valid
+  day for that month/year) and 24-hour UTC time (`HH` `00`–`23`, `MM`
+  `00`–`59`).
+
+## Non-normative header and boundaries
+
+Every persisted RFC review report opens with this exact three-line
+non-normative header, followed by sequential `## REV-<NNNN>-<NN>: <Title>`
+sections whose `<NNNN>` matches the filename:
+
+1. `# RFC-<NNNN> Review: <Title> (v<M.N>)`
+2. `- Review of: [RFC-<NNNN>](../../../../rfcs/<NNNN>-<slug>.md)`
+3. `- Normative status: Non-normative review record (requirements live
+   exclusively in RFC-<NNNN>)` (may wrap at 80 characters per `MD013`)
+
+Keep every review report strictly non-normative: omit normative
+`REQ-<AREA>-<NNN>` requirement tables and first-column `REQ-*` table rows
+outside fenced code blocks (matching `RFC-0000` `REQ-GOV-019`). Keep all
+fields `P11`-sanitized (repo-relative POSIX paths, commit SHAs, permanent IDs
+and sanitized summaries only; zero local home paths, personal emails or raw
+transcript content).
+
+## Report skeleton
+
+`tools/repo-check/src/review-reports.ts` reads every
+`## REV-<NNNN>-<NN>: <Title>` line from the fenced `markdown` block below as
+the authoritative list of required sections.
+
+````markdown
+# RFC-<NNNN> Review: <Title> (v<M.N>)
+
+- Review of: [RFC-<NNNN>](../../../../rfcs/<NNNN>-<slug>.md)
+- Normative status: Non-normative review record (requirements live exclusively
+  in RFC-<NNNN>)
+
+## REV-<NNNN>-01: Round summary and verdict
+
+```text
+VERDICT: pass | fail | needs-author
+TARGET: <PR number, commit range/SHA, or rfcs/NNNN-*.md paths>
+ROUND: <positive integer>
+PASSES: 0, 1, 2, 3, 4
+SUBAGENTS: <n dispatched, n completed | sequential-fallback>
+OBJECTIONS: <non-negative integer>
+CORRECTIONS: <non-negative integer>
+RISKS: <total> (<resolved> resolved, <unresolved> unresolved)
+RECOMMENDATIONS: <total> (<resolved> resolved, <unresolved> unresolved)
+UNRESOLVED-FEEDBACK: <unresolved(RISKS) + unresolved(RECOMMENDATIONS)>
+DISPOSITION-LEDGER: complete | incomplete | none
+BLOCKING: <single line of open OBJ/COR IDs and summaries> | none
+EVIDENCE: <files, commit SHAs, sibling RFCs, D* IDs and checks inspected>
+REPORT: <comma-separated committed docs/engineering/reviews/rfcs/... paths>
+```
+
+## REV-<NNNN>-02: Subagent dispatch and consolidation
+
+Record the pinned commit SHA, pass worker dispatch and completion counts (or
+`sequential-fallback` disclosure), duplicates merged, prose nits routed to
+`doc-reviewer` and cross-pass trade-off resolutions.
+
+## REV-<NNNN>-03: Consolidated findings
+
+Group consolidated findings by pass (Pass 0 through Pass 4) using the
+four-code finding format below, or write `None` when zero findings remain.
+
+## REV-<NNNN>-04: Disposition Ledger
+
+On Round 1, write `None (Round 1)`. On Round 2+, include the complete
+`ID | Code | Disposition | Evidence` audit table verifying every prior-round
+finding directly on disk.
+
+## REV-<NNNN>-05: Verification evidence
+
+Record sanitized commands run, files inspected, commit SHAs verified and check
+results (`P11` clean).
+````
+
+## Verdict block grammar (14 fields)
+
+Record the final passing verdict block both inside `## REV-<NNNN>-01` of the
+persisted report and under `## RFC review` in the pull request body as
+fourteen consecutive lines (bare or in a `text` code fence) with zero
+placeholder values (angle-bracket templates, ellipses or unfinished markers).
+Eligible mechanical edits to existing RFCs may instead record a single
+`EXEMPT: mechanical — <reason>` line (`>= 5` non-placeholder characters) per
+[RFC-0000](../../../rfcs/0000-rfc-process.md#rfc-review-contract).
+
+| Field | Value grammar and cross-field invariants |
+| --- | --- |
+| `VERDICT:` | `pass`, `fail` or `needs-author` (PR CI requires `pass`) |
+| `TARGET:` | Non-empty sanitized PR number, commit range/SHA or repo-relative `rfcs/NNNN-*.md` paths (`P11`) |
+| `ROUND:` | Positive integer `>= 1` |
+| `PASSES:` | Comma-separated ascending pass numbers from `0` to `4`; `VERDICT: pass` requires `0, 1, 2, 3, 4` |
+| `SUBAGENTS:` | `<d> dispatched, <c> completed` (`d >= 1`, `c >= 0`) or `sequential-fallback`; `VERDICT: pass` requires `c === d` or `sequential-fallback` |
+| `OBJECTIONS:` | Non-negative integer (`0` required on `VERDICT: pass`) |
+| `CORRECTIONS:` | Non-negative integer (`0` required on `VERDICT: pass`) |
+| `RISKS:` | `<total> (<resolved> resolved, <unresolved> unresolved)` with `resolved + unresolved === total` |
+| `RECOMMENDATIONS:` | `<total> (<resolved> resolved, <unresolved> unresolved)` with `resolved + unresolved === total` |
+| `UNRESOLVED-FEEDBACK:` | Non-negative integer equal to `unresolved(RISKS) + unresolved(RECOMMENDATIONS)` (`0` required on `VERDICT: pass`) |
+| `DISPOSITION-LEDGER:` | `none`, `complete` or `incomplete`; on `VERDICT: pass`, Round `1` requires `none` and Round `>= 2` requires `complete` |
+| `BLOCKING:` | `none` on `VERDICT: pass`, or single-line list of open `OBJ`/`COR` IDs and summaries |
+| `EVIDENCE:` | Non-empty repo-relative paths, commit SHA(s), `D*` IDs and checks inspected (`P11` clean) |
+| `REPORT:` | One or more comma-separated repo-relative paths under `docs/engineering/reviews/rfcs/` matching the filename grammar above, committed on the branch (`<head>` under `--range` or workspace `root` under `--files`), covering each reviewed RFC number and passing `npm run check:review` (`REQ-GOV-033`, `P11` clean) |
+
+## Four-code finding format
+
+Assign every consolidated finding a stable origin ID
+`R<origin-round>-<OBJ|COR|RISK|REC>-<NN>` using `01`-based per-category
+numbering (`R1-OBJ-01`, `R1-COR-01`, `R1-RISK-01`, `R1-REC-01`), retaining
+that origin ID verbatim across follow-up rounds while open (`REQ-GOV-022`):
+
+```text
+[R<origin-round>-<OBJ|COR|RISK|REC>-<NN>] Pass <0..4> | <file>:<line or section> | Authority: <D*/P*/REQ-*/engineering>
+Finding: <[ambiguity] | [ears] | [late-catch] prefix when applicable> <concrete defect, risk or recommendation>
+Evidence: <exact line, arithmetic or contradiction>
+Resolution condition: <observable condition that closes this item>
+```
+
+| Category | Code | Class | Allowed author dispositions |
+| --- | --- | --- | --- |
+| `Objection` | `OBJ` | Blocking | `Fixed` in RFC text, or `Ruled` citing Commander or Session Commander `D*` |
+| `Correction` | `COR` | Blocking | `Fixed` in RFC text (factual, EARS, citation, ID or arithmetic error) |
+| `Risk` | `RISK` | Mandatory disposition | `Fixed` with mitigation, or `Residual risk recorded` with owner and revisit trigger |
+| `Recommendation` | `REC` | Mandatory disposition | `Fixed`, `Adopted`, `Answered` with written technical rationale (noting viable pivots in `## Alternatives`), or `Deferred` to a tracked `#NNN` issue or `## Unresolved questions` bullet |
+
+## Disposition Ledger schema
+
+Between rounds, the RFC author answers every prior-round finding in a
+`P11`-sanitized Markdown table (`REQ-GOV-024`), carried forward verbatim or
+retained cumulatively until every ID closes:
+
+| ID | Code | Disposition | Evidence |
+| --- | --- | --- | --- |
+| `R1-OBJ-01` | `OBJ` | `Fixed` | `<delta-sha>`, `<file>:<line>` |
+
+Required `Evidence` by disposition:
+
+- `Fixed`: delta commit SHA and exact `file:line`.
+- `Ruled`: adopted `D*` decision ID.
+- `Residual risk recorded`: responsible owner, revisit trigger and RFC section.
+- `Deferred`: tracked issue `#NNN` or `## Unresolved questions` bullet.
+- `Adopted`: updated RFC section.
+- `Answered`: direct written technical rationale (plus `## Alternatives`
+  pointer for viable pivots).
+
+## Persistence and validation workflow
+
+1. The `rfc-reviewer` orchestrator writes the completed report directly under
+   `docs/engineering/reviews/rfcs/` (`D8efc-002`, `RFC-0005` `REQ-HRN-183`).
+2. The calling session or mission verifies the report with
+   `npm run check:review -- <path>`, repairs any reported `Found:` / `Fix:` /
+   `Retest:` defects (`D40ff-008`, `D1062-001`), commits and pushes the report,
+   and records its path in `REPORT:` inside the PR `## RFC review` block
+   (`REQ-GOV-033`).
+3. `npm run audit:reviews` (inside `npm run check`) validates every file under
+   `docs/engineering/reviews/rfcs/` against this template.
