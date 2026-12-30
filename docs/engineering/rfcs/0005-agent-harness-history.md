@@ -4,12 +4,22 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.30`) from
+Archived `Versions:` entries (`v1.0` to `v1.31`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). The latest three
 version entries stay in RFC-0005.
 
 ## Versions
 
+- v1.31 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
+  `REQ-HRN-028` with `REQ-HRN-182` retiring the mandatory two-file
+  `decisions.md`/`design-principles.md` edit parity reminder per `D2ffd-002`
+  while keeping `docs/design-principles.md` within `REQ-HRN-276`'s 24,000-byte
+  cap, and records `D2ffd-004`/`D2ffd-005`'s overriding-decision transitions
+  keeping `REQ-HRN-258` to `260` and `REQ-HRN-180`'s `"non-bot"` wording intact
+  pending Proposed `RFC-0040` acceptance (moving 5-column `rfc-summary.md` and
+  `rfc-index.json` compilation to `tools/governance/` and narrowing bot
+  exemption on governance or `.github/bot-authors.json` edits). Archives `v1.28`
+  in `0005-agent-harness-history.md`.
 - v1.30 (2026-12-22, mission M8326-037-rfc-reviewer-adversarial-redesign) adds
   `REQ-HRN-179` to `181` (`D8326-016`) for the canonical subagent-orchestrating
   `rfc-reviewer` skill, profile, prompt and four-harness native subagent sync

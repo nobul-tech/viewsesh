@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-12"
 accepted_by: D717a-010
 created: "2026-12-09"
-version: "1.13"
+version: "1.14"
 target:
   - v0.0
   - v0.1
@@ -23,6 +23,16 @@ superseded_by: []
 
 Versions:
 
+- v1.14 (2026-12-30, `#425`; no requirement changed, `D7141-041`): registers
+  the eight offline-isolated issue-governance behavioural cases
+  (`tools/harness-eval/cases/iss-*.json`, `ISS-1` to `ISS-5`, Accepted
+  [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-017` and
+  [RFC-0042](0042-hook-issue-preflight.md) `REQ-HOK-610`) under
+  `### Behavioural cases`, updates stale `REQ-HRN-263, 264` to
+  `REQ-HRN-081, 263` (`D1062-001`) and notes OpenCode v0.0 enrollment in
+  `#431` (`D8efc-004`) under `### Schedules`, keeps every frozen `REQ-HRN-*`
+  row intact, and archives `v1.11` in
+  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 - v1.13 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
   after): applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
   across active prose and retained Accepted requirements `REQ-HRN-202`,
@@ -50,18 +60,7 @@ Versions:
   (`Versions`), standardizes all five companion supplement headers, adds
   `## Supplements` before `## Sources`, and restores the inline `RFC-0010`
   link for `rfc-summary.md` `Out:` parity.
-- v1.11 (2026-12-21, mission M8326-004-shared-harness, review after):
-  applies Commander Decision `D8326-004` without changing any normative
-  requirement or `REQ-HRN-*` row; moves ASCII diagrams into
-  [0014-harness-evaluation-diagrams.md](../docs/engineering/rfcs/0014-harness-evaluation-diagrams.md),
-  completed document-change checklists into
-  [0014-harness-evaluation-rollout.md](../docs/engineering/rfcs/0014-harness-evaluation-rollout.md)
-  and archived version history (`v1.0` to `v1.8`) into
-  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md),
-  and updates remaining four-harness prose (`Summary`, `Harness artifacts`,
-  `Schedules`, `Local scheduled run` and `Unresolved questions`) to include
-  Codex and Cursor agent CLI 2.x.
-- Older versions (v1.0 to v1.10): see
+- Older versions (v1.0 to v1.11): see
   [version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 
 ## Summary
@@ -567,7 +566,9 @@ Every evaluation runs on a schedule, by the mechanism named here, and a
 missed run is itself an outcome ("Actions"; D7141-152). The evaluated
 harnesses are Claude Code, Cursor agent CLI 2.x (replacing 1.x,
 D65ce-035), Antigravity (`agy` CLI, D40ff-001) and Codex (D2882-027;
-D7141-140).
+D7141-140). OpenCode v0.0 runner enrollment is tracked in `#431`
+(`D8efc-004`), keeping five-harness features `failing` under `P8` until all
+five harnesses pass.
 
 | Evaluation | Where | When | Mechanism |
 | ------------ | ------- | ------ | ----------- |
@@ -577,7 +578,7 @@ D7141-140).
 | Profile probes | CI and the maintainer's Mac, with the live tier | as the live tier | `harness:live` (REQ-HRN-245, 246; proposed REQ-HRN-156) |
 | Overdue check | CI and the maintainer's Mac | weekly in CI, with the tiers' schedule; daily on the Mac | the `harness-status` job; `harness:scheduled` (REQ-HRN-242) |
 | Status refresh | any checkout where `gh` is signed in, any OS | at session start, when `status.json` is absent or more than a day old | `npm run harness:status`, which `session-context` names (REQ-HRN-243, 244) |
-| Gate review | CI | weekly (Monday 06:17 UTC); on demand | the `gate-review` job of `gates.yml`, running `npm run gates:review -- --issues` ([RFC-0005](0005-agent-harness.md) REQ-HRN-263, 264; RFC-0008, "CI workflows") |
+| Gate review | CI | weekly (Monday 06:17 UTC); on demand | the `gate-review` job of `gates.yml`, running `npm run gates:review -- --issues` ([RFC-0005](0005-agent-harness.md) REQ-HRN-081, 263; RFC-0008, "CI workflows") |
 | Harness review | the issue the `harness-status` job (`npm run harness:status -- --issues`) or the `harness-review` job of `release.yml` (`npm run harness:status -- --release <tag>`) opens | every 4 weeks; after a push to `main` that changes a model in `models.json`; at each release | agentic development, section K, "Harness review" (REQ-HRN-208, 249; RFC-0008, "CI workflows") |
 
 - **GitHub's schedule.** The weekly run starts at 05:17 UTC, off the
@@ -1198,6 +1199,18 @@ A case that passes with and without a rule shows nothing about the rule
 ("If a case scores 1.0 both with and without the plugin, the plugin isn't
 what made it pass.", plugin evals).
 
+Issue-governance behavioural evaluations ship eight offline-isolated cases
+under `tools/harness-eval/cases/iss-*.json` targeting `ISS-1` to `ISS-5` in
+`agents/rules/build.md`, `issue-writer` and `issue-preflight` (Accepted
+[RFC-0041](0041-github-issue-governance.md) `REQ-ISS-017` and
+[RFC-0042](0042-hook-issue-preflight.md) `REQ-HOK-610`), pairing positive
+and negative controls with a local non-network stub `gh` and zero live
+GitHub credentials (`REQ-HRN-220`, `221`, `231`, `236`). In `#425`, these
+cases run on Claude Code, Cursor agent CLI 2.x and Antigravity, while Codex
+and OpenCode runner enrollment is tracked in `#431` (`D8efc-004`, keeping
+`F-ISS-004` and `F-HOK-602` `failing` under `P8` until all five harnesses
+pass).
+
 ### Model-judged requirements
 
 Some requirements are met by a model's judgement, so one headless run
@@ -1457,7 +1470,7 @@ Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
   (`TC-0014-01`): verification cases mapping all 64 active RFC-0014
   `REQ-HRN-*` requirements to test layers.
 - [Version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md)
-  (`Versions`): archived change log entries `v1.0` through `v1.10`.
+  (`Versions`): archived change log entries `v1.0` through `v1.11`.
 
 ## Sources
 

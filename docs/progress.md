@@ -18,8 +18,8 @@ under `D1062-006` (`#444`, `926ff0fe`), implemented Accepted `RFC-0040` core
 lifecycle tooling, lossless migration, `#357` CSV retirement and five-harness
 guidance (`#460`, `25bf8672`, `#424`; follow-up `#454`), closed
 `credential-guard` and `test-first` symlink bypasses and hook gaps (`#462`,
-`23292d06`, `#450`), and implemented the core `#425` GitHub issue governance
-and `issue-preflight` branch.
+`23292d06`, `#450`), and implemented, rebased and amended the core `#425`
+GitHub issue governance and `issue-preflight` PR (`#457`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -150,19 +150,25 @@ and `issue-preflight` branch.
     `tools/agent-hooks/src/attest/agy.ts` to omit `self=agent` when
     `VIEWSESH_AGENT_AGENT` matches observed `ANTIGRAVITY_CONVERSATION_ID`
     (`RFC-0007`).
-  - Implementation branch for
-    [#425](https://github.com/nobul-tech/viewsesh/issues/425) (`RFC-0041`
-    `REQ-ISS-001`–`017`, `RFC-0042` `REQ-HOK-600`–`610`, `D1062-003`–`005`;
-    [plan #425](plans/425-github-issue-governance.md)): implemented generated
-    `.github/ISSUE_TEMPLATE/` web forms and `config.yml`, shared local and
-    Actions issue linter and auditor, `issue:view`, `issues.yml` and
-    `issue-maintenance.yml`, upgraded alert producers, four-harness
-    `issue-preflight` and MCP denies plus `opencode.jsonc` baseline, canonical
-    `issue-writer` artifacts, `ISS-1`–`ISS-5` rules, and eight offline-isolated
-    `tools/harness-eval/cases/` fixtures. Promoted `F-ISS-001`, `F-ISS-002`,
-    and `F-HOK-600` to `passing` in [features.json](features.json) while
-    keeping `F-ISS-003`, `F-ISS-004`, `F-HOK-601`, and `F-HOK-602` `failing`
-    pending post-merge live verification and `#431` five-harness proof.
+  - [#457](https://github.com/nobul-tech/viewsesh/pull/457) (squash SHA once
+    merged, part of [#425](https://github.com/nobul-tech/viewsesh/issues/425);
+    `RFC-0041` `REQ-ISS-001`–`017`, `RFC-0042` `REQ-HOK-600`–`610`,
+    `D1062-003`–`005`; [plan #425](plans/425-github-issue-governance.md)):
+    implemented generated `.github/ISSUE_TEMPLATE/` web forms and
+    `config.yml`, shared local and Actions issue linter and auditor,
+    `issue:view`, `issues.yml` and `issue-maintenance.yml`, upgraded alert
+    producers, four-harness `issue-preflight` and MCP denies plus
+    `opencode.jsonc` baseline, canonical `issue-writer` artifacts,
+    `ISS-1`–`ISS-5` rules, and eight offline-isolated
+    `tools/harness-eval/cases/` fixtures, rebased atop `#460`, `#429`, `#456`
+    and `#462` with unified `countSentences()` in
+    `tools/governance/src/decisions.ts`, hardened `body-file.ts`, cutover
+    `464`, the six companion RFC cross-reference amendments (`RFC-0004`,
+    `0005`, `0008`, `0014`, `0015`, `0016`) and regenerated governance
+    indexes. Promoted `F-ISS-001`, `F-ISS-002`, and `F-HOK-600` to `passing`
+    in [features.json](features.json) while keeping `F-ISS-003`, `F-ISS-004`,
+    `F-HOK-601`, and `F-HOK-602` `failing` pending post-merge live
+    verification and `#431` five-harness proof.
 - **Next:**
   - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocked by
     `#424`): clean remaining legacy `audit:refs` findings outside the `#424`
@@ -170,12 +176,12 @@ and `issue-preflight` branch.
     evaluations, wire `npm run audit:refs` into `npm run check` and CI `guard`,
     and promote `F-GOV-003` to `passing`.
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (v0.0; blocks
-    `#426`): complete independent `doc-reviewer`, `compliance-verifier`, and
-    `code-reviewer` passes, run `npm run pr:preflight`, and land the unified
-    `RFC-0041` and `RFC-0042` GitHub issue governance implementation PR. Then
-    run post-merge `issues.yml` webhook, `repo:settings`, and `#147`
-    verification, finish the post-`#424` rebase and six-RFC companion
-    amendments, and complete `#431` five-harness proof.
+    `#426`): complete independent `rfc-reviewer`, `doc-reviewer`,
+    `compliance-verifier`, and `code-reviewer` passes, run
+    `npm run pr:preflight`, and land
+    [#457](https://github.com/nobul-tech/viewsesh/pull/457). Then run
+    post-merge `issues.yml` webhook, `repo:settings`, and `#147` verification
+    and complete `#431` five-harness proof.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; after
     `#424` and `#425`): land unified review storage under
     `docs/engineering/reviews/`, shared `RRR-TEMPLATE.md`, write access for

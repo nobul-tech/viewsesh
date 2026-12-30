@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-12"
 accepted_by: D717a-011
 created: "2026-12-11"
-version: "1.15"
+version: "1.16"
 target:
   - v0.0
   - v0.1
@@ -25,6 +25,14 @@ superseded_by: []
 
 Versions:
 
+- v1.16 (2026-12-30, `#425`; no requirement changed, `D7141-041`): shifts
+  `### Boundaries with other RFCs` and `### Work queue` to live `P19` overlap
+  under `D2ffd-006` and Accepted [RFC-0041](0041-github-issue-governance.md)
+  (`D1062-003`, `REQ-ISS-004`, `REQ-ISS-014`) retiring standalone
+  `rfi`-labelled GitHub issues across frozen `REQ-PRC-095`, `REQ-PRC-101` and
+  `REQ-PRC-102` while preserving every frozen `REQ-PRC-*` row intact, and
+  archives `v1.13` in `0015-agentic-development-history.md`.
+
 - v1.15 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
   after) applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
   across active prose and retained Accepted `REQ-PRC-013` and `REQ-PRC-101`
@@ -42,15 +50,7 @@ Versions:
   executable changes (`D1062-006`) without adding PR template headings
   (`D2ffd-005`), and archives `v1.11` in `0015-agentic-development-history.md`.
 
-- v1.13 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
-  `RFC-0040` to `Accepted` (`D1062-002`) and adds Accepted `RFC-0041`
-  (`D1062-003`) and `RFC-0042` (`D1062-004`) to "Boundaries with other RFCs"
-  (narrowing `RFC-0015`'s work-queue scope for `D2ffd-006` `rfi` retirement),
-  adds the `P19` `<mergeBase>` bot-exemption narrowing note under Accepted
-  `RFC-0040` (`REQ-GOV-063`, `REQ-GOV-092(6)`; zero normative changes), and
-  archives `v1.10` in `0015-agentic-development-history.md`.
-
-- Older versions (v1.0 to v1.12): see
+- Older versions (v1.0 to v1.13): see
   [version history](../docs/engineering/rfcs/0015-agentic-development-history.md#versions).
 
 ## Summary
@@ -264,7 +264,7 @@ home (P17):
 | [RFC-0007](0007-agent-attestation.md) | Commit and squash trailers (`Assisted-by`, `Agent-Session`, `Agent-Attestation`, `Signed-off-by`), DCO rules, `attest squash-body`, `attest check-commit` and multi-paragraph squash verification |
 | [RFC-0008](0008-repository-build-release.md) | Repository layout, workspaces, toolchain pins, CI workflows (`ci.yml`, `pr.yml`, `platforms.yml`, `merge.yml`, `gates.yml`), `red-first`, `test-integrity`, `features-diff`, `mutation`, `dependency-gate`, rulesets and releases |
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
-| This RFC (`RFC-0015`) | Binding rules for PR provenance and metadata (REQ-PRC-001 to 005), risk tiers and PR size, review and compliance gates, failure actions, test oracles, delegation and parallel file ownership, progress logging, handoffs and work-queue/progress/plan coordination (`D2ffd-006` and Accepted `RFC-0041` override standalone `rfi`-label clauses on overlap under `P19` pending `#425` companion amendment) |
+| This RFC (`RFC-0015`) | Binding rules for PR provenance and metadata (REQ-PRC-001 to 005), risk tiers and PR size, review and compliance gates, failure actions, test oracles, delegation and parallel file ownership, progress logging, handoffs and work-queue/progress/plan coordination (Accepted `RFC-0041`, `D2ffd-006` and `D1062-003` retire standalone `rfi`-labelled GitHub issues on overlap under `P19`) |
 | [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle, including the [pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle, scheduled maintenance, decision rollout, gate modes and the automated API review |
 | [RFC-0040](0040-governance-lifecycle.md) | Unified five-entity governance lifecycle, strict RFC YAML frontmatter, `tools/governance/` compiled indexes, `check:refs`/`audit:refs` validation and diff-derived pull request transitions (`#424`, `D2ffd-001`, `D2ffd-002`, `D2ffd-004`, `D2ffd-005`, `D1062-001`, `D1062-002`, `D1062-005`, `P25`) |
 | [RFC-0041](0041-github-issue-governance.md) | Canonical GitHub issue schema, generated public web forms, shared local and Actions issue linter, `rfi` retirement, native dependency graph, four-producer automated-alert carve-out and five-harness `issue-writer` (`#425`, `D2ffd-005`, `D2ffd-006`, `D1062-003`, `D1062-005`) |
@@ -753,7 +753,7 @@ editing one shared file.
 | --- | --- | --- |
 | History | What was done, by PR and squash SHA | `docs/progress.md` Done lines (D65ce-016), git |
 | Status | Where each feature stands | `docs/features.json`, `features:check` |
-| Queue | Every open to-do, blocker, dated trigger and open RFI | GitHub issues; milestone = target version |
+| Queue | Every open to-do, blocker and dated trigger (open RFIs resolve in session per `D2ffd-006` and `RFC-0041` `REQ-ISS-004`) | GitHub issues; milestone = target version |
 | Plans | Multi-session work | `docs/plans/<issue>-<slug>.md`, then `completed/` |
 | Decisions | Settled words | `docs/decisions.md` |
 
@@ -782,6 +782,16 @@ with its `Due:` line and overdue checks dropped (D65ce-048):
 | T7 handoffs hold no open item of their own | REQ-PRC-101 | v0.0 |
 | T8 `npm run status` | REQ-PRC-105 | v0.1 |
 | T9 trackers reviewed, not adopted | REQ-PRC-106 | v0.2 |
+
+Under `P19`, settled decision `D2ffd-006` and Accepted
+[RFC-0041](0041-github-issue-governance.md) (`REQ-ISS-004`, `REQ-ISS-014`,
+`D1062-003`) retire standalone `rfi`-labelled GitHub issues across frozen
+`REQ-PRC-095`, `REQ-PRC-101` and `REQ-PRC-102` while leaving those frozen
+requirement rows and every unaffected clause intact (`D7141-041`). Open
+design questions resolve in session prior to filing tasks or carry forward
+inline in session handoffs, `issue-preflight` and `check:issue` reject
+`--label rfi`, and weekly `.github/workflows/issue-maintenance.yml` flags
+any stray `rfi` label as a schema defect (`REQ-ISS-014`).
 
 D2432-007 (S3) moves only startup milestone counts from `session-context`
 to `engineering-status` (REQ-PRC-123, superseding REQ-PRC-103;
@@ -902,7 +912,7 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0015-agentic-development-history.md):
-  archived `RFC-0015` changelog entries (`v1.0` to `v1.12`).
+  archived `RFC-0015` changelog entries (`v1.0` to `v1.13`).
 - [Rollout](../docs/engineering/rfcs/0015-agentic-development-rollout.md):
   `RFC-0015` cross-document rollout checklist (`REF-0015-01`) and resolved
   parser question (`REF-0015-02`).

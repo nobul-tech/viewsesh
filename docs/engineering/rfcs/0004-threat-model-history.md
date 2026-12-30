@@ -6,6 +6,9 @@
 
 ## Versions
 
+- v1.29 (2026-12-21, mission M8326-003-product-capabilities; no
+  requirement changed, D7141-041): maps RFC-0012 REQ-SEC-474 in place of
+  superseded 472 in T12 (D8326-002, #379).
 - v1.28 (2026-12-21, mission Mcdf7-006-consolidate-rfc0004 under
   M8326-002-product-architecture; no requirement changed, D7141-041):
   integrates Phase 4 (`M8326-001`) threat-table clauses into T13 (maps

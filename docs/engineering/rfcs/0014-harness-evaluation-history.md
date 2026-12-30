@@ -4,12 +4,23 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0014)
 
-Archived version entries (`v1.0` through `v1.10`) for RFC-0014 under
-`D8326-004`. The latest three versions (`v1.11` through `v1.13`) stay inline
+Archived version entries (`v1.0` through `v1.11`) for RFC-0014 under
+`D8326-004`. The latest three versions (`v1.12` through `v1.14`) stay inline
 in RFC-0014.
 
 ## Versions
 
+- v1.11 (2026-12-21, mission M8326-004-shared-harness, review after):
+  applies Commander Decision `D8326-004` without changing any normative
+  requirement or `REQ-HRN-*` row; moves ASCII diagrams into
+  [0014-harness-evaluation-diagrams.md](0014-harness-evaluation-diagrams.md),
+  completed document-change checklists into
+  [0014-harness-evaluation-rollout.md](0014-harness-evaluation-rollout.md)
+  and archived version history (`v1.0` to `v1.8`) into
+  [0014-harness-evaluation-history.md](0014-harness-evaluation-history.md),
+  and updates remaining four-harness prose (`Summary`, `Harness artifacts`,
+  `Schedules`, `Local scheduled run` and `Unresolved questions`) to include
+  Codex and Cursor agent CLI 2.x.
 - v1.10 (2026-12-21, mission Mae92-004-rfc0014 for M8326-004-shared-harness,
   review after): consolidates RFC-0014 across all four supported harnesses
   (Claude Code, Cursor agent CLI 2.x, Antigravity and Codex); updates the
