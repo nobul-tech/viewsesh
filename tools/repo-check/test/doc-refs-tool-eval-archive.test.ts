@@ -5,10 +5,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import { parseDocument } from 'yaml';
 import { assertInvalidPropSeedsFailClosed, createSeededProp, runWithSeededReplay } from '../../governance/test/prop-seed.ts';
-import { runDocRefs } from '../src/doc-refs.ts';
+import { type DocRefsResult, runDocRefs } from '../src/doc-refs.ts';
 import { fixtureRepo, git, json, REPO_ROOT, type Tree, writeTree } from './fixture-repo.ts';
 
 const SEED_GOV_087 = 40_087;
@@ -34,6 +34,135 @@ function assertActionableBlock(text: string, label: string): void {
   assert.match(text, /Found:\s+/, `${label}: expected Found: line; got:\n${previewStderr(text)}`);
   assert.match(text, /Fix:\s+/, `${label}: expected Fix: line; got:\n${previewStderr(text)}`);
   assert.match(text, /Retest:\s+/, `${label}: expected Retest: line; got:\n${previewStderr(text)}`);
+}
+
+const TOOL_EVAL_DIR = 'docs/engineering/tool-evaluations';
+const RESEARCH_DIR = 'docs/research';
+
+// Explicit check:refs targets whose case differs from the on-disk entry, paired with the exact on-disk path the Fix line
+// must name. Every pair runs against CLEAN active files so content findings cannot mask a missing case check on APFS/NTFS.
+const TOOL_EVAL_CASE_MISMATCH_TARGETS: ReadonlyArray<readonly [string, string]> = [
+  [`${TOOL_EVAL_DIR}/readme.md`, `${TOOL_EVAL_DIR}/README.md`],
+  [`${TOOL_EVAL_DIR}/README.MD`, `${TOOL_EVAL_DIR}/README.md`],
+  [`${TOOL_EVAL_DIR}/Readme.md`, `${TOOL_EVAL_DIR}/README.md`],
+  [`${TOOL_EVAL_DIR}/agents.md`, `${TOOL_EVAL_DIR}/AGENTS.md`],
+  [`${TOOL_EVAL_DIR}/claude.md`, `${TOOL_EVAL_DIR}/CLAUDE.md`],
+];
+const RESEARCH_CASE_MISMATCH_TARGETS: ReadonlyArray<readonly [string, string]> = [
+  [`${RESEARCH_DIR}/readme.md`, `${RESEARCH_DIR}/README.md`],
+  [`${RESEARCH_DIR}/README.MD`, `${RESEARCH_DIR}/README.md`],
+  [`${RESEARCH_DIR}/agents.md`, `${RESEARCH_DIR}/AGENTS.md`],
+  [`${RESEARCH_DIR}/claude.md`, `${RESEARCH_DIR}/CLAUDE.md`],
+];
+
+// RFC-0040 fixes no rule name for a path-case mismatch, so these tests assert a stable observable: every blocking
+// finding carries a rule containing "case" (for example `path-case-mismatch`) and none of the content or containment
+// rules below, zero files are scanned, the finding names the rejected target, and Fix names the exact on-disk path.
+const CASE_MISMATCH_RULE_RE = /case/i;
+const NON_CASE_RULES: ReadonlySet<string> = new Set([
+  'broken-anchor',
+  'broken-link',
+  'nonexistent-id',
+  'rejected-rfc',
+  'retired-csv-link',
+  'retired-feature',
+  'rfi-citation',
+  'session-shorthand',
+  'skipped-explicit-target',
+  'superseded-decision',
+  'superseded-feature',
+  'superseded-req',
+  'superseded-rfc',
+  'symlink-escape',
+]);
+
+function fixtureRootVariants(root: string): string[] {
+  return [...new Set([root, path.resolve(root), fs.realpathSync(root)])];
+}
+
+function assertCaseMismatchBlock(res: DocRefsResult, root: string, badTarget: string, exactPath: string, label: string): void {
+  assert.equal(
+    res.exitCode,
+    1,
+    `${label}: case-mismatch explicit target "${badTarget}" must fail closed with exit 1; got ${res.exitCode}:\n${previewStderr(res.stderr)}`,
+  );
+  assert.equal(
+    res.envelope.filesScanned,
+    0,
+    `${label}: case-mismatch target "${badTarget}" must be rejected before any content scan (filesScanned === 0); got ${res.envelope.filesScanned}`,
+  );
+  const blocking = res.envelope.findings.filter((f) => f.severity === 'error');
+  assert.ok(blocking.length >= 1, `${label}: case-mismatch target "${badTarget}" must record at least one blocking finding`);
+  for (const f of blocking) {
+    assert.ok(
+      CASE_MISMATCH_RULE_RE.test(f.rule) && !NON_CASE_RULES.has(f.rule),
+      `${label}: every blocking finding must carry a path-case mismatch rule (matching ${CASE_MISMATCH_RULE_RE}), not a content or containment rule; got ${JSON.stringify(f)}`,
+    );
+  }
+  const named = blocking.find((f) => f.file === badTarget || f.token === badTarget);
+  assert.ok(
+    named !== undefined,
+    `${label}: expected a case-mismatch finding naming rejected target "${badTarget}" in file or token; got ${JSON.stringify(blocking)}`,
+  );
+  assert.ok(named.fix.includes(exactPath), `${label}: Fix must name exact on-disk path "${exactPath}"; got: ${named.fix}`);
+  assert.ok(res.stderr.includes(badTarget), `${label}: stderr must name rejected target "${badTarget}"; got:\n${previewStderr(res.stderr)}`);
+  assertActionableBlock(res.stderr, label);
+  const serialized = `${res.stdout}\n${res.stderr}\n${JSON.stringify(res.envelope)}`;
+  for (const hostPath of fixtureRootVariants(root)) {
+    assert.equal(serialized.includes(hostPath), false, `${label}: diagnostics must not leak the fixture root host path`);
+  }
+}
+
+const UPPER_ACTIVE_BASENAMES = ['README.md', 'AGENTS.md', 'CLAUDE.md'] as const;
+const ACTIVE_BASENAME_VARIANTS = {
+  lower: ['readme.md', 'agents.md', 'claude.md'],
+  mixed: ['Readme.md', 'Agents.md', 'Claude.md'],
+} as const;
+type ActiveBasenameVariant = keyof typeof ACTIVE_BASENAME_VARIANTS;
+const ACTIVE_BASENAME_VARIANT_KEYS: readonly ActiveBasenameVariant[] = ['lower', 'mixed'];
+
+/**
+ * Asserts that actual on-disk lowercase and mixed-case active basenames (case-insensitive ASCII `readme.md`, `agents.md`,
+ * `claude.md`) stay active under audit:refs and exact-case check:refs, so a hardcoded literal set cannot pass.
+ */
+function assertActiveBasenameVariantsBlock(
+  t: TestContext,
+  spec: { label: string; dirs: readonly string[]; nestedResearch: boolean; body: string; rules: readonly string[]; strict: boolean },
+): void {
+  for (const variant of ACTIVE_BASENAME_VARIANT_KEYS) {
+    const tree = makeMinimalGovernanceTree();
+    const rels: string[] = [];
+    for (const dir of spec.dirs) {
+      for (const upper of UPPER_ACTIVE_BASENAMES) delete tree[`${dir}/${upper}`];
+      for (const name of ACTIVE_BASENAME_VARIANTS[variant]) rels.push(`${dir}/${name}`);
+    }
+    if (spec.nestedResearch) rels.push(`${RESEARCH_DIR}/sub/${ACTIVE_BASENAME_VARIANTS[variant][0]}`);
+    for (const rel of rels) tree[rel] = spec.body;
+    const variantRoot = fixtureRepo(t, tree);
+
+    const auditLabel = `${spec.label} ${variant}-case on-disk audit:refs${spec.strict ? ' --strict' : ''}`;
+    const audit = runDocRefs({ root: variantRoot, all: true, strict: spec.strict });
+    assert.equal(audit.exitCode, 1, `${auditLabel} must exit 1; got ${audit.exitCode}:\n${previewStderr(audit.stderr)}`);
+    assertActionableBlock(audit.stderr, auditLabel);
+    for (const rel of rels) {
+      for (const rule of spec.rules) {
+        assert.ok(
+          audit.envelope.findings.some((f) => f.file === rel && f.rule === rule && f.severity === 'error'),
+          `${auditLabel} must report blocking ${rule} for active basename ${rel}; got ${JSON.stringify(audit.envelope.findings.filter((f) => f.file === rel))}`,
+        );
+      }
+      const exactLabel = `${spec.label} ${variant}-case exact check:refs${spec.strict ? ' --strict' : ''} ${rel}`;
+      const exactRes = runDocRefs({ root: variantRoot, files: [rel], strict: spec.strict });
+      assert.equal(exactRes.exitCode, 1, `${exactLabel} must exit 1; got ${exactRes.exitCode}:\n${previewStderr(exactRes.stderr)}`);
+      for (const rule of spec.rules) {
+        assert.ok(
+          exactRes.envelope.findings.some((f) => f.file === rel && f.rule === rule && f.severity === 'error'),
+          `${exactLabel} must report blocking ${rule}; got ${JSON.stringify(exactRes.envelope.findings)}`,
+        );
+      }
+      assertActionableBlock(exactRes.stderr, exactLabel);
+    }
+  }
 }
 
 function createCrossOsLink(targetFile: string, targetDir: string, linkPath: string): void {
@@ -387,29 +516,18 @@ test('REQ-GOV-087 property: flat tool-evaluations archive snapshots pass while a
       `${seedTag} expected check:refs exit 0 on ${archivePaths.length} flat archive snapshots; got ${checkPos.exitCode}:\n${previewStderr(checkPos.stderr)}`,
     );
 
-    // Negative control 1: exact on-disk path-case mismatches on explicit check:refs targets fail closed with exit 1 + Found/Fix/Retest.
-    const caseMismatchTargets = [
-      'docs/engineering/tool-evaluations/readme.md',
-      'docs/engineering/tool-evaluations/README.MD',
-      'docs/engineering/tool-evaluations/agents.md',
-      'docs/engineering/tool-evaluations/claude.md',
-      'docs/engineering/tool-evaluations/BIOME.md',
-      'docs/engineering/tool-evaluations/biome.MD',
-      'Docs/engineering/tool-evaluations/README.md',
-      'docs/research/readme.md',
-      'docs/research/README.MD',
-      'docs/research/agents.md',
-      'docs/research/claude.md',
+    // Negative control 1 (CLEAN active files, before any mutation): exact on-disk path-case mismatches on explicit
+    // check:refs targets fail closed with exit 1, zero files scanned, a case-mismatch finding naming the rejected target,
+    // exact-case remediation and no host-path leakage.
+    const caseMismatchTargets: ReadonlyArray<readonly [string, string]> = [
+      ...TOOL_EVAL_CASE_MISMATCH_TARGETS,
+      [`${TOOL_EVAL_DIR}/BIOME.md`, `${TOOL_EVAL_DIR}/biome.md`],
+      [`${TOOL_EVAL_DIR}/biome.MD`, `${TOOL_EVAL_DIR}/biome.md`],
+      ['Docs/engineering/tool-evaluations/README.md', `${TOOL_EVAL_DIR}/README.md`],
+      ...RESEARCH_CASE_MISMATCH_TARGETS,
     ];
-    for (const badTarget of caseMismatchTargets) {
-      const mismatchRes = runDocRefs({ root, files: [badTarget] });
-      assert.equal(
-        mismatchRes.exitCode,
-        1,
-        `${seedTag} case-mismatch explicit target "${badTarget}" must fail closed with exit 1; got ${mismatchRes.exitCode} (stderr=${previewStderr(mismatchRes.stderr)})`,
-      );
-      assert.ok(mismatchRes.envelope.blockingCount >= 1, `${seedTag} case-mismatch "${badTarget}" must record at least one blocking finding`);
-      assertActionableBlock(mismatchRes.stderr, `${seedTag} REQ-GOV-087 case-mismatch ${badTarget}`);
+    for (const [badTarget, exactPath] of caseMismatchTargets) {
+      assertCaseMismatchBlock(runDocRefs({ root, files: [badTarget] }), root, badTarget, exactPath, `${seedTag} REQ-GOV-087 case-mismatch ${badTarget}`);
     }
 
     // Genuinely missing target still fails with exit 3 (not conflated with exit 1 case mismatch).
@@ -427,6 +545,17 @@ test('REQ-GOV-087 property: flat tool-evaluations archive snapshots pass while a
     assert.equal(readmeSupRes.exitCode, 1, `${seedTag} README.md body superseded ID must exit 1; got ${readmeSupRes.exitCode}`);
     assertActionableBlock(readmeSupRes.stderr, `${seedTag} REQ-GOV-087 README.md body superseded ID`);
     assert.ok(
+      readmeSupRes.envelope.findings.some(
+        (f) => f.file === `${TOOL_EVAL_DIR}/README.md` && f.line === 5 && f.rule === 'superseded-decision' && f.severity === 'error',
+      ),
+      `${seedTag} expected superseded-decision error on README.md body line 5; got ${JSON.stringify(readmeSupRes.envelope.findings)}`,
+    );
+    assert.equal(
+      readmeSupRes.envelope.findings.some((f) => f.line === 3 && f.rule === 'superseded-decision'),
+      false,
+      `${seedTag} top-of-file changelog line 3 stays exempt from superseded-decision; got ${JSON.stringify(readmeSupRes.envelope.findings)}`,
+    );
+    assert.ok(
       readmeSupRes.stderr.includes('Retest: npm run check:refs -- docs/engineering/tool-evaluations/README.md'),
       `${seedTag} expected exact Retest for README.md; got:\n${previewStderr(readmeSupRes.stderr)}`,
     );
@@ -439,6 +568,12 @@ test('REQ-GOV-087 property: flat tool-evaluations archive snapshots pass while a
     const readmeNonexistRes = runDocRefs({ root, files: ['docs/engineering/tool-evaluations/README.md'] });
     assert.equal(readmeNonexistRes.exitCode, 1, `${seedTag} README.md changelog nonexistent ID must exit 1; got ${readmeNonexistRes.exitCode}`);
     assertActionableBlock(readmeNonexistRes.stderr, `${seedTag} REQ-GOV-087 README.md changelog nonexistent ID`);
+    assert.ok(
+      readmeNonexistRes.envelope.findings.some(
+        (f) => f.file === `${TOOL_EVAL_DIR}/README.md` && f.line === 3 && f.rule === 'nonexistent-id' && f.severity === 'error',
+      ),
+      `${seedTag} expected nonexistent-id error on README.md changelog line 3; got ${JSON.stringify(readmeNonexistRes.envelope.findings)}`,
+    );
 
     // Negative control 3: active AGENTS.md / CLAUDE.md across tool-evaluations/ and research/ citing stale/nonexistent IDs exit 1.
     const activeGuides = [
@@ -452,40 +587,23 @@ test('REQ-GOV-087 property: flat tool-evaluations archive snapshots pass while a
       writeTree(root, { [guideRel]: '# Active guide\n\nCites nonexistent REQ-FAKE-999 and superseded D7141-050.\n' });
       const guideRes = runDocRefs({ root, files: [guideRel] });
       assert.equal(guideRes.exitCode, 1, `${seedTag} ${guideRel} with nonexistent/superseded ID must exit 1; got ${guideRes.exitCode}`);
+      assert.ok(
+        guideRes.envelope.findings.some((f) => f.file === guideRel && f.rule === 'nonexistent-id' && f.severity === 'error'),
+        `${seedTag} expected nonexistent-id error on ${guideRel}`,
+      );
       assertActionableBlock(guideRes.stderr, `${seedTag} REQ-GOV-087 ${guideRel}`);
     }
 
-    // Negative control 4: actual on-disk lowercase/mixed-case active basenames are excluded from isImmutableArchive across both directories.
-    const lowerBasenames = [
-      'docs/engineering/tool-evaluations/readme.md',
-      'docs/engineering/tool-evaluations/agents.md',
-      'docs/engineering/tool-evaluations/claude.md',
-      'docs/research/readme.md',
-      'docs/research/agents.md',
-      'docs/research/claude.md',
-    ];
-    const lowerTree = makeMinimalGovernanceTree();
-    delete lowerTree['docs/engineering/tool-evaluations/README.md'];
-    delete lowerTree['docs/engineering/tool-evaluations/AGENTS.md'];
-    delete lowerTree['docs/engineering/tool-evaluations/CLAUDE.md'];
-    delete lowerTree['docs/research/README.md'];
-    delete lowerTree['docs/research/AGENTS.md'];
-    delete lowerTree['docs/research/CLAUDE.md'];
-    for (const rel of lowerBasenames) {
-      lowerTree[rel] = '# Lowercase active file\n\nCites nonexistent REQ-FAKE-999 and superseded D7141-050.\n';
-    }
-    const lowerRoot = fixtureRepo(t, lowerTree);
-    const lowerAudit = runDocRefs({ root: lowerRoot, all: true });
-    assert.equal(lowerAudit.exitCode, 1, `${seedTag} audit:refs must exit 1 on lowercase active basenames; got ${lowerAudit.exitCode}`);
-    for (const rel of lowerBasenames) {
-      assert.ok(
-        lowerAudit.envelope.findings.some((f) => f.file === rel && f.severity === 'error'),
-        `${seedTag} audit:refs must report blocking error for lowercase active basename ${rel}`,
-      );
-      const exactRes = runDocRefs({ root: lowerRoot, files: [rel] });
-      assert.equal(exactRes.exitCode, 1, `${seedTag} exact-case check:refs on ${rel} must exit 1; got ${exactRes.exitCode}`);
-      assertActionableBlock(exactRes.stderr, `${seedTag} REQ-GOV-087 lowercase on-disk ${rel}`);
-    }
+    // Negative control 4: actual on-disk lowercase and mixed-case active basenames (readme.md/Readme.md, agents.md/Agents.md,
+    // claude.md/Claude.md) across tool-evaluations/ and research/, including nested research sub/ guides, stay active.
+    assertActiveBasenameVariantsBlock(t, {
+      label: `${seedTag} REQ-GOV-087`,
+      dirs: [TOOL_EVAL_DIR, RESEARCH_DIR],
+      nestedResearch: true,
+      body: '# Active basename variant\n\nCites nonexistent REQ-FAKE-999 and superseded D7141-050.\n',
+      rules: ['nonexistent-id', 'superseded-decision'],
+      strict: false,
+    });
 
     // Negative control 5: nested tool-evaluations paths are NOT exempt (including 20 seeded nested paths).
     const nestedPaths = generateNestedRelativePaths(prop, NEGATIVE_NESTED_COUNT);
@@ -519,6 +637,10 @@ test('REQ-GOV-087 property: flat tool-evaluations archive snapshots pass while a
     createDirLink(path.join(root, 'docs'), symDirPath);
     const dirSymRes = runDocRefs({ root, files: ['docs/engineering/tool-evaluations/symdir/guide.md'] });
     assert.equal(dirSymRes.exitCode, 1, `${seedTag} intermediate symlink directory under tool-evaluations must exit 1; got ${dirSymRes.exitCode}`);
+    assert.ok(
+      dirSymRes.envelope.findings.some((f) => f.rule === 'symlink-escape' && f.severity === 'error'),
+      `${seedTag} expected symlink-escape finding for intermediate symlink dir`,
+    );
     assertActionableBlock(dirSymRes.stderr, `${seedTag} REQ-GOV-087 intermediate symlink dir`);
   });
 });
@@ -571,6 +693,12 @@ test('REQ-GOV-088 property: flat tool-evaluations archive snapshots permit RFI c
       `${seedTag} expected check:refs exit 0 on flat snapshots with RFI; got ${checkPos.exitCode}:\n${previewStderr(checkPos.stderr)}`,
     );
 
+    // Negative control 3 (runs first, on CLEAN active files before any mutation): explicit path-case mismatch targets fail
+    // closed with exit 1, zero files scanned, a case-mismatch finding, exact-case remediation and no host-path leakage.
+    for (const [badTarget, exactPath] of [...TOOL_EVAL_CASE_MISMATCH_TARGETS, ...RESEARCH_CASE_MISMATCH_TARGETS]) {
+      assertCaseMismatchBlock(runDocRefs({ root, files: [badTarget] }), root, badTarget, exactPath, `${seedTag} REQ-GOV-088 case-mismatch ${badTarget}`);
+    }
+
     // Negative control 1: README.md citing RFI in top-of-file changelog or body exits 1.
     writeTree(root, {
       'docs/engineering/tool-evaluations/README.md': [
@@ -609,48 +737,16 @@ test('REQ-GOV-088 property: flat tool-evaluations archive snapshots permit RFI c
       assertActionableBlock(res.stderr, `${seedTag} REQ-GOV-088 ${rel}`);
     }
 
-    // Negative control 3: explicit case-mismatch targets fail closed with exit 1 + Found/Fix/Retest.
-    for (const badTarget of [
-      'docs/engineering/tool-evaluations/readme.md',
-      'docs/engineering/tool-evaluations/README.MD',
-      'docs/engineering/tool-evaluations/agents.md',
-      'docs/engineering/tool-evaluations/claude.md',
-      'docs/research/readme.md',
-      'docs/research/README.MD',
-    ]) {
-      const res = runDocRefs({ root, files: [badTarget] });
-      assert.equal(res.exitCode, 1, `${seedTag} case-mismatch "${badTarget}" must exit 1; got ${res.exitCode}`);
-      assertActionableBlock(res.stderr, `${seedTag} REQ-GOV-088 case-mismatch ${badTarget}`);
-    }
-
-    // Negative control 4: actual on-disk lowercase active basenames citing RFI fail under audit:refs and check:refs.
-    const lowerBasenames = [
-      'docs/engineering/tool-evaluations/readme.md',
-      'docs/engineering/tool-evaluations/agents.md',
-      'docs/engineering/tool-evaluations/claude.md',
-      'docs/research/readme.md',
-      'docs/research/agents.md',
-      'docs/research/claude.md',
-    ];
-    const lowerTree = makeMinimalGovernanceTree();
-    delete lowerTree['docs/engineering/tool-evaluations/README.md'];
-    delete lowerTree['docs/engineering/tool-evaluations/AGENTS.md'];
-    delete lowerTree['docs/engineering/tool-evaluations/CLAUDE.md'];
-    delete lowerTree['docs/research/README.md'];
-    delete lowerTree['docs/research/AGENTS.md'];
-    delete lowerTree['docs/research/CLAUDE.md'];
-    for (const rel of lowerBasenames) {
-      lowerTree[rel] = '# Lowercase active file\n\nCites RFI 7141-55 directly.\n';
-    }
-    const lowerRoot = fixtureRepo(t, lowerTree);
-    const lowerAudit = runDocRefs({ root: lowerRoot, all: true });
-    assert.equal(lowerAudit.exitCode, 1, `${seedTag} audit:refs must exit 1 on lowercase active files citing RFI; got ${lowerAudit.exitCode}`);
-    for (const rel of lowerBasenames) {
-      assert.ok(
-        lowerAudit.envelope.findings.some((f) => f.file === rel && f.rule === 'rfi-citation' && f.severity === 'error'),
-        `${seedTag} expected rfi-citation error for ${rel}`,
-      );
-    }
+    // Negative control 4: actual on-disk lowercase and mixed-case active basenames citing RFI across tool-evaluations/ and
+    // research/ (including nested research sub/ guides) fail under audit:refs and exact-case check:refs.
+    assertActiveBasenameVariantsBlock(t, {
+      label: `${seedTag} REQ-GOV-088`,
+      dirs: [TOOL_EVAL_DIR, RESEARCH_DIR],
+      nestedResearch: true,
+      body: '# Active basename variant\n\nCites RFI 7141-55 directly.\n',
+      rules: ['rfi-citation'],
+      strict: false,
+    });
 
     // Negative control 5: nested tool-evaluations paths citing RFI exit 1 across 20 seeded nested paths.
     const nestedPaths = generateNestedRelativePaths(prop, NEGATIVE_NESTED_COUNT);
@@ -705,11 +801,22 @@ test('REQ-GOV-089: flat tool-evaluations archive snapshots permit retired 357-* 
   const checkPos = runDocRefs({ root, files: Object.keys(archiveTree) });
   assert.equal(checkPos.exitCode, 0, `expected check:refs exit 0 for flat archive 357-* links; got ${checkPos.exitCode}:\n${previewStderr(checkPos.stderr)}`);
 
+  // Negative control 0 (CLEAN active files, before any mutation): explicit path-case mismatch targets (readme.md,
+  // README.MD, Readme.md, agents.md, claude.md) fail closed with exit 1, zero files scanned, a case-mismatch finding,
+  // exact-case remediation and no host-path leakage.
+  for (const [badTarget, exactPath] of TOOL_EVAL_CASE_MISMATCH_TARGETS) {
+    assertCaseMismatchBlock(runDocRefs({ root, files: [badTarget] }), root, badTarget, exactPath, `REQ-GOV-089 case-mismatch ${badTarget}`);
+  }
+
   // Negative control 1: flat archive snapshot with any OTHER broken offline relative link exits 1.
   const brokenLinkRel = 'docs/engineering/tool-evaluations/broken-link-tool.md';
   writeTree(root, { [brokenLinkRel]: '# Tool\n\nBroken link to [missing](../does-not-exist.md).\n' });
   const brokenLinkRes = runDocRefs({ root, files: [brokenLinkRel] });
   assert.equal(brokenLinkRes.exitCode, 1, `flat archive with broken non-357 relative link must exit 1; got ${brokenLinkRes.exitCode}`);
+  assert.ok(
+    brokenLinkRes.envelope.findings.some((f) => f.file === brokenLinkRel && f.rule === 'broken-link' && f.severity === 'error'),
+    `expected broken-link error on ${brokenLinkRel}; got ${JSON.stringify(brokenLinkRes.envelope.findings)}`,
+  );
   assertActionableBlock(brokenLinkRes.stderr, 'REQ-GOV-089 flat archive broken relative link');
 
   // Negative control 2: flat archive snapshot with broken heading/permanent-H2 anchor exits 1.
@@ -717,56 +824,56 @@ test('REQ-GOV-089: flat tool-evaluations archive snapshots permit retired 357-* 
   writeTree(root, { [brokenAnchorRel]: '# Tool\n\nBroken anchor [missing](../rfcs/0001-governance-examples.md#ex-0001-99).\n' });
   const brokenAnchorRes = runDocRefs({ root, files: [brokenAnchorRel] });
   assert.equal(brokenAnchorRes.exitCode, 1, `flat archive with broken anchor must exit 1; got ${brokenAnchorRes.exitCode}`);
+  assert.ok(
+    brokenAnchorRes.envelope.findings.some((f) => f.file === brokenAnchorRel && f.rule === 'broken-anchor' && f.severity === 'error'),
+    `expected broken-anchor error on ${brokenAnchorRel}; got ${JSON.stringify(brokenAnchorRes.envelope.findings)}`,
+  );
   assertActionableBlock(brokenAnchorRes.stderr, 'REQ-GOV-089 flat archive broken anchor');
 
   // Negative control 3: active README.md linking to retired 357-*.csv, pre-archive plan, or broken relative link exits 1.
-  const readmeCases: Array<[string, string]> = [
-    ['357-*.csv', '# Tool evaluations\n\nRetired link [replacements](../357-replacements.csv).\n'],
-    ['357-rfc-consolidation.md', '# Tool evaluations\n\nPre-archive link [plan](../../plans/357-rfc-consolidation.md).\n'],
-    ['broken relative link', '# Tool evaluations\n\nBroken link [missing](no-such-eval.md).\n'],
+  const readmeCases: Array<[string, string, string]> = [
+    ['357-*.csv', '# Tool evaluations\n\nRetired link [replacements](../357-replacements.csv).\n', 'retired-csv-link'],
+    ['357-rfc-consolidation.md', '# Tool evaluations\n\nPre-archive link [plan](../../plans/357-rfc-consolidation.md).\n', 'broken-link'],
+    ['broken relative link', '# Tool evaluations\n\nBroken link [missing](no-such-eval.md).\n', 'broken-link'],
   ];
-  for (const [label, body] of readmeCases) {
+  for (const [label, body, rule] of readmeCases) {
     writeTree(root, { 'docs/engineering/tool-evaluations/README.md': body });
     const res = runDocRefs({ root, files: ['docs/engineering/tool-evaluations/README.md'] });
     assert.equal(res.exitCode, 1, `active README.md linking to ${label} must exit 1; got ${res.exitCode}`);
+    assert.ok(
+      res.envelope.findings.some((f) => f.file === `${TOOL_EVAL_DIR}/README.md` && f.rule === rule && f.severity === 'error'),
+      `expected ${rule} error on README.md linking to ${label}; got ${JSON.stringify(res.envelope.findings)}`,
+    );
     assertActionableBlock(res.stderr, `REQ-GOV-089 README.md ${label}`);
   }
 
   // Negative control 4: active AGENTS.md, CLAUDE.md, and nested sub/notes.md linking to retired 357-*.csv exit 1.
-  const active357Cases: Array<[string, string]> = [
-    ['docs/engineering/tool-evaluations/AGENTS.md', '# Guide\n\nLink to [replacements](../357-replacements.csv).\n'],
-    ['docs/engineering/tool-evaluations/CLAUDE.md', '# Guide\n\nLink to [plan](../../plans/357-rfc-consolidation.md).\n'],
-    ['docs/engineering/tool-evaluations/sub/notes.md', '# Nested\n\nLink to [replacements](../../357-replacements.csv).\n'],
+  const active357Cases: Array<[string, string, string]> = [
+    ['docs/engineering/tool-evaluations/AGENTS.md', '# Guide\n\nLink to [replacements](../357-replacements.csv).\n', 'retired-csv-link'],
+    ['docs/engineering/tool-evaluations/CLAUDE.md', '# Guide\n\nLink to [plan](../../plans/357-rfc-consolidation.md).\n', 'broken-link'],
+    ['docs/engineering/tool-evaluations/sub/notes.md', '# Nested\n\nLink to [replacements](../../357-replacements.csv).\n', 'retired-csv-link'],
   ];
-  for (const [rel, body] of active357Cases) {
+  for (const [rel, body, rule] of active357Cases) {
     writeTree(root, { [rel]: body });
     const res = runDocRefs({ root, files: [rel] });
     assert.equal(res.exitCode, 1, `${rel} linking to retired 357-* target must exit 1; got ${res.exitCode}`);
+    assert.ok(
+      res.envelope.findings.some((f) => f.file === rel && f.rule === rule && f.severity === 'error'),
+      `expected ${rule} error on ${rel}; got ${JSON.stringify(res.envelope.findings)}`,
+    );
     assertActionableBlock(res.stderr, `REQ-GOV-089 ${rel}`);
   }
 
-  // Negative control 5: on-disk lowercase readme.md / agents.md / claude.md linking to retired 357-*.csv exit 1.
-  const lowerTree = makeMinimalGovernanceTree();
-  delete lowerTree['docs/engineering/tool-evaluations/README.md'];
-  delete lowerTree['docs/engineering/tool-evaluations/AGENTS.md'];
-  delete lowerTree['docs/engineering/tool-evaluations/CLAUDE.md'];
-  const lowerActive = [
-    'docs/engineering/tool-evaluations/readme.md',
-    'docs/engineering/tool-evaluations/agents.md',
-    'docs/engineering/tool-evaluations/claude.md',
-  ];
-  for (const rel of lowerActive) {
-    lowerTree[rel] = '# Lowercase active\n\nRetired link [replacements](../357-replacements.csv).\n';
-  }
-  const lowerRoot = fixtureRepo(t, lowerTree);
-  const lowerAudit = runDocRefs({ root: lowerRoot, all: true });
-  assert.equal(lowerAudit.exitCode, 1, `audit:refs must exit 1 on lowercase active files linking to 357-*.csv; got ${lowerAudit.exitCode}`);
-  for (const rel of lowerActive) {
-    assert.ok(
-      lowerAudit.envelope.findings.some((f) => f.file === rel && f.severity === 'error'),
-      `expected blocking link error on ${rel}`,
-    );
-  }
+  // Negative control 5: on-disk lowercase and mixed-case readme.md/Readme.md, agents.md/Agents.md, claude.md/Claude.md
+  // linking to retired 357-*.csv fail under audit:refs and exact-case check:refs with retired-csv-link findings.
+  assertActiveBasenameVariantsBlock(t, {
+    label: 'REQ-GOV-089',
+    dirs: [TOOL_EVAL_DIR],
+    nestedResearch: false,
+    body: '# Active basename variant\n\nRetired link [replacements](../357-replacements.csv).\n',
+    rules: ['retired-csv-link'],
+    strict: false,
+  });
 });
 
 test('REQ-GOV-094 property: flat tool-evaluations archive snapshots stay unflagged for session shorthand even under --strict while active basenames, case variants and nested paths fail closed', (t) => {
@@ -823,6 +930,19 @@ test('REQ-GOV-094 property: flat tool-evaluations archive snapshots stay unflagg
       `${seedTag} expected check:refs --strict exit 0 on flat snapshots with shorthand; got ${checkStrict.exitCode}:\n${previewStderr(checkStrict.stderr)}`,
     );
     assert.equal(checkStrict.envelope.warningCount, 0, `${seedTag} expected 0 warning findings`);
+
+    // Negative control 4 (runs first, on CLEAN active files before any mutation): explicit path-case mismatch targets
+    // fail closed under --strict with exit 1, zero files scanned, a case-mismatch finding, exact-case remediation and no
+    // host-path leakage.
+    for (const [badTarget, exactPath] of [...TOOL_EVAL_CASE_MISMATCH_TARGETS, ...RESEARCH_CASE_MISMATCH_TARGETS]) {
+      assertCaseMismatchBlock(
+        runDocRefs({ root, files: [badTarget], strict: true }),
+        root,
+        badTarget,
+        exactPath,
+        `${seedTag} REQ-GOV-094 --strict case-mismatch ${badTarget}`,
+      );
+    }
 
     // Positive under --staged: newly added flat archive with shorthand exits 0 with 0 warnings.
     writeTree(root, { 'docs/engineering/tool-evaluations/new-snapshot.md': '# New snapshot\n\nUses Option A and TBD.\n' });
@@ -881,41 +1001,16 @@ test('REQ-GOV-094 property: flat tool-evaluations archive snapshots stay unflagg
     );
     assertActionableBlock(diffRes.stderr, `${seedTag} REQ-GOV-094 --diff active and nested`);
 
-    // Negative control 4: explicit case-mismatch targets fail closed under --strict with exit 1 + Found/Fix/Retest.
-    for (const badTarget of [
-      'docs/engineering/tool-evaluations/readme.md',
-      'docs/engineering/tool-evaluations/README.MD',
-      'docs/engineering/tool-evaluations/agents.md',
-      'docs/engineering/tool-evaluations/claude.md',
-      'docs/research/readme.md',
-    ]) {
-      const res = runDocRefs({ root, files: [badTarget], strict: true });
-      assert.equal(res.exitCode, 1, `${seedTag} case-mismatch "${badTarget}" under --strict must exit 1; got ${res.exitCode}`);
-      assertActionableBlock(res.stderr, `${seedTag} REQ-GOV-094 case-mismatch ${badTarget}`);
-    }
-
-    // Negative control 5: actual on-disk lowercase active basenames fail under audit:refs --strict and check:refs --strict.
-    const lowerTree = makeMinimalGovernanceTree();
-    delete lowerTree['docs/engineering/tool-evaluations/README.md'];
-    delete lowerTree['docs/engineering/tool-evaluations/AGENTS.md'];
-    delete lowerTree['docs/engineering/tool-evaluations/CLAUDE.md'];
-    const lowerActive = [
-      'docs/engineering/tool-evaluations/readme.md',
-      'docs/engineering/tool-evaluations/agents.md',
-      'docs/engineering/tool-evaluations/claude.md',
-    ];
-    for (const rel of lowerActive) {
-      lowerTree[rel] = '# Lowercase active\n\nUses Option (b) and R434.\n';
-    }
-    const lowerRoot = fixtureRepo(t, lowerTree);
-    const lowerStrict = runDocRefs({ root: lowerRoot, all: true, strict: true });
-    assert.equal(lowerStrict.exitCode, 1, `${seedTag} audit:refs --strict must exit 1 on lowercase active basenames; got ${lowerStrict.exitCode}`);
-    for (const rel of lowerActive) {
-      assert.ok(
-        lowerStrict.envelope.findings.some((f) => f.file === rel && f.rule === 'session-shorthand' && f.severity === 'error'),
-        `${seedTag} expected session-shorthand error for ${rel}`,
-      );
-    }
+    // Negative control 5: actual on-disk lowercase and mixed-case active basenames fail under audit:refs --strict and
+    // exact-case check:refs --strict with session-shorthand findings.
+    assertActiveBasenameVariantsBlock(t, {
+      label: `${seedTag} REQ-GOV-094`,
+      dirs: [TOOL_EVAL_DIR],
+      nestedResearch: false,
+      body: '# Active basename variant\n\nUses Option (b) and R434.\n',
+      rules: ['session-shorthand'],
+      strict: true,
+    });
 
     // Negative control 6: 20 seeded randomized nested paths fail under --strict with Found/Fix/Retest.
     const nestedPaths = generateNestedRelativePaths(prop, NEGATIVE_NESTED_COUNT);
@@ -969,9 +1064,10 @@ test('REQ-GOV-070 REQ-GOV-080: root package.json scripts.check and .github/workf
   const ciPath = path.join(REPO_ROOT, '.github', 'workflows', 'ci.yml');
   const ciDoc = parseDocument(fs.readFileSync(ciPath, 'utf8'));
   assert.equal(ciDoc.errors.length, 0, `ci.yml must parse cleanly: ${ciDoc.errors.map((e) => e.message).join('; ')}`);
+  type CiStep = { name?: string; run?: unknown; if?: unknown; 'continue-on-error'?: unknown };
   const ci = ciDoc.toJS() as {
     jobs?: {
-      guard?: { steps?: Array<{ name?: string; run?: string }> };
+      guard?: { if?: unknown; 'continue-on-error'?: unknown; steps?: CiStep[] };
       'ci-ok'?: { needs?: string[] };
     };
   };
@@ -988,5 +1084,27 @@ test('REQ-GOV-070 REQ-GOV-080: root package.json scripts.check and .github/workf
   assert.ok(ciTraceIdx > ciGovSyncIdx, 'ci.yml guard job must run npm run trace -- --check after governance:sync -- --check');
   assert.ok(ciAuditRefsIdx >= 0, `ci.yml guard job must run npm run audit:refs; got run steps: ${JSON.stringify(guardRuns)}`);
   assert.ok(ciAuditRefsIdx > ciGovSyncIdx, 'ci.yml guard job must run npm run audit:refs after npm run governance:sync -- --check');
-  assert.equal(guardRuns.includes('npm ci'), false, 'ci.yml guard job runs zero-dependency audit:refs without npm ci');
+
+  // The audit:refs step must block every pull request: no step-level if: and no continue-on-error, inside a guard job
+  // that is itself unconditional and blocking.
+  const guardJob = ci.jobs?.guard;
+  assert.equal(guardJob?.if, undefined, 'ci.yml guard job must run unconditionally (no job-level if:)');
+  assert.ok(
+    guardJob?.['continue-on-error'] === undefined || guardJob['continue-on-error'] === false,
+    `ci.yml guard job must block (continue-on-error absent or false); got ${JSON.stringify(guardJob?.['continue-on-error'])}`,
+  );
+  const auditRefsSteps = guardSteps.filter((s) => typeof s.run === 'string' && s.run.trim() === 'npm run audit:refs');
+  assert.equal(auditRefsSteps.length, 1, `ci.yml guard job must hold exactly one npm run audit:refs step; got ${auditRefsSteps.length}`);
+  const auditRefsStep = auditRefsSteps[0];
+  assert.equal(auditRefsStep.if, undefined, `ci.yml guard audit:refs step must run on every event (no if:); got ${JSON.stringify(auditRefsStep.if)}`);
+  assert.ok(
+    auditRefsStep['continue-on-error'] === undefined || auditRefsStep['continue-on-error'] === false,
+    `ci.yml guard audit:refs step must block (continue-on-error absent or false); got ${JSON.stringify(auditRefsStep['continue-on-error'])}`,
+  );
+  const npmCiSteps = guardSteps.filter((s) => typeof s.run === 'string' && /\bnpm\s+ci\b/.test(s.run));
+  assert.deepEqual(
+    npmCiSteps.map((s) => s.name ?? String(s.run)),
+    [],
+    'ci.yml guard job runs zero-dependency audit:refs without npm ci in any run block (REQ-GOV-080 node_modules-absent guard)',
+  );
 });
