@@ -2,7 +2,7 @@
 name: doc-reviewer
 description: "Independent review of one Markdown file for standards, single source, concision, accuracy and readability. Fixes the file in place and returns a verdict. Use after any .md file is written or changed."
 model: inherit
-tools: [read_file, edit_file, run_command, send_message]
+tools: [read_file, write_file, edit_file, run_command, send_message]
 ---
 
 <!-- Generated from agents/prompts/doc-reviewer.md (REQ-HRN-271);

@@ -26,11 +26,27 @@
     },
     {
       "id": "F-GOV-002",
-      "title": "Independent subagent-orchestrating RFC engineering review and CI-checked PR gate",
-      "requirements": ["REQ-GOV-021", "REQ-GOV-022", "REQ-GOV-023", "REQ-GOV-024", "REQ-GOV-025"],
+      "title": "Independent subagent-orchestrating RFC engineering review, durable review persistence and CI-checked PR gate",
+      "requirements": [
+        "REQ-GOV-021",
+        "REQ-GOV-022",
+        "REQ-GOV-023",
+        "REQ-GOV-024",
+        "REQ-GOV-025",
+        "REQ-GOV-030",
+        "REQ-GOV-031",
+        "REQ-GOV-032",
+        "REQ-GOV-033",
+        "REQ-GOV-034"
+      ],
       "status": "failing",
-      "tests": ["tools/ci/test/pr-body.test.ts", "tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "RFC-0000 v1.5 (D8326-016, #420) shipped the subagent-orchestrating rfc-reviewer loop and CI-checked ## RFC review gate, with live trial evidence in #422; stays failing pending persisted report verification under docs/engineering/reviews/ (D8efc-002, #426, sequenced after #424 and #425 per D8efc-003) and live CI environment proof."
+      "tests": [
+        "tools/ci/test/pr-body.test.ts",
+        "tools/md-lint/test/pr-review-check.test.ts",
+        "tools/md-lint/test/pr-review-report.test.ts",
+        "tools/repo-check/test/review-reports.test.ts"
+      ],
+      "note": "RFC-0000 v1.10 (D8326-016, D8efc-002, D1062-001, #420, #426) shipped the subagent-orchestrating rfc-reviewer loop, unified docs/engineering/reviews/ layout with single-source RRR-TEMPLATE.md, review-reports.ts (check:review and audit:reviews), 14th REPORT: field verification and pre-review decision-commit workflow; stays failing per P8 pending live CI environment proof (REQ-GOV-033) and automated REQ-GOV-034 proof."
     },
     {
       "id": "F-GOV-003",
@@ -101,11 +117,17 @@
     },
     {
       "id": "F-HRN-179",
-      "title": "Canonical rfc-reviewer skill, profile, prompt, four-harness sync and CI gate wiring",
-      "requirements": ["REQ-HRN-179", "REQ-HRN-180", "REQ-HRN-181"],
+      "title": "Canonical rfc-reviewer skill, profile, prompt, four-harness write-enabled subagent sync, dupes exemption and CI gate wiring",
+      "requirements": ["REQ-HRN-179", "REQ-HRN-180", "REQ-HRN-181", "REQ-HRN-183", "REQ-HRN-184"],
       "status": "failing",
-      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/ci/test/pr-body.test.ts", "tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "RFC-0005 v1.30 (D8326-016, #420) shipped canonical rfc-reviewer artifacts, four-harness sync, CI gate wiring and base-commit self-review, exercised on Antigravity in #422; stays failing pending docs/engineering/reviews/ runtime updates (#426, D8efc-002, sequenced after #424 and #425 per D8efc-003), OpenCode fifth-harness sync (#431, D8efc-004) and live environment proof."
+      "tests": [
+        "tools/agent-sync/test/agent-write-perms.test.ts",
+        "tools/agent-sync/test/sync.test.ts",
+        "tools/ci/test/pr-body.test.ts",
+        "tools/md-lint/test/dupes.test.ts",
+        "tools/md-lint/test/pr-review-check.test.ts"
+      ],
+      "note": "RFC-0005 v1.35 (D8326-016, D8efc-002, #420, #426) shipped canonical rfc-reviewer artifacts, four-harness write-enabled subagent sync (REQ-HRN-183), docs/engineering/reviews/** lint:dupes exemption (REQ-HRN-184), CI gate wiring and base-commit self-review; stays failing per P8 pending OpenCode fifth-harness sync (#431, D8efc-004) and live environment proof."
     },
     {
       "id": "F-RDR-001",

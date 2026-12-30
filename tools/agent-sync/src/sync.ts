@@ -131,33 +131,33 @@ const SUBAGENTS: readonly SubagentSpec[] = [
   {
     name: 'doc-reviewer',
     sourcePrompt: 'agents/prompts/doc-reviewer.md',
-    tools: ['read_file', 'edit_file', 'run_command', 'send_message'],
+    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
     readonly: false,
-    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-015',
+    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-015, REQ-HRN-183',
     profilePath: 'agents/profiles/doc-reviewer.md',
   },
   {
     name: 'code-reviewer',
     sourcePrompt: 'agents/prompts/code-reviewer.md',
-    tools: ['read_file', 'run_command', 'send_message'],
-    readonly: true,
-    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-041',
+    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
+    readonly: false,
+    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-041, REQ-HRN-183',
     profilePath: 'agents/profiles/code-reviewer.md',
   },
   {
     name: 'compliance-verifier',
     sourcePrompt: 'agents/prompts/compliance-verifier.md',
-    tools: ['read_file', 'run_command', 'send_message'],
-    readonly: true,
-    claudeCursorReq: 'REQ-HRN-281',
+    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
+    readonly: false,
+    claudeCursorReq: 'REQ-HRN-281, REQ-HRN-183',
     profilePath: 'agents/profiles/compliance-verifier.md',
   },
   {
     name: 'rfc-reviewer',
     sourcePrompt: 'agents/prompts/rfc-reviewer.md',
-    tools: ['read_file', 'run_command', 'send_message', 'invoke_subagent'],
-    readonly: true,
-    claudeCursorReq: 'REQ-HRN-179',
+    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message', 'invoke_subagent'],
+    readonly: false,
+    claudeCursorReq: 'REQ-HRN-179, REQ-HRN-183',
     profilePath: 'agents/profiles/rfc-reviewer.md',
   },
   {
@@ -165,7 +165,7 @@ const SUBAGENTS: readonly SubagentSpec[] = [
     sourcePrompt: 'agents/prompts/issue-writer.md',
     tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
     readonly: false,
-    claudeCursorReq: 'REQ-ISS-016',
+    claudeCursorReq: 'REQ-ISS-016, REQ-HRN-183',
     profilePath: 'agents/profiles/issue-writer.md',
   },
 ];
@@ -2140,6 +2140,47 @@ function checkAgyRuleByteCap(root: string, expected: Map<string, Buffer>, errors
   }
 }
 
+function subagentWritePermissionDefect(rel: string, actualText: string): string | undefined {
+  const normalized = actualText.replace(/\r\n/g, '\n');
+  if (rel.startsWith('.claude/agents/') && rel.endsWith('.md')) {
+    const fm = /^---\n([\s\S]*?)\n---\n/.exec(normalized)?.[1] ?? '';
+    if (/^disallowedTools:/m.test(fm)) {
+      return 'restricts file-write permission (disallowedTools found; omit disallowedTools per REQ-HRN-183)';
+    }
+    return undefined;
+  }
+  if (rel.startsWith('.cursor/agents/') && rel.endsWith('.md')) {
+    const fm = /^---\n([\s\S]*?)\n---\n/.exec(normalized)?.[1] ?? '';
+    if (/^readonly:\s*true$/m.test(fm) || !/^readonly:\s*false$/m.test(fm)) {
+      return 'restricts file-write permission (expected readonly: false per REQ-HRN-183)';
+    }
+    return undefined;
+  }
+  if (rel.startsWith('.agents/agents/') && rel.endsWith('.md')) {
+    const fm = /^---\n([\s\S]*?)\n---\n/.exec(normalized)?.[1] ?? '';
+    const toolsMatch = /^tools:\s*\[([^\]]*)\]$/m.exec(fm);
+    const tools =
+      toolsMatch === null
+        ? []
+        : toolsMatch[1]
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+    const missing = (['write_file', 'edit_file'] as const).filter((t) => !tools.includes(t));
+    if (missing.length > 0) {
+      return `missing file-write permission in tools allowlist (missing ${missing.join(', ')} per REQ-HRN-183)`;
+    }
+    return undefined;
+  }
+  if (rel.startsWith(`${CODEX_AGENTS}/`) && rel.endsWith('.toml')) {
+    if (/sandbox_mode\s*=\s*"read-only"/i.test(normalized)) {
+      return 'restricts file-write permission (sandbox_mode = "read-only" found; permit durable review writes per REQ-HRN-183)';
+    }
+    return undefined;
+  }
+  return undefined;
+}
+
 /** Synchronizes or checks generated harness artifacts for the repository at `root`. */
 export function runSync(root: string, options: SyncOptions): SyncResult {
   const sourceErrors: string[] = [];
@@ -2201,7 +2242,14 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
     }
     const actualBuf = fs.readFileSync(full);
     if (!actualBuf.equals(expectedBuf)) {
-      errors.push(`${reqTag} ${rel}: generated file differs from its source. Run npm run agents:sync to regenerate it.`);
+      const writePermDefect = subagentWritePermissionDefect(rel, actualBuf.toString('utf8'));
+      if (writePermDefect !== undefined) {
+        errors.push(
+          `REQ-HRN-183 ${reqTag} ${rel}: ${writePermDefect}. Repair the sync template if needed, run npm run agents:sync, and rerun npm run agents:sync -- --check.`,
+        );
+      } else {
+        errors.push(`${reqTag} ${rel}: generated file differs from its source. Run npm run agents:sync to regenerate it.`);
+      }
     }
   }
 

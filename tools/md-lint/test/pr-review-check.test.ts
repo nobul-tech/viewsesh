@@ -16,7 +16,9 @@ import {
   parseComplianceVerdicts,
 } from '../src/pr-review-check.ts';
 
+const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const PR_CHECK_CLI = path.resolve(import.meta.dirname, '..', 'src', 'pr-review-check.ts');
+const REAL_RRR_TEMPLATE = fs.readFileSync(path.join(REPO_ROOT, 'docs', 'engineering', 'reviews', 'RRR-TEMPLATE.md'), 'utf8');
 
 function makeTempTree(t: test.TestContext, files: Record<string, string>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-pr-doc-review-'));
@@ -608,10 +610,13 @@ test('REQ-BLD-055 REQ-HRN-278 REQ-PRC-026 local review fixtures are independent 
 });
 
 test('REQ-HRN-278 REQ-PRC-026 CLI runs doc and compliance checks by default, supports mode flags, and honors PR author over GITHUB_ACTOR', (t) => {
+  const report15 = 'docs/engineering/reviews/rfcs/0015-agentic-development-review-v1.0-2026-12-30-16-00.md';
   const dir = makeTempTree(t, {
     '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+    'docs/engineering/reviews/RRR-TEMPLATE.md': REAL_RRR_TEMPLATE,
+    [report15]: buildFixtureReviewReport('0015', 'agentic-development'),
     'doc-only.md': '## Doc review\n\n- `rfcs/0015-agentic-development.md`: pass\n',
-    'both-pass.md': `## Doc review\n\n- \`rfcs/0015-agentic-development.md\`: pass\n\n${VALID_COMPLIANCE_BLOCK}\n\n${buildRfcReviewBlock({ TARGET: 'rfcs/0015-agentic-development.md' })}\n`,
+    'both-pass.md': `## Doc review\n\n- \`rfcs/0015-agentic-development.md\`: pass\n\n${VALID_COMPLIANCE_BLOCK}\n\n${buildRfcReviewBlock({ TARGET: 'rfcs/0015-agentic-development.md', REPORT: report15 })}\n`,
     'comp-only.md': `${VALID_COMPLIANCE_BLOCK}\n`,
     'bot-event.json': JSON.stringify({ pull_request: { user: { login: 'dependabot[bot]' }, body: 'Bump deps.' } }),
     'human-event.json': JSON.stringify({ pull_request: { user: { login: 'nobul-jose' }, body: 'Update settings.' } }),
@@ -731,7 +736,54 @@ const VALID_RFC_REVIEW_FIELDS: readonly [string, string][] = [
   ['DISPOSITION-LEDGER', 'complete'],
   ['BLOCKING', 'none'],
   ['EVIDENCE', 'verified all fixes on disk at HEAD'],
+  ['REPORT', 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.0-2026-12-30-16-00.md'],
 ];
+
+function buildFixtureReviewReport(rfc: string, slug: string): string {
+  const reportRel = `docs/engineering/reviews/rfcs/${rfc}-${slug}-review-v1.0-2026-12-30-16-00.md`;
+  return [
+    `# RFC-${rfc} Review: ${slug} (v1.0)`,
+    '',
+    `- Review of: [RFC-${rfc}](../../../../rfcs/${rfc}-${slug}.md)`,
+    `- Normative status: Non-normative review record (requirements live exclusively in RFC-${rfc})`,
+    '',
+    `## REV-${rfc}-01: Round summary and verdict`,
+    '',
+    '```text',
+    'VERDICT: pass',
+    `TARGET: rfcs/${rfc}-${slug}.md`,
+    'ROUND: 1',
+    'PASSES: 0, 1, 2, 3, 4',
+    'SUBAGENTS: 5 dispatched, 5 completed',
+    'OBJECTIONS: 0',
+    'CORRECTIONS: 0',
+    'RISKS: 0 (0 resolved, 0 unresolved)',
+    'RECOMMENDATIONS: 0 (0 resolved, 0 unresolved)',
+    'UNRESOLVED-FEEDBACK: 0',
+    'DISPOSITION-LEDGER: none',
+    'BLOCKING: none',
+    `EVIDENCE: rfcs/${rfc}-${slug}.md`,
+    `REPORT: ${reportRel}`,
+    '```',
+    '',
+    `## REV-${rfc}-02: Subagent dispatch and consolidation`,
+    '',
+    'Completed.',
+    '',
+    `## REV-${rfc}-03: Consolidated findings`,
+    '',
+    'None.',
+    '',
+    `## REV-${rfc}-04: Disposition Ledger`,
+    '',
+    'None (Round 1).',
+    '',
+    `## REV-${rfc}-05: Verification evidence`,
+    '',
+    'Verified.',
+    '',
+  ].join('\n');
+}
 
 function buildRfcReviewBlock(overrides: Record<string, string | undefined> = {}): string {
   const lines = ['## RFC review', '', '```text'];
@@ -748,7 +800,11 @@ function docAndComplianceBody(file: string): string {
 }
 
 test('REQ-GOV-025 REQ-HRN-180 checkPrReviews enforces ## RFC review on non-bot PRs touching rfcs/NNNN-*.md and exempts non-RFC markdown and allow-listed bots', (t) => {
-  const dir = makeTempTree(t, { '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE });
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+    'docs/engineering/reviews/RRR-TEMPLATE.md': REAL_RRR_TEMPLATE,
+    'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.0-2026-12-30-16-00.md': buildFixtureReviewReport('0000', 'rfc-process'),
+  });
   const rfcFile = 'rfcs/0000-rfc-process.md';
 
   // Missing ## RFC review fails naming the RFC and rfc-reviewer remediation.
@@ -811,11 +867,17 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews enforces ## RFC review on non-bot P
   }
 });
 
-test('REQ-GOV-025 REQ-HRN-180 checkPrReviews rejects non-passing, nonzero-blocking, incomplete or spoofed ## RFC review blocks without quoting raw PR text', () => {
+test('REQ-GOV-025 REQ-HRN-180 checkPrReviews rejects non-passing, nonzero-blocking, incomplete or spoofed ## RFC review blocks without quoting raw PR text', (t) => {
   const rfcFile = 'rfcs/0005-agent-harness.md';
+  const report05 = 'docs/engineering/reviews/rfcs/0005-agent-harness-review-v1.0-2026-12-30-16-00.md';
+  const dir = makeTempTree(t, {
+    'docs/engineering/reviews/RRR-TEMPLATE.md': REAL_RRR_TEMPLATE,
+    [report05]: buildFixtureReviewReport('0005', 'agent-harness'),
+  });
   const base = docAndComplianceBody(rfcFile);
   const check = (rfcSection: string) =>
     checkPrReviews({
+      root: dir,
       changedFiles: [rfcFile],
       prBody: `${base}\n\n${rfcSection}`,
       prAuthorLogin: 'nobul-jose',
@@ -872,8 +934,12 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews rejects non-passing, nonzero-blocki
   assert.match(malformedReport, /rfc-reviewer/i, `report states remediation; got:\n${malformedReport}`);
 
   // Strict RFC review contract grammars and cross-field invariants (RFC-0000 REQ-GOV-025).
-  assert.equal(check(buildRfcReviewBlock({ ROUND: '1', 'DISPOSITION-LEDGER': 'none' })).ok, true, 'Round 1 with DISPOSITION-LEDGER: none must pass');
-  assert.equal(check(buildRfcReviewBlock({ SUBAGENTS: 'sequential-fallback' })).ok, true, 'SUBAGENTS: sequential-fallback must pass');
+  assert.equal(
+    check(buildRfcReviewBlock({ ROUND: '1', 'DISPOSITION-LEDGER': 'none', REPORT: report05 })).ok,
+    true,
+    'Round 1 with DISPOSITION-LEDGER: none must pass',
+  );
+  assert.equal(check(buildRfcReviewBlock({ SUBAGENTS: 'sequential-fallback', REPORT: report05 })).ok, true, 'SUBAGENTS: sequential-fallback must pass');
 
   const strictBadCases: readonly [string, Record<string, string>, string][] = [
     ['DISPOSITION-LEDGER: incomplete on pass', { 'DISPOSITION-LEDGER': 'incomplete' }, 'DISPOSITION-LEDGER'],
@@ -923,8 +989,10 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews rejects short, placeholder or missi
 });
 
 test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review and verifies mechanical exemptions against git diff', (t) => {
+  const report01 = 'docs/engineering/reviews/rfcs/0001-sample-review-v1.0-2026-12-30-16-00.md';
   const dir = makeTempTree(t, {
     '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+    'docs/engineering/reviews/RRR-TEMPLATE.md': REAL_RRR_TEMPLATE,
     'rfcs/0001-sample.md': [
       '# RFC-0001: Sample specification',
       '',
@@ -1030,7 +1098,9 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
       .replace('| REQ-TST-001 | The tool shall verify input. [example] |', '| REQ-TST-001 | The tool shall verify and sanitize input. [example] |'),
     'utf8',
   );
-  git(['add', 'rfcs/0001-sample.md']);
+  fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'reviews', 'rfcs'), { recursive: true });
+  fs.writeFileSync(path.join(dir, ...report01.split('/')), buildFixtureReviewReport('0001', 'sample'), 'utf8');
+  git(['add', 'rfcs/0001-sample.md', report01]);
   git(['commit', '-q', '-m', 'docs: amend REQ-TST-001']);
   const reqSha = git(['rev-parse', 'HEAD']);
 
@@ -1040,7 +1110,7 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
 
   const reqFullPass = runCli(
     `${baseSha}..${reqSha}`,
-    `${docAndComplianceBody('rfcs/0001-sample.md')}\n\n${buildRfcReviewBlock({ TARGET: 'rfcs/0001-sample.md' })}\n`,
+    `## Doc review\n\n- \`rfcs/0001-sample.md\`: pass\n- \`${report01}\`: pass\n\n${VALID_COMPLIANCE_BLOCK}\n\n${buildRfcReviewBlock({ TARGET: 'rfcs/0001-sample.md', REPORT: report01 })}\n`,
   );
   assert.equal(reqFullPass.status, 0, `REQ-* row edit with passing ## RFC review must exit 0; stderr:\n${reqFullPass.stderr}`);
 
@@ -1057,7 +1127,7 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
 
   // 7. --rfc-only checks only ## RFC review (skips missing ## Doc review and ## Compliance review), and is mutually exclusive with --doc-only/--compliance-only.
   const rfcOnlyBodyPath = path.join(dir, 'rfc-only-body.md');
-  fs.writeFileSync(rfcOnlyBodyPath, `${buildRfcReviewBlock({ TARGET: 'rfcs/0001-sample.md' })}\n`, 'utf8');
+  fs.writeFileSync(rfcOnlyBodyPath, `${buildRfcReviewBlock({ TARGET: 'rfcs/0001-sample.md', REPORT: report01 })}\n`, 'utf8');
   const rfcOnlyPass = spawnSync(
     process.execPath,
     [PR_CHECK_CLI, '--rfc-only', '--root', dir, '--files', 'rfcs/0001-sample.md', '--body-file', rfcOnlyBodyPath, '--author', 'nobul-jose'],
