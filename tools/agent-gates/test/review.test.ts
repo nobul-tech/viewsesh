@@ -1,4 +1,4 @@
-// Unit and integration tests for @viewsesh/agent-gates (RFC-0005 REQ-HRN-262, 263, 264; D40ff-008, D7141-029).
+// Unit and integration tests for @viewsesh/agent-gates (RFC-0005 REQ-HRN-263; legacy gate checks tracked in #254; D40ff-008, D7141-029).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -168,6 +168,7 @@ test('REQ-HRN-263 summarizes local test-first observe log metrics as counts only
   });
 });
 
+// check-refs-allow: REQ-HRN-264 — legacy threshold test awaiting #254 REQ-HRN-081 decide-by and environment proof
 test('REQ-HRN-264 --issues opens due issue with count, items, action, owner, and 7-day due date while skipping below-threshold gates', () => {
   withTempRepo((dir, since) => {
     const [f1, f2] = [addCommit(dir, 'feat: first due', 1), addCommit(dir, 'feat(cli): second due', 2)];
@@ -190,6 +191,7 @@ test('REQ-HRN-264 --issues opens due issue with count, items, action, owner, and
   });
 });
 
+// check-refs-allow: REQ-HRN-264 — legacy threshold test awaiting #254 REQ-HRN-081 decide-by and environment proof
 test('REQ-HRN-264 --issues comments on existing open issue using original 7-day due date and lists counted runs', () => {
   withTempRepo((dir, since) => {
     const f1 = addCommit(dir, 'feat: trigger threshold', 1);

@@ -1,5 +1,5 @@
 // Tests for tools/repo-check harness permissions checks:
-// - RFC-0005 REQ-HRN-282: checked-in permissions.allow entries in
+// - RFC-0005 legacy permission-allow checks (#309): checked-in permissions.allow entries in
 //   .claude/settings.json and .cursor/cli.json, preserved credential-read
 //   denies (RFC-0004 REQ-SEC-155) and zero release-action deny entries.
 // - RFC-0008 REQ-BLD-116: absence of checked-in release-action deny entries
@@ -48,14 +48,16 @@ function repo(t: TestContext, overrides: Tree = {}): string {
   return fixtureRepo(t, { ...validTree(), ...overrides });
 }
 
-// REQ-HRN-282 unit tests over generated fixture repositories.
+// Legacy permission-allow checks (#309) unit tests over generated fixture repositories.
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 valid Claude Code and Cursor permission files pass and both files are checked', (t) => {
   const r = checkHarnessPermissions(repo(t));
   assert.deepEqual(r.findings, []);
   assertChecked(r, [CLAUDE_SETTINGS, CURSOR_SETTINGS]);
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 missing a required Claude Code permissions.allow entry fails, naming file, rule and fix', (t) => {
   const withoutMerge = CLAUDE_REQUIRED_ALLOW.filter((rule) => rule !== 'Bash(gh pr merge:*)');
   const root = repo(t, {
@@ -64,6 +66,7 @@ test('REQ-HRN-282 missing a required Claude Code permissions.allow entry fails, 
   assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CLAUDE_SETTINGS, 'Bash(gh pr merge:*)', 'restore');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 missing mcp__github__* in .claude/settings.json fails, naming file, rule and fix', (t) => {
   const withoutMcp = CLAUDE_REQUIRED_ALLOW.filter((rule) => rule !== 'mcp__github__*');
   const root = repo(t, {
@@ -72,6 +75,7 @@ test('REQ-HRN-282 missing mcp__github__* in .claude/settings.json fails, naming 
   assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CLAUDE_SETTINGS, 'mcp__github__*', 'restore');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 missing a required Cursor permissions.allow entry fails, naming file, rule and fix', (t) => {
   const withoutRepoSettings = CURSOR_REQUIRED_ALLOW.filter((rule) => rule !== 'Shell(npm run repo:settings)');
   const root = repo(t, {
@@ -80,6 +84,7 @@ test('REQ-HRN-282 missing a required Cursor permissions.allow entry fails, namin
   assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CURSOR_SETTINGS, 'Shell(npm run repo:settings)', 'restore');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 empty permissions.allow in .cursor/cli.json fails for every required rule', (t) => {
   const root = repo(t, {
     [CURSOR_SETTINGS]: json({ permissions: { allow: [], deny: SAMPLE_CURSOR_DENY } }),
@@ -89,6 +94,7 @@ test('REQ-HRN-282 empty permissions.allow in .cursor/cli.json fails for every re
   assertFinding(r, REQ_ALLOW, CURSOR_SETTINGS, 'Shell(gh pr create)', 'restore');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 missing permissions.allow array fails, naming the file and remediation', (t) => {
   const root = repo(t, {
     [CLAUDE_SETTINGS]: json({ permissions: { deny: SAMPLE_CLAUDE_DENY } }),
@@ -96,6 +102,7 @@ test('REQ-HRN-282 missing permissions.allow array fails, naming the file and rem
   assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CLAUDE_SETTINGS, 'permissions.allow', 'restore');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 removing all Read(...) credential denies fails, naming the file and REQ-SEC-155', (t) => {
   const root = repo(t, {
     [CLAUDE_SETTINGS]: json({ permissions: { allow: [...CLAUDE_REQUIRED_ALLOW], deny: [] } }),
@@ -103,6 +110,7 @@ test('REQ-HRN-282 removing all Read(...) credential denies fails, naming the fil
   assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CLAUDE_SETTINGS, 'REQ-SEC-155', 'restore');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 adding a release-action deny rule in .claude/settings.json fails, naming file, rule and fix', (t) => {
   const root = repo(t, {
     [CLAUDE_SETTINGS]: json({
@@ -115,6 +123,7 @@ test('REQ-HRN-282 adding a release-action deny rule in .claude/settings.json fai
   assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CLAUDE_SETTINGS, 'Bash(gh release:*)', 'remove release-action denies');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 adding a GitHub MCP deny rule in .cursor/cli.json fails, naming file, rule and fix', (t) => {
   const root = repo(t, {
     [CURSOR_SETTINGS]: json({
@@ -127,6 +136,7 @@ test('REQ-HRN-282 adding a GitHub MCP deny rule in .cursor/cli.json fails, namin
   assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CURSOR_SETTINGS, 'Mcp(github:merge_pull_request)', 'remove release-action denies');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 missing or invalid JSON settings files fail and name the file', (t) => {
   const files = validTree();
   delete files[CLAUDE_SETTINGS];
@@ -175,6 +185,7 @@ test('REQ-BLD-116 a checked-in release-action deny rule fails, naming file, rule
 
 // Real repository tests.
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 the repository .claude/settings.json and .cursor/cli.json include every documented permissions.allow entry and zero release-action denies', () => {
   const r = checkHarnessPermissions(REPO_ROOT);
   assertNoFinding(r, REQ_ALLOW);
@@ -187,9 +198,10 @@ test('REQ-BLD-116 the repository checked-in harness settings contain zero releas
   assertChecked(r, [CLAUDE_SETTINGS, CURSOR_SETTINGS]);
 });
 
-// Defensive schema-error tests covering both checkHarnessPermissions (REQ-HRN-282)
+// Defensive schema-error tests covering both checkHarnessPermissions (legacy permission-allow checks, #309)
 // and checkNoReleaseActionDenies (REQ-BLD-116).
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 REQ-BLD-116 invalid JSON in harness settings fails both checks with actionable findings', (t) => {
   const root = repo(t, { [CLAUDE_SETTINGS]: '{ invalid json\n', [CURSOR_SETTINGS]: '{ also invalid\n' });
   const allowResult = checkHarnessPermissions(root);
@@ -200,6 +212,7 @@ test('REQ-HRN-282 REQ-BLD-116 invalid JSON in harness settings fails both checks
   assertFinding(denyResult, REQ_SERVER_SIDE, CURSOR_SETTINGS, 'not a JSON object', 'npm run repo:settings');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 REQ-BLD-116 non-object JSON root in harness settings fails both checks', (t) => {
   const root = repo(t, { [CLAUDE_SETTINGS]: json([]), [CURSOR_SETTINGS]: json('not-an-object') });
   const allowResult = checkHarnessPermissions(root);
@@ -210,6 +223,7 @@ test('REQ-HRN-282 REQ-BLD-116 non-object JSON root in harness settings fails bot
   assertFinding(denyResult, REQ_SERVER_SIDE, CURSOR_SETTINGS, 'not a JSON object', 'npm run repo:settings');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 REQ-BLD-116 non-object permissions field in harness settings fails both checks', (t) => {
   const root = repo(t, { [CLAUDE_SETTINGS]: json({ permissions: [] }), [CURSOR_SETTINGS]: json({ permissions: 'allow-all' }) });
   const allowResult = checkHarnessPermissions(root);
@@ -220,6 +234,7 @@ test('REQ-HRN-282 REQ-BLD-116 non-object permissions field in harness settings f
   assertFinding(denyResult, REQ_SERVER_SIDE, CURSOR_SETTINGS, 'permissions is not a JSON object', 'npm run repo:settings');
 });
 
+// check-refs-allow: REQ-HRN-282 — legacy permission-allow test awaiting #309 REQ-HRN-080 reconciliation
 test('REQ-HRN-282 REQ-BLD-116 non-array or non-string permissions.allow and permissions.deny fail both checks', (t) => {
   const root = repo(t, {
     [CLAUDE_SETTINGS]: json({ permissions: { allow: 'Bash(gh pr create:*)', deny: { rule: 'Read(//**/.env)' } } }),

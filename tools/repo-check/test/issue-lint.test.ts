@@ -2125,7 +2125,7 @@ test('REQ-ISS-011 property: generated waivers, bounded file/stdin caps, typed JS
 test('REQ-ISS-011 environment: real Node CLI execution of check:issue and audit:issues, package.json scripts, REF-0041-05 cutover pin 442, exit codes 0/1/2/3 and ci:issue-lint parity', async (t) => {
   const mod = await loadIssueLint();
 
-  // Verify package.json wiring and REF-0041-05 issueSchemaCutover pin 450.
+  // Verify package.json wiring and REF-0041-05 issueSchemaCutover pin 464.
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
   assert.equal(pkg.scripts?.['check:issue'], 'node tools/repo-check/src/issue-lint.ts');
   assert.equal(pkg.scripts?.['audit:issues'], 'node tools/repo-check/src/audit-issues.ts');
@@ -2134,7 +2134,7 @@ test('REQ-ISS-011 environment: real Node CLI execution of check:issue and audit:
   assert.match(pkg.scripts?.check ?? '', /npm run audit:issues(\s|$)/);
 
   const loadedSchemas = mod.loadIssueGovernanceSchemas(REPO_ROOT);
-  assert.equal(loadedSchemas.ref004105.issueSchemaCutover, 450, 'REF-0041-05 issueSchemaCutover must be pinned to 450');
+  assert.equal(loadedSchemas.ref004105.issueSchemaCutover, 464, 'REF-0041-05 issueSchemaCutover must be pinned to 464');
 
   const tmp = makeTempDir(t);
   const passBody = path.join(tmp, 'pass.md');

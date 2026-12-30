@@ -12,7 +12,8 @@ import { pathToFileURL } from 'node:url';
 import { REPO_ROOT } from './fixture-repo.ts';
 import { assertPropSeedContract, createPrng, resolvePropSeed, seedHint } from './prop-seed.ts';
 
-const MOD_PATH = path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'sentences.ts');
+const MOD_PATH = path.join(REPO_ROOT, 'tools', 'governance', 'src', 'decisions.ts');
+const INTERIM_SENTENCES_PATH = path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'sentences.ts');
 
 interface SentencesModule {
   countSentences(text: string): number;
@@ -21,7 +22,7 @@ interface SentencesModule {
 async function loadSentences(): Promise<SentencesModule> {
   assert.equal(fs.existsSync(MOD_PATH), true, `expected ${MOD_PATH} to exist`);
   const mod = (await import(pathToFileURL(MOD_PATH).href)) as Partial<SentencesModule>;
-  assert.equal(typeof mod.countSentences, 'function', 'sentences.ts must export countSentences');
+  assert.equal(typeof mod.countSentences, 'function', 'decisions.ts must export countSentences');
   return mod as SentencesModule;
 }
 
@@ -112,9 +113,21 @@ test('REQ-ISS-005 property: unified linear O(n) countSentences handles soft-wrap
   }
 });
 
-test('REQ-ISS-015: sentences.ts stays a zero-dependency leaf helper with zero yaml or agent-hooks imports', async () => {
+test('REQ-ISS-015: unified countSentences in decisions.ts stays zero-dependency with zero yaml or agent-hooks imports and interim sentences.ts is retired', async () => {
   await loadSentences();
   const src = fs.readFileSync(MOD_PATH, 'utf8');
-  assert.doesNotMatch(src, /from\s+['"]yaml['"]/, 'sentences.ts must not import yaml');
-  assert.doesNotMatch(src, /agent-hooks/, 'sentences.ts must not import from tools/agent-hooks');
+  assert.doesNotMatch(src, /from\s+['"]yaml['"]/, 'decisions.ts must not import yaml');
+  assert.doesNotMatch(src, /agent-hooks/, 'decisions.ts must not import from tools/agent-hooks');
+  assert.equal(
+    fs.existsSync(INTERIM_SENTENCES_PATH),
+    false,
+    'interim tools/repo-check/src/sentences.ts must not exist once countSentences is unified in tools/governance/src/decisions.ts',
+  );
+
+  const importRe = /import\s*\{[^}]*\bcountSentences\b[^}]*\}\s*from\s*['"]\.\.\/\.\.\/governance\/src\/decisions\.ts['"]/;
+  const issueLintSrc = fs.readFileSync(path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'issue-lint.ts'), 'utf8');
+  const progressSrc = fs.readFileSync(path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'progress.ts'), 'utf8');
+  assert.match(issueLintSrc, importRe, 'tools/repo-check/src/issue-lint.ts must import countSentences from ../../governance/src/decisions.ts');
+  assert.doesNotMatch(issueLintSrc, /from\s+['"]\.\/sentences\.ts['"]/, 'tools/repo-check/src/issue-lint.ts must not import retired ./sentences.ts');
+  assert.match(progressSrc, importRe, 'tools/repo-check/src/progress.ts must import countSentences from ../../governance/src/decisions.ts');
 });
