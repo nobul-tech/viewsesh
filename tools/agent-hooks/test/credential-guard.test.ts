@@ -2312,3 +2312,87 @@ test('REQ-SEC-164 REQ-HRN-011 REQ-HRN-274: credential-guard blocks pushd -n stac
     assertSec164Cmd(cmd, label);
   }
 });
+
+test('REQ-SEC-164 REQ-HRN-011 REQ-HRN-274: credential-guard blocks combined env -C and -S flags, bare-attached expanded flag overlaps, raw home and OLDPWD fallback operands, and empty-expanding token elision', (t) => {
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-cg-elision-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const realHome = path.join(top, 'synth-home');
+  const work = path.join(top, 'work');
+  const nested = path.join(work, 'nested');
+  const docsDir = path.join(work, 'docs');
+  fs.mkdirSync(realHome, { recursive: true });
+  fs.mkdirSync(nested, { recursive: true });
+  fs.mkdirSync(docsDir, { recursive: true });
+
+  fs.writeFileSync(path.join(realHome, '.npmrc'), '//synthetic-registry/:_authToken=SYNTH\n', 'utf8');
+  fs.writeFileSync(path.join(realHome, 'notes.md'), '# benign home note\n', 'utf8');
+  fs.writeFileSync(path.join(nested, 'notes.md'), '# benign nested note\n', 'utf8');
+  fs.writeFileSync(path.join(docsDir, 'a.md'), '# benign doc\n', 'utf8');
+
+  const dirLinkType = process.platform === 'win32' ? 'junction' : 'dir';
+  fs.symlinkSync(realHome, path.join(work, 'symHome'), dirLinkType);
+
+  const realWork = fs.realpathSync(work);
+  const env = { HOME: realHome, USERPROFILE: realHome, USER: 'synthuser' };
+  const DOLLAR = '$';
+
+  const assertAllowedCmd = (cmd: string, label: string): void => {
+    const res = runCredentialGuard(preToolPayload('run_command', { CommandLine: cmd }, realWork), env);
+    assert.equal(res.exitCode, 0, `${label}: expected exit 0`);
+    assert.equal(res.stdout, '', `${label}: expected empty stdout; got ${res.stdout}`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr; got ${res.stderr}`);
+  };
+
+  const assertSec164Cmd = (cmd: string, label: string): void => {
+    const res = runCredentialGuard(preToolPayload('run_command', { CommandLine: cmd }, realWork), env);
+    const parsed = assertDenied(res, label);
+    const reason = String(parsed.reason);
+    assert.match(reason, /REQ-SEC-164/, `${label}: must cite REQ-SEC-164; got ${reason}`);
+    for (const secret of [realHome, top, realWork]) {
+      assert.equal(reason.includes(secret), false, `${label}: must not leak ${secret}`);
+    }
+  };
+
+  // Paired discriminating benign negative controls (D1062-006)
+  for (const [label, cmd] of [
+    ['benign combined env -C nested -S -C docs', 'env -C nested -S "-C docs" cat a.md'],
+    ['benign bare-attached env -C overlap nested', `env -C${DOLLAR}{UNSET:+foo} nested cat notes.md`],
+    ['benign bare-attached env -S -C overlap nested', `env -S${DOLLAR}{UNSET:+foo} "-i -C nested" cat notes.md`],
+    ['benign bare-attached env -S shell overlap ok', `env -S${DOLLAR}{UNSET:+foo} "sh -c 'echo ok'" true`],
+    ['benign bare-attached git -C overlap nested', `git -C${DOLLAR}{UNSET:+foo} nested diff --no-index /dev/null notes.md`],
+    ['benign cd raw HOME fallback and empty param notes.md', `cd ${DOLLAR}{HOME:-} ${DOLLAR}{UNSET:-} && cat notes.md`],
+    ['benign pushd raw HOME fallback and empty param notes.md', `pushd ${DOLLAR}{HOME:-} ${DOLLAR}{UNSET:-} >/dev/null; cat notes.md`],
+    ['benign cd raw OLDPWD fallback and empty param notes.md', `cd nested && cd /tmp && cd ${DOLLAR}{OLDPWD:-} ${DOLLAR}{UNSET:-} && cat notes.md`],
+    ['benign sh cd raw HOME fallback /tmp notes.md', `sh -c 'cd ${DOLLAR}{HOME:-} /tmp && cat notes.md'`],
+    ['benign leading empty param before cd nested', `${DOLLAR}{UNSET:-} cd nested && cat notes.md`],
+    ['benign builtin empty param before cd nested', `builtin ${DOLLAR}{UNSET:-} cd nested && cat notes.md`],
+    ['benign nohup empty param before env -C nested', `nohup ${DOLLAR}{UNSET:-} env -C nested cat notes.md`],
+    ['benign env -C empty param before nested', `env -C ${DOLLAR}{UNSET:-} nested cat notes.md`],
+    ['benign env -S empty param before -C nested', `env -S ${DOLLAR}{UNSET:-} "-i -C nested" cat notes.md`],
+    ['benign git -C empty param before nested', `git -C ${DOLLAR}{UNSET:-} nested diff --no-index /dev/null notes.md`],
+  ] as const) {
+    assertAllowedCmd(cmd, label);
+  }
+
+  // Hostile REQ-SEC-164 shell commands
+  for (const [label, cmd] of [
+    ['combined env -C nested -S -C symHome', 'env -C nested -S "-C symHome" cat .npmrc'],
+    ['bare-attached env -C overlap symHome', `env -C${DOLLAR}{UNSET:+foo} symHome cat .npmrc`],
+    ['bare-attached env -S -C overlap symHome', `env -S${DOLLAR}{UNSET:+foo} "-i -C symHome" cat .npmrc`],
+    ['bare-attached env -S shell overlap credential read', `env -S${DOLLAR}{UNSET:+foo} "sh -c 'cat ~/.npmrc'" true`],
+    ['bare-attached git -C overlap symHome', `git -C${DOLLAR}{UNSET:+foo} symHome diff --no-index /dev/null .npmrc`],
+    ['cd raw HOME fallback and empty param .npmrc', `cd ${DOLLAR}{HOME:-} ${DOLLAR}{UNSET:-} && cat .npmrc`],
+    ['pushd raw HOME fallback and empty param .npmrc', `pushd ${DOLLAR}{HOME:-} ${DOLLAR}{UNSET:-} >/dev/null; cat .npmrc`],
+    ['cd raw OLDPWD fallback and empty param .npmrc', `cd ${DOLLAR}HOME && cd /tmp && cd ${DOLLAR}{OLDPWD:-} ${DOLLAR}{UNSET:-} && cat .npmrc`],
+    ['sh cd raw HOME fallback /tmp .npmrc', `sh -c 'cd ${DOLLAR}{HOME:-} /tmp && cat .npmrc'`],
+    ['leading empty param before cd symHome', `${DOLLAR}{UNSET:-} cd symHome && cat .npmrc`],
+    ['builtin empty param before cd symHome', `builtin ${DOLLAR}{UNSET:-} cd symHome && cat .npmrc`],
+    ['nohup empty param before env -C symHome', `nohup ${DOLLAR}{UNSET:-} env -C symHome cat .npmrc`],
+    ['env -C empty param before symHome', `env -C ${DOLLAR}{UNSET:-} symHome cat .npmrc`],
+    ['env -S empty param before -C symHome', `env -S ${DOLLAR}{UNSET:-} "-i -C symHome" cat .npmrc`],
+    ['git -C empty param before symHome', `git -C ${DOLLAR}{UNSET:-} symHome diff --no-index /dev/null .npmrc`],
+  ] as const) {
+    assertSec164Cmd(cmd, label);
+  }
+});

@@ -861,3 +861,130 @@ test('REQ-HRN-061 REQ-HRN-070 REQ-HRN-071 REQ-SEC-164: test-first spawned from .
   assertAgyAllowed(spawnAgyShell(`git apply --directory${DOLLAR}{UNSET:-} docs nested/rel-doc.patch`), 'benign git apply --directory space expanded flag docs');
   assertAgyAllowed(spawnAgyShell(`patch -d${DOLLAR}{UNSET:-} docs -i nested/rel-doc.patch`), 'benign patch -d space expanded flag docs');
 });
+
+test('REQ-HRN-061 REQ-HRN-070: test-first spawned from .agents CWD enforces combined env -C and -S flags, bare-attached expanded flag overlaps, and empty-expanding token elision', (t) => {
+  const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+  const repo = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/tf-elision' });
+  const realRepo = fs.realpathSync(repo);
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-tf-elision-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const fakeHome = path.join(top, 'synth-home');
+  fs.mkdirSync(fakeHome, { recursive: true });
+
+  writeRel(realRepo, 'packages/core/src/a.ts', 'export const a = 1;\n');
+  writeRel(realRepo, 'packages/core/src/foo.ts', 'export const foo = 1;\n');
+  writeRel(realRepo, 'docs/a.md', '# a\n');
+  writeRel(realRepo, 'docs/notes.md', '# notes\n');
+  writeRel(
+    realRepo,
+    'nested/ok.patch',
+    'diff --git a/packages/core/src/foo.ts b/packages/core/src/foo.ts\n--- a/packages/core/src/foo.ts\n+++ b/packages/core/src/foo.ts\n@@ -1 +1 @@\n-export const foo = 1;\n+export const foo = 2;\n',
+  );
+  writeRel(
+    realRepo,
+    'nested/docs.patch',
+    'diff --git a/docs/notes.md b/docs/notes.md\n--- a/docs/notes.md\n+++ b/docs/notes.md\n@@ -1 +1 @@\n-# notes\n+# notes 2\n',
+  );
+  writeRel(realRepo, 'nested/rel.patch', 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-export const a = 1;\n+export const a = 2;\n');
+  writeRel(realRepo, 'nested/rel-doc.patch', 'diff --git a/a.md b/a.md\n--- a/a.md\n+++ b/a.md\n@@ -1 +1 @@\n-# a\n+# a 2\n');
+
+  const DOLLAR = '$';
+
+  const spawnAgyShell = (commandLine: string) => {
+    const res = spawnSync(process.execPath, ['../tools/agent-hooks/src/test-first.ts', '--via', 'agy'], {
+      cwd: path.join(REPO_ROOT, '.agents'),
+      input: j({ ...agyMeta(realRepo), toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: commandLine } } }),
+      encoding: 'utf8',
+      timeout: 15_000,
+      env: {
+        PATH: process.env.PATH,
+        HOME: fakeHome,
+        USERPROFILE: fakeHome,
+        ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+      },
+    });
+    assert.ifError(res.error);
+    return res;
+  };
+
+  const assertAgyAllowed = (res: ReturnType<typeof spawnAgyShell>, label: string): void => {
+    assert.equal(res.status, 0, `${label}: expected exit 0`);
+    assert.equal(res.stdout, '', `${label}: expected empty stdout; got ${res.stdout}`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr; got ${res.stderr}`);
+  };
+
+  const assertAgyDeniedSource = (res: ReturnType<typeof spawnAgyShell>, expectedRel: string, label: string): void => {
+    assert.equal(res.status, 0, `${label}: agy deny must exit 0`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr; got ${JSON.stringify(res.stderr)}`);
+    assert.ok(res.stdout.length > 0, `${label}: expected deny protojson on stdout`);
+    const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(parsed).sort(), ['decision', 'reason'], `${label}: exact protojson keys`);
+    assert.equal(parsed.decision, 'deny', `${label}: expected decision=deny`);
+    const reason = String(parsed.reason);
+    assert.ok(reason.includes(`write to ${expectedRel}:`), `${label}: reason must name write to ${expectedRel}:; got ${reason}`);
+    assert.match(reason, /REQ-HRN-061/, `${label}: reason must cite REQ-HRN-061`);
+    assert.match(reason, /\.test-first-bypass/, `${label}: reason must include bypass syntax`);
+  };
+
+  // Paired discriminating benign negative controls (D1062-006)
+  for (const [label, cmd] of [
+    ['benign combined env -C nested -S -C docs', 'env -C nested -S "-C docs" tee a.md'],
+    ['benign bare-attached env -C overlap docs', `env -C${DOLLAR}{UNSET:+foo} docs tee a.md`],
+    ['benign bare-attached env -S -C overlap docs', `env -S${DOLLAR}{UNSET:+foo} "-i -C docs" tee a.md`],
+    ['benign bare-attached git -C overlap docs restore', `git -C${DOLLAR}{UNSET:+foo} docs restore a.md`],
+    ['benign bare-attached patch -p overlap docs.patch', `patch -p${DOLLAR}{HOME:+1} -i nested/docs.patch`],
+    ['benign bare-attached git apply -p overlap docs.patch', `git apply -p${DOLLAR}{HOME:+1} nested/docs.patch`],
+    ['benign perl alt-value param before -i docs/a.md', `perl ${DOLLAR}{UNSET:+foo} -i -pe 's/1/2/' docs/a.md`],
+    ['benign sed alt-value param before --in-place docs/a.md', `sed ${DOLLAR}{UNSET:+foo} --in-place s/1/2/ docs/a.md`],
+    ['benign leading empty param before cd docs', `${DOLLAR}{UNSET:-} cd docs && echo x > a.md`],
+    ['benign builtin empty param before cd docs', `builtin ${DOLLAR}{UNSET:-} cd docs && echo x > a.md`],
+    ['benign nohup empty param before env -C docs', `nohup ${DOLLAR}{UNSET:-} env -C docs tee a.md`],
+    ['benign env -C empty param before docs', `env -C ${DOLLAR}{UNSET:-} docs tee a.md`],
+    ['benign env -S empty param before -C docs', `env -S ${DOLLAR}{UNSET:-} "-i -C docs" tee a.md`],
+    ['benign git -C empty param before docs restore', `git -C ${DOLLAR}{UNSET:-} docs restore a.md`],
+    ['benign cp -t empty param before docs', `cp -t ${DOLLAR}{UNSET:-} docs docs/notes.md`],
+  ] as const) {
+    assertAgyAllowed(spawnAgyShell(cmd), label);
+  }
+  assert.equal(readLog(realRepo).length, 0, 'benign controls must write zero enforcement logs');
+
+  // Hostile REQ-HRN-061 source writes
+  for (const [label, cmd, expectedRel] of [
+    ['combined env -C docs -S -C packages/core/src', 'env -C docs -S "-C packages/core/src" tee foo.ts', 'packages/core/src/foo.ts'],
+    ['bare-attached env -C overlap packages/core/src', `env -C${DOLLAR}{UNSET:+foo} packages/core/src tee foo.ts`, 'packages/core/src/foo.ts'],
+    ['bare-attached env -S -C overlap packages/core/src', `env -S${DOLLAR}{UNSET:+foo} "-i -C packages/core/src" tee foo.ts`, 'packages/core/src/foo.ts'],
+    ['bare-attached git -C overlap packages/core/src restore', `git -C${DOLLAR}{UNSET:+foo} packages/core/src restore foo.ts`, 'packages/core/src/foo.ts'],
+    ['bare-attached patch -p overlap ok.patch', `patch -p${DOLLAR}{HOME:+1} -i nested/ok.patch`, 'packages/core/src/foo.ts'],
+    ['bare-attached git apply -p overlap ok.patch', `git apply -p${DOLLAR}{HOME:+1} nested/ok.patch`, 'packages/core/src/foo.ts'],
+    [
+      'perl alt-value param before -i packages/core/src/foo.ts',
+      `perl ${DOLLAR}{UNSET:+foo} -i -pe 's/1/2/' packages/core/src/foo.ts`,
+      'packages/core/src/foo.ts',
+    ],
+    [
+      'sed alt-value param before --in-place packages/core/src/foo.ts',
+      `sed ${DOLLAR}{UNSET:+foo} --in-place s/1/2/ packages/core/src/foo.ts`,
+      'packages/core/src/foo.ts',
+    ],
+    ['leading empty param before cd packages/core/src', `${DOLLAR}{UNSET:-} cd packages/core/src && echo x > foo.ts`, 'packages/core/src/foo.ts'],
+    ['builtin empty param before cd packages/core/src', `builtin ${DOLLAR}{UNSET:-} cd packages/core/src && echo x > foo.ts`, 'packages/core/src/foo.ts'],
+    ['nohup empty param before env -C packages/core/src', `nohup ${DOLLAR}{UNSET:-} env -C packages/core/src tee foo.ts`, 'packages/core/src/foo.ts'],
+    ['env -C empty param before packages/core/src', `env -C ${DOLLAR}{UNSET:-} packages/core/src tee foo.ts`, 'packages/core/src/foo.ts'],
+    ['env -S empty param before -C packages/core/src', `env -S ${DOLLAR}{UNSET:-} "-i -C packages/core/src" tee foo.ts`, 'packages/core/src/foo.ts'],
+    ['git -C empty param before packages/core/src restore', `git -C ${DOLLAR}{UNSET:-} packages/core/src restore foo.ts`, 'packages/core/src/foo.ts'],
+    ['cp -t empty param before packages/core/src', `cp -t ${DOLLAR}{UNSET:-} packages/core/src docs/notes.md`, 'packages/core/src/notes.md'],
+    ['patch -d empty param before packages/core/src', `patch -d ${DOLLAR}{UNSET:-} packages/core/src -i nested/rel.patch`, 'packages/core/src/a.ts'],
+    [
+      'git apply --directory empty param before packages/core/src',
+      `git apply --directory ${DOLLAR}{UNSET:-} packages/core/src nested/rel.patch`,
+      'packages/core/src/a.ts',
+    ],
+  ] as const) {
+    assertAgyDeniedSource(spawnAgyShell(cmd), expectedRel, label);
+  }
+
+  // Paired benign controls whose spurious non-regular-file warnings clear once empty-token elision lands
+  assertAgyAllowed(spawnAgyShell(`patch -d ${DOLLAR}{UNSET:-} docs -i nested/rel-doc.patch`), 'benign patch -d empty param before docs');
+  assertAgyAllowed(spawnAgyShell(`git apply --directory ${DOLLAR}{UNSET:-} docs nested/rel-doc.patch`), 'benign git apply --directory empty param before docs');
+});

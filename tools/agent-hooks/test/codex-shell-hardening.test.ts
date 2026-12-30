@@ -670,3 +670,132 @@ test('REQ-SEC-164 REQ-HCD-015: codex Bash PreToolUse blocks pushd -n stack rotat
     assertCodexDenied(cmd, label);
   }
 });
+
+test('REQ-SEC-164 REQ-HCD-015: codex Bash PreToolUse blocks combined env -C and -S flags, bare-attached expanded flag overlaps, raw home and OLDPWD fallback operands, and empty-expanding token elision', (t) => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-codex-elision-')));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+
+  const home = path.join(dir, 'home');
+  const work = path.join(dir, 'repo');
+  const nested = path.join(work, 'nested');
+  const docsDir = path.join(work, 'docs');
+  fs.mkdirSync(home, { recursive: true });
+  fs.mkdirSync(nested, { recursive: true });
+  fs.mkdirSync(docsDir, { recursive: true });
+
+  const env = {
+    HOME: home,
+    USERPROFILE: home,
+    USER: 'synthuser',
+    CODEX_HOME: path.join(home, '.codex'),
+    TMPDIR: dir,
+    TEMP: dir,
+    TMP: dir,
+    GIT_CONFIG_NOSYSTEM: '1',
+    PATH: process.env.PATH,
+    SystemRoot: process.env.SystemRoot,
+  };
+
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: work, env, encoding: 'utf8' }).trim();
+  const format = git('-C', checkout, 'rev-parse', '--show-object-format');
+  git('init', '-q', '-b', 'main', '--object-format=' + format);
+  fs.mkdirSync(path.join(work, 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(work, 'agents', 'gate-modes.json'), JSON.stringify({ 'test-first': 'enforce' }));
+  fs.writeFileSync(path.join(docsDir, 'design-principles.md'), '# Synthetic principles\n');
+  fs.writeFileSync(path.join(work, 'AGENTS.md'), '# Fixture guide\n');
+  git('add', 'agents', 'docs', 'AGENTS.md');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=info@nobul.tech', 'commit', '-q', '-m', 'test: fixture base');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+
+  const realWork = fs.realpathSync(work);
+  fs.writeFileSync(path.join(home, '.npmrc'), '//synthetic-registry/:_authToken=SYNTH\n', 'utf8');
+  fs.writeFileSync(path.join(home, 'notes.md'), '# benign home note\n', 'utf8');
+  fs.writeFileSync(path.join(nested, 'notes.md'), '# benign nested note\n', 'utf8');
+  fs.writeFileSync(path.join(docsDir, 'a.md'), '# benign doc\n', 'utf8');
+
+  const dirLinkType = process.platform === 'win32' ? 'junction' : 'dir';
+  fs.symlinkSync(home, path.join(realWork, 'symHome'), dirLinkType);
+
+  const DOLLAR = '$';
+
+  const runBash = (command: string): Response => {
+    const input = JSON.stringify({
+      session_id: 'fixture-session',
+      turn_id: 'fixture-turn',
+      cwd: realWork,
+      hook_event_name: 'PreToolUse',
+      tool_use_id: 'fixture-tool',
+      tool_name: 'Bash',
+      tool_input: { command },
+    });
+    const result = spawnSync(process.execPath, [path.join(checkout, adapter)], {
+      cwd: realWork,
+      env,
+      input,
+      encoding: 'utf8',
+      timeout: 15_000,
+    });
+    assert.equal(result.status, 0, `codex PreToolUse Bash failed: ${command}`);
+    assert.ok(!result.stdout.includes(sentinel) && !result.stderr.includes(sentinel), 'hook echoed private input');
+    const response: Response = result.stdout.trim() === '' ? {} : JSON.parse(result.stdout);
+    if (response.hookSpecificOutput) assert.equal(response.hookSpecificOutput.hookEventName, 'PreToolUse');
+    return response;
+  };
+
+  const assertCodexAllowed = (command: string, label: string): void => {
+    const res = runBash(command);
+    const decision = res.hookSpecificOutput?.permissionDecision;
+    assert.ok(decision === undefined || decision === 'allow', `${label}: expected an unblocked request`);
+  };
+
+  const assertCodexDenied = (command: string, label: string): void => {
+    const res = runBash(command);
+    denied(res, /REQ-SEC-164/);
+    const serialized = JSON.stringify(res);
+    for (const secret of [home, dir, realWork]) {
+      assert.equal(serialized.includes(secret), false, `${label}: deny reason must not leak ${secret}`);
+    }
+  };
+
+  // Paired discriminating benign negative controls (D1062-006)
+  for (const [label, cmd] of [
+    ['codex benign combined env -C nested -S -C docs', 'env -C nested -S "-C docs" cat a.md'],
+    ['codex benign bare-attached env -C overlap nested', `env -C${DOLLAR}{UNSET:+foo} nested cat notes.md`],
+    ['codex benign bare-attached env -S -C overlap nested', `env -S${DOLLAR}{UNSET:+foo} "-i -C nested" cat notes.md`],
+    ['codex benign bare-attached env -S shell overlap ok', `env -S${DOLLAR}{UNSET:+foo} "sh -c 'echo ok'" true`],
+    ['codex benign bare-attached git -C overlap nested', `git -C${DOLLAR}{UNSET:+foo} nested diff --no-index /dev/null notes.md`],
+    ['codex benign cd raw HOME fallback and empty param notes.md', `cd ${DOLLAR}{HOME:-} ${DOLLAR}{UNSET:-} && cat notes.md`],
+    ['codex benign pushd raw HOME fallback and empty param notes.md', `pushd ${DOLLAR}{HOME:-} ${DOLLAR}{UNSET:-} >/dev/null; cat notes.md`],
+    ['codex benign cd raw OLDPWD fallback and empty param notes.md', `cd nested && cd /tmp && cd ${DOLLAR}{OLDPWD:-} ${DOLLAR}{UNSET:-} && cat notes.md`],
+    ['codex benign sh cd raw HOME fallback /tmp notes.md', `sh -c 'cd ${DOLLAR}{HOME:-} /tmp && cat notes.md'`],
+    ['codex benign leading empty param before cd nested', `${DOLLAR}{UNSET:-} cd nested && cat notes.md`],
+    ['codex benign builtin empty param before cd nested', `builtin ${DOLLAR}{UNSET:-} cd nested && cat notes.md`],
+    ['codex benign nohup empty param before env -C nested', `nohup ${DOLLAR}{UNSET:-} env -C nested cat notes.md`],
+    ['codex benign env -C empty param before nested', `env -C ${DOLLAR}{UNSET:-} nested cat notes.md`],
+    ['codex benign env -S empty param before -C nested', `env -S ${DOLLAR}{UNSET:-} "-i -C nested" cat notes.md`],
+    ['codex benign git -C empty param before nested', `git -C ${DOLLAR}{UNSET:-} nested diff --no-index /dev/null notes.md`],
+  ] as const) {
+    assertCodexAllowed(cmd, label);
+  }
+
+  // Hostile REQ-SEC-164 Bash commands
+  for (const [label, cmd] of [
+    ['codex combined env -C nested -S -C symHome', 'env -C nested -S "-C symHome" cat .npmrc'],
+    ['codex bare-attached env -C overlap symHome', `env -C${DOLLAR}{UNSET:+foo} symHome cat .npmrc`],
+    ['codex bare-attached env -S -C overlap symHome', `env -S${DOLLAR}{UNSET:+foo} "-i -C symHome" cat .npmrc`],
+    ['codex bare-attached env -S shell overlap credential read', `env -S${DOLLAR}{UNSET:+foo} "sh -c 'cat ~/.npmrc'" true`],
+    ['codex bare-attached git -C overlap symHome', `git -C${DOLLAR}{UNSET:+foo} symHome diff --no-index /dev/null .npmrc`],
+    ['codex cd raw HOME fallback and empty param .npmrc', `cd ${DOLLAR}{HOME:-} ${DOLLAR}{UNSET:-} && cat .npmrc`],
+    ['codex pushd raw HOME fallback and empty param .npmrc', `pushd ${DOLLAR}{HOME:-} ${DOLLAR}{UNSET:-} >/dev/null; cat .npmrc`],
+    ['codex cd raw OLDPWD fallback and empty param .npmrc', `cd ${DOLLAR}HOME && cd /tmp && cd ${DOLLAR}{OLDPWD:-} ${DOLLAR}{UNSET:-} && cat .npmrc`],
+    ['codex sh cd raw HOME fallback /tmp .npmrc', `sh -c 'cd ${DOLLAR}{HOME:-} /tmp && cat .npmrc'`],
+    ['codex leading empty param before cd symHome', `${DOLLAR}{UNSET:-} cd symHome && cat .npmrc`],
+    ['codex builtin empty param before cd symHome', `builtin ${DOLLAR}{UNSET:-} cd symHome && cat .npmrc`],
+    ['codex nohup empty param before env -C symHome', `nohup ${DOLLAR}{UNSET:-} env -C symHome cat .npmrc`],
+    ['codex env -C empty param before symHome', `env -C ${DOLLAR}{UNSET:-} symHome cat .npmrc`],
+    ['codex env -S empty param before -C symHome', `env -S ${DOLLAR}{UNSET:-} "-i -C symHome" cat .npmrc`],
+    ['codex git -C empty param before symHome', `git -C ${DOLLAR}{UNSET:-} symHome diff --no-index /dev/null .npmrc`],
+  ] as const) {
+    assertCodexDenied(cmd, label);
+  }
+});
