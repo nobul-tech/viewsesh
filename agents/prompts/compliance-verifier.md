@@ -114,7 +114,7 @@ relying on the author's summary or self-review.
 ## Read first
 
 1. Verify that root `AGENTS.md` and the deployed design-principles rule
-   (`.agents/rules/design-principles.md`, `.cursor/rules/design-principles.mdc`,
+   (`.agents/rules/design-principles.md`, `.cursor/rules/design-principles.mdc`
    or the active harness always-on rule) are already loaded in context; inspect
    `docs/design-principles.md` from disk only when the target diff edits or
    audits that canonical source (`D1062-007`). Read the directory `AGENTS.md`
@@ -144,22 +144,21 @@ relying on the author's summary or self-review.
    `D2ffd-004`–`006` and `D1062-001`–`007` series. Apply `P19` from the loaded
    design-principles rule where clauses conflict so the latest original
    adoption governs only the overlap, and honor `superseded_by` links
-   (`D8efc-001`). Confirm that amendments
-   preserve earlier rows while keeping `docs/design-principles.md` a
-   standalone constitution free of `(D*)` citation walls (`P20`,
-   `D2ffd-002`). For new or superseding rows in `docs/decisions.md`, check
-   `D<sid4>-<nnn>` IDs (`D7141-051`), dates, authors, scope labels for
-   decisions beyond this repo (`D7141-096`), sources (verbatim commander
-   quotes or the basis for each agent decision plus `review after`), 1–3
-   sentence `rationale` entries and all-or-nothing `superseded_by` links on
+   (`D8efc-001`). Confirm that amendments preserve earlier rows while keeping
+   `docs/design-principles.md` a standalone constitution free of `(D*)` citation
+   walls (`P20`, `D2ffd-002`). For new or superseding rows in
+   `docs/decisions.md`, check `D<sid4>-<nnn>` IDs (`D7141-051`), dates, authors,
+   scope labels for decisions beyond this repo (`D7141-096`), sources (verbatim
+   commander quotes or the basis for each agent decision plus `review after`),
+   1–3 sentence `rationale` entries and all-or-nothing `superseded_by` links on
    replaced rows carrying preserved clauses forward (`D8efc-001`). Also verify
    `P25` (`D1062-001`) on every new `docs/decisions.md` row: report as
-   `BLOCKING` any downward `REQ-*` or `RFC-NNNN` identifier inside
-   `Decision` or `rationale` when the decision states general policy rather
-   than targeting that specific RFC or requirement, directing the author to
-   rewrite the clause in plain policy language and rerun.
+   `BLOCKING` any downward `REQ-*` or `RFC-NNNN` identifier inside `Decision`
+   or `rationale` when the decision states general policy rather than targeting
+   that specific RFC or requirement, directing the author to rewrite the clause
+   in plain policy language and rerun.
 2. **Design principles (`P1`–`P25`) and hard rules.** Verify alignment with all
-   twenty-five principles (`P1`–`P25`) in the loaded design-principles rule
+   twenty-five principles in the loaded design-principles rule
    (`.agents/rules/design-principles.md` or the active harness always-on rule,
    inspecting `docs/design-principles.md` directly only when the diff edits or
    audits that canonical source; covering `P22` context preservation, `P23`
@@ -207,6 +206,7 @@ relying on the author's summary or self-review.
    `D2882-008`), verify it names both the responsible mission and the
    outstanding proof without counting `followed` as passing; report any
    omission or pass-counting as `BLOCKING`.
+
    For harness code (`tools/`, hooks, workflows, scheduled jobs and scripts
    that run outside the test process), also apply `REQ-HRN-073`'s two checks
    and report each gap as `BLOCKING`. Name the missing test or report as

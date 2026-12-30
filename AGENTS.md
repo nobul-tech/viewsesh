@@ -1,8 +1,8 @@
 # viewsesh agent guide
 
 viewsesh is a cross-platform desktop viewer for AI coding-agent transcripts
-with per-line provenance for legal use. This canonical guide applies to every
-agent; `CLAUDE.md`, `.claude/`, `.cursor/`, `.agents/`, `.codex/` only add.
+with per-line provenance for legal use. This is the canonical agent guide;
+`CLAUDE.md`, `.claude/`, `.cursor/`, `.agents/` and `.codex/` only add to it.
 
 Read the design principles in full at session start (D7141-048).
 
@@ -13,7 +13,7 @@ Read the design principles in full at session start (D7141-048).
 - Check whether any requested guide, rule or reference is already loaded in
   context before reading it from disk; re-read from disk only when the target
   diff or worktree modifies that file or a base-commit review rule requires
-  `<base>` (D1062-007).
+  the base revision (D1062-007).
 - Inspect RFCs with `npm run --silent rfc` (`--toc`, `--section`, `--req`,
   `--reqs --active`) instead of reading whole `rfcs/*.md` files (D8326-005,
   D1062-007).
@@ -42,23 +42,23 @@ These steps are the definition of done.
 4. Pass `npm run check` locally before pushing and in Linux PR CI; macOS and
    Windows run post-merge or nightly (D7141-095).
 5. Update `docs/features.json` and add an entry to `docs/progress.md`.
-6. Open a PR to `main` via [`pr-ship`](agents/skills/pr-ship/SKILL.md) from
+6. Open a PR to `main` via [`pr-ship`](agents/skills/pr-ship/SKILL.md) using
    [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md),
    keeping its H2 headings (fill `## Environment evidence` on environment
    paths, D65ce-038), `Depends on:` and full `Agent-Session:` (D40ff-003).
    Record [doc-reviewer.md](agents/prompts/doc-reviewer.md) verdicts per
-   changed non-generated `.md` and, on governed or RFC-implementing paths, the
-   [compliance-verifier.md](agents/prompts/compliance-verifier.md) block. Pass
-   `npm run pr:preflight`, then run `gh pr create --body-file`
+   changed non-generated `.md` file and, on governed or RFC-implementing
+   paths, the [compliance-verifier.md](agents/prompts/compliance-verifier.md)
+   block. Pass `npm run pr:preflight`, then run `gh pr create --body-file`
    ([RFC-0016](rfcs/0016-change-delivery-lifecycle.md#definition-of-done),
    D40ff-010, D65ce-023).
 7. Watch CI, fix failures, and get independent review (D7141-016, D7141-087).
-   Squash-merge only (D7141-103): CLI (`npm run attest -- squash-body --author
-   jose@nobul.tech`, `gh pr merge --squash --author-email --match-head-commit`,
-   `attest check-commit`; D7141-104, D40ff-004), web (`COMMIT_MESSAGES`), or
-   `.github/workflows/merge.yml` (`/merge`; D40ff-009, D717a-012;
-   [RFC-0007](rfcs/0007-agent-attestation.md#squash-merges)); failed `main`
-   macOS/Windows runs open an issue (D7141-095).
+   Squash-merge only (D7141-103): CLI (`npm run attest -- squash-body` with
+   `--author jose@nobul.tech`, `gh pr merge --squash --author-email
+   --match-head-commit`, `attest check-commit`; D7141-104, D40ff-004), web
+   (`COMMIT_MESSAGES`), or `.github/workflows/merge.yml` (`/merge`; D40ff-009,
+   D717a-012; [RFC-0007](rfcs/0007-agent-attestation.md#squash-merges));
+   failed `main` macOS/Windows runs open an issue (D7141-095).
 
 Multi-session work uses `docs/progress.md` Entry 0, GitHub issues, and
 `docs/plans/<issue>-<slug>.md` (D8326-008).

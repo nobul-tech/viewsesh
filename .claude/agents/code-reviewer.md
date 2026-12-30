@@ -56,19 +56,19 @@ evidence; judge the diff, the tests and their output.
 
 ## Read first
 
-1. Verify root `AGENTS.md` is already loaded in context (reading `<base>` when
-   the diff modifies it) and read the directory `AGENTS.md` of every touched
-   directory absent from context: their hard rules and invariants are the
+1. Verify root `AGENTS.md` is already loaded in context and read the directory
+   `AGENTS.md` of every touched directory absent from context (reading `<base>`
+   for any guide the diff modifies): their hard rules and invariants are the
    review rules (`D1062-007`).
 2. Inspect each claimed requirement with `npm run --silent rfc` (`--req`,
    `--section`, `--toc`) instead of reading whole RFC files, and look up
    cited `D*` IDs in
    [active-decisions.md](../../docs/engineering/active-decisions.md) or
    [docs/decisions.md](../../docs/decisions.md) (`D8326-005`, `D1062-007`).
-3. `docs/methodology.md` if the diff touches acquisition, hashing, time,
-   dedup or export code (D7141-018).
-4. [RFC-0015](../../rfcs/0015-agentic-development.md) ("Risk tiers and
-   pull request size") and the reference
+3. Read [docs/methodology.md](../../docs/methodology.md) if the diff touches
+   acquisition, hashing, time, dedup or export code (`D7141-018`).
+4. Read [RFC-0015](../../rfcs/0015-agentic-development.md) ("Risk tiers and
+   pull request size", via `npm run --silent rfc`) and the reference
    [review practices](../../docs/engineering/agentic-development.md),
    sections D, H and I.
 

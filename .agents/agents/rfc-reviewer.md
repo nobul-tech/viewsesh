@@ -23,8 +23,9 @@ review (`REQ-PRC-010`, `REQ-PRC-134`) to [code-reviewer.md](code-reviewer.md).
 
 v2.3 (2026-12-29, mission M1062-018-impl-452-context-dedup): replaces the
 disk-read directive for design principles in `## Read first (orchestrator)`
-with deployed-rule context verification and targeted `npm run --silent rfc`
-guidance (`#452`, `D1062-007`).
+with deployed-rule context verification, aligns `npm run --silent rfc`
+guidance (`#452`, `D1062-007`) and updates `## Scope and triggers` for
+`RFC-0040` (`REQ-GOV-060`, `REQ-GOV-063`).
 v2.2 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): replaces
 rejected `RFC-0038` in Pass 0 authorities with Accepted `RFC-0000`
 (`REQ-GOV-029`) and `RFC-0008` (`REQ-BLD-236`) (`D1062-006`).
@@ -37,11 +38,12 @@ Passes 1 to 4 specialist subagents with consolidated four-code taxonomy
 
 ## Scope and triggers
 
-Run this reviewer on every non-bot pull request that adds a new
-`rfcs/NNNN-*.md`, deletes an `rfcs/NNNN-*.md`, changes an RFC's `- Status:`
-line or substantively amends an RFC (`REQ-GOV-025`, `REQ-HRN-180`). Record the
-passing verdict block under `## RFC review` in the pull request body before
-opening or merging. When a change edits `agents/prompts/rfc-reviewer.md`,
+Run this reviewer on every pull request (including bot PRs under `RFC-0040`
+`REQ-GOV-063`) that adds or deletes an `rfcs/NNNN-*.md`, changes normative
+YAML frontmatter (`status:` and related keys, `REQ-GOV-060`) or substantively
+amends an RFC (`REQ-GOV-025`, `REQ-HRN-180`). Record the passing verdict block
+under `## RFC review` in the pull request body before opening or merging. When
+a change edits `agents/prompts/rfc-reviewer.md`,
 `agents/profiles/rfc-reviewer.md` or `agents/skills/rfc-reviewer/**`, run the
 base commit's copy of every file present at `<base>` (`REQ-HRN-181`), falling
 back per-file solely for newly added files and disclosing bootstrap status in
@@ -49,13 +51,14 @@ back per-file solely for newly added files and disclosing bootstrap status in
 
 ## Input
 
-Provide one target plus optional prior-round Disposition Ledger:
+Provide a target, round number and (on Round `2+`) the prior-round Disposition
+Ledger:
 
-- One or more `rfcs/NNNN-*.md` paths (and companion `docs/engineering/rfcs/`
-  supplements if touched).
-- A pull request number or commit range (`<base>..<head>`).
-- Round number (`1` on first pass; `N+1` with the author's Disposition Ledger
-  on follow-up rounds).
+- **Target:** one or more `rfcs/NNNN-*.md` paths (and touched
+  `docs/engineering/rfcs/` supplements), a pull request number or a commit
+  range (`<base>..<head>`).
+- **Round:** `1` on first pass, or `N+1` with the author's Disposition Ledger
+  on follow-up rounds.
 
 When target input is missing, stop and emit `VERDICT: needs-author` naming the
 missing input so the caller can supply it and rerun.
@@ -63,10 +66,12 @@ missing input so the caller can supply it and rerun.
 ## Read first (orchestrator)
 
 1. [agents/skills/rfc-reviewer/SKILL.md](../../agents/skills/rfc-reviewer/SKILL.md)
-   and [agents/profiles/rfc-reviewer.md](../../agents/profiles/rfc-reviewer.md)
-   in full.
+   in full, plus
+   [agents/profiles/rfc-reviewer.md](../../agents/profiles/rfc-reviewer.md)
+   when absent from context.
 2. Verify root `AGENTS.md` and the deployed design-principles rule
-   (`.agents/rules/design-principles.md` or the active harness always-on rule)
+   (`.agents/rules/design-principles.md`,
+   `.cursor/rules/design-principles.mdc`, or the active harness always-on rule)
    are already loaded in context (`D1062-007`), and consult
    [rfcs/0000-rfc-process.md](../../rfcs/0000-rfc-process.md) (or targeted
    sections via `npm run --silent rfc`).
@@ -85,8 +90,8 @@ missing input so the caller can supply it and rerun.
 2. **Fan out Passes 1 to 4 specialist subagents in parallel (isolated,
    read-only `research`):** Dispatch four independent subagents concurrently at
    the pinned SHA, giving each only the target RFC(s), its pass rubric from
-   `SKILL.md` and its narrow domain authorities scoped via `npm run rfc` where
-   helpful (zero cross-pass anchoring):
+   `SKILL.md` and its narrow domain authorities scoped via
+   `npm run --silent rfc` where helpful (zero cross-pass anchoring):
    - Pass 1: Problem framing, scope, UX and alternatives.
    - Pass 2: Architecture, data model, interfaces and bounded paths.
    - Pass 3: Security, hostile input, privacy and forensic integrity.
@@ -106,17 +111,18 @@ missing input so the caller can supply it and rerun.
 4. **Audit Round `2+` Disposition Ledger and deadlock breaker (`REQ-GOV-023`,
    `024`):** On Round `2+`, dispatch targeted verification subagents for passes
    with open or modified findings, verify every `Fixed` blocker directly on
-   disk (`P8`), reject `P11` hygiene violations with `DISPOSITION-LEDGER:
-   incomplete` and `VERDICT: fail`, flag any squashed or force-pushed delta
-   commits in `EVIDENCE:` requiring full diff re-verification against `<base>`,
-   retain origin IDs on still-open items and confirm non-evasive engagement for
-   every `RISK` and `REC`. Halt with `VERDICT: needs-author` whenever any open
-   ID persists at Round `origin + 2`, two consecutive post-revision transitions
-   satisfy `openTotal(r) >= openTotal(r-1)` (`openTotal = OBJECTIONS +
-   CORRECTIONS + UNRESOLVED-FEEDBACK`), or the review reaches `Round 5` with
-   any open finding, directing escalation via `## Unresolved questions` and a
-   session RFI (`D7141-071`) followed by recording `Ruled` and rerunning
-   verification.
+   disk (`P8`), reject `P11` hygiene violations with
+   `DISPOSITION-LEDGER: incomplete` and `VERDICT: fail`, flag any squashed or
+   force-pushed delta commits in `EVIDENCE:` requiring full diff
+   re-verification against `<base>`, retain origin IDs on still-open items and
+   confirm non-evasive engagement for every `RISK` and `REC`. Halt with
+   `VERDICT: needs-author` whenever any open ID persists at Round `origin + 2`,
+   two consecutive post-revision transitions satisfy
+   `openTotal(r) >= openTotal(r-1)` with
+   `openTotal = OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK`, or the review
+   reaches `Round 5` with any open finding, directing escalation via
+   `## Unresolved questions` and a session RFI (`D7141-071`) followed by
+   recording `Ruled` and rerunning verification.
 
 ## Operating limits
 
@@ -151,12 +157,14 @@ BLOCKING: <single line of open OBJ/COR IDs and summaries> | none
 EVIDENCE: <files, sibling RFCs, D* IDs and checks inspected>
 ```
 
-- Emit `VERDICT: pass` only when `OBJECTIONS: 0`, `CORRECTIONS: 0` and
-  `UNRESOLVED-FEEDBACK: 0` after all required passes complete (`PASSES: 0, 1,
-  2, 3, 4` and `completed === dispatched` or `sequential-fallback`) with `P11`
-  sanitized fields.
+- Emit `VERDICT: pass` only when `OBJECTIONS: 0`, `CORRECTIONS: 0`,
+  `UNRESOLVED-FEEDBACK: 0` and `BLOCKING: none` after all required passes
+  complete (`PASSES: 0, 1, 2, 3, 4`, `completed === dispatched` or
+  `sequential-fallback`, and `DISPOSITION-LEDGER:` `none` on Round `1` or
+  `complete` on Round `2+`) with `P11` sanitized fields.
 - Emit `VERDICT: fail` when any `OBJ`, `COR` or unresolved `RISK`/`REC` item
-  remains, naming each blocking ID and its resolution condition.
+  remains or `DISPOSITION-LEDGER: incomplete` triggers, naming each blocking
+  ID or ledger defect and its resolution condition.
 - Emit `VERDICT: needs-author` when target input is missing, Pass 0 hits
   pervasive ambiguity (`PASSES: 0`), a pass subagent stays incomplete after
   retry (`completed < dispatched`), or the deadlock circuit-breaker triggers,
