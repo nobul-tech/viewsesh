@@ -12,6 +12,12 @@ supplement in `docs/engineering/rfcs/` or any governed Markdown file
 [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions, design
 principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
 
+v1.12 (2026-12-30, mission M4589-001-docs-and-rfcs, `#426`): adds pre-review
+`docs/decisions.md` commitment (`REQ-GOV-034`, `D1062-001` superseding
+`D8326-021`, keeping `docs/design-principles.md` standalone per `D2ffd-002`),
+links `docs/engineering/reviews/RRR-TEMPLATE.md` (`REQ-GOV-031`, `D8efc-002`),
+notes calling-session commit ownership for persisted review reports and adds
+`npm run check:review` and `npm run audit:reviews` (`REQ-GOV-032`, `D1062-001`).
 v1.11 (2026-12-29, mission M1062-018-impl-452-context-dedup): replaces the
 disk-read directive for design principles in `## Read before writing` with
 deployed-rule context verification, aligns `npm run --silent rfc` slicing
@@ -141,11 +147,12 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 5. **Decision and principle alignment (`P20`, `P25`).** Ground motivation and
    design in settled `D*` IDs from [docs/decisions.md](../../docs/decisions.md).
    If authority, timing or scope is unclear, pause the disputed change and
-   raise an RFI (`P19`). Record new or amended decisions once adopted in
-   `docs/decisions.md` per step 3 of
-   [Authoring governed Markdown](#authoring-governed-markdown), keeping
-   `docs/design-principles.md` a standalone constitution (`P20`, `D2ffd-002`).
-   Trace the [impact](../../rfcs/0000-rfc-process.md#impact) of each
+   raise an RFI (`P19`). Commit newly adopted `D*` decision rows in
+   `docs/decisions.md` before invoking `rfc-reviewer` (`REQ-GOV-034`,
+   `D1062-001`) so isolated pass workers verify every citation on disk while
+   keeping `docs/design-principles.md` a standalone constitution without
+   two-file parity (`P20`, `D2ffd-002`). Trace the
+   [impact](../../rfcs/0000-rfc-process.md#impact) of each
    replacement and record [decision rollout][rollout] (`REQ-DLV-065`) when
    editing `docs/decisions.md`. Keep the RFC brief by linking to sibling
    documents. Follow the [RFC-0021 source standard][sources], keeping every
@@ -218,17 +225,24 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    an independent [compliance-verifier.md](compliance-verifier.md) pass and
    resolve every blocking finding before pushing.
 3. For new RFCs, RFC deletions, `status:` changes or substantive RFC
-   amendments, run an independent [rfc-reviewer.md](rfc-reviewer.md) pass
-   (`D8326-016`), answer every finding in a Disposition Ledger with
-   non-squashed delta commits until `VERDICT: pass` (`OBJECTIONS: 0`,
-   `CORRECTIONS: 0`, `UNRESOLVED-FEEDBACK: 0`), and record the passing block
-   under `## RFC review` in the PR body (or `EXEMPT: mechanical — <reason>`
-   for purely mechanical edits on existing RFCs, `REQ-GOV-025`).
+   amendments, commit any newly adopted `D*` rows in `docs/decisions.md` first
+   (`REQ-GOV-034`), run an independent [rfc-reviewer.md](rfc-reviewer.md) pass
+   (`D8326-016`, `D8efc-002`), answer every finding in a Disposition Ledger
+   with non-squashed delta commits following
+   [RRR-TEMPLATE.md](../../docs/engineering/reviews/RRR-TEMPLATE.md) until
+   `VERDICT: pass` (`OBJECTIONS: 0`, `CORRECTIONS: 0`,
+   `UNRESOLVED-FEEDBACK: 0`), validate and commit the persisted review report
+   under `docs/engineering/reviews/rfcs/` (`REQ-GOV-030` to `033`), and record
+   the passing 14-field block (including `REPORT:`) under `## RFC review` in
+   the PR body (or `EXEMPT: mechanical — <reason>` for eligible mechanical
+   edits on existing RFCs, `REQ-GOV-025`).
 4. Run `npm run governance:sync`, `npm run lint:md`, `npm run check:refs`,
-   `npm run audit:refs`, `npm run guard -- --staged` and `npm run check`
-   (covering `lint:instructions`, `governance:sync -- --check`,
-   `agents:sync -- --check` and `trace -- --check`), resolving every failure
-   before opening the pull request.
+   `npm run audit:refs`, `npm run check:review -- <report-path>` (for each
+   persisted review report), `npm run audit:reviews`, `npm run guard --
+   --staged` and `npm run check` (covering `lint:instructions`,
+   `governance:sync -- --check`, `agents:sync -- --check`, `audit:reviews` and
+   `trace -- --check`), resolving every failure before opening the pull
+   request (`D1062-001`).
 5. Record doc-review verdicts, compliance-verifier verdict, RFC review verdict,
    `Test changes`, `Review after` (old -> new), `Depends on:` and
    `Agent-Session:` (full session ID) in the pull request body, then run

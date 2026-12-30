@@ -4,11 +4,14 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0000)
 
-Archived `Versions:` entries (`v1.0` to `v1.6`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.7`, newest first) moved verbatim
 from `RFC-0000` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.7 (2026-12-28, M1062-005) marks `REQ-GOV-006`–`015` superseded by Accepted
+  `RFC-0040` (`D1062-002`) and `RFC-0016` `REQ-DLV-065`, splits `REQ-GOV-005`
+  in `## Test plan`, updates `RFC-0040` status notes, and archives `v1.4`.
 - v1.6 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-GOV-004` with `REQ-GOV-026` extending the frozen-ID keep-ID exception
   to non-behavioral legacy `RFI` removal and superseded citation refreshes
