@@ -4,12 +4,21 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.31`) from
+Archived `Versions:` entries (`v1.0` to `v1.32`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). The latest three
 version entries stay in RFC-0005.
 
 ## Versions
 
+- v1.32 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) marks
+  `REQ-HRN-258` to `260` superseded by Accepted `RFC-0040` (`REQ-GOV-060`,
+  `070` to `072`, `075`, `076`, `D2ffd-004`, `D1062-002`; recording the bounded
+  interim `F-HRN-258`/`RFC-4` residual risk until `#424` Milestones 2–4),
+  aligns "Always-loaded text" with `P20` (`D2ffd-002`, `REQ-GOV-050`), notes
+  `P19` overlap on `REQ-HRN-080`/`172` with Accepted `RFC-0041`/`0042`
+  (`D2ffd-006`, `D1062-003`, `D1062-004`), updates `RFC-0040` status references
+  in Design (leaving `REQ-HRN-180` active until `#424` implements
+  `REQ-GOV-063`), and archives `v1.29` in `0005-agent-harness-history.md`.
 - v1.31 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-HRN-028` with `REQ-HRN-182` retiring the mandatory two-file
   `decisions.md`/`design-principles.md` edit parity reminder per `D2ffd-002`
