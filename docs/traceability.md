@@ -259,7 +259,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-070 | 0040 | `tools/agent-sync/test/sync.test.ts`, `tools/governance/test/frontmatter-codemod.test.ts`, `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/governance/test/trace.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-GOV-071 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-072 | 0040 | `tools/governance/test/frontmatter.test.ts`, `tools/governance/test/governance-sync.test.ts` |
-| REQ-GOV-073 | 0040 | `tools/governance/test/governance-sync.test.ts` |
+| REQ-GOV-073 | 0040 | `tools/governance/test/governance-sync-superseded.test.ts`, `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-074 | 0040 | `tools/governance/test/governance-sync.test.ts`, `tools/md-lint/test/dupes.test.ts` |
 | REQ-GOV-075 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-076 | 0040 | `tools/governance/test/governance-sync.test.ts` |
