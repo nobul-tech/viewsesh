@@ -21,8 +21,9 @@ guidance (`#460`, `25bf8672`, `#424`; follow-up `#454`), closed
 `23292d06`, `#450`), landed `#425` GitHub issue governance and
 `issue-preflight` (`#457`, `5fcdd272`), implemented `#452` context
 deduplication and the synced `compliance-verifier` profile (`#466`,
-`3daf5793`, `D1062-007`), and fixed `#464` Windows `REQ-GOV-063` test parity
-(`D7141-095`).
+`3daf5793`, `D1062-007`), fixed `#464` Windows `REQ-GOV-063` test parity
+(`#468`, `9c6af64f`, `D7141-095`), and fixed `#463` `validateCases`
+array-index shadowing and diagnostics in `tools/harness-eval/src/eval.ts`.
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -182,14 +183,25 @@ deduplication and the synced `compliance-verifier` profile (`#466`,
     directives across role prompts in favor of deployed-rule verification.
     Regenerated four-harness subagents, context profiles, and governance
     indexes under passing `npm run check` and `npm test`.
-  - Windows `REQ-GOV-063` test parity
-    ([#464](https://github.com/nobul-tech/viewsesh/issues/464), `D7141-095`):
-    fixed CRLF-fragile `\n`-only fixture replacements in
+  - [#468](https://github.com/nobul-tech/viewsesh/pull/468) (`9c6af64f`,
+    closing [#464](https://github.com/nobul-tech/viewsesh/issues/464),
+    `D7141-095`): fixed CRLF-fragile `\n`-only fixture replacements in
     `tools/md-lint/test/pr-review-check.test.ts` (`delete-design-heading`,
     `delete-fence-in-motivation`, and `modify-fence-in-motivation`) that caused
     empty-commit failures under Git for Windows `core.autocrlf=true`, and added
     no-op mutation guards, `stdout`/`stderr` git-failure diagnostics, and
     cross-platform `core.autocrlf=true` and CRLF-blob parity coverage.
+  - Fixed `validateCases` array-index shadowing in
+    `tools/harness-eval/src/eval.ts`
+    ([#463](https://github.com/nobul-tech/viewsesh/issues/463), `RFC-0014`
+    `REQ-HRN-220`, `RFC-0005` `REQ-HRN-071`, `D40ff-008`): replaced
+    `ts.every(okT)` with indexed validation helpers so cases with three or more
+    targets pass and invalid `adherenceTarget` or case fields fail closed with
+    sanitized item, reason, and repair/retest diagnostics. Added five
+    red-to-green regression tests in
+    `tools/harness-eval/test/validate-cases.test.ts` (under independent
+    `REQ-PRC-134` pre-implementation test review) and regenerated
+    [traceability.md](traceability.md), keeping `F-HRN-220` `failing` per `P8`.
 - **Next:**
   - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocks
     `#424`): clean remaining legacy `audit:refs` findings outside the `#460`
