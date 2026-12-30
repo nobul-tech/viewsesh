@@ -487,11 +487,10 @@ number in the `#425` activation PR before enabling enforcement.)*
    node-computed 7-day ISO `Due date:` and `activeOperationalMilestone` env
    resolution compatible with `report-failure.test.ts`).
 5. Share the single unified linear `O(n)` `countSentences()` helper (`RFC-0040`
-   `REQ-GOV-051`/`070`, `D1062-005`) canonically hosted in acyclic leaf
-   `tools/governance/src/decisions.ts` across `decisions.ts`, `issue-lint.ts`
-   and `tools/repo-check/src/progress.ts` (`REQ-PRC-082`; staged in
-   `tools/repo-check/src/sentences.ts` and relocated on `#424` Milestone 2
-   if `#425` precedes `#424`).
+   `REQ-GOV-051`/`070`, `D1062-005`), live in acyclic leaf
+   `tools/governance/src/decisions.ts` and shared directly across
+   `decisions.ts`, `tools/repo-check/src/issue-lint.ts` and
+   `tools/repo-check/src/progress.ts` (`REQ-PRC-082`).
 6. Ship plain-Node `npm run issue:view -- <n> [--json]` (`schemaVersion: 1`,
    T8 ANSI/C0/C1/bidi sanitization across body, comments and dependency titles,
    `256`-char dependency-title cap, bounded output, random-nonce untrusted-data

@@ -26,12 +26,15 @@ superseded_by: []
 Versions:
 
 - v1.16 (2026-12-30, `#425`; no requirement changed, `D7141-041`): shifts
-  `### Boundaries with other RFCs` and `### Work queue` to live `P19` overlap
-  under `D2ffd-006` and Accepted [RFC-0041](0041-github-issue-governance.md)
-  (`D1062-003`, `REQ-ISS-004`, `REQ-ISS-014`) retiring standalone
-  `rfi`-labelled GitHub issues across frozen `REQ-PRC-095`, `REQ-PRC-101` and
-  `REQ-PRC-102` while preserving every frozen `REQ-PRC-*` row intact, and
-  archives `v1.13` in `0015-agentic-development-history.md`.
+  `### Boundaries with other RFCs`,
+  `### Delegation, worktrees, progress and handoff` (session handoffs),
+  `### Work queue` and `0015-agentic-development-test-plan.md` to live `P19`
+  overlap under `D2ffd-006` and Accepted
+  [RFC-0041](0041-github-issue-governance.md) (`D1062-003`, `REQ-ISS-004`,
+  `REQ-ISS-014`) retiring standalone `rfi`-labelled GitHub issues across
+  frozen `REQ-PRC-095`, `REQ-PRC-101` and `REQ-PRC-102` while preserving
+  every frozen `REQ-PRC-*` row intact, and archives `v1.13` in
+  `0015-agentic-development-history.md`.
 
 - v1.15 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
   after) applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
@@ -531,10 +534,13 @@ sources. See [Work queue](#work-queue) for the milestone line.
   delegating agent inspects its transcript and git state directly before
   deciding the next action. Departing session commanders write structured
   handoffs (`main` SHA, open PRs and dependencies, active worktrees, full
-  session ID, and each open item and open RFI as its issue number with its
-  condensed form); resuming sessions reconstruct any missing fields from
-  `git`, `gh pr list`, `gh issue list`, `docs/progress.md` and transcripts
-  before starting new work.
+  session ID, each open work item by its issue number with its condensed
+  form, and unresolved open RFIs inline rather than as retired
+  `rfi`-labelled issues per `P19`, `D2ffd-006` and Accepted
+  [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-004`); resuming
+  sessions reconstruct any missing fields from `git`, `gh pr list`,
+  `gh issue list`, `docs/progress.md` and transcripts before starting new
+  work.
 - **Process health (REQ-PRC-024, REQ-PRC-025):** flaky tests are
   quarantined with a tracking issue recording non-determinism evidence
   within one day instead of retried silently (coordinating with an

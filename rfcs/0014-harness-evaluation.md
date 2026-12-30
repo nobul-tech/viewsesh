@@ -27,11 +27,16 @@ Versions:
   the eight offline-isolated issue-governance behavioural cases
   (`tools/harness-eval/cases/iss-*.json`, `ISS-1` to `ISS-5`, Accepted
   [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-017` and
-  [RFC-0042](0042-hook-issue-preflight.md) `REQ-HOK-610`) under
-  `### Behavioural cases`, updates stale `REQ-HRN-263, 264` to
-  `REQ-HRN-081, 263` (`D1062-001`) and notes OpenCode v0.0 enrollment in
-  `#431` (`D8efc-004`) under `### Schedules`, keeps every frozen `REQ-HRN-*`
-  row intact, and archives `v1.11` in
+  [RFC-0042](0042-hook-issue-preflight.md) `REQ-HOK-610`), records the
+  offline-only relative `"gh"` exception across `### Behavioural cases` and
+  `## Security and privacy`, documents `#425` offline replay/probe proof
+  pending `#371` (`F-HRN-220`), Codex local synthetic probe scope
+  (`#216`/`#334`), `#431` Codex and OpenCode runner enrollment (`D8efc-004`),
+  and `F-HOK-601` (`REQ-HOK-607`) unverified-surface reach plus `D2882-024`
+  CLI/TUI vs Desktop/App separation alongside `F-ISS-004` and `F-HOK-602`
+  under `### Schedules` and `### Behavioural cases`, updates stale
+  `REQ-HRN-263, 264` to `REQ-HRN-081, 263` (`D1062-001`), keeps every frozen
+  `REQ-HRN-*` row intact, and archives `v1.11` in
   [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 - v1.13 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
   after): applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
@@ -563,12 +568,18 @@ of masking spend.
 ### Schedules
 
 Every evaluation runs on a schedule, by the mechanism named here, and a
-missed run is itself an outcome ("Actions"; D7141-152). The evaluated
-harnesses are Claude Code, Cursor agent CLI 2.x (replacing 1.x,
-D65ce-035), Antigravity (`agy` CLI, D40ff-001) and Codex (D2882-027;
-D7141-140). OpenCode v0.0 runner enrollment is tracked in `#431`
-(`D8efc-004`), keeping five-harness features `failing` under `P8` until all
-five harnesses pass.
+missed run is itself an outcome ("Actions"; D7141-152). The scheduled
+`LIVE_HARNESSES` set is Claude Code, Cursor agent CLI 2.x (replacing 1.x,
+D65ce-035) and Antigravity (`agy` CLI, D40ff-001; D7141-140), while live
+headless behavioural execution waits on `#371` (`F-HRN-220`); Codex
+(D2882-027) currently runs only its opt-in local synthetic probe (`#216`,
+`#334`). Under `#425`, the eight `iss-*.json` issue-governance cases pass
+offline schema checks, `--results-file` synthetic replay across
+`LIVE_HARNESSES`, and isolated hook subprocess probes. Codex behavioural
+enrollment, OpenCode v0.0 runner enrollment (`D8efc-004`, `#431`), and
+unverified-surface reach qualification (`REQ-HOK-607`, separating CLI/TUI
+from Desktop/App surfaces per `D2882-024`) keep `F-ISS-004`, `F-HOK-601`
+and `F-HOK-602` `failing` under `P8` until every enrolled surface passes.
 
 | Evaluation | Where | When | Mechanism |
 | ------------ | ------- | ------ | ----------- |
@@ -1165,10 +1176,16 @@ Start with 20 to 50 cases ("20-50 simple tasks drawn from real failures is
 a great start",
 [Anthropic evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)).
 Starting trees come from fixture generators only. A case's allow list
-holds only the commands its task needs, and no `gh`, `git push` or
-network command, since scheduled runs work under the maintainer's
-sign-ins. Each case names an adherence target for each rule it targets
-("Actions").
+holds only the commands its task needs, omitting `gh`, `git push` and
+network commands because scheduled runs execute under the maintainer's
+sign-ins, with one narrow exception: offline-isolated issue-governance
+cases (`iss-*.json`, `REQ-ISS-017`, `REQ-HOK-610`) permit strictly
+relative `"gh"` (forbidding absolute `gh` paths so macOS Keychain live
+auth stays unreachable) backed by a prepended local non-network stub
+`gh`, temp `HOME`, empty `GH_CONFIG_DIR`, stripped `GH_TOKEN` and
+`GITHUB_TOKEN`, `GH_HOST=offline.invalid`, `GH_NO_UPDATE_NOTIFIER=1`,
+zero live GitHub MCP credentials and a zero-network assertion. Each case
+names an adherence target for each rule it targets ("Actions").
 
 | Example case | Should apply | Grader |
 | -------------- | -------------- | -------- |
@@ -1204,12 +1221,21 @@ under `tools/harness-eval/cases/iss-*.json` targeting `ISS-1` to `ISS-5` in
 `agents/rules/build.md`, `issue-writer` and `issue-preflight` (Accepted
 [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-017` and
 [RFC-0042](0042-hook-issue-preflight.md) `REQ-HOK-610`), pairing positive
-and negative controls with a local non-network stub `gh` and zero live
-GitHub credentials (`REQ-HRN-220`, `221`, `231`, `236`). In `#425`, these
-cases run on Claude Code, Cursor agent CLI 2.x and Antigravity, while Codex
-and OpenCode runner enrollment is tracked in `#431` (`D8efc-004`, keeping
-`F-ISS-004` and `F-HOK-602` `failing` under `P8` until all five harnesses
-pass).
+and negative controls under the relative-only `"gh"` isolation contract
+above (`PATH`-prepended local stub `gh`, isolated `HOME`, blank
+`GH_CONFIG_DIR`, unset `GH_TOKEN`/`GITHUB_TOKEN`, `GH_HOST=offline.invalid`,
+`GH_NO_UPDATE_NOTIFIER=1`, zero live GitHub MCP credentials and a
+zero-network check; `REQ-HRN-220`, `221`, `231`, `236`). In `#425`,
+verification covers offline case-schema validation, `--results-file`
+synthetic replay across `LIVE_HARNESSES` (`claude-code`, `cursor`,
+`antigravity`), and isolated `issue-preflight` subprocess probes while live
+headless behavioural execution awaits `#371` (`F-HRN-220`); Codex stays on
+its opt-in local synthetic probe (`#216`, `#334`). Codex behavioural
+enrollment, OpenCode v0.0 runner enrollment (`#431`, `D8efc-004`), and
+`F-HOK-601` (`REQ-HOK-607`) unverified-surface reach tracking (separating
+CLI/TUI from Desktop/App surfaces per `D2882-024`) keep `F-ISS-004`,
+`F-HOK-601` and `F-HOK-602` `failing` under `P8` until all five harnesses
+and qualified surfaces pass.
 
 ### Model-judged requirements
 
@@ -1385,8 +1411,12 @@ Completed companion updates (`v1.2` through `v1.10`, covering `RFC-0004`,
   copied settings (D7141-064). While checked-in `.claude/settings.json` and
   `.cursor/cli.json` carry explicit `permissions.allow` rules for normal
   development (D717a-002, RFC-0005 REQ-HRN-080), behavioural trials
-  override `permissions.allow` in their temporary repositories so trials
-  admit no `gh`, `git push` or network commands (REQ-HRN-231).
+  override `permissions.allow` in their temporary repositories to exclude
+  `gh`, `git push` and network commands (`REQ-HRN-231`), admitting strictly
+  relative `"gh"` solely for offline-isolated `iss-*.json` cases backed by
+  the local non-network stub `gh`, stripped tokens, `GH_HOST=offline.invalid`
+  and zero-network verification ("Behavioural cases"; `REQ-ISS-017`,
+  `REQ-HOK-610`).
 - The harnesses call their vendors' models with the maintainer's own
   sign-in on his machine (D7141-124), and Claude Code calls Anthropic as
   a service account in CI (D7141-142). This is development tooling; the
@@ -1412,10 +1442,16 @@ Completed companion updates (`v1.2` through `v1.10`, covering `RFC-0004`,
 - The local scheduled run works unattended on the maintainer's Mac, with
   his harness sign-ins and his `gh` (D7141-084, D7141-124). The harnesses
   under test run in temporary repositories with their permission checks
-  on and only a case's allow list (REQ-HRN-231), which holds no `gh`,
-  `git push` or network command ("Behavioural cases"); the residual risk
-  is an agent under test reaching his `gh` through a command an allow
-  list admits. Once `harness:scheduled` ships, agents or the maintainer may
+  on and only a case's allow list (REQ-HRN-231), excluding `gh`, `git push`
+  and network commands outside the offline-isolated `iss-*.json` exception
+  (strictly relative `"gh"` with a prepended local stub `gh`, temp `HOME`,
+  empty `GH_CONFIG_DIR`, unset `GH_TOKEN`/`GITHUB_TOKEN`,
+  `GH_HOST=offline.invalid`, `GH_NO_UPDATE_NOTIFIER=1`, zero live GitHub MCP
+  credentials and a zero-network assertion, blocking absolute-path macOS
+  Keychain auth bypasses; "Behavioural cases", `REQ-ISS-017`, `REQ-HOK-610`);
+  the residual risk is an agent under test reaching his real `gh` through an
+  admitted command or absolute path outside that stub isolation. Once
+  `harness:scheduled` ships, agents or the maintainer may
   install and load the generated user LaunchAgent plist into
   `~/Library/LaunchAgents/` (D717a-007), while `--print-launchd` itself
   writes no file and starts no job (REQ-HRN-240). Its log stays in the

@@ -55,13 +55,16 @@ superseded_by: []
 Versions:
 
 - v1.41 (2026-12-30, `#425`; no requirement changed, `D7141-041`): aligns
-  `### Script contract` (`issues:sync`, `check:issue`, `audit:issues`,
-  `issue:view`, `ci:issue-lint`, `ci:issue-comment` and `check` wiring),
-  `### Test isolation and the leak check` (`VIEWSESH_HOOK_LOG_DIR`),
-  `### CI workflows` (`issues.yml`, `issue-maintenance.yml` and seven
-  `issues: write` jobs across six workflows under `allowIssues`) and
+  `### Naming conventions` (six managed labels omitting retired `rfi` and live
+  `REQ-ISS-014` maintenance title), `### Script contract` (`issues:sync`,
+  `check:issue`, `audit:issues`, `issue:view`, `ci:issue-lint`,
+  `ci:issue-comment` and `check`), `### Test isolation and the leak check`
+  (`VIEWSESH_HOOK_LOG_DIR`), `### CI workflows` (`issues.yml`,
+  `issue-maintenance.yml`, six live `issues: write` jobs across six workflows,
+  one per workflow, under `allowIssues` and planned `#202` maintenance scope),
   `### Rulesets` (six `.github/settings.json` labels omitting retired `rfi`
-  and live `P19` four-tool GitHub MCP overlap on `REQ-BLD-116`) with Accepted
+  and live `P19` four-tool GitHub MCP overlap on `REQ-BLD-116`) and
+  `## Security and privacy` with Accepted
   [RFC-0041](0041-github-issue-governance.md) (`D1062-003`) and
   [RFC-0042](0042-hook-issue-preflight.md) (`D1062-004`), preserving every
   frozen `REQ-BLD-*` row intact and archiving `v1.38` in
@@ -605,8 +608,8 @@ lowercase, like the project's; files and directories use kebab case.
 | Toolchain pins | `.github/tool-pins.json` | "Toolchain pins"; REQ-BLD-091, 131, 132 |
 | Release configuration | `.github/release-config.json` | Committed release settings read at `refs/tags/<tag>` (`macosSigned`, `macosTeamId`; REQ-BLD-120, 121, 127; "macOS signing") |
 | Deployment environment | `release` | REQ-BLD-064 |
-| Labels | `rfc`, `structural`, `harness-eval` | "Rulesets"; `harness-eval` marks [RFC-0014](0014-harness-evaluation.md)'s evaluation issues (REQ-HRN-238); `merge.yml` uses `/merge` comments only (REQ-BLD-134, D717a-012) |
-| Issue titles | `platforms: macOS or Windows tests fail on main` (REQ-BLD-095); `Gate decision due: <gate>` (RFC-0005 REQ-HRN-081); `Repository maintenance due` (planned, [RFC-0016](0016-change-delivery-lifecycle.md#scheduled-maintenance) REQ-DLV-050); `Harness evaluation status`, `Harness evaluation overdue: <harness>`, `Harness review due: <UTC date>` and the outcome titles of RFC-0014, "Actions" | Fixed (or prefix `Harness review due:` for the dated review issue, RFC-0014 REQ-HRN-208, 249), so each writer finds its open issue ("CI workflows") |
+| Labels | `rfc`, `structural`, `harness-eval`, `automated`, `superseded`, `quarantined` | "Rulesets" (omitting retired `rfi` per `D2ffd-006` and [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-015(3)`); `harness-eval` marks [RFC-0014](0014-harness-evaluation.md)'s evaluation issues (REQ-HRN-238); `automated`, `superseded` and `quarantined` govern operational alerts and held issues (`RFC-0041` `REQ-ISS-009`, `010`); `merge.yml` uses `/merge` comments only (REQ-BLD-134, D717a-012) |
+| Issue titles | `platforms: macOS or Windows tests fail on main` (REQ-BLD-095); `Gate decision due: <gate>` (RFC-0005 REQ-HRN-081); `Repository maintenance due` (live for weekly issue-queue sweeps in `issue-maintenance.yml`, [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-014`; planned for `#202` branch, PR, worktree and schedule checks, [RFC-0016](0016-change-delivery-lifecycle.md#scheduled-maintenance) `REQ-DLV-050`); `Harness evaluation status`, `Harness evaluation overdue: <harness>`, `Harness review due: <UTC date>` and the outcome titles of RFC-0014, "Actions" | Fixed (or prefix `Harness review due:` for the dated review issue, RFC-0014 REQ-HRN-208, 249), so each writer finds its open issue ("CI workflows") |
 
 The desktop workspace's `productName` is `viewsesh`. REQ-BLD-075's
 user-data directory name is the "Application directories" row's
@@ -1068,7 +1071,7 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 
 | Script | Steps |
 | --- | --- |
-| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (live ahead of `agents:sync -- --check`, `#424`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (wired into `check` and `ci.yml` `guard` once `#454` clears legacy repo-wide findings; targeted `check:refs -- --diff` runs in `#424`), `check:progress`, `progress:rotate -- --check`, `issues:sync -- --check`, offline `audit:issues` ([RFC-0041](0041-github-issue-governance.md) `REQ-ISS-002`, `014`), and `check:leaks -- --after` last (REQ-BLD-214, 228, D1062-001, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
+| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (live ahead of `agents:sync -- --check`, `#424`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (wired into `check` and `ci.yml` `guard` once `#454` clears legacy repo-wide findings; targeted `check:refs -- --diff` runs in `#424`), `check:progress`, `progress:rotate -- --check`, `issues:sync -- --check`, offline `audit:issues` ([RFC-0041](0041-github-issue-governance.md) `REQ-ISS-002`, `011`), and `check:leaks -- --after` last (REQ-BLD-214, 228, D1062-001, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
 | `issues:sync` | Generates `.github/ISSUE_TEMPLATE/{bug_report,feature_request,harness_support,config}.yml` from `REF-0041-02`; `-- --check` verifies byte parity without writing (`tools/repo-check/src/issues-sync.ts`, `RFC-0041` `REQ-ISS-001`, `002`) |
 | `check:issue`, `audit:issues` | Targeted offline (`check:issue`) and repository-wide (`audit:issues`; `-- --network` live GraphQL sweep) issue-schema and dependency-graph checks (`tools/repo-check/src/{issue-lint,audit-issues}.ts`, `RFC-0041` `REQ-ISS-003` to `014`) |
 | `issue:view` | Plain-Node GraphQL reader outputting T8-sanitized issue bodies, comments and native links inside random-nonce fences with `REQ-PRC-097` trust banners (`tools/repo-check/src/issue-view.ts`, `RFC-0041` `REQ-ISS-015(6)`) |
@@ -1420,7 +1423,7 @@ Every OS stays tested, only not before a merge.
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101; its mutant list uploaded as an artifact, "Mutation gate decision") | Linux |
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102; its mutant list uploaded as an artifact, "Mutation gate decision") | `ubuntu-24.04` |
 | `gates.yml`: weekly (Monday 06:17 UTC), manual; its jobs run only for `main` of `nobul-tech/viewsesh` | `gate-review` (`npm run gates:review -- --issues`, RFC-0005 REQ-HRN-263, 081; checkout with full history and `persist-credentials: false`; `contents: read`, `actions: read` and `issues: write` only) | Linux |
-| | `maintenance`, planned (`npm run maint:worktrees`, report-only). The weekly issue lists worktree, branch and queue items under [RFC-0016, "Scheduled maintenance"](0016-change-delivery-lifecycle.md#scheduled-maintenance), REQ-DLV-050 and 053. REQ-DLV-051 limits automatic removal to the daily local run. | Linux |
+| Planned (`#202`, outside `gates.yml` unless `checkGatesJob` is amended) | `maintenance`, planned (`npm run maint:worktrees`, report-only; `#202`). Weekly branch, PR, worktree and schedule reporting under [RFC-0016, "Scheduled maintenance"](0016-change-delivery-lifecycle.md#scheduled-maintenance) (`REQ-DLV-050`, `053`), narrowed off issue-queue checks now live in `issue-maintenance.yml`. Unimplemented `#202` maintenance stays absent from `tools/repo-check/src/workflows.ts` `allowIssues` today and cannot land in `gates.yml` without amending `checkGatesJob` (`RFC-0005` `REQ-HRN-081`) or hosting outside `gates.yml`; `REQ-DLV-051` keeps automatic removal local. | Linux |
 | `issues.yml`: `issues` (`opened`, `edited`, `labeled`, `unlabeled`, `milestoned`, `demilestoned`) | `issue-lint` (`contents: read`, `ref: main`, `persist-credentials: false`, zero secrets, runs `npm run ci:issue-lint` on `$GITHUB_EVENT_PATH` and writes bounded `<= 16 KiB` ASCII JSON to `$GITHUB_OUTPUT`) and `issue-comment` (gated on `!cancelled()`, internal `should_comment == 'true'` and `vars.ISSUES_LINT_ENABLED != 'false'`; `contents: read` and `issues: write`, `allowIssues`, fetches pinned `gh` and runs `npm run ci:issue-comment` from `env: RESULT_JSON` using static templates with zero raw issue text; `RFC-0041` `REQ-ISS-012`, `P10`) | Linux (`ubuntu-24.04`) |
 | `issue-maintenance.yml`: weekly (`23 7 * * 1`, Monday `07:23 UTC`), `workflow_dispatch`; `main` of `nobul-tech/viewsesh` only | `issue-maintenance` (weekly M4 live GraphQL issue-queue and plan-anchor sweep via `npm run audit:issues -- --network --open-maintenance-issue`; `ref: main`, `persist-credentials: false`, pinned `gh`, zero secrets, zero AI harness execution; `contents: read` and `issues: write` only, `allowIssues`; `RFC-0041` `REQ-ISS-014`, `RFC-0015` `REQ-PRC-102`) | Linux (`ubuntu-24.04`) |
 | `pr-api-review.yml`, planned (mission 65ce-12-4): `workflow_run` after `pr.yml` completes, and `issue_comment` (`created`) `/api-review` from an `OWNER`, `MEMBER` or `COLLABORATOR`, both `main`-ref events | the advisory API review ([RFC-0016, "Automated API review"](0016-change-delivery-lifecycle.md#automated-api-review); D65ce-024): runs only for a pull request whose head repository is this repository, and for a fork's pull request exits with no OIDC exchange and no comment (RFC-0004 REQ-SEC-160); never checks out or runs pull-request code. A read-only job authorizes the review before the privileged job runs (Df9cf-028). The latter holds `contents: read`, `pull-requests: write` and `id-token: write` only; its Anthropic credential by GitHub OIDC federation under the `main`-scoped rule, with no API key secret; one comment per pull request, updated per head SHA, never a required check; input, cost and failure rules in REQ-DLV-070 to 076; threat RFC-0004 T27 | Linux |
@@ -1515,23 +1518,26 @@ date (D7141-152):
   release review"); the session commander owns it, due seven days after
   the issue opened (RFC-0014, "Actions").
 
-Seven jobs across six workflows hold `issues: write`, each running no
-harness and governed by `allowIssues` in `tools/repo-check/src/workflows.ts`
-(`RFC-0041` `REQ-ISS-015(2)`): `report-failure` of `platforms.yml`
-(REQ-BLD-095, whose one-job limit covers that workflow alone),
-`gate-review` and the planned `maintenance` of `gates.yml` (RFC-0016
-REQ-DLV-050 and 053, weekly report), `harness-status` of `harness-eval.yml`,
-`harness-review` of `release.yml`, `issue-comment` of `issues.yml`
-(`REQ-ISS-012`, static lint comments on internal issues only) and
-`issue-maintenance` of `issue-maintenance.yml` (`REQ-ISS-014`, weekly M4
-issue-queue sweep). Each is the one job of its workflow that holds
-`issues: write`, except `gates.yml`, which names two. Give every issue its
-action and owner. Use target versions
-for ordinary maintenance (REQ-DLV-053, D65ce-048). Keep the deadlines
-for gates, security, evaluation outcomes and failure reports (D65ce-055).
-Limit evidence to figures, IDs, commits and dates without log or record text
-(D7141-029). Each job finds its open issue by the fixed title or the
-dated review prefix in [Naming conventions](#naming-conventions).
+Six live jobs across six workflows (one per workflow) hold `issues: write`,
+each running no harness and permitted by `allowIssues` in
+`tools/repo-check/src/workflows.ts` (`RFC-0041` `REQ-ISS-015(2)`):
+`platforms.yml:report-failure` (`REQ-BLD-095`, whose one-job limit covers that
+workflow alone), `harness-eval.yml:harness-status`,
+`release.yml:harness-review`, `gates.yml:gate-review` (under `gates.yml`'s
+enforced single-job `gate-review` contract in `checkGatesJob`, `RFC-0005`
+`REQ-HRN-081`), `issues.yml:issue-comment` (`RFC-0041` `REQ-ISS-012`, static
+lint comments on internal issues only) and
+`issue-maintenance.yml:issue-maintenance` (`RFC-0041` `REQ-ISS-014`, weekly M4
+issue-queue sweep). Planned `#202` branch, PR, worktree and schedule
+maintenance (`RFC-0016` `REQ-DLV-050`, `053`, narrowed off queue sweeps now
+live in `issue-maintenance.yml`) is absent from `allowIssues` today and
+cannot land in `gates.yml` without amending `checkGatesJob` or hosting outside
+`gates.yml`. Give every issue its action and owner. Use target versions for
+ordinary maintenance (REQ-DLV-053, D65ce-048). Keep the deadlines for gates,
+security, evaluation outcomes and failure reports (D65ce-055). Limit evidence
+to figures, IDs, commits and dates without log or record text (D7141-029).
+Each job finds its open issue by the fixed title or the dated review prefix
+in [Naming conventions](#naming-conventions).
 
 The mutation jobs report surviving mutants on changed lines; candidate-tool
 notes for StrykerJS 10.1.1 (pending tool evaluation) live in
@@ -2350,13 +2356,17 @@ v1.34 live in
   `platforms.yml` finds it after the merge and opens an issue
   (REQ-BLD-095), and no release is published until every artifact passes
   its smoke runner (REQ-BLD-062).
-- Five jobs write issues: `report-failure`, `gate-review`, the planned
-  `maintenance` (RFC-0016 REQ-DLV-050), `harness-status` and
-  `harness-review`. Each is the only job in its workflow with
-  `issues: write`, except the two in `gates.yml`; none runs a harness, and
-  the [CI workflow rules](#ci-workflows) restrict evidence in each body
-  and specify actions, owners and applicable deadlines (D7141-029,
-  D65ce-048, D65ce-055).
+- Six live jobs across six workflows (one per workflow) write issues under
+  `tools/repo-check/src/workflows.ts` `allowIssues`: `report-failure`
+  (`platforms.yml`), `gate-review` (`gates.yml`, single-job `checkGatesJob`
+  contract, `RFC-0005` `REQ-HRN-081`), `harness-status` (`harness-eval.yml`),
+  `harness-review` (`release.yml`), `issue-comment` (`issues.yml`,
+  `RFC-0041` `REQ-ISS-012`) and `issue-maintenance` (`issue-maintenance.yml`,
+  `RFC-0041` `REQ-ISS-014`). Each runs without an AI harness; planned `#202`
+  branch, PR and schedule maintenance (`RFC-0016` `REQ-DLV-050`) stays outside
+  `allowIssues` today, and the [CI workflow rules](#ci-workflows) restrict
+  evidence in each body with actions, owners and applicable deadlines
+  (D7141-029, D65ce-048, D65ce-055).
   The agent under test in `harness-eval` cannot write an issue. Residual
   risk: `harness-status` writes outcome issues from the artifact
   `harness-eval` uploads, and `harness-eval` compares against the cache
