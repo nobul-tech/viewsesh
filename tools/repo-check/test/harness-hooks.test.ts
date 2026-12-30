@@ -436,3 +436,66 @@ test('REQ-HOK-606 checkHarnessHooks exports OPENCODE_CONFIG and enforces GitHub 
   assert.deepEqual(liveResult.findings, []);
   assertChecked(liveResult, [OPENCODE_CONFIG_REL]);
 });
+
+test('REQ-HRN-071, REQ-HOK-606: checkHarnessHooks reports malformed non-string entries in .claude/settings.json permissions.deny with reason and remediation without echoing raw values', async (t) => {
+  const { scanP11 } = await import('../src/p11.ts');
+
+  const plantedSecret = ['gh', 'p_', 'ClaudeDenySecret012345678'].join('');
+  const plantedEmail = ['car' + 'ol', 'corp-mail.io'].join('@');
+
+  // Clean baseline negative control (REQ-GOV-029).
+  const clean = checkHarnessHooks(repo(t));
+  assert.deepEqual(clean.findings, [], `clean harness hooks must produce zero findings; got ${JSON.stringify(clean.findings)}`);
+  assertChecked(clean, [CLAUDE_SETTINGS, CURSOR_HOOKS, AGY_HOOKS, OPENCODE_CONFIG_REL]);
+
+  const malformedEntries: Array<{ label: string; entry: unknown; forbiddenRaw: readonly string[] }> = [
+    { label: 'numeric entry', entry: 987654, forbiddenRaw: ['987654'] },
+    { label: 'boolean entry', entry: true, forbiddenRaw: [] },
+    { label: 'null entry', entry: null, forbiddenRaw: [] },
+    {
+      label: 'object entry with planted secret and email',
+      entry: { raw_untrusted_deny_key: plantedSecret, contact: plantedEmail },
+      forbiddenRaw: [plantedSecret, plantedEmail, 'raw_untrusted_deny_key'],
+    },
+    { label: 'nested array entry', entry: ['raw_nested_deny_sentinel'], forbiddenRaw: ['raw_nested_deny_sentinel'] },
+  ];
+
+  for (const tc of malformedEntries) {
+    const claude = validClaude();
+    (claude.permissions.deny as unknown[]).push(tc.entry);
+    const res = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claude) }));
+    const nonString = res.findings.find(
+      (f) =>
+        f.req === 'REQ-HOK-606' && f.path === CLAUDE_SETTINGS && /permissions\.deny/.test(f.message) && /non-string|must\s+be\s+a?\s*string/i.test(f.message),
+    );
+    assert.ok(
+      nonString !== undefined,
+      `${tc.label}: expected REQ-HOK-606 finding naming permissions.deny and non-string reason even when required MCP denies exist; got ${JSON.stringify(res.findings)}`,
+    );
+    assert.match(
+      nonString.message,
+      /(?:remove|replace|restore|fix|update|keep)/i,
+      `${tc.label}: finding must include actionable remediation; got "${nonString.message}"`,
+    );
+    assert.match(nonString.message, /hook maintainer/i, `${tc.label}: finding must name owner hook maintainer; got "${nonString.message}"`);
+    assert.match(nonString.message, /npm run check/, `${tc.label}: finding must include npm run check retest; got "${nonString.message}"`);
+    assert.deepEqual(scanP11(nonString.message), [], `${tc.label}: finding message must be P11-clean`);
+    for (const raw of tc.forbiddenRaw) {
+      assert.equal(nonString.message.includes(raw), false, `${tc.label}: zero-echo violated — finding leaked "${raw}" in "${nonString.message}"`);
+    }
+  }
+
+  // Combined case: non-string entry + missing required mcp__github__update_issue reports BOTH findings without echoing planted secret.
+  const combinedClaude = validClaude();
+  combinedClaude.permissions.deny = ['Read(//**/.env)', 'mcp__github__create_issue'];
+  (combinedClaude.permissions.deny as unknown[]).push({ raw_combined_deny_key: plantedSecret });
+  const combinedRes = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(combinedClaude) }));
+  assertFinding(combinedRes, 'REQ-HOK-606', CLAUDE_SETTINGS, 'mcp__github__update_issue');
+  const combinedNonString = combinedRes.findings.find(
+    (f) =>
+      f.req === 'REQ-HOK-606' && f.path === CLAUDE_SETTINGS && /permissions\.deny/.test(f.message) && /non-string|must\s+be\s+a?\s*string/i.test(f.message),
+  );
+  assert.ok(combinedNonString !== undefined, `combined case must report non-string permissions.deny entry; got ${JSON.stringify(combinedRes.findings)}`);
+  assert.equal(combinedNonString.message.includes(plantedSecret), false, 'combined case must not echo planted secret');
+  assert.equal(combinedNonString.message.includes('raw_combined_deny_key'), false, 'combined case must not echo raw object key');
+});

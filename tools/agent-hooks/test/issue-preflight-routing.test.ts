@@ -935,3 +935,338 @@ test('REQ-HOK-604: invalid defined VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS surfaces 
     assert.equal(codexClean.res.stderr, '', `${label} codex: stderr must be empty`);
   }
 });
+
+test('REQ-HRN-071, REQ-HOK-604: blank or whitespace-only VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT emits sanitized warning without raw echo while falling back to default issue-lint.ts', async (t) => {
+  const mod = await loadIssuePreflight();
+  const p11 = (await import(pathToFileURL(path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'p11.ts')).href)) as {
+    scanP11(text: string): Array<{ kind: string; message: string }>;
+  };
+  const preEmit = (await import(pathToFileURL(CORE_MOD_PATH).href)) as {
+    validatePreEmission(input: {
+      harness: 'claude-code' | 'cursor' | 'antigravity' | 'codex' | 'opencode';
+      stdout: string;
+      stderr: string;
+      cursorEvent?: 'preToolUse' | 'beforeShellExecution';
+    }): { ok: boolean; failedStep?: number; message?: string };
+  };
+
+  type EvalWithSkip = (input: IssuePreflightInput, opts?: IssuePreflightOptions & { skipLog?: boolean }) => IssuePreflightDecision;
+  const evalPreflight = mod.evaluateIssuePreflight as EvalWithSkip;
+
+  const tmp = makeTempDir(t, 'viewsesh-ip-lint-script-env-');
+  const homeDir = path.join(tmp, 'home');
+  const logDir = path.join(tmp, 'hook-logs');
+  const repo = path.join(tmp, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  initViewseshRepo(repo, homeDir);
+  fs.writeFileSync(path.join(repo, 'valid.md'), validTaskBody(), 'utf8');
+  fs.writeFileSync(
+    path.join(repo, 'invalid.md'),
+    ['Missing condensed prefix.', '', '## Implementation plan', '', 'Non-compliant body.', ''].join('\n'),
+    'utf8',
+  );
+
+  // Valid non-blank override script exiting 0 even on invalid.md (proves valid env override still works cleanly).
+  const allowAllStubScript = path.join(tmp, 'stub-allow-all.mjs');
+  fs.writeFileSync(allowAllStubScript, 'process.exit(0);\n', 'utf8');
+
+  const codexScript = path.join(REPO_ROOT, 'tools', 'agent-hooks', 'src', 'codex.ts');
+  const baseEnv = cleanEnv({ HOME: homeDir, USERPROFILE: homeDir, VIEWSESH_HOOK_LOG_DIR: logDir });
+  delete baseEnv.VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS;
+  delete baseEnv.VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT;
+
+  const cmd = 'gh issue create --type Task --milestone v0.0 --title "governance: blank lint script allow check" --body-file valid.md';
+  const denyCmd = 'gh issue create --type Task --milestone v0.0 --title "governance: blank lint script deny check" --body-file invalid.md';
+
+  const assertLintScriptWarningLine = (text: string, label: string): string => {
+    const lines = text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l !== '');
+    const matchLine = lines.find((l) => /REQ-HRN-071/.test(l) && /VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT/.test(l));
+    assert.ok(matchLine, `${label}: expected REQ-HRN-071 warning naming VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT; got ${JSON.stringify(lines)}`);
+    assert.match(
+      matchLine,
+      /(?:blank|empty|whitespace|invalid|ignored|fallback|default)/i,
+      `${label}: warning must state blank/fallback reason; got "${matchLine}"`,
+    );
+    assert.match(matchLine, /Owner:\s*hook maintainer/i, `${label}: warning must name Owner: hook maintainer; got "${matchLine}"`);
+    assert.match(matchLine, /Fix:\s*\S/i, `${label}: warning must include Fix action; got "${matchLine}"`);
+    assert.match(matchLine, /Retest:\s*[^\n]*npm run check/i, `${label}: warning must include Retest: npm run check; got "${matchLine}"`);
+    assert.deepEqual(p11.scanP11(matchLine), [], `${label}: warning must be P11-clean`);
+    assert.doesNotMatch(
+      matchLine,
+      /VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT\s*=\s*['"`]/i,
+      `${label}: warning must never echo raw assigned value; got "${matchLine}"`,
+    );
+    assert.equal(matchLine.includes('\t'), false, `${label}: warning must never echo raw tab characters`);
+    assert.equal(matchLine.includes('\r'), false, `${label}: warning must never echo raw CR characters`);
+    assert.doesNotMatch(matchLine, / {3,}/, `${label}: warning must never echo raw multi-space whitespace`);
+    assert.equal(matchLine.includes(REPO_ROOT), false, `${label}: warning must never echo absolute repository path`);
+    return matchLine;
+  };
+
+  // 1) Core evaluateIssuePreflight: every blank/whitespace variant emits the sanitized warning AND really falls back to default issue-lint.ts.
+  const blankVariants: Array<{ label: string; value: string }> = [
+    { label: 'empty string', value: '' },
+    { label: 'spaces only', value: '   ' },
+    { label: 'tabs and newline', value: '\t  \n  ' },
+    { label: 'CRLF whitespace', value: '  \r\n  ' },
+  ];
+
+  for (const tc of blankVariants) {
+    const blankEnv = { ...baseEnv, VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT: tc.value };
+
+    // Valid body allows via default issue-lint.ts and attaches warning.
+    const allowDec = evalPreflight(
+      { harness: 'claude-code', surface: 'cli', toolKind: 'shell', command: cmd, cwd: repo, env: blankEnv },
+      { hookRepoRoot: REPO_ROOT, skipLog: true },
+    );
+    assert.equal(allowDec.decision, 'allow', `${tc.label}: valid body must allow via default issue-lint.ts; reason=${allowDec.reason ?? ''}`);
+    assert.equal(allowDec.exitCode, 0, `${tc.label}: valid body must return exitCode 0`);
+    const allowWarnings = (allowDec as { warnings?: unknown }).warnings;
+    assert.ok(
+      Array.isArray(allowWarnings) && allowWarnings.length > 0 && allowWarnings.every((w): w is string => typeof w === 'string'),
+      `${tc.label}: expected non-empty string[] warnings on allow decision; got ${JSON.stringify(allowWarnings)}`,
+    );
+    const allowJoined = (allowWarnings as string[]).join('\n');
+    assertLintScriptWarningLine(allowJoined, `core allow ${tc.label}`);
+    assert.equal(
+      preEmit.validatePreEmission({ harness: 'claude-code', stdout: '', stderr: `${allowJoined}\n` }).ok,
+      true,
+      `${tc.label}: core allow warning must pass REQ-HOK-608 validatePreEmission`,
+    );
+
+    // Invalid body denies via real default issue-lint.ts (ISS-CND-001) AND still attaches warning.
+    const denyDec = evalPreflight(
+      { harness: 'claude-code', surface: 'cli', toolKind: 'shell', command: denyCmd, cwd: repo, env: blankEnv },
+      { hookRepoRoot: REPO_ROOT, skipLog: true },
+    );
+    assert.equal(denyDec.decision, 'deny', `${tc.label}: invalid body must deny via real default issue-lint.ts`);
+    assert.equal(denyDec.exitCode, 1, `${tc.label}: invalid body must return lint exitCode 1`);
+    assert.ok(denyDec.ruleIds.includes('ISS-CND-001'), `${tc.label}: expected ISS-CND-001 from default issue-lint.ts; got ${JSON.stringify(denyDec.ruleIds)}`);
+    const denyWarnings = (denyDec as { warnings?: unknown }).warnings;
+    assert.ok(
+      Array.isArray(denyWarnings) && denyWarnings.length > 0 && denyWarnings.every((w): w is string => typeof w === 'string'),
+      `${tc.label}: expected non-empty string[] warnings on deny decision; got ${JSON.stringify(denyWarnings)}`,
+    );
+    assertLintScriptWarningLine((denyWarnings as string[]).join('\n'), `core deny ${tc.label}`);
+  }
+
+  // Combined invalid env vars (blank VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT + invalid VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS) preserve both distinct warnings.
+  const combinedDec = evalPreflight(
+    {
+      harness: 'claude-code',
+      surface: 'cli',
+      toolKind: 'shell',
+      command: cmd,
+      cwd: repo,
+      env: { ...baseEnv, VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT: '   ', VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS: 'bad-timeout' },
+    },
+    { hookRepoRoot: REPO_ROOT, skipLog: true },
+  );
+  assert.equal(combinedDec.decision, 'allow');
+  const combinedWarnings = ((combinedDec as { warnings?: unknown }).warnings ?? []) as string[];
+  assert.ok(combinedWarnings.length >= 2, `expected both lint-script and timeout warnings; got ${JSON.stringify(combinedWarnings)}`);
+  const combinedJoined = combinedWarnings.join('\n');
+  const scriptWarnLine = assertLintScriptWarningLine(combinedJoined, 'combined env');
+  const timeoutWarnLine = combinedWarnings.find((w) => /REQ-HRN-071/.test(w) && /VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS/.test(w));
+  assert.ok(timeoutWarnLine !== undefined, `expected separate timeout warning line; got ${JSON.stringify(combinedWarnings)}`);
+  assert.notStrictEqual(scriptWarnLine, timeoutWarnLine);
+
+  // 2) Adapters (claude, cursor beforeShellExecution, cursor preToolUse, agy), real CLI subprocess, and Codex subprocess surface bounded warning on allow and deny.
+  const blankAdapterEnv = { ...baseEnv, VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT: '   \t  ' };
+  const makeAdapters = (
+    commandText: string,
+  ): Array<{
+    label: string;
+    via: 'claude' | 'cursor' | 'agy';
+    harness: 'claude-code' | 'cursor' | 'antigravity';
+    cursorEvent?: 'preToolUse' | 'beforeShellExecution';
+    payload: string;
+  }> => [
+    {
+      label: 'claude',
+      via: 'claude',
+      harness: 'claude-code',
+      payload: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: commandText }, cwd: repo }),
+    },
+    {
+      label: 'cursor beforeShellExecution',
+      via: 'cursor',
+      harness: 'cursor',
+      cursorEvent: 'beforeShellExecution',
+      payload: JSON.stringify({ hook_event_name: 'beforeShellExecution', cursor_version: '2.4.0', command: commandText, cwd: repo }),
+    },
+    {
+      label: 'cursor preToolUse',
+      via: 'cursor',
+      harness: 'cursor',
+      cursorEvent: 'preToolUse',
+      payload: JSON.stringify({
+        hook_event_name: 'PreToolUse',
+        cursor_version: '2.4.0',
+        tool_name: 'run_terminal_command',
+        tool_input: { command: commandText },
+        cwd: repo,
+      }),
+    },
+    {
+      label: 'agy',
+      via: 'agy',
+      harness: 'antigravity',
+      payload: JSON.stringify({
+        hookEventName: 'PreToolUse',
+        conversationId: 'conv-lint-script-env',
+        rootConversationId: 'conv-lint-script-env',
+        cwd: repo,
+        toolCall: { id: 'tc-lint-script-env', name: 'run_command', args: { CommandLine: commandText } },
+      }),
+    },
+  ];
+
+  const allowAdapters = makeAdapters(cmd);
+  for (const ad of allowAdapters) {
+    const wire = mod.runIssuePreflightAdapter(ad.via, ad.payload, blankAdapterEnv, { hookRepoRoot: REPO_ROOT });
+    assert.equal(wire.exitCode, 0, `${ad.label} allow: must exit 0`);
+    assert.equal(wire.stdout, '', `${ad.label} allow: stdout must stay empty`);
+    assertLintScriptWarningLine(wire.stderr, `${ad.label} allow`);
+    assert.ok(Buffer.byteLength(wire.stderr, 'utf8') <= 8_192, `${ad.label} allow: stderr must stay <= 8,192 B`);
+    assert.equal(
+      preEmit.validatePreEmission({
+        harness: ad.harness,
+        stdout: wire.stdout,
+        stderr: wire.stderr,
+        ...(ad.cursorEvent !== undefined ? { cursorEvent: ad.cursorEvent } : {}),
+      }).ok,
+      true,
+      `${ad.label} allow: must pass REQ-HOK-608 validatePreEmission`,
+    );
+  }
+
+  const denyAdapters = makeAdapters(denyCmd);
+  for (const ad of denyAdapters) {
+    const wire = mod.runIssuePreflightAdapter(ad.via, ad.payload, blankAdapterEnv, { hookRepoRoot: REPO_ROOT });
+    const isJsonDeny = ad.via === 'agy' || (ad.via === 'cursor' && ad.cursorEvent === 'beforeShellExecution');
+    if (isJsonDeny) {
+      assert.equal(wire.exitCode, 0, `${ad.label} deny: JSON deny must exit 0`);
+      const parsed = JSON.parse(wire.stdout) as { decision?: string; permission?: string; reason?: string; agent_message?: string };
+      assert.equal(ad.via === 'agy' ? parsed.decision : parsed.permission, 'deny', `${ad.label} deny: must preserve JSON deny`);
+      assert.match(ad.via === 'agy' ? (parsed.reason ?? '') : (parsed.agent_message ?? ''), /ISS-CND-001/, `${ad.label} deny: must run default issue-lint.ts`);
+      assertLintScriptWarningLine(wire.stderr, `${ad.label} deny`);
+    } else {
+      assert.equal(wire.exitCode, 2, `${ad.label} deny: exit-2 deny must preserve exit 2`);
+      assert.equal(wire.stdout, '', `${ad.label} deny: stdout must stay empty`);
+      assert.match(wire.stderr, /ISS-CND-001/, `${ad.label} deny: must run default issue-lint.ts`);
+      assertLintScriptWarningLine(wire.stderr, `${ad.label} deny`);
+    }
+    const combined = `${wire.stdout}${wire.stderr}`;
+    assert.ok(Buffer.byteLength(combined, 'utf8') <= 8_192, `${ad.label} deny: combined output must stay <= 8,192 B`);
+    assert.equal(
+      preEmit.validatePreEmission({
+        harness: ad.harness,
+        stdout: wire.stdout,
+        stderr: wire.stderr,
+        ...(ad.cursorEvent !== undefined ? { cursorEvent: ad.cursorEvent } : {}),
+      }).ok,
+      true,
+      `${ad.label} deny: must pass REQ-HOK-608 validatePreEmission`,
+    );
+  }
+
+  // Real CLI subprocess (--via claude) surfaces bounded stderr warning.
+  const cliSub = spawnSync(process.execPath, [CLI_MOD_PATH, '--via', 'claude'], {
+    cwd: REPO_ROOT,
+    env: blankAdapterEnv,
+    input: allowAdapters[0].payload,
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
+  assert.equal(cliSub.error, undefined, `CLI subprocess spawn error: ${String(cliSub.error)}`);
+  assert.equal(cliSub.status, 0, `CLI subprocess allow must exit 0; stderr=${cliSub.stderr}`);
+  assert.equal(cliSub.stdout, '');
+  assertLintScriptWarningLine(cliSub.stderr, 'CLI --via claude allow');
+
+  // Codex subprocess (codex.ts) surfaces bounded systemMessage warning on allow and deny.
+  const runCodex = (commandText: string, envObj: Readonly<Record<string, string | undefined>>) => {
+    const res = spawnSync(process.execPath, [codexScript], {
+      cwd: repo,
+      env: envObj,
+      input: JSON.stringify({
+        session_id: 'codex-lint-script-env',
+        turn_id: 'turn-1',
+        cwd: repo,
+        hook_event_name: 'PreToolUse',
+        tool_use_id: 'tool-1',
+        tool_name: 'Bash',
+        tool_input: { command: commandText },
+      }),
+      encoding: 'utf8',
+      timeout: 15_000,
+    });
+    assert.equal(res.error, undefined, `codex.ts spawn error: ${String(res.error)}`);
+    assert.equal(res.status, 0, `codex.ts must exit 0; status=${String(res.status)} stderr=${res.stderr}`);
+    const parsed = JSON.parse(res.stdout) as {
+      hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string };
+      systemMessage?: string;
+    };
+    return { res, parsed };
+  };
+
+  const codexAllowBad = runCodex(cmd, blankAdapterEnv);
+  assert.equal(codexAllowBad.parsed.hookSpecificOutput?.permissionDecision, undefined, 'codex allow must not deny');
+  assert.equal(typeof codexAllowBad.parsed.systemMessage, 'string', `codex allow must emit systemMessage; stdout=${codexAllowBad.res.stdout}`);
+  assertLintScriptWarningLine(codexAllowBad.parsed.systemMessage ?? '', 'codex allow');
+  assert.equal(
+    preEmit.validatePreEmission({ harness: 'codex', stdout: codexAllowBad.res.stdout, stderr: codexAllowBad.res.stderr }).ok,
+    true,
+    'codex allow warning must pass REQ-HOK-608 validatePreEmission',
+  );
+
+  const codexDenyBad = runCodex(denyCmd, blankAdapterEnv);
+  assert.equal(codexDenyBad.parsed.hookSpecificOutput?.permissionDecision, 'deny', 'codex deny must preserve deny');
+  assert.match(codexDenyBad.parsed.hookSpecificOutput?.permissionDecisionReason ?? '', /ISS-CND-001/, 'codex deny must run default issue-lint.ts');
+  assert.equal(typeof codexDenyBad.parsed.systemMessage, 'string', `codex deny must emit systemMessage; stdout=${codexDenyBad.res.stdout}`);
+  assertLintScriptWarningLine(codexDenyBad.parsed.systemMessage ?? '', 'codex deny');
+  assert.equal(
+    preEmit.validatePreEmission({ harness: 'codex', stdout: codexDenyBad.res.stdout, stderr: codexDenyBad.res.stderr }).ok,
+    true,
+    'codex deny warning must pass REQ-HOK-608 validatePreEmission',
+  );
+
+  // 3) Paired clean controls (REQ-GOV-029): unset VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT AND valid non-blank override emit zero warnings.
+  const unsetDec = evalPreflight(
+    { harness: 'claude-code', surface: 'cli', toolKind: 'shell', command: cmd, cwd: repo, env: baseEnv },
+    { hookRepoRoot: REPO_ROOT, skipLog: true },
+  );
+  assert.equal(unsetDec.decision, 'allow', 'unset env control must allow valid body');
+  const unsetWarnings = (unsetDec as { warnings?: unknown }).warnings;
+  assert.ok(
+    unsetWarnings === undefined || (Array.isArray(unsetWarnings) && unsetWarnings.length === 0),
+    `unset env control must emit zero warnings; got ${JSON.stringify(unsetWarnings)}`,
+  );
+  for (const ad of allowAdapters) {
+    const cleanWire = mod.runIssuePreflightAdapter(ad.via, ad.payload, baseEnv, { hookRepoRoot: REPO_ROOT });
+    assert.equal(cleanWire.exitCode, 0, `unset ${ad.label}: must exit 0`);
+    assert.equal(cleanWire.stdout, '', `unset ${ad.label}: stdout must be empty`);
+    assert.equal(cleanWire.stderr, '', `unset ${ad.label}: stderr must be empty; got "${cleanWire.stderr}"`);
+  }
+  const codexUnset = runCodex(cmd, baseEnv);
+  assert.equal(codexUnset.parsed.hookSpecificOutput?.permissionDecision, undefined, 'unset codex: must allow');
+  assert.equal(codexUnset.parsed.systemMessage, undefined, `unset codex: must omit systemMessage; got "${codexUnset.parsed.systemMessage ?? ''}"`);
+  assert.equal(codexUnset.res.stderr, '', 'unset codex: stderr must be empty');
+
+  // Valid non-blank env override actually runs the override script (allowing invalid.md) with zero warnings.
+  const validOverrideEnv = { ...baseEnv, VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT: allowAllStubScript };
+  const overrideDec = evalPreflight(
+    { harness: 'claude-code', surface: 'cli', toolKind: 'shell', command: denyCmd, cwd: repo, env: validOverrideEnv },
+    { hookRepoRoot: REPO_ROOT, skipLog: true },
+  );
+  assert.equal(overrideDec.decision, 'allow', 'valid non-blank env override script must execute and allow');
+  const overrideWarnings = (overrideDec as { warnings?: unknown }).warnings;
+  assert.ok(
+    overrideWarnings === undefined || (Array.isArray(overrideWarnings) && overrideWarnings.length === 0),
+    `valid non-blank env override must emit zero warnings; got ${JSON.stringify(overrideWarnings)}`,
+  );
+});

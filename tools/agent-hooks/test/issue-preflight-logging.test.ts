@@ -2039,3 +2039,361 @@ test('REQ-HOK-609: direct evaluateIssuePreflight surfaces bounded compliance-log
   assert.equal(parsedRec.operation, 'create');
   assert.equal(parsedRec.decision, 'allow');
 });
+
+test('REQ-HRN-071, REQ-HOK-609: defined blank or whitespace-only VIEWSESH_HOOK_LOG_DIR refuses git-common-dir fallback with zero .git writes and surfaces sanitized warning across core, adapters, and CLI', async (t) => {
+  const core = await loadCore();
+  const p11 = await loadP11();
+  assert.equal(fs.existsSync(CLI_MOD_PATH), true, `expected ${CLI_MOD_PATH} to exist`);
+
+  type DirectEvaluateFn = (
+    input: {
+      harness: IssuePreflightHarness;
+      surface: IssuePreflightSurface;
+      toolKind: 'shell' | 'mcp';
+      command?: string;
+      cwd: string;
+      env: Readonly<Record<string, string | undefined>>;
+    },
+    opts?: IssuePreflightOptions,
+  ) => {
+    decision: 'allow' | 'deny' | 'warn-allow';
+    operation?: IssuePreflightOperation;
+    repoScope?: 'viewsesh' | 'ambiguous';
+    ruleIds: string[];
+    reason?: string;
+    exitCode: number;
+    warnings?: string[];
+  };
+  const rawCore = (await import(pathToFileURL(CORE_MOD_PATH).href)) as Partial<{ evaluateIssuePreflight: DirectEvaluateFn }>;
+  assert.equal(typeof rawCore.evaluateIssuePreflight, 'function', 'issue-preflight/index.ts must export evaluateIssuePreflight');
+  const evaluateIssuePreflight = rawCore.evaluateIssuePreflight as DirectEvaluateFn;
+
+  const fx = makeTempGitRepo(t, 'viewsesh-ip-blank-logdir-', 'https://github.com/nobul-tech/viewsesh.git');
+  const nonGitDir = path.join(fx.dir, 'non-git-root');
+  fs.mkdirSync(nonGitDir, { recursive: true });
+  const gitViewseshDir = path.join(fx.repoDir, '.git', 'viewsesh');
+  const gitPreflightDir = path.join(gitViewseshDir, 'issue-preflight');
+
+  const validBodyPath = path.join(fx.repoDir, 'valid-blank-logdir-body.md');
+  fs.writeFileSync(
+    validBodyPath,
+    [
+      'Condensed: Verify blank VIEWSESH_HOOK_LOG_DIR refuses git-common-dir fallback and emits a sanitized warning.',
+      '',
+      '## Problem',
+      '',
+      'Misconfigured blank log directories must not silently write into the repository git common directory.',
+      '',
+      '## Specifications and features',
+      '',
+      '- **RFCs and requirements:** `RFC-0042` (`REQ-HOK-609`), `RFC-0005` (`REQ-HRN-071`)',
+      '- **Features and decisions:** `F-HOK-602`, `D2ffd-006`',
+      '',
+      '## Definition of done',
+      '',
+      '- [ ] Defined blank or whitespace-only VIEWSESH_HOOK_LOG_DIR emits a sanitized warning and writes zero files to .git.',
+      '',
+      'Agent-Session: ses_example0000000000000010',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+
+  const validCreateCmd = 'gh issue create --type Task --milestone v0.0 --title "governance: blank log dir allow check" --body-file valid-blank-logdir-body.md';
+  const invalidInlineCmd = 'gh issue create --type Task --milestone v0.0 --title "governance: blank log dir deny check" --body "inline"';
+  const now = new Date('2026-12-29T18:00:00.000Z');
+
+  const assertBlankLogDirWarning = (text: string, label: string): string => {
+    const lines = text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l !== '');
+    const matchLine = lines.find((l) => /REQ-HRN-071/.test(l) && /VIEWSESH_HOOK_LOG_DIR/.test(l));
+    assert.ok(matchLine, `${label}: expected REQ-HRN-071 warning naming VIEWSESH_HOOK_LOG_DIR; got ${JSON.stringify(lines)}`);
+    assert.match(matchLine, /issue-preflight\s+warning/i, `${label}: warning must keep issue-preflight warning prefix; got "${matchLine}"`);
+    assert.match(matchLine, /(?:blank|empty|whitespace|invalid)/i, `${label}: warning must state blank/empty/whitespace reason; got "${matchLine}"`);
+    assert.match(matchLine, /Owner:\s*hook maintainer/i, `${label}: warning must name Owner: hook maintainer; got "${matchLine}"`);
+    assert.match(matchLine, /Fix:\s*\S/i, `${label}: warning must include Fix action; got "${matchLine}"`);
+    assert.match(matchLine, /Retest:\s*[^\n]*npm run check/i, `${label}: warning must include Retest: npm run check; got "${matchLine}"`);
+    assert.ok(Buffer.byteLength(matchLine, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES, `${label}: warning must stay <= 8,192 B`);
+    assert.deepEqual(p11.scanP11(matchLine), [], `${label}: warning must be P11-clean`);
+    assert.equal(
+      core.validatePreEmission({ harness: 'claude-code', stdout: '', stderr: `${matchLine}\n` }).ok,
+      true,
+      `${label}: warning must pass REQ-HOK-608 validatePreEmission`,
+    );
+    assert.doesNotMatch(matchLine, /VIEWSESH_HOOK_LOG_DIR\s*=\s*['"`]/i, `${label}: warning must never echo raw assigned value; got "${matchLine}"`);
+    assert.equal(matchLine.includes('\t'), false, `${label}: warning must never echo raw tabs`);
+    assert.equal(matchLine.includes('\r'), false, `${label}: warning must never echo raw CR characters`);
+    assert.doesNotMatch(matchLine, / {3,}/, `${label}: warning must never echo raw whitespace padding`);
+    assert.equal(matchLine.includes(fx.repoDir), false, `${label}: warning must never leak disposable repo path`);
+    assert.equal(matchLine.includes(fx.dir), false, `${label}: warning must never leak temp root path`);
+    return matchLine;
+  };
+
+  // 1) resolveLogDir returns null AND appendComplianceLog returns { ok: false, warning } with zero writes into disposable .git/ for every blank variant.
+  const blankCases: Array<{ label: string; value: string }> = [
+    { label: 'empty string', value: '' },
+    { label: 'spaces only', value: '   ' },
+    { label: 'tabs and newline', value: '\t  \n  ' },
+    { label: 'CRLF whitespace', value: '  \r\n  ' },
+  ];
+
+  for (const tc of blankCases) {
+    const blankEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: tc.value };
+    assert.equal(core.resolveLogDir(blankEnv, fx.repoDir), null, `${tc.label}: resolveLogDir must return null rather than falling back to git common dir`);
+
+    const logRes = core.appendComplianceLog(sampleLogRecord(), blankEnv, { hookRepoRoot: fx.repoDir, now });
+    assert.equal(logRes.ok, false, `${tc.label}: appendComplianceLog must fail open with ok: false`);
+    if (!logRes.ok) {
+      assertBlankLogDirWarning(logRes.warning, `appendComplianceLog ${tc.label}`);
+    }
+    assert.equal(fs.existsSync(gitPreflightDir), false, `${tc.label}: disposable .git/viewsesh/issue-preflight must not be created`);
+    assert.equal(fs.existsSync(gitViewseshDir), false, `${tc.label}: disposable .git/viewsesh must not be created`);
+  }
+
+  // 2) Non-git unset control: when VIEWSESH_HOOK_LOG_DIR is UNSET and hookRepoRoot is not a git repo, failure warning must NOT falsely blame VIEWSESH_HOOK_LOG_DIR.
+  const unsetEnv = { ...fx.env };
+  delete unsetEnv.VIEWSESH_HOOK_LOG_DIR;
+  assert.equal(core.resolveLogDir(unsetEnv, nonGitDir), null, 'unset env on non-git root must return null');
+  const nonGitRes = core.appendComplianceLog(sampleLogRecord(), unsetEnv, { hookRepoRoot: nonGitDir, now });
+  assert.equal(nonGitRes.ok, false, 'unset env on non-git root must fail open');
+  if (!nonGitRes.ok) {
+    assert.doesNotMatch(
+      nonGitRes.warning,
+      /VIEWSESH_HOOK_LOG_DIR/,
+      `unset env on non-git root must not falsely report VIEWSESH_HOOK_LOG_DIR as blank; got "${nonGitRes.warning}"`,
+    );
+  }
+
+  // 3) Direct evaluateIssuePreflight (without skipLog) surfaces sanitized blank VIEWSESH_HOOK_LOG_DIR warning on both allow and deny with zero .git writes.
+  const blankSpacesEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: '   \t  ' };
+  const directAllow = evaluateIssuePreflight(
+    { harness: 'opencode', surface: 'tui', toolKind: 'shell', command: validCreateCmd, cwd: fx.repoDir, env: blankSpacesEnv },
+    { hookRepoRoot: fx.repoDir, now },
+  );
+  assert.equal(directAllow.decision, 'allow', `direct allow must remain allow; reason=${directAllow.reason ?? ''}`);
+  assert.equal(directAllow.exitCode, 0);
+  assert.ok(Array.isArray(directAllow.warnings) && directAllow.warnings.length > 0, 'direct allow must attach blank VIEWSESH_HOOK_LOG_DIR warning');
+  assertBlankLogDirWarning(directAllow.warnings.join('\n'), 'direct evaluateIssuePreflight allow');
+
+  const directDeny = evaluateIssuePreflight(
+    { harness: 'opencode', surface: 'tui', toolKind: 'shell', command: invalidInlineCmd, cwd: fx.repoDir, env: blankSpacesEnv },
+    { hookRepoRoot: fx.repoDir, now },
+  );
+  assert.equal(directDeny.decision, 'deny');
+  assert.equal(directDeny.exitCode, 2);
+  assert.ok(Array.isArray(directDeny.warnings) && directDeny.warnings.length > 0, 'direct deny must attach blank VIEWSESH_HOOK_LOG_DIR warning');
+  assertBlankLogDirWarning(directDeny.warnings.join('\n'), 'direct evaluateIssuePreflight deny');
+  assert.equal(fs.existsSync(gitViewseshDir), false, 'direct evaluateIssuePreflight must create zero files under disposable .git/viewsesh');
+
+  // 4) Adapters (claude, cursor beforeShellExecution, cursor preToolUse, agy) surface sanitized warning on allow and deny with zero .git writes.
+  const makePayloads = (commandText: string) =>
+    [
+      {
+        label: 'claude',
+        via: 'claude' as const,
+        harness: 'claude-code' as const,
+        payload: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: commandText }, cwd: fx.repoDir }),
+      },
+      {
+        label: 'cursor beforeShellExecution',
+        via: 'cursor' as const,
+        harness: 'cursor' as const,
+        cursorEvent: 'beforeShellExecution' as const,
+        payload: JSON.stringify({ hook_event_name: 'beforeShellExecution', cursor_version: '2.4.0', command: commandText, cwd: fx.repoDir }),
+      },
+      {
+        label: 'cursor preToolUse',
+        via: 'cursor' as const,
+        harness: 'cursor' as const,
+        cursorEvent: 'preToolUse' as const,
+        payload: JSON.stringify({
+          hook_event_name: 'PreToolUse',
+          cursor_version: '2.4.0',
+          tool_name: 'run_terminal_command',
+          tool_input: { command: commandText },
+          cwd: fx.repoDir,
+        }),
+      },
+      {
+        label: 'agy',
+        via: 'agy' as const,
+        harness: 'antigravity' as const,
+        payload: JSON.stringify({
+          hookEventName: 'PreToolUse',
+          conversationId: 'conv-blank-logdir',
+          rootConversationId: 'conv-blank-logdir',
+          cwd: fx.repoDir,
+          toolCall: { id: 'tc-blank-logdir', name: 'run_command', args: { CommandLine: commandText } },
+        }),
+      },
+    ] as const;
+
+  for (const ad of makePayloads(validCreateCmd)) {
+    const wire = core.runIssuePreflightAdapter(ad.via, ad.payload, blankSpacesEnv, { hookRepoRoot: fx.repoDir, now });
+    assert.equal(wire.exitCode, 0, `${ad.label} allow: must exit 0`);
+    assert.equal(wire.stdout, '', `${ad.label} allow: stdout must stay empty`);
+    assertBlankLogDirWarning(wire.stderr, `${ad.label} allow`);
+    assert.ok(Buffer.byteLength(wire.stderr, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES);
+    assert.equal(
+      core.validatePreEmission({
+        harness: ad.harness,
+        stdout: wire.stdout,
+        stderr: wire.stderr,
+        ...('cursorEvent' in ad ? { cursorEvent: ad.cursorEvent } : {}),
+      }).ok,
+      true,
+      `${ad.label} allow: must pass REQ-HOK-608 validatePreEmission`,
+    );
+  }
+
+  for (const ad of makePayloads(invalidInlineCmd)) {
+    const wire = core.runIssuePreflightAdapter(ad.via, ad.payload, blankSpacesEnv, { hookRepoRoot: fx.repoDir, now });
+    const isJsonDeny = ad.via === 'agy' || (ad.via === 'cursor' && 'cursorEvent' in ad && ad.cursorEvent === 'beforeShellExecution');
+    if (isJsonDeny) {
+      assert.equal(wire.exitCode, 0, `${ad.label} deny: JSON deny must exit 0`);
+      const parsed = JSON.parse(wire.stdout) as { decision?: string; permission?: string };
+      assert.equal(ad.via === 'agy' ? parsed.decision : parsed.permission, 'deny', `${ad.label} deny: must preserve JSON deny`);
+    } else {
+      assert.equal(wire.exitCode, 2, `${ad.label} deny: must preserve exit 2`);
+      assert.equal(wire.stdout, '', `${ad.label} deny: stdout must stay empty`);
+      assert.match(wire.stderr, /--body-file/, `${ad.label} deny: must preserve denial reason`);
+    }
+    assertBlankLogDirWarning(wire.stderr, `${ad.label} deny`);
+    assert.ok(Buffer.byteLength(wire.stdout + wire.stderr, 'utf8') <= core.MAX_COMBINED_OUTPUT_BYTES);
+    assert.equal(
+      core.validatePreEmission({
+        harness: ad.harness,
+        stdout: wire.stdout,
+        stderr: wire.stderr,
+        ...('cursorEvent' in ad ? { cursorEvent: ad.cursorEvent } : {}),
+      }).ok,
+      true,
+      `${ad.label} deny: must pass REQ-HOK-608 validatePreEmission`,
+    );
+  }
+  assert.equal(fs.existsSync(gitViewseshDir), false, 'adapters must create zero files under disposable .git/viewsesh');
+
+  // 5) Real CLI subprocess (issue-preflight.ts --via claude) and Codex subprocess (codex.ts) surface sanitized warning on blank VIEWSESH_HOOK_LOG_DIR.
+  // Reached only after step 1 verified resolveLogDir returns null for blank values, so real .git stays untouched.
+  const cliAllow = spawnSync(process.execPath, [CLI_MOD_PATH, '--via', 'claude'], {
+    cwd: fx.repoDir,
+    env: blankSpacesEnv,
+    input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: validCreateCmd }, cwd: fx.repoDir }),
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
+  assert.equal(cliAllow.error, undefined, `CLI allow spawn error: ${String(cliAllow.error)}`);
+  assert.equal(cliAllow.status, 0, `CLI allow must fail open with exit 0; stderr=${cliAllow.stderr}`);
+  assert.equal(cliAllow.stdout, '');
+  assertBlankLogDirWarning(cliAllow.stderr, 'CLI --via claude allow');
+
+  const cliDeny = spawnSync(process.execPath, [CLI_MOD_PATH, '--via', 'claude'], {
+    cwd: fx.repoDir,
+    env: blankSpacesEnv,
+    input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: invalidInlineCmd }, cwd: fx.repoDir }),
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
+  assert.equal(cliDeny.error, undefined, `CLI deny spawn error: ${String(cliDeny.error)}`);
+  assert.equal(cliDeny.status, 2, `CLI deny must preserve exit 2; stderr=${cliDeny.stderr}`);
+  assert.equal(cliDeny.stdout, '');
+  assert.match(cliDeny.stderr, /--body-file/);
+  assertBlankLogDirWarning(cliDeny.stderr, 'CLI --via claude deny');
+
+  const codexBlank = spawnSync(process.execPath, [CODEX_SCRIPT], {
+    cwd: fx.repoDir,
+    env: blankSpacesEnv,
+    input: JSON.stringify({
+      session_id: 'codex-blank-logdir',
+      turn_id: 'turn-1',
+      cwd: fx.repoDir,
+      hook_event_name: 'PreToolUse',
+      tool_use_id: 'tool-1',
+      tool_name: 'Bash',
+      tool_input: { command: validCreateCmd },
+    }),
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
+  assert.equal(codexBlank.error, undefined, `codex.ts spawn error: ${String(codexBlank.error)}`);
+  assert.equal(codexBlank.status, 0, `codex.ts must exit 0; stderr=${codexBlank.stderr}`);
+  const codexParsed = JSON.parse(codexBlank.stdout) as { systemMessage?: string };
+  assert.equal(typeof codexParsed.systemMessage, 'string', `codex.ts must emit systemMessage; stdout=${codexBlank.stdout}`);
+  assertBlankLogDirWarning(codexParsed.systemMessage ?? '', 'codex allow');
+  assert.equal(
+    core.validatePreEmission({ harness: 'codex', stdout: codexBlank.stdout, stderr: codexBlank.stderr }).ok,
+    true,
+    'codex blank log dir warning must pass REQ-HOK-608 validatePreEmission',
+  );
+  assert.equal(fs.existsSync(gitViewseshDir), false, 'CLI and codex must create zero files under disposable .git/viewsesh');
+
+  // 6) Paired positive control (REQ-GOV-029): valid isolated VIEWSESH_HOOK_LOG_DIR resolves, writes 1 valid JSONL record per path, and emits zero warnings across core, CLI, and codex.
+  const okDirectLogDir = path.join(fx.dir, 'valid-isolated-direct-logs');
+  const okDirectEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: okDirectLogDir };
+  assert.equal(core.resolveLogDir(okDirectEnv, fx.repoDir), path.resolve(okDirectLogDir));
+  const okDirect = evaluateIssuePreflight(
+    { harness: 'opencode', surface: 'tui', toolKind: 'shell', command: validCreateCmd, cwd: fx.repoDir, env: okDirectEnv },
+    { hookRepoRoot: fx.repoDir, now },
+  );
+  assert.equal(okDirect.decision, 'allow');
+  assert.deepEqual(okDirect.warnings ?? [], [], 'valid isolated VIEWSESH_HOOK_LOG_DIR must emit zero direct warnings');
+  const okDirectFile = path.join(okDirectLogDir, 'issue-preflight-2026-12-29.jsonl');
+  assert.equal(fs.existsSync(okDirectFile), true, 'valid isolated VIEWSESH_HOOK_LOG_DIR must write daily JSONL file for direct call');
+  const okDirectLines = fs.readFileSync(okDirectFile, 'utf8').trim().split('\n');
+  assert.equal(okDirectLines.length, 1, 'expected 1 JSONL record for direct call');
+  assertValidLogSchema(okDirectLines[0], p11, 'valid isolated direct control log record');
+
+  const okCliLogDir = path.join(fx.dir, 'valid-isolated-cli-logs');
+  const okCliEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: okCliLogDir };
+  const okCli = spawnSync(process.execPath, [CLI_MOD_PATH, '--via', 'claude'], {
+    cwd: fx.repoDir,
+    env: okCliEnv,
+    input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: validCreateCmd }, cwd: fx.repoDir }),
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
+  assert.equal(okCli.status, 0);
+  assert.equal(okCli.stdout, '');
+  assert.equal(okCli.stderr, '', `valid isolated VIEWSESH_HOOK_LOG_DIR CLI allow must emit empty stderr; got "${okCli.stderr}"`);
+  const okCliFiles = fs.readdirSync(okCliLogDir).filter((f) => /^issue-preflight-\d{4}-\d{2}-\d{2}\.jsonl$/.test(f));
+  assert.equal(okCliFiles.length, 1, 'valid isolated VIEWSESH_HOOK_LOG_DIR must write 1 daily JSONL file for CLI call');
+  const okCliLines = fs.readFileSync(path.join(okCliLogDir, okCliFiles[0]), 'utf8').trim().split('\n');
+  assert.equal(okCliLines.length, 1, 'expected 1 JSONL record for CLI call');
+  assertValidLogSchema(okCliLines[0], p11, 'valid isolated CLI control log record');
+
+  const okCodexLogDir = path.join(fx.dir, 'valid-isolated-codex-logs');
+  const okCodex = spawnSync(process.execPath, [CODEX_SCRIPT], {
+    cwd: fx.repoDir,
+    env: { ...fx.env, VIEWSESH_HOOK_LOG_DIR: okCodexLogDir },
+    input: JSON.stringify({
+      session_id: 'codex-valid-logdir',
+      turn_id: 'turn-1',
+      cwd: fx.repoDir,
+      hook_event_name: 'PreToolUse',
+      tool_use_id: 'tool-1',
+      tool_name: 'Bash',
+      tool_input: { command: validCreateCmd },
+    }),
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
+  assert.equal(okCodex.status, 0);
+  assert.equal(okCodex.stderr, '');
+  const okCodexParsed = JSON.parse(okCodex.stdout) as { systemMessage?: string };
+  assert.equal(
+    okCodexParsed.systemMessage,
+    undefined,
+    `valid isolated VIEWSESH_HOOK_LOG_DIR codex allow must omit systemMessage; got "${okCodexParsed.systemMessage ?? ''}"`,
+  );
+  const okCodexFiles = fs.readdirSync(okCodexLogDir).filter((f) => /^issue-preflight-\d{4}-\d{2}-\d{2}\.jsonl$/.test(f));
+  assert.equal(okCodexFiles.length, 1, 'valid isolated VIEWSESH_HOOK_LOG_DIR must write 1 daily JSONL file for codex call');
+  const okCodexLines = fs.readFileSync(path.join(okCodexLogDir, okCodexFiles[0]), 'utf8').trim().split('\n');
+  assert.equal(okCodexLines.length, 1, 'expected 1 JSONL record for codex call');
+  assertValidLogSchema(okCodexLines[0], p11, 'valid isolated codex control log record');
+
+  // 7) Paired unset positive control on disposable git repo: unset env still resolves disposable <git-common-dir>/viewsesh/issue-preflight cleanly.
+  const expectedCommonDir = path.join(fs.realpathSync(path.join(fx.repoDir, '.git')), 'viewsesh', 'issue-preflight');
+  assert.equal(core.resolveLogDir(unsetEnv, fx.repoDir), expectedCommonDir, 'unset VIEWSESH_HOOK_LOG_DIR must still resolve disposable git common dir');
+});

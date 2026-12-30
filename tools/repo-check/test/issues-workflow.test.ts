@@ -524,3 +524,170 @@ test('REQ-ISS-015 environment: live workflows, package.json check wiring, and up
   assert.ok(platformsText.includes('Owner: session commander'), 'platforms.yml report-failure must emit Owner: session commander');
   assert.ok(platformsText.includes('ACTIVE_OPERATIONAL_MILESTONE'), 'platforms.yml report-failure must support ACTIVE_OPERATIONAL_MILESTONE override');
 });
+
+test('REQ-HRN-071, REQ-ISS-012: checkIssuesWorkflow reports malformed non-string on.issues.types entries with reason and remediation without echoing raw values', async (t) => {
+  const { scanP11 } = await import('../src/p11.ts');
+
+  const plantedSecret = ['gh', 'p_', 'WorkflowTypesSecret0123456'].join('');
+  const plantedEmail = ['al' + 'ice', 'corp-mail.io'].join('@');
+
+  // Clean baseline negative control (REQ-GOV-029).
+  const clean = checkTree(t, { [ISSUES_WF]: validIssuesWorkflow() });
+  assert.deepEqual(clean.findings, [], `valid issues.yml must produce zero findings; got ${JSON.stringify(clean.findings)}`);
+  assertChecked(clean, [ISSUES_WF]);
+
+  const malformedCases: Array<{ label: string; onBlock: string; forbiddenRaw: readonly string[] }> = [
+    {
+      label: 'numeric entry alongside all 6 valid types',
+      onBlock: 'on:\n  issues:\n    types: [opened, edited, labeled, unlabeled, milestoned, demilestoned, 987654]',
+      forbiddenRaw: ['987654'],
+    },
+    {
+      label: 'boolean entry alongside all 6 valid types',
+      onBlock: 'on:\n  issues:\n    types: [opened, edited, labeled, unlabeled, milestoned, demilestoned, true]',
+      forbiddenRaw: [],
+    },
+    {
+      label: 'null entry alongside all 6 valid types',
+      onBlock: 'on:\n  issues:\n    types: [opened, edited, labeled, unlabeled, milestoned, demilestoned, null]',
+      forbiddenRaw: [],
+    },
+    {
+      label: 'mapping entry containing planted secret and email alongside all 6 valid types',
+      onBlock: [
+        'on:',
+        '  issues:',
+        '    types:',
+        '      - opened',
+        '      - edited',
+        '      - labeled',
+        '      - unlabeled',
+        '      - milestoned',
+        '      - demilestoned',
+        `      - raw_untrusted_type_key: ${plantedSecret}`,
+        `        contact: ${plantedEmail}`,
+      ].join('\n'),
+      forbiddenRaw: [plantedSecret, plantedEmail, 'raw_untrusted_type_key'],
+    },
+    {
+      label: 'nested sequence entry alongside all 6 valid types',
+      onBlock: 'on:\n  issues:\n    types: [opened, edited, labeled, unlabeled, milestoned, demilestoned, [raw_nested_type_sentinel]]',
+      forbiddenRaw: ['raw_nested_type_sentinel'],
+    },
+  ];
+
+  for (const tc of malformedCases) {
+    const res = checkTree(t, { [ISSUES_WF]: validIssuesWorkflow({ on: tc.onBlock }) });
+    const issueFindings = res.findings.filter((f) => f.req === REQ_ISS_012 && f.path === ISSUES_WF);
+    const malformed = issueFindings.find((f) => /on\.issues\.types/.test(f.message) && /non-string|must\s+be\s+a?\s*string/i.test(f.message));
+    assert.ok(
+      malformed !== undefined,
+      `${tc.label}: expected REQ-ISS-012 finding naming on.issues.types and non-string reason; got ${JSON.stringify(res.findings)}`,
+    );
+    assert.match(
+      malformed.message,
+      /(?:remove|replace|keep|use|fix|update|include)/i,
+      `${tc.label}: finding must include actionable remediation; got "${malformed.message}"`,
+    );
+    assert.deepEqual(scanP11(malformed.message), [], `${tc.label}: finding message must be P11-clean`);
+    for (const raw of tc.forbiddenRaw) {
+      assert.equal(malformed.message.includes(raw), false, `${tc.label}: zero-echo violated — finding leaked "${raw}" in "${malformed.message}"`);
+    }
+  }
+
+  // Combined case: malformed non-string entry + missing required type ('demilestoned') reports BOTH findings without raw echo.
+  const combinedOn = [
+    'on:',
+    '  issues:',
+    '    types:',
+    '      - opened',
+    '      - edited',
+    '      - labeled',
+    '      - unlabeled',
+    '      - milestoned',
+    `      - raw_combined_key: ${plantedSecret}`,
+  ].join('\n');
+  const combinedRes = checkTree(t, { [ISSUES_WF]: validIssuesWorkflow({ on: combinedOn }) });
+  assertFinding(combinedRes, REQ_ISS_012, ISSUES_WF, 'demilestoned');
+  const combinedMalformed = combinedRes.findings.find(
+    (f) => f.req === REQ_ISS_012 && f.path === ISSUES_WF && /on\.issues\.types/.test(f.message) && /non-string|must\s+be\s+a?\s*string/i.test(f.message),
+  );
+  assert.ok(combinedMalformed !== undefined, `combined case must also report non-string on.issues.types entry; got ${JSON.stringify(combinedRes.findings)}`);
+  assert.equal(combinedMalformed.message.includes(plantedSecret), false, 'combined case must not echo planted secret');
+  assert.equal(combinedMalformed.message.includes('raw_combined_key'), false, 'combined case must not echo raw object key');
+});
+
+test('REQ-HRN-071, REQ-ISS-014: checkIssueMaintenanceWorkflow reports malformed non-object on.schedule entries with reason and remediation without echoing raw values', async (t) => {
+  const { scanP11 } = await import('../src/p11.ts');
+
+  const plantedSecret = ['gh', 'p_', 'MaintScheduleSecret0123456'].join('');
+  const plantedEmail = ['bo' + 'b', 'corp-mail.io'].join('@');
+
+  // Clean baseline negative control (REQ-GOV-029).
+  const clean = checkTree(t, { [ISSUE_MAINT_WF]: validIssueMaintenanceWorkflow() });
+  assert.deepEqual(clean.findings, [], `valid issue-maintenance.yml must produce zero findings; got ${JSON.stringify(clean.findings)}`);
+  assertChecked(clean, [ISSUE_MAINT_WF]);
+
+  const malformedCases: Array<{ label: string; onBlock: string; forbiddenRaw: readonly string[] }> = [
+    {
+      label: 'string scalar containing planted secret and email alongside valid cron object',
+      onBlock: `on:\n  schedule:\n    - cron: '23 7 * * 1'\n    - '${plantedSecret} ${plantedEmail}'\n  workflow_dispatch:`,
+      forbiddenRaw: [plantedSecret, plantedEmail],
+    },
+    {
+      label: 'numeric scalar alongside valid cron object',
+      onBlock: "on:\n  schedule:\n    - cron: '23 7 * * 1'\n    - 987654\n  workflow_dispatch:",
+      forbiddenRaw: ['987654'],
+    },
+    {
+      label: 'boolean scalar alongside valid cron object',
+      onBlock: "on:\n  schedule:\n    - cron: '23 7 * * 1'\n    - false\n  workflow_dispatch:",
+      forbiddenRaw: [],
+    },
+    {
+      label: 'null entry alongside valid cron object',
+      onBlock: "on:\n  schedule:\n    - cron: '23 7 * * 1'\n    - null\n  workflow_dispatch:",
+      forbiddenRaw: [],
+    },
+    {
+      label: 'nested sequence entry alongside valid cron object',
+      onBlock: "on:\n  schedule:\n    - cron: '23 7 * * 1'\n    - [raw_nested_sched_sentinel]\n  workflow_dispatch:",
+      forbiddenRaw: ['raw_nested_sched_sentinel'],
+    },
+  ];
+
+  for (const tc of malformedCases) {
+    const res = checkTree(t, { [ISSUE_MAINT_WF]: validIssueMaintenanceWorkflow({ on: tc.onBlock }) });
+    const maintFindings = res.findings.filter((f) => f.req === REQ_ISS_014 && f.path === ISSUE_MAINT_WF);
+    const malformed = maintFindings.find((f) => /on\.schedule|\bschedule\b/i.test(f.message) && /non-object|must\s+be\s+an?\s+object/i.test(f.message));
+    assert.ok(
+      malformed !== undefined,
+      `${tc.label}: expected REQ-ISS-014 finding naming on.schedule and non-object reason; got ${JSON.stringify(res.findings)}`,
+    );
+    assert.match(
+      malformed.message,
+      /(?:remove|replace|use|set|fix|update|add)/i,
+      `${tc.label}: finding must include actionable remediation; got "${malformed.message}"`,
+    );
+    assert.match(malformed.message, /\bcron\b/i, `${tc.label}: finding remediation must reference cron object shape; got "${malformed.message}"`);
+    assert.deepEqual(scanP11(malformed.message), [], `${tc.label}: finding message must be P11-clean`);
+    for (const raw of tc.forbiddenRaw) {
+      assert.equal(malformed.message.includes(raw), false, `${tc.label}: zero-echo violated — finding leaked "${raw}" in "${malformed.message}"`);
+    }
+  }
+
+  // Combined case: invalid on-the-hour cron AND non-object scalar entry reports BOTH findings without echoing raw scalar.
+  const combinedOn = `on:\n  schedule:\n    - cron: '0 7 * * 1'\n    - '${plantedSecret}'\n  workflow_dispatch:`;
+  const combinedRes = checkTree(t, { [ISSUE_MAINT_WF]: validIssueMaintenanceWorkflow({ on: combinedOn }) });
+  const badCron = combinedRes.findings.find((f) => f.req === REQ_ISS_014 && f.path === ISSUE_MAINT_WF && /0 7 \* \* 1/.test(f.message));
+  const combinedMalformed = combinedRes.findings.find(
+    (f) =>
+      f.req === REQ_ISS_014 &&
+      f.path === ISSUE_MAINT_WF &&
+      /on\.schedule|\bschedule\b/i.test(f.message) &&
+      /non-object|must\s+be\s+an?\s+object/i.test(f.message),
+  );
+  assert.ok(badCron !== undefined, `combined case must preserve bad-cron finding; got ${JSON.stringify(combinedRes.findings)}`);
+  assert.ok(combinedMalformed !== undefined, `combined case must report non-object on.schedule entry; got ${JSON.stringify(combinedRes.findings)}`);
+  assert.equal(combinedMalformed.message.includes(plantedSecret), false, 'combined case must not echo planted secret');
+});
