@@ -24,7 +24,7 @@ Generated from `rfcs/` and repository test files.
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 140 | 206 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 64 | 40 | 24 |
-| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 50 | 16 | 34 |
+| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 50 | 15 | 35 |
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted | 48 | 12 | 36 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness and hook engineering standards | Proposed | 22 | 8 | 14 |
 | [0018](../rfcs/0018-harness-claude-code.md) | Claude Code harness engineering | Proposed | 7 | 0 | 7 |
@@ -552,7 +552,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-006 | 0015 | `tools/repo-check/test/codeowners.test.ts` |
 | REQ-PRC-007 | 0015 | `tools/ci/test/pr-size.test.ts` |
 | REQ-PRC-008 | 0015 | `tools/ci/test/pr-size.test.ts` |
-| REQ-PRC-009 | 0015 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-PRC-016 | 0015 | `packages/cli/test/cli-verify-blobs.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/verify-native-blobs.test.ts` |
 | REQ-PRC-026 | 0015 | `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-PRC-080 | 0015 | `tools/repo-check/test/progress.test.ts` |
@@ -1291,6 +1290,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-LOG-030 | 0013 |
 | REQ-LOG-031 | 0013 |
 | REQ-LOG-032 | 0013 |
+| REQ-PRC-009 | 0015 |
 | REQ-PRC-010 | 0015 |
 | REQ-PRC-011 | 0015 |
 | REQ-PRC-013 | 0015 |

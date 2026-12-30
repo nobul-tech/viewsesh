@@ -66402,12 +66402,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-sync/test/sync.test.ts"
-          ],
-          "kinds": [
-            "environment"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [

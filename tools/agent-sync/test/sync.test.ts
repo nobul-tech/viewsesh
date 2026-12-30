@@ -3432,6 +3432,7 @@ test('REQ-HRN-250 REQ-HRN-253 REQ-HRN-254 requires compliance-verifier profile i
   assert.ok(overCliOut.includes('compliance-verifier'), `CLI --check must name compliance-verifier; got:\n${overCliOut}`);
   assert.ok(overCliOut.includes('docs/decisions.md'), `CLI --check must name docs/decisions.md; got:\n${overCliOut}`);
   assert.ok(overCliOut.includes(String(FIXTURE_DECISIONS.length)), `CLI --check must print counted char length; got:\n${overCliOut}`);
+  assert.equal(overCliOut.includes(overBudgetDir), false, 'CLI --check error must not leak absolute temp dir');
 });
 
 test('REQ-HRN-271 REQ-HRN-281 REQ-HRN-283 embeds compliance-verifier profile body across all four generated harness subagents and fails --check on omitted profile body', (t) => {
@@ -3513,6 +3514,7 @@ test('REQ-HRN-271 REQ-HRN-281 REQ-HRN-283 embeds compliance-verifier profile bod
     assert.notEqual(cliFail.status, 0, `CLI --check must exit non-zero when profile body is stripped from ${rel}`);
     const cliOut = `${cliFail.stdout}${cliFail.stderr}`;
     assert.ok(cliOut.includes('REQ-HRN-283') && cliOut.includes(rel) && cliOut.includes('npm run agents:sync'), `CLI --check output:\n${cliOut}`);
+    assert.equal(cliOut.includes(dir), false, `CLI --check error for ${rel} must not leak absolute temp dir`);
     fs.writeFileSync(abs, original, 'utf8');
   }
 
@@ -3530,27 +3532,104 @@ test('REQ-HRN-271 REQ-HRN-281 REQ-HRN-283 embeds compliance-verifier profile bod
     codexCliOut.includes('REQ-HRN-283') && codexCliOut.includes(codexRel) && codexCliOut.includes('npm run agents:sync'),
     `CLI --check output:\n${codexCliOut}`,
   );
+  assert.equal(codexCliOut.includes(dir), false, `CLI --check error for ${codexRel} must not leak absolute temp dir`);
   fs.writeFileSync(codexAbs, originalCodex, 'utf8');
   assert.equal(runSync(dir, { check: true }).ok, true, '--check passes again after restoring all 4 files');
 });
 
-test('REQ-HRN-268 REQ-HRN-289 REQ-PRC-009 environment: live repo AGENTS.md, compliance-verifier profile, and role prompts enforce context-dedup, npm run rfc, deployed-rule verification, and always-loaded budgets', () => {
-  // 1. Root AGENTS.md line count, context-first check, re-read exceptions, and npm run --silent rfc guidance
+test('REQ-HRN-268 REQ-HRN-289 environment: live repo AGENTS.md, compliance-verifier profile, and role prompts enforce context-dedup, npm run rfc, deployed-rule verification, and always-loaded budgets', () => {
+  const extractH2Section = (md: string, heading: string): string | undefined => {
+    const norm = md.replace(/\r\n/g, '\n');
+    const needle = `\n## ${heading}\n`;
+    const start = norm.indexOf(needle);
+    if (start === -1) return undefined;
+    const next = norm.indexOf('\n## ', start + needle.length);
+    return next === -1 ? norm.slice(start + 1) : norm.slice(start + 1, next);
+  };
+
+  const extractReadSection = (md: string): string | undefined => {
+    const norm = md.replace(/\r\n/g, '\n');
+    const m = /^## Read (?:first|before writing)\b[^\n]*$/m.exec(norm);
+    if (m === null) return undefined;
+    const afterHeading = m.index + m[0].length;
+    const nextH2 = norm.indexOf('\n## ', afterHeading);
+    return nextH2 === -1 ? norm.slice(m.index) : norm.slice(m.index, nextH2);
+  };
+
+  const stripFrontmatterAndFences = (md: string): string => {
+    const lines = md.replace(/\r\n/g, '\n').split('\n');
+    let start = 0;
+    if (lines[0] === '---') {
+      const endFm = lines.indexOf('---', 1);
+      if (endFm !== -1) start = endFm + 1;
+    }
+    const kept: string[] = [];
+    let fence: string | undefined;
+    for (let i = start; i < lines.length; i += 1) {
+      const line = lines[i];
+      const fm = /^\s*(`{3,}|~{3,})/.exec(line);
+      if (fm !== null) {
+        const marker = fm[1][0];
+        if (fence === undefined) fence = marker;
+        else if (fence === marker) fence = undefined;
+        continue;
+      }
+      if (fence === undefined) kept.push(line);
+    }
+    return kept.join('\n');
+  };
+
+  const splitSentences = (text: string): string[] =>
+    text
+      .replace(/\s+/g, ' ')
+      .split(/(?<!\be\.g)(?<!\bi\.e)(?<!\bvs)(?<!\betc)(?<=[.!?])\s+(?=[A-Z0-9`[(])/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const splitClauses = (text: string): string[] => splitSentences(text).flatMap((sentence) => sentence.split(/;\s+/));
+
+  const CONDITIONAL_CANONICAL_EDIT_RE = /\bonly\s+when\b.*\b(?:edit(?:ing|s)?|audit(?:ing|s)?|modify(?:ing)?)\b/i;
+  const DEPLOYED_RULE_LOAD_RE = /\b(?:load|read|open)\s+[^.!?;]{0,40}\.agents\/rules\/design-principles\.md/i;
+  const ANY_PRINCIPLES_LINK_RE = /\[[^\]]*\]\([^)]*docs\/design-principles\.md[^)]*\)/i;
+  const TARGETED_DECISIONS_RE = /(?:look\s+up|search|targeted)[^.!?;]{0,160}(?:active-decisions\.md|docs\/decisions\.md|\bD\*)/i;
+
+  // 1. Root AGENTS.md line count, scoped ## Read before working checks, and ## Commands npm run --silent rfc entry
   const agentsMd = readRel(REPO_ROOT, 'AGENTS.md').replace(/\r\n/g, '\n');
   const agentsLines = agentsMd.trimEnd().split('\n');
   assert.ok(agentsLines.length <= 150, `root AGENTS.md must stay <= 150 lines; got ${agentsLines.length}`);
-  assert.match(agentsMd, /already loaded in context/i, 'root AGENTS.md must instruct checking whether a file is already loaded in context');
-  assert.match(agentsMd, /\bD1062-007\b/, 'root AGENTS.md must cite D1062-007');
+
+  const readBeforeSec = extractH2Section(agentsMd, 'Read before working');
+  assert.ok(readBeforeSec !== undefined, 'root AGENTS.md must contain ## Read before working');
+  const readBeforeNorm = readBeforeSec.replace(/\s+/g, ' ');
   assert.match(
-    agentsMd,
-    /(?:diff|worktree)[^\n.]*(?:modif|chang|edit)|(?:modif|chang|edit)[^\n.]*(?:diff|worktree)/i,
-    'root AGENTS.md must document re-read exception when the target diff or worktree modifies the file',
+    readBeforeNorm,
+    /already loaded in context/i,
+    'AGENTS.md ## Read before working must instruct checking whether a file is already loaded in context',
   );
-  assert.match(agentsMd, /base(?:[-\s]commit|\s+revision|>)/i, 'root AGENTS.md must document re-read exception for base-commit review rules');
-  assert.ok(agentsMd.includes('npm run --silent rfc'), 'root AGENTS.md must document npm run --silent rfc');
+  assert.match(readBeforeNorm, /\bD1062-007\b/, 'AGENTS.md ## Read before working must cite D1062-007');
+  assert.match(
+    readBeforeNorm,
+    /(?:before\s+(?:re-?reading|reading|loading)|re-?read(?:ing)?\s+(?:it\s+)?(?:from\s+disk|only\s+when))/i,
+    'AGENTS.md ## Read before working must guard disk re-reads when already loaded in context',
+  );
+  assert.match(
+    readBeforeNorm,
+    /(?:diff|worktree)[^.!?;]{0,80}(?:modif|chang|edit)|(?:modif|chang|edit)[^.!?;]{0,80}(?:diff|worktree)/i,
+    'AGENTS.md ## Read before working must document the re-read exception when the target diff or worktree modifies the file',
+  );
+  assert.match(
+    readBeforeNorm,
+    /base(?:[-\s]commit|\s+revision|>)/i,
+    'AGENTS.md ## Read before working must document the re-read exception for base-commit review rules',
+  );
+  assert.ok(readBeforeNorm.includes('npm run --silent rfc'), 'AGENTS.md ## Read before working must document npm run --silent rfc');
   for (const flag of ['--toc', '--section', '--req', '--reqs --active']) {
-    assert.ok(agentsMd.includes(flag), `root AGENTS.md must document "${flag}" for npm run --silent rfc`);
+    assert.ok(readBeforeNorm.includes(flag), `AGENTS.md ## Read before working must document "${flag}" for npm run --silent rfc`);
   }
+
+  const commandsSec = extractH2Section(agentsMd, 'Commands');
+  assert.ok(commandsSec !== undefined, 'root AGENTS.md must contain ## Commands');
+  assert.ok(commandsSec.includes('npm run --silent rfc'), 'AGENTS.md ## Commands must include npm run --silent rfc');
 
   // 2. Real CLI --check on live repository, always-loaded <= 36,000 chars (REQ-HRN-289), and .agents/rules/design-principles.md <= 24,000 bytes (REQ-HRN-268/276)
   const cli = runCli(['--check', '--root', REPO_ROOT]);
@@ -3574,7 +3653,7 @@ test('REQ-HRN-268 REQ-HRN-289 REQ-PRC-009 environment: live repo AGENTS.md, comp
     `.agents/rules/design-principles.md must stay <= 24000 bytes (REQ-HRN-268, REQ-HRN-276); got ${agyPrinciplesBytes}`,
   );
 
-  // 3. Canonical agents/profiles/compliance-verifier.md, context-profiles.md index row, and 4 synced subagents
+  // 3. Canonical agents/profiles/compliance-verifier.md (frontmatter + concrete reading instructions), context-profiles.md row, and 4 synced subagents
   const profileAbs = path.join(REPO_ROOT, 'agents/profiles/compliance-verifier.md');
   assert.equal(fs.existsSync(profileAbs), true, 'agents/profiles/compliance-verifier.md must exist');
   const profileRaw = fs.readFileSync(profileAbs, 'utf8').replace(/\r\n/g, '\n');
@@ -3594,12 +3673,55 @@ test('REQ-HRN-268 REQ-HRN-289 REQ-PRC-009 environment: live repo AGENTS.md, comp
   for (const expectedSearch of ['docs/engineering/active-decisions.md', 'docs/decisions.md', 'rfcs/README.md']) {
     assert.ok(search.includes(expectedSearch), `compliance-verifier search must include ${expectedSearch}; got: ${search.join(', ')}`);
   }
+
   const profileBody = profileRaw.slice(fmEnd + 5).replace(/^\n+/, '');
   assert.ok(
     profileBody.startsWith('# Context profile: compliance-verifier'),
     `compliance-verifier body must start with "# Context profile: compliance-verifier"; got: ${profileBody.slice(0, 80)}`,
   );
   assert.ok(profileBody.length <= 2_000, `compliance-verifier body must stay <= 2000 chars; got ${profileBody.length}`);
+
+  const profileBodyNorm = profileBody.replace(/\s+/g, ' ');
+  assert.ok(profileBodyNorm.includes('npm run --silent rfc'), 'compliance-verifier profile body must instruct npm run --silent rfc');
+  assert.ok(
+    profileBodyNorm.includes('active-decisions.md') && profileBodyNorm.includes('docs/decisions.md'),
+    'compliance-verifier profile body must name active-decisions.md and docs/decisions.md',
+  );
+  assert.match(
+    profileBodyNorm,
+    TARGETED_DECISIONS_RE,
+    'compliance-verifier profile body must direct targeted decision search on active-decisions.md / docs/decisions.md',
+  );
+  assert.match(profileBodyNorm, /\bD1062-007\b/, 'compliance-verifier profile body must cite D1062-007');
+  assert.ok(
+    splitSentences(profileBodyNorm).some(
+      (s) => /\bverif(?:y|ying)\b/i.test(s) && s.includes('.agents/rules/design-principles.md') && /\bloaded\b/i.test(s) && /\bcontext\b/i.test(s),
+    ),
+    'compliance-verifier profile body must instruct verifying .agents/rules/design-principles.md is loaded in context',
+  );
+  assert.ok(
+    splitSentences(profileBodyNorm).some((s) => /\bREQ-PRC-009\b/.test(s) && /base(?:[-\s]commit|>)/i.test(s) && /prompt/i.test(s) && /profile/i.test(s)),
+    'compliance-verifier profile body must specify base-commit execution when diff modifies the prompt or profile (REQ-PRC-009)',
+  );
+  assert.doesNotMatch(
+    profileBodyNorm,
+    ANY_PRINCIPLES_LINK_RE,
+    'compliance-verifier profile body must not link docs/design-principles.md as a read directive (D1062-007)',
+  );
+  assert.doesNotMatch(
+    profileBodyNorm,
+    DEPLOYED_RULE_LOAD_RE,
+    'compliance-verifier profile body must not instruct reading or loading .agents/rules/design-principles.md from disk (D1062-007)',
+  );
+  for (const clause of splitClauses(profileBodyNorm)) {
+    if (clause.includes('docs/design-principles.md')) {
+      assert.match(
+        clause,
+        CONDITIONAL_CANONICAL_EDIT_RE,
+        `compliance-verifier profile body may mention docs/design-principles.md only inside an explicit canonical-source edit/audit clause; got: ${clause}`,
+      );
+    }
+  }
 
   const cpMd = readRel(REPO_ROOT, 'docs/engineering/context-profiles.md').replace(/\r\n/g, '\n');
   const cpSummary = cpMd.slice(0, cpMd.indexOf('\n## '));
@@ -3619,16 +3741,7 @@ test('REQ-HRN-268 REQ-HRN-289 REQ-PRC-009 environment: live repo AGENTS.md, comp
     assert.ok(fs.readFileSync(abs, 'utf8').includes('## Context profile: compliance-verifier'), `${rel} must embed ## Context profile: compliance-verifier`);
   }
 
-  // 4. Every agents/prompts/*.md omits design-principles load directives and passes REQ-HRN-067 instruction linting
-  const extractReadSection = (md: string): string | undefined => {
-    const norm = md.replace(/\r\n/g, '\n');
-    const m = /^## Read (?:first|before writing)\b[^\n]*$/m.exec(norm);
-    if (m === null) return undefined;
-    const afterHeading = m.index + m[0].length;
-    const nextH2 = norm.indexOf('\n## ', afterHeading);
-    return nextH2 === -1 ? norm.slice(m.index) : norm.slice(m.index, nextH2);
-  };
-
+  // 4. Every agents/prompts/*.md omits design-principles load directives across read sections and full prompt body, and passes REQ-HRN-067 instruction linting
   const { entries: allowEntries, errors: allowErrors } = loadAllowList(REPO_ROOT);
   assert.deepEqual(allowErrors, [], `agents/instructions-allow.json must parse cleanly; got: ${JSON.stringify(allowErrors)}`);
 
@@ -3655,65 +3768,119 @@ test('REQ-HRN-268 REQ-HRN-289 REQ-PRC-009 environment: live repo AGENTS.md, comp
 
     const readSection = extractReadSection(content);
     if (readSection !== undefined) {
+      const readNorm = readSection.replace(/\s+/g, ' ');
+      assert.doesNotMatch(readNorm, ANY_PRINCIPLES_LINK_RE, `${rel} read section must not link docs/design-principles.md regardless of link label (D1062-007)`);
       assert.doesNotMatch(
-        readSection,
-        /\[[^\]]*design-principles\.md\]\([^)]*docs\/design-principles\.md\)/i,
-        `${rel} read section must not link docs/design-principles.md as a load directive (D1062-007)`,
+        readNorm,
+        DEPLOYED_RULE_LOAD_RE,
+        `${rel} read section must not command loading or reading .agents/rules/design-principles.md from disk (D1062-007)`,
       );
-      assert.doesNotMatch(
-        readSection,
-        /docs\/design-principles\.md\)\s+in\s+full/i,
-        `${rel} read section must not command loading docs/design-principles.md in full (D1062-007)`,
-      );
-      assert.doesNotMatch(
-        readSection,
-        /(?:read|load)\s+(?:full\s+copies\s+of\s+[\s\S]{0,120})?`?docs\/design-principles\.md`?\s+in\s+full/i,
-        `${rel} read section must not command reading docs/design-principles.md in full (D1062-007)`,
-      );
+      for (const clause of splitClauses(readNorm)) {
+        if (clause.includes('docs/design-principles.md')) {
+          assert.match(
+            clause,
+            CONDITIONAL_CANONICAL_EDIT_RE,
+            `${rel} read section must not command reading/loading docs/design-principles.md outside an explicit canonical-source edit/audit clause; got: ${clause}`,
+          );
+        }
+      }
+    }
+
+    // Whole-prompt scan (outside frontmatter, fenced code blocks, and inline version changelog paragraphs)
+    const stripped = stripFrontmatterAndFences(content);
+    const firstH2 = stripped.indexOf('\n## ');
+    const intro = firstH2 === -1 ? stripped : stripped.slice(0, firstH2);
+    const rest = firstH2 === -1 ? '' : stripped.slice(firstH2);
+    const introNoVersions = intro
+      .split(/\n{2,}/)
+      .filter((para) => !/^v\d+\.\d+\s+\(\d{4}-\d{2}-\d{2}\b/.test(para.trim()))
+      .join('\n\n');
+    const promptBodyNorm = `${introNoVersions}${rest}`.replace(/\s+/g, ' ');
+    assert.doesNotMatch(
+      promptBodyNorm,
+      /\b(?:read|load|open)\s+(?:in\s+full\s+)?(?:the\s+)?(?:deployed\s+)?(?:rule\s+)?(?:\[[^\]]*\]\([^)]*design-principles\.md[^)]*\)|`?\.agents\/rules\/design-principles\.md`?)/i,
+      `${rel} body must not instruct reading or loading design-principles from disk (D1062-007)`,
+    );
+    for (const clause of splitClauses(promptBodyNorm)) {
+      if (/\b(?:read|load|open)\s+(?:full\s+copies\s+of\s+[^.!?;]{0,120}|in\s+full\s+)?`?docs\/design-principles\.md`?/i.test(clause)) {
+        assert.match(
+          clause,
+          CONDITIONAL_CANONICAL_EDIT_RE,
+          `${rel} body must not instruct reading or loading docs/design-principles.md outside an explicit canonical-source edit/audit clause; got: ${clause}`,
+        );
+      }
     }
   }
 
-  // 5. Critical role prompts verify deployed .agents/rules/design-principles.md is loaded in context (D1062-007)
+  // 5. Critical role prompts verify deployed .agents/rules/design-principles.md is loaded in context without commanding disk reads (D1062-007)
   for (const rel of ['agents/prompts/compliance-verifier.md', 'agents/prompts/rfc-reviewer.md', 'agents/prompts/rfc-writer.md']) {
     const readSection = extractReadSection(readRel(REPO_ROOT, rel));
     assert.ok(readSection !== undefined, `${rel} must contain a ## Read first or ## Read before writing section`);
-    assert.match(readSection, /\bverif(?:y|ying)\b/i, `${rel} read section must instruct verifying design principles are loaded`);
-    assert.ok(readSection.includes('.agents/rules/design-principles.md'), `${rel} read section must cite deployed rule .agents/rules/design-principles.md`);
-    assert.match(readSection, /\bloaded\b/i, `${rel} read section must verify the deployed rule is loaded`);
-    assert.match(readSection, /\bcontext\b/i, `${rel} read section must verify the deployed rule is in context`);
-    assert.match(readSection, /\bD1062-007\b/, `${rel} read section must cite D1062-007`);
+    const readNorm = readSection.replace(/\s+/g, ' ');
+    assert.match(readNorm, /\bD1062-007\b/, `${rel} read section must cite D1062-007`);
+    assert.ok(
+      splitSentences(readNorm).some(
+        (s) => /\bverif(?:y|ying)\b/i.test(s) && s.includes('.agents/rules/design-principles.md') && /\bloaded\b/i.test(s) && /\bcontext\b/i.test(s),
+      ),
+      `${rel} read section must instruct verifying .agents/rules/design-principles.md is already loaded in context`,
+    );
+    assert.doesNotMatch(
+      readNorm,
+      DEPLOYED_RULE_LOAD_RE,
+      `${rel} read section must not instruct loading or reading .agents/rules/design-principles.md from disk`,
+    );
   }
 
-  // 6. compliance-verifier.md targeted RFC slicing, targeted D* lookup, Round 2+ delta scoping, and REQ-PRC-009 base-commit scope
+  // 6. compliance-verifier.md targeted RFC slicing, targeted D* lookup, Round 2+ delta scoping, and REQ-PRC-009 base-commit scope for prompt + profile
   const cvContent = readRel(REPO_ROOT, 'agents/prompts/compliance-verifier.md').replace(/\r\n/g, '\n');
   const cvRead = extractReadSection(cvContent);
   assert.ok(cvRead !== undefined, 'agents/prompts/compliance-verifier.md must have ## Read first');
-  assert.ok(cvRead.includes('npm run --silent rfc'), 'compliance-verifier ## Read first must instruct npm run --silent rfc');
+  const cvReadNorm = cvRead.replace(/\s+/g, ' ');
+  assert.ok(cvReadNorm.includes('npm run --silent rfc'), 'compliance-verifier ## Read first must instruct npm run --silent rfc');
   for (const flag of ['--toc', '--section', '--req', '--reqs --active']) {
-    assert.ok(cvRead.includes(flag), `compliance-verifier ## Read first must include "${flag}"`);
+    assert.ok(cvReadNorm.includes(flag), `compliance-verifier ## Read first must include "${flag}"`);
   }
-  assert.ok(cvRead.includes('active-decisions.md'), 'compliance-verifier ## Read first must cite active-decisions.md');
-  assert.ok(cvRead.includes('docs/decisions.md'), 'compliance-verifier ## Read first must cite docs/decisions.md');
-  assert.match(cvRead, /targeted|search|look\s*up/i, 'compliance-verifier ## Read first must direct targeted D* lookup');
-  assert.match(cvRead, /Round\s*`?2\+`?/i, 'compliance-verifier ## Read first must document Round 2+ delta scoping');
-  assert.ok(cvRead.includes('<prior-sha>..<head-sha>'), 'compliance-verifier ## Read first must include <prior-sha>..<head-sha> delta scoping');
-  assert.doesNotMatch(cvRead, /read\s+governing\s+RFCs?\s+in\s+full/i, 'compliance-verifier ## Read first must not command reading governing RFCs in full');
-  assert.doesNotMatch(
-    cvRead,
-    /\[docs\/decisions\.md\]\([^)]*\)\s*(?:\([^)]*\)\s*)?(?:plus[\s\S]*?)?in\s+full/i,
-    'compliance-verifier ## Read first must not command reading docs/decisions.md in full',
+  assert.ok(
+    cvReadNorm.includes('active-decisions.md') && cvReadNorm.includes('docs/decisions.md'),
+    'compliance-verifier ## Read first must cite both active-decisions.md and docs/decisions.md',
   );
-  assert.doesNotMatch(
-    cvRead,
-    /docs\/decisions\.md[^\n.]*\bin\s+full\b/i,
-    'compliance-verifier ## Read first must not command reading docs/decisions.md in full',
+  assert.match(
+    cvReadNorm,
+    TARGETED_DECISIONS_RE,
+    'compliance-verifier ## Read first must pair targeted/search/look-up guidance with active-decisions.md, docs/decisions.md, or D* IDs',
   );
+  assert.match(cvReadNorm, /Round\s*`?2\+`?/i, 'compliance-verifier ## Read first must document Round 2+ delta scoping');
+  assert.ok(cvReadNorm.includes('<prior-sha>..<head-sha>'), 'compliance-verifier ## Read first must include <prior-sha>..<head-sha> delta scoping');
 
-  const cvScopeStart = cvContent.indexOf('\n## Scope and triggers\n');
-  assert.ok(cvScopeStart !== -1, 'agents/prompts/compliance-verifier.md must have ## Scope and triggers');
-  const cvScopeNext = cvContent.indexOf('\n## ', cvScopeStart + 22);
-  const cvScope = cvScopeNext === -1 ? cvContent.slice(cvScopeStart) : cvContent.slice(cvScopeStart, cvScopeNext);
-  assert.match(cvScope, /\bREQ-PRC-009\b/, 'compliance-verifier ## Scope and triggers must cite REQ-PRC-009');
-  assert.match(cvScope, /base\s+commit/i, 'compliance-verifier ## Scope and triggers must preserve base-commit execution');
-  assert.match(cvScope, /profile/i, 'compliance-verifier ## Scope and triggers must cover edits to its profile under REQ-PRC-009');
+  for (const sentence of splitSentences(cvReadNorm)) {
+    assert.doesNotMatch(
+      sentence,
+      /docs\/decisions\.md[\s\S]*\bin\s+full\b|\bin\s+full\b[\s\S]*docs\/decisions\.md/i,
+      `compliance-verifier ## Read first must not command reading docs/decisions.md in full; got: ${sentence}`,
+    );
+    assert.doesNotMatch(
+      sentence,
+      /active-decisions\.md[\s\S]*\bin\s+full\b|\bin\s+full\b[\s\S]*active-decisions\.md/i,
+      `compliance-verifier ## Read first must not command reading active-decisions.md in full; got: ${sentence}`,
+    );
+    assert.doesNotMatch(
+      sentence,
+      /\bgoverning\s+RFCs?\b[\s\S]*\bin\s+full\b|\bin\s+full\b[\s\S]*\bgoverning\s+RFCs?\b/i,
+      `compliance-verifier ## Read first must not command reading governing RFCs in full; got: ${sentence}`,
+    );
+  }
+
+  const cvScope = extractH2Section(cvContent, 'Scope and triggers');
+  assert.ok(cvScope !== undefined, 'agents/prompts/compliance-verifier.md must have ## Scope and triggers');
+  const cvScopeNorm = cvScope.replace(/\s+/g, ' ');
+  assert.ok(
+    splitSentences(cvScopeNorm).some(
+      (s) =>
+        /\bREQ-PRC-009\b/.test(s) &&
+        /base\s+commit/i.test(s) &&
+        /(?:this\s+prompt|agents\/prompts\/compliance-verifier\.md)/i.test(s) &&
+        s.includes('agents/profiles/compliance-verifier.md'),
+    ),
+    `compliance-verifier ## Scope and triggers must require running the base commit copy (REQ-PRC-009) when a change edits both this prompt and agents/profiles/compliance-verifier.md; got:\n${cvScopeNorm}`,
+  );
 });
