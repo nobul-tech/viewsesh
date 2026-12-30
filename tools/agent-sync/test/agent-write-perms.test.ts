@@ -196,6 +196,7 @@ test('REQ-HRN-183 environment: CLI agents:sync --check fails on drifted write pe
     ['Cursor readonly: true injected', '.cursor/agents/code-reviewer.md', (raw) => raw.replace('readonly: false', 'readonly: true')],
     ['Antigravity write_file removed', '.agents/agents/compliance-verifier.md', removeAgyTool('write_file')],
     ['Antigravity edit_file removed', '.agents/agents/doc-reviewer.md', removeAgyTool('edit_file')],
+    ['Codex sandbox_mode read-only injected', '.codex/agents/rfc-reviewer.toml', (raw) => `${raw}sandbox_mode = "read-only"\n`],
   ];
 
   for (const [label, rel, mutate] of driftCases) {
@@ -212,10 +213,10 @@ test('REQ-HRN-183 environment: CLI agents:sync --check fails on drifted write pe
     assert.ok(failCheck.stderr.includes(rel), `${label}: stderr must name drifted file ${rel}; got:\n${failCheck.stderr}`);
     assert.match(
       failCheck.stderr,
-      /write permission|disallowedTools|readonly|write_file|edit_file/i,
+      /write permission|disallowedTools|readonly|read-only|sandbox_mode|write_file|edit_file/i,
       `${label}: stderr must identify missing write permission; got:\n${failCheck.stderr}`,
     );
-    assert.match(failCheck.stderr, /npm run agents:sync/, `${label}: stderr must direct npm run agents:sync; got:\n${failCheck.stderr}`);
+    assert.match(failCheck.stderr, /npm run agents:sync(?!\s+--\s+--check)/, `${label}: stderr must direct npm run agents:sync; got:\n${failCheck.stderr}`);
     assert.match(
       failCheck.stderr,
       /npm run agents:sync -- --check/,

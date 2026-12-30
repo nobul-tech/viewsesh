@@ -222,22 +222,51 @@ test('REQ-GOV-031 REQ-GOV-032 dynamically loads required REV-<NNNN>-<NN> section
 
 test('REQ-GOV-030 REQ-GOV-032 rejects malformed filenames, unlisted directories, and out-of-range UTC timestamps with P11-sanitized diagnostics', (t) => {
   const template = fs.readFileSync(REAL_TEMPLATE_PATH, 'utf8');
-  const badFiles: readonly [string, string][] = [
-    ['unlisted directory', 'docs/engineering/reviews/other/0001-sample-spec-review-v1.0-2026-12-30-16-00.md'],
-    ['missing UTC HH-MM', 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30.md'],
-    ['numeric collision suffix -1', 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30-16-00-1.md'],
-    ['out-of-range date and time 2026-13-40-25-99', 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-13-40-25-99.md'],
-    ['non-leap Feb 29 calendar day', 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-02-29-12-00.md'],
+  const badFiles: readonly [string, string, RegExp][] = [
+    ['unlisted directory', 'docs/engineering/reviews/other/0001-sample-spec-review-v1.0-2026-12-30-16-00.md', /unlisted|directory|rfcs\//i],
+    ['missing UTC HH-MM', 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30.md', /filename|HH-MM|timestamp/i],
+    ['numeric collision suffix -1', 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30-16-00-1.md', /filename|suffix|timestamp/i],
+    [
+      'out-of-range date and time 2026-13-40-25-99',
+      'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-13-40-25-99.md',
+      /date|month|day|hour|minute|time|UTC/i,
+    ],
+    ['non-leap Feb 29 calendar day', 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-02-29-12-00.md', /calendar|date|day|UTC/i],
+    ['valid date with invalid hour 24-00', 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30-24-00.md', /hour|time|HH|UTC|00.23/i],
+    ['valid date with invalid minute 12-60', 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30-12-60.md', /minute|time|MM|UTC|00.59/i],
   ];
 
-  for (const [label, rel] of badFiles) {
+  for (const [label, rel, defectPattern] of badFiles) {
     const { dir, home } = makeTempTree(t, {
       'docs/engineering/reviews/RRR-TEMPLATE.md': template,
       [rel]: buildValidReport(),
     });
     const res = runReviewCli(['--root', dir, rel], home);
     assertActionableFailure(res, rel, dir, home, label);
+    assert.match(res.stderr, defectPattern, `${label}: stderr must identify the specific filename/timestamp defect; got:\n${res.stderr}`);
   }
+
+  // Repo-wide --all negative control (a): unlisted directory under docs/engineering/reviews/.
+  const unlistedRel = 'docs/engineering/reviews/other/0001-sample-spec-review-v1.0-2026-12-30-16-00.md';
+  const unlistedTree = makeTempTree(t, {
+    'docs/engineering/reviews/RRR-TEMPLATE.md': template,
+    [unlistedRel]: buildValidReport(),
+  });
+  const allUnlisted = runReviewCli(['--root', unlistedTree.dir, '--all'], unlistedTree.home);
+  assertActionableFailure(allUnlisted, unlistedRel, unlistedTree.dir, unlistedTree.home, '--all unlisted directory');
+  assert.match(allUnlisted.stderr, /unlisted|directory|rfcs\//i, `--all unlisted directory must explain directory defect; got:\n${allUnlisted.stderr}`);
+
+  // Repo-wide --all negative control (b): schema-invalid report under docs/engineering/reviews/rfcs/.
+  const validRel = 'docs/engineering/reviews/rfcs/0002-good-spec-review-v1.0-2026-12-30-16-05.md';
+  const brokenRel = 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30-16-00.md';
+  const invalidTree = makeTempTree(t, {
+    'docs/engineering/reviews/RRR-TEMPLATE.md': template,
+    [validRel]: buildValidReport({ rfc: '0002', slug: 'good-spec', version: '1.0', timestamp: '2026-12-30-16-05' }),
+    [brokenRel]: buildValidReport().replace(/\n## REV-0001-05: Verification evidence[\s\S]*$/, '\n'),
+  });
+  const allInvalid = runReviewCli(['--root', invalidTree.dir, '--all'], invalidTree.home);
+  assertActionableFailure(allInvalid, brokenRel, invalidTree.dir, invalidTree.home, '--all schema-invalid report');
+  assert.match(allInvalid.stderr, /REV-0001-05/, `--all schema-invalid report must name missing REV-0001-05; got:\n${allInvalid.stderr}`);
 });
 
 test('REQ-GOV-030 REQ-GOV-032 rejects malformed 3-line headers, bad or mismatched REV H2 IDs, missing sections, and non-fenced REQ-* tables', (t) => {
@@ -254,18 +283,27 @@ test('REQ-GOV-030 REQ-GOV-032 rejects malformed 3-line headers, bad or mismatche
       valid.replace('- Normative status: Non-normative review record (requirements live exclusively in RFC-0001)\n', ''),
       /Normative status|header/i,
     ],
-    ['non-sequential REV H2 gap', valid.replace('## REV-0001-02:', '## REV-0001-03:'), /REV-0001-02|sequential/i],
-    ['duplicate REV H2 ID', valid.replace('## REV-0001-03: Consolidated findings', '## REV-0001-02: Duplicate findings'), /REV-0001-02|REV-0001-03|duplicate/i],
     [
-      'mismatched RFC number in REV H2',
-      valid.replace('## REV-0001-03: Consolidated findings', '## REV-0002-03: Consolidated findings'),
-      /REV-0002-03|REV-0001-03|0001/i,
+      'non-sequential REV H2 gap with all required sections intact',
+      `${valid}\n## REV-0001-07: Extra\n\nOut-of-sequence section.\n`,
+      /non-sequential|sequential|expected\s+REV-0001-06|sequence/i,
+    ],
+    ['duplicate REV H2 ID with all required sections intact', `${valid}\n## REV-0001-05: Duplicate\n\nDuplicate section ID.\n`, /duplicate/i],
+    [
+      'mismatched RFC number in REV H2 with all required sections intact',
+      `${valid}\n## REV-0002-06: Wrong RFC\n\nMismatched RFC number.\n`,
+      /mismatch|does not match|0002.*0001|0001.*0002/i,
     ],
     ['missing required template section REV-0001-05', valid.replace(/\n## REV-0001-05: Verification evidence[\s\S]*$/, '\n'), /REV-0001-05/],
     [
       'normative REQ-* table outside fenced code blocks',
       `${valid}\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Normative table leaked into review record (contact fixture-user@example.org /Users/fixture-user/notes.md). [example] |\n`,
       /REQ-TST-001|REQ-\*|normative/i,
+    ],
+    [
+      'bare first-column REQ-* row under non-EARS table header',
+      `${valid}\n| Item | Note |\n| --- | --- |\n| REQ-TST-002 | Bare first-column requirement row outside fence. |\n`,
+      /REQ-TST-002|REQ-\*|first-column|normative/i,
     ],
   ];
 

@@ -288,9 +288,12 @@ test('REQ-GOV-033 environment: CLI --range verifies committed REPORT existence a
   git(['add', rfc1, report1]);
   git(['commit', '-q', '-m', 'docs: amend RFC-0001 with schema-invalid report']);
   const invalidSchemaSha = git(['rev-parse', 'HEAD']);
+  // Overwrite working tree with a valid uncommitted report to prove --range validates the <head> git blob, not the working tree.
+  fs.writeFileSync(path.join(dir, ...report1.split('/')), buildValidReport('0001', 'sample'), 'utf8');
 
   const schemaFail = runRangeCli(`${baseSha}..${invalidSchemaSha}`, buildFullPrBody([rfc1, report1], buildRfcSection({ REPORT: report1 })));
-  assert.equal(schemaFail.status, 1, `schema-invalid committed report must exit 1; stdout:\n${schemaFail.stdout}`);
+  git(['checkout', '-q', '--', report1]);
+  assert.equal(schemaFail.status, 1, `schema-invalid committed report at <head> must exit 1 even when working tree is valid; stdout:\n${schemaFail.stdout}`);
   assertReportDefectGuidance(schemaFail.stderr, 'schema-invalid committed report');
 
   // Case 4 (negative): REPORT points to a valid report for an unrelated RFC number (0002 instead of 0001).
