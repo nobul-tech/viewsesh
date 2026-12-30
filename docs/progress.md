@@ -12,13 +12,14 @@ Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
 [RFC-0041](../rfcs/0041-github-issue-governance.md) /
 [RFC-0042](../rfcs/0042-hook-issue-preflight.md) (`#438`, `9ae8974d`),
 accepted and reconciled all three RFCs (`#442`, `9006eeee`,
-`D1062-002`–`005`), fixed four v0.0 live hook bugs with research and
-exports housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), rejected
-`RFC-0038` under `D1062-006` (`#444`, `926ff0fe`), implemented Accepted
-`RFC-0040` core lifecycle tooling, lossless migration, `#357` CSV
-retirement and five-harness guidance (`#460`, `25bf8672`, `#424`; follow-up
-`#454`), and closed `credential-guard` and `test-first` symlink bypasses
-and hook gaps (`#450`).
+`D1062-002`–`005`), fixed four v0.0 live hook bugs with research and exports
+housekeeping (`#443`, `075d1bb8`, `#283`, `#400`, `#375`), rejected `RFC-0038`
+under `D1062-006` (`#444`, `926ff0fe`), implemented Accepted `RFC-0040` core
+lifecycle tooling, lossless migration, `#357` CSV retirement and five-harness
+guidance (`#460`, `25bf8672`, `#424`; follow-up `#454`), closed
+`credential-guard` and `test-first` symlink bypasses and hook gaps (`#462`,
+`23292d06`, `#450`), and implemented, rebased and amended the core `#425`
+GitHub issue governance and `issue-preflight` PR (`#457`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -108,9 +109,9 @@ and hook gaps (`#450`).
     `F-TDD-001`–`004` (`D1062-006`) and tracked deferred repo-wide legacy
     `audit:refs` cleanup and CI wiring in
     [#454](https://github.com/nobul-tech/viewsesh/issues/454).
-  - Symlink-aware credential and hook fixes (closing
-    [#450](https://github.com/nobul-tech/viewsesh/issues/450), referencing
-    [#455](https://github.com/nobul-tech/viewsesh/issues/455) and
+  - [#462](https://github.com/nobul-tech/viewsesh/pull/462) (`23292d06`,
+    closing [#450](https://github.com/nobul-tech/viewsesh/issues/450),
+    referencing [#455](https://github.com/nobul-tech/viewsesh/issues/455) and
     [#458](https://github.com/nobul-tech/viewsesh/issues/458)): added
     component-wise `resolvePathSymlinkAware` with intermediate-hop tracing and
     a shared shell parser to `tools/agent-hooks/src/credential-guard.ts`,
@@ -149,18 +150,38 @@ and hook gaps (`#450`).
     `tools/agent-hooks/src/attest/agy.ts` to omit `self=agent` when
     `VIEWSESH_AGENT_AGENT` matches observed `ANTIGRAVITY_CONVERSATION_ID`
     (`RFC-0007`).
+  - [#457](https://github.com/nobul-tech/viewsesh/pull/457) (squash SHA once
+    merged, part of [#425](https://github.com/nobul-tech/viewsesh/issues/425);
+    `RFC-0041` `REQ-ISS-001`–`017`, `RFC-0042` `REQ-HOK-600`–`610`,
+    `D1062-003`–`005`; [plan #425](plans/425-github-issue-governance.md)):
+    implemented generated `.github/ISSUE_TEMPLATE/` web forms and
+    `config.yml`, shared local and Actions issue linter and auditor,
+    `issue:view`, `issues.yml` and `issue-maintenance.yml`, upgraded alert
+    producers, four-harness `issue-preflight` and MCP denies plus
+    `opencode.jsonc` baseline, canonical `issue-writer` artifacts,
+    `ISS-1`–`ISS-5` rules, and eight offline-isolated
+    `tools/harness-eval/cases/` fixtures, rebased atop `#460`, `#429`, `#456`
+    and `#462` with unified `countSentences()` in
+    `tools/governance/src/decisions.ts`, hardened `body-file.ts`, cutover
+    `464`, the six companion RFC cross-reference amendments (`RFC-0004`,
+    `0005`, `0008`, `0014`, `0015`, `0016`) and regenerated governance
+    indexes. Promoted `F-ISS-001`, `F-ISS-002`, and `F-HOK-600` to `passing`
+    in [features.json](features.json) while keeping `F-ISS-003`, `F-ISS-004`,
+    `F-HOK-601`, and `F-HOK-602` `failing` pending post-merge live
+    verification and `#431` five-harness proof.
 - **Next:**
-  - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocked by
-    `#424`): clean remaining legacy `audit:refs` findings outside the `#424`
+  - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocks
+    `#424`): clean remaining legacy `audit:refs` findings outside the `#460`
     diff across `packages/`, `apps/`, `fixtures/`, `tools/` and dated tool
     evaluations, wire `npm run audit:refs` into `npm run check` and CI `guard`,
     and promote `F-GOV-003` to `passing`.
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (v0.0; blocks
-    `#426`): implement Accepted `RFC-0041` (`D1062-003`) and `RFC-0042`
-    (`D1062-004`) test-first — ship prerequisites, generated
-    `.github/ISSUE_TEMPLATE/*.yml` forms, shared local and Actions issue
-    linter, five-harness `issue-writer`, `issue-preflight` hook and behavioral
-    evaluations.
+    `#426`): complete independent `rfc-reviewer`, `doc-reviewer`,
+    `compliance-verifier`, and `code-reviewer` passes, run
+    `npm run pr:preflight`, and land
+    [#457](https://github.com/nobul-tech/viewsesh/pull/457). Then run
+    post-merge `issues.yml` webhook, `repo:settings`, and `#147` verification
+    and complete `#431` five-harness proof.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; after
     `#424` and `#425`): land unified review storage under
     `docs/engineering/reviews/`, shared `RRR-TEMPLATE.md`, write access for
@@ -173,11 +194,8 @@ and hook gaps (`#450`).
 - **Blocked:**
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (unified durable
     review storage and review-report linting) waits on `#424` and `#425` on
-    GitHub so review tooling builds directly on the settled lifecycle and
-    issue specifications.
-  - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (repo-wide legacy
-    `audit:refs` cleanup, CI gate activation and `F-GOV-003` promotion) waits
-    on `#424` merging to `main`.
+    GitHub so review tooling builds directly on the landed lifecycle and
+    issue-governance tooling.
   - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (full `RFC-0039`
     specification) waits on `#426` so its review records persist under
     `docs/engineering/reviews/rfcs/`.

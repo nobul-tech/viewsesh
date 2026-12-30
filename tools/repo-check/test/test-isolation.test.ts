@@ -354,3 +354,147 @@ test("REQ-BLD-213 under a git hook's GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE a
   assert.equal(fs.existsSync(sentinelProbe), false, 'the write left the sentinel repository alone');
   assert.deepEqual(snapshotTree(sentinelGit), before, "the sentinel repository's git directory is byte-identical");
 });
+
+// REQ-ISS-015(2): VIEWSESH_HOOK_LOG_DIR isolation ---------------------------------
+
+test('REQ-ISS-015 test-isolation sets VIEWSESH_HOOK_LOG_DIR inside the temporary home on POSIX and win32 and overwrites any inherited value', async (t) => {
+  const mod = (await import(MODULE_URL)) as { applyIsolation?: ApplyIsolation };
+  assert.equal(typeof mod.applyIsolation, 'function');
+
+  const posixHome = '/tmp/viewsesh-test-home-abc123';
+  const posixEnv: NodeJS.ProcessEnv = { HOME: '/var/tmp/outer', VIEWSESH_HOOK_LOG_DIR: '/var/tmp/outer-logs' };
+  mod.applyIsolation?.(posixHome, posixEnv, 'linux');
+  assert.equal(typeof posixEnv.VIEWSESH_HOOK_LOG_DIR, 'string', 'applyIsolation sets VIEWSESH_HOOK_LOG_DIR on POSIX');
+  assert.ok(
+    posixEnv.VIEWSESH_HOOK_LOG_DIR!.startsWith(`${posixHome}/`),
+    `expected POSIX VIEWSESH_HOOK_LOG_DIR inside ${posixHome}, got ${posixEnv.VIEWSESH_HOOK_LOG_DIR}`,
+  );
+  assert.notEqual(posixEnv.VIEWSESH_HOOK_LOG_DIR, '/var/tmp/outer-logs');
+
+  const winHome = 'C:\\Users\\fixture-user\\AppData\\Local\\Temp\\viewsesh-test-home-def456';
+  const winEnv: NodeJS.ProcessEnv = { HOME: 'C:\\Users\\fixture-user', viewsesh_hook_log_dir: 'C:\\outside\\logs' };
+  mod.applyIsolation?.(winHome, winEnv, 'win32');
+  assert.equal(typeof winEnv.VIEWSESH_HOOK_LOG_DIR, 'string', 'applyIsolation sets VIEWSESH_HOOK_LOG_DIR on win32');
+  assert.ok(
+    winEnv.VIEWSESH_HOOK_LOG_DIR!.startsWith(`${winHome}\\`),
+    `expected win32 VIEWSESH_HOOK_LOG_DIR inside ${winHome}, got ${winEnv.VIEWSESH_HOOK_LOG_DIR}`,
+  );
+  assert.equal(winEnv.viewsesh_hook_log_dir, undefined, 'mixed-case inherited viewsesh_hook_log_dir is cleared');
+
+  const s = sandbox(t);
+  const probeScript = path.join(s.root, 'hook-log-probe.mjs');
+  fs.writeFileSync(
+    probeScript,
+    "process.stdout.write(JSON.stringify({ home: process.env.HOME ?? '', hookLogDir: process.env.VIEWSESH_HOOK_LOG_DIR ?? '' }) + '\\n');\n",
+    'utf8',
+  );
+  const r = spawnSync(process.execPath, ['--import', MODULE_URL, probeScript], {
+    cwd: s.root,
+    env: { ...s.env, VIEWSESH_HOOK_LOG_DIR: path.join(s.outerHome, 'leaked-hook-logs') },
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  assert.equal(r.status, 0, `probe exited ${r.status}: ${r.stderr}`);
+  const parsed = JSON.parse(r.stdout.trim()) as { home: string; hookLogDir: string };
+  assert.ok(parsed.hookLogDir.length > 0, 'child process receives VIEWSESH_HOOK_LOG_DIR');
+  const rel = path.relative(parsed.home, parsed.hookLogDir);
+  assert.ok(rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel), `expected ${parsed.hookLogDir} inside ${parsed.home}`);
+});
+
+// REQ-BLD-211: VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT isolation ------------------
+
+test('REQ-BLD-211: applyIsolation removes inherited VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT regardless of case on POSIX, win32, and isolated child processes', async (t) => {
+  const mod = (await import(MODULE_URL)) as { applyIsolation?: ApplyIsolation };
+  assert.equal(typeof mod.applyIsolation, 'function', 'test-isolation.ts must export applyIsolation');
+
+  const lintScriptKeys = (envObj: Record<string, string | undefined>): string[] =>
+    Object.keys(envObj).filter((k) => /^viewsesh_issue_preflight_lint_script$/i.test(k));
+
+  // 1) Direct POSIX ('linux' and 'darwin') casing and blank-value removal with unrelated-key preservation control.
+  const posixHome = '/tmp/viewsesh-test-home-lint-posix';
+  const linuxEnv: NodeJS.ProcessEnv = {
+    HOME: '/var/tmp/outer',
+    PATH: '/usr/bin',
+    VIEWSESH_UNRELATED_KEEP: 'keep-posix',
+    VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT: '/var/tmp/hijack-upper.mjs',
+    viewsesh_issue_preflight_lint_script: '/var/tmp/hijack-lower.mjs',
+    Viewsesh_Issue_Preflight_Lint_Script: '/var/tmp/hijack-mixed.mjs',
+  };
+  mod.applyIsolation?.(posixHome, linuxEnv, 'linux');
+  assert.deepEqual(lintScriptKeys(linuxEnv), [], 'applyIsolation must strip every case variant of VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT on linux');
+  assert.equal(linuxEnv.PATH, '/usr/bin', 'applyIsolation must preserve PATH on linux');
+  assert.equal(linuxEnv.VIEWSESH_UNRELATED_KEEP, 'keep-posix', 'applyIsolation must preserve unrelated VIEWSESH_* variables on linux');
+
+  const darwinEnv: NodeJS.ProcessEnv = {
+    HOME: '/var/tmp/outer',
+    VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT: '   ',
+    VIEWSESH_UNRELATED_KEEP: 'keep-darwin',
+  };
+  mod.applyIsolation?.(posixHome, darwinEnv, 'darwin');
+  assert.deepEqual(lintScriptKeys(darwinEnv), [], 'applyIsolation must strip blank inherited VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT on darwin');
+  assert.equal(darwinEnv.VIEWSESH_UNRELATED_KEEP, 'keep-darwin');
+
+  // 2) Direct win32 casing removal with unrelated-key preservation control.
+  const winHome = 'C:\\Users\\fixture-user\\AppData\\Local\\Temp\\viewsesh-test-home-lint-win';
+  const winEnv: NodeJS.ProcessEnv = {
+    HOME: 'C:\\Users\\fixture-user',
+    PATH: 'C:\\Windows\\System32',
+    VIEWSESH_UNRELATED_KEEP: 'keep-win32',
+    VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT: 'C:\\hijack\\lint-upper.mjs',
+    viewsesh_issue_preflight_lint_script: 'C:\\hijack\\lint-lower.mjs',
+    Viewsesh_Issue_Preflight_Lint_Script: '   ',
+  };
+  mod.applyIsolation?.(winHome, winEnv, 'win32');
+  assert.deepEqual(lintScriptKeys(winEnv), [], 'applyIsolation must strip every case variant of VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT on win32');
+  assert.equal(winEnv.PATH, 'C:\\Windows\\System32', 'applyIsolation must preserve PATH on win32');
+  assert.equal(winEnv.VIEWSESH_UNRELATED_KEEP, 'keep-win32', 'applyIsolation must preserve unrelated VIEWSESH_* variables on win32');
+
+  // 3) Live child and grandchild subprocess check with paired unisolated negative control (REQ-GOV-029).
+  const s = sandbox(t);
+  const probeScript = path.join(s.root, 'lint-script-isolation-probe.mjs');
+  fs.writeFileSync(
+    probeScript,
+    [
+      "import { spawnSync } from 'node:child_process';",
+      'const mode = process.argv[2] ?? "parent";',
+      'const keys = Object.keys(process.env).filter((k) => /^viewsesh_issue_preflight_lint_script$/i.test(k));',
+      'const report = { keys, keep: process.env.VIEWSESH_UNRELATED_KEEP ?? "" };',
+      'if (mode === "parent") {',
+      '  const g = spawnSync(process.execPath, [import.meta.filename, "leaf"], { encoding: "utf8" });',
+      '  report.grandchild = g.status === 0 ? JSON.parse(g.stdout) : { status: g.status, stderr: g.stderr };',
+      '}',
+      'process.stdout.write(JSON.stringify(report) + "\\n");',
+    ].join('\n'),
+    'utf8',
+  );
+  const inheritedEnv: NodeJS.ProcessEnv = {
+    ...Object.fromEntries(Object.entries(s.env).filter(([k]) => !/^viewsesh_issue_preflight_lint_script$/i.test(k))),
+    VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT: path.join(s.outerHome, 'hijack-lint.mjs'),
+    VIEWSESH_UNRELATED_KEEP: 'keep-subproc',
+  };
+
+  // Control: without --import test-isolation.ts, the probe observes the inherited variable.
+  const control = spawnSync(process.execPath, [probeScript, 'leaf'], { cwd: s.root, env: inheritedEnv, encoding: 'utf8', timeout: 60_000 });
+  assert.equal(control.status, 0, `control probe exited ${control.status}: ${control.stderr}`);
+  const controlReport = JSON.parse(control.stdout.trim()) as { keys: string[]; keep: string };
+  assert.equal(controlReport.keys.length, 1, 'unisolated control must observe inherited VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT');
+
+  // Isolated child and grandchild under --import test-isolation.ts observe zero matching keys while keeping unrelated vars.
+  const isolated = spawnSync(process.execPath, ['--import', MODULE_URL, probeScript, 'parent'], {
+    cwd: s.root,
+    env: inheritedEnv,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  assert.equal(isolated.status, 0, `isolated probe exited ${isolated.status}: ${isolated.stderr}`);
+  const isolatedReport = JSON.parse(isolated.stdout.trim()) as {
+    keys: string[];
+    keep: string;
+    grandchild?: { keys: string[]; keep: string };
+  };
+  assert.deepEqual(isolatedReport.keys, [], 'isolated child must not inherit VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT');
+  assert.equal(isolatedReport.keep, 'keep-subproc', 'isolated child must keep unrelated variables');
+  assert.ok(isolatedReport.grandchild !== undefined, 'grandchild report must be present');
+  assert.deepEqual(isolatedReport.grandchild.keys, [], 'isolated grandchild must not inherit VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT');
+  assert.equal(isolatedReport.grandchild.keep, 'keep-subproc', 'isolated grandchild must keep unrelated variables');
+});

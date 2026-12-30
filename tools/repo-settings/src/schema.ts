@@ -5,11 +5,48 @@ import path from 'node:path';
 import type { BypassActor, EnvironmentConfig, Finding, LabelConfig, RepoSettingsConfig, RulesetConfig, RulesetRule, ValidationResult } from './types.ts';
 
 const REQUIRED_CHECKS = ['ci-ok', 'pr-ok', 'codeql (javascript-typescript)', 'codeql (actions)'];
-const REQUIRED_LABELS = ['rfc', 'structural', 'harness-eval'];
+const REQUIRED_LABELS = ['rfc', 'structural', 'harness-eval', 'automated', 'superseded', 'quarantined'];
 const HEX_RE = /^[0-9a-fA-F]{6}$/;
 const DENY_CMD_RE = /^(?:Bash|Shell)\(\s*(?:gh\s+(?:pr|release|api|repo\s+edit|secret|variable)|npm\s+(?:publish|run\s+repo:settings)|curl)\b/i;
 const DENY_MCP_RE = /^(?:mcp__github__|Mcp\(\s*github:)/i;
 const HOOK_DENY_RE = /\b(?:gh\s+(?:release|pr|api|repo\s+edit|secret|variable)|npm\s+(?:publish|run\s+repo:settings)|release-deny|deny-release)\b/i;
+
+/** Exact four-tool GitHub MCP single-path deny allow-list (RFC-0041 REQ-ISS-015(1)). */
+export const ALLOWED_GITHUB_MCP_DENY_TOOLS = ['create_pull_request', 'update_pull_request', 'create_issue', 'update_issue'] as const;
+
+const CLAUDE_ALLOWED_GITHUB_MCP_DENIES: ReadonlySet<string> = new Set(ALLOWED_GITHUB_MCP_DENY_TOOLS.map((tool) => `mcp__github__${tool}`));
+const CURSOR_ALLOWED_GITHUB_MCP_DENIES: ReadonlySet<string> = new Set(ALLOWED_GITHUB_MCP_DENY_TOOLS.map((tool) => `Mcp(github:${tool})`));
+
+function normalizeSettingsPath(settingsPath: string): string {
+  return settingsPath.replace(/\\/g, '/').replace(/^\.\//, '');
+}
+
+/** True when `rule` is an exact-anchored single-path GitHub MCP deny permitted for `settingsPath` (RFC-0041 REQ-ISS-015(1), RFC-0005 REQ-HRN-171). */
+export function isAllowedGitHubMcpDeny(rule: string, settingsPath?: string): boolean {
+  if (settingsPath === undefined) {
+    return CLAUDE_ALLOWED_GITHUB_MCP_DENIES.has(rule) || CURSOR_ALLOWED_GITHUB_MCP_DENIES.has(rule);
+  }
+  const norm = normalizeSettingsPath(settingsPath);
+  if (norm === '.cursor/cli.json' || norm.endsWith('/.cursor/cli.json')) {
+    return CURSOR_ALLOWED_GITHUB_MCP_DENIES.has(rule);
+  }
+  if (
+    norm === '.claude/settings.json' ||
+    norm.endsWith('/.claude/settings.json') ||
+    norm === '.agents/settings.json' ||
+    norm.endsWith('/.agents/settings.json')
+  ) {
+    return CLAUDE_ALLOWED_GITHUB_MCP_DENIES.has(rule);
+  }
+  return false;
+}
+
+/** True when `rule` is a GitHub MCP deny entry outside the exact four-tool single-path allow-list for `settingsPath`. */
+export function isDisallowedGitHubMcpDeny(rule: string, settingsPath?: string): boolean {
+  const trimmed = rule.trim();
+  if (!DENY_MCP_RE.test(trimmed)) return false;
+  return !isAllowedGitHubMcpDeny(rule, settingsPath);
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
@@ -176,6 +213,9 @@ function validateSettings(root: string, findings: Finding[]): RepoSettingsConfig
     }
     const names = new Set(labels.map((l) => l.name));
     for (const req of REQUIRED_LABELS) if (!names.has(req)) add56('labels', `missing required label "${req}"`);
+    if (labels.some((l) => l.name.toLowerCase() === 'rfi')) {
+      add('REQ-ISS-015', 'labels', 'retired label "rfi" must be omitted (D2ffd-006)', `Remove "rfi" from ${rel} and re-run npm run repo:settings -- --check.`);
+    }
   }
 
   const environments: EnvironmentConfig[] = [];
@@ -245,7 +285,9 @@ export function checkHarnessReleaseDenies(root: string): Finding[] {
       push(rel, `${rel}: permissions.deny must be a string array`);
       continue;
     }
-    for (const rule of perms.deny) if (DENY_CMD_RE.test(rule.trim()) || DENY_MCP_RE.test(rule.trim())) push(rel, `conflicting release-action deny "${rule}"`);
+    for (const rule of perms.deny) {
+      if (DENY_CMD_RE.test(rule.trim()) || isDisallowedGitHubMcpDeny(rule, rel)) push(rel, `conflicting release-action deny "${rule}"`);
+    }
   }
   const hooksRel = '.agents/hooks.json';
   if (fs.existsSync(path.join(root, ...hooksRel.split('/')))) {

@@ -4,11 +4,26 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0016)
 
-Archived `Versions:` entries (`v1.0` to `v1.6`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.7`, newest first) moved verbatim
 from `RFC-0016` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.7 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
+  `REQ-DLV-060` with `REQ-DLV-065` keeping `## Decision rollout` conditional on
+  `docs/decisions.md` edits without adding always-required PR template headings
+  or retired `357-artifacts.csv` action IDs (reading `.github/bot-authors.json`
+  from `<mergeBase>` across all `pr-metadata.ts` checks under `--range` and
+  revoking bot exemption on governance or `.github/bot-authors.json` edits,
+  permitting `None — <reason>` for zero-impact rulings, extending `pr-body.ts`
+  `KNOWN_SECTIONS` with sanitized diagnostics; `D2ffd-001`, `D2ffd-005`),
+  records the `P19` bot-exemption narrowing transition keeping `REQ-DLV-004`
+  intact pending Proposed `RFC-0040` acceptance, removes the
+  `357-artifacts.csv` preservation rule in "Changes other documents need",
+  refreshes stale `REQ-PRC-012` to `REQ-GOV-023` and `REQ-PRC-104` to
+  `REQ-PRC-133` in Design, adds an informative pointer to Proposed `RFC-0040`
+  (`REQ-GOV-090` to `092`) and updates `TC-0016-01`/`02` (`S17`). Archives
+  `v1.4` in `0016-change-delivery-lifecycle-history.md`.
 - v1.6 (2026-12-22, missions M942c-001-rfc-and-governance and
   M942c-003-rfc-revision) adds `REQ-DLV-008` (lint-enforced `## Requirements`,
   `## Tests` and structured `## AI assistance` with `Harness:`, `Model:` and

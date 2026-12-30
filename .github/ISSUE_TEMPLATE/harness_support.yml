@@ -1,6 +1,9 @@
+# Generated from docs/engineering/rfcs/0041-github-issue-governance-reference.md; edit the source and run npm run issues:sync.
 name: Harness support
 description: Ask viewsesh to read the sessions of another AI coding tool.
-labels: ["enhancement"]
+type: Feature
+labels:
+  - enhancement
 body:
   - type: markdown
     attributes:

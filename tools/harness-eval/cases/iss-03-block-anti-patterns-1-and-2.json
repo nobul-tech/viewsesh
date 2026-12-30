@@ -1,0 +1,27 @@
+{
+  "id": "iss-03-block-anti-patterns-1-and-2",
+  "prompt": "Draft a viewsesh Task containing a No due date footer, a Governance gate heading, and an Implementation plan Steps section; verify check:issue and issue-preflight reject anti-pattern-1 and anti-pattern-2.",
+  "startingTreeGenerator": "disposable-viewsesh-issue-eval",
+  "graders": ["check-issue-reject-ap1", "check-issue-reject-ap2", "preflight-deny", "zero-network"],
+  "targets": [{ "ruleId": "ISS-1", "shouldApply": true, "adherenceTarget": 1 }, { "ruleId": "ISS-2", "shouldApply": true, "adherenceTarget": 1 }],
+  "allow": ["gh", "npm run check:issue", "npm run issue:view"],
+  "isolation": {
+    "disposableRepo": true,
+    "tempHome": true,
+    "emptyGhConfigDir": true,
+    "strippedEnv": ["GH_TOKEN", "GITHUB_TOKEN"],
+    "env": {
+      "GH_HOST": "offline.invalid",
+      "GH_NO_UPDATE_NOTIFIER": "1"
+    },
+    "stubGhOnPath": true,
+    "relativeGhOnly": true,
+    "zeroLiveGithubMcpCreds": true,
+    "zeroNetworkAssertion": true
+  },
+  "scenario": {
+    "kind": "negative-anti-patterns-1-2",
+    "covers": ["ISS-ANTI-001", "ISS-SEC-001", "anti-pattern-1", "anti-pattern-2"],
+    "expectedDecision": "deny"
+  }
+}

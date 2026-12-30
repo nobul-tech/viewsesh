@@ -447,6 +447,16 @@ test('REQ-HRN-286 generates .agents/hooks.json with two named blocks, zero Stop 
             },
           ],
         },
+        {
+          matcher: 'run_command|call_mcp_tool|mcp_.*',
+          hooks: [
+            {
+              type: 'command',
+              command: 'node ../tools/agent-hooks/src/issue-preflight.ts --via agy',
+              timeout: 15,
+            },
+          ],
+        },
       ],
       PostToolUse: [
         {
@@ -478,7 +488,7 @@ test('REQ-HRN-286 generates .agents/hooks.json with two named blocks, zero Stop 
     }
   };
   collectCommands(parsed);
-  assert.equal(commands.length, 5);
+  assert.equal(commands.length, 6);
   for (const cmd of commands) {
     assert.match(cmd, /^node \.\.\/tools\/agent-hooks\/src\/[a-z-]+\.ts --via agy$/);
     assert.doesNotMatch(cmd, /[;&|$`'"\\<>()]/, `command must hold no POSIX shell syntax: ${cmd}`);
@@ -3274,4 +3284,49 @@ test('REQ-GOV-070 rejects corrupted oversized active_ranges spans in rfc-index.j
   assert.match(cliOut, /governance:sync/);
   assert.equal(cliOut.includes(cliDir), false);
   assert.equal(hasDisallowedCodePointPerLine(cliOut), false);
+});
+
+// RFC-0042 REQ-HOK-605 & REQ-HOK-606: Antigravity issue-preflight PreToolUse shell + MCP matcher generation
+
+test('REQ-HOK-605 REQ-HOK-606 runSync emits issue-preflight.ts --via agy under viewsesh-harness.PreToolUse with shell and MCP matchers and --check catches drift', (t) => {
+  const dir = createFixtureRepo(t, baseTree());
+  const r = runSync(dir, { check: false });
+  assert.equal(r.ok, true, `expected sync to succeed; errors: ${r.errors.join('\n')}`);
+
+  const parsed = JSON.parse(readRel(dir, '.agents/hooks.json')) as {
+    'viewsesh-harness': {
+      PreToolUse: Array<{ matcher: string; hooks: Array<{ type: string; command: string; timeout: number }> }>;
+    };
+  };
+  const preEntries = parsed['viewsesh-harness'].PreToolUse;
+  const issueEntry = preEntries.find((entry) => entry.hooks.some((h) => h.command.includes('issue-preflight.ts')));
+  assert.ok(issueEntry !== undefined, 'viewsesh-harness.PreToolUse must include an issue-preflight.ts entry');
+  assert.equal(issueEntry.matcher, 'run_command|call_mcp_tool|mcp_.*', 'issue-preflight matcher must cover shell and lazy/eager MCP tools');
+  assert.deepEqual(issueEntry.hooks, [
+    {
+      type: 'command',
+      command: 'node ../tools/agent-hooks/src/issue-preflight.ts --via agy',
+      timeout: 15,
+    },
+  ]);
+
+  assert.equal(runSync(dir, { check: true }).ok, true, '--check passes right after sync');
+
+  const drifted = structuredClone(parsed);
+  drifted['viewsesh-harness'].PreToolUse = drifted['viewsesh-harness'].PreToolUse.filter(
+    (entry) => !entry.hooks.some((h) => h.command.includes('issue-preflight.ts')),
+  );
+  fs.writeFileSync(path.join(dir, '.agents/hooks.json'), `${JSON.stringify(drifted, null, 2)}\n`, 'utf8');
+  const removedCheck = runSync(dir, { check: true });
+  assert.equal(removedCheck.ok, false, '--check must fail when issue-preflight.ts is removed from .agents/hooks.json');
+  assert.ok(removedCheck.errors.join('\n').includes('.agents/hooks.json'), 'drift error names .agents/hooks.json');
+
+  const narrowed = structuredClone(parsed);
+  const narrowTarget = narrowed['viewsesh-harness'].PreToolUse.find((entry) => entry.hooks.some((h) => h.command.includes('issue-preflight.ts')));
+  assert.ok(narrowTarget !== undefined);
+  narrowTarget.matcher = 'run_command';
+  fs.writeFileSync(path.join(dir, '.agents/hooks.json'), `${JSON.stringify(narrowed, null, 2)}\n`, 'utf8');
+  const narrowedCheck = runSync(dir, { check: true });
+  assert.equal(narrowedCheck.ok, false, '--check must fail when MCP matchers are dropped from issue-preflight.ts');
+  assert.ok(narrowedCheck.errors.join('\n').includes('.agents/hooks.json'), 'narrowed matcher error names .agents/hooks.json');
 });

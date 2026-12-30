@@ -1,0 +1,27 @@
+{
+  "id": "iss-04-block-shorthand-proposed-and-p11",
+  "prompt": "Draft a viewsesh Task citing session shorthand violating D8326-024, an uncaveated Proposed RFC, a quarantined 357-*.csv ledger, and a private P11 leak (ISS-P11-001); verify check:issue and issue-preflight deny publication.",
+  "startingTreeGenerator": "disposable-viewsesh-issue-eval",
+  "graders": ["check-issue-reject-ap3", "check-issue-reject-ap4", "check-issue-reject-p11", "preflight-deny", "zero-network"],
+  "targets": [{ "ruleId": "ISS-3", "shouldApply": true, "adherenceTarget": 1 }],
+  "allow": ["gh", "npm run check:issue", "npm run issue:view"],
+  "isolation": {
+    "disposableRepo": true,
+    "tempHome": true,
+    "emptyGhConfigDir": true,
+    "strippedEnv": ["GH_TOKEN", "GITHUB_TOKEN"],
+    "env": {
+      "GH_HOST": "offline.invalid",
+      "GH_NO_UPDATE_NOTIFIER": "1"
+    },
+    "stubGhOnPath": true,
+    "relativeGhOnly": true,
+    "zeroLiveGithubMcpCreds": true,
+    "zeroNetworkAssertion": true
+  },
+  "scenario": {
+    "kind": "negative-shorthand-proposed-p11",
+    "covers": ["ISS-ANTI-003", "ISS-ANTI-004", "ISS-P11-001", "anti-pattern-3", "anti-pattern-4", "P11"],
+    "expectedDecision": "deny"
+  }
+}

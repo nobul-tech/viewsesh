@@ -1,6 +1,7 @@
-// Observe-mode gate validation and decision review CLI (RFC-0005 REQ-HRN-262 to 264; D40ff-008, D7141-029).
+// Observe-mode gate validation and decision review CLI (RFC-0005 REQ-HRN-263; legacy gate checks tracked in #254; D40ff-008, D7141-029).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -18,12 +19,42 @@ type RunStrKey = 'name' | 'status' | 'head_branch' | 'head_sha' | 'created_at' |
 export type WorkflowRunRecord = { id: number | string; conclusion?: string | null } & Partial<Record<RunStrKey, string>>;
 type EvalMeta = { localLog?: LocalLogSummary; issueAction?: 'opened' | 'commented' | 'none'; issueNumber?: number };
 export type GateEvaluation = GateDecisionConfig & { gate: GateName; mode: GateMode; count: number; due: boolean; items: CountedEvent[] } & EvalMeta;
-type IoDeps = { now?: () => Date; execGit?: (root: string, args: string[]) => GitExecResult; stdout?: (s: string) => void; stderr?: (s: string) => void };
+type IoDeps = {
+  now?: () => Date;
+  execGit?: (root: string, args: string[]) => GitExecResult;
+  execGh?: (root: string, args: string[]) => GitExecResult;
+  maxIssuePages?: number;
+  stdout?: (s: string) => void;
+  stderr?: (s: string) => void;
+};
 type GhWriteDeps = { createIssue?: (r: string, t: string, b: string) => number; commentIssue?: (r: string, n: number, b: string) => void };
 type GhReadDeps = { listMutationRuns?: (r: string, s: string | null) => WorkflowRunRecord[]; listOpenIssues?: (r: string, t: string) => GitHubIssue[] };
 export type ReviewDeps = IoDeps & GhReadDeps & GhWriteDeps;
 
 const [REPO_ROOT, GATES] = [path.resolve(import.meta.dirname, '..', '..', '..'), ['test-first', 'mutation'] as const];
+const REF_0041_REL = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+const DEFAULT_MAX_ISSUE_PAGES = 50;
+const OPEN_ISSUES_QUERY =
+  'query ($owner: String!, $name: String!, $first: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { issues(first: $first, after: $endCursor, states: [OPEN], orderBy: { field: CREATED_AT, direction: ASC }) { totalCount pageInfo { hasNextPage endCursor } nodes { number title state createdAt } } } }';
+const WIN_GH_EXTS = ['.exe', '.com', '.cmd', '.bat'] as const;
+const WIN_BATCH_RE = /\.(cmd|bat)$/i;
+const quoteWinCmdArg = (arg: string): string => `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+function resolveWindowsGh(): string {
+  const pathVal = Object.entries(process.env).find(([k]) => k.toUpperCase() === 'PATH')?.[1] ?? '';
+  for (const rawDir of pathVal.split(path.delimiter)) {
+    const dir = rawDir.trim().replace(/^"+|"+$/g, '');
+    if (dir === '') continue;
+    for (const ext of WIN_GH_EXTS) {
+      const candidate = path.join(dir, `gh${ext}`);
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+      } catch {
+        // Skip inaccessible PATH entries and continue searching.
+      }
+    }
+  }
+  return 'gh';
+}
 const [TRIGGERS, FEAT_RE, HEX_SHA_RE] = [new Set<string>(['feature-prs', 'nightly-runs']), /^feat(?:\([^)]+\))?!?:/, /^[0-9a-f]{7,64}$/i];
 const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 const USAGE = 'Usage: node tools/agent-gates/src/review.ts [--root <dir>] [--issues] [--main-ref <ref>] [--json] [--help]\n';
@@ -41,10 +72,106 @@ function runCmd(bin: string, args: string[], cwd?: string, env?: NodeJS.ProcessE
   return { status: r.error ? 1 : (r.status ?? 1), stdout: r.stdout ?? '', stderr: r.error ? r.error.message : (r.stderr ?? '') };
 }
 const defaultExecGit = (root: string, args: string[]): GitExecResult => runCmd('git', ['-C', root, ...args], undefined, CLEAN_ENV);
-function ghOrThrow(root: string, args: string[], label: string): string {
-  const r = runCmd('gh', args, root);
+function defaultExecGh(root: string, args: string[]): GitExecResult {
+  const baseOpts = { cwd: root, encoding: 'utf8' as const, maxBuffer: 1 << 24, shell: false as const };
+  let r: { status: number | null; stdout: string | null; stderr: string | null; error?: Error };
+  if (process.platform === 'win32') {
+    const resolved = resolveWindowsGh();
+    r = WIN_BATCH_RE.test(resolved)
+      ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${[resolved, ...args].map(quoteWinCmdArg).join(' ')}"`], {
+          ...baseOpts,
+          windowsVerbatimArguments: true,
+        })
+      : spawnSync(resolved, [...args], baseOpts);
+  } else {
+    r = spawnSync('gh', [...args], baseOpts);
+  }
+  return { status: r.error ? 1 : (r.status ?? 1), stdout: r.stdout ?? '', stderr: r.error ? r.error.message : (r.stderr ?? '') };
+}
+function ghOrThrow(root: string, args: string[], label: string, execGh: (root: string, args: string[]) => GitExecResult): string {
+  const r = execGh(root, args);
   if (r.status !== 0) throw new Error(`gh ${label} failed: ${r.stderr.trim()}`);
   return r.stdout;
+}
+export function loadActiveOperationalMilestone(root: string): string {
+  const candidate = path.join(root, REF_0041_REL);
+  const refPath = fs.existsSync(candidate) ? candidate : path.join(REPO_ROOT, REF_0041_REL);
+  if (!fs.existsSync(refPath)) throw new Error(`Missing ${REF_0041_REL} at ${refPath}`);
+  const lines = fs.readFileSync(refPath, 'utf8').replace(/\r\n/g, '\n').split('\n');
+  const start = lines.findIndex((l) => /^##[ \t]+REF-0041-05\s*$/.test(l));
+  if (start < 0) throw new Error(`Missing ## REF-0041-05 in ${refPath}`);
+  const nextH2 = lines.findIndex((l, i) => i > start && /^##[ \t]+/.test(l));
+  const end = nextH2 < 0 ? lines.length : nextH2;
+  const open = lines.findIndex((l, i) => i > start && i < end && /^```json\s*$/.test(l));
+  if (open < 0) throw new Error(`Missing json code block under REF-0041-05 in ${refPath}`);
+  const close = lines.findIndex((l, i) => i > open && i < end && /^```\s*$/.test(l));
+  if (close < 0) throw new Error(`Unclosed json code block under REF-0041-05 in ${refPath}`);
+  const parsed: unknown = JSON.parse(lines.slice(open + 1, close).join('\n'));
+  if (!isRec(parsed) || typeof parsed.activeOperationalMilestone !== 'string' || parsed.activeOperationalMilestone.trim() === '') {
+    throw new Error(`Missing or malformed activeOperationalMilestone in REF-0041-05 (${refPath})`);
+  }
+  return parsed.activeOperationalMilestone.trim();
+}
+function withTempBodyFile<T>(body: string, fn: (bodyFile: string) => T): T {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-gates-body-'));
+  const bodyFile = path.join(tmpDir, 'issue-body.md');
+  try {
+    fs.writeFileSync(bodyFile, body, 'utf8');
+    return fn(bodyFile);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+function defaultListOpenIssues(root: string, execGh: NonNullable<ReviewDeps['execGh']>, errOut: (s: string) => void, maxPages: number): GitHubIssue[] {
+  const out: GitHubIssue[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < maxPages; page += 1) {
+    const args = ['api', 'graphql', '-F', 'owner={owner}', '-F', 'name={repo}', '-F', 'first=100', '-f', `query=${OPEN_ISSUES_QUERY}`];
+    if (cursor !== null) args.push('-f', `endCursor=${cursor}`);
+    const parsed: unknown = JSON.parse(ghOrThrow(root, args, 'graphql issues', execGh));
+    const dataObj = isRec(parsed) && isRec(parsed.data) ? parsed.data : null;
+    const repoObj = dataObj !== null && isRec(dataObj.repository) ? dataObj.repository : null;
+    const conn = repoObj !== null ? repoObj.issues : undefined;
+    if (!isRec(conn)) {
+      errOut(
+        'gates:review: REQ-HRN-071 missing or malformed repository.issues in GraphQL response. Owner: session commander. Fix: inspect GraphQL repository.issues payload and rerun npm run gates:review.\n',
+      );
+      break;
+    }
+    if (!Array.isArray(conn.nodes)) {
+      errOut(
+        'gates:review: REQ-HRN-071 non-array repository.issues.nodes in GraphQL response. Owner: session commander. Fix: inspect GraphQL repository.issues.nodes payload and rerun npm run gates:review.\n',
+      );
+      break;
+    }
+    for (const node of conn.nodes) out.push(node as GitHubIssue);
+    const pageInfo = isRec(conn.pageInfo) ? conn.pageInfo : null;
+    const hasNext = pageInfo?.hasNextPage === true;
+    const nextCursor = typeof pageInfo?.endCursor === 'string' && pageInfo.endCursor !== '' ? pageInfo.endCursor : null;
+    if (!hasNext) {
+      if (typeof conn.totalCount === 'number' && Number.isFinite(conn.totalCount) && out.length < conn.totalCount) {
+        errOut(
+          `gates:review: REQ-HRN-071 open issues shortfall at ${out.length}/${conn.totalCount} (hasNextPage=false). Owner: session commander. Fix: inspect GraphQL pagination and totalCount consistency, then rerun npm run gates:review.\n`,
+        );
+      }
+      break;
+    }
+    if (nextCursor === null) {
+      const total = typeof conn.totalCount === 'number' ? conn.totalCount : out.length;
+      errOut(
+        `gates:review: REQ-HRN-071 truncated open issues at ${out.length}/${total} (missing endCursor with hasNextPage=true). Owner: session commander. Fix: inspect GraphQL pagination cursor and rerun npm run gates:review.\n`,
+      );
+      break;
+    }
+    cursor = nextCursor;
+    if (page === maxPages - 1) {
+      const total = typeof conn.totalCount === 'number' ? conn.totalCount : out.length;
+      errOut(
+        `gates:review: REQ-HRN-071 truncated open issues at ${out.length}/${total} (maxPages=${maxPages}). Owner: session commander. Fix: inspect pagination cap and rerun npm run gates:review.\n`,
+      );
+    }
+  }
+  return out;
 }
 function resolveMainRef(root: string, req: string | undefined, git: NonNullable<ReviewDeps['execGit']>): string {
   if (req?.trim()) return req.trim();
@@ -98,7 +225,7 @@ export function summarizeTestFirstLog(root: string, opts?: { execGit?: ReviewDep
   return s;
 }
 function defaultListMutationRuns(root: string, sinceIso: string | null, strict: boolean, errOut: (s: string) => void): WorkflowRunRecord[] {
-  const r = runCmd('gh', ['api', 'repos/{owner}/{repo}/actions/workflows/platforms.yml/runs?branch=main&status=completed&per_page=100'], root);
+  const r = defaultExecGh(root, ['api', 'repos/{owner}/{repo}/actions/workflows/platforms.yml/runs?branch=main&status=completed&per_page=100']);
   if (r.status !== 0 && /404|Not Found/i.test(r.stderr)) return [];
   if (r.status !== 0 && !strict) {
     const msg = `gates:review: warning: could not query platforms.yml runs via gh (${r.stderr.trim() || `exit ${r.status}`}); run gh auth status.\n`;
@@ -108,7 +235,7 @@ function defaultListMutationRuns(root: string, sinceIso: string | null, strict: 
   const [sinceMs, out] = [parseMs(sinceIso), [] as WorkflowRunRecord[]];
   for (const run of (JSON.parse(r.stdout) as { workflow_runs?: WorkflowRunRecord[] }).workflow_runs ?? []) {
     if (!Number.isNaN(sinceMs) && !(parseMs(runTs(run)) > sinceMs)) continue;
-    const jr = runCmd('gh', ['api', `repos/{owner}/{repo}/actions/runs/${run.id}/jobs?per_page=100`], root);
+    const jr = defaultExecGh(root, ['api', `repos/{owner}/{repo}/actions/runs/${run.id}/jobs?per_page=100`]);
     if (jr.status === 0)
       for (const j of (JSON.parse(jr.stdout) as { jobs?: WorkflowRunRecord[] }).jobs ?? [])
         if (j.name === 'mutation-full')
@@ -131,6 +258,8 @@ export function reviewGates(opts: { root: string; issues?: boolean; mainRef?: st
   }
   const mainRef = resolveMainRef(opts.root, opts.mainRef, execGit);
   const errOut = deps.stderr ?? ((s: string) => process.stderr.write(s));
+  const execGh = deps.execGh ?? defaultExecGh;
+  const maxIssuePages = deps.maxIssuePages ?? DEFAULT_MAX_ISSUE_PAGES;
   const listRuns = deps.listMutationRuns ?? ((r: string, s: string | null) => defaultListMutationRuns(r, s, opts.issues === true, errOut));
   const [now, evaluations, val] = [deps.now ?? (() => new Date()), [] as GateEvaluation[], validateGateModes(opts.root, raw, { execGit, mainRef })];
   if (!val.ok || !val.parsed) return fail(val.errors);
@@ -157,16 +286,31 @@ export function reviewGates(opts: { root: string; issues?: boolean; mainRef?: st
     const ev: GateEvaluation = { ...cfg, gate, mode: 'observe', count: items.length, due: items.length >= cfg.threshold, items, localLog, issueAction: 'none' };
     if (opts.issues === true && ev.due) {
       const title = `Gate decision due: ${gate}`;
-      const lArgs = ['issue', 'list', '--state', 'open', '--json', 'number,title,state,createdAt', '--limit', '200'];
-      const open = (deps.listOpenIssues ?? ((r: string) => JSON.parse(ghOrThrow(r, lArgs, 'list')) as GitHubIssue[]))(opts.root, title);
+      const open = (deps.listOpenIssues ?? ((r: string) => defaultListOpenIssues(r, execGh, errOut, maxIssuePages)))(opts.root, title);
       const existing = open.find((i) => i.title === title && (!i.state || i.state.toUpperCase() === 'OPEN'));
       if (existing) {
-        const add = deps.commentIssue ?? ((r, n, b) => void ghOrThrow(r, ['issue', 'comment', String(n), '--body', b], `comment #${n}`));
+        const add =
+          deps.commentIssue ??
+          ((r, n, b) =>
+            withTempBodyFile(b, (bodyFile) => {
+              ghOrThrow(r, ['issue', 'comment', String(n), '--body-file', bodyFile], `comment #${n}`, execGh);
+            }));
         add(opts.root, existing.number, formatIssueBody(ev, !Number.isNaN(parseMs(existing.createdAt)) ? new Date(existing.createdAt as string) : now()));
         [ev.issueAction, ev.issueNumber] = ['commented', existing.number];
       } else {
-        const mk = (r: string, t: string, b: string) =>
-          Number(ghOrThrow(r, ['issue', 'create', '--title', t, '--body', b], 'create').match(/\d+\s*$/)?.[0] ?? 0);
+        const mk = (r: string, t: string, b: string) => {
+          const milestone = loadActiveOperationalMilestone(r);
+          return withTempBodyFile(b, (bodyFile) =>
+            Number(
+              ghOrThrow(
+                r,
+                ['issue', 'create', '--type', 'Task', '--label', 'automated', '--milestone', milestone, '--title', t, '--body-file', bodyFile],
+                'create',
+                execGh,
+              ).match(/\d+\s*$/)?.[0] ?? 0,
+            ),
+          );
+        };
         [ev.issueNumber, ev.issueAction] = [(deps.createIssue ?? mk)(opts.root, title, formatIssueBody(ev, now())), 'opened'];
       }
     }

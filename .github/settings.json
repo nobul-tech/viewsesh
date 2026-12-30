@@ -27,7 +27,10 @@
   "labels": [
     { "name": "rfc", "color": "B60205", "description": "Changes an RFC (RFC-0000)" },
     { "name": "structural", "color": "1D76DB", "description": "Pure structural or mechanical formatting change" },
-    { "name": "harness-eval", "color": "5319E7", "description": "Scheduled agent harness evaluation (RFC-0014)" }
+    { "name": "harness-eval", "color": "5319E7", "description": "Scheduled agent harness evaluation (RFC-0014)" },
+    { "name": "automated", "color": "0E8A16", "description": "Automated operational alert opened by a closed repository producer (RFC-0041)" },
+    { "name": "superseded", "color": "CCCCCC", "description": "Held open while subsumed by a successor issue (RFC-0041)" },
+    { "name": "quarantined", "color": "D93F0B", "description": "Held open under quarantine pending audit or retirement (RFC-0041)" }
   ],
   "environments": [
     {

@@ -47,6 +47,8 @@ const REQ_HRN_150 = 'REQ-HRN-150';
 const REQ_HRN_208 = 'REQ-HRN-208';
 const REQ_HRN_242 = 'REQ-HRN-242';
 const REQ_HRN_081 = 'REQ-HRN-081';
+const REQ_ISS_012 = 'REQ-ISS-012';
+const REQ_ISS_014 = 'REQ-ISS-014';
 const REQ_SEC_152 = 'REQ-SEC-152';
 const REQ_SEC_160 = 'REQ-SEC-160';
 const REQ_SEC_161 = 'REQ-SEC-161';
@@ -69,6 +71,13 @@ const PINS_WF = '.github/workflows/pins.yml';
 const HARNESS_EVAL_WF = '.github/workflows/harness-eval.yml';
 const RELEASE_WF = '.github/workflows/release.yml';
 const GATES_WF = '.github/workflows/gates.yml';
+const ISSUES_WF = '.github/workflows/issues.yml';
+const ISSUE_MAINT_WF = '.github/workflows/issue-maintenance.yml';
+const ISSUES_EVENT_TYPES: readonly string[] = ['opened', 'edited', 'labeled', 'unlabeled', 'milestoned', 'demilestoned'];
+const ISSUES_JOBS: ReadonlySet<string> = new Set(['issue-lint', 'issue-comment']);
+const ISSUE_MAINT_JOB = 'issue-maintenance';
+const ISSUE_MAINT_COMMAND = 'npm run audit:issues -- --network --open-maintenance-issue';
+const ISSUE_MAINT_IF = "github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'";
 const GATE_JOB = 'gate-review';
 const GATES_CRON = '17 6 * * 1';
 const GATES_COMMAND = 'npm run gates:review -- --issues';
@@ -166,6 +175,12 @@ const CONTRACT_SCRIPTS: ReadonlySet<string> = new Set([
   'ci:trailers',
   'ci:doc-review',
   'ci:dependency-gate',
+  'check:issue',
+  'audit:issues',
+  'issues:sync',
+  'issue:view',
+  'ci:issue-lint',
+  'ci:issue-comment',
 ]);
 
 /** Text in a `run` that downloads a file (REQ-BLD-030). */
@@ -766,7 +781,9 @@ function checkWorkflow(run: Run, workflow: Parsed): boolean {
       (rel === PLATFORMS && job.id === REPORT_JOB) ||
       (rel === HARNESS_EVAL_WF && job.id === 'harness-status') ||
       (rel === RELEASE_WF && job.id === 'harness-review') ||
-      (rel === GATES_WF && job.id === GATE_JOB);
+      (rel === GATES_WF && job.id === GATE_JOB) ||
+      (rel === ISSUES_WF && job.id === 'issue-comment') ||
+      (rel === ISSUE_MAINT_WF && job.id === ISSUE_MAINT_JOB);
     checkPermissions(run, rel, where(rel, job), job.value.permissions, allowIssues);
     if (runsOnPr && normalizeExpr(str(job.value.if)) !== "github.event_name == 'push'") {
       const writePerm = firstWritePermission(job.value.permissions, rel === CODEQL && job.id === 'codeql');
@@ -1112,6 +1129,320 @@ function checkGatesJob(run: Run, workflow: Parsed): void {
   }
 }
 
+function isWeeklyOffHourCron(cron: unknown): boolean {
+  if (typeof cron !== 'string') return false;
+  const parts = cron.trim().split(/\s+/);
+  if (parts.length !== 5) return false;
+  const [min, hour, dom, mon, dow] = parts;
+  if (!/^\d{1,2}$/.test(min) || !/^\d{1,2}$/.test(hour)) return false;
+  const minNum = Number.parseInt(min, 10);
+  const hourNum = Number.parseInt(hour, 10);
+  if (minNum < 1 || minNum > 59 || hourNum < 0 || hourNum > 23) return false;
+  if (dom !== '*' || mon !== '*') return false;
+  return /^(?:[0-7]|sun|mon|tue|wed|thu|fri|sat)$/i.test(dow);
+}
+
+/** RFC-0041 REQ-ISS-012 for `.github/workflows/issues.yml`. */
+function checkIssuesWorkflow(run: Run, workflow: Parsed): void {
+  const rel = workflow.rel;
+  const onVal = workflow.value.on;
+  for (const key of workflowTriggers(workflow.value)) {
+    if (key !== 'issues') {
+      report(run, REQ_ISS_012, rel, `${rel}: unexpected trigger ${key} under on:; issues.yml triggers on issues only`);
+    }
+  }
+  const issuesCfg = isObject(onVal) && isObject(onVal.issues) ? onVal.issues : undefined;
+  const rawTypes = Array.isArray(issuesCfg?.types) ? issuesCfg.types : undefined;
+  const types: string[] = [];
+  if (issuesCfg === undefined) {
+    report(run, REQ_ISS_012, rel, `${rel}: on.issues must define types: [${ISSUES_EVENT_TYPES.join(', ')}]`);
+  } else {
+    if (rawTypes !== undefined) {
+      let nonStringCount = 0;
+      for (const entry of rawTypes) {
+        if (typeof entry === 'string') {
+          types.push(entry);
+        } else {
+          nonStringCount += 1;
+        }
+      }
+      if (nonStringCount > 0) {
+        report(
+          run,
+          REQ_ISS_012,
+          rel,
+          `${rel}: on.issues.types contains ${nonStringCount} non-string ${nonStringCount === 1 ? 'entry' : 'entries'}; remove non-string entries and keep [${ISSUES_EVENT_TYPES.join(', ')}] only`,
+        );
+      }
+    }
+    for (const reqType of ISSUES_EVENT_TYPES) {
+      if (!types.includes(reqType)) {
+        report(run, REQ_ISS_012, rel, `${rel}: on.issues.types lacks ${reqType}; include [${ISSUES_EVENT_TYPES.join(', ')}]`);
+      }
+    }
+    for (const t of types) {
+      if (!ISSUES_EVENT_TYPES.includes(t)) {
+        report(run, REQ_ISS_012, rel, `${rel}: unexpected on.issues.types entry ${t}; keep [${ISSUES_EVENT_TYPES.join(', ')}] only`);
+      }
+    }
+  }
+  if (!exactPerms(workflow.value.permissions, {})) {
+    report(run, REQ_ISS_012, rel, `${rel}: top-level permissions must be empty ({}); set permissions: {}`);
+  }
+  const conc = isObject(workflow.value.concurrency) ? workflow.value.concurrency : undefined;
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions concurrency group expression (REQ-ISS-012).
+  const wantGroup = 'issues-${{ github.event.issue.number }}';
+  if (conc?.group !== wantGroup || conc['cancel-in-progress'] !== false) {
+    report(run, REQ_ISS_012, rel, `${rel}: concurrency must group by ${wantGroup} with cancel-in-progress: false`);
+  }
+  if (workflow.value.env !== undefined && hasSecretReference(workflow.value.env)) {
+    report(run, REQ_ISS_012, rel, `${rel}: issues.yml must not reference secrets in top-level env`);
+  }
+
+  const jobs = jobsOf(workflow.value);
+  for (const job of jobs) {
+    const at = where(rel, job);
+    if (!ISSUES_JOBS.has(job.id)) {
+      report(run, REQ_ISS_012, rel, `${at}: unexpected job ${job.id}; issues.yml defines issue-lint and issue-comment only`);
+    }
+    if (hasSecretReference(job.value)) {
+      report(run, REQ_ISS_012, rel, `${at}: job must not reference secrets; remove all secret references from issues.yml`);
+      report(run, REQ_SEC_160, rel, `${at}: untrusted-trigger issues job must run with no secrets`);
+    }
+    const runners = runnersOf(job);
+    for (const label of runners) {
+      if (!LINUX_RUNNER.test(label)) {
+        report(run, REQ_ISS_012, rel, `${at}: runner ${label} is not a versioned Linux runner; use ubuntu-24.04 or ubuntu-26.04`);
+      }
+    }
+    const checkouts = job.steps.filter((s) => (str(s.uses) ?? '').startsWith('actions/checkout@'));
+    if (checkouts.length === 0) {
+      report(run, REQ_ISS_012, rel, `${at}: missing actions/checkout step pinned to ref: main with persist-credentials: false`);
+    }
+    for (const step of checkouts) {
+      const w = isObject(step.with) ? step.with : undefined;
+      if (w?.ref !== 'main') {
+        report(run, REQ_SEC_161, rel, `${at}: actions/checkout must pin ref: main`);
+      }
+      const repoVal = str(w?.repository);
+      if (repoVal !== undefined && PR_HEAD_REF.test(repoVal)) {
+        report(run, REQ_SEC_161, rel, `${at}: actions/checkout must not override repository to PR head (${repoVal})`);
+      }
+      if (w?.['persist-credentials'] !== false) {
+        report(run, REQ_ISS_012, rel, `${at}: actions/checkout must set persist-credentials: false`);
+      }
+    }
+    job.steps.forEach((step, index) => {
+      const uses = str(step.uses);
+      if (uses !== undefined && uses !== SETUP_USES && !uses.startsWith('actions/checkout@')) {
+        report(
+          run,
+          REQ_ISS_012,
+          rel,
+          `${where(rel, job, step, index)}: uses unapproved Action ${uses}; issues.yml allows only actions/checkout and ${SETUP_USES}`,
+        );
+      }
+    });
+  }
+
+  const lintJob = jobs.find((j) => j.id === 'issue-lint');
+  if (lintJob === undefined) {
+    report(run, REQ_ISS_012, rel, `${rel}: missing issue-lint job; add issue-lint running npm run ci:issue-lint`);
+  } else {
+    const at = where(rel, lintJob);
+    if (!exactPerms(lintJob.value.permissions, { contents: 'read' })) {
+      report(run, REQ_ISS_012, rel, `${at}: permissions must be exactly contents: read`);
+    }
+    const outputs = isObject(lintJob.value.outputs) ? lintJob.value.outputs : undefined;
+    const outJson = str(outputs?.result_json) ?? '';
+    const outShould = str(outputs?.should_comment) ?? '';
+    if (!outJson.includes('.outputs.result_json') || !outShould.includes('.outputs.should_comment')) {
+      report(run, REQ_ISS_012, rel, `${at}: outputs must expose result_json and should_comment from the lint step`);
+    }
+    const lintStep = lintJob.steps.find((s) =>
+      (str(s.run) ?? '')
+        .split('\n')
+        .map((l) => l.trim().replace(TRAILING_COMMENT, ''))
+        .includes('npm run ci:issue-lint'),
+    );
+    if (lintStep === undefined) {
+      report(run, REQ_ISS_012, rel, `${at}: missing npm run ci:issue-lint step`);
+    } else {
+      const stepIf = normalizeExpr(str(lintStep.if));
+      if (!stepIf.includes('!cancelled()') || stepIf.includes('||')) {
+        report(run, REQ_ISS_012, rel, `${at}: lint step must set if: \${{ !cancelled() }} so GITHUB_OUTPUT handoff runs cleanly`);
+      }
+    }
+  }
+
+  const commentJob = jobs.find((j) => j.id === 'issue-comment');
+  if (commentJob === undefined) {
+    report(run, REQ_ISS_012, rel, `${rel}: missing issue-comment job; add issue-comment running npm run ci:issue-comment`);
+  } else {
+    const at = where(rel, commentJob);
+    if (!needsList(commentJob.value.needs).includes('issue-lint')) {
+      report(run, REQ_ISS_012, rel, `${at}: needs must include issue-lint`);
+    }
+    if (!exactPerms(commentJob.value.permissions, { contents: 'read', issues: 'write' })) {
+      report(run, REQ_ISS_012, rel, `${at}: permissions must be exactly contents: read and issues: write`);
+    }
+    const commentIf = normalizeExpr(str(commentJob.value.if));
+    if (!commentIf.includes('!cancelled()')) {
+      report(run, REQ_ISS_012, rel, `${at}: if lacks !cancelled(); keep !cancelled() so failed lint jobs still post static comments`);
+    }
+    if (!/needs\.issue-lint\.outputs\.should_comment\s*==\s*'true'/.test(commentIf)) {
+      report(run, REQ_ISS_012, rel, `${at}: if lacks needs.issue-lint.outputs.should_comment == 'true'`);
+    }
+    if (!/vars\.ISSUES_LINT_ENABLED\s*!=\s*'false'/.test(commentIf)) {
+      report(run, REQ_ISS_012, rel, `${at}: if lacks vars.ISSUES_LINT_ENABLED != 'false' rollback toggle`);
+    }
+    if (commentIf.includes('||')) {
+      report(run, REQ_ISS_012, rel, `${at}: if must join conditions with && rather than ||`);
+    }
+    if (!hasRunLine(commentJob, 'npm run ci:fetch-tool -- gh')) {
+      report(run, REQ_ISS_012, rel, `${at}: must fetch pinned gh via npm run ci:fetch-tool -- gh`);
+    }
+    const commentStep = commentJob.steps.find((s) =>
+      (str(s.run) ?? '')
+        .split('\n')
+        .map((l) => l.trim().replace(TRAILING_COMMENT, ''))
+        .includes('npm run ci:issue-comment'),
+    );
+    if (commentStep === undefined) {
+      report(run, REQ_ISS_012, rel, `${at}: missing npm run ci:issue-comment step`);
+    } else {
+      const envObj = isObject(commentStep.env) ? commentStep.env : undefined;
+      const resultEnv = str(envObj?.RESULT_JSON) ?? '';
+      if (!resultEnv.includes('needs.issue-lint.outputs.result_json')) {
+        report(run, REQ_ISS_012, rel, `${at}: comment step env must pass RESULT_JSON from needs.issue-lint.outputs.result_json`);
+      }
+      if (envObj === undefined || !Object.hasOwn(envObj, 'GH_TOKEN')) {
+        report(run, REQ_ISS_012, rel, `${at}: comment step env must set GH_TOKEN from github.token`);
+      }
+    }
+  }
+}
+
+/** RFC-0041 REQ-ISS-014 for `.github/workflows/issue-maintenance.yml`. */
+function checkIssueMaintenanceWorkflow(run: Run, workflow: Parsed): void {
+  const rel = workflow.rel;
+  const triggers = workflowTriggers(workflow.value);
+  for (const key of triggers) {
+    if (key !== 'schedule' && key !== 'workflow_dispatch') {
+      report(run, REQ_ISS_014, rel, `${rel}: unexpected trigger ${key} under on:; issue-maintenance.yml runs on schedule and workflow_dispatch only`);
+    }
+  }
+  const onVal = workflow.value.on;
+  const rawSchedule = isObject(onVal) && Array.isArray(onVal.schedule) ? onVal.schedule : undefined;
+  const schedule: Json[] = [];
+  if (rawSchedule !== undefined) {
+    let nonObjectCount = 0;
+    for (const entry of rawSchedule) {
+      if (isObject(entry)) {
+        schedule.push(entry);
+      } else {
+        nonObjectCount += 1;
+      }
+    }
+    if (nonObjectCount > 0) {
+      report(
+        run,
+        REQ_ISS_014,
+        rel,
+        `${rel}: on.schedule contains ${nonObjectCount} non-object ${nonObjectCount === 1 ? 'entry' : 'entries'}; remove non-object entries and use cron objects (e.g. { cron: '23 7 * * 1' })`,
+      );
+    }
+  }
+  if (schedule.length === 0) {
+    report(run, REQ_ISS_014, rel, `${rel}: on: lacks weekly schedule; add an off-the-hour weekly schedule cron`);
+  }
+  for (const entry of schedule) {
+    if (!isWeeklyOffHourCron(entry.cron)) {
+      report(run, REQ_ISS_014, rel, `${rel}: schedule cron '${String(entry.cron)}' must be weekly and off the hour (e.g. '23 7 * * 1')`);
+    }
+  }
+  if (!triggers.includes('workflow_dispatch')) {
+    report(run, REQ_ISS_014, rel, `${rel}: on: lacks workflow_dispatch; add workflow_dispatch under on:`);
+  }
+  if (!exactPerms(workflow.value.permissions, {})) {
+    report(run, REQ_ISS_014, rel, `${rel}: top-level permissions must be empty ({}); set permissions: {}`);
+  }
+  const conc = isObject(workflow.value.concurrency) ? workflow.value.concurrency : undefined;
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions concurrency group expression (REQ-ISS-014).
+  const wantGroup = 'issue-maintenance-${{ github.ref }}';
+  if (conc?.group !== wantGroup || conc['cancel-in-progress'] !== false) {
+    report(run, REQ_ISS_014, rel, `${rel}: concurrency must group by ${wantGroup} with cancel-in-progress: false`);
+  }
+  if (workflow.value.env !== undefined && hasSecretReference(workflow.value.env)) {
+    report(run, REQ_ISS_014, rel, `${rel}: issue-maintenance.yml must not reference secrets in top-level env`);
+  }
+
+  const jobs = jobsOf(workflow.value);
+  for (const job of jobs) {
+    if (job.id !== ISSUE_MAINT_JOB) {
+      report(run, REQ_ISS_014, rel, `${where(rel, job)}: unexpected job ${job.id}; issue-maintenance.yml defines one job, ${ISSUE_MAINT_JOB}`);
+    }
+  }
+  const maintJob = jobs.find((j) => j.id === ISSUE_MAINT_JOB);
+  if (maintJob === undefined) {
+    report(run, REQ_ISS_014, rel, `${rel}: missing ${ISSUE_MAINT_JOB} job; add ${ISSUE_MAINT_JOB} running ${ISSUE_MAINT_COMMAND}`);
+    return;
+  }
+  const at = where(rel, maintJob);
+  const condition = normalizeExpr(str(maintJob.value.if));
+  const mainOnly =
+    condition.includes("github.ref == 'refs/heads/main'") && condition.includes("github.repository == 'nobul-tech/viewsesh'") && !condition.includes('||');
+  if (!mainOnly) {
+    report(run, REQ_ISS_014, rel, `${at}: if must gate strictly to main of nobul-tech/viewsesh; set if: ${ISSUE_MAINT_IF}`);
+  }
+  const runners = runnersOf(maintJob);
+  if (runners.length === 0) report(run, REQ_ISS_014, rel, `${at}: runs-on names no runner; use ubuntu-24.04 or ubuntu-26.04`);
+  for (const label of runners) {
+    if (!LINUX_RUNNER.test(label)) {
+      report(run, REQ_ISS_014, rel, `${at}: runner ${label} is not a versioned Linux runner; use ubuntu-24.04 or ubuntu-26.04`);
+    }
+  }
+  if (!exactPerms(maintJob.value.permissions, { contents: 'read', issues: 'write' })) {
+    report(run, REQ_ISS_014, rel, `${at}: permissions must be exactly contents: read and issues: write`);
+  }
+  if (hasSecretReference(maintJob.value)) {
+    report(run, REQ_ISS_014, rel, `${at}: job must not reference secrets; remove all secret references from issue-maintenance.yml`);
+  }
+  const checkouts = maintJob.steps.filter((s) => (str(s.uses) ?? '').startsWith('actions/checkout@'));
+  if (checkouts.length === 0) {
+    report(run, REQ_ISS_014, rel, `${at}: missing actions/checkout step pinned to ref: main with persist-credentials: false`);
+  }
+  for (const step of checkouts) {
+    const w = isObject(step.with) ? step.with : undefined;
+    if (w?.ref !== 'main') {
+      report(run, REQ_ISS_014, rel, `${at}: actions/checkout must pin ref: main`);
+    }
+    if (w?.['persist-credentials'] !== false) {
+      report(run, REQ_ISS_014, rel, `${at}: actions/checkout must set persist-credentials: false`);
+    }
+  }
+  if (!hasRunLine(maintJob, 'npm run ci:fetch-tool -- gh')) {
+    report(run, REQ_ISS_014, rel, `${at}: must fetch pinned gh via npm run ci:fetch-tool -- gh`);
+  }
+  const auditSteps = maintJob.steps.filter((s) =>
+    (str(s.run) ?? '')
+      .split('\n')
+      .map((l) => l.trim().replace(TRAILING_COMMENT, ''))
+      .includes(ISSUE_MAINT_COMMAND),
+  );
+  if (auditSteps.length === 0) {
+    report(run, REQ_ISS_014, rel, `${at}: missing ${ISSUE_MAINT_COMMAND} step; add it with GH_TOKEN in env:`);
+  }
+  for (const step of auditSteps) {
+    if (!isObject(step.env) || !Object.hasOwn(step.env, 'GH_TOKEN')) {
+      report(run, REQ_ISS_014, rel, `${at}: ${ISSUE_MAINT_COMMAND} step lacks GH_TOKEN in env:`);
+    }
+  }
+  if (maintJob.steps.some((s) => HARNESS_EXEC_RE.test(str(s.run) ?? ''))) {
+    report(run, REQ_ISS_014, rel, `${at}: ${ISSUE_MAINT_JOB} must run no AI harness; remove harness execution steps`);
+  }
+}
+
 function checkDependabotEcosystem(run: Run, updates: Json[], eco: 'npm' | 'github-actions'): void {
   const fail = (msg: string) => report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${msg}; ${DEPENDABOT_REMEDIATION}`);
   const entry = updates.find((u) => u['package-ecosystem'] === eco);
@@ -1204,6 +1535,8 @@ export function checkWorkflows(root: string): CheckResult {
       checkGatesEvents(run, workflow);
       checkGatesJob(run, workflow);
     }
+    if (rel === ISSUES_WF) checkIssuesWorkflow(run, workflow);
+    if (rel === ISSUE_MAINT_WF) checkIssueMaintenanceWorkflow(run, workflow);
   }
   if (!workflowRels.includes(PLATFORMS)) report(run, REQ_095, PLATFORMS, `${PLATFORMS} is missing; its ${REPORT_JOB} job opens the failure issue`);
   if (hasNodeJob) checkSetupAction(run, actions, actionRels);

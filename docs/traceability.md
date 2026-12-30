@@ -49,8 +49,8 @@ Generated from `rfcs/` and repository test files.
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 | [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Rejected | 36 | 0 | 36 |
 | [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 29 | 1 |
-| [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 0 | 17 |
-| [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 0 | 11 |
+| [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 17 | 0 |
+| [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 11 | 0 |
 
 ## Tested requirements
 
@@ -308,6 +308,17 @@ Generated from `rfcs/` and repository test files.
 | REQ-HEN-007 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HEN-011 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HEN-012 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HOK-600 | 0042 | `tools/agent-hooks/test/issue-preflight-parse.test.ts` |
+| REQ-HOK-601 | 0042 | `tools/agent-hooks/test/issue-preflight-flags.test.ts` |
+| REQ-HOK-602 | 0042 | `tools/agent-hooks/test/issue-preflight-flags.test.ts` |
+| REQ-HOK-603 | 0042 | `tools/agent-hooks/test/issue-preflight-fs.test.ts` |
+| REQ-HOK-604 | 0042 | `tools/agent-hooks/test/integration/issue-preflight-timeout.test.ts`, `tools/agent-hooks/test/issue-preflight-routing.test.ts` |
+| REQ-HOK-605 | 0042 | `tools/agent-hooks/test/issue-preflight-adapters.test.ts`, `tools/agent-sync/test/sync.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
+| REQ-HOK-606 | 0042 | `tools/agent-hooks/test/issue-preflight-adapters.test.ts`, `tools/agent-sync/test/sync.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
+| REQ-HOK-607 | 0042 | `tools/agent-hooks/test/issue-preflight-concurrent.test.ts` |
+| REQ-HOK-608 | 0042 | `tools/agent-hooks/test/issue-preflight-logging.test.ts` |
+| REQ-HOK-609 | 0042 | `tools/agent-hooks/test/issue-preflight-logging.test.ts` |
+| REQ-HOK-610 | 0042 | `tools/harness-eval/test/issue-eval-cases.test.ts` |
 | REQ-HRN-001 | 0005 | `tools/agent-sync/test/guides.test.ts` |
 | REQ-HRN-005 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-006 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -360,7 +371,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-067 | 0005 | `tools/md-lint/test/instructions.test.ts` |
 | REQ-HRN-069 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-070 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts` |
-| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
+| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/issue-preflight-logging.test.ts`, `tools/agent-hooks/test/issue-preflight-routing.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/ci/test/pr-preflight.test.ts`, `tools/repo-check/test/harness-hooks.test.ts`, `tools/repo-check/test/issues-workflow.test.ts` |
 | REQ-HRN-073 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-081 | 0005 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-082 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -482,6 +493,23 @@ Generated from `rfcs/` and repository test files.
 | REQ-ING-038 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-039 | 0003 | `packages/core/test/router.test.ts` |
 | REQ-ING-040 | 0003 | `packages/core/test/router.test.ts` |
+| REQ-ISS-001 | 0041 | `tools/repo-check/test/issues-sync.test.ts` |
+| REQ-ISS-002 | 0041 | `tools/repo-check/test/issues-sync.test.ts` |
+| REQ-ISS-003 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
+| REQ-ISS-004 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
+| REQ-ISS-005 | 0041 | `tools/governance/test/decisions.test.ts`, `tools/repo-check/test/issue-lint.test.ts`, `tools/repo-check/test/sentences.test.ts` |
+| REQ-ISS-006 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
+| REQ-ISS-007 | 0041 | `tools/repo-check/test/issue-lint.test.ts`, `tools/repo-check/test/p11-bounded-read.test.ts` |
+| REQ-ISS-008 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
+| REQ-ISS-009 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
+| REQ-ISS-010 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
+| REQ-ISS-011 | 0041 | `tools/repo-check/test/audit-issues.test.ts`, `tools/repo-check/test/issue-lint.test.ts` |
+| REQ-ISS-012 | 0041 | `tools/repo-check/test/issue-ci.test.ts`, `tools/repo-check/test/issues-workflow.test.ts` |
+| REQ-ISS-013 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
+| REQ-ISS-014 | 0041 | `tools/repo-check/test/audit-issues.test.ts`, `tools/repo-check/test/issues-workflow.test.ts` |
+| REQ-ISS-015 | 0041 | `tools/agent-gates/test/review.test.ts`, `tools/harness-eval/test/status.test.ts`, `tools/repo-check/test/harness-permissions.test.ts`, `tools/repo-check/test/issue-view.test.ts`, `tools/repo-check/test/issues-workflow.test.ts`, `tools/repo-check/test/report-failure.test.ts`, `tools/repo-check/test/sentences.test.ts`, `tools/repo-check/test/test-isolation.test.ts`, `tools/repo-settings/test/repo-settings.test.ts` |
+| REQ-ISS-016 | 0041 | `tools/agent-sync/test/issue-writer-sync.test.ts` |
+| REQ-ISS-017 | 0041 | `tools/harness-eval/test/issue-eval-cases.test.ts` |
 | REQ-LOG-001 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-002 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-003 | 0013 | `packages/core/test/logging.test.ts` |
@@ -1204,17 +1232,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-028 | 0000 |
 | REQ-GOV-029 | 0000 |
 | REQ-GOV-100 | 0040 |
-| REQ-HOK-600 | 0042 |
-| REQ-HOK-601 | 0042 |
-| REQ-HOK-602 | 0042 |
-| REQ-HOK-603 | 0042 |
-| REQ-HOK-604 | 0042 |
-| REQ-HOK-605 | 0042 |
-| REQ-HOK-606 | 0042 |
-| REQ-HOK-607 | 0042 |
-| REQ-HOK-608 | 0042 |
-| REQ-HOK-609 | 0042 |
-| REQ-HOK-610 | 0042 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
 | REQ-HRN-004 | 0005 |
@@ -1266,23 +1283,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
 | REQ-ING-041 | 0003 |
-| REQ-ISS-001 | 0041 |
-| REQ-ISS-002 | 0041 |
-| REQ-ISS-003 | 0041 |
-| REQ-ISS-004 | 0041 |
-| REQ-ISS-005 | 0041 |
-| REQ-ISS-006 | 0041 |
-| REQ-ISS-007 | 0041 |
-| REQ-ISS-008 | 0041 |
-| REQ-ISS-009 | 0041 |
-| REQ-ISS-010 | 0041 |
-| REQ-ISS-011 | 0041 |
-| REQ-ISS-012 | 0041 |
-| REQ-ISS-013 | 0041 |
-| REQ-ISS-014 | 0041 |
-| REQ-ISS-015 | 0041 |
-| REQ-ISS-016 | 0041 |
-| REQ-ISS-017 | 0041 |
 | REQ-LOG-009 | 0013 |
 | REQ-LOG-011 | 0013 |
 | REQ-LOG-026 | 0013 |

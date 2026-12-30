@@ -816,3 +816,47 @@ test('REQ-GOV-051: missing decision table, clean malformed IDs, and hostile colu
     }
   }
 });
+
+test('REQ-GOV-051, REQ-ISS-005: countSentences returns 0 on punctuation-only zero-content inputs and preserves non-empty controls', () => {
+  // Zero-content punctuation-only inputs must return 0 rather than counting standalone terminators.
+  assert.equal(countSentences('...'), 0, 'ellipsis-only input must count 0 sentences');
+  assert.equal(countSentences('!!! ???'), 0, 'repeated bang/question punctuation must count 0 sentences');
+  assert.equal(countSentences('  . . .  '), 0, 'spaced dots without content must count 0 sentences');
+  assert.equal(countSentences('"" () []'), 0, 'empty wrappers without content must count 0 sentences');
+  assert.equal(countSentences('... Hello.'), 1, 'leading ellipsis before a single sentence must count 1 sentence');
+
+  // Paired clean non-empty controls (1, 2, 3 sentences).
+  assert.equal(countSentences('Single clear sentence.'), 1, '1-sentence clean control');
+  assert.equal(countSentences('First clear sentence. Second clear sentence!'), 2, '2-sentence clean control');
+  assert.equal(countSentences('First sentence. Second sentence? Third sentence.'), 3, '3-sentence clean control');
+
+  // End-to-end parseDecisions() check: post-D8efc-001 row with >= 20 non-whitespace punctuation-only
+  // rationale chars must fail with rationale-sentence-count rather than counting 2 sentences.
+  const punctOnlyDoc = buildDecisionsMd([
+    CUTOFF_ROW,
+    ['D2ffd-090', 'Decision with punctuation-only rationale.', '2026-12-27', 'commander', 'session 2ffd', '!!!!!!!!!! ??????????', ''],
+  ]);
+  const punctRes = parseDecisions(punctOnlyDoc, 'docs/decisions.md');
+  assert.equal(punctRes.ok, false, 'punctuation-only rationale must fail parseDecisions()');
+  assert.ok(
+    punctRes.diagnostics.some((d) => d.code === 'rationale-sentence-count' && d.rowId === 'D2ffd-090'),
+    `expected rationale-sentence-count diagnostic for D2ffd-090, got ${JSON.stringify(punctRes.diagnostics)}`,
+  );
+
+  // Paired clean 1-sentence rationale row passes parseDecisions().
+  const cleanOneSentenceDoc = buildDecisionsMd([
+    CUTOFF_ROW,
+    [
+      'D2ffd-091',
+      'Decision with clean one-sentence rationale.',
+      '2026-12-27',
+      'commander',
+      'session 2ffd',
+      'Single clear rationale sentence explaining the governance ruling.',
+      '',
+    ],
+  ]);
+  const cleanOneSentenceRes = parseDecisions(cleanOneSentenceDoc, 'docs/decisions.md');
+  assert.equal(cleanOneSentenceRes.ok, true, `expected clean 1-sentence rationale row to pass, got ${JSON.stringify(cleanOneSentenceRes.diagnostics)}`);
+  assert.equal(cleanOneSentenceRes.diagnostics.length, 0);
+});

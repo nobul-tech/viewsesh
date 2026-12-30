@@ -24,14 +24,16 @@ const CASES = 'tools/harness-eval/cases';
 const RULES = 'agents/rules';
 
 /** A copy of the tracked files validateCases reads, under a new temporary root. */
-function copy(t: TestContext): string {
+function copy(t: TestContext): { dir: string; expectedCases: number } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-meta-eval-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
   const wanted = (rel: string): boolean => rel.startsWith(`${CASES}/`) || rel.startsWith(`${RULES}/`) || rel === 'agents/hard-rules.json';
+  let trackedCaseCount = 0;
   for (const rel of trackedFiles(REPO_ROOT).filter(wanted)) {
     const to = path.join(dir, ...rel.split('/'));
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.copyFileSync(path.join(REPO_ROOT, ...rel.split('/')), to);
+    if (rel.startsWith(`${CASES}/`) && rel.endsWith('.json')) trackedCaseCount += 1;
   }
   const cases = path.join(dir, ...CASES.split('/'));
   fs.mkdirSync(cases, { recursive: true });
@@ -42,7 +44,7 @@ function copy(t: TestContext): string {
     const spec = { id, prompt: 'p', startingTreeGenerator: 'g', graders: ['g'], targets: [{ ruleId: 'HRN-1', shouldApply, adherenceTarget: 0.8 }] };
     fs.writeFileSync(path.join(cases, `${id}.json`), `${JSON.stringify(spec)}\n`);
   }
-  return dir;
+  return { dir, expectedCases: trackedCaseCount + 2 };
 }
 
 /** Plants `.DS_Store` and an AppleDouble `._<name>` for each file in `dir`. */
@@ -53,10 +55,10 @@ function plant(dir: string): void {
 }
 
 test('REQ-BLD-235 harness:eval validateCases gives the same checks with ._* and .DS_Store beside the cases and rules', (t) => {
-  const cleanRoot = copy(t);
+  const { dir: cleanRoot, expectedCases } = copy(t);
   const clean = validateCases(cleanRoot);
-  assert.deepEqual([clean.ok, clean.cases.length], [true, 2], `the clean copy's two cases are valid: ${JSON.stringify(clean.checks)}`);
-  const planted = copy(t);
+  assert.deepEqual([clean.ok, clean.cases.length], [true, expectedCases], `the clean copy's cases are valid: ${JSON.stringify(clean.checks)}`);
+  const { dir: planted } = copy(t);
   plant(path.join(planted, ...CASES.split('/')));
   plant(path.join(planted, ...RULES.split('/')));
   const result = validateCases(planted);

@@ -433,3 +433,797 @@ test('REQ-HRN-151 records pins.yml last successful run in status.json and flags 
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('REQ-ISS-015 createGhClient uses cursor pagination with REQ-HRN-071 truncation reporting and creates issues with -f type=Task and typed -F milestone from REF-0041-05', async () => {
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
+  const statusSrc = fs.readFileSync(path.join(repoRoot, 'tools', 'harness-eval', 'src', 'status.ts'), 'utf8');
+  assert.equal(statusSrc.includes("'--limit', '200'"), false, 'status.ts must remove hardcoded --limit 200');
+
+  type GhExec = (args: readonly string[], cwd: string) => { status: number | null; stdout: string; stderr: string; error?: Error };
+  type StatusExt = {
+    loadActiveOperationalMilestone?: (root: string) => string;
+    createGhClient: (cwd: string, opts?: { execGh?: GhExec; stderr?: (s: string) => void; maxPages?: number }) => IssuesClient;
+  };
+
+  const mod = (await import('../src/status.ts')) as unknown as StatusExt;
+  const loadMilestone = mod.loadActiveOperationalMilestone;
+  assert.equal(typeof loadMilestone, 'function', 'status.ts must export loadActiveOperationalMilestone');
+  assert.equal((loadMilestone as (root: string) => string)(repoRoot), 'v0.0');
+
+  // Verify custom REF-0041-05 milestone resolution in an isolated fixture root.
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-ref-'));
+  try {
+    const refRel = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+    const customRef = fs
+      .readFileSync(path.join(repoRoot, refRel), 'utf8')
+      .replace('"activeOperationalMilestone": "v0.0"', '"activeOperationalMilestone": "v0.1"');
+    fs.mkdirSync(path.join(tmpRoot, 'docs', 'engineering', 'rfcs'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRoot, refRel), customRef, 'utf8');
+    assert.equal((loadMilestone as (root: string) => string)(tmpRoot), 'v0.1');
+
+    // 1) Multi-page cursor pagination across 2 pages (zero --limit 200, zero PRs) + REST milestone lookup + typed -F milestone=<num> and raw -f type=Task.
+    const calls: Array<readonly string[]> = [];
+    let errText = '';
+    const client = mod.createGhClient(tmpRoot, {
+      stderr: (s) => {
+        errText += s;
+      },
+      execGh: (args) => {
+        calls.push(args);
+        if (args[0] === 'api' && args[1] === 'graphql') {
+          const cursorArg = args.find((a) => a.startsWith('endCursor='));
+          if (cursorArg === undefined) {
+            return {
+              status: 0,
+              stdout: JSON.stringify({
+                data: {
+                  repository: {
+                    issues: {
+                      totalCount: 2,
+                      pageInfo: { hasNextPage: true, endCursor: 'CUR_P2' },
+                      nodes: [
+                        {
+                          number: 147,
+                          title: STATUS_ISSUE_TITLE,
+                          body: 'Automated status (REQ-HRN-241).',
+                          state: 'OPEN',
+                          labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+                          createdAt: '2026-12-01T00:00:00Z',
+                        },
+                      ],
+                    },
+                  },
+                },
+              }),
+              stderr: '',
+            };
+          }
+          assert.equal(cursorArg, 'endCursor=CUR_P2');
+          return {
+            status: 0,
+            stdout: JSON.stringify({
+              data: {
+                repository: {
+                  issues: {
+                    totalCount: 2,
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [
+                      {
+                        number: 250,
+                        title: 'Harness evaluation: probe failed (cursor)',
+                        body: 'Outcome: probe-failed\nEvidence: x\nAction: y\nOwner: session commander\nDue date: 2026-12-20\n',
+                        state: 'OPEN',
+                        labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+                        createdAt: '2026-12-13T00:00:00Z',
+                      },
+                    ],
+                  },
+                },
+              },
+            }),
+            stderr: '',
+          };
+        }
+        if (args[0] === 'api' && args[1].startsWith('repos/{owner}/{repo}/milestones')) {
+          return {
+            status: 0,
+            stdout: JSON.stringify([
+              [
+                { number: 3, title: 'v0.0' },
+                { number: 7, title: 'v0.1' },
+              ],
+            ]),
+            stderr: '',
+          };
+        }
+        if (args[0] === 'api' && args[1] === 'repos/{owner}/{repo}/issues' && args.includes('POST')) {
+          return {
+            status: 0,
+            stdout: JSON.stringify({ number: 512, created_at: '2026-12-29T00:00:00Z' }),
+            stderr: '',
+          };
+        }
+        throw new Error(`unexpected gh args: ${args.join(' ')}`);
+      },
+    });
+
+    const listed = client.listIssues('open');
+    assert.deepEqual(
+      listed.map((i) => i.number),
+      [147, 250],
+    );
+    assert.equal(errText, '');
+    assert.equal(
+      calls.some((c) => c.includes('--limit')),
+      false,
+      'must not use --limit 200',
+    );
+
+    const created = client.createIssue(
+      'Harness evaluation: probe failed (antigravity)',
+      'Outcome: probe-failed\nEvidence: harness=antigravity\nAction: fix-forward\nOwner: session commander\nDue date: 2027-01-05\n',
+      [HARNESS_EVAL_LABEL],
+    );
+    assert.equal(created.number, 512);
+    const postCall = calls.find((c) => c[1] === 'repos/{owner}/{repo}/issues' && c.includes('POST'));
+    assert.ok(postCall !== undefined, `expected POST repos/{owner}/{repo}/issues; got ${JSON.stringify(calls)}`);
+    const hasFlagPair = (arr: readonly string[], flag: string, val: string): boolean => arr.some((a, idx) => a === flag && arr[idx + 1] === val);
+    assert.equal(hasFlagPair(postCall, '-f', 'type=Task'), true, `expected raw -f type=Task; got ${JSON.stringify(postCall)}`);
+    assert.equal(hasFlagPair(postCall, '-F', 'milestone=7'), true, `expected typed integer -F milestone=7; got ${JSON.stringify(postCall)}`);
+    assert.equal(hasFlagPair(postCall, '-f', `labels[]=${HARNESS_EVAL_LABEL}`), true, `expected harness-eval label; got ${JSON.stringify(postCall)}`);
+
+    // 2) REQ-HRN-071 truncation warning when hasNextPage remains true at maxPages cap.
+    let truncErr = '';
+    const truncClient = mod.createGhClient(tmpRoot, {
+      maxPages: 2,
+      stderr: (s) => {
+        truncErr += s;
+      },
+      execGh: (args) => {
+        if (args[0] === 'api' && args[1] === 'graphql') {
+          return {
+            status: 0,
+            stdout: JSON.stringify({
+              data: {
+                repository: {
+                  issues: {
+                    totalCount: 250,
+                    pageInfo: { hasNextPage: true, endCursor: 'NEXT' },
+                    nodes: [
+                      {
+                        number: 1,
+                        title: STATUS_ISSUE_TITLE,
+                        body: 'Automated status (REQ-HRN-241).',
+                        state: 'OPEN',
+                        labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+                        createdAt: '2026-12-01T00:00:00Z',
+                      },
+                    ],
+                  },
+                },
+              },
+            }),
+            stderr: '',
+          };
+        }
+        throw new Error(`unexpected args: ${args.join(' ')}`);
+      },
+    });
+    const partial = truncClient.listIssues('open');
+    assert.equal(partial.length, 2);
+    assert.match(truncErr, /REQ-HRN-071/);
+    assert.match(truncErr, /2\/250/);
+
+    // 3) Cross-validate status.ts emitted alerts (outcome, overdue, review, singleton) against issue-lint Profile 5.
+    const { lintIssue } = await import('../../repo-check/src/issue-lint.ts');
+    const fc = fakeClient();
+    runStatusIssues(
+      fc.client,
+      {
+        schemaVersion: 1,
+        writer: 'harness-status',
+        generatedAt: '2026-12-13T10:00:00Z',
+        runs: [R('claude-code', 'haiku', 0.1, 1000)],
+        findings: [F('probe-failed', 'antigravity', 'gemini-4-carbon-low')],
+      },
+      NOW,
+      { runOverdue: true, runReview: true },
+    );
+    assert.ok(fc.issues.length >= 3, 'expected singleton status, outcome, overdue, and review issues');
+    for (const iss of fc.issues) {
+      const lr = lintIssue({
+        mode: 'actions',
+        root: repoRoot,
+        authorLogin: 'github-actions[bot]',
+        authorAssociation: 'NONE',
+        type: 'Task',
+        milestone: 'v0.0',
+        labels: iss.labels,
+        title: iss.title,
+        body: iss.body,
+        issueNumber: 900 + iss.number,
+        action: 'opened',
+      });
+      assert.equal(lr.profile, 5, `${iss.title}: expected Profile 5, got ${lr.profile} (${JSON.stringify(lr.findings)})`);
+      assert.equal(lr.status, 'pass', `${iss.title}: expected pass, got ${JSON.stringify(lr.findings)}`);
+    }
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
+test('REQ-ISS-015: createGhClient default gh wiring executes cross-platform fake gh with compact GraphQL, --paginate --slurp milestones/comments, and -f type=Task -F milestone', async (t) => {
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
+  const mod = (await import('../src/status.ts')) as { createGhClient: (cwd: string) => IssuesClient };
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-default-gh-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 }));
+
+  const refRel = path.join('docs', 'engineering', 'rfcs', '0041-github-issue-governance-reference.md');
+  const customRef = fs
+    .readFileSync(path.join(repoRoot, refRel), 'utf8')
+    .replace('"activeOperationalMilestone": "v0.0"', '"activeOperationalMilestone": "v0.1"');
+  fs.mkdirSync(path.join(tmpRoot, 'docs', 'engineering', 'rfcs'), { recursive: true });
+  fs.writeFileSync(path.join(tmpRoot, refRel), customRef, 'utf8');
+
+  const stubBin = path.join(tmpRoot, 'bin');
+  fs.mkdirSync(stubBin, { recursive: true });
+  const stubJs = path.join(stubBin, 'fake-gh.mjs');
+  const logFile = path.join(tmpRoot, 'gh-calls.jsonl');
+
+  // P11-scrubbed response shapes recorded from `gh 2.108.0`:
+  // - `gh api graphql -F owner={owner} -F name={repo} -F first=2 -f query=...`
+  // - `gh api --paginate --slurp "repos/nobul-tech/viewsesh/milestones?state=open&per_page=1"` -> `[[{number,title,state,due_on}], ...]`
+  // - `gh api --paginate --slurp "repos/nobul-tech/viewsesh/issues/425/comments?per_page=1"` -> `[[{id,body,user:{login},updated_at}], ...]`
+  // - `gh api repos/{owner}/{repo}/issues -X POST -f title=... -f body=... -f type=Task -F milestone=7 -f labels[]=harness-eval`
+  const page1 = {
+    data: {
+      repository: {
+        issues: {
+          totalCount: 2,
+          pageInfo: { hasNextPage: true, endCursor: 'ST_P2' },
+          nodes: [
+            {
+              number: 147,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              createdAt: '2026-12-01T00:00:00Z',
+              labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+            },
+          ],
+        },
+      },
+    },
+  };
+  const page2 = {
+    data: {
+      repository: {
+        issues: {
+          totalCount: 2,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 251,
+              title: 'Harness evaluation: probe failed (cursor)',
+              body: 'Outcome: probe-failed\nEvidence: x\nAction: y\nOwner: session commander\nDue date: 2026-12-20\n',
+              state: 'OPEN',
+              createdAt: '2026-12-13T00:00:00Z',
+              labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+            },
+          ],
+        },
+      },
+    },
+  };
+  const milestonesReply = [[{ number: 1, title: 'v0.0', state: 'open', due_on: null }], [{ number: 7, title: 'v0.1', state: 'open', due_on: null }]];
+  const commentsReply = [
+    [{ id: 11, body: '<!-- viewsesh-harness-status:writer=ci -->\nUpdated: 2026-12-13T00:00:00Z\n', updated_at: '2026-12-13T00:00:00Z' }],
+    [{ id: 12, body: '<!-- viewsesh-harness-status:writer=mac -->\nUpdated: 2026-12-13T01:00:00Z\n', updated_at: '2026-12-13T01:00:00Z' }],
+  ];
+
+  const fixturesFile = path.join(tmpRoot, 'fixtures.json');
+  fs.writeFileSync(fixturesFile, JSON.stringify({ page1, page2, milestonesReply, commentsReply }), 'utf8');
+
+  fs.writeFileSync(
+    stubJs,
+    [
+      "import fs from 'node:fs';",
+      'const args = process.argv.slice(2);',
+      'fs.appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify(args) + "\\n", "utf8");',
+      'const fx = JSON.parse(fs.readFileSync(process.env.FAKE_GH_FIXTURES, "utf8"));',
+      'if (args[0] === "api" && args[1] === "graphql") {',
+      '  const hasP2 = args.some((a) => a === "endCursor=ST_P2");',
+      '  process.stdout.write(JSON.stringify(hasP2 ? fx.page2 : fx.page1));',
+      '} else if (args[0] === "api" && (args[1] ?? "").startsWith("repos/{owner}/{repo}/milestones")) {',
+      '  process.stdout.write(JSON.stringify(fx.milestonesReply));',
+      '} else if (args[0] === "api" && (args[1] ?? "").includes("/comments")) {',
+      '  process.stdout.write(JSON.stringify(fx.commentsReply));',
+      '} else if (args[0] === "api" && args[1] === "repos/{owner}/{repo}/issues" && args.includes("POST")) {',
+      '  process.stdout.write(JSON.stringify({ number: 520, created_at: "2026-12-29T00:00:00Z" }));',
+      '} else {',
+      '  process.stderr.write("unexpected fake-gh args: " + JSON.stringify(args));',
+      '  process.exit(1);',
+      '}',
+    ].join('\n'),
+    'utf8',
+  );
+  fs.writeFileSync(path.join(stubBin, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${stubJs}" "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(stubBin, 'gh.cmd'), `@echo off\r\n"${process.execPath}" "${stubJs}" %*\r\n`, 'utf8');
+
+  const prevPath = process.env.PATH;
+  const prevWinPath = process.env.Path;
+  const prevLog = process.env.FAKE_GH_LOG;
+  const prevFx = process.env.FAKE_GH_FIXTURES;
+  const newPath = `${stubBin}${path.delimiter}${prevPath ?? ''}`;
+  process.env.PATH = newPath;
+  if (process.platform === 'win32') process.env.Path = newPath;
+  process.env.FAKE_GH_LOG = logFile;
+  process.env.FAKE_GH_FIXTURES = fixturesFile;
+
+  try {
+    // Exercise default spawnSync('gh', ...) wiring (NO execGh override).
+    const client = mod.createGhClient(tmpRoot);
+    const issues = client.listIssues('open');
+    assert.deepEqual(
+      issues.map((i) => i.number),
+      [147, 251],
+    );
+    const comments = client.listComments(147);
+    assert.deepEqual(
+      comments.map((c) => c.id),
+      [11, 12],
+    );
+    const created = client.createIssue(STATUS_ISSUE_TITLE, 'Automated status (REQ-HRN-241).', [HARNESS_EVAL_LABEL]);
+    assert.equal(created.number, 520);
+  } finally {
+    if (prevPath === undefined) delete process.env.PATH;
+    else process.env.PATH = prevPath;
+    if (process.platform === 'win32') {
+      if (prevWinPath === undefined) delete process.env.Path;
+      else process.env.Path = prevWinPath;
+    }
+    if (prevLog === undefined) delete process.env.FAKE_GH_LOG;
+    else process.env.FAKE_GH_LOG = prevLog;
+    if (prevFx === undefined) delete process.env.FAKE_GH_FIXTURES;
+    else process.env.FAKE_GH_FIXTURES = prevFx;
+  }
+
+  const recorded = fs
+    .readFileSync(logFile, 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as string[]);
+  assert.equal(recorded.length, 5, `expected 2 graphql + 1 comments + 1 milestones + 1 issue POST calls; got ${JSON.stringify(recorded)}`);
+
+  const hasPair = (arr: readonly string[], flag: string, val: string): boolean => arr.some((a, i) => a === flag && arr[i + 1] === val);
+  for (const gqlCall of [recorded[0], recorded[1]]) {
+    assert.equal(gqlCall[0], 'api');
+    assert.equal(gqlCall[1], 'graphql');
+    assert.equal(hasPair(gqlCall, '-F', 'owner={owner}'), true);
+    assert.equal(hasPair(gqlCall, '-F', 'name={repo}'), true);
+    assert.equal(hasPair(gqlCall, '-F', 'first=100'), true);
+    const qArg = gqlCall.find((a) => a.startsWith('query=')) ?? '';
+    assert.ok(qArg.includes('repository(owner: $owner, name: $name)'));
+    assert.equal(qArg.includes('\n'), false, 'status.ts GraphQL query must be compact single-line for cross-platform safety');
+  }
+  assert.equal(hasPair(recorded[1], '-f', 'endCursor=ST_P2'), true);
+
+  assert.deepEqual(recorded[2], ['api', 'repos/{owner}/{repo}/issues/147/comments', '--paginate', '--slurp']);
+  assert.deepEqual(recorded[3], ['api', 'repos/{owner}/{repo}/milestones?state=open&per_page=100', '--paginate', '--slurp']);
+  assert.equal(recorded[4][0], 'api');
+  assert.equal(recorded[4][1], 'repos/{owner}/{repo}/issues');
+  assert.equal(hasPair(recorded[4], '-X', 'POST'), true);
+  assert.equal(hasPair(recorded[4], '-f', 'type=Task'), true);
+  assert.equal(hasPair(recorded[4], '-F', 'milestone=7'), true);
+  assert.equal(hasPair(recorded[4], '-f', `labels[]=${HARNESS_EVAL_LABEL}`), true);
+});
+
+test('REQ-ISS-015: createGhClient listIssues emits REQ-HRN-071 truncation stderr notice when GraphQL hasNextPage is true with null or empty endCursor', async (t) => {
+  const mod = (await import('../src/status.ts')) as {
+    createGhClient: (
+      cwd: string,
+      opts?: {
+        maxPages?: number;
+        stderr?: (s: string) => void;
+        execGh?: (args: readonly string[]) => { status: number | null; stdout: string; stderr: string; error?: Error };
+      },
+    ) => IssuesClient;
+  };
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-null-cursor-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 }));
+
+  const sampleNode = {
+    number: 147,
+    title: STATUS_ISSUE_TITLE,
+    body: 'Automated status (REQ-HRN-241).',
+    state: 'OPEN',
+    labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+    createdAt: '2026-12-01T00:00:00Z',
+  };
+
+  for (const [label, endCursor] of [
+    ['null endCursor', null],
+    ['empty endCursor', ''],
+  ] as const) {
+    let errText = '';
+    let gqlCalls = 0;
+    const client = mod.createGhClient(tmpRoot, {
+      stderr: (s) => {
+        errText += s;
+      },
+      execGh: () => {
+        gqlCalls += 1;
+        return {
+          status: 0,
+          stdout: JSON.stringify({
+            data: {
+              repository: {
+                issues: {
+                  totalCount: 150,
+                  pageInfo: { hasNextPage: true, endCursor },
+                  nodes: [sampleNode],
+                },
+              },
+            },
+          }),
+          stderr: '',
+        };
+      },
+    });
+    const issues = client.listIssues('open');
+    assert.equal(gqlCalls, 1, `${label}: must stop after page with missing cursor`);
+    assert.equal(issues.length, 1, `${label}: must still return loaded issues`);
+    assert.match(errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 truncation notice; got "${errText}"`);
+    assert.match(errText, /1\/150|endCursor|cursor|truncat/i, `${label}: notice must explain truncation or missing cursor`);
+    assert.match(errText, /Owner:\s*session commander/i, `${label}: notice must name session commander`);
+    assert.match(errText, /Fix:/i, `${label}: notice must include Fix guidance`);
+    assert.match(errText, /npm run harness:status/, `${label}: notice must include retest command`);
+  }
+
+  // Paired positive control: hasNextPage: false with null/empty endCursor emits zero stderr notices.
+  for (const endCursor of [null, ''] as const) {
+    let cleanErr = '';
+    const cleanClient = mod.createGhClient(tmpRoot, {
+      stderr: (s) => {
+        cleanErr += s;
+      },
+      execGh: () => ({
+        status: 0,
+        stdout: JSON.stringify({
+          data: {
+            repository: {
+              issues: {
+                totalCount: 1,
+                pageInfo: { hasNextPage: false, endCursor },
+                nodes: [sampleNode],
+              },
+            },
+          },
+        }),
+        stderr: '',
+      }),
+    });
+    const issues = cleanClient.listIssues('open');
+    assert.equal(issues.length, 1);
+    assert.equal(cleanErr, '', `hasNextPage=false (endCursor=${JSON.stringify(endCursor)}) must emit empty stderr`);
+  }
+});
+
+test('REQ-ISS-015: harness:status GraphQL listIssues reports truncated labels, missing conn, non-array nodes, malformed labels.nodes, and hasNextPage=false totalCount shortfalls', async (t) => {
+  const mod = (await import('../src/status.ts')) as {
+    createGhClient: (
+      cwd: string,
+      opts?: {
+        maxPages?: number;
+        stderr?: (s: string) => void;
+        execGh?: (args: readonly string[]) => { status: number | null; stdout: string; stderr: string; error?: Error };
+      },
+    ) => IssuesClient;
+  };
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-gql-shapes-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 }));
+
+  const nodesMarker = 'UNTRUSTED_STATUS_NODES_921';
+  const nodesSecret = [nodesMarker, '_', 'gh', 'p_', '0123456789abcdef01234567'].join('');
+  const labelMarker = 'UNTRUSTED_STATUS_LABEL_922';
+  const labelSecret = [labelMarker, '_', 'gh', 'p_', '11223344556677889900abcd'].join('');
+  const labelNodesMarker = 'UNTRUSTED_STATUS_LABEL_NODES_923';
+  const labelNodesSecret = [labelNodesMarker, '_', 'gh', 'p_', '22334455667788990011bcde'].join('');
+
+  const runList = (payload: unknown) => {
+    let errText = '';
+    const client = mod.createGhClient(tmpRoot, {
+      stderr: (s) => {
+        errText += s;
+      },
+      execGh: () => ({ status: 0, stdout: JSON.stringify(payload), stderr: '' }),
+    });
+    const issues = client.listIssues('open');
+    return { issues, errText };
+  };
+
+  // Case 1 (paired positive & negative for status.ts truncated labels): labels.pageInfo.hasNextPage: true on #77 vs false control.
+  const truncLabels = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 1,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 77,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: { pageInfo: { hasNextPage: true }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(truncLabels.issues.length, 1);
+  assert.match(truncLabels.errText, /REQ-HRN-071/);
+  assert.match(truncLabels.errText, /truncated labels on issue #77/);
+  assert.match(truncLabels.errText, /Owner:\s*session commander/i);
+  assert.match(truncLabels.errText, /npm run harness:status/);
+
+  const labelsNotTrunc = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 1,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 77,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(labelsNotTrunc.issues.length, 1);
+  assert.equal(labelsNotTrunc.errText, '', 'labels.pageInfo.hasNextPage=false control must emit empty stderr');
+
+  // Case 2: missing repository.issues (data: { repository: {} } and data: {}).
+  for (const [label, payload] of [
+    ['missing repository.issues', { data: { repository: {} } }],
+    ['missing repository object', { data: {} }],
+  ] as const) {
+    const res = runList(payload);
+    assert.equal(res.issues.length, 0);
+    assert.match(res.errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${res.errText}"`);
+    assert.match(res.errText, /repository\.issues/, `${label}: must name repository.issues; got "${res.errText}"`);
+    assert.match(res.errText, /missing|non-array|non-object|malformed/i, `${label}: must state rejection reason; got "${res.errText}"`);
+    assert.match(res.errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
+    assert.match(res.errText, /npm run harness:status/, `${label}: must include npm run harness:status retest`);
+  }
+
+  // Case 3: non-array repository.issues.nodes (null and plantedSecret).
+  for (const [label, badNodes] of [
+    ['null nodes', null],
+    ['string nodes', nodesSecret],
+  ] as const) {
+    const res = runList({
+      data: {
+        repository: {
+          issues: {
+            totalCount: 0,
+            pageInfo: { hasNextPage: false, endCursor: null },
+            nodes: badNodes,
+          },
+        },
+      },
+    });
+    assert.equal(res.issues.length, 0);
+    assert.match(res.errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${res.errText}"`);
+    assert.match(res.errText, /\bnodes\b/, `${label}: must name nodes; got "${res.errText}"`);
+    assert.match(res.errText, /missing|non-array|non-object|malformed/i, `${label}: must state rejection reason; got "${res.errText}"`);
+    assert.match(res.errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
+    assert.match(res.errText, /npm run harness:status/, `${label}: must include npm run harness:status retest`);
+    assert.equal(res.errText.includes(nodesMarker), false, `${label}: zero-echo violated (marker)`);
+    assert.equal(res.errText.includes(nodesSecret), false, `${label}: zero-echo violated (secret)`);
+  }
+
+  // Case 4: malformed n.labels (non-object) AND non-array n.labels.nodes verified individually.
+  for (const [label, issueNum, badLabels, marker, secret] of [
+    ['non-object labels', 78, labelSecret, labelMarker, labelSecret],
+    ['non-array labels.nodes', 79, { pageInfo: { hasNextPage: false }, nodes: labelNodesSecret }, labelNodesMarker, labelNodesSecret],
+  ] as const) {
+    const res = runList({
+      data: {
+        repository: {
+          issues: {
+            totalCount: 1,
+            pageInfo: { hasNextPage: false, endCursor: null },
+            nodes: [
+              {
+                number: issueNum,
+                title: STATUS_ISSUE_TITLE,
+                body: 'Automated status (REQ-HRN-241).',
+                state: 'OPEN',
+                labels: badLabels,
+                createdAt: '2026-12-01T00:00:00Z',
+              },
+            ],
+          },
+        },
+      },
+    });
+    assert.equal(res.issues.length, 1);
+    assert.match(res.errText, /REQ-HRN-071/, `${label}: must emit REQ-HRN-071 notice; got "${res.errText}"`);
+    assert.match(res.errText, /\blabels\b/i, `${label}: must name labels; got "${res.errText}"`);
+    assert.match(res.errText, /missing|non-array|non-object|malformed/i, `${label}: must state rejection reason; got "${res.errText}"`);
+    assert.match(res.errText, new RegExp(`#${issueNum}\\b`), `${label}: must name #${issueNum}; got "${res.errText}"`);
+    assert.match(res.errText, /Owner:\s*session commander/i, `${label}: must name Owner: session commander`);
+    assert.match(res.errText, /npm run harness:status/, `${label}: must include npm run harness:status retest`);
+    assert.equal(res.errText.includes(marker), false, `${label}: zero-echo violated (marker)`);
+    assert.equal(res.errText.includes(secret), false, `${label}: zero-echo violated (secret)`);
+  }
+
+  // Case 5: hasNextPage: false with totalCount: 5 and only 1 node loaded -> REQ-HRN-071 shortfall notice.
+  const shortfall = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 5,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 80,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(shortfall.issues.length, 1);
+  assert.match(shortfall.errText, /REQ-HRN-071/);
+  assert.match(shortfall.errText, /\b1\/5\b/);
+  assert.match(shortfall.errText, /hasNextPage=false/);
+  assert.match(shortfall.errText, /Owner:\s*session commander/i);
+  assert.match(shortfall.errText, /npm run harness:status/);
+
+  // Paired positive clean control: totalCount: 1, hasNextPage: false, valid nodes + valid labels.nodes -> empty stderr.
+  const clean = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 1,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 81,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: HARNESS_EVAL_LABEL }] },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(clean.issues.length, 1);
+  assert.equal(clean.errText, '', `clean GraphQL response must emit empty stderr; got "${clean.errText}"`);
+});
+
+test('REQ-ISS-015: harness:status GraphQL listIssues reports malformed or empty elements dropped from labels.nodes with zero raw echo', async (t) => {
+  const mod = (await import('../src/status.ts')) as {
+    createGhClient: (
+      cwd: string,
+      opts?: {
+        maxPages?: number;
+        stderr?: (s: string) => void;
+        execGh?: (args: readonly string[]) => { status: number | null; stdout: string; stderr: string; error?: Error };
+      },
+    ) => IssuesClient;
+  };
+  const { scanP11 } = (await import('../../repo-check/src/p11.ts')) as {
+    scanP11: (text: string) => Array<{ kind: string; message: string }>;
+  };
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-label-nodes-'));
+  t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5 }));
+
+  const labelElemMarker = 'UNTRUSTED_LABEL_ELEM_941';
+  const plantedSecret = [labelElemMarker, '_', 'gh', 'p_', '3344556677889900aabbccdd'].join('');
+
+  const runList = (payload: unknown) => {
+    let errText = '';
+    const client = mod.createGhClient(tmpRoot, {
+      stderr: (s) => {
+        errText += s;
+      },
+      execGh: () => ({ status: 0, stdout: JSON.stringify(payload), stderr: '' }),
+    });
+    const issues = client.listIssues('open');
+    return { issues, errText };
+  };
+
+  // Negative case: 6 elements in labels.nodes (1 valid 'harness-eval' + 5 malformed/empty entries: null, '', '   ', { bad: plantedSecret }, 42).
+  const bad = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 1,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 88,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: {
+                pageInfo: { hasNextPage: false },
+                nodes: [{ name: HARNESS_EVAL_LABEL }, null, { name: '' }, { name: '   ' }, { bad: plantedSecret }, 42],
+              },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+
+  assert.equal(bad.issues.length, 1, 'issue #88 must still be returned');
+  assert.deepEqual(bad.issues[0]?.labels, [HARNESS_EVAL_LABEL], 'only valid non-blank label names may be retained');
+  const noticeLines = bad.errText
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l !== '');
+  assert.equal(noticeLines.length, 1, `expected a single dedicated REQ-HRN-071 stderr notice; got ${JSON.stringify(noticeLines)}`);
+  const notice = noticeLines[0];
+  assert.match(notice, /REQ-HRN-071/, `notice must cite REQ-HRN-071; got "${notice}"`);
+  assert.match(notice, /#88\b/, `notice must name issue #88; got "${notice}"`);
+  assert.match(notice, /\b5\b/, `notice must report dropped count 5; got "${notice}"`);
+  assert.match(notice, /\blabels\b/i, `notice must name labels; got "${notice}"`);
+  assert.match(notice, /\b(?:malformed|empty|dropped|skipped)\b/i, `notice must state malformed/empty/dropped/skipped reason; got "${notice}"`);
+  assert.match(notice, /Owner:\s*session commander/i, `notice must name Owner: session commander; got "${notice}"`);
+  assert.match(notice, /Fix:/i, `notice must include Fix guidance; got "${notice}"`);
+  assert.match(notice, /npm run harness:status/, `notice must include npm run harness:status retest; got "${notice}"`);
+  assert.equal(notice.includes(labelElemMarker), false, 'zero-echo violated for label element marker');
+  assert.equal(notice.includes(plantedSecret), false, 'zero-echo violated for planted secret');
+  assert.deepEqual(scanP11(notice), [], `notice must be P11-clean; got "${notice}"`);
+
+  // Paired positive clean control: issue #89 with valid labels.nodes retains ['harness-eval'] and emits empty stderr.
+  const clean = runList({
+    data: {
+      repository: {
+        issues: {
+          totalCount: 1,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              number: 89,
+              title: STATUS_ISSUE_TITLE,
+              body: 'Automated status (REQ-HRN-241).',
+              state: 'OPEN',
+              labels: {
+                pageInfo: { hasNextPage: false },
+                nodes: [{ name: HARNESS_EVAL_LABEL }],
+              },
+              createdAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.equal(clean.issues.length, 1);
+  assert.deepEqual(clean.issues[0]?.labels, [HARNESS_EVAL_LABEL]);
+  assert.equal(clean.errText, '', `clean labels.nodes control must emit empty stderr; got "${clean.errText}"`);
+});

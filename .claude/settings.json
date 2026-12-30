@@ -59,7 +59,9 @@
       "Read(~/.config/gh/hosts.yml)",
       "Read(~/AppData/Roaming/GitHub CLI/hosts.yml)",
       "Read(~/.cargo/credentials.toml)",
-      "Read(~/.modal.toml)"
+      "Read(~/.modal.toml)",
+      "mcp__github__create_issue",
+      "mcp__github__update_issue"
     ]
   },
   "hooks": {
@@ -103,6 +105,16 @@
           {
             "type": "command",
             "command": "node tools/agent-hooks/src/test-first.ts --via claude",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node tools/agent-hooks/src/issue-preflight.ts --via claude",
             "timeout": 15
           }
         ]

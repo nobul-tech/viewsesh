@@ -24,6 +24,10 @@
       {
         "command": "node tools/agent-hooks/src/test-first.ts --via cursor",
         "timeout": 15
+      },
+      {
+        "command": "node tools/agent-hooks/src/issue-preflight.ts --via cursor",
+        "timeout": 15
       }
     ],
     "postToolUse": [

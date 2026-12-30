@@ -1,0 +1,70 @@
+# GitHub issue governance linter and gated comment workflow (RFC-0041 REQ-ISS-012;
+# RFC-0004 REQ-SEC-152, REQ-SEC-160, REQ-SEC-161; RFC-0008 REQ-BLD-053; D2ffd-006).
+#
+# Job 1 (`issue-lint`) runs secret-free and read-only (`contents: read`), checks
+# out `ref: main` only (`persist-credentials: false`), reads `$GITHUB_EVENT_PATH`
+# via `npm run ci:issue-lint`, and writes bounded (<= 16 KiB) ASCII JSON
+# (`result_json`, `should_comment`) to `$GITHUB_OUTPUT` before exiting non-zero
+# on findings.
+#
+# Job 2 (`issue-comment`) runs only for internal profiles (`should_comment == 'true'`)
+# while repo variable `ISSUES_LINT_ENABLED != 'false'` (emergency rollback: set
+# `ISSUES_LINT_ENABLED=false` or run `gh workflow disable issues.yml`), receiving
+# `RESULT_JSON` through `env:` and upserting static rule-template comments with
+# zero raw issue text.
+name: issues
+
+on:
+  issues:
+    types: [opened, edited, labeled, unlabeled, milestoned, demilestoned]
+
+permissions: {}
+
+concurrency:
+  group: issues-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  issue-lint:
+    name: issue-lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      result_json: ${{ steps.lint.outputs.result_json }}
+      should_comment: ${{ steps.lint.outputs.should_comment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - id: lint
+        name: Lint issue event
+        if: ${{ !cancelled() }}
+        run: npm run ci:issue-lint
+
+  issue-comment:
+    name: issue-comment
+    needs: [issue-lint]
+    if: ${{ !cancelled() && needs.issue-lint.outputs.should_comment == 'true' && vars.ISSUES_LINT_ENABLED != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # upsert static RFC-0041 lint comment on internal issues (REQ-ISS-012)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Fetch gh (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gh
+      - name: Upsert static lint comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT_JSON: ${{ needs.issue-lint.outputs.result_json }}
+        run: npm run ci:issue-comment

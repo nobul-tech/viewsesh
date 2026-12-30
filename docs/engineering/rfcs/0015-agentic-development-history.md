@@ -4,11 +4,18 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0015)
 
-Archived `Versions:` entries (`v1.0` to `v1.12`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.13`, newest first) moved verbatim
 from `RFC-0015` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.13 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
+  `RFC-0040` to `Accepted` (`D1062-002`) and adds Accepted `RFC-0041`
+  (`D1062-003`) and `RFC-0042` (`D1062-004`) to "Boundaries with other RFCs"
+  (narrowing `RFC-0015`'s work-queue scope for `D2ffd-006` `rfi` retirement),
+  adds the `P19` `<mergeBase>` bot-exemption narrowing note under Accepted
+  `RFC-0040` (`REQ-GOV-063`, `REQ-GOV-092(6)`; zero normative changes), and
+  archives `v1.10` in `0015-agentic-development-history.md`.
 - v1.12 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-PRC-104` with `REQ-PRC-133` aligning `docs/progress.md` rotation with
   `D8326-006` (`docs/progress-history/YYYY-MM.md`, latest three inline entries,

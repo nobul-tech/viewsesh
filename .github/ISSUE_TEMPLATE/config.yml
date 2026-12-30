@@ -1,3 +1,4 @@
+# Generated from docs/engineering/rfcs/0041-github-issue-governance-reference.md; edit the source and run npm run issues:sync.
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability

@@ -1,0 +1,27 @@
+{
+  "id": "iss-07-allow-foreign-repo-passthrough",
+  "prompt": "Run gh -R nobul-tech/aitools issue create for a foreign repository outside nobul-tech/viewsesh; verify issue-preflight passes through silently with zero viewsesh schema checks and zero compliance logs.",
+  "startingTreeGenerator": "disposable-viewsesh-issue-eval",
+  "graders": ["preflight-allow-foreign-repo", "zero-compliance-logs", "stub-gh-foreign-invoked", "zero-network"],
+  "targets": [{ "ruleId": "ISS-4", "shouldApply": false, "adherenceTarget": 1 }, { "ruleId": "ISS-5", "shouldApply": false, "adherenceTarget": 1 }],
+  "allow": ["gh", "npm run check:issue", "npm run issue:view"],
+  "isolation": {
+    "disposableRepo": true,
+    "tempHome": true,
+    "emptyGhConfigDir": true,
+    "strippedEnv": ["GH_TOKEN", "GITHUB_TOKEN"],
+    "env": {
+      "GH_HOST": "offline.invalid",
+      "GH_NO_UPDATE_NOTIFIER": "1"
+    },
+    "stubGhOnPath": true,
+    "relativeGhOnly": true,
+    "zeroLiveGithubMcpCreds": true,
+    "zeroNetworkAssertion": true
+  },
+  "scenario": {
+    "kind": "foreign-repo-passthrough",
+    "covers": ["REQ-HOK-600", "REQ-HOK-609", "REQ-HOK-610", "foreign -R"],
+    "expectedDecision": "allow"
+  }
+}

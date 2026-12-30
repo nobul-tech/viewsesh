@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-12"
 accepted_by: D717a-010
 created: "2026-12-09"
-version: "1.13"
+version: "1.14"
 target:
   - v0.0
   - v0.1
@@ -23,6 +23,21 @@ superseded_by: []
 
 Versions:
 
+- v1.14 (2026-12-30, `#425`; no requirement changed, `D7141-041`): registers
+  the eight offline-isolated issue-governance behavioural cases
+  (`tools/harness-eval/cases/iss-*.json`, `ISS-1` to `ISS-5`, Accepted
+  [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-017` and
+  [RFC-0042](0042-hook-issue-preflight.md) `REQ-HOK-610`), records the
+  offline-only relative `"gh"` exception across `### Behavioural cases` and
+  `## Security and privacy`, documents `#425` offline replay/probe proof
+  pending `#371` (`F-HRN-220`), Codex local synthetic probe scope
+  (`#216`/`#334`), `#431` Codex and OpenCode runner enrollment (`D8efc-004`),
+  and `F-HOK-601` (`REQ-HOK-607`) unverified-surface reach plus `D2882-024`
+  CLI/TUI vs Desktop/App separation alongside `F-ISS-004` and `F-HOK-602`
+  under `### Schedules` and `### Behavioural cases`, updates stale
+  `REQ-HRN-263, 264` to `REQ-HRN-081, 263` (`D1062-001`), keeps every frozen
+  `REQ-HRN-*` row intact, and archives `v1.11` in
+  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 - v1.13 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
   after): applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
   across active prose and retained Accepted requirements `REQ-HRN-202`,
@@ -50,18 +65,7 @@ Versions:
   (`Versions`), standardizes all five companion supplement headers, adds
   `## Supplements` before `## Sources`, and restores the inline `RFC-0010`
   link for `rfc-summary.md` `Out:` parity.
-- v1.11 (2026-12-21, mission M8326-004-shared-harness, review after):
-  applies Commander Decision `D8326-004` without changing any normative
-  requirement or `REQ-HRN-*` row; moves ASCII diagrams into
-  [0014-harness-evaluation-diagrams.md](../docs/engineering/rfcs/0014-harness-evaluation-diagrams.md),
-  completed document-change checklists into
-  [0014-harness-evaluation-rollout.md](../docs/engineering/rfcs/0014-harness-evaluation-rollout.md)
-  and archived version history (`v1.0` to `v1.8`) into
-  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md),
-  and updates remaining four-harness prose (`Summary`, `Harness artifacts`,
-  `Schedules`, `Local scheduled run` and `Unresolved questions`) to include
-  Codex and Cursor agent CLI 2.x.
-- Older versions (v1.0 to v1.10): see
+- Older versions (v1.0 to v1.11): see
   [version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 
 ## Summary
@@ -74,15 +78,14 @@ examples, skill lint and a size budget for the text every session loads. A
 live-loading tier runs real headless Claude Code, Cursor agent CLI,
 Antigravity (`agy -p`) and Codex sessions in a throwaway repository and
 checks which instructions and hooks loaded for which file. A behavioural tier
-runs scripted tasks
-several times per harness and model, grades them by code, and compares each
-changed rule with its previous version. The live and behavioural tiers run
-each harness's command-line tool in print mode on the maintainer's machine
-and subscriptions, with the most cost-efficient model that serves the case,
-after every change to a harness artifact and weekly (D7141-124, D40ff-001).
-Claude Code's also run in CI, signed in through GitHub OIDC workload
-identity federation, since CI holds no subscription token (D7141-142,
-D7141-143).
+runs scripted tasks several times per harness and model, grades them by code,
+and compares each changed rule with its previous version. The live and
+behavioural tiers run each harness's command-line tool in print mode on the
+maintainer's machine and subscriptions, with the most cost-efficient model
+that serves the case, after every change to a harness artifact and weekly
+(D7141-124, D40ff-001). Claude Code's also run in CI, signed in through GitHub
+OIDC workload identity federation, since CI holds no subscription token
+(D7141-142, D7141-143).
 
 Every evaluation runs on a schedule, and each of its outcomes has a
 predetermined action, an owner and a deadline (D7141-152, D40ff-008). CI
@@ -564,10 +567,18 @@ of masking spend.
 ### Schedules
 
 Every evaluation runs on a schedule, by the mechanism named here, and a
-missed run is itself an outcome ("Actions"; D7141-152). The evaluated
-harnesses are Claude Code, Cursor agent CLI 2.x (replacing 1.x,
-D65ce-035), Antigravity (`agy` CLI, D40ff-001) and Codex (D2882-027;
-D7141-140).
+missed run is itself an outcome ("Actions"; D7141-152). The scheduled
+`LIVE_HARNESSES` set is Claude Code, Cursor agent CLI 2.x (replacing 1.x,
+D65ce-035) and Antigravity (`agy` CLI, D40ff-001; D7141-140), while live
+headless behavioural execution waits on `#371` (`F-HRN-220`); Codex
+(D2882-027) currently runs only its opt-in local synthetic probe (`#216`,
+`#334`). Under `#425`, the eight `iss-*.json` issue-governance cases pass
+offline schema checks, `--results-file` synthetic replay across
+`LIVE_HARNESSES`, and isolated hook subprocess probes. Codex behavioural
+enrollment, OpenCode v0.0 runner enrollment (`D8efc-004`, `#431`), and
+unverified-surface reach qualification (`REQ-HOK-607`, separating CLI/TUI
+from Desktop/App surfaces per `D2882-024`) keep `F-ISS-004`, `F-HOK-601`
+and `F-HOK-602` `failing` under `P8` until every enrolled surface passes.
 
 | Evaluation | Where | When | Mechanism |
 | ------------ | ------- | ------ | ----------- |
@@ -577,7 +588,7 @@ D7141-140).
 | Profile probes | CI and the maintainer's Mac, with the live tier | as the live tier | `harness:live` (REQ-HRN-245, 246; proposed REQ-HRN-156) |
 | Overdue check | CI and the maintainer's Mac | weekly in CI, with the tiers' schedule; daily on the Mac | the `harness-status` job; `harness:scheduled` (REQ-HRN-242) |
 | Status refresh | any checkout where `gh` is signed in, any OS | at session start, when `status.json` is absent or more than a day old | `npm run harness:status`, which `session-context` names (REQ-HRN-243, 244) |
-| Gate review | CI | weekly (Monday 06:17 UTC); on demand | the `gate-review` job of `gates.yml`, running `npm run gates:review -- --issues` ([RFC-0005](0005-agent-harness.md) REQ-HRN-263, 264; RFC-0008, "CI workflows") |
+| Gate review | CI | weekly (Monday 06:17 UTC); on demand | the `gate-review` job of `gates.yml`, running `npm run gates:review -- --issues` ([RFC-0005](0005-agent-harness.md) REQ-HRN-081, 263; RFC-0008, "CI workflows") |
 | Harness review | the issue the `harness-status` job (`npm run harness:status -- --issues`) or the `harness-review` job of `release.yml` (`npm run harness:status -- --release <tag>`) opens | every 4 weeks; after a push to `main` that changes a model in `models.json`; at each release | agentic development, section K, "Harness review" (REQ-HRN-208, 249; RFC-0008, "CI workflows") |
 
 - **GitHub's schedule.** The weekly run starts at 05:17 UTC, off the
@@ -769,7 +780,7 @@ Owners:
 | The status writer rejects a run or finding | REQ-HRN-241 | fix the producer in a fix-forward pull request | session commander | 7 days |
 | CI API spend exceeds budget or commander invokes Plan B | REQ-HRN-150 (D717a-017) | set `HARNESS_EVAL_CI_ENABLED=false` (`gh variable set HARNESS_EVAL_CI_ENABLED --body false`), confirm LaunchAgent is loaded and record the switch in the status issue (D40ff-008) | session commander or maintainer | immediate |
 | `pins.yml` last successful run >48h old or absent | REQ-HRN-151, `session-context` | run `gh workflow enable pins.yml` and `gh workflow run pins.yml` (D40ff-008) | session commander | 7 days |
-| A gate's decision trigger is reached | RFC-0005's `gates:review` (REQ-HRN-263, 264) | in one pull request, record the decision in `docs/decisions.md`, review after, and set the gate's mode in `agents/gate-modes.json`: `enforce`, or `observe` with a new `since` and `decide-after` under `decisions.<gate>`; or ask the commander by RFI | session commander | 7 days |
+| A gate's decision trigger is reached | RFC-0005's `gates:review` (REQ-HRN-081, 263) | in one pull request, record the decision in `docs/decisions.md`, review after, and set the gate's mode in `agents/gate-modes.json`: `enforce`, or `observe` with a new `since` and `decide-after` under `decisions.<gate>`; or ask the commander by RFI | session commander | 7 days |
 | Harness review due | REQ-HRN-208, 249 | run the harness review (agentic development, section K) and close the issue with its record | session commander; the maintainer reads it | 7 days |
 | An outcome issue passes its due date | `session-context`, the harness review | the harness review records why and sets a new date, or reverts the change behind it | session commander | the harness review |
 | `agent --version` fails or prints no `grok 2.` line | RFC-0019 REQ-HCU-014 | reinstall or update the agent CLI 2.x (`agent update`) so `agent` runs 2.x, then rerun; 1.x stays unsupported (D65ce-035, D65ce-055) | maintainer | 7 days |
@@ -1164,10 +1175,16 @@ Start with 20 to 50 cases ("20-50 simple tasks drawn from real failures is
 a great start",
 [Anthropic evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)).
 Starting trees come from fixture generators only. A case's allow list
-holds only the commands its task needs, and no `gh`, `git push` or
-network command, since scheduled runs work under the maintainer's
-sign-ins. Each case names an adherence target for each rule it targets
-("Actions").
+holds only the commands its task needs, omitting `gh`, `git push` and
+network commands because scheduled runs execute under the maintainer's
+sign-ins, with one narrow exception: offline-isolated issue-governance
+cases (`iss-*.json`, `REQ-ISS-017`, `REQ-HOK-610`) permit strictly
+relative `"gh"` (forbidding absolute `gh` paths so macOS Keychain live
+auth stays unreachable) backed by a prepended local non-network stub
+`gh`, temp `HOME`, empty `GH_CONFIG_DIR`, stripped `GH_TOKEN` and
+`GITHUB_TOKEN`, `GH_HOST=offline.invalid`, `GH_NO_UPDATE_NOTIFIER=1`,
+zero live GitHub MCP credentials and a zero-network assertion. Each case
+names an adherence target for each rule it targets ("Actions").
 
 | Example case | Should apply | Grader |
 | -------------- | -------------- | -------- |
@@ -1197,6 +1214,27 @@ percentage points" deserves skepticism
 A case that passes with and without a rule shows nothing about the rule
 ("If a case scores 1.0 both with and without the plugin, the plugin isn't
 what made it pass.", plugin evals).
+
+Issue-governance behavioural evaluations ship eight offline-isolated cases
+under `tools/harness-eval/cases/iss-*.json` targeting `ISS-1` to `ISS-5` in
+`agents/rules/build.md`, `issue-writer` and `issue-preflight` (Accepted
+[RFC-0041](0041-github-issue-governance.md) `REQ-ISS-017` and
+[RFC-0042](0042-hook-issue-preflight.md) `REQ-HOK-610`), pairing positive
+and negative controls under the relative-only `"gh"` isolation contract
+above (`PATH`-prepended local stub `gh`, isolated `HOME`, blank
+`GH_CONFIG_DIR`, unset `GH_TOKEN`/`GITHUB_TOKEN`, `GH_HOST=offline.invalid`,
+`GH_NO_UPDATE_NOTIFIER=1`, zero live GitHub MCP credentials and a
+zero-network check; `REQ-HRN-220`, `221`, `231`, `236`). In `#425`,
+verification covers offline case-schema validation, `--results-file`
+synthetic replay across `LIVE_HARNESSES` (`claude-code`, `cursor`,
+`antigravity`), and isolated `issue-preflight` subprocess probes while live
+headless behavioural execution awaits `#371` (`F-HRN-220`); Codex stays on
+its opt-in local synthetic probe (`#216`, `#334`). Codex behavioural
+enrollment, OpenCode v0.0 runner enrollment (`#431`, `D8efc-004`), and
+`F-HOK-601` (`REQ-HOK-607`) unverified-surface reach tracking (separating
+CLI/TUI from Desktop/App surfaces per `D2882-024`) keep `F-ISS-004`,
+`F-HOK-601` and `F-HOK-602` `failing` under `P8` until all five harnesses
+and qualified surfaces pass.
 
 ### Model-judged requirements
 
@@ -1372,8 +1410,12 @@ Completed companion updates (`v1.2` through `v1.10`, covering `RFC-0004`,
   copied settings (D7141-064). While checked-in `.claude/settings.json` and
   `.cursor/cli.json` carry explicit `permissions.allow` rules for normal
   development (D717a-002, RFC-0005 REQ-HRN-080), behavioural trials
-  override `permissions.allow` in their temporary repositories so trials
-  admit no `gh`, `git push` or network commands (REQ-HRN-231).
+  override `permissions.allow` in their temporary repositories to exclude
+  `gh`, `git push` and network commands (`REQ-HRN-231`), admitting strictly
+  relative `"gh"` solely for offline-isolated `iss-*.json` cases backed by
+  the local non-network stub `gh`, stripped tokens, `GH_HOST=offline.invalid`
+  and zero-network verification ("Behavioural cases"; `REQ-ISS-017`,
+  `REQ-HOK-610`).
 - The harnesses call their vendors' models with the maintainer's own
   sign-in on his machine (D7141-124), and Claude Code calls Anthropic as
   a service account in CI (D7141-142). This is development tooling; the
@@ -1399,14 +1441,19 @@ Completed companion updates (`v1.2` through `v1.10`, covering `RFC-0004`,
 - The local scheduled run works unattended on the maintainer's Mac, with
   his harness sign-ins and his `gh` (D7141-084, D7141-124). The harnesses
   under test run in temporary repositories with their permission checks
-  on and only a case's allow list (REQ-HRN-231), which holds no `gh`,
-  `git push` or network command ("Behavioural cases"); the residual risk
-  is an agent under test reaching his `gh` through a command an allow
-  list admits. Once `harness:scheduled` ships, agents or the maintainer may
-  install and load the generated user LaunchAgent plist into
-  `~/Library/LaunchAgents/` (D717a-007), while `--print-launchd` itself
-  writes no file and starts no job (REQ-HRN-240). Its log stays in the
-  common git directory.
+  on and only a case's allow list (REQ-HRN-231), excluding `gh`, `git push`
+  and network commands outside the offline-isolated `iss-*.json` exception
+  (strictly relative `"gh"` with a prepended local stub `gh`, temp `HOME`,
+  empty `GH_CONFIG_DIR`, unset `GH_TOKEN`/`GITHUB_TOKEN`,
+  `GH_HOST=offline.invalid`, `GH_NO_UPDATE_NOTIFIER=1`, zero live GitHub MCP
+  credentials and a zero-network assertion, blocking absolute-path macOS
+  Keychain auth bypasses; "Behavioural cases", `REQ-ISS-017`, `REQ-HOK-610`);
+  the residual risk is an agent under test reaching his real `gh` through an
+  admitted command or absolute path outside that stub isolation. Once
+  `harness:scheduled` ships, agents or the maintainer may install and load
+  the generated user LaunchAgent plist into `~/Library/LaunchAgents/`
+  (D717a-007), while `--print-launchd` itself writes no file and starts no
+  job (REQ-HRN-240). Its log stays in the common git directory.
 - Status, outcome and review issues are public: their bodies hold
   figures, IDs, versions, model names and commits only, never record
   text, a path or a person's address (D7141-029, D7141-077), and
@@ -1457,7 +1504,7 @@ Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
   (`TC-0014-01`): verification cases mapping all 64 active RFC-0014
   `REQ-HRN-*` requirements to test layers.
 - [Version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md)
-  (`Versions`): archived change log entries `v1.0` through `v1.10`.
+  (`Versions`): archived change log entries `v1.0` through `v1.11`.
 
 ## Sources
 

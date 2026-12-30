@@ -58,7 +58,9 @@
       "Read(~/.config/gh/hosts.yml)",
       "Read(~/AppData/Roaming/GitHub CLI/hosts.yml)",
       "Read(~/.cargo/credentials.toml)",
-      "Read(~/.modal.toml)"
+      "Read(~/.modal.toml)",
+      "Mcp(github:create_issue)",
+      "Mcp(github:update_issue)"
     ]
   }
 }

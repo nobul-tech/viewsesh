@@ -1,12 +1,14 @@
-// Harness permissions checks: RFC-0005 REQ-HRN-282 (explicit checked-in
-// permissions.allow entries and preserved credential-read denies) and
-// RFC-0008 REQ-BLD-116 (absence of checked-in release-action deny rules in
-// favor of server-side rulesets, protected environments and token RBAC).
+// Harness permissions checks: RFC-0005 REQ-HRN-080 / legacy permission-allow
+// checks (#309) (explicit checked-in permissions.allow entries and preserved
+// credential-read denies) and RFC-0008 REQ-BLD-116 (absence of checked-in
+// release-action deny rules in favor of server-side rulesets, protected
+// environments and token RBAC).
 //
 // Antigravity follows the same cross-harness allow intent under turbo mode
 // without a checked-in permissions.allow file (D717a-002, D717a-003); its
 // credential-read denies live in .agents/hooks.json (RFC-0004 REQ-SEC-164).
 
+import { isDisallowedGitHubMcpDeny } from '../../repo-settings/src/schema.ts';
 import { isObject, readManifest } from './repo.ts';
 import type { CheckResult, Finding } from './types.ts';
 
@@ -16,7 +18,7 @@ const REQ_SERVER_SIDE = 'REQ-BLD-116';
 export const CLAUDE_SETTINGS = '.claude/settings.json';
 export const CURSOR_SETTINGS = '.cursor/cli.json';
 
-/** Documented permissions.allow entries for Claude Code (RFC-0005 REQ-HRN-282). */
+/** Documented permissions.allow entries for Claude Code (RFC-0005 REQ-HRN-080; legacy permission-allow checks, #309). */
 export const CLAUDE_REQUIRED_ALLOW: readonly string[] = [
   'Bash(gh pr create:*)',
   'Bash(gh pr merge:*)',
@@ -30,7 +32,7 @@ export const CLAUDE_REQUIRED_ALLOW: readonly string[] = [
   'mcp__github__*',
 ];
 
-/** Documented permissions.allow entries for Cursor agent CLI 1.x (RFC-0005 REQ-HRN-282, amending D7141-089). */
+/** Documented permissions.allow entries for Cursor agent CLI 1.x (RFC-0005 REQ-HRN-080; legacy permission-allow checks, #309, under D717a-002). */
 export const CURSOR_REQUIRED_ALLOW: readonly string[] = [
   'Shell(gh pr create)',
   'Shell(gh pr merge)',
@@ -53,19 +55,17 @@ const HARNESS_SPECS: readonly HarnessSpec[] = [
   { path: CURSOR_SETTINGS, requiredAllow: CURSOR_REQUIRED_ALLOW },
 ];
 
-// Matches command or GitHub MCP deny entries targeting release, repository
-// administration or PR actions (superseded REQ-BLD-073), without matching
-// Read(...) credential-read deny rules (RFC-0004 REQ-SEC-155).
-const RELEASE_ACTION_DENY_PATTERNS: readonly RegExp[] = [
-  /^(?:Bash|Shell)\(\s*(?:gh\s+(?:pr|release|api|repo\s+edit|secret|variable)|npm\s+(?:publish|run\s+repo:settings)|curl)\b/i,
-  /^mcp__github__/i,
-  /^Mcp\(\s*github:/i,
-];
+// Matches command deny entries targeting release, repository administration or
+// PR actions (superseded REQ-BLD-073), without matching Read(...) credential
+// deny rules (RFC-0004 REQ-SEC-155). GitHub MCP rules are checked through the
+// shared exact four-tool allow-list owned by tools/repo-settings/src/schema.ts
+// (RFC-0041 REQ-ISS-015(1)).
+const RELEASE_COMMAND_DENY_RE = /^(?:Bash|Shell)\(\s*(?:gh\s+(?:pr|release|api|repo\s+edit|secret|variable)|npm\s+(?:publish|run\s+repo:settings)|curl)\b/i;
 
-/** True when a permissions.deny entry denies a release, repo-admin or PR action. */
-export function isReleaseActionDeny(rule: string): boolean {
+/** True when a permissions.deny entry denies a release, repo-admin or disallowed GitHub MCP action. */
+export function isReleaseActionDeny(rule: string, settingsPath?: string): boolean {
   const trimmed = rule.trim();
-  return RELEASE_ACTION_DENY_PATTERNS.some((pattern) => pattern.test(trimmed));
+  return RELEASE_COMMAND_DENY_RE.test(trimmed) || isDisallowedGitHubMcpDeny(rule, settingsPath);
 }
 
 function stringArray(value: unknown): string[] | undefined {
@@ -91,9 +91,10 @@ function readPermissionsObject(root: string, rel: string, req: string, remediati
 }
 
 /**
- * Checks `.claude/settings.json` and `.cursor/cli.json` for REQ-HRN-282:
- * required permissions.allow entries, preserved Read(...) credential denies,
- * and zero release-action deny rules.
+ * Checks `.claude/settings.json` and `.cursor/cli.json` for RFC-0005
+ * REQ-HRN-080 / legacy permission-allow checks (#309): required
+ * permissions.allow entries, preserved Read(...) credential denies, and zero
+ * release-action deny rules.
  */
 export function checkHarnessPermissions(root: string): CheckResult {
   const findings: Finding[] = [];
@@ -144,7 +145,7 @@ export function checkHarnessPermissions(root: string): CheckResult {
     }
 
     for (const rule of deny) {
-      if (isReleaseActionDeny(rule)) {
+      if (isReleaseActionDeny(rule, spec.path)) {
         findings.push({
           req: REQ_ALLOW,
           path: spec.path,
@@ -184,7 +185,7 @@ export function checkNoReleaseActionDenies(root: string): CheckResult {
     }
 
     for (const rule of deny) {
-      if (isReleaseActionDeny(rule)) {
+      if (isReleaseActionDeny(rule, spec.path)) {
         findings.push({
           req: REQ_SERVER_SIDE,
           path: spec.path,

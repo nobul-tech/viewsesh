@@ -6,9 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { AGY_HOOKS, CLAUDE_SETTINGS, CURSOR_HOOKS, checkHarnessHooks } from '../src/harness-hooks.ts';
+import * as harnessHooksMod from '../src/harness-hooks.ts';
 import { REPO_ROOT, assertChecked, assertFinding, fixtureRepo, json } from './fixture-repo.ts';
 import type { Tree } from './fixture-repo.ts';
+
+const { AGY_HOOKS, CLAUDE_SETTINGS, CURSOR_HOOKS, checkHarnessHooks } = harnessHooksMod;
+const OPENCODE_CONFIG_REL = 'opencode.jsonc';
 
 const HOOK_SCRIPTS = [
   'tools/agent-hooks/src/session-context.ts',
@@ -17,11 +20,15 @@ const HOOK_SCRIPTS = [
   'tools/agent-hooks/src/credential-guard.ts',
   'tools/agent-hooks/src/test-first.ts',
   'tools/agent-hooks/src/format-on-edit.ts',
+  'tools/agent-hooks/src/issue-preflight.ts',
 ];
 
 function validClaude() {
   return {
-    permissions: { allow: ['Bash(gh pr create:*)'], deny: ['Read(//**/.env)'] },
+    permissions: {
+      allow: ['Bash(gh pr create:*)'],
+      deny: ['Read(//**/.env)', 'mcp__github__create_issue', 'mcp__github__update_issue'],
+    },
     hooks: {
       SessionStart: [{ hooks: [{ type: 'command', command: 'node tools/agent-hooks/src/session-context.ts --via claude', timeout: 15 }] }],
       SubagentStart: [{ hooks: [{ type: 'command', command: 'node tools/agent-hooks/src/subagent-context.ts --via claude', timeout: 15 }] }],
@@ -33,6 +40,10 @@ function validClaude() {
         {
           matcher: 'Write|Edit|Bash|PowerShell',
           hooks: [{ type: 'command', command: 'node tools/agent-hooks/src/test-first.ts --via claude', timeout: 15 }],
+        },
+        {
+          matcher: 'Bash|PowerShell',
+          hooks: [{ type: 'command', command: 'node tools/agent-hooks/src/issue-preflight.ts --via claude', timeout: 15 }],
         },
       ],
       PostToolUse: [{ matcher: 'Write|Edit', hooks: [{ type: 'command', command: 'node tools/agent-hooks/src/format-on-edit.ts --via claude', timeout: 30 }] }],
@@ -49,7 +60,10 @@ function validCursor() {
         { matcher: 'Write', command: 'node tools/agent-hooks/src/corpus-guard.ts --hook --via cursor', failClosed: true, timeout: 15 },
         { matcher: 'Write', command: 'node tools/agent-hooks/src/test-first.ts --via cursor', timeout: 15 },
       ],
-      beforeShellExecution: [{ command: 'node tools/agent-hooks/src/test-first.ts --via cursor', timeout: 15 }],
+      beforeShellExecution: [
+        { command: 'node tools/agent-hooks/src/test-first.ts --via cursor', timeout: 15 },
+        { command: 'node tools/agent-hooks/src/issue-preflight.ts --via cursor', timeout: 15 },
+      ],
       postToolUse: [{ matcher: 'Write', command: 'node tools/agent-hooks/src/format-on-edit.ts --via cursor', timeout: 30 }],
     },
   };
@@ -73,10 +87,25 @@ function validAgy() {
           matcher: 'write_file|edit_file|run_command',
           hooks: [{ type: 'command', command: 'node ../tools/agent-hooks/src/test-first.ts --via agy', timeout: 15 }],
         },
+        {
+          matcher: 'run_command|call_mcp_tool|mcp_.*',
+          hooks: [{ type: 'command', command: 'node ../tools/agent-hooks/src/issue-preflight.ts --via agy', timeout: 15 }],
+        },
       ],
       PostToolUse: [
         { matcher: 'write_file|edit_file', hooks: [{ type: 'command', command: 'node ../tools/agent-hooks/src/format-on-edit.ts --via agy', timeout: 30 }] },
       ],
+    },
+  };
+}
+
+function validOpencode() {
+  return {
+    $schema: 'https://opencode.ai/config.json',
+    instructions: ['docs/design-principles.md', 'rfcs/0000-rfc-process.md'],
+    permission: {
+      mcp__github__create_issue: 'deny',
+      mcp__github__update_issue: 'deny',
     },
   };
 }
@@ -86,6 +115,7 @@ function validTree(): Tree {
     [CLAUDE_SETTINGS]: json(validClaude()),
     [CURSOR_HOOKS]: json(validCursor()),
     [AGY_HOOKS]: json(validAgy()),
+    [OPENCODE_CONFIG_REL]: json(validOpencode()),
   };
   for (const script of HOOK_SCRIPTS) tree[script] = '// fixture stub\n';
   return tree;
@@ -310,4 +340,162 @@ test('REQ-HRN-274 REQ-HRN-286: checkHarnessHooks fails when Antigravity credenti
   missingEdit['viewsesh-credential-guard'].PreToolUse[0].matcher = 'read_file|write_file|run_command|call_mcp_tool|mcp_.*';
   const rEdit = checkHarnessHooks(repo(t, { [AGY_HOOKS]: json(missingEdit) }));
   assertFinding(rEdit, 'REQ-HRN-274', AGY_HOOKS, 'edit_file', 'agents:sync');
+});
+
+test('REQ-HOK-605 checkHarnessHooks requires issue-preflight.ts across Claude Code Bash|PowerShell, Cursor beforeShellExecution, and Antigravity PreToolUse', (t) => {
+  const claudeMissing = validClaude();
+  claudeMissing.hooks.PreToolUse = claudeMissing.hooks.PreToolUse.slice(0, 2);
+  const cursorMissing = validCursor();
+  cursorMissing.hooks.beforeShellExecution = [cursorMissing.hooks.beforeShellExecution[0]];
+  const agyMissing = validAgy();
+  agyMissing['viewsesh-harness'].PreToolUse = agyMissing['viewsesh-harness'].PreToolUse.slice(0, 2);
+  const rMissing = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claudeMissing), [CURSOR_HOOKS]: json(cursorMissing), [AGY_HOOKS]: json(agyMissing) }));
+  assertFinding(rMissing, 'REQ-HOK-605', CLAUDE_SETTINGS, 'issue-preflight.ts', 'restore');
+  assertFinding(rMissing, 'REQ-HOK-605', CURSOR_HOOKS, 'issue-preflight.ts', 'restore');
+  assertFinding(rMissing, 'REQ-HOK-605', AGY_HOOKS, 'issue-preflight.ts', 'agents:sync');
+
+  const claudeNarrow = validClaude();
+  claudeNarrow.hooks.PreToolUse[2].matcher = 'Bash';
+  const agyNarrow = validAgy();
+  agyNarrow['viewsesh-harness'].PreToolUse[2].matcher = 'run_command';
+  const rNarrow = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claudeNarrow), [AGY_HOOKS]: json(agyNarrow) }));
+  assertFinding(rNarrow, 'REQ-HOK-605', CLAUDE_SETTINGS, 'Bash|PowerShell', 'restore');
+  assertFinding(rNarrow, 'REQ-HOK-605', AGY_HOOKS, 'run_command|call_mcp_tool|mcp_.*', 'agents:sync');
+
+  const liveClaude = fs.readFileSync(path.join(REPO_ROOT, CLAUDE_SETTINGS), 'utf8');
+  const liveCursor = fs.readFileSync(path.join(REPO_ROOT, CURSOR_HOOKS), 'utf8');
+  const liveAgy = fs.readFileSync(path.join(REPO_ROOT, AGY_HOOKS), 'utf8');
+  assert.ok(liveClaude.includes('issue-preflight.ts --via claude'), 'live .claude/settings.json must wire issue-preflight.ts --via claude');
+  assert.ok(liveCursor.includes('issue-preflight.ts --via cursor'), 'live .cursor/hooks.json must wire issue-preflight.ts --via cursor');
+  assert.ok(liveAgy.includes('issue-preflight.ts --via agy'), 'live .agents/hooks.json must wire issue-preflight.ts --via agy');
+});
+
+test('REQ-HOK-606 checkHarnessHooks exports OPENCODE_CONFIG and enforces GitHub MCP issue-mutation denies in Claude Code settings and opencode.jsonc while preserving read controls', (t) => {
+  assert.equal(
+    (harnessHooksMod as Record<string, unknown>).OPENCODE_CONFIG,
+    OPENCODE_CONFIG_REL,
+    'harness-hooks.ts must export OPENCODE_CONFIG = "opencode.jsonc"',
+  );
+
+  const clean = checkHarnessHooks(repo(t));
+  assert.deepEqual(clean.findings, []);
+  assertChecked(clean, [CLAUDE_SETTINGS, CURSOR_HOOKS, AGY_HOOKS, OPENCODE_CONFIG_REL]);
+
+  const claudeNoMcpDeny = validClaude();
+  claudeNoMcpDeny.permissions.deny = ['Read(//**/.env)'];
+  const rClaudeMissing = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claudeNoMcpDeny) }));
+  assertFinding(rClaudeMissing, 'REQ-HOK-606', CLAUDE_SETTINGS, 'mcp__github__create_issue');
+  assertFinding(rClaudeMissing, 'REQ-HOK-606', CLAUDE_SETTINGS, 'mcp__github__update_issue');
+
+  const claudeBlocksRead = validClaude();
+  claudeBlocksRead.permissions.deny.push('mcp__github__get_issue');
+  const rClaudeRead = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claudeBlocksRead) }));
+  assertFinding(rClaudeRead, 'REQ-HOK-606', CLAUDE_SETTINGS, 'mcp__github__get_issue');
+
+  const missingOpencodeTree = validTree();
+  delete missingOpencodeTree[OPENCODE_CONFIG_REL];
+  const rMissingOc = checkHarnessHooks(fixtureRepo(t, missingOpencodeTree));
+  assertFinding(rMissingOc, 'REQ-HOK-606', OPENCODE_CONFIG_REL, 'missing');
+
+  const badJsonc = checkHarnessHooks(repo(t, { [OPENCODE_CONFIG_REL]: '// broken\n{ not valid json\n' }));
+  assertFinding(badJsonc, 'REQ-HOK-606', OPENCODE_CONFIG_REL);
+
+  const ocMissingDeny = { $schema: 'https://opencode.ai/config.json', permission: { mcp__github__create_issue: 'allow' } };
+  const rOcMissing = checkHarnessHooks(repo(t, { [OPENCODE_CONFIG_REL]: json(ocMissingDeny) }));
+  assertFinding(rOcMissing, 'REQ-HOK-606', OPENCODE_CONFIG_REL, 'mcp__github__create_issue');
+  assertFinding(rOcMissing, 'REQ-HOK-606', OPENCODE_CONFIG_REL, 'mcp__github__update_issue');
+
+  const ocBlocksRead = {
+    ...validOpencode(),
+    permission: {
+      mcp__github__create_issue: 'deny',
+      mcp__github__update_issue: 'deny',
+      mcp__github__list_issues: 'deny',
+    },
+  };
+  const rOcRead = checkHarnessHooks(repo(t, { [OPENCODE_CONFIG_REL]: json(ocBlocksRead) }));
+  assertFinding(rOcRead, 'REQ-HOK-606', OPENCODE_CONFIG_REL, 'mcp__github__list_issues');
+
+  const commentedJsonc = [
+    '// OpenCode JSONC config with line and block comments',
+    '{',
+    '  "$schema": "https://opencode.ai/config.json",',
+    '  /* Block comment before permission object */',
+    '  "instructions": ["docs/design-principles.md"],',
+    '  "permission": {',
+    '    "mcp__github__create_issue": "deny",',
+    '    "mcp__github__update_issue": "deny"',
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+  const rCommented = checkHarnessHooks(repo(t, { [OPENCODE_CONFIG_REL]: commentedJsonc }));
+  assert.deepEqual(rCommented.findings, []);
+
+  const liveResult = checkHarnessHooks(REPO_ROOT);
+  assert.deepEqual(liveResult.findings, []);
+  assertChecked(liveResult, [OPENCODE_CONFIG_REL]);
+});
+
+test('REQ-HRN-071, REQ-HOK-606: checkHarnessHooks reports malformed non-string entries in .claude/settings.json permissions.deny with reason and remediation without echoing raw values', async (t) => {
+  const { scanP11 } = await import('../src/p11.ts');
+
+  const plantedSecret = ['gh', 'p_', 'ClaudeDenySecret012345678'].join('');
+  const plantedEmail = ['car' + 'ol', 'corp-mail.io'].join('@');
+
+  // Clean baseline negative control (REQ-GOV-029).
+  const clean = checkHarnessHooks(repo(t));
+  assert.deepEqual(clean.findings, [], `clean harness hooks must produce zero findings; got ${JSON.stringify(clean.findings)}`);
+  assertChecked(clean, [CLAUDE_SETTINGS, CURSOR_HOOKS, AGY_HOOKS, OPENCODE_CONFIG_REL]);
+
+  const malformedEntries: Array<{ label: string; entry: unknown; forbiddenRaw: readonly string[] }> = [
+    { label: 'numeric entry', entry: 987654, forbiddenRaw: ['987654'] },
+    { label: 'boolean entry', entry: true, forbiddenRaw: [] },
+    { label: 'null entry', entry: null, forbiddenRaw: [] },
+    {
+      label: 'object entry with planted secret and email',
+      entry: { raw_untrusted_deny_key: plantedSecret, contact: plantedEmail },
+      forbiddenRaw: [plantedSecret, plantedEmail, 'raw_untrusted_deny_key'],
+    },
+    { label: 'nested array entry', entry: ['raw_nested_deny_sentinel'], forbiddenRaw: ['raw_nested_deny_sentinel'] },
+  ];
+
+  for (const tc of malformedEntries) {
+    const claude = validClaude();
+    (claude.permissions.deny as unknown[]).push(tc.entry);
+    const res = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claude) }));
+    const nonString = res.findings.find(
+      (f) =>
+        f.req === 'REQ-HOK-606' && f.path === CLAUDE_SETTINGS && /permissions\.deny/.test(f.message) && /non-string|must\s+be\s+a?\s*string/i.test(f.message),
+    );
+    assert.ok(
+      nonString !== undefined,
+      `${tc.label}: expected REQ-HOK-606 finding naming permissions.deny and non-string reason even when required MCP denies exist; got ${JSON.stringify(res.findings)}`,
+    );
+    assert.match(
+      nonString.message,
+      /(?:remove|replace|restore|fix|update|keep)/i,
+      `${tc.label}: finding must include actionable remediation; got "${nonString.message}"`,
+    );
+    assert.match(nonString.message, /hook maintainer/i, `${tc.label}: finding must name owner hook maintainer; got "${nonString.message}"`);
+    assert.match(nonString.message, /npm run check/, `${tc.label}: finding must include npm run check retest; got "${nonString.message}"`);
+    assert.deepEqual(scanP11(nonString.message), [], `${tc.label}: finding message must be P11-clean`);
+    for (const raw of tc.forbiddenRaw) {
+      assert.equal(nonString.message.includes(raw), false, `${tc.label}: zero-echo violated — finding leaked "${raw}" in "${nonString.message}"`);
+    }
+  }
+
+  // Combined case: non-string entry + missing required mcp__github__update_issue reports BOTH findings without echoing planted secret.
+  const combinedClaude = validClaude();
+  combinedClaude.permissions.deny = ['Read(//**/.env)', 'mcp__github__create_issue'];
+  (combinedClaude.permissions.deny as unknown[]).push({ raw_combined_deny_key: plantedSecret });
+  const combinedRes = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(combinedClaude) }));
+  assertFinding(combinedRes, 'REQ-HOK-606', CLAUDE_SETTINGS, 'mcp__github__update_issue');
+  const combinedNonString = combinedRes.findings.find(
+    (f) =>
+      f.req === 'REQ-HOK-606' && f.path === CLAUDE_SETTINGS && /permissions\.deny/.test(f.message) && /non-string|must\s+be\s+a?\s*string/i.test(f.message),
+  );
+  assert.ok(combinedNonString !== undefined, `combined case must report non-string permissions.deny entry; got ${JSON.stringify(combinedRes.findings)}`);
+  assert.equal(combinedNonString.message.includes(plantedSecret), false, 'combined case must not echo planted secret');
+  assert.equal(combinedNonString.message.includes('raw_combined_deny_key'), false, 'combined case must not echo raw object key');
 });

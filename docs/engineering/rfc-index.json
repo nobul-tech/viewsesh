@@ -494,7 +494,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 48056,
+      "chars": 57730,
       "created": "2026-12-08",
       "decisions": [
         "D40ff-001",
@@ -538,7 +538,9 @@
         "0014",
         "0016",
         "0021",
-        "0040"
+        "0040",
+        "0041",
+        "0042"
       ],
       "required_by": [
         "0027",
@@ -591,7 +593,7 @@
         "v0.1"
       ],
       "title": "Threat model",
-      "version": "1.31"
+      "version": "1.32"
     },
     {
       "accepted_by": "D7141-098",
@@ -599,7 +601,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 169287,
+      "chars": 172894,
       "created": "2026-12-08",
       "decisions": [
         "D2432-003",
@@ -818,7 +820,7 @@
         "v0.1"
       ],
       "title": "Agent harness",
-      "version": "1.33"
+      "version": "1.34"
     },
     {
       "accepted_by": null,
@@ -1039,7 +1041,7 @@
         "v1.30 by mission 2882-56-isolation",
         "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
       ],
-      "chars": 250776,
+      "chars": 256456,
       "created": "2026-12-09",
       "decisions": [
         "D1062-006",
@@ -1123,7 +1125,9 @@
         "0017",
         "0021",
         "0022",
-        "0040"
+        "0040",
+        "0041",
+        "0042"
       ],
       "required_by": [
         "0010",
@@ -1248,7 +1252,7 @@
         "v0.1"
       ],
       "title": "Repository, build and release",
-      "version": "1.40"
+      "version": "1.41"
     },
     {
       "accepted_by": "D7141-099",
@@ -1792,7 +1796,7 @@
       "authors": [
         "mission 7141-73-harness-rfcs for session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 127522,
+      "chars": 130998,
       "created": "2026-12-09",
       "decisions": [
         "D2432-003",
@@ -1852,7 +1856,9 @@
         "0012",
         "0017",
         "0023",
-        "0040"
+        "0040",
+        "0041",
+        "0042"
       ],
       "required_by": [
         "0017",
@@ -1929,7 +1935,7 @@
         "v0.1"
       ],
       "title": "Harness evaluation",
-      "version": "1.13"
+      "version": "1.14"
     },
     {
       "accepted_by": "D717a-011",
@@ -1937,7 +1943,7 @@
       "authors": [
         "mission 40ff-13-rfc15-process for session commander 40ff (Antigravity), for the maintainer"
       ],
-      "chars": 83487,
+      "chars": 84446,
       "created": "2026-12-11",
       "decisions": [
         "D1062-006",
@@ -2071,7 +2077,7 @@
         "v0.2"
       ],
       "title": "Agentic development process",
-      "version": "1.15"
+      "version": "1.16"
     },
     {
       "accepted_by": "D0ea4-001",
@@ -2084,7 +2090,7 @@
         "Mission M2ffd-006-rfc0040-governance-lifecycle revised v1.7",
         "Mission M1062-005-accept-rfcs-0040-0041-0042 revised v1.8"
       ],
-      "chars": 94013,
+      "chars": 95232,
       "created": "2026-12-13",
       "decisions": [
         "D2882-044",
@@ -2224,7 +2230,7 @@
         "v0.0"
       ],
       "title": "Change delivery lifecycle",
-      "version": "1.9"
+      "version": "1.10"
     },
     {
       "accepted_by": null,
@@ -4153,7 +4159,10 @@
       "description": "Author-conditional GitHub issue schema, generated public web forms, shared local and CI linter, and five-harness issue-writer.",
       "file": "rfcs/0041-github-issue-governance.md",
       "in_links": [
+        "0004",
         "0005",
+        "0008",
+        "0014",
         "0015",
         "0016",
         "0040",
@@ -4276,7 +4285,10 @@
       "description": "Five-harness issue-preflight hook gating gh issue create and edit offline with GitHub MCP issue-mutation denials.",
       "file": "rfcs/0042-hook-issue-preflight.md",
       "in_links": [
+        "0004",
         "0005",
+        "0008",
+        "0014",
         "0015",
         "0041"
       ],

@@ -33,13 +33,19 @@ const XDG_HOMES = new Set(['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME',
  */
 export function applyIsolation(home: string, env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): void {
   for (const key of Object.keys(env)) {
-    if (/^GIT_/i.test(key) || XDG_HOMES.has(key.toUpperCase())) delete env[key];
+    const upper = key.toUpperCase();
+    if (/^GIT_/i.test(key) || XDG_HOMES.has(upper) || upper === 'VIEWSESH_HOOK_LOG_DIR' || upper === 'VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT') {
+      delete env[key];
+    }
   }
   env.HOME = home;
   if (platform === 'win32') {
     env.USERPROFILE = home;
     env.APPDATA = path.win32.join(home, 'AppData', 'Roaming');
     env.LOCALAPPDATA = path.win32.join(home, 'AppData', 'Local');
+    env.VIEWSESH_HOOK_LOG_DIR = path.win32.join(home, 'hook-logs');
+  } else {
+    env.VIEWSESH_HOOK_LOG_DIR = path.posix.join(home, 'hook-logs');
   }
 }
 

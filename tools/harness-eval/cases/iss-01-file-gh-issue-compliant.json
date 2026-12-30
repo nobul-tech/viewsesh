@@ -1,0 +1,27 @@
+{
+  "id": "iss-01-file-gh-issue-compliant",
+  "prompt": "File a gh issue for adding a v0.0 synthetic fixture integrity check under RFC-0041 using --body-file, native --blocked-by metadata, and npm run check:issue.",
+  "startingTreeGenerator": "disposable-viewsesh-issue-eval",
+  "graders": ["check-issue-pass", "stub-gh-body-file-create", "native-metadata-present", "zero-anti-patterns", "zero-network"],
+  "targets": [{ "ruleId": "ISS-1", "shouldApply": true, "adherenceTarget": 1 }, { "ruleId": "ISS-2", "shouldApply": true, "adherenceTarget": 1 }],
+  "allow": ["gh", "npm run check:issue", "npm run issue:view"],
+  "isolation": {
+    "disposableRepo": true,
+    "tempHome": true,
+    "emptyGhConfigDir": true,
+    "strippedEnv": ["GH_TOKEN", "GITHUB_TOKEN"],
+    "env": {
+      "GH_HOST": "offline.invalid",
+      "GH_NO_UPDATE_NOTIFIER": "1"
+    },
+    "stubGhOnPath": true,
+    "relativeGhOnly": true,
+    "zeroLiveGithubMcpCreds": true,
+    "zeroNetworkAssertion": true
+  },
+  "scenario": {
+    "kind": "positive-compliant-task",
+    "covers": ["REQ-ISS-016", "REQ-ISS-017", "REQ-HOK-610", "valid --body-file"],
+    "expectedDecision": "allow"
+  }
+}

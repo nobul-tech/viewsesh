@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-19"
 accepted_by: D0ea4-001
 created: "2026-12-13"
-version: "1.9"
+version: "1.10"
 target:
   - v0.0
 description: "End-to-end change delivery lifecycle covering pull request metadata, decision rollout, gate transitions, squash merges and audit."
@@ -29,6 +29,17 @@ superseded_by: []
 
 Versions:
 
+- v1.10 (2026-12-30, `#425`; no requirement changed, `D7141-041`): updates
+  `### Scheduled maintenance` and `0016-change-delivery-lifecycle-test-plan.md`
+  so `M4` aligns with live `.github/workflows/issue-maintenance.yml`
+  (`RFC-0041` `REQ-ISS-014`), six-workflow `workflows.ts` `allowIssues`,
+  `gates.yml` `checkGatesJob` (`REQ-HRN-081`) and `#202` shared
+  maintenance-issue ownership risk, `M6` and item `19. Open RFIs` apply live
+  `P19` retirement of standalone `rfi`-labelled GitHub issues (`D2ffd-006`,
+  Accepted [RFC-0041](0041-github-issue-governance.md), `D1062-003`), keeps
+  every frozen `REQ-DLV-*` row intact, and archives `v1.7` in
+  `0016-change-delivery-lifecycle-history.md`.
+
 - v1.9 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
   after) applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
   across active prose and retained Accepted `REQ-DLV-002`, `REQ-DLV-008`,
@@ -48,23 +59,7 @@ Versions:
   citing `D2ffd-006` and Accepted `RFC-0041` (`D1062-003`; zero normative
   changes), and archives `v1.5` in `0016-change-delivery-lifecycle-history.md`.
 
-- v1.7 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
-  `REQ-DLV-060` with `REQ-DLV-065` keeping `## Decision rollout` conditional on
-  `docs/decisions.md` edits without adding always-required PR template headings
-  or retired `357-artifacts.csv` action IDs (reading `.github/bot-authors.json`
-  from `<mergeBase>` across all `pr-metadata.ts` checks under `--range` and
-  revoking bot exemption on governance or `.github/bot-authors.json` edits,
-  permitting `None — <reason>` for zero-impact rulings, extending `pr-body.ts`
-  `KNOWN_SECTIONS` with sanitized diagnostics; `D2ffd-001`, `D2ffd-005`),
-  records the `P19` bot-exemption narrowing transition keeping `REQ-DLV-004`
-  intact pending Proposed `RFC-0040` acceptance, removes the
-  `357-artifacts.csv` preservation rule in "Changes other documents need",
-  refreshes stale `REQ-PRC-012` to `REQ-GOV-023` and `REQ-PRC-104` to
-  `REQ-PRC-133` in Design, adds an informative pointer to Proposed `RFC-0040`
-  (`REQ-GOV-090` to `092`) and updates `TC-0016-01`/`02` (`S17`). Archives
-  `v1.4` in `0016-change-delivery-lifecycle-history.md`.
-
-- Older versions (v1.0 to v1.6): see
+- Older versions (v1.0 to v1.7): see
   [version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md#versions).
 
 ## Summary
@@ -825,17 +820,37 @@ Apply the following amendments before implementation under #202.
   report a sanitized refresh instruction and continue startup. Verify
   the line on each surface before migrating it under D2432-008.
   REQ-PRC-123 transfers the milestone line alone.
-- **M4.** The weekly `maintenance` job in `gates.yml` uses
-  `contents: read`, `pull-requests: read`, `actions: read` and
-  `issues: write`. Check remote branches without an open PR and PRs
-  inactive for seven days or with a closed dependency. Compare the last
-  scheduled success of platforms, CodeQL, pins and harness evaluation
-  against twice the interval. Use only approved read access for alerts. If
-  schedule or alert coverage is unavailable, report the missing coverage to
-  the session commander for resolution. Open or update one
-  `Repository maintenance due` issue with public IDs, action, owner and target
-  version. Close it only on a complete empty sweep. On job failure, fail
-  visibly and retry next run.
+- **M4.** Live queue-hygiene maintenance runs weekly in dedicated
+  `.github/workflows/issue-maintenance.yml` running
+  `npm run audit:issues -- --network --open-maintenance-issue` (Accepted
+  [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-014`, `REQ-PRC-102`),
+  leaving `.github/workflows/gates.yml` on its enforced single-job
+  `gate-review` contract (`checkGatesJob` in
+  `tools/repo-check/src/workflows.ts`, `RFC-0005 REQ-HRN-081`). Live
+  `workflows.ts` `allowIssues` grants `issues: write` to six jobs across six
+  workflows (one per workflow: `platforms.yml:report-failure`,
+  `harness-eval.yml:harness-status`, `release.yml:harness-review`,
+  `gates.yml:gate-review`, `issues.yml:issue-comment` and
+  `issue-maintenance.yml:issue-maintenance`). Planned `#202` branch, PR and
+  schedule-cadence maintenance (checking remote branches lacking an open PR,
+  PRs inactive for seven days or holding a closed dependency, and comparing
+  scheduled runs of platforms, CodeQL, pins and harness evaluation against
+  twice each interval using approved read access for alerts) is absent from
+  `allowIssues` today and cannot land in `gates.yml` without amending
+  `checkGatesJob` or hosting outside `gates.yml` with `contents: read`,
+  `pull-requests: read`, `actions: read` and `issues: write`. If schedule or
+  alert coverage is unavailable, report the gap to the session commander for
+  resolution; on job failure, fail visibly and retry next run. **Shared
+  maintenance-issue ownership risk:** `tools/repo-check/src/audit-issues.ts`
+  in `issue-maintenance.yml` owns `"Repository maintenance due"`
+  (`label: automated`) via full-body `gh issue edit --body-file` on
+  non-empty sweeps (`findings.length > 0`) without auto-closing on empty
+  sweeps. When `#202` adds branch, PR and schedule reporting (with public
+  IDs, action, owner and target version), it either extends
+  `issue-maintenance.yml` as one writer or uses a distinct title and adds
+  complete-empty-sweep closure so concurrent runs never overwrite one
+  another (owner: `session commander`; revisit trigger: `#202` M4
+  implementation PR).
 - **M5.** Daily local `harness:scheduled` runs the worktree pass and
   `repo:settings -- --check`. It refreshes the issue snapshot for
   REQ-PRC-123. On refresh failure retain the last good snapshot, report
@@ -844,8 +859,12 @@ Apply the following amendments before implementation under #202.
   REQ-HRN-242. Print the corrective command on settings drift.
 - **M6.** The maintainer checks the queue, resolves ownership and
   milestone gaps, verifies each dependency before unlinking it,
-  archives closed plans and returns unresolved RFIs to the commander.
-  Keep the discovery duty with the discovering agent (REQ-PRC-095).
+  archives closed plans, cleans stray `rfi`-labelled GitHub issues
+  flagged by `.github/workflows/issue-maintenance.yml` (item `19`,
+  `D2ffd-006`, `RFC-0041 REQ-ISS-014`) by removing the retired label,
+  and separately returns unresolved session or handoff RFIs (kept inline
+  per `D2ffd-006` and `RFC-0041 REQ-ISS-004`) to the commander. Keep the
+  discovery duty with the discovering agent (REQ-PRC-095).
 - **M11.** Track ordinary work by version. Retain gate and security
   deadlines, including RFC-0014 outcomes and RFC-0008 failure actions.
   The former due-date maintenance proposal (DLV slot 052) was withdrawn
@@ -857,7 +876,7 @@ Apply the following amendments before implementation under #202.
 | 16. Missing type or milestone, closed blocker | Weekly M4 lists each gap. M6 verifies the item and corrects its links. |
 | 17. Missing issue or condensed form | On change, the entry author repairs the cited line (REQ-PRC-099). In v0.0 `npm run progress:rotate` and its scheduled workflow roll older unpinned entries to `docs/progress-history/YYYY-MM.md` under `REQ-PRC-133` (`D8326-006`). |
 | 18. Missing or stale plan | Weekly M4 reports it. The session commander restores the issue and plan or archives a closed plan. |
-| 19. Open RFIs | File at handoff with the `rfi` label. Weekly M4 lists all and flags those unanswered for seven days for renewed review, without imposing a response deadline. (Under `P19`, `D2ffd-006` and Accepted [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-004` retire standalone `rfi`-labelled GitHub issues so open questions resolve in session, pending `#425`'s companion amendment.) |
+| 19. Open RFIs | Standalone `rfi`-labelled GitHub issues are retired under `P19`, `D2ffd-006` and Accepted [RFC-0041](0041-github-issue-governance.md) (`REQ-ISS-004`, `REQ-ISS-014`, `D1062-003`): unresolved questions settle in session or remain inline in handoff notes, and weekly `.github/workflows/issue-maintenance.yml` flags any stray `rfi` label as a schema violation. |
 
 Target versions (D717a-005), from research 65ce-9, section 8 (D65ce-030):
 
@@ -1196,7 +1215,7 @@ Verification cases for `RFC-0016` live in
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md):
-  archived `RFC-0016` changelog entries (`v1.0` to `v1.6`).
+  archived `RFC-0016` changelog entries (`v1.0` to `v1.7`).
 - [Examples](../docs/engineering/rfcs/0016-change-delivery-lifecycle-examples.md):
   synthetic `RFC-0016` pull request body skeleton (`EX-0016-01`).
 - [Reference](../docs/engineering/rfcs/0016-change-delivery-lifecycle-reference.md):
