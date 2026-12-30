@@ -15612,7 +15612,6 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-086",
         "REQ-BLD-111"
       ]
     },
@@ -16364,8 +16363,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-129",
-        "REQ-SEC-151"
+        "REQ-BLD-129"
       ]
     },
     "REQ-BLD-069": {
@@ -17328,8 +17326,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-112",
-        "REQ-HRN-101"
+        "REQ-BLD-112"
       ]
     },
     "REQ-BLD-087": {
@@ -17377,8 +17374,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-130",
-        "REQ-SEC-151"
+        "REQ-BLD-130"
       ]
     },
     "REQ-BLD-088": {
@@ -17426,8 +17422,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-131",
-        "REQ-SEC-151"
+        "REQ-BLD-131"
       ]
     },
     "REQ-BLD-089": {
@@ -17743,8 +17738,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-133",
-        "REQ-SEC-151"
+        "REQ-BLD-133"
       ]
     },
     "REQ-BLD-095": {
@@ -18478,10 +18472,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-030",
-        "REQ-BLD-053",
-        "REQ-BLD-134",
-        "REQ-SEC-161"
+        "REQ-BLD-134"
       ]
     },
     "REQ-BLD-114": {
@@ -18530,8 +18521,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-135",
-        "REQ-SEC-160"
+        "REQ-BLD-135"
       ]
     },
     "REQ-BLD-115": {
@@ -20472,7 +20462,6 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-191",
         "REQ-BLD-231"
       ]
     },
@@ -20700,7 +20689,6 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-190",
         "REQ-BLD-233"
       ]
     },
@@ -33052,7 +33040,6 @@
       ],
       "rfc": "0000",
       "superseded_by": [
-        "REQ-GOV-015",
         "REQ-GOV-051",
         "REQ-GOV-062",
         "REQ-GOV-073",
@@ -34933,9 +34920,11 @@
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/governance-sync-superseded.test.ts",
             "tools/governance/test/governance-sync.test.ts"
           ],
           "kinds": [
+            "example",
             "property"
           ]
         }
@@ -35243,17 +35232,7 @@
       ],
       "rfc": "0040",
       "superseded_by": [
-        "REQ-GOV-050",
-        "REQ-GOV-051",
-        "REQ-GOV-062",
-        "REQ-GOV-082",
-        "REQ-GOV-085",
-        "REQ-GOV-087",
-        "REQ-GOV-092",
-        "REQ-HOC-001",
-        "REQ-HOK-600",
-        "REQ-ISS-001",
-        "REQ-UI-243"
+        "REQ-GOV-087"
       ]
     },
     "REQ-GOV-082": {
@@ -51499,8 +51478,6 @@
       ],
       "rfc": "0007",
       "superseded_by": [
-        "REQ-BLD-054",
-        "REQ-HRN-020",
         "REQ-HRN-102"
       ]
     },
@@ -51796,9 +51773,6 @@
       ],
       "rfc": "0007",
       "superseded_by": [
-        "REQ-HRN-018",
-        "REQ-HRN-021",
-        "REQ-HRN-024",
         "REQ-HRN-109"
       ]
     },
@@ -51852,7 +51826,6 @@
       ],
       "rfc": "0007",
       "superseded_by": [
-        "REQ-HRN-024",
         "REQ-HRN-108"
       ]
     },
@@ -53886,8 +53859,7 @@
       ],
       "rfc": "0014",
       "superseded_by": [
-        "REQ-HRN-152",
-        "REQ-HRN-275"
+        "REQ-HRN-152"
       ]
     },
     "REQ-HRN-205": {
@@ -56849,7 +56821,6 @@
       ],
       "rfc": "0005",
       "superseded_by": [
-        "REQ-HRN-010",
         "REQ-HRN-291"
       ]
     },
@@ -58242,10 +58213,7 @@
       ],
       "rfc": "0005",
       "superseded_by": [
-        "REQ-BLD-116",
-        "REQ-HRN-080",
-        "REQ-SEC-155",
-        "REQ-SEC-164"
+        "REQ-HRN-080"
       ]
     },
     "REQ-HRN-283": {
@@ -58590,10 +58558,6 @@
       ],
       "rfc": "0005",
       "superseded_by": [
-        "REQ-HRN-010",
-        "REQ-HRN-012",
-        "REQ-HRN-044",
-        "REQ-HRN-056",
         "REQ-HRN-292"
       ]
     },
@@ -68238,7 +68202,6 @@
       ],
       "rfc": "0015",
       "superseded_by": [
-        "REQ-HRN-012",
         "REQ-PRC-123"
       ]
     },
@@ -82882,7 +82845,6 @@
       ],
       "rfc": "0004",
       "superseded_by": [
-        "REQ-BLD-055",
         "REQ-SEC-166"
       ]
     },
@@ -84220,8 +84182,6 @@
       ],
       "rfc": "0009",
       "superseded_by": [
-        "REQ-SEC-024",
-        "REQ-SEC-061",
         "REQ-SEC-265"
       ]
     },
@@ -85107,7 +85067,6 @@
       ],
       "rfc": "0010",
       "superseded_by": [
-        "REQ-SEC-061",
         "REQ-SEC-316"
       ]
     },
