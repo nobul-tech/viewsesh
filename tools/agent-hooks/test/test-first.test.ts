@@ -313,7 +313,7 @@ test('REQ-HRN-064 on POSIX letter case still separates two repositories when sta
 });
 
 test('REQ-HRN-064 skips a write into another repository than the session working directory: no decision, nothing written to its .git', (t) => {
-  // Session Commander ruling (RFI 65ce-17-r3-1): a viewsesh session writes no state into another repository's .git.
+  // Session Commander ruling (D65ce-071): a viewsesh session writes no state into another repository's .git.
   const session = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/session' });
   const foreignBare = makeRepo(t, { gateModes: null, branch: 'feature/foreign' });
   const foreignEnf = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/foreign-enf' });
@@ -990,7 +990,7 @@ test('REQ-HRN-061 REQ-HRN-064 REQ-HRN-071 REQ-HRN-044 test-first preserves enfor
   assertLogDiag(obsRes.stderr, 'observe');
 });
 
-test('REQ-HRN-071 REQ-HRN-044 REQ-SEC-164 REQ-HRN-061 test-first reports sanitized stderr warnings for disallowed, non-regular, unreadable, and symlink-loop patch arguments without leaking paths', (t) => {
+test('REQ-HRN-071 REQ-HRN-044 REQ-SEC-164 REQ-HRN-061 test-first reports sanitized stderr warnings for disallowed, non-regular, unreadable, and symlink-loop patch arguments without leaking paths', async (t) => {
   const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/patch-validators' });
   const okPatchBody = '--- a/tools/demo/src/app.ts\n+++ b/tools/demo/src/app.ts\n@@ -1 +1 @@\n-old\n+new\n';
   writeRel(root, 'ok.patch', okPatchBody);
@@ -1027,7 +1027,11 @@ test('REQ-HRN-071 REQ-HRN-044 REQ-SEC-164 REQ-HRN-061 test-first reports sanitiz
   }
 
   // c. io unreadable patch file (POSIX ENOTDIR, plus non-root POSIX EACCES) emits sanitized errno code without leaking paths
-  if (process.platform !== 'win32') {
+  await t.test('POSIX ENOTDIR unreadable patch file', (ctx) => {
+    if (process.platform === 'win32') {
+      ctx.skip('win32: ENOTDIR traversal on non-directory path is POSIX-only (REQ-BLD-080)');
+      return;
+    }
     for (const [harness, res] of [
       ['claude', runTestFirst(claudePayload('git apply notadir.txt/sub.patch'), env, ['--via', 'claude'])],
       ['agy', runTestFirst(agyPayload('git apply notadir.txt/sub.patch'), env, ['--via', 'agy'])],
@@ -1041,39 +1045,55 @@ test('REQ-HRN-071 REQ-HRN-044 REQ-SEC-164 REQ-HRN-061 test-first reports sanitiz
         assert.equal(res.stderr.includes(leak), false, `${harness} ENOTDIR warning must not leak ${leak}`);
       }
     }
+  });
 
-    if (typeof process.getuid === 'function' && process.getuid() !== 0) {
-      const noAccessPath = writeRel(root, 'noaccess.patch', okPatchBody);
-      fs.chmodSync(noAccessPath, 0o000);
-      t.after(() => {
-        try {
-          fs.chmodSync(noAccessPath, 0o600);
-        } catch {
-          // Already removed or restored.
-        }
-      });
-      for (const [harness, res] of [
-        ['claude', runTestFirst(claudePayload('git apply noaccess.patch'), env, ['--via', 'claude'])],
-        ['agy', runTestFirst(agyPayload('git apply noaccess.patch'), env, ['--via', 'agy'])],
-      ] as const) {
-        assert.equal(res.exitCode, 0, `${harness} EACCES patch must exit 0`);
-        assert.equal(res.stdout, '', `${harness} EACCES patch must emit empty stdout`);
-        assert.match(res.stderr, /REQ-HRN-071/, `${harness} EACCES warning must cite REQ-HRN-071`);
-        assert.match(res.stderr, /unreadable patch file \(EACCES\)/, `${harness} EACCES warning must report sanitized EACCES code`);
-        assert.match(res.stderr, /npm run check/, `${harness} EACCES warning must include npm run check action`);
-        for (const leak of [root, 'noaccess.patch']) {
-          assert.equal(res.stderr.includes(leak), false, `${harness} EACCES warning must not leak ${leak}`);
-        }
+  await t.test('POSIX EACCES unreadable patch file', (ctx) => {
+    if (process.platform === 'win32') {
+      ctx.skip('win32: chmod 0o000 EACCES semantics are POSIX-only (REQ-BLD-080)');
+      return;
+    }
+    if (typeof process.getuid === 'function' && process.getuid() === 0) {
+      ctx.skip('posix-root: uid 0 bypasses chmod 0o000 EACCES (REQ-BLD-080)');
+      return;
+    }
+    const noAccessPath = writeRel(root, 'noaccess.patch', okPatchBody);
+    fs.chmodSync(noAccessPath, 0o000);
+    ctx.after(() => {
+      try {
+        fs.chmodSync(noAccessPath, 0o600);
+      } catch {
+        // Already removed or restored.
+      }
+    });
+    for (const [harness, res] of [
+      ['claude', runTestFirst(claudePayload('git apply noaccess.patch'), env, ['--via', 'claude'])],
+      ['agy', runTestFirst(agyPayload('git apply noaccess.patch'), env, ['--via', 'agy'])],
+    ] as const) {
+      assert.equal(res.exitCode, 0, `${harness} EACCES patch must exit 0`);
+      assert.equal(res.stdout, '', `${harness} EACCES patch must emit empty stdout`);
+      assert.match(res.stderr, /REQ-HRN-071/, `${harness} EACCES warning must cite REQ-HRN-071`);
+      assert.match(res.stderr, /unreadable patch file \(EACCES\)/, `${harness} EACCES warning must report sanitized EACCES code`);
+      assert.match(res.stderr, /npm run check/, `${harness} EACCES warning must include npm run check action`);
+      for (const leak of [root, 'noaccess.patch']) {
+        assert.equal(res.stderr.includes(leak), false, `${harness} EACCES warning must not leak ${leak}`);
       }
     }
-  }
+  });
 
   // d. symlink loop emits sanitized warning citing REQ-SEC-164 and continues scanning subsequent patch args
-  if (process.platform !== 'win32') {
+  await t.test('symlink loop patch argument warns and continues scanning', (ctx) => {
     const loopA = path.join(root, 'loopA');
     const loopB = path.join(root, 'loopB');
-    fs.symlinkSync(loopB, loopA, 'file');
-    fs.symlinkSync(loopA, loopB, 'file');
+    try {
+      fs.symlinkSync(loopB, loopA, 'file');
+      fs.symlinkSync(loopA, loopB, 'file');
+    } catch (err) {
+      if (process.platform === 'win32' && (err as NodeJS.ErrnoException).code === 'EPERM') {
+        ctx.skip('win32: unprivileged file symlink creation returned EPERM (REQ-BLD-080)');
+        return;
+      }
+      throw err;
+    }
 
     for (const [harness, res] of [
       ['claude', runTestFirst(claudePayload('git apply loopA'), env, ['--via', 'claude'])],
@@ -1119,5 +1139,5 @@ test('REQ-HRN-071 REQ-HRN-044 REQ-SEC-164 REQ-HRN-061 test-first reports sanitiz
     for (const leak of [root, 'loopA']) {
       assert.equal(agyBoth.stderr.includes(leak), false, `agy loopA+ok.patch stderr must not leak ${leak}`);
     }
-  }
+  });
 });
