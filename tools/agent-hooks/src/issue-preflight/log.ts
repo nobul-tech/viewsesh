@@ -64,6 +64,17 @@ function makeWriteWarning(detail: string): string {
   );
 }
 
+function makeBlankLogDirWarning(): string {
+  return (
+    'issue-preflight warning (REQ-HRN-071): VIEWSESH_HOOK_LOG_DIR is blank or whitespace-only; refusing git-common-dir fallback and continuing fail-open. ' +
+    'Owner: hook maintainer. Fix: set VIEWSESH_HOOK_LOG_DIR to a valid directory path or unset it. Retest: npm run check.'
+  );
+}
+
+function isBlankDefinedLogDir(env: Readonly<Record<string, string | undefined>>): boolean {
+  return typeof env.VIEWSESH_HOOK_LOG_DIR === 'string' && env.VIEWSESH_HOOK_LOG_DIR.trim() === '';
+}
+
 function sanitizeRecord(record: IssuePreflightLogRecord, now: Date): { record: IssuePreflightLogRecord; warnings: string[] } {
   const warnings: string[] = [];
   const defaultedFields: string[] = [];
@@ -154,14 +165,18 @@ function sanitizeRecord(record: IssuePreflightLogRecord, now: Date): { record: I
 
 /**
  * Resolves the viewsesh compliance log directory (REQ-HOK-609):
- * - When `VIEWSESH_HOOK_LOG_DIR` is set (e.g. via `test-isolation.ts`), uses that path directly.
- * - Otherwise resolves `<git-common-dir>` strictly from the viewsesh checkout hosting
- *   `issue-preflight` (`hookRepoRoot ?? DEFAULT_HOOK_REPO_ROOT`, NEVER from `input.cwd`).
+ * - When `VIEWSESH_HOOK_LOG_DIR` is set to a non-blank path (e.g. via `test-isolation.ts`),
+ *   uses that path directly; when defined as blank/whitespace-only, returns `null` rather
+ *   than falling back to `<git-common-dir>`.
+ * - Otherwise (when unset) resolves `<git-common-dir>` strictly from the viewsesh checkout
+ *   hosting `issue-preflight` (`hookRepoRoot ?? DEFAULT_HOOK_REPO_ROOT`, NEVER from `input.cwd`).
  */
 export function resolveLogDir(env: Readonly<Record<string, string | undefined>>, hookRepoRoot?: string): string | null {
   const override = env.VIEWSESH_HOOK_LOG_DIR;
-  if (typeof override === 'string' && override.trim() !== '') {
-    return path.resolve(override.trim());
+  if (typeof override === 'string') {
+    const trimmed = override.trim();
+    if (trimmed === '') return null;
+    return path.resolve(trimmed);
   }
 
   const checkoutRoot = hookRepoRoot !== undefined && hookRepoRoot.trim() !== '' ? path.resolve(hookRepoRoot) : DEFAULT_HOOK_REPO_ROOT;
@@ -275,6 +290,9 @@ export function appendComplianceLog(
   env: Readonly<Record<string, string | undefined>>,
   opts?: { hookRepoRoot?: string; now?: Date; maxFileBytes?: number; maxDirBytes?: number },
 ): { ok: true; path: string; warnings?: string[] } | { ok: false; warning: string } {
+  if (isBlankDefinedLogDir(env)) {
+    return { ok: false, warning: makeBlankLogDirWarning() };
+  }
   const logDir = resolveLogDir(env, opts?.hookRepoRoot);
   if (logDir === null) {
     return { ok: false, warning: makeWriteWarning('could not resolve viewsesh git common dir') };

@@ -1152,10 +1152,29 @@ function checkIssuesWorkflow(run: Run, workflow: Parsed): void {
     }
   }
   const issuesCfg = isObject(onVal) && isObject(onVal.issues) ? onVal.issues : undefined;
-  const types = Array.isArray(issuesCfg?.types) ? issuesCfg.types.filter((t): t is string => typeof t === 'string') : [];
+  const rawTypes = Array.isArray(issuesCfg?.types) ? issuesCfg.types : undefined;
+  const types: string[] = [];
   if (issuesCfg === undefined) {
     report(run, REQ_ISS_012, rel, `${rel}: on.issues must define types: [${ISSUES_EVENT_TYPES.join(', ')}]`);
   } else {
+    if (rawTypes !== undefined) {
+      let nonStringCount = 0;
+      for (const entry of rawTypes) {
+        if (typeof entry === 'string') {
+          types.push(entry);
+        } else {
+          nonStringCount += 1;
+        }
+      }
+      if (nonStringCount > 0) {
+        report(
+          run,
+          REQ_ISS_012,
+          rel,
+          `${rel}: on.issues.types contains ${nonStringCount} non-string ${nonStringCount === 1 ? 'entry' : 'entries'}; remove non-string entries and keep [${ISSUES_EVENT_TYPES.join(', ')}] only`,
+        );
+      }
+    }
     for (const reqType of ISSUES_EVENT_TYPES) {
       if (!types.includes(reqType)) {
         report(run, REQ_ISS_012, rel, `${rel}: on.issues.types lacks ${reqType}; include [${ISSUES_EVENT_TYPES.join(', ')}]`);
@@ -1314,7 +1333,26 @@ function checkIssueMaintenanceWorkflow(run: Run, workflow: Parsed): void {
     }
   }
   const onVal = workflow.value.on;
-  const schedule = isObject(onVal) && Array.isArray(onVal.schedule) ? onVal.schedule.filter(isObject) : [];
+  const rawSchedule = isObject(onVal) && Array.isArray(onVal.schedule) ? onVal.schedule : undefined;
+  const schedule: Json[] = [];
+  if (rawSchedule !== undefined) {
+    let nonObjectCount = 0;
+    for (const entry of rawSchedule) {
+      if (isObject(entry)) {
+        schedule.push(entry);
+      } else {
+        nonObjectCount += 1;
+      }
+    }
+    if (nonObjectCount > 0) {
+      report(
+        run,
+        REQ_ISS_014,
+        rel,
+        `${rel}: on.schedule contains ${nonObjectCount} non-object ${nonObjectCount === 1 ? 'entry' : 'entries'}; remove non-object entries and use cron objects (e.g. { cron: '23 7 * * 1' })`,
+      );
+    }
+  }
   if (schedule.length === 0) {
     report(run, REQ_ISS_014, rel, `${rel}: on: lacks weekly schedule; add an off-the-hour weekly schedule cron`);
   }

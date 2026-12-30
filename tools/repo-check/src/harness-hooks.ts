@@ -22,6 +22,7 @@ const FIX_CLAUDE = `restore the RFC-0005/RFC-0042 hook wiring in ${CLAUDE_SETTIN
 const FIX_CURSOR = `restore the RFC-0005/RFC-0042 hook wiring in ${CURSOR_HOOKS} before merge`;
 const FIX_AGY = `run npm run agents:sync to regenerate ${AGY_HOOKS}`;
 const FIX_CLAUDE_MCP = `restore mcp__github__create_issue and mcp__github__update_issue in ${CLAUDE_SETTINGS} permissions.deny while preserving GitHub MCP read controls (owner: hook maintainer) and retest with npm run check`;
+const FIX_CLAUDE_DENY_ENTRY = `remove non-string entries from ${CLAUDE_SETTINGS} permissions.deny and keep string permission rules only (Owner: hook maintainer); retest with npm run check`;
 const FIX_OPENCODE = `restore permission.mcp__github__create_issue and permission.mcp__github__update_issue denies in ${OPENCODE_CONFIG} while preserving GitHub MCP read controls (owner: hook maintainer) and retest with npm run check`;
 const FIX_STOP_CLAUDE = `remove Stop check-on-stop/npm run check entries from ${CLAUDE_SETTINGS} before merge`;
 const FIX_STOP_CURSOR = `remove stop check-on-stop/npm run check entries from ${CURSOR_HOOKS} before merge`;
@@ -186,7 +187,24 @@ function checkClaudeMcpDenies(doc: Record<string, unknown>, findings: Finding[])
     }
     return;
   }
-  const denySet = new Set(denyList.filter((entry): entry is string => typeof entry === 'string'));
+  const denySet = new Set<string>();
+  let nonStringCount = 0;
+  for (const entry of denyList) {
+    if (typeof entry === 'string') {
+      denySet.add(entry);
+    } else {
+      nonStringCount += 1;
+    }
+  }
+  if (nonStringCount > 0) {
+    add(
+      findings,
+      'REQ-HOK-606',
+      CLAUDE_SETTINGS,
+      `permissions.deny contains ${nonStringCount} non-string ${nonStringCount === 1 ? 'entry' : 'entries'} (Claude Code)`,
+      FIX_CLAUDE_DENY_ENTRY,
+    );
+  }
   for (const tool of REQUIRED_GITHUB_MCP_DENIES) {
     if (!denySet.has(tool)) {
       add(findings, 'REQ-HOK-606', CLAUDE_SETTINGS, `permissions.deny missing required GitHub MCP deny ${tool} (Claude Code)`, FIX_CLAUDE_MCP);

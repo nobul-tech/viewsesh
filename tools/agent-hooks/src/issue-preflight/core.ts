@@ -106,6 +106,17 @@ function asString(v: unknown): string {
   return typeof v === 'string' ? v : '';
 }
 
+function parseLintScriptEnv(raw: string | undefined): { value?: string; warning?: string } {
+  if (raw === undefined) return {};
+  const trimmed = raw.trim();
+  if (trimmed !== '') return { value: trimmed };
+  return {
+    warning:
+      'issue-preflight warning (REQ-HRN-071): VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT is blank or whitespace-only and was ignored; falling back to default issue-lint.ts. ' +
+      'Owner: hook maintainer. Fix: set VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT to a valid script path or unset it. Retest: npm run check.',
+  };
+}
+
 function parsePositiveIntEnv(raw: string | undefined): { value?: number; warning?: string } {
   if (raw === undefined) return {};
   const trimmed = raw.trim();
@@ -295,12 +306,15 @@ function invokeChildIssueLint(
   env: Readonly<Record<string, string | undefined>>,
   opts?: IssuePreflightOptions,
 ): IssuePreflightDecision {
-  const envScript = typeof env.VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT === 'string' ? env.VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT.trim() : '';
-  const lintScript = opts?.lintScriptPath ?? (envScript !== '' ? envScript : DEFAULT_LINT_SCRIPT);
+  const scriptParsed = opts?.lintScriptPath === undefined ? parseLintScriptEnv(env.VIEWSESH_ISSUE_PREFLIGHT_LINT_SCRIPT) : { value: opts.lintScriptPath };
+  const lintScript = scriptParsed.value ?? DEFAULT_LINT_SCRIPT;
   const timeoutParsed = opts?.lintTimeoutMs === undefined ? parsePositiveIntEnv(env.VIEWSESH_ISSUE_PREFLIGHT_TIMEOUT_MS) : { value: opts.lintTimeoutMs };
   const timeoutMs = timeoutParsed.value ?? DEFAULT_LINT_TIMEOUT_MS;
+  const envWarnings: string[] = [];
+  if (scriptParsed.warning !== undefined) envWarnings.push(scriptParsed.warning);
+  if (timeoutParsed.warning !== undefined) envWarnings.push(timeoutParsed.warning);
   const withWarnings = (dec: IssuePreflightDecision): IssuePreflightDecision =>
-    timeoutParsed.warning === undefined ? dec : { ...dec, warnings: [...(dec.warnings ?? []), timeoutParsed.warning] };
+    envWarnings.length === 0 ? dec : { ...dec, warnings: [...(dec.warnings ?? []), ...envWarnings] };
 
   if (!fs.existsSync(lintScript)) {
     return withWarnings(makeFailOpenDecision(operation, 'failed to load (lint script not found)'));

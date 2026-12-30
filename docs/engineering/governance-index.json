@@ -50941,11 +50941,15 @@
             "tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts",
             "tools/agent-hooks/test/attest-commit-msg.test.ts",
             "tools/agent-hooks/test/credential-guard.test.ts",
+            "tools/agent-hooks/test/issue-preflight-logging.test.ts",
+            "tools/agent-hooks/test/issue-preflight-routing.test.ts",
             "tools/agent-hooks/test/session-context.test.ts",
             "tools/agent-hooks/test/test-first-shell-hardening.test.ts",
             "tools/agent-hooks/test/test-first-symlink-hardening.test.ts",
             "tools/agent-hooks/test/test-first.test.ts",
-            "tools/ci/test/pr-preflight.test.ts"
+            "tools/ci/test/pr-preflight.test.ts",
+            "tools/repo-check/test/harness-hooks.test.ts",
+            "tools/repo-check/test/issues-workflow.test.ts"
           ],
           "kinds": [
             "example"
