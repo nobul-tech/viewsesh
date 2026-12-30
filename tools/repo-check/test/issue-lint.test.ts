@@ -1411,30 +1411,48 @@ test('REQ-ISS-007 property: Step 1 unconditional P11 and Step 2 O(N) R6-COR-01 l
     });
   }
 
-  const measureMedianLint = (body: string): { cpuMs: number; wallMs: number; schemaVersion: number } => {
+  const MIN_BATCH_CPU_MS = 64;
+  const MAX_BATCH_WALL_MS = 200;
+  const MAX_BATCH_ITERS = 32;
+
+  const measureMedianLint = (body: string): { cpuMs: number; wallMs: number; iters: number; schemaVersion: number } => {
     const cpuSamples: number[] = [];
     const wallSamples: number[] = [];
+    const iterSamples: number[] = [];
     let schemaVersion = 0;
     for (let sample = 0; sample < 3; sample += 1) {
       const cpuStart = process.cpuUsage();
       const wallStart = performance.now();
-      const res = mod.lintIssue({
-        mode: 'create',
-        root: REPO_ROOT,
-        type: 'Task',
-        milestone: 'v0.0',
-        title: 'governance: linear time bound test',
-        body,
-      });
-      const wallMs = performance.now() - wallStart;
-      const cpuDelta = process.cpuUsage(cpuStart);
-      schemaVersion = res.schemaVersion;
-      cpuSamples.push((cpuDelta.user + cpuDelta.system) / 1_000);
-      wallSamples.push(wallMs);
+      let iters = 0;
+      let wallMsTotal = 0;
+      let cpuMsTotal = 0;
+      // Batch consecutive calls inside one measurement window so coarse OS CPU clocks
+      // (such as Windows 15.625 ms GetProcessTimes ticks) do not quantize fast linear calls
+      // into 0 ms / 31 ms spikes, while exiting immediately if a single call hits >= 50 ms CPU or >= 250 ms wall.
+      do {
+        const res = mod.lintIssue({
+          mode: 'create',
+          root: REPO_ROOT,
+          type: 'Task',
+          milestone: 'v0.0',
+          title: 'governance: linear time bound test',
+          body,
+        });
+        schemaVersion = res.schemaVersion;
+        iters += 1;
+        wallMsTotal = performance.now() - wallStart;
+        const cpuDelta = process.cpuUsage(cpuStart);
+        cpuMsTotal = (cpuDelta.user + cpuDelta.system) / 1_000;
+        if (iters === 1 && (cpuMsTotal >= 50 || wallMsTotal >= 250)) break;
+      } while (iters < MAX_BATCH_ITERS && cpuMsTotal < MIN_BATCH_CPU_MS && wallMsTotal < MAX_BATCH_WALL_MS);
+      cpuSamples.push(cpuMsTotal / iters);
+      wallSamples.push(wallMsTotal / iters);
+      iterSamples.push(iters);
     }
     cpuSamples.sort((a, b) => a - b);
     wallSamples.sort((a, b) => a - b);
-    return { cpuMs: cpuSamples[1], wallMs: wallSamples[1], schemaVersion };
+    iterSamples.sort((a, b) => a - b);
+    return { cpuMs: cpuSamples[1], wallMs: wallSamples[1], iters: iterSamples[1], schemaVersion };
   };
 
   const adversarialBodies: Array<[string, string, string]> = [
@@ -1464,16 +1482,16 @@ test('REQ-ISS-007 property: Step 1 unconditional P11 and Step 2 O(N) R6-COR-01 l
     assert.equal(m256.schemaVersion, 1, `${label} (256 KiB) ${hint}`);
     assert.ok(
       m256.cpuMs <= 50,
-      `expected ${label} (${body256.length} B) median CPU time <= 50 ms, took ${m256.cpuMs.toFixed(2)} ms (wall ${m256.wallMs.toFixed(1)} ms) ${hint}`,
+      `expected ${label} (${body256.length} B) median CPU time <= 50 ms, took ${m256.cpuMs.toFixed(2)} ms (wall ${m256.wallMs.toFixed(1)} ms, ${m256.iters} iters/sample) ${hint}`,
     );
     const linearCeilingMs = Math.max(m64.cpuMs, 3) * 8;
     assert.ok(
       m256.cpuMs <= linearCeilingMs,
-      `expected ${label} 256 KiB median CPU (${m256.cpuMs.toFixed(2)} ms) <= 8x 64 KiB median CPU (${m64.cpuMs.toFixed(2)} ms, ceiling ${linearCeilingMs.toFixed(2)} ms) ${hint}`,
+      `expected ${label} 256 KiB median CPU (${m256.cpuMs.toFixed(2)} ms, ${m256.iters} iters/sample) <= 8x 64 KiB median CPU (${m64.cpuMs.toFixed(2)} ms, ${m64.iters} iters/sample, ceiling ${linearCeilingMs.toFixed(2)} ms) ${hint}`,
     );
     assert.ok(
       m256.wallMs <= 250,
-      `expected ${label} (${body256.length} B) median wall time <= 250 ms, took ${m256.wallMs.toFixed(1)} ms (cpu ${m256.cpuMs.toFixed(2)} ms) ${hint}`,
+      `expected ${label} (${body256.length} B) median wall time <= 250 ms, took ${m256.wallMs.toFixed(1)} ms (cpu ${m256.cpuMs.toFixed(2)} ms, ${m256.iters} iters/sample) ${hint}`,
     );
   }
 });

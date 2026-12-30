@@ -199,7 +199,7 @@ function buildPlantedShorthands(): string[] {
 }
 
 function makeTempGitRepo(t: TestContext, prefix: string, remoteUrl: string) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
   const repoDir = path.join(dir, 'repo');
   const homeDir = path.join(dir, 'home');
@@ -1104,7 +1104,7 @@ test('REQ-HOK-609 environment: real hook execution writes daily JSONL under view
   // Create a linked git worktree of the disposable viewsesh checkout.
   const worktreeDir = path.join(viewseshFx.dir, 'wt-linked');
   viewseshFx.git('worktree', 'add', '-q', worktreeDir, '-b', 'wt-log-test');
-  const expectedCommonLogDir = path.join(fs.realpathSync(path.join(viewseshFx.repoDir, '.git')), 'viewsesh', 'issue-preflight');
+  const expectedCommonLogDir = path.join(fs.realpathSync.native(path.join(viewseshFx.repoDir, '.git')), 'viewsesh', 'issue-preflight');
 
   // 1. With VIEWSESH_HOOK_LOG_DIR unset, resolveLogDir resolves strictly from hookRepoRoot's <git-common-dir> (main & worktree match).
   const envNoLogDir = { ...viewseshFx.env };
@@ -2394,6 +2394,90 @@ test('REQ-HRN-071, REQ-HOK-609: defined blank or whitespace-only VIEWSESH_HOOK_L
   assertValidLogSchema(okCodexLines[0], p11, 'valid isolated codex control log record');
 
   // 7) Paired unset positive control on disposable git repo: unset env still resolves disposable <git-common-dir>/viewsesh/issue-preflight cleanly.
-  const expectedCommonDir = path.join(fs.realpathSync(path.join(fx.repoDir, '.git')), 'viewsesh', 'issue-preflight');
+  const expectedCommonDir = path.join(fs.realpathSync.native(path.join(fx.repoDir, '.git')), 'viewsesh', 'issue-preflight');
   assert.equal(core.resolveLogDir(unsetEnv, fx.repoDir), expectedCommonDir, 'unset VIEWSESH_HOOK_LOG_DIR must still resolve disposable git common dir');
+});
+
+test('REQ-HOK-609: resolveLogDir canonicalizes git-common-dir via OS-native realpath so Windows 8.3 short paths and linked worktrees match', async (t) => {
+  const core = await loadCore();
+  const fx = makeTempGitRepo(t, 'viewsesh-ip-native-rp-', 'https://github.com/nobul-tech/viewsesh.git');
+  const worktreeDir = path.join(fx.dir, 'wt-native');
+  fx.git('worktree', 'add', '-q', worktreeDir, '-b', 'wt-native-rp');
+
+  const unsetEnv = { ...fx.env };
+  delete unsetEnv.VIEWSESH_HOOK_LOG_DIR;
+
+  const realGitDir = fs.realpathSync.native(path.join(fx.repoDir, '.git'));
+  const expectedCommonDir = path.join(realGitDir, 'viewsesh', 'issue-preflight');
+
+  // 1) Real unmocked main checkout, linked worktree, and symlinked/junctioned checkout all resolve identically.
+  assert.equal(core.resolveLogDir(unsetEnv, fx.repoDir), expectedCommonDir, 'main checkout must resolve canonical git-common-dir');
+  assert.equal(core.resolveLogDir(unsetEnv, worktreeDir), expectedCommonDir, 'linked worktree must match main checkout git-common-dir');
+
+  const symlinkRepoDir = path.join(fx.dir, 'repo-symlink');
+  fs.symlinkSync(fx.repoDir, symlinkRepoDir, process.platform === 'win32' ? 'junction' : 'dir');
+  assert.equal(core.resolveLogDir(unsetEnv, symlinkRepoDir), expectedCommonDir, 'symlinked repo checkout must resolve identically to canonical git-common-dir');
+
+  // 2) Cross-platform Windows 8.3 short-path parity simulation: verify resolveLogDir invokes OS-native
+  // fs.realpathSync.native (which expands Windows 8.3 names like RUNNER~1 -> runneradmin, unlike JS fs.realpathSync).
+  const origNative = fs.realpathSync.native;
+  const nativeCalls: string[] = [];
+  const simulatedCanonicalGitDir = path.join(fx.dir, 'canonical-long-user', '.git');
+  const nativeMock = t.mock.method(fs.realpathSync, 'native', (p: fs.PathLike) => {
+    const asStr = String(p);
+    nativeCalls.push(asStr);
+    if (path.resolve(asStr) === path.resolve(realGitDir)) {
+      return simulatedCanonicalGitDir;
+    }
+    return origNative(p);
+  });
+  try {
+    const resolvedMainSimulated = core.resolveLogDir(unsetEnv, fx.repoDir);
+    const resolvedWtSimulated = core.resolveLogDir(unsetEnv, worktreeDir);
+    assert.ok(nativeCalls.length >= 2, 'resolveLogDir must call fs.realpathSync.native for both main checkout and linked worktree');
+    assert.equal(
+      resolvedMainSimulated,
+      path.join(simulatedCanonicalGitDir, 'viewsesh', 'issue-preflight'),
+      'main checkout must use OS-native realpath canonicalization',
+    );
+    assert.equal(
+      resolvedWtSimulated,
+      path.join(simulatedCanonicalGitDir, 'viewsesh', 'issue-preflight'),
+      'linked worktree must match main checkout OS-native canonicalized git-common-dir',
+    );
+  } finally {
+    nativeMock.mock.restore();
+  }
+
+  // 3) Paired negative controls (REQ-GOV-029):
+  // (a) When fs.realpathSync.native throws, resolveLogDir falls back cleanly to resolvedCommon without throwing.
+  const throwingMock = t.mock.method(fs.realpathSync, 'native', () => {
+    const err = new Error('simulated EACCES') as NodeJS.ErrnoException;
+    err.code = 'EACCES';
+    throw err;
+  });
+  try {
+    const fallbackDir = core.resolveLogDir(unsetEnv, fx.repoDir);
+    assert.equal(
+      fallbackDir,
+      path.join(path.resolve(fx.repoDir, '.git'), 'viewsesh', 'issue-preflight'),
+      'resolveLogDir must fall back to resolvedCommon when fs.realpathSync.native throws',
+    );
+  } finally {
+    throwingMock.mock.restore();
+  }
+
+  // (b) Non-git directory with unset VIEWSESH_HOOK_LOG_DIR returns null.
+  const nonGitDir = path.join(fx.dir, 'not-a-git-repo');
+  fs.mkdirSync(nonGitDir, { recursive: true });
+  assert.equal(core.resolveLogDir(unsetEnv, nonGitDir), null, 'non-git checkout root with unset override must return null');
+
+  // (c) Explicit non-blank VIEWSESH_HOOK_LOG_DIR returns resolved override without falling back to git-common-dir.
+  const explicitLogDir = path.join(fx.dir, 'explicit-override-logs');
+  const overrideEnv = { ...fx.env, VIEWSESH_HOOK_LOG_DIR: explicitLogDir };
+  assert.equal(
+    core.resolveLogDir(overrideEnv, fx.repoDir),
+    path.resolve(explicitLogDir),
+    'explicit VIEWSESH_HOOK_LOG_DIR must take precedence over git-common-dir',
+  );
 });
