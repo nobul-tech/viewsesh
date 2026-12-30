@@ -371,7 +371,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-067 | 0005 | `tools/md-lint/test/instructions.test.ts` |
 | REQ-HRN-069 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-070 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts` |
-| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/issue-preflight-logging.test.ts`, `tools/agent-hooks/test/issue-preflight-routing.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/ci/test/pr-preflight.test.ts`, `tools/repo-check/test/harness-hooks.test.ts`, `tools/repo-check/test/issues-workflow.test.ts` |
+| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/issue-preflight-logging.test.ts`, `tools/agent-hooks/test/issue-preflight-routing.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/ci/test/pr-preflight.test.ts`, `tools/harness-eval/test/validate-cases.test.ts`, `tools/repo-check/test/harness-hooks.test.ts`, `tools/repo-check/test/issues-workflow.test.ts` |
 | REQ-HRN-073 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-081 | 0005 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-082 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -399,7 +399,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-214 | 0014 | `tools/harness-eval/test/live.test.ts`, `tools/harness-eval/test/stream.test.ts` |
 | REQ-HRN-216 | 0014 | `tools/harness-eval/test/live.test.ts` |
 | REQ-HRN-218 | 0014 | `tools/harness-eval/test/eval.test.ts` |
-| REQ-HRN-220 | 0014 | `tools/harness-eval/test/eval.test.ts` |
+| REQ-HRN-220 | 0014 | `tools/harness-eval/test/eval.test.ts`, `tools/harness-eval/test/validate-cases.test.ts` |
 | REQ-HRN-221 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-222 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-223 | 0014 | `tools/harness-eval/test/eval.test.ts` |
