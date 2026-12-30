@@ -19,8 +19,10 @@ lifecycle tooling, lossless migration, `#357` CSV retirement and five-harness
 guidance (`#460`, `25bf8672`, `#424`; follow-up `#454`), closed
 `credential-guard` and `test-first` symlink bypasses and hook gaps (`#462`,
 `23292d06`, `#450`), landed `#425` GitHub issue governance and
-`issue-preflight` (`#457`, `5fcdd272`), and implemented `#452` context
-deduplication and the synced `compliance-verifier` profile (`D1062-007`).
+`issue-preflight` (`#457`, `5fcdd272`), implemented `#452` context
+deduplication and the synced `compliance-verifier` profile (`#466`,
+`3daf5793`, `D1062-007`), and fixed `#464` Windows `REQ-GOV-063` test parity
+(`D7141-095`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -170,16 +172,24 @@ deduplication and the synced `compliance-verifier` profile (`D1062-007`).
     in [features.json](features.json) while keeping `F-ISS-003`, `F-ISS-004`,
     `F-HOK-601`, and `F-HOK-602` `failing` pending post-merge live
     verification and `#431` five-harness proof.
-  - Context deduplication and `compliance-verifier` profile
-    ([#452](https://github.com/nobul-tech/viewsesh/issues/452), `D1062-007`):
-    recorded `D1062-007` in [decisions.md](decisions.md), added context-first
-    read and `npm run --silent rfc` guidance to root
+  - [#466](https://github.com/nobul-tech/viewsesh/pull/466) (`3daf5793`,
+    closing [#452](https://github.com/nobul-tech/viewsesh/issues/452),
+    `D1062-007`): recorded `D1062-007` in [decisions.md](decisions.md), added
+    context-first read and `npm run --silent rfc` guidance to root
     [AGENTS.md](../AGENTS.md), created
     [compliance-verifier.md](../agents/profiles/compliance-verifier.md) wired
     into `tools/agent-sync/src/sync.ts`, and removed design-principles load
     directives across role prompts in favor of deployed-rule verification.
     Regenerated four-harness subagents, context profiles, and governance
     indexes under passing `npm run check` and `npm test`.
+  - Windows `REQ-GOV-063` test parity
+    ([#464](https://github.com/nobul-tech/viewsesh/issues/464), `D7141-095`):
+    fixed CRLF-fragile `\n`-only fixture replacements in
+    `tools/md-lint/test/pr-review-check.test.ts` (`delete-design-heading`,
+    `delete-fence-in-motivation`, and `modify-fence-in-motivation`) that caused
+    empty-commit failures under Git for Windows `core.autocrlf=true`, and added
+    no-op mutation guards, `stdout`/`stderr` git-failure diagnostics, and
+    cross-platform `core.autocrlf=true` and CRLF-blob parity coverage.
 - **Next:**
   - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocks
     `#424`): clean remaining legacy `audit:refs` findings outside the `#460`
