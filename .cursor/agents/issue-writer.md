@@ -5,7 +5,7 @@ model: inherit
 readonly: false
 ---
 
-<!-- Generated from agents/prompts/issue-writer.md (REQ-ISS-016);
+<!-- Generated from agents/prompts/issue-writer.md (REQ-ISS-016, REQ-HRN-183);
      edit the source and run npm run agents:sync. -->
 
 # Issue writer

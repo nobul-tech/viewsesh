@@ -47,8 +47,10 @@ deduplication and the synced `compliance-verifier` profile (`#466`,
 `3daf5793`, `D1062-007`), fixed `#464` Windows `REQ-GOV-063` test parity
 (`#468`, `9c6af64f`, `D7141-095`), fixed `#463` `validateCases` array-index
 shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
-`9155c1cc`), and fixed `#470` Windows `REQ-HOK-609` native-realpath and
-`REQ-ISS-007` CPU-timer quantization failures (`D7141-095`).
+`9155c1cc`), fixed `#470` Windows `REQ-HOK-609` native-realpath and
+`REQ-ISS-007` CPU-timer quantization failures (`D7141-095`), and implemented
+`#426` unified durable review persistence, four-harness subagent write
+permissions and `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -240,6 +242,21 @@ shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
     `lintIssue` calls inside `REQ-ISS-007` `measureMedianLint` in
     `tools/repo-check/test/issue-lint.test.ts` to amortize Windows 15.625 ms
     CPU clock ticks without relaxing ReDoS or linear-scaling bounds.
+  - Durable review persistence and review-report linting
+    ([#426](https://github.com/nobul-tech/viewsesh/issues/426), `D8efc-002`,
+    `D1062-001`; `RFC-0000` `REQ-GOV-030`–`034`, `RFC-0005`
+    `REQ-HRN-183`–`184`): added unified `docs/engineering/reviews/` layout and
+    single-source [RRR-TEMPLATE.md](engineering/reviews/RRR-TEMPLATE.md),
+    implemented `tools/repo-check/src/review-reports.ts` (`check:review`,
+    `audit:reviews` wired into `npm run check` and `workflows.ts`), granted
+    file-write permissions across all four generated subagent harnesses with
+    write-permission drift checks in `tools/agent-sync/src/sync.ts`, exempted
+    `docs/engineering/reviews/**` in `lint:dupes`, enforced the 14th `REPORT:`
+    field against committed `<head>`/`root` reports in `pr-body.ts` and
+    `pr-review-check.ts` without echoing raw PR text, added
+    `review-reports.ts` to `pr-preflight.ts`, and mapped `REQ-GOV-030`–`034`
+    into `F-GOV-002` and `REQ-HRN-183`–`184` into `F-HRN-179` (kept `failing`
+    per `P8` pending live CI and `#431` five-harness proof).
 - **Next:**
   - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocks
     `#424`): clean remaining legacy `audit:refs` findings outside the `#460`
@@ -251,23 +268,18 @@ shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
     landed as `5fcdd272`): run post-merge `issues.yml` webhook,
     `repo:settings`, and `#147` verification and complete `#431` five-harness
     proof.
-  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; after
-    `#424` and `#425`): land unified review storage under
-    `docs/engineering/reviews/`, shared `RRR-TEMPLATE.md`, write access for
-    all generated agent types with caller-owned commits and
-    `check:review`/`audit:reviews`.
+  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; in
+    review): merge durable review persistence, `RRR-TEMPLATE.md`, write-enabled
+    generated subagents and `check:review`/`audit:reviews` after independent
+    reviews and green CI.
   - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (v0.0; follows
     `#426`): author and converge full `rfcs/0039-harness-opencode.md`
     (`REQ-HOC-*`) once durable review storage lands, then run independent
     acceptance reviews across the remaining `Proposed` RFCs.
 - **Blocked:**
-  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (unified durable
-    review storage and review-report linting) waits on `#424` and `#425` on
-    GitHub so review tooling builds directly on the landed lifecycle and
-    issue-governance tooling.
   - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (full `RFC-0039`
-    specification) waits on `#426` so its review records persist under
-    `docs/engineering/reviews/rfcs/`.
+    specification) waits on `#426` landing on `main` so its review records
+    persist under `docs/engineering/reviews/rfcs/`.
   - [#319](https://github.com/nobul-tech/viewsesh/issues/319) (paid API PR
     review proof) and
     [#343](https://github.com/nobul-tech/viewsesh/issues/343) (`RFC-0022`
