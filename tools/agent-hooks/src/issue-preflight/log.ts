@@ -191,7 +191,7 @@ export function resolveLogDir(env: Readonly<Record<string, string | undefined>>,
   const resolvedCommon = path.resolve(checkoutRoot, rawCommon);
   let canonicalCommon = resolvedCommon;
   try {
-    canonicalCommon = fs.realpathSync(resolvedCommon);
+    canonicalCommon = fs.realpathSync.native(resolvedCommon);
   } catch {
     // Keep resolvedCommon if realpath fails.
   }
