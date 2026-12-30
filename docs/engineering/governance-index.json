@@ -131,6 +131,19 @@
         "D8326-012"
       ]
     },
+    "D1062-007": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-29",
+      "id": "D1062-007",
+      "linked_issues": [
+        "#452"
+      ],
+      "linked_requirements": [],
+      "rationale": "Auditing multi-delegate transcripts showed repeated re-reads of already-loaded root rules, full-file RFC reads instead of targeted slicing, and frequent `compliance-verifier` compactions caused by missing profile bounds and double-loading design principles. Keeping universal read-deduplication and RFC slicing in root `AGENTS.md`, bounding `compliance-verifier` with a synced context profile, and distinguishing the deployed always-on rule from canonical source edits eliminates redundant reads while preserving global rule fidelity.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2432-001": {
       "active": true,
       "by": "commander",
@@ -57370,6 +57383,7 @@
             "tools/agent-sync/test/sync.test.ts"
           ],
           "kinds": [
+            "environment",
             "example"
           ]
         }
@@ -58544,6 +58558,7 @@
             "tools/agent-sync/test/sync.test.ts"
           ],
           "kinds": [
+            "environment",
             "example"
           ]
         }

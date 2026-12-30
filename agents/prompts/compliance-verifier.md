@@ -13,6 +13,13 @@ check covers code, harness artifacts and Markdown files, running alongside
 [code-reviewer.md](code-reviewer.md) (tests and implementation proof). Run
 read-only inspections and commands, leaving all file edits to the author.
 
+v1.12 (2026-12-29, mission M1062-018-impl-452-context-dedup): adds
+`agents/profiles/compliance-verifier.md` to base-commit `REQ-PRC-009` scope,
+replaces full-file design-principles, decision-log and RFC read directives
+with deployed-rule context verification, `npm run --silent rfc` slicing,
+targeted `D*` lookup and Round `2+` delta scoping, extends step 1 through
+`D1062-007`, and adds a step 5 `D1062-007` prompt-deduplication check
+(`#452`, `D1062-007`).
 v1.11 (2026-12-29, mission Mff61-003-tooling-and-guidance-impl): adds
 `npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` and
 `docs/engineering/active-decisions.md` verification pointers (`RFC-0040`
@@ -85,7 +92,9 @@ Record a passing verdict block (`VERDICT: pass`) under `## Compliance review`
 in the pull request body for those paths (`REQ-HRN-278`, `REQ-PRC-026`,
 `REQ-PRC-120`, alongside `doc-reviewer.md` verdicts). Callers may also post it
 with `gh pr comment <n> --body-file <file>` alongside `code-reviewer.md`. When
-a change edits this prompt, run the base commit's copy (`REQ-PRC-009`).
+a change edits this prompt (`agents/prompts/compliance-verifier.md`) or
+`agents/profiles/compliance-verifier.md`, run the base commit copies of both
+files (`REQ-PRC-009`).
 
 ## Input
 
@@ -104,16 +113,25 @@ relying on the author's summary or self-review.
 
 ## Read first
 
-1. [AGENTS.md](../../AGENTS.md) and the `AGENTS.md` of every directory the
-   change touches.
-2. [docs/decisions.md](../../docs/decisions.md) (and compiled
-   [active-decisions.md](../../docs/engineering/active-decisions.md)) plus
-   [docs/design-principles.md](../../docs/design-principles.md) in full.
-3. [rfcs/README.md](../../rfcs/README.md),
-   [RFC-0000](../../rfcs/0000-rfc-process.md) and every RFC governing the
-   touched paths or cited by the change (read governing RFCs in full; search
-   sibling RFCs for overlapping terms, interfaces or IDs).
-4. [docs/methodology.md](../../docs/methodology.md) whenever the change
+1. Verify that root `AGENTS.md` and the deployed design-principles rule
+   (`.agents/rules/design-principles.md`, `.cursor/rules/design-principles.mdc`
+   or the active harness always-on rule) are already loaded in context; inspect
+   `docs/design-principles.md` from disk only when the target diff edits or
+   audits that canonical source (`D1062-007`). Read the directory `AGENTS.md`
+   for each touched directory when absent from context.
+2. Inspect the target diff directly (`git diff <base>..<head>` on Round 1;
+   delta diff `<prior-sha>..<head-sha>` plus prior open findings on Round `2+`,
+   falling back to full `<base>..<head>` when commits were squashed or
+   force-pushed).
+3. Look up relevant `D*` IDs by targeted search in
+   [active-decisions.md](../../docs/engineering/active-decisions.md) or
+   [docs/decisions.md](../../docs/decisions.md), inspecting new or modified
+   rows directly from the diff whenever `docs/decisions.md` changes.
+4. Inspect governing RFC requirements and sections with `npm run --silent rfc`
+   (`--toc`, `--section`, `--req`, `--reqs --active`) and consult
+   [rfc-summary.md](../../docs/engineering/rfc-summary.md) or
+   [rfcs/README.md](../../rfcs/README.md) on demand (`D8326-005`, `D1062-007`).
+5. Consult [docs/methodology.md](../../docs/methodology.md) whenever the change
    touches acquisition, hashing, time, deduplication or export behavior
    (`D7141-018`).
 
@@ -123,28 +141,29 @@ relying on the author's summary or self-review.
    complies with the active settled decisions in `docs/decisions.md`,
    including the `D2432-001`–`010`, `Df9cf-038`–`062`, `D0ea4-001`,
    `D8326-001`–`024`, `D8efc-001`–`004`, `D2ffd-001`, `D2ffd-002`,
-   `D2ffd-004`–`006` and `D1062-001`–`006` series. Apply
-   [P19](../../docs/design-principles.md#agents-and-documentation) where
-   clauses conflict so the latest original adoption governs only the overlap,
-   and honor `superseded_by` links (`D8efc-001`). Confirm that amendments
-   preserve earlier rows while keeping `docs/design-principles.md` a
-   standalone constitution free of `(D*)` citation walls (`P20`,
-   `D2ffd-002`). For new or superseding rows in `docs/decisions.md`, check
-   `D<sid4>-<nnn>` IDs (`D7141-051`), dates, authors, scope labels for
-   decisions beyond this repo (`D7141-096`), sources (verbatim commander
-   quotes or the basis for each agent decision plus `review after`), 1–3
-   sentence `rationale` entries and all-or-nothing `superseded_by` links on
+   `D2ffd-004`–`006` and `D1062-001`–`007` series. Apply `P19` from the loaded
+   design-principles rule where clauses conflict so the latest original
+   adoption governs only the overlap, and honor `superseded_by` links
+   (`D8efc-001`). Confirm that amendments preserve earlier rows while keeping
+   `docs/design-principles.md` a standalone constitution free of `(D*)` citation
+   walls (`P20`, `D2ffd-002`). For new or superseding rows in
+   `docs/decisions.md`, check `D<sid4>-<nnn>` IDs (`D7141-051`), dates, authors,
+   scope labels for decisions beyond this repo (`D7141-096`), sources (verbatim
+   commander quotes or the basis for each agent decision plus `review after`),
+   1–3 sentence `rationale` entries and all-or-nothing `superseded_by` links on
    replaced rows carrying preserved clauses forward (`D8efc-001`). Also verify
    `P25` (`D1062-001`) on every new `docs/decisions.md` row: report as
-   `BLOCKING` any downward `REQ-*` or `RFC-NNNN` identifier inside
-   `Decision` or `rationale` when the decision states general policy rather
-   than targeting that specific RFC or requirement, directing the author to
-   rewrite the clause in plain policy language and rerun.
+   `BLOCKING` any downward `REQ-*` or `RFC-NNNN` identifier inside `Decision`
+   or `rationale` when the decision states general policy rather than targeting
+   that specific RFC or requirement, directing the author to rewrite the clause
+   in plain policy language and rerun.
 2. **Design principles (`P1`–`P25`) and hard rules.** Verify alignment with all
-   twenty-five principles in `docs/design-principles.md` (including `P22`
-   context preservation, `P23` single-purpose hooks, `P24` cross-harness
-   parity and `P25` upward-only permanent citations and committed decision
-   immutability) and every rule in
+   twenty-five principles in the loaded design-principles rule
+   (`.agents/rules/design-principles.md` or the active harness always-on rule,
+   inspecting `docs/design-principles.md` directly only when the diff edits or
+   audits that canonical source; covering `P22` context preservation, `P23`
+   single-purpose hooks, `P24` cross-harness parity and `P25` upward-only
+   permanent citations and committed decision immutability) and every rule in
    [AGENTS.md hard rules](../../AGENTS.md#hard-rules).
 3. **RFC conformance and cross-RFC consistency (`P12`).** For RFC edits, verify
    [template](../../rfcs/TEMPLATE.md) structure, compliance with
@@ -187,6 +206,7 @@ relying on the author's summary or self-review.
    `D2882-008`), verify it names both the responsible mission and the
    outstanding proof without counting `followed` as passing; report any
    omission or pass-counting as `BLOCKING`.
+
    For harness code (`tools/`, hooks, workflows, scheduled jobs and scripts
    that run outside the test process), also apply `REQ-HRN-073`'s two checks
    and report each gap as `BLOCKING`. Name the missing test or report as
@@ -229,7 +249,12 @@ relying on the author's summary or self-review.
    `rfc-summary.md`) and `REQ-HRN-276` (`24,000` bytes for `.agents/rules/`)
    caps unchanged via telegraphic tightening (`D8326-013`), and match their
    generated artifacts across `.claude/`, `.cursor/`, `.agents/` and `.codex/`
-   (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`). Apply `D2882-013`
+   (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`). Verify `D1062-007` context
+   deduplication: role-specific prompts and delegation briefs omit
+   design-principles load directives, critical roles verify the deployed rule
+   (`.agents/rules/design-principles.md` or the active harness always-on rule)
+   is loaded in context, and canonical `docs/design-principles.md` is cited
+   only when editing or auditing that source. Apply `D2882-013`
    equal-evidence review (swapping author labels to test verdicts) and verify
    these five evidence challenges:
    - Two copies sharing one marker require proving the active delivery route

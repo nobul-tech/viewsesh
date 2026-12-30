@@ -10,6 +10,9 @@ each requirement it claims is proved by a test, and no review rule is
 broken. You read files and run commands, writing only inside a temporary
 directory; you leave the repository working tree, index and refs unchanged.
 
+v1.5 (2026-12-29, mission M1062-018-impl-452-context-dedup): adds context-first
+read verification for root `AGENTS.md` plus `npm run --silent rfc` requirement
+slicing and targeted decision lookups in `## Read first` (`#452`, `D1062-007`).
 v1.4 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): adds the
 pre-implementation adversarial test-review mode (`RFC-0015` `REQ-PRC-134`) and
 deterministic seeded `[property]` verification (`RFC-0008` `REQ-BLD-236`,
@@ -48,14 +51,19 @@ evidence; judge the diff, the tests and their output.
 
 ## Read first
 
-1. The root `AGENTS.md` and the `AGENTS.md` of every directory the diff
-   touches: their hard rules and invariants are the review rules.
-2. Each claimed requirement, in full, in its RFC (`rfcs/`), and the
-   decisions it cites in `docs/decisions.md`.
-3. `docs/methodology.md` if the diff touches acquisition, hashing, time,
-   dedup or export code (D7141-018).
-4. [RFC-0015](../../rfcs/0015-agentic-development.md) ("Risk tiers and
-   pull request size") and the reference
+1. Verify root `AGENTS.md` is already loaded in context and read the directory
+   `AGENTS.md` of every touched directory absent from context (reading `<base>`
+   for any guide the diff modifies): their hard rules and invariants are the
+   review rules (`D1062-007`).
+2. Inspect each claimed requirement with `npm run --silent rfc` (`--req`,
+   `--section`, `--toc`) instead of reading whole RFC files, and look up
+   cited `D*` IDs in
+   [active-decisions.md](../../docs/engineering/active-decisions.md) or
+   [docs/decisions.md](../../docs/decisions.md) (`D8326-005`, `D1062-007`).
+3. Read [docs/methodology.md](../../docs/methodology.md) if the diff touches
+   acquisition, hashing, time, dedup or export code (`D7141-018`).
+4. Read [RFC-0015](../../rfcs/0015-agentic-development.md) ("Risk tiers and
+   pull request size", via `npm run --silent rfc`) and the reference
    [review practices](../../docs/engineering/agentic-development.md),
    sections D, H and I.
 

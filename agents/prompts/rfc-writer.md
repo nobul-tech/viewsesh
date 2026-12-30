@@ -12,6 +12,11 @@ supplement in `docs/engineering/rfcs/` or any governed Markdown file
 [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions, design
 principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
 
+v1.11 (2026-12-29, mission M1062-018-impl-452-context-dedup): replaces the
+disk-read directive for design principles in `## Read before writing` with
+deployed-rule context verification, aligns `npm run --silent rfc` slicing
+and governed-Markdown authoring with `D1062-007`, and adds `REQ-GOV-060`
+and `REQ-DLV-065` pointers (`#452`, `D1062-007`).
 v1.10 (2026-12-29, mission Mff61-003-tooling-and-guidance-impl): updates
 `rfc-summary.md` cap reference to `REQ-GOV-071` and adds
 `npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` and
@@ -51,21 +56,23 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 
 ## Read before writing
 
-1. [AGENTS.md](../../AGENTS.md) and the directory `AGENTS.md` covering the
+1. Verify root `AGENTS.md` and the deployed design-principles rule
+   (`.agents/rules/design-principles.md`, `.cursor/rules/design-principles.mdc`,
+   or the active harness always-on rule) are already loaded in context; open
+   `docs/design-principles.md` from disk only when editing or auditing that
+   canonical source (`D1062-007`). Read the directory `AGENTS.md` covering the
    files you edit (such as [rfcs/AGENTS.md](../../rfcs/AGENTS.md) or
-   [docs/AGENTS.md](../../docs/AGENTS.md)).
-2. Full copies of
-   [active-decisions.md](../../docs/engineering/active-decisions.md) (searching
-   [docs/decisions.md](../../docs/decisions.md) for historical rationale) and
-   [docs/design-principles.md](../../docs/design-principles.md) so new text
-   aligns with settled choices.
+   [docs/AGENTS.md](../../docs/AGENTS.md)) when absent from context.
+2. Consult [active-decisions.md](../../docs/engineering/active-decisions.md)
+   (searching [docs/decisions.md](../../docs/decisions.md) for historical
+   rationale) so new text aligns with settled choices.
 3. When writing or amending an RFC or companion supplement, read the
    [RFC-0000 process](../../rfcs/0000-rfc-process.md),
    [index](../../rfcs/README.md) and [template](../../rfcs/TEMPLATE.md). Use
    `npm run --silent rfc -- <N>` for a concise header and full body from
    `## Summary` onward, `--header` for the header and log, `--toc`,
-   `--section <query>` or `--req <ID>` for lossless slices, or `--full`
-   whenever a complete read is needed (`D8326-005`,
+   `--section <query>`, `--req <ID>` or `--reqs --active` for lossless slices,
+   or `--full` whenever a complete read is needed (`D8326-005`, `D1062-007`,
    [RFC-0036](../../rfcs/0036-rfc-reader.md)). For hook RFCs
    (`rfcs/NNNN-hook-<name>.md`), also read the
    [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template).
@@ -73,9 +80,10 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    for `npm run trace` and `npm run trace -- --check`, and
    [RFC-0040](../../rfcs/0040-governance-lifecycle.md#requirements) for
    `npm run governance:sync`, `npm run check:refs` and `npm run audit:refs`.
-4. The target file in full, every file it links to and any sibling RFCs
-   sharing interfaces, IDs or constraints.
-5. [docs/methodology.md](../../docs/methodology.md) when touching ingest,
+4. Read the target file in full, check linked files (verifying context first,
+   `D1062-007`) and inspect sibling RFC sections sharing interfaces, IDs or
+   constraints via `npm run --silent rfc`.
+5. Read [docs/methodology.md](../../docs/methodology.md) when touching ingest,
    hashing, time, storage, deduplication or export specifications
    (`D7141-018`).
 
@@ -84,13 +92,13 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 1. **Template, metadata and lean supplements.** Start new RFCs from
    [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) (or the
    [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template)
-   for hook RFCs `rfcs/NNNN-hook-<name>.md`) and keep every section. Use the
-   assigned RFC number or reserve the next free number in
-   [rfcs/README.md](../../rfcs/README.md). Record amendments in a concise
-   version list with date, mission and summary, keeping at most the latest
-   three `Versions:` entries inline and ending with one trailing
-   `- Older versions (...):` archive pointer after rollover (`REQ-GOV-016`,
-   `REQ-RDR-012`, `D8326-004`). Follow
+   for hook RFCs `rfcs/NNNN-hook-<name>.md`), keeping strict YAML frontmatter
+   (`REQ-GOV-060`) and every section. Use the assigned RFC number or reserve
+   the next free number in [rfcs/README.md](../../rfcs/README.md). Record
+   amendments in a concise version list with date, mission and summary,
+   keeping at most the latest three `Versions:` entries inline and ending with
+   one trailing `- Older versions (...):` archive pointer after rollover
+   (`REQ-GOV-016`, `REQ-RDR-012`, `D8326-004`). Follow
    [RFC-0000](../../rfcs/0000-rfc-process.md#companion-supplements-and-version-history)
    for older history and bulky non-normative material in
    `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` across the six closed kinds
@@ -138,10 +146,12 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    [Authoring governed Markdown](#authoring-governed-markdown), keeping
    `docs/design-principles.md` a standalone constitution (`P20`, `D2ffd-002`).
    Trace the [impact](../../rfcs/0000-rfc-process.md#impact) of each
-   replacement. Keep the RFC brief by linking to sibling documents. Follow the
-   [RFC-0021 source standard][sources], keeping every source entry in the
-   owning RFC's `## Sources` section rather than duplicating `## Sources` in
-   companion supplements (`REQ-GOV-017`, `D8326-014`).
+   replacement and record [decision rollout][rollout] (`REQ-DLV-065`) when
+   editing `docs/decisions.md`. Keep the RFC brief by linking to sibling
+   documents. Follow the [RFC-0021 source standard][sources], keeping every
+   source entry in the owning RFC's `## Sources` section rather than
+   duplicating `## Sources` in companion supplements (`REQ-GOV-017`,
+   `D8326-014`).
 6. **Test plan and unresolved questions.** Map every requirement ID to its
    test layer in `## Test plan`, placing verbose verification tables in
    `docs/engineering/rfcs/<NNNN>-<slug>-test-plan.md` (`TC-<NNNN>-<NN>`) with
@@ -181,7 +191,12 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    characters for `docs/engineering/rfc-summary.md`, `1,000` per row) and
    `REQ-HRN-276` (`24,000` bytes per `.agents/rules/` file, including
    `.agents/rules/design-principles.md`) caps unchanged via telegraphic
-   tightening (`D8326-013`). Regenerate derived governance indexes via
+   tightening (`D8326-013`). Under `D1062-007`, omit design-principles load
+   directives from role prompts and delegation briefs; have critical roles
+   verify the deployed rule (`.agents/rules/design-principles.md` or the
+   active harness always-on rule) is loaded in context, citing
+   `docs/design-principles.md` only when editing or auditing that canonical
+   source. Regenerate derived governance indexes via
    `npm run governance:sync` and synced harness files across `.claude/`,
    `.cursor/`, `.agents/` and `.codex/` via `npm run agents:sync`
    (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`).
@@ -220,4 +235,5 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    `npm run pr:preflight` until it passes before `gh pr create --body-file`
    (`AGENTS.md` step 6, `D40ff-003`, `D40ff-010`, `D65ce-023`, `D8326-016`).
 
+[rollout]: ../../rfcs/0016-change-delivery-lifecycle.md#decision-rollout
 [sources]: ../../rfcs/0021-developer-experience-and-releases.md#sources-standard

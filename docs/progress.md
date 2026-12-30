@@ -18,8 +18,9 @@ under `D1062-006` (`#444`, `926ff0fe`), implemented Accepted `RFC-0040` core
 lifecycle tooling, lossless migration, `#357` CSV retirement and five-harness
 guidance (`#460`, `25bf8672`, `#424`; follow-up `#454`), closed
 `credential-guard` and `test-first` symlink bypasses and hook gaps (`#462`,
-`23292d06`, `#450`), and implemented, rebased and amended the core `#425`
-GitHub issue governance and `issue-preflight` PR (`#457`).
+`23292d06`, `#450`), landed `#425` GitHub issue governance and
+`issue-preflight` (`#457`, `5fcdd272`), and implemented `#452` context
+deduplication and the synced `compliance-verifier` profile (`D1062-007`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -150,8 +151,8 @@ GitHub issue governance and `issue-preflight` PR (`#457`).
     `tools/agent-hooks/src/attest/agy.ts` to omit `self=agent` when
     `VIEWSESH_AGENT_AGENT` matches observed `ANTIGRAVITY_CONVERSATION_ID`
     (`RFC-0007`).
-  - [#457](https://github.com/nobul-tech/viewsesh/pull/457) (squash SHA once
-    merged, part of [#425](https://github.com/nobul-tech/viewsesh/issues/425);
+  - [#457](https://github.com/nobul-tech/viewsesh/pull/457) (`5fcdd272`, part
+    of [#425](https://github.com/nobul-tech/viewsesh/issues/425);
     `RFC-0041` `REQ-ISS-001`–`017`, `RFC-0042` `REQ-HOK-600`–`610`,
     `D1062-003`–`005`; [plan #425](plans/425-github-issue-governance.md)):
     implemented generated `.github/ISSUE_TEMPLATE/` web forms and
@@ -169,6 +170,16 @@ GitHub issue governance and `issue-preflight` PR (`#457`).
     in [features.json](features.json) while keeping `F-ISS-003`, `F-ISS-004`,
     `F-HOK-601`, and `F-HOK-602` `failing` pending post-merge live
     verification and `#431` five-harness proof.
+  - Context deduplication and `compliance-verifier` profile
+    ([#452](https://github.com/nobul-tech/viewsesh/issues/452), `D1062-007`):
+    recorded `D1062-007` in [decisions.md](decisions.md), added context-first
+    read and `npm run --silent rfc` guidance to root
+    [AGENTS.md](../AGENTS.md), created
+    [compliance-verifier.md](../agents/profiles/compliance-verifier.md) wired
+    into `tools/agent-sync/src/sync.ts`, and removed design-principles load
+    directives across role prompts in favor of deployed-rule verification.
+    Regenerated four-harness subagents, context profiles, and governance
+    indexes under passing `npm run check` and `npm test`.
 - **Next:**
   - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocks
     `#424`): clean remaining legacy `audit:refs` findings outside the `#460`
@@ -176,12 +187,10 @@ GitHub issue governance and `issue-preflight` PR (`#457`).
     evaluations, wire `npm run audit:refs` into `npm run check` and CI `guard`,
     and promote `F-GOV-003` to `passing`.
   - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (v0.0; blocks
-    `#426`): complete independent `rfc-reviewer`, `doc-reviewer`,
-    `compliance-verifier`, and `code-reviewer` passes, run
-    `npm run pr:preflight`, and land
-    [#457](https://github.com/nobul-tech/viewsesh/pull/457). Then run
-    post-merge `issues.yml` webhook, `repo:settings`, and `#147` verification
-    and complete `#431` five-harness proof.
+    `#426`; core PR [#457](https://github.com/nobul-tech/viewsesh/pull/457)
+    landed as `5fcdd272`): run post-merge `issues.yml` webhook,
+    `repo:settings`, and `#147` verification and complete `#431` five-harness
+    proof.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (v0.0; after
     `#424` and `#425`): land unified review storage under
     `docs/engineering/reviews/`, shared `RRR-TEMPLATE.md`, write access for

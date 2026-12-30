@@ -5,6 +5,10 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.78 (2026-12-28, M1062-005) logs `D1062-005` (`review after`) reconciling
+`RFC-0040`–`0042`, updates `D1062-002`–`004` sources, and moves v1.75 to
+[history](decisions-history.md).
+
 v1.77 (2026-12-28, M1062-005) logs `D1062-002`–`004` accepting `RFC-0040`–`0042`
 and moves v1.74 to [history](decisions-history.md).
 

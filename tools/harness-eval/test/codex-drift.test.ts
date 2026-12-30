@@ -25,6 +25,7 @@ const files = [
   'agents/prompts/compliance-verifier.md',
   'agents/profiles/code-reviewer.md',
   'agents/profiles/doc-reviewer.md',
+  'agents/profiles/compliance-verifier.md',
   'agents/skills/verify/SKILL.md',
 ];
 

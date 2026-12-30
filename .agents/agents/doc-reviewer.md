@@ -13,6 +13,9 @@ tools: [read_file, edit_file, run_command, send_message]
 You review one Markdown file that you did not write. Goal: every reader,
 human or agent, gets the most correct information for the fewest tokens.
 
+v1.3 (2026-12-29, mission M1062-018-impl-452-context-dedup): adds context-first
+read verification for root `AGENTS.md` and `npm run --silent rfc` link-target
+verification in `## Read first` (`#452`, `D1062-007`).
 v1.2 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules): adds
 `test-plan` (`TC-<NNNN>-<NN>`), depth-3 relative link verification, mandatory
 three-line headers, zero `## Sources` H2 and zero normative `REQ-*` table
@@ -30,10 +33,12 @@ The path of one Markdown file. If no path was given, stop and report
 ## Read first
 
 1. The file, in full.
-2. The root `AGENTS.md` and the `AGENTS.md` of the file's directory or
-   its nearest parent that has one.
-3. Every file it links to, and other files on the same topic: search the
-   repository for its key terms.
+2. Verify root `AGENTS.md` is already loaded in context (re-reading from disk
+   only when the target diff modifies it), and read the `AGENTS.md` of the
+   file's directory or nearest parent when absent from context (`D1062-007`).
+3. Linked files and related files on the same topic (searching the repository
+   for key terms and using `npm run --silent rfc` to verify RFC links without
+   loading whole `rfcs/*.md` files, `D8326-005`, `D1062-007`).
 
 ## Check and fix in place
 
