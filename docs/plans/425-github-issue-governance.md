@@ -9,6 +9,13 @@ policy lives in [decisions.md](../decisions.md),
 [rfcs/](../../rfcs/README.md). Move this file to `docs/plans/completed/` once
 [#425][425] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.7 (2026-12-30): records the rebase onto `origin/main` (`23292d06`), unifies
+`countSentences()` in `tools/governance/src/decisions.ts` (`D1062-005`,
+retiring interim `tools/repo-check/src/sentences.ts`), hardens `body-file.ts`
+against `#462` `REQ-HRN-071` throws and untrimmed whitespace (`REQ-HOK-603`),
+preserves `#462`'s `AGY_BINDINGS`, and bumps `REF-0041-05`
+`issueSchemaCutover` from `450` to `464` to match live max `#464`.
+
 v1.6 (2026-12-29): bumps `REF-0041-05` `issueSchemaCutover` to `450`, adds a
 pre-merge live max issue-number re-check step after `#424` lands, and records
 why `tools/repo-check/src/progress.ts` stays untouched on `#425`'s branch.
@@ -80,7 +87,7 @@ compliance audit baseline and the 204-issue empirical `Task` schema baseline.
 | `D2ffd-004` | Allocate `RFC-0041` (`REQ-ISS-001` to `099`) for GitHub issue governance and `RFC-0042` (`REQ-HOK-600` to `649`) for the single-purpose `P23` `issue-preflight` hook. |
 | `D2ffd-005` | Enforce one author-conditional issue schema (universal public safety, title and problem; agent/maintainer fields optional for external contributors) covering `Task`, `Bug`, `Feature` and `harness_support`; track native `#425 -> #426` blocking. |
 | `D2ffd-006` | Keep `Task` CLI-only off public `.github/ISSUE_TEMPLATE/`; auto-generate only the three public web forms (`Bug`, `Feature` dropping the RFC dropdown, `harness_support`) plus `config.yml` from `0041-github-issue-governance-reference.md`; retire standalone `rfi` GitHub issues; standardize `Task` (`Condensed:`, hold blockquote, `## Problem`, optional `## Scope` allowing `###`, `## Specifications and features`, `## Definition of done`, native dependency graph, `Agent-Session:`); keep body length advisory (`D40ff-011`); preserve the four-producer automated-alert carve-out; include the `#425` codebase prerequisites. |
-| `D1062-003` to `D1062-005` | Accept `RFC-0041` (`v1.7`, reconciled `v1.8`) and `RFC-0042` (`v1.3`, reconciled `v1.4`) in `#442` (`9006eeee`); unify linear `O(n)` `countSentences()` (staged in `tools/repo-check/` ahead of `#424`), align `REQ-ISS-007` and `REQ-HOK-608(1)` on all 24 `REQ-HRN-108` code points, and standardize `REQ-ISS-001` `'wx'` temp atomic replace with recovery (`D1062-005`, review after). |
+| `D1062-003` to `D1062-005` | Accept `RFC-0041` (`v1.7`, reconciled `v1.8`) and `RFC-0042` (`v1.3`, reconciled `v1.4`) in `#442` (`9006eeee`); unify linear `O(n)` `countSentences()` in `tools/governance/src/decisions.ts`, align `REQ-ISS-007` and `REQ-HOK-608(1)` on all 24 `REQ-HRN-108` code points, and standardize `REQ-ISS-001` `'wx'` temp atomic replace with recovery (`D1062-005`, review after). |
 
 ## Verified empirical baselines
 
@@ -198,8 +205,9 @@ reviews and merge:
   removing `--limit 200` via cursor pagination) and `platforms.yml`
   (`REQ-ISS-010(3)` body, `--type Task`, `--label automated`, `--body-file`,
   node-computed ISO dates, `activeOperationalMilestone` resolution and
-  `report-failure.test.ts`), interim linear `O(n)` `countSentences()` in
-  `tools/repo-check/src/sentences.ts` ahead of `#424` (`D1062-005`), and
+  `report-failure.test.ts`), unified linear `O(n)` `countSentences()` in
+  `tools/governance/src/decisions.ts` (`D1062-005`, retiring interim
+  `tools/repo-check/src/sentences.ts` after rebase onto `#424`), and
   bounded, T8-sanitized `npm run issue:view -- <n> [--json]` (live `#147`
   backfill runs post-merge with commander approval).
 - Public web-form generation (`.github/ISSUE_TEMPLATE/*.yml` from
@@ -243,14 +251,17 @@ reviews and merge:
 
 Implementation executes test-first (`test:` failing commits verified by
 `AssertionError` ahead of `feat:` commits per `P12`, `RFC-0008` `REQ-BLD-043`)
-inside an isolated git worktree off `main` (`075d1bb8`, `#443`) with disjoint
-file ownership from `#424` (`RFC-0040`).
+inside an isolated git worktree rebased onto `origin/main` (`23292d06`, after
+`#424` and `#462`).
 
 ### File map and acyclic module boundaries
 
-- **Shared zero-dependency leaf helpers (`tools/repo-check/src/`):**
-  - `sentences.ts`: interim unified linear `O(n)` `countSentences()` matching
-    `D1062-005` verbatim (zero `yaml`, zero `tools/agent-hooks/` imports).
+- **Shared zero-dependency leaf helpers (`tools/governance/src/`,
+  `tools/repo-check/src/`):**
+  - `tools/governance/src/decisions.ts`: canonical unified linear `O(n)`
+    `countSentences()` matching `D1062-005` with zero-content punctuation
+    handling (interim `tools/repo-check/src/sentences.ts` retired; zero `yaml`
+    or `tools/agent-hooks/` imports).
   - `p11.ts`: zero-dependency `P11` detector and redactor covering emails,
     home paths, enumerated secrets and PEM blocks, unmarked harness envelopes,
     C0/C1 controls and all 24 `RFC-0007` `REQ-HRN-108` code points.
@@ -275,7 +286,7 @@ file ownership from `#424` (`RFC-0040`).
   - `tools/repo-check/src/issue-view.ts`: bounded, T8-sanitized, random-nonce
     GraphQL viewer with `REQ-PRC-097` author and comment trust banners.
   - `tools/repo-check/src/issue-lint.ts`: zero-`yaml` five-profile offline
-    engine (`REF-0041-02`/`05`, pinning `issueSchemaCutover: 450` in
+    engine (`REF-0041-02`/`05`, pinning `issueSchemaCutover: 464` in
     `docs/engineering/rfcs/0041-github-issue-governance-reference.md`),
     `tools/repo-check/src/issue-ci.ts` (`ci:issue-lint` and `ci:issue-comment`,
     keeping `tools/ci/` untouched during parallel `#424` work), and
@@ -297,15 +308,17 @@ file ownership from `#424` (`RFC-0040`).
     `issue-preflight` notes in `agents/rules/harness.md`,
     `tools/agent-sync/src/sync.ts`, `tools/harness-eval/cases/*.json`,
     `package.json`, `docs/features.json` and `docs/progress.md`.
-- **Branch exclusions (untouched on this branch; owned by `#424` or already
-  landed in `#443`):** `rfcs/*.md`, `docs/decisions.md`, `tools/trace/`,
-  `tools/governance/`, `tools/md-lint/`, `tools/ci/`, `tools/features/`,
+- **Branch exclusions (untouched on this branch after rebase onto `#424` and
+  `#462`):** `rfcs/*.md` (handled in the follow-up six-RFC amendment step),
+  `docs/decisions.md`, `tools/md-lint/`, `tools/ci/`, `tools/features/`,
   `tools/repo-check/src/progress.ts`,
-  `tools/agent-hooks/src/{format-on-edit,attest/commit-msg,credential-guard,corpus-guard,test-first}.ts`,
-  `agents/rules/exports.md` and `docs/engineering/357-*.csv`. Specifically,
-  `tools/repo-check/src/progress.ts` remains untouched in `#425`'s parallel PR
-  because `#424` (`RFC-0040`) owns `progress.ts` and wires it directly to
-  `tools/governance/src/decisions.ts` (`D1062-005`, `REQ-ISS-015(5)`).
+  `tools/agent-hooks/src/{format-on-edit,attest/commit-msg,credential-guard,corpus-guard,test-first}.ts`
+  and `agents/rules/exports.md`. Inside `tools/governance/`, only
+  `tools/governance/src/decisions.ts` (and its test) changes to guard
+  zero-content punctuation in unified `countSentences()`; `progress.ts` keeps
+  `#424`'s canonical import (`D1062-005`, `REQ-ISS-015(5)`), and
+  `tools/repo-check/src/harness-hooks.ts` preserves `#462`'s `AGY_BINDINGS`
+  (`write_file`, `edit_file`).
 
 ### Implementation milestones and verification gates
 
@@ -315,13 +328,14 @@ gate PR creation and merge:
 1. **Prerequisites and public web-form sync (committed):** `REQ-ISS-001`,
    `REQ-ISS-002`, `REQ-ISS-015(1)`, `(2)` (test isolation), `(3)`, `(5)`, `(6)`
    (`schema.ts`, `harness-permissions.ts`, `.github/settings.json`,
-   `test-isolation.ts`, `sentences.ts`, `p11.ts`, `bounded-read.ts`,
+   `test-isolation.ts`, unified `countSentences()` in
+   `tools/governance/src/decisions.ts`, `p11.ts`, `bounded-read.ts`,
    `issues-sync.ts`, `.github/ISSUE_TEMPLATE/*.yml`, `.gitattributes`,
    `issue-view.ts`).
 2. **Shared offline issue linter, CI handler and auditor (committed):**
    `REQ-ISS-003`–`011`, `REQ-ISS-012` CLI handler, `REQ-ISS-013`, `REQ-ISS-014`
    (`issue-lint.ts`, `issue-ci.ts`, `audit-issues.ts`, `REF-0041-05`
-   `issueSchemaCutover: 450`).
+   `issueSchemaCutover: 464`).
 3. **Workflows, workflow guards and alert producers (committed):**
    `REQ-ISS-012`, `REQ-ISS-014`, `REQ-ISS-015(2)`, `(4)` (`issues.yml`,
    `issue-maintenance.yml`, `workflows.ts`, `status.ts`, `review.ts`,
@@ -347,7 +361,7 @@ gate PR creation and merge:
 8. **Pre-merge live cutover re-check (`REQ-ISS-013`):** Right before merging
    `#425` after `#424` lands, re-check the live maximum GitHub issue number on
    `nobul-tech/viewsesh` (accounting for both issues and pull requests in
-   GitHub's shared numbering sequence). If the live maximum exceeds `450`, the
+   GitHub's shared numbering sequence). If the live maximum exceeds `464`, the
    implementer updates `REF-0041-05` `issueSchemaCutover` and its pin check in
    `tools/repo-check/test/issue-lint.test.ts`, then re-runs `npm run check` and
    `npm run lint:md` before merge (`D40ff-008`).
@@ -366,15 +380,18 @@ gate PR creation and merge:
 
 ### Post-`#424` rebase contract and deferred six-RFC amendments
 
-1. **Unified `countSentences()` swap (`D1062-005`):** Once `#424` merges
-   canonical `countSentences()` in `tools/governance/src/decisions.ts`, update
-   `tools/repo-check/src/issue-lint.ts` (and its tests) to import from
-   `../../governance/src/decisions.ts` and delete interim
-   `tools/repo-check/src/sentences.ts` (keeping `#424`'s `progress.ts` wiring
-   intact). Optionally relocate `tools/repo-check/src/p11.ts` into acyclic leaf
-   `tools/governance/src/` if shared by `#424` checks, updating imports in
-   `tools/repo-check/src/` and `tools/agent-hooks/src/issue-preflight/`.
-   Re-verify `REF-0041-05` `issueSchemaCutover` (item 8) right before merge.
+1. **Post-`#424` rebase integration (completed on `23292d06`):** Unified
+   `countSentences()` in `tools/governance/src/decisions.ts` with zero-content
+   punctuation handling (`D1062-005`), switched
+   `tools/repo-check/src/issue-lint.ts` and
+   `tools/repo-check/test/sentences.test.ts` onto
+   `../../governance/src/decisions.ts`, deleted interim
+   `tools/repo-check/src/sentences.ts` (preserving `#424`'s `progress.ts`
+   import), hardened `tools/agent-hooks/src/issue-preflight/body-file.ts`
+   against `#462` `REQ-HRN-071` throws and untrimmed whitespace
+   (`REQ-HOK-603`), preserved `#462`'s `AGY_BINDINGS`, and bumped
+   `REF-0041-05` `issueSchemaCutover` from `450` to `464` (re-check live max
+   issue number right before merge per item 8).
 2. **Deferred six-RFC narrow companion amendments:** Apply on top of `#424`'s
    YAML frontmatter codemod and freed `rfc-writer` context headroom (`~50`–`80`
    KB), running `rfc-reviewer` if triggered:

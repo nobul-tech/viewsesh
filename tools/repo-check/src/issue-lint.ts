@@ -11,9 +11,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { countSentences } from '../../governance/src/decisions.ts';
 import { readFileBoundedStrict, readStdinBoundedStrict } from './bounded-read.ts';
 import { redactP11, scanP11, stripAnsiAndT8 } from './p11.ts';
-import { countSentences } from './sentences.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const REF_REL = 'docs/engineering/rfcs/0041-github-issue-governance-reference.md';

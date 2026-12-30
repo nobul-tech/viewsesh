@@ -151,8 +151,9 @@ export function countSentences(text: string): number {
   let count = 0;
   let lastEnd = 0;
   for (const m of cleaned.matchAll(endRe)) {
-    count += 1;
-    lastEnd = (m.index ?? 0) + m[0].length;
+    const start = m.index ?? 0;
+    if (/[A-Za-z0-9]/.test(cleaned.slice(lastEnd, start))) count += 1;
+    lastEnd = start + m[0].length;
   }
   const tail = cleaned.slice(lastEnd);
   return count + (/[A-Za-z0-9]/.test(tail) ? 1 : 0);

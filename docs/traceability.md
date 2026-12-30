@@ -497,7 +497,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-ISS-002 | 0041 | `tools/repo-check/test/issues-sync.test.ts` |
 | REQ-ISS-003 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
 | REQ-ISS-004 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
-| REQ-ISS-005 | 0041 | `tools/repo-check/test/issue-lint.test.ts`, `tools/repo-check/test/sentences.test.ts` |
+| REQ-ISS-005 | 0041 | `tools/governance/test/decisions.test.ts`, `tools/repo-check/test/issue-lint.test.ts`, `tools/repo-check/test/sentences.test.ts` |
 | REQ-ISS-006 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
 | REQ-ISS-007 | 0041 | `tools/repo-check/test/issue-lint.test.ts`, `tools/repo-check/test/p11-bounded-read.test.ts` |
 | REQ-ISS-008 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |

@@ -61738,6 +61738,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/decisions.test.ts",
             "tools/repo-check/test/issue-lint.test.ts",
             "tools/repo-check/test/sentences.test.ts"
           ],

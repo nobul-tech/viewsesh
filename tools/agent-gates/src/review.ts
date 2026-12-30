@@ -1,4 +1,4 @@
-// Observe-mode gate validation and decision review CLI (RFC-0005 REQ-HRN-262 to 264; D40ff-008, D7141-029).
+// Observe-mode gate validation and decision review CLI (RFC-0005 REQ-HRN-263; legacy gate checks tracked in #254; D40ff-008, D7141-029).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

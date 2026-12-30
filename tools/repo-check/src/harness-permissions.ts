@@ -1,7 +1,8 @@
-// Harness permissions checks: RFC-0005 REQ-HRN-282 (explicit checked-in
-// permissions.allow entries and preserved credential-read denies) and
-// RFC-0008 REQ-BLD-116 (absence of checked-in release-action deny rules in
-// favor of server-side rulesets, protected environments and token RBAC).
+// Harness permissions checks: RFC-0005 REQ-HRN-080 / legacy permission-allow
+// checks (#309) (explicit checked-in permissions.allow entries and preserved
+// credential-read denies) and RFC-0008 REQ-BLD-116 (absence of checked-in
+// release-action deny rules in favor of server-side rulesets, protected
+// environments and token RBAC).
 //
 // Antigravity follows the same cross-harness allow intent under turbo mode
 // without a checked-in permissions.allow file (D717a-002, D717a-003); its
@@ -17,7 +18,7 @@ const REQ_SERVER_SIDE = 'REQ-BLD-116';
 export const CLAUDE_SETTINGS = '.claude/settings.json';
 export const CURSOR_SETTINGS = '.cursor/cli.json';
 
-/** Documented permissions.allow entries for Claude Code (RFC-0005 REQ-HRN-282). */
+/** Documented permissions.allow entries for Claude Code (RFC-0005 REQ-HRN-080; legacy permission-allow checks, #309). */
 export const CLAUDE_REQUIRED_ALLOW: readonly string[] = [
   'Bash(gh pr create:*)',
   'Bash(gh pr merge:*)',
@@ -31,7 +32,7 @@ export const CLAUDE_REQUIRED_ALLOW: readonly string[] = [
   'mcp__github__*',
 ];
 
-/** Documented permissions.allow entries for Cursor agent CLI 1.x (RFC-0005 REQ-HRN-282, amending D7141-089). */
+/** Documented permissions.allow entries for Cursor agent CLI 1.x (RFC-0005 REQ-HRN-080; legacy permission-allow checks, #309, under D717a-002). */
 export const CURSOR_REQUIRED_ALLOW: readonly string[] = [
   'Shell(gh pr create)',
   'Shell(gh pr merge)',
@@ -90,9 +91,10 @@ function readPermissionsObject(root: string, rel: string, req: string, remediati
 }
 
 /**
- * Checks `.claude/settings.json` and `.cursor/cli.json` for REQ-HRN-282:
- * required permissions.allow entries, preserved Read(...) credential denies,
- * and zero release-action deny rules.
+ * Checks `.claude/settings.json` and `.cursor/cli.json` for RFC-0005
+ * REQ-HRN-080 / legacy permission-allow checks (#309): required
+ * permissions.allow entries, preserved Read(...) credential denies, and zero
+ * release-action deny rules.
  */
 export function checkHarnessPermissions(root: string): CheckResult {
   const findings: Finding[] = [];

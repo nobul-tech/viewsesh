@@ -142,16 +142,23 @@ export function readValidatedBodyFile(
   }
 
   // 1) Extension-agnostic Windows reserved device & extended namespace guard before open.
-  const resolved = path.resolve(effectiveCwd, trimmed);
-  if (isWindowsReservedDevicePath(trimmed) || isWindowsReservedDevicePath(resolved)) {
+  // Preserve leading/trailing whitespace in rawArg because POSIX filenames can include spaces.
+  const resolved = path.resolve(effectiveCwd, rawArg);
+  if (isWindowsReservedDevicePath(rawArg) || isWindowsReservedDevicePath(trimmed) || isWindowsReservedDevicePath(resolved)) {
     return makeBodyFileDeny('device', 'Windows reserved device stem or extended device namespace path');
   }
 
-  // 2) Triple+ matchCredentialPath check (raw, resolved, realpathSync(parent), join(realpathSync(parent), basename)).
+  // 2) Triple+ matchCredentialPath check (raw, trimmed if distinct, resolved, realpathSync(parent),
+  //    join(realpathSync(parent), basename)); fail closed on REQ-HRN-071 or other inspection throws.
   const mutableEnv: Record<string, string | undefined> = { ...env };
-  const credCandidates = new Set<string>([trimmed, resolved, ...collectParentRealpathCandidates(resolved)]);
+  const credCandidates = new Set<string>([rawArg, ...(trimmed !== rawArg ? [trimmed] : []), resolved, ...collectParentRealpathCandidates(resolved)]);
   for (const candidate of credCandidates) {
-    const matched = matchCredentialPath(candidate, mutableEnv, effectiveCwd);
+    let matched: string | null;
+    try {
+      matched = matchCredentialPath(candidate, mutableEnv, effectiveCwd);
+    } catch {
+      return makeBodyFileDeny('credential', 'credential path inspection failed closed (REQ-SEC-155, REQ-SEC-164, REQ-HRN-071)');
+    }
     if (matched !== null) {
       return makeBodyFileDeny('credential', 'protected credential path (REQ-SEC-155, REQ-SEC-164)');
     }
