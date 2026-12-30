@@ -961,3 +961,122 @@ test('REQ-HRN-109 agy adapter restricts harness fallback to Antigravity names an
   assert.equal(piiWarn.includes('fixture-user'), false, `warning must not echo username: ${piiWarn}`);
   assert.equal(piiWarn.includes(`pat${AT}example.invalid`), false, `warning must not echo email: ${piiWarn}`);
 });
+
+test('REQ-HRN-103: Antigravity subagent with VIEWSESH_AGENT_AGENT matching observed ANTIGRAVITY_CONVERSATION_ID omits self=agent', (t) => {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-self-agent-'));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+  const homeDir = path.join(top, 'isolated-home');
+  const repoDir = path.join(top, 'repo');
+  fs.mkdirSync(homeDir, { recursive: true });
+  fs.mkdirSync(repoDir, { recursive: true });
+
+  const makeIsolatedEnv = (extra: Record<string, string> = {}): NodeJS.ProcessEnv => ({
+    PATH: process.env.PATH,
+    HOME: homeDir,
+    USERPROFILE: homeDir,
+    ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+    ...(process.env.COMSPEC ? { COMSPEC: process.env.COMSPEC } : {}),
+    ...extra,
+  });
+
+  const baseEnv = makeIsolatedEnv();
+  assert.equal(spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: repoDir, env: baseEnv, encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('git', ['config', 'user.name', 'fixture-user'], { cwd: repoDir, env: baseEnv, encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('git', ['config', 'user.email', `info${AT}nobul.tech`], { cwd: repoDir, env: baseEnv, encoding: 'utf8' }).status, 0);
+
+  const gitCommonDir = path.join(repoDir, '.git');
+  const hexSubagentId = '22222222-aaaa-4bbb-8ccc-222222222222';
+  const sessPath = sessionFilePath(gitCommonDir, hexSubagentId);
+  fs.mkdirSync(path.dirname(sessPath), { recursive: true });
+  fs.writeFileSync(
+    sessPath,
+    JSON.stringify({
+      conversationId: hexSubagentId,
+      rootConversationId: ROOT_UUID,
+      modelName: 'synthetic-model-high',
+    }),
+    'utf8',
+  );
+
+  const makeAgySubEnv = (extra: Record<string, string>): Record<string, string | undefined> =>
+    makeIsolatedEnv({
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.43.1',
+      ANTIGRAVITY_CONVERSATION_ID: hexSubagentId,
+      ANTIGRAVITY_SOURCE_METADATA: JSON.stringify({ conversationId: hexSubagentId, rootConversationId: ROOT_UUID }),
+      ...extra,
+    });
+
+  // 1. Exact match omits self=agent in readAgyFields and formatAgyTrailers
+  const exactEnv = makeAgySubEnv({ VIEWSESH_AGENT_AGENT: hexSubagentId });
+  const exactFields = readAgyFields({ env: exactEnv, gitCommonDir });
+  assert.ok(exactFields !== undefined, 'expected detected Antigravity fields');
+  assert.deepEqual(exactFields.self, [], 'matching VIEWSESH_AGENT_AGENT must omit agent from self');
+  assert.equal(exactFields.agent, hexSubagentId);
+
+  const exactRes = formatAgyTrailers({ env: exactEnv, gitCommonDir });
+  assert.equal(exactRes.ok, true);
+  assert.equal(exactRes.detected, true);
+  if (exactRes.ok && exactRes.detected) {
+    assert.deepEqual(exactRes.fields.self, [], 'formatAgyTrailers must omit self=agent on exact match');
+    assert.doesNotMatch(exactRes.trailers.join('\n'), /self=[^;\n]*\bagent\b/, 'exact match must not emit self=agent');
+    assert.match(exactRes.trailers.join('\n'), new RegExp(`role=subagent; agent=${hexSubagentId}$`, 'm'));
+  }
+
+  // 2. Case-insensitive uppercase match omits self=agent
+  const upperEnv = makeAgySubEnv({ VIEWSESH_AGENT_AGENT: hexSubagentId.toUpperCase() });
+  const upperRes = formatAgyTrailers({ env: upperEnv, gitCommonDir });
+  assert.equal(upperRes.ok, true);
+  assert.equal(upperRes.detected, true);
+  if (upperRes.ok && upperRes.detected) {
+    assert.deepEqual(upperRes.fields.self, [], 'case-insensitive matching VIEWSESH_AGENT_AGENT must omit self=agent');
+    assert.equal(upperRes.fields.agent?.toLowerCase(), hexSubagentId.toLowerCase());
+    assert.doesNotMatch(upperRes.trailers.join('\n'), /self=[^;\n]*\bagent\b/, 'uppercase match must not emit self=agent');
+  }
+
+  // 3. SessionStart-inferred subagent (no ANTIGRAVITY_SOURCE_METADATA) with matching VIEWSESH_AGENT_AGENT also omits self=agent
+  const sessionInferredEnv = makeIsolatedEnv({
+    ANTIGRAVITY_AGENT: '1',
+    ANTIGRAVITY_LS_VERSION: 'hub-2.43.1',
+    ANTIGRAVITY_CONVERSATION_ID: hexSubagentId,
+    VIEWSESH_AGENT_AGENT: hexSubagentId.toUpperCase(),
+  });
+  const inferredRes = formatAgyTrailers({ env: sessionInferredEnv, gitCommonDir });
+  assert.equal(inferredRes.ok, true);
+  assert.equal(inferredRes.detected, true);
+  if (inferredRes.ok && inferredRes.detected) {
+    assert.deepEqual(inferredRes.fields.self, [], 'session-file inferred subagent with matching VIEWSESH_AGENT_AGENT must omit self=agent');
+  }
+
+  // 4. Distinct VIEWSESH_AGENT_AGENT override still records self=agent
+  const overrideEnv = makeAgySubEnv({ VIEWSESH_AGENT_AGENT: 'synthetic-subagent-override' });
+  const overrideRes = formatAgyTrailers({ env: overrideEnv, gitCommonDir });
+  assert.equal(overrideRes.ok, true);
+  assert.equal(overrideRes.detected, true);
+  if (overrideRes.ok && overrideRes.detected) {
+    assert.equal(overrideRes.fields.agent, 'synthetic-subagent-override');
+    assert.deepEqual(overrideRes.fields.self, ['agent']);
+    assert.match(overrideRes.trailers.join('\n'), /role=subagent; agent=synthetic-subagent-override; self=agent$/m);
+  }
+
+  // 5. Spawned commit-msg hook enforces the same behavior end-to-end
+  const attestCli = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/attest/cli.ts');
+  for (const [label, env, expectSelfAgent, expectedAgentRe] of [
+    ['spawned exact match', exactEnv, false, new RegExp(`role=subagent; agent=${hexSubagentId}$`, 'm')],
+    ['spawned uppercase match', upperEnv, false, new RegExp(`role=subagent; agent=${hexSubagentId}$`, 'im')],
+    ['spawned distinct override', overrideEnv, true, /role=subagent; agent=synthetic-subagent-override; self=agent$/m],
+  ] as const) {
+    const msgFile = path.join(top, `${label.replace(/[^a-z0-9]/gi, '-')}.txt`);
+    fs.writeFileSync(msgFile, `feat: ${label}\n`, 'utf8');
+    const cli = spawnSync(process.execPath, [attestCli, 'commit-msg', msgFile], {
+      cwd: repoDir,
+      env,
+      encoding: 'utf8',
+    });
+    assert.equal(cli.status, 0, `${label}: expected exit 0; stdout=${cli.stdout} stderr=${cli.stderr}`);
+    const body = fs.readFileSync(msgFile, 'utf8');
+    assert.match(body, new RegExp(`^Agent-Session: ${ROOT_UUID}$`, 'm'), `${label}: expected root session`);
+    assert.match(body, expectedAgentRe, `${label}: unexpected Agent-Attestation:\n${body}`);
+    assert.equal(/self=[^;\n]*\bagent\b/.test(body), expectSelfAgent, `${label}: self=agent mismatch:\n${body}`);
+  }
+});

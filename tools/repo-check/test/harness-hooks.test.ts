@@ -60,7 +60,7 @@ function validAgy() {
     'viewsesh-credential-guard': {
       PreToolUse: [
         {
-          matcher: 'read_file|run_command|call_mcp_tool|mcp_.*',
+          matcher: 'read_file|write_file|edit_file|run_command|call_mcp_tool|mcp_.*',
           hooks: [{ type: 'command', command: 'node ../tools/agent-hooks/src/credential-guard.ts --via agy', timeout: 15 }],
         },
       ],
@@ -298,4 +298,16 @@ test('REQ-HRN-007 REQ-HRN-008 REQ-HRN-290 REQ-HRN-025 REQ-HRN-026 REQ-HRN-255 RE
   const r = checkHarnessHooks(REPO_ROOT);
   assert.deepEqual(r.findings, []);
   assertChecked(r, [CLAUDE_SETTINGS, CURSOR_HOOKS, AGY_HOOKS]);
+});
+
+test('REQ-HRN-274 REQ-HRN-286: checkHarnessHooks fails when Antigravity credential-guard omits write_file or edit_file', (t) => {
+  const missingWrite = validAgy();
+  missingWrite['viewsesh-credential-guard'].PreToolUse[0].matcher = 'read_file|edit_file|run_command|call_mcp_tool|mcp_.*';
+  const rWrite = checkHarnessHooks(repo(t, { [AGY_HOOKS]: json(missingWrite) }));
+  assertFinding(rWrite, 'REQ-HRN-274', AGY_HOOKS, 'write_file', 'agents:sync');
+
+  const missingEdit = validAgy();
+  missingEdit['viewsesh-credential-guard'].PreToolUse[0].matcher = 'read_file|write_file|run_command|call_mcp_tool|mcp_.*';
+  const rEdit = checkHarnessHooks(repo(t, { [AGY_HOOKS]: json(missingEdit) }));
+  assertFinding(rEdit, 'REQ-HRN-274', AGY_HOOKS, 'edit_file', 'agents:sync');
 });

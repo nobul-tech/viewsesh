@@ -9,7 +9,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { type TestContext, test } from 'node:test';
 
 import * as agyHook from '../src/agy-hook.ts';
 import { cleanGitEnv, hasViaAgy, normalizeAgyInput } from '../src/agy-hook.ts';
@@ -811,7 +811,7 @@ test('REQ-SEC-164 REQ-HRN-274 credential-guard --via agy denies write_file and e
   }
 });
 
-test('REQ-HRN-070 REQ-SEC-164 REQ-HRN-274 credential-guard spawned CLI entry point enforces denies, symlink protection, fail-closed errors, and benign allows over real stdin/stdout/stderr', (t) => {
+test('REQ-HRN-070 REQ-SEC-164 REQ-HRN-274 credential-guard spawned CLI entry point enforces denies, symlink protection, fail-closed errors, and benign allows over real stdin/stdout/stderr', async (t) => {
   const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
   const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-cg-cli-')));
   t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
@@ -828,20 +828,18 @@ test('REQ-HRN-070 REQ-SEC-164 REQ-HRN-274 credential-guard spawned CLI entry poi
   fs.symlinkSync(realHome, linkHome, dirLinkType);
   fs.symlinkSync(realSub, linkSub, dirLinkType);
 
-  const tryFileSymlink = (target: string, linkPath: string): boolean => {
+  const createFileSymlinkOrSkip = (ctx: TestContext, target: string, linkPath: string): boolean => {
     try {
       fs.symlinkSync(target, linkPath, 'file');
       return true;
     } catch (err) {
-      if (process.platform !== 'win32' || (err as NodeJS.ErrnoException).code !== 'EPERM') throw err;
-      return false;
+      if (process.platform === 'win32' && (err as NodeJS.ErrnoException).code === 'EPERM') {
+        ctx.skip('win32: unprivileged file symlink creation returned EPERM (REQ-BLD-080)');
+        return false;
+      }
+      throw err;
     }
   };
-
-  const dangCreated = tryFileSymlink('../.npmrc', path.join(realSub, 'dang'));
-  const loopA = path.join(work, 'loopA');
-  const loopB = path.join(work, 'loopB');
-  const loopCreated = tryFileSymlink(loopB, loopA) && tryFileSymlink(loopA, loopB);
 
   const spawnGuard = (input: string) => {
     const res = spawnSync(process.execPath, ['../tools/agent-hooks/src/credential-guard.ts', '--via', 'agy'], {
@@ -895,7 +893,8 @@ test('REQ-HRN-070 REQ-SEC-164 REQ-HRN-274 credential-guard spawned CLI entry poi
   assert.equal(reasonB.includes(top), false);
 
   // c. edit_file on relative dangling symlink behind symlinked parent dir
-  if (dangCreated) {
+  await t.test('CLI edit_file relative dangling symlink behind symlinked parent', (ctx) => {
+    if (!createFileSymlinkOrSkip(ctx, '../.npmrc', path.join(realSub, 'dang'))) return;
     const reasonC = assertCliDenied(
       spawnGuard(payload('edit_file', { Path: path.join(linkSub, 'dang'), Target: 'a', Replacement: 'b' })),
       'CLI edit_file relative dangling symlink behind symlinked parent',
@@ -903,17 +902,20 @@ test('REQ-HRN-070 REQ-SEC-164 REQ-HRN-274 credential-guard spawned CLI entry poi
     assert.match(reasonC, /REQ-SEC-164/);
     assert.equal(reasonC.includes(realHome), false);
     assert.equal(reasonC.includes(top), false);
-  }
+  });
 
   // d. write_file on symlink loop fails closed
-  if (loopCreated) {
+  await t.test('CLI write_file symlink loop fails closed', (ctx) => {
+    const loopA = path.join(work, 'loopA');
+    const loopB = path.join(work, 'loopB');
+    if (!createFileSymlinkOrSkip(ctx, loopB, loopA) || !createFileSymlinkOrSkip(ctx, loopA, loopB)) return;
     const reasonD = assertCliDenied(spawnGuard(payload('write_file', { Path: loopA, Content: 'synthetic\n' })), 'CLI write_file symlink loop');
     assert.match(reasonD, /REQ-HRN-274/);
     assert.match(reasonD, /symlink|loop|hop/i);
     assert.match(reasonD, /npm run check/);
     assert.equal(reasonD.includes(realHome), false);
     assert.equal(reasonD.includes(top), false);
-  }
+  });
 
   // e. malformed stdin fails closed with sanitized reason
   const malformedRaw = `{ "email": "${PLANTED_EMAIL}", "home": "${PLANTED_MAC_HOME}/secret", bad`;
@@ -930,4 +932,43 @@ test('REQ-HRN-070 REQ-SEC-164 REQ-HRN-274 credential-guard spawned CLI entry poi
   assert.equal(benignRes.status, 0, 'CLI benign write_file: expected exit 0');
   assert.equal(benignRes.stdout, '', 'CLI benign write_file: expected empty stdout');
   assert.equal(benignRes.stderr, '', 'CLI benign write_file: expected empty stderr');
+});
+
+test('hook symlink and permission tests use tracked t.skip instead of silent win32 or EPERM ignores', () => {
+  const testDir = import.meta.dirname;
+  const auditedFiles = [
+    'test-first.test.ts',
+    'test-first-symlink-hardening.test.ts',
+    'test-first-shell-hardening.test.ts',
+    'credential-guard.test.ts',
+    'agy-hooks.test.ts',
+    'agy-hooks-symlink-hardening.test.ts',
+    'agy-hooks-shell-hardening.test.ts',
+    'codex.test.ts',
+    'codex-symlink-hardening.test.ts',
+    'codex-shell-hardening.test.ts',
+  ];
+  const rawWin32GuardRe = /\bif\s*\(\s*process\.platform\s*!==\s*['"]win32['"]\s*\)/;
+  const tryFileSymlinkReturnFalseRe = /\b(?:const|function)\s+tryFileSymlink\b[\s\S]{0,400}\breturn\s+false\b/g;
+  const silentEpermContinueRe = /\bcatch\s*\([^)]*\)\s*\{[^}]*EPERM[^}]*\}[\s\S]{0,120}\bif\s*\(\s*!created\s*\)\s*continue\b/g;
+
+  const violations: string[] = [];
+  for (const file of auditedFiles) {
+    const src = fs.readFileSync(path.join(testDir, file), 'utf8');
+    if (rawWin32GuardRe.test(src)) {
+      violations.push(`${file}: raw win32 platform guard skips assertions without tracked t.skip()/ctx.skip()`);
+    }
+    for (const m of src.matchAll(tryFileSymlinkReturnFalseRe)) {
+      if (!/\.skip\s*\(/.test(m[0])) {
+        violations.push(`${file}: tryFileSymlink returns false on EPERM without tracked t.skip()/ctx.skip()`);
+      }
+    }
+    for (const m of src.matchAll(silentEpermContinueRe)) {
+      if (!/\.skip\s*\(/.test(m[0])) {
+        violations.push(`${file}: EPERM catch skips symlink assertion via continue without tracked t.skip()/ctx.skip()`);
+      }
+    }
+  }
+
+  assert.deepEqual(violations, [], `Silent OS or EPERM skips violate REQ-BLD-080:\n${violations.join('\n')}`);
 });

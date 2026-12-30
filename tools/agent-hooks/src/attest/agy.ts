@@ -384,8 +384,11 @@ function inspectAgy(opts: AgyAdapterOptions): { fields: AgyFields; rawError?: st
   if (role === 'subagent') {
     const declaredAgent = safeToken(env.VIEWSESH_AGENT_AGENT);
     if (declaredAgent !== undefined) {
-      agent = declaredAgent;
-      selfSet.add('agent');
+      const matchesObserved = agent !== undefined && declaredAgent.toLowerCase() === agent.toLowerCase();
+      if (!matchesObserved) {
+        agent = declaredAgent;
+        selfSet.add('agent');
+      }
     }
   }
 

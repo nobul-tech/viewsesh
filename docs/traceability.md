@@ -288,7 +288,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HCD-012 | 0023 | `tools/agent-hooks/test/codex-compact-skills.test.ts`, `tools/agent-hooks/test/codex.test.ts` |
 | REQ-HCD-013 | 0023 | `tools/agent-hooks/test/codex.test.ts`, `tools/agent-hooks/test/test-first-templates.test.ts` |
 | REQ-HCD-014 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
-| REQ-HCD-015 | 0023 | `tools/agent-hooks/test/codex.test.ts`, `tools/agent-sync/test/codex-policy.test.ts` |
+| REQ-HCD-015 | 0023 | `tools/agent-hooks/test/codex-shell-hardening.test.ts`, `tools/agent-hooks/test/codex-symlink-hardening.test.ts`, `tools/agent-hooks/test/codex.test.ts`, `tools/agent-sync/test/codex-policy.test.ts` |
 | REQ-HCD-016 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
 | REQ-HCD-017 | 0023 | `tools/agent-hooks/test/codex-identity.test.ts` |
 | REQ-HCD-018 | 0023 | `tools/harness-eval/test/codex-drift.test.ts`, `tools/harness-eval/test/codex-evidence.test.ts` |
@@ -313,7 +313,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-006 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-007 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-008 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
-| REQ-HRN-011 | 0005 | `tools/agent-hooks/test/format-on-edit.test.ts` |
+| REQ-HRN-011 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts` |
 | REQ-HRN-012 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/corpus-guard-git.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-013 | 0005 | `tools/md-lint/test/lint-md.test.ts` |
 | REQ-HRN-014 | 0005 | `tools/md-lint/test/dupes.test.ts` |
@@ -352,15 +352,15 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-056 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-058 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-059 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-061 | 0005 | `tools/agent-hooks/test/test-first-templates.test.ts`, `tools/agent-hooks/test/test-first.test.ts` |
+| REQ-HRN-061 | 0005 | `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first-templates.test.ts`, `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-062 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-063 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-064 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-066 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-067 | 0005 | `tools/md-lint/test/instructions.test.ts` |
 | REQ-HRN-069 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-070 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
-| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
+| REQ-HRN-070 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts` |
+| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
 | REQ-HRN-073 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-081 | 0005 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-082 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -424,7 +424,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-269 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-270 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-271 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-274 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
+| REQ-HRN-274 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-276 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-278 | 0005 | `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-HRN-279 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
@@ -674,7 +674,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-159 | 0004 | `tools/repo-check/test/threat-table.test.ts` |
 | REQ-SEC-160 | 0004 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-SEC-161 | 0004 | `tools/repo-check/test/workflows.test.ts` |
-| REQ-SEC-164 | 0004 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/agent-sync/test/sync.test.ts` |
+| REQ-SEC-164 | 0004 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/codex-shell-hardening.test.ts`, `tools/agent-hooks/test/codex-symlink-hardening.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/agent-sync/test/sync.test.ts` |
 | REQ-SEC-199 | 0004 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-SEC-250 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-251 | 0009 | `packages/core/test/export.test.ts` |
