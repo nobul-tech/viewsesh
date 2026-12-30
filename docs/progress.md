@@ -22,8 +22,10 @@ guidance (`#460`, `25bf8672`, `#424`; follow-up `#454`), closed
 `issue-preflight` (`#457`, `5fcdd272`), implemented `#452` context
 deduplication and the synced `compliance-verifier` profile (`#466`,
 `3daf5793`, `D1062-007`), fixed `#464` Windows `REQ-GOV-063` test parity
-(`#468`, `9c6af64f`, `D7141-095`), and fixed `#463` `validateCases`
-array-index shadowing and diagnostics in `tools/harness-eval/src/eval.ts`.
+(`#468`, `9c6af64f`, `D7141-095`), fixed `#463` `validateCases` array-index
+shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
+`9155c1cc`), and fixed `#470` Windows `REQ-HOK-609` native-realpath and
+`REQ-ISS-007` CPU-timer quantization failures (`D7141-095`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -191,17 +193,30 @@ array-index shadowing and diagnostics in `tools/harness-eval/src/eval.ts`.
     empty-commit failures under Git for Windows `core.autocrlf=true`, and added
     no-op mutation guards, `stdout`/`stderr` git-failure diagnostics, and
     cross-platform `core.autocrlf=true` and CRLF-blob parity coverage.
-  - Fixed `validateCases` array-index shadowing in
-    `tools/harness-eval/src/eval.ts`
-    ([#463](https://github.com/nobul-tech/viewsesh/issues/463), `RFC-0014`
-    `REQ-HRN-220`, `RFC-0005` `REQ-HRN-071`, `D40ff-008`): replaced
-    `ts.every(okT)` with indexed validation helpers so cases with three or more
-    targets pass and invalid `adherenceTarget` or case fields fail closed with
-    sanitized item, reason, and repair/retest diagnostics. Added five
-    red-to-green regression tests in
+  - [#469](https://github.com/nobul-tech/viewsesh/pull/469) (`9155c1cc`,
+    closing [#463](https://github.com/nobul-tech/viewsesh/issues/463),
+    `RFC-0014` `REQ-HRN-220`, `RFC-0005` `REQ-HRN-071`, `D40ff-008`): fixed
+    `validateCases` array-index shadowing in `tools/harness-eval/src/eval.ts`
+    by replacing `ts.every(okT)` with indexed validation helpers so cases with
+    three or more targets pass and invalid `adherenceTarget` or case fields
+    fail closed with sanitized item, reason, and repair/retest diagnostics.
+    Added five red-to-green regression tests in
     `tools/harness-eval/test/validate-cases.test.ts` (under independent
     `REQ-PRC-134` pre-implementation test review) and regenerated
     [traceability.md](traceability.md), keeping `F-HRN-220` `failing` per `P8`.
+  - Fixed two `windows-2025` `platforms` failures
+    ([#470](https://github.com/nobul-tech/viewsesh/issues/470), `RFC-0042`
+    `REQ-HOK-609`, `RFC-0041` `REQ-ISS-007`, `D7141-095`): switched
+    `resolveLogDir` in `tools/agent-hooks/src/issue-preflight/log.ts` and
+    fixture path canonicalization in
+    `tools/agent-hooks/test/issue-preflight-logging.test.ts` from
+    `fs.realpathSync` to `fs.realpathSync.native` so Windows 8.3 short paths
+    and linked worktrees resolve identically, added a red-to-green
+    `REQ-HOK-609` native-realpath regression test (under independent
+    `REQ-PRC-134` pre-implementation test review), and batched consecutive
+    `lintIssue` calls inside `REQ-ISS-007` `measureMedianLint` in
+    `tools/repo-check/test/issue-lint.test.ts` to amortize Windows 15.625 ms
+    CPU clock ticks without relaxing ReDoS or linear-scaling bounds.
 - **Next:**
   - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocks
     `#424`): clean remaining legacy `audit:refs` findings outside the `#460`
