@@ -10,10 +10,11 @@
 | `rfc-writer` | 476564 (max RFC) | 600000 | 123436 | {rfc}, {brief} |
 | `rfc-reviewer` | 311706 (max RFC) | 360000 | 48294 | {rfc} |
 | `code-agent` | 348981 (max area) | 360000 | 11019 | {area}, {brief} |
-| `code-reviewer` | 48944 | 180000 | 131056 | {diff} |
+| `code-reviewer` | 48962 | 180000 | 131038 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
 | `researcher` | 7720 | 225000 | 217280 | {brief}, {named} |
-| `hook-writer` | 56127 | 360000 | 303873 | {brief}, {named} |
+| `hook-writer` | 56628 | 360000 | 303372 | {brief}, {named} |
+| `issue-writer` | 73782 | 360000 | 286218 | {brief} |
 
 ## session-commander
 
@@ -226,7 +227,7 @@ against base-commit rules.
 
 | Read-in-full file | Chars |
 | --- | ---: |
-| `REVIEW.md` | 5548 |
+| `REVIEW.md` | 5566 |
 | `agents/hard-rules.json` | 2565 |
 | `docs/engineering/agentic-development.md#D. Test strategy: tests are the oracle` | 6365 |
 | `docs/engineering/agentic-development.md#G. Parallel agents and risk` | 1389 |
@@ -234,7 +235,7 @@ against base-commit rules.
 | `docs/engineering/agentic-development.md#I. Security: the product and the agents that build it` | 3302 |
 | `docs/methodology.md` | 26399 |
 
-Read-in-full total: 48944 chars | Budget: 180000 chars | Room: 131056 chars
+Read-in-full total: 48962 chars | Budget: 180000 chars | Room: 131038 chars
 
 ## doc-reviewer
 
@@ -284,6 +285,25 @@ shims and compliance logging.
 | --- | ---: |
 | `rfcs/0005-agent-harness.md#Hooks` | 11319 |
 | `rfcs/0017-harness-engineering.md` | 39127 |
-| `agents/rules/harness.md` | 5681 |
+| `agents/rules/harness.md` | 6182 |
 
-Read-in-full total: 56127 chars | Budget: 360000 chars | Room: 303873 chars
+Read-in-full total: 56628 chars | Budget: 360000 chars | Room: 303372 chars
+
+## issue-writer
+
+Context profile for drafting, validating and filing viewsesh GitHub issues under
+RFC-0041 and RFC-0042.
+
+- Always loaded: root guides and design principles.
+- Added by hook: `session-context` or `subagent-context`.
+- Added by area rule: area rule and directory guide for touched files.
+- Search on demand: `rfcs/0042-hook-issue-preflight.md`, `docs/decisions.md`,
+  `docs/features.json`, `rfcs/README.md`, `docs/engineering/rfc-summary.md`.
+
+| Read-in-full file | Chars |
+| --- | ---: |
+| `agents/skills/issue-writer/SKILL.md` | 5182 |
+| `docs/engineering/rfcs/0041-github-issue-governance-reference.md` | 28794 |
+| `rfcs/0041-github-issue-governance.md#Requirements` | 39806 |
+
+Read-in-full total: 73782 chars | Budget: 360000 chars | Room: 286218 chars

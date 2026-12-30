@@ -236,6 +236,33 @@ function makeFullModeWithRfc0041Tree(overrides: Tree = {}): Tree {
     'agents/hard-rules.json': `${JSON.stringify([{ id: 'HR-1', sentence: 'Commit only synthetic fixtures; real transcripts stay local (D7141-010).', check: 'REQ-ISS-016' }], null, 2)}\n`,
     'docs/decisions.md':
       '# Decisions\n\n| ID | Decision | Date | By | Source |\n| --- | --- | --- | --- | --- |\n| D7141-010 | Synthetic only. | 2026-12-08 | commander | s1 |\n',
+    'docs/engineering/rfc-index.json': `${JSON.stringify(
+      {
+        schemaVersion: 1,
+        rfcs: [
+          {
+            rfc: '0000',
+            file: 'rfcs/0000-rfc-process.md',
+            status: 'Accepted',
+            title: 'Process',
+            version: '1.0',
+            requirements_by_domain: {},
+          },
+          {
+            rfc: '0041',
+            file: 'rfcs/0041-github-issue-governance.md',
+            status: 'Accepted',
+            title: 'GitHub issue governance',
+            version: '1.0',
+            requirements_by_domain: {
+              ISS: { active: 1, active_ranges: ['016'], superseded: 0, superseded_ids: [] },
+            },
+          },
+        ],
+      },
+      null,
+      2,
+    )}\n`,
     'rfcs/0000-rfc-process.md': '# RFC-0000: Process\n\n- Status: Accepted\n\n## Summary\n\nProcess.\n',
     'rfcs/0041-github-issue-governance.md':
       '# RFC-0041: GitHub issue governance\n\n- Status: Accepted\n\n## Summary\n\nIssue governance.\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-ISS-016 | Sync issue-writer. |\n',

@@ -7,7 +7,7 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 68 |
+| Requirement with passing test | 73 |
 | Requirement still untested | 12 |
 | Review alone | 14 |
 | Unenforced | 1 |
@@ -93,10 +93,15 @@
 | `build` | `BLD-3` | `REQ-HRN-102` | passing | Squash-merge every pull request with valid RFC-0007 attestation trailers verified by attest check-commit on main. |
 | `build` | `BLD-4` | `REQ-BLD-116` | passing | Enforce release, branch, and environment restrictions through server-side rulesets and token RBAC rather than harness denies. |
 | `build` | `BLD-5` | `REQ-BLD-030` | passing | Invoke every CI repository check through an RFC-0008 npm script tested across macOS, Windows, and Linux. |
-| `harness` | `HRN-1` | `REQ-HRN-006` | passing | Edit generated Claude Code, Cursor, Antigravity and Codex artifacts through agents/ and regenerate with npm run agents:sync. |
+| `build` | `ISS-1` | `REQ-ISS-004` | passing | Set valid type, milestone, scoped title, and managed labels on internal issues while keeping retired rfi labels and boilerplate footers out. |
+| `build` | `ISS-2` | `REQ-ISS-006` | passing | Structure internal Task bodies with line-1 Condensed:, the closed ordered H2 allow-list, concrete Definition of done criteria, and trailing Agent-Session: on agent issues, placing execution plans in docs/plans/. |
+| `build` | `ISS-3` | `REQ-ISS-007` | passing | Keep raw GitHub issue titles and bodies free of P11 leaks, session-relative shorthand, and uncaveated Proposed, Superseded, or Rejected RFC or quarantined 357-*.csv citations. |
+| `build` | `ISS-4` | `REQ-ISS-009` | passing | Express issue dependencies solely through native GitHub --blocked-by, --blocking, and --parent links plus hold blockquotes on quarantined or superseded items. |
+| `build` | `ISS-5` | `REQ-ISS-011` | passing | Validate local issue bodies via npm run check:issue, audit repository issues via npm run audit:issues, and keep public .github/ISSUE_TEMPLATE/*.yml forms synced from REF-0041-02 via npm run issues:sync. |
+| `harness` | `HRN-1` | `REQ-HRN-006` | passing | Edit generated Claude Code, Cursor, Antigravity, and Codex artifacts through agents/ and regenerate with npm run agents:sync. |
 | `harness` | `HRN-2` | `REQ-HRN-044` | passing | Keep raw hook input, email addresses, and home paths out of every hook log and attestation output. |
 | `harness` | `HRN-3` | `REQ-HRN-274` | passing | Fail closed on internal errors in corpus-guard and Antigravity credential-guard, returning exit-0 JSON deny under --via agy. |
-| `harness` | `HRN-4` | `REQ-HRN-080` | untested | Maintain first-class parity across Claude Code, Cursor, Antigravity and Codex for rules, hooks, subagents, credential denies, and allow intent. |
+| `harness` | `HRN-4` | `REQ-HRN-080` | untested | Maintain first-class parity across Claude Code, Cursor, Antigravity, Codex, and OpenCode for rules, hooks, subagents, credential denies, and allow intent. |
 | `harness` | `HRN-5` | `REQ-HRN-067` | passing | Write every agent-facing instruction in plain, positive prose without uppercase booster words or negated openings. |
 | `tests` | `TST-1` | `REQ-HRN-030` | passing | Generate every committed fixture from fixtures/synthetic/generators/ and keep MANIFEST.json SHA-256 entries current. |
 | `tests` | `TST-2` | `REQ-HRN-031` | passing | Embed the designated synthetic marker inside every committed transcript record under fixtures/synthetic/. |

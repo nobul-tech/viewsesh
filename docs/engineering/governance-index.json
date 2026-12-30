@@ -8347,9 +8347,15 @@
         "REQ-HOK-604"
       ],
       "retiredReason": null,
-      "status": "failing",
+      "status": "passing",
       "supersededBy": null,
-      "tests": []
+      "tests": [
+        "tools/agent-hooks/test/integration/issue-preflight-timeout.test.ts",
+        "tools/agent-hooks/test/issue-preflight-flags.test.ts",
+        "tools/agent-hooks/test/issue-preflight-fs.test.ts",
+        "tools/agent-hooks/test/issue-preflight-parse.test.ts",
+        "tools/agent-hooks/test/issue-preflight-routing.test.ts"
+      ]
     },
     "F-HOK-601": {
       "decisions": [
@@ -8374,7 +8380,12 @@
       "retiredReason": null,
       "status": "failing",
       "supersededBy": null,
-      "tests": []
+      "tests": [
+        "tools/agent-hooks/test/issue-preflight-adapters.test.ts",
+        "tools/agent-hooks/test/issue-preflight-concurrent.test.ts",
+        "tools/agent-sync/test/sync.test.ts",
+        "tools/repo-check/test/harness-hooks.test.ts"
+      ]
     },
     "F-HOK-602": {
       "decisions": [
@@ -8401,7 +8412,10 @@
       "retiredReason": null,
       "status": "failing",
       "supersededBy": null,
-      "tests": []
+      "tests": [
+        "tools/agent-hooks/test/issue-preflight-logging.test.ts",
+        "tools/harness-eval/test/issue-eval-cases.test.ts"
+      ]
     },
     "F-HRN-001": {
       "decisions": [],
@@ -9377,9 +9391,12 @@
         "REQ-ISS-003"
       ],
       "retiredReason": null,
-      "status": "failing",
+      "status": "passing",
       "supersededBy": null,
-      "tests": []
+      "tests": [
+        "tools/repo-check/test/issue-lint.test.ts",
+        "tools/repo-check/test/issues-sync.test.ts"
+      ]
     },
     "F-ISS-002": {
       "decisions": [
@@ -9408,9 +9425,13 @@
         "REQ-ISS-010"
       ],
       "retiredReason": null,
-      "status": "failing",
+      "status": "passing",
       "supersededBy": null,
-      "tests": []
+      "tests": [
+        "tools/repo-check/test/issue-lint.test.ts",
+        "tools/repo-check/test/p11-bounded-read.test.ts",
+        "tools/repo-check/test/sentences.test.ts"
+      ]
     },
     "F-ISS-003": {
       "decisions": [
@@ -9432,7 +9453,21 @@
       "retiredReason": null,
       "status": "failing",
       "supersededBy": null,
-      "tests": []
+      "tests": [
+        "tools/agent-gates/test/review.test.ts",
+        "tools/harness-eval/test/status.test.ts",
+        "tools/repo-check/test/audit-issues.test.ts",
+        "tools/repo-check/test/harness-permissions.test.ts",
+        "tools/repo-check/test/issue-ci.test.ts",
+        "tools/repo-check/test/issue-lint.test.ts",
+        "tools/repo-check/test/issue-view.test.ts",
+        "tools/repo-check/test/issues-workflow.test.ts",
+        "tools/repo-check/test/p11-bounded-read.test.ts",
+        "tools/repo-check/test/report-failure.test.ts",
+        "tools/repo-check/test/sentences.test.ts",
+        "tools/repo-check/test/test-isolation.test.ts",
+        "tools/repo-settings/test/repo-settings.test.ts"
+      ]
     },
     "F-ISS-004": {
       "decisions": [
@@ -9452,7 +9487,10 @@
       "retiredReason": null,
       "status": "failing",
       "supersededBy": null,
-      "tests": []
+      "tests": [
+        "tools/agent-sync/test/issue-writer-sync.test.ts",
+        "tools/harness-eval/test/issue-eval-cases.test.ts"
+      ]
     },
     "F-LOG-001": {
       "decisions": [
@@ -46387,13 +46425,13 @@
           "decision": "D1062-004"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-HOK-600"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -46406,7 +46444,7 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 103,
@@ -46414,8 +46452,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-hooks/test/issue-preflight-parse.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
@@ -46442,13 +46485,13 @@
           "decision": "D1062-004"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-HOK-600"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -46460,7 +46503,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 104,
@@ -46468,8 +46511,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-hooks/test/issue-preflight-flags.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -46495,13 +46542,13 @@
           "decision": "D1062-004"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-HOK-600"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -46513,7 +46560,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 105,
@@ -46521,8 +46568,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-hooks/test/issue-preflight-flags.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -46547,13 +46598,13 @@
           "decision": "D1062-004"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-HOK-600"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -46565,7 +46616,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 106,
@@ -46573,8 +46624,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-hooks/test/issue-preflight-fs.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -46601,13 +46656,13 @@
           "decision": "D1062-004"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-HOK-600"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -46620,7 +46675,7 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 107,
@@ -46628,8 +46683,14 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-hooks/test/integration/issue-preflight-timeout.test.ts",
+            "tools/agent-hooks/test/issue-preflight-routing.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
@@ -46687,8 +46748,15 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-hooks/test/issue-preflight-adapters.test.ts",
+            "tools/agent-sync/test/sync.test.ts",
+            "tools/repo-check/test/harness-hooks.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
@@ -46744,8 +46812,15 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-hooks/test/issue-preflight-adapters.test.ts",
+            "tools/agent-sync/test/sync.test.ts",
+            "tools/repo-check/test/harness-hooks.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
@@ -46804,8 +46879,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-hooks/test/issue-preflight-concurrent.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
@@ -46865,8 +46945,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-hooks/test/issue-preflight-logging.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "property"
+          ]
         }
       },
       "features": [
@@ -46924,8 +47009,14 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-hooks/test/issue-preflight-logging.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example",
+            "property"
+          ]
         }
       },
       "features": [
@@ -46981,8 +47072,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/harness-eval/test/issue-eval-cases.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
@@ -61381,13 +61477,13 @@
           "decision": "D1062-003"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-ISS-001"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61399,7 +61495,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 122,
@@ -61407,8 +61503,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issues-sync.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -61434,13 +61534,13 @@
           "decision": "D1062-003"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-ISS-001"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61453,7 +61553,7 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 123,
@@ -61461,8 +61561,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issues-sync.test.ts"
+          ],
+          "kinds": [
+            "environment"
+          ]
         }
       },
       "features": [
@@ -61490,13 +61594,13 @@
           "decision": "D1062-003"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-ISS-001"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61508,7 +61612,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 124,
@@ -61516,8 +61620,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issue-lint.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -61544,13 +61652,13 @@
           "decision": "D1062-003"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-ISS-002"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61562,7 +61670,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 125,
@@ -61570,8 +61678,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issue-lint.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -61599,13 +61711,13 @@
           "decision": "D1062-003"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-ISS-002"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61617,7 +61729,7 @@
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 126,
@@ -61625,8 +61737,14 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issue-lint.test.ts",
+            "tools/repo-check/test/sentences.test.ts"
+          ],
+          "kinds": [
+            "example",
+            "property"
+          ]
         }
       },
       "features": [
@@ -61652,13 +61770,13 @@
           "decision": "D1062-003"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-ISS-002"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61670,7 +61788,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 127,
@@ -61678,8 +61796,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issue-lint.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -61712,13 +61834,13 @@
           "decision": "D1062-003"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-ISS-002"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61730,7 +61852,7 @@
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 128,
@@ -61738,8 +61860,14 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issue-lint.test.ts",
+            "tools/repo-check/test/p11-bounded-read.test.ts"
+          ],
+          "kinds": [
+            "example",
+            "property"
+          ]
         }
       },
       "features": [
@@ -61767,13 +61895,13 @@
           "decision": "D1062-003"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-ISS-002"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61785,7 +61913,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 129,
@@ -61793,8 +61921,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issue-lint.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -61820,13 +61952,13 @@
           "decision": "D1062-003"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-ISS-002"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61838,7 +61970,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 130,
@@ -61846,8 +61978,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issue-lint.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -61874,13 +62010,13 @@
           "decision": "D1062-003"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-ISS-002"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61892,7 +62028,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 131,
@@ -61900,8 +62036,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issue-lint.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -61939,6 +62079,7 @@
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
+            "#147",
             "#425"
           ]
         },
@@ -61955,8 +62096,15 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/audit-issues.test.ts",
+            "tools/repo-check/test/issue-lint.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example",
+            "property"
+          ]
         }
       },
       "features": [
@@ -61993,6 +62141,7 @@
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
+            "#147",
             "#425"
           ]
         },
@@ -62009,8 +62158,14 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issue-ci.test.ts",
+            "tools/repo-check/test/issues-workflow.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
@@ -62047,6 +62202,7 @@
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
+            "#147",
             "#425"
           ]
         },
@@ -62062,8 +62218,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/issue-lint.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -62099,6 +62259,7 @@
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
+            "#147",
             "#425"
           ]
         },
@@ -62115,8 +62276,14 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/audit-issues.test.ts",
+            "tools/repo-check/test/issues-workflow.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
@@ -62156,6 +62323,7 @@
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
+            "#147",
             "#425"
           ]
         },
@@ -62172,8 +62340,21 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-gates/test/review.test.ts",
+            "tools/harness-eval/test/status.test.ts",
+            "tools/repo-check/test/harness-permissions.test.ts",
+            "tools/repo-check/test/issue-view.test.ts",
+            "tools/repo-check/test/issues-workflow.test.ts",
+            "tools/repo-check/test/report-failure.test.ts",
+            "tools/repo-check/test/sentences.test.ts",
+            "tools/repo-check/test/test-isolation.test.ts",
+            "tools/repo-settings/test/repo-settings.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
@@ -62229,8 +62410,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/issue-writer-sync.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
@@ -62290,8 +62476,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/harness-eval/test/issue-eval-cases.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
