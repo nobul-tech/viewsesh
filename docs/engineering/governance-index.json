@@ -34752,6 +34752,7 @@
             "tools/governance/test/governance-sync.test.ts",
             "tools/governance/test/macos-metadata.test.ts",
             "tools/governance/test/trace.test.ts",
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts",
             "tools/repo-check/test/workflows.test.ts"
           ],
           "kinds": [
@@ -35173,6 +35174,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts",
             "tools/repo-check/test/doc-refs.test.ts",
             "tools/repo-check/test/workflows.test.ts"
           ],
@@ -35570,8 +35572,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts"
+          ],
+          "kinds": [
+            "property"
+          ]
         }
       },
       "features": [
@@ -35627,8 +35633,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts"
+          ],
+          "kinds": [
+            "property"
+          ]
         }
       },
       "features": [
@@ -35683,8 +35693,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -35994,8 +36008,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts"
+          ],
+          "kinds": [
+            "property"
+          ]
         }
       },
       "features": [
