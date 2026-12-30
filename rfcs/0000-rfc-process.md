@@ -192,7 +192,7 @@ diff and rerun `npm run trace -- --check` (REQ-BLD-037 to 040).
 features (REQ-BLD-049, 138, 139, 201). Verify assertions, results and
 revision independently. Supply missing proof or keep the feature
 `failing` with a linked issue. This tracks the gap without proving it.
-Check stale links under REQ-GOV-052, 053, 081 and, in v0.1, feature
+Check stale links under REQ-GOV-052, 053, 087, 089 and, in v0.1, feature
 dependencies under REQ-BLD-203.
 
 ## Writing and review
