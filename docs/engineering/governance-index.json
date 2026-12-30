@@ -35,6 +35,7 @@
         "REQ-GOV-084",
         "REQ-GOV-085",
         "REQ-GOV-086",
+        "REQ-GOV-087",
         "REQ-GOV-093",
         "REQ-ISS-011"
       ],
@@ -144,6 +145,22 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D1062-008": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-29",
+      "id": "D1062-008",
+      "linked_issues": [
+        "#424",
+        "#454"
+      ],
+      "linked_requirements": [
+        "REQ-GOV-087"
+      ],
+      "rationale": "Repo-wide reference audits flagged hundreds of historical citations across thirty dated tool-evaluation snapshots that are already exempt from duplicate-sentence checks as point-in-time records (`P17`). Treating dated snapshots as immutable historical archives while keeping `docs/engineering/tool-evaluations/README.md` and directory guides active preserves historical evaluation provenance without forcing rewrites of past records (`P25`).",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2432-001": {
       "active": true,
       "by": "commander",
@@ -152,7 +169,8 @@
       "linked_issues": [],
       "linked_requirements": [
         "REQ-GOV-081",
-        "REQ-GOV-082"
+        "REQ-GOV-082",
+        "REQ-GOV-087"
       ],
       "rationale": null,
       "superseded_by": null,
@@ -1394,6 +1412,7 @@
         "REQ-GOV-084",
         "REQ-GOV-085",
         "REQ-GOV-086",
+        "REQ-GOV-087",
         "REQ-GOV-090",
         "REQ-GOV-091",
         "REQ-GOV-092",
@@ -8049,6 +8068,7 @@
       "decisions": [
         "D1062-001",
         "D1062-005",
+        "D1062-008",
         "D2432-001",
         "D2882-019",
         "D2ffd-001",
@@ -8086,12 +8106,12 @@
         "REQ-GOV-075",
         "REQ-GOV-076",
         "REQ-GOV-080",
-        "REQ-GOV-081",
         "REQ-GOV-082",
         "REQ-GOV-083",
         "REQ-GOV-084",
         "REQ-GOV-085",
         "REQ-GOV-086",
+        "REQ-GOV-087",
         "REQ-GOV-090",
         "REQ-GOV-091",
         "REQ-GOV-092",
@@ -34058,7 +34078,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 136,
+          "line": 141,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34120,7 +34140,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 137,
+          "line": 142,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34180,7 +34200,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 138,
+          "line": 143,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34239,7 +34259,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 139,
+          "line": 144,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34300,7 +34320,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 140,
+          "line": 145,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34358,7 +34378,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 146,
+          "line": 151,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34416,7 +34436,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 147,
+          "line": 152,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34475,7 +34495,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 148,
+          "line": 153,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34536,7 +34556,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 149,
+          "line": 154,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34597,7 +34617,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 150,
+          "line": 155,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34658,7 +34678,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 151,
+          "line": 156,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34721,7 +34741,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 157,
+          "line": 162,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34787,7 +34807,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 158,
+          "line": 163,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34845,7 +34865,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 159,
+          "line": 164,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34907,7 +34927,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 160,
+          "line": 165,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34965,7 +34985,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 161,
+          "line": 166,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35026,7 +35046,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 162,
+          "line": 167,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35086,7 +35106,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 163,
+          "line": 168,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35145,7 +35165,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 169,
+          "line": 174,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35172,7 +35192,7 @@
       "superseded_by": []
     },
     "REQ-GOV-081": {
-      "active": true,
+      "active": false,
       "decisions": [
         "D1062-001",
         "D2432-001",
@@ -35188,17 +35208,12 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [
-            "F-GOV-003"
-          ],
+          "featureIds": [],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "tracked",
-          "trackingIssues": [
-            "#424",
-            "#454"
-          ]
+          "status": "not-applicable",
+          "trackingIssues": []
         },
         "proof": {
           "tagsRequired": [
@@ -35207,7 +35222,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 170,
+          "line": 175,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35221,15 +35236,25 @@
           ]
         }
       },
-      "features": [
-        "F-GOV-003"
-      ],
+      "features": [],
       "id": "REQ-GOV-081",
       "proof_tags": [
         "property"
       ],
       "rfc": "0040",
-      "superseded_by": []
+      "superseded_by": [
+        "REQ-GOV-050",
+        "REQ-GOV-051",
+        "REQ-GOV-062",
+        "REQ-GOV-082",
+        "REQ-GOV-085",
+        "REQ-GOV-087",
+        "REQ-GOV-092",
+        "REQ-HOC-001",
+        "REQ-HOK-600",
+        "REQ-ISS-001",
+        "REQ-UI-243"
+      ]
     },
     "REQ-GOV-082": {
       "active": true,
@@ -35268,7 +35293,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 171,
+          "line": 176,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35327,7 +35352,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 172,
+          "line": 177,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35386,7 +35411,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 173,
+          "line": 178,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35445,7 +35470,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 174,
+          "line": 179,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35503,7 +35528,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 175,
+          "line": 180,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35520,6 +35545,62 @@
         "F-GOV-003"
       ],
       "id": "REQ-GOV-086",
+      "proof_tags": [
+        "property"
+      ],
+      "rfc": "0040",
+      "superseded_by": []
+    },
+    "REQ-GOV-087": {
+      "active": true,
+      "decisions": [
+        "D1062-001",
+        "D1062-008",
+        "D2432-001",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-28",
+          "decision": "D1062-002"
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-GOV-003"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#424",
+            "#454"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "property"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 181,
+          "rfc": "0040",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-GOV-003"
+      ],
+      "id": "REQ-GOV-087",
       "proof_tags": [
         "property"
       ],
@@ -35562,7 +35643,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 181,
+          "line": 187,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35628,7 +35709,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 182,
+          "line": 188,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35691,7 +35772,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 183,
+          "line": 189,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35756,7 +35837,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 184,
+          "line": 190,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35814,7 +35895,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 190,
+          "line": 196,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -122077,8 +122158,8 @@
       "file": "rfcs/0040-governance-lifecycle.md",
       "rfc": "0040",
       "status": "Accepted",
-      "superseded_requirements": 0,
-      "version": "1.10"
+      "superseded_requirements": 1,
+      "version": "1.11"
     },
     "0041": {
       "active_requirements": 17,

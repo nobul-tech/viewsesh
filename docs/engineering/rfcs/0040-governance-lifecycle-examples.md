@@ -278,7 +278,7 @@ em-dashes in `RFC-0024`–`0035` H1 titles — and the JSON indexes):
 
 `check:refs`/`audit:refs` text and `--json` diagnostics, waivers, fixtures,
 diff-derived pull request rollout and `rfc --query` JSON examples
-(`REQ-GOV-064`, `REQ-GOV-080`–`086`, `REQ-GOV-090`–`092`).
+(`REQ-GOV-064`, `REQ-GOV-080`, `REQ-GOV-082`–`087`, `REQ-GOV-090`–`092`).
 
 Blocking `Found:`/`Fix:`/`Retest:` text output:
 
@@ -329,7 +329,7 @@ Deterministic `check:refs --json` output (`schemaVersion: 1`):
 Valid and rejected remediation waivers (`REQ-GOV-085`):
 
 ```markdown
-<!-- Valid Markdown waiver on waivable REQ-GOV-081/084 rule -->
+<!-- Valid Markdown waiver on waivable REQ-GOV-087/084 rule -->
 <!-- check-refs-allow: REQ-HRN-028 — historical migration example explaining retired parity hook -->
 
 <!-- Rejected: targets non-waivable REQ-GOV-082 RFI ban -->
@@ -342,8 +342,9 @@ Valid and rejected remediation waivers (`REQ-GOV-085`):
 <!-- check-refs-allow: D7141-050 — TBD -->
 ```
 
-Positive and negative reserved-range and nonexistent-ID fixtures (`REQ-GOV-081`,
-kept strictly inside fenced blocks or unit test strings):
+Positive and negative reserved-range, nonexistent-ID and tool-evaluation
+archive fixtures (`REQ-GOV-087`, `D1062-008`, kept strictly inside fenced
+blocks or unit test strings):
 
 ```text
 Valid reserved range starts (declared in rfcs/README.md Range column and paired with range syntax, optional inline backticks):
@@ -355,6 +356,15 @@ Valid reserved range starts (declared in rfcs/README.md Range column and paired 
 Flagged (non-waivable exit 1 in active files and committed docs/decisions.md):
   REQ-HOC-002 (unreserved), REQ-FAKE-999 (nonexistent),
   REQ-GOV-999 (nonexistent), bare unpaired REQ-HOC-001
+
+Immutable tool-evaluation archive exemptions (isImmutableArchive, D1062-008):
+  Exempt snapshots (nonexistent/superseded/RFI/shorthand exempt; offline relative links still checked under REQ-GOV-083):
+    docs/engineering/tool-evaluations/biome.md
+    docs/engineering/tool-evaluations/README-history.md
+  Active non-exempt files (exit 1 on nonexistent/superseded/RFI citations):
+    docs/engineering/tool-evaluations/README.md
+    docs/engineering/tool-evaluations/AGENTS.md
+    docs/engineering/tool-evaluations/CLAUDE.md
 ```
 
 Positive and negative session-relative shorthand fixtures (`REQ-GOV-084`, kept

@@ -4009,11 +4009,12 @@
         "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer",
         "v1.3–v1.7 by mission M1062-001-rfc0040-r3-and-pr and v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
       ],
-      "chars": 97814,
+      "chars": 102078,
       "created": "2026-12-27",
       "decisions": [
         "D1062-001",
         "D1062-005",
+        "D1062-008",
         "D2432-001",
         "D2882-019",
         "D2ffd-001",
@@ -4066,12 +4067,15 @@
             "055",
             "060..065",
             "070..076",
-            "080..086",
+            "080",
+            "082..087",
             "090..093",
             "100"
           ],
-          "superseded": 0,
-          "superseded_ids": []
+          "superseded": 1,
+          "superseded_ids": [
+            "REQ-GOV-081"
+          ]
         }
       },
       "requires": [
@@ -4122,7 +4126,7 @@
         "v0.1"
       ],
       "title": "Unified governance lifecycle",
-      "version": "1.10"
+      "version": "1.11"
     },
     {
       "accepted_by": "D1062-003",
