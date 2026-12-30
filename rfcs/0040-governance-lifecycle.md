@@ -27,17 +27,23 @@ superseded_by: []
 Versions:
 
 - v1.11 (2026-12-30, mission M1187-001-rfc0040-and-d1062-008) supersedes
-  `REQ-GOV-081` with `REQ-GOV-087` (`D1062-008`, `#454`) adding dated
-  `docs/engineering/tool-evaluations/<tool>.md` snapshots (excluding
-  `docs/engineering/tool-evaluations/README.md` and directory
-  `AGENTS.md`/`CLAUDE.md` guides) to `isImmutableArchive`; applies
-  non-behavioral `REQ-GOV-026`/`D1062-001` retained-ID reference cleanups
-  updating `REQ-GOV-081` cross-references to `REQ-GOV-087` in `REQ-GOV-082`,
-  `REQ-GOV-084` and `REQ-GOV-085`; updates `## Design`, `## Test plan`,
-  `## Supplements`, `## Sources`, `0040-governance-lifecycle-test-plan.md`
-  (with concrete negative controls per `REQ-GOV-029`/`D1062-006`),
-  `0040-governance-lifecycle-examples.md` and `docs/features.json`
-  (`F-GOV-003`); and archives `v1.8` in
+  `REQ-GOV-081` -> `REQ-GOV-087`, `REQ-GOV-082` -> `REQ-GOV-088`,
+  `REQ-GOV-083` -> `REQ-GOV-089` and `REQ-GOV-084` -> `REQ-GOV-094`
+  (`D1062-008`, `#454`, `REQ-GOV-026`) adding flat single-level
+  `^docs/engineering/tool-evaluations/[^/]+\.md$` snapshots (pure path-based
+  matching, case-insensitive ASCII basename exclusions `readme.md`,
+  `agents.md` and `claude.md` across both `tool-evaluations/` and `research/`,
+  and `caseSensitive: true` on-disk case validation for explicit `check:refs`
+  targets) to `isImmutableArchive`; retains `REQ-GOV-085` as a logged
+  `REQ-GOV-026`/`D1062-001` non-behavioral reference cleanup (`081`->`087`,
+  `084`->`094`, `082`->`088`, `083`->`089`); pins leading-clause
+  `requirements[id].superseded_by` extraction in Governance index schema;
+  updates `## Requirements`, `## Design`, `## Alternatives`, `## Security and
+  privacy`, `## Test plan`, `## Supplements`, `## Sources`,
+  `0040-governance-lifecycle-test-plan.md` (per-row `REQ-GOV-029` negative
+  controls and `REQ-BLD-236` seeding clauses),
+  `0040-governance-lifecycle-examples.md`, `rfcs/README.md` and
+  `docs/features.json` (`F-GOV-003`); and archives `v1.8` in
   `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
 - v1.10 (2026-12-29, mission Mdc3a-002-rfcs-0036-0040-0041-cleanup) applies
   non-behavioral `check:refs` lineage-syntax cleanup on superseded `F-HRN-258`
@@ -122,9 +128,10 @@ and OpenCode) (S3).
 
 ## Requirements
 
-The reserved `REQ-GOV-050`–`080` and `REQ-GOV-082`–`149` slots (with
-superseded `REQ-GOV-081` replaced by `REQ-GOV-087`) belong exclusively to this
-RFC ([RFC index](README.md#requirement-id-ranges), S4). Process ownership stays
+The reserved `REQ-GOV-050`–`080` and `REQ-GOV-085`–`149` slots (with
+superseded `REQ-GOV-081`–`084` replaced by `REQ-GOV-087`, `088`, `089` and
+`094`) belong exclusively to this RFC
+([RFC index](README.md#requirement-id-ranges), S4). Process ownership stays
 disjoint (`P17`):
 [RFC-0000](0000-rfc-process.md) owns frozen-ID keep-ID exceptions
 (`REQ-GOV-026`), post-acceptance PR merge adoption timing (`REQ-GOV-027`) and
@@ -173,12 +180,15 @@ conditional `## Decision rollout` PR-body contract.
 | --- | --- | --- |
 | REQ-GOV-080 | `tools/repo-check/src/doc-refs.ts` shall use strictly Node 26 built-ins plus zero-dependency internal imports (`tools/repo-check/src/repo.ts` and `tools/governance/src/*`, importing neither `yaml` nor `workflows.ts` so `ci.yml`'s `guard` job executes with `node_modules/` absent), expose targeted `npm run check:refs -- <file...>` (supporting `--staged`, `--diff <range>`, `--strict`, `--json`, `--root <dir>`, `--help`) and repo-wide `npm run audit:refs` (`--strict`, `--json`, `--root <dir>`, `--help`), wired into both `npm run check` and Linux PR CI (named `governance-check` step inside `.github/workflows/ci.yml`'s existing `guard` job once `#424` reference-integrity migration completes), scanning active tracked Markdown (`rfcs/**`, `docs/**`, `agents/**`, root/directory `AGENTS.md`/`CLAUDE.md`, `README.md`), `docs/features.json` (parsed structurally) and source/test code (`packages/**`, `apps/**`, `tools/**`, `fixtures/synthetic/generators/**`; leading test-title IDs via `trace.ts` lexer plus non-fixture comments outside string literals) while skipping `linguist-generated=true` outputs, `.scratch/`, `.DS_Store`/`._*` and binary files (NUL byte in first 8 KiB, reporting skipped binary count per `RFC-0005 REQ-HRN-071`), enforcing `realpath` containment and component-wise non-symlink regular-file checks, rejecting active text files `> 1 MiB` fail-closed with exit 1 (except canonical `docs/decisions.md` up to `4 MiB`, emitting a `750 KiB` advisory sharding notice owned by the session commander directing filing a decision-log sharding/archive issue and retesting via `npm run check:refs -- docs/decisions.md` per `D40ff-008`), validating BOTH split endpoints `<base>` and `<head>` of `--diff` (non-empty, neither starting with `-`, zero whitespace/control/NUL chars; exit 2 on invalid input or zero-target `check:refs`), invoking Git with `shell: false`, case-insensitive `/^GIT_/i` stripping, `--no-ext-diff --no-textconv --no-renames -z --end-of-options` where supported and `--` before pathspecs, with exit codes `0` clean/advisory-only/`--help`, `1` blocking findings (including `> 1 MiB`, symlink escape, invalid waiver), `2` usage error and `3` internal/I/O/Git error (`D1062-001`, `P10`); on any error, the tool shall emit `Found:`/`Fix:`/`Retest:` diagnostics naming owner and recovery command (`D40ff-008`). [example] [environment] | v0.0 |
 | REQ-GOV-081 | Superseded by REQ-GOV-087 (v1.11). `doc-refs.ts` shall skip fenced code blocks and exit 1 whenever an active non-exempt file cites a nonexistent `D<sid4>-<nnn>`, `P<N>`, `REQ-<AREA>-<NNN>`, `F-<AREA>-<NNN>` or `RFC-<NNNN>` identifier (recognizing reserved RFC numbers AND any exact reserved `REQ-<AREA>-<NNN>` range-start token declared in the `Range` column of `rfcs/README.md` `## Requirement ID ranges` — covering both reserved unwritten RFCs such as `REQ-HOC-001` and up, `REQ-ISS-001` to `099` and `REQ-HOK-600` to `649` and unallocated reserved sub-ranges on existing RFCs such as `REQ-UI-243` to `259` — when paired within the same Markdown block with range syntax `to <NNN>`, `–<NNN>`, `-<NNN>` or `and up` tolerating optional inline backticks around the start ID and `<NNN>` end token as defined reserved IDs, while exiting 1 on unreserved or arbitrary nonexistent IDs), or cites a `superseded`, `retired` or `Rejected` `D*`, `REQ-*`, `F-*` or `RFC-*` identifier outside the closed exemption set — where immutable historical archives, `Rejected` and `Superseded` RFC files plus their companion `docs/engineering/rfcs/<NNNN>-<slug>-*.md` supplements (while keeping `REQ-GOV-062` structural checks blocking), `docs/decisions.md` `Source`/`superseded_by` and superseded rows, `docs/features.json` `superseded`/`retired` objects, RFC `Versions:`/`## Sources`/frozen `Superseded by` rows, companion `-test-plan.md` rows starting with `Superseded by`, `rfcs/TEMPLATE.md`, and `rfcs/README.md` `## Requirement ID ranges` and below are exempt from BOTH nonexistent and superseded/retired/Rejected checks, while (i) already-committed `docs/decisions.md` `Decision` and `rationale` cells (keeping nonexistent-ID checks and `REQ-GOV-051` blocking across all rows, and exiting 1 on newly added `+` `docs/decisions.md` rows under `--staged`/`--diff` — keyed by unique row `ID` absent from `HEAD` or `<mergeBase>` so permitted blank-`rationale` backfills under `REQ-GOV-092(2)` stay unflagged — whenever they cite an ID already superseded, retired or Rejected at `<mergeBase>` outside automatic lineage syntax per `D2432-001`, `D1062-001` and `P25`) and (ii) non-RFC top-of-file inline version-changelog paragraphs (`^v\d+\.\d+\s+\(\d{4}-\d{2}-\d{2}\b` blocks in `docs/decisions.md`, `docs/research/README.md`, `docs/engineering/tool-evaluations/README.md`, `docs/plans/*.md` and `agents/prompts/*.md`, explicitly excluding `docs/design-principles.md`'s single latest version header governed by `REQ-GOV-050`; keeping nonexistent-ID checks and `REQ-GOV-082` blocking) are exempt strictly from superseded/retired/Rejected ID failures — or outside automatic lineage syntax joined across consecutive prose lines within the same Markdown block (`supersedes`, `superseding`, `superseded`, `superseded by`, `replaces`, `replacing`, `replaced`, `retires`, `retiring`, `retired`, `rejected`, `folded into`, case-insensitive, optionally followed by `[`, backticks and/or `RFC-NNNN` immediately before the ID) or a valid `REQ-GOV-085` waiver (`D2432-001`, `D1062-001`, `P25`); on any violation, `doc-refs.ts` shall emit `Found:`, `Fix:` (naming active successor when recorded) and `Retest: npm run check:refs -- <file>` (`D40ff-008`). [property] | v0.0 |
-| REQ-GOV-082 | `doc-refs.ts` shall normalize `\r\n`, skip fenced code blocks while preserving inline code spans (so backticked tokens such as `` `RFI <sid4>-<n>` `` are caught), join consecutive prose lines strictly within the same Markdown block (breaking at blank lines, headings, list items, table rows, blockquotes and thematic breaks), and exit 1 on every specific `RFI <id>` or `RFIs <id>` citation (case-sensitive on `RFI`/`RFIs`, matching `/\bRFIs?\s+(?:[0-9a-f]{4}-\d+(?:-\d+)?\|\d+)\b/`, including cross-line wraps) outside `docs/decisions.md` `Source` cells, already-committed `docs/decisions.md` `Decision` and `rationale` cells (while remaining strictly blocking and non-waivable on newly added `+` `docs/decisions.md` rows under `--staged`/`--diff` keyed by unique row `ID` absent from `HEAD` or `<mergeBase>` per `D2432-001`, `D1062-001` and `P25`, and on non-RFC `v<M>.<N>` changelog paragraphs), and the full archive/provenance exemptions of `REQ-GOV-087`, while permitting generic process nouns (`"a session RFI"`, `"open RFIs"`, `"raise an RFI"`, bare `` `rfi` `` label) (`D2432-001`, `D1062-001`, `D8326-024`, `P25`); on any violation, `doc-refs.ts` shall emit `Found:`, `Fix:` directing replacement with a permanent `D*` or `#<n>` ID and `Retest: npm run check:refs -- <file>` (`D40ff-008`). [property] | v0.0 |
-| REQ-GOV-083 | `doc-refs.ts` shall exit 1 on: (a) any broken offline relative file link (verified case-sensitively against actual directory entries and `realpath`-contained strictly within `realpath(repoRoot)` with zero symlink components, keeping external `http(s)://` URLs out of blocking checks per `RFC-0021 REQ-DOC-009`–`010`, and exempting retired `docs/engineering/357-*.csv` and pre-archive `docs/plans/357-rfc-consolidation.md` targets strictly inside immutable historical archives) or broken heading/permanent-H2 anchor (`FIG-`, `EX-`, `REF-`, `TC-`); (b) any `D8efc-001` violation in `docs/decisions.md` (`REQ-GOV-051`); or (c) any `Accepted`/`Implemented` RFC whose `requires` lists a `Rejected` or `Superseded` RFC (`REQ-GOV-062`) (`D1062-001`, `D8efc-001`, `P10`); on any violation, `doc-refs.ts` shall emit `Found:`/`Fix:`/`Retest:` diagnostics naming owner and repair (`D40ff-008`). [example] | v0.0 |
-| REQ-GOV-084 | `doc-refs.ts` shall detect context-free session-relative shorthand outside fenced code blocks, inline code spans, canonical `docs/research/`/`docs/plans/` paths, TypeScript string literals and `REQ-GOV-087` closed exemptions using seven case-sensitive regular expressions — `\bOption\s+(?:[A-D]\b\|\([a-d]\)(?!\w))`, `\bWave\s+(?:[A-D]\|[0-9]+[A-Z]?-[A-Za-z0-9-]+\|\d+)\b`, `\b[Tt]urn\s+\d+\b`, `\bsession\s+[0-9a-f]{4}\s+step\s+\d+\b`, `\bPhase\s+(?:[13-9]\|[1-9]\d+)\b` (excluding tool-evaluation `Phase 2` and bare `step \d+`), retired CSV tokens `\b(?:R\d{3}\|A\d{4})\b` and `\b(?:TBD\|TODO)\b` — emitting advisory warnings (exit 0) across untouched lines in default `audit:refs` and default `check:refs -- <file...>` while exiting 1 on every added/modified (`+`) line under `--staged`/`--diff`, every line of newly added files (`status === 'A'`) and every invocation with `--strict` unless waived via `REQ-GOV-085` (`D1062-001`, `D8326-024`, `P25`); every warning and error shall emit `Found:`/`Fix:`/`Retest:` directing permanent ID replacement and rerun (`D40ff-008`). [property] | v0.0 |
-| REQ-GOV-085 | `doc-refs.ts` shall honor one-line single-token waivers strictly inside Markdown HTML comments (`<!-- check-refs-allow: <token> — <reason> -->` outside fences) or TypeScript comments (`//` or `/* ... */` outside strings; disallowed in JSON), accepting `—` or `--` on the finding's line or immediately preceding line, restricted strictly to the closed waivable rule set (`REQ-GOV-087` superseded/retired/Rejected citations and `REQ-GOV-084` shorthand), requiring a concrete non-wildcard `<token>` and a `P11`-sanitized non-placeholder `<reason>` of at least 10 non-whitespace characters, emitting sanitized active waiver locators (`file:line`, `token`, `reason`) in summary and `--json` output, and exiting 1 on waivers targeting non-waivable rules (`REQ-GOV-082`, `REQ-GOV-083`, `REQ-GOV-055`), malformed syntax, wildcards (`*`), short/placeholder reasons or stale waivers matching zero findings (`D1062-001`); on any waiver defect, `doc-refs.ts` shall emit `Found:`/`Fix:`/`Retest:` naming owner and repair (`D40ff-008`). [example] | v0.0 |
+| REQ-GOV-082 | Superseded by REQ-GOV-088 (v1.11). `doc-refs.ts` shall normalize `\r\n`, skip fenced code blocks while preserving inline code spans (so backticked tokens such as `` `RFI <sid4>-<n>` `` are caught), join consecutive prose lines strictly within the same Markdown block (breaking at blank lines, headings, list items, table rows, blockquotes and thematic breaks), and exit 1 on every specific `RFI <id>` or `RFIs <id>` citation (case-sensitive on `RFI`/`RFIs`, matching `/\bRFIs?\s+(?:[0-9a-f]{4}-\d+(?:-\d+)?\|\d+)\b/`, including cross-line wraps) outside `docs/decisions.md` `Source` cells, already-committed `docs/decisions.md` `Decision` and `rationale` cells (while remaining strictly blocking and non-waivable on newly added `+` `docs/decisions.md` rows under `--staged`/`--diff` keyed by unique row `ID` absent from `HEAD` or `<mergeBase>` per `D2432-001`, `D1062-001` and `P25`, and on non-RFC `v<M>.<N>` changelog paragraphs), and the full archive/provenance exemptions of `REQ-GOV-081`, while permitting generic process nouns (`"a session RFI"`, `"open RFIs"`, `"raise an RFI"`, bare `` `rfi` `` label) (`D2432-001`, `D1062-001`, `D8326-024`, `P25`); on any violation, `doc-refs.ts` shall emit `Found:`, `Fix:` directing replacement with a permanent `D*` or `#<n>` ID and `Retest: npm run check:refs -- <file>` (`D40ff-008`). [property] | v0.0 |
+| REQ-GOV-083 | Superseded by REQ-GOV-089 (v1.11). `doc-refs.ts` shall exit 1 on: (a) any broken offline relative file link (verified case-sensitively against actual directory entries and `realpath`-contained strictly within `realpath(repoRoot)` with zero symlink components, keeping external `http(s)://` URLs out of blocking checks per `RFC-0021 REQ-DOC-009`–`010`, and exempting retired `docs/engineering/357-*.csv` and pre-archive `docs/plans/357-rfc-consolidation.md` targets strictly inside immutable historical archives) or broken heading/permanent-H2 anchor (`FIG-`, `EX-`, `REF-`, `TC-`); (b) any `D8efc-001` violation in `docs/decisions.md` (`REQ-GOV-051`); or (c) any `Accepted`/`Implemented` RFC whose `requires` lists a `Rejected` or `Superseded` RFC (`REQ-GOV-062`) (`D1062-001`, `D8efc-001`, `P10`); on any violation, `doc-refs.ts` shall emit `Found:`/`Fix:`/`Retest:` diagnostics naming owner and repair (`D40ff-008`). [example] | v0.0 |
+| REQ-GOV-084 | Superseded by REQ-GOV-094 (v1.11). `doc-refs.ts` shall detect context-free session-relative shorthand outside fenced code blocks, inline code spans, canonical `docs/research/`/`docs/plans/` paths, TypeScript string literals and `REQ-GOV-081` closed exemptions using seven case-sensitive regular expressions — `\bOption\s+(?:[A-D]\b\|\([a-d]\)(?!\w))`, `\bWave\s+(?:[A-D]\|[0-9]+[A-Z]?-[A-Za-z0-9-]+\|\d+)\b`, `\b[Tt]urn\s+\d+\b`, `\bsession\s+[0-9a-f]{4}\s+step\s+\d+\b`, `\bPhase\s+(?:[13-9]\|[1-9]\d+)\b` (excluding tool-evaluation `Phase 2` and bare `step \d+`), retired CSV tokens `\b(?:R\d{3}\|A\d{4})\b` and `\b(?:TBD\|TODO)\b` — emitting advisory warnings (exit 0) across untouched lines in default `audit:refs` and default `check:refs -- <file...>` while exiting 1 on every added/modified (`+`) line under `--staged`/`--diff`, every line of newly added files (`status === 'A'`) and every invocation with `--strict` unless waived via `REQ-GOV-085` (`D1062-001`, `D8326-024`, `P25`); every warning and error shall emit `Found:`/`Fix:`/`Retest:` directing permanent ID replacement and rerun (`D40ff-008`). [property] | v0.0 |
+| REQ-GOV-085 | `doc-refs.ts` shall honor one-line single-token waivers strictly inside Markdown HTML comments (`<!-- check-refs-allow: <token> — <reason> -->` outside fences) or TypeScript comments (`//` or `/* ... */` outside strings; disallowed in JSON), accepting `—` or `--` on the finding's line or immediately preceding line, restricted strictly to the closed waivable rule set (`REQ-GOV-087` superseded/retired/Rejected citations and `REQ-GOV-094` shorthand), requiring a concrete non-wildcard `<token>` and a `P11`-sanitized non-placeholder `<reason>` of at least 10 non-whitespace characters, emitting sanitized active waiver locators (`file:line`, `token`, `reason`) in summary and `--json` output, and exiting 1 on waivers targeting non-waivable rules (`REQ-GOV-088`, `REQ-GOV-089`, `REQ-GOV-055`), malformed syntax, wildcards (`*`), short/placeholder reasons or stale waivers matching zero findings (`D1062-001`); on any waiver defect, `doc-refs.ts` shall emit `Found:`/`Fix:`/`Retest:` naming owner and repair (`D40ff-008`). [example] | v0.0 |
 | REQ-GOV-086 | Every diagnostic emitted by `doc-refs.ts` shall emit repo-relative POSIX paths only, redact absolute home paths, personal emails and raw transcript text, escape or strip all `RFC-0007 REQ-HRN-108` disallowed code points (`P11`), print `Found: <file>:<line> [<rule>] <detail>`, `Fix: <owner and action>` and `Retest: npm run check:refs -- <file>` (or `npm run audit:refs`), and match the `schemaVersion: 1` JSON envelope of Design, "`doc-refs.ts` architecture, exemptions and diagnostics" under `--json` (`D1062-001`, `D40ff-008`); if any test detects an omitted field or unsafe byte leak, then unit and property tests shall fail naming rule and formatter function and direct repair and rerun (`D40ff-008`). [property] | v0.0 |
-| REQ-GOV-087 | `doc-refs.ts` shall skip fenced code blocks and exit 1 whenever an active non-exempt file cites a nonexistent `D<sid4>-<nnn>`, `P<N>`, `REQ-<AREA>-<NNN>`, `F-<AREA>-<NNN>` or `RFC-<NNNN>` identifier (recognizing reserved RFC numbers AND any exact reserved `REQ-<AREA>-<NNN>` range-start token declared in the `Range` column of `rfcs/README.md` `## Requirement ID ranges` — covering both reserved unwritten RFCs such as `REQ-HOC-001` and up, `REQ-ISS-001` to `099` and `REQ-HOK-600` to `649` and unallocated reserved sub-ranges on existing RFCs such as `REQ-UI-243` to `259` — when paired within the same Markdown block with range syntax `to <NNN>`, `–<NNN>`, `-<NNN>` or `and up` tolerating optional inline backticks around the start ID and `<NNN>` end token as defined reserved IDs, while exiting 1 on unreserved or arbitrary nonexistent IDs), or cites a `superseded`, `retired` or `Rejected` `D*`, `REQ-*`, `F-*` or `RFC-*` identifier outside the closed exemption set — where immutable historical archives (`isImmutableArchive`, including dated `docs/engineering/tool-evaluations/<tool>.md` snapshots under `docs/engineering/tool-evaluations/` while excluding active `docs/engineering/tool-evaluations/README.md` and directory `AGENTS.md`/`CLAUDE.md` guides per `D1062-008`, `P17`), `Rejected` and `Superseded` RFC files plus their companion `docs/engineering/rfcs/<NNNN>-<slug>-*.md` supplements (while keeping `REQ-GOV-062` structural checks blocking), `docs/decisions.md` `Source`/`superseded_by` and superseded rows, `docs/features.json` `superseded`/`retired` objects, RFC `Versions:`/`## Sources`/frozen `Superseded by` rows, companion `-test-plan.md` rows starting with `Superseded by`, `rfcs/TEMPLATE.md`, and `rfcs/README.md` `## Requirement ID ranges` and below are exempt from BOTH nonexistent and superseded/retired/Rejected checks, while (i) already-committed `docs/decisions.md` `Decision` and `rationale` cells (keeping nonexistent-ID checks and `REQ-GOV-051` blocking across all rows, and exiting 1 on newly added `+` `docs/decisions.md` rows under `--staged`/`--diff` — keyed by unique row `ID` absent from `HEAD` or `<mergeBase>` so permitted blank-`rationale` backfills under `REQ-GOV-092(2)` stay unflagged — whenever they cite an ID already superseded, retired or Rejected at `<mergeBase>` outside automatic lineage syntax per `D2432-001`, `D1062-001` and `P25`) and (ii) non-RFC top-of-file inline version-changelog paragraphs (`^v\d+\.\d+\s+\(\d{4}-\d{2}-\d{2}\b` blocks in `docs/decisions.md`, `docs/research/README.md`, `docs/engineering/tool-evaluations/README.md`, `docs/plans/*.md` and `agents/prompts/*.md`, explicitly excluding `docs/design-principles.md`'s single latest version header governed by `REQ-GOV-050`; keeping nonexistent-ID checks and `REQ-GOV-082` blocking) are exempt strictly from superseded/retired/Rejected ID failures — or outside automatic lineage syntax joined across consecutive prose lines within the same Markdown block (`supersedes`, `superseding`, `superseded`, `superseded by`, `replaces`, `replacing`, `replaced`, `retires`, `retiring`, `retired`, `rejected`, `folded into`, case-insensitive, optionally followed by `[`, backticks and/or `RFC-NNNN` immediately before the ID) or a valid `REQ-GOV-085` waiver (`D2432-001`, `D1062-001`, `D1062-008`, `P17`, `P25`); on any violation, `doc-refs.ts` shall emit `Found:`, `Fix:` (naming active successor when recorded) and `Retest: npm run check:refs -- <file>` (`D40ff-008`). [property] | v0.0 |
+| REQ-GOV-087 | `doc-refs.ts` shall skip fenced code blocks, validate exact on-disk path case (`caseSensitive: true` against directory entries) for every explicit `check:refs` file target (exiting 1 fail-closed on case mismatches such as `readme.md`, `README.MD`, `agents.md` or `claude.md` so macOS APFS and Windows NTFS cannot bypass active checks), and exit 1 whenever an active non-exempt file cites a nonexistent `D<sid4>-<nnn>`, `P<N>`, `REQ-<AREA>-<NNN>`, `F-<AREA>-<NNN>` or `RFC-<NNNN>` identifier (recognizing reserved RFC numbers AND any exact reserved `REQ-<AREA>-<NNN>` range-start token declared in the `Range` column of `rfcs/README.md` `## Requirement ID ranges` — covering both reserved unwritten RFCs such as `REQ-HOC-001` and up, `REQ-ISS-001` to `099` and `REQ-HOK-600` to `649` and unallocated reserved sub-ranges on existing RFCs such as `REQ-UI-243` to `259` — when paired within the same Markdown block with range syntax `to <NNN>`, `–<NNN>`, `-<NNN>` or `and up` tolerating optional inline backticks around the start ID and `<NNN>` end token as defined reserved IDs, while exiting 1 on unreserved or arbitrary nonexistent IDs), or cites a `superseded`, `retired` or `Rejected` `D*`, `REQ-*`, `F-*` or `RFC-*` identifier outside the closed exemption set — where immutable historical archives (`isImmutableArchive`, adding flat single-level `^docs/engineering/tool-evaluations/[^/]+\.md$` pure path-based snapshots with case-sensitive `.md` extension and zero filename/content date filter while keeping nested `docs/engineering/tool-evaluations/<subdir>/...` active, and applying case-insensitive ASCII basename exclusions for `readme.md`, `agents.md` and `claude.md` across BOTH `docs/engineering/tool-evaluations/` and `docs/research/` per `D1062-008`, `P17`), `Rejected` and `Superseded` RFC files plus their companion `docs/engineering/rfcs/<NNNN>-<slug>-*.md` supplements (while keeping `REQ-GOV-062` structural checks blocking), `docs/decisions.md` `Source`/`superseded_by` and superseded rows, `docs/features.json` `superseded`/`retired` objects, RFC `Versions:`/`## Sources`/frozen `Superseded by` rows, companion `-test-plan.md` rows starting with `Superseded by`, `rfcs/TEMPLATE.md`, and `rfcs/README.md` `## Requirement ID ranges` and below are exempt from BOTH nonexistent and superseded/retired/Rejected checks, while (i) already-committed `docs/decisions.md` `Decision` and `rationale` cells (keeping nonexistent-ID checks and `REQ-GOV-051` blocking across all rows, and exiting 1 on newly added `+` `docs/decisions.md` rows under `--staged`/`--diff` — keyed by unique row `ID` absent from `HEAD` or `<mergeBase>` so permitted blank-`rationale` backfills under `REQ-GOV-092(2)` stay unflagged — whenever they cite an ID already superseded, retired or Rejected at `<mergeBase>` outside automatic lineage syntax per `D2432-001`, `D1062-001` and `P25`) and (ii) non-RFC top-of-file inline version-changelog paragraphs (`^v\d+\.\d+\s+\(\d{4}-\d{2}-\d{2}\b` blocks in `docs/decisions.md`, `docs/research/README.md`, `docs/engineering/tool-evaluations/README.md`, `docs/plans/*.md` and `agents/prompts/*.md`, explicitly excluding `docs/design-principles.md`'s single latest version header governed by `REQ-GOV-050`; keeping nonexistent-ID checks and `REQ-GOV-088` blocking) are exempt strictly from superseded/retired/Rejected ID failures — or outside automatic lineage syntax joined across consecutive prose lines within the same Markdown block (`supersedes`, `superseding`, `superseded`, `superseded by`, `replaces`, `replacing`, `replaced`, `retires`, `retiring`, `retired`, `rejected`, `folded into`, case-insensitive, optionally followed by `[`, backticks and/or `RFC-NNNN` immediately before the ID) or a valid `REQ-GOV-085` waiver (`D2432-001`, `D1062-001`, `D1062-008`, `P17`, `P25`); on any violation, `doc-refs.ts` shall emit `Found:`, `Fix:` (naming active successor when recorded) and `Retest: npm run check:refs -- <file>` (`D40ff-008`). [property] | v0.0 |
+| REQ-GOV-088 | `doc-refs.ts` shall normalize `\r\n`, skip fenced code blocks while preserving inline code spans (so backticked tokens such as `` `RFI <sid4>-<n>` `` are caught), join consecutive prose lines strictly within the same Markdown block (breaking at blank lines, headings, list items, table rows, blockquotes and thematic breaks), enforce `REQ-GOV-087`'s `caseSensitive: true` on-disk target-case check, and exit 1 on every specific `RFI <id>` or `RFIs <id>` citation (case-sensitive on `RFI`/`RFIs`, matching `/\bRFIs?\s+(?:[0-9a-f]{4}-\d+(?:-\d+)?\|\d+)\b/`, including cross-line wraps) outside `docs/decisions.md` `Source` cells, already-committed `docs/decisions.md` `Decision` and `rationale` cells (while remaining strictly blocking and non-waivable on newly added `+` `docs/decisions.md` rows under `--staged`/`--diff` keyed by unique row `ID` absent from `HEAD` or `<mergeBase>` per `D2432-001`, `D1062-001` and `P25`, and on non-RFC `v<M>.<N>` changelog paragraphs), and the full archive/provenance exemptions of `REQ-GOV-087` (including flat single-level `^docs/engineering/tool-evaluations/[^/]+\.md$` snapshots while keeping case-insensitive `readme.md`/`agents.md`/`claude.md` across `tool-evaluations/` and `research/` plus nested `docs/engineering/tool-evaluations/<subdir>/...` active per `D1062-008`, `P17`), while permitting generic process nouns (`"a session RFI"`, `"open RFIs"`, `"raise an RFI"`, bare `` `rfi` `` label) (`D2432-001`, `D1062-001`, `D1062-008`, `D8326-024`, `P17`, `P25`); on any violation, `doc-refs.ts` shall emit `Found:`, `Fix:` directing replacement with a permanent `D*` or `#<n>` ID and `Retest: npm run check:refs -- <file>` (`D40ff-008`). [property] | v0.0 |
+| REQ-GOV-089 | `doc-refs.ts` shall exit 1 on: (a) any broken offline relative file link (verified case-sensitively against actual directory entries and `realpath`-contained strictly within `realpath(repoRoot)` with zero symlink components, keeping external `http(s)://` URLs out of blocking checks per `RFC-0021 REQ-DOC-009`–`010`, and exempting retired `docs/engineering/357-*.csv` and pre-archive `docs/plans/357-rfc-consolidation.md` targets strictly inside `REQ-GOV-087` `isImmutableArchive` files — including flat single-level `^docs/engineering/tool-evaluations/[^/]+\.md$` snapshots while keeping all other offline relative links blocking on archives and keeping retired `357-*` links blocking on active `readme.md`/`agents.md`/`claude.md` case-insensitively and nested `docs/engineering/tool-evaluations/<subdir>/...` per `D1062-008`, `P17`) or broken heading/permanent-H2 anchor (`FIG-`, `EX-`, `REF-`, `TC-`); (b) any `D8efc-001` violation in `docs/decisions.md` (`REQ-GOV-051`); or (c) any `Accepted`/`Implemented` RFC whose `requires` lists a `Rejected` or `Superseded` RFC (`REQ-GOV-062`) (`D1062-001`, `D1062-008`, `D8efc-001`, `P10`, `P17`); on any violation, `doc-refs.ts` shall emit `Found:`/`Fix:`/`Retest:` diagnostics naming owner and repair (`D40ff-008`). [example] | v0.0 |
+| REQ-GOV-094 | `doc-refs.ts` shall enforce `REQ-GOV-087`'s `caseSensitive: true` on-disk target-case check and detect context-free session-relative shorthand outside fenced code blocks, inline code spans, canonical `docs/research/`/`docs/plans/` paths, TypeScript string literals and `REQ-GOV-087` closed exemptions (including flat single-level `^docs/engineering/tool-evaluations/[^/]+\.md$` snapshots while keeping case-insensitive `readme.md`/`agents.md`/`claude.md` and nested `docs/engineering/tool-evaluations/<subdir>/...` active per `D1062-008`, `P17`) using seven case-sensitive regular expressions — `\bOption\s+(?:[A-D]\b\|\([a-d]\)(?!\w))`, `\bWave\s+(?:[A-D]\|[0-9]+[A-Z]?-[A-Za-z0-9-]+\|\d+)\b`, `\b[Tt]urn\s+\d+\b`, `\bsession\s+[0-9a-f]{4}\s+step\s+\d+\b`, `\bPhase\s+(?:[13-9]\|[1-9]\d+)\b` (excluding tool-evaluation `Phase 2` and bare `step \d+`), retired CSV tokens `\b(?:R\d{3}\|A\d{4})\b` and `\b(?:TBD\|TODO)\b` — emitting advisory warnings (exit 0) across untouched lines in default `audit:refs` and default `check:refs -- <file...>` while exiting 1 on every added/modified (`+`) line under `--staged`/`--diff`, every line of newly added files (`status === 'A'`) and every invocation with `--strict` unless waived via `REQ-GOV-085` (`D1062-001`, `D1062-008`, `D8326-024`, `P17`, `P25`); every warning and error shall emit `Found:`/`Fix:`/`Retest:` directing permanent ID replacement and rerun (`D40ff-008`). [property] | v0.0 |
 
 ### Diff-derived PR transitions and five-harness visibility
 
@@ -331,8 +341,12 @@ top-level keys:
   (standalone constitution per `D2ffd-002`, zero mandatory `decisions` array).
 - `requirements`: map keyed by `REQ-<AREA>-<NNN>` -> `{ id, rfc, active,
   superseded_by: string[], proof_tags: string[], decisions: string[],
-  features: string[], evidence }` where `evidence` records all seven
-  `D2882-019` stages independently with closed offline types and derivations:
+  features: string[], evidence }` where `superseded_by` extracts direct
+  successor `REQ-*` IDs strictly from the leading `Superseded by` clause before
+  the first `.`, `(` or newline (`/^Superseded by\b([^.(\n]*)/i`), excluding
+  citations inside the preserved superseded requirement body, and `evidence`
+  records all seven `D2882-019` stages independently with closed offline types
+  and derivations:
   1. `specification`: `{ rfc: string, line: number, status: "Proposed" |
      "Accepted" | "Implemented" | "Rejected" | "Superseded" }`.
   2. `acceptance`: `{ accepted: boolean, date: string | null, decision: string
@@ -483,7 +497,7 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
   Markdown fences and inline code spans using a single-pass character-loop
   scanner (zero backreference regexes, eliminating `O(n^2)` ReDoS on unclosed
   backticks).
-- **Cross-line `RFI` scanning (`REQ-GOV-082`):** Normalizes `\r\n`, skips
+- **Cross-line `RFI` scanning (`REQ-GOV-088`):** Normalizes `\r\n`, skips
   fenced blocks only (keeping inline code spans so backticked tokens such as
   `` `RFI <sid4>-<n>` `` are detected), joins consecutive lines strictly
   within one Markdown block, retains a char-offset-to-line map, and
@@ -498,7 +512,11 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
   `docs/features.json`, parses JSON structurally and exempts `superseded`/
   `retired` feature entries while validating `REQ-GOV-053` fields.
 - **Closed exemptions, reserved range starts and lineage matching
-  (`REQ-GOV-087`, `083`):** Reserved RFC numbers AND any exact reserved
+  (`REQ-GOV-087`, `088`, `089`, `094`):** Explicit `check:refs` file targets
+  validate exact on-disk path case (`caseSensitive: true` against actual
+  directory entries) so mixed-case caller arguments (`readme.md`, `README.MD`,
+  `agents.md`, `claude.md`) fail closed on macOS APFS and Windows NTFS rather
+  than bypassing active checks. Reserved RFC numbers AND any exact reserved
   `REQ-<AREA>-<NNN>` range-start token declared in the `Range` column of
   `rfcs/README.md` `## Requirement ID ranges` (covering both reserved unwritten
   RFCs such as `REQ-HOC-001` and up, `REQ-ISS-001` to `099`, and
@@ -508,19 +526,20 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
   optional inline backticks around the start ID and `<NNN>` end token) count as
   defined reserved IDs (unreserved or arbitrary nonexistent IDs still exit 1).
   The full closed exemption set exempts the following scopes from nonexistent,
-  superseded/retired/Rejected and `REQ-GOV-082` `RFI` checks: immutable
-  archives (`isImmutableArchive`: `docs/engineering/rfcs/*-history.md`,
-  `docs/*-history.md`, `docs/research/README-history.md`,
-  `docs/engineering/tool-evaluations/README-history.md`, dated
-  `docs/engineering/tool-evaluations/<tool>.md` snapshots under
-  `docs/engineering/tool-evaluations/` excluding
-  `docs/engineering/tool-evaluations/README.md` and directory
-  `AGENTS.md`/`CLAUDE.md` guides per `D1062-008`, `docs/progress-history/**`,
-  `docs/research/**` excluding `docs/research/README.md` and directory
-  `AGENTS.md`/`CLAUDE.md` guides, `docs/plans/completed/**`,
-  `docs/engineering/357-baseline.md`,
+  superseded/retired/Rejected, `REQ-GOV-088` `RFI` and `REQ-GOV-094` shorthand
+  checks: immutable archives (`isImmutableArchive`:
+  `docs/engineering/rfcs/*-history.md`, `docs/*-history.md`,
+  `docs/research/README-history.md`,
+  `docs/engineering/tool-evaluations/README-history.md`, flat single-level
+  `^docs/engineering/tool-evaluations/[^/]+\.md$` pure path-based snapshots
+  with case-sensitive `.md` extension and zero filename/content date filter —
+  keeping nested `docs/engineering/tool-evaluations/<subdir>/...` active —
+  excluding ASCII case-insensitive basenames `readme.md`, `agents.md` and
+  `claude.md` per `D1062-008`, `docs/progress-history/**`, `docs/research/**`
+  excluding ASCII case-insensitive basenames `readme.md`, `agents.md` and
+  `claude.md`, `docs/plans/completed/**`, `docs/engineering/357-baseline.md`,
   `docs/engineering/357-consolidation-report.md`, `docs/engineering/reviews/**`,
-  also exempt from retired `357-*.csv` and pre-archive
+  also exempt under `REQ-GOV-089` from retired `357-*.csv` and pre-archive
   `357-rfc-consolidation.md` link failures while still checking all other
   offline links); `Rejected` and `Superseded` RFC files plus their companion
   `docs/engineering/rfcs/<NNNN>-<slug>-*.md` supplements (while keeping
@@ -531,7 +550,7 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
   `Superseded by`; `rfcs/TEMPLATE.md`; and `rfcs/README.md`
   `## Requirement ID ranges` and below. In addition, (i) already-committed
   `docs/decisions.md` `Decision` and `rationale` cells are exempt strictly from
-  superseded/retired/Rejected ID failures (and grandfathered from `REQ-GOV-082`
+  superseded/retired/Rejected ID failures (and grandfathered from `REQ-GOV-088`
   `RFI` failures, while keeping nonexistent-ID checks and `REQ-GOV-051`
   blocking on every row and exiting 1 on newly added `+` `docs/decisions.md`
   rows under `--staged`/`--diff` — keyed by unique row `ID` absent from `HEAD`
@@ -546,7 +565,7 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
   `agents/prompts/*.md`, explicitly excluding `docs/design-principles.md`'s
   single latest version header governed by `REQ-GOV-050`) are exempt strictly
   from superseded/retired/Rejected ID failures (keeping nonexistent-ID and
-  `REQ-GOV-082` `RFI` checks blocking). Outside closed exemptions, lineage
+  `REQ-GOV-088` `RFI` checks blocking). Outside closed exemptions, lineage
   phrases (`supersedes`, `superseding`, `superseded`, `superseded by`,
   `replaces`, `replacing`, `replaced`, `retires`, `retiring`, `retired`,
   `rejected`, `folded into`, case-insensitive, optionally followed by `[`,
@@ -705,7 +724,17 @@ Ordered delivery milestones tracked in
    `trace -- --check`, `governance-diff.ts` and targeted `check:refs --diff`
    in PR metadata; closure trigger: `#454` achieving `npm run audit:refs`
    exit `0` and wiring `audit:refs` into `npm run check` and `ci.yml`
-   `guard`). Untouched Proposed harness specs/reference supplements
+   `guard`). Under `#454`, land the `D1062-008` `isImmutableArchive` cutover
+   (`REQ-GOV-087`–`089`, `094`), migrate active consumer and test ID references
+   across `tools/repo-check/src/doc-refs.ts`,
+   `tools/repo-check/test/doc-refs.test.ts`, `docs/design-principles.md` (with
+   `npm run agents:sync`), `rfcs/0000-rfc-process.md`,
+   `docs/engineering/rfcs/0000-rfc-process-test-plan.md`,
+   `docs/plans/424-unified-governance-lifecycle.md`, `docs/progress.md` and
+   `docs/engineering/tool-evaluations/README.md`, and include required
+   `RFC-0008 REQ-BLD-045` and `REQ-BLD-048` `## Test changes` disclosures in
+   the `#454` pull request body. Untouched Proposed harness specs/reference
+   supplements
    (`RFC-0017`, `0018`, `0017`/`0019`/`0020`/`0023-reference.md`) drop
    Rejected `0032` during their `D8efc-003` acceptance reviews (or during
    `#424`/`#454` citation cleanup).
@@ -774,9 +803,23 @@ Ordered delivery milestones tracked in
   across `>= 20` tasks show `> 10%` wrong-RFC selection. If concurrent RFC PRs
   across `>= 10` RFC merges in a rolling 30-day UTC window hit generated-index
   merge conflicts on `> 20%` of merges, move index regeneration to a post-merge
-  bot workflow (S1). If `REQ-GOV-084` shorthand checks force `> 5` waivers per
+  bot workflow (S1). If `REQ-GOV-094` shorthand checks force `> 5` waivers per
   10 PRs, tighten the offending regex pattern rather than disabling
   `audit:refs`.
+- **Tool-evaluation snapshot archive alternatives (`D1062-008`,
+  `REQ-GOV-087`–`089`, `094`):** Rejected (a) Do Nothing (rewriting 30 dated
+  2026-12-09 `docs/engineering/tool-evaluations/<tool>.md` snapshots to clear
+  289 historical citations, which mutates point-in-time evaluation evidence
+  contrary to `P17`/`P25`), (b) per-file `check-refs-allow:` waivers (cannot
+  waive `REQ-GOV-088` `RFI` hits and creates permanent waiver noise), and (c)
+  diff-gated new-file checks (`status === 'A'` only, adding diff-context
+  complexity before any new-snapshot defect is observed). Drawback: newly
+  authored flat `<tool>.md` snapshots inherit archive exemption from
+  nonexistent/superseded/`RFI`/shorthand checks; quantified reversal trigger
+  (owner: `session commander`): if `>= 3` newly authored tool-evaluation PRs
+  land with broken/stale citations or `TBD`/`TODO` placeholders, narrow
+  `REQ-GOV-087` to run full active checks on `status === 'A'` additions under
+  `--staged`/`--diff`.
 
 ## Security and privacy
 
@@ -822,10 +865,26 @@ Ordered delivery milestones tracked in
   mitigated by mandatory audit notices whenever `accepted_by` is absent from
   `<mergeBase>`, GitHub rulesets, independent `compliance-verifier` and
   maintainer review prior to merge.
-- **Residual shorthand risk:** Heuristic shorthand patterns (`REQ-GOV-084`)
+- **Residual shorthand risk:** Heuristic shorthand patterns (`REQ-GOV-094`)
   cannot catch every novel informal phrase and may flag unforeseen prose;
   mitigated by advisory default on legacy lines, strict enforcement on added
   lines and closed-rule audited waivers (`REQ-GOV-085`).
+- **Residual tool-evaluation archive risk (`D1062-008`, `REQ-GOV-087`–`089`,
+  `094`):** Exempting flat single-level
+  `^docs/engineering/tool-evaluations/[^/]+\.md$` snapshots in
+  `isImmutableArchive` omits nonexistent, superseded, `RFI` and shorthand
+  checks on newly authored `<tool>.md` records as well as historical ones.
+  Owner: `session commander`. Compensating controls: active checks remain
+  enforced on `docs/engineering/tool-evaluations/README.md`, directory
+  `AGENTS.md`/`CLAUDE.md` guides (case-insensitively) and nested
+  `docs/engineering/tool-evaluations/<subdir>/...` files, exact
+  `caseSensitive: true` on-disk target validation blocks APFS/NTFS case bypass,
+  `.github/tool-pins.json` and `tool-pins.ts` enforce dependency pins under
+  `P13`, `REQ-GOV-089` keeps non-retired offline relative links blocking on
+  every snapshot, and `doc-reviewer` plus independent PR review audit new
+  records. Revisit trigger: if `>= 3` newly authored tool-evaluation PRs land
+  with broken/stale citations or `TBD`/`TODO` placeholders, narrow
+  `REQ-GOV-087` to check `status === 'A'` additions under `--staged`/`--diff`.
 - **Residual bot-exemption revocation scope:** `REQ-GOV-063(a)` and
   `REQ-GOV-092(6)` revoke bot exemptions on `{docs/design-principles.md,
   docs/decisions.md, rfcs/NNNN-*.md, docs/features.json,
@@ -861,8 +920,8 @@ Ordered delivery milestones tracked in
 ## Test plan
 
 Detailed verification tables for v0.0 failing feature `F-GOV-003`
-(`REQ-GOV-050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`, `082`–`087`,
-`090`–`093`) and v0.1 failing feature `F-GOV-004` (`REQ-GOV-100`) — covering
+(`REQ-GOV-050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`, `085`–`094`) and
+v0.1 failing feature `F-GOV-004` (`REQ-GOV-100`) — covering
 real-environment CLI/Git tests (`TC-0040-01`) and unit, property, integration
 and negative-control suites (`TC-0040-02`) — live in
 [0040-governance-lifecycle-test-plan.md](../docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md)

@@ -43,7 +43,7 @@ shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
     and synced `agents/` prompts and rules (`compliance-verifier.md` v1.9,
     `rfc-reviewer.md` v2.1, `rfc-writer.md` v1.8, `rfcs.md`, `harness.md`).
     Converged and merged Proposed
-    [RFC-0040](../rfcs/0040-governance-lifecycle.md) (v1.7, `REQ-GOV-050`–`100`)
+    [RFC-0040](../rfcs/0040-governance-lifecycle.md) (v1.7, `REQ-GOV-*`)
     and supplements plus coordinated amendments to `RFC-0000`, `0005`, `0008`,
     `0015`, `0016`, `0030`–`0032` (`0032` Rejected per `D2ffd-002`) and `0036`,
     registering `F-GOV-003` and `F-GOV-004` in [features.json](features.json).
@@ -290,7 +290,7 @@ companion supplements, and backfilled `#435`'s squash SHA (`80595d0d`).
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (highest
     priority; v0.0; blocks `#426` and `#357`): author and converge `RFC-0040`
-    (`REQ-GOV-050`–`149`) plus coordinated RFC amendments, then implement
+    (`REQ-GOV-*`) plus coordinated RFC amendments, then implement
     `tools/governance/`, strict inline RFC YAML frontmatter, compact 5-column
     `rfc-summary.md`, `check:refs`/`audit:refs`, lossless migration and
     retirement of all six `357-*.csv` ledgers (`D2ffd-001`–`005`).

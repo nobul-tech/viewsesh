@@ -22,7 +22,7 @@
       ],
       "status": "failing",
       "tests": [],
-      "note": "RFC-0000 v1.8 defines the active v0.0 governance, frozen-ID keep-ID exceptions (REQ-GOV-026 superseding REQ-GOV-004), post-acceptance amendment UTC timing (REQ-GOV-027), feature four-status lifecycle (REQ-GOV-028), paired test-plan negative controls (REQ-GOV-029, D1062-006) and companion-supplement contract (REQ-GOV-001 to 003, 005, 016 to 020, 026 to 029). Superseded REQ-GOV-006 to 015 are replaced by Accepted RFC-0040 (REQ-GOV-051 to 080, REQ-GOV-082 to 090, F-GOV-003, #424, D1062-002) and Accepted RFC-0016 REQ-DLV-065 (F-DLV-060, #316/#424). Checker, generation, adverse cases and independent proof remain tracked in #424."
+      "note": "RFC-0000 v1.8 defines the active v0.0 governance, frozen-ID keep-ID exceptions (REQ-GOV-026 superseding REQ-GOV-004), post-acceptance amendment UTC timing (REQ-GOV-027), feature four-status lifecycle (REQ-GOV-028), paired test-plan negative controls (REQ-GOV-029, D1062-006) and companion-supplement contract (REQ-GOV-001 to 003, 005, 016 to 020, 026 to 029). Superseded REQ-GOV-006 to 015 are replaced by Accepted RFC-0040 (REQ-GOV-051 to 080, 085 to 094, F-GOV-003, #424, D1062-002) and Accepted RFC-0016 REQ-DLV-065 (F-DLV-060, #316/#424). Checker, generation, adverse cases and independent proof remain tracked in #424."
     },
     {
       "id": "F-GOV-002",
@@ -55,16 +55,16 @@
         "REQ-GOV-075",
         "REQ-GOV-076",
         "REQ-GOV-080",
-        "REQ-GOV-082",
-        "REQ-GOV-083",
-        "REQ-GOV-084",
         "REQ-GOV-085",
         "REQ-GOV-086",
         "REQ-GOV-087",
+        "REQ-GOV-088",
+        "REQ-GOV-089",
         "REQ-GOV-090",
         "REQ-GOV-091",
         "REQ-GOV-092",
-        "REQ-GOV-093"
+        "REQ-GOV-093",
+        "REQ-GOV-094"
       ],
       "status": "failing",
       "tests": [
