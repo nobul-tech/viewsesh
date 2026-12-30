@@ -28,6 +28,13 @@ import {
   type SectionName,
 } from '../../ci/src/pr-body.ts';
 import { type ParsedFrontmatter, parseFrontmatter, stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
+import {
+  loadTemplateFromRoot,
+  parseRfcReviewFilename,
+  parseTemplateSections,
+  TEMPLATE_REL_PATH,
+  validateReviewReportContent,
+} from '../../repo-check/src/review-reports.ts';
 import { isGeneratedMarkdownPath, toPosix } from './generated.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -346,9 +353,92 @@ export function isRfcReviewTriggerPath(relPath: string): boolean {
   return RFC_NUMBERED_RE.test(toPosix(relPath));
 }
 
-/** Verifies PRs touching `rfcs/NNNN-*.md` carry a passing `## RFC review` verdict block or valid mechanical exemption (REQ-GOV-025, REQ-HRN-180, REQ-GOV-063). */
+const REPORT_REMEDIATION =
+  'Commit a validated review record under docs/engineering/reviews/rfcs/, record its path in REPORT: under ## RFC review, and rerun npm run check:review and npm run ci:doc-review.';
+
+function readGitBlob(root: string, ref: string, relPosix: string): string | null {
+  const ls = runGit(root, ['ls-tree', ref, '--', relPosix]);
+  if (ls.status !== 0 || ls.stdout.trim() === '') return null;
+  const show = runGit(root, ['show', `${ref}:${relPosix}`]);
+  if (show.status !== 0) return null;
+  return show.stdout;
+}
+
+/**
+ * REQ-GOV-033: validates REPORT: paths against committed `<head>` blobs (when `headSha` is provided)
+ * or workspace `root` for existence, triggered RFC coverage, and review-reports.ts schema validity
+ * without echoing raw PR text (REQ-HRN-071).
+ */
+function validateRfcReviewReports(root: string, triggerFiles: readonly string[], verdicts: readonly RfcReviewBlock[], headSha?: string): string[] {
+  const triggeredRfcNums = [...new Set(triggerFiles.map((f) => RFC_NUMBERED_RE.exec(f)?.[1]).filter((n): n is string => n !== undefined))].sort();
+
+  let templateResult: ReturnType<typeof parseTemplateSections>;
+  if (headSha !== undefined) {
+    const headTemplate = readGitBlob(root, headSha, TEMPLATE_REL_PATH);
+    templateResult = headTemplate !== null ? parseTemplateSections(headTemplate) : loadTemplateFromRoot(root);
+  } else {
+    templateResult = loadTemplateFromRoot(root);
+  }
+  if (!templateResult.ok) {
+    return [`REPORT: cannot validate review report schema because ${TEMPLATE_REL_PATH} is missing or unreadable`];
+  }
+
+  const defects: string[] = [];
+  for (const v of verdicts) {
+    const tokens = v.report.split(',').map((s) => s.trim());
+    const coveredRfcs = new Set<string>();
+    for (const tok of tokens) {
+      const parsed = parseRfcReviewFilename(tok);
+      if (!parsed.ok) {
+        defects.push(
+          'REPORT: malformed review report path (expected committed docs/engineering/reviews/rfcs/<NNNN>-<slug>-review-v<M.N>-<YYYY>-<MM>-<DD>-<HH>-<MM>.md with valid UTC timestamp)',
+        );
+        continue;
+      }
+      const reportRel = parsed.parsed.rel;
+      let content: string | null = null;
+      if (headSha !== undefined) {
+        content = readGitBlob(root, headSha, reportRel);
+        if (content === null) {
+          defects.push(`REPORT: committed file ${reportRel} is absent from <head>`);
+          continue;
+        }
+      } else {
+        const abs = path.resolve(root, ...reportRel.split('/'));
+        if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+          defects.push(`REPORT: file ${reportRel} is absent from workspace root`);
+          continue;
+        }
+        content = fs.readFileSync(abs, 'utf8');
+      }
+      const schemaDefects = validateReviewReportContent(reportRel, content, templateResult.sections);
+      const first = schemaDefects[0];
+      if (first !== undefined) {
+        defects.push(
+          `REPORT: file ${reportRel} fails review-reports.ts schema validation (${schemaDefects.length} defect(s), line ${first.line}: ${first.message})`,
+        );
+        continue;
+      }
+      coveredRfcs.add(parsed.parsed.rfc);
+    }
+
+    const uncovered = triggeredRfcNums.filter((n) => !coveredRfcs.has(n));
+    if (uncovered.length > 0) {
+      defects.push(`REPORT: omits a validated review report covering triggered RFC number(s) ${uncovered.map((n) => `RFC-${n}`).join(', ')}`);
+    }
+  }
+
+  return [...new Set(defects)];
+}
+
+/** Verifies PRs touching `rfcs/NNNN-*.md` carry a passing `## RFC review` verdict block or valid mechanical exemption (REQ-GOV-025, REQ-GOV-033, REQ-HRN-180, REQ-GOV-063). */
 export function checkPrRfcReview(
-  input: PrDocReviewInput & { deletedRfcFiles?: readonly string[]; rfcDisqualifiers?: readonly RfcMechanicalDisqualifier[]; rfcDiffChecked?: boolean },
+  input: PrDocReviewInput & {
+    deletedRfcFiles?: readonly string[];
+    rfcDisqualifiers?: readonly RfcMechanicalDisqualifier[];
+    rfcDiffChecked?: boolean;
+    rfcHeadSha?: string;
+  },
 ): PrRfcReviewResult {
   const triggerFiles = [...new Set([...input.changedFiles, ...(input.deletedRfcFiles ?? [])].map(toPosix).filter(isRfcReviewTriggerPath))].sort();
   const govOrBotTouched =
@@ -380,12 +470,23 @@ export function checkPrRfcReview(
     }
     if (badFields.length > 0) {
       const uniqueFields = [...new Set(badFields)];
+      const action = uniqueFields.includes('REPORT')
+        ? `Resolve all open findings and fix invalid ## RFC review field values per RFC-0000 "RFC review contract". ${REPORT_REMEDIATION}`
+        : 'Resolve all open findings and fix invalid ## RFC review field values per RFC-0000 "RFC review contract", re-run agents/prompts/rfc-reviewer.md independently, and update ## RFC review.';
       findings.push({
         triggerFiles,
         reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) with invalid or non-passing ## RFC review field(s): ${uniqueFields.join(', ')}`,
-        action:
-          'Resolve all open findings and fix invalid ## RFC review field values per RFC-0000 "RFC review contract", re-run agents/prompts/rfc-reviewer.md independently, and update ## RFC review.',
+        action,
       });
+    } else {
+      const reportDefects = validateRfcReviewReports(input.root ?? REPO_ROOT, triggerFiles, verdicts, input.rfcHeadSha);
+      if (reportDefects.length > 0) {
+        findings.push({
+          triggerFiles,
+          reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) with invalid ## RFC review ${reportDefects.join('; ')}`,
+          action: REPORT_REMEDIATION,
+        });
+      }
     }
   } else if (exemptions.length > 0) {
     if (input.rfcDiffChecked !== true) {
@@ -427,6 +528,7 @@ export function checkPrReviews(
     deletedRfcFiles?: readonly string[];
     rfcDisqualifiers?: readonly RfcMechanicalDisqualifier[];
     rfcDiffChecked?: boolean;
+    rfcHeadSha?: string;
   },
 ): PrReviewsResult {
   const mode = input.mode ?? 'all';
@@ -477,7 +579,9 @@ export function formatPrReviewsReport(result: PrReviewsResult): string {
     lines.push(...result.compliance.findings.map((f) => `REQ-HRN-278/REQ-PRC-026 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`));
   }
   if (result.rfc !== undefined && !result.rfc.ok) {
-    lines.push(...result.rfc.findings.map((f) => `REQ-GOV-025/REQ-HRN-180/REQ-GOV-063 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`));
+    lines.push(
+      ...result.rfc.findings.map((f) => `REQ-GOV-025/REQ-GOV-033/REQ-HRN-180/REQ-GOV-063 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`),
+    );
   }
   return sanitizeReportText(`${lines.join('\n')}\n`);
 }
@@ -709,6 +813,7 @@ function changedFilesFromGitRange(root: string, range: string) {
   const botAuthorsJson = readBotAuthorsFromRef(root, mergeBase);
   if (mergeBase === headSha) {
     return {
+      headSha,
       changedFiles: [] as string[],
       removedCodexFiles: [] as string[],
       deletedRfcFiles: [] as string[],
@@ -755,7 +860,7 @@ function changedFilesFromGitRange(root: string, range: string) {
       else if (status === 'M') rfcDisqualifiers.push(...inspectModifiedRfcDiff(root, mergeBase, headSha, file));
     }
   }
-  return { changedFiles, removedCodexFiles, deletedRfcFiles, rfcDisqualifiers, governanceOrBotListTouched, botAuthorsJson };
+  return { headSha, changedFiles, removedCodexFiles, deletedRfcFiles, rfcDisqualifiers, governanceOrBotListTouched, botAuthorsJson };
 }
 
 const USAGE = `Usage: node tools/md-lint/src/pr-review-check.ts [options]
@@ -940,6 +1045,7 @@ function main(args: string[]): number {
     deletedRfcFiles: range?.deletedRfcFiles,
     rfcDisqualifiers: range?.rfcDisqualifiers,
     rfcDiffChecked: parsed.range !== undefined,
+    rfcHeadSha: range?.headSha,
     governanceOrBotListTouched: range?.governanceOrBotListTouched,
     prBody,
     prAuthorLogin,

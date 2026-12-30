@@ -15,7 +15,7 @@
     "tools/*"
   ],
   "scripts": {
-    "check": "npm run check:leaks -- --before && npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run governance:sync -- --check && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins && npm run check:progress && npm run progress:rotate -- --check && npm run issues:sync -- --check && npm run audit:issues && npm run check:leaks -- --after",
+    "check": "npm run check:leaks -- --before && npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run governance:sync -- --check && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins && npm run check:progress && npm run progress:rotate -- --check && npm run issues:sync -- --check && npm run audit:issues && npm run audit:reviews && npm run check:leaks -- --after",
     "smoke": "npm run typecheck && npm run test:unit",
     "lint": "node --import ./tools/repo-check/src/test-isolation.ts tools/repo-check/src/lint-format.ts lint",
     "format": "biome format --write",
@@ -34,6 +34,8 @@
     "governance:sync": "node tools/governance/src/governance-sync.ts",
     "check:refs": "node tools/repo-check/src/doc-refs.ts",
     "audit:refs": "node tools/repo-check/src/doc-refs.ts --all",
+    "check:review": "node tools/repo-check/src/review-reports.ts",
+    "audit:reviews": "node tools/repo-check/src/review-reports.ts --all",
     "rfc": "node tools/governance/src/rfc-reader.ts",
     "trace": "node tools/governance/src/trace.ts",
     "features:check": "node --import ./tools/repo-check/src/test-isolation.ts tools/features/src/features-check.ts",

@@ -10,6 +10,7 @@
 import path from 'node:path';
 import { isPlaceholderText } from '../../governance/src/decisions.ts';
 import { stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
+import { parseRfcReviewFilename } from '../../repo-check/src/review-reports.ts';
 
 export const REQUIRED_SECTIONS = [
   'Summary',
@@ -54,6 +55,7 @@ export type RfcReviewBlock = {
   dispositionLedger: string;
   blocking: string;
   evidence: string;
+  report: string;
 };
 export type RfcReviewExempt = { reason: string; line: number };
 export type DecisionRolloutResult =
@@ -130,6 +132,7 @@ const RFC_FIELD_PATTERNS: readonly (readonly [keyof Omit<RfcReviewBlock, 'verdic
   ['dispositionLedger', 'DISPOSITION-LEDGER', /^DISPOSITION-LEDGER:\s*(\S.*)$/i],
   ['blocking', 'BLOCKING', /^BLOCKING:\s*(\S.*)$/i],
   ['evidence', 'EVIDENCE', /^EVIDENCE:\s*(\S.*)$/i],
+  ['report', 'REPORT', /^REPORT:\s*(\S.*)$/i],
 ];
 
 const isBlank = (ch: string | undefined): boolean => ch === ' ' || ch === '\t';
@@ -671,7 +674,8 @@ export function rfcReviewBlocks(body: string, rejected: string[] = []): RfcRevie
       block.unresolvedFeedback !== undefined &&
       block.dispositionLedger !== undefined &&
       block.blocking !== undefined &&
-      block.evidence !== undefined
+      block.evidence !== undefined &&
+      block.report !== undefined
     ) {
       results.push({
         verdict: block.verdict,
@@ -687,10 +691,14 @@ export function rfcReviewBlocks(body: string, rejected: string[] = []): RfcRevie
         dispositionLedger: block.dispositionLedger,
         blocking: block.blocking,
         evidence: block.evidence,
+        report: block.report,
       });
     } else if (block.start !== undefined) {
+      const reportGuidance = missing.includes('REPORT')
+        ? ' Commit a validated review record under docs/engineering/reviews/rfcs/, record its path in REPORT:, and rerun npm run check:review and npm run ci:doc-review.'
+        : '';
       rejected.push(
-        `RFC review line ${block.start}: ignored block (${block.foreign ?? `missing ${missing.join(', ')}`}). Run agents/prompts/rfc-reviewer.md and record the full VERDICT: pass block under ## RFC review.`,
+        `RFC review line ${block.start}: ignored block (${block.foreign ?? `missing ${missing.join(', ')}`}). Run agents/prompts/rfc-reviewer.md and record the full VERDICT: pass block under ## RFC review.${reportGuidance}`,
       );
     }
     block = {};
@@ -825,6 +833,16 @@ export function rfcReviewBlockDefects(block: RfcReviewBlock): string[] {
   }
 
   if (isRfcPlaceholder(block.evidence)) bad.push('EVIDENCE');
+
+  const reportTokens = block.report.split(',').map((s) => s.trim());
+  if (
+    isRfcPlaceholder(block.report) ||
+    block.report.includes('...') ||
+    reportTokens.length === 0 ||
+    reportTokens.some((tok) => tok === '' || !parseRfcReviewFilename(tok).ok)
+  ) {
+    bad.push('REPORT');
+  }
 
   return bad;
 }

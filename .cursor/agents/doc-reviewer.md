@@ -5,7 +5,7 @@ model: inherit
 readonly: false
 ---
 
-<!-- Generated from agents/prompts/doc-reviewer.md (REQ-HRN-005, REQ-HRN-015);
+<!-- Generated from agents/prompts/doc-reviewer.md (REQ-HRN-005, REQ-HRN-015, REQ-HRN-183);
      edit the source and run npm run agents:sync. -->
 
 # Doc reviewer
