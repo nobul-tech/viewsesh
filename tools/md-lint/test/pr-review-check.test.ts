@@ -1452,7 +1452,7 @@ test('REQ-GOV-063 environment: dual mergeBase/head fence-aware H2 mapping disqua
   delete cleanEnv.GITHUB_EVENT_PATH;
   const git = (args: string[], input?: string): string => {
     const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', env: cleanEnv, input });
-    assert.equal(r.status, 0, `git ${args.join(' ')} failed: ${r.stderr}`);
+    assert.equal(r.status, 0, `git ${args.join(' ')} failed (status=${r.status}): stderr=${JSON.stringify(r.stderr)} stdout=${JSON.stringify(r.stdout)}`);
     return r.stdout.trim();
   };
 
@@ -1500,7 +1500,7 @@ test('REQ-GOV-063 environment: dual mergeBase/head fence-aware H2 mapping disqua
       (s) => s.replace('Deep design clause line 55.', 'Deep design clause line 55 amended.'),
       /edit outside non-normative section allowlist/i,
     ],
-    ['delete-design-heading', 'rfcs/0010-sample.md', (s) => s.replace('## Design\n', ''), /H2 heading line modified or deleted/i],
+    ['delete-design-heading', 'rfcs/0010-sample.md', (s) => s.replace(/## Design\r?\n/, ''), /H2 heading line modified or deleted/i],
     [
       'insert-motivation-in-design',
       'rfcs/0010-sample.md',
@@ -1535,13 +1535,13 @@ test('REQ-GOV-063 environment: dual mergeBase/head fence-aware H2 mapping disqua
     [
       'delete-fence-in-motivation',
       'rfcs/0013-fenced-motivation.md',
-      (s) => s.replace('```text\nFenced motivation example.\n```', 'Fenced motivation example.'),
+      (s) => s.replace(/```text\r?\nFenced motivation example\.\r?\n```/, 'Fenced motivation example.'),
       /fenced code block boundary modified or deleted/i,
     ],
     [
       'modify-fence-in-motivation',
       'rfcs/0013-fenced-motivation.md',
-      (s) => s.replace('```text\nFenced motivation example.\n```', '~~~md\nFenced motivation example.\n~~~'),
+      (s) => s.replace(/```text\r?\nFenced motivation example\.\r?\n```/, '~~~md\nFenced motivation example.\n~~~'),
       /fenced code block boundary/i,
     ],
   ];
@@ -1549,7 +1549,9 @@ test('REQ-GOV-063 environment: dual mergeBase/head fence-aware H2 mapping disqua
   for (const [label, relFile, transform, reasonRe] of disqualifiedCases) {
     git(['checkout', '-q', '-B', `h2-${label}`, baseSha]);
     const current = fs.readFileSync(path.join(dir, relFile), 'utf8');
-    fs.writeFileSync(path.join(dir, relFile), transform(current), 'utf8');
+    const updated = transform(current);
+    assert.notEqual(updated, current, `fixture transform "${label}" must modify ${relFile}`);
+    fs.writeFileSync(path.join(dir, relFile), updated, 'utf8');
     git(['add', relFile]);
     git(['commit', '-q', '-m', `docs: ${label}`]);
     const headSha = git(['rev-parse', 'HEAD']);
@@ -1639,4 +1641,113 @@ test('REQ-GOV-063 environment: dual mergeBase/head fence-aware H2 mapping disqua
   const okFencedSha = git(['rev-parse', 'HEAD']);
   const okFencedRes = runMech(`${baseSha}..${okFencedSha}`, 'rfcs/0013-fenced-motivation.md');
   assert.equal(okFencedRes.status, 0, `prose typo in rfcs/0013-fenced-motivation.md must exit 0:\n${okFencedRes.stderr}`);
+});
+
+test('REQ-GOV-063 environment: dual mergeBase/head fence-aware H2 mapping preserves Windows core.autocrlf=true and CRLF-blob parity', (t) => {
+  const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  delete cleanEnv.GITHUB_EVENT_PATH;
+
+  for (const [mode, autocrlf, eol] of [
+    ['autocrlf-true', 'true', '\n'],
+    ['crlf-blobs', 'false', '\r\n'],
+  ] as const) {
+    const rfc0013Fenced = makeYamlRfc({
+      rfc: '0013',
+      eol,
+      motivation: `Motivation context with minor typoo.${eol}${eol}\`\`\`text${eol}Fenced motivation example.${eol}\`\`\``,
+    });
+    const dir = makeTempTree(t, {
+      '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+      'rfcs/0010-sample.md': makeYamlRfc({ eol }),
+      'rfcs/0013-fenced-motivation.md': rfc0013Fenced,
+    });
+
+    const git = (args: string[]): string => {
+      const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', env: cleanEnv });
+      assert.equal(
+        r.status,
+        0,
+        `[${mode}] git ${args.join(' ')} failed (status=${r.status}): stderr=${JSON.stringify(r.stderr)} stdout=${JSON.stringify(r.stdout)}`,
+      );
+      return r.stdout.trim();
+    };
+
+    git(['init', '-q', '-b', 'main']);
+    git(['config', 'user.name', 'Test User']);
+    git(['config', 'user.email', 'info@nobul.tech']);
+    git(['config', 'core.autocrlf', autocrlf]);
+    git(['add', '.']);
+    git(['commit', '-q', '-m', `chore: base ${mode}`]);
+    const baseSha = git(['rev-parse', 'HEAD']);
+
+    // Force git checkout to rewrite both fixtures from object storage so core.autocrlf=true emits CRLF on disk.
+    git(['checkout', '-q', '-B', 'prime-crlf', baseSha]);
+    fs.writeFileSync(
+      path.join(dir, 'rfcs/0010-sample.md'),
+      fs.readFileSync(path.join(dir, 'rfcs/0010-sample.md'), 'utf8').replace('Concise summary with minor typoo.', 'Concise summary with minor typo.'),
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(dir, 'rfcs/0013-fenced-motivation.md'),
+      fs
+        .readFileSync(path.join(dir, 'rfcs/0013-fenced-motivation.md'), 'utf8')
+        .replace('Concise summary with minor typoo.', 'Concise summary with minor typo.'),
+      'utf8',
+    );
+    git(['add', 'rfcs/0010-sample.md', 'rfcs/0013-fenced-motivation.md']);
+    git(['commit', '-q', '-m', 'docs: prime checkout']);
+
+    const runMech = (range: string, file: string) => {
+      const bodyPath = path.join(dir, 'pr-body.md');
+      fs.writeFileSync(bodyPath, `${docAndComplianceBody(file)}\n\n## RFC review\n\nEXEMPT: mechanical \u2014 fix typo in prose\n`, 'utf8');
+      return spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, '--range', range, '--body-file', bodyPath, '--author', 'nobul-jose'], {
+        encoding: 'utf8',
+        env: cleanEnv,
+      });
+    };
+
+    const cases: readonly [string, string, (current: string) => string, number, RegExp][] = [
+      ['delete-design-heading', 'rfcs/0010-sample.md', (s) => s.replace(/## Design\r?\n/, ''), 1, /H2 heading line modified or deleted/i],
+      [
+        'delete-fence-in-motivation',
+        'rfcs/0013-fenced-motivation.md',
+        (s) => s.replace(/```text\r?\nFenced motivation example\.\r?\n```/, 'Fenced motivation example.'),
+        1,
+        /fenced code block boundary modified or deleted/i,
+      ],
+      [
+        'modify-fence-in-motivation',
+        'rfcs/0013-fenced-motivation.md',
+        (s) => {
+          const lineSep = s.includes('\r\n') ? '\r\n' : '\n';
+          return s.replace(/```text\r?\nFenced motivation example\.\r?\n```/, `~~~md${lineSep}Fenced motivation example.${lineSep}~~~`);
+        },
+        1,
+        /fenced code block boundary/i,
+      ],
+      [
+        'ok-motivation-typo',
+        'rfcs/0010-sample.md',
+        (s) => s.replace('Motivation context with minor typoo.', 'Motivation context with minor typo.'),
+        0,
+        /ci:doc-review: clean/i,
+      ],
+    ];
+
+    for (const [label, relFile, transform, expectedStatus, outputRe] of cases) {
+      git(['checkout', '-q', '-B', `${mode}-${label}`, baseSha]);
+      const current = fs.readFileSync(path.join(dir, relFile), 'utf8');
+      assert.equal(current.includes('\r\n'), true, `[${mode}] ${label}: expected CRLF fixture on disk for ${relFile}`);
+      const updated = transform(current);
+      assert.notEqual(updated, current, `[${mode}] fixture transform "${label}" must modify ${relFile}`);
+      fs.writeFileSync(path.join(dir, relFile), updated, 'utf8');
+      git(['add', relFile]);
+      git(['commit', '-q', '-m', `docs: ${mode} ${label}`]);
+      const headSha = git(['rev-parse', 'HEAD']);
+      const res = runMech(`${baseSha}..${headSha}`, relFile);
+      assert.equal(res.status, expectedStatus, `[${mode}] ${label}: expected exit ${expectedStatus}, got ${res.status}:\n${res.stdout}\n${res.stderr}`);
+      const stream = expectedStatus === 0 ? res.stdout : res.stderr;
+      assert.match(stream, outputRe, `[${mode}] ${label}: unexpected output:\n${stream}`);
+    }
+  }
 });
