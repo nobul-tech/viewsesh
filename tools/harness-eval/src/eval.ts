@@ -107,24 +107,105 @@ export function checkAlwaysLoadedBudget(root: string, budget = 36_000) {
   });
   return { ok: checks.every((c) => c.ok), budgets, checks };
 }
+const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+
+function validateCaseTarget(target: unknown, index: number): string[] {
+  if (!isRec(target)) return [`targets[${index}] must be an object`];
+  const errs: string[] = [];
+  if (!isNonEmptyStr(target.ruleId)) {
+    errs.push(
+      target.ruleId === undefined ? `targets[${index}].ruleId is missing (expected a non-empty string)` : `targets[${index}].ruleId must be a non-empty string`,
+    );
+  }
+  if (typeof target.shouldApply !== 'boolean') {
+    errs.push(
+      target.shouldApply === undefined ? `targets[${index}].shouldApply is missing (expected a boolean)` : `targets[${index}].shouldApply must be a boolean`,
+    );
+  }
+  const adherence = target.adherenceTarget;
+  if (typeof adherence !== 'number' || !Number.isFinite(adherence) || adherence < 0 || adherence > 1) {
+    errs.push(
+      adherence === undefined
+        ? `targets[${index}].adherenceTarget is missing (expected a finite number between 0 and 1)`
+        : `targets[${index}].adherenceTarget is invalid (must be a finite number between 0 and 1)`,
+    );
+  }
+  return errs;
+}
+
+function validateCaseRecord(raw: Rec): string[] {
+  const errs: string[] = [];
+  if (!isNonEmptyStr(raw.id)) {
+    errs.push(raw.id === undefined ? 'id is missing (expected a non-empty string)' : 'id is invalid (must be a non-empty string)');
+  }
+  if (!isNonEmptyStr(raw.prompt)) {
+    errs.push(raw.prompt === undefined ? 'prompt is missing (expected a non-empty string)' : 'prompt is invalid (must be a non-empty string)');
+  }
+  if (!isNonEmptyStr(raw.startingTreeGenerator)) {
+    errs.push(
+      raw.startingTreeGenerator === undefined
+        ? 'startingTreeGenerator is missing (expected a non-empty string)'
+        : 'startingTreeGenerator is invalid (must be a non-empty string)',
+    );
+  }
+  if (!Array.isArray(raw.graders) || raw.graders.length === 0) {
+    errs.push(raw.graders === undefined ? 'graders is missing (expected a non-empty array of strings)' : 'graders must be a non-empty array of strings');
+  } else {
+    for (let i = 0; i < raw.graders.length; i += 1) {
+      if (!isNonEmptyStr(raw.graders[i])) errs.push(`graders[${i}] must be a non-empty string`);
+    }
+  }
+  if (!Array.isArray(raw.targets) || raw.targets.length === 0) {
+    errs.push(raw.targets === undefined ? 'targets is missing (expected a non-empty array)' : 'targets must be a non-empty array');
+  } else {
+    for (let i = 0; i < raw.targets.length; i += 1) {
+      errs.push(...validateCaseTarget(raw.targets[i], i));
+    }
+  }
+  return errs;
+}
+
 export function validateCases(root: string, casesDir = path.join(root, 'tools', 'harness-eval', 'cases')) {
   const rDir = path.join(root, 'agents', 'rules');
   const hIds = (tryJson<Array<{ id?: string }>>(path.join(root, 'agents', 'hard-rules.json')) ?? []).flatMap((e) => (e?.id ? [e.id] : []));
   const known = new Set([...hIds, ...listDir(rDir, '.md').flatMap((f) => parseFm(readIf(path.join(rDir, f)) ?? '').inv)]);
   const [cases, checks, cov] = [[] as EvalCaseSpec[], [] as CR[], new Map<string, [boolean, boolean]>()];
-  const okS = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
-  const okT = (x: Rec, a = x?.adherenceTarget) => okS(x?.ruleId) && typeof x.shouldApply === 'boolean' && typeof a === 'number' && a >= 0 && a <= 1;
   for (const file of listDir(casesDir, '.json')) {
-    const raw = tryJson<Rec>(path.join(casesDir, file));
-    const [cid, ts, gs] = [okS(raw?.id) ? raw.id : file, Array.isArray(raw?.targets) ? raw.targets : [], Array.isArray(raw?.graders) ? raw.graders : []];
-    if (!raw || !okS(raw.id) || !okS(raw.prompt) || !okS(raw.startingTreeGenerator) || !gs.length || !gs.every(okS) || !ts.length || !ts.every(okT)) {
-      checks.push(chk(`case:${cid}`, false, 'REQ-HRN-220', `case ${cid}: missing fields`, `Fix ${file}.`));
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(fs.readFileSync(path.join(casesDir, file), 'utf8'));
+    } catch {
+      checks.push(
+        chk(`case:${file}`, false, 'REQ-HRN-220', `case ${file}: malformed or unreadable JSON`, `Fix JSON syntax in ${file} and re-run harness:eval.`),
+      );
       continue;
     }
-    const [unk, ok] = [(ts as RT[]).filter((t) => !known.has(t.ruleId)), (ts as RT[]).filter((t) => known.has(t.ruleId))];
+    if (!isRec(parsed)) {
+      checks.push(
+        chk(
+          `case:${file}`,
+          false,
+          'REQ-HRN-220',
+          `case ${file}: expected a top-level JSON object`,
+          `Update ${file} to a JSON object matching the case schema and re-run harness:eval.`,
+        ),
+      );
+      continue;
+    }
+    const cid = isNonEmptyStr(parsed.id) ? parsed.id : file;
+    const errs = validateCaseRecord(parsed);
+    if (errs.length > 0) {
+      checks.push(
+        chk(`case:${cid}`, false, 'REQ-HRN-220', `case ${cid}: ${errs.join('; ')}`, `Update ${file} to fix the invalid case fields and re-run harness:eval.`),
+      );
+      continue;
+    }
+    const ts = parsed.targets as RT[];
+    const [unk, ok] = [ts.filter((t) => !known.has(t.ruleId)), ts.filter((t) => known.has(t.ruleId))];
     for (const t of unk) checks.push(chk(`case-rule:${cid}:${t.ruleId}`, false, 'REQ-HRN-221', `case ${cid}: unknown ${t.ruleId}`, 'Use defined rule.'));
     for (const t of ok) cov.set(t.ruleId, [(cov.get(t.ruleId)?.[0] ?? false) || t.shouldApply, (cov.get(t.ruleId)?.[1] ?? false) || !t.shouldApply]);
-    if (!unk.length) [cases.push(raw as unknown as EvalCaseSpec), checks.push(chk(`case:${cid}`, true, 'REQ-HRN-220', `case ${cid} valid`))];
+    if (!unk.length) [cases.push(parsed as unknown as EvalCaseSpec), checks.push(chk(`case:${cid}`, true, 'REQ-HRN-220', `case ${cid} valid`))];
   }
   for (const [id, [y, n]] of cov) if (!y || !n) checks.push(chk(`rule-cov:${id}`, false, 'REQ-HRN-221', `rule ${id}: lacks paired case`, `Add ${id} case.`));
   return { ok: checks.every((c) => c.ok), cases, checks };
