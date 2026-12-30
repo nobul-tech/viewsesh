@@ -988,3 +988,159 @@ test('REQ-HRN-061 REQ-HRN-070: test-first spawned from .agents CWD enforces comb
   assertAgyAllowed(spawnAgyShell(`patch -d ${DOLLAR}{UNSET:-} docs -i nested/rel-doc.patch`), 'benign patch -d empty param before docs');
   assertAgyAllowed(spawnAgyShell(`git apply --directory ${DOLLAR}{UNSET:-} docs nested/rel-doc.patch`), 'benign git apply --directory empty param before docs');
 });
+
+test('REQ-HRN-061 REQ-HRN-070 REQ-HRN-071: test-first spawned from .agents CWD enforces grouped expanded directory flags, expanded strip levels, and accurate branch and wrapper-union limit warnings', (t) => {
+  const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+  const repo = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/tf-grouped-flags' });
+  const realRepo = fs.realpathSync(repo);
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-tf-grouped-flags-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const fakeHome = path.join(top, 'synth-home');
+  fs.mkdirSync(fakeHome, { recursive: true });
+  for (let i = 1; i <= 9; i += 1) {
+    fs.mkdirSync(path.join(realRepo, `d${i}`, 'sub'), { recursive: true });
+  }
+
+  writeRel(realRepo, 'packages/core/src/a.ts', 'export const a = 1;\n');
+  writeRel(realRepo, 'packages/core/src/foo.ts', 'export const foo = 1;\n');
+  writeRel(realRepo, 'docs/a.md', '# a\n');
+  writeRel(realRepo, 'docs/notes.md', '# notes\n');
+  writeRel(
+    realRepo,
+    'nested/ok.patch',
+    'diff --git a/packages/core/src/foo.ts b/packages/core/src/foo.ts\n--- a/packages/core/src/foo.ts\n+++ b/packages/core/src/foo.ts\n@@ -1 +1 @@\n-export const foo = 1;\n+export const foo = 2;\n',
+  );
+  writeRel(
+    realRepo,
+    'nested/docs.patch',
+    'diff --git a/docs/notes.md b/docs/notes.md\n--- a/docs/notes.md\n+++ b/docs/notes.md\n@@ -1 +1 @@\n-# notes\n+# notes 2\n',
+  );
+  const absRelPatch = posix(
+    writeRel(realRepo, 'nested/rel.patch', 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-export const a = 1;\n+export const a = 2;\n'),
+  );
+  const absRelDocPatch = posix(writeRel(realRepo, 'nested/rel-doc.patch', 'diff --git a/a.md b/a.md\n--- a/a.md\n+++ b/a.md\n@@ -1 +1 @@\n-# a\n+# a 2\n'));
+  writeRel(
+    realRepo,
+    'nested/p0.patch',
+    '--- packages/core/src/foo.ts\n+++ packages/core/src/foo.ts\n@@ -1 +1 @@\n-export const foo = 1;\n+export const foo = 2;\n',
+  );
+  writeRel(realRepo, 'nested/p0-doc.patch', '--- docs/a.md\n+++ docs/a.md\n@@ -1 +1 @@\n-# a\n+# a 2\n');
+  writeRel(
+    realRepo,
+    'nested/p2.patch',
+    '--- x/y/packages/core/src/foo.ts\n+++ x/y/packages/core/src/foo.ts\n@@ -1 +1 @@\n-export const foo = 1;\n+export const foo = 2;\n',
+  );
+  writeRel(realRepo, 'nested/p2-doc.patch', '--- x/y/docs/a.md\n+++ x/y/docs/a.md\n@@ -1 +1 @@\n-# a\n+# a 2\n');
+
+  const DOLLAR = '$';
+  const gitBranchPairs = (count: number): string => Array.from({ length: count }, () => `-C${DOLLAR}{UNSET:+x} docs`).join(' ');
+
+  const spawnAgyShell = (commandLine: string) => {
+    const res = spawnSync(process.execPath, ['../tools/agent-hooks/src/test-first.ts', '--via', 'agy'], {
+      cwd: path.join(REPO_ROOT, '.agents'),
+      input: j({ ...agyMeta(realRepo), toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: commandLine } } }),
+      encoding: 'utf8',
+      timeout: 15_000,
+      env: {
+        PATH: process.env.PATH,
+        HOME: fakeHome,
+        USERPROFILE: fakeHome,
+        ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+      },
+    });
+    assert.ifError(res.error);
+    return res;
+  };
+
+  const assertAgyAllowed = (res: ReturnType<typeof spawnAgyShell>, label: string): void => {
+    assert.equal(res.status, 0, `${label}: expected exit 0`);
+    assert.equal(res.stdout, '', `${label}: expected empty stdout; got ${res.stdout}`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr; got ${res.stderr}`);
+  };
+
+  const assertAgyDeniedSource = (res: ReturnType<typeof spawnAgyShell>, expectedRel: string, label: string): void => {
+    assert.equal(res.status, 0, `${label}: agy deny must exit 0`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr; got ${JSON.stringify(res.stderr)}`);
+    assert.ok(res.stdout.length > 0, `${label}: expected deny protojson on stdout`);
+    const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(parsed).sort(), ['decision', 'reason'], `${label}: exact protojson keys`);
+    assert.equal(parsed.decision, 'deny', `${label}: expected decision=deny`);
+    const reason = String(parsed.reason);
+    assert.ok(reason.includes(`write to ${expectedRel}:`), `${label}: reason must name write to ${expectedRel}:; got ${reason}`);
+    assert.match(reason, /REQ-HRN-061/, `${label}: reason must cite REQ-HRN-061`);
+    assert.match(reason, /\.test-first-bypass/, `${label}: reason must include bypass syntax`);
+  };
+
+  const assertAgyLimitWarn = (res: ReturnType<typeof spawnAgyShell>, matchRe: RegExp, forbidRe: RegExp | null, label: string): void => {
+    assert.equal(res.status, 0, `${label}: expected exit 0`);
+    assert.equal(res.stdout, '', `${label}: must not emit deny stdout; got ${res.stdout}`);
+    assert.match(res.stderr, /REQ-HRN-071/, `${label}: expected REQ-HRN-071 warning; got ${JSON.stringify(res.stderr)}`);
+    assert.match(res.stderr, matchRe, `${label}: expected ${String(matchRe)}; got ${JSON.stringify(res.stderr)}`);
+    if (forbidRe !== null) {
+      assert.doesNotMatch(res.stderr, forbidRe, `${label}: must not match ${String(forbidRe)}; got ${JSON.stringify(res.stderr)}`);
+    }
+    assert.match(res.stderr, /npm run check/, `${label}: expected npm run check remediation; got ${JSON.stringify(res.stderr)}`);
+    for (const secret of [fakeHome, top, realRepo]) {
+      assert.equal(res.stderr.includes(secret), false, `${label}: stderr must not leak ${secret}`);
+      assert.equal(res.stdout.includes(secret), false, `${label}: stdout must not leak ${secret}`);
+    }
+  };
+
+  // Paired discriminating benign negative controls (D1062-006)
+  for (const [label, cmd] of [
+    ['benign git apply --directory alt-value param docs', `git apply --directory${DOLLAR}{HOME:+=docs} nested/rel-doc.patch`],
+    ['benign patch -d alt-value param dot docs.patch', `patch -d${DOLLAR}{HOME:+.} -i nested/docs.patch`],
+    ['benign patch -d alt-value param docs abs rel-doc.patch', `patch -d${DOLLAR}{HOME:+docs} -i ${absRelDocPatch}`],
+    ['benign git apply --directory brace alt-value param docs', `git apply --dir{e..e}ctory=${DOLLAR}{HOME:+docs} nested/rel-doc.patch`],
+    ['benign git apply -p default param 0 p0-doc.patch', `git apply -p${DOLLAR}{UNSET:-0} nested/p0-doc.patch`],
+    ['benign git apply -p space default param 0 p0-doc.patch', `git apply -p ${DOLLAR}{UNSET:-0} nested/p0-doc.patch`],
+    ['benign git apply -p brace 1/0 p0-doc.patch', 'git apply -p{1,0} nested/p0-doc.patch'],
+    ['benign patch -p default param 2 p2-doc.patch', `patch -p${DOLLAR}{UNSET:-2} -i nested/p2-doc.patch`],
+    ['benign patch -p space default param 2 p2-doc.patch', `patch -p ${DOLLAR}{UNSET:-2} -i nested/p2-doc.patch`],
+    ['benign patch -p brace 1/2 p2-doc.patch', 'patch -p{1,2} -i nested/p2-doc.patch'],
+    ['benign 8 overlapping git -C branches within limit', `git ${gitBranchPairs(8)} status`],
+    ['benign 8+8 unioned wrapperBases within 16-item limit', 'cd d{1..8} && env -C sub -S "-i" echo ok'],
+  ] as const) {
+    assertAgyAllowed(spawnAgyShell(cmd), label);
+  }
+
+  // REQ-HRN-071 validator warnings for >8 git -C branches (accurate branch classification) and >16 unioned wrapperBases
+  assertAgyLimitWarn(
+    spawnAgyShell(`git ${gitBranchPairs(9)} status`),
+    /branch|nesting/i,
+    /symlink/i,
+    '9 overlapping git -C branches must warn on branch/nesting limit rather than symlink limit',
+  );
+  assertAgyLimitWarn(
+    spawnAgyShell('cd d{1..9} && env -C sub -S "-i" echo ok'),
+    /16-item|directory candidate/i,
+    null,
+    '9+9 unioned wrapperBases must warn on 16-item directory candidate limit',
+  );
+  assert.equal(readLog(realRepo).length, 0, 'benign controls and limit warnings must write zero enforcement logs');
+
+  // Hostile REQ-HRN-061 source writes
+  for (const [label, cmd, expectedRel] of [
+    [
+      'git apply --directory alt-value param packages/core/src',
+      `git apply --directory${DOLLAR}{HOME:+=packages/core/src} nested/rel.patch`,
+      'packages/core/src/a.ts',
+    ],
+    ['patch -d alt-value param dot ok.patch', `patch -d${DOLLAR}{HOME:+.} -i nested/ok.patch`, 'packages/core/src/foo.ts'],
+    ['patch -d alt-value param packages/core/src abs rel.patch', `patch -d${DOLLAR}{HOME:+packages/core/src} -i ${absRelPatch}`, 'packages/core/src/a.ts'],
+    [
+      'git apply --directory brace alt-value param packages/core/src',
+      `git apply --dir{e..e}ctory=${DOLLAR}{HOME:+packages/core/src} nested/rel.patch`,
+      'packages/core/src/a.ts',
+    ],
+    ['git apply -p default param 0 p0.patch', `git apply -p${DOLLAR}{UNSET:-0} nested/p0.patch`, 'packages/core/src/foo.ts'],
+    ['git apply -p space default param 0 p0.patch', `git apply -p ${DOLLAR}{UNSET:-0} nested/p0.patch`, 'packages/core/src/foo.ts'],
+    ['git apply -p brace 1/0 p0.patch', 'git apply -p{1,0} nested/p0.patch', 'packages/core/src/foo.ts'],
+    ['patch -p default param 2 p2.patch', `patch -p${DOLLAR}{UNSET:-2} -i nested/p2.patch`, 'packages/core/src/foo.ts'],
+    ['patch -p space default param 2 p2.patch', `patch -p ${DOLLAR}{UNSET:-2} -i nested/p2.patch`, 'packages/core/src/foo.ts'],
+    ['patch -p brace 1/2 p2.patch', 'patch -p{1,2} -i nested/p2.patch', 'packages/core/src/foo.ts'],
+  ] as const) {
+    assertAgyDeniedSource(spawnAgyShell(cmd), expectedRel, label);
+  }
+});

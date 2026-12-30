@@ -785,3 +785,85 @@ test('REQ-HRN-070 REQ-SEC-164 REQ-HRN-011 REQ-HRN-274: credential-guard spawned 
     assertCliDenied(cmd, label);
   }
 });
+
+test('credential-guard spawned from .agents CWD fails closed on git -C branch nesting > 8 and unioned wrapper CWD candidates > 16 while allowing within-limit boundaries (REQ-HRN-070, REQ-HRN-071, REQ-HRN-274)', (t) => {
+  const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-limit-bounds-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const realHome = path.join(top, 'synth-home');
+  const work = path.join(top, 'work');
+  const nested = path.join(work, 'nested');
+  fs.mkdirSync(realHome, { recursive: true });
+  fs.mkdirSync(nested, { recursive: true });
+  for (let i = 1; i <= 9; i += 1) {
+    fs.mkdirSync(path.join(work, `d${i}`, 'sub'), { recursive: true });
+  }
+
+  const realWork = fs.realpathSync(work);
+  const DOLLAR = '$';
+  const gitBranchPairs = (count: number): string => Array.from({ length: count }, () => `-C${DOLLAR}{UNSET:+x} nested`).join(' ');
+
+  const spawnGuard = (commandLine: string) => {
+    const res = spawnSync(process.execPath, ['../tools/agent-hooks/src/credential-guard.ts', '--via', 'agy'], {
+      cwd: path.join(REPO_ROOT, '.agents'),
+      input: JSON.stringify({
+        hookEventName: 'PreToolUse',
+        conversationId: 'c1',
+        rootConversationId: 'c1',
+        cwd: realWork,
+        toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: commandLine } },
+      }),
+      encoding: 'utf8',
+      timeout: 15_000,
+      env: {
+        PATH: process.env.PATH,
+        HOME: realHome,
+        USERPROFILE: realHome,
+        USER: 'synthuser',
+        ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+      },
+    });
+    assert.ifError(res.error);
+    return res;
+  };
+
+  const assertCliAllowed = (cmd: string, label: string): void => {
+    const res = spawnGuard(cmd);
+    assert.equal(res.status, 0, `${label}: expected exit 0`);
+    assert.equal(res.stdout, '', `${label}: expected empty stdout; got ${res.stdout}`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr; got ${res.stderr}`);
+  };
+
+  const assertCliLimit = (cmd: string, reasonChecks: readonly RegExp[], label: string): void => {
+    const res = spawnGuard(cmd);
+    assert.equal(res.status, 0, `${label}: expected exit 0`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr`);
+    assert.ok(res.stdout.length > 0, `${label}: expected deny protojson on stdout`);
+    const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(parsed).sort(), ['decision', 'reason'], `${label}: exact protojson keys`);
+    assert.equal(parsed.decision, 'deny', `${label}: expected decision=deny`);
+    const reason = String(parsed.reason);
+    assert.match(reason, /REQ-HRN-071/, `${label}: reason must cite REQ-HRN-071; got ${reason}`);
+    assert.match(reason, /REQ-HRN-274/, `${label}: reason must cite REQ-HRN-274; got ${reason}`);
+    for (const checkRe of reasonChecks) {
+      assert.match(reason, checkRe, `${label}: reason must match ${String(checkRe)}; got ${reason}`);
+    }
+    assert.match(reason, /npm run check/, `${label}: reason must include npm run check remediation`);
+    for (const secret of [realHome, top, realWork, 'nested']) {
+      assert.equal(reason.includes(secret), false, `${label}: reason must not leak ${secret}`);
+    }
+  };
+
+  // Paired within-limit benign boundaries (D1062-006)
+  assertCliAllowed(`git ${gitBranchPairs(8)} status`, 'CLI benign 8 overlapping git -C branches within limit');
+  assertCliAllowed('cd d{1..8} && env -C sub -S "-i" echo ok', 'CLI benign 8+8 unioned wrapperCwds within 16-item limit');
+
+  // Fail-closed REQ-HRN-071 / REQ-HRN-274 validator rejections over real spawned CLI
+  assertCliLimit(`git ${gitBranchPairs(9)} status`, [/branch/i, /8-branch/], 'CLI 9 overlapping git -C branches must fail closed on 8-branch limit');
+  assertCliLimit(
+    'cd d{1..9} && env -C sub -S "-i" echo ok',
+    [/directory candidate/i, /16-item/],
+    'CLI 9+9 unioned wrapperCwds must fail closed on 16-item directory candidate limit',
+  );
+});

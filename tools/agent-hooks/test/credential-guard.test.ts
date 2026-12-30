@@ -2396,3 +2396,56 @@ test('REQ-SEC-164 REQ-HRN-011 REQ-HRN-274: credential-guard blocks combined env 
     assertSec164Cmd(cmd, label);
   }
 });
+
+test('credential-guard fails closed on git -C branch nesting > 8 and unioned wrapper CWD candidates > 16 while allowing within-limit boundaries (REQ-HRN-071, REQ-HRN-274)', (t) => {
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-cg-limit-bounds-')));
+  t.after(() => fs.rmSync(top, { recursive: true, force: true, maxRetries: 5 }));
+
+  const realHome = path.join(top, 'synth-home');
+  const work = path.join(top, 'work');
+  const nested = path.join(work, 'nested');
+  fs.mkdirSync(realHome, { recursive: true });
+  fs.mkdirSync(nested, { recursive: true });
+  for (let i = 1; i <= 9; i += 1) {
+    fs.mkdirSync(path.join(work, `d${i}`, 'sub'), { recursive: true });
+  }
+
+  const realWork = fs.realpathSync(work);
+  const env = { HOME: realHome, USERPROFILE: realHome, USER: 'synthuser' };
+  const DOLLAR = '$';
+  const gitBranchPairs = (count: number): string => Array.from({ length: count }, () => `-C${DOLLAR}{UNSET:+x} nested`).join(' ');
+
+  const assertAllowedCmd = (cmd: string, label: string): void => {
+    const res = runCredentialGuard(preToolPayload('run_command', { CommandLine: cmd }, realWork), env);
+    assert.equal(res.exitCode, 0, `${label}: expected exit 0`);
+    assert.equal(res.stdout, '', `${label}: expected empty stdout; got ${res.stdout}`);
+    assert.equal(res.stderr, '', `${label}: expected empty stderr; got ${res.stderr}`);
+  };
+
+  const assertLimitCmd = (cmd: string, reasonChecks: readonly RegExp[], label: string): void => {
+    const res = runCredentialGuard(preToolPayload('run_command', { CommandLine: cmd }, realWork), env);
+    const parsed = assertDenied(res, label);
+    const reason = String(parsed.reason);
+    assert.match(reason, /REQ-HRN-071/, `${label}: must cite REQ-HRN-071; got ${reason}`);
+    assert.match(reason, /REQ-HRN-274/, `${label}: must cite REQ-HRN-274; got ${reason}`);
+    for (const checkRe of reasonChecks) {
+      assert.match(reason, checkRe, `${label}: must match ${String(checkRe)}; got ${reason}`);
+    }
+    assert.match(reason, /npm run check/, `${label}: must direct npm run check remediation`);
+    for (const secret of [realHome, top, realWork, 'nested']) {
+      assert.equal(reason.includes(secret), false, `${label}: must not leak ${secret}`);
+    }
+  };
+
+  // Paired within-limit benign boundaries (D1062-006)
+  assertAllowedCmd(`git ${gitBranchPairs(8)} status`, 'benign 8 overlapping git -C branches within limit');
+  assertAllowedCmd('cd d{1..8} && env -C sub -S "-i" echo ok', 'benign 8+8 unioned wrapperCwds within 16-item limit');
+
+  // Fail-closed REQ-HRN-071 / REQ-HRN-274 validator rejections
+  assertLimitCmd(`git ${gitBranchPairs(9)} status`, [/branch/i, /8-branch/], '9 overlapping git -C branches must fail closed on 8-branch limit');
+  assertLimitCmd(
+    'cd d{1..9} && env -C sub -S "-i" echo ok',
+    [/directory candidate/i, /16-item/],
+    '9+9 unioned wrapperCwds must fail closed on 16-item directory candidate limit',
+  );
+});
