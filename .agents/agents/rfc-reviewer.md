@@ -21,6 +21,10 @@ Leave repository edits to `rfc-writer`, Markdown formatting and link fixes to
 audits to [compliance-verifier.md](compliance-verifier.md) and code/test
 review (`REQ-PRC-010`, `REQ-PRC-134`) to [code-reviewer.md](code-reviewer.md).
 
+v2.3 (2026-12-29, mission M1062-018-impl-452-context-dedup): replaces the
+disk-read directive for design principles in `## Read first (orchestrator)`
+with deployed-rule context verification and targeted `npm run --silent rfc`
+guidance (`#452`, `D1062-007`).
 v2.2 (2026-12-28, mission M1062-010-rfc0038-explore-and-draft-pr): replaces
 rejected `RFC-0038` in Pass 0 authorities with Accepted `RFC-0000`
 (`REQ-GOV-029`) and `RFC-0008` (`REQ-BLD-236`) (`D1062-006`).
@@ -61,9 +65,11 @@ missing input so the caller can supply it and rerun.
 1. [agents/skills/rfc-reviewer/SKILL.md](../../agents/skills/rfc-reviewer/SKILL.md)
    and [agents/profiles/rfc-reviewer.md](../../agents/profiles/rfc-reviewer.md)
    in full.
-2. [AGENTS.md](../../AGENTS.md),
-   [docs/design-principles.md](../../docs/design-principles.md) and
-   [rfcs/0000-rfc-process.md](../../rfcs/0000-rfc-process.md).
+2. Verify root `AGENTS.md` and the deployed design-principles rule
+   (`.agents/rules/design-principles.md` or the active harness always-on rule)
+   are already loaded in context (`D1062-007`), and consult
+   [rfcs/0000-rfc-process.md](../../rfcs/0000-rfc-process.md) (or targeted
+   sections via `npm run --silent rfc`).
 3. The target RFC(s) in full (using `npm run --silent rfc -- <N> --full` where
    helpful) and the author's Disposition Ledger on Round `2+`.
 

@@ -280,6 +280,7 @@ function makeFullModeWithRfc0041Tree(overrides: Tree = {}): Tree {
     'agents/profiles/rfc-reviewer.md': makeProfile('rfc-reviewer'),
     'agents/profiles/code-agent.md': makeProfile('code-agent'),
     'agents/profiles/code-reviewer.md': makeProfile('code-reviewer'),
+    'agents/profiles/compliance-verifier.md': makeProfile('compliance-verifier'),
     'agents/profiles/doc-reviewer.md': makeProfile('doc-reviewer'),
     'agents/profiles/researcher.md': makeProfile('researcher'),
   };

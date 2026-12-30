@@ -11,6 +11,7 @@
 | `rfc-reviewer` | 317386 (max RFC) | 360000 | 42614 | {rfc} |
 | `code-agent` | 352588 (max area) | 360000 | 7412 | {area}, {brief} |
 | `code-reviewer` | 48962 | 180000 | 131038 | {diff} |
+| `compliance-verifier` | 0 | 240000 | 240000 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
 | `researcher` | 7720 | 225000 | 217280 | {brief}, {named} |
 | `hook-writer` | 57624 | 360000 | 302376 | {brief}, {named} |
@@ -236,6 +237,20 @@ against base-commit rules.
 | `docs/methodology.md` | 26399 |
 
 Read-in-full total: 48962 chars | Budget: 180000 chars | Room: 131038 chars
+
+## compliance-verifier
+
+Context profile for independent read-only compliance verification against RFCs,
+settled decisions, design principles, and failure-action rules.
+
+- Always loaded: root guides and design principles.
+- Added by hook: `session-context` or `subagent-context`.
+- Added by area rule: area rule and directory guide for touched files.
+- Search on demand: `docs/engineering/active-decisions.md`, `docs/decisions.md`,
+  `rfcs/README.md`, `docs/engineering/rfc-summary.md`,
+  `rfcs/0000-rfc-process.md`, `docs/methodology.md`.
+
+Read-in-full total: 0 chars | Budget: 240000 chars | Room: 240000 chars
 
 ## doc-reviewer
 

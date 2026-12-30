@@ -12,6 +12,9 @@ supplement in `docs/engineering/rfcs/` or any governed Markdown file
 [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions, design
 principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
 
+v1.11 (2026-12-29, mission M1062-018-impl-452-context-dedup): replaces the
+disk-read directive for design principles in `## Read before writing` with
+deployed-rule context verification (`#452`, `D1062-007`).
 v1.10 (2026-12-29, mission Mff61-003-tooling-and-guidance-impl): updates
 `rfc-summary.md` cap reference to `REQ-GOV-071` and adds
 `npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` and
@@ -51,14 +54,16 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 
 ## Read before writing
 
-1. [AGENTS.md](../../AGENTS.md) and the directory `AGENTS.md` covering the
+1. Verify root `AGENTS.md` and the deployed design-principles rule
+   (`.agents/rules/design-principles.md`, `.cursor/rules/design-principles.mdc`,
+   or the active harness always-on rule) are already loaded in context; open
+   `docs/design-principles.md` from disk only when editing or auditing that
+   canonical source (`D1062-007`). Read the directory `AGENTS.md` covering the
    files you edit (such as [rfcs/AGENTS.md](../../rfcs/AGENTS.md) or
-   [docs/AGENTS.md](../../docs/AGENTS.md)).
-2. Full copies of
-   [active-decisions.md](../../docs/engineering/active-decisions.md) (searching
-   [docs/decisions.md](../../docs/decisions.md) for historical rationale) and
-   [docs/design-principles.md](../../docs/design-principles.md) so new text
-   aligns with settled choices.
+   [docs/AGENTS.md](../../docs/AGENTS.md)) when absent from context.
+2. Consult [active-decisions.md](../../docs/engineering/active-decisions.md)
+   (searching [docs/decisions.md](../../docs/decisions.md) for historical
+   rationale) so new text aligns with settled choices.
 3. When writing or amending an RFC or companion supplement, read the
    [RFC-0000 process](../../rfcs/0000-rfc-process.md),
    [index](../../rfcs/README.md) and [template](../../rfcs/TEMPLATE.md). Use

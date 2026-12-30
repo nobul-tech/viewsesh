@@ -1043,6 +1043,7 @@ function fullProfilesTree(overrides: Tree = {}): Tree {
     'agents/profiles/rfc-reviewer.md': makeProfile('rfc-reviewer', ['{rfc}'], [], 100000),
     'agents/profiles/code-agent.md': makeProfile('code-agent', ['{area}', '{brief}'], [], 100000),
     'agents/profiles/code-reviewer.md': makeProfile('code-reviewer', ['{diff}', 'REVIEW.md'], [], 100000),
+    'agents/profiles/compliance-verifier.md': makeProfile('compliance-verifier', ['{diff}'], ['docs/decisions.md'], 100000),
     'agents/profiles/doc-reviewer.md': makeProfile('doc-reviewer', ['{file}'], [], 100000),
     'agents/profiles/researcher.md': makeProfile('researcher', ['{brief}'], [], 100000),
     ...overrides,

@@ -1,9 +1,8 @@
 # viewsesh agent guide
 
-viewsesh is a cross-platform desktop viewer for AI coding-agent transcripts,
-with per-line provenance for legal use. This is the canonical guide for every
-coding agent. Tool-specific files (`CLAUDE.md`, `.claude/`, `.cursor/`,
-`.agents/`, `.codex/`) only add to it.
+viewsesh is a cross-platform desktop viewer for AI coding-agent transcripts
+with per-line provenance for legal use. This canonical guide applies to every
+agent; `CLAUDE.md`, `.claude/`, `.cursor/`, `.agents/`, `.codex/` only add.
 
 Read the design principles in full at session start (D7141-048).
 
@@ -11,57 +10,55 @@ Read the design principles in full at session start (D7141-048).
 
 ## Read before working
 
-- [docs/engineering/active-decisions.md](docs/engineering/active-decisions.md)
-  (compiled active view) and [docs/decisions.md](docs/decisions.md) (full log).
-- [rfcs/0000-rfc-process.md](rfcs/0000-rfc-process.md): RFC process.
-- [docs/engineering/agentic-development.md](docs/engineering/agentic-development.md):
-  reference practices (binding process lives in
-  [RFC-0015](rfcs/0015-agentic-development.md), D40ff-006).
-- [docs/methodology.md](docs/methodology.md): read before changing ingest,
-  store, or export code, hashing included (D7141-018).
-- Each `AGENTS.md` from root to your target directory (including
-  [tools/AGENTS.md](tools/AGENTS.md), D2432-010) and matching
-  [agents/rules/](agents/rules/).
-- [docs/progress.md](docs/progress.md) and
-  [docs/features.json](docs/features.json): where work stands.
+- Check whether any requested guide, rule or reference is already loaded in
+  context before reading it from disk; re-read from disk only when the target
+  diff or worktree modifies that file or a base-commit review rule requires
+  `<base>` (D1062-007).
+- Inspect RFCs with `npm run --silent rfc` (`--toc`, `--section`, `--req`,
+  `--reqs --active`) instead of reading whole `rfcs/*.md` files (D8326-005,
+  D1062-007).
+- [active-decisions.md](docs/engineering/active-decisions.md) (active view) and
+  [docs/decisions.md](docs/decisions.md) (full log).
+- [rfcs/0000-rfc-process.md](rfcs/0000-rfc-process.md) (RFC process);
+  [agentic-development.md](docs/engineering/agentic-development.md) (reference;
+  binding: [RFC-0015](rfcs/0015-agentic-development.md), D40ff-006).
+- [docs/methodology.md](docs/methodology.md) before ingest, store, hashing or
+  export edits (D7141-018); [docs/progress.md](docs/progress.md) and
+  [docs/features.json](docs/features.json) for current work.
+- Each `AGENTS.md` down to your target ([tools/AGENTS.md](tools/AGENTS.md),
+  D2432-010) plus matching [agents/rules/](agents/rules/).
 
 ## Process for every task
 
-Apply the same standard of evidence to every author's work, including
-your own. Before judging, check the original objective, constraints,
-known findings, completion and attribution. Credit prior discoveries and
-distinguish facts from inferences (D2882-013).
+Apply one evidence standard to every author, including yourself. Check
+objective, constraints, findings, completion and attribution before judging;
+credit prior work and separate facts from inferences (D2882-013).
 
 These steps are the definition of done.
 
 1. Find or write the requirement (RFC or issue) with its `REQ-<AREA>-<NNN>` ID.
 2. Write a failing test named with that ID. Commit it.
 3. Implement until the test passes. Commit.
-4. Run `npm run check` locally before every push, and get it passing there
-   and in the pull request's Linux CI jobs; macOS and Windows run after a
-   merge or nightly (D7141-095).
+4. Pass `npm run check` locally before pushing and in Linux PR CI; macOS and
+   Windows run post-merge or nightly (D7141-095).
 5. Update `docs/features.json` and add an entry to `docs/progress.md`.
-6. Open a PR against `main` with [`pr-ship`](agents/skills/pr-ship/SKILL.md).
-   Start from
+6. Open a PR to `main` via [`pr-ship`](agents/skills/pr-ship/SKILL.md) from
    [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md),
-   keeping its exact level-2 headings (filling `## Environment evidence` on
-   environment paths, D65ce-038) plus `Depends on:` and `Agent-Session:` (full
-   session ID, D40ff-003). Record
-   [doc-reviewer.md](agents/prompts/doc-reviewer.md) verdicts per changed
-   non-generated `.md` file and, on a governed path or code implementing an
-   RFC requirement, the
-   [compliance-verifier.md](agents/prompts/compliance-verifier.md) block. Run
-   `npm run pr:preflight` until it passes, then `gh pr create --body-file`
+   keeping its H2 headings (fill `## Environment evidence` on environment
+   paths, D65ce-038), `Depends on:` and full `Agent-Session:` (D40ff-003).
+   Record [doc-reviewer.md](agents/prompts/doc-reviewer.md) verdicts per
+   changed non-generated `.md` and, on governed or RFC-implementing paths, the
+   [compliance-verifier.md](agents/prompts/compliance-verifier.md) block. Pass
+   `npm run pr:preflight`, then run `gh pr create --body-file`
    ([RFC-0016](rfcs/0016-change-delivery-lifecycle.md#definition-of-done),
    D40ff-010, D65ce-023).
-7. Watch PR checks, fix failures, and get an independent review before
-   merging (D7141-016, D7141-087). Merge by squash only (D7141-103): via CLI
-   (`npm run attest -- squash-body` with `--author jose@nobul.tech`,
-   `gh pr merge --squash --author-email --match-head-commit`, then
-   `attest check-commit`; D7141-104, D40ff-004), GitHub web
-   (`COMMIT_MESSAGES`), or `.github/workflows/merge.yml` (`/merge`; D40ff-009,
-   D717a-012; [RFC-0007](rfcs/0007-agent-attestation.md#squash-merges)). A
-   failed macOS or Windows run on `main` opens an issue (D7141-095).
+7. Watch CI, fix failures, and get independent review (D7141-016, D7141-087).
+   Squash-merge only (D7141-103): CLI (`npm run attest -- squash-body --author
+   jose@nobul.tech`, `gh pr merge --squash --author-email --match-head-commit`,
+   `attest check-commit`; D7141-104, D40ff-004), web (`COMMIT_MESSAGES`), or
+   `.github/workflows/merge.yml` (`/merge`; D40ff-009, D717a-012;
+   [RFC-0007](rfcs/0007-agent-attestation.md#squash-merges)); failed `main`
+   macOS/Windows runs open an issue (D7141-095).
 
 Multi-session work uses `docs/progress.md` Entry 0, GitHub issues, and
 `docs/plans/<issue>-<slug>.md` (D8326-008).
@@ -80,6 +77,7 @@ Multi-session work uses `docs/progress.md` Entry 0, GitHub issues, and
 | `npm run test:corpus` | Opt-in tier over a real local corpus (`VIEWSESH_CORPUS=<path>`) |
 | `npm run agents:sync` | Regenerate `.claude/`, `.cursor/`, `.agents/` and `.codex/` files from `agents/` |
 | `npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` | Compile derived governance indexes (`active-decisions.md`, `governance-index.json`, `rfc-index.json`, `rfc-summary.md`) and verify reference integrity ([RFC-0040](rfcs/0040-governance-lifecycle.md)) |
+| `npm run --silent rfc -- <N>` (`--toc`, `--section`, `--req`, `--reqs --active`) | Slice an RFC header, table of contents, section or requirement rows without loading whole `rfcs/*.md` files (D8326-005, D1062-007) |
 | `npm run lint:md` | markdownlint, then `lint:dupes` (sentences repeated across files) |
 
 See [feature status](docs/features.json) for implemented commands and paths.

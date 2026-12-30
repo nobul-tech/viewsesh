@@ -48,6 +48,7 @@ const REQUIRED_PROFILES: readonly string[] = [
   'rfc-reviewer',
   'code-agent',
   'code-reviewer',
+  'compliance-verifier',
   'doc-reviewer',
   'researcher',
 ];
@@ -149,6 +150,7 @@ const SUBAGENTS: readonly SubagentSpec[] = [
     tools: ['read_file', 'run_command', 'send_message'],
     readonly: true,
     claudeCursorReq: 'REQ-HRN-281',
+    profilePath: 'agents/profiles/compliance-verifier.md',
   },
   {
     name: 'rfc-reviewer',
