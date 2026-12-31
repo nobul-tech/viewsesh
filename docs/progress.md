@@ -54,9 +54,11 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     v1.88: any agent may delete a local branch once its pull request is
     merged and the attestation check passes on its squash commit (noted in
     the root `AGENTS.md`), and context-profile budgets become soft limits
-    whose overflows are tracked.
+    whose overflows are tracked, blocking work only when a profile's context
+    does not fit in the model's context window.
     [#528](https://github.com/nobul-tech/viewsesh/issues/528) (v0.0; blocked
-    by `#426`) makes the overflow check non-blocking.
+    by `#426`) makes the `agents:sync` budget check record overflows instead
+    of failing.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number

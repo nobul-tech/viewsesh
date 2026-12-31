@@ -140,7 +140,8 @@ See [feature status](docs/features.json) for implemented commands and paths.
   keep their author (D7141-104, D40ff-004; RFC-0007).
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Edit in a git worktree so the
   main checkout stays clean. Any agent may delete a local branch once its PR
-  is merged and `attest check-commit` passes on the squash commit (D2f16-033).
+  is merged and `attest check-commit` passes on the squash commit; a forced
+  `git branch -D` also needs an exact merged head SHA match (D2f16-033).
 - Reach GitHub through the commander's `gh` CLI or `github` MCP/connector
   until an agent token replaces it (D7141-084, D717a-002;
   [RFC-0008](rfcs/0008-repository-build-release.md)).
