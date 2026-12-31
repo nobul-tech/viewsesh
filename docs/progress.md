@@ -50,6 +50,13 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     [#521](https://github.com/nobul-tech/viewsesh/pull/521) (open, held for
     review before merge) records `D2f16-029`, which disposes of the rest of
     the retired `#357` ledger data.
+  - Recorded `D2f16-033` and `D2f16-034` in [decisions.md](decisions.md)
+    v1.88: any agent may delete a local branch once its pull request is
+    merged and the attestation check passes on its squash commit (noted in
+    the root `AGENTS.md`), and context-profile budgets become soft limits
+    whose overflows are tracked.
+    [#528](https://github.com/nobul-tech/viewsesh/issues/528) (v0.0; blocked
+    by `#426`) makes the overflow check non-blocking.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
