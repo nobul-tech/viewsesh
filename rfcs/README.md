@@ -159,7 +159,7 @@ governance and `issue-preflight` (#425, D2ffd-006).
 | `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, Rejected under D1062-006; `001`–`036` retained historically) |
 | `REQ-HOC-001` and up | 0039 (OpenCode development harness, `0039-harness-opencode.md`, queued under D8efc-004, #431, v0.0) |
 | `REQ-ISS-001` to `099` | 0041 (issue governance, `001`–`017` defined, `018`–`099` open, Accepted D1062-003, D2ffd-004–006, #425, v0.0) |
-| `REQ-VMR-001` to `099` | 0043 (ephemeral macOS VM runners, Proposed, D2f16-016, #474, v0.0) |
+| `REQ-VMR-001` to `099` | 0043 (ephemeral macOS VM runners, Proposed, D2f16-018, #474, v0.0) |
 
 ## Reservation history
 

@@ -178,8 +178,13 @@ repository.
 - **Default credentials (yellow).** The published images log in as
   `admin`/`admin` [S7]. The #474 plan builds its own macOS 27 image from
   Apple's restore image and rotates the guest password at build time.
-- **Unsigned images (yellow).** Pin by digest and push images only to a
-  `nobul-tech` registry package.
+- **Unsigned images (yellow).** Build the image locally from Apple's
+  restore image and pin its content hash, as RFC-0043 specifies, rather
+  than pulling a published image.
+- **Softnet needs root (yellow).** Tart's isolated network mode runs a
+  separate Softnet helper with root privileges, and a guest can still
+  reach the host at the gateway address; RFC-0043 lists both for the
+  commander's ruling, and Softnet's record and pin join Tart's Phase 2.
 - **Logged-in session (yellow).** Virtualization.framework needs an
   unlocked login keychain [S12] ([open question 5](#open-questions)).
 - **Concurrency (yellow).** The Tart pages read state no limit; Apple's
@@ -293,7 +298,10 @@ does not run one at all, and ranks below Tart for [#474][474].
 
 ## Open questions
 
-The commander settled four of the five choices this record raised:
+The commander settled the five choices this record raised; the open
+rulings that remain, on Softnet's root-owned install and the gateway reach
+it leaves, sit in [RFC-0043](../../../rfcs/0043-ephemeral-macos-vm-runners.md)
+"Unresolved questions":
 
 1. **Tool.** Tart, with VMware Fusion excluded and Anka only if Tart hits
    a roadblock (D2f16-005).
@@ -302,11 +310,10 @@ The commander settled four of the five choices this record raised:
    years after its release (D2f16-006).
 3. **Concurrency.** One VM at a time; Apple's licence allows two
    (D2f16-006).
-4. **GitHub App.** Open. Suggested answer: a second App with only
-   repository Administration write and Actions read, installed on
-   `viewsesh` only, its private key held in the runner account and never
-   stored as a GitHub secret, rather than widening `viewsesh-bot`
-   (D7141-122, D717a-015).
+4. **GitHub App.** A second App with only repository Administration write
+   and Actions read, installed on `viewsesh` only, its private key held in
+   the runner account and never stored as a GitHub secret, rather than
+   widening `viewsesh-bot` (D2f16-015).
 5. **Host user.** A dedicated standard macOS account, kept logged in for
    Virtualization.framework's keychain need, so the commander's own login
    keychain, which holds the notarization key (D7141-153), never serves
