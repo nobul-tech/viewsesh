@@ -22763,7 +22763,8 @@
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
-            "#473"
+            "#473",
+            "#478"
           ]
         },
         "proof": {
@@ -22823,7 +22824,8 @@
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
-            "#473"
+            "#473",
+            "#478"
           ]
         },
         "proof": {
