@@ -131,7 +131,7 @@
         "tools/md-lint/test/dupes.test.ts",
         "tools/md-lint/test/pr-review-check.test.ts"
       ],
-      "note": "RFC-0005 v1.35 (D8326-016, D8efc-002, D1062-001, #420, #426) shipped canonical rfc-reviewer artifacts, four-harness write-enabled subagent sync with a --check invariant on expected and on-disk output (REQ-HRN-183), docs/engineering/reviews/** lint:dupes exemption (REQ-HRN-184), the Doc review listing exemption for persisted review records (REQ-HRN-185), CI gate wiring and base-commit self-review; stays failing per P8 pending OpenCode fifth-harness sync (#431, D8efc-004), Codex live write qualification (#216) and live write qualification on Claude Code, Cursor and Antigravity under RFC-0014 (TC-0005-55, #500)."
+      "note": "RFC-0005 v1.35 (D8326-016, D8efc-002, D1062-001, #420, #426) shipped canonical rfc-reviewer artifacts, four-harness write-enabled subagent sync with a --check invariant on expected and on-disk output (REQ-HRN-183), docs/engineering/reviews/** lint:dupes exemption (REQ-HRN-184), the Doc review listing exemption for persisted review records (REQ-HRN-185), CI gate wiring and base-commit self-review; stays failing per P8 pending OpenCode fifth-harness sync (#431, D8efc-004), Codex live write qualification (#216, #431) and live write qualification on Claude Code, Cursor and Antigravity under RFC-0014 (TC-0005-55, #500)."
     },
     {
       "id": "F-RDR-001",

@@ -26,13 +26,10 @@ docs/engineering/reviews/rfcs/<NNNN>-<slug>-review-v<M.N>-<YYYY>-<MM>-<DD>-<HH>-
   day for that month/year) and 24-hour UTC time (`HH` `00`–`23`, `MM`
   `00`–`59`).
 
-A report path is written once. The calling session assigns each path before
-dispatch at a UTC minute whose path holds no file; a reviewer that finds its
-path occupied by an earlier run returns to the caller, which assigns a later
-minute. Repair in place only the current round's uncommitted reports, within
-the two edits step 4 of the
-[workflow](#persistence-and-validation-workflow) allows, and leave committed
-and earlier-round reports as committed
+A report path is written once, at a UTC minute whose path holds no file.
+Repair in place only the current round's uncommitted reports, within the two
+edits step 4 of the [workflow](#persistence-and-validation-workflow) allows,
+and leave committed and earlier-round reports as committed
 ([RFC-0000](../../../rfcs/0000-rfc-process.md#report-immutability)).
 
 ## Non-normative header and boundaries
@@ -53,6 +50,12 @@ trailing spaces or tabs, under a non-blank line):
 3. `- Normative status: Non-normative review record (requirements live
    exclusively in RFC-<NNNN>)` (may wrap at 80 characters per `MD013`)
 
+A code fence here is the one the checker scans: a line of up to three spaces
+and three or more backticks or tildes opens it, and the next line of the same
+character, at least as long and with nothing after it, closes it, whatever
+list item or block quote surrounds it. Open each fence of a report at the
+start of a line, outside list items and block quotes.
+
 Keep every review report strictly non-normative: omit normative
 `REQ-<AREA>-<NNN>` requirement tables and first-column `REQ-*` table rows
 outside fenced code blocks (matching `RFC-0000` `REQ-GOV-019`). Keep all
@@ -68,7 +71,8 @@ the authoritative list of required sections. Keep exactly one four-backtick
 `markdown` fence under this heading, closed, with section numbers that start
 at `01`, rise by one and appear once each; any other shape stops the linter
 with exit `2`. A change to a skeleton H2 applies to every committed report,
-so the same pull request migrates their headings.
+so the same pull request migrates their headings and those of the fixture
+reports in tests that load this template.
 
 ````markdown
 # RFC-<NNNN> Review: <Title> (v<M.N>)
@@ -136,7 +140,10 @@ ellipsis. It appears in two places:
   report of the round, its own path included.
 - **Pull request block:** `## RFC review` in the pull request body holds
   exactly one block: the combined passing block for the round in which every
-  reviewed RFC passed.
+  reviewed RFC passed. A block there is a run of non-blank lines that a
+  blank line, a fence line or a heading ends; within one run a repeated
+  field takes its last value and a `VERDICT:` other than `pass` stays, so a
+  blank line separates blocks.
   Its `REPORT:` names exactly one report per reviewed RFC, all from that
   round, and its `RISKS:` and `RECOMMENDATIONS:` figures are the sums over
   those reports. Reports of earlier, non-passing rounds stay committed and
@@ -189,6 +196,9 @@ Resolution condition: <observable condition that closes this item>
 | `Risk` | `RISK` | Mandatory disposition | `Fixed` with mitigation, or `Residual risk recorded` with owner and revisit trigger |
 | `Recommendation` | `REC` | Mandatory disposition | `Fixed`, `Adopted`, `Answered` with written technical rationale (noting viable pivots in `## Alternatives`), or `Deferred` to a tracked `#NNN` issue or `## Unresolved questions` bullet |
 
+A finding of any class that a `REQ-GOV-023` ruling settles may instead be
+`Ruled`, citing the ruling's `D*` ID (`D2f16-023`).
+
 ## Disposition Ledger schema
 
 Between rounds, the RFC author answers every prior-round finding in a
@@ -219,21 +229,26 @@ Required `Evidence` by disposition:
    orchestrator without a working file-write tool returns the full report
    text, stating in `REV-<NNNN>-05` that the calling session persists it, and
    the calling session writes that text unchanged at the assigned path.
-3. Before staging a round's reports, the calling session runs
-   `git status --porcelain` and `git diff --stat` over the whole tree. It
-   reverts any change other than the assigned report paths (a committed
+3. The calling session dispatches a round from a clean tree
+   (`git status --porcelain` prints nothing) or records that output at
+   dispatch and compares against it. Before staging a round's reports, it
+   runs `git status --porcelain` and `git diff --stat` over the whole tree.
+   It reverts any change other than the assigned report paths (a committed
    report with `git restore`), counts the run that made it as failed (every
    concurrent run when the source is unknown), lists the reverted paths in
-   its hand-back, removes that run's report and any report an abandoned run
-   left, and reruns the failed run at a later-minute path.
+   its hand-back, removes that run's report and any report left by a run
+   that handed nothing back, and reruns the failed run once at a
+   later-minute path; a second such failure for one RFC in a round holds
+   the round for a ruling (`RFC-0000` `REQ-GOV-003`).
 4. The calling session verifies each report with
    `npm run check:review -- <path>`. It edits an uncommitted report of the
-   round only to repair a defect that command names (`D40ff-008`,
-   `D1062-001`) or, after a path of the round is reassigned, to correct the
-   `REPORT:` line so every report of the round names the final path set, and
-   it lists each such edit in `REV-<NNNN>-05`. Any other defect goes back to
-   the reviewer for a rerun. Once their `REPORT:` sets agree, it commits the
-   round's reports together and pushes.
+   round only to make a repair that command names and that changes no
+   finding, verdict or count (`D40ff-008`, `D1062-001`) or, after a path of
+   the round is reassigned, to correct the `REPORT:` line so every report of
+   the round names the final path set, and it lists each such edit in
+   `REV-<NNNN>-05`. Any other defect, truncated content included, goes back
+   to the reviewer for a rerun. Once their `REPORT:` sets agree, it commits
+   the round's reports together and pushes.
 5. Persisted reports are exempt from the per-file `## Doc review` listing
    (`RFC-0005` `REQ-HRN-185`); this template and
    [README.md](README.md) stay listed. Reports still pass `npm run lint:md`.
@@ -242,5 +257,4 @@ Required `Evidence` by disposition:
    `## RFC review` (`REQ-GOV-033`).
 7. `npm run audit:reviews` (inside `npm run check`) checks the layout of
    `docs/engineering/reviews/` and validates every report under `rfcs/`
-   against this template. Linux pull request CI runs it once the `check` job
-   of `#244` lands.
+   against this template.
