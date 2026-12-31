@@ -215,8 +215,8 @@ to the compliance review (S7).
 
 Needed for v1.42 (#473, D1062-009, D2f16-013; v0.0), each with its owner
 and tracker. The first two land in the #473 pull request. The others
-outlive it; where no issue number stands, the session commander files one
-before #473 closes and adds it here, so no item rests on a closed issue:
+outlive it, each under an issue that stays open after #473 closes or as
+a recorded limit with its owner:
 
 - `.github/workflows/platforms.yml`: the `test-macos` and
   `bootstrap-macos` jobs, the 20-minute limits and the `report-failure`
@@ -231,7 +231,7 @@ before #473 closes and adds it here, so no item rests on a closed issue:
   installing and loading the printed LaunchDaemon, by the runbook
   [REF-0008-06](0008-repository-build-release-reference.md#ref-0008-06)
   (D2f16-013); owner: the commander, whose authentication the steps need;
-  agents run none of them; tracker: an issue to file. Until it is done
+  agents run none of them; tracker: #483. Until it is done
   nothing carries local macOS proof, a gap the session commander owns.
 - A reader that reports a missing, failing or stale local status; owner:
   the session commander; tracker: #478. Until it ships he asks the
@@ -241,26 +241,28 @@ before #473 closes and adds it here, so no item rests on a closed issue:
   run on `main` with a failed, timed-out or runner-less required job that
   opens or updates the issue (REQ-BLD-239; tracker: #374); one with a
   macOS job that fails or gets no runner while the required jobs pass and
-  no issue opens (REQ-BLD-237; tracker: an issue to file); and one run of
+  no issue opens (REQ-BLD-237; tracker: #374, kept open); and one run of
   the installed job on the maintainer's Mac, started by `launchctl
-  kickstart` as the dedicated account (REQ-BLD-240; tracker: the setup
-  issue above). Owner: the session commander. These runs are rollout
+  kickstart` as the dedicated account (REQ-BLD-240; tracker: #483).
+  Owner: the session commander. These runs are rollout
   evidence. `F-BLD-050` and `F-BLD-240` stay `failing` until a test named
   `<ID> environment:` exists for each `[environment]` row (REQ-BLD-201),
   which a hosted run cannot be; the test plan says the same.
 - [RFC-0004](../../../rfcs/0004-threat-model.md): map REQ-BLD-240 and 241
-  into its threat table (T13, T16) with the shared-machine residual
-  (RFC-0008, "Unresolved questions"); owner: the session commander;
-  tracker: an issue to file.
+  into its threat table with the shared-machine residual (RFC-0008,
+  "Unresolved questions"); owner: the session commander; tracker: #484,
+  whose scope covers T13, T14, T16 and T26.
 - `README.md`: its platform notes still say a macOS failure opens an issue
   and call macOS CI-tested; change both to the best-effort jobs and the
   local check; owner: the author of the #473 pull request; tracker: #473.
 - Throwaway macOS runners, which replace the local check (D1062-010);
   owner: the session commander; tracker: #474.
 - The failure issue's title, which names macOS though macOS never opens
-  it: rename with the open issue and `harness:status` migrated; owner: the
-  session commander; tracker: an issue to file, with follow-ups F1 and F2
-  below, which have none either.
+  it: rename with the open issue and `harness:status` migrated. No open
+  issue covers it (#478 is the status reader's and #374 the live-run
+  proof's), so it stands here as a recorded limit beside follow-ups F1
+  and F2 below; owner: the session commander, who files an issue when one
+  of the three is taken up.
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
