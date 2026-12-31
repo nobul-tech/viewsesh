@@ -248,11 +248,17 @@ test('REQ-HRN-183 real repository generated subagents grant file-write permissio
 
 test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-HRN-183 citation or its calling-session git statement, naming the prompt', (t) => {
   // TC-0005-55 control 8: input A drops the citation from doc-reviewer, input B drops the calling-session sentence from issue-writer.
-  const cases: readonly [string, string, RegExp][] = [
-    ['doc-reviewer', makePrompt('doc-reviewer', 'Doc reviewer.', 'docs/engineering/reviews/docs/', { citation: false }), /citation|write.boundary/i],
-    ['issue-writer', makePrompt('issue-writer', 'Issue writer.', undefined, { callingSession: false }), /calling.session/i],
+  // Each case: the role, its prompt, the statement its diagnostic must name and the statement it must not name.
+  const cases: readonly [string, string, RegExp, RegExp][] = [
+    [
+      'doc-reviewer',
+      makePrompt('doc-reviewer', 'Doc reviewer.', 'docs/engineering/reviews/docs/', { citation: false }),
+      /citation|write.boundary/i,
+      /calling.session/i,
+    ],
+    ['issue-writer', makePrompt('issue-writer', 'Issue writer.', undefined, { callingSession: false }), /calling.session/i, /citation|write.boundary/i],
   ];
-  for (const [role, prompt, missing] of cases) {
+  for (const [role, prompt, missing, present] of cases) {
     const promptRel = `agents/prompts/${role}.md`;
     const { dir, home } = makeFixtureRepo(t, { [promptRel]: prompt });
     const label = `${promptRel} without its ${role === 'doc-reviewer' ? 'REQ-HRN-183 citation' : 'calling-session statement'}`;
@@ -263,6 +269,12 @@ test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-H
     assert.ok(errors.includes(promptRel), `${label}: errors must name ${promptRel}; got:\n${errors}`);
     assert.match(errors, /REQ-HRN-183/, `${label}: errors must name REQ-HRN-183; got:\n${errors}`);
     assert.match(errors, missing, `${label}: errors must name the missing statement; got:\n${errors}`);
+    const promptErrors = res.errors.filter((e) => e.includes(promptRel)).join('\n');
+    assert.doesNotMatch(
+      promptErrors,
+      present,
+      `${label}: the diagnostics for ${promptRel} must not name the statement the prompt still holds; got:\n${promptErrors}`,
+    );
 
     const checked = runSync(dir, { check: true });
     assert.equal(checked.ok, false, `${label}: runSync --check must fail; errors:\n${checked.errors.join('\n')}`);
@@ -276,6 +288,11 @@ test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-H
     const line = checkCli.stderr.split('\n').find((l) => l.includes(promptRel)) ?? '';
     assert.match(line, /REQ-HRN-183/, `${label}: the --check diagnostic for ${promptRel} must name REQ-HRN-183; got:\n${checkCli.stderr}`);
     assert.match(line, missing, `${label}: the --check diagnostic for ${promptRel} must name the missing statement; got:\n${checkCli.stderr}`);
+    assert.doesNotMatch(
+      line,
+      present,
+      `${label}: the --check diagnostic for ${promptRel} must not name the statement the prompt still holds; got:\n${checkCli.stderr}`,
+    );
     assert.match(
       checkCli.stderr,
       /npm run agents:sync -- --check/,
