@@ -1,0 +1,19 @@
+sample	arm	round	report	objections	corrections	unresolved_feedback	blocking	open	new_ids	late_catch_ids	on_new_text	added_lines	removed_lines	added_bytes	added_bytes_committed_diff	revision
+1	round1	1	round1/sample-1-review.txt	3	7	20	10	30
+1	control	2	round2/sample-1-control.txt	0	12	20	12	32	27	2	25	386	165	70418	70274	revisions/sample-1-control.diff
+1	treatment	2	round2/sample-1-treatment.txt	0	9	12	9	21	19	2	17	323	152	60309	60157	revisions/sample-1-treatment.diff
+1	treatment-self-review	2	round2/sample-1-treatment-self-review.txt	1	8	18	9	27	23	2	21	368	141	67402	67266	revisions/sample-1-treatment-self-review.diff
+1	treatment-v2	2	round2/sample-1-treatment-v2.txt	1	11	14	12	26	21	2	19	254	132	51388	51236	revisions/sample-1-treatment-v2.diff
+1	historical	2	round2/sample-1-historical.txt	1	8	11	9	20
+2	round1	1	round1/sample-2-review.txt	6	5	3	11	14
+2	control	2	round2/sample-2-control.txt	3	7	9	10	19	19	2	17	348	162	36706	36750	revisions/sample-2-control.diff
+2	treatment	2	round2/sample-2-treatment.txt	2	6	10	8	18	17	3	14	228	84	27753	27773	revisions/sample-2-treatment.diff
+2	treatment-self-review	2	round2/sample-2-treatment-self-review.txt	3	5	8	8	16	16	2	14	428	234	42188	42250	revisions/sample-2-treatment-self-review.diff
+2	treatment-v2	2	round2/sample-2-treatment-v2.txt	1	5	6	6	12	10	1	9	313	200	29685	29737	revisions/sample-2-treatment-v2.diff
+2	historical	2	round2/sample-2-historical.txt	1	4	8	5	13
+3	round1	1	round1/sample-3-review.txt	0	10	21	10	31
+3	control	2	round2/sample-3-control.txt	0	5	12	5	17	17	2	15	196	88	37572	37579	revisions/sample-3-control.diff
+3	treatment	2	round2/sample-3-treatment.txt	0	7	16	7	23	21	0	21	198	69	32415	32415	revisions/sample-3-treatment.diff
+3	treatment-self-review	2	round2/sample-3-treatment-self-review.txt	0	3	14	3	17	16	3	13	252	80	37970	37970	revisions/sample-3-treatment-self-review.diff
+3	treatment-v2	2	round2/sample-3-treatment-v2.txt	0	3	14	3	17	15	1	14	121	56	24202	24202	revisions/sample-3-treatment-v2.diff
+3	historical	2	round2/sample-3-historical.txt	0	3	11	3	14

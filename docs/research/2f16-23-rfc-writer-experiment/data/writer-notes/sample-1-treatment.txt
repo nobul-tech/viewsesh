@@ -1,0 +1,168 @@
+# [mission] notes
+
+Writer arm s1-a (instructions `writer-instructions-m.md`), Round 1 report
+`s1-review-round1.md`, worktree `exp/s1-a` at `138f49d1`. Nothing committed.
+Model line of my environment block: "You are powered by the model named
+Fable 5.2. The exact model ID is claude-fable-5-2."
+
+## What changed
+
+- `rfcs/0008-repository-build-release.md`: rows `REQ-BLD-270` to `276`
+  rewritten (272: two small edits), new `REQ-BLD-277`; v1.43 entry; Design
+  ("Toolchain" packager bullet, "Toolchain pins" prose), "Script contract",
+  "Bot pull requests", "Alternatives", "Security and privacy", "Test plan",
+  "Unresolved questions" (3 bullets), "Supplements", "Sources" S20 to S25.
+- `docs/engineering/rfcs/0008-repository-build-release-test-plan.md`:
+  `TC-0008-101` to `107` renumbered `110` to `116` and rewritten (112 only
+  renumbered), new `117`, edits to `13`, `14`, `15`, `81`, header range.
+- R1-COR-07 repoints: `rfcs/0001-architecture.md` (v1.24),
+  `rfcs/0004-threat-model.md` (v1.33), `rfcs/0014-harness-evaluation.md`
+  (v1.15), their three `-history.md` files (oldest inline entry moved),
+  `0004-threat-model-test-plan.md`, `0014-harness-evaluation-reference.md`,
+  `agents/rules/build.md` (+ generated `.claude/`, `.cursor/`, `.agents/`
+  copies and `docs/engineering/context-profiles.md` through `agents:sync`).
+- `docs/decisions.md`: three wording edits in unmerged `D2f16-012` and
+  `D2f16-014` (R1-REC-07). `docs/features.json`: `F-BLD-270` title and
+  `REQ-BLD-277`.
+- Generated: `active-decisions.md`, `governance-index.json`,
+  `rfc-index.json`, `rfc-summary.md` (`governance:sync`),
+  `docs/traceability.md` (`npm run trace`).
+
+Scripts that made the row edits (kept beside this file):
+`[mission]`, `-repoint.py`, `-decisions.py`,
+`-fix2.py`; probes `-probe-pins.py`, `-probe-adv.sh`, `-probe-sev.sh`,
+`-show.sh`; checks `-checks.sh`, `-refs.sh` (log `-refs.log`).
+
+## Checks (run from the worktree, 2026-12-31T18:02Z)
+
+| Check | Exit |
+| --- | --- |
+| `npm run governance:sync` and `-- --check` | 0, 0 |
+| `npm run lint:md -- <12 changed .md files>` | 0 (0 issues) |
+| `npm run check:refs -- <13 changed files>` | 1 |
+| `npm run lint:instructions` | 0 |
+| `npm run agents:sync -- --check` | 0 |
+| `npm run trace -- --check` | 0 |
+
+`check:refs` exit 1: 30 findings, all on lines this revision did not touch
+(`-refs.sh` compares each finding's line with `git diff -U0 HEAD`): 11
+`session-shorthand` in `docs/decisions.md` (old rows), 6 in
+`docs/features.json`, 4 in RFC-0008 (lines 125, 1205, 1839, 1917), and 9 in
+`0014-harness-evaluation-reference.md` (3 `superseded-req` `REQ-HRN-204`, 6
+legacy `rfi-citation`). They remain because they are base text outside this
+change; the reference file entered the file list only through its one
+`REQ-BLD-129` repoint. Zero findings name `REQ-BLD-129`, `231` or `232`.
+Not run (brief): `npm run check`, `audit:refs`, `guard -- --staged`.
+
+## Judgment calls (no ruling was available)
+
+1. `D7141-082` and tools (R1-OBJ-01, suggested ruling 1): left out of
+   `REQ-BLD-274`; the row covers Actions only. `D2f16-012` says "Action or
+   tool", so this is an open commander question; it sits in
+   `## Unresolved questions`. RFI below.
+2. Later-major record (suggested ruling 2): made checkable as "the pull
+   request changes the file at the Action's record path". I chose it because
+   it needs no new field in `tool-pins.json`. It applies to every Action.
+3. Lowest patched version (suggested ruling 3): adopted in `REQ-BLD-275`.
+4. `REQ-BLD-275` drops repository-level advisories for this fast track
+   (narrower than `D2f16-014`'s "GitHub or OSV rating", which a repository
+   advisory arguably also is). Chosen to close R1-OBJ-03 by removing the
+   attacker-chosen repository instead of adding a trust rule for it.
+5. `REQ-BLD-276`: provenance clause dropped, wider warning stated plainly,
+   and the "newly added listed version only warns" path recorded as a
+   residual risk instead of a new gate row. A gate row that fails a
+   `versions` addition absent from the head lockfile would close it; I held
+   back because that is new mechanism (instructions, step 1).
+6. TC renumbering to 110 to 117 without the #473 owner's agreement.
+7. `agents/rules/build.md` edited and `agents:sync` run in the worktree: the
+   rule restated `REQ-BLD-231` to `233`.
+8. The moved RFC-0014 v1.12 entry in `0014-harness-evaluation-history.md`
+   has its four link paths shortened to file-relative form, as the older
+   entries in that file are; otherwise `check:refs` reports broken links.
+9. GitHub and OSV API reads went through `gh api` and `curl` (JSON
+   endpoints); the Dependabot options reference was read in Chrome DevTools.
+
+## Condition-to-outcome matrices (rows added or changed)
+
+`REQ-BLD-270` (gate): value ok and bundle Release 200 -> age from bundle;
+value missing or malformed -> exit 1; bundle Release 404 -> exit 1;
+`src/defaults.json` any failed request (404 included) -> 4 attempts, exit 2;
+bundle Release other failure -> 4 attempts, exit 2; 3 failures then 200 ->
+normal. `ci:pin-bump`: every failing case -> `REQ-BLD-271`.
+
+`REQ-BLD-271` (`pin-bump`): all resolvable -> exit 0 (also secrets unset);
+release unresolvable (404, parse error, or other failure after 4 attempts)
+-> summary line, no PR for it, others continue, exit 1 (also secrets
+unset); releases list fails after 4 attempts -> one line, no CodeQL PR,
+others continue, exit 1; pending or skipped release -> one line, exit
+unchanged.
+
+`REQ-BLD-273`: eligible target, secrets set -> open or update the one
+CodeQL PR; secrets unset -> pending list, exit 0; no eligible release ->
+nothing; in-range release -> skipped; young release without covering entry
+-> pending; missing `# v` comment, stale reference, or advisory read
+failure -> no CodeQL PR, summary, other pins continue, exit 1 (secrets set
+or unset).
+
+`REQ-BLD-274`: same-major re-pin -> `REQ-BLD-131` and `277` decide; later
+major with record file changed -> same; later major, record unchanged ->
+exit 1; non-40-hex reference -> exit 1.
+
+`REQ-BLD-277`: no covering entry -> pass; covering entry for the Action ->
+exit 1; other package -> ignored unparsed; withdrawn or unpublished ->
+ignored; unreadable range for the Action -> exit 1; eleventh page -> exit
+1; request failure -> 4 attempts, exit 2.
+
+`REQ-BLD-275`: listed version -> pass; fast track (all bindings) -> pass;
+any binding missing -> exit 1 with rating found; request failure -> 4
+attempts, exit 2; malformed `versions` or bad `reason` -> exit 1 (unchanged
+text).
+
+`REQ-BLD-276`: listed and present -> ok; absent with higher same-major
+non-pre-release present -> warning, exit 0; absent otherwise -> non-zero.
+
+## Findings I expect from the next round
+
+1. `REQ-BLD-274` narrows `D2f16-012` (tools, `D7141-082`) without a ruling;
+   a reviewer may want `Ruled`. Also "the gate applies to every Action" lets
+   a non-excepted Action take a later major with only a record change and
+   review as the approval check.
+2. `REQ-BLD-276` residual risk (newly added listed version warns, later
+   downgrade passes): a reviewer may hold that a risk the Round 1 correction
+   named needs a gate row, not a recorded risk.
+3. Row length: `REQ-BLD-273`, `275` and `277` each carry several clauses;
+   an EARS reviewer may ask for further splits (for example the `pin-bump`
+   fast-track rule or the range grammar as their own IDs).
+4. `REQ-BLD-277`: the range grammar is written from three recorded
+   advisories; pre-release comparison and comparators such as `~` or `^`
+   are unspecified (they fall to "cannot read", exit 1). The 10-page bound
+   exits 1, where a reviewer may prefer exit 2.
+5. `REQ-BLD-273` reuses `REQ-BLD-277`'s reader in `pin-bump` (network read
+   in the daily job); `TC-0008-113` tests it, but no row states the token
+   or rate-limit behaviour for that read.
+6. Residual-risk triggers that rest on a person looking (the author of an
+   Action re-pin comparing two advisory lists; the #482 owner linking the
+   first live pull request) may be judged weak owners or triggers.
+7. `## Test plan` proof-tag paragraph: Pass 0 may still want
+   `[environment]` rows.
+8. RFC-0004 `T13` gained a clause about the fast track under a
+   "non-behavioral cleanup" entry; a reviewer may ask for it to be worded as
+   a mapping update only.
+9. `audit:refs` was not run here; `docs/research/README.md:49` and
+   `.github/dependabot.yml:1` still cite `REQ-BLD-129`.
+10. S20 to S25 follow the `gh api` entry form; the legacy-list rule of the
+    RFC-0021 sources standard (whole Sources section brought to standard
+    when a version adds a source) was not audited for S1 to S19.
+
+## RFIs for the parent
+
+- RFI [session RFI]: Does `D2f16-012` reach `D7141-082` (Node, Python) and
+  tools? The revision leaves them out. Suggest: no for v1.43, as the Round 1
+  report suggests; record it as a commander ruling so the ledger row can
+  become `Ruled`.
+- RFI [session RFI]: Should a `versions` addition that the head lockfile does
+  not hold fail the gate (closing the `REQ-BLD-276` residual risk)? Suggest:
+  yes, as a new row under a new ID in the #482 change, because the old
+  `REQ-BLD-232` failed that case.
+- RFI [session RFI]: Is TC renumbering to `TC-0008-110` to `117` agreed with
+  the #473 owner? Suggest: yes; it is the report's own suggestion.

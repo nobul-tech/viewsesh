@@ -4,9 +4,10 @@ Use this index to find each mission's dated findings, verification results,
 corrections and citations. Contributors, reviewers and agents can follow
 the links to the original notes and the decisions and RFCs they informed.
 
-v1.42 (2026-12-31, Mde66-001-357-pr-dispositions) indexes
-[2f16-22](2f16-22-357-pr-dispositions.md) (one disposition per quarantined
-`#357` pull request for `#424`) and moves v1.39 to
+v1.43 (2026-12-31, M2f16-031-rfc-writer-experiment-research) indexes
+[2f16-23](2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md)
+(the RFC writer instruction experiment and its test data, the first note
+kept in its own directory) and moves v1.40 to
 [version history](README-history.md) (D8326-007). See
 [version history](#version-history).
 
@@ -102,6 +103,7 @@ establishes neither adoption nor implementation.
 | [8326-21](8326-21-rfc-reviewer.md) | M8326-021, M8326-037 | 2026-12-22 | Contemporary RFC review practice from 20 real-browser sources (`S1`–`S20`), adversarial Keep/Drop/Replace critique of Draft PR `#417`, and subagent-orchestrating `rfc-reviewer` architecture | All 20 web URLs captured in headless Chrome (`playwright@1.65.1`, isolated profile); v2.0 adversarial critique verified against `S1`–`S20` and `P1`–`P24` | v2.0 supersedes v1.0 monolithic 6-pass and 6-code design | [RFC-0000](../../rfcs/0000-rfc-process.md), [RFC-0005][rfc5], [RFC-0015][rfc15], `D8326-016` |
 | [2ffd-1](2ffd-1-rfc-frontmatter-adr-sdlc.md) | M2ffd-001-rfc-frontmatter-adr-sdlc (delegates M2ffe-001 to M2ffe-003) | 2026-12-27 | 61-source study of RFC YAML frontmatter, compact passive indexes (`rfc-summary.md` and `rfc-index.json`), MADR 4.0/ADR guardrails, requirements-as-code traceability (StrictDoc, Doorstop, Sphinx-Needs), and five-entity SDLC integration for `#424` and `#425` | Zero `websearch`/`webfetch` fallbacks; primary web pages read in OpenCode Chromium (`tools.rune.browser_*`), GitHub refs pinned via `gh api`, live local `markdownlint-cli2` and byte probes at `80595d0d`, independent level-1 spot-checks across all three tracks | none | [Decision log][decisions] (`D2ffd-001` to `D2ffd-005` adopting the single-arrow zero-CSV model, standalone `design-principles.md`, `<= 250`-char frontmatter `description` omitting `title:`/`decisions:`/`not_for:`, and `tools/governance/`), [plan #424][plan424], [progress][progress], [RFC-0040][rfc40] (with [0041][rfc41] and [0042][rfc42] for `#424`, `#425`) |
 | [2f16-22](2f16-22-357-pr-dispositions.md) | Mde66-001-357-pr-dispositions (for M2f16-022-424-followups) | 2026-12-31 | One row per pull request numbered `#358` or `#384` to `#420` (27 pull requests; 11 numbers are issues): changes to governance records, defects, corrections to `#424`'s audit register and each record's disposition on `main` at `8d750e93` | no independent verifier; the author read every fact through `gh` and `git` and logged each command; doc-reviewed by Mde66-005-docrev-research-note, which spot-checked seven rows | none | `#424` (quarantine audit criterion) |
+| [2f16-23](2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md) | M2f16-023-rfc-writer-improvement (recorded by M2f16-031-rfc-writer-experiment-research) | 2026-12-31 | RFC writer instruction replays: four arms on three round 1 reviews, twelve blind round 2 reviews (the 50 percent bar not met), 633 classified findings from the day's review loops, recommendations for writer, reviewer and process; test data in its `data/` directory | Mf698-001-verify-results recomputed every table cell from `data/` | none | `#475` |
 
 ## Review credits
 
@@ -123,6 +125,7 @@ establishes neither adoption nor implementation.
 | 65ce-16 | Author | 65ce-16-1-docrev-note |
 | 65ce-22 | Author | 65ce-22-1-docrev-note |
 | 2f16-22 | Author | Mde66-005-docrev-research-note |
+| 2f16-23 | Mf698-001-verify-results | Mf698-002-docrev-note |
 
 Mission 7141-18 added the first correction markers. Later markers came
 with the decisions they cite or from leak check 7141-27, missions 7141-46,
@@ -131,17 +134,18 @@ and reviewers 4647-7, 4647-8 and f899-2-verify.
 
 ## Version history
 
+v1.42 (2026-12-31, Mde66-001-357-pr-dispositions) indexes
+[2f16-22](2f16-22-357-pr-dispositions.md) (one disposition per quarantined
+`#357` pull request for `#424`) and moves v1.39 to
+[version history](README-history.md) (D8326-007). See
+[version history](#version-history).
+
 v1.41 (2026-12-29, Mff61-004) removes retired `#357` CSV references and cleans
 superseded, undefined and session-relative citations (`#424`, `P25`), moving
 v1.38 to [version history](README-history.md) (D8326-007). See
 [version history](#version-history).
 
-v1.40 (2026-12-28, M27c5-003-housekeeping-research-exports) recovers and
-indexes [65ce-13-3](65ce-13-3-agent-cli-2-probes.md) (Cursor agent CLI 2.x
-live probes from commit `34f37b3e`) and moves v1.37 to
-[version history](README-history.md) (D8326-007).
-
-See [version history](README-history.md) for v1.39 through v1.0.
+See [version history](README-history.md) for v1.40 through v1.0.
 
 [decisions]: ../decisions.md
 [principles]: ../design-principles.md

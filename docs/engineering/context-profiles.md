@@ -13,7 +13,7 @@
 | `code-reviewer` | 49006 | 180000 | 130994 | {diff} |
 | `compliance-verifier` | 0 | 240000 | 240000 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
-| `researcher` | 7849 | 225000 | 217151 | {brief}, {named} |
+| `researcher` | 7998 | 225000 | 217002 | {brief}, {named} |
 | `hook-writer` | 57624 | 360000 | 302376 | {brief}, {named} |
 | `issue-writer` | 73698 | 360000 | 286302 | {brief} |
 
@@ -282,9 +282,9 @@ harness behaviour or external tools.
 
 | Read-in-full file | Chars |
 | --- | ---: |
-| `docs/engineering/research-summary.md` | 7849 |
+| `docs/engineering/research-summary.md` | 7998 |
 
-Read-in-full total: 7849 chars | Budget: 225000 chars | Room: 217151 chars
+Read-in-full total: 7998 chars | Budget: 225000 chars | Room: 217002 chars
 
 ## hook-writer
 

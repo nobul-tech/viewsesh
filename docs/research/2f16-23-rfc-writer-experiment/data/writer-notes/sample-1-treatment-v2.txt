@@ -1,0 +1,216 @@
+# [mission] notes
+
+State file and plan for the revision of the RFC-0008 v1.43 amendment against
+its Round 1 report. Worktree `exp/s1-d` at `138f49d1`; no commits.
+
+## Status
+
+- [x] Required context read (brief, common contract, `/delegate`, `/scratch`,
+  instructions `p`, profile, report, diff `c5e9107b..HEAD`).
+- [x] Upstream probes (see "Probes").
+- [x] Edits, self-check, sync, lint, refs, ledger (done 2026-12-31T19:30Z).
+
+## Result
+
+Files changed (all inside the worktree, uncommitted):
+
+- `rfcs/0008-repository-build-release.md` (rows 270 to 277, Design,
+  Alternatives, Security, Test plan, Unresolved questions, Sources, v1.43)
+- `docs/engineering/rfcs/0008-repository-build-release-test-plan.md`
+- `docs/decisions.md` (wording of unmerged `D2f16-012`, `D2f16-014`)
+- `docs/features.json` (`F-BLD-270` adds `REQ-BLD-277`, title)
+- `rfcs/0004-threat-model.md` v1.33, its history and test plan
+- `rfcs/0001-architecture.md` v1.24 and its history
+- `rfcs/0014-harness-evaluation.md` v1.15, its history and reference
+- Derived: `docs/engineering/active-decisions.md`, `governance-index.json`,
+  `rfc-index.json`, `rfc-summary.md` (`governance:sync`) and
+  `docs/traceability.md` (`npm run trace`, run so `REQ-BLD-277` appears)
+
+Ledger counts: Fixed 16 (3 `OBJ`, 7 `COR`, 6 `RISK`), Residual risk
+recorded 4, Adopted 7, Answered 2, Deferred 1; one row per finding, 30 rows.
+
+Checks (script `[mission]`):
+
+- `npm run governance:sync` exit 0; `governance:sync -- --check` exit 0;
+  `npm run trace` exit 0.
+- `npm run lint:md -- <11 changed non-generated .md>` exit 0, 0 issues.
+- `npm run check:refs -- <same files + docs/features.json>` exit 1 with 9
+  blocking findings, all on untouched lines of
+  `docs/engineering/rfcs/0014-harness-evaluation-reference.md` (three
+  `REQ-HRN-204`, six session RFI citations). They were in the baseline run
+  before any edit and no finding asks for them; I changed line 73 of that
+  file only. Without that file the run reports 0 blocking. The 8 blocking
+  findings this change caused at the reviewed commit are gone.
+- Skipped per brief: `check`, `audit:refs`, `guard`, doc-review,
+  compliance-verifier, rfc-reviewer.
+
+Normative text: `git diff HEAD -- rfcs/0008-repository-build-release.md`
+adds 22,987 characters on added lines and removes 14,200 (net +8,787; the
+file is 278,085 characters). Of the added lines, about 2,900 are Sources
+entries, 1,300 the Versions entry, 1,700 Unresolved questions and
+Alternatives. One new row (`REQ-BLD-277`, split from 274); rows 270, 271,
+272, 273, 275, 276 edited in place; 274 rewritten shorter.
+
+## Judgment calls (no ruling available)
+
+- `D7141-082` and tools are left out of the carry-forward and recorded as an
+  open question. The decision text says "Action or tool"; I did not rule on
+  it. Parent should carry it up (RFI below).
+- `REQ-BLD-274` is now "later-major Action re-pin must change its
+  tool-evaluation record file", applied to every Action. This is my reading
+  of "the record a new major line needs" made checkable. The gate cannot
+  judge what the record says; the Design says review does.
+- `REQ-BLD-275` drops repository-level advisories and PR citations and
+  admits only the advisory entry's patched version. This narrows the row
+  below what `D2f16-014` strictly requires (it says "GitHub or OSV rating").
+  The reviewer's suggested ruling 3 was "lowest release at or above the
+  patched version"; equality with the patched version is that, without a
+  packument scan.
+- `REQ-BLD-276` drops the provenance clause (the reviewer's second option).
+- `REQ-BLD-271`: exit 1 wins over `REQ-BLD-133`'s exit 0 when App secrets
+  are unset.
+- TC renumbering to 110 to 117 on the report's word about the #473 branch,
+  which I did not read.
+- REC-07 edits touch commander decision rows (wording only, unmerged).
+- Sources S24 to S29 were read with `gh api` and `curl` (API JSON), S23 in
+  the browser. Retrieval dates are given without times.
+
+## Step 3: mechanisms kept, attacked
+
+- `REQ-BLD-277` (advisory check). Two runs at once: stateless per pull
+  request. Interrupted run: rerun `pr.yml`. Dirty start: none, reads the
+  API. Cannot observe: advisories outside the repository list (residual
+  risk recorded); range grammar it cannot parse (exit 1, maintainer).
+  Runs in `pr.yml`; result is the job status. Weak point left: the range
+  grammar is unspecified beyond the three recorded shapes; a partial
+  version such as `< 3` is in the fixture only.
+- `REQ-BLD-274` (record changed). Stateless diff check. Cannot observe the
+  record's content (said so). An empty edit to the record passes the gate.
+- `REQ-BLD-273` fast track. Depends on 277's reading in `pin-bump`; an
+  advisory API failure is "unresolvable" under 271. Rerun updates the one
+  pull request (133's open-or-update). Concurrency is whatever 133 has.
+- `REQ-BLD-275` advisory binding. Stateless. Cannot observe an advisory
+  that only one database holds if that database errors (exit 2).
+- `REQ-BLD-276` stale warning. Offline, reads three files; no history.
+
+## Step 5: one outcome per condition (pin-bump, CodeQL)
+
+- Releases list fails after retries: summary line, no CodeQL PR, exit 1.
+- Candidate unresolvable (404, parse error, 5xx after retries): summary
+  line, candidate skipped, others continue, exit 1 (also with secrets
+  unset).
+- Candidate resolves, too young and no covering entry, or inside an entry's
+  range: pending entry, exit unchanged.
+- Candidate resolves and is eligible: the one PR opened or updated to the
+  newest such; with secrets unset, listed pending and exit 0 (133).
+- A `uses:` reference without comment or left stale: no CodeQL PR, file and
+  line, other pins continue, exit 1.
+- Transient 5xx then success within three retries: as if no error.
+
+Gate, Action pin change: 131 fails (exit 1) / API error (exit 2); later
+major without record change (exit 1, 274); covering entry (exit 1, 277);
+unparsable range for the Action (exit 1, 277); otherwise pass.
+
+## Findings I expect next round
+
+- `REQ-BLD-277` range grammar and version comparison are not defined
+  (partial versions, `and`/`or`); a reviewer may ask for it or for the
+  parser to be named. The unparsable-range remedy needs a code change by
+  the maintainer, which blocks every pin change of that Action meanwhile.
+- `REQ-BLD-274` passes on any edit to the record file; and it changes
+  behaviour for Actions outside the exception set (new check for them).
+- `REQ-BLD-273` is long (one row, several clauses); "REQ-BLD-277 would
+  pass" makes `pin-bump` depend on a gate row.
+- The fast track of `REQ-BLD-273` versus `REQ-BLD-131`'s own D7141-070
+  evidence for Actions (the code accepts a PR-body citation or any
+  repository advisory): the two are not the same condition.
+- `REQ-BLD-275`: whether dropping repository-level advisories and requiring
+  equality with the patched version needs a commander ruling; multiple
+  nested copies of one package in the lockfile.
+- The open question on `D7141-082` and tools against the plain words of
+  `D2f16-012`.
+- `T13` in RFC-0004 gained two prose clauses beyond the ID repoint.
+- S23 is a marker on a docs page, not a statement about `dependency-name`
+  for `github-actions` specifically.
+
+## RFIs for the parent
+
+- RFI [session RFI]: Does `D2f16-012` reach `D7141-082` (Node, Python) and
+  tools? Suggest: no for v1.43, as the report's suggested ruling 1 and the
+  new Unresolved questions bullet say.
+- RFI [session RFI]: Is "the pull request changes the Action's tool-evaluation
+  record file" the right checkable form of "the record a new major line
+  needs"? Suggest: yes.
+- RFI [session RFI]: May `REQ-BLD-275` admit only the advisory's patched
+  version and only GitHub Advisory Database or OSV records? Suggest: yes
+  (the report's suggested ruling 3).
+
+## Budget (instructions step 1): one line per finding
+
+| ID | Disposition | Smallest change | Where |
+| --- | --- | --- | --- |
+| OBJ-01 | Fixed | Narrow: covered decisions named in Design (D7141-093, D7141-119; D7141-082 and tools out, open question); gate reads no decision ID, same checks for every recorded Action; advisory check split out; record location named | Design "Toolchain pins"; REQ-BLD-274, 277; Unresolved questions |
+| OBJ-02 | Fixed | REQ-BLD-274 becomes one checkable later-major rule (record file changed); `pin-bump` stays in pinned major; R8:960 reworded | REQ-BLD-274; Design; TC |
+| OBJ-03 | Fixed | Narrow REQ-BLD-275: drop repository-level GHSA and PR citation; advisory entry bound to npm name, merge-base version in range, new version equals patched version | REQ-BLD-275; TC |
+| COR-01 | Fixed | New REQ-BLD-277 judges each entry alone, package match, fail closed on unparsable range | REQ-BLD-277; TC |
+| COR-02 | Fixed | Case-insensitive compare, only `high`/`critical` qualify; fixtures from recorded responses | REQ-BLD-275; TC; Sources |
+| COR-03 | Fixed | Drop provenance clause; stale = absent while higher non-pre-release same-major present | REQ-BLD-276; TC |
+| COR-04 | Fixed | Retries, releases-list failure, exit precedence, open-or-update, "one distinct bundle tag" | REQ-BLD-270, 271, 273; TC |
+| COR-05 | Fixed | `pin-bump` fast track = REQ-BLD-277 entry covering the pinned version; skip in-range candidates | REQ-BLD-273; TC |
+| COR-06 | Fixed | Two IDs (274 later-major record, 277 advisory check) | rows; Design; Security |
+| COR-07 | Fixed | Repoint citations in RFC-0001, 0004, 0014 and supplements; T13; R8 security list | sibling RFCs |
+| RISK-01 | Fixed (pagination, peeled tag) + residual risk (global database) | clauses in 277; one Security bullet | REQ-BLD-277; Security |
+| RISK-02 | Fixed (1: equality with patched version); Residual (2); reworded (3) | | REQ-BLD-275; Security; Toolchain bullet |
+| RISK-03 | Fixed | dated source S23; `pins.yml` sentence; one-PR ordering | Design |
+| RISK-04 | Residual risk recorded | Security bullet | Security |
+| RISK-05 | Fixed | warning surface and cleanup trigger | REQ-BLD-276; Design |
+| RISK-06 | Fixed | renumber TC-0008-101..107 to 110..116 (+117) | TP; v1.43 entry |
+| RISK-07 | Residual risk recorded | one paragraph in `## Test plan` | R8 |
+| RISK-08 | Fixed | whole-value match, tag from parsed numbers | REQ-BLD-270; TC |
+| RISK-09 | Fixed | `uses:` definition, missing comment exits 1, prose comments out | REQ-BLD-273; TC |
+| RISK-10 | Fixed (1, 2, 3, 5); declined (4, source dropped) | TC cases | TP |
+| REC-01 | Adopted | list IDs | Script contract |
+| REC-02 | Adopted | `#482, v0.0` on 270 to 274, 277 and entry | rows |
+| REC-03 | Adopted | one Alternatives bullet | Alternatives |
+| REC-04 | Adopted (1 to 3); Answered (4) | clauses in 275 | REQ-BLD-275 |
+| REC-05 | Answered | clause removed with the rewrite | - |
+| REC-06 | Adopted | one phrase | REQ-BLD-272 |
+| REC-07 | Adopted | three wording edits in unmerged rows | decisions |
+| REC-08 | Adopted | S23 to S29 | Sources |
+| REC-09 | Answered | none | - |
+| REC-10 | Deferred | Unresolved questions bullet | R8 |
+
+Design-change findings handled under step 2 (state outcomes, narrow claims):
+OBJ-01, OBJ-02, OBJ-03, COR-01, COR-05.
+
+## Probes (2026-12-31, about 19:00Z to 19:20Z)
+
+- `gh api repos/github/codeql-action/security-advisories`: 3 advisories.
+  GHSA-r4rr-x8p7-qv2x `high`, published 2026-12-14T18:09:37Z, entries
+  (`actions`, `github/codeql-action`) `>= 4.0.0 and < 4.39.7` patched
+  `4.39.7` and `< 3.39.7` patched `3.39.7`. GHSA-vqf5-2xx6-9wfm: entry
+  `>= 3.26.11 and <= 3.28.2, or >= 2.26.11 and < 3` patched `3.28.3`, plus an
+  entry ecosystem `""` name `CodeQL CLI`. GHSA-g36v-2xff-pv5m `medium`:
+  ecosystem `codeql runner`, range `< codeql-bundle-20210304`.
+- `gh api advisories/GHSA-rx28-c24h-x234`: `severity: "high"`, four `npm`
+  `ws` entries, last `>= 8.0.0, < 8.23.2` first patched `8.23.2`.
+- `curl https://api.osv.dev/v1/vulns/GHSA-rx28-c24h-x234`:
+  `database_specific.severity: "HIGH"`; GHSA-69rp-mmxg-f33g is GitHub
+  `medium`, OSV `MODERATE`.
+- `src/defaults.json` at `v4.39.3`: `"bundleVersion": "codeql-bundle-v2.27.4"`;
+  bundle Release `codeql-bundle-v2.27.4` published 2026-11-02T16:13:49Z.
+- `gh run list --workflow pins.yml`: six scheduled runs 2026-12-26 to
+  2026-12-31, all `success`.
+- `gh pr view 394`: Dependabot CodeQL 4.39.3 to 4.39.5, open, failing
+  `dependency-gate` and `test`.
+- GitHub Docs "Dependabot options reference", read in Chrome DevTools MCP:
+  `ignore` carries the security-updates marker; `cooldown` does not;
+  "update-types only affects version updates, not security updates."
+- Code at HEAD: `tools/ci/src/dependency-gate.ts` `MAX_RETRIES = 3` (four
+  attempts); Action records sit in `approvedPackages` under `<owner>/<repo>`
+  (`.github/tool-pins.json:270`); `check:pins` runs inside `npm run check`.
+- #482 open, milestone v0.0. #473 closed (per the report its branch holds
+  `TC-0008-101` to `105`; that branch was not read).
+- Baseline `check:refs` on the touched files: 17 blocking (8 from this
+  change's superseded IDs, 9 older ones in
+  `0014-harness-evaluation-reference.md`), 15 warnings.

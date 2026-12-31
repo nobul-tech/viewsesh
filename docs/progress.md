@@ -50,6 +50,13 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     [#521](https://github.com/nobul-tech/viewsesh/pull/521) (open, held for
     review before merge) records `D2f16-029`, which disposes of the rest of
     the retired `#357` ledger data.
+  - [#475](https://github.com/nobul-tech/viewsesh/issues/475) input: research
+    note
+    [2f16-23](research/2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md)
+    keeps the RFC writer instruction replays and their test data. The refined
+    instructions cut blocking review findings by 22 percent against the
+    control, short of the 50 percent bar; the commander chose to ship them
+    with `#475`.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number

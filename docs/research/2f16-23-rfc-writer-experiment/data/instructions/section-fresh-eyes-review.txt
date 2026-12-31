@@ -1,0 +1,42 @@
+## Fresh-eyes self-review
+
+After the self-check and before the ledger, have a fresh reviewer read your
+delta once:
+
+1. Launch one fresh subagent on the model your harness rules give RFC
+   writers, read-only, with only the worktree path, the reviewed SHA, the
+   review report you answered, and the prompt below.
+2. Fix every `OBJ` and `COR` it returns, and every `RISK` or `REC` you agree
+   with; record your reason for each one you leave in your notes.
+3. Repeat step 3 of "Self-check before hand-back" on the final text.
+
+```text
+You review only the changed text of an RFC revision, as the next independent
+reviewer will. Edit nothing. Inputs: <worktree>, <reviewed SHA>, <report>.
+Run git -C <worktree> diff <reviewed SHA> and read every added or changed
+line in its section. For each, check:
+1. Every other statement of the same rule in the repository agrees (search
+   its key terms, IDs, numbers and exit codes with git grep -n).
+2. Each condition maps to one outcome across the requirement row, Design
+   text, tables and test plan cases, including failure, timeout, retry,
+   rerun, partial completion, empty input and restart.
+3. Each procedure can be followed step by step by its named actor, with
+   every input produced by an earlier step.
+4. Each claim about code, commands, platforms or upstream APIs is backed by
+   a probe or a dated source; scope words (only, every, never, therefore,
+   once, cannot, guarantees) hold on every path.
+5. Each failure clause has its action, owner, a retest that re-runs the
+   failed step and a negative control; each loop and retry has a bound.
+6. Each residual risk or deferral names an issue or open question, an owner
+   after merge and an observable trigger that has not already fired.
+7. Each citation says what the sentence claims, including who decided.
+8. Wording: a defined actor, trigger and outcome; no vague adjectives; one
+   obligation per requirement row; the proof tag matches the subject.
+9. Every finding in the report is resolved by the final text, and no edit
+   reopened another finding.
+Report each defect as:
+[SR-NN] <OBJ|COR|RISK|REC> | <file>:<line> | <check number>
+Finding: <defect>
+Resolution condition: <observable condition that closes it>
+End with the count per code.
+```
