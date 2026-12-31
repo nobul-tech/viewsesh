@@ -138,6 +138,14 @@ of them. The names are the defaults: account and group `viewsesh-check`,
 home `/Users/viewsesh-check`, runner checkout
 `/Users/viewsesh-check/viewsesh`. Manual-page sources are RFC-0008's S25.
 
+The rows below specify the setup; #483 delivers it as one setup command
+that the commander starts and authenticates once and that runs every row
+with its verify check, stopping at the first failure, plus an
+easy-to-follow HTML step-by-step guide for any row the command cannot run.
+Until that command exists, the commander runs the rows by hand. Either way
+the limits of D2f16-013 hold: the account gets no credential and stays
+separate from the #474 runner host's account.
+
 Before starting:
 
 - Run the steps in a terminal of the commander's own, and close it when
