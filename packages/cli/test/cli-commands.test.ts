@@ -180,6 +180,7 @@ test('REQ-EXP-221, REQ-EXP-222, REQ-SEC-261, REQ-CLI-009, REQ-CLI-014, REQ-CLI-0
   });
 });
 
+// check-refs-allow: REQ-SRC-255 — legacy model-absence test awaiting #379 REQ-SRC-357 stderr-only reconciliation
 test('REQ-SRC-090, REQ-SRC-091, REQ-SRC-092, REQ-SRC-095, REQ-SRC-240, REQ-SRC-253, REQ-SRC-254, REQ-SRC-255, REQ-SRC-258, REQ-SRC-259, REQ-SRC-260: viewsesh search pre-condition, post-condition, and undefinedBehaviour run read-only bounded keyword search, escape hostile text, enforce exit codes, and handle --reindex and refused search.db', async () => {
   await withTempDir(async (dir) => {
     const h = makeHarness(dir);

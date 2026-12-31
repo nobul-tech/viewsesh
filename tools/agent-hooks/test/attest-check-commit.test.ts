@@ -1,6 +1,6 @@
 // Tests for `attest check-commit` (RFC-0007 v1.4, "Squash merges";
-// REQ-HRN-102, RFC-0008 REQ-BLD-111 and 112; legacy REQ-HRN-101 regressions
-// retained): the pure core, then the command line against throwaway git
+// REQ-HRN-102, which supersedes REQ-HRN-101, and RFC-0008 REQ-BLD-111 and 112;
+// earlier regressions retained): the pure core, then the command line against throwaway git
 // repositories in the OS temp directory, as corpus-guard-git.test.ts does,
 // and a text check that ci.yml runs it on each push to `main`.
 //
@@ -81,32 +81,32 @@ function fails(authorEmail: string, msg: string, rule: RegExp, opts: CheckOption
 
 // ---- the core ----
 
-test('REQ-HRN-101 checkCommit passes an attested agent commit', () => {
+test('REQ-HRN-102 checkCommit passes an attested agent commit', () => {
   passes(AGENT, AGENT_MSG);
 });
 
-test("REQ-HRN-101 checkCommit passes a person's commit signed off under the author's address", () => {
+test("REQ-HRN-102 checkCommit passes a person's commit signed off under the author's address", () => {
   passes(PAT, PERSON_MSG);
 });
 
-test("REQ-HRN-101 checkCommit passes an allow-listed bot's commit with neither trailer", () => {
+test("REQ-HRN-102 checkCommit passes an allow-listed bot's commit with neither trailer", () => {
   passes(BOT, BOT_MSG);
 });
 
-test('REQ-HRN-101 checkCommit passes an agent squash commit carrying Signed-off-by beside its attestations', () => {
+test('REQ-HRN-102 checkCommit passes an agent squash commit carrying Signed-off-by beside its attestations', () => {
   passes(AGENT, SQUASH_MSG);
 });
 
-test('REQ-HRN-101 checkCommit fails an agent-identity commit without an attestation (REQ-HRN-021)', () => {
+test('REQ-HRN-102 checkCommit fails an agent-identity commit without an attestation (REQ-HRN-021)', () => {
   fails(AGENT, UNATTESTED_MSG, /REQ-HRN-021/);
   fails(AGENT, BARE_MSG, /REQ-HRN-021/);
 });
 
-test('REQ-HRN-101 checkCommit fails an attested commit whose author is not the agent identity', () => {
+test('REQ-HRN-102 checkCommit fails an attested commit whose author is not the agent identity', () => {
   fails(PAT, AGENT_MSG, /REQ-(HRN|BLD)-\d{3}/);
 });
 
-test("REQ-HRN-101 checkCommit fails a person's commit with no or a mismatched Signed-off-by (REQ-HRN-022, REQ-BLD-054)", () => {
+test("REQ-HRN-102 checkCommit fails a person's commit with no or a mismatched Signed-off-by (REQ-HRN-022, REQ-BLD-054)", () => {
   fails(PAT, BARE_MSG, /REQ-HRN-022|REQ-BLD-054/);
   fails(PAT, WRONG_SIGNOFF_MSG, /REQ-HRN-022|REQ-BLD-054/);
   fails(OTHER_AGENT, BOT_MSG, /REQ-HRN-022|REQ-BLD-054/);
@@ -120,14 +120,14 @@ test('REQ-HRN-102 checkCommit reads trailers from any valid trailer-block paragr
   fails(PAT, urlInBlock, /REQ-HRN-022|REQ-BLD-111/);
 });
 
-test('REQ-HRN-101 checkCommit honours the agent identity it is given (--agent-email)', () => {
+test('REQ-HRN-102 checkCommit honours the agent identity it is given (--agent-email)', () => {
   const other: CheckOptions = { agentEmail: OTHER_AGENT, bots: [BOT] };
   passes(OTHER_AGENT, AGENT_MSG, other);
   fails(OTHER_AGENT, UNATTESTED_MSG, /REQ-HRN-021/, other);
   fails(AGENT, AGENT_MSG, /REQ-(HRN|BLD)-\d{3}/, other);
 });
 
-test('REQ-HRN-101 checkCommit passes an attested commit whose author resolves to the --author-login account, Signed-off-by included (D7141-104)', () => {
+test('REQ-HRN-102 checkCommit passes an attested commit whose author resolves to the --author-login account, Signed-off-by included (D7141-104)', () => {
   passes(MERGER, AGENT_MSG, WITH_LOGIN, MERGER_LOGIN);
   passes(MERGER, SQUASH_MSG, WITH_LOGIN, MERGER_LOGIN);
   passes(MERGER, SQUASH_MSG, WITH_LOGIN, MERGER_LOGIN.toUpperCase());
@@ -135,14 +135,14 @@ test('REQ-HRN-101 checkCommit passes an attested commit whose author resolves to
   passes(AGENT, SQUASH_MSG, WITH_LOGIN);
 });
 
-test('REQ-HRN-101 checkCommit fails an attested non-agent commit unless its resolved login is the --author-login account', () => {
+test('REQ-HRN-102 checkCommit fails an attested non-agent commit unless its resolved login is the --author-login account', () => {
   fails(MERGER, SQUASH_MSG, /REQ-(HRN|BLD)-\d{3}/, WITH_LOGIN, 'some-other-account');
   fails(MERGER, SQUASH_MSG, /REQ-(HRN|BLD)-\d{3}/, WITH_LOGIN);
   fails(MERGER, SQUASH_MSG, /REQ-(HRN|BLD)-\d{3}/, OPTS, MERGER_LOGIN);
   fails(MERGER, SQUASH_MSG, /REQ-(HRN|BLD)-\d{3}/, OPTS);
 });
 
-test('REQ-HRN-101 checkCommit leaves unattested commits unaffected by --author-login', () => {
+test('REQ-HRN-102 checkCommit leaves unattested commits unaffected by --author-login', () => {
   passes(PAT, PERSON_MSG, WITH_LOGIN, MERGER_LOGIN);
   passes(BOT, BOT_MSG, WITH_LOGIN, MERGER_LOGIN);
   fails(MERGER, BARE_MSG, /REQ-HRN-022|REQ-BLD-054/, WITH_LOGIN, MERGER_LOGIN);
@@ -150,7 +150,7 @@ test('REQ-HRN-101 checkCommit leaves unattested commits unaffected by --author-l
   fails(PAT, WRONG_SIGNOFF_MSG, /REQ-HRN-022|REQ-BLD-054/, WITH_LOGIN, MERGER_LOGIN);
 });
 
-test('REQ-HRN-101 checkCommit compares addresses without regard to case', () => {
+test('REQ-HRN-102 checkCommit compares addresses without regard to case', () => {
   passes(AGENT.toUpperCase(), AGENT_MSG);
   passes('Pat.Doe' + AT + 'Example.COM', PERSON_MSG);
   passes(MERGER.toUpperCase(), SQUASH_MSG, WITH_LOGIN, MERGER_LOGIN);
@@ -158,7 +158,7 @@ test('REQ-HRN-101 checkCommit compares addresses without regard to case', () => 
   fails(AGENT.toUpperCase(), UNATTESTED_MSG, /REQ-HRN-021/);
 });
 
-test('REQ-HRN-101 checkCommit reads a Signed-off-by address from inside < and >', () => {
+test('REQ-HRN-102 checkCommit reads a Signed-off-by address from inside < and >', () => {
   const nameIsAnAddress = message('fix: synthetic change', 'Description.', `Signed-off-by: ${SAM} <${PAT}>`);
   passes(PAT, nameIsAnAddress);
   fails(SAM, nameIsAnAddress, /REQ-HRN-022|REQ-BLD-054/);
@@ -218,7 +218,7 @@ function check(cwd: string, args: string[]): Run {
   return { status: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') };
 }
 
-test("REQ-HRN-101 check-commit passes an agent commit, a person's signed-off commit and a bot commit", () => {
+test("REQ-HRN-102 check-commit passes an agent commit, a person's signed-off commit and a bot commit", () => {
   const dir = repo();
   const bots = botsFile();
   for (const [author, msg] of [
@@ -232,14 +232,14 @@ test("REQ-HRN-101 check-commit passes an agent commit, a person's signed-off com
   }
 });
 
-test('REQ-HRN-101 check-commit passes an agent squash commit carrying Signed-off-by lines', () => {
+test('REQ-HRN-102 check-commit passes an agent squash commit carrying Signed-off-by lines', () => {
   const dir = repo();
   const sha = commitAs(dir, AGENT, SQUASH_MSG);
   const r = check(dir, [sha, '--bots', botsFile()]);
   assert.equal(r.status, 0, r.out);
 });
 
-test('REQ-HRN-101 check-commit fails an agent-identity commit without an attestation, naming REQ-HRN-021', () => {
+test('REQ-HRN-102 check-commit fails an agent-identity commit without an attestation, naming REQ-HRN-021', () => {
   const dir = repo();
   const sha = commitAs(dir, AGENT, UNATTESTED_MSG);
   const r = check(dir, [sha, '--bots', botsFile()]);
@@ -247,7 +247,7 @@ test('REQ-HRN-101 check-commit fails an agent-identity commit without an attesta
   assert.match(r.out, /REQ-HRN-021/);
 });
 
-test('REQ-HRN-101 check-commit fails an attested commit by a person, naming the rule', () => {
+test('REQ-HRN-102 check-commit fails an attested commit by a person, naming the rule', () => {
   const dir = repo();
   const sha = commitAs(dir, PAT, AGENT_MSG);
   const r = check(dir, [sha, '--bots', botsFile()]);
@@ -255,7 +255,7 @@ test('REQ-HRN-101 check-commit fails an attested commit by a person, naming the 
   assert.match(r.out, /REQ-(HRN|BLD)-\d{3}/);
 });
 
-test("REQ-HRN-101 check-commit fails a person's commit with no or a mismatched Signed-off-by", () => {
+test("REQ-HRN-102 check-commit fails a person's commit with no or a mismatched Signed-off-by", () => {
   const dir = repo();
   const bots = botsFile();
   for (const msg of [BARE_MSG, WRONG_SIGNOFF_MSG]) {
@@ -266,7 +266,7 @@ test("REQ-HRN-101 check-commit fails a person's commit with no or a mismatched S
   }
 });
 
-test('REQ-HRN-101 check-commit honours --agent-email', () => {
+test('REQ-HRN-102 check-commit honours --agent-email', () => {
   const dir = repo();
   const bots = botsFile();
   const sha = commitAs(dir, OTHER_AGENT, AGENT_MSG);
@@ -335,7 +335,7 @@ function checkLogin(dir: string, sha: string, gh: (args: string[]) => ProcResult
   return { status, ghCalls: f.ghCalls, text: f.text() };
 }
 
-test('REQ-HRN-101 check-commit --author-login passes an attested commit whose author GitHub resolves to that login, Signed-off-by included', () => {
+test('REQ-HRN-102 check-commit --author-login passes an attested commit whose author GitHub resolves to that login, Signed-off-by included', () => {
   const dir = repo();
   const attested = commitAs(dir, MERGER, AGENT_MSG);
   const squash = commitAs(dir, MERGER, SQUASH_MSG);
@@ -348,7 +348,7 @@ test('REQ-HRN-101 check-commit --author-login passes an attested commit whose au
   assert.equal(eq.status, 0, eq.text);
 });
 
-test('REQ-HRN-101 check-commit --author-login fails an attested commit whose resolved login differs, naming the rule', () => {
+test('REQ-HRN-102 check-commit --author-login fails an attested commit whose resolved login differs, naming the rule', () => {
   const dir = repo();
   const sha = commitAs(dir, MERGER, SQUASH_MSG);
   const r = checkLogin(dir, sha, resolvesTo('some-other-account\n'), '--author-login', MERGER_LOGIN);
@@ -356,7 +356,7 @@ test('REQ-HRN-101 check-commit --author-login fails an attested commit whose res
   assert.match(r.text, /REQ-(HRN|BLD)-\d{3}/);
 });
 
-test('REQ-HRN-101 check-commit --author-login exits 3 when gh fails or resolves no login', () => {
+test('REQ-HRN-102 check-commit --author-login exits 3 when gh fails or resolves no login', () => {
   const dir = repo();
   const sha = commitAs(dir, MERGER, SQUASH_MSG);
   const failing = (): ProcResult => ({ status: 1, stdout: '', stderr: 'gh: synthetic failure' });
@@ -367,7 +367,7 @@ test('REQ-HRN-101 check-commit --author-login exits 3 when gh fails or resolves 
   }
 });
 
-test('REQ-HRN-101 check-commit without --author-login passes only the agent identity, and runs no gh', () => {
+test('REQ-HRN-102 check-commit without --author-login passes only the agent identity, and runs no gh', () => {
   const dir = repo();
   const byMerger = checkLogin(dir, commitAs(dir, MERGER, SQUASH_MSG), resolvesTo(`${MERGER_LOGIN}\n`));
   assert.equal(byMerger.status, 1, byMerger.text);
@@ -376,7 +376,7 @@ test('REQ-HRN-101 check-commit without --author-login passes only the agent iden
   assert.deepEqual([...byMerger.ghCalls, ...byAgent.ghCalls], []);
 });
 
-test('REQ-HRN-101 check-commit --author-login leaves unattested and agent-identity commits as they were, and asks gh only about other attested commits', () => {
+test('REQ-HRN-102 check-commit --author-login leaves unattested and agent-identity commits as they were, and asks gh only about other attested commits', () => {
   const dir = repo();
   const failing = (): ProcResult => ({ status: 1, stdout: '', stderr: 'gh: must not be asked' });
   const cases: [string, string, number][] = [
@@ -395,7 +395,7 @@ test('REQ-HRN-101 check-commit --author-login leaves unattested and agent-identi
   }
 });
 
-test('REQ-HRN-101 check-commit no longer takes --author: it exits 2', () => {
+test('REQ-HRN-102 check-commit no longer takes --author: it exits 2', () => {
   const dir = repo();
   const sha = commitAs(dir, MERGER, SQUASH_MSG);
   const r = check(dir, [sha, '--bots', botsFile(), '--author', MERGER]);
@@ -403,7 +403,7 @@ test('REQ-HRN-101 check-commit no longer takes --author: it exits 2', () => {
   assert.equal(check(dir, [sha, '--bots', botsFile(), `--author=${MERGER}`]).status, 2, '--author=<address>');
 });
 
-test('REQ-HRN-101 check-commit checks the named revision, not HEAD', () => {
+test('REQ-HRN-102 check-commit checks the named revision, not HEAD', () => {
   const dir = repo();
   const bots = botsFile();
   commitAs(dir, AGENT, UNATTESTED_MSG);
@@ -414,7 +414,7 @@ test('REQ-HRN-101 check-commit checks the named revision, not HEAD', () => {
   assert.equal(check(dir, ['HEAD', '--bots', bots]).status, 0);
 });
 
-test('REQ-HRN-101 check-commit usage errors exit 2 and git failures exit 3', () => {
+test('REQ-HRN-102 check-commit usage errors exit 2 and git failures exit 3', () => {
   const dir = repo();
   const bots = botsFile();
   commitAs(dir, AGENT, AGENT_MSG);
@@ -432,7 +432,7 @@ test('REQ-HRN-101 check-commit usage errors exit 2 and git failures exit 3', () 
 
 // ---- guard branches (review 9615-12, "Removal is tested") ----
 
-test('REQ-HRN-101 check-commit refuses an extra <rev>, an option given twice or an empty value, and takes --name=value', () => {
+test('REQ-HRN-102 check-commit refuses an extra <rev>, an option given twice or an empty value, and takes --name=value', () => {
   const dir = repo();
   const bots = botsFile();
   const sha = commitAs(dir, AGENT, SQUASH_MSG);
@@ -452,7 +452,7 @@ test('REQ-HRN-101 check-commit refuses an extra <rev>, an option given twice or 
   }
 });
 
-test('REQ-HRN-101 check-commit exits 3 on an unreadable or malformed bot allow-list', () => {
+test('REQ-HRN-102 check-commit exits 3 on an unreadable or malformed bot allow-list', () => {
   const dir = repo();
   const sha = commitAs(dir, AGENT, AGENT_MSG);
   const bad = path.join(tmp('viewsesh-attest-badbots-'), 'bot-authors.json');
@@ -465,7 +465,7 @@ test('REQ-HRN-101 check-commit exits 3 on an unreadable or malformed bot allow-l
 
 // ---- runAttest: check-commit in-process through its io (shared contract v1.2, item K) ----
 
-test("REQ-HRN-101 runAttest check-commit reads the commit through its io's git and exits 3 when git fails", () => {
+test("REQ-HRN-102 runAttest check-commit reads the commit through its io's git and exits 3 when git fails", () => {
   const dir = repo();
   const sha = commitAs(dir, AGENT, AGENT_MSG);
   const fakeBots = path.join(os.tmpdir(), 'viewsesh-attest-fake-io', 'bot-authors.json');
@@ -521,7 +521,7 @@ function jobBlock(yaml: string, job: string): string {
   return lines.slice(start, end).join('\n');
 }
 
-test("REQ-HRN-101 ci.yml's trailers job runs attest check-commit on a push to main, and ci-ok needs it", () => {
+test("REQ-HRN-102 ci.yml's trailers job runs attest check-commit on a push to main, and ci-ok needs it", () => {
   const yaml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
   const trailers = jobBlock(yaml, 'trailers');
   assert.ok(trailers !== '', 'ci.yml has a trailers job');
@@ -967,13 +967,13 @@ test('REQ-HRN-018 check-commit CLI fails loudly with RFC-0007 recovery guidance 
   }
 });
 
-// ---- REQ-HRN-107: canonical 8-harness allow-list & per-paragraph subagent distinctness ----
+// ---- REQ-HRN-108 (supersedes REQ-HRN-107): 8-harness allow-list regressions & per-paragraph subagent distinctness ----
 
 const CANONICAL_HARNESSES = ['claude-code', 'cursor-cli', 'cursor-ide', 'codex', 'gemini-cli', 'agy', 'antigravity-app', 'copilot'] as const;
 const SUB_ROOT_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const SUB_CHILD_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-test('REQ-HRN-107 canonical 8-harness allow-list on Agent-Attestation and Assisted-by', () => {
+test('REQ-HRN-108 canonical allow-list accepts the 8 pre-opencode harness names on Agent-Attestation and Assisted-by', () => {
   for (const name of CANONICAL_HARNESSES) {
     assert.equal(
       validateAgentAttestation(`v=1; harness=${name}; model=synthetic-model-medium; env=local; os=darwin-arm64; role=session`),
@@ -1018,7 +1018,7 @@ test('REQ-HRN-107 canonical 8-harness allow-list on Agent-Attestation and Assist
   }
 });
 
-test('REQ-HRN-107 rejects per-paragraph role=subagent agent == Agent-Session (case-insensitive) in checkCommit and buildSquash, while allowing multi-paragraph Option B distinct paragraphs', () => {
+test('REQ-HRN-108 rejects per-paragraph role=subagent agent == Agent-Session (case-insensitive) in checkCommit and buildSquash, while allowing distinct multi-session trailer paragraphs', () => {
   // Distinct subagent ID passes
   const distinctMsg = message(
     'feat: distinct subagent',
@@ -1031,7 +1031,7 @@ test('REQ-HRN-107 rejects per-paragraph role=subagent agent == Agent-Session (ca
   );
   passes(AGENT, distinctMsg);
 
-  // Same ID (same case and uppercase) fails in checkCommit naming REQ-HRN-107
+  // Same ID (same case and uppercase) fails in checkCommit naming REQ-HRN-108
   for (const collidingAgent of [SUB_ROOT_ID, SUB_ROOT_ID.toUpperCase()]) {
     const collidingMsg = message(
       'feat: colliding subagent',
@@ -1072,7 +1072,7 @@ test('REQ-HRN-107 rejects per-paragraph role=subagent agent == Agent-Session (ca
     );
   }
 
-  // Multi-paragraph Option B squash: paragraph 1 has role=session Agent-Session: SUB_CHILD_ID,
+  // Multi-paragraph multi-session squash: paragraph 1 has role=session Agent-Session: SUB_CHILD_ID,
   // paragraph 2 has role=subagent agent=SUB_CHILD_ID with Agent-Session: SUB_ROOT_ID -> PASSES!
   const multiParaSquash = message(
     'feat: multi-paragraph squash (#999)',
@@ -1091,7 +1091,7 @@ test('REQ-HRN-107 rejects per-paragraph role=subagent agent == Agent-Session (ca
   passes(AGENT, multiParaSquash);
 });
 
-test('REQ-HRN-107 rejects control/bidi chars and sanitizes P11/REQ-HRN-024 diagnostics', () => {
+test('REQ-HRN-108 rejects control/bidi chars and sanitizes P11/REQ-HRN-024 diagnostics', () => {
   const bidiMsg = message(
     'feat: bidi harness',
     'Description.',

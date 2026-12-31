@@ -56,7 +56,7 @@ const makeLogger = (root: string, pid: number) =>
     now: () => FIXED_NOW,
   });
 
-test('REQ-SEC-258, REQ-SEC-470, REQ-SEC-472, REQ-LOG-004, REQ-LOG-005, REQ-LOG-006: LOG_EVENT_REGISTRY post-condition registers export.failed, search.completed, and index.set-aside with RFC-0013 allowed types, sources, levels, and sender allow-lists', () => {
+test('REQ-SEC-258, REQ-SEC-470, REQ-SEC-474, REQ-LOG-004, REQ-LOG-005, REQ-LOG-006: LOG_EVENT_REGISTRY post-condition registers export.failed, search.completed, and index.set-aside with RFC-0013 allowed types, sources, levels, and sender allow-lists', () => {
   type Spec = { readonly type: string; readonly source: string; readonly optional?: boolean; readonly values?: readonly string[] };
   type Def = { readonly name: string; readonly level: keyof typeof LOG_SEVERITY; readonly senders: readonly string[]; readonly attrs: Record<string, Spec> };
   const reg = LOG_EVENT_REGISTRY as Record<string, Def>;
@@ -88,7 +88,7 @@ test('REQ-SEC-258, REQ-SEC-470, REQ-SEC-472, REQ-LOG-004, REQ-LOG-005, REQ-LOG-0
   assert.deepEqual(idx.attrs.reason!.values, ['application-id', 'schema-version', 'unexpected-objects', 'schema-mismatch', 'corrupt']);
 });
 
-test('REQ-SEC-258, REQ-SEC-456, REQ-SEC-472, REQ-LOG-004, REQ-LOG-005, REQ-LOG-006, REQ-LOG-013, REQ-SEC-525, REQ-SEC-527: ProductLogger and validateLogAttrs post-condition write schema-valid export.failed and search.completed records, enforce sender allow-lists, and reject content, query text, and raw paths', async () => {
+test('REQ-SEC-258, REQ-SEC-456, REQ-SEC-474, REQ-LOG-004, REQ-LOG-005, REQ-LOG-006, REQ-LOG-013, REQ-SEC-525, REQ-SEC-527: ProductLogger and validateLogAttrs post-condition write schema-valid export.failed and search.completed records, enforce sender allow-lists, and reject content, query text, and raw paths', async () => {
   assert.equal(Object.hasOwn(LOG_EVENT_REGISTRY, 'export.failed'), true);
   assert.equal(Object.hasOwn(LOG_EVENT_REGISTRY, 'search.completed'), true);
   const rawExportPath = path.join(path.sep, 'synthetic', 'fixture-exports', 'viewsesh-export-20261213T123000Z.partial');

@@ -1,5 +1,5 @@
 // Tests for `attest squash-body` (RFC-0007 v1.3, "Squash merges";
-// REQ-HRN-023 and REQ-HRN-100): the pure core over synthetic `gh pr view`
+// REQ-HRN-023 and REQ-HRN-105, which supersedes REQ-HRN-100): the pure core over synthetic `gh pr view`
 // JSON, and the command line with `--pr-json`, so no test runs `gh` or
 // touches the network.
 //
@@ -319,14 +319,14 @@ test('REQ-HRN-023 Key:value with no space after the colon is not a trailer line,
   assert.ok(hasReason(faults, oid(2), /REQ-HRN-021/), JSON.stringify(faults));
 });
 
-// ---- REQ-HRN-100: the squash commit's author, and commits at fault ----
+// ---- REQ-HRN-105 (supersedes REQ-HRN-100): the squash commit's author, and commits at fault ----
 
-test('REQ-HRN-100 an agent pull request gets the --author address as author (D7141-104)', () => {
+test('REQ-HRN-105 an agent pull request gets the --author address as author (D7141-104)', () => {
   const r = built(pr([agentCommit(1, 'feat: a'), agentCommit(2, 'feat: b', CURSOR)]));
   assert.equal(r.authorEmail, MERGER);
 });
 
-test('REQ-HRN-100 a pull request with an agent commit and no --author asks for one', () => {
+test('REQ-HRN-105 a pull request with an agent commit and no --author asks for one', () => {
   const r = buildSquash(pr([personCommit(1, 'fix: a', PAT), agentCommit(2, 'feat: b')]), NO_AUTHOR);
   assert.equal(r.ok, false, JSON.stringify(r));
   if (r.ok) throw new Error('unreachable');
@@ -334,7 +334,7 @@ test('REQ-HRN-100 a pull request with an agent commit and no --author asks for o
   assert.deepEqual(r.faults, []);
 });
 
-test('REQ-HRN-100 commits at fault are reported before a missing --author', () => {
+test('REQ-HRN-105 commits at fault are reported before a missing --author', () => {
   const unattested = commit(2, 'feat: b', AGENT, ['Change.']);
   const r = buildSquash(pr([agentCommit(1, 'feat: a'), unattested]), NO_AUTHOR);
   assert.equal(r.ok, false, JSON.stringify(r));
@@ -343,14 +343,14 @@ test('REQ-HRN-100 commits at fault are reported before a missing --author', () =
   assert.notEqual(r.needsAuthor, true);
 });
 
-test("REQ-HRN-100 a person's or a bot's pull request ignores --author", () => {
+test("REQ-HRN-105 a person's or a bot's pull request ignores --author", () => {
   assert.equal(built(pr([personCommit(1, 'fix: a', PAT)])).authorEmail, PAT);
   assert.equal(built(pr([personCommit(1, 'fix: a', PAT)]), NO_AUTHOR).authorEmail, PAT);
   assert.equal(built(pr([botCommit(2, 'chore(deps): bump a')])).authorEmail, BOT);
   assert.equal(built(pr([botCommit(2, 'chore(deps): bump a')]), NO_AUTHOR).authorEmail, BOT);
 });
 
-test('REQ-HRN-100 addresses compare without regard to case', () => {
+test('REQ-HRN-105 addresses compare without regard to case', () => {
   const person = commit(1, 'fix: a', 'Pat.Doe' + AT + 'Example.COM', ['Change.', `Signed-off-by: Fixture Person <${PAT}>`]);
   assert.equal(built(pr([person])).authorEmail.toLowerCase(), PAT);
   const agent = agentCommit(2, 'feat: b', CLAUDE, AGENT.toUpperCase());
@@ -360,7 +360,7 @@ test('REQ-HRN-100 addresses compare without regard to case', () => {
   assert.equal(built(pr([bot])).authorEmail.toLowerCase(), BOT.toLowerCase());
 });
 
-test('REQ-HRN-100 a Signed-off-by address is the text inside < and >', () => {
+test('REQ-HRN-105 a Signed-off-by address is the text inside < and >', () => {
   const line = `Signed-off-by: ${SAM} <${PAT}>`;
   assert.equal(built(pr([commit(1, 'fix: a', PAT, ['Change.', line])])).authorEmail, PAT);
   const bySam = faulted(pr([agentCommit(1, 'feat: a'), commit(2, 'fix: b', SAM, ['Change.', line])]));
@@ -370,7 +370,7 @@ test('REQ-HRN-100 a Signed-off-by address is the text inside < and >', () => {
   assert.deepEqual(faultOids(bare), [oid(3)], 'a sign-off with no <address> names no address');
 });
 
-test('REQ-HRN-100 squash-body checks that gh listed every commit of the pull request', () => {
+test('REQ-HRN-105 squash-body checks that gh listed every commit of the pull request', () => {
   const mismatch = checkCommitCount(250, 300);
   assert.equal(typeof mismatch, 'string', 'a mismatch is reported');
   // biome-ignore lint/complexity/useOptionalChain: the assertion keeps its explicit undefined check as written.
@@ -378,7 +378,7 @@ test('REQ-HRN-100 squash-body checks that gh listed every commit of the pull req
   assert.equal(checkCommitCount(3, 3), undefined);
 });
 
-test("REQ-HRN-100 one person's signed-off commits get that person's address and no attestation", () => {
+test("REQ-HRN-105 one person's signed-off commits get that person's address and no attestation", () => {
   // The second authors entry is a Co-authored-by name; the git author is the first.
   const c1 = commit(1, 'fix: a', PAT, ['Change.', `Signed-off-by: Fixture Person <${PAT}>`], SAM);
   const r = built(pr([c1, personCommit(2, 'fix: b', PAT)]));
@@ -387,51 +387,51 @@ test("REQ-HRN-100 one person's signed-off commits get that person's address and 
   assert.ok(!/agent-attestation/i.test(r.body));
 });
 
-test("REQ-HRN-100 a mixed pull request gets the --author address and keeps the person's Signed-off-by", () => {
+test("REQ-HRN-105 a mixed pull request gets the --author address and keeps the person's Signed-off-by", () => {
   const r = built(pr([personCommit(1, 'fix: a', PAT), agentCommit(2, 'feat: b')]));
   assert.equal(r.authorEmail, MERGER);
   assert.equal(r.body.trimEnd(), body('- fix: a', '- feat: b', '', `Signed-off-by: Fixture Person <${PAT}>`, ...CLAUDE));
 });
 
-test("REQ-HRN-100 one allow-listed bot's commits get the bot's address", () => {
+test("REQ-HRN-105 one allow-listed bot's commits get the bot's address", () => {
   const r = built(pr([botCommit(1, 'chore(deps): bump a'), botCommit(2, 'chore(deps): bump b')]));
   assert.equal(r.authorEmail, BOT);
 });
 
-test('REQ-HRN-100 several people and no agent commit: every commit is at fault', () => {
+test('REQ-HRN-105 several people and no agent commit: every commit is at fault', () => {
   const faults = faulted(pr([personCommit(1, 'fix: a', PAT), personCommit(2, 'fix: b', SAM)]));
   assert.deepEqual(faultOids(faults), [oid(1), oid(2)].sort());
   assert.ok(faults.every((f) => f.reason.length > 0));
 });
 
-test('REQ-HRN-100 a commit with neither trailer, not by an allow-listed bot, is at fault (REQ-HRN-022)', () => {
+test('REQ-HRN-105 a commit with neither trailer, not by an allow-listed bot, is at fault (REQ-HRN-022)', () => {
   const bare = commit(2, 'fix: b', PAT, ['No trailers at all.']);
   const faults = faulted(pr([agentCommit(1, 'feat: a'), bare]));
   assert.deepEqual(faultOids(faults), [oid(2)]);
   assert.ok(hasReason(faults, oid(2), /REQ-HRN-022/), JSON.stringify(faults));
 });
 
-test('REQ-HRN-100 a commit with both Agent-Attestation and Signed-off-by is at fault (REQ-HRN-020)', () => {
+test('REQ-HRN-105 a commit with both Agent-Attestation and Signed-off-by is at fault (REQ-HRN-020)', () => {
   const both = agentCommit(2, 'feat: b', [...CLAUDE, `Signed-off-by: Fixture Person <${PAT}>`]);
   const faults = faulted(pr([agentCommit(1, 'feat: a'), both]));
   assert.deepEqual(faultOids(faults), [oid(2)]);
   assert.ok(hasReason(faults, oid(2), /REQ-HRN-020/), JSON.stringify(faults));
 });
 
-test('REQ-HRN-100 an agent-identity commit without an attestation is at fault (REQ-HRN-021)', () => {
+test('REQ-HRN-105 an agent-identity commit without an attestation is at fault (REQ-HRN-021)', () => {
   const unattested = commit(2, 'feat: b', AGENT, ['Change.', `Co-Authored-By: Example Model A <${VENDOR}>`]);
   const faults = faulted(pr([agentCommit(1, 'feat: a'), unattested]));
   assert.deepEqual(faultOids(faults), [oid(2)]);
   assert.ok(hasReason(faults, oid(2), /REQ-HRN-021/), JSON.stringify(faults));
 });
 
-test("REQ-HRN-100 a person's commit signed off under another address is at fault (RFC-0008 REQ-BLD-111)", () => {
+test("REQ-HRN-105 a person's commit signed off under another address is at fault (RFC-0008 REQ-BLD-111)", () => {
   const faults = faulted(pr([agentCommit(1, 'feat: a'), personCommit(2, 'fix: b', PAT, SAM)]));
   assert.deepEqual(faultOids(faults), [oid(2)]);
   assert.ok(hasReason(faults, oid(2), /REQ-BLD-111/), JSON.stringify(faults));
 });
 
-test("REQ-HRN-100 --agent-email sets the identity of agents' own commits for the per-commit faults", () => {
+test("REQ-HRN-105 --agent-email sets the identity of agents' own commits for the per-commit faults", () => {
   const other: SquashOptions = { agentEmail: OTHER_AGENT, bots: [BOT], author: MERGER };
   const view = pr([agentCommit(1, 'feat: a', CLAUDE, OTHER_AGENT), agentCommit(2, 'feat: b', CURSOR, OTHER_AGENT)]);
   assert.equal(built(view, other).authorEmail, MERGER);
@@ -484,7 +484,7 @@ function lineOf(stdout: string, key: string): string | undefined {
     ?.slice(key.length + 2);
 }
 
-test('REQ-HRN-100 squash-body writes the body file and prints subject, author-email and head', () => {
+test('REQ-HRN-105 squash-body writes the body file and prints subject, author-email and head', () => {
   const view = pr([agentCommit(1, 'feat: a'), personCommit(2, 'fix: b', PAT)], 'feat: add squash merges', 42);
   const f = files(view);
   const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots, '--author', MERGER]);
@@ -495,7 +495,7 @@ test('REQ-HRN-100 squash-body writes the body file and prints subject, author-em
   assert.equal(fs.readFileSync(f.bodyFile, 'utf8').trimEnd(), built(view).body.trimEnd());
 });
 
-test('REQ-HRN-100 squash-body exits 2 and asks for --author when an agent pull request has none', () => {
+test('REQ-HRN-105 squash-body exits 2 and asks for --author when an agent pull request has none', () => {
   const f = files(pr([agentCommit(1, 'feat: a')]));
   const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots]);
   assert.equal(r.status, 2, r.out);
@@ -503,14 +503,14 @@ test('REQ-HRN-100 squash-body exits 2 and asks for --author when an agent pull r
   assert.ok(!fs.existsSync(f.bodyFile), 'no body file without an author');
 });
 
-test("REQ-HRN-100 squash-body ignores --author for a person's pull request", () => {
+test("REQ-HRN-105 squash-body ignores --author for a person's pull request", () => {
   const f = files(pr([personCommit(1, 'fix: a', PAT)]));
   const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots, '--author', MERGER]);
   assert.equal(r.status, 0, r.out);
   assert.equal(lineOf(r.stdout, 'author-email'), PAT);
 });
 
-test('REQ-HRN-100 squash-body exits 1, names each commit at fault by short SHA and writes no file', () => {
+test('REQ-HRN-105 squash-body exits 1, names each commit at fault by short SHA and writes no file', () => {
   const f = files(pr([personCommit(1, 'fix: a', PAT), personCommit(2, 'fix: b', SAM)]));
   const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots]);
   assert.equal(r.status, 1, r.out);
@@ -519,7 +519,7 @@ test('REQ-HRN-100 squash-body exits 1, names each commit at fault by short SHA a
   assert.ok(!fs.existsSync(f.bodyFile), 'no body file on faults');
 });
 
-test("REQ-HRN-100 squash-body --agent-email changes the identity of agents' own commits", () => {
+test("REQ-HRN-105 squash-body --agent-email changes the identity of agents' own commits", () => {
   const f = files(pr([agentCommit(1, 'feat: a', CLAUDE, OTHER_AGENT)]));
   const base = ['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots, '--author', MERGER];
   const without = cli(base);
@@ -531,14 +531,14 @@ test("REQ-HRN-100 squash-body --agent-email changes the identity of agents' own 
   assert.equal(lineOf(withFlag.stdout, 'author-email'), MERGER);
 });
 
-test("REQ-HRN-100 squash-body reads the bot allow-list from the repository's .github/bot-authors.json by default", () => {
+test("REQ-HRN-105 squash-body reads the bot allow-list from the repository's .github/bot-authors.json by default", () => {
   const f = files(pr([botCommit(1, 'chore(deps): bump a')]));
   const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson], ROOT);
   assert.equal(r.status, 0, r.out);
   assert.equal(lineOf(r.stdout, 'author-email'), BOT);
 });
 
-test('REQ-HRN-100 --help prints the usage of both commands and exits 0', () => {
+test('REQ-HRN-105 --help prints the usage of both commands and exits 0', () => {
   const r = cli(['--help']);
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /squash-body/);
@@ -547,7 +547,7 @@ test('REQ-HRN-100 --help prints the usage of both commands and exits 0', () => {
   assert.match(r.out, /--agent-email/);
 });
 
-test('REQ-HRN-100 squash-body usage errors exit 2', () => {
+test('REQ-HRN-105 squash-body usage errors exit 2', () => {
   const f = files(pr([agentCommit(1, 'feat: a')]));
   const noPr = cli(['squash-body', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots]);
   assert.equal(noPr.status, 2, noPr.out);
@@ -560,7 +560,7 @@ test('REQ-HRN-100 squash-body usage errors exit 2', () => {
   assert.ok(!fs.existsSync(f.bodyFile));
 });
 
-test('REQ-HRN-100 squash-body exits 3 when the pull request JSON cannot be read', () => {
+test('REQ-HRN-105 squash-body exits 3 when the pull request JSON cannot be read', () => {
   const f = files('this is not JSON');
   const missing = path.join(f.dir, 'missing-pr.json');
   const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', missing, '--bots', f.bots]);
@@ -577,14 +577,14 @@ function squashArgs(f: { prJson: string; bots: string; bodyFile: string }, ...ex
   return ['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots, ...extra];
 }
 
-test('REQ-HRN-100 squash-body: a pull request that lists no commits is at fault (exit 1)', () => {
+test('REQ-HRN-105 squash-body: a pull request that lists no commits is at fault (exit 1)', () => {
   const f = files(pr([]));
   const r = cli(squashArgs(f, '--author', MERGER));
   assert.equal(r.status, 1, r.out);
   assert.ok(!fs.existsSync(f.bodyFile));
 });
 
-test('REQ-HRN-100 squash-body exits 3 on pull request JSON for another pull request', () => {
+test('REQ-HRN-105 squash-body exits 3 on pull request JSON for another pull request', () => {
   const f = files(pr([agentCommit(1, 'feat: a')], 'feat: other', 41));
   const r = cli(squashArgs(f, '--author', MERGER));
   assert.equal(r.status, 3, r.out);
@@ -592,7 +592,7 @@ test('REQ-HRN-100 squash-body exits 3 on pull request JSON for another pull requ
   assert.ok(!fs.existsSync(f.bodyFile));
 });
 
-test('REQ-HRN-100 squash-body exits 3 on pull request JSON of the wrong shape', () => {
+test('REQ-HRN-105 squash-body exits 3 on pull request JSON of the wrong shape', () => {
   const good = pr([agentCommit(1, 'feat: a')]);
   const shapes: unknown[] = [
     [],
@@ -610,7 +610,7 @@ test('REQ-HRN-100 squash-body exits 3 on pull request JSON of the wrong shape', 
   }
 });
 
-test("REQ-HRN-100 squash-body accepts gh's authors entries with login and id fields", () => {
+test("REQ-HRN-105 squash-body accepts gh's authors entries with login and id fields", () => {
   const view = pr([agentCommit(1, 'feat: a'), personCommit(2, 'fix: b', PAT)]);
   const raw = JSON.parse(JSON.stringify(view));
   for (const c of raw.commits) {
@@ -622,7 +622,7 @@ test("REQ-HRN-100 squash-body accepts gh's authors entries with login and id fie
   assert.equal(fs.readFileSync(f.bodyFile, 'utf8').trimEnd(), built(view).body.trimEnd());
 });
 
-test('REQ-HRN-100 squash-body takes --name=value and refuses an option given twice or an empty value (exit 2)', () => {
+test('REQ-HRN-105 squash-body takes --name=value and refuses an option given twice or an empty value (exit 2)', () => {
   const f = files(pr([agentCommit(1, 'feat: a')]));
   const eq = cli(['squash-body', '42', `--body-file=${f.bodyFile}`, `--pr-json=${f.prJson}`, `--bots=${f.bots}`, `--author=${MERGER}`]);
   assert.equal(eq.status, 0, eq.out);
@@ -641,7 +641,7 @@ test('REQ-HRN-100 squash-body takes --name=value and refuses an option given twi
   }
 });
 
-test('REQ-HRN-100 squash-body refuses an extra or non-numeric <pr> (exit 2)', () => {
+test('REQ-HRN-105 squash-body refuses an extra or non-numeric <pr> (exit 2)', () => {
   const f = files(pr([agentCommit(1, 'feat: a')]));
   const rest = ['--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots, '--author', MERGER];
   for (const prs of [['42', '43'], ['abc'], ['#42'], ['4.2']]) {
@@ -651,7 +651,7 @@ test('REQ-HRN-100 squash-body refuses an extra or non-numeric <pr> (exit 2)', ()
   assert.ok(!fs.existsSync(f.bodyFile));
 });
 
-test('REQ-HRN-100 squash-body exits 3 on an unreadable or malformed bot allow-list', () => {
+test('REQ-HRN-105 squash-body exits 3 on an unreadable or malformed bot allow-list', () => {
   const f = files(pr([botCommit(1, 'chore(deps): bump a')]));
   const bad = path.join(f.dir, 'bad-bots.json');
   for (const content of [undefined, 'not JSON', '[]', '{"bots": "none"}', '{"bots": [{}]}', '{"bots": [{"author_email": ""}]}']) {
@@ -663,7 +663,7 @@ test('REQ-HRN-100 squash-body exits 3 on an unreadable or malformed bot allow-li
   }
 });
 
-test('REQ-HRN-100 squash-body exits 3 outside a git repository without --bots', () => {
+test('REQ-HRN-105 squash-body exits 3 outside a git repository without --bots', () => {
   const f = files(pr([botCommit(1, 'chore(deps): bump a')]));
   const r = spawnSync(process.execPath, [CLI, 'squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson], {
     cwd: f.dir,
@@ -674,7 +674,7 @@ test('REQ-HRN-100 squash-body exits 3 outside a git repository without --bots', 
   assert.ok(!fs.existsSync(f.bodyFile));
 });
 
-test('REQ-HRN-100 squash-body exits 3 when the body file cannot be written', () => {
+test('REQ-HRN-105 squash-body exits 3 when the body file cannot be written', () => {
   const f = files(pr([agentCommit(1, 'feat: a')]));
   const unwritable = path.join(f.dir, 'no-such-directory', 'squash-body.txt');
   const r = cli(['squash-body', '42', '--body-file', unwritable, '--pr-json', f.prJson, '--bots', f.bots, '--author', MERGER]);
@@ -736,7 +736,7 @@ function fakeIo(gh: (args: string[]) => ProcResult, files: Record<string, string
 const BOTS_JSON = JSON.stringify({ version: 1, bots: [{ role: 'dependabot', author_email: BOT }] });
 const GH_ARGS = ['squash-body', '42', '--body-file', FAKE_BODY, '--bots', FAKE_BOTS, '--author', MERGER];
 
-test('REQ-HRN-100 runAttest squash-body reads the pull request with gh pr view and gh api and writes through its io', () => {
+test('REQ-HRN-105 runAttest squash-body reads the pull request with gh pr view and gh api and writes through its io', () => {
   const view = pr([agentCommit(1, 'feat: a'), personCommit(2, 'fix: b', PAT)], 'feat: add squash merges', 42);
   const f = fakeIo(fakeGh(JSON.stringify(view), '2\n'), { [FAKE_BOTS]: BOTS_JSON });
   const status = runAttest(GH_ARGS, f.io);
@@ -755,7 +755,7 @@ test('REQ-HRN-100 runAttest squash-body reads the pull request with gh pr view a
   assert.equal(lineOf(f.out().join('\n'), 'head'), HEAD);
 });
 
-test('REQ-HRN-100 runAttest squash-body exits 3 when gh api counts more commits than gh pr view listed', () => {
+test('REQ-HRN-105 runAttest squash-body exits 3 when gh api counts more commits than gh pr view listed', () => {
   const view = pr([agentCommit(1, 'feat: a'), agentCommit(2, 'feat: b')]);
   const f = fakeIo(fakeGh(JSON.stringify(view), '7\n'), { [FAKE_BOTS]: BOTS_JSON });
   assert.equal(runAttest(GH_ARGS, f.io), 3, f.err());
@@ -764,7 +764,7 @@ test('REQ-HRN-100 runAttest squash-body exits 3 when gh api counts more commits 
   assert.equal(f.written.size, 0, 'no body file');
 });
 
-test('REQ-HRN-100 runAttest squash-body exits 3 when gh fails', () => {
+test('REQ-HRN-105 runAttest squash-body exits 3 when gh fails', () => {
   const view = JSON.stringify(pr([agentCommit(1, 'feat: a')]));
   const failing = (): ProcResult => ({ status: 1, stdout: '', stderr: 'gh: synthetic failure' });
   const viewFails = fakeIo(failing, { [FAKE_BOTS]: BOTS_JSON });
@@ -775,7 +775,7 @@ test('REQ-HRN-100 runAttest squash-body exits 3 when gh fails', () => {
   assert.equal(viewFails.written.size + countFails.written.size, 0, 'no body file');
 });
 
-test('REQ-HRN-100 runAttest squash-body exits 3 when gh pr view prints no JSON or gh api no count', () => {
+test('REQ-HRN-105 runAttest squash-body exits 3 when gh pr view prints no JSON or gh api no count', () => {
   const view = JSON.stringify(pr([agentCommit(1, 'feat: a')]));
   for (const [v, c] of [
     ['not JSON', '1\n'],
@@ -789,7 +789,7 @@ test('REQ-HRN-100 runAttest squash-body exits 3 when gh pr view prints no JSON o
   }
 });
 
-test('REQ-HRN-100 runAttest squash-body with --pr-json reads the file through its io and runs no gh', () => {
+test('REQ-HRN-105 runAttest squash-body with --pr-json reads the file through its io and runs no gh', () => {
   const view = pr([personCommit(1, 'fix: a', PAT)]);
   const prJson = path.join(FAKE_DIR, 'pr.json');
   const f = fakeIo(fakeGh('', ''), { [FAKE_BOTS]: BOTS_JSON, [prJson]: JSON.stringify(view) });
@@ -806,7 +806,7 @@ test('REQ-HRN-100 runAttest squash-body with --pr-json reads the file through it
 
 // ---- REQ-HRN-018 trailer schema validation in buildSquash and squash-body CLI ----
 
-test('REQ-HRN-018 REQ-HRN-100 buildSquash rejects malformed Agent-Attestation trailers with commit OID and REQ-HRN-018 reason', () => {
+test('REQ-HRN-018 REQ-HRN-105 buildSquash rejects malformed Agent-Attestation trailers with commit OID and REQ-HRN-018 reason', () => {
   const malformed = [
     'Agent-Attestation: ',
     'Agent-Attestation: bogus',
@@ -825,7 +825,7 @@ test('REQ-HRN-018 REQ-HRN-100 buildSquash rejects malformed Agent-Attestation tr
   assert.ok(hasReason(mixedFaults, oid(3), /REQ-HRN-018/), JSON.stringify(mixedFaults));
 });
 
-test('REQ-HRN-018 REQ-HRN-100 buildSquash validates Assisted-by, passing valid tool-token trailers and rejecting malformed values', () => {
+test('REQ-HRN-018 REQ-HRN-105 buildSquash validates Assisted-by, passing valid tool-token trailers and rejecting malformed values', () => {
   const validTrailers = [
     'Assisted-by: claude-code:example-model-a tool1',
     'Agent-Session: 00000000-0000-4000-8000-000000000001',
@@ -842,7 +842,7 @@ test('REQ-HRN-018 REQ-HRN-100 buildSquash validates Assisted-by, passing valid t
   }
 });
 
-test('REQ-HRN-018 REQ-HRN-100 squash-body CLI exits 1 with commit OID and REQ-HRN-018 reason and writes no body file on malformed trailers', () => {
+test('REQ-HRN-018 REQ-HRN-105 squash-body CLI exits 1 with commit OID and REQ-HRN-018 reason and writes no body file on malformed trailers', () => {
   const cases: [PrCommit, number][] = [
     [agentCommit(2, 'feat: bad-attest', ['Agent-Attestation: v=2; harness=agy/1.5.28']), 2],
     [agentCommit(3, 'feat: bad-assisted', ['Assisted-by: missing-colon', CLAUDE[2]]), 3],
