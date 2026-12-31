@@ -667,6 +667,36 @@ test('REQ-GOV-033 N44 --files binds a cited report to every RFC file of its numb
   );
 });
 
+test('REQ-GOV-033 N44 --range passes a renamed RFC whose report binds to the new file at <head>, leaving the deleted path unbound', (t) => {
+  // Positive control for N44: a deleted path of the number binds nothing while another file of that number exists at <head>.
+  const rfcA = 'rfcs/0001-a.md';
+  const rfcB = 'rfcs/0001-b.md';
+  const repo = makeRepo(t, { '.github/bot-authors.json': BOT_AUTHORS, [TEMPLATE_REL]: REAL_TEMPLATE, [rfcA]: rfcFile('0001', '1.0') });
+  const base = repo.git(['rev-parse', 'HEAD']);
+  const reportB = reportRel('0001', 'b', '1.1', '2026-12-30-19-10');
+  const renamed = branchFrom(
+    repo,
+    'n44-rename',
+    base,
+    { [rfcB]: rfcFile('0001', '1.1', 'Renamed.'), [reportB]: report({ rfc: '0001', slug: 'b', version: '1.1', ts: '2026-12-30-19-10' }) },
+    { remove: [rfcA] },
+  );
+  const run = runRange(repo, `${base}..${renamed}`, prBody([], rfcBlock({ TARGET: rfcB, REPORT: reportB })));
+  assert.equal(run.status, 0, `N44 positive: a report on slug b at v1.1 must bind to rfcs/0001-b.md at <head>; stderr:\n${run.stderr}`);
+});
+
+test('REQ-GOV-033 N44 --files passes a renamed RFC whose report binds to the new file in the workspace root, leaving the absent path unbound', (t) => {
+  // Positive control for N44: rfcs/0001-a.md is absent from root and binds nothing; rfcs/0001-b.md at 1.1 binds the report.
+  const reportB = reportRel('0001', 'b', '1.1', '2026-12-30-19-10');
+  const root = bareWorkspace(t, {
+    'rfcs/0001-b.md': rfcFile('0001', '1.1'),
+    [reportB]: report({ rfc: '0001', slug: 'b', version: '1.1', ts: '2026-12-30-19-10' }),
+  });
+  const changed = ['rfcs/0001-a.md', 'rfcs/0001-b.md'];
+  const res = gate(root, changed, prBody(changed, rfcBlock({ TARGET: 'rfcs/0001-b.md', REPORT: reportB })));
+  assert.equal(res.ok, true, `N44 positive: a report on slug b at v1.1 must bind to rfcs/0001-b.md in root; got:\n${res.text}`);
+});
+
 test('REQ-GOV-033 N45 P12 a bound RFC file without frontmatter or a valid version fails in both modes, and an RFC absent under --files binds by slug', (t) => {
   // N45 under --files: the triggered RFC is present in root and opens without frontmatter.
   const noFm = baseWorkspace(t, { [RFC1]: rfcWithoutFrontmatter('0001'), [R1]: report({ rfc: '0001', slug: 'sample' }) });
