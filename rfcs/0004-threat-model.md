@@ -31,8 +31,8 @@ superseded_by: []
 
 Versions:
 
-- v1.35 (2026-12-31, `#482`; citation-only retained-ID cleanup per
-  `D1062-001`, no requirement changed): in `T13` maps the superseded
+- v1.35 (2026-12-31, `#482`; citations and `T13` residual text, retained
+  IDs per `D1062-001`, no requirement changed): in `T13` maps the superseded
   RFC-0008 Dependabot row to its successor `REQ-BLD-272`, adds
   `REQ-BLD-270`, `271` and `273` (RFC-0008 v1.43) and records that
   `github/codeql-action` is excluded from Dependabot and moved by

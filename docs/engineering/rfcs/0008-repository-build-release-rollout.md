@@ -272,6 +272,22 @@ a recorded limit with its owner:
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
+- CodeQL Action ownership (v0.0, RFC-0008 v1.43, owner: the maintainer).
+  The Dependabot exclusion of REQ-BLD-272 merges only with or after the
+  lookup fix of REQ-BLD-270, 271 and 273, in the pull request that closes
+  #482, so the Action always has an automated owner. That pull request
+  also makes the header comment of `.github/workflows/codeql.yml`
+  version-neutral and brings the header of `.github/dependabot.yml` and the
+  remediation snippet of `tools/repo-check/src/workflows.ts` to both
+  exclusions. Fallback while `pins.yml` fails or the App's secrets are
+  unset: a person or agent moves the Action by hand under REQ-BLD-131 and
+  132; restoring the Dependabot entry is no fallback, since its pull
+  requests fail REQ-BLD-132. Pull request #394 stays open until the first
+  `pins.yml` run after the merge is recorded on it and a `pin-bump` pull
+  request supersedes it
+  ([RFC-0008, "Security and privacy"](../../../rfcs/0008-repository-build-release.md#security-and-privacy)).
+  The re-pin rule, the advisory block and the high-severity fast track are
+  #502.
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
   the ID, D65ce-064) and `dependsOn` (issue #179), each proved by its
   "Test plan" row.
