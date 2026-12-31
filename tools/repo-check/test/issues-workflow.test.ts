@@ -17,7 +17,7 @@ import { assertChecked, assertFinding, assertNoFinding, fixtureRepo, json, REPO_
 
 const REQ_030 = 'REQ-BLD-030';
 const REQ_053 = 'REQ-BLD-053';
-const REQ_095 = 'REQ-BLD-095';
+const REQ_239 = 'REQ-BLD-239';
 const REQ_SEC_160 = 'REQ-SEC-160';
 const REQ_SEC_161 = 'REQ-SEC-161';
 const REQ_ISS_012 = 'REQ-ISS-012';
@@ -117,7 +117,7 @@ function makePlatformsYml(): string {
     '      contents: read',
     '    strategy:',
     '      matrix:',
-    '        os: [xcode-27, windows-2025]',
+    '        os: [windows-2025]',
     '    steps:',
     `      - uses: actions/checkout@${checkoutSha} # v7.0.1`,
     '        with:',
@@ -126,7 +126,7 @@ function makePlatformsYml(): string {
     '      - run: npm test',
     '  report-failure:',
     '    needs: [test]',
-    "    if: ${{ !cancelled() && (needs.test.result == 'failure' || needs.test.result == 'cancelled') && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}",
+    "    if: ${{ !cancelled() && needs.test.result != 'success' && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}",
     '    runs-on: ubuntu-24.04',
     '    permissions:',
     '      contents: read',
@@ -340,13 +340,13 @@ test('REQ-ISS-012: checkIssuesWorkflow validates issues.yml security, concurrenc
   const noResultEnv = validIssuesWorkflow().replace('          RESULT_JSON: ${{ needs.issue-lint.outputs.result_json }}\n', '');
   assertFinding(checkTree(t, { [ISSUES_WF]: noResultEnv }), REQ_ISS_012, ISSUES_WF, 'RESULT_JSON');
 
-  // issues: write on Job 1 (issue-lint) fails both REQ-BLD-095 and REQ-ISS-012.
+  // issues: write on Job 1 (issue-lint) fails both REQ-BLD-239 and REQ-ISS-012.
   const lintWithWrite = validIssuesWorkflow().replace(
     '    permissions:\n      contents: read\n    outputs:',
     '    permissions:\n      contents: read\n      issues: write\n    outputs:',
   );
   const lwRes = checkTree(t, { [ISSUES_WF]: lintWithWrite });
-  assertFinding(lwRes, REQ_095, ISSUES_WF, 'issue-lint', 'issues');
+  assertFinding(lwRes, REQ_239, ISSUES_WF, 'issue-lint', 'issues');
   assertFinding(lwRes, REQ_ISS_012, ISSUES_WF, 'issue-lint', 'permissions');
 });
 
@@ -495,9 +495,9 @@ test('REQ-ISS-015: workflows.ts allows new issue-governance CONTRACT_SCRIPTS and
   assertNoFinding(res, REQ_030);
   assertChecked(res, ['.github/workflows/issue-scripts.yml']);
 
-  // Extra job with issues: write inside issue-maintenance.yml must fail REQ-BLD-095.
+  // Extra job with issues: write inside issue-maintenance.yml must fail REQ-BLD-239.
   const extraMaintJob = `${validIssueMaintenanceWorkflow()}  rogue:\n    runs-on: ubuntu-24.04\n    permissions:\n      contents: read\n      issues: write\n    steps:\n      - uses: actions/checkout@${checkoutSha} # v7.0.1\n        with:\n          ref: main\n          persist-credentials: false\n      - uses: ./.github/actions/setup-node\n      - run: npm run audit:issues\n`;
-  assertFinding(checkTree(t, { [ISSUE_MAINT_WF]: extraMaintJob }), REQ_095, ISSUE_MAINT_WF, 'rogue', 'issues');
+  assertFinding(checkTree(t, { [ISSUE_MAINT_WF]: extraMaintJob }), REQ_239, ISSUE_MAINT_WF, 'rogue', 'issues');
 
   // Verify root package.json scripts and check wiring.
   const rootPkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, PKG), 'utf8')) as { scripts?: Record<string, string> };

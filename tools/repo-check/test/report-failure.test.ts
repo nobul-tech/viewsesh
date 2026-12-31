@@ -1,9 +1,12 @@
-// Behavioral tests for platforms.yml's report-failure job (RFC-0008 REQ-BLD-095
-// and its Test plan row):
+// Behavioral tests for platforms.yml's report-failure job (RFC-0008
+// REQ-BLD-239 and REQ-BLD-237, with their Test plan rows):
 // - evaluates the real `jobs.report-failure.if` expression from
 //   `.github/workflows/platforms.yml` over generated run contexts (failed job,
-//   cancelled/timed-out/no-runner job, clean run, run cancelled as a whole,
-//   other branch, fork);
+//   timed-out job (`cancelled`), job that never got a runner (`abandoned`, the
+//   value GitHub gives dependents for it), clean run, run cancelled as a whole,
+//   other branch, fork); as on GitHub, the `needs` context holds only the jobs
+//   report-failure's `needs:` lists, so a best-effort macOS job's result never
+//   reaches the condition;
 // - executes the real `Open or update the failure issue` bash step against a
 //   recorded fake `gh` CLI (evaluating the step's `--jq` filter with `jq`) to
 //   prove opening an issue with the fixed title and run/event/commit body and
@@ -29,26 +32,65 @@ interface WorkflowStep {
   run?: string;
 }
 
-interface ReportFailureJob {
-  if: string;
-  steps: WorkflowStep[];
+interface WorkflowJob {
+  if?: string;
+  needs?: string | string[];
+  'continue-on-error'?: unknown;
+  'runs-on'?: string | string[];
+  strategy?: { matrix?: { os?: unknown } };
+  steps?: WorkflowStep[];
 }
 
-function loadReportFailure(): { ifExpr: string; step: WorkflowStep } {
-  const doc = parse(fs.readFileSync(PLATFORMS, 'utf8')) as {
-    jobs: { 'report-failure': ReportFailureJob };
-  };
-  const job = doc.jobs['report-failure'];
-  assert.ok(job && typeof job.if === 'string', 'platforms.yml must define jobs.report-failure.if');
-  const step = job.steps.find((s) => s.name === 'Open or update the failure issue');
-  assert.ok(step && typeof step.run === 'string', 'platforms.yml must define the issue-reporting step');
-  return { ifExpr: job.if, step };
+function loadJobs(): Record<string, WorkflowJob> {
+  const doc = parse(fs.readFileSync(PLATFORMS, 'utf8')) as { jobs?: Record<string, WorkflowJob> };
+  assert.ok(doc.jobs !== undefined && doc.jobs !== null, 'platforms.yml must define jobs');
+  return doc.jobs;
 }
+
+function loadReportFailure(): { ifExpr: string; step: WorkflowStep; needs: string[] } {
+  const job = loadJobs()['report-failure'];
+  assert.ok(job && typeof job.if === 'string', 'platforms.yml must define jobs.report-failure.if');
+  const step = (job.steps ?? []).find((s) => s.name === 'Open or update the failure issue');
+  assert.ok(step && typeof step.run === 'string', 'platforms.yml must define the issue-reporting step');
+  const needs = typeof job.needs === 'string' ? [job.needs] : Array.isArray(job.needs) ? job.needs : [];
+  return { ifExpr: job.if, step, needs };
+}
+
+/** The runner labels a job runs on: its `runs-on`, or its matrix `os` list when `runs-on` reads `matrix.os`. */
+function runnersOf(job: WorkflowJob): string[] {
+  const runsOn = job['runs-on'];
+  if (typeof runsOn === 'string' && /matrix\.os/.test(runsOn)) {
+    const os = job.strategy?.matrix?.os;
+    return Array.isArray(os) ? os.map(String) : [];
+  }
+  if (typeof runsOn === 'string') return [runsOn];
+  return Array.isArray(runsOn) ? runsOn.map(String) : [];
+}
+
+const isMacRunner = (label: string): boolean => /^(xcode|macos)-/.test(label);
 
 interface RunContext {
   cancelled: boolean;
   needs: Record<string, { result: string }>;
   github: { ref: string; repository: string };
+}
+
+const MAIN = { ref: 'refs/heads/main', repository: 'nobul-tech/viewsesh' };
+
+/**
+ * The context report-failure's `if` sees. As on GitHub, `needs` holds only the
+ * jobs report-failure's `needs:` lists: a result given for any other job is
+ * dropped, and a listed job left out of `results` ended in `success`.
+ */
+function reportContext(results: Record<string, string>, o: { cancelled?: boolean; github?: { ref: string; repository: string } } = {}): RunContext {
+  const needs: Record<string, { result: string }> = {};
+  for (const id of loadReportFailure().needs) needs[id] = { result: results[id] ?? 'success' };
+  return { cancelled: o.cancelled ?? false, needs, github: o.github ?? MAIN };
+}
+
+/** Whether report-failure runs for these needed-job results. */
+function reports(results: Record<string, string>, o: { cancelled?: boolean; github?: { ref: string; repository: string } } = {}): boolean {
+  return evalActionsIf(loadReportFailure().ifExpr, reportContext(results, o));
 }
 
 // Small recursive-descent evaluator for GitHub Actions boolean `if:` expressions
@@ -276,78 +318,119 @@ function runReportStep(
   return { status: res.status, stdout: res.stdout, stderr: res.stderr, calls };
 }
 
-// Job-level gating (`jobs.report-failure.if`).
+// Job-level gating (`jobs.report-failure.if`). Every context gives each job
+// report-failure needs a result (`success` unless the test names another), as
+// GitHub does.
 
-test('REQ-BLD-095 report-failure runs when test fails on main of nobul-tech/viewsesh', () => {
-  const { ifExpr } = loadReportFailure();
-  assert.equal(
-    evalActionsIf(ifExpr, {
-      cancelled: false,
-      needs: { test: { result: 'failure' } },
-      github: { ref: 'refs/heads/main', repository: 'nobul-tech/viewsesh' },
-    }),
-    true,
-  );
+const OTHER_BRANCH = { ref: 'refs/heads/feature/other', repository: 'nobul-tech/viewsesh' };
+const FORK = { ref: 'refs/heads/main', repository: 'fork-owner/viewsesh' };
+
+test('REQ-BLD-239 report-failure runs when test fails on main of nobul-tech/viewsesh', () => {
+  assert.equal(reports({ test: 'failure' }), true);
 });
 
-test('REQ-BLD-095 report-failure runs when test is cancelled (timeout or no runner) on main', () => {
-  const { ifExpr } = loadReportFailure();
-  assert.equal(
-    evalActionsIf(ifExpr, {
-      cancelled: false,
-      needs: { test: { result: 'cancelled' } },
-      github: { ref: 'refs/heads/main', repository: 'nobul-tech/viewsesh' },
-    }),
-    true,
-  );
+test('REQ-BLD-239 report-failure runs when test is cancelled (timed out) on main', () => {
+  assert.equal(reports({ test: 'cancelled' }), true);
 });
 
-test('REQ-BLD-095 report-failure does not run on a clean (success) run', () => {
-  const { ifExpr } = loadReportFailure();
-  assert.equal(
-    evalActionsIf(ifExpr, {
-      cancelled: false,
-      needs: { test: { result: 'success' } },
-      github: { ref: 'refs/heads/main', repository: 'nobul-tech/viewsesh' },
-    }),
-    false,
-  );
+test('REQ-BLD-239 report-failure does not run on a clean (success) run', () => {
+  assert.equal(reports({ test: 'success' }), false);
 });
 
-test('REQ-BLD-095 report-failure does not run when the workflow run is cancelled as a whole', () => {
-  const { ifExpr } = loadReportFailure();
-  assert.equal(
-    evalActionsIf(ifExpr, {
-      cancelled: true,
-      needs: { test: { result: 'cancelled' } },
-      github: { ref: 'refs/heads/main', repository: 'nobul-tech/viewsesh' },
-    }),
-    false,
-  );
+test('REQ-BLD-239 report-failure does not run when the workflow run is cancelled as a whole', () => {
+  assert.equal(reports({ test: 'cancelled' }, { cancelled: true }), false);
 });
 
-test('REQ-BLD-095 report-failure does not run on another branch', () => {
-  const { ifExpr } = loadReportFailure();
-  assert.equal(
-    evalActionsIf(ifExpr, {
-      cancelled: false,
-      needs: { test: { result: 'failure' } },
-      github: { ref: 'refs/heads/feature/other', repository: 'nobul-tech/viewsesh' },
-    }),
-    false,
-  );
+test('REQ-BLD-239 report-failure does not run on another branch', () => {
+  assert.equal(reports({ test: 'failure' }, { github: OTHER_BRANCH }), false);
 });
 
-test('REQ-BLD-095 report-failure does not run in a fork repository', () => {
-  const { ifExpr } = loadReportFailure();
-  assert.equal(
-    evalActionsIf(ifExpr, {
-      cancelled: false,
-      needs: { test: { result: 'failure' } },
-      github: { ref: 'refs/heads/main', repository: 'fork-owner/viewsesh' },
-    }),
-    false,
-  );
+test('REQ-BLD-239 report-failure does not run in a fork repository', () => {
+  assert.equal(reports({ test: 'failure' }, { github: FORK }), false);
+});
+
+// A job that never gets a hosted runner reaches its dependents as `abandoned`
+// (run 52800610785's expression log), a value GitHub's documentation does not
+// list; a timed-out job reaches them as `cancelled`.
+
+test('REQ-BLD-239 report-failure runs when the required test job never got a runner (abandoned) on main', () => {
+  assert.equal(reports({ test: 'abandoned' }), true);
+});
+
+test('REQ-BLD-239 report-failure runs when the required bootstrap job never got a runner (abandoned) on main', () => {
+  assert.equal(reports({ bootstrap: 'abandoned' }), true);
+});
+
+test('REQ-BLD-239 report-failure runs when the required bootstrap job timed out (cancelled) on main', () => {
+  assert.equal(reports({ bootstrap: 'cancelled' }), true);
+});
+
+test('REQ-BLD-239 report-failure runs when a required job fails beside a required job that never got a runner', () => {
+  assert.equal(reports({ test: 'abandoned', bootstrap: 'failure' }), true);
+  assert.equal(reports({ test: 'failure', bootstrap: 'abandoned' }), true);
+});
+
+test('REQ-BLD-239 report-failure does not run when every required job succeeds', () => {
+  assert.equal(reports({ test: 'success', bootstrap: 'success' }), false);
+});
+
+for (const job of ['test', 'bootstrap']) {
+  for (const result of ['failure', 'cancelled', 'abandoned']) {
+    test(`REQ-BLD-239 report-failure does not run when the run is cancelled as a whole, with ${job} ${result}`, () => {
+      assert.equal(reports({ [job]: result }, { cancelled: true }), false);
+    });
+  }
+}
+
+test('REQ-BLD-239 report-failure does not run on another branch or in a fork when a required job never got a runner', () => {
+  assert.equal(reports({ test: 'abandoned' }, { github: OTHER_BRANCH }), false);
+  assert.equal(reports({ test: 'abandoned' }, { github: FORK }), false);
+  assert.equal(reports({ bootstrap: 'abandoned' }, { github: OTHER_BRANCH }), false);
+  assert.equal(reports({ bootstrap: 'abandoned' }, { github: FORK }), false);
+});
+
+test('REQ-BLD-239 report-failure condition over every required-job result, run cancellation, branch and repository (exhaustive finite domain)', () => {
+  const { needs } = loadReportFailure();
+  assert.ok(needs.length > 0, 'report-failure must need the required jobs');
+  const results = ['success', 'failure', 'cancelled', 'abandoned'];
+  let combos: Record<string, string>[] = [{}];
+  for (const id of needs) combos = combos.flatMap((c) => results.map((r) => ({ ...c, [id]: r })));
+  let cases = 0;
+  for (const combo of combos) {
+    for (const cancelled of [false, true]) {
+      for (const github of [MAIN, OTHER_BRANCH, FORK]) {
+        const anyNotSuccess = Object.values(combo).some((r) => r !== 'success');
+        const want = !cancelled && github === MAIN && anyNotSuccess;
+        assert.equal(
+          reports(combo, { cancelled, github }),
+          want,
+          `results ${JSON.stringify(combo)}, cancelled ${cancelled}, ${github.repository} ${github.ref}`,
+        );
+        cases++;
+      }
+    }
+  }
+  assert.equal(cases, results.length ** needs.length * 2 * 3);
+});
+
+test('REQ-BLD-237 report-failure needs exactly the required jobs, so no best-effort macOS job can make it run', () => {
+  const jobs = loadJobs();
+  const { needs } = loadReportFailure();
+  const others = Object.keys(jobs).filter((id) => id !== 'report-failure');
+  const bestEffort = others.filter((id) => jobs[id]['continue-on-error'] === true);
+  const required = others.filter((id) => !bestEffort.includes(id));
+  assert.deepEqual([...needs].sort(), [...required].sort(), 'report-failure needs every required job and no best-effort job');
+  for (const id of required) {
+    const mac = runnersOf(jobs[id]).filter(isMacRunner);
+    assert.deepEqual(mac, [], `required job ${id} must run on no macOS runner; move ${mac.join(', ')} to a best-effort job`);
+  }
+  const macJobs = bestEffort.filter((id) => runnersOf(jobs[id]).some(isMacRunner));
+  assert.ok(macJobs.length > 0, 'platforms.yml must run its macOS work in a best-effort (continue-on-error: true) job');
+  for (const id of macJobs) {
+    for (const result of ['failure', 'cancelled', 'abandoned']) {
+      assert.equal(reports({ [id]: result }), false, `${id} ${result} with every required job successful must not run report-failure`);
+    }
+  }
 });
 
 // Step-level issue creation and commenting against a fake `gh`.
@@ -357,7 +440,7 @@ function flagValue(args: readonly string[], flag: string): string | undefined {
   return idx >= 0 ? args[idx + 1] : undefined;
 }
 
-test('REQ-BLD-095 opens one issue with the fixed title and a body naming run, event and commit when none is open', (t) => {
+test('REQ-BLD-239 opens one issue with the fixed title and a body naming run, event and commit when none is open', (t) => {
   const vars = {
     runUrl: 'https://github.com/nobul-tech/viewsesh/actions/runs/90001',
     eventName: 'push',
@@ -384,7 +467,7 @@ test('REQ-BLD-095 opens one issue with the fixed title and a body naming run, ev
   assert.ok(body.includes(vars.commitSha), body);
 });
 
-test('REQ-BLD-095 comments on the existing open failure issue instead of opening a second one', (t) => {
+test('REQ-BLD-239 comments on the existing open failure issue instead of opening a second one', (t) => {
   const vars = {
     runUrl: 'https://github.com/nobul-tech/viewsesh/actions/runs/90002',
     eventName: 'schedule',

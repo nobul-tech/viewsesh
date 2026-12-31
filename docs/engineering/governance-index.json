@@ -17847,13 +17847,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/repo-check/test/report-failure.test.ts",
-            "tools/repo-check/test/workflows.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -22586,8 +22581,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/report-failure.test.ts",
+            "tools/repo-check/test/workflows.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -22641,8 +22641,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/workflows.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -22697,8 +22701,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/report-failure.test.ts",
+            "tools/repo-check/test/workflows.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [

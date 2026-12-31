@@ -161,6 +161,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-233 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-235 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/leak-check.test.ts`, `tools/repo-check/test/macos-metadata.test.ts` |
 | REQ-BLD-236 | 0008 | `tools/governance/test/prop-seed.test.ts` |
+| REQ-BLD-237 | 0008 | `tools/repo-check/test/report-failure.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-BLD-238 | 0008 | `tools/repo-check/test/workflows.test.ts` |
+| REQ-BLD-239 | 0008 | `tools/repo-check/test/report-failure.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-240 | 0008 | `tools/ci/test/local-mac-check.test.ts` |
 | REQ-BLD-241 | 0008 | `tools/ci/test/local-mac-check.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -1127,9 +1130,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-229 | 0008 |
 | REQ-BLD-230 | 0008 |
 | REQ-BLD-234 | 0008 |
-| REQ-BLD-237 | 0008 |
-| REQ-BLD-238 | 0008 |
-| REQ-BLD-239 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
 | REQ-CLI-026 | 0001 |
