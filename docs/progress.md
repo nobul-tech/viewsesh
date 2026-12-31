@@ -104,8 +104,8 @@ pull-based local macOS check for
     governance lifecycle) stays open after
     [#454](https://github.com/nobul-tech/viewsesh/issues/454) merged in
     `#485`: its remaining acceptance criteria, including the bare-number
-    continuations of `#477`, close first, and `F-GOV-001` and `F-GOV-004`
-    still name it as their tracker.
+    continuations of `#477`, close first. The `F-GOV-001` and `F-GOV-004`
+    trackers moved to `#518`.
   - [#478](https://github.com/nobul-tech/viewsesh/issues/478) (v0.0; blocked
     by `#473`): report a failed or stale local macOS check run through
     `harness:status` or `session-context`.
