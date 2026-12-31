@@ -1189,6 +1189,46 @@ test('REQ-BLD-238 bootstrap and bootstrap-macos with timeout-minutes: 20 hold no
   assertChecked(r, [PLATFORMS]);
 });
 
+// REQ-BLD-239: report-failure's if: is the Design condition built from the
+// required job IDs, compared after whitespace is normalized and with the
+// != 'success' clauses in any order; any other condition reports under
+// REQ-BLD-239 with the repair "restore the condition" (RFC-0008 Design, "CI
+// workflows").
+
+const GUARD_CANCELLED = '!cancelled()';
+const GUARDS_MAIN = "github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'";
+const TEST_CLAUSE = "needs.test.result != 'success'";
+const BOOTSTRAP_CLAUSE = "needs.bootstrap.result != 'success'";
+
+/** The valid tree with the required jobs test and bootstrap, report-failure needing both under `condition`. */
+function withReportCondition(condition: string): Tree {
+  return withJobs(PLATFORMS, (jobs) => {
+    jobs.bootstrap = [...matrixHead(['windows-2025', 'ubuntu-24.04', 'ubuntu-26.04']), 'timeout-minutes: 20', ...steps(...bootstrapSteps())];
+    jobs['report-failure'] = reportJob({ needs: 'needs: [test, bootstrap]', ifLine: `if: \${{ ${condition} }}` });
+  });
+}
+
+for (const [what, condition] of [
+  ['the Design condition', `${GUARD_CANCELLED} && (${TEST_CLAUSE} || ${BOOTSTRAP_CLAUSE}) && ${GUARDS_MAIN}`],
+  ['its two result clauses in reversed order', `${GUARD_CANCELLED} && (${BOOTSTRAP_CLAUSE} || ${TEST_CLAUSE}) && ${GUARDS_MAIN}`],
+  ['other whitespace', `${GUARD_CANCELLED}  &&  ( ${TEST_CLAUSE}  ||  ${BOOTSTRAP_CLAUSE} )  &&  ${GUARDS_MAIN}`],
+] as const) {
+  test(`REQ-BLD-239 a report-failure if holding ${what} passes`, (t) => {
+    assertPasses(check(t, withReportCondition(condition)), REQ_239, [PLATFORMS]);
+  });
+}
+
+for (const [what, condition] of [
+  ['&& in place of || between the required results', `${GUARD_CANCELLED} && (${TEST_CLAUSE} && ${BOOTSTRAP_CLAUSE}) && ${GUARDS_MAIN}`],
+  ['an appended || true', `${GUARD_CANCELLED} && (${TEST_CLAUSE} || ${BOOTSTRAP_CLAUSE}) && ${GUARDS_MAIN} || true`],
+  ['an always() || prefix', `always() || ${GUARD_CANCELLED} && (${TEST_CLAUSE} || ${BOOTSTRAP_CLAUSE}) && ${GUARDS_MAIN}`],
+  ["the bracket syntax needs['test'].result", `${GUARD_CANCELLED} && (needs['test'].result != 'success' || ${BOOTSTRAP_CLAUSE}) && ${GUARDS_MAIN}`],
+] as const) {
+  test(`REQ-BLD-239 a report-failure if with ${what} fails, naming report-failure and the repair`, (t) => {
+    assertDefect(check(t, withReportCondition(condition)), REQ_239, PLATFORMS, ['report-failure'], 'restore the condition');
+  });
+}
+
 // REQ-BLD-238 covers the required bootstrap job; bootstrap-macos's timeout is
 // a best-effort key, so REQ-BLD-237 reports it (RFC-0008 Design, "CI
 // workflows"; TC-0008-101, 102).
