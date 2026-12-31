@@ -7,6 +7,7 @@ builds on the write-permission and review-record work of [#426][426], which
 blocks it. Move this file to `docs/plans/completed/` once [#475][475] closes
 (`REQ-PRC-100`, `D65ce-045`).
 
+v1.5 (2026-12-31): records the Antigravity model-field probe result.
 v1.4 (2026-12-31): cites `D2f16-001` to `D2f16-004` in place of quoted
 rulings, applies the per-harness model decision, drops the Cursor agent CLI
 alias probe and records the Antigravity model-field question.
@@ -157,9 +158,10 @@ the OpenCode permission-key evidence posted on #431.
   (`REQ-SEC-164`).
 - **Models (`D2f16-004`).** Claude Code names the `fable` alias for
   `rfc-writer` and `rfc-reviewer` and `opus` for every other type.
-  Antigravity names Carbon and Neon at high effort; its documentation lists
-  only `inherit`, `flash` and `pro` for a subagent's `model`, so a probe
-  shows whether the field takes a full model ID before the rows name one.
+  Antigravity is to run Carbon and Neon at high effort, but a probe on
+  2026-12-31 showed its subagent `model` field rejects full model IDs (a
+  definition naming `gemini-4-carbon-high` is not loaded) and maps `pro` to
+  a Helium model; how to express Carbon and Neon awaits the commander.
   Cursor, OpenCode and Codex definitions carry no model field. Because the
   Cursor agent CLI reads `.claude/agents/`, which carries Claude Code
   models, generated `.grok/agents/` copies without a model field take
