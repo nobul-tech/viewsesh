@@ -65,8 +65,8 @@ arm64 where the OS runs on both
 ([RFC-0008](rfcs/0008-repository-build-release.md), "Supported
 platforms"). No build of the app exists yet, so CI-tested means that CI
 runs the repository's own tests there: on Linux for every pull request, on
-Windows after each merge and nightly, and on macOS in best-effort jobs at
-the same times when GitHub provides a runner. A scheduled check on the
+Windows and Linux after each merge and nightly, and on macOS in best-effort
+jobs at the same times when GitHub provides a runner. A scheduled check on the
 maintainer's Mac carries macOS proof once it is set up (#483, D1062-009).
 The app's smoke tests join those runners when the app exists.
 
