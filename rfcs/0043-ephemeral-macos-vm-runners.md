@@ -13,6 +13,7 @@ authors:
   - "mission M7a31-002-rfc-round3-revision"
   - "mission M7a31-003-rfc-setup-automation"
   - "mission M7a31-006-rfc-round4-revision"
+  - "mission M7a31-007-rfc-473-refresh"
 requires:
   - "0000"
   - "0004"
@@ -27,17 +28,19 @@ Versions:
 
 - v1.0 (2026-12-31, missions M469f-004-rfc-amendments,
   M469f-008-rfc-sec-move, M469f-009-rfc-round2-revision,
-  M7a31-002-rfc-round3-revision, M7a31-003-rfc-setup-automation and
-  M7a31-006-rfc-round4-revision,
-  `#474`; `D2f16-005` to `009`, `D2f16-015`, `D2f16-018` to `020`,
-  `D2f16-024`) states the first proposal, target v0.0: 24 requirements
-  between `REQ-VMR-001` and `028` (the security rules are `REQ-VMR-019`
-  to `026`; `REQ-VMR-028` is the `setup` command and the setup guide),
+  M7a31-002-rfc-round3-revision, M7a31-003-rfc-setup-automation,
+  M7a31-006-rfc-round4-revision and M7a31-007-rfc-473-refresh,
+  `#474`; `D1062-010`, `D2f16-005` to `009`, `D2f16-013`, `D2f16-015`,
+  `D2f16-018` to `020`, `D2f16-024`) states the first proposal, target
+  v0.0: 24 requirements between `REQ-VMR-001` and `028` (the security
+  rules are `REQ-VMR-019` to `026`; `REQ-VMR-028` is the `setup` command
+  and the setup guide),
   the Design with one command table, one preflight table, one records
   table, one bring-up list and one setup table, `TC-0043-01` with paired
   negative controls (`REQ-GOV-029`) and sources `S1` to `S29`; RFC-0004
   `T28` is the threat mapping. Just-in-time runner configurations give
-  the one-job runner #474 asks for.
+  the one-job runner #474 asks for. The text reads against `main` after
+  #473 merged as #507 (`D1062-009`), with S16 at that commit.
 
 ## Summary
 
@@ -65,8 +68,8 @@ jobs can start late under high demand (S13). The goal is a macOS test
 result on each `main` commit that does not wait on that hosted pool, from
 jobs that run away from the maintainer's data. The commander ordered
 infrastructure that provisions, wires, runs and decommissions throwaway
-macOS runners (#474, S12) and ruled that his Mac hosts the VMs, with
-GitHub's own dispatch delivering each job and no inbound connection from
+macOS runners (D1062-010, #474, S12) and ruled that his Mac hosts the VMs,
+with GitHub's own dispatch delivering each job and no inbound connection from
 GitHub or the internet to the host (D2f16-009); what a guest can reach on
 the host is Design, "Network". He chose Tart as the hypervisor, accepted
 its licence for internal CI with one VM at a time and no spend
@@ -88,11 +91,11 @@ commander and agents, who read the VM workflow's results. D717a-017 kept
 self-hosted runners away from this public repository; the later order
 departs from that reasoning for the VM workflow's macOS jobs only, and
 harness evaluation stays as D717a-017 sets it (RFC-0004 T26). The
-GitHub-hosted macOS jobs and the local macOS check of #473 stay in place
-beside the VM workflow. Building and installing wait for the gated steps
-of Design, "Bring-up and requalification" and for "Unresolved questions",
-and no VM runner is registered before the commander accepts this RFC
-(step 12 of that list).
+GitHub-hosted macOS jobs and the local macOS check of #473 (D1062-009,
+merged as #507) stay in place beside the VM workflow. Building and
+installing wait for the gated steps of Design, "Bring-up and
+requalification" and for "Unresolved questions", and no VM runner is
+registered before the commander accepts this RFC (step 12 of that list).
 
 ## Requirements
 
@@ -277,7 +280,8 @@ standard account outside the administrator group (D2f16-007). Apple's
 virtualization framework runs VMs only with an unlocked login keychain
 (S3), which is why the session stays logged in; that keychain also holds
 the registration App's key. The account is separate from the maintainer's
-own and from the account under which the local macOS check of #473 runs:
+own and from the account under which the local macOS check of #473 runs
+(D2f16-013):
 the check account holds no credential and runs unattended code from `main`
 outside any VM, so it gets no access to the runner account's home, which
 is owner-only and holds the keychain and the state directory (check 3),
@@ -728,7 +732,7 @@ commands it prints carry them as given.
 `macos-vm.yml`; REQ-VMR-009 to 011. The VM jobs live in their own workflow
 so that a VM job waiting for a runner holds back only later runs of that
 workflow (`platforms.yml` runs in one concurrency group per ref, S16),
-and so that `platforms.yml` keeps its job rules as #473 sets them. A VM
+and so that `platforms.yml` keeps its job rules as #473 set them. A VM
 job stays best effort in v0.0: its failure opens no issue and gates
 nothing, like the GitHub-hosted macOS jobs (#473), which keep running
 with the local macOS check until a later decision makes VM jobs required
@@ -1330,13 +1334,12 @@ stays `failing`
 
 ### Changes other documents need
 
-- When the workflow and its scripts land, after #473, one amendment of
+- When the workflow and its scripts land, one amendment of
   [RFC-0008](0008-repository-build-release.md) adds the pointer to this
   RFC that D2f16-018 defers, a `macos-vm.yml` row to its "CI workflows"
   table (REQ-BLD-050) and rows for `vm-runner`, `test:vm-runner-host`,
   `ci:vm-runner-route` and `ci:vm-runner-watch` to its "Script contract"
-  (REQ-BLD-030); none changes a requirement. The source entry S16 moves
-  to #473's merged commit in the same change.
+  (REQ-BLD-030); none changes a requirement.
 - #486 changes `.github/settings.json`, the `tools/repo-settings` schema
   and writer and RFC-0008's settings text so that the repository settings
   tool holds fork approval at all outside contributors. It is a
@@ -1429,7 +1432,7 @@ Each option is weighed against the throwaway VM runners chosen.
 - VM jobs inside `platforms.yml`, reporting through its failure issue:
   rejected for v0.0; a queued VM job would hold that workflow's later
   runs, and its macOS jobs are best effort by the commander's ruling
-  (#473).
+  (D1062-009, #473).
 - An automatic routing pause after repeated `stalled` runs: dropped. It
   needed `route` to read earlier runs' watch outcomes, for which no
   API-readable carrier was found, and the variable already keeps `main`
@@ -1474,7 +1477,8 @@ trigger. In short:
   job: the corpus tier stays out of CI (REQ-BLD-033, 035).
 - The controller runs under the standard account `viewsesh-vmhost`, which
   can neither list nor traverse the maintainer's home and is separate
-  from the account of the local macOS check of #473 (D2f16-007).
+  from the account of the local macOS check of #473 (D2f16-007,
+  D2f16-013).
 - VM jobs hold `contents: read` and no secret, and no pull-request or fork
   event reaches a VM runner (REQ-VMR-021, 022, 025; D2f16-008).
 - Stored data: the `viewsesh-runner` App's key, in the runner account
@@ -1519,7 +1523,7 @@ nothing here is accepted.
 - When do VM jobs become required and report failures (#474)? Today they
   open no issue (REQ-VMR-009), and a VM job's failure after a runner took
   it is seen only on the run page. Owner: commander, since it changes the
-  macOS ruling of #473. Needed by: no bring-up step; the answer is due
+  macOS ruling of #473 (D1062-009). Needed by: no bring-up step; the answer is due
   when the 14 days of the suggested answer have passed after step 16.
   Suggested answer: after 14 days of `main` runs in
   which every routed VM job ended with the same result as its
@@ -1753,10 +1757,10 @@ nothing here is accepted.
   <https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/use-in-a-workflow>;
   undated; read 2026-12-31 in a real browser (Chrome DevTools MCP);
   archive: none (#225).
-- S16: `.github/workflows/platforms.yml` at `c5e9107b` (triggers,
-  `concurrency`, the `test` and `bootstrap` jobs and their zizmor
-  ignores); the twin jobs `test-macos` and `bootstrap-macos` arrive with
-  #473.
+- S16: `.github/workflows/platforms.yml` at `9458d6f9`, the commit in
+  which #473 merged as #507 (triggers, `concurrency`, the `test` and
+  `bootstrap` jobs and their zizmor ignores, and the twin jobs
+  `test-macos` and `bootstrap-macos`).
 - S17: Managing GitHub Actions settings for a repository (approval for
   workflows from forks); GitHub Docs;
   <https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository>;
@@ -1789,8 +1793,9 @@ nothing here is accepted.
 - S23: `.github/workflows/merge.yml`, `pins.yml` and `progress-rotate.yml`
   at `c5e9107b` (the `viewsesh-bot` App's ID and key as Actions secrets,
   and the token request each workflow signs).
-- S24: `docs/decisions.md`, rows `D2f16-005` to `D2f16-009`, `D2f16-015`,
-  `D2f16-018` to `D2f16-020` and `D2f16-024`.
+- S24: `docs/decisions.md`, rows `D1062-009`, `D1062-010`, `D2f16-005` to
+  `D2f16-009`, `D2f16-013`, `D2f16-015`, `D2f16-018` to `D2f16-020` and
+  `D2f16-024`.
 - S25: REST API endpoints for GitHub Actions permissions (get fork PR
   contributor approval permissions for a repository: "Administration"
   repository permissions (read); values up to

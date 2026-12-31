@@ -4384,9 +4384,10 @@
         "mission M469f-009-rfc-round2-revision",
         "mission M7a31-002-rfc-round3-revision",
         "mission M7a31-003-rfc-setup-automation",
-        "mission M7a31-006-rfc-round4-revision"
+        "mission M7a31-006-rfc-round4-revision",
+        "mission M7a31-007-rfc-473-refresh"
       ],
-      "chars": 157533,
+      "chars": 157796,
       "created": "2026-12-31",
       "decisions": [
         "D2f16-005",

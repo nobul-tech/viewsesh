@@ -122,7 +122,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0040-governance-lifecycle.md` | 354704 | 600000 | 245296 |
 | `rfcs/0041-github-issue-governance.md` | 310998 | 600000 | 289002 |
 | `rfcs/0042-hook-issue-preflight.md` | 289971 | 600000 | 310029 |
-| `rfcs/0043-ephemeral-macos-vm-runners.md` | 401151 | 600000 | 198849 |
+| `rfcs/0043-ephemeral-macos-vm-runners.md` | 401414 | 600000 | 198586 |
 
 ## rfc-reviewer
 
@@ -185,7 +185,7 @@ subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4.
 | `rfcs/0040-governance-lifecycle.md` | 172018 | 360000 | 187982 |
 | `rfcs/0041-github-issue-governance.md` | 128312 | 360000 | 231688 |
 | `rfcs/0042-hook-issue-preflight.md` | 107285 | 360000 | 252715 |
-| `rfcs/0043-ephemeral-macos-vm-runners.md` | 218465 | 360000 | 141535 |
+| `rfcs/0043-ephemeral-macos-vm-runners.md` | 218728 | 360000 | 141272 |
 
 ## code-agent
 

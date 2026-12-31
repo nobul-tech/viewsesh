@@ -20,11 +20,11 @@ v1.0 (2026-12-31): first version, written with the design pull request for
   failed to start within 15 minutes, and a persistent self-hosted runner on
   the maintainer's daily Mac would expose signing keys, credentials and
   transcripts.
-- [#473][473] (v0.0; lands before this plan's design pull request): makes
-  the GitHub-hosted macOS legs of `platforms.yml` optional and
-  non-alerting, adds a pull-based local Mac check under its own
-  credential-free account, and records the two macOS runner decisions in
-  `docs/decisions.md`.
+- [#473][473] (v0.0; merged as #507, before this plan's design pull
+  request): made the GitHub-hosted macOS legs of `platforms.yml` optional
+  and non-alerting, added a pull-based local Mac check under its own
+  credential-free account (`D2f16-013`), and recorded the two macOS runner
+  decisions (`D1062-009`, `D1062-010`) in `docs/decisions.md`.
 - [#486][486] (v0.0; blocks #474): makes the repository settings tool hold
   fork pull-request workflow approval at all outside contributors instead
   of first-time contributors, as `D2f16-008` requires before the first VM
@@ -83,8 +83,8 @@ below map onto it. Each ends with its evidence, and steps marked
 1. **Design (this pull request).** Tool records, Proposed RFC-0043, threat
    T28 and this plan, reviewed to `VERDICT: pass`. Done when the pull
    request is green and the commander approves it.
-2. **Prerequisites.** [#473][473] and [#486][486] merge, and the settings
-   tool applies the new approval setting. Done when
+2. **Prerequisites.** [#473][473] is merged (#507); [#486][486] merges,
+   and the settings tool applies the new approval setting. Done when
    `npm run repo:settings -- --check` exits 0.
 3. **Commander rulings still open** (RFC-0043 "Unresolved questions"):
    the listener of the qualification's network probe; Tart's and
