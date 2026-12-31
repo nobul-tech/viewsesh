@@ -849,7 +849,10 @@ test('REQ-GOV-033 N52 --range binds a cited report to an added RFC file of its n
     repo.git(['checkout', '-q', '-b', 'n52', base]);
     writeTree(repo.dir, { [rfcA]: rfcFile('0001', '1.0', 'Amended.'), [reportA]: report({ rfc: '0001', slug: 'a', ts: '2026-12-30-19-40' }) });
     repo.git(['add', '--', rfcA, reportA]);
-    // The added RFC enters the tree through the index only, so no working-tree file name holds a double quote (Windows).
+    // The added RFC enters the tree through the index only, so no working-tree file name holds a double quote. Git for
+    // Windows refuses a '"' in an index path while core.protectNTFS is true (its default there), so this disposable
+    // repository turns it off; the double-quote input then runs on every OS.
+    repo.git(['config', 'core.protectNTFS', 'false']);
     const blob = repo.git(['hash-object', '-w', '--stdin'], rfcFile('0001', '1.0', 'Added beside a.'));
     repo.git(['update-index', '--add', '--cacheinfo', `100644,${blob},${added}`]);
     repo.git(['commit', '-q', '--no-verify', '-m', 'test: n52']);
