@@ -369,7 +369,7 @@ test('REQ-GOV-065: migrates legacy RFCs to strict YAML frontmatter with exact ##
   assert.ok(missingSummary.error.length > 0);
 });
 
-test('REQ-GOV-065 environment: CLI migrates a disposable repository copy verifying exact ## Summary..EOF SHA-256 parity and idempotency, and all 42 live rfcs/NNNN-*.md match strict YAML frontmatter and frontmatter-manifest.json', (t) => {
+test('REQ-GOV-065 environment: CLI migrates a disposable repository copy verifying exact ## Summary..EOF SHA-256 parity and idempotency, and all 43 live rfcs/NNNN-*.md match strict YAML frontmatter and frontmatter-manifest.json', (t) => {
   // Part A: Disposable repository copy migrated via real CLI subprocess (TST-7)
   const tmpRepo = tempDir(t, 'viewsesh-codemod-env-');
   const rfcsDir = path.join(tmpRepo, 'rfcs');
@@ -488,12 +488,12 @@ test('REQ-GOV-065 environment: CLI migrates a disposable repository copy verifyi
     assert.equal(f.parityOk, true);
   }
 
-  // Part B: Reviewed 42-RFC manifest and live repository YAML frontmatter invariants
+  // Part B: Reviewed 43-RFC manifest and live repository YAML frontmatter invariants
   assert.equal(fs.existsSync(MANIFEST_PATH), true, 'tools/governance/frontmatter-manifest.json must exist');
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8')) as FrontmatterManifest;
   assert.equal(manifest.schemaVersion, 1, 'manifest schemaVersion must be 1');
   const manifestKeys = Object.keys(manifest.rfcs);
-  assert.equal(manifestKeys.length, 42, `expected 42 RFC entries in frontmatter-manifest.json; got ${manifestKeys.length}`);
+  assert.equal(manifestKeys.length, 43, `expected 43 RFC entries in frontmatter-manifest.json; got ${manifestKeys.length}`);
   assert.deepEqual(
     manifestKeys,
     [...manifestKeys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
@@ -531,7 +531,7 @@ test('REQ-GOV-065 environment: CLI migrates a disposable repository copy verifyi
     .readdirSync(path.join(REPO_ROOT, 'rfcs'))
     .filter((f) => /^\d{4}-.+\.md$/.test(f))
     .sort();
-  assert.ok(liveRfcFiles.length >= 42, `expected at least 42 live RFC files; got ${liveRfcFiles.length}`);
+  assert.ok(liveRfcFiles.length >= 43, `expected at least 43 live RFC files; got ${liveRfcFiles.length}`);
 
   const liveCross: CrossRfcInput[] = [];
   const liveByNum = new Map<string, CrossRfcInput>();

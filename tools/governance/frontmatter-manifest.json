@@ -210,6 +210,11 @@
       "description": "Five-harness issue-preflight hook gating gh issue create and edit offline with GitHub MCP issue-mutation denials.",
       "target": ["v0.0"],
       "requires": ["0005", "0040", "0041"]
+    },
+    "0043": {
+      "description": "Throwaway macOS VM runners on the maintainer's Mac: one VM per job, a host controller, a separate best-effort VM workflow, queue watch, image pinning and qualification.",
+      "target": ["v0.0"],
+      "requires": ["0000", "0004", "0008"]
     }
   }
 }
