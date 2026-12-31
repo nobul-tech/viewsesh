@@ -1037,6 +1037,175 @@ test('REQ-BLD-240 refuses to run as root (uid 0) with exit 2 before any stage', 
   assert.ok(!fs.existsSync(l.stateDir), 'nothing was written to the state directory');
 });
 
+/** A child-process result as `spawnSync` returns it, for a spawner that fakes one call. */
+function fakeSpawnResult(status: number | null, stdout: string, stderr: string): unknown {
+  return { pid: 0, output: [null, stdout, stderr], stdout, stderr, status, signal: null, error: undefined };
+}
+
+/**
+ * A spawner for `deps.spawn` that records every call and passes it to `spawnSync`, unless `fake` returns a
+ * result for it (or throws).
+ */
+function wrapSpawn(fake: (command: string, args: string[], options: SpawnSyncOptions) => unknown): {
+  spawn: MainDeps['spawn'];
+  calls: { command: string; args: string[] }[];
+} {
+  const calls: { command: string; args: string[] }[] = [];
+  return {
+    calls,
+    spawn: (command, args, options) => {
+      const list = [...(args ?? [])];
+      const opts = (options ?? {}) as SpawnSyncOptions;
+      calls.push({ command, args: list });
+      const faked = fake(command, list, opts);
+      return faked !== undefined ? faked : spawnSync(command, list, opts);
+    },
+  };
+}
+
+/** A step body that replaces the file at argv[1] with a directory, so a later write to it fails. */
+const BLOCK_FILE_SCRIPT = [
+  "const fs = process.getBuiltinModule('node:fs');",
+  'const target = process.argv[1];',
+  'fs.rmSync(target, { recursive: true, force: true });',
+  'fs.mkdirSync(target);',
+].join('\n');
+
+test('REQ-BLD-240 a status.json that cannot be written stops the run with exit 2 before any stage, and check.log ends in no ok line', async (t) => {
+  const mod = await loadModule();
+  const { bare } = bareFixture(t);
+  const l = layout(t);
+  fs.mkdirSync(path.join(l.stateDir, 'status.json'), { recursive: true });
+  const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], {
+    parentEnv: l.parentEnv,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir),
+  });
+  assert.equal(cli.exitCode, 2, `an unwritable status.json is refused with exit 2:\n${cli.stderr}`);
+  assert.ok(cli.stderr.includes('status.json'), `the error names status.json:\n${cli.stderr}`);
+  assert.ok(!fs.existsSync(path.join(l.captureDir, 'order.txt')), 'no stage ran');
+  assert.deepEqual(listTree(l.tmpRoot), [], 'the temporary directory is removed');
+  const logFile = path.join(l.stateDir, 'check.log');
+  if (fs.existsSync(logFile)) {
+    assert.doesNotMatch(lastLine(fs.readFileSync(logFile, 'utf8')), /\bok\b/, 'check.log does not end in an ok line');
+  }
+});
+
+test("REQ-BLD-240 a status.json write that fails after the stages reports the cause and the stages' result on standard error and in check.log ahead of the result line, with exit 2", async (t) => {
+  const mod = await loadModule();
+  const { bare, mainRev } = bareFixture(t);
+  const l = layout(t);
+  const statusPath = path.join(l.stateDir, 'status.json');
+  const steps = [...captureSteps(l.captureDir).slice(0, 1), { name: 'block-status', command: process.execPath, args: ['-e', BLOCK_FILE_SCRIPT, statusPath] }];
+  const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], { parentEnv: l.parentEnv, tmpRoot: l.tmpRoot, steps });
+  assert.equal(cli.exitCode, 2, `a late status.json write failure exits 2:\n${cli.stderr}`);
+  assert.ok(cli.stderr.includes('status.json'), `standard error names the status.json write as the cause:\n${cli.stderr}`);
+  assert.ok(cli.stderr.includes(mainRev.slice(0, 12)), `standard error carries the stages' result with the revision ${mainRev}:\n${cli.stderr}`);
+  const lines = fs
+    .readFileSync(path.join(l.stateDir, 'check.log'), 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== '');
+  const resultIndex = lines.length - 1;
+  const errorIndex = lines.findIndex((line) => line.includes('status.json'));
+  assert.ok(errorIndex >= 0 && errorIndex < resultIndex, `check.log names the status.json failure ahead of its last line, the result:\n${lines.join('\n')}`);
+  assert.ok((lines[resultIndex] ?? '').includes(mainRev.slice(0, 12)), `the last line of check.log is the result line: ${lines[resultIndex]}`);
+});
+
+test('REQ-BLD-240 the checker revision falls back to "unknown (<cause>)" on the first line of check.log when git cannot read it (REQ-HRN-071)', async (t) => {
+  const mod = await loadModule();
+  const checkout = checkoutFixture(t);
+  const { spawn } = wrapSpawn((command, args, options) =>
+    command === 'git' && args.join(' ') === 'rev-parse HEAD' && options.cwd === checkout.root
+      ? fakeSpawnResult(128, '', 'fatal: synthetic unreadable HEAD')
+      : undefined,
+  );
+  const first = await firstLogLine(t, mod, { checkoutRoot: checkout.root, userName: 'viewsesh-check', groupName: 'viewsesh-check', spawn });
+  assert.match(first, /checker revision unknown \(/, `the first line reports the unknown checker revision: ${first}`);
+  assert.ok(first.includes('synthetic unreadable HEAD'), `the first line names the cause: ${first}`);
+  assert.ok(!first.includes(checkout.head.slice(0, 12)), 'no revision is claimed');
+});
+
+test('REQ-BLD-240 the group falls back to "unknown (<cause>)" on the first line of check.log when id -gn fails (REQ-HRN-071)', async (t) => {
+  if (process.platform === 'win32') {
+    t.skip('win32: the group is the word none there and no id runs (REQ-BLD-080)');
+    return;
+  }
+  const mod = await loadModule();
+  const { spawn } = wrapSpawn((command, args) =>
+    path.basename(command) === 'id' && args.join(' ') === '-gn' ? fakeSpawnResult(1, '', 'id: synthetic lookup failure') : undefined,
+  );
+  const first = await firstLogLine(t, mod, { checkoutRoot: checkoutFixture(t).root, userName: 'viewsesh-check', spawn });
+  assert.match(first, /group unknown \(/, `the first line reports the unknown group: ${first}`);
+  assert.ok(first.includes('synthetic lookup failure'), `the first line names the cause: ${first}`);
+});
+
+test('REQ-BLD-240 the primary group is read by starting /usr/bin/id, not an id found on PATH', async (t) => {
+  if (process.platform === 'win32') {
+    t.skip('win32: the group is the word none there and no id runs (REQ-BLD-080)');
+    return;
+  }
+  const mod = await loadModule();
+  const { spawn, calls } = wrapSpawn(() => undefined);
+  await firstLogLine(t, mod, { checkoutRoot: checkoutFixture(t).root, userName: 'viewsesh-check', spawn });
+  const ids = calls.filter((c) => path.basename(c.command) === 'id');
+  assert.equal(ids.length, 1, `id runs once (${calls.map((c) => c.command).join(', ')})`);
+  assert.equal(ids[0]?.command, '/usr/bin/id', 'id is started by its absolute path');
+  assert.deepEqual(ids[0]?.args, ['-gn']);
+});
+
+test('REQ-BLD-240 an empty cloned revision from git rev-parse records revision null and a clone exit status of none, not 0 (REQ-HRN-071)', async (t) => {
+  const mod = await loadModule();
+  const { bare } = bareFixture(t);
+  const l = layout(t);
+  const { spawn } = wrapSpawn((command, args, options) =>
+    command === 'git' && args.join(' ') === 'rev-parse HEAD' && String(options.cwd ?? '').startsWith(l.tmpRoot) ? fakeSpawnResult(0, '', '') : undefined,
+  );
+  const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], {
+    parentEnv: l.parentEnv,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir),
+    checkoutRoot: checkoutFixture(t).root,
+    spawn,
+  });
+  assert.equal(cli.exitCode, 1, `the clone stage fails:\n${cli.stderr}`);
+  assert.ok(!fs.existsSync(path.join(l.captureDir, 'order.txt')), 'no later stage runs');
+  const status = parseJson(path.join(l.stateDir, 'status.json'));
+  assert.ok(status !== null, 'the status file records the failure');
+  assert.equal(status.failedStep, 'clone');
+  assert.equal(status.revision, null, 'no revision is recorded');
+  assert.deepEqual(statusSteps(status), [['clone', null]], 'the clone stage records no exit status, not 0');
+  assert.doesNotMatch(cli.stderr, /exit status 0\b/, `the failure line does not claim exit status 0:\n${cli.stderr}`);
+  assert.match(cli.stderr, /\bclone\b/, `the failure line names the clone stage:\n${cli.stderr}`);
+  assert.ok(cli.stderr.includes(RERUN), `the failure line names the rerun command:\n${cli.stderr}`);
+});
+
+test("REQ-BLD-240 an internal error starting a stage records ok: false, runs no later stage and reports the error and the stages' result with exit 2 (REQ-HRN-071)", async (t) => {
+  const mod = await loadModule();
+  const { bare, mainRev } = bareFixture(t);
+  const l = layout(t);
+  const { spawn } = wrapSpawn((_command, args) => {
+    if (args.includes('beta-step')) throw new Error('synthetic spawn failure');
+    return undefined;
+  });
+  const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], {
+    parentEnv: l.parentEnv,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir),
+    checkoutRoot: checkoutFixture(t).root,
+    spawn,
+  });
+  assert.equal(cli.exitCode, 2, `an internal error exits 2:\n${cli.stderr}`);
+  assert.ok(cli.stderr.includes('synthetic spawn failure') && cli.stderr.includes('beta-step'), `standard error names the stage and the error:\n${cli.stderr}`);
+  assert.ok(cli.stderr.includes(RERUN) && cli.stderr.includes(mainRev.slice(0, 12)), `standard error carries the stages' result:\n${cli.stderr}`);
+  assert.ok(!fs.existsSync(path.join(l.captureDir, 'gamma-step.json')), 'no later stage runs');
+  assert.deepEqual(listTree(l.tmpRoot), [], 'the temporary directory is removed');
+  const status = parseJson(path.join(l.stateDir, 'status.json'));
+  assert.ok(status !== null, 'the status file is written');
+  assert.equal(status.ok, false);
+  assert.equal(status.failedStep, 'beta-step');
+  assert.doesNotMatch(lastLine(fs.readFileSync(path.join(l.stateDir, 'check.log'), 'utf8')), /: ok\b/, 'check.log does not end in an ok line');
+});
+
 test('REQ-BLD-240 default steps after clone are bootstrap, fetch-gitleaks, versions, test and git-preservation, and package.json maps ci:local-mac-check', async () => {
   const mod = await loadModule();
   assert.equal(mod.DEFAULT_REPO, 'https://github.com/nobul-tech/viewsesh.git', 'the default repository is the public HTTPS URL');
@@ -1403,6 +1572,32 @@ test('REQ-BLD-241 --print-launchd refuses the shared groups staff, admin, wheel 
     assert.equal(r.stdout, '', `--group ${group}: nothing but the error is printed`);
   }
   assert.deepEqual(spawned, [], 'no process starts');
+});
+
+test('REQ-BLD-241 --print-launchd with npm_execpath unset and no npm CLI path refuses with exit 2 naming npm_execpath (REQ-HRN-071)', async () => {
+  const mod = await loadModule();
+  const r = await runMain(mod, ['--print-launchd'], {
+    parentEnv: { PATH: process.env.PATH ?? '' },
+    nodePath: LAUNCHD_FIXTURE.nodePath,
+    gitDir: LAUNCHD_FIXTURE.gitDir,
+  });
+  assert.equal(r.exitCode, 2, `a print without the npm CLI script is refused with exit 2:\n${r.stderr}`);
+  assert.ok(r.stderr.includes('npm_execpath'), `the error names npm_execpath:\n${r.stderr}`);
+  assert.equal(r.stdout, '', 'no plist is printed');
+});
+
+test('REQ-BLD-241 --print-launchd with no git on PATH and no git folder refuses with exit 2 naming git and PATH (REQ-HRN-071)', async (t) => {
+  const mod = await loadModule();
+  const emptyBin = tempDir(t, 'viewsesh-lmc-no-git-');
+  const r = await runMain(mod, ['--print-launchd'], {
+    parentEnv: { PATH: emptyBin },
+    nodePath: LAUNCHD_FIXTURE.nodePath,
+    npmCliPath: LAUNCHD_FIXTURE.npmCliPath,
+  });
+  assert.equal(r.exitCode, 2, `a print without a git folder is refused with exit 2:\n${r.stderr}`);
+  assert.match(r.stderr, /\bgit\b/, `the error names git:\n${r.stderr}`);
+  assert.match(r.stderr, /\bPATH\b/, `the error names PATH:\n${r.stderr}`);
+  assert.equal(r.stdout, '', 'no plist is printed');
 });
 
 /** The first folder on `pathValue` (this process's PATH by default) that holds `tool`, or undefined. */
