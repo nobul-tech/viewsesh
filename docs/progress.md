@@ -91,11 +91,11 @@ pull-based local macOS check for
     `rfc-reviewer` returned `VERDICT: pass` in Round 4.
   - [#541](https://github.com/nobul-tech/viewsesh/pull/541) (squash SHA once
     merged): records `D2f16-038` to `D2f16-040` and `D2f16-044` in
-    [decisions.md](decisions.md) v1.91: Markdown,
-    HTML or JSON over plain `.txt` (noted in the root and `docs/` guides),
-    research Markdown linted without agent verdicts, replaying private
-    branches while merging `main` into open ones, and soft limits for the
-    size caps on generated summary and index files.
+    [decisions.md](decisions.md) v1.91: Markdown, HTML or JSON over plain
+    `.txt` (noted in the root and `docs/` guides), research Markdown linted
+    without agent verdicts, replaying private branches while merging `main`
+    into open ones, and soft limits for the size caps on generated summary
+    and index files.
     [#528](https://github.com/nobul-tech/viewsesh/issues/528) (v0.0; blocked
     by `#426`) makes budget and summary cap overflows non-blocking, and
     [#533](https://github.com/nobul-tech/viewsesh/issues/533) (v0.0) carries
