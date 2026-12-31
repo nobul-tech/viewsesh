@@ -19889,12 +19889,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/repo-check/test/workflows.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -23506,8 +23502,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/ci/test/dependency-gate.test.ts",
+            "tools/ci/test/pin-bump.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -23559,8 +23560,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/ci/test/pin-bump.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -23614,8 +23619,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/workflows.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -23671,8 +23680,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/ci/test/pin-bump.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [

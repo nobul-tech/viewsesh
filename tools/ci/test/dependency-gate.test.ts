@@ -744,3 +744,184 @@ test('REQ-BLD-190 rejects <30d versions their version-scoped entries do not list
     res.violations.join('\n'),
   );
 });
+
+// RFC-0008 REQ-BLD-270 (D2f16-010; P15: upstream shape). github/codeql-action src/defaults.json at v4.39.3
+// (33d7b85da1a04171e211befe2c739303b9a4c066), read with gh api on 2026-12-31, is CQL_DEFAULTS_V4393, and Release codeql-bundle-v2.27.4
+// was published 2026-11-02T16:13:49Z. The v4.39.2 body follows that shape with synthetic values; the Action Release dates are synthetic.
+const CQL_DEFAULTS_V4393 = {
+  bundleVersion: 'codeql-bundle-v2.27.4',
+  cliVersion: '2.27.4',
+  priorBundleVersion: 'codeql-bundle-v2.27.3',
+  priorCliVersion: '2.27.3',
+};
+const CQL_PREV = '3'.repeat(40);
+type CqlRel = { tag: string; sha: string; published: string; bundle: string; defaults: Record<string, unknown> };
+/** The CodeQL Action releases these tests pin: v4.39.2 at the merge base and v4.39.3, which carries the recorded defaults.json. */
+const CQL_RELS: CqlRel[] = [
+  { tag: 'v4.39.3', sha: CQL_OLD, published: '2026-10-30T00:00:00Z', bundle: '2.27.4', defaults: CQL_DEFAULTS_V4393 },
+  {
+    tag: 'v4.39.2',
+    sha: CQL_PREV,
+    published: '2026-10-20T00:00:00Z',
+    bundle: '2.27.3',
+    defaults: { bundleVersion: 'codeql-bundle-v2.27.3', cliVersion: '2.27.3', priorBundleVersion: 'codeql-bundle-v2.27.2', priorCliVersion: '2.27.2' },
+  },
+];
+const BUNDLE_PUBLISHED: Record<string, string> = { '2.27.3': '2026-10-19T00:00:00Z', '2.27.4': '2026-11-02T16:13:49Z' };
+const CQL_REL = `${GH}/repos/github/codeql-action/releases/tags/`;
+const CQL_ADV = `${GH}/repos/github/codeql-action/security-advisories`;
+const BUNDLE_2274_URL = `${CQL_REL}codeql-bundle-v2.27.4`;
+const defaultsUrl = (sha: string): string => `${RAW}/github/codeql-action/${sha}/src/defaults.json`;
+/** Release-tag requests other than the CodeQL Action's own release tags: the bundle Release lookups and any fallback. */
+const bundleRequests = (calls: string[]): string[] => calls.filter((u) => u.startsWith(CQL_REL) && !CQL_RELS.some((r) => u === `${CQL_REL}${r.tag}`));
+/** Recorded feeds for the CodeQL Action releases, `defaults` replacing defaults.json bodies by commit SHA, then `extra`. */
+function cqlRoutes(defaults: Record<string, unknown> = {}, extra: Routes = {}): Routes {
+  const routes: Routes = {
+    [`${GH}/repos/github/codeql-action/tags?per_page=100`]: { body: CQL_RELS.map((r) => ({ name: r.tag, commit: { sha: r.sha } })) },
+    [CQL_ADV]: { body: [] },
+  };
+  for (const r of CQL_RELS) {
+    routes[`${CQL_REL}${r.tag}`] = { body: { tag_name: r.tag, published_at: r.published } };
+    routes[defaultsUrl(r.sha)] = { body: Object.hasOwn(defaults, r.sha) ? defaults[r.sha] : r.defaults };
+  }
+  for (const [b, at] of Object.entries(BUNDLE_PUBLISHED))
+    routes[`${CQL_REL}codeql-bundle-v${b}`] = { body: { tag_name: `codeql-bundle-v${b}`, published_at: at } };
+  return { ...routes, ...extra };
+}
+/** `.github/tool-pins.json` with `actions.codeql` at the release pinned to `sha` (bare bundleVersion), then `over`. */
+function cqlPins(sha: string, over: Record<string, unknown> = {}): string {
+  const pins = JSON.parse(baseFiles()['.github/tool-pins.json']) as { actions: Record<string, Record<string, unknown>> };
+  const r = CQL_RELS.find((x) => x.sha === sha) as CqlRel;
+  Object.assign(pins.actions.codeql, { sha, tag: r.tag, version: r.tag.slice(1), bundleVersion: r.bundle }, over);
+  return JSON.stringify(pins);
+}
+const cqlCi = (pin: string): string =>
+  baseFiles()['.github/workflows/ci.yml'].replace(`github/codeql-action/init@${CQL_OLD}\n`, `github/codeql-action/init@${pin}\n`);
+/** A pull request moving the CodeQL Action from v4.39.2 (merge base) to v4.39.3 (head), with `actions.codeql` moved alongside. */
+function cqlPr(t: test.TestContext, pins: Record<string, unknown> = {}): RepoCtx {
+  return makeGitRepoOnBase(
+    t,
+    { 'README.md': 'merge base\n', '.github/workflows/ci.yml': cqlCi(CQL_PREV), '.github/tool-pins.json': cqlPins(CQL_PREV) },
+    { '.github/workflows/ci.yml': cqlCi(CQL_OLD), '.github/tool-pins.json': cqlPins(CQL_OLD, pins) },
+  );
+}
+async function runAt(ctx: RepoCtx, routes: Routes, now: Date): Promise<{ res: Awaited<ReturnType<typeof runDependencyGate>>; calls: string[] }> {
+  const { deps, calls } = mockDeps(routes);
+  const res = await runDependencyGate(ctx, { ...deps, now: () => now });
+  return { res, calls };
+}
+const show = (label: string, r: { res: { violations: string[] }; calls: string[] }): string =>
+  `${label}\nviolations:\n${r.res.violations.join('\n')}\nrequests:\n${r.calls.join('\n')}`;
+const httpStatus = (status: number): MockRoute => ({ status, body: { message: `HTTP ${status}` } });
+
+test('REQ-BLD-270 dependency-gate reads prefixed codeql-bundle-v2.27.4 and bare 2.27.4 alike, requesting only releases/tags/codeql-bundle-v2.27.4', async (t) => {
+  const ctx = cqlPr(t);
+  for (const bundleVersion of ['codeql-bundle-v2.27.4', '2.27.4']) {
+    const r = await runAt(ctx, cqlRoutes({ [CQL_OLD]: { ...CQL_DEFAULTS_V4393, bundleVersion } }), NOW);
+    assert.equal(r.res.exitCode, 0, show(bundleVersion, r));
+    assert.deepEqual(bundleRequests(r.calls), [BUNDLE_2274_URL], show(bundleVersion, r));
+    for (const wrong of ['codeql-bundle-vcodeql-bundle-v2.27.4', 'vcodeql-bundle-v2.27.4', 'v2.27.4'])
+      assert.equal(r.calls.filter((u) => u === `${CQL_REL}${wrong}`).length, 0, `${bundleVersion}: requested ${wrong}\n${show(bundleVersion, r)}`);
+  }
+});
+
+test('REQ-BLD-270 dependency-gate fails a 40-day-old Action Release whose 10-day-old bundle Release decides max(action, bundle), for both spellings', async (t) => {
+  const ctx = cqlPr(t);
+  // Ten days after the bundle Release (2026-11-02T16:13:49Z), and 40 days after the Action Release dated 2026-10-03T16:13:49Z here.
+  const now = new Date('2026-11-12T16:13:49Z');
+  const oldAction = { [`${CQL_REL}v4.39.3`]: { body: { tag_name: 'v4.39.3', published_at: '2026-10-03T16:13:49Z' } } };
+  for (const bundleVersion of ['codeql-bundle-v2.27.4', '2.27.4']) {
+    const r = await runAt(ctx, cqlRoutes({ [CQL_OLD]: { ...CQL_DEFAULTS_V4393, bundleVersion } }, oldAction), now);
+    assert.equal(r.res.exitCode, 1, show(bundleVersion, r));
+    assert.ok(
+      r.res.violations.some(
+        (v) => v.includes('github/codeql-action') && /published 2026-11-02T16:13:49(?:\.000)?Z/.test(v) && /eligible 2026-12-02T16:13:49(?:\.000)?Z/.test(v),
+      ),
+      show(bundleVersion, r),
+    );
+  }
+});
+
+test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the raw value and the remedy on a missing or malformed bundleVersion, requesting no bundle Release', async (t) => {
+  const ctx = cqlPr(t);
+  const { bundleVersion: _omit, ...noBundle } = CQL_DEFAULTS_V4393;
+  const cases: Array<[string, Record<string, unknown>, string]> = [
+    ['missing bundleVersion', noBundle, 'bundleVersion'],
+    ['two-part version', { ...CQL_DEFAULTS_V4393, bundleVersion: 'codeql-bundle-v2.27' }, 'codeql-bundle-v2.27'],
+    ['non-numeric version', { ...CQL_DEFAULTS_V4393, bundleVersion: 'codeql-bundle-vX' }, 'codeql-bundle-vX'],
+    ['pre-release suffix', { ...CQL_DEFAULTS_V4393, bundleVersion: 'codeql-bundle-v2.27.4-rc1' }, 'codeql-bundle-v2.27.4-rc1'],
+    ['trailing space', { ...CQL_DEFAULTS_V4393, bundleVersion: '2.27.4 ' }, '2.27.4'],
+    ['path segments', { ...CQL_DEFAULTS_V4393, bundleVersion: 'codeql-bundle-v2.27.4/../..' }, 'codeql-bundle-v2.27.4/../..'],
+    ['doubled prefix', { ...CQL_DEFAULTS_V4393, bundleVersion: 'codeql-bundle-vcodeql-bundle-v2.27.4' }, 'codeql-bundle-vcodeql-bundle-v2.27.4'],
+  ];
+  for (const [label, defaults, raw] of cases) {
+    const r = await runAt(ctx, cqlRoutes({ [CQL_OLD]: defaults }), NOW);
+    assert.equal(r.res.exitCode, 1, show(label, r));
+    assert.ok(
+      r.res.violations.some((v) => v.includes(CQL_OLD) && v.includes(raw) && v.includes('pr.yml')),
+      show(label, r),
+    );
+    assert.deepEqual(bundleRequests(r.calls), [], show(label, r));
+  }
+});
+
+test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the requested tag codeql-bundle-v2.27.4 and the remedy on a bundle Release HTTP 404, with one request and no fallback', async (t) => {
+  const r = await runAt(cqlPr(t), cqlRoutes({}, { [BUNDLE_2274_URL]: httpStatus(404) }), NOW);
+  assert.equal(r.res.exitCode, 1, show('bundle HTTP 404', r));
+  assert.ok(
+    r.res.violations.some((v) => v.includes(CQL_OLD) && v.includes('codeql-bundle-v2.27.4') && v.includes('pr.yml')),
+    show('bundle HTTP 404', r),
+  );
+  assert.deepEqual(bundleRequests(r.calls), [BUNDLE_2274_URL], show('bundle HTTP 404', r));
+});
+
+test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the requested path src/defaults.json and the remedy when src/defaults.json returns HTTP 404, with one request and no bundle lookup', async (t) => {
+  const r = await runAt(cqlPr(t), cqlRoutes({}, { [defaultsUrl(CQL_OLD)]: httpStatus(404) }), NOW);
+  assert.equal(r.res.exitCode, 1, show('defaults.json HTTP 404', r));
+  assert.ok(
+    r.res.violations.some((v) => v.includes(CQL_OLD) && v.includes('src/defaults.json') && v.includes('pr.yml')),
+    show('defaults.json HTTP 404', r),
+  );
+  assert.equal(r.calls.filter((u) => u === defaultsUrl(CQL_OLD)).length, 1, show('defaults.json HTTP 404', r));
+  assert.deepEqual(bundleRequests(r.calls), [], show('defaults.json HTTP 404', r));
+});
+
+test('REQ-BLD-270 dependency-gate exits 2 naming endpoint and status after four HTTP 500 or HTTP 403 responses from defaults.json or four HTTP 500 from the bundle Release, and passes when the fourth bundle attempt succeeds', async (t) => {
+  const ctx = cqlPr(t);
+  for (const status of [500, 403]) {
+    const label = `defaults.json HTTP ${status}`;
+    const r = await runAt(ctx, cqlRoutes({}, { [defaultsUrl(CQL_OLD)]: httpStatus(status) }), NOW);
+    assert.equal(r.res.exitCode, 2, show(label, r));
+    assert.ok(
+      r.res.violations.some((v) => v.includes(defaultsUrl(CQL_OLD)) && v.includes(String(status))),
+      show(label, r),
+    );
+    assert.equal(r.calls.filter((u) => u === defaultsUrl(CQL_OLD)).length, 4, show(label, r));
+    assert.deepEqual(bundleRequests(r.calls), [], show(label, r));
+  }
+
+  const bundle500 = await runAt(ctx, cqlRoutes({}, { [BUNDLE_2274_URL]: httpStatus(500) }), NOW);
+  assert.equal(bundle500.res.exitCode, 2, show('bundle HTTP 500', bundle500));
+  assert.ok(
+    bundle500.res.violations.some((v) => v.includes(BUNDLE_2274_URL) && v.includes('500')),
+    show('bundle HTTP 500', bundle500),
+  );
+  assert.deepEqual(bundleRequests(bundle500.calls), Array(4).fill(BUNDLE_2274_URL), show('bundle HTTP 500', bundle500));
+
+  const bundleOk: MockRoute = { body: { tag_name: 'codeql-bundle-v2.27.4', published_at: BUNDLE_PUBLISHED['2.27.4'] } };
+  const recovered = await runAt(ctx, cqlRoutes({}, { [BUNDLE_2274_URL]: (n) => (n < 3 ? httpStatus(500) : bundleOk) }), NOW);
+  assert.equal(recovered.res.exitCode, 0, show('bundle HTTP 500 three times, then 200', recovered));
+  assert.deepEqual(bundleRequests(recovered.calls), Array(4).fill(BUNDLE_2274_URL), show('bundle HTTP 500 three times, then 200', recovered));
+});
+
+test('REQ-BLD-270 dependency-gate exits 1 naming both values when a changed CodeQL pin stores bundleVersion 2.27.3 while upstream holds codeql-bundle-v2.27.4', async (t) => {
+  const r = await runAt(cqlPr(t, { bundleVersion: '2.27.3' }), cqlRoutes(), NOW);
+  assert.equal(r.res.exitCode, 1, show('stored 2.27.3', r));
+  assert.ok(
+    r.res.violations.some(
+      // The upstream value may appear raw (codeql-bundle-v2.27.4) or stripped (2.27.4); both hold 2.27.4.
+      (v) => v.includes('actions.codeql.bundleVersion') && v.includes('2.27.3') && v.includes('2.27.4') && v.includes('pr.yml'),
+    ),
+    show('stored 2.27.3', r),
+  );
+});

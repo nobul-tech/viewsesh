@@ -2284,9 +2284,9 @@ test('REQ-BLD-030 build-info is an allowed contract script', (t) => {
   assertPasses(check(t, files), REQ_030, [OTHER, PKG]);
 });
 
-// REQ-BLD-129 (Dependabot config) and REQ-BLD-133 (pins.yml + D717a-015 workflows: write exclusivity).
+// REQ-BLD-272 (Dependabot config, D2f16-011) and REQ-BLD-133 (pins.yml + D717a-015 workflows: write exclusivity).
 
-const REQ_129 = 'REQ-BLD-129';
+const REQ_272 = 'REQ-BLD-272';
 const REQ_133 = 'REQ-BLD-133';
 const DEPENDABOT = '.github/dependabot.yml';
 const PINS_WF = '.github/workflows/pins.yml';
@@ -2325,10 +2325,11 @@ function validDependabotYml(): string {
     '        update-types:',
     '          - version-update:semver-major',
     '      - dependency-name: zizmorcore/zizmor-action',
+    '      - dependency-name: github/codeql-action',
     '    groups:',
     '      github-actions:',
     '        patterns: ["*"]',
-    '        exclude-patterns: ["zizmorcore/zizmor-action"]',
+    '        exclude-patterns: ["zizmorcore/zizmor-action", "github/codeql-action"]',
     '',
   ].join('\n');
 }
@@ -2370,19 +2371,19 @@ function validPinsWorkflow(): string {
   ].join('\n');
 }
 
-test('REQ-BLD-129 checkDependabot enforces daily schedule, 30-day cooldown, semver-major ignore, split npm groups, and zizmor-action exclusion', (t) => {
-  assertPasses(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: validDependabotYml() })), REQ_129, [DEPENDABOT]);
+test('REQ-BLD-272 checkDependabot enforces daily schedule, 30-day cooldown, semver-major ignore, split npm groups, and zizmor-action exclusion', (t) => {
+  assertPasses(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: validDependabotYml() })), REQ_272, [DEPENDABOT]);
   const badSchedule = validDependabotYml().replace('interval: daily', 'interval: weekly');
-  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: badSchedule })), REQ_129, DEPENDABOT, 'npm', 'daily');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: badSchedule })), REQ_272, DEPENDABOT, 'npm', 'daily');
   const withExclude = validDependabotYml().replace('default-days: 30', 'default-days: 30\n      exclude: ["typescript"]');
-  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: withExclude })), REQ_129, DEPENDABOT, 'cooldown', 'exclude');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: withExclude })), REQ_272, DEPENDABOT, 'cooldown', 'exclude');
   const noMajorIgnore = validDependabotYml().replace('version-update:semver-major', 'version-update:semver-patch');
-  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noMajorIgnore })), REQ_129, DEPENDABOT, 'semver-major');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noMajorIgnore })), REQ_272, DEPENDABOT, 'semver-major');
   const missingGroup = validDependabotYml().replace('      search-runtime:\n        patterns: ["onnxruntime-*"]\n', '');
-  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: missingGroup })), REQ_129, DEPENDABOT, 'search-runtime');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: missingGroup })), REQ_272, DEPENDABOT, 'search-runtime');
   const noZizmorExclude = validDependabotYml().replace('      - dependency-name: zizmorcore/zizmor-action\n', '');
-  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noZizmorExclude })), REQ_129, DEPENDABOT, 'zizmorcore/zizmor-action');
-  assertPasses(checkDependabot(REPO_ROOT), REQ_129, [DEPENDABOT]);
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noZizmorExclude })), REQ_272, DEPENDABOT, 'zizmorcore/zizmor-action');
+  assertPasses(checkDependabot(REPO_ROOT), REQ_272, [DEPENDABOT]);
 });
 
 test('REQ-BLD-133 checkWorkflows validates pins.yml contract and enforces D717a-015 workflows: write exclusivity', (t) => {
@@ -2424,18 +2425,95 @@ test('REQ-BLD-133 checkWorkflows validates pins.yml contract and enforces D717a-
   assertPasses(checkWorkflows(REPO_ROOT), REQ_133, [PINS_WF, MERGE, '.github/workflows/release.yml']);
 });
 
-test('REQ-BLD-129 checkDependabot prints required YAML snippet, requires wildcard semver-major ignore, and requires github-actions groups', (t) => {
+test('REQ-BLD-272 checkDependabot prints required YAML snippet, requires wildcard semver-major ignore, and requires github-actions groups', (t) => {
   const nonWildcard = validDependabotYml().replace('dependency-name: "*"', 'dependency-name: "typescript"');
-  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: nonWildcard })), REQ_129, DEPENDABOT, 'semver-major', 'package-ecosystem:');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: nonWildcard })), REQ_272, DEPENDABOT, 'semver-major', 'package-ecosystem:');
 
   const noActionsGroups = validDependabotYml().replace(
-    '    groups:\n      github-actions:\n        patterns: ["*"]\n        exclude-patterns: ["zizmorcore/zizmor-action"]\n',
+    '    groups:\n      github-actions:\n        patterns: ["*"]\n        exclude-patterns: ["zizmorcore/zizmor-action", "github/codeql-action"]\n',
     '',
   );
-  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noActionsGroups })), REQ_129, DEPENDABOT, 'groups', 'default-days: 30');
+  assert.notEqual(noActionsGroups, validDependabotYml(), 'the variant must drop the github-actions groups');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noActionsGroups })), REQ_272, DEPENDABOT, 'groups', 'default-days: 30');
 
   const badYaml = checkDependabot(fixtureRepo(t, { [DEPENDABOT]: 'version: [\n' }));
-  assertFinding(badYaml, REQ_129, DEPENDABOT, 'YAML error', 'fix');
+  assertFinding(badYaml, REQ_272, DEPENDABOT, 'YAML error', 'fix');
+});
+
+// REQ-BLD-272 (D2f16-011): Dependabot excludes both zizmorcore/zizmor-action and github/codeql-action, which ci:pin-bump owns, through a
+// dependency-name ignore entry and the github-actions group's exclude-patterns.
+const CODEQL_ACTION_PKG = 'github/codeql-action';
+/** The required YAML snippet names the github/codeql-action ignore entry and the exclude-patterns that hold it. */
+const SNIPPET_272 = [`dependency-name: ${CODEQL_ACTION_PKG}`, 'exclude-patterns', CODEQL_ACTION_PKG];
+
+/**
+ * Asserts a REQ-BLD-272 finding at .github/dependabot.yml whose text before the printed YAML snippet (which starts at the first
+ * `package-ecosystem:`) names every one of `names`, and whose snippet holds every one of SNIPPET_272.
+ */
+function assert272(r: CheckResult, names: string[]): void {
+  const hit = findingsOf(r, REQ_272).some((f) => {
+    const at = f.message.indexOf('package-ecosystem:');
+    if (f.path !== DEPENDABOT || at === -1) return false;
+    const [lead, yml] = [f.message.slice(0, at), f.message.slice(at)];
+    return names.every((n) => lead.includes(n)) && SNIPPET_272.every((s) => yml.includes(s));
+  });
+  assert.ok(hit, `expected a ${REQ_272} finding at ${DEPENDABOT} naming ${names.join(', ')} before the required snippet; got ${JSON.stringify(r.findings)}`);
+}
+
+test('REQ-BLD-272 checkDependabot passes the live file and a file excluding both Actions, and fails a missing github/codeql-action ignore or exclude-patterns entry, naming ecosystem, field and exclusion with the YAML snippet', (t) => {
+  const valid = validDependabotYml();
+  assertPasses(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: valid })), REQ_272, [DEPENDABOT]);
+  assertPasses(checkDependabot(REPO_ROOT), REQ_272, [DEPENDABOT]);
+
+  const noIgnore = valid.replace(`      - dependency-name: ${CODEQL_ACTION_PKG}\n`, '');
+  assert.notEqual(noIgnore, valid, 'the variant must drop the github/codeql-action ignore entry');
+  assert272(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noIgnore })), ['github-actions', 'ignore', CODEQL_ACTION_PKG]);
+
+  const noExclude = valid.replace(`, "${CODEQL_ACTION_PKG}"]`, ']');
+  assert.notEqual(noExclude, valid, 'the variant must drop the github/codeql-action exclude-patterns entry');
+  const noExcludeResult = checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noExclude }));
+  assert272(noExcludeResult, ['github-actions', 'exclude-patterns', CODEQL_ACTION_PKG]);
+  assert.equal(
+    findingsOf(noExcludeResult, REQ_272).some((f) => f.message.slice(0, f.message.indexOf('package-ecosystem:')).includes('ignore')),
+    false,
+    `the ignore entry is present, so no finding may name ignore; got ${JSON.stringify(noExcludeResult.findings)}`,
+  );
+
+  // A file with neither github/codeql-action entry names both missing exclusions.
+  const neither = checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noIgnore.replace(`, "${CODEQL_ACTION_PKG}"]`, ']') }));
+  assert272(neither, ['github-actions', 'ignore', CODEQL_ACTION_PKG]);
+  assert272(neither, ['github-actions', 'exclude-patterns', CODEQL_ACTION_PKG]);
+});
+
+test('REQ-BLD-272 checkDependabot fails a missing zizmor-action ignore or exclude-patterns entry, a weekly schedule, a 7-day cooldown, a cooldown.exclude list, a missing semver-major ignore and merged npm groups, naming ecosystem and field with the YAML snippet', (t) => {
+  const valid = validDependabotYml();
+  const mergedGroups = valid.replace(
+    '      dev-tooling:\n        patterns: ["typescript"]\n      app-runtime:\n        patterns: ["electron"]\n      test-stack:\n        patterns: ["vitest"]\n      search-runtime:\n        patterns: ["onnxruntime-*"]\n',
+    '      all-dependencies:\n        patterns: ["*"]\n',
+  );
+  const cases: Array<[string, string, string[]]> = [
+    [
+      'no zizmor-action ignore',
+      valid.replace('      - dependency-name: zizmorcore/zizmor-action\n', ''),
+      ['github-actions', 'ignore', 'zizmorcore/zizmor-action'],
+    ],
+    [
+      'no zizmor-action exclude-patterns',
+      valid.replace('exclude-patterns: ["zizmorcore/zizmor-action", ', 'exclude-patterns: ['),
+      ['github-actions', 'exclude-patterns', 'zizmorcore/zizmor-action'],
+    ],
+    ['weekly schedule', valid.replace('interval: daily', 'interval: weekly'), ['npm', 'schedule', 'daily']],
+    ['7-day cooldown', valid.replace('default-days: 30', 'default-days: 7'), ['npm', 'cooldown', '30']],
+    ['cooldown.exclude', valid.replace('default-days: 30', 'default-days: 30\n      exclude: ["typescript"]'), ['npm', 'cooldown', 'exclude']],
+    ['no semver-major ignore', valid.replace('version-update:semver-major', 'version-update:semver-patch'), ['npm', 'semver-major']],
+    ['merged npm groups', mergedGroups, ['npm', 'groups', 'dev-tooling']],
+  ];
+  for (const [label, yml, names] of cases) {
+    assert.notEqual(yml, valid, `${label}: the variant must differ from the valid file`);
+    const r = checkDependabot(fixtureRepo(t, { [DEPENDABOT]: yml }));
+    assert.ok(findingsOf(r, REQ_272).length > 0, `${label}: expected a ${REQ_272} finding; got ${JSON.stringify(r.findings)}`);
+    assert272(r, names);
+  }
 });
 
 // RFC-0014 REQ-HRN-150, 208, 238, 241, 242, 249: harness-eval.yml harness-status job and release.yml harness-review job.
