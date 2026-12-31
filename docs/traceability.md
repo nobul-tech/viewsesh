@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 111 | 87 | 24 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 111 | 88 | 23 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 165 | 114 | 51 |
@@ -257,10 +257,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-222 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-226 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-GOV-025 | 0000 | `tools/md-lint/test/pr-review-check.test.ts` |
-| REQ-GOV-030 | 0000 | `tools/repo-check/test/review-reports.test.ts` |
-| REQ-GOV-031 | 0000 | `tools/repo-check/test/review-reports.test.ts` |
-| REQ-GOV-032 | 0000 | `tools/repo-check/test/review-reports.test.ts` |
-| REQ-GOV-033 | 0000 | `tools/ci/test/pr-body.test.ts`, `tools/md-lint/test/pr-review-report.test.ts` |
+| REQ-GOV-030 | 0000 | `tools/governance/test/review-schema.test.ts`, `tools/repo-check/test/review-reports-bounds.test.ts`, `tools/repo-check/test/review-reports.test.ts` |
+| REQ-GOV-031 | 0000 | `tools/governance/test/review-schema.test.ts`, `tools/repo-check/test/review-reports.test.ts` |
+| REQ-GOV-032 | 0000 | `tools/governance/test/review-schema.test.ts`, `tools/repo-check/test/review-reports-bounds.test.ts`, `tools/repo-check/test/review-reports.test.ts` |
+| REQ-GOV-033 | 0000 | `tools/ci/test/pr-body.test.ts`, `tools/governance/test/review-schema.test.ts`, `tools/md-lint/test/pr-review-gate.test.ts`, `tools/md-lint/test/pr-review-report.test.ts` |
 | REQ-GOV-050 | 0040 | `tools/governance/test/decisions.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-051 | 0040 | `tools/governance/test/decisions.test.ts` |
 | REQ-GOV-052 | 0040 | `tools/governance/test/frontmatter.test.ts`, `tools/governance/test/governance-sync.test.ts` |
@@ -405,6 +405,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-182 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/codex.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts` |
 | REQ-HRN-183 | 0005 | `tools/agent-sync/test/agent-write-perms.test.ts` |
 | REQ-HRN-184 | 0005 | `tools/md-lint/test/dupes.test.ts` |
+| REQ-HRN-185 | 0005 | `tools/md-lint/test/doc-review-exempt.test.ts` |
 | REQ-HRN-200 | 0014 | `tools/agent-sync/test/codex-native.test.ts`, `tools/agent-sync/test/codex-policy.test.ts` |
 | REQ-HRN-203 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-206 | 0014 | `tools/harness-eval/test/eval.test.ts` |
@@ -1286,7 +1287,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-177 | 0005 |
 | REQ-HRN-178 | 0005 |
 | REQ-HRN-181 | 0005 |
-| REQ-HRN-185 | 0005 |
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |
 | REQ-HRN-205 | 0014 |
