@@ -716,7 +716,7 @@ All companion document changes for `RFC-0011` have landed; see
 - [Reference](../docs/engineering/rfcs/0011-user-interface-reference.md)
   (`REF-0011-02`): closed axe-core approval question note.
 - [Version history](../docs/engineering/rfcs/0011-user-interface-history.md)
-  (`v1.0` to `v1.7`): archived `RFC-0011` changelog prior to `v1.8`.
+  (`v1.0` to `v1.8`): archived `RFC-0011` changelog prior to `v1.9`.
 
 ## Sources
 

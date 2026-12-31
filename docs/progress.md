@@ -9,7 +9,10 @@ order and timing.
 Delivered [#454](https://github.com/nobul-tech/viewsesh/issues/454) in open
 PR `#485`: dated tool-evaluation snapshots become reference-check archives, a
 repo-wide citation sweep clears every blocking `audit:refs` finding, and
-`npm run audit:refs` joins `npm run check` and the CI `guard` job.
+`npm run audit:refs` joins `npm run check` and the CI `guard` job. Made
+GitHub-hosted macOS runners best effort and added a pull-based local macOS
+check for [#473](https://github.com/nobul-tech/viewsesh/issues/473) under
+`D1062-009` and `D1062-010`.
 
 - **Done:**
   - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (squash SHA once
@@ -17,15 +20,29 @@ repo-wide citation sweep clears every blocking `audit:refs` finding, and
     `REQ-GOV-087` to `089` and `094`, sweeps stale citations in 57 files with
     no behavior change, wires `audit:refs` into `check` and `guard`, and
     moves `F-GOV-003` to `passing`.
+  - [#473](https://github.com/nobul-tech/viewsesh/issues/473) (pull request
+    open, held for review before merge): recorded `D1062-009` (superseding
+    `D7141-095`) and `D1062-010`, amended RFC-0008 to v1.42 with
+    `REQ-BLD-237` to `244`, split the `xcode-27` work into best-effort
+    `test-macos` and `bootstrap-macos` jobs so a job that never gets a runner
+    (`abandoned`) can no longer hide a Windows failure from `report-failure`,
+    and added `npm run ci:local-mac-check` with its printed LaunchAgent.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
     continuations such as `REQ-BLD-043, 044`, which currently hide
     superseded IDs from the checker.
+  - [#478](https://github.com/nobul-tech/viewsesh/issues/478) (v0.0; blocked
+    by `#473`): report a failed or stale local macOS check run through
+    `harness:status` or `session-context`.
+  - [#474](https://github.com/nobul-tech/viewsesh/issues/474) (v0.0):
+    automate throwaway macOS virtual-machine runners under `D1062-010`.
 - **Blocked:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (unified
     governance lifecycle) closes after
     [#454](https://github.com/nobul-tech/viewsesh/issues/454) merges.
+  - Loading the local macOS check's LaunchAgent on the maintainer's Mac waits
+    on the commander (`D1062-009`).
 
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 

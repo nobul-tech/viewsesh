@@ -878,7 +878,7 @@
     {
       "id": "F-BLD-050",
       "title": "CI workflows: events, jobs and runners, ci-ok and pr-ok, pr-title, no pull request text in run lines, best-effort macOS platform jobs, the bootstrap timeout and the platforms failure issue for required jobs (RFC-0008)",
-      "requirements": ["REQ-BLD-050", "REQ-BLD-051", "REQ-BLD-052", "REQ-BLD-053", "REQ-BLD-237", "REQ-BLD-238", "REQ-BLD-239"],
+      "requirements": ["REQ-BLD-050", "REQ-BLD-051", "REQ-BLD-052", "REQ-BLD-053", "REQ-BLD-237", "REQ-BLD-238", "REQ-BLD-239", "REQ-BLD-244"],
       "status": "failing",
       "tests": ["tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/report-failure.test.ts", "tools/ci/test/pr-metadata.test.ts"],
       "note": "REQ-BLD-239 (superseding REQ-BLD-095) needs a live run on main in which a required Windows or Ubuntu job fails, times out or gets no runner beside a passing sibling and the report names run, event and commit (#374, #473). Complete the remaining jobs in RFC-0008. Issue #244 tracks the CI leak check."
@@ -978,7 +978,7 @@
     {
       "id": "F-BLD-076",
       "title": "Languages and OS coverage: TypeScript but for the listed exceptions, standard-library Python oracles run isolated, every workspace tested on three OSes, the platform-skip helper (RFC-0008)",
-      "requirements": ["REQ-BLD-076", "REQ-BLD-077", "REQ-BLD-078", "REQ-BLD-079", "REQ-BLD-080"],
+      "requirements": ["REQ-BLD-076", "REQ-BLD-077", "REQ-BLD-078", "REQ-BLD-242", "REQ-BLD-080"],
       "status": "failing",
       "tests": ["fixtures/synthetic/generators/test/integration/oracle.test.ts"],
       "note": "The fixture oracle exercises isolated Python. The language and import checks, workspace job coverage and platform-skip helper still need named tests. Issues #232 and #244 cover the Python workflow and CI check gaps."
@@ -2655,7 +2655,7 @@
     {
       "id": "F-PRC-009",
       "title": "Independent compliance, code and doc review gates and merge readiness (RFC-0015)",
-      "requirements": ["REQ-PRC-009", "REQ-PRC-026", "REQ-PRC-010", "REQ-PRC-011", "REQ-PRC-013", "REQ-PRC-014"],
+      "requirements": ["REQ-PRC-009", "REQ-PRC-026", "REQ-PRC-010", "REQ-PRC-011", "REQ-PRC-013", "REQ-PRC-135"],
       "status": "failing",
       "tests": ["tools/md-lint/test/pr-review-check.test.ts"],
       "note": "The review check covers REQ-PRC-026. RFC-0000 REQ-GOV-023 (F-GOV-002, D8326-016) supersedes REQ-PRC-012. REQ-PRC-009 to 011, 013 and 014 still need evidence of independent review, merge decisions and CI follow-up (#372)."
@@ -2861,7 +2861,7 @@
         "REQ-BLD-225",
         "REQ-BLD-234",
         "REQ-BLD-227",
-        "REQ-BLD-228",
+        "REQ-BLD-243",
         "REQ-BLD-229"
       ],
       "status": "failing",

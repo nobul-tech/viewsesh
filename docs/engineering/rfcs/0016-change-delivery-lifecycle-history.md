@@ -4,11 +4,17 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0016)
 
-Archived `Versions:` entries (`v1.0` to `v1.7`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.8`, newest first) moved verbatim
 from `RFC-0016` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
+  `RFC-0040` status references in Design from `Proposed` to `Accepted`
+  (`D1062-002`; keeping `REQ-DLV-004` active until `#424` implements
+  `REQ-GOV-063`), adds a `P19` interim-overlap note on maintenance item 19
+  citing `D2ffd-006` and Accepted `RFC-0041` (`D1062-003`; zero normative
+  changes), and archives `v1.5` in `0016-change-delivery-lifecycle-history.md`.
 - v1.7 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-DLV-060` with `REQ-DLV-065` keeping `## Decision rollout` conditional on
   `docs/decisions.md` edits without adding always-required PR template headings

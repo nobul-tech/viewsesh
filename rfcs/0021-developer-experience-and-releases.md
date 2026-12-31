@@ -499,7 +499,7 @@ for the `RFC-0021` resolved-question table (`D65ce-056` to `D65ce-063`).
 - [Test plan](../docs/engineering/rfcs/0021-developer-experience-and-releases-test-plan.md):
   verification and environment test cases (`TC-0021-01`).
 - [Version history](../docs/engineering/rfcs/0021-developer-experience-and-releases-history.md):
-  archived version history (`v1.0` to `v1.4`).
+  archived version history (`v1.0` to `v1.5`).
 
 ## Sources
 

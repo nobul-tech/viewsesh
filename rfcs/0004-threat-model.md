@@ -308,4 +308,4 @@ Verification cases for `RFC-0004` live in
 - [Test plan](../docs/engineering/rfcs/0004-threat-model-test-plan.md):
   `TC-0004-01` (verification matrix).
 - [Version history](../docs/engineering/rfcs/0004-threat-model-history.md):
-  `Versions` (`v1.0` to `v1.29`).
+  `Versions` (`v1.0` to `v1.30`).

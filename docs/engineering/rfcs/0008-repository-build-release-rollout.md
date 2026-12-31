@@ -213,6 +213,38 @@ Mission 65ce-30 added the
 [proof-tag check](../../../agents/prompts/compliance-verifier.md#verify-in-this-order)
 to the compliance review (S7).
 
+Needed for v1.42 (#473, D1062-009; v0.0), each with its owner:
+
+- `.github/workflows/platforms.yml`: the `test-macos` and
+  `bootstrap-macos` jobs, the 20-minute `bootstrap` limit and the
+  `report-failure` condition (REQ-BLD-237 to 239), with the workflow
+  check and its tests in `tools/repo-check` (REQ-BLD-244); owner: the
+  author of the #473 pull request.
+- `npm run ci:local-mac-check` and `tools/ci/src/local-mac-check.ts`
+  (REQ-BLD-240, 241); owner: the author of the #473 pull request.
+- Installing and loading the printed LaunchAgent on the maintainer's Mac,
+  after the commander settles the account it runs under (RFC-0008,
+  "Unresolved questions"); owner: the commander.
+- A reader that reports a missing, failing or stale local status (#478);
+  owner: the session commander. Until it ships he reads `status.json`
+  before merging a change that touches macOS paths (REQ-BLD-237).
+- Environment proofs: a run on `main` with a failed, timed-out or
+  runner-less required job that opens or updates the issue (REQ-BLD-239,
+  #374), one with a macOS job that fails or gets no runner while the
+  required jobs pass and no issue opens (REQ-BLD-237), and one run of the
+  local check on the maintainer's Mac under the plist's `PATH`
+  (REQ-BLD-240); owner: the session commander. `F-BLD-050` and
+  `F-BLD-240` stay `failing` until each has an environment test or a
+  recorded run that a later amendment accepts.
+- `README.md`: its platform notes still say a macOS failure opens an issue
+  and call macOS CI-tested; change both to the best-effort jobs and the
+  local check; owner: the author of the #473 pull request.
+- Throwaway macOS runners (#474, D1062-010), which replace the local
+  check; owner: the session commander.
+- The failure issue's title, which names macOS though macOS never opens
+  it: rename with the open issue and `harness:status` migrated, in a
+  follow-up; owner: the session commander.
+
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
@@ -288,9 +320,12 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   amendment of RFC-0008:
   - F1, `report-failure`'s issue body. REQ-BLD-239 asks only that it name
     the run, its event and the commit, and its test checks only those, so
-    the action, owner and due date this version adds are design text.
+    the action, owner and due date that RFC-0008 v1.16 added are design
+    text, and the body leaves out the needed jobs' results, which would
+    tell a runner outage (`abandoned`) from a code fault.
     Suggested: a new REQ-BLD requirement that supersedes REQ-BLD-239 and
-    adds the three fields, with REQ-BLD-239's test row extended to read
+    adds those fields, passed through `env:` (REQ-BLD-053), with
+    REQ-BLD-239's test row extended to read
     them from the generated body; or none, if RFC-0014's `harness:status`
     derives the owner and due date from the fixed title and the issue's
     opening date, as REQ-HRN-238's due-date rule allows.
@@ -319,6 +354,9 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   arrive with the scripts they run, the `floor` job setting up its floor
   release with the same SHA-256 check (REQ-BLD-013); `pins.yml` arrives
   with the App (v0.0; floor v0.1; v0.2 App split & `gh attestation verify`).
+  Each job that lands in `platforms.yml` is a required job on its Windows
+  and Linux runners, joins `report-failure`'s `needs` and condition, and
+  takes a best-effort macOS twin (REQ-BLD-237, 239).
 
 ## REF-0008-02
 
