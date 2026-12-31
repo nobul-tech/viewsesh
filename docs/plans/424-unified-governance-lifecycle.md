@@ -8,6 +8,13 @@ in [#424][424] and co-designed with [#425][425] ahead of [#426][426] and
 and Accepted RFCs under [rfcs/](../../rfcs/README.md). Move this file to
 `docs/plans/completed/` when [#424][424] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.4 (2026-12-31, mission `M2f16-001-finish-454-audit-refs`): records
+[#454][454] state: `D1062-008` and `RFC-0040` v1.11 land the flat
+tool-evaluation archive exemption, the repo-wide citation sweep brings
+`npm run audit:refs` to 0 blocking findings, and `npm run audit:refs` joins
+`npm run check` and the `ci.yml` `guard` job in the `#454` pull request,
+which closes `#454` once merged.
+
 v1.3 (2026-12-29, mission `Mff61-004-decisions-principles-csv-research-plans`):
 records follow-up issue [#454][454] for the deferred repo-wide legacy
 `audit:refs` sweep and CI activation (keeping `F-GOV-003` `"failing"` per `P8`
@@ -42,10 +49,14 @@ audit baselines `M2ffd-002` and `M2ffd-003`.
   retire all six `docs/engineering/357-*.csv` ledgers and ship
   `check:refs`/`audit:refs` (deferring the repo-wide legacy `audit:refs` sweep
   and CI activation to [#454][454], keeping `F-GOV-003` `"failing"` per `P8`).
-- [#454][454] (v0.0; follow-up to `#424`): complete the deferred repo-wide
-  legacy `audit:refs` sweep across pre-existing files, wire `npm run audit:refs`
-  into `npm run check` and `.github/workflows/ci.yml`, and transition
-  `F-GOV-003` to `"passing"` once repo-wide audit and cross-OS proof pass.
+- [#454][454] (v0.0; follow-up to `#424`; pull request open): `D1062-008`
+  makes flat dated `docs/engineering/tool-evaluations/<tool>.md` snapshots
+  immutable archives (`RFC-0040` `REQ-GOV-087` to `089`, `094`), the legacy
+  sweep clears every blocking `audit:refs` finding across `docs/`, `tools/`,
+  `packages/`, `apps/` and `fixtures/`, and `npm run audit:refs` runs in
+  `npm run check` and the `ci.yml` `guard` job. `F-GOV-003` moves to
+  `"passing"` only when `npm run features:check` proves every listed
+  requirement (`P8`).
 - [#425][425] (co-designed with `#424`; v0.0; blocks `#426`): standardize
   GitHub issue authoring, lifecycle transitions and dependencies across all
   five v0.0 harnesses via one author-conditional schema (Accepted `RFC-0041`
