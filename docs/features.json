@@ -657,7 +657,7 @@
     },
     {
       "id": "F-VMR-001",
-      "title": "Ephemeral macOS VM runner controller, testable offline (RFC-0043)",
+      "title": "Ephemeral macOS VM runner controller: configuration, commands, job lookup and records (RFC-0043)",
       "requirements": ["REQ-VMR-001", "REQ-VMR-002", "REQ-VMR-003", "REQ-VMR-004", "REQ-VMR-006", "REQ-VMR-008", "REQ-VMR-016", "REQ-VMR-026"],
       "status": "failing",
       "tests": [],

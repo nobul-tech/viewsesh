@@ -30,6 +30,14 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     no longer hide a Windows failure from `report-failure`, and added
     `npm run ci:local-mac-check` with its printed LaunchDaemon for a dedicated
     standard account.
+  - [#474](https://github.com/nobul-tech/viewsesh/issues/474) design pull
+    request (open, held for review before merge): Proposed RFC-0043 (24
+    `REQ-VMR` rows, Tart-based throwaway VM runners with an automated setup
+    command and HTML guide) and RFC-0004 threat `T28` reached `rfc-reviewer`
+    `VERDICT: pass` under `D2f16-025`, with tool records, decisions
+    `D2f16-005` to `D2f16-025` and the plan
+    [474-ephemeral-macos-vm-runners.md](plans/474-ephemeral-macos-vm-runners.md)
+    listing what awaits the commander and sub-issues `#504` to `#506`.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
