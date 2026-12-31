@@ -167,6 +167,35 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D1062-009": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D1062-009",
+      "linked_issues": [
+        "#374",
+        "#473"
+      ],
+      "linked_requirements": [],
+      "rationale": "GitHub's hosted macOS runners repeatedly failed to start on `main`, so macOS jobs raised failure noise unrelated to the code while the failure report skipped real cancellations (`#473`, `#374`). Keeping hosted macOS jobs best effort and moving macOS proof to a local pull-based check keeps macOS coverage without exposing the maintainer's Mac as a public-repository runner.",
+      "superseded_by": null,
+      "supersedes_back": [
+        "D7141-095"
+      ]
+    },
+    "D1062-010": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D1062-010",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [],
+      "rationale": "The commander offered a virtual machine or their own Mac for macOS jobs; throwaway virtual machines give native GitHub macOS runs that start clean and leave nothing behind. A persistent self-hosted runner on a public repository would keep state and attack surface between jobs.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2432-001": {
       "active": true,
       "by": "commander",
@@ -4116,7 +4145,7 @@
       "supersedes_back": []
     },
     "D7141-095": {
-      "active": true,
+      "active": false,
       "by": "commander",
       "date": "2026-12-09",
       "id": "D7141-095",
@@ -4131,7 +4160,7 @@
         "REQ-TDD-034"
       ],
       "rationale": null,
-      "superseded_by": null,
+      "superseded_by": "D1062-009",
       "supersedes_back": []
     },
     "D7141-096": {
