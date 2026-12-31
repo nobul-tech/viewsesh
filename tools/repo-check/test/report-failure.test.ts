@@ -41,8 +41,9 @@ interface WorkflowJob {
   steps?: WorkflowStep[];
 }
 
-// The required jobs of platforms.yml today: every job but report-failure and
-// the best-effort (`continue-on-error: true`, macOS-only) jobs.
+// The required jobs of platforms.yml today: every job on no macOS runner (a
+// label starting xcode- or macos-), report-failure excepted (RFC-0008 Design,
+// "CI workflows").
 const REQUIRED_JOBS = ['bootstrap', 'test'];
 
 function loadJobs(): Record<string, WorkflowJob> {
@@ -385,9 +386,10 @@ function runReportStep(
 const OTHER_BRANCH: GitHubContext = { ...MAIN, ref: 'refs/heads/feature/other' };
 const FORK: GitHubContext = { ...MAIN, repository: 'fork-owner/viewsesh' };
 
-// The result domain of a needed job (W2 ruling): GitHub's documented values,
-// `abandoned` (a job no runner acquired) and one synthetic value GitHub has
-// not documented, which `!= 'success'` must also report.
+// The result domain of a needed job (REQ-BLD-239; RFC-0008 Design, "CI
+// workflows"): GitHub's documented values, `abandoned` (a job no runner
+// acquired) and one synthetic value GitHub has not documented, which
+// `!= 'success'` must also report.
 const UNLISTED_RESULT = 'unlisted-result-for-test';
 const RESULTS = ['success', 'failure', 'cancelled', 'skipped', 'abandoned', UNLISTED_RESULT];
 
@@ -477,9 +479,9 @@ test('REQ-BLD-239 report-failure decides a workflow_dispatch, schedule or rerun-
 test('REQ-BLD-239 report-failure condition over every required-job result, run cancellation, branch and repository (exhaustive finite domain)', () => {
   const jobs = loadJobs();
   const { needs } = loadReportFailure();
-  const required = Object.keys(jobs).filter((id) => id !== 'report-failure' && jobs[id]['continue-on-error'] !== true);
+  const required = Object.keys(jobs).filter((id) => id !== 'report-failure' && !runnersOf(id, jobs[id]).some(isMacRunner));
   assert.deepEqual([...needs].sort(), REQUIRED_JOBS, 'report-failure must need exactly the required jobs test and bootstrap');
-  assert.deepEqual([...required].sort(), REQUIRED_JOBS, 'the jobs without continue-on-error: true must be exactly test and bootstrap');
+  assert.deepEqual([...required].sort(), REQUIRED_JOBS, 'the jobs on no macOS runner must be exactly test and bootstrap');
   let cases = 0;
   for (const testResult of RESULTS) {
     for (const bootstrapResult of RESULTS) {
@@ -503,17 +505,17 @@ test('REQ-BLD-237 report-failure needs exactly the required jobs, so no best-eff
   const jobs = loadJobs();
   const { needs } = loadReportFailure();
   const others = Object.keys(jobs).filter((id) => id !== 'report-failure');
-  const bestEffort = others.filter((id) => jobs[id]['continue-on-error'] === true);
+  const bestEffort = others.filter((id) => runnersOf(id, jobs[id]).some(isMacRunner));
   const required = others.filter((id) => !bestEffort.includes(id));
-  assert.deepEqual([...needs].sort(), [...required].sort(), 'report-failure needs every required job and no best-effort job');
+  assert.deepEqual([...needs].sort(), [...required].sort(), 'report-failure needs every required job (one on no macOS runner) and no best-effort job');
   for (const id of required) {
-    const mac = runnersOf(id, jobs[id]).filter(isMacRunner);
-    assert.deepEqual(mac, [], `required job ${id} must run on no macOS runner; move ${mac.join(', ')} to a best-effort job`);
+    assert.notEqual(jobs[id]['continue-on-error'], true, `required job ${id} must not set continue-on-error: true`);
   }
-  assert.ok(bestEffort.length > 0, 'platforms.yml must run its macOS work in a best-effort (continue-on-error: true) job');
+  assert.ok(bestEffort.length > 0, 'platforms.yml must run its macOS work in a best-effort job');
   for (const id of bestEffort) {
     const other = runnersOf(id, jobs[id]).filter((l) => !isMacRunner(l));
     assert.deepEqual(other, [], `best-effort job ${id} must run only on macOS; move ${other.join(', ')} to a required job`);
+    assert.equal(jobs[id]['continue-on-error'], true, `best-effort job ${id} must set continue-on-error: true`);
     for (const result of RESULTS.filter((r) => r !== 'success')) {
       assert.equal(reports({ [id]: result }), false, `${id} ${result} with every required job successful must not run report-failure`);
     }

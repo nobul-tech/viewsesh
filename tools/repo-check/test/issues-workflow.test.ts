@@ -350,6 +350,23 @@ test('REQ-ISS-012: checkIssuesWorkflow validates issues.yml security, concurrenc
   assertFinding(lwRes, REQ_ISS_012, ISSUES_WF, 'issue-lint', 'permissions');
 });
 
+// An issues.yml job whose matrix runs-on the check cannot resolve is reported,
+// not passed as a job with no runner (REQ-HRN-071).
+for (const [what, key, runsOn] of [
+  ['an undefined matrix key', 'matrix.target', '    runs-on: ${{ matrix.target }}'],
+  [
+    'a matrix list holding an expression',
+    'matrix.os',
+    ['    runs-on: ${{ matrix.os }}', '    strategy:', '      matrix:', "        os: [ubuntu-24.04, '${{ vars.RUNNER }}']"].join('\n'),
+  ],
+] as const) {
+  test(`REQ-HRN-071, REQ-ISS-012: an issues.yml job whose runs-on reads ${what} fails, naming the job and its runs-on`, (t) => {
+    const lint = validIssuesWorkflow().replace('    name: issue-lint\n    runs-on: ubuntu-24.04\n', `    name: issue-lint\n${runsOn}\n`);
+    assert.notEqual(lint, validIssuesWorkflow(), 'the fixture must replace issue-lint runs-on');
+    assertFinding(checkTree(t, { [ISSUES_WF]: lint }), REQ_ISS_012, ISSUES_WF, 'issue-lint', 'runs-on', key);
+  });
+}
+
 test('REQ-ISS-012 environment: offline checkWorkflows verifies live .github/workflows/issues.yml contract and zero findings', () => {
   const wfPath = path.join(REPO_ROOT, ISSUES_WF);
   assert.equal(fs.existsSync(wfPath), true, `${ISSUES_WF} must exist in the repository`);

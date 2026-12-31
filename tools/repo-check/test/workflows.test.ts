@@ -455,6 +455,19 @@ function assertFindingOnlyUnder(r: CheckResult, req: string, other: string, file
   assert.deepEqual(twice, [], `expected no ${other} finding at ${file} naming ${names.join(', ')}; the case reports under ${req} only`);
 }
 
+/**
+ * One row of the defect table of RFC-0008 Design, "CI workflows": asserts a
+ * `req` finding at `file` naming `names` and the row's `repair`, and no
+ * finding under another of the table's IDs (REQ-BLD-237, 238, 239, 244) at
+ * `file` naming `names`, so each defect reports under one ID with its repair.
+ */
+function assertDefect(r: CheckResult, req: string, file: string, names: readonly string[], repair: string): void {
+  assertFinding(r, req, file, ...names, repair);
+  const others = [REQ_237, REQ_238, REQ_239, REQ_244].filter((id) => id !== req);
+  const twice = r.findings.filter((f) => others.includes(f.req) && f.path === file && names.every((name) => f.message.includes(name)));
+  assert.deepEqual(twice, [], `expected no ${others.join(' or ')} finding at ${file} naming ${names.join(', ')}; the defect reports under ${req} only`);
+}
+
 const ALL_FILES = [PKG, NODE_VERSION, PINS, ACTION, NOTIFY, CI, PLATFORMS, OTHER];
 
 // The valid tree passes.
@@ -819,23 +832,37 @@ test('REQ-BLD-053 expressions in env, if, name and runs-on pass', (t) => {
 // and no job or workflow holds `write-all`; REQ-BLD-239: within platforms.yml,
 // report-failure alone, with its conditions.
 
-test('REQ-BLD-244 issues: write on a ci.yml job fails, naming the job', (t) => {
+// Repairs as the defect table of RFC-0008 Design, "CI workflows" gives them.
+const REMOVE_PERMISSION = 'remove the permission';
+const NAME_PERMISSIONS = 'name the permissions';
+
+test('REQ-BLD-244 issues: write on a ci.yml job fails, naming the job and the repair', (t) => {
   const files = withJobs(CI, (jobs) => {
     jobs.guard = [...head('ubuntu-24.04', ['permissions:', '  contents: read', '  issues: write']), ...steps(...guardSteps())];
   });
-  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, CI, 'guard', 'issues');
+  assertDefect(check(t, files), REQ_244, CI, ['guard', 'issues'], REMOVE_PERMISSION);
 });
 
-test('REQ-BLD-244 issues: write at workflow level fails, naming it', (t) => {
-  const files = withJobs(CI, () => {}, ['permissions:', '  contents: read', '  issues: write']);
-  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, CI, 'issues');
-});
+for (const [file, name] of [
+  [CI, 'ci'],
+  [PLATFORMS, 'platforms'],
+] as const) {
+  test(`REQ-BLD-244 issues: write at the workflow level of ${name}.yml fails, naming it and the repair`, (t) => {
+    const files = withJobs(file, () => {}, ['permissions:', '  contents: read', '  issues: write']);
+    assertDefect(check(t, files), REQ_244, file, ['issues'], REMOVE_PERMISSION);
+  });
 
-test('REQ-BLD-244 permissions write-all on a job fails, naming the job and write-all', (t) => {
+  test(`REQ-BLD-244 permissions write-all at the workflow level of ${name}.yml fails, naming write-all and the repair`, (t) => {
+    const files = withJobs(file, () => {}, ['permissions: write-all']);
+    assertDefect(check(t, files), REQ_244, file, ['write-all'], NAME_PERMISSIONS);
+  });
+}
+
+test('REQ-BLD-244 permissions write-all on a job fails, naming the job, write-all and the repair', (t) => {
   const files = withJobs(CI, (jobs) => {
     jobs.trailers = ["if: github.event_name == 'push'", ...head('ubuntu-24.04', ['permissions: write-all']), ...steps(...trailersSteps())];
   });
-  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, CI, 'trailers', 'write-all');
+  assertDefect(check(t, files), REQ_244, CI, ['trailers', 'write-all'], NAME_PERMISSIONS);
 });
 
 test('REQ-BLD-244 permissions write-all at workflow level fails, naming write-all', (t) => {
@@ -851,28 +878,28 @@ test('REQ-BLD-244 permissions write-all at workflow level fails, naming write-al
   );
 });
 
-test('REQ-BLD-239 issues: write on platforms.yml test job fails, naming the job', (t) => {
+test('REQ-BLD-239 issues: write on platforms.yml test job fails, naming the job and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs.test = [...matrixHead(['windows-2025'], ['permissions:', '  contents: read', '  issues: write']), ...steps(...testSteps())];
   });
-  assertFindingOnlyUnder(check(t, files), REQ_239, REQ_244, PLATFORMS, 'test', 'issues');
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['test', 'issues'], REMOVE_PERMISSION);
 });
 
-test('REQ-BLD-239 issues: write on the best-effort platforms.yml test-macos job fails, naming the job', (t) => {
+test('REQ-BLD-239 issues: write on the best-effort platforms.yml test-macos job fails, naming the job and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs['test-macos'] = [
       ...bestEffortHead('test (xcode-27)', 'xcode-27', ['permissions:', '  contents: read', '  issues: write']),
       ...steps(...testMacosSteps()),
     ];
   });
-  assertFindingOnlyUnder(check(t, files), REQ_239, REQ_244, PLATFORMS, 'test-macos', 'issues');
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['test-macos', 'issues'], REMOVE_PERMISSION);
 });
 
-test('REQ-BLD-244 issues: write on a report-failure job of another workflow fails, naming the job', (t) => {
+test('REQ-BLD-244 issues: write on a report-failure job of another workflow fails, naming the job and the repair', (t) => {
   const files = withJobs(CI, (jobs) => {
     jobs['report-failure'] = reportJob();
   });
-  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, CI, 'report-failure', 'issues');
+  assertDefect(check(t, files), REQ_244, CI, ['report-failure', 'issues'], REMOVE_PERMISSION);
 });
 
 test('REQ-BLD-239 issues: read on a job passes', (t) => {
@@ -882,35 +909,35 @@ test('REQ-BLD-239 issues: read on a job passes', (t) => {
   assertPasses(check(t, files), REQ_239, [PLATFORMS]);
 });
 
-test('REQ-BLD-239 platforms.yml without a report-failure job fails, naming report-failure', (t) => {
+test('REQ-BLD-239 platforms.yml without a report-failure job fails, naming report-failure and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     delete jobs['report-failure'];
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'report-failure');
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['report-failure'], 'restore');
 });
 
-test('REQ-BLD-239 a report-failure job without issues: write fails, naming issues: write', (t) => {
+test('REQ-BLD-239 a report-failure job without issues: write fails, naming issues: write and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs['report-failure'] = reportJob({ perms: READ });
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'report-failure', 'issues: write');
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['report-failure', 'issues: write'], 'add the permission');
 });
 
 for (const part of [IF_NOT_CANCELLED, IF_MAIN, IF_REPOSITORY]) {
-  test(`REQ-BLD-239 a report-failure if without ${part} fails, naming it`, (t) => {
+  test(`REQ-BLD-239 a report-failure if without ${part} fails, naming it and the repair`, (t) => {
     const parts = [IF_NOT_CANCELLED, IF_RESULT, IF_MAIN, IF_REPOSITORY].filter((p) => p !== part);
     const files = withJobs(PLATFORMS, (jobs) => {
       jobs['report-failure'] = reportJob({ ifLine: reportIf(parts) });
     });
-    assertFinding(check(t, files), REQ_239, PLATFORMS, 'report-failure', part);
+    assertDefect(check(t, files), REQ_239, PLATFORMS, ['report-failure', part], 'restore the condition');
   });
 }
 
-test('REQ-BLD-239 a report-failure job whose needs leaves out another required job fails, naming that job', (t) => {
+test('REQ-BLD-239 a report-failure job whose needs leaves out another required job fails, naming that job and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs.floor = [...matrixHead(['ubuntu-24.04']), ...steps(...testSteps())];
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'report-failure', 'floor');
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['report-failure', 'floor'], 'add the job');
 });
 
 test('REQ-BLD-239 a report-failure job whose needs is the one required job, written as a string, passes', (t) => {
@@ -920,12 +947,12 @@ test('REQ-BLD-239 a report-failure job whose needs is the one required job, writ
   assertPasses(check(t, files), REQ_239, [PLATFORMS]);
 });
 
-test("REQ-BLD-239 a report-failure if that leaves out a needed required job's result fails, naming its != 'success' clause", (t) => {
+test("REQ-BLD-239 a report-failure if that leaves out a needed required job's result fails, naming its != 'success' clause and the repair", (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs.floor = [...matrixHead(['ubuntu-24.04']), ...steps(...testSteps())];
     jobs['report-failure'] = reportJob({ needs: 'needs: [test, floor]' });
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'report-failure', "needs.floor.result != 'success'");
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['report-failure', "needs.floor.result != 'success'"], 'add the job');
 });
 
 test("REQ-BLD-239 a report-failure if over two required jobs, each != 'success', passes", (t) => {
@@ -952,45 +979,53 @@ test('REQ-BLD-237 the generated workflows, with a best-effort test-macos job rep
   assertChecked(r, [PLATFORMS]);
 });
 
-test('REQ-BLD-237 a best-effort job listed in report-failure needs fails, naming the job', (t) => {
+test('REQ-BLD-239 a best-effort job listed in report-failure needs fails, naming the job and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs['report-failure'] = reportJob({ needs: 'needs: [test, test-macos]' });
   });
-  assertFinding(check(t, files), REQ_237, PLATFORMS, 'report-failure', 'test-macos');
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['report-failure', 'test-macos'], 'remove');
 });
 
-test('REQ-BLD-237 a required job that lists a best-effort macOS job under needs fails, naming both jobs', (t) => {
+test('REQ-BLD-237 a required job that lists a best-effort macOS job under its own needs fails, naming both jobs and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs.test = [...matrixHead(['windows-2025']), 'needs: [test-macos]', ...steps(...testSteps())];
   });
-  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test', 'test-macos');
+  assertDefect(check(t, files), REQ_237, PLATFORMS, ['test', 'test-macos'], 'remove it from needs');
 });
 
-test('REQ-BLD-237 a platforms.yml macOS job without continue-on-error: true fails, naming the job and continue-on-error', (t) => {
+test('REQ-BLD-237 a platforms.yml macOS job without continue-on-error: true fails, naming the job, continue-on-error and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
-    jobs['test-macos'] = [...head('xcode-27'), ...steps(...testSteps())];
+    jobs['test-macos'] = [...head('xcode-27'), 'timeout-minutes: 20', ...steps(...testMacosSteps())];
   });
-  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test-macos', 'continue-on-error');
+  assertDefect(check(t, files), REQ_237, PLATFORMS, ['test-macos', 'continue-on-error'], 'set');
 });
 
-test('REQ-BLD-237 a platforms.yml matrix mixing xcode-27 with windows-2025 fails, naming the job and xcode-27', (t) => {
-  const files = withJobs(PLATFORMS, (jobs) => {
-    jobs.test = [...matrixHead(['xcode-27', 'windows-2025']), ...steps(...testSteps())];
+// A runner label is macOS when it starts with xcode- or macos- (RFC-0008
+// Design, "CI workflows"), so a later Xcode image needs no edit; a matrix that
+// mixes a macOS runner with another OS moves the macOS runner into a
+// best-effort twin.
+
+for (const label of ['xcode-27', 'xcode-28', 'macos-15']) {
+  test(`REQ-BLD-237 a platforms.yml test matrix mixing ${label} with windows-2025 fails, naming the job, ${label} and the repair`, (t) => {
+    const files = withJobs(PLATFORMS, (jobs) => {
+      jobs.test = [...matrixHead([label, 'windows-2025']), ...steps(...testSteps())];
+    });
+    assertDefect(check(t, files), REQ_237, PLATFORMS, ['test', label], 'move');
   });
-  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test', 'xcode-27');
-});
+}
 
-// Runner resolution (W3 ruling): runs-on is read through any matrix key and
-// matrix.include entries, and a shape the check cannot resolve fails.
+// Runner resolution (REQ-BLD-239; RFC-0008 Design, "CI workflows"): runs-on
+// is read through any matrix key and matrix.include entries, and a shape the
+// check cannot resolve fails.
 
-test('REQ-BLD-237 a required platforms.yml job that adds xcode-27 through matrix.include fails, naming the job and xcode-27', (t) => {
+test('REQ-BLD-237 a platforms.yml test matrix that adds xcode-27 through matrix.include fails, naming the job, xcode-27 and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs.test = [...matrixHead(['windows-2025']), '    include:', '      - os: xcode-27', ...steps(...testSteps())];
   });
-  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test', 'xcode-27');
+  assertDefect(check(t, files), REQ_237, PLATFORMS, ['test', 'xcode-27'], 'move');
 });
 
-test('REQ-BLD-237 a required platforms.yml job that runs on xcode-27 through a matrix key other than os fails, naming the job and xcode-27', (t) => {
+test('REQ-BLD-237 a platforms.yml test job that runs on xcode-27 through a matrix key other than os fails, naming the job, xcode-27 and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs.test = [
       'name: test (${{ matrix.runner }})',
@@ -1003,23 +1038,32 @@ test('REQ-BLD-237 a required platforms.yml job that runs on xcode-27 through a m
       ...steps(...testSteps()),
     ];
   });
-  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test', 'xcode-27');
+  assertDefect(check(t, files), REQ_237, PLATFORMS, ['test', 'xcode-27'], 'move');
 });
 
+const LITERAL_LABEL = 'literal label';
+
 for (const [what, runsOnLines] of [
-  ['an expression the check does not model', ['runs-on: ${{ fromJSON(vars.PLATFORM_RUNNERS) }}', ...READ]],
+  ['a value computed outside the file', ['runs-on: ${{ fromJSON(vars.RUNNERS) }}', ...READ]],
   [
     'an expression over an undefined matrix key',
     ['runs-on: ${{ matrix.missing }}', ...READ, 'strategy:', '  fail-fast: false', '  matrix:', '    os: [windows-2025]'],
   ],
 ] as const) {
-  test(`REQ-BLD-239 a platforms.yml job whose runs-on is ${what} fails, naming the job and runs-on`, (t) => {
+  test(`REQ-BLD-239 a platforms.yml job whose runs-on is ${what} fails, naming the job, runs-on and the repair`, (t) => {
     const files = withJobs(PLATFORMS, (jobs) => {
       jobs.test = [...runsOnLines, ...steps(...testSteps())];
     });
-    assertFinding(check(t, files), REQ_239, PLATFORMS, 'test', 'runs-on');
+    assertDefect(check(t, files), REQ_239, PLATFORMS, ['test', 'runs-on'], LITERAL_LABEL);
   });
 }
+
+test('REQ-BLD-239 a platforms.yml job on a runner label of no known OS fails, naming the job, the label and the repair', (t) => {
+  const files = withJobs(PLATFORMS, (jobs) => {
+    jobs.test = [...matrixHead(['solaris-11']), ...steps(...testSteps())];
+  });
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['test', 'solaris-11'], LITERAL_LABEL);
+});
 
 // TC-0008-101: each best-effort key REQ-BLD-237 fixes, broken one at a time.
 
@@ -1027,11 +1071,11 @@ for (const [what, timeout] of [
   ['timeout-minutes: 30', '30'],
   ['no timeout-minutes', null],
 ] as const) {
-  test(`REQ-BLD-237 a best-effort platforms.yml macOS job with ${what} fails, naming the job and timeout-minutes`, (t) => {
+  test(`REQ-BLD-237 a best-effort platforms.yml macOS job with ${what} fails, naming the job, timeout-minutes and the repair`, (t) => {
     const files = withJobs(PLATFORMS, (jobs) => {
       jobs['test-macos'] = [...bestEffortHead('test (xcode-27)', 'xcode-27', READ, timeout), ...steps(...testMacosSteps())];
     });
-    assertFinding(check(t, files), REQ_237, PLATFORMS, 'test-macos', 'timeout-minutes');
+    assertDefect(check(t, files), REQ_237, PLATFORMS, ['test-macos', 'timeout-minutes'], 'set');
   });
 }
 
@@ -1039,37 +1083,38 @@ for (const [what, perms, key] of [
   ['contents: write', ['permissions:', '  contents: write'], 'contents'],
   ['a second permission', ['permissions:', '  contents: read', '  actions: read'], 'actions'],
 ] as const) {
-  test(`REQ-BLD-237 a best-effort platforms.yml macOS job holding ${what} fails, naming the job and ${key}`, (t) => {
+  test(`REQ-BLD-237 a best-effort platforms.yml macOS job holding ${what} fails, naming the job, ${key} and the repair`, (t) => {
     const files = withJobs(PLATFORMS, (jobs) => {
       jobs['test-macos'] = [...bestEffortHead('test (xcode-27)', 'xcode-27', [...perms]), ...steps(...testMacosSteps())];
     });
-    assertFinding(check(t, files), REQ_237, PLATFORMS, 'test-macos', key);
+    assertDefect(check(t, files), REQ_237, PLATFORMS, ['test-macos', key], 'set');
   });
 }
 
-test('REQ-BLD-237 a best-effort platforms.yml macOS job missing a step of its required twin fails, naming the job and the step', (t) => {
+test('REQ-BLD-237 a best-effort platforms.yml macOS job missing a step of its required twin fails, naming the job, the step and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     const list = testMacosSteps().filter((s) => !s.some((l) => l.trim() === 'npm test'));
     jobs['test-macos'] = [...bestEffortHead('test (xcode-27)', 'xcode-27'), ...steps(...list)];
   });
-  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test-macos', 'npm test');
+  assertDefect(check(t, files), REQ_237, PLATFORMS, ['test-macos', 'npm test'], 'add');
 });
 
-test('REQ-BLD-237 a required platforms.yml job with continue-on-error: true fails, naming the job and continue-on-error', (t) => {
-  const files = withJobs(PLATFORMS, (jobs) => {
-    jobs.test = [...matrixHead(['windows-2025']), 'continue-on-error: true', ...steps(...testSteps())];
+// A job with continue-on-error: true on a Windows or Linux runner, whatever
+// its name, is one defect: remove the key.
+
+for (const [id, lines] of [
+  ['test', [...matrixHead(['windows-2025']), 'continue-on-error: true']],
+  ['test-macos', bestEffortHead('test (windows-2025)', 'windows-2025')],
+] as const) {
+  test(`REQ-BLD-237 platforms.yml job ${id} with continue-on-error: true on windows-2025 fails, naming the job, continue-on-error and the repair`, (t) => {
+    const files = withJobs(PLATFORMS, (jobs) => {
+      jobs[id] = [...lines, ...steps(...(id === 'test' ? testSteps() : testMacosSteps()))];
+    });
+    assertDefect(check(t, files), REQ_237, PLATFORMS, [id, 'continue-on-error'], 'remove');
   });
-  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test', 'continue-on-error');
-});
+}
 
-test('REQ-BLD-237 a best-effort platforms.yml job that runs on windows-2025 fails, naming the job and windows-2025', (t) => {
-  const files = withJobs(PLATFORMS, (jobs) => {
-    jobs['test-macos'] = [...bestEffortHead('test (windows-2025)', 'windows-2025'), ...steps(...testMacosSteps())];
-  });
-  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test-macos', 'windows-2025');
-});
-
-test("REQ-BLD-239 a report-failure if naming failure, cancelled and abandoned by == fails, naming test and != 'success': a skipped or undocumented result would go unreported", (t) => {
+test("REQ-BLD-239 a report-failure if naming failure, cancelled and abandoned by == fails, naming test, != 'success' and the repair: a skipped or undocumented result would go unreported", (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs['report-failure'] = reportJob({
       ifLine: reportIf([
@@ -1080,23 +1125,23 @@ test("REQ-BLD-239 a report-failure if naming failure, cancelled and abandoned by
       ]),
     });
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'report-failure', 'needs.test.result', "!= 'success'");
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['report-failure', 'needs.test.result', "!= 'success'"], 'restore the condition');
 });
 
-test("REQ-BLD-239 a report-failure if that reads a best-effort macOS job's result fails, naming the job", (t) => {
+test("REQ-BLD-239 a report-failure if that reads a best-effort macOS job's result fails, naming the job and the repair", (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs['report-failure'] = reportJob({
       ifLine: reportIf([IF_NOT_CANCELLED, `(${IF_RESULT} || needs.test-macos.result != 'success')`, IF_MAIN, IF_REPOSITORY]),
     });
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'report-failure', 'test-macos');
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['report-failure', 'test-macos'], 'remove');
 });
 
-test('REQ-BLD-239 a required platforms.yml job with an if: fails, naming the job and if', (t) => {
+test('REQ-BLD-239 a required platforms.yml job with an if: fails, naming the job, if and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs.test = ["if: github.event_name == 'push'", ...matrixHead(['windows-2025']), ...steps(...testSteps())];
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'test', 'if');
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['test', 'if'], 'remove');
 });
 
 // platforms.yml's bootstrap jobs: the required one on Windows and Ubuntu, the
@@ -1144,14 +1189,20 @@ test('REQ-BLD-238 bootstrap and bootstrap-macos with timeout-minutes: 20 hold no
   assertChecked(r, [PLATFORMS]);
 });
 
-for (const [what, o, job] of [
-  ['bootstrap sets timeout-minutes: 15', { timeout: '15' }, 'bootstrap'],
-  ['bootstrap has no timeout-minutes', { timeout: null }, 'bootstrap'],
-  ['bootstrap-macos sets timeout-minutes: 15', { macTimeout: '15' }, 'bootstrap-macos'],
-  ['bootstrap-macos has no timeout-minutes', { macTimeout: null }, 'bootstrap-macos'],
+// REQ-BLD-238 covers the required bootstrap job; bootstrap-macos's timeout is
+// a best-effort key, so REQ-BLD-237 reports it (RFC-0008 Design, "CI
+// workflows"; TC-0008-101, 102).
+
+for (const [what, o] of [
+  ['sets timeout-minutes: 15', { timeout: '15' }],
+  ['has no timeout-minutes', { timeout: null }],
 ] as const) {
-  test(`REQ-BLD-238 a platforms.yml whose ${what} fails, naming the job and timeout-minutes: 20`, (t) => {
-    assertFinding(check(t, withBootstrap(o)), REQ_238, PLATFORMS, job, 'timeout-minutes: 20');
+  test(`REQ-BLD-238 a platforms.yml whose bootstrap ${what} fails, naming the job, timeout-minutes and the repair`, (t) => {
+    assertDefect(check(t, withBootstrap(o)), REQ_238, PLATFORMS, ['bootstrap', 'timeout-minutes'], 'set');
+  });
+
+  test(`REQ-BLD-237 a platforms.yml whose bootstrap-macos ${what} fails, naming the job, timeout-minutes and the repair`, (t) => {
+    assertDefect(check(t, withBootstrap({ macTimeout: o.timeout })), REQ_237, PLATFORMS, ['bootstrap-macos', 'timeout-minutes'], 'set');
   });
 }
 
@@ -1216,6 +1267,39 @@ test('REQ-BLD-010 a Node job whose runs-on names no runner label fails, naming t
   assertFinding(check(t, files), REQ_010, OTHER, 'extra', 'no runner label');
 });
 
+// An unresolvable matrix runs-on stays visible (REQ-HRN-071): the finding
+// names the job and the runs-on it could not read.
+
+for (const [what, key, lines] of [
+  ['an undefined matrix key', 'matrix.target', ['runs-on: ${{ matrix.target }}', ...READ]],
+  [
+    'a matrix list holding an expression',
+    'matrix.os',
+    ['runs-on: ${{ matrix.os }}', ...READ, 'strategy:', '  matrix:', "    os: [ubuntu-24.04, '${{ vars.RUNNER }}']"],
+  ],
+] as const) {
+  test(`REQ-BLD-010 a Node job whose runs-on reads ${what} fails, naming the job and its runs-on`, (t) => {
+    const files = withJobs(OTHER, (jobs) => {
+      jobs.extra = [...lines, ...steps(CHECKOUT, SETUP, run('Tests', ['npm test']))];
+    });
+    assertFinding(check(t, files), REQ_010, OTHER, 'extra', 'runs-on', key);
+  });
+}
+
+test('REQ-BLD-010 a Node job whose runs-on reads a matrix key other than os, over runner labels with Node archives, passes', (t) => {
+  const files = withJobs(OTHER, (jobs) => {
+    jobs.extra = [
+      'runs-on: ${{ matrix.target }}',
+      ...READ,
+      'strategy:',
+      '  matrix:',
+      '    target: [ubuntu-24.04, windows-2025]',
+      ...steps(CHECKOUT, SETUP, run('Tests', ['npm test'])),
+    ];
+  });
+  assertPasses(check(t, files), REQ_010, [OTHER]);
+});
+
 test('REQ-BLD-010 a Node job whose runs-on is a list maps each label: one with no platform fails, naming it', (t) => {
   const files = withJobs(OTHER, (jobs) => {
     jobs.extra = ['runs-on: [ubuntu-24.04, macos-15]', ...READ, ...steps(CHECKOUT, SETUP, run('Tests', ['npm test']))];
@@ -1244,17 +1328,17 @@ test('REQ-BLD-053 a run holding an expression with no closing braces fails, nami
   assertFinding(check(t, files), REQ_053, OTHER, 'pr-ok', 'expression ${{');
 });
 
-test('REQ-BLD-244 permissions write-all on platforms.yml report-failure fails too, naming write-all', (t) => {
+test('REQ-BLD-244 permissions write-all on platforms.yml report-failure fails too, naming write-all and the repair', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs['report-failure'] = reportJob({ perms: ['permissions: write-all'] });
   });
-  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, PLATFORMS, 'report-failure', 'write-all');
+  assertDefect(check(t, files), REQ_244, PLATFORMS, ['report-failure', 'write-all'], NAME_PERMISSIONS);
 });
 
-test('REQ-BLD-239 a repository without platforms.yml fails, naming platforms.yml and report-failure', (t) => {
+test('REQ-BLD-239 a repository without platforms.yml fails, naming platforms.yml, report-failure and the repair', (t) => {
   const files = tree();
   delete files[PLATFORMS];
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'platforms.yml', 'report-failure');
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['platforms.yml', 'report-failure'], 'restore');
 });
 
 // Exact match for ./.github/actions/setup-node (mission 40ff-5-pr47).
@@ -1281,22 +1365,22 @@ test('REQ-BLD-010 a Node job whose setup step uses ./.github/actions/setup-node-
 
 const REQ_SEC_152 = 'REQ-SEC-152';
 
-test("REQ-BLD-239 a report-failure if without needs.test.result != 'success' fails, naming test and != 'success'", (t) => {
+test("REQ-BLD-239 a report-failure if without needs.test.result != 'success' fails, naming test, != 'success' and the repair", (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs['report-failure'] = reportJob({
       ifLine: reportIf([IF_NOT_CANCELLED, IF_MAIN, IF_REPOSITORY]),
     });
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'report-failure', 'needs.test.result', "!= 'success'");
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['report-failure', 'needs.test.result', "!= 'success'"], 'add the job');
 });
 
-test("REQ-BLD-239 a report-failure if naming only failure and cancelled fails, naming test and != 'success': a needed job with no runner (abandoned) would go unreported", (t) => {
+test("REQ-BLD-239 a report-failure if naming only failure and cancelled fails, naming test, != 'success' and the repair: a needed job with no runner (abandoned) would go unreported", (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs['report-failure'] = reportJob({
       ifLine: reportIf([IF_NOT_CANCELLED, "(needs.test.result == 'failure' || needs.test.result == 'cancelled')", IF_MAIN, IF_REPOSITORY]),
     });
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'report-failure', 'needs.test.result', "!= 'success'");
+  assertDefect(check(t, files), REQ_239, PLATFORMS, ['report-failure', 'needs.test.result', "!= 'success'"], 'restore the condition');
 });
 
 for (const unpinned of ['actions/checkout@v7', 'actions/checkout@main', 'actions/checkout@3d3c42e5aac5']) {
@@ -1851,7 +1935,7 @@ function unresolvableRunsOn(id: string, runsOn: unknown): never {
  * The runner labels a job runs on: a written-out `runs-on` label or list, or
  * every value of the matrix key a `${{ matrix.<key> }}` runs-on reads, from the
  * key's own list and from `matrix.include` entries. Any other shape fails,
- * naming the job and its runs-on (W3 ruling).
+ * naming the job and its runs-on (REQ-BLD-239; RFC-0008 Design, "CI workflows").
  */
 function liveRunners(id: string, job: LiveJob): string[] {
   const runsOn = job['runs-on'];
@@ -1931,11 +2015,13 @@ test('REQ-BLD-071 live .github/workflows/platforms.yml defines bootstrap job acr
 
 test('REQ-BLD-237 live platforms.yml runs macOS work only in the best-effort test-macos and bootstrap-macos jobs, each running the steps of its required twin', () => {
   const jobs = livePlatformsJobs();
-  // W1: a best-effort job sets continue-on-error: true and runs only on macOS;
-  // every other job but report-failure is required and runs on no macOS runner.
+  // REQ-BLD-237 (D1062-009; RFC-0008 Design, "CI workflows"): a best-effort
+  // job is a job that runs on macOS runners (labels starting xcode- or
+  // macos-), runs on them alone and sets continue-on-error: true; a required
+  // job is every other job but report-failure, one on no macOS runner.
   const others = Object.keys(jobs).filter((id) => id !== 'report-failure');
-  const bestEffort = others.filter((id) => jobs[id]['continue-on-error'] === true).sort();
-  const required = others.filter((id) => jobs[id]['continue-on-error'] !== true).sort();
+  const bestEffort = others.filter((id) => liveRunners(id, jobs[id]).some(isMacLabel)).sort();
+  const required = others.filter((id) => !bestEffort.includes(id)).sort();
   assert.deepEqual(required, ['bootstrap', 'test'], 'the required jobs of platforms.yml are test and bootstrap');
   assert.deepEqual(bestEffort, ['bootstrap-macos', 'test-macos'], 'the best-effort jobs of platforms.yml are test-macos and bootstrap-macos');
   for (const id of bestEffort) {
@@ -1980,11 +2066,10 @@ test('REQ-BLD-237 live platforms.yml runs macOS work only in the best-effort tes
   }
 });
 
-test('REQ-BLD-238 live platforms.yml sets timeout-minutes: 20 on every bootstrap job', () => {
+test('REQ-BLD-238 live platforms.yml sets timeout-minutes: 20 on the bootstrap job', () => {
   const jobs = livePlatformsJobs();
-  const ids = Object.keys(jobs).filter((id) => id === 'bootstrap' || id.startsWith('bootstrap-'));
-  for (const id of ['bootstrap', 'bootstrap-macos']) assert.ok(ids.includes(id), `${PLATFORMS} must define the ${id} job`);
-  for (const id of ids) assert.equal(jobs[id]['timeout-minutes'], 20, `${id} must set timeout-minutes: 20`);
+  assert.ok(jobs.bootstrap !== undefined, `${PLATFORMS} must define the bootstrap job`);
+  assert.equal(jobs.bootstrap['timeout-minutes'], 20, 'bootstrap must set timeout-minutes: 20');
 });
 
 test('REQ-BLD-072 root package.json wires smoke, PR gate, and repo-check scripts', () => {
