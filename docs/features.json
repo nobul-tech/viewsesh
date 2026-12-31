@@ -881,7 +881,7 @@
       "requirements": ["REQ-BLD-050", "REQ-BLD-051", "REQ-BLD-052", "REQ-BLD-053", "REQ-BLD-237", "REQ-BLD-238", "REQ-BLD-239", "REQ-BLD-244"],
       "status": "failing",
       "tests": ["tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/report-failure.test.ts", "tools/ci/test/pr-metadata.test.ts"],
-      "note": "REQ-BLD-239 (superseding REQ-BLD-095) needs a live run on main in which a required Windows or Ubuntu job fails, times out or gets no runner beside a passing sibling and the report names run, event and commit (#374, #473). Complete the remaining jobs in RFC-0008. Issue #244 tracks the CI leak check."
+      "note": "REQ-BLD-237 and REQ-BLD-239 (superseding REQ-BLD-095) are tagged [environment]: F-BLD-050 stays failing until tests named for their environment proof exist (TC-0008-51, TC-0008-101); live runs on main recorded under #374 are rollout evidence. Complete the remaining jobs in RFC-0008. Issue #244 tracks the CI leak check."
     },
     {
       "id": "F-BLD-054",
@@ -2658,7 +2658,7 @@
       "requirements": ["REQ-PRC-009", "REQ-PRC-026", "REQ-PRC-010", "REQ-PRC-011", "REQ-PRC-013", "REQ-PRC-135"],
       "status": "failing",
       "tests": ["tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "The review check covers REQ-PRC-026. RFC-0000 REQ-GOV-023 (F-GOV-002, D8326-016) supersedes REQ-PRC-012. REQ-PRC-009 to 011, 013 and 014 still need evidence of independent review, merge decisions and CI follow-up (#372)."
+      "note": "The review check covers REQ-PRC-026. RFC-0000 REQ-GOV-023 (F-GOV-002, D8326-016) supersedes REQ-PRC-012. REQ-PRC-009 to 011, 013 and 135 still need evidence of independent review, merge decisions and CI follow-up (#372)."
     },
     {
       "id": "F-PRC-015",
@@ -2870,10 +2870,10 @@
     },
     {
       "id": "F-BLD-240",
-      "title": "Local macOS check: pull-based clean-clone run of bootstrap, npm test and the Git-preservation check without credentials, and its printed LaunchAgent (RFC-0008)",
+      "title": "Local macOS check: pull-based clean-clone run of bootstrap, npm test and the Git-preservation check without credentials, and its printed LaunchDaemon for the dedicated account (RFC-0008)",
       "requirements": ["REQ-BLD-240", "REQ-BLD-241"],
       "status": "failing",
-      "note": "REQ-BLD-240 is tagged [environment]: it stays failing until a run of the installed LaunchDaemon as the dedicated account on the maintainer's Apple-silicon Mac is recorded as environment evidence (#473, TC-0008-103). Creating the account and installing and loading the job stay with the commander (D2f16-013); #478 adds a reader for the run's status.",
+      "note": "REQ-BLD-240 is tagged [environment]: F-BLD-240 stays failing until a macOS-only test named for its environment proof exists (TC-0008-103); the recorded run of the installed LaunchDaemon as the dedicated account (#483) is rollout evidence. Creating the account and installing and loading the job stay with the commander (D2f16-013); #478 adds a reader for the run's status.",
       "tests": ["tools/ci/test/local-mac-check.test.ts"]
     },
     {
