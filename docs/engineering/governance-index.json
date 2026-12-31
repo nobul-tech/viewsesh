@@ -1468,6 +1468,19 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-041": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-041",
+      "linked_issues": [
+        "#426"
+      ],
+      "linked_requirements": [],
+      "rationale": "The gate reads the committed reports and accepts only a round in which every reviewed RFC passed with all five passes, so a review closed by ruling could not pass it without another full round, which the round limits rule out. Counting the ruled closure as that pass lets the gate and the ruling rule agree, while the record still shows what was reviewed and what was ruled.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
