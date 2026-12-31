@@ -7,9 +7,9 @@
 | --- | ---: | ---: | ---: | --- |
 | `session-commander` | 273080 | 405000 | 131920 | none |
 | `mission-commander` | 228935 | 450000 | 221065 | {brief}, {named} |
-| `rfc-writer` | 522341 (max RFC) | 600000 | 77659 | {rfc}, {brief} |
-| `rfc-reviewer` | 349945 (max RFC) | 360000 | 10055 | {rfc} |
-| `code-agent` | 355977 (max area) | 360000 | 4023 | {area}, {brief} |
+| `rfc-writer` | 522308 (max RFC) | 600000 | 77692 | {rfc}, {brief} |
+| `rfc-reviewer` | 349912 (max RFC) | 360000 | 10088 | {rfc} |
+| `code-agent` | 355944 (max area) | 360000 | 4056 | {area}, {brief} |
 | `code-reviewer` | 49006 | 180000 | 130994 | {diff} |
 | `compliance-verifier` | 0 | 240000 | 240000 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
@@ -88,7 +88,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0005-agent-harness.md` | 406222 | 600000 | 193778 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 249918 | 600000 | 350082 |
 | `rfcs/0007-agent-attestation.md` | 324798 | 600000 | 275202 |
-| `rfcs/0008-repository-build-release.md` | 522341 | 600000 | 77659 |
+| `rfcs/0008-repository-build-release.md` | 522308 | 600000 | 77692 |
 | `rfcs/0009-session-exports.md` | 283357 | 600000 | 316643 |
 | `rfcs/0010-updates.md` | 285141 | 600000 | 314859 |
 | `rfcs/0011-user-interface.md` | 290810 | 600000 | 309190 |
@@ -150,7 +150,7 @@ subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4.
 | `rfcs/0005-agent-harness.md` | 233826 | 360000 | 126174 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 77522 | 360000 | 282478 |
 | `rfcs/0007-agent-attestation.md` | 152402 | 360000 | 207598 |
-| `rfcs/0008-repository-build-release.md` | 349945 | 360000 | 10055 |
+| `rfcs/0008-repository-build-release.md` | 349912 | 360000 | 10088 |
 | `rfcs/0009-session-exports.md` | 110961 | 360000 | 249039 |
 | `rfcs/0010-updates.md` | 112745 | 360000 | 247255 |
 | `rfcs/0011-user-interface.md` | 118414 | 360000 | 241586 |
@@ -208,7 +208,7 @@ area.
 | `cli` | `rfcs/0001-architecture.md#Command line` (4192), `rfcs/0013-application-files-and-logging.md#Requirements` (24083) | 28275 | 360000 | 331725 |
 | `updates` | `rfcs/0010-updates.md` (51813) | 51813 | 360000 | 308187 |
 | `app-security` | `rfcs/0004-threat-model.md` (57591) | 57591 | 360000 | 302409 |
-| `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10781), `rfcs/0008-repository-build-release.md#Requirements` (93102), `rfcs/0008-repository-build-release.md#Design` (149893), `rfcs/0008-repository-build-release.md#Security and privacy` (10011), `rfcs/0040-governance-lifecycle.md#Requirements` (52384), `rfcs/0041-github-issue-governance.md#Requirements` (39806) | 355977 | 360000 | 4023 |
+| `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10781), `rfcs/0008-repository-build-release.md#Requirements` (93102), `rfcs/0008-repository-build-release.md#Design` (149860), `rfcs/0008-repository-build-release.md#Security and privacy` (10011), `rfcs/0040-governance-lifecycle.md#Requirements` (52384), `rfcs/0041-github-issue-governance.md#Requirements` (39806) | 355944 | 360000 | 4056 |
 | `harness` | `rfcs/0005-agent-harness.md` (172894), `rfcs/0007-agent-attestation.md#Requirements` (15446), `rfcs/0014-harness-evaluation.md#Requirements` (37172), `rfcs/0015-agentic-development.md#Requirements` (35173), `rfcs/0016-change-delivery-lifecycle.md#Requirements` (24974), `rfcs/0017-harness-engineering.md` (39127), `rfcs/0023-harness-codex.md#Requirements` (7404), `rfcs/0042-hook-issue-preflight.md#Requirements` (21052) | 353242 | 360000 | 6758 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5697), `rfcs/0008-repository-build-release.md#Test-first gates` (10853), `rfcs/0008-repository-build-release.md#Test isolation` (4711), `rfcs/0015-agentic-development.md#Verification` (4503), `fixtures/AGENTS.md` (1758) | 27522 | 360000 | 332478 |
 | `rfcs` | `rfcs/0021-developer-experience-and-releases.md#Sources standard` (4582), `rfcs/0000-rfc-process.md` (43763), `rfcs/0008-repository-build-release.md#Traceability` (1257), `rfcs/0040-governance-lifecycle.md#Summary` (162), `rfcs/TEMPLATE.md` (4393), `rfcs/README.md` (18776), `docs/engineering/rfc-summary.md` (11626), `docs/engineering/active-decisions.md` (154770) | 239329 | 360000 | 120671 |

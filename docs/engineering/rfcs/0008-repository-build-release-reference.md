@@ -134,9 +134,9 @@ Runbook for the local macOS check's dedicated account and scheduled job
 and [REF-0008-08](#ref-0008-08); REQ-BLD-240, 241; D2f16-013). The
 commander runs it once on the maintainer's Mac. Every row marked `sudo`
 needs his authentication, and agents document these commands and run none
-of them. The names are the defaults: account and group `viewsesh-check`, home `/Users/viewsesh-check`,
-runner checkout `/Users/viewsesh-check/viewsesh`. Manual-page sources are
-RFC-0008's S25.
+of them. The names are the defaults: account and group `viewsesh-check`,
+home `/Users/viewsesh-check`, runner checkout
+`/Users/viewsesh-check/viewsesh`. Manual-page sources are RFC-0008's S25.
 
 Before starting:
 
@@ -265,12 +265,12 @@ leg and a macOS leg no runner acquired gave `needs.test.result` the value
 matrices a macOS leg without a runner hid Windows failures on `main` from
 `report-failure` (S23); that `abandoned` wins over `failure` in every
 matrix is inferred from those runs and from the runner's result-merging
-code (S26). `continue-on-error` keeps a failed macOS job from failing the run (S24).
-Its effect on a job that times out or gets no runner is unproven, so a run
-may still show as failed or cancelled after a macOS outage; the failure
-issue, and not the run's mark, is the signal. The report does not depend
-on `continue-on-error`, because no best-effort job is among the jobs
-`report-failure` needs.
+code (S26). `continue-on-error` keeps a failed macOS job from failing the
+run (S24). Its effect on a job that times out or gets no runner is
+unproven, so a run may still show as failed or cancelled after a macOS
+outage; the failure issue, and not the run's mark, is the signal. The
+report does not depend on `continue-on-error`, because no best-effort job
+is among the jobs `report-failure` needs.
 
 A run on `main` whose required job fails, times out or never gets a runner
 opens one issue, or comments on it while it stays open, from a
@@ -308,7 +308,7 @@ Each part answers one case of REQ-BLD-239 (S23, S24):
 | Only `test-macos` or `bootstrap-macos` fails, times out or gets no runner (`abandoned`) | neither job is in `needs`, so both results read are `success` | silent |
 | A manual run (`workflow_dispatch`) on `main` | the same condition; the body names the event | reports like a push |
 | A rerun of a failed run | the condition is read again for the new attempt | comments again with the same run URL; the body names no attempt, and the repeat is accepted |
-| `report-failure` itself fails | nothing reads its result | the report is lost and nothing signals it but the failed job on the run's page; a recorded limit, owned by the session commander, who opens the issue by hand and reruns the job when he sees one, and revisited with follow-up F1 of the rollout supplement |
+| `report-failure` itself fails | nothing reads its result | the report is lost and nothing signals it but the failed job on the run's page; a recorded limit, owned by the session commander, who opens the issue by hand and reruns the job on seeing one, and revisited with follow-up F1 of the rollout supplement |
 
 The result domain is `success`, `failure`, `cancelled`, `skipped`,
 `abandoned` and any value GitHub adds. The condition compares each result
@@ -320,10 +320,10 @@ not pass (S24). The same documentation says `failure()` returns true if
 an ancestor job fails (S24); that a condition built on it would miss the
 cancelled and abandoned results is inferred from that sentence, since no
 run in S23 used `failure()`. `test` and `bootstrap` carry no `if:`, and the
-workflow check keeps it so (TC-0008-51). On macOS, the
-local macOS check on the maintainer's Mac runs the tests once it is
-installed (REQ-BLD-240; "Local macOS check" below), and Windows and Linux
-stay tested after each merge.
+workflow check keeps it so (TC-0008-51). On macOS, the local macOS check
+on the maintainer's Mac runs the tests once it is installed
+(REQ-BLD-240; "Local macOS check" below), and Windows and Linux stay
+tested after each merge.
 
 ## REF-0008-08
 
@@ -508,29 +508,28 @@ both keys apply only to services loaded into the system domain (S25). The
 command keeps its option name, `--print-launchd`.
 
 `npm run --silent ci:local-mac-check -- --print-launchd` with the options
-below
-prints the job definition and stays read-only: it writes no file, installs
-nothing and starts no process (REQ-BLD-241). The property list goes to
-standard output and nothing else does, so redirecting standard output
-gives the file to install; without `--silent`, npm puts its own script
-banner on standard output first. The printer runs through npm only: the
-plist names npm's CLI script, which npm passes to the command as
-`npm_execpath`, so a start without npm, as by `node` directly, is
-refused with status 2 and an error naming that cause.
-Three command lines go to standard error, each
-on its own line: the install command (`sudo install -m 644 -o root -g
-wheel <file> /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist`),
-the load command (`sudo launchctl bootstrap system
+below prints the job definition and stays read-only: it writes no file,
+installs nothing and starts no process (REQ-BLD-241). The property list
+goes to standard output and nothing else does, so redirecting standard
+output gives the file to install; without `--silent`, npm puts its own
+script banner on standard output first. The printer runs through npm
+only: the plist names npm's CLI script, which npm passes to the command
+as `npm_execpath`, so a start without npm, as by `node` directly, is
+refused with status 2 and an error naming that cause. Three command
+lines go to standard error, each on its own line: the install command
+(`sudo install -m 644 -o root -g wheel <file>
+/Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist`), the
+load command (`sudo launchctl bootstrap system
 /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist`) and the
 unload command (`sudo launchctl bootout
 system/tech.nobul.viewsesh.local-mac-check`). A successful print exits 0.
 Printing is allowed under any user, root included: it runs no stage and
-writes nothing, and the refusal of uid 0 belongs to a run alone.
-The output holds no user ID. Every path the options give or default to is
-a POSIX path joined with `/` on every OS, so that part of the output is
-the same on macOS, Windows and Linux for the same options and its test
-runs on all three; the Node, npm and `git` paths are read from the host
-and differ by machine. Only macOS checks the plist with `plutil`.
+writes nothing, and the refusal of uid 0 belongs to a run alone. The
+output holds no user ID. Every path the options give or default to is a
+POSIX path joined with `/` on every OS, so that part of the output is the
+same on macOS, Windows and Linux for the same options and its test runs
+on all three; the Node, npm and `git` paths are read from the host and
+differ by machine. Only macOS checks the plist with `plutil`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -599,15 +598,14 @@ stale the job fails to start and `status.json` stops changing (#478).
 Setup is a gated sequence that the commander runs once on the Mac: it
 creates the group and the account, gives the account its checkout, the
 pinned Node, dependencies and `python3`, prints the plist as the account,
-installs it as root and loads
-it. Every step that changes the system needs his authentication (`sudo`);
-agents document the commands and run none of them (D2f16-013).
-[REF-0008-06](#ref-0008-06)
-is the runbook: each command, what it does, how to verify it, and the
-rows for starting a run, reading the status, diagnosing a run that
-leaves no log, updating the runner checkout, renewing the tools after
-`.node-version` or `.python-version` changes, and removing the job, the
-account and its home.
+installs it as root and loads it. Every step that changes the system
+needs his authentication (`sudo`); agents document the commands and run
+none of them (D2f16-013). [REF-0008-06](#ref-0008-06) is the runbook:
+each command, what it does, how to verify it, and the rows for starting
+a run, reading the status, diagnosing a run that leaves no log, updating
+the runner checkout, renewing the tools after `.node-version` or
+`.python-version` changes, and removing the job, the account and its
+home.
 
 A run by hand is the installed job started once
 (`sudo launchctl kickstart system/tech.nobul.viewsesh.local-mac-check`),
@@ -617,12 +615,11 @@ default names, is
 `/Users/viewsesh-check/viewsesh/.git/viewsesh/local-mac-check`, and its
 `status.json` is the one status file that counts as local macOS proof.
 The account's home is closed to other accounts, so the maintainer reads
-the files as the account
-(`sudo -u viewsesh-check cat -v <path>`, REF-0008-06); how the reader of
-issue #478 gets access is that issue's to decide. The command run from the
-maintainer's own checkout writes that checkout's state directory instead
-and is for the unit tests with injected stages, not for running `main`'s
-code and not as proof.
+the files as the account (`sudo -u viewsesh-check cat -v <path>`,
+REF-0008-06); how the reader of issue #478 gets access is that issue's to
+decide. The command run from the maintainer's own checkout writes that
+checkout's state directory instead and is for the unit tests with
+injected stages, not for running `main`'s code and not as proof.
 
 The account owns its checkout, `node_modules`, `python3` link and state
 directory, and the stages run code from `main` as that account. A hostile
@@ -638,10 +635,10 @@ The plist is printed as the account from its checkout while that
 checkout is fresh, right after it is cloned or restored, and the
 commander reads the parsed plist (`plutil -p`, step 12 of REF-0008-06)
 before he installs it as root; a plist reprinted after a restore is
-trusted only as far as that reading goes. And
-whoever reads the account's files, the reader of #478 included, treats
-them as data from an untrusted source: a status is evidence that the
-tests ran, and no proof against code written to deceive the check.
+trusted only as far as that reading goes. And whoever reads the
+account's files, the reader of #478 included, treats them as data from
+an untrusted source: a status is evidence that the tests ran, and no
+proof against code written to deceive the check.
 
 Every stage runs the clone's code, while the checker itself runs at
 whatever commit the runner checkout holds, which is why `check.log` names
@@ -655,14 +652,14 @@ run").
 If a run is found under the wrong user or group (the first line of
 `check.log` names the maintainer, an administrator or a group other than
 the account's own) or the account is found holding a credential, the
-session commander asks the commander to stop and remove the job
-(the runbook's "Remove the job" row: `sudo launchctl bootout
+session commander asks the commander to stop and remove the job (the
+runbook's "Remove the job" row: `sudo launchctl bootout
 system/tech.nobul.viewsesh.local-mac-check`, then removal of the plist
 from `/Library/LaunchDaemons`, since an unloaded job whose plist stays
 loads again at the next restart; no agent runs either), records it in an
-issue, and the commander recreates the
-account or the job from the runbook before the check counts as macOS
-proof again (D2f16-013, D40ff-008).
+issue, and the commander recreates the account or the job from the
+runbook before the check counts as macOS proof again (D2f16-013,
+D40ff-008).
 
 Limits of this version, with their owner (the session commander) and the
 point at which each is revisited:

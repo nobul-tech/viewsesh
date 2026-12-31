@@ -114,11 +114,10 @@ Linux jobs gate merges to `main` under committed rulesets. Windows and
 Ubuntu platform jobs run after merges and report failures in an issue;
 GitHub-hosted macOS jobs run there as best effort, and a local check on
 the maintainer's Mac runs the tests on macOS (D1062-009). Automated pull
-requests move
-eligible pins (D7141-094). The naming conventions cover one desktop app
-for every supported OS. Each release has one version, a build identity
-that names the commit and artifacts for each supported OS and architecture.
-Publication requires the maintainer's approval.
+requests move eligible pins (D7141-094). The naming conventions cover one
+desktop app for every supported OS. Each release has one version, a build
+identity that names the commit and artifacts for each supported OS and
+architecture. Publication requires the maintainer's approval.
 
 ## Motivation
 
@@ -155,18 +154,17 @@ only by fast Linux checks ("81) ok lets go with all your suggestions here",
 superseded D7141-095, now D1062-009). Under D7141-103, he settled the
 merge method: "lets use squash, thats decided." Under D7141-104, he chose
 the account that merges to author each squash commit of an agent pull
-request and, after GitHub refused that
-account's noreply address, chose the address it authors under "for now",
-designated as `jose@nobul.tech` in D40ff-004. In session 40ff, he decided
-that GitHub web and app merges pass post-merge attestation without requiring
-CLI `attest squash-body`, adopting multi-paragraph trailer checking on
-`COMMIT_MESSAGES` plus a curated `.github/workflows/merge.yml` workflow
-(`ready-to-merge` label or `/merge` comment, using the GitHub App token of
-D7141-122) while continuing to fail loudly on blank or title-only squash
-bodies such as PR #52 `7a412a4` (D40ff-009, superseding D40ff-002), and
-requiring every failure condition to specify the action to take when
-triggered (D40ff-008). In session 717a, he kept CI on the single
-`main`-scoped Anthropic OIDC federation rule with pull request reviews
+request and, after GitHub refused that account's noreply address, chose the
+address it authors under "for now", designated as `jose@nobul.tech` in
+D40ff-004. In session 40ff, he decided that GitHub web and app merges pass
+post-merge attestation without requiring CLI `attest squash-body`, adopting
+multi-paragraph trailer checking on `COMMIT_MESSAGES` plus a curated
+`.github/workflows/merge.yml` workflow (`ready-to-merge` label or `/merge`
+comment, using the GitHub App token of D7141-122) while continuing to fail
+loudly on blank or title-only squash bodies such as PR #52 `7a412a4` (D40ff-009,
+superseding D40ff-002), and requiring every failure condition to specify the
+action to take when triggered (D40ff-008). In session 717a, he kept CI on the
+single `main`-scoped Anthropic OIDC federation rule with pull request reviews
 staying session-driven (D717a-001), replaced checked-in release-action deny
 rules with server-side enforcement, least-privilege identity/token RBAC and
 explicit per-harness allow rules where needed (D717a-002, superseding
@@ -206,16 +204,15 @@ decision audit), D7141-080 (the age rule covers runtimes and Actions),
 D7141-082 to D7141-087 and D7141-090 (Node 26, Python 3.15, platform list
 and merge policy; D7141-090: macOS builds can be Developer ID signed and
 notarized), D7141-093 and D7141-094 (Actions and automated pin bumps),
-D7141-101 ("Windows 11" means its two newest feature
-updates), D7141-103 (pull requests merge by squash only), D7141-104 (squash
-commits are authored by the merging account), D7141-153 (notarization team
-API key in login keychain profile `viewsesh-notary`), D7141-156 (local macOS
-signing, notarization, stapling and manifest signing on the commander's Mac
-with no Apple secrets in GitHub), D40ff-004 (`jose@nobul.tech` is the
-merging and commander email and may be logged), D40ff-008 (every failure
-condition specifies the action to take when triggered), D40ff-009
-(multi-paragraph trailer checking plus curated `merge.yml` workflow so
-GitHub web and app merges pass post-merge attestation, superseding
+D7141-101 ("Windows 11" means its two newest feature updates), D7141-103 (pull
+requests merge by squash only), D7141-104 (squash commits are authored by the
+merging account), D7141-153 (notarization team API key in login keychain profile
+`viewsesh-notary`), D7141-156 (local macOS signing, notarization, stapling and
+manifest signing on the commander's Mac with no Apple secrets in GitHub),
+D40ff-004 (`jose@nobul.tech` is the merging and commander email and may be
+logged), D40ff-008 (every failure condition specifies the action to take when
+triggered), D40ff-009 (multi-paragraph trailer checking plus curated `merge.yml`
+workflow so GitHub web and app merges pass post-merge attestation, superseding
 D40ff-002), D717a-001 (single `main`-scoped OIDC rule and session-driven
 reviews, superseding D7141-017; partly reversed by D65ce-024 with one
 advisory API review), D717a-002 (server-side enforcement, least-privilege
@@ -794,13 +791,12 @@ each merge and macOS and Windows after it (REQ-BLD-242, D1062-009; the
 GitHub-hosted macOS jobs are best effort, REQ-BLD-237, and the local
 macOS check runs `npm test` and the Git-preservation check on the
 maintainer's Mac, REQ-BLD-240; "Local macOS check" lists what it leaves
-to the best-effort jobs), a
-test skips an OS only through the platform-skip helper (REQ-BLD-080), the
-bootstrap twins run in the `bootstrap` job on all three (REQ-BLD-071,
-072), and a new dependency's evaluation record covers all three
-(REQ-BLD-081). A tool's Phase 2 test runs locally, on the commander's
-Mac, his Windows machine and an Ubuntu container, and its record's
-"Platforms" section names each run (D1062-009).
+to the best-effort jobs), a test skips an OS only through the platform-skip
+helper (REQ-BLD-080), the bootstrap twins run in the `bootstrap` job on all
+three (REQ-BLD-071, 072), and a new dependency's evaluation record covers all
+three (REQ-BLD-081). A tool's Phase 2 test runs locally, on the commander's Mac,
+his Windows machine and an Ubuntu container, and its record's "Platforms"
+section names each run (D1062-009).
 
 ### Toolchain
 
@@ -1220,8 +1216,7 @@ in the tier that reaches its environment (REQ-BLD-031): `e2e/` for the
 packaged app, or a unit or integration file that skips other OSes through
 the platform-skip helper (REQ-BLD-080) for an OS service such as launchd,
 which `platforms.yml` runs on that OS (REQ-BLD-242) and, for macOS, the
-local macOS check runs on the maintainer's Mac (REQ-BLD-240).
-`features:check`
+local macOS check runs on the maintainer's Mac (REQ-BLD-240). `features:check`
 reads `[environment]` beside a row's `[example]` or `[property]` tag and
 looks for an environment test of that requirement in the files the feature
 lists. That test also counts as an example. A row with `[property]` and
@@ -2312,7 +2307,7 @@ for what is tested
 
 | OS | Versions | Architectures | CI runner | Smoke-tested by |
 | --- | --- | --- | --- | --- |
-| macOS | 27 Golden Gate, the current release | arm64 | `xcode-27` (macOS 27.0.1), best effort (REQ-BLD-237) | the best-effort CI jobs when they get a runner, and the local macOS check on the maintainer's Mac for the unit, integration and conformance tiers (REQ-BLD-240); the release smoke run stays per artifact (REQ-BLD-062; "Unresolved questions") |
+| macOS | 27 Golden Gate, the current release | arm64 | `xcode-27` (macOS 27.0.1), best effort (REQ-BLD-237) | the best-effort CI jobs when they get a runner, and the local macOS check on the maintainer's Mac for `npm test` (REQ-BLD-240); the release smoke run stays per artifact (REQ-BLD-062; "Unresolved questions") |
 | Windows | 11, the two newest feature updates (25H2 and 26H2 on 2026-12-09; D7141-101) | x64 | none: GitHub's standard x64 Windows runners run Windows Server | a recorded manual run per release on the newest feature update; the older one (25H2 on 2026-12-09) stays untested on x64, and the release notes say so (REQ-BLD-085) |
 | Windows | 11, as above | arm64 | `windows-11-arm` (25H2, build 26200) | CI for 25H2; a recorded manual run per release for 26H2 |
 | Ubuntu | 26.04 LTS | x64 | `ubuntu-26.04` | CI |

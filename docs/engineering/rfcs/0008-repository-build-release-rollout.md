@@ -84,9 +84,8 @@ REQ-BLD-112).
 
 Made by mission 7141-62-rfc8-accept with v1.9: `platforms.yml`
 (`report-failure` also reports a cancelled job, superseded REQ-BLD-095);
-RFC-0004
-v1.14 (T24 maps RFC-0007's REQ-HRN-023; T3, T12, T13 and T21 map
-REQ-BLD-025, 062 and the since-superseded REQ-BLD-065, now REQ-BLD-117,
+RFC-0004 v1.14 (T24 maps RFC-0007's REQ-HRN-023; T3, T12, T13 and T21
+map REQ-BLD-025, 062 and the since-superseded REQ-BLD-065, now REQ-BLD-117,
 118, 124 and 125); the decision log (D7141-107, this acceptance), the
 design principles (P12), the RFC index (Accepted), the progress log and
 `docs/features.json` (this RFC's features, `failing` until their tests
@@ -228,14 +227,14 @@ a recorded limit with its owner:
   tracker: #473.
 - Creating the dedicated group and standard account on the maintainer's
   Mac, giving the account its runner checkout, the pinned Node and
-  `python3`, and
-  installing and loading the printed LaunchDaemon, by the runbook
+  `python3`, and installing and loading the printed LaunchDaemon, by the
+  runbook
   [REF-0008-06](0008-repository-build-release-reference.md#ref-0008-06)
   (D2f16-013); owner: the commander, whose authentication the steps need;
-  agents run none of them; tracker: #483. Until it is done
-  nothing carries local macOS proof, a gap the session commander owns.
+  agents run none of them; tracker: #483. Until it is done nothing
+  carries local macOS proof, a gap the session commander owns.
 - A reader that reports a missing, failing or stale local status; owner:
-  the session commander; tracker: #478. Until it ships he asks the
+  the session commander; tracker: #478. Until it ships it asks the
   maintainer for the status before a release and when a pull request
   changes macOS-only code (RFC-0008, "Local macOS check").
 - Environment runs, recorded in a pull request's environment evidence: a
@@ -245,8 +244,8 @@ a recorded limit with its owner:
   no issue opens (REQ-BLD-237; tracker: #374, kept open); and one run of
   the installed job on the maintainer's Mac, started by `sudo launchctl
   kickstart` as the dedicated account (REQ-BLD-240; tracker: #483).
-  Owner: the session commander. These runs are rollout
-  evidence. `F-BLD-050` and `F-BLD-240` stay `failing` until a test named
+  Owner: the session commander. These runs are rollout evidence.
+  `F-BLD-050` and `F-BLD-240` stay `failing` until a test named
   `<ID> environment:` exists for each `[environment]` row (REQ-BLD-201),
   which a hosted run cannot be; the test plan says the same. For
   `F-BLD-050` that is a recorded limit, owned by the session commander and
@@ -255,8 +254,8 @@ a recorded limit with its owner:
 - [RFC-0004](../../../rfcs/0004-threat-model.md): map REQ-BLD-240 and 241
   into its threat table with the shared-machine residual (the limits of
   [REF-0008-08](0008-repository-build-release-reference.md#ref-0008-08));
-  owner: the session commander; tracker: #484,
-  whose scope covers T13, T14, T16 and T26.
+  owner: the session commander; tracker: #484, whose scope covers T13,
+  T14, T16 and T26.
 - `README.md`: its platform notes still say a macOS failure opens an issue
   and call macOS CI-tested; change both to the best-effort jobs and the
   local check; owner: the author of the #473 pull request; tracker: #473.
@@ -346,13 +345,13 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
     the run, its event and the commit, and its test checks only those, so
     the action, owner and due date that RFC-0008 v1.16 added are design
     text, and the body leaves out the needed jobs' results, which would
-    tell a runner outage (`abandoned`) from a code fault.
-    Suggested: a new REQ-BLD requirement that supersedes REQ-BLD-239 and
-    adds those fields, passed through `env:` (REQ-BLD-053), with
-    REQ-BLD-239's test row extended to read
-    them from the generated body; or none, if RFC-0014's `harness:status`
-    derives the owner and due date from the fixed title and the issue's
-    opening date, as REQ-HRN-238's due-date rule allows.
+    tell a runner outage (`abandoned`) from a code fault. Suggested: a new
+    REQ-BLD requirement that supersedes REQ-BLD-239 and adds those
+    fields, passed through `env:` (REQ-BLD-053), with REQ-BLD-239's test
+    row extended to read them from the generated body; or none, if
+    RFC-0014's `harness:status` derives the owner and due date from the
+    fixed title and the issue's opening date, as REQ-HRN-238's due-date
+    rule allows.
   - F2, least privilege of the new jobs. No requirement covers
     `gate-review`'s permissions and `main`-only condition or
     `harness-review`'s permissions (REQ-BLD-239 covers `platforms.yml`,
