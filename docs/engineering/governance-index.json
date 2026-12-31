@@ -51596,12 +51596,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-hooks/test/attest-squash.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -51648,12 +51644,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-hooks/test/attest-check-commit.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -51941,11 +51933,9 @@
         },
         "testExistence": {
           "files": [
-            "tools/agent-hooks/test/attest-commit-msg.test.ts",
             "tools/repo-check/test/lefthook.test.ts"
           ],
           "kinds": [
-            "environment",
             "example"
           ]
         }
@@ -51996,12 +51986,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-hooks/test/attest-check-commit.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -60499,12 +60485,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "packages/core/test/ingest-record-properties.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -61698,8 +61680,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "packages/core/test/ingest-record-properties.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -87298,8 +87284,6 @@
         },
         "testExistence": {
           "files": [
-            "packages/cli/test/cli-logging.test.ts",
-            "packages/core/test/logging-events.test.ts",
             "packages/core/test/search.test.ts"
           ],
           "kinds": [
@@ -87409,8 +87393,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "packages/cli/test/cli-logging.test.ts",
+            "packages/core/test/logging-events.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [

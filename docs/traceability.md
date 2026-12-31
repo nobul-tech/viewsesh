@@ -12,7 +12,7 @@ Generated from `rfcs/` and repository test files.
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 18 | 1 | 17 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
-| [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
+| [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 85 | 23 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
@@ -21,7 +21,7 @@ Generated from `rfcs/` and repository test files.
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
-| [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 140 | 206 |
+| [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 141 | 205 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 64 | 40 | 24 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 50 | 15 | 35 |
@@ -493,6 +493,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-ING-038 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-039 | 0003 | `packages/core/test/router.test.ts` |
 | REQ-ING-040 | 0003 | `packages/core/test/router.test.ts` |
+| REQ-ING-041 | 0003 | `packages/core/test/ingest-record-properties.test.ts` |
 | REQ-ISS-001 | 0041 | `tools/repo-check/test/issues-sync.test.ts` |
 | REQ-ISS-002 | 0041 | `tools/repo-check/test/issues-sync.test.ts` |
 | REQ-ISS-003 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
@@ -754,6 +755,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-470 | 0012 | `packages/core/test/logging-events.test.ts`, `packages/core/test/search.test.ts` |
 | REQ-SEC-471 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-473 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-474 | 0012 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/logging-events.test.ts` |
 | REQ-SEC-500 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-501 | 0013 | `packages/core/test/logging.test.ts`, `packages/core/test/paths.test.ts` |
 | REQ-SEC-512 | 0013 | `packages/cli/test/cli.test.ts` |
@@ -1282,7 +1284,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-236 | 0014 |
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
-| REQ-ING-041 | 0003 |
 | REQ-LOG-009 | 0013 |
 | REQ-LOG-011 | 0013 |
 | REQ-LOG-026 | 0013 |
@@ -1456,7 +1457,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-462 | 0012 |
 | REQ-SEC-463 | 0012 |
 | REQ-SEC-466 | 0012 |
-| REQ-SEC-474 | 0012 |
 | REQ-SEC-502 | 0013 |
 | REQ-SEC-503 | 0013 |
 | REQ-SEC-504 | 0013 |
