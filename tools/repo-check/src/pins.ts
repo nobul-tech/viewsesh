@@ -1,4 +1,5 @@
-// Pins check: REQ-BLD-093 / REQ-BLD-132 (RFC-0008, "Toolchain pins", D717a-013).
+// Pins check: REQ-BLD-132 (RFC-0008, "Toolchain pins", D717a-013), which
+// superseded REQ-BLD-093; findings still carry that predecessor's rule ID.
 // The values a workflow pins (a tool's version or SHA-256 in an `env` key,
 // zizmor-action's `version` input, the floor job's NODE_FLOOR_VERSION) equal
 // the ones in .github/tool-pins.json, and each entry's tool-evaluation record
