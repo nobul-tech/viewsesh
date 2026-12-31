@@ -7,6 +7,8 @@ builds on the write-permission and review-record work of [#426][426], which
 blocks it. Move this file to `docs/plans/completed/` once [#475][475] closes
 (`REQ-PRC-100`, `D65ce-045`).
 
+v1.1 (2026-12-31): independent doc review: issue summaries condensed from
+each issue body, a progress section (`REQ-PRC-100`), canonical harness names.
 v1.0 (2026-12-31): initial plan from the read-only audit of
 `tools/agent-sync/` and `agents/` at `c5e9107`.
 
@@ -19,10 +21,12 @@ v1.0 (2026-12-31): initial plan from the read-only audit of
 - [#475][475] (this plan; v0.0): generate every dispatched agent type on
   every harness, with all tools, no self-prompt re-reads and Claude Code
   models per role.
-- [#354][354] (v0.0): tracks native `hook-writer` activation, which
-  `REQ-HRN-174` already requires and this work delivers.
-- [#431][431] (v0.0): owns OpenCode agent generation and its
-  `opencode.jsonc` permission keys; this work leaves OpenCode unchanged.
+- [#354][354] (v0.0): migrates the repository hooks to one responsibility
+  per command across all harnesses; its build step adds the named
+  `hook-writer` agent, which `REQ-HRN-174` requires and this work delivers.
+- [#431][431] (v0.0): adds OpenCode as the fifth v0.0 harness under
+  RFC-0039, including its generated agents and permission policies; this
+  work leaves OpenCode unchanged.
 
 ## Audit summary
 
@@ -50,9 +54,10 @@ At `c5e9107`, `npm run agents:sync -- --check` exits 0, yet:
   profile path (`REQ-HRN-255`).
 - Related drift: the `rfc-reviewer` skill still loads the design principles
   from disk (`D1062-007`); the RFC-0005 "Antigravity subagents" table omits
-  `issue-writer` and misstates the `compliance-verifier` profile; the
-  doc-review workflow launches a generic agent with a 2-versus-3
-  `maxRounds` mismatch.
+  `issue-writer` and says `compliance-verifier` appends no profile, which the
+  generator does; `.claude/workflows/doc-review.js` launches a generic agent
+  instead of `doc-reviewer`, and its help text says `maxRounds` 2 while the
+  code defaults to 3.
 
 Accepted rows in the way: `REQ-HRN-179`, `REQ-HRN-271` and `REQ-HRN-281`
 (read-only frontmatter and tool lists) and `REQ-HRN-255` (profile pointer).
@@ -74,6 +79,12 @@ and its owner's report has been checked against git.
 | Reviews | `compliance-verifier` and `code-reviewer` (Opus), `doc-reviewer` per changed Markdown file | Each returns a passing verdict; fixes loop until both pass (verdict blocks) |
 | Verify and ship | mission commander | `npm run check`, `npm test`, `npm run governance:sync -- --check`, `npm run trace -- --check`, `npm run lint:instructions`, `npm run lint:md` and `npm run guard -- --range origin/main..HEAD` exit 0; PR open with `Closes #475`, `Depends on:` the #426 PR and `## Environment evidence`; checks green; held before merge for the commander (PR URL, head SHA) |
 
+## Progress
+
+- 2026-12-31: audit of `tools/agent-sync/` and `agents/` done at `c5e9107`;
+  [#475][475] filed. Every task above is open; record each task's outcome,
+  evidence and decision IDs here as it finishes (`REQ-PRC-100`).
+
 ## Design choices to settle in the amendment
 
 - **Roster source.** One JSON roster under `agents/` replaces the
@@ -87,11 +98,11 @@ and its owner's report has been checked against git.
 - **All tools.** Claude Code omits `tools` and `disallowedTools`; Cursor sets
   `readonly: false`; Codex stays as it is. Antigravity needs a probe to show
   whether omitting `tools` grants the default set; until then it lists every
-  tool, and the `credential-guard` matcher covers each read tool listed
-  (`REQ-SEC-164`).
+  tool, and the `credential-guard` matcher must cover every read tool on that
+  list (`REQ-SEC-164`).
 - **Models.** Claude Code names the `fable` alias for `rfc-writer` and
   `rfc-reviewer` and `opus` for every other type; Cursor and Antigravity keep
-  `model: inherit` and Codex omits the field. The agent CLI 2.x may read
+  `model: inherit` and Codex omits the field. Cursor agent CLI 2.x may read
   `.claude/agents/`, so its handling of the aliases is probed before merge.
 - **Self-reads.** Sources name the inlined sections instead of their paths;
   base-commit review reads stay (`REQ-HRN-068`, `REQ-HRN-181`,
@@ -101,10 +112,10 @@ and its owner's report has been checked against git.
 ## Verification per harness
 
 Native launch evidence is recorded per surface the maintainer's Mac can run
-(`P18`, `P24`): Claude Code and the agent CLI 2.x (`grok 2.0.31`) and
-Antigravity (`agy`) are installed; Codex and OpenCode are not, so their
-generated files are checked by tests only and named as unobserved in the
-pull request.
+(`P18`, `P24`): Claude Code, Cursor agent CLI 2.x (`grok 2.0.31`) and
+Antigravity (`agy`) are installed. Codex is not, so its generated files are
+checked by tests only and named as unobserved in the pull request; OpenCode
+is neither installed nor changed by this work.
 
 [354]: https://github.com/nobul-tech/viewsesh/issues/354
 [426]: https://github.com/nobul-tech/viewsesh/issues/426
