@@ -4,11 +4,17 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0004)
 
-Archived `Versions:` entries (`v1.0` to `v1.29`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.30`, newest first) moved verbatim
 from `RFC-0004` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.30 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
+  threat verification matrix (`TC-0004-01`) into
+  `0004-threat-model-test-plan.md`, archives `v1.0` to `v1.27` in `-history.md`
+  and adds `## Supplements` while keeping `### Threats` and all 17 requirement
+  rows verbatim (`REQ-GOV-016` to `019`, `D8326-004`, `D8326-010`,
+  `D8326-014`).
 - v1.29 (2026-12-21, mission M8326-003-product-capabilities; no
   requirement changed, D7141-041): maps RFC-0012 REQ-SEC-474 in place of
   superseded 472 in T12 (D8326-002, #379).

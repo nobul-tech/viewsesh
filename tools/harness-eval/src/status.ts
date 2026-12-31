@@ -273,10 +273,10 @@ function collectTracked(open: GitHubIssue[]): IssueEntry[] {
     const isE = i.labels.includes(HARNESS_EVAL_LABEL) && i.title !== STATUS_ISSUE_TITLE;
     const isG = i.title.startsWith('Gate decision due: ');
     const isP = i.title === 'platforms: macOS or Windows tests fail on main' || i.labels.includes('platform-failure');
-    const isBld95 = isP || i.title.includes('REQ-BLD-095') || i.body.includes('REQ-BLD-095');
-    if (!isE && !isG && !isBld95) return [];
+    const isPlatform = isP || i.title.includes('REQ-BLD-239') || i.body.includes('REQ-BLD-239');
+    if (!isE && !isG && !isPlatform) return [];
     const dueDate = dueOf(i.body);
-    const outcome = field(i.body, 'Outcome') ?? (isG ? 'gate-decision' : isBld95 ? 'platform-failure' : 'harness-eval');
+    const outcome = field(i.body, 'Outcome') ?? (isG ? 'gate-decision' : isPlatform ? 'platform-failure' : 'harness-eval');
     return [{ number: i.number, title: i.title, outcome, owner: field(i.body, 'Owner') ?? 'session commander', dueDate }];
   });
 }

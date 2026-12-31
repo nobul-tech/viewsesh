@@ -6,26 +6,60 @@ order and timing.
 
 ## 2026-12-30: session 04abba90 (Claude Code, 2f16)
 
-Delivered [#454](https://github.com/nobul-tech/viewsesh/issues/454) in open
-PR `#485`: dated tool-evaluation snapshots become reference-check archives, a
-repo-wide citation sweep clears every blocking `audit:refs` finding, and
-`npm run audit:refs` joins `npm run check` and the CI `guard` job.
+Delivered [#454](https://github.com/nobul-tech/viewsesh/issues/454) in PR
+`#485` (squash `be0779c3`): dated tool-evaluation snapshots become
+reference-check archives, a repo-wide citation sweep clears every blocking
+`audit:refs` finding, and `npm run audit:refs` joins `npm run check` and the
+CI `guard` job. Made GitHub-hosted macOS runners best effort and added a
+pull-based local macOS check for
+[#473](https://github.com/nobul-tech/viewsesh/issues/473) in open PR `#507`
+under `D1062-009`, `D1062-010` and `D2f16-013`.
 
 - **Done:**
-  - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (squash SHA once
-    merged): implements `D1062-008` in `doc-refs.ts` under `RFC-0040`
+  - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (squash
+    `be0779c3`): implements `D1062-008` in `doc-refs.ts` under `RFC-0040`
     `REQ-GOV-087` to `089` and `094`, sweeps stale citations in 57 files with
     no behavior change, wires `audit:refs` into `check` and `guard`, and
     moves `F-GOV-003` to `passing`.
+  - [#473](https://github.com/nobul-tech/viewsesh/issues/473) in
+    [#507](https://github.com/nobul-tech/viewsesh/pull/507) (open, held for
+    review before merge): recorded `D1062-009` (superseding `D7141-095`),
+    `D1062-010` and `D2f16-013`, amended RFC-0008 to v1.42 with `REQ-BLD-237`
+    to `244`, split the `xcode-27` work into best-effort `test-macos` and
+    `bootstrap-macos` jobs so a job that never gets a runner (`abandoned`) can
+    no longer hide a Windows failure from `report-failure`, and added
+    `npm run ci:local-mac-check` with its printed LaunchDaemon for a dedicated
+    standard account.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
     continuations such as `REQ-BLD-043, 044`, which currently hide
     superseded IDs from the checker.
+  - [#474](https://github.com/nobul-tech/viewsesh/issues/474) (v0.0):
+    automate throwaway macOS virtual-machine runners under `D1062-010`; its
+    first runner job waits on
+    [#486](https://github.com/nobul-tech/viewsesh/issues/486), which raises
+    fork pull-request workflow approval to all outside contributors.
 - **Blocked:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (unified
     governance lifecycle) closes after
     [#454](https://github.com/nobul-tech/viewsesh/issues/454) merges.
+  - [#478](https://github.com/nobul-tech/viewsesh/issues/478) (v0.0; blocked
+    by `#473`): report a failed or stale local macOS check run through
+    `harness:status` or `session-context`.
+  - [#483](https://github.com/nobul-tech/viewsesh/issues/483) (v0.0; blocked
+    by `#473`): one setup command the maintainer authenticates once, with an
+    HTML guide for any step it cannot run, creates the check's account and
+    loads its LaunchDaemon by the `REF-0008-06` runbook (`D2f16-013`); one
+    run is then recorded as `REQ-BLD-240` environment evidence.
+  - [#484](https://github.com/nobul-tech/viewsesh/issues/484) (v0.0; blocked
+    by `#473`): map the local macOS check and its account into the
+    `RFC-0004` threat table and record the residual risks of sharing the
+    maintainer's Mac.
+  - [#488](https://github.com/nobul-tech/viewsesh/issues/488) (v0.0; blocked
+    by `#473`): settle the RFC-0008 local macOS check notes the `#473`
+    review left below finding level, each by a reviewed amendment or a
+    recorded reason.
 
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 
@@ -45,10 +79,10 @@ guidance (`#460`, `25bf8672`, `#424`; follow-up `#454`), closed
 `issue-preflight` (`#457`, `5fcdd272`), implemented `#452` context
 deduplication and the synced `compliance-verifier` profile (`#466`,
 `3daf5793`, `D1062-007`), fixed `#464` Windows `REQ-GOV-063` test parity
-(`#468`, `9c6af64f`, `D7141-095`), fixed `#463` `validateCases` array-index
+(`#468`, `9c6af64f`, `D1062-009`), fixed `#463` `validateCases` array-index
 shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
 `9155c1cc`), and fixed `#470` Windows `REQ-HOK-609` native-realpath and
-`REQ-ISS-007` CPU-timer quantization failures (`D7141-095`).
+`REQ-ISS-007` CPU-timer quantization failures (`D1062-009`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -210,7 +244,7 @@ shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
     indexes under passing `npm run check` and `npm test`.
   - [#468](https://github.com/nobul-tech/viewsesh/pull/468) (`9c6af64f`,
     closing [#464](https://github.com/nobul-tech/viewsesh/issues/464),
-    `D7141-095`): fixed CRLF-fragile `\n`-only fixture replacements in
+    `D1062-009`): fixed CRLF-fragile `\n`-only fixture replacements in
     `tools/md-lint/test/pr-review-check.test.ts` (`delete-design-heading`,
     `delete-fence-in-motivation`, and `modify-fence-in-motivation`) that caused
     empty-commit failures under Git for Windows `core.autocrlf=true`, and added
@@ -229,7 +263,7 @@ shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
     [traceability.md](traceability.md), keeping `F-HRN-220` `failing` per `P8`.
   - Fixed two `windows-2025` `platforms` failures
     ([#470](https://github.com/nobul-tech/viewsesh/issues/470), `RFC-0042`
-    `REQ-HOK-609`, `RFC-0041` `REQ-ISS-007`, `D7141-095`): switched
+    `REQ-HOK-609`, `RFC-0041` `REQ-ISS-007`, `D1062-009`): switched
     `resolveLogDir` in `tools/agent-hooks/src/issue-preflight/log.ts` and
     fixture path canonicalization in
     `tools/agent-hooks/test/issue-preflight-logging.test.ts` from

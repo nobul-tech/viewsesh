@@ -34,7 +34,7 @@ rfcs:
   - "rfcs/0008-repository-build-release.md#Security and privacy"
   - "rfcs/0040-governance-lifecycle.md#Requirements"
   - "rfcs/0041-github-issue-governance.md#Requirements"
-decisions: ["D7141-035", "D7141-057", "D7141-058", "D7141-063", "D7141-070", "D7141-083", "D7141-093", "D7141-094", "D7141-095", "D7141-103", "D7141-104", "D7141-112", "D7141-113", "D7141-153", "D7141-156", "D40ff-004", "D40ff-009", "D717a-002", "D717a-004", "D717a-012", "D717a-013", "D717a-014", "D717a-015", "D717a-016", "D65ce-018", "D65ce-056", "D65ce-057", "D65ce-058", "D65ce-059", "D2432-009", "Df9cf-044", "Df9cf-045", "D8326-023", "D8326-024", "D8efc-003", "D8efc-004", "D2ffd-001", "D2ffd-004", "D2ffd-005", "D2ffd-006", "D1062-001", "D1062-002", "D1062-003", "D1062-005"]
+decisions: ["D7141-035", "D7141-057", "D7141-058", "D7141-063", "D7141-070", "D7141-083", "D7141-093", "D7141-094", "D7141-103", "D7141-104", "D7141-112", "D7141-113", "D7141-153", "D7141-156", "D40ff-004", "D40ff-009", "D717a-002", "D717a-004", "D717a-012", "D717a-013", "D717a-014", "D717a-015", "D717a-016", "D65ce-018", "D65ce-056", "D65ce-057", "D65ce-058", "D65ce-059", "D2432-009", "Df9cf-044", "Df9cf-045", "D8326-023", "D8326-024", "D8efc-003", "D8efc-004", "D2ffd-001", "D2ffd-004", "D2ffd-005", "D2ffd-006", "D1062-001", "D1062-002", "D1062-003", "D1062-005", "D1062-009"]
 principles: ["P11", "P13", "P14", "P16", "P17", "P18", "P25"]
 read-first: []
 invariants:
@@ -81,9 +81,10 @@ tooling, also read `rfcs/0040-governance-lifecycle.md#Requirements`
 (`D1062-002`; run `npm run governance:sync`, `npm run check:refs`, and
 `npm run audit:refs`) and `rfcs/0041-github-issue-governance.md#Requirements`
 (`D1062-003`). Check principles `P11`, `P13`, `P14`, `P16` to `P18`, and
-`P25` plus decisions `D7141-058`, `070`, `094`, `095`, `103`, `156`,
+`P25` plus decisions `D7141-058`, `070`, `094`, `103`, `156`,
 `D40ff-009`, `D717a-002`, `004`, `012` to `016`, `D8efc-003`, `004`,
-`D2ffd-001`, `004` to `006`, `D1062-001` to `003`, and `D1062-005`.
+`D2ffd-001`, `004` to `006`, `D1062-001` to `003`, `D1062-005`, and
+`D1062-009`.
 
 - `BLD-1` (`REQ-SEC-199`): Pin dependencies, tool binaries, and Actions by
   exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-131`, `231` to

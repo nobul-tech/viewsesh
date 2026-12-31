@@ -13,4 +13,7 @@ G5 docs/engineering/tool-evaluations/lefthook.md lefthook@evilmartians.com -- th
 G5 docs/research/7141-74-runner-spikes.md runner -- the account of GitHub-hosted macOS and Linux runners, quoted from job logs; names no person
 G5 docs/research/7141-74-runner-spikes.md runneradmin -- the account of GitHub-hosted Windows runners, quoted from job logs; names no person
 G5 docs/research/7141-74-runner-spikes.md RUNNER~1 -- the 8.3 short name of the Windows runner account, a finding of spike S3; names no person
+G5 ** viewsesh-check -- the dedicated service account of the local macOS check (D2f16-013, RFC-0008 REQ-BLD-241); names no person
+G5 rfcs/0008-repository-build-release.md www -- the system account in Apple's dscl manual page example, quoted in a source entry; names no person
+G5 docs/engineering/rfcs/0008-repository-build-release-test-plan.md ci-mac -- a made-up account name in a --user negative control; names no person
 G6 docs/engineering/governance-index.json * -- compiled RFC-0040 REQ-GOV-073 governance index (2.5 MiB across >2000 requirements); content still scanned

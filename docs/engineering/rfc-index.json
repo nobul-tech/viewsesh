@@ -494,7 +494,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 57730,
+      "chars": 57591,
       "created": "2026-12-08",
       "decisions": [
         "D40ff-001",
@@ -593,7 +593,7 @@
         "v0.1"
       ],
       "title": "Threat model",
-      "version": "1.32"
+      "version": "1.33"
     },
     {
       "accepted_by": "D7141-098",
@@ -1041,12 +1041,14 @@
         "v1.30 by mission 2882-56-isolation",
         "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
       ],
-      "chars": 256456,
+      "chars": 288980,
       "created": "2026-12-09",
       "decisions": [
         "D1062-006",
+        "D1062-009",
         "D2432-009",
         "D2882-007",
+        "D2f16-013",
         "D2ffd-001",
         "D2ffd-004",
         "D40ff-004",
@@ -1070,12 +1072,12 @@
         "D7141-090",
         "D7141-093",
         "D7141-094",
-        "D7141-095",
         "D7141-103",
         "D7141-104",
         "D7141-117",
         "D7141-122",
         "D7141-149",
+        "D7141-152",
         "D7141-153",
         "D7141-156",
         "D717a-002",
@@ -1108,7 +1110,7 @@
         "0038",
         "0040"
       ],
-      "open_questions": 11,
+      "open_questions": 16,
       "out_links": [
         "0000",
         "0001",
@@ -1144,7 +1146,7 @@
       ],
       "requirements_by_domain": {
         "BLD": {
-          "active": 157,
+          "active": 162,
           "active_ranges": [
             "001..035",
             "037..043",
@@ -1152,9 +1154,9 @@
             "055..064",
             "066..067",
             "069..072",
-            "074..085",
+            "074..078",
+            "080..085",
             "089..092",
-            "095",
             "097..104",
             "110..112",
             "116..129",
@@ -1164,9 +1166,10 @@
             "192..193",
             "200..203",
             "210..225",
-            "227..236"
+            "227",
+            "229..244"
           ],
-          "superseded": 21,
+          "superseded": 24,
           "superseded_ids": [
             "REQ-BLD-036",
             "REQ-BLD-044",
@@ -1174,11 +1177,13 @@
             "REQ-BLD-065",
             "REQ-BLD-068",
             "REQ-BLD-073",
+            "REQ-BLD-079",
             "REQ-BLD-086",
             "REQ-BLD-087",
             "REQ-BLD-088",
             "REQ-BLD-093",
             "REQ-BLD-094",
+            "REQ-BLD-095",
             "REQ-BLD-096",
             "REQ-BLD-113",
             "REQ-BLD-114",
@@ -1188,7 +1193,8 @@
             "REQ-BLD-190",
             "REQ-BLD-191",
             "REQ-BLD-194",
-            "REQ-BLD-226"
+            "REQ-BLD-226",
+            "REQ-BLD-228"
           ]
         }
       },
@@ -1228,7 +1234,10 @@
           "permanentIds": [
             "REF-0008-03",
             "REF-0008-04",
-            "REF-0008-05"
+            "REF-0008-05",
+            "REF-0008-06",
+            "REF-0008-07",
+            "REF-0008-08"
           ]
         },
         {
@@ -1252,7 +1261,7 @@
         "v0.1"
       ],
       "title": "Repository, build and release",
-      "version": "1.41"
+      "version": "1.42"
     },
     {
       "accepted_by": "D7141-099",
@@ -1452,7 +1461,7 @@
       "authors": [
         "mission 7141-66-ui-rfc for session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 57536,
+      "chars": 57482,
       "created": "2026-12-09",
       "decisions": [],
       "description": "Desktop main window layout, provenance band, detail panel, keyboard model, OS menus, theming and WCAG 2.2 AA accessibility.",
@@ -1534,7 +1543,7 @@
         "v0.1"
       ],
       "title": "User interface",
-      "version": "1.10"
+      "version": "1.11"
     },
     {
       "accepted_by": "D717a-009",
@@ -1796,7 +1805,7 @@
       "authors": [
         "mission 7141-73-harness-rfcs for session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 130998,
+      "chars": 130627,
       "created": "2026-12-09",
       "decisions": [
         "D2432-003",
@@ -1935,7 +1944,7 @@
         "v0.1"
       ],
       "title": "Harness evaluation",
-      "version": "1.14"
+      "version": "1.15"
     },
     {
       "accepted_by": "D717a-011",
@@ -1943,10 +1952,11 @@
       "authors": [
         "mission 40ff-13-rfc15-process for session commander 40ff (Antigravity), for the maintainer"
       ],
-      "chars": 84446,
+      "chars": 85458,
       "created": "2026-12-11",
       "decisions": [
         "D1062-006",
+        "D1062-009",
         "D2ffd-005",
         "D40ff-003",
         "D40ff-007",
@@ -1972,7 +1982,6 @@
         "D7141-074",
         "D7141-081",
         "D7141-087",
-        "D7141-095",
         "D7141-103",
         "D7141-125",
         "D717a-005",
@@ -2018,17 +2027,19 @@
           "active": 50,
           "active_ranges": [
             "001..011",
-            "013..017",
+            "013",
+            "015..017",
             "019",
             "023..026",
             "080..083",
             "095..102",
             "105..106",
-            "120..134"
+            "120..135"
           ],
-          "superseded": 8,
+          "superseded": 9,
           "superseded_ids": [
             "REQ-PRC-012",
+            "REQ-PRC-014",
             "REQ-PRC-018",
             "REQ-PRC-020",
             "REQ-PRC-021",
@@ -2077,7 +2088,7 @@
         "v0.2"
       ],
       "title": "Agentic development process",
-      "version": "1.16"
+      "version": "1.17"
     },
     {
       "accepted_by": "D0ea4-001",
@@ -2090,7 +2101,7 @@
         "Mission M2ffd-006-rfc0040-governance-lifecycle revised v1.7",
         "Mission M1062-005-accept-rfcs-0040-0041-0042 revised v1.8"
       ],
-      "chars": 95232,
+      "chars": 95087,
       "created": "2026-12-13",
       "decisions": [
         "D2882-044",
@@ -2230,7 +2241,7 @@
         "v0.0"
       ],
       "title": "Change delivery lifecycle",
-      "version": "1.10"
+      "version": "1.11"
     },
     {
       "accepted_by": null,
@@ -2646,12 +2657,12 @@
       "authors": [
         "mission 65ce-14-5-write-rfc21 of mission 65ce-14-dx-dev-environment-and-releases, for Session Commander 65ce (Claude Code), for the maintainer"
       ],
-      "chars": 42317,
+      "chars": 42148,
       "created": "2026-12-13",
       "decisions": [
+        "D1062-009",
         "D65ce-061",
         "D7141-029",
-        "D7141-095",
         "D7141-149"
       ],
       "description": "Developer experience, dev build flavour, release candidates and repository sources standard.",
@@ -2740,7 +2751,7 @@
         "v0.2"
       ],
       "title": "Developer experience, development builds and releases",
-      "version": "1.7"
+      "version": "1.8"
     },
     {
       "accepted_by": null,

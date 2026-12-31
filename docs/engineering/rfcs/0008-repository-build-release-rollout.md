@@ -7,7 +7,7 @@
 ## REF-0008-01
 
 Historical and pending companion-document rollout records for v1.0 through
-v1.34 (referenced from
+v1.34, and for v1.42 (referenced from
 [RFC-0008, "Changes other documents need"](../../../rfcs/0008-repository-build-release.md#changes-other-documents-need)):
 
 Made with v1.1 (mission 7141-38, review after): RFC-0001 v1.7
@@ -49,12 +49,13 @@ since root commit `d505f5d`).
 Made by mission 7141-53 (on `main` since root commit `d505f5d`), from
 7141-45's branch: `ci.yml` gates pull requests on Linux only, its `test` on
 `ubuntu-24.04` and `ubuntu-26.04`; `platforms.yml` runs `test` on `xcode-27`
-and `windows-2025`, with `report-failure` (D7141-085, D7141-095);
+and `windows-2025`, with `report-failure` (D7141-085, superseded D7141-095);
 `.github/dependabot.yml` asks for daily updates with a 30-day cooldown
 (D7141-094); `.node-version`, `.python-version` and
 `.github/bot-authors.json` exist; the Actions record's "Status" line
 records the approval by exception (D7141-093); AGENTS.md step 4 and the
-README's supported-platform table follow D7141-085 and D7141-095.
+README's supported-platform table follow D7141-085 and the
+since-superseded D7141-095, now D1062-009.
 
 Made by mission 7141-54-followups with v1.5: RFC-0001 v1.11 (REQ-CLI-006
 names the `tool-pins.json` floor) and RFC-0004 v1.11 (T13 maps
@@ -82,13 +83,13 @@ REQ-HRN-101, now REQ-HRN-102, and the since-superseded REQ-BLD-086, now
 REQ-BLD-112).
 
 Made by mission 7141-62-rfc8-accept with v1.9: `platforms.yml`
-(`report-failure` also reports a cancelled job, REQ-BLD-095); RFC-0004
-v1.14 (T24 maps RFC-0007's REQ-HRN-023; T3, T12, T13 and T21 map
-REQ-BLD-025, 062 and the since-superseded REQ-BLD-065, now REQ-BLD-117,
-118, 124 and 125); the decision log (D7141-107, this acceptance), the
-design principles (P12), the RFC index (Accepted), the progress log and
-`docs/features.json` (this RFC's features, `failing` until their tests
-pass).
+(`report-failure` also reports a cancelled job, the since-superseded
+REQ-BLD-095, now REQ-BLD-239); RFC-0004 v1.14 (T24 maps RFC-0007's
+REQ-HRN-023; T3, T12, T13 and T21 map REQ-BLD-025, 062 and the
+since-superseded REQ-BLD-065, now REQ-BLD-117, 118, 124 and 125); the
+decision log (D7141-107, this acceptance), the design principles (P12),
+the RFC index (Accepted), the progress log and `docs/features.json` (this
+RFC's features, `failing` until their tests pass).
 
 Made by mission 7141-73-harness-rfcs with v1.10: RFC-0005 v1.6 (the area
 rules, `verify`, `lint:instructions` and the `test-first` hook), RFC-0014
@@ -211,6 +212,63 @@ Mission 65ce-30 added the
 [proof-tag check](../../../agents/prompts/compliance-verifier.md#verify-in-this-order)
 to the compliance review (S7).
 
+Needed for v1.42 (#473, D1062-009, D2f16-013; v0.0), each with its owner
+and tracker. The first two land in the #473 pull request. The others
+outlive it, each under an issue that stays open after #473 closes or as
+a recorded limit with its owner:
+
+- `.github/workflows/platforms.yml`: the `test-macos` and
+  `bootstrap-macos` jobs, the 20-minute limits and the `report-failure`
+  condition (REQ-BLD-237 to 239), with the workflow check and its tests
+  in `tools/repo-check` (REQ-BLD-244); owner: the author of the #473 pull
+  request; tracker: #473.
+- `npm run ci:local-mac-check` and `tools/ci/src/local-mac-check.ts`
+  (REQ-BLD-240, 241); owner: the author of the #473 pull request;
+  tracker: #473.
+- Creating the dedicated group and standard account on the maintainer's
+  Mac, giving the account its runner checkout, the pinned Node and
+  `python3`, and installing and loading the printed LaunchDaemon, by the
+  runbook
+  [REF-0008-06](0008-repository-build-release-reference.md#ref-0008-06)
+  (D2f16-013); owner: the commander, whose authentication the steps need;
+  agents run none of them; tracker: #483. Until it is done nothing
+  carries local macOS proof, a gap the session commander owns.
+- A reader that reports a missing, failing or stale local status; owner:
+  the session commander; tracker: #478. Until it ships it asks the
+  maintainer for the status before a release and when a pull request
+  changes macOS-only code (RFC-0008, "Local macOS check").
+- Environment runs, recorded in a pull request's environment evidence: a
+  run on `main` with a failed, timed-out or runner-less required job that
+  opens or updates the issue (REQ-BLD-239; tracker: #374); one with a
+  macOS job that fails or gets no runner while the required jobs pass and
+  no issue opens (REQ-BLD-237; tracker: #374, kept open); and one run of
+  the installed job on the maintainer's Mac, started by
+  `sudo launchctl kickstart` as the dedicated account (REQ-BLD-240;
+  tracker: #483). Owner: the session commander. These runs are rollout
+  evidence.
+  `F-BLD-050` and `F-BLD-240` stay `failing` until a test named
+  `<ID> environment:` exists for each `[environment]` row (REQ-BLD-201),
+  which a hosted run cannot be; the test plan says the same. For
+  `F-BLD-050` that is a recorded limit, owned by the session commander and
+  revisited when #374's run is recorded; the `REQ-BLD-240 environment:`
+  test comes with #483.
+- [RFC-0004](../../../rfcs/0004-threat-model.md): map REQ-BLD-240 and 241
+  into its threat table with the shared-machine residual (the limits of
+  [REF-0008-08](0008-repository-build-release-reference.md#ref-0008-08));
+  owner: the session commander; tracker: #484, whose scope covers T13,
+  T14, T16 and T26.
+- `README.md`: its platform notes still say a macOS failure opens an issue
+  and call macOS CI-tested; change both to the best-effort jobs and the
+  local check; owner: the author of the #473 pull request; tracker: #473.
+- Throwaway macOS runners, which replace the local check (D1062-010);
+  owner: the session commander; tracker: #474.
+- The failure issue's title, which names macOS though macOS never opens
+  it: rename with the open issue and `harness:status` migrated. No open
+  issue covers it (#478 is the status reader's and #374 the live-run
+  proof's), so it stands here as a recorded limit beside follow-ups F1
+  and F2 below; owner: the session commander, who files an issue when one
+  of the three is taken up.
+
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
@@ -284,17 +342,20 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `--release <tag>` modes (REQ-HRN-208, 249).
 - Follow-ups that need a requirement, targeted for v0.1 in a later
   amendment of RFC-0008:
-  - F1, `report-failure`'s issue body. REQ-BLD-095 asks only that it name
+  - F1, `report-failure`'s issue body. REQ-BLD-239 asks only that it name
     the run, its event and the commit, and its test checks only those, so
-    the action, owner and due date this version adds are design text.
-    Suggested: a new REQ-BLD requirement that supersedes REQ-BLD-095 and
-    adds the three fields, with REQ-BLD-095's test row extended to read
-    them from the generated body; or none, if RFC-0014's `harness:status`
-    derives the owner and due date from the fixed title and the issue's
-    opening date, as REQ-HRN-238's due-date rule allows.
+    the action, owner and due date that RFC-0008 v1.16 added are design
+    text, and the body leaves out the needed jobs' results, which would
+    tell a runner outage (`abandoned`) from a code fault. Suggested: a new
+    REQ-BLD requirement that supersedes REQ-BLD-239 and adds those
+    fields, passed through `env:` (REQ-BLD-053), with REQ-BLD-239's test
+    row extended to read them from the generated body; or none, if
+    RFC-0014's `harness:status` derives the owner and due date from the
+    fixed title and the issue's opening date, as REQ-HRN-238's due-date
+    rule allows.
   - F2, least privilege of the new jobs. No requirement covers
     `gate-review`'s permissions and `main`-only condition or
-    `harness-review`'s permissions (REQ-BLD-095 covers `platforms.yml`,
+    `harness-review`'s permissions (REQ-BLD-239 covers `platforms.yml`,
     RFC-0014 REQ-HRN-234 and 242 cover `harness-eval.yml`). Suggested: a
     requirement in RFC-0005 for `gates.yml` and a new REQ-BLD requirement
     for `release.yml`'s `harness-review`, each with a workflow-check test
@@ -317,6 +378,9 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   arrive with the scripts they run, the `floor` job setting up its floor
   release with the same SHA-256 check (REQ-BLD-013); `pins.yml` arrives
   with the App (v0.0; floor v0.1; v0.2 App split & `gh attestation verify`).
+  Each job that lands in `platforms.yml` is a required job on its Windows
+  and Linux runners, joins `report-failure`'s `needs` and condition, and
+  takes a best-effort macOS twin (REQ-BLD-237, 239).
 
 ## REF-0008-02
 

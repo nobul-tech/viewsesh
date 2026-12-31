@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-09"
 accepted_by: D7141-107
 created: "2026-12-09"
-version: "1.41"
+version: "1.42"
 target:
   - v0.0
   - v0.1
@@ -54,6 +54,24 @@ superseded_by: []
 
 Versions:
 
+- v1.42 (2026-12-30 UTC-8, `#473`, `D1062-009`, `D2f16-013`; mission
+  Mbbc4-003-rfc0008-amendment): makes GitHub-hosted macOS jobs of
+  `platforms.yml` best effort (new `REQ-BLD-237`), sets the `bootstrap`
+  timeouts (new `REQ-BLD-238`), supersedes `REQ-BLD-095` with `REQ-BLD-239`
+  (failure issue for the required jobs only) and `REQ-BLD-244` (the
+  repository-wide `issues: write` list), supersedes `REQ-BLD-079` with
+  `REQ-BLD-242` and `REQ-BLD-228` with `REQ-BLD-243` (macOS runs in the
+  best-effort jobs and the local check), and adds the local macOS check
+  (new `REQ-BLD-240`, `241`; Requirements and Design, "Local macOS check";
+  `ci:local-mac-check` in "Script contract"; `TC-0008-51`, `TC-0008-101`
+  to `105`). Design, "CI workflows" gives the `report-failure` condition,
+  which reads each needed result as other than `success` so the
+  undocumented `abandoned` result reports (sources `S23` to `S26`). The
+  scheduled check is a LaunchDaemon under a dedicated standard account
+  (`D2f16-013`). Design detail lives in `REF-0008-06` (setup runbook),
+  `REF-0008-07` (defect and case tables) and `REF-0008-08` (local check).
+  Prose citations of superseded `D7141-095` move to `D1062-009`
+  (`D1062-001`). Archives `v1.39` in `-history.md`.
 - v1.41 (2026-12-30, `#425`; no requirement changed, `D7141-041`): aligns
   `### Naming conventions` (six managed labels omitting retired `rfi` and live
   `REQ-ISS-014` maintenance title), `### Script contract` (`issues:sync`,
@@ -80,10 +98,7 @@ Versions:
   records live `governance:sync -- --check`, `#454`-deferred `audit:refs`
   wiring and live `<mergeBase>` `REQ-BLD-055` bot-exemption narrowing, and
   archives `v1.37` in `-history.md`.
-- v1.39 (2026-12-28, M1062-010) adds `REQ-BLD-236` (`F-BLD-043`, `TC-0008-100`,
-  `D1062-006`) requiring deterministic seeded `[property]` tests (`>= 100`
-  inputs or exhaustive finite-domain proofs) and archives `v1.36`.
-- Older versions (v1.0 to v1.38): see
+- Older versions (v1.0 to v1.39): see
   [version history](../docs/engineering/rfcs/0008-repository-build-release-history.md).
 
 ## Summary
@@ -95,12 +110,14 @@ share one Git repository, lockfile and pinned Node and npm versions
 Python 3 with its standard library only (D7141-058). Common npm scripts
 support local checks, hooks and CI, including test-first checks and
 [RFC-0000's traceability rules](0000-rfc-process.md#traceability).
-Linux jobs gate merges to `main` under committed rulesets. macOS and
-Windows jobs run after merges (D7141-095). Automated pull requests move
-eligible pins (D7141-094). The naming conventions cover one desktop app
-for every supported OS. Each release has one version, a build identity
-that names the commit and artifacts for each supported OS and architecture.
-Publication requires the maintainer's approval.
+Linux jobs gate merges to `main` under committed rulesets. Windows and
+Ubuntu platform jobs run after merges and report failures in an issue;
+GitHub-hosted macOS jobs run there as best effort, and a local check on
+the maintainer's Mac runs the tests on macOS (D1062-009). Automated pull
+requests move eligible pins (D7141-094). The naming conventions cover one
+desktop app for every supported OS. Each release has one version, a build
+identity that names the commit and artifacts for each supported OS and
+architecture. Publication requires the maintainer's approval.
 
 ## Motivation
 
@@ -134,20 +151,20 @@ they make sense, yes now and yes later", D7141-087). He also approved the
 Actions by exception ("79) approved as suggested", D7141-093), pins moved by
 automated pull requests ("80) approved.", D7141-094) and pull requests gated
 only by fast Linux checks ("81) ok lets go with all your suggestions here",
-D7141-095). Under D7141-103, he settled the merge method: "lets use squash,
-thats decided." Under D7141-104, he chose the account that merges to author
-each squash commit of an agent pull request and, after GitHub refused that
-account's noreply address, chose the address it authors under "for now",
-designated as `jose@nobul.tech` in D40ff-004. In session 40ff, he decided
-that GitHub web and app merges pass post-merge attestation without requiring
-CLI `attest squash-body`, adopting multi-paragraph trailer checking on
-`COMMIT_MESSAGES` plus a curated `.github/workflows/merge.yml` workflow
-(`ready-to-merge` label or `/merge` comment, using the GitHub App token of
-D7141-122) while continuing to fail loudly on blank or title-only squash
-bodies such as PR #52 `7a412a4` (D40ff-009, superseding D40ff-002), and
-requiring every failure condition to specify the action to take when
-triggered (D40ff-008). In session 717a, he kept CI on the single
-`main`-scoped Anthropic OIDC federation rule with pull request reviews
+superseded D7141-095, now D1062-009). Under D7141-103, he settled the
+merge method: "lets use squash, thats decided." Under D7141-104, he chose
+the account that merges to author each squash commit of an agent pull
+request and, after GitHub refused that account's noreply address, chose the
+address it authors under "for now", designated as `jose@nobul.tech` in
+D40ff-004. In session 40ff, he decided that GitHub web and app merges pass
+post-merge attestation without requiring CLI `attest squash-body`, adopting
+multi-paragraph trailer checking on `COMMIT_MESSAGES` plus a curated
+`.github/workflows/merge.yml` workflow (`ready-to-merge` label or `/merge`
+comment, using the GitHub App token of D7141-122) while continuing to fail
+loudly on blank or title-only squash bodies such as PR #52 `7a412a4` (D40ff-009,
+superseding D40ff-002), and requiring every failure condition to specify the
+action to take when triggered (D40ff-008). In session 717a, he kept CI on the
+single `main`-scoped Anthropic OIDC federation rule with pull request reviews
 staying session-driven (D717a-001), replaced checked-in release-action deny
 rules with server-side enforcement, least-privilege identity/token RBAC and
 explicit per-harness allow rules where needed (D717a-002, superseding
@@ -159,7 +176,17 @@ Connect team API key in his login keychain as `viewsesh-notary` (D7141-153)
 and directed "133) sign and notorize wherever it is easiest.  i like
 automating it as much as possible" (read as D7141-156, review after: local
 macOS signing, notarization, stapling and manifest signing in one command on
-his Mac, keeping Apple credentials out of GitHub secrets).
+his Mac, keeping Apple credentials out of GitHub secrets). On 2026-12-30,
+after GitHub's hosted macOS runners repeatedly failed to start on `main`
+and a macOS job without a runner kept three Windows failures out of the
+failure issue (#473, #374; S23), he ruled that those runners block
+nothing and are optional and best effort, and approved a pull-based local
+check on his Mac with no self-hosted runner (D1062-009, which supersedes
+D7141-095 and carries its other clauses forward). Throwaway macOS runners
+follow under D1062-010 (#474). Asked whether that check should run as his
+own user, he chose best practice and offered to authenticate where root
+is needed, read as a dedicated standard account whose creation and job
+installation stay his own gated steps (D2f16-013, review after).
 
 Decisions this builds on ([decision log](../docs/decisions.md)): D7141-001
 (the repository), D7141-002 (MIT), D7141-004 (three OSes), D7141-009 (free
@@ -176,17 +203,16 @@ exception and delegated RFC acceptance), D7141-075 to D7141-077 (the
 decision audit), D7141-080 (the age rule covers runtimes and Actions),
 D7141-082 to D7141-087 and D7141-090 (Node 26, Python 3.15, platform list
 and merge policy; D7141-090: macOS builds can be Developer ID signed and
-notarized), D7141-093 to D7141-095 (Actions, automated pin bumps and fast
-Linux PR checks), D7141-101 ("Windows 11" means its two newest feature
-updates), D7141-103 (pull requests merge by squash only), D7141-104 (squash
-commits are authored by the merging account), D7141-153 (notarization team
-API key in login keychain profile `viewsesh-notary`), D7141-156 (local macOS
-signing, notarization, stapling and manifest signing on the commander's Mac
-with no Apple secrets in GitHub), D40ff-004 (`jose@nobul.tech` is the
-merging and commander email and may be logged), D40ff-008 (every failure
-condition specifies the action to take when triggered), D40ff-009
-(multi-paragraph trailer checking plus curated `merge.yml` workflow so
-GitHub web and app merges pass post-merge attestation, superseding
+notarized), D7141-093 and D7141-094 (Actions and automated pin bumps),
+D7141-101 ("Windows 11" means its two newest feature updates), D7141-103 (pull
+requests merge by squash only), D7141-104 (squash commits are authored by the
+merging account), D7141-153 (notarization team API key in login keychain profile
+`viewsesh-notary`), D7141-156 (local macOS signing, notarization, stapling and
+manifest signing on the commander's Mac with no Apple secrets in GitHub),
+D40ff-004 (`jose@nobul.tech` is the merging and commander email and may be
+logged), D40ff-008 (every failure condition specifies the action to take when
+triggered), D40ff-009 (multi-paragraph trailer checking plus curated `merge.yml`
+workflow so GitHub web and app merges pass post-merge attestation, superseding
 D40ff-002), D717a-001 (single `main`-scoped OIDC rule and session-driven
 reviews, superseding D7141-017; partly reversed by D65ce-024 with one
 advisory API review), D717a-002 (server-side enforcement, least-privilege
@@ -198,8 +224,14 @@ on every planned item), D717a-012 (`/merge`-only `merge.yml`), D717a-013
 `ci:dependency-gate` and single-source `.github/tool-pins.json`), D717a-014
 (strict v0.0 approval for `<30d` unapproved transitive security updates),
 D717a-015 (`viewsesh-bot` per-workflow token down-scoping for `pins.yml`),
-D717a-016 (`red-first` conditional PR comment) and D717a-017 (trial CI
-Anthropic OIDC with `HARNESS_EVAL_CI_ENABLED=false` Plan B contingency).
+D717a-016 (`red-first` conditional PR comment), D717a-017 (trial CI
+Anthropic OIDC with `HARNESS_EVAL_CI_ENABLED=false` Plan B contingency),
+D1062-009 (fast Linux PR checks, required Windows and Ubuntu jobs after a
+merge, best-effort GitHub-hosted macOS jobs and the local macOS check,
+superseding D7141-095), D1062-010 (throwaway macOS runners, #474; the
+local check tests `main` on macOS until they ship) and D2f16-013 (the
+scheduled local check runs under a dedicated standard account, set up by
+the commander).
 
 Evidence: research [7141-5](../docs/research/7141-5-oss-devops-plan.md)
 sections 3, 5, 9 and 10;
@@ -247,7 +279,8 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-226 | Superseded by REQ-BLD-234 (v1.37). Every `historyRefs` entry in `tools/repo-check/naming.json` and `docs/engineering/repo-inventory.json` shall resolve to a canonical relationship ID in `docs/engineering/357-replacements.csv` or an adopted supersession link with no cycles or contradictory active replacements, and if any `historyRefs` entry is unresolved, cyclic or contradictory, then `npm run inventory -- --check` shall exit non-zero naming the path, offending `historyRefs` entry, reason, owner, repair (update `historyRefs` or `docs/engineering/357-replacements.csv`) and retest command; if a declaration marks a path `retired` or removes a path while active unmigrated consumers remain listed, then `npm run inventory -- --check` shall exit non-zero naming the path, remaining consumers, owner, migration repair and retest command (D2432-002, Df9cf-044, Df9cf-050, D40ff-008). [example] |
 | REQ-BLD-234 | Every `historyRefs` entry in `tools/repo-check/naming.json` and `docs/engineering/repo-inventory.json` shall resolve to a canonical decision ID (`D<sid4>-<nnn>`), requirement ID (`REQ-<AREA>-<NNN>`) or adopted supersession link in canonical inline sources (`docs/decisions.md` `superseded_by`, `rfcs/*.md` `Superseded by`) or derived `docs/engineering/governance-index.json` (`D2ffd-001`) with zero cycles or contradictory active replacements, and if any `historyRefs` entry is unresolved, cyclic or contradictory, then `npm run inventory -- --check` shall exit non-zero naming the path, offending `historyRefs` entry, reason, owner, repair (update `historyRefs` or canonical inline governance sources and rerun `npm run governance:sync`) and retest command; if a declaration marks a path `retired` or removes a path while active unmigrated consumers remain listed, then `npm run inventory -- --check` shall exit non-zero naming the path, remaining consumers, owner, migration repair and retest command (`D2ffd-001`, `D2432-009`, `Df9cf-044`, `D40ff-008`). [example] |
 | REQ-BLD-227 | If any declaration in `tools/repo-check/naming.json`, any generated entry of `docs/engineering/repo-inventory.json` or any tracked path lacks a valid owner handle or `.github/CODEOWNERS` resolution, then `npm run inventory` and `npm run inventory -- --check` shall stop without writing partial inventory output, exit non-zero and route the diagnostic to the repository maintainer fallback with the safe path identifier, declaration or artifact ID, reason, repair steps and retest command, without echoing unsafe path or payload text (D2432-009, D40ff-008). [example] |
-| REQ-BLD-228 | The root `package.json` shall define `inventory` (`tools/repo-check/src/inventory.ts`) in Design, "Script contract", and `npm run check` shall run `npm run inventory -- --check` so Linux PR CI and post-merge macOS and Windows runs verify inventory parity across all three operating systems (D7141-058, D7141-095, Df9cf-044). [example] [environment] |
+| REQ-BLD-228 | Superseded by REQ-BLD-243 (v1.42). The root `package.json` shall define `inventory` (`tools/repo-check/src/inventory.ts`) in Design, "Script contract", and `npm run check` shall run `npm run inventory -- --check` so Linux PR CI and post-merge macOS and Windows runs verify inventory parity across all three operating systems (D7141-058, D7141-095, Df9cf-044). [example] [environment] |
+| REQ-BLD-243 | The root `package.json` shall define `inventory` (`tools/repo-check/src/inventory.ts`) in Design, "Script contract", and `npm run check` shall run `npm run inventory -- --check`, so Linux PR CI and the required post-merge Windows run verify inventory parity. On macOS no job runs `npm run check` and the local macOS check (REQ-BLD-240) runs `npm test` instead, so macOS inventory parity stays unproven until the best-effort macOS twin of the planned `check` job lands (REQ-BLD-237); until then the session commander shall have `npm run check` run on the maintainer's Mac before each release, as the dedicated account of REQ-BLD-241 in its runner checkout brought to the release's commit (the form is in REF-0008-06), and record its result in that release's validation report. If that run fails, then the release shall wait, the session commander has the cause repaired by a fix-forward pull request, and the run is repeated on the new commit until it passes (D7141-058, D1062-009, D2f16-013, D40ff-008, Df9cf-044). [example] [environment] |
 | REQ-BLD-229 | The committed repository tree shall pass `npm run inventory -- --check` with zero unclassified tracked files or derived directories and zero stale exceptions in `tools/repo-check/naming.json` (D2432-009, Df9cf-044). [example] |
 
 ### Languages and platforms
@@ -257,7 +290,8 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-076 | If a tracked file is code in a language other than TypeScript, outside the exceptions of Design, "Languages", then a check shall fail and name it (D7141-058). [example] |
 | REQ-BLD-077 | If a Python file imports a module that is neither in the Python standard library nor a file of its own `test/oracles/` directory, then a check shall fail and name the import (D7141-058). [example] |
 | REQ-BLD-078 | CI shall run every Python test oracle, from the TypeScript test that uses it, in isolated mode (`-I`) under the exact Python release that `.python-version` names, on macOS, Windows and Linux. [example] |
-| REQ-BLD-079 | The `check` and `test` jobs shall run the tests of every workspace, `tools/` included, and of the fixture generators on Linux for each pull request and push to `main` (`ci.yml`), and on macOS and Windows after each push to `main` and nightly (`platforms.yml`) (D7141-058, D7141-095). [example] |
+| REQ-BLD-079 | Superseded by REQ-BLD-242 (v1.42). The `check` and `test` jobs shall run the tests of every workspace, `tools/` included, and of the fixture generators on Linux for each pull request and push to `main` (`ci.yml`), and on macOS and Windows after each push to `main` and nightly (`platforms.yml`) (D7141-058, D7141-095). [example] |
+| REQ-BLD-242 | The `check` and `test` jobs shall run the tests of every workspace, `tools/` included, and of the fixture generators on Linux for each pull request and push to `main` (`ci.yml`), and on Windows after each push to `main` and nightly in required jobs of `platforms.yml` (REQ-BLD-237); on macOS those tests shall run after each push to `main` and nightly in the best-effort job `test-macos` (REQ-BLD-237), and daily, once its scheduled job is loaded, in the `test` stage of the local macOS check (REQ-BLD-240) (D7141-058, D1062-009). [example] |
 | REQ-BLD-080 | If a test skips an OS by any means other than the repository's platform-skip helper, which records the OS and a reason, then a check shall fail and name the test. [example] |
 | REQ-BLD-081 | The `dependency-gate` job shall fail unless the tool-evaluation record of each added or changed package has a "Platforms" section that names macOS, Windows and Linux (D7141-058). [example] |
 
@@ -417,7 +451,11 @@ which run earlier, make test-first work the easy path for an agent
 | --- | --- |
 | REQ-BLD-050 | Each workflow of Design, "CI workflows" shall run its jobs on the events and runners that table gives them. [example] |
 | REQ-BLD-051 | The `ci-ok` and `pr-ok` jobs shall each fail unless every other job of their workflow passed or was skipped by its own event condition. [example] |
-| REQ-BLD-095 | If a job of `platforms.yml` fails or is cancelled, a job that times out or never gets a runner included, in a run on `main` of `nobul-tech/viewsesh` that was not cancelled as a whole, then its `report-failure` job shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of the workflow shall hold `issues: write`, and a run cancelled as a whole, a run on another branch and a run in a fork shall report nothing (D7141-095). [example] |
+| REQ-BLD-095 | Superseded by REQ-BLD-239 (v1.42). If a job of `platforms.yml` fails or is cancelled, a job that times out or never gets a runner included, in a run on `main` of `nobul-tech/viewsesh` that was not cancelled as a whole, then its `report-failure` job shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of the workflow shall hold `issues: write`, and a run cancelled as a whole, a run on another branch and a run in a fork shall report nothing (D7141-095). [example] |
+| REQ-BLD-239 | The `report-failure` job of `platforms.yml` shall list under `needs:` exactly the workflow's required jobs, neither fewer nor more (REQ-BLD-237; today `test` and `bootstrap`), and run under the condition of Design, "CI workflows", which reads each needed job's result as other than `success`; no required job shall carry an `if:`. If a required job ends with any result but `success`, a job that fails, times out (`cancelled`), never gets a runner (`abandoned`) or is skipped included, in a run on `main` of `nobul-tech/viewsesh` that was not cancelled as a whole, then `report-failure` shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of `platforms.yml` shall hold `issues: write`, and a run cancelled as a whole, a run on another branch, a run in a fork and a run in which only best-effort jobs failed, were cancelled, timed out or got no runner (`abandoned`) shall report nothing. If the workflow check finds a defect that the table of Design, "CI workflows" assigns to this requirement (`platforms.yml` or its `report-failure` job missing, `report-failure` without `issues: write`, a required job missing from `needs` or the condition, a job or result there that is not a required job's, a condition that differs from the one the check builds from the required jobs, a missing guard included, an `if:` on a required job, `issues: write` on a required job, or a `runs-on` it cannot resolve to a known OS), then it shall fail naming the job and the `needs`, condition, permission or `runs-on` it expects, and the author applies the repair that table gives and reruns `npm run check` (D1062-009, D40ff-008). [example] [environment] |
+| REQ-BLD-237 | `platforms.yml` shall run every job that uses a macOS runner, one whose `runs-on` label starts with `xcode-` or `macos-`, as a best-effort job: one that sets `continue-on-error: true` and `timeout-minutes: 20`, holds `contents: read` only, runs on macOS runners alone and shares no matrix with another OS. Today the best-effort jobs are `test-macos` and `bootstrap-macos`, each with the steps of its required twin (`test-macos` with `npm run test:git-preservation`); a later job that needs macOS and another OS shall take a best-effort macOS twin. A required job is every job of `platforms.yml` that runs on no macOS runner, `report-failure` excepted, and shall set no `continue-on-error`. If a best-effort job fails, times out or never gets a runner, then no required job shall fail because of it, `report-failure` shall not run on its account and no issue shall open; macOS proof then rests on the next run of the local macOS check (REQ-BLD-240), which tests `main` as it stands at that run. If the workflow check finds a defect that the table of Design, "CI workflows" assigns to this requirement (a job on a macOS runner that lacks one of these keys or a step of its twin or holds any permission beyond `contents: read`, a matrix that mixes macOS with another OS, `continue-on-error` on a job that runs elsewhere, or a required job that lists a best-effort job under its own `needs:`), then it shall fail naming the job and the key, and the author applies the repair that table gives and reruns `npm run check`; a job on a macOS runner is judged under this requirement alone (D1062-009, D40ff-008). [example] [environment] |
+| REQ-BLD-238 | The `bootstrap` job of `platforms.yml` shall set `timeout-minutes: 20`; REQ-BLD-237 sets the limit of `bootstrap-macos`. A `bootstrap` leg that reaches the limit ends as cancelled, which REQ-BLD-239 reports, and the author of the fix-forward pull request reruns the workflow; if the workflow check finds another value or none on `bootstrap`, then it shall fail naming the job and the required value, and the author sets it and reruns `npm run check` (D1062-009, D40ff-008). [example] |
+| REQ-BLD-244 | Across `.github/workflows/`, `issues: write` shall be held at job level only, by the jobs that Design, "CI workflows" lists as issue writers, and no workflow or job shall set `permissions: write-all`; a permission on a job of `platforms.yml` is another requirement's case and reports there alone: REQ-BLD-237's when the job runs on a macOS runner, and for `issues: write` on a required job REQ-BLD-239's. If the workflow check finds `issues: write` on a job of another workflow that the list does not name, `issues: write` at the workflow level of any workflow, `permissions: write-all` at the workflow level of any workflow, or `permissions: write-all` on a job that is no macOS job of `platforms.yml`, then it shall fail naming the workflow, the job and the permission, and the author removes the permission, or names the permissions the job needs in place of `write-all`, and reruns `npm run check`; a new issue-writing job arrives by an amendment of this RFC that adds it to Design's list (D40ff-008, D7141-152). [example] |
 | REQ-BLD-052 | If a pull request's title is not a Conventional Commits subject, then the `pr-title` job shall fail. [example] |
 | REQ-BLD-053 | Workflows shall pass a pull request's title, body and branch name to a step only through an environment variable or the event payload file, never written into a `run:` line. [example] |
 | REQ-BLD-054 | Superseded by REQ-BLD-111 (v1.19). If a commit that the `trailers` job checks (REQ-BLD-086) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` and whose author GitHub resolves to the pushing account (`attest check-commit --author-login`), then the `trailers` job shall fail (D7141-022, D7141-065, D7141-104). [example] |
@@ -493,6 +531,16 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-071 | If the installed Node release differs from `.node-version`, then the bootstrap scripts (`scripts/bootstrap.sh`, `scripts/bootstrap.ps1`) shall exit non-zero, naming the required release and the official Node.js download page. [example] |
 | REQ-BLD-072 | When the installed Node release matches `.node-version`, the bootstrap scripts shall run `npm ci` and `npm run smoke`, and exit zero only if both pass. [example] |
 
+### Local macOS check
+
+D1062-009; Design, "Local macOS check". "The state directory" is the
+directory that section names.
+
+| ID | Requirement (EARS) |
+| --- | --- |
+| REQ-BLD-240 | When `npm run ci:local-mac-check` (`tools/ci/src/local-mac-check.ts`) runs, it shall first make sure it can create the state directory and write both `check.log` and `status.json` there, then run the stages of Design, "Local macOS check" in order (`clone`, `bootstrap`, `fetch-gitleaks`, `versions`, `test`, `git-preservation`): clone `main` of the public repository anonymously, with no credential helper and no token, into a new temporary directory, then run `scripts/bootstrap.sh`, `npm run ci:fetch-tool -- gitleaks`, `npm run ci:versions`, `npm test` and `npm run test:git-preservation` there with a temporary `HOME` and the allow-listed child environment of that section, which carries no credential variable; it shall write nothing outside that temporary directory except the log file and the status file of that section in the state directory, written on success and on failure, the log's first line naming the checker's own revision and the user and group the check runs as, looked up from the process's user and group IDs; it shall remove the temporary directory before it exits, and exit 0 when every stage passes. If the clone or a later stage fails, then it shall run no later stage, record the failure in the status file and exit 1 with a failure line naming the failed stage, the cloned revision (the word `none` when the clone failed), the stage's exit status and the rerun command; the maintainer then repairs the cause, by a fix-forward pull request for a fault in the code or on the Mac for a fault of the host (no network, a Node or Python release other than the pinned one), and has the check rerun as the dedicated account, in the form Design gives, until the status reads `ok: true`. If a run is started as root (uid 0), an option is unknown, repeated or without its value, a print-only option comes without `--print-launchd`, `--repo`, `--ref` or `--state-dir` falls outside the forms Design accepts, or the state directory cannot be created or written before the first stage, then it shall run no stage, print an error naming the cause and exit 2, and the caller corrects it and reruns; after the stages it shall write `status.json` before it prints the result line, and if that late write of the log or the status file fails, then it shall print the cause and the stages' result to standard error and exit 2, and the maintainer repairs the directory and has the check rerun (D1062-009, D2f16-013, D40ff-008). [example] [environment] |
+| REQ-BLD-241 | On every OS, `npm run --silent ci:local-mac-check -- --print-launchd [--at <HH:MM>] [--user <name>] [--group <name>] [--repo-root <dir>] [--state-dir <dir>] [--python-dir <dir>]` shall print to standard output, and alone there, a launchd property list for a LaunchDaemon of the system domain with the fixed label `tech.nobul.viewsesh.local-mac-check` that runs `ci:local-mac-check` daily at that local time (11:17 by default) as the dedicated standard account `--user` names (`viewsesh-check` by default) and its group `--group` names (the user name by default), from the checkout `--repo-root` names, with the keys and defaults of Design, "Local macOS check" (`UserName`, `GroupName`, `ProgramArguments` ending in `--`, `--state-dir` and the state directory, and `EnvironmentVariables` holding exactly `HOME` and a `PATH` of the Node, `git` and Python directories followed by the macOS system directories, each once; no `StandardOutPath` or `StandardErrorPath`); it shall print to standard error the three commands that section names (install, load and unload), exit 0, and write no file, install nothing and start no process. If `--at` is not a valid 24-hour `HH:MM` time, `--user` or `--group` is `root`, starts with `_` or is otherwise no plain short name, `--group` is `staff`, `admin`, `wheel` or `everyone`, a directory option is outside the absolute-path form Design accepts, an option is repeated or without its value, or `--print-launchd` comes with `--repo`, `--ref` or an unknown option, then it shall print nothing but an error naming the option and the expected form and exit 2, and the caller reruns with a corrected option; if it is started without npm, so that `npm_execpath` is unset and the plist's npm CLI path is unknown, then it shall print nothing but an error naming that cause and exit 2, and the caller reruns it through `npm run --silent`; if no directory on the printing shell's `PATH` holds `git`, then it shall print nothing but an error naming `git` and `PATH` and exit 2, and the caller reruns with `git` on `PATH`. Creating the group and the account and installing and loading the job need the commander's authentication and are run by no agent; if the first line of `check.log` shows a run under the maintainer's user, an administrator or a group other than the account's own, or the account is found holding a credential, then the session commander shall ask the commander to stop and remove the job (`sudo launchctl bootout system/tech.nobul.viewsesh.local-mac-check`, then `sudo rm /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist`, so that it does not load again at the next restart) and record it in an issue, and the commander recreates the account or the job from the runbook before the check counts as macOS proof again (D1062-009, D2f16-013, D40ff-008). [example] |
+
 ### macOS metadata files
 
 D65ce-036; Design, "macOS metadata files". "A metadata file" is a file
@@ -563,7 +611,7 @@ it, as one test imports the corpus guard's file.
 Code that differs by OS sits in one module per concern, `<name>.ts`, which
 selects `<name>.darwin.ts`, `<name>.win32.ts` or `<name>.linux.ts` by
 `process.platform`; each variant's tests run in CI on its own OS
-(REQ-BLD-079).
+(REQ-BLD-242).
 
 ### Naming conventions
 
@@ -609,7 +657,7 @@ lowercase, like the project's; files and directories use kebab case.
 | Release configuration | `.github/release-config.json` | Committed release settings read at `refs/tags/<tag>` (`macosSigned`, `macosTeamId`; REQ-BLD-120, 121, 127; "macOS signing") |
 | Deployment environment | `release` | REQ-BLD-064 |
 | Labels | `rfc`, `structural`, `harness-eval`, `automated`, `superseded`, `quarantined` | "Rulesets" (omitting retired `rfi` per `D2ffd-006` and [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-015(3)`); `harness-eval` marks [RFC-0014](0014-harness-evaluation.md)'s evaluation issues (REQ-HRN-238); `automated`, `superseded` and `quarantined` govern operational alerts and held issues (`RFC-0041` `REQ-ISS-009`, `010`); `merge.yml` uses `/merge` comments only (REQ-BLD-134, D717a-012) |
-| Issue titles | `platforms: macOS or Windows tests fail on main` (REQ-BLD-095); `Gate decision due: <gate>` (RFC-0005 REQ-HRN-081); `Repository maintenance due` (live for weekly issue-queue sweeps in `issue-maintenance.yml`, [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-014`; planned for `#202` branch, PR, worktree and schedule checks, [RFC-0016](0016-change-delivery-lifecycle.md#scheduled-maintenance) `REQ-DLV-050`); `Harness evaluation status`, `Harness evaluation overdue: <harness>`, `Harness review due: <UTC date>` and the outcome titles of RFC-0014, "Actions" | Fixed (or prefix `Harness review due:` for the dated review issue, RFC-0014 REQ-HRN-208, 249), so each writer finds its open issue ("CI workflows") |
+| Issue titles | `platforms: macOS or Windows tests fail on main` (REQ-BLD-239); `Gate decision due: <gate>` (RFC-0005 REQ-HRN-081); `Repository maintenance due` (live for weekly issue-queue sweeps in `issue-maintenance.yml`, [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-014`; planned for `#202` branch, PR, worktree and schedule checks, [RFC-0016](0016-change-delivery-lifecycle.md#scheduled-maintenance) `REQ-DLV-050`); `Harness evaluation status`, `Harness evaluation overdue: <harness>`, `Harness review due: <UTC date>` and the outcome titles of RFC-0014, "Actions" | Fixed (or prefix `Harness review due:` for the dated review issue, RFC-0014 REQ-HRN-208, 249), so each writer finds its open issue ("CI workflows") |
 
 The desktop workspace's `productName` is `viewsesh`. REQ-BLD-075's
 user-data directory name is the "Application directories" row's
@@ -739,13 +787,16 @@ standard-library Python since its v1.7 (D7141-058).
 Every CLI and app script is written, tested and evaluated on macOS,
 Windows and Linux (D7141-058): the `check` and `test` jobs run every
 workspace's tests and the fixture generators' on all three, Linux before
-each merge and macOS and Windows after it (REQ-BLD-079, D7141-095), a
-test skips an OS only through the platform-skip helper (REQ-BLD-080), the
-bootstrap twins run in the `bootstrap` job on all three (REQ-BLD-071,
-072), and a new dependency's evaluation record covers all three
-(REQ-BLD-081). A tool's Phase 2 test runs locally, on the commander's
-Mac, his Windows machine and an Ubuntu container, and its record's
-"Platforms" section names each run (D7141-095).
+each merge and macOS and Windows after it (REQ-BLD-242, D1062-009; the
+GitHub-hosted macOS jobs are best effort, REQ-BLD-237, and the local
+macOS check runs `npm test` and the Git-preservation check on the
+maintainer's Mac, REQ-BLD-240; "Local macOS check" lists what it leaves
+to the best-effort jobs), a test skips an OS only through the platform-skip
+helper (REQ-BLD-080), the bootstrap twins run in the `bootstrap` job on all
+three (REQ-BLD-071, 072), and a new dependency's evaluation record covers all
+three (REQ-BLD-081). A tool's Phase 2 test runs locally, on the commander's Mac,
+his Windows machine and an Ubuntu container, and its record's "Platforms"
+section names each run (D1062-009).
 
 ### Toolchain
 
@@ -1094,7 +1145,8 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 | `mutation` | REQ-BLD-099, once its tool is approved; `-- --all` mutates every `src/` file of `packages/core` for the nightly run (REQ-BLD-102) |
 | `harness:live`, `harness:eval` | [RFC-0014](0014-harness-evaluation.md)'s live-loading and behavioural tiers (D717a-010) |
 | `harness:scheduled` | RFC-0014's local scheduled run, on the maintainer's Mac and outside CI, started each day by the LaunchAgent installed by the maintainer or an agent (D717a-007; REQ-HRN-238, 239, 241 to 243); `-- --print-launchd [--at <HH:MM>]` prints that LaunchAgent on any OS (REQ-HRN-240) |
-| `harness:status` | Writes RFC-0014's `status.json` from the status, outcome, gate and REQ-BLD-095 issues, on any OS where `gh` is signed in (REQ-HRN-243); `-- --issues`, in `harness-eval.yml`'s `harness-status` job, writes the outcome issues from the `harness-eval` job's artifact, rewrites that job's comment on `Harness evaluation status`, runs the overdue check on the weekly run and opens `Harness review due: <UTC date>` when it is due (REQ-HRN-238, 241, 242, 249); `-- --release <tag>`, in `release.yml`'s `harness-review` job, opens that issue for the release, or comments on the open one (REQ-HRN-208; "CI workflows") |
+| `ci:local-mac-check` | The local macOS check, on the maintainer's Mac and outside CI (`tools/ci/src/local-mac-check.ts`): an anonymous clone of `main` into a temporary directory, then `scripts/bootstrap.sh`, `ci:fetch-tool -- gitleaks`, `ci:versions`, `npm test` and `npm run test:git-preservation` there under a temporary `HOME` and an allow-listed environment, one log file and one status file in its state directory (REQ-BLD-240); its `ci:` prefix follows the `tools/ci` workspace that holds it, though no workflow runs it; `-- --print-launchd` prints its scheduled job, a LaunchDaemon that runs as a dedicated standard account, on any OS and installs nothing (REQ-BLD-241; "Local macOS check"; D1062-009) |
+| `harness:status` | Writes RFC-0014's `status.json` from the status, outcome, gate and REQ-BLD-239 issues, on any OS where `gh` is signed in (REQ-HRN-243); `-- --issues`, in `harness-eval.yml`'s `harness-status` job, writes the outcome issues from the `harness-eval` job's artifact, rewrites that job's comment on `Harness evaluation status`, runs the overdue check on the weekly run and opens `Harness review due: <UTC date>` when it is due (REQ-HRN-238, 241, 242, 249); `-- --release <tag>`, in `release.yml`'s `harness-review` job, opens that issue for the release, or comments on the open one (REQ-HRN-208; "CI workflows") |
 | `gates:review` | RFC-0005 REQ-HRN-263: each observe-mode gate's count and threshold; `-- --issues`, in `gates.yml`'s `gate-review` job, opens or comments on `Gate decision due: <gate>` (RFC-0005 REQ-HRN-081) |
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
 | `trace` | RFC-0000; REQ-BLD-037 to 042 (moves to `tools/governance/src/trace.ts` under `#424` preserving the `npm run trace` entrypoint, D2ffd-004) |
@@ -1163,7 +1215,8 @@ runs ([RFC-0000, "Proof tags"](0000-rfc-process.md#proof-tags)). It lives
 in the tier that reaches its environment (REQ-BLD-031): `e2e/` for the
 packaged app, or a unit or integration file that skips other OSes through
 the platform-skip helper (REQ-BLD-080) for an OS service such as launchd,
-which `platforms.yml` runs on that OS (REQ-BLD-079). `features:check`
+which `platforms.yml` runs on that OS (REQ-BLD-242) and, for macOS, the
+local macOS check runs on the maintainer's Mac (REQ-BLD-240). `features:check`
 reads `[environment]` beside a row's `[example]` or `[property]` tag and
 looks for an environment test of that requirement in the files the feature
 lists. That test also counts as an example. A row with `[property]` and
@@ -1171,8 +1224,11 @@ lists. That test also counts as an example. A row with `[property]` and
 runs on its own host (REQ-BLD-049). A test skipped on that host leaves
 execution on the target OS unverified. Reviewers check the subject and
 the result on the tested revision separately from the test name
-under P8 and D2882-019 (S6). When the target run fails on `main`,
-`platforms.yml` opens its failure issue (REQ-BLD-095, D7141-095).
+under P8 and D2882-019 (S6). When a required Windows or Ubuntu run fails
+on `main`, `platforms.yml` opens its failure issue (REQ-BLD-239). A
+GitHub-hosted macOS run is best effort and opens none (REQ-BLD-237); the
+local macOS check records a macOS failure in its status file and log
+(REQ-BLD-240, D1062-009).
 
 ### Test isolation and the leak check
 
@@ -1360,7 +1416,7 @@ from its `env:`. Steps exempt from REQ-BLD-030:
 - the `ci-ok` and `pr-ok` steps, which read the other jobs' results, not
   the repository (REQ-BLD-051);
 - the `report-failure` step of `platforms.yml`, which opens or comments
-  on the failure issue (REQ-BLD-095) with the pinned `gh` that
+  on the failure issue (REQ-BLD-239) with the pinned `gh` that
   `ci:fetch-tool` installs in the job's earlier step (D7141-113); the job
   checks out the repository, with `contents: read` beside `issues: write`,
   to set up Node and run `ci:fetch-tool`;
@@ -1382,22 +1438,70 @@ reviewed at every Xcode release.
 
 Pull requests wait only on the fast Linux checks of `ci.yml`, `pr.yml`
 and `codeql.yml`, and `npm run check` runs locally before each push
-(D7141-095). macOS, Windows and the arm64 runners run in `platforms.yml`
+(D1062-009). macOS, Windows and the arm64 runners run in `platforms.yml`
 after each push to `main`, nightly at 03:17 UTC and on demand; the
 platform-matrix jobs (`floor`, `electron`, `capability`) and the `e2e`,
 `package` and `bootstrap` jobs live there too, on the Linux x64 runners
-as well (the table below). A run on `main` whose job fails, times out or
-never gets a runner opens one issue, or comments on it while it stays
-open, from a `report-failure` job that alone in `platforms.yml` holds
-`issues: write` (REQ-BLD-095). Its body also names the predetermined
-action, a fix-forward pull request; the owner, the session commander; and
-the due date, seven days after the issue opened
-([RFC-0014](0014-harness-evaluation.md), "Actions"; D7141-152), so
-RFC-0014's `status.json` and `session-context` report it like any other
-open action (REQ-HRN-243, 244). GitHub ends a job that times
-out or never gets a runner as cancelled, which `failure()` misses, so
-`report-failure` runs under `!cancelled()` and reads each job's result.
-Every OS stays tested, only not before a merge.
+as well (the table below).
+
+The jobs of `platforms.yml` fall into three groups (D1062-009,
+REQ-BLD-237), told apart by runner. A runner label is macOS when it
+starts with `xcode-` or `macos-`, Windows when it starts with `windows-`
+and Linux when it starts with `ubuntu-`; the macOS label changes with each
+Xcode major, so the rule reads the prefix and a later `xcode-28` is macOS
+without an edit. A best-effort job is a job that runs on macOS runners; it
+sets `continue-on-error: true`. `report-failure` is the reporter. A
+required job is every other job, one that runs on no macOS runner: today
+`test` over the matrix `[windows-2025]` and `bootstrap` over
+`[windows-2025, ubuntu-24.04, ubuntu-26.04]`. This is the one definition
+of the required set; REQ-BLD-239 and the test plan cite it. The macOS
+(`xcode-27`) work runs in its own jobs, `test-macos` and
+`bootstrap-macos`, with the steps of their required twins (`test-macos`
+keeps `npm run test:git-preservation`), `contents: read` only,
+`timeout-minutes: 20` and `continue-on-error: true`: GitHub's hosted
+macOS runners repeatedly failed to start on `main` (#473), so a macOS job
+that fails, times out or never gets a runner fails no required job and
+opens no issue. The rule covers the planned jobs of the table below as
+they land: each of `check`, `floor`, `electron`, `capability`, `e2e`,
+`package` and `file-tree` is a required job on its Windows and Linux
+runners, joins `needs` and the condition of `report-failure`, and takes a
+best-effort macOS twin for its macOS runner, so no matrix again mixes
+macOS with another OS.
+
+The workflow check resolves each job's `runs-on` through its matrix keys,
+`matrix.include` entries included, and reports each defect it finds under
+one requirement, with its repair. The defect table that REQ-BLD-237, 238,
+239 and 244 cite as this section's is
+[REF-0008-07](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-07),
+kept there for length and part of this design. Rows that cite
+REF-0008-07 or REF-0008-08 rely on tables outside
+`COMPLIANCE_TRIGGER_PREFIXES` (D8326-014), so both sections change only
+by an amendment of this RFC that `rfc-reviewer` reviews, with a new ID
+when a cited obligation changes (REQ-GOV-026); owner: the session
+commander; revisit trigger: an unreviewed edit that changes a row's
+meaning adds the file to that list.
+
+`bootstrap` and every best-effort job set `timeout-minutes: 20`
+(REQ-BLD-237, 238). `report-failure` alone in `platforms.yml` holds
+`issues: write`. It lists under `needs:` exactly the required jobs, today
+`needs: [test, bootstrap]`, and runs under the condition below, which the
+check rebuilds from the required job IDs and compares whole, whitespace
+and the order of the result comparisons aside:
+
+```yaml
+if: ${{ !cancelled() && (needs.test.result != 'success' || needs.bootstrap.result != 'success') && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}
+```
+
+Reading each result as other than `success` makes every other value
+report: `failure`, `cancelled` (a job that timed out), `abandoned` (a job
+no runner acquired, a value GitHub's documentation does not list) and
+`skipped`. `!cancelled()` keeps a run cancelled as a whole silent, and
+the two guards keep other branches and forks silent. The issue names its
+action, a fix-forward pull request; its owner, the session commander;
+and a due date seven days after it opened
+([RFC-0014](0014-harness-evaluation.md), "Actions"; D7141-152;
+REQ-HRN-243, 244). REF-0008-07 also holds the case table and the evidence
+of the runs read (S23, S24, S26).
 
 | Workflow and events | Job | Runners |
 | --- | --- | --- |
@@ -1409,15 +1513,17 @@ Every OS stays tested, only not before a merge.
 | | `ci-ok` | Linux |
 | `pr.yml`: pull request to any base (`opened`, `synchronize`, `reopened`, `edited`), so `pr-base` can reject a base other than `main` | `pr-base` (`ci:pr-metadata -- --base-only`, RFC-0015 REQ-PRC-004), `pr-title`, `pr-provenance` (RFC-0007 REQ-HRN-104), `pr-metadata` (RFC-0015 REQ-PRC-001 to 003), `pr-size` (advisory, exits 0; RFC-0015 REQ-PRC-007), `red-first`, `test-integrity`, `features-diff`, `doc-review` (RFC-0005 REQ-HRN-016, RFC-0015 REQ-PRC-026), `dependency-gate`, and `pr-ok` over all ten. [RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract) describes the body grammar. `pr-title` checks the event title even on `edited` under REQ-BLD-052 and 053, independently of [local pre-flight](0016-change-delivery-lifecycle.md#title-checks) | Linux |
 | `codeql.yml`: pull request, push to `main`, weekly | CodeQL for `javascript-typescript` and `actions` | Linux |
-| `platforms.yml`: push to `main`, nightly (03:17 UTC), manual (`workflow_dispatch`) | `check` and `test`, as in `ci.yml`. The macOS test job also requires `npm run test:git-preservation` (REQ-BLD-219). | `xcode-27` and `windows-2025` |
-| | `floor` (REQ-BLD-013) | the platform matrix |
-| | `electron` (the conformance tier and RFC-0001's REQ-STO-005 capability test under Electron's Node; RFC-0002 REQ-PRV-022's Node and Electron roots) | the platform matrix |
-| | `capability` (REQ-STO-005 under the `.node-version` Node) | the platform matrix |
-| | `e2e` | three OSes; Linux under a virtual display, with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
-| | `package` (`test` flavour, artifacts kept 7 days, REQ-BLD-140) | three OSes |
-| | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
-| | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes; on Linux with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
-| | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `contents: read` and `issues: write`, the workflow's only job with `issues: write`; checkout, Node setup and `ci:fetch-tool gh`, then the pinned `gh`; REQ-BLD-095, D7141-113) | Linux |
+| `platforms.yml`: push to `main`, nightly (03:17 UTC), manual (`workflow_dispatch`) | `test`, as in `ci.yml`; required. `check`, as in `ci.yml`, is planned; required, with a best-effort macOS twin | `windows-2025` |
+| | `test-macos`: the macOS `test` work in its own best-effort job (`continue-on-error: true`, `timeout-minutes: 20`, `contents: read`; REQ-BLD-237), which also runs `npm run test:git-preservation` (REQ-BLD-219) | `xcode-27` |
+| | `floor` (REQ-BLD-013); planned; required on Windows and Linux, with a best-effort macOS twin when it lands (REQ-BLD-237) | the platform matrix |
+| | `electron` (the conformance tier and RFC-0001's REQ-STO-005 capability test under Electron's Node; RFC-0002 REQ-PRV-022's Node and Electron roots); planned; required, with a best-effort macOS twin | the platform matrix |
+| | `capability` (REQ-STO-005 under the `.node-version` Node); planned; required, with a best-effort macOS twin | the platform matrix |
+| | `e2e`; planned; required, with a best-effort macOS twin | three OSes; Linux under a virtual display, with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
+| | `package` (`test` flavour, artifacts kept 7 days, REQ-BLD-140); planned; required, with a best-effort macOS twin | three OSes |
+| | `bootstrap` (REQ-BLD-071, 072; `timeout-minutes: 20`, REQ-BLD-238); required | `windows-2025`, `ubuntu-24.04` and `ubuntu-26.04`, before any Node setup step |
+| | `bootstrap-macos`: the macOS `bootstrap` work in its own best-effort job (`continue-on-error: true`, `timeout-minutes: 20`, `contents: read`; REQ-BLD-237) | `xcode-27`, before any Node setup step |
+| | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux); planned; required, with a best-effort macOS twin | three OSes; on Linux with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
+| | `report-failure` (`needs:` exactly the required jobs, today `[test, bootstrap]`; after a required job whose result is not `success`, which covers one that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole and not after a best-effort macOS job; `contents: read` and `issues: write`, the workflow's only job with `issues: write`; checkout, Node setup and `ci:fetch-tool gh`, then the pinned `gh`; REQ-BLD-239, D7141-113) | Linux |
 | `pins.yml`: daily off-hour (`23 6 * * *` UTC) and `workflow_dispatch` on `main` | `pin-bump` (`ci:pin-bump`, REQ-BLD-133; `ref: main`, `persist-credentials: false`, `viewsesh-bot` `contents: write`, `pull-requests: write`, `workflows: write`, D717a-015; >48h overdue check in `harness:status`, RFC-0014 REQ-HRN-151) | Linux |
 | `merge.yml`: `issue_comment` (`created`) only (D717a-012); inactive until GitHub App setup (D7141-122) | `authorize` (`npm run ci:merge -- --authorize`; `if: github.event.issue.pull_request != null`; `ref: main`, `persist-credentials: false`, REQ-SEC-161; secret-free read-only `contents: read`, `pull-requests: read`, `checks: read`, `statuses: read`; REQ-BLD-134, 135), `report-block` (`--report-block`; secret-free `contents: read`, `pull-requests: write`; REQ-BLD-135), and `merge` (`needs: [authorize]`, `if: needs.authorize.outputs.authorized == 'true'`; `--execute`; `ref: main`; `ci:fetch-tool gh`; `attest squash-body`, `head` SHA check, `viewsesh-bot` token strictly `contents: write` + `pull-requests: write`, never `workflows: write`, D717a-015, and REST squash-merge; REQ-BLD-136) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101; its mutant list uploaded as an artifact, "Mutation gate decision") | Linux |
@@ -1520,8 +1626,10 @@ date (D7141-152):
 
 Six live jobs across six workflows (one per workflow) hold `issues: write`,
 each running no harness and permitted by `allowIssues` in
-`tools/repo-check/src/workflows.ts` (`RFC-0041` `REQ-ISS-015(2)`):
-`platforms.yml:report-failure` (`REQ-BLD-095`, whose one-job limit covers that
+`tools/repo-check/src/workflows.ts` (`RFC-0041` `REQ-ISS-015(2)`). They
+are the issue-writer list REQ-BLD-244 points to, and an amendment of this
+RFC that adds a job to it is how a seventh arrives:
+`platforms.yml:report-failure` (`REQ-BLD-239`, whose one-job limit covers that
 workflow alone), `harness-eval.yml:harness-status`,
 `release.yml:harness-review`, `gates.yml:gate-review` (under `gates.yml`'s
 enforced single-job `gate-review` contract in `checkGatesJob`, `RFC-0005`
@@ -1546,7 +1654,52 @@ notes for StrykerJS 10.1.1 (pending tool evaluation) live in
 The `mutation` job runs in `ci.yml` beside the other Linux jobs and counts
 in `ci-ok` (REQ-BLD-051). In observe mode it fails on no mutant, and its
 run time is measured there before a decision moves it to enforce, so pull
-requests keep to fast checks (D7141-095; "Mutation gate decision").
+requests keep to fast checks (D1062-009; "Mutation gate decision").
+
+### Local macOS check
+
+GitHub's hosted macOS runners are best effort (REQ-BLD-237), so a check
+the maintainer's Apple-silicon Mac pulls and runs itself tests `main` on
+macOS (D1062-009). It follows the pattern D717a-017 set for harness
+evaluations: the Mac fetches public code on its own schedule and registers
+no self-hosted GitHub Actions runner, so the public repository gains no
+inbound path to the machine and no workflow can schedule work on it
+([RFC-0004](0004-threat-model.md) T26). Throwaway macOS runners replace it
+once they ship and pass review (D1062-010, #474).
+
+`npm run ci:local-mac-check` (`tools/ci/src/local-mac-check.ts`,
+REQ-BLD-240) runs six stages in order on a fresh anonymous clone of
+`main` and stops at the first failure: `clone`, `bootstrap`
+(`bash scripts/bootstrap.sh`), `fetch-gitleaks`
+(`npm run ci:fetch-tool -- gitleaks`), `versions`
+(`npm run ci:versions`), `test` (`npm test`) and `git-preservation`
+(`npm run test:git-preservation`). Each stage gets a temporary `HOME`
+and an environment built from an allow-list that drops every credential
+variable. A run writes `status.json` and `check.log` in its state
+directory and nothing else outside its temporary directory, and exits 0,
+1 for a failed stage, or 2 for a start it refuses or a late write of
+the log or the status file that fails.
+
+The scheduled run is a LaunchDaemon that runs as a dedicated standard
+account with a group of its own, never as the maintainer (D2f16-013).
+`npm run --silent ci:local-mac-check -- --print-launchd` prints its
+plist and installs nothing (REQ-BLD-241). Creating the account and
+installing and loading the job are the commander's gated steps, which
+agents document and never run.
+
+The details that REQ-BLD-240, 241 and 243 cite as this section's are
+kept in the reference supplement for length and are part of this design:
+
+- [REF-0008-08](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-08):
+  coverage, stages, options, child environment, files and exit
+  statuses, the account, the printer and its plist, the failure action
+  and limits;
+- [REF-0008-06](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-06):
+  the setup runbook.
+
+Before the commander's setup nothing carries local macOS proof, and
+after it the status has no reader until #478 ships ("Unresolved
+questions").
 
 ### Mutation gate decision
 
@@ -1581,7 +1734,7 @@ The issue lists the evidence, per counted run and pull request:
   changed tier-3 lines (REQ-BLD-100);
 - the `mutation` job's run time on those pull requests beside the slowest
   other job of `ci.yml` in the same runs, since pull requests keep to
-  fast checks (D7141-095).
+  fast checks (D1062-009).
 
 The owner's default, the session commander's reading (review after):
 
@@ -1671,7 +1824,7 @@ branch with `git merge` under the agent identity instead.
 
 | Ruleset | Rules |
 | --- | --- |
-| `main` | Pull request required; required checks `ci-ok`, `pr-ok` and CodeQL, all on Linux, and no job of `platforms.yml`, `pins.yml`, `gates.yml`, `harness-eval.yml` or `merge.yml`, which do not gate pull requests (D7141-095); conversations resolved; force pushes and deletion blocked; squash merges only (D7141-103) and linear history required; required approvals 0 while there is one maintainer (D7141-062); no bypass actor |
+| `main` | Pull request required; required checks `ci-ok`, `pr-ok` and CodeQL, all on Linux, and no job of `platforms.yml`, `pins.yml`, `gates.yml`, `harness-eval.yml` or `merge.yml`, which do not gate pull requests (D1062-009); conversations resolved; force pushes and deletion blocked; squash merges only (D7141-103) and linear history required; required approvals 0 while there is one maintainer (D7141-062); no bypass actor |
 | `v*` tags | Creation only by the identity `release.yml` tags with (GitHub Actions as the ruleset's bypass actor, or the release tool's GitHub App if that App creates the tag); update and deletion blocked; only `release.yml` requests `contents: write` |
 
 `.github/settings.json` holds the settings of 7141-5 section 9.4: secret
@@ -2154,7 +2307,7 @@ for what is tested
 
 | OS | Versions | Architectures | CI runner | Smoke-tested by |
 | --- | --- | --- | --- | --- |
-| macOS | 27 Golden Gate, the current release | arm64 | `xcode-27` (macOS 27.0.1) | CI |
+| macOS | 27 Golden Gate, the current release | arm64 | `xcode-27` (macOS 27.0.1), best effort (REQ-BLD-237) | the best-effort CI jobs when they get a runner, and the local macOS check on the maintainer's Mac for `npm test` (REQ-BLD-240); the release smoke run stays per artifact (REQ-BLD-062; "Unresolved questions") |
 | Windows | 11, the two newest feature updates (25H2 and 26H2 on 2026-12-09; D7141-101) | x64 | none: GitHub's standard x64 Windows runners run Windows Server | a recorded manual run per release on the newest feature update; the older one (25H2 on 2026-12-09) stays untested on x64, and the release notes say so (REQ-BLD-085) |
 | Windows | 11, as above | arm64 | `windows-11-arm` (25H2, build 26200) | CI for 25H2; a recorded manual run per release for 26H2 |
 | Ubuntu | 26.04 LTS | x64 | `ubuntu-26.04` | CI |
@@ -2257,12 +2410,16 @@ answers it: git, npm, CI and the repository's tools ignore both everywhere.
 ### Changes other documents need
 
 Completed and pending companion-document rollout records for v1.0 through
-v1.34 live in
+v1.34, and for v1.42, live in
 [REF-0008-01](../docs/engineering/rfcs/0008-repository-build-release-rollout.md#ref-0008-01)
 (D8326-004). Companion updates for v1.35 and v1.37 live in `rfcs/README.md`,
 `docs/features.json`, `docs/plans/424-unified-governance-lifecycle.md` and
 `docs/progress.md` (with `docs/engineering/357-*.csv` retired under
-`D2ffd-001`).
+`D2ffd-001`). The v1.42 items (#473), each with its owner, are the
+"Needed for v1.42" list of REF-0008-01: the workflow split, the local
+check, the account and scheduled-job setup, the status reader (#478), the
+environment runs, the RFC-0004 amendment, `README.md`, the failure
+issue's title and #474.
 
 ### Not in this RFC
 
@@ -2341,6 +2498,37 @@ v1.34 live in
   Nothing (`REQ-BLD-138` prefix-only), strict seeded-only (breaks finite
   proofs) or unevaluated library: drawback: review/seed plumbing; revisit if
   runs breach `REQ-BLD-110` 60 s or a library passes Phase 2 evaluation.
+- v1.42, macOS in `platforms.yml` (#473, D1062-009). Chosen: separate
+  best-effort macOS jobs, a `report-failure` condition that reads each
+  required job's result as other than `success`, and a pull-based check
+  run by its own scheduled job under a dedicated standard account
+  (D2f16-013). Rejected:
+  - Do Nothing: macOS legs without a runner kept failing runs on `main`
+    and hid three Windows failures from the report (S23).
+  - Keep the matrices and add `== 'abandoned'`: also reports every macOS
+    runner outage, against D1062-009.
+  - `continue-on-error` on the macOS leg of a shared matrix: its effect
+    on a job no runner acquires is undocumented, and the leg's result
+    would still become the matrix job's (S23).
+  - Keep the matrices and decide in a step from the jobs API: runs a job
+    on every push, adds `actions: read` and puts parsing logic in the
+    workflow, against REQ-BLD-030.
+  - A persistent self-hosted macOS runner: lets a public repository's
+    workflows start work on the Mac (RFC-0004 T26, D717a-017).
+  - RFC-0014's `harness:scheduled` LaunchAgent for the stages too: one
+    schedule, lock and status file for two kinds of failure.
+  - A LaunchAgent under the maintainer's own user: code from `main`
+    could reach his keychain, SSH keys and files (D2f16-013).
+  - One account for the check and the #474 runner host: that host
+    account will hold runner registration credentials.
+
+  Drawbacks of the choice: macOS failures open no issue and wait for a
+  reader (#478); the check needs an account, a second checkout and a
+  system job only the commander can set up; the split renames the macOS
+  checks; each new platform job needs a macOS twin; and the limits of
+  REF-0008-08 remain. Reversal: the session commander proposes returning
+  macOS to the required jobs, or retiring the local check, when the
+  throwaway runners of #474 ship and pass review (D1062-010).
 
 ## Security and privacy
 
@@ -2350,11 +2538,36 @@ v1.34 live in
 - Workflows run with least privilege and pinned Actions (REQ-SEC-152, 160), and
   contributor-controlled text reaches a step only through the environment
   or the event file (REQ-BLD-053).
-- Pull requests wait only on Linux checks (D7141-095), so a change that
+- Pull requests wait only on Linux checks (D1062-009), so a change that
   breaks only macOS, Windows or an arm64 runner can reach `main`;
-  `platforms.yml` finds it after the merge and opens an issue
-  (REQ-BLD-095), and no release is published until every artifact passes
-  its smoke runner (REQ-BLD-062).
+  `platforms.yml` finds a Windows or Linux break after the merge and opens
+  an issue (REQ-BLD-239). On macOS the GitHub-hosted jobs are best effort
+  (REQ-BLD-237), so a macOS break is found by the next run of the local
+  macOS check (REQ-BLD-240): by nothing local before the commander's
+  setup, and afterwards only when someone reads its status, until the
+  reader of #478 ships. The session commander owns both gaps (REF-0008-08).
+  No release is published until every artifact passes its smoke runner
+  (REQ-BLD-062).
+- The local macOS check runs code from `main` on the maintainer's Mac, so
+  it pulls rather than serves: an anonymous clone, a temporary `HOME`, an
+  environment with no token, key or agent socket in its variables, and
+  no self-hosted runner registration, so no workflow, fork or pull
+  request can start work on the Mac (REQ-BLD-240, 241; D1062-009,
+  D717a-017; RFC-0004 T26). Run as the maintainer, that code could still
+  reach his login keychain (the Developer ID key and the
+  `viewsesh-notary` profile of "macOS signing"), `~/.ssh` and his files
+  by path. The dedicated account closes that (D2f16-013): a standard,
+  hidden account with its own group, outside `staff`, holding no
+  credential and kept apart from the #474 runner host account; its
+  setup needs the commander's authentication, and agents run none of it
+  (REF-0008-06). What remains is owned by the session commander and
+  listed with its revisit points in REF-0008-08: a shared machine, a
+  status written by the account under test and read as untrusted data,
+  and no detection of a later change to the account's groups; #474's
+  virtual machines end these (D1062-010). A run found under the wrong
+  user or group has the job stopped, removed and recreated
+  (REQ-BLD-241). [RFC-0004](0004-threat-model.md) maps REQ-BLD-240 and
+  241 in a follow-up amendment (#484).
 - Six live jobs across six workflows (one per workflow) write issues under
   `tools/repo-check/src/workflows.ts` `allowIssues`: `report-failure`
   (`platforms.yml`), `gate-review` (`gates.yml`, single-job `checkGatesJob`
@@ -2453,19 +2666,23 @@ v1.34 live in
   is the signing boundary ([RFC-0004](0004-threat-model.md) T13, T16,
   T21).
 - The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053,
-  055, 056, 062, 064, 066, 077, 083, 089 to 092, 095, 103, 111, 112, 116 to
-  127, 129, 131 to 136, 140, 141, 230 to 233; superseded IDs replaced) are
-  outside RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
-  RFC-0004's threat table maps them all across T2, T3, T12 to T16, T21, T24
-  and T27 (087 to 093 since v1.8, 010 and 094 since v1.11, 068 and 095
-  since v1.12, 025 and 062 since v1.14, 103 in T13, 111 to 116 in T13, T14,
-  T16 and T24 since v1.22, 117 to 127 in v1.23, 129 to 136 in T13 and T14
-  since v1.24, 140 and 141 in T13 since v1.27, and 230 to 233 in T13 (230
-  also in T21) since v1.28).
+  055, 056, 062, 064, 066, 077, 083, 089 to 092, 103, 111, 112, 116 to
+  127, 129, 131 to 136, 140, 141, 230 to 233, 239 to 241 and 244;
+  superseded IDs replaced) are outside RFC-0004 REQ-SEC-150's cross-check,
+  which covers `REQ-SEC` IDs; RFC-0004's threat table maps them across T2,
+  T3, T12 to T16, T21, T24 and T27 (087 to 093 since v1.8, 010 and 094
+  since v1.11, 068 since v1.12, 025 and 062 since v1.14, 103 in T13, 111 to
+  116 in T13, T14, T16 and T24 since v1.22, 117 to 127 in v1.23, 129 to 136
+  in T13 and T14 since v1.24, 140 and 141 in T13 since v1.27, 230 to 233 in
+  T13 (230 also in T21) since v1.28, and 239 in T14 since v1.33), except
+  240, 241 and 244: the local check's two rows join the threat table in a
+  follow-up amendment of RFC-0004 now that D2f16-013 settles the account,
+  and 244 is the repository-wide form of the one-job limit T14 already
+  describes under 239.
 
 ## Test plan
 
-Verification cases mapping `REQ-BLD-001` through `REQ-BLD-236` live in
+Verification cases mapping `REQ-BLD-001` through `REQ-BLD-244` live in
 [TC-0008-01](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md#tc-0008-01)
 (`D8326-010`).
 
@@ -2552,6 +2769,38 @@ Resolved questions from v1.1 through v1.22 live in
   Suggested answer: in v0.0, one pull request spaces every separator row
   across the repository and adds `lint:md` to `check`, so `lefthook`
   `pre-push` and `ci.yml`'s `check` job enforce it.
+- What notices a local macOS check that failed, never ran or went stale
+  (REQ-BLD-240)? Its `status.json` has no reader, and a local failure
+  opens no issue. Issue
+  [#478](https://github.com/nobul-tech/viewsesh/issues/478) tracks it.
+  Suggested answer: `harness:status` or `session-context` reads the
+  runner checkout's `status.json` (REF-0008-08 gives its path) as
+  untrusted data and reports a status that is missing, has `ok: false`
+  or whose `finishedAt` is more than two days old, as RFC-0014 does for
+  each harness; #478 also decides how the reader gets into the
+  account's closed home and whether a failing status opens an issue,
+  and it reads a `status.json` it cannot parse as failing.
+  The session commander owns both decisions and, until it ships, asks
+  the maintainer for the status (REF-0008-08).
+- Which threat rows of RFC-0004 map the local macOS check (REQ-BLD-240,
+  241)? Suggested answer: T13 for the dependency path and T16 for the
+  local process, with the shared-machine residual and #474 as its end,
+  in the RFC-0004 amendment that follows this one (#484). Owner: the
+  session commander.
+- Does `report-failure` stay silent when a run is cancelled as a whole
+  before the job starts? GitHub's documentation says `cancelled()` is then
+  true (S24); no run of `platforms.yml` has shown it. Suggested answer:
+  yes; one manual run on a branch, cancelled by hand, confirms it, and
+  the `github.ref` guard keeps that run silent either way.
+- Do D1062-009's review-after readings stand, the local check's scope and
+  its failure action? Suggested answer: yes, as REQ-BLD-240 states them;
+  the commander confirms or amends the decision at its review. Owner: the
+  session commander.
+- Does the macOS release smoke runner (REQ-BLD-062) stay a gate with
+  hosted macOS runners best effort? Suggested answer: yes; a release
+  waits for its macOS smoke run, retried when no runner starts, or moved
+  to the maintainer's Mac or the #474 runners; decided with the release
+  workflow (v0.1).
 
 ## Supplements
 
@@ -2565,16 +2814,18 @@ stays in RFC-0008:
   (`EX-0008-01`, `EX-0008-02`): synthetic Ed25519 update manifest vector and
   six repository inventory trace cases.
 - [Reference](../docs/engineering/rfcs/0008-repository-build-release-reference.md)
-  (`REF-0008-03` to `REF-0008-05`): historical MCP deny probe, StrykerJS 10.1.1
-  candidate-tool notes and resolved questions (`v1.1` to `v1.22`).
+  (`REF-0008-03` to `REF-0008-08`): historical MCP deny probe, StrykerJS 10.1.1
+  candidate-tool notes, resolved questions (`v1.1` to `v1.22`), the local
+  macOS check's setup runbook, the `platforms.yml` defect and case tables,
+  and the local macOS check's design detail.
 - [Rollout](../docs/engineering/rfcs/0008-repository-build-release-rollout.md)
   (`REF-0008-01`, `REF-0008-02`): companion-document rollout records (`v1.0` to
-  `v1.34`) and repository bring-up checklist.
+  `v1.34`, and `v1.42`) and repository bring-up checklist.
 - [Test plan](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md)
   (`TC-0008-01`): verification cases mapping `REQ-BLD-001` through
-  `REQ-BLD-236`.
+  `REQ-BLD-244`.
 - [Version history](../docs/engineering/rfcs/0008-repository-build-release-history.md)
-  (`Versions`): archived version entries (`v1.0` to `v1.38`).
+  (`Versions`): archived version entries (`v1.0` to `v1.39`).
 
 ## Sources
 
@@ -2618,3 +2869,62 @@ stays in RFC-0008:
   superseding `D2ffd-003`, `D1062-002`, `006`); 100-input floor aligns with
   QuickCheck/`fast-check` defaults vs `REQ-BLD-110` 60 s (`9006eeee`,
   2026-12-28).
+- S23: Runs of `platforms.yml` on `main`, nobul-tech/viewsesh on GitHub,
+  read with `gh api` on 2026-12-31 UTC (#473):
+  [52800610785](https://github.com/nobul-tech/viewsesh/actions/runs/52800610785),
+  whose `report-failure` log shows `needs.test.result` as `abandoned`
+  (a failed Windows leg beside a macOS leg no runner acquired),
+  `needs.bootstrap.result` as `cancelled` (a leg past its 15-minute
+  `timeout-minutes`) and `!cancelled()` as `!false`;
+  [52632566577](https://github.com/nobul-tech/viewsesh/actions/runs/52632566577),
+  the same `abandoned` result;
+  [52817127147](https://github.com/nobul-tech/viewsesh/actions/runs/52817127147)
+  and
+  [50026762715](https://github.com/nobul-tech/viewsesh/actions/runs/50026762715),
+  `report-failure` skipped after a macOS leg got no runner, each such leg
+  ending about 15 minutes after its creation; and
+  [52781736317](https://github.com/nobul-tech/viewsesh/actions/runs/52781736317),
+  [52735153242](https://github.com/nobul-tech/viewsesh/actions/runs/52735153242)
+  and
+  [52634341198](https://github.com/nobul-tech/viewsesh/actions/runs/52634341198),
+  Windows failures that went unreported. Archive: none (v0.1 archive work
+  in #225).
+- S24: GitHub Docs, read in a browser on 2026-12-31 UTC. Archive: none (v0.1
+  archive work in #225).
+  [Expressions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions):
+  `cancelled` "Returns true if the workflow was canceled", `failure`
+  "returns true if any ancestor job fails", and "A default status check
+  of success() is applied unless you include one of these functions."
+  [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax):
+  `continue-on-error` "Prevents a workflow run from failing when a job
+  fails", and `timeout-minutes` is "The maximum number of minutes to let a
+  job run before GitHub automatically cancels it."
+  [Contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts):
+  for `needs.<job_id>.result`, "Possible values are success, failure,
+  cancelled, or skipped."
+  [Workflow cancellation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation):
+  "the server re-evaluates if conditions for all currently running jobs."
+- S25: Apple's manual pages on the maintainer's Mac (macOS 27), read with
+  `man` on 2026-12-31 UTC, and the usage text `sysadminctl -help` prints
+  there, since `sysadminctl` has no manual page. Archive: none (local
+  system documentation). `launchd.plist(5)`: `UserName` "specifies the
+  user to run the job as. This key is only applicable for services that
+  are loaded into the privileged system domain", and `GroupName`
+  likewise. `launchctl(1)`: `bootstrap`, `bootout`, `kickstart` and
+  `print` with a `system/[service-name]` target. `dscl(1)`: "Usage:
+  create record_path [key [val ...]]". `createhomedir(1)`: `-c` and
+  `-u username`. `dseditgroup(8)`: `-o` with `read`, `create` and
+  `delete`, and `-r realname`. `sysadminctl -help`: `-addUser` with
+  `-fullName`, `-shell`, `-password`, `-home` and `-admin`,
+  `-deleteUser`, `-secureTokenStatus`, and "Pass '-' instead of password
+  in commands above to request prompt." `IsHidden` is in none of these;
+  its effect on the login window is taken here without a page read.
+- S26: `actions/runner` source, GitHub, read in a browser on 2026-12-31
+  UTC. Archive: none (v0.1 archive work in #225).
+  [TaskResult.cs](https://github.com/actions/runner/blob/main/src/Sdk/DTWebApi/WebApi/TaskResult.cs)
+  lists `Succeeded`, `SucceededWithIssues`, `Failed`, `Canceled`,
+  `Skipped` and `Abandoned`;
+  [TaskResultUtil.cs](https://github.com/actions/runner/blob/main/src/Runner.Common/Util/TaskResultUtil.cs)
+  merges two results to "the worst result". The runner is open source and
+  the server that evaluates a job's `if:` is not, so this supports the
+  inference and does not prove the server's behavior.

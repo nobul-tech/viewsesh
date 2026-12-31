@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-19"
 accepted_by: D0ea4-001
 created: "2026-12-13"
-version: "1.10"
+version: "1.11"
 target:
   - v0.0
 description: "End-to-end change delivery lifecycle covering pull request metadata, decision rollout, gate transitions, squash merges and audit."
@@ -29,6 +29,12 @@ superseded_by: []
 
 Versions:
 
+- v1.11 (2026-12-30, `#473`; no requirement changed, `D7141-041`): cites
+  RFC-0015 `REQ-PRC-135` in place of superseded `REQ-PRC-014` in the
+  lifecycle table and `### Pull request contract` prose (`D1062-001`,
+  `D1062-009`), and archives `v1.8` in
+  `0016-change-delivery-lifecycle-history.md`.
+
 - v1.10 (2026-12-30, `#425`; no requirement changed, `D7141-041`): updates
   `### Scheduled maintenance` and `0016-change-delivery-lifecycle-test-plan.md`
   so `M4` aligns with live `.github/workflows/issue-maintenance.yml`
@@ -52,14 +58,7 @@ Versions:
   `REQ-DLV-004` `<mergeBase>` bot-exemption narrowing to live tense, and
   archives `v1.6` in `0016-change-delivery-lifecycle-history.md`.
 
-- v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
-  `RFC-0040` status references in Design from `Proposed` to `Accepted`
-  (`D1062-002`; keeping `REQ-DLV-004` active until `#424` implements
-  `REQ-GOV-063`), adds a `P19` interim-overlap note on maintenance item 19
-  citing `D2ffd-006` and Accepted `RFC-0041` (`D1062-003`; zero normative
-  changes), and archives `v1.5` in `0016-change-delivery-lifecycle-history.md`.
-
-- Older versions (v1.0 to v1.7): see
+- Older versions (v1.0 to v1.8): see
   [version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md#versions).
 
 ## Summary
@@ -283,7 +282,7 @@ terms, its own design choice (review after):
 | Requirement | A `REQ-<AREA>-<NNN>` in an RFC or issue | [RFC-0000](0000-rfc-process.md) `REQ-GOV-021` to `025`; RFC-0015 REQ-PRC-015 |
 | Test | A failing requirement-named test, committed first | RFC-0005 REQ-HRN-061 to 065; RFC-0008 REQ-BLD-043, REQ-BLD-045 to 048 and REQ-BLD-128 |
 | Implement | Code until the test passes, in the mission's own worktree | REQ-DLV-040; RFC-0015 REQ-PRC-016, 017, 019 |
-| Verify | `npm run check` locally, planned `npm run verify`, Linux CI | RFC-0008 REQ-BLD-030, 110. RFC-0005 REQ-HRN-060. RFC-0015 REQ-PRC-014. |
+| Verify | `npm run check` locally, planned `npm run verify`, Linux CI | RFC-0008 REQ-BLD-030, 110. RFC-0005 REQ-HRN-060. RFC-0015 REQ-PRC-135. |
 | Review | Doc, compliance and code reviewers. Advisory API review after opening, if authorized. | RFC-0015 REQ-PRC-009 to 011, 026, 120. REQ-DLV-003, 004, 007, 070 to 076. |
 | Open or edit | Body from the template, pre-flight, hook, `gh pr create` or `gh pr edit` | REQ-DLV-001 to 006, 010 to 015, 020 to 023 |
 | Merge | Squash merge with attestation | REQ-DLV-030 to 032; RFC-0015 REQ-PRC-013; RFC-0007 REQ-HRN-102, 104; RFC-0008 REQ-BLD-134 to 136 |
@@ -317,7 +316,7 @@ any required code verdict there too. Pass
 `npm run pr:preflight` on the same title and file used for
 `gh pr create --title <title> --body-file <file>` (REQ-DLV-005). Post
 the code-review verdict as a comment (REQ-DLV-007), watch the checks
-(RFC-0015 REQ-PRC-014) and follow [Title checks](#title-checks) for
+(RFC-0015 REQ-PRC-135) and follow [Title checks](#title-checks) for
 corrections. Reviewers return verdict blocks for the author to paste.
 If a required verdict appeared only in a comment, record the missed
 review step as a process failure. The author corrects the body and
@@ -1215,7 +1214,7 @@ Verification cases for `RFC-0016` live in
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md):
-  archived `RFC-0016` changelog entries (`v1.0` to `v1.7`).
+  archived `RFC-0016` changelog entries (`v1.0` to `v1.8`).
 - [Examples](../docs/engineering/rfcs/0016-change-delivery-lifecycle-examples.md):
   synthetic `RFC-0016` pull request body skeleton (`EX-0016-01`).
 - [Reference](../docs/engineering/rfcs/0016-change-delivery-lifecycle-reference.md):

@@ -11,7 +11,9 @@ Verification and environment cases for `RFC-0021` (`REQ-DEV-001` to `007`,
 ## TC-0021-01
 
 Pull requests wait on the Linux checks; the macOS and Windows rows run after
-a merge or nightly and open an issue when they fail (D7141-095).
+a merge or nightly. A failed Windows row opens an issue (RFC-0008
+REQ-BLD-239); the GitHub-hosted macOS rows are best effort and open none
+(RFC-0008 REQ-BLD-237; D1062-009).
 
 | Test | Layer | Requirements |
 | --- | --- | --- |

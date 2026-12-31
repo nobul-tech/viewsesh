@@ -278,7 +278,7 @@ test('REQ-HRN-242: overdue check opens or comments when last run > 8 days old or
   assert.deepEqual([second.opened.length, second.commented.length, (comments.get(first.opened[0].number) ?? []).length], [0, 2, 1]);
 });
 
-test('REQ-HRN-243: writes status.json with per-harness last runs and open harness-eval, gate, and REQ-BLD-095 issues', () => {
+test('REQ-HRN-243: writes status.json with per-harness last runs and open harness-eval, gate, and REQ-BLD-239 issues', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-'));
   try {
     const { client } = fakeClient(
@@ -286,7 +286,7 @@ test('REQ-HRN-243: writes status.json with per-harness last runs and open harnes
         I(10, STATUS_ISSUE_TITLE, 'Status'),
         I(11, 'Harness evaluation: probe failed (cursor)', 'Outcome: probe-failed\nOwner: session commander\nDue date: 2026-12-20'),
         I(12, 'Gate decision due: test-first', 'Owner: session commander\nDue date: 2026-12-19', ['harness']),
-        I(13, 'Platform check failed on windows (REQ-BLD-095)', 'Owner: session commander\nDue date: 2026-12-18', ['platform-failure']),
+        I(13, 'Platform check failed on windows (REQ-BLD-239)', 'Owner: session commander\nDue date: 2026-12-18', ['platform-failure']),
         I(14, 'Unrelated UI polish', 'Other', ['ui']),
       ],
       {

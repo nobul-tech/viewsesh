@@ -5,11 +5,18 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0021)
 
-Archived `Versions:` entries (`v1.0` to `v1.4`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.5`, newest first) moved verbatim
 from `RFC-0021` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.5 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) clarifies
+  in `### Sources standard` that `docs/engineering/rfcs/*-<kind>.md` companion
+  supplements inherit their owning RFC's `## Sources` section and omit their
+  own `## Sources` H2 (`REQ-DOC-001`, `REQ-DOC-005`, `RFC-0000` `REQ-GOV-017`,
+  `D8326-004`, `D8326-014`). Archives `v1.0` to `v1.2` in
+  `0021-developer-experience-and-releases-history.md` and adds
+  `## Supplements`. Accepted requirement rows stay unchanged.
 - v1.4 (2026-12-21, mission M8326-001-repository-services) reconciles the
   release-channel and signing cross-links with RFC-0008 v1.35 (`REQ-BLD-230`
   canonical `files`-array update manifest contract for #386), notes live

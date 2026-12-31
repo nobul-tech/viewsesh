@@ -4,12 +4,27 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0014)
 
-Archived version entries (`v1.0` through `v1.11`) for RFC-0014 under
-`D8326-004`. The latest three versions (`v1.12` through `v1.14`) stay inline
+Archived version entries (`v1.0` through `v1.12`) for RFC-0014 under
+`D8326-004`. The latest three versions (`v1.13` through `v1.15`) stay inline
 in RFC-0014.
 
 ## Versions
 
+- v1.12 (2026-12-22, mission M8326-019-lean-rfc-heavyweights, review after):
+  completes the `D8326-004`, `D8326-010` and `D8326-014` lean refactor and
+  companion supplements while keeping every normative requirement and
+  `### Live-loading tier` verbatim; extracts `## Test plan` into
+  [0014-harness-evaluation-test-plan.md](0014-harness-evaluation-test-plan.md)
+  (`TC-0014-01`), moves historical always-loaded character snapshots and six
+  answered questions into
+  [0014-harness-evaluation-reference.md](0014-harness-evaluation-reference.md)
+  (`REF-0014-02`, `REF-0014-03`), moves remaining document-change items into
+  [0014-harness-evaluation-rollout.md](0014-harness-evaluation-rollout.md)
+  (`REF-0014-01`), archives `v1.9` into
+  [0014-harness-evaluation-history.md](0014-harness-evaluation-history.md)
+  (`Versions`), standardizes all five companion supplement headers, adds
+  `## Supplements` before `## Sources`, and restores the inline `RFC-0010`
+  link for `rfc-summary.md` `Out:` parity.
 - v1.11 (2026-12-21, mission M8326-004-shared-harness, review after):
   applies Commander Decision `D8326-004` without changing any normative
   requirement or `REQ-HRN-*` row; moves ASCII diagrams into

@@ -39,8 +39,8 @@ These steps are the definition of done.
 1. Find or write the requirement (RFC or issue) with its `REQ-<AREA>-<NNN>` ID.
 2. Write a failing test named with that ID. Commit it.
 3. Implement until the test passes. Commit.
-4. Pass `npm run check` locally before pushing and in Linux PR CI; macOS and
-   Windows run post-merge or nightly (D7141-095).
+4. Pass `npm run check` locally before pushing and in Linux PR CI; Windows,
+   Ubuntu and best-effort macOS jobs run post-merge and nightly (D1062-009).
 5. Update `docs/features.json` and add an entry to `docs/progress.md`.
 6. Open a PR to `main` via [`pr-ship`](agents/skills/pr-ship/SKILL.md) using
    [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md),
@@ -58,7 +58,7 @@ These steps are the definition of done.
    --match-head-commit`, `attest check-commit`; D7141-104, D40ff-004), web
    (`COMMIT_MESSAGES`), or `.github/workflows/merge.yml` (`/merge`; D40ff-009,
    D717a-012; [RFC-0007](rfcs/0007-agent-attestation.md#squash-merges));
-   failed `main` macOS/Windows runs open an issue (D7141-095).
+   failed `main` Windows/Ubuntu runs open an issue (D1062-009).
 
 Multi-session work uses `docs/progress.md` Entry 0, GitHub issues, and
 `docs/plans/<issue>-<slug>.md` (D8326-008).

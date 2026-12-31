@@ -17,6 +17,13 @@ selection detail in research (`docs/research/`). **Audience**: Maintainers,
 contributors and coding agents reading background context on this
 repository's practices.
 
+v1.23 (2026-12-30, M2f16-003): the "Pipeline responsibility", "OS parity"
+and "Merge" rows follow D1062-009: pull requests still wait only on Linux
+checks, Windows and Ubuntu runs after a merge and nightly open an issue when
+they fail, and macOS runs best effort beside a local macOS check. The "OS
+parity" row cites REQ-BLD-242, and the v1.7 entry names its superseding
+decision.
+
 v1.22 (2026-12-15, session 2882) adds monthly API planning guidance to K.
 
 v1.21 (2026-12-14, mission 65ce-29-environment-proof-tag): section A's
@@ -126,11 +133,11 @@ cite REQ-BLD-043, REQ-BLD-045 to 047 and the since-superseded REQ-BLD-044 (now
 REQ-BLD-128); Dependabot cites D7141-094 too. v1.8: the Supply chain row
 records Dependabot (D7141-075) and the Actions' exception (D7141-093). v1.7:
 pull requests wait only on Linux CI and a local `npm run check`; macOS and
-Windows run after a merge and nightly (D7141-095); agents merge whenever a
-merge makes sense (D7141-087); pins move by automated pull requests
-(D7141-094); the language exceptions (D7141-083). v1.6: languages and OS
-parity (D7141-058); the feature-list, bootstrap and cloud-agent rows follow
-RFC-0008; the lint rows name Biome (the Biome record's proposals 1 to 3);
+Windows run after a merge and nightly (D1062-009 supersedes D7141-095); agents
+merge whenever a merge makes sense (D7141-087); pins move by automated pull
+requests (D7141-094); the language exceptions (D7141-083). v1.6: languages
+and OS parity (D7141-058); the feature-list, bootstrap and cloud-agent rows
+follow RFC-0008; the lint rows name Biome (the Biome record's proposals 1 to 3);
 lefthook, gitleaks and npm sbom approved (D7141-063); Biome, Vitest and
 Playwright approved (D7141-069), so their rows adopt; the review rules allow
 the content renderer's elements (D7141-072). v1.5: the research index is built
@@ -200,7 +207,7 @@ Agents lose memory between sessions and machines. The repo carries the state.
 | Bootstrap script | `scripts/bootstrap.sh` and `scripts/bootstrap.ps1` check that the installed Node is the `.node-version` release, and if not exit non-zero, naming the required release and the official Node.js download page; then they run `npm ci` and `npm run smoke` (REQ-BLD-071, 072). They check the toolchain and leave installing it to whoever sets up the machine (RFC-0008 v1.2, "Unresolved questions") | the `bootstrap` CI job on all three OSes | adopt |
 | Session start | Read `git log --oneline -20`, `docs/progress.md` and the active plan; run the bootstrap; fix a red smoke test before anything else; write a short plan (requirement ID, files, the failing test expected) in the PR description or session scratch before the first edit | session-context hook (REQ-HRN-290) | adopt |
 | One feature per session | Replaced by scoped parallel missions in dedicated worktrees (see G; removed from root `AGENTS.md` in PR #67) | none | dropped (PR #67) |
-| Pipeline responsibility | After a push, the agent watches the PR checks until they pass and fixes failures before it reports done; a macOS or Windows failure after a merge or in the nightly run opens an issue (D7141-095) | definition of done; the failure issue | adopt |
+| Pipeline responsibility | After a push, the agent watches the PR checks until they pass and fixes failures before it reports done; a Windows or Ubuntu failure after a merge or in the nightly run opens an issue, and macOS runs best effort beside a local macOS check (D1062-009) | definition of done; the failure issue | adopt |
 | Unattended runs | An unattended run has a feature ID and its test as the done condition, its own worktree, a turn or spend cap, and ends in a PR under the D7141-016 merge gate. Turn-end `Stop` hooks run no checks (D717a-018), so `lefthook` `pre-push` and CI stay the gate | harness settings; `lefthook` `pre-push`; CI | adopt |
 
 ### D. Test strategy: tests are the oracle
@@ -274,7 +281,7 @@ Test integrity rules for agents:
 | Languages | Product, CLI, app and repository code is TypeScript; independent test oracles are Python 3 with the standard library only, under `<workspace>/test/oracles/`; the only other code is the bootstrap twins, JavaScript files a tool requires (on the language check's allow-list) and the one-line packaged launchers (D7141-058, D7141-083) | a check fails on code in another language (REQ-BLD-076) and on a Python import outside the standard library (REQ-BLD-077); CI runs every oracle with `-I` under the `.python-version` release on all three OSes (REQ-BLD-078) | adopt |
 | Per-worktree app state | In development and test the app keeps its store and logs under `VIEWSESH_DATA_DIR` (default `<worktree>/.viewsesh-dev/`), separate from the default app-data directory; one JSON-lines log per run; a `--smoke` launch mode for the bootstrap smoke test | `app.setPath('userData', ...)` in dev and test builds; E2E | adopt |
 | Cloud agent setup | Claude Code web, Cursor cloud and Copilot cloud agents set Node to the `.node-version` release in their environment setup, then run `scripts/bootstrap.sh`; a devcontainer provides the same | `.devcontainer/`, `.cursor/environment.json` (read only when the cloud environment points at it), `.github/workflows/copilot-setup-steps.yml` | plan |
-| OS parity | Every CLI and app script is written, tested and evaluated on macOS, Windows and Linux (D7141-058): the `check` and `test` CI jobs run the tests of every workspace, `tools/` included, and of the fixture generators on all three: on Linux for every PR, and on macOS and Windows after each merge and nightly, opening an issue when they fail; `npm run check` runs locally before each push; Phase 2 tool tests run locally on the commander's Mac, his Windows machine and an Ubuntu container (D7141-095); a test skips an OS only through the platform-skip helper, which records the OS and a reason; a new dependency's evaluation record names all three platforms | CI matrix (REQ-BLD-079, 080); the `dependency-gate` job (REQ-BLD-081) | adopt |
+| OS parity | Every CLI and app script is written, tested and evaluated on macOS, Windows and Linux (D7141-058): the `check` and `test` CI jobs run the tests of every workspace, `tools/` included, and of the fixture generators on all three: on Linux for every PR, and on Windows after each merge and nightly, opening an issue when they fail, with macOS best effort beside a local macOS check; `npm run check` runs locally before each push; tool-evaluation Phase 2 tests run locally on the commander's Mac, Windows machine and an Ubuntu container (D1062-009); a test skips an OS only through the platform-skip helper, which records the OS and a reason; a new dependency's evaluation record names all three platforms | CI matrix (REQ-BLD-242, 080); the `dependency-gate` job (REQ-BLD-081) | adopt |
 
 ### G. Parallel agents and risk
 
@@ -295,7 +302,7 @@ Test integrity rules for agents:
 | Doc review | Every changed `.md` file is reviewed with [`agents/prompts/doc-reviewer.md`](../../agents/prompts/doc-reviewer.md); verdicts go in the PR body | CI PR-body check (REQ-HRN-016) | adopt |
 | Model diversity | A second model family reviews tier-3 changes where available | process | plan |
 | Evidence in PRs | The PR body holds what [AGENTS.md step 6](../../AGENTS.md#process-for-every-task) lists; it links the CI run instead of pasting output, and UI screenshots use synthetic fixtures | PR template | adopt |
-| Merge | Agents merge every tier whenever a merge makes sense, before and after the repository's first push to GitHub, once the required checks pass (Linux only, D7141-095) and an independent reviewer has posted its verdict (D7141-016, D7141-030, D7141-087). They merge by squash only, with the message that RFC-0007's `npm run attest -- squash-body` builds; a pull request with any agent commit is squashed under the address the commander chose for the merging account (D7141-104), its message carrying the agents' attestations, and one whose commits are all by one person or one allow-listed bot keeps that author. They check `main`'s new commit with `npm run attest -- check-commit` (D7141-103; [RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges)); pull request reviews stay session-driven, with no CI review action (D717a-001) | ruleset: required checks, squash merges only; the `trailers` CI job on each push to `main` (REQ-HRN-102) | adopt |
+| Merge | Agents merge every tier whenever a merge makes sense, before and after the repository's first push to GitHub, once the required checks pass (Linux only, D1062-009) and an independent reviewer has posted its verdict (D7141-016, D7141-030, D7141-087). They merge by squash only, with the message that RFC-0007's `npm run attest -- squash-body` builds; a pull request with any agent commit is squashed under the address the commander chose for the merging account (D7141-104), its message carrying the agents' attestations, and one whose commits are all by one person or one allow-listed bot keeps that author. They check `main`'s new commit with `npm run attest -- check-commit` (D7141-103; [RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges)); pull request reviews stay session-driven, with no CI review action (D717a-001) | ruleset: required checks, squash merges only; the `trailers` CI job on each push to `main` (REQ-HRN-102) | adopt |
 | CODEOWNERS | Tier-3 paths name the maintainer, for notification. A required approval waits for a second human maintainer: GitHub refuses an approval from the PR's own account | `.github/CODEOWNERS` | adopt (notify); plan (required approval) |
 | Practitioner review | The outside practitioner review that [D7141-030](../decisions.md) requires before legal use | release checklist | plan (before legal use) |
 

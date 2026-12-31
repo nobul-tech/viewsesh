@@ -71,7 +71,7 @@ Still needed for v1.7, each in its own change:
   `agents:sync -- --check` can test that each `since` is on `main`
   (REQ-HRN-082, superseding REQ-HRN-262).
 - [RFC-0004](../../../rfcs/0004-threat-model.md): T14, which maps
-  REQ-BLD-095's one issue-writing job, gains `gates.yml`'s job as a second.
+  REQ-BLD-239's one issue-writing job, gains `gates.yml`'s job as a second.
 - [RFC-0014](../../../rfcs/0014-harness-evaluation.md): a live probe per
   context profile on all supported harnesses (Claude Code, Cursor and
   Antigravity; D717a-003), in its live tier and schedule; in its

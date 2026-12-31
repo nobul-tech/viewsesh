@@ -17,7 +17,7 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 85 | 23 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 157 | 106 | 51 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 162 | 111 | 51 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
@@ -120,7 +120,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-090 | 0008 | `tools/ci/test/integration/secret-scan.test.ts`, `tools/ci/test/secret-scan.test.ts` |
 | REQ-BLD-091 | 0008 | `tools/ci/test/archive.test.ts`, `tools/ci/test/fetch-tool.test.ts`, `tools/ci/test/pins.test.ts` |
 | REQ-BLD-092 | 0008 | `tools/ci/test/integration/secret-scan.test.ts`, `tools/ci/test/secret-scan.test.ts` |
-| REQ-BLD-095 | 0008 | `tools/repo-check/test/report-failure.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-104 | 0008 | `tools/ci/test/versions.test.ts` |
 | REQ-BLD-111 | 0008 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-BLD-112 | 0008 | `tools/agent-hooks/test/attest-check-commit.test.ts`, `tools/repo-check/test/workflows.test.ts` |
@@ -162,6 +161,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-233 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-235 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/leak-check.test.ts`, `tools/repo-check/test/macos-metadata.test.ts` |
 | REQ-BLD-236 | 0008 | `tools/governance/test/prop-seed.test.ts` |
+| REQ-BLD-237 | 0008 | `tools/repo-check/test/report-failure.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-BLD-238 | 0008 | `tools/repo-check/test/workflows.test.ts` |
+| REQ-BLD-239 | 0008 | `tools/repo-check/test/report-failure.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-BLD-240 | 0008 | `tools/ci/test/local-mac-check.test.ts` |
+| REQ-BLD-241 | 0008 | `tools/ci/test/local-mac-check.test.ts` |
+| REQ-BLD-244 | 0008 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -1090,7 +1095,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-063 | 0008 |
 | REQ-BLD-076 | 0008 |
 | REQ-BLD-077 | 0008 |
-| REQ-BLD-079 | 0008 |
 | REQ-BLD-080 | 0008 |
 | REQ-BLD-082 | 0008 |
 | REQ-BLD-083 | 0008 |
@@ -1122,10 +1126,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-224 | 0008 |
 | REQ-BLD-225 | 0008 |
 | REQ-BLD-227 | 0008 |
-| REQ-BLD-228 | 0008 |
 | REQ-BLD-229 | 0008 |
 | REQ-BLD-230 | 0008 |
 | REQ-BLD-234 | 0008 |
+| REQ-BLD-242 | 0008 |
+| REQ-BLD-243 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
 | REQ-CLI-026 | 0001 |
@@ -1296,7 +1301,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-010 | 0015 |
 | REQ-PRC-011 | 0015 |
 | REQ-PRC-013 | 0015 |
-| REQ-PRC-014 | 0015 |
 | REQ-PRC-015 | 0015 |
 | REQ-PRC-017 | 0015 |
 | REQ-PRC-019 | 0015 |
@@ -1326,6 +1330,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-131 | 0015 |
 | REQ-PRC-132 | 0015 |
 | REQ-PRC-134 | 0015 |
+| REQ-PRC-135 | 0015 |
 | REQ-PRV-003 | 0002 |
 | REQ-PRV-004 | 0002 |
 | REQ-PRV-005 | 0002 |
