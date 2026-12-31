@@ -7,6 +7,12 @@ written.
 
 ## Version history
 
+v1.39 (2026-12-27, M2ffd-004-2ffd-decisions-research-plan) indexes
+[2ffd-1](2ffd-1-rfc-frontmatter-adr-sdlc.md) (61-source study of RFC YAML
+frontmatter, compact passive indexes, ADR guardrails and five-entity SDLC
+integration for `#424` and `#425`) and moves v1.36 to
+[version history](README-history.md) (D8326-007).
+
 v1.38 (2026-12-22, M8326-037-rfc-reviewer-adversarial-redesign) indexes
 [8326-21](8326-21-rfc-reviewer.md) (v2.0 contemporary RFC review practice and
 adversarial subagent-orchestrating `rfc-reviewer` redesign).
