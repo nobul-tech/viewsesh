@@ -1104,7 +1104,7 @@ test('REQ-BLD-270 dependency-gate exits 2 naming the endpoint after four attempt
     const r = { res: settled.res, calls };
     assert.equal(r.res.exitCode, 2, show(label, r));
     assert.ok(
-      r.res.violations.some((v) => v.includes(url)),
+      r.res.violations.some((v) => v.includes(url) && /network|terminated/i.test(v)),
       show(label, r),
     );
     // A network error is retried three times: four attempts and no fifth.

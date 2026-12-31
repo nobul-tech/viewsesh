@@ -1957,15 +1957,20 @@ test('REQ-BLD-273 pin-bump names an otherwise admitting advisory whose ghsa_id f
   }
 });
 
-test('REQ-BLD-273 pin-bump keeps a trailing # v4 comment, a comment of another form than # v<X.Y.Z>, as written beside the new SHA and opens the CodeQL pull request with exit 0', async (t) => {
+test('REQ-BLD-273 pin-bump keeps trailing # v4 and # v4.39.3 (bundle 2.27.4) comments, comments of another form than # v<X.Y.Z>, as written beside the new SHA and opens the CodeQL pull request with exit 0', async (t) => {
   const root = makeFixtureRepo(t);
-  fs.appendFileSync(path.join(root, '.github', 'workflows', 'codeql.yml'), `      - uses: github/codeql-action/init@${CQL_OLD_SHA} # v4\n`, 'utf8');
+  fs.appendFileSync(
+    path.join(root, '.github', 'workflows', 'codeql.yml'),
+    `      - uses: github/codeql-action/init@${CQL_OLD_SHA} # v4\n      - uses: github/codeql-action/analyze@${CQL_OLD_SHA} # v4.39.3 (bundle 2.27.4)\n`,
+    'utf8',
+  );
   const r = await runCql(root, cqlRoutes([V4_39_5(), V4_39_3()]));
   assert.equal(r.res.exitCode, 0, r.detail);
   assert.deepEqual(r.res.errors, [], r.detail);
   assert.ok(r.cql, r.detail);
   const wf = r.cql.files['.github/workflows/codeql.yml'];
   assert.ok(wf.includes(`      - uses: github/codeql-action/init@${CQL_V4395_SHA} # v4\n`), wf);
+  assert.ok(wf.includes(`      - uses: github/codeql-action/analyze@${CQL_V4395_SHA} # v4.39.3 (bundle 2.27.4)\n`), wf);
   // The two references with a # v<X.Y.Z> comment move their version as before.
   assert.ok(wf.includes(`github/codeql-action/init@${CQL_V4395_SHA} # v4.39.5\n`), wf);
   assert.ok(wf.includes(`github/codeql-action/analyze@${CQL_V4395_SHA} # v4.39.5\n`), wf);
