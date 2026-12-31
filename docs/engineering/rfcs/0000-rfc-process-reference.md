@@ -90,7 +90,18 @@ point back into the RFC.
 
 Historical design text of `RFC-0000`, moved unchanged from its
 `### Source records`, `### Validation` and `### Index` sections at `v1.10`.
-Accepted `RFC-0040` superseded the rows these three sections served.
+Accepted `RFC-0040` superseded the rows these three sections served. The
+transition note below moved from `### Amendments` at `v1.10`, unchanged
+apart from link targets.
+
+**Transitioned to Accepted `RFC-0040` (`D8efc-001`, `D2ffd-001`, `D1062-002`,
+`#424`, S9):** Accepted [RFC-0040](../../../rfcs/0040-governance-lifecycle.md) (`REQ-GOV-*`,
+`#424`) alongside [RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md) (`REQ-DLV-065`)
+supersedes `REQ-GOV-006` through `015` (preserving separate evidence stages per
+`D2882-019`, deterministic bidirectional indexing, check-mode drift detection
+and actionable recovery reports). Sections `### Source records`, `### Impact`,
+`### Validation` and `### Index` remain historically after `#424` retires
+`docs/engineering/357-*.csv` (`REQ-GOV-055`).
 
 ### Source records
 
@@ -152,11 +163,26 @@ records directly until #357 ships.
 
 ## REF-0000-03
 
-Impact tracing, evidence and supplement guidance of `RFC-0000`, moved
-unchanged apart from link targets at `v1.10` from its `### Impact` and
-`### Evidence model` sections and from the last two paragraphs of
-`### Companion supplements and version history`; each keeps a pointer here.
-The requirement rows the text describes stay in the RFC.
+Guidance of `RFC-0000` on traceability recovery, impact tracing, evidence
+and supplements. At `v1.10` it moved here from the RFC's `## Traceability`,
+`### Impact`, `### Evidence model` and
+`### Companion supplements and version history` sections, unchanged apart
+from link targets; each section keeps a pointer here. The requirement rows
+the text describes stay in the RFC.
+
+### Traceability recovery
+
+If a test cites an undefined requirement ID, correct the reference.
+Fix duplicate definitions and out-of-range IDs in the table or register.
+Regenerate a missing or stale report with `npm run trace`, review the
+diff and rerun `npm run trace -- --check` (REQ-BLD-037 to 040).
+
+`npm run features:check` checks tags and runs the listed files of passing
+features (REQ-BLD-049, 138, 139, 201). Verify assertions, results and
+revision independently. Supply missing proof or keep the feature
+`failing` with a linked issue. This tracks the gap without proving it.
+Check stale links under REQ-GOV-052, 053, 087, 089 and, in v0.1, feature
+dependencies under REQ-BLD-203.
 
 ### Impact
 
@@ -183,6 +209,27 @@ runs and operational checks. Credit only what each result establishes
 (D2882-019, D2ffd-001).
 
 ### Companion supplements
+
+Keep normative RFC files lean within `REQ-HRN-254` context-profile budgets
+(`D8326-003`, S6). Retain at most the latest three `Versions:` entries inline
+and archive older entries verbatim at the top of
+`docs/engineering/rfcs/<NNNN>-<slug>-history.md` under `## Versions`, ending
+the RFC `Versions:` list with one canonical pointer bullet
+(`- Older versions (v<oldest> to v<cutoff>): see [version history](...).`,
+`REQ-GOV-016`, Proposed `RFC-0036` `REQ-RDR-012`).
+
+Move bulky non-normative material into typed companion supplements under
+`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` using this closed six-kind
+taxonomy (`REQ-GOV-017`, `REQ-GOV-018`, `D8326-004`, `D8326-010`, `D8326-014`):
+
+| Kind | Permanent H2 prefix | Contents |
+| --- | --- | --- |
+| `diagrams` | `FIG-<NNNN>-<NN>` | ASCII architecture, protocol and lifecycle figures |
+| `examples` | `EX-<NNNN>-<NN>` | Concrete payloads, vectors, templates and transcripts |
+| `reference` | `REF-<NNNN>-<NN>` | Lookup matrices, inventories and historical context |
+| `rollout` | `REF-<NNNN>-<NN>` | Phased delivery logs and companion-document checklists |
+| `history` | `## Versions` | Verbatim archived `Versions:` entries beyond latest 3 |
+| `test-plan` | `TC-<NNNN>-<NN>` | Detailed verification tables cited from `## Test plan` |
 
 Every supplement opens with the three-line non-normative header: H1
 `# RFC-<NNNN> <Kind Title>: <Title>`,

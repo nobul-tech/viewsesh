@@ -29,7 +29,8 @@ full findings in the caller's scratch directory until `#476` lands the
 `docs/engineering/reviews/compliance/` template), adds
 `npm run check:review` and `npm run audit:reviews` pointers (`REQ-GOV-030` to
 `034`, `D1062-001`) and the `REQ-GOV-031` single-source check for
-`docs/engineering/reviews/RRR-TEMPLATE.md`.
+`docs/engineering/reviews/RRR-TEMPLATE.md`, and names that template as a
+trigger path (`REQ-GOV-033`).
 v1.12 (2026-12-29, mission M1062-018-impl-452-context-dedup): adds
 `agents/profiles/compliance-verifier.md` to base-commit `REQ-PRC-009` scope,
 replaces full-file design-principles, decision-log and RFC read directives
@@ -93,7 +94,8 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 ## Scope and triggers
 
 Run this verifier on every pull request touching `rfcs/`, `docs/decisions.md`,
-`docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/`,
+`docs/design-principles.md`, `docs/engineering/reviews/RRR-TEMPLATE.md`
+(`RFC-0000` `REQ-GOV-033`), `**/AGENTS.md`, `**/CLAUDE.md`, `agents/`,
 `.claude/`, `.cursor/`, `.agents/` or `.codex/`, and on code or harness pull
 requests where RFC, decision or principle alignment requires verification
 (`D40ff-010`, [RFC-0005](../../rfcs/0005-agent-harness.md) `REQ-HRN-278`,
