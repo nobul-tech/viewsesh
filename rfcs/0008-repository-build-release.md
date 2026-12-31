@@ -54,22 +54,25 @@ superseded_by: []
 
 Versions:
 
-- v1.44 (2026-12-31, `#499`, `D8326-003`, `D8326-004`) moves non-normative
-  text into the reference supplement to restore `REQ-HRN-254` budget room,
-  meaning unchanged; no requirement or test-case row changed: `REF-0008-13`
-  (Motivation history, decision list and evidence), `REF-0008-14` (test-first
-  layer overview), `REF-0008-15` (inventory file table), `REF-0008-16` (floor job
-  order and packager pull request record), `REF-0008-17` (Node and Python
-  age rationale), `REF-0008-18` (test-isolation background), `REF-0008-19`
+- v1.44 (2026-12-31, M2f16-024-499-rfc0008-supplements, `#499`,
+  `D8326-003`, `D8326-004`) moves non-normative text into the reference
+  supplement to restore `REQ-HRN-254` budget room, meaning unchanged; no
+  requirement or test-case row changed: `REF-0008-13` (Motivation history,
+  decision list and evidence), `REF-0008-14` (test-first layer overview),
+  `REF-0008-15` (inventory file table), `REF-0008-16` (floor job order and
+  packager pull request record), `REF-0008-17` (Node and Python age
+  rationale), `REF-0008-18` (test-isolation background), `REF-0008-19`
   (platform facts), `REF-0008-20` (rejected alternatives) and `REF-0008-21`
-  (issue-writer restatement and threat-table mapping), leaving pointers,
-  and archives `v1.41` to `v1.43`. Design detail kept there for length and
-  still part of this design (`D2f16-030`): `REF-0008-22` (`merge.yml`
-  trigger and jobs),
-  `REF-0008-23` (inventory pattern rules), `REF-0008-24` (mutation gate
-  decision), `REF-0008-25` (commit identities), `REF-0008-26` (leak-check
-  exclusion lifetime, session files and limits), `REF-0008-27` (Linux
-  sandbox evidence) and `REF-0008-28` (Security's commit-identity bullet).
+  (restatement of the issue-writing jobs and threat-table mapping), leaving
+  pointers, and archives `v1.41` to `v1.43`. Design detail kept there for
+  length and still part of this design (`D2f16-030`): `REF-0008-22`
+  (`merge.yml` trigger and jobs), `REF-0008-23` (inventory pattern rules),
+  `REF-0008-24` (mutation gate decision), `REF-0008-25` (commit identities),
+  `REF-0008-26` (leak-check exclusion lifetime, session files and limits),
+  `REF-0008-27` (Linux sandbox evidence) and `REF-0008-28` (Security's
+  commit-identity bullet); "CI workflows" extends its change-control
+  sentence to these seven, and "Unresolved questions" records the residual
+  risk (`#517`).
 - Older versions (v1.0 to v1.43): see
   [version history](../docs/engineering/rfcs/0008-repository-build-release-history.md).
 
@@ -103,8 +106,9 @@ jobs, but no requirement says how the repository is laid out, built,
 checked or released, so the scaffolding cannot start test-first.
 
 The commander's answers that settled these questions, in the order he
-gave them (2026-12-09 to 2026-12-30), the decisions this RFC builds on
-and the evidence behind it are kept in
+gave them (2026-12-09 to 2026-12-30), the decisions this RFC builds on,
+D7141-057 first, and the evidence behind it, led by research note
+[7141-5](../docs/research/7141-5-oss-devops-plan.md), are kept in
 [REF-0008-13](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-13).
 
 ## Requirements
@@ -426,7 +430,8 @@ The [RFC index](README.md#requirement-id-ranges) assigns the `BLD`, `SRC`,
 
 One repository, `nobul-tech/viewsesh` (D7141-001, D7141-057), holds every
 workspace, the RFCs, the docs and the fixtures, with npm workspaces and no
-Turborepo, Nx or Bazel (`REF-0008-20`;
+Turborepo, Nx or Bazel
+([REF-0008-20](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-20);
 [7141-5](../docs/research/7141-5-oss-devops-plan.md) section 3). There is
 no repository, workspace or package per OS: `apps/desktop` builds every
 OS's artifacts from one codebase, and the core and the CLI run unchanged on
@@ -1198,13 +1203,15 @@ The workflow check resolves each job's `runs-on` through its matrix keys,
 one requirement, with its repair. The defect table that REQ-BLD-237, 238,
 239 and 244 cite as this section's is
 [REF-0008-07](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-07),
-kept there for length and part of this design. Rows that cite REF-0008-07 or
-REF-0008-08, and REQ-BLD-126 through the keychain probes that REF-0008-12 lists,
-rely on text outside `COMPLIANCE_TRIGGER_PREFIXES` (D8326-014), so those three
-sections change only by an amendment of this RFC that `rfc-reviewer` reviews,
-with a new ID when a cited obligation changes (REQ-GOV-026); owner: the session
-commander; revisit trigger: an unreviewed edit that changes a row's meaning adds
-the file to that list.
+kept there for length and part of this design. Rows that cite
+REF-0008-07 or REF-0008-08, and REQ-BLD-126 through the keychain probes
+that REF-0008-12 lists, rely on text outside
+`COMPLIANCE_TRIGGER_PREFIXES` (D8326-014), so those three sections, and
+the design blocks REF-0008-22 to 28 (D2f16-030), change only by an
+amendment of this RFC that `rfc-reviewer` reviews, with a new
+ID when a cited obligation changes (REQ-GOV-026); owner: the session
+commander; revisit trigger: an unreviewed edit that changes a row's
+meaning adds the file to that list.
 
 `bootstrap` and every best-effort job set `timeout-minutes: 20`
 (REQ-BLD-237, 238). `report-failure` alone in `platforms.yml` holds
@@ -1796,11 +1803,8 @@ issue's title and #474.
 
 ## Alternatives
 
-The rejected alternatives (repository and build-tool choices, languages,
-versioning, signing in CI, environment-proof forms, the v1.42 macOS
-options and the v1.43 CodeQL ownership options), each with its reason,
-and the drawbacks and reversal triggers of the v1.42 and v1.43 choices
-are listed in
+Every rejected alternative with its reason, and the drawbacks and
+reversal triggers recorded for the chosen designs, are listed in
 [REF-0008-20](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-20).
 
 ## Security and privacy
@@ -1881,9 +1885,11 @@ are listed in
   parent and every tracked file (REQ-BLD-090), so a secret written while
   resolving a merge does not escape it; it skips ignored files, so a
   developer's local library and scratch files never reach its output.
-- Which address agent, person, bot and squash commits carry, and the
-  `trailers` push run's author check (REQ-BLD-055, 111, 112), are kept in
-  the reference supplement for length and are part of this design:
+- Which address agent, person, bot and squash commits carry, the rule
+  that every personal address other than `jose@nobul.tech` stays out of
+  tracked files, and the `trailers` push run's author check (REQ-BLD-055,
+  111, 112), are kept in the reference supplement for length and are part
+  of this design:
   [REF-0008-28](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-28).
 - `.github/workflows/merge.yml` runs only on `/merge` via
   `issue_comment` without ever checking out pull request code (`ref: main`
@@ -1935,9 +1941,10 @@ are listed in
   local process reaching those credentials when the keychain is unlocked)
   is the signing boundary ([RFC-0004](0004-threat-model.md) T13, T16,
   T21).
-- How RFC-0004's threat table maps the security requirements here, and
-  since which version, is recorded in the same block,
-  [REF-0008-21](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-21).
+- [REF-0008-21](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-21)
+  lists this RFC's security requirements and records how RFC-0004's
+  threat table maps them, and since which version; that mapping lies
+  outside REQ-SEC-150's automated check.
 
 ## Test plan
 
@@ -2072,6 +2079,12 @@ Resolved questions from v1.1 through v1.22 live in
   `platforms.yml` and the workflow check allows `pins.yml` one job. Until then
   the maintainer reads the run; revisit when `pins.yml` is red on two
   consecutive scheduled runs.
+- Do REF-0008-22 to 28 and the `## Alternatives` evaluation stay in the
+  reference supplement? The `build` area rule (`agents/rules/build.md`)
+  reads this RFC's sections, so agents reach those blocks, and
+  REF-0008-20's drawbacks and reversal triggers, through the pointers.
+  Suggested answer: yes, until #517 rules. Owner: the maintainer; revisit
+  trigger: #517's ruling.
 
 ## Supplements
 
@@ -2096,7 +2109,8 @@ stays in RFC-0008:
   platform facts, rejected alternatives and two Security passages; and
   design detail kept there for length: the `merge.yml` jobs, the inventory
   pattern rules, the mutation gate decision, commit identities, leak-check
-  exclusions and limits, and the Linux sandbox evidence.
+  exclusions and limits, the Linux sandbox evidence and Security's
+  commit-identity bullet.
 - [Rollout](../docs/engineering/rfcs/0008-repository-build-release-rollout.md)
   (`REF-0008-01`, `REF-0008-02`): companion-document rollout records (`v1.0` to
   `v1.34`, `v1.42`, and the `v1.43` CodeQL ownership record) and repository

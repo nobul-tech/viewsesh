@@ -1064,7 +1064,8 @@ Moved from RFC-0008 `## Motivation` in v1.44.
 The commander's answers of 2026-12-09 to 2026-12-30, the list of
 decisions the RFC builds on and its evidence list.
 Quoted section names are RFC-0008's, and S-numbers cite its
-`## Sources`.
+`## Sources`. The platform facts the evidence list cites at Design,
+"Supported platforms", are now [REF-0008-19](#ref-0008-19).
 
 He answered v1.0's open questions on 2026-12-09: "i defer to you on repo
 management.  define the naming conventions in the RFCs" and "idk if i want
@@ -1226,7 +1227,7 @@ Quoted section names are RFC-0008's, and S-numbers cite its
 
 ## REF-0008-16
 
-Moved from RFC-0008 `### Toolchain` in v1.44.
+Moved from RFC-0008 `## Design`, `### Toolchain` in v1.44.
 Its "Floor job" and "The packager pull request" bullets.
 Quoted section names are RFC-0008's, and S-numbers cite its
 `## Sources`.
@@ -1297,7 +1298,8 @@ Moved from RFC-0008 `### Supported platforms` in v1.44.
 The facts read on 2026-12-09 and the paragraph on how the readings
 were settled.
 Quoted section names are RFC-0008's, and S-numbers cite its
-`## Sources`.
+`## Sources`. "The table" and its rows are the table in RFC-0008
+[Supported platforms](../../../rfcs/0008-repository-build-release.md#supported-platforms).
 
 Facts behind the table, read on 2026-12-09 by mission be58-1:
 
@@ -1454,7 +1456,10 @@ The restatement of the issue-writing jobs (the opening of one bullet)
 and the bullet that maps the security requirements to RFC-0004's
 threat table.
 Quoted section names are RFC-0008's, and S-numbers cite its
-`## Sources`.
+`## Sources`. The job list is the v1.43 wording; the live list is
+RFC-0008
+[CI workflows](../../../rfcs/0008-repository-build-release.md#ci-workflows).
+"The security requirements here" are RFC-0008's.
 
 - Six live jobs across six workflows (one per workflow) write issues under
   `tools/repo-check/src/workflows.ts` `allowIssues`: `report-failure`
@@ -1739,6 +1744,10 @@ Three paragraphs: why the two named exclusions are temporary, the
 reported session file, and the check's limits.
 RFC-0008 cites this section as part of its design. Quoted section
 names are RFC-0008's, and S-numbers cite its `## Sources`.
+"Both entries" are `LEAK-X1` and `LEAK-X2` in the named-exclusion
+table, and "the table" is the watched-places table; both stay in RFC-0008
+[Test isolation and the leak check](../../../rfcs/0008-repository-build-release.md#test-isolation-and-the-leak-check).
+"This RFC" means RFC-0008.
 
 Both entries exempt the leak class this check exists for, so a run
 whose own isolation broke would pass unseen while they stand. They stay
@@ -1773,7 +1782,7 @@ Git state in v0.0 (D2882-007).
 
 ## REF-0008-27
 
-Moved from RFC-0008 `### Builds` in v1.44.
+Moved from RFC-0008 `## Design`, `### Builds` in v1.44.
 Its Linux sandbox bullet: the evidence, what the jobs and the `.deb`
 do, and the `.zip` limit.
 RFC-0008 cites this section as part of its design. Quoted section
