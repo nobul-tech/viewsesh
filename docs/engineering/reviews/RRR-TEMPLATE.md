@@ -50,11 +50,15 @@ trailing spaces or tabs, under a non-blank line):
 3. `- Normative status: Non-normative review record (requirements live
    exclusively in RFC-<NNNN>)` (may wrap at 80 characters per `MD013`)
 
-A code fence here is the one the checker scans: a line of up to three spaces
-and three or more backticks or tildes opens it, and the next line of the same
-character, at least as long and with nothing after it, closes it. The checker
-follows CommonMark fence lines without tracking list items or block quotes
-and may scan more lines than this definition, never fewer. Open each fence
+A code fence here is the one the checker scans, line by line, without
+tracking list items or block quotes; a line ends at a line feed or at a
+carriage return and line feed. Outside a fence, a line of up to three
+spaces, then a run of three or more backticks or of three or more tildes,
+then any or no text opens one. A backtick run followed by text that holds a
+backtick opens nothing, and neither does a run followed by text that holds a
+carriage return or a U+2028 or U+2029 separator. Inside a fence, the next
+line of up to three spaces, then a run of the opening character at least as
+long as the opening run, then only spaces or tabs closes it. Open each fence
 of a report at the start of a line, outside list items and block quotes.
 
 Keep every review report strictly non-normative: omit normative
