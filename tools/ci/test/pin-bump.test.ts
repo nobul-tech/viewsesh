@@ -476,7 +476,7 @@ test('REQ-BLD-133 fast-tracks npm security advisory, preserves Biome inline appr
 // and v4.39.7 (commit 536ab0cf61cdc964bbc218ac93b5274e7c297b2c) holds codeql-bundle-v2.27.7 (read with gh api on 2026-12-31). The bodies
 // below follow that shape; their other versions, the other commit SHAs and every Release date are synthetic.
 // The recorded feeds answer: the Releases list (releases?per_page=100, later pages linked through Link), a tag's commit
-// (git/ref/tags/<tag>, whose annotated tag object git/tags/<sha> peels to the commit, as upstream serves its tags; S23),
+// (git/ref/tags/<tag>, whose annotated tag object git/tags/<sha> peels to the commit, as upstream serves its tags; S27),
 // src/defaults.json on raw.githubusercontent.com at that commit, the bundle Release (releases/tags/codeql-bundle-v<X.Y.Z>) and the
 // repository advisories (security-advisories). They hold no tags list (tags?per_page=100): REQ-BLD-273 reads each tag's ref.
 type Route = { status?: number; body: unknown; headers?: Record<string, string> };
@@ -748,7 +748,7 @@ const networkError = (): Route => {
 };
 // A repository advisory in the shape GET /repos/github/codeql-action/security-advisories returns (ghsa_id, summary, description, state,
 // withdrawn_at and vulnerabilities[] whose entries carry package {ecosystem, name}, vulnerable_version_range, free-text patched_versions
-// and a null first_patched_version; S23). Upstream serves an advisory with two github/codeql-action entries, one per major line. The
+// and a null first_patched_version; S27). Upstream serves an advisory with two github/codeql-action entries, one per major line. The
 // identifier, dates, versions and text are synthetic.
 const ADV_SUMMARY = 'Synthetic summary: CodeQL Action init step exposes a token';
 const ADV_DESCRIPTION = 'Synthetic description with [a link](https://example.invalid/advisory) and `code`.';
@@ -790,18 +790,45 @@ function editCodeqlPin(root: string, edit: (q: Record<string, string>) => void):
 
 test('REQ-BLD-270 pin-bump reads prefixed codeql-bundle-v2.27.7 and bare 2.27.7 alike for v4.39.7, requesting only releases/tags/codeql-bundle-v2.27.7, using the bundle date in max(action, bundle) and writing bare 2.27.7', async (t) => {
   const root = makeFixtureRepo(t);
-  for (const bundleVersion of ['codeql-bundle-v2.27.7', '2.27.7']) {
-    const routes = cqlRoutes([V4_39_7({ defaults: cqlDefaults('2.27.7', '2.27.6', bundleVersion), bundlePublished: '2027-01-05T10:00:00Z' })]);
+  // A third run serves the prefixed value with a Link header carrying rel="next" on both the src/defaults.json response and the bundle
+  // Release response. Both next URLs sit on https://api.github.com/ and are routed, so only REQ-BLD-270's single-object rule leaves them
+  // unrequested.
+  const bundleUrl = `${CQL_REL}codeql-bundle-v2.27.7`;
+  const defaultsNext = `${CQL_API}/contents/src/defaults.json?ref=${CQL_V4397_SHA}&page=2`;
+  const bundleNext = `${bundleUrl}?page=2`;
+  const link = (next: string): Record<string, string> => ({ link: `<${next}>; rel="next", <${next}>; rel="last"` });
+  const runs: Array<[string, boolean]> = [
+    ['codeql-bundle-v2.27.7', false],
+    ['2.27.7', false],
+    ['codeql-bundle-v2.27.7', true],
+  ];
+  for (const [bundleVersion, withLink] of runs) {
+    const label = withLink ? `${bundleVersion} with Link rel="next" on src/defaults.json and the bundle Release` : bundleVersion;
+    const release = V4_39_7({ defaults: cqlDefaults('2.27.7', '2.27.6', bundleVersion), bundlePublished: '2027-01-05T10:00:00Z' });
+    const bundleBody = { tag_name: 'codeql-bundle-v2.27.7', published_at: release.bundlePublished };
+    const linkRoutes: Record<string, RouteSpec> = withLink
+      ? {
+          [defaultsUrl(CQL_V4397_SHA)]: { body: release.defaults, headers: link(defaultsNext) },
+          [bundleUrl]: { body: bundleBody, headers: link(bundleNext) },
+          [defaultsNext]: { body: release.defaults },
+          [bundleNext]: { body: bundleBody },
+        }
+      : {};
+    const routes = cqlRoutes([release], linkRoutes);
     const r = await runCql(root, routes);
-    assert.ok(r.cql, `${bundleVersion}: no codeql pull request\n${r.detail}`);
-    assert.deepEqual(
-      codeqlPin(r.cql.files),
-      { sha: CQL_V4397_SHA, tag: 'v4.39.7', version: '4.39.7', bundleVersion: '2.27.7' },
-      `${bundleVersion}\n${r.detail}`,
-    );
+    if (withLink) {
+      assert.deepEqual(
+        r.calls.filter((u) => normUrl(u) === normUrl(defaultsNext) || normUrl(u) === normUrl(bundleNext)),
+        [],
+        `${label}: a single-object response's Link is never followed\n${r.detail}`,
+      );
+      assert.equal(requestsTo(r.calls, defaultsUrl(CQL_V4397_SHA)), 1, `${label}\n${r.detail}`);
+    }
+    assert.ok(r.cql, `${label}: no codeql pull request\n${r.detail}`);
+    assert.deepEqual(codeqlPin(r.cql.files), { sha: CQL_V4397_SHA, tag: 'v4.39.7', version: '4.39.7', bundleVersion: '2.27.7' }, `${label}\n${r.detail}`);
     // max(action 2027-01-01, bundle 2027-01-05T10:00:00Z) is the bundle Release date for both spellings.
-    assert.equal(r.cql.publishedAt, '2027-01-05T10:00:00.000Z', `${bundleVersion}\n${r.detail}`);
-    assert.deepEqual(bundleRequests(r.calls), [`${CQL_REL}codeql-bundle-v2.27.7`], `${bundleVersion}\n${r.detail}`);
+    assert.equal(r.cql.publishedAt, '2027-01-05T10:00:00.000Z', `${label}\n${r.detail}`);
+    assert.deepEqual(bundleRequests(r.calls), [`${CQL_REL}codeql-bundle-v2.27.7`], `${label}\n${r.detail}`);
   }
 });
 
@@ -934,13 +961,22 @@ test('REQ-BLD-270 REQ-BLD-271 pin-bump writes one job-summary line naming the Ac
     ['git/ref/tags HTTP 404', V4_39_7(), { [ref]: httpStatus(404) }, [ref, '404'], [[ref, 1]], false],
     ['git/tags peel request HTTP 404', V4_39_7(), { [tagObj]: httpStatus(404) }, [tagObj, '404'], [[tagObj, 1]], false],
     // The annotated tag object peels to a tree object, which is neither a tag nor a commit; the last request sent is the peel.
-    ['tag peels to a tree object', V4_39_7(), { [tagObj]: tagObjectTo(V4_39_7(), 'tree', sha40('codeql-tree-v4.39.7')) }, [tagObj], [[tagObj, 1]], true],
-    // Still a tag object after the fifth peel: the lookup fails with no sixth peel request, naming the fifth peel's URL.
+    // The line names the parse error: the object type tree, or that the object is neither a tag nor a commit.
+    [
+      'tag peels to a tree object',
+      V4_39_7(),
+      { [tagObj]: tagObjectTo(V4_39_7(), 'tree', sha40('codeql-tree-v4.39.7')) },
+      [tagObj, /\btree\b|neither a tag nor a commit|unexpected object type/i],
+      [[tagObj, 1]],
+      true,
+    ],
+    // Still a tag object after the fifth peel: the lookup fails with no sixth peel request, naming the fifth peel's URL and the parse
+    // error (the peel limit, or that the object is still a tag).
     [
       'still a tag after five peels',
       V4_39_7(),
       chain.routes,
-      [chain.urls[4]],
+      [chain.urls[4], /\bpeel|still a tag|\blimit\b|\bdepth\b|\bfive\b|\b5\b/i],
       [...chain.urls.slice(0, 5).map((u): [string, number] => [u, 1]), [chain.urls[5], 0]],
       true,
     ],
@@ -953,8 +989,15 @@ test('REQ-BLD-270 REQ-BLD-271 pin-bump writes one job-summary line naming the Ac
       [[tagObj, 1]],
       true,
     ],
-    // The annotated tag object peels to a 12-character SHA, which fails ^[0-9a-f]{40}$.
-    ['peeled 12-character commit SHA', V4_39_7(), { [tagObj]: tagObject(V4_39_7(), CQL_V4397_SHA.slice(0, 12)) }, [tagObj], [[tagObj, 1]], true],
+    // The annotated tag object peels to a 12-character SHA, which fails ^[0-9a-f]{40}$; the line names that parse error.
+    [
+      'peeled 12-character commit SHA',
+      V4_39_7(),
+      { [tagObj]: tagObject(V4_39_7(), CQL_V4397_SHA.slice(0, 12)) },
+      [tagObj, /\bsha\b|\bhex\b|\b40\b|malformed|invalid/i],
+      [[tagObj, 1]],
+      true,
+    ],
     ['defaults.json HTTP 404', V4_39_7(), { [defaults]: httpStatus(404) }, [defaults, '404'], [[defaults, 1]], false],
     ['defaults.json HTTP 500 on all four attempts', V4_39_7(), { [defaults]: httpStatus(500) }, [defaults, '500'], [[defaults, 4]], false],
     ['defaults.json HTTP 403 on all four attempts', V4_39_7(), { [defaults]: httpStatus(403) }, [defaults, '403'], [[defaults, 4]], false],
@@ -984,6 +1027,17 @@ test('REQ-BLD-270 REQ-BLD-271 pin-bump writes one job-summary line naming the Ac
   ];
   for (const [label, broken, extra, names, expected, afterOk] of cases) {
     const r = await runCql(root, cqlRoutes([broken, V4_39_5()], extra));
+    // A failed bundle Release lookup repeats only releases/tags/codeql-bundle-v2.27.7 (once for HTTP 404, four times for a retried
+    // failure): a releases/tags/v2.27.7 fallback or a doubled prefix adds a request naming 2.27.7 and fails here.
+    if (label.startsWith('bundle Release')) {
+      const n = expected.find(([url]) => url === bundle)?.[1] ?? 0;
+      assert.ok(n === 1 || n === 4, `${label}: the case must expect one or four bundle Release requests`);
+      assert.deepEqual(
+        bundleRequests(r.calls).filter((u) => u.includes('2.27.7')),
+        Array(n).fill(bundle),
+        `${label}: requests naming 2.27.7 must all be the bundle Release tag, with no v2.27.7 fallback\n${r.detail}`,
+      );
+    }
     assert.equal(r.res.exitCode, 1, `${label}\n${r.detail}`);
     const lines = summaryLines(r.res.summaryMarkdown, 'v4.39.7', ...names);
     assert.equal(lines.length, 1, `${label}\n${r.detail}`);

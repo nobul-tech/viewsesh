@@ -2555,6 +2555,17 @@ test('REQ-BLD-272 checkDependabot fails either CodeQL entry spelled github/codeq
       valid.replace(zizmorLine, `${zizmorLine}        versions: ["1.x"]\n`),
       ['github-actions', 'ignore', 'zizmorcore/zizmor-action'],
     ],
+    // Each Action is also narrowed by the other key, so a check that reads one key per Action fails a case.
+    [
+      'CodeQL ignore entry narrowed by versions',
+      valid.replace(ignoreLine, `${ignoreLine}        versions: ["4.x"]\n`),
+      ['github-actions', 'ignore', CODEQL_ACTION_PKG],
+    ],
+    [
+      'zizmor-action ignore entry narrowed by update-types',
+      valid.replace(zizmorLine, `${zizmorLine}        update-types: ["version-update:semver-patch"]\n`),
+      ['github-actions', 'ignore', 'zizmorcore/zizmor-action'],
+    ],
   ];
   for (const [label, yml, names] of cases) {
     assert.notEqual(yml, valid, `${label}: the variant must differ from the valid file`);

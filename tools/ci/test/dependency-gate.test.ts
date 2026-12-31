@@ -1034,18 +1034,19 @@ const networkError = (): MockRoute => {
 
 test('REQ-BLD-270 dependency-gate exits 2 naming endpoint and status or error after four HTTP 500, 403 or 429 responses or four network errors from defaults.json or four HTTP 500 from the bundle Release, with no fifth request, and passes when the fourth bundle attempt succeeds', async (t) => {
   const ctx = cqlPr(t);
-  const defaultsCases: Array<[string, MockRoute | (() => MockRoute), string[]]> = [
+  // The network-error case names the error: the thrown `fetch failed` or a network wording.
+  const defaultsCases: Array<[string, MockRoute | (() => MockRoute), Array<string | RegExp>]> = [
     ['HTTP 500', httpStatus(500), ['500']],
     ['HTTP 403', httpStatus(403), ['403']],
     ['HTTP 429', httpStatus(429), ['429']],
-    ['network error', networkError, []],
+    ['network error', networkError, [/fetch failed|network/i]],
   ];
   for (const [kind, route, names] of defaultsCases) {
     const label = `defaults.json ${kind} on all four attempts`;
     const r = await runAt(ctx, cqlRoutes({}, { [defaultsUrl(CQL_OLD)]: route }), NOW);
     assert.equal(r.res.exitCode, 2, show(label, r));
     assert.ok(
-      r.res.violations.some((v) => v.includes(defaultsUrl(CQL_OLD)) && names.every((n) => v.includes(n))),
+      r.res.violations.some((v) => v.includes(defaultsUrl(CQL_OLD)) && names.every((n) => (n instanceof RegExp ? n.test(v) : v.includes(n)))),
       show(label, r),
     );
     assert.equal(r.calls.filter((u) => u === defaultsUrl(CQL_OLD)).length, 4, show(label, r));
