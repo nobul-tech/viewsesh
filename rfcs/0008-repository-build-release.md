@@ -64,7 +64,8 @@ Versions:
   (platform facts), `REF-0008-20` (rejected alternatives) and `REF-0008-21`
   (issue-writer restatement and threat-table mapping), leaving pointers,
   and archives `v1.41` to `v1.43`. Design detail kept there for length and
-  still part of this design: `REF-0008-22` (`merge.yml` trigger and jobs),
+  still part of this design (`D2f16-030`): `REF-0008-22` (`merge.yml`
+  trigger and jobs),
   `REF-0008-23` (inventory pattern rules), `REF-0008-24` (mutation gate
   decision), `REF-0008-25` (commit identities), `REF-0008-26` (leak-check
   exclusion lifetime, session files and limits), `REF-0008-27` (Linux
@@ -425,7 +426,7 @@ The [RFC index](README.md#requirement-id-ranges) assigns the `BLD`, `SRC`,
 
 One repository, `nobul-tech/viewsesh` (D7141-001, D7141-057), holds every
 workspace, the RFCs, the docs and the fixtures, with npm workspaces and no
-Turborepo, Nx or Bazel (Alternatives;
+Turborepo, Nx or Bazel (`REF-0008-20`;
 [7141-5](../docs/research/7141-5-oss-devops-plan.md) section 3). There is
 no repository, workspace or package per OS: `apps/desktop` builds every
 OS's artifacts from one codebase, and the core and the CLI run unchanged on
@@ -987,8 +988,8 @@ local macOS check records a macOS failure in its status file and log
 
 ### Test isolation and the leak check
 
-Inherited `GIT_*` variables and a `HOME`-derived path let a test write
-outside its own temporary files;
+Inherited `GIT_*` variables and a `HOME`-derived path let a test read and
+write outside its own temporary files;
 [REF-0008-18](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-18)
 describes both leaks and the notes that found them.
 
@@ -1935,7 +1936,8 @@ are listed in
   is the signing boundary ([RFC-0004](0004-threat-model.md) T13, T16,
   T21).
 - How RFC-0004's threat table maps the security requirements here, and
-  since which version, is recorded in the same block, REF-0008-21.
+  since which version, is recorded in the same block,
+  [REF-0008-21](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-21).
 
 ## Test plan
 
