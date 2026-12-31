@@ -5,6 +5,12 @@ This archive preserves earlier version entries from the
 latest three entries inline. Entries appear newest first, verbatim as
 written.
 
+v1.23 (2026-12-12), independent doc review 39bc-5-docrev-toolevals: the
+GitHub Actions row records `setup-node` giving way in pull request #47
+(`23d9bdb`); the Node.js row scopes 24.22.3 to RFC-0008 v1.4 and cites
+`23d9bdb`; the yaml row records its pull request #47 pin in `tools/repo-check`;
+the Attestation Action row cites D7141-120; this paragraph refilled.
+
 v1.22 (2026-12-12), mission 717a-17-accept-rfcs: updates the Node.js row to
 record that pull request #47 (`23d9bdb`) merged the SHA-256 and SQLite checks.
 v1.21 (2026-12-11), independent doc review 9e2d-6-docrev-tool-evals: the

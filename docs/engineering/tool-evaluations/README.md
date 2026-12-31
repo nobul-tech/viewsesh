@@ -7,6 +7,10 @@ commander can see what awaits his Phase 2 approval. Contributors and agents
 can follow each link for the evidence behind the verdict and status.
 The records apply the criteria in aitools `reference/tool-evaluation-criteria.md`.
 
+v1.26 (2026-12-31, M469f-003-tool-eval-records) adds the CI runner
+infrastructure section for #474, with desk evaluations of Tart, Anka, UTM,
+VMware Fusion and Tartelet, and moves v1.23 into version history.
+
 v1.25 (2026-12-21, Mf65f-004-histories-and-plans) moves v1.22 and earlier
 into [version history](README-history.md) under D8326-007.
 
@@ -14,12 +18,7 @@ v1.24 (2026-12-15), mission 2882-7-tool-eval, adds the Codex development
 harness, updates the dependency gate reference and aligns table separators
 with the Markdown lint rule.
 
-v1.23 (2026-12-12), independent doc review 39bc-5-docrev-toolevals: the
-GitHub Actions row records `setup-node` giving way in pull request #47
-(`23d9bdb`); the Node.js row scopes 24.22.3 to RFC-0008 v1.4 and cites
-`23d9bdb`; the yaml row records its pull request #47 pin in `tools/repo-check`;
-the Attestation Action row cites D7141-120; this paragraph refilled. See
-[version history](README-history.md) for v1.22 through v1.0.
+See [version history](README-history.md) for v1.23 through v1.0.
 
 Each record holds at least this content, in one of two section orders:
 verdict, use in viewsesh, sourced facts, hard blocks and yellow flags,
@@ -85,3 +84,27 @@ Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core;
 | [Playwright](playwright.md) | 1.65.0 | recommend with disclosure (Electron API is experimental) | E2E, screenshots, HTML-export tests | 2026-12-09 | approved (D7141-069); export project passed, Electron project failed as v1.0 wrote it (7141-40); fixed in record v1.1 (7141-42), not yet re-run |
 | [axe-core](axe-core.md) | 4.14.0 (4.14.1 from 2026-12-16T11:56:28Z) | recommend with disclosure (MPL-2.0; bundled code npm audit cannot see) | Test-only: the automated accessibility check, `axe.source` injected into each view (RFC-0011 REQ-UI-236) | 2026-12-09 | approved (D7141-115); Phase 2 passed 2026-12-09 on macOS arm64 with Electron 45.6.2, injected by `executeJavaScript` and by Playwright 1.65.0's `page.evaluate` (305f-5-axe-core); not run on Windows or Linux |
 | [Biome](biome.md) | 2.6.6 (2.6.7 from 2026-12-11T21:44Z) | recommend with disclosure | Lint and format for TypeScript, JSON and CSS | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 once v1.1 enabled `noDangerouslySetInnerHtml` explicitly (7141-40, rerun by 7141-42); record fixes applied (7141-42) |
+
+## CI runner infrastructure
+
+Records for [#474](https://github.com/nobul-tech/viewsesh/issues/474):
+the hypervisor and orchestrator for throwaway macOS GitHub Actions runners
+that live in one virtual machine per job on the maintainer's Apple-silicon
+Mac. The evaluation recommends Tart. It runs macOS 27 guests on Apple's
+Virtualization.framework, scripts the whole lifecycle from its command
+line (clone, headless boot, run, stop, delete), pins images by OCI digest
+and releases monthly; its licence is source-available (FSL-1.1-ALv2), which
+the commander accepts or rejects at the Phase 2 gate. VMware Fusion runs no
+macOS guest on Apple silicon, so it is excluded; Anka is the paid fallback.
+The Tart record also covers [Apple's limits](tart.md#apples-limits),
+including the licence's two extra macOS guests per Mac, and the
+alternatives without a record of their own: Orchard, Parallels Desktop,
+Lume, VirtualBuddy and GitHub-hosted larger runners.
+
+| Tool | Pinned | Verdict | Use | Date | Status |
+| ---- | ------ | ------- | --- | ---- | ------ |
+| [Tart](tart.md) | none (2.42.0 eligible; 2.43.0 from 2027-01-09T00:09:00Z) | recommend with disclosure (FSL-1.1-ALv2 licence, OpenAI ownership change, default image credentials, no security policy, logged-in user needed) | Hypervisor for one-job macOS runner VMs (#474) | 2026-12-31 | desk evaluation; awaiting Phase 2 (not run; nothing installed) |
+| [Anka](anka.md) | none | recommend with disclosure, as the paid fallback (macOS 27 host unlisted) | Hypervisor if Tart is rejected (#474) | 2026-12-31 | desk evaluation; awaiting Phase 2, which runs only if Tart is rejected; nothing installed |
+| [UTM](utm.md) | none | not recommended (command line wraps AppleScript; no image pinning) | Considered as hypervisor (#474) | 2026-12-31 | desk evaluation; awaiting Phase 2 verdict, with no test proposed; nothing installed |
+| [VMware Fusion](vmware-fusion.md) | none | not recommended: excluded (no macOS guest on Apple silicon) | Named in #474; considered as hypervisor | 2026-12-31 | desk evaluation; awaiting Phase 2 verdict, with no test proposed; nothing installed |
+| [Tartelet](tartelet.md) | none | not recommended as a dependency; reference design | Considered as orchestrator (#474) | 2026-12-31 | desk evaluation; awaiting Phase 2 verdict, with no test proposed; nothing installed |
