@@ -1050,6 +1050,32 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-019": {
+      "active": true,
+      "by": "session commander 2f16",
+      "date": "2026-12-31",
+      "id": "D2f16-019",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [],
+      "rationale": "`D2f16-015`'s failure clause said \"a token entering a VM\" without naming which credentials it meant, while the runner inside the VM needs GitHub's one-job configuration to register at all. Naming the App's tokens and key as the excluded credentials, and the one-job configuration as the only thing a VM receives, lets reviewers apply the rule without a new reading each time.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-020": {
+      "active": true,
+      "by": "session commander 2f16",
+      "date": "2026-12-31",
+      "id": "D2f16-020",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [],
+      "rationale": "`D2f16-018` placed the runner's security requirements in the dedicated RFC only until acceptance and left their later home open. Keeping them with the design they constrain, and pointing to them from the threat row, keeps one source and avoids renumbering requirements at acceptance.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
