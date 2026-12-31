@@ -98,6 +98,11 @@ export interface MainDeps {
   uid?: number;
   /** The user name the run path records on the first line of check.log; the default is `os.userInfo().username`. */
   userName?: string;
+  /**
+   * The group name the run path records beside the user on the first line of check.log; the default is the
+   * process's primary group name as `id -gn` prints it, and the word `none` on Windows.
+   */
+  groupName?: string;
   /** The checkout the command runs from; the default is the checkout that holds this file. */
   checkoutRoot?: string;
 }
@@ -146,7 +151,8 @@ it writes, installs and starts nothing.
 
   --at <HH:MM>          daily local start time, 24-hour (default: ${DEFAULT_AT})
   --user <name>         the dedicated account (default: ${DEFAULT_USER})
-  --group <name>        the account's primary group (default: the --user value)
+  --group <name>        the account's own primary group, not staff, admin, wheel or
+                        everyone (default: the --user value)
   --repo-root <dir>     the account's checkout (default: /Users/<user>/viewsesh)
   --state-dir <dir>     (default: <repo-root>/.git/viewsesh/local-mac-check)
   --python-dir <dir>    the folder of the account's python3 (default: /Users/<user>/.local/bin)
@@ -239,6 +245,8 @@ interface RunContext {
   now: () => Date;
   checkoutRoot: string;
   userName: string;
+  /** The group name for the first log line; undefined looks up the process's primary group. */
+  groupName: string | undefined;
   platform: NodeJS.Platform;
 }
 
@@ -258,7 +266,22 @@ function gitOutput(ctx: RunContext, cwd: string, args: string[], env: Env): { ok
   return { ok: false, detail: `git ${args.join(' ')} failed (${why})`, status: r.status ?? null };
 }
 
-/** The default state directory: viewsesh/local-mac-check in the common git directory of the checkout. */
+/**
+ * The process's primary group name, as `id -gn` prints it, started through the spawner with the child
+ * environment; `none` on Windows, which has no POSIX primary group. A failed lookup is recorded as
+ * `unknown (<cause>)` on the first line of check.log.
+ */
+function primaryGroupName(ctx: RunContext, env: Env): string {
+  if (ctx.platform === 'win32') return 'none';
+  const r = spawnChild(ctx, 'id', ['-gn'], { env: { ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const out = String(r.stdout ?? '').trim();
+  if (r.error === undefined && r.status === 0 && out !== '') return out;
+  const why =
+    r.error !== undefined ? r.error.message : `exit status ${r.status ?? 'none'}${r.signal ? `, signal ${r.signal}` : ''}: ${String(r.stderr ?? '').trim()}`;
+  return `unknown (id -gn failed: ${why})`;
+}
+
+/** The default state directory:viewsesh/local-mac-check in the common git directory of the checkout. */
 function defaultStateDir(ctx: RunContext, env: Env): string {
   const r = gitOutput(ctx, ctx.checkoutRoot, ['rev-parse', '--path-format=absolute', '--git-common-dir'], env);
   if (!r.ok) throw new LocalMacCheckError(`cannot find the state directory: ${ctx.checkoutRoot} is no git checkout: ${r.detail}`);
@@ -331,11 +354,15 @@ function runCheck(repo: string, ref: string, stateDirOption: string | undefined,
   try {
     const rev = gitOutput(ctx, ctx.checkoutRoot, ['rev-parse', 'HEAD'], env);
     const checker = rev.ok ? rev.out : `unknown (${rev.detail})`;
+    const group = ctx.groupName ?? primaryGroupName(ctx, env);
     const stateDir = stateDirOption ?? defaultStateDir(ctx, env);
     state = { logPath: path.join(stateDir, 'check.log'), statusPath: path.join(stateDir, 'status.json') };
     try {
       fs.mkdirSync(stateDir, { recursive: true });
-      fs.writeFileSync(state.logPath, `${startedAt.toISOString()} local-mac-check: checker revision ${checker}, running as user ${ctx.userName}\n`);
+      fs.writeFileSync(
+        state.logPath,
+        `${startedAt.toISOString()} local-mac-check: checker revision ${checker}, running as user ${ctx.userName}, group ${group}\n`,
+      );
       fd = fs.openSync(state.logPath, 'a');
     } catch (e) {
       throw new LocalMacCheckError(`cannot create or write the state directory ${stateDir}: ${errorText(e)}`);
@@ -473,6 +500,7 @@ export function runLocalMacCheck(options: RunOptions): RunResult {
     now: options.now ?? (() => new Date()),
     checkoutRoot: CHECKOUT_ROOT,
     userName: currentUserName(),
+    groupName: undefined,
     platform: process.platform,
   });
 }
@@ -595,6 +623,8 @@ const REF_FORM = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 const AT_FORM = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
 const SHORT_NAME = /^[a-z][a-z0-9_-]{0,31}$/;
 const POSIX_DIR = /^\/[A-Za-z0-9._/-]*$/;
+/** Groups other accounts belong to; the job's account needs a primary group of its own (D2f16-013). */
+const SHARED_GROUPS = ['staff', 'admin', 'wheel', 'everyone'];
 
 const refused = (option: string, value: string): UsageError => new UsageError(`${option} ${JSON.stringify(value)} is refused: expected ${FORMS[option]}`);
 
@@ -652,6 +682,11 @@ function printOptions(options: Map<string, string | true>): PrintOptions {
   };
   const user = name('--user', DEFAULT_USER);
   const group = name('--group', user);
+  if (SHARED_GROUPS.includes(group)) {
+    throw new UsageError(
+      `--group ${JSON.stringify(group)} is refused: ${SHARED_GROUPS.join(', ')} are shared groups; give the account a primary group of its own (by default the --user name)`,
+    );
+  }
   const repoRoot = dir('--repo-root', `/Users/${user}/viewsesh`);
   const stateDir = dir('--state-dir', `${repoRoot}/.git/viewsesh/local-mac-check`);
   const pythonDir = dir('--python-dir', `/Users/${user}/.local/bin`);
@@ -733,6 +768,7 @@ function runFromCli(
       now: deps.now ?? (() => new Date()),
       checkoutRoot: deps.checkoutRoot ?? CHECKOUT_ROOT,
       userName: deps.userName ?? currentUserName(),
+      groupName: deps.groupName,
       platform: process.platform,
     });
   } catch (e) {
