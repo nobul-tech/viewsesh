@@ -213,8 +213,8 @@ relying on the author's summary or self-review.
    `RRR-TEMPLATE.md` that restates its verdict-field grammar table,
    finding-entry format, Disposition Ledger schema or required section list
    (`REQ-GOV-031`), naming the file and the restated definition; naming a
-   field, an ID or a path, or holding an instance of a block, is a
-   reference. Apply
+   field, ID, count or path, or holding a block instance, is a reference.
+   Apply
    [RFC-0021](../../rfcs/0021-developer-experience-and-releases.md#sources-standard)
    to citations (including supplement source inheritance) and `RFC-0000`
    `REQ-GOV-016`–`020` (`D8326-004`, `D8326-010`, `D8326-014`): latest-three

@@ -89,6 +89,15 @@ pull-based local macOS check for
     supplement as `REF-0008-13` to `28` with no requirement row changed,
     leaving about 44,000 characters of `rfc-reviewer` room for `#426`;
     `rfc-reviewer` returned `VERDICT: pass` in Round 4.
+  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (pull request
+    held for review before merge): durable review records under
+    `docs/engineering/reviews/` with the shared `RRR-TEMPLATE.md`,
+    `check:review` and `audit:reviews`, write access for the generated
+    reviewer agent types and the `REPORT:` field of the `## RFC review`
+    gate. Six `rfc-reviewer` reports per RFC are committed; the findings
+    left at the fifth-round ceiling were ruled under `D2f16-026`, the last
+    round is closed by ruling under `D2f16-041`, and `#524` tracks five
+    accepted observations.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
@@ -102,7 +111,7 @@ pull-based local macOS check for
 - **Blocked:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (unified
     governance lifecycle) stays open after
-    [#454](https://github.com/nobul-tech/viewsesh/issues/454) merged in
+    [#454](https://github.com/nobul-tech/viewsesh/issues/454) was closed by
     `#485`: its remaining acceptance criteria, including the bare-number
     continuations of `#477`, close first. The `F-GOV-001` and `F-GOV-004`
     trackers moved to `#518`.
@@ -350,8 +359,9 @@ permissions and `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
     `D1062-001`; `RFC-0000` `REQ-GOV-030`–`034`, `RFC-0005`
     `REQ-HRN-183`–`184`): added unified `docs/engineering/reviews/` layout and
     single-source [RRR-TEMPLATE.md](engineering/reviews/RRR-TEMPLATE.md),
-    implemented `tools/repo-check/src/review-reports.ts` (`check:review`,
-    `audit:reviews` wired into `npm run check` and `workflows.ts`), granted
+    implemented `tools/repo-check/src/review-reports.ts` (`check:review`;
+    `audit:reviews` wired into `npm run check`; both listed in
+    `workflows.ts`), granted
     file-write permissions across all four generated subagent harnesses with
     write-permission drift checks in `tools/agent-sync/src/sync.ts`, exempted
     `docs/engineering/reviews/**` in `lint:dupes`, enforced the 14th `REPORT:`
@@ -359,7 +369,7 @@ permissions and `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
     `pr-review-check.ts` without echoing raw PR text, added
     `review-reports.ts` to `pr-preflight.ts`, and mapped `REQ-GOV-030`–`034`
     into `F-GOV-002` and `REQ-HRN-183`–`184` into `F-HRN-179` (kept `failing`
-    per `P8` pending live CI and `#431` five-harness proof).
+    per `P8`; open proofs in [features.json](features.json)).
 - **Next:**
   - [#454](https://github.com/nobul-tech/viewsesh/issues/454) (v0.0; blocks
     `#424`): clean remaining legacy `audit:refs` findings outside the `#460`

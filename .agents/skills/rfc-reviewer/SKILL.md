@@ -85,8 +85,8 @@ of running every pass inside one monolithic context:
    [RRR-TEMPLATE.md](../../../docs/engineering/reviews/RRR-TEMPLATE.md), write
    the persisted report at the caller-assigned path under
    `docs/engineering/reviews/rfcs/` (`D8efc-002`, `REQ-HRN-183`) and hand
-   verification (`npm run check:review`)
-   plus `git add`, `commit` and `push` to the calling session or mission.
+   verification (`npm run check:review`) plus `git add`, `commit` and `push` to
+   the calling session or mission.
 5. **Explicit fallback (`P24`):** Only when a harness or launch context
    physically lacks subagent spawning, run Pass 0 then Passes 1 to 4
    sequentially with explicit per-pass scope boundaries and disclose
@@ -267,10 +267,9 @@ finding during consolidation:
    finite ceiling `Round 5` with any open finding, applied to each RFC of a
    pull request as
    [Synchronized rounds](../../../rfcs/0000-rfc-process.md#synchronized-rounds)
-   states. Direct recording the
-   trade-off and suggested resolution in `## Unresolved questions` and raising a
-   session RFI (`D7141-071`), then record the ruling as `Ruled` and rerun
-   `rfc-reviewer` verification.
+   states. Direct recording the trade-off and suggested resolution in
+   `## Unresolved questions` and raising a session RFI (`D7141-071`), then
+   record the ruling as `Ruled` and rerun `rfc-reviewer` verification.
 
 ## Report persistence, verdict block and mechanical exemptions
 

@@ -243,11 +243,11 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    RFCs, `REQ-GOV-025`).
 4. Run `npm run governance:sync`, `npm run lint:md`, `npm run check:refs`,
    `npm run audit:refs`, `npm run check:review -- <report-path>` (for each
-   persisted review report), `npm run audit:reviews`, `npm run guard --
-   --staged` and `npm run check` (covering `lint:instructions`,
-   `governance:sync -- --check`, `agents:sync -- --check`, `audit:reviews` and
-   `trace -- --check`), resolving every failure before opening the pull
-   request (`D1062-001`).
+   persisted review report), `npm run audit:reviews`,
+   `npm run guard -- --staged` and `npm run check` (covering
+   `lint:instructions`, `governance:sync -- --check`,
+   `agents:sync -- --check`, `audit:reviews` and `trace -- --check`),
+   resolving every failure before opening the pull request (`D1062-001`).
 5. Record doc-review verdicts, compliance-verifier verdict, RFC review verdict,
    `Test changes`, `Review after` (old -> new), `Depends on:` and
    `Agent-Session:` (full session ID) in the pull request body, then run

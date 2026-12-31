@@ -17,9 +17,10 @@ without duplicating format definitions.
 | `code/` | `.gitkeep` only until `#476` lands the `code-reviewer` record template |
 | `docs/` | `.gitkeep` only until `#476` lands the `doc-reviewer` record template |
 
-This layout is closed: `npm run audit:reviews` fails on any other top-level
-entry, on a file under `rfcs/` that is neither a report nor `.gitkeep`, and
-on any file beside `.gitkeep` in the other three directories (`REQ-GOV-030`).
+This layout is closed: `npm run audit:reviews` fails on any top-level entry
+other than these, `README.md` and a `*-TEMPLATE.md` file, on a file under
+`rfcs/` that is neither a report nor `.gitkeep`, and on any file beside
+`.gitkeep` in the other three directories (`REQ-GOV-030`).
 
 ## Interim rule for compliance, code and doc reviews
 
@@ -59,8 +60,8 @@ change, and its templates landing is the trigger that replaces this rule.
   validation. Both commands load the required section schema directly from
   [RRR-TEMPLATE.md](RRR-TEMPLATE.md). Exit `1` names a report or layout
   defect, exit `2` a template or usage defect and exit `3` an internal
-  error. Linux pull request CI runs
-  `audit:reviews` once the `check` job of `#244` lands.
+  error. Linux pull request CI runs `audit:reviews` once the `check` job of
+  `#244` lands.
 - **Doc review (`RFC-0005` `REQ-HRN-185`):** Persisted records are exempt
   from the per-file `## Doc review` listing; this file and
   `RRR-TEMPLATE.md` stay listed.

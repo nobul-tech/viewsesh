@@ -211,9 +211,8 @@ The RFC also follows:
   move to single-purpose per-hook RFCs (`0024` to `0035`) under
   [RFC-0017](../../../rfcs/0017-harness-engineering.md)'s shared lifecycle,
   `hook-writer` joins `agents/` as a narrow non-reviewer exception, area
-  rules migrate to
-  `area-context` before retirement, and `tools/AGENTS.md` plus
-  `tools/CLAUDE.md` return with presence and receipt checks.
+  rules migrate to `area-context` before retirement, and `tools/AGENTS.md`
+  plus `tools/CLAUDE.md` return with presence and receipt checks.
 
 v1.6 answers the commander's questions of 2026-12-09: "as/when we start
 building with agents, how do we ensure that their work adhers to our
@@ -315,7 +314,9 @@ Sources: research
 Cursor's [subagents](https://docs.grok.com/build/agents-window/subagents.md)
 and [hooks](https://docs.grok.com/build/agents-window/hooks.md) pages.
 Agent CLI 2.x observations come from the 2.0.15 probes of note `65ce-13-3`
-(2026-12-13 and 2026-12-14, S5; planned RFC-0019).
+(2026-12-13 and 2026-12-14,
+[RFC-0005 S5](../../../rfcs/0005-agent-harness.md#sources); planned
+RFC-0019).
 
 Antigravity hook mechanics
 ([mission 40ff-1](../../research/40ff-1-agy-mech-mechanisms.md),
@@ -326,9 +327,9 @@ section 3):
   `hooks.json`), even when `agy` starts in a subdirectory. Every command in
   `.agents/hooks.json` is bare
   `node ../tools/agent-hooks/src/<hook>.ts --via agy` with no POSIX shell
-  syntax (REQ-HRN-286). `.agents/hooks.json`
-  separates `"viewsesh-credential-guard"` (`PreToolUse` `credential-guard`)
-  from `"viewsesh-harness"` (`SessionStart`, `corpus-guard`, `test-first`,
+  syntax (REQ-HRN-286). `.agents/hooks.json` separates
+  `"viewsesh-credential-guard"` (`PreToolUse` `credential-guard`) from
+  `"viewsesh-harness"` (`SessionStart`, `corpus-guard`, `test-first`,
   `issue-preflight`, `format-on-edit`, with zero `Stop` hooks) so the
   maintainer can bypass credential-read denies via `"enabled": false`
   without disabling the other hooks
@@ -383,12 +384,12 @@ proposal competed by superseding `REQ-HRN-282` to remove `.cursor/cli.json`
 under `D65ce-035` without carrying `REQ-DLV-022`'s denies or Codex
 protections. To resolve `#275` item 7 without modifying frozen `REQ-HRN-080`
 prematurely (`D7141-041`), that `#201` proposal is folded into `REQ-HRN-172`
-(Target v0.1).
-`REQ-HRN-172` removes `.cursor/cli.json` (a deny rule there had no effect
-on agent CLI 2.x in note `65ce-13-3`'s 2026-12-14 probe, S5), keeps
-unevaluated Cursor editor artifacts (`D65ce-066`), retains `REQ-DLV-022`'s
-pull-request tool denies, and preserves Antigravity and Codex credential
-controls (`D2882-026`, `D2882-032`).
+(Target v0.1). `REQ-HRN-172` removes `.cursor/cli.json` (a deny rule there
+had no effect on agent CLI 2.x in note `65ce-13-3`'s 2026-12-14 probe,
+[RFC-0005 S5](../../../rfcs/0005-agent-harness.md#sources)), keeps
+unevaluated Cursor editor artifacts (`D65ce-066`), retains
+`REQ-DLV-022`'s pull-request tool denies, and preserves Antigravity and
+Codex credential controls (`D2882-026`, `D2882-032`).
 
 From RFC-0005 Design, "Area rules":
 
@@ -474,7 +475,7 @@ From RFC-0005 Design, "Skills" (the evidence for each skill):
 | `verify` | Claude Code's commit instructions tell Claude to run a project `verify` skill "right before each commit, except for changes to docs or tests" (v2.1.286 and later, [skills](https://code.claude.com/docs/en/skills.md)) |
 | `tdd` | "the LLM subconsciously designs tests around the implementation it’s already planning." ([alexop.dev](https://alexop.dev/posts/custom-tdd-workflow-claude-code-vue/)) |
 | `pr-ship` | In note [65ce-7](../../research/65ce-7-pr-process.md), section 3.5, missions 65ce-1 and 65ce-2, told to run the `pr.yml` body checks locally before opening, passed the first time; 65ce-6, given no such step, failed |
-| `rfc-reviewer` | Research [8326-21](../../research/8326-21-rfc-reviewer.md) v2.0 (S7) and synthetic behavioral fan-out trial |
+| `rfc-reviewer` | Research [8326-21](../../research/8326-21-rfc-reviewer.md) v2.0 ([RFC-0005 S7](../../../rfcs/0005-agent-harness.md#sources)) and synthetic behavioral fan-out trial |
 | `issue-writer` | Empirical 204-issue corpus audit in [RFC-0041 Motivation](../../../rfcs/0041-github-issue-governance.md#motivation) (`#425`) and `tools/harness-eval/cases/iss-*.json` |
 
 From RFC-0005 Design, "Test-first hook":
