@@ -1522,8 +1522,10 @@ names are RFC-0008's, and S-numbers cite its `## Sources`.
        not `/merge`.
      - **Authorize actor.** Verify `github.actor` holds `admin` or `maintain`
        permission via
-       `GET /repos/{owner}/{repo}/collaborators/{actor}/permission` (Phase 3
-       verifies read-only `GITHUB_TOKEN` access on `nobul-tech/viewsesh`;
+       `GET /repos/{owner}/{repo}/collaborators/{actor}/permission` (the
+       live probe that
+       [REF-0008-01](0008-repository-build-release-rollout.md#ref-0008-01)
+       lists verifies read-only `GITHUB_TOKEN` access on `nobul-tech/viewsesh`;
        if GitHub returns 403, pre-filter `author_association` to `OWNER` or
        `MEMBER` and verify permission with a `metadata: read`-only token,
        never granting write permissions before authorization). If an
