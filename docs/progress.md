@@ -74,14 +74,18 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     instructions cut blocking review findings by 22 percent in total against
     the control, short of the 50 percent bar; the commander chose to ship
     them with `#475`.
-  - [#482](https://github.com/nobul-tech/viewsesh/issues/482) (PR pending):
+  - [#482](https://github.com/nobul-tech/viewsesh/issues/482) in
+    [#534](https://github.com/nobul-tech/viewsesh/pull/534) (open, held for
+    review before merge):
     `ci:dependency-gate` and `ci:pin-bump` look up the CodeQL bundle Release
     only at `releases/tags/codeql-bundle-v<X.Y.Z>` (`REQ-BLD-270`),
     `ci:pin-bump` reports every unresolvable CodeQL candidate and moves the
     Action with `.github/tool-pins.json` in one pull request (`REQ-BLD-271`,
     `REQ-BLD-273`), and Dependabot leaves `github/codeql-action*` alone
     (`REQ-BLD-272`).
-  - [#499](https://github.com/nobul-tech/viewsesh/issues/499) (PR pending):
+  - [#499](https://github.com/nobul-tech/viewsesh/issues/499) in
+    [#534](https://github.com/nobul-tech/viewsesh/pull/534) with `#482`
+    (open, held for review before merge):
     RFC-0008 v1.44 moves its non-normative text and, under `D2f16-030`,
     seven named design blocks into its reference supplement as `REF-0008-13`
     to `28` with no requirement row changed, leaving about 44,000 characters
