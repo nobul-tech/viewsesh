@@ -64,6 +64,8 @@ const NORMATIVE_TABLE_HEADER_RE = /^\s*\|\s*ID\s*\|\s*Requirement\b.*\|/i;
 const FIRST_COL_REQ_ROW_RE = /^\s*\|\s*`?(REQ-[A-Z]+-\d{3,})`?\s*\|/;
 /** An HTML comment, HTML block, processing instruction or declaration opening a line (REQ-GOV-032, TC-0000-02 N43). */
 const HTML_LINE_RE = /^[ \t]*<[A-Za-z/!?]/;
+/** The HTML comment opener, reported at any position on a line outside code fences (REQ-GOV-032, REQ-GOV-033, TC-0000-02 N51). */
+const HTML_COMMENT_OPENER = '<!--';
 /** A setext heading underline: a line of only `=` or only `-` characters (REQ-GOV-032, TC-0000-02 N43). */
 const SETEXT_UNDERLINE_RE = /^[ \t]*(?:=+|-+)[ \t]*$/;
 const UNIX_HOME_RE = /(?:\/Users|\/home)\/[^\s"'<>|:,;)\]]+/g;
@@ -393,7 +395,7 @@ export function validateReviewReportContent(rel: string, content: string, sectio
       }
       continue;
     }
-    if (HTML_LINE_RE.test(entry.text)) {
+    if (HTML_LINE_RE.test(entry.text) || entry.text.includes(HTML_COMMENT_OPENER)) {
       defects.push({
         file,
         line: lineNo,

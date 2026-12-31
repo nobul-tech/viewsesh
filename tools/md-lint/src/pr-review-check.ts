@@ -375,17 +375,22 @@ type SourceRead = { ok: true; text: string } | { ok: false; absent: boolean; mes
 type GateSources = { root: string; headSha?: string; mergeBase?: string };
 
 const GIT_REGULAR_MODES: ReadonlySet<string> = new Set(['100644', '100755']);
-const LS_TREE_LINE_RE = /^(\d{6}) (\S+) ([0-9a-f]{40,64})\s+(-|\d+)\t(.*)$/;
+const LS_TREE_LINE_RE = /^(\d{6}) (\S+) ([0-9a-f]{40,64})\s+(-|\d+)\t([\s\S]*)$/;
 
 /**
  * Reads `rel` at commit `ref` only from a regular blob (mode 100644 or 100755) of at most 1,048,576 bytes, sized from
  * the tree entry before the blob is read; Git runs with `shell: false`, without inherited GIT_* variables and with
- * `--end-of-options` before the revision and `--` before the path (REQ-GOV-033).
+ * `--end-of-options` before the revision and `--` before the path (REQ-GOV-033). The listing is NUL-separated (`-z`),
+ * so a name Git would print quoted (a double quote, a control or non-ASCII character) is matched verbatim after the
+ * tab (TC-0000-02 N52).
  */
 function readGitBlobBounded(root: string, ref: string, refLabel: string, rel: string): SourceRead {
-  const ls = runGit(root, ['ls-tree', '-l', '--end-of-options', ref, '--', rel]);
+  const ls = runGit(root, ['ls-tree', '-l', '-z', '--end-of-options', ref, '--', rel]);
   if (ls.status !== 0) return { ok: false, absent: false, message: `${rel} cannot be listed at ${refLabel} (git ls-tree exit ${ls.status})` };
-  const line = ls.stdout.split('\n').find((l) => l.endsWith(`\t${rel}`));
+  const line = ls.stdout.split('\u0000').find((entry) => {
+    const tab = entry.indexOf('\t');
+    return tab !== -1 && entry.slice(tab + 1) === rel;
+  });
   if (line === undefined) return { ok: false, absent: true, message: `${rel} is absent from ${refLabel}` };
   const m = LS_TREE_LINE_RE.exec(line);
   if (m === null) return { ok: false, absent: false, message: `${rel} has an unreadable tree entry at ${refLabel}` };
