@@ -1114,6 +1114,30 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-010": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-010",
+      "linked_issues": [
+        "#394"
+      ],
+      "linked_requirements": [],
+      "rationale": "Upstream's `src/defaults.json` already prefixes the bundle version, so the doubled prefix made every CodeQL Action change fail the gate with a 404 and made the pin updater skip CodeQL without a word, the 4.39.7 security release included. The tests used a bare version unlike real upstream output, which hid the defect.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-011": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-011",
+      "linked_issues": [],
+      "linked_requirements": [],
+      "rationale": "Dependabot can change workflow SHAs but not `.github/tool-pins.json`, so every Dependabot CodeQL pull request failed the pin consistency check. Giving the pin updater sole ownership keeps both files in step, as was already done for zizmor-action.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-013": {
       "active": true,
       "by": "commander",
