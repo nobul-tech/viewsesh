@@ -5,6 +5,16 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.85 (2026-12-31, M2f16-022-424-followups) records `D2f16-026` (a
+standing rule for RFC reviews that reach the fifth-round ceiling with zero
+objections: the session commander rules the remaining findings and one
+verification-only review checks the fixes; `#426`, `#482`), `D2f16-027` (the
+earlier duplication finding disposes of the 332 unreconciled relationship
+rows of the retired `#357` ledger; `#424`) and `D2f16-028` (setup steps on
+the maintainer's Mac run automatically after one authentication, with an
+HTML guide for what cannot be automated; `#473`, `#474`) and moves v1.82 to
+[history](decisions-history.md).
+
 v1.84 (2026-12-31, M2f16-004-474-macos-vm-runners-design and
 M2f16-014-finish-474-design) records `D2f16-005` to `D2f16-009`,
 `D2f16-015`, `D2f16-016`, `D2f16-018` to `D2f16-020`, `D2f16-024` and

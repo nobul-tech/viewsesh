@@ -50,6 +50,22 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     [#521](https://github.com/nobul-tech/viewsesh/pull/521) (open, held for
     review before merge) records `D2f16-029`, which disposes of the rest of
     the retired `#357` ledger data.
+  - [#529](https://github.com/nobul-tech/viewsesh/pull/529) (squash SHA once
+    merged): records `D2f16-033` to `D2f16-037` in
+    [decisions.md](decisions.md) v1.88: any agent may delete a local branch
+    once its pull request is merged and the attestation check passes on its
+    squash commit (noted in the root `AGENTS.md`); context-profile budgets
+    become soft limits whose overflows are tracked, blocking work only when
+    a profile's required context does not fit in the model's context window;
+    an RFC amendment takes every pending held row and then moves the held
+    file beside the review reports; RFC reviews run at most five rounds on
+    blocking findings and three on non-blocking ones; and review briefs pin
+    the issue text and the commit of `main`, with a loop restart only for a
+    scope addition the writer agrees reaches 25%.
+    [#528](https://github.com/nobul-tech/viewsesh/issues/528) (v0.0; blocked
+    by `#426`) makes the `agents:sync` budget check record overflows instead
+    of failing, and [#531](https://github.com/nobul-tech/viewsesh/issues/531)
+    (v0.0; blocked by `#426`) writes the loop rules into the RFC process.
   - [#475](https://github.com/nobul-tech/viewsesh/issues/475) input in
     [#532](https://github.com/nobul-tech/viewsesh/pull/532) (open, held for
     review before merge): research note
@@ -90,8 +106,8 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     recorded reason.
   - [#525](https://github.com/nobul-tech/viewsesh/issues/525) (v0.0;
     blocked by `#426`): roll out per-RFC held files that queue accepted,
-    unapplied review findings (`D2f16-031` in [decisions.md](decisions.md)
-    v1.87; plan [525-held-findings.md](plans/525-held-findings.md)).
+    unapplied review findings (`D2f16-035` in [decisions.md](decisions.md)
+    v1.88; plan [525-held-findings.md](plans/525-held-findings.md)).
     [#526](https://github.com/nobul-tech/viewsesh/issues/526) (v0.0;
     blocked by `#525`) then removes `docs/engineering/201-recovery.csv`
     under `D2f16-032`.

@@ -3,19 +3,23 @@
 This plan carries [#525][525] from the commander's decision to working held
 files: one optional queue per RFC of accepted review findings that no pull
 request has applied yet. The rulings live in [decisions.md](../decisions.md)
-(`D2f16-031`, `D2f16-032`); the requirements will live in RFC-0000 and
+(`D2f16-035`, `D2f16-032`); the requirements will live in RFC-0000 and
 RFC-0040 once reviewed. This plan holds the sequence, the recommended
 governance rules and the open items. Move it to `docs/plans/completed/` once
 [#525][525] closes (`REQ-PRC-100`, `D65ce-045`).
 
-v1.1 (2026-12-31): doc review re-measures the reviewer budget, keeps four
-of #524's five items on #524, and corrects the feature and status-field
-wording. v1.0 (2026-12-31): first version, written with the decision rows.
+v1.2 (2026-12-31): points to `D2f16-035`, which supersedes `D2f16-031`,
+as the governing rule. v1.1 (2026-12-31): doc review re-measures the
+reviewer budget, keeps four of #524's five items on #524, and corrects the
+feature and status-field wording. v1.0 (2026-12-31): first version,
+written with the decision rows.
 
 ## Where the work stands
 
-- `D2f16-031` adopts the held file and `D2f16-032` removes
-  `docs/engineering/201-recovery.csv` with its RFC citation cleanup queued.
+- `D2f16-035`, which supersedes `D2f16-031`, governs the held file and
+  wins wherever this plan differs from it (ageing, cap and clearing
+  below); `D2f16-032` removes `docs/engineering/201-recovery.csv` with its
+  RFC citation cleanup queued.
 - [#525][525] tracks the rollout and is blocked by [#426][426], which
   persists the review reports that held rows point to. [#526][526] tracks
   the CSV removal and is blocked by [#525][525].
