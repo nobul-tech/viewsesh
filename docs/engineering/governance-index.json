@@ -1375,6 +1375,19 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-037": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-037",
+      "linked_issues": [
+        "#531"
+      ],
+      "linked_requirements": [],
+      "rationale": "A restart costs every earlier round, so it waits for a substantial change that the writer accepts as such, while the reviewer's own estimate keeps the call visible. Pinning the issue text and the commit of `main` makes every round judge the same target, and keeping text written for a finding inside the loop stops fixes from resetting the caps.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
