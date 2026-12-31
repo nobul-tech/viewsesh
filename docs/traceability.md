@@ -244,7 +244,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-221 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-222 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-226 | 0009 | `packages/core/test/export.test.ts` |
-| REQ-GOV-025 | 0000 | `tools/md-lint/test/pr-review-check.test.ts` |
+| REQ-GOV-025 | 0000 | `tools/ci/test/pr-body.test.ts`, `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-GOV-030 | 0000 | `tools/governance/test/review-schema.test.ts`, `tools/repo-check/test/review-reports-bounds.test.ts`, `tools/repo-check/test/review-reports.test.ts` |
 | REQ-GOV-031 | 0000 | `tools/governance/test/review-schema.test.ts`, `tools/repo-check/test/review-reports.test.ts` |
 | REQ-GOV-032 | 0000 | `tools/governance/test/review-schema.test.ts`, `tools/repo-check/test/review-reports-bounds.test.ts`, `tools/repo-check/test/review-reports.test.ts` |

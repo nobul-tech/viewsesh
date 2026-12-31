@@ -16,6 +16,25 @@ const REAL_TEMPLATE_PATH = path.join(REPO_ROOT, 'docs', 'engineering', 'reviews'
 
 const BOT_AUTHORS = JSON.stringify({ version: 1, bots: [] }, null, 2);
 
+/** An RFC fixture opening with the YAML frontmatter whose `version` the REPORT gate binds each cited report to (REQ-GOV-033). */
+function rfcWithFrontmatter(num: string, body: string): string {
+  return [
+    '---',
+    `rfc: "${num}"`,
+    'status: Proposed',
+    'created: "2026-12-01"',
+    'version: "1.0"',
+    'target:',
+    '  - v0.0',
+    'description: "Synthetic fixture RFC for the REPORT gate tests."',
+    'authors:',
+    '  - "fixture"',
+    '---',
+    '',
+    body,
+  ].join('\n');
+}
+
 function cleanEnv(tempHome: string): NodeJS.ProcessEnv {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
   delete env.GITHUB_EVENT_PATH;
@@ -149,7 +168,7 @@ test('REQ-GOV-033 checkPrReviews accepts valid 14-field ## RFC review with valid
   const { dir } = makeTempTree(t, {
     '.github/bot-authors.json': BOT_AUTHORS,
     'docs/engineering/reviews/RRR-TEMPLATE.md': template,
-    [rfcFile]: '# RFC-0001: Sample\n',
+    [rfcFile]: rfcWithFrontmatter('0001', '# RFC-0001: Sample\n'),
     [reportRel]: buildValidReport('0001', 'sample'),
   });
 
@@ -213,8 +232,14 @@ test('REQ-GOV-033 CLI --range verifies committed REPORT existence at <head>, RFC
   const { dir, home } = makeTempTree(t, {
     '.github/bot-authors.json': BOT_AUTHORS,
     'docs/engineering/reviews/RRR-TEMPLATE.md': template,
-    [rfc1]: '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Initial. [example] |\n',
-    [rfc2]: '# RFC-0002: Second\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-002 | Initial. [example] |\n',
+    [rfc1]: rfcWithFrontmatter(
+      '0001',
+      '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Initial. [example] |\n',
+    ),
+    [rfc2]: rfcWithFrontmatter(
+      '0002',
+      '# RFC-0002: Second\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-002 | Initial. [example] |\n',
+    ),
   });
 
   const env = cleanEnv(home);
@@ -244,7 +269,10 @@ test('REQ-GOV-033 CLI --range verifies committed REPORT existence at <head>, RFC
   git(['checkout', '-q', '-b', 'case-valid', baseSha]);
   fs.writeFileSync(
     path.join(dir, rfc1),
-    '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Amended cleanly. [example] |\n',
+    rfcWithFrontmatter(
+      '0001',
+      '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Amended cleanly. [example] |\n',
+    ),
     'utf8',
   );
   fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'reviews', 'rfcs'), { recursive: true });
@@ -260,7 +288,10 @@ test('REQ-GOV-033 CLI --range verifies committed REPORT existence at <head>, RFC
   git(['checkout', '-q', '-b', 'case-missing-at-head', baseSha]);
   fs.writeFileSync(
     path.join(dir, rfc1),
-    '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Amended without report commit. [example] |\n',
+    rfcWithFrontmatter(
+      '0001',
+      '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Amended without report commit. [example] |\n',
+    ),
     'utf8',
   );
   git(['add', rfc1]);
@@ -279,7 +310,10 @@ test('REQ-GOV-033 CLI --range verifies committed REPORT existence at <head>, RFC
   git(['checkout', '-q', '-b', 'case-invalid-schema', baseSha]);
   fs.writeFileSync(
     path.join(dir, rfc1),
-    '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Amended with invalid report. [example] |\n',
+    rfcWithFrontmatter(
+      '0001',
+      '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Amended with invalid report. [example] |\n',
+    ),
     'utf8',
   );
   const brokenReport = buildValidReport('0001', 'sample')
@@ -302,7 +336,10 @@ test('REQ-GOV-033 CLI --range verifies committed REPORT existence at <head>, RFC
   git(['checkout', '-q', '-b', 'case-wrong-rfc', baseSha]);
   fs.writeFileSync(
     path.join(dir, rfc1),
-    '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Amended with wrong-RFC report. [example] |\n',
+    rfcWithFrontmatter(
+      '0001',
+      '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Amended with wrong-RFC report. [example] |\n',
+    ),
     'utf8',
   );
   fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'reviews', 'rfcs'), { recursive: true });
@@ -320,12 +357,18 @@ test('REQ-GOV-033 CLI --range verifies committed REPORT existence at <head>, RFC
   git(['checkout', '-q', '-b', 'case-multi-rfc', baseSha]);
   fs.writeFileSync(
     path.join(dir, rfc1),
-    '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Multi-RFC change 1. [example] |\n',
+    rfcWithFrontmatter(
+      '0001',
+      '# RFC-0001: Sample\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-001 | Multi-RFC change 1. [example] |\n',
+    ),
     'utf8',
   );
   fs.writeFileSync(
     path.join(dir, rfc2),
-    '# RFC-0002: Second\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-002 | Multi-RFC change 2. [example] |\n',
+    rfcWithFrontmatter(
+      '0002',
+      '# RFC-0002: Second\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-TST-002 | Multi-RFC change 2. [example] |\n',
+    ),
     'utf8',
   );
   fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'reviews', 'rfcs'), { recursive: true });
@@ -365,7 +408,7 @@ test('REQ-GOV-033 CLI --files verifies REPORT existence and schema validity agai
   const { dir, home } = makeTempTree(t, {
     '.github/bot-authors.json': BOT_AUTHORS,
     'docs/engineering/reviews/RRR-TEMPLATE.md': template,
-    [rfcFile]: '# RFC-0001: Sample\n',
+    [rfcFile]: rfcWithFrontmatter('0001', '# RFC-0001: Sample\n'),
     [reportRel]: buildValidReport('0001', 'sample'),
   });
 
