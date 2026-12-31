@@ -24,8 +24,11 @@ repo-wide citation sweep clears every blocking `audit:refs` finding, and
     superseded IDs from the checker.
 - **Blocked:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (unified
-    governance lifecycle) closes after
-    [#454](https://github.com/nobul-tech/viewsesh/issues/454) merges.
+    governance lifecycle) stays open after
+    [#454](https://github.com/nobul-tech/viewsesh/issues/454) merged in
+    `#485`: its remaining acceptance criteria, including the bare-number
+    continuations of `#477`, close first, and `F-GOV-001` and `F-GOV-004`
+    still name it as their tracker.
 
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 

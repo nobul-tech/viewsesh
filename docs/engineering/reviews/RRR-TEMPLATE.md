@@ -52,9 +52,10 @@ trailing spaces or tabs, under a non-blank line):
 
 A code fence here is the one the checker scans: a line of up to three spaces
 and three or more backticks or tildes opens it, and the next line of the same
-character, at least as long and with nothing after it, closes it, whatever
-list item or block quote surrounds it. Open each fence of a report at the
-start of a line, outside list items and block quotes.
+character, at least as long and with nothing after it, closes it. The checker
+follows CommonMark fence lines without tracking list items or block quotes
+and may scan more lines than this definition, never fewer. Open each fence
+of a report at the start of a line, outside list items and block quotes.
 
 Keep every review report strictly non-normative: omit normative
 `REQ-<AREA>-<NNN>` requirement tables and first-column `REQ-*` table rows
@@ -231,9 +232,11 @@ Required `Evidence` by disposition:
    the calling session writes that text unchanged at the assigned path.
 3. The calling session dispatches a round from a clean tree
    (`git status --porcelain` prints nothing) or records that output at
-   dispatch and compares against it. Before staging a round's reports, it
-   runs `git status --porcelain` and `git diff --stat` over the whole tree.
-   It reverts any change other than the assigned report paths (a committed
+   dispatch, with the object hash of each dirty file (for example
+   `git hash-object`), and compares against it. Before staging a round's
+   reports, it runs `git status --porcelain` and `git diff --stat` over the
+   whole tree. A change is a difference from that dispatch record. It
+   reverts any change other than the assigned report paths (a committed
    report with `git restore`), counts the run that made it as failed (every
    concurrent run when the source is unknown), lists the reverted paths in
    its hand-back, removes that run's report and any report left by a run
@@ -247,7 +250,9 @@ Required `Evidence` by disposition:
    the round is reassigned, to correct the `REPORT:` line so every report of
    the round names the final path set, and it lists each such edit in
    `REV-<NNNN>-05`. Any other defect, truncated content included, goes back
-   to the reviewer for a rerun. Once their `REPORT:` sets agree, it commits
+   to the reviewer for a rerun at a later-minute path: the calling session
+   removes the defective uncommitted report, and the rerun counts against
+   the one-rerun cap of step 3. Once their `REPORT:` sets agree, it commits
    the round's reports together and pushes.
 5. Persisted reports are exempt from the per-file `## Doc review` listing
    (`RFC-0005` `REQ-HRN-185`); this template and

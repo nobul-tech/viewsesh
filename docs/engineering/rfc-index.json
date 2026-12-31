@@ -16,7 +16,7 @@
         "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)",
         "mission M4589-001-docs-and-rfcs (v1.10)"
       ],
-      "chars": 66948,
+      "chars": 68064,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -614,7 +614,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 170209,
+      "chars": 170306,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
