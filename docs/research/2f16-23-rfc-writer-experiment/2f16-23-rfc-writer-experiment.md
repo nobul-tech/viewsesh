@@ -28,7 +28,7 @@ percent in total, and no arm cut any sample by more than 40 percent (S1).
 The writer instructions are not the main cause of slow convergence. In
 the replays, 199 of 221 new round 2 findings (90 percent) sat on text the
 revision had just written (S1). In the day's real review loops, 384 of 431
-findings in rounds 2 and later (89 percent) did the same (S2).
+finding rows in rounds 2 and later (89 percent) did the same (S2).
 
 The commander decided on 2026-12-31 to ship the refined instructions
 (treatment-v2) anyway, as part of the agent work `#475` tracks.
@@ -63,7 +63,7 @@ disposition ledger. Arms differ only in the instruction file (S5).
 | control | [control](data/instructions/control.txt) | `agents/prompts/rfc-writer.md` v1.11 as on `main` that day |
 | treatment | [treatment](data/instructions/treatment.txt) | control plus an eight-step "Answering review findings" section and a "Self-check before hand-back" section |
 | treatment-self-review | [treatment-self-review](data/instructions/treatment-self-review.txt) | treatment plus a "Fresh-eyes self-review": a fresh subagent reviews the revision against a nine-point checklist and the writer fixes what it finds |
-| treatment-v2 | [treatment-v2](data/instructions/treatment-v2.txt) | control plus a rewritten answering section: a per-finding budget before editing, outcomes instead of procedures, an attack on each mechanism kept, deletion of added sentences that answer no finding, and the same self-check |
+| treatment-v2 | [treatment-v2](data/instructions/treatment-v2.txt) | control plus a rewritten answering section: a per-finding budget before editing, outcomes instead of procedures, an attack on each mechanism kept, deletion of added sentences that answer no finding, and a revised self-check |
 
 Iteration 1 ran control, treatment and treatment-self-review. Iteration 2
 wrote treatment-v2 from the iteration 1 reports and ran it on all three
@@ -75,8 +75,8 @@ effect sought.
 
 One `rfc-reviewer` run per arm, under the round 2 rules, with the arm's
 ledger and five pass workers. Every reviewer had the same brief; only its
-paths differed. Reviewers were not told the arm. They saw neutral worktree and
-ledger names; the self-review arm's writer notes were withheld. Writers
+paths differed. Reviewers were not told the arm. They saw neutral worktree
+and ledger names; the self-review arm's writer notes were withheld. Writers
 knew their own instructions but not their arm label.
 
 ### Models
@@ -95,9 +95,11 @@ compacted.
 - **On new text**: new round 2 IDs minus those the reviewer tagged
   `[late-catch]` (a defect in old text that round 1 missed), over new
   round 2 IDs.
-- **Added bytes**: bytes of added diff lines (`+` lines, excluding `+++`
-  headers) over `rfcs/`, `docs/engineering/rfcs/`, `docs/decisions.md` and
-  `agents/`, measured on each replay worktree against its reviewed commit.
+- **Added bytes**: bytes of the added diff lines that match `^\+[^+]`
+  (newline included; empty added lines and `+++` headers excluded) over
+  `rfcs/`, `docs/engineering/rfcs/`, `docs/decisions.md` and `agents/`,
+  measured on each replay worktree against its reviewed commit before the
+  scrub ([data/README.md](data/README.md#columns) gives both byte columns).
   Changes outside those paths, among them generated files and
   `docs/features.json`, are not counted.
 
@@ -144,17 +146,18 @@ to answer 14 to 31 round 1 findings.
 ### Fresh-eyes self-review
 
 The self-review subagent returned 18, 15 and 7 findings on samples 1 to 3,
-and the writers fixed 16, 14 and 7 of them (S6). The next review's blocking
+and the writers fixed 15, 14 and 7 of them in full; on sample 1 two more
+were fixed in part and one was left (S6). The next review's blocking
 count was the same as the plain treatment on samples 1 and 2 (9 and 8) and
 lower on sample 3 (3 against 7). In total, treatment-self-review drew 20
 blocking findings against 24 for treatment and 27 for the control.
 
 ### What the real review rounds show
 
-The day's real review loops, in six lanes (`#474`, `#473`, `#426`'s
-RFC-0000 and RFC-0005 reviews, and two CodeQL changes to RFC-0008),
-produced 633 finding rows, one per finding per round in which it was open:
-202 in round 1, 182 in round 2 and 249 in rounds 3 and later (S2).
+The day's six real review loops (`#474`, `#473`, `#426`'s RFC-0000 and
+RFC-0005 reviews, and two CodeQL changes to RFC-0008) produced 633 finding
+rows, one per finding per round in which it was open: 202 in round 1, 182
+in round 2 and 249 in rounds 3 and later (S2).
 
 - 384 of 431 rows in rounds 2 and later sat on text the previous revision
   added or changed; so did 209 of 249 in rounds 3 and later.
@@ -187,8 +190,9 @@ Two further patterns come from the reports rather than the counts:
 
 - **Prescribed mechanisms.** Where a round 1 resolution condition
   prescribed a mechanism, writers built it as written and the next round's
-  objections landed on it. Four replay reviewers said so independently
-  (S4).
+  objections landed on it. All four sample 2 replay reviewers traced new
+  objections to the check that round 1 finding `R1-OBJ-06` prescribed; two
+  say so outright and two imply it (S4).
 - **Moving state.** Issue bodies, merged branches and new upstream
   advisories changed within hours and drew findings no writer instruction
   can prevent (S4; see Limits).
@@ -211,10 +215,10 @@ Two further patterns come from the reports rather than the counts:
 
 - **One review per arm.** No arm was reviewed twice, so reviewer variance
   was not measured. On sample 3, arms with near-identical instructions drew
-  3 to 7 blocking findings, a spread as large as the effect sought. With 5
-  to 12 blocking findings per sample, one review per arm cannot resolve a
-  50 percent effect; the totals are the better signal, and they are small
-  numbers too.
+  3 to 7 blocking findings, a spread as large as the effect sought. With 3
+  to 12 blocking findings per review (5 to 12 in the control), one review
+  per arm cannot resolve a 50 percent effect; the totals are the better
+  signal, and they are small numbers too.
 - **One writer run per arm.** Two runs of the same instructions were not
   compared.
 - **Uncontrolled drift.** `#473` merged during the runs, `#482`'s body
@@ -233,7 +237,7 @@ Two further patterns come from the reports rather than the counts:
 
 ### Writer instructions
 
-These are the treatment-v2 content plus the self-check, the set the
+This list is the treatment-v2 content plus the self-check, the set the
 commander decided to ship with `#475`.
 
 1. Budget the revision before editing: one plan line per finding with the
@@ -251,7 +255,7 @@ commander decided to ship with `#475`.
    changed rule's terms, IDs, numbers and exit codes, and give each input
    state one outcome that the row, Design, tables and test plan share.
 5. Probe facts and scope words, and delete unanswered sentences: run the
-   command or read the code or a dated source before stating behaviour,
+   command or read the code or a dated source before stating behavior,
    limit `only`, `every` and `never` to what a named mechanism enforces, and
    delete each added sentence that answers no finding.
 6. Keep the in-context self-check. Make a separate self-review subagent
@@ -280,7 +284,7 @@ version headers) before citing an issue's scope or a version number.
 ### Process
 
 1. Keep later rounds for verification. No blocking design finding appeared
-   after round 2 in any lane. The experiment's report proposed stopping
+   after round 2 in any loop. The experiment's report proposed stopping
    full rounds after round 2; the commander kept the review ceilings at
    five rounds for blocking findings and three for non-blocking ones
    (2026-12-31), with the fifth-round ruling path of `D2f16-026`.

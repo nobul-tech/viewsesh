@@ -29,7 +29,7 @@ the day's own writer revised it.
 | `results.tsv` | One row per sample and arm: verdict counts, new IDs, the on-new-text count, diff line counts and added bytes |
 | `self-review.tsv` | What the fresh-eyes self-review subagent returned on each sample and how many findings the writer fixed |
 | `findings.tsv` | 633 rows, one per finding per round in which it was open, from the day's real review loops, with each row's class |
-| `instructions/` | The four instruction sets and the three sections they were built from |
+| `instructions/` | The four instruction sets and the three section files they were built from |
 | `round1/` | The three round 1 reviews the writers answered |
 | `round2/` | The twelve blind replay reviews and the three historical round 2 reviews |
 | `revisions/` | Each replay writer's uncommitted revision as a unified diff |
@@ -39,10 +39,11 @@ the day's own writer revised it.
 ### Instructions
 
 `control.txt` is `agents/prompts/rfc-writer.md` v1.11 as `main` held it on
-2026-12-31. `treatment.txt` is control plus
-`section-answering-findings.txt`; `treatment-self-review.txt` is treatment
-plus `section-fresh-eyes-review.txt`; `treatment-v2.txt` is control plus
-`section-answering-findings-v2.txt`.
+2026-12-31, scrubbed as described below. Each other set adds one section
+file and its own v1.12 version entry to its base: `treatment.txt` is
+control plus `section-answering-findings.txt`; `treatment-self-review.txt`
+is treatment plus `section-fresh-eyes-review.txt`; `treatment-v2.txt` is
+control plus `section-answering-findings-v2.txt`.
 
 ### Round 1 reviews
 
@@ -86,6 +87,9 @@ list each self-review finding and what the writer did with it, which
 
 `results.tsv`:
 
+- `sample`, `arm` (an arm, `round1` or `historical`), `round`, `report`:
+  the row's review file. `revision`: the arm's diff. Round 1 and historical
+  rows leave `new_ids` through `revision` empty.
 - `objections`, `corrections`, `unresolved_feedback`: the last
   `OBJECTIONS:`, `CORRECTIONS:` and `UNRESOLVED-FEEDBACK:` values in the
   report.
@@ -93,32 +97,40 @@ list each self-review finding and what the writer did with it, which
   unresolved feedback.
 - `new_ids`: distinct `R2-(OBJ|COR|RISK|REC)-NN` IDs in the report.
   `late_catch_ids`: those IDs tagged `[late-catch]` on the same line or the
-  next. `on_new_text`: `new_ids` minus `late_catch_ids`. Left empty for
-  round 1 and historical rows.
+  next. `on_new_text`: `new_ids` minus `late_catch_ids`.
 - `added_lines`, `removed_lines`: `+` and `-` lines of the diff, without the
   `+++` and `---` headers.
-- `added_bytes`: bytes of the diff's added lines (lines matching
-  `^\+[^+]`, newline included) before the scrub described below.
-  `added_bytes_committed_diff`: the same count on the committed, scrubbed
-  diff; the two differ where the scrub replaced text.
+- `added_bytes`: bytes of the diff's added lines matching `^\+[^+]`,
+  newline included, so empty added lines and added lines that begin with
+  `+` are left out, counted before the scrub described below.
+- `added_bytes_committed_diff`: bytes of every added line of the committed,
+  scrubbed diff except the `+++` headers, newline and empty added lines
+  included. The two byte columns differ by the lines the `added_bytes`
+  pattern leaves out and by any text the scrub replaced.
 
 `findings.tsv`: `lane`, `rfc`, `round`, `report` (a label for the source
 review), `id`, `code`, `pass`, `status_in_round`, `late_catch`,
-`on_new_text` (`yes`, `no`, or `r1` for round 1 rows),
-`fix_kind_that_caused_it`, `class` (the classifying session's code),
-`writer_preventable`, `resolution`, `summary` and `merged_class` (the class
-the note's table counts).
+`on_new_text` (`yes`, `no`, or `r1` for round 1 rows; round 1 rows tagged
+`[late-catch]` carry `no`), `fix_kind_that_caused_it`, `class` (the
+classifying session's code), `writer_preventable`, `resolution`, `summary`
+and `merged_class` (the class the note's table counts).
 
-`self-review.tsv`: findings returned by code, then `fixed` and
-`left_or_partly`, read from the writer notes.
+`self-review.tsv`: the `findings` the fresh-eyes subagent returned and
+their split by code (`objections`, `corrections`, `risks`,
+`recommendations`), then `fixed` (fixed in full) and `left_or_partly`
+(left as written or fixed in part), read from the writer notes file that
+`source` names.
 
 ## Reproducing the tables
 
 1. For each `round2/` file, read the last `OBJECTIONS:`, `CORRECTIONS:` and
    `UNRESOLVED-FEEDBACK:` values and count the distinct `R2-*` IDs and
    `[late-catch]` tags as the columns above describe.
-2. For each diff, count added bytes with
-   `grep -E '^\+[^+]' revisions/<file>.diff | wc -c`.
+2. For each diff, count `added_bytes_committed_diff` with
+   `grep -E '^\+' revisions/<file>.diff | grep -v '^+++ ' | wc -c`.
+   `grep -E '^\+[^+]' revisions/<file>.diff | wc -c` applies the
+   `added_bytes` pattern to the committed diff; it equals `added_bytes`
+   wherever the scrub left the added lines unchanged.
 3. Sum each arm over the three samples for the note's totals, and compare
    each arm's blocking count with the control's on the same sample.
 4. Group `findings.tsv` by `round`, `on_new_text`, `code` and
@@ -126,7 +138,8 @@ the note's table counts).
 
 The experiment's own scoring scripts are not kept: they were Python and
 shell, and the repository's code rule allows Python only for test oracles.
-The steps above give the same counts.
+The steps above give the same counts, except `added_bytes` on diffs whose
+added text the scrub replaced.
 
 ## Scrub and history
 
