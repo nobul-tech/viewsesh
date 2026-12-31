@@ -219,8 +219,13 @@ test('REQ-HRN-184 exempts docs/engineering/reviews/** (rfcs, compliance, code, d
   }
 
   // Non-exempt sibling paths sharing the prefix without a directory boundary stay checked.
-  assert.equal(isDupesExempt('docs/engineering/reviews-notes.md'), false);
-  assert.equal(isDupesExempt('docs/engineering/guide.md'), false);
+  const boundary = 'restore the docs/engineering/reviews/ prefix boundary in isDupesExempt';
+  assert.equal(
+    isDupesExempt('docs/engineering/reviews-notes.md'),
+    false,
+    `expected docs/engineering/reviews-notes.md to stay checked by lint:dupes; ${boundary}`,
+  );
+  assert.equal(isDupesExempt('docs/engineering/guide.md'), false, `expected docs/engineering/guide.md to stay checked by lint:dupes; ${boundary}`);
 
   const dir = makeTempTree(t, {
     'docs/guide.md': `# Guide\n\n${TWELVE_WORD_SENTENCE}\n`,
@@ -231,9 +236,10 @@ test('REQ-HRN-184 exempts docs/engineering/reviews/** (rfcs, compliance, code, d
     'docs/engineering/reviews/docs/pr-426-2026-12-30-16-00.md': `# Doc review\n\n${TWELVE_WORD_SENTENCE}\n`,
   });
   const result = checkDupes(dir);
-  assert.equal(result.ok, true);
-  assert.deepEqual(result.findings, []);
-  assert.deepEqual(result.checked, ['docs/guide.md']);
+  const listed = `checked: ${JSON.stringify(result.checked)}; findings: ${JSON.stringify(result.findings)}`;
+  assert.equal(result.ok, true, `expected every docs/engineering/reviews/ path to be exempt from lint:dupes; ${listed}`);
+  assert.deepEqual(result.findings, [], `expected no findings for docs/engineering/reviews/ paths; ${listed}`);
+  assert.deepEqual(result.checked, ['docs/guide.md'], `expected only docs/guide.md to be checked; ${listed}`);
 });
 
 test('REQ-HRN-184 CLI passes when duplicates appear only in docs/engineering/reviews/** and still flags non-exempt duplicates', (t) => {

@@ -321,6 +321,35 @@ test('REQ-GOV-030 REQ-GOV-032 rejects malformed 3-line headers, bad or mismatche
   }
 });
 
+test('REQ-GOV-032 N43 check:review exits 1 naming the line of an HTML comment, an HTML block or a setext heading outside a code fence', (t) => {
+  const template = fs.readFileSync(REAL_TEMPLATE_PATH, 'utf8');
+  const reportRel = 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30-16-00.md';
+  const cases: readonly [string, string[], string][] = [
+    ['HTML comment', ['', '<!-- note -->'], '<!-- note -->'],
+    ['HTML block', ['', '<div>'], '<div>'],
+    ['setext heading', ['', 'Title', '---'], '---'],
+  ];
+  for (const [label, extraSections, flagged] of cases) {
+    const content = buildValidReport({ extraSections });
+    const lineNo = content.split('\n').indexOf(flagged) + 1;
+    assert.ok(lineNo > 0, `${label}: fixture must hold ${flagged}`);
+    const { dir, home } = makeTempTree(t, { 'docs/engineering/reviews/RRR-TEMPLATE.md': template, [reportRel]: content });
+    const res = runReviewCli(['--root', dir, reportRel], home);
+    assertActionableFailure(res, reportRel, dir, home, `N43 ${label}`);
+    const underlined = flagged === '---' ? lineNo - 1 : lineNo;
+    assert.ok(
+      res.stderr.includes(`${reportRel}:${lineNo}:`) || res.stderr.includes(`${reportRel}:${underlined}:`),
+      `N43 ${label}: stderr must name line ${lineNo} of ${reportRel}; got:\n${res.stderr}`,
+    );
+  }
+
+  // The same lines inside a code fence pass.
+  const fenced = buildValidReport({ extraSections: ['', '```text', '<!-- note -->', '<div>', 'Title', '---', '```'] });
+  const ok = makeTempTree(t, { 'docs/engineering/reviews/RRR-TEMPLATE.md': template, [reportRel]: fenced });
+  const okRes = runReviewCli(['--root', ok.dir, reportRel], ok.home);
+  assert.equal(okRes.status, 0, `N43: the same lines inside a code fence must pass; stderr:\n${okRes.stderr}`);
+});
+
 test('REQ-GOV-032 exits 2 with actionable recovery when RRR-TEMPLATE.md is missing', (t) => {
   const reportRel = 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30-16-00.md';
   const { dir, home } = makeTempTree(t, {

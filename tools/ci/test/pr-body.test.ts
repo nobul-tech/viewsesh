@@ -1306,3 +1306,41 @@ test('REQ-GOV-033 rfcReviewBlocks and rfcReviewBlockDefects enforce 14th REPORT 
     assert.equal(defects.join('\n').includes(sentinel), false, `${label}: defects must not echo raw PR text`);
   }
 });
+
+test('REQ-GOV-025 REQ-GOV-033 N50 a passing ## RFC review block whose EVIDENCE: is a bare placeholder token fails naming EVIDENCE', () => {
+  const report = 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-12-30-16-00.md';
+  const blockBody = (evidence: string): string =>
+    body(
+      '## RFC review',
+      '',
+      `${FENCE}text`,
+      'VERDICT: pass',
+      'TARGET: rfcs/0000-rfc-process.md',
+      'ROUND: 1',
+      'PASSES: 0, 1, 2, 3, 4',
+      'SUBAGENTS: 5 dispatched, 5 completed',
+      'OBJECTIONS: 0',
+      'CORRECTIONS: 0',
+      'RISKS: 0 (0 resolved, 0 unresolved)',
+      'RECOMMENDATIONS: 0 (0 resolved, 0 unresolved)',
+      'UNRESOLVED-FEEDBACK: 0',
+      'DISPOSITION-LEDGER: none',
+      'BLOCKING: none',
+      `EVIDENCE: ${evidence}`,
+      `REPORT: ${report}`,
+      FENCE,
+    );
+
+  // Positive control: concrete evidence leaves the block clean.
+  const clean = rfcReviewBlocks(blockBody('rfcs/0000-rfc-process.md, commit abc1234'));
+  assert.equal(clean.length, 1, 'a passing 14-field block must parse');
+  assert.deepEqual(rfcReviewBlockDefects(clean[0]!), []);
+
+  // N50: each bare placeholder token, in any letter case, fails naming the field.
+  for (const token of ['N/A', 'n/a', 'TBD', 'TODO', 'todo', '---', '-']) {
+    const blocks = rfcReviewBlocks(blockBody(token));
+    assert.equal(blocks.length, 1, `EVIDENCE: ${token}: the 14-field block must parse so its field values are checked`);
+    const defects = rfcReviewBlockDefects(blocks[0]!);
+    assert.ok(defects.includes('EVIDENCE'), `EVIDENCE: ${token}: rfcReviewBlockDefects must name EVIDENCE; got ${JSON.stringify(defects)}`);
+  }
+});

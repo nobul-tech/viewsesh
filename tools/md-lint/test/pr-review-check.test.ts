@@ -1094,13 +1094,29 @@ test('REQ-GOV-025 REQ-HRN-180 environment: CLI --range enforces ## RFC review an
   assert.equal(statusFail.status, 1, `- Status: change with mechanical exemption must exit 1; stdout:\n${statusFail.stdout}`);
   assert.ok(statusFail.stderr.includes('rfcs/0001-sample.md'), `stderr names status-edited RFC; got:\n${statusFail.stderr}`);
 
-  // 5. Editing a | REQ-* | row rejects EXEMPT: mechanical, and passes with a full passing ## RFC review block.
+  // 5. Editing a | REQ-* | row rejects EXEMPT: mechanical, and passes with a full passing ## RFC review block. The
+  // amended RFC gains the YAML frontmatter whose version the cited report binds to (REQ-GOV-033).
   git(['checkout', '-q', '-b', 'case-req-edit', baseSha]);
+  const reqEditFrontmatter = [
+    '---',
+    'rfc: "0001"',
+    'status: Proposed',
+    'created: "2026-12-22"',
+    'version: "1.0"',
+    'target:',
+    '  - v0.0',
+    'description: "Synthetic fixture RFC for the RFC review gate tests."',
+    'authors:',
+    '  - "fixture"',
+    '---',
+    '',
+  ].join('\n');
   fs.writeFileSync(
     path.join(dir, 'rfcs/0001-sample.md'),
-    fs
-      .readFileSync(path.join(dir, 'rfcs/0001-sample.md'), 'utf8')
-      .replace('| REQ-TST-001 | The tool shall verify input. [example] |', '| REQ-TST-001 | The tool shall verify and sanitize input. [example] |'),
+    reqEditFrontmatter +
+      fs
+        .readFileSync(path.join(dir, 'rfcs/0001-sample.md'), 'utf8')
+        .replace('| REQ-TST-001 | The tool shall verify input. [example] |', '| REQ-TST-001 | The tool shall verify and sanitize input. [example] |'),
     'utf8',
   );
   fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'reviews', 'rfcs'), { recursive: true });

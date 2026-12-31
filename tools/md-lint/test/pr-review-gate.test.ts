@@ -1,10 +1,13 @@
 // Tests for the REPORT: pull request gate of `npm run ci:doc-review`
 // (tools/md-lint/src/pr-review-check.ts; RFC-0000 REQ-GOV-033, with the
 // hostile-input bounds it shares with REQ-GOV-032; D8efc-002, D1062-001,
-// D40ff-008, P10, P11, REQ-HRN-071; TC-0000-02 P5 to P7, N22 to N38).
+// D40ff-008, P10, P11, REQ-HRN-071; TC-0000-02 P5 to P7, P11, P12, N22 to
+// N38, N44 to N49).
 // Unit cases run checkPrReviews against a temporary workspace root (the
 // --files source); --range cases run the command-line entry over temporary
 // Git repositories with a temporary HOME and no inherited GIT_* variables.
+// Report fixtures take their section titles from the committed
+// RRR-TEMPLATE.md skeleton (REQ-GOV-031, TC-0000-02 N42).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -12,12 +15,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
+import { parseTemplateSections } from '../../governance/src/review-schema.ts';
 import { checkPrReviews, formatPrReviewsReport, isComplianceTriggerPath } from '../src/pr-review-check.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const CLI = path.resolve(import.meta.dirname, '..', 'src', 'pr-review-check.ts');
 const TEMPLATE_REL = 'docs/engineering/reviews/RRR-TEMPLATE.md';
 const REAL_TEMPLATE = fs.readFileSync(path.join(REPO_ROOT, ...TEMPLATE_REL.split('/')), 'utf8').replace(/\r\n/g, '\n');
+const TEMPLATE_SECTIONS = (() => {
+  const parsed = parseTemplateSections(REAL_TEMPLATE);
+  if (!parsed.ok) throw new Error(`the committed ${TEMPLATE_REL} must parse: ${parsed.defect}`);
+  return parsed.sections;
+})();
+const LAST_SECTION = TEMPLATE_SECTIONS.at(-1) ?? { seq: '', title: '' };
 const BOT_AUTHORS = `${JSON.stringify({ version: 1, bots: [] }, null, 2)}\n`;
 const SIZE_BOUND = 1_048_576;
 const GIT_CONFIG = [
@@ -59,7 +69,10 @@ function writeTree(dir: string, files: Files): void {
   }
 }
 
-/** Creates a symbolic link, or returns false where the platform refuses (Windows without the symlink privilege). */
+/**
+ * Creates a symbolic link. Where Windows refuses it (no symbolic-link privilege) the subtest records a skip naming the
+ * platform and the reason (RFC-0008 REQ-BLD-080) and this returns false, so the case reads as skipped, never passed.
+ */
 function trySymlink(t: TestContext, target: string, linkPath: string): boolean {
   fs.mkdirSync(path.dirname(linkPath), { recursive: true });
   try {
@@ -68,7 +81,7 @@ function trySymlink(t: TestContext, target: string, linkPath: string): boolean {
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
     if (process.platform === 'win32' && (code === 'EPERM' || code === 'EACCES')) {
-      t.diagnostic(`symbolic link case skipped on win32 (${code})`);
+      t.skip(`win32: unprivileged file symlink creation returned ${code} (REQ-BLD-080)`);
       return false;
     }
     throw err;
@@ -117,22 +130,19 @@ type ReportOpts = {
   ledger?: string;
   blocking?: string;
   reportPaths?: readonly string[];
-  omitSection05?: boolean;
+  omitLastSection?: boolean;
+  /** Lines placed in the REV-<NNNN>-01 section before its fenced verdict block. */
+  rev01Before?: readonly string[];
+  /** Lines placed in the REV-<NNNN>-01 section after its fenced verdict block. */
+  rev01Extra?: readonly string[];
   padTo?: number;
 };
 
-function report(o: ReportOpts): string {
+/** The fourteen verdict-block lines of a report for `o`. */
+function verdictLines(o: ReportOpts): string[] {
   const version = o.version ?? '1.0';
   const self = reportRel(o.rfc, o.slug, version, o.ts);
-  const lines = [
-    `# RFC-${o.rfc} Review: Sample (v${version})`,
-    '',
-    `- Review of: [RFC-${o.rfc}](../../../../rfcs/${o.rfc}-${o.slug}.md)`,
-    `- Normative status: Non-normative review record (requirements live exclusively in RFC-${o.rfc})`,
-    '',
-    `## REV-${o.rfc}-01: Round summary and verdict`,
-    '',
-    '```text',
+  return [
     `VERDICT: ${o.verdict ?? 'pass'}`,
     `TARGET: rfcs/${o.rfc}-${o.slug}.md`,
     `ROUND: ${o.round ?? '1'}`,
@@ -147,22 +157,25 @@ function report(o: ReportOpts): string {
     `BLOCKING: ${o.blocking ?? 'none'}`,
     `EVIDENCE: rfcs/${o.rfc}-${o.slug}.md, commit abc1234`,
     `REPORT: ${(o.reportPaths ?? [self]).join(', ')}`,
-    '```',
+  ];
+}
+
+/** A report whose H2 sections are the committed template's, in order; the first holds the verdict block. */
+function report(o: ReportOpts): string {
+  const version = o.version ?? '1.0';
+  const sections = o.omitLastSection === true ? TEMPLATE_SECTIONS.slice(0, -1) : TEMPLATE_SECTIONS;
+  const lines = [
+    `# RFC-${o.rfc} Review: Sample (v${version})`,
     '',
-    `## REV-${o.rfc}-02: Subagent dispatch and consolidation`,
-    '',
-    'Five workers completed.',
-    '',
-    `## REV-${o.rfc}-03: Consolidated findings`,
-    '',
-    'None.',
-    '',
-    `## REV-${o.rfc}-04: Disposition Ledger`,
-    '',
-    'None (Round 1).',
+    `- Review of: [RFC-${o.rfc}](../../../../rfcs/${o.rfc}-${o.slug}.md)`,
+    `- Normative status: Non-normative review record (requirements live exclusively in RFC-${o.rfc})`,
     '',
   ];
-  if (o.omitSection05 !== true) lines.push(`## REV-${o.rfc}-05: Verification evidence`, '', 'Verified.', '');
+  sections.forEach((s, i) => {
+    lines.push(`## REV-${o.rfc}-${s.seq}: ${s.title}`, '');
+    if (i === 0) lines.push(...(o.rev01Before ?? []), '```text', ...verdictLines(o), '```', '', ...(o.rev01Extra ?? []));
+    else lines.push('Synthetic body.', '');
+  });
   const text = lines.join('\n');
   if (o.padTo === undefined) return text;
   const missing = o.padTo - Buffer.byteLength(text, 'utf8') - 1;
@@ -364,26 +377,27 @@ test('REQ-GOV-033 a cited report binds to the slug and frontmatter version of it
   );
 });
 
-test('REQ-GOV-033 cited working-tree reports that are symbolic links or over 1,048,576 bytes fail on the bound', (t) => {
+test('REQ-GOV-033 N46 cited working-tree reports that are symbolic links or over 1,048,576 bytes fail on the bound', async (t) => {
   const exact = baseWorkspace(t, { [R1]: report({ rfc: '0001', slug: 'sample', padTo: SIZE_BOUND }) });
   const exactRes = gate(exact, [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 })));
   assert.equal(exactRes.ok, true, `a 1,048,576-byte report must pass; got:\n${exactRes.text}`);
 
   const over = baseWorkspace(t, { [R1]: report({ rfc: '0001', slug: 'sample', padTo: SIZE_BOUND + 1 }) });
-  assertRejected(gate(over, [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 }))), 'N35 oversized working-tree report', [entry(1), /1,?048,?576|size|bytes|MiB/i]);
+  assertRejected(gate(over, [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 }))), 'N46 oversized working-tree report', [entry(1), /1,?048,?576|size|bytes|MiB/i]);
 
-  const outside = tempDir(t, 'viewsesh-pr-gate-outside-');
-  const target = path.join(outside, 'zz-outside-target.md');
-  fs.writeFileSync(target, report({ rfc: '0001', slug: 'sample' }), 'utf8');
-  const linked = baseWorkspace(t);
-  if (trySymlink(t, target, path.join(linked, ...R1.split('/')))) {
+  await t.test('REQ-GOV-033 N46 linked working-tree report', (st) => {
+    const outside = tempDir(st, 'viewsesh-pr-gate-outside-');
+    const target = path.join(outside, 'zz-outside-target.md');
+    fs.writeFileSync(target, report({ rfc: '0001', slug: 'sample' }), 'utf8');
+    const linked = baseWorkspace(st);
+    if (!trySymlink(st, target, path.join(linked, ...R1.split('/')))) return;
     assertRejected(
       gate(linked, [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 }))),
-      'N35 linked working-tree report',
+      'N46 linked working-tree report',
       [entry(1), /symbolic link|symlink|link/i],
       ['zz-outside-target', outside],
     );
-  }
+  });
 });
 
 test('REQ-GOV-033 a non-bot pull request that changes RRR-TEMPLATE.md needs a passing ## Compliance review', (t) => {
@@ -461,7 +475,7 @@ function runRange(repo: Repo, range: string, body: string, extraEnv: NodeJS.Proc
   return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
-test('REQ-GOV-033 --range judges cited reports by the merge-base template and binds them to the RFC at <head> or, when deleted, at <mergeBase>', (t) => {
+test('REQ-GOV-033 P5 N31 N33 N36 P11 --range judges cited reports by the merge-base template and binds them to the RFC at <head> or, when deleted, at <mergeBase>', (t) => {
   const repo = makeRepo(t, {
     '.github/bot-authors.json': BOT_AUTHORS,
     [TEMPLATE_REL]: REAL_TEMPLATE,
@@ -479,17 +493,21 @@ test('REQ-GOV-033 --range judges cited reports by the merge-base template and bi
   const n36 = runRange(repo, `${base}..${p5}`, body(R1), { GIT_DIR: path.join(decoy.dir, '.git'), GIT_WORK_TREE: decoy.dir });
   assert.equal(n36.status, 0, `N36: an inherited GIT_DIR must not redirect the check; stderr:\n${n36.stderr}`);
 
-  // N33: <head> strips REV-05 from the skeleton and cites a four-section report; the merge-base template still governs.
-  const stripped = REAL_TEMPLATE.replace(/\n## REV-<NNNN>-05: Verification evidence\n[\s\S]*?(?=\n````\n)/, '\n');
-  assert.notEqual(stripped, REAL_TEMPLATE, 'fixture must strip REV-<NNNN>-05 from the skeleton');
+  // N33: <head> strips the last section from the skeleton and cites a report without it; the merge-base template still governs.
+  const lastHeading = `## REV-<NNNN>-${LAST_SECTION.seq}: ${LAST_SECTION.title}`;
+  const lastStart = REAL_TEMPLATE.indexOf(`\n${lastHeading}\n`);
+  const skeletonClose = REAL_TEMPLATE.indexOf('\n````\n', lastStart);
+  assert.ok(lastStart > 0 && skeletonClose > lastStart, 'fixture: the last template section must close the skeleton fence');
+  const stripped = `${REAL_TEMPLATE.slice(0, lastStart)}\n${REAL_TEMPLATE.slice(skeletonClose)}`;
+  assert.notEqual(stripped, REAL_TEMPLATE, `fixture must strip REV-<NNNN>-${LAST_SECTION.seq} from the skeleton`);
   const n33 = branchFrom(repo, 'n33', base, {
     [TEMPLATE_REL]: stripped,
     [RFC1]: rfcFile('0001', '1.0', 'Amended with a weakened template.'),
-    [R1]: report({ rfc: '0001', slug: 'sample', omitSection05: true }),
+    [R1]: report({ rfc: '0001', slug: 'sample', omitLastSection: true }),
   });
   const n33Run = runRange(repo, `${base}..${n33}`, body(R1));
-  assert.equal(n33Run.status, 1, `N33: the merge-base template must reject the four-section report; stderr:\n${n33Run.stderr}`);
-  assert.match(n33Run.stderr, /REV-0001-05|section/i, `N33: stderr must name the missing section; got:\n${n33Run.stderr}`);
+  assert.equal(n33Run.status, 1, `N33: the merge-base template must reject the shortened report; stderr:\n${n33Run.stderr}`);
+  assert.match(n33Run.stderr, new RegExp(`REV-0001-${LAST_SECTION.seq}|section`, 'i'), `N33: stderr must name the missing section; got:\n${n33Run.stderr}`);
 
   // N31 at <head>: the RFC version moves to 1.1 while the report says v1.0.
   const ver = branchFrom(repo, 'version-at-head', base, { [RFC1]: rfcFile('0001', '1.1', 'Bumped.'), [R1]: report({ rfc: '0001', slug: 'sample' }) });
@@ -497,7 +515,7 @@ test('REQ-GOV-033 --range judges cited reports by the merge-base template and bi
   assert.equal(verRun.status, 1, `N31: a v1.0 report under RFC version 1.1 at <head> must exit 1; stderr:\n${verRun.stderr}`);
   assert.match(verRun.stderr, /version/i, `N31: stderr must name the version mismatch; got:\n${verRun.stderr}`);
 
-  // Deleted RFC: slug and version bind to <mergeBase>.
+  // P11: a deleted RFC leaves no file numbered 0002 at <head>, so slug and version bind to <mergeBase>.
   const oldOk = reportRel('0002', 'old', '1.0', '2026-12-30-18-00');
   const delOk = branchFrom(
     repo,
@@ -580,4 +598,181 @@ test('REQ-GOV-033 --range takes the template from <head> only when <mergeBase> h
   );
   assert.ok(n34Run.stderr.includes(TEMPLATE_REL), `N34: stderr must name ${TEMPLATE_REL}; got:\n${n34Run.stderr}`);
   assert.match(n34Run.stderr, /absent|missing/i, `N34: stderr must say the template is absent; got:\n${n34Run.stderr}`);
+});
+
+/** A workspace root holding the bot list and the template, and only the RFC and report files given. */
+function bareWorkspace(t: TestContext, files: Files): string {
+  const dir = tempDir(t, 'viewsesh-pr-gate-bare-');
+  writeTree(dir, { '.github/bot-authors.json': BOT_AUTHORS, [TEMPLATE_REL]: REAL_TEMPLATE, ...files });
+  return dir;
+}
+
+/** An RFC file that opens with its H1, without YAML frontmatter. */
+function rfcWithoutFrontmatter(num: string, note = 'No frontmatter.'): string {
+  return [`# RFC-${num}: Sample`, '', '## Summary', '', note, ''].join('\n');
+}
+
+/** The fenced fourteen-field block of `rfcBlock`, without its `## RFC review` heading, to repeat inside one section. */
+function secondBlock(overrides: Record<string, string | undefined>): string {
+  return rfcBlock(overrides).replace(/^## RFC review\n\n/, '');
+}
+
+const ENTRY_1_RFC_0001 = 'REPORT: entry 1 (RFC-0001)';
+
+test('REQ-GOV-033 N44 --range binds a cited report to every RFC file of its number at <head>', (t) => {
+  const rfcA = 'rfcs/0001-a.md';
+  const rfcB = 'rfcs/0001-b.md';
+  const rfcC = 'rfcs/0001-c.md';
+  const repo = makeRepo(t, { '.github/bot-authors.json': BOT_AUTHORS, [TEMPLATE_REL]: REAL_TEMPLATE, [rfcA]: rfcFile('0001', '1.0') });
+  const base = repo.git(['rev-parse', 'HEAD']);
+  const reportA = reportRel('0001', 'a', '1.0', '2026-12-30-19-00');
+  const passingA = report({ rfc: '0001', slug: 'a', ts: '2026-12-30-19-00' });
+
+  // The pull request moves rfcs/0001-a.md to rfcs/0001-b.md with its version raised and cites the passing report on slug a.
+  const moved = branchFrom(repo, 'n44-move', base, { [rfcB]: rfcFile('0001', '1.1', 'Moved.'), [reportA]: passingA }, { remove: [rfcA] });
+  const movedRun = runRange(repo, `${base}..${moved}`, prBody([], rfcBlock({ TARGET: rfcB, REPORT: reportA })));
+  assert.equal(movedRun.status, 1, `N44: a report on the old slug and version must not bind to rfcs/0001-b.md at <head>; stderr:\n${movedRun.stderr}`);
+  assert.ok(movedRun.stderr.includes(ENTRY_1_RFC_0001), `N44: stderr must cite ${ENTRY_1_RFC_0001}; got:\n${movedRun.stderr}`);
+  assert.equal(movedRun.stderr.includes(reportA), false, `N44: stderr must not echo the cited report path; got:\n${movedRun.stderr}`);
+
+  // The pull request amends rfcs/0001-a.md and adds rfcs/0001-c.md beside it; the report on slug a leaves c unbound.
+  const sibling = branchFrom(repo, 'n44-sibling', base, {
+    [rfcA]: rfcFile('0001', '1.0', 'Amended.'),
+    [rfcC]: rfcFile('0001', '1.0', 'Sibling.'),
+    [reportA]: passingA,
+  });
+  const siblingRun = runRange(repo, `${base}..${sibling}`, prBody([], rfcBlock({ TARGET: `${rfcA}, ${rfcC}`, REPORT: reportA })));
+  assert.equal(siblingRun.status, 1, `N44: rfcs/0001-c.md at <head> must be bound to a matching report; stderr:\n${siblingRun.stderr}`);
+  assert.ok(siblingRun.stderr.includes(ENTRY_1_RFC_0001), `N44: stderr must cite ${ENTRY_1_RFC_0001}; got:\n${siblingRun.stderr}`);
+  assert.equal(siblingRun.stderr.includes(reportA), false, `N44: stderr must not echo the cited report path; got:\n${siblingRun.stderr}`);
+});
+
+test('REQ-GOV-033 N44 --files binds a cited report to every RFC file of its number present in the workspace root', (t) => {
+  // A sibling rfcs/0001-c.md beside the reviewed rfcs/0001-sample.md.
+  const sibling = baseWorkspace(t, { 'rfcs/0001-c.md': rfcFile('0001', '1.0'), [R1]: report({ rfc: '0001', slug: 'sample' }) });
+  assertRejected(
+    gate(sibling, [RFC1, 'rfcs/0001-c.md'], prBody([RFC1, 'rfcs/0001-c.md'], rfcBlock({ REPORT: R1 }))),
+    'N44 --files sibling file of the same number',
+    [/REPORT: entry 1 \(RFC-0001\)/],
+    [R1],
+  );
+
+  // rfcs/0001-sample.md moved to rfcs/0001-b.md: the old path is absent from root, the new one is present.
+  const moved = bareWorkspace(t, { 'rfcs/0001-b.md': rfcFile('0001', '1.1'), [R1]: report({ rfc: '0001', slug: 'sample' }) });
+  assertRejected(
+    gate(moved, [RFC1, 'rfcs/0001-b.md'], prBody([RFC1, 'rfcs/0001-b.md'], rfcBlock({ REPORT: R1 }))),
+    'N44 --files moved file',
+    [/REPORT: entry 1 \(RFC-0001\)/],
+    [R1],
+  );
+});
+
+test('REQ-GOV-033 N45 P12 a bound RFC file without frontmatter or a valid version fails in both modes, and an RFC absent under --files binds by slug', (t) => {
+  // N45 under --files: the triggered RFC is present in root and opens without frontmatter.
+  const noFm = baseWorkspace(t, { [RFC1]: rfcWithoutFrontmatter('0001'), [R1]: report({ rfc: '0001', slug: 'sample' }) });
+  assertRejected(gate(noFm, [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 }))), 'N45 --files RFC without frontmatter', [/REPORT: entry 1 \(RFC-0001\)/], [R1]);
+
+  // N45 under --files: frontmatter whose version is not <major>.<minor>.
+  const badVersion = baseWorkspace(t, { [RFC1]: rfcFile('0001', 'draft'), [R1]: report({ rfc: '0001', slug: 'sample' }) });
+  assertRejected(
+    gate(badVersion, [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 }))),
+    'N45 --files invalid frontmatter version',
+    [/REPORT: entry 1 \(RFC-0001\)/],
+    [R1],
+  );
+
+  // P12: the triggered RFC path is absent from root; the passing report binds by slug alone.
+  const absent = bareWorkspace(t, { [R1]: report({ rfc: '0001', slug: 'sample' }) });
+  const p12 = gate(absent, [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 })));
+  assert.equal(p12.ok, true, `P12: an RFC path absent from root must bind by slug alone; got:\n${p12.text}`);
+
+  // N45 under --range: the RFC at <head> opens without frontmatter.
+  const repo = makeRepo(t, { '.github/bot-authors.json': BOT_AUTHORS, [TEMPLATE_REL]: REAL_TEMPLATE, [RFC1]: rfcFile('0001', '1.0') });
+  const base = repo.git(['rev-parse', 'HEAD']);
+  const head = branchFrom(repo, 'n45-range', base, {
+    [RFC1]: rfcWithoutFrontmatter('0001', 'Frontmatter dropped.'),
+    [R1]: report({ rfc: '0001', slug: 'sample' }),
+  });
+  const run = runRange(repo, `${base}..${head}`, prBody([], rfcBlock({ REPORT: R1 })));
+  assert.equal(run.status, 1, `N45: an RFC at <head> without frontmatter must exit 1; stderr:\n${run.stderr}`);
+  assert.ok(run.stderr.includes(ENTRY_1_RFC_0001), `N45: stderr must cite ${ENTRY_1_RFC_0001}; got:\n${run.stderr}`);
+});
+
+test('REQ-GOV-033 N47 a ## RFC review section holding more than one verdict block fails naming the repeated block before any report read', (t) => {
+  const root = baseWorkspace(t);
+  // The cited report does not exist: a diagnostic about it would show that the gate read it.
+  const absentReport = reportRel('0001', 'sample', '1.0', '2026-12-30-19-30');
+  const repeatedName = /more than one|repeated|exactly one|\btwo\b[^.\n]*\bblocks?\b|\b2\b[^.\n]*\bblocks?\b/i;
+
+  const twice = `${rfcBlock({ REPORT: absentReport })}\n\n${secondBlock({ REPORT: absentReport })}`;
+  const sameRes = gate(root, [RFC1], prBody([RFC1], twice));
+  assertRejected(sameRes, 'N47 two identical passing blocks', [repeatedName]);
+  assert.doesNotMatch(
+    sameRes.text,
+    /absent|not found|does not exist/i,
+    `N47: the repeated block must stop the gate before any report read; got:\n${sameRes.text}`,
+  );
+
+  const passThenFail = `${rfcBlock({ REPORT: absentReport })}\n\n${secondBlock({ VERDICT: 'fail', OBJECTIONS: '1', BLOCKING: 'R1-OBJ-01 open objection', REPORT: absentReport })}`;
+  const mixedRes = gate(root, [RFC1], prBody([RFC1], passThenFail));
+  assertRejected(mixedRes, 'N47 passing block followed by a second block', [repeatedName]);
+  assert.doesNotMatch(
+    mixedRes.text,
+    /absent|not found|does not exist/i,
+    `N47: the repeated block must stop the gate before any report read; got:\n${mixedRes.text}`,
+  );
+});
+
+test('REQ-GOV-033 N48 a cited report hiding a passing block in an HTML comment or holding two verdict blocks fails the gate', (t) => {
+  // A passing block inside an HTML comment ahead of the visible VERDICT: fail block.
+  const hidden = report({
+    rfc: '0001',
+    slug: 'sample',
+    verdict: 'fail',
+    objections: '1',
+    blocking: 'R1-OBJ-01 open objection',
+    rev01Before: ['<!--', ...verdictLines({ rfc: '0001', slug: 'sample' }), '-->', ''],
+  });
+  const commentLine = hidden.split('\n').indexOf('<!--') + 1;
+  const hiddenRoot = baseWorkspace(t, { [R1]: hidden });
+  assertRejected(gate(hiddenRoot, [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 }))), 'N48 passing block inside an HTML comment', [
+    entry(1),
+    /schema/i,
+    new RegExp(`\\bline ${commentLine}\\b`),
+  ]);
+
+  // Two fourteen-field blocks in the first section, the second inside an example fence.
+  const twoBlocks = report({
+    rfc: '0001',
+    slug: 'sample',
+    rev01Extra: ['Example:', '', '```text', ...verdictLines({ rfc: '0001', slug: 'sample' }), '```', ''],
+  });
+  const twoRoot = baseWorkspace(t, { [R1]: twoBlocks });
+  assertRejected(gate(twoRoot, [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 }))), 'N48 two verdict blocks in REV-0001-01', [
+    entry(1),
+    /VERDICT/,
+    /more than one|exactly one|\btwo\b|\b2\b/i,
+  ]);
+});
+
+test('REQ-GOV-033 N49 a sibling report still naming a reassigned path fails on the REPORT: set until corrected', (t) => {
+  const oldB = reportRel('0002', 'second', '1.0', '2026-12-30-16-05');
+  const newB = reportRel('0002', 'second', '1.0', '2026-12-30-16-06');
+  const both = [RFC1, RFC2];
+  const block = rfcBlock({ TARGET: `${RFC1}, ${RFC2}`, REPORT: `${R1}, ${newB}` });
+
+  // Report B was rewritten at a later minute (newB); report A still names the old path in its REPORT:.
+  const stale = baseWorkspace(t, {
+    [R1]: report({ rfc: '0001', slug: 'sample', reportPaths: [R1, oldB] }),
+    [newB]: report({ rfc: '0002', slug: 'second', ts: '2026-12-30-16-06', reportPaths: [R1, newB] }),
+  });
+  assertRejected(gate(stale, both, prBody(both, block)), 'N49 stale sibling REPORT:', [entry(1), /REPORT/, /set/i]);
+
+  // The calling session corrects report A's REPORT: line; the round passes.
+  const corrected = baseWorkspace(t, {
+    [R1]: report({ rfc: '0001', slug: 'sample', reportPaths: [R1, newB] }),
+    [newB]: report({ rfc: '0002', slug: 'second', ts: '2026-12-30-16-06', reportPaths: [R1, newB] }),
+  });
+  const ok = gate(corrected, both, prBody(both, block));
+  assert.equal(ok.ok, true, `N49: after the sibling's REPORT: is corrected the gate must pass; got:\n${ok.text}`);
 });
