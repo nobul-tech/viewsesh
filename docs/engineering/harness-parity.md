@@ -150,8 +150,9 @@ separate loopback fixture with `gpt-5.4` as a label.
 
 Run on an independent SHA-256 checkout of [the baseline][base] with Git
 history, a temporary home and no inherited Git variables. This mission
-used Node 26.15.0 on macOS. A history-free archive failed REQ-HRN-262
-because the gate ancestor was missing. Restoring history fixed the setup.
+used Node 26.15.0 on macOS. A history-free archive failed the
+since-superseded REQ-HRN-262 (now REQ-HRN-082) because the gate ancestor was
+missing. Restoring history fixed the setup.
 
 | Check at 2b358c5 | Result |
 | --- | --- |

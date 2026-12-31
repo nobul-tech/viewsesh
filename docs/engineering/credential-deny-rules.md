@@ -8,7 +8,7 @@ session. **Scope**: `.claude/settings.json`, `.cursor/cli.json`,
 `.cursorignore` and `.agents/hooks.json` (`PreToolUse` `credential-guard`
 hook) as they implement [RFC-0004](../../rfcs/0004-threat-model.md)
 REQ-SEC-155 and REQ-SEC-164,
-[RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-282,
+[RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-080,
 [RFC-0008](../../rfcs/0008-repository-build-release.md) REQ-BLD-116,
 [D7141-064](../decisions.md), D40ff-001, D40ff-008, D717a-002, D717a-003
 and D717a-004, and the MCP tool rule syntax each harness accepts. The
@@ -21,10 +21,11 @@ updates the `.agents/hooks.json` citation from superseded `REQ-HRN-272` to
 `REQ-HRN-286` (RFC-0005 v1.14, D717a-018). v1.6 (2026-12-12, mission
 717a-2-decisions-allow-rules): documents explicit
 `permissions.allow` rules in `.claude/settings.json` and `.cursor/cli.json`
-(amending D7141-089 per D717a-002 and RFC-0005 REQ-HRN-282), Antigravity
-turbo-mode parity without a checked-in `permissions.allow` file (D717a-002,
-D717a-003), and supersession of RFC-0008 REQ-BLD-073 / D7141-102 by
-server-side controls and token RBAC (REQ-BLD-116, D717a-004). v1.5
+(D717a-002, which supersedes D7141-089, and the since-superseded RFC-0005
+REQ-HRN-282, now REQ-HRN-080), Antigravity turbo-mode parity without a
+checked-in `permissions.allow` file (D717a-002, D717a-003), and server-side
+controls and token RBAC (REQ-BLD-116, D717a-004) replacing RFC-0008
+REQ-BLD-073 and superseding D7141-102. v1.5
 (2026-12-11, mission 40ff-12-rfc5-4-14-agy): adds Antigravity (App 2.0 and
 `agy` CLI 1.5.28) coverage via `.agents/hooks.json` `PreToolUse`
 (`read_file`, `run_command`, `call_mcp_tool|mcp_.*`; RFC-0004 REQ-SEC-164,
@@ -38,7 +39,8 @@ and probe-verification records from
 RFC-0003 REQ-SEC-106, split from REQ-SEC-101 in RFC-0003 v1.6. v1.3
 (2026-12-09, mission 7141-59-accepted-fixes): "Denying MCP tools" records
 the syntax each harness accepts, from mission 7141-54's probe, and that no
-MCP rule is in the settings (D7141-102). v1.2 (mission 7141-48):
+MCP rule is in the settings (the since-superseded D7141-102, now
+D717a-002). v1.2 (mission 7141-48):
 leading-dot forms of the Gemini CLI token names and the `state.vscdb`
 copies added, as the product's credential list matches them too. v1.1:
 review fixes; `state.vscdb` copies, Gemini CLI tokens, gh, Cargo and Modal
@@ -104,17 +106,17 @@ Sources for the home-directory paths: [ssh(1)](https://man.openbsd.org/ssh.1),
 (`packages/core/src/config/storage.ts`); for the `state.vscdb` copies,
 VS Code's (`src/vs/base/parts/storage/node/storage.ts`).
 
-## Explicit allow rules (REQ-HRN-282, REQ-BLD-116)
+## Explicit allow rules (REQ-HRN-080, REQ-BLD-116)
 
 All supported harnesses share one allow intent (D717a-002, D717a-003,
 D717a-004): PR creation and merge, releases, repository administration
 (including `npm run repo:settings`) and package publishing are allowed
 without harness-side release-action deny rules, while restrictions live
 server-side in GitHub rulesets, protected environments and least-privilege
-token RBAC (RFC-0008 REQ-BLD-116, superseding REQ-BLD-073 and D7141-102).
-The canonical per-harness allow table lives in
+token RBAC (RFC-0008 REQ-BLD-116, superseding REQ-BLD-073; D717a-002,
+superseding D7141-102). The canonical per-harness allow table lives in
 [RFC-0005](../../rfcs/0005-agent-harness.md#harness-permissions-and-allow-rules)
-("Harness permissions and allow rules", REQ-HRN-282).
+("Harness permissions and allow rules", REQ-HRN-080).
 
 - **Claude Code (`.claude/settings.json`):** carries the documented
   `Bash(...)` command entries and `mcp__github__*` alongside its
@@ -122,7 +124,7 @@ The canonical per-harness allow table lives in
 - **Cursor agent CLI 1.x (`.cursor/cli.json`):** the agent CLI requires an
   `allow` list in `.cursor/cli.json`, and that list replaces the user's own
   (`~/.cursor/cli-config.json`) in this repository (mission ac69-1).
-  D717a-002 amends D7141-089 so `.cursor/cli.json` carries the matching
+  D717a-002 supersedes D7141-089 so `.cursor/cli.json` carries the matching
   `Shell(...)` entries from RFC-0005; MCP glob wildcards remain unprobed in
   agent CLI 1.x and stay omitted.
 - **Antigravity (App 2.0 and `agy` CLI):** follows the same allow intent
@@ -204,10 +206,10 @@ a throwaway stdio server named `github`
   the real GitHub MCP server and connector with their tool names, and glob
   rules over every server; in Antigravity, eager `mcp_<server>_<tool>`
   calls were not probed locally (probe 5a tested `call_mcp_tool`).
-- No MCP tool-name deny rule is in the settings. RFC-0008 REQ-BLD-073 and
-  D7141-102 are superseded by REQ-BLD-116 and D717a-002 (see
-  [Explicit allow rules](#explicit-allow-rules-req-hrn-282-req-bld-116);
-  `.claude/settings.json` allows `mcp__github__*`, REQ-HRN-282). In
+- No MCP tool-name deny rule is in the settings. REQ-BLD-116 supersedes
+  RFC-0008 REQ-BLD-073 and D717a-002 supersedes D7141-102 (see
+  [Explicit allow rules](#explicit-allow-rules-req-hrn-080-req-bld-116);
+  `.claude/settings.json` allows `mcp__github__*`, REQ-HRN-080). In
   Antigravity, `.agents/hooks.json` `credential-guard` scans string values
   in `call_mcp_tool|mcp_.*` `toolCall.args` / `Arguments` for credential
   filenames and home paths (RFC-0004 REQ-SEC-164), distinct from tool-name

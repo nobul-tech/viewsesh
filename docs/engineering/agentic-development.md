@@ -102,10 +102,11 @@ beside the person's.
 
 v1.11 (2026-12-09, mission 7141-60): the "Merge" row says agents merge by
 squash only, with RFC-0007's `attest` tool, and the `trailers` job checks
-each commit pushed to `main` (D7141-103, REQ-HRN-101). Doc review 9615-9:
-the "Merge" row names the ruleset's squash-only method; the "Agent
-attestation" row says a squash commit by the agent identity keeps the
-sign-offs of the people whose commits it squashed (RFC-0007 v1.3).
+each commit pushed to `main` (D7141-103; the since-superseded REQ-HRN-101,
+now REQ-HRN-102). Doc review 9615-9: the "Merge" row names the ruleset's
+squash-only method; the "Agent attestation" row says a squash commit by the
+agent identity keeps the sign-offs of the people whose commits it squashed
+(RFC-0007 v1.3).
 
 v1.10 (2026-12-09, mission 7141-59): the "Code reviewer" row cites
 REQ-HRN-045, which supersedes REQ-HRN-042 (RFC-0005 v1.5).
@@ -114,26 +115,29 @@ v1.9 (2026-12-09, mission 7141-54): the `AGENTS.md` row names the import and
 sections that RFC-0005 v1.4's REQ-HRN-001 requires, in place of "no prose
 overview". Doc review 2c6d-5: the bootstrap row says RFC-0008 v1.2 settled that
 bootstrap installs no toolchain; `check:full` also runs `npm test`; pre-commit
-runs the secret scan (REQ-BLD-092); the rows name the `pin-bump` job
-(REQ-BLD-094), `agents/risk-tiers.json`, the lockfile age check (REQ-BLD-087),
-the Cursor deny files with their record and D7141-064, and the `pr-title` job
+runs the secret scan (REQ-BLD-092); the rows name the `pin-bump` job (the
+since-superseded REQ-BLD-094, now REQ-BLD-133), `agents/risk-tiers.json`, the
+lockfile age check (the since-superseded REQ-BLD-087, now REQ-BLD-233), the
+Cursor deny files with their record and D7141-064, and the `pr-title` job
 (REQ-BLD-052), which replaces commitlint, named by no RFC or tool record; the
-code reviewer changes nothing (REQ-HRN-042) and may report a requirement
-`followed` (RFI 1949-1-1); the test integrity rules cite REQ-BLD-043 to 047;
-Dependabot cites D7141-094 too. v1.8: the Supply chain row records Dependabot
-(D7141-075) and the Actions' exception (D7141-093). v1.7: pull requests wait
-only on Linux CI and a local `npm run check`; macOS and Windows run after a
-merge and nightly (D7141-095); agents merge whenever a merge makes sense
-(D7141-087); pins move by automated pull requests (D7141-094); the language
-exceptions (D7141-083). v1.6: languages and OS parity (D7141-058); the
-feature-list, bootstrap and cloud-agent rows follow RFC-0008; the lint rows name
-Biome (the Biome record's proposals 1 to 3); lefthook, gitleaks and npm sbom
-approved (D7141-063); Biome, Vitest and Playwright approved (D7141-069), so
-their rows adopt; the review rules allow the content renderer's elements
-(D7141-072). v1.5: the research index is built (backlog row removed); v1.2's
-source range narrowed to the missions 7141-12 merged. v1.4 (2026-12-08):
-tampered fixtures adopted in RFC-0002's test plan. v1.3: agent sandbox dropped;
-overnight builds no longer wait on it (D7141-052).
+code reviewer changes nothing (the since-superseded REQ-HRN-042, now
+REQ-HRN-045) and may report a requirement `followed`; the test integrity rules
+cite REQ-BLD-043, REQ-BLD-045 to 047 and the since-superseded REQ-BLD-044 (now
+REQ-BLD-128); Dependabot cites D7141-094 too. v1.8: the Supply chain row
+records Dependabot (D7141-075) and the Actions' exception (D7141-093). v1.7:
+pull requests wait only on Linux CI and a local `npm run check`; macOS and
+Windows run after a merge and nightly (D7141-095); agents merge whenever a
+merge makes sense (D7141-087); pins move by automated pull requests
+(D7141-094); the language exceptions (D7141-083). v1.6: languages and OS
+parity (D7141-058); the feature-list, bootstrap and cloud-agent rows follow
+RFC-0008; the lint rows name Biome (the Biome record's proposals 1 to 3);
+lefthook, gitleaks and npm sbom approved (D7141-063); Biome, Vitest and
+Playwright approved (D7141-069), so their rows adopt; the review rules allow
+the content renderer's elements (D7141-072). v1.5: the research index is built
+(backlog row removed); v1.2's source range narrowed to the missions 7141-12
+merged. v1.4 (2026-12-08): tampered fixtures adopted in RFC-0002's test plan.
+v1.3: agent sandbox dropped; overnight builds no longer wait on it
+(D7141-052).
 
 v1.2 (2026-12-08): research sweeps 7141-7 to 7141-10 and their
 verification (7141-11), merged and ranked in
@@ -266,7 +270,7 @@ Test integrity rules for agents:
 
 | Practice | What we do | Enforced by | Status |
 | ---------- | ----------- | ------------- | -------- |
-| Pinned toolchain | `.node-version` and `packageManager` in `package.json`; `.python-version` for the test oracles; lockfile committed; `npm ci`. Pins stay exact, and an automated pull request moves each to the newest release the day it meets REQ-SEC-151's 30-day age, or at once for a security release (D7141-070); agents merge it (D7141-094) | CI; Dependabot for npm and Actions; the `pin-bump` job for the other pins (REQ-BLD-094) | adopt |
+| Pinned toolchain | `.node-version` and `packageManager` in `package.json`; `.python-version` for the test oracles; lockfile committed; `npm ci`. Pins stay exact, and an automated pull request moves each to the newest release the day it meets REQ-SEC-199's 30-day age, or at once for a security release (D7141-070); agents merge it (D7141-094) | CI; Dependabot for npm and Actions; the `pin-bump` job for the other pins (REQ-BLD-133) | adopt |
 | Languages | Product, CLI, app and repository code is TypeScript; independent test oracles are Python 3 with the standard library only, under `<workspace>/test/oracles/`; the only other code is the bootstrap twins, JavaScript files a tool requires (on the language check's allow-list) and the one-line packaged launchers (D7141-058, D7141-083) | a check fails on code in another language (REQ-BLD-076) and on a Python import outside the standard library (REQ-BLD-077); CI runs every oracle with `-I` under the `.python-version` release on all three OSes (REQ-BLD-078) | adopt |
 | Per-worktree app state | In development and test the app keeps its store and logs under `VIEWSESH_DATA_DIR` (default `<worktree>/.viewsesh-dev/`), separate from the default app-data directory; one JSON-lines log per run; a `--smoke` launch mode for the bootstrap smoke test | `app.setPath('userData', ...)` in dev and test builds; E2E | adopt |
 | Cloud agent setup | Claude Code web, Cursor cloud and Copilot cloud agents set Node to the `.node-version` release in their environment setup, then run `scripts/bootstrap.sh`; a devcontainer provides the same | `.devcontainer/`, `.cursor/environment.json` (read only when the cloud environment points at it), `.github/workflows/copilot-setup-steps.yml` | plan |
@@ -291,7 +295,7 @@ Test integrity rules for agents:
 | Doc review | Every changed `.md` file is reviewed with [`agents/prompts/doc-reviewer.md`](../../agents/prompts/doc-reviewer.md); verdicts go in the PR body | CI PR-body check (REQ-HRN-016) | adopt |
 | Model diversity | A second model family reviews tier-3 changes where available | process | plan |
 | Evidence in PRs | The PR body holds what [AGENTS.md step 6](../../AGENTS.md#process-for-every-task) lists; it links the CI run instead of pasting output, and UI screenshots use synthetic fixtures | PR template | adopt |
-| Merge | Agents merge every tier whenever a merge makes sense, before and after the repository's first push to GitHub, once the required checks pass (Linux only, D7141-095) and an independent reviewer has posted its verdict (D7141-016, D7141-030, D7141-087). They merge by squash only, with the message that RFC-0007's `npm run attest -- squash-body` builds; a pull request with any agent commit is squashed under the address the commander chose for the merging account (D7141-104), its message carrying the agents' attestations, and one whose commits are all by one person or one allow-listed bot keeps that author. They check `main`'s new commit with `npm run attest -- check-commit` (D7141-103; [RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges)); a CI review action follows under D7141-017 | ruleset: required checks, squash merges only; the `trailers` CI job on each push to `main` (REQ-HRN-101) | adopt |
+| Merge | Agents merge every tier whenever a merge makes sense, before and after the repository's first push to GitHub, once the required checks pass (Linux only, D7141-095) and an independent reviewer has posted its verdict (D7141-016, D7141-030, D7141-087). They merge by squash only, with the message that RFC-0007's `npm run attest -- squash-body` builds; a pull request with any agent commit is squashed under the address the commander chose for the merging account (D7141-104), its message carrying the agents' attestations, and one whose commits are all by one person or one allow-listed bot keeps that author. They check `main`'s new commit with `npm run attest -- check-commit` (D7141-103; [RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges)); pull request reviews stay session-driven, with no CI review action (D717a-001) | ruleset: required checks, squash merges only; the `trailers` CI job on each push to `main` (REQ-HRN-102) | adopt |
 | CODEOWNERS | Tier-3 paths name the maintainer, for notification. A required approval waits for a second human maintainer: GitHub refuses an approval from the PR's own account | `.github/CODEOWNERS` | adopt (notify); plan (required approval) |
 | Practitioner review | The outside practitioner review that [D7141-030](../decisions.md) requires before legal use | release checklist | plan (before legal use) |
 
@@ -305,7 +309,7 @@ Test integrity rules for agents:
 | Agent sandbox | Development agents, unattended and background runs included, run unsandboxed, with open network egress, for now. A sandbox would be considered only as one that serves every harness and environment alike | none | dropped ([D7141-052](../decisions.md)) |
 | Electron hardening | Context isolation, sandbox, Node kept out of renderers, strict CSP, local content only, schema-validated IPC | architecture boundaries; tests | adopt |
 | Architecture boundaries | Electron, DOM and network modules stay out of `packages/core`; Node built-ins and `innerHTML` assignment stay out of renderer code; only the provenance module imports the hash API. Each rule's message names the allowed path. Full layer order follows RFC-0001 | Biome `noRestrictedImports`, `noRestrictedGlobals` and `noNodejsModules`, and GritQL plugins with must-fail fixtures; a unit test asserts every `BrowserWindow`'s `webPreferences` and the CSP | adopt (the four boundaries, Biome approved, D7141-069; the unit test); plan (layer order) |
-| Dependency gate | Prefer the platform's built-ins, then a tested in-repo helper, then a dependency. For each new `package.json` entry, CI checks that the package exists on the registry, has a tool-evaluation record and is older than 30 days (agents invent package names); every version a lockfile adds, transitive ones included, meets the same age (REQ-BLD-087) | the `dependency-gate` job; PR template | adopt |
+| Dependency gate | Prefer the platform's built-ins, then a tested in-repo helper, then a dependency. For each new `package.json` entry, CI checks that the package exists on the registry, has a tool-evaluation record and is older than 30 days (agents invent package names); every version a lockfile adds, transitive ones included, meets the same age (REQ-BLD-233) | the `dependency-gate` job; PR template | adopt |
 | Supply chain | Lockfile, Actions pinned by commit SHA, Dependabot, OSV scan, CodeQL, gitleaks, OpenSSF Scorecard | CI | eval; gitleaks approved (D7141-063); Dependabot on (D7141-075, D7141-094); checkout, setup-node and setup-python approved by exception (D7141-093) |
 | Corpus guard | Only synthetic transcripts reach a commit: gitignore, and pre-commit and CI checks that reject transcript-shaped files outside `fixtures/synthetic/` (REQ-HRN-017) | git hooks; CI | adopt |
 
@@ -313,7 +317,7 @@ Test integrity rules for agents:
 
 | Practice | What we do | Enforced by | Status |
 | ---------- | ----------- | ------------- | -------- |
-| Agent attestation | Agent commits use the project identity (D7141-022) and carry a standard attestation of harness, model, settings such as effort when known, environment and OS, plus `Agent-Session` (D7141-031, D7141-033). Only people add `Signed-off-by`; agents' commits carry the attestation in its place. A squash commit of a pull request with any agent commit is by the address the commander chose for the merging account (D7141-104), in place of the project identity: its attestations record the agents, and it keeps the sign-offs of the people whose commits it squashed ([RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges), REQ-HRN-101) | trailers written by agents until the `commit-msg` hook exists ([RFC-0007](../../rfcs/0007-agent-attestation.md) REQ-HRN-018); the `trailers` CI job on `main` (REQ-HRN-101) | adopt (trailers); plan (`commit-msg` hook, v0.1) |
+| Agent attestation | Agent commits use the project identity (D7141-022) and carry a standard attestation of harness, model, settings such as effort when known, environment and OS, plus `Agent-Session` (D7141-031, D7141-033). Only people add `Signed-off-by`; agents' commits carry the attestation in its place. A squash commit of a pull request with any agent commit is by the address the commander chose for the merging account (D7141-104), in place of the project identity: its attestations record the agents, and it keeps the sign-offs of the people whose commits it squashed ([RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges), REQ-HRN-102) | trailers written by agents until the `commit-msg` hook exists ([RFC-0007](../../rfcs/0007-agent-attestation.md) REQ-HRN-018); the `trailers` CI job on `main` (REQ-HRN-102) | adopt (trailers); plan (`commit-msg` hook, v0.1) |
 | Conventional Commits | Commit messages and pull request titles follow Conventional Commits | the `pr-title` job for titles (RFC-0008 REQ-BLD-052); review for commits | adopt |
 | AI contribution policy | `CONTRIBUTING.md` asks outside contributors to disclose the tool and extent of AI help, keep a human responsible, and send AI-assisted PRs only against accepted issues | PR template; review | adopt |
 | Dogfooding | Maintainers view the project's own development sessions in viewsesh, privately | practice | plan (v0.1) |
