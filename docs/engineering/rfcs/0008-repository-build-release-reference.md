@@ -60,9 +60,10 @@ Resolved questions from v1.1 through v1.22 (referenced from
 [RFC-0008, "Unresolved questions"](../../../rfcs/0008-repository-build-release.md#unresolved-questions)):
 
 v1.1 closes these v1.0 questions. The commander's turn-45 answers
-settled the repository model (D7141-057), the OS versions (D7141-059),
-update checks (D7141-061; RFC-0010), npm publishing (D7141-057: the CLI,
-as `viewsesh`), required approvals, the badge and Discussions (D7141-062)
+settled the repository model (D7141-057), the OS versions (the
+since-superseded D7141-059; D7141-085 below), update checks (D7141-061;
+RFC-0010), npm publishing (D7141-057: the CLI, as `viewsesh`), required
+approvals, the badge and Discussions (D7141-062)
 and the security settings (D7141-075); his turn-46 answers settled the
 linter, the test runner and the packager (D7141-069: Biome, Vitest,
 Electron Forge), the security-release exception to the age rule
@@ -116,8 +117,9 @@ v1.17 closes one more. The commander's D7141-122 settled "Which release
 tool?": the release-please CLI, not its Action, run by `ci:release`
 ("Versions and changelog", "Script contract").
 
-v1.20 closes one more. The commander's D717a-001 settled "How does the CI
-review action (D7141-017) get Anthropic access?": CI keeps only the single
+v1.20 closes one more. The commander's D717a-001, superseding D7141-017,
+settled "How does the CI review action get Anthropic access?": CI keeps
+only the single
 `main`-scoped Anthropic OIDC federation rule, and pull request reviews
 stay session-driven with no CI review action and no second federation rule
 ("CI workflows"; narrowing D7141-142). v1.26: D65ce-024 partly reverses
