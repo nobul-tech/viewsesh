@@ -46,7 +46,7 @@
         "tools/md-lint/test/pr-review-report.test.ts",
         "tools/repo-check/test/review-reports.test.ts"
       ],
-      "note": "RFC-0000 v1.10 (D8326-016, D8efc-002, D1062-001, #420, #426) shipped the subagent-orchestrating rfc-reviewer loop, unified docs/engineering/reviews/ layout with single-source RRR-TEMPLATE.md, review-reports.ts (check:review and audit:reviews), 14th REPORT: field verification and pre-review decision-commit workflow; stays failing per P8 pending live CI environment proof (REQ-GOV-033) and automated REQ-GOV-034 proof."
+      "note": "RFC-0000 v1.10 (D8326-016, D8efc-002, D1062-001, #420, #426) shipped the subagent-orchestrating rfc-reviewer loop, unified docs/engineering/reviews/ layout with single-source RRR-TEMPLATE.md, review-reports.ts (check:review and audit:reviews), 14th REPORT: field verification and pre-review decision-commit workflow; stays failing per P8 pending live CI environment proof (REQ-GOV-033) and automated REQ-GOV-034 proof. Linux PR CI runs npm run audit:reviews only through the full check job tracked in #244; until it lands, npm run check (local and pre-push) and ci:doc-review on cited reports enforce REQ-GOV-030 to 033."
     },
     {
       "id": "F-GOV-003",
@@ -117,7 +117,7 @@
     {
       "id": "F-HRN-179",
       "title": "Canonical rfc-reviewer skill, profile, prompt, four-harness write-enabled subagent sync, dupes exemption and CI gate wiring",
-      "requirements": ["REQ-HRN-179", "REQ-HRN-180", "REQ-HRN-181", "REQ-HRN-183", "REQ-HRN-184"],
+      "requirements": ["REQ-HRN-179", "REQ-HRN-180", "REQ-HRN-181", "REQ-HRN-183", "REQ-HRN-184", "REQ-HRN-185"],
       "status": "failing",
       "tests": [
         "tools/agent-sync/test/agent-write-perms.test.ts",
@@ -126,7 +126,7 @@
         "tools/md-lint/test/dupes.test.ts",
         "tools/md-lint/test/pr-review-check.test.ts"
       ],
-      "note": "RFC-0005 v1.35 (D8326-016, D8efc-002, #420, #426) shipped canonical rfc-reviewer artifacts, four-harness write-enabled subagent sync (REQ-HRN-183), docs/engineering/reviews/** lint:dupes exemption (REQ-HRN-184), CI gate wiring and base-commit self-review; stays failing per P8 pending OpenCode fifth-harness sync (#431, D8efc-004) and live environment proof."
+      "note": "RFC-0005 v1.35 (D8326-016, D8efc-002, D1062-001, #420, #426) shipped canonical rfc-reviewer artifacts, four-harness write-enabled subagent sync with a --check invariant on expected and on-disk output (REQ-HRN-183), docs/engineering/reviews/** lint:dupes exemption (REQ-HRN-184), the Doc review listing exemption for persisted review records (REQ-HRN-185), CI gate wiring and base-commit self-review; stays failing per P8 pending OpenCode fifth-harness sync (#431, D8efc-004), Codex live write qualification (#216) and live environment proof."
     },
     {
       "id": "F-RDR-001",

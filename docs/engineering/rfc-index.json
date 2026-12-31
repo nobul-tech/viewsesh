@@ -16,7 +16,7 @@
         "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)",
         "mission M4589-001-docs-and-rfcs (v1.10)"
       ],
-      "chars": 50384,
+      "chars": 67299,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -146,7 +146,8 @@
           "file": "docs/engineering/rfcs/0000-rfc-process-test-plan.md",
           "kind": "test-plan",
           "permanentIds": [
-            "TC-0000-01"
+            "TC-0000-01",
+            "TC-0000-02"
           ]
         }
       ],
@@ -605,9 +606,10 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 177158,
+      "chars": 169691,
       "created": "2026-12-08",
       "decisions": [
+        "D1062-001",
         "D2432-003",
         "D2432-004",
         "D2432-005",
@@ -634,6 +636,7 @@
         "D7141-029",
         "D7141-033",
         "D7141-048",
+        "D7141-049",
         "D7141-079",
         "D7141-081",
         "D7141-089",
@@ -678,7 +681,7 @@
         "0023",
         "0040"
       ],
-      "open_questions": 5,
+      "open_questions": 4,
       "out_links": [
         "0000",
         "0001",
@@ -730,7 +733,7 @@
       ],
       "requirements_by_domain": {
         "HRN": {
-          "active": 110,
+          "active": 111,
           "active_ranges": [
             "001..008",
             "011..017",
@@ -739,7 +742,7 @@
             "043..053",
             "056..074",
             "080..082",
-            "171..184",
+            "171..185",
             "250..255",
             "263",
             "265..271",
@@ -802,7 +805,10 @@
           "permanentIds": [
             "REF-0005-01",
             "REF-0005-02",
-            "REF-0005-03"
+            "REF-0005-03",
+            "REF-0005-07",
+            "REF-0005-08",
+            "REF-0005-09"
           ]
         },
         {

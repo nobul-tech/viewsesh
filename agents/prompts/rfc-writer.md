@@ -13,11 +13,13 @@ supplement in `docs/engineering/rfcs/` or any governed Markdown file
 principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
 
 v1.12 (2026-12-30, mission M4589-001-docs-and-rfcs, `#426`): adds pre-review
-`docs/decisions.md` commitment (`REQ-GOV-034`, `D1062-001` superseding
-`D8326-021`, keeping `docs/design-principles.md` standalone per `D2ffd-002`),
-links `docs/engineering/reviews/RRR-TEMPLATE.md` (`REQ-GOV-031`, `D8efc-002`),
-notes calling-session commit ownership for persisted review reports and adds
-`npm run check:review` and `npm run audit:reviews` (`REQ-GOV-032`, `D1062-001`).
+`docs/decisions.md` commitment (`REQ-GOV-034`, `D1062-001`, keeping
+`docs/design-principles.md` standalone per `D2ffd-002`), links
+`docs/engineering/reviews/RRR-TEMPLATE.md` (`REQ-GOV-031`, `D8efc-002`),
+notes calling-session commit ownership and immutability for persisted review
+reports, synchronized multi-RFC rounds and the combined `REPORT:` block
+(`REQ-GOV-030`, `REQ-GOV-033`), and adds `npm run check:review` and
+`npm run audit:reviews` (`REQ-GOV-032`, `D1062-001`).
 v1.11 (2026-12-29, mission M1062-018-impl-452-context-dedup): replaces the
 disk-read directive for design principles in `## Read before writing` with
 deployed-rule context verification, aligns `npm run --silent rfc` slicing
@@ -231,11 +233,14 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    with non-squashed delta commits following
    [RRR-TEMPLATE.md](../../docs/engineering/reviews/RRR-TEMPLATE.md) until
    `VERDICT: pass` (`OBJECTIONS: 0`, `CORRECTIONS: 0`,
-   `UNRESOLVED-FEEDBACK: 0`), validate and commit the persisted review report
-   under `docs/engineering/reviews/rfcs/` (`REQ-GOV-030` to `033`), and record
-   the passing 14-field block (including `REPORT:`) under `## RFC review` in
-   the PR body (or `EXEMPT: mechanical — <reason>` for eligible mechanical
-   edits on existing RFCs, `REQ-GOV-025`).
+   `UNRESOLVED-FEEDBACK: 0`), validate and commit each round's persisted
+   review report under `docs/engineering/reviews/rfcs/` at a path written
+   once, leaving committed reports as committed (`REQ-GOV-030` to `033`),
+   review every RFC of the pull request in each round, and record one
+   combined passing 14-field block under `## RFC review` in the PR body whose
+   `REPORT:` names the passing round's report for each changed RFC (or
+   `EXEMPT: mechanical — <reason>` for eligible mechanical edits on existing
+   RFCs, `REQ-GOV-025`).
 4. Run `npm run governance:sync`, `npm run lint:md`, `npm run check:refs`,
    `npm run audit:refs`, `npm run check:review -- <report-path>` (for each
    persisted review report), `npm run audit:reviews`, `npm run guard --

@@ -103,12 +103,22 @@ In Antigravity, custom `.agents/agents/rfc-reviewer.md` subagents limit
   `TypeName: "research"` pass workers for Pass 0 and Passes 1 to 4.
 - **Custom-worker alternative:** Dispatch `TypeName: "rfc-reviewer"`
   single-pass workers with an explicit single-pass no-nesting override in each
-  worker prompt.
+  worker prompt. These workers inherit `write_file` and `edit_file` under
+  `REQ-HRN-183`, so tell each one to write nothing and rely on the calling
+  session's write-scope check
+  ([RFC-0005](../../../rfcs/0005-agent-harness.md#security-and-privacy)).
 
 With `REQ-HRN-183` (`D8efc-002`) file-write permissions active across all
 generated subagents, the orchestrator writes the durable report directly under
 `docs/engineering/reviews/rfcs/`, while the calling session or mission runs
+the write-scope check (`git status --porcelain` and `git diff --stat` before
+`git add`, reverting any path other than the assigned report), runs
 `npm run check:review -- <path>` and owns `git add`, `commit` and `push`.
+
+### Claude Code pass-worker runtime note
+
+Claude Code offers no `research` agent type. Dispatch Pass 0 and Passes 1 to
+4 workers there as `general-purpose` agents under read-only instructions.
 
 ## Specialist pass rubrics
 
@@ -132,8 +142,8 @@ Narrow authorities: `rfcs/0000-rfc-process.md`,
   `[property]`, `[environment]`) match the actual subject, every failure clause
   names a `D40ff-008` action, owner and retest paired with a concrete negative
   control (`REQ-GOV-029`), `Proposed` RFC citations are labeled explicitly
-  (`P19`), and every newly adopted `D*` ID cited by the RFC is already
-  committed on disk in `docs/decisions.md` (`REQ-GOV-034`, `D1062-001`).
+  (`P19`), and every `D*` ID cited by the RFC is present in
+  `git show <pinned-sha>:docs/decisions.md` (`REQ-GOV-034`, `D1062-001`).
 
 ### Pass 1: Problem framing, scope, UX and alternatives
 
@@ -270,6 +280,15 @@ skeleton and 14-field verdict-block grammar (including `REPORT:`) in
   `npm run check:review -- <path>` (`D1062-001`) and have the calling session
   or mission commit and push the report before opening or updating the pull
   request.
+- Persist a report for every round that reaches a verdict, whether `pass`,
+  `fail` or `needs-author`. A halt for a missing target goes back to the
+  caller as a verdict block and leaves no file.
+- For a pull request that reviews several RFCs, run synchronized rounds: one
+  report per RFC per round, with each report's `REPORT:` naming every report
+  of that round.
+- Keep committed and earlier-round reports as they are. When the filename
+  for the current UTC minute exists, wait for the next UTC minute and write
+  a new file.
 - Copy the final passing 14-field verdict block into `## RFC review` in the
   pull request body as bare consecutive lines or inside a `text` code fence.
 - For eligible mechanical edits to existing RFCs, record one
