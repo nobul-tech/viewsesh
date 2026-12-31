@@ -322,7 +322,7 @@ cancelled and abandoned results is inferred from that sentence, since no
 run in S23 used `failure()`. `test` and `bootstrap` carry no `if:`, and the
 workflow check keeps it so (TC-0008-51). On macOS, the local macOS check
 on the maintainer's Mac runs the tests once it is installed
-(REQ-BLD-240; "Local macOS check" below), and Windows and Linux stay
+(REQ-BLD-240; [REF-0008-08](#ref-0008-08)), and Windows and Linux stay
 tested after each merge.
 
 ## REF-0008-08

@@ -10,7 +10,7 @@ CI cadence and verification matrix for `RFC-0010` (`REQ-UPD-001` to `020`,
 `REQ-SEC-300` to `306` and `REQ-SEC-308` to `316`).
 
 Pull requests wait only on the fast Linux checks. The macOS and Windows
-rows run after a merge or nightly, the GitHub-hosted macOS jobs as best
+rows run after a merge or nightly; the GitHub-hosted macOS jobs run as best
 effort (D1062-009; RFC-0008 REQ-BLD-237). RFC-0008's local macOS check runs
 `npm test` on the maintainer's Mac, so it covers these rows only as far as
 `npm test` runs them (REQ-BLD-240). The release smoke and network run stay

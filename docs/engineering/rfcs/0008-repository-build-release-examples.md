@@ -67,8 +67,7 @@ ed25519 fe812c12f3ab4ce6 IjXIZfBgH+nub5PRGtpX62c7lqTfLuMI/ht7T+KJIO8FcSR9r84MLE6
 
 Six canonical repository inventory and join-key trace cases (referenced from
 [RFC-0008, "Repository inventory and audit records"](../../../rfcs/0008-repository-build-release.md#repository-inventory-and-audit-records),
-REQ-BLD-220 to 225, REQ-BLD-227, REQ-BLD-229, REQ-BLD-234 and REQ-BLD-243
-(#354):
+REQ-BLD-220 to 225, REQ-BLD-227, REQ-BLD-229, REQ-BLD-234, REQ-BLD-243, #354):
 
 - **(a) Exception overriding one family.** `agents/rules/markdown.md` matches
   both pattern `area-source` (`agents/rules/<area>.md`) and exact exception

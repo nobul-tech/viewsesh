@@ -54,8 +54,8 @@ and `windows-2025`, with `report-failure` (D7141-085, superseded D7141-095);
 (D7141-094); `.node-version`, `.python-version` and
 `.github/bot-authors.json` exist; the Actions record's "Status" line
 records the approval by exception (D7141-093); AGENTS.md step 4 and the
-README's supported-platform table follow D7141-085 and superseded
-D7141-095 (now D1062-009).
+README's supported-platform table follow D7141-085 and the
+since-superseded D7141-095, now D1062-009.
 
 Made by mission 7141-54-followups with v1.5: RFC-0001 v1.11 (REQ-CLI-006
 names the `tool-pins.json` floor) and RFC-0004 v1.11 (T13 maps
@@ -83,13 +83,13 @@ REQ-HRN-101, now REQ-HRN-102, and the since-superseded REQ-BLD-086, now
 REQ-BLD-112).
 
 Made by mission 7141-62-rfc8-accept with v1.9: `platforms.yml`
-(`report-failure` also reports a cancelled job, superseded REQ-BLD-095);
-RFC-0004 v1.14 (T24 maps RFC-0007's REQ-HRN-023; T3, T12, T13 and T21
-map REQ-BLD-025, 062 and the since-superseded REQ-BLD-065, now REQ-BLD-117,
-118, 124 and 125); the decision log (D7141-107, this acceptance), the
-design principles (P12), the RFC index (Accepted), the progress log and
-`docs/features.json` (this RFC's features, `failing` until their tests
-pass).
+(`report-failure` also reports a cancelled job, the since-superseded
+REQ-BLD-095, now REQ-BLD-239); RFC-0004 v1.14 (T24 maps RFC-0007's
+REQ-HRN-023; T3, T12, T13 and T21 map REQ-BLD-025, 062 and the
+since-superseded REQ-BLD-065, now REQ-BLD-117, 118, 124 and 125); the
+decision log (D7141-107, this acceptance), the design principles (P12),
+the RFC index (Accepted), the progress log and `docs/features.json` (this
+RFC's features, `failing` until their tests pass).
 
 Made by mission 7141-73-harness-rfcs with v1.10: RFC-0005 v1.6 (the area
 rules, `verify`, `lint:instructions` and the `test-first` hook), RFC-0014
@@ -242,9 +242,10 @@ a recorded limit with its owner:
   opens or updates the issue (REQ-BLD-239; tracker: #374); one with a
   macOS job that fails or gets no runner while the required jobs pass and
   no issue opens (REQ-BLD-237; tracker: #374, kept open); and one run of
-  the installed job on the maintainer's Mac, started by `sudo launchctl
-  kickstart` as the dedicated account (REQ-BLD-240; tracker: #483).
-  Owner: the session commander. These runs are rollout evidence.
+  the installed job on the maintainer's Mac, started by
+  `sudo launchctl kickstart` as the dedicated account (REQ-BLD-240;
+  tracker: #483). Owner: the session commander. These runs are rollout
+  evidence.
   `F-BLD-050` and `F-BLD-240` stay `failing` until a test named
   `<ID> environment:` exists for each `[environment]` row (REQ-BLD-201),
   which a hosted run cannot be; the test plan says the same. For

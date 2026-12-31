@@ -47,7 +47,7 @@ This page describes the planned v0.1.
 ## Harnesses
 
 | Harness | Planned for v0.1 |
-|---------|------------------|
+| ------- | ---------------- |
 | Claude Code | Transcript files, subagents included |
 | Cursor agent CLI 1.x and 2.x | SQLite stores and plain transcripts |
 | Antigravity | SQLite conversation stores and plain transcripts; encrypted `.pb` files kept byte for byte, not decrypted |
@@ -65,12 +65,14 @@ arm64 where the OS runs on both
 ([RFC-0008](rfcs/0008-repository-build-release.md), "Supported
 platforms"). No build of the app exists yet, so CI-tested means that CI
 runs the repository's own tests there: on Linux for every pull request, on
-macOS and Windows after each merge and nightly. The app's smoke tests join
-those runners when the app exists.
+Windows after each merge and nightly, and on macOS in best-effort jobs at
+the same times when GitHub provides a runner. A scheduled check on the
+maintainer's Mac carries macOS proof once it is set up (#483, D1062-009).
+The app's smoke tests join those runners when the app exists.
 
 | OS | Version | Architecture | Status | Notes |
-|----|---------|--------------|--------|-------|
-| macOS | 27, the current release | arm64 | CI-tested | `xcode-27` runner, after each merge and nightly |
+| -- | ------- | ------------ | ------ | ----- |
+| macOS | 27, the current release | arm64 | CI-tested | `xcode-27` runner, after each merge and nightly, best effort; local check on the maintainer's Mac (#483) |
 | Windows | 11, the two newest feature updates (25H2 and 26H2 on 2026-12-09) | x64 | untested | No standard GitHub runner runs Windows 11 on x64; a recorded manual run per release on the newest feature update is planned; the older one (25H2 on 2026-12-09) stays untested |
 | Windows | 11, as above | arm64 | untested | CI on `windows-11-arm` (25H2) and a recorded manual run per release (26H2) are planned |
 | Ubuntu | 26.04 LTS | x64 | CI-tested | `ubuntu-26.04` runner |
@@ -101,8 +103,9 @@ D7141-030 and D7141-038).
   ([fixture rules](fixtures/synthetic/README.md)).
 - Round-trip tests rebuild every fixture and compare SHA-256 hashes.
 - `npm run check` runs locally before every push. CI runs the suite on
-  Linux for every pull request, and on macOS and Windows after each merge
-  and nightly; a failure there opens an issue.
+  Linux for every pull request, and on Windows and Linux after each merge
+  and nightly, where a failure opens an issue. macOS jobs run at the same
+  times as best effort and open no issue.
 - Every pull request also runs the corpus guard and a gitleaks secret
   scan, which reject transcript-shaped files and secrets in its commits.
 - An opt-in tier runs on a developer's real local transcripts, outside
