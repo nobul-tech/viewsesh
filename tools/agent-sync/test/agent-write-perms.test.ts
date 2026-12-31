@@ -1,7 +1,9 @@
 // Tests for RFC-0005 REQ-HRN-183 (D8efc-002, D8efc-004, D40ff-008):
 // All five generated subagents (doc-reviewer, code-reviewer, compliance-verifier, rfc-reviewer, issue-writer)
 // carry file-write permission across Claude Code, Cursor, Antigravity, and Codex while preserving calling-session
-// git commit/push ownership guidance and failing --check on drifted write permissions.
+// git commit/push ownership guidance and failing --check on drifted write permissions, on a Codex read-only
+// sandbox_mode in any key or string form, and on a role prompt that drops its REQ-HRN-183 boundary statements
+// (TC-0005-55 controls 1 to 6 and 8). These local tests carry no `REQ-HRN-183 environment:` name.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -16,7 +18,8 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const SYNC_SCRIPT = path.resolve(import.meta.dirname, '..', 'src', 'sync.ts');
 
 const ALL_SUBAGENTS = ['doc-reviewer', 'code-reviewer', 'compliance-verifier', 'rfc-reviewer', 'issue-writer'] as const;
-const DURABLE_REVIEW_SUBAGENTS = ['code-reviewer', 'compliance-verifier', 'rfc-reviewer'] as const;
+/** Statement (b) of the REQ-HRN-183 prompt boundary: `git add`, `commit` and `push` stay with the calling session or mission. */
+const CALLING_SESSION_RE = /`git add`, `commit` and `push`[^.]*calling session/;
 
 const CODEX_CONFIG = JSON.stringify(
   {
@@ -49,19 +52,23 @@ function cleanEnv(tempHome: string): NodeJS.ProcessEnv {
   return env;
 }
 
-function makePrompt(name: string, description: string, reviewDir?: string): string {
-  const ownership =
-    reviewDir !== undefined
-      ? `Write durable review records under \`${reviewDir}\`; leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.`
-      : 'Write scratch drafts and leave `git add`, `commit` and `push` to the calling session or mission.';
-  return `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n\n${ownership}\n`;
+/**
+ * A fixture role prompt stating its write boundary with the `REQ-HRN-183` citation and the calling-session `git add`,
+ * `commit` and `push` statement; `citation: false` or `callingSession: false` drops one of the two (TC-0005-55 control 8).
+ */
+function makePrompt(name: string, description: string, reviewDir?: string, opts?: { citation?: boolean; callingSession?: boolean }): string {
+  const boundary = reviewDir !== undefined ? `Write durable review records under \`${reviewDir}\`` : 'Write scratch drafts';
+  const citation = opts?.citation === false ? '' : ' (`REQ-HRN-183`)';
+  const sentences = [`${boundary}${citation}.`];
+  if (opts?.callingSession !== false) sentences.push('Leave `git add`, `commit` and `push` to the calling session or mission.');
+  return `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n\n${sentences.join(' ')}\n`;
 }
 
 function makeProfile(name: string): string {
   return `---\nprofile: ${name}\ndescription: Context profile for ${name}.\nread-full: []\nsearch: []\nbudget: 100000\n---\n\n## Context profile: ${name}\n\nFollow the role prompt.\n`;
 }
 
-function makeFixtureRepo(t: TestContext): { dir: string; home: string } {
+function makeFixtureRepo(t: TestContext, overrides: Record<string, string> = {}): { dir: string; home: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-write-perms-'));
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-write-perms-home-'));
   t.after(() => {
@@ -87,6 +94,7 @@ function makeFixtureRepo(t: TestContext): { dir: string; home: string } {
     'agents/profiles/compliance-verifier.md': makeProfile('compliance-verifier'),
     'agents/profiles/rfc-reviewer.md': makeProfile('rfc-reviewer'),
     'agents/profiles/issue-writer.md': makeProfile('issue-writer'),
+    ...overrides,
   };
 
   for (const [rel, content] of Object.entries(files)) {
@@ -228,8 +236,51 @@ test('REQ-HRN-183 CLI agents:sync --check fails on drifted write permissions nam
 
 test('REQ-HRN-183 real repository generated subagents grant file-write permission across all four harnesses and preserve calling-session commit guidance', () => {
   for (const name of ALL_SUBAGENTS) {
-    const requireCommitGuidance = (DURABLE_REVIEW_SUBAGENTS as readonly string[]).includes(name);
-    assertSubagentWritePermissions(REPO_ROOT, name, requireCommitGuidance);
+    assertSubagentWritePermissions(REPO_ROOT, name, true);
+
+    // The repository's own canonical prompt, not a fixture, states the write boundary of each role (TC-0005-55 positive).
+    const promptRel = `agents/prompts/${name}.md`;
+    const prompt = fs.readFileSync(path.join(REPO_ROOT, ...promptRel.split('/')), 'utf8').replace(/\s+/g, ' ');
+    assert.ok(prompt.includes('REQ-HRN-183'), `${promptRel} must cite REQ-HRN-183 at its write boundary`);
+    assert.match(prompt, CALLING_SESSION_RE, `${promptRel} must state that \`git add\`, \`commit\` and \`push\` stay with the calling session or mission`);
+  }
+});
+
+test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-HRN-183 citation or its calling-session git statement, naming the prompt', (t) => {
+  // TC-0005-55 control 8: input A drops the citation from doc-reviewer, input B drops the calling-session sentence from issue-writer.
+  const cases: readonly [string, string, RegExp][] = [
+    ['doc-reviewer', makePrompt('doc-reviewer', 'Doc reviewer.', 'docs/engineering/reviews/docs/', { citation: false }), /citation|write.boundary/i],
+    ['issue-writer', makePrompt('issue-writer', 'Issue writer.', undefined, { callingSession: false }), /calling.session/i],
+  ];
+  for (const [role, prompt, missing] of cases) {
+    const promptRel = `agents/prompts/${role}.md`;
+    const { dir, home } = makeFixtureRepo(t, { [promptRel]: prompt });
+    const label = `${promptRel} without its ${role === 'doc-reviewer' ? 'REQ-HRN-183 citation' : 'calling-session statement'}`;
+
+    const res = runSync(dir, { check: false });
+    const errors = res.errors.join('\n');
+    assert.equal(res.ok, false, `${label}: runSync must fail; errors:\n${errors}`);
+    assert.ok(errors.includes(promptRel), `${label}: errors must name ${promptRel}; got:\n${errors}`);
+    assert.match(errors, /REQ-HRN-183/, `${label}: errors must name REQ-HRN-183; got:\n${errors}`);
+    assert.match(errors, missing, `${label}: errors must name the missing statement; got:\n${errors}`);
+
+    const checked = runSync(dir, { check: true });
+    assert.equal(checked.ok, false, `${label}: runSync --check must fail; errors:\n${checked.errors.join('\n')}`);
+    assert.ok(checked.errors.join('\n').includes(promptRel), `${label}: --check errors must name ${promptRel}; got:\n${checked.errors.join('\n')}`);
+
+    const env = cleanEnv(home);
+    const syncCli = spawnSync(process.execPath, [SYNC_SCRIPT, '--root', dir], { encoding: 'utf8', env });
+    assert.notEqual(syncCli.status, 0, `${label}: npm run agents:sync must exit non-zero; stderr:\n${syncCli.stderr}`);
+    const checkCli = spawnSync(process.execPath, [SYNC_SCRIPT, '--root', dir, '--check'], { encoding: 'utf8', env });
+    assert.notEqual(checkCli.status, 0, `${label}: npm run agents:sync -- --check must exit non-zero; stderr:\n${checkCli.stderr}`);
+    const line = checkCli.stderr.split('\n').find((l) => l.includes(promptRel)) ?? '';
+    assert.match(line, /REQ-HRN-183/, `${label}: the --check diagnostic for ${promptRel} must name REQ-HRN-183; got:\n${checkCli.stderr}`);
+    assert.match(line, missing, `${label}: the --check diagnostic for ${promptRel} must name the missing statement; got:\n${checkCli.stderr}`);
+    assert.match(
+      checkCli.stderr,
+      /npm run agents:sync -- --check/,
+      `${label}: stderr must direct rerunning npm run agents:sync -- --check; got:\n${checkCli.stderr}`,
+    );
   }
 });
 
@@ -267,6 +318,36 @@ test('REQ-HRN-183 agents:sync --check fails on a Codex read-only sandbox_mode in
   assert.equal(drift.status, 1, `source drift must exit 1; stdout:\n${drift.stdout}`);
   assert.ok(drift.stderr.includes('.claude/agents/code-reviewer.md'), `source drift must name the drifted generated file; got:\n${drift.stderr}`);
   assert.match(drift.stderr, /npm run agents:sync/, `source drift must direct npm run agents:sync; got:\n${drift.stderr}`);
+});
+
+test('REQ-HRN-183 agents:sync --check fails on a quoted sandbox_mode key and on read-only in any TOML string form, naming the file and sandbox_mode', (t) => {
+  const { dir, home } = makeFixtureRepo(t);
+  const env = cleanEnv(home);
+  const runCli = (args: readonly string[]) => spawnSync(process.execPath, [SYNC_SCRIPT, ...args], { encoding: 'utf8', env });
+  assert.equal(runCli(['--root', dir]).status, 0, 'fixture sync must exit 0');
+
+  // TC-0005-55 control 4: a quoted key and the multi-line string forms of read-only.
+  const codexRel = '.codex/agents/code-reviewer.toml';
+  const codexAbs = path.join(dir, ...codexRel.split('/'));
+  const original = fs.readFileSync(codexAbs, 'utf8');
+  const variants: readonly [string, boolean][] = [
+    ['"sandbox_mode" = "read-only"', false],
+    ["'sandbox_mode' = 'read-only'", false],
+    ['sandbox_mode = """read-only"""', false],
+    ["sandbox_mode = '''read-only'''", false],
+    ['"sandbox_mode" = "read-only"', true],
+  ];
+  for (const [planted, crlf] of variants) {
+    const label = `${planted}${crlf ? ' (CRLF)' : ''}`;
+    const text = `${original}${planted}\n`;
+    fs.writeFileSync(codexAbs, crlf ? text.replace(/\n/g, '\r\n') : text, 'utf8');
+    const res = runCli(['--root', dir, '--check']);
+    fs.writeFileSync(codexAbs, original, 'utf8');
+    assert.equal(res.status, 1, `${label}: --check must exit 1; stdout:\n${res.stdout}`);
+    const line = res.stderr.split('\n').find((l) => l.includes(codexRel)) ?? '';
+    assert.match(line, /sandbox_mode/, `${label}: the diagnostic for ${codexRel} must name sandbox_mode; got:\n${res.stderr}`);
+    assert.match(res.stderr, /npm run agents:sync -- --check/, `${label}: stderr must direct rerunning npm run agents:sync -- --check; got:\n${res.stderr}`);
+  }
 });
 
 test('REQ-HRN-183 agents:sync --check fails when the sync template itself emits a restricting field, with expected and on-disk output byte-equal', (t) => {

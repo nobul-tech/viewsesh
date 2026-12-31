@@ -2,7 +2,9 @@
 // tools/repo-check/src/review-reports.ts (RFC-0000 REQ-GOV-030, REQ-GOV-032;
 // D8efc-002, D1062-001, D40ff-008, P10, P11; TC-0000-02 P1, P4, N5 to N7,
 // N15 to N21). Every case runs the command-line entry in a temporary tree with a
-// temporary HOME and no GIT_* variables.
+// temporary HOME and no GIT_* variables. Symbolic-link cases run as subtests
+// that record a skip naming the platform where Windows refuses the link
+// (RFC-0008 REQ-BLD-080; TC-0000-02 P4).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -53,7 +55,10 @@ function run(args: readonly string[], home: string): Run {
   return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
-/** Creates a symbolic link, or returns false where the platform refuses (Windows without the symlink privilege). */
+/**
+ * Creates a symbolic link. Where Windows refuses it (no symbolic-link privilege) the subtest records a skip naming the
+ * platform and the reason (RFC-0008 REQ-BLD-080) and this returns false, so the case reads as skipped, never passed.
+ */
 function trySymlink(t: TestContext, target: string, linkPath: string, type: 'file' | 'dir'): boolean {
   fs.mkdirSync(path.dirname(linkPath), { recursive: true });
   try {
@@ -62,7 +67,7 @@ function trySymlink(t: TestContext, target: string, linkPath: string, type: 'fil
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
     if (process.platform === 'win32' && (code === 'EPERM' || code === 'EACCES')) {
-      t.diagnostic(`symbolic link case skipped on win32 (${code})`);
+      t.skip(`win32: unprivileged ${type} symlink creation returned ${code} (REQ-BLD-080)`);
       return false;
     }
     throw err;
@@ -202,7 +207,7 @@ test('REQ-GOV-030 REQ-GOV-032 audit:reviews enforces the closed top level and ke
   }
 });
 
-test('REQ-GOV-032 a missing, unreadable, linked, oversized or malformed template exits 2 naming the template', (t) => {
+test('REQ-GOV-032 a missing, unreadable, linked, oversized or malformed template exits 2 naming the template', async (t) => {
   const report = { [REPORT_REL]: validReport() };
   const skeletonStart = REAL_TEMPLATE.indexOf('````markdown');
   const skeletonEnd = REAL_TEMPLATE.indexOf('\n````\n', skeletonStart) + '\n````\n'.length;
@@ -244,20 +249,21 @@ test('REQ-GOV-032 a missing, unreadable, linked, oversized or malformed template
   assertDiagnostics(run(['--root', unreadable.dir, '--all'], unreadable.home), 2, TEMPLATE_REL, 'N16 unreadable template', [unreadable.dir, unreadable.home]);
 
   // N20: a template that is a symbolic link to a valid copy outside the root.
-  const outside = tempDir(t, 'viewsesh-review-outside-');
-  const outsideTemplate = path.join(outside, 'RRR-TEMPLATE.md');
-  fs.writeFileSync(outsideTemplate, REAL_TEMPLATE, 'utf8');
-  const linked = makeTree(t, report);
-  if (trySymlink(t, outsideTemplate, path.join(linked.dir, ...TEMPLATE_REL.split('/')), 'file')) {
+  await t.test('REQ-GOV-032 N20 linked template', (st) => {
+    const outside = tempDir(st, 'viewsesh-review-outside-');
+    const outsideTemplate = path.join(outside, 'RRR-TEMPLATE.md');
+    fs.writeFileSync(outsideTemplate, REAL_TEMPLATE, 'utf8');
+    const linked = makeTree(st, report);
+    if (!trySymlink(st, outsideTemplate, path.join(linked.dir, ...TEMPLATE_REL.split('/')), 'file')) return;
     for (const args of [['--all'], [REPORT_REL]]) {
       const res = run(['--root', linked.dir, ...args], linked.home);
       assertDiagnostics(res, 2, TEMPLATE_REL, `N20 linked template (${args.join(' ')})`, [linked.dir, linked.home, outside]);
       assert.match(res.stderr, /symbolic link|symlink/i, `N20: stderr must name the link; got:\n${res.stderr}`);
     }
-  }
+  });
 });
 
-test('REQ-GOV-032 report and directory symbolic links and reports over 1,048,576 bytes exit 1 with the link target unread', (t) => {
+test('REQ-GOV-032 report and directory symbolic links and reports over 1,048,576 bytes exit 1 with the link target unread', async (t) => {
   // N21: size bound on a report, measured before its content is read.
   const exact = makeTree(t, { [TEMPLATE_REL]: REAL_TEMPLATE, [REPORT_REL]: validReport(SIZE_BOUND) });
   assert.equal(run(['--root', exact.dir, REPORT_REL], exact.home).status, 0, 'a 1,048,576-byte report must pass');
@@ -270,30 +276,33 @@ test('REQ-GOV-032 report and directory symbolic links and reports over 1,048,576
   }
 
   // N19: a report that is a symbolic link to a valid report outside the repository.
-  const outside = tempDir(t, 'viewsesh-review-outside-');
-  const sentinel = 'zz-outside-link-target-sentinel';
-  const outsideReport = path.join(outside, `${sentinel}.md`);
-  fs.writeFileSync(outsideReport, validReport(), 'utf8');
-  const linkedReport = makeTree(t, { [TEMPLATE_REL]: REAL_TEMPLATE, 'docs/engineering/reviews/rfcs/.gitkeep': '' });
-  if (trySymlink(t, outsideReport, path.join(linkedReport.dir, ...REPORT_REL.split('/')), 'file')) {
+  await t.test('REQ-GOV-032 N19 linked report', (st) => {
+    const outside = tempDir(st, 'viewsesh-review-outside-');
+    const sentinel = 'zz-outside-link-target-sentinel';
+    const outsideReport = path.join(outside, `${sentinel}.md`);
+    fs.writeFileSync(outsideReport, validReport(), 'utf8');
+    const linkedReport = makeTree(st, { [TEMPLATE_REL]: REAL_TEMPLATE, 'docs/engineering/reviews/rfcs/.gitkeep': '' });
+    if (!trySymlink(st, outsideReport, path.join(linkedReport.dir, ...REPORT_REL.split('/')), 'file')) return;
     for (const args of [[REPORT_REL], ['--all']]) {
       const res = run(['--root', linkedReport.dir, ...args], linkedReport.home);
       assertDiagnostics(res, 1, REPORT_REL, `N19 linked report (${args.join(' ')})`, [linkedReport.dir, linkedReport.home, outside, sentinel]);
       assert.match(res.stderr, /symbolic link|symlink/i, `N19: stderr must name the link; got:\n${res.stderr}`);
     }
-  }
+  });
 
   // N19: rfcs/ replaced by a symbolic link to an outside directory holding a valid report.
-  const outsideDir = path.join(outside, 'rfcs-target');
-  writeTree(outsideDir, { [path.posix.basename(REPORT_REL)]: validReport() });
-  const linkedDir = makeTree(t, { [TEMPLATE_REL]: REAL_TEMPLATE });
-  if (trySymlink(t, outsideDir, path.join(linkedDir.dir, 'docs', 'engineering', 'reviews', 'rfcs'), 'dir')) {
+  await t.test('REQ-GOV-032 N19 linked rfcs/ directory', (st) => {
+    const outside = tempDir(st, 'viewsesh-review-outside-');
+    const outsideDir = path.join(outside, 'rfcs-target');
+    writeTree(outsideDir, { [path.posix.basename(REPORT_REL)]: validReport() });
+    const linkedDir = makeTree(st, { [TEMPLATE_REL]: REAL_TEMPLATE });
+    if (!trySymlink(st, outsideDir, path.join(linkedDir.dir, 'docs', 'engineering', 'reviews', 'rfcs'), 'dir')) return;
     for (const args of [[REPORT_REL], ['--all']]) {
       const res = run(['--root', linkedDir.dir, ...args], linkedDir.home);
       assertDiagnostics(res, 1, 'docs/engineering/reviews/rfcs', `N19 linked rfcs/ (${args.join(' ')})`, [linkedDir.dir, linkedDir.home, outside]);
       assert.match(res.stderr, /symbolic link|symlink|outside/i, `N19: stderr must name the link; got:\n${res.stderr}`);
     }
-  }
+  });
 });
 
 test('REQ-GOV-032 usage errors exit 2 with P11-redacted text, and diagnostics sort by UTF-16 code unit with forward-slash paths', (t) => {
