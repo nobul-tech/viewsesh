@@ -285,7 +285,7 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   requests fail REQ-BLD-132. Closing condition for pull request #394 (owner: the
   maintainer), the real-environment observation of REQ-BLD-270, 272 and 273
   (REQ-BLD-271's failure reporting shows only when a run fails)
-  ([RFC-0008, "Security and privacy"](../../../rfcs/0008-repository-build-release.md#security-and-privacy)):
+  ([REF-0008-10](0008-repository-build-release-reference.md#ref-0008-10)):
   three observations are recorded on #394 as comments, each with its run URL or
   commit. (1) The URL of the first `pins.yml` run after the merge whose job
   summary shows the CodeQL evaluation: a move, a pending move while the App's
@@ -297,7 +297,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   new CodeQL pull request and pushes no update to #394; Dependabot closing #394
   itself counts as passing. Observation (3) is a regression check: no release
   above #394's proposal leaves Dependabot's 30-day cooldown before 2027-01-08,
-  so it gives the same result whether or not the wildcard matches. The
+  so until that date it gives the same result whether or not the wildcard
+  matches. The
   maintainer closes #394, or leaves it closed, once all three are recorded. The
   wildcard of REQ-BLD-272 stays unproved (owner: the maintainer) until the first
   Dependabot `github-actions` run after a CodeQL release above the pin has
@@ -308,8 +309,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   Dependabot opens a CodeQL pull request or updates #394, in (3) or in that
   later run, the wildcard misses the sub-path names, so the maintainer closes
   that pull request, files an issue for a successor of REQ-BLD-272 that lists
-  each sub-path name and repeats the observation on the first Dependabot run
-  after the successor merges.
+  each sub-path name and repeats the fourth comment's observation once the
+  successor merges.
   The re-pin rule, the advisory block and the high-severity fast track are
   #502.
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps

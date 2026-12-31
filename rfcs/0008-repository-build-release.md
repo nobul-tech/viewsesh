@@ -67,7 +67,12 @@ Versions:
   `## Test plan` and `## Supplements`, adds `TC-0008-110` to `TC-0008-113`,
   edits `TC-0008-81`, updates the rollout supplement's citations and adds
   its CodeQL ownership record, and archives `v1.40` (`v1.42`, `REQ-BLD-237`
-  to `269` and `TC-0008-101` to `109` belong to #473 and #474).
+  to `269` and `TC-0008-101` to `109` belong to #473 and #474). To keep the
+  `REQ-HRN-254` budgets it moves non-normative text, meaning unchanged, to
+  `REF-0008-09` (CodeQL pin narrative, delivered pin updates and approval
+  records), `REF-0008-10` (CodeQL residual risks), `REF-0008-11` (CI
+  workflow notes) and `REF-0008-12` (macOS signing pipeline and Stage 2
+  boundary), leaving pointers; no requirement row moves.
 - v1.42 (2026-12-30 UTC-8, `#473`, `D1062-009`, `D2f16-013`; mission
   Mbbc4-003-rfc0008-amendment): makes GitHub-hosted macOS jobs of
   `platforms.yml` best effort (new `REQ-BLD-237`), sets the `bootstrap`
@@ -327,7 +332,7 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-232 | Each value of `.github/tool-pins.json` `approvedPackages` shall be either a tool-evaluation record path or a version-scoped object holding exactly `record` (a tool-evaluation record path), `versions` (a non-empty list of exact SemVer versions, each present in `package-lock.json`) and `reason` (the ID, `D<sid4>-<nnn>`, of a commander decision in `docs/decisions.md`); if a value has another shape, omits a required field, contains a non-string or non-exact version, cites a missing or non-commander decision or lists a version absent from `package-lock.json`, then `npm run check:pins` shall exit non-zero naming the key, field, offending value and repair (update `.github/tool-pins.json`, cite a commander decision in `docs/decisions.md` or reconcile `package-lock.json` and rerun `npm run check:pins`) (D65ce-018, D40ff-008, issues #186, #292, v0.1). [example] |
 | REQ-BLD-094 | Superseded by REQ-BLD-133 (v1.22). Each day, the `pin-bump` job (`npm run ci:pin-bump`) shall, for `.node-version`, the floor Node, `.python-version`, `packageManager` and each entry of `.github/tool-pins.json`, open or update one pull request that moves the pin to the newest release of its approved line that meets RFC-0004 REQ-SEC-151's age, or to a newer security release of that line under D7141-070 with its advisory or release notes cited in the body; that pull request shall take each SHA-256 it pins from the release's published checksums, move the matching pin in the tool-evaluation record and in each workflow that repeats it, and name that record in its body; it shall open none for a pin already there (D7141-094). [example] |
 | REQ-BLD-133 | Each day on an off-hour schedule (`pins.yml`, plus `workflow_dispatch` on `main`), `ci:pin-bump` shall open or update one pull request per eligible pin moving `.node-version`, floor Node, `.python-version`, `packageManager`, atomic `zizmorcore/zizmor-action` SHA + `with.version`, and CLI binaries in `.github/tool-pins.json` and workflows (leaving `models.json` untouched per D7141-117 and editing zero `.md` files per D717a-013) to the newest approved-line release meeting 30-day age or D7141-070 security fast-track, using `max(index.json date 23:59:59Z, published_at)` and `deps/sqlite/sqlite3.h` for Node, `python.org` plus `actions/python-versions` readiness for Python, and `asset.digest` cross-checked against `*_checksums.txt` for CLI binaries, using a `viewsesh-bot` token scoped to `contents: write`, `pull-requests: write` and `workflows: write` (D717a-015); if App secrets are unset, it shall exit 0 listing pending bumps in the job summary; if `actions/python-versions` lags a CI platform, it shall skip Python cleanly and retry next day; if a checksum mismatches or `workflows: write` returns HTTP 403, it shall fail closed without opening a PR and print expected vs actual SHA-256 or App permission remediation (D7141-094, D717a-013, D717a-015, D40ff-008). [example] |
-| REQ-BLD-273 | Each day on REQ-BLD-133's schedule, with its token and its open-or-update convention, `ci:pin-bump` shall also move `github/codeql-action` atomically in at most one CodeQL pull request per run (a rerun updates the open one, except that a run that recorded a failed read under REQ-BLD-271 or this row leaves an open CodeQL pull request for a higher version unchanged): (a) the current pin is `.github/tool-pins.json` `actions.codeql`, whose `tag` matches `^v[0-9]+\.[0-9]+\.[0-9]+$` with digit groups as in REQ-BLD-270, whose `version` is that tag without `v` and whose `sha` is the commit that tag peels to; (b) a tag's commit is read from `git/ref/tags/<tag>` in the Action's repository, an annotated tag object being peeled at most five times through `git/tags/<sha>` (REQ-BLD-271's retries of one peel counting as that peel) until the object is a commit, each tag being looked up at most once per run, and the lookup fails when a request returns HTTP 404 or fails after REQ-BLD-271's retries, when the object reached is neither a tag nor a commit, when it is still a tag after the fifth peel or when an object SHA read does not match `^[0-9a-f]{40}$`, checked before that SHA is requested or written; (c) the candidates are the Action's Releases that are not marked pre-release, whose tag matches (a)'s pattern with `X` equal to the pinned tag's major version (the pinned major line) and whose version is strictly higher than the pin in numeric version order, read across every page of the Releases list (`per_page=100`, following `Link`) and taken highest version first, so that the search ends at the pin, a Release with any other tag (a `codeql-bundle-v*` tag, a pre-release or build suffix, a malformed tag) being left out; (d) a candidate is eligible when its `max(action, bundle)` age (REQ-BLD-131) is at least RFC-0004 REQ-SEC-199's 30 days or REQ-BLD-133's D7141-070 security fast track admits it, that is, `GET /repos/github/codeql-action/security-advisories` (`per_page=100`, following `Link`, read at most once per run and only when a candidate is younger than 30 days) holds an advisory whose `ghsa_id` (the `GHSA` identifier) matches `^GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}$`, whose `state` is `published` and whose `withdrawn_at` is null with a `vulnerabilities[]` entry whose `package.ecosystem` is `actions`, whose `package.name` is `github/codeql-action` and whose trimmed `patched_versions` text is one `<X.Y.Z>` of REQ-BLD-270's digit form above the pinned version and at or below the candidate, each entry counting on its own, an entry of another package or with any other `patched_versions` text admitting nothing and `first_patched_version` staying unread; (e) it shall rewrite to the first eligible candidate every workflow reference, that is, each `uses:` value of the parsed YAML that names `github/codeql-action` or a path under it in `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `.github/actions/**/action.yml` and `.github/actions/**/action.yaml` (`**` matching zero or more directories), changing only the 40-hex ref after `@` and the version in a trailing `# v<X.Y.Z>` comment on that line (a trailing comment of another form stays as written), together with `actions.codeql` `sha`, `tag` (`v<X.Y.Z>`), `version` (`<X.Y.Z>`) and bare `bundleVersion` (REQ-BLD-270), and edit zero `.md` files (D717a-013); (f) it shall list a younger candidate that the fast track does not admit as `waiting` (REQ-BLD-271) before it evaluates the next lower candidate, and open no CodeQL pull request and leave the exit status unchanged when no candidate is eligible; (g) while App secrets are unset it shall list the eligible move in REQ-BLD-133's pending list, leaving out a move that the stale-reference clause below blocks, and exit 0 only when no failure of REQ-BLD-271 or of this row occurred; if the current pin fails (a) (a missing or malformed `tag`, a `version` that disagrees, a `sha` other than the tag's commit or a pinned-tag lookup that fails under (b)), then it shall evaluate no CodeQL candidate, request neither the Releases list nor the advisories, name the key and its value in REQ-BLD-270's rejected-value form (after a failed lookup `actions.codeql.tag`, the requested URL and the HTTP status or parse error) in the job summary, keep moving the other pins and exit 1 for the maintainer to correct `.github/tool-pins.json`, or after an HTTP error to wait for the API to recover, and rerun `pins.yml`; if the advisories read fails (a page returns HTTP 404, fails after REQ-BLD-271's retries or carries a `Link` next URL that REQ-BLD-271 leaves unrequested), then it shall let no advisory admit, keep each young candidate `waiting`, still move to an older eligible candidate, name the endpoint or URL and the HTTP status or parse error (REQ-BLD-271) in the job summary and exit 1 after writing it for the maintainer to rerun `pins.yml` once the API recovers; if an advisory that meets every other condition of (d) for a candidate has a `ghsa_id` that is absent or fails (d)'s pattern (no other advisory's `ghsa_id` being checked), then that advisory shall admit nothing, the job summary shall name it by its raw `ghsa_id` in REQ-BLD-270's rejected-value form and the run shall exit 1 after writing the summary for the maintainer to read the advisory and, where it names a fix, move the Action by hand under D7141-070, then rerun `pins.yml`; if after the rewrite any workflow reference holds a ref other than the new SHA (a tag or branch ref such as `@v4`, or a shorter SHA) or a `# v<X.Y.Z>` comment other than the new version, then it shall open no CodeQL pull request, name the file and line in the job summary, keep moving the other pins and exit 1, also when App secrets are unset, for the maintainer to correct the reference or the updater and rerun `pins.yml`, while REQ-BLD-132's check continues to fail a mismatched pin naming key and file (D2f16-011, D2f16-010, D7141-094, D40ff-008, issue #482, v0.0). [example] |
+| REQ-BLD-273 | Each day on REQ-BLD-133's schedule, with its token and its open-or-update convention, `ci:pin-bump` shall also move `github/codeql-action` atomically in at most one CodeQL pull request per run (a rerun updates the open one, except that a run in which any failure of REQ-BLD-271 or of this row occurred leaves an open CodeQL pull request for a version higher than the run's first eligible candidate unchanged and opens or updates no other CodeQL pull request, the move to a lower candidate that REQ-BLD-271 and this row otherwise require yielding to this exception): (a) the current pin is `.github/tool-pins.json` `actions.codeql`, whose `tag` matches `^v[0-9]+\.[0-9]+\.[0-9]+$` with digit groups as in REQ-BLD-270, whose `version` is that tag without `v` and whose `sha` is the commit that tag peels to; (b) a tag's commit is read from `git/ref/tags/<tag>` in the Action's repository, an annotated tag object being peeled at most five times through `git/tags/<sha>` (REQ-BLD-271's retries of one peel counting as that peel) until the object is a commit, each tag being looked up at most once per run, and the lookup fails when a request returns HTTP 404 or fails after REQ-BLD-271's retries, when the object reached is neither a tag nor a commit, when it is still a tag after the fifth peel or when an object SHA read does not match `^[0-9a-f]{40}$`, checked before that SHA is requested or written; (c) the candidates are the Action's Releases that are not marked pre-release, whose tag matches (a)'s pattern with `X` equal to the pinned tag's major version (the pinned major line) and whose version is strictly higher than the pin in numeric version order, read across every page of the Releases list (`per_page=100`, following `Link`) and taken highest version first, so that the search ends at the pin, a Release with any other tag (a `codeql-bundle-v*` tag, a pre-release or build suffix, a malformed tag) being left out; (d) a candidate is eligible when its `max(action, bundle)` age (REQ-BLD-131) is at least RFC-0004 REQ-SEC-199's 30 days or REQ-BLD-133's D7141-070 security fast track admits it, that is, `GET /repos/github/codeql-action/security-advisories` (`per_page=100`, following `Link`, read at most once per run and only when a candidate is younger than 30 days) holds an advisory whose `ghsa_id` (the `GHSA` identifier) matches `^GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}$`, whose `state` is `published` and whose `withdrawn_at` is null with a `vulnerabilities[]` entry whose `package.ecosystem` is `actions`, whose `package.name` is `github/codeql-action` and whose trimmed `patched_versions` text is one `<X.Y.Z>` of REQ-BLD-270's digit form above the pinned version and at or below the candidate, each entry counting on its own, an entry of another package or with any other `patched_versions` text admitting nothing and `first_patched_version` staying unread; (e) it shall rewrite to the first eligible candidate every workflow reference, that is, each `uses:` value of the parsed YAML that names `github/codeql-action` or a path under it in `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `.github/actions/**/action.yml` and `.github/actions/**/action.yaml` (`**` matching zero or more directories), changing only the 40-hex ref after `@` and the version in a trailing `# v<X.Y.Z>` comment on that line (a trailing comment of another form stays as written), together with `actions.codeql` `sha`, `tag` (`v<X.Y.Z>`), `version` (`<X.Y.Z>`) and bare `bundleVersion` (REQ-BLD-270), and edit zero `.md` files (D717a-013); (f) it shall list a younger candidate that the fast track does not admit as `waiting` (REQ-BLD-271) before it evaluates the next lower candidate, and open no CodeQL pull request and leave the exit status unchanged when no candidate is eligible; (g) while App secrets are unset it shall list the eligible move in REQ-BLD-133's pending list, leaving out a move that the stale-reference clause below blocks, and exit 0 only when no failure of REQ-BLD-271 or of this row occurred; if the current pin fails (a) (a missing or malformed `tag`, a `version` that disagrees, a `sha` other than the tag's commit or a pinned-tag lookup that fails under (b)), then it shall evaluate no CodeQL candidate, request neither the Releases list nor the advisories, name the key and its value in REQ-BLD-270's rejected-value form (after a failed lookup `actions.codeql.tag`, the requested URL and the HTTP status or parse error (REQ-BLD-271)) in the job summary, keep moving the other pins and exit 1 for the maintainer to correct `.github/tool-pins.json`, or after an HTTP error to wait for the API to recover, and rerun `pins.yml`; if the advisories read fails (a page returns HTTP 404, fails after REQ-BLD-271's retries or carries a `Link` next URL that REQ-BLD-271 leaves unrequested), then it shall let no advisory admit, keep each young candidate `waiting`, still move to an older eligible candidate, name the endpoint or URL and the HTTP status or parse error (REQ-BLD-271) in the job summary and exit 1 after writing it for the maintainer to rerun `pins.yml` once the API recovers; if an advisory that meets every other condition of (d) for a candidate has a `ghsa_id` that is absent or fails (d)'s pattern (no other advisory's `ghsa_id` being checked), then that advisory shall admit nothing, the job summary shall name it by its raw `ghsa_id` in REQ-BLD-270's rejected-value form and the run shall exit 1 after writing the summary for the maintainer to read the advisory and, where it names a fix, move the Action by hand under D7141-070, then rerun `pins.yml`; if after the rewrite any workflow reference holds a ref other than the new SHA (a tag or branch ref such as `@v4`, or a shorter SHA) or a `# v<X.Y.Z>` comment other than the new version, then it shall open no CodeQL pull request, name the file and line in the job summary, keep moving the other pins and exit 1, also when App secrets are unset, for the maintainer to correct the reference or the updater and rerun `pins.yml`, while REQ-BLD-132's check continues to fail a mismatched pin naming key and file (D2f16-011, D2f16-010, D7141-094, D40ff-008, issue #482, v0.0). [example] |
 | REQ-BLD-104 | `npm run ci:versions` shall print the Node release it runs under, the SQLite release that Node bundles and the Python release it finds, and shall exit non-zero, naming each difference, when Node differs from `.node-version` (with `--floor`, from the floor release that `.github/tool-pins.json` names), SQLite from the release `tool-pins.json` records for that Node, or Python's minor version from that of `.python-version`. [example] |
 
 ### TypeScript, lint and format
@@ -997,75 +1002,14 @@ rules. Each such pull request passes the dependency gate like
 any other (REQ-BLD-131, 233, 270); with zero `.md` edits, agents merge it
 (D7141-087). A new major line needs its own evaluation and approval first.
 
-`pin-bump` alone moves the CodeQL Action (REQ-BLD-273, D2f16-011).
-Dependabot rewrites a workflow's commit SHA and leaves
-`.github/tool-pins.json` as it was, so its CodeQL pull request (#394)
-failed REQ-BLD-132's consistency check. Dependabot therefore excludes
-`github/codeql-action*` as it excludes `zizmor-action` (REQ-BLD-272); the
-wildcard covers the sub-path names Dependabot gives the Action's parts,
-such as `github/codeql-action/init` (#394, S28). One `pin-bump` pull
-request moves every `uses:` reference to the Action, in workflows and
-composite actions alike, together with `actions.codeql` in
-`tool-pins.json`. The rewrite touches a reference's SHA and its trailing
-`# v<X.Y.Z>` comment only, so prose comments that name the Action carry
-no version
-([rollout](../docs/engineering/rfcs/0008-repository-build-release-rollout.md#ref-0008-01)
-lists the `codeql.yml` header edit and the delivery order). Upstream
-writes `bundleVersion` in `src/defaults.json` with its tag prefix, as
-`codeql-bundle-v<X.Y.Z>`, and names the bundle's release tag the same way
-(S27). The gate and `pin-bump` strip that prefix once, accept only three
-dot-separated digit groups without leading zeros, request the single tag
-`codeql-bundle-v<X.Y.Z>` and keep the bare `X.Y.Z` in `tool-pins.json`,
-which the gate compares with the upstream value whenever a pull request
-changes `actions.codeql` or a CodeQL reference (REQ-BLD-270, D2f16-010).
-`pin-bump`'s candidates are the Releases tagged `v<X.Y.Z>` whose major
-version equals the pinned tag's (the pinned major line), pre-releases and
-`codeql-bundle-v*` tags left out, read across every page, higher than the
-pin and taken highest version first; each candidate's commit comes from
-its tag's ref, peeled because upstream's tags are annotated (S27). A
-candidate 30 days old by the later of its Action and bundle Releases
-moves. A younger one moves at once when a published advisory of the
-Action's repository that is not withdrawn carries a `github/codeql-action`
-entry whose `patched_versions` is one version above the pin and at or
-below the candidate (S27), the fast track `pin-bump` applies to its other
-pins (REQ-BLD-133, D7141-070); otherwise it stays in the job summary as
-`waiting`. Severity and advisory-range rules belong to #502. A request
-that fails with a network error or an HTTP status other than 404 is tried
-up to four times. A CodeQL release that stays unresolvable, a Releases
-page that cannot be read, a failed advisories read, an advisory that
-would admit a candidate but whose identifier fails the pattern, a
-current pin whose tag, version and SHA disagree or whose tag cannot be
-looked up and
-a reference the rewrite cannot move each get a job-summary line and a
-failing run, also while the App's secrets are unset; the other pins still
-get their pull requests, or their pending entries while the secrets are
-unset. The maintainer corrects the cause or waits for the upstream release
-and reruns `pins.yml` (REQ-BLD-271, 273).
-
-The search model's manifest is not a pin the `pin-bump` job moves; a
-model change is a release decision made by pull request, with
-[RFC-0012](0012-search.md)'s transition (D7141-117, #379). Delivered pin
-updates verified at `29400c66` include Vite `8.3.8` (#320), Biome `2.6.8`
-(#351), Playwright `1.65.1` and axe-core `4.14.1` (#352), GitHub CLI
-`2.108.0` (#353) and npm `12.2.3` (#359) (S19). Hardening of version-scoped
-approvals against merge-base commander decisions, malformed `versions`
-arrays and same-major downgrade diagnostics is specified in REQ-BLD-231 to
-233 (#186, #291, #292), while #376 tracks default-client and
-controlled-environment gate evidence.
-
-Records: Node 26 and Python 3.15 are approved at the pins their records
-give, with an explicit exception for the advisories the records list,
-and their later security patch releases fall under D7141-070
-(D7141-082). The first-party Actions (`actions/checkout`,
-`actions/setup-node`, `actions/setup-python`) are approved by explicit
-exception for the advisories in the npm packages they bundle, and are
-re-pinned when fixed releases ship; in pull request #47, `setup-node`
-gave way to `.github/actions/setup-node`, the checksum-verified Node
-download of REQ-BLD-010 (D7141-093,
-[github-actions.md](../docs/engineering/tool-evaluations/github-actions.md)).
-The CodeQL and attestation Actions are approved the same way (D7141-119),
-and `gh` (D7141-113), zizmor, gitleaks, actionlint and npm sbom have
-their records too.
+`pin-bump` alone moves the CodeQL Action, and Dependabot excludes
+`github/codeql-action*` (REQ-BLD-270 to 273, D2f16-010, D2f16-011; S27,
+S28).
+[REF-0008-09](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-09)
+holds that design narrative, the delivered pin updates and the approval
+records, and
+[REF-0008-01](../docs/engineering/rfcs/0008-repository-build-release-rollout.md#ref-0008-01)
+the delivery order.
 
 ### Builds
 
@@ -1595,37 +1539,10 @@ of the runs read (S23, S24, S26).
 | | `harness-status`, which lands with `harness:scheduled`, before `harness-eval` (`npm run harness:status -- --issues`, after `harness-eval` under `!cancelled()`; runs no harness; `contents: read` and `issues: write` only; RFC-0014 REQ-HRN-238, 241, 242, 249) | Linux |
 | `release.yml`: push to `main` (Stage 1) and `workflow_dispatch` on `--ref <tag>` with `<tag>` (Stage 2) | **Stage 1** (`push` to `main`): release pull request; on its merge, tag and draft release, then `harness-review` (`npm run harness:status -- --release <tag>`, RFC-0014 REQ-HRN-208; `contents: read` and `issues: write` only, needed by no release job), beside `package` per OS and architecture (Windows signed if Windows signing secrets are configured, REQ-BLD-117; macOS arm64 packaged unsigned as `.zip` with `signedBuild` read from `.github/release-config.json` at `<tag>`, REQ-BLD-120, and no Apple signing secrets or steps, REQ-BLD-119); smoke suites and RFC-0010 network runs for Windows and Linux (plus macOS when `macosSigned: false`, REQ-BLD-062); **only after** those smoke jobs pass, Stage 1 emits `actions/attest` SLSA build-provenance attestations (REQ-SEC-153) for all Stage 1 artifacts and Stage 1's macOS `Resources/app.asar` SHA-256 and build-identity record, uploads the release artifacts, SBOMs, initial `SHA256SUMS` and initial `viewsesh-update.json` (with `key`, RFC-0010 "Feed") to the draft release (strictly within REQ-BLD-084), and uploads the attested macOS build record as a Stage 1 GitHub Actions workflow artifact (off the draft release). **Local step** (maintainer on Mac): when `macosSigned: true`, `npm run release:sign -- <tag>` runs preflight (including Ed25519 key checks), signs, notarizes, staples, verifies, updates `SHA256SUMS` and `viewsesh-update.json`, signs and verifies `viewsesh-update.json.sig` locally before uploading, uploads to the draft release, and dispatches Stage 2 with `--ref <tag>` ("macOS signing", REQ-BLD-118, 122 to 126; D7141-153, D7141-156); when `macosSigned: false`, the maintainer signs and uploads `viewsesh-update.json.sig` locally (RFC-0010 REQ-SEC-311) and dispatches Stage 2 with `--ref <tag>`. **Stage 2** (`workflow_dispatch` pinned to `--ref <tag>`, `persist-credentials: false`, `inputs.tag` validated via `env:` per REQ-BLD-053; draft-reading jobs hold `contents: write` or the scoped release App token because GitHub hides drafts from `contents: read`, plus `actions: read` to fetch Stage 1's build-record workflow artifact): fails closed if `github.ref !== refs/tags/<tag>` or `<tag>` is not an unpublished draft; verifies every non-macOS draft asset (plus the unsigned macOS draft asset when `macosSigned: false`, and Stage 1's macOS build-record workflow artifact when `macosSigned: true`) with `gh attestation verify` against Stage 1's attestation at `refs/tags/<tag>` (never re-attesting Stage 1 assets); on `xcode-27`, when `.github/release-config.json` at `<tag>` sets `macosSigned: true`, verifies Developer ID signature, pinned `macosTeamId`, bundle ID, hardened runtime, `Timestamp`, `xcrun stapler validate`, `spctl --assess` and Stage 1 attested `Resources/app.asar` SHA-256 and build-identity match (REQ-BLD-121), then runs the macOS packaging test (`signedBuild` match), smoke suite (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on the verified macOS artifact (REQ-BLD-127); updates and verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), verifies RFC-0010 REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084, attaches GitHub artifact attestations for the verified signed macOS asset(s) only (`id-token: write`, `attestations: write`, REQ-SEC-153), then `publish` in the `release` environment (`contents: write`, `id-token: write`, REQ-BLD-064) publishes the release with explicit `make_latest` and publishes `viewsesh` to npm with provenance (REQ-BLD-083) | per artifact |
 
-`pr.yml` holds the jobs that read the pull request body, so editing the
-body re-runs only them. Planned in their target versions (D717a-005), each
-after its tool evaluation or spike: RFC-0001's OS-level network test
-(REQ-SEC-010, v0.1), dependency review with a licence allowlist (7141-5
-section 9.1, v0.1), OpenSSF Scorecard (v0.1), coverage thresholds (v0.1),
-the mutation jobs (REQ-BLD-099 to 102, v0.1) and the docs site (v0.2). CI
-keeps only the single `main`-scoped Anthropic OIDC federation rule, whose
-jobs present GitHub's immutable subject,
-`repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:ref:refs/heads/main`,
-saved by the commander on 2026-12-10 and untested on `main` until the first
-`harness-eval.yml` or `pr-api-review.yml` run
-([RFC-0014](0014-harness-evaluation.md), "Where the tiers run"); setting
-repository variable `HARNESS_EVAL_CI_ENABLED=false` skips the OIDC
-`harness-eval` job while keeping `harness-status` and local
-`harness:scheduled` active (Plan B contingency, D717a-017, REQ-HRN-150).
-Pull request reviews run in sessions (D717a-001, superseding D7141-017
-and narrowing D7141-142). D65ce-024 adds a planned advisory review
-through the Anthropic API. Keep it off until provider and per-operation
-controls are verified and the commander approves activation and sets
-`PR_API_REVIEW_ENABLED=true` (Df9cf-028, Df9cf-030). If pricing is
-missing, skip the call and report why (S6).
-
-[RFC-0016](0016-change-delivery-lifecycle.md#automated-api-review)
-describes `pr-api-review.yml` for this repository's own PRs after trusted
-checks or an authorized `/api-review`. Use the existing `main`-scoped
-federation rule. Exclude forks, PR code and stored API keys. Limit input
-to PR text, comments, changed-file names and rules. If the exchange
-fails, the job summary reports the cause and the review stays off.
-The session commander asks the commander to rule on a separate Anthropic
-Console rule for the `pr-api-review` GitHub environment (Df9cf-021,
-REQ-DLV-074, RFC-0004 T27).
+The jobs planned by target version, the single `main`-scoped Anthropic
+OIDC federation rule and the planned advisory API review
+(`pr-api-review.yml`) are described in
+[REF-0008-11](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-11).
 
 RFC-0001's performance run (REQ-UI-009, 032, 105, 114) uses the reference
 machine, the commander's Mac (D7141-149), and GitHub's runners run the
@@ -1633,54 +1550,10 @@ same tests for function only.
 The maintainer applies for the OpenSSF Best Practices badge before v0.1,
 and the README shows it from v0.1 on (D7141-062).
 
-Three workflows act on the evaluations of the agent harness, so each
-result reaches an issue with a predetermined action, an owner and a due
-date (D7141-152):
-
-- **`gates.yml`** makes RFC-0005's gate decisions due (D7141-139). Its
-  `gate-review` job runs weekly at 06:17 UTC on Mondays, off the hour as
-  RFC-0014's schedule is, and on demand. It checks out with full history,
-  since the `feature-prs` trigger counts first-parent commits on `main`
-  after each gate's `since`, and persists no token; `gh` takes the
-  workflow token from the step's `env:` (REQ-BLD-053). It holds
-  `contents: read`; `actions: read`, to list the `mutation-full` runs the
-  `nightly-runs` trigger counts, download the mutant lists the `mutation`
-  and `mutation-full` jobs upload, and read each job's run time from the
-  jobs API (`started_at`, `completed_at`); and `issues: write`, to open or
-  comment on `Gate decision due: <gate>` (RFC-0005 REQ-HRN-263, 081). The
-  issue's action, owner and due date are RFC-0005's
-  ([Gate decisions](0005-agent-harness.md#gate-decisions)): one pull
-  request records the decision and sets the gate, the session commander
-  owns it, and it is due seven days after the issue opened. "Mutation
-  gate decision" gives the mutation gate's evidence and default.
-- **`harness-eval.yml`** runs RFC-0014's Claude Code tiers in two jobs, so
-  the token an unsandboxed agent under test can reach writes nothing
-  (D7141-052; RFC-0014, "Where the tiers run"). `harness-eval` restores
-  the last run's results from an Actions cache keyed by harness and model,
-  runs the tiers, writes figures and each harness and model's cost to its
-  job summary, and uploads its results, figures only, as an artifact kept
-  7 days. `harness-status` runs after it under `!cancelled()`, so a failed
-  probe or a regression, which fails `harness-eval` (REQ-HRN-235), still
-  reaches its outcome issue. It reads the artifact when the run has one,
-  writes each outcome issue with the action, owner and deadline that
-  RFC-0014's "Actions" gives that outcome, rewrites its comment on the
-  status issue, opens the harness review when it is due, and on the weekly
-  run checks for overdue harnesses (REQ-HRN-238, 241, 242, 249). It finds
-  a push's change to a model in `tools/harness-eval/models.json` through
-  the compare API between the push's `before` and `after` commits, under
-  `contents: read`. It needs no Anthropic access, so it lands with
-  `harness:scheduled`, before the `harness-eval` job; until then the
-  maintainer's Mac runs Claude Code's tiers too (RFC-0014, "Schedules").
-- **`release.yml`**'s `harness-review` job, on the release pull request's
-  merge, opens `Harness review due: <UTC date>` for the release, or
-  comments on the open one, naming the release (RFC-0014 REQ-HRN-208). It
-  runs beside `package`, and no release job lists it under `needs:`, so a
-  failed issue write holds back no release; its failure shows on the
-  release run, which the maintainer reads before he approves `publish`.
-  The review then writes the release's harness figures into its validation
-  report while `publish` waits for the maintainer (RFC-0014, "Results and
-  release review"); the session commander owns it, due seven days after
-  the issue opened (RFC-0014, "Actions").
+`gates.yml`, `harness-eval.yml` and the `harness-review` job of
+`release.yml` turn harness evaluation results into issues (D7141-152);
+[REF-0008-11](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-11)
+describes each job.
 
 Six live jobs across six workflows (one per workflow) hold `issues: write`,
 each running no harness and permitted by `allowIssues` in
@@ -2218,129 +2091,13 @@ secrets (D7141-153, D7141-156; REQ-BLD-118, 119, 122 to 126).
   Only the maintainer runs `release:sign` against real credentials; agents
   never invoke it or run `codesign`, `notarytool` or `security` against
   those credentials (D7141-064).
-- **One-time commander setup.** On a Mac with a valid Developer ID
-  Application identity (Apple Developer ID G2 intermediate installed) and
-  the `viewsesh-notary` keychain profile, the first `codesign` invocation
-  may display a macOS Keychain Access prompt. Clicking "Always Allow"
-  once lets subsequent release runs sign without interactive prompts
-  (residual risk of "Always Allow" with unsandboxed local processes is
-  recorded in [RFC-0004](0004-threat-model.md) T13, T16 and T21; a
-  maintainer who prefers per-release prompts may click "Allow" instead or
-  use a separate keychain unlocked only for releases).
-- **Automated local pipeline (REQ-BLD-118, 122, 124 to 126).** Verified
-  against Apple's "Customizing the notarization workflow" documentation
-  (read 2026-12-10) and macOS 27.0 `codesign(1)`, `notarytool(1)`,
-  `stapler(1)`, `spctl(8)`, `ditto(1)` and `hdiutil(1)` manual pages:
-  1. **Preflight (REQ-BLD-126).** Before touching any draft asset or
-     contacting Apple's notary service, refuse if `CI` is set,
-     `process.platform !== 'darwin'`, `<tag>` is not an unpublished draft
-     release, required tools (`codesign`, `xcrun`, `ditto`, `spctl`, `gh`)
-     are missing, the login keychain is locked or lacks the identity or
-     `viewsesh-notary` profile (checked only via non-secret probes:
-     `security show-keychain-info`, `security find-identity -v -p
-     codesigning` and `xcrun notarytool history --keychain-profile
-     viewsesh-notary`), or any Ed25519 private key file required by
-     RFC-0010 REQ-SEC-312 is missing or unreadable.
-  2. **Fetch and verify draft inputs (REQ-BLD-118).** Download
-     `SHA256SUMS`, `viewsesh-update.json` and the unsigned macOS arm64
-     `.zip` from the draft release into an owner-only temporary directory
-     (`0700`), verifying the unsigned macOS `.zip`'s SHA-256 against the
-     draft's `SHA256SUMS` and cross-checking `viewsesh-update.json`'s
-     macOS entry against `SHA256SUMS`.
-  3. **Sign inside-out (REQ-BLD-124).** Extract `viewsesh.app` with
-     `/usr/bin/ditto -x -k` (preserving Electron framework symlinks and
-     avoiding quarantine xattrs). Spawn `codesign --force --options
-     runtime --timestamp` directly — adding no new npm dependency (if a
-     future Electron layout requires `@electron/osx-sign`, adopt it only
-     after its tool evaluation) — inside-out in order: nested libraries
-     (`Libraries/*.dylib`), `chrome_crashpad_handler`,
-     `Squirrel.framework/Versions/A/Resources/ShipIt`, embedded
-     frameworks, helper `.app` bundles with their "Build identity"
-     entitlements, the `bin/viewsesh` launcher if Mach-O, and
-     `viewsesh.app` last. Never use `codesign --deep` for signing
-     (deprecated as of macOS 13.0, `codesign(1)`).
-  4. **Notarize (REQ-BLD-125).** Archive the signed bundle with
-     `/usr/bin/ditto -c -k --keepParent viewsesh.app <submit.zip>` and
-     submit via `xcrun notarytool submit <submit.zip> --keychain-profile
-     viewsesh-notary --wait --output-format json --timeout 30m`
-     (`notarytool(1)`). Parse the JSON response and require
-     `status === "Accepted"` (do not rely on exit code alone).
-  5. **Staple and re-archive (REQ-BLD-125).** Run `xcrun stapler staple
-     viewsesh.app` (`stapler(1)`). Because ZIP archives cannot be stapled
-     directly (Apple, "Customizing the notarization workflow"), re-create
-     the release `.zip` from the stapled `viewsesh.app` with
-     `/usr/bin/ditto -c -k --keepParent`. Once the `.dmg` maker ships,
-     Stage 1 still hands off only the unsigned `.zip` when `macosSigned`
-     is true; `release:sign` creates the UDIF `.dmg` from the stapled
-     `viewsesh.app` (using `diskutil image` on macOS 27, as `hdiutil(1)`
-     deprecates `create`/`convert`), signs the `.dmg` with `codesign
-     --force --timestamp`, notarizes it via `xcrun notarytool submit
-     --keychain-profile viewsesh-notary --wait --output-format json
-     --timeout 30m` (`status === "Accepted"`), and runs `xcrun stapler
-     staple` on the `.dmg`.
-  6. **Verify locally (REQ-BLD-125).** Run `codesign --verify --deep
-     --strict --verbose=2 viewsesh.app`, `codesign --display --verbose=2
-     viewsesh.app` (confirming `Authority=Developer ID Application: ...`,
-     `TeamIdentifier=<macosTeamId>`, `Identifier=tech.nobul.viewsesh`,
-     `runtime` flag and `Timestamp=`), `xcrun stapler validate
-     viewsesh.app` and `spctl --assess --type execute --verbose=2
-     viewsesh.app` (`codesign(1)`, `stapler(1)`, `spctl(8)`). When a
-     `.dmg` is built, also run `codesign --verify --strict`, `xcrun
-     stapler validate`, `spctl --assess --type open --verbose=2` on the
-     `.dmg`, and mount it to run the `.app` checks inside.
-  7. **Prepare and sign metadata locally, then upload and dispatch Stage
-     2 (REQ-BLD-122).** Before any `gh release upload --clobber` call,
-     update only the affected macOS `size` and `sha256` entries in
-     `SHA256SUMS` and `viewsesh-update.json` (asserting non-macOS entries
-     remain byte-for-byte unchanged), sign `viewsesh-update.json` locally
-     with every Ed25519 key required by RFC-0010 REQ-SEC-311 and
-     REQ-SEC-312, and verify `viewsesh-update.json.sig` locally against
-     `apps/desktop/src/main/update-keys.json`. Only after every local
-     check passes, upload the signed macOS artifact(s), `SHA256SUMS`,
-     `viewsesh-update.json` and `viewsesh-update.json.sig` to the draft
-     release (`gh release upload --clobber`) and dispatch `release.yml`
-     Stage 2 with `gh workflow run release.yml --ref <tag> -f tag=<tag>`
-     (unless `--no-dispatch` is passed). If a network error interrupts
-     upload mid-batch, keep the verified local output directory on disk
-     so the maintainer can finish the upload with
-     `npm run release:sign -- <tag> --upload-from <dir>` (or rerun
-     Stage 1) without deadlocking on a partially overwritten draft.
-- **CI Stage 2 verification and provenance boundary (REQ-BLD-121, 127;
-  RFC-0004 REQ-SEC-153, 165).** Stage 1 builds all binaries, bundles and
-  non-macOS artifacts from the release tag in CI (RFC-0004 REQ-SEC-165),
-  runs Windows and Linux smoke/network suites, and only after those pass
-  emits Stage 1 `actions/attest` SLSA attestations (REQ-SEC-153) for all
-  Stage 1 release artifacts and for a Stage 1 macOS build record holding
-  the unsigned macOS bundle's `Resources/app.asar` SHA-256 and build
-  identity; Stage 1 uploads only the "Naming conventions" assets to the
-  draft release (preserving REQ-BLD-084) and uploads the attested macOS
-  build record as a Stage 1 GitHub Actions workflow artifact (off the
-  draft release). Stage 2 runs via `workflow_dispatch` pinned to
-  `--ref <tag>` (failing closed on ref mismatch or non-draft tag).
-  Because GitHub's REST API hides draft releases from tokens with only
-  `contents: read`, Stage 2's draft-reading jobs hold `contents: write`
-  (or use the scoped release App token) plus `actions: read` (to download
-  Stage 1's build-record workflow artifact), with
-  `persist-credentials: false` and strict `env:` validation
-  (REQ-BLD-053). Stage 2 verifies every non-macOS draft asset (plus the
-  unsigned macOS draft asset when `macosSigned: false`, and Stage 1's
-  macOS build-record workflow artifact when `macosSigned: true`) with
-  `gh attestation verify` against Stage 1's immutable attestation at
-  `refs/tags/<tag>` (never re-attesting Stage 1 assets), verifies on
-  `xcode-27` (which has network access for `stapler validate`,
-  `stapler(1)`) that each signed macOS artifact passes `codesign`,
-  pinned `macosTeamId`, `Identifier=tech.nobul.viewsesh`, `runtime`,
-  `Timestamp`, `stapler validate`, `spctl --assess` and Stage 1's
-  attested `Resources/app.asar` SHA-256 and build-identity match
-  (REQ-BLD-121), runs the macOS packaging test (checking `signedBuild`
-  against `.github/release-config.json` and fuses), smoke suite
-  (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on that
-  verified artifact, updates and verifies release notes (REQ-BLD-066,
-  085, RFC-0010 REQ-UPD-018), verifies REQ-UPD-017, REQ-SEC-315 and
-  REQ-BLD-084, attaches GitHub artifact attestations for the verified
-  signed macOS asset(s) only (documenting the local signing boundary),
-  and enters `publish` in the `release` environment (`contents: write`,
-  `id-token: write`, REQ-BLD-064, 083).
+- **Local pipeline and Stage 2 boundary.** The one-time commander setup,
+  the seven steps of `release:sign` (preflight, draft inputs, inside-out
+  signing, notarization, stapling, local verification, then metadata
+  signing, upload and dispatch; REQ-BLD-118, 122 to 126) and Stage 2's
+  verification and provenance boundary (REQ-BLD-121, 127) are in
+  [REF-0008-12](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-12),
+  kept there for length and part of this design.
 - **Failure actions (D40ff-008).** Every failure exits non-zero and leaves
   the draft release unpublished:
 
@@ -2668,66 +2425,17 @@ issue's title and #474.
   binaries arrive only through `ci:fetch-tool`, checked against pinned
   hashes (REQ-BLD-091).
 - Residual risks of the v1.43 CodeQL rules (RFC-0004 T13), each owned by
-  the maintainer. (1) Dependabot proposes neither version nor security
-  updates for `github/codeql-action` (S28), so its security releases reach
-  a pull request inside 30 days only through `pin-bump`'s fast track, which
-  reads the advisories the Action's own repository publishes (REQ-BLD-273).
-  Three windows leave such a release unproposed behind a green run: an
-  advisory published elsewhere, or one whose `patched_versions` is not a
-  single version, goes unread; while App secrets are unset the move stays
-  in the pending list; and a fix that ships only on a new major line is
-  outside the candidates. A failed advisories read fails the run instead.
-  Revisit at the first CodeQL security release with no `pin-bump` pull
-  request after two scheduled runs, when `pins.yml` lists a pending CodeQL
-  move on two consecutive runs, or when upstream publishes a new major
-  line. (2) Whoever can publish a release and an advisory in that
-  repository can have `pin-bump`, which holds `workflows: write`, propose
-  that release inside 30 days. `pins.yml` parses the release, tag, advisory
-  and `src/defaults.json` data only as data (REQ-BLD-270, 271), but the
-  dependency gate admits the young release on the pull request body's own
-  citation of a security fix or, failing that, on the same advisory source,
-  and is no independent check; `main` requires zero approvals, agents merge pin
-  pull requests once checks pass (D7141-094), and opening the pull request
-  already runs the new Action in `codeql.yml`. A fast-tracked CodeQL pull
-  request can therefore run and merge with no person in the loop. Accepted;
-  revisit at the first fast-tracked CodeQL Action pull request. (3) A tag
-  moved after its release keeps the Release's `published_at`, so both tools
-  date the new commit by the old Release (REQ-BLD-131). `pin-bump` fails
-  when the pinned tag no longer peels to the pinned SHA (REQ-BLD-273); a
-  moved candidate tag goes unnoticed. Revisit when a `pins.yml` run reports
-  the pinned tag at another commit. (4) The Releases and advisories lists have
-  no page cap and a request has no time bound of its own, so stalled
-  requests can outlast `pins.yml`'s 15-minute job timeout before the
-  summary is written, and a response has no size bound; a tag's lookup
-  ends after one ref read and five peels (24 requests with retries) and
-  every `Link` is checked for the `https://api.github.com/` prefix only,
-  so one into another repository's list passes (REQ-BLD-271, 273).
-  Revisit when a `pins.yml` run is cancelled at its timeout or either
-  list passes ten pages (Releases: six on 2026-12-31). (5) While
-  `pins.yml` fails,
-  the red run shows only in the Actions tab and its job summary; the one
-  automated observer is RFC-0014 REQ-HRN-151's overdue flag, whose remedy
-  text is for a disabled schedule (REQ-BLD-271); #508 tracks a status line
-  that tells the two apart. Revisit when `pins.yml` is red on two
-  consecutive scheduled runs ("Unresolved questions").
-  (6) REQ-BLD-270 to 273 are tagged `[example]` and proved on recorded
-  responses. Their observation in the real environment is recorded on #394
-  under the closing condition and failure actions of
-  [REF-0008-01](../docs/engineering/rfcs/0008-repository-build-release-rollout.md#ref-0008-01).
-  That `github/codeql-action*` matches the sub-path names stays unproved
-  until a Dependabot `github-actions` run after a CodeQL release above
-  the pin has passed its 30-day cooldown opens no CodeQL pull request;
-  the condition's third observation is a regression check only. Revisit
-  at that run and when REQ-BLD-202's v0.1 retagging of external rows
-  runs. (7) An advisory that would admit a candidate but carries a
-  malformed `ghsa_id` keeps `pins.yml` red until upstream corrects it or
-  the pin reaches the fixed release, by age or by hand, after which the
-  advisory names no version above the pin (REQ-BLD-273). #511 owns the
-  hardening this revision leaves out: lookalike-host and
-  `/repositories/<id>/` `Link` controls, a missing or unparsable `Link`
-  header (a response without `rel="next"` ends its list) and response
-  size. Revisit when that red run holds on two consecutive scheduled
-  runs.
+  the maintainer and each with its revisit trigger, are recorded in
+  [REF-0008-10](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-10):
+  (1) the Action's security releases reach a pull request only through
+  `pin-bump`'s fast track; (2) a fast-tracked pull request can run and
+  merge with no person in the loop; (3) a moved candidate tag goes
+  unnoticed; (4) the lists, responses and requests are unbounded and a
+  `Link` is checked by prefix alone; (5) a red `pins.yml` has one
+  automated observer (#508); (6) REQ-BLD-270 to 273 are proved on
+  recorded responses and the `github/codeql-action*` wildcard stays
+  unproved (#394); (7) a rejected advisory identifier keeps `pins.yml`
+  red, and #511 owns the hardening this revision leaves out.
 - Every fuse of a release build is named in its configuration, and a fuse
   a new Electron adds fails packaging until it is (REQ-BLD-089).
 - The secret scan reads each merge commit's changes against its first
@@ -2960,10 +2668,12 @@ stays in RFC-0008:
   (`EX-0008-01`, `EX-0008-02`): synthetic Ed25519 update manifest vector and
   six repository inventory trace cases.
 - [Reference](../docs/engineering/rfcs/0008-repository-build-release-reference.md)
-  (`REF-0008-03` to `REF-0008-08`): historical MCP deny probe, StrykerJS 10.1.1
+  (`REF-0008-03` to `REF-0008-12`): historical MCP deny probe, StrykerJS 10.1.1
   candidate-tool notes, resolved questions (`v1.1` to `v1.22`), the local
   macOS check's setup runbook, the `platforms.yml` defect and case tables,
-  and the local macOS check's design detail.
+  the local macOS check's design detail, the CodeQL pin narrative with pin
+  records, the CodeQL residual risks, CI workflow notes, and the macOS
+  signing pipeline with its Stage 2 boundary.
 - [Rollout](../docs/engineering/rfcs/0008-repository-build-release-rollout.md)
   (`REF-0008-01`, `REF-0008-02`): companion-document rollout records (`v1.0` to
   `v1.34`, and `v1.42`) and repository bring-up checklist.
