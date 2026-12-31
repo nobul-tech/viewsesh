@@ -9,7 +9,9 @@
 // The module under test loads through a dynamic import inside each test, so a
 // missing or broken module shows as an assertion failure. The runs clone a
 // throwaway bare repository and run injected `node -e` steps that record what
-// they see, so no test reaches the network or runs the real npm scripts.
+// they see, so no test reaches the network or runs the real npm scripts. One
+// test starts the real entrypoint through npm with `--print-launchd`, which
+// only prints.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -28,6 +30,7 @@ interface Step {
   args: string[];
 }
 
+/** One stage run: `clone` first, then each step in order. */
 interface StepResult {
   name: string;
   exitCode: number | null;
@@ -60,7 +63,8 @@ interface LaunchdOptions {
   repoRoot: string;
   stateDir: string;
   pathDirs: string[];
-  uid: number;
+  /** The numeric user ID, or the literal `<uid>` where `process.getuid` does not exist. */
+  uid: number | string;
   hour: number;
   minute: number;
 }
@@ -80,12 +84,13 @@ interface MainDeps {
   now?: () => Date;
   stdout?: (text: string) => void;
   stderr?: (text: string) => void;
+  /** Starts every child process `main` starts (shaped like `child_process.spawnSync`); the default is `spawnSync`. */
   spawn?: SpawnLike;
   nodePath?: string;
   npmCliPath?: string;
   repoRoot?: string;
   pathDirs?: string[];
-  uid?: number;
+  uid?: number | string;
 }
 
 /** The contract the tests hold `tools/ci/src/local-mac-check.ts` to. */
@@ -118,6 +123,10 @@ const SYSTEM_PATH_SUFFIX = ['/usr/bin', '/bin', '/usr/sbin', '/sbin'];
 /** Credential-bearing variables placed in the parent environment; none may reach a step. */
 const SECRET_NAMES = ['GH_TOKEN', 'GITHUB_TOKEN', 'NPM_TOKEN', 'SSH_AUTH_SOCK', 'AWS_SECRET_ACCESS_KEY', 'MY_API_KEY'];
 const secretValue = (name: string): string => `viewseshsynthetic-${name.toLowerCase()}-value`;
+const PROXY_VALUE = 'http://viewseshsynthetic-proxy.invalid:3128';
+const UNLISTED_VALUE = 'viewseshsynthetic-unlisted';
+const CONFIG_PARAMETERS_VALUE = "'credential.helper'='store'";
+const TEMPLATE_MARKER = 'viewsesh-template-marker';
 
 /** Variables a step may see: the allow-list of REQ-BLD-240 and the variables the OS adds to every process. */
 const ALLOWED_CHILD_KEY = /^(?:PATH|HOME|TMPDIR|TEMP|TMP|USERPROFILE|LANG|LANGUAGE|LC_[A-Z]+|GIT_CONFIG_NOSYSTEM|GIT_TERMINAL_PROMPT)$/i;
@@ -129,8 +138,9 @@ const OS_ADDED_KEYS: Record<string, string[]> = {
 
 /**
  * A step body run with `node -e`: appends the step name to the order file,
- * records its working directory, environment, HOME, TMPDIR, the clone's HEAD
- * and git's credential helpers, then exits with the given code.
+ * records its working directory, environment, HOME, TMPDIR, the clone's HEAD,
+ * git's credential helpers and whether the parent's git template reached the
+ * clone, then exits with the given code.
  */
 const CAPTURE_SCRIPT = [
   "const fs = process.getBuiltinModule('node:fs');",
@@ -144,6 +154,7 @@ const CAPTURE_SCRIPT = [
   "  home: process.env.HOME ?? null, homeReal: real(process.env.HOME ?? ''), homeExists: fs.existsSync(process.env.HOME ?? ''),",
   "  tmpReal: real(process.env.TMPDIR ?? ''),",
   "  helper: git(['config', '--get-all', 'credential.helper']), head: git(['rev-parse', 'HEAD']),",
+  `  templateMarker: fs.existsSync('.git/info/${TEMPLATE_MARKER}'),`,
   '}));',
   'process.exitCode = Number(code);',
 ].join('\n');
@@ -164,6 +175,7 @@ interface Capture {
   tmpReal: string | null;
   helper: GitProbe;
   head: GitProbe;
+  templateMarker: boolean;
 }
 
 const STEP_NAMES = ['alpha-step', 'beta-step', 'gamma-step'];
@@ -207,33 +219,51 @@ interface Layout {
   stateDir: string;
   captureDir: string;
   parentHome: string;
+  gitTrace: string;
   parentEnv: Env;
 }
+
+const toSlashes = (p: string): string => p.replace(/\\/g, '/');
 
 /**
  * The run's directories under one test directory: an empty temporary root,
  * a state directory that does not exist yet, a capture directory for the
- * steps, and a parent HOME whose git configuration names a credential helper.
- * The parent environment carries credentials, git overrides and an unlisted
- * variable that no step may see.
+ * steps, and a parent HOME whose git configuration names a credential helper
+ * and a template directory holding a marker file. The parent environment
+ * carries credentials, a proxy, git overrides (GIT_TRACE writes a file beside
+ * them if any git process inherits it) and an unlisted variable; none may
+ * reach the clone or a step.
  */
 function layout(t: TestContext): Layout {
   const base = tempDir(t, 'viewsesh-lmc-');
   const tmpRoot = path.join(base, 'tmp');
   const captureDir = path.join(base, 'capture');
   const parentHome = path.join(base, 'parent-home');
-  for (const dir of [tmpRoot, captureDir, parentHome]) fs.mkdirSync(dir);
-  fs.writeFileSync(path.join(parentHome, '.gitconfig'), '[credential]\n\thelper = store\n');
+  const template = path.join(parentHome, 'git-template');
+  for (const dir of [tmpRoot, captureDir, parentHome, path.join(template, 'info')]) fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(template, 'info', TEMPLATE_MARKER), 'parent git template\n');
+  fs.writeFileSync(path.join(parentHome, '.gitconfig'), `[credential]\n\thelper = store\n[init]\n\ttemplateDir = ${toSlashes(template)}\n`);
+  const gitTrace = path.join(base, 'git-trace.log');
   const parentEnv: Env = {
     PATH: process.env.PATH ?? '',
     HOME: parentHome,
     LANG: 'en_US.UTF-8',
-    VIEWSESH_UNLISTED_SETTING: 'viewseshsynthetic-unlisted',
-    GIT_CONFIG_PARAMETERS: "'credential.helper'='store'",
+    HTTPS_PROXY: PROXY_VALUE,
+    VIEWSESH_UNLISTED_SETTING: UNLISTED_VALUE,
+    GIT_CONFIG_PARAMETERS: CONFIG_PARAMETERS_VALUE,
     GIT_DIR: path.join(base, 'not-a-repository'),
+    GIT_TRACE: gitTrace,
   };
   for (const name of SECRET_NAMES) parentEnv[name] = secretValue(name);
-  return { base, tmpRoot, stateDir: path.join(base, 'state'), captureDir, parentHome, parentEnv };
+  return { base, tmpRoot, stateDir: path.join(base, 'state'), captureDir, parentHome, gitTrace, parentEnv };
+}
+
+/** The parent variables of `layout` that the allow-list drops. */
+const DROPPED_NAMES = ['HTTPS_PROXY', 'VIEWSESH_UNLISTED_SETTING', 'GIT_CONFIG_PARAMETERS', 'GIT_DIR', 'GIT_TRACE', ...SECRET_NAMES];
+
+/** The values of the dropped variables, none of which may appear in the log. */
+function plantedValues(l: Layout): string[] {
+  return DROPPED_NAMES.map((n) => l.parentEnv[n] ?? '').filter((v) => v !== '');
 }
 
 /** Sorted repository-style relative paths of every entry under `dir` (empty when absent). */
@@ -245,6 +275,13 @@ function listTree(dir: string): string[] {
     .sort();
 }
 
+/** The top level of the test process's HOME, after checking it is the isolated temporary home. */
+function isolatedHomeTop(): string[] {
+  const home = os.homedir();
+  assert.ok(path.basename(home).startsWith('viewsesh-test-home-'), `the tests run under test-isolation.ts with a temporary HOME (${home})`);
+  return fs.readdirSync(home).sort();
+}
+
 /** The JSON object in `file`, or null when the file holds something else. */
 function parseJson(file: string): Record<string, unknown> | null {
   try {
@@ -253,6 +290,18 @@ function parseJson(file: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
+}
+
+/** `[name, exitCode]` of each entry of a status file's `steps`. */
+function statusSteps(status: Record<string, unknown>): unknown[][] {
+  assert.ok(Array.isArray(status.steps), 'the status file lists the stages run');
+  return (status.steps as { name?: unknown; exitCode?: unknown }[]).map((s) => [s.name, s.exitCode]);
+}
+
+/** The last line of `text` that holds more than white space. */
+function lastLine(text: string): string {
+  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
+  return lines[lines.length - 1] ?? '';
 }
 
 const realDir = (dir: string): string => fs.realpathSync.native(dir);
@@ -274,11 +323,11 @@ async function runMain(mod: LocalMacCheckModule, argv: string[], deps: MainDeps)
   return { exitCode, stdout, stderr };
 }
 
-/** Asserts that `text` names the step, the revision, the exit status and the rerun command. */
-function assertNamesFailure(text: string, where: string, step: string, revision: string, exitCode: number): void {
-  assert.ok(text.includes(step), `${where} names the failing step ${step}:\n${text}`);
-  assert.ok(text.includes(revision.slice(0, 12)), `${where} names the revision ${revision}:\n${text}`);
-  assert.match(text, new RegExp(`(?:exit|status|code)\\D{0,20}\\b${exitCode}\\b`, 'i'), `${where} names exit status ${exitCode}`);
+/** Asserts that `text` names the stage, the revision (when one was cloned), the exit status and the rerun command. */
+function assertNamesFailure(text: string, where: string, stage: string, revision: string | null, exitCode: number): void {
+  assert.ok(text.includes(stage), `${where} names the failing stage ${stage}:\n${text}`);
+  if (revision !== null) assert.ok(text.includes(revision.slice(0, 12)), `${where} names the revision ${revision}:\n${text}`);
+  assert.match(text, new RegExp(`(?:exit|status|code)\\D{0,20}\\b${exitCode}\\b`, 'i'), `${where} names exit status ${exitCode}:\n${text}`);
   assert.ok(text.includes(RERUN), `${where} names the rerun command ${RERUN}:\n${text}`);
 }
 
@@ -291,13 +340,15 @@ test('REQ-BLD-240 buildChildEnv keeps only PATH, locale variables, the temporary
     HOME: '/Users/fixture-user',
     TMPDIR: '/var/folders/fixture/T/',
     LANG: 'en_US.UTF-8',
+    LANGUAGE: 'en_US:en',
     LC_ALL: 'en_US.UTF-8',
     LC_CTYPE: 'UTF-8',
     GIT_CONFIG_NOSYSTEM: '0',
     GIT_TERMINAL_PROMPT: '1',
     GIT_DIR: '/Users/fixture-user/repo/.git',
     GIT_ASKPASS: '/usr/local/bin/askpass',
-    VIEWSESH_UNLISTED_SETTING: 'viewseshsynthetic-unlisted',
+    HTTPS_PROXY: PROXY_VALUE,
+    VIEWSESH_UNLISTED_SETTING: UNLISTED_VALUE,
   };
   for (const name of SECRET_NAMES) parentEnv[name] = secretValue(name);
   for (const platform of ['darwin', 'linux'] as const) {
@@ -307,6 +358,7 @@ test('REQ-BLD-240 buildChildEnv keeps only PATH, locale variables, the temporary
       {
         PATH: '/opt/node/bin:/usr/bin:/bin',
         LANG: 'en_US.UTF-8',
+        LANGUAGE: 'en_US:en',
         LC_ALL: 'en_US.UTF-8',
         LC_CTYPE: 'UTF-8',
         HOME: '/tmp/lmc/home',
@@ -328,7 +380,8 @@ test('REQ-BLD-240 buildChildEnv on win32 also points USERPROFILE, TEMP and TMP a
     TEMP: 'C:\\Users\\fixture-user\\AppData\\Local\\Temp',
     LANG: 'en_US.UTF-8',
     GIT_ASKPASS: 'C:\\askpass.exe',
-    VIEWSESH_UNLISTED_SETTING: 'viewseshsynthetic-unlisted',
+    HTTPS_PROXY: PROXY_VALUE,
+    VIEWSESH_UNLISTED_SETTING: UNLISTED_VALUE,
   };
   for (const name of SECRET_NAMES) parentEnv[name] = secretValue(name);
   const env = mod.buildChildEnv(parentEnv, { home: 'C:\\lmc\\home', tmp: 'C:\\lmc\\tmp' }, 'win32');
@@ -350,7 +403,7 @@ test('REQ-BLD-240 buildChildEnv on win32 also points USERPROFILE, TEMP and TMP a
   });
 });
 
-test('REQ-BLD-240 clones main of --repo and records its revision in the status file', async (t) => {
+test('REQ-BLD-240 clones main of --repo and records its revision and the stages, clone first, in the status file', async (t) => {
   const mod = await loadModule();
   const { bare, mainRev, otherRev } = bareFixture(t);
   const l = layout(t);
@@ -361,7 +414,7 @@ test('REQ-BLD-240 clones main of --repo and records its revision in the status f
     steps: captureSteps(l.captureDir),
     parentEnv: l.parentEnv,
   });
-  assert.equal(result.ok, true, 'every step passed');
+  assert.equal(result.ok, true, 'every stage passed');
   assert.equal(result.failedStep, null);
   assert.equal(result.revision, mainRev, 'the run checked out main, not the bare repository HEAD');
   assert.notEqual(result.revision, otherRev);
@@ -378,16 +431,32 @@ test('REQ-BLD-240 clones main of --repo and records its revision in the status f
   assert.equal(status.failedStep, null);
   assert.equal(status.rerun, RERUN);
   assert.deepEqual(
-    (Array.isArray(status.steps) ? status.steps : []).map((s: { name?: unknown; exitCode?: unknown }) => [s.name, s.exitCode]),
-    STEP_NAMES.map((n) => [n, 0]),
-    'the status file lists each step run with its exit code',
+    statusSteps(status),
+    [['clone', 0], ...STEP_NAMES.map((n) => [n, 0])],
+    'the status file lists clone first, then each step, with its exit code',
   );
   for (const key of ['startedAt', 'finishedAt']) {
     assert.match(String(status[key]), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/, `${key} is a UTC ISO 8601 time`);
   }
 });
 
-test('REQ-BLD-240 a failing clone runs no step, records a null revision and names the clone stage and the rerun command', async (t) => {
+test('REQ-BLD-240 the clone runs with the allow-listed environment and none of the parent git configuration', async (t) => {
+  const mod = await loadModule();
+  const { bare } = bareFixture(t);
+  const l = layout(t);
+  const result = await mod.runLocalMacCheck({
+    repo: bare,
+    stateDir: l.stateDir,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir),
+    parentEnv: l.parentEnv,
+  });
+  assert.equal(result.ok, true, 'the clone and every step passed');
+  assert.ok(!fs.existsSync(l.gitTrace), 'no git process inherited the parent GIT_TRACE, so none ran with the parent environment');
+  assert.equal(readCapture(l.captureDir, 'alpha-step').templateMarker, false, "the clone did not use the parent HOME's git template directory");
+});
+
+test('REQ-BLD-240 a failing clone runs no step, records a null revision and names the clone stage, its exit status and the rerun command', async (t) => {
   const mod = await loadModule();
   const l = layout(t);
   const missing = path.join(l.base, 'no-such-repository.git');
@@ -396,10 +465,7 @@ test('REQ-BLD-240 a failing clone runs no step, records a null revision and name
     tmpRoot: l.tmpRoot,
     steps: captureSteps(l.captureDir),
   });
-  assert.notEqual(cli.exitCode, 0, 'the CLI exits non-zero when the clone fails');
-  const output = `${cli.stdout}\n${cli.stderr}`;
-  assert.ok(output.includes('clone'), `the output names the clone stage:\n${output}`);
-  assert.ok(output.includes(RERUN), `the output names the rerun command:\n${output}`);
+  assert.equal(cli.exitCode, 1, `the CLI exits 1 when the clone fails:\n${cli.stderr}`);
   assert.ok(!fs.existsSync(path.join(l.captureDir, 'order.txt')), 'no step runs after a failed clone');
   assert.deepEqual(listTree(l.tmpRoot), [], 'the temporary directory is removed after a failed clone');
   const status = parseJson(path.join(l.stateDir, 'status.json'));
@@ -407,8 +473,14 @@ test('REQ-BLD-240 a failing clone runs no step, records a null revision and name
   assert.equal(status.ok, false);
   assert.equal(status.failedStep, 'clone');
   assert.equal(status.revision, null, 'no revision was cloned');
-  const log = fs.readFileSync(path.join(l.stateDir, 'check.log'), 'utf8');
-  assert.ok(log.includes('clone') && log.includes(RERUN), `the log names the clone stage and the rerun command:\n${log}`);
+  const stages = statusSteps(status);
+  assert.equal(stages.length, 1, 'clone is the only stage run');
+  const [name, code] = stages[0] ?? [];
+  assert.equal(name, 'clone');
+  assert.ok(typeof code === 'number' && Number.isInteger(code) && code !== 0, `the clone stage records git's non-zero exit status (${String(code)})`);
+  const exitStatus = code as number;
+  assertNamesFailure(cli.stderr, 'standard error', 'clone', null, exitStatus);
+  assertNamesFailure(lastLine(fs.readFileSync(path.join(l.stateDir, 'check.log'), 'utf8')), 'the last line of the log', 'clone', null, exitStatus);
 });
 
 test('REQ-BLD-240 runs the steps in order with the clone as working directory', async (t) => {
@@ -425,7 +497,7 @@ test('REQ-BLD-240 runs the steps in order with the clone as working directory', 
   assert.equal(fs.readFileSync(path.join(l.captureDir, 'order.txt'), 'utf8'), STEP_NAMES.map((n) => `${n}\n`).join(''), 'steps ran once each, in order');
   assert.deepEqual(
     result.steps.map((s) => [s.name, s.exitCode]),
-    STEP_NAMES.map((n) => [n, 0]),
+    [['clone', 0], ...STEP_NAMES.map((n) => [n, 0])],
   );
   for (const s of result.steps) assert.ok(Number.isFinite(s.durationMs) && s.durationMs >= 0, `${s.name} reports a duration`);
   const tmpRootReal = realDir(l.tmpRoot);
@@ -470,15 +542,15 @@ test('REQ-BLD-240 child steps see no credential variable, unlisted variable or c
   });
   assert.equal(result.ok, true);
   const osAdded = new Set(OS_ADDED_KEYS[process.platform] ?? []);
-  const secretValues = SECRET_NAMES.map(secretValue);
+  const values = plantedValues(l);
   for (const name of STEP_NAMES) {
     const cap = readCapture(l.captureDir, name);
     const keys = Object.keys(cap.env);
-    for (const secret of SECRET_NAMES) {
-      assert.ok(!keys.some((k) => k.toUpperCase() === secret), `${name} does not see ${secret}`);
+    for (const dropped of DROPPED_NAMES) {
+      assert.ok(!keys.some((k) => k.toUpperCase() === dropped), `${name} does not see ${dropped}`);
     }
-    const leaked = Object.entries(cap.env).filter(([, v]) => secretValues.some((s) => v.includes(s)));
-    assert.deepEqual(leaked, [], `${name} sees no credential value under any name`);
+    const leaked = Object.entries(cap.env).filter(([, v]) => values.some((s) => v.includes(s)));
+    assert.deepEqual(leaked, [], `${name} sees no dropped value under any name`);
     const unexpected = keys.filter((k) => !ALLOWED_CHILD_KEY.test(k) && !osAdded.has(k.toUpperCase()));
     assert.deepEqual(unexpected, [], `${name} sees only allow-listed variables`);
     assert.equal(cap.env.GIT_CONFIG_NOSYSTEM, '1', `${name} runs git without the system configuration`);
@@ -489,11 +561,30 @@ test('REQ-BLD-240 child steps see no credential variable, unlisted variable or c
   }
 });
 
+test('REQ-BLD-240 the log names the dropped parent variables on one line, by name only', async (t) => {
+  const mod = await loadModule();
+  const { bare } = bareFixture(t);
+  const l = layout(t);
+  const result = await mod.runLocalMacCheck({
+    repo: bare,
+    stateDir: l.stateDir,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir),
+    parentEnv: l.parentEnv,
+  });
+  assert.equal(result.ok, true);
+  const log = fs.readFileSync(result.logPath, 'utf8');
+  const lines = log.split(/\r?\n/).filter((line) => line.includes('HTTPS_PROXY'));
+  assert.equal(lines.length, 1, `one log line names the dropped variables:\n${log}`);
+  for (const name of DROPPED_NAMES) assert.ok(lines[0]?.includes(name), `the line names the dropped variable ${name}: ${lines[0]}`);
+  for (const value of plantedValues(l)) assert.ok(!log.includes(value), `the log holds no value of a dropped variable (${value})`);
+});
+
 test('REQ-BLD-240 writes only one log file and one status file outside its temporary directory, across two runs', async (t) => {
   const mod = await loadModule();
   const { bare } = bareFixture(t);
   const l = layout(t);
-  const homeBefore = listTree(os.homedir());
+  const homeBefore = isolatedHomeTop();
   const parentHomeBefore = listTree(l.parentHome);
   const bareBefore = listTree(bare);
   const results: RunResult[] = [];
@@ -523,11 +614,11 @@ test('REQ-BLD-240 writes only one log file and one status file outside its tempo
   assert.deepEqual(listTree(l.tmpRoot), [], 'the temporary directory is removed after each run');
   assert.deepEqual(fs.readdirSync(l.base).sort(), ['capture', 'parent-home', 'state', 'tmp'], 'nothing else appears beside them');
   assert.deepEqual(listTree(l.parentHome), parentHomeBefore, 'the parent HOME is unchanged');
-  assert.deepEqual(listTree(os.homedir()), homeBefore, "the test process's HOME is unchanged");
+  assert.deepEqual(isolatedHomeTop(), homeBefore, "the test process's HOME is unchanged");
   assert.deepEqual(listTree(bare), bareBefore, 'the cloned repository is unchanged');
 });
 
-test('REQ-BLD-240 a failing step stops the run and the output and log name the step, revision, exit status and rerun command', async (t) => {
+test('REQ-BLD-240 a failing step stops the run, exits 1, and standard error and the last log line name the step, revision, exit status and rerun command', async (t) => {
   const mod = await loadModule();
   const { bare, mainRev } = bareFixture(t);
   const l = layout(t);
@@ -541,21 +632,25 @@ test('REQ-BLD-240 a failing step stops the run and the output and log name the s
   assert.equal(direct.ok, false);
   assert.equal(direct.failedStep, 'beta-step');
   assert.equal(direct.revision, mainRev);
+  const expected = [
+    ['clone', 0],
+    ['alpha-step', 0],
+    ['beta-step', 7],
+  ];
   assert.deepEqual(
     direct.steps.map((s) => [s.name, s.exitCode]),
-    [
-      ['alpha-step', 0],
-      ['beta-step', 7],
-    ],
+    expected,
     'the steps after the failing one do not run',
   );
   assert.ok(!fs.existsSync(path.join(l.captureDir, 'gamma-step.json')), 'gamma-step did not run');
   assert.deepEqual(listTree(l.tmpRoot), [], 'the temporary directory is removed after a failure too');
-  const status = JSON.parse(fs.readFileSync(direct.statusPath, 'utf8')) as { ok?: unknown; failedStep?: unknown; revision?: unknown };
+  const status = parseJson(direct.statusPath);
+  assert.ok(status !== null, 'the status file holds one JSON object');
   assert.equal(status.ok, false, 'the status file records the failure');
   assert.equal(status.failedStep, 'beta-step', 'the status file names the failing step');
   assert.equal(status.revision, mainRev);
-  assertNamesFailure(fs.readFileSync(direct.logPath, 'utf8'), 'the log', 'beta-step', mainRev, 7);
+  assert.deepEqual(statusSteps(status), expected, 'the status file lists the stages run');
+  assertNamesFailure(lastLine(fs.readFileSync(direct.logPath, 'utf8')), 'the last line of the log', 'beta-step', mainRev, 7);
 
   fs.rmSync(path.join(l.captureDir, 'order.txt'), { force: true });
   const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], {
@@ -563,26 +658,55 @@ test('REQ-BLD-240 a failing step stops the run and the output and log name the s
     tmpRoot: l.tmpRoot,
     steps: captureSteps(l.captureDir, [0, 7, 0]),
   });
-  assert.notEqual(cli.exitCode, 0, 'the CLI exits non-zero when a step fails');
-  assertNamesFailure(`${cli.stdout}\n${cli.stderr}`, 'the CLI output', 'beta-step', mainRev, 7);
+  assert.equal(cli.exitCode, 1, 'the CLI exits 1 when a step fails');
+  assertNamesFailure(cli.stderr, 'standard error', 'beta-step', mainRev, 7);
+  assertNamesFailure(lastLine(fs.readFileSync(path.join(l.stateDir, 'check.log'), 'utf8')), 'the last line of the log', 'beta-step', mainRev, 7);
   assert.equal(fs.readFileSync(path.join(l.captureDir, 'order.txt'), 'utf8'), 'alpha-step\nbeta-step\n', 'the CLI stops after the failing step');
 });
 
-test('REQ-BLD-240 the CLI exits 0 when every step passes', async (t) => {
+test('REQ-BLD-240 the CLI exits 0 when every step passes and works in the OS temporary directory by default', async (t) => {
   const mod = await loadModule();
   const { bare, mainRev } = bareFixture(t);
   const l = layout(t);
-  const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], {
-    parentEnv: l.parentEnv,
-    tmpRoot: l.tmpRoot,
-    steps: captureSteps(l.captureDir),
-  });
+  const tmpKeys = ['TMPDIR', 'TEMP', 'TMP'] as const;
+  const saved = tmpKeys.map((k) => process.env[k]);
+  for (const k of tmpKeys) process.env[k] = l.tmpRoot;
+  let cli: { exitCode: number; stdout: string; stderr: string };
+  try {
+    assert.equal(realDir(os.tmpdir()), realDir(l.tmpRoot), 'the OS temporary directory is the test root for this call');
+    cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], { parentEnv: l.parentEnv, steps: captureSteps(l.captureDir) });
+  } finally {
+    tmpKeys.forEach((k, i) => {
+      const v = saved[i];
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    });
+  }
   assert.equal(cli.exitCode, 0, `the CLI exits 0:\n${cli.stdout}\n${cli.stderr}`);
-  const files = listTree(l.stateDir);
-  assert.equal(files.length, 2, `the state directory holds the log and the status file (${files.join(', ')})`);
-  const statuses = files.map((f) => parseJson(path.join(l.stateDir, f))).filter((s) => s !== null && 'revision' in s);
-  assert.equal(statuses.length, 1, 'exactly one of them is the JSON status file');
-  assert.deepEqual([statuses[0]?.ok, statuses[0]?.revision], [true, mainRev]);
+  assert.ok(isInside(readCapture(l.captureDir, 'alpha-step').cwd, realDir(l.tmpRoot)), 'the clone lay in the OS temporary directory');
+  assert.deepEqual(listTree(l.tmpRoot), [], 'the temporary directory is removed');
+  const status = parseJson(path.join(l.stateDir, 'status.json'));
+  assert.ok(status !== null, 'the status file holds one JSON object');
+  assert.deepEqual([status.ok, status.revision], [true, mainRev]);
+});
+
+test('REQ-BLD-240 refuses an unknown option, naming it, before cloning or writing anything', async (t) => {
+  const mod = await loadModule();
+  const { bare } = bareFixture(t);
+  const l = layout(t);
+  for (const option of ['--state-dri', '--dry-run']) {
+    const cli = await runMain(mod, ['--repo', bare, option, l.stateDir], {
+      parentEnv: l.parentEnv,
+      tmpRoot: l.tmpRoot,
+      steps: captureSteps(l.captureDir),
+    });
+    assert.notEqual(cli.exitCode, 0, `${option} is refused`);
+    assert.ok(cli.stderr.includes(option), `the error names ${option}:\n${cli.stderr}`);
+    assert.equal(cli.stdout, '', `${option}: nothing but the error is printed`);
+  }
+  assert.ok(!fs.existsSync(path.join(l.captureDir, 'order.txt')), 'no step ran');
+  assert.deepEqual(listTree(l.tmpRoot), [], 'nothing was cloned');
+  assert.ok(!fs.existsSync(path.join(l.stateDir, 'status.json')), 'no status file was written');
 });
 
 test('REQ-BLD-240 default steps are bootstrap, npm test and test:git-preservation, and package.json maps ci:local-mac-check', async () => {
@@ -605,7 +729,7 @@ const LAUNCHD_FIXTURE = {
   npmCliPath: '/opt/homebrew/lib/node_modules/npm/bin/npm-cli.js',
   repoRoot: '/Users/fixture-user/repos/R&D <viewsesh>',
   stateDir: '/Users/fixture-user/Library/Logs/viewsesh local&check',
-  pathDirs: ['/opt/homebrew/Cellar/node/26.15.0/bin', '/usr/bin', '/opt/homebrew/bin'],
+  pathDirs: ['/opt/homebrew/Cellar/node/26.15.0/bin', '/usr/bin', '/opt/homebrew/bin', '/opt/homebrew/bin'],
   uid: 501,
 };
 
@@ -643,14 +767,15 @@ const integerOf = (dict: string, key: string): number | null => {
   const m = new RegExp(`<key>${key}</key>\\s*<integer>(\\d+)</integer>`).exec(dict);
   return m ? Number(m[1]) : null;
 };
-const toSlashes = (p: string): string => p.replace(/\\/g, '/');
+const programOf = (plist: string): string[] =>
+  [...plistBlock(plist, 'ProgramArguments', 'array').matchAll(/<string>([^<]*)<\/string>/g)].map((m) => unescapeXml(m[1] ?? ''));
+const pathOf = (plist: string): string[] => plistString(plistBlock(plist, 'EnvironmentVariables', 'dict'), 'PATH').split(':');
 
 /** Checks every element REQ-BLD-241 names in `plist`, rendered for LAUNCHD_FIXTURE at hour:minute. */
 function assertLaunchdPlist(plist: string, hour: number, minute: number): void {
   assert.equal(plistString(plist, 'Label'), LABEL);
-  const program = [...plistBlock(plist, 'ProgramArguments', 'array').matchAll(/<string>([^<]*)<\/string>/g)].map((m) => unescapeXml(m[1] ?? ''));
   assert.deepEqual(
-    program,
+    programOf(plist),
     [LAUNCHD_FIXTURE.nodePath, LAUNCHD_FIXTURE.npmCliPath, 'run', 'ci:local-mac-check'],
     'node runs the npm CLI directly, without a shell',
   );
@@ -658,18 +783,17 @@ function assertLaunchdPlist(plist: string, hour: number, minute: number): void {
   const cal = plistBlock(plist, 'StartCalendarInterval', 'dict');
   assert.deepEqual(keysOf(cal).sort(), ['Hour', 'Minute'], 'the job runs daily');
   assert.deepEqual([integerOf(cal, 'Hour'), integerOf(cal, 'Minute')], [hour, minute]);
-  const envDict = plistBlock(plist, 'EnvironmentVariables', 'dict');
-  assert.deepEqual(keysOf(envDict), ['PATH'], 'the environment holds PATH only');
-  const pathValue = plistString(envDict, 'PATH').split(':');
+  assert.deepEqual(keysOf(plistBlock(plist, 'EnvironmentVariables', 'dict')), ['PATH'], 'the environment holds PATH only');
+  const pathValue = pathOf(plist);
   assert.deepEqual(pathValue.slice(-SYSTEM_PATH_SUFFIX.length), SYSTEM_PATH_SUFFIX, `PATH ends with /usr/bin:/bin:/usr/sbin:/sbin (${pathValue.join(':')})`);
   const head = pathValue.slice(0, -SYSTEM_PATH_SUFFIX.length);
   const node = head.indexOf('/opt/homebrew/Cellar/node/26.15.0/bin');
   const brew = head.indexOf('/opt/homebrew/bin');
   assert.ok(node >= 0 && brew > node, `PATH keeps the given tool directories in order before the system directories (${pathValue.join(':')})`);
+  assert.equal(new Set(pathValue).size, pathValue.length, `PATH lists each directory once (${pathValue.join(':')})`);
   assert.ok(!pathValue.includes(''), 'PATH has no empty entry');
   for (const key of ['StandardOutPath', 'StandardErrorPath']) {
-    const p = toSlashes(plistString(plist, key));
-    assert.ok(p.startsWith(`${LAUNCHD_FIXTURE.stateDir}/`), `${key} lies in the state directory (${p})`);
+    assert.equal(toSlashes(plistString(plist, key)), `${LAUNCHD_FIXTURE.stateDir}/launchd.log`, `${key} is launchd.log in the state directory`);
   }
 }
 
@@ -684,7 +808,22 @@ function fakeLaunchctl(t: TestContext): { bin: string; marker: string } {
   return { bin, marker };
 }
 
-test('REQ-BLD-241 --print-launchd prints the LaunchAgent plist with label, daily time from --at (11:17 by default), program, working directory, PATH-only environment and log paths in the state directory', async () => {
+/** The npm CLI script that runs this Node: npm_execpath, the script beside the Node binary, or the target of `npm` on PATH. */
+function npmCliScript(): string {
+  const candidates: string[] = [];
+  if (process.env.npm_execpath) candidates.push(process.env.npm_execpath);
+  const nodeDir = path.dirname(process.execPath);
+  candidates.push(path.join(nodeDir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'), path.join(nodeDir, 'node_modules', 'npm', 'bin', 'npm-cli.js'));
+  for (const dir of (process.env.PATH ?? '').split(path.delimiter).filter(Boolean)) {
+    const npm = path.join(dir, 'npm');
+    if (fs.existsSync(npm)) candidates.push(fs.realpathSync(npm));
+  }
+  const hit = candidates.find((c) => /npm-cli\.js$/.test(c) && fs.existsSync(c));
+  assert.ok(hit !== undefined, `the npm CLI script of this Node is found (${candidates.join(', ')})`);
+  return hit;
+}
+
+test('REQ-BLD-241 --print-launchd prints the LaunchAgent plist with label, daily time from --at (11:17 by default), program, working directory, PATH-only environment and launchd.log in the state directory', async () => {
   const mod = await loadModule();
   assert.equal(mod.LAUNCHD_LABEL, LABEL);
   for (const [at, hour, minute] of [
@@ -707,7 +846,7 @@ test('REQ-BLD-241 --print-launchd prints the LaunchAgent plist with label, daily
   assertLaunchdPlist(extractPlist(byDefault.stdout), 11, 17);
 });
 
-test('REQ-BLD-241 renderLaunchd escapes XML and keeps the macOS system directories at the end of PATH', async () => {
+test('REQ-BLD-241 renderLaunchd escapes XML, lists each PATH directory once with the macOS system directories last, and fills in the user ID or <uid>', async () => {
   const mod = await loadModule();
   const r = mod.renderLaunchd({ ...LAUNCHD_FIXTURE, pathDirs: [...LAUNCHD_FIXTURE.pathDirs], hour: 10, minute: 17 });
   assertLaunchdPlist(r.plist, 10, 17);
@@ -715,6 +854,9 @@ test('REQ-BLD-241 renderLaunchd escapes XML and keeps the macOS system directori
   assert.ok(r.plist.includes('R&amp;D &lt;viewsesh&gt;'), 'the working directory is written as escaped XML');
   assert.match(r.installCommand, /^launchctl bootstrap gui\/501 \S*tech\.nobul\.viewsesh\.local-mac-check\.plist$/);
   assert.equal(r.removeCommand, `launchctl bootout gui/501/${LABEL}`);
+  const noUid = mod.renderLaunchd({ ...LAUNCHD_FIXTURE, pathDirs: [...LAUNCHD_FIXTURE.pathDirs], uid: '<uid>', hour: 10, minute: 17 });
+  assert.match(noUid.installCommand, /^launchctl bootstrap gui\/<uid> \S*tech\.nobul\.viewsesh\.local-mac-check\.plist$/);
+  assert.equal(noUid.removeCommand, `launchctl bootout gui/<uid>/${LABEL}`);
 });
 
 test('REQ-BLD-241 the printed plist passes plutil -lint on macOS', async (t) => {
@@ -739,7 +881,7 @@ test('REQ-BLD-241 --print-launchd prints the install and remove commands and ins
   const stateParent = tempDir(t, 'viewsesh-lmc-print-state-');
   const stateDir = path.join(stateParent, 'state');
   const spawned: string[] = [];
-  const homeBefore = listTree(os.homedir());
+  const homeBefore = isolatedHomeTop();
   const savedPath = process.env.PATH;
   process.env.PATH = `${bin}${path.delimiter}${savedPath ?? ''}`;
   let r: { exitCode: number; stdout: string; stderr: string };
@@ -764,35 +906,70 @@ test('REQ-BLD-241 --print-launchd prints the install and remove commands and ins
   for (const home of [parentHome, os.homedir()]) {
     assert.ok(!fs.existsSync(path.join(home, 'Library', 'LaunchAgents')), `nothing is written under ${home}/Library/LaunchAgents`);
   }
-  assert.deepEqual(listTree(os.homedir()), homeBefore, "the test process's HOME is unchanged");
+  assert.deepEqual(isolatedHomeTop(), homeBefore, "the test process's HOME is unchanged");
   assert.deepEqual(listTree(parentHome), [], 'the parent HOME is unchanged');
   assert.deepEqual(listTree(stateParent), [], 'printing writes nothing, not even the state directory');
 });
 
-test('REQ-BLD-241 --print-launchd rejects an invalid --at with a message naming HH:MM', async (t) => {
+test('REQ-BLD-241 --print-launchd rejects an invalid --at or an unknown option with a message naming it', async (t) => {
   const mod = await loadModule();
   const { bin, marker } = fakeLaunchctl(t);
   const spawned: string[] = [];
   const savedPath = process.env.PATH;
   process.env.PATH = `${bin}${path.delimiter}${savedPath ?? ''}`;
+  const run = (argv: string[]) =>
+    runMain(mod, ['--print-launchd', '--state-dir', LAUNCHD_FIXTURE.stateDir, ...argv], {
+      ...LAUNCHD_FIXTURE,
+      pathDirs: [...LAUNCHD_FIXTURE.pathDirs],
+      spawn: (command, args) => {
+        spawned.push([command, ...(args ?? [])].join(' '));
+        throw new Error('a refused option starts no process');
+      },
+    });
   try {
     for (const argv of [['--at', '25:00'], ['--at', '12:60'], ['--at', '7:05'], ['--at', '0705'], ['--at', 'noon'], ['--at', ''], ['--at']]) {
-      const r = await runMain(mod, ['--print-launchd', '--state-dir', LAUNCHD_FIXTURE.stateDir, ...argv], {
-        ...LAUNCHD_FIXTURE,
-        pathDirs: [...LAUNCHD_FIXTURE.pathDirs],
-        spawn: (command, args) => {
-          spawned.push([command, ...(args ?? [])].join(' '));
-          throw new Error('an invalid --at starts no process');
-        },
-      });
+      const r = await run(argv);
       const shown = JSON.stringify(argv);
       assert.notEqual(r.exitCode, 0, `${shown} is rejected`);
+      assert.ok(r.stderr.includes('--at'), `${shown}: the message names --at:\n${r.stderr}`);
       assert.match(r.stderr, /HH:MM/, `${shown}: the message names the HH:MM format`);
       assert.equal(r.stdout, '', `${shown}: nothing but the error is printed`);
     }
+    const unknown = await run(['--att', '06:05']);
+    assert.notEqual(unknown.exitCode, 0, '--att is refused');
+    assert.ok(unknown.stderr.includes('--att'), `the message names --att:\n${unknown.stderr}`);
+    assert.equal(unknown.stdout, '', '--att: nothing but the error is printed');
   } finally {
     process.env.PATH = savedPath;
   }
   assert.deepEqual(spawned, [], 'no process starts');
   assert.ok(!fs.existsSync(marker), 'launchctl does not run');
+});
+
+test('REQ-BLD-241 npm run ci:local-mac-check -- --print-launchd fills in this Node, npm CLI, checkout, PATH and the default state directory', () => {
+  const npmCli = npmCliScript();
+  const r = spawnSync(process.execPath, [npmCli, 'run', '--silent', 'ci:local-mac-check', '--', '--print-launchd'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
+  assert.equal(r.status, 0, `npm run ci:local-mac-check -- --print-launchd exits 0: ${r.error?.message ?? ''}\n${r.stdout}\n${r.stderr}`);
+  const plist = extractPlist(r.stdout);
+  const program = programOf(plist);
+  assert.equal(realDir(program[0] ?? ''), realDir(process.execPath), 'ProgramArguments starts with this Node');
+  assert.equal(realDir(program[1] ?? ''), realDir(npmCli), 'then the npm CLI script that ran the command');
+  assert.deepEqual(program.slice(2), ['run', 'ci:local-mac-check']);
+  assert.equal(realDir(plistString(plist, 'WorkingDirectory')), realDir(REPO_ROOT), 'the job runs in this checkout');
+  assert.equal(pathOf(plist)[0], path.dirname(process.execPath), "PATH starts with this Node's directory");
+  const commonGitDir = toSlashes(git(REPO_ROOT, ['rev-parse', '--path-format=absolute', '--git-common-dir'])).replace(/\/+$/, '');
+  for (const key of ['StandardOutPath', 'StandardErrorPath']) {
+    assert.equal(
+      toSlashes(plistString(plist, key)),
+      `${commonGitDir}/viewsesh/local-mac-check/launchd.log`,
+      `${key} is launchd.log in the default state directory`,
+    );
+  }
+  const uid = typeof process.getuid === 'function' ? String(process.getuid()) : '<uid>';
+  assert.ok(r.stdout.includes(`launchctl bootstrap gui/${uid} `), `the install command names gui/${uid}`);
+  assert.ok(r.stdout.includes(`launchctl bootout gui/${uid}/${LABEL}`), `the remove command names gui/${uid}`);
 });
