@@ -5,6 +5,10 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.80 (2026-12-29, Mff61-004) backfills 16 verified `superseded_by` cells
+under `D2ffd-001` (`#424`), removes the retired `#357` CSV header note, and
+moves v1.77 to [history](decisions-history.md).
+
 v1.79 (2026-12-28, M1062-010) records `D1062-006` rejecting `RFC-0038`
 (superseding `D8326-012`) and moves v1.76 to [history](decisions-history.md).
 
