@@ -1308,9 +1308,9 @@ D40ff-010 (amended by D717a-005 and D717a-006) adds two saved prompts under
   files against the governing RFCs, settled decisions (`docs/decisions.md`),
   design principles (`docs/design-principles.md`) and actionable failure
   conditions (D40ff-008). `npm run agents:sync` generates it for Claude
-  Code, Cursor, Antigravity and Codex with `model: inherit` and file-write
-  permission for its own review record (`REQ-HRN-183`, "Review-record
-  writes"). History: before v1.35 these definitions were read-only
+  Code, Cursor, Antigravity and Codex (`model: inherit` in the first three)
+  with file-write permission for its own review record (`REQ-HRN-183`,
+  "Review-record writes"). History: before v1.35 these definitions were read-only
   (`disallowedTools` in Claude Code, no write tools in Antigravity), as
   frozen `REQ-HRN-281` still records. It runs
   on every pull request touching `rfcs/`, `docs/decisions.md`,

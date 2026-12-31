@@ -481,7 +481,7 @@ diff of the mechanical exemption, keep their own rules (`REQ-GOV-025`,
 - **Size:** Each file or blob holds at most 1,048,576 bytes, measured before
   its content is read.
 - **`REPORT:` tokens:** Paths use forward slashes, appear once each and
-  number at most 64, which exceeds the 42 RFCs registered at v1.10. Because
+  number at most 64, which exceeds the 43 RFCs registered at v1.10. Because
   `## RFC review` holds one block, the bound holds per pull request and the
   template loads once per run. A pull request that triggers more RFCs than
   the bound is split, and the session commander raises the bound by
