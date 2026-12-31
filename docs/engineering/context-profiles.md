@@ -101,7 +101,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0018-harness-claude-code.md` | 279562 | 600000 | 320438 |
 | `rfcs/0019-harness-cursor-agent-cli.md` | 282967 | 600000 | 317033 |
 | `rfcs/0020-harness-antigravity.md` | 277872 | 600000 | 322128 |
-| `rfcs/0021-developer-experience-and-releases.md` | 275475 | 600000 | 324525 |
+| `rfcs/0021-developer-experience-and-releases.md` | 275476 | 600000 | 324524 |
 | `rfcs/0022-api-policy-and-budgets.md` | 267760 | 600000 | 332240 |
 | `rfcs/0023-harness-codex.md` | 273680 | 600000 | 326320 |
 | `rfcs/0024-hook-required-context.md` | 256993 | 600000 | 343007 |
@@ -163,7 +163,7 @@ subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4.
 | `rfcs/0018-harness-claude-code.md` | 107166 | 360000 | 252834 |
 | `rfcs/0019-harness-cursor-agent-cli.md` | 110571 | 360000 | 249429 |
 | `rfcs/0020-harness-antigravity.md` | 105476 | 360000 | 254524 |
-| `rfcs/0021-developer-experience-and-releases.md` | 103079 | 360000 | 256921 |
+| `rfcs/0021-developer-experience-and-releases.md` | 103080 | 360000 | 256920 |
 | `rfcs/0022-api-policy-and-budgets.md` | 95364 | 360000 | 264636 |
 | `rfcs/0023-harness-codex.md` | 101284 | 360000 | 258716 |
 | `rfcs/0024-hook-required-context.md` | 84597 | 360000 | 275403 |

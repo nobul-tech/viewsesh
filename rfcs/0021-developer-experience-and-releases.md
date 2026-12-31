@@ -26,7 +26,7 @@ Versions:
 - v1.8 (2026-12-30, `#473`; no requirement changed, `D7141-041`): cites
   `D1062-009` in place of superseded `D7141-095` in `## Motivation` and
   retained Accepted `REQ-DEV-005` (`D1062-001`, zero behavioral or ID
-  changes) and archives `v1.5` in `-history.md`.
+  changes), and archives `v1.5` in `-history.md`.
 - v1.7 (2026-12-29, mission Mdc3a-004-rfcs-0021-0028-0029-0034-cleanup)
   replaces legacy session RFI citations in `Design` and `Unresolved questions`
   with active permanent decision IDs (`D65ce-056` to `D65ce-063`, `D7141-071`)
