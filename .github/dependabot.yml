@@ -1,6 +1,8 @@
-# Dependabot version updates (RFC-0008 REQ-BLD-129; RFC-0004 REQ-SEC-166;
-# D7141-094, D717a-013): daily grouped updates, uniform 30-day cooldown (no
-# exclude), semver-major ignored, four npm groups, zizmor-action excluded.
+# Dependabot version updates (RFC-0008 REQ-BLD-272; RFC-0004 REQ-SEC-166;
+# D7141-094, D717a-013, D2f16-011): daily grouped updates, uniform 30-day
+# cooldown (no exclude), semver-major ignored, four npm groups, and
+# zizmor-action and codeql-action (with its sub-paths) excluded because
+# ci:pin-bump moves them together with .github/tool-pins.json.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -41,10 +43,11 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
       - dependency-name: zizmorcore/zizmor-action
+      - dependency-name: "github/codeql-action*"
     groups:
       github-actions:
         patterns: ["*"]
-        exclude-patterns: ["zizmorcore/zizmor-action"]
+        exclude-patterns: ["zizmorcore/zizmor-action", "github/codeql-action*"]
     commit-message:
       prefix: chore
       include: scope

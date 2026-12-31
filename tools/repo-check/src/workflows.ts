@@ -55,7 +55,7 @@ const REQ_237 = 'REQ-BLD-237';
 const REQ_238 = 'REQ-BLD-238';
 const REQ_239 = 'REQ-BLD-239';
 const REQ_244 = 'REQ-BLD-244';
-const REQ_129 = 'REQ-BLD-129';
+const REQ_272 = 'REQ-BLD-272';
 const REQ_133 = 'REQ-BLD-133';
 const REQ_134 = 'REQ-BLD-134';
 const REQ_135 = 'REQ-BLD-135';
@@ -104,8 +104,11 @@ const HARNESS_EXEC_RE = /\b(?:harness:live|harness:eval|claude|agent|agy)\b/;
 const DEPENDABOT = '.github/dependabot.yml';
 const REQUIRED_NPM_GROUPS: readonly string[] = ['dev-tooling', 'app-runtime', 'test-stack', 'search-runtime'];
 const ZIZMOR_ACTION_PKG = 'zizmorcore/zizmor-action';
+const CODEQL_ACTION_PKG = 'github/codeql-action*';
+/** The Actions ci:pin-bump owns (REQ-BLD-133, REQ-BLD-273), which Dependabot must leave alone (REQ-BLD-272). */
+const PIN_BUMP_ACTIONS: readonly string[] = [ZIZMOR_ACTION_PKG, CODEQL_ACTION_PKG];
 const DEPENDABOT_REMEDIATION =
-  'update .github/dependabot.yml to match RFC-0008 REQ-BLD-129:\nversion: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n    schedule: { interval: daily }\n    cooldown: { default-days: 30 }\n    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]\n    groups: { dev-tooling: ..., app-runtime: ..., test-stack: ..., search-runtime: ... }\n  - package-ecosystem: github-actions\n    directory: /\n    schedule: { interval: daily }\n    cooldown: { default-days: 30 }\n    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }, { dependency-name: zizmorcore/zizmor-action }]\n    groups: { github-actions: { patterns: ["*"], exclude-patterns: ["zizmorcore/zizmor-action"] } }';
+  'update .github/dependabot.yml to match RFC-0008 REQ-BLD-272:\nversion: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n    schedule: { interval: daily }\n    cooldown: { default-days: 30 }\n    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]\n    groups: { dev-tooling: ..., app-runtime: ..., test-stack: ..., search-runtime: ... }\n  - package-ecosystem: github-actions\n    directory: /\n    schedule: { interval: daily }\n    cooldown: { default-days: 30 }\n    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }, { dependency-name: zizmorcore/zizmor-action }, { dependency-name: "github/codeql-action*" }]\n    groups: { github-actions: { patterns: ["*"], exclude-patterns: ["zizmorcore/zizmor-action", "github/codeql-action*"] } }';
 const REPORT_JOB = 'report-failure';
 const MERGE_JOBS: ReadonlySet<string> = new Set(['authorize', 'report-block', 'merge']);
 const UNTRUSTED_TRIGGERS: ReadonlySet<string> = new Set([
@@ -1772,7 +1775,7 @@ function checkIssueMaintenanceWorkflow(run: Run, workflow: Parsed): void {
 }
 
 function checkDependabotEcosystem(run: Run, updates: Json[], eco: 'npm' | 'github-actions'): void {
-  const fail = (msg: string) => report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${msg}; ${DEPENDABOT_REMEDIATION}`);
+  const fail = (msg: string) => report(run, REQ_272, DEPENDABOT, `${DEPENDABOT}: ${msg}; ${DEPENDABOT_REMEDIATION}`);
   const entry = updates.find((u) => u['package-ecosystem'] === eco);
   if (entry === undefined) return void fail(`missing ${eco} ecosystem entry`);
   const sched = isObject(entry.schedule) ? entry.schedule : undefined;
@@ -1793,33 +1796,43 @@ function checkDependabotEcosystem(run: Run, updates: Json[], eco: 'npm' | 'githu
     }
     return;
   }
-  if (!ignores.some((ig) => ig['dependency-name'] === ZIZMOR_ACTION_PKG)) fail(`github-actions ignore must exclude ${ZIZMOR_ACTION_PKG}`);
+  // REQ-BLD-272: each Action ci:pin-bump owns needs an ignore entry holding dependency-name alone (no update-types, no versions key);
+  // only these named entries are read for narrowing, so the dependency-name "*" entry keeps its update-types.
+  for (const pkg of PIN_BUMP_ACTIONS) {
+    const named = ignores.filter((ig) => ig['dependency-name'] === pkg);
+    if (named.length === 0) fail(`github-actions ignore must exclude ${pkg} with a dependency-name entry`);
+    for (const ig of named) {
+      const keys = ['update-types', 'versions'].filter((k) => Object.hasOwn(ig, k));
+      if (keys.length > 0) fail(`github-actions ignore entry for ${pkg} is narrowed by ${keys.join(' and ')}; keep dependency-name alone`);
+    }
+  }
   if (groups === undefined || Object.keys(groups).length === 0) fail('github-actions must define groups');
   for (const [gName, gVal] of Object.entries(groups ?? {})) {
     if (!isObject(gVal)) continue;
     const patterns = Array.isArray(gVal.patterns) ? gVal.patterns : [];
     const excludes = Array.isArray(gVal['exclude-patterns']) ? gVal['exclude-patterns'] : [];
-    if (patterns.includes('*') && !excludes.includes(ZIZMOR_ACTION_PKG)) fail(`github-actions group ${gName} must exclude ${ZIZMOR_ACTION_PKG}`);
+    for (const pkg of PIN_BUMP_ACTIONS)
+      if (patterns.includes('*') && !excludes.includes(pkg)) fail(`github-actions group ${gName} exclude-patterns must list ${pkg}`);
   }
 }
 
-/** Checks `.github/dependabot.yml` against REQ-BLD-129. */
+/** Checks `.github/dependabot.yml` against REQ-BLD-272. */
 export function checkDependabot(root: string): CheckResult {
   const run: Run = { root, findings: [], checked: [], scripts: new Set(), release: undefined, archives: new Set() };
   const text = readText(run, DEPENDABOT);
   if (text === undefined) {
-    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT} is missing; ${DEPENDABOT_REMEDIATION}`);
+    report(run, REQ_272, DEPENDABOT, `${DEPENDABOT} is missing; ${DEPENDABOT_REMEDIATION}`);
     return { findings: run.findings, checked: run.checked };
   }
   const doc = parseDocument(text);
   if (doc.errors.length > 0) {
     const err = `${doc.errors[0].code}: ${doc.errors[0].message.split('\n')[0]}`;
-    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: YAML error ${err}; fix YAML syntax and ${DEPENDABOT_REMEDIATION}`);
+    report(run, REQ_272, DEPENDABOT, `${DEPENDABOT}: YAML error ${err}; fix YAML syntax and ${DEPENDABOT_REMEDIATION}`);
     return { findings: run.findings, checked: run.checked };
   }
   const value: unknown = doc.toJS();
   if (!isObject(value) || value.version !== 2 || !Array.isArray(value.updates)) {
-    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: expected version: 2 and updates list; ${DEPENDABOT_REMEDIATION}`);
+    report(run, REQ_272, DEPENDABOT, `${DEPENDABOT}: expected version: 2 and updates list; ${DEPENDABOT_REMEDIATION}`);
     return { findings: run.findings, checked: run.checked };
   }
   const updates = value.updates.filter(isObject);
