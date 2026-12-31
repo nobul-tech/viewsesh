@@ -25,6 +25,10 @@ mission, Markdown formatting and link fixes to
 audits to [compliance-verifier.md](compliance-verifier.md) and code/test
 review (`REQ-PRC-010`, `REQ-PRC-134`) to [code-reviewer.md](code-reviewer.md).
 
+v2.5 (2026-12-30, mission Ma642-002-rfc0005-delta, `#426`): persists every
+round that reaches a verdict, returns a missing-target halt without a file,
+adds synchronized multi-RFC rounds, keeps committed reports unchanged, checks
+cited `D*` IDs at the pinned SHA and names the Claude Code pass-worker type.
 v2.4 (2026-12-30, mission M4589-001-docs-and-rfcs, `#426`): grants file-write
 permission for durable report persistence under
 `docs/engineering/reviews/rfcs/` with calling-session commit ownership
@@ -71,8 +75,9 @@ Ledger:
 - **Round:** `1` on first pass, or `N+1` with the author's Disposition Ledger
   on follow-up rounds.
 
-When target input is missing, stop and emit `VERDICT: needs-author` naming the
-missing input so the caller can supply it and rerun.
+When target input is missing, stop and return `VERDICT: needs-author` to the
+caller naming the missing input so the caller can supply it and rerun; this
+halt leaves no persisted report.
 
 ## Read first (orchestrator)
 
@@ -96,8 +101,11 @@ missing input so the caller can supply it and rerun.
 
 1. **Pin SHA and dispatch Pass 0 Pre-Gate subagent (isolated, read-only
    `research`):** Pin the round to one git commit SHA recorded in `TARGET:` and
-   `EVIDENCE:`. Pass only the target RFC(s) and Pass 0 authorities (`RFC-0000`
-   including `REQ-GOV-029` and `REQ-GOV-034` committed-decision checks,
+   `EVIDENCE:`. In Claude Code, where `research` is unavailable, dispatch
+   pass workers as `general-purpose` agents under read-only instructions. Pass
+   only the target RFC(s) and Pass 0 authorities (`RFC-0000` including
+   `REQ-GOV-029` and `REQ-GOV-034` checks of cited `D*` IDs against
+   `git show <pinned-sha>:docs/decisions.md`,
    `RFC-0008` `REQ-BLD-236`, `D40ff-008`, `D65ce-039`, `D8326-010`,
    `D1062-001`, `D1062-006`). Wait for its structured findings. Halt with
    `VERDICT: needs-author` (`PASSES: 0`) solely when pervasive ambiguity blocks
@@ -144,7 +152,12 @@ missing input so the caller can supply it and rerun.
    (UTC `HH-MM`) conforming to `docs/engineering/reviews/RRR-TEMPLATE.md`, run
    `npm run check:review -- <path>` when available, and hand `git add`,
    `commit` and `push` ownership to the calling session or mission
-   (`D8efc-002`, `D1062-001`).
+   (`D8efc-002`, `D1062-001`). Persist every round that reaches a verdict
+   (`pass`, `fail` or `needs-author`). When a pull request reviews several
+   RFCs, write one report per RFC in a synchronized round and name every
+   report of that round in each `REPORT:`. Keep committed and earlier-round
+   reports as they are; when the filename for the current UTC minute exists,
+   wait for the next UTC minute.
 
 ## Operating limits
 
@@ -188,9 +201,11 @@ Use this lean reading set for the `rfc-reviewer` orchestrator (`REQ-GOV-021`,
 dispatch, consolidation, anti-bikeshed filtering and Disposition Ledger audits;
 pass narrow domain authorities directly to each isolated pass subagent.
 
-- **Orchestrator full reads:** The target `{rfc}`, `rfcs/0000-rfc-process.md`
-  and `agents/skills/rfc-reviewer/SKILL.md`, plus the author's Disposition
-  Ledger on Round `2+`. When editing `agents/skills/rfc-reviewer/**`,
+- **Orchestrator full reads:** The target `{rfc}`, `rfcs/0000-rfc-process.md`,
+  `agents/skills/rfc-reviewer/SKILL.md` and
+  `docs/engineering/reviews/RRR-TEMPLATE.md`, plus the author's Disposition
+  Ledger on Round `2+`. Write only the round's report under
+  `docs/engineering/reviews/rfcs/` (`REQ-HRN-183`). When editing `agents/skills/rfc-reviewer/**`,
   `agents/profiles/rfc-reviewer.md` or `agents/prompts/rfc-reviewer.md`, read
   every file present at `<base>` via `git show <base>:...` (`REQ-HRN-181`).
 - **Per-pass subagent slices (`P22`):** Give Pass 0 (`RFC-0000`,
