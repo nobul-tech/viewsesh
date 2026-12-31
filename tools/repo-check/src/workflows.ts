@@ -750,7 +750,11 @@ function checkBootstrapTimeout(run: Run, rel: string, jobs: ReadonlyMap<string, 
 /**
  * REQ-BLD-239: report-failure holds `issues: write`, needs exactly the
  * required jobs, and its `if:` keeps the guards and reads each required job's
- * result, and no other, as `!= 'success'`. The condition is read as text.
+ * result, and no other, as `!= 'success'`; the whole condition is then
+ * compared with the Design condition built from the required jobs, so `&&`
+ * in place of `||`, an added `|| true` or `always() ||`, or bracket syntax
+ * reports too. The specific findings name what is missing; the comparison
+ * catches every other difference.
  */
 function checkReportFailure(run: Run, rel: string, job: Job | undefined, requiredIds: ReadonlySet<string>, bestEffort: ReadonlySet<string>): void {
   if (job === undefined) {
@@ -792,6 +796,43 @@ function checkReportFailure(run: Run, rel: string, job: Job | undefined, require
     const what = bestEffort.has(id) ? 'the best-effort job' : 'the job';
     report(run, REQ_239, rel, `${at}: if reads needs.${id}.result of ${what} ${id}, which is no required job; remove it from the condition`);
   }
+  if (requiredIds.size > 0 && !matchesDesignCondition(condition, requiredIds)) {
+    const expected = designCondition([...requiredIds]);
+    report(run, REQ_239, rel, `${at}: if differs from the condition built from the required jobs, ${expected}; ${restore}`);
+  }
+}
+
+/** An expression without its `${{ }}` wrapper, with runs of whitespace collapsed and none inside parentheses. */
+function normalizeCondition(raw: string): string {
+  return normalizeExpr(raw).replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
+}
+
+/** The guards of report-failure's condition, before and after its result clauses (RFC-0008 Design, "CI workflows"). */
+const CONDITION_HEAD = '!cancelled() && ';
+const CONDITION_TAIL = " && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'";
+
+/** The Design condition for the required jobs `ids`, in that order. */
+function designCondition(ids: readonly string[]): string {
+  const clauses = ids.map((id) => `needs.${id}.result != 'success'`);
+  const results = clauses.length === 1 ? clauses[0] : `(${clauses.join(' || ')})`;
+  return `${CONDITION_HEAD}${results}${CONDITION_TAIL}`;
+}
+
+/**
+ * Whether `raw` is the Design condition for `ids`, after whitespace is
+ * normalized and with the `!= 'success'` clauses in any order; one clause may
+ * stand with or without parentheses.
+ */
+function matchesDesignCondition(raw: string, ids: ReadonlySet<string>): boolean {
+  const condition = normalizeCondition(raw);
+  if (!condition.startsWith(CONDITION_HEAD) || !condition.endsWith(CONDITION_TAIL)) return false;
+  let results = condition.slice(CONDITION_HEAD.length, condition.length - CONDITION_TAIL.length);
+  const grouped = /^\((.*)\)$/.exec(results);
+  if (grouped !== null) results = grouped[1];
+  else if (ids.size > 1) return false;
+  const want = [...ids].map((id) => `needs.${id}.result != 'success'`).sort();
+  const got = results.split(' || ').sort();
+  return got.length === want.length && got.every((clause, i) => clause === want[i]);
 }
 
 /**
@@ -808,15 +849,25 @@ function checkPlatforms(run: Run, workflow: Parsed): void {
   const others = jobs.filter((j) => j.id !== REPORT_JOB);
   const literal = 'name the runner by a literal label or a matrix key of the job';
   const bestEffort = new Set<string>();
+  // Jobs with a REQ-BLD-239 runner finding: required, so they stay in
+  // report-failure's needs, and spared the findings that depend on their
+  // runners until the runner is named.
+  const unsorted = new Set<string>();
   for (const job of others) {
     const at = where(rel, job);
     const runners = resolveRunners(job);
     if (runners === undefined) {
       report(run, REQ_239, rel, `${at}: cannot resolve runs-on ${runsOnText(job)} to runner labels; ${literal}`);
+      unsorted.add(job.id);
       continue;
     }
-    for (const label of runners.filter((l) => !KNOWN_OS_RUNNER.test(l))) {
+    const unknown = runners.filter((l) => !KNOWN_OS_RUNNER.test(l));
+    for (const label of unknown) {
       report(run, REQ_239, rel, `${at}: runner ${label} is a label of no known OS (xcode-, macos-, windows- or ubuntu-); ${literal}`);
+    }
+    if (unknown.length > 0) {
+      unsorted.add(job.id);
+      continue;
     }
     const mac = runners.filter((l) => MAC_RUNNER.test(l));
     if (mac.length === runners.length) {
@@ -834,6 +885,7 @@ function checkPlatforms(run: Run, workflow: Parsed): void {
   }
   const required = others.filter((j) => !bestEffort.has(j.id));
   for (const job of others) {
+    if (unsorted.has(job.id)) continue;
     if (bestEffort.has(job.id)) checkBestEffortJob(run, rel, job, byId, bestEffort);
     else checkRequiredJob(run, rel, job, bestEffort);
   }
