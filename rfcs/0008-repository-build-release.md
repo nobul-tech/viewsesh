@@ -107,7 +107,7 @@ checked or released, so the scaffolding cannot start test-first.
 
 The commander's answers that settled these questions, in the order he
 gave them (2026-12-09 to 2026-12-30), the decisions this RFC builds on,
-D7141-057 first, and the evidence behind it, led by research note
+chiefly D7141-057, and the evidence behind it, led by research note
 [7141-5](../docs/research/7141-5-oss-devops-plan.md), are kept in
 [REF-0008-13](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-13).
 
@@ -1210,8 +1210,8 @@ that REF-0008-12 lists, rely on text outside
 the design blocks REF-0008-22 to 28 (D2f16-030), change only by an
 amendment of this RFC that `rfc-reviewer` reviews, with a new
 ID when a cited obligation changes (REQ-GOV-026); owner: the session
-commander; revisit trigger: an unreviewed edit that changes a row's
-meaning adds the file to that list.
+commander; revisit trigger: an unreviewed edit that changes a row's or a
+design block's meaning adds the file to that list.
 
 `bootstrap` and every best-effort job set `timeout-minutes: 20`
 (REQ-BLD-237, 238). `report-failure` alone in `platforms.yml` holds
