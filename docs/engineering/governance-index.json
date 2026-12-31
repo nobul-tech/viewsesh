@@ -23009,8 +23009,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/workflows.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [

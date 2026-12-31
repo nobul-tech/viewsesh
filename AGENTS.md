@@ -39,8 +39,8 @@ These steps are the definition of done.
 1. Find or write the requirement (RFC or issue) with its `REQ-<AREA>-<NNN>` ID.
 2. Write a failing test named with that ID. Commit it.
 3. Implement until the test passes. Commit.
-4. Pass `npm run check` locally before pushing and in Linux PR CI; macOS and
-   Windows run post-merge or nightly, macOS best effort (D1062-009).
+4. Pass `npm run check` locally before pushing and in Linux PR CI; Windows,
+   Ubuntu and best-effort macOS jobs run post-merge and nightly (D1062-009).
 5. Update `docs/features.json` and add an entry to `docs/progress.md`.
 6. Open a PR to `main` via [`pr-ship`](agents/skills/pr-ship/SKILL.md) using
    [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md),

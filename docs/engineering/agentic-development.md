@@ -17,6 +17,13 @@ selection detail in research (`docs/research/`). **Audience**: Maintainers,
 contributors and coding agents reading background context on this
 repository's practices.
 
+v1.23 (2026-12-30, M2f16-003): the "Pipeline responsibility", "OS parity"
+and "Merge" rows follow D1062-009: pull requests still wait only on Linux
+checks, Windows and Ubuntu runs after a merge and nightly open an issue when
+they fail, and macOS runs best effort beside a local macOS check. The "OS
+parity" row cites REQ-BLD-242, and the v1.7 entry names its superseding
+decision.
+
 v1.22 (2026-12-15, session 2882) adds monthly API planning guidance to K.
 
 v1.21 (2026-12-14, mission 65ce-29-environment-proof-tag): section A's

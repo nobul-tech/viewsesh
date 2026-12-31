@@ -12,7 +12,7 @@ repo-wide citation sweep clears every blocking `audit:refs` finding, and
 `npm run audit:refs` joins `npm run check` and the CI `guard` job. Made
 GitHub-hosted macOS runners best effort and added a pull-based local macOS
 check for [#473](https://github.com/nobul-tech/viewsesh/issues/473) under
-`D1062-009` and `D1062-010`.
+`D1062-009`, `D1062-010` and `D2f16-013`.
 
 - **Done:**
   - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (squash SHA once
@@ -22,11 +22,12 @@ check for [#473](https://github.com/nobul-tech/viewsesh/issues/473) under
     moves `F-GOV-003` to `passing`.
   - [#473](https://github.com/nobul-tech/viewsesh/issues/473) (pull request
     open, held for review before merge): recorded `D1062-009` (superseding
-    `D7141-095`) and `D1062-010`, amended RFC-0008 to v1.42 with
-    `REQ-BLD-237` to `244`, split the `xcode-27` work into best-effort
+    `D7141-095`), `D1062-010` and `D2f16-013`, amended RFC-0008 to v1.42
+    with `REQ-BLD-237` to `244`, split the `xcode-27` work into best-effort
     `test-macos` and `bootstrap-macos` jobs so a job that never gets a runner
     (`abandoned`) can no longer hide a Windows failure from `report-failure`,
-    and added `npm run ci:local-mac-check` with its printed LaunchAgent.
+    and added `npm run ci:local-mac-check` with its printed LaunchDaemon for
+    a dedicated standard account.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
@@ -35,14 +36,21 @@ check for [#473](https://github.com/nobul-tech/viewsesh/issues/473) under
   - [#478](https://github.com/nobul-tech/viewsesh/issues/478) (v0.0; blocked
     by `#473`): report a failed or stale local macOS check run through
     `harness:status` or `session-context`.
+  - [#484](https://github.com/nobul-tech/viewsesh/issues/484) (v0.0; blocked
+    by `#473`): map the local macOS check and its account into the
+    `RFC-0004` threat table and record the residual risk of sharing the
+    maintainer's Mac.
   - [#474](https://github.com/nobul-tech/viewsesh/issues/474) (v0.0):
     automate throwaway macOS virtual-machine runners under `D1062-010`.
 - **Blocked:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (unified
     governance lifecycle) closes after
     [#454](https://github.com/nobul-tech/viewsesh/issues/454) merges.
-  - Loading the local macOS check's LaunchAgent on the maintainer's Mac waits
-    on the commander (`D1062-009`).
+  - [#483](https://github.com/nobul-tech/viewsesh/issues/483) (v0.0; blocked
+    by `#473`): the maintainer creates the check's account and loads its
+    LaunchDaemon by the `REF-0008-06` runbook, `sudo` steps no agent runs
+    (`D2f16-013`), then records one run as `REQ-BLD-240` environment
+    evidence.
 
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 
