@@ -1529,7 +1529,7 @@ that App's credentials are configured.
 
 The workflow's trigger, concurrency group and `zizmor` annotations, and its
 three jobs (`authorize`, `report-block` and `merge`) with each job's
-permissions and steps, are kept in the reference supplement for length and
+permissions and steps are kept in the reference supplement for length and
 are part of this design:
 [REF-0008-22](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-22).
 
@@ -1888,7 +1888,7 @@ reversal triggers recorded for the chosen designs, are listed in
 - Which address agent, person, bot and squash commits carry, the rule
   that every personal address other than `jose@nobul.tech` stays out of
   tracked files, and the `trailers` push run's author check (REQ-BLD-055,
-  111, 112), are kept in the reference supplement for length and are part
+  111, 112) are kept in the reference supplement for length and are part
   of this design:
   [REF-0008-28](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-28).
 - `.github/workflows/merge.yml` runs only on `/merge` via

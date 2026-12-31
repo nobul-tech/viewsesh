@@ -1456,8 +1456,7 @@ The restatement of the issue-writing jobs (the opening of one bullet)
 and the bullet that maps the security requirements to RFC-0004's
 threat table.
 Quoted section names are RFC-0008's, and S-numbers cite its
-`## Sources`. The job list is the v1.43 wording; the live list is
-RFC-0008
+`## Sources`. The job list is the v1.43 wording; the live list is RFC-0008
 [CI workflows](../../../rfcs/0008-repository-build-release.md#ci-workflows).
 "The security requirements here" are RFC-0008's.
 

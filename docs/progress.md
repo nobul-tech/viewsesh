@@ -68,7 +68,7 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
   - [#499](https://github.com/nobul-tech/viewsesh/issues/499) (PR pending):
     RFC-0008 v1.44 moves its non-normative text and, under `D2f16-030`,
     seven named design blocks into its reference supplement as `REF-0008-13`
-    to `28` with no requirement row changed, freeing about 44,000 characters
+    to `28` with no requirement row changed, leaving about 44,000 characters
     of `rfc-reviewer` room for `#426`; `rfc-reviewer` returned
     `VERDICT: pass` in Round 4.
 - **Next:**
