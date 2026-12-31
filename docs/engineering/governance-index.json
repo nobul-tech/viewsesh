@@ -1277,6 +1277,21 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-029": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-029",
+      "linked_issues": [
+        "#357",
+        "#424",
+        "#460"
+      ],
+      "linked_requirements": [],
+      "rationale": "`D2f16-027` settled only the relationship rows, leaving the artifact-action records and the remaining endpoint adoption data of the same retired ledgers without a ruling and `#424`'s lossless-migration criterion open. The same duplication finding applies to them, and reconciling them by hand would cost far more than the little unique content they could hold while Git history keeps every record.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",

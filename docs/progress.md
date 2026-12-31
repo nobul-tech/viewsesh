@@ -40,13 +40,16 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     [474-ephemeral-macos-vm-runners.md](plans/474-ephemeral-macos-vm-runners.md),
     which lists what awaits the commander and sub-issues `#504` to `#506`.
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) follow-ups in
-    [#520](https://github.com/nobul-tech/viewsesh/pull/520) (open, held for
-    review before merge): records `D2f16-026` to `D2f16-028` in
+    [#520](https://github.com/nobul-tech/viewsesh/pull/520) (squash
+    `248b4dcc`): records `D2f16-026` to `D2f16-028` in
     [decisions.md](decisions.md) v1.85, adds the per-PR disposition note
     [2f16-22](research/2f16-22-357-pr-dispositions.md) for `#358` and `#384`
     to `#420`, and moves the `F-GOV-001` and `F-GOV-004` trackers to `#518`.
     Follow-up issues `#517` to `#519` hold the RFC-0000 wording, the feature
     lifecycle rule and the legacy shorthand sweep.
+    [#521](https://github.com/nobul-tech/viewsesh/pull/521) (open, held for
+    review before merge) records `D2f16-029`, which disposes of the rest of
+    the retired `#357` ledger data.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number

@@ -5,6 +5,13 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.83 (2026-12-30, M2f16-003) records `D1062-009` (GitHub-hosted macOS
+runners optional and best effort, with a pull-based local Mac check,
+superseding `D7141-095`), `D1062-010` (throwaway macOS runner
+infrastructure, `#474`) and `D2f16-013` (the local check runs under a
+dedicated non-admin account) for `#473`, and moves v1.80 to
+[history](decisions-history.md).
+
 v1.82 (2026-12-30, M1187-001) records `D1062-008` (`#454` immutable archive
 exemption for dated tool-evaluation snapshots, keeping the index README active)
 and moves v1.79 to [history](decisions-history.md).
