@@ -3,8 +3,8 @@
 // anonymously into a new temporary directory, runs the bootstrap, the unit
 // tests and the git-preservation tests there with a temporary HOME and an
 // allow-listed environment, and keeps one log file and one status file;
-// `--print-launchd` prints the LaunchAgent that runs it daily and installs
-// nothing.
+// `--print-launchd` prints the LaunchDaemon that runs it daily as a dedicated
+// non-admin account (D2f16-013) and installs nothing.
 //
 // The module under test loads through a dynamic import inside each test, so a
 // missing or broken module shows as an assertion failure. The runs clone a
@@ -60,18 +60,22 @@ interface RunOptions {
 interface LaunchdOptions {
   nodePath: string;
   npmCliPath: string;
+  /** The account the job runs as (`UserName`); its HOME is `/Users/<user>`. */
+  user: string;
+  /** The account's own primary group (`GroupName`). */
+  group: string;
   repoRoot: string;
   stateDir: string;
+  /** The Node, git and python3 folders, in that order; system folders and repeats are dropped before the system folders are added. */
   pathDirs: string[];
-  /** The numeric user ID, or the literal `<uid>` where `process.getuid` does not exist. */
-  uid: number | string;
   hour: number;
   minute: number;
 }
 
 interface LaunchdRender {
   plist: string;
-  installCommand: string;
+  /** Copy the plist into /Library/LaunchDaemons, then bootstrap it into the system domain. */
+  installCommands: string[];
   removeCommand: string;
 }
 
@@ -86,11 +90,16 @@ interface MainDeps {
   stderr?: (text: string) => void;
   /** Starts every child process `main` starts (shaped like `child_process.spawnSync`); the default is `spawnSync`. */
   spawn?: SpawnLike;
+  /** The Node binary for the plist; the default is `process.execPath`. */
   nodePath?: string;
+  /** The npm CLI script for the plist; the default is the one that ran the command (`npm_execpath`). */
   npmCliPath?: string;
-  repoRoot?: string;
-  pathDirs?: string[];
-  uid?: number | string;
+  /** The git folder for the plist PATH; the default is the first folder on PATH holding `git`. */
+  gitDir?: string;
+  /** The user ID the run path checks against 0 (root); the default is `process.getuid()` where it exists. */
+  uid?: number;
+  /** The user name the run path records on the first line of check.log; the default is `os.userInfo().username`. */
+  userName?: string;
 }
 
 /** The contract the tests hold `tools/ci/src/local-mac-check.ts` to. */
@@ -121,7 +130,7 @@ const RERUN = 'npm run ci:local-mac-check';
 const SYSTEM_PATH_SUFFIX = ['/usr/bin', '/bin', '/usr/sbin', '/sbin'];
 
 /** Credential-bearing variables placed in the parent environment; none may reach a step. */
-const SECRET_NAMES = ['GH_TOKEN', 'GITHUB_TOKEN', 'NPM_TOKEN', 'SSH_AUTH_SOCK', 'AWS_SECRET_ACCESS_KEY', 'MY_API_KEY'];
+const SECRET_NAMES = ['GH_TOKEN', 'GITHUB_TOKEN', 'NPM_TOKEN', 'SSH_AUTH_SOCK', 'AWS_SECRET_ACCESS_KEY', 'LC_SECRET_TOKEN', 'MY_API_KEY'];
 const secretValue = (name: string): string => `viewseshsynthetic-${name.toLowerCase()}-value`;
 const PROXY_VALUE = 'http://viewseshsynthetic-proxy.invalid:3128';
 const UNLISTED_VALUE = 'viewseshsynthetic-unlisted';
@@ -268,6 +277,8 @@ function layout(t: TestContext): Layout {
     PATH: process.env.PATH ?? '',
     HOME: parentHome,
     LANG: 'en_US.UTF-8',
+    LANGUAGE: 'en_US:en',
+    LC_ALL: 'en_US.UTF-8',
     HTTPS_PROXY: PROXY_VALUE,
     VIEWSESH_UNLISTED_SETTING: UNLISTED_VALUE,
     GIT_CONFIG_PARAMETERS: CONFIG_PARAMETERS_VALUE,
@@ -327,11 +338,15 @@ function lastLine(text: string): string {
 const realDir = (dir: string): string => fs.realpathSync.native(dir);
 const isInside = (child: string | null, parent: string): boolean => child?.startsWith(parent + path.sep) === true;
 
+const NORMAL_UID = 1001;
+
 /** Runs `main` and collects its exit code and output. */
 async function runMain(mod: LocalMacCheckModule, argv: string[], deps: MainDeps): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   let stdout = '';
   let stderr = '';
   const exitCode = await mod.main(argv, {
+    // A normal user ID unless a test sets one, so the tests pass when the test process itself runs as root.
+    uid: NORMAL_UID,
     ...deps,
     stdout: (text) => {
       stdout += text;
@@ -343,10 +358,11 @@ async function runMain(mod: LocalMacCheckModule, argv: string[], deps: MainDeps)
   return { exitCode, stdout, stderr };
 }
 
-/** Asserts that `text` names the stage, the revision (when one was cloned), the exit status and the rerun command. */
+/** Asserts that `text` names the stage, the revision (`none` when nothing was cloned), the exit status and the rerun command. */
 function assertNamesFailure(text: string, where: string, stage: string, revision: string | null, exitCode: number): void {
   assert.ok(text.includes(stage), `${where} names the failing stage ${stage}:\n${text}`);
   if (revision !== null) assert.ok(text.includes(revision.slice(0, 12)), `${where} names the revision ${revision}:\n${text}`);
+  else assert.match(text, /\bnone\b/, `${where} names the revision as none:\n${text}`);
   assert.match(text, new RegExp(`(?:exit|status|code)\\D{0,20}\\b${exitCode}\\b`, 'i'), `${where} names exit status ${exitCode}:\n${text}`);
   assert.ok(text.includes(RERUN), `${where} names the rerun command ${RERUN}:\n${text}`);
 }
@@ -478,7 +494,7 @@ test('REQ-BLD-240 the clone runs with the allow-listed environment and none of t
   assert.equal(readCapture(l.captureDir, 'alpha-step').templateMarker, false, "the clone did not use the parent HOME's git template directory");
 });
 
-test('REQ-BLD-240 a failing clone runs no step, records a null revision and names the clone stage, its exit status and the rerun command', async (t) => {
+test('REQ-BLD-240 a failing clone runs no step, records a null revision and names the clone stage, the revision none, its exit status and the rerun command', async (t) => {
   const mod = await loadModule();
   const l = layout(t);
   const missing = path.join(l.base, 'no-such-repository.git');
@@ -598,7 +614,7 @@ test('REQ-BLD-240 child steps get a fresh temporary HOME that is removed after t
   assert.ok(cap.home !== null && !fs.existsSync(cap.home), 'the child HOME is gone after the run');
 });
 
-test('REQ-BLD-240 child steps see no credential variable, unlisted variable or credential helper', async (t) => {
+test('REQ-BLD-240 child steps see the locale variables and no credential variable, unlisted variable or credential helper', async (t) => {
   const mod = await loadModule();
   const { bare } = bareFixture(t);
   const l = layout(t);
@@ -622,6 +638,9 @@ test('REQ-BLD-240 child steps see no credential variable, unlisted variable or c
     assert.deepEqual(leaked, [], `${name} sees no dropped value under any name`);
     const unexpected = keys.filter((k) => !ALLOWED_CHILD_KEY.test(k) && !osAdded.has(k.toUpperCase()));
     assert.deepEqual(unexpected, [], `${name} sees only allow-listed variables`);
+    for (const locale of ['LANG', 'LANGUAGE', 'LC_ALL']) {
+      assert.equal(cap.env[locale], l.parentEnv[locale], `${name} sees the parent ${locale}`);
+    }
     assert.equal(cap.env.GIT_CONFIG_NOSYSTEM, '1', `${name} runs git without the system configuration`);
     assert.equal(cap.env.GIT_TERMINAL_PROMPT, '0', `${name} runs git without terminal prompts`);
     assert.equal(cap.helper.error, null, `git ran inside ${name}: ${cap.helper.error}`);
@@ -759,23 +778,87 @@ test('REQ-BLD-240 the CLI exits 0 when every step passes and works in the OS tem
   assert.deepEqual([status.ok, status.revision], [true, mainRev]);
 });
 
-test('REQ-BLD-240 refuses an unknown option, naming it, before cloning or writing anything', async (t) => {
+test('REQ-BLD-240 refuses an unknown option, an option without its value, a --repo or --ref starting with - and an ssh or git@ --repo, naming the option, with exit 2 before running or writing anything', async (t) => {
   const mod = await loadModule();
   const { bare } = bareFixture(t);
   const l = layout(t);
-  for (const option of ['--state-dri', '--dry-run']) {
-    const cli = await runMain(mod, ['--repo', bare, option, l.stateDir], {
+  const sd = l.stateDir;
+  const spawned: string[] = [];
+  // Every case names a test state directory, so a wrongly accepted option cannot fall back to the real one.
+  const cases: [string[], string][] = [
+    [['--repo', bare, '--state-dir', sd, '--state-dri', sd], '--state-dri'],
+    [['--repo', bare, '--state-dir', sd, '--dry-run'], '--dry-run'],
+    [['--repo', bare, '--state-dir', sd, '--ref'], '--ref'],
+    // A trailing --repo without its value, after a valid one, so a wrongly accepted value still names no network repository.
+    [['--state-dir', sd, '--repo', bare, '--repo'], '--repo'],
+    [['--state-dir', sd, '--repo', '-viewsesh-invalid'], '--repo'],
+    [['--repo', bare, '--state-dir', sd, '--ref', '-b'], '--ref'],
+    [['--state-dir', sd, '--repo', 'git@viewsesh.invalid:nobul-tech/viewsesh.git'], '--repo'],
+    [['--state-dir', sd, '--repo', 'ssh://git@viewsesh.invalid/nobul-tech/viewsesh.git'], '--repo'],
+  ];
+  for (const [argv, option] of cases) {
+    const cli = await runMain(mod, argv, {
       parentEnv: l.parentEnv,
       tmpRoot: l.tmpRoot,
       steps: captureSteps(l.captureDir),
+      spawn: (command, args) => {
+        spawned.push([command, ...(args ?? [])].join(' '));
+        throw new Error('a refused option starts no process');
+      },
     });
-    assert.notEqual(cli.exitCode, 0, `${option} is refused`);
-    assert.ok(cli.stderr.includes(option), `the error names ${option}:\n${cli.stderr}`);
-    assert.equal(cli.stdout, '', `${option}: nothing but the error is printed`);
+    const shown = JSON.stringify(argv);
+    assert.equal(cli.exitCode, 2, `${shown} is refused with exit 2:\n${cli.stderr}`);
+    assert.ok(cli.stderr.includes(option), `${shown}: the error names ${option}:\n${cli.stderr}`);
+    assert.equal(cli.stdout, '', `${shown}: nothing but the error is printed`);
   }
+  assert.deepEqual(spawned, [], 'no process starts');
   assert.ok(!fs.existsSync(path.join(l.captureDir, 'order.txt')), 'no step ran');
   assert.deepEqual(listTree(l.tmpRoot), [], 'nothing was cloned');
-  assert.ok(!fs.existsSync(path.join(l.stateDir, 'status.json')), 'no status file was written');
+  assert.ok(!fs.existsSync(l.stateDir), 'nothing was written to the state directory');
+});
+
+test("REQ-BLD-240 the first line of check.log names the checker's own revision and the user the check runs as", async (t) => {
+  const mod = await loadModule();
+  const { bare, mainRev } = bareFixture(t);
+  const l = layout(t);
+  const userName = 'viewsesh-check';
+  const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], {
+    parentEnv: l.parentEnv,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir),
+    userName,
+  });
+  assert.equal(cli.exitCode, 0, cli.stderr);
+  const checker = git(REPO_ROOT, ['rev-parse', 'HEAD']);
+  assert.notEqual(checker, mainRev, 'the checker revision differs from the cloned one');
+  const first = fs.readFileSync(path.join(l.stateDir, 'check.log'), 'utf8').split(/\r?\n/)[0] ?? '';
+  assert.ok(first.includes(checker.slice(0, 12)), `the first line names the checker's commit ${checker}: ${first}`);
+  assert.match(first, new RegExp(`\\b${userName}\\b`), `the first line names the user ${userName}: ${first}`);
+});
+
+test('REQ-BLD-240 refuses to run as root (uid 0) with exit 2 before any stage', async (t) => {
+  const mod = await loadModule();
+  const { bare } = bareFixture(t);
+  const l = layout(t);
+  const spawned: string[] = [];
+  const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], {
+    parentEnv: l.parentEnv,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir),
+    uid: 0,
+    userName: 'root',
+    spawn: (command, args) => {
+      spawned.push([command, ...(args ?? [])].join(' '));
+      throw new Error('a run as root starts no process');
+    },
+  });
+  assert.equal(cli.exitCode, 2, `a run as root is refused with exit 2:\n${cli.stderr}`);
+  assert.match(cli.stderr, /\broot\b/, `the error says the check does not run as root:\n${cli.stderr}`);
+  assert.equal(cli.stdout, '', 'nothing but the error is printed');
+  assert.deepEqual(spawned, [], 'no process starts');
+  assert.ok(!fs.existsSync(path.join(l.captureDir, 'order.txt')), 'no stage ran');
+  assert.deepEqual(listTree(l.tmpRoot), [], 'nothing was cloned');
+  assert.ok(!fs.existsSync(l.stateDir), 'nothing was written to the state directory');
 });
 
 test('REQ-BLD-240 default steps after clone are bootstrap, fetch-gitleaks, versions, test and git-preservation, and package.json maps ci:local-mac-check', async () => {
@@ -797,14 +880,38 @@ test('REQ-BLD-240 default steps after clone are bootstrap, fetch-gitleaks, versi
 
 // ---------------------------------------------------------------- REQ-BLD-241
 
+const DAEMON_PLIST = `/Library/LaunchDaemons/${LABEL}.plist`;
+const INSTALL_COPY = /^sudo install -m 644 -o root -g wheel \S+ \/Library\/LaunchDaemons\/tech\.nobul\.viewsesh\.local-mac-check\.plist$/;
+const INSTALL_LOAD = `sudo launchctl bootstrap system ${DAEMON_PLIST}`;
+const REMOVE = `sudo launchctl bootout system/${LABEL}`;
+
+/** Fixed tools and options for --print-launchd; the paths hold XML special characters and the git and python3 folders differ. */
 const LAUNCHD_FIXTURE = {
   nodePath: '/opt/homebrew/Cellar/node/26.15.0/bin/node',
   npmCliPath: '/opt/homebrew/lib/node_modules/npm/bin/npm-cli.js',
-  repoRoot: '/Users/fixture-user/repos/R&D <viewsesh>',
-  stateDir: '/Users/fixture-user/Library/Logs/viewsesh local&check',
-  pathDirs: ['/opt/homebrew/Cellar/node/26.15.0/bin', '/usr/bin', '/opt/homebrew/bin', '/opt/homebrew/bin'],
-  uid: 501,
+  gitDir: '/opt/homebrew/bin',
+  user: 'fixture-user',
+  group: 'fixture-group',
+  repoRoot: '/Users/fixture-user/R&D <viewsesh>',
+  stateDir: '/Users/fixture-user/state & logs',
+  pythonDir: '/Users/fixture-user/.local/python/bin',
 };
+
+/** The options that pass LAUNCHD_FIXTURE to `main --print-launchd`. */
+const FIXTURE_ARGS = [
+  '--user',
+  LAUNCHD_FIXTURE.user,
+  '--group',
+  LAUNCHD_FIXTURE.group,
+  '--repo-root',
+  LAUNCHD_FIXTURE.repoRoot,
+  '--state-dir',
+  LAUNCHD_FIXTURE.stateDir,
+  '--python-dir',
+  LAUNCHD_FIXTURE.pythonDir,
+];
+const FIXTURE_DEPS: MainDeps = { nodePath: LAUNCHD_FIXTURE.nodePath, npmCliPath: LAUNCHD_FIXTURE.npmCliPath, gitDir: LAUNCHD_FIXTURE.gitDir };
+const FIXTURE_PATH = ['/opt/homebrew/Cellar/node/26.15.0/bin', '/opt/homebrew/bin', '/Users/fixture-user/.local/python/bin', ...SYSTEM_PATH_SUFFIX].join(':');
 
 const unescapeXml = (s: string): string =>
   s
@@ -821,7 +928,7 @@ function extractPlist(text: string): string {
   return m[0];
 }
 
-/** The unescaped string value of top-level `key`. */
+/** The unescaped string value of `key`. */
 function plistString(plist: string, key: string): string {
   const m = new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`).exec(plist);
   assert.ok(m !== null, `the plist has a string ${key}`);
@@ -842,42 +949,64 @@ const integerOf = (dict: string, key: string): number | null => {
 };
 const programOf = (plist: string): string[] =>
   [...plistBlock(plist, 'ProgramArguments', 'array').matchAll(/<string>([^<]*)<\/string>/g)].map((m) => unescapeXml(m[1] ?? ''));
-const pathOf = (plist: string): string[] => plistString(plistBlock(plist, 'EnvironmentVariables', 'dict'), 'PATH').split(':');
 
-/** Checks every element REQ-BLD-241 names in `plist`, rendered for LAUNCHD_FIXTURE at hour:minute. */
-function assertLaunchdPlist(plist: string, hour: number, minute: number): void {
+interface ExpectedDaemon {
+  nodePath: string;
+  npmCliPath: string;
+  user: string;
+  group: string;
+  repoRoot: string;
+  stateDir: string;
+  path: string;
+  hour: number;
+  minute: number;
+}
+
+/** Checks every key REQ-BLD-241 names in a LaunchDaemon plist. */
+function assertDaemonPlist(plist: string, e: ExpectedDaemon): void {
   assert.equal(plistString(plist, 'Label'), LABEL);
+  assert.equal(plistString(plist, 'UserName'), e.user, 'the job runs as the dedicated account');
+  assert.equal(plistString(plist, 'GroupName'), e.group, "the job runs with the account's own group");
   assert.deepEqual(
     programOf(plist),
-    [LAUNCHD_FIXTURE.nodePath, LAUNCHD_FIXTURE.npmCliPath, 'run', 'ci:local-mac-check'],
-    'node runs the npm CLI directly, without a shell',
+    [e.nodePath, e.npmCliPath, 'run', 'ci:local-mac-check', '--', '--state-dir', e.stateDir],
+    'node runs the npm CLI directly, without a shell, and the state directory travels in the arguments',
   );
-  assert.equal(plistString(plist, 'WorkingDirectory'), LAUNCHD_FIXTURE.repoRoot);
+  assert.equal(plistString(plist, 'WorkingDirectory'), e.repoRoot);
+  const envDict = plistBlock(plist, 'EnvironmentVariables', 'dict');
+  assert.deepEqual(keysOf(envDict).sort(), ['HOME', 'PATH'], 'the environment holds PATH and HOME only');
+  assert.equal(plistString(envDict, 'PATH'), e.path, 'PATH holds the node, git and python3 folders, each once, then the macOS system folders');
+  assert.equal(plistString(envDict, 'HOME'), `/Users/${e.user}`, "HOME is the account's home");
   const cal = plistBlock(plist, 'StartCalendarInterval', 'dict');
   assert.deepEqual(keysOf(cal).sort(), ['Hour', 'Minute'], 'the job runs daily');
-  assert.deepEqual([integerOf(cal, 'Hour'), integerOf(cal, 'Minute')], [hour, minute]);
-  assert.deepEqual(keysOf(plistBlock(plist, 'EnvironmentVariables', 'dict')), ['PATH'], 'the environment holds PATH only');
-  const pathValue = pathOf(plist);
-  assert.deepEqual(pathValue.slice(-SYSTEM_PATH_SUFFIX.length), SYSTEM_PATH_SUFFIX, `PATH ends with /usr/bin:/bin:/usr/sbin:/sbin (${pathValue.join(':')})`);
-  const head = pathValue.slice(0, -SYSTEM_PATH_SUFFIX.length);
-  const node = head.indexOf('/opt/homebrew/Cellar/node/26.15.0/bin');
-  const brew = head.indexOf('/opt/homebrew/bin');
-  assert.ok(node >= 0 && brew > node, `PATH keeps the given tool directories in order before the system directories (${pathValue.join(':')})`);
-  assert.equal(new Set(pathValue).size, pathValue.length, `PATH lists each directory once (${pathValue.join(':')})`);
-  assert.ok(!pathValue.includes(''), 'PATH has no empty entry');
+  assert.deepEqual([integerOf(cal, 'Hour'), integerOf(cal, 'Minute')], [e.hour, e.minute]);
   for (const key of ['StandardOutPath', 'StandardErrorPath']) {
-    assert.equal(toSlashes(plistString(plist, key)), `${LAUNCHD_FIXTURE.stateDir}/launchd.log`, `${key} is launchd.log in the state directory`);
+    assert.equal(toSlashes(plistString(plist, key)), `${e.stateDir}/launchd.log`, `${key} is launchd.log in the state directory`);
   }
 }
 
-/** A PATH directory holding fake launchctl commands that leave a marker file when run. */
-function fakeLaunchctl(t: TestContext): { bin: string; marker: string } {
-  const dir = tempDir(t, 'viewsesh-lmc-launchctl-');
+/** Checks that `text` names the two install commands and the remove command of the system domain, and no user ID or GUI domain. */
+function assertDaemonCommands(text: string): void {
+  const lines = text.split(/\r?\n/).map((line) => line.replace(/^#\s*/, '').trim());
+  assert.ok(
+    lines.some((line) => INSTALL_COPY.test(line)),
+    `the output names sudo install -m 644 -o root -g wheel <file> ${DAEMON_PLIST}:\n${text}`,
+  );
+  assert.ok(lines.includes(INSTALL_LOAD), `the output names ${INSTALL_LOAD}:\n${text}`);
+  assert.ok(lines.includes(REMOVE), `the output names ${REMOVE}:\n${text}`);
+  assert.ok(!/\bgui\//.test(text) && !text.includes('<uid>'), 'no GUI domain or user ID appears');
+}
+
+/** A PATH folder holding fake launchctl, sudo and install commands that leave a marker file when run. */
+function fakeAdminTools(t: TestContext): { bin: string; marker: string } {
+  const dir = tempDir(t, 'viewsesh-lmc-admin-tools-');
   const bin = path.join(dir, 'bin');
-  const marker = path.join(dir, 'launchctl-ran');
+  const marker = path.join(dir, 'admin-tool-ran');
   fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, 'launchctl'), `#!/bin/sh\necho ran > '${marker}'\n`, { mode: 0o755 });
-  fs.writeFileSync(path.join(bin, 'launchctl.cmd'), `@echo ran> "${marker}"\r\n`);
+  for (const tool of ['launchctl', 'sudo', 'install']) {
+    fs.writeFileSync(path.join(bin, tool), `#!/bin/sh\necho ${tool} >> '${marker}'\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, `${tool}.cmd`), `@echo ${tool}>> "${marker}"\r\n`);
+  }
   return { bin, marker };
 }
 
@@ -896,40 +1025,71 @@ function npmCliScript(): string {
   return hit;
 }
 
-test('REQ-BLD-241 --print-launchd prints the LaunchAgent plist with label, daily time from --at (11:17 by default), program, working directory, PATH-only environment and launchd.log in the state directory', async () => {
+test('REQ-BLD-241 --print-launchd prints a LaunchDaemon plist that runs ci:local-mac-check as the given user daily at --at (11:17 by default), with the state directory in its arguments, PATH and HOME only, and launchd.log in the state directory', async () => {
   const mod = await loadModule();
   assert.equal(mod.LAUNCHD_LABEL, LABEL);
   for (const [at, hour, minute] of [
     ['06:05', 6, 5],
     ['00:00', 0, 0],
     ['23:59', 23, 59],
+    [null, 11, 17],
   ] as const) {
-    const r = await runMain(mod, ['--print-launchd', '--at', at, '--state-dir', LAUNCHD_FIXTURE.stateDir], {
-      ...LAUNCHD_FIXTURE,
-      pathDirs: [...LAUNCHD_FIXTURE.pathDirs],
-    });
-    assert.equal(r.exitCode, 0, `--print-launchd --at ${at} exits 0:\n${r.stderr}`);
-    assertLaunchdPlist(extractPlist(r.stdout), hour, minute);
+    const argv = at === null ? ['--print-launchd', ...FIXTURE_ARGS] : ['--print-launchd', '--at', at, ...FIXTURE_ARGS];
+    const r = await runMain(mod, argv, FIXTURE_DEPS);
+    assert.equal(r.exitCode, 0, `--print-launchd ${at ?? '(default time)'} exits 0:\n${r.stderr}`);
+    assertDaemonPlist(extractPlist(r.stdout), { ...LAUNCHD_FIXTURE, path: FIXTURE_PATH, hour, minute });
+    assertDaemonCommands(r.stdout);
   }
-  const byDefault = await runMain(mod, ['--print-launchd', '--state-dir', LAUNCHD_FIXTURE.stateDir], {
-    ...LAUNCHD_FIXTURE,
-    pathDirs: [...LAUNCHD_FIXTURE.pathDirs],
-  });
-  assert.equal(byDefault.exitCode, 0, byDefault.stderr);
-  assertLaunchdPlist(extractPlist(byDefault.stdout), 11, 17);
 });
 
-test('REQ-BLD-241 renderLaunchd escapes XML, lists each PATH directory once with the macOS system directories last, and fills in the user ID or <uid>', async () => {
+test('REQ-BLD-241 --print-launchd derives the group, checkout, state directory, python3 folder and HOME from --user, viewsesh-check by default', async () => {
   const mod = await loadModule();
-  const r = mod.renderLaunchd({ ...LAUNCHD_FIXTURE, pathDirs: [...LAUNCHD_FIXTURE.pathDirs], hour: 10, minute: 17 });
-  assertLaunchdPlist(r.plist, 10, 17);
-  assert.ok(!r.plist.includes('R&D <viewsesh>'), 'special characters in paths are escaped');
+  for (const [argv, user, hour, minute] of [
+    [['--at', '06:05'], 'viewsesh-check', 6, 5],
+    [['--user', 'ci-mac'], 'ci-mac', 11, 17],
+  ] as const) {
+    const r = await runMain(mod, ['--print-launchd', ...argv], FIXTURE_DEPS);
+    assert.equal(r.exitCode, 0, `--print-launchd ${argv.join(' ')} exits 0:\n${r.stderr}`);
+    assertDaemonPlist(extractPlist(r.stdout), {
+      nodePath: LAUNCHD_FIXTURE.nodePath,
+      npmCliPath: LAUNCHD_FIXTURE.npmCliPath,
+      user,
+      group: user,
+      repoRoot: `/Users/${user}/viewsesh`,
+      stateDir: `/Users/${user}/viewsesh/.git/viewsesh/local-mac-check`,
+      path: ['/opt/homebrew/Cellar/node/26.15.0/bin', '/opt/homebrew/bin', `/Users/${user}/.local/bin`, ...SYSTEM_PATH_SUFFIX].join(':'),
+      hour,
+      minute,
+    });
+    assertDaemonCommands(r.stdout);
+  }
+});
+
+test('REQ-BLD-241 renderLaunchd escapes XML, lists each PATH folder once with the macOS system folders last, and names the system-domain install and remove commands', async () => {
+  const mod = await loadModule();
+  const r = mod.renderLaunchd({
+    nodePath: LAUNCHD_FIXTURE.nodePath,
+    npmCliPath: LAUNCHD_FIXTURE.npmCliPath,
+    user: LAUNCHD_FIXTURE.user,
+    group: LAUNCHD_FIXTURE.group,
+    repoRoot: LAUNCHD_FIXTURE.repoRoot,
+    stateDir: LAUNCHD_FIXTURE.stateDir,
+    pathDirs: ['/opt/homebrew/Cellar/node/26.15.0/bin', '/usr/bin', '/opt/homebrew/bin', '/opt/homebrew/bin'],
+    hour: 10,
+    minute: 17,
+  });
+  assertDaemonPlist(r.plist, {
+    ...LAUNCHD_FIXTURE,
+    path: ['/opt/homebrew/Cellar/node/26.15.0/bin', '/opt/homebrew/bin', ...SYSTEM_PATH_SUFFIX].join(':'),
+    hour: 10,
+    minute: 17,
+  });
+  assert.ok(!r.plist.includes('R&D <viewsesh>') && !r.plist.includes('state & logs'), 'special characters in paths are escaped');
   assert.ok(r.plist.includes('R&amp;D &lt;viewsesh&gt;'), 'the working directory is written as escaped XML');
-  assert.match(r.installCommand, /^launchctl bootstrap gui\/501 \S*tech\.nobul\.viewsesh\.local-mac-check\.plist$/);
-  assert.equal(r.removeCommand, `launchctl bootout gui/501/${LABEL}`);
-  const noUid = mod.renderLaunchd({ ...LAUNCHD_FIXTURE, pathDirs: [...LAUNCHD_FIXTURE.pathDirs], uid: '<uid>', hour: 10, minute: 17 });
-  assert.match(noUid.installCommand, /^launchctl bootstrap gui\/<uid> \S*tech\.nobul\.viewsesh\.local-mac-check\.plist$/);
-  assert.equal(noUid.removeCommand, `launchctl bootout gui/<uid>/${LABEL}`);
+  assert.equal(r.installCommands.length, 2, 'two install commands: copy, then bootstrap');
+  assert.match(r.installCommands[0] ?? '', INSTALL_COPY);
+  assert.equal(r.installCommands[1], INSTALL_LOAD);
+  assert.equal(r.removeCommand, REMOVE);
 });
 
 test('REQ-BLD-241 the printed plist passes plutil -lint on macOS', async (t) => {
@@ -938,10 +1098,7 @@ test('REQ-BLD-241 the printed plist passes plutil -lint on macOS', async (t) => 
     return;
   }
   const mod = await loadModule();
-  const r = await runMain(mod, ['--print-launchd', '--at', '06:05', '--state-dir', LAUNCHD_FIXTURE.stateDir], {
-    ...LAUNCHD_FIXTURE,
-    pathDirs: [...LAUNCHD_FIXTURE.pathDirs],
-  });
+  const r = await runMain(mod, ['--print-launchd', '--at', '06:05', ...FIXTURE_ARGS], FIXTURE_DEPS);
   assert.equal(r.exitCode, 0, r.stderr);
   const lint = spawnSync('plutil', ['-lint', '-'], { input: extractPlist(r.stdout), encoding: 'utf8' });
   assert.equal(lint.status, 0, `plutil -lint accepts the plist: ${lint.stdout}${lint.stderr}`);
@@ -949,7 +1106,7 @@ test('REQ-BLD-241 the printed plist passes plutil -lint on macOS', async (t) => 
 
 test('REQ-BLD-241 --print-launchd prints the install and remove commands and installs, loads or writes nothing', async (t) => {
   const mod = await loadModule();
-  const { bin, marker } = fakeLaunchctl(t);
+  const { bin, marker } = fakeAdminTools(t);
   const parentHome = tempDir(t, 'viewsesh-lmc-print-home-');
   const stateParent = tempDir(t, 'viewsesh-lmc-print-state-');
   const stateDir = path.join(stateParent, 'state');
@@ -959,9 +1116,8 @@ test('REQ-BLD-241 --print-launchd prints the install and remove commands and ins
   process.env.PATH = `${bin}${path.delimiter}${savedPath ?? ''}`;
   let r: { exitCode: number; stdout: string; stderr: string };
   try {
-    r = await runMain(mod, ['--print-launchd', '--at', '06:05', '--state-dir', stateDir], {
-      ...LAUNCHD_FIXTURE,
-      pathDirs: [...LAUNCHD_FIXTURE.pathDirs],
+    r = await runMain(mod, ['--print-launchd', '--at', '06:05', '--user', 'fixture-user', '--repo-root', LAUNCHD_FIXTURE.repoRoot, '--state-dir', stateDir], {
+      ...FIXTURE_DEPS,
       parentEnv: { PATH: process.env.PATH, HOME: parentHome },
       spawn: (command, args) => {
         spawned.push([command, ...(args ?? [])].join(' '));
@@ -972,57 +1128,66 @@ test('REQ-BLD-241 --print-launchd prints the install and remove commands and ins
     process.env.PATH = savedPath;
   }
   assert.equal(r.exitCode, 0, r.stderr);
-  assert.match(r.stdout, /launchctl bootstrap gui\/501 \S*tech\.nobul\.viewsesh\.local-mac-check\.plist/, 'the output names the install command');
-  assert.ok(r.stdout.includes(`launchctl bootout gui/501/${LABEL}`), 'the output names the remove command');
+  assertDaemonCommands(r.stdout);
   assert.deepEqual(spawned, [], 'no process starts');
-  assert.ok(!fs.existsSync(marker), 'launchctl does not run');
+  assert.ok(!fs.existsSync(marker), 'launchctl, sudo and install do not run');
   for (const home of [parentHome, os.homedir()]) {
-    assert.ok(!fs.existsSync(path.join(home, 'Library', 'LaunchAgents')), `nothing is written under ${home}/Library/LaunchAgents`);
+    assert.ok(!fs.existsSync(path.join(home, 'Library')), `nothing is written under ${home}/Library`);
   }
   assert.deepEqual(isolatedHomeTop(), homeBefore, "the test process's HOME is unchanged");
   assert.deepEqual(listTree(parentHome), [], 'the parent HOME is unchanged');
   assert.deepEqual(listTree(stateParent), [], 'printing writes nothing, not even the state directory');
 });
 
-test('REQ-BLD-241 --print-launchd rejects an invalid --at, an unknown option or a run option (--repo, --ref) with a message naming it', async (t) => {
+test('REQ-BLD-241 --print-launchd refuses an invalid --at, --user, --group or directory, root or an underscore account, an unknown option or a run option (--repo, --ref) with a message naming it', async (t) => {
   const mod = await loadModule();
-  const { bin, marker } = fakeLaunchctl(t);
+  const { bin, marker } = fakeAdminTools(t);
   const spawned: string[] = [];
   const savedPath = process.env.PATH;
   process.env.PATH = `${bin}${path.delimiter}${savedPath ?? ''}`;
   const run = (argv: string[]) =>
-    runMain(mod, ['--print-launchd', '--state-dir', LAUNCHD_FIXTURE.stateDir, ...argv], {
-      ...LAUNCHD_FIXTURE,
-      pathDirs: [...LAUNCHD_FIXTURE.pathDirs],
+    runMain(mod, ['--print-launchd', ...argv], {
+      ...FIXTURE_DEPS,
       spawn: (command, args) => {
         spawned.push([command, ...(args ?? [])].join(' '));
         throw new Error('a refused option starts no process');
       },
     });
   try {
-    for (const argv of [['--at', '25:00'], ['--at', '12:60'], ['--at', '7:05'], ['--at', '0705'], ['--at', 'noon'], ['--at', ''], ['--at']]) {
+    // Each refusal: exit 2, nothing on standard output, and an error naming the option and, where the
+    // option has one, its expected form (HH:MM, a short name, an absolute path).
+    const refusals: [string[], string, RegExp | null][] = [
+      ...['25:00', '12:60', '7:05', '7:5', '0705', 'noon', ''].map((v): [string[], string, RegExp] => [['--at', v], '--at', /HH:MM/]),
+      [['--at'], '--at', /HH:MM/],
+      ...['--user', '--group'].flatMap((option) =>
+        ['Root', 'Fixture-User', '1fixture', 'a b', 'fixture/user', '../x', 'a'.repeat(33), ''].map((v): [string[], string, RegExp] => [
+          [option, v],
+          option,
+          /short name|\[a-z_\]/i,
+        ]),
+      ),
+      // root and names starting with _ (macOS system accounts and groups) match the short-name pattern but are refused.
+      ...['--user', '--group'].flatMap((option) => ['root', '_www', '_viewsesh'].map((v): [string[], string, null] => [[option, v], option, null])),
+      [['--att', '06:05'], '--att', null],
+      [['--repo', 'https://example.invalid/viewsesh.git'], '--repo', null],
+      [['--ref', 'main'], '--ref', null],
+    ];
+    for (const option of ['--repo-root', '--state-dir', '--python-dir']) {
+      for (const v of ['relative/dir', './dir', '']) refusals.push([[option, v], option, /absolute/i]);
+    }
+    for (const [argv, option, form] of refusals) {
       const r = await run(argv);
       const shown = JSON.stringify(argv);
-      assert.notEqual(r.exitCode, 0, `${shown} is rejected`);
-      assert.ok(r.stderr.includes('--at'), `${shown}: the message names --at:\n${r.stderr}`);
-      assert.match(r.stderr, /HH:MM/, `${shown}: the message names the HH:MM format`);
+      assert.equal(r.exitCode, 2, `${shown} is refused with exit 2:\n${r.stderr}`);
+      assert.ok(r.stderr.includes(option), `${shown}: the message names ${option}:\n${r.stderr}`);
+      if (form !== null) assert.match(r.stderr, form, `${shown}: the message names the expected form`);
       assert.equal(r.stdout, '', `${shown}: nothing but the error is printed`);
-    }
-    for (const [option, value] of [
-      ['--att', '06:05'],
-      ['--repo', 'https://example.invalid/viewsesh.git'],
-      ['--ref', 'main'],
-    ] as const) {
-      const refused = await run([option, value]);
-      assert.notEqual(refused.exitCode, 0, `--print-launchd with ${option} is refused`);
-      assert.ok(refused.stderr.includes(option), `the message names ${option}:\n${refused.stderr}`);
-      assert.equal(refused.stdout, '', `${option}: nothing but the error is printed`);
     }
   } finally {
     process.env.PATH = savedPath;
   }
   assert.deepEqual(spawned, [], 'no process starts');
-  assert.ok(!fs.existsSync(marker), 'launchctl does not run');
+  assert.ok(!fs.existsSync(marker), 'launchctl, sudo and install do not run');
 });
 
 /** The first folder on `pathValue` (this process's PATH by default) that holds `tool`, or undefined. */
@@ -1035,29 +1200,24 @@ function folderOnPath(tool: string, pathValue: string = process.env.PATH ?? ''):
 }
 
 /**
- * On macOS and Linux, two new folders holding a `git` shim that runs the real
- * git and a `python3` shim, put ahead of PATH, so the git and python3 folders
- * the printed PATH must name are known and lie outside the system folders.
- * Windows keeps PATH as it is.
+ * On macOS and Linux, a new folder holding a `git` shim that runs the real
+ * git, put ahead of PATH, so the git folder the printed PATH must name is
+ * known and lies outside the system folders. Windows keeps PATH as it is.
  */
-function toolShimPath(t: TestContext): string {
+function gitShimPath(t: TestContext): string {
   const current = process.env.PATH ?? '';
   if (process.platform === 'win32') return current;
   const realGitDir = folderOnPath('git', current);
   assert.ok(realGitDir !== undefined, 'git is on PATH');
-  const dir = tempDir(t, 'viewsesh-lmc-shims-');
-  const gitDir = path.join(dir, 'git-bin');
-  const pythonDir = path.join(dir, 'python-bin');
+  const gitDir = path.join(tempDir(t, 'viewsesh-lmc-shims-'), 'git-bin');
   fs.mkdirSync(gitDir);
-  fs.mkdirSync(pythonDir);
   fs.writeFileSync(path.join(gitDir, 'git'), `#!/bin/sh\nexec '${path.join(realGitDir, 'git')}' "$@"\n`, { mode: 0o755 });
-  fs.writeFileSync(path.join(pythonDir, 'python3'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
-  return [gitDir, pythonDir, current].join(path.delimiter);
+  return [gitDir, current].join(path.delimiter);
 }
 
-test('REQ-BLD-241 npm run ci:local-mac-check -- --print-launchd fills in this Node, npm CLI, checkout, the node, git and python3 folders of PATH and the default state directory', (t) => {
+test('REQ-BLD-241 npm run ci:local-mac-check -- --print-launchd fills in the printing Node, npm CLI and git folder and the viewsesh-check defaults', (t) => {
   const npmCli = npmCliScript();
-  const childPath = toolShimPath(t);
+  const childPath = gitShimPath(t);
   const r = spawnSync(process.execPath, [npmCli, 'run', '--silent', 'ci:local-mac-check', '--', '--print-launchd'], {
     cwd: REPO_ROOT,
     env: { ...process.env, PATH: childPath },
@@ -1067,30 +1227,24 @@ test('REQ-BLD-241 npm run ci:local-mac-check -- --print-launchd fills in this No
   assert.equal(r.status, 0, `npm run ci:local-mac-check -- --print-launchd exits 0: ${r.error?.message ?? ''}\n${r.stdout}\n${r.stderr}`);
   const plist = extractPlist(r.stdout);
   const program = programOf(plist);
-  assert.equal(realDir(program[0] ?? ''), realDir(process.execPath), 'ProgramArguments starts with this Node');
+  assert.equal(realDir(program[0] ?? ''), realDir(process.execPath), 'ProgramArguments starts with the printing Node');
   assert.equal(realDir(program[1] ?? ''), realDir(npmCli), 'then the npm CLI script that ran the command');
-  assert.deepEqual(program.slice(2), ['run', 'ci:local-mac-check']);
-  assert.equal(realDir(plistString(plist, 'WorkingDirectory')), realDir(REPO_ROOT), 'the job runs in this checkout');
-  const toolDirs = [path.dirname(process.execPath), folderOnPath('git', childPath), folderOnPath('python3', childPath)].filter(
+  const user = 'viewsesh-check';
+  const stateDir = `/Users/${user}/viewsesh/.git/viewsesh/local-mac-check`;
+  assert.deepEqual(program.slice(2), ['run', 'ci:local-mac-check', '--', '--state-dir', stateDir]);
+  const toolDirs = [path.dirname(process.execPath), folderOnPath('git', childPath), `/Users/${user}/.local/bin`].filter(
     (d): d is string => d !== undefined && !SYSTEM_PATH_SUFFIX.includes(d),
   );
-  const printedPath = plistString(plistBlock(plist, 'EnvironmentVariables', 'dict'), 'PATH');
-  const python = folderOnPath('python3', childPath);
-  if (python !== undefined) assert.ok(printedPath.includes(python), `the python3 folder ${python} is on the LaunchAgent PATH (${printedPath})`);
-  assert.equal(
-    printedPath,
-    [...new Set(toolDirs), ...SYSTEM_PATH_SUFFIX].join(':'),
-    'PATH holds the node, git and python3 folders found on PATH, each once and in that order, then the macOS system folders',
-  );
-  const commonGitDir = toSlashes(git(REPO_ROOT, ['rev-parse', '--path-format=absolute', '--git-common-dir'])).replace(/\/+$/, '');
-  for (const key of ['StandardOutPath', 'StandardErrorPath']) {
-    assert.equal(
-      toSlashes(plistString(plist, key)),
-      `${commonGitDir}/viewsesh/local-mac-check/launchd.log`,
-      `${key} is launchd.log in the default state directory`,
-    );
-  }
-  const uid = typeof process.getuid === 'function' ? String(process.getuid()) : '<uid>';
-  assert.ok(r.stdout.includes(`launchctl bootstrap gui/${uid} `), `the install command names gui/${uid}`);
-  assert.ok(r.stdout.includes(`launchctl bootout gui/${uid}/${LABEL}`), `the remove command names gui/${uid}`);
+  assertDaemonPlist(plist, {
+    nodePath: program[0] ?? '',
+    npmCliPath: program[1] ?? '',
+    user,
+    group: user,
+    repoRoot: `/Users/${user}/viewsesh`,
+    stateDir,
+    path: [...new Set(toolDirs), ...SYSTEM_PATH_SUFFIX].join(':'),
+    hour: 11,
+    minute: 17,
+  });
+  assertDaemonCommands(r.stdout);
 });
