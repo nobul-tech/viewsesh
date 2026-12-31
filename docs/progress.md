@@ -89,6 +89,17 @@ pull-based local macOS check for
     supplement as `REF-0008-13` to `28` with no requirement row changed,
     leaving about 44,000 characters of `rfc-reviewer` room for `#426`;
     `rfc-reviewer` returned `VERDICT: pass` in Round 4.
+  - [#540](https://github.com/nobul-tech/viewsesh/pull/540) (squash SHA once
+    merged): records `D2f16-038` to `D2f16-040` in
+    [decisions.md](decisions.md) v1.91 and extends `D2f16-034`: Markdown,
+    HTML or JSON over plain `.txt` (noted in the root and `docs/` guides),
+    research Markdown linted without agent verdicts, replaying private
+    branches while merging `main` into open ones, and soft limits for the
+    size caps on generated summary and index files.
+    [#528](https://github.com/nobul-tech/viewsesh/issues/528) (v0.0; blocked
+    by `#426`) makes budget and summary cap overflows non-blocking, and
+    [#533](https://github.com/nobul-tech/viewsesh/issues/533) (v0.0) carries
+    out the research lint rule.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
