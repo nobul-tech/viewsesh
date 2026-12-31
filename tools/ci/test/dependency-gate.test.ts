@@ -86,7 +86,8 @@ function makeGitRepo(t: test.TestContext, headUpdates: Record<string, string>): 
   return { repo, base, head: git(repo, ['rev-parse', 'HEAD']) };
 }
 
-type MockRoute = { status?: number; body?: unknown; headers?: Record<string, string> };
+/** A mock response; `bodyError` makes the body read reject with that message after the status and headers arrived. */
+type MockRoute = { status?: number; body?: unknown; headers?: Record<string, string>; bodyError?: string };
 type Routes = Record<string, MockRoute | ((attempt: number) => MockRoute)>;
 type RepoCtx = { repo: string; base: string; head: string };
 
@@ -100,7 +101,14 @@ function mockDeps(routes: Routes): { deps: GateDeps; calls: string[] } {
     counts.set(url, n + 1);
     const h = routes[url];
     const spec = typeof h === 'function' ? h(n) : (h ?? { status: 404, body: { error: 'not found' } });
-    return new Response(typeof spec.body === 'string' ? spec.body : JSON.stringify(spec.body ?? {}), {
+    const message = spec.bodyError;
+    const body =
+      message !== undefined
+        ? new ReadableStream<Uint8Array>({ start: (c) => c.error(new TypeError(message)) })
+        : typeof spec.body === 'string'
+          ? spec.body
+          : JSON.stringify(spec.body ?? {});
+    return new Response(body, {
       status: spec.status ?? 200,
       headers: { 'content-type': 'application/json', ...(spec.headers ?? {}) },
     });
@@ -1006,14 +1014,22 @@ test('REQ-BLD-270 dependency-gate prints a malformed bundleVersion in rejected-v
   }
 });
 
-test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the requested tag codeql-bundle-v2.27.4 and the remedy on a bundle Release HTTP 404, with one request and no fallback', async (t) => {
-  const r = await runAt(cqlPr(t), cqlRoutes({}, { [BUNDLE_2274_URL]: httpStatus(404) }), NOW);
-  assert.equal(r.res.exitCode, 1, show('bundle HTTP 404', r));
-  assert.ok(
-    r.res.violations.some((v) => v.includes(CQL_OLD) && v.includes('codeql-bundle-v2.27.4') && v.includes('pr.yml')),
-    show('bundle HTTP 404', r),
-  );
-  assert.deepEqual(bundleRequests(r.calls), [BUNDLE_2274_URL], show('bundle HTTP 404', r));
+test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the requested tag codeql-bundle-v2.27.4 and the remedy on a bundle Release HTTP 404 or a bundle Release with no published_at, with one request and no fallback', async (t) => {
+  const ctx = cqlPr(t);
+  // [label, bundle Release route]; a Release with no readable published_at has no age, so the gate rejects it (REQ-HRN-071).
+  const cases: Array<[string, MockRoute]> = [
+    ['bundle HTTP 404', httpStatus(404)],
+    ['bundle Release with no published_at', { body: { tag_name: 'codeql-bundle-v2.27.4' } }],
+  ];
+  for (const [label, route] of cases) {
+    const r = await runAt(ctx, cqlRoutes({}, { [BUNDLE_2274_URL]: route }), NOW);
+    assert.equal(r.res.exitCode, 1, show(label, r));
+    assert.ok(
+      r.res.violations.some((v) => v.includes(CQL_OLD) && v.includes('codeql-bundle-v2.27.4') && v.includes('pr.yml')),
+      show(label, r),
+    );
+    assert.deepEqual(bundleRequests(r.calls), [BUNDLE_2274_URL], show(label, r));
+  }
 });
 
 test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the requested path src/defaults.json and the remedy when src/defaults.json returns HTTP 404, with one request and no bundle lookup', async (t) => {
@@ -1065,6 +1081,35 @@ test('REQ-BLD-270 dependency-gate exits 2 naming endpoint and status or error af
   const recovered = await runAt(ctx, cqlRoutes({}, { [BUNDLE_2274_URL]: (n) => (n < 3 ? httpStatus(500) : bundleOk) }), NOW);
   assert.equal(recovered.res.exitCode, 0, show('bundle HTTP 500 three times, then 200', recovered));
   assert.deepEqual(bundleRequests(recovered.calls), Array(4).fill(BUNDLE_2274_URL), show('bundle HTTP 500 three times, then 200', recovered));
+});
+
+test('REQ-BLD-270 dependency-gate exits 2 naming the endpoint after four attempts when the src/defaults.json or bundle Release response body read rejects after an HTTP 200 status and headers (a network error), rather than crashing', async (t) => {
+  const ctx = cqlPr(t);
+  // The connection drops after the status line and headers: the status is 200, then reading the body rejects as fetch does.
+  const dropped: MockRoute = { bodyError: 'terminated' };
+  const cases: Array<[string, string]> = [
+    ['src/defaults.json body read rejects on all four attempts', defaultsUrl(CQL_OLD)],
+    ['bundle Release body read rejects on all four attempts', BUNDLE_2274_URL],
+  ];
+  for (const [label, url] of cases) {
+    const { deps, calls } = mockDeps(cqlRoutes({}, { [url]: dropped }));
+    // A crash (a rejection that is not the gate's own exit-2 report) is recorded and fails the assertions below.
+    const settled = await runDependencyGate(ctx, { ...deps, now: () => NOW }).then(
+      (res) => ({ res, crash: undefined as unknown }),
+      (crash: unknown) => ({ res: undefined, crash }),
+    );
+    const detail = `${label}\ncrash: ${settled.crash instanceof Error ? settled.crash.stack : String(settled.crash)}\nrequests:\n${calls.join('\n')}`;
+    assert.equal(settled.crash, undefined, detail);
+    assert.ok(settled.res, detail);
+    const r = { res: settled.res, calls };
+    assert.equal(r.res.exitCode, 2, show(label, r));
+    assert.ok(
+      r.res.violations.some((v) => v.includes(url)),
+      show(label, r),
+    );
+    // A network error is retried three times: four attempts and no fifth.
+    assert.equal(calls.filter((u) => u === url).length, 4, show(label, r));
+  }
 });
 
 /**

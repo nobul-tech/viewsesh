@@ -2528,7 +2528,7 @@ test('REQ-BLD-272 checkDependabot passes the live file and a file excluding both
   assert272(neither, ['github-actions', 'exclude-patterns', CODEQL_ACTION_PKG]);
 });
 
-test('REQ-BLD-272 checkDependabot fails either CodeQL entry spelled github/codeql-action with no wildcard, a CodeQL ignore entry narrowed by update-types and a zizmor-action ignore entry narrowed by versions, naming ecosystem, field and each missing or narrowed exclusion with the YAML snippet', (t) => {
+test('REQ-BLD-272 checkDependabot fails either CodeQL entry spelled github/codeql-action with no wildcard and a CodeQL or zizmor-action ignore entry narrowed by update-types or by versions, naming ecosystem, field and each missing or narrowed exclusion with the YAML snippet', (t) => {
   const valid = validDependabotYml();
   const ignoreLine = `      - dependency-name: "${CODEQL_ACTION_PKG}"\n`;
   const zizmorLine = '      - dependency-name: zizmorcore/zizmor-action\n';
