@@ -6,10 +6,10 @@ order and timing.
 
 ## 2026-12-30: session 04abba90 (Claude Code, 2f16)
 
-Finished [#454](https://github.com/nobul-tech/viewsesh/issues/454): dated
-tool-evaluation snapshots became reference-check archives, a repo-wide
-citation sweep cleared every blocking `audit:refs` finding, and
-`npm run audit:refs` joined `npm run check` and the CI `guard` job.
+Delivered [#454](https://github.com/nobul-tech/viewsesh/issues/454) in open
+PR `#485`: dated tool-evaluation snapshots become reference-check archives, a
+repo-wide citation sweep clears every blocking `audit:refs` finding, and
+`npm run audit:refs` joins `npm run check` and the CI `guard` job.
 
 - **Done:**
   - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (squash SHA once
