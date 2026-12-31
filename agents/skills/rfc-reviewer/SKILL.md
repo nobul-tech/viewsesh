@@ -109,12 +109,12 @@ In Antigravity, custom `.agents/agents/rfc-reviewer.md` subagents limit
   session's write-scope check
   ([RFC-0005](../../../rfcs/0005-agent-harness.md#security-and-privacy)).
 
-With `REQ-HRN-183` (`D8efc-002`) file-write permissions active across all
-generated subagents, the orchestrator writes the durable report directly under
-`docs/engineering/reviews/rfcs/`, while the calling session or mission runs
-the write-scope check (`git status --porcelain` and `git diff --stat` before
-`git add`, reverting any path other than the assigned report), runs
-`npm run check:review -- <path>` and owns `git add`, `commit` and `push`.
+On the harnesses `REQ-HRN-183` (`D8efc-002`) names, the orchestrator writes
+the durable report directly under `docs/engineering/reviews/rfcs/`; the
+calling session or mission runs the write-scope check and validation of
+workflow steps 3 and 4 in
+[RRR-TEMPLATE.md](../../../docs/engineering/reviews/RRR-TEMPLATE.md#persistence-and-validation-workflow)
+(step 2 holds the fallback) and owns `git add`, `commit` and `push`.
 
 ### Claude Code pass-worker runtime note
 
@@ -264,7 +264,10 @@ finding during consolidation:
    post-revision transitions satisfy `openTotal(r) >= openTotal(r-1)` where
    `openTotal = OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK` (three
    consecutive rounds without strict decrease), or the review reaches the
-   finite ceiling `Round 5` with any open finding. Direct recording the
+   finite ceiling `Round 5` with any open finding, applied to each RFC of a
+   pull request as
+   [Synchronized rounds](../../../rfcs/0000-rfc-process.md#synchronized-rounds)
+   states. Direct recording the
    trade-off and suggested resolution in `## Unresolved questions` and raising a
    session RFI (`D7141-071`), then record the ruling as `Ruled` and rerun
    `rfc-reviewer` verification.
