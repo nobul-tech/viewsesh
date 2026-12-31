@@ -227,7 +227,8 @@ a recorded limit with its owner:
   (REQ-BLD-240, 241); owner: the author of the #473 pull request;
   tracker: #473.
 - Creating the dedicated group and standard account on the maintainer's
-  Mac, giving the account its runner checkout and `python3`, and
+  Mac, giving the account its runner checkout, the pinned Node and
+  `python3`, and
   installing and loading the printed LaunchDaemon, by the runbook
   [REF-0008-06](0008-repository-build-release-reference.md#ref-0008-06)
   (D2f16-013); owner: the commander, whose authentication the steps need;
@@ -252,8 +253,9 @@ a recorded limit with its owner:
   revisited when #374's run is recorded; the `REQ-BLD-240 environment:`
   test comes with #483.
 - [RFC-0004](../../../rfcs/0004-threat-model.md): map REQ-BLD-240 and 241
-  into its threat table with the shared-machine residual (RFC-0008,
-  "Unresolved questions"); owner: the session commander; tracker: #484,
+  into its threat table with the shared-machine residual (the limits of
+  [REF-0008-08](0008-repository-build-release-reference.md#ref-0008-08));
+  owner: the session commander; tracker: #484,
   whose scope covers T13, T14, T16 and T26.
 - `README.md`: its platform notes still say a macOS failure opens an issue
   and call macOS CI-tested; change both to the best-effort jobs and the

@@ -179,7 +179,7 @@ Install and load the job:
 
 | Step | Command | What it does | Verify |
 | --- | --- | --- | --- |
-| 12 | `sudo -u viewsesh-check -H env PATH=/Users/viewsesh-check/.local/node/bin:/usr/bin:/bin npm --prefix /Users/viewsesh-check/viewsesh run --silent ci:local-mac-check -- --print-launchd > <file>` | Prints the property list as the account, with its own Node first on `PATH`, so `ProgramArguments` and the plist's `PATH` name that Node; the redirect writes `<file>` as the commander, and the install, load and unload commands show on the terminal. The command itself writes nothing | `plutil -lint <file>` reports OK. Read the whole file before installing it as root and compare its key set with the plist table of REF-0008-08: exactly `Label`, `UserName`, `GroupName`, `ProgramArguments`, `WorkingDirectory`, `EnvironmentVariables` (`PATH` and `HOME` only) and `StartCalendarInterval`, with `UserName` and `GroupName` `viewsesh-check` and `ProgramArguments` starting with `/Users/viewsesh-check/.local/node/bin/node`. Any other key, or a different value, stops the install |
+| 12 | `sudo -u viewsesh-check -H env PATH=/Users/viewsesh-check/.local/node/bin:/usr/bin:/bin npm --prefix /Users/viewsesh-check/viewsesh run --silent ci:local-mac-check -- --print-launchd > <file>` | Prints the property list as the account, with its own Node first on `PATH`, so `ProgramArguments` and the plist's `PATH` name that Node; the redirect writes `<file>` as the commander, and the install, load and unload commands show on the terminal. The command itself writes nothing | `plutil -lint <file>` reports OK. Before installing it as root, read what `plutil -p <file>` prints, which is the parsed property list and not the XML text, and compare its key set with the plist table of REF-0008-08: exactly `Label`, `UserName`, `GroupName`, `ProgramArguments`, `WorkingDirectory`, `EnvironmentVariables` (`PATH` and `HOME` only) and `StartCalendarInterval`, with `UserName` and `GroupName` `viewsesh-check` and `ProgramArguments` starting with `/Users/viewsesh-check/.local/node/bin/node`. Any other key, or a different value, stops the install |
 | 13 | `sudo install -m 644 -o root -g wheel <file> /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist` | Copies the plist into place, owned by `root:wheel` and writable by root alone, so no other account can change what the job runs | `ls -l` on the installed file shows `-rw-r--r-- root wheel` |
 | 14 | `sudo launchctl bootstrap system /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist` | Loads the job into the system domain, after which it runs daily at the set time | `sudo launchctl print system/tech.nobul.viewsesh.local-mac-check` prints the job |
 | 15 | `sudo launchctl kickstart system/tech.nobul.viewsesh.local-mac-check` | Starts one run at once, the first proof after installing | when the run ends, the first line of `check.log` names user and group `viewsesh-check` and `status.json` reads `ok: true` (read both as in the next table). If no `check.log` appears, use the "Diagnose" row |
@@ -190,7 +190,7 @@ Afterwards:
 | --- | --- | --- |
 | Read the status or the log | `sudo -u viewsesh-check cat -v /Users/viewsesh-check/viewsesh/.git/viewsesh/local-mac-check/status.json`, and the same for `check.log` | The account's home is closed to other accounts. Treat both files as data from an untrusted source; `cat -v` shows control characters as text instead of sending them to the terminal |
 | Diagnose a run that leaves no `check.log` or a stale status | `sudo launchctl print system/tech.nobul.viewsesh.local-mac-check` shows the job's state and last exit status; `sudo launchctl kickstart -k system/tech.nobul.viewsesh.local-mac-check` stops a hung run and starts a new one; `sudo -u viewsesh-check -H env -i HOME=/Users/viewsesh-check PATH=<the PATH of the installed plist> /Users/viewsesh-check/.local/node/bin/npm --prefix /Users/viewsesh-check/viewsesh run ci:local-mac-check -- --state-dir /Users/viewsesh-check/viewsesh/.git/viewsesh/local-mac-check` runs the job's command in the terminal | Under launchd, output printed before `check.log` exists is discarded, so an early failure (a refused option, an unwritable state directory, npm or Node missing) shows only as an exit status; the terminal run prints the error |
-| Run `npm run check` before a release (REQ-BLD-243) | bring the runner checkout to the release's commit (`sudo -u viewsesh-check -H git -C /Users/viewsesh-check/viewsesh fetch origin`, then `... reset --hard <commit>`, then step 10), then `sudo -u viewsesh-check -H env -i HOME=/Users/viewsesh-check PATH=<the PATH of the installed plist> /Users/viewsesh-check/.local/node/bin/npm --prefix /Users/viewsesh-check/viewsesh run check` | Runs as the account, so `main`'s code stays away from the maintainer's files. Record the commit and the exit status in the release's validation report; if it fails, the release waits for a fix and a repeat run. Afterwards update the runner checkout |
+| Run `npm run check` before a release (REQ-BLD-243) | bring the runner checkout to the release's commit (`sudo -u viewsesh-check -H git -C /Users/viewsesh-check/viewsesh fetch origin`, then `... reset --hard <commit>`, then step 10), then `sudo -u viewsesh-check -H env -i HOME=/Users/viewsesh-check PATH=<the PATH of the installed plist> /Users/viewsesh-check/.local/node/bin/npm --prefix /Users/viewsesh-check/viewsesh run check` | Runs as the account, so `main`'s code stays away from the maintainer's files. Record the commit, the account and the exit status in the release's validation report; if it fails, the release waits for a fix and a repeat run. Afterwards update the runner checkout |
 | Run the check by hand | step 15 | Runs as the account with the plist's environment and writes the same state directory as the scheduled runs |
 | Update the runner checkout | `sudo -u viewsesh-check -H git -C /Users/viewsesh-check/viewsesh fetch origin`, then `... reset --hard origin/main`, then `... clean -ffdx`, then step 10 | Moves the checker to the head of `main` and discards every local change in the working tree, `node_modules` included; the state directory under `.git/` stays. Take it when the first line of `check.log` shows a checker revision behind `main`. It runs git and npm as the account and trusts the account's `.git/` and configuration files, so after an unexplained failure or any sign of tampering use "Remove the account" and set up afresh |
 | Renew after `.node-version` or `.python-version` changes | for Node, remove `/Users/viewsesh-check/.local/node` as the account and repeat steps 8 and 9 with the new release; for Python, install the new release where the account can read it and repoint the link of step 11; then update the runner checkout, and when the Node moved, "Remove the job" and steps 12 to 14 | The plist names the Node binary that printed it. The account's own Node sits at a fixed path, so a new release unpacked there keeps the plist valid, and reprinting it is the safe habit; an upgrade of the Mac's own Node (`brew upgrade node`) leaves the job untouched. Until the renewal the `bootstrap` or `versions` stage fails with the mismatch it names |
@@ -246,7 +246,7 @@ finding:
 | An `if:` on a required job, which would let it end as skipped | REQ-BLD-239 | remove the `if:`, or split the work into another job |
 | `issues: write` on a required job of `platforms.yml` | REQ-BLD-239 | remove the permission |
 | A `runs-on` the check cannot resolve, such as `${{ matrix.missing }}` (a matrix key the job does not define) or `${{ fromJSON(vars.RUNNERS) }}` (a value computed outside the file), or a label of no known OS | REQ-BLD-239 | name the runner by a literal label or a matrix key of the job |
-| `issues: write` on a job of another workflow that the issue-writer list below does not name, or at the workflow level of any workflow, `platforms.yml` included | REQ-BLD-244 | remove the permission |
+| `issues: write` on a job of another workflow that the issue-writer list of RFC-0008's Design, "CI workflows", does not name, or at the workflow level of any workflow, `platforms.yml` included | REQ-BLD-244 | remove the permission |
 | `permissions: write-all` at the workflow level of any workflow, `platforms.yml` included, or on a job that is no macOS job of `platforms.yml` | REQ-BLD-244 | name the permissions the job needs |
 
 `bootstrap` sets `timeout-minutes: 20` (REQ-BLD-238), and so does
@@ -333,7 +333,9 @@ version (referenced from
 [RFC-0008, "Local macOS check"](../../../rfcs/0008-repository-build-release.md);
 REQ-BLD-240, 241, 243; D1062-009, D2f16-013). RFC-0008's Design cites
 this section for the details its requirements name. Section names in
-quotation marks are RFC-0008's, and sources named S25 are RFC-0008's.
+quotation marks are RFC-0008's, except "Scheduled job and its account",
+which is the part of this section under that bold title; sources named
+S25 are RFC-0008's.
 
 What the check covers, and what it leaves out (P8):
 
@@ -445,8 +447,12 @@ removes before it exits, on success and on failure.
 The state directory is `viewsesh/local-mac-check/` in the common git
 directory of the checkout the command runs from, which git never tracks;
 `--state-dir` names another, and the command creates the directory when
-it is missing. Its write check before the first stage can leave an empty
-`status.json` behind when a first run stops early, so a reader treats a
+it is missing. Its write check before the first stage opens
+`status.json` for appending and then writes the first line of
+`check.log`. A start it refuses there therefore leaves an earlier run's
+`status.json` as it was, and on a first run whose `check.log` cannot be
+written it leaves an empty `status.json` behind, the one file a refused
+start can write (TC-0008-103); a reader, #478's included, treats a
 `status.json` it cannot parse as a failing status. Each run replaces two
 files there and writes nothing else outside the temporary directory:
 
@@ -469,9 +475,9 @@ release other than the pinned one) on the Mac. Either way the check is
 rerun as the account until `status.json` reads `ok: true` (D1062-009,
 D40ff-008). A local failure opens no issue, so it has no row in RFC-0014's
 "Actions"; #478 decides whether the status reader opens one. The status
-and log hold stage names, exit statuses, times, the revision, a user name
-and test output only, and only the failure line and the status fields are
-quoted into an issue or pull request (D7141-029).
+and log hold stage names, exit statuses, times, the revision, a user
+name, a group name and test output only, and only the failure line and
+the status fields are quoted into an issue or pull request (D7141-029).
 
 **Scheduled job and its account.**
 
@@ -561,7 +567,7 @@ shows in the first line of `check.log`.
 | `GroupName` | the account's group, `--group` |
 | `ProgramArguments` | the absolute paths of the Node binary and of npm's CLI script that ran the command, then `run`, `ci:local-mac-check`, `--`, `--state-dir` and the state directory; no shell. The state directory always travels in the arguments |
 | `WorkingDirectory` | the repository root, `--repo-root` |
-| `EnvironmentVariables` | exactly two: `PATH`, holding the Node directory, the `git` directory (both resolved from the `PATH` of the shell that ran the command) and the Python directory, in that order, then `/usr/bin`, `/bin`, `/usr/sbin` and `/sbin`, each directory once; and `HOME`, `/Users/<user>` |
+| `EnvironmentVariables` | exactly two: `PATH`, holding the Node directory, the `git` directory (both resolved from the `PATH` of the shell that ran the command) and the Python directory, in that order, then `/usr/bin`, `/bin`, `/usr/sbin` and `/sbin`, each directory once. A directory that is one of those four system directories appears only in that system part, so when `git` is in `/usr/bin` the Python directory still comes before `/usr/bin` and Apple's `python3` cannot precede the pinned one (TC-0008-104); and `HOME`, `/Users/<user>` |
 | `StartCalendarInterval` | `Hour` and `Minute` of `--at`, in local time |
 
 The plist sets neither `StandardOutPath` nor `StandardErrorPath`. launchd
@@ -612,7 +618,7 @@ default names, is
 `status.json` is the one status file that counts as local macOS proof.
 The account's home is closed to other accounts, so the maintainer reads
 the files as the account
-(`sudo -u viewsesh-check cat <path>`, REF-0008-06); how the reader of
+(`sudo -u viewsesh-check cat -v <path>`, REF-0008-06); how the reader of
 issue #478 gets access is that issue's to decide. The command run from the
 maintainer's own checkout writes that checkout's state directory instead
 and is for the unit tests with injected stages, not for running `main`'s
@@ -630,7 +636,9 @@ failed check that is not explained, or any sign of tampering, the remedy
 is therefore the runbook's "Remove the account" row and a fresh setup.
 The plist is printed as the account from its checkout while that
 checkout is fresh, right after it is cloned or restored, and the
-commander reads the printed file before he installs it as root. And
+commander reads the parsed plist (`plutil -p`, step 12 of REF-0008-06)
+before he installs it as root; a plist reprinted after a restore is
+trusted only as far as that reading goes. And
 whoever reads the account's files, the reader of #478 included, treats
 them as data from an untrusted source: a status is evidence that the
 tests ran, and no proof against code written to deceive the check.

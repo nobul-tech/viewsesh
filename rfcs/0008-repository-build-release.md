@@ -1478,12 +1478,13 @@ The workflow check resolves each job's `runs-on` through its matrix keys,
 one requirement, with its repair. The defect table that REQ-BLD-237, 238,
 239 and 244 cite as this section's is
 [REF-0008-07](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-07),
-kept there for length and part of this design. Its rules in short: a job
-on a macOS runner is judged under REQ-BLD-237 alone; a fault in
-`report-failure`'s own `needs` or condition is REQ-BLD-239's, as is a
-`runs-on` that resolves to no known OS, which fails closed; and
-`issues: write` outside the issue-writer list or at workflow level, and
-`permissions: write-all`, are REQ-BLD-244's.
+kept there for length and part of this design. Rows that cite
+REF-0008-07 or REF-0008-08 rely on tables outside
+`COMPLIANCE_TRIGGER_PREFIXES` (D8326-014), so both sections change only
+by an amendment of this RFC that `rfc-reviewer` reviews, with a new ID
+when a cited obligation changes (REQ-GOV-026); owner: the session
+commander; revisit trigger: an unreviewed edit that changes a row's
+meaning adds the file to that list.
 
 `bootstrap` and every best-effort job set `timeout-minutes: 20`
 (REQ-BLD-237, 238). `report-failure` alone in `platforms.yml` holds
@@ -1681,7 +1682,8 @@ REQ-BLD-240) runs six stages in order on a fresh anonymous clone of
 and an environment built from an allow-list that drops every credential
 variable. A run writes `status.json` and `check.log` in its state
 directory and nothing else outside its temporary directory, and exits 0,
-1 for a failed stage, or 2 for a start it refuses.
+1 for a failed stage, or 2 for a start it refuses or a late write of
+the log or the status file that fails.
 
 The scheduled run is a LaunchDaemon that runs as a dedicated standard
 account with a group of its own, never as the maintainer (D2f16-013).
@@ -1694,11 +1696,9 @@ The details that REQ-BLD-240, 241 and 243 cite as this section's are
 kept in the reference supplement for length and are part of this design:
 
 - [REF-0008-08](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-08):
-  what the check covers and leaves out, the stages, the `GITHUB_PATH`
-  rule, the options and the forms they accept, the child environment,
-  the two files and the exit statuses, the account, the printer's
-  options, refusals and plist keys, the failure action and the limits of
-  this version;
+  coverage, stages, options, child environment, files and exit
+  statuses, the account, the printer and its plist, the failure action
+  and limits;
 - [REF-0008-06](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-06):
   the setup runbook.
 
