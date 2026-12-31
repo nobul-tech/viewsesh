@@ -58,6 +58,7 @@
     "secret-scan": "node tools/ci/src/secret-scan.ts --staged",
     "ci:workflow-lint": "node tools/ci/src/workflow-lint.ts",
     "ci:versions": "node tools/ci/src/versions.ts",
+    "ci:local-mac-check": "node tools/ci/src/local-mac-check.ts",
     "ci:release": "node tools/ci/src/release.ts",
     "build-info": "node tools/build-info/src/build-info.ts",
     "ci:merge": "node tools/ci/src/merge.ts",
