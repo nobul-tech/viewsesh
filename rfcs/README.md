@@ -121,7 +121,7 @@ governance and `issue-preflight` (#425, D2ffd-006).
 | `REQ-DOC-001` to `049` | 0021 (sources, indexing and citations) |
 | `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `309` | 0005 (shared harness capabilities) |
 | `REQ-HRN-083` to `099` | 0005 (PR hooks and `pr-ship`, 65ce-12, #200, v0.0) |
-| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, D8326-014, D8326-016, D8efc-002 and D2ffd-002: `171`–`184` and `293` defined, `170` folded into `172`; `185`–`199` and `294`–`299` open, #201, #424, #426) |
+| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, D8326-014, D8326-016, D8efc-002 and D2ffd-002: `171`–`185` and `293` defined, `170` folded into `172`; `186`–`199` and `294`–`299` open, #201, #424, #426) |
 | `REQ-HRN-300` to `305` | 0005 (attestation probes and writes, 65ce-22, #177, v0.0) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation, 200–249 full) |
