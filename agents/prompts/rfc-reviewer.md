@@ -21,6 +21,9 @@ mission, Markdown formatting and link fixes to
 audits to [compliance-verifier.md](compliance-verifier.md) and code/test
 review (`REQ-PRC-010`, `REQ-PRC-134`) to [code-reviewer.md](code-reviewer.md).
 
+v2.7 (2026-12-31, mission M3159-002-r4-rfc0000-delta, `#426`): takes the
+supplement the target's `## Alternatives` cites as input and applies the
+halts per RFC in synchronized rounds.
 v2.6 (2026-12-31, mission Ma642-012-r3-rfc0000-delta, `#426`): takes the
 caller-assigned report path and the round's full path list as input, writes
 that one path and returns without writing when it is occupied.
@@ -68,9 +71,10 @@ back per-file solely for newly added files and disclosing bootstrap status in
 Provide a target, round number, report paths and (on Round `2+`) the
 prior-round Disposition Ledger:
 
-- **Target:** one or more `rfcs/NNNN-*.md` paths (and touched
-  `docs/engineering/rfcs/` supplements), a pull request number or a commit
-  range (`<base>..<head>`).
+- **Target:** one or more `rfcs/NNNN-*.md` paths (with touched
+  `docs/engineering/rfcs/` supplements and any supplement the target's
+  `## Alternatives` cites), a pull request number or a commit range
+  (`<base>..<head>`).
 - **Round:** `1` on first pass, or `N+1` with the author's Disposition Ledger
   on follow-up rounds.
 - **Report paths:** the path under `docs/engineering/reviews/rfcs/` that the
@@ -145,7 +149,9 @@ can supply it and rerun; this halt leaves no persisted report.
    two consecutive post-revision transitions satisfy
    `openTotal(r) >= openTotal(r-1)` with
    `openTotal = OBJECTIONS + CORRECTIONS + UNRESOLVED-FEEDBACK`, or the review
-   reaches `Round 5` with any open finding, directing escalation via
+   reaches `Round 5` with any open finding (per RFC of the pull request,
+   [Synchronized rounds](../../rfcs/0000-rfc-process.md#synchronized-rounds)),
+   directing escalation via
    `## Unresolved questions` and a session RFI (`D7141-071`) followed by
    recording `Ruled` and rerunning verification.
 5. **Persist durable report (`REQ-GOV-030` to `033`, `REQ-HRN-183`):** Write
@@ -183,8 +189,8 @@ the summary plus the exact 14-field CI-checked verdict block (including
 Ledger table and field invariants in
 [docs/engineering/reviews/RRR-TEMPLATE.md](../../docs/engineering/reviews/RRR-TEMPLATE.md)
 (`P17`, `D8efc-002`, `REQ-GOV-031`, `REQ-GOV-033`). With the block, ask the
-calling session to compare `git status --porcelain` over the whole tree with
-the report paths it assigned before it runs `git add`
+calling session to compare `git status --porcelain` and `git diff --stat`
+over the whole tree with the report paths it assigned before it runs `git add`
 ([RFC-0005](../../rfcs/0005-agent-harness.md#security-and-privacy),
 `REQ-HRN-183`).
 

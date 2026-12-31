@@ -33,18 +33,22 @@ change, and its templates landing is the trigger that replaces this rule.
 ## Ownership and checks
 
 - **Direct writes and commit ownership (`D8efc-002`, `RFC-0005`
-  `REQ-HRN-183`):** Generated review agents across supported harnesses hold
-  file-write permission so `rfc-reviewer` saves its report directly under
-  `docs/engineering/reviews/rfcs/`, while leaving target RFC, code and tracked
-  repository edits to authors and leaving `git add`, `git commit` and
-  `git push` to the calling session or mission.
+  `REQ-HRN-183`):** Generated review agents hold file-write permission on
+  the harnesses `REQ-HRN-183` names so `rfc-reviewer` saves its report
+  directly under `docs/engineering/reviews/rfcs/`, while leaving target RFC,
+  code and tracked repository edits to authors and leaving `git add`,
+  `git commit` and `git push` to the calling session or mission. Step 2 of
+  the [workflow](RRR-TEMPLATE.md#persistence-and-validation-workflow) holds
+  the fallback for a reviewer without a working file-write tool.
 - **Immutability (`REQ-GOV-030`):** A report path is written once; committed
   and earlier-round reports stay as committed. See
   [RRR-TEMPLATE.md](RRR-TEMPLATE.md#filename-and-location).
-- **Write-scope check (`RFC-0005` `REQ-HRN-183`):** Before staging a report,
-  the calling session runs `git status --porcelain` over the whole tree and
-  reverts every change other than the assigned report paths, following
-  steps 3 and 4 of the
+- **Write-scope check (`RFC-0005` `REQ-HRN-183`):** Before staging a round's
+  reports, the calling session runs `git status --porcelain` and
+  `git diff --stat` over the whole tree, reverts any change other than the
+  assigned report paths, counts that run as failed, lists the reverted paths
+  in its hand-back, removes that run's report and reruns it at a later-minute
+  path, following step 3 of the
   [workflow](RRR-TEMPLATE.md#persistence-and-validation-workflow).
 - **Validation (`D1062-001`, `REQ-GOV-032`):** Run
   `npm run check:review -- <path>` on each persisted RFC review record and
