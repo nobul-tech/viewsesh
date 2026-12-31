@@ -89,7 +89,7 @@
         "tools/repo-check/test/doc-refs.test.ts",
         "tools/repo-check/test/workflows.test.ts"
       ],
-      "note": "Accepted RFC-0040 (D1062-002, D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424) specifies the v0.0 single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Core tooling, lossless migration and targeted check:refs land in #424; #454 adds the D1062-008 tool-evaluation archive exemption (REQ-GOV-087 to 089, 094), the repo-wide legacy citation sweep and audit:refs in npm run check and the ci.yml guard job, with npm run features:check proving every listed requirement on Linux PR CI; macOS and Windows runs follow post-merge (D7141-095)."
+      "note": "Accepted RFC-0040 (D1062-002, D2ffd-001, D2ffd-002, D2ffd-004, D2ffd-005, D1062-001, P25, #424) specifies the v0.0 single-arrow five-entity graph, strict zero-dep RFC YAML frontmatter, tools/governance/ compiled indexes, check:refs/audit:refs and diff-derived PR transitions. Core tooling, lossless migration and targeted check:refs land in #424; #454 adds the D1062-008 tool-evaluation archive exemption (REQ-GOV-087 to 089, 094), the repo-wide legacy citation sweep and audit:refs in npm run check and the ci.yml guard job, with npm run features:check proving every listed requirement on Linux PR CI; macOS and Windows runs follow post-merge (D1062-009)."
     },
     {
       "id": "F-GOV-004",
