@@ -1293,7 +1293,7 @@
       "supersedes_back": []
     },
     "D2f16-031": {
-      "active": true,
+      "active": false,
       "by": "commander",
       "date": "2026-12-31",
       "id": "D2f16-031",
@@ -1303,7 +1303,7 @@
       ],
       "linked_requirements": [],
       "rationale": "Review rounds end with accepted recommendations, risks and observations that the reviewed pull request does not apply; today they stay as prose in immutable reports or become one issue per wording fix, so the next author of the RFC never sees them. A per-RFC queue that points at the permanent record and empties as fixes land follows IETF's \"Held for Document Update\" errata state, while the text-only scope, the cap and the blocking rule for objections and corrections keep it from replacing issues or excusing a failed review.",
-      "superseded_by": null,
+      "superseded_by": "D2f16-035",
       "supersedes_back": []
     },
     "D2f16-032": {
@@ -1343,6 +1343,35 @@
       ],
       "linked_requirements": [],
       "rationale": "Hard profile budgets stop work a few thousand characters over a cap, as the RFC reviewer budget would have with about 3,000 characters free for a 2,500-character amendment, while the model's context window holds far more. Tracking overflows and moving non-normative text to supplements keeps pressure on token use without raising caps, and blocking only on context that cannot load keeps agents from working on truncated sources.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-035": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-035",
+      "linked_issues": [
+        "#426",
+        "#525"
+      ],
+      "linked_requirements": [],
+      "rationale": "Clearing rows one at a time lets an RFC's queue sit while authors amend around it, so making every amendment take the whole queue moves an RFC's accepted findings together, and moving the applied file beside the review reports keeps the record of what was applied without crowding the RFC's supplements. Naming added rows in the pull request lets reviewers watch the queue grow, while the cap, the text-only scope and the blocking rule for objections and corrections stay as first decided.",
+      "superseded_by": null,
+      "supersedes_back": [
+        "D2f16-031"
+      ]
+    },
+    "D2f16-036": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-036",
+      "linked_issues": [
+        "#531"
+      ],
+      "linked_requirements": [],
+      "rationale": "Late review rounds mostly chased small non-blocking findings on text the previous fix wrote, so a three-round cap on them ends that loop while blocking findings keep the five rounds the commander set. Applying, holding or filing what remains after round 3 keeps every accepted finding on record without another round.",
       "superseded_by": null,
       "supersedes_back": []
     },
