@@ -7893,7 +7893,7 @@
         "REQ-BLD-273"
       ],
       "retiredReason": null,
-      "status": "failing",
+      "status": "passing",
       "supersededBy": null,
       "tests": [
         "tools/ci/test/dependency-gate.test.ts",
@@ -23479,25 +23479,26 @@
           "decision": "D7141-107"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-BLD-270"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
-            "#482"
+            "#482",
+            "#511"
           ]
         },
         "proof": {
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 327,
@@ -23537,25 +23538,26 @@
           "decision": "D7141-107"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-BLD-270"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
-            "#482"
+            "#482",
+            "#511"
           ]
         },
         "proof": {
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 328,
@@ -23657,25 +23659,26 @@
           "decision": "D7141-107"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-BLD-270"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
-            "#482"
+            "#482",
+            "#511"
           ]
         },
         "proof": {
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 336,
