@@ -55,6 +55,10 @@ v1.0 (2026-12-31): first version, written with the design pull request for
   runner configuration.
 - `D2f16-020`: the security requirements stay in RFC-0043 after its
   acceptance, and RFC-0004 T28 points to them.
+- `D2f16-024`: Softnet's root-owned install is approved and the guest's
+  reach to the gateway is an accepted residual risk that the maintainer
+  owns; a setup command automates his steps after he authenticates, and
+  an HTML step-by-step guide covers what cannot be automated.
 
 ## Why the runner account needs a keychain
 
@@ -83,22 +87,29 @@ below map onto it. Each ends with its evidence, and steps marked
    tool applies the new approval setting. Done when
    `npm run repo:settings -- --check` exits 0.
 3. **Commander rulings still open** (RFC-0043 "Unresolved questions"):
-   the root-owned install of the Softnet network helper, the gateway
-   reach it leaves and the listener of the qualification's network
-   probe; Tart's and Softnet's trial approval; and the registration
-   key's residual risk at App creation. The commander's acceptance of
-   RFC-0043 comes before the first qualification.
-4. **Gated host setup the maintainer authenticates.** The runner account,
+   the listener of the qualification's network probe; Tart's and
+   Softnet's trial approval; and the registration key's residual risk at
+   App creation. The commander's acceptance of RFC-0043 comes before the
+   first qualification.
+4. **Setup command and setup guide, test-first.** The first build
+   deliverables (`REQ-VMR-028`): the `setup` command of the controller
+   workspace and the HTML guide `docs/engineering/vm-runner-setup.html`,
+   with the guide check. They land before the host setup so the
+   maintainer's steps run through them. Done when their pull request is
+   green and reviewed.
+5. **Gated host setup the maintainer authenticates.** The runner account,
    then Tart's trial with Softnet in that account, the pinned Tart and
-   Softnet installs, the App and its key.
-5. **Controller, workflow and checks, test-first.** Failing
+   Softnet installs, the App and its key, each through its setup step or
+   its guide section. A setup step whose first run shows it cannot be
+   automated moves to the guide.
+6. **Controller, workflow and checks, test-first.** Failing
    requirement-named tests, independent pre-implementation review
    (`REQ-PRC-134`), then the implementation by a different agent, with
    compliance and code review, landing with the routing variable unset.
-6. **Image, pin and qualification.** Build the image, pin it, run
+7. **Image, pin and qualification.** Build the image, pin it, run
    `qualify` with its trials on the maintainer's Mac (`[environment]`),
    and land the evidence pull request.
-7. **Switch on.** Start the controller and enable the routing variable.
+8. **Switch on.** Start the controller and enable the routing variable.
    Done when `status` exits 0 and the three `F-VMR` features turn
    `passing` together.
 
@@ -112,7 +123,11 @@ below map onto it. Each ends with its evidence, and steps marked
   design answers with one-job VMs, `main`-only triggers and host-held
   credentials.
 - Softnet runs with root privileges and still lets a guest reach the host
-  at the gateway address, pending the commander's ruling.
+  at the gateway address; the commander accepted that reach
+  (`D2f16-024`), and the maintainer closes each host service the
+  qualification lists there.
+- The setup command's automation is unverified on the Mac until each
+  step's first run; the guide is the fallback.
 
 [474]: https://github.com/nobul-tech/viewsesh/issues/474
 [473]: https://github.com/nobul-tech/viewsesh/issues/473

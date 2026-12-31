@@ -674,7 +674,7 @@
     {
       "id": "F-VMR-013",
       "title": "Ephemeral macOS VM runner host, image, isolation and qualification (RFC-0043, RFC-0004 T28)",
-      "requirements": ["REQ-VMR-013", "REQ-VMR-014", "REQ-VMR-015", "REQ-VMR-017", "REQ-VMR-019", "REQ-VMR-020", "REQ-VMR-021", "REQ-VMR-023", "REQ-VMR-024", "REQ-VMR-025", "REQ-VMR-027"],
+      "requirements": ["REQ-VMR-013", "REQ-VMR-014", "REQ-VMR-015", "REQ-VMR-017", "REQ-VMR-019", "REQ-VMR-020", "REQ-VMR-021", "REQ-VMR-023", "REQ-VMR-024", "REQ-VMR-025", "REQ-VMR-027", "REQ-VMR-028"],
       "status": "failing",
       "tests": [],
       "note": "Specified only: the runner account, App, image and Tart's Phase 2 trial await the maintainer's gated setup (D2f16-005, D2f16-007, D2f16-015). Environment qualification on the maintainer's Mac follows under #474."

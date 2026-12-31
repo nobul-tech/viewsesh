@@ -51,7 +51,7 @@ Generated from `rfcs/` and repository test files.
 | [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 29 | 1 |
 | [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 17 | 0 |
 | [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 11 | 0 |
-| [0043](../rfcs/0043-ephemeral-macos-vm-runners.md) | Ephemeral macOS VM runners | Proposed | 23 | 0 | 23 |
+| [0043](../rfcs/0043-ephemeral-macos-vm-runners.md) | Ephemeral macOS VM runners | Proposed | 24 | 0 | 24 |
 
 ## Tested requirements
 

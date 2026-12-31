@@ -183,8 +183,9 @@ repository.
   than pulling a published image.
 - **Softnet needs root (yellow).** Tart's isolated network mode runs a
   separate Softnet helper with root privileges, and a guest can still
-  reach the host at the gateway address; RFC-0043 lists both for the
-  commander's ruling, and Softnet's record and pin join Tart's Phase 2.
+  reach the host at the gateway address; the commander approved the
+  root-owned install and accepted the gateway reach as a residual risk
+  (D2f16-024), and Softnet's record and pin join Tart's Phase 2.
 - **Logged-in session (yellow).** Virtualization.framework needs an
   unlocked login keychain [S12] ([open question 5](#open-questions)).
 - **Concurrency (yellow).** The Tart pages read state no limit; Apple's
@@ -214,11 +215,22 @@ tagged release, are to be confirmed at Phase 2.
 
 For the maintainer to run on his Mac, in a logged-in session of the runner
 account that will run the controller (D7141-095), as step 4 of RFC-0043's
-"Bring-up and requalification" list: after the account exists (step 2)
-and the commander has ruled on Softnet's root-owned install (step 3),
-with Softnet installed root-owned first. The commander approves the
-result at step 5. The clone downloads a large image; the quick start's
-base image is 25 GB [S7]. Nothing here runs until then.
+"Bring-up and requalification" list: after the account exists (step 2),
+under the commander's approval of Softnet's root-owned install (step 3,
+D2f16-024), with Softnet installed root-owned first. The commander
+approves the result at step 5. The clone downloads a large image; the
+quick start's base image is 25 GB [S7]. Nothing here runs until then.
+Run `tart` with the directory of the root-owned Softnet install on the
+`PATH`, where Tart looks for it (RFC-0043, source S26). Step 4 also asks
+for four measurements beside the pass criteria below: where Tart is
+installed (`command -v tart`); where it keeps its VM store and control
+sockets (the files and sockets the `tart run` process holds open, for
+example with `lsof -p <pid>`, inside the runner account's home or
+outside it); whether `tart exec` forwards
+standard input (`echo probe | tart exec phase2-vm cat` prints `probe`);
+and whether a VM ends when the process that started it is killed (kill
+the `tart run` process of a second run, then read `tart list`). Record
+the four results with the pass criteria.
 
 ```text
 brew install openai/tools/tart
@@ -301,10 +313,11 @@ does not run one at all, and ranks below Tart for [#474][474].
 
 ## Open questions
 
-The commander settled the five choices this record raised; the open
-rulings that remain, on Softnet's root-owned install and the gateway reach
-it leaves, sit in [RFC-0043](../../../rfcs/0043-ephemeral-macos-vm-runners.md)
-"Unresolved questions":
+The rulings that remain open sit in
+[RFC-0043](../../../rfcs/0043-ephemeral-macos-vm-runners.md)
+"Unresolved questions". The commander approved Softnet's root-owned
+install and accepted the gateway reach it leaves (D2f16-024), and
+settled the five choices this record raised:
 
 1. **Tool.** Tart, with VMware Fusion excluded and Anka only if Tart hits
    a roadblock (D2f16-005).
