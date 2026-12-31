@@ -1457,7 +1457,7 @@
         "#533"
       ],
       "linked_requirements": [],
-      "rationale": "The linter checks every changed Markdown file by script, so an agent verdict on research notes adds cost without catching what the linter already checks, and collected material should stay as it was found. The authoring agent's own review keeps the writing check where the prose is written, and turning off only line length for recorded data keeps it checked Markdown without hand-editing recorded text.",
+      "rationale": "The linter checks every changed Markdown file by script, so research notes stay checked without the cost of an agent review run, and collected material should stay as it was found. The authoring agent's own review keeps the writing check where the prose is written, and turning off only line length for recorded data keeps it checked Markdown without hand-editing recorded text.",
       "superseded_by": null,
       "supersedes_back": []
     },
