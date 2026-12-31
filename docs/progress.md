@@ -74,6 +74,12 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     instructions cut blocking review findings by 22 percent in total against
     the control, short of the 50 percent bar; the commander chose to ship
     them with `#475`.
+  - [#264](https://github.com/nobul-tech/viewsesh/issues/264) (squash SHA
+    once merged): `ci:test-integrity` no longer reports a test, a title or an
+    assertion count as changed when the change reached the branch only
+    through a merge of `main`, and prints each skipped item on stdout with
+    its reason; changes the branch made itself, before, inside or after the
+    merge, are still reported, so an open pull request can merge `main` in.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
