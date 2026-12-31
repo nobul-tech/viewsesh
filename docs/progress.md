@@ -21,8 +21,9 @@ pull-based local macOS check for
     `REQ-GOV-087` to `089` and `094`, sweeps stale citations in 57 files with
     no behavior change, wires `audit:refs` into `check` and `guard`, and
     moves `F-GOV-003` to `passing`.
-  - [#473](https://github.com/nobul-tech/viewsesh/issues/473) (pull request
-    open, held for review before merge): recorded `D1062-009` (superseding
+  - [#473](https://github.com/nobul-tech/viewsesh/issues/473) in
+    [#507](https://github.com/nobul-tech/viewsesh/pull/507) (open, held for
+    review before merge): recorded `D1062-009` (superseding
     `D7141-095`), `D1062-010` and `D2f16-013`, amended RFC-0008 to v1.42
     with `REQ-BLD-237` to `244`, split the `xcode-27` work into best-effort
     `test-macos` and `bootstrap-macos` jobs so a job that never gets a runner
@@ -43,15 +44,19 @@ pull-based local macOS check for
     maintainer's Mac.
   - [#474](https://github.com/nobul-tech/viewsesh/issues/474) (v0.0):
     automate throwaway macOS virtual-machine runners under `D1062-010`.
+  - [#488](https://github.com/nobul-tech/viewsesh/issues/488) (v0.0; blocked
+    by `#473`): settle the RFC-0008 local macOS check notes the `#473`
+    review left below finding level, each by a reviewed amendment or a
+    recorded reason.
 - **Blocked:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (unified
     governance lifecycle) closes after
     [#454](https://github.com/nobul-tech/viewsesh/issues/454) merges.
   - [#483](https://github.com/nobul-tech/viewsesh/issues/483) (v0.0; blocked
-    by `#473`): the maintainer creates the check's account and loads its
-    LaunchDaemon by the `REF-0008-06` runbook, `sudo` steps no agent runs
-    (`D2f16-013`), then records one run as `REQ-BLD-240` environment
-    evidence.
+    by `#473`): one setup command the maintainer authenticates once, with an
+    HTML guide for any step it cannot run, creates the check's account and
+    loads its LaunchDaemon by the `REF-0008-06` runbook (`D2f16-013`); one
+    run is then recorded as `REQ-BLD-240` environment evidence.
 
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 
