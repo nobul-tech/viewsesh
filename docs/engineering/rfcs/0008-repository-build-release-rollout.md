@@ -7,7 +7,7 @@
 ## REF-0008-01
 
 Historical and pending companion-document rollout records for v1.0 through
-v1.34, and for v1.42 (referenced from
+v1.34, for v1.42, and the v1.43 CodeQL ownership record (referenced from
 [RFC-0008, "Changes other documents need"](../../../rfcs/0008-repository-build-release.md#changes-other-documents-need)):
 
 Made with v1.1 (mission 7141-38, review after): RFC-0001 v1.7
@@ -282,10 +282,24 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   exclusions. Fallback while `pins.yml` fails or the App's secrets are
   unset: a person or agent moves the Action by hand under REQ-BLD-131 and
   132; restoring the Dependabot entry is no fallback, since its pull
-  requests fail REQ-BLD-132. Pull request #394 stays open until the first
-  `pins.yml` run after the merge is recorded on it and a `pin-bump` pull
-  request supersedes it
-  ([RFC-0008, "Security and privacy"](../../../rfcs/0008-repository-build-release.md#security-and-privacy)).
+  requests fail REQ-BLD-132. Closing condition for pull request #394 (owner:
+  the maintainer), the real-environment proof of REQ-BLD-270 to 273
+  ([RFC-0008, "Security and privacy"](../../../rfcs/0008-repository-build-release.md#security-and-privacy)):
+  three observations are recorded on #394 as comments. (1) The URL of the
+  first `pins.yml` run after the merge whose job summary shows the CodeQL
+  evaluation: a move, a pending move while the App's secrets are unset, or
+  its candidates `waiting`. (2) The CodeQL pin on `main` stands at or above
+  the version #394 proposes, moved by a `pin-bump` pull request or, while
+  the secrets are unset, by hand from the pending list. (3) In the first
+  Dependabot `github-actions` run after the merge, Dependabot opens no new
+  CodeQL pull request and pushes no update to #394; Dependabot closing #394
+  itself counts as passing. The maintainer closes #394, or leaves it
+  closed, once all three are recorded. Failure actions: a run that fails
+  in (1) follows the remedy of the row that failed and is rerun; a
+  candidate still `waiting` delays (2) until it is 30 days old; if (3)
+  fails, the wildcard misses the sub-path names, so the maintainer closes
+  the new Dependabot pull request and files an issue for a successor of
+  REQ-BLD-272 that lists each sub-path name.
   The re-pin rule, the advisory block and the high-severity fast track are
   #502.
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
