@@ -201,7 +201,7 @@ test('REQ-GOV-033 checkPrReviews accepts valid 14-field ## RFC review with valid
   }
 });
 
-test('REQ-GOV-033 environment: CLI --range verifies committed REPORT existence at <head>, RFC coverage, and review-reports schema validity', (t) => {
+test('REQ-GOV-033 CLI --range verifies committed REPORT existence at <head>, RFC coverage, and review-reports schema validity', (t) => {
   const template = fs.readFileSync(REAL_TEMPLATE_PATH, 'utf8');
   const rfc1 = 'rfcs/0001-sample.md';
   const rfc2 = 'rfcs/0002-second.md';
@@ -356,7 +356,7 @@ test('REQ-GOV-033 environment: CLI --range verifies committed REPORT existence a
   assertReportDefectGuidance(sentinelFail.stderr, 'malformed REPORT CLI', cliSentinel);
 });
 
-test('REQ-GOV-033 environment: CLI --files verifies REPORT existence and schema validity against workspace root', (t) => {
+test('REQ-GOV-033 CLI --files verifies REPORT existence and schema validity against workspace root', (t) => {
   const template = fs.readFileSync(REAL_TEMPLATE_PATH, 'utf8');
   const rfcFile = 'rfcs/0001-sample.md';
   const reportRel = 'docs/engineering/reviews/rfcs/0001-sample-review-v1.0-2026-12-30-16-00.md';

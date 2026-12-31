@@ -34124,6 +34124,8 @@
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/review-schema.test.ts",
+            "tools/repo-check/test/review-reports-bounds.test.ts",
             "tools/repo-check/test/review-reports.test.ts"
           ],
           "kinds": [
@@ -34183,6 +34185,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/review-schema.test.ts",
             "tools/repo-check/test/review-reports.test.ts"
           ],
           "kinds": [
@@ -34243,6 +34246,8 @@
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/review-schema.test.ts",
+            "tools/repo-check/test/review-reports-bounds.test.ts",
             "tools/repo-check/test/review-reports.test.ts"
           ],
           "kinds": [
@@ -34305,6 +34310,8 @@
         "testExistence": {
           "files": [
             "tools/ci/test/pr-body.test.ts",
+            "tools/governance/test/review-schema.test.ts",
+            "tools/md-lint/test/pr-review-gate.test.ts",
             "tools/md-lint/test/pr-review-report.test.ts"
           ],
           "kinds": [
@@ -54130,7 +54137,6 @@
             "tools/agent-sync/test/agent-write-perms.test.ts"
           ],
           "kinds": [
-            "environment",
             "example"
           ]
         }
@@ -54249,8 +54255,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/md-lint/test/doc-review-exempt.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [

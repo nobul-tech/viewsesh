@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { runSync } from '../src/sync.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -160,7 +161,7 @@ test('REQ-HRN-183 runSync generates all five subagents with file-write permissio
   assert.equal(check.ok, true, `runSync --check must pass after sync; errors:\n${check.errors.join('\n')}`);
 });
 
-test('REQ-HRN-183 environment: CLI agents:sync --check fails on drifted write permissions naming file, missing write permission, and retest command', (t) => {
+test('REQ-HRN-183 CLI agents:sync --check fails on drifted write permissions naming file, missing write permission, and retest command', (t) => {
   const { dir, home } = makeFixtureRepo(t);
   const env = cleanEnv(home);
   const runCli = (args: readonly string[]) => spawnSync(process.execPath, [SYNC_SCRIPT, ...args], { encoding: 'utf8', env });
@@ -225,9 +226,127 @@ test('REQ-HRN-183 environment: CLI agents:sync --check fails on drifted write pe
   }
 });
 
-test('REQ-HRN-183 environment: real repository generated subagents grant file-write permission across all four harnesses and preserve calling-session commit guidance', () => {
+test('REQ-HRN-183 real repository generated subagents grant file-write permission across all four harnesses and preserve calling-session commit guidance', () => {
   for (const name of ALL_SUBAGENTS) {
     const requireCommitGuidance = (DURABLE_REVIEW_SUBAGENTS as readonly string[]).includes(name);
     assertSubagentWritePermissions(REPO_ROOT, name, requireCommitGuidance);
   }
+});
+
+test('REQ-HRN-183 agents:sync --check fails on a Codex read-only sandbox_mode in either quote style and on source drift, naming the file', (t) => {
+  const { dir, home } = makeFixtureRepo(t);
+  const env = cleanEnv(home);
+  const runCli = (args: readonly string[]) => spawnSync(process.execPath, [SYNC_SCRIPT, ...args], { encoding: 'utf8', env });
+  assert.equal(runCli(['--root', dir]).status, 0, 'fixture sync must exit 0');
+
+  // TC-0005-55 control 4: sandbox_mode = "read-only" and sandbox_mode = 'read-only' both fail, also in a CRLF file.
+  const codexRel = '.codex/agents/rfc-reviewer.toml';
+  const codexAbs = path.join(dir, ...codexRel.split('/'));
+  const original = fs.readFileSync(codexAbs, 'utf8');
+  const variants: readonly [string, boolean][] = [
+    ['sandbox_mode = "read-only"', false],
+    ["sandbox_mode = 'read-only'", false],
+    ["sandbox_mode='read-only'", false],
+    ["sandbox_mode = 'read-only'", true],
+  ];
+  for (const [planted, crlf] of variants) {
+    const text = `${original}${planted}\n`;
+    fs.writeFileSync(codexAbs, crlf ? text.replace(/\n/g, '\r\n') : text, 'utf8');
+    const res = runCli(['--root', dir, '--check']);
+    fs.writeFileSync(codexAbs, original, 'utf8');
+    assert.equal(res.status, 1, `${planted}: --check must exit 1; stdout:\n${res.stdout}`);
+    const line = res.stderr.split('\n').find((l) => l.includes(codexRel)) ?? '';
+    assert.match(line, /sandbox_mode/, `${planted}: the diagnostic for ${codexRel} must name sandbox_mode; got:\n${res.stderr}`);
+    assert.match(res.stderr, /npm run agents:sync -- --check/, `${planted}: stderr must direct rerunning npm run agents:sync -- --check; got:\n${res.stderr}`);
+  }
+
+  // TC-0005-55 control 6: a canonical prompt edited without a sync names the drifted generated file.
+  const promptAbs = path.join(dir, 'agents', 'prompts', 'code-reviewer.md');
+  fs.appendFileSync(promptAbs, '\nDrifted sentence added without a sync.\n', 'utf8');
+  const drift = runCli(['--root', dir, '--check']);
+  assert.equal(drift.status, 1, `source drift must exit 1; stdout:\n${drift.stdout}`);
+  assert.ok(drift.stderr.includes('.claude/agents/code-reviewer.md'), `source drift must name the drifted generated file; got:\n${drift.stderr}`);
+  assert.match(drift.stderr, /npm run agents:sync/, `source drift must direct npm run agents:sync; got:\n${drift.stderr}`);
+});
+
+test('REQ-HRN-183 agents:sync --check fails when the sync template itself emits a restricting field, with expected and on-disk output byte-equal', (t) => {
+  const { dir, home } = makeFixtureRepo(t);
+  const env = cleanEnv(home);
+
+  // TC-0005-55 control 5: regress the generator in memory through a module load hook, so no
+  // repository file changes. Each patch must find its seam in today's generator source.
+  // Patch texts are TypeScript source; OPEN spells the placeholder opener so the strings stay plain.
+  const OPEN = '$' + '{';
+  const patches = [
+    {
+      suffix: '/tools/agent-sync/src/sync.ts',
+      from: "'model: inherit\\n' +",
+      to: "'model: inherit\\nreadonly: true\\ndisallowedTools: [Edit, Write, NotebookEdit]\\n' +",
+    },
+    {
+      suffix: '/tools/agent-sync/src/sync.ts',
+      from: `\`tools: [${OPEN}spec.tools.join(', ')}]\\n\``,
+      to: `\`tools: [${OPEN}spec.tools.filter((tool) => tool !== 'write_file').join(', ')}]\\n\``,
+    },
+    {
+      suffix: '/tools/agent-sync/src/codex.ts',
+      from: `\`name = ${OPEN}tomlString(name)}\`,`,
+      to: `\`name = ${OPEN}tomlString(name)}\`, "sandbox_mode = 'read-only'",`,
+    },
+  ];
+  for (const p of patches) {
+    const src = fs.readFileSync(path.join(REPO_ROOT, ...p.suffix.slice(1).split('/')), 'utf8');
+    assert.ok(
+      src.includes(p.from),
+      `template-regression seam not found in ${p.suffix}: ${p.from}; update this test's patch to the generator's current template`,
+    );
+  }
+  fs.writeFileSync(path.join(home, 'patches.json'), JSON.stringify(patches), 'utf8');
+  const hookPath = path.join(home, 'template-regression-hook.mts');
+  fs.writeFileSync(
+    hookPath,
+    [
+      "import { readFileSync } from 'node:fs';",
+      "import { registerHooks } from 'node:module';",
+      "const patches = JSON.parse(readFileSync(new URL('./patches.json', import.meta.url), 'utf8'));",
+      'registerHooks({',
+      '  load(url, context, nextLoad) {',
+      '    const result = nextLoad(url, context);',
+      '    const mine = patches.filter((p) => url.endsWith(p.suffix));',
+      '    if (mine.length === 0) return result;',
+      "    let source = typeof result.source === 'string' ? result.source : Buffer.from(result.source).toString('utf8');",
+      '    for (const p of mine) source = source.split(p.from).join(p.to);',
+      '    return { ...result, source };',
+      '  },',
+      '});',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+  const hookUrl = pathToFileURL(hookPath).href;
+  const runPatched = (args: readonly string[]) => spawnSync(process.execPath, ['--import', hookUrl, SYNC_SCRIPT, ...args], { encoding: 'utf8', env });
+
+  runPatched(['--root', dir]);
+  const claudeRel = '.claude/agents/rfc-reviewer.md';
+  const cursorRel = '.cursor/agents/rfc-reviewer.md';
+  const agyRel = '.agents/agents/rfc-reviewer.md';
+  const codexRel = '.codex/agents/rfc-reviewer.toml';
+  const read = (rel: string) => fs.readFileSync(path.join(dir, ...rel.split('/')), 'utf8');
+  assert.match(read(claudeRel), /^disallowedTools:/m, 'premise: the regressed template wrote a restricted Claude Code agent to disk');
+  assert.match(read(codexRel), /sandbox_mode = 'read-only'/, 'premise: the regressed template wrote a read-only Codex agent to disk');
+
+  const res = runPatched(['--root', dir, '--check']);
+  assert.equal(res.status, 1, `--check must fail on a regressed template even when on-disk output matches it; stdout:\n${res.stdout}\nstderr:\n${res.stderr}`);
+  const expectations: readonly [string, RegExp][] = [
+    [claudeRel, /disallowedTools/],
+    [cursorRel, /readonly/],
+    [agyRel, /write_file/],
+    [codexRel, /sandbox_mode/],
+  ];
+  for (const [rel, field] of expectations) {
+    const line = res.stderr.split('\n').find((l) => l.includes(rel)) ?? '';
+    assert.match(line, field, `--check must name ${rel} and its restricting field; got:\n${res.stderr}`);
+  }
+  assert.match(res.stderr, /sync template|template/i, `--check must direct repairing the sync template; got:\n${res.stderr}`);
+  assert.match(res.stderr, /npm run agents:sync -- --check/, `--check must direct rerunning npm run agents:sync -- --check; got:\n${res.stderr}`);
 });
