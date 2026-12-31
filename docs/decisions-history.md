@@ -5,6 +5,13 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.87 (2026-12-31, M2f16-027-held-findings-rollout) records `D2f16-031`
+(each RFC may keep a held file queuing accepted review findings not yet
+applied, a capped, text-only exception to the single issue queue; `#525`)
+and `D2f16-032` (`docs/engineering/201-recovery.csv` is removed once its
+last tracked link is fixed or exempted, with its RFC citation cleanup queued
+as held rows; `#526`) and moves v1.84 to [history](decisions-history.md).
+
 v1.86 (2026-12-31, M2f16-022-424-followups) records `D2f16-029` (the same
 duplication finding also disposes of the retired `#357` ledgers'
 artifact-action records and remaining endpoint adoption data, deleting no
