@@ -1233,6 +1233,50 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-026": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-026",
+      "linked_issues": [
+        "#426",
+        "#482"
+      ],
+      "linked_requirements": [],
+      "rationale": "Three RFC reviews reached the five-round ceiling on 2026-12-31 with every earlier finding closed and only small new findings on text the latest round wrote, none disputing the design, so each further round only moved the findings. Ruling the remainder and verifying only those fixes ends the loop while keeping an independent check on every change.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-027": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-027",
+      "linked_issues": [
+        "#357",
+        "#424",
+        "#460"
+      ],
+      "linked_requirements": [],
+      "rationale": "The same audit found all 60 full replacements of the retired ledger already marked superseded on `main`, and the earlier ledger audit found nearly all ledger content duplicated canonical sources. Reconciling the remaining 332 rows by hand would cost far more than the little unique content they could hold, and Git history keeps every row for anyone who needs one.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-028": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-028",
+      "linked_issues": [
+        "#473",
+        "#474",
+        "#483"
+      ],
+      "linked_requirements": [],
+      "rationale": "The commander can authenticate as an administrator but wants each setup to run by itself from there, or else a guide simple enough to follow without help. One pattern for both setups on the same Mac keeps the maintainer's part short and repeatable, while the gates that keep agents from creating accounts or loading jobs stay in force.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
