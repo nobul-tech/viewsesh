@@ -90,12 +90,13 @@ Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core;
 Records for [#474](https://github.com/nobul-tech/viewsesh/issues/474):
 the hypervisor and orchestrator for throwaway macOS GitHub Actions runners
 that live in one virtual machine per job on the maintainer's Apple-silicon
-Mac. The evaluation recommends Tart. It runs macOS 27 guests on Apple's
-Virtualization.framework, scripts the whole lifecycle from its command
-line (clone, headless boot, run, stop, delete), pins images by OCI digest
-and releases monthly; its licence is source-available (FSL-1.1-ALv2), which
-the commander accepts or rejects at the Phase 2 gate. VMware Fusion runs no
-macOS guest on Apple silicon, so it is excluded; Anka is the paid fallback.
+Mac. The evaluation recommends Tart, and the commander chose it
+(D2f16-005). It runs macOS 27 guests on Apple's Virtualization.framework,
+scripts the whole lifecycle from its command line (clone, headless boot,
+run, stop, delete), pins images by OCI digest and releases monthly; its
+source-available licence (FSL-1.1-ALv2) is accepted for internal CI
+(D2f16-006). VMware Fusion runs no macOS guest on Apple silicon, so it is
+excluded; Anka is the paid fallback if Tart hits a roadblock.
 The Tart record also covers [Apple's limits](tart.md#apples-limits),
 including the licence's two extra macOS guests per Mac, and the
 alternatives without a record of their own: Orchard, Parallels Desktop,
@@ -103,8 +104,8 @@ Lume, VirtualBuddy and GitHub-hosted larger runners.
 
 | Tool | Pinned | Verdict | Use | Date | Status |
 | ---- | ------ | ------- | --- | ---- | ------ |
-| [Tart](tart.md) | none (2.42.0 eligible; 2.43.0 from 2027-01-09T00:09:00Z) | recommend with disclosure (FSL-1.1-ALv2 licence, OpenAI ownership change, default image credentials, no security policy, logged-in user needed) | Hypervisor for one-job macOS runner VMs (#474) | 2026-12-31 | desk evaluation; awaiting Phase 2 (not run; nothing installed) |
-| [Anka](anka.md) | none | recommend with disclosure, as the paid fallback (macOS 27 host unlisted) | Hypervisor if Tart is rejected (#474) | 2026-12-31 | desk evaluation; awaiting Phase 2, which runs only if Tart is rejected; nothing installed |
+| [Tart](tart.md) | none (2.42.0 eligible; 2.43.0 from 2027-01-09T00:09:00Z) | recommend with disclosure (FSL-1.1-ALv2 licence, OpenAI ownership change, default image credentials, no security policy, logged-in user needed) | Hypervisor for one-job macOS runner VMs (#474) | 2026-12-31 | chosen by the commander (D2f16-005); desk evaluation; awaiting Phase 2 (not run; nothing installed) |
+| [Anka](anka.md) | none | recommend with disclosure, as the paid fallback (macOS 27 host unlisted) | Hypervisor if Tart hits a roadblock (#474, D2f16-005) | 2026-12-31 | desk evaluation; awaiting Phase 2, which runs only if Tart hits a roadblock; nothing installed |
 | [UTM](utm.md) | none | not recommended (command line wraps AppleScript; no image pinning) | Considered as hypervisor (#474) | 2026-12-31 | desk evaluation; awaiting Phase 2 verdict, with no test proposed; nothing installed |
 | [VMware Fusion](vmware-fusion.md) | none | not recommended: excluded (no macOS guest on Apple silicon) | Named in #474; considered as hypervisor | 2026-12-31 | desk evaluation; awaiting Phase 2 verdict, with no test proposed; nothing installed |
 | [Tartelet](tartelet.md) | none | not recommended as a dependency; reference design | Considered as orchestrator (#474) | 2026-12-31 | desk evaluation; awaiting Phase 2 verdict, with no test proposed; nothing installed |

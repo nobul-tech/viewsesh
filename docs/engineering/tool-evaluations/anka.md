@@ -3,7 +3,8 @@
 This record evaluates Veertu's Anka, commercial macOS virtualization
 software for CI, as the hypervisor for throwaway macOS GitHub Actions
 runners on the maintainer's Apple-silicon Mac ([#474][474]). It is the
-paid fallback if the commander rejects Tart's licence.
+paid fallback if Tart, the commander's choice, hits a roadblock
+(D2f16-005).
 
 v1.0 (2026-12-31): first version, a desk evaluation for [#474][474].
 
@@ -21,7 +22,7 @@ its own registry or an OCI registry, and a GitHub Actions integration. Its
 disclosures are cost beyond one VM, a free edition limited to laptops, a
 host support table that stops at macOS 26, a privilege-escalation history,
 advice to run every command as root, and a GitHub integration with little
-adoption. Choose it only if Tart's licence or behaviour is rejected.
+adoption. Choose it only if Tart hits a roadblock (D2f16-005).
 
 ## Use in viewsesh
 
@@ -168,10 +169,11 @@ Mac.
 
 ## Phase 2 test
 
-For the commander to run on the maintainer's Mac only if Tart is rejected
-(D7141-095). Nothing here runs until then. The clone needs a macOS 27
-template made first with `anka create` "Creates a VM Template" [S6], which
-for a 27.2.1 guest needs MobileDevice-27.2b2.pkg on the host [S5].
+For the commander to run on the maintainer's Mac only if Tart hits a
+roadblock (D2f16-005, D7141-095). Nothing here runs until then. The clone
+needs a macOS 27 template made first with `anka create` "Creates a VM
+Template" [S6], which for a 27.2.1 guest needs MobileDevice-27.2b2.pkg on
+the host [S5].
 
 ```text
 sudo installer -pkg <anka-package>.pkg -tgt /

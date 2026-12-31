@@ -67,9 +67,12 @@ secrets (`REQ-SEC-160`).
   Virtualization.Framework (which Tart uses) to have an unlocked
   login.keychain available" ([Tart FAQ][tart-faq]), so VMs start only in a
   logged-in session. The controller therefore runs in a dedicated standard
-  macOS account kept logged in, whose own login keychain serves the VMs and
-  keeps the maintainer's keychain, signing credentials and data out of
-  reach (`D2f16-007`). Storing the GitHub App's private key in that
+  macOS account, `viewsesh-vmhost`, kept logged in, whose own login
+  keychain serves the VMs and keeps the maintainer's keychain, signing
+  credentials and data out of reach (`D2f16-007`). It is a different
+  account from the credential-free account that runs the local Mac check
+  of [#473][473]: this one holds the registration key and hypervisor
+  access, so the two stay separate. Storing the GitHub App's private key in that
   keychain is a separate, recommended choice, following GitHub's advice to
   keep an App key in a key vault ([GitHub App best practices][gh-app]); a
   file readable only by the runner account would also work.
@@ -98,8 +101,8 @@ Mac as host (`D2f16-009`). Still open, with suggested answers under
   repository Administration write and Actions read, whose key lives only on
   the runner host, or a widened `viewsesh-bot`.
 - Gated setup steps the maintainer authenticates: creating that App,
-  creating the dedicated standard account, and raising the fork approval
-  setting before the first VM runner job.
+  creating the dedicated standard `viewsesh-vmhost` account, and raising
+  the fork approval setting before the first VM runner job.
 - Done when: the open ruling is recorded in `docs/decisions.md` and each
   setup step is confirmed on the maintainer's Mac or in the repository
   settings.

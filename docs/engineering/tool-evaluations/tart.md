@@ -16,8 +16,8 @@ each URL. Under D7141-095 the Phase 2 test runs on the commander's Mac.
 
 ## Verdict
 
-**Recommend with disclosure, pending the commander's Phase 2 approval.**
-Tart is the hypervisor this evaluation recommends for [#474][474]. It runs
+**Recommend with disclosure; chosen by the commander (D2f16-005), pending
+its Phase 2 test.** Tart is the hypervisor for [#474][474]. It runs
 macOS 27 guests on Apple's Virtualization.framework, covers clone, headless
 boot, command execution, stop and delete from its command line, and pins
 images by OCI digest. Its disclosures are a source-available licence
@@ -293,23 +293,24 @@ does not run one at all, and ranks below Tart for [#474][474].
 
 ## Open questions
 
-These choices belong to the commander; each carries a suggested answer.
+The commander settled four of the five choices this record raised:
 
-1. **Tool.** Suggested answer: Tart, with Anka as the paid fallback and
-   VMware Fusion excluded.
-2. **Licence.** Suggested answer: accept FSL-1.1-ALv2 for internal CI
-   under P13's explicit-exception path, record the quoted Permitted
-   Purpose, and note each version's Apache-2.0 date two years after its
-   release.
-3. **Concurrency.** Suggested answer: one VM at a time at first; Apple's
-   licence allows two.
-4. **GitHub App.** Suggested answer: the commander creates it, with
+1. **Tool.** Tart, with VMware Fusion excluded and Anka only if Tart hits
+   a roadblock (D2f16-005).
+2. **Licence.** FSL-1.1-ALv2 is accepted for internal CI as an explicit
+   exception to P13's preference; each version still turns Apache-2.0 two
+   years after its release (D2f16-006).
+3. **Concurrency.** One VM at a time; Apple's licence allows two
+   (D2f16-006).
+4. **GitHub App.** Open. Suggested answer: a second App with only
    repository Administration write and Actions read, installed on
-   `viewsesh` only, and keeps its private key where agents never read it.
-5. **Host user.** Suggested answer: a dedicated, logged-in macOS user runs
-   the controller, for Virtualization.framework's keychain need, so the
-   commander's own login keychain, which holds the notarization key
-   (D7141-153), never serves the VMs.
+   `viewsesh` only, its private key held in the runner account and never
+   stored as a GitHub secret, rather than widening `viewsesh-bot`
+   (D7141-122, D717a-015).
+5. **Host user.** A dedicated standard macOS account, kept logged in for
+   Virtualization.framework's keychain need, so the commander's own login
+   keychain, which holds the notarization key (D7141-153), never serves
+   the VMs (D2f16-007).
 
 ## Sources
 
