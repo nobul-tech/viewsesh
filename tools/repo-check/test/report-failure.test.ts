@@ -36,10 +36,14 @@ interface WorkflowJob {
   if?: string;
   needs?: string | string[];
   'continue-on-error'?: unknown;
-  'runs-on'?: string | string[];
-  strategy?: { matrix?: { os?: unknown } };
+  'runs-on'?: unknown;
+  strategy?: { matrix?: unknown };
   steps?: WorkflowStep[];
 }
+
+// The required jobs of platforms.yml today: every job but report-failure and
+// the best-effort (`continue-on-error: true`, macOS-only) jobs.
+const REQUIRED_JOBS = ['bootstrap', 'test'];
 
 function loadJobs(): Record<string, WorkflowJob> {
   const doc = parse(fs.readFileSync(PLATFORMS, 'utf8')) as { jobs?: Record<string, WorkflowJob> };
@@ -56,40 +60,88 @@ function loadReportFailure(): { ifExpr: string; step: WorkflowStep; needs: strin
   return { ifExpr: job.if, step, needs };
 }
 
-/** The runner labels a job runs on: its `runs-on`, or its matrix `os` list when `runs-on` reads `matrix.os`. */
-function runnersOf(job: WorkflowJob): string[] {
+/** A runner label written out: a non-empty string holding no `${{` expression. */
+function isLabel(v: unknown): v is string {
+  return typeof v === 'string' && v.trim() !== '' && !v.includes('${{');
+}
+
+function unresolvable(id: string, runsOn: unknown): never {
+  assert.fail(`cannot resolve the runners of platforms.yml job ${id}: runs-on ${JSON.stringify(runsOn)}`);
+}
+
+/**
+ * The runner labels a job runs on: a written-out `runs-on` label or list, or
+ * every value of the matrix key a `${{ matrix.<key> }}` runs-on reads, from the
+ * key's own list and from `matrix.include` entries. Any other shape fails,
+ * naming the job and its runs-on, so an unreadable runner cannot pass as "no
+ * macOS runner".
+ */
+function runnersOf(id: string, job: WorkflowJob): string[] {
   const runsOn = job['runs-on'];
-  if (typeof runsOn === 'string' && /matrix\.os/.test(runsOn)) {
-    const os = job.strategy?.matrix?.os;
-    return Array.isArray(os) ? os.map(String) : [];
+  if (isLabel(runsOn)) return [runsOn.trim()];
+  if (Array.isArray(runsOn)) {
+    if (runsOn.length === 0 || !runsOn.every(isLabel)) return unresolvable(id, runsOn);
+    return runsOn.map((l) => l.trim());
   }
-  if (typeof runsOn === 'string') return [runsOn];
-  return Array.isArray(runsOn) ? runsOn.map(String) : [];
+  const key = typeof runsOn === 'string' ? /^\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}$/.exec(runsOn.trim())?.[1] : undefined;
+  const matrix = job.strategy?.matrix;
+  if (key === undefined || matrix === null || typeof matrix !== 'object' || Array.isArray(matrix)) return unresolvable(id, runsOn);
+  const labels: string[] = [];
+  const values = (matrix as Record<string, unknown>)[key];
+  if (values !== undefined) {
+    if (!Array.isArray(values) || !values.every(isLabel)) return unresolvable(id, runsOn);
+    labels.push(...values);
+  }
+  const include = (matrix as Record<string, unknown>).include;
+  if (include !== undefined) {
+    if (!Array.isArray(include)) return unresolvable(id, runsOn);
+    for (const entry of include) {
+      if (entry === null || typeof entry !== 'object') return unresolvable(id, runsOn);
+      const value = (entry as Record<string, unknown>)[key];
+      if (value === undefined) continue;
+      if (!isLabel(value)) return unresolvable(id, runsOn);
+      labels.push(value);
+    }
+  }
+  if (labels.length === 0) return unresolvable(id, runsOn);
+  return labels.map((l) => l.trim());
 }
 
 const isMacRunner = (label: string): boolean => /^(xcode|macos)-/.test(label);
 
+interface GitHubContext {
+  ref: string;
+  repository: string;
+  event_name: string;
+  run_attempt: string;
+}
+
 interface RunContext {
   cancelled: boolean;
   needs: Record<string, { result: string }>;
-  github: { ref: string; repository: string };
+  github: GitHubContext;
 }
 
-const MAIN = { ref: 'refs/heads/main', repository: 'nobul-tech/viewsesh' };
+const MAIN: GitHubContext = { ref: 'refs/heads/main', repository: 'nobul-tech/viewsesh', event_name: 'push', run_attempt: '1' };
+
+interface ReportOptions {
+  cancelled?: boolean;
+  github?: GitHubContext;
+}
 
 /**
  * The context report-failure's `if` sees. As on GitHub, `needs` holds only the
  * jobs report-failure's `needs:` lists: a result given for any other job is
  * dropped, and a listed job left out of `results` ended in `success`.
  */
-function reportContext(results: Record<string, string>, o: { cancelled?: boolean; github?: { ref: string; repository: string } } = {}): RunContext {
+function reportContext(results: Record<string, string>, o: ReportOptions = {}): RunContext {
   const needs: Record<string, { result: string }> = {};
   for (const id of loadReportFailure().needs) needs[id] = { result: results[id] ?? 'success' };
   return { cancelled: o.cancelled ?? false, needs, github: o.github ?? MAIN };
 }
 
 /** Whether report-failure runs for these needed-job results. */
-function reports(results: Record<string, string>, o: { cancelled?: boolean; github?: { ref: string; repository: string } } = {}): boolean {
+function reports(results: Record<string, string>, o: ReportOptions = {}): boolean {
   return evalActionsIf(loadReportFailure().ifExpr, reportContext(results, o));
 }
 
@@ -136,16 +188,23 @@ function evalActionsIf(raw: string, ctx: RunContext): boolean {
   const peek = (): string | undefined => tokens[pos];
   const take = (): string => tokens[pos++];
 
+  // Only what the evaluator models resolves: cancelled() (the run-level flag),
+  // true and false, needs.<job>.result (missing jobs read as GitHub's null) and
+  // the modelled github fields. Anything else throws, so a condition built on
+  // unmodelled syntax (always(), failure(), contains(...), github.event.*)
+  // cannot evaluate silently to a wrong value.
   function lookup(pathExpr: string): unknown {
     if (pathExpr === 'cancelled()') return ctx.cancelled;
     if (pathExpr === 'true') return true;
     if (pathExpr === 'false') return false;
-    let cur: unknown = ctx;
-    for (const part of pathExpr.split('.')) {
-      if (cur === null || typeof cur !== 'object' || !Object.hasOwn(cur, part)) return undefined;
-      cur = (cur as Record<string, unknown>)[part];
+    if (pathExpr.endsWith('()')) throw new Error(`unmodelled function ${pathExpr} in expression: ${src}`);
+    const parts = pathExpr.split('.');
+    if (parts[0] === 'github') {
+      if (parts.length !== 2 || !Object.hasOwn(ctx.github, parts[1])) throw new Error(`unmodelled context ${pathExpr} in expression: ${src}`);
+      return ctx.github[parts[1] as keyof GitHubContext];
     }
-    return cur;
+    if (parts[0] !== 'needs' || parts.length !== 3 || parts[2] !== 'result') throw new Error(`unmodelled context ${pathExpr} in expression: ${src}`);
+    return Object.hasOwn(ctx.needs, parts[1]) ? ctx.needs[parts[1]].result : undefined;
   }
 
   function parseOr(): unknown {
@@ -192,6 +251,7 @@ function evalActionsIf(raw: string, ctx: RunContext): boolean {
     const tok = take();
     if (tok === undefined) throw new Error(`unexpected end of expression: ${src}`);
     if (tok.startsWith("'") && tok.endsWith("'")) return tok.slice(1, -1);
+    if (peek() === '(') throw new Error(`unmodelled function ${tok}(...) in expression: ${src}`);
     return lookup(tok);
   }
 
@@ -322,8 +382,14 @@ function runReportStep(
 // report-failure needs a result (`success` unless the test names another), as
 // GitHub does.
 
-const OTHER_BRANCH = { ref: 'refs/heads/feature/other', repository: 'nobul-tech/viewsesh' };
-const FORK = { ref: 'refs/heads/main', repository: 'fork-owner/viewsesh' };
+const OTHER_BRANCH: GitHubContext = { ...MAIN, ref: 'refs/heads/feature/other' };
+const FORK: GitHubContext = { ...MAIN, repository: 'fork-owner/viewsesh' };
+
+// The result domain of a needed job (W2 ruling): GitHub's documented values,
+// `abandoned` (a job no runner acquired) and one synthetic value GitHub has
+// not documented, which `!= 'success'` must also report.
+const UNLISTED_RESULT = 'unlisted-result-for-test';
+const RESULTS = ['success', 'failure', 'cancelled', 'skipped', 'abandoned', UNLISTED_RESULT];
 
 test('REQ-BLD-239 report-failure runs when test fails on main of nobul-tech/viewsesh', () => {
   assert.equal(reports({ test: 'failure' }), true);
@@ -389,28 +455,48 @@ test('REQ-BLD-239 report-failure does not run on another branch or in a fork whe
   assert.equal(reports({ bootstrap: 'abandoned' }, { github: FORK }), false);
 });
 
+test('REQ-BLD-239 report-failure runs when a required job was skipped or ended in a result GitHub does not document', () => {
+  assert.equal(reports({ test: 'skipped' }), true);
+  assert.equal(reports({ bootstrap: 'skipped' }), true);
+  assert.equal(reports({ test: UNLISTED_RESULT }), true);
+  assert.equal(reports({ bootstrap: UNLISTED_RESULT }), true);
+});
+
+test('REQ-BLD-239 report-failure decides a workflow_dispatch, schedule or rerun-attempt run on main from the required results alone', () => {
+  for (const github of [
+    { ...MAIN, event_name: 'workflow_dispatch' },
+    { ...MAIN, event_name: 'schedule' },
+    { ...MAIN, run_attempt: '2' },
+  ]) {
+    assert.equal(reports({ test: 'failure' }, { github }), true, JSON.stringify(github));
+    assert.equal(reports({ bootstrap: 'abandoned' }, { github }), true, JSON.stringify(github));
+    assert.equal(reports({}, { github }), false, JSON.stringify(github));
+  }
+});
+
 test('REQ-BLD-239 report-failure condition over every required-job result, run cancellation, branch and repository (exhaustive finite domain)', () => {
+  const jobs = loadJobs();
   const { needs } = loadReportFailure();
-  assert.ok(needs.length > 0, 'report-failure must need the required jobs');
-  const results = ['success', 'failure', 'cancelled', 'abandoned'];
-  let combos: Record<string, string>[] = [{}];
-  for (const id of needs) combos = combos.flatMap((c) => results.map((r) => ({ ...c, [id]: r })));
+  const required = Object.keys(jobs).filter((id) => id !== 'report-failure' && jobs[id]['continue-on-error'] !== true);
+  assert.deepEqual([...needs].sort(), REQUIRED_JOBS, 'report-failure must need exactly the required jobs test and bootstrap');
+  assert.deepEqual([...required].sort(), REQUIRED_JOBS, 'the jobs without continue-on-error: true must be exactly test and bootstrap');
   let cases = 0;
-  for (const combo of combos) {
-    for (const cancelled of [false, true]) {
-      for (const github of [MAIN, OTHER_BRANCH, FORK]) {
-        const anyNotSuccess = Object.values(combo).some((r) => r !== 'success');
-        const want = !cancelled && github === MAIN && anyNotSuccess;
-        assert.equal(
-          reports(combo, { cancelled, github }),
-          want,
-          `results ${JSON.stringify(combo)}, cancelled ${cancelled}, ${github.repository} ${github.ref}`,
-        );
-        cases++;
+  for (const testResult of RESULTS) {
+    for (const bootstrapResult of RESULTS) {
+      for (const cancelled of [false, true]) {
+        for (const github of [MAIN, OTHER_BRANCH, FORK]) {
+          const want = !cancelled && github === MAIN && (testResult !== 'success' || bootstrapResult !== 'success');
+          assert.equal(
+            reports({ test: testResult, bootstrap: bootstrapResult }, { cancelled, github }),
+            want,
+            `test ${testResult}, bootstrap ${bootstrapResult}, cancelled ${cancelled}, ${github.repository} ${github.ref}`,
+          );
+          cases++;
+        }
       }
     }
   }
-  assert.equal(cases, results.length ** needs.length * 2 * 3);
+  assert.equal(cases, 216);
 });
 
 test('REQ-BLD-237 report-failure needs exactly the required jobs, so no best-effort macOS job can make it run', () => {
@@ -421,13 +507,14 @@ test('REQ-BLD-237 report-failure needs exactly the required jobs, so no best-eff
   const required = others.filter((id) => !bestEffort.includes(id));
   assert.deepEqual([...needs].sort(), [...required].sort(), 'report-failure needs every required job and no best-effort job');
   for (const id of required) {
-    const mac = runnersOf(jobs[id]).filter(isMacRunner);
+    const mac = runnersOf(id, jobs[id]).filter(isMacRunner);
     assert.deepEqual(mac, [], `required job ${id} must run on no macOS runner; move ${mac.join(', ')} to a best-effort job`);
   }
-  const macJobs = bestEffort.filter((id) => runnersOf(jobs[id]).some(isMacRunner));
-  assert.ok(macJobs.length > 0, 'platforms.yml must run its macOS work in a best-effort (continue-on-error: true) job');
-  for (const id of macJobs) {
-    for (const result of ['failure', 'cancelled', 'abandoned']) {
+  assert.ok(bestEffort.length > 0, 'platforms.yml must run its macOS work in a best-effort (continue-on-error: true) job');
+  for (const id of bestEffort) {
+    const other = runnersOf(id, jobs[id]).filter((l) => !isMacRunner(l));
+    assert.deepEqual(other, [], `best-effort job ${id} must run only on macOS; move ${other.join(', ')} to a required job`);
+    for (const result of RESULTS.filter((r) => r !== 'success')) {
       assert.equal(reports({ [id]: result }), false, `${id} ${result} with every required job successful must not run report-failure`);
     }
   }
