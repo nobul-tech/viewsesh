@@ -39,8 +39,10 @@ function makeTempTree(t: TestContext, files: Record<string, string>): { dir: str
   return { dir, home };
 }
 
-function buildValidReport(rfc: string, slug: string, timestamp = '2026-12-30-16-00'): string {
-  const reportRel = `docs/engineering/reviews/rfcs/${rfc}-${slug}-review-v1.0-${timestamp}.md`;
+// A report's REPORT: names every report of its round (RRR-TEMPLATE.md, REQ-GOV-033); `roundReports` lists them when
+// the round reviews more than one RFC.
+function buildValidReport(rfc: string, slug: string, timestamp = '2026-12-30-16-00', roundReports?: readonly string[]): string {
+  const reportRel = roundReports?.join(', ') ?? `docs/engineering/reviews/rfcs/${rfc}-${slug}-review-v1.0-${timestamp}.md`;
   return [
     `# RFC-${rfc} Review: ${slug} (v1.0)`,
     '',
@@ -327,8 +329,8 @@ test('REQ-GOV-033 CLI --range verifies committed REPORT existence at <head>, RFC
     'utf8',
   );
   fs.mkdirSync(path.join(dir, 'docs', 'engineering', 'reviews', 'rfcs'), { recursive: true });
-  fs.writeFileSync(path.join(dir, ...report1.split('/')), buildValidReport('0001', 'sample'), 'utf8');
-  fs.writeFileSync(path.join(dir, ...report2.split('/')), buildValidReport('0002', 'second', '2026-12-30-16-05'), 'utf8');
+  fs.writeFileSync(path.join(dir, ...report1.split('/')), buildValidReport('0001', 'sample', '2026-12-30-16-00', [report1, report2]), 'utf8');
+  fs.writeFileSync(path.join(dir, ...report2.split('/')), buildValidReport('0002', 'second', '2026-12-30-16-05', [report1, report2]), 'utf8');
   git(['add', rfc1, rfc2, report1, report2]);
   git(['commit', '-q', '-m', 'docs: amend RFC-0001 and RFC-0002 with both reports']);
   const multiSha = git(['rev-parse', 'HEAD']);

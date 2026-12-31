@@ -2173,7 +2173,8 @@ function subagentWritePermissionDefect(rel: string, actualText: string): string 
     return undefined;
   }
   if (rel.startsWith(`${CODEX_AGENTS}/`) && rel.endsWith('.toml')) {
-    if (/sandbox_mode\s*=\s*"read-only"/i.test(normalized)) {
+    // Either TOML quote style restricts writes (REQ-HRN-183).
+    if (/^[ \t]*sandbox_mode[ \t]*=[ \t]*(?:"read-only"|'read-only')/im.test(normalized)) {
       return 'restricts file-write permission (sandbox_mode = "read-only" found; permit durable review writes per REQ-HRN-183)';
     }
     return undefined;
@@ -2240,10 +2241,18 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
       errors.push(`${reqTag} ${rel}: generated file is missing. Run npm run agents:sync to generate it.`);
       continue;
     }
+    // REQ-HRN-183: the write-permission invariants hold on the output the sync template generates and on the file on
+    // disk, so a regressed template fails --check even when the on-disk file matches it.
+    const templateDefect = subagentWritePermissionDefect(rel, expectedBuf.toString('utf8'));
+    if (templateDefect !== undefined) {
+      errors.push(
+        `REQ-HRN-183 ${reqTag} ${rel}: the sync template output ${templateDefect}. Repair the sync template in tools/agent-sync/src/, run npm run agents:sync, and rerun npm run agents:sync -- --check.`,
+      );
+    }
     const actualBuf = fs.readFileSync(full);
     if (!actualBuf.equals(expectedBuf)) {
       const writePermDefect = subagentWritePermissionDefect(rel, actualBuf.toString('utf8'));
-      if (writePermDefect !== undefined) {
+      if (writePermDefect !== undefined && writePermDefect !== templateDefect) {
         errors.push(
           `REQ-HRN-183 ${reqTag} ${rel}: ${writePermDefect}. Repair the sync template if needed, run npm run agents:sync, and rerun npm run agents:sync -- --check.`,
         );
