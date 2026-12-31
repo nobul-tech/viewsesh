@@ -242,12 +242,15 @@ a recorded limit with its owner:
   opens or updates the issue (REQ-BLD-239; tracker: #374); one with a
   macOS job that fails or gets no runner while the required jobs pass and
   no issue opens (REQ-BLD-237; tracker: #374, kept open); and one run of
-  the installed job on the maintainer's Mac, started by `launchctl
+  the installed job on the maintainer's Mac, started by `sudo launchctl
   kickstart` as the dedicated account (REQ-BLD-240; tracker: #483).
   Owner: the session commander. These runs are rollout
   evidence. `F-BLD-050` and `F-BLD-240` stay `failing` until a test named
   `<ID> environment:` exists for each `[environment]` row (REQ-BLD-201),
-  which a hosted run cannot be; the test plan says the same.
+  which a hosted run cannot be; the test plan says the same. For
+  `F-BLD-050` that is a recorded limit, owned by the session commander and
+  revisited when #374's run is recorded; the `REQ-BLD-240 environment:`
+  test comes with #483.
 - [RFC-0004](../../../rfcs/0004-threat-model.md): map REQ-BLD-240 and 241
   into its threat table with the shared-machine residual (RFC-0008,
   "Unresolved questions"); owner: the session commander; tracker: #484,

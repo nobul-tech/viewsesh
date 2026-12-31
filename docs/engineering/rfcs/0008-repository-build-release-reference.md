@@ -142,10 +142,12 @@ Before starting:
 
 - Run the steps in a terminal of the commander's own, and close it when
   done: `sudo` keeps a short-lived authentication in that terminal.
-- Install the Node of `.node-version` and the Python of `.python-version`
-  where every account can read them, such as under `/opt/homebrew` or
-  `/usr/local`. An installation under the maintainer's home directory is
-  closed to the account.
+- Install the Python of `.python-version` where every account can read
+  it, such as under `/opt/homebrew` or `/usr/local`; an installation under
+  the maintainer's home directory is closed to the account. The Node of
+  `.node-version` is installed for the account by steps 8 and 9, because
+  the `bootstrap` stage refuses any other release, a newer patch release
+  of the Mac's own Node included.
 - Leave Remote Login and File Sharing as they are; the account is given no
   access to either, and its shell refuses sign-in.
 
@@ -157,37 +159,49 @@ Create the group and the account:
 | 2 | `sudo sysadminctl -addUser viewsesh-check -fullName "viewsesh local check" -shell /usr/bin/false -home /Users/viewsesh-check -password -` | Creates the account as a standard user (no `-admin`) with that home path and a login shell that refuses sign-in. `-password -` asks for the password at a prompt, so it reaches no command line or file; enter a long random one and discard it, since nothing signs in as this account | `id viewsesh-check` prints the account |
 | 3 | `sudo dscl . -create /Users/viewsesh-check PrimaryGroupID <gid>` | Makes `viewsesh-check` the account's primary group in place of `staff` | `id viewsesh-check` shows `gid=<gid>(viewsesh-check)` and lists neither `staff` nor `admin` among its groups |
 | 4 | `sudo dscl . -create /Users/viewsesh-check IsHidden 1` | Sets the account record's `IsHidden` property, which keeps the account off the login window | `dscl . -read /Users/viewsesh-check IsHidden` prints `1` |
-| 5 | `sudo createhomedir -c -u viewsesh-check` | Creates and fills the home directory | `ls -ld /Users/viewsesh-check` shows owner `viewsesh-check` and group `viewsesh-check`; if the group differs, `sudo chown -R viewsesh-check:viewsesh-check /Users/viewsesh-check`, then `sudo chmod 750 /Users/viewsesh-check` |
+| 5 | `sudo createhomedir -c -u viewsesh-check` | Creates and fills the home directory | `ls -ld /Users/viewsesh-check` shows mode `drwxr-x---`, owner `viewsesh-check` and group `viewsesh-check`, so the home is closed to other accounts; if the group or the mode differs, `sudo chown -R viewsesh-check:viewsesh-check /Users/viewsesh-check`, then `sudo chmod 750 /Users/viewsesh-check` |
 | 6 | `sudo sysadminctl -secureTokenStatus viewsesh-check` | Reads whether the account holds a secure token; it needs none, as it never unlocks the disk | the output says the token is disabled |
 
-Give the account its checkout and tools:
+Give the account its checkout and tools. `<release>` is the Node release
+`.node-version` names, and the Node of these steps lives under the
+account's home, so the job runs the pinned Node whatever the Mac's own
+Node is:
 
 | Step | Command | What it does | Verify |
 | --- | --- | --- | --- |
 | 7 | `sudo -u viewsesh-check -H git clone https://github.com/nobul-tech/viewsesh.git /Users/viewsesh-check/viewsesh` | As the account, with `HOME` set to its home, clones the public repository anonymously into the runner checkout | `sudo -u viewsesh-check git -C /Users/viewsesh-check/viewsesh rev-parse HEAD` prints a commit |
-| 8 | `sudo -u viewsesh-check -H npm --prefix /Users/viewsesh-check/viewsesh ci` | As the account, installs the checkout's pinned dependencies, which the checker needs to start | the command exits 0 |
-| 9 | `sudo -u viewsesh-check -H mkdir -p /Users/viewsesh-check/.local/bin`, then `sudo -u viewsesh-check -H ln -s <absolute path of the pinned python3> /Users/viewsesh-check/.local/bin/python3` | Gives the account a `python3` of the pinned release in a directory it owns | `sudo -u viewsesh-check /Users/viewsesh-check/.local/bin/python3 --version` prints the `.python-version` minor release |
+| 8 | `sudo -u viewsesh-check -H mkdir -p /Users/viewsesh-check/.local/node`, then `sudo -u viewsesh-check -H curl -fsSL -o /Users/viewsesh-check/.local/node.tar.xz https://nodejs.org/dist/v<release>/node-v<release>-darwin-arm64.tar.xz` | Downloads the official Node archive of the pinned release, the file `.github/actions/setup-node` fetches in CI | `sudo -u viewsesh-check shasum -a 256 /Users/viewsesh-check/.local/node.tar.xz` prints the SHA-256 that `.github/tool-pins.json` records under `node.releases["<release>"].archives["darwin-arm64"].sha256`, read in the commander's own checkout. If it differs, delete the file and stop |
+| 9 | `sudo -u viewsesh-check -H tar -xJf /Users/viewsesh-check/.local/node.tar.xz -C /Users/viewsesh-check/.local/node --strip-components 1` | Unpacks the verified archive, so `node` and `npm` are in `/Users/viewsesh-check/.local/node/bin` | `sudo -u viewsesh-check /Users/viewsesh-check/.local/node/bin/node --version` prints `v<release>` |
+| 10 | `sudo -u viewsesh-check -H env PATH=/Users/viewsesh-check/.local/node/bin:/usr/bin:/bin npm --prefix /Users/viewsesh-check/viewsesh ci` | As the account and with its own Node, installs the checkout's pinned dependencies, which the checker needs to start | the command exits 0 |
+| 11 | `sudo -u viewsesh-check -H mkdir -p /Users/viewsesh-check/.local/bin`, then `sudo -u viewsesh-check -H ln -s <absolute path of the pinned python3> /Users/viewsesh-check/.local/bin/python3` | Gives the account a `python3` of the pinned release in a directory it owns | `sudo -u viewsesh-check /Users/viewsesh-check/.local/bin/python3 --version` prints the `.python-version` minor release |
 
 Install and load the job:
 
 | Step | Command | What it does | Verify |
 | --- | --- | --- | --- |
-| 10 | From the maintainer's own checkout, as himself and without `sudo`: `npm run --silent ci:local-mac-check -- --print-launchd > <file>` | Writes the property list to `<file>` and shows the install, load and unload commands on the terminal; the command itself writes nothing | `plutil -lint <file>` reports OK, and the file names `viewsesh-check` under `UserName` and `GroupName` |
-| 11 | `sudo install -m 644 -o root -g wheel <file> /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist` | Copies the plist into place, owned by `root:wheel` and writable by root alone, so no other account can change what the job runs | `ls -l` on the installed file shows `-rw-r--r-- root wheel` |
-| 12 | `sudo launchctl bootstrap system /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist` | Loads the job into the system domain, after which it runs daily at the set time | `sudo launchctl print system/tech.nobul.viewsesh.local-mac-check` prints the job |
-| 13 | `sudo launchctl kickstart system/tech.nobul.viewsesh.local-mac-check` | Starts one run at once, the first proof after installing | when the run ends, the first line of `check.log` names `viewsesh-check` and `status.json` reads `ok: true` (read both as in the next table) |
+| 12 | `sudo -u viewsesh-check -H env PATH=/Users/viewsesh-check/.local/node/bin:/usr/bin:/bin npm --prefix /Users/viewsesh-check/viewsesh run --silent ci:local-mac-check -- --print-launchd > <file>` | Prints the property list as the account, with its own Node first on `PATH`, so `ProgramArguments` and the plist's `PATH` name that Node; the redirect writes `<file>` as the commander, and the install, load and unload commands show on the terminal. The command itself writes nothing | `plutil -lint <file>` reports OK. Read the file before installing it: `UserName` and `GroupName` are `viewsesh-check`, and `ProgramArguments` starts with `/Users/viewsesh-check/.local/node/bin/node` |
+| 13 | `sudo install -m 644 -o root -g wheel <file> /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist` | Copies the plist into place, owned by `root:wheel` and writable by root alone, so no other account can change what the job runs | `ls -l` on the installed file shows `-rw-r--r-- root wheel` |
+| 14 | `sudo launchctl bootstrap system /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist` | Loads the job into the system domain, after which it runs daily at the set time | `sudo launchctl print system/tech.nobul.viewsesh.local-mac-check` prints the job |
+| 15 | `sudo launchctl kickstart system/tech.nobul.viewsesh.local-mac-check` | Starts one run at once, the first proof after installing | when the run ends, the first line of `check.log` names user and group `viewsesh-check` and `status.json` reads `ok: true` (read both as in the next table). If no `check.log` appears, use the "Diagnose" row |
 
 Afterwards:
 
 | Task | Command | Notes |
 | --- | --- | --- |
-| Read the status or the log | `sudo -u viewsesh-check cat /Users/viewsesh-check/viewsesh/.git/viewsesh/local-mac-check/status.json`, and the same for `check.log` | The account's home is closed to other accounts. Treat both files as data from an untrusted source |
-| Run the check by hand | step 13 | Runs as the account with the plist's environment and writes the same state directory as the scheduled runs |
-| Update or restore the runner checkout | `sudo -u viewsesh-check -H git -C /Users/viewsesh-check/viewsesh fetch origin`, then `... reset --hard origin/main`, then `... clean -ffdx`, then step 8 | Moves the checker to the head of `main` and discards every local change in the working tree, `node_modules` included; the state directory under `.git/` stays. Take it when the first line of `check.log` shows a checker revision behind `main`, and after any failed or doubtful run |
-| Renew after a Node or Python pin moves | install the new release where the account can read it, repoint the link of step 9 for Python, update the runner checkout, then steps 10 to 12 after unloading the old job | Until then the `versions` stage fails, or the job fails to start when the Node path is gone |
-| Unload the job | `sudo launchctl bootout system/tech.nobul.viewsesh.local-mac-check` | Stops the schedule; the plist stays on disk |
+| Read the status or the log | `sudo -u viewsesh-check cat -v /Users/viewsesh-check/viewsesh/.git/viewsesh/local-mac-check/status.json`, and the same for `check.log` | The account's home is closed to other accounts. Treat both files as data from an untrusted source; `cat -v` shows control characters as text instead of sending them to the terminal |
+| Diagnose a run that leaves no `check.log` or a stale status | `sudo launchctl print system/tech.nobul.viewsesh.local-mac-check` shows the job's state and last exit status; `sudo launchctl kickstart -k system/tech.nobul.viewsesh.local-mac-check` stops a hung run and starts a new one; `sudo -u viewsesh-check -H env -i HOME=/Users/viewsesh-check PATH=<the PATH of the installed plist> /Users/viewsesh-check/.local/node/bin/npm --prefix /Users/viewsesh-check/viewsesh run ci:local-mac-check -- --state-dir /Users/viewsesh-check/viewsesh/.git/viewsesh/local-mac-check` runs the job's command in the terminal | Under launchd, output printed before `check.log` exists is discarded, so an early failure (a refused option, an unwritable state directory, npm or Node missing) shows only as an exit status; the terminal run prints the error |
+| Run `npm run check` before a release (REQ-BLD-243) | bring the runner checkout to the release's commit (`sudo -u viewsesh-check -H git -C /Users/viewsesh-check/viewsesh fetch origin`, then `... reset --hard <commit>`, then step 10), then `sudo -u viewsesh-check -H env -i HOME=/Users/viewsesh-check PATH=<the PATH of the installed plist> /Users/viewsesh-check/.local/node/bin/npm --prefix /Users/viewsesh-check/viewsesh run check` | Runs as the account, so `main`'s code stays away from the maintainer's files. Record the commit and the exit status in the release's validation report; if it fails, the release waits for a fix and a repeat run. Afterwards update the runner checkout |
+| Run the check by hand | step 15 | Runs as the account with the plist's environment and writes the same state directory as the scheduled runs |
+| Update the runner checkout | `sudo -u viewsesh-check -H git -C /Users/viewsesh-check/viewsesh fetch origin`, then `... reset --hard origin/main`, then `... clean -ffdx`, then step 10 | Moves the checker to the head of `main` and discards every local change in the working tree, `node_modules` included; the state directory under `.git/` stays. Take it when the first line of `check.log` shows a checker revision behind `main`. It runs git and npm as the account and trusts the account's `.git/` and configuration files, so after an unexplained failure or any sign of tampering use "Remove the account" and set up afresh |
+| Renew after `.node-version` or `.python-version` changes | for Node, remove `/Users/viewsesh-check/.local/node` as the account and repeat steps 8 and 9 with the new release; for Python, install the new release where the account can read it and repoint the link of step 11; then update the runner checkout, and when the Node moved, "Remove the job" and steps 12 to 14 | The plist names the Node binary that printed it. The account's own Node sits at a fixed path, so a new release unpacked there keeps the plist valid, and reprinting it is the safe habit; an upgrade of the Mac's own Node (`brew upgrade node`) leaves the job untouched. Until the renewal the `bootstrap` or `versions` stage fails with the mismatch it names |
+| Unload the job | `sudo launchctl bootout system/tech.nobul.viewsesh.local-mac-check` | Stops the schedule until the next restart only: the plist stays in `/Library/LaunchDaemons`, from which launchd loads it again at boot. To stop the job for good, remove it |
 | Remove the job | unload it, then `sudo rm /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist` | |
-| Remove the account | remove the job, then `sudo sysadminctl -deleteUser viewsesh-check -secure`, then `sudo dseditgroup -o delete viewsesh-check` | Deletes the account with its home, checkout and state directory, then its group |
+| Remove the account | remove the job, then `sudo sysadminctl -deleteUser viewsesh-check -secure`, then `sudo dseditgroup -o delete viewsesh-check` | Deletes the account with its home, checkout, Node and state directory, then its group |
+
+Limit: step 8's comparison of the archive's SHA-256 with
+`.github/tool-pins.json` is made by eye. No script does for the account
+what `.github/actions/setup-node` does in CI; owner: the session
+commander, revisited with #483.
 
 The account's own npm cache and logs (`/Users/viewsesh-check/.npm`) grow
 slowly and are never pruned; removing that directory as the account is

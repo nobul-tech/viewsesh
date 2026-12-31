@@ -68,7 +68,8 @@ Versions:
   `bootstrap-macos` jobs and the `report-failure` condition, which
   compares each needed result with `success` so the undocumented
   `abandoned` result of a job no runner acquires reports (sources `S23`,
-  `S24`). The scheduled check is a LaunchDaemon that runs as a dedicated
+  `S24`, `S26`; `S25` for the account commands). The scheduled check is a
+  LaunchDaemon that runs as a dedicated
   standard account with a group of its own (`D2f16-013`), with its setup
   runbook in `REF-0008-06`; `## Alternatives`, `## Security and privacy`
   and `## Unresolved questions` record the options, the residual risks and
@@ -290,7 +291,7 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-234 | Every `historyRefs` entry in `tools/repo-check/naming.json` and `docs/engineering/repo-inventory.json` shall resolve to a canonical decision ID (`D<sid4>-<nnn>`), requirement ID (`REQ-<AREA>-<NNN>`) or adopted supersession link in canonical inline sources (`docs/decisions.md` `superseded_by`, `rfcs/*.md` `Superseded by`) or derived `docs/engineering/governance-index.json` (`D2ffd-001`) with zero cycles or contradictory active replacements, and if any `historyRefs` entry is unresolved, cyclic or contradictory, then `npm run inventory -- --check` shall exit non-zero naming the path, offending `historyRefs` entry, reason, owner, repair (update `historyRefs` or canonical inline governance sources and rerun `npm run governance:sync`) and retest command; if a declaration marks a path `retired` or removes a path while active unmigrated consumers remain listed, then `npm run inventory -- --check` shall exit non-zero naming the path, remaining consumers, owner, migration repair and retest command (`D2ffd-001`, `D2432-009`, `Df9cf-044`, `D40ff-008`). [example] |
 | REQ-BLD-227 | If any declaration in `tools/repo-check/naming.json`, any generated entry of `docs/engineering/repo-inventory.json` or any tracked path lacks a valid owner handle or `.github/CODEOWNERS` resolution, then `npm run inventory` and `npm run inventory -- --check` shall stop without writing partial inventory output, exit non-zero and route the diagnostic to the repository maintainer fallback with the safe path identifier, declaration or artifact ID, reason, repair steps and retest command, without echoing unsafe path or payload text (D2432-009, D40ff-008). [example] |
 | REQ-BLD-228 | Superseded by REQ-BLD-243 (v1.42). The root `package.json` shall define `inventory` (`tools/repo-check/src/inventory.ts`) in Design, "Script contract", and `npm run check` shall run `npm run inventory -- --check` so Linux PR CI and post-merge macOS and Windows runs verify inventory parity across all three operating systems (D7141-058, D7141-095, Df9cf-044). [example] [environment] |
-| REQ-BLD-243 | The root `package.json` shall define `inventory` (`tools/repo-check/src/inventory.ts`) in Design, "Script contract", and `npm run check` shall run `npm run inventory -- --check`, so Linux PR CI and the required post-merge Windows run verify inventory parity. On macOS no job runs `npm run check` and the local macOS check (REQ-BLD-240) runs `npm test` instead, so macOS inventory parity stays unproven until the best-effort macOS twin of the planned `check` job lands (REQ-BLD-237); until then the session commander shall have `npm run check` run on the maintainer's Mac before each release and record its result in that release's validation report (D7141-058, D1062-009, Df9cf-044). [example] [environment] |
+| REQ-BLD-243 | The root `package.json` shall define `inventory` (`tools/repo-check/src/inventory.ts`) in Design, "Script contract", and `npm run check` shall run `npm run inventory -- --check`, so Linux PR CI and the required post-merge Windows run verify inventory parity. On macOS no job runs `npm run check` and the local macOS check (REQ-BLD-240) runs `npm test` instead, so macOS inventory parity stays unproven until the best-effort macOS twin of the planned `check` job lands (REQ-BLD-237); until then the session commander shall have `npm run check` run on the maintainer's Mac before each release, as the dedicated account of REQ-BLD-241 in its runner checkout brought to the release's commit (the form is in REF-0008-06), and record its result in that release's validation report. If that run fails, then the release shall wait, the session commander has the cause repaired by a fix-forward pull request, and the run is repeated on the new commit until it passes (D7141-058, D1062-009, D2f16-013, D40ff-008, Df9cf-044). [example] [environment] |
 | REQ-BLD-229 | The committed repository tree shall pass `npm run inventory -- --check` with zero unclassified tracked files or derived directories and zero stale exceptions in `tools/repo-check/naming.json` (D2432-009, Df9cf-044). [example] |
 
 ### Languages and platforms
@@ -462,10 +463,10 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-050 | Each workflow of Design, "CI workflows" shall run its jobs on the events and runners that table gives them. [example] |
 | REQ-BLD-051 | The `ci-ok` and `pr-ok` jobs shall each fail unless every other job of their workflow passed or was skipped by its own event condition. [example] |
 | REQ-BLD-095 | Superseded by REQ-BLD-239 (v1.42). If a job of `platforms.yml` fails or is cancelled, a job that times out or never gets a runner included, in a run on `main` of `nobul-tech/viewsesh` that was not cancelled as a whole, then its `report-failure` job shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of the workflow shall hold `issues: write`, and a run cancelled as a whole, a run on another branch and a run in a fork shall report nothing (D7141-095). [example] |
-| REQ-BLD-239 | The `report-failure` job of `platforms.yml` shall list under `needs:` exactly the workflow's required jobs, neither fewer nor more (REQ-BLD-237; today `test` and `bootstrap`), and run under the condition of Design, "CI workflows", which reads each needed job's result as other than `success`; no required job shall carry an `if:`. If a required job ends with any result but `success`, a job that fails, times out (`cancelled`), never gets a runner (`abandoned`) or is skipped included, in a run on `main` of `nobul-tech/viewsesh` that was not cancelled as a whole, then `report-failure` shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of `platforms.yml` shall hold `issues: write`, and a run cancelled as a whole, a run on another branch, a run in a fork and a run in which only best-effort jobs failed, were cancelled, timed out or got no runner (`abandoned`) shall report nothing. If the workflow check finds a defect that the table of Design, "CI workflows" assigns to this requirement (`platforms.yml` or its `report-failure` job missing, `report-failure` without `issues: write`, a required job missing from `needs` or the condition, a job or result there that is not a required job's, a condition that differs from Design's, a missing guard included, an `if:` on a required job, `issues: write` on another job of `platforms.yml`, or a `runs-on` it cannot resolve to a known OS), then it shall fail naming the job and the `needs`, condition, permission or `runs-on` it expects, and the author applies the repair that table gives and reruns `npm run check` (D1062-009, D40ff-008). [example] [environment] |
-| REQ-BLD-237 | `platforms.yml` shall run every job that uses a macOS runner, one whose `runs-on` label starts with `xcode-` or `macos-`, as a best-effort job: one that sets `continue-on-error: true` and `timeout-minutes: 20`, holds `contents: read` only, runs on macOS runners alone and shares no matrix with another OS. Today the best-effort jobs are `test-macos` and `bootstrap-macos`, each with the steps of its required twin (`test-macos` with `npm run test:git-preservation`); a later job that needs macOS and another OS shall take a best-effort macOS twin. A required job is every job of `platforms.yml` that runs on no macOS runner, `report-failure` excepted, and shall set no `continue-on-error`. If a best-effort job fails, times out or never gets a runner, then no required job shall fail because of it, `report-failure` shall not run on its account and no issue shall open; macOS proof then rests on the next run of the local macOS check (REQ-BLD-240), which tests `main` as it stands at that run. If the workflow check finds a defect that the table of Design, "CI workflows" assigns to this requirement (a macOS job that lacks one of these keys or a step of its twin, a matrix that mixes macOS with another OS, `continue-on-error` on a job that runs elsewhere, or a required job that lists a best-effort job under its own `needs:`), then it shall fail naming the job and the key, and the author applies the repair that table gives and reruns `npm run check` (D1062-009, D40ff-008). [example] [environment] |
+| REQ-BLD-239 | The `report-failure` job of `platforms.yml` shall list under `needs:` exactly the workflow's required jobs, neither fewer nor more (REQ-BLD-237; today `test` and `bootstrap`), and run under the condition of Design, "CI workflows", which reads each needed job's result as other than `success`; no required job shall carry an `if:`. If a required job ends with any result but `success`, a job that fails, times out (`cancelled`), never gets a runner (`abandoned`) or is skipped included, in a run on `main` of `nobul-tech/viewsesh` that was not cancelled as a whole, then `report-failure` shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of `platforms.yml` shall hold `issues: write`, and a run cancelled as a whole, a run on another branch, a run in a fork and a run in which only best-effort jobs failed, were cancelled, timed out or got no runner (`abandoned`) shall report nothing. If the workflow check finds a defect that the table of Design, "CI workflows" assigns to this requirement (`platforms.yml` or its `report-failure` job missing, `report-failure` without `issues: write`, a required job missing from `needs` or the condition, a job or result there that is not a required job's, a condition that differs from the one the check builds from the required jobs, a missing guard included, an `if:` on a required job, `issues: write` on a required job, or a `runs-on` it cannot resolve to a known OS), then it shall fail naming the job and the `needs`, condition, permission or `runs-on` it expects, and the author applies the repair that table gives and reruns `npm run check` (D1062-009, D40ff-008). [example] [environment] |
+| REQ-BLD-237 | `platforms.yml` shall run every job that uses a macOS runner, one whose `runs-on` label starts with `xcode-` or `macos-`, as a best-effort job: one that sets `continue-on-error: true` and `timeout-minutes: 20`, holds `contents: read` only, runs on macOS runners alone and shares no matrix with another OS. Today the best-effort jobs are `test-macos` and `bootstrap-macos`, each with the steps of its required twin (`test-macos` with `npm run test:git-preservation`); a later job that needs macOS and another OS shall take a best-effort macOS twin. A required job is every job of `platforms.yml` that runs on no macOS runner, `report-failure` excepted, and shall set no `continue-on-error`. If a best-effort job fails, times out or never gets a runner, then no required job shall fail because of it, `report-failure` shall not run on its account and no issue shall open; macOS proof then rests on the next run of the local macOS check (REQ-BLD-240), which tests `main` as it stands at that run. If the workflow check finds a defect that the table of Design, "CI workflows" assigns to this requirement (a job on a macOS runner that lacks one of these keys or a step of its twin or holds any permission beyond `contents: read`, a matrix that mixes macOS with another OS, `continue-on-error` on a job that runs elsewhere, or a required job that lists a best-effort job under its own `needs:`), then it shall fail naming the job and the key, and the author applies the repair that table gives and reruns `npm run check`; a job on a macOS runner is judged under this requirement alone (D1062-009, D40ff-008). [example] [environment] |
 | REQ-BLD-238 | The `bootstrap` job of `platforms.yml` shall set `timeout-minutes: 20`; REQ-BLD-237 sets the limit of `bootstrap-macos`. A `bootstrap` leg that reaches the limit ends as cancelled, which REQ-BLD-239 reports, and the author of the fix-forward pull request reruns the workflow; if the workflow check finds another value or none on `bootstrap`, then it shall fail naming the job and the required value, and the author sets it and reruns `npm run check` (D1062-009, D40ff-008). [example] |
-| REQ-BLD-244 | Across `.github/workflows/`, `issues: write` shall be held at job level only, by the jobs that Design, "CI workflows" lists as issue writers, and no workflow or job shall set `permissions: write-all`; `issues: write` on a job of `platforms.yml` other than `report-failure` is REQ-BLD-239's case and reports there alone. If the workflow check finds `issues: write` on a job of another workflow that the list does not name, `issues: write` at the workflow level of any workflow, or `permissions: write-all` on any workflow or job, then it shall fail naming the workflow, the job and the permission, and the author removes the permission, or names the permissions the job needs in place of `write-all`, and reruns `npm run check`; a new issue-writing job arrives by an amendment of this RFC that adds it to Design's list (D40ff-008, D7141-152). [example] |
+| REQ-BLD-244 | Across `.github/workflows/`, `issues: write` shall be held at job level only, by the jobs that Design, "CI workflows" lists as issue writers, and no workflow or job shall set `permissions: write-all`; a permission on a job of `platforms.yml` is another requirement's case and reports there alone: REQ-BLD-237's when the job runs on a macOS runner, and for `issues: write` on a required job REQ-BLD-239's. If the workflow check finds `issues: write` on a job of another workflow that the list does not name, `issues: write` at the workflow level of any workflow, `permissions: write-all` at the workflow level of any workflow, or `permissions: write-all` on a job that is no macOS job of `platforms.yml`, then it shall fail naming the workflow, the job and the permission, and the author removes the permission, or names the permissions the job needs in place of `write-all`, and reruns `npm run check`; a new issue-writing job arrives by an amendment of this RFC that adds it to Design's list (D40ff-008, D7141-152). [example] |
 | REQ-BLD-052 | If a pull request's title is not a Conventional Commits subject, then the `pr-title` job shall fail. [example] |
 | REQ-BLD-053 | Workflows shall pass a pull request's title, body and branch name to a step only through an environment variable or the event payload file, never written into a `run:` line. [example] |
 | REQ-BLD-054 | Superseded by REQ-BLD-111 (v1.19). If a commit that the `trailers` job checks (REQ-BLD-086) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` and whose author GitHub resolves to the pushing account (`attest check-commit --author-login`), then the `trailers` job shall fail (D7141-022, D7141-065, D7141-104). [example] |
@@ -548,8 +549,8 @@ directory that section names.
 
 | ID | Requirement (EARS) |
 | --- | --- |
-| REQ-BLD-240 | When `npm run ci:local-mac-check` (`tools/ci/src/local-mac-check.ts`) runs, it shall run the stages of Design, "Local macOS check" in order (`clone`, `bootstrap`, `fetch-gitleaks`, `versions`, `test`, `git-preservation`): clone `main` of the public repository anonymously, with no credential helper and no token, into a new temporary directory, then run `scripts/bootstrap.sh`, `npm run ci:fetch-tool -- gitleaks`, `npm run ci:versions`, `npm test` and `npm run test:git-preservation` there with a temporary `HOME` and the allow-listed child environment of that section, which carries no credential variable; it shall write nothing outside that temporary directory except the log file and the status file of that section in the state directory, which it creates when missing, written on success and on failure, the log's first line naming the checker's own revision and the user name the check runs as; it shall remove the temporary directory before it exits, and exit 0 when every stage passes. If the clone or a later stage fails, then it shall run no later stage, record the failure in the status file and exit 1 with a failure line naming the failed stage, the cloned revision (the word `none` when the clone failed), the stage's exit status and the rerun command; the maintainer then repairs the cause, by a fix-forward pull request for a fault in the code or on the Mac for a fault of the host (no network, a Node or Python release other than the pinned one), and has the check rerun as the dedicated account, in the form Design gives, until the status reads `ok: true`. If a run is started as root (uid 0), an option is unknown, repeated or without its value, a print-only option comes without `--print-launchd`, `--repo`, `--ref` or `--state-dir` falls outside the forms Design accepts, or the state directory cannot be created or written, then it shall run no stage, print an error naming the cause and exit 2, and the caller corrects it and reruns (D1062-009, D2f16-013, D40ff-008). [example] [environment] |
-| REQ-BLD-241 | On every OS, `npm run ci:local-mac-check -- --print-launchd [--at <HH:MM>] [--user <name>] [--group <name>] [--repo-root <dir>] [--state-dir <dir>] [--python-dir <dir>]` shall print to standard output, and alone there, a launchd property list for a LaunchDaemon of the system domain with the fixed label `tech.nobul.viewsesh.local-mac-check` that runs `ci:local-mac-check` daily at that local time (11:17 by default) as the dedicated standard account `--user` names (`viewsesh-check` by default) and its group `--group` names (the user name by default), from the checkout `--repo-root` names, with the keys and defaults of Design, "Local macOS check" (`UserName`, `GroupName`, `ProgramArguments` ending in `--`, `--state-dir` and the state directory, and `EnvironmentVariables` holding exactly `HOME` and a `PATH` of the Node, `git` and Python directories followed by the macOS system directories, each once; no `StandardOutPath` or `StandardErrorPath`); it shall print to standard error the three commands that section names (install, load and unload), exit 0, and write no file, install nothing and start no process. If `--at` is not a valid 24-hour `HH:MM` time, `--user` or `--group` is `root`, starts with `_` or is otherwise no plain short name, a directory option is outside the absolute-path form Design accepts, an option is repeated, or `--print-launchd` comes with `--repo`, `--ref` or an unknown option, then it shall print nothing but an error naming the option and the expected form and exit 2, and the caller reruns with a corrected option. Creating the group and the account and installing and loading the job need the commander's authentication and are run by no agent; if the first line of `check.log` shows a run under the maintainer's user or an administrator, or the account is found holding a credential, then the session commander shall ask the commander to stop the job (`sudo launchctl bootout system/tech.nobul.viewsesh.local-mac-check`) and record it in an issue, and the commander recreates the account or the job from the runbook before the check counts as macOS proof again (D1062-009, D2f16-013, D40ff-008). [example] |
+| REQ-BLD-240 | When `npm run ci:local-mac-check` (`tools/ci/src/local-mac-check.ts`) runs, it shall first make sure it can create the state directory and write both `check.log` and `status.json` there, then run the stages of Design, "Local macOS check" in order (`clone`, `bootstrap`, `fetch-gitleaks`, `versions`, `test`, `git-preservation`): clone `main` of the public repository anonymously, with no credential helper and no token, into a new temporary directory, then run `scripts/bootstrap.sh`, `npm run ci:fetch-tool -- gitleaks`, `npm run ci:versions`, `npm test` and `npm run test:git-preservation` there with a temporary `HOME` and the allow-listed child environment of that section, which carries no credential variable; it shall write nothing outside that temporary directory except the log file and the status file of that section in the state directory, written on success and on failure, the log's first line naming the checker's own revision and the user and group the check runs as, looked up from the process's user and group IDs; it shall remove the temporary directory before it exits, and exit 0 when every stage passes. If the clone or a later stage fails, then it shall run no later stage, record the failure in the status file and exit 1 with a failure line naming the failed stage, the cloned revision (the word `none` when the clone failed), the stage's exit status and the rerun command; the maintainer then repairs the cause, by a fix-forward pull request for a fault in the code or on the Mac for a fault of the host (no network, a Node or Python release other than the pinned one), and has the check rerun as the dedicated account, in the form Design gives, until the status reads `ok: true`. If a run is started as root (uid 0), an option is unknown, repeated or without its value, a print-only option comes without `--print-launchd`, `--repo`, `--ref` or `--state-dir` falls outside the forms Design accepts, or the state directory cannot be created or written before the first stage, then it shall run no stage, print an error naming the cause and exit 2, and the caller corrects it and reruns; after the stages it shall write `status.json` before it prints the result line, and if that late write of the log or the status file fails, then it shall print the cause and the stages' result to standard error and exit 2, and the maintainer repairs the directory and has the check rerun (D1062-009, D2f16-013, D40ff-008). [example] [environment] |
+| REQ-BLD-241 | On every OS, `npm run --silent ci:local-mac-check -- --print-launchd [--at <HH:MM>] [--user <name>] [--group <name>] [--repo-root <dir>] [--state-dir <dir>] [--python-dir <dir>]` shall print to standard output, and alone there, a launchd property list for a LaunchDaemon of the system domain with the fixed label `tech.nobul.viewsesh.local-mac-check` that runs `ci:local-mac-check` daily at that local time (11:17 by default) as the dedicated standard account `--user` names (`viewsesh-check` by default) and its group `--group` names (the user name by default), from the checkout `--repo-root` names, with the keys and defaults of Design, "Local macOS check" (`UserName`, `GroupName`, `ProgramArguments` ending in `--`, `--state-dir` and the state directory, and `EnvironmentVariables` holding exactly `HOME` and a `PATH` of the Node, `git` and Python directories followed by the macOS system directories, each once; no `StandardOutPath` or `StandardErrorPath`); it shall print to standard error the three commands that section names (install, load and unload), exit 0, and write no file, install nothing and start no process. If `--at` is not a valid 24-hour `HH:MM` time, `--user` or `--group` is `root`, starts with `_` or is otherwise no plain short name, `--group` is `staff`, `admin`, `wheel` or `everyone`, a directory option is outside the absolute-path form Design accepts, an option is repeated or without its value, or `--print-launchd` comes with `--repo`, `--ref` or an unknown option, then it shall print nothing but an error naming the option and the expected form and exit 2, and the caller reruns with a corrected option; if it is started without npm, so that `npm_execpath` is unset and the plist's npm CLI path is unknown, then it shall print nothing but an error naming that cause and exit 2, and the caller reruns it through `npm run --silent`. Creating the group and the account and installing and loading the job need the commander's authentication and are run by no agent; if the first line of `check.log` shows a run under the maintainer's user, an administrator or a group other than the account's own, or the account is found holding a credential, then the session commander shall ask the commander to stop and remove the job (`sudo launchctl bootout system/tech.nobul.viewsesh.local-mac-check`, then `sudo rm /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist`, so that it does not load again at the next restart) and record it in an issue, and the commander recreates the account or the job from the runbook before the check counts as macOS proof again (D1062-009, D2f16-013, D40ff-008). [example] |
 
 ### macOS metadata files
 
@@ -1482,11 +1483,22 @@ macOS with another OS.
 
 The workflow check resolves each job's `runs-on` through its matrix keys,
 `matrix.include` entries included, and reports each defect under one
-requirement, so one case never reports twice:
+requirement, so one case never reports twice. Two rules settle the cases
+that could fall under two rows. A job on a macOS runner is judged under
+REQ-BLD-237 alone: a permission on it, `issues: write` and `write-all`
+included, and a job of `needs` such as `test` that gains a macOS runner
+are REQ-BLD-237 findings, and a job with a REQ-BLD-237 finding is left
+out of the REQ-BLD-239 comparison of `needs` and the condition. A fault
+in `report-failure`'s own `needs` or condition is REQ-BLD-239's,
+whichever job it names. The condition is compared whole: the check
+builds the expected condition from the required job IDs and compares it
+with the workflow's `if:` after normalizing whitespace and allowing the
+`!= 'success'` comparisons in any order, so any other difference is a
+finding:
 
 | Defect the workflow check finds | Reports under | Repair, followed by `npm run check` |
 | --- | --- | --- |
-| A job on a macOS runner without `continue-on-error: true`, with a `timeout-minutes` other than 20, with a permission beyond `contents: read`, or missing a step of its required twin | REQ-BLD-237 | set the key, or add the step |
+| A job on a macOS runner without `continue-on-error: true`, with a `timeout-minutes` other than 20, with any permission beyond `contents: read` (`issues: write` and `write-all` included), or missing a step of its required twin | REQ-BLD-237 | set the key, remove the permission, or add the step |
 | A matrix that mixes a macOS runner with another OS, directly or through `matrix.include` | REQ-BLD-237 | move the macOS runner into a best-effort twin |
 | A job with `continue-on-error: true` that runs on a Windows or Linux runner | REQ-BLD-237 | remove the key |
 | A required job that lists a best-effort job under its own `needs:`, so that a macOS job no runner acquired would skip the required job and make `report-failure` report macOS noise | REQ-BLD-237 | remove it from `needs` |
@@ -1494,13 +1506,13 @@ requirement, so one case never reports twice:
 | `platforms.yml` missing, or without a `report-failure` job | REQ-BLD-239 | restore the workflow, or the job, as this section describes it |
 | `report-failure` without `issues: write`, which opening the issue needs | REQ-BLD-239 | add the permission to that job |
 | A required job missing from `report-failure`'s `needs`, or from its condition | REQ-BLD-239 | add the job to both |
-| A job in `needs`, or a result in the condition, that is not a required job's (a best-effort job, say) | REQ-BLD-239 | remove it |
-| A condition that differs otherwise from the one below (a dropped `!cancelled()`, a dropped `github.ref` or `github.repository` guard, values named by `==`) | REQ-BLD-239 | restore the condition |
+| A job in `report-failure`'s `needs`, or a result in its condition, that is not a required job's (a best-effort job such as `test-macos`, or `report-failure` itself) | REQ-BLD-239 | remove it |
+| A condition that differs from the one the check builds (a dropped `!cancelled()`, a dropped `github.ref` or `github.repository` guard, values named by `==`, `&&` in place of `\|\|` between the result comparisons, an appended `\|\| true`) | REQ-BLD-239 | restore the condition |
 | An `if:` on a required job, which would let it end as skipped | REQ-BLD-239 | remove the `if:`, or split the work into another job |
-| `issues: write` on a job of `platforms.yml` other than `report-failure` | REQ-BLD-239 | remove the permission |
+| `issues: write` on a required job of `platforms.yml` | REQ-BLD-239 | remove the permission |
 | A `runs-on` the check cannot resolve, such as `${{ matrix.missing }}` (a matrix key the job does not define) or `${{ fromJSON(vars.RUNNERS) }}` (a value computed outside the file), or a label of no known OS | REQ-BLD-239 | name the runner by a literal label or a matrix key of the job |
 | `issues: write` on a job of another workflow that the issue-writer list below does not name, or at the workflow level of any workflow, `platforms.yml` included | REQ-BLD-244 | remove the permission |
-| `permissions: write-all` on any workflow or job, `platforms.yml` included | REQ-BLD-244 | name the permissions the job needs |
+| `permissions: write-all` at the workflow level of any workflow, `platforms.yml` included, or on a job that is no macOS job of `platforms.yml` | REQ-BLD-244 | name the permissions the job needs |
 
 `bootstrap` sets `timeout-minutes: 20` (REQ-BLD-238), and so does
 `bootstrap-macos`, as every best-effort job does (REQ-BLD-237). The limit
@@ -1574,10 +1586,10 @@ with `success` instead of naming the failing values, so every value but
 `success` reports, a value GitHub leaves undocumented, as it did
 `abandoned`, included. Naming a status function also replaces the default
 `success()` check, which would skip the job after any needed job that did
-not pass (S24). By the same documentation `failure()` is true only when
-an ancestor job fails, so a condition built on it would miss the
-cancelled and abandoned results; that is read from S24, since no run in
-S23 used `failure()`. `test` and `bootstrap` carry no `if:`, and the
+not pass (S24). The same documentation says `failure()` returns true if
+an ancestor job fails (S24); that a condition built on it would miss the
+cancelled and abandoned results is inferred from that sentence, since no
+run in S23 used `failure()`. `test` and `bootstrap` carry no `if:`, and the
 workflow check keeps it so (TC-0008-51). On macOS, the
 local macOS check on the maintainer's Mac runs the tests once it is
 installed (REQ-BLD-240; "Local macOS check" below), and Windows and Linux
@@ -1755,8 +1767,10 @@ What the check covers, and what it leaves out (P8):
 - It runs `npm test` and the Git-preservation check. It does not run
   `npm run check` (so macOS inventory parity is unproven, REQ-BLD-243),
   the end-to-end, packaging or file-tree jobs, or a release's smoke run.
-  macOS `[environment]` proofs that name `platforms.yml` rest on the
-  best-effort macOS jobs or on a run recorded in a pull request.
+  A macOS `[environment]` tag is met only by a test named
+  `<ID> environment:` that runs on macOS (REQ-BLD-201); the best-effort
+  macOS jobs run such tests when they get a runner, and a run recorded in
+  a pull request is rollout evidence that changes no feature's status.
 - Before the commander's setup ("Scheduled job and its account") nothing
   carries local macOS proof: the account does not exist yet, and a run
   under the maintainer's own user does not count, because it runs `main`'s
@@ -1776,7 +1790,9 @@ What the check covers, and what it leaves out (P8):
   that section gives, until it reads `ok: true`. The merge does not wait
   for the answer; the duty is the session commander's and ends when #478
   ships. No merge check or skill carries it, a limit recorded below.
-- Rollback: the commander unloads the scheduled job (REF-0008-06), the
+- Rollback: the commander stops and removes the scheduled job, by the
+  runbook's "Remove the job" row (REF-0008-06), since an unloaded job
+  whose plist stays in place loads again at the next restart; the
   best-effort jobs keep running, and returning macOS to the required jobs
   takes a decision that replaces D1062-009.
 
@@ -1814,9 +1830,9 @@ A run takes three options, each at most once, and no others:
 
 | Option | Accepts | Otherwise |
 | --- | --- | --- |
-| `--repo <url-or-path>` | a value that starts with `https://`, or an absolute local path; for tests | any other value (`http://`, `file://`, `git://`, `ssh://`, `git@host:path`, `ext::`, a relative path, a value that starts with `-`) exits 2 |
+| `--repo <url-or-path>` | a value that starts with `https://`, or a local path that is absolute on the host OS; for tests | any other value (`http://`, `file://`, `git://`, `ssh://`, `git@host:path`, `ext::`, a relative path, a value that starts with `-`) exits 2 |
 | `--ref <name>` | a branch or tag name of letters, digits, `.`, `_`, `/` and `-` that starts with a letter or digit; for tests | any other value exits 2; a commit ID passes this form and then fails in the `clone` stage, since it is no branch or tag |
-| `--state-dir <dir>` | an absolute path | a relative path exits 2 |
+| `--state-dir <dir>` | a path that is absolute on the host OS | a relative path exits 2 |
 
 An unknown option, a repeated option, an option without its value and a
 print-only option (`--at`, `--user`, `--group`, `--repo-root`,
@@ -1859,7 +1875,7 @@ outside the temporary directory:
 | File | Content |
 | --- | --- |
 | `status.json` | One JSON object: `schema` (`1`), `ok`, `repo`, `ref`, `revision` (the full commit ID, or `null` when the clone failed), `startedAt` and `finishedAt` (UTC, ISO 8601 with `Z`), `steps` (each stage run, in order, with `name`, `exitCode` and `durationMs`; `clone` is the first entry, with exit code 0 on success or git's exit status when the clone fails, and the later stages follow), `failedStep` (the stage name, or `null`) and `rerun` (`npm run ci:local-mac-check`, the command to run again; "Scheduled job and its account" says how it is started as the account) |
-| `check.log` | A first line naming the checker's own revision, which is the commit of the checkout that holds the running `tools/ci/src/local-mac-check.ts`, and the user name the check runs as, so a runner checkout that lags `main` and a run under the wrong user both show; then the stages' combined standard output and error, each stage under a line naming it, one line naming the dropped variables, and a last non-empty line that states the result; after a failure that line names the failed stage, the revision (the word `none` when the clone failed), the exit status and the rerun command |
+| `check.log` | A first line naming the checker's own revision, which is the commit of the checkout that holds the running `tools/ci/src/local-mac-check.ts`, and the user and group the check runs as: the names of the process's user ID and primary group ID, as `id -un` and `id -gn` print them, whatever `USER` or `LOGNAME` say, and on Windows, which has no such group, the literal `none` for the group. A runner checkout that lags `main` and a run under the wrong user or group both show there. Then the stages' combined standard output and error, each stage under a line naming it, one line naming the dropped variables, and a last non-empty line that states the result; after a failure that line names the failed stage, the revision (the word `none` when the clone failed), the exit status and the rerun command |
 
 When every stage passes, the command writes both files with `ok: true` and
 `failedStep: null`, prints the result line to standard output and exits 0.
@@ -1907,11 +1923,17 @@ loads into a logged-in user's session, and this account never logs in;
 both keys apply only to services loaded into the system domain (S25). The
 command keeps its option name, `--print-launchd`.
 
-`npm run ci:local-mac-check -- --print-launchd` with the options below
+`npm run --silent ci:local-mac-check -- --print-launchd` with the options
+below
 prints the job definition and stays read-only: it writes no file, installs
 nothing and starts no process (REQ-BLD-241). The property list goes to
 standard output and nothing else does, so redirecting standard output
-gives the file to install. Three command lines go to standard error, each
+gives the file to install; without `--silent`, npm puts its own script
+banner on standard output first. The printer runs through npm only: the
+plist names npm's CLI script, which npm passes to the command as
+`npm_execpath`, so a start without npm, as by `node` directly, is
+refused with status 2 and an error naming that cause.
+Three command lines go to standard error, each
 on its own line: the install command (`sudo install -m 644 -o root -g
 wheel <file> /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist`),
 the load command (`sudo launchctl bootstrap system
@@ -1940,7 +1962,11 @@ that names the option and the expected form, no other output and exit
 status 2: an `--at` value that is not a 24-hour `HH:MM` time; a `--user`
 or `--group` that is not a plain short name (`^[a-z][a-z0-9_-]{0,31}$`,
 which leaves out `root` by an explicit rule and every name that starts
-with `_`, the system accounts); a directory option that is not an
+with `_`, as most of macOS's service accounts do); a `--group` of
+`staff`, `admin`, `wheel` or `everyone`, since launchd runs the job with
+the named group whether or not the account belongs to it, and those
+groups would reopen the maintainer's home or grant administrators'
+rights; an option without its value; a directory option that is not an
 absolute POSIX path of letters, digits, `.`, `_`, `-` and `/`, which
 leaves out relative paths, a `:` that would add a `PATH` entry, and the
 characters XML treats specially; and `--print-launchd` beside `--repo`,
@@ -1962,25 +1988,42 @@ shows in the first line of `check.log`.
 
 The plist sets neither `StandardOutPath` nor `StandardErrorPath`. launchd
 opens those paths itself, and a path inside a directory the account can
-write would let code under test choose what launchd opens; `check.log`
-already holds everything a run prints.
+write would let code under test choose what launchd opens. `check.log`
+holds what the stages print once a run has started. What fails earlier
+leaves no trace there: launchd sends the job's output nowhere, so a
+status-2 error (a refused option, a state directory that cannot be
+written), an npm that fails before the checker starts and a job launchd
+cannot start at all show only as launchd's last exit status and a
+`status.json` that is missing or stops changing. The runbook's diagnostic
+row reads that exit status and starts a run in a terminal, where the
+error is visible.
 
-The Node and npm the plist names, and the Python its `PATH` leads to,
-must be readable by the account: an installation under `/opt/homebrew` or
+The plist names the Node that ran the printer, and the `bootstrap` stage
+refuses any Node release but the one `.node-version` names, a newer patch
+release included. The setup therefore gives the account its own copy of
+that release, the official archive checked against the SHA-256 in
+`.github/tool-pins.json` as `.github/actions/setup-node` does in CI and
+unpacked under the account's home (`/Users/viewsesh-check/.local/node`),
+and prints the plist as the account with that Node first on `PATH`, so
+`ProgramArguments` and the plist's `PATH` name it and the Mac's own Node
+can change without touching the job. The Python its `PATH` leads to must
+be readable by the account: an installation under `/opt/homebrew` or
 `/usr/local` is, and one under the maintainer's home directory is not,
 since the account is outside his group. When a path is unreadable or
 stale the job fails to start and `status.json` stops changing (#478).
 
 Setup is a gated sequence that the commander runs once on the Mac: it
-creates the group and the account, gives the account its checkout,
-dependencies and `python3`, installs the printed plist as root and loads
+creates the group and the account, gives the account its checkout, the
+pinned Node, dependencies and `python3`, prints the plist as the account,
+installs it as root and loads
 it. Every step that changes the system needs his authentication (`sudo`);
 agents document the commands and run none of them (D2f16-013).
 [REF-0008-06](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-06)
 is the runbook: each command, what it does, how to verify it, and the
-rows for starting a run, reading the status, updating or restoring the
-runner checkout, renewing the job after a Node or Python pin moves, and
-removing the job, the account and its home.
+rows for starting a run, reading the status, diagnosing a run that
+leaves no log, updating the runner checkout, renewing the tools after
+`.node-version` or `.python-version` changes, and removing the job, the
+account and its home.
 
 A run by hand is the installed job started once
 (`sudo launchctl kickstart system/tech.nobul.viewsesh.local-mac-check`),
@@ -2001,12 +2044,18 @@ The account owns its checkout, `node_modules`, `python3` link and state
 directory, and the stages run code from `main` as that account. A hostile
 change on `main` could therefore alter the checker or write a passing
 `status.json`. Three things bound this. The runbook's update step
-restores the checkout to `origin/main` and reinstalls its dependencies,
-discarding local changes. The maintainer prints the plist from his own
-checkout, not from the account's. And whoever reads the account's files,
-the reader of #478 included, treats them as data from an untrusted
-source: a status is evidence that the tests ran, and no proof against
-code written to deceive the check.
+restores the working tree to `origin/main` and reinstalls its
+dependencies, discarding local changes there; it runs git and npm as the
+account, though, and so trusts the account's own `.git/` directory and
+configuration files, which that code could also have changed. After a
+failed check that is not explained, or any sign of tampering, the remedy
+is therefore the runbook's "Remove the account" row and a fresh setup.
+The plist is printed as the account from its checkout while that
+checkout is fresh, right after it is cloned or restored, and the
+commander reads the printed file before he installs it as root. And
+whoever reads the account's files, the reader of #478 included, treats
+them as data from an untrusted source: a status is evidence that the
+tests ran, and no proof against code written to deceive the check.
 
 Every stage runs the clone's code, while the checker itself runs at
 whatever commit the runner checkout holds, which is why `check.log` names
@@ -2017,11 +2066,15 @@ A Mac asleep at the scheduled time runs the job when it wakes, and a run
 without network fails in the `clone` stage (RFC-0014, "Local scheduled
 run").
 
-If a run is found under the wrong user (the first line of `check.log`
-names the maintainer or an administrator) or the account is found holding
-a credential, the session commander asks the commander to stop the job
-(`sudo launchctl bootout system/tech.nobul.viewsesh.local-mac-check`; no
-agent runs it), records it in an issue, and the commander recreates the
+If a run is found under the wrong user or group (the first line of
+`check.log` names the maintainer, an administrator or a group other than
+the account's own) or the account is found holding a credential, the
+session commander asks the commander to stop and remove the job
+(the runbook's "Remove the job" row: `sudo launchctl bootout
+system/tech.nobul.viewsesh.local-mac-check`, then removal of the plist
+from `/Library/LaunchDaemons`, since an unloaded job whose plist stays
+loads again at the next restart; no agent runs either), records it in an
+issue, and the commander recreates the
 account or the job from the runbook before the check counts as macOS
 proof again (D2f16-013, D40ff-008).
 
@@ -2034,8 +2087,9 @@ point at which each is revisited:
   private home files. The throwaway virtual machines of #474 remove the
   shared machine (D1062-010).
 - A passing status is no proof against hostile code from `main`, which
-  runs as the owner of the checker and the status file (above). Revisit
-  with #474, whose machines start clean.
+  runs as the owner of the checker, the status file and the account's git
+  and npm configuration (above); the update step restores the working
+  tree only. Revisit with #474, whose machines start clean.
 - Nothing detects an account that was added to the admin group after
   setup; the runbook's verification step checks it once. Revisit with
   #478.
@@ -2946,8 +3000,10 @@ issue's title and #474.
   maintainer's own user would keep the old exposure, which is why runs by
   hand start the installed job. The throwaway virtual machines of #474
   end these (D1062-010). If a run is found under the maintainer's user or
-  an administrator, or the account holds a credential, the commander stops
-  the job and recreates it before it counts as proof again (REQ-BLD-241).
+  an administrator or a wrong group, or the account holds a credential,
+  the commander stops and removes the job, so that it does not load again
+  at the next restart, and recreates it before it counts as proof again
+  (REQ-BLD-241).
   [RFC-0004](0004-threat-model.md) maps REQ-BLD-240 and 241 in a follow-up
   amendment, beside the T13 and T16 text on local processes and the
   signing keys.
@@ -3286,6 +3342,7 @@ stays in RFC-0008:
   status check of success() is applied unless you include one of these
   functions."
   [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax):
+  `failure` "returns true if any ancestor job fails";
   `continue-on-error` "Prevents a workflow run from failing when a job
   fails", and `timeout-minutes` is "The maximum number of minutes to let a
   job run before GitHub automatically cancels it."
