@@ -8,6 +8,7 @@ target:
 description: "Throwaway macOS VM runners on the maintainer's Mac: one VM per job, a host controller, a separate best-effort VM workflow, queue watch, image pinning and qualification."
 authors:
   - "mission M469f-004-rfc-amendments"
+  - "mission M469f-008-rfc-sec-move"
 requires:
   - "0000"
   - "0004"
@@ -20,11 +21,12 @@ superseded_by: []
 
 Versions:
 
-- v1.0 (2026-12-31, mission M469f-004-rfc-amendments, `#474`; `D2f16-005`
-  to `009`, `D2f16-015`, `D2f16-016`) states the first proposal, target
-  v0.0: `REQ-VMR-001` to `017`, the Design, `TC-0043-01` to `17` with
-  paired negative controls (`REQ-GOV-029`) and sources `S1` to `S24`;
-  RFC-0004 `T28` (`REQ-SEC-180` to `187`) is the threat mapping.
+- v1.0 (2026-12-31, missions M469f-004-rfc-amendments and
+  M469f-008-rfc-sec-move, `#474`; `D2f16-005` to `009`, `D2f16-015`,
+  `D2f16-016`) states the first proposal, target v0.0: `REQ-VMR-001` to
+  `025` (the security rules are `REQ-VMR-018` to `025`), the Design,
+  `TC-0043-01` to `25` with paired negative controls (`REQ-GOV-029`) and
+  sources `S1` to `S24`; RFC-0004 `T28` is the threat mapping.
   Just-in-time runner configurations meet the one-job intent of #474's
   `--ephemeral` wording.
 
@@ -36,9 +38,9 @@ from a pinned image, registers it with GitHub for one job, and destroys
 it when the job ends. This RFC specifies the controller, the dedicated
 account it runs in, the registration identity, the VM workflow with its
 routing and queue watch, the image, and the qualification on the Mac.
-[RFC-0004](0004-threat-model.md) holds the security rules (REQ-SEC-180 to
-187, threat T28). VM jobs are best effort in v0.0: they gate nothing and
-open no issue.
+REQ-VMR-018 to 025 hold the security rules, which
+[RFC-0004](0004-threat-model.md) threat T28 maps. VM jobs are best effort
+in v0.0: they gate nothing and open no issue.
 
 ## Motivation
 
@@ -69,7 +71,10 @@ each decision names and for "Unresolved questions".
 
 IDs are REQ-VMR-001 to 099
 ([reserved ranges](README.md#requirement-id-ranges)). The Design holds
-the tables these rows cite. Terms:
+the tables these rows cite. REQ-VMR-001 to 017 hold the controller, the
+VM workflow, the image and the qualification; REQ-VMR-018 to 025 hold
+the security rules of [RFC-0004](0004-threat-model.md) threat T28.
+Terms:
 
 - **Runner host**: the maintainer's Mac, which hosts the VMs (D2f16-009).
 - **Runner account**: the dedicated standard macOS account
@@ -106,16 +111,24 @@ the tables these rows cite. Terms:
 | REQ-VMR-005 | The controller shall run one VM at a time, within the configured CPU, memory and disk sizes (D2f16-006). [example] [environment] | v0.0 |
 | REQ-VMR-006 | The controller shall find matching jobs by listing the queued and in-progress runs of the VM workflow on `main` and their queued jobs through GitHub's REST API over outbound HTTPS at the configured interval, and shall open no listening port on the runner host (D2f16-009); after a response that names a retry time it shall wait that long, and after any other error it shall double its wait from the poll interval up to five minutes; if no poll succeeds for the configured outage limit, then it shall write a `github-unreachable` record with the last status, let a running VM finish, start no VM until a poll succeeds and clear the record then, and the maintainer, who reads the record in `status`, shall restore the network or the App's access (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-007 | Each VM job shall set `timeout-minutes` to 30 or less, and the controller shall destroy the VM of a runner whose job has been in progress, by the host's wall clock with time asleep included, longer than the configured job limit, logging a `job-limit` event with the run and job IDs, which Design, "Records and events" gives the session commander to follow up on the run; if the workflow check finds a VM job with no `timeout-minutes`, or with one above 30 or not below the configured job limit, then it shall fail naming the job and both values, and the author shall correct the timeout or the limit and rerun `npm run check` (D40ff-008). [example] [environment] | v0.0 |
-| REQ-VMR-008 | When `run`, `once` or `qualify` starts, and when `cleanup` runs, the controller shall destroy every VM and remove every runner registration that carries its name prefix and that its state file gives to no live lifecycle, and print each one; `cleanup` shall also clear the `job-refused` and `refusal-limit` records, as the maintainer's acknowledgement; if a removal fails, then RFC-0004 REQ-SEC-181's rule shall apply, `cleanup` shall exit 1 naming the item and the error, and the maintainer shall remove the item with the hypervisor's own command or GitHub's runner settings and rerun `cleanup` (D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-008 | When `run`, `once` or `qualify` starts, and when `cleanup` runs, the controller shall destroy every VM and remove every runner registration that carries its name prefix and that its state file gives to no live lifecycle, and print each one; `cleanup` shall also clear the `job-refused` and `refusal-limit` records, as the maintainer's acknowledgement; if a removal fails, then REQ-VMR-019's rule shall apply, `cleanup` shall exit 1 naming the item and the error, and the maintainer shall remove the item with the hypervisor's own command or GitHub's runner settings and rerun `cleanup` (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-009 | The VM workflow shall run on `push` to `main`, a nightly schedule and `workflow_dispatch` only, in a concurrency group of its own that cancels no run in progress, and shall hold only the jobs of the job table (Design, "VM workflow"): `route` and `watch` on a GitHub-hosted Linux runner, and VM jobs that need `route`, name the VM runner label set as a literal list, hold `contents: read` only and repeat the steps of `platforms.yml`'s macOS test and bootstrap work; a VM job's result shall fail no job of another workflow and open no issue, and the GitHub-hosted macOS jobs and the local macOS check (#473) shall keep running beside the VM workflow; if the workflow check (`tools/repo-check`, in `npm run check`) finds another trigger, job or permission in the VM workflow, or a VM job whose steps differ from its `platforms.yml` twin's, then it shall fail naming the job and the difference, and the author shall align the workflow and rerun `npm run check` (D2f16-008, D40ff-008). [example] | v0.0 |
 | REQ-VMR-010 | The `route` job (`npm run ci:vm-runner-route`; `contents: read` and `actions: read`) shall output `true` for a VM job only when the ref is `refs/heads/main`, the repository is `nobul-tech/viewsesh`, repository variable `MACOS_VM_RUNNERS_ENABLED` is `true`, the runner configuration lists the job as qualified for the pinned digest and routing is not paused (REQ-VMR-012), and `false` otherwise, reading no configuration and no run history while the variable is not `true`; for `vm-probe` it shall output `true` on a `workflow_dispatch` run of `main` whose `vm_probe` input names a trial, whatever the variable holds; a VM job shall start only on `true`; if the variable is `true` and a VM job is not qualified, then `route` shall output `false` for it, name the job in a warning in the job summary and exit 0, and the session commander shall have the job qualified (REQ-VMR-015) or leave it off (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-011 | While a run of the VM workflow has a routed VM job, its `watch` job (`npm run ci:vm-runner-watch`; `contents: read` and `actions: write`; checkout and Node setup with no dependency install; a `timeout-minutes` above the sum, over the routed VM jobs, of each job's timeout plus the queue cap) shall poll the run's jobs every 30 seconds with the backoff of REQ-VMR-006 and end with outcome `served`, exit 0, once a runner has taken every routed VM job, whatever the jobs' results; if a routed VM job stays queued for a continuous time above the configured queue cap during which no VM job of the run is in progress, the controller's provisioning and refusals included, then the watch shall record outcome `stalled` with the job and the minutes, request cancellation of its own run and of no other, and exit 1; if GitHub's API fails for ten minutes, then it shall record outcome `watch-error` and exit 1 without cancelling; after either the session commander shall read the run and the maintainer shall run `npm run vm-runner -- status` in the runner account and repair what it names before a new run is started (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-012 | If the two latest `push` or `schedule` runs of the VM workflow on `main` that had a routed VM job both ended `stalled`, and no later run with a routed VM job ended `served`, then `route` shall treat routing as paused: output `false` for every VM job except `vm-probe`, write `paused` with both run IDs to the job summary and exit 0, until a `vm-probe` trial ends `served`, which the maintainer runs after `self-test` passes; if `qualify` fails, or a guest-to-host advisory for the hypervisor or macOS has no fixed release installed on the runner host, then the maintainer shall stop the controller and set `MACOS_VM_RUNNERS_ENABLED` to `false`, and shall set it to `true` again only after `self-test` and `qualify` pass on the runner host, with a new evidence pull request when the committed qualified entry changes; while routing is off or paused, macOS proof rests on the GitHub-hosted macOS jobs and the local macOS check (#473) (D40ff-008). [example] [environment] | v0.0 |
-| REQ-VMR-013 | The runner image shall be built on the runner host by a committed procedure from the Apple restore image and the runner application release that the runner configuration pins by version and SHA-256, the runner release at least 30 days after its publication (RFC-0004 REQ-SEC-199's age), shall hold the job-started hook of RFC-0004 REQ-SEC-183, a guest password generated at build time and no token, key, repository checkout, transcript or default account of an upstream template, and shall enter use only through a pull request that records its content SHA-256, runner release and hook SHA-256 in the runner configuration; if the configuration check finds a runner release younger than 30 days at the commit's date, then it shall fail naming the release and its eligible date, and the author shall pin an eligible release; `status` shall print the rebuild-by date, 63 days after GitHub published the first runner release newer than the image's, and shall write a `rebuild-due` record from 14 days before it, on which the maintainer shall rebuild the image and have it qualified (D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-013 | The runner image shall be built on the runner host by a committed procedure from the Apple restore image and the runner application release that the runner configuration pins by version and SHA-256, the runner release at least 30 days after its publication (RFC-0004 REQ-SEC-199's age), shall hold the job-started hook of REQ-VMR-021, a guest password generated at build time and no token, key, repository checkout, transcript or default account of an upstream template, and shall enter use only through a pull request that records its content SHA-256, runner release and hook SHA-256 in the runner configuration; if the configuration check finds a runner release younger than 30 days at the commit's date, then it shall fail naming the release and its eligible date, and the author shall pin an eligible release; `status` shall print the rebuild-by date, 63 days after GitHub published the first runner release newer than the image's, and shall write a `rebuild-due` record from 14 days before it, on which the maintainer shall rebuild the image and have it qualified (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-014 | `npm run vm-runner -- self-test` shall run every preflight check of Design, "Preflight checks" without changing state, print one line per check and exit 0 when all pass, and `run`, `once` and `qualify` shall run the same checks at their start and before each clone; if a check fails, then the command shall refuse, naming the check, the finding and the repair command, and the maintainer shall apply the repair and rerun `self-test`; `npm run vm-runner -- status` shall print the lock holder, the VMs in the state file, each standing record with its age, recent events, the image's rebuild-by date and the state directory's free space against the log cap, exit 0 when no record stands and 1 otherwise, and, run from another account, print only that it must run in the runner account and exit 4 (D40ff-008). [example] [environment] | v0.0 |
-| REQ-VMR-015 | Before a pull request lists a VM job as qualified, `npm run vm-runner -- qualify` shall pass on the runner host for the pinned image and that pull request shall record its summary under `## Environment evidence` (D65ce-038), the committed qualified entry naming the image digest, the hypervisor release and the host's macOS major version; `qualify` shall take the lock, serve only its own trials and check, in a VM cloned from the pinned image: the hook's SHA-256 and the absence of the contents REQ-VMR-013 forbids; that the hook refuses a pull-request event, a ref other than `main`, another repository, another workflow file and a job whose workflow sets `GITHUB_EVENT_NAME`, `GITHUB_REF`, `GITHUB_WORKFLOW_REF` and the hook's own setting in `env:`, and accepts a matching job; the network and host-file probes of RFC-0004 REQ-SEC-185 and 186; and, through `vm-probe` trials that the maintainer dispatches and cancels with his own `gh` while `qualify` waits, that the VM and its registration are gone after a passing job, a failing job, a cancelled job, a job GitHub ends at its timeout and a job the controller ends at a job limit lowered for the trial, and that `npm test`, `npm run test:git-preservation` and `scripts/bootstrap.sh` pass on a VM runner; on success it shall write a host receipt naming the digest, hypervisor release, macOS major version and hook SHA-256; if any check fails, then `qualify` shall exit 1 naming it and write no receipt, REQ-VMR-012 shall apply, and the maintainer shall repair the cause, rebuild the image when its contents failed, and rerun `qualify` (D7141-149, D2f16-009, D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-015 | Before a pull request lists a VM job as qualified, `npm run vm-runner -- qualify` shall pass on the runner host for the pinned image and that pull request shall record its summary under `## Environment evidence` (D65ce-038), the committed qualified entry naming the image digest, the hypervisor release and the host's macOS major version; `qualify` shall take the lock, serve only its own trials and check, in a VM cloned from the pinned image: the hook's SHA-256 and the absence of the contents REQ-VMR-013 forbids; that the hook refuses a pull-request event, a ref other than `main`, another repository, another workflow file and a job whose workflow sets `GITHUB_EVENT_NAME`, `GITHUB_REF`, `GITHUB_WORKFLOW_REF` and the hook's own setting in `env:`, and accepts a matching job; the network and host-file probes of REQ-VMR-023 and 024; and, through `vm-probe` trials that the maintainer dispatches and cancels with his own `gh` while `qualify` waits, that the VM and its registration are gone after a passing job, a failing job, a cancelled job, a job GitHub ends at its timeout and a job the controller ends at a job limit lowered for the trial, and that `npm test`, `npm run test:git-preservation` and `scripts/bootstrap.sh` pass on a VM runner; on success it shall write a host receipt naming the digest, hypervisor release, macOS major version and hook SHA-256; if any check fails, then `qualify` shall exit 1 naming it and write no receipt, REQ-VMR-012 shall apply, and the maintainer shall repair the cause, rebuild the image when its contents failed, and rerun `qualify` (D7141-149, D2f16-009, D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-016 | The controller shall take from a guest only the exit statuses of the commands it starts there and one byte stream of the runner application's output, shall base no decision on that stream, and shall write it, as bytes it neither runs nor posts to GitHub (D7141-029), to a file it names itself in a per-job directory under the runner account's state directory, created owner-only and opened for exclusive creation without following links, cutting it at the configured per-job cap; it shall delete log files older than 30 days at start, naming each in its log; if the stream passes the cap or the file cannot be created or written, a destination that already exists or is a link included, then the controller shall stop writing, log a `log-capture` event with the VM name and reason, and still destroy the VM, and the maintainer, who sees free space against the cap in `status`, shall free space or raise the cap by pull request (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-017 | The runner account shall hold its own clone of the public repository, fetched anonymously, and `npm run vm-runner -- update` shall be the one way the controller's code and configuration change there: it shall take the lock, fetch `origin/main`, print the commits and the changed paths under the controller workspace and the pinned Node release since the checked-out commit, and move the checkout to `origin/main` only after the maintainer confirms; preflight shall compare the checkout's runner configuration with `origin/main`'s; if they differ, then the controller shall refuse naming both commits and the `update` command, and the maintainer shall read the printed changes and run `update` (D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-018 | While this repository uses self-hosted macOS runners, each runner application shall run only inside a VM that the runner controller cloned for one job from the runner image, whose content it re-hashes before each clone and compares with the SHA-256 the runner configuration pins, and no runner application shall be registered from or run on the runner host itself (D2f16-009); if the image's hash differs from the pin, or the repository, after the controller's start-up cleanup (REQ-VMR-008), lists a self-hosted runner whose name lacks the controller's prefix, then the controller shall refuse, naming the expected and found hash or the runner's name, and the maintainer shall restore or rebuild the pinned image, or remove that runner, and rerun `npm run vm-runner -- self-test` (D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-019 | When a VM runner's job ends by success, failure, cancellation or timeout, or its VM fails before a job starts, the runner controller shall destroy that VM before it starts another, so no VM, disk or runner registration serves a second job; if a stop or delete fails, or a VM carrying the controller's prefix survives `cleanup`, then the controller shall write a `teardown-failure` record naming the VM and start no VM while it stands, `once`, `cleanup` and `qualify` exiting 1 and `run` continuing to poll, and the maintainer shall delete the VM with the hypervisor's own command and rerun `npm run vm-runner -- cleanup`, which clears the record only when no such VM remains (D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-020 | The runner controller shall register each VM runner with a repository just-in-time runner configuration minted for that one VM and at most one job, through installation tokens of the `viewsesh-runner` App that it mints on the runner host for this repository alone, one limited to `actions: read` for polling and one limited to `administration: write` for the configuration, runner-list and removal calls (D2f16-015); the App's private key shall exist only in the runner account and never as a GitHub secret, the key and every token shall stay outside every VM, runner image, log and tracked file, and a just-in-time configuration shall reach only the VM it was minted for, on the standard input of the command that starts its runner; if a controller test, a preflight check or `qualify` (REQ-VMR-015) finds the key, a token or another VM's configuration in a guest, an image or a log, or a token granted more than was asked, then it shall fail naming the location without the value, and the maintainer shall revoke and replace the App's key, rebuild the image when it held the value, and rerun `qualify` before VM runners resume (D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-021 | The runner controller shall mint a just-in-time configuration only for a matching job, and the runner image's job-started hook shall exit non-zero, before any step of the job runs, for every job whose repository is not `nobul-tech/viewsesh`, whose event is not `push`, `schedule` or `workflow_dispatch`, whose ref is not `refs/heads/main` or whose workflow is not `macos-vm.yml` of `main`, so no pull-request or fork event runs on a VM runner (D2f16-008; RFC-0004 REQ-SEC-160, 161); if the hook refuses a job, then the controller shall destroy the VM, write a `job-refused` record whose run ID, event and ref come from GitHub's API and pass a character check, and keep serving, and after the configured number of refusals within 60 minutes it shall write a `refusal-limit` record and start no VM; the maintainer, to whom `status` then exits 1, shall tell the session commander, who within seven days of the record's time shall, for a run from a pull request or fork, cancel its queued jobs and review its author and workflow change, and for a route found on `main`, remove it by a fix-forward pull request that passes REQ-VMR-022's check, after which the maintainer clears the records with `cleanup` (D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-022 | Across `.github/workflows/`, a job shall request a self-hosted runner only as a VM job of `macos-vm.yml`, whose `runs-on` is the literal VM runner label set, in a workflow whose triggers are exactly `push` to `main`, `schedule` and `workflow_dispatch`, holding `contents: read` only, no `id-token: write` and no secret (no `secrets.` reference in the job or in workflow-level `env:`, and no `secrets: inherit`); every `runs-on` shall be a literal or a `matrix` key that resolves to literals, and `actions: write` shall appear only on that workflow's `watch` job; if the workflow check (`tools/repo-check`, in `npm run check`) finds the label `self-hosted` or `viewsesh-macos-vm` anywhere else, a VM job with another label set, a `runs-on` it cannot resolve to literals, another trigger (`pull_request`, `pull_request_target`, `workflow_run` and `issue_comment` included), a secret, a wider permission or a second `actions: write`, then it shall fail naming the file, job and field, and the author shall remove it and rerun `npm run check` (RFC-0004 REQ-SEC-160, 161; D2f16-008, D40ff-008). [example] | v0.0 |
+| REQ-VMR-023 | The runner controller shall run only as the runner account, a standard account outside the administrator group that can read neither the maintainer's home directory nor the transcript, corpus and other protected paths its host settings list, holds no code-signing identity, and is separate from the maintainer's account and from the account of the local macOS check (#473), neither of which shall be able to read its keychain or state directory (D2f16-007); it shall start each VM with no host directory shared or mounted, no clipboard, USB or other host device passed through, and no host keychain item, SSH agent, signing or notarization credential (D7141-153, D7141-156), update-manifest key, GitHub credential, transcript or corpus file copied or forwarded into it, and shall reach a guest only through commands it starts there from the host; if a preflight check, run as the runner account, finds another current user, membership of the administrator group, a readable protected path, a code-signing identity or a state directory another account can read, or a start command would carry a share or device option, then the controller shall refuse, and the maintainer shall correct the account, permission or option and rerun `npm run vm-runner -- self-test` (D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-024 | The runner controller shall start each VM in a network mode in which the guest reaches public internet addresses and, on the virtual network's gateway, address assignment and name resolution, and apart from those two services reaches no port of the runner host and no address in `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `100.64.0.0/10`, `127.0.0.0/8`, `::1`, `fc00::/7` or `fe80::/10`; if that mode is unavailable, then the controller shall refuse; if `qualify`'s probe from inside a guest connects to a listener on the host, to the gateway on another port or to an address in those ranges, then `qualify` shall exit 1 naming the target and write no receipt; in both cases the maintainer shall restore the isolated mode and rerun `qualify` (REQ-VMR-015; D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-025 | Before the first VM job runs, and at each `qualify`, the repository's setting for pull-request workflows from forks shall require approval for all outside contributors (D2f16-008); if `qualify`, reading the setting through the maintainer's `gh`, finds a lower setting or cannot read it, then it shall exit 1 naming the setting and its value and write no receipt, and the maintainer shall raise the setting in the repository's Actions settings and rerun `qualify` (D40ff-008). [example] [environment] | v0.0 |
 
 ## Design
 
@@ -125,7 +138,7 @@ The requirements name behaviour and no tool. Tart is the hypervisor
 holds the licence, publisher and security findings, and the records for
 Anka, VMware Fusion, UTM and Tartelet sit beside it. Anka enters use only
 on a roadblock (D2f16-005) and only after it passes the network probes of
-RFC-0004 REQ-SEC-186 in `qualify`.
+REQ-VMR-024 in `qualify`.
 
 ### Platform facts
 
@@ -174,8 +187,8 @@ RFC-0004 REQ-SEC-186 in `qualify`.
 - GitHub's settings can require approval for workflows from all outside
   contributors, and the same page warns that with self-hosted runners
   user-controlled workflow code "will execute automatically" (S17); hence
-  both the setting (D2f16-008, RFC-0004 REQ-SEC-187) and the guards of
-  RFC-0004 REQ-SEC-183 and 184.
+  both the setting (D2f16-008, REQ-VMR-025) and the guards of REQ-VMR-021
+  and 022.
 
 ### Parts
 
@@ -198,7 +211,7 @@ own and from the account under which the local macOS check of #473 runs:
 the check account holds no credential and runs unattended code from `main`
 outside any VM, so it gets no access to the runner account's keychain,
 state directory or hypervisor, and the runner account gets none to the
-maintainer's home or the check account's files (RFC-0004 REQ-SEC-185).
+maintainer's home or the check account's files (REQ-VMR-023).
 
 ### Registration identity
 
@@ -216,7 +229,7 @@ permissions. The controller signs a short-lived token request on the host
 as `merge.yml` does (S23), mints one-hour installation tokens (S10), a
 read-only one for polling and an administration one only for the
 configuration, runner-list and removal calls, and passes neither into a VM
-(RFC-0004 REQ-SEC-182). The maintainer's own `gh` dispatches and cancels
+(REQ-VMR-020). The maintainer's own `gh` dispatches and cancels
 the qualification trials, so the App needs no Actions write (S9).
 
 ### Configuration
@@ -290,10 +303,10 @@ for seven days and changes nothing.
 | Name | Kind | Written when | Withholds VMs | Cleared by |
 | --- | --- | --- | --- | --- |
 | `preflight` | standing | a preflight check fails under `run` | yes | the next passing preflight |
-| `teardown-failure` | standing | a stop or delete fails (RFC-0004 REQ-SEC-181) | yes | `cleanup`, once the VM is gone |
+| `teardown-failure` | standing | a stop or delete fails (REQ-VMR-019) | yes | `cleanup`, once the VM is gone |
 | `provisioning-failure` | standing | three attempts fail (REQ-VMR-004) | yes | the next passing preflight |
 | `github-unreachable` | standing | REQ-VMR-006 | new VMs | the first successful poll |
-| `refusal-limit` | standing | `limits.refusals` hook refusals in 60 minutes (RFC-0004 REQ-SEC-183) | yes | `cleanup` |
+| `refusal-limit` | standing | `limits.refusals` hook refusals in 60 minutes (REQ-VMR-021) | yes | `cleanup` |
 | `job-refused` | standing | the hook refuses a job; fields from GitHub's API | no | `cleanup` |
 | `rebuild-due` | standing | 14 days before the rebuild-by date (REQ-VMR-013) | no | a pinned image with a newer runner release |
 | `job-limit`, `assignment-timeout`, `log-capture` | event | REQ-VMR-007, 004, 016; the session commander follows a `job-limit` up on its run | no | age |
@@ -314,7 +327,7 @@ with the local macOS check until a later decision makes VM jobs required
 | `route` | GitHub-hosted Linux | always | `contents: read`, `actions: read` |
 | `test-macos-vm`, `bootstrap-macos-vm` | the VM runner label set, literal | `route` outputs `true` for the job; `timeout-minutes: 20` | `contents: read` |
 | `vm-probe` | the VM runner label set, literal | a `workflow_dispatch` run of `main` with input `vm_probe` of `pass`, `fail`, `hang` or `suite`, read through `env:` (REQ-BLD-053); `timeout-minutes: 30` | `contents: read` |
-| `watch` | GitHub-hosted Linux | any VM job is routed | `contents: read`, `actions: write`, the repository's only job with it (RFC-0004 REQ-SEC-184) |
+| `watch` | GitHub-hosted Linux | any VM job is routed | `contents: read`, `actions: write`, the repository's only job with it (REQ-VMR-022) |
 
 The watch's clock is the continuous time a routed job is queued while no
 VM job of the run is in progress; it restarts whenever a VM job runs, so a
@@ -372,9 +385,8 @@ its "Script contract" (REQ-BLD-030); neither changes a requirement. The
 workflow, `runs-on` and runner-configuration checks join
 `tools/repo-check`'s unit tests, inside `test:unit` and so `npm run check`.
 `docs/features.json` groups these rows by delivery step: the controller
-(REQ-VMR-001 to 008, 016), the workflow (REQ-VMR-009 to 012 with RFC-0004
-REQ-SEC-184), and the host (REQ-VMR-013 to 015, 017 with RFC-0004
-REQ-SEC-180 to 183 and 185 to 187).
+(REQ-VMR-001 to 008, 016), the workflow (REQ-VMR-009 to 012, 022), and
+the host (REQ-VMR-013 to 015, 017 to 021, 023 to 025).
 
 ## Alternatives
 
@@ -392,7 +404,7 @@ Each option is weighed against the throwaway VM runners chosen.
   the main residual risk of RFC-0004 T28, a guest escape beside his
   data. Not chosen: the commander ruled that his Mac hosts the VMs and
   that the work spends no money (D2f16-009, D2f16-006). The session
-  commander raises it again if RFC-0004 REQ-SEC-185's account boundary
+  commander raises it again if REQ-VMR-023's account boundary
   fails qualification.
 - An existing orchestrator in place of the controller: rejected; the
   candidates are a desktop application that registers runners for a
@@ -427,26 +439,25 @@ Each option is weighed against the throwaway VM runners chosen.
 ## Security and privacy
 
 [RFC-0004](0004-threat-model.md) threat T28 is the security analysis, with
-REQ-SEC-180 to 187 as its rules and each residual risk's owner and revisit
+REQ-VMR-018 to 025 as its rules and each residual risk's owner and revisit
 trigger. In short:
 
 - Untrusted input: the code a VM job runs, everything a guest prints, and
   GitHub API responses. A job of `main` runs in a VM that exists for that
   job alone; the host takes from a guest only exit statuses and one capped
   byte stream, on which it bases no decision (REQ-VMR-016), and record
-  fields come from GitHub's API after a character check (RFC-0004
-  REQ-SEC-183).
+  fields come from GitHub's API after a character check (REQ-VMR-021).
 - The guest gets no host directory, device, keychain item, credential,
   transcript or corpus file and no route to the host's other ports or the
-  local network (RFC-0004 REQ-SEC-185, 186). No real transcript reaches a
+  local network (REQ-VMR-023, 024). No real transcript reaches a
   VM job: the corpus tier stays out of CI (REQ-BLD-033, 035).
 - The controller runs under the standard account `viewsesh-vmhost`, which
   cannot read the maintainer's home and is separate from the account of
   the local macOS check of #473 (D2f16-007).
 - VM jobs hold `contents: read` and no secret, and no pull-request or fork
-  event reaches a VM runner (RFC-0004 REQ-SEC-183, 184, 187; D2f16-008).
+  event reaches a VM runner (REQ-VMR-021, 022, 025; D2f16-008).
 - Stored data: the `viewsesh-runner` App's key, in the runner account
-  only and never a GitHub secret (D2f16-015, RFC-0004 REQ-SEC-182); the
+  only and never a GitHub secret (D2f16-015, REQ-VMR-020); the
   state file, records and captured output, owner-only, the output kept 30
   days (REQ-VMR-016). Logs and records hold IDs, names, hashes and times,
   no token and no job output (REQ-VMR-003).
@@ -460,11 +471,9 @@ trigger. In short:
 
 ## Test plan
 
-Verification cases for `REQ-VMR-001` to `017` live in
+Verification cases for `REQ-VMR-001` to `025` live in
 [TC-0043-01](../docs/engineering/rfcs/0043-ephemeral-macos-vm-runners-test-plan.md#tc-0043-01)
-(`D8326-010`); RFC-0004's
-[TC-0004-01](../docs/engineering/rfcs/0004-threat-model-test-plan.md#tc-0004-01)
-holds those of REQ-SEC-180 to 187. Every failure clause has a negative
+(`D8326-010`). Every failure clause has a negative
 control there (`REQ-GOV-029`). The rows stay `failing` in
 `docs/features.json` until their environment tests run on the runner host
 (#474).
@@ -511,7 +520,7 @@ control there (`REQ-GOV-029`). The rows stay `failing` in
 ## Supplements
 
 - [Test plan](../docs/engineering/rfcs/0043-ephemeral-macos-vm-runners-test-plan.md):
-  `TC-0043-01` (verification cases for `REQ-VMR-001` to `017`).
+  `TC-0043-01` (verification cases for `REQ-VMR-001` to `025`).
 
 ## Sources
 
