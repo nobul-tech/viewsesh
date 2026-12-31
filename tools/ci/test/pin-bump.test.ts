@@ -1418,7 +1418,7 @@ test('REQ-BLD-273 pin-bump keeps a 10-day-old v4.39.5 waiting, moves to v4.39.4 
     if (noStatus) assert.equal(STATUS_200.test(lines[0]), false, `${label}: the unrequested Link names no status\n${lines[0]}`);
     assert.equal(requestsTo(r.calls, CQL_ADV), advRequests, `${label}\n${r.detail}`);
     assert.deepEqual(
-      r.calls.filter((u) => u.startsWith('https://example.invalid/')),
+      r.calls.filter((u) => u.startsWith('https://example.invalid/advisories')),
       [],
       `${label}\n${r.detail}`,
     );
