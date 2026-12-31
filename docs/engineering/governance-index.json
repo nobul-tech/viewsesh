@@ -1076,6 +1076,19 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-024": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-024",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [],
+      "rationale": "Tart's isolated network mode needs Softnet running as root, and its rules let a guest reach the host at the gateway, so the runners need both approved before the first VM starts. Automating each step after one authentication, with a plain guide where the platform requires a browser, keeps the maintainer's part short and repeatable.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
