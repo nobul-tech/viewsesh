@@ -83,8 +83,9 @@ of running every pass inside one monolithic context:
    `REC`, zero vague placeholders or unchanged-text churn), format findings and
    the 14-field verdict block per
    [RRR-TEMPLATE.md](../../../docs/engineering/reviews/RRR-TEMPLATE.md), write
-   the persisted report directly under `docs/engineering/reviews/rfcs/`
-   (`D8efc-002`, `REQ-HRN-183`) and hand verification (`npm run check:review`)
+   the persisted report at the caller-assigned path under
+   `docs/engineering/reviews/rfcs/` (`D8efc-002`, `REQ-HRN-183`) and hand
+   verification (`npm run check:review`)
    plus `git add`, `commit` and `push` to the calling session or mission.
 5. **Explicit fallback (`P24`):** Only when a harness or launch context
    physically lacks subagent spawning, run Pass 0 then Passes 1 to 4
@@ -275,22 +276,28 @@ skeleton and 14-field verdict-block grammar (including `REPORT:`) in
 [RRR-TEMPLATE.md](../../../docs/engineering/reviews/RRR-TEMPLATE.md#verdict-block-grammar-14-fields)
 (`P17`, `D8efc-002`, `REQ-GOV-030` to `033`, `REQ-HRN-180`):
 
-- Write the completed round report directly under
-  `docs/engineering/reviews/rfcs/`, validate it with
+- Write the completed round report directly at the report path the caller
+  assigned, and to that file alone, validate it with
   `npm run check:review -- <path>` (`D1062-001`) and have the calling session
   or mission commit and push the report before opening or updating the pull
   request.
 - Persist a report for every round that reaches a verdict, whether `pass`,
   `fail` or `needs-author`. A halt for a missing target goes back to the
   caller as a verdict block and leaves no file.
-- For a pull request that reviews several RFCs, run synchronized rounds: one
-  report per RFC per round, with each report's `REPORT:` naming every report
-  of that round.
-- Keep committed and earlier-round reports as they are. When the filename
-  for the current UTC minute exists, wait for the next UTC minute and write
-  a new file.
-- Copy the final passing 14-field verdict block into `## RFC review` in the
-  pull request body as bare consecutive lines or inside a `text` code fence.
+- For a pull request that reviews several RFCs, the caller runs synchronized
+  rounds: one orchestrator and one report per RFC per round, with each
+  report's `REPORT:` naming every report path of that round as the caller
+  listed them.
+- Keep committed and earlier-round reports as they are. When the assigned
+  path already holds a file, return to the caller without writing so it can
+  assign a later minute. Without a working file-write tool, hand the whole
+  report back as text for the calling session to persist, and say so in the
+  report's last section.
+- The calling session records the one combined passing block of the round
+  under `## RFC review` in the pull request body, as the pull request block
+  of
+  [RRR-TEMPLATE.md](../../../docs/engineering/reviews/RRR-TEMPLATE.md#verdict-block-grammar-14-fields)
+  defines it.
 - For eligible mechanical edits to existing RFCs, record one
   `EXEMPT: mechanical — <reason>` line per the
   [RFC-0000 mechanical-exemption boundary](../../../rfcs/0000-rfc-process.md#rfc-review-contract)

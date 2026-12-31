@@ -41,6 +41,11 @@ change, and its templates landing is the trigger that replaces this rule.
 - **Immutability (`REQ-GOV-030`):** A report path is written once; committed
   and earlier-round reports stay as committed. See
   [RRR-TEMPLATE.md](RRR-TEMPLATE.md#filename-and-location).
+- **Write-scope check (`RFC-0005` `REQ-HRN-183`):** Before staging a report,
+  the calling session runs `git status --porcelain` over the whole tree and
+  reverts every change other than the assigned report paths, following
+  steps 3 and 4 of the
+  [workflow](RRR-TEMPLATE.md#persistence-and-validation-workflow).
 - **Validation (`D1062-001`, `REQ-GOV-032`):** Run
   `npm run check:review -- <path>` on each persisted RFC review record and
   `npm run audit:reviews` (wired into `npm run check`) for repo-wide
