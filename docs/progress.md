@@ -56,11 +56,12 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     once its pull request is merged and the attestation check passes on its
     squash commit (noted in the root `AGENTS.md`); context-profile budgets
     become soft limits whose overflows are tracked, blocking work only when
-    a profile's context does not fit in the model's context window; an RFC
-    amendment takes every pending held row and then moves the held file
-    beside the review reports; RFC reviews run at most five rounds on
-    blocking findings and three on non-blocking ones; and a review loop
-    restarts only for a scope addition the writer agrees reaches 25%.
+    a profile's required context does not fit in the model's context window;
+    an RFC amendment takes every pending held row and then moves the held
+    file beside the review reports; RFC reviews run at most five rounds on
+    blocking findings and three on non-blocking ones; and review briefs pin
+    the issue text and the commit of `main`, with a loop restart only for a
+    scope addition the writer agrees reaches 25%.
     [#528](https://github.com/nobul-tech/viewsesh/issues/528) (v0.0; blocked
     by `#426`) makes the `agents:sync` budget check record overflows instead
     of failing, and [#531](https://github.com/nobul-tech/viewsesh/issues/531)
