@@ -1220,6 +1220,19 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-025": {
+      "active": true,
+      "by": "session commander 2f16",
+      "date": "2026-12-31",
+      "id": "D2f16-025",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [],
+      "rationale": "The fifth round closed every earlier finding and raised only local defects in new text, none disputing the design, so stopping at the ceiling would leave the commander's order unmet for want of small fixes. One bounded round with a scoped verification ends the loop without inviting further new mechanism.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
