@@ -9,8 +9,48 @@ rulings live in [decisions.md](../decisions.md). This plan holds only the
 sequence and its open items. Move it to `docs/plans/completed/` once
 [#474][474] closes (`REQ-PRC-100`, `D65ce-045`).
 
-v1.0 (2026-12-31): first version, written with the design pull request for
-[#474][474].
+v1.1 (2026-12-31): records where the design stands when its pull request
+pauses for the commander's review, the remaining work in order with its
+issues, and every item pending the commander. v1.0 (2026-12-31): first
+version, written with the design pull request for [#474][474].
+
+## Where the design stands
+
+- RFC-0043 is Proposed and binds nothing until the commander accepts it;
+  its threat row is T28 in RFC-0004. Nothing is installed, registered or
+  created on the maintainer's Mac, and no runner account, App or setting
+  exists yet.
+- The independent `rfc-reviewer` review ran six rounds, with open totals
+  of 67, 75, 56, 30, 32 and 5. The fifth round reached the review's
+  ceiling; `D2f16-025` ruled one bounded sixth round and then one
+  diff-only check of that round's five wording fixes, with no review run
+  after it. The design pull request records the final verdict under
+  `## RFC review`.
+- [#513][513] carries any review work that remains and closes with the
+  design pull request once its verdict is `pass`.
+- The tool records evaluate Tart (chosen, `D2f16-005`), Anka (the paid
+  fallback), UTM, Tartelet and VMware Fusion (excluded); the decisions run
+  from `D2f16-005` to `D2f16-025` with `D1062-010`.
+
+## Pending the commander
+
+Each item sits in RFC-0043 "Unresolved questions" with its suggested
+answer; none is accepted.
+
+- Acceptance of RFC-0043; the first `qualify` and `run` wait for it.
+- Approval of the Tart and Softnet trial ([#505][505]).
+- The qualification probe's listener on the host's addresses.
+- The registration key's residual risk, at the App's creation
+  ([#506][506]).
+- When VM jobs become required, suggested after 14 days of served runs
+  that match their GitHub-hosted twins.
+- What starts the controller after a login or restart.
+- Whether the `account` and `helper` setup steps may run in his
+  administrator account; if not, both become guide-only.
+- The gateway ports the virtual network itself needs; until he accepts
+  them, bring-up stops at the first qualification.
+- Whether his Mac is a laptop, which matters only for the free edition of
+  the Anka fallback under `D2f16-005`.
 
 ## Open issues
 
@@ -31,6 +71,23 @@ v1.0 (2026-12-31): first version, written with the design pull request for
   runner job.
 - [#374][374] (v0.0): makes `platforms.yml` report a cancelled matrix job
   when the workflow itself fails.
+- [#513][513] (v0.0; sub-issue of #474): finishes the RFC-0043 review to
+  `VERDICT: pass` if the design pull request records any other verdict.
+- [#504][504] (v0.0; sub-issue of #474): builds the `vm-runner setup`
+  command and the static HTML setup guide of `REQ-VMR-028`, test-first,
+  so each maintainer step runs automated after one authentication
+  (`D2f16-024`).
+- [#505][505] (v0.0; sub-issue of #474, blocked by #504): runs the Tart
+  and Softnet trial with its four extra measurements and lands their
+  version pins, once the commander approves the trial.
+- [#506][506] (v0.0; sub-issue of #474, blocked by #504): creates the
+  `viewsesh-runner` App and moves its key into the runner account's
+  keychain by the guide, once the commander rules on the key's risk.
+- [#483][483] (v0.0): the local check's own setup command and HTML guide
+  for #473's account; the proposed shape, which the commander's wish
+  for automated setup now covers, is one shared TypeScript setup tool and
+  guide generator with a profile for each account, run alone or both
+  after one authentication (comment on #504).
 
 ## Rulings
 
@@ -81,27 +138,27 @@ below map onto it. Each ends with its evidence, and steps marked
 "commander" wait for his word.
 
 1. **Design (this pull request).** Tool records, Proposed RFC-0043, threat
-   T28 and this plan, reviewed to `VERDICT: pass`. Done when the pull
-   request is green and the commander approves it.
+   T28 and this plan, reviewed to `VERDICT: pass` ([#513][513] if the
+   review needs more). Done when the pull request is green and the
+   commander approves it.
 2. **Prerequisites.** [#473][473] is merged (#507); [#486][486] merges,
    and the settings tool applies the new approval setting. Done when
    `npm run repo:settings -- --check` exits 0.
-3. **Commander rulings still open** (RFC-0043 "Unresolved questions"):
-   the listener of the qualification's network probe; Tart's and
-   Softnet's trial approval; and the registration key's residual risk at
-   App creation. The commander's acceptance of RFC-0043 comes before the
-   first qualification.
-4. **Setup command and setup guide, test-first.** The first build
-   deliverables (`REQ-VMR-028`): the `setup` command of the controller
-   workspace and the HTML guide `docs/engineering/vm-runner-setup.html`,
-   with the guide check. They land before the host setup so the
-   maintainer's steps run through them. Done when their pull request is
-   green and reviewed.
+3. **Commander rulings still open**: the items of "Pending the
+   commander" above. His acceptance of RFC-0043 comes before the first
+   qualification.
+4. **Setup command and setup guide, test-first ([#504][504]).** The first
+   build deliverables (`REQ-VMR-028`): the `setup` command of the
+   controller workspace and the HTML guide
+   `docs/engineering/vm-runner-setup.html`, with the guide check, shaped
+   with [#483][483] as one tool if the commander adopts the shared
+   profiles. They land before the host setup so the maintainer's steps
+   run through them. Done when their pull request is green and reviewed.
 5. **Gated host setup the maintainer authenticates.** The runner account,
-   then Tart's trial with Softnet in that account, the pinned Tart and
-   Softnet installs, the App and its key, each through its setup step or
-   its guide section. A setup step whose first run shows it cannot be
-   automated moves to the guide.
+   then Tart's trial with Softnet in that account ([#505][505]), the
+   pinned Tart and Softnet installs, the App and its key ([#506][506]),
+   each through its setup step or its guide section. A setup step whose
+   first run shows it cannot be automated moves to the guide.
 6. **Controller, workflow and checks, test-first.** Failing
    requirement-named tests, independent pre-implementation review
    (`REQ-PRC-134`), then the implementation by a different agent, with
@@ -133,6 +190,11 @@ below map onto it. Each ends with its evidence, and steps marked
 [473]: https://github.com/nobul-tech/viewsesh/issues/473
 [486]: https://github.com/nobul-tech/viewsesh/issues/486
 [374]: https://github.com/nobul-tech/viewsesh/issues/374
+[483]: https://github.com/nobul-tech/viewsesh/issues/483
+[504]: https://github.com/nobul-tech/viewsesh/issues/504
+[505]: https://github.com/nobul-tech/viewsesh/issues/505
+[506]: https://github.com/nobul-tech/viewsesh/issues/506
+[513]: https://github.com/nobul-tech/viewsesh/issues/513
 [rfc4]: ../../rfcs/0004-threat-model.md
 [rfc43]: ../../rfcs/0043-ephemeral-macos-vm-runners.md
 [tart-faq]: https://tart.run/faq/
