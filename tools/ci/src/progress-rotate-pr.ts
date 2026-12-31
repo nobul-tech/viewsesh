@@ -1,5 +1,5 @@
 // Automated progress-rotation PR job (`npm run ci:progress-rotate`,
-// RFC-0015 REQ-PRC-104; D7141-122, D717a-015, D8326-006).
+// RFC-0015 REQ-PRC-133; D7141-122, D717a-015, D8326-006).
 // Modeled on tools/ci/src/pin-bump.ts; zero third-party dependencies.
 
 import fs from 'node:fs';
@@ -202,7 +202,7 @@ function buildSummary(plan: RotationPlan, inactive: boolean, pr?: PrRes & { bran
   return `${lines.join('\n')}\n`;
 }
 
-/** Plans docs/progress.md rotation and opens or updates the rolling chore/progress-rotate PR (REQ-PRC-104; D7141-122, D717a-015, D8326-006). */
+/** Plans docs/progress.md rotation and opens or updates the rolling chore/progress-rotate PR (REQ-PRC-133; D7141-122, D717a-015, D8326-006). */
 export async function runProgressRotatePr(opts: ProgressRotatePrOptions, deps?: ProgressRotatePrDeps): Promise<ProgressRotatePrResult> {
   const fetchImpl = deps?.fetch ?? globalThis.fetch;
   const env = opts.env ?? process.env;

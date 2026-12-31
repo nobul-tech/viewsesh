@@ -2,7 +2,7 @@ import type * as R from '../ingest/router.ts';
 import { splitLines } from '../provenance/hash.ts';
 import { parseJsonObjectBounded, SECRET_PATTERN_LIST_VERSION, scanSecrets } from './claude-code.ts';
 
-/** Semantic version of the Codex CLI ingest adapter (REQ-ING-001, REQ-ING-021).
+/** Semantic version of the Codex CLI ingest adapter (REQ-ING-001, REQ-ING-041).
  * @pre None; immutable SemVer constant.
  * @post Exposes the exact SemVer 2.0.0 version string `'0.1.0'`.
  * @undefinedBehaviour None. */

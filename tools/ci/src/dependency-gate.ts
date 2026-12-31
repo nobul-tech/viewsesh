@@ -1,5 +1,5 @@
 // Dependency and toolchain pin age gate (`npm run ci:dependency-gate`):
-// RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, REQ-BLD-194; RFC-0004 REQ-SEC-166, REQ-SEC-199; D717a-013, D717a-014, D40ff-008, D65ce-018.
+// RFC-0008 REQ-BLD-233, REQ-BLD-131, REQ-BLD-081, REQ-BLD-231; RFC-0004 REQ-SEC-199; D717a-013, D717a-014, D40ff-008, D65ce-018.
 // Body-file flags come from the shared PR-body module pr-body.ts (RFC-0016 REQ-DLV-010, 012).
 
 import { spawnSync } from 'node:child_process';
@@ -54,7 +54,7 @@ const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && 
 const own = (o: Json | undefined, k: string): unknown => (o && Object.hasOwn(o, k) ? o[k] : undefined);
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined);
 const iso = (ms: number): string => new Date(ms).toISOString();
-/** Reads an approvedPackages value: a record path, or a version-scoped { record, versions, reason } object (REQ-BLD-191). */
+/** Reads an approvedPackages value: a record path, or a version-scoped { record, versions, reason } object (REQ-BLD-232). */
 const approvalOf = (app: Json, name: string): { record?: string; versions?: string[] } | undefined => {
   if (!Object.hasOwn(app, name)) return undefined;
   const v = app[name];
@@ -345,7 +345,7 @@ async function resolveActionRelease(
   return { reason: `tag ${ordered[0]} has no published Release. Remediation: pin a published Release tag.` };
 }
 
-/** Runs the REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, REQ-BLD-194, REQ-SEC-166, and REQ-SEC-199 dependency and pin age gate. */
+/** Runs the REQ-BLD-233, REQ-BLD-131, REQ-BLD-081, REQ-BLD-231, and REQ-SEC-199 dependency and pin age gate. */
 export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): Promise<GateResult> {
   const deps: FetchDeps = { fetch: rawDeps?.fetch ?? globalThis.fetch, sleep: rawDeps?.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))) };
   const [env, prBody, nowMs] = [opts.env ?? process.env, opts.prBody ?? '', (rawDeps?.now ?? (() => new Date()))().getTime()];
@@ -408,7 +408,8 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
         if (nowMs >= elig) continue;
         const rem = `wait until ${iso(elig)}, run \`npm install ${name}@${ver} --min-release-age-exclude=${name}\`, override transitive, add /tool-eval + approvedPackages, or open RFI`;
         if (scopedVers) {
-          // REQ-BLD-190 (D65ce-018): a version-scoped entry approves exactly the versions it lists, D7141-070 included.
+          // REQ-BLD-231 (D65ce-018): a version-scoped entry approves exactly the versions it lists, D7141-070 included; the message
+          // below still carries the remedy of superseded REQ-BLD-190 until #292 lands the narrower REQ-BLD-231 remedy.
           if (!scopedVers.includes(ver))
             add(
               `${name}@${ver}: published ${iso(pubMs as number)}, eligible ${iso(elig)}; version-scoped approvedPackages entry approves only ${scopedVers.join(', ') || 'no versions'} (REQ-BLD-190, D65ce-018). Remediation: wait until ${iso(elig)}, pin a listed version, or list ${ver} in the entry under a commander decision ID.`,

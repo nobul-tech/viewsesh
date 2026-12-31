@@ -52,7 +52,7 @@ export type ExportFsOps = RO<{ mkdir: (d: string, o?: RO<{ mode?: number }>) => 
   RO<{ writeStream: (f: string, chunks: Iterable<Uint8Array | string>, m?: number) => Promise<number>; exists: (t: string) => PB }> &
   RO<{ isDirectory: (t: string) => PB; chmod?: (t: string, m: number) => PV; modeOf?: (t: string) => Promise<number | null> }>;
 type FailLog = RO<{ stage: string; errorCode: string; partialPathHashes: SArr }>;
-/** Options for `exportSessions` (RFC-0009 REQ-EXP-203..226, REQ-SEC-250..265). */
+/** Options for `exportSessions` (RFC-0009 REQ-EXP-203..226, REQ-SEC-250..256, REQ-SEC-258..265). */
 export type ExportOptions = RO<{ format: ExportFormat; destinationDir: string; sessions: readonly ExportSessionInput[]; context: CustodyRuntimeContext }> &
   RO<{ exportTimeUtc?: string; zone?: string; tzdataVersion?: string; icuVersion?: string; fullRecords?: boolean; platform?: Platform }> &
   RO<{ zip64Threshold?: number; zip64EntryThreshold?: number; htmlDataBlockMaxBytes?: number; signal?: AbortSignal; fsOps?: ExportFsOps }> &
@@ -391,7 +391,7 @@ function buildIndex(fmt: ExportFormat, items: readonly { res: ExportSessionResul
   const h = `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${buildIndexHtmlCsp(shaB64(STYLE))}"><title>viewsesh export index</title><style>${STYLE}</style></head><body><h1>viewsesh export index</h1><ul>\n${rows.map(li).join('\n')}\n</ul></body></html>\n`;
   return { name: 'index.html', content: h };
 }
-/** Exports one or many sessions deterministically as HTML, Markdown, or JSON by streaming into `.partial` files inside `destinationDir`, committing all custody entries in one `LibraryStore` transaction, and renaming atomically only after commit (REQ-EXP-203..220, REQ-EXP-226, REQ-SEC-250..265).
+/** Exports one or many sessions deterministically as HTML, Markdown, or JSON by streaming into `.partial` files inside `destinationDir`, committing all custody entries in one `LibraryStore` transaction, and renaming atomically only after commit (REQ-EXP-203..220, REQ-EXP-226, REQ-SEC-250..256, REQ-SEC-258..265).
  * @pre `store` is open with a valid custody chain; `options.destinationDir` is an existing directory; `options.sessions` is non-empty.
  * @post Streams deterministic session/data/custody/index files (and Zip64 archive when `K > 1`) in bounded memory (<512 MiB), stores zero rendered output in `viewsesh.db`, appends all `export` (and `export-batch`) entries in one transaction verified against the set anchor, and renames `.partial` outputs only after commit.
  * @undefinedBehaviour Rejects on invalid destination, exhausted `-2..-99` suffixes, cancellation, custody head drift, or I/O error; before commit removes `.partial` outputs leaving zero final files and zero custody entries; logs only hashed undeleted `.partial` paths (`D7141-134`) while reporting raw paths in the thrown user error. */

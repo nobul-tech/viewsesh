@@ -1,7 +1,7 @@
 import type * as R from '../ingest/router.ts';
 import { hashBytes, splitLines } from '../provenance/hash.ts';
 
-/** Semantic version of the Claude Code ingest adapter (REQ-ING-001, REQ-ING-021). */
+/** Semantic version of the Claude Code ingest adapter (REQ-ING-001, REQ-ING-041). */
 export const CLAUDE_CODE_ADAPTER_VERSION = '0.1.0';
 /** Semantic version of the non-blocking secret-like pattern list (REQ-PRV-012, REQ-PRV-056). */
 export const SECRET_PATTERN_LIST_VERSION = '1.0.0';

@@ -630,7 +630,7 @@ function runIngestEntries(
   return { ...r1, acquisitionId: acq.id, observations, relations, links, secretReport, entryCapExceeded: false };
 }
 
-/** Ingests a directory into `LibraryStore` under the writer lock with entry-cap enforcement, custody logging, read-only acquisition, routing, parsing, preserved files, and secret reporting (RFC-0002 REQ-STO-020, REQ-PRV-001..057, REQ-DED-001..012, REQ-SEC-050..081; RFC-0003 REQ-ING-002..023, REQ-SEC-101..107).
+/** Ingests a directory into `LibraryStore` under the writer lock with entry-cap enforcement, custody logging, read-only acquisition, routing, parsing, preserved files, and secret reporting (RFC-0002 REQ-STO-020, REQ-PRV-001..057, REQ-DED-001..012, REQ-SEC-050..081; RFC-0003 REQ-ING-002..020, REQ-ING-022, REQ-ING-023, REQ-ING-041, REQ-SEC-101..107).
  * @pre `store` is an open `LibraryStore` with no other active writer lock; `rootDir` names the chosen acquisition root; `options.context` supplies custody runtime metadata.
  * @post Acquires the writer lock for the acquisition, commits `ingest-started` before reading any entry, counts entries before reading any file (failing with `ingest-failed` and storing nothing when `entryCap` is exceeded), leaves the source tree untouched, persists acquisitions, occurrences, files, versions, relations, observations, and commits the outcome custody entry.
  * @undefinedBehaviour Throws immediately if another writer holds the library lock (`REQ-STO-020`); records unreadable, TOCTOU-swapped, or unparseable files in `occurrences` without aborting remaining files. */

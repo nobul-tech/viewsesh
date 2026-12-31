@@ -1,6 +1,6 @@
 // Tests for automated progress-rotation PR job (`npm run ci:progress-rotate` /
 // `tools/ci/src/progress-rotate-pr.ts`) and `.github/workflows/progress-rotate.yml`:
-// RFC-0015 REQ-PRC-104; D7141-122, D717a-015, D8326-006.
+// RFC-0015 REQ-PRC-133, which supersedes REQ-PRC-104; D7141-122, D717a-015, D8326-006.
 //
 // The module is loaded inside each test, so while it is missing every test
 // fails by an assertion that names it (REQ-BLD-043), not by an import error.
@@ -79,7 +79,7 @@ function makeProgress(entryCount: number): string {
   return `# Progress log\n\nSynthetic progress log.\n\n${entries.join('\n')}`;
 }
 
-test('REQ-PRC-104 runProgressRotatePr is a clean no-op when no rotation is needed', async (t) => {
+test('REQ-PRC-133 runProgressRotatePr is a clean no-op when no rotation is needed', async (t) => {
   const { runProgressRotatePr } = await load();
   const root = makeTempRepo(t, { 'docs/progress.md': makeProgress(3) });
   const summaryPath = path.join(root, 'step-summary.md');
@@ -113,6 +113,7 @@ test('REQ-PRC-104 runProgressRotatePr is a clean no-op when no rotation is neede
   assert.ok(res.summaryMarkdown.length > 0);
 });
 
+// check-refs-allow: REQ-PRC-104 — legacy workflow-mechanics test awaiting #241 REQ-PRC-133 scheduled-workflow coverage
 test('REQ-PRC-104 runProgressRotatePr exits 0 with inactive summary when App secrets are unset (D7141-122, D717a-015)', async (t) => {
   const { runProgressRotatePr } = await load();
   const root = makeTempRepo(t, { 'docs/progress.md': makeProgress(4) });
@@ -142,7 +143,7 @@ test('REQ-PRC-104 runProgressRotatePr exits 0 with inactive summary when App sec
   assert.match(summaries[0]!, /VIEWSESH_APP_ID|inactive/i);
 });
 
-test('REQ-PRC-104 mints least-privilege token without workflows:write, masks token in GitHub Actions, and opens/updates chore/progress-rotate PR (D7141-122, D717a-015)', async (t) => {
+test('REQ-PRC-133 mints least-privilege token without workflows:write, masks token in GitHub Actions, and opens/updates chore/progress-rotate PR (D7141-122, D717a-015)', async (t) => {
   const { runProgressRotatePr, main } = await load();
   const root = makeTempRepo(t, { 'docs/progress.md': makeProgress(4) });
   const mintedPerms: Array<Record<string, string>> = [];
@@ -200,7 +201,7 @@ test('REQ-PRC-104 mints least-privilege token without workflows:write, masks tok
   assert.ok(dryOut.join('').length > 0);
 });
 
-test('REQ-PRC-104 .github/workflows/progress-rotate.yml enforces least privilege, triggers, pinned checkout, and npm run ci:progress-rotate (D7141-122, D717a-015)', () => {
+test('REQ-PRC-133 .github/workflows/progress-rotate.yml enforces least privilege, triggers, pinned checkout, and npm run ci:progress-rotate (D7141-122, D717a-015)', () => {
   const wfPath = path.join(REPO_ROOT, '.github', 'workflows', 'progress-rotate.yml');
   assert.equal(fs.existsSync(wfPath), true, '.github/workflows/progress-rotate.yml must exist');
   const raw = fs.readFileSync(wfPath, 'utf8');
@@ -233,6 +234,7 @@ function makeEphemeralRsaPem(): string {
   return privateKey;
 }
 
+// check-refs-allow: REQ-PRC-104 — legacy workflow-mechanics test awaiting #241 REQ-PRC-133 scheduled-workflow coverage
 test('REQ-PRC-104 default wiring mints App token with RSA key, creates branch/PR via per-segment ref URL, and writes GITHUB_STEP_SUMMARY on disk', async (t) => {
   const { runProgressRotatePr } = await load();
   const root = makeTempRepo(t, { 'docs/progress.md': makeProgress(4) });
@@ -322,6 +324,7 @@ test('REQ-PRC-104 default wiring mints App token with RSA key, creates branch/PR
   );
 });
 
+// check-refs-allow: REQ-PRC-104 — legacy workflow-mechanics test awaiting #241 REQ-PRC-133 scheduled-workflow coverage
 test('REQ-PRC-104 default wiring updates existing chore/progress-rotate branch and PR via PATCH', async (t) => {
   const { runProgressRotatePr } = await load();
   const root = makeTempRepo(t, { 'docs/progress.md': makeProgress(4) });
@@ -366,6 +369,7 @@ test('REQ-PRC-104 default wiring updates existing chore/progress-rotate branch a
   assert.ok(calls.some((c) => c.method === 'PATCH' && c.url.endsWith('/pulls/55')));
 });
 
+// check-refs-allow: REQ-PRC-104 — legacy workflow-mechanics test awaiting #241 REQ-PRC-133 scheduled-workflow coverage
 test('REQ-PRC-104 default wiring fails loudly with Remediation on non-404 refCheck, non-OK GET /pulls, and missing SHAs', async (t) => {
   const { runProgressRotatePr } = await load();
   const root = makeTempRepo(t, { 'docs/progress.md': makeProgress(4) });
@@ -417,6 +421,7 @@ test('REQ-PRC-104 default wiring fails loudly with Remediation on non-404 refChe
   }
 });
 
+// check-refs-allow: REQ-PRC-104 — legacy dry-run test asserting the REQ-PRC-104 summary heading, awaiting #241 REQ-PRC-133 coverage
 test('REQ-PRC-104 CLI subprocess executes --dry-run via import.meta.main without modifying files', (t) => {
   const root = makeTempRepo(t, { 'docs/progress.md': makeProgress(4) });
   const scriptPath = path.join(REPO_ROOT, 'tools', 'ci', 'src', 'progress-rotate-pr.ts');
