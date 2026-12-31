@@ -538,7 +538,7 @@ test('REQ-GOV-087 property: flat tool-evaluations archive snapshots pass while a
     const readmePath = path.join(root, 'docs', 'engineering', 'tool-evaluations', 'README.md');
     fs.writeFileSync(
       readmePath,
-      ['# Tool evaluations', '', 'v1.1 (2026-12-28) notes D7141-050 in changelog.', '', 'Active body citing superseded D7141-050.', ''].join('\n'),
+      ['# Tool evaluations', '', 'v1.1 (2026-12-28) notes D7141-050 in changelog.', '', 'Active body citing stale D7141-050.', ''].join('\n'),
       'utf8',
     );
     const readmeSupRes = runDocRefs({ root, files: ['docs/engineering/tool-evaluations/README.md'] });
@@ -584,7 +584,7 @@ test('REQ-GOV-087 property: flat tool-evaluations archive snapshots pass while a
       'docs/research/CLAUDE.md',
     ];
     for (const guideRel of activeGuides) {
-      writeTree(root, { [guideRel]: '# Active guide\n\nCites nonexistent REQ-FAKE-999 and superseded D7141-050.\n' });
+      writeTree(root, { [guideRel]: '# Active guide\n\nCites nonexistent REQ-FAKE-999 and stale D7141-050.\n' });
       const guideRes = runDocRefs({ root, files: [guideRel] });
       assert.equal(guideRes.exitCode, 1, `${seedTag} ${guideRel} with nonexistent/superseded ID must exit 1; got ${guideRes.exitCode}`);
       assert.ok(
@@ -600,7 +600,7 @@ test('REQ-GOV-087 property: flat tool-evaluations archive snapshots pass while a
       label: `${seedTag} REQ-GOV-087`,
       dirs: [TOOL_EVAL_DIR, RESEARCH_DIR],
       nestedResearch: true,
-      body: '# Active basename variant\n\nCites nonexistent REQ-FAKE-999 and superseded D7141-050.\n',
+      body: '# Active basename variant\n\nCites nonexistent REQ-FAKE-999 and stale D7141-050.\n',
       rules: ['nonexistent-id', 'superseded-decision'],
       strict: false,
     });
