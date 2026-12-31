@@ -105,9 +105,9 @@ directories, [RFC-0000](0000-rfc-process.md) names `npm run trace`, and
 jobs, but no requirement says how the repository is laid out, built,
 checked or released, so the scaffolding cannot start test-first.
 
-The commander's answers that settled these questions, in the order he
-gave them (2026-12-09 to 2026-12-30), the decisions this RFC builds on,
-chiefly D7141-057, and the evidence behind it, led by research note
+The commander's answers that settled these questions (2026-12-09 to
+2026-12-30), the decisions this RFC builds on, chiefly D7141-057, and the
+evidence behind it, led by research note
 [7141-5](../docs/research/7141-5-oss-devops-plan.md), are kept in
 [REF-0008-13](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-13).
 
