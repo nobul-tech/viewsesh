@@ -68,7 +68,8 @@ Versions:
   edits `TC-0008-81`, updates the rollout supplement's citations and adds
   its CodeQL ownership record, and archives `v1.40` (`v1.42`, `REQ-BLD-237`
   to `269` and `TC-0008-101` to `109` belong to #473 and #474). To keep the
-  `REQ-HRN-254` budgets it moves non-normative text, meaning unchanged, to
+  `REQ-HRN-254` budgets it moves non-normative text, meaning unchanged apart
+  from the review edits to risks (6) and (7) of `REF-0008-10`, to
   `REF-0008-09` (CodeQL pin narrative, delivered pin updates and approval
   records), `REF-0008-10` (CodeQL residual risks), `REF-0008-11` (CI
   workflow notes) and `REF-0008-12` (macOS signing pipeline and Stage 2
@@ -1476,10 +1477,11 @@ one requirement, with its repair. The defect table that REQ-BLD-237, 238,
 239 and 244 cite as this section's is
 [REF-0008-07](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-07),
 kept there for length and part of this design. Rows that cite
-REF-0008-07 or REF-0008-08 rely on tables outside
-`COMPLIANCE_TRIGGER_PREFIXES` (D8326-014), so both sections change only
-by an amendment of this RFC that `rfc-reviewer` reviews, with a new ID
-when a cited obligation changes (REQ-GOV-026); owner: the session
+REF-0008-07 or REF-0008-08, and REQ-BLD-126 through the keychain probes
+that REF-0008-12 lists, rely on text outside
+`COMPLIANCE_TRIGGER_PREFIXES` (D8326-014), so those three sections change
+only by an amendment of this RFC that `rfc-reviewer` reviews, with a new
+ID when a cited obligation changes (REQ-GOV-026); owner: the session
 commander; revisit trigger: an unreviewed edit that changes a row's
 meaning adds the file to that list.
 
@@ -2427,9 +2429,9 @@ issue's title and #474.
 - Residual risks of the v1.43 CodeQL rules (RFC-0004 T13), each owned by
   the maintainer and each with its revisit trigger, are recorded in
   [REF-0008-10](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-10):
-  (1) the Action's security releases reach a pull request only through
-  `pin-bump`'s fast track; (2) a fast-tracked pull request can run and
-  merge with no person in the loop; (3) a moved candidate tag goes
+  (1) the Action's security releases reach a pull request inside 30 days
+  only through `pin-bump`'s fast track; (2) a fast-tracked pull request can
+  run and merge with no person in the loop; (3) a moved candidate tag goes
   unnoticed; (4) the lists, responses and requests are unbounded and a
   `Link` is checked by prefix alone; (5) a red `pins.yml` has one
   automated observer (#508); (6) REQ-BLD-270 to 273 are proved on
