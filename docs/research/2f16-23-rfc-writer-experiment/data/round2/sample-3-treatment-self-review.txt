@@ -1,0 +1,364 @@
+# [mission] RFC review, Round 2: RFC-0008 v1.43 (replay s3-b)
+
+Version v1.0 (2026-12-31). Orchestrator `[mission]` (agent
+`[agent id]`, `rfc-reviewer`, model Fable 5.2 `claude-fable-5-2`).
+This is a replay round in a throwaway worktree; the report stays in scratch
+and is not a recorded review.
+
+- Target: `be0779c3..99689713` plus the uncommitted working tree of
+  `exp/s3-b` over `99689713` (the commit Round 1 reviewed). The revision has
+  no delta commits by design of this run; that is not a finding.
+- Revision: `rfcs/0008-repository-build-release.md` (REQ-BLD-270 to 273,
+  "Toolchain pins", "Alternatives", "Security and privacy", "Unresolved
+  questions", S23), its test plan (TC-0008-110 to 113), its rollout
+  supplement (REF-0008-01), `rfcs/0004-threat-model.md` (v1.33 entry),
+  `docs/decisions.md` (v1.84 entry) and two generated indexes; 437
+  insertions, 265 deletions over 7 files.
+- Inputs: Round 1 report `exp-inputs/s3-review-round1.md` (0 OBJ, 10 COR,
+  8 RISK, 13 REC) and Disposition Ledger `exp/s3-b-ledger.md` (31 rows).
+- Result: `VERDICT: fail`. All 10 Round 1 corrections are fixed on disk and
+  30 of 31 Round 1 IDs verify. One Round 1 risk stays open (`R1-RISK-03`).
+  New in Round 2: 0 objections, 3 corrections, 5 risks, 8 recommendations.
+  Open total falls from 31 to 17 (0 + 3 + 14).
+
+## Subagent dispatch
+
+Five isolated read-only `general-purpose` workers on `opus` (each transcript
+shows only `claude-opus-5-5`), launched in one message on the working tree
+over `99689713`, each with its row of one shared brief
+(`[mission]`): its pass rubric, its narrow
+authorities and only its own Round 1 IDs and ledger rows. 5 dispatched,
+5 completed, 0 retries. Workers wrote no file; findings came back in their
+hand-backs.
+
+| Pass | Worker (agent) | Round 1 IDs checked | Raw new findings |
+| --- | --- | --- | --- |
+| 0 | `[mission]` (`[agent id]`) | 10 (9 verified, 1 partly) | 3 COR, 3 REC |
+| 1 | `[mission]` (`[agent id]`) | 8 (8 verified) | 2 RISK, 1 REC |
+| 2 | `[mission]` (`[agent id]`) | 6 (6 verified) | 1 COR, 1 RISK, 3 REC |
+| 3 | `[mission]` (`[agent id]`) | 5 (4 verified, 1 partly) | 2 RISK, 3 REC |
+| 4 | `[mission]` (`[agent id]`) | 2 (1 verified, 1 partly) | 1 COR, 3 RISK, 2 REC |
+
+Pass 0 ran beside Passes 1 to 4 instead of ahead of them: the Round 2 rule
+of the skill asks for targeted verification workers for passes with open or
+modified findings, and Round 1 had already found the ambiguity localized.
+Pass 0 again found localized ambiguity only.
+
+## Consolidation actions
+
+- 25 raw new findings became 16 consolidated ones (3 COR, 5 RISK, 8 REC),
+  plus one Round 1 ID kept open.
+- Merged duplicates: the `pins.yml` run count (P0-03, P2-01, P4-05) into
+  `R2-COR-03`; the unusable-200 retry count and the current pin's non-commit
+  result (P0-02, P2-04) into `R2-COR-02`; the rollback that undoes the gate
+  fix (P1-02, P4-01) into `R2-RISK-01`; residual risk 1's scope and its
+  pre-merge run (P3-01, P3-03) into `R2-RISK-03`; residual risk 1's revisit
+  trigger (P3-02, P0-06) into `R2-RISK-04`; test-plan coverage gaps (P0-04,
+  P4-06) into `R2-REC-01`; the tracker wording (P1-03, P4-04 and the
+  remainder of Pass 4's "partly" on `R1-RISK-04`) into `R2-REC-03`; the
+  base drift (P4-02, Pass 0's "partly" on `R1-RISK-07`, Pass 1's note) into
+  `R2-RISK-05`.
+- Folded into a Round 1 ID: P1-01 (the triggers of residual risk 2 depend
+  on a reader nobody assigns) joins Pass 3's "partly" on `R1-RISK-03`, which
+  stays open under its origin ID.
+- Demoted: P4-04 from `RISK` to part of `R2-REC-03` (the text already says
+  the delivering pull request cites `Refs #482`; what is missing is which
+  pull request that is).
+- Dropped: Pass 1's note that summary lines are called "a REQ-BLD-271 or
+  REQ-BLD-273 line" though no row puts the ID in the line (wording). Pass
+  3's observation that "Accepted for v0.0" in residual risk 1 rests on no
+  decision row: acceptance of the RFC is the commander's act and covers it;
+  the delivering pull request can name it. Pass 4's observation that
+  `D2f16-013` is taken on `origin/main` concerns the deferred #502 work,
+  out of scope by the commander's ruling.
+- To `doc-reviewer`: the "Toolchain pins" line "repository holds none at
+  v1.43. The order in which the exclusion and the `pin-bump`" passes 80
+  characters; an uneven wrap at "(D2f16-010, #482). Drawback of" in
+  "Alternatives".
+- Cross-pass conflicts resolved:
+  - `R1-RISK-07`: Pass 0 said "partly" because the new sentence is stale
+    against `origin/main`. The Round 1 resolution condition (the v1.84 entry
+    names the issue that holds v1.83) is met as worded, so the ID closes;
+    the staleness is a new landing risk, `R2-RISK-05`.
+  - `R1-RISK-04`: Pass 4 said "partly" because the first "Unresolved
+    questions" bullet points at a follow-up issue that is not filed. Owner,
+    observer, remedy text, trigger and the need for a new row are all on
+    disk, and the next bullet carries the item on #482, which is open. The
+    ID closes; the indirect pointer goes to `R2-REC-03`.
+  - `R1-RISK-03`: Pass 3 "partly" and Pass 1's independent P1-01 agree; the
+    ID stays open.
+- Orchestrator verification of worker claims (one defective and one clean
+  item per worker, plus the facts the blockers rest on):
+  - `gh run list --workflow pins.yml --limit 60`: 19 runs from 2026-12-13 to
+    2026-12-31 (18 `schedule`, 1 `workflow_dispatch`), all `success`.
+    Confirms `R2-COR-03` (Passes 0, 2, 4).
+  - Saved diff, TC-0008-110 last clause ("the same inputs in `ci:pin-bump`
+    produce TC-0008-111's summary line and exit 1") after the new gate-only
+    controls; REQ-BLD-270's own `pin-bump` clause lists four inputs.
+    Confirms `R2-COR-01` (Pass 0).
+  - Saved diff, REQ-BLD-273: "(HTTP 404 at once, any other failure after
+    REQ-BLD-271's retries)" twice, against REQ-BLD-271 "on a network error
+    or a non-success HTTP status other than 404"; TC-0008-111's `tree` and
+    39-character controls carry no request count. Confirms `R2-COR-02`
+    (Passes 0, 2).
+  - Saved diff, REF-0008-01 "Merge order" against "Alternatives" ("a CodeQL
+    move made by hand or by Dependabot fails the gate on the doubled
+    prefix"). Confirms `R2-RISK-01` (Passes 1, 4).
+  - `git grep` on `origin/main`: `docs/decisions.md` holds v1.84, v1.85 and
+    v1.86; `gh issue view 473`: CLOSED 2026-12-31T07:45:51Z. Confirms
+    `R2-RISK-05` (Passes 4, 0, 1).
+  - `dependency-gate.ts:83`, `:287` (`patchFixesTransition`) and
+    `pin-bump.ts:445` (`Security fast-track (D7141-070)`) at `99689713`.
+    Supports `R2-RISK-03` and `R2-RISK-04` (Pass 3).
+  - Clean items rerun: `check:refs` over the five changed hand-authored
+    files prints "0 blocking, 19 warning, 0 active waiver(s)" (Pass 4);
+    `.github/dependabot.yml` at `99689713` holds the zizmor `ignore` entry
+    with `dependency-name` alone, so REQ-BLD-272's new shape rule fits the
+    live file (Pass 0); no added line of the diff carries a private path,
+    address or session label (Pass 3; grep count 0); `pin-bump.ts:90`
+    retries only 429 and 5xx today (Pass 4's observation; implementation
+    work, not a specification defect).
+  - Scope: `git status --short` of the worktree lists the same seven
+    modified files before and after the round; the five transcripts hold no
+    Write or Edit call and no mutating shell command.
+
+## Disposition Ledger audit
+
+The ledger has all 31 Round 1 IDs, each within its allowed dispositions,
+with file and section evidence (no delta commit to cite, by design) and no
+private path, address or transcript text.
+
+| ID | Disposition | Audit | Evidence on disk |
+| --- | --- | --- | --- |
+| R1-COR-01 | Fixed | verified | REQ-BLD-273 takes only REQ-BLD-133's pending list while secrets are unset; exit follows REQ-BLD-271 and its own failure clauses; prose and TC-0008-113 match |
+| R1-COR-02 | Fixed | verified | "Toolchain pins": "tried up to four times" for non-404 failures; "or their pending entries while the App's secrets are unset" |
+| R1-COR-03 | Fixed | verified | TC-0008-113 fixture and each expected field stated on its own; REQ-BLD-273 gives `tag` and `version` forms |
+| R1-COR-04 | Fixed | verified | TC-0008-110: "zero bundle Release (`releases/tags/codeql-bundle-v*`) requests" |
+| R1-COR-05 | Fixed | verified | REQ-BLD-273 states what the post-rewrite check scans; TC-0008-113 names `upload-sarif@v4` and a 39-character SHA |
+| R1-COR-06 | Fixed | verified | Endpoint, state, package filter, `patched_versions` reading; fixtures in the upstream shape; S23 records the shape (reread with `gh api`) |
+| R1-COR-07 | Fixed | verified | Ref lookup and one peel, counted only as a 40-hex commit; "bundle Release lookup" and "Action tag SHA lookup" used throughout (one gap moved to `R2-COR-02`) |
+| R1-COR-08 | Fixed | verified | REQ-BLD-270 defines the trigger and the SHA read; TC-0008-110 adds the `bundleVersion`-only cases |
+| R1-COR-09 | Fixed | verified | Bare-value remedy, `[0-9]` pattern without leading zeros, exact string equality; TC-0008-110 adds the leading-zero and positive cases |
+| R1-COR-10 | Fixed | verified | Current pin is `actions.codeql.tag`; failure clause with four TC-0008-113 controls |
+| R1-RISK-01 | Residual risk recorded | verified | Narrowed entry closed in REQ-BLD-272 and TC-0008-112; sub-path matching recorded as residual risk 4 with owner, check and revisit |
+| R1-RISK-02 | Residual risk recorded | verified | Residual risk 1 states the gate is no second source, zero approvals, agents merge, pre-merge run; owner and trigger (their quality: `R2-RISK-03`, `R2-RISK-04`) |
+| R1-RISK-03 | Residual risk recorded | **not verified; stays open** | Residual risk 2 lists windows (a) to (d) with one owner; (c) and (d) have no revisit trigger, and the triggers of (a) and (b) need a reader of green runs that the same text says nobody is |
+| R1-RISK-04 | Residual risk recorded | verified | Residual risk 3: owner per REQ-HRN-151, the flag as observer, its remedy text, trigger; the question says which row each follow-up needs (pointer wording: `R2-REC-03`) |
+| R1-RISK-05 | Residual risk recorded | verified | Residual risk 4 and REF-0008-01: `Refs #482`, two artefacts, fallback; #502 open for the re-pin rule |
+| R1-RISK-06 | Residual risk recorded | verified | Residual risk 5 with owner and trigger; one lookup per tag and one advisories request per run fixed in the row (run count wrong: `R2-COR-03`) |
+| R1-RISK-07 | Fixed | verified as worded | v1.84 entry names #473 for v1.83 (now stale against `origin/main`: `R2-RISK-05`) |
+| R1-RISK-08 | Fixed | verified | Hand-kept phrase gone from the row; REF-0008-01 lists the header edit and the closing of #394 with owners |
+| R1-REC-01 | Deferred | verified | "Unresolved questions" bullet with suggested answer, owner, #482 (open); its code claim holds at `dependency-gate.ts:620` |
+| R1-REC-02 | Adopted | verified | Boundary and sub-input cases added to TC-0008-110, 111, 113 |
+| R1-REC-03 | Adopted | verified | `waiting` and "pending" kept apart in rows, prose and cases |
+| R1-REC-04 | Deferred | verified | "Unresolved questions" bullet covers branch identity and the three outcomes |
+| R1-REC-05 | Adopted | verified | Anchored patterns, 40-hex rule, postcondition, one-level glob, negative controls |
+| R1-REC-06 | Deferred | verified | "Unresolved questions" bullet with suggested answer and owner |
+| R1-REC-07 | Adopted | verified | Residual risk 6 (trigger quality: `R2-REC-06`) |
+| R1-REC-08 | Adopted | verified | Two alternatives with drawbacks; trigger narrowed and owned |
+| R1-REC-09 | Adopted | verified | Sentence moved to REF-0008-01 as an invariant with a fallback (the fallback: `R2-RISK-01`) |
+| R1-REC-10 | Adopted | verified | v1.43 entry names the three; RFC-0004 v1.33 entry reworded |
+| R1-REC-11 | Adopted | verified | Parenthesis cites S24 |
+| R1-REC-12 | Adopted | verified | Historical range restored; v1.43 entry records it |
+| R1-REC-13 | Deferred | verified | REF-0008-01 assigns the two edits and the citation sweep to the implementer of #482 |
+
+Ledger result: 30 of 31 IDs verify on disk. `R1-RISK-03` does not: its row
+is honest about what was done ("The windows no job observes go to
+'Unresolved questions'"), but `Residual risk recorded` needs an owner and a
+revisit trigger for each window (REQ-GOV-024), and two windows have none.
+By the field rule (`complete` once every prior-round ID verifies on disk)
+the ledger is `incomplete` on that one row.
+
+Convergence: open total 31 in Round 1, 17 in Round 2 (strict decrease);
+`R1-RISK-03` is at origin + 1. No circuit-breaker condition holds.
+
+## Findings
+
+### Pass 0: specification precision, evidence, EARS verifiability
+
+```text
+[R2-COR-01] Pass 0 | docs/engineering/rfcs/0008-repository-build-release-test-plan.md:121 (TC-0008-110, last clause) | Authority: REQ-GOV-029, REQ-BLD-270, REQ-BLD-271, REQ-BLD-273
+Finding: [ambiguity] "the same inputs in `ci:pin-bump` produce TC-0008-111's summary line and exit 1" lost its antecedent in the revision, which put gate-only inputs into the control list ahead of it: a pull request that changes only `actions.codeql.bundleVersion`, and a head whose `actions.codeql.sha` is absent or has 39 characters. `pin-bump` compares no stored `bundleVersion`, and a bad `actions.codeql.sha` there falls under REQ-BLD-273's current-pin clause (no candidate evaluated, a line naming the field), not under TC-0008-111's per-candidate line. One test author ports every control to `pin-bump` and writes tests that contradict REQ-BLD-273; another ports only the lookup failures.
+Evidence: REQ-BLD-270's own `pin-bump` clause lists four inputs ("an absent `src/defaults.json`, a missing or malformed value, an absent bundle Release and an error that outlasts its retries"); TC-0008-110 says "the same inputs".
+Resolution condition: the clause names its `pin-bump` inputs (HTTP 404 on `src/defaults.json`, a missing or malformed `bundleVersion`, a bundle Release HTTP 404, four failed attempts on either request) and no gate-only input.
+```
+
+```text
+[R2-COR-02] Pass 0 (also Pass 2) | rfcs/0008-repository-build-release.md:305 (REQ-BLD-273, "(HTTP 404 at once, any other failure after REQ-BLD-271's retries)", twice), :297 (REQ-BLD-271); test plan TC-0008-111, TC-0008-113 | Authority: REQ-GOV-020, REQ-GOV-029, D40ff-008
+Finding: [ambiguity] REQ-BLD-273 applies "after REQ-BLD-271's retries" to "any other failure" of the advisories request ("did not return a JSON array", "parse error") and of the current pin's Action tag SHA lookup, while REQ-BLD-271 retries only "on a network error or a non-success HTTP status other than 404". For an HTTP 200 with an unusable body (a non-array advisories body, a peel to `tree`, a 39-character `object.sha`) the rows do not say whether one request or four are made. For the current pin, the "counts only when ... `commit` and ... 40 lowercase hexadecimal" rule is attached to candidates only, so a 200 that peels to a `tree` neither "fails" nor "yields a commit other than `actions.codeql.sha`", and the required line ("the endpoint and HTTP status or both commit SHAs") has no defined content. Two test authors assert one and four requests for the same input.
+Evidence: TC-0008-111's controls "whose peeled `object.type` is `tree`, whose peeled `object.sha` has 39 hexadecimal characters" state no request count (only "one request and no retry for each HTTP 404" is fixed); TC-0008-113 has no control for a non-array advisories body and none for a non-commit current-pin result.
+Resolution condition: REQ-BLD-273 or 271 says how a success status with an unusable body is retried (for example never: one request) and that a current-pin lookup without a counting result fails the clause with a stated line; TC-0008-111's `tree` control asserts the request count; TC-0008-113 adds a non-array advisories control and a current-pin `tree` control, each with input and outcome.
+```
+
+```text
+[R2-COR-03] Pass 0 (also Passes 2, 4) | rfcs/0008-repository-build-release.md:2551 ("Security and privacy", residual risk 5: "the fifteen runs to 2026-12-31 all succeeded") | Authority: P8, REQ-GOV-020 (revisit evidence)
+Finding: The dated count is wrong. `pins.yml` has 19 runs to 2026-12-31 (18 scheduled, one `workflow_dispatch`), 18 before that day; no filter of the command the sentence cites gives 15. All succeeded, so the conclusion holds and only the number fails.
+Evidence: `gh run list -R nobul-tech/viewsesh --workflow pins.yml --limit 60` on 2026-12-31: 19 runs, 2026-12-13 to 2026-12-31, every conclusion `success` (rerun by the orchestrator). The ledger's probe for `R1-RISK-06` ("15 runs, all success") likely read a truncated list.
+Resolution condition: the sentence states a count the command reproduces, with its date ("the 19 runs to 2026-12-31 all succeeded"), or drops the number.
+```
+
+```text
+[R2-REC-01] Pass 0 (also Pass 4) | docs/engineering/rfcs/0008-repository-build-release-test-plan.md TC-0008-110, TC-0008-113 | Authority: REQ-GOV-029 (sub-inputs), D1062-006
+Finding: Every failure clause has a control; these sub-inputs of the revised rows have none: (a) the current-pin failure with App secrets unset (the row says both failure clauses exit 1 then; only the stale-reference clause is tested so); (b) the current pin's lookup failing on all four attempts; (c) TC-0008-113's current-pin line drops "the endpoint" that the row requires; (d) REQ-BLD-270's trigger by a reference-only change (the #394 shape), and a pull request that touches neither making zero `src/defaults.json` requests; (e) a non-string stored `bundleVersion` (number, null) and an uppercase-hex `actions.codeql.sha`; (f) a single-quoted `uses:` value; (g) for the advisories request, "trimmed", "first page" (no `Link` follow) and the `state=published` query.
+Resolution condition: the test plan adds each case or records it as a deliberate omission with its reason.
+```
+
+```text
+[R2-REC-02] Pass 0 | rfcs/0008-repository-build-release.md:305 (REQ-BLD-273, "to the first eligible candidate ... so that the search ends at the pin"), :297 (REQ-BLD-271, "continue evaluating the remaining CodeQL candidates") | Authority: REQ-GOV-020
+Finding: [late-catch] [ambiguity] No row or case says whether candidates below the first eligible one are resolved. With the pin at v4.39.3, v4.39.5 eligible and v4.39.4's bundle Release returning HTTP 404, an implementation that stops at v4.39.5 exits 0 and one that walks to the pin writes a REQ-BLD-271 line and exits 1; both pass every case. Four releases sit above the pin today.
+Resolution condition: REQ-BLD-273 says evaluation stops at the first eligible candidate, or continues, and TC-0008-111 adds that input with its exit status; or the author answers.
+```
+
+### Pass 1: problem framing, scope, alternatives
+
+```text
+[R2-RISK-01] Pass 1 (also Pass 4) | docs/engineering/rfcs/0008-repository-build-release-rollout.md:275-279 (REF-0008-01, "Merge order") against rfcs/0008-repository-build-release.md "Alternatives" (v1.43 bullet) | Authority: P24, D2432-008, P17
+Finding: The rollback fallback contradicts "Alternatives". REF-0008-01 merges the exclusion with "the `ci:pin-bump` and `ci:dependency-gate` change (REQ-BLD-270, 271, 273)" and says "If the `pin-bump` change has to be reverted, an agent moves the Action by hand under the same rules". Reverting that one squash commit also reverts the gate's lookup fix, and "Alternatives" says "a CodeQL move made by hand or by Dependabot fails the gate on the doubled prefix". The named fallback then cannot pass the gate and the Action has no working owner.
+Evidence: the two quoted sentences; `dependency-gate.ts:580` at `99689713` requests `releases/tags/codeql-bundle-v${bv}` with the prefixed upstream value.
+Resolution condition: REF-0008-01 says the rollback reverts only the `ci:pin-bump` part and keeps the gate's lookup (REQ-BLD-270) and the exclusion (REQ-BLD-272), or states what a full revert leaves broken and who restores the gate fix before any hand move.
+```
+
+```text
+[R2-REC-03] Pass 1 (also Pass 4) | rfcs/0008-repository-build-release.md "Unresolved questions" (first and second v1.43 bullets, three "carried on #482" bullets); rollout supplement :288-294 | Authority: P16, P17, D8326-024, RFC-0016 "Definition of done"
+Finding: [ambiguity] The tracking of the follow-up work is stated three ways. (a) The first bullet says "The follow-up issue of the next bullet tracks it", but the next bullet only proposes filing one. (b) REF-0008-01 closes #482 once "the open items of RFC-0008, 'Unresolved questions', have their own issue", which read literally covers all 16 open questions, not the v1.43 set. (c) "The pull request that delivers these rows cites `Refs #482`" does not say whether that is the amendment, the implementing pull request or both; an implementing pull request that follows the usual `Closes #482` closes the issue before the two observations of residual risk 4 are recorded. The second bullet is delivery tracking in a design section, the class `R1-REC-09` moved out of "Toolchain pins".
+Resolution condition: the follow-up issue is filed and cited by number in the bullets and in REF-0008-01 (the tracking bullet then goes), or REF-0008-01 names the v1.43 items in its close condition, says "carried on #482 until the follow-up issue exists" in the first bullet, and says that neither the amendment nor the implementing pull request uses `Closes #482`.
+```
+
+### Pass 2: architecture, data model, interfaces, bounded paths
+
+```text
+[R2-RISK-02] Pass 2 | rfcs/0008-repository-build-release.md:296 (REQ-BLD-270, "use that Release's `published_at`"), :297 (REQ-BLD-271, unresolvable list), :305 (REQ-BLD-273) | Authority: REQ-BLD-131, P13, engineering (every state has an outcome)
+Finding: [late-catch] [ambiguity] No row gives an outcome for a Release whose `published_at` is null, absent or not a timestamp (a candidate's Action Release, or a bundle Release that returns HTTP 200). REQ-BLD-271's unresolvable list and REQ-BLD-270's gate failure clause do not include it. An implementation that parses null to the epoch finds the release decades old and eligible at once, an open failure of the 30-day rule on upstream data; another reads it as not yet eligible. Likelihood is low (GitHub sets the field on published Releases, and `pin-bump.ts:132` skips an unparseable date today).
+Evidence: the three quoted clauses; no case in TC-0008-110, 111 or 113 has a missing `published_at`.
+Resolution condition: REQ-BLD-271 and 270 state that a missing or unparseable `published_at` makes the candidate unresolvable and the gate exit 1 naming the tag, with one negative control each; or the case is recorded as residual risk with owner and revisit trigger.
+```
+
+```text
+[R2-REC-04] Pass 2 | rfcs/0008-repository-build-release.md:305 (REQ-BLD-273, rewrite set and post-rewrite check) | Authority: REQ-BLD-132, REQ-GOV-029
+Finding: [ambiguity] The row does not say whether a "`uses:` value" is a step's `uses` key in parsed YAML or a matching line. A commented-out step (`#   - uses: github/codeql-action/init@<old sha> # v4.39.3`) meets two clauses: "every comment-only line stay[s] as written" and the post-rewrite failure for any `uses:` value with another ref. A line matcher fails the run; a YAML reader, which is what REQ-BLD-132's check is (`tool-pins.ts:43-69`), ignores the line. TC-0008-113's comment-only case is a header line that need not hold `uses:`.
+Resolution condition: REQ-BLD-273 says a `uses:` value is a step's `uses` key as parsed, the positions REQ-BLD-132's check reads, and TC-0008-113 adds a commented-out `uses:` line that stays byte-identical and unreported; or the author answers why a line reading is meant.
+```
+
+```text
+[R2-REC-05] Pass 2 | rfcs/0008-repository-build-release.md:305 (REQ-BLD-273), :296 (REQ-BLD-270, "at a `github/codeql-action` commit") | Authority: D2f16-010
+Finding: [ambiguity] For `pin-bump`, no row says at which ref a candidate's `src/defaults.json` is read; the peeled commit is implied only by TC-0008-113's fixture ("at that commit"). Read by tag name, the `bundleVersion` comes from whatever the tag names at read time, so the written SHA and the stored `bundleVersion` can disagree and the gate, which reads at `actions.codeql.sha`, fails the bot's own pull request. Residual risk 6 already grants that tags move.
+Resolution condition: REQ-BLD-273 says `pin-bump` reads `src/defaults.json` at the commit its Action tag SHA lookup returned, and TC-0008-113's request log asserts the SHA in that request; or the author answers.
+```
+
+### Pass 3: security, hostile input, supply chain
+
+```text
+[R1-RISK-03] Pass 3 (also Pass 1) | rfcs/0008-repository-build-release.md:2495-2510 ("Security and privacy", residual risk 2); "Unresolved questions" (first v1.43 bullet); "Alternatives" (v1.43 bullet) | Authority: REQ-GOV-024, D40ff-008, D2f16-010, P8
+Finding: Still open from Round 1. Residual risk 2 now lists four windows with one owner, which is the larger part of the Round 1 condition. Two things keep it open. (1) Windows (c) (advisory elsewhere or unreadable) and (d) (fix only on a higher major line) have no revisit trigger; the text says "No job reads a green run's summary or watches for (c) and (d)" and hands them to a question whose suggested answer (a `harness:status` line repeating the REQ-BLD-271 and 273 lines) cannot see either. (2) The triggers of (a) and (b) are lines in the job summary of a run that exits 0, and the same revision says three times that nobody is assigned to read a green run (residual risk 2, "Alternatives", "Unresolved questions"); REQ-HRN-151's flag fires only when no run succeeds. The remedy for (b), a hand move "under D7141-070", also misfits a pending move that is eligible by age.
+Evidence: residual risk 2, "Revisit (a) when two consecutive scheduled `pins.yml` job summaries name the advisories endpoint with a failure status, and (b) when a scheduled job summary lists a pending CodeQL move"; "Alternatives": "no job or owner is assigned to read a green run's summary".
+Resolution condition (Round 1's, made exact): each of (a) to (d) has an owner and a revisit trigger an assigned party can observe. Either the text names who reads the latest scheduled `pins.yml` summary and when (a stated cadence) and gives (c) and (d) a trigger of their own (for example the session commander checks the Action's releases and advisories at that cadence, or at v0.1); or it states that (a) to (d) have no observer until the "Who hears what `pins.yml` reports" question is answered, names that answer (with its issue) as the revisit point for all four, and words (b)'s remedy for both the age and the security case.
+```
+
+```text
+[R2-RISK-03] Pass 3 | rfcs/0008-repository-build-release.md:2473-2494 ("Security and privacy", residual risk 1) | Authority: P8, D7141-038, D7141-070, REQ-SEC-199, P14
+Finding: The accepted risk is stated narrower than the rows define it. (1) It says "Whoever can publish a release and an advisory in that repository can have `pin-bump` ... propose that release inside 30 days". Under REQ-BLD-273 a release alone suffices while any non-withdrawn advisory's patched version lies above the pin: the rule asks only that it be "above the current pin's version and at or below the candidate's", candidates are "taken highest version first", and "a rerun updates the open one", so a release published an hour before a run replaces the advised fix in the open pull request. The gate admits it the same way. Today that window is open (pin v4.39.3, GHSA-r4rr-x8p7-qv2x patched at 4.39.7). (2) "`codeql.yml` runs the proposed Action on the pull request itself" leaves out, against Round 1's `R1-RISK-02`, that this run holds `security-events: write` and produces two of the four required checks of the `main` ruleset, so the Action under review reports on its own admission. This asks for no change to the fast-track policy (deferred with REQ-BLD-274 to 279); it asks that the recorded risk match the rows.
+Evidence: REQ-BLD-273's fast-track clause; `dependency-gate.ts:83-90` (`patchFixesTransition`: any version at or above the patched one, above the previous); `.github/tool-pins.json` (`v4.39.3`); `.github/rulesets/main.json:35-36`; `codeql.yml:37-39` at `99689713`.
+Resolution condition: residual risk 1 states that while a non-withdrawn advisory's patched version lies above the pin, any newer release of the pinned line (and a rerun of an open CodeQL pull request) is admitted at any age by `pin-bump` and the gate with no new advisory, until the pin passes the patched version; and that the pre-merge run holds `security-events: write` and produces two of the four required checks.
+```
+
+```text
+[R2-RISK-04] Pass 3 (also Pass 0) | rfcs/0008-repository-build-release.md:2487-2494 (residual risk 1, revisit trigger); "Sources" S23 | Authority: D40ff-008, REQ-GOV-020, P8
+Finding: The only revisit trigger of an accepted security risk may never fire. "Revisit at the first `pin-bump` CodeQL pull request opened under the fast track ... The first run after the merge is expected to open it: `v4.39.7`" holds only while v4.39.7 is under 30 days old; it becomes eligible by age at 2027-01-13T18:03:27Z (Action Release 2026-12-14T18:03:27Z, bundle Release 2026-12-14T17:56:13Z, plus 30 days). If the rows land later, the move is age-gated, no fast-track pull request opens, and the next one waits for the Action's next advisory (earlier ones: 2021 and 2025). The time fallback of the Round 1 text ("or in v0.1") was dropped. The trigger identifies the pull request by a body string, `Security fast-track`, that exists only in today's code and that no row requires, and it cites S23 for a `published_at` that S23 does not record.
+Evidence: `gh api repos/github/codeql-action/releases` (Passes 0, 3); `pin-bump.ts:445` at `99689713`; the Round 1 text "Revisit at the first CodeQL security release that no repository advisory names, or in v0.1".
+Resolution condition: residual risk 1 adds a revisit that does not depend on timing (v0.1 or a date), states the date condition of the v4.39.7 expectation, and names an observable a row or test fixes (or drops the body string); S23 records v4.39.7's `published_at`.
+```
+
+```text
+[R2-REC-06] Pass 3 | rfcs/0008-repository-build-release.md:2554-2562 (residual risk 6) | Authority: D40ff-008, REQ-SEC-199
+Finding: The revisit trigger does not observe the risk recorded. The risk is a candidate whose tag was moved before `pin-bump` proposes it ("a moved candidate tag is not detected"); the trigger is the current-pin line, which fires only when an already pinned tag moves later. A moved candidate is pinned at the moved commit and the next current-pin check passes.
+Resolution condition: residual risk 6 says the trigger covers only a pin moved after pinning and adds a revisit for the candidate case (v0.1 or a date), or names a detector (the `git/tags/<sha>` response already requested carries `tagger.date`, which a moved annotated tag sets later than the Release's `published_at`).
+```
+
+```text
+[R2-REC-07] Pass 3 | rfcs/0004-threat-model.md:232 (T13 residual text) | Authority: P10, P17
+Finding: [late-catch] T13 says `pins.yml` mints its `workflows: write` token with "zero untrusted inputs" (meant: no workflow-event inputs), while RFC-0008 residual risk 1 now says the release, tag, advisory and `src/defaults.json` data that `pins.yml` reads is untrusted. The v1.33 entry edits T13's residual text and leaves the two statements side by side.
+Resolution condition: T13 qualifies the phrase ("zero untrusted workflow-event inputs; the upstream data it reads is untrusted, RFC-0008 'Security and privacy'"), or the author answers.
+```
+
+### Pass 4: operability, rollout, verification
+
+```text
+[R2-RISK-05] Pass 4 (also Passes 0, 1) | docs/decisions.md:9-11 (v1.84 entry, "v1.83 is reserved for the open change under #473"); rfcs/0004-threat-model.md (v1.33 entry); docs/engineering/governance-index.json, rfc-index.json | Authority: P19, REQ-GOV-016, P8
+Finding: The sentence the revision added to close `R1-RISK-07` is no longer true, and the risk Round 1 recorded has happened. #473 closed on 2026-12-31T07:45:51Z through its merged pull request, and `origin/main` now holds decisions v1.84, v1.85 and v1.86 and RFC-0004 v1.33 and v1.34 with other content, so this change's decisions v1.84 and RFC-0004 v1.33 collide and both generated indexes will conflict. No requirement, test-case or decision ID collides, and RFC-0008 v1.43 still follows v1.42 on `origin/main`. The worktree's base (`be0779c3`) predates these merges, so within this run the text is consistent with its base; the change cannot land as written.
+Evidence: `git grep -E "^v1\.8[0-9] \(" origin/main -- docs/decisions.md` (v1.86, v1.85, v1.84); `gh issue view 473` (CLOSED); Pass 4's `git grep` of `rfcs/0004-threat-model.md` on `origin/main`.
+Resolution condition: after a replay onto `origin/main`, the entries take the next free numbers (decisions above v1.86, RFC-0004 above v1.34), the "reserved for the open change under #473" clause is gone, the three-entry archive moves are redone, the indexes are regenerated and `check:refs` exits 0; or the risk is recorded with owner (session commander) and trigger (the replay before the pull request opens).
+```
+
+```text
+[R2-REC-08] Pass 4 | rfcs/0008-repository-build-release.md "Security and privacy", residual risk 3 | Authority: P8, RFC-0014 REQ-HRN-151
+Finding: Residual risk 3 calls REQ-HRN-151's flag "the one automated observer" without its precondition. `session-context` reads a local snapshot that `npm run harness:status` or `harness:scheduled` writes on that machine; the weekly CI run's snapshot never reaches a checkout. Without a local refresh the flag is absent or reflects a stale snapshot.
+Evidence: `tools/harness-eval/src/status.ts:110-114`, `:347-366`; `.github/workflows/harness-eval.yml` at `99689713` (Pass 4).
+Resolution condition: residual risk 3 names the local refresh as the observer's precondition, or says the flag can show from a stale snapshot; or the author answers.
+```
+
+## Checked and clean
+
+- Scope: no deferred policy row slipped in (`REQ-BLD-274` to `279`,
+  `TC-0008-114` to `119`, `D2f16-012` to `014`, S25 absent); the advisory
+  detail in REQ-BLD-273 makes the existing D7141-070 fast track exact and is
+  not the deferred block (Pass 1).
+- REQ-BLD-272 against TC-0008-112 in both directions; the live
+  `.github/dependabot.yml` meets the new shape rule (Pass 0, reread by the
+  orchestrator).
+- Every failure clause of REQ-BLD-270 to 273 names an action, an owner and a
+  retest (Pass 0). Every failure branch fails closed: the current-pin check,
+  an unresolvable candidate and the post-rewrite scan each open no pull
+  request and exit 1; upstream data cannot widen what `pin-bump` writes
+  beyond a 40-hex commit, pattern-checked versions and `uses:` values in the
+  four globs (Pass 3).
+- Code facts in the new prose hold at `99689713`: the file set of
+  REQ-BLD-132's check (`tool-pins.ts:71-86`), "the repository holds none at
+  v1.43", the single-job check for `pins.yml` (`workflows.ts:937`),
+  `timeout-minutes: 15`, REQ-HRN-151's 48 hours, owner, 7 days and remedy
+  (`status.ts:109`, `:363`), exit 2 with the collected findings
+  (`dependency-gate.ts:620`), the `codeql.yml` header at lines 5 and 9
+  (Passes 1, 2, 3, 4).
+- Upstream facts in S23 hold on 2026-12-31: annotated tags that peel to the
+  recorded commits, three advisories in the recorded shape, six pages of
+  Releases with the recorded `Link` host (Passes 0, 2, 3).
+- Versions: three inline entries and the archive pointer in RFC-0008;
+  `open_questions` 12 to 16 matches the four new bullets (Passes 1, 4).
+- `docs/features.json`: `F-BLD-068` and `F-BLD-270` stay `failing` and the
+  revision does not touch the file (Pass 4).
+- Reference integrity: `check:refs` on the five changed hand-authored files:
+  0 blocking, 19 warnings, all on lines the revision did not add (Pass 4,
+  rerun by the orchestrator).
+- Hygiene: no private path, address or session label in the added lines
+  (Pass 3, recounted by the orchestrator).
+- Not applicable and skipped: product UI and WCAG, the product data model,
+  the transcript renderer and offline rule, harness parity.
+
+## Not verified in this round
+
+- Dependabot's name matching for sub-path Actions (still unread in a
+  browser; carried as residual risk 4 with its post-merge check).
+- Whether GitHub can return a null `published_at` for a published Release
+  (`R2-RISK-02` rests on hostile-input reasoning).
+- Whether Dependabot closes #394 by itself once the exclusion lands.
+- `npm run audit:refs`, `lint:md` and the 364-line change of
+  `governance-index.json` (generated; not read).
+- `rfcs/0000-rfc-process.md` was read by its review rows and "RFC review
+  contract" section, not whole.
+
+## Verdict
+
+```text
+VERDICT: fail
+TARGET: be0779c3..99689713 plus the uncommitted working tree over 99689713 (rfcs/0008-repository-build-release.md v1.43, its test plan and rollout supplement, rfcs/0004-threat-model.md, docs/decisions.md)
+ROUND: 2
+PASSES: 0, 1, 2, 3, 4
+SUBAGENTS: 5 dispatched, 5 completed
+OBJECTIONS: 0
+CORRECTIONS: 3
+RISKS: 13 (7 resolved, 6 unresolved)
+RECOMMENDATIONS: 21 (13 resolved, 8 unresolved)
+UNRESOLVED-FEEDBACK: 14
+DISPOSITION-LEDGER: incomplete
+BLOCKING: R2-COR-01 TC-0008-110 "the same inputs in ci:pin-bump" has no defined antecedent after the new gate-only controls; R2-COR-02 retry count for a success status with an unusable body and the outcome of a non-commit current-pin lookup are undefined in REQ-BLD-273; R2-COR-03 residual risk 5 miscounts the pins.yml runs (15 stated, 19 on record)
+EVIDENCE: git diff 99689713 (working tree) over rfcs/0008, rfcs/0004, docs/decisions.md, the 0008 test plan and rollout supplement, docs/engineering/rfc-index.json; Round 1 report and 31-row Disposition Ledger (30 verified on disk, R1-RISK-03 retained open; no delta commits by design of the run, evidence by file and section); npm run rfc --req REQ-BLD-131,132,133,270,271,272,273, REQ-GOV-016,020,021,022,023,024,025,029, REQ-SEC-199, REQ-HRN-151, REQ-BLD-095 and the RFC review contract section; D2f16-010, D2f16-011, D7141-070, D7141-094, D40ff-008, D1062-006, D2432-008, D8326-016; code and data at 99689713 (tools/ci/src/dependency-gate.ts, tools/ci/src/pin-bump.ts, tools/repo-check/src/tool-pins.ts, tools/repo-check/src/workflows.ts, tools/harness-eval/src/status.ts, .github/tool-pins.json, .github/dependabot.yml, .github/workflows/pins.yml, codeql.yml, harness-eval.yml, .github/rulesets/main.json); gh api on github/codeql-action (releases, tag refs and peels, security-advisories); gh run list for pins.yml (19 runs, all success); gh issue view 482, 473, 474, 502 and gh pr view 394, 507; origin/main version entries of docs/decisions.md and rfcs/0004; check:refs on five changed files (0 blocking, 19 legacy warnings); audit:refs not run
+```

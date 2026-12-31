@@ -1,0 +1,213 @@
+# [mission] notes
+
+Worktree `exp/s1-c`, reviewed SHA `138f49d1` (HEAD, unchanged; no commits).
+Instructions followed: `exp-inputs/writer-instructions-n.md`. Report answered:
+`exp-inputs/s1-review-round1.md` (30 findings). Ledger:
+`exp/s1-c-ledger.md`.
+
+## Ledger counts
+
+- `Fixed`: 17 (3 OBJ, 7 COR, RISK-01, 05, 06, 07, 08, 09, 10)
+- `Residual risk recorded`: 3 (RISK-02, 03, 04)
+- `Adopted`: 7 (REC-01, 02, 03, 04, 06, 07, 08)
+- `Answered`: 1 (REC-05)
+- `Deferred`: 2 (REC-09, REC-10; to `## Unresolved questions`, no issue
+  could be filed)
+
+## Checks (final run 2026-12-31T18:14Z, script `[mission]`)
+
+| Command | Exit |
+| --- | --- |
+| `npm run governance:sync` | 0 |
+| `npm run trace` (regenerates `docs/traceability.md` for REQ-BLD-277) | 0 |
+| `npm run agents:sync` (worktree only; `agents/rules/build.md` changed) | 0 |
+| `npm run governance:sync -- --check`, `trace -- --check`, `agents:sync -- --check` | 0, 0, 0 |
+| `npm run lint:instructions` | 0 |
+| `npm run lint:md -- <18 changed .md files>` | 0 |
+| `npm run check:refs -- <22 changed files>` | 1 |
+
+`check:refs` exit 1 is all inherited: 39 findings after, 47 with the
+`138f49d1` versions of the same files, zero findings added
+(`[mission].norm` / `.after.norm`; the comparison
+copies the HEAD versions in, runs the check and restores my files). The 39
+left: 11 `session-shorthand` in `docs/decisions.md`, 6 in
+`docs/features.json`, 4 in `rfcs/0008` (lines such as "Option B", "Phase 3"
+far from this change), 6 `rfi-citation` and 3 `superseded-req`
+(`REQ-HRN-204`) in `0014-harness-evaluation-reference.md`, 5
+`skipped-explicit-target` for generated files. I left them: none is in text
+this change or my revision wrote, except possibly the D2f16 decision rows'
+`Source` cells, which the review did not raise.
+
+Not run (brief): `npm run check`, `audit:refs`, `guard -- --staged`,
+doc-reviewer, compliance-verifier, rfc-reviewer.
+
+`git status --short`: 22 files, all intended (4 RFCs, 6 supplements,
+`docs/decisions.md`, `docs/features.json`, `agents/rules/build.md` with 3
+generated copies, 6 derived index files).
+
+## Judgment calls (no ruling was available)
+
+1. **Scope of D2f16-012 (OBJ-01).** I took the report's suggested ruling 1:
+   Actions of D7141-093 and D7141-119 only; D7141-082 and tools out. The
+   decision row still says "Action or tool"; the RFC implements less and
+   says so in an open question. This needs the commander.
+2. **Gate applies REQ-BLD-274 to every Action (OBJ-01b).** The gate has no
+   marker for an exception approval, so I chose "the gate applies the rule
+   to every recorded Action": a major-line change needs the record file
+   changed; no decision ID is read. Approval for a non-excepted Action's new
+   major stays a review duty (open question). Alternative not taken: a
+   validated marker field in `tool-pins.json`.
+3. **New-major record made checkable (OBJ-02c)** as "the pull request
+   changes the record file". The gate cannot judge what the record says;
+   recorded as an open question.
+4. **REQ-BLD-275 narrowed (OBJ-03, RISK-02).** Repository-level advisories
+   no longer qualify a version-scoped package; the new version must equal
+   the first patched version; each entry is judged with its own source's
+   severity and the sources are not compared. This is stricter than
+   D2f16-014's wording ("high sev fixes are approved fast tracked under all
+   conditions"): a fix published only as a repository advisory, or a
+   release above the first patched version, waits. Commander may want it
+   looser.
+5. **D2f16-014's "the author cites the advisory" (self-review SR-10).** I
+   did not change the decision's failure action; the RFC says it reads the
+   decision's rating clause as a gate lookup.
+6. **Stale-entry cleanup (COR-03, RISK-05, SR-01).** Provenance clause
+   dropped. A sole stale version stays listed until a commander decision
+   changes the entry, because removing it would empty `versions`.
+7. **Exit status with App secrets unset (COR-04b).** Exit 1 wins, matching
+   `pin-bump.ts:517`.
+8. **CodeQL fast track (COR-05, SR-15).** Lowest remaining release at or
+   above the patched version; GHSA ID in the pull request body.
+9. **TC renumbering (RISK-06).** Moved to `TC-0008-110` to `117` without the
+   #473 owner's agreement (I may not read that branch). #473 is closed
+   (`gh issue view`), so it may already be on `main`; a rebase will then
+   also need the `Versions:` rollover redone.
+10. **Decision rows edited (REC-07).** Three wording edits to the unmerged
+    D2f16-012 and D2f16-014 rows; meaning unchanged.
+11. **Beyond the report's list:** `agents/rules/build.md` cited `231` to
+    `233`; repointed and re-synced. RFC-0004 T13 gained residual-risk text,
+    not only citations (version entry v1.33 says so).
+12. **Mission label in version entries.** New entries in RFC-0001, 0004 and
+    0014 carry the original change's mission name
+    (`[mission]`), not mine, so the experiment label stays
+    out of tracked files.
+
+## Probes behind new factual claims
+
+- `gh api repos/github/codeql-action/security-advisories` (S24),
+  `src/defaults.json` at `v4.39.3` and `v4.39.7` (S23), GitHub Advisory
+  Database list and OSV query for `ws` (S25), `gh run list` for `pins.yml`,
+  `gh pr view 394`, Dependabot alerts (S27), `gh issue view 482` and `473`.
+  Scripts: `[mission]`, `probe6.sh`, `probe8.sh`.
+- Code at `138f49d1`: `dependency-gate.ts` (retries `MAX_RETRIES = 3`, four
+  attempts; advisory lookups; `.github/workflows` and `.github/actions`
+  scan), `pin-bump.ts` (CodeQL candidates in the pinned major; exit 1 on
+  errors even when inactive), `tool-pins.ts:230` (Action keys in
+  `approvedPackages`).
+- Not probed, and said so in the RFC: Dependabot security-update behaviour
+  for ignored Actions (no browser read made); whether GitHub files
+  advisories against Actions outside the owner's repository.
+- Note: the real `ws` data now holds two more advisories patched at
+  `8.23.4`; TC-0008-116 uses them.
+
+## Condition-to-outcome matrices (rows I changed)
+
+- **REQ-BLD-270** (gate): prefixed or bare valid value -> one bundle tag
+  request, age from bundle; `defaults.json` 404, missing, malformed, bundle
+  404 -> exit 1 with remedy; other API error -> 3 retries, exit 2;
+  transient then 200 -> pass. `pin-bump`: same conditions -> REQ-BLD-271.
+- **REQ-BLD-271**: any CodeQL lookup failure (404, malformed, REQ-BLD-277
+  fail-closed condition, API error after retries) -> one summary line, no
+  pull request for that candidate (none for CodeQL on list or advisories
+  failure), other pins continue, exit 1 (secrets set or unset); all
+  resolved + secrets unset -> exit 0 pending list; young non-fast-track
+  candidate -> pending, exit unchanged.
+- **REQ-BLD-273**: candidate set -> exclude in-range -> eligible by age or
+  fast track (lowest at or above patched, single-version
+  `patched_versions`) -> newest eligible is the target; none eligible ->
+  nothing opened, exit 0; open pull request -> updated; missing comment or
+  out-of-step reference -> no CodeQL pull request, exit 1; HTTP 403 ->
+  REQ-BLD-133's clause.
+- **REQ-BLD-274**: same major -> row passes; major differs (or merge-base
+  unresolvable) with record changed -> pass; record unchanged -> exit 1.
+- **REQ-BLD-277**: no Action entry includes the version -> pass; any does
+  -> exit 1 naming each; unparsable range, non-`X.Y.Z` tag, next page after
+  the tenth -> exit 1 fail closed; API error -> retries, exit 2.
+- **REQ-BLD-275**: listed exact version -> pass; qualifying fix -> pass and
+  printed; otherwise exit 1 with criterion; malformed `versions` or bad
+  `reason` -> exit 1; lookup API error -> exit 2.
+- **REQ-BLD-276**: present -> ok; stale -> warning, no failure; neither ->
+  non-zero.
+
+## Fresh-eyes self-review (child `[mission]`, Fable, read-only)
+
+It returned 18 findings (10 COR, 5 RISK, 3 REC, 0 OBJ). What I did:
+
+| SR | Code | Subject | Action |
+| --- | --- | --- | --- |
+| 01 | COR | Stale cleanup empties `versions` | Fixed: REQ-BLD-276, prose, TC-0008-117 |
+| 02 | COR | Gate side of the CodeQL fast track | Fixed: GHSA ID in pull request body; TC-0008-113 runs the pull request through the gate |
+| 03 | COR | REQ-BLD-273 lacked the HTTP 403 clause | Fixed: row and TC-0008-113 |
+| 04 | COR | Candidate definition, fail-closed mapping, list bound | Fixed: REQ-BLD-273 (one page of 100, tag form, drafts, pre-releases), REQ-BLD-271 causes, TC-0008-111 and 113 |
+| 05 | COR | `patched_versions` grammar | Fixed: single version only, else no fast track; two controls |
+| 06 | COR | Two-source rule undecidable | Fixed: entries judged alone; OSV entry unit defined; label `moderate` |
+| 07 | COR | S25 recorded other endpoints than the row names | Fixed: both lookups probed and recorded; one page each, entries beyond qualify nothing |
+| 08 | COR | `0.x` major line in REQ-BLD-276 | Fixed: cites REQ-BLD-275's definition; `0.4.1` case |
+| 09 | COR | COR-03 partly closed | Fixed: "newly added" control, D2f16-014 statement, downgrade path stated |
+| 10 | COR | D2f16-014 "cites the advisory" vs row | Design sentence gives the RFC's reading; decision row left as is (judgment call 5) |
+| 11 | RISK | Three deferrals without owner or trigger | Fixed: owner, trigger, action on each bullet |
+| 12 | RISK | Unobservable triggers | Fixed: database query trigger; gate prints each qualifying fix |
+| 13 | RISK | "`main` never excludes" with secrets unset | Fixed: sentence rescoped; pending CodeQL line added as a trigger |
+| 14 | RISK | REQ-BLD-274 reviewer duty, earlier major, record content | Earlier-major control added; reviewer duty and record content recorded as an open question with owner and trigger |
+| 15 | RISK | Newest release rode the fast track | Fixed: lowest remaining release only; `v4.39.9` control |
+| 16 | REC | Unbuildable negative control | Fixed: reference pinned to another SHA |
+| 17 | REC | Claims wider than sources | Fixed: S24 field names, decision rationale, "this RFC reads" |
+| 18 | REC | Rows join several obligations | Left: sibling rows REQ-BLD-131, 133 and 233 have the same shape and the report asked for a split of REQ-BLD-274 only; splitting 270, 273 and 275 would add four or more IDs in a review loop |
+
+The child's full report is in my transcript (agent `[agent id]`); its
+findings are summarized row by row above. One of its Bash calls was denied
+by the standing-order hook (backticks in a grep pattern); it did not retry.
+
+## Findings I expect the next round to raise
+
+1. `[ears]` on REQ-BLD-270, 273 and 275: each joins several obligations
+   (SR-18, left).
+2. REQ-BLD-275 is stricter than D2f16-014 (repository advisories dropped,
+   first patched version only, one page per source); a reviewer may call it
+   a narrowing that needs a ruling.
+3. REQ-BLD-274 passes on any change to the record file and lets every
+   Action take the no-decision path at the gate; the review duty has no
+   requirement row.
+4. Scope of D2f16-012 (tools, D7141-082) is an open question, not a ruling.
+5. Residual risks and both deferrals sit in `## Unresolved questions`
+   bullets, not issues; a reviewer may ask for issue numbers.
+6. Interaction of REQ-BLD-271's exit 1 with retained Accepted REQ-BLD-133
+   ("if App secrets are unset, it shall exit 0"): stated in the new row,
+   but REQ-BLD-133 itself is unchanged.
+7. REQ-BLD-131 (Accepted, unchanged) still states the Action fast track
+   only as "D7141-070 security-fix exception"; the evidence rule now lives
+   in REQ-BLD-273.
+8. GitHub's range grammar for npm (`>= 8.0.0, < 8.23.2`) is covered by
+   reference to REQ-BLD-277's comparator grammar; a reviewer may want it
+   stated in REQ-BLD-275 itself.
+9. `TC-0008-110` to `117` and the #473 reservation were chosen without the
+   #473 owner.
+10. Line lengths of the requirement rows (REQ-BLD-273 and 275 are long);
+    readability findings are possible.
+11. RFC-0004 v1.33 adds T13 risk text under a "no requirement changed"
+    entry, and RFC-0014's Motivation still says Dependabot owns Action
+    pins, which is now true for all but two Actions.
+
+## Deviations
+
+- Read `rfcs/0008` by diff, sections and greps, not in one full read
+  (269,000 characters); every section I changed was read in full first.
+- `rfcs/TEMPLATE.md`, `rfcs/README.md` in full, `active-decisions.md` and
+  `rfc-summary.md` (profile read-full set) were read by grep and slice
+  only; the task changed no template section or ID range.
+- No browser read of GitHub's Dependabot documentation (user rule
+  `web-sources.md`); the claim is left unsourced and marked so in the RFC.
+- The fresh-eyes child's prompt carried only what the brief allows, so the
+  `delegation-guard` hook reported 3 of 10 elements.
+- Commands were run from scratch scripts that `cd` into the worktree, not
+  with `--prefix`.

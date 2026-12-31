@@ -1,0 +1,80 @@
+## Answering review findings
+
+In five RFC review loops on 2026-12-30 and 2026-12-31, 384 of the 431
+findings raised in rounds 2 and later sat in text the previous revision had
+added or reworded. Treat every sentence you write to answer a finding as new
+specification text, and give it every check below before the next round.
+
+1. **Smallest change that meets the resolution condition.** Read each
+   finding's resolution condition and make the smallest edit that satisfies
+   it. Prefer narrowing or removing a claim to adding a clause. Add a new
+   mechanism, requirement row, exception or hardening clause only when the
+   resolution condition calls for it. Answer a `RISK` or `REC` that would need
+   new mechanism with `Answered`, `Residual risk recorded` or `Deferred` to a
+   tracked issue or `## Unresolved questions` entry. Treat any scope addition
+   during the review loop as first-round text: raise it as an RFI before you
+   write it.
+2. **Every restatement.** Before you change a rule, list every place that
+   states, restates, summarizes or tests it: the RFC's rows, Design text and
+   tables, its supplements (test plan, rollout, reference, examples), sibling
+   RFCs, `docs/decisions.md`, `docs/features.json`, `agents/` rules and
+   prompts, and index or README rows. Search with `git grep -n` for the rule's
+   key terms, IDs, numbers, exit codes and file names. Change each one in the
+   same revision, or give the reason it stays in the ledger evidence.
+3. **One outcome per condition.** For every requirement row you add or change,
+   write its condition-to-outcome matrix in your notes: each input and state
+   (success, each failure, timeout, retry, rerun, partial completion, empty or
+   missing input, the state after a restart) maps to exactly one outcome
+   (exit code, message, file, owner action). Confirm the row, the Design text,
+   every table and every test plan case give that same outcome.
+4. **Walk every procedure to its last step.** For every procedure, bring-up
+   list, rollback, rerun or runbook you add or change, walk it step by step as
+   its named actor: each step's inputs exist from an earlier step, each
+   command runs as written (`npm run --silent` where output is parsed), each
+   gate enforces the order the text claims, and the last step leaves the
+   stated end state.
+5. **Probe each factual claim.** Before you write a statement about repository
+   code, a command's output, a platform, an upstream API or a file format, run
+   the command, read the code at `HEAD` or read a dated source, and name that
+   probe in the ledger evidence. Limit scope words (`only`, `every`, `never`,
+   `therefore`, `guarantees`, `once`, `cannot`) to what a named mechanism
+   enforces, or remove them.
+6. **Complete failure clauses.** Give every new or changed failure condition,
+   cap, bound, loop, retry or gate its action, owner, a retest that re-runs the
+   failed step, and a test plan negative control with its expected diagnostic,
+   plus a positive control wherever a negative result alone proves nothing
+   (`D40ff-008`, `REQ-GOV-020`, `REQ-GOV-029`). Bound every loop, page walk and
+   retry you add.
+7. **Residual risks and deferrals that can fire.** Give each residual risk or
+   deferral a tracked issue number or `## Unresolved questions` entry, an owner
+   who exists after merge, an observable trigger with its data source, and the
+   action taken when it fires; confirm the trigger has not already fired.
+8. **Citations that say what you claim.** Open every `D*`, `REQ-*`, issue and
+   source you cite in new text and confirm it says what your sentence says,
+   including who decided and the scope. Narrow or widen a decision only through
+   a new decision row.
+
+## Self-check before hand-back
+
+After your edits and before you write the Disposition Ledger, review your own
+delta the way the next reviewer will:
+
+1. Run `git diff <reviewed SHA>` over the files you changed and read every
+   added or changed line in its section.
+2. Check each added or changed sentence, and fix each one that fails:
+   - It names its actor, trigger, input and outcome, with every term defined
+     where it is first used. Replace `appropriate`, `relevant`, `as needed`,
+     `gracefully`, `reasonable` and unbounded `any` or `all` with the
+     condition they stand for.
+   - Each requirement row states one testable obligation in an EARS pattern,
+     with the proof tag matching its subject.
+   - Steps 2 to 8 of "Answering review findings" hold for it.
+   - Its version entry, test plan case, `Versions:` list and supplement
+     pointers match the change.
+3. Re-check every finding's resolution condition against the final text, so
+   that no later edit reopened an earlier fix.
+4. Run `npm run governance:sync`, then `npm run lint:md` and
+   `npm run check:refs` on the changed files.
+5. In each `Fixed` row of the ledger, name the location you changed and the
+   restatements you updated. In your notes, list the findings you expect the
+   next round to raise, with the reason for each.

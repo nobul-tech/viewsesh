@@ -1,0 +1,125 @@
+# [mission] notes
+
+Writer notes for the parent (the reviewer does not see this file). Worktree
+`exp/s1-b` at `138f49d1`, nothing committed. Model line of my environment
+block: "You are powered by the model named Fable 5.2. The exact model ID is
+claude-fable-5-2."
+
+## What changed
+
+- `rfcs/0008-repository-build-release.md` (v1.43, still unmerged): rows
+  `REQ-BLD-270` to `276` rewritten in place, new rows `REQ-BLD-277` (Action
+  advisory check, split from 274), `278` (stored `bundleVersion` check) and
+  `279` (`pin-bump` CodeQL release selection); prose in "Toolchain",
+  "Toolchain pins", "Script contract", "CI workflows", "Bot pull requests",
+  "Alternatives", "Security and privacy", "Test plan", "Unresolved
+  questions", "Supplements", "Sources" (S23 to S28) and the v1.43 entry.
+- `docs/engineering/rfcs/0008-repository-build-release-test-plan.md`:
+  `TC-0008-101` to `107` renumbered to `110` to `116` and rewritten, new
+  `117` to `119`, `TC-0008-13`, `14`, `15` and `81` edited.
+- `R1-COR-07` repoints: `rfcs/0004-threat-model.md` (v1.33, `REQ-SEC-199`
+  citation, `T13`), its test plan and history; `rfcs/0001-architecture.md`
+  (v1.24) and history; `rfcs/0014-harness-evaluation.md` (v1.15), its
+  reference supplement and history. Each got a version entry and the
+  three-entry rollover.
+- `docs/decisions.md` (`D2f16-012`, `D2f16-014` wording, `R1-REC-07`),
+  `docs/features.json` (`F-BLD-270` gains 277 to 279), `rfcs/README.md`
+  (range rows).
+- Regenerated: `docs/engineering/active-decisions.md`,
+  `governance-index.json`, `rfc-index.json`, `rfc-summary.md`
+  (`governance:sync`) and `docs/traceability.md` (`npm run trace`).
+
+## Checks (run from the worktree)
+
+| Command | Exit |
+| --- | --- |
+| `npm run governance:sync` | 0 |
+| `npm run governance:sync -- --check` | 0 |
+| `npm run trace`, then `npm run trace -- --check` | 0, 0 |
+| `npm run lint:md -- <15 changed .md files>` | 0 (0 issues) |
+| `npm run check:refs -- <13 changed files>` | 0 (0 blocking, 21 warnings) |
+
+The 21 `check:refs` warnings are `session-shorthand` findings on lines this
+revision did not write (`docs/decisions.md` 11, `docs/features.json` 6,
+RFC-0008 4); the same 21 appear at `HEAD`. At `HEAD` the same 13 files gave
+17 blocking findings. Logs: `[mission]` and
+`-check-refs-base.log` in the session scratch directory. Every command in
+the table was rerun after the last edit to a tracked file.
+Not run, per the brief: `npm run check`, `audit:refs`, `guard -- --staged`,
+doc-reviewer, compliance-verifier, rfc-reviewer.
+
+## Judgment calls made without a ruling
+
+1. `R1-OBJ-01` and `R1-OBJ-02` are `Fixed`, not `Ruled`. I took the
+   reviewer's suggested readings: the carry-forward covers the five Actions
+   of `D7141-093` and `D7141-119` only, `D7141-082` and tools stay under
+   `REQ-BLD-131`/`133`, and `ci:pin-bump` never proposes a later major. This
+   makes the RFC narrower than `D2f16-012`'s words ("Action or tool"). The
+   open part is an `## Unresolved questions` bullet. A commander ruling could
+   widen it later.
+2. No exception marker was added to `tool-pins.json`. The gate applies one
+   rule to every recorded Action, and a later-major re-pin must change the
+   Action's tool-evaluation record file in the same pull request. That last
+   check is new for every Action, including ones outside the two decisions;
+   whether a non-excepted Action's new major has commander approval stays a
+   review matter, as before.
+3. `R1-RISK-02`: I adopted the reviewer's option (a) for points 1 and 3 (the
+   lowest release at or above the patched version; a block for a fast-tracked
+   release inside another advisory's range). Point 2 is a recorded residual
+   risk. The reviewer said "the commander or author chooses".
+4. `REQ-BLD-276`: stale is defined from lockfile state only, which is wider
+   than `D2f16-014`'s words (it also warns when the higher version arrived by
+   the 30-day rule). I also changed the cleanup wording: the old text said the
+   maintainer "removes" the stale version, which a one-version entry cannot
+   do, because `versions` must stay non-empty. The row now says the next pull
+   request brings `versions` in line with the lockfile. Nobody flagged this;
+   it may deserve a commander look, since it lists a fast-tracked version
+   under the entry's original `reason`.
+5. `REQ-BLD-275` reads major `0` as the `0.<minor>` line. `REQ-BLD-233`
+   (untouched) does not define this.
+6. `R1-RISK-07`: recorded reason and rollout evidence instead of adding
+   `[environment]` tags and live tests.
+7. `R1-REC-10` is `Deferred` to an unresolved-question bullet, because
+   superseding `REQ-BLD-233` would mean repointing many citations across
+   RFCs.
+8. `REQ-BLD-279` and the last clause of `REQ-BLD-277` define the Action fast
+   track from advisories only (any severity, as `D7141-070` has no
+   threshold). Release-notes-only fixes for the CodeQL Action stay a manual
+   re-pin.
+
+## Things the parent should know
+
+- I read five upstream sources in a real browser (Chrome DevTools MCP) on
+  2026-12-31 and cited them as S23 to S27; S28 is `gh run list` and
+  `gh pr list`. One finding matters for the design: GitHub's global advisory
+  database did not hold `GHSA-r4rr-x8p7-qv2x`, while the repository list
+  did, so `REQ-BLD-277` reads both. Real ranges include `< 3` (one-part
+  version) and a comma form in the global database; the row's grammar
+  covers both.
+- "Pull request #394 is the open one" rests on `gh pr list` (title: a
+  grouped `github-actions` bump) and on `D2f16-011`'s rationale; I did not
+  open the pull request to confirm it touches CodeQL.
+- `rfcs/README.md` now says `REQ-BLD-237` to `269`, version 1.42 and
+  `TC-0008-101` to `109` are held for #473. That comes only from the review
+  report; I did not read the #473 branch. `gh issue view 473` shows the
+  issue closed, so the branch may already be merged upstream of this
+  experiment.
+- `docs/engineering/rfcs/0014-harness-evaluation-reference.md` had nine
+  blocking `check:refs` findings of its own at `HEAD` (three `REQ-HRN-204`
+  mentions, six legacy RFI tags). Because `R1-COR-07` asks for exit 0 on the
+  touched files, I cleaned them (citation-only) and logged it in RFC-0014
+  v1.15. That goes a little beyond the finding.
+- The v1.12 entry of RFC-0014 moved to its history file with its
+  `../docs/engineering/rfcs/` link prefixes shortened to sibling links, so
+  the links resolve there; the wording is otherwise verbatim.
+- `.github/dependabot.yml`, `codeql.yml`'s header comment and the
+  `tools/repo-check` test titles still cite `REQ-BLD-129` or a version; they
+  belong to the implementer of #482 and I left them.
+- I did not read RFC-0008 or `active-decisions.md` end to end (269 KB and
+  154 KB). I read the diff against `c5e9107b`, the sections the findings
+  touch and `rfcs/0000-rfc-process.md` and `rfcs/README.md` in full, and
+  searched the rest. This is a deviation from the profile's read-full set.
+- Row length: `REQ-BLD-275` and `277` are long single cells, in the style of
+  their neighbours. A reviewer may ask for further splits.
+- Scratch scripts are in the session scratch directory under my mission
+  name (`[mission]-*.py`, `*.sh`).

@@ -1,0 +1,468 @@
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 4965af26..e825c892 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -9,7 +9,8 @@ and standalone principles in [design-principles.md](design-principles.md)
+ v1.84 (2026-12-31, [mission]) records `D2f16-010`
+ (CodeQL Action bundle lookup fixed test-first, loud `pin-bump` failure) and
+ `D2f16-011` (`pin-bump` alone moves the CodeQL Action) and moves v1.80 to
+-[history](decisions-history.md).
++[history](decisions-history.md); v1.83 is reserved for the open change
++under #473.
+ 
+ v1.82 (2026-12-30, [mission]) records `D1062-008` (`#454` immutable archive
+ exemption for dated tool-evaluation snapshots, keeping the index README active)
+diff --git a/docs/engineering/rfcs/0008-repository-build-release-rollout.md b/docs/engineering/rfcs/0008-repository-build-release-rollout.md
+index cd9cc10f..ca9d77af 100644
+--- a/docs/engineering/rfcs/0008-repository-build-release-rollout.md
++++ b/docs/engineering/rfcs/0008-repository-build-release-rollout.md
+@@ -267,6 +267,31 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
+   replaced REQ-BLD-129), REQ-BLD-131 to 133 and REQ-BLD-233, which
+   replaced REQ-BLD-194 (itself replacing REQ-BLD-130), and updating
+   `docs/features.json` and `agents/rules/build.md` from superseded IDs.
++- CodeQL Action ownership (RFC-0008 v1.43, REQ-BLD-270 to 273, issue
++  #482, v0.0):
++  - Merge order: the `github/codeql-action` exclusion in
++    `.github/dependabot.yml` (REQ-BLD-272) merges in the same pull request
++    as the `ci:pin-bump` and `ci:dependency-gate` change (REQ-BLD-270,
++    271, 273) or after it, so the Action keeps an automated owner. If the
++    `pin-bump` change has to be reverted, an agent moves the Action by
++    hand under the same rules (workflow references and `actions.codeql`
++    in one pull request); restoring the Dependabot entry is no fallback,
++    since its pull requests fail REQ-BLD-132's check.
++  - The implementer of #482 makes the header comment of
++    `.github/workflows/codeql.yml` version-neutral (it names v4.39.3 and
++    bundle 2.27.4) in that pull request, since `pin-bump` leaves
++    comment-only lines as written; updates the header comment of
++    `.github/dependabot.yml` and the YAML snippet that the Dependabot
++    check prints so that both name `github/codeql-action` and REQ-BLD-272;
++    and replaces the superseded REQ-BLD-129 citations in
++    `tools/repo-check/`.
++  - The pull request that delivers these rows cites `Refs #482`, so #482
++    stays open. After the merge the session commander closes #394 as
++    superseded once `pin-bump` has opened its CodeQL pull request (or a
++    hand move has merged), records the two observations of RFC-0008,
++    "Security and privacy", residual risk 4, as comments on #482, and
++    closes #482 once both are recorded and the open items of RFC-0008,
++    "Unresolved questions", have their own issue.
+ - With the scaffolding (mission 7141-70): `gates.yml` and
+   `gates:review` (RFC-0005 REQ-HRN-263, 081); the `check` job's checkout
+   with `fetch-depth: 0` in `ci.yml` and `platforms.yml` (REQ-HRN-082);
+diff --git a/docs/engineering/rfcs/0008-repository-build-release-test-plan.md b/docs/engineering/rfcs/0008-repository-build-release-test-plan.md
+index e7357749..598a1f0c 100644
+--- a/docs/engineering/rfcs/0008-repository-build-release-test-plan.md
++++ b/docs/engineering/rfcs/0008-repository-build-release-test-plan.md
+@@ -118,7 +118,7 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
+ | TC-0008-98 | REQ-BLD-229 | Unit over the live committed repository: `npm run inventory -- --check` passes with zero unclassified tracked files or derived directories and zero stale exceptions |
+ | TC-0008-99 | REQ-BLD-230 | Unit and cross-reader interoperability over the public synthetic test vector of Design, "Canonical update manifest contract (#386)": both `tools/ci/src/release.ts` (`verifyReleaseManifest`) and `apps/desktop/src/updates/verify.ts` (`verifySignedManifest`) accept the exact signed 1,172-byte `files`-array manifest; a flipped manifest byte, altered `size`, altered `sha256`, duplicate `asset` or `(platform, arch, route, role)` and legacy `assets`-map JSON each exit non-zero before `publish` naming the rejected entry, field and remedy |
+ | TC-0008-100 | REQ-BLD-236 | Behavioural cases of [RFC-0014](../../../rfcs/0014-harness-evaluation.md) (`REQ-HRN-236`), accepted at a `pass^3` of `1` (`F-BLD-043`, `D1062-006`): a new or modified `[property]` test using a deterministic replay seed (`VIEWSESH_PROP_SEED` or helper parameter, rejecting invalid seeds per `REQ-HRN-071`) over `>= 100` boundary, applicable malformed and randomized cases that prints the failing seed on failure, an exhaustive finite-domain proof enumerating 100% of its declared input space (such as the 12-case fence loop at `tools/ci/test/pr-body-property.test.ts:82-97`), a synthetic worker-spawning fixture supporting `VIEWSESH_PROP_SEED`/helper seed override with fail-closed invalid-seed rejection and asserting `>= 100` inner generated records within `REQ-BLD-110`'s 60 s ceiling, and an untouched grandfathered `passing` suite (`F-DLV-010`) each pass independent review; negative controls: a three-case hardcoded loop tagged `property:`, an unseeded `Math.random()` generator, a seeded generator running only 25 cases without a finite-domain or `REQ-BLD-110` inner-record basis, a generator omitting applicable malformed inputs, a generator accepting malformed `VIEWSESH_PROP_SEED` silently, and a seeded generator omitting the seed from failure diagnostics each fail independent review as `BLOCKING` naming the test and required repair |
+-| TC-0008-110 | REQ-BLD-270 | Unit over recorded responses in the upstream shape (`src/defaults.json` holding `"bundleVersion": "codeql-bundle-v2.27.4"`, bundle Release tag `codeql-bundle-v2.27.4`; S23), run against both `ci:dependency-gate` and `ci:pin-bump` (`D2f16-010`): prefixed `codeql-bundle-v2.27.4` and bare `2.27.4` each request only `releases/tags/codeql-bundle-v2.27.4` and yield the same `max(action, bundle)` age; an Action Release 40 days old whose bundle Release is 10 days old exits 1 on the age rule naming the bundle timestamp and eligibility UTC, so the bundle date decides; `ci:pin-bump` moving to a release whose `bundleVersion` is `codeql-bundle-v2.27.7` writes bare `2.27.7` to `actions.codeql.bundleVersion`; HTTP 500 on the bundle Release three times and HTTP 200 on the fourth attempt passes; negative controls: the request log holds zero requests for `codeql-bundle-vcodeql-bundle-v2.27.4`, `vcodeql-bundle-v2.27.4` or `v2.27.4`; a missing `bundleVersion`, `codeql-bundle-v2.27`, `codeql-bundle-vX`, `codeql-bundle-v2.27.4-rc1`, `2.27.4` followed by a space, `codeql-bundle-v2.27.4/../..` and doubled `codeql-bundle-vcodeql-bundle-v2.27.4` each make the gate exit 1 naming the Action SHA, the raw value and the remedy, with zero Release requests; a bundle Release HTTP 404 makes the gate exit 1 naming the Action SHA, the requested tag `codeql-bundle-v2.27.4` and the remedy to pin an Action release whose bundle Release exists; a changed CodeQL pin whose stored `actions.codeql.bundleVersion` is `2.27.3` while upstream holds `codeql-bundle-v2.27.4` exits 1 naming both values; HTTP 404 on `src/defaults.json` at the pinned commit makes the gate exit 1 naming the Action SHA, the requested path and the remedy; HTTP 500 on `src/defaults.json` for all four attempts, HTTP 403 on it for all four attempts, and HTTP 500 on the bundle Release for all four attempts, each make the gate exit 2 naming endpoint and status; the same inputs in `ci:pin-bump` produce TC-0008-111's summary line and exit 1 |
+-| TC-0008-111 | REQ-BLD-271 | Unit with recorded feeds and injected clock over `ci:pin-bump` (`D2f16-010`): all CodeQL candidates resolvable exits 0; a resolvable candidate aged 10 days with no repository advisory recorded is listed pending in the job summary, opens nothing and leaves exit 0; a tag lookup that returns HTTP 502 twice and then HTTP 200, and one that returns HTTP 403 twice and then HTTP 200, each leave the candidate resolvable and the run at exit 0; negative controls: a newer CodeQL release whose tag SHA lookup returns HTTP 404, whose `src/defaults.json` returns HTTP 404, whose `bundleVersion` is `codeql-bundle-vX`, or whose bundle Release returns HTTP 404 each write one job-summary line naming the Action tag, the requested URL or bundle tag and the HTTP status or parse error, open zero pull requests for that candidate and exit 1 after the summary is written, with one request and no retry for each HTTP 404, while an eligible `gh` pin in the same run still gets its pull request and a lower resolvable eligible CodeQL candidate becomes the run's one CodeQL pull request; a bundle Release that returns HTTP 500 on all four attempts, and one that returns HTTP 429 on all four, each count as unresolvable the same way; a Releases list that returns HTTP 500 on all four attempts writes one line naming that endpoint and status and exits 1 while the `gh` pin still gets its pull request; with App secrets unset, an unresolvable candidate still exits 1 and the pending list still prints |
+-| TC-0008-112 | REQ-BLD-272 (superseding REQ-BLD-129) | Unit over the live `.github/dependabot.yml` and generated variants (`D2f16-011`): daily schedules, `cooldown.default-days: 30` with no `cooldown.exclude`, `semver-major` ignore, four npm groups and both `zizmorcore/zizmor-action` and `github/codeql-action` in `ignore` and in the `github-actions` group's `exclude-patterns` pass; negative controls: a variant missing the `github/codeql-action` `ignore` entry, one missing it from `exclude-patterns`, one missing either `zizmorcore/zizmor-action` entry, a weekly schedule, a 7-day cooldown, a present `cooldown.exclude` list, a missing `semver-major` ignore and merged npm groups each exit non-zero naming the ecosystem, the field and each missing exclusion and print the required YAML snippet |
+-| TC-0008-113 | REQ-BLD-273 | Unit with recorded feeds (a Releases list in the upstream shape that interleaves `v4.*`, `v3.*` and `codeql-bundle-v*` tags over two pages), injected clock and a generated repository over `ci:pin-bump` (`D2f16-011`, `D2f16-010`): with no advisory recorded, `github/codeql-action/init@<sha> # v4.39.3` and `github/codeql-action/analyze@<sha> # v4.39.3` in `codeql.yml`, `v4.39.4` 40 days old and `v4.39.5` 10 days old, one pull request rewrites both references and `actions.codeql` `sha`, `tag`, `version` and bare `bundleVersion` to `v4.39.4`, lists `v4.39.5` as pending, proposes nothing from an available `v5` line and edits zero `.md` files; a candidate whose Action Release is 40 days old and whose bundle Release is 10 days old stays pending; with a recorded repository advisory whose first patched version is `4.39.5`, `v4.39.5` aged 10 days gets the pull request under the fast track; that advisory withdrawn, one patched at `4.39.3` (at or below the pin) and one patched at `4.39.6` (above the candidate) each leave `v4.39.5` pending and `v4.39.4` the run's pull request; HTTP 500 on the advisories endpoint for all four attempts leaves `v4.39.5` pending with a summary entry naming that endpoint and status, exit 0 and `v4.39.4` the run's pull request; with `v4.39.9` and `v4.39.10` both 40 days old, `v4.39.10` is chosen (version order); a candidate that appears only on the second page of the Releases list is found; with every higher candidate pending, the run opens no CodeQL pull request, lists those candidates and exits 0, the search ending at the pin so that no release at or below `v4.39.3` is proposed; a Release marked pre-release, a tag `v4.40.0-rc.1`, a tag `codeql-bundle-v2.27.7` and a malformed tag `v4.x` are each left out of the candidates; a rerun while the CodeQL pull request is open updates that pull request and opens no second one; a reference in a `.yaml` workflow, one in `.github/actions/<name>/action.yml`, one in `.github/actions/<name>/action.yaml`, a top-level `github/codeql-action@<sha>` reference and one with no `# v<X.Y.Z>` comment are each rewritten, a trailing comment of another form (`# pinned`) stays as written beside the new SHA, and a header prose comment naming the Action stays byte-identical; with App secrets unset the run exits 0 listing the pending CodeQL move; negative controls: a third reference whose SHA or `# v<X.Y.Z>` comment the rewrite would leave at the old value opens zero CodeQL pull requests, names the file and line in the job summary and exits 1 while an eligible `gh` pin still gets its pull request; a generated tree whose `actions.codeql.sha` differs from the workflow SHA fails REQ-BLD-132's check naming the key and file |
++| TC-0008-110 | REQ-BLD-270 | Unit over recorded responses in the upstream shape (`src/defaults.json` holding `"bundleVersion": "codeql-bundle-v2.27.4"`, bundle Release tag `codeql-bundle-v2.27.4`; S23), run against both `ci:dependency-gate` and `ci:pin-bump` (`D2f16-010`): prefixed `codeql-bundle-v2.27.4` and bare `2.27.4` each request only `releases/tags/codeql-bundle-v2.27.4` and yield the same `max(action, bundle)` age; an Action Release 40 days old whose bundle Release is 10 days old exits 1 on the age rule naming the bundle timestamp and eligibility UTC, so the bundle date decides; `ci:pin-bump` moving to a release whose `bundleVersion` is `codeql-bundle-v2.27.7` writes bare `2.27.7` to `actions.codeql.bundleVersion`; HTTP 500 on the bundle Release three times and HTTP 200 on the fourth attempt passes; a changed CodeQL pin whose stored `actions.codeql.bundleVersion` is `2.27.4` while upstream holds `codeql-bundle-v2.27.4` passes the comparison; negative controls: the request log holds zero requests for `codeql-bundle-vcodeql-bundle-v2.27.4`, `vcodeql-bundle-v2.27.4` or `v2.27.4`; a missing `bundleVersion`, `codeql-bundle-v2.27`, `codeql-bundle-vX`, `codeql-bundle-v2.27.4-rc1`, `codeql-bundle-v2.027.4` (leading zero), `2.27.4` followed by a space, `2.27.4` preceded by a space, `codeql-bundle-v2.27.4/../..` and doubled `codeql-bundle-vcodeql-bundle-v2.27.4` each make the gate exit 1 naming the Action SHA, the raw value and the remedy, with zero bundle Release (`releases/tags/codeql-bundle-v*`) requests; a bundle Release HTTP 404 makes the gate exit 1 naming the Action SHA, the requested tag `codeql-bundle-v2.27.4` and the remedy to pin an Action release whose bundle Release exists; a changed CodeQL pin whose stored `actions.codeql.bundleVersion` is `2.27.3` while upstream holds `codeql-bundle-v2.27.4` exits 1 naming both values; a pull request that changes only `actions.codeql.bundleVersion`, with every `uses:` reference unchanged, to stale `2.27.3`, to prefixed `codeql-bundle-v2.27.4`, or by removing the field, each exits 1 naming both values and the remedy to set the bare upstream value `2.27.4`; a head whose `actions.codeql.sha` is absent, and one whose value has 39 hexadecimal characters, each exit 1 naming that field; HTTP 404 on `src/defaults.json` at the pinned commit makes the gate exit 1 naming the Action SHA, the requested path and the remedy; HTTP 500 on `src/defaults.json` for all four attempts, HTTP 403 on it for all four attempts, and HTTP 500, HTTP 429 or a thrown network error on the bundle Release for all four attempts, each make the gate exit 2 naming the endpoint and the HTTP status (for the thrown error, the words `network error`) after exactly four requests to that endpoint; the same inputs in `ci:pin-bump` produce TC-0008-111's summary line and exit 1 |
++| TC-0008-111 | REQ-BLD-271 | Unit with recorded feeds and injected clock over `ci:pin-bump` (`D2f16-010`), each Action tag SHA lookup recorded in the upstream annotated shape (`git/ref/tags/<tag>` returning `object.type` `tag`, then `git/tags/<object.sha>` returning `object.type` `commit` and a 40-character `object.sha`): all CodeQL candidates resolvable exits 0; a tag whose `git/ref/tags/<tag>` response already has `object.type` `commit` resolves with that one request; a resolvable candidate aged 10 days with no repository advisory recorded is listed under the label `waiting` in the job summary, opens nothing and leaves exit 0; an Action tag SHA lookup that returns HTTP 502 twice and then HTTP 200, and one that returns HTTP 403 twice and then HTTP 200, each leave the candidate resolvable and the run at exit 0; negative controls: a newer CodeQL release whose Action tag SHA lookup returns HTTP 404, whose peeled `object.type` is `tree`, whose peeled `object.sha` has 39 hexadecimal characters, whose `src/defaults.json` returns HTTP 404, whose `bundleVersion` is `codeql-bundle-vX`, or whose bundle Release lookup returns HTTP 404 each write one job-summary line naming the Action tag, the requested URL or bundle tag and the HTTP status or parse error, open zero pull requests for that candidate and exit 1 after the summary is written, with one request and no retry for each HTTP 404, while an eligible `gh` pin in the same run still gets its pull request and a lower resolvable eligible CodeQL candidate becomes the run's one CodeQL pull request; two unresolvable candidates in one run write two such lines; a bundle Release lookup that returns HTTP 500 on all four attempts, and one that returns HTTP 429 on all four, each count as unresolvable the same way; a Releases list whose first page, and one whose second page, returns HTTP 500 on all four attempts each writes one line naming that endpoint and status, proposes no CodeQL candidate and exits 1 while the `gh` pin still gets its pull request; with App secrets unset, an unresolvable candidate still exits 1 and the pending list still prints |
++| TC-0008-112 | REQ-BLD-272 (superseding REQ-BLD-129) | Unit over the live `.github/dependabot.yml` and generated variants (`D2f16-011`): daily schedules, `cooldown.default-days: 30` with no `cooldown.exclude`, `semver-major` ignore, four npm groups and both `zizmorcore/zizmor-action` and `github/codeql-action` in `ignore` (each entry holding `dependency-name` alone) and in the `github-actions` group's `exclude-patterns` pass; negative controls: a variant missing the `github/codeql-action` `ignore` entry, one missing it from `exclude-patterns`, one missing either `zizmorcore/zizmor-action` entry, one whose `github/codeql-action` `ignore` entry adds `update-types: ["version-update:semver-minor"]`, one whose `zizmorcore/zizmor-action` `ignore` entry adds `versions: ["1.x"]`, a weekly schedule, a 7-day cooldown, a present `cooldown.exclude` list, a missing `semver-major` ignore and merged npm groups each exit non-zero naming the ecosystem, the field and each missing or narrowed exclusion and print the required YAML snippet |
++| TC-0008-113 | REQ-BLD-273 | Unit with recorded feeds (a Releases list in the upstream shape that interleaves `v4.*`, `v3.*` and `codeql-bundle-v*` tags over two pages; Action tag SHA lookups in TC-0008-111's annotated shape; a repository-advisories response in the upstream shape, S23), injected clock and a generated repository over `ci:pin-bump` (`D2f16-011`, `D2f16-010`). Fixture: `actions.codeql` holds `tag` `v4.39.3`, `version` `4.39.3`, `bundleVersion` `2.27.4` and the commit SHA that the recorded `v4.39.3` lookup peels to; `codeql.yml` holds `github/codeql-action/init@<that sha> # v4.39.3` and `github/codeql-action/analyze@<that sha> # v4.39.3`; `v4.39.4` has an Action Release 40 days old, peels to a second 40-character commit SHA, and at that commit `src/defaults.json` holds `codeql-bundle-v2.27.5`, whose bundle Release is 40 days old; `v4.39.5` has an Action Release 10 days old, peels to a third 40-character commit SHA, and at that commit `src/defaults.json` holds `codeql-bundle-v2.27.6`, whose bundle Release is 10 days old. With no advisory recorded, one pull request rewrites both references to `@<second sha> # v4.39.4` and sets `actions.codeql` `sha` to the second SHA, `tag` to `v4.39.4`, `version` to `4.39.4` and `bundleVersion` to `2.27.5`, lists `v4.39.5` under `waiting`, proposes nothing from an available `v5` line, leaves every other line of the rewritten files byte-identical and edits zero `.md` files; a candidate whose Action Release is 40 days old and whose bundle Release is 10 days old stays `waiting`; a candidate whose later Release is exactly 30 days old is eligible and one whose later Release is one second younger stays `waiting`; with a recorded advisory (`withdrawn_at` null) whose `vulnerabilities` hold two `actions` / `github/codeql-action` entries with `patched_versions` `4.39.5` and `3.39.5` and `first_patched_version` null, `v4.39.5` gets the pull request under the fast track, which rewrites both references to `@<third sha> # v4.39.5` and sets `sha` to the third SHA, `tag` to `v4.39.5`, `version` to `4.39.5` and `bundleVersion` to `2.27.6`; that advisory with `withdrawn_at` set, one patched at `4.39.3` (at or below the pin), one patched at `4.39.6` (above the candidate), one whose only entry in range names the package `CodeQL CLI` with an empty ecosystem, one whose `patched_versions` is null while `first_patched_version` is `4.39.5`, and one whose `patched_versions` is `>= 4.39.5` each leave `v4.39.5` `waiting` and `v4.39.4` the run's pull request; HTTP 500 on the advisories endpoint for all four attempts, and HTTP 404 on it, each leave `v4.39.5` `waiting` with a summary entry naming that endpoint and status, exit 0 and `v4.39.4` the run's pull request; a run with two young candidates makes one advisories request; with `v4.39.9` and `v4.39.10` both 40 days old, `v4.39.10` is chosen (version order); a candidate that appears only on the second page of the Releases list is found; with every higher candidate `waiting`, the run opens no CodeQL pull request, lists those candidates and exits 0, the search ending at the pin so that no release at or below `v4.39.3` is proposed; a Release marked pre-release and the tags `v4.40.0-rc.1`, `v4.39.5+build.1`, `codeql-bundle-v2.27.7`, `v4.x`, `4.39.7`, `vv4.39.7` and `v4.039.5` are each left out of the candidates; a rerun while the CodeQL pull request is open updates that pull request and opens no second one; a reference in a `.yaml` workflow, one in `.github/actions/<name>/action.yml`, one in `.github/actions/<name>/action.yaml`, a top-level `github/codeql-action@<sha>` reference, a double-quoted `uses:` value and one with no `# v<X.Y.Z>` comment are each rewritten, a trailing comment of another form (`# pinned`) stays as written beside the new SHA, and a comment-only header line naming the Action and a version stays byte-identical, and a reference in `.github/actions/a/b/action.yml` (outside the four globs) stays as written and is not reported; with App secrets unset the run exits 0 listing the pending CodeQL move; negative controls: a third reference `github/codeql-action/upload-sarif@v4` (pinned to a tag, so outside the rewrite), and in a second run one whose `<sha>` has 39 hexadecimal characters, each opens zero CodeQL pull requests, names its file and line in the job summary and exits 1 while an eligible `gh` pin still gets its pull request, and exits 1 the same way with App secrets unset while the pending list still prints; `actions.codeql.tag` absent, `actions.codeql.tag` `4.39.3`, `actions.codeql.tag` `v4.39.2` whose lookup peels to a commit other than `actions.codeql.sha`, and an Action tag SHA lookup for `v4.39.3` that returns HTTP 404 each propose no CodeQL candidate, open zero CodeQL pull requests, write one job-summary line naming the field and its value and the status or both commit SHAs, and exit 1 while the `gh` pin still gets its pull request; a generated tree whose `actions.codeql.sha` differs from the workflow SHA fails REQ-BLD-132's check naming the key and file |
+diff --git a/rfcs/0004-threat-model.md b/rfcs/0004-threat-model.md
+index a36976fc..fe01f711 100644
+--- a/rfcs/0004-threat-model.md
++++ b/rfcs/0004-threat-model.md
+@@ -24,8 +24,8 @@ superseded_by: []
+ 
+ Versions:
+ 
+-- v1.33 (2026-12-31, `#482`; citation-only retained-ID cleanup per
+-  `D1062-001`, no requirement changed): in `T13` maps the superseded
++- v1.33 (2026-12-31, `#482`; citations and `T13` residual text, retained
++  IDs per `D1062-001`, no requirement changed): in `T13` maps the superseded
+   RFC-0008 Dependabot row to its successor `REQ-BLD-272`, adds
+   `REQ-BLD-270`, `271` and `273` (RFC-0008 v1.43) and records that
+   `github/codeql-action` is excluded from Dependabot and moved by
+diff --git a/rfcs/0008-repository-build-release.md b/rfcs/0008-repository-build-release.md
+index 563bd5ef..a526b82b 100644
+--- a/rfcs/0008-repository-build-release.md
++++ b/rfcs/0008-repository-build-release.md
+@@ -61,11 +61,14 @@ Versions:
+   `github/codeql-action`, `D2f16-011`), supersedes `REQ-BLD-129` with
+   `REQ-BLD-272` (Dependabot also excludes `github/codeql-action`), updates
+   `### Toolchain pins`, `### Script contract`, `### CI workflows`,
+-  `### Bot pull requests`, `## Alternatives`, `## Security and privacy`,
++  `### Bot pull requests`, `## Alternatives`, `## Security and privacy`
++  (six residual risks; its requirement-list parenthetical keeps historical
++  ranges), `## Test plan` and `## Supplements` (ID ranges),
+   `## Unresolved questions` and `## Sources` (S23, S24), adds `TC-0008-110`
+-  to `TC-0008-113`, edits `TC-0008-81` and archives `v1.39` (`v1.42`,
+-  `REQ-BLD-237` to `269` and `TC-0008-101` to `109` belong to #473 and
+-  #474).
++  to `TC-0008-113`, edits `TC-0008-81`, updates the rollout supplement's
++  citations and its "Still needed" list (`REF-0008-01`) and archives
++  `v1.39` (`v1.42`, `REQ-BLD-237` to `269` and `TC-0008-101` to `109`
++  belong to #473 and #474).
+ - v1.41 (2026-12-30, `#425`; no requirement changed, `D7141-041`): aligns
+   `### Naming conventions` (six managed labels omitting retired `rfi` and live
+   `REQ-ISS-014` maintenance title), `### Script contract` (`issues:sync`,
+@@ -290,8 +293,8 @@ that uses them, so nothing committed fails a check.
+ | REQ-BLD-231 | If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-232), then `ci:dependency-gate` shall validate that `versions` is a non-empty array of exact SemVer strings (exiting 1 naming the package key, field, each invalid item and repair to fix `.github/tool-pins.json` and rerun when malformed) and that `reason` matches a row in `docs/decisions.md` at the pull request's merge base whose `By` column is `commander` (exiting 1 naming the package, `reason`, merge-base mismatch and repair to land a commander decision in `docs/decisions.md` on `main` or remove the version-scoped approval and rerun when absent or not commander-approved), and shall pass the entry only when `versions` lists its exact version; otherwise it shall exit 1 naming the package, version, published and eligibility UTC timestamps, approved versions and narrower remedy (wait until eligibility UTC, pin a listed version or obtain a merge-base commander decision ID); a version-scoped entry approves no other version, under D7141-070 included (D65ce-018, D40ff-008, issues #186, #292, v0.1). [example] |
+ | REQ-BLD-088 | Superseded by REQ-BLD-131 (v1.22). If a pull request changes a toolchain pin (Design, "Toolchain pins"), then the `dependency-gate` job shall fail unless the new release meets REQ-SEC-151's age, counted from its publication, or its security-fix exception with the advisory or release notes cited, and the pull request body names the pin's tool-evaluation record (D7141-080). [example] |
+ | REQ-BLD-131 | If a pull request changes a toolchain pin (Design, "Toolchain pins"), then `ci:dependency-gate` shall fail closed unless its key maps to a tool-evaluation record in `.github/tool-pins.json` and its new release meets RFC-0004 REQ-SEC-199's 30-day age or D7141-070 security-fix exception: peeled Action tag Release `published_at` (rejecting untagged commits), `codeql-action` `src/defaults.json` `bundleVersion` age `max(action, bundle)`, `zizmor-action` `support/locks/` compatibility with pinned `zizmor` CLI and `max(action, pypi)` age, Node `max(index.json date 23:59:59Z, published_at)`, Python `max(tagger date, python.org release_date)`, npm packument `time` and CLI Release `published_at`; on failure it shall exit 1 naming pin, timestamps, eligibility UTC and remedy (pin an eligible release, cite advisory or update `tool-pins.json`), and on API error retry three times then exit 2 fail closed (D7141-080, D717a-013, D40ff-008). [example] |
+-| REQ-BLD-270 | When `ci:dependency-gate` or `ci:pin-bump` reads `bundleVersion` from `src/defaults.json` at a `github/codeql-action` commit, it shall strip one leading `codeql-bundle-v` (passing a bare value unchanged), require the whole stripped value to match `^\d+\.\d+\.\d+$` (three dot-separated digit groups with no surrounding whitespace and no trailing text), build one distinct bundle tag, `codeql-bundle-v<X.Y.Z>`, from the three parsed numbers, request only `releases/tags/codeql-bundle-v<X.Y.Z>` in the Action's repository (a retry repeats that tag, with zero `v<value>` fallback requests), and use that Release's `published_at` in REQ-BLD-131's `max(action, bundle)` age, `ci:pin-bump` shall write the bare `<X.Y.Z>` to `.github/tool-pins.json` `actions.codeql.bundleVersion`, and when a pull request changes the CodeQL Action pin `ci:dependency-gate` shall compare that stored field with the stripped upstream value at the pinned SHA; if `src/defaults.json` is absent at that commit (HTTP 404), the value is missing or malformed, the bundle Release is absent (HTTP 404) or the stored field differs from the upstream value, then `ci:dependency-gate` shall exit 1 naming the Action SHA, the requested path, the raw value, the requested tag or both differing values, and the remedy (the author pins an Action release whose bundle Release exists or sets `actions.codeql.bundleVersion` to the upstream value, then reruns `pr.yml`), on a network error or any other non-success HTTP status (HTTP 403 and 429 included) from the `src/defaults.json` or tag lookup it shall retry three times (four attempts) then exit 2 fail closed naming endpoint and HTTP status for the author to rerun `pr.yml` once the API recovers, and `ci:pin-bump` shall handle an absent `src/defaults.json`, a missing or malformed value, an absent bundle Release and an error that outlasts its retries under REQ-BLD-271 (D2f16-010, D40ff-008, issue #482, v0.0). [example] |
+-| REQ-BLD-271 | If `ci:pin-bump`, after retrying each request to GitHub three times (four attempts) on a network error or a non-success HTTP status other than 404, cannot list the Releases or tags of `github/codeql-action` or cannot resolve a candidate of REQ-BLD-273 (its tag's commit SHA, its `bundleVersion` under REQ-BLD-270 or its bundle Release), then it shall record one job-summary line for each failed list and each unresolvable candidate naming the Action tag or the endpoint, the requested URL or bundle tag and the HTTP status or parse error, continue evaluating the remaining CodeQL candidates and every other pin, open no pull request for that candidate, and exit 1 after writing the summary, also when App secrets are unset and REQ-BLD-133's pending list still prints, so that the maintainer corrects the lookup or waits for the upstream release and reruns `pins.yml`; a request that succeeds on a retry shall leave its candidate resolvable, and a resolvable candidate younger than 30 days that REQ-BLD-273's security fast track does not admit shall stay a pending entry in the job summary and leave the exit status unchanged (D2f16-010, D40ff-008, issue #482, v0.0). [example] |
++| REQ-BLD-270 | When `ci:dependency-gate` or `ci:pin-bump` reads `bundleVersion` from `src/defaults.json` at a `github/codeql-action` commit, it shall strip one leading `codeql-bundle-v` (passing a bare value unchanged), require the whole stripped value to match `^[0-9]+\.[0-9]+\.[0-9]+$` with no number of two or more digits starting with `0` (three dot-separated decimal numbers with no leading zero, no surrounding whitespace and no trailing text; the bare value `<X.Y.Z>`) and, where it computes REQ-BLD-131's `max(action, bundle)` age, request only the bundle Release `releases/tags/codeql-bundle-v<X.Y.Z>` in the Action's repository (a retry repeats that tag, with zero `v<value>` fallback requests) and use that Release's `published_at`, `ci:pin-bump` shall write that bare `<X.Y.Z>` to `.github/tool-pins.json` `actions.codeql.bundleVersion`, and when a pull request's diff from its merge base to its head changes any field of `.github/tool-pins.json` `actions.codeql` or any `github/codeql-action` workflow reference (REQ-BLD-273), `ci:dependency-gate` shall read `src/defaults.json` at the commit that the head's `actions.codeql.sha` names and compare the head's `actions.codeql.bundleVersion` with that bare upstream `<X.Y.Z>` by exact string equality, an absent or non-string stored field counting as differing; if the head's `actions.codeql.sha` is absent or is not 40 lowercase hexadecimal characters, `src/defaults.json` is absent at that commit (HTTP 404), the upstream value is missing or malformed, the bundle Release is absent (HTTP 404) or the stored field differs from the bare upstream value, then `ci:dependency-gate` shall exit 1 naming the field or the Action SHA, the requested path, the raw value, the requested tag or both differing values, and the remedy (the author pins an Action release whose bundle Release exists or sets `actions.codeql.bundleVersion` to the bare upstream value `<X.Y.Z>`, then reruns `pr.yml`), on a network error or any other non-success HTTP status (HTTP 403 and 429 included) from the `src/defaults.json` request or the bundle Release lookup it shall retry three times (four attempts) then exit 2 fail closed naming the endpoint and the HTTP status (for a network error, the words `network error`) for the author to rerun `pr.yml` once the API recovers, and `ci:pin-bump` shall handle an absent `src/defaults.json`, a missing or malformed value, an absent bundle Release and an error that outlasts its retries under REQ-BLD-271 (D2f16-010, D40ff-008, issue #482, v0.0). [example] |
++| REQ-BLD-271 | If `ci:pin-bump`, after retrying each request to GitHub three times (four attempts) on a network error or a non-success HTTP status other than 404, cannot list the Releases of `github/codeql-action` (a list of which one page fails counts as failed, and the run then evaluates no CodeQL candidate) or cannot resolve a candidate of REQ-BLD-273 (its Action tag SHA lookup under REQ-BLD-273, its `bundleVersion` under REQ-BLD-270 or its bundle Release lookup), then it shall record one job-summary line for the failed list and one for each unresolvable candidate naming the Action tag or the endpoint, the requested URL or bundle tag and the HTTP status or parse error, continue evaluating the remaining CodeQL candidates and every other pin, open no pull request for that candidate, and exit 1 after writing the summary, also when App secrets are unset and REQ-BLD-133's pending list still prints, so that the maintainer corrects the lookup or waits for the upstream release and reruns `pins.yml`; a request that succeeds on a retry shall leave its candidate resolvable, and a resolvable candidate younger than 30 days that REQ-BLD-273's security fast track does not admit shall be listed in the job summary under the label `waiting` and leave the exit status unchanged (D2f16-010, D40ff-008, issue #482, v0.0). [example] |
+ | REQ-BLD-091 | `npm run ci:fetch-tool -- <name>` shall download only the release binary that `.github/tool-pins.json` names for that tool and the runner's OS and architecture, and if its SHA-256 differs from the pinned value, shall exit non-zero and leave no file at its destination. [example] |
+ | REQ-BLD-093 | Superseded by REQ-BLD-132 (v1.22). If a value that a workflow pins (a tool's version or SHA-256, a version an Action is told to install, the floor job's Node) differs from `.github/tool-pins.json`, or a release binary's or Node archive's version or SHA-256 there differs from the one its tool-evaluation record pins, then a check shall fail and name the value. [example] |
+ | REQ-BLD-132 | The repository shall maintain `.github/tool-pins.json` as the single machine-validated source of truth for live toolchain pins and `approvedPackages` (Node 26 and floor 24 with 5-platform SHA-256 and bundled `sqlite`, Python 3.15, npm, atomic `zizmor` Action SHA and `with.version`, `codeql` bundle tracking, and 5-platform `gh`, `gitleaks` and `actionlint` entries with archive `path` templates), leaving human-authored `docs/engineering/tool-evaluations/*.md` records unedited by `ci:pin-bump`; if a workflow pin, version file or structured `tool-pins.json` field disagrees or omits a required platform, `path` template or record path, then a repository check shall exit non-zero naming the mismatched key and file and direct the author to reconcile `.github/tool-pins.json` or the workflow (D717a-013, D40ff-008). [example] |
+@@ -299,7 +302,7 @@ that uses them, so nothing committed fails a check.
+ | REQ-BLD-232 | Each value of `.github/tool-pins.json` `approvedPackages` shall be either a tool-evaluation record path or a version-scoped object holding exactly `record` (a tool-evaluation record path), `versions` (a non-empty list of exact SemVer versions, each present in `package-lock.json`) and `reason` (the ID, `D<sid4>-<nnn>`, of a commander decision in `docs/decisions.md`); if a value has another shape, omits a required field, contains a non-string or non-exact version, cites a missing or non-commander decision or lists a version absent from `package-lock.json`, then `npm run check:pins` shall exit non-zero naming the key, field, offending value and repair (update `.github/tool-pins.json`, cite a commander decision in `docs/decisions.md` or reconcile `package-lock.json` and rerun `npm run check:pins`) (D65ce-018, D40ff-008, issues #186, #292, v0.1). [example] |
+ | REQ-BLD-094 | Superseded by REQ-BLD-133 (v1.22). Each day, the `pin-bump` job (`npm run ci:pin-bump`) shall, for `.node-version`, the floor Node, `.python-version`, `packageManager` and each entry of `.github/tool-pins.json`, open or update one pull request that moves the pin to the newest release of its approved line that meets RFC-0004 REQ-SEC-151's age, or to a newer security release of that line under D7141-070 with its advisory or release notes cited in the body; that pull request shall take each SHA-256 it pins from the release's published checksums, move the matching pin in the tool-evaluation record and in each workflow that repeats it, and name that record in its body; it shall open none for a pin already there (D7141-094). [example] |
+ | REQ-BLD-133 | Each day on an off-hour schedule (`pins.yml`, plus `workflow_dispatch` on `main`), `ci:pin-bump` shall open or update one pull request per eligible pin moving `.node-version`, floor Node, `.python-version`, `packageManager`, atomic `zizmorcore/zizmor-action` SHA + `with.version`, and CLI binaries in `.github/tool-pins.json` and workflows (leaving `models.json` untouched per D7141-117 and editing zero `.md` files per D717a-013) to the newest approved-line release meeting 30-day age or D7141-070 security fast-track, using `max(index.json date 23:59:59Z, published_at)` and `deps/sqlite/sqlite3.h` for Node, `python.org` plus `actions/python-versions` readiness for Python, and `asset.digest` cross-checked against `*_checksums.txt` for CLI binaries, using a `viewsesh-bot` token scoped to `contents: write`, `pull-requests: write` and `workflows: write` (D717a-015); if App secrets are unset, it shall exit 0 listing pending bumps in the job summary; if `actions/python-versions` lags a CI platform, it shall skip Python cleanly and retry next day; if a checksum mismatches or `workflows: write` returns HTTP 403, it shall fail closed without opening a PR and print expected vs actual SHA-256 or App permission remediation (D7141-094, D717a-013, D717a-015, D40ff-008). [example] |
+-| REQ-BLD-273 | Each day on REQ-BLD-133's schedule and under its open-or-update, token, unset-secrets and failure clauses, `ci:pin-bump` shall also move `github/codeql-action` atomically, opening or updating one CodeQL pull request per run (a rerun updates the open one), by rewriting every workflow reference (a `uses:` value `github/codeql-action/<path>@<sha>` or `github/codeql-action@<sha>`, with its trailing `# v<X.Y.Z>` comment where one is present, in `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `.github/actions/**/action.yml` and `.github/actions/**/action.yaml`; a trailing comment of another form stays as written, and prose comments that name the Action are out of scope and stay version-neutral by hand) together with `.github/tool-pins.json` `actions.codeql` `sha`, `tag`, `version` and bare `bundleVersion` (REQ-BLD-270), to the first eligible candidate, the candidates being the Action's Releases that are not marked pre-release and whose tag has the form `v<X.Y.Z>` with `X` equal to the major version of the currently pinned tag (the pinned major line), read across every page of the Releases list (`per_page=100`, following `Link`), strictly higher in version order than the current pin and taken highest version first, so that the search ends at the pin, and a candidate being eligible when its `max(action, bundle)` age (REQ-BLD-131) meets RFC-0004 REQ-SEC-199's 30 days or REQ-BLD-133's D7141-070 security fast track admits it, that is, a non-withdrawn security advisory of the Action's repository names a first patched version above the currently pinned version and at or below the candidate; it shall list a younger candidate that the fast track does not admit as pending in the job summary, naming the advisories endpoint and HTTP status when that request failed after REQ-BLD-271's retries, with the exit status unchanged, before it evaluates the next lower candidate, open no CodeQL pull request and leave the exit status unchanged when no candidate is eligible, leave out a Release whose tag has another form (a `codeql-bundle-v*` tag, a pre-release or build suffix or a malformed tag) and edit zero `.md` files (D717a-013); if any workflow reference would keep the old SHA or version comment, then it shall open no CodeQL pull request, name the file and line in the job summary, keep moving the other pins and exit 1 for the maintainer to correct the reference or the updater and rerun `pins.yml`, while REQ-BLD-132's check continues to fail a mismatched pin naming key and file (D2f16-011, D2f16-010, D7141-094, D40ff-008, issue #482, v0.0). [example] |
++| REQ-BLD-273 | Each day on REQ-BLD-133's schedule and under its open-or-update, token and failure clauses and, while App secrets are unset, its pending list (the exit status then follows REQ-BLD-271 and this row's two failure clauses, which exit 1 with App secrets unset as with them set), `ci:pin-bump` shall also move `github/codeql-action` atomically, opening or updating one CodeQL pull request per run (a rerun updates the open one), by rewriting every workflow reference (a `uses:` value, quoted or unquoted, of the form `github/codeql-action/<path>@<sha>` or `github/codeql-action@<sha>` whose `<sha>` is 40 lowercase hexadecimal characters, with its trailing `# v<X.Y.Z>` comment where one is present, in `.github/workflows/*.yml`, `.github/workflows/*.yaml`, `.github/actions/*/action.yml` and `.github/actions/*/action.yaml`, the files REQ-BLD-132's check reads; a trailing comment of another form and every comment-only line stay as written, and the rewrite changes nothing else in those files) together with `.github/tool-pins.json` `actions.codeql` `sha`, `tag` (`v<X.Y.Z>`), `version` (`<X.Y.Z>`) and bare `bundleVersion` (REQ-BLD-270), to the first eligible candidate, the current pin being `.github/tool-pins.json` `actions.codeql.tag`, a tag having the form `v<X.Y.Z>` when it is `v` followed by a value that matches REQ-BLD-270's bare `<X.Y.Z>` pattern, the candidates being the Action's Releases that are not marked pre-release and whose tag has that form with `X` equal to the current pin's `X` (the pinned major line), read across every page of the Releases list (`per_page=100`, following `Link`), strictly higher than the current pin in version order (numeric by `X`, then `Y`, then `Z`) and taken highest version first, so that the search ends at the pin, a tag's commit being read with one Action tag SHA lookup (`GET /repos/github/codeql-action/git/ref/tags/<tag>`, followed, when that ref's `object.type` is `tag`, by one `GET /repos/github/codeql-action/git/tags/<object.sha>`), whose result counts only when its `object.type` is `commit` and its `object.sha` is 40 lowercase hexadecimal characters, a candidate without such a result being unresolvable under REQ-BLD-271, and a candidate being eligible when its `max(action, bundle)` age (REQ-BLD-131) meets RFC-0004 REQ-SEC-199's 30 days or REQ-BLD-133's D7141-070 security fast track admits it, that is, the first page of `GET /repos/github/codeql-action/security-advisories?state=published&per_page=100`, requested at most once per run, holds an advisory whose `withdrawn_at` is null and which has a `vulnerabilities` entry whose `package.ecosystem` is `actions`, whose `package.name` is `github/codeql-action` and whose `patched_versions`, read as a string and trimmed, matches REQ-BLD-270's bare `<X.Y.Z>` pattern and is above the current pin's version and at or below the candidate's (an entry for another package, or one whose `patched_versions` is null, absent or any other text, admits nothing, and `first_patched_version` is not read); it shall list a younger candidate that the fast track does not admit under the label `waiting` in the job summary (REQ-BLD-271), naming the advisories endpoint and the HTTP status or parse error when that request did not return a JSON array (HTTP 404 at once, any other failure after REQ-BLD-271's retries), with the exit status unchanged, before it evaluates the next lower candidate, open no CodeQL pull request and leave the exit status unchanged when no candidate is eligible, leave out a Release whose tag has another form (a `codeql-bundle-v*` tag, a pre-release or build suffix or a malformed tag) and edit zero `.md` files (D717a-013); if `actions.codeql.tag` is absent or has another form, or the Action tag SHA lookup for it fails (HTTP 404 at once, any other failure after REQ-BLD-271's retries) or yields a commit other than `actions.codeql.sha`, then it shall evaluate no CodeQL candidate, open no CodeQL pull request, write one job-summary line naming the field and its value and the endpoint and HTTP status or both commit SHAs, keep moving the other pins and exit 1 for the maintainer to correct `actions.codeql` in `.github/tool-pins.json` and rerun `pins.yml`; if, after the rewrite, any `uses:` value in those files whose owner and repository are `github/codeql-action` (one pinned to a tag or branch such as `@v4` included) names a ref other than the new SHA, or its trailing `# v<X.Y.Z>` comment names a version other than the new tag, then it shall open no CodeQL pull request, name each such file and line in the job summary, keep moving the other pins and exit 1 for the maintainer to correct the reference or the updater and rerun `pins.yml`, while REQ-BLD-132's check continues to fail a mismatched pin naming key and file (D2f16-011, D2f16-010, D7141-094, D40ff-008, issue #482, v0.0). [example] |
+ | REQ-BLD-104 | `npm run ci:versions` shall print the Node release it runs under, the SQLite release that Node bundles and the Python release it finds, and shall exit non-zero, naming each difference, when Node differs from `.node-version` (with `--floor`, from the floor release that `.github/tool-pins.json` names), SQLite from the release `tool-pins.json` records for that Node, or Python's minor version from that of `.python-version`. [example] |
+ 
+ ### TypeScript, lint and format
+@@ -500,7 +503,7 @@ which run earlier, make test-first work the easy path for an agent
+ | --- | --- |
+ | REQ-BLD-068 | Superseded by REQ-BLD-129 (v1.22). `.github/dependabot.yml` shall request daily, grouped version updates for the `npm` and `github-actions` ecosystems, with a cooldown equal to the package age RFC-0004 REQ-SEC-151 requires, so each new version enters a pull request on the day it meets that age (D7141-094). [example] |
+ | REQ-BLD-129 | Superseded by REQ-BLD-272 (v1.43). `.github/dependabot.yml` shall request daily grouped version updates for `npm` (split into `dev-tooling`, `app-runtime`, `test-stack` and `search-runtime` groups) and `github-actions` (excluding `zizmorcore/zizmor-action`, owned atomically with `zizmor` CLI by `ci:pin-bump` per REQ-BLD-133), with `cooldown.default-days: 30` (matching RFC-0004 REQ-SEC-199 with no `cooldown.exclude`) and `ignore: version-update:semver-major` so unapproved major lines do not open PRs; if a repository check detects missing daily schedule, 30-day cooldown, `semver-major` ignore, split npm groups or `zizmor-action` exclusion, then it shall exit non-zero naming the offending ecosystem and field and print the required YAML snippet (D7141-094, D717a-013, D40ff-008). [example] |
+-| REQ-BLD-272 | `.github/dependabot.yml` shall request daily grouped version updates for `npm` (split into `dev-tooling`, `app-runtime`, `test-stack` and `search-runtime` groups) and `github-actions` (excluding `zizmorcore/zizmor-action`, owned atomically with `zizmor` CLI by `ci:pin-bump` per REQ-BLD-133, and `github/codeql-action`, owned by `ci:pin-bump` per REQ-BLD-273, each through both a `dependency-name` `ignore` entry and the `github-actions` group's `exclude-patterns`), with `cooldown.default-days: 30` (matching RFC-0004 REQ-SEC-199 with no `cooldown.exclude`) and `ignore: version-update:semver-major` so unapproved major lines do not open PRs; if a repository check detects a missing daily schedule, 30-day cooldown, `semver-major` ignore or split npm groups, a present `cooldown.exclude` or either Action's missing `ignore` or `exclude-patterns` entry, then it shall exit non-zero naming the offending ecosystem, field and each missing exclusion and print the required YAML snippet for the author to restore and rerun `npm run check` (D7141-094, D717a-013, D2f16-011, D40ff-008, issue #482, v0.0). [example] |
++| REQ-BLD-272 | `.github/dependabot.yml` shall request daily grouped version updates for `npm` (split into `dev-tooling`, `app-runtime`, `test-stack` and `search-runtime` groups) and `github-actions` (excluding `zizmorcore/zizmor-action`, owned atomically with `zizmor` CLI by `ci:pin-bump` per REQ-BLD-133, and `github/codeql-action`, owned by `ci:pin-bump` per REQ-BLD-273, each through both an `ignore` entry that holds `dependency-name` alone, with no `update-types` or `versions` key, and the `github-actions` group's `exclude-patterns`), with `cooldown.default-days: 30` (matching RFC-0004 REQ-SEC-199 with no `cooldown.exclude`) and `ignore: version-update:semver-major` so unapproved major lines do not open PRs; if a repository check detects a missing daily schedule, 30-day cooldown, `semver-major` ignore or split npm groups, a present `cooldown.exclude`, either Action's missing `ignore` or `exclude-patterns` entry or an `update-types` or `versions` key on either Action's `ignore` entry, then it shall exit non-zero naming the offending ecosystem, field and each missing or narrowed exclusion and print the required YAML snippet for the author to restore and rerun `npm run check` (D7141-094, D717a-013, D2f16-011, D40ff-008, issue #482, v0.0). [example] |
+ | REQ-BLD-069 | If a tracked path has no owner in `.github/CODEOWNERS`, then a check shall fail. [example] |
+ | REQ-BLD-070 | `.github/CODEOWNERS` shall have its own line for each path of the level-3 list in `agents/risk-tiers.json`, the path list that [agentic development, section G](../docs/engineering/agentic-development.md#g-parallel-agents-and-risk) keeps in `agents/` (created with the scaffolding). [example] |
+ | REQ-BLD-071 | If the installed Node release differs from `.node-version`, then the bootstrap scripts (`scripts/bootstrap.sh`, `scripts/bootstrap.ps1`) shall exit non-zero, naming the required release and the official Node.js download page. [example] |
+@@ -930,13 +933,15 @@ them for npm and Actions (REQ-BLD-272, excluding `zizmor-action` and
+ `github/codeql-action`), and its security updates
+ (`.github/settings.json`, "Rulesets") open one at once for a dependency an
+ advisory names, since the cooldown applies only to version updates
+-(GitHub's Dependabot options reference, "cooldown", read by mission
+-7141-53); Dependabot injects global `--min-release-age=0`, and
++(S24); Dependabot injects global `--min-release-age=0`, and
+ `ci:dependency-gate` (REQ-BLD-233) enforces the 30-day rule on
+ it. The same reference marks `ignore` as an option that applies to
+-security updates as well as version updates (S24), so the two excluded
+-Actions get no Dependabot security update either; their security releases
+-arrive through `pin-bump`'s fast track (REQ-BLD-133, 273). A security
++security updates as well as version updates (S24), so an Action that an
++`ignore` entry holding `dependency-name` alone matches (REQ-BLD-272) gets
++no Dependabot security update either; the security releases of the two
++excluded Actions arrive through `pin-bump`'s fast track (REQ-BLD-133,
++273). Whether the `github/codeql-action` entry matches the sub-path names
++Dependabot uses is residual risk 4 of "Security and privacy". A security
+ release whose fix only its release notes name gets no Dependabot security
+ update; an agent opens its pull request under
+ D7141-070 ("Toolchain", "The security-fix exception"). The daily
+@@ -946,8 +951,9 @@ D7141-070 ("Toolchain", "The security-fix exception"). The daily
+ `.md` edits, REQ-BLD-132, 133, 273; `workflows: write`, D717a-015). It
+ uses `viewsesh-bot`, since a pull request opened with the workflow's own
+ token starts no workflow runs ("Bot pull requests"). `pins.yml` runs each
+-day; while the App's secrets are unset it exits 0 and lists the pending
+-moves in its job summary (REQ-BLD-133), and agents move those pins by hand
++day; while the App's secrets are unset it lists the pending moves in its
++job summary and exits 0 (REQ-BLD-133), or exits 1 when a CodeQL failure of
++REQ-BLD-271 or 273 occurred in that run, and agents move those pins by hand
+ under the same rules. Each such pull request passes the dependency gate like
+ any other (REQ-BLD-131, 233, 270); with zero `.md` edits, agents merge it
+ (D7141-087). A new major line needs its own evaluation and approval first.
+@@ -957,31 +963,45 @@ Dependabot rewrites a workflow's commit SHA and leaves
+ `.github/tool-pins.json` as it was, so its CodeQL pull request (#394)
+ failed REQ-BLD-132's consistency check. Dependabot therefore excludes
+ `github/codeql-action` as it excludes `zizmor-action` (REQ-BLD-272), and
+-one `pin-bump` pull request moves every `uses:` reference to the Action,
+-in workflows and composite actions alike, together with `actions.codeql`
+-in `tool-pins.json`. The exclusion and the `pin-bump` implementation land
+-in one pull request (#482), so the Action always has an automated owner.
+-Prose comments that name the Action carry no version, and the header of
+-`codeql.yml` becomes version-neutral in the same change. Upstream writes
++one `pin-bump` pull request moves every `uses:` reference to the Action
++in the files REQ-BLD-132's check reads (the workflows and the composite
++actions one directory below `.github/actions/`), together with
++`actions.codeql` in `tool-pins.json`. A reference in any other file, such
++as a composite action nested deeper, is outside both rules; the
++repository holds none at v1.43. The order in which the exclusion and the `pin-bump`
++change merge is a rollout item
++([REF-0008-01](../docs/engineering/rfcs/0008-repository-build-release-rollout.md#ref-0008-01)).
++`pin-bump` leaves comment-only lines as written, so a header comment that
++names a version goes stale at the next move; REF-0008-01 lists the edit
++that makes the header of `codeql.yml` version-neutral. Upstream writes
+ `bundleVersion` in `src/defaults.json` with its tag prefix, as
+ `codeql-bundle-v<X.Y.Z>`, and names the bundle's release tag the same way
+ (S23). The gate and `pin-bump` strip that prefix once, accept only three
+-dot-separated digit groups, request the single tag
+-`codeql-bundle-v<X.Y.Z>` and keep the bare `X.Y.Z` in `tool-pins.json`,
+-which the gate compares with the upstream value whenever the CodeQL pin
+-changes (REQ-BLD-270, D2f16-010). `pin-bump`'s candidates are the Releases
+-tagged `v<X.Y.Z>` whose major version equals the pinned tag's (the pinned
+-major line), pre-releases and `codeql-bundle-v*` tags left out, read across
+-every page, higher than the pin and taken highest version first. A candidate
+-30 days old by the later of its Action and bundle Releases moves; a younger
+-one moves at once when a security advisory of the Action's repository names a
+-first patched version above the pin and at or below the candidate, the fast
+-track `pin-bump` applies to its other pins (REQ-BLD-133, D7141-070), and
+-otherwise stays in the job summary as pending. Each request is tried four
+-times. A CodeQL release that stays unresolvable gets a job-summary line and a
+-failing run, also while the App's secrets are unset, and the other pins still
+-get their pull requests. The maintainer corrects the lookup or waits for the
+-upstream release and reruns `pins.yml` (REQ-BLD-271).
++dot-separated decimal numbers without leading zeros, request the single
++tag `codeql-bundle-v<X.Y.Z>` and keep the bare `X.Y.Z` in
++`tool-pins.json`, which the gate compares with the bare upstream value
++whenever a pull request changes `actions.codeql` or a reference to the
++Action (REQ-BLD-270, D2f16-010). `pin-bump` takes the current pin from
++`actions.codeql.tag` and first confirms that this tag still resolves to
++`actions.codeql.sha`. Its candidates are the Releases tagged `v<X.Y.Z>`
++whose major version equals the pinned tag's (the pinned major line),
++pre-releases and `codeql-bundle-v*` tags left out, read across every page,
++higher than the pin and taken highest version first. Upstream's release
++tags are annotated (S23), so `pin-bump` reads each candidate's tag ref and
++peels it once to the commit it writes into `uses:`. A candidate 30 days
++old by the later of its Action and bundle Releases moves; a younger one
++moves at once when a published, non-withdrawn advisory of the Action's
++repository carries, for the package `github/codeql-action`, a
++`patched_versions` value above the pin and at or below the candidate (the
++field upstream fills, S23), the fast track `pin-bump` applies to its other
++pins (REQ-BLD-133, D7141-070), and otherwise is listed in the job summary
++as `waiting`. A request that fails with a network error or a status other
++than 404 is tried up to four times. A CodeQL release that stays
++unresolvable gets a job-summary line and a failing run, also while the
++App's secrets are unset, and the other pins still get their pull requests,
++or their pending entries while the App's secrets are unset. The maintainer
++corrects the lookup or waits for the upstream release and reruns `pins.yml`
++(REQ-BLD-271).
+ 
+ The search model's manifest is not a pin the `pin-bump` job moves; a
+ model change is a release decision made by pull request, with
+@@ -2398,10 +2418,16 @@ v1.34 live in
+   fallback request beside the bundle tag: rejected; a second request hid
+   the doubled prefix behind its own HTTP 404. Skipping an unresolvable
+   release without a word: rejected; the 4.39.7 security release went
+-  unproposed that way. Drawback of sole `pin-bump` ownership: while
+-  `pins.yml` fails or the App's secrets are unset, a person or agent moves
+-  the Action by hand; revisit if `pins.yml` is red on two consecutive
+-  scheduled runs.
++  unproposed that way. Reporting an unresolvable release as a warning with
++  exit 0: rejected; a green run is what hid the skipped release, and no
++  job or owner is assigned to read a green run's summary. Doing nothing,
++  with hand moves while the gate stays broken: rejected; a CodeQL move
++  made by hand or by Dependabot fails the gate on the doubled prefix
++  (D2f16-010, #482). Drawback of
++  sole `pin-bump` ownership: while `pins.yml` fails or the App's secrets
++  are unset, a person or agent moves the Action by hand; the session
++  commander revisits it if two consecutive scheduled `pins.yml` runs fail
++  with a REQ-BLD-271 or REQ-BLD-273 line in their job summaries.
+ 
+ ## Security and privacy
+ 
+@@ -2443,28 +2469,97 @@ v1.34 live in
+   never its commit's date, which the commit's author writes. Release
+   binaries arrive only through `ci:fetch-tool`, checked against pinned
+   hashes (REQ-BLD-091).
+-- Residual risks of the v1.43 CodeQL rules (RFC-0004 T13). (1) Dependabot
+-  proposes neither version nor security updates for `github/codeql-action`
+-  (S24), so its security releases reach a pull request inside 30 days only
+-  through `pin-bump`'s fast track, which reads the advisories the Action's
+-  own repository publishes. An advisory published elsewhere goes unread and
+-  its release waits out the 30 days, and whoever can publish an advisory in
+-  that repository can have `pin-bump`, which holds `workflows: write`,
+-  propose a release inside 30 days. The release, tag, advisory and
+-  `src/defaults.json` data `pins.yml` reads is untrusted and parsed only as
+-  data, and the dependency gate checks the pull request that results
+-  (REQ-BLD-131, 270, 273). Owner: maintainer. Revisit at the first CodeQL
+-  security release that no repository advisory names, or in v0.1. (2) While
+-  an upstream CodeQL release stays unresolvable, `pins.yml` fails each day
+-  and shows only in the Actions tab and its job summary; RFC-0014
+-  REQ-HRN-151's overdue check then prints a remedy for a disabled schedule
+-  (REQ-BLD-271). Owner: the session commander of the day. Revisit when
+-  `pins.yml` is red on two consecutive scheduled runs ("Unresolved
+-  questions"). (3) REQ-BLD-270 to 273 are tagged `[example]` and proved on
+-  recorded responses; their proof in the real environment is the first
+-  `pins.yml` run after the merge that opens the CodeQL pull request and the
+-  next Dependabot cycle, recorded on #482. Owner: session commander. Revisit
+-  when RFC-0000's v0.1 migration of external rows runs (REQ-BLD-202).
++- Residual risks of the v1.43 CodeQL rules (RFC-0004 T13):
++  1. Fast track without a second source. Dependabot proposes neither
++     version nor security updates for `github/codeql-action` (S24), so its
++     security releases reach a pull request inside 30 days only through
++     `pin-bump`'s fast track, which reads the published advisories of the
++     Action's own repository. Whoever can publish a release and an advisory
++     in that repository can have `pin-bump`, which holds `workflows: write`,
++     propose that release inside 30 days. The dependency gate is no second
++     source for that pull request: it admits a young Action release on the
++     same repository advisories, or on a security-fix citation in the pull
++     request's body. The `main` ruleset requires zero approving reviews,
++     agents merge pin pull requests once checks pass (D7141-094), and
++     `codeql.yml` runs the proposed Action on the pull request itself,
++     before any merge. The release, tag, advisory and `src/defaults.json`
++     data that `pins.yml` reads is untrusted and parsed only as data
++     (REQ-BLD-131, 270, 273). Accepted for v0.0. Owner: maintainer. Revisit
++     at the first `pin-bump` CodeQL pull request opened under the fast
++     track (its body carries `Security fast-track`). The first run after
++     the merge is expected to open it: `v4.39.7`, published 2026-12-14, is
++     the patched version of GHSA-r4rr-x8p7-qv2x (S23) and is above the pin.
++     That pull request merges on green checks like any other pin pull
++     request (D7141-094); the maintainer then decides, in a decision row,
++     whether later fast-track pull requests keep doing so.
++  2. Security releases that reach no pull request inside 30 days while the
++     run stays green. (a) The advisories request fails: the young candidate
++     is listed `waiting` with the endpoint and status and the exit status
++     stays as it was (REQ-BLD-273), since a release enters early only on an
++     advisory that was read. (b) The App's secrets are unset: the run exits
++     0 with the CodeQL move in its pending list (REQ-BLD-133). (c) The
++     advisory is published somewhere other than the repository's advisories
++     list, or carries a `patched_versions` text that REQ-BLD-273 does not
++     read as one version. (d) The fix ships only on a major line above the
++     pinned one, which the candidates leave out. Owner: session commander.
++     Revisit (a) when two consecutive scheduled `pins.yml` job summaries
++     name the advisories endpoint with a failure status, and (b) when a
++     scheduled job summary lists a pending CodeQL move: an agent then opens
++     that move by hand under D7141-070 ("Toolchain", "The security-fix
++     exception"). No job reads a green run's summary or watches for (c) and
++     (d); "Unresolved questions" asks who does.
++  3. A failing `pins.yml` reaches nobody by itself. While an upstream
++     CodeQL release stays unresolvable, `pins.yml` fails each day and shows
++     only in the Actions tab and its job summary (REQ-BLD-271). RFC-0014
++     REQ-HRN-151's overdue flag is the one automated observer: 48 hours
++     after the last successful run, `session-context` flags `pins.yml`
++     overdue with owner `session commander` and a 7-day deadline, and the
++     remedy it prints (`gh workflow enable pins.yml` and
++     `gh workflow run pins.yml`) suits a disabled schedule and here repeats
++     the failing run.
++     Owner: session commander (REQ-HRN-151). Revisit when that flag shows
++     while the last `pins.yml` job summary holds a REQ-BLD-271 or
++     REQ-BLD-273 line: the session commander follows the remedy of that row
++     instead ("Unresolved questions").
++  4. Proof in the real environment. REQ-BLD-270 to 273 are tagged
++     `[example]` and proved on recorded responses. Two observations after
++     the merge prove them against GitHub, each recorded by the session
++     commander as a comment on #482, which stays open until both are
++     there (REF-0008-01): the URL of the first `pins.yml` run whose job
++     summary shows the CodeQL evaluation (a CodeQL pull request, or its
++     `waiting` or pending entries, and then also the URL of the first later
++     run that opens the CodeQL pull request); and the log of a Dependabot
++     `github-actions` update job that ran while a `github/codeql-action`
++     release above the pin had been published for 30 days or more (true
++     from the merge until the `pin-bump` pull request merges, and again
++     30 days after each later release), showing that Dependabot proposed
++     no update of the Action. The second observation tests the one way
++     REQ-BLD-272's exclusion can pass its check and still fail: Dependabot
++     names the dependencies of #394 by sub-path
++     (`github/codeql-action/init`, `github/codeql-action/analyze`), and no
++     source read for this version says that an `ignore` entry for
++     `github/codeql-action` matches those names. If Dependabot does propose
++     the Action, the session commander reopens the exclusion under a new
++     row. Owner: session commander. Revisit at the v0.1 retagging of
++     external rows (REQ-BLD-202).
++  5. Unbounded requests. `pin-bump` reads the Releases list across every
++     page (six pages of 100 on 2026-12-31, S23) with no page cap, sets no
++     time limit on a request and follows the `Link` URL it is given, so
++     stalled requests can outlast the 15-minute job timeout of `pins.yml`,
++     which then ends before the job summary is written. Owner: maintainer.
++     Revisit at the first `pins.yml` run that ends at its job timeout
++     (`gh run list --workflow pins.yml`; the fifteen runs to 2026-12-31 all
++     succeeded): a later amendment then adds a page cap, a per-request time
++     limit and a host rule for `Link` ("Unresolved questions").
++  6. A tag moved after release. Both tools date a commit by the
++     `published_at` of the Release whose tag points at it (REQ-BLD-131), so
++     a tag that upstream moves carries the old date to a new commit; this
++     predates v1.43, which now proposes such a commit automatically.
++     REQ-BLD-273's current-pin check reports the pinned tag when it
++     resolves to a commit other than `actions.codeql.sha`; a moved
++     candidate tag is not detected. Owner: maintainer. Revisit when that
++     line appears in a `pins.yml` job summary: the maintainer compares the
++     two commits before any re-pin.
+ - Every fuse of a release build is named in its configuration, and a fuse
+   a new Electron adds fails packaging until it is (REQ-BLD-089).
+ - The secret scan reads each merge commit's changes against its first
+@@ -2542,7 +2637,7 @@ v1.34 live in
+   `REQ-SEC` IDs; RFC-0004's threat table maps them all across T2, T3, T12
+   to T16, T21, T24 and T27 (087 to 093 since v1.8, 010 and 094 since
+   v1.11, 068 and 095 since v1.12, 025 and 062 since v1.14, 103 in T13, 111
+-  to 116 in T13, T14, T16 and T24 since v1.22, 117 to 127 in v1.23, 131 to
++  to 116 in T13, T14, T16 and T24 since v1.22, 117 to 127 in v1.23, 129 to
+   136 in T13 and T14 since v1.24, 140 and 141 in T13 since v1.27, 230 to
+   233 in T13 (230 also in T21) since v1.28, and 270 to 273 in T13 since
+   RFC-0004 v1.33).
+@@ -2637,14 +2732,53 @@ Resolved questions from v1.1 through v1.22 live in
+   Suggested answer: in v0.0, one pull request spaces every separator row
+   across the repository and adds `lint:md` to `check`, so `lefthook`
+   `pre-push` and `ci.yml`'s `check` job enforce it.
+-- Who hears that `pins.yml` failed (REQ-BLD-271)? It has no
++- Who hears what `pins.yml` reports (REQ-BLD-271, 273)? It has no
+   `report-failure` job, so a red run shows only in the Actions tab and
+-  its job summary. Suggested answer: a follow-up adds a failure-report job
+-  to `pins.yml` like `platforms.yml`'s (REQ-BLD-095), or a `harness:status`
+-  line that tells an unresolvable release from a disabled schedule
+-  (RFC-0014 REQ-HRN-151). Until then the session commander of the day
+-  reads the run; revisit when `pins.yml` is red on two consecutive
+-  scheduled runs.
++  its job summary, and nobody is assigned to read a green run's `waiting`
++  and pending entries or to watch for a CodeQL fix that the fast track
++  cannot see ("Security and privacy", residual risks 2 and 3). The one
++  observer today is RFC-0014 REQ-HRN-151's overdue flag, owned by the
++  session commander with a 7-day deadline, whose printed remedy suits a
++  disabled schedule. Suggested answer: a `harness:status` line that tells
++  a failing `pins.yml` from a disabled schedule and repeats its
++  REQ-BLD-271 and 273 summary lines, specified as a new RFC-0014 row; a
++  failure-report job in `pins.yml` like `platforms.yml`'s would instead
++  need a new RFC-0008 row, since REQ-BLD-095 covers `platforms.yml` and
++  the workflow check holds `pins.yml` to one job. The follow-up
++  issue of the next bullet tracks it. Until then the session commander
++  reads the run when the overdue flag shows.
++- Should the work that follows the v1.43 pull request move from #482 to
++  its own issue? These items outlive that pull request, which cites
++  `Refs #482` so that #482 stays open (REF-0008-01): the two
++  real-environment observations and the maintainer's decision of
++  "Security and privacy", residual risks 4 and 1; the reporting follow-up
++  above; the bounds of residual risk 5 (a page cap, a per-request time
++  limit and a host rule for `Link`); the rollout items of REF-0008-01;
++  and the three questions below. Suggested answer: yes; the session
++  commander files one follow-up issue, names it here and in REF-0008-01,
++  and closes #482 once the observations are recorded.
++- Which exit status wins when one `ci:dependency-gate` run holds both an
++  exit-1 finding and an API error that outlasts its retries (REQ-BLD-131,
++  270)? Suggested answer: exit 2, printing the exit-1 findings collected
++  so far, which is what `tools/ci/src/dependency-gate.ts` does at v1.43;
++  the successor of REQ-BLD-131 states it with one test-plan case. Owner:
++  maintainer; carried on #482 (see the bullet above).
++- What happens to an open `pin-bump` pull request that no longer matches
++  an eligible move (no candidate is eligible any more, the pin moved past
++  it by hand, or a rerun finds nothing to change)? This holds for every
++  pin of REQ-BLD-133, the CodeQL Action included. Suggested answer: the
++  successor of REQ-BLD-133 names the head branch `chore/pin-bump-<pin>` as
++  the pull request's identity, closes a pull request whose move is no
++  longer eligible and skips the push when the tree is unchanged. Owner:
++  maintainer; carried on #482.
++- How are strings that come from upstream bounded before they reach a
++  log, a job summary or a pull request (REQ-BLD-270, 271, 273)? The
++  failure lines name a raw `bundleVersion`, and titles and bodies of
++  `pin-bump` pull requests carry upstream tags and advisory IDs.
++  Suggested answer: a "Script contract" rule with its own row: text
++  built from values that passed a pattern, a raw upstream value printed
++  JSON-escaped and cut to 200 characters, and no advisory free text in a
++  pull request. Owner: maintainer; carried on #482.
+ 
+ ## Supplements
+ 
+@@ -2715,8 +2849,20 @@ stays in RFC-0008:
+   `33d7b85da1a04171e211befe2c739303b9a4c066` (v4.39.3, `bundleVersion`
+   `codeql-bundle-v2.27.4`) and `536ab0cf61cdc964bbc218ac93b5274e7c297b2c`
+   (v4.39.7, `codeql-bundle-v2.27.7`), and the bundle Release tag
+-  `codeql-bundle-v2.27.4` (`published_at` 2026-11-02T16:13:49Z). Read with
+-  `gh api` on 2026-12-31. Archive: none (v0.1 archive work in #225).
++  `codeql-bundle-v2.27.4` (`published_at` 2026-11-02T16:13:49Z). Also of
++  that repository: `git/ref/tags/v4.39.3` returns an annotated tag object
++  (`object.type` `tag`) that `git/tags/<object.sha>` peels to commit
++  `33d7b85da1a04171e211befe2c739303b9a4c066`, and a tag that does not
++  exist returns HTTP 404; `security-advisories?state=published&per_page=100`
++  returns three advisories, each `vulnerabilities` entry holding
++  `package.ecosystem`, `package.name`, a `patched_versions` string and a
++  null `first_patched_version` (GHSA-r4rr-x8p7-qv2x: two `actions` /
++  `github/codeql-action` entries, `4.39.7` and `3.39.7`; GHSA-vqf5-2xx6-9wfm:
++  one such entry, `3.28.3`, and a `CodeQL CLI` entry with an empty
++  ecosystem, `2.20.3`); `releases?per_page=100` spans six pages, and its
++  `Link` header points at `https://api.github.com/repositories/<id>/releases`.
++  Read with `gh api` on 2026-12-31. Archive: none (v0.1 archive work in
++  #225).
+ - S24:
+   [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference),
+   GitHub Docs. Read in a browser on 2026-12-31: `ignore` carries both the

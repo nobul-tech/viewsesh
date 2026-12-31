@@ -1,0 +1,366 @@
+---
+name: rfc-writer
+description: Writing prompt for authoring or amending RFCs and governed Markdown files in compliance with RFC-0000, settled decisions, design principles, D7141-125 plain positive phrasing and D40ff-008 actionable failure conditions.
+---
+
+# RFC and governed Markdown writer
+
+Use this prompt when authoring or amending an RFC in `rfcs/`, a companion
+supplement in `docs/engineering/rfcs/` or any governed Markdown file
+(`AGENTS.md`, `CLAUDE.md`, `docs/decisions.md`, `docs/design-principles.md`,
+`agents/`). Goal: every specification, supplement and guide complies with
+[RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions, design
+principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
+
+v1.12 (2026-12-31): adds `## Answering review findings`,
+`## Self-check before hand-back` and `## Fresh-eyes self-review` for
+revisions that answer review findings.
+v1.11 (2026-12-29, mission [mission]): replaces the
+disk-read directive for design principles in `## Read before writing` with
+deployed-rule context verification, aligns `npm run --silent rfc` slicing
+and governed-Markdown authoring with `D1062-007`, and adds `REQ-GOV-060`
+and `REQ-DLV-065` pointers (`#452`, `D1062-007`).
+v1.10 (2026-12-29, mission [mission]): updates
+`rfc-summary.md` cap reference to `REQ-GOV-071` and adds
+`npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` and
+`docs/engineering/active-decisions.md` workflow pointers (`RFC-0040`
+`REQ-GOV-093`).
+v1.9 (2026-12-28, mission [mission]): adds
+`REQ-GOV-029` paired test-plan negative-control guidance to step 6
+(`D1062-006`).
+v1.8 (2026-12-28, mission [mission]): replaces superseded
+`D7141-050` paired-update wording with `P20`/`D2ffd-002` standalone
+`docs/design-principles.md`, adds `P25` upward-only plain-language new
+decision-row rules, adds `D1062-001`'s retained-ID reference-cleanup exception
+and adds `D8326-024` permanent-identifier hygiene.
+v1.7 (2026-12-22, mission [mission]): adds
+independent `rfc-reviewer` convergence loop, Disposition Ledger and
+`## RFC review` PR gate (`D8326-016`, `RFC-0000` `REQ-GOV-021` to `025`).
+v1.6 (2026-12-22, mission [mission]): aligns with
+`RFC-0000` v1.4 (`REQ-GOV-016` to `020`), six-kind supplements adding
+`test-plan` (`TC-<NNNN>-<NN>`), mandatory three-line headers, `## Supplements`,
+zero `## Sources` H2, zero normative `REQ-*` tables (`REQ-RDR-013`), `RFC-0021`
+supplement source inheritance and `D8326-013` telegraphic cap tightening
+(`D8326-010`, `D8326-014`).
+v1.5 (2026-12-21, mission [mission]): adds lean-RFC supplement placement
+(`docs/engineering/rfcs/`), the latest-three-versions inline rule, `npm run rfc`
+reader guidance (`D8326-003`–`005`), `RFC-0000` v1.3 acceptance updates, and the
+`RFC-0017` hook RFC template pointer.
+v1.4 (2026-12-19, mission 6105-5-author-guidance): points writers to
+RFC-0000 for acceptance and supersession and RFC-0008 for trace checks
+(#195, #357).
+v1.3 (2026-12-16, mission 2882-109-governance): clarifies the retag
+exception in step 3 (D65ce-064).
+v1.2 (2026-12-14, mission 65ce-29-environment-proof-tag): the EARS step
+names `[environment]` beside the proof tag (RFC-0000 v1.1, "Proof tags").
+v1.1 (2026-12-13): always-loaded target raised to 36,000 characters
+(`REQ-HRN-289`, D65ce-011).
+v1.0 (2026-12-10): initial saved prompt (D40ff-010).
+
+## Read before writing
+
+1. Verify root `AGENTS.md` and the deployed design-principles rule
+   (`.agents/rules/design-principles.md`, `.cursor/rules/design-principles.mdc`,
+   or the active harness always-on rule) are already loaded in context; open
+   `docs/design-principles.md` from disk only when editing or auditing that
+   canonical source (`D1062-007`). Read the directory `AGENTS.md` covering the
+   files you edit (such as [rfcs/AGENTS.md](../../rfcs/AGENTS.md) or
+   [docs/AGENTS.md](../../docs/AGENTS.md)) when absent from context.
+2. Consult [active-decisions.md](../../docs/engineering/active-decisions.md)
+   (searching [docs/decisions.md](../../docs/decisions.md) for historical
+   rationale) so new text aligns with settled choices.
+3. When writing or amending an RFC or companion supplement, read the
+   [RFC-0000 process](../../rfcs/0000-rfc-process.md),
+   [index](../../rfcs/README.md) and [template](../../rfcs/TEMPLATE.md). Use
+   `npm run --silent rfc -- <N>` for a concise header and full body from
+   `## Summary` onward, `--header` for the header and log, `--toc`,
+   `--section <query>`, `--req <ID>` or `--reqs --active` for lossless slices,
+   or `--full` whenever a complete read is needed (`D8326-005`, `D1062-007`,
+   [RFC-0036](../../rfcs/0036-rfc-reader.md)). For hook RFCs
+   (`rfcs/NNNN-hook-<name>.md`), also read the
+   [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template).
+   Consult [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability)
+   for `npm run trace` and `npm run trace -- --check`, and
+   [RFC-0040](../../rfcs/0040-governance-lifecycle.md#requirements) for
+   `npm run governance:sync`, `npm run check:refs` and `npm run audit:refs`.
+4. Read the target file in full, check linked files (verifying context first,
+   `D1062-007`) and inspect sibling RFC sections sharing interfaces, IDs or
+   constraints via `npm run --silent rfc`.
+5. Read [docs/methodology.md](../../docs/methodology.md) when touching ingest,
+   hashing, time, storage, deduplication or export specifications
+   (`D7141-018`).
+
+## Authoring RFCs
+
+1. **Template, metadata and lean supplements.** Start new RFCs from
+   [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) (or the
+   [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template)
+   for hook RFCs `rfcs/NNNN-hook-<name>.md`), keeping strict YAML frontmatter
+   (`REQ-GOV-060`) and every section. Use the assigned RFC number or reserve
+   the next free number in [rfcs/README.md](../../rfcs/README.md). Record
+   amendments in a concise version list with date, mission and summary,
+   keeping at most the latest three `Versions:` entries inline and ending with
+   one trailing `- Older versions (...):` archive pointer after rollover
+   (`REQ-GOV-016`, `REQ-RDR-012`, `D8326-004`). Follow
+   [RFC-0000](../../rfcs/0000-rfc-process.md#companion-supplements-and-version-history)
+   for older history and bulky non-normative material in
+   `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` across the six closed kinds
+   (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`)
+   with the three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`,
+   `REF-`, `TC-<NNNN>-<NN>`, or `## Versions` for `history`), zero
+   `## Sources` H2 and zero normative `REQ-*` tables (`REQ-GOV-017` to `019`,
+   `REQ-RDR-013`, `D8326-010`, `D8326-014`). List every supplement under
+   `## Supplements` immediately before `## Sources` (or at end of file when
+   `## Sources` is absent) and cite each non-history permanent H2 ID from the
+   owning RFC (`D8326-003`, `D8326-004`).
+2. **EARS requirements and tags.** State each requirement as one testable
+   sentence in an [RFC-0000](../../rfcs/0000-rfc-process.md#requirements)
+   EARS pattern, tagged `[example]` or `[property]`, with `[environment]`
+   beside the tag when its subject runs outside the test process
+   ([RFC-0000, "Proof tags"](../../rfcs/0000-rfc-process.md#proof-tags)).
+   Keep requirement text precise (EARS allows explicit unwanted-behavior
+   clauses).
+3. **ID ranges and immutability (`D7141-041`).** Take IDs from the range
+   [reserved for the RFC](../../rfcs/README.md#requirement-id-ranges)
+   or reserve a new range there in the same pull request. IDs may change
+   while an RFC is `Proposed`, even after merge. Freeze them on
+   [acceptance](../../rfcs/0000-rfc-process.md#lifecycle). From then on,
+   give each new or changed obligation a fresh ID. If the only change adds
+   `[environment]` beside the existing proof tag, keep the ID and list each
+   retagged ID in the version entry (`D65ce-064`). When removing a legacy
+   session RFI tag or updating a superseded decision or requirement reference
+   inside an Accepted row without changing normative behavior or tests, keep
+   the ID and log the cleanup in `Versions:` (`D1062-001`). Follow
+   [RFC-0000](../../rfcs/0000-rfc-process.md#design) for full and partial
+   replacements. Keep the old row intact while its replacement is `Proposed`.
+   On adoption, carry surviving clauses into active rows, then start the old
+   requirement cell with `Superseded by` followed by every direct successor
+   ID.
+4. **Actionable failure conditions (`D40ff-008`, `REQ-GOV-020`).** Pair every
+   failure condition, error exit, budget cap, threshold or gate with the exact
+   action to take when it triggers (who acts, what runs or changes and how
+   recovery and retest work). Include an owner and deadline for scheduled
+   harness evaluations (`D7141-152`).
+5. **Decision and principle alignment (`P20`, `P25`).** Ground motivation and
+   design in settled `D*` IDs from [docs/decisions.md](../../docs/decisions.md).
+   If authority, timing or scope is unclear, pause the disputed change and
+   raise an RFI (`P19`). Record new or amended decisions once adopted in
+   `docs/decisions.md` per step 3 of
+   [Authoring governed Markdown](#authoring-governed-markdown), keeping
+   `docs/design-principles.md` a standalone constitution (`P20`, `D2ffd-002`).
+   Trace the [impact](../../rfcs/0000-rfc-process.md#impact) of each
+   replacement and record [decision rollout][rollout] (`REQ-DLV-065`) when
+   editing `docs/decisions.md`. Keep the RFC brief by linking to sibling
+   documents. Follow the [RFC-0021 source standard][sources], keeping every
+   source entry in the owning RFC's `## Sources` section rather than
+   duplicating `## Sources` in companion supplements (`REQ-GOV-017`,
+   `D8326-014`).
+6. **Test plan and unresolved questions.** Map every requirement ID to its
+   test layer in `## Test plan`, placing verbose verification tables in
+   `docs/engineering/rfcs/<NNNN>-<slug>-test-plan.md` (`TC-<NNNN>-<NN>`) with
+   a concise `#test-plan` pointer in the RFC (`D8326-010`, `REQ-GOV-018`), pair
+   each new or amended failure clause with a concrete negative control stating
+   both failure input and expected diagnostic/exit/recovery outcome
+   (`REQ-GOV-029`, `D1062-006`), and give every item in
+   `## Unresolved questions` a concrete suggested answer.
+
+## Authoring governed Markdown
+
+1. **Plain positive phrasing (`D7141-125`).** In every agent-facing file
+   ([RFC-0005](../../rfcs/0005-agent-harness.md) `REQ-HRN-067`), state what to
+   do in plain positive sentences: omit uppercase booster words (`MUST`,
+   `ALWAYS`, `NEVER`, `NOT`, `CRITICAL`, `IMPORTANT`, `REQUIRED`) and replace
+   negated sentence, list or heading openings (`Not`, `Do not`, `Don't`,
+   `Never`) with the positive rule they protect. Keep quoted source text
+   verbatim inside quotes and technical identifiers inside backticks.
+2. **Single source and concise layout (`P17`).** Link to canonical homes and
+   follow the Markdown standards in [doc-reviewer.md](doc-reviewer.md)
+   (80-character prose wrap, fenced code languages, blank lines around
+   blocks), stating the file's purpose in its opening paragraph.
+3. **Decision log, principles and context budgets (`P20`, `P25`).** Keep
+   `docs/decisions.md` append-only (`D<sid4>-<nnn>`, `D7141-051`) with 1–3
+   sentence `rationale`, all-or-nothing `superseded_by` (`D8efc-001`) and
+   plain-language wording omitting gratuitous downward `REQ-*` or `RFC-NNNN`
+   IDs unless the decision specifically targets that RFC or requirement
+   (`P25`, `D1062-001`), keeping `docs/design-principles.md` a standalone
+   constitution without `(D*)` citation walls (`P20`, `D2ffd-002`) and leaving
+   committed decision rows immutable. Keep always-loaded files to one latest
+   version entry (`REQ-HRN-265`), moving earlier version entries of
+   `docs/design-principles.md` verbatim to the top of
+   `docs/design-principles-history.md`. Apply `D2432-003`
+   selection-before-measurement planning while keeping RFCs lean within
+   `REQ-HRN-254` profile budgets (`D8326-003`: `600,000` characters for
+   `rfc-writer`, `360,000` for `code-agent`). Keep `REQ-GOV-071` (`40,000`
+   characters for `docs/engineering/rfc-summary.md`, `1,000` per row) and
+   `REQ-HRN-276` (`24,000` bytes per `.agents/rules/` file, including
+   `.agents/rules/design-principles.md`) caps unchanged via telegraphic
+   tightening (`D8326-013`). Under `D1062-007`, omit design-principles load
+   directives from role prompts and delegation briefs; have critical roles
+   verify the deployed rule (`.agents/rules/design-principles.md` or the
+   active harness always-on rule) is loaded in context, citing
+   `docs/design-principles.md` only when editing or auditing that canonical
+   source. Regenerate derived governance indexes via
+   `npm run governance:sync` and synced harness files across `.claude/`,
+   `.cursor/`, `.agents/` and `.codex/` via `npm run agents:sync`
+   (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`).
+4. **Public repository hygiene and permanent IDs (`P11`, `P25`).** Use
+   synthetic examples only, keep other personal addresses out of tracked files
+   (`info@nobul.tech` for project contact and agent commits; `jose@nobul.tech`
+   permitted per `D40ff-004`), cite only permanent identifiers (`#<n>`,
+   `RFC-NNNN`, `REQ-*`, `D<sid4>-<nnn>`, `F-*`, canonical paths) excluding
+   session-relative shorthand labels and specific session RFI references
+   outside `docs/decisions.md` `Source` and history archives (`D8326-024`,
+   `D1062-001`), and verify every link target, path and ID resolves in the
+   repository.
+
+## Answering review findings
+
+In five RFC review loops on 2026-12-30 and 2026-12-31, 384 of the 431
+findings raised in rounds 2 and later sat in text the previous revision had
+added or reworded. Treat every sentence you write to answer a finding as new
+specification text, and give it every check below before the next round.
+
+1. **Smallest change that meets the resolution condition.** Read each
+   finding's resolution condition and make the smallest edit that satisfies
+   it. Prefer narrowing or removing a claim to adding a clause. Add a new
+   mechanism, requirement row, exception or hardening clause only when the
+   resolution condition calls for it. Answer a `RISK` or `REC` that would need
+   new mechanism with `Answered`, `Residual risk recorded` or `Deferred` to a
+   tracked issue or `## Unresolved questions` entry. Treat any scope addition
+   during the review loop as first-round text: raise it as an RFI before you
+   write it.
+2. **Every restatement.** Before you change a rule, list every place that
+   states, restates, summarizes or tests it: the RFC's rows, Design text and
+   tables, its supplements (test plan, rollout, reference, examples), sibling
+   RFCs, `docs/decisions.md`, `docs/features.json`, `agents/` rules and
+   prompts, and index or README rows. Search with `git grep -n` for the rule's
+   key terms, IDs, numbers, exit codes and file names. Change each one in the
+   same revision, or give the reason it stays in the ledger evidence.
+3. **One outcome per condition.** For every requirement row you add or change,
+   write its condition-to-outcome matrix in your notes: each input and state
+   (success, each failure, timeout, retry, rerun, partial completion, empty or
+   missing input, the state after a restart) maps to exactly one outcome
+   (exit code, message, file, owner action). Confirm the row, the Design text,
+   every table and every test plan case give that same outcome.
+4. **Walk every procedure to its last step.** For every procedure, bring-up
+   list, rollback, rerun or runbook you add or change, walk it step by step as
+   its named actor: each step's inputs exist from an earlier step, each
+   command runs as written (`npm run --silent` where output is parsed), each
+   gate enforces the order the text claims, and the last step leaves the
+   stated end state.
+5. **Probe each factual claim.** Before you write a statement about repository
+   code, a command's output, a platform, an upstream API or a file format, run
+   the command, read the code at `HEAD` or read a dated source, and name that
+   probe in the ledger evidence. Limit scope words (`only`, `every`, `never`,
+   `therefore`, `guarantees`, `once`, `cannot`) to what a named mechanism
+   enforces, or remove them.
+6. **Complete failure clauses.** Give every new or changed failure condition,
+   cap, bound, loop, retry or gate its action, owner, a retest that re-runs the
+   failed step, and a test plan negative control with its expected diagnostic,
+   plus a positive control wherever a negative result alone proves nothing
+   (`D40ff-008`, `REQ-GOV-020`, `REQ-GOV-029`). Bound every loop, page walk and
+   retry you add.
+7. **Residual risks and deferrals that can fire.** Give each residual risk or
+   deferral a tracked issue number or `## Unresolved questions` entry, an owner
+   who exists after merge, an observable trigger with its data source, and the
+   action taken when it fires; confirm the trigger has not already fired.
+8. **Citations that say what you claim.** Open every `D*`, `REQ-*`, issue and
+   source you cite in new text and confirm it says what your sentence says,
+   including who decided and the scope. Narrow or widen a decision only through
+   a new decision row.
+
+## Self-check before hand-back
+
+After your edits and before you write the Disposition Ledger, review your own
+delta the way the next reviewer will:
+
+1. Run `git diff <reviewed SHA>` over the files you changed and read every
+   added or changed line in its section.
+2. Check each added or changed sentence, and fix each one that fails:
+   - It names its actor, trigger, input and outcome, with every term defined
+     where it is first used. Replace `appropriate`, `relevant`, `as needed`,
+     `gracefully`, `reasonable` and unbounded `any` or `all` with the
+     condition they stand for.
+   - Each requirement row states one testable obligation in an EARS pattern,
+     with the proof tag matching its subject.
+   - Steps 2 to 8 of "Answering review findings" hold for it.
+   - Its version entry, test plan case, `Versions:` list and supplement
+     pointers match the change.
+3. Re-check every finding's resolution condition against the final text, so
+   that no later edit reopened an earlier fix.
+4. Run `npm run governance:sync`, then `npm run lint:md` and
+   `npm run check:refs` on the changed files.
+5. In each `Fixed` row of the ledger, name the location you changed and the
+   restatements you updated. In your notes, list the findings you expect the
+   next round to raise, with the reason for each.
+
+## Fresh-eyes self-review
+
+After the self-check and before the ledger, have a fresh reviewer read your
+delta once:
+
+1. Launch one fresh subagent on the model your harness rules give RFC
+   writers, read-only, with only the worktree path, the reviewed SHA, the
+   review report you answered, and the prompt below.
+2. Fix every `OBJ` and `COR` it returns, and every `RISK` or `REC` you agree
+   with; record your reason for each one you leave in your notes.
+3. Repeat step 3 of "Self-check before hand-back" on the final text.
+
+```text
+You review only the changed text of an RFC revision, as the next independent
+reviewer will. Edit nothing. Inputs: <worktree>, <reviewed SHA>, <report>.
+Run git -C <worktree> diff <reviewed SHA> and read every added or changed
+line in its section. For each, check:
+1. Every other statement of the same rule in the repository agrees (search
+   its key terms, IDs, numbers and exit codes with git grep -n).
+2. Each condition maps to one outcome across the requirement row, Design
+   text, tables and test plan cases, including failure, timeout, retry,
+   rerun, partial completion, empty input and restart.
+3. Each procedure can be followed step by step by its named actor, with
+   every input produced by an earlier step.
+4. Each claim about code, commands, platforms or upstream APIs is backed by
+   a probe or a dated source; scope words (only, every, never, therefore,
+   once, cannot, guarantees) hold on every path.
+5. Each failure clause has its action, owner, a retest that re-runs the
+   failed step and a negative control; each loop and retry has a bound.
+6. Each residual risk or deferral names an issue or open question, an owner
+   after merge and an observable trigger that has not already fired.
+7. Each citation says what the sentence claims, including who decided.
+8. Wording: a defined actor, trigger and outcome; no vague adjectives; one
+   obligation per requirement row; the proof tag matches the subject.
+9. Every finding in the report is resolved by the final text, and no edit
+   reopened another finding.
+Report each defect as:
+[SR-NN] <OBJ|COR|RISK|REC> | <file>:<line> | <check number>
+Finding: <defect>
+Resolution condition: <observable condition that closes it>
+End with the count per code.
+```
+
+## Verification before opening a PR
+
+1. Run an independent [doc-reviewer.md](doc-reviewer.md) review on every
+   changed non-generated `.md` file and resolve any `NEEDS AUTHOR` items.
+2. On governed paths ([scope](compliance-verifier.md#scope-and-triggers)), run
+   an independent [compliance-verifier.md](compliance-verifier.md) pass and
+   resolve every blocking finding before pushing.
+3. For new RFCs, RFC deletions, `status:` changes or substantive RFC
+   amendments, run an independent [rfc-reviewer.md](rfc-reviewer.md) pass
+   (`D8326-016`), answer every finding in a Disposition Ledger with
+   non-squashed delta commits until `VERDICT: pass` (`OBJECTIONS: 0`,
+   `CORRECTIONS: 0`, `UNRESOLVED-FEEDBACK: 0`), and record the passing block
+   under `## RFC review` in the PR body (or `EXEMPT: mechanical — <reason>`
+   for purely mechanical edits on existing RFCs, `REQ-GOV-025`).
+4. Run `npm run governance:sync`, `npm run lint:md`, `npm run check:refs`,
+   `npm run audit:refs`, `npm run guard -- --staged` and `npm run check`
+   (covering `lint:instructions`, `governance:sync -- --check`,
+   `agents:sync -- --check` and `trace -- --check`), resolving every failure
+   before opening the pull request.
+5. Record doc-review verdicts, compliance-verifier verdict, RFC review verdict,
+   `Test changes`, `Review after` (old -> new), `Depends on:` and
+   `Agent-Session:` (full session ID) in the pull request body, then run
+   `npm run pr:preflight` until it passes before `gh pr create --body-file`
+   (`AGENTS.md` step 6, `D40ff-003`, `D40ff-010`, `D65ce-023`, `D8326-016`).
+
+[rollout]: ../../rfcs/0016-change-delivery-lifecycle.md#decision-rollout
+[sources]: ../../rfcs/0021-developer-experience-and-releases.md#sources-standard

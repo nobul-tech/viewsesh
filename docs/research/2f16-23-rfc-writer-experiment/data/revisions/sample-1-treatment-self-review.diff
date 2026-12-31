@@ -1,0 +1,900 @@
+diff --git a/agents/rules/build.md b/agents/rules/build.md
+index 30094e2e..c3c50587 100644
+--- a/agents/rules/build.md
++++ b/agents/rules/build.md
+@@ -86,9 +86,10 @@ tooling, also read `rfcs/0040-governance-lifecycle.md#Requirements`
+ `D2ffd-001`, `004` to `006`, `D1062-001` to `003`, and `D1062-005`.
+ 
+ - `BLD-1` (`REQ-SEC-199`): Pin dependencies, tool binaries, and Actions by
+-  exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-131`, `231` to
+-  `233`), mapping every approved package and pin to its tool-evaluation record
+-  in `.github/tool-pins.json` (`REQ-BLD-132`, `D65ce-018`).
++  exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-131`, `233`,
++  `275`, `276`), mapping every approved package and pin to its
++  tool-evaluation record in `.github/tool-pins.json` (`REQ-BLD-132`,
++  `D65ce-018`).
+ - `BLD-2` (`REQ-BLD-076`): Keep scripts in TypeScript executed by Node, using
+   `.sh`/`.ps1` twins strictly for bootstrap (`D7141-035`, `D7141-083`).
+ - `BLD-3` (`REQ-HRN-102`): Land every PR as one attested squash commit via
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 0c916d59..a94aafc1 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -460,5 +460,5 @@ rows carry 1–3 sentence `rationale` and all-or-nothing `superseded_by`
+ | D1062-007 | Deduplicate agent context loading across repository guides, profiles, prompts, and delegations (`#452`): (1) root `AGENTS.md` instructs all agents to check whether a requested file is already loaded in context before re-reading it from disk (re-reading only when the target diff or worktree modifies the file or a base-commit review rule requires the base revision) and to use `npm run --silent rfc` (`--toc`, `--section`, `--req`, `--reqs --active`) instead of reading whole RFC files; (2) add `agents/profiles/compliance-verifier.md` (keeping decision indexes and RFCs under `search` rather than `read-full`) and wire it into required profiles and generated subagents via `tools/agent-sync/src/sync.ts`; (3) omit design-principles load directives from role-specific agent prompts and delegation prompts because design principles load globally — critical roles verify the deployed design-principles rule is loaded in context; (4) cite the deployed rule (for example `.agents/rules/design-principles.md` or the active harness always-on rule) when referring to design principles as system or user instructions, and cite `docs/design-principles.md` only when editing or auditing the canonical source itself. Failure (`D40ff-008`): sync checks, tests, and independent reviewers fail blocking when required profiles drift, role-specific prompts instruct loading design principles, or always-loaded files exceed budget; the author repairs the prompt, profile, or guide, runs `npm run agents:sync` and `npm test`, and reruns verification. | 2026-12-29 | commander | the commander, [session] (`[session id]`, step 931, 2026-12-29T22:58:53Z / 2026-12-29T14:58:53-08:00): "i think super simple for now like in AGENTS.md or GEMINI.md in repo asking all agents to check context first before loading files they are asked to load. the npm run rfc stull also belongs in AGENTS.md at repo level."; step 1021, 2026-12-30T00:11:12Z / 2026-12-29T16:11:12-08:00 (replying to RFI [session RFI]): "yes to the AGENTS.md, yes to compliance verifier sync, for the prompt of that agent as well as any other role speciic agent, never ask them to load design principles, delegates neither, because that should be loaded at the global agent level though other means. for agents where it is critical they should be asked to verify it's loaded. also it is confusing to have it in 2 places (as a rule and as the canonical source). when referring to it for system/user instructions it should always be referred to as the deployed rule to avoid doble loading, when we are working on the canonical content then obviously its source" (`#452`). | Auditing multi-delegate transcripts showed repeated re-reads of already-loaded root rules, full-file RFC reads instead of targeted slicing, and frequent `compliance-verifier` compactions caused by missing profile bounds and double-loading design principles. Keeping universal read-deduplication and RFC slicing in root `AGENTS.md`, bounding `compliance-verifier` with a synced context profile, and distinguishing the deployed always-on rule from canonical source edits eliminates redundant reads while preserving global rule fidelity. | |
+ | D2f16-010 | Fix the CodeQL Action bundle lookup test-first: the dependency gate and the daily pin updater (`ci:pin-bump`) read the bundle version that upstream already writes as `codeql-bundle-v<version>` without adding that prefix a second time, keep the bare version in `.github/tool-pins.json`, and write failing tests on fixtures in the real upstream shape before the fix. Wherever the pin updater now skips a CodeQL Action release it cannot resolve, it fails loudly instead. Failure action (`D40ff-008`): the pin job reports each unresolvable release with its tag, the bundle tag it requested and the HTTP status in its job summary and exits non-zero; the maintainer fixes the lookup or waits for the upstream release, then reruns `pins.yml`. | 2026-12-30 | commander | the commander, [session] (`[session id]`, line 5207, 2026-12-31T02:55:52Z / 2026-12-30T18:55:52-08:00), replying to RFI [session RFI] ("Fix the CodeQL gate bug as a new lane? ... Suggest: I file the issue from the mission's draft and launch a small test-first mission to fix both lines, then let `pin-bump` open one PR moving CodeQL to 4.39.7 and close #394 as superseded."): "11) yes, rfc, test driven and ahering to governance". | Upstream's `src/defaults.json` already prefixes the bundle version, so the doubled prefix made every CodeQL Action change fail the gate with a 404 and made the pin updater skip CodeQL without a word, the 4.39.7 security release included. The tests used a bare version unlike real upstream output, which hid the defect. | |
+ | D2f16-011 | The daily pin updater (`ci:pin-bump`) alone moves the CodeQL Action: Dependabot excludes `github/codeql-action`, as it already excludes `zizmorcore/zizmor-action`, so the Action's workflow commit SHAs and its `.github/tool-pins.json` entry move together in one pull request. Failure action (`D40ff-008`): the repository check fails when `.github/dependabot.yml` lets Dependabot propose `github/codeql-action`, naming the field and printing the required YAML; the author restores the exclusion and reruns `npm run check`. | 2026-12-30 | commander | the commander, [session] (`[session id]`, line 5207, 2026-12-31T02:55:52Z / 2026-12-30T18:55:52-08:00), replying to RFI [session RFI] ("Who owns CodeQL Action bumps? (CI design). Suggest: exclude `github/codeql-action` from Dependabot so `pin-bump` alone moves it, as is already done for `zizmor-action`; this needs an RFC-0008 amendment with a new requirement ID."): "12) yes as suggested". | Dependabot can change workflow SHAs but not `.github/tool-pins.json`, so every Dependabot CodeQL pull request failed the pin consistency check. Giving the pin updater sole ownership keeps both files in step, as was already done for zizmor-action. | |
+-| D2f16-012 | An approval by exception of a GitHub Action or tool covers its later releases. D7141-119's approval of CodeQL Action v4.39.3 covers same-major re-pins, so the move to 4.39.7 needs no new decision; more broadly, any commander decision that approves an Action or tool by explicit exception (such as D7141-093 and D7141-119) covers every later release of that same Action or tool, later major versions included, so a re-pin needs no new decision. The exception keeps its original kind (for D7141-093 and D7141-119, advisories in the npm packages the Action bundles) and extends to new advisories of that kind in later releases. Each re-pinned release still meets every other supply-chain rule: an exact pin (full commit SHA or exact version), the 30-day age rule or the security-release exception (D7141-070), a tool-evaluation record (including the record a new major line needs), and the advisory hard block for any advisory outside the exception, such as one against the Action's own code that the release does not fix. Failure action (D40ff-008): a re-pin that fails one of those rules fails the dependency gate naming the rule, and the author pins an eligible release, cites the advisory fix or adds the record, then reruns the gate. | 2026-12-30 | commander | the commander, [session] (`[session id]`, line 5207, 2026-12-31T02:55:52Z / 2026-12-30T18:55:52-08:00), replying to RFI [session RFI] ("Does the CodeQL exception cover re-pins? (tool approval). D7141-119 approves "CodeQL Action v4.39.3" by exception. Suggest: read it as covering same-major re-pins, so the move to 4.39.7 needs no new decision."): "14) yes, include that wording in the decision and formalize this rule in rfcs.  make it more leniant even than that"; line 5900, 2026-12-31T03:10:44Z / 2026-12-30T19:10:44-08:00, replying to RFI [session RFI] ("Wording of the re-pin decision, D2f16-012 (tool approval). Suggest yes to both: the exception covers later releases across major versions, and an advisory against the Action's own code still blocks."): "26) yes to both". | D7141-119 named one version, so read literally every routine or security re-pin, the CodeQL Action 4.39.7 fix for a high advisory included, would wait on a new commander decision. Carrying the exception forward keeps pins moving on the automated path while exact pins, the age rule, tool-evaluation records and advisory checks still guard each release. | |
+-| D2f16-014 | A release that fixes a high- or critical-severity advisory qualifies for the security fast track (D7141-070) for every approved package under all conditions, including a package approved only at exact versions: an exact-version approval no longer holds such a release back, so it passes without the 30-day wait and without a new decision. Otherwise an exact-version approval still covers only the versions it names, and the dependency gate and `npm run check:pins` accept it only at those versions, so other later versions of such a package, moderate- and low-severity fixes included, wait for the 30-day age rule (carried from D65ce-069). Each fast-tracked release is still pinned exactly, keeps its tool-evaluation record and meets the fast track's same-major and publisher checks; the advisory's own GitHub or OSV rating must be high or critical; a new transitive package such a fix pulls in still needs its own approval entry; and a listed exact version that leaves the lockfile through such a fix stays as a reported, non-failing stale entry until it is cleaned up. Failure action (D40ff-008): the dependency gate fails a release that lacks a high- or critical-severity advisory naming the fix, or fails another check, naming the package, the version and the missing criterion; the author cites the advisory, pins an eligible version or waits, then reruns the gate. | 2026-12-30 | commander | the commander, [session] (`[session id]`, line 5727, 2026-12-31T03:07:21Z / 2026-12-30T19:07:21-08:00), replying to RFI [session RFI] ("Security fast-track for version-scoped packages (supply-chain policy). With the facts above: should a package approved at an exact version be able to take a later security release under the fast-track rule? Today it cannot, which holds a high-severity `ws` fix until 2027-01-08. Suggest: yes, allow it, through an RFC amendment to REQ-BLD-231."): "13) yes absolutely, high sev fixes are approved fast tracked under all conditions, thats a decision"; line 6229, 2026-12-31T03:16:08Z / 2026-12-30T19:16:08-08:00, replying to RFI [session RFI] ("Wording of the fast-track decision, D2f16-014 (supply-chain policy). A high- or critical-severity fix passes without the 30-day wait for every approved package. Suggest the safer reading on your two calls: same major version only, and publisher verification still applies."): "28) yes as suggested". | Exact-version approvals of the Electron Forge tree shut those packages out of the security fast track, so a high-severity `ws` fix had to wait 30 days while the approved version stayed exposed. Letting high- and critical-severity fixes through for every package, while keeping same-major, publisher, pinning and record checks, closes that gap without loosening the age rule for anything else. | |
++| D2f16-012 | An approval by exception of a GitHub Action or tool covers its later releases. D7141-119's approval of CodeQL Action v4.39.3 covers same-major re-pins, so the move to 4.39.7 needs no new decision; more broadly, any commander decision that approves an Action or tool by explicit exception (such as D7141-093 and D7141-119) covers every later release of that same Action or tool, later major versions included, so a re-pin needs no new decision. The exception keeps its original kind (for D7141-093 and D7141-119, advisories in the npm packages the Action bundles) and extends to new advisories of that kind in later releases. Each re-pinned release still meets every other supply-chain rule: an exact pin (full commit SHA or exact version), the 30-day age rule or the security-release exception (D7141-070), a tool-evaluation record (including the record a new major line needs), and the advisory hard block for any advisory outside the exception, such as one against the Action's own code that the release does not fix. Failure action (D40ff-008): a re-pin that fails one of those rules fails the dependency gate naming the rule, and the author pins an eligible release, cites the advisory fix or adds the record, then reruns the gate. | 2026-12-30 | commander | the commander, [session] (`[session id]`, line 5207, 2026-12-31T02:55:52Z / 2026-12-30T18:55:52-08:00), replying to RFI [session RFI] ("Does the CodeQL exception cover re-pins? (tool approval). D7141-119 approves "CodeQL Action v4.39.3" by exception. Suggest: read it as covering same-major re-pins, so the move to 4.39.7 needs no new decision."): "14) yes, include that wording in the decision and formalize this rule in rfcs.  make it more leniant even than that"; line 5900, 2026-12-31T03:10:44Z / 2026-12-30T19:10:44-08:00, replying to RFI [session RFI] ("Wording of the re-pin decision, D2f16-012 (tool approval). Suggest yes to both: the exception covers later releases across major versions, and an advisory against the Action's own code still blocks."): "26) yes to both". | D7141-119 named one version, so read literally every routine or security re-pin, the CodeQL Action 4.39.7 fix for a high advisory included, would wait on a new commander decision. Carrying the exception forward keeps pins moving on the automated path while exact pins, the age rule, tool-evaluation records and advisory checks still guard each release. It extends D7141-093, which names no release, and D7141-119, which names the releases it approved. | |
++| D2f16-014 | A release that fixes a high- or critical-severity advisory qualifies for the security fast track (D7141-070) for every approved package under all conditions, including a package approved only at exact versions: an exact-version approval no longer holds such a release back, so it passes without the 30-day wait and without a new decision. Otherwise an exact-version approval still covers only the versions it names, and the dependency gate and `npm run check:pins` accept it only at those versions, so other later versions of such a package, moderate- and low-severity fixes included, wait for the 30-day age rule (carried from D65ce-069). Each release fast-tracked under this decision is still pinned exactly, keeps its tool-evaluation record and meets the fast track's same-major and publisher checks; the advisory's own GitHub or OSV rating must be high or critical; a new transitive package such a fix pulls in still needs its own approval entry; and a listed exact version that leaves the lockfile through such a fix stays as a reported, non-failing stale entry until it is cleaned up. Failure action (D40ff-008): the dependency gate fails a release that lacks a high- or critical-severity advisory naming the fix, or fails another check, naming the package, the version and the missing criterion; the author cites the advisory, pins an eligible version or waits, then reruns the gate. | 2026-12-30 | commander | the commander, [session] (`[session id]`, line 5727, 2026-12-31T03:07:21Z / 2026-12-30T19:07:21-08:00), replying to RFI [session RFI] ("Security fast-track for version-scoped packages (supply-chain policy). With the facts above: should a package approved at an exact version be able to take a later security release under the fast-track rule? Today it cannot, which holds a high-severity `ws` fix until 2027-01-08. Suggest: yes, allow it, through an RFC amendment to REQ-BLD-231."): "13) yes absolutely, high sev fixes are approved fast tracked under all conditions, thats a decision"; line 6229, 2026-12-31T03:16:08Z / 2026-12-30T19:16:08-08:00, replying to RFI [session RFI] ("Wording of the fast-track decision, D2f16-014 (supply-chain policy). A high- or critical-severity fix passes without the 30-day wait for every approved package. Suggest the safer reading on your two calls: same major version only, and publisher verification still applies."): "28) yes as suggested". | Exact-version approvals of the Electron Forge tree shut those packages out of the security fast track, so a high-severity `ws` fix had to wait 30 days while the approved version stayed exposed. Letting high- and critical-severity fixes through for every package, while keeping same-major, publisher, pinning and record checks, closes that gap without loosening the age rule for anything else. The other clause of D65ce-069, a requirement supersession in the threat model that is already carried out, is spent and needs no carry-over. | |
+diff --git a/docs/engineering/rfcs/0001-architecture-history.md b/docs/engineering/rfcs/0001-architecture-history.md
+index ef815af4..ec5c4ac0 100644
+--- a/docs/engineering/rfcs/0001-architecture-history.md
++++ b/docs/engineering/rfcs/0001-architecture-history.md
+@@ -9,6 +9,13 @@
+ Undated entries refer to 2026-12-08, with design review by mission 7141-19 for
+ v1.1 through v1.6.
+ 
++- v1.21 (2026-12-21, mission [mission]):
++  documents the v0.1 vs v0.2 desktop and CLI intake boundary (D65ce-001,
++  D65ce-006, #210) under Design ("CLI in packaged builds"), and reconciles
++  CLI dispatch (#377), renderer and bundled-document status (#204, #205,
++  #306, D65ce-004) and RFC-0002 upgrade, timestamp and deletion interfaces
++  (#252, #362, #367) at `29400c66` under Test plan. Accepted requirement
++  IDs and obligations remain unchanged.
+ - v1.20 (2026-12-15, mission 2882-53-rfc21, #173) clarifies the renderer
+   directory in development builds under D65ce-056 and fixes Markdown table
+   spacing and the display of REQ-UI-031's message. Obligations stand.
+diff --git a/docs/engineering/rfcs/0004-threat-model-history.md b/docs/engineering/rfcs/0004-threat-model-history.md
+index f895e108..8fd49e86 100644
+--- a/docs/engineering/rfcs/0004-threat-model-history.md
++++ b/docs/engineering/rfcs/0004-threat-model-history.md
+@@ -4,11 +4,17 @@
+ - Normative status: Non-normative reference (requirements live exclusively in
+   RFC-0004)
+ 
+-Archived `Versions:` entries (`v1.0` to `v1.29`, newest first) moved verbatim
++Archived `Versions:` entries (`v1.0` to `v1.30`, newest first) moved verbatim
+ from `RFC-0004` (`REQ-GOV-016`, `D8326-004`).
+ 
+ ## Versions
+ 
++- v1.30 (2026-12-22, mission [mission]) moves the
++  threat verification matrix (`TC-0004-01`) into
++  `0004-threat-model-test-plan.md`, archives `v1.0` to `v1.27` in `-history.md`
++  and adds `## Supplements` while keeping `### Threats` and all 17 requirement
++  rows verbatim (`REQ-GOV-016` to `019`, `D8326-004`, `D8326-010`,
++  `D8326-014`).
+ - v1.29 (2026-12-21, mission [mission]; no
+   requirement changed, D7141-041): maps RFC-0012 REQ-SEC-474 in place of
+   superseded 472 in T12 (D8326-002, #379).
+diff --git a/docs/engineering/rfcs/0004-threat-model-test-plan.md b/docs/engineering/rfcs/0004-threat-model-test-plan.md
+index 977de692..5027a846 100644
+--- a/docs/engineering/rfcs/0004-threat-model-test-plan.md
++++ b/docs/engineering/rfcs/0004-threat-model-test-plan.md
+@@ -11,7 +11,7 @@ Verification matrix for `RFC-0004` (`D8326-010`).
+ | Layer | Proves |
+ | ------- | -------- |
+ | A script over `rfcs/`: every `REQ-SEC` ID defined in any RFC and not marked superseded is in the threat table; a fixture `REQ-SEC` requirement marked superseded passes unmapped | REQ-SEC-150 |
+-| Unit and CI over recorded full packuments, advisories and lockfile diffs: unknown, unpinned, `<30d` (direct or unapproved transitive, D717a-014) or unlisted in `.github/tool-pins.json` `approvedPackages` each exits 1 with eligibility UTC and remedy; a `<30d` patch/minor of an approved package in the same major line passes only with SLSA/OIDC `trustedPublisher` or prior `maintainers` overlap and non-withdrawn GHSA, repo-GHSA, OSV or cited release notes, while withdrawn advisory, major bump, unverified publisher change or unapproved transitive fails; API error retries 3x then exits 2 fail closed; after installing via `--min-release-age-exclude=<pkg>`, `npm ci` installs the locked version; a version that a version-scoped `approvedPackages` entry lists under a commander decision passes (RFC-0008 REQ-BLD-231) | REQ-SEC-199 |
++| Unit and CI over recorded full packuments, advisories and lockfile diffs: unknown, unpinned, `<30d` (direct or unapproved transitive, D717a-014) or unlisted in `.github/tool-pins.json` `approvedPackages` each exits 1 with eligibility UTC and remedy; a `<30d` patch/minor of an approved package in the same major line passes only with SLSA/OIDC `trustedPublisher` or prior `maintainers` overlap and non-withdrawn GHSA, repo-GHSA, OSV or cited release notes, while withdrawn advisory, major bump, unverified publisher change or unapproved transitive fails; API error retries 3x then exits 2 fail closed; after installing via `--min-release-age-exclude=<pkg>`, `npm ci` installs the locked version; a version that a version-scoped `approvedPackages` entry lists under a commander decision passes (RFC-0008 REQ-BLD-275) | REQ-SEC-199 |
+ | Workflow lint over `.github/workflows/`: an unpinned Action fails | REQ-SEC-152 |
+ | A release dry run: the checksums verify, `gh attestation verify` passes, and the SBOM lists every npm dependency, Electron included | REQ-SEC-153 |
+ | A commit with a planted fake token fails pre-commit and CI; an allow-listed synthetic token passes | REQ-SEC-154 |
+diff --git a/docs/engineering/rfcs/0008-repository-build-release-test-plan.md b/docs/engineering/rfcs/0008-repository-build-release-test-plan.md
+index af67098a..40ee920e 100644
+--- a/docs/engineering/rfcs/0008-repository-build-release-test-plan.md
++++ b/docs/engineering/rfcs/0008-repository-build-release-test-plan.md
+@@ -5,7 +5,7 @@
+   RFC-0008)
+ 
+ Verification catalog for RFC-0008 (`REQ-BLD-001` through `REQ-BLD-236` and
+-`REQ-BLD-270` through `REQ-BLD-276`, referenced from
++`REQ-BLD-270` through `REQ-BLD-277`, referenced from
+ [RFC-0008, "Test plan"](../../../rfcs/0008-repository-build-release.md#test-plan),
+ `D8326-010`).
+ 
+@@ -30,9 +30,9 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
+ | TC-0008-10 | REQ-BLD-008, 009, 010, 013 | Unit: `.node-version` and `packageManager` are exact releases; workflow check: every Node job but `bootstrap` downloads the official Node archive of `.node-version`'s release and checks its SHA-256 against `tool-pins.json`, installs the `packageManager` npm, then checks that `npm --version` prints that release on each OS, and installs Node no other way; a generated archive with one changed byte fails the setup step; the `floor` job switches to the `tool-pins.json` floor release only after `npm ci`; the `electron` job's test steps run under Electron, checked by a test that fails unless `process.versions.electron` is the pinned release; the `floor` job's floor release comes the same way, checked against its `tool-pins.json` SHA-256 |
+ | TC-0008-11 | REQ-BLD-011, 012, 014 | Unit: each workspace's `engines.node`, core's and CLI's equal to `>=` the `tool-pins.json` floor; a range in any of the four dependency fields fails |
+ | TC-0008-12 | REQ-BLD-015 | A generated package with an install script outside `allowScripts`: `npm ci` fails; on the macOS runner, `npm ci` of the real lockfile passes with the `fsevents` entry |
+-| TC-0008-13 | REQ-BLD-233 | Unit over recorded full packuments, advisories and lockfile diffs (#291, #292): `<30d` direct or unapproved transitive (D717a-014) or unlisted `approvedPackages` entry exits 1 with eligibility UTC and remedy; `<30d` patch/minor of an approved package passes only with same major and strictly higher version, SLSA/OIDC `trustedPublisher` or prior `maintainers` overlap, and non-withdrawn GHSA, repo-GHSA, OSV or release notes; same-major downgrades report distinct `downgrade (<prev> -> <ver>)` rather than `major bump (<prev> -> <ver>)`; API error retries 3x then exits 2 fail closed; the version-scoped exception is REQ-BLD-275's rows |
+-| TC-0008-14 | REQ-BLD-275 (superseding REQ-BLD-231) | Unit over generated lockfile diffs, `docs/decisions.md` at merge base and packuments, some recorded from registry.npmjs.org (#186, #292): a `<30d` transitive and a `<30d` direct version listed by a version-scoped entry whose `reason` resolves to a `By = commander` row at the merge base pass; malformed `versions` items, head-only or non-commander `reason`, or any unlisted `<30d` version each exit 1 naming package, field or version, timestamps, approved versions and narrower repair, even when release notes or a moderate or low advisory would meet D7141-070 (the high and critical cases are TC-0008-106); a `>=30d` version it does not list passes |
+-| TC-0008-15 | REQ-BLD-276 (superseding REQ-BLD-232) | Unit over generated `.github/tool-pins.json`, `docs/decisions.md` and `package-lock.json` files (#186, #292): a record-path value and a valid version-scoped object pass; an object with a missing or unsafe `record`, an empty, non-string or non-exact `versions` item, a version absent from `package-lock.json` with no higher same-major version there (the stale-entry cases are TC-0008-107), a missing or non-commander `reason`, or an extra field each exit non-zero naming key, field, offending value and repair |
++| TC-0008-13 | REQ-BLD-233 | Unit over recorded full packuments, advisories and lockfile diffs (#291, #292): `<30d` direct or unapproved transitive (D717a-014) or unlisted `approvedPackages` entry exits 1 with eligibility UTC and remedy; `<30d` patch/minor of an approved package passes only with same major and strictly higher version, SLSA/OIDC `trustedPublisher` or prior `maintainers` overlap, and non-withdrawn GHSA, repo-GHSA, OSV or release notes; same-major downgrades report distinct `downgrade (<prev> -> <ver>)` rather than `major bump (<prev> -> <ver>)`; API error retries 3x then exits 2 fail closed; the version-scoped cases are TC-0008-14 and TC-0008-116 |
++| TC-0008-14 | REQ-BLD-275 (superseding REQ-BLD-231) | Unit over generated lockfile diffs, `docs/decisions.md` at merge base and packuments, some recorded from registry.npmjs.org (#186, #292): a `<30d` transitive and a `<30d` direct version listed by a version-scoped entry whose `reason` resolves to a `By = commander` row at the merge base pass; malformed `versions` items, head-only or non-commander `reason`, or any unlisted `<30d` version each exit 1 naming package, field or version, timestamps, approved versions and narrower repair, even when release notes or a moderate or low advisory would meet D7141-070 (the high and critical cases are TC-0008-116); a `>=30d` version it does not list passes |
++| TC-0008-15 | REQ-BLD-276 (superseding REQ-BLD-232) | Unit over generated `.github/tool-pins.json`, `docs/decisions.md` and `package-lock.json` files (#186, #292): a record-path value and a valid version-scoped object pass; an object with a missing or unsafe `record`, an empty, non-string or non-exact `versions` item, a version that is neither present in `package-lock.json` nor stale (the present and stale cases are TC-0008-117), a missing or non-commander `reason`, or an extra field each exit non-zero naming key, field, offending value and repair |
+ | TC-0008-16 | REQ-BLD-131 | Unit over generated PRs per "Toolchain pins" row: peeled Action tag Release `published_at` (untagged fails), `codeql-action` `src/defaults.json` `bundleVersion` `max(action, bundle)`, `zizmor-action` `support/locks/` compatibility, Node `max(index.json, published_at)`, Python `max(tagger, python.org)`, npm `time`, CLI `published_at` and `tool-pins.json` record map; `<30d` or unmapped exits 1 with remedy; API error retries 3x then exits 2 |
+ | TC-0008-17 | REQ-BLD-132 | Unit over generated workflows, version files and `.github/tool-pins.json`: single machine source covering `approvedPackages`, Node 26/floor 24 (5 platforms + `sqlite`), Python 3.15, npm, atomic `zizmor` Action SHA + `with.version`, `codeql` bundle, and 5-platform `gh`/`gitleaks`/`actionlint` with archive `path` templates; any mismatch or missing field exits non-zero naming key and file; human `.md` records stay unedited by `ci:pin-bump` |
+ | TC-0008-18 | REQ-BLD-133 | Unit with recorded feeds and injected clock: daily `ci:pin-bump` moves eligible pins (Node via `max(index.json, published_at)` + `deps/sqlite/sqlite3.h`, Python via `python.org` + `actions/python-versions`, CLI via `asset.digest` + `*_checksums.txt`, atomic `zizmor-action` SHA + `with.version`), leaves `models.json` untouched (D7141-117) and edits zero `.md` files (D717a-013), uses `viewsesh-bot` (`contents`/`pull-requests`/`workflows: write`, D717a-015); unset App secrets exits 0 with pending summary; lagging `python-versions` skips cleanly; checksum mismatch or HTTP 403 fails closed |
+@@ -98,7 +98,7 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
+ | TC-0008-78 | REQ-BLD-083 | Workflow check of `release.yml`: npm publishing happens only in `publish`, with provenance and the release's version |
+ | TC-0008-79 | REQ-BLD-084 | Unit: a generated asset list with one misnamed asset fails the name check before `publish`, naming it; the update-feed names, a `-setup.exe` and `-full.nupkg` pair and the four SBOM names (`desktop` and `cli`, `cdx` and `spdx`) pass, and `viewsesh-<version>-sbom.json` fails |
+ | TC-0008-80 | REQ-BLD-085 | Unit: release notes generated from a matrix result with a CI row, a manual-run row and a row with no run give each row's status |
+-| TC-0008-81 | REQ-BLD-069, 070, 129 | Unit over `.github/dependabot.yml` and `.github/CODEOWNERS`: daily schedule, `cooldown.default-days: 30` (REQ-SEC-199, no `cooldown.exclude`), `ignore: version-update:semver-major`, split npm groups (`dev-tooling`, `app-runtime`, `test-stack`, `search-runtime`), `zizmorcore/zizmor-action` excluded, and actionable error output on mismatch; an unowned path fails; every level-3 path has its own line |
++| TC-0008-81 | REQ-BLD-069, 070 | Unit over `.github/CODEOWNERS`: an unowned path fails; every level-3 path has its own line (the `.github/dependabot.yml` cases are TC-0008-112) |
+ | TC-0008-82 | REQ-BLD-071, 072 | `bootstrap` job per OS before Node setup: with a wrong Node release it exits non-zero naming `.node-version`; with the right one it runs `npm ci` and the smoke test, and a failing smoke test makes it exit non-zero |
+ | TC-0008-83 | REQ-BLD-180 | Unit over a generated repository holding a copy of the root `.gitignore`, with an empty global excludes file: `.DS_Store` and `._x` at the root, one directory down and three down, and `._x.ts` beside a source file, are each ignored by a `.gitignore` line; a `.DS_Store.md` and `x._y` are not |
+ | TC-0008-84 | REQ-BLD-181 | Unit over generated repositories: a tracked `.DS_Store` and a tracked `docs/._a.md` each fail, naming the path and `git rm --cached`; untracked ones and `x._y` pass; the repository itself passes |
+@@ -118,10 +118,11 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
+ | TC-0008-98 | REQ-BLD-229 | Unit over the live committed repository: `npm run inventory -- --check` passes with zero unclassified tracked files or derived directories and zero stale exceptions |
+ | TC-0008-99 | REQ-BLD-230 | Unit and cross-reader interoperability over the public synthetic test vector of Design, "Canonical update manifest contract (#386)": both `tools/ci/src/release.ts` (`verifyReleaseManifest`) and `apps/desktop/src/updates/verify.ts` (`verifySignedManifest`) accept the exact signed 1,172-byte `files`-array manifest; a flipped manifest byte, altered `size`, altered `sha256`, duplicate `asset` or `(platform, arch, route, role)` and legacy `assets`-map JSON each exit non-zero before `publish` naming the rejected entry, field and remedy |
+ | TC-0008-100 | REQ-BLD-236 | Behavioural cases of [RFC-0014](../../../rfcs/0014-harness-evaluation.md) (`REQ-HRN-236`), accepted at a `pass^3` of `1` (`F-BLD-043`, `D1062-006`): a new or modified `[property]` test using a deterministic replay seed (`VIEWSESH_PROP_SEED` or helper parameter, rejecting invalid seeds per `REQ-HRN-071`) over `>= 100` boundary, applicable malformed and randomized cases that prints the failing seed on failure, an exhaustive finite-domain proof enumerating 100% of its declared input space (such as the 12-case fence loop at `tools/ci/test/pr-body-property.test.ts:82-97`), a synthetic worker-spawning fixture supporting `VIEWSESH_PROP_SEED`/helper seed override with fail-closed invalid-seed rejection and asserting `>= 100` inner generated records within `REQ-BLD-110`'s 60 s ceiling, and an untouched grandfathered `passing` suite (`F-DLV-010`) each pass independent review; negative controls: a three-case hardcoded loop tagged `property:`, an unseeded `Math.random()` generator, a seeded generator running only 25 cases without a finite-domain or `REQ-BLD-110` inner-record basis, a generator omitting applicable malformed inputs, a generator accepting malformed `VIEWSESH_PROP_SEED` silently, and a seeded generator omitting the seed from failure diagnostics each fail independent review as `BLOCKING` naming the test and required repair |
+-| TC-0008-101 | REQ-BLD-270 | Unit over recorded responses in the upstream shape (`src/defaults.json` holding `"bundleVersion": "codeql-bundle-v2.27.4"`, bundle Release tag `codeql-bundle-v2.27.4`), run against both `ci:dependency-gate` and `ci:pin-bump` (`D2f16-010`): prefixed `codeql-bundle-v2.27.4` and bare `2.27.4` each request only `releases/tags/codeql-bundle-v2.27.4` and yield the same `max(action, bundle)` age; `ci:pin-bump` moving to a release whose `bundleVersion` is `codeql-bundle-v2.27.7` writes bare `2.27.7` to `actions.codeql.bundleVersion`; negative controls: the request log holds zero requests for `codeql-bundle-vcodeql-bundle-v2.27.4`, `vcodeql-bundle-v2.27.4` or `v2.27.4`; a missing `bundleVersion`, `codeql-bundle-v2.27`, `codeql-bundle-vX` and doubled `codeql-bundle-vcodeql-bundle-v2.27.4` each make the gate exit 1 naming the Action SHA, the raw value and the remedy; a bundle Release HTTP 404 makes the gate exit 1 naming the Action SHA and requested tag `codeql-bundle-v2.27.4`; HTTP 500 on the bundle Release three times makes the gate exit 2 naming endpoint and status; the same inputs in `ci:pin-bump` produce TC-0008-102's summary line and exit 1 |
+-| TC-0008-102 | REQ-BLD-271 | Unit with recorded feeds and injected clock over `ci:pin-bump` (`D2f16-010`): all CodeQL candidates resolvable exits 0; a resolvable candidate aged 10 days with no qualifying advisory is listed pending in the job summary, opens nothing and leaves exit 0; negative controls: a newer CodeQL release whose tag SHA lookup returns HTTP 404, whose `bundleVersion` is `codeql-bundle-vX`, or whose bundle Release returns HTTP 404 each write one job-summary line naming the Action tag, the requested URL or bundle tag and the HTTP status or parse error, open zero pull requests for that candidate and exit 1 after the summary is written, while an eligible `gh` pin in the same run still gets its pull request and an older resolvable eligible CodeQL candidate still gets its own |
+-| TC-0008-103 | REQ-BLD-272 (superseding REQ-BLD-129) | Unit over the live `.github/dependabot.yml` and generated variants (`D2f16-011`): daily schedules, `cooldown.default-days: 30` with no `cooldown.exclude`, `semver-major` ignore, four npm groups and both `zizmorcore/zizmor-action` and `github/codeql-action` in `ignore` and in the `github-actions` group's `exclude-patterns` pass; negative controls: a variant missing the `github/codeql-action` `ignore` entry, one missing it from `exclude-patterns`, one missing either `zizmorcore/zizmor-action` entry, a weekly schedule, a 7-day cooldown, a `cooldown.exclude` list, a missing `semver-major` ignore and merged npm groups each exit non-zero naming the ecosystem, the field and each missing exclusion and print the required YAML snippet |
+-| TC-0008-104 | REQ-BLD-273 | Unit with recorded feeds, injected clock and a generated repository over `ci:pin-bump` (`D2f16-011`): with `github/codeql-action/init@<sha> # v4.39.3` and `github/codeql-action/analyze@<sha> # v4.39.3` in `codeql.yml`, one pull request rewrites both references and `actions.codeql` `sha`, `tag`, `version` and bare `bundleVersion` to the newest pinned-major release whose `max(action, bundle)` age is at least 30 days (or that qualifies under `D7141-070`), skips a newer 10-day-old release without an advisory, and edits zero `.md` files; negative controls: a third reference whose SHA or `# v<X.Y.Z>` comment the rewrite would leave at the old value opens zero pull requests, names the file and line in the job summary and exits 1; a generated tree whose `actions.codeql.sha` differs from the workflow SHA fails REQ-BLD-132's check naming the key and file |
+-| TC-0008-105 | REQ-BLD-274 | Unit over generated pull requests, `.github/tool-pins.json` and recorded `GET /repos/<owner>/<repo>/security-advisories` responses for `ci:dependency-gate` (`D2f16-012`): CodeQL Action `v4.39.7` passes against `GHSA-r4rr-x8p7-qv2x` (`>= 4.0.0, < 4.39.7`, patched `4.39.7`); a later-major re-pin (`v4` to `v5`) of an Action approved by exception, 30 days old, with an unscoped `approvedPackages` record entry and no new decision passes; a withdrawn advisory covering the new release is ignored; `ci:pin-bump` proposes an eligible re-pin with no decision ID; negative controls: `v4.39.5` exits 1 naming the pin, `GHSA-r4rr-x8p7-qv2x`, range `>= 4.0.0, < 4.39.7`, patched `4.39.7` and the remedy to pin the patched release; an advisory with no patched version covering the new release exits 1 the same way; the later-major re-pin aged 10 days with no advisory exits 1 on the age rule with eligibility UTC; a re-pin whose key is absent from `approvedPackages` exits 1 naming the missing record; a 7-character SHA exits 1 naming the pin; HTTP 500 on the advisories endpoint three times exits 2 naming endpoint and status |
+-| TC-0008-106 | REQ-BLD-275 | Unit over generated lockfile diffs, `docs/decisions.md` at merge base, recorded packuments and recorded GHSA and OSV advisory responses in their upstream shape (GHSA `severity`, OSV `database_specific.severity`) for `ci:dependency-gate` (`D2f16-014`): `ws` version-scoped at `8.23.0`, lockfile moving to `8.23.2` published 5 days earlier, `GHSA-rx28-c24h-x234` rated `high` and publisher verified passes with no new decision; the same with a `critical` rating passes; the same rated `high` through OSV `database_specific.severity` alone passes; negative controls: a `moderate` rating exits 1 naming `ws`, `8.23.2`, timestamps, approved versions, severity `moderate` and the narrower remedy; a `low` rating exits 1 the same way; release notes only exits 1 naming severity `none`; a withdrawn `high` advisory exits 1 naming severity `none`; `8.23.0` to `9.0.0` with a `high` advisory exits 1 as `major bump (8.23.0 -> 9.0.0)`; `8.23.0` to `8.22.0` exits 1 as a downgrade; a publisher mismatch exits 1 naming the publisher criterion; a new unapproved transitive package added in the same pull request exits 1 under REQ-BLD-233 naming that package |
+-| TC-0008-107 | REQ-BLD-276 | Unit over generated `.github/tool-pins.json`, `docs/decisions.md` and `package-lock.json` files for `npm run check:pins` (`D2f16-014`): a `ws` entry listing `8.23.0` with the lockfile at `8.23.0` exits 0 with no warning; the entry listing `8.23.0` with the lockfile at `8.23.2` exits 0 and prints one stale-entry warning naming `ws`, `8.23.0` and `8.23.2`; negative controls: the lockfile at `8.22.0` exits non-zero naming the key, field, `8.23.0` and the repair; the lockfile at `9.0.0` only exits non-zero the same way; `ws` absent from the lockfile exits non-zero the same way |
++| TC-0008-110 | REQ-BLD-270 | Unit over recorded responses in the upstream shape (S23: `src/defaults.json` holds `"bundleVersion": "codeql-bundle-v2.27.4"` at `v4.39.3` and `"codeql-bundle-v2.27.7"` at `v4.39.7`), run against both `ci:dependency-gate` and `ci:pin-bump` (`D2f16-010`): prefixed `codeql-bundle-v2.27.4` and bare `2.27.4` each request only `releases/tags/codeql-bundle-v2.27.4` and yield the same `max(action, bundle)` age; with the Action Release 40 days old the gate passes when the bundle Release is 40 days old and exits 1 on the age rule naming the bundle's eligibility UTC when it is 10 days old; `ci:pin-bump` moving to a release whose `bundleVersion` is `codeql-bundle-v2.27.7` writes bare `2.27.7` to `actions.codeql.bundleVersion`; HTTP 500 on the bundle Release three times and then HTTP 200 passes after four requests for that one tag; negative controls: the request log holds zero requests for `codeql-bundle-vcodeql-bundle-v2.27.4`, `vcodeql-bundle-v2.27.4` or `v2.27.4`; HTTP 404 on `src/defaults.json`, a missing `bundleVersion`, `codeql-bundle-v2.27`, `codeql-bundle-vX`, `codeql-bundle-v2.27.4-rc1`, `codeql-bundle-v2.27.4/../../releases`, `codeql-bundle-v2.27.4` with a leading or trailing space and doubled `codeql-bundle-vcodeql-bundle-v2.27.4` each make the gate exit 1 naming the Action SHA, the raw value and the remedy to pin an Action release whose bundle Release exists, with zero bundle Release requests; a bundle Release HTTP 404 makes the gate exit 1 naming the Action SHA, requested tag `codeql-bundle-v2.27.4` and that remedy; HTTP 500 on all four attempts for the bundle Release, and likewise for `src/defaults.json`, makes the gate exit 2 naming endpoint and status; the same inputs in `ci:pin-bump` produce TC-0008-111's summary line and exit 1 |
++| TC-0008-111 | REQ-BLD-271 | Unit with recorded feeds and injected clock over `ci:pin-bump` (`D2f16-010`): all CodeQL lookups resolving exits 0; a resolvable candidate aged 10 days outside REQ-BLD-273's fast track is listed pending in the job summary, opens nothing and leaves exit 0; a tag SHA lookup returning HTTP 500 three times and then HTTP 200 resolves with exit 0; with App secrets unset and every lookup resolved the run exits 0 listing pending bumps; negative controls: a newer CodeQL release whose tag SHA lookup returns HTTP 404, whose tag SHA lookup returns HTTP 500 on all four attempts, whose `bundleVersion` is `codeql-bundle-vX`, or whose bundle Release returns HTTP 404 each write one job-summary line naming the Action tag, the requested URL or bundle tag and the HTTP status or parse error, open or update zero pull requests for that candidate and exit 1 after the summary is written, while an eligible `gh` pin in the same run still gets its pull request and the one CodeQL pull request targets the newest resolvable eligible candidate; the releases list returning HTTP 500 on all four attempts, the advisories endpoint doing the same, a generated advisory whose entry for the Action has range `< codeql-bundle-20210304`, and a tenth advisories page that names a next page each write one line naming `releases list` or `advisories`, the URL and the status, raw range or page limit, open or update zero CodeQL pull requests, still open the `gh` pull request and exit 1; each negative control repeated with App secrets unset exits 1 with its summary line and zero pull requests |
++| TC-0008-112 | REQ-BLD-272 (superseding REQ-BLD-129) | Unit over the live `.github/dependabot.yml` and generated variants (`D2f16-011`): daily schedules, `cooldown.default-days: 30` with no `cooldown.exclude`, `semver-major` ignore, four npm groups and both `zizmorcore/zizmor-action` and `github/codeql-action` in `ignore` and in the `github-actions` group's `exclude-patterns` pass; negative controls: a variant missing the `github/codeql-action` `ignore` entry, one missing it from `exclude-patterns`, one missing either `zizmorcore/zizmor-action` entry, a weekly schedule, a 7-day cooldown, a `cooldown.exclude` list, a missing `semver-major` ignore and merged npm groups each exit non-zero naming the ecosystem, the field and each missing exclusion and print the required YAML snippet |
++| TC-0008-113 | REQ-BLD-273 | Unit with recorded feeds, injected clock and a generated repository over `ci:pin-bump` (`D2f16-011`), holding `github/codeql-action/init@<sha> # v4.39.3` and `github/codeql-action/analyze@<sha> # v4.39.3` in `.github/workflows/codeql.yml`, a third reference in `.github/workflows/extra.yaml`, a fourth in `.github/actions/scan/action.yml`, a header comment in `codeql.yml` that names `v4.39.3`, a generated releases list holding `v4.39.5` (40 days old), `v4.39.7` (10 days old), `v4.39.9` (1 day old), `v5.0.0` (40 days old), a pre-release `v4.40.0`, a draft `v4.39.8` and bundle Release `codeql-bundle-v2.27.7`, and advisories per case: with the recorded advisories of S24 (`GHSA-r4rr-x8p7-qv2x` includes the pinned `4.39.3`, patched `4.39.7`) one pull request rewrites all four references and `actions.codeql` `sha`, `tag`, `version` and bare `bundleVersion` to `v4.39.7` under the fast track and names `GHSA-r4rr-x8p7-qv2x` in its body, excludes `v4.39.5` with a summary line naming that GHSA ID, lists `v4.39.9` pending, ignores `v5.0.0`, the pre-release, the draft and the bundle Release, leaves the header comment as it was and edits zero `.md` files, and that pull request passes `ci:dependency-gate` under REQ-BLD-131 and REQ-BLD-277; with an empty advisory list the pull request targets `v4.39.5` and `v4.39.7` and `v4.39.9` are listed pending; with one generated advisory whose entry `< 4.39.0` leaves the current pin outside its range, and with the `>= 4.0.0 and < 4.39.7` entry of S24 changed to an empty `patched_versions` or to `4.39.7, 3.39.7`, no candidate takes the fast track: the first targets `v4.39.5` as with the empty list and the other two, which exclude `v4.39.5`, open nothing and list `v4.39.7` and `v4.39.9` pending; a rerun while a CodeQL pull request is open updates it and leaves one open CodeQL pull request; negative controls: a `uses:` line with no `# v<X.Y.Z>` comment, and a fifth reference pinned to a SHA other than `actions.codeql.sha`, each open or update zero CodeQL pull requests, name the file and line in the job summary, still open an eligible `gh` pull request and exit 1, with App secrets set and unset; HTTP 403 on the `workflows: write` push opens no CodeQL pull request and prints REQ-BLD-133's App permission remediation; a generated tree whose `actions.codeql.sha` differs from the workflow SHA fails REQ-BLD-132's check naming the key and file |
++| TC-0008-114 | REQ-BLD-274 | Unit over generated pull requests, `.github/tool-pins.json` and `docs/decisions.md` for `ci:dependency-gate` (`D2f16-012`): `github/codeql-action` moving from `v4.39.3` to a generated `v5.0.0` aged 30 days, in a pull request that also changes `docs/engineering/tool-evaluations/codeql-action.md` and adds no decision row, passes; a same-major move from `v4.39.3` to `v4.39.7` with the record file unchanged passes this row; `zizmorcore/zizmor-action`, which D7141-093 and D7141-119 leave out, moving from `v0.9.2` to a generated `v1.0.0` aged 30 days with `docs/engineering/tool-evaluations/zizmor.md` changed passes the same way; negative controls: the `v5.0.0` move with the record file unchanged exits 1 naming the pin, major versions `4` and `5`, the record path and the remedy to add the new major line's evaluation; a move from `v4.39.3` to an earlier major `v3.39.7` with the record unchanged, and the `zizmor-action` `v1.0.0` move with its record unchanged, each exit 1 the same way; a move whose merge-base SHA resolves to no release, with the record unchanged, exits 1 the same way; the `v5.0.0` move aged 10 days with the record changed exits 1 under REQ-BLD-131's age rule with eligibility UTC; a move whose `<owner>/<repo>` key is absent from `approvedPackages` exits 1 under REQ-BLD-131 naming the missing record |
++| TC-0008-115 | REQ-BLD-277 | Unit over generated pull requests and the response of `GET /repos/github/codeql-action/security-advisories?per_page=100` replayed as recorded (S24: `GHSA-r4rr-x8p7-qv2x` with Action entries `>= 4.0.0 and < 4.39.7` patched `4.39.7` and `< 3.39.7` patched `3.39.7`; `GHSA-vqf5-2xx6-9wfm` with Action entry `>= 3.26.11 and <= 3.28.2, or >= 2.26.11 and < 3` patched `3.28.3` and a `CodeQL CLI` entry `>= 2.9.2`; `GHSA-g36v-2xff-pv5m` with a `CodeQL runner` entry `< codeql-bundle-20210304`) for `ci:dependency-gate` (`D2f16-012`): `v4.39.7` and `v3.39.7` each pass, the `CodeQL CLI` and `CodeQL runner` entries being ignored; a generated withdrawn advisory whose Action entry includes the new release is ignored; `zizmorcore/zizmor-action` with an empty advisory list passes; HTTP 500 three times and then HTTP 200 passes; negative controls: `v4.39.5` exits 1 naming the pin, `GHSA-r4rr-x8p7-qv2x`, range `>= 4.0.0 and < 4.39.7`, patched `4.39.7` and the remedy to pin a release outside the range, although the other entry is patched at `3.39.7`; `v3.28.0` and `v2.27.0` each exit 1 naming `GHSA-r4rr-x8p7-qv2x` with range `< 3.39.7` and `GHSA-vqf5-2xx6-9wfm`, which they match through the first and the second alternative of its `, or` range; a generated Action entry with an empty `patched_versions` that includes the new release exits 1 naming `none`; a generated second page reached through `Link` `rel="next"` whose Action entry includes the new release exits 1 naming its GHSA ID; a pull request whose `# v4.39.7` comment sits on the commit SHA of release tag `v4.39.5` exits 1 as `4.39.5`; a generated Action entry with range `< codeql-bundle-20210304` exits 1 fail closed naming its GHSA ID and the raw range; a release tag `v4.39.7-beta` exits 1 fail closed naming the tag; a tenth page that names a next page exits 1 fail closed naming the page limit; HTTP 500 on all four attempts exits 2 naming endpoint and status |
++| TC-0008-116 | REQ-BLD-275 | Unit over generated lockfile diffs, `docs/decisions.md` at merge base, recorded packuments and the two lookup responses of S25 replayed as recorded (`GET /advisories?ecosystem=npm&affects=ws&per_page=100`: twelve advisories, among them `GHSA-rx28-c24h-x234`, `severity` `high`, entry `>= 8.0.0, < 8.23.2` with `first_patched_version` `8.23.2`, and `GHSA-8862-65x6-997w`, `high`, entry `>= 8.0.0, < 8.23.4` patched `8.23.4`; `POST https://api.osv.dev/v1/query` for `ws` at `8.23.0`: four records rated `HIGH`, among them `GHSA-rx28-c24h-x234` with `introduced` `8.0.0` and `fixed` `8.23.2`) for `ci:dependency-gate` (`D2f16-014`): `ws` version-scoped at `8.23.0`, the lockfile entry moving from `8.23.0` to `8.23.2` published 5 days earlier with a verified publisher, passes with no new decision and prints `ws`, `8.23.2` and `GHSA-rx28-c24h-x234`; the move from `8.23.0` to `8.23.4` passes naming `GHSA-8862-65x6-997w` or `GHSA-25qv-j4h4-x525`; generated variants pass with `severity` `critical`, with an empty GitHub response beside the OSV records, with every GitHub advisory rated `medium` beside the OSV records rated `HIGH`, and for a package moving from `0.4.1` to a first patched `0.5.0` rated `high`; with `8.23.1` listed and published 5 days earlier, the lockfile moving from `8.23.2` down to `8.23.1` passes as a listed exact version; negative controls: every GitHub advisory rated `medium` beside every OSV record rated `MODERATE` exits 1 naming `ws`, `8.23.2`, timestamps, approved versions, severity `moderate`, the unmet criterion and the narrower remedy; `low` ratings exit 1 the same way; no advisory in either source, with release notes and a pull-request body that cite the GHSA ID, exits 1 naming severity `none`; the `high` advisories withdrawn in both sources exit 1 naming `none`; both sources' `high` entries naming package `ws-extra` exit 1 naming `none`; both sources' `high` entries with a range from `8.23.1` up to `8.23.2`, which leaves the merge-base `8.23.0` outside, exit 1 naming the range criterion; a GitHub range outside the grammar and an OSV range with two `fixed` events exit 1 the same way; the lockfile moving from `8.23.0` to `8.23.3`, which is no entry's first patched version, exits 1 naming that criterion; a new lockfile entry with no merge-base version at `8.23.2` exits 1; a first patched version `8.24.0-rc.1` exits 1 as a pre-release; `8.23.0` to `9.0.0` exits 1 as `major bump (8.23.0 -> 9.0.0)`; `8.23.0` to unlisted `8.22.0` exits 1 as a downgrade; a publisher mismatch exits 1 naming the publisher criterion; HTTP 500 on all four attempts for the GitHub lookup, and likewise for the OSV lookup, exits 2 naming endpoint and status; a new unapproved transitive package added in the same pull request exits 1 under REQ-BLD-233 naming that package |
++| TC-0008-117 | REQ-BLD-276 | Unit over generated `.github/tool-pins.json`, `docs/decisions.md` and `package-lock.json` files for `npm run check:pins` (`D2f16-014`): a `ws` entry listing `8.23.0` with the lockfile at `8.23.0` exits 0 with no warning; the entry listing `8.23.0` with the lockfile at `8.23.2` exits 0 and prints one stale-entry warning naming `ws`, `8.23.0` and `8.23.2`, the same for a fixture described as a fast-tracked fix and one described as a 30-day update; the entry listing `8.23.0` and `8.23.1` with the lockfile at `8.23.2` prints one such warning per listed version, the same when `8.23.1` was added to the entry in the change under test; the entry listing `8.23.0` and `8.23.2` with the lockfile at `8.23.2` prints one warning, and after `8.23.0` is removed exits 0 with none; an entry listing `0.4.1` with the lockfile at `0.5.0` prints one warning; lockfile entries `node_modules/ws` at `8.23.2` and `node_modules/a/node_modules/ws` at `8.23.0` make `8.23.0` present with no warning; lockfile entries at `8.23.2` and `8.23.4` with `8.23.0` listed print one warning naming `8.23.4`; negative controls: the lockfile at `8.22.0` exits non-zero naming the key, field, `8.23.0` and the repair; the lockfile at `9.0.0` only, at `8.24.0-rc.1` only, and with `ws` absent each exit non-zero the same way; an entry whose `versions` is emptied exits non-zero naming the field |
+diff --git a/docs/engineering/rfcs/0014-harness-evaluation-history.md b/docs/engineering/rfcs/0014-harness-evaluation-history.md
+index c1f3ee4b..f446b896 100644
+--- a/docs/engineering/rfcs/0014-harness-evaluation-history.md
++++ b/docs/engineering/rfcs/0014-harness-evaluation-history.md
+@@ -4,12 +4,27 @@
+ - Normative status: Non-normative reference (requirements live exclusively in
+   RFC-0014)
+ 
+-Archived version entries (`v1.0` through `v1.11`) for RFC-0014 under
+-`D8326-004`. The latest three versions (`v1.12` through `v1.14`) stay inline
++Archived version entries (`v1.0` through `v1.12`) for RFC-0014 under
++`D8326-004`. The latest three versions (`v1.13` through `v1.15`) stay inline
+ in RFC-0014.
+ 
+ ## Versions
+ 
++- v1.12 (2026-12-22, mission [mission], review after):
++  completes the `D8326-004`, `D8326-010` and `D8326-014` lean refactor and
++  companion supplements while keeping every normative requirement and
++  `### Live-loading level` verbatim; extracts `## Test plan` into
++  [0014-harness-evaluation-test-plan.md](0014-harness-evaluation-test-plan.md)
++  (`TC-0014-01`), moves historical always-loaded character snapshots and six
++  answered questions into
++  [0014-harness-evaluation-reference.md](0014-harness-evaluation-reference.md)
++  (`REF-0014-02`, `REF-0014-03`), moves remaining document-change items into
++  [0014-harness-evaluation-rollout.md](0014-harness-evaluation-rollout.md)
++  (`REF-0014-01`), archives `v1.9` into
++  [0014-harness-evaluation-history.md](0014-harness-evaluation-history.md)
++  (`Versions`), standardizes all five companion supplement headers, adds
++  `## Supplements` before `## Sources`, and restores the inline `RFC-0010`
++  link for `rfc-summary.md` `Out:` parity.
+ - v1.11 (2026-12-21, mission [mission], review after):
+   applies Commander Decision `D8326-004` without changing any normative
+   requirement or `REQ-HRN-*` row; moves ASCII diagrams into
+diff --git a/docs/engineering/rfcs/0014-harness-evaluation-reference.md b/docs/engineering/rfcs/0014-harness-evaluation-reference.md
+index 617bb783..5793f214 100644
+--- a/docs/engineering/rfcs/0014-harness-evaluation-reference.md
++++ b/docs/engineering/rfcs/0014-harness-evaluation-reference.md
+@@ -70,7 +70,7 @@ v1.7); 26,876 and 27,118 at `ce3e010` before version history moved to
+   tool-evaluation records and pins for the three Actions the workflow uses
+   (`actions/cache`, `actions/upload-artifact` and
+   `actions/download-artifact`; D7141-080, matching RFC-0008 v1.22), moved
+-  by Dependabot (RFC-0008 REQ-BLD-129) and gated by `ci:dependency-gate`
++  by Dependabot (RFC-0008 REQ-BLD-272) and gated by `ci:dependency-gate`
+   (RFC-0008 REQ-BLD-131), rather than `pin-bump` (D717a-013). The other
+   preconditions are met: RFC-0004 T26 holds the threat (RFC-0004 v1.19),
+   and the federation rule, limited to `main` (D7141-142), has its subject
+diff --git a/rfcs/0001-architecture.md b/rfcs/0001-architecture.md
+index 2c79c3b6..bd2ed7d0 100644
+--- a/rfcs/0001-architecture.md
++++ b/rfcs/0001-architecture.md
+@@ -4,7 +4,7 @@ status: Accepted
+ accepted_date: "2026-12-10"
+ accepted_by: D7141-158
+ created: "2026-12-08"
+-version: "1.23"
++version: "1.24"
+ target:
+   - v0.1
+ description: "Electron desktop viewer and CLI over one offline TypeScript core with SQLite storage and allow-listed rendering."
+@@ -20,6 +20,11 @@ superseded_by: []
+ 
+ Versions:
+ 
++- v1.24 (2026-12-31, mission [mission], `#482`; no
++  requirement changed, `D1062-001`): repoints the superseded `REQ-BLD-129`
++  citations in `### Versions and patches` and `## Unresolved questions` to
++  RFC-0008 `REQ-BLD-272` and archives `v1.21` in
++  `0001-architecture-history.md`.
+ - v1.23 (2026-12-29, mission [mission]) updates
+   Motivation from superseded `D7141-059` to `D7141-085`, rephrases the
+   RFC-0004, RFC-0009 and RFC-0010 `REQ-SEC` allocation blocks in Security
+@@ -32,14 +37,7 @@ Versions:
+   `v1.19` in `0001-architecture-history.md` and adds `## Supplements`
+   (`REQ-GOV-016` to `019`, `D8326-004`, `D8326-010`, `D8326-014`). All 238
+   requirement rows stay unchanged.
+-- v1.21 (2026-12-21, mission [mission]):
+-  documents the v0.1 vs v0.2 desktop and CLI intake boundary (D65ce-001,
+-  D65ce-006, #210) under Design ("CLI in packaged builds"), and reconciles
+-  CLI dispatch (#377), renderer and bundled-document status (#204, #205,
+-  #306, D65ce-004) and RFC-0002 upgrade, timestamp and deletion interfaces
+-  (#252, #362, #367) at `29400c66` under Test plan. Accepted requirement
+-  IDs and obligations remain unchanged.
+-- Older versions (v1.1 to v1.20): see
++- Older versions (v1.1 to v1.21): see
+   [version history](../docs/engineering/rfcs/0001-architecture-history.md#versions).
+ 
+ ## Summary
+@@ -706,7 +704,7 @@ viewsesh refuses (REQ-STO-027, 046 to 048) gets no entry.
+ Electron 45.6.2 (Node 24.23, Chromium 156; pinned under D7141-070), with
+ 45.x patches and minors moved at 30 days by Dependabot or at once for a
+ security release (Dependabot for advisories, an agent for release-notes
+-fixes; RFC-0008 REQ-BLD-129, "Toolchain pins", D7141-094, D7141-070), and
++fixes; RFC-0008 REQ-BLD-272, "Toolchain pins", D7141-094, D7141-070), and
+ major line 46 requiring a new Phase 2 tool evaluation and approval
+ (D7141-069, D7141-070, D717a-013); TypeScript 7 (`strict`); React 19.3 with
+ TanStack Virtual 3; Vite 8 through Electron Forge 8 (with its `tar`
+@@ -843,7 +841,7 @@ and
+   target it changes after acceptance takes a new ID (D7141-041).
+ - When does the app move to Electron 46? Suggested answer: stay on the
+   approved 45.x line (30-day Dependabot updates, or immediate security
+-  releases via Dependabot or an agent per RFC-0008 REQ-BLD-129, "Toolchain
++  releases via Dependabot or an agent per RFC-0008 REQ-BLD-272, "Toolchain
+   pins", D7141-094, D7141-070); moving to major line 46 needs a new Phase 2
+   tool evaluation and approval first (D7141-069, D7141-070, D717a-013), after
+   which "Versions and patches" updates.
+@@ -869,4 +867,4 @@ Answered questions live in
+ - [Reference](../docs/engineering/rfcs/0001-architecture-reference.md):
+   `REF-0001-01` (archived answered render-role question).
+ - [Version history](../docs/engineering/rfcs/0001-architecture-history.md):
+-  `Versions` (`v1.1` to `v1.20`).
++  `Versions` (`v1.1` to `v1.21`).
+diff --git a/rfcs/0004-threat-model.md b/rfcs/0004-threat-model.md
+index 2b63c3a4..6fc14af7 100644
+--- a/rfcs/0004-threat-model.md
++++ b/rfcs/0004-threat-model.md
+@@ -4,7 +4,7 @@ status: Accepted
+ accepted_date: "2026-12-10"
+ accepted_by: D7141-161
+ created: "2026-12-08"
+-version: "1.32"
++version: "1.33"
+ target:
+   - v0.0
+   - v0.1
+@@ -24,6 +24,14 @@ superseded_by: []
+ 
+ Versions:
+ 
++- v1.33 (2026-12-31, mission [mission], `#482`; no
++  requirement changed, `D1062-001`): repoints the superseded `REQ-BLD-231`
++  citation in retained `REQ-SEC-199` to RFC-0008 `REQ-BLD-275`, maps
++  RFC-0008 `REQ-BLD-270` to `277` in `T13` in place of superseded
++  `REQ-BLD-129`, `231` and `232`, records in `T13` the residual risks of
++  the fast track for version-scoped packages and of the Action-advisory
++  source (`D2f16-012`, `D2f16-014`), updates the `REQ-SEC-199` test-plan
++  row the same way and archives `v1.30` in `0004-threat-model-history.md`.
+ - v1.32 (2026-12-30, `#425`; no requirement changed, `D7141-041`): maps
+   Accepted [RFC-0041](0041-github-issue-governance.md) (`D1062-003`) and
+   [RFC-0042](0042-hook-issue-preflight.md) (`D1062-004`) across `## Summary`,
+@@ -57,13 +65,7 @@ Versions:
+   `T16` plus speculative `REQ-SEC-170` in `## Unresolved questions`);
+   removes legacy shorthand in `T16` and archives `v1.28` in
+   `0004-threat-model-history.md`.
+-- v1.30 (2026-12-22, mission [mission]) moves the
+-  threat verification matrix (`TC-0004-01`) into
+-  `0004-threat-model-test-plan.md`, archives `v1.0` to `v1.27` in `-history.md`
+-  and adds `## Supplements` while keeping `### Threats` and all 17 requirement
+-  rows verbatim (`REQ-GOV-016` to `019`, `D8326-004`, `D8326-010`,
+-  `D8326-014`).
+-- Older versions (v1.0 to v1.29): see
++- Older versions (v1.0 to v1.30): see
+   [version history](../docs/engineering/rfcs/0004-threat-model-history.md#versions).
+ 
+ ## Summary
+@@ -128,7 +130,7 @@ IDs are REQ-SEC-150 through 199
+ | REQ-SEC-150 | If a `REQ-SEC` requirement of any RFC that is not marked superseded (RFC-0008, "Script contract") maps to no threat in the threat table (Design, "Threats"), then a CI check shall fail. [example] |
+ | REQ-SEC-151 | Superseded by REQ-SEC-166 (v1.24). When a pull request adds or changes a dependency, CI shall fail unless the package exists on its registry, the lockfile pins it, the pull request names its tool-evaluation record or, for a Dependabot pull request (RFC-0008 REQ-BLD-055), the evaluation index holds its record, and its version is at least 30 days old or is a patch or minor release of an already-approved package, in the same major version and from the same publisher, whose published advisory or release notes name a security fix that the pull request cites (D7141-070). [example] |
+ | REQ-SEC-166 | Superseded by REQ-SEC-199 (v1.26). When a pull request adds or changes a dependency (direct or transitive), CI shall fail unless the package exists on its registry, the lockfile pins an exact version, its package key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, and its full packument `time[<version>]` is at least 30 days old or is a patch or minor release of an already-approved package in the same major line (rejecting unapproved `<30d` transitives in v0.0, D717a-014) whose publisher matches via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap and whose non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes name a security fix (D7141-070, D717a-013); if any check fails or an upstream API errors after three retries, then CI shall fail closed (exit 1 on policy failure, exit 2 on API error), name the package, failed criterion or endpoint and eligibility UTC date, and instruct the author to wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, add a `/tool-eval` record and `approvedPackages` entry, open a commander approval RFI or re-run CI (D40ff-008). [example] |
+-| REQ-SEC-199 | When a pull request adds or changes a dependency (direct or transitive), CI shall fail unless the package exists on its registry, the lockfile pins an exact version, its package key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, and its full packument `time[<version>]` is at least 30 days old or is a patch or minor release of an already-approved package in the same major line (rejecting unapproved `<30d` transitives in v0.0, D717a-014) whose publisher matches via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap and whose non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes name a security fix (D7141-070, D717a-013), or a version-scoped `approvedPackages` entry lists its exact version under a commander decision (RFC-0008 REQ-BLD-231, D65ce-018); if any check fails or an upstream API errors after three retries, then CI shall fail closed (exit 1 on policy failure, exit 2 on API error), name the package, failed criterion or endpoint and eligibility UTC date, and instruct the author to wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, add a `/tool-eval` record and `approvedPackages` entry, open a commander approval RFI or re-run CI (D40ff-008). [example] |
++| REQ-SEC-199 | When a pull request adds or changes a dependency (direct or transitive), CI shall fail unless the package exists on its registry, the lockfile pins an exact version, its package key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, and its full packument `time[<version>]` is at least 30 days old or is a patch or minor release of an already-approved package in the same major line (rejecting unapproved `<30d` transitives in v0.0, D717a-014) whose publisher matches via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap and whose non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes name a security fix (D7141-070, D717a-013), or a version-scoped `approvedPackages` entry lists its exact version under a commander decision (RFC-0008 REQ-BLD-275, D65ce-018); if any check fails or an upstream API errors after three retries, then CI shall fail closed (exit 1 on policy failure, exit 2 on API error), name the package, failed criterion or endpoint and eligibility UTC date, and instruct the author to wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, add a `/tool-eval` record and `approvedPackages` entry, open a commander approval RFI or re-run CI (D40ff-008). [example] |
+ | REQ-SEC-152 | Every GitHub Action that a workflow uses shall be pinned by full commit SHA. [example] |
+ | REQ-SEC-153 | Each release shall publish `SHA256SUMS`, a GitHub artifact attestation (SLSA provenance) and an SBOM for its artifacts. [example] |
+ | REQ-SEC-154 | The pre-commit hook and CI shall scan every added or changed file for secrets and fail on a finding, except tokens listed as synthetic in the scanner's allow-list. [example] |
+@@ -228,7 +230,7 @@ D denial of service, E elevation of privilege.
+ | T10 | Evidence is altered after ingest, the custody log is cut or rewritten, two writers fork the chain or delete each other's working copies, or a failed or concurrent export leaves a partial export or a broken chain | T, R | REQ-SEC-061, 065, 087, 088, 094, 258, 259, REQ-PRV-021, 024, 035, 039, 070, 081, 082, 083, 084, REQ-STO-007, 020, 021, 022, 023, 024, 029, 035, 036, 037, 038, 039, 040, 041, 049, 056, 057, 102 | truncation of the newest entries is caught only against an anchor kept outside the machine (RFC-0002, "Custody chain") |
+ | T11 | A crash hides what was in progress | R | REQ-SEC-013, 016, 034, 035, 036, 037, 038, 039, 040, 041, 042, 043, 044, 045, 046 | none known |
+ | T12 | Secrets and credentials are exposed, or an export or a screenshot discloses more than the user meant | I | REQ-SEC-020, 048, 049, 101, 102, 106, 107, 108, 109, 261, 456, 474, 525, 526, 527, 528, REQ-PRV-011, 012, 054, 056, 057, REQ-ING-039, 040, REQ-BLD-025, REQ-HRN-024, 044 | secrets stay visible and searchable in v0.1, and secrets and personal data stay in exports until the v0.2 redaction overlays (D7141-013, D7141-043); the semantic index's vectors, derived from record text, sit unencrypted in the library folder and may reveal some of it (D7141-028, RFC-0012) |
+-| T13 | A dependency, Action or release is compromised | T, E | REQ-SEC-014, 152, 153, 165, 199, 450, 451, 458, 459, 460, 461, REQ-BLD-010, 015, 062, 064, 066, 077, 083, 089, 091, 103, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 129, 131, 132, 133, 140, 141, 230, 231, 232, 233, REQ-DEV-007, 020 | Windows and Linux builds are unsigned (D7141-012), and macOS builds until RFC-0008's local signing command (REQ-BLD-118, 124, 125) lands (D7141-090, D7141-156); because no Apple Developer ID certificate, private key or notarization credential is held as a GitHub secret (REQ-BLD-119, 123, D7141-153, D7141-156), a stolen GitHub token cannot publish a signed, notarized macOS artifact; instead, the maintainer's Mac holds both the Developer ID and `viewsesh-notary` login keychain credentials and the Ed25519 update-manifest key (RFC-0010 REQ-SEC-311) and re-signs and re-archives the CI-built macOS artifact locally before Stage 2 verifies `Resources/app.asar`, build identity and Stage 1 attestations (REQ-SEC-165, REQ-BLD-118, 121, 122, 124, 125, 127), so compromise of the maintainer's Mac — or an unsandboxed local process running as the maintainer's OS user while the login keychain is unlocked, especially if `codesign` has "Always Allow" access (T16) — can alter and sign both a macOS binary and an update manifest (though release publication still requires GitHub access); GitHub's checkout, setup-node and setup-python Actions run with advisories in the npm packages they bundle, by explicit exception until fixed releases ship, and setup-node only until REQ-BLD-010's checksum-checked Node download replaces it with the scaffolding (D7141-093); the SBOM lists npm packages but not the Chromium and Node binaries inside Electron, which no evaluated tool catalogs ([npm sbom evaluation](../docs/engineering/tool-evaluations/npm-sbom.md)); a security-fix release younger than 30 days may enter under D7141-070; a version that a version-scoped `approvedPackages` entry lists under a commander decision may enter younger than 30 days (D65ce-018, RFC-0008 REQ-BLD-231, 232); until issues #186 and #292 land, `ci:dependency-gate` reads `approvedPackages` from the pull-request head and validates `reason` by ID syntax rather than against a commander row in `docs/decisions.md` at the merge base, leaving `.github/**` `CODEOWNERS` review as the guard against self-approved young versions; until issue #386 aligns `tools/ci/src/release.ts` (REQ-BLD-230) to RFC-0010's `files`-array manifest schema, release-to-desktop manifest interoperability remains unproved offline; Dependabot's `github-actions` cooldown uses author-forgeable git `creatordate` on tag-backed SHA pins and fails open on errors, and its npm security updates pass global `--min-release-age=0` (potentially pulling `<30d` transitives), leaving fail-closed `ci:dependency-gate` (REQ-SEC-199, REQ-BLD-131, 233, D717a-014) as the authoritative security boundary; `zizmorcore/zizmor-action` couples CLI versions via internal `support/locks/`, mitigated by excluding it from Dependabot and bumping Action SHA and `with.version` atomically in `ci:pin-bump` (REQ-BLD-129, 131, 133); `pins.yml` alone mints a `viewsesh-bot` installation token with `workflows: write` (`schedule`/`workflow_dispatch` on `main`, `persist-credentials: false`, zero untrusted inputs, D717a-015; optional v0.2 split to `viewsesh-pins-bot`); supported harnesses allow release, repository-administration and publishing commands (checked-in allow rules in Claude Code and Cursor, and Antigravity turbo mode; RFC-0005 REQ-HRN-080, D717a-002, D717a-003, D717a-004), leaving server-side rulesets, protected environments and token RBAC (REQ-BLD-116) as the enforcement boundary; while agents still use the maintainer's token (D7141-084), that token holds administrator and deployment-approval rights, though both the offline manifest signature and local macOS signing credentials stay outside GitHub (RFC-0008, "Security and privacy"); the bundled model's ONNX conversion is a third party's, pinned by SHA-256, which stops a changed file but not one that was bad when pinned (RFC-0012, "Model supply") |
++| T13 | A dependency, Action or release is compromised | T, E | REQ-SEC-014, 152, 153, 165, 199, 450, 451, 458, 459, 460, 461, REQ-BLD-010, 015, 062, 064, 066, 077, 083, 089, 091, 103, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 131, 132, 133, 140, 141, 230, 233, 270, 271, 272, 273, 274, 275, 276, 277, REQ-DEV-007, 020 | Windows and Linux builds are unsigned (D7141-012), and macOS builds until RFC-0008's local signing command (REQ-BLD-118, 124, 125) lands (D7141-090, D7141-156); because no Apple Developer ID certificate, private key or notarization credential is held as a GitHub secret (REQ-BLD-119, 123, D7141-153, D7141-156), a stolen GitHub token cannot publish a signed, notarized macOS artifact; instead, the maintainer's Mac holds both the Developer ID and `viewsesh-notary` login keychain credentials and the Ed25519 update-manifest key (RFC-0010 REQ-SEC-311) and re-signs and re-archives the CI-built macOS artifact locally before Stage 2 verifies `Resources/app.asar`, build identity and Stage 1 attestations (REQ-SEC-165, REQ-BLD-118, 121, 122, 124, 125, 127), so compromise of the maintainer's Mac — or an unsandboxed local process running as the maintainer's OS user while the login keychain is unlocked, especially if `codesign` has "Always Allow" access (T16) — can alter and sign both a macOS binary and an update manifest (though release publication still requires GitHub access); GitHub's checkout, setup-node and setup-python Actions run with advisories in the npm packages they bundle, by explicit exception until fixed releases ship, and setup-node only until REQ-BLD-010's checksum-checked Node download replaces it with the scaffolding (D7141-093); the SBOM lists npm packages but not the Chromium and Node binaries inside Electron, which no evaluated tool catalogs ([npm sbom evaluation](../docs/engineering/tool-evaluations/npm-sbom.md)); a security-fix release younger than 30 days may enter under D7141-070; a version that a version-scoped `approvedPackages` entry lists under a commander decision may enter younger than 30 days (D65ce-018, RFC-0008 REQ-BLD-275, 276), as may the first patched version of a high- or critical-severity advisory for such a package (D2f16-014, REQ-BLD-275), whose publisher check falls back to prior-version `maintainers` overlap and which no gate row checks against other advisories; the Action-advisory check reads only the advisories that an Action's own repository publishes (REQ-BLD-277; owners and triggers in RFC-0008, "Unresolved questions"); until issues #186 and #292 land, `ci:dependency-gate` reads `approvedPackages` from the pull-request head and validates `reason` by ID syntax rather than against a commander row in `docs/decisions.md` at the merge base, leaving `.github/**` `CODEOWNERS` review as the guard against self-approved young versions; until issue #386 aligns `tools/ci/src/release.ts` (REQ-BLD-230) to RFC-0010's `files`-array manifest schema, release-to-desktop manifest interoperability remains unproved offline; Dependabot's `github-actions` cooldown uses author-forgeable git `creatordate` on tag-backed SHA pins and fails open on errors, and its npm security updates pass global `--min-release-age=0` (potentially pulling `<30d` transitives), leaving fail-closed `ci:dependency-gate` (REQ-SEC-199, REQ-BLD-131, 233, D717a-014) as the authoritative security boundary; `zizmorcore/zizmor-action` couples CLI versions via internal `support/locks/`, mitigated by excluding it from Dependabot and bumping Action SHA and `with.version` atomically in `ci:pin-bump` (REQ-BLD-272, 131, 133), and `github/codeql-action` is excluded and moved by `ci:pin-bump` the same way (REQ-BLD-272, 273); `pins.yml` alone mints a `viewsesh-bot` installation token with `workflows: write` (`schedule`/`workflow_dispatch` on `main`, `persist-credentials: false`, zero untrusted inputs, D717a-015; optional v0.2 split to `viewsesh-pins-bot`); supported harnesses allow release, repository-administration and publishing commands (checked-in allow rules in Claude Code and Cursor, and Antigravity turbo mode; RFC-0005 REQ-HRN-080, D717a-002, D717a-003, D717a-004), leaving server-side rulesets, protected environments and token RBAC (REQ-BLD-116) as the enforcement boundary; while agents still use the maintainer's token (D7141-084), that token holds administrator and deployment-approval rights, though both the offline manifest signature and local macOS signing credentials stay outside GitHub (RFC-0008, "Security and privacy"); the bundled model's ONNX conversion is a third party's, pinned by SHA-256, which stops a changed file but not one that was bad when pinned (RFC-0012, "Model supply") |
+ | T14 | A malicious pull request abuses CI or lands harmful code | T, E | REQ-SEC-152, 160, 161, REQ-BLD-053, 056, 095, 116, 134, 135, 136, REQ-HRN-053, 081, 208, 242, 278, REQ-GOV-061, 063, 064, 075, 080, 085, 090, 091, 092, REQ-ISS-012, 014, 015; review before merge (D7141-016) | an approval by a second human waits for a second maintainer (D7141-062); six live CI jobs across six workflows (one per workflow) hold `issues: write` under `tools/repo-check/src/workflows.ts` `allowIssues` (RFC-0008 v1.16, v1.26 and v1.41): `platforms.yml:report-failure`, `harness-eval.yml:harness-status`, `release.yml:harness-review`, `gates.yml:gate-review` (enforcing `gates.yml`'s single-job `gate-review` contract via `checkGatesJob`, `REQ-HRN-081`; unimplemented `#202` branch/PR/schedule maintenance stays absent from `allowIssues` and cannot enter `gates.yml` without amending `checkGatesJob` or hosting outside `gates.yml`), `issues.yml:issue-comment` (separated from secret-free read-only `issue-lint` across a bounded `<= 16 KiB` JSON output boundary with zero fork code execution and internal-profile gating; `REQ-ISS-012`), and `issue-maintenance.yml:issue-maintenance` (`main`-only weekly M4 audit with zero secrets; `REQ-ISS-014`); none runs an AI harness, and five write strictly static templates, figures or IDs, whereas `tools/repo-check/src/audit-issues.ts` Invariant 9b extracts `docs/plans/[A-Za-z0-9._/-]+.md` tokens outside fenced code blocks from open issue bodies (after `redactP11`) into `"Repository maintenance due"` under `github-actions[bot]`, leaving a bounded untrusted-token echo risk (owner: `repo-check maintainer`; revisit trigger: before broadening `audit-issues.ts` text extraction or if untrusted issues plant deceptive plan paths; mitigation: restrict extraction to trusted/internal authors or hash/cap path tokens); a pull request's own code produces its `mutation` artifact for `gate-review`, so it could misstate mutants or run time (a misstatement toward `enforce` only makes the gate stricter, and the owner inspects the evidence before deciding, RFC-0008 v1.16); `merge.yml` (D40ff-009, D717a-012, RFC-0008 v1.22) triggers on `issue_comment` `/merge` only (no `pull_request_target` or `ready-to-merge` label surface) and holds squash-merge authority via a `viewsesh-bot` token scoped strictly to `contents: write` and `pull-requests: write` (never `workflows: write`, D717a-015), mitigated by `main`-only checkout (REQ-SEC-161), secret-free read-only `authorize`, actor authorization and green required checks, staying inactive when App credentials are unset; `pins.yml` alone requests `workflows: write` from `viewsesh-bot` strictly on `schedule`/`workflow_dispatch` on `main` with zero untrusted inputs (D717a-015); supported harnesses allow `gh pr create`, `gh pr merge` and `npm run repo:settings` (checked-in allow rules in Claude Code and Cursor, and Antigravity turbo mode; D717a-002, D717a-003, D717a-004, RFC-0005 REQ-HRN-080), bounded by server-side rulesets and least-privilege token RBAC (REQ-BLD-116); governance tooling and PR checks ([RFC-0040](0040-governance-lifecycle.md) REQ-GOV-061, 063(a), 064, 075, 080, 085, 090, 091, 092(2), 092(6)) harden frontmatter parsing, enforce path containment and audited waivers, validate split diff endpoints, reject symlink or gitlink modes (`120000`/`160000`) across status `A` and `T` on governance paths, load `.github/bot-authors.json` from `<mergeBase>` and revoke bot exemptions whenever `docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`, `docs/features.json` or `.github/bot-authors.json` changes, leaving three residual risks: (1) both `rfcs/README.md` and `docs/engineering/rfcs/0041-github-issue-governance-reference.md` stay outside `isGovernanceOrBotListPath()` (bot-exemption revocation), whereas only `docs/engineering/rfcs/0041-github-issue-governance-reference.md` (which governs live `REF-0041-05` `trustedBots` and lint policy) also stays outside `COMPLIANCE_TRIGGER_PREFIXES` (while `rfcs/README.md` stays inside `COMPLIANCE_TRIGGER_PREFIXES` on non-bot PRs), mitigated by `npm run issues:sync -- --check`, `tools/repo-check/test/` contract tests, `doc-reviewer` and `.github/CODEOWNERS` (owner: `session commander`; revisit trigger: before permitting automated bot edits to `docs/engineering/rfcs/`, under `#426` governance-diff hardening, or immediately if any allow-listed bot modifies either file), (2) a PR author could syntactically mint an `accepted_by` row inside the same PR head under REQ-GOV-091 (mitigated by mandatory audit notices when `accepted_by` is absent from `<mergeBase>`, independent compliance checks and GitHub rulesets; see T24), and (3) governance tools (`governance:sync`, `rfc`, `check:refs`, `audit:refs`) check `lstatSync`/`realpathSync` before opening files, leaving a check-then-open TOCTOU window (POSIX intermediate-directory window; Windows absent `O_NOFOLLOW` leaf window; owner: `session commander`; compensating controls: this threat model's same-user local-privilege boundary and `REQ-GOV-080`'s `1 MiB` active text cap; revisit if governance tooling crosses a multi-user trust boundary or Node adds portable descriptor-confined opens); abuse of the automated API review that runs after `pr.yml` is T27 |
+ | T15 | A real transcript or secret reaches the public repository | I | REQ-SEC-154, REQ-HRN-007, 017, 228, 274, 286, 287, REQ-BLD-033, 035, 090, 092, REQ-ISS-007, 012, 014, REQ-HOK-600, 601, 602, 603, 604, 605, 607, 608 | local agent CLI issue writes pass `issue-preflight` (`REQ-HOK-600` to `604`) for pre-publication `ISS-P11-001` scanning and blocking (`REQ-HOK-608` strictly governs pre-emission diagnostic sanitization), whereas external contributor web issues undergo post-creation CI scanning only through `.github/workflows/issues.yml` (`REQ-ISS-007`, `012`; `RFC-0041` Security #1; Job 2 comment writes stay off on external issues to block public comment spam, so external leaks rely on Job 1 maintainer triage; owner: `maintainer`; revisit trigger: `>= 2` external `P11` leaks needing manual triage in 90 days), and `issues.yml` posts a sanitized notice without editing or deleting public text so exposed secrets still require manual redaction and rotation (RFC-0015 `REQ-PRC-097`), while issue comments and PR comments stay unscanned (`gh issue comment` remains outside `issue-preflight`; owner: `session commander`; revisit trigger: `>= 1` agent `gh issue comment` `P11` leak); Antigravity workspace `PreToolUse` hooks fail open on exit 1, exit 2, process crash or timeout in `agy` 1.5.28 with no per-hook `failClosed` field ([research 40ff-1](../docs/research/40ff-1-agy-mech-mechanisms.md)), where fail-closed top-level `try/catch` returning exit-0 `{"decision":"deny"}` (`REQ-HRN-274`) applies strictly to `corpus-guard` and `credential-guard` (`REQ-HOK-605`), whereas `issue-preflight` intentionally fails open with a sanitized `REQ-HOK-604` warn-allow across harnesses on runtime error, 10 s child timeout, crash, exit 3, malformed or oversized stdin (outside Codex's fail-closed top-level envelope), or withheld `REQ-HOK-608` output (compensating controls: `.github/workflows/issues.yml` and weekly `issue-maintenance.yml`; owner: `hook maintainer`; revisit trigger: `>= 1` escaped `P11` leak or `> 5%` weekly crash rate); pre-publication `issue-preflight` leak prevention also carries two routed residual gaps (compensating controls: `npm run check:issue`, `.github/workflows/issues.yml`, weekly `issue-maintenance.yml`): (1) `D65ce-053` SHA-256 unloaded project hooks on Cursor 2.x (`#219`) and Antigravity's watcher, OpenCode's unhooked local shell surface pending `#431` (`opencode.jsonc` carries MCP denies only), Cursor 2.x's unproved `permissions.deny` vs `.claude/settings.json` `mcp__github__*` allow-precedence pending `#275`, and unverified-surface CI-backstop status (`REQ-HOK-607`, `F-HOK-601` `failing` under `P8`, separating CLI/TUI from Desktop/App surfaces per `D2882-024`; owner: `session commander`; revisit trigger: `#219`, `#275`, `#431`), and (2) cross-process `--body-file` TOCTOU between `PreToolUse` return and `gh` read (plus opaque shell wrappers, direct REST calls and alternate or future MCP issue tools detailed under `T16`; owner: `hook maintainer`; revisit trigger: if untrusted local processes share workspace or a `P11` mismatch escapes to CI); git pre-commit hooks (`REQ-HRN-017`) and CI (`guard`, `ci:secret-scan`) remain the hard guarantee for committed repository files |
+ | T16 | Prompt injection steers a development agent to leak the corpus or credentials, or to push or publish harmful changes | I, T, E | REQ-SEC-155, 156, 164, REQ-BLD-056, 116, 119, 123, 126, REQ-HRN-080, 231, 274, 286, REQ-DLV-022, REQ-GOV-071, 072, 073, 074, REQ-ISS-015, 017, REQ-HOK-600, 601, 602, 603, 604, 605, 606, 607, 608, 610 | agents read real corpus records (D7141-029) and run without a sandbox (D7141-052); supported harnesses allow PR, release, repository-administration (including `npm run repo:settings`) and publishing commands (checked-in allow rules in Claude Code and Cursor, and Antigravity turbo mode; D717a-002, D717a-003, D717a-004, RFC-0005 REQ-HRN-080, superseding REQ-HRN-282), where `tools/repo-settings/src/schema.ts` and `tools/repo-check/src/harness-permissions.ts` permit strictly the exact four-tool GitHub MCP policy allow-list (`create_pull_request`, `update_pull_request`, `create_issue`, `update_issue`; `RFC-0041` `REQ-ISS-015(1)`, `RFC-0016` `REQ-DLV-022`, `D65ce-021`, `D2ffd-006`, `#309`) across `.claude/settings.json`, `.cursor/cli.json` and optional `.agents/settings.json`, distinct from the live two-tool issue-mutation denies (`create_issue`, `update_issue`) actively enforced across all five harnesses under `RFC-0042` `REQ-HOK-606` so `gh` and `issue-preflight` stay the single issue-mutation path (while PR-tool denies and `pr-preflight` remain planned in `#314` and OpenCode's native shell plugin follows in `#431`), leaving server-side rulesets, protected environments, token RBAC (REQ-BLD-116), local manifest signing (RFC-0010 REQ-SEC-311) and local macOS signing credentials (Developer ID and `viewsesh-notary`; REQ-BLD-119, 123, 126; D7141-153, D7141-156) as the release boundary (while the maintainer's token still reaches repository settings, deployment approvals and merges until agents move to a scoped agent token, D7141-084); for GitHub issue reads and mutations, `npm run issue:view` (`REQ-ISS-015(6)`) strips T8 control and bidi sequences and wraps untrusted text inside per-invocation random-nonce fences with `REQ-PRC-097` trust banners, while `issue-preflight` runs pre-publication `ISS-P11-001` and schema checks (`REQ-HOK-600` to `604`), screens `--body-file` inputs via `matchCredentialPath` (failing closed on `REQ-HRN-071` resolution errors) and descriptor-bounded single-pass reads (`REQ-HOK-603`), enforces live two-tool GitHub MCP issue-mutation denies (`REQ-HOK-606`), and sanitizes its own diagnostics before emission (`REQ-HOK-608`), intentionally failing open with a sanitized `REQ-HOK-604` warn-allow across harnesses on runtime error, 10 s child timeout, crash, exit 3, malformed or oversized stdin (outside Codex's fail-closed top-level envelope), or withheld `REQ-HOK-608` output (distinct from fail-closed `REQ-HRN-274` `corpus-guard` and `credential-guard` under `REQ-HOK-605`; compensating controls: `.github/workflows/issues.yml` and weekly `issue-maintenance.yml`; owner: `hook maintainer`; revisit trigger: `>= 1` escaped `P11` leak or `> 5%` weekly crash rate), leaving four routed `RFC-0042`/`RFC-0041` residual risks (compensating controls: `npm run check:issue`, `.github/workflows/issues.yml`, weekly `issue-maintenance.yml`): (a) `D65ce-053` SHA-256 unloaded project hooks (Cursor 2.x `#219`, Antigravity watcher), OpenCode's unhooked local shell surface pending `#431` (`opencode.jsonc` carries MCP denies only), Cursor 2.x's unproved `permissions.deny` vs `.claude/settings.json` `mcp__github__*` allow-precedence pending `#275`, and unverified-surface CI-backstop status (`REQ-HOK-607`, `F-HOK-601` `failing` under `P8`, CLI/TUI vs Desktop/App separation per `D2882-024`; owner: `session commander`; revisit trigger: `#219`, `#275`, `#431`), (b) cross-process `--body-file` TOCTOU between `PreToolUse` return and `gh` read (`RFC-0042`; owner: `hook maintainer`; revisit trigger: if untrusted local processes share workspace), (c) opaque shell wrappers (`sh -c`, PowerShell `&`) and direct REST calls (`gh api` or `curl` to `/issues`, `RFC-0042`; owner: `hook maintainer`; revisit trigger: on escaped issue-schema bypass in CI), and (d) non-`github` MCP server aliases and future MCP write tool names (`issue_write`, `sub_issue_write`, `RFC-0042`; owner: `hook maintainer`; revisit trigger: when adding MCP servers or upgrading GitHub MCP versions); credential-read denies (REQ-SEC-155, 164) stay active across all supported harnesses (D717a-003, D2882-026) while RFC-0005 REQ-HRN-171 and 172 (Target v0.1, issues #308 and #309, reconciling #201 and #275) retire legacy `.cursor/cli.json` and enforce multi-reader credential-deny parity alongside RFC-0014 REQ-HRN-202's pending `agents/deny-examples.json` fixtures; superseding REQ-SEC-155 waits until that retirement is verified on every surface; REQ-SEC-155's deny rules reach Claude Code's and Cursor's file tools, but not every shell command or script, Cursor's terminal or MCP tools, and the maintainer may bypass them for a session (D7141-064; [credential deny rules](../docs/engineering/credential-deny-rules.md), "What it does not stop"); similarly, across Claude Code, Cursor and Antigravity (D717a-003), REQ-SEC-155 and REQ-SEC-164 deny credential file reads rather than shell invocations of `npm run release:sign`, `codesign`, `xcrun notarytool` or `security`, leaving the residual risk that an unsandboxed local agent running on the maintainer's Mac while the login keychain is unlocked (especially with `codesign` "Always Allow") could invoke those tools unless the maintainer uses per-release "Allow" prompts or a separate locked keychain; Antigravity ignores `.agents/settings.json` and its user-level `permissions.deny` lacks globs, is case-sensitive and omits `run_command`, so REQ-SEC-164 relies on `.agents/hooks.json` `PreToolUse` hooks (`read_file`, `run_command`, `call_mcp_tool\|mcp_.*`), which fail open on exit 1, exit 2, process crash, missing Node or 30 s timeout in `agy` 1.5.28 (mitigated for caught internal errors strictly in fail-closed `corpus-guard` and `credential-guard` by top-level `try/catch` returning exit-0 JSON deny with an actionable remediation message, REQ-HRN-274, `REQ-HOK-605`, D40ff-008, plus recommended layered user-level `permissions.deny` for home credential directories and MCP tools, while indirect shell-script reads still bypass); compiled governance indexes (`rfc-summary.md`, `rfc-index.json`, `active-decisions.md`, `governance-index.json`; [RFC-0040](0040-governance-lifecycle.md) REQ-GOV-071, 072, 073, 074) carry repository-authored prose, leaving the residual prompt-injection risk that an untrusted pull-request branch embeds hostile text in those files, mitigated by treating branch indexes and diffs strictly as untrusted data (D7141-029); unattended local `harness:scheduled` runs execute on the maintainer's Mac with his harness sign-ins and `gh`, mitigated by temporary repositories and per-case allow-lists omitting `gh`, `git push` and network commands (`REQ-HRN-231`) except offline-isolated issue-governance cases (`iss-*.json`, `REQ-ISS-017`, `REQ-HOK-610`), which admit strictly relative `"gh"` (forbidding absolute `gh` paths to block macOS Keychain live-auth bypasses) paired with a prepended local non-network stub `gh`, temp `HOME`, empty `GH_CONFIG_DIR`, stripped `GH_TOKEN` and `GITHUB_TOKEN`, `GH_HOST=offline.invalid`, `GH_NO_UPDATE_NOTIFIER=1`, zero live GitHub MCP credentials and a zero-network assertion, leaving the residual risk of an agent reaching real `gh` through an allow-listed command or absolute path outside `iss-*.json` isolation (`RFC-0014`) |
+@@ -310,4 +312,4 @@ Verification cases for `RFC-0004` live in
+ - [Test plan](../docs/engineering/rfcs/0004-threat-model-test-plan.md):
+   `TC-0004-01` (verification matrix).
+ - [Version history](../docs/engineering/rfcs/0004-threat-model-history.md):
+-  `Versions` (`v1.0` to `v1.29`).
++  `Versions` (`v1.0` to `v1.30`).
+diff --git a/rfcs/0008-repository-build-release.md b/rfcs/0008-repository-build-release.md
+index 697779c8..36fe2282 100644
+--- a/rfcs/0008-repository-build-release.md
++++ b/rfcs/0008-repository-build-release.md
+@@ -58,18 +58,24 @@ Versions:
+ - v1.43 (2026-12-31, mission [mission]) adds `REQ-BLD-270`
+   (one CodeQL bundle lookup for the upstream `codeql-bundle-v<X.Y.Z>` value,
+   `D2f16-010`), `REQ-BLD-271` (`ci:pin-bump` reports an unresolvable CodeQL
+-  release and exits 1), `REQ-BLD-273` (`ci:pin-bump` alone moves
+-  `github/codeql-action`, `D2f16-011`) and `REQ-BLD-274` (approvals by
+-  exception cover later releases, with an Action-advisory check,
+-  `D2f16-012`), supersedes `REQ-BLD-129` with `REQ-BLD-272` (Dependabot also
+-  excludes `github/codeql-action`), `REQ-BLD-231` with `REQ-BLD-275` (a
+-  high- or critical-severity same-major fix passes for a version-scoped
+-  package, `D2f16-014`) and `REQ-BLD-232` with `REQ-BLD-276` (stale-entry
+-  warning), repoints retained `REQ-BLD-233`'s two `REQ-BLD-231` citations
+-  to `REQ-BLD-275` (`D1062-001`, zero behavioral change), updates
++  lookup failure and exits 1), `REQ-BLD-273` (`ci:pin-bump` alone moves
++  `github/codeql-action` within its pinned major line, `D2f16-011`),
++  `REQ-BLD-274` (an Action re-pin to another major line changes its
++  tool-evaluation record and needs no decision ID, `D2f16-012`) and
++  `REQ-BLD-277` (Action-advisory check on every Action pin change),
++  supersedes `REQ-BLD-129` with `REQ-BLD-272` (Dependabot also excludes
++  `github/codeql-action`), `REQ-BLD-231` with `REQ-BLD-275` (the first
++  patched version of a high- or critical-severity advisory passes for a
++  version-scoped package, `D2f16-014`) and `REQ-BLD-232` with `REQ-BLD-276`
++  (stale-entry warning), repoints retained `REQ-BLD-233`'s two `REQ-BLD-231`
++  citations to `REQ-BLD-275` (`D1062-001`, zero behavioral change), updates
+   `### Toolchain`, `### Toolchain pins`, `### Script contract`,
+-  `### CI workflows`, `### Bot pull requests` and `## Security and privacy`,
+-  adds `TC-0008-101` to `TC-0008-107` and archives `v1.39`.
++  `### CI workflows`, `### Bot pull requests`, `## Alternatives`,
++  `## Security and privacy`, `## Unresolved questions` and `## Sources`
++  (S23 to S27), edits `TC-0008-13` to `TC-0008-15` and `TC-0008-81`, adds
++  `TC-0008-110` to `TC-0008-117` and archives `v1.39`. `REQ-BLD-237` to
++  `REQ-BLD-269`, `TC-0008-101` to `TC-0008-109` and `v1.42` stay free for
++  the change under #473.
+ - v1.41 (2026-12-30, `#425`; no requirement changed, `D7141-041`): aligns
+   `### Naming conventions` (six managed labels omitting retired `rfi` and live
+   `REQ-ISS-014` maintenance title), `### Script contract` (`issues:sync`,
+@@ -292,21 +298,22 @@ that uses them, so nothing committed fails a check.
+ | REQ-BLD-233 | If a pull request adds or changes a `package-lock.json` entry (direct or transitive), then `ci:dependency-gate` shall fail closed unless the package exists on npm, its full packument `time[<version>]` is at least 30 days old, and its key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, or it qualifies under D7141-070 (already approved in `approvedPackages`, same major line with strictly higher version, publisher verified via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap, and non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes naming a security fix; unapproved `<30d` transitives fail in v0.0, D717a-014), or a version-scoped `approvedPackages` entry approves its exact version under REQ-BLD-275 (using REQ-BLD-275's narrower remedy on rejection); on failure it shall exit 1 naming package, version, published and eligibility UTC timestamps, distinct failed criterion (distinguishing `downgrade (<prev> -> <ver>)` from `major bump (<prev> -> <ver>)`) and remedy, and on upstream API error it shall retry three times with backoff then exit 2 fail closed naming endpoint and HTTP status to re-run `pr.yml` once recovered (D717a-013, D717a-014, D65ce-018, D40ff-008, issues #291, #292, v0.1). [example] |
+ | REQ-BLD-190 | Superseded by REQ-BLD-231 (v1.35). If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-191), then `ci:dependency-gate` shall pass that entry when the entry's `versions` lists its exact version, and otherwise shall exit 1 naming the package, the version, its published and eligibility UTC timestamps, the versions the entry approves and the remedy (wait until the version is eligible, pin a listed version, or list the version in the entry under a commander decision ID); a version-scoped entry approves no other version, under D7141-070 included (D65ce-018, D40ff-008). [example] |
+ | REQ-BLD-231 | Superseded by REQ-BLD-275 (v1.43). If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-232), then `ci:dependency-gate` shall validate that `versions` is a non-empty array of exact SemVer strings (exiting 1 naming the package key, field, each invalid item and repair to fix `.github/tool-pins.json` and rerun when malformed) and that `reason` matches a row in `docs/decisions.md` at the pull request's merge base whose `By` column is `commander` (exiting 1 naming the package, `reason`, merge-base mismatch and repair to land a commander decision in `docs/decisions.md` on `main` or remove the version-scoped approval and rerun when absent or not commander-approved), and shall pass the entry only when `versions` lists its exact version; otherwise it shall exit 1 naming the package, version, published and eligibility UTC timestamps, approved versions and narrower remedy (wait until eligibility UTC, pin a listed version or obtain a merge-base commander decision ID); a version-scoped entry approves no other version, under D7141-070 included (D65ce-018, D40ff-008, issues #186, #292, v0.1). [example] |
+-| REQ-BLD-275 | If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-276), then `ci:dependency-gate` shall validate that `versions` is a non-empty array of exact SemVer strings (exiting 1 naming the package key, field, each invalid item and repair to fix `.github/tool-pins.json` and rerun when malformed) and that `reason` matches a row in `docs/decisions.md` at the pull request's merge base whose `By` column is `commander` (exiting 1 naming the package, `reason`, merge-base mismatch and repair to land a commander decision in `docs/decisions.md` on `main` or remove the version-scoped approval and rerun when absent or not commander-approved), and shall pass the entry only when `versions` lists its exact version or the release qualifies under REQ-BLD-233's D7141-070 fast track (same major line with strictly higher version, publisher verified via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap) and its fixing advisory (non-withdrawn GHSA, repository-level GHSA or OSV) rates the fixed vulnerability `high` or `critical` in the advisory's own severity field (GHSA `severity`, OSV `database_specific.severity`), release notes alone or a `moderate` or `low` rating leaving a version-scoped package unqualified; otherwise it shall exit 1 naming the package, version, published and eligibility UTC timestamps, approved versions, the severity found (or `none`) and narrower remedy (wait until eligibility UTC, pin a listed version, cite a high or critical advisory or obtain a merge-base commander decision ID) for the author to apply and rerun `pr.yml`; a version-scoped entry approves no other version, and a new transitive package such a fix adds still fails under REQ-BLD-233 unless approved (D2f16-014, D65ce-018, D717a-014, D40ff-008, issues #186, #292, v0.1). [example] |
++| REQ-BLD-275 | If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-276), then `ci:dependency-gate` shall validate that `versions` is a non-empty array of exact SemVer strings (exiting 1 naming the package key, field, each invalid item and repair to fix `.github/tool-pins.json` and rerun when malformed) and that `reason` matches a row in `docs/decisions.md` at the pull request's merge base whose `By` column is `commander` (exiting 1 naming the package, `reason`, merge-base mismatch and repair to land a commander decision in `docs/decisions.md` on `main` or remove the version-scoped approval and rerun when absent or not commander-approved), and shall pass the entry only when `versions` lists its exact version or the entry is a qualifying fix, printing each version it passes as a qualifying fix with the GHSA or OSV ID that qualified it; a qualifying fix is a version that is no pre-release, shares its first SemVer number with the version that lockfile entry held at the merge base (so every `0.x` version is one major line) and is strictly higher than it, whose publisher is verified as in REQ-BLD-233 (SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap), and that equals the first patched version of a qualifying advisory entry; the gate itself reads the advisory entries from one page of the GitHub Advisory Database (`GET /advisories?ecosystem=npm&affects=<name>&per_page=100`, where an entry is one `vulnerabilities[]` element with its `package`, `vulnerable_version_range` and `first_patched_version`, and its severity is the advisory's `severity`) and from the first page of OSV (`POST https://api.osv.dev/v1/query` with the npm package name and the merge-base version, where an entry is one `SEMVER` range of an `affected[]` element that holds exactly one `introduced` and one `fixed` event, its first patched version is the `fixed` value, and its severity is the record's `database_specific.severity`), judging each entry alone with its own source's severity, so that one qualifying entry from either source suffices and the sources are not compared; an entry qualifies when its advisory or record is not withdrawn, it names ecosystem `npm` and exactly this package name, its range parses (REQ-BLD-277's comparator grammar for GitHub, `introduced` up to but excluding `fixed` for OSV) and includes the merge-base version, and its severity is `high` or `critical`, compared without regard to case, with `medium` and `moderate` read and printed as `moderate` and an absent or unrecognized value as `none`; entries beyond those pages qualify nothing; for a version-scoped package this row replaces REQ-BLD-233's D7141-070 branch, and repository-level advisories, release notes and pull-request text qualify no version; otherwise it shall exit 1 naming the package, version, published and eligibility UTC timestamps, approved versions, the highest severity found (or `none`), the unmet criterion and narrower remedy (wait until eligibility UTC, pin a listed version, pin the first patched version of a high or critical advisory or obtain a merge-base commander decision ID) for the author to apply and rerun `pr.yml`; on an upstream API error in either advisory lookup it shall retry three times (four attempts) then exit 2 fail closed naming endpoint and HTTP status for the author to rerun `pr.yml` once the API recovers; a new transitive package such a fix adds still fails under REQ-BLD-233 unless approved (D2f16-014, D65ce-018, D717a-014, D40ff-008, issues #186, #292, #482, v0.1). [example] |
+ | REQ-BLD-088 | Superseded by REQ-BLD-131 (v1.22). If a pull request changes a toolchain pin (Design, "Toolchain pins"), then the `dependency-gate` job shall fail unless the new release meets REQ-SEC-151's age, counted from its publication, or its security-fix exception with the advisory or release notes cited, and the pull request body names the pin's tool-evaluation record (D7141-080). [example] |
+ | REQ-BLD-131 | If a pull request changes a toolchain pin (Design, "Toolchain pins"), then `ci:dependency-gate` shall fail closed unless its key maps to a tool-evaluation record in `.github/tool-pins.json` and its new release meets RFC-0004 REQ-SEC-199's 30-day age or D7141-070 security-fix exception: peeled Action tag Release `published_at` (rejecting untagged commits), `codeql-action` `src/defaults.json` `bundleVersion` age `max(action, bundle)`, `zizmor-action` `support/locks/` compatibility with pinned `zizmor` CLI and `max(action, pypi)` age, Node `max(index.json date 23:59:59Z, published_at)`, Python `max(tagger date, python.org release_date)`, npm packument `time` and CLI Release `published_at`; on failure it shall exit 1 naming pin, timestamps, eligibility UTC and remedy (pin an eligible release, cite advisory or update `tool-pins.json`), and on API error retry three times then exit 2 fail closed (D7141-080, D717a-013, D40ff-008). [example] |
+-| REQ-BLD-270 | When `ci:dependency-gate` or `ci:pin-bump` reads `bundleVersion` from `src/defaults.json` at a `github/codeql-action` commit, it shall strip one leading `codeql-bundle-v` (passing a bare value unchanged), require the result to match `<digits>.<digits>.<digits>`, request exactly one bundle Release in the Action's repository, `releases/tags/codeql-bundle-v<X.Y.Z>` (with zero `v<value>` fallback requests), and use that Release's `published_at` in REQ-BLD-131's `max(action, bundle)` age, and `ci:pin-bump` shall write the bare `<X.Y.Z>` to `.github/tool-pins.json` `actions.codeql.bundleVersion`; if the value is missing or malformed or the bundle Release is absent (HTTP 404), then `ci:dependency-gate` shall exit 1 naming the Action SHA, the raw value or requested tag and the remedy (the author pins an Action release whose bundle Release exists and reruns `pr.yml`), on any other upstream API error it shall retry three times then exit 2 fail closed naming endpoint and HTTP status for the author to rerun `pr.yml` once the API recovers, and `ci:pin-bump` shall handle each of these conditions under REQ-BLD-271 (D2f16-010, D40ff-008). [example] |
+-| REQ-BLD-271 | If `ci:pin-bump` cannot resolve a newer `github/codeql-action` release in the pinned major line (its tag's commit SHA, its `bundleVersion` under REQ-BLD-270 or its bundle Release), then it shall record one job-summary line naming the Action tag, the requested URL or bundle tag and the HTTP status or parse error, continue evaluating the remaining CodeQL candidates and every other pin, open no pull request for that candidate and exit 1 after writing the summary, so that the maintainer corrects the lookup or waits for the upstream release and reruns `pins.yml`; a resolvable candidate younger than 30 days without a qualifying advisory shall stay a pending entry in the job summary and leave the exit status unchanged (D2f16-010, D40ff-008). [example] |
++| REQ-BLD-270 | When `ci:dependency-gate` or `ci:pin-bump` reads `bundleVersion` from `src/defaults.json` at a `github/codeql-action` commit, it shall strip one leading `codeql-bundle-v` (passing a bare value unchanged), require the whole remaining value to be three dot-separated groups of decimal digits `<X>.<Y>.<Z>` with no other character, build the one distinct bundle tag `codeql-bundle-v<X>.<Y>.<Z>` from those three parsed numbers, request only `releases/tags/codeql-bundle-v<X>.<Y>.<Z>` in the Action's repository (retries repeat that tag, with zero `v<value>` fallback requests) and use that Release's `published_at` in REQ-BLD-131's `max(action, bundle)` age, and `ci:pin-bump` shall write the bare `<X>.<Y>.<Z>` to `.github/tool-pins.json` `actions.codeql.bundleVersion`; if `src/defaults.json` or the bundle Release is absent (HTTP 404) or the value is missing or malformed, then `ci:dependency-gate` shall exit 1 naming the Action SHA, the raw value or requested tag and the remedy (the author pins an Action release whose bundle Release exists and reruns `pr.yml`), on any other upstream API error for either request it shall retry three times (four attempts) then exit 2 fail closed naming endpoint and HTTP status for the author to rerun `pr.yml` once the API recovers, and `ci:pin-bump` shall handle each of these conditions under REQ-BLD-271 (D2f16-010, D40ff-008, issue #482, v0.0). [example] |
++| REQ-BLD-271 | If a lookup that `ci:pin-bump` makes for `github/codeql-action` fails (the releases list, a newer pinned-major release's tag commit SHA, its `bundleVersion` or bundle Release under REQ-BLD-270, or the repository advisories that REQ-BLD-273 reads) because the response is HTTP 404, a value is missing or malformed, the advisories meet a condition on which REQ-BLD-277 fails closed, or any other upstream API error persists through three retries (four attempts), then it shall record one job-summary line naming the Action tag (or `releases list` or `advisories`), the requested URL or bundle tag and the HTTP status, parse error or page limit, continue evaluating the remaining CodeQL candidates and every other pin, open or update no pull request for that candidate (and none for CodeQL when the releases list or the advisories lookup fails) and exit 1 after writing the summary, with App secrets set or unset, so that the maintainer corrects the lookup or waits for the upstream release and reruns `pins.yml`; REQ-BLD-133's exit 0 for unset App secrets applies only when every CodeQL lookup resolved, and a resolvable candidate younger than 30 days that does not qualify for REQ-BLD-273's fast track shall stay a pending entry in the job summary and leave the exit status unchanged (D2f16-010, D40ff-008, issue #482, v0.0). [example] |
+ | REQ-BLD-091 | `npm run ci:fetch-tool -- <name>` shall download only the release binary that `.github/tool-pins.json` names for that tool and the runner's OS and architecture, and if its SHA-256 differs from the pinned value, shall exit non-zero and leave no file at its destination. [example] |
+ | REQ-BLD-093 | Superseded by REQ-BLD-132 (v1.22). If a value that a workflow pins (a tool's version or SHA-256, a version an Action is told to install, the floor job's Node) differs from `.github/tool-pins.json`, or a release binary's or Node archive's version or SHA-256 there differs from the one its tool-evaluation record pins, then a check shall fail and name the value. [example] |
+ | REQ-BLD-132 | The repository shall maintain `.github/tool-pins.json` as the single machine-validated source of truth for live toolchain pins and `approvedPackages` (Node 26 and floor 24 with 5-platform SHA-256 and bundled `sqlite`, Python 3.15, npm, atomic `zizmor` Action SHA and `with.version`, `codeql` bundle tracking, and 5-platform `gh`, `gitleaks` and `actionlint` entries with archive `path` templates), leaving human-authored `docs/engineering/tool-evaluations/*.md` records unedited by `ci:pin-bump`; if a workflow pin, version file or structured `tool-pins.json` field disagrees or omits a required platform, `path` template or record path, then a repository check shall exit non-zero naming the mismatched key and file and direct the author to reconcile `.github/tool-pins.json` or the workflow (D717a-013, D40ff-008). [example] |
+ | REQ-BLD-191 | Superseded by REQ-BLD-232 (v1.35). Each value of `.github/tool-pins.json` `approvedPackages` shall be either a tool-evaluation record path or a version-scoped object holding exactly `record` (a tool-evaluation record path), `versions` (a non-empty list of exact SemVer versions) and `reason` (the ID, `D<sid4>-<nnn>`, of the commander decision that approves those versions); if a value has another shape, then `npm run check:pins` shall exit non-zero naming the key and the field (D65ce-018, D40ff-008). [example] |
+ | REQ-BLD-232 | Superseded by REQ-BLD-276 (v1.43). Each value of `.github/tool-pins.json` `approvedPackages` shall be either a tool-evaluation record path or a version-scoped object holding exactly `record` (a tool-evaluation record path), `versions` (a non-empty list of exact SemVer versions, each present in `package-lock.json`) and `reason` (the ID, `D<sid4>-<nnn>`, of a commander decision in `docs/decisions.md`); if a value has another shape, omits a required field, contains a non-string or non-exact version, cites a missing or non-commander decision or lists a version absent from `package-lock.json`, then `npm run check:pins` shall exit non-zero naming the key, field, offending value and repair (update `.github/tool-pins.json`, cite a commander decision in `docs/decisions.md` or reconcile `package-lock.json` and rerun `npm run check:pins`) (D65ce-018, D40ff-008, issues #186, #292, v0.1). [example] |
+-| REQ-BLD-276 | Each value of `.github/tool-pins.json` `approvedPackages` shall be either a tool-evaluation record path or a version-scoped object holding exactly `record` (a tool-evaluation record path), `versions` (a non-empty list of exact SemVer versions, each present in `package-lock.json` or, as a stale entry, lower than a strictly higher version of that package that `package-lock.json` holds in the same major line after a fix fast-tracked under REQ-BLD-275) and `reason` (the ID, `D<sid4>-<nnn>`, of a commander decision in `docs/decisions.md`); if a value has another shape, omits a required field, contains a non-string or non-exact version, cites a missing or non-commander decision or lists a version absent from `package-lock.json` without such a higher same-major version, then `npm run check:pins` shall exit non-zero naming the key, field, offending value and repair (update `.github/tool-pins.json`, cite a commander decision in `docs/decisions.md` or reconcile `package-lock.json` and rerun `npm run check:pins`), and for a stale entry it shall exit 0 printing a warning that names the key, the listed version and the lockfile version so that the maintainer removes the stale version in a later cleanup and reruns `npm run check:pins` (D2f16-014, D65ce-018, D40ff-008, issues #186, #292, v0.1). [example] |
++| REQ-BLD-276 | Each value of `.github/tool-pins.json` `approvedPackages` shall be either a tool-evaluation record path or a version-scoped object holding exactly `record` (a tool-evaluation record path), `versions` (a non-empty list of exact SemVer versions, each either present, meaning that at least one `package-lock.json` entry of that package holds it, or stale, meaning that no entry holds it while at least one holds a strictly higher version of the same major line, the first SemVer number as in REQ-BLD-275, that is no pre-release) and `reason` (the ID, `D<sid4>-<nnn>`, of a commander decision in `docs/decisions.md`); if a value has another shape, omits a required field, contains a non-string or non-exact version, cites a missing or non-commander decision or lists a version that is neither present nor stale, then `npm run check:pins` shall exit non-zero naming the key, field, offending value and repair (update `.github/tool-pins.json`, cite a commander decision in `docs/decisions.md` or reconcile `package-lock.json` and rerun `npm run check:pins`); for each stale version it shall count no failure and print one warning naming the key, the listed version and the highest such lockfile version, decided from those two files alone whichever way the higher version arrived and whenever the version was listed (the wider warning that D2f16-014 allows), so that the author of the next pull request that changes that package's `approvedPackages` entry removes each stale version beside which a present version stays listed and reruns `npm run check:pins`; a stale version that is the entry's only version stays listed, with its warning, until a commander decision changes the entry (D2f16-014, D65ce-018, D40ff-008, issues #186, #292, #482, v0.1). [example] |
+ | REQ-BLD-094 | Superseded by REQ-BLD-133 (v1.22). Each day, the `pin-bump` job (`npm run ci:pin-bump`) shall, for `.node-version`, the floor Node, `.python-version`, `packageManager` and each entry of `.github/tool-pins.json`, open or update one pull request that moves the pin to the newest release of its approved line that meets RFC-0004 REQ-SEC-151's age, or to a newer security release of that line under D7141-070 with its advisory or release notes cited in the body; that pull request shall take each SHA-256 it pins from the release's published checksums, move the matching pin in the tool-evaluation record and in each workflow that repeats it, and name that record in its body; it shall open none for a pin already there (D7141-094). [example] |
+ | REQ-BLD-133 | Each day on an off-hour schedule (`pins.yml`, plus `workflow_dispatch` on `main`), `ci:pin-bump` shall open or update one pull request per eligible pin moving `.node-version`, floor Node, `.python-version`, `packageManager`, atomic `zizmorcore/zizmor-action` SHA + `with.version`, and CLI binaries in `.github/tool-pins.json` and workflows (leaving `models.json` untouched per D7141-117 and editing zero `.md` files per D717a-013) to the newest approved-line release meeting 30-day age or D7141-070 security fast-track, using `max(index.json date 23:59:59Z, published_at)` and `deps/sqlite/sqlite3.h` for Node, `python.org` plus `actions/python-versions` readiness for Python, and `asset.digest` cross-checked against `*_checksums.txt` for CLI binaries, using a `viewsesh-bot` token scoped to `contents: write`, `pull-requests: write` and `workflows: write` (D717a-015); if App secrets are unset, it shall exit 0 listing pending bumps in the job summary; if `actions/python-versions` lags a CI platform, it shall skip Python cleanly and retry next day; if a checksum mismatches or `workflows: write` returns HTTP 403, it shall fail closed without opening a PR and print expected vs actual SHA-256 or App permission remediation (D7141-094, D717a-013, D717a-015, D40ff-008). [example] |
+-| REQ-BLD-273 | Each day on REQ-BLD-133's schedule, `ci:pin-bump` shall also move `github/codeql-action` atomically in one pull request, updating every `github/codeql-action/<path>@<sha> # v<X.Y.Z>` reference in `.github/workflows/*.yml` together with `.github/tool-pins.json` `actions.codeql` `sha`, `tag`, `version` and bare `bundleVersion` (REQ-BLD-270), to the newest release in the pinned major line whose `max(action, bundle)` age meets RFC-0004 REQ-SEC-199's 30 days or the D7141-070 security fast-track, editing zero `.md` files (D717a-013); if any `github/codeql-action` workflow reference would keep the old SHA or version comment, then it shall open no pull request, name the file and line in the job summary and exit 1 for the maintainer to correct the reference or the updater and rerun `pins.yml`, while REQ-BLD-132's check continues to fail a mismatched pin naming key and file (D2f16-011, D7141-094, D40ff-008). [example] |
+-| REQ-BLD-274 | Where a commander decision approves a GitHub Action or tool by explicit exception (D7141-093, D7141-119), `ci:dependency-gate` and `ci:pin-bump` shall accept a re-pin to any later release of that Action or tool, later major versions included, with no new decision ID and no version-scoped `approvedPackages` entry, the exception keeping its original kind of advisory (for those two decisions, advisories in the npm packages the Action bundles), provided the re-pin keeps its exact pin (full commit SHA or exact version), meets RFC-0004 REQ-SEC-199's 30-day age or the D7141-070 fast-track and maps to its tool-evaluation record in `approvedPackages`; when a pull request changes an Action pin, `ci:dependency-gate` shall read that Action repository's published security advisories (`GET /repos/<owner>/<repo>/security-advisories`), and if a non-withdrawn advisory's vulnerable range for that Action includes the new release's version and names no patched version at or below it, then it shall exit 1 naming the pin, GHSA ID, vulnerable range and patched version with the remedy that the author pins the patched release and reruns `pr.yml`, a re-pin failing the pin, age or record rule shall exit 1 under REQ-BLD-131 naming the rule, and an advisory API error shall retry three times then exit 2 fail closed naming endpoint and HTTP status for the author to rerun `pr.yml` (D2f16-012, D40ff-008). [example] |
++| REQ-BLD-273 | Each day on REQ-BLD-133's schedule, and under its open-or-update, `viewsesh-bot` token, unset-App-secrets and HTTP 403 clauses, `ci:pin-bump` shall also move `github/codeql-action` atomically through one pull request (opening it, or updating the one open CodeQL pull request to the current target), rewriting every `uses:` value `github/codeql-action@<sha>` or `github/codeql-action/<path>@<sha>` and its `# v<X.Y.Z>` line comment in each `.yml` or `.yaml` file under `.github/workflows/` and `.github/actions/`, together with `.github/tool-pins.json` `actions.codeql` `sha`, `tag`, `version` and bare `bundleVersion` (REQ-BLD-270), to the target release and editing zero `.md` files (D717a-013); the candidates shall be the releases on one page of the Action's releases list (`GET /repos/github/codeql-action/releases?per_page=100`) that are neither drafts nor pre-releases and whose tag is `v<X>.<Y>.<Z>` in the pinned major line and above the current pin, every other release being ignored; a candidate shall be excluded, with a job-summary line naming its tag and the GHSA ID, when an entry for the Action in the repository's security advisories includes its version (read and judged as REQ-BLD-277 does, a condition on which REQ-BLD-277 fails closed counting as a failed advisories lookup under REQ-BLD-271); a remaining candidate is eligible when its `max(action, bundle)` age meets RFC-0004 REQ-SEC-199's 30 days, or under the D7141-070 fast track when it is the lowest remaining candidate at or above the patched version of an entry that includes the current pin's version, a patched version being read only from a `patched_versions` value that is one version of one to three dot-separated numbers; the target shall be the newest eligible candidate, and a pull request whose target is eligible only under the fast track shall name that entry's GHSA ID in its body, as the citation that D7141-070 and REQ-BLD-131 require; if a `github/codeql-action` `uses:` line carries no `# v<X.Y.Z>` comment, or a SHA or version comment that differs from `actions.codeql` `sha` and `version` before the rewrite, then it shall open or update no CodeQL pull request, name the file and line in the job summary, continue with every other pin and exit 1, with App secrets set or unset, for the maintainer to correct the reference and rerun `pins.yml`, while REQ-BLD-132's check continues to fail a mismatched pin naming key and file; a version written in any other comment is outside this row (D2f16-011, D7141-070, D7141-094, D40ff-008, issue #482, v0.0). [example] |
++| REQ-BLD-274 | When a pull request changes the commit SHA of an existing GitHub Action pin to a release whose major version differs from that of the release the Action's merge-base SHA resolves to (both resolved as REQ-BLD-131 resolves a release tag, a merge-base SHA that resolves to no release counting as a different major version), `ci:dependency-gate` shall require, in addition to REQ-BLD-131 and REQ-BLD-277, that the pull request changes the tool-evaluation record file to which `.github/tool-pins.json` `approvedPackages` maps the Action's `<owner>/<repo>` key, and shall read no decision ID and no version-scoped entry for an Action pin; if the pull request leaves that record file unchanged, then it shall exit 1 naming the pin, both major versions, the record path and the remedy (the author adds the new major line's evaluation to that record and reruns `pr.yml`) (D2f16-012, D7141-080, D40ff-008, issue #482, v0.0). [example] |
++| REQ-BLD-277 | When a pull request changes a GitHub Action pin, `ci:dependency-gate` shall read that Action repository's published security advisories (`GET /repos/<owner>/<repo>/security-advisories?per_page=100`, then each `Link` `rel="next"` URL, for at most 10 pages) and judge every vulnerability entry of every non-withdrawn advisory (no `withdrawn_at` value and a `state` other than `withdrawn`) on its own against the version `<X>.<Y>.<Z>` of the release tag that REQ-BLD-131 resolves for the new commit SHA, taking as an entry for the Action one whose `package.ecosystem` is `actions` and whose `package.name` equals `<owner>/<repo>` without regard to case, ignoring every other entry, and reading `vulnerable_version_range` as one or more alternatives separated by a comma followed by the word `or`, each made of one or more comparators (`<`, `<=`, `>`, `>=` or `=`, then a version of one to three dot-separated numbers with missing numbers read as 0) joined by the word `and` or by a comma; if an entry for the Action has a range that includes the release version, then it shall exit 1 naming the pin and, for each such entry, the GHSA ID, that entry's range and that entry's `patched_versions` value (or `none`), with the remedy that the author pins a release outside the range and reruns `pr.yml`; if an entry for the Action has a range outside that grammar, the release tag is not `<X>.<Y>.<Z>` with an optional leading `v`, or the tenth page names a next page, then it shall exit 1 fail closed naming the GHSA ID and raw range, the tag, or the page limit, for the maintainer to extend the check under a new requirement ID before the author reruns `pr.yml`; on an upstream API error it shall retry three times (four attempts) then exit 2 fail closed naming endpoint and HTTP status for the author to rerun `pr.yml` once the API recovers (D2f16-012, D40ff-008, issue #482, v0.0). [example] |
+ | REQ-BLD-104 | `npm run ci:versions` shall print the Node release it runs under, the SQLite release that Node bundles and the Python release it finds, and shall exit non-zero, naming each difference, when Node differs from `.node-version` (with `--floor`, from the floor release that `.github/tool-pins.json` names), SQLite from the release `tool-pins.json` records for that Node, or Python's minor version from that of `.python-version`. [example] |
+ 
+ ### TypeScript, lint and format
+@@ -507,7 +514,7 @@ which run earlier, make test-first work the easy path for an agent
+ | --- | --- |
+ | REQ-BLD-068 | Superseded by REQ-BLD-129 (v1.22). `.github/dependabot.yml` shall request daily, grouped version updates for the `npm` and `github-actions` ecosystems, with a cooldown equal to the package age RFC-0004 REQ-SEC-151 requires, so each new version enters a pull request on the day it meets that age (D7141-094). [example] |
+ | REQ-BLD-129 | Superseded by REQ-BLD-272 (v1.43). `.github/dependabot.yml` shall request daily grouped version updates for `npm` (split into `dev-tooling`, `app-runtime`, `test-stack` and `search-runtime` groups) and `github-actions` (excluding `zizmorcore/zizmor-action`, owned atomically with `zizmor` CLI by `ci:pin-bump` per REQ-BLD-133), with `cooldown.default-days: 30` (matching RFC-0004 REQ-SEC-199 with no `cooldown.exclude`) and `ignore: version-update:semver-major` so unapproved major lines do not open PRs; if a repository check detects missing daily schedule, 30-day cooldown, `semver-major` ignore, split npm groups or `zizmor-action` exclusion, then it shall exit non-zero naming the offending ecosystem and field and print the required YAML snippet (D7141-094, D717a-013, D40ff-008). [example] |
+-| REQ-BLD-272 | `.github/dependabot.yml` shall request daily grouped version updates for `npm` (split into `dev-tooling`, `app-runtime`, `test-stack` and `search-runtime` groups) and `github-actions` (excluding `zizmorcore/zizmor-action`, owned atomically with `zizmor` CLI by `ci:pin-bump` per REQ-BLD-133, and `github/codeql-action`, owned by `ci:pin-bump` per REQ-BLD-273, each through both a `dependency-name` `ignore` entry and the `github-actions` group's `exclude-patterns`), with `cooldown.default-days: 30` (matching RFC-0004 REQ-SEC-199 with no `cooldown.exclude`) and `ignore: version-update:semver-major` so unapproved major lines do not open PRs; if a repository check detects missing daily schedule, 30-day cooldown, `semver-major` ignore, split npm groups or either Action's `ignore` or `exclude-patterns` entry, then it shall exit non-zero naming the offending ecosystem, field and each missing exclusion and print the required YAML snippet for the author to restore and rerun `npm run check` (D7141-094, D717a-013, D2f16-011, D40ff-008). [example] |
++| REQ-BLD-272 | `.github/dependabot.yml` shall request daily grouped version updates for `npm` (split into `dev-tooling`, `app-runtime`, `test-stack` and `search-runtime` groups) and `github-actions` (excluding `zizmorcore/zizmor-action`, owned atomically with `zizmor` CLI by `ci:pin-bump` per REQ-BLD-133, and `github/codeql-action`, owned by `ci:pin-bump` per REQ-BLD-273, each through both a `dependency-name` `ignore` entry and the `github-actions` group's `exclude-patterns`), with `cooldown.default-days: 30` (matching RFC-0004 REQ-SEC-199 with no `cooldown.exclude`) and `ignore: version-update:semver-major` so unapproved major lines do not open PRs; if a repository check detects missing daily schedule, 30-day cooldown, a present `cooldown.exclude`, missing `semver-major` ignore, merged npm groups or either Action's missing `ignore` or `exclude-patterns` entry, then it shall exit non-zero naming the offending ecosystem, field and each missing exclusion and print the required YAML snippet for the author to restore and rerun `npm run check` (D7141-094, D717a-013, D2f16-011, D40ff-008, issue #482, v0.0). [example] |
+ | REQ-BLD-069 | If a tracked path has no owner in `.github/CODEOWNERS`, then a check shall fail. [example] |
+ | REQ-BLD-070 | `.github/CODEOWNERS` shall have its own line for each path of the level-3 list in `agents/risk-tiers.json`, the path list that [agentic development, section G](../docs/engineering/agentic-development.md#g-parallel-agents-and-risk) keeps in `agents/` (created with the scaffolding). [example] |
+ | REQ-BLD-071 | If the installed Node release differs from `.node-version`, then the bootstrap scripts (`scripts/bootstrap.sh`, `scripts/bootstrap.ps1`) shall exit non-zero, naming the required release and the official Node.js download page. [example] |
+@@ -881,17 +888,23 @@ Mac, his Windows machine and an Ubuntu container, and its record's
+   by name (97 of 103) has a version-scoped `approvedPackages` entry naming
+   its record and D65ce-018 (REQ-BLD-276), and `ci:dependency-gate` accepts
+   those versions and, of the other versions of those packages younger than
+-  30 days, only a same-major fix whose GHSA or OSV advisory rates the
+-  vulnerability high or critical and whose publisher is verified
++  30 days, only the first patched version of a high- or critical-severity
++  GitHub Advisory Database or OSV advisory that covers the version it
++  replaces, in the same major line and from a verified publisher
+   (REQ-BLD-233, 275; D2f16-014). Any other later version of one of them
+   passes once it is 30 days old, as an unapproved transitive does
+   (D717a-014), or sooner when a commander decision adds it to the entry's
+-  `versions`. A listed version that such a fix moves out of the lockfile
+-  stays as a stale entry: `npm run check:pins` exits 0 with a warning naming
+-  the key and both versions, and the maintainer removes it in a later
+-  cleanup (REQ-BLD-276). Known-advisory hard blocks still apply (D65ce-018;
++  `versions`. A listed version that no lockfile entry holds any longer,
++  while one holds a higher version of the same major line, stays as a
++  stale entry: `npm run check:pins` prints a warning naming the key and
++  both versions without failing, and the author of the next pull request
++  that changes that package's entry removes it when a present version
++  stays listed beside it; an entry's only version stays listed until a
++  commander decision changes the entry (REQ-BLD-276). Known-advisory hard
++  blocks still apply at review (D65ce-018;
+   [Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
+-  "D65ce-018 install").
++  "D65ce-018 install"); no gate row reads advisories against the range a
++  fast-tracked version itself sits in ("Unresolved questions").
+ - **Line endings.** `.gitattributes` sets `* text=auto eol=lf` and
+   `fixtures/synthetic/** -text` (7141-5 section 5); mission 7141-26 writes
+   the file. Committed test vectors and golden outputs (RFC-0002
+@@ -945,7 +958,11 @@ advisory names, since the cooldown applies only to version updates
+ (GitHub's Dependabot options reference, "cooldown", read by mission
+ 7141-53); Dependabot injects global `--min-release-age=0`, and
+ `ci:dependency-gate` (REQ-BLD-233) enforces the 30-day rule on
+-it. A security release whose fix only its release notes name gets no
++it. For the two excluded Actions this RFC relies on `pin-bump` instead,
++whose fast track moves the CodeQL Action (REQ-BLD-273); no dated source
++read for this RFC says whether Dependabot still opens a security update
++for an Action under a `dependency-name` `ignore` entry ("Unresolved
++questions"). A security release whose fix only its release notes name gets no
+ Dependabot security update; an agent opens its pull request under
+ D7141-070 ("Toolchain", "The security-fix exception"). The daily
+ `pin-bump` job of `pins.yml` opens them for the other pins:
+@@ -953,29 +970,46 @@ D7141-070 ("Toolchain", "The security-fix exception"). The daily
+ `tool-pins.json` plus atomic `zizmor-action` and the CodeQL Action (zero
+ `.md` edits, REQ-BLD-132, 133, 273; `workflows: write`, D717a-015). It
+ uses `viewsesh-bot`, since a pull request opened with the workflow's own
+-token starts no workflow runs ("Bot pull requests"); until the maintainer
+-creates that App (D7141-122), `pins.yml` does not run, and agents move
+-these pins by hand under the same rules. Each such pull request passes the
+-dependency gate like any other (REQ-BLD-131, 233); with zero `.md` edits,
+-agents merge it (D7141-087). A new major line needs its own evaluation and
+-approval first.
++token starts no workflow runs ("Bot pull requests"). `pins.yml` runs each
++day (S27); while that App's secrets are unset (D7141-122) it opens no
++pull request and lists the pending bumps in its job summary
++(REQ-BLD-133), and agents move these pins by hand under the same rules.
++Each such pull request passes the dependency gate like any other
++(REQ-BLD-131, 233); with zero `.md` edits, agents merge it (D7141-087).
++`pin-bump` proposes releases of a pin's approved major line only
++(REQ-BLD-133, 273). A new major line needs its own evaluation first and
++arrives in a hand-opened pull request; it also needs its own approval,
++except where D2f16-012 carries an approval by exception forward (below).
+ 
+ `pin-bump` alone moves the CodeQL Action (REQ-BLD-273, D2f16-011).
+ Dependabot rewrites a workflow's commit SHA and leaves
+-`.github/tool-pins.json` as it was, so each of its CodeQL pull requests
+-failed REQ-BLD-132's consistency check. Dependabot therefore excludes
++`.github/tool-pins.json` as it was, so a Dependabot CodeQL pull request
++puts the two files out of step (REQ-BLD-132); #394 changes only
++`.github/workflows/codeql.yml` (S27). Dependabot therefore excludes
+ `github/codeql-action` as it excludes `zizmor-action` (REQ-BLD-272), and
+-one `pin-bump` pull request moves every
+-`github/codeql-action/<path>@<sha>` workflow reference together with
+-`actions.codeql` in `tool-pins.json`. Upstream writes `bundleVersion` in
+-`src/defaults.json` with its tag prefix, as `codeql-bundle-v<X.Y.Z>`, and
+-names the bundle's release tag the same way. The gate and `pin-bump`
+-strip that prefix once, request the single tag `codeql-bundle-v<X.Y.Z>`
+-and keep the bare `X.Y.Z` in `tool-pins.json` (REQ-BLD-270, D2f16-010). A
+-CodeQL release that `pin-bump` cannot resolve gets a job-summary line and
+-a failing run, while the other pins still get their pull requests; the
+-maintainer corrects the lookup or waits for the upstream release and
+-reruns `pins.yml` (REQ-BLD-271).
++one `pin-bump` pull request moves every `github/codeql-action` `uses:`
++reference in the workflow and composite-action files together with
++`actions.codeql` in `tool-pins.json`. The exclusion lands in the same
++pull request as the `pin-bump` behaviour of REQ-BLD-270, 271 and 273
++(#482), so `main` holds the exclusion only together with the `pin-bump`
++code that moves the Action. While the App's secrets are unset that code
++lists the move as pending and opens nothing ("Unresolved questions").
++`pin-bump` stays in the pinned major line, excludes a release that an
++advisory entry for the Action includes, and takes the D7141-070 fast
++track for the lowest remaining release at or above the patched version
++of an entry that includes the current pin, naming the GHSA ID in the
++pull request body; later releases wait for the age rule. This RFC reads
++D7141-070's "same publisher" as the same repository for an Action
++(REQ-BLD-273). Upstream
++writes `bundleVersion` in `src/defaults.json` with its tag prefix, as
++`codeql-bundle-v<X.Y.Z>` (S23), and the gate and `pin-bump` strip that
++prefix once, request the one tag `codeql-bundle-v<X.Y.Z>` and keep the
++bare `X.Y.Z` in `tool-pins.json` (REQ-BLD-270, D2f16-010). A CodeQL lookup
++that fails, after three retries where the error is not an HTTP 404 or a
++malformed value, gets a job-summary line and a failing run, with App
++secrets set or unset, while the other pins still
++get their pull requests; the maintainer corrects the lookup or waits for
++the upstream release and reruns `pins.yml` (REQ-BLD-271).
+ 
+ The search model's manifest is not a pin the `pin-bump` job moves; a
+ model change is a release decision made by pull request, with
+@@ -987,13 +1021,27 @@ approvals against merge-base commander decisions, malformed `versions`
+ arrays and same-major downgrade diagnostics is specified in REQ-BLD-233,
+ 275 and 276 (#186, #291, #292), while #376 tracks default-client and
+ controlled-environment gate evidence. A package approved only at exact
+-versions still takes a same-major fix for a high- or critical-severity
+-advisory without the 30-day wait and without a new decision; the gate
+-reads the rating from the advisory's own GHSA or OSV severity field, and
+-release notes alone or a moderate or low rating leave the release to the
+-age rule (REQ-BLD-275, D2f16-014). The version the fix replaces stays in
+-its `versions` list as a stale entry that `npm run check:pins` reports
+-with a warning and exit 0 until the maintainer removes it (REQ-BLD-276).
++versions still takes a fix for a high- or critical-severity advisory
++without the 30-day wait and without a new decision. The gate itself looks
++the advisory up in the GitHub Advisory Database and in OSV (S25): an
++entry qualifies when it names the npm package, its range includes the
++version the lockfile entry held at the merge base, and the new version
++is that entry's first patched version in the same major line. The gate
++judges each entry with its own source's rating (GitHub's `severity`,
++OSV's `database_specific.severity`, without regard to case), and one
++qualifying entry from either source is enough. Release notes,
++repository-level advisories, pull-request text and a moderate or low
++rating leave the release to the age rule (REQ-BLD-275, D2f16-014).
++D2f16-014's failure action has the author cite the advisory; this RFC
++reads its clause "the advisory's own GitHub or OSV rating must be high or
++critical" as a lookup the gate makes, so the citation serves the reviewer
++and the remedy is to pin the first patched version. The version the fix
++replaces stays in its `versions` list as a stale entry that
++`npm run check:pins` reports with a warning, without failing
++(REQ-BLD-276). A listed version passes REQ-BLD-275 whenever the lockfile
++moves to it, a later move down to a stale listed version included, as a
++listed version did before v1.43; listing a version stays a change to an
++entry whose `reason` is a commander decision (D65ce-018).
+ 
+ Records: Node 26 and Python 3.15 are approved at the pins their records
+ give, with an explicit exception for the advisories the records list,
+@@ -1009,18 +1057,32 @@ The CodeQL and attestation Actions are approved the same way (D7141-119),
+ and `gh` (D7141-113), zizmor, gitleaks, actionlint and npm sbom have
+ their records too.
+ 
+-An approval by explicit exception carries forward to every later release
+-of the same Action or tool, later major versions included, so a re-pin
+-takes no new decision and no version-scoped `approvedPackages` entry
+-(REQ-BLD-274, D2f16-012). The exception keeps its original kind: for
+-D7141-093 and D7141-119, advisories in the npm packages the Action
+-bundles. Each re-pin still carries an exact pin, meets REQ-SEC-199's age
+-or D7141-070 and maps to its tool-evaluation record, the record a new
+-major line needs included. On every Action pin change the gate reads the
+-Action repository's published security advisories and fails a release
+-that sits inside a non-withdrawn advisory's vulnerable range below its
+-patched version, naming the GHSA ID and the patched release; the author
+-pins that release and reruns `pr.yml`.
++D2f16-012 carries an approval by explicit exception forward to later
++releases. This version applies it to the Actions that D7141-093 and
++D7141-119 approve (`actions/checkout`, `actions/setup-node`,
++`actions/setup-python`, the CodeQL Action and `actions/attest`): a re-pin
++of one of them, to a later major line included, takes no new decision and
++no version-scoped `approvedPackages` entry, and the exception keeps its
++original kind, advisories in the npm packages the Action bundles. Node
++and Python (D7141-082) and the release-binary tools stay under
++REQ-BLD-131 and 133 as before; whether D2f16-012 also reaches them is an
++open question ("Unresolved questions"). The gate reads no decision ID for
++an Action pin (S26), so it applies the same checks to every Action: the pin,
++age and record checks of REQ-BLD-131, the advisory check of REQ-BLD-277
++and, when the major version changes in either direction, a change to the
++Action's tool-evaluation record file in the same pull request
++(REQ-BLD-274). The record sits under the Action's `<owner>/<repo>` key in
++`approvedPackages`. The gate checks that the record file changed, and the
++reviewer of the pull request checks what it says and, for an Action
++outside those two decisions, that the new major line has its approval
++("Unresolved questions"). On every
++Action pin change the gate reads the Action repository's published
++security advisories and fails a release whose version an entry for the
++Action includes, naming the GHSA ID, the range and that entry's patched
++version; the author pins a release outside the range and reruns `pr.yml`
++(REQ-BLD-277). An advisory can hold one entry per major line and entries
++for other packages (S24), so the gate judges each entry on its own and
++ignores entries for other packages.
+ 
+ ### Builds
+ 
+@@ -1170,13 +1232,13 @@ implementation and proof gaps, including the full CI check in #244 (S13).
+ | `secret-scan` | gitleaks (D7141-063) over the staged changes (`gitleaks git --staged`), for the pre-commit hook (REQ-BLD-092, RFC-0004 REQ-SEC-154) |
+ | `ci:secret-scan` | gitleaks with the repository's `.gitleaks.toml` and `--redact`: each revision of the range it is given resolved with `git rev-parse --verify` first, since gitleaks 8.30.1 reports a clean scan when its own `git log` fails (mission 305f-15-ci's probe of an unknown revision); then `gitleaks git` over the resolved range with `--log-opts` holding `--full-history --diff-merges=first-parent`, then `gitleaks dir` over a checkout of the commit's tracked files in a temporary directory (`git worktree add --detach`, which, unlike `git archive`, ignores the `export-ignore` and `export-subst` attributes), since `gitleaks dir` reads no `.gitignore` and would scan `.scratch/`, `.viewsesh-dev/` and `node_modules/` (gitleaks 8.30.1 `sources/files.go`, and `gitleaks dir --help`, which offers no ignore option; REQ-BLD-090, RFC-0004 REQ-SEC-154; [gitleaks record](../docs/engineering/tool-evaluations/gitleaks.md), "Recommended method") |
+ | `ci:fetch-tool` | Downloads a pinned release binary and checks its SHA-256 before it writes anything; installs it as `.tools/<name>-<version>/<binary>` (or under `VIEWSESH_TOOLS_DIR`), where `secret-scan`, `ci:secret-scan` and `ci:workflow-lint` look first, and, when `GITHUB_PATH` is set, puts its directory on the job's `PATH` (REQ-BLD-091, "Toolchain pins") |
+-| `ci:pin-bump` | Opens or updates the pull requests that move the toolchain pins Dependabot does not move, the CodeQL Action included, and reports each CodeQL release it cannot resolve (REQ-BLD-133, 271, 273, "Toolchain pins") |
++| `ci:pin-bump` | Opens or updates the pull requests that move the toolchain pins Dependabot does not move, the CodeQL Action included, and reports each CodeQL lookup that fails (REQ-BLD-133, 270, 271, 273, "Toolchain pins") |
+ | `ci:workflow-lint` | actionlint over `.github/workflows/`, and zizmor `--offline --persona pedantic` over `.github/workflows/` and `.github/actions/` where it is installed; under `CI` it skips zizmor, which runs as its pinned Action ("CI workflows") (RFC-0004 REQ-SEC-152, 160, 161) |
+ | `ci:versions` | Prints the Node, bundled SQLite and Python releases the job runs, and checks them against `.node-version` (with `--floor`, the floor in `tool-pins.json`), the SQLite `tool-pins.json` records for that Node and `.python-version`'s minor version (REQ-BLD-104) |
+ | `ci:release` | Runs the pinned release-please CLI with the release tool's GitHub App token: the release pull request, then a draft release with forced tag creation (D7141-122) |
+ | `release:sign` | Local macOS signing, notarization, stapling, verification, `SHA256SUMS` and `viewsesh-update.json` update, Ed25519 manifest signing and draft upload (`tools/ci/src/release-sign.ts`, invoked as `npm run release:sign -- <tag>`); runs only on the maintainer's Mac, never in CI, passes only the Developer ID identity selector and `viewsesh-notary` profile name to Apple's tools, and optionally dispatches `release.yml` Stage 2 with `--ref <tag>` (REQ-BLD-118, 122 to 126; "macOS signing"; D7141-153, D7141-156) |
+ | `ci:merge` | Runs `.github/workflows/merge.yml`'s `/merge`-only squash-merge stages: `--authorize` (read-only actor, PR state and live `main` required-check verification), `--report-block` (remediation comment) and `--execute` (`attest squash-body`, `head` SHA match, `viewsesh-bot` token without `workflows: write` and REST squash-merge; REQ-BLD-134 to 136, D40ff-009, D717a-012, D717a-015). REQ-PRC-013 requires the merging agent to verify prerequisites. Df9cf-019 also requires an automated `Depends on:` check (S6). [RFC-0016](0016-change-delivery-lifecycle.md#merging) describes it in REQ-DLV-030. Implementation and proof remain open in #200. |
+-| `ci:pr-metadata`, `ci:pr-size`, `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-title`, `ci:pr-provenance`, `ci:doc-review`, `ci:dependency-gate` | The `pr.yml` jobs of "CI workflows"; `ci:pr-metadata` runs `pr-base` (`--base-only`) and `pr-metadata` (RFC-0015 REQ-PRC-001 to 004), `ci:pr-size` is RFC-0015 REQ-PRC-007, `ci:pr-provenance` is RFC-0007 REQ-HRN-104 (`Depends on:` and full `Agent-Session:`), `ci:doc-review` is RFC-0005 REQ-HRN-016, `ci:dependency-gate` RFC-0004 REQ-SEC-199 and REQ-BLD-081, 131, 233 and 275. `ci.yml`'s `trailers` job runs `attest -- check-commit` |
++| `ci:pr-metadata`, `ci:pr-size`, `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-title`, `ci:pr-provenance`, `ci:doc-review`, `ci:dependency-gate` | The `pr.yml` jobs of "CI workflows"; `ci:pr-metadata` runs `pr-base` (`--base-only`) and `pr-metadata` (RFC-0015 REQ-PRC-001 to 004), `ci:pr-size` is RFC-0015 REQ-PRC-007, `ci:pr-provenance` is RFC-0007 REQ-HRN-104 (`Depends on:` and full `Agent-Session:`), `ci:doc-review` is RFC-0005 REQ-HRN-016, `ci:dependency-gate` RFC-0004 REQ-SEC-199 and REQ-BLD-081, 131, 233, 270, 274, 275 and 277. `ci.yml`'s `trailers` job runs `attest -- check-commit` |
+ | `pr:preflight` | Runs the body and title jobs locally with CI's code (REQ-DLV-013, 014). The planned edit mode follows [RFC-0016's title checks](0016-change-delivery-lifecycle.md#title-checks) (REQ-DLV-015, #314). |
+ | `maint:worktrees`, planned | The scheduled worktree and branch maintenance, report-only in CI ([RFC-0016](0016-change-delivery-lifecycle.md#scheduled-maintenance) REQ-DLV-050, 051) |
+ 
+@@ -1482,7 +1544,7 @@ Every OS stays tested, only not before a merge.
+ | | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
+ | | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes; on Linux with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
+ | | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `contents: read` and `issues: write`, the workflow's only job with `issues: write`; checkout, Node setup and `ci:fetch-tool gh`, then the pinned `gh`; REQ-BLD-095, D7141-113) | Linux |
+-| `pins.yml`: daily off-hour (`23 6 * * *` UTC) and `workflow_dispatch` on `main` | `pin-bump` (`ci:pin-bump`, REQ-BLD-133, 271, 273; `ref: main`, `persist-credentials: false`, `viewsesh-bot` `contents: write`, `pull-requests: write`, `workflows: write`, D717a-015; >48h overdue check in `harness:status`, RFC-0014 REQ-HRN-151) | Linux |
++| `pins.yml`: daily off-hour (`23 6 * * *` UTC) and `workflow_dispatch` on `main` | `pin-bump` (`ci:pin-bump`, REQ-BLD-133, 270, 271, 273; `ref: main`, `persist-credentials: false`, `viewsesh-bot` `contents: write`, `pull-requests: write`, `workflows: write`, D717a-015; >48h overdue check in `harness:status`, RFC-0014 REQ-HRN-151) | Linux |
+ | `merge.yml`: `issue_comment` (`created`) only (D717a-012); inactive until GitHub App setup (D7141-122) | `authorize` (`npm run ci:merge -- --authorize`; `if: github.event.issue.pull_request != null`; `ref: main`, `persist-credentials: false`, REQ-SEC-161; secret-free read-only `contents: read`, `pull-requests: read`, `checks: read`, `statuses: read`; REQ-BLD-134, 135), `report-block` (`--report-block`; secret-free `contents: read`, `pull-requests: write`; REQ-BLD-135), and `merge` (`needs: [authorize]`, `if: needs.authorize.outputs.authorized == 'true'`; `--execute`; `ref: main`; `ci:fetch-tool gh`; `attest squash-body`, `head` SHA check, `viewsesh-bot` token strictly `contents: write` + `pull-requests: write`, never `workflows: write`, D717a-015, and REST squash-merge; REQ-BLD-136) | Linux |
+ | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101; its mutant list uploaded as an artifact, "Mutation gate decision") | Linux |
+ | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102; its mutant list uploaded as an artifact, "Mutation gate decision") | `ubuntu-24.04` |
+@@ -1669,7 +1731,7 @@ The owner's default, the session commander's reading (review after):
+ | Trailers (RFC-0007 REQ-HRN-021, 022; REQ-BLD-111) | exempt | exempt |
+ | PR provenance (RFC-0007 REQ-HRN-104) | exempt | exempt |
+ | Doc review (RFC-0005 REQ-HRN-016) | applies | `CHANGELOG.md` exempt, as generated; `pin-bump` edits zero `.md` files (REQ-BLD-132, 133, D717a-013) |
+-| Dependency gate (REQ-SEC-199, REQ-BLD-081, 131, 233, 270, 274, 275) | applies; record resolved by exact key in `.github/tool-pins.json` `approvedPackages` | applies |
++| Dependency gate (REQ-SEC-199, REQ-BLD-081, 131, 233, 270, 274, 275, 277) | applies; record resolved by exact key in `.github/tool-pins.json` `approvedPackages` | applies |
+ | Test-first gates (REQ-BLD-043, 045 to 049 and 128) | apply | apply |
+ 
+ `.github/bot-authors.json` lists each bot's commit author identity:
+@@ -2405,6 +2467,20 @@ v1.34 live in
+   Nothing (`REQ-BLD-138` prefix-only), strict seeded-only (breaks finite
+   proofs) or unevaluated library: drawback: review/seed plumbing; revisit if
+   runs breach `REQ-BLD-110` 60 s or a library passes Phase 2 evaluation.
++- CodeQL pins and security re-pins (v1.43), each choice against the
++  option set aside: Dependabot exclusion (`D2f16-011`) vs. teaching the
++  pin check to accept SHA-only Dependabot pull requests (two files would
++  drift); a bare `bundleVersion` in `tool-pins.json` vs. storing the
++  upstream prefix (the stored value would follow an upstream naming
++  change); a stale-entry warning vs. a failure (a fast-tracked fix would
++  fail `check:pins` on arrival); a high-or-critical threshold vs. any
++  advisory (`D2f16-014` keeps moderate and low fixes on the age rule);
++  repository advisories vs. the GitHub Advisory Database for Actions (one
++  request per pin, owner-published only); later-major carry-forward vs.
++  same-major only (`D2f16-012`). Drawbacks: `pin-bump` owns two Actions by
++  hand-written rules, and the advisory checks read only the sources named
++  in REQ-BLD-275 and 277. Revisit when a trigger in "Unresolved questions"
++  fires.
+ 
+ ## Security and privacy
+ 
+@@ -2443,10 +2519,15 @@ v1.34 live in
+   `dependency-gate` job checks every version a lockfile adds or changes,
+   transitive ones included (REQ-BLD-233, D717a-014), and every toolchain pin
+   (REQ-BLD-131, D7141-080). An Action's age is its release's publication,
+-  never its commit's date, which the commit's author writes. A re-pin of an
+-  Action approved by exception still fails the gate when a published
+-  advisory against the Action's own code covers the new release
+-  (REQ-BLD-274, D2f16-012). Release
++  never its commit's date, which the commit's author writes. A re-pin of
++  an Action, approved by exception or not, fails the gate when an
++  advisory entry for the Action that its own repository publishes
++  includes the new release (REQ-BLD-277, D2f16-012). Residual risk: the
++  gate reads the advisories an Action's owner publishes in that
++  repository and no other source for Actions, and its fast track for a
++  version-scoped npm package rests on the publisher check and reads no
++  advisory against the new version itself (REQ-BLD-275; RFC-0004 T13;
++  owners and triggers in "Unresolved questions"). Release
+   binaries arrive only through `ci:fetch-tool`, checked against pinned
+   hashes (REQ-BLD-091).
+ - Every fuse of a release build is named in its configuration, and a fuse
+@@ -2521,22 +2602,33 @@ v1.34 live in
+   T21).
+ - The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053,
+   055, 056, 062, 064, 066, 077, 083, 089 to 092, 095, 103, 111, 112, 116 to
+-  127, 129, 131 to 136, 140, 141, 230 to 233; superseded IDs replaced) are
++  127, 131 to 136, 140, 141, 230, 233, 270 to 277; superseded IDs replaced)
++  are
+   outside RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
+   RFC-0004's threat table maps them all across T2, T3, T12 to T16, T21, T24
+   and T27 (087 to 093 since v1.8, 010 and 094 since v1.11, 068 and 095
+   since v1.12, 025 and 062 since v1.14, 103 in T13, 111 to 116 in T13, T14,
+   T16 and T24 since v1.22, 117 to 127 in v1.23, 129 to 136 in T13 and T14
+-  since v1.24, 140 and 141 in T13 since v1.27, and 230 to 233 in T13 (230
+-  also in T21) since v1.28).
++  since v1.24, 140 and 141 in T13 since v1.27, 230 to 233 in T13 (230
++  also in T21) since v1.28, and 270 to 277 in T13 since v1.33, in place
++  of 129, 231 and 232).
+ 
+ ## Test plan
+ 
+ Verification cases mapping `REQ-BLD-001` through `REQ-BLD-236` and
+-`REQ-BLD-270` through `REQ-BLD-276` live in
++`REQ-BLD-270` through `REQ-BLD-277` live in
+ [TC-0008-01](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md#tc-0008-01)
+ (`D8326-010`).
+ 
++REQ-BLD-270 to 277 carry `[example]` alone: each row's subject is the
++script's decision over the responses it is given, which the unit cases
++replay as recorded (S23 to S25), as sibling rows REQ-BLD-131, 133 and 233
++are tagged. The live path is observed in rollout: the job summary of the
++first scheduled `pins.yml` run after #482 merges lists the CodeQL Action
++as moved, pending or failed, and the first pull request that changes the
++CodeQL pin records its `dependency-gate` run under
++`## Environment evidence`.
++
+ ## Unresolved questions
+ 
+ Resolved questions from v1.1 through v1.22 live in
+@@ -2620,6 +2712,90 @@ Resolved questions from v1.1 through v1.22 live in
+   Suggested answer: in v0.0, one pull request spaces every separator row
+   across the repository and adds `lint:md` to `check`, so `lefthook`
+   `pre-push` and `ci.yml`'s `check` job enforce it.
++- Does D2f16-012's carry-forward reach the release-binary tools and the
++  runtimes of D7141-082 (Node, Python), later major lines included? The
++  decision says "Action or tool"; v1.43 specifies Actions only
++  (REQ-BLD-274). Suggested answer: no for now; tools and runtimes stay
++  under REQ-BLD-131 and 133. Owner: the commander. Trigger: the first pull
++  request that moves `.node-version`, `.python-version` or a
++  `tool-pins.json` `tools` entry to another major line. Action: its author
++  asks the commander for a ruling before the merge.
++- Who checks what REQ-BLD-274 leaves to review? The gate checks that the
++  Action's record file changed, and reads neither the record's content
++  nor any decision, so the approval of a new major line for an Action
++  outside D7141-093 and D7141-119 rests on review. Suggested answer:
++  accept in v0.0. Owner: the independent reviewer of the pull request
++  (D7141-016). Trigger: a pull request diff that changes the major number
++  in an Action's `# v<X.Y.Z>` comment. Action: the reviewer confirms that
++  the record evaluates the new major line and, for an Action outside
++  those two decisions, that a commander decision approves it, and fails
++  the review otherwise.
++- Should the Action-advisory check also read the GitHub Advisory
++  Database? REQ-BLD-277 reads only what the Action's owner publishes in
++  its repository. Suggested answer: accept the residual risk in v0.0
++  (RFC-0004 T13). Owner: the maintainer. Trigger: the query
++  `gh api 'advisories?ecosystem=actions&affects=<owner>/<repo>'` for a
++  pinned Action, run by the reviewer of each hand-opened Action re-pin,
++  returns a GHSA ID that the Action's repository advisories lack (for
++  `github/codeql-action` on 2026-12-31 it returned one advisory, which
++  the repository also lists; S24, S25). Action: the maintainer re-pins
++  outside that advisory's range by hand and files an issue to add the
++  database read under a new requirement ID.
++- What stops a fast-tracked npm fix that is itself bad? Under REQ-BLD-275
++  the publisher check falls back to prior-version `maintainers` overlap,
++  which a taken-over maintainer account passes, and no gate row fails a
++  fast-tracked version that sits inside another advisory's range.
++  Suggested answer: accept in v0.1 (RFC-0004 T13), since the version must
++  equal the first patched version of a GitHub Advisory Database or OSV
++  entry. Owner: the maintainer. Trigger: a Dependabot alert or an
++  `npm audit` finding that names a version the gate printed as a
++  qualifying fix in a `dependency-gate` job log (REQ-BLD-275); the gate
++  prints none before #482 lands. Action: the maintainer pins the fixed or
++  the previous version by hand and files an issue for a gate row that
++  blocks such a version.
++- Does Dependabot open security updates for an Action that a
++  `dependency-name` `ignore` entry excludes? No dated source was read.
++  Suggested answer: treat either outcome as handled: `pin-bump` owns the
++  two excluded Actions (REQ-BLD-272, 273). Owner: the maintainer. Trigger:
++  after the exclusion merges, a Dependabot pull request that changes
++  `github/codeql-action` or `zizmorcore/zizmor-action`
++  (`gh pr list --author app/dependabot`). Action: the maintainer closes
++  it, since it leaves `tool-pins.json` out of step (REQ-BLD-132), and
++  records the observed behaviour here with its date.
++- Who sees a `pins.yml` run that REQ-BLD-271 fails, or a CodeQL move that
++  stays pending while the App's secrets are unset? `pins.yml` has no
++  `report-failure` job, and RFC-0014 REQ-HRN-151 flags the workflow only
++  after 48 hours without a successful run, printing schedule commands
++  that do not fit an unresolvable upstream release. Suggested answer:
++  accept in v0.0. Owner: the session commander, as for REQ-HRN-151.
++  Trigger: two consecutive failed scheduled runs in
++  `gh run list --workflow pins.yml` (the last eight succeeded on
++  2026-12-31, S27), REQ-HRN-151's overdue flag, or a CodeQL line in a
++  run's pending list. Action: the owner reads the run's job summary and
++  applies REQ-BLD-271's remedy, or has an agent open the pending move by
++  hand under REQ-BLD-131, 274 and 277; if the same failure line recurs
++  for seven days, the owner files an issue for a `report-failure` job in
++  `pins.yml`.
++- Should the gate compare `actions.codeql.bundleVersion` in
++  `tool-pins.json` with the stripped upstream value at the pinned SHA
++  (REQ-BLD-270)? `ci:pin-bump` writes the field, `check:pins` requires it
++  to be present, and no workflow reads it, so a hand-made move can leave
++  it stale. Suggested answer: yes, as a new requirement ID. Owner: the
++  maintainer. Trigger: a hand-opened pull request that changes
++  `actions.codeql` in `tool-pins.json`. Action: its reviewer compares the
++  field with `src/defaults.json` at the new SHA, and the maintainer files
++  the issue for the new row with the first mismatch.
++- Should REQ-BLD-233's D7141-070 branch, for packages approved by name,
++  bind its advisory to the package and the version transition as
++  REQ-BLD-275 does? Its text predates v1.43 and accepts any non-withdrawn
++  advisory, repository-level advisory or cited release notes naming a
++  security fix. Suggested answer: yes, under a new ID that supersedes
++  REQ-BLD-233; until then REQ-BLD-233 applies as written. Owner: the
++  maintainer. Trigger: a pull request in which a package approved by name
++  enters younger than 30 days. Action: its reviewer checks by hand that
++  the cited advisory names the package and covers the replaced version,
++  and the maintainer files the issue for the new row with the first such
++  pull request.
+ 
+ ## Supplements
+ 
+@@ -2640,7 +2816,7 @@ stays in RFC-0008:
+   `v1.34`) and repository bring-up checklist.
+ - [Test plan](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md)
+   (`TC-0008-01`): verification cases mapping `REQ-BLD-001` through
+-  `REQ-BLD-236` and `REQ-BLD-270` through `REQ-BLD-276`.
++  `REQ-BLD-236` and `REQ-BLD-270` through `REQ-BLD-277`.
+ - [Version history](../docs/engineering/rfcs/0008-repository-build-release-history.md)
+   (`Versions`): archived version entries (`v1.0` to `v1.39`).
+ 
+@@ -2686,3 +2862,33 @@ stays in RFC-0008:
+   superseding `D2ffd-003`, `D1062-002`, `006`); 100-input floor aligns with
+   QuickCheck/`fast-check` defaults vs `REQ-BLD-110` 60 s (`9006eeee`,
+   2026-12-28).
++- S23: `gh api 'repos/github/codeql-action/contents/src/defaults.json?ref=v4.39.3'`
++  and the same with `ref=v4.39.7`, 2026-12-31T17:48Z: `bundleVersion` is
++  `codeql-bundle-v2.27.4` and `codeql-bundle-v2.27.7`.
++- S24: `gh api 'repos/github/codeql-action/security-advisories?per_page=100'`,
++  2026-12-31T17:48Z: three advisories, no `Link` header, each with
++  `ghsa_id`, `severity`, `state`, `withdrawn_at` and `vulnerabilities[]`
++  entries holding `package.ecosystem`, `package.name`,
++  `vulnerable_version_range` and `patched_versions`; `GHSA-r4rr-x8p7-qv2x`
++  (`high`, published 2026-12-14) with two `actions` entries for
++  `github/codeql-action`, `GHSA-vqf5-2xx6-9wfm` (`high`) with one such
++  entry and a `CodeQL CLI` entry, and `GHSA-g36v-2xff-pv5m` (`medium`)
++  with a `CodeQL runner` entry.
++- S25: `gh api 'advisories?ecosystem=npm&affects=ws&per_page=100'` (twelve
++  advisories, no `Link` header, `severity` values `high`, `medium` and
++  `low`, entries with `package`, `vulnerable_version_range` and
++  `first_patched_version`), `POST https://api.osv.dev/v1/query` with
++  package `ws`, ecosystem `npm`, version `8.23.0`, sent with `curl` (a
++  `vulns` array of four records, each `database_specific.severity`
++  `HIGH`, `SEMVER` ranges of one `introduced` and one `fixed` event), and
++  `gh api 'advisories?ecosystem=actions&affects=github/codeql-action'`
++  (one advisory, `GHSA-vqf5-2xx6-9wfm`), 2026-12-31T18:10Z.
++- S26: `tools/ci/src/dependency-gate.ts` and `tools/ci/src/pin-bump.ts` at
++  `138f49d1` (advisory lookups, retry count, workflow reference scan,
++  CodeQL candidate selection).
++- S27: `gh run list --workflow pins.yml` (eight scheduled runs from
++  2026-12-24 to 2026-12-31, each `success`), `gh pr view 394` (open
++  Dependabot pull request of 2026-12-21 changing
++  `.github/workflows/codeql.yml` only) and
++  `gh api 'repos/nobul-tech/viewsesh/dependabot/alerts?ecosystem=actions'`
++  (zero alerts), 2026-12-31T17:52Z.
+diff --git a/rfcs/0014-harness-evaluation.md b/rfcs/0014-harness-evaluation.md
+index dc5a8085..ea24d0cf 100644
+--- a/rfcs/0014-harness-evaluation.md
++++ b/rfcs/0014-harness-evaluation.md
+@@ -4,7 +4,7 @@ status: Accepted
+ accepted_date: "2026-12-12"
+ accepted_by: D717a-010
+ created: "2026-12-09"
+-version: "1.14"
++version: "1.15"
+ target:
+   - v0.0
+   - v0.1
+@@ -23,6 +23,12 @@ superseded_by: []
+ 
+ Versions:
+ 
++- v1.15 (2026-12-31, mission [mission], `#482`; no
++  requirement changed, `D1062-001`): repoints the superseded `REQ-BLD-129`
++  citations in `## Motivation` and in `REF-0014-03` of
++  [0014-harness-evaluation-reference.md](../docs/engineering/rfcs/0014-harness-evaluation-reference.md)
++  to RFC-0008 `REQ-BLD-272` and archives `v1.12` in
++  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
+ - v1.14 (2026-12-30, `#425`; no requirement changed, `D7141-041`): registers
+   the eight offline-isolated issue-governance behavioural cases
+   (`tools/harness-eval/cases/iss-*.json`, `ISS-1` to `ISS-5`, Accepted
+@@ -50,22 +56,7 @@ Versions:
+   proofs), clarifies open reserved slots `166` to `169` under `REQ-HRN-153`
+   to `169`, and archives `v1.10` in
+   [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
+-- v1.12 (2026-12-22, mission [mission], review after):
+-  completes the `D8326-004`, `D8326-010` and `D8326-014` lean refactor and
+-  companion supplements while keeping every normative requirement and
+-  `### Live-loading level` verbatim; extracts `## Test plan` into
+-  [0014-harness-evaluation-test-plan.md](../docs/engineering/rfcs/0014-harness-evaluation-test-plan.md)
+-  (`TC-0014-01`), moves historical always-loaded character snapshots and six
+-  answered questions into
+-  [0014-harness-evaluation-reference.md](../docs/engineering/rfcs/0014-harness-evaluation-reference.md)
+-  (`REF-0014-02`, `REF-0014-03`), moves remaining document-change items into
+-  [0014-harness-evaluation-rollout.md](../docs/engineering/rfcs/0014-harness-evaluation-rollout.md)
+-  (`REF-0014-01`), archives `v1.9` into
+-  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md)
+-  (`Versions`), standardizes all five companion supplement headers, adds
+-  `## Supplements` before `## Sources`, and restores the inline `RFC-0010`
+-  link for `rfc-summary.md` `Out:` parity.
+-- Older versions (v1.0 to v1.11): see
++- Older versions (v1.0 to v1.12): see
+   [version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
+ 
+ ## Summary
+@@ -188,7 +179,7 @@ Decisions this follows ([decision log](../docs/decisions.md)):
+   status issue and the job summary as totals and per-trial means per
+   harness and model, with no switch to hide them (that last part is the
+   session commander's reading of his answer, review after).
+-- D717a-013 and D717a-017: Dependabot (`RFC-0008` REQ-BLD-129) and
++- D717a-013 and D717a-017: Dependabot (`RFC-0008` REQ-BLD-272) and
+   `ci:dependency-gate` (REQ-BLD-131) own Action pins while `session-context`
+   monitors `pins.yml` for >48h gaps (REQ-HRN-151), and
+   `HARNESS_EVAL_CI_ENABLED=false` provides the Plan B local `launchd`
+@@ -1504,7 +1495,7 @@ Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
+   (`TC-0014-01`): verification cases mapping all 64 active RFC-0014
+   `REQ-HRN-*` requirements to test layers.
+ - [Version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md)
+-  (`Versions`): archived change log entries `v1.0` through `v1.11`.
++  (`Versions`): archived change log entries `v1.0` through `v1.12`.
+ 
+ ## Sources
+ 

@@ -7,6 +7,11 @@ written.
 
 ## Version history
 
+v1.40 (2026-12-28, M27c5-003-housekeeping-research-exports) recovers and
+indexes [65ce-13-3](65ce-13-3-agent-cli-2-probes.md) (Cursor agent CLI 2.x
+live probes from commit `34f37b3e`) and moves v1.37 to
+[version history](README-history.md) (D8326-007).
+
 v1.39 (2026-12-27, M2ffd-004-2ffd-decisions-research-plan) indexes
 [2ffd-1](2ffd-1-rfc-frontmatter-adr-sdlc.md) (61-source study of RFC YAML
 frontmatter, compact passive indexes, ADR guardrails and five-entity SDLC
