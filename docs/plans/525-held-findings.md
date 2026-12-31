@@ -17,8 +17,9 @@ written with the decision rows.
 ## Where the work stands
 
 - `D2f16-035`, which supersedes `D2f16-031`, governs the held file and
-  wins wherever the rules below differ from it; `D2f16-032` removes
-  `docs/engineering/201-recovery.csv` with its RFC citation cleanup queued.
+  wins wherever this plan differs from it (ageing, cap and clearing
+  below); `D2f16-032` removes `docs/engineering/201-recovery.csv` with its
+  RFC citation cleanup queued.
 - [#525][525] tracks the rollout and is blocked by [#426][426], which
   persists the review reports that held rows point to. [#526][526] tracks
   the CSV removal and is blocked by [#525][525].
