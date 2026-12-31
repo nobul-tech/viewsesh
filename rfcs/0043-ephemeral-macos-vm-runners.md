@@ -14,6 +14,7 @@ authors:
   - "mission M7a31-003-rfc-setup-automation"
   - "mission M7a31-006-rfc-round4-revision"
   - "mission M7a31-007-rfc-473-refresh"
+  - "mission M7a31-009-rfc-round5-revision"
 requires:
   - "0000"
   - "0004"
@@ -29,9 +30,11 @@ Versions:
 - v1.0 (2026-12-31, missions M469f-004-rfc-amendments,
   M469f-008-rfc-sec-move, M469f-009-rfc-round2-revision,
   M7a31-002-rfc-round3-revision, M7a31-003-rfc-setup-automation,
-  M7a31-006-rfc-round4-revision and M7a31-007-rfc-473-refresh,
+  M7a31-006-rfc-round4-revision, M7a31-007-rfc-473-refresh and
+  M7a31-009-rfc-round5-revision,
   `#474`; `D1062-010`, `D2f16-005` to `009`, `D2f16-013`, `D2f16-015`,
-  `D2f16-018` to `020`, `D2f16-024`) states the first proposal, target
+  `D2f16-018` to `020`, `D2f16-024`, `D2f16-025`) states the first
+  proposal, target
   v0.0: 24 requirements between `REQ-VMR-001` and `028` (the security
   rules are `REQ-VMR-019` to `026`; `REQ-VMR-028` is the `setup` command
   and the setup guide),
@@ -40,7 +43,11 @@ Versions:
   negative controls (`REQ-GOV-029`) and sources `S1` to `S29`; RFC-0004
   `T28` is the threat mapping. Just-in-time runner configurations give
   the one-job runner #474 asks for. The text reads against `main` after
-  #473 merged as #507 (`D1062-009`), with S16 at that commit.
+  #473 merged as #507 (`D1062-009`), with S16 at that commit. The last
+  review round (`D2f16-025`) binds qualification to the hook through
+  `qualified.hookSha256`, names the RFC-0008 test-isolation amendment
+  the host tests need, keeps addresses out of the `qualify` summary and
+  states that merged `setup` code runs before any print.
 
 ## Summary
 
@@ -65,13 +72,15 @@ GitHub-hosted jobs and the local macOS check (#473), harness evaluation
 GitHub-hosted `xcode-27` jobs twice found no runner within 15 minutes in
 one `platforms.yml` run (S12), and GitHub's limits page says hosted macOS
 jobs can start late under high demand (S13). The goal is a macOS test
-result on each `main` commit that does not wait on that hosted pool, from
-jobs that run away from the maintainer's data. The commander ordered
+result on `main` commits, sampled when pushes arrive faster than one VM
+serves them ("Platform facts"), that does not wait on that hosted pool,
+from jobs that run away from the maintainer's data. The commander ordered
 infrastructure that provisions, wires, runs and decommissions throwaway
 macOS runners (D1062-010, #474, S12) and ruled that his Mac hosts the VMs,
-with GitHub's own dispatch delivering each job and no inbound connection from
-GitHub or the internet to the host (D2f16-009); what a guest can reach on
-the host is Design, "Network". He chose Tart as the hypervisor, accepted
+with GitHub's own dispatch delivering each job and no inbound connection
+to the host (D2f16-009); the qualification probe's listener, which admits
+one from the local network, awaits his ruling, and what a guest can reach
+on the host is Design, "Network". He chose Tart as the hypervisor, accepted
 its licence for internal CI with one VM at a time and no spend
 (D2f16-005, D2f16-006), approved a dedicated standard account for the
 controller (D2f16-007), approval for all outside contributors with
@@ -151,7 +160,7 @@ of [RFC-0004](0004-threat-model.md) threat T28; REQ-VMR-028 holds the
 | REQ-VMR-001 | The runner controller shall be one TypeScript npm workspace under `tools/` whose imports resolve only to `node:` modules and to files inside that workspace, run as `npm run vm-runner -- <command>`; every command except `update`, `status`, `image-pins` and `setup` shall validate the runner configuration and the host settings against the key tables and rules of Design, "Configuration" before it contacts GitHub or the hypervisor, and the configuration check of `tools/repo-check`, inside `npm run check`, shall apply the same tables and rules to the committed runner configuration whenever that file exists; if a file is missing or malformed, lacks a required key, holds a key outside its table or a value outside its key's form, or breaks a rule, then the command shall exit 2, and the check shall fail, naming the file, the JSON pointer and the expected form, and the author shall repair the committed file and rerun `npm run check`, or the maintainer the host settings and rerun `npm run vm-runner -- self-test` (D7141-035, D2f16-006, D40ff-008). [property] | v0.0 |
 | REQ-VMR-002 | Each controller command shall run the steps of its row of the command table (Design, "Commands") in that row's order and end with that row's exit status; `run`, `qualify`, `cleanup` and `update` shall hold the host's single lock, whose record appears complete or not at all and whose holder is live while a process with the recorded process ID and start time exists; a lock-taking command shall take over the lock of a holder that is no longer live, a record that cannot be read counting as such a holder, and of several commands that start together exactly one shall get the lock; the controller shall replace its state file atomically and treat every VM of a holder that is no longer live as a leftover, and `run`, `qualify` and `cleanup` shall replace a state file they cannot read with an empty one that holds a `state-reset` record, starting no VM while that record stands; if a lock-taking command starts while the holder is live, or loses the lock to a command that started with it, then it shall exit 3 naming the holder's process ID, command and start time and change nothing, and the maintainer shall stop that process with a termination signal, or let it end, and start the command again; if a `state-reset` record stands, then `status` shall exit 1 naming `cleanup`, and the maintainer shall run `cleanup` as the repairs rule of Design, "Commands" states, `status` exiting 0 being the retest (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-003 | When `run` or `qualify` serves a matching job, the controller shall, in this order, sweep and pass preflight (REQ-VMR-008, 014), write to its state file and then clone a VM named with its prefix, the UTC time and an attempt number, set the VM's CPU, memory and disk sizes from the configuration, boot it with the start options of Design, "Lifecycle", wait for the guest to answer, mint the just-in-time configuration under the VM's name and take the first job lookup's run lists (REQ-VMR-026), start the runner application in the guest, wait for that command to exit, destroy the VM and make the final job lookup (REQ-VMR-026), serving one VM at a time (D2f16-006) and recording per step in its log the VM name, step, outcome and duration and, once the job lookup shows which job the runner took, that job's run and job IDs, and no token, configuration or guest output (#474). [example] [environment] | v0.0 |
-| REQ-VMR-004 | The controller shall hold every lifecycle within the limits of Design, "Lifecycle", each counted on the host's wall clock with time asleep included; if a step from the clone to the runner's start fails or passes its limit, then the controller shall destroy the VM, remove the registration it created and try again with a new VM, three attempts in all, after which `run` shall write a `provisioning-failure` record naming the step and the last error and start no VM until its next ten-minute recheck, and `qualify` shall exit 1 under REQ-VMR-015; if the job lookup shows, once the assignment limit has passed, that the runner has taken no job, then the controller shall destroy the VM, remove the registration and log an `assignment-timeout` event, keeping the VM and asking again at each poll while the API cannot be read; if the job limit passes from the runner's start, whatever the API shows or fails to show, then the controller shall destroy the VM, remove the registration and log a `job-limit` event with the run and job IDs it knows, which is also the expected end of a job taken late by a runner that was kept past the assignment limit; the maintainer, who reads the record and the events in `status`, shall repair the named step, the retest being that the `provisioning-failure` record clears in `status` once a later runner starts, shall after two `assignment-timeout` events in one day check the image's runner release against REQ-VMR-013 and the App's access with `self-test`, the retest being a later job that a runner takes, and shall tell the session commander of a `job-limit` event, who reads its run and re-runs it when the job was healthy, that re-run's conclusion being the retest (D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-004 | The controller shall hold every lifecycle within the limits of Design, "Lifecycle", each counted on the host's wall clock with time asleep included; if a step from the clone to the runner's start fails or passes its limit, then the controller shall destroy the VM, remove the registration it created and try again with a new VM, three attempts in all, after which `run` shall write a `provisioning-failure` record naming the step and the last error and start no VM until its next ten-minute recheck, and `qualify` shall exit 1 under REQ-VMR-015; if the job lookup shows, once the assignment limit has passed, that the runner has taken no job, then the controller shall destroy the VM, remove the registration and log an `assignment-timeout` event, keeping the VM and asking again at each poll while the API cannot be read or the lookup has left a listed run's jobs unread since that limit passed (Design, "Lifecycle"); if the job limit passes from the runner's start, whatever the API shows or fails to show, then the controller shall destroy the VM, remove the registration and log a `job-limit` event with the run and job IDs it knows, which is also the expected end of a job taken late by a runner that was kept past the assignment limit; the maintainer, who reads the record and the events in `status`, shall repair the named step, the retest being that the `provisioning-failure` record clears in `status` once a later runner starts, shall after two `assignment-timeout` events in one day check the image's runner release against REQ-VMR-013 and the App's access with `self-test`, the retest being a later job that a runner takes, and shall tell the session commander of a `job-limit` event, who reads its run and re-runs it when the job was healthy, that re-run's conclusion being the retest (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-006 | `run` shall find matching jobs by listing the queued and in-progress runs of the VM workflow on `main` and their queued jobs through GitHub's REST API over outbound HTTPS at the configured interval, and shall open no listening port on the runner host (D2f16-009); after a response that names a retry time it shall wait that long, and after any other error it shall double its wait from the poll interval up to five minutes; if no poll succeeds for the configured outage limit, then it shall write a `github-unreachable` record with the last status, leave a started VM to REQ-VMR-004's limits, start no VM until a poll succeeds and clear the record then, and the maintainer, who reads the record in `status`, shall restore the network or the App's access and confirm in `status` that the record has cleared (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-008 | At the start of `run`, `qualify` and `cleanup` and before every clone, the controller shall sweep, printing each VM and registration it removes, and a `cleanup` whose sweep leaves nothing shall also clear the `job-refused`, `refusal-limit` and `state-reset` records, as the maintainer's acknowledgement; if a removal fails or passes the destroy limit, then the controller shall write a `teardown-failure` record naming the item and the error and start no VM while it stands, `cleanup` exiting 1 with the other records left standing, `qualify` exiting 1 under REQ-VMR-015, and `run` exiting 1 when the sweep ran at its start and otherwise polling on and sweeping again at each ten-minute recheck, and the maintainer shall remove the item with the hypervisor's own command or GitHub's runner settings, after which the next sweep clears the record (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-009 | The VM workflow shall run on `push` to `main`, a nightly schedule and `workflow_dispatch` only, with one concurrency group for its `push` and `schedule` runs and one for each `workflow_dispatch` run, cancelling no run in progress, and shall hold only the jobs of the job table (Design, "VM workflow") with that table's runners, conditions, permissions and timeouts, the steps of `test-macos-vm` and `bootstrap-macos-vm` equal to those of their twins in `platforms.yml` under that section's comparison rule; a VM job's result shall fail no job of another workflow and open no issue, and the GitHub-hosted macOS jobs and the local macOS check (#473) shall keep running beside the VM workflow; if the workflow check (`tools/repo-check`, in `npm run check`) finds another trigger, job, start condition, permission or concurrency setting, a timeout outside the table's rule, or a VM job whose steps differ from its twin's, then it shall fail naming the job and the difference, and the author shall align the workflow and rerun `npm run check` (D2f16-008, D40ff-008). [example] [environment] | v0.0 |
@@ -169,7 +178,7 @@ of [RFC-0004](0004-threat-model.md) threat T28; REQ-VMR-028 holds the
 | REQ-VMR-023 | Apart from the `setup` steps that the setup table (Design, "Setup") assigns to the maintainer's own account (REQ-VMR-028), the runner controller shall run only as the runner account, a standard account outside the administrator group that can neither list nor traverse the maintainer's home directory or the transcript and corpus roots its host settings list, access-control lists included, holds no code-signing identity, and is separate from the maintainer's account and from the account of the local macOS check (#473), neither of which shall be able to read its home, keychain or state directory (D2f16-007); it shall start each VM with the start options of Design, "Lifecycle", which share or mount no host directory and pass through no clipboard, sound, USB or other host device, shall copy or forward into a guest no host keychain item, SSH agent, signing or notarization credential (D7141-153, D7141-156), update-manifest key, transcript or corpus file and no GitHub credential other than that VM's just-in-time configuration, and shall reach a guest only through commands it starts there from the host; if preflight, run as the runner account, finds another current user, membership of the administrator group, a protected path that it can list or traverse or that does not exist, a code-signing identity, or a home or state directory another account can read, then the controller shall refuse, and the maintainer shall correct the account, path or permission and rerun `npm run vm-runner -- self-test` (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-024 | The runner controller shall start each VM only behind the isolation helper of Design, "Network", so that a guest reaches globally routable IPv4 addresses and the virtual network's gateway address, and reaches no other address in `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `100.64.0.0/10`, `fc00::/7` or `fe80::/10` and no address of the runner host in those ranges other than that gateway, its IPv6 link-local and unique-local addresses included, while a globally routable address of the host lies outside this rule, `qualify` listing it `untested` (RFC-0004 T28); if preflight finds the helper missing from its path, not owned by root, writable by the runner account or different from its pinned SHA-256, then the controller shall refuse; if `qualify`'s network probe shows a guest connection to a target, other than the gateway, that its positive control proved reachable, or finds no host address it could test, then `qualify` shall fail under REQ-VMR-015 naming the target or the missing test; after a refusal the maintainer shall have the pinned helper installed again in its root-owned path, a step he authenticates, and rerun `self-test`, and after a failed probe he shall do the same when the install was at fault and rerun `qualify`, and when the pinned helper itself admits the target he shall leave the runners off and tell the work owner, who raises the roadblock RFI of D2f16-005; if `qualify`'s summary lists a port that answered the guest at the gateway address, which fails no check, then the maintainer shall close that host service or bind it to loopback and rerun `qualify`, a summary without the port being the retest, and if the next summary still lists the port, then the work owner shall hold the bring-up or the requalification at step 13 with `run` stopped, raise an RFI naming the port, and resume after the fix or the commander's ruling (D2f16-024, D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-025 | Before the first VM job runs, the repository's setting for pull-request workflows from forks shall require approval for all outside contributors, held there by the repository settings tool (#486, D2f16-008), and the controller shall read the setting with its administration token in preflight (check 9), so at the start of `run`, `qualify` and `self-test` and before every clone; if the setting is lower or cannot be read, then the controller shall refuse, naming the setting and the value found, and the maintainer shall tell the session commander, who restores the setting with `npm run repo:settings` before the maintainer reruns `npm run vm-runner -- self-test` (D40ff-008). [example] [environment] | v0.0 |
-| REQ-VMR-026 | When it has minted a VM's just-in-time configuration, before it starts that VM's runner, then at every poll while the runner runs, and once more after the runner command exits, or a termination signal ends the lifecycle, and the VM is destroyed, before the next clone, the runner controller shall look up the job that runner took by listing through GitHub's REST API, with its read token and within the request bound of Design, "Lifecycle", the repository's runs of every workflow, event and branch that are queued or in progress at that lookup, that an earlier lookup since the mint showed so, the first one included, or that were created since the mint, and their jobs, and taking the job whose runner name equals the VM's name, and shall count that job as a matching job only when the API reports the repository, workflow file, event and branch of one; it shall repeat the final lookup at the poll interval for at most the configured lookup limit; if within that limit the final lookup cannot read the API, leaves the jobs of a listed run unread, or finds no job for a runner whose command exited, or was ended by a signal, without an `assignment-timeout` or a `job-limit`, then the controller shall log a `lookup-missed` event with the VM name and the reason and go on as its command's row states; if `run`, `qualify` or `cleanup` starts and the state file names a VM of a holder that is no longer live, then it shall log a `lookup-missed` event with that name and the reason "holder ended" before its sweep; after either, the maintainer, who reads the event in `status`, shall tell the session commander, who reads the repository's runs of that time for a job on a runner of that name and treats a job that is not a matching job as REQ-VMR-021's `job-refused` follow-up, and after two such events in one day shall also check the image's runner release against REQ-VMR-013 and the App's access with `self-test`, the retest being a later lifecycle whose log carries its job's run and job IDs (D2f16-008, D40ff-008). [example] [environment] | v0.0 |
+| REQ-VMR-026 | When it has minted a VM's just-in-time configuration, before it starts that VM's runner, then at every poll while the runner runs, and once more after the runner command exits, or a termination signal ends the lifecycle, and the VM is destroyed, before the next clone, the runner controller shall look up the job that runner took by listing through GitHub's REST API, with its read token and within the request bound of Design, "Lifecycle", the repository's runs of every workflow, event and branch that are queued or in progress at that lookup, that an earlier lookup since the mint showed so, the first one included, or that were created since the mint, and, at every lookup but the first, which takes the run lists alone, their jobs, and taking the job whose runner name equals the VM's name, and shall count that job as a matching job only when the API reports the repository, workflow file, event and branch of one; it shall repeat the final lookup at the poll interval for at most the configured lookup limit; if within that limit the final lookup cannot read the API, leaves the jobs of a listed run unread, or finds no job for a runner whose command exited, or was ended by a signal, without an `assignment-timeout` or a `job-limit`, then the controller shall log a `lookup-missed` event with the VM name and the reason and go on as its command's row states; if `run`, `qualify` or `cleanup` starts and the state file names a VM of a holder that is no longer live, then it shall log a `lookup-missed` event with that name and the reason "holder ended" before its sweep; after either, the maintainer, who reads the event in `status`, shall tell the session commander, who reads the repository's runs of that time for a job on a runner of that name and treats a job that is not a matching job as REQ-VMR-021's `job-refused` follow-up, and after two such events in one day shall also check the image's runner release against REQ-VMR-013 and the App's access with `self-test`, the retest being a later lifecycle whose log carries its job's run and job IDs (D2f16-008, D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-027 | `npm run vm-runner -- image-pins` shall change no state, read the local image and the restore image, runner archive, hook and helper files that its arguments name, the hypervisor's and the helper's reported releases and the runner release's publication date given to it, and print the `image`, `hypervisor` and `isolation` keys of the runner configuration (Design, "Configuration") with the image digest, the files' SHA-256 values and the current UTC date as the build date; if an input is missing or unreadable, or the runner release was published fewer than 30 days before that date, then it shall print no key and exit 1 naming the input, or the release and its eligible date, and the maintainer shall supply the input, or rebuild from an eligible release, and run it again (D40ff-008). [example] [environment] | v0.0 |
 | REQ-VMR-028 | `npm run vm-runner -- setup <step>` shall carry out the maintainer's part of a bring-up step as its row of the setup table (Design, "Setup") states: it shall run only on the runner host, in the account that row names and from a checkout that passes that section's checkout check, print every command of the step before it runs one, run them only after the maintainer confirms, a part that is already in place counting as done, gain administrator rights only through the operating system's own authentication prompt and invalidate any authorization that prompt cached before it exits, read or store no password, key or token, take no lock, write no record, and end with that row's observation, exiting 0 when it holds, and with `--print` it shall print the commands and run none; the setup guide, one static HTML file at `docs/engineering/vm-runner-setup.html` that holds no script and loads no resource from the network, shall hold one section for every bring-up step whose owner is the maintainer, giving for each setup step the commands that step prints and for every other part what he does by hand and what he then sees; if the host or the current account is not the row's, then `setup` shall exit 4 naming the account to use and run nothing, and the maintainer shall run it there, its exit 0 being the retest; if the checkout fails the checkout check, then `setup` shall exit 4 naming the failed part and run nothing, and the maintainer shall make a fresh clone, in the runner account run `update`, or restore the network when the head of `main` could not be read, and run the step again, its exit 0 being the retest; if he declines or gives no answer within ten minutes, a command fails or the observation does not hold, then `setup` shall exit 1 naming the command or the observation, what it has already changed and the guide's section, and the maintainer shall finish the step from that section and run the setup step again, its exit 0 being the retest, `trials` being run again with the trial ID of a new `qualify`; if the guide check (`tools/repo-check`, in `npm run check`) finds one of the `setup` command and the guide without the other, a setup step or a bring-up step of the maintainer's without a section, a section whose commands differ from the ones the step prints, or an element, attribute, link target or style rule outside the guide's allow-list (Design, "Setup"), a script and anything that loads a resource from a network address included, then it shall fail naming the section and the finding, and the author shall align the guide and rerun `npm run check`; if a bring-up step asks the maintainer for more than his authentication and the values its guide section names, and neither a setup step nor that section covers what is asked, then the work owner shall stop the bring-up, raise an RFI naming the step, and resume once the command or the guide covers it, shown by a passing guide check, or the commander has ruled (D2f16-024, D40ff-008). [example] [environment] | v0.0 |
 
@@ -383,7 +392,7 @@ pin pull request of "Bring-up and requalification", step 11):
 | `limits.jobLimitMinutes`, `outageMinutes`, `queueCapMinutes` | integers | 45, 15, 40 |
 | `limits.refusals` | `job-refused` records within 60 minutes before minting stops | 3 |
 | `limits.logCapMb`, `minFreeGb` | per-job output cap; free space needed before a clone | 50, 100 |
-| `qualified.imageSha256`, `qualified.jobs` | image digest, or the empty string while no image has qualified; VM job names | the empty string; no jobs |
+| `qualified.imageSha256`, `qualified.hookSha256`, `qualified.jobs` | image digest and hook SHA-256 of the qualified image, each the empty string while no image has qualified; VM job names | the empty string, twice; no jobs |
 
 Forms, for both tables:
 
@@ -439,16 +448,20 @@ Rules, checked with the forms:
    so a job that its runner takes within the assignment limit is ended by
    GitHub's own timeout (30 minutes at most, "VM workflow") before the
    controller's limit. A job taken later, by a runner the controller kept
-   past that limit while the API could not be read ("Lifecycle"), can be
-   ended by the job limit while healthy; its `job-limit` event is the
-   expected outcome (REQ-VMR-004).
+   past that limit while the API could not be read or listed runs were
+   unread ("Lifecycle"), can be ended by the job limit while healthy;
+   its `job-limit` event is the expected outcome (REQ-VMR-004).
 3. Space: `minFreeGb` is at least `vm.diskGb` plus `logCapMb` rounded up
    to a whole gigabyte.
 4. Qualification: `qualified.jobs` is empty unless `qualified.imageSha256`
-   equals `image.sha256` and `image.hookSha256` equals the SHA-256 of
+   equals `image.sha256`, `qualified.hookSha256` equals
+   `image.hookSha256`, and `image.hookSha256` equals the SHA-256 of
    the job-started hook file committed in the controller workspace. A
-   pull request that changes the hook therefore empties
-   `qualified.jobs`, and the image is rebuilt and requalified before a
+   pull request that changes the hook, with or without `image.hookSha256`,
+   therefore fails the configuration check unless it empties
+   `qualified.jobs`: the two `qualified` hashes are what the last
+   qualification proved, and only the evidence pull request (step 15)
+   changes them. The image is rebuilt and requalified before a
    job is listed again ("Bring-up and requalification").
 5. Runner age: `image.runnerPublished` lies at least 30 days before
    `image.builtOn` (REQ-VMR-013). This takes the 30-day age of RFC-0004
@@ -478,7 +491,7 @@ Exit statuses, the same for every command:
 | 1 | The command's own work failed; the output names what |
 | 2 | The runner configuration or the host settings are invalid (REQ-VMR-001) |
 | 3 | A live process holds the lock (REQ-VMR-002) |
-| 4 | Refused: a preflight check failed (REQ-VMR-014), the host check included, or `setup`'s host and account check (REQ-VMR-028) |
+| 4 | Refused: a preflight check failed (REQ-VMR-014), the host check included, or `setup`'s host and account check or its checkout check (REQ-VMR-028) |
 
 | Command | Lock | Steps, in order | Exit 0 | Exit 1 |
 | --- | --- | --- | --- | --- |
@@ -517,7 +530,11 @@ Exit statuses, the same for every command:
   its registration and, when that VM's runner had started, makes the
   final job lookup before it exits, so the lifecycle it cut short still
   ends with its job's IDs, a `job-refused` record or a `lookup-missed`
-  event (REQ-VMR-026). `qualify` first closes the probe's listener, so
+  event (REQ-VMR-026). A planned stop while the runner waits for a job
+  therefore logs `lookup-missed` with the reason "no job found", which
+  is kept on purpose: the runner may have taken a job in that window,
+  and the event's relay is how that is checked. `qualify` first closes
+  the probe's listener, so
   that a signal never keeps it open past its 120 seconds, then destroys
   its VM, removes its registration, makes the same final lookup when
   that VM's runner had started, deletes the receipt and exits 1, so an
@@ -544,7 +561,8 @@ Exit statuses, the same for every command:
   ended" before its sweep, because that VM's runner may have taken a
   job that no lookup followed (REQ-VMR-026), and takes that name out of
   the state file once its sweep has removed the VM, so the event is
-  logged once. This holds whether the
+  logged once, or once more at each later start while a failed sweep
+  leaves the VM and its name in place. This holds whether the
   command took the lock over itself or an `update` did so before it,
   and it also fires for a holder that died before its runner started,
   where no job can have been taken.
@@ -581,7 +599,7 @@ wall-clock time with sleep included.
 | Guest answers | `guestAnswerSeconds` | Destroy, new attempt |
 | Mint the just-in-time configuration under the VM's name, then take the first job lookup's run lists | `registerSeconds` for both | Destroy, remove any registration, new attempt |
 | Start the runner application | `runnerStartSeconds` | Destroy, remove registration, new attempt |
-| Wait for a job, with the job lookup at each poll | `assignmentSeconds` from the runner's start | The lookup shows no job taken: destroy, remove registration, `assignment-timeout`. API unreadable: keep the VM, ask again at each poll |
+| Wait for a job, with the job lookup at each poll | `assignmentSeconds` from the runner's start | The lookup shows no job taken, every listed run's jobs read since the limit passed: destroy, remove registration, `assignment-timeout`. API unreadable, or a listed run's jobs still unread: keep the VM, ask again at each poll |
 | Wait for the runner command to exit, with the job lookup at each poll | `jobLimitMinutes` from the runner's start, with or without the API | Destroy, remove registration, `job-limit`. The lookup shows a job that is not a matching job: destroy at once, `job-refused` |
 | Destroy, remove registration | `destroySeconds` | `teardown-failure` |
 | Final job lookup | `lookupSeconds` | `lookup-missed`; the controller serves on |
@@ -589,7 +607,12 @@ wall-clock time with sleep included.
 - After three failed attempts under `run`: `provisioning-failure`, then a
   new cycle of three at each ten-minute recheck; the record counts the
   cycles. Under `qualify` three failed attempts end the command
-  (REQ-VMR-015).
+  (REQ-VMR-015). The attempts and the recheck are the controller
+  trying again, each after the destroy and deregistration D1062-010
+  asks for; that decision's "repairs it and reruns before relying on
+  the runner again" is the maintainer's part, met by the record's
+  repair and its retest (REQ-VMR-004), and nothing relies on a VM
+  runner meanwhile, VM jobs being best effort.
 - The image digest is checked in preflight before every clone (check 5),
   so a changed image is a refusal and never a failed attempt.
 - A just-in-time runner exits when its one job ends, so the end of the
@@ -609,8 +632,10 @@ wall-clock time with sleep included.
   set even when its job is refused by the hook and the run concludes
   before the first poll, and a run created between the mint and that
   listing is in the set as one created since the mint. If the listing
-  fails, the mint step fails like any other (destroy, remove the
-  registration, new attempt).
+  fails, a rate-limit answer included, the mint step fails like any
+  other (destroy, remove the registration, new attempt); the rate-limit
+  rule of the request bound below governs poll lookups and the final
+  lookup only.
   A job counts as a matching job when the API reports this repository,
   the VM workflow's file, a `push`, `schedule` or `workflow_dispatch`
   event and the branch `main`. Any other job found
@@ -625,18 +650,25 @@ wall-clock time with sleep included.
   that has concluded once and never again, reads a run still in
   progress again at later lookups, and stops reading other runs once it
   has found the runner's job. Runs it could not reach wait for the next
-  lookup. The final lookup is complete once it has found the job or has
+  lookup. A poll lookup shows that the runner has taken no job only
+  when, after the assignment limit has passed, it has read the jobs of
+  every listed run, a run read after it concluded counting as read;
+  while a listed run's jobs are still unread the VM is kept and the
+  lookup asks again at the next poll, as for an unreadable API. The
+  final lookup is complete once it has found the job or has
   read every listed run's jobs after the destroy, a run read after it
   concluded counting as read; if a listed run is still unread when the
   lookup limit ends, the lifecycle ends with `lookup-missed` and the
   reason "runs unread". At
-  the default poll interval that is at most 240 lookups and 2,400
-  lookup requests an hour against the 5,000 an hour of an App
+  the default poll interval that is at most 240 poll lookups and 2,400
+  of their requests an hour, beside the one first lookup of each mint
+  and the repeats of a final lookup, against the 5,000 an hour of an App
   installation's tokens (S29), which the read and administration tokens
   share and which leaves the rest to discovery polling and the mint,
-  runner-list, removal and settings calls. A rate-limit answer is an
-  unreadable API: REQ-VMR-006's backoff applies, the VM is kept and the
-  lookup asks again.
+  runner-list, removal and settings calls. A rate-limit answer to a
+  poll lookup or to the final lookup is an unreadable API: REQ-VMR-006's
+  backoff applies, the VM is kept and the lookup asks again; at the
+  first lookup it fails the mint step, as stated above.
 - Start options: the controller builds every start from one fixed list,
   which a configuration key cannot extend: no window, Softnet networking
   with no allow or expose rule, sound off, clipboard sharing off, USB
@@ -704,8 +736,10 @@ the switch-off of REQ-VMR-016.
 
 `run` reads the runner application's release list from its public
 repository over HTTPS without a credential; a failed read is logged and
-tried again the next day. Days are whole UTC days, and the release that
-sets the date is the oldest one newer than the image's. Past the
+tried again the next day. Days are whole UTC days, the difference
+between the two UTC calendar dates with the time of day left out, and
+the release that sets the date is the oldest one newer than the
+image's. Past the
 rebuild-by date GitHub assigns the runner no job (S6), so `run` starts no
 VM and the maintainer keeps the routing variable `false` until a rebuilt
 image has qualified. Whether a just-in-time runner updates itself at job
@@ -721,8 +755,8 @@ them, and a field outside its form is recorded as the word `invalid`
 (the character rule). Every other string from outside the controller
 that a record, an event, `status`, `update`, `qualify` or `setup` prints
 (API, `gh`, system-tool and hypervisor error text, runner names, commit
-subjects, paths, diff lines, guest results and the peer addresses of
-the probe's summary) is shown with each character outside printable
+subjects, paths, diff lines, guest results and the peer addresses the
+probe logs) is shown with each character outside printable
 ASCII replaced by `?`, and, diff lines apart, cut at 200 characters.
 The arguments the maintainer gives `setup` are his own input, and the
 commands it prints carry them as given.
@@ -851,16 +885,17 @@ summary newly lists.
 
 The probe's listener: for the network check `qualify` opens one TCP listener on
 an unprivileged port of each host address under test. The addresses under test
-are the host's addresses, other than the gateway, that are not globally
-routable, which are the ones in the ranges REQ-VMR-024 names; loopback is no
-target. A globally routable address of the host, IPv4 or IPv6, gets no listener,
-because a listener there could be reached from beyond the local network, the
-inbound connection from the internet that D2f16-009 excludes; the summary lists
-each such address as `untested`, and that a guest cannot reach it stays unproved
-(RFC-0004 T28). The listener is bound to its one address, never to every
+are the host's addresses, other than the gateway, that lie in the ranges
+REQ-VMR-024 names; loopback is no target. Every other address of the host gets
+no listener and is listed `untested`. For a globally routable one, IPv4 or IPv6,
+the reason is that a listener there could be reached from beyond the local
+network, the inbound connection from the internet that D2f16-009 excludes; that
+a guest cannot reach such an address stays unproved (RFC-0004 T28). The listener
+is bound to its one address, never to every
 interface. It answers two peers only, the controller's own positive-control
 connection from the host and the guest's address; it closes any other connection
-without reading or writing a byte and names that peer in the summary. It exists
+without reading or writing a byte, names that peer in the owner-only log and
+counts it in the summary. It exists
 for the probe alone: it is closed when the probe ends, at most 120 seconds after
 it opened, and before `qualify` prints the first trial's dispatch command, so
 before it serves any trial. The host side decides: a connection the listener
@@ -869,11 +904,25 @@ For those seconds a machine on the local network can open a connection to that
 port and have it closed, which is an inbound connection to the host of the kind
 D2f16-009's failure clause sends to the commander.
 
+The summary is written for a public pull request (bring-up step 15,
+[principle P11](../docs/design-principles.md#security-and-privacy)), so
+it holds no address literal and no path from the host settings. It names
+each host address by its kind (IPv4 or IPv6; private, link-local,
+carrier-grade, unique-local or globally routable) and by the range of
+REQ-VMR-024 it lies in, the router as "the default router", a third
+peer by a count and its kind, and the gateway's answering ports by
+number and protocol. The literal addresses, the peer's included, go to
+the controller's owner-only log, and what `qualify` prints on the
+host's terminal may name them. The per-test results of step 14 that go
+to a pull request ("Tests") are held to the same rule.
+
 The other two targets carry no listener. The router target is the
 default router of the host's local network, probed with one ICMP echo
 request from the system's `ping`: the host's own request is the
 positive control, the guest's is the test, and an answer is an echo
-reply within five seconds. The public target is `github.com` on TCP
+reply within five seconds. The router counts as a target only when its
+address lies in a range REQ-VMR-024 names, and is listed `untested`
+otherwise. The public target is `github.com` on TCP
 port 443, which answers the guest when the connection is established.
 
 The probe's listener is pending the commander's ruling ("Unresolved
@@ -968,7 +1017,7 @@ cancels the run.
 | Image contents | The hook's SHA-256 equals `image.hookSha256`; the guest holds none of the contents REQ-VMR-013 forbids; a scan of the guest and of the controller's log finds no App key, installation token or other VM's configuration (REQ-VMR-020) |
 | Hook script | Run in the guest with each differing value in its environment (a pull-request event, another ref, another repository, another workflow file), and with a matching job's values while the refusal marker file, which the check creates for this and then removes, exists, the hook exits non-zero; with a matching job's values and no marker it exits 0 |
 | Host files | The guest's mount list holds no host mount, its clipboard is not shared, and one attempt each from the guest to open the sentinel file of the maintainer's home and the one of the runner account's home by its host path, and to list that file's directory, fails (REQ-VMR-023) |
-| Network | The targets, probed as "Network" states, are each address of the host other than the gateway that is not globally routable, IPv4 and IPv6, each with the listener; the default router of the host's local network (ICMP echo); and the public target (`github.com`, TCP 443). A host or router target counts only after its positive control: the host connects to its own listener, and gets an echo reply from the router. A target without one is listed `untested`, as are each globally routable address of the host, which gets no listener, and each range of REQ-VMR-024 that holds no tested target. Passes when the public target answers the guest, no tested target does (the listener's accept log decides for host addresses, the exit status of the guest's probe command for the router and the public target), at least one host address was tested, and the listener is closed before `qualify` prints the first trial's dispatch command; the gateway ports that answer (every TCP port, and UDP port 53) and the untested ones are listed in the summary |
+| Network | The targets, probed as "Network" states, are each address of the host other than the gateway that lies in a range REQ-VMR-024 names, IPv4 and IPv6, each with the listener; the default router of the host's local network when its address lies in such a range (ICMP echo); and the public target (`github.com`, TCP 443). A host or router target counts only after its positive control: the host connects to its own listener, and gets an echo reply from the router. A target without one is listed `untested`, as are every other address of the host, globally routable or not, which gets no listener, and each range of REQ-VMR-024 that holds no tested target. The summary names addresses by kind and range and holds no address literal and no host-settings path. Passes when the public target answers the guest, no tested target does (the listener's accept log decides for host addresses, the exit status of the guest's probe command for the router and the public target), at least one host address was tested, and the listener is closed before `qualify` prints the first trial's dispatch command; the gateway ports that answer (every TCP port, and UDP port 53) and the untested ones are listed in the summary |
 | `pass`, `fail` | The job ends with that result; afterwards the VM and its registration are gone |
 | `hook` | Before it starts the runner, `qualify` creates the refusal marker file in the guest with a command; the job, whose step would exit 0, concludes `failure` in GitHub's API, which only a hook the runner application called can cause; afterwards the VM and its registration are gone |
 | `cancel` | A waiting job the maintainer cancels; afterwards the VM and its registration are gone |
@@ -1008,14 +1057,14 @@ sections, running no `setup` step there.
 | 5 | Tart's and Softnet's records and version pins land by pull request, Softnet's pin holding the SHA-256 of the binary inside its pinned release archive, the value `isolation.sha256` takes | work owner | the commander's approval of the trial (D2f16-005; "Unresolved questions") (commander); `npm run check`, review | — |
 | 6 | Install the pinned Node in the runner account and, where they differ from the trial installs, the pinned Tart and Softnet releases, Softnet root-owned at `isolationPath` | maintainer, who authenticates the helper's install | for `setup helper`, the ruling named at step 2 (commander), with the same guide-only form on his decline; in the runner account `node --version` prints the release in `.node-version`, Tart reports its pinned release and the helper's SHA-256 equals its pin | setup command (`setup helper`, run in his own account with the pin) for Softnet; guide for Node and Tart |
 | 7 | Create the `viewsesh-runner` App, install it on this repository, and move its key into the runner account's keychain as "Registration identity" states | maintainer | D2f16-015; the ruling on the key's residual risk ("Unresolved questions") (commander); the keychain item exists | guide |
-| 8 | The rest of the controller with its image procedure and hook, the workflow and the checks land by pull request, the variable unset | authors | `npm run check`, review | — |
+| 8 | The rest of the controller with its image procedure and hook, the workflow and the checks land by pull request, the variable unset | authors | `npm run check`, review; for the root script `test:vm-runner-host`, the RFC-0008 amendment of "Changes other documents need", accepted as RFC-0000 "Lifecycle" states | — |
 | 9 | In the runner account, clone the public repository anonymously, which now holds the controller, and write the host settings. From his own account and, where it exists, the check account, try to read the runner account's home, state directory and keychain item; from the runner account, try to list and to traverse his home and each protected root; search both homes and their trash, by name, for the key file of step 7 | maintainer | the clone's `origin` is the public HTTPS address; every read fails and the search finds no file; a file found is handled as "Registration identity" states | guide for the clone and for the check account's reads; setup command (`setup host` in the runner account, then `setup check` in his own) |
-| 10 | Build the image by the committed procedure, ending with `image-pins` | maintainer, in the runner account | `image-pins` exits 0 and prints the keys | guide, which points to `IMAGE.md` |
-| 11 | Pin pull request: the `image`, `hypervisor` and `isolation` keys as `image-pins` printed them, or, in a requalification without a rebuild, the changed `hypervisor` or `isolation` keys from step 5's pins; `qualified.jobs` empty, and `qualified.imageSha256` the empty string until an image has qualified | author | `npm run check`, review | — |
+| 10 | Build the image by the committed procedure, from the newest runner application release the 30-day rule admits, so that a standing `rebuild-due` record clears, ending with `image-pins` | maintainer, in the runner account | `image-pins` exits 0 and prints the keys | guide, which points to `IMAGE.md` |
+| 11 | Pin pull request: the `image`, `hypervisor` and `isolation` keys as `image-pins` printed them, or, in a requalification without a rebuild, the changed `hypervisor` or `isolation` keys from step 5's pins; `qualified.jobs` empty, and `qualified.imageSha256` and `qualified.hookSha256` the empty string until an image has qualified | author | `npm run check`, review | — |
 | 12 | Accept this RFC | commander | his acceptance, recorded as RFC-0000 "Lifecycle" states (commander) | — |
-| 13 | `update`, then `qualify`, dispatching each trial from his own session | maintainer | step 12; the ruling on the probe's listener ("Unresolved questions") (commander); `qualify` exits 0; receipt written; its summary lists no gateway port, or each listed port has been followed up as "Network" states | guide for `update` and `qualify`; setup command (`setup trials`) for the dispatches |
+| 13 | `update`, then `qualify`, dispatching each trial from his own session | maintainer | step 12; the ruling on the probe's listener ("Unresolved questions") (commander); `qualify` exits 0; receipt written; its summary lists no gateway port, or each listed port has been followed up as "Network" states, the ports the virtual network itself needs waiting for the ruling on them ("Unresolved questions") (commander) | guide for `update` and `qualify`; setup command (`setup trials`) for the dispatches |
 | 14 | `self-test`; at the first bring-up, and whenever a feature is to be set `passing`, also `npm run test:vm-runner-host` ("Tests") | maintainer | `self-test` exits 0; the test run exits 0 with no listed host test skipped, and its command, exit status and per-test results go to the author of the pull request that sets the features `passing` | guide |
-| 15 | Evidence pull request: `qualified.imageSha256` and `qualified.jobs`, the `qualify` summary under `## Environment evidence` | author | `npm run check`, review | — |
+| 15 | Evidence pull request: `qualified.imageSha256`, `qualified.hookSha256` and `qualified.jobs`, and the `qualify` summary under `## Environment evidence`, which carries no address literal and no host-settings path ("Network") | author | `npm run check`, review | — |
 | 16 | `update`, start `run`, set `MACOS_VM_RUNNERS_ENABLED` to `true` | maintainer | step 12; `status` exits 0 | guide for `update` and `run`; setup command (`setup routing true`) for the variable |
 
 `qualify` and `run` register VM runners, so steps 13 and 16 both wait for
@@ -1066,9 +1115,9 @@ source of what each setup step does:
 | --- | --- | --- | --- | --- | --- |
 | `account` | 2 | his own account | his administrator authentication; the new account's password, typed at the system's prompt; the transcript and corpus roots as arguments | Creates the standard account `viewsesh-vmhost`; sets his home and each root so that other accounts can neither list nor traverse them | The account exists outside the administrator group, and his home and each root carry no permission or access-control entry that lets another account list or traverse them |
 | `helper` | 4, 6 | his own account | his administrator authentication; the Softnet binary's file and the install path as arguments, and at step 6 the pinned SHA-256 | Installs the file root-owned with its set-user-ID bit at the path that becomes `isolationPath`, in a directory only root can write | The installed file's owner, mode and directory are as "Network" states; its SHA-256 is printed and, when a pin was given, equals it |
-| `host` | 9 | the runner account | the host-settings values of "Configuration", entered when asked; the key file's name noted at step 7, as an argument | Creates the owner-only state directory; writes the host settings; tries to list and to traverse each protected path; searches the runner account's home and trash, by name, for the key file | The clone's `origin` is the public HTTPS address, the host settings are valid, every list and traverse fails and the search finds no file |
+| `host` | 9 | the runner account | the host-settings values of "Configuration", entered when asked; the key file's name noted at step 7, as an argument | Creates the owner-only state directory; writes the host settings; tries to list and to traverse each protected path; searches the runner account's home and trash, by name, for the key file | The host settings are valid, every list and traverse fails and the search finds no file (the clone's `origin` is proved before anything is printed, by the checkout check, exit 4) |
 | `check` | 9 | his own account | the key file's name noted at step 7, as an argument | Tries to read the runner account's home, state directory and keychain item; searches his own home and trash, by name, for the key file | Every read fails and the search finds no file |
-| `trials` | 13 | his own account | the trial ID `qualify` printed, as an argument; his own `gh` session | Dispatches the eight trials in the order of "Qualification", each when the previous trial's run has concluded, skipping a trial that already has a run with this ID ("Running again"); cancels the `cancel` trial's run once its job is in progress, and the `limit` trial's run once its job has been in progress for six minutes; cancels a run it dispatched whose `vm-probe` job no runner has taken 20 minutes after the dispatch (the job's `status` is `queued`, or the job is not listed yet) and stops there | All eight runs concluded |
+| `trials` | 13 | his own account | the trial ID `qualify` printed, as an argument; his own `gh` session | Dispatches the eight trials in the order of "Qualification", each when the previous trial's run has concluded, skipping a trial that already has a run with this ID ("Running again"); cancels the `cancel` trial's run once its job is in progress, and the `limit` trial's run once its job has been in progress for six minutes; cancels a run it dispatched whose `vm-probe` job no runner has taken 20 minutes after the dispatch (the job's `status` is `queued`, or the job is not listed yet) and stops there; started again, it applies the three cancel rules to the run it waits on ("Running again") | All eight runs concluded |
 | `routing` | 16, and the start of a requalification | his own account | `true` or `false` as an argument; his own `gh` session | Sets `MACOS_VM_RUNNERS_ENABLED` | The variable, read back, holds the value |
 
 - Account and host. A step that runs in his own account needs the runner
@@ -1093,9 +1142,12 @@ source of what each setup step does:
   without a credential and without fetching into the checkout. `host`
   makes the first two parts over the runner account's clone of step 9,
   whose commit `update` governs. A failed check is exit 4 naming the
-  failed part and its repair: the fresh clone to make, in the runner
-  account `update`, or, when the head of `main` could not be read, the
-  network to restore. The fresh
+  failed part and its repair: the fresh clone to make, which in the
+  runner account is step 9's clone made again when its `origin`
+  differs, in the runner account `update` when a file differs, or, when
+  the head of `main` could not be read, the network to restore. The
+  `origin` of either clone is judged here and by no step's end
+  observation, so a wrong `origin` has one exit, 4. The fresh
   clone is the control; the check is part of the code it guards, so it
   catches a stale or edited clone and proves nothing against code that
   was changed to skip it (RFC-0004 T28 records this limit).
@@ -1123,6 +1175,10 @@ source of what each setup step does:
   with the same ID after an interruption, it reads the runs whose
   titles carry that ID, dispatches no trial that already has one, waits
   for the latest of them to conclude and goes on with the next trial.
+  The run it waits on is treated as one it dispatched: the `cancel`
+  rule, the six-minute rule of the `limit` trial and the 20-minute rule
+  apply to it, the 20 minutes counted from that run's creation, so a
+  run past them when `trials` starts again is cancelled at once.
   When one of those runs concluded with a `vm-probe` job that no runner
   took, as after the 20-minute rule, `qualify` has failed that trial
   and the ID is spent: `trials` exits 1 at once and dispatches nothing,
@@ -1160,7 +1216,9 @@ authors implement them alike:
   fails on a missing section, a section outside this list, or an `id`
   used twice.
 - Commands. Inside a setup step's section each fallback command is one
-  `pre` element. The check takes the full text content of those
+  `pre` element, which holds text and no child element, so no rule can
+  style part of a command apart from the rest. The check takes the full
+  text content of those
   elements in document order, text hidden by a style included, and
   compares it line by line with what the step prints for `--print`
   when every value the maintainer supplies is replaced by its
@@ -1174,17 +1232,25 @@ authors implement them alike:
   `meta` with a `charset` attribute alone, `style`, `body`, `section`, `h1` to
   `h4`, `p`, `ol`, `ul`, `li`, `pre`, `code`, `strong`, `em`, `table`, `thead`,
   `tbody`, `tr`, `th`, `td` and `a`; only the attributes `id`, `class`, `lang`,
-  `charset` and, on `a`, `href`; an `href` only when it is a fragment (`#...`)
-  or a relative path with no scheme and no leading `/`; and a `style` element
-  whose text holds no backslash, no quotation mark and, compared without regard
-  to case, neither `url(` nor `@import`. Everything else fails the check with
+  `charset` and, on `a`, `href`; an `href` only when it is a fragment of the
+  guide itself: its value, read after character references are decoded and
+  after tabs, newlines and leading control or space characters are removed,
+  begins with `#` and names an `id` of the guide; and a `style` element whose
+  text holds no backslash, no quotation mark and, compared without regard to
+  case, none of `url(`, `@import`, `content`, `attr(`, `counter(`, `::`,
+  `:before`, `:after`, `:first-line` and `:first-letter`, so that no rule
+  generates displayed text the comparison of "Commands" does not read or
+  styles part of a command. Everything else fails the check with
   the section and the construct named: a `script` element; an event-handler
-  attribute such as `onclick`; a `style` attribute; a link whose target has a
-  scheme (`http:`, `https:`, `javascript:`, `data:`) or starts with `//`; a
-  `meta` refresh; a backslash, a quotation mark, `url(` or `@import` in the
-  style text; and a `form`, `iframe`, `object`, `embed`, `img`, `link`, `base`,
-  `audio`, `video` or any other element off the list. Addresses he must visit,
-  such as GitHub's App settings, appear as text he copies.
+  attribute such as `onclick`; a `style` attribute; a link whose target, read
+  that way, is anything but a fragment of the guide, so one with a scheme
+  (`http:`, `https:`, `javascript:`, `data:`), one that starts with `//` and a
+  relative path to another file; a `meta` refresh; a backslash, a quotation
+  mark or one of the named strings in the style text; a child element
+  inside a command's `pre`; and a `form`, `iframe`, `object`, `embed`, `img`,
+  `link`, `base`, `audio`, `video` or any other element off the list.
+  Addresses he must visit, such as GitHub's App settings, and files he opens,
+  such as `IMAGE.md` and Tart's record, appear as text he copies.
 - Presence. The check fails when the `setup` command exists without the
   guide or the guide without the `setup` command, and passes in a
   repository that holds neither.
@@ -1200,9 +1266,11 @@ command to the guide. Unverified, and decided that way: whether macOS's
 further dialog and takes the new password at its own prompt; whether
 macOS shows its own authentication prompt for each command that needs
 administrator rights, and how many prompts a step shows, where D2f16-024
-asks for one; whether a set-user-ID install made this way passes
-check 4; and whether his `gh` session can set the variable and cancel a
-run without a further prompt. A step whose commands work and that shows
+asks for one; whether and by which command macOS lets a process
+invalidate the authorization that prompt cached; whether a set-user-ID
+install made this way passes check 4; and whether his `gh` session can
+set the variable and cancel a run without a further prompt. A step
+whose commands work and that shows
 him more than one authentication prompt is completed as it stands; the
 work owner records the number of prompts as bring-up evidence and
 raises an RFI that puts one authorization for the whole step to the
@@ -1249,12 +1317,17 @@ The one reversal procedure; RFC-0004 T28's triggers point here.
 - Switch off (maintainer): stop `run` with a termination signal, which is
   the security stop, then set `MACOS_VM_RUNNERS_ENABLED` to `false` so no
   `main` run waits. Triggers: a guest-to-host advisory for the hypervisor,
-  the helper or macOS with no fixed release installed; an abuse report for
+  the helper or macOS with no fixed release installed; a local
+  privilege-escalation advisory for the helper with no fixed release
+  installed, on which he also removes the helper's set-user-ID bit or
+  the binary, a step he authenticates; an abuse report for
   the host's address; a `qualify` that exits 1, which also deletes the
   receipt; a sign that code left a VM, such as the capture entry of
   REQ-VMR-016; a VPN or proxy connected on the host. When he has reason
   to think code left a VM, he also replaces and revokes the App's key.
-  Switching on again is requalification, except after a VPN or proxy,
+  Switching on again is requalification, which is steps 13, 14 and 16
+  of the bring-up list when no pin changed, the receipt of the earlier
+  pass notwithstanding, except after a VPN or proxy,
   where he starts `run` and sets the variable once it is disconnected;
   after an abuse report it also waits for an amendment of this RFC that
   specifies an egress allow-list for guests.
@@ -1273,8 +1346,9 @@ The one reversal procedure; RFC-0004 T28's triggers point here.
   the images and the state directory, removes the helper and the
   hypervisor (a step he authenticates) and deletes the runner account.
   An amendment the commander accepts then sets this RFC's status,
-  rewrites RFC-0004 T28 and removes the RFC-0008 rows of "Changes other
-  documents need". The fork-approval setting stays as #486 set it.
+  rewrites RFC-0004 T28 and removes the RFC-0008 rows and the
+  test-isolation exemption of "Changes other documents need". The
+  fork-approval setting stays as #486 set it.
 
 ### Tests
 
@@ -1290,11 +1364,20 @@ Environment tests live in the workspace's `test/e2e/` and run only
 through `npm run test:vm-runner-host`, which the maintainer starts in the
 runner account on the runner host and which sets the opt-in variable
 `VIEWSESH_VM_RUNNER_HOST`. Without that variable every one of these
-files skips with its reason, so `npm test`, `features:check` inside
-`npm run check` and any other Mac run them as skips, whatever the
-feature's status. They need the runner account's real home (its
-keychain, state directory and image store), so RFC-0008's temporary
-`HOME` does not apply to them. They start while the variable
+files skips with its reason, so `features:check` inside
+`npm run check`, and any other run of these files on any machine, runs
+them as skips, whatever the feature's status; `npm test`'s file
+patterns leave `test/e2e/` out. They need the runner account's real
+home (its keychain, state directory and image store), which the
+temporary `HOME` of RFC-0008's test-isolation module would hide, so
+`test:vm-runner-host` runs `node --test` without that module. Accepted
+REQ-BLD-210 requires the module of every root script that runs
+`node --test`, so the script lands only together with the RFC-0008
+amendment that exempts it ("Changes other documents need"). The script
+runs its files one at a time, TC-0043-15's first and TC-0043-17's
+last, since the cases marked "(REQ-VMR-015)" read what that `qualify`
+left and TC-0043-17's `update` moves the checkout the run started
+from. They start while the variable
 `MACOS_VM_RUNNERS_ENABLED` is `false` and `run` is stopped, so no `main`
 run is routed; a test that starts `run` or `qualify` itself says so, and
 since a writer's `vm-probe` dispatch or re-run would be served during
@@ -1326,9 +1409,13 @@ goes `passing` only after a `npm run test:vm-runner-host` run on the
 runner host has passed every host test the feature lists, none of them
 skipped, and the pull request that sets it records under
 `## Environment evidence` that run's command, its exit status and each
-host test's result, beside the bring-up evidence; the author of that
-pull request copies them from the maintainer's run of step 14, and its
-reviewer checks them against the feature's list. Until then the feature
+host test's result, test names and results only (the address rule of
+"Network"), beside the bring-up evidence of steps 1 to 16; the author
+of that pull request copies them from the maintainer's run of step 14,
+and its reviewer checks them against the feature's list. Bring-up
+evidence that waits for an event after step 16, the first failing VM
+job of TC-0043-09, is recorded when that event occurs and gates no
+feature. Until then the feature
 stays `failing`
 ([principle P8](../docs/design-principles.md#evidence)).
 
@@ -1339,7 +1426,22 @@ stays `failing`
   RFC that D2f16-018 defers, a `macos-vm.yml` row to its "CI workflows"
   table (REQ-BLD-050) and rows for `vm-runner`, `test:vm-runner-host`,
   `ci:vm-runner-route` and `ci:vm-runner-watch` to its "Script contract"
-  (REQ-BLD-030); none changes a requirement.
+  (REQ-BLD-030); these rows change no requirement.
+- With the controller's pull request (bring-up step 8), which adds the
+  root script `test:vm-runner-host`, the same RFC-0008 amendment changes
+  one requirement, in its "Test isolation" section: a new requirement,
+  which takes the next free ID of RFC-0008's `REQ-BLD` range (number
+  245 as `main` stands, reserved by that amendment and written here
+  without its prefix because `check:refs` rejects an ID no RFC yet
+  defines), replaces Accepted
+  REQ-BLD-210 under RFC-0000's replacement rule and exempts
+  `test:vm-runner-host`, by name and alone, from loading the
+  test-isolation module, so that REQ-BLD-211's temporary `HOME`, which
+  holds only while the module is loaded, does not apply to it; every
+  other root script that runs `node --test` keeps the module, and the
+  unit tier still fails naming any other script that lacks it. The
+  amendment follows RFC-0000's review and acceptance, and until it is
+  accepted the script is not added, so bring-up step 14 waits for it.
 - #486 changes `.github/settings.json`, the `tools/repo-settings` schema
   and writer and RFC-0008's settings text so that the repository settings
   tool holds fork approval at all outside contributors. It is a
@@ -1372,8 +1474,8 @@ Each option is weighed against the throwaway VM runners chosen.
   stay in place. Their drawbacks are the ones that started this work:
   hosted macOS jobs that find no runner (S12, S13), and a local check
   that runs `main`'s code outside any VM and puts no result on the
-  commit's run page. VM runners add an Actions result per commit and
-  jobs that run in a VM under an account that cannot read the
+  commit's run page. VM runners add an Actions result on the commits
+  they sample and jobs that run in a VM under an account that cannot read the
   maintainer's files.
 - GitHub's larger hosted macOS runners: rejected. They are billed per
   minute also for public repositories and need a paid plan, which
@@ -1383,7 +1485,7 @@ Each option is weighed against the throwaway VM runners chosen.
 - The local macOS check of #473 run inside a throwaway VM, with no GitHub
   registration: it would give the VM's isolation without the
   administration key. Not chosen: the commander ordered runners that
-  GitHub dispatches to (#474, D2f16-009), which give a result on each
+  GitHub dispatches to (#474, D2f16-009), which give a result on a
   commit's run page. The session commander raises it again if the
   registration key's residual risk is not accepted ("Unresolved
   questions").
@@ -1404,7 +1506,8 @@ Each option is weighed against the throwaway VM runners chosen.
   desktop application, so the host preflight, the matching-job rule, the
   records and the qualification specified here would still be built
   around it. Orchard, weighed in the Tart record, is cluster software
-  for several Macs, and Anka is a paid product (D2f16-006); the records
+  for several Macs, and Anka's free edition runs only on laptops while
+  its Build edition is paid (D2f16-006); the records
   are under
   [tool evaluations](../docs/engineering/tool-evaluations/README.md).
 - A guest network without a set-user-ID helper: rejected for v0.0. Tart's
@@ -1499,12 +1602,19 @@ trigger. In short:
   reading the printed path and diff of every changed file of the start
   set (REQ-VMR-017). In his own account the `setup` steps of
   REQ-VMR-028 run from a fresh anonymous clone of the public repository
-  at the head of `main`: each prints its commands and runs them only on
-  his confirmation, gains administrator rights only through the
-  system's prompt, and holds no key, token or password. That these
-  steps run in his administrator account is pending the commander's
-  ruling ("Unresolved questions"), with the guide-only form as the
-  fallback.
+  at the head of `main`. What that commit holds (the `setup` code, the
+  root `package.json` with any `prevm-runner` script, and `.npmrc`)
+  runs as his user from the moment he starts the command, before and
+  apart from any print or confirmation, with his home, his login
+  keychain and his `gh` session in reach, and the guide comes from the
+  same commit. The printing, the confirmation and the system's prompt
+  bound what a faithful step does: it shows each command first, gains
+  administrator rights only through that prompt, and holds no key,
+  token or password. They are no control on a harmful merged change,
+  which only review of what merges bounds (RFC-0004 T14). RFC-0004 T28
+  records this residual with its owners and triggers, and it is part
+  of the pending ruling on these steps in his administrator account
+  ("Unresolved questions"), with the guide-only form as the fallback.
 
 ## Test plan
 
@@ -1529,7 +1639,8 @@ nothing here is accepted.
   which every routed VM job ended with the same result as its
   GitHub-hosted twin on the same commit, the session commander proposes
   an amendment that reports VM job failures and retires the GitHub-hosted
-  macOS jobs and the local check.
+  macOS jobs, keeping the local check so that a later removal of the VM
+  runners ("Switching off and removal") still leaves a macOS proof.
 - What starts the controller at login (#474)? A restart, a logout or sleep stops
   service until the maintainer logs the runner account in and starts `run`
   again; the signal is a `stalled` run. Owner: commander (a persistent agent on
@@ -1557,11 +1668,17 @@ nothing here is accepted.
   those addresses are listed `untested`, and that a guest cannot reach
   them is then unproved, the helper's own rule admitting globally
   routable IPv4 addresses, so REQ-VMR-024 leaves them outside its rule.
+  The question therefore asks two things outright: whether the listener
+  may open, and whether REQ-VMR-024 may leave the host's globally
+  routable addresses outside its rule, unproved, as RFC-0004 T28
+  records.
   D2f16-024 approved the helper's install and
   accepted the gateway reach, and names no listener. Owner: commander,
   before the first `qualify` (bring-up step 13). Suggested answer:
   approve this narrower listener as specified, bound to the probe, to
-  addresses that are not globally routable and to the guest's address.
+  addresses that are not globally routable and to the guest's address,
+  and accept the untested globally routable addresses as T28's residual
+  risk for v0.0, with its trigger, a host that holds such an address.
 - Does the commander approve Tart's and Softnet's trial, and does that
   approval cover later releases? D2f16-005 keeps the trial and the
   version pins under the tool-evaluation process. Owner: commander, at
@@ -1579,9 +1696,16 @@ nothing here is accepted.
   command, runs it only on his confirmation, gains administrator rights only
   through the operating system's own prompt and reads no secret (REQ-VMR-028;
   RFC-0004 T28, "host-side code"). The code runs from a fresh anonymous clone at
-  the head of `main`, which the guide has him make. A local change that no pull
-  request carried, made by anything running as him to that clone or to what runs
-  it in his account (his shell profile and `PATH`, Node and npm settings, git
+  the head of `main`, which the guide has him make. Whatever that commit holds
+  (the `setup` code, the root `package.json` scripts and `.npmrc`) runs as his
+  user as soon as he starts the command, before any print or confirmation, with
+  his home, login keychain and `gh` session in reach; the print, the
+  confirmation and the guide, which comes from the same commit, are no control
+  on a harmful merged change, which rests on review of what merges alone
+  (RFC-0004 T14), and the ruling covers this residual. A local change that no
+  pull request carried, made by anything running as him to that clone or to
+  what runs it in his account (his shell profile and `PATH`, Node and npm
+  settings, git
   configuration), would run with what he confirms and authenticates; the clone
   made with `git` alone is the control against the first, nothing in this design
   checks the second, and `setup`'s own checkout check cannot prove the absence
@@ -1596,9 +1720,11 @@ nothing here is accepted.
   runner account before it holds a checkout (the two tests of step 2,
   Tart's and Node's installs of steps 4 and 6)? Today those parts, the
   check account's three read attempts (bring-up step 9) and the image
-  build (step 10) are by hand from the guide. Owner: implementer
-  of #504, at the pull request of bring-up step 1 for the first and the
-  third and, for the second, after the first image build. Suggested answer: run
+  build (step 10) are by hand from the guide. Owner: session commander,
+  review after, since each is a call on D2f16-024's "where the platform
+  allows", on the findings of the implementer of #504: at the pull
+  request of bring-up step 1 for the first and the third and, for the
+  second, after the first image build. Suggested answer: run
   `setup check` in the check account as well once #473's account
   exists, since its reads need no administrator rights, by an amendment
   of the setup table; keep the image build in `IMAGE.md` for the first
@@ -1622,6 +1748,7 @@ nothing here is accepted.
   control sockets, the hypervisor's install location and whether a VM
   ends when its controller is killed. Owner: implementer, from the
   results of Tart's trial, which the maintainer runs (bring-up step 4).
+  Needed by: the controller's pull request (bring-up step 8).
   Suggested answer: Tart's guest agent, pinned by version and SHA-256 in
   the runner configuration by an amendment of this RFC, with the guest
   password generated at build time and stored nowhere; if the agent
@@ -1656,7 +1783,7 @@ nothing here is accepted.
   settings by an amendment of their key table.
 - Does the platform-skip helper record a host-level skip? The
   controller's environment tests skip without their opt-in variable on
-  every host, under `npm test`, `test:e2e` and `features:check` alike
+  every host, under `features:check` and any other run of their files
   (Design, "Tests"), and the helper records an OS and a reason
   (REQ-BLD-080). Owner: implementer; revisit at the first environment
   test commit. Suggested answer: the tests record the skip through the
@@ -1794,8 +1921,8 @@ nothing here is accepted.
   at `c5e9107b` (the `viewsesh-bot` App's ID and key as Actions secrets,
   and the token request each workflow signs).
 - S24: `docs/decisions.md`, rows `D1062-009`, `D1062-010`, `D2f16-005` to
-  `D2f16-009`, `D2f16-013`, `D2f16-015`, `D2f16-018` to `D2f16-020` and
-  `D2f16-024`.
+  `D2f16-009`, `D2f16-013`, `D2f16-015`, `D2f16-018` to `D2f16-020`,
+  `D2f16-024` and `D2f16-025`.
 - S25: REST API endpoints for GitHub Actions permissions (get fork PR
   contributor approval permissions for a repository: "Administration"
   repository permissions (read); values up to

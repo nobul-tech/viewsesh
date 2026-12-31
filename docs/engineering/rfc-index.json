@@ -499,9 +499,10 @@
         "mission M469f-009-rfc-round2-revision (v1.34)",
         "mission M7a31-002-rfc-round3-revision (v1.34)",
         "mission M7a31-003-rfc-setup-automation (v1.34)",
-        "mission M7a31-006-rfc-round4-revision (v1.34)"
+        "mission M7a31-006-rfc-round4-revision (v1.34)",
+        "mission M7a31-009-rfc-round5-revision (v1.34)"
       ],
-      "chars": 74420,
+      "chars": 78598,
       "created": "2026-12-08",
       "decisions": [
         "D40ff-001",
@@ -4385,9 +4386,10 @@
         "mission M7a31-002-rfc-round3-revision",
         "mission M7a31-003-rfc-setup-automation",
         "mission M7a31-006-rfc-round4-revision",
-        "mission M7a31-007-rfc-473-refresh"
+        "mission M7a31-007-rfc-473-refresh",
+        "mission M7a31-009-rfc-round5-revision"
       ],
-      "chars": 157796,
+      "chars": 167191,
       "created": "2026-12-31",
       "decisions": [
         "D2f16-005",
