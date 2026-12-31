@@ -1326,6 +1326,21 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-030": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-030",
+      "linked_issues": [
+        "#426",
+        "#499",
+        "#517"
+      ],
+      "linked_requirements": [],
+      "rationale": "Moving only text that is not normative left the review profile about 30,000 characters of room, short of what the queued review-records work needs. Keeping these self-contained design blocks in the supplement, still named from the RFC, frees about 15,000 more characters while every requirement row and failure-action table stays in the RFC.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-031": {
       "active": true,
       "by": "commander",

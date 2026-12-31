@@ -5,6 +5,11 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.86 (2026-12-31, M2f16-022-424-followups) records `D2f16-029` (the same
+duplication finding also disposes of the retired `#357` ledgers'
+artifact-action records and remaining endpoint adoption data, deleting no
+file; `#424`) and moves v1.83 to [history](decisions-history.md).
+
 v1.85 (2026-12-31, M2f16-022-424-followups) records `D2f16-026` (a
 standing rule for RFC reviews that reach the fifth-round ceiling with zero
 objections: the session commander rules the remaining findings and one
