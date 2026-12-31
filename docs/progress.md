@@ -79,7 +79,8 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     assertion count as changed when the change reached the branch only
     through a merge of `main`, and prints each skipped item on stdout with
     its reason; changes the branch made itself, before, inside or after the
-    merge, are still reported, so an open pull request can merge `main` in.
+    merge, are still reported, except an edit `main` made identically, so an
+    open pull request can merge `main` in.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number

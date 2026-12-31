@@ -471,3 +471,22 @@ test('REQ-BLD-045 the passing tests of a test file main deleted are not reported
   assert.doesNotMatch(r.stderr, /was removed/, `main's deletion was reported as the branch's: ${r.stderr}`);
   assertSkipped(r, 'REQ-BLD-045', 'test/retired.test.ts', quotedTitle('REQ-DEMO-220 retired by main'));
 });
+
+test('REQ-BLD-045 a branch edit the merge replaces with main side is reported and never also listed as skipped', (t) => {
+  const v1 = testFile("test('REQ-DEMO-230 edit dropped in the merge', () => { assert.equal(1 + 1, 2); });");
+  const mainSide = v1.replace('1 + 1, 2', '2 + 2, 4');
+  const repo = fixtureRepo(t, { 'package.json': PKG, 'test/dropped.test.ts': v1 });
+  newBranch(repo, 'feature/edit-dropped-in-merge');
+  commitFiles(repo, { 'src/feature.txt': 'branch work\n' }, 'feat: unrelated branch work');
+  commitFiles(repo, { 'test/dropped.test.ts': v1.replace('1 + 1, 2', '3 + 3, 6') }, 'test: branch edits a passing test');
+  checkout(repo, 'main');
+  commitFiles(repo, { 'test/dropped.test.ts': mainSide }, 'test: main edits the same test differently');
+  checkout(repo, 'feature/edit-dropped-in-merge');
+  mergeExpectingConflict(repo, 'main', 'test/dropped.test.ts');
+  const prHead = commitMerge(repo, { 'test/dropped.test.ts': mainSide });
+
+  // The test is main's at the unrelated commit and the branch's own at the edit, so one run meets both cases.
+  const fail = runGate(['--repo', repo, '--base', mainTip(repo), '--head', prHead]);
+  assertViolation(fail, 'REQ-BLD-045', /REQ-DEMO-230 edit dropped in the merge/);
+  assertNotSkipped(fail, 'REQ-DEMO-230');
+});
