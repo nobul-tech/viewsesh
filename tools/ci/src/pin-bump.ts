@@ -563,9 +563,12 @@ function rewriteCodeqlRefs(root: string, newSha: string, newVer: string): { file
       const lineEnd = text.indexOf('\n', ref.end) === -1 ? text.length : text.indexOf('\n', ref.end);
       const rest = text.slice(ref.end, lineEnd);
       const at = ref.value.indexOf('@');
+      // Only a trailing comment that is exactly # v<X.Y.Z> is the version comment; one of another form (# v4, or # v<X.Y.Z> with
+      // further text) stays as written and is not checked (REQ-BLD-273 (e)).
+      const comment = TRAILING_VERSION_COMMENT.exec(rest);
       if (at === -1 || ref.value.slice(at + 1) !== newSha)
         stale.push(`${rel} line ${line}: the github/codeql-action reference ${spanOf(ref.value)} holds a ref other than the new SHA ${newSha}`);
-      else if (/^\s+#\s*v[0-9]/.test(rest) && TRAILING_VERSION_COMMENT.exec(rest)?.slice(2, 5).join('.') !== newVer)
+      else if (comment !== null && comment.slice(2, 5).join('.') !== newVer)
         stale.push(`${rel} line ${line}: the github/codeql-action reference carries a version comment ${spanOf(rest.trim())} other than # v${newVer}`);
     }
     if (text !== before) files[rel] = text;
@@ -587,8 +590,8 @@ function advisoryInRange(a: unknown, pin: Triple, cand: Triple): boolean {
 
 /** Moves `github/codeql-action` atomically under REQ-BLD-270, REQ-BLD-271 and REQ-BLD-273, reporting every failure in `s.errors`. */
 async function evalCodeql(s: RunCtx): Promise<PinChange | undefined> {
-  const q = obj(obj(s.pins, 'actions'), 'codeql');
-  if (!q) return undefined;
+  // An absent actions.codeql entry is a missing tag under REQ-BLD-273 (a): (a) below names actions.codeql.tag as absent, exit 1.
+  const q: Json = obj(obj(s.pins, 'actions'), 'codeql') ?? {};
   const rec = str(q.record) ?? CQL_RECORD;
   const pinErr = (message: string, remediation: string): undefined => fail(s, 'codeql', 'codeql-pin', message, remediation);
   const upErr = (message: string, remediation: string): undefined => fail(s, 'codeql', 'upstream-error', message, remediation);
@@ -646,10 +649,16 @@ async function evalCodeql(s: RunCtx): Promise<PinChange | undefined> {
     }
     const read = await advisories;
     if (read.failure !== undefined) return undefined;
+    // Every in-range advisory is checked before the first valid identifier is returned, so a malformed ghsa_id after a valid one
+    // is still named and the run still exits 1 (REQ-BLD-273 (d)); each advisory counts on its own.
+    let admitting: string | undefined;
     for (const a of read.items) {
       if (!advisoryInRange(a, pinParts, cand)) continue;
       const id = isObj(a) && Object.hasOwn(a, 'ghsa_id') ? a.ghsa_id : undefined;
-      if (typeof id === 'string' && GHSA_RE.test(id)) return id;
+      if (typeof id === 'string' && GHSA_RE.test(id)) {
+        admitting ??= id;
+        continue;
+      }
       if (!reported.has(a)) {
         reported.add(a);
         upErr(
@@ -658,7 +667,7 @@ async function evalCodeql(s: RunCtx): Promise<PinChange | undefined> {
         );
       }
     }
-    return undefined;
+    return admitting;
   };
 
   for (const c of cands) {

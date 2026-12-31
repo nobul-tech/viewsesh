@@ -146,8 +146,8 @@ async function fetchJson(url: string, init: RequestInit | undefined, deps: Fetch
 
 /**
  * A single-object read for REQ-BLD-270 (`src/defaults.json`, the bundle Release): it follows no `Link`, returns HTTP 404 at once,
- * retries a network error or any other non-success status (HTTP 403 and 429 included) three times, then throws UpstreamApiError
- * (exit 2). A body that is not JSON reads as no data.
+ * retries a network error (a body read that rejects included) or any other non-success status (HTTP 403 and 429 included) three
+ * times, then throws UpstreamApiError (exit 2). A body that is not JSON reads as no data.
  */
 async function fetchSingle(url: string, deps: FetchDeps, ghToken?: string): Promise<{ found: boolean; data: unknown }> {
   const headers: Record<string, string> = { accept: 'application/json', 'user-agent': 'viewsesh-dependency-gate' };
@@ -167,7 +167,14 @@ async function fetchSingle(url: string, deps: FetchDeps, ghToken?: string): Prom
       lastErr = new UpstreamApiError(url, res.status, `status ${res.status} after ${attempt + 1} attempt(s)`);
       continue;
     }
-    const text = await res.text();
+    let text: string;
+    try {
+      text = await res.text();
+    } catch (e) {
+      // A body read that rejects after the status arrived is a network error: retried, then exit 2 (REQ-BLD-270).
+      lastErr = new UpstreamApiError(url, 'network', e instanceof Error ? e.message : String(e));
+      continue;
+    }
     try {
       return { found: true, data: JSON.parse(text) };
     } catch {
