@@ -972,6 +972,19 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-017": {
+      "active": true,
+      "by": "session commander 2f16",
+      "date": "2026-12-31",
+      "id": "D2f16-017",
+      "linked_issues": [
+        "#426"
+      ],
+      "linked_requirements": [],
+      "rationale": "Rows added on a branch are not adopted until the squash-merge records them, so a fresh ID for every review-round fix would churn identifiers nobody has relied on. Freezing from adoption keeps every adopted obligation stable while review rounds refine pending text.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
