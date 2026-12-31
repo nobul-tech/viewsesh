@@ -656,6 +656,14 @@
       "note": "SECURITY.md names both reporting channels and asks for a synthetic reproduction. Named tests for REQ-SEC-158 and REQ-SEC-163 are still missing (#376)."
     },
     {
+      "id": "F-SEC-180",
+      "title": "Throwaway macOS VM runner isolation on the maintainer's Mac (RFC-0004 T28)",
+      "requirements": ["REQ-SEC-180", "REQ-SEC-181", "REQ-SEC-182", "REQ-SEC-183", "REQ-SEC-184", "REQ-SEC-185", "REQ-SEC-186"],
+      "status": "failing",
+      "tests": [],
+      "note": "Specified only: no controller, image or workflow exists yet, and the hypervisor awaits the commander's Phase 2 approval. Tests and environment qualification follow under #474."
+    },
+    {
       "id": "F-UPD-001",
       "title": "Update checks: schedule, modes, off switches, first-run notice and About view (RFC-0010)",
       "requirements": ["REQ-UPD-001", "REQ-UPD-002", "REQ-UPD-003", "REQ-UPD-004", "REQ-UPD-005", "REQ-UPD-006", "REQ-UPD-015"],
@@ -1106,6 +1114,29 @@
       "status": "failing",
       "tests": [],
       "note": "Issue #179 tracks the v0.1 dependsOn field and checks for missing or failing prerequisites. Coordinate F-HRN-238 with the operational audit under #172 (D65ce-044)."
+    },
+    {
+      "id": "F-BLD-250",
+      "title": "Ephemeral macOS VM runner controller, routing, queue watch and qualification",
+      "requirements": [
+        "REQ-BLD-250",
+        "REQ-BLD-251",
+        "REQ-BLD-252",
+        "REQ-BLD-253",
+        "REQ-BLD-254",
+        "REQ-BLD-255",
+        "REQ-BLD-256",
+        "REQ-BLD-257",
+        "REQ-BLD-258",
+        "REQ-BLD-259",
+        "REQ-BLD-260",
+        "REQ-BLD-261",
+        "REQ-BLD-262",
+        "REQ-BLD-263"
+      ],
+      "status": "failing",
+      "tests": [],
+      "note": "Specified only: the controller under tools/, the platforms.yml routing and the runner image are unbuilt, and the hypervisor awaits the commander's Phase 2 approval. Test-first implementation and environment qualification follow under #474."
     },
     {
       "id": "F-BLD-210",
