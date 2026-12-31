@@ -29,9 +29,11 @@ docs/engineering/reviews/rfcs/<NNNN>-<slug>-review-v<M.N>-<YYYY>-<MM>-<DD>-<HH>-
 A report path is written once. The calling session assigns each path before
 dispatch at a UTC minute whose path holds no file; a reviewer that finds its
 path occupied by an earlier run returns to the caller, which assigns a later
-minute. Repair in place only the current round's uncommitted report, rewrite
-a partly written one in full before commit, and leave committed and
-earlier-round reports as committed
+minute. Repair in place only the current round's uncommitted reports, within
+the two edits step 4 of the
+[workflow](#persistence-and-validation-workflow) allows, rewrite a partly
+written one in full before commit, and leave committed and earlier-round
+reports as committed
 ([RFC-0000](../../../rfcs/0000-rfc-process.md#report-immutability)).
 
 ## Non-normative header and boundaries
@@ -41,7 +43,10 @@ non-normative header, followed by `## REV-<NNNN>-<NN>: <Title>` sections
 whose `<NNNN>` matches the filename and whose numbers, titles and order equal
 the skeleton's. The H1 `(v<M.N>)` and the `<NNNN>-<slug>` of the `Review of:`
 link equal those of the filename, every other H2 outside a code fence is a
-defect, and every code fence closes:
+defect, every code fence closes, and outside code fences a report holds no
+HTML comment, no HTML block (a line whose first non-space characters are `<`
+and a letter, `/`, `!` or `?`) and no setext heading (a line of only `=` or
+only `-` under a non-blank line):
 
 1. `# RFC-<NNNN> Review: <Title> (v<M.N>)`
 2. `- Review of: [RFC-<NNNN>](../../../../rfcs/<NNNN>-<slug>.md)`
@@ -106,7 +111,8 @@ four-code finding format below, or write `None` when zero findings remain.
 
 On Round 1, write `None (Round 1)`. On Round 2+, include the complete
 `ID | Code | Disposition | Evidence` audit table verifying every prior-round
-finding directly on disk.
+finding directly on disk; for an RFC that entered the pull request after
+Round 1, state that it has no earlier round.
 
 ## REV-<NNNN>-05: Verification evidence
 
@@ -117,15 +123,20 @@ results (`P11` clean).
 ## Verdict block grammar (14 fields)
 
 A verdict block is fourteen consecutive lines (bare or in a `text` code
-fence) with zero placeholder values (angle-bracket templates, ellipses or
-unfinished markers). It appears in two places:
+fence) with zero placeholder values: a value that is empty, is only `TBD`,
+`TODO`, `N/A`, `NA`, dashes or three or more dots in any letter case, holds
+an angle-bracket template such as `<path>`, or holds a free-standing
+ellipsis. It appears in two places:
 
 - **Per-round block:** `## REV-<NNNN>-01` of every persisted report holds
-  that round's block for that RFC. Its verdict may be `pass`, `fail` or
+  that round's block for that RFC, as the section's only block: exactly one
+  line of the section starts with `VERDICT:`, lines inside code fences
+  included. Its verdict may be `pass`, `fail` or
   `needs-author`, its counts are that RFC's, and its `REPORT:` names every
   report of the round, its own path included.
-- **Pull request block:** `## RFC review` in the pull request body holds one
-  combined passing block for the round in which every reviewed RFC passed.
+- **Pull request block:** `## RFC review` in the pull request body holds
+  exactly one block: the combined passing block for the round in which every
+  reviewed RFC passed.
   Its `REPORT:` names exactly one report per reviewed RFC, all from that
   round, and its `RISKS:` and `RECOMMENDATIONS:` figures are the sums over
   those reports. Reports of earlier, non-passing rounds stay committed and
@@ -204,19 +215,30 @@ Required `Evidence` by disposition:
    for the round and passes every path of the round to each `rfc-reviewer`
    orchestrator.
 2. Each orchestrator writes its completed report directly at its assigned
-   path (`D8efc-002`, `RFC-0005` `REQ-HRN-183`).
-3. The calling session verifies each report with
-   `npm run check:review -- <path>`, repairs any reported `Found:` / `Fix:` /
-   `Retest:` defects in the uncommitted report (`D40ff-008`, `D1062-001`),
-   confirms with `git status --porcelain -- docs/engineering/reviews/` that
-   committed reports are unchanged, then commits and pushes the reports.
-4. Persisted reports are exempt from the per-file `## Doc review` listing
+   path and changes no other file (`D8efc-002`, `RFC-0005` `REQ-HRN-183`). An
+   orchestrator without a working file-write tool returns the full report
+   text, stating in `REV-<NNNN>-05` that the calling session persists it, and
+   the calling session writes that text unchanged at the assigned path.
+3. Before staging anything, the calling session runs `git status --porcelain`
+   over the whole tree and reverts every change other than the assigned
+   report paths of the round. It restores a changed committed report with
+   `git restore`, removes the uncommitted report of the run that changed it
+   and any uncommitted report left by an abandoned run, and repeats that run
+   at a later-minute path.
+4. The calling session verifies each report with
+   `npm run check:review -- <path>`. It edits an uncommitted report of the
+   round only to repair a defect that command names (`D40ff-008`,
+   `D1062-001`) or, after a path of the round is reassigned, to correct the
+   `REPORT:` line so every report of the round names the final path set, and
+   it lists each such edit in `REV-<NNNN>-05`. Any other defect goes back to
+   the reviewer for a rerun. It then commits and pushes the reports.
+5. Persisted reports are exempt from the per-file `## Doc review` listing
    (`RFC-0005` `REQ-HRN-185`); this template and
    [README.md](README.md) stay listed. Reports still pass `npm run lint:md`.
-5. Once a round passes for every reviewed RFC, the calling session records
+6. Once a round passes for every reviewed RFC, the calling session records
    the combined block with that round's paths in `REPORT:` under
    `## RFC review` (`REQ-GOV-033`).
-6. `npm run audit:reviews` (inside `npm run check`) checks the layout of
+7. `npm run audit:reviews` (inside `npm run check`) checks the layout of
    `docs/engineering/reviews/` and validates every report under `rfcs/`
    against this template. Linux pull request CI runs it once the `check` job
    of `#244` lands.

@@ -16,7 +16,7 @@
         "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)",
         "mission M4589-001-docs-and-rfcs (v1.10)"
       ],
-      "chars": 67301,
+      "chars": 68076,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -142,6 +142,14 @@
           "file": "docs/engineering/rfcs/0000-rfc-process-history.md",
           "kind": "history",
           "permanentIds": []
+        },
+        {
+          "file": "docs/engineering/rfcs/0000-rfc-process-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0000-01",
+            "REF-0000-02"
+          ]
         },
         {
           "file": "docs/engineering/rfcs/0000-rfc-process-test-plan.md",
@@ -617,7 +625,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 169691,
+      "chars": 170054,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",

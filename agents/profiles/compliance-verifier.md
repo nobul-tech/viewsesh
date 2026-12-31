@@ -1,6 +1,6 @@
 ---
 profile: compliance-verifier
-description: Context profile for independent read-only compliance verification against RFCs, settled decisions, design principles, and failure-action rules.
+description: Context profile for independent compliance verification against RFCs, settled decisions, design principles, and failure-action rules, which leaves the change unchanged and writes only its own findings.
 read-full:
   - "{diff}"
 search:
@@ -15,8 +15,9 @@ budget: 240000
 
 # Context profile: compliance-verifier
 
-Use this reading scope for independent read-only compliance checks across
-code, harness artifacts, and Markdown changes (`D40ff-010`, `D1062-007`).
+Use this reading scope for independent compliance checks across code, harness
+artifacts, and Markdown changes (`D40ff-010`, `D1062-007`). The check leaves
+the change unchanged and writes only within its `REQ-HRN-183` boundary.
 
 - **Context check (`D1062-007`):** Verify root `AGENTS.md` and the deployed
   design-principles rule (`.agents/rules/design-principles.md` or the active

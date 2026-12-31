@@ -26,9 +26,10 @@ pass narrow domain authorities directly to each isolated pass subagent.
   `agents/skills/rfc-reviewer/SKILL.md` and
   `docs/engineering/reviews/RRR-TEMPLATE.md`, plus the author's Disposition
   Ledger on Round `2+`. Write only the round's report under
-  `docs/engineering/reviews/rfcs/` (`REQ-HRN-183`). When editing `agents/skills/rfc-reviewer/**`,
-  `agents/profiles/rfc-reviewer.md` or `agents/prompts/rfc-reviewer.md`, read
-  every file present at `<base>` via `git show <base>:...` (`REQ-HRN-181`).
+  `docs/engineering/reviews/rfcs/` (`REQ-HRN-183`). When editing
+  `agents/skills/rfc-reviewer/**`, `agents/profiles/rfc-reviewer.md` or
+  `agents/prompts/rfc-reviewer.md`, read every file present at `<base>` via
+  `git show <base>:...` (`REQ-HRN-181`).
 - **Per-pass subagent slices (`P22`):** Give Pass 0 (`RFC-0000`,
   `RFC-0008#Test-first gates`), Pass 1 (`P1`/`P2`/`P5`/`P17`, `RFC-0011`),
   Pass 2 (`RFC-0001`, `RFC-0002`, `docs/methodology.md`), Pass 3 (`RFC-0004`,
