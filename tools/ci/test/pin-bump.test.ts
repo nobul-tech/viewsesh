@@ -604,6 +604,21 @@ const tagChain = (r: CqlRelease): { routes: Record<string, RouteSpec>; urls: str
     };
   return { routes, urls };
 };
+/**
+ * Routes for a release whose annotated tag object reaches its commit at peel `peels`: git/tags/<chain[i]> answers a tag object whose
+ * object is the tag chain[i + 1], and the last one answers the release's commit. `urls` are the peel requests in order.
+ */
+const peelChain = (r: CqlRelease, peels: number): { routes: Record<string, Route>; urls: string[] } => {
+  const chain = [tagObjSha(r.tag), ...Array.from({ length: peels - 1 }, (_, i) => sha40(`codeql-peel-${r.tag}-${i + 1}`))];
+  const urls = chain.map((s) => `${CQL_API}/git/tags/${s}`);
+  const routes: Record<string, Route> = {};
+  chain.forEach((s, i) => {
+    const object =
+      i + 1 < peels ? { type: 'tag', sha: chain[i + 1], url: urls[i + 1] } : { type: 'commit', sha: r.sha, url: `${CQL_API}/git/commits/${r.sha}` };
+    routes[urls[i]] = { body: { sha: s, url: urls[i], tag: r.tag, message: `${r.tag}\n`, object } };
+  });
+  return { routes, urls };
+};
 /** The ref routes of a release: git/ref/tags/<tag>, and git/tags/<sha> for an annotated tag. */
 const refRoutes = (r: CqlRelease): Record<string, RouteSpec> =>
   r.lightweight ? { [tagRefUrl(r.tag)]: tagRef(r) } : { [tagRefUrl(r.tag)]: tagRef(r), [tagObjUrl(r.tag)]: tagObject(r) };
@@ -695,21 +710,27 @@ const codeqlPin = (files: Record<string, string>): Record<string, string | undef
 };
 /** Release-tag requests other than the CodeQL Action's own release tags: the bundle Release lookups and any fallback. */
 const bundleRequests = (calls: string[]): string[] => calls.filter((u) => u.startsWith(CQL_REL) && !CQL_TAGS.some((tag) => u === `${CQL_REL}${tag}`));
-/** Job-summary lines naming every one of `names`; an array entry is satisfied by any one of its strings. */
-const summaryLines = (md: string, ...names: Array<string | string[]>): string[] =>
-  md.split('\n').filter((l) => names.every((n) => (Array.isArray(n) ? n.some((x) => l.includes(x)) : l.includes(n))));
+/** Job-summary lines naming every one of `names`; an array entry is satisfied by any one of its strings, a RegExp entry by a match. */
+const summaryLines = (md: string, ...names: Array<string | string[] | RegExp>): string[] =>
+  md.split('\n').filter((l) => names.every((n) => (n instanceof RegExp ? n.test(l) : Array.isArray(n) ? n.some((x) => l.includes(x)) : l.includes(n))));
 /** True when a job-summary line names `version` and lists it as `waiting` (REQ-BLD-271). */
 const listsWaiting = (md: string, version: string): boolean => summaryLines(md, version).some((l) => /\bwaiting\b/i.test(l));
 /** Requests naming a release's commit SHA or ending in its tag. */
 const requestsFor = (calls: string[], r: CqlRelease): string[] => calls.filter((u) => u.includes(r.sha) || u.endsWith(`/${r.tag}`));
 /**
- * REQ-BLD-270's rejected-value form, written here as the test's own oracle: the first 80 Unicode code points of the string (of the
- * value's JSON text when it is not a string), as one JSON string literal with each backtick written as \u0060.
+ * REQ-BLD-270's rejected-value form, written here as the test's own oracle: the bare word `absent` for a missing value; otherwise
+ * JSON.stringify of the first 80 Unicode code points of the string (of the value's own JSON.stringify text when it is not a string),
+ * then every UTF-16 code unit outside U+0020 to U+007E and each `#`, vertical bar and backtick written as a lowercase \uXXXX escape.
  */
 const rejectedForm = (value: unknown): string => {
+  if (value === undefined) return 'absent';
   const text = typeof value === 'string' ? value : JSON.stringify(value);
-  return JSON.stringify(Array.from(text).slice(0, 80).join('')).replaceAll('`', '\\u0060');
+  return JSON.stringify(Array.from(text).slice(0, 80).join('')).replace(/[^\x20-\x7e]|[#|`]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 };
+/** The bare word `absent` (REQ-BLD-270's form of a missing value), not the quoted string "absent". */
+const ABSENT_WORD = /(?:^|[^\w"])absent(?:[^\w"]|$)/;
+/** A job-summary line that names an HTTP 200 as a status; after an HTTP 200 a line names the parse error and no status (REQ-BLD-271). */
+const STATUS_200 = /\b200\b/;
 /** The rejected-value form inside a Markdown code span, as REQ-BLD-271 has the job summary print a rejected raw value. */
 const codeSpan = (value: unknown): string => `\`${rejectedForm(value)}\``;
 /** End of a 200-character raw value; cut to 80 code points, a printed value holds none of it. */
@@ -818,6 +839,60 @@ test('REQ-BLD-271 pin-bump resolves a lightweight tag whose ref object is a comm
   assert.equal(requestsTo(r.calls, tagObjUrl('v4.39.7')), 0, r.detail);
 });
 
+/** git/ref/tags/<tag> requests by URL: REQ-BLD-273 (b) looks each tag up at most once per run. */
+const refLookups = (calls: string[]): Map<string, number> => {
+  const counts = new Map<string, number>();
+  for (const u of calls.filter((x) => x.startsWith(`${CQL_API}/git/ref/tags/`))) counts.set(normUrl(u), (counts.get(normUrl(u)) ?? 0) + 1);
+  return counts;
+};
+
+test('REQ-BLD-271 pin-bump resolves a CodeQL tag that reaches its commit at the fifth peel, also when its third peel returns HTTP 502 twice and then HTTP 200 (retries add no peel), looking each peel URL up once beside its retries', async (t) => {
+  const root = makeFixtureRepo(t);
+  const five = peelChain(V4_39_7(), 5);
+  // The oracle's own check: four tag objects lead to a fifth whose object is the commit.
+  assert.equal(five.urls.length, 5);
+  assert.deepEqual((five.routes[five.urls[4]].body as { object: { type: string; sha: string } }).object.type, 'commit');
+  assert.equal(five.urls[0], tagObjUrl('v4.39.7'));
+  const third = five.routes[five.urls[2]];
+  const variants: Array<[string, Record<string, RouteSpec>, number[]]> = [
+    ['five peels', five.routes, [1, 1, 1, 1, 1]],
+    ['five peels, the third returning HTTP 502 twice and then HTTP 200', { ...five.routes, [five.urls[2]]: failingThen(2, third, 502) }, [1, 1, 3, 1, 1]],
+  ];
+  for (const [label, extra, perPeel] of variants) {
+    const r = await runCql(root, cqlRoutes([V4_39_7(), V4_39_5()], extra));
+    assert.equal(r.res.exitCode, 0, `${label}\n${r.detail}`);
+    assert.deepEqual(r.res.errors, [], `${label}\n${r.detail}`);
+    assert.ok(r.cql, `${label}\n${r.detail}`);
+    assert.deepEqual(codeqlPin(r.cql.files), { sha: CQL_V4397_SHA, tag: 'v4.39.7', version: '4.39.7', bundleVersion: '2.27.7' }, `${label}\n${r.detail}`);
+    assert.deepEqual(
+      five.urls.map((u) => requestsTo(r.calls, u)),
+      perPeel,
+      `${label}\n${r.detail}`,
+    );
+    assert.equal(requestsTo(r.calls, tagRefUrl('v4.39.7')), 1, `${label}\n${r.detail}`);
+  }
+});
+
+test('REQ-BLD-271 pin-bump looks no CodeQL tag up again after its lookup ended: each git/ref/tags URL once in a run that resolves the pin, lists two young candidates as waiting and moves to v4.39.4, with App secrets set and unset', async (t) => {
+  const root = makeFixtureRepo(t);
+  const releases = [V4_39_7(YOUNG_10), V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()];
+  for (const secrets of [true, false]) {
+    const label = `App secrets ${secrets ? 'set' : 'unset'}`;
+    const r = await runCql(root, cqlRoutes(releases), { secrets });
+    assert.equal(r.res.exitCode, 0, `${label}\n${r.detail}`);
+    assert.ok(r.cql, `${label}\n${r.detail}`);
+    assert.equal(codeqlPin(r.cql.files).tag, 'v4.39.4', `${label}\n${r.detail}`);
+    assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.7'), true, `${label}\n${r.detail}`);
+    assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, `${label}\n${r.detail}`);
+    const lookups = refLookups(r.calls);
+    // The pinned v4.39.3 and the three candidates evaluated before the search ended are each looked up exactly once.
+    for (const tag of ['v4.39.3', 'v4.39.4', 'v4.39.5', 'v4.39.7'])
+      assert.equal(lookups.get(normUrl(tagRefUrl(tag))), 1, `${label}: ${tag} looked up ${lookups.get(normUrl(tagRefUrl(tag))) ?? 0} times\n${r.detail}`);
+    for (const tag of ['v4.39.3', 'v4.39.4', 'v4.39.5', 'v4.39.7'])
+      assert.equal(requestsTo(r.calls, tagObjUrl(tag)), 1, `${label}: ${tag} tag object\n${r.detail}`);
+  }
+});
+
 test('REQ-BLD-271 pin-bump lists a resolvable 10-day-old CodeQL candidate with no advisory as waiting, opens nothing for it and exits 0', async (t) => {
   const root = makeFixtureRepo(t);
   const r = await runCql(root, cqlRoutes([V4_39_7(YOUNG_10)]));
@@ -841,60 +916,85 @@ test('REQ-BLD-271 pin-bump keeps a CodeQL candidate resolvable and exits 0 when 
   }
 });
 
-test('REQ-BLD-270 REQ-BLD-271 pin-bump writes one job-summary line naming the Action tag, the requested URL or bundle tag and the HTTP status or parse error (a rejected value in rejected-value form inside a code span), and exits 1 for an unresolvable newer CodeQL candidate, with one request per HTTP 404, four with no fifth per retried failure and five peels with no sixth, while gh and the older resolvable v4.39.5 still get pull requests', async (t) => {
+test('REQ-BLD-270 REQ-BLD-271 pin-bump writes one job-summary line naming the Action tag, the URL of the last request sent or the bundle tag and the HTTP status or, after an HTTP 200, a parse error and no status (a rejected value in rejected-value form inside a code span, a missing one as absent), and exits 1 for an unresolvable newer CodeQL candidate, with one request per HTTP 404, four with no fifth per retried failure, five peels with no sixth and no request for a non-40-hex next object, while gh and the older resolvable v4.39.5 still get pull requests', async (t) => {
   const root = makeFixtureRepo(t);
   const { bundleVersion: _omit, ...noBundle } = cqlDefaults('2.27.7', '2.27.6');
   const bad = (bundleVersion: unknown): CqlRelease => V4_39_7({ defaults: { ...cqlDefaults('2.27.7', '2.27.6'), bundleVersion } });
   const [ref, tagObj] = [tagRefUrl('v4.39.7'), tagObjUrl('v4.39.7')];
   const [defaults, bundle] = [defaultsUrl(CQL_V4397_SHA), `${CQL_REL}codeql-bundle-v2.27.7`];
   const chain = tagChain(V4_39_7());
-  // [label, broken v4.39.7, extra routes, names the summary line holds (an array: any one of), [URL, requests expected] pairs]
-  const cases: Array<[string, CqlRelease, Record<string, RouteSpec>, Array<string | string[]>, Array<[string, number]>]> = [
-    ['git/ref/tags HTTP 404', V4_39_7(), { [ref]: httpStatus(404) }, [ref, '404'], [[ref, 1]]],
-    ['git/tags peel request HTTP 404', V4_39_7(), { [tagObj]: httpStatus(404) }, [tagObj, '404'], [[tagObj, 1]]],
-    // The annotated tag object peels to a tree object, which is neither a tag nor a commit.
-    ['tag peels to a tree object', V4_39_7(), { [tagObj]: tagObjectTo(V4_39_7(), 'tree', sha40('codeql-tree-v4.39.7')) }, [[ref, tagObj]], [[tagObj, 1]]],
-    // Still a tag object after the fifth git/tags request: the lookup fails with no sixth request.
+  // A tag object whose next object is a path, not a 40-hex SHA: requesting it would leave the Action's repository.
+  const traversal = '../../../repos/example/invalid';
+  // The oracle's own checks: a missing value prints as the bare word, a string as its quoted literal inside a code span.
+  assert.equal(rejectedForm(undefined), 'absent');
+  assert.equal(codeSpan(traversal), '`"../../../repos/example/invalid"`');
+  // [label, broken v4.39.7, extra routes, names the summary line holds (an array: any one of), [URL, requests expected] pairs,
+  //  true when the failing response was an HTTP 200, so the line names a parse error and no status]
+  const cases: Array<[string, CqlRelease, Record<string, RouteSpec>, Array<string | string[] | RegExp>, Array<[string, number]>, boolean]> = [
+    ['git/ref/tags HTTP 404', V4_39_7(), { [ref]: httpStatus(404) }, [ref, '404'], [[ref, 1]], false],
+    ['git/tags peel request HTTP 404', V4_39_7(), { [tagObj]: httpStatus(404) }, [tagObj, '404'], [[tagObj, 1]], false],
+    // The annotated tag object peels to a tree object, which is neither a tag nor a commit; the last request sent is the peel.
+    ['tag peels to a tree object', V4_39_7(), { [tagObj]: tagObjectTo(V4_39_7(), 'tree', sha40('codeql-tree-v4.39.7')) }, [tagObj], [[tagObj, 1]], true],
+    // Still a tag object after the fifth peel: the lookup fails with no sixth peel request, naming the fifth peel's URL.
     [
       'still a tag after five peels',
       V4_39_7(),
       chain.routes,
-      [[ref, ...chain.urls]],
+      [chain.urls[4]],
       [...chain.urls.slice(0, 5).map((u): [string, number] => [u, 1]), [chain.urls[5], 0]],
+      true,
+    ],
+    // The tag object names its next object as a path; it is checked against ^[0-9a-f]{40}$ before any request for it.
+    [
+      'tag object names a path as its next object',
+      V4_39_7(),
+      { [tagObj]: tagObjectTo(V4_39_7(), 'tag', traversal) },
+      [tagObj, codeSpan(traversal)],
+      [[tagObj, 1]],
+      true,
     ],
     // The annotated tag object peels to a 12-character SHA, which fails ^[0-9a-f]{40}$.
-    ['peeled 12-character commit SHA', V4_39_7(), { [tagObj]: tagObject(V4_39_7(), CQL_V4397_SHA.slice(0, 12)) }, [[ref, tagObj]], [[tagObj, 1]]],
-    ['defaults.json HTTP 404', V4_39_7(), { [defaults]: httpStatus(404) }, [defaults, '404'], [[defaults, 1]]],
-    ['defaults.json HTTP 500 on all four attempts', V4_39_7(), { [defaults]: httpStatus(500) }, [defaults, '500'], [[defaults, 4]]],
-    ['defaults.json HTTP 403 on all four attempts', V4_39_7(), { [defaults]: httpStatus(403) }, [defaults, '403'], [[defaults, 4]]],
-    ['defaults.json HTTP 429 on all four attempts', V4_39_7(), { [defaults]: httpStatus(429) }, [defaults, '429'], [[defaults, 4]]],
-    ['defaults.json network error on all four attempts', V4_39_7(), { [defaults]: networkError }, [defaults], [[defaults, 4]]],
-    ['missing bundleVersion', V4_39_7({ defaults: noBundle }), {}, [defaults, 'bundleVersion'], []],
-    ['two-part version', bad('codeql-bundle-v2.27'), {}, [defaults, codeSpan('codeql-bundle-v2.27')], []],
-    ['non-numeric version', bad('codeql-bundle-vX'), {}, [defaults, codeSpan('codeql-bundle-vX')], []],
-    ['pre-release suffix', bad('codeql-bundle-v2.27.7-rc1'), {}, [defaults, codeSpan('codeql-bundle-v2.27.7-rc1')], []],
-    ['trailing space', bad('2.27.7 '), {}, [defaults, codeSpan('2.27.7 ')], []],
-    ['leading space', bad(' 2.27.7'), {}, [defaults, codeSpan(' 2.27.7')], []],
-    ['leading zero', bad('codeql-bundle-v2.027.7'), {}, [defaults, codeSpan('codeql-bundle-v2.027.7')], []],
-    ['path segments', bad('codeql-bundle-v2.27.7/../..'), {}, [defaults, codeSpan('codeql-bundle-v2.27.7/../..')], []],
-    ['doubled prefix', bad('codeql-bundle-vcodeql-bundle-v2.27.7'), {}, [defaults, codeSpan('codeql-bundle-vcodeql-bundle-v2.27.7')], []],
-    ['the number 2', bad(2), {}, [defaults, codeSpan(2)], []],
-    ['bundle Release HTTP 404', V4_39_7(), { [bundle]: httpStatus(404) }, ['codeql-bundle-v2.27.7', '404'], [[bundle, 1]]],
-    ['bundle Release HTTP 500 on all four attempts', V4_39_7(), { [bundle]: httpStatus(500) }, ['codeql-bundle-v2.27.7', '500'], [[bundle, 4]]],
-    ['bundle Release HTTP 429 on all four attempts', V4_39_7(), { [bundle]: httpStatus(429) }, ['codeql-bundle-v2.27.7', '429'], [[bundle, 4]]],
+    ['peeled 12-character commit SHA', V4_39_7(), { [tagObj]: tagObject(V4_39_7(), CQL_V4397_SHA.slice(0, 12)) }, [tagObj], [[tagObj, 1]], true],
+    ['defaults.json HTTP 404', V4_39_7(), { [defaults]: httpStatus(404) }, [defaults, '404'], [[defaults, 1]], false],
+    ['defaults.json HTTP 500 on all four attempts', V4_39_7(), { [defaults]: httpStatus(500) }, [defaults, '500'], [[defaults, 4]], false],
+    ['defaults.json HTTP 403 on all four attempts', V4_39_7(), { [defaults]: httpStatus(403) }, [defaults, '403'], [[defaults, 4]], false],
+    ['defaults.json HTTP 429 on all four attempts', V4_39_7(), { [defaults]: httpStatus(429) }, [defaults, '429'], [[defaults, 4]], false],
+    ['defaults.json network error on all four attempts', V4_39_7(), { [defaults]: networkError }, [defaults], [[defaults, 4]], false],
+    ['missing bundleVersion', V4_39_7({ defaults: noBundle }), {}, [defaults, ABSENT_WORD], [], true],
+    ['two-part version', bad('codeql-bundle-v2.27'), {}, [defaults, codeSpan('codeql-bundle-v2.27')], [], true],
+    ['non-numeric version', bad('codeql-bundle-vX'), {}, [defaults, codeSpan('codeql-bundle-vX')], [], true],
+    ['pre-release suffix', bad('codeql-bundle-v2.27.7-rc1'), {}, [defaults, codeSpan('codeql-bundle-v2.27.7-rc1')], [], true],
+    ['trailing space', bad('2.27.7 '), {}, [defaults, codeSpan('2.27.7 ')], [], true],
+    ['leading space', bad(' 2.27.7'), {}, [defaults, codeSpan(' 2.27.7')], [], true],
+    ['leading zero', bad('codeql-bundle-v2.027.7'), {}, [defaults, codeSpan('codeql-bundle-v2.027.7')], [], true],
+    ['path segments', bad('codeql-bundle-v2.27.7/../..'), {}, [defaults, codeSpan('codeql-bundle-v2.27.7/../..')], [], true],
+    ['doubled prefix', bad('codeql-bundle-vcodeql-bundle-v2.27.7'), {}, [defaults, codeSpan('codeql-bundle-vcodeql-bundle-v2.27.7')], [], true],
+    ['the number 2', bad(2), {}, [defaults, codeSpan(2)], [], true],
+    ['bundle Release HTTP 404', V4_39_7(), { [bundle]: httpStatus(404) }, ['codeql-bundle-v2.27.7', '404'], [[bundle, 1]], false],
+    ['bundle Release HTTP 500 on all four attempts', V4_39_7(), { [bundle]: httpStatus(500) }, ['codeql-bundle-v2.27.7', '500'], [[bundle, 4]], false],
+    ['bundle Release HTTP 429 on all four attempts', V4_39_7(), { [bundle]: httpStatus(429) }, ['codeql-bundle-v2.27.7', '429'], [[bundle, 4]], false],
     [
       'bundle Release network error on all four attempts',
       V4_39_7(),
       { [bundle]: networkError },
       ['codeql-bundle-v2.27.7', ['fetch failed', 'network', 'Network']],
       [[bundle, 4]],
+      false,
     ],
   ];
-  for (const [label, broken, extra, names, expected] of cases) {
+  for (const [label, broken, extra, names, expected, afterOk] of cases) {
     const r = await runCql(root, cqlRoutes([broken, V4_39_5()], extra));
     assert.equal(r.res.exitCode, 1, `${label}\n${r.detail}`);
-    assert.equal(summaryLines(r.res.summaryMarkdown, 'v4.39.7', ...names).length, 1, `${label}\n${r.detail}`);
+    const lines = summaryLines(r.res.summaryMarkdown, 'v4.39.7', ...names);
+    assert.equal(lines.length, 1, `${label}\n${r.detail}`);
+    if (afterOk) assert.equal(STATUS_200.test(lines[0]), false, `${label}: after an HTTP 200 the line names no status\n${lines[0]}`);
     for (const [url, n] of expected) assert.equal(requestsTo(r.calls, url), n, `${label}: requests to ${url}\n${r.detail}`);
+    // A next object that is no 40-hex SHA is never requested, in any spelling of its path.
+    assert.deepEqual(
+      r.calls.filter((u) => u.includes('example/invalid') || u.includes('/repos/github/repos/')),
+      [],
+      `${label}\n${r.detail}`,
+    );
     // A missing or malformed value, or a failed tag or defaults.json lookup, leaves v4.39.7 with no bundle Release request.
     if (!label.startsWith('bundle Release'))
       assert.deepEqual(
@@ -942,7 +1042,7 @@ test('REQ-BLD-271 pin-bump writes two job-summary lines and exits 1 for two unre
   assert.equal(r.opened.filter((op) => op.change.pin === 'codeql').length, 1, r.detail);
 });
 
-test('REQ-BLD-271 pin-bump leaves a Releases page whose Link next URL is outside https://api.github.com/ unrequested, writes one job-summary line naming that URL in rejected-value form and exits 1, while the first page highest eligible candidate v4.39.5 still gets the run CodeQL pull request', async (t) => {
+test('REQ-BLD-271 pin-bump leaves a Releases page whose Link next URL is outside https://api.github.com/ unrequested, writes one job-summary line naming that URL in rejected-value form inside a code span with a parse error and no status, and exits 1, while the first page highest eligible candidate v4.39.5 still gets the run CodeQL pull request', async (t) => {
   const root = makeFixtureRepo(t);
   const foreign = 'https://example.invalid/releases?page=2';
   const r = await runCql(
@@ -958,10 +1058,36 @@ test('REQ-BLD-271 pin-bump leaves a Releases page whose Link next URL is outside
     r.detail,
   );
   assert.equal(summaryLines(r.res.summaryMarkdown, foreign).length, 1, r.detail);
-  // The rejected Link URL appears only in rejected-value form, inside a code span.
-  assert.equal(summaryLines(r.res.summaryMarkdown, codeSpan(foreign)).length, 1, r.detail);
+  // The rejected Link URL appears only in rejected-value form, inside a code span, with a parse error and no status (the page that
+  // carried the Link answered HTTP 200).
+  const linkLines = summaryLines(r.res.summaryMarkdown, codeSpan(foreign));
+  assert.equal(linkLines.length, 1, r.detail);
+  assert.equal(STATUS_200.test(linkLines[0]), false, `the unrequested Link names no status\n${linkLines[0]}`);
   // The first page's candidate v4.39.5 is still evaluated, and as its highest eligible candidate gets the run's one CodeQL pull request.
   assert.ok(requestsTo(r.calls, tagRefUrl('v4.39.5')) >= 1, r.detail);
+  assert.ok(r.cql, r.detail);
+  assert.deepEqual(codeqlPin(r.cql.files), { sha: CQL_V4395_SHA, tag: 'v4.39.5', version: '4.39.5', bundleVersion: '2.27.5' }, r.detail);
+  assert.equal(r.opened.filter((op) => op.change.pin === 'codeql').length, 1, r.detail);
+  assert.ok(
+    r.opened.some((op) => op.change.pin === 'gh'),
+    r.detail,
+  );
+});
+
+test('REQ-BLD-271 pin-bump writes one job-summary line naming a second Releases page URL taken from an on-host Link in rejected-value form with HTTP 500 after four attempts and exits 1, while the first page highest eligible candidate v4.39.5 still gets the run CodeQL pull request', async (t) => {
+  const root = makeFixtureRepo(t);
+  const page2 = `${CQL_API}/releases?per_page=100&page=2`;
+  const r = await runCql(
+    root,
+    cqlRoutes([V4_39_5()], {
+      [CQL_LIST]: { body: [releaseItem(V4_39_5())], headers: { link: `<${page2}>; rel="next", <${page2}>; rel="last"` } },
+      [page2]: httpStatus(500),
+    }),
+  );
+  assert.equal(r.res.exitCode, 1, r.detail);
+  assert.equal(requestsTo(r.calls, page2), 4, r.detail);
+  // The followed Link URL is upstream data, so the line carries it in rejected-value form inside a code span, beside the status.
+  assert.equal(summaryLines(r.res.summaryMarkdown, codeSpan(page2), '500').length, 1, r.detail);
   assert.ok(r.cql, r.detail);
   assert.deepEqual(codeqlPin(r.cql.files), { sha: CQL_V4395_SHA, tag: 'v4.39.5', version: '4.39.5', bundleVersion: '2.27.5' }, r.detail);
   assert.equal(r.opened.filter((op) => op.change.pin === 'codeql').length, 1, r.detail);
@@ -1145,22 +1271,56 @@ test('REQ-BLD-273 pin-bump leaves a 10-day-old v4.39.5 waiting, moves to v4.39.4
   }
 });
 
-test('REQ-BLD-273 pin-bump lets an advisory whose ghsa_id fails the GHSA pattern admit nothing, keeping v4.39.5 waiting and v4.39.4 the run pull request, prints the raw identifier only in rejected-value form in the job summary and in no pull-request title or body, and exits 1', async (t) => {
+/** A `ghsa_id` that fails ^GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}$: the identifier followed by Markdown link syntax. */
+const RAW_GHSA_ID = `${GHSA_ID}](https://example.invalid)`;
+
+test('REQ-BLD-273 pin-bump lets an otherwise admitting advisory whose ghsa_id fails the GHSA pattern or is absent admit nothing, keeping v4.39.5 waiting and v4.39.4 the run pull request, prints the raw identifier only in rejected-value form inside a code span in the job summary (an absent one as absent) and in no pull-request title or body, and exits 1', async (t) => {
   const root = makeFixtureRepo(t);
-  const rawId = `${GHSA_ID}](https://example.invalid)`;
-  const r = await runCql(root, cqlRoutes([V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()], { [CQL_ADV]: { body: [cqlAdvisory(rawId, TWO_ENTRIES())] } }));
-  assert.equal(r.res.exitCode, 1, r.detail);
-  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
-  assert.ok(r.cql, r.detail);
-  assert.equal(codeqlPin(r.cql.files).tag, 'v4.39.4', r.detail);
-  assert.equal(r.opened.filter((op) => op.change.pin === 'codeql').length, 1, r.detail);
-  assert.equal(summaryLines(r.res.summaryMarkdown, codeSpan(rawId)).length, 1, r.detail);
-  // Outside its rejected-value form the raw identifier's Markdown link syntax appears nowhere in the job summary.
-  assert.equal(r.res.summaryMarkdown.replaceAll(codeSpan(rawId), '').includes('](https://example.invalid)'), false, r.detail);
-  for (const op of r.opened)
-    for (const text of [op.change.title, op.body])
-      for (const part of [GHSA_ID, '](https://example.invalid)'])
-        assert.equal(text.includes(part), false, `${op.change.pin} pull request holds ${part}\n${text}`);
+  const { ghsa_id: _omit, ...noId } = cqlAdvisory(GHSA_ID, TWO_ENTRIES());
+  // The oracle's own check: the malformed identifier holds none of #, vertical bar or backtick, so its form is its JSON literal.
+  assert.equal(rejectedForm(RAW_GHSA_ID), JSON.stringify(RAW_GHSA_ID));
+  // [label, advisory, the summary line expected]
+  const cases: Array<[string, Record<string, unknown>, string | RegExp]> = [
+    ['ghsa_id with Markdown link syntax', cqlAdvisory(RAW_GHSA_ID, TWO_ENTRIES()), codeSpan(RAW_GHSA_ID)],
+    ['ghsa_id absent', noId, ABSENT_WORD],
+  ];
+  for (const [label, adv, printed] of cases) {
+    const r = await runCql(root, cqlRoutes([V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()], { [CQL_ADV]: { body: [adv] } }));
+    assert.equal(r.res.exitCode, 1, `${label}\n${r.detail}`);
+    assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, `${label}\n${r.detail}`);
+    assert.ok(r.cql, `${label}\n${r.detail}`);
+    assert.equal(codeqlPin(r.cql.files).tag, 'v4.39.4', `${label}\n${r.detail}`);
+    assert.equal(r.opened.filter((op) => op.change.pin === 'codeql').length, 1, `${label}\n${r.detail}`);
+    if (typeof printed === 'string') assert.equal(summaryLines(r.res.summaryMarkdown, printed).length, 1, `${label}\n${r.detail}`);
+    else assert.ok(summaryLines(r.res.summaryMarkdown, printed).length >= 1, `${label}\n${r.detail}`);
+    // Outside its rejected-value form the raw identifier's Markdown link syntax appears nowhere in the job summary.
+    assert.equal(r.res.summaryMarkdown.replaceAll(codeSpan(RAW_GHSA_ID), '').includes('](https://example.invalid)'), false, `${label}\n${r.detail}`);
+    for (const op of r.opened)
+      for (const text of [op.change.title, op.body])
+        for (const part of [GHSA_ID, '](https://example.invalid)'])
+          assert.equal(text.includes(part), false, `${label}: ${op.change.pin} pull request holds ${part}\n${text}`);
+  }
+});
+
+test('REQ-BLD-273 pin-bump leaves the ghsa_id of a draft advisory and of an advisory whose only entry belongs to another package unchecked: each carrying a malformed ghsa_id keeps v4.39.5 waiting, moves to v4.39.4, names no identifier in the job summary and exits 0', async (t) => {
+  const root = makeFixtureRepo(t);
+  const cases: Array<[string, Record<string, unknown>]> = [
+    ['draft advisory', cqlAdvisory(RAW_GHSA_ID, TWO_ENTRIES(), { state: 'draft' })],
+    [
+      'only entry of another package',
+      cqlAdvisory(RAW_GHSA_ID, [advEntry('4.39.5', { package: { ecosystem: '', name: 'CodeQL CLI' }, vulnerable_version_range: '< 4.39.5' })]),
+    ],
+  ];
+  for (const [label, adv] of cases) {
+    const r = await runCql(root, cqlRoutes([V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()], { [CQL_ADV]: { body: [adv] } }));
+    assert.equal(r.res.exitCode, 0, `${label}\n${r.detail}`);
+    assert.deepEqual(r.res.errors, [], `${label}\n${r.detail}`);
+    assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, `${label}\n${r.detail}`);
+    assert.ok(r.cql, `${label}\n${r.detail}`);
+    assert.equal(codeqlPin(r.cql.files).tag, 'v4.39.4', `${label}\n${r.detail}`);
+    for (const part of [GHSA_ID, rejectedForm(RAW_GHSA_ID), '](https://example.invalid)'])
+      assert.equal(r.res.summaryMarkdown.includes(part), false, `${label}: the summary names ${part}\n${r.detail}`);
+  }
 });
 
 test('REQ-BLD-273 pin-bump reads the advisories endpoint once in a run with two young candidates and zero times when the highest candidate is eligible by age', async (t) => {
@@ -1178,26 +1338,30 @@ test('REQ-BLD-273 pin-bump reads the advisories endpoint once in a run with two 
   assert.equal(requestsTo(oldEnough.calls, CQL_ADV), 0, oldEnough.detail);
 });
 
-test('REQ-BLD-273 pin-bump keeps a 10-day-old v4.39.5 waiting, moves to v4.39.4 and exits 1 after writing a summary line naming the advisories endpoint or URL and the status when the advisories read fails: HTTP 500 on all four attempts, HTTP 404 once, or a first page holding the 4.39.5 advisory whose Link next URL leaves api.github.com', async (t) => {
+test('REQ-BLD-273 pin-bump keeps a 10-day-old v4.39.5 waiting, moves to v4.39.4 and exits 1 after writing a summary line naming the advisories endpoint or URL and the status or parse error when the advisories read fails: HTTP 500 on all four attempts, HTTP 404 once, or a first page holding the 4.39.5 advisory whose Link next URL leaves api.github.com (that URL in rejected-value form with a parse error and no status)', async (t) => {
   const root = makeFixtureRepo(t);
   const foreign = 'https://example.invalid/advisories?page=2';
-  const cases: Array<[string, RouteSpec, Array<string | string[]>, number]> = [
+  // [label, advisories route, names the summary line holds, advisories requests expected, true when the line names no status]
+  const cases: Array<[string, RouteSpec, Array<string | string[]>, number, boolean]> = [
     // Read at most once per run: four attempts, no fifth.
-    ['HTTP 500 on all four attempts', httpStatus(500), [CQL_ADV, '500'], 4],
-    ['HTTP 404', httpStatus(404), [CQL_ADV, '404'], 1],
+    ['HTTP 500 on all four attempts', httpStatus(500), [CQL_ADV, '500'], 4, false],
+    ['HTTP 404', httpStatus(404), [CQL_ADV, '404'], 1, false],
     // The first page holds the admitting advisory, yet the failed read lets no advisory admit; the foreign URL prints in rejected-value form.
     [
       'off-host Link next URL',
       { body: [cqlAdvisory(GHSA_ID, TWO_ENTRIES())], headers: { link: `<${foreign}>; rel="next", <${foreign}>; rel="last"` } },
       [codeSpan(foreign)],
       1,
+      true,
     ],
   ];
-  for (const [label, route, names, advRequests] of cases) {
+  for (const [label, route, names, advRequests, noStatus] of cases) {
     const r = await runCql(root, cqlRoutes([V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()], { [CQL_ADV]: route }));
     assert.equal(r.res.exitCode, 1, `${label}\n${r.detail}`);
     assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, `${label}\n${r.detail}`);
-    assert.equal(summaryLines(r.res.summaryMarkdown, ...names).length, 1, `${label}\n${r.detail}`);
+    const lines = summaryLines(r.res.summaryMarkdown, ...names);
+    assert.equal(lines.length, 1, `${label}\n${r.detail}`);
+    if (noStatus) assert.equal(STATUS_200.test(lines[0]), false, `${label}: the unrequested Link names no status\n${lines[0]}`);
     assert.equal(requestsTo(r.calls, CQL_ADV), advRequests, `${label}\n${r.detail}`);
     assert.deepEqual(
       r.calls.filter((u) => u.startsWith('https://example.invalid/')),
@@ -1297,13 +1461,24 @@ test('REQ-BLD-273 pin-bump opens no CodeQL pull request, lists every higher cand
   assert.deepEqual(requestsFor(r.calls, V4_39_2()), [], r.detail);
 });
 
+/** The state fakeGitHub keeps: branches, open pull requests by head branch with their title and body, and every write request. */
+type FakeGitHubState = {
+  branches: Set<string>;
+  prs: Map<string, number>;
+  created: string[];
+  updated: number[];
+  pulls: Map<number, { title: string; body: string; head: string }>;
+  writes: string[];
+};
+const fakeGitHubState = (): FakeGitHubState => ({ branches: new Set(), prs: new Map(), created: [], updated: [], pulls: new Map(), writes: [] });
 /** A fake of the GitHub REST endpoints the default pull-request writer calls for nobul-tech/viewsesh; other URLs go to `inner`. */
-function fakeGitHub(inner: typeof globalThis.fetch, state: { branches: Set<string>; prs: Map<string, number>; created: string[]; updated: number[] }) {
+function fakeGitHub(inner: typeof globalThis.fetch, state: FakeGitHubState) {
   const api = 'https://api.github.com/repos/nobul-tech/viewsesh/';
   return (async (input: string | URL | Request, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (!url.startsWith(api)) return inner(input, init);
     const [ep, method] = [url.slice(api.length), init?.method ?? 'GET'];
+    if (method !== 'GET') state.writes.push(`${method} ${ep}`);
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, string>) : {};
     const json = (b: unknown, status = 200): Response => new Response(JSON.stringify(b), { status });
     if (ep === 'git/ref/heads/main') return json({ object: { sha: 'f'.repeat(40) } });
@@ -1317,19 +1492,25 @@ function fakeGitHub(inner: typeof globalThis.fetch, state: { branches: Set<strin
       return json({}, 201);
     }
     if (ep.startsWith('pulls?')) {
+      // The list of open pull requests for a head branch, in the upstream shape (number, state, title, body, head.ref).
       const head = (new URL(url).searchParams.get('head') ?? '').split(':')[1] ?? '';
       const n = state.prs.get(head);
-      return json(n === undefined ? [] : [{ number: n }]);
+      const pr = n === undefined ? undefined : state.pulls.get(n);
+      return json(n === undefined ? [] : [{ number: n, state: 'open', title: pr?.title ?? '', body: pr?.body ?? '', head: { ref: head } }]);
     }
     if (ep === 'pulls' && method === 'POST') {
       const n = state.prs.size + 1;
       state.prs.set(body.head, n);
+      state.pulls.set(n, { title: body.title ?? '', body: body.body ?? '', head: body.head });
       state.created.push(body.head);
-      return json({ html_url: `https://github.com/nobul-tech/viewsesh/pull/${n}` }, 201);
+      return json({ number: n, html_url: `https://github.com/nobul-tech/viewsesh/pull/${n}` }, 201);
     }
     if (/^pulls\/\d+$/.test(ep) && method === 'PATCH') {
-      state.updated.push(Number(ep.slice(6)));
-      return json({ html_url: `https://github.com/nobul-tech/viewsesh/${ep}` });
+      const n = Number(ep.slice(6));
+      state.updated.push(n);
+      const pr = state.pulls.get(n);
+      if (pr) state.pulls.set(n, { ...pr, title: body.title ?? pr.title, body: body.body ?? pr.body });
+      return json({ number: n, html_url: `https://github.com/nobul-tech/viewsesh/${ep}` });
     }
     return json({ message: `unexpected ${method} ${ep}` }, 500);
   }) as typeof globalThis.fetch;
@@ -1337,7 +1518,7 @@ function fakeGitHub(inner: typeof globalThis.fetch, state: { branches: Set<strin
 
 test('REQ-BLD-273 pin-bump updates the open CodeQL pull request on a rerun and opens no second one', async (t) => {
   const root = makeFixtureRepo(t);
-  const state = { branches: new Set<string>(), prs: new Map<string, number>(), created: [] as string[], updated: [] as number[] };
+  const state = fakeGitHubState();
   const routes = cqlRoutes([V4_39_7()]);
   const first = await runCql(root, routes, { fetchWrap: (f) => fakeGitHub(f, state) });
   const second = await runCql(root, routes, { fetchWrap: (f) => fakeGitHub(f, state) });
@@ -1354,6 +1535,60 @@ test('REQ-BLD-273 pin-bump updates the open CodeQL pull request on a rerun and o
   );
   assert.equal(cqlPr(first)[0].branch, cqlPr(second)[0].branch, second.detail);
   assert.equal(state.created.filter((b) => b === cqlPr(first)[0].branch).length, 1, JSON.stringify(state.created));
+});
+
+test('REQ-BLD-273 pin-bump leaves an open fast-track CodeQL pull request for v4.39.5 unchanged, opens none for v4.39.4 and exits 1 after the summary when a later run gets HTTP 500 from the advisories endpoint on all four attempts', async (t) => {
+  const root = makeFixtureRepo(t);
+  const state = fakeGitHubState();
+  const releases = [V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()];
+  // First run: the published advisory fast-tracks the 10-day-old v4.39.5, opening the CodeQL pull request.
+  const first = await runCql(root, cqlRoutes(releases, { [CQL_ADV]: { body: [cqlAdvisory(GHSA_ID, TWO_ENTRIES())] } }), {
+    fetchWrap: (f) => fakeGitHub(f, state),
+  });
+  const firstCql = first.res.openedPrs.filter((p) => p.pin === 'codeql');
+  assert.deepEqual(
+    firstCql.map((p) => p.action),
+    ['created'],
+    first.detail,
+  );
+  const firstChange = first.res.changes.find((c) => c.pin === 'codeql');
+  assert.ok(firstChange, first.detail);
+  assert.equal(codeqlPin(firstChange.files).tag, 'v4.39.5', first.detail);
+  const branch = firstCql[0].branch;
+  const number = state.prs.get(branch);
+  assert.ok(number !== undefined, JSON.stringify([...state.prs]));
+  const openBefore = structuredClone(state.pulls.get(number));
+  const [writesBefore, createdBefore] = [state.writes.length, state.created.length];
+
+  // Second run: the advisories read fails, so no advisory admits and v4.39.4 would be the first eligible candidate.
+  const second = await runCql(root, cqlRoutes(releases, { [CQL_ADV]: httpStatus(500) }), { fetchWrap: (f) => fakeGitHub(f, state) });
+  assert.equal(second.res.exitCode, 1, second.detail);
+  assert.equal(requestsTo(second.calls, CQL_ADV), 4, second.detail);
+  assert.equal(summaryLines(second.res.summaryMarkdown, CQL_ADV, '500').length, 1, second.detail);
+  assert.equal(listsWaiting(second.res.summaryMarkdown, '4.39.5'), true, second.detail);
+  assert.deepEqual(
+    second.res.openedPrs.filter((p) => p.pin === 'codeql'),
+    [],
+    second.detail,
+  );
+  // The open pull request, its branch and its text stay as the first run left them; no CodeQL pull request is created.
+  const secondWrites = state.writes.slice(writesBefore);
+  assert.deepEqual(
+    secondWrites.filter((w) => w === `PATCH pulls/${number}` || w.includes(branch) || w.includes(encodeURIComponent(branch))),
+    [],
+    `${JSON.stringify(secondWrites)}\n${second.detail}`,
+  );
+  const otherBranches = new Set(second.res.openedPrs.filter((p) => p.pin !== 'codeql').map((p) => p.branch));
+  assert.deepEqual(
+    state.created.slice(createdBefore).filter((b) => !otherBranches.has(b)),
+    [],
+    `${JSON.stringify(state.created)}\n${second.detail}`,
+  );
+  assert.deepEqual(state.pulls.get(number), openBefore, second.detail);
+  assert.ok(
+    second.res.openedPrs.some((p) => p.pin === 'gh'),
+    second.detail,
+  );
 });
 
 test('REQ-BLD-273 pin-bump rewrites CodeQL references in a .yaml workflow, four composite actions (one nested, one at .github/actions/action.yml), a top-level reference, a double-quoted uses value and one without a version comment, leaving a # pinned comment, a header prose comment and a run: line as written', async (t) => {
@@ -1484,13 +1719,17 @@ test('REQ-BLD-273 pin-bump opens no CodeQL pull request and exits 1 naming file 
   );
 });
 
-test('REQ-BLD-273 pin-bump evaluates no CodeQL candidate, requests neither the Releases list nor the advisories, names the key and its value in the job summary and exits 1 when the current pin has no tag, a tag without v, a version that disagrees, a sha other than the commit v4.39.3 peels to, or a pinned-tag lookup that returns HTTP 404, fails HTTP 500 on all four attempts or peels to a tree object, while gh still gets its pull request', async (t) => {
+test('REQ-BLD-273 pin-bump evaluates no CodeQL candidate, requests neither the Releases list nor the advisories, names the key and its value in rejected-value form (an absent tag as absent) in the job summary and exits 1 when the current pin has no tag, a tag without v, a version that disagrees, a sha other than the commit v4.39.3 peels to, or a pinned-tag lookup that returns HTTP 404, fails HTTP 500 on all four attempts or peels to a tree object, while gh still gets its pull request', async (t) => {
   const otherSha = sha40('not-the-v4.39.3-commit');
   const [pinRef, pinTagObj] = [tagRefUrl('v4.39.3'), tagObjUrl('v4.39.3')];
   /** A summary line naming actions.codeql.tag, the requested URL (of the ref or the tag object) and the HTTP status or, for `status` undefined, any parse error. */
   const lookupLine = (status: string | undefined) => (l: string) =>
     l.includes('actions.codeql.tag') && [pinRef, pinTagObj].some((u) => l.includes(u)) && (status === undefined || l.includes(status));
-  const keyLine = (key: RegExp, value: string | undefined) => (l: string) => key.test(l) && (value === undefined || l.includes(value));
+  /** A summary line naming the key and its value in REQ-BLD-270's rejected-value form (an absent value as the bare word absent). */
+  const keyLine = (key: RegExp, value: string | undefined) => (l: string) =>
+    key.test(l) && (value === undefined ? ABSENT_WORD.test(l) : l.includes(rejectedForm(value)));
+  // The oracle's own check: a pin value prints as its quoted JSON literal.
+  assert.equal(rejectedForm('4.39.3'), '"4.39.3"');
   // [label, pin edit, extra routes, the summary line expected, [URL, requests expected] pairs]
   const cases: Array<[string, (q: Record<string, string>) => void, Record<string, RouteSpec>, (l: string) => boolean, Array<[string, number]>]> = [
     ['tag absent', (q) => void delete q.tag, {}, keyLine(/codeql\.tag\b/, undefined), []],
