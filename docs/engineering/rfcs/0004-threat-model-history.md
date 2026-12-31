@@ -4,11 +4,30 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0004)
 
-Archived `Versions:` entries (`v1.0` to `v1.31`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.32`, newest first) moved verbatim
 from `RFC-0004` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.32 (2026-12-30, `#425`; no requirement changed, `D7141-041`): maps
+  Accepted [RFC-0041](../../../rfcs/0041-github-issue-governance.md)
+  (`D1062-003`) and [RFC-0042](../../../rfcs/0042-hook-issue-preflight.md)
+  (`D1062-004`) across `## Summary`,
+  `T14` (six live `issues: write` jobs across six workflows in `allowIssues`
+  — four pre-`#425` live jobs plus `issues.yml:issue-comment` and
+  `issue-maintenance.yml:issue-maintenance`, separating one planned
+  unimplemented `#202` maintenance job that stays outside `allowIssues` and
+  requires amending `checkGatesJob` or hosting outside `gates.yml` — plus
+  `audit-issues.ts` Invariant 9b plan-path output and the post-`#425`
+  `0041-github-issue-governance-reference.md` review boundary), `T15` (local
+  pre-publication vs external post-creation `ISS-P11-001` scanning,
+  `REQ-HOK-604` fail-open warn-allow and routed `RFC-0042`/`RFC-0041`
+  residual risks), `T16` (`RFC-0041` four-tool GitHub MCP policy allow-list,
+  `RFC-0042` live two-tool issue-mutation denies, T8-sanitized `issue:view`,
+  `issue-preflight` checks, routed residual risks and offline-isolated
+  relative-only `gh` evaluation cases) and the trailing Threats note,
+  preserving every frozen `REQ-SEC-*` row intact and archiving `v1.29` in
+  `0004-threat-model-history.md`.
 - v1.31 (2026-12-29, mission M914e-002-rfcs-0004-and-0005, `#424`;
   non-behavioral retained-ID cleanup per `D1062-001`): syncs `T7`, `T14`,
   `T16`, `T24`, Summary and Threats note with Accepted

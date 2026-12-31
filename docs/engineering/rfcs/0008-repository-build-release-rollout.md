@@ -63,7 +63,8 @@ REQ-BLD-010, the since-superseded REQ-BLD-094, now REQ-BLD-133, and the
 since-superseded REQ-BLD-096, now REQ-BLD-120, 121 and 127).
 
 Made by mission 7141-58-rfc8-followup with v1.7: RFC-0004 v1.12 (T13
-maps the since-superseded REQ-BLD-068, now REQ-BLD-129, T14 maps 095);
+maps the since-superseded REQ-BLD-068, then superseded REQ-BLD-129 and
+now REQ-BLD-272, T14 maps 095);
 AGENTS.md (agents configure the GitHub MCP server as `github`); README.md
 (Windows 11 25H2 on x64 stays untested); the header comment of `ci.yml`
 (which jobs belong to `platforms.yml`); the zizmor record's "Platforms"
@@ -320,10 +321,10 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `.github/bot-authors.json` are on `main`): live probe of
   `/collaborators/{actor}/permission` under `GITHUB_TOKEN`, updating
   `merge.yml` and `ci:merge` to `/merge`-only (REQ-BLD-134 to 136,
-  D717a-012, D717a-015), implementing REQ-BLD-128, REQ-BLD-129,
-  REQ-BLD-131 to 133 and REQ-BLD-233, which replaced REQ-BLD-194 (itself
-  replacing REQ-BLD-130), and updating `docs/features.json` and
-  `agents/rules/build.md` from superseded IDs.
+  D717a-012, D717a-015), implementing REQ-BLD-128, REQ-BLD-272 (which
+  replaced REQ-BLD-129), REQ-BLD-131 to 133 and REQ-BLD-233, which
+  replaced REQ-BLD-194 (itself replacing REQ-BLD-130), and updating
+  `docs/features.json` and `agents/rules/build.md` from superseded IDs.
 - With the scaffolding (mission 7141-70): `gates.yml` and
   `gates:review` (RFC-0005 REQ-HRN-263, 081); the `check` job's checkout
   with `fetch-depth: 0` in `ci.yml` and `platforms.yml` (REQ-HRN-082);

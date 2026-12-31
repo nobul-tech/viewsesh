@@ -4,11 +4,22 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
-Archived `Versions:` entries (`v1.0` to `v1.39`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.40`, newest first) moved verbatim
 from `RFC-0008` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.40 (2026-12-29, mission M914e-003-rfcs-0007-and-0008) migrates stale
+  cross-references (`REQ-SEC-166` to `REQ-SEC-199`, `REQ-BLD-073` to
+  `REQ-BLD-116`, split ranges excluding `REQ-BLD-044` and `REQ-BLD-226`,
+  `D2432-002` to `D2ffd-001`, `D40ff-002` to `D40ff-009`, `D7141-017` to
+  `D717a-001`, `D7141-059` to `D7141-085`, `D7141-102` to `D717a-002`) and
+  legacy session RFI and shorthand tokens across prose and retained Accepted
+  `REQ-BLD-111`, `REQ-BLD-112`, `REQ-BLD-129` and `REQ-BLD-131` under
+  `D1062-001`/`REQ-GOV-026` and `P25` (zero behavioral or ID changes),
+  records live `governance:sync -- --check`, `#454`-deferred `audit:refs`
+  wiring and live `<mergeBase>` `REQ-BLD-055` bot-exemption narrowing, and
+  archives `v1.37` in `-history.md`.
 - v1.39 (2026-12-28, M1062-010) adds `REQ-BLD-236` (`F-BLD-043`, `TC-0008-100`,
   `D1062-006`) requiring deterministic seeded `[property]` tests (`>= 100`
   inputs or exhaustive finite-domain proofs) and archives `v1.36`.
