@@ -1484,3 +1484,333 @@ Quoted section names are RFC-0008's, and S-numbers cite its
   join the threat table in a follow-up amendment of RFC-0004 now that
   D2f16-013 settles the account, and 244 is the repository-wide form of the
   one-job limit T14 already describes under 239.
+
+## REF-0008-22
+
+Moved from RFC-0008 ``### Curated web and mobile merge (`merge.yml`)`` in v1.44.
+Its first two bullets: triggers, concurrency and `zizmor`, and job
+isolation with the three jobs. The exit-code bullet and the
+failure-action table stay in RFC-0008.
+RFC-0008 cites this section as part of its design. Quoted section
+names are RFC-0008's, and S-numbers cite its `## Sources`.
+
+- **Triggers, concurrency and `zizmor`.** `issue_comment` (`created`) only
+  (D717a-012), group `merge-${{ github.event.issue.number }}`, top-level
+  `permissions: {}`. Because `workflow-lint` runs
+  `zizmor --persona pedantic` (which flags
+  `issue_comment` under `dangerous-triggers`), `merge.yml` carries narrow
+  `# zizmor: ignore[dangerous-triggers]` annotations with rationale pointing
+  to `ref: main`-only checkout (REQ-SEC-161) and the secret-free `authorize`
+  gate below.
+- **Job isolation (`authorize` -> `report-block` / `merge`).** Three jobs
+  keep the GitHub App private key off any runner triggered by an unauthorized
+  actor and preserve RFC-0004 REQ-SEC-160 on untrusted triggers:
+  1. **`authorize`** (no secrets; read-only `contents: read`,
+     `pull-requests: read`, `checks: read`, `statuses: read`): gated by a
+     job-level `if:` (`github.event.issue.pull_request != null`). Checks out
+     `main` only (`ref: main`,
+     `persist-credentials: false`, REQ-SEC-161), sets up Node via
+     `.github/actions/setup-node`, fetches pinned `gh` (`ci:fetch-tool gh`,
+     D7141-113), and runs `npm run ci:merge -- --authorize` (REQ-BLD-030),
+     reading every untrusted field only from `$GITHUB_EVENT_PATH` or `env:`
+     (REQ-BLD-053). In order:
+     - **Filter.** Exit 0 silently if an `issue_comment`'s trimmed body is
+       not `/merge`.
+     - **Authorize actor.** Verify `github.actor` holds `admin` or `maintain`
+       permission via
+       `GET /repos/{owner}/{repo}/collaborators/{actor}/permission` (Phase 3
+       verifies read-only `GITHUB_TOKEN` access on `nobul-tech/viewsesh`;
+       if GitHub returns 403, pre-filter `author_association` to `OWNER` or
+       `MEMBER` and verify permission with a `metadata: read`-only token,
+       never granting write permissions before authorization). If an
+       unauthorized actor posts `/merge`,
+       exit 0 silently without commenting (preventing public-repo comment
+       spam).
+     - **Verify PR state and live required checks.** Require the pull request
+       to be open, non-draft, targeting `main`, and read the live required
+       check contexts from `GET /repos/{owner}/{repo}/rules/branches/main`
+       (`required_status_checks` rule, failing closed if empty). Verify every
+       listed context has `conclusion === "success"` in paginated
+       `/commits/<head.sha>/check-runs` or `state === "success"` in
+       `/commits/<head.sha>/status` on `head.sha`. Output `authorized=true`,
+       `pr_number` and `head_sha` when all pass, or `cleanup=true` with
+       `reason` and `remediation` when any check fails.
+     - **Dependencies.** The merging agent verifies that every prerequisite
+       in `Depends on:` has merged (REQ-PRC-013). Df9cf-019 also requires
+       `/merge` to stop and list every unmet dependency (S6). The author
+       resolves or drops each one before retrying.
+       [RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md#merging)
+       describes the
+       automated check in REQ-DLV-030 (mission 65ce-12-3). The check is
+       absent at `c53166dc` (S16). Issue #200 tracks implementation and proof.
+  2. **`report-block`** (no secrets; `contents: read`,
+     `pull-requests: write`, never `issues: write`, preserving "CI
+     workflows"'s six live issue-writing jobs; `needs: [authorize]`,
+     `if: needs.authorize.outputs.cleanup == 'true'`): checks out `main`
+     only and runs `npm run ci:merge -- --report-block` to post the comment.
+  3. **`merge`** (`needs: [authorize]`,
+     `if: needs.authorize.outputs.authorized == 'true'`; `contents: read`,
+     `pull-requests: write`, never `issues: write`): checks out `main` only
+     (`ref: main`, `persist-credentials: false`), fetches pinned `gh`, and
+     runs `npm run ci:merge -- --execute`. If the GitHub App credentials
+     (D7141-122) are unset, it posts a comment
+     stating the App is inactive and to merge via GitHub web
+     (`COMMIT_MESSAGES`) or CLI `attest squash-body`, and exits 0. Otherwise
+     it runs `npm run attest -- squash-body <pr> --body-file <tmp>` with
+     `--author jose@nobul.tech` (D40ff-004), verifies that `squash-body`'s
+     `head:` output equals `authorize`'s `head_sha` (preventing TOCTOU
+     head-swap drift), mints a short-lived GitHub App installation token
+     scoped to `nobul-tech/viewsesh` (`contents: write`,
+     `pull-requests: write`, never `workflows: write`, D717a-015) via
+     `node:crypto`, and calls
+     `PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge` with
+     `merge_method: "squash"`, `sha: <head_sha>`, `commit_title` and
+     `commit_message`. Omitting `author_email` lets GitHub default the
+     squash commit's author to the pull request author, and authenticating
+     with the GitHub App token ensures GitHub fires post-merge `on: push` CI
+     and platform workflows (which `GITHUB_TOKEN` suppresses). The resulting
+     `trailers` push run passes via RFC-0007 REQ-HRN-102's `"merge_app": true`
+     PR-author check. Note: a human-only pull request (no `Agent-Attestation`)
+     merged via `merge.yml` needs its `Signed-off-by` address to match the
+     pull request author's primary GitHub email; otherwise use CLI or web
+     merge.
+
+## REF-0008-23
+
+Moved from RFC-0008 `#### Pattern grammar and resolution rules` in v1.44.
+The six numbered rules.
+RFC-0008 cites this section as part of its design. Quoted section
+names are RFC-0008's, and S-numbers cite its `## Sources`.
+
+1. **Anchored POSIX paths.** Every `pattern` and exception `path` is one
+   anchored, case-sensitive, repository-relative POSIX path. Files and derived
+   directories match independently according to `kind`.
+2. **Capture tokens.** Literal segments match byte for byte. Pattern captures
+   `<name>`, `<workspace>`, `<skill>` and `<area>` match one lowercase kebab
+   token (`[a-z0-9]+(?:-[a-z0-9]+)*`), allowing at most one capture per segment
+   with optional fixed literal prefix or suffix. Repeated captures in one
+   pattern require identical values. `<workspace>` captures cross-check against
+   tracked workspace manifests and approved root globs. Arbitrary regular
+   expressions and recursive globs stay out of declarations.
+3. **Order-independent resolution.** Every tracked file and derived non-root
+   directory resolves to one declaration. An exception with `"overrides": null`
+   requires zero raw pattern matches. An exception with
+   `"overrides": "<family-id>"` requires precisely that one raw pattern match.
+   Multiple unresolved matches, zero matches, duplicate IDs or paths, stale
+   exceptions, unknown override targets and case-fold or Unicode normalization
+   collisions fail closed.
+4. **Safe Git enumeration.** Enumeration reads NUL-delimited tracked paths from
+   Git at the requested revision or staged index snapshot. The shared macOS
+   metadata predicate excludes `.DS_Store` and `._*` before parent derivation
+   while REQ-BLD-181 rejects tracked metadata independently. Non-root parent
+   directories derive once. Unresolved index stages, invalid UTF-8, traversal,
+   absolute paths, ambiguous separators and unsupported symlinks or gitlinks
+   fail closed without being followed.
+5. **Deterministic output vs audit separation.**
+   `docs/engineering/repo-inventory.json` sorts entries in bytewise POSIX path
+   order and omits local paths, wall-clock timestamps, branch names, commit
+   revisions, `objectId` and `lastEdit`. It lists itself as an expected
+   generated output with no self-hash. The `--audit` command emits the Git
+   `revision`, `objectId`, `lastEdit`, `codeownersLine` and raw match
+   diagnostics in a separate envelope so committed inventory bytes remain
+   reproducible across commits.
+6. **Placement, migration and missing-owner stop.** Each entry records
+   `placement` (`canonical`, `generated`, `native`, `legacy`, `test`, `fixture`,
+   `doc`, `config`) and `migrationStatus` (`active`, `migrating`, `deprecated`,
+   `retired`, `planned`), plus `historyRefs` linking to canonical inline
+   supersession records (`docs/decisions.md` `superseded_by`, `rfcs/*.md`
+   `Superseded by`) or `docs/engineering/governance-index.json` (`D2ffd-001`;
+   see Accepted
+   [RFC-0040](../../../rfcs/0040-governance-lifecycle.md)).
+   Retiring or removing
+   a path while active unmigrated consumers remain fails `--check`
+   (`REQ-BLD-234`). When any declaration, inventory entry or tracked path lacks
+   a valid owner handle or `.github/CODEOWNERS` resolution, `npm run inventory`
+   and `--check` leave the committed inventory untouched, exit 1 and route the
+   diagnostic (with a quoted ASCII-escaped path identifier, declaration or
+   artifact ID, reason, repair steps and retest command) to the repository
+   maintainer fallback (`REQ-BLD-227`).
+
+## REF-0008-24
+
+Moved from RFC-0008 `### Mutation gate decision` in v1.44.
+The whole section body.
+RFC-0008 cites this section as part of its design. Quoted section
+names are RFC-0008's, and S-numbers cite its `## Sources`.
+
+The `mutation` key of `agents/gate-modes.json` starts at `observe`
+(D7141-139) with the `nightly-runs` trigger of
+[RFC-0005, "Gate decisions"](../../../rfcs/0005-agent-harness.md#gate-decisions):
+fourteen completed runs of the `mutation-full` job on `main` after the
+gate's `since`, the session commander's reading of D7141-139's "nightly
+baseline" (review after). Runs count only once the mutation tool is
+approved, since the job arrives with it (REQ-BLD-099 to 102). At
+fourteen, `gate-review` opens `Gate decision due: mutation` with
+RFC-0005's action (record the decision in `docs/decisions.md` and set
+the gate), owner and seven-day due date ("CI workflows").
+
+GitHub's REST API reads no job summary (its workflow-jobs endpoints
+return a job, its steps and its log; design review ba50-9, read
+2026-12-10), so the `mutation` and `mutation-full` jobs also upload
+their mutant list as an artifact, kept 90 days, past the fourteen
+nightly runs of a window: each mutant's file, line, mutator and
+requirement IDs, and no record text (D7141-029). `gate-review` downloads
+those artifacts with `actions: read` and takes each job's run time from
+the jobs API's `started_at` and `completed_at`. A run or pull request
+whose artifact has expired counts as no evidence, never as clean.
+
+The issue lists the evidence, per counted run and pull request:
+
+- each counted `mutation-full` run's mutants that survive or that no test
+  covers on tier-3 lines (`agents/risk-tiers.json`), grouped by
+  requirement ID (REQ-BLD-102), so the counts show how the baseline moves;
+- each counted pull request, one merged after `since` whose `mutation`
+  job mutated at least one changed line, with the mutants it reported on
+  changed tier-3 lines (REQ-BLD-100);
+- the `mutation` job's run time on those pull requests beside the slowest
+  other job of `ci.yml` in the same runs, since pull requests keep to
+  fast checks (D1062-009).
+
+The owner's default, the session commander's reading (review after):
+
+- `enforce` when all three hold: no reported mutant shows the job
+  misjudging (a mutant on a line the pull request left unchanged, or
+  requirement IDs other than those of the tests covering it); at least
+  ten counted pull requests carry the `mutation` job's artifact, the same
+  ten as the `test-first` gate's; and the job's median run time on them
+  stays within the slowest other `ci.yml` job's in the same runs;
+- otherwise `observe` with a new `since` and `decide-after`: after a fix
+  to the job when a mutant shows it misjudging, or to its speed when its
+  run time is over that limit, and with fourteen more nightly runs when
+  fewer than ten counted pull requests carry the artifact;
+- an RFI to the commander when the evidence leaves the choice open, as
+  RFC-0005's action says.
+
+## REF-0008-25
+
+Moved from RFC-0008 `### Commit identities` in v1.44.
+The whole section body, with its table.
+RFC-0008 cites this section as part of its design. Quoted section
+names are RFC-0008's, and S-numbers cite its `## Sources`.
+
+D7141-065, amended for squash commits by D7141-104, D40ff-004 and D40ff-009,
+with RFC-0007 v1.4:
+
+| Author | Commits as | Trailers |
+| --- | --- | --- |
+| Agent | `info@nobul.tech`, the repository's local identity (D7141-022) | The RFC-0007 attestation; never `Signed-off-by` |
+| Person, the maintainer included | Their own address | `Signed-off-by` with that address (`git commit -s`) |
+| Bot on `.github/bot-authors.json` | Its own author identity | Neither |
+| Squash commit of a pull request with any agent commit | `jose@nobul.tech` under CLI or web merges (D7141-104, D40ff-004), or the pull request author under `.github/workflows/merge.yml` (D40ff-009) | Every attestation of the pull request's commits, which record the agents, and the `Signed-off-by` lines of the people whose commits it squashed |
+
+D7141-077, amended by D40ff-004, keeps every personal address other than
+`jose@nobul.tech` out of tracked files: agent commits keep `info@nobul.tech`,
+while `jose@nobul.tech` is the commander's viewsesh and merging address and
+may be logged. On a pull request, the `trailers` job checks only the commits
+the pull request adds (REQ-BLD-112), so earlier history, the squashed root
+commit of D7141-066 included, is never checked again, and a pull request's
+own commits are checked only as part of it. Each commit pushed to `main`, the
+squash commit of a merge included, is checked by the job's push run with
+multi-paragraph parsing (RFC-0007 REQ-HRN-102; REQ-BLD-111, 112;
+D40ff-009). A squash commit's author follows RFC-0007, "Squash
+merges", and the table's last row. The push run passes the pushing account's
+login to `check-commit --author-login`, so REQ-BLD-111 accepts a commit
+carrying `Agent-Attestation` in any valid trailer-block paragraph after the
+subject when GitHub resolves its author to that account or, when that account
+matches a `"merge_app": true` entry in `.github/bot-authors.json` (the
+`merge.yml` path, D7141-122, D40ff-009), to the author of the merged pull
+request (`merged_at` non-null) whose `merge_commit_sha` equals the commit.
+Blank or title-only squash bodies fail loudly for every non-bot commit and
+print RFC-0007's recovery action (D40ff-008). Such a squash commit may
+carry, beside its attestations, the `Signed-off-by` lines of the people
+whose commits it squashed: the one exception to REQ-HRN-020, which applies
+only to the check of commits on `main`. In a checkout whose local identity
+is `info@nobul.tech`, the maintainer commits under his own address per
+commit, with `git -c user.email=<address> commit -s` or a git alias in his
+own user configuration, never with `git config --worktree` (Unresolved
+questions). GitHub's "Update branch" button adds a merge commit under the
+clicking account with no trailer, which REQ-BLD-111 fails; agents update a
+branch with `git merge` under the agent identity instead.
+
+## REF-0008-26
+
+Moved from RFC-0008 `### Test isolation and the leak check` in v1.44.
+Three paragraphs: why the two named exclusions are temporary, the
+reported session file, and the check's limits.
+RFC-0008 cites this section as part of its design. Quoted section
+names are RFC-0008's, and S-numbers cite its `## Sources`.
+
+Both entries exempt the leak class this check exists for, so a run
+whose own isolation broke would pass unseen while they stand. They stay
+only until every active branch has merged the test-isolation module, or
+until the check can attribute each file to the run: a file's writer would
+be excluded only when it is no descendant of the checked run. Attribution
+is out of reach here, since `check:leaks` sees finished files from two
+separate processes, and neither a log name's pid nor a work directory
+records its ancestry; issue #253 names what it needs. The list holds
+nothing else; a new entry needs a change to this RFC and its reason (the
+Session Commander's rulings on mission 65ce-31's blocker, 2026-12-14,
+review after, which withdrew an earlier split by `CI` and made both entries
+temporary).
+
+Harness sessions start in this repository often enough that a new session
+file in `agent-attestation/` is reported without failing: in the
+baseline run of mission 65ce-31 on 2026-12-14, a Claude Code session
+started during `npm run check` and its `<UUID>.json` appeared. A file there
+under a test-pattern UUID (`00000000-...`), or under any other name, fails,
+here and through RFC-0005 REQ-HRN-306. Apart from its own state file, the
+check deletes nothing.
+
+The check compares lists of paths, so it sees added files only. A file the
+run changed, a file added below the real `HOME`'s top level outside
+viewsesh's directories, and the names git writes in the common git
+directory (`config`, `index`, `HEAD`, `refs/`, `objects/` and the rest of
+the table's "Left out" list) stay outside it: a test that commits or sets
+git's configuration in the real repository passes the check. Clearing
+inherited variables still leaves the working directory and absolute
+paths available. Issue #329 tracks protection of the real repository's
+Git state in v0.0 (D2882-007).
+
+## REF-0008-27
+
+Moved from RFC-0008 `### Builds` in v1.44.
+Its Linux sandbox bullet: the evidence, what the jobs and the `.deb`
+do, and the `.zip` limit.
+RFC-0008 cites this section as part of its design. Quoted section
+names are RFC-0008's, and S-numbers cite its `## Sources`.
+
+- On Linux, Chromium's sandbox needs `chrome-sandbox` owned by root with
+  mode 4755: without it a window with the sandbox on (RFC-0001
+  REQ-SEC-001) aborted at launch on GitHub's Ubuntu 24.04 and 26.04
+  images, x64 and arm64 (`kernel.apparmor_restrict_unprivileged_userns`
+  read 1 on the x64 images;
+  [research 7141-65](../../research/7141-65-drop-path.md),
+  finding 8; search spike S1 of mission 7141-67, section 7). The `e2e`
+  and `file-tree` jobs set that owner and mode before Electron starts, and
+  the `.deb` installs the file with them; a test run with the sandbox off
+  would test a configuration users never get. Extracting a `.zip` as a
+  user leaves `chrome-sandbox` owned by that user, and `unzip` clears the
+  setuid bit unless given `-K`, so the zip alone cannot give the file its
+  owner and mode (no spike tested the `.zip`; Unresolved questions).
+
+## REF-0008-28
+
+Moved from RFC-0008 `## Security and privacy` in v1.44.
+Its commit-identity bullet.
+RFC-0008 cites this section as part of its design. Quoted section
+names are RFC-0008's, and S-numbers cite its `## Sources`.
+
+- Agent commits keep `info@nobul.tech`; `jose@nobul.tech` is the
+  commander's viewsesh and merging address and may be logged; a person's
+  own signed-off commits carry that person's address, a bot's commits its
+  own identity, and every personal address other than `jose@nobul.tech`
+  stays out of tracked files (REQ-BLD-055, 111, 112; D7141-022, D7141-065,
+  D7141-077, D40ff-004). The squash commit of an agent pull request is
+  authored under `jose@nobul.tech` for direct CLI or web merges
+  (D7141-104, D40ff-004) or defaults to the pull request author under
+  `.github/workflows/merge.yml` (D40ff-009); after the merge, the
+  `trailers` push run (with read-only `contents: read` and
+  `pull-requests: read`) verifies multi-paragraph trailer blocks and checks
+  that GitHub resolves the commit's author to the pushing account or,
+  under a `"merge_app": true` GitHub App login, to the merged pull
+  request's author (RFC-0007 REQ-HRN-102; D7141-103, D7141-104, D40ff-009).
