@@ -1320,6 +1320,32 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-033": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-033",
+      "linked_issues": [],
+      "linked_requirements": [],
+      "rationale": "Merged branches waited one by one for a ruling, though a merged pull request whose squash commit passes the attestation check already proves the work is on `main`. Tying the standing approval to those two checks and the exact head match removes the wait while unmerged branches, remote branches, worktrees and files stay behind their gates.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-034": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-034",
+      "linked_issues": [
+        "#426",
+        "#499",
+        "#528"
+      ],
+      "linked_requirements": [],
+      "rationale": "Hard profile budgets stop work a few thousand characters over a cap, as the RFC reviewer budget would have with about 3,000 characters free for a 2,500-character amendment, while the model's context window holds far more. Tracking overflows and moving non-normative text to supplements keeps pressure on token use without raising caps, and blocking only on context that cannot load keeps agents from working on truncated sources.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
