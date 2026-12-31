@@ -257,12 +257,22 @@ function baseRoutes(overrides: Record<string, { status?: number; body: unknown }
     'https://api.github.com/repos/github/codeql-action/releases?per_page=30': {
       body: [{ tag_name: 'v4.40.0', draft: false, prerelease: false, published_at: OLD }],
     },
-    // REQ-BLD-273 reads the CodeQL Releases list with per_page=100 and a tag's commit through git/ref/tags/<tag>.
+    // REQ-BLD-273 reads the CodeQL Releases list with per_page=100 and a tag's commit through git/ref/tags/<tag>, peeling the annotated
+    // tag object upstream serves through git/tags/<sha>; the pinned v4.39.3 peels to actions.codeql.sha.
     'https://api.github.com/repos/github/codeql-action/releases?per_page=100': {
       body: [{ tag_name: 'v4.40.0', draft: false, prerelease: false, published_at: OLD }],
     },
     'https://api.github.com/repos/github/codeql-action/git/ref/tags/v4.40.0': {
-      body: { ref: 'refs/tags/v4.40.0', object: { type: 'commit', sha: CQL_NEW_SHA } },
+      body: { ref: 'refs/tags/v4.40.0', object: { type: 'tag', sha: sha40('tag-object-v4.40.0') } },
+    },
+    [`https://api.github.com/repos/github/codeql-action/git/tags/${sha40('tag-object-v4.40.0')}`]: {
+      body: { sha: sha40('tag-object-v4.40.0'), tag: 'v4.40.0', object: { type: 'commit', sha: CQL_NEW_SHA } },
+    },
+    'https://api.github.com/repos/github/codeql-action/git/ref/tags/v4.39.3': {
+      body: { ref: 'refs/tags/v4.39.3', object: { type: 'tag', sha: sha40('tag-object-v4.39.3') } },
+    },
+    [`https://api.github.com/repos/github/codeql-action/git/tags/${sha40('tag-object-v4.39.3')}`]: {
+      body: { sha: sha40('tag-object-v4.39.3'), tag: 'v4.39.3', object: { type: 'commit', sha: CQL_OLD_SHA } },
     },
     'https://api.github.com/repos/github/codeql-action/tags?per_page=100': {
       body: [{ name: 'v4.40.0', commit: { sha: CQL_NEW_SHA } }],
@@ -466,8 +476,9 @@ test('REQ-BLD-133 fast-tracks npm security advisory, preserves Biome inline appr
 // and v4.39.7 (commit 536ab0cf61cdc964bbc218ac93b5274e7c297b2c) holds codeql-bundle-v2.27.7 (read with gh api on 2026-12-31). The bodies
 // below follow that shape; their other versions, the other commit SHAs and every Release date are synthetic.
 // The recorded feeds answer: the Releases list (releases?per_page=100, later pages linked through Link), a tag's commit
-// (git/ref/tags/<tag>, and the tags list), src/defaults.json on raw.githubusercontent.com at that commit, the bundle Release
-// (releases/tags/codeql-bundle-v<X.Y.Z>) and the repository advisories (security-advisories).
+// (git/ref/tags/<tag>, whose annotated tag object git/tags/<sha> peels to the commit, as upstream serves its tags; S23),
+// src/defaults.json on raw.githubusercontent.com at that commit, the bundle Release (releases/tags/codeql-bundle-v<X.Y.Z>) and the
+// repository advisories (security-advisories). They hold no tags list (tags?per_page=100): REQ-BLD-273 reads each tag's ref.
 type Route = { status?: number; body: unknown; headers?: Record<string, string> };
 type RouteSpec = Route | ((attempt: number) => Route);
 const CQL_API = 'https://api.github.com/repos/github/codeql-action';
@@ -477,8 +488,9 @@ const CQL_LIST = `${CQL_API}/releases?per_page=100`;
 const CQL_V4397_SHA = '536ab0cf61cdc964bbc218ac93b5274e7c297b2c';
 const [CQL_V4392_SHA, CQL_V4394_SHA, CQL_V4395_SHA] = [sha40('codeql-v4.39.2'), sha40('codeql-v4.39.4'), sha40('codeql-v4.39.5')];
 const [CQL_V4399_SHA, CQL_V43910_SHA, CQL_V500_SHA] = [sha40('codeql-v4.39.9'), sha40('codeql-v4.39.10'), sha40('codeql-v5.0.0')];
-// NOW minus 40 days and NOW minus 10 days.
-const [FORTY_DAYS_OLD, TEN_DAYS_OLD] = ['2027-01-06T06:23:00Z', '2027-02-05T06:23:00Z'];
+// NOW minus 45, 40, 30 and 10 days, and NOW minus 30 days plus one second.
+const [FORTY_FIVE_DAYS_OLD, FORTY_DAYS_OLD, THIRTY_DAYS_OLD] = ['2027-01-01T06:23:00Z', '2027-01-06T06:23:00Z', '2027-01-16T06:23:00Z'];
+const [TEN_DAYS_OLD, THIRTY_DAYS_LESS_ONE_SECOND] = ['2027-02-05T06:23:00Z', '2027-01-16T06:23:01Z'];
 const defaultsUrl = (commit: string): string => `https://raw.githubusercontent.com/github/codeql-action/${commit}/src/defaults.json`;
 const tagRefUrl = (tag: string): string => `${CQL_API}/git/ref/tags/${tag}`;
 const cqlDefaults = (cli: string, prior: string, bundleVersion = `codeql-bundle-v${cli}`): Record<string, string> => ({
@@ -487,7 +499,17 @@ const cqlDefaults = (cli: string, prior: string, bundleVersion = `codeql-bundle-
   priorBundleVersion: `codeql-bundle-v${prior}`,
   priorCliVersion: prior,
 });
-type CqlRelease = { tag: string; sha: string; published: string; defaults: unknown; bundle: string; bundlePublished: string; prerelease?: boolean };
+type CqlRelease = {
+  tag: string;
+  sha: string;
+  published: string;
+  defaults: unknown;
+  bundle: string;
+  bundlePublished: string;
+  prerelease?: boolean;
+  /** A lightweight tag, whose ref object is the commit itself; upstream tags are annotated. */
+  lightweight?: boolean;
+};
 const cqlRelease = (tag: string, commit: string, published: string, bundle: string, prior: string, bundlePublished: string): CqlRelease => ({
   tag,
   sha: commit,
@@ -511,7 +533,7 @@ const V4_39_5 = (over: Partial<CqlRelease> = {}): CqlRelease => ({
   ...over,
 });
 const V4_39_4 = (over: Partial<CqlRelease> = {}): CqlRelease => ({
-  ...cqlRelease('v4.39.4', CQL_V4394_SHA, FORTY_DAYS_OLD, '2.27.4', '2.27.3', '2026-11-02T16:13:49Z'),
+  ...cqlRelease('v4.39.4', CQL_V4394_SHA, FORTY_DAYS_OLD, '2.27.4', '2.27.3', FORTY_FIVE_DAYS_OLD),
   ...over,
 });
 const V4_39_3 = (over: Partial<CqlRelease> = {}): CqlRelease => ({
@@ -534,17 +556,44 @@ const releaseItem = (r: CqlRelease): Record<string, unknown> => ({
   published_at: r.published,
   assets: [],
 });
-const tagRef = (r: CqlRelease): Route => ({ body: { ref: `refs/tags/${r.tag}`, object: { type: 'commit', sha: r.sha } } });
-/** baseRoutes without its CodeQL Action feeds, then the feeds of `releases` (one Releases page, newest first), then `extra`. */
+/** The synthetic SHA of a release's annotated tag object, and the git/tags URL that peels it. */
+const tagObjSha = (tag: string): string => sha40(`codeql-tag-object-${tag}`);
+const tagObjUrl = (tag: string): string => `${CQL_API}/git/tags/${tagObjSha(tag)}`;
+/** git/ref/tags/<tag> in the upstream shape: an annotated tag object, or for a lightweight tag the commit itself. */
+const tagRef = (r: CqlRelease): Route => ({
+  body: {
+    ref: `refs/tags/${r.tag}`,
+    url: tagRefUrl(r.tag),
+    object: r.lightweight
+      ? { type: 'commit', sha: r.sha, url: `${CQL_API}/git/commits/${r.sha}` }
+      : { type: 'tag', sha: tagObjSha(r.tag), url: tagObjUrl(r.tag) },
+  },
+});
+/** git/tags/<sha> in the upstream shape: the annotated tag object, whose object is `commit` (the release's commit unless given). */
+const tagObject = (r: CqlRelease, commit = r.sha): Route => ({
+  body: {
+    sha: tagObjSha(r.tag),
+    url: tagObjUrl(r.tag),
+    tag: r.tag,
+    message: `${r.tag}\n`,
+    tagger: { name: 'github-actions[bot]', email: 'github-actions@example.invalid', date: r.published },
+    object: { type: 'commit', sha: commit, url: `${CQL_API}/git/commits/${commit}` },
+  },
+});
+/** The ref routes of a release: git/ref/tags/<tag>, and git/tags/<sha> for an annotated tag. */
+const refRoutes = (r: CqlRelease): Record<string, RouteSpec> =>
+  r.lightweight ? { [tagRefUrl(r.tag)]: tagRef(r) } : { [tagRefUrl(r.tag)]: tagRef(r), [tagObjUrl(r.tag)]: tagObject(r) };
+/** baseRoutes without its CodeQL Action feeds, the pinned v4.39.3's ref routes, the feeds of `releases` (one Releases page, newest
+ * first), then `extra`. */
 function cqlRoutes(releases: CqlRelease[], extra: Record<string, RouteSpec> = {}): Record<string, RouteSpec> {
   const base = Object.fromEntries(Object.entries(baseRoutes()).filter(([url]) => !url.includes('github/codeql-action')));
   const routes: Record<string, RouteSpec> = {
     [CQL_LIST]: { body: releases.map(releaseItem) },
-    [`${CQL_API}/tags?per_page=100`]: { body: releases.map((r) => ({ name: r.tag, commit: { sha: r.sha } })) },
     [CQL_ADV]: { body: [] },
+    ...refRoutes(V4_39_3()),
   };
   for (const r of releases) {
-    routes[tagRefUrl(r.tag)] = tagRef(r);
+    Object.assign(routes, refRoutes(r));
     routes[`${CQL_REL}${r.tag}`] = { body: releaseItem(r) };
     routes[defaultsUrl(r.sha)] = { body: r.defaults };
     routes[`${CQL_REL}codeql-bundle-v${r.bundle}`] = { body: { tag_name: `codeql-bundle-v${r.bundle}`, published_at: r.bundlePublished } };
@@ -622,30 +671,67 @@ const codeqlPin = (files: Record<string, string>): Record<string, string | undef
 };
 /** Release-tag requests other than the CodeQL Action's own release tags: the bundle Release lookups and any fallback. */
 const bundleRequests = (calls: string[]): string[] => calls.filter((u) => u.startsWith(CQL_REL) && !CQL_TAGS.some((tag) => u === `${CQL_REL}${tag}`));
-/** Job-summary lines naming every one of `names`. */
-const summaryLines = (md: string, ...names: string[]): string[] => md.split('\n').filter((l) => names.every((n) => l.includes(n)));
-/** True when a job-summary line names `version` and says pending. */
-const listsPending = (md: string, version: string): boolean => summaryLines(md, version).some((l) => /pending/i.test(l));
+/** Job-summary lines naming every one of `names`; an array entry is satisfied by any one of its strings. */
+const summaryLines = (md: string, ...names: Array<string | string[]>): string[] =>
+  md.split('\n').filter((l) => names.every((n) => (Array.isArray(n) ? n.some((x) => l.includes(x)) : l.includes(n))));
+/** True when a job-summary line names `version` and lists it as `waiting` (REQ-BLD-271). */
+const listsWaiting = (md: string, version: string): boolean => summaryLines(md, version).some((l) => /\bwaiting\b/i.test(l));
 /** Requests naming a release's commit SHA or ending in its tag. */
 const requestsFor = (calls: string[], r: CqlRelease): string[] => calls.filter((u) => u.includes(r.sha) || u.endsWith(`/${r.tag}`));
-// A repository advisory in the shape GET /repos/github/codeql-action/security-advisories returns (ghsa_id, state, withdrawn_at and
-// vulnerabilities[] with package, vulnerable_version_range and patched_versions); the identifier, dates and versions are synthetic.
-const cqlAdvisory = (ghsaId: string, patched: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({
+/** The JSON-escaped text of `raw`, without the surrounding quotes. */
+const esc = (raw: string): string => JSON.stringify(raw).slice(1, -1);
+/** End of a 200-character raw value; cut to 80 characters, a printed value holds none of it. */
+const RAW_TAIL = 'RAW-TAIL-MARKER';
+/** A 200-character raw value that starts with `prefix` and holds a newline and Markdown link syntax. */
+const rawValue200 = (prefix: string): string => {
+  const head = `${prefix}\n[link](https://example.invalid/injected)`;
+  return `${head}${'y'.repeat(200 - head.length - RAW_TAIL.length)}${RAW_TAIL}`;
+};
+/** A route that throws the error fetch throws when the network fails. */
+const networkError = (): Route => {
+  throw new TypeError('fetch failed');
+};
+// A repository advisory in the shape GET /repos/github/codeql-action/security-advisories returns (ghsa_id, summary, description, state,
+// withdrawn_at and vulnerabilities[] whose entries carry package {ecosystem, name}, vulnerable_version_range, free-text patched_versions
+// and a null first_patched_version; S23). Upstream serves an advisory with two github/codeql-action entries, one per major line. The
+// identifier, dates, versions and text are synthetic.
+const ADV_SUMMARY = 'Synthetic summary: CodeQL Action init step exposes a token';
+const ADV_DESCRIPTION = 'Synthetic description with [a link](https://example.invalid/advisory) and `code`.';
+const advEntry = (patched: string | null, over: Record<string, unknown> = {}): Record<string, unknown> => ({
+  package: { ecosystem: 'actions', name: 'github/codeql-action' },
+  vulnerable_version_range: `< ${patched ?? '4.39.5'}`,
+  patched_versions: patched,
+  first_patched_version: null,
+  vulnerable_functions: [],
+  ...over,
+});
+/** The two-entry upstream shape: patched_versions 4.39.5 on the v4 line and 3.39.5 on the v3 line. */
+const TWO_ENTRIES = (): Array<Record<string, unknown>> => [
+  advEntry('4.39.5', { vulnerable_version_range: '>= 4.0.0, < 4.39.5' }),
+  advEntry('3.39.5', { vulnerable_version_range: '< 3.39.5' }),
+];
+const cqlAdvisory = (ghsaId: string, entries: Array<Record<string, unknown>>, over: Record<string, unknown> = {}): Record<string, unknown> => ({
   ghsa_id: ghsaId,
   cve_id: null,
+  url: `${CQL_API}/security-advisories/${ghsaId}`,
+  html_url: `https://github.com/github/codeql-action/security/advisories/${ghsaId}`,
+  summary: ADV_SUMMARY,
+  description: ADV_DESCRIPTION,
   severity: 'high',
   state: 'published',
   published_at: '2027-02-06T00:00:00Z',
+  updated_at: '2027-02-06T00:00:00Z',
   withdrawn_at: null,
-  vulnerabilities: [
-    {
-      package: { ecosystem: 'actions', name: 'github/codeql-action' },
-      vulnerable_version_range: `>= 4.0.0, < ${patched}`,
-      patched_versions: patched,
-    },
-  ],
+  vulnerabilities: entries,
   ...over,
 });
+/** Rewrites `.github/tool-pins.json` `actions.codeql` in the fixture repository at `root` through `edit`. */
+function editCodeqlPin(root: string, edit: (q: Record<string, string>) => void): void {
+  const file = path.join(root, '.github', 'tool-pins.json');
+  const pins = JSON.parse(fs.readFileSync(file, 'utf8')) as CodeqlPins;
+  edit(pins.actions.codeql);
+  fs.writeFileSync(file, `${JSON.stringify(pins, null, 2)}\n`, 'utf8');
+}
 
 test('REQ-BLD-270 pin-bump reads prefixed codeql-bundle-v2.27.7 and bare 2.27.7 alike for v4.39.7, requesting only releases/tags/codeql-bundle-v2.27.7, using the bundle date in max(action, bundle) and writing bare 2.27.7', async (t) => {
   const root = makeFixtureRepo(t);
@@ -674,61 +760,76 @@ test('REQ-BLD-270 pin-bump moves CodeQL to v4.39.7 when its bundle Release retur
   assert.deepEqual(bundleRequests(r.calls), Array(4).fill(`${CQL_REL}codeql-bundle-v2.27.7`), r.detail);
 });
 
-test('REQ-BLD-271 pin-bump exits 0 when every CodeQL candidate resolves, and lists a 10-day-old candidate with no advisory as pending, opening nothing for it', async (t) => {
+test('REQ-BLD-271 pin-bump exits 0 when every CodeQL candidate resolves through its annotated tag ref, writing the peeled commit and never the tag object SHA', async (t) => {
   const root = makeFixtureRepo(t);
-  const eligible = await runCql(root, cqlRoutes([V4_39_7()]));
-  assert.equal(eligible.res.exitCode, 0, eligible.detail);
-  assert.deepEqual(eligible.res.errors, [], eligible.detail);
-  assert.ok(eligible.cql, eligible.detail);
-  assert.equal(codeqlPin(eligible.cql.files).tag, 'v4.39.7', eligible.detail);
-
-  const young = await runCql(root, cqlRoutes([V4_39_7(YOUNG_10)]));
-  assert.equal(young.res.exitCode, 0, young.detail);
-  assert.deepEqual(young.res.errors, [], young.detail);
-  assert.equal(young.cql, undefined, young.detail);
-  assert.equal(listsPending(young.res.summaryMarkdown, '4.39.7'), true, young.detail);
+  const r = await runCql(root, cqlRoutes([V4_39_7(), V4_39_5()]));
+  assert.equal(r.res.exitCode, 0, r.detail);
+  assert.deepEqual(r.res.errors, [], r.detail);
+  assert.ok(r.cql, r.detail);
+  assert.deepEqual(codeqlPin(r.cql.files), { sha: CQL_V4397_SHA, tag: 'v4.39.7', version: '4.39.7', bundleVersion: '2.27.7' }, r.detail);
+  assert.ok(requestsTo(r.calls, tagObjUrl('v4.39.7')) >= 1, `the annotated tag object was never peeled\n${r.detail}`);
+  for (const [rel, text] of Object.entries(r.cql.files)) {
+    assert.equal(text.includes(tagObjSha('v4.39.7')), false, `${rel} holds the tag object SHA\n${text}`);
+    assert.equal(text.includes(tagObjSha('v4.39.3')), false, `${rel} holds the pinned tag object SHA\n${text}`);
+  }
 });
 
-test('REQ-BLD-271 pin-bump keeps a CodeQL candidate resolvable and exits 0 when its tag lookup returns HTTP 502 twice or HTTP 403 twice and then HTTP 200', async (t) => {
+test('REQ-BLD-271 pin-bump resolves a lightweight tag whose ref object is a commit with no second request', async (t) => {
   const root = makeFixtureRepo(t);
-  const tags: Route = { body: [{ name: 'v4.39.7', commit: { sha: CQL_V4397_SHA } }] };
+  const r = await runCql(root, cqlRoutes([V4_39_7({ lightweight: true })]));
+  assert.equal(r.res.exitCode, 0, r.detail);
+  assert.ok(r.cql, r.detail);
+  assert.equal(codeqlPin(r.cql.files).sha, CQL_V4397_SHA, r.detail);
+  assert.equal(requestsTo(r.calls, tagRefUrl('v4.39.7')), 1, r.detail);
+  assert.equal(requestsTo(r.calls, tagObjUrl('v4.39.7')), 0, r.detail);
+});
+
+test('REQ-BLD-271 pin-bump lists a resolvable 10-day-old CodeQL candidate with no advisory as waiting, opens nothing for it and exits 0', async (t) => {
+  const root = makeFixtureRepo(t);
+  const r = await runCql(root, cqlRoutes([V4_39_7(YOUNG_10)]));
+  assert.equal(r.res.exitCode, 0, r.detail);
+  assert.deepEqual(r.res.errors, [], r.detail);
+  assert.equal(r.cql, undefined, r.detail);
+  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.7'), true, r.detail);
+  // The candidate was resolved (its tag peeled and its bundle Release read) before it was found too young.
+  assert.ok(requestsTo(r.calls, `${CQL_REL}codeql-bundle-v2.27.7`) >= 1, r.detail);
+});
+
+test('REQ-BLD-271 pin-bump keeps a CodeQL candidate resolvable and exits 0 when its git/ref/tags lookup returns HTTP 502 twice or HTTP 403 twice and then HTTP 200', async (t) => {
+  const root = makeFixtureRepo(t);
   for (const status of [502, 403]) {
-    const r = await runCql(
-      root,
-      cqlRoutes([V4_39_7()], {
-        [`${CQL_API}/tags?per_page=100`]: failingThen(2, tags, status),
-        [tagRefUrl('v4.39.7')]: failingThen(2, tagRef(V4_39_7()), status),
-      }),
-    );
+    const r = await runCql(root, cqlRoutes([V4_39_7()], { [tagRefUrl('v4.39.7')]: failingThen(2, tagRef(V4_39_7()), status) }));
     assert.equal(r.res.exitCode, 0, `HTTP ${status}\n${r.detail}`);
     assert.deepEqual(r.res.errors, [], `HTTP ${status}\n${r.detail}`);
     assert.ok(r.cql, `HTTP ${status}\n${r.detail}`);
     assert.equal(codeqlPin(r.cql.files).tag, 'v4.39.7', `HTTP ${status}\n${r.detail}`);
+    assert.equal(requestsTo(r.calls, tagRefUrl('v4.39.7')), 3, `HTTP ${status}\n${r.detail}`);
   }
 });
 
-test('REQ-BLD-270 REQ-BLD-271 pin-bump writes one job-summary line and exits 1 for an unresolvable newer CodeQL candidate, with one request per HTTP 404, while gh and the older resolvable v4.39.5 still get pull requests', async (t) => {
+test('REQ-BLD-270 REQ-BLD-271 pin-bump writes one job-summary line naming the Action tag, the requested URL or bundle tag and the HTTP status or parse error, and exits 1 for an unresolvable newer CodeQL candidate, with one request per HTTP 404 and four with no fifth per retried failure, while gh and the older resolvable v4.39.5 still get pull requests', async (t) => {
   const root = makeFixtureRepo(t);
   const { bundleVersion: _omit, ...noBundle } = cqlDefaults('2.27.7', '2.27.6');
   const bad = (bundleVersion: string): CqlRelease => V4_39_7({ defaults: cqlDefaults('2.27.7', '2.27.6', bundleVersion) });
+  const [ref, tagObj] = [tagRefUrl('v4.39.7'), tagObjUrl('v4.39.7')];
   const [defaults, bundle] = [defaultsUrl(CQL_V4397_SHA), `${CQL_REL}codeql-bundle-v2.27.7`];
-  // [label, broken v4.39.7, extra routes, names the summary line holds, [URL, requests expected] or undefined]
-  const cases: Array<[string, CqlRelease, Record<string, RouteSpec>, string[], [string, number] | undefined]> = [
-    [
-      'tag commit HTTP 404',
-      V4_39_7(),
-      { [`${CQL_API}/tags?per_page=100`]: { body: [{ name: 'v4.39.5', commit: { sha: CQL_V4395_SHA } }] }, [tagRefUrl('v4.39.7')]: httpStatus(404) },
-      [tagRefUrl('v4.39.7'), '404'],
-      [tagRefUrl('v4.39.7'), 1],
-    ],
+  // [label, broken v4.39.7, extra routes, names the summary line holds (an array: any one of), [URL, requests expected] or undefined]
+  const cases: Array<[string, CqlRelease, Record<string, RouteSpec>, Array<string | string[]>, [string, number] | undefined]> = [
+    ['git/ref/tags HTTP 404', V4_39_7(), { [ref]: httpStatus(404) }, [ref, '404'], [ref, 1]],
+    // The annotated tag object peels to a 12-character SHA, which fails ^[0-9a-f]{40}$.
+    ['peeled 12-character commit SHA', V4_39_7(), { [tagObj]: tagObject(V4_39_7(), CQL_V4397_SHA.slice(0, 12)) }, [[ref, tagObj]], [tagObj, 1]],
     ['defaults.json HTTP 404', V4_39_7(), { [defaults]: httpStatus(404) }, [defaults, '404'], [defaults, 1]],
     ['defaults.json HTTP 500 on all four attempts', V4_39_7(), { [defaults]: httpStatus(500) }, [defaults, '500'], [defaults, 4]],
     ['defaults.json HTTP 403 on all four attempts', V4_39_7(), { [defaults]: httpStatus(403) }, [defaults, '403'], [defaults, 4]],
+    ['defaults.json HTTP 429 on all four attempts', V4_39_7(), { [defaults]: httpStatus(429) }, [defaults, '429'], [defaults, 4]],
+    ['defaults.json network error on all four attempts', V4_39_7(), { [defaults]: networkError }, [defaults], [defaults, 4]],
     ['missing bundleVersion', V4_39_7({ defaults: noBundle }), {}, [defaults, 'bundleVersion'], undefined],
     ['two-part version', bad('codeql-bundle-v2.27'), {}, [defaults, 'codeql-bundle-v2.27'], undefined],
     ['non-numeric version', bad('codeql-bundle-vX'), {}, [defaults, 'codeql-bundle-vX'], undefined],
     ['pre-release suffix', bad('codeql-bundle-v2.27.7-rc1'), {}, [defaults, 'codeql-bundle-v2.27.7-rc1'], undefined],
-    ['trailing space', bad('2.27.7 '), {}, [defaults, '2.27.7'], undefined],
+    ['trailing space', bad('2.27.7 '), {}, [defaults, esc('2.27.7 ')], undefined],
+    ['leading space', bad(' 2.27.7'), {}, [defaults, esc(' 2.27.7')], undefined],
+    ['leading zero', bad('codeql-bundle-v2.027.7'), {}, [defaults, 'codeql-bundle-v2.027.7'], undefined],
     ['path segments', bad('codeql-bundle-v2.27.7/../..'), {}, [defaults, 'codeql-bundle-v2.27.7/../..'], undefined],
     ['doubled prefix', bad('codeql-bundle-vcodeql-bundle-v2.27.7'), {}, [defaults, 'codeql-bundle-vcodeql-bundle-v2.27.7'], undefined],
     ['bundle Release HTTP 404', V4_39_7(), { [bundle]: httpStatus(404) }, ['codeql-bundle-v2.27.7', '404'], [bundle, 1]],
@@ -770,6 +871,68 @@ test('REQ-BLD-271 pin-bump writes one job-summary line naming the Releases list 
   assert.equal(r.cql, undefined, r.detail);
 });
 
+test('REQ-BLD-271 pin-bump writes two job-summary lines and exits 1 for two unresolvable CodeQL candidates in one run, while v4.39.5 still gets the CodeQL pull request', async (t) => {
+  const root = makeFixtureRepo(t);
+  const r = await runCql(
+    root,
+    cqlRoutes([V4_39_9(), V4_39_7(), V4_39_5()], {
+      [`${CQL_REL}codeql-bundle-v2.27.9`]: httpStatus(404),
+      [defaultsUrl(CQL_V4397_SHA)]: httpStatus(404),
+    }),
+  );
+  assert.equal(r.res.exitCode, 1, r.detail);
+  assert.equal(summaryLines(r.res.summaryMarkdown, 'v4.39.9', 'codeql-bundle-v2.27.9', '404').length, 1, r.detail);
+  assert.equal(summaryLines(r.res.summaryMarkdown, 'v4.39.7', defaultsUrl(CQL_V4397_SHA), '404').length, 1, r.detail);
+  assert.ok(r.cql, r.detail);
+  assert.equal(codeqlPin(r.cql.files).tag, 'v4.39.5', r.detail);
+  assert.equal(r.opened.filter((op) => op.change.pin === 'codeql').length, 1, r.detail);
+});
+
+test('REQ-BLD-271 pin-bump leaves a Releases page whose Link next URL is outside https://api.github.com/ unrequested, writes one job-summary line naming that URL and exits 1, still evaluating the first page', async (t) => {
+  const root = makeFixtureRepo(t);
+  const foreign = 'https://example.invalid/releases?page=2';
+  const r = await runCql(
+    root,
+    cqlRoutes([V4_39_5(), V4_39_3()], {
+      [CQL_LIST]: { body: [releaseItem(V4_39_5()), releaseItem(V4_39_3())], headers: { link: `<${foreign}>; rel="next", <${foreign}>; rel="last"` } },
+    }),
+  );
+  assert.equal(r.res.exitCode, 1, r.detail);
+  assert.deepEqual(
+    r.calls.filter((u) => u.startsWith('https://example.invalid/releases')),
+    [],
+    r.detail,
+  );
+  assert.equal(summaryLines(r.res.summaryMarkdown, foreign).length, 1, r.detail);
+  // The first page's candidate v4.39.5 is still evaluated: its tag ref is read.
+  assert.ok(requestsTo(r.calls, tagRefUrl('v4.39.5')) >= 1, r.detail);
+  assert.ok(
+    r.opened.some((op) => op.change.pin === 'gh'),
+    r.detail,
+  );
+});
+
+test('REQ-BLD-271 pin-bump prints a rejected 200-character bundleVersion holding a newline and Markdown link syntax JSON-escaped on one job-summary line cut to 80 characters, and in no pull-request title or body', async (t) => {
+  const root = makeFixtureRepo(t);
+  const raw = rawValue200('codeql-bundle-v2.27.7');
+  assert.equal(raw.length, 200);
+  const r = await runCql(root, cqlRoutes([V4_39_7({ defaults: cqlDefaults('2.27.7', '2.27.6', raw) }), V4_39_5()]));
+  assert.equal(r.res.exitCode, 1, r.detail);
+  // The first 40 escaped characters fall inside the 80-character cut whether the value is cut before or after escaping.
+  const head = esc(raw).slice(0, 40);
+  assert.equal(summaryLines(r.res.summaryMarkdown, 'v4.39.7', head).length, 1, r.detail);
+  assert.equal(r.res.summaryMarkdown.includes(RAW_TAIL), false, r.detail);
+  assert.ok(r.opened.length > 0, r.detail);
+  for (const op of r.opened)
+    for (const text of [op.change.title, op.body]) {
+      assert.equal(text.includes('[link](https://example.invalid/injected)'), false, `${op.change.pin}\n${text}`);
+      assert.equal(text.includes(RAW_TAIL), false, `${op.change.pin}\n${text}`);
+      assert.equal(text.includes(head), false, `${op.change.pin}\n${text}`);
+    }
+  assert.ok(r.cql, r.detail);
+  assert.equal(codeqlPin(r.cql.files).tag, 'v4.39.5', r.detail);
+});
+
 test('REQ-BLD-271 pin-bump with App secrets unset exits 1 for an unresolvable CodeQL candidate and still prints the pending list with the v4.39.5 move', async (t) => {
   const root = makeFixtureRepo(t);
   const r = await runCql(root, cqlRoutes([V4_39_7(), V4_39_5()], { [`${CQL_REL}codeql-bundle-v2.27.7`]: httpStatus(404) }), { secrets: false });
@@ -781,9 +944,14 @@ test('REQ-BLD-271 pin-bump with App secrets unset exits 1 for an unresolvable Co
   assert.equal(summaryLines(r.res.summaryMarkdown, 'v4.39.7', 'codeql-bundle-v2.27.7', '404').length, 1, r.detail);
 });
 
-test('REQ-BLD-273 pin-bump moves both codeql.yml references and actions.codeql sha, tag, version and bare bundleVersion to the 40-day-old v4.39.4 in one pull request, lists the 10-day-old v4.39.5 as pending, proposes nothing from v5 and edits zero .md files', async (t) => {
+test('REQ-BLD-273 pin-bump moves both codeql.yml references and actions.codeql sha, tag, version and bare bundleVersion to the 40-day-old v4.39.4 (bundle Release 45 days old) in one pull request, lists the 10-day-old v4.39.5 as waiting, proposes nothing from v5 and edits zero .md files', async (t) => {
   const root = makeFixtureRepo(t);
-  const r = await runCql(root, cqlRoutes([V5_0_0(), V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()]));
+  const v4394 = V4_39_4();
+  assert.deepEqual(
+    [v4394.published, v4394.bundlePublished, (v4394.defaults as Record<string, string>).bundleVersion],
+    [FORTY_DAYS_OLD, FORTY_FIVE_DAYS_OLD, 'codeql-bundle-v2.27.4'],
+  );
+  const r = await runCql(root, cqlRoutes([V5_0_0(), V4_39_5(YOUNG_10), v4394, V4_39_3()]));
   assert.equal(r.res.exitCode, 0, r.detail);
   assert.equal(r.opened.filter((op) => op.change.pin === 'codeql').length, 1, r.detail);
   assert.ok(r.cql, r.detail);
@@ -797,52 +965,101 @@ test('REQ-BLD-273 pin-bump moves both codeql.yml references and actions.codeql s
     [],
     r.detail,
   );
-  assert.equal(listsPending(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
+  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
   assert.deepEqual(requestsFor(r.calls, V5_0_0()), [], r.detail);
 });
 
-test('REQ-BLD-273 pin-bump keeps a candidate pending when its Action Release is 40 days old and its bundle Release 10 days old', async (t) => {
+test('REQ-BLD-273 pin-bump moves a candidate exactly 30 days old and lists one a second younger as waiting, moving to v4.39.4 instead', async (t) => {
+  const root = makeFixtureRepo(t);
+  const atThirty = await runCql(root, cqlRoutes([V4_39_5({ published: THIRTY_DAYS_OLD, bundlePublished: THIRTY_DAYS_OLD }), V4_39_4(), V4_39_3()]));
+  assert.equal(atThirty.res.exitCode, 0, atThirty.detail);
+  assert.ok(atThirty.cql, atThirty.detail);
+  assert.equal(codeqlPin(atThirty.cql.files).tag, 'v4.39.5', atThirty.detail);
+
+  const younger = await runCql(
+    root,
+    cqlRoutes([V4_39_5({ published: THIRTY_DAYS_LESS_ONE_SECOND, bundlePublished: THIRTY_DAYS_LESS_ONE_SECOND }), V4_39_4(), V4_39_3()]),
+  );
+  assert.equal(younger.res.exitCode, 0, younger.detail);
+  assert.ok(younger.cql, younger.detail);
+  assert.equal(codeqlPin(younger.cql.files).tag, 'v4.39.4', younger.detail);
+  assert.equal(listsWaiting(younger.res.summaryMarkdown, '4.39.5'), true, younger.detail);
+});
+
+test('REQ-BLD-273 pin-bump keeps a candidate waiting when its Action Release is 40 days old and its bundle Release 10 days old', async (t) => {
   const root = makeFixtureRepo(t);
   const r = await runCql(root, cqlRoutes([V4_39_5({ published: FORTY_DAYS_OLD, bundlePublished: TEN_DAYS_OLD }), V4_39_3()]));
   assert.equal(r.res.exitCode, 0, r.detail);
   assert.equal(r.cql, undefined, r.detail);
-  assert.equal(listsPending(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
+  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
 });
 
-test('REQ-BLD-273 pin-bump fast-tracks a 10-day-old v4.39.5 when a repository advisory names first patched version 4.39.5, above the pinned 4.39.3', async (t) => {
+test('REQ-BLD-273 pin-bump fast-tracks a 10-day-old v4.39.5 under a published advisory whose two github/codeql-action entries carry patched_versions 4.39.5 and 3.39.5, naming the GHSA identifier and none of the advisory text in the pull request', async (t) => {
   const root = makeFixtureRepo(t);
-  const adv = cqlAdvisory('GHSA-2345-6789-cfgh', '4.39.5');
+  const adv = cqlAdvisory('GHSA-2345-6789-cfgh', TWO_ENTRIES());
   const r = await runCql(root, cqlRoutes([V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()], { [CQL_ADV]: { body: [adv] } }));
   assert.equal(r.res.exitCode, 0, r.detail);
   assert.ok(r.cql, r.detail);
   assert.deepEqual(codeqlPin(r.cql.files), { sha: CQL_V4395_SHA, tag: 'v4.39.5', version: '4.39.5', bundleVersion: '2.27.5' }, r.detail);
-  assert.equal(r.opened.filter((op) => op.change.pin === 'codeql').length, 1, r.detail);
+  const ops = r.opened.filter((op) => op.change.pin === 'codeql');
+  assert.equal(ops.length, 1, r.detail);
+  assert.ok(ops[0].body.includes('GHSA-2345-6789-cfgh'), ops[0].body);
+  for (const text of [ops[0].change.title, ops[0].body, r.res.summaryMarkdown]) {
+    assert.equal(text.includes(ADV_SUMMARY), false, text);
+    assert.equal(text.includes(ADV_DESCRIPTION), false, text);
+    assert.equal(text.includes('example.invalid/advisory'), false, text);
+  }
 });
 
-test('REQ-BLD-273 pin-bump leaves a 10-day-old v4.39.5 pending and moves to v4.39.4 when the advisory is withdrawn, patched at the pinned 4.39.3, or patched at 4.39.6 above the candidate', async (t) => {
+test('REQ-BLD-273 pin-bump leaves a 10-day-old v4.39.5 waiting, moves to v4.39.4 and exits 0 when the advisory is withdrawn, a draft, patched at the pinned 4.39.3, patched at 4.39.6, in range only for another package, patched as >= 4.39.5, or patched only in first_patched_version', async (t) => {
   const root = makeFixtureRepo(t);
   const cases: Array<[string, Record<string, unknown>]> = [
-    ['withdrawn', cqlAdvisory('GHSA-2345-6789-cfgh', '4.39.5', { state: 'withdrawn', withdrawn_at: '2027-02-07T00:00:00Z' })],
-    ['patched at the pinned 4.39.3', cqlAdvisory('GHSA-3456-789c-fghj', '4.39.3')],
-    ['patched at 4.39.6, above the candidate', cqlAdvisory('GHSA-4567-89cf-ghjm', '4.39.6')],
+    ['withdrawn_at set', cqlAdvisory('GHSA-2345-6789-cfgh', TWO_ENTRIES(), { withdrawn_at: '2027-02-07T00:00:00Z' })],
+    ['state draft', cqlAdvisory('GHSA-2345-6789-cfgh', TWO_ENTRIES(), { state: 'draft' })],
+    ['patched at the pinned 4.39.3', cqlAdvisory('GHSA-3456-789c-fghj', [advEntry('4.39.3')])],
+    ['patched at 4.39.6, above the candidate', cqlAdvisory('GHSA-4567-89cf-ghjm', [advEntry('4.39.6')])],
+    [
+      'in-range entry of another package',
+      cqlAdvisory('GHSA-5678-9cfg-hjmp', [advEntry('4.39.5', { package: { ecosystem: '', name: 'CodeQL CLI' } }), advEntry('3.39.5')]),
+    ],
+    ['patched_versions >= 4.39.5', cqlAdvisory('GHSA-6789-cfgh-jmpq', [advEntry('>= 4.39.5', { vulnerable_version_range: '< 4.39.5' })])],
+    [
+      '4.39.5 only in first_patched_version',
+      cqlAdvisory('GHSA-789c-fghj-mpqr', [advEntry(null, { first_patched_version: '4.39.5', vulnerable_version_range: '< 4.39.5' })]),
+    ],
   ];
   for (const [label, adv] of cases) {
     const r = await runCql(root, cqlRoutes([V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()], { [CQL_ADV]: { body: [adv] } }));
     assert.equal(r.res.exitCode, 0, `${label}\n${r.detail}`);
     assert.ok(r.cql, `${label}\n${r.detail}`);
     assert.equal(codeqlPin(r.cql.files).tag, 'v4.39.4', `${label}\n${r.detail}`);
-    assert.equal(listsPending(r.res.summaryMarkdown, '4.39.5'), true, `${label}\n${r.detail}`);
+    assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, `${label}\n${r.detail}`);
   }
 });
 
-test('REQ-BLD-273 pin-bump lists a 10-day-old v4.39.5 as pending naming the advisories endpoint and HTTP 500 after four attempts, exits 0 and moves to v4.39.4', async (t) => {
+test('REQ-BLD-273 pin-bump reads the advisories endpoint once in a run with two young candidates and zero times when the highest candidate is eligible by age', async (t) => {
+  const root = makeFixtureRepo(t);
+  const twoYoung = await runCql(root, cqlRoutes([V4_39_7(YOUNG_10), V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()]));
+  assert.equal(twoYoung.res.exitCode, 0, twoYoung.detail);
+  assert.ok(twoYoung.cql, twoYoung.detail);
+  assert.equal(codeqlPin(twoYoung.cql.files).tag, 'v4.39.4', twoYoung.detail);
+  assert.equal(requestsTo(twoYoung.calls, CQL_ADV), 1, twoYoung.detail);
+
+  const oldEnough = await runCql(root, cqlRoutes([V4_39_7(), V4_39_5(YOUNG_10), V4_39_3()]));
+  assert.equal(oldEnough.res.exitCode, 0, oldEnough.detail);
+  assert.ok(oldEnough.cql, oldEnough.detail);
+  assert.equal(codeqlPin(oldEnough.cql.files).tag, 'v4.39.7', oldEnough.detail);
+  assert.equal(requestsTo(oldEnough.calls, CQL_ADV), 0, oldEnough.detail);
+});
+
+test('REQ-BLD-273 pin-bump keeps a 10-day-old v4.39.5 waiting, moves to v4.39.4 and exits 1 after writing a summary line naming the advisories endpoint and HTTP 500 when the advisories read fails on all four attempts', async (t) => {
   const root = makeFixtureRepo(t);
   const r = await runCql(root, cqlRoutes([V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()], { [CQL_ADV]: httpStatus(500) }));
-  assert.equal(r.res.exitCode, 0, r.detail);
-  assert.equal(listsPending(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
-  assert.ok(summaryLines(r.res.summaryMarkdown, CQL_ADV, '500').length >= 1, r.detail);
-  // Four attempts for the v4.39.5 lookup (REQ-BLD-271's retries); a lookup for another candidate may add its own four.
-  assert.ok(requestsTo(r.calls, CQL_ADV) >= 4, r.detail);
+  assert.equal(r.res.exitCode, 1, r.detail);
+  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
+  assert.equal(summaryLines(r.res.summaryMarkdown, CQL_ADV, '500').length, 1, r.detail);
+  // Read at most once per run: four attempts, no fifth.
+  assert.equal(requestsTo(r.calls, CQL_ADV), 4, r.detail);
   assert.ok(r.cql, r.detail);
   assert.equal(codeqlPin(r.cql.files).tag, 'v4.39.4', r.detail);
 });
@@ -855,15 +1072,19 @@ test('REQ-BLD-273 pin-bump chooses v4.39.10 over v4.39.9 by version order when b
   assert.deepEqual(codeqlPin(r.cql.files), { sha: CQL_V43910_SHA, tag: 'v4.39.10', version: '4.39.10', bundleVersion: '2.27.10' }, r.detail);
 });
 
-test('REQ-BLD-273 pin-bump reads both pages of a Releases list interleaving v5, v4, v3 and codeql-bundle tags, leaves out a pre-release, an rc, a bundle and a malformed tag, and moves to v4.39.4 found on the second page', async (t) => {
+test('REQ-BLD-273 pin-bump reads both pages of a Releases list interleaving v5, v4, v3 and codeql-bundle tags, leaves out a pre-release and the tags v4.40.0-rc.1, v4.39.5+build, codeql-bundle-v2.27.7, 4.39.7, vv4.39.7, v4.039.7 and v4.x, and moves to v4.39.4 found on the second page', async (t) => {
   const root = makeFixtureRepo(t);
   const rel = (tag: string, published: string, prerelease = false): Record<string, unknown> =>
     releaseItem({ tag, sha: '', published, defaults: {}, bundle: '', bundlePublished: '', prerelease });
-  // Newer than v4.39.5 and old enough, each of these would win if it were a candidate.
+  // Old enough, and at or above v4.39.5 by a lenient reading, each of these would win over v4.39.4 if it were a candidate.
   const decoys: Array<[string, string, boolean]> = [
     ['v4.39.9', CQL_V4399_SHA, true],
     ['v4.40.0-rc.1', sha40('codeql-v4.40.0-rc.1'), false],
+    ['v4.39.5+build', sha40('codeql-v4.39.5+build'), false],
     ['codeql-bundle-v2.27.7', sha40('codeql-bundle-v2.27.7'), false],
+    ['4.39.7', sha40('codeql-4.39.7'), false],
+    ['vv4.39.7', sha40('codeql-vv4.39.7'), false],
+    ['v4.039.7', sha40('codeql-v4.039.7'), false],
     ['v4.x', sha40('codeql-v4.x'), false],
   ];
   const page2 = `${CQL_API}/releases?per_page=100&page=2`;
@@ -879,30 +1100,30 @@ test('REQ-BLD-273 pin-bump reads both pages of a Releases list interleaving v5, 
       headers: { link: `<${page2}>; rel="next", <${page2}>; rel="last"` },
     },
     [page2]: {
-      body: [rel('v3.29.8', OLD), rel('v4.39.4', FORTY_DAYS_OLD), rel('codeql-bundle-v2.27.4', '2026-11-02T16:13:49Z'), rel('v4.39.3', '2026-10-30T00:00:00Z')],
-    },
-    [`${CQL_API}/tags?per_page=100`]: {
-      body: [V5_0_0(), V4_39_5(YOUNG_10), V4_39_4(), V4_39_3()]
-        .map((r) => ({ name: r.tag, commit: { sha: r.sha } }))
-        .concat(decoys.map(([tag, s]) => ({ name: tag, commit: { sha: s } }))),
+      body: [rel('v3.29.8', OLD), rel('v4.39.4', FORTY_DAYS_OLD), rel('codeql-bundle-v2.27.4', FORTY_FIVE_DAYS_OLD), rel('v4.39.3', '2026-10-30T00:00:00Z')],
     },
   });
+  // Each decoy's tag peels to its own commit, so an implementation that took one as a candidate could resolve it.
+  for (const [tag, s] of decoys) {
+    const decoy: CqlRelease = { ...V4_39_7(), tag, sha: s };
+    Object.assign(routes, refRoutes(decoy), { [defaultsUrl(s)]: { body: cqlDefaults('2.27.7', '2.27.6') } });
+  }
   const r = await runCql(root, routes);
   assert.equal(r.res.exitCode, 0, r.detail);
   assert.ok(requestsTo(r.calls, page2) >= 1, r.detail);
   assert.ok(r.cql, r.detail);
   assert.deepEqual(codeqlPin(r.cql.files), { sha: CQL_V4394_SHA, tag: 'v4.39.4', version: '4.39.4', bundleVersion: '2.27.4' }, r.detail);
-  assert.equal(listsPending(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
+  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
   for (const [tag, s] of decoys)
     assert.deepEqual(
-      r.calls.filter((u) => u.includes(s) || u.endsWith(`/${tag}`)),
+      r.calls.filter((u) => u.includes(s) || u.endsWith(`/${tag}`) || u.endsWith(`/${encodeURIComponent(tag)}`) || u.includes(tagObjSha(tag))),
       [],
       `${tag}\n${r.detail}`,
     );
   assert.deepEqual(requestsFor(r.calls, V5_0_0()), [], r.detail);
 });
 
-test('REQ-BLD-273 pin-bump opens no CodeQL pull request, lists every higher pending candidate and exits 0 when none is eligible, its search ending at the pinned v4.39.3', async (t) => {
+test('REQ-BLD-273 pin-bump opens no CodeQL pull request, lists every higher candidate as waiting and exits 0 when none is eligible, its search ending at the pinned v4.39.3', async (t) => {
   const root = makeFixtureRepo(t);
   const r = await runCql(root, cqlRoutes([V4_39_5(YOUNG_10), V4_39_4(YOUNG_10), V4_39_3(), V4_39_2()]));
   assert.equal(r.res.exitCode, 0, r.detail);
@@ -912,8 +1133,8 @@ test('REQ-BLD-273 pin-bump opens no CodeQL pull request, lists every higher pend
     false,
     r.detail,
   );
-  assert.equal(listsPending(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
-  assert.equal(listsPending(r.res.summaryMarkdown, '4.39.4'), true, r.detail);
+  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.5'), true, r.detail);
+  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.4'), true, r.detail);
   assert.deepEqual(requestsFor(r.calls, V4_39_2()), [], r.detail);
 });
 
@@ -976,14 +1197,22 @@ test('REQ-BLD-273 pin-bump updates the open CodeQL pull request on a rerun and o
   assert.equal(state.created.filter((b) => b === cqlPr(first)[0].branch).length, 1, JSON.stringify(state.created));
 });
 
-test('REQ-BLD-273 pin-bump rewrites CodeQL references in a .yaml workflow, two composite actions, a top-level reference and one without a version comment, leaving a # pinned comment and a header prose comment as written', async (t) => {
+test('REQ-BLD-273 pin-bump rewrites CodeQL references in a .yaml workflow, three composite actions (one nested), a top-level reference, a double-quoted uses value and one without a version comment, leaving a # pinned comment, a header prose comment and a run: line as written', async (t) => {
   const root = makeFixtureRepo(t);
   const header = '# CodeQL scanning with github/codeql-action; ci:pin-bump keeps its commit SHA pins current.\n';
+  const runLine = `      - run: echo "github/codeql-action/init@${CQL_OLD_SHA} # v4.39.3"\n`;
   const wfDir = path.join(root, '.github', 'workflows');
   const codeqlYml = fs.readFileSync(path.join(wfDir, 'codeql.yml'), 'utf8');
   fs.writeFileSync(
     path.join(wfDir, 'codeql.yml'),
-    `${header}${codeqlYml}      - uses: github/codeql-action@${CQL_OLD_SHA} # v4.39.3\n      - uses: github/codeql-action/autobuild@${CQL_OLD_SHA}\n      - uses: github/codeql-action/resolve-environment@${CQL_OLD_SHA} # pinned\n`,
+    [
+      `${header}${codeqlYml}`,
+      `      - uses: github/codeql-action@${CQL_OLD_SHA} # v4.39.3\n`,
+      `      - uses: github/codeql-action/autobuild@${CQL_OLD_SHA}\n`,
+      `      - uses: github/codeql-action/resolve-environment@${CQL_OLD_SHA} # pinned\n`,
+      `      - uses: "github/codeql-action/upload-sarif@${CQL_OLD_SHA}" # v4.39.3\n`,
+      runLine,
+    ].join(''),
     'utf8',
   );
   fs.writeFileSync(
@@ -991,41 +1220,42 @@ test('REQ-BLD-273 pin-bump rewrites CodeQL references in a .yaml workflow, two c
     `name: sarif\non: push\npermissions: {}\njobs:\n  upload:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: github/codeql-action/upload-sarif@${CQL_OLD_SHA} # v4.39.3\n`,
     'utf8',
   );
-  const composite = (name: string, file: string): void => {
-    const dir = path.join(root, '.github', 'actions', name);
+  const composite = (dirRel: string, file: string): string => {
+    const dir = path.join(root, '.github', 'actions', ...dirRel.split('/'));
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, file),
-      `name: ${name}\ndescription: Synthetic composite action\nruns:\n  using: composite\n  steps:\n    - uses: github/codeql-action/init@${CQL_OLD_SHA} # v4.39.3\n`,
+      `name: ${dirRel}\ndescription: Synthetic composite action\nruns:\n  using: composite\n  steps:\n    - uses: github/codeql-action/init@${CQL_OLD_SHA} # v4.39.3\n`,
       'utf8',
     );
+    return `.github/actions/${dirRel}/${file}`;
   };
-  composite('codeql-setup', 'action.yml');
-  composite('codeql-upload', 'action.yaml');
+  const composites = [composite('codeql-setup', 'action.yml'), composite('codeql-upload', 'action.yaml'), composite('codeql/nested-setup', 'action.yml')];
   const r = await runCql(root, cqlRoutes([V4_39_5(), V4_39_3()]));
   assert.equal(r.res.exitCode, 0, r.detail);
   assert.ok(r.cql, r.detail);
   const files = r.cql.files;
-  for (const rel of [
-    '.github/workflows/codeql.yml',
-    '.github/workflows/codeql-sarif.yaml',
-    '.github/actions/codeql-setup/action.yml',
-    '.github/actions/codeql-upload/action.yaml',
-  ]) {
+  for (const rel of ['.github/workflows/codeql.yml', '.github/workflows/codeql-sarif.yaml', ...composites]) {
     assert.ok(files[rel] !== undefined, `${rel} missing from the change\n${r.detail}`);
-    assert.equal(files[rel].includes(CQL_OLD_SHA), false, `${rel}\n${files[rel]}`);
-    assert.equal(files[rel].includes('# v4.39.3'), false, `${rel}\n${files[rel]}`);
+    // Every uses: line moves; the run: line in codeql.yml is no reference and keeps its old text.
+    const usesLines = files[rel].split('\n').filter((l) => l.includes('uses:'));
+    assert.equal(
+      usesLines.some((l) => l.includes(CQL_OLD_SHA) || l.includes('# v4.39.3')),
+      false,
+      `${rel}\n${files[rel]}`,
+    );
   }
   const wf = files['.github/workflows/codeql.yml'];
-  // The header prose comment names the Action and stays byte-identical.
+  // The header prose comment names the Action and stays byte-identical, and so does the run: line that quotes a reference.
   assert.ok(wf.startsWith(header), wf);
+  assert.ok(wf.includes(runLine), wf);
   assert.ok(wf.includes(`github/codeql-action@${CQL_V4395_SHA} # v4.39.5\n`), wf);
   assert.ok(wf.includes(`github/codeql-action/autobuild@${CQL_V4395_SHA}\n`), wf);
   // A trailing comment of another form stays as written beside the new SHA.
   assert.ok(wf.includes(`github/codeql-action/resolve-environment@${CQL_V4395_SHA} # pinned\n`), wf);
+  assert.ok(wf.includes(`- uses: "github/codeql-action/upload-sarif@${CQL_V4395_SHA}" # v4.39.5\n`), wf);
   assert.ok(files['.github/workflows/codeql-sarif.yaml'].includes(`github/codeql-action/upload-sarif@${CQL_V4395_SHA} # v4.39.5\n`));
-  assert.ok(files['.github/actions/codeql-setup/action.yml'].includes(`github/codeql-action/init@${CQL_V4395_SHA} # v4.39.5\n`));
-  assert.ok(files['.github/actions/codeql-upload/action.yaml'].includes(`github/codeql-action/init@${CQL_V4395_SHA} # v4.39.5\n`));
+  for (const rel of composites) assert.ok(files[rel].includes(`github/codeql-action/init@${CQL_V4395_SHA} # v4.39.5\n`), `${rel}\n${files[rel]}`);
 });
 
 test('REQ-BLD-273 pin-bump with App secrets unset exits 0 and lists the pending CodeQL move to v4.39.5', async (t) => {
@@ -1039,22 +1269,73 @@ test('REQ-BLD-273 pin-bump with App secrets unset exits 0 and lists the pending 
   assert.equal(summaryLines(r.res.summaryMarkdown, 'codeql', 'v4.39.5').length >= 1, true, r.detail);
 });
 
-test('REQ-BLD-273 pin-bump opens no CodeQL pull request and exits 1 naming file and line when a third codeql-action reference would keep the old SHA, while gh still gets its pull request', async (t) => {
-  const root = makeFixtureRepo(t);
-  // Line 10: a double-quoted uses value that spells @ as \x40. YAML reads it as github/codeql-action/upload-sarif@<old SHA>, and a
-  // rewrite keyed on the text `@<sha>` leaves it, with its # v4.39.3 comment, at the old value.
-  const wfPath = path.join(root, '.github', 'workflows', 'codeql.yml');
-  fs.appendFileSync(wfPath, `      - uses: "github/codeql-action/upload-sarif\\x40${CQL_OLD_SHA}" # v4.39.3\n`, 'utf8');
-  assert.equal(fs.readFileSync(wfPath, 'utf8').split('\n')[9].includes('upload-sarif'), true);
-  const r = await runCql(root, cqlRoutes([V4_39_5(), V4_39_3()]));
-  assert.equal(r.res.exitCode, 1, r.detail);
-  assert.equal(r.cql, undefined, r.detail);
-  assert.ok(
-    summaryLines(r.res.summaryMarkdown, '.github/workflows/codeql.yml').some((l) => /(line 10\b|:10\b)/.test(l)),
-    r.detail,
-  );
-  assert.ok(
-    r.opened.some((op) => op.change.pin === 'gh'),
-    r.detail,
-  );
+test('REQ-BLD-273 pin-bump opens no CodeQL pull request and exits 1 naming file and line when a third reference is pinned to the tag @v4 or to a 12-character SHA, while gh still gets its pull request, and the @v4 case with App secrets unset also exits 1 printing the pending list', async (t) => {
+  // Line 10 of codeql.yml holds the third reference; the rewrite changes only a 40-hex ref, so it keeps a ref other than the new SHA.
+  const withThirdRef = (ref: string): string => {
+    const root = makeFixtureRepo(t);
+    const wfPath = path.join(root, '.github', 'workflows', 'codeql.yml');
+    fs.appendFileSync(wfPath, `      - uses: github/codeql-action/upload-sarif@${ref}\n`, 'utf8');
+    assert.equal(fs.readFileSync(wfPath, 'utf8').split('\n')[9], `      - uses: github/codeql-action/upload-sarif@${ref}`);
+    return root;
+  };
+  const namesLine10 = (md: string): boolean => summaryLines(md, '.github/workflows/codeql.yml').some((l) => /(line 10\b|:10\b)/.test(l));
+  for (const [label, ref] of [
+    ['@v4', 'v4'],
+    ['12-character SHA', CQL_OLD_SHA.slice(0, 12)],
+  ]) {
+    const r = await runCql(withThirdRef(ref), cqlRoutes([V4_39_5(), V4_39_3()]));
+    assert.equal(r.res.exitCode, 1, `${label}\n${r.detail}`);
+    assert.equal(r.cql, undefined, `${label}\n${r.detail}`);
+    assert.equal(
+      r.opened.some((op) => op.change.pin === 'codeql'),
+      false,
+      `${label}\n${r.detail}`,
+    );
+    assert.ok(namesLine10(r.res.summaryMarkdown), `${label}\n${r.detail}`);
+    assert.ok(
+      r.opened.some((op) => op.change.pin === 'gh'),
+      `${label}\n${r.detail}`,
+    );
+  }
+
+  const unset = await runCql(withThirdRef('v4'), cqlRoutes([V4_39_5(), V4_39_3()]), { secrets: false });
+  assert.equal(unset.res.exitCode, 1, unset.detail);
+  assert.equal(unset.res.inactive, true, unset.detail);
+  assert.ok(namesLine10(unset.res.summaryMarkdown), unset.detail);
+  // The pending list still prints, with the eligible gh move.
+  assert.match(unset.res.summaryMarkdown, /VIEWSESH_APP_ID/, unset.detail);
+  assert.ok(summaryLines(unset.res.summaryMarkdown, 'gh', '2.107.0').length >= 1, unset.detail);
+});
+
+test('REQ-BLD-273 pin-bump evaluates no CodeQL candidate, names the key and its value in the job summary and exits 1 when the current pin has no tag, a tag without v, a version that disagrees or a sha other than the commit v4.39.3 peels to, while gh still gets its pull request', async (t) => {
+  const otherSha = sha40('not-the-v4.39.3-commit');
+  const cases: Array<[string, (q: Record<string, string>) => void, RegExp, string | undefined]> = [
+    ['tag absent', (q) => void delete q.tag, /codeql\.tag\b/, undefined],
+    ['tag 4.39.3', (q) => Object.assign(q, { tag: '4.39.3' }), /codeql\.tag\b/, '4.39.3'],
+    ['version 4.39.2 beside tag v4.39.3', (q) => Object.assign(q, { version: '4.39.2' }), /codeql\.version\b/, '4.39.2'],
+    ['sha other than the tag commit', (q) => Object.assign(q, { sha: otherSha }), /codeql\.sha\b/, otherSha],
+  ];
+  for (const [label, edit, key, value] of cases) {
+    const root = makeFixtureRepo(t);
+    editCodeqlPin(root, edit);
+    const r = await runCql(root, cqlRoutes([V4_39_5(), V4_39_3()]));
+    assert.equal(r.res.exitCode, 1, `${label}\n${r.detail}`);
+    assert.equal(r.cql, undefined, `${label}\n${r.detail}`);
+    assert.equal(
+      r.opened.some((op) => op.change.pin === 'codeql'),
+      false,
+      `${label}\n${r.detail}`,
+    );
+    // No candidate is evaluated: neither v4.39.5's tag ref nor its src/defaults.json is read.
+    assert.equal(requestsTo(r.calls, tagRefUrl('v4.39.5')), 0, `${label}\n${r.detail}`);
+    assert.equal(requestsTo(r.calls, defaultsUrl(CQL_V4395_SHA)), 0, `${label}\n${r.detail}`);
+    assert.ok(
+      r.res.summaryMarkdown.split('\n').some((l) => key.test(l) && (value === undefined || l.includes(value))),
+      `${label}\n${r.detail}`,
+    );
+    assert.ok(
+      r.opened.some((op) => op.change.pin === 'gh'),
+      `${label}\n${r.detail}`,
+    );
+  }
 });
