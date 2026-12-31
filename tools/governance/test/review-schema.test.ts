@@ -1,5 +1,5 @@
 // Tests for the zero-I/O review-schema leaf (RFC-0000 REQ-GOV-031, REQ-GOV-032, REQ-GOV-033;
-// D8efc-002, D1062-001, P17; TC-0000-02 P4, N1, N11 to N14, N17, N42, N43, N48).
+// D8efc-002, D1062-001, P17; TC-0000-02 P4, N1, N11 to N14, N17, N42, N43, N48, N51).
 // The leaf is loaded through a guarded dynamic import so that, before it
 // exists, every test here fails by an assertion rather than a load error
 // (RFC-0008 REQ-BLD-043). Section titles come from the committed
@@ -384,6 +384,64 @@ test('REQ-GOV-032 N43 validateReviewReportContent rejects HTML comments, HTML bl
     extra: ['```text', '<!-- note -->', '<div>', '</details>', '<?xml version="1.0"?>', 'Title', '---', 'Title', '===', '```', '', 'Paragraph.', '', '---', ''],
   });
   assert.deepEqual(schema.validateReviewReportContent(REPORT_REL, fenced, sections), [], 'N43: the same lines inside a code fence must pass');
+});
+
+test('REQ-GOV-032 N43 validateReviewReportContent rejects a setext underline that is indented or carries trailing spaces, naming the underline line', async () => {
+  const schema = await loadSchema();
+  const sections = realSections(schema);
+
+  // Each case: lines appended after the last section body, and the underline line the defect must cite.
+  const cases: readonly [string, readonly string[], string][] = [
+    ['indented ---', ['Title', '  ---', ''], '  ---'],
+    ['--- with trailing spaces', ['Title', '---  ', ''], '---  '],
+  ];
+  for (const [label, extra, flagged] of cases) {
+    const content = validReport(sections, { extra });
+    const bodyStart = content.split('\n').length - extra.length;
+    const expectedLine = lineOf(content, flagged, bodyStart);
+    const defects = schema.validateReviewReportContent(REPORT_REL, content, sections);
+    const text = defects.map((d) => `${d.file}:${d.line}: ${d.message}`).join('\n');
+    assert.ok(
+      defects.some((d) => d.line === expectedLine),
+      `N43 ${label}: a defect must name the underline on line ${expectedLine}; got:\n${text}`,
+    );
+  }
+
+  // The same underlines inside a code fence pass.
+  const fenced = validReport(sections, { extra: ['```text', 'Title', '  ---', 'Title', '---  ', '```', ''] });
+  assert.deepEqual(schema.validateReviewReportContent(REPORT_REL, fenced, sections), [], 'N43: the same underlines inside a code fence must pass');
+});
+
+test('REQ-GOV-032 N51 validateReviewReportContent rejects a line holding the comment opener <!-- at any position outside code fences, naming that line', async () => {
+  const schema = await loadSchema();
+  const sections = realSections(schema);
+  const hidden = verdictFields('pass');
+
+  // Each case: a line holding the opener after other text, then fourteen passing field lines and a closing marker.
+  const cases: readonly [string, string][] = [
+    ['paragraph line ending in the opener', 'Reviewer note before the hidden block <!--'],
+    ['list item whose text starts with the opener', '- <!-- hidden verdict block'],
+  ];
+  for (const [label, opener] of cases) {
+    const extra = [opener, ...hidden, '-->', ''];
+    const content = validReport(sections, { extra });
+    const bodyStart = content.split('\n').length - extra.length;
+    const openerLine = lineOf(content, opener, bodyStart);
+    const defects = schema.validateReviewReportContent(REPORT_REL, content, sections);
+    const text = defects.map((d) => `${d.file}:${d.line}: ${d.message}`).join('\n');
+    const named = defects.filter((d) => d.line === openerLine);
+    assert.ok(named.length > 0, `N51 ${label}: a defect must name the opener on line ${openerLine}; got:\n${text}`);
+    assert.ok(
+      named.some((d) => /comment|<!--/i.test(d.message)),
+      `N51 ${label}: the defect on line ${openerLine} must name the HTML comment; got:\n${text}`,
+    );
+  }
+
+  // Positive control: the same lines inside a text fence pass.
+  const fenced = validReport(sections, {
+    extra: ['```text', 'Reviewer note before the hidden block <!--', '- <!-- hidden verdict block', ...hidden, '-->', '```', ''],
+  });
+  assert.deepEqual(schema.validateReviewReportContent(REPORT_REL, fenced, sections), [], 'N51: the opener on lines inside a text fence must pass');
 });
 
 test('REQ-GOV-032 REQ-GOV-033 parseReportVerdictBlock reads the verdict block of REV-<NNNN>-01 only', async () => {
