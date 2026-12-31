@@ -98,6 +98,7 @@ function pkg(): unknown {
       'ci:secret-scan': 'node tools/secret-scan.ts',
       'ci:versions': 'node tools/versions.ts',
       'ci:workflow-lint': 'node tools/workflow-lint.ts',
+      'test:git-preservation': 'node --test tools/git-preservation.test.ts',
       'dev:serve': 'node tools/serve.ts',
     },
   };
@@ -342,9 +343,20 @@ function reportJob(o: { needs?: string; ifLine?: string; perms?: string[] } = {}
   ];
 }
 
-/** A best-effort job (REQ-BLD-237): one runner, `continue-on-error: true`. */
-function bestEffortHead(name: string, runsOn: string, perms: string[] = READ): string[] {
-  return [`name: ${name}`, `runs-on: ${runsOn}`, 'continue-on-error: true', ...perms];
+/**
+ * A best-effort job (REQ-BLD-237): one runner, `continue-on-error: true`,
+ * `timeout-minutes` (20 unless `timeout` names another value; null: no key)
+ * and `contents: read` only unless `perms` says otherwise.
+ */
+function bestEffortHead(name: string, runsOn: string, perms: string[] = READ, timeout: string | null = '20'): string[] {
+  return [`name: ${name}`, `runs-on: ${runsOn}`, 'continue-on-error: true', ...(timeout === null ? [] : [`timeout-minutes: ${timeout}`]), ...perms];
+}
+
+const GIT_PRESERVATION_STEP: Step = run('Verify Git isolation for tests and descendants', ['npm run test:git-preservation']);
+
+/** test-macos's steps: test's steps, then the Git preservation trial (REQ-BLD-219, 237). */
+function testMacosSteps(): Step[] {
+  return [...testSteps(), GIT_PRESERVATION_STEP];
 }
 
 // platforms.yml: the required `test` job on Windows, the best-effort
@@ -352,7 +364,7 @@ function bestEffortHead(name: string, runsOn: string, perms: string[] = READ): s
 function platformsJobs(): Jobs {
   return {
     test: [...matrixHead(['windows-2025']), ...steps(...testSteps())],
-    'test-macos': [...bestEffortHead('test (xcode-27)', 'xcode-27'), ...steps(...testSteps())],
+    'test-macos': [...bestEffortHead('test (xcode-27)', 'xcode-27'), ...steps(...testMacosSteps())],
     'report-failure': reportJob(),
   };
 }
@@ -836,7 +848,10 @@ test('REQ-BLD-239 issues: write on platforms.yml test job fails, naming the job'
 
 test('REQ-BLD-239 issues: write on the best-effort platforms.yml test-macos job fails, naming the job', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
-    jobs['test-macos'] = [...bestEffortHead('test (xcode-27)', 'xcode-27', ['permissions:', '  contents: read', '  issues: write']), ...steps(...testSteps())];
+    jobs['test-macos'] = [
+      ...bestEffortHead('test (xcode-27)', 'xcode-27', ['permissions:', '  contents: read', '  issues: write']),
+      ...steps(...testMacosSteps()),
+    ];
   });
   assertFinding(check(t, files), REQ_239, PLATFORMS, 'test-macos', 'issues');
 });
@@ -979,16 +994,65 @@ test('REQ-BLD-237 a required platforms.yml job that runs on xcode-27 through a m
   assertFinding(check(t, files), REQ_237, PLATFORMS, 'test', 'xcode-27');
 });
 
-test('REQ-BLD-237 a platforms.yml job whose runs-on the check cannot resolve fails, naming the job and runs-on', (t) => {
-  const files = withJobs(PLATFORMS, (jobs) => {
-    jobs.test = ['runs-on: ${{ fromJSON(vars.PLATFORM_RUNNERS) }}', ...READ, ...steps(...testSteps())];
+for (const [what, runsOnLines] of [
+  ['an expression the check does not model', ['runs-on: ${{ fromJSON(vars.PLATFORM_RUNNERS) }}', ...READ]],
+  [
+    'an expression over an undefined matrix key',
+    ['runs-on: ${{ matrix.missing }}', ...READ, 'strategy:', '  fail-fast: false', '  matrix:', '    os: [windows-2025]'],
+  ],
+] as const) {
+  test(`REQ-BLD-239 a platforms.yml job whose runs-on is ${what} fails, naming the job and runs-on`, (t) => {
+    const files = withJobs(PLATFORMS, (jobs) => {
+      jobs.test = [...runsOnLines, ...steps(...testSteps())];
+    });
+    assertFinding(check(t, files), REQ_239, PLATFORMS, 'test', 'runs-on');
   });
-  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test', 'runs-on');
+}
+
+// TC-0008-101: each best-effort key REQ-BLD-237 fixes, broken one at a time.
+
+for (const [what, timeout] of [
+  ['timeout-minutes: 30', '30'],
+  ['no timeout-minutes', null],
+] as const) {
+  test(`REQ-BLD-237 a best-effort platforms.yml macOS job with ${what} fails, naming the job and timeout-minutes`, (t) => {
+    const files = withJobs(PLATFORMS, (jobs) => {
+      jobs['test-macos'] = [...bestEffortHead('test (xcode-27)', 'xcode-27', READ, timeout), ...steps(...testMacosSteps())];
+    });
+    assertFinding(check(t, files), REQ_237, PLATFORMS, 'test-macos', 'timeout-minutes');
+  });
+}
+
+for (const [what, perms, key] of [
+  ['contents: write', ['permissions:', '  contents: write'], 'contents'],
+  ['a second permission', ['permissions:', '  contents: read', '  actions: read'], 'actions'],
+] as const) {
+  test(`REQ-BLD-237 a best-effort platforms.yml macOS job holding ${what} fails, naming the job and ${key}`, (t) => {
+    const files = withJobs(PLATFORMS, (jobs) => {
+      jobs['test-macos'] = [...bestEffortHead('test (xcode-27)', 'xcode-27', [...perms]), ...steps(...testMacosSteps())];
+    });
+    assertFinding(check(t, files), REQ_237, PLATFORMS, 'test-macos', key);
+  });
+}
+
+test('REQ-BLD-237 a best-effort platforms.yml macOS job missing a step of its required twin fails, naming the job and the step', (t) => {
+  const files = withJobs(PLATFORMS, (jobs) => {
+    const list = testMacosSteps().filter((s) => !s.some((l) => l.trim() === 'npm test'));
+    jobs['test-macos'] = [...bestEffortHead('test (xcode-27)', 'xcode-27'), ...steps(...list)];
+  });
+  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test-macos', 'npm test');
+});
+
+test('REQ-BLD-237 a required platforms.yml job with continue-on-error: true fails, naming the job and continue-on-error', (t) => {
+  const files = withJobs(PLATFORMS, (jobs) => {
+    jobs.test = [...matrixHead(['windows-2025']), 'continue-on-error: true', ...steps(...testSteps())];
+  });
+  assertFinding(check(t, files), REQ_237, PLATFORMS, 'test', 'continue-on-error');
 });
 
 test('REQ-BLD-237 a best-effort platforms.yml job that runs on windows-2025 fails, naming the job and windows-2025', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
-    jobs['test-macos'] = [...bestEffortHead('test (windows-2025)', 'windows-2025'), ...steps(...testSteps())];
+    jobs['test-macos'] = [...bestEffortHead('test (windows-2025)', 'windows-2025'), ...steps(...testMacosSteps())];
   });
   assertFinding(check(t, files), REQ_237, PLATFORMS, 'test-macos', 'windows-2025');
 });
@@ -1041,7 +1105,10 @@ function withBootstrap(o: { timeout?: string | null; macTimeout?: string | null 
   const timeoutLine = (v: string | null | undefined): string[] => (v === null ? [] : [`timeout-minutes: ${v ?? '20'}`]);
   return withJobs(PLATFORMS, (jobs) => {
     jobs.bootstrap = [...matrixHead(['windows-2025', 'ubuntu-24.04', 'ubuntu-26.04']), ...timeoutLine(o.timeout), ...steps(...bootstrapSteps())];
-    jobs['bootstrap-macos'] = [...bestEffortHead('bootstrap (xcode-27)', 'xcode-27'), ...timeoutLine(o.macTimeout), ...steps(...bootstrapSteps())];
+    jobs['bootstrap-macos'] = [
+      ...bestEffortHead('bootstrap (xcode-27)', 'xcode-27', READ, o.macTimeout === undefined ? '20' : o.macTimeout),
+      ...steps(...bootstrapSteps()),
+    ];
     jobs['report-failure'] = reportJob({
       needs: 'needs: [test, bootstrap]',
       ifLine: reportIf([IF_NOT_CANCELLED, `(${IF_RESULT} || needs.bootstrap.result != 'success')`, IF_MAIN, IF_REPOSITORY]),
@@ -1165,11 +1232,11 @@ test('REQ-BLD-053 a run holding an expression with no closing braces fails, nami
   assertFinding(check(t, files), REQ_053, OTHER, 'pr-ok', 'expression ${{');
 });
 
-test('REQ-BLD-239 permissions write-all on platforms.yml report-failure fails too, naming write-all', (t) => {
+test('REQ-BLD-244 permissions write-all on platforms.yml report-failure fails too, naming write-all', (t) => {
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs['report-failure'] = reportJob({ perms: ['permissions: write-all'] });
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'report-failure', 'write-all');
+  assertFinding(check(t, files), REQ_244, PLATFORMS, 'report-failure', 'write-all');
 });
 
 test('REQ-BLD-239 a repository without platforms.yml fails, naming platforms.yml and report-failure', (t) => {
