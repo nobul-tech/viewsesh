@@ -1521,20 +1521,22 @@ function xmlTagsBalanced(xml: string): { ok: boolean; detail: string } {
   return stack.length === 0 ? { ok: true, detail: '' } : { ok: false, detail: `unclosed <${stack.join('>, <')}>` };
 }
 
-test('REQ-BLD-241 the printed plist passes plutil -lint on macOS', async () => {
+test('REQ-BLD-241 the printed plist passes plutil -lint on macOS', async (t) => {
   const mod = await loadModule();
   const r = await runMain(mod, ['--print-launchd', '--at', '06:05', ...FIXTURE_ARGS], { ...FIXTURE_DEPS, nodePath: ESCAPED_NODE });
   assert.equal(r.exitCode, 0, r.stderr);
   const plist = extractPlist(r.stdout);
   // On every OS: an XML property list whose tags nest, rooted at <plist> holding one <dict>.
   assert.match(plist, /^<\?xml version="1\.0" encoding="UTF-8"\?>\s*<!DOCTYPE plist PUBLIC /, 'the plist opens with the XML declaration and the plist DOCTYPE');
-  assert.match(plist, /<plist version="1\.0">\s*<dict>[\s\S]*<\/dict>\s*<\/plist>$/, 'the root <plist> holds one <dict>');
+  assert.match(plist, /<plist version="1\.0">\s*<dict>[\s\S]*<\/dict>\s*<\/plist>$/, 'the root <plist> holds a <dict>');
   const balanced = xmlTagsBalanced(plist);
   assert.ok(balanced.ok, `the plist's tags nest: ${balanced.detail}`);
   // On macOS, where plutil exists (REQ-BLD-080), plutil -lint must accept it too.
   if (process.platform === 'darwin') {
     const lint = spawnSync('plutil', ['-lint', '-'], { input: plist, encoding: 'utf8' });
     assert.equal(lint.status, 0, `plutil -lint accepts the plist: ${lint.stdout}${lint.stderr}`);
+  } else {
+    t.diagnostic(`${process.platform}: plutil -lint not run; plutil exists on macOS only (REQ-BLD-080)`);
   }
 });
 
