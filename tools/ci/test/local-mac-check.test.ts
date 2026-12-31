@@ -128,8 +128,12 @@ const UNLISTED_VALUE = 'viewseshsynthetic-unlisted';
 const CONFIG_PARAMETERS_VALUE = "'credential.helper'='store'";
 const TEMPLATE_MARKER = 'viewsesh-template-marker';
 
-/** Variables a step may see: the allow-list of REQ-BLD-240 and the variables the OS adds to every process. */
-const ALLOWED_CHILD_KEY = /^(?:PATH|HOME|TMPDIR|TEMP|TMP|USERPROFILE|LANG|LANGUAGE|LC_[A-Z]+|GIT_CONFIG_NOSYSTEM|GIT_TERMINAL_PROMPT)$/i;
+/**
+ * Variables a step may see: the allow-list of REQ-BLD-240, the GITHUB_PATH
+ * file the check sets for its stages, and the variables the OS adds to every
+ * process.
+ */
+const ALLOWED_CHILD_KEY = /^(?:PATH|HOME|TMPDIR|TEMP|TMP|USERPROFILE|LANG|LANGUAGE|LC_[A-Z]+|GIT_CONFIG_NOSYSTEM|GIT_TERMINAL_PROMPT|GITHUB_PATH)$/i;
 const OS_ADDED_KEYS: Record<string, string[]> = {
   // libuv copies these into every Windows child environment.
   win32: ['HOMEDRIVE', 'HOMEPATH', 'LOGONSERVER', 'SYSTEMDRIVE', 'SYSTEMROOT', 'USERDOMAIN', 'USERNAME', 'WINDIR'],
@@ -139,13 +143,16 @@ const OS_ADDED_KEYS: Record<string, string[]> = {
 /**
  * A step body run with `node -e`: appends the step name to the order file,
  * records its working directory, environment, HOME, TMPDIR, the clone's HEAD,
- * git's credential helpers and whether the parent's git template reached the
- * clone, then exits with the given code.
+ * git's credential helpers, whether the parent's git template reached the
+ * clone and the folder of its GITHUB_PATH file; then appends `addPath`, when
+ * given, to that file as a GitHub Actions step would, and exits with the
+ * given code.
  */
 const CAPTURE_SCRIPT = [
   "const fs = process.getBuiltinModule('node:fs');",
   "const cp = process.getBuiltinModule('node:child_process');",
-  'const [out, order, name, code] = process.argv.slice(1);',
+  "const path = process.getBuiltinModule('node:path');",
+  'const [out, order, name, code, addPath] = process.argv.slice(1);',
   "fs.appendFileSync(order, name + '\\n');",
   'const real = (p) => { try { return fs.realpathSync.native(p); } catch { return null; } };',
   "const git = (args) => { const r = cp.spawnSync('git', args, { encoding: 'utf8' }); return { status: r.status, stdout: r.stdout ?? '', error: r.error ? r.error.message : null }; };",
@@ -155,7 +162,9 @@ const CAPTURE_SCRIPT = [
   "  tmpReal: real(process.env.TMPDIR ?? ''),",
   "  helper: git(['config', '--get-all', 'credential.helper']), head: git(['rev-parse', 'HEAD']),",
   `  templateMarker: fs.existsSync('.git/info/${TEMPLATE_MARKER}'),`,
+  '  githubPathDirReal: process.env.GITHUB_PATH ? real(path.dirname(process.env.GITHUB_PATH)) : null,',
   '}));',
+  "if (addPath) fs.appendFileSync(process.env.GITHUB_PATH, addPath + '\\n');",
   'process.exitCode = Number(code);',
 ].join('\n');
 
@@ -176,17 +185,24 @@ interface Capture {
   helper: GitProbe;
   head: GitProbe;
   templateMarker: boolean;
+  githubPathDirReal: string | null;
 }
 
 const STEP_NAMES = ['alpha-step', 'beta-step', 'gamma-step'];
 
-/** Three capture steps; `codes[i]` is the exit code of step i. */
-function captureSteps(captureDir: string, codes: number[] = [0, 0, 0]): Step[] {
-  return STEP_NAMES.map((name, i) => ({
-    name,
-    command: process.execPath,
-    args: ['-e', CAPTURE_SCRIPT, path.join(captureDir, `${name}.json`), path.join(captureDir, 'order.txt'), name, String(codes[i] ?? 0)],
-  }));
+/** Three capture steps; `codes[i]` is the exit code of step i and `addPaths[i]` a folder step i writes to GITHUB_PATH. */
+function captureSteps(captureDir: string, codes: number[] = [0, 0, 0], addPaths: string[] = []): Step[] {
+  return STEP_NAMES.map((name, i) => {
+    const args = ['-e', CAPTURE_SCRIPT, path.join(captureDir, `${name}.json`), path.join(captureDir, 'order.txt'), name, String(codes[i] ?? 0)];
+    const add = addPaths[i];
+    return { name, command: process.execPath, args: add ? [...args, add] : args };
+  });
+}
+
+/** The PATH entries a captured step saw, whatever the case of its PATH key. */
+function capturedPath(cap: Capture): string[] {
+  const key = Object.keys(cap.env).find((k) => k.toUpperCase() === 'PATH');
+  return (key ? (cap.env[key] ?? '') : '').split(path.delimiter);
 }
 
 function readCapture(captureDir: string, name: string): Capture {
@@ -220,6 +236,7 @@ interface Layout {
   captureDir: string;
   parentHome: string;
   gitTrace: string;
+  parentGithubPath: string;
   parentEnv: Env;
 }
 
@@ -231,8 +248,9 @@ const toSlashes = (p: string): string => p.replace(/\\/g, '/');
  * steps, and a parent HOME whose git configuration names a credential helper
  * and a template directory holding a marker file. The parent environment
  * carries credentials, a proxy, git overrides (GIT_TRACE writes a file beside
- * them if any git process inherits it) and an unlisted variable; none may
- * reach the clone or a step.
+ * them if any git process inherits it), a GITHUB_PATH file of its own (never
+ * created; the check uses a file inside its temporary directory) and an
+ * unlisted variable; none may reach the clone or a step.
  */
 function layout(t: TestContext): Layout {
   const base = tempDir(t, 'viewsesh-lmc-');
@@ -244,7 +262,9 @@ function layout(t: TestContext): Layout {
   fs.writeFileSync(path.join(template, 'info', TEMPLATE_MARKER), 'parent git template\n');
   fs.writeFileSync(path.join(parentHome, '.gitconfig'), `[credential]\n\thelper = store\n[init]\n\ttemplateDir = ${toSlashes(template)}\n`);
   const gitTrace = path.join(base, 'git-trace.log');
+  const parentGithubPath = path.join(base, 'parent-github-path');
   const parentEnv: Env = {
+    GITHUB_PATH: parentGithubPath,
     PATH: process.env.PATH ?? '',
     HOME: parentHome,
     LANG: 'en_US.UTF-8',
@@ -255,7 +275,7 @@ function layout(t: TestContext): Layout {
     GIT_TRACE: gitTrace,
   };
   for (const name of SECRET_NAMES) parentEnv[name] = secretValue(name);
-  return { base, tmpRoot, stateDir: path.join(base, 'state'), captureDir, parentHome, gitTrace, parentEnv };
+  return { base, tmpRoot, stateDir: path.join(base, 'state'), captureDir, parentHome, gitTrace, parentGithubPath, parentEnv };
 }
 
 /** The parent variables of `layout` that the allow-list drops. */
@@ -347,6 +367,7 @@ test('REQ-BLD-240 buildChildEnv keeps only PATH, locale variables, the temporary
     GIT_TERMINAL_PROMPT: '1',
     GIT_DIR: '/Users/fixture-user/repo/.git',
     GIT_ASKPASS: '/usr/local/bin/askpass',
+    GITHUB_PATH: '/home/fixture-user/work/_temp/_runner_file_commands/add_path',
     HTTPS_PROXY: PROXY_VALUE,
     VIEWSESH_UNLISTED_SETTING: UNLISTED_VALUE,
   };
@@ -380,6 +401,7 @@ test('REQ-BLD-240 buildChildEnv on win32 also points USERPROFILE, TEMP and TMP a
     TEMP: 'C:\\Users\\fixture-user\\AppData\\Local\\Temp',
     LANG: 'en_US.UTF-8',
     GIT_ASKPASS: 'C:\\askpass.exe',
+    GITHUB_PATH: 'D:\\a\\_temp\\_runner_file_commands\\add_path',
     HTTPS_PROXY: PROXY_VALUE,
     VIEWSESH_UNLISTED_SETTING: UNLISTED_VALUE,
   };
@@ -505,6 +527,53 @@ test('REQ-BLD-240 runs the steps in order with the clone as working directory', 
   for (const cwd of cwds) assert.ok(isInside(cwd, tmpRootReal), `the step ran inside the run's temporary directory (${cwd})`);
   assert.equal(new Set(cwds).size, 1, 'every step ran in the same clone');
   for (const n of STEP_NAMES) assert.equal(readCapture(l.captureDir, n).head.stdout.trim(), mainRev, `${n} ran at the cloned revision`);
+});
+
+test("REQ-BLD-240 every stage gets a GITHUB_PATH file inside the temporary directory, never the parent's", async (t) => {
+  const mod = await loadModule();
+  const { bare } = bareFixture(t);
+  const l = layout(t);
+  const result = await mod.runLocalMacCheck({
+    repo: bare,
+    stateDir: l.stateDir,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir),
+    parentEnv: l.parentEnv,
+  });
+  assert.equal(result.ok, true);
+  const tmpRootReal = realDir(l.tmpRoot);
+  for (const name of STEP_NAMES) {
+    const cap = readCapture(l.captureDir, name);
+    assert.ok(cap.env.GITHUB_PATH, `${name} sees a GITHUB_PATH`);
+    assert.notEqual(cap.env.GITHUB_PATH, l.parentGithubPath, `${name} does not see the parent GITHUB_PATH`);
+    assert.ok(isInside(cap.githubPathDirReal, tmpRootReal), `${name}'s GITHUB_PATH file lies inside the run's temporary directory (${cap.env.GITHUB_PATH})`);
+  }
+  assert.ok(!fs.existsSync(l.parentGithubPath), 'the parent GITHUB_PATH file is never written');
+});
+
+test('REQ-BLD-240 a folder a stage writes to GITHUB_PATH is prepended to PATH for the later stages', async (t) => {
+  const mod = await loadModule();
+  const { bare } = bareFixture(t);
+  const l = layout(t);
+  const toolOne = path.join(l.base, 'tool-one');
+  const toolTwo = path.join(l.base, 'tool-two');
+  const result = await mod.runLocalMacCheck({
+    repo: bare,
+    stateDir: l.stateDir,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir, [0, 0, 0], [toolOne, toolTwo]),
+    parentEnv: l.parentEnv,
+  });
+  assert.equal(result.ok, true);
+  const [alpha, beta, gamma] = STEP_NAMES.map((n) => capturedPath(readCapture(l.captureDir, n)));
+  assert.ok(alpha !== undefined && beta !== undefined && gamma !== undefined);
+  assert.ok(!alpha.includes(toolOne) && !alpha.includes(toolTwo), 'the first stage sees neither folder');
+  assert.deepEqual(beta, [toolOne, ...alpha], "the next stage sees the first stage's folder prepended to PATH");
+  assert.deepEqual(
+    gamma,
+    [toolTwo, toolOne, ...alpha],
+    'the third stage sees the newest folder first, then the older one, each once, ahead of the original PATH',
+  );
 });
 
 test('REQ-BLD-240 child steps get a fresh temporary HOME that is removed after the run', async (t) => {
@@ -709,17 +778,21 @@ test('REQ-BLD-240 refuses an unknown option, naming it, before cloning or writin
   assert.ok(!fs.existsSync(path.join(l.stateDir, 'status.json')), 'no status file was written');
 });
 
-test('REQ-BLD-240 default steps are bootstrap, npm test and test:git-preservation, and package.json maps ci:local-mac-check', async () => {
+test('REQ-BLD-240 default steps after clone are bootstrap, fetch-gitleaks, versions, test and git-preservation, and package.json maps ci:local-mac-check', async () => {
   const mod = await loadModule();
   assert.equal(mod.DEFAULT_REPO, 'https://github.com/nobul-tech/viewsesh.git', 'the default repository is the public HTTPS URL');
   assert.deepEqual(mod.DEFAULT_STEPS, [
     { name: 'bootstrap', command: 'bash', args: ['scripts/bootstrap.sh'] },
+    { name: 'fetch-gitleaks', command: 'npm', args: ['run', 'ci:fetch-tool', '--', 'gitleaks'] },
+    { name: 'versions', command: 'npm', args: ['run', 'ci:versions'] },
     { name: 'test', command: 'npm', args: ['test'] },
     { name: 'git-preservation', command: 'npm', args: ['run', 'test:git-preservation'] },
   ]);
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
   assert.equal(pkg.scripts?.['ci:local-mac-check'], 'node tools/ci/src/local-mac-check.ts');
-  assert.ok(pkg.scripts?.['test:git-preservation'], 'the git-preservation script the default steps run exists');
+  for (const script of ['ci:fetch-tool', 'ci:versions', 'test:git-preservation']) {
+    assert.ok(pkg.scripts?.[script], `the ${script} script a default step runs exists`);
+  }
 });
 
 // ---------------------------------------------------------------- REQ-BLD-241
@@ -911,7 +984,7 @@ test('REQ-BLD-241 --print-launchd prints the install and remove commands and ins
   assert.deepEqual(listTree(stateParent), [], 'printing writes nothing, not even the state directory');
 });
 
-test('REQ-BLD-241 --print-launchd rejects an invalid --at or an unknown option with a message naming it', async (t) => {
+test('REQ-BLD-241 --print-launchd rejects an invalid --at, an unknown option or a run option (--repo, --ref) with a message naming it', async (t) => {
   const mod = await loadModule();
   const { bin, marker } = fakeLaunchctl(t);
   const spawned: string[] = [];
@@ -935,10 +1008,16 @@ test('REQ-BLD-241 --print-launchd rejects an invalid --at or an unknown option w
       assert.match(r.stderr, /HH:MM/, `${shown}: the message names the HH:MM format`);
       assert.equal(r.stdout, '', `${shown}: nothing but the error is printed`);
     }
-    const unknown = await run(['--att', '06:05']);
-    assert.notEqual(unknown.exitCode, 0, '--att is refused');
-    assert.ok(unknown.stderr.includes('--att'), `the message names --att:\n${unknown.stderr}`);
-    assert.equal(unknown.stdout, '', '--att: nothing but the error is printed');
+    for (const [option, value] of [
+      ['--att', '06:05'],
+      ['--repo', 'https://example.invalid/viewsesh.git'],
+      ['--ref', 'main'],
+    ] as const) {
+      const refused = await run([option, value]);
+      assert.notEqual(refused.exitCode, 0, `--print-launchd with ${option} is refused`);
+      assert.ok(refused.stderr.includes(option), `the message names ${option}:\n${refused.stderr}`);
+      assert.equal(refused.stdout, '', `${option}: nothing but the error is printed`);
+    }
   } finally {
     process.env.PATH = savedPath;
   }
@@ -946,10 +1025,42 @@ test('REQ-BLD-241 --print-launchd rejects an invalid --at or an unknown option w
   assert.ok(!fs.existsSync(marker), 'launchctl does not run');
 });
 
-test('REQ-BLD-241 npm run ci:local-mac-check -- --print-launchd fills in this Node, npm CLI, checkout, PATH and the default state directory', () => {
+/** The first folder on `pathValue` (this process's PATH by default) that holds `tool`, or undefined. */
+function folderOnPath(tool: string, pathValue: string = process.env.PATH ?? ''): string | undefined {
+  const exts = process.platform === 'win32' ? ['.exe', '.cmd', '.bat', ''] : [''];
+  return pathValue
+    .split(path.delimiter)
+    .filter(Boolean)
+    .find((dir) => exts.some((ext) => fs.existsSync(path.join(dir, tool + ext))));
+}
+
+/**
+ * On macOS and Linux, two new folders holding a `git` shim that runs the real
+ * git and a `python3` shim, put ahead of PATH, so the git and python3 folders
+ * the printed PATH must name are known and lie outside the system folders.
+ * Windows keeps PATH as it is.
+ */
+function toolShimPath(t: TestContext): string {
+  const current = process.env.PATH ?? '';
+  if (process.platform === 'win32') return current;
+  const realGitDir = folderOnPath('git', current);
+  assert.ok(realGitDir !== undefined, 'git is on PATH');
+  const dir = tempDir(t, 'viewsesh-lmc-shims-');
+  const gitDir = path.join(dir, 'git-bin');
+  const pythonDir = path.join(dir, 'python-bin');
+  fs.mkdirSync(gitDir);
+  fs.mkdirSync(pythonDir);
+  fs.writeFileSync(path.join(gitDir, 'git'), `#!/bin/sh\nexec '${path.join(realGitDir, 'git')}' "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(pythonDir, 'python3'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  return [gitDir, pythonDir, current].join(path.delimiter);
+}
+
+test('REQ-BLD-241 npm run ci:local-mac-check -- --print-launchd fills in this Node, npm CLI, checkout, the node, git and python3 folders of PATH and the default state directory', (t) => {
   const npmCli = npmCliScript();
+  const childPath = toolShimPath(t);
   const r = spawnSync(process.execPath, [npmCli, 'run', '--silent', 'ci:local-mac-check', '--', '--print-launchd'], {
     cwd: REPO_ROOT,
+    env: { ...process.env, PATH: childPath },
     encoding: 'utf8',
     timeout: 30_000,
   });
@@ -960,7 +1071,17 @@ test('REQ-BLD-241 npm run ci:local-mac-check -- --print-launchd fills in this No
   assert.equal(realDir(program[1] ?? ''), realDir(npmCli), 'then the npm CLI script that ran the command');
   assert.deepEqual(program.slice(2), ['run', 'ci:local-mac-check']);
   assert.equal(realDir(plistString(plist, 'WorkingDirectory')), realDir(REPO_ROOT), 'the job runs in this checkout');
-  assert.equal(pathOf(plist)[0], path.dirname(process.execPath), "PATH starts with this Node's directory");
+  const toolDirs = [path.dirname(process.execPath), folderOnPath('git', childPath), folderOnPath('python3', childPath)].filter(
+    (d): d is string => d !== undefined && !SYSTEM_PATH_SUFFIX.includes(d),
+  );
+  const printedPath = plistString(plistBlock(plist, 'EnvironmentVariables', 'dict'), 'PATH');
+  const python = folderOnPath('python3', childPath);
+  if (python !== undefined) assert.ok(printedPath.includes(python), `the python3 folder ${python} is on the LaunchAgent PATH (${printedPath})`);
+  assert.equal(
+    printedPath,
+    [...new Set(toolDirs), ...SYSTEM_PATH_SUFFIX].join(':'),
+    'PATH holds the node, git and python3 folders found on PATH, each once and in that order, then the macOS system folders',
+  );
   const commonGitDir = toSlashes(git(REPO_ROOT, ['rev-parse', '--path-format=absolute', '--git-common-dir'])).replace(/\/+$/, '');
   for (const key of ['StandardOutPath', 'StandardErrorPath']) {
     assert.equal(
