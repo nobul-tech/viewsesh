@@ -739,8 +739,11 @@ const VALID_RFC_REVIEW_FIELDS: readonly [string, string][] = [
   ['REPORT', 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.0-2026-12-30-16-00.md'],
 ];
 
-function buildFixtureReviewReport(rfc: string, slug: string): string {
-  const reportRel = `docs/engineering/reviews/rfcs/${rfc}-${slug}-review-v1.0-2026-12-30-16-00.md`;
+// A cited report carries the ROUND: and tallies of the pull request block that cites it (REQ-GOV-033): round 2 with a
+// complete ledger by default, matching VALID_RFC_REVIEW_FIELDS, or round 1 with no ledger.
+function buildFixtureReviewReport(rfc: string, slug: string, opts: { round?: '1' | '2'; timestamp?: string } = {}): string {
+  const round = opts.round ?? '2';
+  const reportRel = `docs/engineering/reviews/rfcs/${rfc}-${slug}-review-v1.0-${opts.timestamp ?? '2026-12-30-16-00'}.md`;
   return [
     `# RFC-${rfc} Review: ${slug} (v1.0)`,
     '',
@@ -752,15 +755,15 @@ function buildFixtureReviewReport(rfc: string, slug: string): string {
     '```text',
     'VERDICT: pass',
     `TARGET: rfcs/${rfc}-${slug}.md`,
-    'ROUND: 1',
+    `ROUND: ${round}`,
     'PASSES: 0, 1, 2, 3, 4',
     'SUBAGENTS: 5 dispatched, 5 completed',
     'OBJECTIONS: 0',
     'CORRECTIONS: 0',
-    'RISKS: 0 (0 resolved, 0 unresolved)',
-    'RECOMMENDATIONS: 0 (0 resolved, 0 unresolved)',
+    'RISKS: 1 (1 resolved, 0 unresolved)',
+    'RECOMMENDATIONS: 2 (2 resolved, 0 unresolved)',
     'UNRESOLVED-FEEDBACK: 0',
-    'DISPOSITION-LEDGER: none',
+    `DISPOSITION-LEDGER: ${round === '1' ? 'none' : 'complete'}`,
     'BLOCKING: none',
     `EVIDENCE: rfcs/${rfc}-${slug}.md`,
     `REPORT: ${reportRel}`,
@@ -870,9 +873,11 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews enforces ## RFC review on non-bot P
 test('REQ-GOV-025 REQ-HRN-180 checkPrReviews rejects non-passing, nonzero-blocking, incomplete or spoofed ## RFC review blocks without quoting raw PR text', (t) => {
   const rfcFile = 'rfcs/0005-agent-harness.md';
   const report05 = 'docs/engineering/reviews/rfcs/0005-agent-harness-review-v1.0-2026-12-30-16-00.md';
+  const report05Round1 = 'docs/engineering/reviews/rfcs/0005-agent-harness-review-v1.0-2026-12-30-16-05.md';
   const dir = makeTempTree(t, {
     'docs/engineering/reviews/RRR-TEMPLATE.md': REAL_RRR_TEMPLATE,
     [report05]: buildFixtureReviewReport('0005', 'agent-harness'),
+    [report05Round1]: buildFixtureReviewReport('0005', 'agent-harness', { round: '1', timestamp: '2026-12-30-16-05' }),
   });
   const base = docAndComplianceBody(rfcFile);
   const check = (rfcSection: string) =>
@@ -935,7 +940,7 @@ test('REQ-GOV-025 REQ-HRN-180 checkPrReviews rejects non-passing, nonzero-blocki
 
   // Strict RFC review contract grammars and cross-field invariants (RFC-0000 REQ-GOV-025).
   assert.equal(
-    check(buildRfcReviewBlock({ ROUND: '1', 'DISPOSITION-LEDGER': 'none', REPORT: report05 })).ok,
+    check(buildRfcReviewBlock({ ROUND: '1', 'DISPOSITION-LEDGER': 'none', REPORT: report05Round1 })).ok,
     true,
     'Round 1 with DISPOSITION-LEDGER: none must pass',
   );

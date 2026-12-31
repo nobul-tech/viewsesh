@@ -42,8 +42,11 @@
       "status": "failing",
       "tests": [
         "tools/ci/test/pr-body.test.ts",
+        "tools/governance/test/review-schema.test.ts",
         "tools/md-lint/test/pr-review-check.test.ts",
+        "tools/md-lint/test/pr-review-gate.test.ts",
         "tools/md-lint/test/pr-review-report.test.ts",
+        "tools/repo-check/test/review-reports-bounds.test.ts",
         "tools/repo-check/test/review-reports.test.ts"
       ],
       "note": "RFC-0000 v1.10 (D8326-016, D8efc-002, D1062-001, #420, #426) shipped the subagent-orchestrating rfc-reviewer loop, unified docs/engineering/reviews/ layout with single-source RRR-TEMPLATE.md, review-reports.ts (check:review and audit:reviews), 14th REPORT: field verification and pre-review decision-commit workflow; stays failing per P8 pending live CI environment proof (REQ-GOV-033) and automated REQ-GOV-034 proof. Linux PR CI runs npm run audit:reviews only through the full check job tracked in #244; until it lands, npm run check (local and pre-push) and ci:doc-review on cited reports enforce REQ-GOV-030 to 033."
@@ -123,6 +126,7 @@
         "tools/agent-sync/test/agent-write-perms.test.ts",
         "tools/agent-sync/test/sync.test.ts",
         "tools/ci/test/pr-body.test.ts",
+        "tools/md-lint/test/doc-review-exempt.test.ts",
         "tools/md-lint/test/dupes.test.ts",
         "tools/md-lint/test/pr-review-check.test.ts"
       ],

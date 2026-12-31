@@ -8076,8 +8076,11 @@
       "supersededBy": null,
       "tests": [
         "tools/ci/test/pr-body.test.ts",
+        "tools/governance/test/review-schema.test.ts",
         "tools/md-lint/test/pr-review-check.test.ts",
+        "tools/md-lint/test/pr-review-gate.test.ts",
         "tools/md-lint/test/pr-review-report.test.ts",
+        "tools/repo-check/test/review-reports-bounds.test.ts",
         "tools/repo-check/test/review-reports.test.ts"
       ]
     },
@@ -9074,6 +9077,7 @@
         "tools/agent-sync/test/agent-write-perms.test.ts",
         "tools/agent-sync/test/sync.test.ts",
         "tools/ci/test/pr-body.test.ts",
+        "tools/md-lint/test/doc-review-exempt.test.ts",
         "tools/md-lint/test/dupes.test.ts",
         "tools/md-lint/test/pr-review-check.test.ts"
       ]
@@ -34293,7 +34297,6 @@
             "tools/md-lint/test/pr-review-report.test.ts"
           ],
           "kinds": [
-            "environment",
             "example"
           ]
         }

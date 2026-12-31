@@ -10,7 +10,7 @@
 import path from 'node:path';
 import { isPlaceholderText } from '../../governance/src/decisions.ts';
 import { stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
-import { parseRfcReviewFilename } from '../../repo-check/src/review-reports.ts';
+import { parseRfcReviewFilename } from '../../governance/src/review-schema.ts';
 
 export const REQUIRED_SECTIONS = [
   'Summary',
