@@ -1,0 +1,277 @@
+# RFC-0005 Review: Agent harness (v1.35 revision), Round 2
+
+- Review of: `rfcs/0005-agent-harness.md` (v1.35, revised working tree)
+- Normative status: Non-normative review record (requirements live exclusively
+  in RFC-0005). Review replay kept in scratch; not committed and not cited as
+  a real review.
+
+## REV-0005-01: Round summary and verdict
+
+All 14 Round 1 findings verify as dispositioned on disk, so the ledger is
+complete. The revision adds one new requirement (`REQ-HRN-185`) and a new
+procedure (`REF-0005-10`, the write-scope check and the rollback of
+`REQ-HRN-183`), and 14 of the 16 new findings sit in that new text. The other
+two are on text the revision carried over from `HEAD` (`R2-COR-04`,
+`R2-REC-02`, both `[late-catch]`).
+
+```text
+VERDICT: fail
+TARGET: 3daf5793..7b70e668 + working tree (rfcs/0005-agent-harness.md v1.35 revision, #426)
+ROUND: 2
+PASSES: 0, 1, 2, 3, 4
+SUBAGENTS: 5 dispatched, 5 completed
+OBJECTIONS: 3
+CORRECTIONS: 5
+RISKS: 8 (2 resolved, 6 unresolved)
+RECOMMENDATIONS: 3 (1 resolved, 2 unresolved)
+UNRESOLVED-FEEDBACK: 8
+DISPOSITION-LEDGER: complete
+BLOCKING: R2-OBJ-01 (write-scope check assumes a single writer per worktree: concurrent or interrupted runs lose other work), R2-OBJ-02 (ref comparison fires on other worktrees' ref updates), R2-OBJ-03 (rollback of REQ-HRN-183 cannot reach a passing, contained state as written); R2-COR-01 (REQ-HRN-185 failure-clause precedence and binding steps undetermined in the row), R2-COR-02 (REQ-HRN-185 trigger narrower than the runs the RFC says the check contains), R2-COR-03 (Code reviewer prose narrower than REQ-HRN-045), R2-COR-04 (REQ-HRN-183 Claude Code form misses the tools allowlist), R2-COR-05 (REF-0005-10 steps 1, 5 and 6 have failure outcomes without actions)
+EVIDENCE: base 3daf5793 reviewer skill, profile and prompt (REQ-HRN-181); pinned HEAD 7b70e668 plus uncommitted working tree by replay design (no delta commits, ledger evidence cites files and sections); git diff HEAD over rfcs/0005-agent-harness.md, rfcs/0000-rfc-process.md, docs/engineering/rfcs/0005-agent-harness-{reference,test-plan}.md, docs/engineering/rfcs/0000-rfc-process-test-plan.md, docs/engineering/reviews/README.md, docs/features.json, agents/profiles/, agents/skills/{rfc-reviewer,pr-ship}/SKILL.md, tools/agent-sync/test/agent-write-perms.test.ts; corroboration in tools/agent-sync/src/sync.ts, tools/agent-hooks/src/test-first.ts, .claude/workflows/doc-review.js, docs/engineering/context-profiles.md, docs/engineering/harness-matrix.md, rfcs/0014-harness-evaluation.md, rfcs/0004-threat-model.md, rfcs/0041-github-issue-governance.md, docs/decisions.md (D8efc-002, D8efc-004, D2ffd-003, D1062-001, D8326-021, D7141-041, D7141-049, D2432-008, D40ff-008, D2882-026, D2882-032); agents:sync --check clean, governance:sync --check ok, trace --check ok, node --test agent-write-perms.test.ts 3 pass; throwaway-repository git 2.54.0 probes of the discard and ref steps
+```
+
+Deadlock circuit-breaker (`REQ-GOV-023`, `024`): not triggered. No Round 1 ID
+stays open. `openTotal` went from 14 (Round 1: 6 + 5 + 3) to 16 (Round 2:
+3 + 5 + 8), which is one non-decreasing transition; a second one in Round 3
+would trigger `needs-author`.
+
+## REV-0005-02: Subagent dispatch and consolidation
+
+- **Pinned revision:** `HEAD` `7b70e668` (the commit Round 1 reviewed) plus
+  the uncommitted working tree, against base `3daf5793`. The absence of delta
+  commits is how this replay is set up and is not a finding.
+- **Reviewer sources (`REQ-HRN-181`):** the `origin/main` (base) copies of the
+  skill, profile and role prompt; the worktree's own edited copies of
+  `agents/skills/rfc-reviewer/SKILL.md` and `agents/profiles/rfc-reviewer.md`
+  were treated as part of the change under review.
+- **Dispatch:** `5 dispatched, 5 completed`, zero retries. Pass 0 ran first
+  and returned localized findings (proceed); Passes 1 to 4 then ran
+  concurrently. All five were `general-purpose` workers on Opus 5.5 under
+  read-only instructions, each given only its pass rubric, its Round 1 IDs
+  and its narrow authorities.
+- **Raw findings:** 26 new raw findings (Pass 0: 3, Pass 1: 3, Pass 2: 8,
+  Pass 3: 8, Pass 4: 4) consolidated to 16.
+- **Duplicates merged:**
+  - `PASS0-COR-01` (b) + `PASS1-OBJ-01` + `PASS2-OBJ-01` + `PASS3-OBJ-01` +
+    `PASS4-RISK-01` + `PASS2-RISK-01` (crash window, same root cause: changes
+    are not attributed to the run) -> `R2-OBJ-01`.
+  - `PASS2-OBJ-02` + `PASS3-OBJ-02` -> `R2-OBJ-02`.
+  - `PASS4-OBJ-01` + `PASS3-REC-01` -> `R2-OBJ-03`.
+  - `PASS0-COR-01` (a) + `PASS2-OBJ-03` -> `R2-COR-01`.
+  - `PASS0-COR-01` (c) + `PASS2-COR-02` + `PASS3-COR-02` -> `R2-COR-02`.
+  - `PASS3-COR-01` + `PASS2-REC-01` -> `R2-COR-05`.
+  - `PASS0-REC-01` + `PASS4-REC-01` -> `R2-REC-01`.
+- **Reclassified (`REQ-GOV-022`):**
+  - `PASS2-OBJ-03` (binding steps live in a supplement that declares itself
+    non-normative) from `OBJ` to part of `R2-COR-01`. Requirement rows that
+    cite `REF-*` sections have accepted precedent (`RFC-0041` `REQ-ISS-001`,
+    `011`; `RFC-0019` `REQ-HCU-011`; Pass 0 and Pass 1 both checked), so the
+    placement alone is a choice between compliant designs. What stays
+    blocking is the determinacy defect: the row's two failure clauses conflict
+    and the row does not say which supplement steps bind.
+  - `PASS4-RISK-01` from `RISK` up into `R2-OBJ-01`: three other passes
+    showed the same mechanism contradicts the RFC's own parallel doc-review
+    text and destroys work, which is a design defect, not a residual risk.
+- **Routed to `doc-reviewer`, not counted:** `TC-0005-55` says "the
+  write-scope check of `TC-0005-57`"; the check is defined in `REF-0005-10`
+  and `TC-0005-57` tests it.
+- **Cross-pass trade-off noted:** every text fix below spends the
+  272-character margin of `R2-RISK-06`; the author should plan the Round 3
+  edit against the `code-agent` `harness` budget first.
+- **Orchestrator spot-checks (one claimed fix and one clean or evidence claim
+  per worker, on disk):** S9 lineage text at `rfcs/0005-agent-harness.md:1800`
+  (Pass 0); `code-agent` room `5272` at
+  `docs/engineering/context-profiles.md:12` (Pass 1); `sync.ts:2147`, `2176`
+  and `2244` (Pass 2: only `disallowedTools` and the double-quoted
+  `sandbox_mode` are checked, and only on drift); `REF-0005-10` step and
+  rollback line positions and the supplement's non-normative header (Passes
+  2 to 4); `.claude/workflows/doc-review.js:56` `parallel(...)` and
+  `rfcs/0005-agent-harness.md:360`, `1466` (Passes 0 to 4);
+  `rfcs/0014-harness-evaluation.md:1239-1247` list without `REQ-HRN-185`
+  (Passes 0, 4); `REQ-HRN-045` "writing only inside a temporary directory" at
+  L218 against L1482-1484 (Pass 0); `tools: Read, Grep, Glob` quotation in
+  `docs/research/7141-7-sweep-vendor-findings.md` (Pass 2). All held.
+
+## REV-0005-03: Consolidated findings
+
+Line numbers are working-tree lines. "New text" means the revision introduced
+it; `[late-catch]` marks text unchanged since `HEAD` that Round 1 did not
+report.
+
+### Pass 0: Specification precision, evidence and EARS verifiability
+
+```text
+[R2-COR-01] Pass 0 | rfcs/0005-agent-harness.md:265 (REQ-HRN-185); docs/engineering/rfcs/0005-agent-harness-reference.md:4,243-270 (REF-0005-10); docs/engineering/rfcs/0005-agent-harness-test-plan.md:78 (TC-0005-57) | Authority: RFC-0000 REQ-GOV-020, REQ-GOV-029, D40ff-008, D7141-041
+Finding: [ambiguity] [ears] REQ-HRN-185's two failure clauses conflict for one run and the row does not say which steps of REF-0005-10 bind. A run that both changes a ref and writes outside the boundary meets clause 1 ("stage nothing ..., discard the run's changes, report ..., and rerun the reviewer once") and clause 2 ("or a run changes a ref, then ... stop and hand the review to the session commander"). Only REF-0005-10 (step 4 before step 5, "leave the worktree as it is") and TC-0005-57 control (3) settle it, and that supplement's header says "Non-normative reference (requirements live exclusively in RFC-0005)". The row also omits steps TC-0005-57 tests as binding: the pre-launch commit of dirty work (control (4)), the compared ref set, and record validation. Two isolated test authors would write different oracles from the row, and a later edit to REF-0005-10 would change what the requirement demands without a new ID. New text.
+Evidence: L265 has both clauses with no precedence; reference.md L251-253 (step 4) and L258-263 (step 6) give the order; test-plan L78 controls (3) and (4) have no matching clause in the row.
+Resolution condition: REQ-HRN-185 states (1) that a ref change takes precedence (stop, no discard, hand over) and (2) each invariant its test cases rely on (clean tree before launch, the compared refs, the boundary test, discard, one rerun, validation before staging), or states that the numbered steps of REF-0005-10 are binding and change only with a new requirement ID; TC-0005-57 keeps one control per stated clause.
+```
+
+```text
+[R2-COR-03] Pass 0 | rfcs/0005-agent-harness.md:1482-1484 (Design, "Code reviewer") | Authority: RFC-0005 REQ-HRN-045 (frozen, narrowed by REQ-HRN-183), RFC-0000 REQ-GOV-020, P19
+Finding: [ambiguity] The revised sentence says the code reviewer, "apart from git-ignored scratch notes, writes only its review record". REQ-HRN-045 (L218) allows "writing only inside a temporary directory", REQ-HRN-183 only adds the review record to that, and agents/prompts/code-reviewer.md directs running requirements "in a temporary checkout of the head". A temporary checkout outside the repository is neither a git-ignored scratch note nor the review record, so the Design text forbids what the requirement and the prompt allow. New text (it replaced "It never edits, stages, commits or pushes").
+Evidence: L218 vs L1482-1484; agents/prompts/code-reviewer.md (temporary notes and temporary checkout lines).
+Resolution condition: L1482-1484 states the allowance as REQ-HRN-045 narrowed by REQ-HRN-183 gives it (a temporary directory, git-ignored scratch notes and the review record under docs/engineering/reviews/code/), or a new superseding row narrows REQ-HRN-045 with its own test-plan row.
+```
+
+### Pass 1: Problem framing, scope, UX and alternatives
+
+```text
+[R2-RISK-06] Pass 1 | rfcs/0005-agent-harness.md:792-800 ("Residual risk (code-agent harness headroom)"); docs/engineering/context-profiles.md:12 | Authority: P22, D8326-003, D8326-004, RFC-0005 REQ-HRN-254
+Finding: The R1-OBJ-03 fix leaves 272 characters above the RFC's own 5,000-character revisit trigger (room 5,272). Any Round 3 edit to RFC-0005 adding 273 or more characters trips the trigger again, and the fixes for the blockers in this report will. The residual-risk entry records only "v1.35 took the second action" and neither the remaining margin nor the durable first action (section-slicing rfcs/0005-agent-harness.md in agents/rules/harness.md). New text and new measurement.
+Evidence: 354,728 of 360,000 at context-profiles.md L12; 5,272 - 5,000 = 272.
+Resolution condition: after every Round 3 edit, npm run agents:sync -- --check exits 0 and context-profiles.md shows code-agent harness room of 5,000 or more; and either the section-slice action is taken, or the residual-risk entry states the measured room, an owner and the action that runs before #431.
+```
+
+```text
+[R2-REC-02] Pass 1 | rfcs/0005-agent-harness.md:88 onward (## Motivation, "The RFC also follows" list) | Authority: rfcs/TEMPLATE.md (## Motivation), D8efc-002
+Finding: [late-catch] The decision behind v1.35's three requirements (D8efc-002, with D8efc-004) and the problem it solves (review subagents could not save their reports) appear nowhere in Motivation; the problem is stated only inside an Alternatives entry. The list is unchanged since HEAD (the revision edited Motivation only to move the v1.6 and v1.7 history).
+Evidence: the Motivation list names D7141, D717a, D40ff, D65ce, D2882, D2432 and Df9cf decisions and no D8efc row.
+Resolution condition: one Motivation bullet cites D8efc-002 and D8efc-004 with the problem (within the R2-RISK-06 budget), or the ledger answers why Alternatives suffices.
+```
+
+### Pass 2: Architecture, data model, interfaces and bounded paths
+
+```text
+[R2-OBJ-01] Pass 2 | docs/engineering/rfcs/0005-agent-harness-reference.md:247-263 (REF-0005-10 steps 1, 2, 5, 6); rfcs/0005-agent-harness.md:265 (REQ-HRN-185) vs :360, :1463-1466 ("Doc reviewer"); docs/engineering/rfcs/0005-agent-harness-test-plan.md:78; agents/skills/pr-ship/SKILL.md step 3 | Authority: P23 ("Test concurrent effects"), P24, D8efc-002, D40ff-008, RFC-0005 REQ-HRN-015
+Finding: [ambiguity] The write-scope check treats every changed path in the worktree as the launched reviewer's own, yet nothing makes that reviewer the only writer, and RFC-0005 itself prescribes concurrent reviewers in one worktree. (a) Concurrent launches: step 5 passes only "If every path it lists lies inside the role's boundary" and step 6 discards the whole worktree against HEAD (git restore --staged --worktree -- . then git clean -f -d). With doc reviewers run in parallel (L360 ".claude/workflows/doc-review.js | Runs the doc reviewer over many files in parallel"; L1465-1466 "launching parallel doc-reviewer subagents"; doc-review.js L56 parallel(...)), or a code reviewer and a compliance verifier launched together under pr-ship step 3, each run's check lists the others' in-boundary record or fix as out of boundary, fails, and deletes it; the rerun collides again and escalates. (b) Nested launches: Antigravity pass workers dispatched as TypeName "rfc-reviewer" are themselves launches of a generated reviewer, and the row does not say whether the orchestrator runs the check (with its commit and push) or the outermost caller covers the batch. (c) Dirty and interrupted state: step 1's only exit is "commit that work and repeat this step", so work present before a launch, including another agent's or an out-of-boundary write left by a run whose caller stopped between steps 3 and 5, is committed with no boundary check; the step-2 outputs are only "kept", with no persisted form to resume from. TC-0005-57 has no concurrent, nested or interrupted case and its control (4) codifies the forced commit. New text; the parallel-launch text it contradicts is at HEAD.
+Evidence: reference.md L247-248, L254-263; RFC L360, L1465-1466; a throwaway-repository probe (git 2.54.0) in which a code-reviewer check saw a concurrent compliance record as "?? docs/engineering/reviews/compliance/rec.md" and the discard removed it.
+Resolution condition: REQ-HRN-185 states the rule for more than one writer: either launches under the check are serialized per worktree or each concurrent reviewer gets its own worktree at the commit under review (with L1465-1466 and the doc-review workflow named as consumers and aligned), or the check judges a batch against the union of its boundaries and discards only paths attributed to the failing run; it states that a review role's own nested launches are checked once by the outermost calling session; step 1 gives an alternative to committing work the caller does not own, and an unfinished earlier run's dirty paths go through steps 5 and 6 instead of step 1; TC-0005-57 adds a control with two concurrent in-boundary reviewers whose records both survive and a control for an interrupted run.
+```
+
+```text
+[R2-OBJ-02] Pass 2 | docs/engineering/rfcs/0005-agent-harness-reference.md:249-253 (REF-0005-10 steps 2 and 4); rfcs/0005-agent-harness.md:265 ("or a run changes a ref") | Authority: P23, P24, D40ff-008, engineering
+Finding: The ref comparison runs over refs shared by every linked worktree of the repository, so a commit, fetch or push in any other worktree during the review reads as "a run changes a ref": the calling session stops, leaves the reviewer's valid record uncommitted and hands the review to the session commander. This repository runs many linked worktrees on one ref store as its normal mode (AGENTS.md: "Edit in a git worktree"), so the stop fires on unrelated activity, and a control that fires routinely on other lanes' commits gets ignored. TC-0005-57 control (3) only covers a stub that creates a ref itself. New text.
+Evidence: step 2 snapshots git for-each-ref (all refs under refs/heads, refs/tags, refs/remotes); step 4 "If either output differs from the kept one, stop"; a throwaway probe showed for-each-ref output in a review worktree changing after a commit in a sibling worktree while HEAD there stayed unchanged; git worktree list on the reviewed repository shows dozens of linked worktrees.
+Resolution condition: REQ-HRN-185 and REF-0005-10 name the compared ref set and how an update owned by another worktree or a remote is told apart from the reviewer's (for example HEAD and this worktree's branch plus newly created branch and tag names, excluding branches checked out elsewhere per git worktree list --porcelain and refs/remotes), or run the reviewer in a private clone; TC-0005-57 adds a control in which a sibling worktree commits during the run and the check still passes.
+```
+
+```text
+[R2-COR-02] Pass 2 | rfcs/0005-agent-harness.md:265 (REQ-HRN-185 trigger) vs :1701-1705 ("The containing control is ..."), :1716-1722 (OpenCode residual risk); agents/skills/rfc-reviewer/SKILL.md (Antigravity TypeName "self" path); .claude/workflows/doc-review.js | Authority: P24, D8efc-002, D2432-008, RFC-0005 REQ-HRN-015, 041
+Finding: [ambiguity] REQ-HRN-185 binds only "When a session or mission launches a generated doc-reviewer, code-reviewer, compliance-verifier or rfc-reviewer subagent". The same roles also write records when run from their saved prompts, and the RFC relies on that route: the OpenCode residual risk says "the session that asked for the review runs the write-scope check around it" for a saved-prompt run, which no requirement row demands; the preferred Antigravity orchestrator path launches TypeName "self"; and the many-file doc-review workflow launches plain agent runs of the saved prompt. "Security and privacy" nevertheless presents the check as "the containing control". New text.
+Evidence: L265 trigger wording; L1716-1722; doc-review.js L56-57.
+Resolution condition: the trigger covers each of the four roles whether launched as a generated subagent or run from its saved prompt (REQ-HRN-015, 041), with one TC-0005-57 case on a non-generated launch; or "Security and privacy" and the OpenCode bullet state which runs are outside the check, each with owner and revisit trigger, so trigger and prose agree.
+```
+
+```text
+[R2-COR-04] Pass 2 | rfcs/0005-agent-harness.md:263 (REQ-HRN-183, Claude Code form); docs/engineering/rfcs/0005-agent-harness-test-plan.md:76 (TC-0005-55); tools/agent-sync/src/sync.ts:2147 | Authority: RFC-0000 REQ-GOV-020, REQ-GOV-029, RFC-0005 REQ-HRN-183
+Finding: [late-catch] [ears] The row requires generation "with file-write permission" and defines the Claude Code form as "no disallowedTools key". Claude Code's other restriction is a tools allowlist: tracked research quotes the vendor, "Give a custom subagent in .claude/agents/ only tools: Read, Grep, Glob. Now it's a reviewer that can't edit anything", the form this repository once planned to emit. A definition carrying such a tools line satisfies the stated form, the check at sync.ts L2147 and every TC-0005-55 control while lacking write permission, so the row's outcome and its oracle disagree. The form dates from HEAD (reworded, not changed in substance, by the revision); Round 1 fixed the equivalent gap for Codex quoting only.
+Evidence: L263; docs/research/7141-7-sweep-vendor-findings.md (V-14, C-12); sync.ts L2147 tests only /^disallowedTools:/m.
+Resolution condition: the Claude Code form reads no disallowedTools key and either no tools key or a tools list that includes Write and Edit (or equivalent); TC-0005-55 adds the planted tools: Read, Grep, Glob negative control (checked-in and template); the F-HRN-179 note lists the case until the code lands.
+```
+
+```text
+[R2-RISK-04] Pass 2 | rfcs/0005-agent-harness.md:263 (issue-writer write-enabled), :265 (four roles), :1709-1715 (Unconfined write) | Authority: P24, D8efc-002, RFC-0041 REQ-ISS-016
+Finding: issue-writer is generated with full write permission while RFC-0041 REQ-ISS-016 scopes it to read, scratch-write and shell tools, which allows no tracked-file change. No write-scope check covers its launches and the unconfined-write residual risk speaks only of "a review subagent". New text for the risk entry; the grant itself is at HEAD.
+Evidence: sync.ts SUBAGENTS entry for issue-writer (readonly false, write_file and edit_file); L265 lists four roles.
+Resolution condition: REQ-HRN-185 (or REQ-ISS-016 by a new row) gives issue-writer an empty tracked-path boundary under the same check, or the residual-risk bullet names issue-writer with owner and revisit trigger.
+```
+
+### Pass 3: Security, hostile input, privacy and forensic integrity
+
+```text
+[R2-COR-05] Pass 3 | docs/engineering/rfcs/0005-agent-harness-reference.md:247-248, 254-263 (REF-0005-10 steps 1, 5, 6) | Authority: D40ff-008, RFC-0000 REQ-GOV-020
+Finding: [ears] Three steps of the check name a failure outcome with no action. Step 6 ends "Run the status command again and confirm it prints nothing" and says nothing for the case that it prints something, which the prescribed discard can cause: git clean -f -d skips an untracked nested repository ("Skipping repository ..."), so a reviewer that runs git init in a new directory outside its boundary leaves the confirmation failing. Step 5 validates the record and then stages it, with no branch for a failed npm run check:review or for a run that wrote no record (an empty status passes vacuously). Step 1 repeats "commit that work and repeat this step" with no bound. New text.
+Evidence: reference.md L258-263 (probe note covers "untracked files and directories" only); throwaway probe: status after restore and clean still printed "?? outside/nested/".
+Resolution condition: step 6 names the action when the confirmation fails (for example stop as in step 4 and hand the status output to the session commander) and either removes nested repositories (git clean -f -f -d) or states that it leaves them; step 5 names the action on validation failure and on a missing record; step 1 has a bounded retry before escalation; TC-0005-57 gains a nested-repository negative control.
+```
+
+```text
+[R2-RISK-01] Pass 3 | rfcs/0005-agent-harness.md:1709-1715 (Residual risks, "Unconfined write"); docs/engineering/rfcs/0005-agent-harness-reference.md:251-257 | Authority: RFC-0004 T16, P14, D8efc-002
+Finding: The residual risk lists .git/ contents only as not covered. It omits that writes under .git/ blind the check itself: an index flag (assume-unchanged or skip-worktree) or an info/exclude entry hides a changed or new in-repository path from the check's git status and from the discard, and a core.fsmonitor setting runs a command during that git status, before the commit hooks and push that follow a pass. A hidden change to an executable path then survives a passing check. New text.
+Evidence (throwaway repository, git 2.54.0): status printed nothing for a modified file under each index flag; a skip-worktree file kept its changed content after restore and clean; an excluded untracked file survived git clean -f -d; a configured fsmonitor command ran during git status.
+Resolution condition: REF-0005-10 also compares, before and after the run, the index flags (git ls-files -v), info/exclude, the repository and worktree config and the hooks directory, and runs its git commands with fsmonitor disabled; or the residual-risk entry states this blinding and code-execution path with owner and revisit trigger; TC-0005-57 gains at least the index-flag negative control.
+```
+
+```text
+[R2-RISK-02] Pass 3 | docs/engineering/rfcs/0005-agent-harness-reference.md:258-263 (step 6), :272-275 (rollback preamble) | Authority: P7, P8, D40ff-008, RFC-0004 T16
+Finding: The discard is irreversible and keeps only path names, while the residual risk's revisit trigger and the session commander's rollback decision rest on judging what an out-of-boundary write was (mistake or injection, and what it changed). New text.
+Evidence: step 6 "Keep the status output, then discard everything the run changed"; porcelain status carries paths only.
+Resolution condition: before discarding, step 6 saves the run's diff against HEAD and the listed untracked files to the calling session's git-ignored scratch for the session commander; or the loss of evidence is recorded as a residual risk with owner and revisit trigger.
+```
+
+```text
+[R2-RISK-03] Pass 3 | docs/engineering/rfcs/0005-agent-harness-reference.md:264-267 (step 7); rfcs/0005-agent-harness.md:265 ("report the role and paths on the pull request or issue") | Authority: P11, D7141-029, RFC-0004 T15, T16, RFC-0005 REQ-HRN-071
+Finding: Step 7 posts path names chosen by a possibly steered run verbatim in a public pull request or issue comment, with no sanitizing or length bound. File names can carry corpus text, personal data or mention and link markup, and RFC-0004 T15 leaves issue and pull request comments unscanned. New text.
+Evidence: step 7 reports "each out-of-boundary path from the kept output", which is raw porcelain status.
+Resolution condition: step 7 reports paths in a sanitized form (count plus a safe-character, length-bounded rendering in code spans, or path hashes) and keeps raw paths in the calling session's scratch; or the residual risks record this publication channel with owner and revisit trigger.
+```
+
+### Pass 4: Operability, rollout, migration and verification
+
+```text
+[R2-OBJ-03] Pass 4 | docs/engineering/rfcs/0005-agent-harness-reference.md:272-289 (REF-0005-10, "Rollback of REQ-HRN-183") | Authority: P24 ("verify replacements/rollback per surface, migrate every consumer"), D2432-008, D40ff-008
+Finding: The rollback cannot reach the state it aims for as written. (a) Step 2 requires npm run agents:sync -- --check and npm run check to exit 0, but the steps never retire the write-form check in tools/agent-sync/src/sync.ts (subagentWritePermissionDefect), tools/agent-sync/test/agent-write-perms.test.ts or the F-HRN-179 mapping, all of which fail on the restored read-only frontmatter. (b) Step 1 restores frontmatter for three roles on three harnesses only: the role prompts, agents/skills/{rfc-reviewer,pr-ship}/SKILL.md, docs/engineering/reviews/README.md and the Codex developer instructions generated from them still tell reviewers to write their own record, which a reviewer with shell access can still do, and Codex had no native field at base, so its read-only state lived only in the prompt text the rollback leaves changed; doc-reviewer's added write_file on Antigravity also stays. (c) "Retest after any repair: rerun step 2" checks generated text only; no per-harness check shows a restored reviewer is denied a write. New text.
+Evidence: sync.ts L2143-2177 and L2244 (unchanged by the revision); git diff 3daf5793 on .codex/agents/rfc-reviewer.toml (base: "Keep the working tree, index and refs unchanged"; now: write the report under docs/engineering/reviews/rfcs/) and on the doc-reviewer tools list in sync.ts.
+Resolution condition: the rollback lists (1) retiring or superseding the sync.ts write-form check, agent-write-perms.test.ts and the F-HRN-179 mapping in the same fix pull request; (2) restoring the calling-session-writes instructions in the role prompts, skills, README and generated Codex instructions, and doc-reviewer's Antigravity tools or the reason it keeps write_file; (3) a per-harness check that a restored generated reviewer is denied a write, or the surfaces left unverified with owner.
+```
+
+```text
+[R2-RISK-05] Pass 4 | docs/features.json (F-HRN-179 note); rfcs/0005-agent-harness.md:1724-1731, :1762-1765; docs/engineering/rfcs/0005-agent-harness-test-plan.md:76,78 | Authority: P8 ("Unproved features stay failing w/ issue"), D65ce-039, D8326-010
+Finding: The pending proofs the F-HRN-179 note names (single-quoted Codex sandbox_mode and source-drift --check cases, the TC-0005-57 cases, the live write trials) have no open issue that outlives #426, the note omits the CRLF inputs TC-0005-55 now specifies (the test file has none), and the live trials sit "outside the proof of REQ-HRN-183", so features:check will accept passing once the listed tests pass; the "before F-HRN-179 moves to passing" triggers in the residual risk and in Unresolved questions depend on memory. New text for the note and test plan.
+Evidence: features.json note; agent-write-perms.test.ts has double-quote cases only and no CRLF or source-drift case; trace --check lists REQ-HRN-185 as untested.
+Resolution condition: each pending item, CRLF included, is named in the F-HRN-179 note and tracked by an open issue; the live-trial gate is enforced mechanically or the residual-risk owner records that nothing enforces it; or the gap is recorded as a residual risk with owner and revisit trigger.
+```
+
+```text
+[R2-REC-01] Pass 4 | docs/engineering/rfcs/0005-agent-harness-test-plan.md:78 (TC-0005-57); rfcs/0014-harness-evaluation.md:1239-1247 ("Model-judged requirements") | Authority: RFC-0014 REQ-HRN-236, D8326-010, P8
+Finding: TC-0005-57 proves REQ-HRN-185 through REQ-HRN-236 behavioural cases at a pass^3 of 1, but REQ-HRN-236 applies to the requirements RFC-0014 lists under "Model-judged requirements" (REQ-HRN-045, 053, 266, 059, REQ-BLD-097, 098), and REQ-HRN-185 is not listed, so the behavioural level may never schedule it. TC-0005-50 (REQ-HRN-178) has the same shape, which is why this is a recommendation. New text; RFC-0014 is untouched.
+Evidence: RFC-0014 L1241-1247.
+Resolution condition: REQ-HRN-185 is added to that list in a tracked follow-up (issue or Unresolved questions entry with owner), or TC-0005-57 names how the evaluation harness picks the case up, or the ledger answers why the listing is unnecessary.
+```
+
+## REV-0005-04: Disposition Ledger audit
+
+Every Round 1 ID has a row with an allowed disposition, and every `Fixed`
+blocker was verified on disk by its pass worker and by the orchestrator's
+read of the full diff. No private path, personal address or transcript text
+appears in the ledger (`P11`). `DISPOSITION-LEDGER: complete`.
+
+| ID | Code | Disposition | Audit | Evidence on disk |
+| --- | --- | --- | --- | --- |
+| R1-COR-01 | COR | Fixed | verified | `rfcs/0005-agent-harness.md:1800` S9 reads "`D1062-001` superseding `D2ffd-003`"; `docs/decisions.md` rows `D8326-021` -> `D2ffd-003` -> `D1062-001` |
+| R1-COR-02 | COR | Fixed | verified, all six parts | Context profiles rows L776, L778; "Code reviewer" L1482-1484 (its new wording is `R2-COR-03`); compliance verifier bullet marks read-only as pre-v1.35; "Write-enabled subagents" replaces the read-only paragraph; Cursor `readonly` question moved to `REF-0005-03`; `RFC-7` L582 and Skills `rfc-reviewer` L1126 name `REQ-GOV-030` to `034`. Remaining "read-only" hits are frozen rows `REQ-HRN-179`, `281` and the historical mark |
+| R1-COR-03 | COR | Fixed | verified | `REQ-HRN-184` L264 failure clause covers the runtime `lint:dupes` outcome only; `TC-0005-56` adds prefix-collision, cross-boundary and regression controls. The ledger's probe is partly confirmed: `dupes.test.ts` covers `reviews-notes.md` and the cross-boundary case, not yet `reviews-other/` (implementation gap; `F-HRN-179` stays `failing`) |
+| R1-COR-04 | COR | Fixed | verified | test plan L25, L62, L72 carry the `P19` narrowing pointers and L73 the 14-field extension pointer; `TC-0000-01` exists; frozen IDs unchanged |
+| R1-COR-05 | COR | Fixed | verified | `REQ-HRN-183` names its `[environment]` subject; `TC-0005-55` separates the spawned-CLI case, the unit read and the live trial; test rename at `agent-write-perms.test.ts:228`; `node --test` 3 pass; `trace -- --check` ok |
+| R1-OBJ-01 | OBJ | Fixed | verified | `## Alternatives` L1629-1659: five v1.35 entries with no-change options, narrower options, drawbacks and owner-bound reversal triggers; earlier entries moved losslessly to `REF-0005-11` |
+| R1-OBJ-02 | OBJ | Fixed | verified (resolution option (b)) | `REQ-HRN-184` keeps the `D8efc-002` glob without the "dated review records" label; blind spot recorded in Alternatives; RFC-0000 `REQ-GOV-031` (new on this branch, so amendable in place) relies on independent review; restatements updated |
+| R1-OBJ-03 | OBJ | Fixed | verified | `context-profiles.md:12` `code-agent` 354,728 of 360,000, room 5,272 (recomputed from its parts); `agents/profiles/rfc-reviewer.md` adds `RRR-TEMPLATE.md` and drops "read-only"; `agents:sync -- --check` clean. Thin margin carried as `R2-RISK-06` |
+| R1-OBJ-04 | OBJ | Fixed | verified | `REQ-HRN-183` L263 narrows `045` and covers every emitted definition including `hook-writer`; per-role boundaries in `REQ-HRN-185` and `REF-0005-10`; `issue-writer` left to `REQ-ISS-016` (gap carried as `R2-RISK-04`) |
+| R1-OBJ-05 | OBJ | Fixed | verified (RFC side) | Codex form names both quote styles; failure clause covers generated and checked-in definitions; `TC-0005-55` adds quote and source-drift controls. Code still checks double quotes and drifted files only (`sync.ts:2176`, `2244`), disclosed in the `F-HRN-179` note, feature `failing` |
+| R1-OBJ-06 | OBJ | Fixed | verified, parts (a) to (d) | "Write-enabled subagents" and "Residual risks" L1688-1731; `REQ-HRN-185`; `REF-0005-10` check and rollback; Antigravity write exposure disclosed at L1607 and L1697-1699; T16 mapping in Unresolved questions. The new control's own defects are `R2-OBJ-01` to `03`, `R2-COR-01`, `02`, `05` and `R2-RISK-01` to `03` |
+| R1-RISK-01 | RISK | Residual risk recorded | accepted | OpenCode bullet L1716-1722 has interim control, owner (session commander, `#431`) and revisit trigger; engages the finding directly. Its "runs the write-scope check" wording against the row's trigger is `R2-COR-02` |
+| R1-RISK-02 | RISK | Residual risk recorded | accepted | Live write trials bullet L1724-1731: mechanism confirmed at `docs/engineering/harness-matrix.md:62`, compensating control, owner, issues `#216` and `#431` open, revisit trigger. Enforcement of the trigger is `R2-RISK-05` |
+| R1-REC-01 | REC | Fixed | verified as text | `TC-0005-55` states the three operating systems and CRLF inputs; `F-HRN-179` note cites `#216`. The test file has no CRLF case yet (`R2-RISK-05`) |
+
+## REV-0005-05: Verification evidence
+
+- **Pinned revision:** `git rev-parse HEAD` in the reviewed worktree returned
+  `7b70e668` (full 64-hex id, as in the Round 1 report); base `3daf5793`.
+- **Scope:** `git status --short` in the reviewed worktree listed the same 34
+  modified paths before the review, after each worker and after this report
+  was written; nothing in the worktree changed.
+- **Read by the orchestrator:** the full `git diff HEAD` of
+  `rfcs/0005-agent-harness.md`, `rfcs/0000-rfc-process.md`, both test plans,
+  the reference supplement, `docs/engineering/reviews/README.md`,
+  `docs/features.json`, `agents/profiles/`, `agents/skills/` and
+  `tools/agent-sync/test/agent-write-perms.test.ts`; the Round 1 report and
+  the ledger in full; targeted greps for each spot-check in REV-0005-02.
+- **Read-only commands run by workers:** `npm run agents:sync -- --check`
+  ("check clean", always-loaded text within 36,000 on three harnesses),
+  `governance:sync -- --check` (ok), `trace -- --check` (ok, lists
+  `REQ-HRN-185` as untested, expected for a new row),
+  `node --test tools/agent-sync/test/agent-write-perms.test.ts` (3 pass),
+  `npm run rfc` slices of RFC-0000, RFC-0005, RFC-0014 and RFC-0041.
+- **Probes:** the discard, nested-repository, index-flag, exclude, fsmonitor
+  and sibling-worktree ref cases were run by the Pass 3 worker in throwaway
+  repositories outside the reviewed worktree (git 2.54.0).
+- **Clean checks confirmed:** generated files are in step with their sources;
+  `REQ-GOV-031`, `REQ-HRN-183` and `REQ-HRN-184` are absent at base, so their
+  in-place amendment breaks no frozen ID; `Versions:` keeps three inline
+  entries; the moves to `REF-0005-07` to `09` and `11` are lossless;
+  `F-HRN-179` stays `failing` (`P8`); the `test-first` scope statement matches
+  `tools/agent-hooks/src/test-first.ts`; zero new dependencies (`P13`).
+- **Not verified:** live harness launches of the generated reviewers (outside
+  a review's reach and recorded by the RFC as a residual risk); RFC-0001,
+  RFC-0007 and RFC-0016, which the revision does not touch, were not read.

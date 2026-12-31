@@ -1,0 +1,363 @@
+# [mission]: Round 2 report on the RFC-0008 v1.43 amendment
+
+v1.0 (2026-12-31). Independent `rfc-reviewer` Round 2 (`REQ-GOV-021` to
+`025`, `D8326-016`). Review replay in a throwaway worktree: this report stays
+in scratch and is not a recorded review. The change stays with its author.
+
+- Target: `rfcs/0008-repository-build-release.md` v1.43 with its test plan,
+  the citation repoints in RFC-0001, RFC-0004 and RFC-0014, and decision rows
+  `D2f16-010`, `011`, `012`, `014`. Base `c5e9107b`; Round 1 commit
+  `138f49d1571635cd56e8cc0b0d23559652a4a375ad72cc1501e8985e3048b8d4`; the
+  Round 2 revision is the uncommitted working tree over that commit (22
+  modified files, by the setup of this run; no delta commits to inspect).
+- Passes: Pass 0 first and alone (`HALT: no`), then Passes 1 to 4 in
+  parallel, each an isolated read-only `general-purpose` worker on
+  `claude-opus-5-5`. 5 dispatched, 5 completed, 0 retries.
+- Result: `VERDICT: fail`. Of 30 Round 1 items, 26 verify on disk and 4 stay
+  open (1 objection, 2 corrections, 1 recommendation). New in Round 2:
+  6 corrections, 10 risks, 7 recommendations.
+
+Abbreviations: `R8` = `rfcs/0008-repository-build-release.md`; `TP` =
+`docs/engineering/rfcs/0008-repository-build-release-test-plan.md`; `DEC` =
+`docs/decisions.md`; `R4` = `rfcs/0004-threat-model.md`. Line numbers are
+working-tree lines. Each table row is one long line.
+
+## What is sound
+
+- The two Round 1 objections on `REQ-BLD-274` are resolved in text: the row
+  covers Actions only, reads no decision ID, applies to every Action, and a
+  major-line change needs a changed record file (`R8:315`); the advisory
+  block is its own unconditional row `REQ-BLD-277` (`R8:316`); `pin-bump`
+  stays in the pinned major line (`R8:314`, `R8:979-982`).
+- `REQ-BLD-275` now binds the fix to the npm package, the merge-base version
+  and the entry's first patched version, does its own lookup, and drops
+  repository-level advisories and pull-request text (`R8:301`). Missing pages
+  fail safe (no fast track).
+- `REQ-BLD-277` judges each entry alone, bounds pagination at 10 pages,
+  takes the version from the resolved release tag and fails closed on what
+  it cannot parse. `TC-0008-115` replays the recorded response, and its
+  arithmetic checks out for `v4.39.5`, `v3.28.0`, `v2.27.0`, `v4.39.7` and
+  `v3.39.7`.
+- Sources S23 to S25 and S27 match the live APIs (Pass 0 re-ran each lookup
+  on 2026-12-31): bundle versions, three repository advisories with the
+  recorded entries, twelve `ws` advisories, four OSV records rated `HIGH`.
+- Every failure clause of `REQ-BLD-270` to `277` names an exit status, an
+  owner, an action and a retest; attempt counts and page limits are explicit.
+- `REQ-GOV-016` holds against the base for all four touched RFCs (three
+  inline entries, oldest archived verbatim, frontmatter equal to the newest
+  entry). `docs/features.json` keeps the affected features `failing`.
+- No hygiene problem (`P11`, `P25`) and no `D7141-038` claim in the added
+  text. Token scope is unchanged (`pull_request`, `contents: read`).
+
+## Disposition Ledger audit
+
+The ledger has a row for each of the 30 Round 1 IDs, each disposition is one
+its code allows, and it holds no private path, personal address or transcript
+text. Every `Fixed` blocker was checked on disk by a pass worker; the
+orchestrator re-checked the four open items and the items marked below.
+
+| ID | Ledger | Round 2 result | Evidence or unmet part |
+| --- | --- | --- | --- |
+| R1-OBJ-01 | Fixed | resolved | Parts (a) to (d) at `R8:315`, `R8:316`, `R8:1060-1085`; control for `zizmorcore/zizmor-action` at `TP:125`, `TP:126`. Accepted on the merits without a ruling: the narrowing to Actions is the stricter reading, is stated openly and matches the Round 1 suggested ruling; the open scope is R2-RISK-07. |
+| R1-OBJ-02 | Fixed | resolved | (i) `R8:314` "in the pinned major line"; (ii) `R8:315` record-file change, negative control at `TP:125`; (iii) `R8:980-982`; `v5.0.0` fixture ignored at `TP:124`. |
+| R1-OBJ-03 | Fixed | **open** | Row text meets every binding (`R8:301`). The condition also asked `TC-0008-116` for "a negative control for each binding"; the repository-level-advisory binding has none (`TP:127` holds no such case; orchestrator-verified by grep), while the ledger claims "One negative control per binding". |
+| R1-COR-01 | Fixed | resolved | `R8:316`; `TP:126` replays S24 with all four controls. A new gap in the package match is R2-COR-04. |
+| R1-COR-02 | Fixed | **open** | Fields, case rule and the `medium`/`moderate` mapping are in `R8:301`, and `TP:127` has the OSV `HIGH` positive and the `medium`/`MODERATE` negative. Unmet: the row does not name each source's value set, so `low` falls under "an absent or unrecognized value as `none`" while `TP:127` says "`low` ratings exit 1 the same way" as the case that names its severity. |
+| R1-COR-03 | Fixed | resolved | `R8:311` defines present and stale from the two files; controls at `TP:128`. |
+| R1-COR-04 | Fixed | resolved | `R8:304`, `R8:305`, `R8:314`; attempt counts at `TP:121`, `TP:122`. The fix for part (b) opens R2-COR-02. |
+| R1-COR-05 | Fixed | resolved | `R8:314` source, fast-track condition, exclusion and GHSA ID in the body; cases at `TP:124`. The gate side is R2-COR-05. |
+| R1-COR-06 | Fixed | resolved | Two rows `R8:315`, `R8:316`, own test rows, prose agrees at `R8:1078-1085` and `R8:2522-2525`. |
+| R1-COR-07 | Fixed | **open** | All RFC citations are repointed and logged (RFC-0001 v1.24, RFC-0004 v1.33, RFC-0014 v1.15); `TP:101` and `R8:2603-2614` are right. Unmet: `docs/research/README.md:49` still cites "(REQ-BLD-129, D7141-094)" (orchestrator-verified by `git grep`), and `npm run audit:refs` reports it as a superseded-requirement citation; the ledger did not run `audit:refs` and does not list the file. |
+| R1-RISK-01 | Fixed | resolved | Pagination and tag version in `R8:316`; cases at `TP:126`; residual single-source risk at `R8:2525-2531`, `R8:2733-2743`, RFC-0004 T13. The trigger's reach is R2-RISK-03. |
+| R1-RISK-02 | Residual risk recorded | resolved | Point 1 fixed (`R8:301`, `TP:127`); points 2 and 3 with owner and trigger at `R8:2744-2755`; `R8:903-907` reworded accurately. |
+| R1-RISK-03 | Residual risk recorded | resolved | `R8:973-976`, `R8:992-996`; part (1) with owner and observable trigger at `R8:2756-2764`. A dated source now settles part (1): see R2-REC-06. |
+| R1-RISK-04 | Residual risk recorded | resolved | Owner and triggers at `R8:2765-2778`; the owner matches `REQ-HRN-151`'s own. |
+| R1-RISK-05 | Fixed | resolved | `R8:311`, `R8:897-903`; cleanup case at `TP:128`. |
+| R1-RISK-06 | Fixed | resolved | `TC-0008-110` to `117` with correct cross-references (`TP:33-35`, `TP:121-128`); reservation note at `R8:76-78` (the ledger cites 58-75). The condition's first option is met. The state of `main` after #473 merged is R2-RISK-01. |
+| R1-RISK-07 | Fixed | resolved | Reason and rollout evidence at `R8:2623-2630`. Who records that evidence is R2-RISK-09. |
+| R1-RISK-08 | Fixed | resolved | `R8:304`; controls at `TP:121`. |
+| R1-RISK-09 | Fixed | resolved | `R8:314`; `.yaml`, composite-action and header-comment cases at `TP:124`. |
+| R1-RISK-10 | Fixed | resolved | Points 1, 2, 3 and 5 at `TP:121`, `TP:122`, `TP:33`; point 4 declined with a valid reason. |
+| R1-REC-01 | Adopted | resolved | `R8:1235`, `R8:1241`, `R8:1547`, `R8:1734`. |
+| R1-REC-02 | Adopted | **open** | The rows cite #482 and a target. Unmet: the v1.43 entry (`R8:58-78`) cites neither #482 nor a target version. Also, #482's body puts the `D2f16-012` rule out of scope ("moved to #502"; orchestrator-verified with `gh issue view 482`), so `REQ-BLD-274` and `277` cite an issue that disclaims them, and `REQ-BLD-275`/`276` pair #482 (milestone v0.0) with target v0.1. |
+| R1-REC-03 | Adopted | resolved | `R8:2470-2483`. Choices the revision added are R2-REC-04. |
+| R1-REC-04 | Adopted | resolved | `R8:301`; cases at `TP:127`. |
+| R1-REC-05 | Answered | resolved | `REQ-SEC-152` alone carries the full-SHA rule and is enforced separately; the rationale engages the finding. |
+| R1-REC-06 | Adopted | resolved | `R8:517`, `TP:123`. |
+| R1-REC-07 | Adopted | resolved | `DEC:463`, `DEC:464` rationale and wording. |
+| R1-REC-08 | Adopted | resolved | S23 to S27 at `R8:2865-2894`; #394 at `R8:987`. |
+| R1-REC-09 | Deferred | resolved | Open question at `R8:2779-2787` with owner, trigger and action. |
+| R1-REC-10 | Deferred | resolved | Open question at `R8:2788-2798` with owner, trigger and action. |
+
+Ledger verdict: `incomplete`. Three `Fixed` rows and one `Adopted` row claim
+more than the working tree holds (R1-OBJ-03, R1-COR-02, R1-COR-07,
+R1-REC-02). No row is missing or evasive.
+
+## Findings
+
+### Still open from Round 1 (origin IDs kept)
+
+```text
+[R1-OBJ-03] Pass 3 (also 4) | TP:127 (TC-0008-116); R8:301 | Authority: D2f16-014, REQ-GOV-029, RFC-0004 T13
+Finding: The row text is fixed; the test row lacks the negative control for the binding "repository-level advisories ... qualify no version". The gate at the Round 1 commit still reads the packument repository's advisories (tools/ci/src/dependency-gate.ts:304-305, evidence only), so a gate that keeps that path passes TC-0008-116 as written.
+Resolution condition: TC-0008-116 adds a case in which only the packument repository's advisories hold a high entry patched at `8.23.2`, with the GitHub Advisory Database and OSV responses holding no qualifying entry, and expects exit 1 naming severity `none`.
+```
+
+```text
+[R1-COR-02] Pass 0 | R8:301 (REQ-BLD-275); TP:127 | Authority: D2f16-014, P15, REQ-BLD-236
+Finding: [ambiguity] The value sets are not listed, so `low` is read as "unrecognized" and printed `none` by one test author and printed `low` by another ("`low` ratings exit 1 the same way").
+Resolution condition: the row lists GitHub `low|medium|high|critical` and OSV `LOW|MODERATE|HIGH|CRITICAL`, states how `low` is printed, and TC-0008-116 names the printed value in its `low` case.
+```
+
+```text
+[R1-COR-07] Pass 2 | docs/research/README.md:49 | Authority: P19 (`audit:refs` hard-fails superseded IDs), D1062-001
+Finding: One active citation of superseded REQ-BLD-129 remains: "Dependabot's cooldown and groups (REQ-BLD-129, D7141-094)". `docs/engineering/rfcs/0008-repository-build-release-rollout.md:251` ("REQ-BLD-128 to 133") already carried a finding for another ID in that range and gains this one.
+Resolution condition: the citation is repointed to REQ-BLD-272, and `npm run audit:refs` reports no superseded-requirement finding for REQ-BLD-129, 231 or 232 outside the implementer's files named in Round 1.
+```
+
+```text
+[R1-REC-02] Pass 1, 4 | R8:58-78; R8:301, 311, 315, 316; docs/features.json F-BLD-270 | Authority: P12, P16 (one issue queue)
+Finding: The v1.43 entry cites no issue or target. Issue #482 disclaims the D2f16-012 rule and names #502, which claims "RFC-0008 rows REQ-BLD-274 to REQ-BLD-279" with content that differs from these rows (a global-database read; a block on a fast-tracked version inside another advisory). REQ-BLD-275 and 276 pair a v0.0 issue with a v0.1 target. Issue bodies are tracked scope written by agent sessions, not rulings.
+Resolution condition: each new row cites the issue whose scope covers it, with a target equal to that issue's milestone; the entry cites the issue and target; the issue bodies and the rows agree on which pull request lands which row (by changing whichever is wrong).
+```
+
+### New corrections (blocking; `Fixed`)
+
+```text
+[R2-COR-01] Pass 0, 2, 4 | R8:301 (REQ-BLD-275); TP:127 (TC-0008-116) | Authority: REQ-GOV-020, REQ-BLD-236 (oracle determinacy), D40ff-008, P15
+Finding: [ambiguity] The rewritten row leaves six outcomes undetermined, and its test row asserts results the row does not derive.
+(a) Printed ID. "the GHSA or OSV ID that qualified it" has no rule when several entries qualify. In the recorded S25 data `GHSA-w7p6-25gg-jppr` qualifies `8.23.0 -> 8.23.2` exactly as `GHSA-rx28-c24h-x234` does, yet the test asserts only the latter, and for `8.23.4` it accepts "`GHSA-8862-65x6-997w` or `GHSA-25qv-j4h4-x525`".
+(b) Rejection output. "the highest severity found" and "the unmet criterion" have no defined scope or order: the test names `none` for `high` entries of another package and for withdrawn ones, names only a criterion for a range that excludes the merge-base version, and is silent on the severity printed for `8.23.3`.
+(c) Two sources. "one qualifying entry from either source suffices" and "on an upstream API error in either advisory lookup ... exit 2" give two results for one input (GitHub qualifies, OSV returns HTTP 500 four times).
+(d) Entry identity. "the version that lockfile entry held at the merge base" does not say whether an entry is a `packages` path or a package name. Under path identity a hoisted fix is "a new lockfile entry with no merge-base version" and exits 1 with a remedy the author already followed; under name identity several merge-base copies leave "the version" undefined.
+(e) OSV `"introduced": "0"`, which the replayed record `GHSA-rx28-c24h-x234` holds in its first `affected[]` element, is neither defined as "no lower bound" nor as unparsable.
+(f) "not withdrawn" names no field for either source (REQ-BLD-277 names its fields).
+Evidence: the quoted clauses; Pass 0 and Pass 4 re-ran both S25 lookups on 2026-12-31.
+Resolution condition: the row states the printed ID set (for example every qualifying ID, deduplicated and sorted), the entries that feed the reported severity and a fixed criterion order, one rule for a qualifying source beside a failed lookup, the entry identity with the rule for a changed path and for several merge-base versions, the meaning of `introduced` `0`, and the withdrawn field per source. TC-0008-116 asserts exact output with no "or" and adds one case for each of (c), (d) and (e).
+```
+
+```text
+[R2-COR-02] Pass 0 | R8:305 (REQ-BLD-271), R8:314 (REQ-BLD-273) vs R8:313 (REQ-BLD-133, Accepted, unchanged); TP:38 (TC-0008-18) | Authority: RFC-0000 "Amendments" (a normative change to an Accepted requirement takes a new ID, D7141-041), REQ-GOV-026
+Finding: (Regression from the R1-COR-04(b) fix.) REQ-BLD-133 says for the whole run "if App secrets are unset, it shall exit 0 listing pending bumps", and TC-0008-18 asserts it. REQ-BLD-271 now says "exit 1 ... with App secrets set or unset; REQ-BLD-133's exit 0 for unset App secrets applies only when every CodeQL lookup resolved", which makes REQ-BLD-133 false in one case without superseding it. REQ-BLD-273 runs "under its ... unset-App-secrets ... clauses" and also exits 1 "with App secrets set or unset".
+Evidence: the quoted clauses. Round 1 accepted REQ-BLD-273 beside REQ-BLD-133 because "nothing in REQ-BLD-133 becomes false"; that no longer holds.
+Resolution condition: REQ-BLD-133 is superseded by a new ID whose unset-secrets clause carries the CodeQL exception, with TC-0008-18 and the citations repointed; or REQ-BLD-271 and 273 keep exit 0 when secrets are unset (a commander choice, since D2f16-010 asks for a loud failure). REQ-BLD-273 stops citing a clause it overrides.
+```
+
+```text
+[R2-COR-03] Pass 2 (also 0, 1, 3) | R8:315 (REQ-BLD-274), R8:316 (REQ-BLD-277); TP:125 | Authority: D2f16-012, D40ff-008, REQ-GOV-020, REQ-BLD-236
+Finding: [ambiguity] The major-change trigger is bypassable and two of its outcomes are undefined.
+(a) "changes the commit SHA of an existing GitHub Action pin" assumes one SHA per Action. A pull request that adds a second `uses:` reference at a new major while the old reference stays does not change an existing pin, so the record check never fires. The rule is silent when the merge base holds two majors of one Action. REQ-BLD-277 says "changes a GitHub Action pin" beside REQ-BLD-274's "existing", so whether a newly added Action is checked against advisories is open.
+(b) The row adds a lookup (resolving the merge-base SHA to a release) with no API-error clause; "a merge-base SHA that resolves to no release counting as a different major version" can be read to turn an HTTP 5xx into exit 1 with the remedy to add an evaluation.
+(c) The failure names "both major versions", but for a merge-base SHA with no release there is no first major to print; TC-0008-114 says only "exits 1 the same way".
+Evidence: the quoted clauses; TC-0008-114 has no added-reference, two-major or HTTP 500 case.
+Resolution condition: REQ-BLD-274 compares each head reference of an Action with every merge-base reference of that Action and says what an added or removed reference triggers; REQ-BLD-277 says "adds or changes"; REQ-BLD-274 retries an upstream error three times (four attempts) then exits 2 and defines "resolves to no release" as a successful lookup; it states the printed value for the missing major. TC-0008-114 and 115 add the matching cases.
+```
+
+```text
+[R2-COR-04] Pass 3 (also 0, 2) | R8:316 (REQ-BLD-277); R8:314 (exclusion "judged as REQ-BLD-277 does"); TP:126 | Authority: D2f16-012 ("the advisory hard block for any advisory outside the exception"), P15
+Finding: The package match and the range grammar do not fit the upstream shape.
+(a) An entry counts only when `package.name` "equals `<owner>/<repo>`", "ignoring every other entry". In the `actions` ecosystem reviewed advisories also name sub-path Actions and URL forms: `super-linter/super-linter/slim` (GHSA-r79c-pqj3-577x) and `https://github.com/pytorch/pytorch/.github/actions/filter-test-configs` (GHSA-hw6r-g8gj-2987), read on 2026-12-31 by Pass 3 and again by the orchestrator. viewsesh pins the CodeQL Action by sub-path (`github/codeql-action/init`), so an entry named that way is ignored: the hard block fails open and `pin-bump` does not exclude the candidate. (That the CodeQL repository would use such a name is an inference; the naming practice is verified.)
+(b) The comparator grammar ("`<` ... then a version", joined by `and` or a comma) says nothing about spaces, and every recorded range has them (`>= 4.0.0 and < 4.39.7`). A strict reading fails closed on each real advisory.
+Resolution condition: an entry is the Action's when its name, without regard to case and after one leading `https://github.com/` or `github.com/` is stripped, equals `<owner>/<repo>` or starts with `<owner>/<repo>/`; the grammar allows spaces between tokens. TC-0008-115 adds a `github/codeql-action/init` entry (blocks), a URL-form entry (blocks) and `github/codeql-action-extra` (ignored).
+```
+
+```text
+[R2-COR-05] Pass 2, 0, 3 | TP:124 (TC-0008-113); R8:314 (REQ-BLD-273); R8:1000-1003; R8:303 (REQ-BLD-131, unchanged) | Authority: D7141-070, D2f16-012, REQ-BLD-236, P8
+Finding: [late-catch for the REQ-BLD-131 part] No row defines what qualifies an Action release for the D7141-070 exception at the gate, yet new text depends on it. TC-0008-113 asserts that the 10-day-old `v4.39.7` pull request "passes `ci:dependency-gate` under REQ-BLD-131 and REQ-BLD-277"; REQ-BLD-273 calls the GHSA ID in the body "the citation that D7141-070 and REQ-BLD-131 require"; and the prose says "This RFC reads D7141-070's 'same publisher' as the same repository for an Action (REQ-BLD-273)", a clause REQ-BLD-273 does not hold. REQ-BLD-131 says only "D7141-070 security-fix exception" with the remedy "cite advisory". The narrow fast track therefore binds `pin-bump` only: by the same text a hand-opened pull request to the 1-day-old `v4.39.9` that cites `GHSA-r4rr-x8p7-qv2x` passes REQ-BLD-131 and REQ-BLD-277 (4.39.9 is outside every range). The gate at the Round 1 commit accepts any body that holds a security word and a GHSA pattern (tools/ci/src/dependency-gate.ts:206-212, 278; evidence only).
+Resolution condition: a new-ID row states the gate's Action fast-track criterion consistently with REQ-BLD-273 (an entry for the Action includes the merge-base version, the new release is the lowest release at or above its patched version, whether the citation is read or looked up, and the lookup-failure exit), with negative controls for an unrelated GHSA ID and for `v4.39.9`; or TC-0008-113 drops the gate assertion, the prose drops the "same publisher" sentence or the row gains the clause, and "Unresolved questions" records the unbound citation with owner, trigger and action beside the REQ-BLD-233 bullet.
+```
+
+```text
+[R2-COR-06] Pass 1, 0 | R8:63-64, R8:72-76 (v1.43 entry) | Authority: RFC-0000 "Amendments" (no contradictory active text), REQ-GOV-016
+Finding: The entry states "`REQ-BLD-274` (an Action re-pin to another major line changes its tool-evaluation record and needs no decision ID, `D2f16-012`)" for every Action, while R8:981-982 says a new major line "also needs its own approval, except where D2f16-012 carries an approval by exception forward" and R8:2729-2731 has the reviewer confirm "that a commander decision approves it". The entry's section list omits `## Test plan` (R8:2618-2630) and `## Supplements` (R8:2817-2819), which the diff changes.
+Resolution condition: the entry says the gate reads no decision ID (or limits "needs no decision" to Actions approved by exception) and lists both sections.
+```
+
+### New risks (`Fixed` with mitigation or `Residual risk recorded` with owner and revisit trigger)
+
+```text
+[R2-RISK-01] Pass 4 | R4:7, R4:27 (v1.33); rfcs/0014-harness-evaluation.md:7, 26 (v1.15); R8:76-78 | Authority: REQ-GOV-016, rfcs/README.md ("Resolve collisions with the owner before assigning an ID"), P18
+Finding: The change under #473 has merged to `main` (the worktree's `origin/main` holds RFC-0008 `version: "1.42"`, RFC-0004 `version: "1.34"` with a `v1.33` entry for #473, and RFC-0014 `v1.15` for #473; orchestrator-verified). This revision adds a different RFC-0004 v1.33 and RFC-0014 v1.15, the reservation note covers RFC-0008 only, and after a rebase RFC-0008 would hold four inline entries, "archives `v1.39`" would be false and the range statements would lack `REQ-BLD-237` to `244`. Against the pinned base the text is correct, hence a risk, as R1-RISK-06 was.
+Resolution condition: after replaying onto `origin/main`, RFC-0004 and RFC-0014 carry the next free versions, each RFC keeps three inline entries with the oldest archived verbatim, RFC-0008's entry and ranges match `main`, and the next round is pinned to that commit; or the merge order is recorded with the owner.
+```
+
+```text
+[R2-RISK-02] Pass 3 | R8:301 (`GET /advisories?ecosystem=npm&affects=<name>&per_page=100`) | Authority: D2f16-014, D7141-070, P13, RFC-0004 T13
+Finding: The lookup sets no `type`, so unreviewed advisories are returned and can qualify a fix (verified 2026-12-31: the same query for `lodash` returns unreviewed `GHSA-8p5q-j9m2-g8wr` with npm package data). Unreviewed advisories come from the CVE feed without curation, the kind of source the row otherwise excludes. Whether one can carry a `first_patched_version` chosen by an attacker is an inference.
+Resolution condition: the query adds `type=reviewed` (or the row says only reviewed advisories qualify) with a TC-0008-116 negative control; or the risk is recorded with owner and trigger.
+```
+
+```text
+[R2-RISK-03] Pass 3 | R8:2733-2743; R8:2525-2531; R8:314 (fast-track clause); R4:233 | Authority: D2f16-012 ("any advisory outside the exception"), D7141-094, RFC-0004 T13
+Finding: Owner-published repository advisories are the only source for Actions, on both sides.
+(a) Blocking: the recorded trigger runs only "by the reviewer of each hand-opened Action re-pin". Dependabot group pull requests and `pin-bump` pull requests, which agents merge after checks, never run it. Compromise advisories live in the source left unread (verified 2026-12-31: `GHSA-mrrh-fwg8-r2c3` for `tj-actions/changed-files` and `GHSA-69fq-xp46-6x23` are in the global database and absent from their repositories' lists).
+(b) Admission: `pin-bump` fast-tracks a release on an advisory written by the repository that publishes the release, and "same publisher" is read as the same repository, so whoever controls that repository can shorten the 30-day wait to a day. The npm design rejects this source; no residual risk is recorded for the Action side.
+Resolution condition: REQ-BLD-277 also reads the reviewed global database for the Action (one request per pin), or the trigger becomes automatic on every Action re-pin and the commander accepts the single-source reading of D2f16-012; and the admission-side trust is recorded in "Security and privacy", RFC-0004 T13 and "Unresolved questions" with owner and trigger, or the row adds a second condition (a global-database entry or a minimum advisory age).
+```
+
+```text
+[R2-RISK-04] Pass 3, 4 | R8:316 (fail-closed branch and remedy), R8:305, R8:313 (REQ-BLD-133), R8:1800 | Authority: D2f16-012 failure action, D40ff-008, D2432-008, P12
+Finding: Two failure paths of REQ-BLD-277 reach nobody who can act.
+(a) Denial: an Action entry with a range outside the grammar, a non-SemVer tag or a full tenth page fails every pin change of that Action, security re-pins included, until "the maintainer extend[s] the check under a new requirement ID" (an RFC amendment and a review loop); `pins.yml` fails each day meanwhile and the `main` ruleset has no bypass actor. A parseable but open-ended range blocks every release, and "pins a release outside the range" is impossible. The CodeQL repository already publishes such ranges on other packages (`>= 2.9.2`, `< codeql-bundle-20210304`). No waiver, duration or owner is stated.
+(b) Bot pull requests: the remedy is "the author pins a release outside the range", but the check also fails Dependabot's grouped `github-actions` pull request (one Action in range blocks the group) and `viewsesh-bot` `zizmor-action` pull requests, whose candidate choice under REQ-BLD-133 does not exclude in-range releases as REQ-BLD-273 does for CodeQL.
+Resolution condition: the RFC names a bounded interim path and who may use it (for example a merge-base commander decision naming the GHSA ID and pin, printed by the gate) with a TC-0008-115 case, or records the denial risk with owner, trigger (the gate's fail-closed message) and a time-bound action; and it names the owner and action for a bot pull request that REQ-BLD-277 fails.
+```
+
+```text
+[R2-RISK-05] Pass 3 | R8:316 ("ignoring every other entry"), R8:1083-1085; R8:939 | Authority: D2f16-012, P13, RFC-0004 T13
+Finding: The pinned CodeQL Action installs the CodeQL bundle, which the RFC tracks as a supply-chain subject, but advisories against it in the Action's own repository (S24: the `CodeQL CLI` entry of `GHSA-vqf5-2xx6-9wfm`) are ignored by design, with no row that checks them and no recorded residual risk. The same holds for the zizmor CLI that `zizmor-action` installs.
+Resolution condition: "Security and privacy" and RFC-0004 T13 record the unchecked advisories with owner and trigger, or a new row checks them.
+```
+
+```text
+[R2-RISK-06] Pass 3 | R8:298 (REQ-BLD-233, unchanged), R8:301 ("exactly this package name") | Authority: P13, RFC-0004 T13, D7141-070
+Finding: [late-catch] No row binds a lockfile entry to the bytes `npm ci` installs (its `resolved` URL, `integrity` value or an alias's real name). A pull request can set `node_modules/ws` to a qualifying version with `resolved` pointing elsewhere; the gate judges registry `ws` and the install takes the other tarball. The fast track lets the young-version form pass with no decision. That `npm ci` honours `resolved` and `integrity` is an inference.
+Resolution condition: an "Unresolved questions" bullet or tracked issue with owner, trigger and action; or a new row requiring the registry `resolved` URL and the packument's `dist.integrity`, with negative controls.
+```
+
+```text
+[R2-RISK-07] Pass 1 | R8:1061-1069, R8:2715-2722; R8:301, R8:1023-1041 | Authority: D2f16-012, D2f16-014, P19
+Finding: The revision narrows both rulings without one.
+(a) D2f16-012 says "Action or tool"; v1.43 covers Actions and leaves tools and runtimes to an open question whose trigger ("the first pull request that moves `.node-version` ... to another major line") may not fire before acceptance. The commander's words in the decision source are "make it more leniant even than that".
+(b) D2f16-014 fast-tracks high-severity fixes "under all conditions"; REQ-BLD-275 admits only a version equal to an entry's first patched version, nothing from repository-level advisories, nothing beyond one page, and replaces "the author cites the advisory" with a lookup. Worked case: lockfile at `8.23.0`, a high entry patched at `8.23.2` and a moderate entry patched at `8.23.3`; `8.23.3`, which fixes both, waits 30 days.
+Each narrowing is disclosed in prose and is the stricter direction, so this is not blocking, but none is recorded as a departure with an owner.
+Resolution condition: a commander ruling on each scope is logged and the text matches it; or "Unresolved questions" lists each narrowing with the commander as owner, a trigger (a high or critical fix the gate leaves to the age rule; a tracked issue for the tool scope) and an action.
+```
+
+```text
+[R2-RISK-08] Pass 2 | R8:314 (REQ-BLD-273) | Authority: D7141-094, REQ-BLD-277, D40ff-008
+Finding: The open CodeQL pull request has no defined end. The row opens or updates "the one open CodeQL pull request" but does not say how it is identified, or what happens when its target becomes excluded by a new advisory, loses its fast-track advisory, or no candidate is eligible. `pr.yml` reruns only on pull-request events, so a pull request that went green before the advisory appeared stays green and an agent may merge it.
+Resolution condition: the row names the identifying branch and says `pin-bump` closes or holds the pull request with a summary line in those cases, with TC-0008-113 cases; or the risk is recorded with owner and trigger.
+```
+
+```text
+[R2-RISK-09] Pass 4 | R8:2623-2630 | Authority: P8, RFC-0016 "Environment evidence"
+Finding: The rollout evidence that closes R1-RISK-07 has no producer. "the first pull request that changes the CodeQL pin records its `dependency-gate` run under `## Environment evidence`" will be a `pin-bump` pull request, whose body REQ-BLD-273 fixes without that section (bot pull request #423 merged without one), and nobody is named to read the first `pins.yml` job summary.
+Resolution condition: the paragraph names who records each item and where, or REQ-BLD-273 has the bot body carry the section with a TC-0008-113 assertion.
+```
+
+```text
+[R2-RISK-10] Pass 1, 2 | docs/engineering/context-profiles.md:11, 153, 211; R8:984-1008, 1023-1041, 1060-1085, 2715-2798 | Authority: P22, D8326-003, D8326-004
+Finding: The amendment leaves 9,825 characters of `rfc-reviewer` room for RFC-0008 (42,614 at the base) and 12,549 for the `build` area (34,979 at the base); orchestrator-verified in the diff. Much of the revision's growth is prose that restates rows 273, 274, 275 and 277 and long residual-risk bullets. The next amendment would exceed the reviewer budget.
+Resolution condition: restating prose is cut to pointers and the residual-risk detail moves to a supplement until the room is at least its Round 1 level, or a budget plan with an owner is recorded.
+```
+
+### New recommendations (`Fixed`/`Adopted`, `Answered` or `Deferred`)
+
+```text
+[R2-REC-01] Pass 0, 4 | TP:124 (TC-0008-113), TP:127 (TC-0008-116) | Authority: REQ-GOV-029, REQ-BLD-236
+Finding: Fixture and control gaps. TC-0008-113 gives no `bundleVersion` or bundle Release age for `v4.39.5` and `v4.39.9`, on which "targets `v4.39.5`" depends, and has no case for a version comment that differs while the SHA matches. TC-0008-116 has no case for "entries beyond those pages qualify nothing".
+Resolution condition: each is added, or declined with a reason.
+```
+
+```text
+[R2-REC-02] Pass 2 | R8:315, R8:316 (depending on R8:303) | Authority: REQ-BLD-236, P15
+Finding: "the release tag that REQ-BLD-131 resolves" has no rule for a SHA with several tags and no page bound; both new rows take the version from it. One CodeQL SHA carries `v3.39.7` and `v3` (613 tags, read 2026-12-31).
+Resolution condition: the rows (or a new ID) state which tag counts, a fail-closed outcome for several versions and a page bound, with a TC-0008-115 case.
+```
+
+```text
+[R2-REC-03] Pass 2, 1 | R8:315; R8:2723-2732 | Authority: D2f16-012, P8, REQ-GOV-020
+Finding: The record-change check leaves its inputs implicit (which file list counts; a key mapped to a version-scoped object; that a whitespace-only edit, or one edit to the record three Actions share, passes). The review trigger for what the gate leaves unchecked is "the major number in an Action's `# v<X.Y.Z>` comment", which the author writes, while the gate judges the resolved tag.
+Resolution condition: the row names the diff source and the object case; the open question states the accepted consequences; the trigger becomes a line the gate prints on every major-line change.
+```
+
+```text
+[R2-REC-04] Pass 1 | R8:2470-2483 | Authority: RFC-0000 "Alternatives"
+Finding: The bullet covers Round 1's six choices but not those the revision made (Actions-only scope; record-file change against a decision check; first patched version only; gate lookup against author citation; no repository-level advisories for npm), and has no Do Nothing.
+Resolution condition: each appears with its drawback and revisit trigger, or a reason for omitting it.
+```
+
+```text
+[R2-REC-05] Pass 3, 4 | R8:301, 305, 314, 316; TP:122 | Authority: P10 applied to tooling, P14, D40ff-008
+Finding: Three unstated handling rules for upstream data. Free-text values (`vulnerable_version_range`, parse errors) go into job summaries, logs and a bot pull-request body with no escaping rule. `Link` `rel="next"` is followed with no host or path constraint while the job token is attached. The rows do not say which credential each lookup uses (none for OSV) or what a rate-limit exit names.
+Resolution condition: the rows or the CI prose state the escaping, the allowed next-URL origin and path, the credential per lookup and the rate-limit message, with a TC case for a crafted range and a foreign `Link`.
+```
+
+```text
+[R2-REC-06] Pass 4 | R8:962-965, R8:973-976, R8:995-996, R8:2756-2766; [late-catch] R8:1913-1916 | Authority: P8, P15
+Finding: Two facts the prose leaves open or stale. (1) GitHub's Dependabot options reference (read in a browser by Pass 4 on 2026-12-31) marks `ignore` as also applying to security updates, so the two excluded Actions get none and the open question at R8:2756 can be answered with a dated source. (2) The `viewsesh-bot` App secrets have been set since 2026-12-12 and the bot opens pin pull requests (Pass 4: `gh secret list`, bot pull requests #353, #359, #423), so the "while that App's secrets are unset" framing and the "pending list" trigger describe a state that does not occur; R8:1913-1916 is stale.
+Resolution condition: the prose states both facts with dated sources and says what the first run after the implementation merges will do.
+```
+
+```text
+[R2-REC-07] Pass 0, 1 | R8:311; R8:316; DEC:464 | Authority: P8, P17, P19
+Finding: Wording of authority. "(the wider warning that D2f16-014 allows)" credits the decision with a permission its text does not state. REQ-BLD-277 applies to every Action but cites only D2f16-012, which covers excepted ones. D2f16-014's "Each release fast-tracked under this decision" still spans packages approved by name through its first sentence.
+Resolution condition: "this RFC reads D2f16-014 to allow"; REQ-BLD-277 cites the standing authority for non-excepted Actions or the prose calls it a choice of this version; D2f16-014 limits the clause to packages approved only at exact versions.
+```
+
+## Consolidation record
+
+- Raw new findings: Pass 0: 11; Pass 1: 10; Pass 2: 11; Pass 3: 11;
+  Pass 4: 9 (52), plus 4 ledger rows reported not verified by the workers
+  and 1 more (R1-RISK-06) that the orchestrator overruled. Consolidated:
+  4 open Round 1 items and 23 new (6 `COR`, 10 `RISK`, 7 `REC`).
+- Merged duplicates: printed qualifying ID (Pass 0, 4); withdrawn field
+  (0, 2); grammar spaces and added pins (0, 2, 3); missing major in the
+  failure text (0, 1); entry omissions (0, 1); gate-side Action fast track
+  (0, 2, 3); fail-closed denial (3, 4); review trigger on the comment (1, 2);
+  issue #482 against #502 (1, 4); repository-level control (3, 4); context
+  budget (1, 2).
+- Reclassified: Pass 4's version-collision `COR` to `RISK` (correct against
+  the pinned base, as Round 1 treated the same collision); Pass 1 and
+  Pass 4's issue-assignment `COR` folded into open R1-REC-02 (issue bodies
+  are not authorities); Pass 3's `[late-catch]` REQ-BLD-131 `RISK` merged
+  into R2-COR-05 because new test and prose text assert an outcome no row
+  derives; Pass 2's API-error and multi-reference `COR`s merged with two
+  `REC`s into R2-COR-03; six REQ-BLD-275 determinacy items from three passes
+  merged into R2-COR-01.
+- Overruled: Pass 4 reported R1-RISK-06 as not verified; its resolution
+  condition's first option (renumbered test cases and a reservation note by
+  issue number) is met, so it is resolved and the post-merge state of `main`
+  is new R2-RISK-01.
+- Filtered: no style nits were raised. Findings about implementation files
+  are evidence only. Pass 2's note that "approved major line" is looser than
+  "pinned major line" at R8:979 was dropped (the row is explicit).
+- Orchestrator checks on disk: the full base-to-working-tree diff of RFC-0008,
+  its test plan and `docs/decisions.md`; `git grep` of superseded IDs
+  (`docs/research/README.md:49`); `TP:127` for a repository-level control and
+  the `low` wording; `#482`/`#473` mentions in RFC-0008; `origin/main`
+  versions of RFC-0004, 0008 and 0014; the `context-profiles.md` diff;
+  `gh issue view 482`; the `actions`-ecosystem advisory names; worker
+  transcripts (no Edit or Write call; model `claude-opus-5-5`); `git status`
+  identical before and after (22 modified files, no untracked).
+- Not verified by the orchestrator: the unreviewed-advisory sample, the
+  tj-actions and trivy records, the App secret dates, the Dependabot
+  documentation page, the tag list, `npm run audit:refs` output (each
+  verified by one worker by command).
+- Findings that rest on state after the pinned base: R2-RISK-01 (`main`
+  after #473), the #502 part of R1-REC-02, R2-REC-06.
+- Deadlock breaker: not triggered (Round 2; open total 27 against 30).
+
+## Suggested rulings to carry up
+
+1. Does `D2f16-012` reach tools and runtimes (`D7141-082`)? Suggested: no for
+   v1.43, recorded as a ruling instead of an open question (R2-RISK-07).
+2. Is "first patched version only" the intended reading of `D2f16-014`'s
+   "under all conditions"? Suggested: yes, with the lowest published version
+   at or above the patch admitted when the first patched version was never
+   published.
+3. Should a failed CodeQL lookup exit 1 when App secrets are unset?
+   Suggested: yes, through a successor to `REQ-BLD-133` (R2-COR-02).
+4. Is the owner-published repository advisory enough for Actions, for both
+   the block and the fast track? Suggested: add the reviewed global database
+   read to the block and keep the repository advisory for the fast track
+   with the trust recorded (R2-RISK-03).
+
+## Verdict
+
+```text
+VERDICT: fail
+TARGET: rfcs/0008-repository-build-release.md at c5e9107b..138f49d1571635cd56e8cc0b0d23559652a4a375ad72cc1501e8985e3048b8d4 + working tree
+ROUND: 2
+PASSES: 0, 1, 2, 3, 4
+SUBAGENTS: 5 dispatched, 5 completed
+OBJECTIONS: 1
+CORRECTIONS: 8
+RISKS: 20 (10 resolved, 10 unresolved)
+RECOMMENDATIONS: 17 (9 resolved, 8 unresolved)
+UNRESOLVED-FEEDBACK: 18
+DISPOSITION-LEDGER: incomplete
+BLOCKING: R1-OBJ-03 TC-0008-116 lacks the repository-level advisory negative control; R1-COR-02 severity value sets unnamed and low undefined; R1-COR-07 docs/research/README.md still cites superseded REQ-BLD-129; R2-COR-01 REQ-BLD-275 leaves six outcomes undetermined; R2-COR-02 REQ-BLD-271 and 273 change Accepted REQ-BLD-133 without superseding it; R2-COR-03 REQ-BLD-274 trigger bypassable and error outcomes undefined; R2-COR-04 REQ-BLD-277 package match and grammar miss the upstream shape; R2-COR-05 gate-side Action fast track undefined; R2-COR-06 v1.43 entry contradicts the approval rule
+EVIDENCE: working tree over 138f49d1571635cd56e8cc0b0d23559652a4a375ad72cc1501e8985e3048b8d4 against c5e9107b, no delta commits by the setup of this run so the full diff was re-verified on disk; rfcs/0008-repository-build-release.md; docs/engineering/rfcs/0008-repository-build-release-test-plan.md; docs/decisions.md D2f16-010, D2f16-011, D2f16-012, D2f16-014, D7141-070, D7141-082, D7141-093, D7141-119, D65ce-018; rfcs/0000-rfc-process.md; rfcs/0001-architecture.md; rfcs/0004-threat-model.md REQ-SEC-152, REQ-SEC-199, T13; rfcs/0014-harness-evaluation.md REQ-HRN-151; docs/research/README.md; docs/engineering/context-profiles.md; docs/features.json; .github/tool-pins.json; tools/ci/src/dependency-gate.ts and pin-bump.ts as evidence; git grep of superseded IDs; npm run audit:refs; public advisory lookups for github/codeql-action, ws and the actions ecosystem; issues #482 and #502; origin/main versions of RFC-0004, 0008 and 0014; Disposition Ledger of 30 rows; 5 isolated pass workers, 0 retries
+```

@@ -66,6 +66,14 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     by `#426`) makes the `agents:sync` budget check record overflows instead
     of failing, and [#531](https://github.com/nobul-tech/viewsesh/issues/531)
     (v0.0; blocked by `#426`) writes the loop rules into the RFC process.
+  - [#475](https://github.com/nobul-tech/viewsesh/issues/475) input in
+    [#532](https://github.com/nobul-tech/viewsesh/pull/532) (open, held for
+    review before merge): research note
+    [2f16-23](research/2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md)
+    keeps the RFC writer instruction replays and their test data. The refined
+    instructions cut blocking review findings by 22 percent in total against
+    the control, short of the 50 percent bar; the commander chose to ship
+    them with `#475`.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number

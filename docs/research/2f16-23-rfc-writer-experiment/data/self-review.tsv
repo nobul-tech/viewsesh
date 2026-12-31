@@ -1,0 +1,4 @@
+sample	arm	findings	objections	corrections	risks	recommendations	fixed	left_or_partly	source
+1	treatment-self-review	18	0	10	5	3	15	3writer-notes/sample-1-treatment-self-review.txt
+2	treatment-self-review	15	2	8	3	2	14	1	writer-notes/sample-2-treatment-self-review.txt
+3	treatment-self-review	7	0	1	3	3	7	0	writer-notes/sample-3-treatment-self-review.txt

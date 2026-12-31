@@ -1,0 +1,249 @@
+# RFC-0005 review, Round 2: Agent harness (v1.35 revision, replay s2-d)
+
+- Review of: `rfcs/0005-agent-harness.md` and its supplements, working tree
+  over `7b70e668`
+- Reviewer: [mission] (`rfc-reviewer` orchestrator, Round 2 replay;
+  scratch record, not committed and not cited as a real review)
+- Line numbers are working-tree lines unless marked `HEAD`.
+
+## 1. Result
+
+`VERDICT: fail`. Ten of the fourteen Round 1 items verify on disk and two more
+are closed as recorded residual risks. Two Round 1 blockers stay open
+(`R1-OBJ-06` in part, `R1-COR-02` on one table row). The revision adds four
+new corrections, three risks and three recommendations. Open total falls from
+14 to 12; blockers fall from 11 to 6.
+
+| | Round 1 | Round 2 open |
+| --- | --- | --- |
+| Objections | 6 | 1 (`R1-OBJ-06`) |
+| Corrections | 5 | 5 (`R1-COR-02`, `R2-COR-01` to `04`) |
+| Risks unresolved | 2 | 3 (`R2-RISK-01` to `03`) |
+| Recommendations unresolved | 1 | 3 (`R2-REC-01` to `03`) |
+
+Most of what is open has one root: the new calling-session rule in
+`## Security and privacy` (`rfcs/0005-agent-harness.md:1719-1723`). Four of
+the five pass workers independently found that it contradicts the per-role
+write boundaries of `REQ-HRN-183`, and four found that it cannot see a write
+to a path that was already modified before the run.
+
+## 2. Dispatch and consolidation
+
+- **Pinned revision:** base `3daf5793`, `HEAD`
+  `7b70e668ff0cf7030452173a4f0af9736b0c855d17f3a6908a6d8ad96378b3c6`, plus the
+  uncommitted working tree (12 modified files). No delta commits exist by the
+  setup of this replay; that is not a finding.
+- **Reviewer sources:** `origin/main` copies of the `rfc-reviewer` skill,
+  profile and role prompt (the `<base>` copies, `REQ-HRN-181`).
+- **Dispatch:** `5 dispatched, 5 completed`, zero retries. Pass 0 ran first as
+  the pre-gate and returned `PROCEED`; Passes 1 to 4 then ran concurrently.
+  Each worker was a `general-purpose` agent on Opus under read-only
+  instructions and received only its pass rubric, its pass's Round 1 findings
+  and the matching ledger rows.
+- **Raw findings:** 31 new (Pass 0: 10, Pass 1: 5, Pass 2: 6, Pass 3: 1 plus
+  the open parts of `R1-OBJ-06`, Pass 4: 7) and 14 Round 1 verifications.
+- **Duplicates merged:**
+  - `PASS0-COR-02` + `PASS1-COR-01` + `PASS2-OBJ-01` + `PASS4-COR-02` (a)
+    (role-boundary contradiction), `PASS0-RISK-01` + `PASS1-RISK-01` +
+    `PASS2-RISK-01` + `PASS4-COR-02` (b) (detection blind spots),
+    `PASS4-RISK-01` (no artifact carries the rule) and Pass 3 Task A part (a)
+    -> still-open `R1-OBJ-06`. These are defects of the control Round 1 asked
+    for, so they keep the origin ID instead of becoming new findings.
+  - `PASS0-COR-01` + `PASS2-COR-01` -> `R2-COR-01`.
+  - Pass 3 Task A overclaims (pass-worker type, "What reaches each agent")
+    -> `R2-COR-02`.
+  - `PASS3-COR-01` -> `R2-COR-03`.
+  - `PASS4-COR-01` + `PASS0-REC-04` -> `R2-COR-04`.
+  - `PASS4-COR-03` + Pass 3 Task A part (c) note -> `R2-RISK-01`.
+  - `PASS1-RISK-02` -> `R2-RISK-02`; `PASS4-RISK-02` -> `R2-RISK-03`.
+  - `PASS0-COR-03` + `PASS0-RISK-02` + `PASS4-REC-01` -> `R2-REC-01`.
+  - `PASS0-REC-01` + `PASS0-REC-06` + `PASS1-REC-01` + `PASS1-REC-02` ->
+    `R2-REC-02`.
+  - `PASS0-REC-03` + `PASS2-REC-01` + `PASS2-REC-02` + `PASS2-REC-03` +
+    `PASS4-REC-02` -> `R2-REC-03`.
+  - `PASS0-REC-05` (Skills row wording) -> folded into `R1-COR-02`.
+- **Reclassified (`REQ-GOV-022`):**
+  - `PASS4-COR-03` (reversal path) to `RISK`: a contingency procedure whose
+    use already needs a commander decision; Round 1 asked for exactly the
+    four elements the author wrote.
+  - `PASS0-COR-03` (the "source drift" label in `TC-0005-55`) to `REC`: the
+    label is the term Round 1 itself used, and generic drift detection has a
+    home in `TC-0005-03`.
+- **Dropped:** `PASS0-REC-02` (a failure clause for a regression of the
+  `REQ-HRN-184` exemption). Round 1 `R1-COR-03` asked the author to take that
+  wording out of the row, and `TC-0005-56`'s positive case covers it.
+- **Orchestrator checks on disk (P8):** `git status --short` identical before
+  and after the run; `REQ-HRN-281` at `:292` and the absence of its
+  frontmatter values from the reference supplement; the Skills row at `:1090`;
+  `REQ-GOV-021`, `031` and `034` in `rfcs/0000-rfc-process.md:156,166,169`;
+  `.gitattributes:2` (`* text=auto eol=lf`); the full RFC, test-plan,
+  features and profile diffs.
+
+## 3. Disposition Ledger audit
+
+| ID | Author disposition | Round 2 status | Verified on disk |
+| --- | --- | --- | --- |
+| `R1-OBJ-01` | Fixed | closed | `## Alternatives` `:1660-1676`: both requirements have Do Nothing, a narrower option, a drawback and a reversal; the pointer to Security resolves to owner, triggers and reversal at `:1725-1732`. |
+| `R1-OBJ-02` | Fixed (option b, met another way) | closed | `REQ-HRN-184` `:260` drops "as dated review records"; the single-copy blind spot is in Alternatives `:1672-1676` and `TC-0005-56`. `REQ-GOV-031`'s failure clause is a disjunction ("independent review or lint checks shall fail"), so leaving RFC-0000 unedited is sound. |
+| `R1-OBJ-03` | Fixed | closed | RFC is 174,403 characters; `code-agent` `harness` sums to 354,097 of 360,000, room 5,903 (re-added by two workers); `rfc-reviewer` profile lists `RRR-TEMPLATE.md` and fits its budget (worst case 333,143); `agents:sync -- --check` prints "check clean". Moved text is non-normative and the reference file is outside the `harness` read-full set. Margin: `R2-RISK-02`. |
+| `R1-OBJ-04` | Fixed | closed | `REQ-HRN-183` `:259` lists `045`, covers "every subagent definition it writes" and states per-role boundaries; `REQ-HRN-045` `:214` is unchanged; `REQ-ISS-016` supports the `issue-writer` clause. |
+| `R1-OBJ-05` | Fixed (met another way) | closed | The row states the Codex invariant and makes a restriction fail `--check` "as the generator renders it or as it stands on disk"; `TC-0005-55` adds the controls. The code does not yet do this (`tools/agent-sync/src/sync.ts:2244` checks only on byte drift; `:2176` matches double quotes only); `F-HRN-179` stays `failing` and its note names the gap, which is the honest P8 state for a requirement ahead of its code. |
+| `R1-OBJ-06` | Fixed (met another way) | **open in part** | (b), (c) and (d) verify. (a) does not: see `R1-OBJ-06` below. The author's choice to stage nothing and report, instead of reverting, is accepted on its merits. |
+| `R1-COR-01` | Fixed | closed | S9 `:1806` reads "`D1062-001` superseding `D2ffd-003`", matching `docs/decisions.md:434,446`. |
+| `R1-COR-02` | Fixed | **open, one row** | Sub-items (1) to (5) and the `RFC-7` row verify. The ledger says the Skills `rfc-reviewer` row also names pre-review decision commitment, `check:review`, `audit:reviews` and `REQ-GOV-030` to `034`; the row at `:1090` names none of the first three and cites `030` to `033`. The ledger evidence is contradicted on disk. |
+| `R1-COR-03` | Fixed | closed | `REQ-HRN-184` failure clause covers the runtime case only; `TC-0005-56` has the prefix-collision and cross-boundary controls. |
+| `R1-COR-04` | Fixed | closed | `TC-0005-04`, `41`, `51` and `52` carry their P19 pointers (`test-plan:25,62,72,73`). |
+| `R1-COR-05` | Fixed (second option) | closed | The `[environment]` scope sentence is in the row and in `TC-0005-55`; `agent-write-perms.test.ts:166` spawns the CLI as a child process; nothing lets live write capability read as proved. Tracking gap: `R2-RISK-03`. |
+| `R1-RISK-01` | Residual risk recorded | resolved | Owner, trigger (`#431`) and interim control at `:1466-1470`; `opencode.jsonc` does load `rfcs/0000-rfc-process.md`. Placement: `R2-REC-03`. |
+| `R1-RISK-02` | Residual risk recorded | resolved | Owner, trigger (`#216`) and compensating control at `:1470-1474`; `docs/engineering/harness-matrix.md:62` still pins `--sandbox read-only`. |
+| `R1-REC-01` | Adopted | resolved | `#216` is in `F-HRN-179.note`; cross-OS wording is in `TC-0005-55`. The adopted wording adds one false claim: `R2-COR-04`. |
+
+`DISPOSITION-LEDGER: incomplete`: every Round 1 ID has a row within its
+allowed dispositions and no row breaks P11, but the `R1-COR-02` evidence is
+contradicted on disk for one row and `R1-OBJ-06` part (a) does not verify.
+
+## 4. Consolidated findings
+
+### Pass 0: Specification precision, evidence and EARS verifiability
+
+```text
+[R1-COR-02] Pass 0 | rfcs/0005-agent-harness.md:1090 | Authority: RFC-0000 REQ-GOV-020, REQ-GOV-022, REQ-GOV-034, P17, D8efc-002
+Finding: [ambiguity] Still open on one row. The Skills `rfc-reviewer` row cites `REQ-GOV-021` to `025`, `030` to `033` and omits `REQ-GOV-034`, pre-review decision commitment, `check:review` and `audit:reviews`, which the ledger says it now names. The same row says "read-only pass subagents" without the exception that Security states at :1714-1716.
+Evidence: :1090 against the `RFC-7` row at :550 (which names all of them and cites `030` to `034`), rfcs/0000-rfc-process.md:169 (`REQ-GOV-034` gives `rfc-reviewer` Pass 0 the failure duty) and agents/skills/rfc-reviewer/SKILL.md:136 (cites `REQ-GOV-034`).
+Resolution condition: The Skills row at :1090 cites `REQ-GOV-030` to `034` and names the Pass 0 check of committed decision rows and the `check:review`/`audit:reviews` validation of the persisted report (or the ledger records why the skill row leaves them to `RFC-7`), and its pass-subagent wording agrees with Security :1713-1716.
+```
+
+```text
+[R2-COR-01] Pass 0 | rfcs/0005-agent-harness.md:292 with :1488-1493 | Authority: RFC-0000 REQ-GOV-020, REQ-GOV-022, D7141-041, D8326-004, P17, P19
+Finding: [ambiguity] The revision leaves a frozen Accepted row pointing at text it deleted. `REQ-HRN-281` defines the `compliance-verifier` subagent "with the read-only frontmatter of Design, 'Compliance verifier and RFC writer prompts'". The revised section holds no frontmatter values and points back ("through v1.34 these carried the read-only frontmatter of `REQ-HRN-281`"), and the values were not moved to `REF-0005-07`. The reversal path at :1728-1731 ("restores the read-only frontmatter") depends on the same values.
+Evidence: `git diff HEAD` hunk at HEAD :1575-1592 removes `disallowedTools: [Edit, Write, NotebookEdit]`, the Cursor `readonly` mirroring rule and Antigravity `tools: [read_file, run_command, send_message]`; `grep -c NotebookEdit docs/engineering/rfcs/0005-agent-harness-reference.md` returns 0. `TC-0005-41` keeps only the Claude Code value.
+Resolution condition: The text that `REQ-HRN-281`'s Design pointer reaches states the v1.34 frontmatter for all three harnesses, either in Design marked as the state through v1.34 or verbatim in `REF-0005-07` with a Design link.
+```
+
+```text
+[R2-COR-04] Pass 0 | docs/engineering/rfcs/0005-agent-harness-test-plan.md:76; docs/features.json:129 | Authority: P8, REQ-GOV-029, D8326-010
+Finding: `TC-0005-55` says the unit and CLI cases run "on each OS of the CI matrix (macOS, Windows, Ubuntu) and including a CRLF checkout". No CRLF case exists, no CI checkout can be CRLF, and the `F-HRN-179` note does not list one as pending, so the row presents a verification that does not run.
+Evidence: .gitattributes:2 `* text=auto eol=lf`; tools/agent-sync/test/agent-write-perms.test.ts writes every fixture with `\n` (lines 56, 60, 94) and has no CRLF mutation; features.json:129 lists rendered-output and single-quoted `sandbox_mode` as pending, not CRLF.
+Resolution condition: `TC-0005-55` either names a CRLF fixture case (generated files rewritten with CRLF in the temporary repository, with the expected `--check` outcome) and the `F-HRN-179` note lists it as pending until the test exists, or drops the CRLF claim.
+```
+
+```text
+[R2-REC-01] Pass 0 | docs/engineering/rfcs/0005-agent-harness-test-plan.md:76-77; rfcs/0005-agent-harness.md:259 | Authority: RFC-0000 REQ-GOV-029, RFC-0008 REQ-BLD-236, P8
+Finding: [ambiguity] Three precision gaps in the `REQ-HRN-183` oracle. (1) `REQ-HRN-183` has three failure triggers (rendered restriction, on-disk restriction, on-disk drift from source); `TC-0005-55` labels the rendered-restriction control "(source drift)" although on-disk equals rendered in that case, and names no control or diagnostic for drift that adds no restriction. (2) "Restricts file-write permission" is defined only by the four positive forms; a Claude Code `tools:` allowlist without Write and Edit and a Cursor file with no `readonly` key are left open (sync.ts:2154 treats the second as a restriction, the row is silent). (3) Controls with no test today (single-quoted `sandbox_mode`, rendered output, `docs/engineering/reviews-other/x.md`) are marked pending only in the `F-HRN-179` note, not in the rows.
+Evidence: test-plan:76 "fails `--check` the same way while the on-disk files match what it renders (source drift)"; sync.ts:2145-2177, 2244; tools/md-lint/test/dupes.test.ts:222,250 cover `reviews-notes.md` only.
+Resolution condition: `TC-0005-55` names the rendered-restriction case as such and cites `TC-0005-03` (or adds a control) for restriction-free drift with its diagnostic; the row or the TC lists the restriction forms checked per harness; unimplemented controls in `TC-0005-55` and `TC-0005-56` are marked pending. `Answered` with reasons or `Deferred` to an issue also closes it.
+```
+
+### Pass 1: Problem framing, scope, UX and alternatives
+
+```text
+[R2-RISK-02] Pass 1 | rfcs/0005-agent-harness.md:751-758; docs/engineering/context-profiles.md (code-agent harness row) | Authority: P22, D8326-003, D8326-004, RFC-0005 REQ-HRN-254
+Finding: The `R1-OBJ-03` remediation clears the 5,000-character trigger by 903 characters (room 5,903). The fixes this round asks for add text to the RFC, and this revision's own additions exceeded that amount before the move to `REF-0005-07` offset them. The durable option the trigger names (section-slicing RFC-0005 in the `harness` set) is not taken, so the next edit can re-trip the trigger.
+Evidence: 360,000 - 354,097 = 5,903; the move saved 2,755 characters net (177,158 -> 174,403).
+Resolution condition: After the Round 2 fixes `code-agent` `harness` room is still at or above 5,000 (re-measured with `npm run agents:sync` output), and either the set section-slices RFC-0005 or :751-758 records the margin with an owner action due before `#431`. `Residual risk recorded` with owner and revisit trigger also closes it.
+```
+
+```text
+[R2-REC-02] Pass 1 | docs/engineering/rfcs/0005-agent-harness-reference.md:141-300 (REF-0005-07) and REF-0005-03; rfcs/0005-agent-harness.md:24-37, 83-160 | Authority: P17, D8326-004, D1062-001, rfcs/TEMPLATE.md
+Finding: Four small gaps around the moved prose. (1) `REF-0005-07` says its paragraphs are "kept as written; only their relative link paths changed", but two were cut mid-sentence and re-capitalized, the `D717a-002` paragraph still says "the explicit `Shell(...)` entries above" with nothing above it in the supplement, and it cites RFC-0005's "S5". (2) It keeps a third copy of the evaluation-trial `gh` isolation list whose homes are RFC-0014 and RFC-0004. (3) The v1.35 `Versions:` entry does not log the citation cleanups made to existing answered questions in `REF-0005-03`. (4) After the trim, Motivation names neither `D8efc-002` nor `D8efc-004`, the decisions behind the two v1.35 requirements.
+Evidence: reference supplement intro of `REF-0005-07`; `git grep offline.invalid` hits rfcs/0014, rfcs/0004 and the supplement; reference diff hunks on `REF-0005-03`; no `D8efc` hit in rfcs/0005-agent-harness.md:83-161.
+Resolution condition: The intro says the paragraphs are excerpts, "above" and "S5" name their RFC-0005 homes, the isolation list links to RFC-0014, the `Versions:` entry names the `REF-0005-03` edits, and Motivation's "The RFC also follows" list carries one `D8efc-002` line; or each point is `Answered` with reasons.
+```
+
+### Pass 2: Architecture, data model, interfaces and bounded paths
+
+```text
+[R2-REC-03] Pass 2 | rfcs/0005-agent-harness.md:259, 1434-1435, 1466-1474 | Authority: P24, P16, P8, REQ-HRN-045, REQ-HRN-174
+Finding: Four wording and placement points on `REQ-HRN-183` and its Design text. (1) The OpenCode and Codex residual risks span all five generated roles but sit in "Code reviewer", and the OpenCode interim control cites only `REQ-HRN-041`, the code reviewer's prompt. (2) "every subagent definition it writes" gives future roles (first `hook-writer`, `REQ-HRN-174`) write tools while the boundary list names five roles. (3) For Codex the absence of a `read-only` `sandbox_mode` proves configuration, not write capability: a Codex subagent runs under the launching session's sandbox, so "with file-write permission across all four" and "Codex rests on the generated-file check" say slightly more than the file can guarantee. (4) "writes only its review record" at :1434-1435 drops `REQ-HRN-045`'s still-valid "inside a temporary directory".
+Evidence: :1469 "(`REQ-HRN-041`)"; tools/agent-sync/src/sync.ts:130-171 (five roles, no `hook-writer`); tools/agent-sync/src/codex.ts:18-28 renders no sandbox key; docs/engineering/harness-matrix.md:62.
+Resolution condition: The residual-risk paragraph moves to a role-neutral home with per-role pointers and a generalised interim control; the row adds a catch-all boundary for other generated roles; the Codex clause says the check proves configuration; :1434 keeps the temporary-directory allowance; or each point is `Answered` with reasons.
+```
+
+### Pass 3: Security, hostile input, privacy and forensic integrity
+
+```text
+[R1-OBJ-06] Pass 3 | rfcs/0005-agent-harness.md:1706-1732 (rule at :1719-1723); ripple: :259, docs/engineering/rfcs/0005-agent-harness-test-plan.md:76 | Authority: P10, P24, RFC-0004 T16, D2432-008, D40ff-008, D8efc-002, RFC-0005 REQ-HRN-045, REQ-HRN-183
+Finding: Still open on part (a); parts (b) disclosure, (c) reversal path and (d) T16 residual risk and follow-up mapping are closed. The calling-session rule that replaces the tool-enforced read-only frontmatter does not yet work as the fail-closed verification Round 1 asked for:
+(1) It contradicts `REQ-HRN-183`. The rule tests every review run against one boundary, `docs/engineering/reviews/`, while the row gives `doc-reviewer` the Markdown file under review and `issue-writer` its `REQ-ISS-016` scratch writes. A `doc-reviewer` fix to a committed file is a new path outside the boundary, so the rule discards every legitimate fix and reruns without end. The live-trial criterion in `TC-0005-55` ("lists no other changed path") fails the same run.
+(2) It compares the path list only. A write to a path already modified before the run (the uncommitted change under review, the likeliest injection target, and the state of this very round) leaves `git status --porcelain` unchanged. It also compares neither `HEAD` nor refs, so a commit, stash or checkout by the subagent passes, which is weaker than the `REQ-HRN-045` working-tree, index and ref immutability the removed paragraph cited. Round 1 asked for `git status --porcelain` and `git diff`.
+(3) The residual-risk paragraph at :1725-1727 names only "a write outside a role's boundary" and leaves out what the rule cannot see: gitignored paths (`.scratch/`), `.git/` (hooks, config), paths outside the repository, and files added inside an already-untracked directory. Its first revisit trigger ("when a run is reported under the rule above") depends on that detection.
+(4) No artifact carries the rule. `git grep "status --porcelain"` over `agents/`, `rfcs/0000-rfc-process.md` and the generated agent trees returns nothing; the prompts and skills hand `git add`, `commit` and `push` to the calling session with no check step. The rule has no requirement row, rule ID or test-plan control, so the replacement for the retired protection is unverified on every surface (`D2432-008`).
+Evidence: :1719-1723 "If `git status --porcelain` after a review run lists a path outside `docs/engineering/reviews/` that it did not list before the run, the calling session stages nothing from that run, reports the path to the change author, who keeps or restores it, and reruns the review"; :259 "leave `doc-reviewer` fixes to the Markdown file under review"; :1415 "fixes it in place"; tools/agent-hooks/src/test-first.ts:41 (source files only); no external-write guard exists under tools/agent-hooks/src/ at this SHA.
+Resolution condition: `## Security and privacy` (a) keys the allowed path set on the launched role's `REQ-HRN-183` boundary, or names the roles the rule covers and states the check for `doc-reviewer` and `issue-writer`, and `TC-0005-55`'s live criterion agrees; (b) compares content and refs as well as the path list (for example `git rev-parse HEAD` and a diff or hash of already-modified paths before and after), or states the path-only boundary and lists every uncovered case in the residual risk with its owner and trigger; (c) names where the rule is held for calling sessions (a requirement row with a `TC-0005` negative control, or a named skill or prompt step), or records that delivery gap as residual risk with owner and tracking issue.
+```
+
+```text
+[R2-COR-02] Pass 3 | rfcs/0005-agent-harness.md:1713-1718 | Authority: P8, P24, RFC-0000 REQ-GOV-022, RFC-0005 "What reaches each agent" (:632-642)
+Finding: Two of the "controls that remain" are stated more strongly than the repository supports. (1) "`rfc-reviewer` pass workers are dispatched as read-only `research` subagents (`REQ-GOV-021`), except under the Antigravity custom-worker alternative": no `research` subagent type is generated or mapped for Claude Code, Cursor or Codex, so on those harnesses a pass worker holds whatever tools the launched type has and its read-only state is an instruction, not a tool limit; Antigravity's custom worker is not the only exception. (2) Credential-read denies, `corpus-guard` and `test-first` "stay active where the harness applies project settings and hooks to subagents ('What reaches each agent')": that table has no Codex or OpenCode row although Codex subagents now hold write tools, and its Antigravity row says `PreToolUse` hooks fail open except `corpus-guard` and `credential-guard`.
+Evidence: `.claude/agents`, `.cursor/agents` and `.codex/agents` hold only the five generated roles; agents/skills/rfc-reviewer/SKILL.md:100-103 maps `research` for Antigravity only; rfcs/0005-agent-harness.md:632-642. In this round every pass worker ran on Claude Code as a general-purpose agent with Write and Edit available.
+Resolution condition: The Security paragraph states per harness whether pass workers are tool-limited or instruction-limited, and states for Codex (and OpenCode) whether project hooks and denies reach generated subagents, or records each as unverified with owner and trigger.
+```
+
+```text
+[R2-COR-03] Pass 3 | rfcs/0005-agent-harness.md:259 and :1713-1714 | Authority: RFC-0000 REQ-GOV-021, P19, D8efc-002, D7141-041
+Finding: [late-catch] `REQ-HRN-183` makes the `rfc-reviewer` orchestrator write-capable and has it write its report, while Accepted RFC-0000 `REQ-GOV-021` still requires "an independent read-only `rfc-reviewer` orchestrator". The P19 narrowing list of `REQ-HRN-183` (rewritten this round to add `045`) does not name `REQ-GOV-021`, and the new Security text cites `REQ-GOV-021` as the authority for a remaining read-only control.
+Evidence: rfcs/0000-rfc-process.md:156; rfcs/0005-agent-harness.md:259 "Narrowing `REQ-HRN-005`, `041`, `045`, `179`, `271` and `281` under `P19`"; `REQ-GOV-021` appears in RFC-0005 only at :550, :1090 and :1714.
+Resolution condition: `REQ-HRN-183` lists the read-only orchestrator clause of RFC-0000 `REQ-GOV-021` among the requirements it narrows under P19 (limited to the review record), or `## Unresolved questions` routes an RFC-0000 amendment with owner and suggested answer; the Security paragraph cites `REQ-GOV-021` only for the pass-worker clause.
+```
+
+### Pass 4: Operability, rollout, migration and verification
+
+```text
+[R2-RISK-01] Pass 4 | rfcs/0005-agent-harness.md:1728-1731 | Authority: P19, P24, D40ff-008, D7141-041, RFC-0005 REQ-HRN-183
+Finding: The reversal path cannot pass its own retest as written. Restoring the read-only frontmatter and rerunning `agents:sync -- --check` and the `tools/agent-sync` tests fails, because the `REQ-HRN-183` check and tests reject exactly that frontmatter. The path also needs steps it does not name: RFC-0005 is Accepted, so `REQ-HRN-183` needs a superseding requirement; the prompts and skill that have reviewers write their records go back to returning text; and a decision superseding `D8efc-002` in full must carry forward the storage and `lint:dupes` clauses `REQ-HRN-184` rests on.
+Evidence: tools/agent-sync/test/agent-write-perms.test.ts:119-144 assert no `disallowedTools`, `readonly: false`, `write_file` and `edit_file` present and no read-only `sandbox_mode`; tools/agent-sync/src/sync.ts:2147-2177.
+Resolution condition: The reversal text names the superseding requirement, the test and test-plan pointer changes and the preserved `D8efc-002` clauses, so that its stated retest can pass; or `Residual risk recorded` with owner and the trigger "a reversal is proposed".
+```
+
+```text
+[R2-RISK-03] Pass 4 | docs/engineering/rfcs/0005-agent-harness-test-plan.md:76; rfcs/0005-agent-harness.md:1765-1770; docs/features.json:129 | Authority: P8, P24, RFC-0014
+Finding: Live native write trials have a tracking issue only for Codex (`#216`) and OpenCode (`#431`). Claude Code, Cursor and Antigravity have none, and the rule "`F-HRN-179` stays `failing` until each generated harness passes" lives in a non-normative supplement that `features:check` does not enforce. With the `[environment]` tag now scoped to the CLI and checked-in files, the feature could be set to `passing` once `#431` and the pending `--check` assertions land, with no live trial.
+Evidence: the note at features.json:129 ends "and live environment proof." with no issue; test-plan:76 "not yet a case of RFC-0014".
+Resolution condition: The `F-HRN-179` note and the Unresolved-questions entry cite an issue or RFC-0014 case for the Claude Code, Cursor and Antigravity trials, or the trial becomes a requirement listed under `F-HRN-179`; or `Residual risk recorded` with owner and revisit trigger.
+```
+
+## 5. Clean spot-checks
+
+- Frozen rows: the only requirement rows the revision changes are the
+  v1.35-new `REQ-HRN-183` and `REQ-HRN-184` (`D7141-041`).
+- Arithmetic: RFC 174,403 characters in `rfc-index.json` and
+  `context-profiles.md`; `harness` 354,097; `rfc-reviewer` rows grow by the
+  9,118 characters of `RRR-TEMPLATE.md`; `open_questions` 6 matches the six
+  entries.
+- Every `REF-0005-07` pointer resolves to text present in the supplement,
+  which keeps the three-line header, permanent H2 IDs, no `## Sources` and no
+  requirement table; the moved text matches `HEAD` apart from link paths.
+- Generated files agree with the RFC on all four harnesses; the profile edit
+  is synced and `agents:sync -- --check` is clean.
+- Lineage: `D8efc-002` superseding `D8326-019`, and `D8326-021` ->
+  `D2ffd-003` -> `D1062-001`.
+- P11: no email, home path, session label or real transcript text in the
+  added lines; no new dependency, network access or telemetry.
+- Both new Unresolved questions carry an owner and a suggested answer.
+
+## 6. Convergence
+
+- `openTotal` Round 1: 6 + 5 + 3 = 14. Round 2: 1 + 5 + 6 = 12. Strict
+  decrease, so the deadlock breaker does not fire. `R1-OBJ-06` and
+  `R1-COR-02` reach Round `origin + 2` in Round 3.
+- Not verified this round: whether Codex applies `.codex/hooks.json` to
+  subagents; whether Codex agent TOML accepts a `sandbox_mode` key; no test
+  suite was run (read-only round, shared worktree).
+
+## 7. Verdict
+
+```text
+VERDICT: fail
+TARGET: rfcs/0005-agent-harness.md (v1.35, 3daf5793..7b70e668 + working tree)
+ROUND: 2
+PASSES: 0, 1, 2, 3, 4
+SUBAGENTS: 5 dispatched, 5 completed
+OBJECTIONS: 1
+CORRECTIONS: 5
+RISKS: 5 (2 resolved, 3 unresolved)
+RECOMMENDATIONS: 4 (1 resolved, 3 unresolved)
+UNRESOLVED-FEEDBACK: 6
+DISPOSITION-LEDGER: incomplete
+BLOCKING: R1-OBJ-06 (calling-session post-run rule contradicts REQ-HRN-183 role boundaries, compares path list only, residual risk omits uncovered cases, no artifact carries it); R1-COR-02 (Skills rfc-reviewer row omits REQ-GOV-034, pre-review decision commitment and check:review, contradicting the ledger); R2-COR-01 (REQ-HRN-281 points at deleted Design frontmatter values); R2-COR-02 (Security overstates read-only research pass workers and hook coverage for Codex); R2-COR-03 (REQ-GOV-021 read-only orchestrator clause not narrowed); R2-COR-04 (TC-0005-55 claims a CRLF checkout that does not run)
+EVIDENCE: base 3daf5793, HEAD 7b70e668ff0cf7030452173a4f0af9736b0c855d17f3a6908a6d8ad96378b3c6 plus uncommitted working tree (no delta commits; revision verified on disk against HEAD); rfcs/0005-agent-harness.md, docs/engineering/rfcs/0005-agent-harness-{test-plan,reference}.md, docs/features.json, docs/engineering/{context-profiles.md,rfc-index.json,governance-index.json,harness-matrix.md}, agents/profiles/rfc-reviewer.md, agents/skills/rfc-reviewer/SKILL.md, agents/prompts/doc-reviewer.md, generated agent trees, rfcs/0000-rfc-process.md (REQ-GOV-020, 021, 029, 031, 034), rfcs/0004-threat-model.md (T15, T16), rfcs/0041 REQ-ISS-016, docs/decisions.md (D8efc-002, D8efc-004, D8326-019, D8326-021, D2ffd-003, D1062-001, D2432-008, D40ff-008, D7141-041), tools/agent-sync/src/{sync,codex}.ts, tools/agent-sync/test/agent-write-perms.test.ts, tools/md-lint/{src,test}, tools/agent-hooks/src/, .gitattributes, opencode.jsonc; npm run agents:sync -- --check (clean); Round 1 report and 14-row Disposition Ledger
+```

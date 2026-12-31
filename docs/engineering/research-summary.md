@@ -67,3 +67,4 @@ Full index, verification and errata: [docs/research/README.md](../research/READM
 | [8326-21](../research/8326-21-rfc-reviewer.md) | 2026-12-22 | Contemporary RFC review practic... | RFC-0000, RFC-0005 +2 |
 | [2ffd-1](../research/2ffd-1-rfc-frontmatter-adr-sdlc.md) | 2026-12-27 | 61-source study of RFC YAML fro... | D2ffd-001, D2ffd-005 +1 |
 | [2f16-22](../research/2f16-22-357-pr-dispositions.md) | 2026-12-31 | One row per pull request number... | `#424` (quarant... |
+| [2f16-23](../research/2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md) | 2026-12-31 | RFC writer instruction replays:... | `#475` |
