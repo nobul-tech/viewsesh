@@ -16,7 +16,7 @@
         "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)",
         "mission M4589-001-docs-and-rfcs (v1.10)"
       ],
-      "chars": 68076,
+      "chars": 67779,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -147,7 +147,8 @@
           "kind": "reference",
           "permanentIds": [
             "REF-0000-01",
-            "REF-0000-02"
+            "REF-0000-02",
+            "REF-0000-03"
           ]
         },
         {
@@ -614,7 +615,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 170054,
+      "chars": 170191,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -656,6 +657,7 @@
         "D717a-006",
         "D717a-018",
         "D717a-019",
+        "D8326-006",
         "D8326-014",
         "D8326-016",
         "D8efc-002",
@@ -689,7 +691,7 @@
         "0023",
         "0040"
       ],
-      "open_questions": 4,
+      "open_questions": 5,
       "out_links": [
         "0000",
         "0001",
@@ -706,7 +708,6 @@
         "0017",
         "0021",
         "0023",
-        "0036",
         "0040",
         "0041",
         "0042"
@@ -3806,7 +3807,6 @@
       "file": "rfcs/0036-rfc-reader.md",
       "in_links": [
         "0000",
-        "0005",
         "0038",
         "0040"
       ],

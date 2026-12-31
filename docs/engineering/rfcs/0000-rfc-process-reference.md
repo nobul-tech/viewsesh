@@ -6,8 +6,9 @@
 
 ## REF-0000-01
 
-Alternatives of `RFC-0000`, moved unchanged from its `## Alternatives`
-section at `v1.10`. In-page links now point back into the RFC.
+Alternatives of `RFC-0000`, moved from its `## Alternatives` section at
+`v1.10` and extended here for `REQ-GOV-030` to `034`. In-page links now
+point back into the RFC.
 
 - Inferring acceptance from merge would change the status of proposals
   still awaiting a ruling.
@@ -58,8 +59,9 @@ section at `v1.10`. In-page links now point back into the RFC.
   ledger fields disagree. Drawback: an RFC that already passed is reviewed
   again when a sibling stays open. Reversal trigger, owned by the session
   commander: if more than 4 of the last 20 multi-RFC pull requests merged to
-  `main` needed a round solely to re-review an RFC that had already passed,
-  reopen per-RFC blocks in `## Unresolved questions`.
+  `main` needed a round solely to re-review an RFC that had already passed
+  (counted from their persisted reports), reopen per-RFC blocks in
+  `## Unresolved questions`.
 - Template read at `<head>`, or a template version recorded in each report:
   rejected for merge-base authority. A `<head>` template lets a pull request
   weaken the schema that judges it, and a per-report version adds a field
@@ -148,6 +150,61 @@ Preserve the prior index on failure. Report failed operations and paths
 for the owner to restore access or sources and rerun. Review the source
 records directly until #357 ships.
 
+## REF-0000-03
+
+Impact tracing, evidence and supplement guidance of `RFC-0000`, moved
+unchanged apart from link targets at `v1.10` from its `### Impact` and
+`### Evidence model` sections and from the last two paragraphs of
+`### Companion supplements and version history`; each keeps a pointer here.
+The requirement rows the text describes stay in the RFC.
+
+### Impact
+
+Identify each file, issue or ongoing change and relevant member. Cover
+specifications, code, tests, generated outputs and sources, guidance
+and tracking. Split distinct changes or dependencies. Join by actual
+feature membership. An area name alone leaves the artifact unresolved.
+
+Require one of `create`, `amend` or `delete` for each action. At the
+cited revision, `planned` awaits work, `conditional` names a
+prerequisite and `historical` preserves earlier scope. Use `delivered`
+for the change present and `verified` only for the check evidenced.
+Explain inapplicable branches. For missing links record gap, owner,
+issue and repair. Recheck both directions. Verify replacement and
+consumer migration before deleting a protection. Send action IDs and
+evidence to the owner of [RFC-0016][decision-rollout]
+(D2882-020, Df9cf-046, D2ffd-001).
+
+### Evidence model
+
+For each replacement and each stage in REQ-GOV-052, cite the evidence
+and revision or record the gap. Track evaluations separately from test
+runs and operational checks. Credit only what each result establishes
+(D2882-019, D2ffd-001).
+
+### Companion supplements
+
+Every supplement opens with the three-line non-normative header: H1
+`# RFC-<NNNN> <Kind Title>: <Title>`,
+`- Supplement to: [RFC-<NNNN>](../../../rfcs/<NNNN>-<slug>.md)` and
+`- Normative status: Non-normative reference (requirements live exclusively in
+RFC-<NNNN>)`. List every supplement under `## Supplements` immediately before
+`## Sources` (or at end of file when `## Sources` is absent). Supplements omit
+any `## Sources` H2 heading so they inherit the owning RFC's `## Sources`
+section ([RFC-0021][sources-standard]).
+
+`npm run trace` and `npm run trace -- --check` reject any normative
+`REQ-<AREA>-<NNN>` table or first-column `REQ-*` row outside fenced code blocks
+in `docs/engineering/rfcs/*.md` (`REQ-GOV-019`, `REQ-RDR-013`). Companion
+supplements remain outside `COMPLIANCE_TRIGGER_PREFIXES` (`D8326-014`), relying
+on `doc-reviewer` and this deterministic guard while edits to `rfcs/` trigger
+`compliance-verifier`. Pair every failure condition with owner, action and
+retest (`REQ-GOV-020`, `D40ff-008`), pairing each new or amended failure clause
+with a concrete negative control (`REQ-GOV-029`, `D1062-006`). `npm run rfc`
+matches canonical `FIG-`, `EX-`, `REF-` and `TC-` supplement prefixes
+(`REQ-GOV-018`, Accepted `RFC-0040` `REQ-GOV-064`, Proposed
+[RFC-0036](../../../rfcs/0036-rfc-reader.md) `REQ-RDR-006`).
+
 [log]: ../../decisions.md
 [principles]: ../../design-principles.md
 [register]: ../../../rfcs/README.md
@@ -155,3 +212,5 @@ records directly until #357 ships.
 [rollout-and-rollback]: ../../../rfcs/0000-rfc-process.md#rollout-and-rollback
 [synchronized-rounds]: ../../../rfcs/0000-rfc-process.md#synchronized-rounds
 [thresholds-and-residual-risks]: ../../../rfcs/0000-rfc-process.md#thresholds-and-residual-risks
+[decision-rollout]: ../../../rfcs/0016-change-delivery-lifecycle.md#decision-rollout
+[sources-standard]: ../../../rfcs/0021-developer-experience-and-releases.md#sources-standard

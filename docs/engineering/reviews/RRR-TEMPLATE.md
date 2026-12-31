@@ -31,9 +31,8 @@ dispatch at a UTC minute whose path holds no file; a reviewer that finds its
 path occupied by an earlier run returns to the caller, which assigns a later
 minute. Repair in place only the current round's uncommitted reports, within
 the two edits step 4 of the
-[workflow](#persistence-and-validation-workflow) allows, rewrite a partly
-written one in full before commit, and leave committed and earlier-round
-reports as committed
+[workflow](#persistence-and-validation-workflow) allows, and leave committed
+and earlier-round reports as committed
 ([RFC-0000](../../../rfcs/0000-rfc-process.md#report-immutability)).
 
 ## Non-normative header and boundaries
@@ -44,9 +43,10 @@ whose `<NNNN>` matches the filename and whose numbers, titles and order equal
 the skeleton's. The H1 `(v<M.N>)` and the `<NNNN>-<slug>` of the `Review of:`
 link equal those of the filename, every other H2 outside a code fence is a
 defect, every code fence closes, and outside code fences a report holds no
-HTML comment, no HTML block (a line whose first non-space characters are `<`
-and a letter, `/`, `!` or `?`) and no setext heading (a line of only `=` or
-only `-` under a non-blank line):
+line with the HTML comment opener `<!--` at any position, no HTML block (a
+line whose first non-space characters are `<` and a letter, `/`, `!` or `?`)
+and no setext heading (a line of only `=` or only `-`, apart from leading or
+trailing spaces or tabs, under a non-blank line):
 
 1. `# RFC-<NNNN> Review: <Title> (v<M.N>)`
 2. `- Review of: [RFC-<NNNN>](../../../../rfcs/<NNNN>-<slug>.md)`
@@ -219,19 +219,21 @@ Required `Evidence` by disposition:
    orchestrator without a working file-write tool returns the full report
    text, stating in `REV-<NNNN>-05` that the calling session persists it, and
    the calling session writes that text unchanged at the assigned path.
-3. Before staging anything, the calling session runs `git status --porcelain`
-   over the whole tree and reverts every change other than the assigned
-   report paths of the round. It restores a changed committed report with
-   `git restore`, removes the uncommitted report of the run that changed it
-   and any uncommitted report left by an abandoned run, and repeats that run
-   at a later-minute path.
+3. Before staging a round's reports, the calling session runs
+   `git status --porcelain` and `git diff --stat` over the whole tree. It
+   reverts any change other than the assigned report paths (a committed
+   report with `git restore`), counts the run that made it as failed (every
+   concurrent run when the source is unknown), lists the reverted paths in
+   its hand-back, removes that run's report and any report an abandoned run
+   left, and reruns the failed run at a later-minute path.
 4. The calling session verifies each report with
    `npm run check:review -- <path>`. It edits an uncommitted report of the
    round only to repair a defect that command names (`D40ff-008`,
    `D1062-001`) or, after a path of the round is reassigned, to correct the
    `REPORT:` line so every report of the round names the final path set, and
    it lists each such edit in `REV-<NNNN>-05`. Any other defect goes back to
-   the reviewer for a rerun. It then commits and pushes the reports.
+   the reviewer for a rerun. Once their `REPORT:` sets agree, it commits the
+   round's reports together and pushes.
 5. Persisted reports are exempt from the per-file `## Doc review` listing
    (`RFC-0005` `REQ-HRN-185`); this template and
    [README.md](README.md) stay listed. Reports still pass `npm run lint:md`.

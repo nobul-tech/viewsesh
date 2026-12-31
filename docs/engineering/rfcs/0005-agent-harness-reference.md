@@ -82,7 +82,9 @@ average" (Gloaguen et al.,
 [arXiv 2602.11988](https://arxiv.org/abs/2602.11988); RFC-0005,
 ["Area rules"](../../../rfcs/0005-agent-harness.md#area-rules)), and the
 36,000-character budget accepts up to 12,000 more always-loaded characters
-in every session.
+in every session. D65ce-011 took the third over-budget action of RFC-0005
+"Always-loaded text" in v1.15, raising 24,000 to 36,000 (REQ-HRN-289
+replacing REQ-HRN-275; RFC-0014 REQ-HRN-152 replacing RFC-0014 REQ-HRN-204).
 
 ## REF-0005-03
 
@@ -366,7 +368,7 @@ section 6):
 
 ## REF-0005-09
 
-**Design history and evidence.**
+**Design and Alternatives history and evidence.**
 
 History and evidence moved from RFC-0005 Design and Alternatives; each block
 names the section it came from.
@@ -529,6 +531,40 @@ subagents from its listing while `agy -p --agent <name>` and
 `invoke_subagent(TypeName="<name>")` loaded them cleanly (probes 3a to 3c);
 Antigravity custom subagent pass-worker dispatch adaptations from `#422` and
 `#432` live in `agents/skills/rfc-reviewer/SKILL.md`.
+
+From RFC-0005 Design, "RFC summary" (as written, links rebased):
+
+An orchestrator needs to know what every RFC covers, where it stands and
+what it connects to, more than its full text.
+
+`npm run governance:sync` compiles `docs/engineering/rfc-summary.md`
+(`REQ-GOV-071`) as a passive five-column Markdown table (`RFC`, `Status`,
+`Ver`, `Requirements`, `Description`) sorted by ascending RFC number,
+paired with machine-readable `docs/engineering/rfc-index.json`
+(`REQ-GOV-072`):
+
+- each RFC's number, status, latest version, active requirement ranges by
+  domain using `..` ranges and comma-space separators (for example,
+  `HRN-001..008, 011..017, 285, 290`) and single-line title plus concise
+  description (`<= 250` characters);
+- full frontmatter metadata, character counts, open-question counts,
+  derived decisions, cross-RFC links and companion supplements inside
+  `docs/engineering/rfc-index.json` (`REQ-GOV-072`), queried on demand
+  through `npm run rfc` (Proposed [RFC-0036](../../../rfcs/0036-rfc-reader.md),
+  `REQ-GOV-064`).
+
+Each numbered RFC begins with strict inline YAML frontmatter (`REQ-GOV-060`,
+`061`), a sole `# RFC-<NNNN>: <title>` heading, `Versions:` and
+`## Summary`, and `npm run trace` reads requirement IDs from the first
+column of requirement tables
+([RFC-0008](../../../rfcs/0008-repository-build-release.md#traceability) REQ-BLD-037).
+`REQ-GOV-071` keeps `docs/engineering/rfc-summary.md` within 40,000
+characters total (`D8326-013`) and 1,000 characters per row. Generated
+and checked by `npm run governance:sync -- --check` (`REQ-GOV-075`,
+ahead of `agents:sync -- --check`, which reads `rfc-index.json` for
+`REQ-HRN-069`), it stays synchronized on `main` without hand edits, and
+`RFC-4` in `agents/rules/rfcs.md` maps directly to `REQ-GOV-071`
+(`REQ-GOV-093`).
 
 From RFC-0005 "Alternatives" (entries weighed before `v1.35`, as written):
 
