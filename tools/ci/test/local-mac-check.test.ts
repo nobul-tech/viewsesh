@@ -100,6 +100,8 @@ interface MainDeps {
   uid?: number;
   /** The user name the run path records on the first line of check.log; the default is `os.userInfo().username`. */
   userName?: string;
+  /** The group name the run path records beside the user on the first line of check.log; the default is the process's primary group name. */
+  groupName?: string;
   /**
    * The checkout the command runs from: its HEAD is the checker's revision on the first line of check.log, and
    * the run path's default state directory is `viewsesh/local-mac-check/` in its common git directory. The
@@ -940,6 +942,50 @@ test("REQ-BLD-240 the first line of check.log names the checker's own revision a
   assert.match(first, new RegExp(`\\b${userName}\\b`), `the first line names the user ${userName}: ${first}`);
 });
 
+/** The first line of the check.log a run of `main` with `deps` writes into a new state directory. */
+async function firstLogLine(t: TestContext, mod: LocalMacCheckModule, deps: MainDeps): Promise<string> {
+  const { bare } = bareFixture(t);
+  const l = layout(t);
+  const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], {
+    parentEnv: l.parentEnv,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir),
+    ...deps,
+  });
+  assert.equal(cli.exitCode, 0, cli.stderr);
+  return fs.readFileSync(path.join(l.stateDir, 'check.log'), 'utf8').split(/\r?\n/)[0] ?? '';
+}
+
+test('REQ-BLD-240 the first line of check.log names the group the check runs as beside the user', async (t) => {
+  const mod = await loadModule();
+  const first = await firstLogLine(t, mod, { userName: 'viewsesh-check', groupName: 'viewsesh-group', checkoutRoot: checkoutFixture(t).root });
+  assert.match(first, /\bviewsesh-check\b/, `the first line names the user: ${first}`);
+  assert.match(first, /\bviewsesh-group\b/, `the first line names the group viewsesh-group beside the user: ${first}`);
+});
+
+test('REQ-BLD-240 by default the first line of check.log names the HEAD of the checkout holding the checker and the current user', async (t) => {
+  const mod = await loadModule();
+  // Reads REPO_ROOT's HEAD and writes only under the test's own temporary directories.
+  const first = await firstLogLine(t, mod, {});
+  const head = git(REPO_ROOT, ['rev-parse', 'HEAD']);
+  assert.ok(first.includes(head.slice(0, 12)), `the first line names the HEAD of the checkout holding the checker, ${head}: ${first}`);
+  const user = os.userInfo().username;
+  assert.match(first, new RegExp(`\\b${user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`), `the first line names the current user ${user}: ${first}`);
+});
+
+test("REQ-BLD-240 by default the first line of check.log names the process's primary group", async (t) => {
+  if (process.platform === 'win32') {
+    t.skip('win32: a Windows process has no POSIX primary group for `id -gn` to name (REQ-BLD-080)');
+    return;
+  }
+  const mod = await loadModule();
+  const id = spawnSync('id', ['-gn'], { encoding: 'utf8' });
+  assert.equal(id.status, 0, `id -gn names the primary group: ${id.stderr}`);
+  const group = id.stdout.trim();
+  const first = await firstLogLine(t, mod, { checkoutRoot: checkoutFixture(t).root });
+  assert.match(first, new RegExp(`\\b${group.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`), `the first line names the primary group ${group}: ${first}`);
+});
+
 test('REQ-BLD-240 without --state-dir the run writes status.json and check.log under viewsesh/local-mac-check in the common git directory, not in a linked worktree', async (t) => {
   const mod = await loadModule();
   const { bare } = bareFixture(t);
@@ -1339,6 +1385,24 @@ test('REQ-BLD-241 --print-launchd refuses an invalid or repeated --at, an invali
   }
   assert.deepEqual(spawned, [], 'no process starts');
   assert.ok(!fs.existsSync(marker), 'no administration command runs');
+});
+
+test('REQ-BLD-241 --print-launchd refuses the shared groups staff, admin, wheel and everyone for --group with exit 2 naming the option', async () => {
+  const mod = await loadModule();
+  const spawned: string[] = [];
+  for (const group of ['staff', 'admin', 'wheel', 'everyone']) {
+    const r = await runMain(mod, ['--print-launchd', '--group', group], {
+      ...FIXTURE_DEPS,
+      spawn: (command, args) => {
+        spawned.push([command, ...(args ?? [])].join(' '));
+        throw new Error('a refused --group starts no process');
+      },
+    });
+    assert.equal(r.exitCode, 2, `--group ${group} is refused with exit 2:\n${r.stderr}`);
+    assert.ok(r.stderr.includes('--group'), `--group ${group}: the message names --group:\n${r.stderr}`);
+    assert.equal(r.stdout, '', `--group ${group}: nothing but the error is printed`);
+  }
+  assert.deepEqual(spawned, [], 'no process starts');
 });
 
 /** The first folder on `pathValue` (this process's PATH by default) that holds `tool`, or undefined. */
