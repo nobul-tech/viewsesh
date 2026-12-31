@@ -515,7 +515,7 @@
         "mission M7a31-006-rfc-round4-revision (v1.34)",
         "mission M7a31-009-rfc-round5-revision (v1.34)"
       ],
-      "chars": 77905,
+      "chars": 78746,
       "created": "2026-12-08",
       "decisions": [
         "D40ff-001",
@@ -617,7 +617,7 @@
         "v0.1"
       ],
       "title": "Threat model",
-      "version": "1.35"
+      "version": "1.36"
     },
     {
       "accepted_by": "D7141-098",
@@ -1071,7 +1071,7 @@
         "v1.30 by mission 2882-56-isolation",
         "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
       ],
-      "chars": 254937,
+      "chars": 256711,
       "created": "2026-12-09",
       "decisions": [
         "D1062-006",
@@ -1080,7 +1080,9 @@
         "D2882-007",
         "D2f16-010",
         "D2f16-011",
+        "D2f16-012",
         "D2f16-013",
+        "D2f16-014",
         "D2ffd-001",
         "D2ffd-004",
         "D40ff-004",
@@ -1107,6 +1109,7 @@
         "D7141-103",
         "D7141-104",
         "D7141-117",
+        "D7141-119",
         "D7141-122",
         "D7141-149",
         "D7141-152",
@@ -1179,7 +1182,7 @@
       ],
       "requirements_by_domain": {
         "BLD": {
-          "active": 165,
+          "active": 168,
           "active_ranges": [
             "001..035",
             "037..043",
@@ -1200,10 +1203,11 @@
             "200..203",
             "210..225",
             "227",
-            "229..244",
-            "270..273"
+            "229..230",
+            "233..244",
+            "270..278"
           ],
-          "superseded": 25,
+          "superseded": 27,
           "superseded_ids": [
             "REQ-BLD-036",
             "REQ-BLD-044",
@@ -1229,7 +1233,9 @@
             "REQ-BLD-191",
             "REQ-BLD-194",
             "REQ-BLD-226",
-            "REQ-BLD-228"
+            "REQ-BLD-228",
+            "REQ-BLD-231",
+            "REQ-BLD-232"
           ]
         }
       },
@@ -1292,7 +1298,9 @@
             "REF-0008-25",
             "REF-0008-26",
             "REF-0008-27",
-            "REF-0008-28"
+            "REF-0008-28",
+            "REF-0008-29",
+            "REF-0008-30"
           ]
         },
         {
@@ -1316,7 +1324,7 @@
         "v0.1"
       ],
       "title": "Repository, build and release",
-      "version": "1.44"
+      "version": "1.45"
     },
     {
       "accepted_by": "D7141-099",

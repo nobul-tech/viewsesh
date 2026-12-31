@@ -4,11 +4,15 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0004)
 
-Archived `Versions:` entries (`v1.0` to `v1.32`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.33`, newest first) moved verbatim
 from `RFC-0004` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.33 (2026-12-30, `#473`; no requirement changed, `D7141-041`): maps
+  RFC-0008 `REQ-BLD-239` in place of superseded `REQ-BLD-095` in `T14`
+  (`D1062-001`, `D1062-009`) and archives `v1.30` in
+  `0004-threat-model-history.md`.
 - v1.32 (2026-12-30, `#425`; no requirement changed, `D7141-041`): maps Accepted
   [RFC-0041](../../../rfcs/0041-github-issue-governance.md) (`D1062-003`) and
   [RFC-0042](../../../rfcs/0042-hook-issue-preflight.md) (`D1062-004`) across

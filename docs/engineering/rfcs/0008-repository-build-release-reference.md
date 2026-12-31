@@ -752,8 +752,8 @@ Delivered pin updates verified at `29400c66` include Vite `8.3.8` (#320),
 Biome `2.6.8` (#351), Playwright `1.65.1` and axe-core `4.14.1` (#352), GitHub
 CLI `2.108.0` (#353) and npm `12.2.3` (#359) (S19). Hardening of version-scoped
 approvals against merge-base commander decisions, malformed `versions`
-arrays and same-major downgrade diagnostics is specified in REQ-BLD-231 to
-233 (#186, #291, #292), while #376 tracks default-client and
+arrays and same-major downgrade diagnostics is specified in REQ-BLD-233,
+275 and 276 (#186, #291, #292), while #376 tracks default-client and
 controlled-environment gate evidence.
 
 Records: Node 26 and Python 3.15 are approved at the pins their records
@@ -1249,11 +1249,13 @@ Quoted section names are RFC-0008's, and S-numbers cite its
   `cross-spawn` and `minimatch`, whose versions 30 days old or older carry
   advisories. Each package the install added that was not already approved
   by name (97 of 103) has a version-scoped `approvedPackages` entry naming
-  its record and D65ce-018 (REQ-BLD-232), and `ci:dependency-gate` accepts
+  its record and D65ce-018 (REQ-BLD-276), and `ci:dependency-gate` accepts
   those versions and no other version of those packages younger than 30
-  days (REQ-BLD-231, 233). A later version of one of them passes once it is 30
+  days (REQ-BLD-233, 275). A later version of one of them passes once it is 30
   days old, as an unapproved transitive does (D717a-014), or sooner when a
-  commander decision adds it to the entry's `versions`; known-advisory hard
+  commander decision adds it to the entry's `versions` or, since v1.45, when
+  it fixes a high or critical advisory (REQ-BLD-275, D2f16-014);
+  known-advisory hard
   blocks still apply (D65ce-018;
   [Forge record](../tool-evaluations/electron-forge.md),
   "D65ce-018 install").
@@ -1476,15 +1478,16 @@ Quoted section names are RFC-0008's, and S-numbers cite its
 
 - The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053,
   055, 056, 062, 064, 066, 077, 083, 089 to 092, 103, 111, 112, 116 to
-  127, 131 to 136, 140, 141, 230 to 233, 239 to 241, 244 and 270 to 273;
+  127, 131 to 136, 140, 141, 230, 233, 239 to 241, 244 and 270 to 278;
   superseded IDs replaced) are outside RFC-0004 REQ-SEC-150's cross-check,
   which covers `REQ-SEC` IDs; RFC-0004's threat table maps them across T2,
   T3, T12 to T16, T21, T24 and T27 (087 to 093 since v1.8, 010 and 094
   since v1.11, 068 since v1.12, 025 and 062 since v1.14, 103 in T13, 111 to
   116 in T13, T14, T16 and T24 since v1.22, 117 to 127 in v1.23, 129 to 136
-  in T13 and T14 since v1.24, 140 and 141 in T13 since v1.27, 230 to 233 in
-  T13 (230 also in T21) since v1.28, 239 in T14 since v1.33, and 270 to 273
-  in T13 since v1.35), except 240, 241 and 244: the local check's two rows
+  in T13 and T14 since v1.24, 140 and 141 in T13 since v1.27, 230 and 233 in
+  T13 (230 also in T21) since v1.28, 239 in T14 since v1.33, 270 to 273
+  in T13 since v1.35, and 274 to 278 in T13 since v1.36), except 240, 241
+  and 244: the local check's two rows
   join the threat table in a follow-up amendment of RFC-0004 now that
   D2f16-013 settles the account, and 244 is the repository-wide form of the
   one-job limit T14 already describes under 239.
@@ -1824,3 +1827,97 @@ names are RFC-0008's, and S-numbers cite its `## Sources`.
   that GitHub resolves the commit's author to the pushing account or,
   under a `"merge_app": true` GitHub App login, to the merged pull
   request's author (RFC-0007 REQ-HRN-102; D7141-103, D7141-104, D40ff-009).
+
+## REF-0008-29
+
+Text of superseded requirement rows, moved word for word from RFC-0008
+`## Requirements`, "Toolchain", in v1.45 for length (`D8326-004`). In
+RFC-0008 each row keeps its ID, its `Superseded by` prefix and a pointer
+here. The fenced lines are the rows as they stood at v1.44; they bind
+nothing, and their active successors are REQ-BLD-233, 275 and 276.
+
+```text
+| REQ-BLD-087 | Superseded by REQ-BLD-130 (v1.22). If a pull request adds or changes a `package-lock.json` entry, direct or transitive, whose version was published less than RFC-0004 REQ-SEC-151's age before the job runs, then the `dependency-gate` job shall fail unless that version falls under REQ-SEC-151's security-fix exception (D7141-070) and the pull request body cites the advisory or release notes that name its security fix, and shall name each such version. [example] |
+| REQ-BLD-130 | Superseded by REQ-BLD-194 (v1.27). If a pull request adds or changes a `package-lock.json` entry (direct or transitive), then `ci:dependency-gate` shall fail closed unless the package exists on npm, its full packument `time[<version>]` is at least 30 days old, and its key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, or it qualifies under D7141-070 (already approved in `approvedPackages`, same major line, publisher verified via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap, and non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes naming a security fix; unapproved `<30d` transitives fail in v0.0, D717a-014); on failure it shall exit 1 naming package, version, published and eligibility UTC timestamps, failed criterion and remedy (wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, override transitive, add `/tool-eval` + `approvedPackages` or open commander approval RFI), and on upstream API error it shall retry three times with backoff then exit 2 fail closed naming endpoint and HTTP status to re-run `pr.yml` once recovered (D717a-013, D717a-014, D40ff-008). [example] |
+| REQ-BLD-194 | Superseded by REQ-BLD-233 (v1.35). If a pull request adds or changes a `package-lock.json` entry (direct or transitive), then `ci:dependency-gate` shall fail closed unless the package exists on npm, its full packument `time[<version>]` is at least 30 days old, and its key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, or it qualifies under D7141-070 (already approved in `approvedPackages`, same major line, publisher verified via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap, and non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes naming a security fix; unapproved `<30d` transitives fail in v0.0, D717a-014), or a version-scoped `approvedPackages` entry lists its exact version (REQ-BLD-190, D65ce-018); on failure it shall exit 1 naming package, version, published and eligibility UTC timestamps, failed criterion and remedy (wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, override transitive, add `/tool-eval` + `approvedPackages` or open commander approval RFI), and on upstream API error it shall retry three times with backoff then exit 2 fail closed naming endpoint and HTTP status to re-run `pr.yml` once recovered (D717a-013, D717a-014, D65ce-018, D40ff-008). [example] |
+| REQ-BLD-190 | Superseded by REQ-BLD-231 (v1.35). If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-191), then `ci:dependency-gate` shall pass that entry when the entry's `versions` lists its exact version, and otherwise shall exit 1 naming the package, the version, its published and eligibility UTC timestamps, the versions the entry approves and the remedy (wait until the version is eligible, pin a listed version, or list the version in the entry under a commander decision ID); a version-scoped entry approves no other version, under D7141-070 included (D65ce-018, D40ff-008). [example] |
+| REQ-BLD-231 | If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-232), then `ci:dependency-gate` shall validate that `versions` is a non-empty array of exact SemVer strings (exiting 1 naming the package key, field, each invalid item and repair to fix `.github/tool-pins.json` and rerun when malformed) and that `reason` matches a row in `docs/decisions.md` at the pull request's merge base whose `By` column is `commander` (exiting 1 naming the package, `reason`, merge-base mismatch and repair to land a commander decision in `docs/decisions.md` on `main` or remove the version-scoped approval and rerun when absent or not commander-approved), and shall pass the entry only when `versions` lists its exact version; otherwise it shall exit 1 naming the package, version, published and eligibility UTC timestamps, approved versions and narrower remedy (wait until eligibility UTC, pin a listed version or obtain a merge-base commander decision ID); a version-scoped entry approves no other version, under D7141-070 included (D65ce-018, D40ff-008, issues #186, #292, v0.1). [example] |
+| REQ-BLD-191 | Superseded by REQ-BLD-232 (v1.35). Each value of `.github/tool-pins.json` `approvedPackages` shall be either a tool-evaluation record path or a version-scoped object holding exactly `record` (a tool-evaluation record path), `versions` (a non-empty list of exact SemVer versions) and `reason` (the ID, `D<sid4>-<nnn>`, of the commander decision that approves those versions); if a value has another shape, then `npm run check:pins` shall exit non-zero naming the key and the field (D65ce-018, D40ff-008). [example] |
+| REQ-BLD-232 | Each value of `.github/tool-pins.json` `approvedPackages` shall be either a tool-evaluation record path or a version-scoped object holding exactly `record` (a tool-evaluation record path), `versions` (a non-empty list of exact SemVer versions, each present in `package-lock.json`) and `reason` (the ID, `D<sid4>-<nnn>`, of a commander decision in `docs/decisions.md`); if a value has another shape, omits a required field, contains a non-string or non-exact version, cites a missing or non-commander decision or lists a version absent from `package-lock.json`, then `npm run check:pins` shall exit non-zero naming the key, field, offending value and repair (update `.github/tool-pins.json`, cite a commander decision in `docs/decisions.md` or reconcile `package-lock.json` and rerun `npm run check:pins`) (D65ce-018, D40ff-008, issues #186, #292, v0.1). [example] |
+```
+
+## REF-0008-30
+
+Rationale and residual risks of the v1.45 supply-chain rows (REQ-BLD-274
+to 278; `D2f16-012`, `D2f16-014`, #502), referenced from
+[RFC-0008, "Security and privacy"](../../../rfcs/0008-repository-build-release.md#security-and-privacy).
+S-numbers cite RFC-0008's `## Sources`.
+
+Rationale:
+
+- Re-pins (REQ-BLD-274). `D7141-093` and `D7141-119` each named the
+  releases current when they were made, so read literally every later
+  re-pin, the CodeQL Action security release included, waited on a new
+  decision. `D2f16-012` carries the exception to later releases and later
+  major lines. The commander limited that to approvals by exception
+  (2026-12-31): a new major line of an Action or tool approved without one
+  still gets its own evaluation and approval.
+- Fast track (REQ-BLD-275). The Electron Forge tree's packages are approved
+  at exact versions (`D65ce-018`), which held a high-severity `ws` fix for
+  30 days (Dependabot pull request #487, `ws` 8.23.4). `D2f16-014` lets a
+  fix for a high or critical advisory through. Session commander 2f16
+  added the condition that no other advisory of that rating still covers
+  the new version (review after; #502): `ws` 8.23.2 fixes
+  GHSA-w7p6-25gg-jppr and still lies inside GHSA-8862-65x6-997w, so only
+  8.23.4 passes (S29).
+- Stale versions (REQ-BLD-276). `D2f16-014` keeps a listed version that
+  leaves the lockfile through such a fix as a reported, non-failing entry.
+  `npm run check:pins` reads committed files only and cannot tell why a
+  version left, so the row treats a listed version as stale whenever the
+  lockfile holds a higher version of that package in the same major line.
+- Advisory block (REQ-BLD-277). Repository advisories carry a
+  `patched_versions` text and the reviewed global copies a
+  `first_patched_version` (S27, S29). Repository records often leave a
+  range open, as `>= v2.10.0` with `patched_versions` `v2.106.0` does for
+  `gh`; read literally that range would block every later `gh` release, and
+  GitHub's reviewed copies of the same advisories end such ranges at the
+  patched version, so the gate does too (commander, 2026-12-31). Entries
+  are matched by package name because a repository also publishes
+  advisories for other products (`CodeQL CLI` and `CodeQL runner` in
+  `github/codeql-action`, S27). The block applies to every pin change at
+  any age and any severity, so a fast-tracked pin that another advisory
+  still covers fails without a separate rule.
+- `pin-bump` (REQ-BLD-278). REQ-BLD-273 reads the Action's advisories only
+  in a run with a candidate younger than 30 days, so the block applies in
+  `pin-bump` to fast-tracked candidates and the gate applies it to the
+  rest.
+
+Residual risks (RFC-0004 T13), each owned by the maintainer:
+
+1. A patch outside the tested major line. An open range ends at the
+   entry's lowest patched version above its lower bound, whatever that
+   version's major line: an entry `>= 3.0.0` patched only at `3.39.7` lets
+   a `v4` release pass. Accepted by the commander (2026-12-31). Revisit
+   when an advisory for a pinned Action or tool carries an open range whose
+   patched versions all lie on another major line than the pin.
+2. Node and Python. `nodejs/node` and `python/cpython` publish no GitHub
+   repository advisories and the gate sends no global request for them, so
+   the block reads an empty list for both pins. Accepted for v0.0
+   (commander, 2026-12-31); #503 reads their own advisory databases in
+   v0.1. Revisit when #503 lands.
+3. No merge hold. A fast-tracked CodeQL Action pull request merges once
+   its checks pass, with no person in the loop (commander, 2026-12-31;
+   risk (2) of [REF-0008-10](#ref-0008-10)). Revisit at the first
+   fast-tracked CodeQL Action pull request.
+4. Blocked proposals. `pin-bump` proposes a candidate eligible by age
+   without reading its advisories, so it can open a pull request that the
+   gate then fails under REQ-BLD-277. Revisit when `pins.yml` opens such a
+   pull request on two consecutive scheduled runs.
+5. Module paths. The global request for a `tools` pin derives the Go module
+   path from the repository path, and the gitleaks module is
+   `github.com/zricethezav/gitleaks/v8` (S29), so a reviewed advisory filed
+   under that path is missed; the repository's own list is still read.
+   Revisit when gitleaks publishes an advisory.
+6. Unreadable entries. A counted entry the gate cannot read fails every
+   change of that pin until the maintainer corrects the reader. Revisit at
+   the first such failure.

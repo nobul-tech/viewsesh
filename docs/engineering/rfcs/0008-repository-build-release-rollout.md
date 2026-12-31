@@ -194,7 +194,7 @@ D65ce-041): [RFC-0000](../../../rfcs/0000-rfc-process.md) v1.1 ("Proof tags"),
 Made by mission 65ce-27-wave-5f-6-forge in v1.27 (D65ce-018, D65ce-036):
 [RFC-0004](../../../rfcs/0004-threat-model.md) v1.26 (REQ-SEC-199 superseding
 REQ-SEC-166; T13 maps REQ-SEC-199 and the since-superseded REQ-BLD-190,
-191 and 194, now REQ-BLD-231 to 233), the
+191 and 194, now REQ-BLD-233, 275 and 276), the
 [Forge record](../tool-evaluations/electron-forge.md)
 v1.2 ("D65ce-018 install"), `agents/rules/build.md` and
 `agents/hard-rules.json` (`BLD-1` and `HR-7` check REQ-SEC-199), and

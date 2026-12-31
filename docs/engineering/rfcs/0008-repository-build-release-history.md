@@ -4,11 +4,30 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
-Archived `Versions:` entries (`v1.0` to `v1.43`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.44`, newest first) moved verbatim
 from `RFC-0008` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.44 (2026-12-31, M2f16-024-499-rfc0008-supplements, `#499`,
+  `D8326-003`, `D8326-004`) moves non-normative text into the reference
+  supplement to restore `REQ-HRN-254` budget room, meaning unchanged; no
+  requirement or test-case row changed: `REF-0008-13` (Motivation history,
+  decision list and evidence), `REF-0008-14` (test-first layer overview),
+  `REF-0008-15` (inventory file table), `REF-0008-16` (floor job order and
+  packager pull request record), `REF-0008-17` (Node and Python age
+  rationale), `REF-0008-18` (test-isolation background), `REF-0008-19`
+  (platform facts), `REF-0008-20` (rejected alternatives) and `REF-0008-21`
+  (restatement of the issue-writing jobs and threat-table mapping), leaving
+  pointers, and archives `v1.41` to `v1.43`. Design detail kept there for
+  length and still part of this design (`D2f16-030`): `REF-0008-22`
+  (`merge.yml` trigger and jobs), `REF-0008-23` (inventory pattern rules),
+  `REF-0008-24` (mutation gate decision), `REF-0008-25` (commit identities),
+  `REF-0008-26` (leak-check exclusion lifetime, session files and limits),
+  `REF-0008-27` (Linux sandbox evidence) and `REF-0008-28` (Security's
+  commit-identity bullet); "CI workflows" extends its change-control
+  sentence to these seven, and "Unresolved questions" records the residual
+  risk (`#517`).
 - v1.43 (2026-12-31, `#482`) adds `REQ-BLD-270` (one CodeQL bundle lookup
   that reads the upstream `codeql-bundle-v<X.Y.Z>` value, `D2f16-010`),
   `REQ-BLD-271` (`ci:pin-bump` reports an unresolvable CodeQL release and
