@@ -67,11 +67,10 @@ before the PR opens (D40ff-010). Or "N/A". -->
 
 <!-- When a non-bot PR adds, deletes, promotes - Status: on, or substantively
 amends rfcs/NNNN-*.md (RFC-0000 REQ-GOV-025, REQ-GOV-033, RFC-0005 REQ-HRN-180),
-record the passing verdict block from an independent
-agents/prompts/rfc-reviewer.md run (VERDICT: pass, TARGET, ROUND, PASSES,
-SUBAGENTS, OBJECTIONS: 0, CORRECTIONS: 0, RISKS, RECOMMENDATIONS,
-UNRESOLVED-FEEDBACK: 0, DISPOSITION-LEDGER, BLOCKING: none, EVIDENCE,
-REPORT: docs/engineering/reviews/rfcs/<NNNN>-<slug>-review-v<M.N>-<YYYY>-<MM>-<DD>-<HH>-<MM>.md).
+record exactly one passing 14-field verdict block, the "Pull request block"
+of docs/engineering/reviews/RRR-TEMPLATE.md: one combined block for every
+RFC this PR changes, from independent agents/prompts/rfc-reviewer.md runs of
+one round, whose REPORT: names one committed report per changed RFC.
 Purely mechanical edits to an existing RFC (zero - Status: or | REQ-* | row
 edits) may record "EXEMPT: mechanical — <reason>" (at least 5 non-placeholder
 characters). Or "N/A". -->

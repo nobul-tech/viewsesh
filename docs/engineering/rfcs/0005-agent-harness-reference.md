@@ -368,8 +368,8 @@ section 6):
 
 **Design history and evidence.**
 
-History and evidence moved from RFC-0005 Design; each block names the section
-it came from.
+History and evidence moved from RFC-0005 Design and Alternatives; each block
+names the section it came from.
 
 From RFC-0005 Design, "Harness permissions and allow rules":
 
@@ -518,3 +518,65 @@ page). The evidence behind the profile layers: agents seldom fetch linked
 rules of their own accord, and context scoped to the files at hand works
 better than one large file (research 7141-71, section 2.2, quoting Yang et
 al., Stripe and Anthropic).
+
+From RFC-0005 Design, "Antigravity subagents":
+
+Before `v1.35`, `code-reviewer`, `compliance-verifier` and
+`rfc-reviewer` omitted `write_file` and `edit_file` (verified in probe 3b);
+`REQ-HRN-183` adds both to every generated Antigravity subagent
+("Review-record writes"). In `agy` 1.5.28, `agy agents` omitted workspace
+subagents from its listing while `agy -p --agent <name>` and
+`invoke_subagent(TypeName="<name>")` loaded them cleanly (probes 3a to 3c);
+Antigravity custom subagent pass-worker dispatch adaptations from `#422` and
+`#432` live in `agents/skills/rfc-reviewer/SKILL.md`.
+
+From RFC-0005 "Alternatives" (entries weighed before `v1.35`, as written):
+
+- Every RFC for every delegate (D7141-074): superseded for delegates by
+  role-based profiles under D7141-157 (superseding D7141-151); about
+  1,130,000 characters, about 65% of a 1M-token window by the commander's
+  count (`REF-0005-07`), against at most 600,000 under a profile (D65ce-011).
+- Hand-written RFC summaries: rejected; they drift from their RFCs, where
+  a generated summary is checked on every pull request.
+- The principles' citation lists moved to `decisions.md` (research
+  [7141-80](../../research/7141-80-cursor-context.md), proposal 1),
+  for the always-loaded budget: rejected; D7141-048 and P20 require each
+  principle to cite its decisions, and alone the move saved 2,308
+  characters, leaving 24,568 in Claude Code at `ce3e010`, over 24,000.
+  Moving the version history, with v1.33's two new clauses, brought it
+  down by 3,603.
+- Raising the always-loaded budget immediately: replaced by the three-step
+  over-budget policy (D40ff-005, D40ff-008, REQ-HRN-289): move single-area
+  detail to `agents/rules/` or trim prose first, and raise the budget by
+  justified decision or RFI when genuinely needed. D65ce-011 is that
+  decision for v1.15's 36,000.
+- Using `@[label](path)` in root `AGENTS.md` for Antigravity principles:
+  rejected; bare `@docs/design-principles.md` is Claude Code's syntax, so
+  generating `.agents/rules/design-principles.md` (`trigger: always_on`,
+  REQ-HRN-268) keeps root `AGENTS.md` unchanged across harnesses.
+- Relying on Antigravity `trigger: glob` for area rules: rejected for now;
+  six glob patterns failed to inject in `agy` 1.5.28 (research 40ff-1,
+  probes 1c to 1g). Generating `trigger: model_decision` with `paths` in
+  `description` (REQ-HRN-269) works today, while RFC-0014 tracks
+  `trigger: glob` as an open probe.
+- Packaging `compliance-verifier` and `rfc-writer` as Agent Skills
+  immediately: kept as saved prompts in `v0.0` (D40ff-010, REQ-HRN-284),
+  while high-leverage repository skills under `agents/skills/` carry
+  explicit `v0.0` or `v0.1` target versions rather than an unversioned
+  deferred bucket (D717a-005, D717a-006).
+- A test-first hook judged by a model (TDD Guard, Probity): rejected; not
+  deterministic, a model call per edit, no Cursor support, and shell
+  writes escape it (research 7141-71, section 2.5).
+- Cursor's Bugbot as the rules reviewer: not evaluated for now (D7141-141);
+  `REVIEW.md` and the code reviewer reuse its mechanisms.
+- Running `npm run check` or unit tests on turn-end `Stop` hooks: retired
+  (D717a-018, REQ-HRN-285); running full checks on every turn end adds
+  latency and spurious blocks on multi-step or mid-edit turns, while
+  pre-push and CI checks cover delivery (D2882-043) and
+  `format-on-edit`, `corpus-guard` and `pre-commit` guard edits and commits.
+- Raw byte equality between `package-lock.json` and
+  `node_modules/.package-lock.json`: rejected; npm's hidden lockfile omits
+  the root `""` entry and uninstalled platform-specific optional packages, so
+  byte equality would false-positive immediately after `npm ci`. Structural
+  comparison over `lockfileVersion` and installed/non-optional `packages`
+  entries finishes in ~1 ms with zero false positives (REQ-HRN-292).
