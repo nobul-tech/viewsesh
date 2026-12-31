@@ -50,8 +50,8 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     [#521](https://github.com/nobul-tech/viewsesh/pull/521) (open, held for
     review before merge) records `D2f16-029`, which disposes of the rest of
     the retired `#357` ledger data.
-  - [#529](https://github.com/nobul-tech/viewsesh/pull/529) (squash SHA once
-    merged): records `D2f16-033` to `D2f16-037` in
+  - [#529](https://github.com/nobul-tech/viewsesh/pull/529) (`526ec0d`):
+    records `D2f16-033` to `D2f16-037` in
     [decisions.md](decisions.md) v1.88: any agent may delete a local branch
     once its pull request is merged and the attestation check passes on its
     squash commit (noted in the root `AGENTS.md`); context-profile budgets
