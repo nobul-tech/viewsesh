@@ -444,6 +444,17 @@ function assertParseFinding(r: CheckResult, file: string, line: number): void {
   assert.ok(hit, `expected a ${REQ_030} finding at ${file} naming ${name} and line ${line}; got ${JSON.stringify(r.findings)}`);
 }
 
+/**
+ * Asserts a `req` finding at `file` naming `names`, and no `other` finding
+ * there naming them all, so a case reports under one ID only (TC-0008-51,
+ * TC-0008-105).
+ */
+function assertFindingOnlyUnder(r: CheckResult, req: string, other: string, file: string, ...names: string[]): void {
+  assertFinding(r, req, file, ...names);
+  const twice = r.findings.filter((f) => f.req === other && f.path === file && names.every((name) => f.message.includes(name)));
+  assert.deepEqual(twice, [], `expected no ${other} finding at ${file} naming ${names.join(', ')}; the case reports under ${req} only`);
+}
+
 const ALL_FILES = [PKG, NODE_VERSION, PINS, ACTION, NOTIFY, CI, PLATFORMS, OTHER];
 
 // The valid tree passes.
@@ -812,28 +823,29 @@ test('REQ-BLD-244 issues: write on a ci.yml job fails, naming the job', (t) => {
   const files = withJobs(CI, (jobs) => {
     jobs.guard = [...head('ubuntu-24.04', ['permissions:', '  contents: read', '  issues: write']), ...steps(...guardSteps())];
   });
-  assertFinding(check(t, files), REQ_244, CI, 'guard', 'issues');
+  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, CI, 'guard', 'issues');
 });
 
 test('REQ-BLD-244 issues: write at workflow level fails, naming it', (t) => {
   const files = withJobs(CI, () => {}, ['permissions:', '  contents: read', '  issues: write']);
-  assertFinding(check(t, files), REQ_244, CI, 'issues');
+  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, CI, 'issues');
 });
 
 test('REQ-BLD-244 permissions write-all on a job fails, naming the job and write-all', (t) => {
   const files = withJobs(CI, (jobs) => {
     jobs.trailers = ["if: github.event_name == 'push'", ...head('ubuntu-24.04', ['permissions: write-all']), ...steps(...trailersSteps())];
   });
-  assertFinding(check(t, files), REQ_244, CI, 'trailers', 'write-all');
+  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, CI, 'trailers', 'write-all');
 });
 
 test('REQ-BLD-244 permissions write-all at workflow level fails, naming write-all', (t) => {
-  assertFinding(
+  assertFindingOnlyUnder(
     check(
       t,
       withJobs(OTHER, () => {}, ['permissions: write-all']),
     ),
     REQ_244,
+    REQ_239,
     OTHER,
     'write-all',
   );
@@ -843,7 +855,7 @@ test('REQ-BLD-239 issues: write on platforms.yml test job fails, naming the job'
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs.test = [...matrixHead(['windows-2025'], ['permissions:', '  contents: read', '  issues: write']), ...steps(...testSteps())];
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'test', 'issues');
+  assertFindingOnlyUnder(check(t, files), REQ_239, REQ_244, PLATFORMS, 'test', 'issues');
 });
 
 test('REQ-BLD-239 issues: write on the best-effort platforms.yml test-macos job fails, naming the job', (t) => {
@@ -853,14 +865,14 @@ test('REQ-BLD-239 issues: write on the best-effort platforms.yml test-macos job 
       ...steps(...testMacosSteps()),
     ];
   });
-  assertFinding(check(t, files), REQ_239, PLATFORMS, 'test-macos', 'issues');
+  assertFindingOnlyUnder(check(t, files), REQ_239, REQ_244, PLATFORMS, 'test-macos', 'issues');
 });
 
 test('REQ-BLD-244 issues: write on a report-failure job of another workflow fails, naming the job', (t) => {
   const files = withJobs(CI, (jobs) => {
     jobs['report-failure'] = reportJob();
   });
-  assertFinding(check(t, files), REQ_244, CI, 'report-failure', 'issues');
+  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, CI, 'report-failure', 'issues');
 });
 
 test('REQ-BLD-239 issues: read on a job passes', (t) => {
@@ -1184,7 +1196,7 @@ test('REQ-BLD-244 the repository workflows hold no REQ-BLD-244 finding, and the 
   const files = withJobs(OTHER, (jobs) => {
     jobs.artifacts = [...head('ubuntu-24.04', ['permissions:', '  contents: read', '  issues: write']), ...steps(CHECKOUT)];
   });
-  assertFinding(check(t, files), REQ_244, OTHER, 'artifacts', 'issues');
+  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, OTHER, 'artifacts', 'issues');
 });
 
 // Added by the code writer (305f-15-10-wf-code): each finding branch the
@@ -1236,7 +1248,7 @@ test('REQ-BLD-244 permissions write-all on platforms.yml report-failure fails to
   const files = withJobs(PLATFORMS, (jobs) => {
     jobs['report-failure'] = reportJob({ perms: ['permissions: write-all'] });
   });
-  assertFinding(check(t, files), REQ_244, PLATFORMS, 'report-failure', 'write-all');
+  assertFindingOnlyUnder(check(t, files), REQ_244, REQ_239, PLATFORMS, 'report-failure', 'write-all');
 });
 
 test('REQ-BLD-239 a repository without platforms.yml fails, naming platforms.yml and report-failure', (t) => {
@@ -2344,7 +2356,7 @@ test('REQ-HRN-242 checkWorkflows validates harness-eval.yml harness-status job a
   assertFinding(check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: missingStatus })), REQ_HRN_242, HARNESS_EVAL_WF, 'harness-status');
 
   const evalWithIssues = validHarnessEvalWorkflow({ evalPerms: '    permissions:\n      contents: read\n      issues: write' });
-  assertFinding(check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: evalWithIssues })), REQ_244, HARNESS_EVAL_WF, 'harness-eval', 'issues');
+  assertFindingOnlyUnder(check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: evalWithIssues })), REQ_244, REQ_239, HARNESS_EVAL_WF, 'harness-eval', 'issues');
 
   const statusWithIdToken = validHarnessEvalWorkflow().replace('      issues: write', '      issues: write\n      id-token: write');
   assertFinding(check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: statusWithIdToken })), REQ_HRN_242, HARNESS_EVAL_WF, 'harness-status', 'permissions');
@@ -2441,7 +2453,7 @@ test('REQ-HRN-208 checkWorkflows and live .github/workflows/release.yml enforce 
   assertFinding(check(t, treeWithHarnessScripts({ [RELEASE_WF]: widePerms })), REQ_HRN_208, RELEASE_WF, 'harness-review', 'permissions');
 
   const prepareIssues = validReleaseWorkflow({ preparePerms: '    permissions:\n      contents: read\n      issues: write' });
-  assertFinding(check(t, treeWithHarnessScripts({ [RELEASE_WF]: prepareIssues })), REQ_244, RELEASE_WF, 'prepare', 'issues');
+  assertFindingOnlyUnder(check(t, treeWithHarnessScripts({ [RELEASE_WF]: prepareIssues })), REQ_244, REQ_239, RELEASE_WF, 'prepare', 'issues');
 
   const releasePath = path.join(REPO_ROOT, RELEASE_WF);
   assert.equal(fs.existsSync(releasePath), true, `${RELEASE_WF} must exist`);
@@ -2701,7 +2713,7 @@ test("REQ-BLD-244 issues: write passes on gates.yml's gate-review job", (t) => {
 test('REQ-BLD-244 issues: write on gate-review and on a second gates.yml job: only the second job fails, naming it', (t) => {
   const notify: Job = [...head('ubuntu-24.04', ['permissions:', '  contents: read', '  issues: write']), ...steps(CHECKOUT, SETUP, run('Tests', ['npm test']))];
   const r = check(t, gatesTree({ extraJobs: { notify } }));
-  assertFinding(r, REQ_244, GATES_WF, 'notify', 'issues');
+  assertFindingOnlyUnder(r, REQ_244, REQ_239, GATES_WF, 'notify', 'issues');
   const onGateReview = findingsOf(r, REQ_244).filter((f) => f.path === GATES_WF && f.message.includes(GATE_JOB));
   assert.deepEqual(onGateReview, [], `gate-review keeps issues: write; got ${JSON.stringify(r.findings)}`);
 });
@@ -2711,7 +2723,7 @@ test('REQ-BLD-244 a job named gate-review in another workflow holding issues: wr
     jobs[GATE_JOB] = [...head('ubuntu-24.04', GATES_PERMS), ...steps(CHECKOUT, SETUP, run('Gates', [GATES_COMMAND]))];
   })[CI];
   const r = check(t, gatesTree({}, { [CI]: ci }));
-  assertFinding(r, REQ_244, CI, GATE_JOB, 'issues');
+  assertFindingOnlyUnder(r, REQ_244, REQ_239, CI, GATE_JOB, 'issues');
   assertNoFinding({ findings: r.findings.filter((f) => f.path === GATES_WF), checked: r.checked }, REQ_244);
 });
 
