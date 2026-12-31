@@ -1256,6 +1256,19 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-023": {
+      "active": true,
+      "by": "session commander 2f16",
+      "date": "2026-12-31",
+      "id": "D2f16-023",
+      "linked_issues": [
+        "#426"
+      ],
+      "linked_requirements": [],
+      "rationale": "The ruled fix is a short edit with no design trade-off, and the open total fell in every round, so stopping would delay a converging review without adding information. Recording the ruling in the ledger keeps the breaker's escalation path while letting the author apply the fix in the next round.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-024": {
       "active": true,
       "by": "commander",
