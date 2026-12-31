@@ -82,12 +82,11 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     recorded reason.
   - [#525](https://github.com/nobul-tech/viewsesh/issues/525) (v0.0;
     blocked by `#426`): roll out per-RFC held files that queue accepted,
-    unapplied review findings, adopted as `D2f16-031` in
-    [decisions.md](decisions.md) v1.87 with the plan
-    [525-held-findings.md](plans/525-held-findings.md);
-    [#526](https://github.com/nobul-tech/viewsesh/issues/526) (blocked by
-    `#525`) then removes `docs/engineering/201-recovery.csv` under
-    `D2f16-032`.
+    unapplied review findings (`D2f16-031` in [decisions.md](decisions.md)
+    v1.87; plan [525-held-findings.md](plans/525-held-findings.md)).
+    [#526](https://github.com/nobul-tech/viewsesh/issues/526) (v0.0;
+    blocked by `#525`) then removes `docs/engineering/201-recovery.csv`
+    under `D2f16-032`.
 
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 

@@ -1316,7 +1316,7 @@
         "#526"
       ],
       "linked_requirements": [],
-      "rationale": "The commander chose removal over keeping the file as a dated snapshot and asked that the RFC citations wait in the same queue as other accepted findings. A link to a deleted file fails the reference check in every file, archives included, so the deletion waits for the pull request that fixes or exempts its last links.",
+      "rationale": "The commander chose removal over keeping the file as a dated snapshot and asked that the RFC citations wait in the same queue as other accepted findings. A link to a deleted file fails the reference check in every file, archives included, so the deletion waits for the pull request that fixes or exempts its last tracked links.",
       "superseded_by": null,
       "supersedes_back": []
     },
