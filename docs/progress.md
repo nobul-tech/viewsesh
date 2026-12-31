@@ -22,16 +22,17 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     no behavior change, wires `audit:refs` into `check` and `guard`, and
     moves `F-GOV-003` to `passing`.
   - [#473](https://github.com/nobul-tech/viewsesh/issues/473) in
-    [#507](https://github.com/nobul-tech/viewsesh/pull/507) (open, held for
-    review before merge): recorded `D1062-009` (superseding `D7141-095`),
+    [#507](https://github.com/nobul-tech/viewsesh/pull/507) (squash
+    `9458d6f9`): recorded `D1062-009` (superseding `D7141-095`),
     `D1062-010` and `D2f16-013`, amended RFC-0008 to v1.42 with `REQ-BLD-237`
     to `244`, split the `xcode-27` work into best-effort `test-macos` and
     `bootstrap-macos` jobs so a job that never gets a runner (`abandoned`) can
     no longer hide a Windows failure from `report-failure`, and added
     `npm run ci:local-mac-check` with its printed LaunchDaemon for a dedicated
     standard account.
-  - [#474](https://github.com/nobul-tech/viewsesh/issues/474) design pull
-    request (open, held for review before merge): Proposed RFC-0043 (24
+  - [#474](https://github.com/nobul-tech/viewsesh/issues/474) design in
+    [#514](https://github.com/nobul-tech/viewsesh/pull/514) (open, held for
+    review before merge): Proposed RFC-0043 (24
     `REQ-VMR` rows: Tart-based throwaway VM runners with an automated setup
     command and HTML guide) and RFC-0004 threat `T28` reached `rfc-reviewer`
     `VERDICT: pass` under `D2f16-025`. It adds five tool records, twelve
