@@ -89,9 +89,9 @@ pull-based local macOS check for
     supplement as `REF-0008-13` to `28` with no requirement row changed,
     leaving about 44,000 characters of `rfc-reviewer` room for `#426`;
     `rfc-reviewer` returned `VERDICT: pass` in Round 4.
-  - [#540](https://github.com/nobul-tech/viewsesh/pull/540) (squash SHA once
-    merged): records `D2f16-038` to `D2f16-040` in
-    [decisions.md](decisions.md) v1.91 and extends `D2f16-034`: Markdown,
+  - [#541](https://github.com/nobul-tech/viewsesh/pull/541) (squash SHA once
+    merged): records `D2f16-038` to `D2f16-040` and `D2f16-044` in
+    [decisions.md](decisions.md) v1.91: Markdown,
     HTML or JSON over plain `.txt` (noted in the root and `docs/` guides),
     research Markdown linted without agent verdicts, replaying private
     branches while merging `main` into open ones, and soft limits for the
