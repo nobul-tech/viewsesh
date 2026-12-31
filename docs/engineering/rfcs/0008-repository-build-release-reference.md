@@ -806,8 +806,9 @@ moved after its release keeps the Release's `published_at`, so both tools
 date the new commit by the old Release (REQ-BLD-131). `pin-bump` fails
 when the pinned tag no longer peels to the pinned SHA (REQ-BLD-273); a
 moved candidate tag goes unnoticed. Revisit when a `pins.yml` run reports
-the pinned tag at another commit. (4) The Releases and advisories lists have
-no page cap and a request has no time bound of its own, so stalled
+the pinned tag at another commit. (4) Each read of the Releases and advisories
+lists stops after 100 pages and a longer list fails the run, and a request has
+no time bound of its own, so stalled
 requests can outlast `pins.yml`'s 15-minute job timeout before the
 summary is written, and a response has no size bound; a tag's lookup
 ends after one ref read and five peels (24 requests with retries) and

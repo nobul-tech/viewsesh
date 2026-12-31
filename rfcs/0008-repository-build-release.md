@@ -2427,8 +2427,9 @@ issue's title and #474.
   (1) the Action's security releases reach a pull request inside 30 days only
   through `pin-bump`'s fast track; (2) a fast-tracked pull request can run and
   merge with no person in the loop; (3) a moved candidate tag goes unnoticed;
-  (4) the lists and responses are unbounded and a request has no time bound, and
-  a `Link` is checked by prefix alone; (5) a red `pins.yml` has one automated
+  (4) each list read stops after 100 pages and a longer list fails the run,
+  responses are unbounded and a request has no time bound, and a `Link` is
+  checked by prefix alone; (5) a red `pins.yml` has one automated
   observer (#508); (6) REQ-BLD-270 to 273 are proved on recorded responses and
   the `github/codeql-action*` wildcard stays unproved (#394); (7) a rejected
   advisory identifier keeps `pins.yml` red, and #511 owns the hardening this
