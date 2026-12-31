@@ -1144,7 +1144,7 @@
         "REQ-BLD-272",
         "REQ-BLD-273"
       ],
-      "rationale": "Dependabot can change workflow SHAs but not `.github/tool-pins.json`, so every Dependabot CodeQL pull request failed the pin consistency check. Giving the pin updater sole ownership keeps both files in step, as was already done for zizmor-action.",
+      "rationale": "Dependabot can change workflow SHAs but not `.github/tool-pins.json`, so every Dependabot CodeQL pull request failed the pin consistency check. Giving the pin updater sole ownership keeps both files in step, as was already done for `zizmor-action`.",
       "superseded_by": null,
       "supersedes_back": []
     },
