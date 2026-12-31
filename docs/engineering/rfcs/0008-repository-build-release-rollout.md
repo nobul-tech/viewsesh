@@ -58,7 +58,8 @@ README's supported-platform table follow D7141-085 and D7141-095.
 
 Made by mission 7141-54-followups with v1.5: RFC-0001 v1.11 (REQ-CLI-006
 names the `tool-pins.json` floor) and RFC-0004 v1.11 (T13 maps
-REQ-BLD-010, 094 and 096).
+REQ-BLD-010, the since-superseded REQ-BLD-094, now REQ-BLD-133, and the
+since-superseded REQ-BLD-096, now REQ-BLD-120, 121 and 127).
 
 Made by mission 7141-58-rfc8-followup with v1.7: RFC-0004 v1.12 (T13
 maps the since-superseded REQ-BLD-068, now REQ-BLD-129, T14 maps 095);
@@ -83,10 +84,11 @@ REQ-BLD-112).
 Made by mission 7141-62-rfc8-accept with v1.9: `platforms.yml`
 (`report-failure` also reports a cancelled job, REQ-BLD-095); RFC-0004
 v1.14 (T24 maps RFC-0007's REQ-HRN-023; T3, T12, T13 and T21 map
-REQ-BLD-025, 062 and 065); the decision log (D7141-107, this
-acceptance), the design principles (P12), the RFC index (Accepted), the
-progress log and `docs/features.json` (this RFC's features, `failing`
-until their tests pass).
+REQ-BLD-025, 062 and the since-superseded REQ-BLD-065, now REQ-BLD-117,
+118, 124 and 125); the decision log (D7141-107, this acceptance), the
+design principles (P12), the RFC index (Accepted), the progress log and
+`docs/features.json` (this RFC's features, `failing` until their tests
+pass).
 
 Made by mission 7141-73-harness-rfcs with v1.10: RFC-0005 v1.6 (the area
 rules, `verify`, `lint:instructions` and the `test-first` hook), RFC-0014
@@ -102,13 +104,14 @@ Made by mission 305f-15-ci with v1.17, in pull request #47:
 `.github/tool-pins.json`; `.gitignore` (`.tools/`); the `tools/ci`
 workspace (`ci:fetch-tool`, `ci:secret-scan`, `secret-scan`,
 `ci:workflow-lint`, `ci:versions`); `tools/repo-check`'s checks of
-REQ-BLD-009, 010, 030, 053, 093 and 095, with `yaml` 2.9.1 (D7141-136);
-the Node setup action `.github/actions/setup-node`; `ci.yml` and
-`platforms.yml`, which set up Node through it, install gitleaks,
-actionlint and `gh` through `ci:fetch-tool`, scan and lint through the
-contract scripts, run `ci:versions` in the `test` jobs and give
-`report-failure` the pinned `gh` (D7141-093, D7141-113); and
-`docs/features.json` (`F-BLD-090` and new `F-BLD-104` passing).
+REQ-BLD-009, 010, 030, 053 and 095 and the since-superseded REQ-BLD-093,
+now REQ-BLD-132, with `yaml` 2.9.1 (D7141-136); the Node setup action
+`.github/actions/setup-node`; `ci.yml` and `platforms.yml`, which set up
+Node through it, install gitleaks, actionlint and `gh` through
+`ci:fetch-tool`, scan and lint through the contract scripts, run
+`ci:versions` in the `test` jobs and give `report-failure` the pinned
+`gh` (D7141-093, D7141-113); and `docs/features.json` (`F-BLD-090` and
+new `F-BLD-104` passing).
 
 Made in pull request #51 by missions 305f-15-ci and 40ff-7-pr51 with
 v1.18: `.github/workflows/codeql.yml` (`github/codeql-action` v4.39.3

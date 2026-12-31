@@ -8,12 +8,12 @@ in [#424][424] and co-designed with [#425][425] ahead of [#426][426] and
 and Accepted RFCs under [rfcs/](../../rfcs/README.md). Move this file to
 `docs/plans/completed/` when [#424][424] closes (`REQ-PRC-100`, `D65ce-045`).
 
-v1.4 (2026-12-31, mission `M2f16-001-finish-454-audit-refs`): records
-[#454][454] state: `D1062-008` and `RFC-0040` v1.11 land the flat
-tool-evaluation archive exemption, the repo-wide citation sweep brings
-`npm run audit:refs` to 0 blocking findings, and `npm run audit:refs` joins
-`npm run check` and the `ci.yml` `guard` job in the `#454` pull request,
-which closes `#454` once merged.
+v1.4 (2026-12-31, mission `M2f16-001-finish-454-audit-refs`): updates the
+[#454][454] entry and the proof matrix for its pull request, which lands
+`D1062-008` and `RFC-0040` v1.11 (flat tool-evaluation archive exemption;
+`REQ-GOV-081` to `084` superseded by `REQ-GOV-087` to `089` and `094`), the
+repo-wide citation sweep, `npm run audit:refs` in `npm run check` and the
+`ci.yml` `guard` job, and `F-GOV-003` `"passing"`.
 
 v1.3 (2026-12-29, mission `Mff61-004-decisions-principles-csv-research-plans`):
 records follow-up issue [#454][454] for the deferred repo-wide legacy
@@ -49,14 +49,15 @@ audit baselines `M2ffd-002` and `M2ffd-003`.
   retire all six `docs/engineering/357-*.csv` ledgers and ship
   `check:refs`/`audit:refs` (deferring the repo-wide legacy `audit:refs` sweep
   and CI activation to [#454][454], keeping `F-GOV-003` `"failing"` per `P8`).
-- [#454][454] (v0.0; follow-up to `#424`; pull request open): `D1062-008`
-  makes flat dated `docs/engineering/tool-evaluations/<tool>.md` snapshots
-  immutable archives (`RFC-0040` `REQ-GOV-087` to `089`, `094`), the legacy
-  sweep clears every blocking `audit:refs` finding across `docs/`, `tools/`,
-  `packages/`, `apps/` and `fixtures/`, and `npm run audit:refs` runs in
-  `npm run check` and the `ci.yml` `guard` job. `F-GOV-003` moves to
-  `"passing"` only when `npm run features:check` proves every listed
-  requirement (`P8`).
+- [#454][454] (v0.0; follow-up to `#424`; closes with its pull request):
+  `D1062-008` makes flat dated `docs/engineering/tool-evaluations/<tool>.md`
+  snapshots immutable archives (`RFC-0040` `REQ-GOV-087` to `089`, `094`),
+  the legacy sweep clears every blocking `audit:refs` finding across `rfcs/`,
+  `docs/`, `tools/`, `packages/`, `apps/` and `fixtures/` (legacy tests
+  awaiting other issues keep audited `check-refs-allow:` waivers), and
+  `npm run audit:refs` runs in `npm run check` and the `ci.yml` `guard` job.
+  `F-GOV-003` moves to `"passing"` with `npm run features:check` proving every
+  listed requirement (`P8`).
 - [#425][425] (co-designed with `#424`; v0.0; blocks `#426`): standardize
   GitHub issue authoring, lifecycle transitions and dependencies across all
   five v0.0 harnesses via one author-conditional schema (Accepted `RFC-0041`
@@ -169,7 +170,7 @@ is logged line by line in PR `## Test changes`.
 | `REQ-GOV-065` | `[example]` `[environment]` | `tools/governance/test/frontmatter-codemod.test.ts` (disposable copy of live repo `TST-7`, exact SHA-256 parity `## Summary`..EOF on all 42 RFCs, multi-ID `RFC-0021`, planted 1-byte mutation fail). |
 | `REQ-GOV-070`, `REQ-BLD-235` | `[example]` `[environment]` | `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/repo-check/test/leak-check.test.ts`, `tools/repo-check/test/workflows.test.ts` (leaf DAG, `governance:sync` before `agents:sync`, `ci.yml` `guard` steps, zero `tools/trace/`). |
 | `REQ-GOV-075` | `[example]` `[environment]` | `tools/governance/test/governance-sync.test.ts` (subprocess `--check`/`--json`/`--root`, input & output symlink rejection, `'wx'` staging, `finally` cleanup, mid-rename rollback, exit codes `0`/`1`/`2`/`3`). |
-| `REQ-GOV-080`, `085`–`089`, `094` | `[example]`, `[property]` (`086`, `087`, `088`, `094`), `[environment]` (`080`) | `tools/repo-check/test/doc-refs.test.ts` (subprocess including `node_modules/`-absent check, binary count, `1 MiB`/`4 MiB` + `750 KiB` notice, reserved range starts, `P25` committed vs `+` decision rows, `D1062-008` flat tool-evaluation archive exemption and case-sensitivity checks, wrapped `RFI`, case-sensitive links, 7 shorthand classes, waivers, `P11` sanitization & `--json`). |
+| `REQ-GOV-080`, `085`–`089`, `094` | `[example]`, `[property]` (`086`, `087`, `088`, `094`), `[environment]` (`080`) | `tools/repo-check/test/doc-refs.test.ts`, `doc-refs-tool-eval-archive.test.ts` (subprocess including `node_modules/`-absent check, binary count, `1 MiB`/`4 MiB` + `750 KiB` notice, reserved range starts, `P25` committed vs `+` decision rows, `D1062-008` flat tool-evaluation archive exemption with case-mismatch, nested-path and symlink fail-closed checks, wrapped `RFI`, case-sensitive links, 7 shorthand classes, waivers, `P11` sanitization & `--json`). |
 | `REQ-GOV-090`–`092`, `REQ-DLV-065` | `[example]`, `[environment]` (`090`, `092`) | `tools/ci/test/governance-diff.test.ts`, `pr-body.test.ts`, `pr-metadata.test.ts`, `pr-preflight.test.ts` (real `git` disposable repos: `pr-metadata --range`, `## Decision rollout`, zero auto-acceptance including `D8efc-003` self-accept block, all 7 `REQ-GOV-092` edge cases). |
 | `REQ-GOV-093`, `REQ-HRN-182` | `[example]` `[environment]` | `tools/agent-sync/test/{sync,codex-reading}.test.ts`, `tools/agent-hooks/test/{format-on-edit,agy-hooks,codex-reading,codex-compact-skills}.test.ts` (zero `357-*`, `active-decisions.md` headroom, retired `REQ-HRN-028` absent). |
 
