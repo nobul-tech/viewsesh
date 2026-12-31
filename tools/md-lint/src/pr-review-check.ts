@@ -470,31 +470,54 @@ function withoutPathText(message: string, entry: ReportEntry): string {
   return message.split(entry.path).join('the cited report').split(`${entry.rfc}-${entry.slug}`).join(`${entry.rfc}-<slug>`);
 }
 
-/**
- * Binds a cited report to its triggered RFC (REQ-GOV-033): the report slug equals the RFC file's slug, and its version
- * equals the frontmatter `version` of the RFC at `<head>` (the workspace root under --files) or, for an RFC the pull
- * request deletes, at `<mergeBase>`. An RFC that opens without YAML frontmatter, or one absent from the workspace root
- * under --files, binds by slug alone.
- */
-function bindingDefects(src: GateSources, entry: ReportEntry, rfcPaths: readonly string[], deleted: ReadonlySet<string>, label: string): string[] {
-  const matching = rfcPaths.filter((p) => p === `rfcs/${entry.rfc}-${entry.slug}.md`);
-  if (matching.length === 0) return [`${label}: the report slug differs from the slug of the triggered RFC file`];
-  const rfcPath = matching[0] ?? '';
-  const fromBase = deleted.has(rfcPath) && src.headSha !== undefined;
-  const where = fromBase ? '<mergeBase>' : src.headSha === undefined ? 'the workspace root' : '<head>';
-  const read = fromBase
-    ? src.mergeBase === undefined
-      ? ({ ok: false, absent: true, message: '' } as SourceRead)
-      : readGitBlobBounded(src.root, src.mergeBase, '<mergeBase>', rfcPath)
-    : readAtHead(src, rfcPath);
-  if (!read.ok) {
-    if (read.absent && src.headSha === undefined) return [];
-    return [`${label}: the RFC file cannot be read at ${where} to bind the report version (${read.absent ? 'absent' : read.message})`];
+/** Slug and frontmatter-version defects of one bound RFC file read from `where`; diagnostics name no path or slug text. */
+function boundFileDefects(entry: ReportEntry, rfcPath: string, text: string, where: string, label: string): string[] {
+  const defects: string[] = [];
+  if (rfcPath !== `rfcs/${entry.rfc}-${entry.slug}.md`) {
+    defects.push(`${label}: the report slug differs from the slug of a triggered RFC file of its number at ${where}`);
   }
-  const fm = rfcFrontmatterVersion(read.text);
-  if (fm.kind === 'none') return [];
-  if (fm.kind === 'invalid') return [`${label}: the RFC frontmatter at ${where} holds no valid version to bind the report to`];
-  return fm.version === entry.version ? [] : [`${label}: the report version differs from the frontmatter version of the RFC at ${where}`];
+  const fm = rfcFrontmatterVersion(text);
+  if (fm.kind === 'none') {
+    defects.push(`${label}: a triggered RFC file of its number at ${where} opens without YAML frontmatter, so it holds no valid version to bind the report to`);
+  } else if (fm.kind === 'invalid') {
+    defects.push(`${label}: the frontmatter of a triggered RFC file of its number at ${where} holds no valid version to bind the report to`);
+  } else if (fm.version !== entry.version) {
+    defects.push(`${label}: the report version differs from the frontmatter version of a triggered RFC file of its number at ${where}`);
+  }
+  return defects;
+}
+
+/**
+ * Binds a cited report to every triggered RFC file of its number that exists at `<head>` (the workspace root under
+ * --files): the report slug and version equal each such file's slug and frontmatter `version`, and a bound file without
+ * frontmatter or a valid `version` is a defect (REQ-GOV-033, TC-0000-02 N44, N45). When no triggered file of the number
+ * exists at `<head>`, every one binds at `<mergeBase>` (P11); under --files, when none exists in the workspace root, the
+ * report binds by slug alone to each (P12).
+ */
+function bindingDefects(src: GateSources, entry: ReportEntry, rfcPaths: readonly string[], label: string): string[] {
+  const headWhere = src.headSha === undefined ? 'the workspace root' : '<head>';
+  const defects: string[] = [];
+  const present: { rfcPath: string; text: string }[] = [];
+  for (const rfcPath of [...rfcPaths].sort(compareCodeUnits)) {
+    const read = readAtHead(src, rfcPath);
+    if (read.ok) present.push({ rfcPath, text: read.text });
+    else if (!read.absent) defects.push(`${label}: a triggered RFC file of its number cannot be read at ${headWhere} to bind the report (${read.message})`);
+  }
+  if (defects.length > 0) return defects;
+  if (present.length > 0) return present.flatMap((p) => boundFileDefects(entry, p.rfcPath, p.text, headWhere, label));
+  if (src.headSha === undefined) {
+    return rfcPaths.every((p) => p === `rfcs/${entry.rfc}-${entry.slug}.md`)
+      ? []
+      : [`${label}: the report slug differs from the slug of a triggered RFC file of its number`];
+  }
+  for (const rfcPath of [...rfcPaths].sort(compareCodeUnits)) {
+    const read: SourceRead =
+      src.mergeBase === undefined ? { ok: false, absent: true, message: '' } : readGitBlobBounded(src.root, src.mergeBase, '<mergeBase>', rfcPath);
+    if (read.ok) defects.push(...boundFileDefects(entry, rfcPath, read.text, '<mergeBase>', label));
+    else
+      defects.push(`${label}: a triggered RFC file of its number cannot be read at <mergeBase> to bind the report (${read.absent ? 'absent' : read.message})`);
+  }
+  return defects;
 }
 
 /**
@@ -503,7 +526,7 @@ function bindingDefects(src: GateSources, entry: ReportEntry, rfcPaths: readonly
  * REV-<NNNN>-01 block with the block's ROUND: and REPORT: set, slug and version binding, then RISKS:/RECOMMENDATIONS:
  * sums. Diagnostics cite the one-based entry index and parsed RFC number, never the path text (REQ-HRN-071).
  */
-function reportGateDefects(src: GateSources, triggerFiles: readonly string[], deletedRfcFiles: readonly string[], block: RfcReviewBlock): string[] {
+function reportGateDefects(src: GateSources, triggerFiles: readonly string[], block: RfcReviewBlock): string[] {
   const analysis = analyzeReportEntries(block.report);
   if (analysis.overCap) return analysis.defects;
   const defects = [...analysis.defects];
@@ -530,7 +553,6 @@ function reportGateDefects(src: GateSources, triggerFiles: readonly string[], de
   if (!template.ok) return [...defects, template.defect];
 
   const blockSet = reportTokenSet(block.report);
-  const deleted = new Set(deletedRfcFiles.map(toPosix));
   const sums = { risks: { total: 0, resolved: 0, unresolved: 0 }, recs: { total: 0, resolved: 0, unresolved: 0 } };
   let summable = true;
   for (const e of analysis.entries) {
@@ -572,7 +594,7 @@ function reportGateDefects(src: GateSources, triggerFiles: readonly string[], de
       defects.push(`${label}: its ROUND: differs from the ROUND: of the pull request block; cite the reports of the passing round alone`);
     if (!sameSet(reportTokenSet(rb.report), blockSet)) defects.push(`${label}: its REPORT: set differs from the REPORT: set of the pull request block`);
     const rfcPaths = triggered.get(e.rfc);
-    if (rfcPaths !== undefined) defects.push(...bindingDefects(src, e, rfcPaths, deleted, label));
+    if (rfcPaths !== undefined) defects.push(...bindingDefects(src, e, rfcPaths, label));
     const risks = parseFeedbackTally(rb.risks);
     const recs = parseFeedbackTally(rb.recommendations);
     if (risks === undefined || recs === undefined) {
@@ -628,7 +650,17 @@ export function checkPrRfcReview(
 
   const findings: PrRfcReviewFinding[] = [];
   const nonPassing = verdicts.filter((v) => v.verdict !== 'pass');
-  if (nonPassing.length > 0) {
+  if (verdicts.length > 1) {
+    // One verdict block per pull request, checked before any template or report read (REQ-GOV-033, TC-0000-02 N47).
+    findings.push({
+      triggerFiles,
+      reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) with ${verdicts.length} verdict blocks under ## RFC review (repeated block(s): ${verdicts
+        .slice(1)
+        .map((_, i) => `verdict block ${i + 2}`)
+        .join(', ')}); the section must hold exactly one`,
+      action: `Keep exactly one fourteen-field verdict block under ## RFC review, the passing block of the final review round. ${REPORT_REMEDIATION}`,
+    });
+  } else if (nonPassing.length > 0) {
     findings.push({
       triggerFiles,
       reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) with non-passing RFC review verdict(s): ${nonPassing.map((v) => v.verdict).join(', ')}`,
@@ -654,7 +686,7 @@ export function checkPrRfcReview(
       });
     } else {
       const src: GateSources = { root: input.root ?? REPO_ROOT, headSha: input.rfcHeadSha, mergeBase: input.rfcMergeBase };
-      const reportDefects = [...new Set(verdicts.flatMap((v) => reportGateDefects(src, triggerFiles, input.deletedRfcFiles ?? [], v)))];
+      const reportDefects = [...new Set(verdicts.flatMap((v) => reportGateDefects(src, triggerFiles, v)))];
       if (reportDefects.length > 0) {
         findings.push({
           triggerFiles,

@@ -1860,9 +1860,11 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
       }
       continue;
     }
+    const promptText = fs.readFileSync(promptFull, 'utf8');
+    errors.push(...promptBoundaryDefects(spec.sourcePrompt, promptText));
     const rendered = renderReviewer(
       spec,
-      fs.readFileSync(promptFull, 'utf8'),
+      promptText,
       (source) => {
         const file = absPath(root, source);
         return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : undefined;
@@ -2140,6 +2142,33 @@ function checkAgyRuleByteCap(root: string, expected: Map<string, Buffer>, errors
   }
 }
 
+/** Statement (b) of the REQ-HRN-183 prompt boundary, matched after whitespace runs collapse to one space. */
+const CALLING_SESSION_STATEMENT_RE = /`git add`, `commit` and `push`[^.]*calling session/;
+
+/**
+ * REQ-HRN-183 (TC-0005-55 control 8): the canonical prompt of each generated role cites `REQ-HRN-183` at its write
+ * boundary and states that `git add`, `commit` and `push` stay with the calling session or mission. Both are read from the
+ * prompt body the agent receives, after its YAML frontmatter. Each diagnostic names only the statement that is missing.
+ */
+function promptBoundaryDefects(promptRel: string, promptText: string): string[] {
+  const text = promptText
+    .replace(/\r\n/g, '\n')
+    .replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '')
+    .replace(/\s+/g, ' ');
+  const defects: string[] = [];
+  if (!text.includes('REQ-HRN-183')) {
+    defects.push(
+      `REQ-HRN-183 ${promptRel}: the write-boundary citation REQ-HRN-183 is missing. Restore the REQ-HRN-183 citation where the prompt states the role's write boundary and rerun npm run agents:sync -- --check.`,
+    );
+  }
+  if (!CALLING_SESSION_STATEMENT_RE.test(text)) {
+    defects.push(
+      `REQ-HRN-183 ${promptRel}: the calling-session statement is missing (\`git add\`, \`commit\` and \`push\` stay with the calling session or mission). Restore that statement and rerun npm run agents:sync -- --check.`,
+    );
+  }
+  return defects;
+}
+
 function subagentWritePermissionDefect(rel: string, actualText: string): string | undefined {
   const normalized = actualText.replace(/\r\n/g, '\n');
   if (rel.startsWith('.claude/agents/') && rel.endsWith('.md')) {
@@ -2173,9 +2202,12 @@ function subagentWritePermissionDefect(rel: string, actualText: string): string 
     return undefined;
   }
   if (rel.startsWith(`${CODEX_AGENTS}/`) && rel.endsWith('.toml')) {
-    // Either TOML quote style restricts writes (REQ-HRN-183).
-    if (/^[ \t]*sandbox_mode[ \t]*=[ \t]*(?:"read-only"|'read-only')/im.test(normalized)) {
-      return 'restricts file-write permission (sandbox_mode = "read-only" found; permit durable review writes per REQ-HRN-183)';
+    // A sandbox_mode key, bare or quoted, whose value holds read-only in any TOML string form restricts writes
+    // (REQ-HRN-183, TC-0005-55 control 4); a multi-line string value is read to its closing delimiter.
+    for (const m of normalized.matchAll(/^[ \t]*(?:sandbox_mode|"sandbox_mode"|'sandbox_mode')[ \t]*=[ \t]*("""[\s\S]*?"""|'''[\s\S]*?'''|[^\n]*)/gm)) {
+      if ((m[1] ?? '').includes('read-only')) {
+        return 'restricts file-write permission (a sandbox_mode key whose value holds read-only found; permit durable review writes per REQ-HRN-183)';
+      }
     }
     return undefined;
   }
