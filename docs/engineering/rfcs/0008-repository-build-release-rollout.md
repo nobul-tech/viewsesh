@@ -7,7 +7,7 @@
 ## REF-0008-01
 
 Historical and pending companion-document rollout records for v1.0 through
-v1.34, and for v1.42 (referenced from
+v1.34, for v1.42, and the v1.43 CodeQL ownership record (referenced from
 [RFC-0008, "Changes other documents need"](../../../rfcs/0008-repository-build-release.md#changes-other-documents-need)):
 
 Made with v1.1 (mission 7141-38, review after): RFC-0001 v1.7
@@ -62,11 +62,11 @@ names the `tool-pins.json` floor) and RFC-0004 v1.11 (T13 maps
 REQ-BLD-010, the since-superseded REQ-BLD-094, now REQ-BLD-133, and the
 since-superseded REQ-BLD-096, now REQ-BLD-120, 121 and 127).
 
-Made by mission 7141-58-rfc8-followup with v1.7: RFC-0004 v1.12 (T13
-maps the since-superseded REQ-BLD-068, now REQ-BLD-129, T14 maps 095);
-AGENTS.md (agents configure the GitHub MCP server as `github`); README.md
-(Windows 11 25H2 on x64 stays untested); the header comment of `ci.yml`
-(which jobs belong to `platforms.yml`); the zizmor record's "Platforms"
+Made by mission 7141-58-rfc8-followup with v1.7: RFC-0004 v1.12 (T13 maps the
+since-superseded REQ-BLD-068, then superseded REQ-BLD-129 and now REQ-BLD-272,
+T14 maps 095); AGENTS.md (agents configure the GitHub MCP server as `github`);
+README.md (Windows 11 25H2 on x64 stays untested); the header comment of
+`ci.yml` (which jobs belong to `platforms.yml`); the zizmor record's "Platforms"
 rows (Ubuntu 26.04 and 24.04, D7141-085).
 
 Made by mission 7141-60-squash-merge with v1.8 (D7141-103, D7141-104):
@@ -271,6 +271,45 @@ a recorded limit with its owner:
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
+- CodeQL Action ownership (v0.0, RFC-0008 v1.43, owner: the maintainer). The
+  Dependabot exclusion of REQ-BLD-272 merges only with or after the lookup fix
+  of REQ-BLD-270, 271 and 273, in the pull request that closes #482, so the
+  Action always has an automated owner. That pull request also makes the header
+  comment of `.github/workflows/codeql.yml` version-neutral and brings the
+  header of `.github/dependabot.yml` and the remediation snippet of
+  `tools/repo-check/src/workflows.ts` to both exclusions. Fallback while
+  `pins.yml` fails or the App's secrets are unset: a person or agent moves the
+  Action by hand under REQ-BLD-131 and 132; restoring the Dependabot entry is no
+  fallback, since its pull requests fail REQ-BLD-132. Closing condition for pull
+  request #394 (owner: the maintainer), the real-environment observation of
+  REQ-BLD-270, 272 and 273 (REQ-BLD-271's failure reporting shows only when a
+  run fails)
+  ([REF-0008-10](0008-repository-build-release-reference.md#ref-0008-10)): three
+  observations are recorded on #394 as comments, each with its run URL or
+  commit. (1) The URL of the first `pins.yml` run after the merge whose job
+  summary shows the CodeQL evaluation: a move, a pending move while the App's
+  secrets are unset, or its candidates `waiting`; a red run counts when its
+  summary shows one of these. (2) The CodeQL pin on `main` stands at or above
+  `v4.39.5`, the version #394 proposed on 2026-12-31, moved by a `pin-bump` pull
+  request or, while the secrets are unset, by hand from the pending list. (3) In
+  the first Dependabot `github-actions` run after the merge, Dependabot opens no
+  new CodeQL pull request and pushes no update to #394; Dependabot closing #394
+  itself counts as passing. Observation (3) is a regression check: no release
+  above #394's proposal leaves Dependabot's 30-day cooldown before 2027-01-08,
+  so until that date it gives the same result whether or not the wildcard
+  matches. The maintainer closes #394, or leaves it closed, once all three are
+  recorded. The wildcard of REQ-BLD-272 stays unproved (owner: the maintainer)
+  until the first Dependabot `github-actions` run after a CodeQL release above
+  the pin has passed that cooldown opens no CodeQL pull request; the maintainer
+  records that run on #394 as a fourth comment. Failure actions: a run in (1)
+  whose summary lacks the CodeQL evaluation follows the remedy of the row that
+  failed and is rerun; a candidate still `waiting` delays (2) until it is 30
+  days old; if Dependabot opens a CodeQL pull request or updates #394, in (3) or
+  in that later run, the wildcard misses the sub-path names, so the maintainer
+  closes that pull request, files an issue for a successor of REQ-BLD-272 that
+  lists each sub-path name and repeats the fourth comment's observation once the
+  successor merges. The re-pin rule, the advisory block and the high-severity
+  fast track are #502.
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
   the ID, D65ce-064) and `dependsOn` (issue #179), each proved by its
   "Test plan" row.
@@ -320,10 +359,10 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `.github/bot-authors.json` are on `main`): live probe of
   `/collaborators/{actor}/permission` under `GITHUB_TOKEN`, updating
   `merge.yml` and `ci:merge` to `/merge`-only (REQ-BLD-134 to 136,
-  D717a-012, D717a-015), implementing REQ-BLD-128, REQ-BLD-129,
-  REQ-BLD-131 to 133 and REQ-BLD-233, which replaced REQ-BLD-194 (itself
-  replacing REQ-BLD-130), and updating `docs/features.json` and
-  `agents/rules/build.md` from superseded IDs.
+  D717a-012, D717a-015), implementing REQ-BLD-128, REQ-BLD-272 (which
+  replaced REQ-BLD-129), REQ-BLD-131 to 133 and REQ-BLD-233, which
+  replaced REQ-BLD-194 (itself replacing REQ-BLD-130), and updating
+  `docs/features.json` and `agents/rules/build.md` from superseded IDs.
 - With the scaffolding (mission 7141-70): `gates.yml` and
   `gates:review` (RFC-0005 REQ-HRN-263, 081); the `check` job's checkout
   with `fetch-depth: 0` in `ci.yml` and `platforms.yml` (REQ-HRN-082);

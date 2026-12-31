@@ -1,5 +1,6 @@
 // Dependency and toolchain pin age gate (`npm run ci:dependency-gate`):
-// RFC-0008 REQ-BLD-233, REQ-BLD-131, REQ-BLD-081, REQ-BLD-231; RFC-0004 REQ-SEC-199; D717a-013, D717a-014, D40ff-008, D65ce-018.
+// RFC-0008 REQ-BLD-233, REQ-BLD-131, REQ-BLD-081, REQ-BLD-231, REQ-BLD-270; RFC-0004 REQ-SEC-199; D717a-013, D717a-014, D40ff-008,
+// D65ce-018, D2f16-010.
 // Body-file flags come from the shared PR-body module pr-body.ts (RFC-0016 REQ-DLV-010, 012).
 
 import { spawnSync } from 'node:child_process';
@@ -7,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { type ActionStepRef, isSafeEvalRecordPath, parseWorkflowActionUses } from '../../repo-check/src/tool-pins.ts';
+import { BUNDLE_PREFIX, bareBundleVersion, RELEASE_TAG_RE, rejectedForm } from './codeql-pin.ts';
 import { BODY_FILE_OPTIONS, bodyFileFromArgs } from './pr-body.ts';
 
 export interface GateDeps {
@@ -140,6 +142,46 @@ async function fetchJson(url: string, init: RequestInit | undefined, deps: Fetch
     }
   }
   throw lastErr ?? new UpstreamApiError(url, 'unknown', 'exhausted retries');
+}
+
+/**
+ * A single-object read for REQ-BLD-270 (`src/defaults.json`, the bundle Release): it follows no `Link`, returns HTTP 404 at once,
+ * retries a network error (a body read that rejects included) or any other non-success status (HTTP 403 and 429 included) three
+ * times, then throws UpstreamApiError (exit 2). A body that is not JSON reads as no data.
+ */
+async function fetchSingle(url: string, deps: FetchDeps, ghToken?: string): Promise<{ found: boolean; data: unknown }> {
+  const headers: Record<string, string> = { accept: 'application/json', 'user-agent': 'viewsesh-dependency-gate' };
+  if (ghToken && (url.startsWith(`${GH}/`) || url.startsWith(`${RAW}/`))) headers.authorization = `Bearer ${ghToken}`;
+  let lastErr = new UpstreamApiError(url, 'unknown', 'no attempt made');
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+    if (attempt > 0) await deps.sleep(250 * 2 ** (attempt - 1));
+    let res: Response;
+    try {
+      res = await deps.fetch(url, { headers });
+    } catch (e) {
+      lastErr = new UpstreamApiError(url, 'network', e instanceof Error ? e.message : String(e));
+      continue;
+    }
+    if (res.status === 404) return { found: false, data: undefined };
+    if (!res.ok) {
+      lastErr = new UpstreamApiError(url, res.status, `status ${res.status} after ${attempt + 1} attempt(s)`);
+      continue;
+    }
+    let text: string;
+    try {
+      text = await res.text();
+    } catch (e) {
+      // A body read that rejects after the status arrived is a network error: retried, then exit 2 (REQ-BLD-270).
+      lastErr = new UpstreamApiError(url, 'network', e instanceof Error ? e.message : String(e));
+      continue;
+    }
+    try {
+      return { found: true, data: JSON.parse(text) };
+    } catch {
+      return { found: true, data: undefined };
+    }
+  }
+  throw lastErr;
 }
 
 function checkPlatforms(repo: string, rev: string, env: NodeJS.ProcessEnv, label: string, recPath: string | undefined, add: (m: string) => void): void {
@@ -343,6 +385,67 @@ async function resolveActionRelease(
     if (pubMs !== undefined) return { tagName, pubMs };
   }
   return { reason: `tag ${ordered[0]} has no published Release. Remediation: pin a published Release tag.` };
+}
+
+const CQL_REPO = 'github/codeql-action';
+const CQL_DEFAULTS_PATH = 'src/defaults.json';
+const CQL_REMEDY =
+  'Remediation: pin a github/codeql-action release whose bundle Release exists, or set actions.codeql.bundleVersion to the bare upstream <X.Y.Z>, then rerun pr.yml.';
+/** The CodeQL Action release at a commit: its tag and Release date (REQ-BLD-131), its bare bundle version and `max(action, bundle)`. */
+type CodeqlEval = { tagName: string; actionMs: number; bundle: string; pubMs: number };
+/** `.github/tool-pins.json` `actions.codeql`, or undefined. */
+const codeqlPinOf = (pins: Json): Json | undefined => {
+  const actions = own(pins, 'actions');
+  const q = isObj(actions) ? own(actions, 'codeql') : undefined;
+  return isObj(q) ? q : undefined;
+};
+/** An upstream tag name as printed: the validated `v<X.Y.Z>` as is, anything else in REQ-BLD-270's rejected-value form. */
+const printTag = (tag: string): string => (RELEASE_TAG_RE.test(tag) ? tag : rejectedForm(tag));
+
+/**
+ * REQ-BLD-270 at one CodeQL Action commit: resolves its tagged Release (REQ-BLD-131), reads `bundleVersion` from `src/defaults.json`,
+ * strips one `codeql-bundle-v` and requests only `releases/tags/codeql-bundle-v<X.Y.Z>`. Each failure is reported through `add`
+ * (exit 1) and yields undefined; a request that outlasts its retries throws UpstreamApiError (exit 2).
+ */
+async function evalCodeqlAt(
+  sha: string,
+  get: (url: string) => Promise<HttpResp>,
+  deps: FetchDeps,
+  add: (m: string) => void,
+  ghToken?: string,
+): Promise<CodeqlEval | undefined> {
+  const resolved = await resolveActionRelease(CQL_REPO, sha, get);
+  if (!resolved.tagName || resolved.pubMs === undefined) {
+    add(`${CQL_REPO}@${sha}: ${resolved.reason ?? 'release unresolved'}`);
+    return undefined;
+  }
+  const defUrl = `${RAW}/${CQL_REPO}/${sha}/${CQL_DEFAULTS_PATH}`;
+  const def = await fetchSingle(defUrl, deps, ghToken);
+  if (!def.found) {
+    add(`${CQL_REPO}@${sha}: ${CQL_DEFAULTS_PATH} is absent at this commit (HTTP 404 from ${defUrl}). ${CQL_REMEDY}`);
+    return undefined;
+  }
+  const raw = isObj(def.data) ? own(def.data, 'bundleVersion') : undefined;
+  const bare = bareBundleVersion(raw);
+  if (bare === undefined) {
+    add(
+      `${CQL_REPO}@${sha}: ${CQL_DEFAULTS_PATH} bundleVersion ${rejectedForm(raw)} is missing or malformed (expected ${BUNDLE_PREFIX}<X.Y.Z> or <X.Y.Z>). ${CQL_REMEDY}`,
+    );
+    return undefined;
+  }
+  const bundleTag = `${BUNDLE_PREFIX}${bare}`;
+  const bundleUrl = `${GH}/repos/${CQL_REPO}/releases/tags/${bundleTag}`;
+  const bundle = await fetchSingle(bundleUrl, deps, ghToken);
+  const bundleMs = bundle.found && isObj(bundle.data) ? parseDateMs(str(own(bundle.data, 'published_at'))) : undefined;
+  if (!bundle.found) {
+    add(`${CQL_REPO}@${sha}: bundle Release ${bundleTag} is absent (HTTP 404 from ${bundleUrl}). ${CQL_REMEDY}`);
+    return undefined;
+  }
+  if (bundleMs === undefined) {
+    add(`${CQL_REPO}@${sha}: bundle Release ${bundleTag} carries no readable published_at (${bundleUrl}). ${CQL_REMEDY}`);
+    return undefined;
+  }
+  return { tagName: resolved.tagName, actionMs: resolved.pubMs, bundle: bare, pubMs: Math.max(resolved.pubMs, bundleMs) };
 }
 
 /** Runs the REQ-BLD-233, REQ-BLD-131, REQ-BLD-081, REQ-BLD-231, and REQ-SEC-199 dependency and pin age gate. */
@@ -551,12 +654,25 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
       await checkPin(name, ver, prev, pubMs, async () => hasRepoAdv(slug as string, name, prev, ver, prBody, deps, ghToken), sameMaj);
     }
 
+    // REQ-BLD-270: the CodeQL Action's Release (REQ-BLD-131), its src/defaults.json bundleVersion and its bundle Release, read once
+    // per commit SHA for both the workflow-reference age check and the actions.codeql comparison.
+    const cqlEvals = new Map<string, Promise<CodeqlEval | undefined>>();
+    const evalCodeql = (sha: string): Promise<CodeqlEval | undefined> => {
+      let pending = cqlEvals.get(sha);
+      if (pending === undefined) {
+        pending = evalCodeqlAt(sha, get, deps, add, ghToken);
+        cqlEvals.set(sha, pending);
+      }
+      return pending;
+    };
+
     const baseUseList = extractWorkflowUses(opts.repo, mergeBase, env);
     const baseUses = new Set(baseUseList.map((u) => `${u.ownerRepo}@${u.sha}|${u.withVersion ?? ''}`));
     const baseShaByRepo = new Map<string, string>();
     for (const b of baseUseList) if (!baseShaByRepo.has(b.ownerRepo)) baseShaByRepo.set(b.ownerRepo, b.sha);
+    const headUseList = extractWorkflowUses(opts.repo, opts.head, env, add);
     const seen = new Set<string>();
-    for (const u of extractWorkflowUses(opts.repo, opts.head, env, add)) {
+    for (const u of headUseList) {
       const key = `${u.ownerRepo}@${u.sha}|${u.withVersion ?? ''}`;
       if (baseUses.has(key) || seen.has(key)) continue;
       seen.add(key);
@@ -566,23 +682,23 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
         continue;
       checkPlatforms(opts.repo, opts.head, env, `${u.ownerRepo}@${u.sha}`, rec, add);
       if ((!REPO_SLUG.test(u.ownerRepo) || !SHA40.test(u.sha)) && fail(`${u.ownerRepo}@${u.sha}: invalid Action repo or non-40-char SHA.`)) continue;
-      const resolved = await resolveActionRelease(u.ownerRepo, u.sha, get);
-      if (!resolved.tagName || resolved.pubMs === undefined) {
-        add(`${u.ownerRepo}@${u.sha}: ${resolved.reason ?? 'release unresolved'}`);
-        continue;
+      let resolved: { tagName?: string; pubMs?: number; reason?: string };
+      let [pubMs, extra]: [number, string] = [0, ''];
+      if (u.ownerRepo === CQL_REPO) {
+        // evalCodeqlAt reports its own findings, the untagged-commit rejection of REQ-BLD-131 included.
+        const ev = await evalCodeql(u.sha);
+        if (ev === undefined) continue;
+        resolved = { tagName: ev.tagName, pubMs: ev.actionMs };
+        [pubMs, extra] = [ev.pubMs, `${printTag(ev.tagName)} (bundle ${ev.bundle})`];
+      } else {
+        resolved = await resolveActionRelease(u.ownerRepo, u.sha, get);
+        if (!resolved.tagName || resolved.pubMs === undefined) {
+          add(`${u.ownerRepo}@${u.sha}: ${resolved.reason ?? 'release unresolved'}`);
+          continue;
+        }
+        [pubMs, extra] = [resolved.pubMs, resolved.tagName];
       }
-      let [pubMs, extra] = [resolved.pubMs, resolved.tagName];
-      if (u.ownerRepo === 'github/codeql-action') {
-        const defR = await get(`${RAW}/github/codeql-action/${u.sha}/src/defaults.json`);
-        const bv = defR.ok && isObj(defR.data) ? str(defR.data.bundleVersion) : undefined;
-        if ((!bv || !SAFE_SEG.test(bv)) && fail(`${u.ownerRepo}@${u.sha}: missing or invalid src/defaults.json bundleVersion.`)) continue;
-        extra = `${resolved.tagName} (bundle ${bv})`;
-        let bR = await get(`${GH}/repos/github/codeql-action/releases/tags/codeql-bundle-v${encodeURIComponent(bv as string)}`);
-        if (!bR.ok) bR = await get(`${GH}/repos/github/codeql-action/releases/tags/v${encodeURIComponent(bv as string)}`);
-        const bMs = bR.ok && isObj(bR.data) ? parseDateMs(str(bR.data.published_at)) : undefined;
-        if (bMs === undefined && fail(`${u.ownerRepo}@${u.sha}: CodeQL bundle ${bv} release not found.`)) continue;
-        pubMs = Math.max(pubMs, bMs as number);
-      } else if (u.ownerRepo === 'zizmorcore/zizmor-action') {
+      if (u.ownerRepo === 'zizmorcore/zizmor-action') {
         const zizCfg = isObj(headPins.actions) && isObj(headPins.actions.zizmor) ? (headPins.actions.zizmor as Json) : undefined;
         const cliVer = u.withVersion ?? str(zizCfg?.version);
         if ((!cliVer || !SAFE_SEG.test(cliVer)) && fail(`${u.ownerRepo}@${u.sha}: missing or invalid zizmor with.version.`)) continue;
@@ -615,6 +731,35 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
         async () => hasRepoAdv(u.ownerRepo, u.ownerRepo, prevTag, resolved.tagName as string, prBody, deps, ghToken),
         (a, b) => tagMajor(a) !== undefined && tagMajor(a) === tagMajor(b),
       );
+    }
+
+    // REQ-BLD-270: when any actions.codeql field or any github/codeql-action workflow reference differs from the merge base, the
+    // head's stored bundleVersion must equal the bare upstream <X.Y.Z> at the head's actions.codeql.sha.
+    const [baseCql, headCql] = [codeqlPinOf(basePins), codeqlPinOf(headPins)];
+    const cqlRefs = (list: ActionStepRef[]): string =>
+      list
+        .filter((u) => u.ownerRepo === CQL_REPO)
+        .map((u) => `${u.file}@${u.sha}`)
+        .sort()
+        .join('\n');
+    const pinFieldsDiffer = [...new Set([...Object.keys(baseCql ?? {}), ...Object.keys(headCql ?? {})])].some(
+      (k) => JSON.stringify(own(baseCql, k)) !== JSON.stringify(own(headCql, k)),
+    );
+    if (pinFieldsDiffer || (baseCql === undefined) !== (headCql === undefined) || cqlRefs(baseUseList) !== cqlRefs(headUseList)) {
+      checkedPins += 1;
+      const headSha = own(headCql, 'sha');
+      const stored = own(headCql, 'bundleVersion');
+      if (typeof headSha !== 'string' || !SHA40.test(headSha)) {
+        add(
+          `actions.codeql.sha ${rejectedForm(headSha)} in .github/tool-pins.json is not a 40-hex commit SHA, so actions.codeql.bundleVersion cannot be compared. Remediation: pin the commit of a github/codeql-action release and store its bare bundleVersion, then rerun pr.yml.`,
+        );
+      } else {
+        const ev = await evalCodeql(headSha);
+        if (ev !== undefined && stored !== ev.bundle)
+          add(
+            `${CQL_REPO}@${headSha}: actions.codeql.bundleVersion ${rejectedForm(stored)} in .github/tool-pins.json differs from the upstream src/defaults.json bundleVersion ${ev.bundle} (bare <X.Y.Z>). Remediation: set actions.codeql.bundleVersion to the bare ${ev.bundle}, or pin an Action release whose bundle Release exists, then rerun pr.yml.`,
+          );
+      }
     }
   } catch (e) {
     if (e instanceof UpstreamApiError) return { exitCode: 2, violations: [...violations, e.message], checkedNpm, checkedPins };

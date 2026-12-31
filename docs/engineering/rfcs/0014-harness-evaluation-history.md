@@ -4,12 +4,24 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0014)
 
-Archived version entries (`v1.0` through `v1.12`) for RFC-0014 under
-`D8326-004`. The latest three versions (`v1.13` through `v1.15`) stay inline
+Archived version entries (`v1.0` through `v1.13`) for RFC-0014 under
+`D8326-004`. The latest three versions (`v1.14` through `v1.16`) stay inline
 in RFC-0014.
 
 ## Versions
 
+- v1.13 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
+  after): applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
+  across active prose and retained Accepted requirements `REQ-HRN-202`,
+  `REQ-HRN-217`, `REQ-HRN-244` and `REQ-HRN-245` (zero behavioral or ID
+  changes); replaces legacy `RFI` citations with governing `D*` IDs, updates
+  superseded `D7141-089`/`D7141-092`, `REQ-HRN-010`/`256`/`258`–`260`,
+  `262`/`282` and `REQ-BLD-044` citations to active successors (adding
+  `docs/engineering/active-decisions.md` and `tools/governance/` to Harness
+  artifacts and `governance:sync` `REQ-GOV-060`/`071`/`075` in Must-fail
+  proofs), clarifies open reserved slots `166` to `169` under `REQ-HRN-153`
+  to `169`, and archives `v1.10` in
+  [0014-harness-evaluation-history.md](0014-harness-evaluation-history.md).
 - v1.12 (2026-12-22, mission M8326-019-lean-rfc-heavyweights, review after):
   completes the `D8326-004`, `D8326-010` and `D8326-014` lean refactor and
   companion supplements while keeping every normative requirement and

@@ -4,11 +4,76 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
-Archived `Versions:` entries (`v1.0` to `v1.39`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.43`, newest first) moved verbatim
 from `RFC-0008` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.43 (2026-12-31, `#482`) adds `REQ-BLD-270` (one CodeQL bundle lookup
+  that reads the upstream `codeql-bundle-v<X.Y.Z>` value, `D2f16-010`),
+  `REQ-BLD-271` (`ci:pin-bump` reports an unresolvable CodeQL release and
+  exits 1) and `REQ-BLD-273` (`ci:pin-bump` alone moves
+  `github/codeql-action`, `D2f16-011`), supersedes `REQ-BLD-129` with
+  `REQ-BLD-272` (Dependabot also excludes `github/codeql-action*`), updates
+  `### Toolchain pins`, `### Script contract`, `### CI workflows`,
+  `### Bot pull requests`, `### Changes other documents need`,
+  `## Alternatives`, `## Security and privacy`,
+  `## Unresolved questions`, `## Sources` (S27, S28) and the ID ranges of
+  `## Test plan` and `## Supplements`, adds `TC-0008-110` to `TC-0008-113`,
+  edits `TC-0008-81`, updates the rollout supplement's citations and adds
+  its CodeQL ownership record, and archives `v1.40` (`v1.42`, `REQ-BLD-237`
+  to `269` and `TC-0008-101` to `109` belong to #473 and #474). To keep the
+  `REQ-HRN-254` budgets it moves non-normative text, meaning unchanged apart
+  from the review edits to risks (6) and (7) of `REF-0008-10`, to
+  `REF-0008-09` (CodeQL pin narrative, delivered pin updates and approval
+  records), `REF-0008-10` (CodeQL residual risks), `REF-0008-11` (CI
+  workflow notes) and `REF-0008-12` (macOS signing pipeline and Stage 2
+  boundary), leaving pointers; no requirement row moves.
+- v1.42 (2026-12-30 UTC-8, `#473`, `D1062-009`, `D2f16-013`; mission
+  Mbbc4-003-rfc0008-amendment): makes GitHub-hosted macOS jobs of
+  `platforms.yml` best effort (new `REQ-BLD-237`), sets the `bootstrap`
+  timeouts (new `REQ-BLD-238`), supersedes `REQ-BLD-095` with `REQ-BLD-239`
+  (failure issue for the required jobs only) and `REQ-BLD-244` (the
+  repository-wide `issues: write` list), supersedes `REQ-BLD-079` with
+  `REQ-BLD-242` and `REQ-BLD-228` with `REQ-BLD-243` (macOS runs in the
+  best-effort jobs and the local check), and adds the local macOS check
+  (new `REQ-BLD-240`, `241`; Requirements and Design, "Local macOS check";
+  `ci:local-mac-check` in "Script contract"; `TC-0008-51`, `TC-0008-101`
+  to `105`). Design, "CI workflows" gives the `report-failure` condition,
+  which reads each needed result as other than `success` so the
+  undocumented `abandoned` result reports (sources `S23` to `S26`). The
+  scheduled check is a LaunchDaemon under a dedicated standard account
+  (`D2f16-013`). Design detail lives in `REF-0008-06` (setup runbook),
+  `REF-0008-07` (defect and case tables) and `REF-0008-08` (local check).
+  Prose citations of superseded `D7141-095` move to `D1062-009`
+  (`D1062-001`). Archives `v1.39` in `-history.md`.
+- v1.41 (2026-12-30, `#425`; no requirement changed, `D7141-041`): aligns
+  `### Naming conventions` (six managed labels omitting retired `rfi` and live
+  `REQ-ISS-014` maintenance title), `### Script contract` (`issues:sync`,
+  `check:issue`, `audit:issues`, `issue:view`, `ci:issue-lint`,
+  `ci:issue-comment` and `check`), `### Test isolation and the leak check`
+  (`VIEWSESH_HOOK_LOG_DIR`), `### CI workflows` (`issues.yml`,
+  `issue-maintenance.yml`, six live `issues: write` jobs across six workflows,
+  one per workflow, under `allowIssues` and planned `#202` maintenance scope),
+  `### Rulesets` (six `.github/settings.json` labels omitting retired `rfi`
+  and live `P19` four-tool GitHub MCP overlap on `REQ-BLD-116`) and
+  `## Security and privacy` with Accepted
+  [RFC-0041](../../../rfcs/0041-github-issue-governance.md) (`D1062-003`) and
+  [RFC-0042](../../../rfcs/0042-hook-issue-preflight.md)
+  (`D1062-004`), preserving every
+  frozen `REQ-BLD-*` row intact and archiving `v1.38` in
+  `0008-repository-build-release-history.md`.
+- v1.40 (2026-12-29, mission M914e-003-rfcs-0007-and-0008) migrates stale
+  cross-references (`REQ-SEC-166` to `REQ-SEC-199`, `REQ-BLD-073` to
+  `REQ-BLD-116`, split ranges excluding `REQ-BLD-044` and `REQ-BLD-226`,
+  `D2432-002` to `D2ffd-001`, `D40ff-002` to `D40ff-009`, `D7141-017` to
+  `D717a-001`, `D7141-059` to `D7141-085`, `D7141-102` to `D717a-002`) and
+  legacy session RFI and shorthand tokens across prose and retained Accepted
+  `REQ-BLD-111`, `REQ-BLD-112`, `REQ-BLD-129` and `REQ-BLD-131` under
+  `D1062-001`/`REQ-GOV-026` and `P25` (zero behavioral or ID changes),
+  records live `governance:sync -- --check`, `#454`-deferred `audit:refs`
+  wiring and live `<mergeBase>` `REQ-BLD-055` bot-exemption narrowing, and
+  archives `v1.37` in `-history.md`.
 - v1.39 (2026-12-28, M1062-010) adds `REQ-BLD-236` (`F-BLD-043`, `TC-0008-100`,
   `D1062-006`) requiring deterministic seeded `[property]` tests (`>= 100`
   inputs or exhaustive finite-domain proofs) and archives `v1.36`.

@@ -86,7 +86,8 @@ function makeGitRepo(t: test.TestContext, headUpdates: Record<string, string>): 
   return { repo, base, head: git(repo, ['rev-parse', 'HEAD']) };
 }
 
-type MockRoute = { status?: number; body?: unknown; headers?: Record<string, string> };
+/** A mock response; `bodyError` makes the body read reject with that message after the status and headers arrived. */
+type MockRoute = { status?: number; body?: unknown; headers?: Record<string, string>; bodyError?: string };
 type Routes = Record<string, MockRoute | ((attempt: number) => MockRoute)>;
 type RepoCtx = { repo: string; base: string; head: string };
 
@@ -100,7 +101,14 @@ function mockDeps(routes: Routes): { deps: GateDeps; calls: string[] } {
     counts.set(url, n + 1);
     const h = routes[url];
     const spec = typeof h === 'function' ? h(n) : (h ?? { status: 404, body: { error: 'not found' } });
-    return new Response(typeof spec.body === 'string' ? spec.body : JSON.stringify(spec.body ?? {}), {
+    const message = spec.bodyError;
+    const body =
+      message !== undefined
+        ? new ReadableStream<Uint8Array>({ start: (c) => c.error(new TypeError(message)) })
+        : typeof spec.body === 'string'
+          ? spec.body
+          : JSON.stringify(spec.body ?? {});
+    return new Response(body, {
       status: spec.status ?? 200,
       headers: { 'content-type': 'application/json', ...(spec.headers ?? {}) },
     });
@@ -743,4 +751,490 @@ test('REQ-BLD-190 rejects <30d versions their version-scoped entries do not list
     ),
     res.violations.join('\n'),
   );
+});
+
+// RFC-0008 REQ-BLD-270 (D2f16-010; P15: upstream shape). github/codeql-action src/defaults.json at v4.39.3
+// (33d7b85da1a04171e211befe2c739303b9a4c066), read with gh api on 2026-12-31, is CQL_DEFAULTS_V4393, and Release codeql-bundle-v2.27.4
+// was published 2026-11-02T16:13:49Z. The v4.39.2 body follows that shape with synthetic values; the Action Release dates are synthetic.
+const CQL_DEFAULTS_V4393 = {
+  bundleVersion: 'codeql-bundle-v2.27.4',
+  cliVersion: '2.27.4',
+  priorBundleVersion: 'codeql-bundle-v2.27.3',
+  priorCliVersion: '2.27.3',
+};
+const CQL_PREV = '3'.repeat(40);
+type CqlRel = { tag: string; sha: string; published: string; bundle: string; defaults: Record<string, unknown> };
+/** The CodeQL Action releases these tests pin: v4.39.2 at the merge base and v4.39.3, which carries the recorded defaults.json. */
+const CQL_RELS: CqlRel[] = [
+  { tag: 'v4.39.3', sha: CQL_OLD, published: '2026-10-30T00:00:00Z', bundle: '2.27.4', defaults: CQL_DEFAULTS_V4393 },
+  {
+    tag: 'v4.39.2',
+    sha: CQL_PREV,
+    published: '2026-10-20T00:00:00Z',
+    bundle: '2.27.3',
+    defaults: { bundleVersion: 'codeql-bundle-v2.27.3', cliVersion: '2.27.3', priorBundleVersion: 'codeql-bundle-v2.27.2', priorCliVersion: '2.27.2' },
+  },
+];
+const BUNDLE_PUBLISHED: Record<string, string> = { '2.27.3': '2026-10-19T00:00:00Z', '2.27.4': '2026-11-02T16:13:49Z' };
+const CQL_REL = `${GH}/repos/github/codeql-action/releases/tags/`;
+const CQL_ADV = `${GH}/repos/github/codeql-action/security-advisories`;
+const BUNDLE_2274_URL = `${CQL_REL}codeql-bundle-v2.27.4`;
+const defaultsUrl = (sha: string): string => `${RAW}/github/codeql-action/${sha}/src/defaults.json`;
+/** Release-tag requests other than the CodeQL Action's own release tags: the bundle Release lookups and any fallback. */
+const bundleRequests = (calls: string[]): string[] => calls.filter((u) => u.startsWith(CQL_REL) && !CQL_RELS.some((r) => u === `${CQL_REL}${r.tag}`));
+/** Recorded feeds for the CodeQL Action releases, `defaults` replacing defaults.json bodies by commit SHA, then `extra`. */
+function cqlRoutes(defaults: Record<string, unknown> = {}, extra: Routes = {}): Routes {
+  const routes: Routes = {
+    [`${GH}/repos/github/codeql-action/tags?per_page=100`]: { body: CQL_RELS.map((r) => ({ name: r.tag, commit: { sha: r.sha } })) },
+    [CQL_ADV]: { body: [] },
+  };
+  for (const r of CQL_RELS) {
+    routes[`${CQL_REL}${r.tag}`] = { body: { tag_name: r.tag, published_at: r.published } };
+    routes[defaultsUrl(r.sha)] = { body: Object.hasOwn(defaults, r.sha) ? defaults[r.sha] : r.defaults };
+  }
+  for (const [b, at] of Object.entries(BUNDLE_PUBLISHED))
+    routes[`${CQL_REL}codeql-bundle-v${b}`] = { body: { tag_name: `codeql-bundle-v${b}`, published_at: at } };
+  return { ...routes, ...extra };
+}
+/** `.github/tool-pins.json` with `actions.codeql` at the release pinned to `sha` (bare bundleVersion), then `over`. */
+function cqlPins(sha: string, over: Record<string, unknown> = {}): string {
+  const pins = JSON.parse(baseFiles()['.github/tool-pins.json']) as { actions: Record<string, Record<string, unknown>> };
+  const r = CQL_RELS.find((x) => x.sha === sha) as CqlRel;
+  Object.assign(pins.actions.codeql, { sha, tag: r.tag, version: r.tag.slice(1), bundleVersion: r.bundle }, over);
+  return JSON.stringify(pins);
+}
+const cqlCi = (pin: string): string =>
+  baseFiles()['.github/workflows/ci.yml'].replace(`github/codeql-action/init@${CQL_OLD}\n`, `github/codeql-action/init@${pin}\n`);
+/** A pull request moving the CodeQL Action from v4.39.2 (merge base) to v4.39.3 (head), with `actions.codeql` moved alongside. */
+function cqlPr(t: test.TestContext, pins: Record<string, unknown> = {}): RepoCtx {
+  return makeGitRepoOnBase(
+    t,
+    { 'README.md': 'merge base\n', '.github/workflows/ci.yml': cqlCi(CQL_PREV), '.github/tool-pins.json': cqlPins(CQL_PREV) },
+    { '.github/workflows/ci.yml': cqlCi(CQL_OLD), '.github/tool-pins.json': cqlPins(CQL_OLD, pins) },
+  );
+}
+async function runAt(ctx: RepoCtx, routes: Routes, now: Date): Promise<{ res: Awaited<ReturnType<typeof runDependencyGate>>; calls: string[] }> {
+  const { deps, calls } = mockDeps(routes);
+  const res = await runDependencyGate(ctx, { ...deps, now: () => now });
+  return { res, calls };
+}
+const show = (label: string, r: { res: { violations: string[] }; calls: string[] }): string =>
+  `${label}\nviolations:\n${r.res.violations.join('\n')}\nrequests:\n${r.calls.join('\n')}`;
+const httpStatus = (status: number): MockRoute => ({ status, body: { message: `HTTP ${status}` } });
+
+test('REQ-BLD-270 dependency-gate reads prefixed codeql-bundle-v2.27.4 and bare 2.27.4 alike, requesting only releases/tags/codeql-bundle-v2.27.4', async (t) => {
+  const ctx = cqlPr(t);
+  for (const bundleVersion of ['codeql-bundle-v2.27.4', '2.27.4']) {
+    const r = await runAt(ctx, cqlRoutes({ [CQL_OLD]: { ...CQL_DEFAULTS_V4393, bundleVersion } }), NOW);
+    assert.equal(r.res.exitCode, 0, show(bundleVersion, r));
+    assert.deepEqual(bundleRequests(r.calls), [BUNDLE_2274_URL], show(bundleVersion, r));
+    for (const wrong of ['codeql-bundle-vcodeql-bundle-v2.27.4', 'vcodeql-bundle-v2.27.4', 'v2.27.4'])
+      assert.equal(r.calls.filter((u) => u === `${CQL_REL}${wrong}`).length, 0, `${bundleVersion}: requested ${wrong}\n${show(bundleVersion, r)}`);
+  }
+});
+
+test('REQ-BLD-270 dependency-gate passes an upstream codeql-bundle-v2.28.0 as 2.28.0 beside a stored 2.28.0, requesting only releases/tags/codeql-bundle-v2.28.0 (a single 0 group is no leading zero)', async (t) => {
+  const bundle2280 = `${CQL_REL}codeql-bundle-v2.28.0`;
+  const routes = cqlRoutes(
+    { [CQL_OLD]: { ...CQL_DEFAULTS_V4393, bundleVersion: 'codeql-bundle-v2.28.0', cliVersion: '2.28.0' } },
+    { [bundle2280]: { body: { tag_name: 'codeql-bundle-v2.28.0', published_at: '2026-11-01T00:00:00Z' } } },
+  );
+  const r = await runAt(cqlPr(t, { bundleVersion: '2.28.0' }), routes, NOW);
+  assert.equal(r.res.exitCode, 0, show('upstream codeql-bundle-v2.28.0, stored 2.28.0', r));
+  assert.deepEqual(bundleRequests(r.calls), [bundle2280], show('upstream codeql-bundle-v2.28.0, stored 2.28.0', r));
+});
+
+test('REQ-BLD-270 dependency-gate compares a pull request that changes only a github/codeql-action/init reference, reading src/defaults.json once at the head actions.codeql.sha, and reads it zero times when neither actions.codeql nor a CodeQL reference changes or when REQ-BLD-131 rejects an untagged head SHA', async (t) => {
+  const defaultsReads = (calls: string[]): string[] => calls.filter((u) => u.endsWith('/src/defaults.json'));
+  // Only the workflow reference moves (v4.39.2 at the merge base, v4.39.3 at the head); actions.codeql stays at v4.39.3 storing 2.27.3.
+  const refOnly = makeGitRepoOnBase(
+    t,
+    { 'README.md': 'merge base\n', '.github/workflows/ci.yml': cqlCi(CQL_PREV), '.github/tool-pins.json': cqlPins(CQL_OLD, { bundleVersion: '2.27.3' }) },
+    { '.github/workflows/ci.yml': cqlCi(CQL_OLD) },
+  );
+  assert.equal(git(refOnly.repo, ['diff', '--name-only', refOnly.base, refOnly.head]), '.github/workflows/ci.yml');
+  const ref = await runAt(refOnly, cqlRoutes(), NOW);
+  assert.equal(ref.res.exitCode, 1, show('only the init reference changes, stored 2.27.3', ref));
+  assert.ok(
+    ref.res.violations.some((v) => namesBothValues(v, '2.27.3')),
+    show('only the init reference changes, stored 2.27.3', ref),
+  );
+  assert.deepEqual(defaultsReads(ref.calls), [defaultsUrl(CQL_OLD)], show('only the init reference changes, stored 2.27.3', ref));
+
+  // Neither an actions.codeql field nor a CodeQL reference changes: only tools.gh moves, to a release 40 days old.
+  const ghPins = JSON.parse(cqlPins(CQL_OLD)) as { tools: { gh: { version: string } } };
+  ghPins.tools.gh.version = '2.106.1';
+  const neither = makeGitRepo(t, { '.github/tool-pins.json': JSON.stringify(ghPins) });
+  assert.equal(git(neither.repo, ['diff', '--name-only', neither.base, neither.head]), '.github/tool-pins.json');
+  const ghRoutes: Routes = {
+    [`${GH}/repos/cli/cli/releases/tags/v2.106.1`]: { body: { tag_name: 'v2.106.1', published_at: '2026-11-03T12:00:00Z' } },
+    [`${GH}/repos/cli/cli/security-advisories`]: { body: [] },
+  };
+  const gh = await runAt(neither, cqlRoutes({}, ghRoutes), NOW);
+  assert.equal(gh.res.exitCode, 0, show('only tools.gh changes', gh));
+  assert.deepEqual(defaultsReads(gh.calls), [], show('only tools.gh changes', gh));
+
+  // REQ-BLD-131 rejects a head actions.codeql.sha (and workflow reference) on no Release tag before any src/defaults.json read.
+  const untagged = makeGitRepoOnBase(
+    t,
+    { 'README.md': 'merge base\n' },
+    { '.github/workflows/ci.yml': cqlCi(CQL_NEW), '.github/tool-pins.json': cqlPins(CQL_OLD, { sha: CQL_NEW }) },
+  );
+  const u = await runAt(untagged, cqlRoutes(), NOW);
+  assert.equal(u.res.exitCode, 1, show('untagged head SHA', u));
+  assert.ok(
+    u.res.violations.some((v) => v.includes('github/codeql-action') && v.includes(CQL_NEW) && /untagged/i.test(v)),
+    show('untagged head SHA', u),
+  );
+  assert.deepEqual(defaultsReads(u.calls), [], show('untagged head SHA', u));
+});
+
+test('REQ-BLD-270 dependency-gate fails a 40-day-old Action Release whose 10-day-old bundle Release decides max(action, bundle), for both spellings', async (t) => {
+  const ctx = cqlPr(t);
+  // Ten days after the bundle Release (2026-11-02T16:13:49Z), and 40 days after the Action Release dated 2026-10-03T16:13:49Z here.
+  const now = new Date('2026-11-12T16:13:49Z');
+  const oldAction = { [`${CQL_REL}v4.39.3`]: { body: { tag_name: 'v4.39.3', published_at: '2026-10-03T16:13:49Z' } } };
+  for (const bundleVersion of ['codeql-bundle-v2.27.4', '2.27.4']) {
+    const r = await runAt(ctx, cqlRoutes({ [CQL_OLD]: { ...CQL_DEFAULTS_V4393, bundleVersion } }, oldAction), now);
+    assert.equal(r.res.exitCode, 1, show(bundleVersion, r));
+    assert.ok(
+      r.res.violations.some(
+        (v) => v.includes('github/codeql-action') && /published 2026-11-02T16:13:49(?:\.000)?Z/.test(v) && /eligible 2026-12-02T16:13:49(?:\.000)?Z/.test(v),
+      ),
+      show(bundleVersion, r),
+    );
+  }
+});
+
+/**
+ * REQ-BLD-270's rejected-value form, written here as the test's own oracle: the bare word `absent` for a missing value; otherwise
+ * JSON.stringify of the first 80 Unicode code points of the string (of the value's own JSON.stringify text when it is not a string),
+ * then every UTF-16 code unit outside U+0020 to U+007E and each `#`, vertical bar and backtick written as a lowercase \uXXXX escape.
+ * Cut first, then escape, so no escape sequence is cut and the literal may be longer than 80 characters.
+ */
+const rejectedForm = (value: unknown): string => {
+  if (value === undefined) return 'absent';
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  return JSON.stringify(Array.from(text).slice(0, 80).join('')).replace(/[^\x20-\x7e]|[#|`]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+};
+/** The bare word `absent`, not quoted as the string "absent" would print. */
+const ABSENT_WORD = /(?:^|[^\w"])absent(?:[^\w"]|$)/;
+/** True when `line` prints `value` in rejected-value form (a missing value as the bare word `absent`). */
+const printsForm = (line: string, value: unknown): boolean => (value === undefined ? ABSENT_WORD.test(line) : line.includes(rejectedForm(value)));
+/** Raw code points that the rejected-value form escapes and that no printed line may hold. */
+const RAW_UNSAFE = /[\u202e\u2028\u200b\u0085\u007f]|##\[/;
+/** A value holding U+202E, U+2028, U+200B, U+0085, U+007F, a vertical bar and ##[add-mask]2.27.4. */
+const CONTROL_VALUE = 'codeql-bundle-v2.27.4\u202e\u2028\u200b\u0085\u007f|##[add-mask]2.27.4';
+/** CONTROL_VALUE in rejected-value form, spelled out. */
+const CONTROL_FORM = '"codeql-bundle-v2.27.4\\u202e\\u2028\\u200b\\u0085\\u007f\\u007c\\u0023\\u0023[add-mask]2.27.4"';
+/** End of a 200-character raw value; cut to 80 code points, a printed value holds none of it. */
+const RAW_TAIL = 'RAW-TAIL-MARKER';
+/** The Markdown link syntax inside RAW_200, at code points 21 to 60. */
+const LINK_SYNTAX = '[link](https://example.invalid/injected)';
+/** A 200-character raw value whose 10th character is a newline and whose 20th is a backtick, with Markdown link syntax after it. */
+const RAW_200 = (() => {
+  const head = `zq-marker\nxxxxxxxxx\`${LINK_SYNTAX}`;
+  return `${head}${'y'.repeat(200 - head.length - RAW_TAIL.length)}${RAW_TAIL}`;
+})();
+/** RAW_200 in rejected-value form, spelled out: 86 characters between the quotes (80 code points, the newline as \n, the backtick as \u0060). */
+const RAW_200_FORM = `"zq-marker\\nxxxxxxxxx\\u0060${LINK_SYNTAX}${'y'.repeat(20)}"`;
+
+test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the raw value in rejected-value form (a missing one as the bare word absent) and the remedy on a missing or malformed bundleVersion, requesting no bundle Release while the Action Release request stays', async (t) => {
+  const ctx = cqlPr(t);
+  const { bundleVersion: _omit, ...noBundle } = CQL_DEFAULTS_V4393;
+  const bv = (bundleVersion: string): Record<string, unknown> => ({ ...CQL_DEFAULTS_V4393, bundleVersion });
+  // The oracle's own checks: a missing value prints as the bare word, a string as its quoted literal.
+  assert.equal(rejectedForm(undefined), 'absent');
+  assert.equal(rejectedForm('codeql-bundle-v2.27'), '"codeql-bundle-v2.27"');
+  // [label, src/defaults.json body, the raw bundleVersion (undefined when missing)]
+  const cases: Array<[string, Record<string, unknown>, string | undefined]> = [
+    ['missing bundleVersion', noBundle, undefined],
+    ['two-part version', bv('codeql-bundle-v2.27'), 'codeql-bundle-v2.27'],
+    ['non-numeric version', bv('codeql-bundle-vX'), 'codeql-bundle-vX'],
+    ['pre-release suffix', bv('codeql-bundle-v2.27.4-rc1'), 'codeql-bundle-v2.27.4-rc1'],
+    ['trailing space', bv('2.27.4 '), '2.27.4 '],
+    ['leading space', bv(' 2.27.4'), ' 2.27.4'],
+    ['leading zero', bv('codeql-bundle-v2.027.4'), 'codeql-bundle-v2.027.4'],
+    ['path segments', bv('codeql-bundle-v2.27.4/../..'), 'codeql-bundle-v2.27.4/../..'],
+    ['doubled prefix', bv('codeql-bundle-vcodeql-bundle-v2.27.4'), 'codeql-bundle-vcodeql-bundle-v2.27.4'],
+  ];
+  for (const [label, defaults, raw] of cases) {
+    const r = await runAt(ctx, cqlRoutes({ [CQL_OLD]: defaults }), NOW);
+    assert.equal(r.res.exitCode, 1, show(label, r));
+    assert.ok(
+      r.res.violations.some((v) => v.includes(CQL_OLD) && v.includes('src/defaults.json') && printsForm(v, raw) && v.includes('pr.yml')),
+      show(label, r),
+    );
+    // Zero bundle Release requests (releases/tags/codeql-bundle-v*, and no v<value> fallback); REQ-BLD-131's own Release request stays.
+    assert.deepEqual(bundleRequests(r.calls), [], show(label, r));
+    assert.ok(r.calls.includes(`${CQL_REL}v4.39.3`), `${label}: the Action Release request of REQ-BLD-131 is missing\n${show(label, r)}`);
+  }
+});
+
+test('REQ-BLD-270 dependency-gate prints a malformed bundleVersion in rejected-value form: a 200-character value as the 86-character JSON literal of its first 80 code points, a newline at position 80 as a whole \\n, U+1F600 at position 80 as \\ud83d\\ude00, U+202E, U+2028, U+200B, U+0085, U+007F, a vertical bar and ##[add-mask] as lowercase \\uXXXX escapes, the number 2 as "2" and the object {"a":1} as "{\\"a\\":1}"', async (t) => {
+  const ctx = cqlPr(t);
+  // The oracle's own checks: the spelled-out 200-character case, the two cases cut at position 80, the escaped code points and the
+  // non-string values.
+  assert.equal(RAW_200.length, 200);
+  assert.deepEqual([RAW_200[9], RAW_200[19]], ['\n', '`']);
+  assert.equal(rejectedForm(RAW_200), RAW_200_FORM);
+  assert.equal(RAW_200_FORM.length - 2, 86);
+  const newlineAt80 = `codeql-bundle-v${'z'.repeat(64)}\n${RAW_TAIL}`;
+  const emojiAt80 = `codeql-bundle-v${'z'.repeat(64)}\u{1F600}${RAW_TAIL}`;
+  assert.equal(rejectedForm(newlineAt80), `"codeql-bundle-v${'z'.repeat(64)}\\n"`);
+  assert.equal(rejectedForm(emojiAt80), `"codeql-bundle-v${'z'.repeat(64)}\\ud83d\\ude00"`);
+  assert.equal(rejectedForm(CONTROL_VALUE), CONTROL_FORM);
+  // The printed form holds only U+0020 to U+007E and no #, vertical bar or backtick.
+  assert.equal(/^[\x20-\x7e]*$/.test(CONTROL_FORM) && !/[#|`]/.test(CONTROL_FORM), true, CONTROL_FORM);
+  assert.equal(rejectedForm(2), '"2"');
+  assert.equal(rejectedForm({ a: 1 }), '"{\\"a\\":1}"');
+
+  const cases: Array<[string, unknown]> = [
+    ['200-character value with a newline at 10 and a backtick at 20', RAW_200],
+    ['newline at position 80', newlineAt80],
+    ['U+1F600 at position 80', emojiAt80],
+    ['U+202E, U+2028, U+200B, U+0085, U+007F, a vertical bar and ##[add-mask]2.27.4', CONTROL_VALUE],
+    ['the number 2', 2],
+    ['the object {"a":1}', { a: 1 }],
+  ];
+  for (const [label, raw] of cases) {
+    const r = await runAt(ctx, cqlRoutes({ [CQL_OLD]: { ...CQL_DEFAULTS_V4393, bundleVersion: raw } }), NOW);
+    assert.equal(r.res.exitCode, 1, show(label, r));
+    const hit = r.res.violations.find((v) => v.includes(CQL_OLD) && v.includes(rejectedForm(raw)) && v.includes('pr.yml'));
+    assert.ok(hit !== undefined, `${label}: expected ${rejectedForm(raw)}\n${show(label, r)}`);
+    assert.equal(hit.includes('\n'), false, `${label}: the value must print on one line\n${hit}`);
+    for (const v of r.res.violations) {
+      assert.equal(v.includes(RAW_TAIL), false, `${label}: the value must be cut to 80 code points\n${v}`);
+      // A cut by UTF-16 code unit would leave half of U+1F600, which prints as a lone \ud83d escape.
+      assert.equal(/\\ud83d(?!\\ude00)/i.test(v), false, `${label}: the cut split a code point\n${v}`);
+      assert.equal(v.includes('\u{1F600}'), false, `${label}: U+1F600 must print escaped\n${v}`);
+      assert.equal(RAW_UNSAFE.test(v), false, `${label}: a raw code point the form escapes was printed\n${JSON.stringify(v)}`);
+    }
+    assert.deepEqual(bundleRequests(r.calls), [], show(label, r));
+  }
+});
+
+test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the requested tag codeql-bundle-v2.27.4 and the remedy on a bundle Release HTTP 404 or a bundle Release with no published_at, with one request and no fallback', async (t) => {
+  const ctx = cqlPr(t);
+  // [label, bundle Release route]; a Release with no readable published_at has no age, so the gate rejects it (REQ-HRN-071).
+  const cases: Array<[string, MockRoute]> = [
+    ['bundle HTTP 404', httpStatus(404)],
+    ['bundle Release with no published_at', { body: { tag_name: 'codeql-bundle-v2.27.4' } }],
+  ];
+  for (const [label, route] of cases) {
+    const r = await runAt(ctx, cqlRoutes({}, { [BUNDLE_2274_URL]: route }), NOW);
+    assert.equal(r.res.exitCode, 1, show(label, r));
+    assert.ok(
+      r.res.violations.some((v) => v.includes(CQL_OLD) && v.includes('codeql-bundle-v2.27.4') && v.includes('pr.yml')),
+      show(label, r),
+    );
+    assert.deepEqual(bundleRequests(r.calls), [BUNDLE_2274_URL], show(label, r));
+  }
+});
+
+test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the requested path src/defaults.json and the remedy when src/defaults.json returns HTTP 404, with one request and no bundle lookup', async (t) => {
+  const r = await runAt(cqlPr(t), cqlRoutes({}, { [defaultsUrl(CQL_OLD)]: httpStatus(404) }), NOW);
+  assert.equal(r.res.exitCode, 1, show('defaults.json HTTP 404', r));
+  assert.ok(
+    r.res.violations.some((v) => v.includes(CQL_OLD) && v.includes('src/defaults.json') && v.includes('pr.yml')),
+    show('defaults.json HTTP 404', r),
+  );
+  assert.equal(r.calls.filter((u) => u === defaultsUrl(CQL_OLD)).length, 1, show('defaults.json HTTP 404', r));
+  assert.deepEqual(bundleRequests(r.calls), [], show('defaults.json HTTP 404', r));
+});
+
+/** A route that throws the error fetch throws when the network fails. */
+const networkError = (): MockRoute => {
+  throw new TypeError('fetch failed');
+};
+
+test('REQ-BLD-270 dependency-gate exits 2 naming endpoint and status or error after four HTTP 500, 403 or 429 responses or four network errors from defaults.json or four HTTP 500 from the bundle Release, with no fifth request, and passes when the fourth bundle attempt succeeds', async (t) => {
+  const ctx = cqlPr(t);
+  // The network-error case names the error: the thrown `fetch failed` or a network wording.
+  const defaultsCases: Array<[string, MockRoute | (() => MockRoute), Array<string | RegExp>]> = [
+    ['HTTP 500', httpStatus(500), ['500']],
+    ['HTTP 403', httpStatus(403), ['403']],
+    ['HTTP 429', httpStatus(429), ['429']],
+    ['network error', networkError, [/fetch failed|network/i]],
+  ];
+  for (const [kind, route, names] of defaultsCases) {
+    const label = `defaults.json ${kind} on all four attempts`;
+    const r = await runAt(ctx, cqlRoutes({}, { [defaultsUrl(CQL_OLD)]: route }), NOW);
+    assert.equal(r.res.exitCode, 2, show(label, r));
+    assert.ok(
+      r.res.violations.some((v) => v.includes(defaultsUrl(CQL_OLD)) && names.every((n) => (n instanceof RegExp ? n.test(v) : v.includes(n)))),
+      show(label, r),
+    );
+    assert.equal(r.calls.filter((u) => u === defaultsUrl(CQL_OLD)).length, 4, show(label, r));
+    assert.deepEqual(bundleRequests(r.calls), [], show(label, r));
+  }
+
+  const bundle500 = await runAt(ctx, cqlRoutes({}, { [BUNDLE_2274_URL]: httpStatus(500) }), NOW);
+  assert.equal(bundle500.res.exitCode, 2, show('bundle HTTP 500', bundle500));
+  assert.ok(
+    bundle500.res.violations.some((v) => v.includes(BUNDLE_2274_URL) && v.includes('500')),
+    show('bundle HTTP 500', bundle500),
+  );
+  assert.deepEqual(bundleRequests(bundle500.calls), Array(4).fill(BUNDLE_2274_URL), show('bundle HTTP 500', bundle500));
+
+  const bundleOk: MockRoute = { body: { tag_name: 'codeql-bundle-v2.27.4', published_at: BUNDLE_PUBLISHED['2.27.4'] } };
+  const recovered = await runAt(ctx, cqlRoutes({}, { [BUNDLE_2274_URL]: (n) => (n < 3 ? httpStatus(500) : bundleOk) }), NOW);
+  assert.equal(recovered.res.exitCode, 0, show('bundle HTTP 500 three times, then 200', recovered));
+  assert.deepEqual(bundleRequests(recovered.calls), Array(4).fill(BUNDLE_2274_URL), show('bundle HTTP 500 three times, then 200', recovered));
+});
+
+test('REQ-BLD-270 dependency-gate exits 2 naming the endpoint after four attempts when the src/defaults.json or bundle Release response body read rejects after an HTTP 200 status and headers (a network error), rather than crashing', async (t) => {
+  const ctx = cqlPr(t);
+  // The connection drops after the status line and headers: the status is 200, then reading the body rejects as fetch does.
+  const dropped: MockRoute = { bodyError: 'terminated' };
+  const cases: Array<[string, string]> = [
+    ['src/defaults.json body read rejects on all four attempts', defaultsUrl(CQL_OLD)],
+    ['bundle Release body read rejects on all four attempts', BUNDLE_2274_URL],
+  ];
+  for (const [label, url] of cases) {
+    const { deps, calls } = mockDeps(cqlRoutes({}, { [url]: dropped }));
+    // A crash (a rejection that is not the gate's own exit-2 report) is recorded and fails the assertions below.
+    const settled = await runDependencyGate(ctx, { ...deps, now: () => NOW }).then(
+      (res) => ({ res, crash: undefined as unknown }),
+      (crash: unknown) => ({ res: undefined, crash }),
+    );
+    const detail = `${label}\ncrash: ${settled.crash instanceof Error ? settled.crash.stack : String(settled.crash)}\nrequests:\n${calls.join('\n')}`;
+    assert.equal(settled.crash, undefined, detail);
+    assert.ok(settled.res, detail);
+    const r = { res: settled.res, calls };
+    assert.equal(r.res.exitCode, 2, show(label, r));
+    assert.ok(
+      r.res.violations.some((v) => v.includes(url) && /network|terminated/i.test(v)),
+      show(label, r),
+    );
+    // A network error is retried three times: four attempts and no fifth.
+    assert.equal(calls.filter((u) => u === url).length, 4, show(label, r));
+  }
+});
+
+/**
+ * A violation naming the stored field, the stored value in rejected-value form (REQ-BLD-270 has the head's stored value take that
+ * form), the upstream value, and the remedy to store the bare value and rerun pr.yml.
+ */
+const namesBothValues = (v: string, stored: string): boolean =>
+  // The upstream value may appear raw (codeql-bundle-v2.27.4) or as the validated bare 2.27.4; both hold 2.27.4.
+  v.includes('actions.codeql.bundleVersion') && printsForm(v, stored) && v.includes('2.27.4') && /\bbare\b/i.test(v) && v.includes('pr.yml');
+
+test('REQ-BLD-270 dependency-gate exits 1 naming both values and the remedy to store the bare value when a changed CodeQL pin stores bundleVersion 2.27.3 while upstream holds codeql-bundle-v2.27.4, and passes when the values are equal', async (t) => {
+  const equal = await runAt(cqlPr(t), cqlRoutes(), NOW);
+  assert.equal(equal.res.exitCode, 0, show('stored 2.27.4 equals the bare upstream 2.27.4', equal));
+
+  const r = await runAt(cqlPr(t, { bundleVersion: '2.27.3' }), cqlRoutes(), NOW);
+  assert.equal(r.res.exitCode, 1, show('stored 2.27.3', r));
+  assert.ok(
+    r.res.violations.some((v) => namesBothValues(v, '2.27.3')),
+    show('stored 2.27.3', r),
+  );
+});
+
+test('REQ-BLD-270 dependency-gate compares a pull request that changes only actions.codeql.bundleVersion, exiting 1 naming both values for a stored 2.27.3 or a stored prefixed codeql-bundle-v2.27.4', async (t) => {
+  // The merge base pins v4.39.3 with bundleVersion 2.27.4; the head keeps every workflow reference and actions.codeql.sha.
+  for (const stored of ['2.27.3', 'codeql-bundle-v2.27.4']) {
+    const ctx = makeGitRepo(t, { '.github/tool-pins.json': cqlPins(CQL_OLD, { bundleVersion: stored }) });
+    assert.equal(git(ctx.repo, ['diff', '--name-only', ctx.base, ctx.head]), '.github/tool-pins.json');
+    const r = await runAt(ctx, cqlRoutes(), NOW);
+    assert.equal(r.res.exitCode, 1, show(`stored ${stored}`, r));
+    assert.ok(
+      r.res.violations.some((v) => namesBothValues(v, stored)),
+      show(`stored ${stored}`, r),
+    );
+  }
+});
+
+test('REQ-BLD-270 dependency-gate counts an absent, a non-string and a 2.27.4 followed by U+202E and a backtick stored actions.codeql.bundleVersion as differing and exits 1, printing the stored value as absent, "2" and "2.27.4\\u202e\\u0060"', async (t) => {
+  // [label, stored value, its printed form spelled out]
+  const cases: Array<[string, unknown, string]> = [
+    ['absent', undefined, 'absent'],
+    ['the number 2', 2, '"2"'],
+    ['2.27.4 followed by U+202E and a backtick', '2.27.4\u202e`', '"2.27.4\\u202e\\u0060"'],
+  ];
+  for (const [label, stored, printed] of cases) {
+    assert.equal(rejectedForm(stored), printed, `${label}: the oracle`);
+    const r = await runAt(cqlPr(t, { bundleVersion: stored }), cqlRoutes(), NOW);
+    assert.equal(r.res.exitCode, 1, show(`stored bundleVersion ${label}`, r));
+    assert.ok(
+      r.res.violations.some((v) => v.includes('actions.codeql.bundleVersion') && printsForm(v, stored) && v.includes('2.27.4') && v.includes('pr.yml')),
+      show(`stored bundleVersion ${label}`, r),
+    );
+    for (const v of r.res.violations) assert.equal(RAW_UNSAFE.test(v), false, `${label}: raw U+202E printed\n${JSON.stringify(v)}`);
+  }
+});
+
+test('REQ-BLD-270 dependency-gate sends no further request when the src/defaults.json response and the bundle Release response each carry a Link header with rel="next"', async (t) => {
+  // Both next URLs sit on https://api.github.com/, so only the single-object rule leaves them unrequested.
+  const defaultsNext = `${GH}/repos/github/codeql-action/contents/src/defaults.json?ref=${CQL_OLD}&page=2`;
+  const bundleNext = `${BUNDLE_2274_URL}?page=2`;
+  const link = (next: string): Record<string, string> => ({ link: `<${next}>; rel="next", <${next}>; rel="last"` });
+  const bundleBody = { tag_name: 'codeql-bundle-v2.27.4', published_at: BUNDLE_PUBLISHED['2.27.4'] };
+  const routes = cqlRoutes(
+    {},
+    {
+      [defaultsUrl(CQL_OLD)]: { body: CQL_DEFAULTS_V4393, headers: link(defaultsNext) },
+      [BUNDLE_2274_URL]: { body: bundleBody, headers: link(bundleNext) },
+      [defaultsNext]: { body: CQL_DEFAULTS_V4393 },
+      [bundleNext]: { body: bundleBody },
+    },
+  );
+  const r = await runAt(cqlPr(t), routes, NOW);
+  assert.equal(r.res.exitCode, 0, show('Link headers on the single-object responses', r));
+  assert.deepEqual(
+    r.calls.filter((u) => u === defaultsNext || u === bundleNext),
+    [],
+    show('Link headers on the single-object responses', r),
+  );
+  assert.deepEqual(
+    r.calls.filter((u) => u.endsWith('/src/defaults.json')),
+    [defaultsUrl(CQL_OLD)],
+    show('Link headers on the single-object responses', r),
+  );
+  assert.deepEqual(bundleRequests(r.calls), [BUNDLE_2274_URL], show('Link headers on the single-object responses', r));
+});
+
+test('REQ-BLD-270 dependency-gate passes a bundle Release exactly 30 days old and exits 1 on one a second younger', async (t) => {
+  // The bundle Release codeql-bundle-v2.27.4 is dated 2026-11-02T16:13:49Z, after the v4.39.3 Action Release, so it decides the age.
+  const ctx = cqlPr(t);
+  const atThirty = await runAt(ctx, cqlRoutes(), new Date('2026-12-02T16:13:49Z'));
+  assert.equal(atThirty.res.exitCode, 0, show('bundle Release exactly 30 days old', atThirty));
+  const younger = await runAt(ctx, cqlRoutes(), new Date('2026-12-02T16:13:48Z'));
+  assert.equal(younger.res.exitCode, 1, show('bundle Release a second younger', younger));
+  assert.ok(
+    younger.res.violations.some(
+      (v) => v.includes('github/codeql-action') && /published 2026-11-02T16:13:49(?:\.000)?Z/.test(v) && /eligible 2026-12-02T16:13:49(?:\.000)?Z/.test(v),
+    ),
+    show('bundle Release a second younger', younger),
+  );
+});
+
+test('REQ-BLD-270 dependency-gate still exits 2 after four HTTP 500 from the bundle Release when the same pull request also moves gh to a 10-day-old release', async (t) => {
+  const headPins = JSON.parse(cqlPins(CQL_OLD)) as { tools: { gh: { version: string } } };
+  headPins.tools.gh.version = '2.106.1';
+  const ctx = makeGitRepoOnBase(
+    t,
+    { 'README.md': 'merge base\n', '.github/workflows/ci.yml': cqlCi(CQL_PREV), '.github/tool-pins.json': cqlPins(CQL_PREV) },
+    { '.github/workflows/ci.yml': cqlCi(CQL_OLD), '.github/tool-pins.json': JSON.stringify(headPins) },
+  );
+  const gh: Routes = {
+    [`${GH}/repos/cli/cli/releases/tags/v2.106.1`]: { body: { tag_name: 'v2.106.1', published_at: '2026-12-03T12:00:00Z' } },
+    [`${GH}/repos/cli/cli/security-advisories`]: { body: [] },
+  };
+  // Precondition: the 10-day-old gh release alone is an exit-1 finding.
+  const ghOnly = await runAt(ctx, cqlRoutes({}, gh), NOW);
+  assert.equal(ghOnly.res.exitCode, 1, show('gh 10 days old', ghOnly));
+  assert.ok(
+    ghOnly.res.violations.some((v) => v.includes('gh') && v.includes('2.106.1')),
+    show('gh 10 days old', ghOnly),
+  );
+
+  const r = await runAt(ctx, cqlRoutes({}, { ...gh, [BUNDLE_2274_URL]: httpStatus(500) }), NOW);
+  assert.equal(r.res.exitCode, 2, show('bundle HTTP 500 beside the gh finding', r));
+  assert.ok(
+    r.res.violations.some((v) => v.includes(BUNDLE_2274_URL) && v.includes('500')),
+    show('bundle HTTP 500 beside the gh finding', r),
+  );
+  assert.deepEqual(bundleRequests(r.calls), Array(4).fill(BUNDLE_2274_URL), show('bundle HTTP 500 beside the gh finding', r));
 });

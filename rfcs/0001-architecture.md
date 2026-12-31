@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-10"
 accepted_by: D7141-158
 created: "2026-12-08"
-version: "1.23"
+version: "1.24"
 target:
   - v0.1
 description: "Electron desktop viewer and CLI over one offline TypeScript core with SQLite storage and allow-listed rendering."
@@ -20,6 +20,12 @@ superseded_by: []
 
 Versions:
 
+- v1.24 (2026-12-31, `#482`; citation-only, `D1062-001`) repoints the two
+  RFC-0008 Dependabot citations in "Versions and patches" and
+  `## Unresolved questions` from the superseded Dependabot row to its
+  successor `REQ-BLD-272` (RFC-0008 v1.43), keeping every requirement ID
+  and obligation unchanged, and archives `v1.21` in
+  `0001-architecture-history.md`.
 - v1.23 (2026-12-29, mission M914e-001-rfcs-readme-0000-to-0003) updates
   Motivation from superseded `D7141-059` to `D7141-085`, rephrases the
   RFC-0004, RFC-0009 and RFC-0010 `REQ-SEC` allocation blocks in Security
@@ -32,14 +38,7 @@ Versions:
   `v1.19` in `0001-architecture-history.md` and adds `## Supplements`
   (`REQ-GOV-016` to `019`, `D8326-004`, `D8326-010`, `D8326-014`). All 238
   requirement rows stay unchanged.
-- v1.21 (2026-12-21, mission Mcdf7-004-consolidate-rfc0001-rfc0013):
-  documents the v0.1 vs v0.2 desktop and CLI intake boundary (D65ce-001,
-  D65ce-006, #210) under Design ("CLI in packaged builds"), and reconciles
-  CLI dispatch (#377), renderer and bundled-document status (#204, #205,
-  #306, D65ce-004) and RFC-0002 upgrade, timestamp and deletion interfaces
-  (#252, #362, #367) at `29400c66` under Test plan. Accepted requirement
-  IDs and obligations remain unchanged.
-- Older versions (v1.1 to v1.20): see
+- Older versions (v1.1 to v1.21): see
   [version history](../docs/engineering/rfcs/0001-architecture-history.md#versions).
 
 ## Summary
@@ -706,7 +705,7 @@ viewsesh refuses (REQ-STO-027, 046 to 048) gets no entry.
 Electron 45.6.2 (Node 24.23, Chromium 156; pinned under D7141-070), with
 45.x patches and minors moved at 30 days by Dependabot or at once for a
 security release (Dependabot for advisories, an agent for release-notes
-fixes; RFC-0008 REQ-BLD-129, "Toolchain pins", D7141-094, D7141-070), and
+fixes; RFC-0008 REQ-BLD-272, "Toolchain pins", D7141-094, D7141-070), and
 major line 46 requiring a new Phase 2 tool evaluation and approval
 (D7141-069, D7141-070, D717a-013); TypeScript 7 (`strict`); React 19.3 with
 TanStack Virtual 3; Vite 8 through Electron Forge 8 (with its `tar`
@@ -843,7 +842,7 @@ and
   target it changes after acceptance takes a new ID (D7141-041).
 - When does the app move to Electron 46? Suggested answer: stay on the
   approved 45.x line (30-day Dependabot updates, or immediate security
-  releases via Dependabot or an agent per RFC-0008 REQ-BLD-129, "Toolchain
+  releases via Dependabot or an agent per RFC-0008 REQ-BLD-272, "Toolchain
   pins", D7141-094, D7141-070); moving to major line 46 needs a new Phase 2
   tool evaluation and approval first (D7141-069, D7141-070, D717a-013), after
   which "Versions and patches" updates.

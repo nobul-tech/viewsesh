@@ -71,7 +71,7 @@ moved to `docs/design-principles-history.md` (RFC-0005 REQ-HRN-265).
   tool-evaluation records and pins for the three Actions the workflow uses
   (`actions/cache`, `actions/upload-artifact` and
   `actions/download-artifact`; D7141-080, matching RFC-0008 v1.22), moved
-  by Dependabot (RFC-0008 REQ-BLD-129) and gated by `ci:dependency-gate`
+  by Dependabot (RFC-0008 REQ-BLD-272) and gated by `ci:dependency-gate`
   (RFC-0008 REQ-BLD-131), rather than `pin-bump` (D717a-013). The other
   preconditions are met: RFC-0004 T26 holds the threat (RFC-0004 v1.19),
   and the federation rule, limited to `main` (D7141-142), has its subject
