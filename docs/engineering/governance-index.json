@@ -1448,6 +1448,32 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-039": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-039",
+      "linked_issues": [
+        "#533"
+      ],
+      "linked_requirements": [],
+      "rationale": "The linter checks every changed Markdown file by script, so an agent verdict on research notes adds cost without catching what the linter already checks, and collected material should stay as it was found. The authoring agent's own review keeps the writing check where the prose is written, and turning off only line length for recorded data keeps it checked Markdown without hand-editing recorded text.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-040": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-040",
+      "linked_issues": [
+        "#264"
+      ],
+      "linked_requirements": [],
+      "rationale": "Rewriting a branch that a pull request or another branch depends on breaks review history and stacked work, while a private branch can be replayed cheaply into a clean history. Squash-merging leaves one commit on `main` either way, and the test-file check covers the one known way a merge commit misleads the test-integrity check until `#264` is fixed.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
