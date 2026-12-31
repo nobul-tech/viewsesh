@@ -1505,16 +1505,37 @@ test('REQ-BLD-241 renderLaunchd escapes a host Node path holding XML characters,
   assert.equal(r.removeCommand, REMOVE);
 });
 
-test('REQ-BLD-241 the printed plist passes plutil -lint on macOS', async (t) => {
-  if (process.platform !== 'darwin') {
-    t.skip(`${process.platform}: plutil exists on macOS only (REQ-BLD-080)`);
-    return;
+/** Open and close tags of `xml` in document order, skipping the XML declaration, the DOCTYPE and self-closing tags. */
+function xmlTagsBalanced(xml: string): { ok: boolean; detail: string } {
+  const stack: string[] = [];
+  for (const m of xml.matchAll(/<(\/?)([A-Za-z][\w.-]*)[^>]*?(\/?)>/g)) {
+    const [, closing, name, selfClosing] = m;
+    if (selfClosing === '/') continue;
+    if (closing === '/') {
+      const open = stack.pop();
+      if (open !== name) return { ok: false, detail: `</${name}> closes <${open ?? 'nothing'}>` };
+    } else {
+      stack.push(name ?? '');
+    }
   }
+  return stack.length === 0 ? { ok: true, detail: '' } : { ok: false, detail: `unclosed <${stack.join('>, <')}>` };
+}
+
+test('REQ-BLD-241 the printed plist passes plutil -lint on macOS', async () => {
   const mod = await loadModule();
   const r = await runMain(mod, ['--print-launchd', '--at', '06:05', ...FIXTURE_ARGS], { ...FIXTURE_DEPS, nodePath: ESCAPED_NODE });
   assert.equal(r.exitCode, 0, r.stderr);
-  const lint = spawnSync('plutil', ['-lint', '-'], { input: extractPlist(r.stdout), encoding: 'utf8' });
-  assert.equal(lint.status, 0, `plutil -lint accepts the plist: ${lint.stdout}${lint.stderr}`);
+  const plist = extractPlist(r.stdout);
+  // On every OS: an XML property list whose tags nest, rooted at <plist> holding one <dict>.
+  assert.match(plist, /^<\?xml version="1\.0" encoding="UTF-8"\?>\s*<!DOCTYPE plist PUBLIC /, 'the plist opens with the XML declaration and the plist DOCTYPE');
+  assert.match(plist, /<plist version="1\.0">\s*<dict>[\s\S]*<\/dict>\s*<\/plist>$/, 'the root <plist> holds one <dict>');
+  const balanced = xmlTagsBalanced(plist);
+  assert.ok(balanced.ok, `the plist's tags nest: ${balanced.detail}`);
+  // On macOS, where plutil exists (REQ-BLD-080), plutil -lint must accept it too.
+  if (process.platform === 'darwin') {
+    const lint = spawnSync('plutil', ['-lint', '-'], { input: plist, encoding: 'utf8' });
+    assert.equal(lint.status, 0, `plutil -lint accepts the plist: ${lint.stdout}${lint.stderr}`);
+  }
 });
 
 test('REQ-BLD-241 --print-launchd prints the install, load and unload commands and installs, loads or writes nothing', async (t) => {
