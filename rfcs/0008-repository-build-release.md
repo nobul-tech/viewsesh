@@ -63,46 +63,8 @@ Versions:
   age rationale), `REF-0008-18` (test-isolation background), `REF-0008-19`
   (platform facts), `REF-0008-20` (rejected alternatives) and `REF-0008-21`
   (issue-writer restatement and threat-table mapping), leaving pointers,
-  and archives `v1.41`.
-- v1.43 (2026-12-31, `#482`) adds `REQ-BLD-270` (one CodeQL bundle lookup
-  that reads the upstream `codeql-bundle-v<X.Y.Z>` value, `D2f16-010`),
-  `REQ-BLD-271` (`ci:pin-bump` reports an unresolvable CodeQL release and
-  exits 1) and `REQ-BLD-273` (`ci:pin-bump` alone moves
-  `github/codeql-action`, `D2f16-011`), supersedes `REQ-BLD-129` with
-  `REQ-BLD-272` (Dependabot also excludes `github/codeql-action*`), updates
-  `### Toolchain pins`, `### Script contract`, `### CI workflows`,
-  `### Bot pull requests`, `### Changes other documents need`,
-  `## Alternatives`, `## Security and privacy`,
-  `## Unresolved questions`, `## Sources` (S27, S28) and the ID ranges of
-  `## Test plan` and `## Supplements`, adds `TC-0008-110` to `TC-0008-113`,
-  edits `TC-0008-81`, updates the rollout supplement's citations and adds
-  its CodeQL ownership record, and archives `v1.40` (`v1.42`, `REQ-BLD-237`
-  to `269` and `TC-0008-101` to `109` belong to #473 and #474). To keep the
-  `REQ-HRN-254` budgets it moves non-normative text, meaning unchanged apart
-  from the review edits to risks (6) and (7) of `REF-0008-10`, to
-  `REF-0008-09` (CodeQL pin narrative, delivered pin updates and approval
-  records), `REF-0008-10` (CodeQL residual risks), `REF-0008-11` (CI
-  workflow notes) and `REF-0008-12` (macOS signing pipeline and Stage 2
-  boundary), leaving pointers; no requirement row moves.
-- v1.42 (2026-12-30 UTC-8, `#473`, `D1062-009`, `D2f16-013`; mission
-  Mbbc4-003-rfc0008-amendment): makes GitHub-hosted macOS jobs of
-  `platforms.yml` best effort (new `REQ-BLD-237`), sets the `bootstrap`
-  timeouts (new `REQ-BLD-238`), supersedes `REQ-BLD-095` with `REQ-BLD-239`
-  (failure issue for the required jobs only) and `REQ-BLD-244` (the
-  repository-wide `issues: write` list), supersedes `REQ-BLD-079` with
-  `REQ-BLD-242` and `REQ-BLD-228` with `REQ-BLD-243` (macOS runs in the
-  best-effort jobs and the local check), and adds the local macOS check
-  (new `REQ-BLD-240`, `241`; Requirements and Design, "Local macOS check";
-  `ci:local-mac-check` in "Script contract"; `TC-0008-51`, `TC-0008-101`
-  to `105`). Design, "CI workflows" gives the `report-failure` condition,
-  which reads each needed result as other than `success` so the
-  undocumented `abandoned` result reports (sources `S23` to `S26`). The
-  scheduled check is a LaunchDaemon under a dedicated standard account
-  (`D2f16-013`). Design detail lives in `REF-0008-06` (setup runbook),
-  `REF-0008-07` (defect and case tables) and `REF-0008-08` (local check).
-  Prose citations of superseded `D7141-095` move to `D1062-009`
-  (`D1062-001`). Archives `v1.39` in `-history.md`.
-- Older versions (v1.0 to v1.41): see
+  and archives `v1.41` to `v1.43`.
+- Older versions (v1.0 to v1.43): see
   [version history](../docs/engineering/rfcs/0008-repository-build-release-history.md).
 
 ## Summary
@@ -2366,7 +2328,7 @@ stays in RFC-0008:
   (`TC-0008-01`): verification cases mapping `REQ-BLD-001` through
   `REQ-BLD-244` and `REQ-BLD-270` through `REQ-BLD-273`.
 - [Version history](../docs/engineering/rfcs/0008-repository-build-release-history.md)
-  (`Versions`): archived version entries (`v1.0` to `v1.41`).
+  (`Versions`): archived version entries (`v1.0` to `v1.43`).
 
 ## Sources
 
