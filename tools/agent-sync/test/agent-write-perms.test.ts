@@ -282,27 +282,22 @@ test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-H
       /calling.session/i,
     ],
   ];
-  // "Write no file": no generated subagent file of any harness appears in the fresh fixture.
-  const generatedPaths = ALL_SUBAGENTS.flatMap((n) => [
-    `.claude/agents/${n}.md`,
-    `.cursor/agents/${n}.md`,
-    `.agents/agents/${n}.md`,
-    `.codex/agents/${n}.toml`,
-  ]);
-  const assertNoGeneratedFile = (dir: string, label: string): void => {
-    const present = generatedPaths.filter((rel) => fs.existsSync(path.join(dir, ...rel.split('/'))));
-    assert.deepEqual(present, [], `${label}: a failed sync must write no file; found ${present.join(', ')}`);
-  };
+  // "Write no file": the listing of the whole fixture tree is the same before and after each failed sync.
+  const listTree = (dir: string): string[] => (fs.readdirSync(dir, { recursive: true }) as string[]).map((p) => p.replaceAll('\\', '/')).sort();
   for (const [role, lacks, prompt, missing, present] of cases) {
     const promptRel = `agents/prompts/${role}.md`;
     const { dir, home } = makeFixtureRepo(t, { [promptRel]: prompt });
     const label = `${promptRel} without its ${lacks}`;
+    const before = listTree(dir);
+    const assertNoGeneratedFile = (where: string): void => {
+      assert.deepEqual(listTree(dir), before, `${label} (${where}): a failed sync must write no file`);
+    };
 
     const res = runSync(dir, { check: false });
     const errors = res.errors.join('\n');
     assert.equal(res.ok, false, `${label}: runSync must fail; errors:\n${errors}`);
     assert.deepEqual(res.written, [], `${label}: the failed sync must report no written file; got ${JSON.stringify(res.written)}`);
-    assertNoGeneratedFile(dir, `${label} (runSync)`);
+    assertNoGeneratedFile('runSync');
     assert.ok(errors.includes(promptRel), `${label}: errors must name ${promptRel}; got:\n${errors}`);
     assert.match(errors, /REQ-HRN-183/, `${label}: errors must name REQ-HRN-183; got:\n${errors}`);
     assert.match(errors, missing, `${label}: errors must name the missing statement; got:\n${errors}`);
@@ -324,7 +319,7 @@ test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-H
     assert.notEqual(syncCli.status, 0, `${label}: npm run agents:sync must exit non-zero; stderr:\n${syncCli.stderr}`);
     const checkCli = spawnSync(process.execPath, [SYNC_SCRIPT, '--root', dir, '--check'], { encoding: 'utf8', env });
     assert.notEqual(checkCli.status, 0, `${label}: npm run agents:sync -- --check must exit non-zero; stderr:\n${checkCli.stderr}`);
-    assertNoGeneratedFile(dir, `${label} (CLI sync and --check)`);
+    assertNoGeneratedFile('CLI sync and --check');
     const line = checkCli.stderr.split('\n').find((l) => l.includes(promptRel)) ?? '';
     assert.match(line, /REQ-HRN-183/, `${label}: the --check diagnostic for ${promptRel} must name REQ-HRN-183; got:\n${checkCli.stderr}`);
     assert.match(line, missing, `${label}: the --check diagnostic for ${promptRel} must name the missing statement; got:\n${checkCli.stderr}`);
