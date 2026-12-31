@@ -1,10 +1,15 @@
-# macOS and Windows tests (RFC-0008, "CI workflows"; D7141-095). Pull
-# requests wait only on ci.yml's fast Linux jobs; this workflow runs the
-# same `npm test` on macOS 27 arm64 and Windows Server 2025 x64 after every
-# merge to `main` and nightly, and when a test job on `main` fails, times
-# out or never gets a runner, it opens one issue, or comments on it while it
-# stays open.
-# The `test` job follows ci.yml and adds a macOS write isolation trial.
+# Windows, Ubuntu and macOS tests after each merge (RFC-0008, "CI workflows";
+# D1062-009, REQ-BLD-237 to 239). Pull requests wait only on ci.yml's fast
+# Linux jobs; this workflow runs `npm test` and the bootstrap scripts after
+# every merge to `main`, nightly and on demand.
+# The required jobs, `test` (Windows Server 2025 x64) and `bootstrap`
+# (Windows and Ubuntu), report every failure: when one fails, times out or
+# never gets a runner on `main`, report-failure opens one issue, or comments
+# on it while it stays open. The macOS 27 arm64 work runs in the best-effort
+# jobs `test-macos` and `bootstrap-macos` (`continue-on-error: true`), which
+# run the steps of their required twins, block nothing and open no issue;
+# macOS proof rests on the local macOS check (REQ-BLD-240). `test-macos` adds
+# the macOS write isolation trial (REQ-BLD-219).
 # ./.github/actions/setup-node verifies the official Node archive against
 # the SHA-256 in .github/tool-pins.json (REQ-BLD-010, D7141-093). Tools come
 # from `npm run ci:fetch-tool` (D7141-113). The setup action is called in
@@ -29,6 +34,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Required: report-failure needs it. No macOS runner joins this matrix: one
+  # matrix job has one result, and a macOS leg that never got a runner gave
+  # the whole job `abandoned`, hiding a Windows failure (REQ-BLD-237).
   test:
     name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -38,9 +46,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # RFC-0008's macOS and Windows runners: macOS 27 on Apple silicon
-        # (D7141-085) and Windows Server 2025 x64.
-        os: [xcode-27, windows-2025]
+        # RFC-0008's Windows runner, Windows Server 2025 x64.
+        os: [windows-2025]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,20 +68,49 @@ jobs:
         run: npm run ci:versions
       - name: Tests
         run: npm test
+
+  # Best effort (D1062-009, REQ-BLD-237): the steps of `test` on macOS 27 on
+  # Apple silicon (D7141-085), then the Git isolation trial. It fails no
+  # required job and report-failure does not need it, so a failure, a
+  # timeout or a missing runner here opens no issue.
+  test-macos:
+    name: test (xcode-27)
+    runs-on: xcode-27
+    continue-on-error: true
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see the header
+      - name: Install dependencies
+        run: npm ci
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Fetch gitleaks (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gitleaks
+      - name: Print and check the Node, SQLite and Python versions
+        run: npm run ci:versions
+      - name: Tests
+        run: npm test
       - name: Verify Git isolation for tests and descendants (REQ-BLD-219)
-        if: runner.os == 'macOS'
         run: npm run test:git-preservation
 
+  # Required, with timeout-minutes: 20 (REQ-BLD-238); its macOS twin is
+  # bootstrap-macos.
   bootstrap:
     name: bootstrap (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        os: [xcode-27, windows-2025, ubuntu-24.04, ubuntu-26.04]
+        os: [windows-2025, ubuntu-24.04, ubuntu-26.04]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -118,22 +154,58 @@ jobs:
         shell: pwsh
         run: pwsh -NoProfile -File scripts/bootstrap.ps1
 
-  # Opens one issue for a run on `main` of this repository whose test job
-  # failed, timed out or never got a runner, or comments on the open one, so
-  # a failure on macOS or Windows is not lost between merges (D7141-095).
-  # GitHub cancels a job that times out or that no runner acquires, and
-  # `failure()` is true only after a failed job, so the condition reads
-  # `needs.test.result` (`failure` or `cancelled`) under `!cancelled()`.
-  # A run cancelled as a whole (by hand, say), a manual run on another
-  # branch and a run in a fork report nothing. The job checks out the
-  # repository read-only, sets up the pinned Node and runs the pinned `gh`
-  # that ci:fetch-tool puts first on PATH (D7141-113); it alone holds
-  # `issues: write` (REQ-BLD-095). The open issue is found by exact title
-  # over the open-issue list, not GitHub's search index, which can lag.
+  # Best effort (D1062-009, REQ-BLD-237, 238): the steps of `bootstrap` that
+  # are not gated to Windows, on macOS 27. Like test-macos, it fails no
+  # required job and opens no issue.
+  bootstrap-macos:
+    name: bootstrap (xcode-27)
+    runs-on: xcode-27
+    continue-on-error: true
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify bootstrap.sh rejects mismatched Node (REQ-BLD-071)
+        shell: bash
+        run: |
+          shim="${RUNNER_TEMP}/wrong-node"
+          mkdir -p "$shim"
+          printf '#!/usr/bin/env bash\necho v0.0.1\n' > "$shim/node"
+          chmod +x "$shim/node"
+          status=0
+          out="$(PATH="$shim:$PATH" bash scripts/bootstrap.sh 2>&1)" || status=$?
+          printf '%s\n' "$out"
+          test "$status" -ne 0
+          grep -Fq '.node-version' <<< "$out"
+          grep -Fq 'nodejs.org' <<< "$out"
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see the header
+      - name: Run bootstrap.sh with pinned Node (REQ-BLD-072)
+        shell: bash
+        run: bash scripts/bootstrap.sh
+
+  # Opens one issue for a run on `main` of this repository whose required job
+  # (`test` or `bootstrap`) failed, timed out or never got a runner, or
+  # comments on the open one, so a Windows or Ubuntu failure is not lost
+  # between merges (D1062-009, REQ-BLD-239). A job that times out reaches its
+  # dependents as `cancelled`, and one that never gets a runner as
+  # `abandoned`, a value GitHub's documentation does not list, so the
+  # condition reads each needed result as `!= 'success'` under
+  # `!cancelled()`: every result but `success` reports. `needs` lists exactly
+  # the required jobs, so a best-effort macOS job's result never reaches the
+  # condition and reports nothing (REQ-BLD-237). A run cancelled as a whole
+  # (by hand, say), a manual run on another branch and a run in a fork report
+  # nothing. The job checks out the repository read-only, sets up the pinned
+  # Node and runs the pinned `gh` that ci:fetch-tool puts first on PATH
+  # (D7141-113); it alone holds `issues: write` in this workflow
+  # (REQ-BLD-239, 244). The open issue is found by exact title over the
+  # open-issue list, not GitHub's search index, which can lag.
   report-failure:
     name: report-failure
     needs: [test, bootstrap]
-    if: ${{ !cancelled() && (needs.test.result == 'failure' || needs.test.result == 'cancelled' || needs.bootstrap.result == 'failure' || needs.bootstrap.result == 'cancelled') && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}
+    if: ${{ !cancelled() && (needs.test.result != 'success' || needs.bootstrap.result != 'success') && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -187,7 +259,7 @@ jobs:
           printf '%s\n' \
             "Outcome: platform-failure" \
             "Evidence: event=${EVENT_NAME}, commit=${COMMIT_SHA}, run=${RUN_URL}" \
-            "Action: Inspect the failed macOS or Windows workflow run and land a fix-forward PR on main." \
+            "Action: Inspect the failed Windows or Ubuntu workflow run and land a fix-forward PR on main." \
             "Owner: session commander" \
             "Due date: ${due_date}" \
             > "$body_file"
