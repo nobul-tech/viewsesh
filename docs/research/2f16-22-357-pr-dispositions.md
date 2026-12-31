@@ -35,9 +35,9 @@ numbered RFCs with zero objections, and `#485` (`be0779c3`) took
 - Issues, not pull requests: `#385`, `#386`, `#387`, `#391`, `#392`,
   `#393`, `#399`, `#400`, `#401`, `#402` and `#403` (S1).
 - Of the 27 pull requests, 24 merged, `#417` and `#419` closed unmerged,
-  and `#394` is open (S1). 23 merged pull requests changed a governance
-  record and fall inside the audit boundary. `#395` and the three unmerged
-  pull requests changed no record on `main`.
+  and `#394` is open (S1). Of the 24 merged, 23 changed a governance record
+  and fall inside the audit boundary. `#395` and the three unmerged pull
+  requests changed no record on `main`.
 - The register lists 16 of those 23. The other seven are `#405`, `#410`,
   `#411`, `#413`, `#414`, `#416` and `#418`.
 - Register corrections (S2): `#384` created `357-decisions.csv`,
@@ -57,11 +57,14 @@ numbered RFCs with zero objections, and `#485` (`be0779c3`) took
 
 ## Accepted RFC spot-check
 
-On `main`, `357-*.csv` names appear in `rfcs/` only twice (S11): in the
-`historyRefs` row that `#396` added to Accepted RFC-0008, which now reads
-"Superseded by `REQ-BLD-234` (v1.37)" (S7), and in a dated entry of
-Proposed RFC-0022's `## Sources`. `#397`, which edited Accepted RFC-0001 to
-RFC-0004 and RFC-0013, added no `357-` path to any RFC (S3, S11).
+On `main`, a single ledger's file name appears in `rfcs/` only twice (S11):
+in the `historyRefs` row that `#396` added to Accepted RFC-0008, which now
+reads "Superseded by REQ-BLD-234 (v1.37)" (S7), and in a dated entry of
+Proposed RFC-0022's `## Sources`, also added by `#396` (S3). Every other
+`357-` CSV mention in `rfcs/` is the `357-*.csv` glob, RFC-0040's brace list
+of the six files or RFC-0041's pattern, each in text that retires the
+ledgers or guards against them (S11). `#397`, which edited Accepted RFC-0001
+to RFC-0004 and RFC-0013, added no `357-` path to any RFC (S3, S11).
 
 ## Dispositions
 
@@ -77,7 +80,7 @@ RFC-0004 and RFC-0013, added no `357-` path to any RFC (S3, S11).
 | `#396` | merged `26028c4a`, 2026-12-21 | Repository architecture and supporting services RFCs | Added the `historyRefs` row to RFC-0008 naming `357-replacements.csv`; edited RFC-0021 and RFC-0022 and four supplements; added `F-BLD-220` and `F-API-001`; edited three ledgers and the plan (S2, S3) | A ledger path hard-coded into an Accepted requirement (S3, S10) | Ledger entries retired by `#460`; the row reads Superseded by `REQ-BLD-234` (S7); RFC-0022 keeps the name only in a dated source entry (S11). Checked |
 | `#397` | merged `3a14a95d`, 2026-12-21 | Product architecture and evidence RFCs with five decisions | Added `D8326-001` to `D8326-005` and principles v1.59; edited RFC-0001 to 0004 and 0013, three ledgers and the plan; added no `357-` path to an RFC (S2, S3) | Ledger entries (S10) | Ledger entries retired by `#460`; five rows active (S4). Checked |
 | `#398` | merged `0e75f277`, 2026-12-21 | Shared harness RFCs 0005, 0014 and 0017 | Edited RFC-0005, RFC-0014 and Proposed RFC-0017 and eleven supplements; added `F-HRN-153`, `F-HRN-170`, `F-HRN-173` and `F-HEN-013`; edited the plan; no ledger file (S2, S3) | The register lists ledger edits the commit does not hold (S2, S10) | Kept; RFC-0017 Proposed (S11). Checked |
-| `#404` | merged `159d1ddf`, 2026-12-21 | Product capabilities RFCs and new RFC-0037 | Edited RFC-0004, 0006 and 0009 to 0012; authored RFC-0037; one supplement; added `F-MCP-001`; edited three ledgers and the plan (S2, S3) | Stale `F-*` citations (S10) | Ledger entries retired by `#460`; `audit:refs` fails on stale `F-*` citations and reports 0 blocking (S9); RFC-0037 Proposed v1.1 (S11). Checked |
+| `#404` | merged `159d1ddf`, 2026-12-21 | Product capabilities RFCs and new RFC-0037 | Edited RFC-0004, 0006 and 0009 to 0012; authored RFC-0037; one supplement; added `F-MCP-001`; edited three ledgers and the plan (S2, S3) | Stale `F-*` citations (S10) | Ledger entries retired by `#460`; `audit:refs` now fails on stale `F-*` citations and reports 0 blocking findings (S9); RFC-0037 Proposed v1.1 (S11). Checked |
 | `#405` | merged `ae1e2e63`, 2026-12-21 | Record `D8326-008` on retiring a handoff directory | Added `D8326-008` and principles v1.60 (S3) | none found | Kept; row active (S4) |
 | `#406` | merged `9c3f6035`, 2026-12-21 | Recover and reconcile native harness RFCs | Recovered RFC-0018 to RFC-0020 and reconciled RFC-0023 with four supplements; edited the plan; no CSV file (S2, S3) | The register places `201-recovery.csv` joins here; they landed in `#409` (S2, S11) | Kept; the four RFCs stay Proposed for `rfc-reviewer` acceptance review (S10, S11). Checked |
 | `#407` | merged `dc0a9062`, 2026-12-21 | Individual hook RFCs 0024 to 0035 and diagrams | Authored RFC-0024 to RFC-0035 with twelve supplements; edited the plan; 19 added lines cite `F-HRN-007` or session RFI IDs (S2, S3) | Stale feature and session RFI citations (S3, S10) | Hook RFCs on `main` cite no `F-HRN-007` (S11) and `audit:refs` reports 0 blocking (S9); RFC-0032 since Rejected under `D2ffd-002` (S11). Checked |
@@ -85,15 +88,15 @@ RFC-0004 and RFC-0013, added no `357-` path to any RFC (S3, S11).
 | `#409` | merged `315e94bf`, 2026-12-21 | Independent reconciliation and roadmap | Added `D8326-006`, `D8326-007` and `D8326-009` to `D8326-012`; principles v1.61; edited RFC-0013; created `357-consolidation-report.md`; backfilled `201-recovery.csv`; edited the plan (S2, S3) | Reconciled against the unverified ledger model and left eight amendment endpoints undated (S10) | Report kept as a historical snapshot (`D2ffd-001`); RFC-0000 `REQ-GOV-027` dates the eight endpoints by squash-merge time (S6); one row carries a `superseded_by` cell naming `D1062-006`, the rest active (S4) |
 | `#410` | merged `185f2be1`, 2026-12-21 | Implement the RFC-0036 reader and supplement guard | Edited RFC-0036; added `F-RDR-002` (S3) | none found | Kept; `F-RDR-002` `passing` with two listed tests; RFC-0036 Proposed v1.4 after `#460` (S5, S8, S11) |
 | `#411` | merged `9ce4f4a7`, 2026-12-21 | Automated progress log rotation (`#241`) | Rewrote one feature `note`; no ID or status change (S3) | none found | Kept |
-| `#412` | merged `ab9c34c4`, 2026-12-21 | Harden context, add the research summary, split histories and tighten caps | Added `D8326-013` to `D8326-015`, created `docs/decisions-history.md`; principles v1.62; edited RFC-0001, RFC-0002, eight `agents/` files and the plan; no ledger file (S2, S3) | The register lists ledger edits the commit does not hold (S2, S10) | Kept; rows active (S4) |
+| `#412` | merged `ab9c34c4`, 2026-12-21 | Harden context, add the research summary, split histories and tighten caps | Added `D8326-013` to `D8326-015`; created `docs/decisions-history.md`; principles v1.62; edited RFC-0001, RFC-0002, eight `agents/` files and the plan; no ledger file (S2, S3) | The register lists ledger edits the commit does not hold (S2, S10) | Kept; rows active (S4) |
 | `#413` | merged `40d1fcf7`, 2026-12-21 | Propose RFC-0038 on test-driven development and verification | Authored RFC-0038 with four supplements and four `F-TDD` features (S3) | Sibling with legacy citations (S10) | RFC-0038 Rejected under `D1062-006` (S4, S11); `#460` retired its four features (S5, S8) |
 | `#414` | merged `227a8af4`, 2026-12-22 | Codify `D8326-015` in RFC-0028 and RFC-0029 | Edited RFC-0028, RFC-0029 and two supplements (S3) | none found | Kept; both Proposed (S11). Checked |
-| `#415` | merged `a7056f20`, 2026-12-22 | Lean RFCs, supplements and RFC-0000 v1.4 | RFC-0000 v1.4; edited RFC-0005, RFC-0021 and four supplements; added one replacement, three endpoint and five artifact rows to three ledgers; edited `docs/features.json` (S2, S3) | The ledger rows (S10) | Rows retired with the ledgers by `#460`; RFC-0000 Accepted at v1.9 (S11). Checked |
+| `#415` | merged `a7056f20`, 2026-12-22 | Lean RFCs, supplements and RFC-0000 v1.4 | RFC-0000 v1.4; edited RFC-0005, RFC-0021 and four supplements; added one replacement, three endpoint and five artifact rows to three ledgers; edited `docs/features.json` (S2, S3) | The ledger rows (S10) | Ledger rows retired by `#460`; RFC-0000 Accepted at v1.9 (S11). Checked |
 | `#416` | merged `8aa546e9`, 2026-12-22 | Lean refactor of RFC-0005, 0008, 0012 and 0014 | Edited four RFCs and 21 supplements (S3) | none found | Kept. Checked |
 | `#417` | closed, not merged, 2026-12-22 | First `rfc-reviewer` skill, agent and gate | 54 files, ledgers included, never merged (S1) | none on `main` | No effect on `main` |
 | `#418` | merged `e7935921`, 2026-12-22 | Lean refactor of the remaining 30 RFCs | 110 files (the API lists the first 100), 30 RFCs and 77 supplements (S1, S2, S3) | Sibling with legacy citations (S10) | Kept; `audit:refs` 0 blocking (S9). Checked |
 | `#419` | closed, not merged, 2026-12-22 | Second `rfc-reviewer` orchestrator attempt | 51 files, ledgers included, never merged (S1) | none on `main` | No effect on `main`; closed one minute before `#420` merged (inference: replaced by it) |
-| `#420` | merged `55c84fb5`, 2026-12-22 | Redesign `rfc-reviewer` and its pull request gate | Added `D8326-016`, `D8326-017`, principles v1.63, `F-GOV-002` and `F-HRN-179`; edited RFC-0000, 0005 and 0015; added one replacement, three endpoint and five artifact rows to three ledgers (S2, S3) | The ledger rows (S10) | Rows retired with the ledgers by `#460`; rows active; both features `failing` with listed tests (S4, S5) |
+| `#420` | merged `55c84fb5`, 2026-12-22 | Redesign `rfc-reviewer` and its pull request gate | Added `D8326-016`, `D8326-017`, principles v1.63, `F-GOV-002` and `F-HRN-179`; edited RFC-0000, 0005 and 0015; added one replacement, three endpoint and five artifact rows to three ledgers (S2, S3) | The ledger rows (S10) | Ledger rows retired by `#460`; both decision rows active; both features `failing` with listed tests (S4, S5) |
 
 ## Sources
 
