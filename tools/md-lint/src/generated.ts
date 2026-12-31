@@ -77,9 +77,11 @@ const PERSISTED_REVIEW_PREFIXES: readonly string[] = ['rfcs', 'compliance', 'cod
 /**
  * True when `relPath` is a persisted review record under docs/engineering/reviews/{rfcs,compliance,code,docs}/, which is
  * exempt from the per-file `## Doc review` listing; RRR-TEMPLATE.md, README.md and lookalike prefixes stay listed (REQ-HRN-185).
+ * `.` and `..` segments resolve before the prefix match, so only a path that still lies under one of the four directories
+ * is exempt (TC-0005-57 control 5).
  */
 export function isPersistedReviewRecordPath(relPath: string): boolean {
-  const p = toPosix(relPath);
+  const p = path.posix.normalize(toPosix(relPath));
   return PERSISTED_REVIEW_PREFIXES.some((prefix) => p.startsWith(prefix));
 }
 
