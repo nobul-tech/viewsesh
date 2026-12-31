@@ -49,12 +49,13 @@ since root commit `d505f5d`).
 Made by mission 7141-53 (on `main` since root commit `d505f5d`), from
 7141-45's branch: `ci.yml` gates pull requests on Linux only, its `test` on
 `ubuntu-24.04` and `ubuntu-26.04`; `platforms.yml` runs `test` on `xcode-27`
-and `windows-2025`, with `report-failure` (D7141-085, D7141-095);
+and `windows-2025`, with `report-failure` (D7141-085, superseded D7141-095);
 `.github/dependabot.yml` asks for daily updates with a 30-day cooldown
 (D7141-094); `.node-version`, `.python-version` and
 `.github/bot-authors.json` exist; the Actions record's "Status" line
 records the approval by exception (D7141-093); AGENTS.md step 4 and the
-README's supported-platform table follow D7141-085 and D7141-095.
+README's supported-platform table follow D7141-085 and superseded
+D7141-095 (now D1062-009).
 
 Made by mission 7141-54-followups with v1.5: RFC-0001 v1.11 (REQ-CLI-006
 names the `tool-pins.json` floor) and RFC-0004 v1.11 (T13 maps
@@ -82,7 +83,8 @@ REQ-HRN-101, now REQ-HRN-102, and the since-superseded REQ-BLD-086, now
 REQ-BLD-112).
 
 Made by mission 7141-62-rfc8-accept with v1.9: `platforms.yml`
-(`report-failure` also reports a cancelled job, REQ-BLD-095); RFC-0004
+(`report-failure` also reports a cancelled job, superseded REQ-BLD-095);
+RFC-0004
 v1.14 (T24 maps RFC-0007's REQ-HRN-023; T3, T12, T13 and T21 map
 REQ-BLD-025, 062 and the since-superseded REQ-BLD-065, now REQ-BLD-117,
 118, 124 and 125); the decision log (D7141-107, this acceptance), the
@@ -284,17 +286,17 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `--release <tag>` modes (REQ-HRN-208, 249).
 - Follow-ups that need a requirement, targeted for v0.1 in a later
   amendment of RFC-0008:
-  - F1, `report-failure`'s issue body. REQ-BLD-095 asks only that it name
+  - F1, `report-failure`'s issue body. REQ-BLD-239 asks only that it name
     the run, its event and the commit, and its test checks only those, so
     the action, owner and due date this version adds are design text.
-    Suggested: a new REQ-BLD requirement that supersedes REQ-BLD-095 and
-    adds the three fields, with REQ-BLD-095's test row extended to read
+    Suggested: a new REQ-BLD requirement that supersedes REQ-BLD-239 and
+    adds the three fields, with REQ-BLD-239's test row extended to read
     them from the generated body; or none, if RFC-0014's `harness:status`
     derives the owner and due date from the fixed title and the issue's
     opening date, as REQ-HRN-238's due-date rule allows.
   - F2, least privilege of the new jobs. No requirement covers
     `gate-review`'s permissions and `main`-only condition or
-    `harness-review`'s permissions (REQ-BLD-095 covers `platforms.yml`,
+    `harness-review`'s permissions (REQ-BLD-239 covers `platforms.yml`,
     RFC-0014 REQ-HRN-234 and 242 cover `harness-eval.yml`). Suggested: a
     requirement in RFC-0005 for `gates.yml` and a new REQ-BLD requirement
     for `release.yml`'s `harness-review`, each with a workflow-check test

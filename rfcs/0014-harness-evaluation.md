@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-12"
 accepted_by: D717a-010
 created: "2026-12-09"
-version: "1.14"
+version: "1.15"
 target:
   - v0.0
   - v0.1
@@ -23,6 +23,14 @@ superseded_by: []
 
 Versions:
 
+- v1.15 (2026-12-30, `#473`; no requirement changed, `D7141-041`): cites
+  `D1062-009` in place of superseded `D7141-095` and RFC-0008
+  `REQ-BLD-239` in place of superseded `REQ-BLD-095` across prose and
+  retained Accepted `REQ-HRN-243` (`D1062-001`, zero behavioral or ID
+  changes), narrows the `### Actions` platform-failure row to the required
+  Windows and Ubuntu jobs of `platforms.yml` (RFC-0008 `REQ-BLD-237`,
+  `240`), and archives `v1.12` in
+  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 - v1.14 (2026-12-30, `#425`; no requirement changed, `D7141-041`): registers
   the eight offline-isolated issue-governance behavioural cases
   (`tools/harness-eval/cases/iss-*.json`, `ISS-1` to `ISS-5`, Accepted
@@ -50,22 +58,7 @@ Versions:
   proofs), clarifies open reserved slots `166` to `169` under `REQ-HRN-153`
   to `169`, and archives `v1.10` in
   [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
-- v1.12 (2026-12-22, mission M8326-019-lean-rfc-heavyweights, review after):
-  completes the `D8326-004`, `D8326-010` and `D8326-014` lean refactor and
-  companion supplements while keeping every normative requirement and
-  `### Live-loading tier` verbatim; extracts `## Test plan` into
-  [0014-harness-evaluation-test-plan.md](../docs/engineering/rfcs/0014-harness-evaluation-test-plan.md)
-  (`TC-0014-01`), moves historical always-loaded character snapshots and six
-  answered questions into
-  [0014-harness-evaluation-reference.md](../docs/engineering/rfcs/0014-harness-evaluation-reference.md)
-  (`REF-0014-02`, `REF-0014-03`), moves remaining document-change items into
-  [0014-harness-evaluation-rollout.md](../docs/engineering/rfcs/0014-harness-evaluation-rollout.md)
-  (`REF-0014-01`), archives `v1.9` into
-  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md)
-  (`Versions`), standardizes all five companion supplement headers, adds
-  `## Supplements` before `## Sources`, and restores the inline `RFC-0010`
-  link for `rfc-summary.md` `Out:` parity.
-- Older versions (v1.0 to v1.11): see
+- Older versions (v1.0 to v1.12): see
   [version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 
 ## Summary
@@ -174,7 +167,7 @@ Decisions this follows ([decision log](../docs/decisions.md)):
 - D7141-058 and D7141-083: TypeScript, with standard-library Python
   oracles.
 - D7141-080: each tool CI installs has its tool-evaluation record.
-- D7141-095: pull requests wait only on fast Linux checks.
+- D1062-009: pull requests wait only on fast Linux checks.
 - D7141-139: the `test-first` hook and the mutation gate start in observe
   mode until a decision, whose trigger "Actions" schedules.
 - D7141-149: GitHub's runners never judge performance, so durations are
@@ -314,7 +307,7 @@ workflow's runs, which it reads from the `harness-eval` job's artifact.
 | REQ-HRN-240 | On every OS, `npm run harness:scheduled -- --print-launchd [--at <HH:MM>]` shall print the same launchd property list for a per-user LaunchAgent that runs `harness:scheduled` from the checkout it is run in, daily at that local time (10:17 by default), with the keys of Design, "Local scheduled run", and the `launchctl` commands that install and remove it, and shall write no file and start no job. [example] |
 | REQ-HRN-241 | When a scheduled run ends, its writer shall rewrite only its own comment on the one open issue titled `Harness evaluation status` (opening the issue, or the comment, when absent), giving per harness and tier the run's date, commit, harness version, model, probe results, regressions and rules below target, and per harness and model the run's total cost and its mean cost per trial (plus total and mean `total_tokens` per trial where dollar cost is `not reported`, as in `agy` 1.5.28), in figures and IDs only (D7141-029, D7141-155, D40ff-001). [example] |
 | REQ-HRN-242 | Each week the `harness-status` job of `harness-eval.yml`, which runs no harness and holds `contents: read` and `issues: write` as its only permissions, and each day `npm run harness:scheduled`, shall open the issue `Harness evaluation overdue: <harness>`, or comment on the open one, for each harness whose last run in the status issue's comments is more than 8 days old or absent. [example] |
-| REQ-HRN-243 | Each run of `npm run harness:scheduled`, whether or not it runs a tier, and each run of `npm run harness:status`, on any OS, shall write `viewsesh/harness-eval/status.json` in the common git directory, holding each harness's last run as the status issue's comments give it and each open issue labelled `harness-eval`, titled `Gate decision due: <gate>` or opened by RFC-0008 REQ-BLD-095, with its number, title, outcome, owner and due date, as `gh` reads them. [example] |
+| REQ-HRN-243 | Each run of `npm run harness:scheduled`, whether or not it runs a tier, and each run of `npm run harness:status`, on any OS, shall write `viewsesh/harness-eval/status.json` in the common git directory, holding each harness's last run as the status issue's comments give it and each open issue labelled `harness-eval`, titled `Gate decision due: <gate>` or opened by RFC-0008 REQ-BLD-239, with its number, title, outcome, owner and due date, as `gh` reads them. [example] |
 | REQ-HRN-244 | When an agent session starts, the `session-context` hook (RFC-0005 REQ-HRN-290) shall print, from `status.json` alone and with no network access, each open action's issue number, outcome, owner and due date, marked overdue once its due date has passed, each harness whose last run is more than 8 days old, and the file's age, or that this machine records no status, and, when the file is absent or more than a day old, the command `npm run harness:status`. [example] |
 | REQ-HRN-249 | When no issue titled `Harness review due: <date>` is open, and either 28 days have passed since the last one was opened or a push to `main` changed a model in `tools/harness-eval/models.json`, the `harness-status` job, through `npm run harness:status -- --issues`, shall open one titled with that UTC date, its body linking the status issue and listing each open outcome and gate issue with its due date, those past it marked, and the steps of agentic development's "Harness review". [example] |
 | REQ-HRN-208 | When the `harness-review` job of `release.yml` runs `npm run harness:status -- --release <tag>`, it shall open an issue titled `Harness review due: <UTC date>` naming the release, or comment on the open issue whose title starts `Harness review due:`, naming the release, its body as REQ-HRN-249 gives it. [example] |
@@ -337,7 +330,7 @@ workflow's runs, which it reads from the `harness-eval` job's artifact.
 
 The budget has no cap (D7141-124): every trial records its cost
 (REQ-HRN-224), and each harness review reads the totals. Pull requests
-wait only on the deterministic tier (D7141-095); the other two run after
+wait only on the deterministic tier (D1062-009); the other two run after
 a change reaches `main`. A failed probe or a regression exits non-zero
 (REQ-HRN-235), and every outcome of a scheduled run opens its outcome
 issue, whose action, owner and deadline "Actions" fixes (REQ-HRN-238).
@@ -764,7 +757,7 @@ Owners:
 | Antigravity `.agents/rules/*.md` file over 24,000 bytes | RFC-0005 REQ-HRN-276 | move detail to an area rule or RFC so Antigravity never silently truncates the file (D40ff-001, D40ff-008) | PR author | before merge |
 | Harness auth guard trips or `agy -p` exits 3 (`AGY_ERROR`) | REQ-HRN-226, `harness:live`, `harness:eval` | unset the conflicting environment variable or remove `modelProvider: "gemini"` / `enableAdc: true` before re-running (for REQ-HRN-226), or inspect `AGY_ERROR` / timeout and retry (D40ff-001, D40ff-008) | session commander / maintainer | 1 day |
 | Profile over its budget | RFC-0005's profile check (REQ-HRN-254) | move files from read-in-full to search-on-demand, or raise the budget in RFC-0005 with its reason | PR author | before merge |
-| A deterministic-tier test fails on macOS or Windows after a merge | RFC-0008 REQ-BLD-095's issue | fix-forward pull request | session commander | 7 days |
+| A deterministic-tier test fails in a required Windows or Ubuntu job of `platforms.yml` after a merge (a GitHub-hosted macOS job is best effort and opens no issue; RFC-0008's local macOS check records a macOS failure, REQ-BLD-237, 240; D1062-009) | RFC-0008 REQ-BLD-239's issue | fix-forward pull request | session commander | 7 days |
 | Live probe fails (area rule, guide, subagent context, profile, deny example) | `harness:live` | fix-forward pull request; if a harness release caused it, change the rule's delivery and RFC-0005's "What reaches each agent" row | session commander | 7 days |
 | The line probe finds the 2.x line | REQ-HRN-219 | restore the 1.x link of `agent`, or ask the commander by RFI whether to support 2.x (D7141-140) | maintainer | 7 days |
 | An open probe answers `error` in three consecutive runs | REQ-HRN-215's records | fix the probe, or record in this RFC why it cannot run | session commander | 7 days |
@@ -816,7 +809,7 @@ Issue titles (REQ-HRN-238), each issue labelled `harness-eval`:
 
 The other outcomes open no issue of this RFC's: the deterministic ones
 stay in the pull request's checks, a failure after a merge keeps RFC-0008
-REQ-BLD-095's issue, which `status.json` copies (REQ-HRN-243), a gate's
+REQ-BLD-239's issue, which `status.json` copies (REQ-HRN-243), a gate's
 trigger opens RFC-0005's `Gate decision due: <gate>`, Plan B switches are
 recorded in the status issue (REQ-HRN-150), an installed version with no
 live run or an overdue `pins.yml` schedule is `session-context`'s notice
@@ -1384,7 +1377,7 @@ Completed companion updates (`v1.2` through `v1.10`, covering `RFC-0004`,
   D717a-005); a code grader is tested on a reference and a planted
   violation, a model grader only by another eval.
 - Behavioural evals on every pull request: rejected; minutes of model time
-  per run, against D7141-095's fast Linux checks.
+  per run, against D1062-009's fast Linux checks.
 - `cron` on the maintainer's Mac: rejected; Apple deprecates it in favour
   of launchd, and a `cron` job skips a time the Mac sleeps through, where
   launchd runs it at wake ("Scheduling Timed Jobs").

@@ -877,11 +877,11 @@
     },
     {
       "id": "F-BLD-050",
-      "title": "CI workflows: events, jobs and runners, ci-ok and pr-ok, pr-title, no pull request text in run lines, the platforms failure issue (RFC-0008)",
-      "requirements": ["REQ-BLD-050", "REQ-BLD-051", "REQ-BLD-052", "REQ-BLD-053", "REQ-BLD-095"],
+      "title": "CI workflows: events, jobs and runners, ci-ok and pr-ok, pr-title, no pull request text in run lines, best-effort macOS platform jobs, the bootstrap timeout and the platforms failure issue for required jobs (RFC-0008)",
+      "requirements": ["REQ-BLD-050", "REQ-BLD-051", "REQ-BLD-052", "REQ-BLD-053", "REQ-BLD-237", "REQ-BLD-238", "REQ-BLD-239"],
       "status": "failing",
       "tests": ["tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/report-failure.test.ts", "tools/ci/test/pr-metadata.test.ts"],
-      "note": "All five IDs have named examples. Verify individual matrix cancellations under #374 and complete the remaining jobs in RFC-0008. Issue #244 tracks the CI leak check."
+      "note": "REQ-BLD-239 (superseding REQ-BLD-095) needs a live run on main in which a required Windows or Ubuntu job fails, times out or gets no runner beside a passing sibling and the report names run, event and commit (#374, #473). Complete the remaining jobs in RFC-0008. Issue #244 tracks the CI leak check."
     },
     {
       "id": "F-BLD-054",
@@ -2867,6 +2867,14 @@
       "status": "failing",
       "note": "RFC-0008 v1.37 specifies naming.json, generated docs/engineering/repo-inventory.json, separate --audit output, agents/harness-artifacts.json inventoryRefs join checks, canonical inline/governance-index historyRefs validation (REQ-BLD-234 superseding REQ-BLD-226 per D2ffd-001) and missing-owner stop/routing (#354, #424). Implementation and cross-OS tests remain open.",
       "tests": []
+    },
+    {
+      "id": "F-BLD-240",
+      "title": "Local macOS check: pull-based clean-clone run of bootstrap, npm test and the Git-preservation check without credentials, and its printed LaunchAgent (RFC-0008)",
+      "requirements": ["REQ-BLD-240", "REQ-BLD-241"],
+      "status": "failing",
+      "note": "REQ-BLD-240 is tagged [environment]: it stays failing until a run on the maintainer's Apple-silicon Mac is recorded as environment evidence (#473). Loading the LaunchAgent stays with the commander (D1062-009).",
+      "tests": ["tools/ci/test/local-mac-check.test.ts"]
     },
     {
       "id": "F-API-001",

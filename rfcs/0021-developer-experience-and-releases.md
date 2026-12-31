@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-15"
 accepted_by: D65ce-063
 created: "2026-12-13"
-version: "1.7"
+version: "1.8"
 target:
   - v0.0
   - v0.1
@@ -23,6 +23,10 @@ superseded_by: []
 
 Versions:
 
+- v1.8 (2026-12-30, `#473`; no requirement changed, `D7141-041`): cites
+  `D1062-009` in place of superseded `D7141-095` in `## Motivation` and
+  retained Accepted `REQ-DEV-005` (`D1062-001`, zero behavioral or ID
+  changes) and archives `v1.5` in `-history.md`.
 - v1.7 (2026-12-29, mission Mdc3a-004-rfcs-0021-0028-0029-0034-cleanup)
   replaces legacy session RFI citations in `Design` and `Unresolved questions`
   with active permanent decision IDs (`D65ce-056` to `D65ce-063`, `D7141-071`)
@@ -34,14 +38,7 @@ Versions:
   `v1.3` into `-history.md` and lists all four files under `## Supplements`,
   preserving `v1.5` source-inheritance prose and all 24 Accepted requirement
   rows unchanged (`REQ-GOV-016` to `019`, `D8326-010`, `D8326-014`).
-- v1.5 (2026-12-22, mission M8326-017-rfc0000-governance-and-rules) clarifies
-  in `### Sources standard` that `docs/engineering/rfcs/*-<kind>.md` companion
-  supplements inherit their owning RFC's `## Sources` section and omit their
-  own `## Sources` H2 (`REQ-DOC-001`, `REQ-DOC-005`, `RFC-0000` `REQ-GOV-017`,
-  `D8326-004`, `D8326-014`). Archives `v1.0` to `v1.2` in
-  `0021-developer-experience-and-releases-history.md` and adds
-  `## Supplements`. Accepted requirement rows stay unchanged.
-- Older versions (v1.0 to v1.4): see
+- Older versions (v1.0 to v1.5): see
   [version history](../docs/engineering/rfcs/0021-developer-experience-and-releases-history.md#versions).
 
 ## Summary
@@ -76,7 +73,8 @@ data), D7141-024 and D7141-061 (no network but the update check), D7141-035
 and D7141-058 (TypeScript scripts on every OS), D7141-038 (claims
 discipline), D7141-069 (Electron Forge and Vite approved; electron-builder
 not adopted), D7141-090, D7141-156 (signing on the maintainer's Mac),
-D7141-095 (Linux checks on pull requests, macOS and Windows after merge),
+D1062-009 (Linux checks on pull requests, Windows and best-effort
+GitHub-hosted macOS jobs after merge, macOS proof by the local check),
 D7141-122 (release-please CLI), D7141-149 (performance judged on the
 commander's Mac), D40ff-008 (failure actions) and D717a-005 (target
 versions).
@@ -96,7 +94,7 @@ column gives each requirement's version (D717a-005).
 | REQ-DEV-002 | The development build shall load its renderer only through `app://` from `apps/desktop/.vite/renderer/`, which is its renderer directory under RFC-0001 REQ-SEC-006, with RFC-0001 REQ-SEC-003, 004 and 006 applied unchanged; it shall start no development server and load no `http:` origin, `http://localhost` included. [example] [environment] | v0.1 |
 | REQ-DEV-003 | When a watch build of the renderer bundle completes, the dev script shall keep Electron running, so the change shows after a window reload; when a watch build of the main or preload bundle completes, the dev script shall restart Electron. [example] [environment] | v0.1 |
 | REQ-DEV-004 | If a bundle's first build fails, then the dev script shall start no Electron, print the error with the bundle's name and rebuild on the next change, starting Electron once every bundle has built; if a later watch build fails, then the dev script shall keep the last good build running, print the error with the name of the failing bundle (main, preload or renderer) and rebuild on the next change; if Electron exits with a non-zero code, then the dev script shall stop the watchers, print that code and exit non-zero; when Electron exits with code zero other than for a restart, the dev script shall stop the watchers and exit zero. [example] [environment] | v0.1 |
-| REQ-DEV-005 | `npm run dev -- --help` shall print the dev script's usage and options and exit zero; the dev script shall be TypeScript run by Node, add no dependency, and run on macOS, Windows and Linux, which a test proves by starting it with the app's `--smoke` launch mode and expecting a zero exit, on Linux for each pull request and on macOS and Windows in `platforms.yml` (D7141-095). [example] [environment] | v0.1 |
+| REQ-DEV-005 | `npm run dev -- --help` shall print the dev script's usage and options and exit zero; the dev script shall be TypeScript run by Node, add no dependency, and run on macOS, Windows and Linux, which a test proves by starting it with the app's `--smoke` launch mode and expecting a zero exit, on Linux for each pull request and on macOS and Windows in `platforms.yml` (D1062-009). [example] [environment] | v0.1 |
 | REQ-DEV-006 | When run with `--timings`, the dev script shall print the time from its start to the first window shown and the duration of each rebuild; targets for these times are set and judged only on the commander's Mac (D7141-149). [example] [environment] | v0.1 |
 | REQ-DEV-007 | A workflow other than `.github/workflows/release.yml` that packages the app shall build only the `dev` or `test` flavour, with updates off (RFC-0010 REQ-UPD-015), and upload its output only as workflow artifacts; if a workflow file other than `release.yml` creates a GitHub release or uploads `viewsesh-update.json`, then a repository check shall fail, naming the workflow file and step, and the author moves the step into `release.yml` or removes it. [example] [environment] | v0.1 |
 

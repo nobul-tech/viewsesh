@@ -1041,10 +1041,11 @@
         "v1.30 by mission 2882-56-isolation",
         "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
       ],
-      "chars": 256456,
+      "chars": 269325,
       "created": "2026-12-09",
       "decisions": [
         "D1062-006",
+        "D1062-009",
         "D2432-009",
         "D2882-007",
         "D2ffd-001",
@@ -1070,7 +1071,6 @@
         "D7141-090",
         "D7141-093",
         "D7141-094",
-        "D7141-095",
         "D7141-103",
         "D7141-104",
         "D7141-117",
@@ -1144,7 +1144,7 @@
       ],
       "requirements_by_domain": {
         "BLD": {
-          "active": 157,
+          "active": 161,
           "active_ranges": [
             "001..035",
             "037..043",
@@ -1154,7 +1154,6 @@
             "069..072",
             "074..085",
             "089..092",
-            "095",
             "097..104",
             "110..112",
             "116..129",
@@ -1164,9 +1163,9 @@
             "192..193",
             "200..203",
             "210..225",
-            "227..236"
+            "227..241"
           ],
-          "superseded": 21,
+          "superseded": 22,
           "superseded_ids": [
             "REQ-BLD-036",
             "REQ-BLD-044",
@@ -1179,6 +1178,7 @@
             "REQ-BLD-088",
             "REQ-BLD-093",
             "REQ-BLD-094",
+            "REQ-BLD-095",
             "REQ-BLD-096",
             "REQ-BLD-113",
             "REQ-BLD-114",
@@ -1252,7 +1252,7 @@
         "v0.1"
       ],
       "title": "Repository, build and release",
-      "version": "1.41"
+      "version": "1.42"
     },
     {
       "accepted_by": "D7141-099",
@@ -1452,7 +1452,7 @@
       "authors": [
         "mission 7141-66-ui-rfc for session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 57536,
+      "chars": 57482,
       "created": "2026-12-09",
       "decisions": [],
       "description": "Desktop main window layout, provenance band, detail panel, keyboard model, OS menus, theming and WCAG 2.2 AA accessibility.",
@@ -1534,7 +1534,7 @@
         "v0.1"
       ],
       "title": "User interface",
-      "version": "1.10"
+      "version": "1.11"
     },
     {
       "accepted_by": "D717a-009",
@@ -1796,7 +1796,7 @@
       "authors": [
         "mission 7141-73-harness-rfcs for session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 130998,
+      "chars": 130627,
       "created": "2026-12-09",
       "decisions": [
         "D2432-003",
@@ -1935,7 +1935,7 @@
         "v0.1"
       ],
       "title": "Harness evaluation",
-      "version": "1.14"
+      "version": "1.15"
     },
     {
       "accepted_by": "D717a-011",
@@ -1943,10 +1943,11 @@
       "authors": [
         "mission 40ff-13-rfc15-process for session commander 40ff (Antigravity), for the maintainer"
       ],
-      "chars": 84446,
+      "chars": 84711,
       "created": "2026-12-11",
       "decisions": [
         "D1062-006",
+        "D1062-009",
         "D2ffd-005",
         "D40ff-003",
         "D40ff-007",
@@ -1972,7 +1973,6 @@
         "D7141-074",
         "D7141-081",
         "D7141-087",
-        "D7141-095",
         "D7141-103",
         "D7141-125",
         "D717a-005",
@@ -2077,7 +2077,7 @@
         "v0.2"
       ],
       "title": "Agentic development process",
-      "version": "1.16"
+      "version": "1.17"
     },
     {
       "accepted_by": "D0ea4-001",
@@ -2646,12 +2646,12 @@
       "authors": [
         "mission 65ce-14-5-write-rfc21 of mission 65ce-14-dx-dev-environment-and-releases, for Session Commander 65ce (Claude Code), for the maintainer"
       ],
-      "chars": 42317,
+      "chars": 42147,
       "created": "2026-12-13",
       "decisions": [
+        "D1062-009",
         "D65ce-061",
         "D7141-029",
-        "D7141-095",
         "D7141-149"
       ],
       "description": "Developer experience, dev build flavour, release candidates and repository sources standard.",
@@ -2740,7 +2740,7 @@
         "v0.2"
       ],
       "title": "Developer experience, development builds and releases",
-      "version": "1.7"
+      "version": "1.8"
     },
     {
       "accepted_by": null,

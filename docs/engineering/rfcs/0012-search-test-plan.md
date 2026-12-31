@@ -12,7 +12,8 @@ Verification matrix (`TC-0012-01`) and implementation evidence status
 
 Fixtures are synthetic (D7141-010); spike S6's counts shape the
 generated libraries. Pull requests wait only on the fast Linux checks; the
-macOS and Windows rows run after a merge or nightly (D7141-095).
+macOS and Windows rows run after a merge or nightly, the GitHub-hosted
+macOS jobs as best effort (D1062-009; RFC-0008 REQ-BLD-237).
 
 | Case | Requirement(s) | Layer and verification |
 | --- | --- | --- |

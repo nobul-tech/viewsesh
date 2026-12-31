@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-12"
 accepted_by: D717a-008
 created: "2026-12-09"
-version: "1.10"
+version: "1.11"
 target:
   - v0.1
 description: "Desktop main window layout, provenance band, detail panel, keyboard model, OS menus, theming and WCAG 2.2 AA accessibility."
@@ -22,6 +22,9 @@ superseded_by: []
 
 Versions:
 
+- v1.11 (2026-12-30, `#473`; no requirement changed, `D7141-041`): cites
+  `D1062-009` in place of superseded `D7141-095` in `## Alternatives`
+  (`D1062-001`) and archives `v1.8` in `-history.md`.
 - v1.10 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
   completed UI rollout items (`REF-0011-01`), the closed axe-core note
   (`REF-0011-02`) and test matrices (`TC-0011-01`, `TC-0011-02`) to companion
@@ -41,11 +44,7 @@ Versions:
   "Changes other documents need". Accepted requirement IDs (REQ-UI-200 to
   242, REQ-SEC-350 to 353), reserved IDs (REQ-UI-243 to 259 for #204) and
   obligations remain unchanged (D7141-041).
-- v1.8 (2026-12-12, mission 717a-17-accept-rfcs): accepted under
-  D7141-071 (D717a-008, review after) after round-1 (`f899-5-design-r1`)
-  and round-2 (`72a9-1-design-r2`, D7141-086 cap) design reviews; all
-  requirements are now frozen (D7141-041).
-- Older versions (v1.0 to v1.7): see
+- Older versions (v1.0 to v1.8): see
   [version history](../docs/engineering/rfcs/0011-user-interface-history.md#versions).
 
 ## Summary
@@ -640,7 +639,7 @@ its own RFC before implementation:
 - `@axe-core/playwright` and screen-reader automation (Guidepup) in CI:
   rejected for v0.1; the first fails under Electron (S10), the second has
   a sole maintainer, needs OS-level permissions and a desktop session,
-  and pull requests gate only on Linux checks (D7141-095).
+  and pull requests gate only on Linux checks (D1062-009).
 
 ## Security and privacy
 

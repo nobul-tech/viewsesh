@@ -17,7 +17,7 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 85 | 23 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 157 | 106 | 51 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 161 | 105 | 56 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
@@ -120,7 +120,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-090 | 0008 | `tools/ci/test/integration/secret-scan.test.ts`, `tools/ci/test/secret-scan.test.ts` |
 | REQ-BLD-091 | 0008 | `tools/ci/test/archive.test.ts`, `tools/ci/test/fetch-tool.test.ts`, `tools/ci/test/pins.test.ts` |
 | REQ-BLD-092 | 0008 | `tools/ci/test/integration/secret-scan.test.ts`, `tools/ci/test/secret-scan.test.ts` |
-| REQ-BLD-095 | 0008 | `tools/repo-check/test/report-failure.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-104 | 0008 | `tools/ci/test/versions.test.ts` |
 | REQ-BLD-111 | 0008 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-BLD-112 | 0008 | `tools/agent-hooks/test/attest-check-commit.test.ts`, `tools/repo-check/test/workflows.test.ts` |
@@ -1126,6 +1125,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-229 | 0008 |
 | REQ-BLD-230 | 0008 |
 | REQ-BLD-234 | 0008 |
+| REQ-BLD-237 | 0008 |
+| REQ-BLD-238 | 0008 |
+| REQ-BLD-239 | 0008 |
+| REQ-BLD-240 | 0008 |
+| REQ-BLD-241 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
 | REQ-CLI-026 | 0001 |

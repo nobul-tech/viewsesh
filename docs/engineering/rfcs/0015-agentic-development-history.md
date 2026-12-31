@@ -4,11 +4,16 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0015)
 
-Archived `Versions:` entries (`v1.0` to `v1.13`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.14`, newest first) moved verbatim
 from `RFC-0015` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.14 (2026-12-28, M1062-010) adds `REQ-PRC-134` (`F-PRC-018`) and
+  `### Verification` step 2 for pre-implementation independent adversarial
+  test review on high-risk (`tier3`) or multi-requirement (`>= 2` `REQ-*`)
+  executable changes (`D1062-006`) without adding PR template headings
+  (`D2ffd-005`), and archives `v1.11` in `0015-agentic-development-history.md`.
 - v1.13 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
   `RFC-0040` to `Accepted` (`D1062-002`) and adds Accepted `RFC-0041`
   (`D1062-003`) and `RFC-0042` (`D1062-004`) to "Boundaries with other RFCs"

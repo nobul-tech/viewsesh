@@ -10,7 +10,9 @@ CI cadence and verification matrix for `RFC-0010` (`REQ-UPD-001` to `020`,
 `REQ-SEC-300` to `306` and `REQ-SEC-308` to `316`).
 
 Pull requests wait only on the fast Linux checks; the macOS and Windows
-rows run after a merge or nightly (D7141-095), and the release smoke and
+rows run after a merge or nightly, the GitHub-hosted macOS jobs as best
+effort with RFC-0008's local macOS check carrying macOS proof (D1062-009;
+RFC-0008 REQ-BLD-237, 240), and the release smoke and
 network run stay per artifact on each artifact's own runner (RFC-0008
 REQ-BLD-062).
 

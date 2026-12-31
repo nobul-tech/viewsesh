@@ -176,8 +176,20 @@
         "#374",
         "#473"
       ],
-      "linked_requirements": [],
-      "rationale": "GitHub's hosted macOS runners repeatedly failed to start on `main`, so macOS jobs raised failure noise unrelated to the code while the failure report skipped real cancellations (`#473`, `#374`). Keeping hosted macOS jobs best effort and moving macOS proof to a local pull-based check keeps macOS coverage without exposing the maintainer's Mac as a public-repository runner.",
+      "linked_requirements": [
+        "REQ-BLD-079",
+        "REQ-BLD-095",
+        "REQ-BLD-228",
+        "REQ-BLD-237",
+        "REQ-BLD-238",
+        "REQ-BLD-239",
+        "REQ-BLD-240",
+        "REQ-BLD-241",
+        "REQ-DEV-005",
+        "REQ-PRC-013",
+        "REQ-PRC-014"
+      ],
+      "rationale": "GitHub's hosted macOS runners repeatedly failed to start on `main`, so macOS jobs raised failure noise unrelated to the code and, by sharing a result with the Windows jobs, hid real Windows failures from the failure report (`#473`, `#374`). Keeping hosted macOS jobs best effort and moving macOS proof to a local pull-based check keeps macOS coverage without exposing the maintainer's Mac as a public-repository runner.",
       "superseded_by": null,
       "supersedes_back": [
         "D7141-095"
@@ -1386,6 +1398,11 @@
         "REQ-BLD-234",
         "REQ-BLD-235",
         "REQ-BLD-236",
+        "REQ-BLD-237",
+        "REQ-BLD-238",
+        "REQ-BLD-239",
+        "REQ-BLD-240",
+        "REQ-BLD-241",
         "REQ-DLV-001",
         "REQ-DLV-002",
         "REQ-DLV-003",
@@ -4151,12 +4168,7 @@
       "id": "D7141-095",
       "linked_issues": [],
       "linked_requirements": [
-        "REQ-BLD-079",
         "REQ-BLD-095",
-        "REQ-BLD-228",
-        "REQ-DEV-005",
-        "REQ-PRC-013",
-        "REQ-PRC-014",
         "REQ-TDD-034"
       ],
       "rationale": null,
@@ -6965,7 +6977,8 @@
     },
     "F-BLD-050": {
       "decisions": [
-        "D7141-095"
+        "D1062-009",
+        "D40ff-008"
       ],
       "id": "F-BLD-050",
       "requirements": [
@@ -6973,7 +6986,9 @@
         "REQ-BLD-051",
         "REQ-BLD-052",
         "REQ-BLD-053",
-        "REQ-BLD-095"
+        "REQ-BLD-237",
+        "REQ-BLD-238",
+        "REQ-BLD-239"
       ],
       "retiredReason": null,
       "status": "failing",
@@ -7156,8 +7171,8 @@
     },
     "F-BLD-076": {
       "decisions": [
-        "D7141-058",
-        "D7141-095"
+        "D1062-009",
+        "D7141-058"
       ],
       "id": "F-BLD-076",
       "requirements": [
@@ -7446,11 +7461,11 @@
     },
     "F-BLD-220": {
       "decisions": [
+        "D1062-009",
         "D2432-009",
         "D2ffd-001",
         "D40ff-008",
         "D7141-058",
-        "D7141-095",
         "Df9cf-044",
         "Df9cf-045"
       ],
@@ -7471,6 +7486,23 @@
       "status": "failing",
       "supersededBy": null,
       "tests": []
+    },
+    "F-BLD-240": {
+      "decisions": [
+        "D1062-009",
+        "D40ff-008"
+      ],
+      "id": "F-BLD-240",
+      "requirements": [
+        "REQ-BLD-240",
+        "REQ-BLD-241"
+      ],
+      "retiredReason": null,
+      "status": "failing",
+      "supersededBy": null,
+      "tests": [
+        "tools/ci/test/local-mac-check.test.ts"
+      ]
     },
     "F-CLI-001": {
       "decisions": [
@@ -7569,7 +7601,7 @@
     },
     "F-DEV-001": {
       "decisions": [
-        "D7141-095",
+        "D1062-009",
         "D7141-149"
       ],
       "id": "F-DEV-001",
@@ -9711,6 +9743,7 @@
     },
     "F-PRC-009": {
       "decisions": [
+        "D1062-009",
         "D40ff-008",
         "D40ff-009",
         "D40ff-010",
@@ -9721,7 +9754,6 @@
         "D7141-049",
         "D7141-081",
         "D7141-087",
-        "D7141-095",
         "D7141-103"
       ],
       "id": "F-PRC-009",
@@ -12773,7 +12805,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 227,
+          "line": 249,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -12827,7 +12859,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 228,
+          "line": 250,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -12881,7 +12913,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 229,
+          "line": 251,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -12935,7 +12967,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 230,
+          "line": 252,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -12991,7 +13023,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 231,
+          "line": 253,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13043,7 +13075,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 232,
+          "line": 254,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13101,7 +13133,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 233,
+          "line": 255,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13156,7 +13188,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 268,
+          "line": 290,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13211,7 +13243,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 269,
+          "line": 291,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13269,7 +13301,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 270,
+          "line": 292,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13325,7 +13357,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 271,
+          "line": 293,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13376,7 +13408,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 272,
+          "line": 294,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13431,7 +13463,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 273,
+          "line": 295,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13482,7 +13514,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 274,
+          "line": 296,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13537,7 +13569,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 275,
+          "line": 297,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13585,7 +13617,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 297,
+          "line": 319,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13637,7 +13669,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 298,
+          "line": 320,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13691,7 +13723,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 299,
+          "line": 321,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13743,7 +13775,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 300,
+          "line": 322,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13796,7 +13828,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 301,
+          "line": 323,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13849,7 +13881,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 302,
+          "line": 324,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13904,7 +13936,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 308,
+          "line": 330,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13955,7 +13987,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 309,
+          "line": 331,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14011,7 +14043,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 310,
+          "line": 332,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14067,7 +14099,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 311,
+          "line": 333,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14123,7 +14155,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 312,
+          "line": 334,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14175,7 +14207,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 313,
+          "line": 335,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14231,7 +14263,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 314,
+          "line": 336,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14287,7 +14319,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 324,
+          "line": 346,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14339,7 +14371,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 325,
+          "line": 347,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14395,7 +14427,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 326,
+          "line": 348,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14453,7 +14485,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 327,
+          "line": 349,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14509,7 +14541,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 328,
+          "line": 350,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14561,7 +14593,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 329,
+          "line": 351,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14613,7 +14645,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 330,
+          "line": 352,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14659,7 +14691,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 331,
+          "line": 353,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14709,7 +14741,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 362,
+          "line": 384,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14763,7 +14795,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 363,
+          "line": 385,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14817,7 +14849,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 364,
+          "line": 386,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14871,7 +14903,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 365,
+          "line": 387,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14925,7 +14957,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 366,
+          "line": 388,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14979,7 +15011,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 367,
+          "line": 389,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15035,7 +15067,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 391,
+          "line": 413,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15085,7 +15117,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 392,
+          "line": 414,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15137,7 +15169,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 394,
+          "line": 416,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15193,7 +15225,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 395,
+          "line": 417,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15249,7 +15281,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 396,
+          "line": 418,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15305,7 +15337,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 397,
+          "line": 419,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15361,7 +15393,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 398,
+          "line": 420,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15406,7 +15438,8 @@
           "status": "tracked",
           "trackingIssues": [
             "#244",
-            "#374"
+            "#374",
+            "#473"
           ]
         },
         "proof": {
@@ -15416,7 +15449,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 418,
+          "line": 440,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15461,7 +15494,8 @@
           "status": "tracked",
           "trackingIssues": [
             "#244",
-            "#374"
+            "#374",
+            "#473"
           ]
         },
         "proof": {
@@ -15471,7 +15505,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 419,
+          "line": 441,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15516,7 +15550,8 @@
           "status": "tracked",
           "trackingIssues": [
             "#244",
-            "#374"
+            "#374",
+            "#473"
           ]
         },
         "proof": {
@@ -15526,7 +15561,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 421,
+          "line": 446,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15571,7 +15606,8 @@
           "status": "tracked",
           "trackingIssues": [
             "#244",
-            "#374"
+            "#374",
+            "#473"
           ]
         },
         "proof": {
@@ -15581,7 +15617,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 422,
+          "line": 447,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15635,7 +15671,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 423,
+          "line": 448,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15685,7 +15721,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 425,
+          "line": 450,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15741,7 +15777,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 441,
+          "line": 466,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15795,7 +15831,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 442,
+          "line": 467,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15849,7 +15885,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 443,
+          "line": 468,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15905,7 +15941,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 449,
+          "line": 474,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -15962,7 +15998,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 450,
+          "line": 475,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16015,7 +16051,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 451,
+          "line": 476,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16068,7 +16104,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 452,
+          "line": 477,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16120,7 +16156,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 453,
+          "line": 478,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16173,7 +16209,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 454,
+          "line": 479,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16226,7 +16262,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 457,
+          "line": 482,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16278,7 +16314,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 471,
+          "line": 496,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16334,7 +16370,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 472,
+          "line": 497,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16386,7 +16422,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 489,
+          "line": 514,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16434,7 +16470,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 491,
+          "line": 516,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16486,7 +16522,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 492,
+          "line": 517,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16542,7 +16578,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 493,
+          "line": 518,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16598,7 +16634,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 494,
+          "line": 519,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16649,7 +16685,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 455,
+          "line": 480,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16699,7 +16735,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 234,
+          "line": 256,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16753,7 +16789,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 235,
+          "line": 257,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16811,7 +16847,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 257,
+          "line": 279,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16864,7 +16900,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 258,
+          "line": 280,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16915,7 +16951,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 259,
+          "line": 281,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -16941,8 +16977,8 @@
     "REQ-BLD-079": {
       "active": true,
       "decisions": [
-        "D7141-058",
-        "D7141-095"
+        "D1062-009",
+        "D7141-058"
       ],
       "evidence": {
         "acceptance": {
@@ -16973,7 +17009,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 260,
+          "line": 282,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17024,7 +17060,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 261,
+          "line": 283,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17078,7 +17114,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 262,
+          "line": 284,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17133,7 +17169,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 315,
+          "line": 337,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17186,7 +17222,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 473,
+          "line": 498,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17239,7 +17275,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 474,
+          "line": 499,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17295,7 +17331,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 475,
+          "line": 500,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17349,7 +17385,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 426,
+          "line": 451,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17397,7 +17433,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 276,
+          "line": 298,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17445,7 +17481,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 282,
+          "line": 304,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17496,7 +17532,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 316,
+          "line": 338,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17548,7 +17584,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 434,
+          "line": 459,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17603,7 +17639,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 284,
+          "line": 306,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17657,7 +17693,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 435,
+          "line": 460,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17708,7 +17744,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 285,
+          "line": 307,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17757,7 +17793,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 289,
+          "line": 311,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17777,8 +17813,9 @@
       ]
     },
     "REQ-BLD-095": {
-      "active": true,
+      "active": false,
       "decisions": [
+        "D1062-009",
         "D7141-095"
       ],
       "evidence": {
@@ -17791,17 +17828,12 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [
-            "F-BLD-050"
-          ],
+          "featureIds": [],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "tracked",
-          "trackingIssues": [
-            "#244",
-            "#374"
-          ]
+          "status": "not-applicable",
+          "trackingIssues": []
         },
         "proof": {
           "tagsRequired": [
@@ -17810,7 +17842,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 420,
+          "line": 442,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17824,15 +17856,15 @@
           ]
         }
       },
-      "features": [
-        "F-BLD-050"
-      ],
+      "features": [],
       "id": "REQ-BLD-095",
       "proof_tags": [
         "example"
       ],
       "rfc": "0008",
-      "superseded_by": []
+      "superseded_by": [
+        "REQ-BLD-239"
+      ]
     },
     "REQ-BLD-096": {
       "active": false,
@@ -17863,7 +17895,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 463,
+          "line": 488,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17913,7 +17945,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 407,
+          "line": 429,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17963,7 +17995,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 408,
+          "line": 430,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18013,7 +18045,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 409,
+          "line": 431,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18063,7 +18095,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 410,
+          "line": 432,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18113,7 +18145,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 411,
+          "line": 433,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18163,7 +18195,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 412,
+          "line": 434,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18213,7 +18245,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 470,
+          "line": 495,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18261,7 +18293,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 291,
+          "line": 313,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18319,7 +18351,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 332,
+          "line": 354,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18376,7 +18408,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 424,
+          "line": 449,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18436,7 +18468,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 427,
+          "line": 452,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18491,7 +18523,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 428,
+          "line": 453,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18540,7 +18572,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 430,
+          "line": 455,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18591,7 +18623,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 432,
+          "line": 457,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18646,7 +18678,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 456,
+          "line": 481,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18708,7 +18740,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 458,
+          "line": 483,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18764,7 +18796,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 459,
+          "line": 484,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18821,7 +18853,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 462,
+          "line": 487,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18883,7 +18915,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 464,
+          "line": 489,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18944,7 +18976,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 465,
+          "line": 490,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19000,7 +19032,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 466,
+          "line": 491,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19058,7 +19090,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 467,
+          "line": 492,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19114,7 +19146,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 460,
+          "line": 485,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19171,7 +19203,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 461,
+          "line": 486,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19229,7 +19261,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 468,
+          "line": 493,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19285,7 +19317,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 469,
+          "line": 494,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19340,7 +19372,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 393,
+          "line": 415,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19396,7 +19428,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 490,
+          "line": 515,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19451,7 +19483,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 277,
+          "line": 299,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19508,7 +19540,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 283,
+          "line": 305,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19565,7 +19597,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 286,
+          "line": 308,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19627,7 +19659,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 290,
+          "line": 312,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19688,7 +19720,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 429,
+          "line": 454,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19748,7 +19780,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 431,
+          "line": 456,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19810,7 +19842,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 433,
+          "line": 458,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19867,7 +19899,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 399,
+          "line": 421,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19927,7 +19959,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 400,
+          "line": 422,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -19986,7 +20018,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 402,
+          "line": 424,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20041,7 +20073,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 482,
+          "line": 507,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20093,7 +20125,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 483,
+          "line": 508,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20146,7 +20178,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 503,
+          "line": 538,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20203,7 +20235,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 504,
+          "line": 539,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20260,7 +20292,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 505,
+          "line": 540,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20316,7 +20348,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 506,
+          "line": 541,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20368,7 +20400,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 507,
+          "line": 542,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20420,7 +20452,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 509,
+          "line": 544,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20474,7 +20506,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 280,
+          "line": 302,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20527,7 +20559,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 287,
+          "line": 309,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20585,7 +20617,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 317,
+          "line": 339,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20645,7 +20677,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 318,
+          "line": 340,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20701,7 +20733,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 278,
+          "line": 300,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20757,7 +20789,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 403,
+          "line": 425,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20818,7 +20850,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 404,
+          "line": 426,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20874,7 +20906,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 405,
+          "line": 427,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20928,7 +20960,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 406,
+          "line": 428,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20985,7 +21017,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 347,
+          "line": 369,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21046,7 +21078,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 348,
+          "line": 370,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21106,7 +21138,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 349,
+          "line": 371,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21165,7 +21197,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 350,
+          "line": 372,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21224,7 +21256,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 351,
+          "line": 373,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21282,7 +21314,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 352,
+          "line": 374,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21343,7 +21375,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 353,
+          "line": 375,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21404,7 +21436,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 354,
+          "line": 376,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21464,7 +21496,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 355,
+          "line": 377,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21525,7 +21557,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 356,
+          "line": 378,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21587,7 +21619,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 241,
+          "line": 263,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21642,7 +21674,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 242,
+          "line": 264,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21696,7 +21728,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 243,
+          "line": 265,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21751,7 +21783,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 244,
+          "line": 266,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21805,7 +21837,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 245,
+          "line": 267,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21859,7 +21891,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 246,
+          "line": 268,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21910,7 +21942,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 247,
+          "line": 269,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21964,7 +21996,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 249,
+          "line": 271,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21986,8 +22018,8 @@
     "REQ-BLD-228": {
       "active": true,
       "decisions": [
+        "D1062-009",
         "D7141-058",
-        "D7141-095",
         "Df9cf-044"
       ],
       "evidence": {
@@ -22020,7 +22052,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 250,
+          "line": 272,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22075,7 +22107,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 251,
+          "line": 273,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22130,7 +22162,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 476,
+          "line": 501,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22187,7 +22219,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 281,
+          "line": 303,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22247,7 +22279,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 288,
+          "line": 310,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22309,7 +22341,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 279,
+          "line": 301,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22369,7 +22401,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 248,
+          "line": 270,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22424,7 +22456,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 508,
+          "line": 543,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22490,7 +22522,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 401,
+          "line": 423,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22507,6 +22539,281 @@
         "F-BLD-043"
       ],
       "id": "REQ-BLD-236",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0008",
+      "superseded_by": []
+    },
+    "REQ-BLD-237": {
+      "active": true,
+      "decisions": [
+        "D1062-009",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-09",
+          "decision": "D7141-107"
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-BLD-050"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#244",
+            "#374",
+            "#473"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 444,
+          "rfc": "0008",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-BLD-050"
+      ],
+      "id": "REQ-BLD-237",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0008",
+      "superseded_by": []
+    },
+    "REQ-BLD-238": {
+      "active": true,
+      "decisions": [
+        "D1062-009",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-09",
+          "decision": "D7141-107"
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-BLD-050"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#244",
+            "#374",
+            "#473"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 445,
+          "rfc": "0008",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-BLD-050"
+      ],
+      "id": "REQ-BLD-238",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0008",
+      "superseded_by": []
+    },
+    "REQ-BLD-239": {
+      "active": true,
+      "decisions": [
+        "D1062-009",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-09",
+          "decision": "D7141-107"
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-BLD-050"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#244",
+            "#374",
+            "#473"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 443,
+          "rfc": "0008",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-BLD-050"
+      ],
+      "id": "REQ-BLD-239",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0008",
+      "superseded_by": []
+    },
+    "REQ-BLD-240": {
+      "active": true,
+      "decisions": [
+        "D1062-009",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-09",
+          "decision": "D7141-107"
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-BLD-240"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#473"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 528,
+          "rfc": "0008",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-BLD-240"
+      ],
+      "id": "REQ-BLD-240",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0008",
+      "superseded_by": []
+    },
+    "REQ-BLD-241": {
+      "active": true,
+      "decisions": [
+        "D1062-009",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-09",
+          "decision": "D7141-107"
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-BLD-240"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#473"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 529,
+          "rfc": "0008",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-BLD-240"
+      ],
+      "id": "REQ-BLD-241",
       "proof_tags": [
         "example"
       ],
@@ -25485,7 +25792,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 95,
+          "line": 93,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -25537,7 +25844,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 96,
+          "line": 94,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -25589,7 +25896,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 97,
+          "line": 95,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -25641,7 +25948,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 98,
+          "line": 96,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -25664,7 +25971,7 @@
     "REQ-DEV-005": {
       "active": true,
       "decisions": [
-        "D7141-095"
+        "D1062-009"
       ],
       "evidence": {
         "acceptance": {
@@ -25695,7 +26002,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 99,
+          "line": 97,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -25749,7 +26056,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 100,
+          "line": 98,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -25801,7 +26108,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 101,
+          "line": 99,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -25853,7 +26160,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 107,
+          "line": 105,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -25904,7 +26211,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 108,
+          "line": 106,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -25955,7 +26262,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 109,
+          "line": 107,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -26007,7 +26314,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 110,
+          "line": 108,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -26059,7 +26366,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 111,
+          "line": 109,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -28847,7 +29154,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 117,
+          "line": 115,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -28899,7 +29206,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 118,
+          "line": 116,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -28949,7 +29256,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 119,
+          "line": 117,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -28999,7 +29306,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 120,
+          "line": 118,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -29052,7 +29359,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 121,
+          "line": 119,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -29102,7 +29409,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 122,
+          "line": 120,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -29152,7 +29459,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 123,
+          "line": 121,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -29202,7 +29509,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 124,
+          "line": 122,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -29253,7 +29560,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 125,
+          "line": 123,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -29305,7 +29612,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 126,
+          "line": 124,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -29356,7 +29663,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 127,
+          "line": 125,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -29406,7 +29713,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 128,
+          "line": 126,
           "rfc": "0021",
           "status": "Accepted"
         },
@@ -52178,7 +52485,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 321,
+          "line": 314,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52239,7 +52546,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 322,
+          "line": 315,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52298,7 +52605,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 249,
+          "line": 242,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52366,7 +52673,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 246,
+          "line": 239,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52434,7 +52741,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 270,
+          "line": 263,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52501,7 +52808,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 272,
+          "line": 265,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52569,7 +52876,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 259,
+          "line": 252,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52634,7 +52941,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 324,
+          "line": 317,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52699,7 +53006,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 325,
+          "line": 318,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52767,7 +53074,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 245,
+          "line": 238,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52835,7 +53142,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 300,
+          "line": 293,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52902,7 +53209,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 250,
+          "line": 243,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -52966,7 +53273,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 326,
+          "line": 319,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -53032,7 +53339,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 301,
+          "line": 294,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -53813,7 +54120,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 242,
+          "line": 235,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -53869,7 +54176,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 243,
+          "line": 236,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -53925,7 +54232,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 244,
+          "line": 237,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -53976,7 +54283,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 247,
+          "line": 240,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54029,7 +54336,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 248,
+          "line": 241,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54080,7 +54387,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 251,
+          "line": 244,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54131,7 +54438,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 252,
+          "line": 245,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54191,7 +54498,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 271,
+          "line": 264,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54249,7 +54556,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 320,
+          "line": 313,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54310,7 +54617,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 273,
+          "line": 266,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54367,7 +54674,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 258,
+          "line": 251,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54424,7 +54731,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 260,
+          "line": 253,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54482,7 +54789,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 261,
+          "line": 254,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54540,7 +54847,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 263,
+          "line": 256,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54593,7 +54900,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 264,
+          "line": 257,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54651,7 +54958,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 265,
+          "line": 258,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54704,7 +55011,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 266,
+          "line": 259,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54764,7 +55071,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 267,
+          "line": 260,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54817,7 +55124,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 283,
+          "line": 276,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54874,7 +55181,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 262,
+          "line": 255,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54927,7 +55234,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 279,
+          "line": 272,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -54985,7 +55292,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 280,
+          "line": 273,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55042,7 +55349,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 281,
+          "line": 274,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55099,7 +55406,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 282,
+          "line": 275,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55158,7 +55465,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 284,
+          "line": 277,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55220,7 +55527,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 285,
+          "line": 278,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55281,7 +55588,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 286,
+          "line": 279,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55339,7 +55646,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 287,
+          "line": 280,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55394,7 +55701,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 288,
+          "line": 281,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55449,7 +55756,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 289,
+          "line": 282,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55502,7 +55809,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 290,
+          "line": 283,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55561,7 +55868,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 291,
+          "line": 284,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55620,7 +55927,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 292,
+          "line": 285,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55680,7 +55987,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 293,
+          "line": 286,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55736,7 +56043,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 294,
+          "line": 287,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55791,7 +56098,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 295,
+          "line": 288,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55850,7 +56157,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 296,
+          "line": 289,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55903,7 +56210,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 297,
+          "line": 290,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -55960,7 +56267,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 312,
+          "line": 305,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56019,7 +56326,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 313,
+          "line": 306,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56076,7 +56383,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 314,
+          "line": 307,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56137,7 +56444,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 315,
+          "line": 308,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56196,7 +56503,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 316,
+          "line": 309,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56255,7 +56562,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 317,
+          "line": 310,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56312,7 +56619,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 318,
+          "line": 311,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56370,7 +56677,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 268,
+          "line": 261,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56430,7 +56737,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 269,
+          "line": 262,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56487,7 +56794,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 298,
+          "line": 291,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56547,7 +56854,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 299,
+          "line": 292,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -56604,7 +56911,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 319,
+          "line": 312,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -59195,7 +59502,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 323,
+          "line": 316,
           "rfc": "0014",
           "status": "Accepted"
         },
@@ -66173,7 +66480,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 147,
+          "line": 149,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66231,7 +66538,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 148,
+          "line": 150,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66288,7 +66595,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 149,
+          "line": 151,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66345,7 +66652,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 150,
+          "line": 152,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66402,7 +66709,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 151,
+          "line": 153,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66458,7 +66765,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 157,
+          "line": 159,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66516,7 +66823,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 158,
+          "line": 160,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66573,7 +66880,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 159,
+          "line": 161,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66630,7 +66937,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 165,
+          "line": 167,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66685,7 +66992,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 167,
+          "line": 169,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66740,7 +67047,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 168,
+          "line": 170,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66789,7 +67096,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 169,
+          "line": 171,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66811,11 +67118,11 @@
     "REQ-PRC-013": {
       "active": true,
       "decisions": [
+        "D1062-009",
         "D40ff-008",
         "D40ff-009",
         "D7141-016",
         "D7141-087",
-        "D7141-095",
         "D7141-103"
       ],
       "evidence": {
@@ -66846,7 +67153,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 170,
+          "line": 172,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66868,8 +67175,8 @@
     "REQ-PRC-014": {
       "active": true,
       "decisions": [
-        "D40ff-008",
-        "D7141-095"
+        "D1062-009",
+        "D40ff-008"
       ],
       "evidence": {
         "acceptance": {
@@ -66899,7 +67206,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 171,
+          "line": 173,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -66951,7 +67258,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 177,
+          "line": 179,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67003,7 +67310,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 178,
+          "line": 180,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67062,7 +67369,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 179,
+          "line": 181,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67111,7 +67418,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 185,
+          "line": 187,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67167,7 +67474,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 186,
+          "line": 188,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67218,7 +67525,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 187,
+          "line": 189,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67267,7 +67574,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 188,
+          "line": 190,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67315,7 +67622,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 189,
+          "line": 191,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67372,7 +67679,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 190,
+          "line": 192,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67428,7 +67735,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 192,
+          "line": 194,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67485,7 +67792,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 193,
+          "line": 195,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67538,7 +67845,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 166,
+          "line": 168,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67592,7 +67899,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 191,
+          "line": 193,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67647,7 +67954,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 199,
+          "line": 201,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67705,7 +68012,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 200,
+          "line": 202,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67763,7 +68070,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 201,
+          "line": 203,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67821,7 +68128,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 202,
+          "line": 204,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67888,7 +68195,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 217,
+          "line": 219,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -67949,7 +68256,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 218,
+          "line": 220,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68010,7 +68317,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 219,
+          "line": 221,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68074,7 +68381,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 220,
+          "line": 222,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68136,7 +68443,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 221,
+          "line": 223,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68197,7 +68504,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 222,
+          "line": 224,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68260,7 +68567,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 223,
+          "line": 225,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68323,7 +68630,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 224,
+          "line": 226,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68372,7 +68679,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 225,
+          "line": 227,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68421,7 +68728,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 226,
+          "line": 228,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68486,7 +68793,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 228,
+          "line": 230,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68547,7 +68854,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 229,
+          "line": 231,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68595,7 +68902,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 230,
+          "line": 232,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68653,7 +68960,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 236,
+          "line": 238,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68707,7 +69014,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 237,
+          "line": 239,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68766,7 +69073,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 238,
+          "line": 240,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68821,7 +69128,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 239,
+          "line": 241,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68876,7 +69183,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 240,
+          "line": 242,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68932,7 +69239,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 241,
+          "line": 243,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -68987,7 +69294,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 242,
+          "line": 244,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -69041,7 +69348,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 244,
+          "line": 246,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -69095,7 +69402,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 245,
+          "line": 247,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -69149,7 +69456,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 246,
+          "line": 248,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -69203,7 +69510,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 247,
+          "line": 249,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -69257,7 +69564,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 248,
+          "line": 250,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -69319,7 +69626,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 227,
+          "line": 229,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -69384,7 +69691,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 243,
+          "line": 245,
           "rfc": "0015",
           "status": "Accepted"
         },
@@ -85805,7 +86112,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 221,
+          "line": 220,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -85859,7 +86166,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 223,
+          "line": 222,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -85913,7 +86220,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 224,
+          "line": 223,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -85967,7 +86274,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 222,
+          "line": 221,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -118521,7 +118828,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 133,
+          "line": 132,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -118578,7 +118885,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 134,
+          "line": 133,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -118635,7 +118942,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 135,
+          "line": 134,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -118692,7 +118999,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 136,
+          "line": 135,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -118749,7 +119056,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 137,
+          "line": 136,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -118806,7 +119113,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 138,
+          "line": 137,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -118863,7 +119170,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 139,
+          "line": 138,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -118920,7 +119227,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 140,
+          "line": 139,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -118973,7 +119280,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 141,
+          "line": 140,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119030,7 +119337,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 142,
+          "line": 141,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119087,7 +119394,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 143,
+          "line": 142,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119144,7 +119451,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 144,
+          "line": 143,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119201,7 +119508,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 150,
+          "line": 149,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119258,7 +119565,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 151,
+          "line": 150,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119315,7 +119622,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 152,
+          "line": 151,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119370,7 +119677,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 158,
+          "line": 157,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119425,7 +119732,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 159,
+          "line": 158,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119480,7 +119787,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 160,
+          "line": 159,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119531,7 +119838,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 161,
+          "line": 160,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119582,7 +119889,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 162,
+          "line": 161,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119633,7 +119940,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 163,
+          "line": 162,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119688,7 +119995,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 164,
+          "line": 163,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119739,7 +120046,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 170,
+          "line": 169,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119794,7 +120101,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 171,
+          "line": 170,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119845,7 +120152,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 172,
+          "line": 171,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119900,7 +120207,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 178,
+          "line": 177,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -119955,7 +120262,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 179,
+          "line": 178,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120010,7 +120317,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 180,
+          "line": 179,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120065,7 +120372,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 186,
+          "line": 185,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120120,7 +120427,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 187,
+          "line": 186,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120175,7 +120482,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 188,
+          "line": 187,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120230,7 +120537,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 189,
+          "line": 188,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120285,7 +120592,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 190,
+          "line": 189,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120340,7 +120647,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 191,
+          "line": 190,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120396,7 +120703,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 192,
+          "line": 191,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120451,7 +120758,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 198,
+          "line": 197,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120502,7 +120809,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 199,
+          "line": 198,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120553,7 +120860,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 200,
+          "line": 199,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120608,7 +120915,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 206,
+          "line": 205,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120663,7 +120970,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 207,
+          "line": 206,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120719,7 +121026,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 213,
+          "line": 212,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120774,7 +121081,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 214,
+          "line": 213,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -120829,7 +121136,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 215,
+          "line": 214,
           "rfc": "0011",
           "status": "Accepted"
         },
@@ -122054,12 +122361,12 @@
       "version": "1.11"
     },
     "0008": {
-      "active_requirements": 157,
+      "active_requirements": 161,
       "file": "rfcs/0008-repository-build-release.md",
       "rfc": "0008",
       "status": "Accepted",
-      "superseded_requirements": 21,
-      "version": "1.41"
+      "superseded_requirements": 22,
+      "version": "1.42"
     },
     "0009": {
       "active_requirements": 42,
@@ -122083,7 +122390,7 @@
       "rfc": "0011",
       "status": "Accepted",
       "superseded_requirements": 0,
-      "version": "1.10"
+      "version": "1.11"
     },
     "0012": {
       "active_requirements": 346,
@@ -122107,7 +122414,7 @@
       "rfc": "0014",
       "status": "Accepted",
       "superseded_requirements": 1,
-      "version": "1.14"
+      "version": "1.15"
     },
     "0015": {
       "active_requirements": 50,
@@ -122115,7 +122422,7 @@
       "rfc": "0015",
       "status": "Accepted",
       "superseded_requirements": 8,
-      "version": "1.16"
+      "version": "1.17"
     },
     "0016": {
       "active_requirements": 48,
@@ -122163,7 +122470,7 @@
       "rfc": "0021",
       "status": "Accepted",
       "superseded_requirements": 0,
-      "version": "1.7"
+      "version": "1.8"
     },
     "0022": {
       "active_requirements": 19,
