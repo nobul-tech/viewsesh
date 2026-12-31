@@ -1244,6 +1244,22 @@ nothing here is accepted.
   the trial of Tart's record passes with Softnet in the runner account's
   session and both records carry the pinned versions and hashes;
   otherwise the work owner raises the roadblock RFI of D2f16-005.
+- Does the commander accept that the `account` and `helper` setup steps
+  run this repository's code from `main` in his administrator account?
+  Each step prints every command, runs it only on his confirmation, gains
+  administrator rights only through the operating system's own prompt and
+  reads no secret (REQ-VMR-028; RFC-0004 T28, "host-side code"). Owner:
+  commander, before bring-up step 2. Suggested answer: accept it as the
+  consequence of D2f16-024's automation. If he declines, both steps
+  become guide-only: he pastes the commands that `setup --print` shows.
+- Does the commander accept the gateway ports that the virtual network
+  itself needs? Whether its own address assignment or name resolution
+  answers at the gateway is unmeasured; if it does, those ports stay
+  listed and D2f16-024's failure clause stops bring-up at the first
+  `qualify` (step 13). Owner: commander, before step 13. Suggested
+  answer: accept the ports the virtual network itself needs, listed by
+  number in the qualification evidence. Until he accepts them, bring-up
+  stops at the first qualification.
 - Which component carries the controller's commands into a guest, what
   becomes of the guest account's password, and where does the hypervisor
   keep its store? Tart's guest-command feature may need an agent inside
