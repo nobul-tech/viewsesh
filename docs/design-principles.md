@@ -108,9 +108,9 @@ requirement references (`#424`). See
   negative controls, run pre-implementation test review on high-risk or
   multi-requirement executable changes, and seed `[property]` tests (`>= 100`
   inputs or exhaustive finite domain). Queue Proposed RFC-0039 (`REQ-HOC-*`,
-  #431); implement Accepted RFC-0040 (`REQ-GOV-050`–`149`, #424), RFC-0041
-  and RFC-0042 (`REQ-HOK-600`–`649`, #425); schedule high-leverage
-  `agents/skills/` for v0.0/v0.1. Persist `rfc-reviewer` runs in
+  #431); implement Accepted RFC-0040 (`REQ-GOV-*`, #424), RFC-0041 and RFC-0042
+  (`REQ-HOK-600`–`649`, #425); schedule high-leverage `agents/skills/` for
+  v0.0/v0.1. Persist `rfc-reviewer` runs in
   `docs/engineering/reviews/rfcs/` (UTC HH-MM, `REV-<NNNN>-<NN>`, all agent
   types write, caller commits/pushes, `rfc-reader.ts` unchanged, #426); commit
   new `D*` pre-review; sequence bootstrap (#431) -> #424+#425 -> #426 ->

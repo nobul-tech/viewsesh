@@ -28,7 +28,7 @@ export function uuidV5(name: string, namespace: string): string {
   // RFC 4122 section 4.3 defines version 5 with SHA-1, and fixture UUIDs
   // only name synthetic records; no secret or integrity check rests on it.
   // CodeQL js/weak-cryptographic-algorithm here is triaged as a false
-  // positive (mission 305f-15-ci, RFI 305f-5).
+  // positive (Df9cf-005, #51).
   // codeql[js/weak-cryptographic-algorithm]
   const h = createHash('sha1').update(ns).update(name, 'utf8').digest().subarray(0, 16);
   h[6] = (h[6] & 0x0f) | 0x50;

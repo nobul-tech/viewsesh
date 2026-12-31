@@ -9,8 +9,8 @@ and `FIG-0034-02`).
 
 ## FIG-0034-01
 
-Offline milestone counts flow (`RFC-0015 REQ-PRC-103` superseded by
-`REQ-PRC-123`, `#202`), preserved verbatim from the private local session
+Offline milestone counts flow (`RFC-0015 REQ-PRC-123` superseding
+`REQ-PRC-103`, `#202`), preserved verbatim from the private local session
 `2432` handoff checkpoint (`L1839`–`L1856`, `D8326-004`).
 
 ```text

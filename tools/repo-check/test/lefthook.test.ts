@@ -167,7 +167,7 @@ test('REQ-SEC-154 repository lefthook.yml passes checkLefthook and validates wit
   assert.ok(val.stdout.includes('All good'), `expected lefthook validate to report All good; got ${val.stdout}`);
 });
 
-test('REQ-HRN-106 checkLefthook requires commit-msg job running npm run attest -- commit-msg "{1}" in lefthook.yml', (t) => {
+test('REQ-HRN-109 checkLefthook requires commit-msg job running npm run attest -- commit-msg "{1}" in lefthook.yml', (t) => {
   const noCommitMsg = [
     'pre-commit:',
     '  jobs:',

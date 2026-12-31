@@ -12,19 +12,19 @@ Generated from `rfcs/` and repository test files.
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 18 | 1 | 17 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
-| [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
+| [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 85 | 23 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 157 | 103 | 54 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 157 | 106 | 51 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
-| [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 140 | 206 |
+| [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 141 | 205 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 64 | 40 | 24 |
-| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 50 | 15 | 35 |
+| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 50 | 16 | 34 |
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted | 48 | 12 | 36 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness and hook engineering standards | Proposed | 22 | 8 | 14 |
 | [0018](../rfcs/0018-harness-claude-code.md) | Claude Code harness engineering | Proposed | 7 | 0 | 7 |
@@ -130,7 +130,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-128 | 0008 | `tools/ci/test/red-first.test.ts` |
 | REQ-BLD-129 | 0008 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-131 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
-| REQ-BLD-132 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
+| REQ-BLD-132 | 0008 | `tools/repo-check/test/pins.test.ts`, `tools/repo-check/test/tool-pins.test.ts` |
 | REQ-BLD-133 | 0008 | `tools/ci/test/pin-bump.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-134 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-135 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
@@ -157,6 +157,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-217 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-BLD-218 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-BLD-219 | 0008 | `tools/repo-check/test/e2e/git-preservation.test.ts`, `tools/repo-check/test/git-preservation.test.ts` |
+| REQ-BLD-231 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
+| REQ-BLD-232 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
+| REQ-BLD-233 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-235 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/leak-check.test.ts`, `tools/repo-check/test/macos-metadata.test.ts` |
 | REQ-BLD-236 | 0008 | `tools/governance/test/prop-seed.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -256,24 +259,24 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-063 | 0040 | `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-GOV-064 | 0040 | `tools/governance/test/rfc-reader.test.ts` |
 | REQ-GOV-065 | 0040 | `tools/governance/test/frontmatter-codemod.test.ts` |
-| REQ-GOV-070 | 0040 | `tools/agent-sync/test/sync.test.ts`, `tools/governance/test/frontmatter-codemod.test.ts`, `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/governance/test/trace.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-GOV-070 | 0040 | `tools/agent-sync/test/sync.test.ts`, `tools/governance/test/frontmatter-codemod.test.ts`, `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/governance/test/trace.test.ts`, `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-GOV-071 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-072 | 0040 | `tools/governance/test/frontmatter.test.ts`, `tools/governance/test/governance-sync.test.ts` |
-| REQ-GOV-073 | 0040 | `tools/governance/test/governance-sync.test.ts` |
+| REQ-GOV-073 | 0040 | `tools/governance/test/governance-sync-superseded.test.ts`, `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-074 | 0040 | `tools/governance/test/governance-sync.test.ts`, `tools/md-lint/test/dupes.test.ts` |
 | REQ-GOV-075 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-076 | 0040 | `tools/governance/test/governance-sync.test.ts` |
-| REQ-GOV-080 | 0040 | `tools/repo-check/test/doc-refs.test.ts`, `tools/repo-check/test/workflows.test.ts` |
-| REQ-GOV-081 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
-| REQ-GOV-082 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
-| REQ-GOV-083 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
-| REQ-GOV-084 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-080 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-GOV-085 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-086 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-087 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-088 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-089 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-090 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
 | REQ-GOV-091 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts` |
 | REQ-GOV-092 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts` |
 | REQ-GOV-093 | 0040 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-GOV-094 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-HCD-001 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-002 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-003 | 0023 | `tools/agent-sync/test/harness-matrix.test.ts` |
@@ -493,6 +496,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-ING-038 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-039 | 0003 | `packages/core/test/router.test.ts` |
 | REQ-ING-040 | 0003 | `packages/core/test/router.test.ts` |
+| REQ-ING-041 | 0003 | `packages/core/test/ingest-record-properties.test.ts` |
 | REQ-ISS-001 | 0041 | `tools/repo-check/test/issues-sync.test.ts` |
 | REQ-ISS-002 | 0041 | `tools/repo-check/test/issues-sync.test.ts` |
 | REQ-ISS-003 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
@@ -559,6 +563,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-082 | 0015 | `tools/repo-check/test/progress.test.ts` |
 | REQ-PRC-083 | 0015 | `tools/repo-check/test/progress.test.ts` |
 | REQ-PRC-120 | 0015 | `tools/md-lint/test/codex-review.test.ts` |
+| REQ-PRC-133 | 0015 | `tools/ci/test/progress-rotate-pr.test.ts`, `tools/repo-check/test/progress-rotate.test.ts` |
 | REQ-PRV-001 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-002 | 0002 | `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-006 | 0002 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
@@ -754,6 +759,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-470 | 0012 | `packages/core/test/logging-events.test.ts`, `packages/core/test/search.test.ts` |
 | REQ-SEC-471 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-473 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-474 | 0012 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/logging-events.test.ts` |
 | REQ-SEC-500 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-501 | 0013 | `packages/core/test/logging.test.ts`, `packages/core/test/paths.test.ts` |
 | REQ-SEC-512 | 0013 | `packages/cli/test/cli.test.ts` |
@@ -1119,9 +1125,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-228 | 0008 |
 | REQ-BLD-229 | 0008 |
 | REQ-BLD-230 | 0008 |
-| REQ-BLD-231 | 0008 |
-| REQ-BLD-232 | 0008 |
-| REQ-BLD-233 | 0008 |
 | REQ-BLD-234 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
@@ -1282,7 +1285,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-236 | 0014 |
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
-| REQ-ING-041 | 0003 |
 | REQ-LOG-009 | 0013 |
 | REQ-LOG-011 | 0013 |
 | REQ-LOG-026 | 0013 |
@@ -1323,7 +1325,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-130 | 0015 |
 | REQ-PRC-131 | 0015 |
 | REQ-PRC-132 | 0015 |
-| REQ-PRC-133 | 0015 |
 | REQ-PRC-134 | 0015 |
 | REQ-PRV-003 | 0002 |
 | REQ-PRV-004 | 0002 |
@@ -1456,7 +1457,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-462 | 0012 |
 | REQ-SEC-463 | 0012 |
 | REQ-SEC-466 | 0012 |
-| REQ-SEC-474 | 0012 |
 | REQ-SEC-502 | 0013 |
 | REQ-SEC-503 | 0013 |
 | REQ-SEC-504 | 0013 |

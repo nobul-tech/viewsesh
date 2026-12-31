@@ -94,6 +94,10 @@ jobs:
         run: npm run governance:sync -- --check
       - name: Traceability index check
         run: npm run trace -- --check
+      # REQ-GOV-070 and REQ-GOV-080: the repo-wide reference audit runs with
+      # Node built-ins only, so it needs no npm ci in this job.
+      - name: Governance reference audit
+        run: npm run audit:refs
 
   test:
     name: test (${{ matrix.os }})

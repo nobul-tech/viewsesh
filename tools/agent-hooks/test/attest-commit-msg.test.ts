@@ -1,7 +1,8 @@
-// RED tests for RFC-0007 v1.9 REQ-HRN-106 (#161, D8326-018, RFI 8326-23):
+// Tests for RFC-0007 v1.10 REQ-HRN-109, which supersedes REQ-HRN-106 (#161, #431,
+// D8efc-004, which supersedes D8326-018):
 // - `npm run attest -- agy-trailers`
 // - `npm run attest -- commit-msg <file>` (and `lefthook.yml` commit-msg job)
-// - `REQ-HRN-106 environment:` real git commit with lefthook commit-msg hook in
+// - `REQ-HRN-109 environment:` real git commit with lefthook commit-msg hook in
 //   a disposable repository and linked worktree under strict P14 isolation.
 //
 // All model IDs, session IDs, and personal email addresses are strictly synthetic.
@@ -96,9 +97,9 @@ function writeSessionFile(gitCommonDir: string, id: string, data: Record<string,
   return file;
 }
 
-// ---- agy-trailers unit tests (REQ-HRN-106) ----
+// ---- agy-trailers unit tests (REQ-HRN-109) ----
 
-test('REQ-HRN-106 agy-trailers formats the three RFC-0007 trailers for Antigravity session and subagent and exits 0', (t) => {
+test('REQ-HRN-109 agy-trailers formats the three RFC-0007 trailers for Antigravity session and subagent and exits 0', (t) => {
   const dir = tempDir(t, 'viewsesh-agy-trailers-');
   const gitCommonDir = path.join(dir, '.git');
   writeSessionFile(gitCommonDir, ROOT_SESSION, {
@@ -140,7 +141,7 @@ test('REQ-HRN-106 agy-trailers formats the three RFC-0007 trailers for Antigravi
   assert.match(subOut, new RegExp(`role=subagent; agent=${SUBAGENT_ID}`));
 });
 
-test('REQ-HRN-106 agy-trailers exits 2 with sanitized recovery when ANTIGRAVITY_AGENT !== 1 or required fields are missing', (t) => {
+test('REQ-HRN-109 agy-trailers exits 2 with sanitized recovery when ANTIGRAVITY_AGENT !== 1 or required fields are missing', (t) => {
   const dir = tempDir(t, 'viewsesh-agy-trailers-err-');
   const gitCommonDir = path.join(dir, '.git');
   fs.mkdirSync(gitCommonDir, { recursive: true });
@@ -165,9 +166,9 @@ test('REQ-HRN-106 agy-trailers exits 2 with sanitized recovery when ANTIGRAVITY_
   assert.equal(stderr.includes(dir), false, `must not leak resolved absolute path: ${stderr}`);
 });
 
-// ---- commit-msg unit tests (REQ-HRN-106) ----
+// ---- commit-msg unit tests (REQ-HRN-109) ----
 
-test('REQ-HRN-106 commit-msg appends trailers under Antigravity, Codex, and VIEWSESH_AGENT_* / Claude Code / Cursor CLI markers', (t) => {
+test('REQ-HRN-109 commit-msg appends trailers under Antigravity, Codex, and VIEWSESH_AGENT_* / Claude Code / Cursor CLI markers', (t) => {
   const dir = tempDir(t, 'viewsesh-commit-msg-harnesses-');
   const gitCommonDir = path.join(dir, '.git');
   writeSessionFile(gitCommonDir, ROOT_SESSION, { modelName: 'synthetic-model-medium' });
@@ -233,7 +234,7 @@ test('REQ-HRN-106 commit-msg appends trailers under Antigravity, Codex, and VIEW
   assert.doesNotMatch(ccText, /self=[^;\n]*\b(v|os)\b/);
 });
 
-test('REQ-HRN-106 commit-msg emits harness-accurate missing-field recovery without modifying the file', (t) => {
+test('REQ-HRN-109 commit-msg emits harness-accurate missing-field recovery without modifying the file', (t) => {
   const dir = tempDir(t, 'viewsesh-commit-msg-missing-');
   const gitCommonDir = path.join(dir, '.git');
   fs.mkdirSync(gitCommonDir, { recursive: true });
@@ -279,7 +280,7 @@ test('REQ-HRN-106 commit-msg emits harness-accurate missing-field recovery witho
   assert.doesNotMatch(cursorErr, /SessionStart/);
 });
 
-test('REQ-HRN-106 commit-msg preserves existing trailer block, inserts before Git scissors, handles CRLF and empty/comment-only messages', (t) => {
+test('REQ-HRN-109 commit-msg preserves existing trailer block, inserts before Git scissors, handles CRLF and empty/comment-only messages', (t) => {
   const dir = tempDir(t, 'viewsesh-commit-msg-layout-');
   const gitCommonDir = path.join(dir, '.git');
   fs.mkdirSync(gitCommonDir, { recursive: true });
@@ -330,7 +331,7 @@ test('REQ-HRN-106 commit-msg preserves existing trailer block, inserts before Gi
   }
 });
 
-test('REQ-HRN-106 commit-msg is idempotent on valid --amend and exits 1 untouched on malformed or invalid pre-existing Agent-Attestation', (t) => {
+test('REQ-HRN-109 commit-msg is idempotent on valid --amend and exits 1 untouched on malformed or invalid pre-existing Agent-Attestation', (t) => {
   const dir = tempDir(t, 'viewsesh-commit-msg-amend-');
   const gitCommonDir = path.join(dir, '.git');
   fs.mkdirSync(gitCommonDir, { recursive: true });
@@ -378,7 +379,7 @@ test('REQ-HRN-106 commit-msg is idempotent on valid --amend and exits 1 untouche
   }
 });
 
-test('REQ-HRN-106 commit-msg rejects control, newline, semicolon, and bidi/invisible chars in VIEWSESH_AGENT_* values', (t) => {
+test('REQ-HRN-109 commit-msg rejects control, newline, semicolon, and bidi/invisible chars in VIEWSESH_AGENT_* values', (t) => {
   const dir = tempDir(t, 'viewsesh-commit-msg-chars-');
   const gitCommonDir = path.join(dir, '.git');
   fs.mkdirSync(gitCommonDir, { recursive: true });
@@ -411,7 +412,7 @@ test('REQ-HRN-106 commit-msg rejects control, newline, semicolon, and bidi/invis
   }
 });
 
-test('REQ-HRN-106 commit-msg leaves human commits untouched, rejects unattested info@nobul.tech commits, and honors exit codes 0/2/3', (t) => {
+test('REQ-HRN-109 commit-msg leaves human commits untouched, rejects unattested info@nobul.tech commits, and honors exit codes 0/2/3', (t) => {
   const dir = tempDir(t, 'viewsesh-commit-msg-human-');
   const gitCommonDir = path.join(dir, '.git');
   fs.mkdirSync(gitCommonDir, { recursive: true });
@@ -447,9 +448,9 @@ test('REQ-HRN-106 commit-msg leaves human commits untouched, rejects unattested 
   assert.equal(runAttest(['commit-msg', path.join(dir, 'does-not-exist.txt')], missingFile.io), 3);
 });
 
-// ---- Environment test (REQ-HRN-106 [environment]) ----
+// ---- Environment test (REQ-HRN-109 [environment]) ----
 
-test('REQ-HRN-106 environment: real git commit with lefthook commit-msg in disposable repo', (t) => {
+test('REQ-HRN-109 environment: real git commit with lefthook commit-msg in disposable repo', (t) => {
   // 1. Verify repository lefthook.yml defines the commit-msg job with quoted "{1}"
   const lefthookText = fs.readFileSync(path.join(ROOT, 'lefthook.yml'), 'utf8');
   assert.match(lefthookText, /^commit-msg:/m, 'lefthook.yml must define a commit-msg section');
@@ -549,7 +550,7 @@ test('REQ-HRN-106 environment: real git commit with lefthook commit-msg in dispo
   assert.match(agyCli.stdout, /Agent-Attestation: v=1; harness=antigravity-app\/2\.42\.0/);
 });
 
-test('REQ-HRN-106 REQ-HRN-071 agy-trailers and commit-msg enforce bounded lstat session-file read and emit sanitized warning on symlink, oversized, or malformed JSON', (t) => {
+test('REQ-HRN-109 REQ-HRN-071 agy-trailers and commit-msg enforce bounded lstat session-file read and emit sanitized warning on symlink, oversized, or malformed JSON', (t) => {
   const top = tempDir(t, 'viewsesh-agy-lstat-');
   const homeDir = path.join(top, 'isolated-home');
   fs.mkdirSync(homeDir, { recursive: true });
@@ -629,7 +630,7 @@ test('REQ-HRN-106 REQ-HRN-071 agy-trailers and commit-msg enforce bounded lstat 
   assert.equal(badJsonCommit.stderr.includes(top), false, `must not leak absolute path: ${badJsonCommit.stderr}`);
 });
 
-test('REQ-HRN-020 REQ-HRN-106 commit-msg rejects appending Agent-Attestation when Signed-off-by is already present', (t) => {
+test('REQ-HRN-020 REQ-HRN-109 commit-msg rejects appending Agent-Attestation when Signed-off-by is already present', (t) => {
   const dir = tempDir(t, 'viewsesh-commit-msg-dco-');
   const gitCommonDir = path.join(dir, '.git');
   fs.mkdirSync(gitCommonDir, { recursive: true });

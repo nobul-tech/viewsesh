@@ -19,7 +19,7 @@ export function buildManifest(cases: CaseSpec[]): string {
       // integrity list (README rule 2); synthetic credential-shaped files
       // are hashed as files, and no password is stored or checked. CodeQL
       // js/insufficient-password-hash here is triaged as a false positive
-      // (mission 305f-15-ci, RFI 305f-5).
+      // (Df9cf-005, #51).
       files.push({
         path: `${PREFIX}${p}`,
         // codeql[js/insufficient-password-hash]

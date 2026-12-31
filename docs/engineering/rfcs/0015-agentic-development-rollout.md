@@ -47,7 +47,9 @@ Already merged on `main`:
   `9b0c4f1`).
 - `tools/ci/src/pr-metadata.ts` alignment with v1.1's reconciled REQ-PRC-001/002
   grammar (RFC-0007 REQ-HRN-104) and `docs/features.json` `F-PRC-*` entries for
-  `REQ-PRC-001` to `027` (mission `717a-21`, PR #88, `7d7e525`).
+  the partly superseded `REQ-PRC-001` to `027` (successors `REQ-GOV-023` and
+  `REQ-PRC-098`, `100`, `101`, `121` and `122`; mission `717a-21`, PR #88,
+  `7d7e525`).
 
 Still needed in follow-up pull requests:
 
@@ -94,7 +96,7 @@ Still needed in follow-up pull requests:
   condensed form, as REQ-PRC-101 asks (nobul-tech/aitools#256, D65ce-025).
 - The queue's own work is in the queue: #239 (REQ-PRC-099's check), #240
   (behavioural cases for REQ-PRC-095 to 101), #202 (REQ-PRC-102 and the snapshot
-  for REQ-PRC-123), #241 (REQ-PRC-104), #242 (REQ-PRC-105 and the `status` row)
+  for REQ-PRC-123), #241 (REQ-PRC-133), #242 (REQ-PRC-105 and the `status` row)
   and #243 (REQ-PRC-106's review).
 
 ## REF-0015-02

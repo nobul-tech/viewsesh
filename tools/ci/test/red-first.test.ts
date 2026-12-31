@@ -1,4 +1,4 @@
-// Unit tests for `tools/ci/src/red-first.ts` (RFC-0008 REQ-BLD-043, REQ-BLD-044).
+// Unit tests for `tools/ci/src/red-first.ts` (RFC-0008 REQ-BLD-043, REQ-BLD-128).
 // Invokes the CLI as a child process over generated git histories and PR body or
 // event files so every test fails by AssertionError while the CLI does not exist.
 
@@ -84,7 +84,7 @@ test('REQ-BLD-043 a test failing by assertion at its first PR commit and passing
   assert.ok(r.stdout.includes(green), `expected green commit ${green} on stdout; ${show(r)}`);
 });
 
-test('REQ-BLD-044 records red and green commits for each checked test in summary, comment and GITHUB_STEP_SUMMARY', (t) => {
+test('REQ-BLD-128 records red and green commits for each checked test in summary, comment and GITHUB_STEP_SUMMARY', (t) => {
   const { repo, base, red, green } = makeRedGreenRepo(t, 'REQ-TST-002');
   const dir = tempDir(t, 'viewsesh-red-first-out-');
   const summaryFile = path.join(dir, 'summary.md');

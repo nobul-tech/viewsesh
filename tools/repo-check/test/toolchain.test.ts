@@ -247,7 +247,7 @@ test('REQ-BLD-014 an npm: alias to a range fails and is named', (t) => {
 // Branches review 305f-6-cr-ws found untested (section D, "Removal is
 // tested"). REQ-BLD-012 is read strictly here: a floor above the
 // .node-version release, or of a later major, would make engine-strict
-// refuse the pinned Node (RFI 305f-4-1, review after).
+// refuse the pinned Node (Df9cf-007, review after).
 
 test('REQ-BLD-012 a floor above the .node-version release fails and is named', (t) => {
   const tree = { ...validTree(), 'tools/b/package.json': manifest('tools/b', { engines: { node: '>=26.16.0' } }) };

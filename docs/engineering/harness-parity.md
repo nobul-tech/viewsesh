@@ -87,7 +87,7 @@ and user overrides unresolved.
 | `subagents` REQ-HRN-015, 041, 271, 281, 283, REQ-HCD-005 | [Prompts](../../agents/prompts/) generate `code-reviewer`, `doc-reviewer`, `compliance-verifier` in each `agents/` output directory. Code and compliance roles restrict edits. Shell access can remain | Send full brief, role and allowed paths. Match receiver, input and final result. Test a failed child and an out-of-scope synthetic edit |
 | `skills` REQ-HRN-058, 059, 270, 284 | [Skill sources](../../agents/skills/) feed `pr-ship`, `tdd`, `verify` in both trees. No dedicated Cursor copy | Open each required `SKILL.md`. Check discovery, body, child receipt and recovery after compaction against a low-usage control |
 | `saved-prompts` REQ-HRN-053, 068, 278, 284 | Three reviewer prompts above plus manual `rfc-writer.md`. [Claude workflow](../../.claude/workflows/doc-review.js) batches doc reviews. No separate generated command set | Supply the correct revision explicitly. Check the verdict cites it. Repeat under swapped author labels to detect inconsistent findings |
-| `context-profiles` REQ-HRN-250–255, 258–260, 283 | [Seven roles](../../agents/profiles/) feed the [budget report](context-profiles.md). Code and doc reviewer definitions include their profile bodies. The RFC index feeds the [summary](rfc-summary.md) | Resolve role placeholders and read the assigned sources. Check child and resumed sessions for missing bodies and budget overflow |
+| `context-profiles` REQ-HRN-250–255, 283, REQ-GOV-060, 070–072, 075, 076 | [Seven roles](../../agents/profiles/) feed the [budget report](context-profiles.md). Code and doc reviewer definitions include their profile bodies. The RFC index feeds the [summary](rfc-summary.md) | Resolve role placeholders and read the assigned sources. Check child and resumed sessions for missing bodies and budget overflow |
 | `permissions` REQ-SEC-155, 164, REQ-HRN-080, REQ-BLD-116, REQ-HCD-008 | [Deny record][deny], Claude settings, `.cursor/cli.json`, `.cursorignore` and generated Antigravity guard. PR, release and admin allow intent relies on server controls | Keep real credentials outside trials. Pair benign allowed and denied examples with a control lacking the test rule. Verify the specific action and resulting state, including approval separately |
 
 [OpenAI's guides][oa-guides] and [skills][oa-skills] describe the shared
@@ -150,8 +150,9 @@ separate loopback fixture with `gpt-5.4` as a label.
 
 Run on an independent SHA-256 checkout of [the baseline][base] with Git
 history, a temporary home and no inherited Git variables. This mission
-used Node 26.15.0 on macOS. A history-free archive failed REQ-HRN-262
-because the gate ancestor was missing. Restoring history fixed the setup.
+used Node 26.15.0 on macOS. A history-free archive failed the
+since-superseded REQ-HRN-262 (now REQ-HRN-082) because the gate ancestor was
+missing. Restoring history fixed the setup.
 
 | Check at 2b358c5 | Result |
 | --- | --- |

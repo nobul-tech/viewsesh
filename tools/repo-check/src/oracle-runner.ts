@@ -8,7 +8,7 @@
 // - findPython(versionFile): reads the release `versionFile` names (for
 //   example `3.15.3`), tries `python3.<minor>`, `python3`, `python` and, on
 //   Windows, `py -3.<minor>` then `py -3` (the names beyond RFC-0008's are
-//   the orchestrator's reading, review after, RFI 305f-9), and returns the
+//   the orchestrator's reading, review after, Df9cf-007), and returns the
 //   first whose `sys.version_info` has that release's major and minor:
 //   `command`, the argument vector that starts it without `-I`, and
 //   `version`, the full version it reports. When none has, it throws an

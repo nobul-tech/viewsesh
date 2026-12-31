@@ -39,24 +39,26 @@ or in its own change with the review that file requires:
   section), the intent statement of `docs/design-principles.md` and both
   saved prompts. `docs/engineering/agentic-development.md` is rewritten
   in the v1.6 pull request.
-- `docs/features.json`: features for REQ-HRN-046 to 069, `failing` until
-  their tests pass.
+- `docs/features.json`: features for REQ-HRN-046 to 053 and REQ-HRN-056 to
+  069, `failing` until their tests pass, and for 054 and 055, since
+  superseded by REQ-HRN-266 and REQ-HRN-255.
 - [Agentic development](../agentic-development.md): the
   backlog's "Agent Skills" row moves to the catalog under REQ-HRN-058;
   section E gains rows for the `test-first` hook and `lint:instructions`.
 
-Made with v1.7, in the same pull request: decisions D7141-151 and 152,
-principles v1.33 (P14, P16), `docs/design-principles-history.md`, the
-regenerated `.cursor/rules/design-principles.mdc`, and the
-`design-principles.md` row of `docs/AGENTS.md`, which says that each new
-version moves its predecessor's entry to the history file (REQ-HRN-265).
+Made with v1.7, in the same pull request: decisions D7141-152 and the
+since-superseded D7141-151 (successor D7141-157), principles v1.33 (P14,
+P16), `docs/design-principles-history.md`, the regenerated
+`.cursor/rules/design-principles.mdc`, and the `design-principles.md` row
+of `docs/AGENTS.md`, which says that each new version moves its
+predecessor's entry to the history file (REQ-HRN-265).
 
 Still needed for v1.7, each in its own change:
 
 - The root `AGENTS.md` "Read before working" points to `agents/profiles/`
   and `docs/engineering/context-profiles.md` once the commander replaces
-  D7141-074's reading ("Moving to profiles"); until then it stays as it
-  is (D7141-151).
+  D7141-074's reading ("Moving to profiles"), which D7141-157 did, superseding
+  D7141-151; until the profiles are on `main` it stays as it is.
 - `agents/prompts/doc-reviewer.md`, "Read first" step 3: read the section
   each link targets and search for other files on the topic, as the
   `doc-reviewer` profile says, in place of every linked file in full.
@@ -67,7 +69,7 @@ Still needed for v1.7, each in its own change:
   gate's trigger, evidence and default in "Gate decisions" terms; the
   `check` job checks out with full history (`fetch-depth: 0`), so
   `agents:sync -- --check` can test that each `since` is on `main`
-  (REQ-HRN-262).
+  (REQ-HRN-082, superseding REQ-HRN-262).
 - [RFC-0004](../../../rfcs/0004-threat-model.md): T14, which maps
   REQ-BLD-095's one issue-writing job, gains `gates.yml`'s job as a second.
 - [RFC-0014](../../../rfcs/0014-harness-evaluation.md): a live probe per
@@ -76,11 +78,14 @@ Still needed for v1.7, each in its own change:
   "Always-loaded text", RFC-0005's figures in place of v1.1's 19,400 and
   19,600; the profile-budget outcome in its actions; `session-context`
   reports open and overdue `Gate decision due` issues (its pull
-  request #45: REQ-HRN-243, 244); REQ-HRN-214 cites REQ-HRN-255 in place
-  of REQ-HRN-055, and "Model-judged requirements" REQ-HRN-266 in place of
+  request #45: REQ-HRN-243, 244); REQ-HRN-214 cites REQ-HRN-255 replacing
+  REQ-HRN-055, and "Model-judged requirements" REQ-HRN-266 replacing
   REQ-HRN-054.
-- `docs/features.json`: features for REQ-HRN-250 to 267, `failing` until
-  their tests pass.
+- `docs/features.json`: features for REQ-HRN-250 to 255, REQ-HRN-263 and
+  REQ-HRN-265 to 267, `failing` until their tests pass, and for 256 to 262
+  and 264, since superseded by REQ-HRN-291, REQ-HRN-283, RFC-0040
+  REQ-GOV-060, REQ-GOV-070 to 072, REQ-GOV-075 and REQ-GOV-076,
+  REQ-HRN-293, REQ-HRN-082 and REQ-HRN-081.
 - Mission 7141-70 builds `agents/profiles/`, the generator's profile,
   summary and gate checks, `tools/agent-gates/` and the hooks' new output,
   and a script that prints the total size of a delegate's placeholder
@@ -107,18 +112,23 @@ Still needed for v1.9, in Phase 3 implementation:
   `.cursor/agents/compliance-verifier.md` and `.agents/hooks.json`, and
   enforce source-rule frontmatter validation, the 24,000-character
   always-loaded check and the 24,000-byte Antigravity rule cap
-  (REQ-HRN-268 to 272, 275 to 277, 280, 281).
+  (REQ-HRN-268 to 271, REQ-HRN-276, 280, 281, REQ-HRN-286 superseding
+  REQ-HRN-272, REQ-HRN-289 superseding REQ-HRN-275, and REQ-HRN-284
+  superseding REQ-HRN-277).
 - `tools/agent-hooks/`: add `--via agy` normalization, `credential-guard`
   and top-level fail-closed JSON deny wrapper, `SessionStart`
   `rootConversationId` subagent dispatch, `PostToolUse` `overwriteResult`
-  and `Stop` `fullyIdle` gating (REQ-HRN-273, 274, 279).
+  and `Stop` `fullyIdle` gating (REQ-HRN-287 superseding REQ-HRN-273,
+  REQ-HRN-274, REQ-HRN-279).
 - `tools/md-lint/`: add the PR-body `compliance-verifier.md` `VERDICT: pass`
   check for governance and harness paths (REQ-HRN-278).
 - `.gitattributes`: mark `.agents/rules/**`, `.agents/agents/**`,
   `.agents/skills/**` and `.agents/hooks.json` as `linguist-generated=true`
   (REQ-HRN-066).
-- `docs/features.json`: features for REQ-HRN-268 to 281, `failing` until
-  their tests pass.
+- `docs/features.json`: features for REQ-HRN-268 to 271, REQ-HRN-274,
+  REQ-HRN-276 and REQ-HRN-278 to 281, `failing` until their tests pass, and
+  for 272, 273, 275 and 277, since superseded by REQ-HRN-286, REQ-HRN-287,
+  REQ-HRN-289 and REQ-HRN-284.
 
 Made alongside v1.10 (mission 717a-2-decisions-allow-rules, in the same pull
 request): `docs/decisions.md` v1.45 (D717a-001 to 007),
@@ -126,15 +136,16 @@ request): `docs/decisions.md` v1.45 (D717a-001 to 007),
 and regenerated `.cursor/rules/design-principles.mdc` and
 `.agents/rules/design-principles.md`),
 [RFC-0008](../../../rfcs/0008-repository-build-release.md) v1.20 (REQ-BLD-116
-superseding REQ-BLD-073 and D7141-102),
+superseding REQ-BLD-073, and D717a-002 superseding D7141-102),
 [RFC-0010](../../../rfcs/0010-updates.md) v1.8,
 [RFC-0004](../../../rfcs/0004-threat-model.md) v1.22,
 [RFC-0014](../../../rfcs/0014-harness-evaluation.md) v1.4,
 [credential deny rules](../credential-deny-rules.md) v1.6,
-`.claude/settings.json`, `.cursor/cli.json`, the REQ-HRN-282 and
-REQ-BLD-116 check (`tools/repo-check/src/harness-permissions.ts` and its
-test), and `docs/features.json` (`F-HRN-014` `passing`, `F-HRN-015` `failing`
-for REQ-HRN-283 and 284).
+`.claude/settings.json`, `.cursor/cli.json`, the check for REQ-BLD-116 and
+the since-superseded REQ-HRN-282, now REQ-HRN-080
+(`tools/repo-check/src/harness-permissions.ts` and its test), and
+`docs/features.json` (`F-HRN-014` `passing`, `F-HRN-015` `failing` for
+REQ-HRN-283 and 284).
 
 Still needed for v1.10, in implementation:
 
@@ -154,14 +165,16 @@ removal of `tools/agent-hooks/src/check-on-stop.ts`,
 `.agents/hooks.json` (`tools/agent-sync/src/sync.ts`),
 `tools/agent-hooks/src/agy-hook.ts`,
 `tools/repo-check/src/harness-hooks.ts` (`REQ-HRN-285` to `287`),
-`tools/agent-hooks/src/session-context.ts` (`REQ-HRN-288`),
+`tools/agent-hooks/src/session-context.ts` (the since-superseded
+`REQ-HRN-288`, now `REQ-HRN-292`),
 `docs/features.json` and `docs/progress.md`.
 
 Made alongside v1.15 (mission 65ce-4-budgets-and-decisions, in the same
 pull request; D65ce-011):
 
 - `docs/decisions.md` records D65ce-011, and `docs/design-principles.md`
-  cites it (D7141-050).
+  cites it, as the since-superseded D7141-050 required (D2ffd-002 replaced
+  that rule).
 - [RFC-0014](../../../rfcs/0014-harness-evaluation.md): REQ-HRN-152 supersedes
   REQ-HRN-204, raising its always-loaded budget from 24,000 to 36,000
   characters to match REQ-HRN-289.
@@ -176,16 +189,16 @@ pull request; D65ce-011):
 - `tools/agent-hooks/src/session-context.ts`: the 15,000-character cap with
   its truncation marker (REQ-HRN-290 to 292).
 - `tools/harness-eval/src/eval.ts`: the deterministic tier's always-loaded
-  budget at 36,000 characters, tagged RFC-0014 REQ-HRN-152 in place of
+  budget at 36,000 characters, tagged RFC-0014 REQ-HRN-152 replacing
   REQ-HRN-204.
 - `agents/rules/harness.md` (`HRN-5`) and `agents/prompts/rfc-writer.md`:
-  the 36,000-character budget and REQ-HRN-289 in place of 24,000 and
+  the 36,000-character budget replacing 24,000, and REQ-HRN-289 replacing
   REQ-HRN-275.
 - `agents/prompts/compliance-verifier.md`: the 36,000-character budget
-  and REQ-HRN-289 in place of 24,000 and REQ-HRN-275.
+  replacing 24,000, and REQ-HRN-289 replacing REQ-HRN-275.
 - `tools/repo-check/src/harness-hooks.ts`: `session-context` bindings
-  tagged REQ-HRN-290 in place of REQ-HRN-010.
-- `docs/engineering/agentic-development.md`: REQ-HRN-290 in place of
+  tagged REQ-HRN-290 replacing REQ-HRN-010.
+- `docs/engineering/agentic-development.md`: REQ-HRN-290 replacing
   REQ-HRN-010.
 - `docs/traceability.md`: regenerated for REQ-HRN-289 to 292 and RFC-0014
   REQ-HRN-152.
@@ -196,7 +209,8 @@ Made alongside v1.16 (mission 65ce-4-budgets-and-decisions, in the same
 pull request; D65ce-013):
 
 - `docs/decisions.md` records D65ce-013, and `docs/design-principles.md`
-  P16 cites it (D7141-050), its v1.42 entry moved to
+  P16 cites it, as the since-superseded D7141-050 required (D2ffd-002
+  replaced that rule), its v1.42 entry moved to
   `docs/design-principles-history.md`.
 - `agents/profiles/mission-commander.md`, `doc-reviewer.md`,
   `researcher.md` and `code-reviewer.md`: `budget` 450,000, 300,000,
@@ -215,11 +229,11 @@ missions of RFC-0016, "Changes other documents need"):
   failing every other `mcp__github__` deny (REQ-HRN-080), in the same pull
   request that adds those denies to `agents/` and the generated settings
   (mission 65ce-12-5).
-- Every other file citing REQ-HRN-282 as current (`docs/features.json`,
-  `docs/engineering/credential-deny-rules.md`, RFC-0014,
-  `tools/repo-check`): REQ-HRN-080 in its place (mission 65ce-12-5, v0.0,
-  with its settings change); `agents/rules/harness.md` (`HRN-4`) and
-  RFC-0004 v1.25 (T13, T14, T16 and T24) already do so.
+- Every other file citing the superseded REQ-HRN-282 as current
+  (`docs/features.json`, `docs/engineering/credential-deny-rules.md`,
+  RFC-0014, `tools/repo-check`): REQ-HRN-080 in its place (mission
+  65ce-12-5, v0.0, with its settings change); `agents/rules/harness.md`
+  (`HRN-4`) and RFC-0004 v1.25 (T13, T14, T16 and T24) already do so.
 - `tools/agent-hooks/`: the `pr-preflight` hook and its wiring in
   `.claude/settings.json`, `.cursor/hooks.json` and, after its probe,
   `.agents/hooks.json`; the Hooks table names its file (mission
@@ -230,8 +244,8 @@ missions of RFC-0016, "Changes other documents need"):
   their tests (issue #254, since mission 65ce-17's pull requests merged
   first): `decide-by` for every observe gate, the
   date trigger in `gates:review`, the `decide-by` check in `agents:sync`,
-  and the gates tests renamed from REQ-HRN-262 and 264 to REQ-HRN-082 and
-  081.
+  and the gates tests renamed to REQ-HRN-082, replacing REQ-HRN-262, and
+  REQ-HRN-081, replacing REQ-HRN-264.
 - `docs/engineering/context-profiles.md`, `docs/engineering/rfc-summary.md`
   and `docs/traceability.md`: regenerated.
 

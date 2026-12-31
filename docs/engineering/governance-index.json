@@ -35,7 +35,11 @@
         "REQ-GOV-084",
         "REQ-GOV-085",
         "REQ-GOV-086",
+        "REQ-GOV-087",
+        "REQ-GOV-088",
+        "REQ-GOV-089",
         "REQ-GOV-093",
+        "REQ-GOV-094",
         "REQ-ISS-011"
       ],
       "rationale": "Checking committed decision-log prose for later downstream requirement supersessions or legacy session references contradicts append-only decision immutability (`D2432-001`, `P25`) and creates permanent CI failures on untouched historical rows. Exempting committed decision text from superseded-ID and legacy-RFI checks while blocking stale citations and session RFIs on newly added decision rows and codifying upward-only plain-language reference discipline as `P25` keeps historical records immutable and active references fresh.",
@@ -144,6 +148,25 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D1062-008": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-29",
+      "id": "D1062-008",
+      "linked_issues": [
+        "#424",
+        "#454"
+      ],
+      "linked_requirements": [
+        "REQ-GOV-087",
+        "REQ-GOV-088",
+        "REQ-GOV-089",
+        "REQ-GOV-094"
+      ],
+      "rationale": "Repo-wide reference audits flagged hundreds of historical citations across thirty dated tool-evaluation snapshots that are already exempt from duplicate-sentence checks as point-in-time records (`P17`). Treating dated snapshots as immutable historical archives while keeping `docs/engineering/tool-evaluations/README.md` and directory guides active preserves historical evaluation provenance without forcing rewrites of past records (`P25`).",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2432-001": {
       "active": true,
       "by": "commander",
@@ -152,7 +175,9 @@
       "linked_issues": [],
       "linked_requirements": [
         "REQ-GOV-081",
-        "REQ-GOV-082"
+        "REQ-GOV-082",
+        "REQ-GOV-087",
+        "REQ-GOV-088"
       ],
       "rationale": null,
       "superseded_by": null,
@@ -1394,10 +1419,14 @@
         "REQ-GOV-084",
         "REQ-GOV-085",
         "REQ-GOV-086",
+        "REQ-GOV-087",
+        "REQ-GOV-088",
+        "REQ-GOV-089",
         "REQ-GOV-090",
         "REQ-GOV-091",
         "REQ-GOV-092",
         "REQ-GOV-093",
+        "REQ-GOV-094",
         "REQ-GOV-100",
         "REQ-HAG-001",
         "REQ-HAG-002",
@@ -5607,6 +5636,8 @@
       "linked_requirements": [
         "REQ-GOV-082",
         "REQ-GOV-084",
+        "REQ-GOV-088",
+        "REQ-GOV-094",
         "REQ-HOK-608",
         "REQ-ISS-004",
         "REQ-ISS-007"
@@ -5657,6 +5688,7 @@
       "linked_requirements": [
         "REQ-GOV-051",
         "REQ-GOV-083",
+        "REQ-GOV-089",
         "REQ-GOV-092"
       ],
       "rationale": "Previously, amendments appeared only as prose in newer rows, leaving older rows looking active on inspection and giving `npm run check:refs` (`#424`, `D8326-022`) no clean in-row marker to flag superseded citations, while partial supersession markers create ambiguity about which clauses still bind. Meanwhile, verbatim `Source` quotes often omitted the motivating problem or trade-off behind a ruling. Adding `rationale` and all-or-nothing `superseded_by` makes every decision's active standing, complete effective scope, and reasoning readable in one canonical row.",
@@ -8049,6 +8081,7 @@
       "decisions": [
         "D1062-001",
         "D1062-005",
+        "D1062-008",
         "D2432-001",
         "D2882-019",
         "D2ffd-001",
@@ -8086,19 +8119,19 @@
         "REQ-GOV-075",
         "REQ-GOV-076",
         "REQ-GOV-080",
-        "REQ-GOV-081",
-        "REQ-GOV-082",
-        "REQ-GOV-083",
-        "REQ-GOV-084",
         "REQ-GOV-085",
         "REQ-GOV-086",
+        "REQ-GOV-087",
+        "REQ-GOV-088",
+        "REQ-GOV-089",
         "REQ-GOV-090",
         "REQ-GOV-091",
         "REQ-GOV-092",
-        "REQ-GOV-093"
+        "REQ-GOV-093",
+        "REQ-GOV-094"
       ],
       "retiredReason": null,
-      "status": "failing",
+      "status": "passing",
       "supersededBy": null,
       "tests": [
         "tools/agent-sync/test/sync.test.ts",
@@ -8118,6 +8151,7 @@
         "tools/governance/test/trace.test.ts",
         "tools/md-lint/test/dupes.test.ts",
         "tools/md-lint/test/pr-review-check.test.ts",
+        "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts",
         "tools/repo-check/test/doc-refs.test.ts",
         "tools/repo-check/test/workflows.test.ts"
       ]
@@ -15027,12 +15061,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/ci/test/red-first.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -15592,7 +15622,6 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-086",
         "REQ-BLD-111"
       ]
     },
@@ -16344,8 +16373,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-129",
-        "REQ-SEC-151"
+        "REQ-BLD-129"
       ]
     },
     "REQ-BLD-069": {
@@ -17308,8 +17336,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-112",
-        "REQ-HRN-101"
+        "REQ-BLD-112"
       ]
     },
     "REQ-BLD-087": {
@@ -17357,8 +17384,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-130",
-        "REQ-SEC-151"
+        "REQ-BLD-130"
       ]
     },
     "REQ-BLD-088": {
@@ -17406,8 +17432,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-131",
-        "REQ-SEC-151"
+        "REQ-BLD-131"
       ]
     },
     "REQ-BLD-089": {
@@ -17659,12 +17684,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/repo-check/test/pins.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -17723,8 +17744,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-133",
-        "REQ-SEC-151"
+        "REQ-BLD-133"
       ]
     },
     "REQ-BLD-095": {
@@ -18458,10 +18478,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-030",
-        "REQ-BLD-053",
-        "REQ-BLD-134",
-        "REQ-SEC-161"
+        "REQ-BLD-134"
       ]
     },
     "REQ-BLD-114": {
@@ -18510,8 +18527,7 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-135",
-        "REQ-SEC-160"
+        "REQ-BLD-135"
       ]
     },
     "REQ-BLD-115": {
@@ -19411,12 +19427,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/ci/test/dependency-gate.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -19530,6 +19542,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/repo-check/test/pins.test.ts",
             "tools/repo-check/test/tool-pins.test.ts"
           ],
           "kinds": [
@@ -20452,7 +20465,6 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-191",
         "REQ-BLD-231"
       ]
     },
@@ -20680,7 +20692,6 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-190",
         "REQ-BLD-233"
       ]
     },
@@ -22152,8 +22163,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/ci/test/dependency-gate.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -22208,8 +22223,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/tool-pins.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -22266,8 +22285,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/ci/test/dependency-gate.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -33032,7 +33055,6 @@
       ],
       "rfc": "0000",
       "superseded_by": [
-        "REQ-GOV-015",
         "REQ-GOV-051",
         "REQ-GOV-062",
         "REQ-GOV-073",
@@ -34036,13 +34058,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34055,10 +34077,10 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 136,
+          "line": 148,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34098,13 +34120,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34117,10 +34139,10 @@
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 137,
+          "line": 149,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34158,13 +34180,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34177,10 +34199,10 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 138,
+          "line": 150,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34217,13 +34239,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34236,10 +34258,10 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 139,
+          "line": 151,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34278,13 +34300,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34297,10 +34319,10 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 140,
+          "line": 152,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34336,13 +34358,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34355,10 +34377,10 @@
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 146,
+          "line": 158,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34394,13 +34416,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34413,10 +34435,10 @@
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 147,
+          "line": 159,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34453,13 +34475,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34472,10 +34494,10 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 148,
+          "line": 160,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34513,13 +34535,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34533,10 +34555,10 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 149,
+          "line": 161,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34574,13 +34596,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34594,10 +34616,10 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 150,
+          "line": 162,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34635,13 +34657,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34655,10 +34677,10 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 151,
+          "line": 163,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34698,13 +34720,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34718,10 +34740,10 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 157,
+          "line": 169,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34732,6 +34754,7 @@
             "tools/governance/test/governance-sync.test.ts",
             "tools/governance/test/macos-metadata.test.ts",
             "tools/governance/test/trace.test.ts",
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts",
             "tools/repo-check/test/workflows.test.ts"
           ],
           "kinds": [
@@ -34765,13 +34788,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34784,10 +34807,10 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 158,
+          "line": 170,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34823,13 +34846,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34842,10 +34865,10 @@
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 159,
+          "line": 171,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -34885,13 +34908,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34904,18 +34927,20 @@
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 160,
+          "line": 172,
           "rfc": "0040",
           "status": "Accepted"
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/governance-sync-superseded.test.ts",
             "tools/governance/test/governance-sync.test.ts"
           ],
           "kinds": [
+            "example",
             "property"
           ]
         }
@@ -34943,13 +34968,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -34962,10 +34987,10 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 161,
+          "line": 173,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35003,13 +35028,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -35023,10 +35048,10 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 162,
+          "line": 174,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35064,13 +35089,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -35083,10 +35108,10 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 163,
+          "line": 175,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35122,13 +35147,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -35142,15 +35167,16 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 169,
+          "line": 181,
           "rfc": "0040",
           "status": "Accepted"
         },
         "testExistence": {
           "files": [
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts",
             "tools/repo-check/test/doc-refs.test.ts",
             "tools/repo-check/test/workflows.test.ts"
           ],
@@ -35172,7 +35198,7 @@
       "superseded_by": []
     },
     "REQ-GOV-081": {
-      "active": true,
+      "active": false,
       "decisions": [
         "D1062-001",
         "D2432-001",
@@ -35188,17 +35214,12 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [
-            "F-GOV-003"
-          ],
+          "featureIds": [],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "tracked",
-          "trackingIssues": [
-            "#424",
-            "#454"
-          ]
+          "status": "not-applicable",
+          "trackingIssues": []
         },
         "proof": {
           "tagsRequired": [
@@ -35207,32 +35228,27 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 170,
+          "line": 182,
           "rfc": "0040",
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/repo-check/test/doc-refs.test.ts"
-          ],
-          "kinds": [
-            "example",
-            "property"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
-      "features": [
-        "F-GOV-003"
-      ],
+      "features": [],
       "id": "REQ-GOV-081",
       "proof_tags": [
         "property"
       ],
       "rfc": "0040",
-      "superseded_by": []
+      "superseded_by": [
+        "REQ-GOV-087"
+      ]
     },
     "REQ-GOV-082": {
-      "active": true,
+      "active": false,
       "decisions": [
         "D1062-001",
         "D2432-001",
@@ -35249,17 +35265,12 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [
-            "F-GOV-003"
-          ],
+          "featureIds": [],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "tracked",
-          "trackingIssues": [
-            "#424",
-            "#454"
-          ]
+          "status": "not-applicable",
+          "trackingIssues": []
         },
         "proof": {
           "tagsRequired": [
@@ -35268,31 +35279,27 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 171,
+          "line": 183,
           "rfc": "0040",
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/repo-check/test/doc-refs.test.ts"
-          ],
-          "kinds": [
-            "property"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
-      "features": [
-        "F-GOV-003"
-      ],
+      "features": [],
       "id": "REQ-GOV-082",
       "proof_tags": [
         "property"
       ],
       "rfc": "0040",
-      "superseded_by": []
+      "superseded_by": [
+        "REQ-GOV-088"
+      ]
     },
     "REQ-GOV-083": {
-      "active": true,
+      "active": false,
       "decisions": [
         "D1062-001",
         "D40ff-008",
@@ -35308,17 +35315,12 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [
-            "F-GOV-003"
-          ],
+          "featureIds": [],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "tracked",
-          "trackingIssues": [
-            "#424",
-            "#454"
-          ]
+          "status": "not-applicable",
+          "trackingIssues": []
         },
         "proof": {
           "tagsRequired": [
@@ -35327,31 +35329,27 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 172,
+          "line": 184,
           "rfc": "0040",
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/repo-check/test/doc-refs.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
-      "features": [
-        "F-GOV-003"
-      ],
+      "features": [],
       "id": "REQ-GOV-083",
       "proof_tags": [
         "example"
       ],
       "rfc": "0040",
-      "superseded_by": []
+      "superseded_by": [
+        "REQ-GOV-089"
+      ]
     },
     "REQ-GOV-084": {
-      "active": true,
+      "active": false,
       "decisions": [
         "D1062-001",
         "D40ff-008",
@@ -35367,17 +35365,12 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [
-            "F-GOV-003"
-          ],
+          "featureIds": [],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "tracked",
-          "trackingIssues": [
-            "#424",
-            "#454"
-          ]
+          "status": "not-applicable",
+          "trackingIssues": []
         },
         "proof": {
           "tagsRequired": [
@@ -35386,29 +35379,24 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 173,
+          "line": 185,
           "rfc": "0040",
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/repo-check/test/doc-refs.test.ts"
-          ],
-          "kinds": [
-            "example",
-            "property"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
-      "features": [
-        "F-GOV-003"
-      ],
+      "features": [],
       "id": "REQ-GOV-084",
       "proof_tags": [
         "property"
       ],
       "rfc": "0040",
-      "superseded_by": []
+      "superseded_by": [
+        "REQ-GOV-094"
+      ]
     },
     "REQ-GOV-085": {
       "active": true,
@@ -35423,13 +35411,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -35442,10 +35430,10 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 174,
+          "line": 186,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35481,13 +35469,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -35500,10 +35488,10 @@
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 175,
+          "line": 187,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35526,6 +35514,191 @@
       "rfc": "0040",
       "superseded_by": []
     },
+    "REQ-GOV-087": {
+      "active": true,
+      "decisions": [
+        "D1062-001",
+        "D1062-008",
+        "D2432-001",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-28",
+          "decision": "D1062-002"
+        },
+        "execution": {
+          "verifiedBy": "features:check"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-GOV-003"
+          ],
+          "hasPassingFeature": true
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#424",
+            "#454"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "property"
+          ],
+          "tagsSatisfied": true
+        },
+        "specification": {
+          "line": 188,
+          "rfc": "0040",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts",
+            "tools/repo-check/test/doc-refs.test.ts"
+          ],
+          "kinds": [
+            "example",
+            "property"
+          ]
+        }
+      },
+      "features": [
+        "F-GOV-003"
+      ],
+      "id": "REQ-GOV-087",
+      "proof_tags": [
+        "property"
+      ],
+      "rfc": "0040",
+      "superseded_by": []
+    },
+    "REQ-GOV-088": {
+      "active": true,
+      "decisions": [
+        "D1062-001",
+        "D1062-008",
+        "D2432-001",
+        "D40ff-008",
+        "D8326-024"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-28",
+          "decision": "D1062-002"
+        },
+        "execution": {
+          "verifiedBy": "features:check"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-GOV-003"
+          ],
+          "hasPassingFeature": true
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#424",
+            "#454"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "property"
+          ],
+          "tagsSatisfied": true
+        },
+        "specification": {
+          "line": 189,
+          "rfc": "0040",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts",
+            "tools/repo-check/test/doc-refs.test.ts"
+          ],
+          "kinds": [
+            "property"
+          ]
+        }
+      },
+      "features": [
+        "F-GOV-003"
+      ],
+      "id": "REQ-GOV-088",
+      "proof_tags": [
+        "property"
+      ],
+      "rfc": "0040",
+      "superseded_by": []
+    },
+    "REQ-GOV-089": {
+      "active": true,
+      "decisions": [
+        "D1062-001",
+        "D1062-008",
+        "D40ff-008",
+        "D8efc-001"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-28",
+          "decision": "D1062-002"
+        },
+        "execution": {
+          "verifiedBy": "features:check"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-GOV-003"
+          ],
+          "hasPassingFeature": true
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#424",
+            "#454"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": true
+        },
+        "specification": {
+          "line": 190,
+          "rfc": "0040",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts",
+            "tools/repo-check/test/doc-refs.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
+        }
+      },
+      "features": [
+        "F-GOV-003"
+      ],
+      "id": "REQ-GOV-089",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0040",
+      "superseded_by": []
+    },
     "REQ-GOV-090": {
       "active": true,
       "decisions": [
@@ -35539,13 +35712,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -35559,10 +35732,10 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 181,
+          "line": 197,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35606,13 +35779,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -35625,10 +35798,10 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 182,
+          "line": 198,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35668,13 +35841,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -35688,10 +35861,10 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 183,
+          "line": 199,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35733,13 +35906,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-003"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -35753,10 +35926,10 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
-          "line": 184,
+          "line": 200,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -35777,6 +35950,68 @@
       "proof_tags": [
         "environment",
         "example"
+      ],
+      "rfc": "0040",
+      "superseded_by": []
+    },
+    "REQ-GOV-094": {
+      "active": true,
+      "decisions": [
+        "D1062-001",
+        "D1062-008",
+        "D40ff-008",
+        "D8326-024"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-28",
+          "decision": "D1062-002"
+        },
+        "execution": {
+          "verifiedBy": "features:check"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-GOV-003"
+          ],
+          "hasPassingFeature": true
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#424",
+            "#454"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "property"
+          ],
+          "tagsSatisfied": true
+        },
+        "specification": {
+          "line": 191,
+          "rfc": "0040",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [
+            "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts",
+            "tools/repo-check/test/doc-refs.test.ts"
+          ],
+          "kinds": [
+            "example",
+            "property"
+          ]
+        }
+      },
+      "features": [
+        "F-GOV-003"
+      ],
+      "id": "REQ-GOV-094",
+      "proof_tags": [
+        "property"
       ],
       "rfc": "0040",
       "superseded_by": []
@@ -35814,7 +36049,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 190,
+          "line": 206,
           "rfc": "0040",
           "status": "Accepted"
         },
@@ -51351,12 +51586,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-hooks/test/attest-squash.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -51403,12 +51634,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-hooks/test/attest-check-commit.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -51418,8 +51645,6 @@
       ],
       "rfc": "0007",
       "superseded_by": [
-        "REQ-BLD-054",
-        "REQ-HRN-020",
         "REQ-HRN-102"
       ]
     },
@@ -51697,14 +51922,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-hooks/test/attest-commit-msg.test.ts",
-            "tools/repo-check/test/lefthook.test.ts"
-          ],
-          "kinds": [
-            "environment",
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -51715,9 +51934,6 @@
       ],
       "rfc": "0007",
       "superseded_by": [
-        "REQ-HRN-018",
-        "REQ-HRN-021",
-        "REQ-HRN-024",
         "REQ-HRN-109"
       ]
     },
@@ -51756,12 +51972,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-hooks/test/attest-check-commit.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -51771,7 +51983,6 @@
       ],
       "rfc": "0007",
       "superseded_by": [
-        "REQ-HRN-024",
         "REQ-HRN-108"
       ]
     },
@@ -53805,8 +54016,7 @@
       ],
       "rfc": "0014",
       "superseded_by": [
-        "REQ-HRN-152",
-        "REQ-HRN-275"
+        "REQ-HRN-152"
       ]
     },
     "REQ-HRN-205": {
@@ -56768,7 +56978,6 @@
       ],
       "rfc": "0005",
       "superseded_by": [
-        "REQ-HRN-010",
         "REQ-HRN-291"
       ]
     },
@@ -58161,10 +58370,7 @@
       ],
       "rfc": "0005",
       "superseded_by": [
-        "REQ-BLD-116",
-        "REQ-HRN-080",
-        "REQ-SEC-155",
-        "REQ-SEC-164"
+        "REQ-HRN-080"
       ]
     },
     "REQ-HRN-283": {
@@ -58509,10 +58715,6 @@
       ],
       "rfc": "0005",
       "superseded_by": [
-        "REQ-HRN-010",
-        "REQ-HRN-012",
-        "REQ-HRN-044",
-        "REQ-HRN-056",
         "REQ-HRN-292"
       ]
     },
@@ -60269,12 +60471,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "packages/core/test/ingest-record-properties.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -61468,8 +61666,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "packages/core/test/ingest-record-properties.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -68157,7 +68359,6 @@
       ],
       "rfc": "0015",
       "superseded_by": [
-        "REQ-HRN-012",
         "REQ-PRC-123"
       ]
     },
@@ -68197,8 +68398,7 @@
         },
         "testExistence": {
           "files": [
-            "tools/ci/test/progress-rotate-pr.test.ts",
-            "tools/repo-check/test/progress-rotate.test.ts"
+            "tools/ci/test/progress-rotate-pr.test.ts"
           ],
           "kinds": [
             "example"
@@ -69095,8 +69295,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/ci/test/progress-rotate-pr.test.ts",
+            "tools/repo-check/test/progress-rotate.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -82801,7 +83006,6 @@
       ],
       "rfc": "0004",
       "superseded_by": [
-        "REQ-BLD-055",
         "REQ-SEC-166"
       ]
     },
@@ -83542,12 +83746,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/ci/test/dependency-gate.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -84139,8 +84339,6 @@
       ],
       "rfc": "0009",
       "superseded_by": [
-        "REQ-SEC-024",
-        "REQ-SEC-061",
         "REQ-SEC-265"
       ]
     },
@@ -85026,7 +85224,6 @@
       ],
       "rfc": "0010",
       "superseded_by": [
-        "REQ-SEC-061",
         "REQ-SEC-316"
       ]
     },
@@ -87073,8 +87270,6 @@
         },
         "testExistence": {
           "files": [
-            "packages/cli/test/cli-logging.test.ts",
-            "packages/core/test/logging-events.test.ts",
             "packages/core/test/search.test.ts"
           ],
           "kinds": [
@@ -87184,8 +87379,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "packages/cli/test/cli-logging.test.ts",
+            "packages/core/test/logging-events.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -122077,8 +122277,8 @@
       "file": "rfcs/0040-governance-lifecycle.md",
       "rfc": "0040",
       "status": "Accepted",
-      "superseded_requirements": 0,
-      "version": "1.10"
+      "superseded_requirements": 4,
+      "version": "1.11"
     },
     "0041": {
       "active_requirements": 17,

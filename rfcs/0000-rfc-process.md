@@ -192,7 +192,7 @@ diff and rerun `npm run trace -- --check` (REQ-BLD-037 to 040).
 features (REQ-BLD-049, 138, 139, 201). Verify assertions, results and
 revision independently. Supply missing proof or keep the feature
 `failing` with a linked issue. This tracks the gap without proving it.
-Check stale links under REQ-GOV-052, 053, 081 and, in v0.1, feature
+Check stale links under REQ-GOV-052, 053, 087, 089 and, in v0.1, feature
 dependencies under REQ-BLD-203.
 
 ## Writing and review
@@ -248,14 +248,13 @@ A Proposed successor leaves the active row intact. For an overriding
 decision pending amendment, record the overlap, survivors and RFC owner.
 
 **Transitioned to Accepted `RFC-0040` (`D8efc-001`, `D2ffd-001`, `D1062-002`,
-`#424`, S9):** Accepted [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-051`
-to `090`) alongside [RFC-0016](0016-change-delivery-lifecycle.md)
-(`REQ-DLV-065`) supersedes `REQ-GOV-006` through `015` (preserving separate
-evidence stages per `D2882-019`, deterministic bidirectional indexing,
-check-mode drift detection and actionable recovery reports). Sections
-`### Source records`, `### Impact`, `### Validation` and `### Index` remain
-historically after `#424` retires `docs/engineering/357-*.csv`
-(`REQ-GOV-055`).
+`#424`, S9):** Accepted [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-*`,
+`#424`) alongside [RFC-0016](0016-change-delivery-lifecycle.md) (`REQ-DLV-065`)
+supersedes `REQ-GOV-006` through `015` (preserving separate evidence stages per
+`D2882-019`, deterministic bidirectional indexing, check-mode drift detection
+and actionable recovery reports). Sections `### Source records`, `### Impact`,
+`### Validation` and `### Index` remain historically after `#424` retires
+`docs/engineering/357-*.csv` (`REQ-GOV-055`).
 
 ### Source records
 

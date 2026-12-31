@@ -13,18 +13,20 @@ v1.34 (referenced from
 Made with v1.1 (mission 7141-38, review after): RFC-0001 v1.7
 (REQ-CLI-008; the Biome evaluation's proposals 4 and 5; the approved
 stack; content rendering, D7141-072; RFC-0010's network exception;
-REQ-STO-004 and 005 follow this RFC), RFC-0004 v1.6 (REQ-SEC-151's
-security-fix exception, D7141-070; its threat table maps this RFC's,
-RFC-0009's and RFC-0010's security requirements), RFC-0007 v1.2
-(D7141-065, D7141-077), agentic development v1.6 and methodology v0.7
-(the build hash). RFC-0000 now incorporates the
+REQ-STO-004 and 005 follow this RFC), RFC-0004 v1.6 (the security-fix
+exception of the since-superseded REQ-SEC-151, now REQ-SEC-199,
+D7141-070; its threat table maps this RFC's, RFC-0009's and RFC-0010's
+security requirements), RFC-0007 v1.2 (D7141-065, D7141-077), agentic
+development v1.6 and methodology v0.7 (the build hash). RFC-0000 now
+incorporates the
 [former amendments](../../../rfcs/0008-repository-build-release.md#amendments-to-rfc-0000).
 
 Made since by mission 7141-44 (on `main`): RFC-0002 v1.7 to v1.9 (the
 library's file names, gap G19 of audit 7141-34; the line-hash recipe in
 standard-library Python), RFC-0005 v1.2 (REQ-HRN-016's exemption for the
 release tool's `CHANGELOG.md`, "Bot pull requests") and RFC-0010 v1.2
-(Linux packages are `.deb` only, D7141-059).
+(Linux packages are `.deb` only, under the since-superseded D7141-059,
+now D7141-085).
 
 Made by mission 7141-45 on its branch, `chore/7141-45-repo-sync`, not yet
 on `main` when v1.2 was written: AGENTS.md (the Layout row for `scripts/`
@@ -38,8 +40,9 @@ supported-platform table, REQ-BLD-067, and the update check),
 CONTRIBUTING.md (people sign off under their own address; bots need
 neither trailer) and `PRIVACY.md` (the update check, RFC-0010).
 
-Made since by the session commander: RFC-0004 v1.8 maps REQ-BLD-087,
-088, 091 and 093 (T13), REQ-BLD-089 (T2 and T13) and REQ-BLD-090 and 092
+Made since by the session commander: RFC-0004 v1.8 maps the
+since-superseded REQ-BLD-087, 088 and 093 (now REQ-BLD-233, 131 and 132)
+and REQ-BLD-091 (T13), REQ-BLD-089 (T2 and T13) and REQ-BLD-090 and 092
 (T15); mission 7141-49 wrote the Node and Python records (on `main`
 since root commit `d505f5d`).
 
@@ -55,33 +58,37 @@ README's supported-platform table follow D7141-085 and D7141-095.
 
 Made by mission 7141-54-followups with v1.5: RFC-0001 v1.11 (REQ-CLI-006
 names the `tool-pins.json` floor) and RFC-0004 v1.11 (T13 maps
-REQ-BLD-010, 094 and 096).
+REQ-BLD-010, the since-superseded REQ-BLD-094, now REQ-BLD-133, and the
+since-superseded REQ-BLD-096, now REQ-BLD-120, 121 and 127).
 
 Made by mission 7141-58-rfc8-followup with v1.7: RFC-0004 v1.12 (T13
-maps REQ-BLD-068, T14 maps 095); AGENTS.md (agents configure the GitHub
-MCP server as `github`); README.md (Windows 11 25H2 on x64 stays
-untested); the header comment of `ci.yml` (which jobs belong to
-`platforms.yml`); the zizmor record's "Platforms" rows (Ubuntu 26.04 and
-24.04, D7141-085).
+maps the since-superseded REQ-BLD-068, now REQ-BLD-129, T14 maps 095);
+AGENTS.md (agents configure the GitHub MCP server as `github`); README.md
+(Windows 11 25H2 on x64 stays untested); the header comment of `ci.yml`
+(which jobs belong to `platforms.yml`); the zizmor record's "Platforms"
+rows (Ubuntu 26.04 and 24.04, D7141-085).
 
 Made by mission 7141-60-squash-merge with v1.8 (D7141-103, D7141-104):
-RFC-0007 v1.3 (`attest squash-body` sets the squash commit's author,
-REQ-HRN-100, and `attest check-commit` checks each commit on `main`,
-REQ-HRN-101); RFC-0004 v1.13 (T24 maps REQ-HRN-100 and 101); the decision
-log (D7141-103, D7141-104), the design principles (P18) and the progress
-log; AGENTS.md, CONTRIBUTING.md and agentic development (pull requests
-merge by squash, with `attest squash-body` and `attest check-commit`).
-Its code pull request (#6, merged at 4be661f) added the `attest` tool and
-the `trailers` job's push run in `ci.yml` (RFC-0007 REQ-HRN-101,
-REQ-BLD-086).
+RFC-0007 v1.3 (`attest squash-body` sets the squash commit's author, the
+since-superseded REQ-HRN-100, now REQ-HRN-105, and `attest check-commit`
+checks each commit on `main`, the since-superseded REQ-HRN-101, now
+REQ-HRN-102); RFC-0004 v1.13 (T24 maps both); the decision log (D7141-103,
+D7141-104), the design principles (P18) and the progress log; AGENTS.md,
+CONTRIBUTING.md and agentic development (pull requests merge by squash,
+with `attest squash-body` and `attest check-commit`). Its code pull
+request (#6, merged at 4be661f) added the `attest` tool and the
+`trailers` job's push run in `ci.yml` (the since-superseded RFC-0007
+REQ-HRN-101, now REQ-HRN-102, and the since-superseded REQ-BLD-086, now
+REQ-BLD-112).
 
 Made by mission 7141-62-rfc8-accept with v1.9: `platforms.yml`
 (`report-failure` also reports a cancelled job, REQ-BLD-095); RFC-0004
 v1.14 (T24 maps RFC-0007's REQ-HRN-023; T3, T12, T13 and T21 map
-REQ-BLD-025, 062 and 065); the decision log (D7141-107, this
-acceptance), the design principles (P12), the RFC index (Accepted), the
-progress log and `docs/features.json` (this RFC's features, `failing`
-until their tests pass).
+REQ-BLD-025, 062 and the since-superseded REQ-BLD-065, now REQ-BLD-117,
+118, 124 and 125); the decision log (D7141-107, this acceptance), the
+design principles (P12), the RFC index (Accepted), the progress log and
+`docs/features.json` (this RFC's features, `failing` until their tests
+pass).
 
 Made by mission 7141-73-harness-rfcs with v1.10: RFC-0005 v1.6 (the area
 rules, `verify`, `lint:instructions` and the `test-first` hook), RFC-0014
@@ -97,13 +104,14 @@ Made by mission 305f-15-ci with v1.17, in pull request #47:
 `.github/tool-pins.json`; `.gitignore` (`.tools/`); the `tools/ci`
 workspace (`ci:fetch-tool`, `ci:secret-scan`, `secret-scan`,
 `ci:workflow-lint`, `ci:versions`); `tools/repo-check`'s checks of
-REQ-BLD-009, 010, 030, 053, 093 and 095, with `yaml` 2.9.1 (D7141-136);
-the Node setup action `.github/actions/setup-node`; `ci.yml` and
-`platforms.yml`, which set up Node through it, install gitleaks,
-actionlint and `gh` through `ci:fetch-tool`, scan and lint through the
-contract scripts, run `ci:versions` in the `test` jobs and give
-`report-failure` the pinned `gh` (D7141-093, D7141-113); and
-`docs/features.json` (`F-BLD-090` and new `F-BLD-104` passing).
+REQ-BLD-009, 010, 030, 053 and 095 and the since-superseded REQ-BLD-093,
+now REQ-BLD-132, with `yaml` 2.9.1 (D7141-136); the Node setup action
+`.github/actions/setup-node`; `ci.yml` and `platforms.yml`, which set up
+Node through it, install gitleaks, actionlint and `gh` through
+`ci:fetch-tool`, scan and lint through the contract scripts, run
+`ci:versions` in the `test` jobs and give `report-failure` the pinned
+`gh` (D7141-093, D7141-113); and `docs/features.json` (`F-BLD-090` and
+new `F-BLD-104` passing).
 
 Made in pull request #51 by missions 305f-15-ci and 40ff-7-pr51 with
 v1.18: `.github/workflows/codeql.yml` (`github/codeql-action` v4.39.3
@@ -111,7 +119,7 @@ SHA-pinned, `tools: linked`, `build-mode: none`, uploading to code
 scanning with `contents: read` and `security-events: write` on its one
 job; D7141-119); triage of the three Phase 2 findings in
 `fixtures/synthetic/generators/` (one regex fix and two annotated false
-positives; RFI 305f-5); and
+positives; Df9cf-005); and
 [codeql-action.md](../tool-evaluations/codeql-action.md)
 (RFC-0008 v1.17 and REQ-SEC-160 citations, and pull request #51's
 workflow and triage).
@@ -133,15 +141,17 @@ REQ-BLD-116 in place of superseded REQ-BLD-073; "Signing keys" cites
 RFC-0004 REQ-SEC-155 and 164), alongside the paired session 717a updates
 in the same pull request to [docs/decisions.md](../../decisions.md),
 [docs/design-principles.md](../../design-principles.md) v1.37,
-[RFC-0005](../../../rfcs/0005-agent-harness.md) v1.10 (REQ-HRN-282 to 284),
+[RFC-0005](../../../rfcs/0005-agent-harness.md) v1.10 (the
+since-superseded REQ-HRN-282, now REQ-HRN-080, and REQ-HRN-283 and 284),
 [RFC-0004](../../../rfcs/0004-threat-model.md) v1.22 (T13, T14, T16, T24
 and T26, closing the v1.16 and v1.19 threat-table mapping follow-ups),
 [RFC-0014](../../../rfcs/0014-harness-evaluation.md) v1.4,
 `docs/engineering/credential-deny-rules.md` v1.6, `.claude/settings.json`,
 `.cursor/cli.json`, `docs/features.json` (`F-BLD-073`),
 `tools/repo-check/src/harness-permissions.ts` and
-`tools/repo-check/test/harness-permissions.test.ts` (REQ-HRN-282 and
-REQ-BLD-116's checked-in harness-settings check).
+`tools/repo-check/test/harness-permissions.test.ts` (the checked-in
+harness-settings check of REQ-BLD-116 and the since-superseded
+REQ-HRN-282, now REQ-HRN-080).
 
 Made in pull request #25 (`589619f`):
 `fixtures/synthetic/generators/tsconfig.json` extending
@@ -165,7 +175,8 @@ Made by mission 717a-26-unified-rfc-amendments-and-decisions in v1.22
 [docs/design-principles.md](../../design-principles.md) v1.39,
 [AGENTS.md](../../../AGENTS.md),
 [RFC-0004](../../../rfcs/0004-threat-model.md) v1.24
-(REQ-SEC-166 superseding 151; T13 and T14 updated),
+(the since-superseded REQ-SEC-166, now REQ-SEC-199, replacing 151; T13
+and T14 updated),
 [RFC-0007](../../../rfcs/0007-agent-attestation.md) v1.5 (`/merge`-only
 `merge.yml`), [RFC-0014](../../../rfcs/0014-harness-evaluation.md) v1.6
 (REQ-HRN-150 Plan B toggle and REQ-HRN-151 `pins.yml` >48h schedule check),
@@ -181,7 +192,8 @@ D65ce-041): [RFC-0000](../../../rfcs/0000-rfc-process.md) v1.1 ("Proof tags"),
 
 Made by mission 65ce-27-wave-5f-6-forge in v1.27 (D65ce-018, D65ce-036):
 [RFC-0004](../../../rfcs/0004-threat-model.md) v1.26 (REQ-SEC-199 superseding
-REQ-SEC-166; T13 maps REQ-SEC-199 and REQ-BLD-190, 191 and 194), the
+REQ-SEC-166; T13 maps REQ-SEC-199 and the since-superseded REQ-BLD-190,
+191 and 194, now REQ-BLD-231 to 233), the
 [Forge record](../tool-evaluations/electron-forge.md)
 v1.2 ("D65ce-018 install"), `agents/rules/build.md` and
 `agents/hard-rules.json` (`BLD-1` and `HR-7` check REQ-SEC-199), and
@@ -216,11 +228,12 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 - The end-to-end tier (v0.1, Wave 5F-5a): its runner loads
   `tools/repo-check/src/test-isolation.ts` or gives each run the same
   environment ("Test isolation and the leak check").
-- macOS metadata files (v0.1, D65ce-036): the REQ-BLD-184 skip and test in
-  `tools/repo-check/src/tool-pins.ts` (mission 65ce-23, after mission
-  65ce-27's Forge pull request merges) and `tools/repo-check/src/workflows.ts`
-  (mission 65ce-24), which turn `F-BLD-184` `passing`; the same skip in
-  the `apps/desktop` tests that select repository files by suffix
+- macOS metadata files (v0.1, D65ce-036): the REQ-BLD-235 skip, replacing
+  REQ-BLD-184, and its test in `tools/repo-check/src/tool-pins.ts`
+  (mission 65ce-23, after mission 65ce-27's Forge pull request merges) and
+  `tools/repo-check/src/workflows.ts` (mission 65ce-24), which turn
+  `F-BLD-184` `passing`; the same skip in the `apps/desktop` tests that
+  select repository files by suffix
   (mission 65ce-24); folder ingest in
   [RFC-0003](../../../rfcs/0003-ingest-adapters.md) (D65ce-037, mission
   65ce-25); and each machine's global excludes file in aitools
@@ -238,7 +251,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `tools/repo-check` workflow/action guard (REQ-BLD-119).
 - [RFC-0004](../../../rfcs/0004-threat-model.md) (v0.1, D717a-005): reconcile
   REQ-SEC-160 for maintainer-gated `main`-checkout merge jobs on fork pull
-  requests (T13, T14, T16, T24 and T26 already map REQ-BLD-111 to 116,
+  requests (T13, T14, T16, T24 and T26 already map REQ-BLD-111, 112 and
+  116 and the since-superseded REQ-BLD-113 to 115, now REQ-BLD-134 to 136,
   RFC-0007 REQ-HRN-102 to 104, the four issue-writing jobs and the `mutation`
   and `harness-eval` artifact/cache residual risks as of v1.22).
 - Remaining Phase 3 items for v1.19, v1.22 and RFC-0007 v1.4 (Option B
@@ -248,8 +262,10 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `.github/bot-authors.json` are on `main`): live probe of
   `/collaborators/{actor}/permission` under `GITHUB_TOKEN`, updating
   `merge.yml` and `ci:merge` to `/merge`-only (REQ-BLD-134 to 136,
-  D717a-012, D717a-015), implementing REQ-BLD-128 to 133, and updating
-  `docs/features.json` and `agents/rules/build.md` from superseded IDs.
+  D717a-012, D717a-015), implementing REQ-BLD-128, REQ-BLD-129,
+  REQ-BLD-131 to 133 and REQ-BLD-233, which replaced REQ-BLD-194 (itself
+  replacing REQ-BLD-130), and updating `docs/features.json` and
+  `agents/rules/build.md` from superseded IDs.
 - With the scaffolding (mission 7141-70): `gates.yml` and
   `gates:review` (RFC-0005 REQ-HRN-263, 081); the `check` job's checkout
   with `fetch-depth: 0` in `ci.yml` and `platforms.yml` (REQ-HRN-082);
@@ -293,8 +309,9 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   D717a-005): `npm run repo:settings -- --check` verifying server-side
   rulesets and `release`-environment rules per REQ-BLD-116 (checked-in
   per-harness `permissions.allow` settings per
-  [RFC-0005](../../../rfcs/0005-agent-harness.md) REQ-HRN-282 and
-  `tools/repo-check`'s zero-release-deny check landed with v1.20).
+  [RFC-0005](../../../rfcs/0005-agent-harness.md) REQ-HRN-080, superseding
+  REQ-HRN-282, and `tools/repo-check`'s zero-release-deny check landed with
+  v1.20).
 - `ci.yml` and `platforms.yml`: their other jobs (`check`, the
   platform-matrix jobs, `e2e`, `package`, `bootstrap` and `file-tree`)
   arrive with the scripts they run, the `floor` job setting up its floor
