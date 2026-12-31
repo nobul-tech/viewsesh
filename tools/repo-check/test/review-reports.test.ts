@@ -350,6 +350,38 @@ test('REQ-GOV-032 N43 check:review exits 1 naming the line of an HTML comment, a
   assert.equal(okRes.status, 0, `N43: the same lines inside a code fence must pass; stderr:\n${okRes.stderr}`);
 });
 
+test('REQ-GOV-032 N51 check:review exits 1 naming the line that holds the comment opener <!-- after other text outside a code fence', (t) => {
+  const template = fs.readFileSync(REAL_TEMPLATE_PATH, 'utf8');
+  const reportRel = 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30-16-00.md';
+  // The fourteen passing field lines of the report's own verdict block, hidden after the opener.
+  const validLines = buildValidReport().split('\n');
+  const fenceStart = validLines.indexOf('```text');
+  const hidden = validLines.slice(fenceStart + 1, validLines.indexOf('```', fenceStart + 1));
+  assert.equal(hidden.length, 14, `fixture: the verdict block must hold fourteen field lines; got ${hidden.length}`);
+
+  const cases: readonly [string, string][] = [
+    ['paragraph line ending in the opener', 'Reviewer note before the hidden block <!--'],
+    ['list item whose text starts with the opener', '- <!-- hidden verdict block'],
+  ];
+  for (const [label, opener] of cases) {
+    const content = buildValidReport({ extraSections: ['', opener, ...hidden, '-->'] });
+    const lineNo = content.split('\n').indexOf(opener) + 1;
+    assert.ok(lineNo > 0, `${label}: fixture must hold ${opener}`);
+    const { dir, home } = makeTempTree(t, { 'docs/engineering/reviews/RRR-TEMPLATE.md': template, [reportRel]: content });
+    const res = runReviewCli(['--root', dir, reportRel], home);
+    assertActionableFailure(res, reportRel, dir, home, `N51 ${label}`);
+    assert.ok(res.stderr.includes(`${reportRel}:${lineNo}:`), `N51 ${label}: stderr must name line ${lineNo} of ${reportRel}; got:\n${res.stderr}`);
+  }
+
+  // Positive control: the same lines inside a text fence pass.
+  const fenced = buildValidReport({
+    extraSections: ['', '```text', 'Reviewer note before the hidden block <!--', '- <!-- hidden verdict block', ...hidden, '-->', '```'],
+  });
+  const ok = makeTempTree(t, { 'docs/engineering/reviews/RRR-TEMPLATE.md': template, [reportRel]: fenced });
+  const okRes = runReviewCli(['--root', ok.dir, reportRel], ok.home);
+  assert.equal(okRes.status, 0, `N51: the opener on lines inside a text fence must pass; stderr:\n${okRes.stderr}`);
+});
+
 test('REQ-GOV-032 exits 2 with actionable recovery when RRR-TEMPLATE.md is missing', (t) => {
   const reportRel = 'docs/engineering/reviews/rfcs/0001-sample-spec-review-v1.0-2026-12-30-16-00.md';
   const { dir, home } = makeTempTree(t, {

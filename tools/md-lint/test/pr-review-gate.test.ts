@@ -1,8 +1,8 @@
 // Tests for the REPORT: pull request gate of `npm run ci:doc-review`
 // (tools/md-lint/src/pr-review-check.ts; RFC-0000 REQ-GOV-033, with the
 // hostile-input bounds it shares with REQ-GOV-032; D8efc-002, D1062-001,
-// D40ff-008, P10, P11, REQ-HRN-071; TC-0000-02 P5 to P7, P11, P12, N22 to
-// N38, N44 to N49).
+// D40ff-008, P10, P11, REQ-HRN-071; TC-0000-02 P5 to P7, P11 to P13, N22 to
+// N38, N44 to N49, N51, N52).
 // Unit cases run checkPrReviews against a temporary workspace root (the
 // --files source); --range cases run the command-line entry over temporary
 // Git repositories with a temporary HOME and no inherited GIT_* variables.
@@ -805,4 +805,78 @@ test('REQ-GOV-033 N49 a sibling report still naming a reassigned path fails on t
   });
   const ok = gate(corrected, both, prBody(both, block));
   assert.equal(ok.ok, true, `N49: after the sibling's REPORT: is corrected the gate must pass; got:\n${ok.text}`);
+});
+
+test('REQ-GOV-033 N51 a cited report holding the comment opener <!-- after other text outside a code fence fails the gate on report validation, naming the line', (t) => {
+  const passing = report({ rfc: '0001', slug: 'sample' });
+  assert.ok(passing.endsWith('\n'), 'fixture: the report must end with a newline so appended lines join its last section');
+  const hidden = verdictLines({ rfc: '0001', slug: 'sample' });
+
+  // The opener, fourteen passing field lines and a closing marker, appended to the last section of a passing report.
+  const cases: readonly [string, string][] = [
+    ['paragraph line ending in the opener', 'Reviewer note before the hidden block <!--'],
+    ['list item whose text starts with the opener', '- <!-- hidden verdict block'],
+  ];
+  for (const [label, opener] of cases) {
+    const content = `${passing}${[opener, ...hidden, '-->', ''].join('\n')}`;
+    const openerLine = content.split('\n').indexOf(opener) + 1;
+    const root = baseWorkspace(t, { [R1]: content });
+    assertRejected(
+      gate(root, [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 }))),
+      `N51 ${label}`,
+      [entry(1), /schema/i, new RegExp(`\\bline ${openerLine}\\b`)],
+      [R1],
+    );
+  }
+
+  // Positive control: the same lines inside a text fence pass the gate.
+  const fenced = `${passing}${['```text', 'Reviewer note before the hidden block <!--', '- <!-- hidden verdict block', ...hidden, '-->', '```', ''].join('\n')}`;
+  const okRes = gate(baseWorkspace(t, { [R1]: fenced }), [RFC1], prBody([RFC1], rfcBlock({ REPORT: R1 })));
+  assert.equal(okRes.ok, true, `N51: the opener on lines inside a text fence must pass the gate; got:\n${okRes.text}`);
+});
+
+test('REQ-GOV-033 N52 --range binds a cited report to an added RFC file of its number whose name Git quotes, a double quote or a non-ASCII letter', (t) => {
+  const rfcA = 'rfcs/0001-a.md';
+  const reportA = reportRel('0001', 'a', '1.0', '2026-12-30-19-40');
+  // Each case: the added file name and an ASCII sentinel in it that no diagnostic of the defect may echo.
+  const cases: readonly [string, string, string][] = [
+    ['double quote', 'rfcs/0001-zz-dq-sentinel-"q.md', 'zz-dq-sentinel'],
+    ['non-ASCII letter', 'rfcs/0001-zz-nonascii-sentinel-\u00e9.md', 'zz-nonascii-sentinel'],
+  ];
+  for (const [label, added, sentinel] of cases) {
+    const repo = makeRepo(t, { '.github/bot-authors.json': BOT_AUTHORS, [TEMPLATE_REL]: REAL_TEMPLATE, [rfcA]: rfcFile('0001', '1.0') });
+    const base = repo.git(['rev-parse', 'HEAD']);
+    repo.git(['checkout', '-q', '-b', 'n52', base]);
+    writeTree(repo.dir, { [rfcA]: rfcFile('0001', '1.0', 'Amended.'), [reportA]: report({ rfc: '0001', slug: 'a', ts: '2026-12-30-19-40' }) });
+    repo.git(['add', '--', rfcA, reportA]);
+    // The added RFC enters the tree through the index only, so no working-tree file name holds a double quote (Windows).
+    const blob = repo.git(['hash-object', '-w', '--stdin'], rfcFile('0001', '1.0', 'Added beside a.'));
+    repo.git(['update-index', '--add', '--cacheinfo', `100644,${blob},${added}`]);
+    repo.git(['commit', '-q', '--no-verify', '-m', 'test: n52']);
+    const head = repo.git(['rev-parse', 'HEAD']);
+    const listed = repo.git(['ls-tree', '-z', '--name-only', head, '--', 'rfcs/']).split('\0');
+    assert.ok(listed.includes(added), `N52 ${label}: premise: <head> must hold the added file name verbatim; got ${JSON.stringify(listed)}`);
+
+    // The CLI takes the changed files from git diff --name-status -z over the range, as the pull request job does.
+    const run = runRange(repo, `${base}..${head}`, prBody([], rfcBlock({ TARGET: rfcA, REPORT: reportA })));
+    assert.notEqual(run.status, 0, `N52 ${label}: the added file must be bound to a matching report; stderr:\n${run.stderr}`);
+    const at = run.stderr.indexOf(ENTRY_1_RFC_0001);
+    assert.ok(at >= 0, `N52 ${label}: stderr must cite ${ENTRY_1_RFC_0001}; got:\n${run.stderr}`);
+    assert.equal(run.stderr.slice(at).includes(sentinel), false, `N52 ${label}: the defect must not echo the added file name; got:\n${run.stderr}`);
+    assert.equal(run.stderr.includes(reportA), false, `N52 ${label}: stderr must not echo the cited report path; got:\n${run.stderr}`);
+  }
+});
+
+test('REQ-GOV-033 P13 a short run of field lines after the one passing block is reported as an ignored block and the gate passes', (t) => {
+  const root = baseWorkspace(t, { [R1]: report({ rfc: '0001', slug: 'sample' }) });
+  const shortRun = ['VERDICT: fail', `TARGET: ${RFC1}`, 'ROUND: 1', 'PASSES: 0, 1, 2, 3, 4'];
+  const body = prBody([RFC1], `${rfcBlock({ REPORT: R1 })}\n\n${shortRun.join('\n')}`);
+  const res = gate(root, [RFC1], body);
+  assert.equal(res.ok, true, `P13: one passing block followed by a short run of field lines must pass; got:\n${res.text}`);
+  const runLine = body.split('\n').indexOf('VERDICT: fail') + 1;
+  assert.match(
+    res.text,
+    new RegExp(`\\bline ${runLine}\\b[^\\n]*ignored block`),
+    `P13: the output must name the short run on line ${runLine} as an ignored block; got:\n${res.text}`,
+  );
 });

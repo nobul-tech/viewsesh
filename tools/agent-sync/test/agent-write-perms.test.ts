@@ -239,37 +239,76 @@ test('REQ-HRN-183 real repository generated subagents grant file-write permissio
     assertSubagentWritePermissions(REPO_ROOT, name, true);
 
     // The repository's own canonical prompt, not a fixture, states the write boundary of each role (TC-0005-55 positive).
+    // It is read as the sync check reads it: CRLF to LF, the leading YAML frontmatter stripped, each whitespace run collapsed.
     const promptRel = `agents/prompts/${name}.md`;
-    const prompt = fs.readFileSync(path.join(REPO_ROOT, ...promptRel.split('/')), 'utf8').replace(/\s+/g, ' ');
-    assert.ok(prompt.includes('REQ-HRN-183'), `${promptRel} must cite REQ-HRN-183 at its write boundary`);
-    assert.match(prompt, CALLING_SESSION_RE, `${promptRel} must state that \`git add\`, \`commit\` and \`push\` stay with the calling session or mission`);
+    const body = fs
+      .readFileSync(path.join(REPO_ROOT, ...promptRel.split('/')), 'utf8')
+      .replace(/\r\n/g, '\n')
+      .replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '')
+      .replace(/\s+/g, ' ');
+    assert.ok(body.includes('REQ-HRN-183'), `${promptRel} must cite REQ-HRN-183 in its body, after the YAML frontmatter, at its write boundary`);
+    assert.match(
+      body,
+      CALLING_SESSION_RE,
+      `${promptRel} must state in its body that \`git add\`, \`commit\` and \`push\` stay with the calling session or mission`,
+    );
   }
 });
 
 test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-HRN-183 citation or its calling-session git statement, naming the prompt', (t) => {
-  // TC-0005-55 control 8: input A drops the citation from doc-reviewer, input B drops the calling-session sentence from issue-writer.
-  // Each case: the role, its prompt, the statement its diagnostic must name and the statement it must not name.
-  const cases: readonly [string, string, RegExp, RegExp][] = [
+  // TC-0005-55 control 8: input A drops the citation from doc-reviewer, input B drops the calling-session sentence from issue-writer,
+  // and input C keeps REQ-HRN-183 in the frontmatter description of code-reviewer alone, with the calling-session sentence in its body.
+  // Each case: the role, what it lacks, its prompt, the statement its diagnostic must name and the statement it must not name.
+  const cases: readonly [string, string, string, RegExp, RegExp][] = [
     [
       'doc-reviewer',
+      'REQ-HRN-183 citation',
       makePrompt('doc-reviewer', 'Doc reviewer.', 'docs/engineering/reviews/docs/', { citation: false }),
       /citation|write.boundary/i,
       /calling.session/i,
     ],
-    ['issue-writer', makePrompt('issue-writer', 'Issue writer.', undefined, { callingSession: false }), /calling.session/i, /citation|write.boundary/i],
+    [
+      'issue-writer',
+      'calling-session statement',
+      makePrompt('issue-writer', 'Issue writer.', undefined, { callingSession: false }),
+      /calling.session/i,
+      /citation|write.boundary/i,
+    ],
+    [
+      'code-reviewer',
+      'REQ-HRN-183 citation in its body (frontmatter description only)',
+      makePrompt('code-reviewer', 'Code reviewer (REQ-HRN-183).', 'docs/engineering/reviews/code/', { citation: false }),
+      /citation|write.boundary/i,
+      /calling.session/i,
+    ],
   ];
-  for (const [role, prompt, missing, present] of cases) {
+  // "Write no file": no generated subagent file of any harness appears in the fresh fixture.
+  const generatedPaths = ALL_SUBAGENTS.flatMap((n) => [
+    `.claude/agents/${n}.md`,
+    `.cursor/agents/${n}.md`,
+    `.agents/agents/${n}.md`,
+    `.codex/agents/${n}.toml`,
+  ]);
+  const assertNoGeneratedFile = (dir: string, label: string): void => {
+    const present = generatedPaths.filter((rel) => fs.existsSync(path.join(dir, ...rel.split('/'))));
+    assert.deepEqual(present, [], `${label}: a failed sync must write no file; found ${present.join(', ')}`);
+  };
+  for (const [role, lacks, prompt, missing, present] of cases) {
     const promptRel = `agents/prompts/${role}.md`;
     const { dir, home } = makeFixtureRepo(t, { [promptRel]: prompt });
-    const label = `${promptRel} without its ${role === 'doc-reviewer' ? 'REQ-HRN-183 citation' : 'calling-session statement'}`;
+    const label = `${promptRel} without its ${lacks}`;
 
     const res = runSync(dir, { check: false });
     const errors = res.errors.join('\n');
     assert.equal(res.ok, false, `${label}: runSync must fail; errors:\n${errors}`);
+    assert.deepEqual(res.written, [], `${label}: the failed sync must report no written file; got ${JSON.stringify(res.written)}`);
+    assertNoGeneratedFile(dir, `${label} (runSync)`);
     assert.ok(errors.includes(promptRel), `${label}: errors must name ${promptRel}; got:\n${errors}`);
     assert.match(errors, /REQ-HRN-183/, `${label}: errors must name REQ-HRN-183; got:\n${errors}`);
     assert.match(errors, missing, `${label}: errors must name the missing statement; got:\n${errors}`);
-    const promptErrors = res.errors.filter((e) => e.includes(promptRel)).join('\n');
+    const promptErrorList = res.errors.filter((e) => e.includes(promptRel));
+    assert.equal(promptErrorList.length, 1, `${label}: runSync must give one diagnostic for ${promptRel}; got:\n${errors}`);
+    const promptErrors = promptErrorList.join('\n');
     assert.doesNotMatch(
       promptErrors,
       present,
@@ -285,6 +324,7 @@ test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-H
     assert.notEqual(syncCli.status, 0, `${label}: npm run agents:sync must exit non-zero; stderr:\n${syncCli.stderr}`);
     const checkCli = spawnSync(process.execPath, [SYNC_SCRIPT, '--root', dir, '--check'], { encoding: 'utf8', env });
     assert.notEqual(checkCli.status, 0, `${label}: npm run agents:sync -- --check must exit non-zero; stderr:\n${checkCli.stderr}`);
+    assertNoGeneratedFile(dir, `${label} (CLI sync and --check)`);
     const line = checkCli.stderr.split('\n').find((l) => l.includes(promptRel)) ?? '';
     assert.match(line, /REQ-HRN-183/, `${label}: the --check diagnostic for ${promptRel} must name REQ-HRN-183; got:\n${checkCli.stderr}`);
     assert.match(line, missing, `${label}: the --check diagnostic for ${promptRel} must name the missing statement; got:\n${checkCli.stderr}`);

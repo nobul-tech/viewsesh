@@ -1,6 +1,6 @@
 // Tests for the ## Doc review exemption of persisted review records
 // (tools/md-lint/src/pr-review-check.ts; RFC-0005 REQ-HRN-185 extending
-// REQ-HRN-016; D8efc-002, D1062-001, D40ff-008; TC-0005-57 controls 1 to 5).
+// REQ-HRN-016; D8efc-002, D1062-001, D40ff-008; TC-0005-57 controls 1 to 6).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -126,6 +126,50 @@ test('REQ-HRN-185 a record path with parent segments is normalized before the pr
   const inside = 'docs/engineering/reviews/code/../rfcs/0000-rfc-process-review-v1.10-2026-12-30-16-50.md';
   const insideRes = checkPrDocReviews({ root, changedFiles: [inside], prBody: docBody([]), prAuthorLogin: 'nobul-jose' });
   assert.equal(insideRes.ok, true, `${inside} resolves under rfcs/ and must stay exempt; got:\n${formatPrDocReviewReport(insideRes)}`);
+
+  // The CLI with --files and --doc-only exits 1 naming AGENTS.md.
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-doc-exempt-home-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  delete env.GITHUB_EVENT_PATH;
+  env.HOME = home;
+  env.USERPROFILE = home;
+  const bodyPath = path.join(home, 'body.md');
+  fs.writeFileSync(bodyPath, docBody([]), 'utf8');
+  const cli = spawnSync(process.execPath, [CLI, '--root', root, '--files', escaping, '--body-file', bodyPath, '--author', 'nobul-jose', '--doc-only'], {
+    encoding: 'utf8',
+    env,
+  });
+  assert.equal(cli.status, 1, `CLI --files ${escaping} --doc-only must exit 1; stdout:\n${cli.stdout}\nstderr:\n${cli.stderr}`);
+  assert.ok(cli.stderr.includes('AGENTS.md'), `CLI stderr must name AGENTS.md; got:\n${cli.stderr}`);
+});
+
+test('REQ-HRN-185 TC-0005-57 control (6) a generated-directory path with parent segments is normalized before the prefix match and stays listed when it leaves the directory', (t) => {
+  // The path resolves to AGENTS.md at the repository root, outside the generated .claude/agents/ directory.
+  const escaping = '.claude/agents/../../AGENTS.md';
+  const root = tempRoot(t);
+
+  const res = checkPrDocReviews({ root, changedFiles: [escaping], prBody: docBody([]), prAuthorLogin: 'nobul-jose' });
+  const text = formatPrDocReviewReport(res);
+  assert.equal(res.ok, false, `${escaping} without a verdict must fail; got:\n${text}`);
+  assert.deepEqual(res.exemptFiles, [], `${escaping} must not be reported exempt; exempt: ${res.exemptFiles.join(', ')}`);
+  assert.deepEqual(
+    res.checkedFiles.map((f) => path.posix.normalize(f)),
+    ['AGENTS.md'],
+    `${escaping} must stay listed as AGENTS.md; checked: ${JSON.stringify(res.checkedFiles)}`,
+  );
+  assert.match(text, /\S*AGENTS\.md\b/, `output must name a path ending in AGENTS.md; got:\n${text}`);
+
+  // Positive control: generated paths that stay inside .claude/agents/ stay exempt, with or without a parent segment.
+  for (const rel of ['.claude/agents/doc-reviewer.md', '.claude/agents/../agents/doc-reviewer.md']) {
+    const ok = checkPrDocReviews({ root, changedFiles: [rel], prBody: docBody([]), prAuthorLogin: 'nobul-jose' });
+    assert.equal(ok.ok, true, `${rel} lies in .claude/agents/ and must stay exempt; got:\n${formatPrDocReviewReport(ok)}`);
+    assert.deepEqual(
+      ok.exemptFiles.map((f) => path.posix.normalize(f)),
+      ['.claude/agents/doc-reviewer.md'],
+      `${rel} must be reported exempt; exempt: ${ok.exemptFiles.join(', ')}`,
+    );
+  }
 
   // The CLI with --files and --doc-only exits 1 naming AGENTS.md.
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-doc-exempt-home-'));
