@@ -16,7 +16,7 @@
         "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)",
         "mission M4589-001-docs-and-rfcs (v1.10)"
       ],
-      "chars": 67779,
+      "chars": 66948,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -67,7 +67,6 @@
       "out_links": [
         "0008",
         "0015",
-        "0016",
         "0017",
         "0021",
         "0036",
@@ -615,7 +614,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 169888,
+      "chars": 170209,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -657,7 +656,6 @@
         "D717a-006",
         "D717a-018",
         "D717a-019",
-        "D8326-006",
         "D8326-014",
         "D8326-016",
         "D8efc-002",
@@ -2151,7 +2149,6 @@
       "description": "End-to-end change delivery lifecycle covering pull request metadata, decision rollout, gate transitions, squash merges and audit.",
       "file": "rfcs/0016-change-delivery-lifecycle.md",
       "in_links": [
-        "0000",
         "0004",
         "0005",
         "0007",

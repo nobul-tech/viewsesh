@@ -4,11 +4,25 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0000)
 
-Archived `Versions:` entries (`v1.0` to `v1.7`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.9`, newest first) moved verbatim
 from `RFC-0000` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.9 (2026-12-29, mission M914e-001-rfcs-readme-0000-to-0003) updates
+  `REQ-GOV-023` (frozen ID retained under `D1062-001`/`REQ-GOV-026`, zero
+  behavioral change) and prose lineage wording for `REQ-PRC-012`,
+  `REQ-GOV-006` and `D7141-086`, refreshes superseded `D2432-002`,
+  `Df9cf-050` and `Df9cf-061` citations to `D2ffd-001`, removes retired
+  `357-*.csv` links (`REQ-GOV-055`), rebases the `[plan]` link to
+  `docs/plans/completed/357-rfc-consolidation.md`, aligns the `npm run rfc`
+  supplement prefix note to canonical `TC-`, and archives `v1.6` in
+  `0000-rfc-process-history.md`.
+- v1.8 (2026-12-28, M1062-010) adds `REQ-GOV-029` (paired test-plan negative
+  controls, `D1062-006`), moves `## Test plan` to
+  `0000-rfc-process-test-plan.md` (`TC-0000-01`, `D8326-010`), replaces the
+  rejected `RFC-0038` `TC-` note with `REQ-GOV-018`/`RFC-0040` `REQ-GOV-064`,
+  and archives `v1.5`.
 - v1.7 (2026-12-28, M1062-005) marks `REQ-GOV-006`–`015` superseded by Accepted
   `RFC-0040` (`D1062-002`) and `RFC-0016` `REQ-DLV-065`, splits `REQ-GOV-005`
   in `## Test plan`, updates `RFC-0040` status notes, and archives `v1.4`.

@@ -22,11 +22,11 @@ superseded_by: []
 Versions:
 
 - v1.35 (2026-12-30, missions M4589-001-docs-and-rfcs,
-  Ma642-002-rfc0005-delta, Ma642-013-r3-rfc0005-delta and
-  M3159-003-r4-rfc0005-delta, `#426`) adds `REQ-HRN-183` (file-write
-  permission for every subagent `npm run agents:sync` generates, per-role
-  write boundaries in each role prompt, calling-session commit ownership and
-  a sync invariant on expected output, on-disk output and role prompts,
+  Ma642-002-rfc0005-delta, Ma642-013-r3-rfc0005-delta,
+  M3159-003-r4-rfc0005-delta and M3159-012-r5-rfc0005-delta, `#426`) adds
+  `REQ-HRN-183` (file-write permission for every subagent
+  `npm run agents:sync` generates, per-role write boundaries in each role
+  prompt, calling-session commit ownership and a sync invariant,
   narrowing `REQ-HRN-005`, `041`, `045`, `179`, `271` and `281` under `P19`,
   `D8efc-002`, `D8efc-004`), `REQ-HRN-184` (exempting
   `docs/engineering/reviews/**` from `lint:dupes`, extending `REQ-HRN-014`)
@@ -36,8 +36,9 @@ Versions:
   Motivation sentence, the write-scope check, a per-harness rollback
   (`D2f16-023`) and `T16` residual risk in Security and privacy, and six
   Alternatives entries; reconciles earlier read-only statements; moves
-  Motivation background, the Antigravity allowlist history, "RFC summary"
-  detail and eleven Alternatives entries weighed before `v1.35` to
+  Motivation background, the Antigravity allowlist history, two
+  "Always-loaded text" history clauses, "RFC summary" detail and eleven
+  Alternatives entries weighed before `v1.35` to
   `REF-0005-02` and `REF-0005-07` to `09` to restore `code-agent` `harness`
   room (`D8326-004`); updates `TC-0005-04`,
   `41`, `51` and `52` and adds `TC-0005-55` to `57` (`REQ-GOV-029`); leaves
@@ -188,7 +189,7 @@ to `0035`, plus Accepted `0042`, excluding Rejected `0032`;
 | REQ-HRN-182 | `format-on-edit` and repository hooks shall omit any mandatory two-file `docs/decisions.md`/`docs/design-principles.md` edit parity reminder (`D2ffd-002`, retiring `REQ-HRN-028` and Rejected `RFC-0032`), leaving `docs/design-principles.md` as a standalone constitution enforced by `REQ-HRN-276`'s 24,000-byte `.agents/rules/design-principles.md` cap and reference-integrity checks; if `.agents/rules/design-principles.md` exceeds 24,000 bytes or a retired `REQ-HRN-028` reminder remains active after `#424` implementation, then `npm run agents:sync -- --check` or hook unit tests shall fail naming the file, owner and repair (removing the retired reminder or tightening prose) and direct a rerun (`D40ff-008`). Target v0.0. [example] |
 | REQ-HRN-183 | Narrowing `REQ-HRN-005`, `041`, `045`, `179`, `271` and `281` under `P19` (`D8efc-002`, `D8efc-004`), `npm run agents:sync` shall give every subagent it generates (`doc-reviewer`, `code-reviewer`, `compliance-verifier`, `rfc-reviewer` and `issue-writer`, `hook-writer` once `#354` activates its sync, and each role added later) file-write permission on Claude Code, Cursor, Antigravity and Codex — no `disallowedTools` key in `.claude/agents/*.md`, `readonly: false` in `.cursor/agents/*.md`, `write_file` and `edit_file` in the `tools` allowlist of `.agents/agents/*.md`, and no `sandbox_mode` key, bare or quoted, whose value holds `read-only` in `.codex/agents/*.toml` (OpenCode native generation follows in `#431` / Proposed `RFC-0039`) — and the canonical prompt of each generated role (`agents/prompts/<role>.md`) shall state the role's write boundary, citing `REQ-HRN-183`, and that `git add`, `commit` and `push` stay with the calling session or mission: `code-reviewer`, `compliance-verifier` and `rfc-reviewer` write only review records under `docs/engineering/reviews/` or the caller's scratch directory, `doc-reviewer` edits the Markdown file under review in place (`D7141-049`), and `issue-writer` writes issue bodies in scratch; `npm run agents:sync -- --check` shall assert these write-permission invariants on both the output it expects to generate and the file on disk; if the expected output or the on-disk file of a generated subagent carries a restricting field named in this row, or the on-disk file drifts from its canonical source, then `npm run agents:sync -- --check` shall exit non-zero naming the file and the restricting field or drift and direct the author to repair the sync template or source, run `npm run agents:sync` and rerun `npm run agents:sync -- --check`; if the body of a generated role's canonical prompt, read after its YAML frontmatter with each whitespace run collapsed to one space, holds no `REQ-HRN-183` or no sentence in which `` `git add`, `commit` and `push` `` precede `calling session`, then `npm run agents:sync` and `npm run agents:sync -- --check` shall each exit non-zero and write no file, naming the prompt and the missing statement and directing the author to restore it and rerun `npm run agents:sync -- --check` (`D40ff-008`). Target v0.0. [example] [environment] |
 | REQ-HRN-184 | Extending `REQ-HRN-014` under `P19` (`D8efc-002`), `tools/md-lint/src/generated.ts` (`isDupesExempt`) and `npm run lint:dupes` shall exempt every Markdown file under `docs/engineering/reviews/` (the review records in `rfcs/`, `compliance/`, `code/` and `docs/`, and the shared templates and `README.md` beside them), matching that directory prefix exactly so a sibling such as `docs/engineering/reviews-other/` stays checked, while keeping duplicate 12-word sentence enforcement active across all other non-exempt Markdown files, whether or not a copy of the sentence also lies inside the exempt tree; if two non-exempt Markdown files repeat a 12-word sentence, then `npm run lint:dupes` shall exit non-zero naming each file and line and direct the author to link to the canonical source and rerun `npm run lint:dupes`; if a regression stops exempting a path under `docs/engineering/reviews/` or exempts a path outside it, then the `tools/md-lint` unit tests shall fail naming the path and direct the author to restore the prefix boundary in `isDupesExempt` and rerun those tests (`D40ff-008`). Target v0.0. [example] |
-| REQ-HRN-185 | Extending `REQ-HRN-016` under `P19` (`D8efc-002`, `D1062-001`), `tools/md-lint/src/pr-review-check.ts` shall exempt persisted review records under `docs/engineering/reviews/rfcs/`, `docs/engineering/reviews/compliance/`, `docs/engineering/reviews/code/` and `docs/engineering/reviews/docs/` from the `## Doc review` per-file verdict listing, while `docs/engineering/reviews/RRR-TEMPLATE.md`, `docs/engineering/reviews/README.md` and every other Markdown path outside those four directories that `REQ-HRN-016`, another active requirement or the existing exemption for a release-tool pull request that changes only `docs/progress.md` and `docs/progress-history/YYYY-MM.md` files (`D8326-006`, `RFC-0015` `REQ-PRC-133`) does not already exempt, lookalike prefixes such as `docs/engineering/reviews-other/` included, stay listed, and exempt records shall still pass `npm run lint:md` and `npm run check:review`; if a pull request changes a Markdown file that stays listed and its body records no doc-review verdict for it, then `npm run ci:doc-review` shall exit non-zero naming the file and direct the author to run `agents/prompts/doc-reviewer.md` on it, record the verdict and rerun `npm run ci:doc-review`; if a regression drops a file that stays listed or stops exempting a persisted review record, then the `tools/md-lint` unit tests for `pr-review-check.ts` shall fail naming the path and direct the author to restore the four-directory boundary and rerun those tests (`D40ff-008`). Target v0.0. [example] |
+| REQ-HRN-185 | Extending `REQ-HRN-016` under `P19` (`D8efc-002`, `D1062-001`), `tools/md-lint/src/pr-review-check.ts` shall exempt persisted review records under `docs/engineering/reviews/rfcs/`, `docs/engineering/reviews/compliance/`, `docs/engineering/reviews/code/` and `docs/engineering/reviews/docs/` from the `## Doc review` per-file verdict listing, while `docs/engineering/reviews/RRR-TEMPLATE.md`, `docs/engineering/reviews/README.md` and every other Markdown path outside those four directories that `REQ-HRN-016`, another active requirement or the existing code exemption for a release-tool pull request that changes only `docs/progress.md` and `docs/progress-history/YYYY-MM.md` files (granted by no active requirement; owner `#509`) does not already exempt, lookalike prefixes such as `docs/engineering/reviews-other/` included, stay listed, and exempt records shall still pass `npm run lint:md` and `npm run check:review`; if a pull request changes a Markdown file that stays listed and its body records no doc-review verdict for it, then `npm run ci:doc-review` shall exit non-zero naming the file and direct the author to run `agents/prompts/doc-reviewer.md` on it, record the verdict and rerun `npm run ci:doc-review`; if a regression drops a file that stays listed or stops exempting a persisted review record, then the `tools/md-lint` unit tests for `pr-review-check.ts` shall fail naming the path and direct the author to restore the four-directory boundary and rerun those tests (`D40ff-008`). Target v0.0. [example] |
 | REQ-HRN-250 | `agents/profiles/` shall hold one context profile for each profile of Design, "Context profiles", each a Markdown file whose frontmatter gives `profile` (equal to its file name), `description`, `read-full`, `search` and `budget` (in characters), and whose body holds its reading instructions. [example] |
 | REQ-HRN-251 | If a profile's `read-full` or `search` names a file or heading that does not exist, or a placeholder that Design, "Context profiles" does not define, then `npm run agents:sync` shall fail and name the profile and the entry. [example] |
 | REQ-HRN-252 | If a profile's body is longer than 2,000 characters, then `npm run agents:sync` shall fail and name the profile. [example] |
@@ -1491,8 +1492,9 @@ and the `v1.25` and S3 rollout checklist lives in
   v0.0; no probe here shows a subagent type in `PreToolUse` input on any
   harness (Claude Code documents `agent_type` inside subagents, research
   7141-13; Cursor documents `subagent_type` on `subagentStart` and
-  `subagentStop` only, research 7141-14; Antigravity, Codex and OpenCode
-  have no record), and Antigravity workspace hooks fail open, while the
+  `subagentStop` only, research 7141-14; Antigravity and Codex input
+  carries none, research 40ff-1 and 2882-39; OpenCode has no record), and
+  Antigravity workspace hooks fail open, while the
   write-scope check works on all five harnesses where writes become
   commits, within the blind spots "Security and privacy" records. Revisit
   (owner: session commander) with the per-hook RFCs (`0024` to `0035`) when
@@ -1559,10 +1561,9 @@ residual risk recorded below (`D2432-008`):
   `credential-guard` and the credential deny rules, `corpus-guard`, and
   `test-first` for `src/` files of `packages/`, `apps/` and `tools/`. This
   coverage is unproved per harness: Cursor agent CLI 2.x project-hook
-  loading is open (`#219`), Antigravity `PreToolUse` fails open on a
-  non-zero exit, crash or timeout, and Codex subagent hook firing awaits
-  qualification (`#216`).
-  Those gaps and paths outside the `test-first` scope (`rfcs/`, `docs/`,
+  loading is open (`#219`), Antigravity `PreToolUse` fails open (above),
+  and Codex subagent hook firing awaits qualification (`#216`). Those
+  gaps and paths outside the `test-first` scope (`rfcs/`, `docs/`,
   `agents/`, `.github/`) rely on the next control.
 - **Write-scope check by the calling session:** before staging a round's
   reports, run `git status --porcelain` and `git diff --stat` over the whole
@@ -1591,8 +1592,11 @@ request under a new requirement ID that supersedes `REQ-HRN-183`
 (`D7141-041`), with its test plan row and `docs/features.json` mapping:
 
 1. In `tools/agent-sync/src/sync.ts`, set `readonly: true` on the affected
-   roles, which restores `disallowedTools: [Edit, Write, NotebookEdit]` in
-   Claude Code and `readonly: true` in Cursor, and remove `write_file` and
+   roles among `code-reviewer`, `compliance-verifier` and `rfc-reviewer`
+   (read-only before v1.35; `doc-reviewer` and `issue-writer` were writable
+   before it and stay so), which restores
+   `disallowedTools: [Edit, Write, NotebookEdit]` in Claude Code and
+   `readonly: true` in Cursor, and remove `write_file` and
    `edit_file` from their `tools` lists for Antigravity. Codex is
    prompt-only: its generated TOML sets no `sandbox_mode`, so step 3
    carries the Codex restriction.
@@ -1609,7 +1613,8 @@ request under a new requirement ID that supersedes `REQ-HRN-183`
    `RRR-TEMPLATE.md`, so the reviewer returns its report text and the
    calling session writes the file. Move every active citation of
    `REQ-HRN-183` to the superseding ID (prompts, profiles, skill, RFC-0000,
-   `RRR-TEMPLATE.md`, code and tests; `npm run audit:refs` names each). Each
+   `RRR-TEMPLATE.md`, code and tests; `git grep -n REQ-HRN-183` names each,
+   strings and `.toml` fixtures included). Each
    generated role's prompt then cites that ID and keeps its sentence that
    `git add`, `commit` and `push` stay with the calling session or mission,
    the two texts the retargeted check reads; an affected role's prompt
@@ -1620,15 +1625,17 @@ request under a new requirement ID that supersedes `REQ-HRN-183`
 
 Residual risk (T16, unconfined subagent writes): owner session commander.
 The write-scope check does not see git-ignored paths (`.scratch/`,
-`.test-first-bypass`), files under `.git/`, paths outside the repository or
-a commit the reviewer makes itself; shell writes to these existed before
-v1.35, and the `pre-commit` guard, `pre-push` `npm run check` and pull
-request CI are the backstop. A write under `.git/` can switch off the two
-local ones, which leaves pull request CI as the independent control there.
-Revisit when a harness ships path-scoped write
-allowlists for subagents, when the write-scope check reverts a write outside
-a reviewer's boundary (the calling session reports each revert in its
-hand-back and the session commander files an issue), or when `#431` adds
+`.test-first-bypass`), files under `.git/`, paths outside the repository,
+a commit the reviewer makes itself or a change to a file already modified
+at dispatch (the caller workflow starts each round from a clean tree or a
+recorded status); shell writes to these existed before v1.35, and the
+`pre-commit` guard, `pre-push` `npm run check` and pull request CI are the
+backstop. A write under `.git/` can switch off the two local ones, which
+leaves pull request CI as the independent control there. Revisit when a
+harness ships path-scoped write allowlists for subagents, when the
+write-scope check reverts a write outside a reviewer's boundary (the
+calling session reports each revert in its hand-back and the session
+commander files an issue), or when `#431` adds
 OpenCode generation. The generated Codex TOML sets no `sandbox_mode`, the
 one field `REQ-HRN-183` treats as restricting writes there (`P24`), so the
 same controls apply, and because Codex evaluation launches use
@@ -1636,10 +1643,10 @@ same controls apply, and because Codex evaluation launches use
 disposable-checkout probe (owner: `#216` and `#431`; trigger: the first
 Codex write-qualification run; compensating control: the `--check`
 invariant of `REQ-HRN-183`, which runs in `npm run check` at `pre-push`
-and, through the `tools/agent-sync` tests that run `--check` on the
-repository, under `npm test` in pull request CI; `npm run check` itself,
-`audit:reviews` included, runs in Linux pull request CI once the `check`
-job of `#244` lands).
+and, through the tests of `tools/agent-sync/test/sync.test.ts` that run
+`--check` on the repository, under `npm test` in pull request CI;
+`npm run check` itself, `audit:reviews` included, runs in Linux pull
+request CI once the `check` job of `#244` lands).
 
 ## Test plan
 
@@ -1660,9 +1667,8 @@ Resolved historical questions live in
   release.
 - Are the profile budgets right? Suggested answer: keep them until the
   first generated `context-profiles.md` and RFC-0014's profile probes,
-  then revisit them at the first harness review with their figures.
-  D65ce-011 raised the three within 10% of their caps at `e3a9fdb`
-  (`session-commander`, `rfc-writer`, `code-agent`) by 50% in v1.15.
+  then revisit them at the first harness review with their figures
+  (`REF-0005-01` holds the v1.15 raise).
 - Is 4,000 characters the right area-rule budget? Suggested answer: keep
   it until RFC-0014's behavioural tier compares one area rule at two
   sizes.

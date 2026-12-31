@@ -43,19 +43,22 @@ change, and its templates landing is the trigger that replaces this rule.
 - **Immutability (`REQ-GOV-030`):** A report path is written once; committed
   and earlier-round reports stay as committed. See
   [RRR-TEMPLATE.md](RRR-TEMPLATE.md#filename-and-location).
-- **Write-scope check (`RFC-0005` `REQ-HRN-183`):** Before staging a round's
-  reports, the calling session runs `git status --porcelain` and
+- **Write-scope check (`RFC-0005` `REQ-HRN-183`):** The calling session
+  dispatches a round from a clean tree (`git status --porcelain` prints
+  nothing) or records that output at dispatch and compares against it.
+  Before staging a round's reports, it runs `git status --porcelain` and
   `git diff --stat` over the whole tree, reverts any change other than the
   assigned report paths, counts that run as failed, lists the reverted paths
-  in its hand-back, removes that run's report and reruns it at a later-minute
-  path, following step 3 of the
+  in its hand-back, removes that run's report and reruns it once at a
+  later-minute path, following step 3 of the
   [workflow](RRR-TEMPLATE.md#persistence-and-validation-workflow).
 - **Validation (`D1062-001`, `REQ-GOV-032`):** Run
   `npm run check:review -- <path>` on each persisted RFC review record and
   `npm run audit:reviews` (wired into `npm run check`) for repo-wide
   validation. Both commands load the required section schema directly from
   [RRR-TEMPLATE.md](RRR-TEMPLATE.md). Exit `1` names a report or layout
-  defect and exit `2` a template or usage defect. Linux pull request CI runs
+  defect, exit `2` a template or usage defect and exit `3` an internal
+  error. Linux pull request CI runs
   `audit:reviews` once the `check` job of `#244` lands.
 - **Doc review (`RFC-0005` `REQ-HRN-185`):** Persisted records are exempt
   from the per-file `## Doc review` listing; this file and
