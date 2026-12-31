@@ -1041,13 +1041,14 @@
         "v1.30 by mission 2882-56-isolation",
         "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
       ],
-      "chars": 296356,
+      "chars": 305760,
       "created": "2026-12-09",
       "decisions": [
         "D1062-006",
         "D1062-009",
         "D2432-009",
         "D2882-007",
+        "D2f16-013",
         "D2ffd-001",
         "D2ffd-004",
         "D40ff-004",

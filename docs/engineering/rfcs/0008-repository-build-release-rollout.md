@@ -222,9 +222,11 @@ Needed for v1.42 (#473, D1062-009; v0.0), each with its owner:
   author of the #473 pull request.
 - `npm run ci:local-mac-check` and `tools/ci/src/local-mac-check.ts`
   (REQ-BLD-240, 241); owner: the author of the #473 pull request.
-- Installing and loading the printed LaunchAgent on the maintainer's Mac,
-  after the commander settles the account it runs under (RFC-0008,
-  "Unresolved questions"); owner: the commander.
+- Creating the dedicated standard account on the maintainer's Mac, giving
+  it its runner checkout and `python3`, and installing and loading the
+  printed LaunchDaemon, by the gated steps of RFC-0008, "Scheduled job and
+  its account" (D2f16-013); owner: the commander, whose authentication
+  each step needs. Agents run none of them.
 - A reader that reports a missing, failing or stale local status (#478);
   owner: the session commander. Until it ships he reads `status.json`
   before merging a change that touches macOS paths (REQ-BLD-237).
@@ -232,10 +234,10 @@ Needed for v1.42 (#473, D1062-009; v0.0), each with its owner:
   runner-less required job that opens or updates the issue (REQ-BLD-239,
   #374), one with a macOS job that fails or gets no runner while the
   required jobs pass and no issue opens (REQ-BLD-237), and one run of the
-  local check on the maintainer's Mac under the plist's `PATH`
-  (REQ-BLD-240); owner: the session commander. `F-BLD-050` and
-  `F-BLD-240` stay `failing` until each has an environment test or a
-  recorded run that a later amendment accepts.
+  installed job on the maintainer's Mac, started by `launchctl kickstart`
+  as the dedicated account (REQ-BLD-240); owner: the session commander.
+  `F-BLD-050` and `F-BLD-240` stay `failing` until each has an environment
+  test or a recorded run that a later amendment accepts.
 - `README.md`: its platform notes still say a macOS failure opens an issue
   and call macOS CI-tested; change both to the best-effort jobs and the
   local check; owner: the author of the #473 pull request.

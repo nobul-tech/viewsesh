@@ -1041,7 +1041,9 @@
         "#473",
         "#474"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-BLD-241"
+      ],
       "rationale": "A scheduled job running as the maintainer's user can reach their keychain and home files by path even with a scrubbed environment. A dedicated standard account confines the check to its own home and holds nothing worth stealing, and a separate account from the runner host keeps runner registration credentials out of its reach.",
       "superseded_by": null,
       "supersedes_back": []
@@ -7514,6 +7516,7 @@
     "F-BLD-240": {
       "decisions": [
         "D1062-009",
+        "D2f16-013",
         "D40ff-008"
       ],
       "id": "F-BLD-240",
@@ -22799,6 +22802,7 @@
       "active": true,
       "decisions": [
         "D1062-009",
+        "D2f16-013",
         "D40ff-008"
       ],
       "evidence": {

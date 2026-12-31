@@ -540,7 +540,7 @@ directory that section names.
 | ID | Requirement (EARS) |
 | --- | --- |
 | REQ-BLD-240 | When `npm run ci:local-mac-check` (`tools/ci/src/local-mac-check.ts`) runs, it shall run the stages of Design, "Local macOS check" in order (`clone`, `bootstrap`, `fetch-gitleaks`, `versions`, `test`, `git-preservation`): clone `main` of the public repository anonymously, with no credential helper and no token, into a new temporary directory, then run `scripts/bootstrap.sh`, `npm run ci:fetch-tool -- gitleaks`, `npm run ci:versions`, `npm test` and `npm run test:git-preservation` there with a temporary `HOME` and the allow-listed child environment of that section, which carries no credential variable; it shall write nothing outside that temporary directory except the log file and the status file of that section in the state directory, written on success and on failure, remove the temporary directory before it exits, and exit 0 when every stage passes. If the clone or a later stage fails, then it shall run no later stage, record the failure in the status file and exit 1 with a failure line naming the failed stage, the cloned revision (the word `none` when the clone failed), the stage's exit status and the rerun command; the maintainer then repairs the cause, by a fix-forward pull request for a fault in the code or on the Mac for a fault of the host (no network, a Node or Python release other than the pinned one), and reruns the command until the status reads `ok: true`. If an option is unknown or lacks its value, or names a `--repo` or `--ref` that Design refuses, then it shall run no stage, write nothing, print an error naming the option and exit 2, and the caller corrects the option and reruns (D1062-009, D40ff-008). [example] [environment] |
-| REQ-BLD-241 | On every OS, `npm run ci:local-mac-check -- --print-launchd [--at <HH:MM>] [--state-dir <dir>]` shall print a launchd property list for a per-user LaunchAgent with the fixed label `tech.nobul.viewsesh.local-mac-check` that runs `ci:local-mac-check` from the checkout it is run in, daily at that local time (11:17 by default), with the keys of Design, "Local macOS check" (the Node and npm paths, an environment holding only a `PATH` of the `node`, `git` and `python3` directories followed by the macOS system directories, each once, and `launchd.log` in the state directory), and the `launchctl` commands that install and remove it, and shall write no file, install nothing and start no job; if `--at` is not a valid 24-hour `HH:MM` time, or `--print-launchd` comes with `--repo`, `--ref` or an unknown option, then it shall print nothing but an error naming the option and the expected form and exit 2, and the caller reruns with a corrected option; installing and loading the LaunchAgent stays with the commander (D1062-009, D40ff-008). [example] |
+| REQ-BLD-241 | On every OS, `npm run ci:local-mac-check -- --print-launchd [--at <HH:MM>] [--user <name>] [--repo-root <dir>] [--state-dir <dir>] [--python-dir <dir>]` shall print a launchd property list for a LaunchDaemon of the system domain with the fixed label `tech.nobul.viewsesh.local-mac-check` that runs `ci:local-mac-check` daily at that local time (11:17 by default) as the dedicated standard account `--user` names (`viewsesh-check` by default), with group `staff`, from the checkout `--repo-root` names, with the keys and defaults of Design, "Local macOS check" (`UserName`, `GroupName`, `ProgramArguments` ending in `--`, `--state-dir` and the state directory, `EnvironmentVariables` holding exactly `HOME` and a `PATH` of the Node, `git` and Python directories followed by the macOS system directories, each once, and `launchd.log` in the state directory), followed by the commands of that section that install and remove the job, and shall write no file, install nothing and start no process. If `--at` is not a valid 24-hour `HH:MM` time, `--user` is not a plain short name, a directory option is relative, or `--print-launchd` comes with `--repo`, `--ref` or an unknown option, then it shall print nothing but an error naming the option and the expected form and exit 2, and the caller reruns with a corrected option. Creating the account and installing and loading the job need the commander's authentication and are run by no agent; if the job is found running as the maintainer's user or as an administrator, or the account holds a credential, then the session commander shall have the job stopped (`launchctl bootout`) and record it in an issue, and the commander recreates the account or the job from the documented commands before the check counts as macOS proof again (D1062-009, D2f16-013, D40ff-008). [example] |
 
 ### macOS metadata files
 
@@ -1147,7 +1147,7 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 | `mutation` | REQ-BLD-099, once its tool is approved; `-- --all` mutates every `src/` file of `packages/core` for the nightly run (REQ-BLD-102) |
 | `harness:live`, `harness:eval` | [RFC-0014](0014-harness-evaluation.md)'s live-loading and behavioural tiers (D717a-010) |
 | `harness:scheduled` | RFC-0014's local scheduled run, on the maintainer's Mac and outside CI, started each day by the LaunchAgent installed by the maintainer or an agent (D717a-007; REQ-HRN-238, 239, 241 to 243); `-- --print-launchd [--at <HH:MM>]` prints that LaunchAgent on any OS (REQ-HRN-240) |
-| `ci:local-mac-check` | The local macOS check, on the maintainer's Mac and outside CI (`tools/ci/src/local-mac-check.ts`): an anonymous clone of `main` into a temporary directory, then `scripts/bootstrap.sh`, `ci:fetch-tool -- gitleaks`, `ci:versions`, `npm test` and `npm run test:git-preservation` there under a temporary `HOME` and an allow-listed environment, one log file and one status file in its state directory (REQ-BLD-240); its `ci:` prefix follows the `tools/ci` workspace that holds it, though no workflow runs it; `-- --print-launchd [--at <HH:MM>]` prints its LaunchAgent on any OS and installs nothing (REQ-BLD-241; "Local macOS check"; D1062-009) |
+| `ci:local-mac-check` | The local macOS check, on the maintainer's Mac and outside CI (`tools/ci/src/local-mac-check.ts`): an anonymous clone of `main` into a temporary directory, then `scripts/bootstrap.sh`, `ci:fetch-tool -- gitleaks`, `ci:versions`, `npm test` and `npm run test:git-preservation` there under a temporary `HOME` and an allow-listed environment, one log file and one status file in its state directory (REQ-BLD-240); its `ci:` prefix follows the `tools/ci` workspace that holds it, though no workflow runs it; `-- --print-launchd` prints its scheduled job, a LaunchDaemon that runs as a dedicated standard account, on any OS and installs nothing (REQ-BLD-241; "Local macOS check"; D1062-009) |
 | `harness:status` | Writes RFC-0014's `status.json` from the status, outcome, gate and REQ-BLD-239 issues, on any OS where `gh` is signed in (REQ-HRN-243); `-- --issues`, in `harness-eval.yml`'s `harness-status` job, writes the outcome issues from the `harness-eval` job's artifact, rewrites that job's comment on `Harness evaluation status`, runs the overdue check on the weekly run and opens `Harness review due: <UTC date>` when it is due (REQ-HRN-238, 241, 242, 249); `-- --release <tag>`, in `release.yml`'s `harness-review` job, opens that issue for the release, or comments on the open one (REQ-HRN-208; "CI workflows") |
 | `gates:review` | RFC-0005 REQ-HRN-263: each observe-mode gate's count and threshold; `-- --issues`, in `gates.yml`'s `gate-review` job, opens or comments on `Gate decision due: <gate>` (RFC-0005 REQ-HRN-081) |
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
@@ -1467,7 +1467,15 @@ so no matrix again mixes macOS with another OS. The workflow check resolves
 each job's `runs-on` through its matrix keys, `matrix.include` entries
 included, compares the set of required jobs with `needs` and with the
 results the condition reads, and fails closed on a shape it cannot
-resolve, naming the job and its `runs-on` (REQ-BLD-239).
+resolve, naming the job and its `runs-on` (REQ-BLD-239): a `runs-on` that
+reads a matrix key the job does not define, such as
+`${{ matrix.missing }}`, and one computed outside the file, such as
+`${{ fromJSON(vars.RUNNERS) }}`, are both findings under REQ-BLD-239. Each
+finding carries one ID, so one case never reports twice: `issues: write`
+on a job of `platforms.yml` other than `report-failure` reports under
+REQ-BLD-239, and `issues: write` on a job of any other workflow or at
+workflow level, and `permissions: write-all` anywhere, report under
+REQ-BLD-244.
 
 `bootstrap` and `bootstrap-macos` set `timeout-minutes: 20`
 (REQ-BLD-238). The limit was 15, which the Windows `bootstrap` leg of run
@@ -1719,17 +1727,18 @@ What the check covers, and what it leaves out (P8):
   routes), the end-to-end, packaging or file-tree jobs, or a release's
   smoke run. macOS `[environment]` proofs that name `platforms.yml` rest
   on the best-effort macOS jobs or on a run recorded in a pull request.
-- It runs daily only once the commander has installed and loaded the
-  LaunchAgent, which is a rollout step of
+- It runs daily only once the commander has created the dedicated account
+  and installed and loaded the scheduled job ("Scheduled job and its
+  account" below), which is a rollout step of
   [REF-0008-01](../docs/engineering/rfcs/0008-repository-build-release-rollout.md#ref-0008-01).
   Until then, and whenever the status is missing, failing or more than two
   days old, a run by hand on the Mac carries macOS proof, and the session
   commander reads `status.json` before merging a change that touches macOS
   paths (REQ-BLD-237). Nothing reads `status.json` by itself yet; #478
   adds that reader ("Unresolved questions").
-- Rollback: `launchctl bootout` removes the LaunchAgent, the best-effort
-  jobs keep running, and runs by hand continue; returning macOS to the
-  required jobs takes a decision that replaces D1062-009.
+- Rollback: `sudo launchctl bootout` removes the scheduled job, the
+  best-effort jobs keep running, and runs by hand continue; returning macOS
+  to the required jobs takes a decision that replaces D1062-009.
 
 `npm run ci:local-mac-check` (`tools/ci/src/local-mac-check.ts`,
 REQ-BLD-240) runs these stages in order, as the `test` job of
@@ -1800,7 +1809,7 @@ nothing else outside the temporary directory:
 | File | Content |
 | --- | --- |
 | `status.json` | One JSON object: `schema` (`1`), `ok`, `repo`, `ref`, `revision` (the full commit ID, or `null` when the clone failed), `startedAt` and `finishedAt` (UTC, ISO 8601 with `Z`), `steps` (each stage run, in order, with `name`, `exitCode` and `durationMs`; `clone` is the first entry, with exit code 0 on success or git's exit status when the clone fails, and the later stages follow), `failedStep` (the stage name, or `null`) and `rerun` (`npm run ci:local-mac-check`, the default form; a run with other options is rerun with them) |
-| `check.log` | The stages' combined standard output and error, each stage under a line naming it, one line naming the dropped variables, and a last non-empty line that states the result; after a failure that line names the failed stage, the revision (the word `none` when the clone failed), the exit status and the rerun command |
+| `check.log` | A first line naming the checker's own revision, the commit of the checkout the command runs from, so a runner checkout that lags `main` shows; then the stages' combined standard output and error, each stage under a line naming it, one line naming the dropped variables, and a last non-empty line that states the result; after a failure that line names the failed stage, the revision (the word `none` when the clone failed), the exit status and the rerun command |
 
 When every stage passes, the command writes both files with `ok: true` and
 `failedStep: null`, prints the result line to standard output and exits 0.
@@ -1819,63 +1828,128 @@ opens one. The status and log hold stage names, exit statuses, times, the
 revision and test output only, and only the failure line and the status
 fields are quoted into an issue or pull request (D7141-029).
 
+#### Scheduled job and its account
+
+The scheduled check runs under a dedicated standard macOS account, not
+under the maintainer's own user (D2f16-013). The stages run code from
+`main`, `npm ci` lifecycle scripts included, as whatever user starts them;
+under the maintainer's user that code could reach his login keychain, SSH
+keys and home directory by path, however clean its environment. The
+account, `viewsesh-check` by default, is a standard (non-admin), hidden
+account with home `/Users/viewsesh-check` and login shell
+`/usr/bin/false`. It holds no credential: no keychain item, SSH key, `gh`
+sign-in or token. It is a different account from the one that will host
+the throwaway runner virtual machines of #474 (D1062-010): that account
+will hold runner registration credentials, which code under test must
+never reach, so two accounts keep them apart where one would put them in
+the check's own home.
+
+The job is a LaunchDaemon in the system domain,
+`/Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist`, with
+`UserName` set to the account. A LaunchAgent loads into a logged-in user's
+session, and this account never logs in; `UserName` and `GroupName` apply
+only to services loaded into the system domain (S25). The command keeps
+its option name, `--print-launchd`.
+
 `npm run ci:local-mac-check -- --print-launchd [--at <HH:MM>]
-[--state-dir <dir>]` prints the LaunchAgent that runs the check each day
-and stays read-only: it writes no file, installs nothing and starts no job
-(REQ-BLD-241). It prints the property list and two commands with the user
-ID filled in: to install, copy the plist to
-`~/Library/LaunchAgents/tech.nobul.viewsesh.local-mac-check.plist` and run
-`launchctl bootstrap gui/<uid> ~/Library/LaunchAgents/tech.nobul.viewsesh.local-mac-check.plist`;
-to remove, run
-`launchctl bootout gui/<uid>/tech.nobul.viewsesh.local-mac-check` and
-delete the file. `<uid>` is the numeric user ID where the platform has one
-(`process.getuid`), and the literal text `<uid>` elsewhere, as on Windows,
-so the output is defined on every OS and its test runs on all three; only
-macOS checks the plist with `plutil`. An `--at` value that is not a
-24-hour `HH:MM` time prints an error naming `--at` and `HH:MM`;
-`--print-launchd` beside `--repo`, `--ref` or an unknown option prints an
-error naming that option, since a scheduled run always tests `main` of the
-public repository. Both exit 2 and print nothing else, and the caller
-reruns with a corrected option. `--state-dir <dir>` beside
-`--print-launchd` is carried into `ProgramArguments`, so the scheduled
-runs write `status.json` and `check.log` where `launchd.log` goes.
-Installing and loading the LaunchAgent stays with the commander.
+[--user <name>] [--repo-root <dir>] [--state-dir <dir>]
+[--python-dir <dir>]` prints the property list and the install and remove
+commands below, and stays read-only: it writes no file, installs nothing
+and starts no process (REQ-BLD-241). Its output holds no user ID and is
+the same on every OS for the same options, so its test runs on all three;
+only macOS checks the plist with `plutil`.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--at <HH:MM>` | `11:17`, an hour after RFC-0014's scheduled run | the daily local start time, 24-hour |
+| `--user <name>` | `viewsesh-check` | the account the job runs as |
+| `--repo-root <dir>` | `/Users/<user>/viewsesh` | the account's own checkout, which holds the checker the job runs |
+| `--state-dir <dir>` | `<repo-root>/.git/viewsesh/local-mac-check` | where `status.json`, `check.log` and `launchd.log` go |
+| `--python-dir <dir>` | `/Users/<user>/.local/bin` | the directory that holds the account's `python3` |
+
+A user name that is not a plain short name (`^[a-z_][a-z0-9_-]{0,31}$`), a
+directory option that is relative, an `--at` value that is not a 24-hour
+`HH:MM` time, and `--print-launchd` beside `--repo`, `--ref` or an unknown
+option are each refused: the command prints an error naming the option and
+the expected form, prints nothing else and exits 2, and the caller reruns
+with a corrected option. A scheduled run always tests `main` of the public
+repository.
 
 | Key | Value |
 | --- | --- |
 | `Label` | `tech.nobul.viewsesh.local-mac-check`, after the app ID of "Naming conventions" |
-| `ProgramArguments` | the absolute paths of the Node binary and of npm's CLI script that ran the command, then `run` and `ci:local-mac-check`, followed by `--`, `--state-dir` and the directory when `--state-dir` was given; no shell |
-| `WorkingDirectory` | the checkout's root |
-| `EnvironmentVariables` | `PATH` only: the directories of `node`, `git` and `python3`, each resolved from the `PATH` of the shell that ran the command, in that order, then `/usr/bin`, `/bin`, `/usr/sbin` and `/sbin`, each directory once |
-| `StartCalendarInterval` | `Hour` and `Minute` of `--at`, in local time; 11:17 by default, an hour after RFC-0014's scheduled run |
+| `UserName` | the account, `--user` |
+| `GroupName` | `staff` |
+| `ProgramArguments` | the absolute paths of the Node binary and of npm's CLI script that ran the command, then `run`, `ci:local-mac-check`, `--`, `--state-dir` and the state directory; no shell. The state directory always travels in the arguments, so the scheduled runs write `status.json` and `check.log` beside `launchd.log` |
+| `WorkingDirectory` | the repository root, `--repo-root` |
+| `EnvironmentVariables` | exactly two: `PATH`, holding the Node directory, the `git` directory (both resolved from the `PATH` of the shell that ran the command) and the Python directory, in that order, then `/usr/bin`, `/bin`, `/usr/sbin` and `/sbin`, each directory once; and `HOME`, `/Users/<user>` |
+| `StartCalendarInterval` | `Hour` and `Minute` of `--at`, in local time |
 | `StandardOutPath`, `StandardErrorPath` | both `<state directory>/launchd.log` |
+
+The Node and npm paths come from the shell that prints the plist and must
+be readable by the account: a Node under `/opt/homebrew` or `/usr/local`
+is, and one under the maintainer's home directory is not, in which case
+the job fails to start and the status stops changing (#478).
+
+Setup is a gated sequence. Each step needs the commander's authentication
+(`sudo`), agents document the commands and run none of them, and the
+maintainer or commander runs them once on the Mac (D2f16-013). With the
+default names:
+
+| Step | Command | What it does |
+| --- | --- | --- |
+| 1 | `sudo sysadminctl -addUser viewsesh-check -fullName "viewsesh local check" -shell /usr/bin/false -home /Users/viewsesh-check -password -` | Creates the account as a standard user (no `-admin`) with that home path and a login shell that refuses sign-in; `-password -` asks for the password at a prompt, so it reaches no command line or file (S25) |
+| 2 | `sudo dscl . -create /Users/viewsesh-check IsHidden 1` | Sets the account record's `IsHidden` property, which keeps the account off the login window; `create` and its form are in S25, while `IsHidden` is an account attribute the manual page does not list |
+| 3 | `sudo createhomedir -c -u viewsesh-check` | Creates and fills the home directory of that user for a local home path (S25) |
+| 4 | `sudo -u viewsesh-check -H git clone https://github.com/nobul-tech/viewsesh.git /Users/viewsesh-check/viewsesh` | As the account, with `HOME` set to its home, clones the public repository anonymously into the runner checkout |
+| 5 | `sudo -u viewsesh-check -H npm --prefix /Users/viewsesh-check/viewsesh ci` | As the account, installs the checkout's pinned dependencies, which the checker needs to start |
+| 6 | `sudo -u viewsesh-check -H mkdir -p /Users/viewsesh-check/.local/bin`, then `sudo -u viewsesh-check -H ln -s <python3 of the .python-version release> /Users/viewsesh-check/.local/bin/python3` | Gives the account a `python3` of the pinned release in a directory it owns; the target is an installation the account can read, outside the maintainer's home |
+| 7 | `npm run --silent ci:local-mac-check -- --print-launchd`, saving the property list it prints as `<file>` | Prints the job definition and the commands of steps 8 and 9; run by the maintainer as himself, it writes nothing |
+| 8 | `sudo install -m 644 -o root -g wheel <file> /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist` | Copies the plist into place, owned by `root:wheel` and writable by root alone, so no other account can change what the job runs |
+| 9 | `sudo launchctl bootstrap system /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist` | Loads the job into the system domain, after which it runs daily at the set time (S25) |
+| Start now | `sudo launchctl kickstart system/tech.nobul.viewsesh.local-mac-check` | Starts one run at once, for the first proof after installing (S25) |
+| Remove | `sudo launchctl bootout system/tech.nobul.viewsesh.local-mac-check`, then `sudo rm /Library/LaunchDaemons/tech.nobul.viewsesh.local-mac-check.plist` | Unloads the job and deletes its definition (S25) |
+| Update the runner checkout | `sudo -u viewsesh-check -H git -C /Users/viewsesh-check/viewsesh pull --ff-only`, then step 5 again | Moves the checker to the head of `main`; a manual step, taken when `check.log`'s first line shows a checker revision behind `main` |
+
+A run by hand goes through the account as well:
+`sudo -u viewsesh-check -H npm --prefix /Users/viewsesh-check/viewsesh run ci:local-mac-check`.
+A run under the maintainer's own user is possible and keeps the exposure
+the account removes, so it is for the unit tests with injected stages and
+not for running `main`'s code.
+
+The runner checkout is the account's own, so its state directory sits
+under `/Users/viewsesh-check/viewsesh/.git/`; with the default file modes
+of a clone other accounts of the Mac can read it, which is how the session
+commander and the reader of #478 see `status.json`. It holds stage names,
+exit statuses, times, a revision and test output, and no secret.
 
 `launchd.log` is launchd's file, beside the two files the command writes:
 launchd appends to it what the command prints, one result or failure line
-a run, so it grows by a line a day and the maintainer may delete it at any
-time. The checker script runs from `WorkingDirectory` at whatever commit
-that checkout holds, as RFC-0014's scheduled run does, while every stage
-runs the clone's code; the plist's Node path goes stale when
-`.node-version` moves, and launchd then fails to start the job, which
-shows as a `status.json` that stops changing (#478) until the plist is
-printed and installed again. A Mac asleep at the scheduled time runs the
-job when it wakes, and a run without network fails in the `clone` stage
-(RFC-0014, "Local scheduled run").
+a run, so it grows by a line a day and may be deleted at any time. Every
+stage runs the clone's code, while the checker itself runs at whatever
+commit the runner checkout holds, which is why `check.log` names that
+commit. The plist's Node path goes stale when `.node-version` moves, and
+launchd then fails to start the job, which shows as a `status.json` that
+stops changing (#478) until the plist is printed and installed again. A
+Mac asleep at the scheduled time runs the job when it wakes, and a run
+without network fails in the `clone` stage (RFC-0014, "Local scheduled
+run").
+
+If the job is ever found running as the maintainer's user or as an
+administrator, or the account is found holding a credential, the session
+commander has the job stopped (`sudo launchctl bootout`, the Remove row),
+records it in an issue, and the commander recreates the account or the job
+from the steps above before the check counts as macOS proof again
+(D2f16-013, D40ff-008).
 
 Limits of this version, with their owner (the session commander) and the
 point at which each is revisited:
 
-- The stages run as the maintainer's user inside his login session. The
-  child environment carries no credential, git's credential helpers and
-  its system and global configuration are off, and `HOME` is temporary,
-  yet the login keychain and the files under the real home directory stay
-  reachable by path to any code a stage runs, `npm ci` lifecycle scripts
-  included. Two paths narrow this: a dedicated macOS account without
-  administrator rights, keychain items, `gh` sign-in or SSH keys, under
-  which the LaunchAgent is installed; and the throwaway virtual machines
-  of #474 (D1062-010), the long-term path. Which applies before the
-  LaunchAgent is loaded is the commander's call, and loading it stays his
-  gate ("Unresolved questions").
+- The account shares the Mac with the maintainer. Code a stage runs can
+  read what any standard user can read, world-readable files and the
+  network among them, and nothing of the maintainer's keychain, SSH keys
+  or private home files. The throwaway virtual machines of #474 remove
+  the shared machine (D1062-010).
 - No stage has a time limit, so a stage that hangs under launchd holds
   back later daily runs while the last status stays as it was. Revisit
   with #478, whose two-day staleness report surfaces it, or at the first
@@ -2601,7 +2675,7 @@ v1.34 live in
 `docs/progress.md` (with `docs/engineering/357-*.csv` retired under
 `D2ffd-001`). The v1.42 items (#473), each with its owner, are the
 "Needed for v1.42" list of REF-0008-01: the workflow split, the local
-check, the LaunchAgent load, the status reader (#478), the environment
+check, the account and scheduled-job setup, the status reader (#478), the environment
 proofs, `README.md`, the failure issue's title and #474.
 
 ### Not in this RFC
@@ -2684,7 +2758,8 @@ proofs, `README.md`, the failure issue's title and #474.
 - v1.42, macOS in `platforms.yml` (#473, D1062-009). Chosen: separate
   best-effort macOS jobs, a `report-failure` condition that reads each
   required job's result as other than `success`, and a pull-based check
-  under its own LaunchAgent. Rejected:
+  run by its own scheduled job under a dedicated standard account
+  (D2f16-013). Rejected:
   - Do Nothing: macOS legs without a runner kept failing runs on `main`
     and hid three Windows failures from the report (S23).
   - Keep the matrices and add `== 'abandoned'` to the condition: reports
@@ -2705,12 +2780,20 @@ proofs, `README.md`, the failure issue's title and #474.
     to install, but a product test failure and a harness evaluation would
     share a schedule, a lock and a status file, and the harness run holds
     harness sign-ins the product tests have no use for.
+  - A LaunchAgent under the maintainer's own user: nothing to create and
+    no `sudo`, but code from `main` could then reach his keychain, SSH
+    keys and home files by path (D2f16-013).
+  - One account for the check and for the #474 runner host: one account
+    to create, but the host account will hold runner registration
+    credentials, which the code under test must never reach.
 
   Drawbacks of the choice: macOS failures open no issue and wait for
   someone to read a local file (#478); a revision replaced within a day is
-  tested only as part of a later head; the check runs as the maintainer's
-  user ("Security and privacy"); the split renames the macOS checks; and
-  each new platform job needs a macOS twin. Reversal: the session
+  tested only as part of a later head; the check needs an account, a
+  second checkout and a system job that only the commander can set up, and
+  that checkout is updated by hand; the account still shares the Mac
+  ("Security and privacy"); the split renames the macOS checks; and each
+  new platform job needs a macOS twin. Reversal: the session
   commander proposes returning macOS to the required jobs, or retiring the
   local check, when the throwaway runners of #474 ship and pass review
   (D1062-010).
@@ -2728,7 +2811,7 @@ proofs, `README.md`, the failure issue's title and #474.
   `platforms.yml` finds a Windows or Linux break after the merge and opens
   an issue (REQ-BLD-239). On macOS the GitHub-hosted jobs are best effort
   (REQ-BLD-237), so a macOS break is found by the next run of the local
-  macOS check, daily once its LaunchAgent is loaded and by hand until
+  macOS check, daily once its scheduled job is loaded and by hand until
   then, which records it in its status file (REQ-BLD-240). Nothing reads
   that file by itself yet, so a failing, missing or stale status goes
   unnoticed unless someone looks: the session commander owns that gap and
@@ -2741,24 +2824,33 @@ proofs, `README.md`, the failure issue's title and #474.
   its variables, git's credential helpers and system and global
   configuration off, and no self-hosted runner registration, so no
   workflow, fork or pull request can start work on the Mac (REQ-BLD-240,
-  241; D1062-009, D717a-017; RFC-0004 T26). What remains: the stages run
-  as the maintainer's user in his login session, so code merged to `main`,
-  a compromised dependency's `npm ci` script included, can still reach by
-  path the login keychain when it is unlocked (the Developer ID key and
-  the `viewsesh-notary` profile of "macOS signing"), `~/.ssh`, files under
-  the real home directory, a local corpus among them, and the network.
-  Review before merge (D7141-016) narrows this less than it sounds:
-  required approvals are 0 (D7141-062) and agents merge pin updates
-  (D7141-094). Two paths narrow it further, a dedicated macOS account
-  without administrator rights, keychain items, `gh` sign-in or SSH keys
-  for the LaunchAgent, and the throwaway virtual machines of #474
-  (D1062-010) as the long-term path. Owner: the session commander. The
-  choice is open and is the commander's, made before he loads the
-  LaunchAgent, which stays his gate ("Unresolved questions");
-  [RFC-0004](0004-threat-model.md) lists malware running as the same OS
-  user as out of scope, and its T13 and T16 hold the same exposure for the
-  signing keys and `harness:scheduled`, so mapping REQ-BLD-240 and 241
-  into its threat table follows that choice.
+  241; D1062-009, D717a-017; RFC-0004 T26). A clean environment alone
+  would leave one exposure: run as the maintainer's user, code merged to
+  `main`, a compromised dependency's `npm ci` script included, could reach
+  by path his login keychain when it is unlocked (the Developer ID key and
+  the `viewsesh-notary` profile of "macOS signing"), `~/.ssh` and his
+  private files, a local corpus among them; review before merge
+  (D7141-016) narrows that little while required approvals are 0
+  (D7141-062) and agents merge pin updates (D7141-094). The dedicated
+  account closes it (D2f16-013): the scheduled job, a LaunchDaemon with
+  `UserName` set, runs as a standard, hidden account that holds no
+  keychain item, SSH key, `gh` sign-in or token, cannot read the
+  maintainer's keychain or private home files, and is kept apart from the
+  #474 runner host account, which will hold runner registration
+  credentials. Creating the account and installing and loading the job are
+  gated steps that need the commander's authentication; agents document
+  the commands (Design, "Scheduled job and its account") and run none. What
+  remains, owned by the session commander: the account shares the Mac, so
+  code under test reaches what any standard user reaches, world-readable
+  files and the network among them, and a run by hand under the
+  maintainer's own user keeps the old exposure, which is why such runs go
+  through the account too; the throwaway virtual machines of #474 remove
+  the shared machine (D1062-010). If the job is found running as the
+  maintainer or an administrator, or the account holds a credential, the
+  job is stopped and recreated before it counts as proof again
+  (REQ-BLD-241). [RFC-0004](0004-threat-model.md) maps REQ-BLD-240 and 241
+  in a follow-up amendment, beside the T13 and T16 text on local processes
+  and the signing keys.
 - Six live jobs across six workflows (one per workflow) write issues under
   `tools/repo-check/src/workflows.ts` `allowIssues`: `report-failure`
   (`platforms.yml`), `gate-review` (`gates.yml`, single-job `checkGatesJob`
@@ -2866,9 +2958,10 @@ proofs, `README.md`, the failure issue's title and #474.
   116 in T13, T14, T16 and T24 since v1.22, 117 to 127 in v1.23, 129 to 136
   in T13 and T14 since v1.24, 140 and 141 in T13 since v1.27, 230 to 233 in
   T13 (230 also in T21) since v1.28, and 239 in T14 since v1.33), except
-  240, 241 and 244: the local check's two rows wait on the open account
-  choice of the bullet above, and 244 is the repository-wide form of the
-  one-job limit T14 already describes under 239.
+  240, 241 and 244: the local check's two rows join the threat table in a
+  follow-up amendment of RFC-0004 now that D2f16-013 settles the account,
+  and 244 is the repository-wide form of the one-job limit T14 already
+  describes under 239.
 
 ## Test plan
 
@@ -2969,14 +3062,13 @@ Resolved questions from v1.1 through v1.22 live in
   harness, and #478 decides whether a failing status also opens an issue
   with an owner and a due date. Until it ships, the session commander
   reads the file before merging a change that touches macOS paths.
-- Under which account does the local macOS check's LaunchAgent run? The
-  stages run as that account, so under the maintainer's own account the
-  login keychain and his files stay reachable by path ("Security and
-  privacy"). Suggested answer: a dedicated macOS account without
-  administrator rights, keychain items, `gh` sign-in or SSH keys, until
-  the throwaway virtual machines of #474 replace the check (D1062-010);
-  the commander decides before he loads the LaunchAgent, and RFC-0004's
-  threat table then maps REQ-BLD-240 and 241.
+- Which threat rows of RFC-0004 map the local macOS check (REQ-BLD-240,
+  241)? D2f16-013 settled its account, a dedicated standard one, so the
+  exposure of the maintainer's keychain and home is closed and the shared
+  machine remains ("Security and privacy"). Suggested answer: T13 for the
+  dependency path and T16 for the local process, with the shared-machine
+  residual and #474 as its end, in the RFC-0004 amendment that follows
+  this one. Owner: the session commander.
 - Does `report-failure` stay silent when a run is cancelled as a whole
   before the job starts? GitHub's documentation says `cancelled()` is then
   true (S24); no run of `platforms.yml` has shown it. Suggested answer:
@@ -3094,3 +3186,20 @@ stays in RFC-0008:
   cancelled, or skipped."
   [Workflow cancellation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation):
   "the server re-evaluates if conditions for all currently running jobs."
+- S25: Apple's manual pages and usage text on the maintainer's Mac (macOS
+  27), read with `man` on 2026-12-31 UTC. Archive: none (local system
+  documentation). `launchd.plist(5)`: `UserName` "specifies the user to
+  run the job as. This key is only applicable for services that are loaded
+  into the privileged system domain", and `GroupName` likewise.
+  `launchctl(1)`: "bootstrap | bootout domain-target [service-path
+  service-path2 ...] | service-target", the `system/[service-name]`
+  target, and "kickstart [-kp] service-target". `dscl(1)`: "Usage: create
+  record_path [key [val ...]]", with the example
+  `dscl . -create /Users/www UserShell /usr/bin/false`. `createhomedir(1)`:
+  `-c` "creates home directories for local home paths only" and
+  `-u username` "creates a home directory for a specific user".
+  `sysadminctl` has no manual page on this system; its `-help` text lists
+  `-addUser <user name> [-fullName <full name>] ... [-shell <path to
+  shell>] [-password <user password>] ... [-home <full path to home>]
+  [-admin]` and "Pass '-' instead of password in commands above to request
+  prompt."
