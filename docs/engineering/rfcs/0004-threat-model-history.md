@@ -12,9 +12,9 @@ from `RFC-0004` (`REQ-GOV-016`, `D8326-004`).
 - v1.31 (2026-12-29, mission M914e-002-rfcs-0004-and-0005, `#424`;
   non-behavioral retained-ID cleanup per `D1062-001`): syncs `T7`, `T14`,
   `T16`, `T24`, Summary and Threats note with Accepted
-  [RFC-0040](../../../rfcs/0040-governance-lifecycle.md) (`D1062-002`, `REQ-GOV-061`,
-  `063(a)`, `064`, `071`, `072`, `073`, `074`, `075`, `080`, `085`,
-  `090`–`092`), documenting `<mergeBase>` bot-exemption narrowing
+  [RFC-0040](../../../rfcs/0040-governance-lifecycle.md) (`D1062-002`,
+  `REQ-GOV-061`, `063(a)`, `064`, `071`, `072`, `073`, `074`, `075`, `080`,
+  `085`, `090`–`092`), documenting `<mergeBase>` bot-exemption narrowing
   (`092(2)`/`092(6)`), governance-tool TOCTOU and `REQ-GOV-091` same-PR
   acceptance-row minting residual risks and compiled-index prompt-injection
   boundaries (including `rfc-index.json`); cleans active `check:refs`

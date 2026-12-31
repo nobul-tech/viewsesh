@@ -84,7 +84,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0001-architecture.md` | 320780 | 600000 | 279220 |
 | `rfcs/0002-data-model-provenance-dedup.md` | 335387 | 600000 | 264613 |
 | `rfcs/0003-ingest-adapters.md` | 278963 | 600000 | 321037 |
-| `rfcs/0004-threat-model.md` | 323380 | 600000 | 276620 |
+| `rfcs/0004-threat-model.md` | 323369 | 600000 | 276631 |
 | `rfcs/0005-agent-harness.md` | 417721 | 600000 | 182279 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 261417 | 600000 | 338583 |
 | `rfcs/0007-agent-attestation.md` | 336297 | 600000 | 263703 |
@@ -122,7 +122,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0040-governance-lifecycle.md` | 355913 | 600000 | 244087 |
 | `rfcs/0041-github-issue-governance.md` | 312207 | 600000 | 287793 |
 | `rfcs/0042-hook-issue-preflight.md` | 291180 | 600000 | 308820 |
-| `rfcs/0043-ephemeral-macos-vm-runners.md` | 412451 | 600000 | 187549 |
+| `rfcs/0043-ephemeral-macos-vm-runners.md` | 412387 | 600000 | 187613 |
 
 ## rfc-reviewer
 
@@ -147,7 +147,7 @@ subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4.
 | `rfcs/0001-architecture.md` | 136885 | 360000 | 223115 |
 | `rfcs/0002-data-model-provenance-dedup.md` | 151492 | 360000 | 208508 |
 | `rfcs/0003-ingest-adapters.md` | 95068 | 360000 | 264932 |
-| `rfcs/0004-threat-model.md` | 139485 | 360000 | 220515 |
+| `rfcs/0004-threat-model.md` | 139474 | 360000 | 220526 |
 | `rfcs/0005-agent-harness.md` | 233826 | 360000 | 126174 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 77522 | 360000 | 282478 |
 | `rfcs/0007-agent-attestation.md` | 152402 | 360000 | 207598 |
@@ -185,7 +185,7 @@ subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4.
 | `rfcs/0040-governance-lifecycle.md` | 172018 | 360000 | 187982 |
 | `rfcs/0041-github-issue-governance.md` | 128312 | 360000 | 231688 |
 | `rfcs/0042-hook-issue-preflight.md` | 107285 | 360000 | 252715 |
-| `rfcs/0043-ephemeral-macos-vm-runners.md` | 228556 | 360000 | 131444 |
+| `rfcs/0043-ephemeral-macos-vm-runners.md` | 228492 | 360000 | 131508 |
 
 ## code-agent
 
@@ -209,7 +209,7 @@ area.
 | `ui` | `rfcs/0001-architecture.md#Session view` (11790), `rfcs/0001-architecture.md#Content rendering (D7141-072)` (5442), `rfcs/0011-user-interface.md` (57482) | 74714 | 360000 | 285286 |
 | `cli` | `rfcs/0001-architecture.md#Command line` (4192), `rfcs/0013-application-files-and-logging.md#Requirements` (24083) | 28275 | 360000 | 331725 |
 | `updates` | `rfcs/0010-updates.md` (51813) | 51813 | 360000 | 308187 |
-| `app-security` | `rfcs/0004-threat-model.md` (78553) | 78553 | 360000 | 281447 |
+| `app-security` | `rfcs/0004-threat-model.md` (78542) | 78542 | 360000 | 281458 |
 | `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10781), `rfcs/0008-repository-build-release.md#Requirements` (93102), `rfcs/0008-repository-build-release.md#Design` (149860), `rfcs/0008-repository-build-release.md#Security and privacy` (10011), `rfcs/0040-governance-lifecycle.md#Requirements` (52384), `rfcs/0041-github-issue-governance.md#Requirements` (39806) | 355944 | 360000 | 4056 |
 | `harness` | `rfcs/0005-agent-harness.md` (172894), `rfcs/0007-agent-attestation.md#Requirements` (15446), `rfcs/0014-harness-evaluation.md#Requirements` (37172), `rfcs/0015-agentic-development.md#Requirements` (35173), `rfcs/0016-change-delivery-lifecycle.md#Requirements` (24974), `rfcs/0017-harness-engineering.md` (39127), `rfcs/0023-harness-codex.md#Requirements` (7404), `rfcs/0042-hook-issue-preflight.md#Requirements` (21052) | 353242 | 360000 | 6758 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5697), `rfcs/0008-repository-build-release.md#Test-first gates` (10853), `rfcs/0008-repository-build-release.md#Test isolation` (4711), `rfcs/0015-agentic-development.md#Verification` (4503), `fixtures/AGENTS.md` (1758) | 27522 | 360000 | 332478 |

@@ -49,8 +49,8 @@ Versions:
   authorization of a killed setup step, the helper's local escalation
   trigger, the gateway list as a snapshot, unread refused jobs, the
   twice-pinned releases and the missing per-request time limit; adds
-  the `T28` sentence to the Threats note and the
-  persistent runner bullet to `## Alternatives`; archives `v1.31` in
+  the `T28` sentence to the Threats note and the persistent runner
+  bullet to `## Alternatives`; archives `v1.31` in
   `0004-threat-model-history.md`.
 - v1.33 (2026-12-30, `#473`; no requirement changed, `D7141-041`): maps
   RFC-0008 `REQ-BLD-239` in place of superseded `REQ-BLD-095` in `T14`
@@ -271,9 +271,9 @@ job that holds `id-token: write` (one `main`-scoped federation rule only):
 reversed D717a-001; T27 holds the abuse of that review
 ([RFC-0016](0016-change-delivery-lifecycle.md#automated-api-review)); T28
 holds the threats of the throwaway macOS VM runners of Proposed
-[RFC-0043](0043-ephemeral-macos-vm-runners.md)
-(#474), which keep the persistent host runner of T26 and D717a-017 out. The
-table also maps the security requirements of
+[RFC-0043](0043-ephemeral-macos-vm-runners.md) (#474), which keep the
+persistent host runner of T26 and D717a-017 out. The table also maps the
+security requirements of
 [RFC-0005](0005-agent-harness.md), [RFC-0007](0007-agent-attestation.md),
 [RFC-0008](0008-repository-build-release.md), RFC-0014, RFC-0016,
 [RFC-0021](0021-developer-experience-and-releases.md) (release-publication
@@ -305,7 +305,6 @@ T16); REQ-SEC-150's check covers `REQ-SEC` IDs only.
   the signing credentials, transcripts and the corpus. Throwaway VMs under
   a separate standard account are proposed instead (T28; D2f16-007,
   D2f16-009; Proposed RFC-0043, pending acceptance).
-  Proposed
   [RFC-0043's alternatives](0043-ephemeral-macos-vm-runners.md#alternatives)
   weigh Do Nothing, a dedicated Mac and the other options, and its
   [switch-off procedure](0043-ephemeral-macos-vm-runners.md#switching-off-and-removal)

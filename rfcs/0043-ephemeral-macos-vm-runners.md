@@ -27,27 +27,24 @@ superseded_by: []
 
 Versions:
 
-- v1.0 (2026-12-31, missions M469f-004-rfc-amendments,
-  M469f-008-rfc-sec-move, M469f-009-rfc-round2-revision,
-  M7a31-002-rfc-round3-revision, M7a31-003-rfc-setup-automation,
-  M7a31-006-rfc-round4-revision, M7a31-007-rfc-473-refresh and
-  M7a31-009-rfc-round5-revision,
-  `#474`; `D1062-010`, `D2f16-005` to `009`, `D2f16-013`, `D2f16-015`,
-  `D2f16-018` to `020`, `D2f16-024`, `D2f16-025`) states the first
-  proposal, target
-  v0.0: 24 requirements between `REQ-VMR-001` and `028` (the security
-  rules are `REQ-VMR-019` to `026`; `REQ-VMR-028` is the `setup` command
-  and the setup guide),
-  the Design with one command table, one preflight table, one records
+- v1.0 (2026-12-31, missions M469f-004-rfc-amendments, M469f-008-rfc-sec-move,
+  M469f-009-rfc-round2-revision, M7a31-002-rfc-round3-revision,
+  M7a31-003-rfc-setup-automation, M7a31-006-rfc-round4-revision,
+  M7a31-007-rfc-473-refresh and M7a31-009-rfc-round5-revision, `#474`;
+  `D1062-010`, `D2f16-005` to `009`, `D2f16-013`, `D2f16-015`, `D2f16-018` to
+  `020`, `D2f16-024`, `D2f16-025`) states the first proposal, target v0.0: 24
+  requirements between `REQ-VMR-001` and `028` (the security rules are
+  `REQ-VMR-019` to `026`; `REQ-VMR-028` is the `setup` command and the setup
+  guide), the Design with one command table, one preflight table, one records
   table, one bring-up list and one setup table, `TC-0043-01` with paired
-  negative controls (`REQ-GOV-029`) and sources `S1` to `S29`; RFC-0004
-  `T28` is the threat mapping. Just-in-time runner configurations give
-  the one-job runner #474 asks for. The text reads against `main` after
-  #473 merged as #507 (`D1062-009`), with S16 at that commit. The last
-  review round (`D2f16-025`) binds qualification to the hook through
-  `qualified.hookSha256`, names the RFC-0008 test-isolation amendment
-  the host tests need, keeps addresses out of the `qualify` summary and
-  states that merged `setup` code runs before any print.
+  negative controls (`REQ-GOV-029`) and sources `S1` to `S29`; RFC-0004 `T28` is
+  the threat mapping. Just-in-time runner configurations give the one-job runner
+  #474 asks for. The text reads against `main` after #473 merged as #507
+  (`D1062-009`), with S16 at that commit. The last review round (`D2f16-025`)
+  binds qualification to the hook through `qualified.hookSha256`, names the
+  RFC-0008 test-isolation amendment the host tests need, keeps addresses out of
+  the `qualify` summary and states that merged `setup` code runs before any
+  print.
 
 ## Summary
 
@@ -284,25 +281,23 @@ network probe of REQ-VMR-024 in `qualify`.
 
 ### Accounts
 
-The controller runs in the logged-in session of `viewsesh-vmhost`, a
-standard account outside the administrator group (D2f16-007). Apple's
-virtualization framework runs VMs only with an unlocked login keychain
-(S3), which is why the session stays logged in; that keychain also holds
-the registration App's key. The account is separate from the maintainer's
-own and from the account under which the local macOS check of #473 runs
-(D2f16-013):
-the check account holds no credential and runs unattended code from `main`
-outside any VM, so it gets no access to the runner account's home, which
-is owner-only and holds the keychain and the state directory (check 3),
-and the runner account gets none to the maintainer's home or the check
-account's files (REQ-VMR-023). Where the hypervisor keeps its image and
-VM store and its control sockets is recorded at its trial (bring-up
-step 4); the design expects them inside the runner account's home, and a
-store or socket found outside it is moved inside or added to check 3 by
-an amendment before the controller lands. No credential of the
-maintainer enters the runner account: the controller reads GitHub only
-through the App's tokens, no GitHub session is opened in that account,
-and the maintainer dispatches qualification trials from his own session.
+The controller runs in the logged-in session of `viewsesh-vmhost`, a standard
+account outside the administrator group (D2f16-007). Apple's virtualization
+framework runs VMs only with an unlocked login keychain (S3), which is why the
+session stays logged in; that keychain also holds the registration App's key.
+The account is separate from the maintainer's own and from the account under
+which the local macOS check of #473 runs (D2f16-013): the check account holds no
+credential and runs unattended code from `main` outside any VM, so it gets no
+access to the runner account's home, which is owner-only and holds the keychain
+and the state directory (check 3), and the runner account gets none to the
+maintainer's home or the check account's files (REQ-VMR-023). Where the
+hypervisor keeps its image and VM store and its control sockets is recorded at
+its trial (bring-up step 4); the design expects them inside the runner account's
+home, and a store or socket found outside it is moved inside or added to check 3
+by an amendment before the controller lands. No credential of the maintainer
+enters the runner account: the controller reads GitHub only through the App's
+tokens, no GitHub session is opened in that account, and the maintainer
+dispatches qualification trials from his own session.
 
 The maintainer starts `run` and `qualify` from a terminal inside the
 runner account's own desktop session, which he reaches by fast user
@@ -345,28 +340,25 @@ permission every App carries beside the one asked; anything more fails
 preflight. The maintainer's own `gh` dispatches and cancels the
 qualification trials, so the App needs no Actions write (S9).
 
-The key's way into the keychain (bring-up step 7): GitHub delivers the
-key as a file the browser downloads (S28), so for the length of that step
-one file copy exists outside the keychain. The maintainer generates the
-key in his own browser session, in his own account, with folder syncing
-off for the download folder; moves the file, with a privileged move he
-authenticates, into the runner account's home as a file only that account
-can read; in the runner account stores it in the login keychain under
-`keychainItem` with a command that takes the file's path or reads
-standard input, so the key is in no process argument or shell history;
-and deletes the file and empties the trash in both accounts. He notes
-the downloaded file's name, which the move keeps. These parts stay by
-hand, by the guide, because the commander ruled that the maintainer
-creates the App and installs the key himself (D2f16-015), so `setup`
-handles no key. Step 9
-searches both homes and their trash for an entry of that name; the
-search compares names only and opens no file, so it reads no other key
-he holds. If the file is found he deletes it; if a copy could have been
-read by another account or reached a synced folder, he generates a new
-key, deletes the old one in the App's settings and repeats the step. A
-copy under another name, or one a backup or local snapshot took while
-the file sat in the download folder (unverified), is outside that
-search; RFC-0004 T28 records it with its owner and trigger.
+The key's way into the keychain (bring-up step 7): GitHub delivers the key as a
+file the browser downloads (S28), so for the length of that step one file copy
+exists outside the keychain. The maintainer generates the key in his own browser
+session, in his own account, with folder syncing off for the download folder;
+moves the file, with a privileged move he authenticates, into the runner
+account's home as a file only that account can read; in the runner account
+stores it in the login keychain under `keychainItem` with a command that takes
+the file's path or reads standard input, so the key is in no process argument or
+shell history; and deletes the file and empties the trash in both accounts. He
+notes the downloaded file's name, which the move keeps. These parts stay by
+hand, by the guide, because the commander ruled that the maintainer creates the
+App and installs the key himself (D2f16-015), so `setup` handles no key. Step 9
+searches both homes and their trash for an entry of that name; the search
+compares names only and opens no file, so it reads no other key he holds. If the
+file is found he deletes it; if a copy could have been read by another account
+or reached a synced folder, he generates a new key, deletes the old one in the
+App's settings and repeats the step. A copy under another name, or one a backup
+or local snapshot took while the file sat in the download folder (unverified),
+is outside that search; RFC-0004 T28 records it with its owner and trigger.
 
 ### Configuration
 
@@ -414,13 +406,12 @@ Forms, for both tables:
 - A megabyte is 1,048,576 bytes and a gigabyte 1,024 megabytes.
 
 Host settings (untracked; `setup host` writes them from the values the
-maintainer enters, or he writes them by hand from the guide). `setup
-host` writes the file aside in the state directory and renames it into
-place, so a reader finds the earlier file or the new one whole. Every
-command that reads these files reads each once, at its start, and works
-from those values
-until it exits; a serving `run` therefore takes changed host settings
-only when it is started again:
+maintainer enters, or he writes them by hand from the guide). `setup host`
+writes the file aside in the state directory and renames it into place, so a
+reader finds the earlier file or the new one whole. Every command that reads
+these files reads each once, at its start, and works from those values until it
+exits; a serving `run` therefore takes changed host settings only when it is
+started again:
 
 | Key | Form |
 | --- | --- |
@@ -454,15 +445,14 @@ Rules, checked with the forms:
 3. Space: `minFreeGb` is at least `vm.diskGb` plus `logCapMb` rounded up
    to a whole gigabyte.
 4. Qualification: `qualified.jobs` is empty unless `qualified.imageSha256`
-   equals `image.sha256`, `qualified.hookSha256` equals
-   `image.hookSha256`, and `image.hookSha256` equals the SHA-256 of
-   the job-started hook file committed in the controller workspace. A
-   pull request that changes the hook, with or without `image.hookSha256`,
-   therefore fails the configuration check unless it empties
-   `qualified.jobs`: the two `qualified` hashes are what the last
-   qualification proved, and only the evidence pull request (step 15)
-   changes them. The image is rebuilt and requalified before a
-   job is listed again ("Bring-up and requalification").
+   equals `image.sha256`, `qualified.hookSha256` equals `image.hookSha256`, and
+   `image.hookSha256` equals the SHA-256 of the job-started hook file committed
+   in the controller workspace. A pull request that changes the hook, with or
+   without `image.hookSha256`, therefore fails the configuration check unless it
+   empties `qualified.jobs`: the two `qualified` hashes are what the last
+   qualification proved, and only the evidence pull request (step 15) changes
+   them. The image is rebuilt and requalified before a job is listed again
+   ("Bring-up and requalification").
 5. Runner age: `image.runnerPublished` lies at least 30 days before
    `image.builtOn` (REQ-VMR-013). This takes the 30-day age of RFC-0004
    REQ-SEC-199 and declines its security-fix exception: when a runner
@@ -504,15 +494,14 @@ Exit statuses, the same for every command:
 | `image-pins` | none | Host check (4); read the image and the inputs; print the keys | The keys are printed | An input is missing or unreadable, or the runner release is younger than 30 days |
 | `setup <step>` | none | The host and account check of the step's row of "Setup" and that section's checkout check (4); print the step's commands; confirm; run them, a part already in place counting as done; invalidate any cached administrator authorization; the row's observation. With `--print`: the same checks (4), then print the commands | The observation holds; with `--print`, the commands are printed | The maintainer declined or gave no answer within ten minutes, a command failed, or the observation does not hold |
 
-- The host check is preflight check 1. Every command but `setup` runs it
-  first and, when it fails, exits 4 naming the check, the finding and
-  the repair, and does nothing else. `setup` runs in its place the check
-  of its step's row of "Setup": the host half of check 1 and the account
-  that row names, then the checkout check, with the same exit 4.
-  `cleanup`, `update`, `status`,
-  `image-pins` and `setup` run no other preflight check; the "Not run
-  by" column of "Preflight checks" says which checks `run`, `qualify`
-  and `self-test` leave out.
+- The host check is preflight check 1. Every command but `setup` runs it first
+  and, when it fails, exits 4 naming the check, the finding and the repair, and
+  does nothing else. `setup` runs in its place the check of its step's row of
+  "Setup": the host half of check 1 and the account that row names, then the
+  checkout check, with the same exit 4. `cleanup`, `update`, `status`,
+  `image-pins` and `setup` run no other preflight check; the "Not run by" column
+  of "Preflight checks" says which checks `run`, `qualify` and `self-test` leave
+  out.
 - `setup` runs no exit-2 gate over the files of REQ-VMR-001, reads no
   state file and writes no record or event, so it never exits 2 or 3.
   Its `host` step writes the host settings and ends by checking them
@@ -526,27 +515,25 @@ Exit statuses, the same for every command:
   `provisioning-failure` or `github-unreachable` record an earlier `run`
   left, since those describe a serving `run` and `qualify` makes its own
   checks.
-- Termination signals. `run` takes no new job, destroys its VM, removes
-  its registration and, when that VM's runner had started, makes the
-  final job lookup before it exits, so the lifecycle it cut short still
-  ends with its job's IDs, a `job-refused` record or a `lookup-missed`
-  event (REQ-VMR-026). A planned stop while the runner waits for a job
-  therefore logs `lookup-missed` with the reason "no job found", which
-  is kept on purpose: the runner may have taken a job in that window,
-  and the event's relay is how that is checked. `qualify` first closes
-  the probe's listener, so
-  that a signal never keeps it open past its 120 seconds, then destroys
-  its VM, removes its registration, makes the same final lookup when
-  that VM's runner had started, deletes the receipt and exits 1, so an
-  interrupted rerun never leaves an earlier receipt standing;
-  when its teardown fails it also writes `teardown-failure`. `update`
-  interrupted during its move exits 1, and check 7 refuses until a
-  later `update` has restored the checkout; `update` deletes at its
-  start an export directory an interrupted run left in the state
-  directory, and `setup host` a host-settings file left aside.
-  `cleanup`, between two removals, exits 1 with the three records left
-  standing. The other commands change nothing a signal could leave half
-  done, `setup` reporting what it had changed as its exit 1 does.
+- Termination signals. `run` takes no new job, destroys its VM, removes its
+  registration and, when that VM's runner had started, makes the final job
+  lookup before it exits, so the lifecycle it cut short still ends with its
+  job's IDs, a `job-refused` record or a `lookup-missed` event (REQ-VMR-026). A
+  planned stop while the runner waits for a job therefore logs `lookup-missed`
+  with the reason "no job found", which is kept on purpose: the runner may have
+  taken a job in that window, and the event's relay is how that is checked.
+  `qualify` first closes the probe's listener, so that a signal never keeps it
+  open past its 120 seconds, then destroys its VM, removes its registration,
+  makes the same final lookup when that VM's runner had started, deletes the
+  receipt and exits 1, so an interrupted rerun never leaves an earlier receipt
+  standing; when its teardown fails it also writes `teardown-failure`. `update`
+  interrupted during its move exits 1, and check 7 refuses until a later
+  `update` has restored the checkout; `update` deletes at its start an export
+  directory an interrupted run left in the state directory, and `setup host` a
+  host-settings file left aside. `cleanup`, between two removals, exits 1 with
+  the three records left standing. The other commands change nothing a signal
+  could leave half done, `setup` reporting what it had changed as its exit 1
+  does.
 - The lock. Its record is written aside and put in place by an exclusive
   create, so it appears complete or not at all, and a dead holder's
   record is replaced by a step only one command can win; the others exit
@@ -621,54 +608,48 @@ wall-clock time with sleep included.
   end a lifecycle. The final job lookup follows the destroy. It is how
   the controller learns which job the runner took when the job began and
   ended between two polls, as a job the hook refuses does.
-- The job lookup lists the repository's runs of any workflow, event or
-  branch that are queued or in progress, keeps those an earlier lookup
-  since the mint listed, adds every run created since the mint, and
-  reads their jobs for one whose runner name is the VM's name (S9, S19).
-  The first lookup is part of the mint step: right after the mint and
-  before the runner starts it lists the queued and in-progress runs and
-  keeps their IDs, reading no job, since no job can carry the runner's
-  name yet. A run that was queued before the mint is therefore in the
-  set even when its job is refused by the hook and the run concludes
-  before the first poll, and a run created between the mint and that
-  listing is in the set as one created since the mint. If the listing
-  fails, a rate-limit answer included, the mint step fails like any
-  other (destroy, remove the registration, new attempt); the rate-limit
-  rule of the request bound below governs poll lookups and the final
-  lookup only.
-  A job counts as a matching job when the API reports this repository,
-  the VM workflow's file, a `push`, `schedule` or `workflow_dispatch`
-  event and the branch `main`. Any other job found
-  writes `job-refused` (REQ-VMR-021). The API fields decide; nothing a
-  job prints or does in its guest can create or prevent the record. A
-  re-run, requested after the mint, of an older run whose job
-  starts and ends between two polls is in no list; its lifecycle ends
-  with a `lookup-missed` event.
-- The lookup's request bound: one lookup makes at most ten API requests,
-  the run lists first (100 runs a page) and then job reads, taking the
-  runs it has waited longest to read first. It reads the jobs of a run
-  that has concluded once and never again, reads a run still in
-  progress again at later lookups, and stops reading other runs once it
-  has found the runner's job. Runs it could not reach wait for the next
-  lookup. A poll lookup shows that the runner has taken no job only
-  when, after the assignment limit has passed, it has read the jobs of
-  every listed run, a run read after it concluded counting as read;
-  while a listed run's jobs are still unread the VM is kept and the
-  lookup asks again at the next poll, as for an unreadable API. The
-  final lookup is complete once it has found the job or has
-  read every listed run's jobs after the destroy, a run read after it
-  concluded counting as read; if a listed run is still unread when the
-  lookup limit ends, the lifecycle ends with `lookup-missed` and the
-  reason "runs unread". At
-  the default poll interval that is at most 240 poll lookups and 2,400
-  of their requests an hour, beside the one first lookup of each mint
-  and the repeats of a final lookup, against the 5,000 an hour of an App
-  installation's tokens (S29), which the read and administration tokens
-  share and which leaves the rest to discovery polling and the mint,
-  runner-list, removal and settings calls. A rate-limit answer to a
-  poll lookup or to the final lookup is an unreadable API: REQ-VMR-006's
-  backoff applies, the VM is kept and the lookup asks again; at the
-  first lookup it fails the mint step, as stated above.
+- The job lookup lists the repository's runs of any workflow, event or branch
+  that are queued or in progress, keeps those an earlier lookup since the mint
+  listed, adds every run created since the mint, and reads their jobs for one
+  whose runner name is the VM's name (S9, S19). The first lookup is part of the
+  mint step: right after the mint and before the runner starts it lists the
+  queued and in-progress runs and keeps their IDs, reading no job, since no job
+  can carry the runner's name yet. A run that was queued before the mint is
+  therefore in the set even when its job is refused by the hook and the run
+  concludes before the first poll, and a run created between the mint and that
+  listing is in the set as one created since the mint. If the listing fails, a
+  rate-limit answer included, the mint step fails like any other (destroy,
+  remove the registration, new attempt); the rate-limit rule of the request
+  bound below governs poll lookups and the final lookup only. A job counts as a
+  matching job when the API reports this repository, the VM workflow's file, a
+  `push`, `schedule` or `workflow_dispatch` event and the branch `main`. Any
+  other job found writes `job-refused` (REQ-VMR-021). The API fields decide;
+  nothing a job prints or does in its guest can create or prevent the record. A
+  re-run, requested after the mint, of an older run whose job starts and ends
+  between two polls is in no list; its lifecycle ends with a `lookup-missed`
+  event.
+- The lookup's request bound: one lookup makes at most ten API requests, the run
+  lists first (100 runs a page) and then job reads, taking the runs it has
+  waited longest to read first. It reads the jobs of a run that has concluded
+  once and never again, reads a run still in progress again at later lookups,
+  and stops reading other runs once it has found the runner's job. Runs it could
+  not reach wait for the next lookup. A poll lookup shows that the runner has
+  taken no job only when, after the assignment limit has passed, it has read the
+  jobs of every listed run, a run read after it concluded counting as read;
+  while a listed run's jobs are still unread the VM is kept and the lookup asks
+  again at the next poll, as for an unreadable API. The final lookup is complete
+  once it has found the job or has read every listed run's jobs after the
+  destroy, a run read after it concluded counting as read; if a listed run is
+  still unread when the lookup limit ends, the lifecycle ends with
+  `lookup-missed` and the reason "runs unread". At the default poll interval
+  that is at most 240 poll lookups and 2,400 of their requests an hour, beside
+  the one first lookup of each mint and the repeats of a final lookup, against
+  the 5,000 an hour of an App installation's tokens (S29), which the read and
+  administration tokens share and which leaves the rest to discovery polling and
+  the mint, runner-list, removal and settings calls. A rate-limit answer to a
+  poll lookup or to the final lookup is an unreadable API: REQ-VMR-006's backoff
+  applies, the VM is kept and the lookup asks again; at the first lookup it
+  fails the mint step, as stated above.
 - Start options: the controller builds every start from one fixed list,
   which a configuration key cannot extend: no window, Softnet networking
   with no allow or expose rule, sound off, clipboard sharing off, USB
@@ -837,11 +818,10 @@ address of the host is outside the rule: the helper's own rule admits globally
 routable IPv4 addresses, the probe opens no listener there, and RFC-0004 T28
 records it; whether the helper gives a guest any IPv6 route is unmeasured, and
 the probe tests the host's IPv6 addresses that lie in the ranges REQ-VMR-024
-names like its others. The gateway address
-is the host's end of the virtual network, so a host service that listens on
-every interface can be reached there; which services answer there is unmeasured,
-and `qualify` lists the gateway ports that answer in its summary, and RFC-0004
-T28 records this reach.
+names like its others. The gateway address is the host's end of the virtual
+network, so a host service that listens on every interface can be reached there;
+which services answer there is unmeasured, and `qualify` lists the gateway ports
+that answer in its summary, and RFC-0004 T28 records this reach.
 
 The gateway list is made from the guest, after the listener has closed
 and within 300 seconds. The guest's probe command tries a TCP connection
@@ -891,18 +871,17 @@ no listener and is listed `untested`. For a globally routable one, IPv4 or IPv6,
 the reason is that a listener there could be reached from beyond the local
 network, the inbound connection from the internet that D2f16-009 excludes; that
 a guest cannot reach such an address stays unproved (RFC-0004 T28). The listener
-is bound to its one address, never to every
-interface. It answers two peers only, the controller's own positive-control
-connection from the host and the guest's address; it closes any other connection
-without reading or writing a byte, names that peer in the owner-only log and
-counts it in the summary. It exists
-for the probe alone: it is closed when the probe ends, at most 120 seconds after
-it opened, and before `qualify` prints the first trial's dispatch command, so
-before it serves any trial. The host side decides: a connection the listener
-accepted from the guest's address fails the check, whatever the guest reports.
-For those seconds a machine on the local network can open a connection to that
-port and have it closed, which is an inbound connection to the host of the kind
-D2f16-009's failure clause sends to the commander.
+is bound to its one address, never to every interface. It answers two peers
+only, the controller's own positive-control connection from the host and the
+guest's address; it closes any other connection without reading or writing a
+byte, names that peer in the owner-only log and counts it in the summary. It
+exists for the probe alone: it is closed when the probe ends, at most 120
+seconds after it opened, and before `qualify` prints the first trial's dispatch
+command, so before it serves any trial. The host side decides: a connection the
+listener accepted from the guest's address fails the check, whatever the guest
+reports. For those seconds a machine on the local network can open a connection
+to that port and have it closed, which is an inbound connection to the host of
+the kind D2f16-009's failure clause sends to the commander.
 
 The summary is written for a public pull request (bring-up step 15,
 [principle P11](../docs/design-principles.md#security-and-privacy)), so
@@ -1215,69 +1194,62 @@ authors implement them alike:
   the setup steps and those numbers from the controller workspace and
   fails on a missing section, a section outside this list, or an `id`
   used twice.
-- Commands. Inside a setup step's section each fallback command is one
-  `pre` element, which holds text and no child element, so no rule can
-  style part of a command apart from the rest. The check takes the full
-  text content of those
-  elements in document order, text hidden by a style included, and
-  compares it line by line with what the step prints for `--print`
-  when every value the maintainer supplies is replaced by its
-  placeholder: the value's name in angle brackets, such as
-  `<transcript-root>`, `<install-path>`, `<sha256>`, `<key-file-name>`,
-  `<trial-id>` or `<true-or-false>`. The check calls the function that
-  `--print` prints from, without the host, account and checkout checks,
-  so it runs on every OS. Any difference fails, one differing argument
+- Commands. Inside a setup step's section each fallback command is one `pre`
+  element, which holds text and no child element, so no rule can style part of a
+  command apart from the rest. The check takes the full text content of those
+  elements in document order, text hidden by a style included, and compares it
+  line by line with what the step prints for `--print` when every value the
+  maintainer supplies is replaced by its placeholder: the value's name in angle
+  brackets, such as `<transcript-root>`, `<install-path>`, `<sha256>`,
+  `<key-file-name>`, `<trial-id>` or `<true-or-false>`. The check calls the
+  function that `--print` prints from, without the host, account and checkout
+  checks, so it runs on every OS. Any difference fails, one differing argument
   included.
 - Allow-list. The guide may hold only the elements `html`, `head`, `title`,
   `meta` with a `charset` attribute alone, `style`, `body`, `section`, `h1` to
   `h4`, `p`, `ol`, `ul`, `li`, `pre`, `code`, `strong`, `em`, `table`, `thead`,
   `tbody`, `tr`, `th`, `td` and `a`; only the attributes `id`, `class`, `lang`,
   `charset` and, on `a`, `href`; an `href` only when it is a fragment of the
-  guide itself: its value, read after character references are decoded and
-  after tabs, newlines and leading control or space characters are removed,
-  begins with `#` and names an `id` of the guide; and a `style` element whose
-  text holds no backslash, no quotation mark and, compared without regard to
-  case, none of `url(`, `@import`, `content`, `attr(`, `counter(`, `::`,
-  `:before`, `:after`, `:first-line` and `:first-letter`, so that no rule
-  generates displayed text through `content` or a pseudo-element, or
-  styles part of a command; marker and case styling (`list-style`,
-  `@counter-style`, `text-transform`) is not covered and passes.
-  Everything else fails the check with
-  the section and the construct named: a `script` element; an event-handler
+  guide itself: its value, read after character references are decoded and after
+  tabs, newlines and leading control or space characters are removed, begins
+  with `#` and names an `id` of the guide; and a `style` element whose text
+  holds no backslash, no quotation mark and, compared without regard to case,
+  none of `url(`, `@import`, `content`, `attr(`, `counter(`, `::`, `:before`,
+  `:after`, `:first-line` and `:first-letter`, so that no rule generates
+  displayed text through `content` or a pseudo-element, or styles part of a
+  command; marker and case styling (`list-style`, `@counter-style`,
+  `text-transform`) is not covered and passes. Everything else fails the check
+  with the section and the construct named: a `script` element; an event-handler
   attribute such as `onclick`; a `style` attribute; a link whose target, read
   that way, is anything but a fragment of the guide, so one with a scheme
   (`http:`, `https:`, `javascript:`, `data:`), one that starts with `//` and a
-  relative path to another file; a `meta` refresh; a backslash, a quotation
-  mark or one of the named strings in the style text; a child element
-  inside a command's `pre`; and a `form`, `iframe`, `object`, `embed`, `img`,
-  `link`, `base`, `audio`, `video` or any other element off the list.
-  Addresses he must visit, such as GitHub's App settings, and files he opens,
-  such as `IMAGE.md` and Tart's record, appear as text he copies.
+  relative path to another file; a `meta` refresh; a backslash, a quotation mark
+  or one of the named strings in the style text; a child element inside a
+  command's `pre`; and a `form`, `iframe`, `object`, `embed`, `img`, `link`,
+  `base`, `audio`, `video` or any other element off the list. Addresses he must
+  visit, such as GitHub's App settings, and files he opens, such as `IMAGE.md`
+  and Tart's record, appear as text he copies.
 - Presence. The check fails when the `setup` command exists without the
   guide or the guide without the `setup` command, and passes in a
   repository that holds neither.
 
-Nothing in the setup table has run on the runner host, and this RFC
-claims no macOS or GitHub behaviour for it. Each step's first run
-during bring-up decides whether its automation holds: if a printed
-command does not do its part, the maintainer does that part by hand
-from the guide's section, the work owner records the finding as
-bring-up evidence ("Tests"), and an amendment moves that part from the
-command to the guide. Unverified, and decided that way: whether macOS's
-`sysadminctl` creates a standard account from a terminal with no
-further dialog and takes the new password at its own prompt; whether
-macOS shows its own authentication prompt for each command that needs
-administrator rights, and how many prompts a step shows, where D2f16-024
-asks for one; whether and by which command macOS lets a process
-invalidate the authorization that prompt cached; whether a set-user-ID
-install made this way passes check 4; and whether his `gh` session can
-set the variable and cancel a run without a further prompt. A step
-whose commands work and that shows
-him more than one authentication prompt is completed as it stands; the
-work owner records the number of prompts as bring-up evidence and
-raises an RFI that puts one authorization for the whole step to the
-commander, whose ruling, or an amendment that reaches one prompt, closes
-it.
+Nothing in the setup table has run on the runner host, and this RFC claims no
+macOS or GitHub behaviour for it. Each step's first run during bring-up decides
+whether its automation holds: if a printed command does not do its part, the
+maintainer does that part by hand from the guide's section, the work owner
+records the finding as bring-up evidence ("Tests"), and an amendment moves that
+part from the command to the guide. Unverified, and decided that way: whether
+macOS's `sysadminctl` creates a standard account from a terminal with no further
+dialog and takes the new password at its own prompt; whether macOS shows its own
+authentication prompt for each command that needs administrator rights, and how
+many prompts a step shows, where D2f16-024 asks for one; whether and by which
+command macOS lets a process invalidate the authorization that prompt cached;
+whether a set-user-ID install made this way passes check 4; and whether his `gh`
+session can set the variable and cancel a run without a further prompt. A step
+whose commands work and that shows him more than one authentication prompt is
+completed as it stands; the work owner records the number of prompts as bring-up
+evidence and raises an RFI that puts one authorization for the whole step to the
+commander, whose ruling, or an amendment that reaches one prompt, closes it.
 
 The parts of the maintainer's steps that no setup step carries stay in
 the guide, each for a stated reason:
@@ -1362,31 +1334,27 @@ records the OS and the reason (REQ-BLD-080). REQ-VMR-001 and 010 are
 100, and the second over the whole finite domain of `route`'s inputs,
 whose classes `TC-0043-10` lists (REQ-BLD-236).
 
-Environment tests live in the workspace's `test/e2e/` and run only
-through `npm run test:vm-runner-host`, which the maintainer starts in the
-runner account on the runner host and which sets the opt-in variable
-`VIEWSESH_VM_RUNNER_HOST`. Without that variable every one of these
-files skips with its reason, so `features:check` inside
-`npm run check`, and any other run of these files on any machine, runs
-them as skips, whatever the feature's status; `npm test`'s file
-patterns leave `test/e2e/` out. They need the runner account's real
-home (its keychain, state directory and image store), which the
-temporary `HOME` of RFC-0008's test-isolation module would hide, so
-`test:vm-runner-host` runs `node --test` without that module. Accepted
-REQ-BLD-210 requires the module of every root script that runs
-`node --test`, so the script lands only together with the RFC-0008
-amendment that exempts it ("Changes other documents need"). The script
-runs its files one at a time, TC-0043-15's first and TC-0043-17's
-last, since the cases marked "(REQ-VMR-015)" read what that `qualify`
-left and TC-0043-17's `update` moves the checkout the run started
-from. They start while the variable
-`MACOS_VM_RUNNERS_ENABLED` is `false` and `run` is stopped, so no `main`
-run is routed; a test that starts `run` or `qualify` itself says so, and
-since a writer's `vm-probe` dispatch or re-run would be served during
-it, such a test fails when the controller serves a job the test did not
-ask for. Cases that need a workflow run use `vm-probe` dispatches the
-maintainer makes from his own session, which the test then reads
-through the App's read token.
+Environment tests live in the workspace's `test/e2e/` and run only through
+`npm run test:vm-runner-host`, which the maintainer starts in the runner account
+on the runner host and which sets the opt-in variable `VIEWSESH_VM_RUNNER_HOST`.
+Without that variable every one of these files skips with its reason, so
+`features:check` inside `npm run check`, and any other run of these files on any
+machine, runs them as skips, whatever the feature's status; `npm test`'s file
+patterns leave `test/e2e/` out. They need the runner account's real home (its
+keychain, state directory and image store), which the temporary `HOME` of
+RFC-0008's test-isolation module would hide, so `test:vm-runner-host` runs
+`node --test` without that module. Accepted REQ-BLD-210 requires the module of
+every root script that runs `node --test`, so the script lands only together
+with the RFC-0008 amendment that exempts it ("Changes other documents need").
+The script runs its files one at a time, TC-0043-15's first and TC-0043-17's
+last, since the cases marked "(REQ-VMR-015)" read what that `qualify` left and
+TC-0043-17's `update` moves the checkout the run started from. They start while
+the variable `MACOS_VM_RUNNERS_ENABLED` is `false` and `run` is stopped, so no
+`main` run is routed; a test that starts `run` or `qualify` itself says so, and
+since a writer's `vm-probe` dispatch or re-run would be served during it, such a
+test fails when the controller serves a job the test did not ask for. Cases that
+need a workflow run use `vm-probe` dispatches the maintainer makes from his own
+session, which the test then reads through the App's read token.
 
 A host test that starts `qualify` or `run`, or needs a `vm-probe`
 dispatch, skips with the reason "no host receipt" while the state
@@ -1400,26 +1368,23 @@ read the log, the state and the summary of the one `qualify` that
 TC-0043-15's host test starts in that run; they start none of their
 own.
 
-Some `[environment]` observations need another account or a switched-on
-host. The test plan marks them "bring-up evidence": the maintainer or
-the session commander makes them at the bring-up step named, and they
-are recorded under `## Environment evidence` of the evidence pull
-request (step 15) or, for step 16, of the pull request that sets the
-features `passing`. `features:check` reads test files only and accepts
-a skipped test, so a host test's existence proves nothing. A feature
-goes `passing` only after a `npm run test:vm-runner-host` run on the
-runner host has passed every host test the feature lists, none of them
+Some `[environment]` observations need another account or a switched-on host.
+The test plan marks them "bring-up evidence": the maintainer or the session
+commander makes them at the bring-up step named, and they are recorded under
+`## Environment evidence` of the evidence pull request (step 15) or, for step
+16, of the pull request that sets the features `passing`. `features:check` reads
+test files only and accepts a skipped test, so a host test's existence proves
+nothing. A feature goes `passing` only after an `npm run test:vm-runner-host` run
+on the runner host has passed every host test the feature lists, none of them
 skipped, and the pull request that sets it records under
-`## Environment evidence` that run's command, its exit status and each
-host test's result, test names and results only (the address rule of
-"Network"), beside the bring-up evidence of steps 1 to 16; the author
-of that pull request copies them from the maintainer's run of step 14,
-and its reviewer checks them against the feature's list. Bring-up
-evidence that waits for an event after step 16, the first failing VM
-job of TC-0043-09, is recorded when that event occurs and gates no
-feature. Until then the feature
-stays `failing`
-([principle P8](../docs/design-principles.md#evidence)).
+`## Environment evidence` that run's command, its exit status and each host
+test's result, test names and results only (the address rule of "Network"),
+beside the bring-up evidence of steps 1 to 16; the author of that pull request
+copies them from the maintainer's run of step 14, and its reviewer checks them
+against the feature's list. Bring-up evidence that waits for an event after step
+16, the first failing VM job of TC-0043-09, is recorded when that event occurs
+and gates no feature. Until then the feature stays `failing` ([principle
+P8](../docs/design-principles.md#evidence)).
 
 ### Changes other documents need
 
@@ -1429,21 +1394,19 @@ stays `failing`
   table (REQ-BLD-050) and rows for `vm-runner`, `test:vm-runner-host`,
   `ci:vm-runner-route` and `ci:vm-runner-watch` to its "Script contract"
   (REQ-BLD-030); these rows change no requirement.
-- With the controller's pull request (bring-up step 8), which adds the
-  root script `test:vm-runner-host`, the same RFC-0008 amendment changes
-  one requirement, in its "Test isolation" section: a new requirement,
-  which takes the next free ID of RFC-0008's `REQ-BLD` range (number
-  245 as `main` stands, reserved by that amendment and written here
-  without its prefix because `check:refs` rejects an ID no RFC yet
-  defines), replaces Accepted
-  REQ-BLD-210 under RFC-0000's replacement rule and exempts
-  `test:vm-runner-host`, by name and alone, from loading the
-  test-isolation module, so that REQ-BLD-211's temporary `HOME`, which
-  holds only while the module is loaded, does not apply to it; every
-  other root script that runs `node --test` keeps the module, and the
-  unit tier still fails naming any other script that lacks it. The
-  amendment follows RFC-0000's review and acceptance, and until it is
-  accepted the script is not added, so bring-up step 14 waits for it.
+- With the controller's pull request (bring-up step 8), which adds the root
+  script `test:vm-runner-host`, the same RFC-0008 amendment changes one
+  requirement, in its "Test isolation" section: a new requirement, which takes
+  the next free ID of RFC-0008's `REQ-BLD` range (number 245 as `main` stands,
+  reserved by that amendment and written here without its prefix because
+  `check:refs` rejects an ID no RFC yet defines), replaces Accepted REQ-BLD-210
+  under RFC-0000's replacement rule and exempts `test:vm-runner-host`, by name
+  and alone, from loading the test-isolation module, so that REQ-BLD-211's
+  temporary `HOME`, which holds only while the module is loaded, does not apply
+  to it; every other root script that runs `node --test` keeps the module, and
+  the unit tests still fail naming any other script that lacks it. The amendment
+  follows RFC-0000's review and acceptance, and until it is accepted the script
+  is not added, so bring-up step 14 waits for it.
 - #486 changes `.github/settings.json`, the `tools/repo-settings` schema
   and writer and RFC-0008's settings text so that the repository settings
   tool holds fork approval at all outside contributors. It is a
@@ -1479,10 +1442,9 @@ Each option is weighed against the throwaway VM runners chosen.
   commit's run page. VM runners add an Actions result on the commits
   they sample and jobs that run in a VM under an account that cannot read the
   maintainer's files.
-- GitHub's larger hosted macOS runners: rejected. They are billed per
-  minute also for public repositories and need a paid plan, which
-  D2f16-006 rules out; the
-  [Tart record](../docs/engineering/tool-evaluations/tart.md#alternatives)
+- GitHub's larger hosted macOS runners: rejected. They are billed per minute
+  also for public repositories and need a paid plan, which D2f16-006 rules out;
+  the [Tart record](../docs/engineering/tool-evaluations/tart.md#alternatives)
   holds the figures.
 - The local macOS check of #473 run inside a throwaway VM, with no GitHub
   registration: it would give the VM's isolation without the
@@ -1494,23 +1456,20 @@ Each option is weighed against the throwaway VM runners chosen.
 - A persistent self-hosted runner on the maintainer's Mac: rejected
   (D717a-017, RFC-0004 T26); jobs would run as a user of the machine that
   holds the signing credentials and the corpus.
-- A dedicated Mac with none of the maintainer's data: it would remove
-  the main residual risk of RFC-0004 T28, a guest escape beside his
-  data. Not chosen: the commander ruled that his Mac hosts the VMs and
-  that the work spends no money (D2f16-009, D2f16-006). The session
-  commander raises it again if REQ-VMR-023's account boundary
-  fails qualification.
+- A dedicated Mac with none of the maintainer's data: it would remove the main
+  residual risk of RFC-0004 T28, a guest escape beside his data. Not chosen: the
+  commander ruled that his Mac hosts the VMs and that the work spends no money
+  (D2f16-009, D2f16-006). The session commander raises it again if REQ-VMR-023's
+  account boundary fails qualification.
 - An existing orchestrator in place of the controller: rejected. Tartelet
-  registers runners for an organization or one repository and keeps the
-  App's key in the host keychain, as this design does. Its record lists
-  what rules it out: it downloads the newest runner at each boot instead
-  of a pinned one, its last release is from June 2025, and it is a
-  desktop application, so the host preflight, the matching-job rule, the
-  records and the qualification specified here would still be built
-  around it. Orchard, weighed in the Tart record, is cluster software
-  for several Macs, and Anka's free edition runs only on laptops while
-  its Build edition is paid (D2f16-006); the records
-  are under
+  registers runners for an organization or one repository and keeps the App's
+  key in the host keychain, as this design does. Its record lists what rules it
+  out: it downloads the newest runner at each boot instead of a pinned one, its
+  last release is from June 2025, and it is a desktop application, so the host
+  preflight, the matching-job rule, the records and the qualification specified
+  here would still be built around it. Orchard, weighed in the Tart record, is
+  cluster software for several Macs, and Anka's free edition runs only on
+  laptops while its Build edition is paid (D2f16-006); the records are under
   [tool evaluations](../docs/engineering/tool-evaluations/README.md).
 - A guest network without a set-user-ID helper: rejected for v0.0. Tart's
   default shared network lacks the isolation from the host that its FAQ
@@ -1573,13 +1532,12 @@ trigger. In short:
   fields come from GitHub's API under the character rule (REQ-VMR-021,
   026).
 - The guest gets no host directory, device, keychain item, credential,
-  transcript or corpus file (REQ-VMR-023) and reaches no private address,
-  the host's own private and link-local addresses included, other than
-  the gateway (REQ-VMR-024), a globally routable address of the host
-  being untested (RFC-0004 T28); it can
-  reach the host at the gateway address, a residual risk the commander
-  accepted (D2f16-024). No real transcript reaches a VM
-  job: the corpus tier stays out of CI (REQ-BLD-033, 035).
+  transcript or corpus file (REQ-VMR-023) and reaches no private address, the
+  host's own private and link-local addresses included, other than the gateway
+  (REQ-VMR-024), a globally routable address of the host being untested
+  (RFC-0004 T28); it can reach the host at the gateway address, a residual risk
+  the commander accepted (D2f16-024). No real transcript reaches a VM job: the
+  corpus tests stay out of CI (REQ-BLD-033, 035).
 - The controller runs under the standard account `viewsesh-vmhost`, which
   can neither list nor traverse the maintainer's home and is separate
   from the account of the local macOS check of #473 (D2f16-007,
@@ -1599,53 +1557,48 @@ trigger. In short:
 - The VM workflow's `watch` job is the repository's only job with
   `actions: write`, used to cancel its own run (REQ-VMR-011); no job of
   that workflow holds `issues: write`.
-- Code reaches the host outside a VM in two ways. In the runner account
-  it comes through the first clone of bring-up step 9 and the
-  `setup host` step run from it, which execute what `main` then holds
-  with no diff read (RFC-0004 T28), and afterwards through `update`,
-  which the maintainer confirms after reading the printed path and diff
-  of every changed file of the start set
-  (REQ-VMR-017). In his own account the `setup` steps of
-  REQ-VMR-028 run from a fresh anonymous clone of the public repository
-  at the head of `main`. What that commit holds (the `setup` code, the
-  root `package.json` with any `prevm-runner` script, and `.npmrc`)
-  runs as his user from the moment he starts the command, before and
-  apart from any print or confirmation, with his home, his login
-  keychain and his `gh` session in reach, and the guide comes from the
-  same commit. The printing, the confirmation and the system's prompt
-  bound what a faithful step does: it shows each command first, gains
-  administrator rights only through that prompt, and holds no key,
-  token or password. They are no control on a harmful merged change,
-  which only review of what merges bounds (RFC-0004 T14). RFC-0004 T28
-  records this residual with its owners and triggers, and it is part
-  of the pending ruling on these steps in his administrator account
+- Code reaches the host outside a VM in two ways. In the runner account it comes
+  through the first clone of bring-up step 9 and the `setup host` step run from
+  it, which execute what `main` then holds with no diff read (RFC-0004 T28), and
+  afterwards through `update`, which the maintainer confirms after reading the
+  printed path and diff of every changed file of the start set (REQ-VMR-017). In
+  his own account the `setup` steps of REQ-VMR-028 run from a fresh anonymous
+  clone of the public repository at the head of `main`. What that commit holds
+  (the `setup` code, the root `package.json` with any `prevm-runner` script, and
+  `.npmrc`) runs as his user from the moment he starts the command, before and
+  apart from any print or confirmation, with his home, his login keychain and
+  his `gh` session in reach, and the guide comes from the same commit. The
+  printing, the confirmation and the system's prompt bound what a faithful step
+  does: it shows each command first, gains administrator rights only through
+  that prompt, and holds no key, token or password. They are no control on a
+  harmful merged change, which only review of what merges bounds (RFC-0004 T14).
+  RFC-0004 T28 records this residual with its owners and triggers, and it is
+  part of the pending ruling on these steps in his administrator account
   ("Unresolved questions"), with the guide-only form as the fallback.
 
 ## Test plan
 
 Verification cases for the 24 requirements live in
 [TC-0043-01](../docs/engineering/rfcs/0043-ephemeral-macos-vm-runners-test-plan.md#tc-0043-01)
-(`D8326-010`). Every failure clause has a negative
-control there (`REQ-GOV-029`). The rows stay `failing` in
-`docs/features.json` until their environment tests run on the runner host
-(#474).
+(`D8326-010`). Every failure clause has a negative control there
+(`REQ-GOV-029`). The rows stay `failing` in `docs/features.json` until their
+environment tests run on the runner host (#474).
 
 ## Unresolved questions
 
 Every item that names the commander as owner is pending his ruling;
 nothing here is accepted.
 
-- When do VM jobs become required and report failures (#474)? Today they
-  open no issue (REQ-VMR-009), and a VM job's failure after a runner took
-  it is seen only on the run page. Owner: commander, since it changes the
-  macOS ruling of #473 (D1062-009). Needed by: no bring-up step; the answer is due
-  when the 14 days of the suggested answer have passed after step 16.
-  Suggested answer: after 14 days of `main` runs in
-  which every routed VM job ended with the same result as its
-  GitHub-hosted twin on the same commit, the session commander proposes
-  an amendment that reports VM job failures and retires the GitHub-hosted
-  macOS jobs, keeping the local check so that a later removal of the VM
-  runners ("Switching off and removal") still leaves a macOS proof.
+- When do VM jobs become required and report failures (#474)? Today they open no
+  issue (REQ-VMR-009), and a VM job's failure after a runner took it is seen
+  only on the run page. Owner: commander, since it changes the macOS ruling of
+  #473 (D1062-009). Needed by: no bring-up step; the answer is due when the 14
+  days of the suggested answer have passed after step 16. Suggested answer:
+  after 14 days of `main` runs in which every routed VM job ended with the same
+  result as its GitHub-hosted twin on the same commit, the session commander
+  proposes an amendment that reports VM job failures and retires the
+  GitHub-hosted macOS jobs, keeping the local check so that a later removal of
+  the VM runners ("Switching off and removal") still leaves a macOS proof.
 - What starts the controller at login (#474)? A restart, a logout or sleep stops
   service until the maintainer logs the runner account in and starts `run`
   again; the signal is a `stalled` run. Owner: commander (a persistent agent on
@@ -1664,26 +1617,23 @@ nothing here is accepted.
   with T28's triggers; the fallback is the VM-wrapped local check of
   "Alternatives", which needs no key.
 - Does the commander approve the probe's listener (Design, "Network")?
-  `qualify`'s listener accepts connections on the host's own addresses
-  that lie in the ranges REQ-VMR-024 names, so from the local network, for at
-  most 120 seconds, answering only the controller and the guest, which
-  D2f16-009's failure clause sends to him. The design keeps the
-  listener off every globally routable address of the host, where it
-  could be reached from the internet, the case D2f16-009 excludes;
-  those addresses are listed `untested`, and that a guest cannot reach
-  them is then unproved, the helper's own rule admitting globally
-  routable IPv4 addresses, so REQ-VMR-024 leaves them outside its rule.
-  The question therefore asks two things outright: whether the listener
-  may open, and whether REQ-VMR-024 may leave the host's globally
-  routable addresses outside its rule, unproved, as RFC-0004 T28
-  records.
-  D2f16-024 approved the helper's install and
-  accepted the gateway reach, and names no listener. Owner: commander,
-  before the first `qualify` (bring-up step 13). Suggested answer:
-  approve this narrower listener as specified, bound to the probe, to
-  addresses that are not globally routable and to the guest's address,
-  and accept the untested globally routable addresses as T28's residual
-  risk for v0.0, with its trigger, a host that holds such an address.
+  `qualify`'s listener accepts connections on the host's own addresses that lie
+  in the ranges REQ-VMR-024 names, so from the local network, for at most 120
+  seconds, answering only the controller and the guest, which D2f16-009's
+  failure clause sends to him. The design keeps the listener off every globally
+  routable address of the host, where it could be reached from the internet, the
+  case D2f16-009 excludes; those addresses are listed `untested`, and that a
+  guest cannot reach them is then unproved, the helper's own rule admitting
+  globally routable IPv4 addresses, so REQ-VMR-024 leaves them outside its rule.
+  The question therefore asks two things outright: whether the listener may
+  open, and whether REQ-VMR-024 may leave the host's globally routable addresses
+  outside its rule, unproved, as RFC-0004 T28 records. D2f16-024 approved the
+  helper's install and accepted the gateway reach, and names no listener. Owner:
+  commander, before the first `qualify` (bring-up step 13). Suggested answer:
+  approve this narrower listener as specified, bound to the probe, to addresses
+  that are not globally routable and to the guest's address, and accept the
+  untested globally routable addresses as T28's residual risk for v0.0, with its
+  trigger, a host that holds such an address.
 - Does the commander approve Tart's and Softnet's trial, and does that
   approval cover later releases? D2f16-005 keeps the trial and the
   version pins under the tool-evaluation process. Owner: commander, at
@@ -1708,15 +1658,14 @@ nothing here is accepted.
   confirmation and the guide, which comes from the same commit, are no control
   on a harmful merged change, which rests on review of what merges alone
   (RFC-0004 T14), and the ruling covers this residual. A local change that no
-  pull request carried, made by anything running as him to that clone or to
-  what runs it in his account (his shell profile and `PATH`, Node and npm
-  settings, git
-  configuration), would run with what he confirms and authenticates; the clone
-  made with `git` alone is the control against the first, nothing in this design
-  checks the second, and `setup`'s own checkout check cannot prove the absence
-  of either. Owner: commander, before bring-up step 2, whose gate, like those of
-  steps 4 and 6, waits for this ruling. Suggested answer: accept it as the
-  consequence of D2f16-024's automation. If he declines, these steps become
+  pull request carried, made by anything running as him to that clone or to what
+  runs it in his account (his shell profile and `PATH`, Node and npm settings,
+  git configuration), would run with what he confirms and authenticates; the
+  clone made with `git` alone is the control against the first, nothing in this
+  design checks the second, and `setup`'s own checkout check cannot prove the
+  absence of either. Owner: commander, before bring-up step 2, whose gate, like
+  those of steps 4 and 6, waits for this ruling. Suggested answer: accept it as
+  the consequence of D2f16-024's automation. If he declines, these steps become
   guide-only: he runs the commands the guide's sections give and runs no `setup`
   step in his own account.
 - Which guide-only parts can become setup steps: should `setup check`
@@ -1879,11 +1828,10 @@ nothing here is accepted.
   undated; read 2026-12-31 in a real browser (Chrome DevTools MCP);
   archive: none (#225).
 - S14: Workflow syntax for GitHub Actions (`runs-on`, `timeout-minutes`,
-  `concurrency`, `run-name`);
-  GitHub Docs;
+  `concurrency`, `run-name`); GitHub Docs;
   <https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax>;
-  undated; read 2026-12-31 in a real browser (Chrome DevTools MCP);
-  archive: none (#225).
+  undated; read 2026-12-31 in a real browser (Chrome DevTools MCP); archive:
+  none (#225).
 - S15: Using self-hosted runners in a workflow (default labels); GitHub
   Docs;
   <https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/use-in-a-workflow>;

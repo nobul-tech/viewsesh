@@ -96,11 +96,11 @@ scripts the whole lifecycle from its command line (clone, headless boot,
 run, stop, delete), pins images by OCI digest and releases monthly; its
 source-available licence (FSL-1.1-ALv2) is accepted for internal CI
 (D2f16-006). VMware Fusion runs no macOS guest on Apple silicon, so it is
-excluded; Anka is the paid fallback if Tart hits a roadblock.
-The Tart record also covers [Apple's limits](tart.md#apples-limits),
-including the licence's two extra macOS guests per Mac, and the
-alternatives without a record of their own: Orchard, Parallels Desktop,
-Lume, VirtualBuddy and GitHub-hosted larger runners.
+excluded; Anka is the paid fallback if Tart hits a roadblock. The Tart record
+also covers [Apple's limits](tart.md#apples-limits), including the macOS
+licence's two extra guests per Mac, and the alternatives without a record of
+their own: Orchard, Parallels Desktop, Lume, VirtualBuddy and GitHub-hosted
+larger runners.
 
 | Tool | Pinned | Verdict | Use | Date | Status |
 | ---- | ------ | ------- | --- | ---- | ------ |

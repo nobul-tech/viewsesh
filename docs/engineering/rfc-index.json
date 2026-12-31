@@ -502,7 +502,7 @@
         "mission M7a31-006-rfc-round4-revision (v1.34)",
         "mission M7a31-009-rfc-round5-revision (v1.34)"
       ],
-      "chars": 78553,
+      "chars": 78542,
       "created": "2026-12-08",
       "decisions": [
         "D40ff-001",
@@ -4389,7 +4389,7 @@
         "mission M7a31-007-rfc-473-refresh",
         "mission M7a31-009-rfc-round5-revision"
       ],
-      "chars": 167624,
+      "chars": 167560,
       "created": "2026-12-31",
       "decisions": [
         "D2f16-005",

@@ -12,7 +12,7 @@ v1.0 (2026-12-31): first version, a desk evaluation for [#474][474].
 
 Desk evaluation; Phase 2 not run; nothing installed. Every web fact below
 was read in a real browser on 2026-12-31 (UTC); [Sources](#sources) gives
-each URL. Under D7141-095 the Phase 2 test runs on the commander's Mac.
+each URL. Under D1062-009 the Phase 2 test runs on the commander's Mac.
 
 ## Verdict
 
@@ -188,8 +188,8 @@ repository.
   (D2f16-024), and Softnet's record and pin join Tart's Phase 2.
 - **Logged-in session (yellow).** Virtualization.framework needs an
   unlocked login keychain [S12] ([open question 5](#open-questions)).
-- **Concurrency (yellow).** The Tart pages read state no limit; Apple's
-  licence allows two guests (see [Apple's limits](#apples-limits)) ([open
+- **Concurrency (yellow).** No Tart page read states a limit; Apple's
+  licence allows two guests (see [Apple's limits](#apples-limits); [open
   question 3](#open-questions)).
 
 ## Install methods
@@ -214,23 +214,23 @@ tagged release, are to be confirmed at Phase 2.
 ## Phase 2 test
 
 For the maintainer to run on his Mac, in a logged-in session of the runner
-account that will run the controller (D7141-095), as step 4 of RFC-0043's
-"Bring-up and requalification" list: after the account exists (step 2),
-under the commander's approval of Softnet's root-owned install (step 3,
-D2f16-024), with Softnet installed root-owned first. The commander
-approves the result at step 5. The clone downloads a large image; the
-quick start's base image is 25 GB [S7]. Nothing here runs until then.
+account that will run the controller (D1062-009), as step 4 of RFC-0043's
+"Bring-up and requalification" list: after the account exists (step 2) and
+the commander has approved Softnet's root-owned install (step 3,
+D2f16-024), with Softnet installed root-owned first. Nothing here runs
+until then. The commander approves the result at step 5. The clone
+downloads a large image; the quick start's base image is 25 GB [S7].
 Run `tart` with the directory of the root-owned Softnet install on the
 `PATH`, where Tart looks for it (RFC-0043, source S26). Step 4 also asks
 for four measurements beside the pass criteria below: where Tart is
 installed (`command -v tart`); where it keeps its VM store and control
 sockets (the files and sockets the `tart run` process holds open, for
 example with `lsof -p <pid>`, inside the runner account's home or
-outside it); whether `tart exec` forwards
-standard input (`echo probe | tart exec phase2-vm cat` prints `probe`);
-and whether a VM ends when the process that started it is killed (kill
-the `tart run` process of a second run, then read `tart list`). Record
-the four results with the pass criteria.
+outside it); whether `tart exec` forwards standard input
+(`echo probe | tart exec phase2-vm cat` prints `probe`); and whether a VM
+ends when the process that started it is killed (kill the `tart run`
+process of a second run, then read `tart list`). Record the four results
+with the pass criteria.
 
 ```text
 brew install openai/tools/tart

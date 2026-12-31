@@ -34,7 +34,7 @@ delete the VM.
 
 ## Facts and provenance
 
-- **Product.** "Anka is self-hosted software, not SaaS.", built on "a
+- **Product.** "Anka is self-hosted software, not SaaS." It is built on "a
   combination of custom and Apple hypervisor/virtualization technology"
   [S1]; the limits in [Apple's limits](tart.md#apples-limits) apply.
 - **Releases.** "3.10.2 - November 17th, 2026", with 3.10.1 the day before
@@ -84,8 +84,8 @@ anka delete --yes runner-vm
 - The reference advises: "It’s suggested to just run all anka commands as
   root." [S6].
 - Whether Anka runs without a logged-in session was not verified.
-  Inference: Apple's keychain need, described in the
-  [Tart record](tart.md), likely applies.
+  Inference: Apple's keychain need, described in the Tart record's
+  [headless lifecycle](tart.md#headless-lifecycle), likely applies.
 
 ## Image pinning
 

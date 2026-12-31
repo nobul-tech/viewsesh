@@ -9,10 +9,13 @@ rulings live in [decisions.md](../decisions.md). This plan holds only the
 sequence and its open items. Move it to `docs/plans/completed/` once
 [#474][474] closes (`REQ-PRC-100`, `D65ce-045`).
 
-v1.1 (2026-12-31): records where the design stands when its pull request
-pauses for the commander's review, the remaining work in order with its
-issues, and every item pending the commander. v1.0 (2026-12-31): first
-version, written with the design pull request for [#474][474].
+v1.2 (2026-12-31): records the passing review verification, so [#513][513]
+closes with the design pull request, and aligns "Pending the commander" with
+RFC-0043 "Unresolved questions". v1.1 (2026-12-31): records where the design
+stands when its pull request pauses for the commander's review, the remaining
+work in order with its issues, and every item pending the commander. v1.0
+(2026-12-31): first version, written with the design pull request for
+[#474][474].
 
 ## Where the design stands
 
@@ -22,35 +25,43 @@ version, written with the design pull request for [#474][474].
   exists yet.
 - The independent `rfc-reviewer` review ran six rounds, with open totals
   of 67, 75, 56, 30, 32 and 5. The fifth round reached the review's
-  ceiling; `D2f16-025` ruled one bounded sixth round and then one
-  diff-only check of that round's five wording fixes, with no review run
-  after it. The design pull request records the final verdict under
-  `## RFC review`.
-- [#513][513] carries any review work that remains and closes with the
-  design pull request once its verdict is `pass`.
+  ceiling; `D2f16-025`, as extended, ruled one bounded sixth round and then
+  one diff-only verification of that round's five wording fixes, which
+  returned `VERDICT: pass`. The design pull request records the verdict
+  under `## RFC review`.
+- [#513][513] carried those five fixes and closes with the design pull
+  request.
 - The tool records evaluate Tart (chosen, `D2f16-005`), Anka (the paid
   fallback), UTM, Tartelet and VMware Fusion (excluded); the decisions run
   from `D2f16-005` to `D2f16-025` with `D1062-010`.
 
 ## Pending the commander
 
-Each item sits in RFC-0043 "Unresolved questions" with its suggested
-answer; none is accepted.
+Each item but the first and the last sits in RFC-0043 "Unresolved
+questions" with its suggested answer and the bring-up step it gates; none
+is accepted.
 
 - Acceptance of RFC-0043; the first `qualify` and `run` wait for it.
-- Approval of the Tart and Softnet trial ([#505][505]).
-- The qualification probe's listener on the host's addresses.
-- The registration key's residual risk, at the App's creation
-  ([#506][506]).
-- When VM jobs become required, suggested after 14 days of served runs
-  that match their GitHub-hosted twins.
-- What starts the controller after a login or restart.
+- Approval of the Tart and Softnet trial, and whether it covers later
+  releases (bring-up step 5, [#505][505]).
+- The qualification probe's listener on the host's addresses that are not
+  globally routable, and leaving its globally routable addresses outside
+  `REQ-VMR-024`, untested (before bring-up step 13).
+- The registration key's residual risk, at the App's creation (bring-up
+  step 7, [#506][506]).
+- When VM jobs become required and report failures, suggested after 14
+  days of `main` runs whose VM jobs match their GitHub-hosted twins.
+- What starts the controller after a login or restart (due after bring-up
+  step 13).
 - Whether the `account` and `helper` setup steps may run in his
-  administrator account; if not, both become guide-only.
-- The gateway ports the virtual network itself needs; until he accepts
-  them, bring-up stops at the first qualification.
-- Whether his Mac is a laptop, which matters only for the free edition of
-  the Anka fallback under `D2f16-005`.
+  administrator account (before bring-up step 2); if not, both become
+  guide-only.
+- The gateway ports the virtual network itself needs (before bring-up
+  step 13); until he accepts them, bring-up stops at the first
+  qualification.
+- Whether his Mac is a laptop, which matters only if a roadblock under
+  `D2f16-005` sends the work to Anka, whose free edition runs only on
+  laptops (`D2f16-006` allows no spend).
 
 ## Open issues
 
@@ -71,8 +82,10 @@ answer; none is accepted.
   runner job.
 - [#374][374] (v0.0): makes `platforms.yml` report a cancelled matrix job
   when the workflow itself fails.
-- [#513][513] (v0.0; sub-issue of #474): finishes the RFC-0043 review to
-  `VERDICT: pass` if the design pull request records any other verdict.
+- [#513][513] (v0.0; sub-issue of #474): fixes the five wording-only
+  findings of the sixth RFC-0043 review round; their diff-only
+  verification returned `VERDICT: pass` (`D2f16-025`), so it closes with
+  the design pull request.
 - [#504][504] (v0.0; sub-issue of #474): builds the `vm-runner setup`
   command and the static HTML setup guide of `REQ-VMR-028`, test-first,
   so each maintainer step runs automated after one authentication
@@ -83,11 +96,10 @@ answer; none is accepted.
 - [#506][506] (v0.0; sub-issue of #474, blocked by #504): creates the
   `viewsesh-runner` App and moves its key into the runner account's
   keychain by the guide, once the commander rules on the key's risk.
-- [#483][483] (v0.0): the local check's own setup command and HTML guide
-  for #473's account; the proposed shape, which the commander's wish
-  for automated setup now covers, is one shared TypeScript setup tool and
-  guide generator with a profile for each account, run alone or both
-  after one authentication (comment on #504).
+- [#483][483] (v0.0): one setup command, authenticated once, and an HTML
+  guide for the account of #473's local check. The proposed shape (comment
+  on #504) is one shared TypeScript setup tool and guide generator with a
+  profile for each account, run alone or both after one authentication.
 
 ## Rulings
 
@@ -138,8 +150,8 @@ below map onto it. Each ends with its evidence, and steps marked
 "commander" wait for his word.
 
 1. **Design (this pull request).** Tool records, Proposed RFC-0043, threat
-   T28 and this plan, reviewed to `VERDICT: pass` ([#513][513] if the
-   review needs more). Done when the pull request is green and the
+   T28 and this plan, reviewed to `VERDICT: pass` (the verification of
+   [#513][513]'s fixes). Done when the pull request is green and the
    commander approves it.
 2. **Prerequisites.** [#473][473] is merged (#507); [#486][486] merges,
    and the settings tool applies the new approval setting. Done when
