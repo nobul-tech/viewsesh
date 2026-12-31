@@ -5,6 +5,11 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.81 (2026-12-29, M1062-018) records `D1062-007` (`#452` context-first
+read check, `npm run rfc` slicing, `compliance-verifier` profile, and
+deployed-rule vs. canonical-source discipline) and moves v1.78 to
+[history](decisions-history.md).
+
 v1.80 (2026-12-29, Mff61-004) backfills 16 verified `superseded_by` cells
 under `D2ffd-001` (`#424`), removes the retired `#357` CSV header note, and
 moves v1.77 to [history](decisions-history.md).

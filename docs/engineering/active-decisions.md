@@ -3,15 +3,7 @@
 
 # Active decisions
 
-Active decisions: 404 | Superseded decisions: 30 (full audit log and verbatim
-Active decisions: 402 | Superseded decisions: 29 (full audit log and verbatim
-Active decisions: 406 | Superseded decisions: 29 (full audit log and verbatim
-Active decisions: 407 | Superseded decisions: 29 (full audit log and verbatim
-Active decisions: 408 | Superseded decisions: 29 (full audit log and verbatim
-Active decisions: 408 | Superseded decisions: 30 (full audit log and verbatim
-Active decisions: 409 | Superseded decisions: 30 (full audit log and verbatim
-Active decisions: 411 | Superseded decisions: 30 (full audit log and verbatim
-Active decisions: 412 | Superseded decisions: 30 (full audit log and verbatim
+Active decisions: 414 | Superseded decisions: 31 (full audit log and verbatim
 `Source` records live in [docs/decisions.md](../decisions.md)).
 
 | ID | Date | By | Decision | Rationale |

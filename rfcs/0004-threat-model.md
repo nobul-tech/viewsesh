@@ -4,19 +4,19 @@ status: Accepted
 accepted_date: "2026-12-10"
 accepted_by: D7141-161
 created: "2026-12-08"
-version: "1.33"
+version: "1.34"
 target:
   - v0.0
   - v0.1
 description: "Threat model mapping product, supply-chain and repository agent risks to security requirements and residual risk disclosures."
 authors:
   - "session commander 7141 (Claude Code), for the maintainer"
-  - "mission M469f-004-rfc-amendments (v1.33)"
-  - "mission M469f-008-rfc-sec-move (v1.33)"
-  - "mission M469f-009-rfc-round2-revision (v1.33)"
-  - "mission M7a31-002-rfc-round3-revision (v1.33)"
-  - "mission M7a31-003-rfc-setup-automation (v1.33)"
-  - "mission M7a31-006-rfc-round4-revision (v1.33)"
+  - "mission M469f-004-rfc-amendments (v1.34)"
+  - "mission M469f-008-rfc-sec-move (v1.34)"
+  - "mission M469f-009-rfc-round2-revision (v1.34)"
+  - "mission M7a31-002-rfc-round3-revision (v1.34)"
+  - "mission M7a31-003-rfc-setup-automation (v1.34)"
+  - "mission M7a31-006-rfc-round4-revision (v1.34)"
 requires:
   - "0000"
   - "0001"
@@ -30,7 +30,7 @@ superseded_by: []
 
 Versions:
 
-- v1.33 (2026-12-31, missions M469f-004-rfc-amendments,
+- v1.34 (2026-12-31, missions M469f-004-rfc-amendments,
   M469f-008-rfc-sec-move, M469f-009-rfc-round2-revision,
   M7a31-002-rfc-round3-revision, M7a31-003-rfc-setup-automation and
   M7a31-006-rfc-round4-revision,
@@ -43,7 +43,11 @@ Versions:
   name an owner and a revisit trigger, the network helper's install as
   the commander approved it and its gateway reach as he accepted it
   (`D2f16-024`); adds the `T28` sentence to the Threats note and the
-  persistent runner bullet to `## Alternatives`; archives `v1.30` in
+  persistent runner bullet to `## Alternatives`; archives `v1.31` in
+  `0004-threat-model-history.md`.
+- v1.33 (2026-12-30, `#473`; no requirement changed, `D7141-041`): maps
+  RFC-0008 `REQ-BLD-239` in place of superseded `REQ-BLD-095` in `T14`
+  (`D1062-001`, `D1062-009`) and archives `v1.30` in
   `0004-threat-model-history.md`.
 - v1.32 (2026-12-30, `#425`; no requirement changed, `D7141-041`): maps
   Accepted [RFC-0041](0041-github-issue-governance.md) (`D1062-003`) and
@@ -63,22 +67,7 @@ Versions:
   relative-only `gh` evaluation cases) and the trailing Threats note,
   preserving every frozen `REQ-SEC-*` row intact and archiving `v1.29` in
   `0004-threat-model-history.md`.
-- v1.31 (2026-12-29, mission M914e-002-rfcs-0004-and-0005, `#424`;
-  non-behavioral retained-ID cleanup per `D1062-001`): syncs `T7`, `T14`,
-  `T16`, `T24`, Summary and Threats note with Accepted
-  [RFC-0040](0040-governance-lifecycle.md) (`D1062-002`, `REQ-GOV-061`,
-  `063(a)`, `064`, `071`, `072`, `073`, `074`, `075`, `080`, `085`,
-  `090`–`092`), documenting `<mergeBase>` bot-exemption narrowing
-  (`092(2)`/`092(6)`), governance-tool TOCTOU and `REQ-GOV-091` same-PR
-  acceptance-row minting residual risks and compiled-index prompt-injection
-  boundaries (including `rfc-index.json`); cleans active `check:refs`
-  findings (`REQ-SEC-150 through 199`, `REQ-BLD-190` -> `231` in
-  `REQ-SEC-199`, `D40ff-002` -> `D40ff-009` in `T24`, legacy
-  `RFI 7141-128` -> `D7141-145` in `T26`, and undefined `REQ-HRN-170` in
-  `T16` plus speculative `REQ-SEC-170` in `## Unresolved questions`);
-  removes legacy shorthand in `T16` and archives `v1.28` in
-  `0004-threat-model-history.md`.
-- Older versions (v1.0 to v1.30): see
+- Older versions (v1.0 to v1.31): see
   [version history](../docs/engineering/rfcs/0004-threat-model-history.md#versions).
 
 ## Summary
@@ -344,4 +333,4 @@ Verification cases for `RFC-0004` live in
 - [Test plan](../docs/engineering/rfcs/0004-threat-model-test-plan.md):
   `TC-0004-01` (verification matrix).
 - [Version history](../docs/engineering/rfcs/0004-threat-model-history.md):
-  `Versions` (`v1.0` to `v1.30`).
+  `Versions` (`v1.0` to `v1.31`).

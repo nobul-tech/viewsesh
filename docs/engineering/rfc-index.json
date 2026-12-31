@@ -93,7 +93,8 @@
         "0037",
         "0038",
         "0040",
-        "0041"
+        "0041",
+        "0043"
       ],
       "requirements_by_domain": {
         "GOV": {
@@ -492,9 +493,15 @@
       "accepted_by": "D7141-161",
       "accepted_date": "2026-12-10",
       "authors": [
-        "session commander 7141 (Claude Code), for the maintainer"
+        "session commander 7141 (Claude Code), for the maintainer",
+        "mission M469f-004-rfc-amendments (v1.34)",
+        "mission M469f-008-rfc-sec-move (v1.34)",
+        "mission M469f-009-rfc-round2-revision (v1.34)",
+        "mission M7a31-002-rfc-round3-revision (v1.34)",
+        "mission M7a31-003-rfc-setup-automation (v1.34)",
+        "mission M7a31-006-rfc-round4-revision (v1.34)"
       ],
-      "chars": 57591,
+      "chars": 74420,
       "created": "2026-12-08",
       "decisions": [
         "D40ff-001",
@@ -519,7 +526,8 @@
         "0014",
         "0015",
         "0021",
-        "0022"
+        "0022",
+        "0043"
       ],
       "open_questions": 2,
       "out_links": [
@@ -540,11 +548,13 @@
         "0021",
         "0040",
         "0041",
-        "0042"
+        "0042",
+        "0043"
       ],
       "required_by": [
         "0027",
-        "0028"
+        "0028",
+        "0043"
       ],
       "requirements_by_domain": {
         "SEC": {
@@ -593,7 +603,7 @@
         "v0.1"
       ],
       "title": "Threat model",
-      "version": "1.33"
+      "version": "1.34"
     },
     {
       "accepted_by": "D7141-098",
@@ -1108,7 +1118,8 @@
         "0021",
         "0022",
         "0038",
-        "0040"
+        "0040",
+        "0043"
       ],
       "open_questions": 16,
       "out_links": [
@@ -1142,7 +1153,8 @@
         "0029",
         "0036",
         "0038",
-        "0040"
+        "0040",
+        "0043"
       ],
       "requirements_by_domain": {
         "BLD": {
@@ -2154,7 +2166,8 @@
         "0035",
         "0038",
         "0040",
-        "0041"
+        "0041",
+        "0043"
       ],
       "open_questions": 2,
       "out_links": [
@@ -4361,6 +4374,85 @@
       ],
       "title": "Hook — issue-preflight",
       "version": "1.4"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "mission M469f-004-rfc-amendments",
+        "mission M469f-008-rfc-sec-move",
+        "mission M469f-009-rfc-round2-revision",
+        "mission M7a31-002-rfc-round3-revision",
+        "mission M7a31-003-rfc-setup-automation",
+        "mission M7a31-006-rfc-round4-revision"
+      ],
+      "chars": 157533,
+      "created": "2026-12-31",
+      "decisions": [
+        "D2f16-005",
+        "D2f16-006",
+        "D2f16-007",
+        "D2f16-008",
+        "D2f16-009",
+        "D2f16-015",
+        "D2f16-019",
+        "D2f16-024",
+        "D40ff-008",
+        "D65ce-038",
+        "D7141-029",
+        "D7141-035",
+        "D7141-153",
+        "D7141-156"
+      ],
+      "description": "Throwaway macOS VM runners on the maintainer's Mac: one VM per job, a host controller, a separate best-effort VM workflow, queue watch, image pinning and qualification.",
+      "file": "rfcs/0043-ephemeral-macos-vm-runners.md",
+      "in_links": [
+        "0004"
+      ],
+      "open_questions": 14,
+      "out_links": [
+        "0004",
+        "0008",
+        "0016"
+      ],
+      "required_by": [],
+      "requirements_by_domain": {
+        "VMR": {
+          "active": 24,
+          "active_ranges": [
+            "001..004",
+            "006",
+            "008..011",
+            "013..017",
+            "019..028"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0004",
+        "0008"
+      ],
+      "rfc": "0043",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0043-ephemeral-macos-vm-runners-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0043-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Ephemeral macOS VM runners",
+      "version": "1.0"
     }
   ],
   "schemaVersion": 1

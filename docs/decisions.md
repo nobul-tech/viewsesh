@@ -6,6 +6,17 @@ scope, one row each; design detail lives in `rfcs/`, tasks in GitHub issues
 and standalone principles in [design-principles.md](design-principles.md)
 (D2ffd-002). **Audience**: Maintainers, contributors and agents.
 
+v1.84 (2026-12-31, M2f16-004-474-macos-vm-runners-design and
+M2f16-014-finish-474-design) records `D2f16-005` to `D2f16-009`,
+`D2f16-015`, `D2f16-016`, `D2f16-018` to `D2f16-020` and `D2f16-024`
+(`#474`: Tart as the macOS runner VM hypervisor, its licence and limits,
+the dedicated runner account, fork-approval and routing rules, the
+maintainer's Mac as the VM host, a second GitHub App for runner
+registration, a dedicated RFC for the runner infrastructure that keeps its
+security requirements before and after acceptance, which credentials never
+enter a runner VM, and Softnet's root-owned install with automated setup)
+and moves v1.81 to [history](decisions-history.md).
+
 v1.83 (2026-12-30, M2f16-003) records `D1062-009` (GitHub-hosted macOS
 runners optional and best effort, with a pull-based local Mac check,
 superseding `D7141-095`), `D1062-010` (throwaway macOS runner
@@ -16,27 +27,6 @@ dedicated non-admin account) for `#473`, and moves v1.80 to
 v1.82 (2026-12-30, M1187-001) records `D1062-008` (`#454` immutable archive
 exemption for dated tool-evaluation snapshots, keeping the index README active)
 and moves v1.79 to [history](decisions-history.md).
-v1.82 (2026-12-31, M2f16-004-474-macos-vm-runners-design) records
-`D2f16-005` to `D2f16-009`, `D2f16-015`, `D2f16-016` and `D2f16-018`
-v1.83 (2026-12-31, M2f16-004-474-macos-vm-runners-design and
-M2f16-014-finish-474-design) records `D2f16-005` to `D2f16-009`,
-`D2f16-015`, `D2f16-016`, `D2f16-018` to `D2f16-020` and `D2f16-024`
-(`#474`: Tart as the macOS runner VM hypervisor, its licence and limits,
-the dedicated runner account, fork-approval and routing rules, the
-maintainer's Mac as the VM host, a second GitHub App for runner
-registration, a dedicated RFC for the runner infrastructure that keeps its
-security requirements before and after acceptance, which credentials never
-enter a runner VM, and Softnet's root-owned install with automated setup)
-and moves v1.80 to [history](decisions-history.md).
-
-v1.82 (2026-12-30, M1187-001) records `D1062-008` (`#454` immutable archive
-exemption for dated tool-evaluation snapshots, keeping the index README active)
-and moves v1.79 to [history](decisions-history.md).
-
-v1.81 (2026-12-29, M1062-018) records `D1062-007` (`#452` context-first
-read check, `npm run rfc` slicing, `compliance-verifier` profile, and
-deployed-rule vs. canonical-source discipline) and moves v1.78 to
-[history](decisions-history.md).
 
 Version rises on append/source fixes. IDs: `D<sid4>-<nnn>` (D7141-051); new
 rows carry 1–3 sentence `rationale` and all-or-nothing `superseded_by`

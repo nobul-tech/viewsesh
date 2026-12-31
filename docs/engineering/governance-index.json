@@ -1032,6 +1032,88 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-005": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-005",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [
+        "REQ-VMR-024"
+      ],
+      "rationale": "Research for `#474` found Fusion cannot run macOS guests on Apple silicon, while Tart runs macOS 27 guests with digest-pinned images and a full headless command line. Choosing now lets the design and trial proceed on one tool, with Anka kept as the paid fallback.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-006": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-006",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [
+        "REQ-VMR-001",
+        "REQ-VMR-003"
+      ],
+      "rationale": "The licence permits internal use and turns each release into Apache-2.0 after two years, so it fits CI on the maintainer's own Mac. One VM at a time leaves the host's capacity for daily work and stays within Apple's licence.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-007": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-007",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [
+        "REQ-VMR-023"
+      ],
+      "rationale": "Apple's framework refuses to run VMs without an unlocked login keychain, so a logged-in session is required. A separate standard account keeps that session, and anything a guest escape reaches, away from the maintainer's own keychain and data.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-008": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-008",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [
+        "REQ-VMR-009",
+        "REQ-VMR-021",
+        "REQ-VMR-022",
+        "REQ-VMR-025",
+        "REQ-VMR-026"
+      ],
+      "rationale": "GitHub advises that self-hosted runners should almost never serve public repositories because anyone can open a pull request. Limiting the runners to trusted events on `main` and raising the approval policy keeps untrusted code off the maintainer's Mac.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-009": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-009",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [
+        "REQ-VMR-006",
+        "REQ-VMR-015",
+        "REQ-VMR-019"
+      ],
+      "rationale": "The maintainer's Mac is the Apple-silicon hardware at hand, and GitHub dispatching jobs to a registered runner over its outbound connection needs no service exposed on the Mac.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-013": {
       "active": true,
       "by": "commander",
@@ -1050,6 +1132,50 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-015": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-015",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [
+        "REQ-VMR-020"
+      ],
+      "rationale": "Widening `viewsesh-bot`, whose key is a repository secret available to several workflows, would let any of them mint administration-capable tokens and would place one key in two locations. A second App with the narrowest permissions and a host-only key keeps runner registration away from CI secrets.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-016": {
+      "active": false,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-016",
+      "linked_issues": [
+        "#474"
+      ],
+      "linked_requirements": [],
+      "rationale": "The design added about 36,000 characters to a build RFC already near 290,000, which implementers would have to load whole, and collided with a parallel amendment on its version and source numbering. A dedicated Proposed RFC keeps the topic readable on its own and binds only once accepted.",
+      "superseded_by": "D2f16-018",
+      "supersedes_back": []
+    },
+    "D2f16-018": {
+      "active": true,
+      "by": "session commander 2f16",
+      "date": "2026-12-30",
+      "id": "D2f16-018",
+      "linked_issues": [
+        "#473",
+        "#474"
+      ],
+      "linked_requirements": [],
+      "rationale": "Accepted threat-model rows that depended on a Proposed RFC would bind before the commander accepts the runner design. Keeping every runner requirement in the Proposed RFC until acceptance, with only the threat row in the threat model, avoids that while preserving the dedicated-RFC ruling.",
+      "superseded_by": null,
+      "supersedes_back": [
+        "D2f16-016"
+      ]
+    },
     "D2f16-019": {
       "active": true,
       "by": "session commander 2f16",
@@ -1058,7 +1184,9 @@
       "linked_issues": [
         "#474"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-VMR-020"
+      ],
       "rationale": "`D2f16-015`'s failure clause said \"a token entering a VM\" without naming which credentials it meant, while the runner inside the VM needs GitHub's one-job configuration to register at all. Naming the App's tokens and key as the excluded credentials, and the one-job configuration as the only thing a VM receives, lets reviewers apply the rule without a new reading each time.",
       "superseded_by": null,
       "supersedes_back": []
@@ -1084,7 +1212,10 @@
       "linked_issues": [
         "#474"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-VMR-024",
+        "REQ-VMR-028"
+      ],
       "rationale": "Tart's isolated network mode needs Softnet running as root, and its rules let a guest reach the host at the gateway, so the runners need both approved before the first VM starts. Automating each step after one authentication, with a plain guide where the platform requires a browser, keeps the maintainer's part short and repeatable.",
       "superseded_by": null,
       "supersedes_back": []
@@ -1817,7 +1948,30 @@
         "REQ-TDD-004",
         "REQ-TDD-006",
         "REQ-TDD-008",
-        "REQ-TDD-033"
+        "REQ-TDD-033",
+        "REQ-VMR-001",
+        "REQ-VMR-002",
+        "REQ-VMR-004",
+        "REQ-VMR-006",
+        "REQ-VMR-008",
+        "REQ-VMR-009",
+        "REQ-VMR-010",
+        "REQ-VMR-011",
+        "REQ-VMR-013",
+        "REQ-VMR-014",
+        "REQ-VMR-015",
+        "REQ-VMR-016",
+        "REQ-VMR-017",
+        "REQ-VMR-019",
+        "REQ-VMR-020",
+        "REQ-VMR-021",
+        "REQ-VMR-022",
+        "REQ-VMR-023",
+        "REQ-VMR-024",
+        "REQ-VMR-025",
+        "REQ-VMR-026",
+        "REQ-VMR-027",
+        "REQ-VMR-028"
       ],
       "rationale": null,
       "superseded_by": null,
@@ -2448,7 +2602,8 @@
       "linked_requirements": [
         "REQ-DLV-081",
         "REQ-HOK-607",
-        "REQ-TDD-024"
+        "REQ-TDD-024",
+        "REQ-VMR-015"
       ],
       "rationale": null,
       "superseded_by": null,
@@ -3364,7 +3519,8 @@
         "REQ-HRN-228",
         "REQ-HRN-241",
         "REQ-PRC-097",
-        "REQ-SRC-354"
+        "REQ-SRC-354",
+        "REQ-VMR-016"
       ],
       "rationale": null,
       "superseded_by": null,
@@ -3437,7 +3593,8 @@
       "linked_issues": [],
       "linked_requirements": [
         "REQ-BLD-005",
-        "REQ-BLD-018"
+        "REQ-BLD-018",
+        "REQ-VMR-001"
       ],
       "rationale": null,
       "superseded_by": null,
@@ -4962,7 +5119,8 @@
         "REQ-BLD-119",
         "REQ-BLD-123",
         "REQ-BLD-125",
-        "REQ-BLD-126"
+        "REQ-BLD-126",
+        "REQ-VMR-023"
       ],
       "rationale": null,
       "superseded_by": null,
@@ -5016,7 +5174,8 @@
         "REQ-BLD-125",
         "REQ-BLD-126",
         "REQ-BLD-127",
-        "REQ-SEC-165"
+        "REQ-SEC-165",
+        "REQ-VMR-023"
       ],
       "rationale": null,
       "superseded_by": null,
@@ -11637,6 +11796,82 @@
         "apps/desktop/test/signed-build.test.ts",
         "apps/desktop/test/update-verify.test.ts"
       ]
+    },
+    "F-VMR-001": {
+      "decisions": [
+        "D2f16-006",
+        "D2f16-008",
+        "D2f16-009",
+        "D40ff-008",
+        "D7141-029",
+        "D7141-035"
+      ],
+      "id": "F-VMR-001",
+      "requirements": [
+        "REQ-VMR-001",
+        "REQ-VMR-002",
+        "REQ-VMR-003",
+        "REQ-VMR-004",
+        "REQ-VMR-006",
+        "REQ-VMR-008",
+        "REQ-VMR-016",
+        "REQ-VMR-026"
+      ],
+      "retiredReason": null,
+      "status": "failing",
+      "supersededBy": null,
+      "tests": []
+    },
+    "F-VMR-009": {
+      "decisions": [
+        "D2f16-008",
+        "D40ff-008"
+      ],
+      "id": "F-VMR-009",
+      "requirements": [
+        "REQ-VMR-009",
+        "REQ-VMR-010",
+        "REQ-VMR-011",
+        "REQ-VMR-022"
+      ],
+      "retiredReason": null,
+      "status": "failing",
+      "supersededBy": null,
+      "tests": []
+    },
+    "F-VMR-013": {
+      "decisions": [
+        "D2f16-005",
+        "D2f16-007",
+        "D2f16-008",
+        "D2f16-009",
+        "D2f16-015",
+        "D2f16-019",
+        "D2f16-024",
+        "D40ff-008",
+        "D65ce-038",
+        "D7141-153",
+        "D7141-156"
+      ],
+      "id": "F-VMR-013",
+      "requirements": [
+        "REQ-VMR-013",
+        "REQ-VMR-014",
+        "REQ-VMR-015",
+        "REQ-VMR-017",
+        "REQ-VMR-019",
+        "REQ-VMR-020",
+        "REQ-VMR-021",
+        "REQ-VMR-023",
+        "REQ-VMR-024",
+        "REQ-VMR-025",
+        "REQ-VMR-027",
+        "REQ-VMR-028"
+      ],
+      "retiredReason": null,
+      "status": "failing",
+      "supersededBy": null,
+      "tests": []
     }
   },
   "principles": {
@@ -83569,7 +83804,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 126,
+          "line": 132,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -83621,7 +83856,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 127,
+          "line": 133,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -83669,7 +83904,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 130,
+          "line": 136,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -83726,7 +83961,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 131,
+          "line": 137,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -83780,7 +84015,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 132,
+          "line": 138,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -83837,7 +84072,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 133,
+          "line": 139,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -83887,7 +84122,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 134,
+          "line": 140,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -83939,7 +84174,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 135,
+          "line": 141,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -83989,7 +84224,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 136,
+          "line": 142,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -84044,7 +84279,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 137,
+          "line": 143,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -84099,7 +84334,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 138,
+          "line": 144,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -84149,7 +84384,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 139,
+          "line": 145,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -84199,7 +84434,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 141,
+          "line": 147,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -84253,7 +84488,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 142,
+          "line": 148,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -84321,7 +84556,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 140,
+          "line": 146,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -84372,7 +84607,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 128,
+          "line": 134,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -84430,7 +84665,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 129,
+          "line": 135,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -122588,6 +122823,1318 @@
       ],
       "rfc": "0010",
       "superseded_by": []
+    },
+    "REQ-VMR-001": {
+      "active": true,
+      "decisions": [
+        "D2f16-006",
+        "D40ff-008",
+        "D7141-035"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-001"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "property"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 148,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-001"
+      ],
+      "id": "REQ-VMR-001",
+      "proof_tags": [
+        "property"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-002": {
+      "active": true,
+      "decisions": [
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-001"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 149,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-001"
+      ],
+      "id": "REQ-VMR-002",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-003": {
+      "active": true,
+      "decisions": [
+        "D2f16-006"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-001"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 150,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-001"
+      ],
+      "id": "REQ-VMR-003",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-004": {
+      "active": true,
+      "decisions": [
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-001"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 151,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-001"
+      ],
+      "id": "REQ-VMR-004",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-006": {
+      "active": true,
+      "decisions": [
+        "D2f16-009",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-001"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 152,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-001"
+      ],
+      "id": "REQ-VMR-006",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-008": {
+      "active": true,
+      "decisions": [
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-001"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 153,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-001"
+      ],
+      "id": "REQ-VMR-008",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-009": {
+      "active": true,
+      "decisions": [
+        "D2f16-008",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-009"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 154,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-009"
+      ],
+      "id": "REQ-VMR-009",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-010": {
+      "active": true,
+      "decisions": [
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-009"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "property"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 155,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-009"
+      ],
+      "id": "REQ-VMR-010",
+      "proof_tags": [
+        "environment",
+        "property"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-011": {
+      "active": true,
+      "decisions": [
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-009"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 156,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-009"
+      ],
+      "id": "REQ-VMR-011",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-013": {
+      "active": true,
+      "decisions": [
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 157,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-013",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-014": {
+      "active": true,
+      "decisions": [
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 158,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-014",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-015": {
+      "active": true,
+      "decisions": [
+        "D2f16-009",
+        "D40ff-008",
+        "D65ce-038"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 159,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-015",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-016": {
+      "active": true,
+      "decisions": [
+        "D40ff-008",
+        "D7141-029"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-001"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 160,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-001"
+      ],
+      "id": "REQ-VMR-016",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-017": {
+      "active": true,
+      "decisions": [
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 161,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-017",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-019": {
+      "active": true,
+      "decisions": [
+        "D2f16-009",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 162,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-019",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-020": {
+      "active": true,
+      "decisions": [
+        "D2f16-015",
+        "D2f16-019",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 163,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-020",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-021": {
+      "active": true,
+      "decisions": [
+        "D2f16-008",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 164,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-021",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-022": {
+      "active": true,
+      "decisions": [
+        "D2f16-008",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-009"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 165,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-009"
+      ],
+      "id": "REQ-VMR-022",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-023": {
+      "active": true,
+      "decisions": [
+        "D2f16-007",
+        "D40ff-008",
+        "D7141-153",
+        "D7141-156"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 166,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-023",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-024": {
+      "active": true,
+      "decisions": [
+        "D2f16-005",
+        "D2f16-024",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 167,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-024",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-025": {
+      "active": true,
+      "decisions": [
+        "D2f16-008",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 168,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-025",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-026": {
+      "active": true,
+      "decisions": [
+        "D2f16-008",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-001"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 169,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-001"
+      ],
+      "id": "REQ-VMR-026",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-027": {
+      "active": true,
+      "decisions": [
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 170,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-027",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
+    },
+    "REQ-VMR-028": {
+      "active": true,
+      "decisions": [
+        "D2f16-024",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-VMR-013"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#474"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 171,
+          "rfc": "0043",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [
+        "F-VMR-013"
+      ],
+      "id": "REQ-VMR-028",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0043",
+      "superseded_by": []
     }
   },
   "rfcs": {
@@ -122629,7 +124176,7 @@
       "rfc": "0004",
       "status": "Accepted",
       "superseded_requirements": 3,
-      "version": "1.33"
+      "version": "1.34"
     },
     "0005": {
       "active_requirements": 108,
@@ -122926,6 +124473,14 @@
       "status": "Accepted",
       "superseded_requirements": 0,
       "version": "1.4"
+    },
+    "0043": {
+      "active_requirements": 24,
+      "file": "rfcs/0043-ephemeral-macos-vm-runners.md",
+      "rfc": "0043",
+      "status": "Proposed",
+      "superseded_requirements": 0,
+      "version": "1.0"
     }
   },
   "schemaVersion": 1
