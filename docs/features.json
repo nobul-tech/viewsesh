@@ -656,6 +656,43 @@
       "note": "SECURITY.md names both reporting channels and asks for a synthetic reproduction. Named tests for REQ-SEC-158 and REQ-SEC-163 are still missing (#376)."
     },
     {
+      "id": "F-VMR-001",
+      "title": "Ephemeral macOS VM runner controller: configuration, commands, job lookup and records (RFC-0043)",
+      "requirements": ["REQ-VMR-001", "REQ-VMR-002", "REQ-VMR-003", "REQ-VMR-004", "REQ-VMR-006", "REQ-VMR-008", "REQ-VMR-016", "REQ-VMR-026"],
+      "status": "failing",
+      "tests": [],
+      "note": "Specified only in Proposed RFC-0043: the controller under tools/ is unbuilt. Test-first implementation follows under #474."
+    },
+    {
+      "id": "F-VMR-009",
+      "title": "Ephemeral macOS VM runner workflow, routing and stall watch (RFC-0043, RFC-0004 T28)",
+      "requirements": ["REQ-VMR-009", "REQ-VMR-010", "REQ-VMR-011", "REQ-VMR-022"],
+      "status": "failing",
+      "tests": [],
+      "note": "Specified only: macos-vm.yml and its workflow checks are unbuilt. Tests follow under #474."
+    },
+    {
+      "id": "F-VMR-013",
+      "title": "Ephemeral macOS VM runner host, image, isolation and qualification (RFC-0043, RFC-0004 T28)",
+      "requirements": [
+        "REQ-VMR-013",
+        "REQ-VMR-014",
+        "REQ-VMR-015",
+        "REQ-VMR-017",
+        "REQ-VMR-019",
+        "REQ-VMR-020",
+        "REQ-VMR-021",
+        "REQ-VMR-023",
+        "REQ-VMR-024",
+        "REQ-VMR-025",
+        "REQ-VMR-027",
+        "REQ-VMR-028"
+      ],
+      "status": "failing",
+      "tests": [],
+      "note": "Specified only: the runner account, App, image and Tart's Phase 2 trial await the maintainer's gated setup (D2f16-005, D2f16-007, D2f16-015). Environment qualification on the maintainer's Mac follows under #474."
+    },
+    {
       "id": "F-UPD-001",
       "title": "Update checks: schedule, modes, off switches, first-run notice and About view (RFC-0010)",
       "requirements": ["REQ-UPD-001", "REQ-UPD-002", "REQ-UPD-003", "REQ-UPD-004", "REQ-UPD-005", "REQ-UPD-006", "REQ-UPD-015"],

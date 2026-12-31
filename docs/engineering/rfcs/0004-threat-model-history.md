@@ -4,11 +4,26 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0004)
 
-Archived `Versions:` entries (`v1.0` to `v1.30`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.31`, newest first) moved verbatim
 from `RFC-0004` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.31 (2026-12-29, mission M914e-002-rfcs-0004-and-0005, `#424`;
+  non-behavioral retained-ID cleanup per `D1062-001`): syncs `T7`, `T14`,
+  `T16`, `T24`, Summary and Threats note with Accepted
+  [RFC-0040](../../../rfcs/0040-governance-lifecycle.md) (`D1062-002`,
+  `REQ-GOV-061`, `063(a)`, `064`, `071`, `072`, `073`, `074`, `075`, `080`,
+  `085`, `090`–`092`), documenting `<mergeBase>` bot-exemption narrowing
+  (`092(2)`/`092(6)`), governance-tool TOCTOU and `REQ-GOV-091` same-PR
+  acceptance-row minting residual risks and compiled-index prompt-injection
+  boundaries (including `rfc-index.json`); cleans active `check:refs`
+  findings (`REQ-SEC-150 through 199`, `REQ-BLD-190` -> `231` in
+  `REQ-SEC-199`, `D40ff-002` -> `D40ff-009` in `T24`, legacy
+  `RFI 7141-128` -> `D7141-145` in `T26`, and undefined `REQ-HRN-170` in
+  `T16` plus speculative `REQ-SEC-170` in `## Unresolved questions`);
+  removes legacy shorthand in `T16` and archives `v1.28` in
+  `0004-threat-model-history.md`.
 - v1.30 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) moves the
   threat verification matrix (`TC-0004-01`) into
   `0004-threat-model-test-plan.md`, archives `v1.0` to `v1.27` in `-history.md`

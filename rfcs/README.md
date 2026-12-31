@@ -63,6 +63,7 @@ rollover (REQ-GOV-016 to 019, REQ-RDR-013, D8326-004, D8326-010, D8326-014).
 | [0040](0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted |
 | [0041](0041-github-issue-governance.md) | GitHub issue governance | Accepted |
 | [0042](0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted |
+| [0043](0043-ephemeral-macos-vm-runners.md) | Ephemeral macOS VM runners | Proposed |
 
 ## Requirement ID ranges
 
@@ -158,6 +159,7 @@ governance and `issue-preflight` (#425, D2ffd-006).
 | `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, Rejected under D1062-006; `001`–`036` retained historically) |
 | `REQ-HOC-001` and up | 0039 (OpenCode development harness, `0039-harness-opencode.md`, queued under D8efc-004, #431, v0.0) |
 | `REQ-ISS-001` to `099` | 0041 (issue governance, `001`–`017` defined, `018`–`099` open, Accepted D1062-003, D2ffd-004–006, #425, v0.0) |
+| `REQ-VMR-001` to `099` | 0043 (ephemeral macOS VM runners, Proposed, D2f16-018, D2f16-020, #474, v0.0) |
 
 ## Reservation history
 
