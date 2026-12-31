@@ -1,4 +1,4 @@
-// CLI `export` subcommand delegating strictly to `@viewsesh/core` `exportSessions` (RFC-0009 REQ-EXP-203..222, REQ-EXP-226, REQ-SEC-250..265; CLI-1..6).
+// CLI `export` subcommand delegating strictly to `@viewsesh/core` `exportSessions` (RFC-0009 REQ-EXP-203..222, REQ-EXP-226, REQ-SEC-250..256, REQ-SEC-258..265; CLI-1..6).
 
 import fs from 'node:fs';
 import path from 'node:path';

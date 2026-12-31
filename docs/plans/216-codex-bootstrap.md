@@ -35,8 +35,8 @@ proceed separately. Preserve all earlier branches until verified transfer.
 | --- | --- | --- |
 | D2882-001 and 002, clarified by 024 | P16, RFC-0017 REQ-HEN-012, RFC-0023 REQ-HCD-010 to 019 and the [matrix](../engineering/harness-matrix.md) | Separate support policy, generated artifacts and operational evidence. Keep each unproved surface pending. |
 | D65ce-007, 008 and 028, D2882-025 | RFC-0005 REQ-HRN-283, shared skills, canonical prompts and profiles, Codex generator and command bindings | Remove each artifact in turn, check drift and repeat with the actual CLI. [Deployment evidence](../research/2882-41-deployment.md) records the effects and limits. |
-| D2882-026, RFI 2882-9 | RFC-0004 credential intent, RFC-0023 native policies, RFC-0015 REQ-PRC-120, tier 3 ownership and workflow triggers | Check ordinary and protected cases. Recheck the complete chain after any change to trust or permissions. |
-| D2882-027, RFI 2882-10 | Behavioural registry profile, REQ-HCD-019, RFC-0014 REQ-HRN-310 | Compare matched model trials. A synthetic response or an empty tier supplies no behavioural evidence. |
+| D2882-026 | RFC-0004 credential intent, RFC-0023 native policies, RFC-0015 REQ-PRC-120, tier 3 ownership and workflow triggers | Check ordinary and protected cases. Recheck the complete chain after any change to trust or permissions. |
+| D2882-027 | Behavioural registry profile, REQ-HCD-019, RFC-0014 REQ-HRN-310 | Compare matched model trials. A synthetic response or an empty tier supplies no behavioural evidence. |
 | D2882-028 | P16, [harness rule](../../agents/rules/harness.md) and RFC-0023 | Match each new delegate's title to its brief. Verify the saved title and the sidebar display separately. |
 | D2882-007, 008 and 013 | Disposable projects, evidence by requirement and neutral review | Compare author-swapped verdicts. Record gaps and their owners even when a scoped change passes. |
 
@@ -182,8 +182,8 @@ personal instructions, role preferences and login outside the repository.
 The project's delegation brief and session reporting conventions remain
 explicit responsibilities when the harness does not inherit them.
 D2882-033 sets the direction for delegation through RFCs, harnesses,
-prompts and lint checks. The implementation and timing remain open.
-The commander declined the pilot in RFI 2882-12. The
+prompts and lint checks. The implementation and timing remain open. The
+commander declined the pilot. The
 [role and capability study](../research/2882-52-capabilities-and-roles.md)
 remains a research record.
 
@@ -229,7 +229,8 @@ The recovery observations that follow describe the earlier branch tips.
 
 v1.0 (2026-12-15, session 2882). First demonstration of D2882-002. The
 baseline is `b43aeb2`. The three 65ce-13 revisions below are local commits.
-Their RFCs are Proposed. The original brief excluded Codex under D65ce-009.
+Their RFCs are Proposed. The original brief excluded Codex under the
+since-superseded D65ce-009 (now D2882-001).
 
 ## What the bootstrap established
 
@@ -278,12 +279,14 @@ for a harness whose list travels by another mechanism.
 
 ## Decisions at the integration boundary
 
-1. **Resolve the two replacements for REQ-HRN-282.** RFC-0005 on the
-   baseline has REQ-HRN-080. The earlier branch proposes REQ-HRN-170.
-   The handoff proposes REQ-HRN-172 to supersede both. Keep the Claude
-   settings check and the REQ-DLV-022 exception, require the retired
-   Cursor CLI file to be absent, and update HRN-4, its tests and feature
-   references together. Verify against RFC-0004 and the pending PR hook.
+1. **Resolve the two replacements for the since-superseded REQ-HRN-282.**
+   RFC-0005 on the baseline has REQ-HRN-080. The earlier branch proposes
+   the never-defined #201 slot `170`, since folded into REQ-HRN-172
+   (`rfcs/README.md`). The handoff proposes REQ-HRN-172 to supersede
+   both. Keep the Claude settings check and the REQ-DLV-022 exception,
+   require the retired Cursor CLI file to be absent, and update HRN-4, its
+   tests and feature references together. Verify against RFC-0004 and the
+   pending PR hook.
    [#275](https://github.com/nobul-tech/viewsesh/issues/275) tracks the
    earlier rulings for review after the RFC work lands.
 2. **Preserve the review boundary.** Keep the delivery in RFC-0005,
@@ -300,7 +303,7 @@ for a harness whose list travels by another mechanism.
    to Accepted cleared that finding. This only tests the check's
    precondition. Align the entry with the actual acceptance decision.
    Use the remaining design review round for the reconciled text.
-   Escalate unresolved blockers under REQ-PRC-012.
+   Escalate unresolved blockers under REQ-GOV-023.
 4. **Register Codex coherently.** In RFC-0017 distinguish supported
    development tools from the list of runnable evaluations. Remove the
    superseded release parenthesis in REQ-HEN-011 and keep its general

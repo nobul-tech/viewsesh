@@ -3,7 +3,7 @@ import type { SqliteColumnCell, SqliteTableDump } from '../ingest/sqlite-worker.
 import { canonicalJson, hashBytes, hashCanonicalJson, splitLines, toHex } from '../provenance/hash.ts';
 import { parseJsonObjectBounded, SECRET_PATTERN_LIST_VERSION, scanSecrets } from './claude-code.ts';
 
-/** Semantic version of the Antigravity ingest adapter (REQ-ING-001, REQ-ING-021).
+/** Semantic version of the Antigravity ingest adapter (REQ-ING-001, REQ-ING-041).
  * @pre None; immutable SemVer constant.
  * @post Exposes the exact SemVer 2.0.0 version string `'0.1.0'`.
  * @undefinedBehaviour None. */
@@ -338,7 +338,7 @@ function parsePreserved(bytes: Uint8Array): R.ParsedTranscriptResult {
   const [recs, obs] = [[Object.assign(emptyRec(1, 0, sha), loc)], [{ kind: 'preserved' as const, detail: { adapter: 'antigravity' } }]];
   return mkRes({ identity: `preserved:${sha}`, sessionNativeId: 'preserved', records: recs, observations: obs });
 }
-/** Deterministically parses an Antigravity artifact (plain transcript/overview JSONL, isolated SQLite dump, or opaque preserved `.pb`) without I/O or decryption (REQ-ING-002..035, REQ-PRV-012..019, REQ-SEC-055..105).
+/** Deterministically parses an Antigravity artifact (plain transcript/overview JSONL, isolated SQLite dump, or opaque preserved `.pb`) without I/O or decryption (REQ-ING-002..020, REQ-ING-022..035, REQ-ING-041, REQ-PRV-012..019, REQ-SEC-055..105).
  * @pre `input` carries raw bytes or a pre-extracted read-only SQLite table dump from the isolated parse worker; optional `limits` sets parse caps.
  * @post Returns a deterministic `ParsedTranscriptResult` without mutating `input`, opening files, spawning processes, or decrypting `.pb` payloads.
  * @undefinedBehaviour Never throws on malformed UTF-8, invalid JSON, corrupt protobuf, missing tables, or hostile limits; emits `unparsed` records or `no-identity` observations. */

@@ -4,11 +4,20 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0040)
 
-Archived `Versions:` entries (`v1.0` to `v1.7`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.8`, newest first) moved verbatim
 from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) records
+  commander acceptance (`D1062-002`), reconciles `REQ-GOV-051`/`070`
+  `countSentences()` grammar and `#425` staging under `D1062-005` (`review
+  after`), tightens `## Summary` telegraphically (`D8326-013`), updates
+  Rollout Milestones 1, 4 and 5 (adding `RFC-0004` `T14`/`T24` sync and
+  current `#424` state), records bounded residual risks (`F-HRN-258`/`RFC-4`,
+  context-profile headroom, `rfcs/README.md`/`0041-reference.md` bot scope),
+  and archives `v1.5` in `0040-governance-lifecycle-history.md`
+  (`REQ-GOV-016`).
 - v1.7 (2026-12-28, mission M1062-001-rfc0040-r3-and-pr) resolves both Round 7
   `rfc-reviewer` findings (`R7-OBJ-01`, `R7-COR-01`) under `D1062-001`:
   broadens `REQ-GOV-081` reserved `REQ-<AREA>-<NNN>` range-start recognition to

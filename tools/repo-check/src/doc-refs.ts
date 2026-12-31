@@ -1,4 +1,4 @@
-// Reference integrity checker for check:refs and audit:refs (RFC-0040 REQ-GOV-050, REQ-GOV-055, REQ-GOV-080 to REQ-GOV-086).
+// Reference integrity checker for check:refs and audit:refs (RFC-0040 REQ-GOV-050, REQ-GOV-055, REQ-GOV-080, REQ-GOV-085 to REQ-GOV-089, REQ-GOV-094).
 
 import { isUtf8 } from 'node:buffer';
 import { spawnSync } from 'node:child_process';
@@ -9,15 +9,15 @@ import { fileURLToPath } from 'node:url';
 import { type DecisionRow, isPlaceholderText, parseDecisions } from '../../governance/src/decisions.ts';
 import { type FeatureEntry, type FeatureSchemaContext, validateFeaturesSchema } from '../../governance/src/features-schema.ts';
 import {
-  type ParsedFrontmatter,
-  type RfcStatus,
   findDisallowedCodePoint,
+  type ParsedFrontmatter,
   parseFrontmatter,
+  type RfcStatus,
   stripDisallowedCodePoints,
 } from '../../governance/src/frontmatter.ts';
 import { isMacosMetadata } from '../../governance/src/macos-metadata.ts';
 import { type CrossRfcInput, validateCrossRfcs } from '../../governance/src/rfcs.ts';
-import { type ReqDef, parseRfcs, scanTestFile } from '../../governance/src/trace.ts';
+import { parseRfcs, type ReqDef, scanTestFile } from '../../governance/src/trace.ts';
 import { isObject, trackedFiles } from './repo.ts';
 
 export type DocRefSeverity = 'error' | 'warning';
@@ -670,6 +670,72 @@ function checkContainedPath(caches: FsCaches, rawPath: string, opts: { caseSensi
   return { status: 'ok', abs: realLeaf, rel, stat: leafStat, isDir };
 }
 
+/**
+ * Compares an explicit check:refs target with actual directory entries (`caseSensitive: true`, REQ-GOV-087). Returns
+ * the normalized target and its exact on-disk path(s) when at least one segment differs only by ASCII case, so macOS
+ * APFS and Windows NTFS cannot resolve `readme.md` to an active `README.md` and bypass its checks. Returns null when
+ * every segment matches exactly or no case-insensitive match exists; checkContainedPath then reports containment,
+ * symlink and missing-file outcomes.
+ */
+function findTargetCaseMismatch(caches: FsCaches, rawPath: string): { rel: string; onDisk: string[] } | null {
+  const normalized = normalizeTargetRel(caches.rootReal, rawPath);
+  if (!normalized.ok) return null;
+  const { rel, segments } = normalized;
+  const actual: string[] = [];
+  let leafMatches: string[] = [];
+  let mismatched = false;
+  let currentAbs = caches.rootReal;
+
+  for (let i = 0; i < segments.length; i += 1) {
+    const seg = segments[i];
+    const isLeaf = i === segments.length - 1;
+    const entries = getDirEntrySet(caches, currentAbs);
+    if (entries === null) return null;
+    let matches: string[];
+    if (entries.has(seg)) {
+      matches = [seg];
+    } else {
+      const wanted = asciiLower(seg);
+      matches = [...entries].filter((entry) => asciiLower(entry) === wanted).sort(compareByteOrder);
+      if (matches.length === 0) return null;
+      mismatched = true;
+    }
+    if (isLeaf) {
+      leafMatches = matches;
+      break;
+    }
+    actual.push(matches[0]);
+
+    // Descend only through real directories; symlinked or non-directory components are left to checkContainedPath.
+    const nextAbs = path.join(currentAbs, matches[0]);
+    let st: fs.Stats;
+    try {
+      st = fs.lstatSync(nextAbs);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code === 'ENOENT' || code === 'ENOTDIR') return null;
+      const dirRel = actual.join('/');
+      throw new DocRefsError(
+        3,
+        'io-error',
+        dirRel,
+        `Cannot inspect directory ${dirRel}${code ? ` (${code})` : ''}.`,
+        `Repository maintainer restores read permissions on ${dirRel} and reruns npm run check:refs.`,
+        `npm run check:refs -- ${rel}`,
+      );
+    }
+    if (!st.isDirectory()) {
+      if (!mismatched) return null;
+      leafMatches = [segments.slice(i + 1).join('/')];
+      break;
+    }
+    currentAbs = nextAbs;
+  }
+
+  if (!mismatched) return null;
+  return { rel, onDisk: leafMatches.map((leaf) => [...actual, leaf].join('/')) };
+}
+
 function isBinaryFile(absPath: string, rel: string): boolean {
   let fd: number | undefined;
   try {
@@ -891,8 +957,23 @@ function splitTableRow(line: string): string[] {
 }
 
 // ============================================================================
-// Exemption predicates (REQ-GOV-081, REQ-GOV-082, REQ-GOV-083, REQ-GOV-084)
+// Exemption predicates (REQ-GOV-087, REQ-GOV-088, REQ-GOV-089, REQ-GOV-094)
 // ============================================================================
+
+// Active index and directory-guide basenames that stay checked inside archive trees, matched ASCII case-insensitively
+// (REQ-GOV-087, D1062-008, P17).
+const ACTIVE_ARCHIVE_TREE_BASENAMES: ReadonlySet<string> = new Set(['readme.md', 'agents.md', 'claude.md']);
+
+// Flat single-level tool-evaluation snapshots with a case-sensitive `.md` extension (REQ-GOV-087, D1062-008).
+const FLAT_TOOL_EVALUATION_RE = /^docs\/engineering\/tool-evaluations\/[^/]+\.md$/;
+
+function asciiLower(text: string): string {
+  return text.replace(/[A-Z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32));
+}
+
+function isActiveArchiveTreeBasename(rel: string): boolean {
+  return ACTIVE_ARCHIVE_TREE_BASENAMES.has(asciiLower(rel.slice(rel.lastIndexOf('/') + 1)));
+}
 
 function isImmutableArchive(rel: string): boolean {
   if (/^docs\/engineering\/rfcs\/[^/]+-history\.md$/.test(rel)) return true;
@@ -903,9 +984,9 @@ function isImmutableArchive(rel: string): boolean {
   if (rel.startsWith('docs/plans/completed/')) return true;
   if (rel === 'docs/engineering/357-baseline.md' || rel === 'docs/engineering/357-consolidation-report.md') return true;
   if (rel.startsWith('docs/engineering/reviews/')) return true;
-  if (rel.startsWith('docs/research/') && rel !== 'docs/research/README.md' && !rel.endsWith('/AGENTS.md') && !rel.endsWith('/CLAUDE.md')) {
-    return true;
-  }
+  // Nested docs/engineering/tool-evaluations/<subdir>/... paths stay active.
+  if (FLAT_TOOL_EVALUATION_RE.test(rel) && !isActiveArchiveTreeBasename(rel)) return true;
+  if (rel.startsWith('docs/research/') && !isActiveArchiveTreeBasename(rel)) return true;
   return false;
 }
 
@@ -1267,7 +1348,7 @@ function loadGovernanceRegistry(caches: FsCaches, redactPaths: readonly string[]
       meta.activeSuccessors = active.sort(compareByteOrder);
     }
 
-    // Cross-RFC structural checks (REQ-GOV-062, REQ-GOV-083(c))
+    // Cross-RFC structural checks (REQ-GOV-062, REQ-GOV-089(c))
     if (crossInputs.length > 0) {
       const crossRes = validateCrossRfcs(crossInputs);
       for (const d of crossRes.diagnostics) {
@@ -1625,7 +1706,7 @@ function applyWaivers(
 }
 
 // ============================================================================
-// Anchor extraction & offline relative link checking (REQ-GOV-083(a), REQ-GOV-055)
+// Anchor extraction & offline relative link checking (REQ-GOV-089(a), REQ-GOV-055)
 // ============================================================================
 
 function githubSlug(heading: string): string {
@@ -1840,7 +1921,7 @@ function checkRelativeHref(
     return;
   }
 
-  // Immutable archive exemption for pre-archive consolidation plan path (REQ-GOV-083(a))
+  // Immutable archive exemption for pre-archive consolidation plan path (REQ-GOV-089(a))
   if (isArchive && targetRel === PRE_ARCHIVE_PLAN_PATH) return;
 
   // Escaping repo root check
@@ -1920,7 +2001,7 @@ function checkRelativeHref(
 }
 
 // ============================================================================
-// Core text checks over blocks (REQ-GOV-081, REQ-GOV-082, REQ-GOV-084)
+// Core text checks over blocks (REQ-GOV-087, REQ-GOV-088, REQ-GOV-094)
 // ============================================================================
 
 function offsetToLine(lineOffsets: readonly { offset: number; line: number }[], offset: number): number {
@@ -1984,7 +2065,7 @@ function scanTextForIdsRfiShorthand(
 ): void {
   const { file, retest } = policy;
 
-  // 1. REQ-GOV-081: Decision IDs (D<sid4>-<nnn>)
+  // 1. REQ-GOV-087: Decision IDs (D<sid4>-<nnn>)
   if (policy.checkNonexistent || policy.checkSuperseded) {
     for (const m of textRaw.matchAll(DECISION_ID_RE)) {
       const token = m[0];
@@ -2020,7 +2101,7 @@ function scanTextForIdsRfiShorthand(
       }
     }
 
-    // 2. REQ-GOV-081: Principle IDs (P<N>)
+    // 2. REQ-GOV-087: Principle IDs (P<N>)
     if (policy.checkNonexistent && registry.definedPrinciples.size > 0) {
       for (const m of textRaw.matchAll(PRINCIPLE_ID_RE)) {
         const token = m[0];
@@ -2040,7 +2121,7 @@ function scanTextForIdsRfiShorthand(
       }
     }
 
-    // 3. REQ-GOV-081: Requirement IDs (REQ-<AREA>-<NNN>) and bounded interior range checks (<= 200 span)
+    // 3. REQ-GOV-087: Requirement IDs (REQ-<AREA>-<NNN>) and bounded interior range checks (<= 200 span)
     const emittedSupersededReqs = new Set<string>();
     for (const m of textRaw.matchAll(REQ_ID_RE)) {
       const token = m[0];
@@ -2138,7 +2219,7 @@ function scanTextForIdsRfiShorthand(
       }
     }
 
-    // 4. REQ-GOV-081: Feature IDs (F-<AREA>-<NNN>)
+    // 4. REQ-GOV-087: Feature IDs (F-<AREA>-<NNN>)
     for (const m of textRaw.matchAll(FEATURE_ID_RE)) {
       const token = m[0];
       const idx = m.index ?? 0;
@@ -2184,7 +2265,7 @@ function scanTextForIdsRfiShorthand(
       }
     }
 
-    // 5. REQ-GOV-081: RFC IDs (RFC-<NNNN>)
+    // 5. REQ-GOV-087: RFC IDs (RFC-<NNNN>)
     for (const m of textRaw.matchAll(RFC_ID_RE)) {
       const token = m[0];
       const num = m[1];
@@ -2232,7 +2313,7 @@ function scanTextForIdsRfiShorthand(
     }
   }
 
-  // 6. REQ-GOV-082: Specific session-relative or numeric RFI citations (inline code preserved, cross-line within block)
+  // 6. REQ-GOV-088: Specific session-relative or numeric RFI citations (inline code preserved, cross-line within block)
   if (policy.checkRfi) {
     for (const m of textRaw.matchAll(RFI_CITATION_RE)) {
       const idx = m.index ?? 0;
@@ -2251,7 +2332,7 @@ function scanTextForIdsRfiShorthand(
     }
   }
 
-  // 7. REQ-GOV-084: Seven case-sensitive session-relative shorthand classes (outside inline code)
+  // 7. REQ-GOV-094: Seven case-sensitive session-relative shorthand classes (outside inline code)
   if (policy.checkShorthand) {
     for (const pattern of SHORTHAND_PATTERNS) {
       for (const m of textNoCode.matchAll(pattern)) {
@@ -2618,7 +2699,7 @@ function scanMarkdownFile(opts: MarkdownScanOptions): DocRefFinding[] {
           const rationaleText = cells[5] ?? '';
           const supersededBy = cells[6] ?? '';
 
-          // Superseded rows (superseded_by !== '') stay fully exempt from REQ-GOV-081/082/084
+          // Superseded rows (superseded_by !== '') stay fully exempt from REQ-GOV-087/088/094
           if (supersededBy !== '') continue;
 
           // Determine row/cell provenance under --staged/--diff (P25 keying by unique row ID)
@@ -3360,6 +3441,30 @@ export function runDocRefs(options: DocRefsOptions): DocRefsResult {
           continue;
         }
         if (isLinguistGenerated(rawPosix, generatedRules)) continue;
+      }
+
+      // REQ-GOV-087, REQ-GOV-088, REQ-GOV-094: explicit targets must match on-disk path case exactly; a mismatch fails
+      // closed before any content scan on case-insensitive file systems.
+      if (spec.explicit) {
+        const caseMismatch = findTargetCaseMismatch(caches, spec.rawPath);
+        if (caseMismatch !== null) {
+          const safeRel = sanitizeSingleLine(caseMismatch.rel, redactPaths);
+          const onDisk = caseMismatch.onDisk.map((p) => sanitizeSingleLine(p, redactPaths));
+          allFindings.push({
+            file: safeRel,
+            line: 1,
+            severity: 'error',
+            rule: 'path-case-mismatch',
+            token: safeRel,
+            found: `explicit target ${safeRel} differs in case from on-disk entry ${onDisk.join(' or ')}; refusing to scan it.`,
+            fix:
+              onDisk.length === 1
+                ? `CLI caller reruns npm run check:refs with the exact on-disk path ${onDisk[0]}.`
+                : `CLI caller reruns npm run check:refs with one exact on-disk path: ${onDisk.join(' or ')}.`,
+            retest: `npm run check:refs -- ${onDisk[0]}`,
+          });
+          continue;
+        }
       }
 
       const check = checkContainedPath(caches, spec.rawPath, { caseSensitive: false, allowDirectory: false });

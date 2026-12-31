@@ -1,4 +1,4 @@
-// RFC-0040 REQ-GOV-050, REQ-GOV-055, REQ-GOV-080 to REQ-GOV-086 tests for tools/repo-check/src/doc-refs.ts
+// RFC-0040 REQ-GOV-050, REQ-GOV-055, REQ-GOV-080, REQ-GOV-085 to REQ-GOV-089, REQ-GOV-094 tests for tools/repo-check/src/doc-refs.ts
 // (EX-0040-03, TC-0040-01, TC-0040-02; D1062-001, D2ffd-001, D2ffd-002, D8326-024, D8efc-001, D40ff-008, D2432-001, P11, P25).
 
 import assert from 'node:assert/strict';
@@ -1040,11 +1040,11 @@ test('REQ-GOV-080 environment: real subprocess CLI runs with node_modules absent
 });
 
 // ============================================================================
-// REQ-GOV-081 [property]: Nonexistent, Superseded/Retired/Rejected, Reserved,
+// REQ-GOV-087 [property]: Nonexistent, Superseded/Retired/Rejected, Reserved,
 // Lineage, Closed Exemptions, P25 decisions.md Keying, Changelogs
 // ============================================================================
 
-test('REQ-GOV-081 property: nonexistent and superseded/retired/Rejected IDs fail across generated active documents while fences, reserved ranges, lineage syntax, and closed exemptions pass', (t) => {
+test('REQ-GOV-087 property: nonexistent and superseded/retired/Rejected IDs fail across generated active documents while fences, reserved ranges, lineage syntax, and closed exemptions pass', (t) => {
   const defaultSeed = 40_081;
   assertInvalidPropSeedsFailClosed(defaultSeed);
   const { seed, seedTag, rng, pick } = createSeededProp(defaultSeed);
@@ -1208,7 +1208,7 @@ test('REQ-GOV-081 property: nonexistent and superseded/retired/Rejected IDs fail
   });
 });
 
-test('REQ-GOV-081 property: docs/decisions.md P25 row keying and non-RFC inline version-changelog paragraphs separate superseded exemptions from nonexistent and new-row blocks', (t) => {
+test('REQ-GOV-087 property: docs/decisions.md P25 row keying and non-RFC inline version-changelog paragraphs separate superseded exemptions from nonexistent and new-row blocks', (t) => {
   const defaultSeed = 40_081_100;
   assertInvalidPropSeedsFailClosed(defaultSeed);
   const { seed, seedTag, rng, pick, nextInt } = createSeededProp(defaultSeed);
@@ -1487,10 +1487,10 @@ test('REQ-GOV-081 property: docs/decisions.md P25 row keying and non-RFC inline 
 });
 
 // ============================================================================
-// REQ-GOV-082 [property]: Specific RFI citation ban
+// REQ-GOV-088 [property]: Specific RFI citation ban
 // ============================================================================
 
-test('REQ-GOV-082 property: specific RFI citations fail across LF/CRLF, inline code, cross-line wraps, changelog paragraphs, and new decision rows while preserving block boundaries, generic nouns, and committed decisions', (t) => {
+test('REQ-GOV-088 property: specific RFI citations fail across LF/CRLF, inline code, cross-line wraps, changelog paragraphs, and new decision rows while preserving block boundaries, generic nouns, and committed decisions', (t) => {
   const defaultSeed = 40_082;
   assertInvalidPropSeedsFailClosed(defaultSeed);
   const { seed, seedTag, rng, pick, nextInt } = createSeededProp(defaultSeed);
@@ -1657,10 +1657,10 @@ test('REQ-GOV-082 property: specific RFI citations fail across LF/CRLF, inline c
 });
 
 // ============================================================================
-// REQ-GOV-083: Offline relative links, anchors, case sensitivity, D8efc-001, requires
+// REQ-GOV-089: Offline relative links, anchors, case sensitivity, D8efc-001, requires
 // ============================================================================
 
-test('REQ-GOV-083 offline relative links, case-sensitive filenames, permanent H2 anchors, archive 357 exemptions, external URLs, decision schema, and RFC requires checks', (t) => {
+test('REQ-GOV-089 offline relative links, case-sensitive filenames, permanent H2 anchors, archive 357 exemptions, external URLs, decision schema, and RFC requires checks', (t) => {
   const root = fixtureRepo(t, makeCleanTree());
 
   // Valid relative links, permanent H2 anchors, and external URLs pass
@@ -1727,7 +1727,7 @@ test('REQ-GOV-083 offline relative links, case-sensitive filenames, permanent H2
   assert.equal(archiveBrokenRes.exitCode, 1, 'non-357 broken offline link inside archive must still exit 1');
   assert.ok(archiveBrokenRes.envelope.findings.some((f) => f.rule === 'broken-link' && f.token.includes('still-missing.md')));
 
-  // REQ-GOV-083(b): D8efc-001 schema violation in docs/decisions.md exits 1 with rule decision-schema
+  // REQ-GOV-089(b): D8efc-001 schema violation in docs/decisions.md exits 1 with rule decision-schema
   const badDecRoot = fixtureRepo(
     t,
     makeCleanTree({
@@ -1738,7 +1738,7 @@ test('REQ-GOV-083 offline relative links, case-sensitive filenames, permanent H2
   assert.equal(badDecRes.exitCode, 1, 'D8efc-001 violation in decisions.md must exit 1');
   assert.ok(badDecRes.envelope.findings.some((f) => f.rule === 'decision-schema' && f.severity === 'error'));
 
-  // REQ-GOV-083(c): Accepted RFC requiring Rejected or Superseded RFC exits 1 with rule rfc-requires-retired
+  // REQ-GOV-089(c): Accepted RFC requiring Rejected or Superseded RFC exits 1 with rule rfc-requires-retired
   const badReqRoot = fixtureRepo(
     t,
     makeCleanTree({
@@ -1759,10 +1759,10 @@ test('REQ-GOV-083 offline relative links, case-sensitive filenames, permanent H2
 });
 
 // ============================================================================
-// REQ-GOV-084 [property]: Seven case-sensitive session-relative shorthand classes
+// REQ-GOV-094 [property]: Seven case-sensitive session-relative shorthand classes
 // ============================================================================
 
-test('REQ-GOV-084 property: all seven shorthand classes warn by default and block on staged/diff added lines, new files, and --strict while sparing benign prose and exempt contexts', (t) => {
+test('REQ-GOV-094 property: all seven shorthand classes warn by default and block on staged/diff added lines, new files, and --strict while sparing benign prose and exempt contexts', (t) => {
   const defaultSeed = 40_084;
   assertInvalidPropSeedsFailClosed(defaultSeed);
   const { seed, seedTag, rng, pick, nextInt } = createSeededProp(defaultSeed);
@@ -1835,7 +1835,7 @@ test('REQ-GOV-084 property: all seven shorthand classes warn by default and bloc
     const defRes = runDocRefs({ root, files: posFilePaths });
     assert.equal(defRes.exitCode, 0, `${seedTag} default check:refs on positive shorthand batch must warn (exit 0); stderr=${defRes.stderr}`);
     assert.equal(defRes.envelope.blockingCount, 0);
-    assertActionableBlock(defRes.stdout, `${seedTag} REQ-GOV-084 warning batch`);
+    assertActionableBlock(defRes.stdout, `${seedTag} REQ-GOV-094 warning batch`);
     const defByFile = new Map<string, DocRefFinding[]>();
     for (const f of defRes.envelope.findings) {
       const list = defByFile.get(f.file) ?? [];
@@ -1845,7 +1845,7 @@ test('REQ-GOV-084 property: all seven shorthand classes warn by default and bloc
 
     const strictRes = runDocRefs({ root, files: posFilePaths, strict: true });
     assert.equal(strictRes.exitCode, 1, `${seedTag} --strict on positive shorthand batch must exit 1`);
-    assertActionableBlock(strictRes.stderr, `${seedTag} REQ-GOV-084 strict batch`);
+    assertActionableBlock(strictRes.stderr, `${seedTag} REQ-GOV-094 strict batch`);
     const strictByFile = new Map<string, DocRefFinding[]>();
     for (const f of strictRes.envelope.findings) {
       const list = strictByFile.get(f.file) ?? [];
@@ -2010,13 +2010,13 @@ test('REQ-GOV-085 valid Markdown and TypeScript waivers suppress waivable rules 
   // Negative controls: rejected waivers (each exits 1 with invalid-waiver or stale-waiver)
   const badWaiverCases: Array<{ label: string; rel: string; content: string; rule: 'invalid-waiver' | 'stale-waiver' }> = [
     {
-      label: 'waiver targeting non-waivable RFI ban (REQ-GOV-082)',
+      label: 'waiver targeting non-waivable RFI ban (REQ-GOV-088)',
       rel: 'docs/w-rfi.md',
       content: '# Bad\n\n<!-- check-refs-allow: RFI 7141-82 — keep legacy session label -->\nSee RFI 7141-82.\n',
       rule: 'invalid-waiver',
     },
     {
-      label: 'waiver targeting non-waivable broken link (REQ-GOV-083)',
+      label: 'waiver targeting non-waivable broken link (REQ-GOV-089)',
       rel: 'docs/w-link.md',
       content: '# Bad\n\n<!-- check-refs-allow: missing.md — tolerate broken offline relative link -->\nSee [x](missing.md).\n',
       rule: 'invalid-waiver',
@@ -2028,7 +2028,7 @@ test('REQ-GOV-085 valid Markdown and TypeScript waivers suppress waivable rules 
       rule: 'invalid-waiver',
     },
     {
-      label: 'waiver targeting non-waivable nonexistent ID (REQ-GOV-081)',
+      label: 'waiver targeting non-waivable nonexistent ID (REQ-GOV-087)',
       rel: 'docs/w-missing-id.md',
       content: '# Bad\n\n<!-- check-refs-allow: REQ-FAKE-999 — tolerate undefined requirement identifier -->\nSee REQ-FAKE-999.\n',
       rule: 'invalid-waiver',
@@ -2270,7 +2270,7 @@ test('REQ-GOV-086 property: diagnostics strip unsafe code points, redact home pa
   });
 });
 
-test('REQ-GOV-081: interior same-area REQ-* range expansion (<= 200 span) flags superseded interior IDs such as REQ-SEC-257 in REQ-SEC-250 to REQ-SEC-265 without flagging nonexistent gaps', (t) => {
+test('REQ-GOV-087: interior same-area REQ-* range expansion (<= 200 span) flags superseded interior IDs such as REQ-SEC-257 in REQ-SEC-250 to REQ-SEC-265 without flagging nonexistent gaps', (t) => {
   const secRfc = makeRfc({
     rfc: '0009',
     title: 'Session exports',
@@ -2364,7 +2364,7 @@ test('REQ-GOV-081: interior same-area REQ-* range expansion (<= 200 span) flags 
 });
 
 // ============================================================================
-// REQ-GOV-080 / REQ-GOV-081: Golden tool test fixtures, reserved range END tokens,
+// REQ-GOV-080 / REQ-GOV-087: Golden tool test fixtures, reserved range END tokens,
 // and natural lineage phrasing (REQ-BLD-236 seeded property suite)
 // ============================================================================
 
@@ -2478,7 +2478,7 @@ test('REQ-GOV-080 environment: audit:refs and check:refs --staged exclude non-gu
   assert.equal(stagedEnv.blockingCount, 0, `expected 0 blocking staged findings; got ${JSON.stringify(stagedEnv.findings)}`);
 });
 
-test('REQ-GOV-081 property: declared reserved range END tokens and natural lineage phrasings pass while unpaired/unreserved IDs and bare or cross-block retired citations fail across >= 100 seeded inputs', (t) => {
+test('REQ-GOV-087 property: declared reserved range END tokens and natural lineage phrasings pass while unpaired/unreserved IDs and bare or cross-block retired citations fail across >= 100 seeded inputs', (t) => {
   // 1. REQ-BLD-236 + REQ-HRN-071: verify deterministic replay-seed validation fails closed on malformed seeds
   assertInvalidPropSeedsFailClosed(DEFAULT_DOC_REFS_PROP_SEED);
   const { seed, seedTag, rng, pick } = createSeededProp(DEFAULT_DOC_REFS_PROP_SEED);
@@ -2645,7 +2645,7 @@ test('REQ-GOV-081 property: declared reserved range END tokens and natural linea
       }
     }
 
-    // Build 60 positive cases (deterministic boundary + randomized) covering REQ-GOV-081 reserved range END tokens and natural lineage phrasing
+    // Build 60 positive cases (deterministic boundary + randomized) covering REQ-GOV-087 reserved range END tokens and natural lineage phrasing
     const positiveCases: PositiveCase[] = [];
     const addPos = (label: string, body: string, eol: '\n' | '\r\n' = '\n'): void => {
       const idx = positiveCases.length;
@@ -2654,7 +2654,7 @@ test('REQ-GOV-081 property: declared reserved range END tokens and natural linea
       positiveCases.push({ rel, label, content });
     };
 
-    // Deterministic boundary positive cases: REQ-GOV-081 declared reserved range END tokens paired with declared starts
+    // Deterministic boundary positive cases: REQ-GOV-087 declared reserved range END tokens paired with declared starts
     addPos('REQ-ISS-001 to REQ-ISS-099 backticked', 'Requirements reserve `REQ-ISS-001` to `REQ-ISS-099` in the RFC index.');
     addPos('REQ-HOK-600 to REQ-HOK-649 backticked', 'Requirements reserve `REQ-HOK-600` to `REQ-HOK-649` in the RFC index.');
     addPos('REQ-ISS-001 to REQ-ISS-099 plain', 'Requirements reserve REQ-ISS-001 to REQ-ISS-099 cleanly.');
@@ -2666,7 +2666,7 @@ test('REQ-GOV-081 property: declared reserved range END tokens and natural linea
     addPos('cross-line LF reserved end', 'Requirements reserve `REQ-ISS-001` to\n`REQ-ISS-099` inside one paragraph.', '\n');
     addPos('cross-line CRLF reserved end', 'Requirements reserve `REQ-HOK-600`\nto `REQ-HOK-649` inside one paragraph.', '\r\n');
 
-    // Deterministic boundary positive cases: REQ-GOV-081 natural lineage phrasing
+    // Deterministic boundary positive cases: REQ-GOV-087 natural lineage phrasing
     addPos('infinitive supersede feature', 'Update metadata and supersede F-HRN-028 on cutover.');
     addPos('infinitive supersede backticked req', 'Future rule will supersede `REQ-HRN-028` cleanly.');
     addPos('infinitive supersede decision and RFC', 'Adoption will supersede D7141-050 and supersede RFC-0034.');
@@ -2751,7 +2751,7 @@ test('REQ-GOV-081 property: declared reserved range END tokens and natural linea
         `${seedTag} negative case "${c.label}" (${c.rel}) expected error [${c.expectedRule}] on ${c.expectedToken}; got ${JSON.stringify(hits)}`,
       );
       assert.equal(match.retest, `npm run check:refs -- ${c.rel}`, `${seedTag} negative case "${c.label}" retest mismatch`);
-      assertActionableBlock(formatFindingText(match), `${seedTag} REQ-GOV-081 negative (${c.label})`);
+      assertActionableBlock(formatFindingText(match), `${seedTag} REQ-GOV-087 negative (${c.label})`);
     }
 
     // 3. Verify all 60 positive inputs pass cleanly with zero findings
@@ -2893,7 +2893,7 @@ test('REQ-GOV-085 rejects check-refs-allow waivers carrying REQ-HRN-108 disallow
   }
 });
 
-test('REQ-GOV-084 scans active docs/decisions.md Decision and rationale cells for session shorthand across audit, check, strict, staged, and diff while keeping untouched committed Decision cells advisory', (t) => {
+test('REQ-GOV-094 scans active docs/decisions.md Decision and rationale cells for session shorthand across audit, check, strict, staged, and diff while keeping untouched committed Decision cells advisory', (t) => {
   const row090Base = '| D7141-090 | Committed historical rule mentioning Option A in prose. | 2026-12-08 | commander | founding prompt | | |';
   const row091Sup =
     '| D7141-091 | Superseded historical rule mentioning Phase 3 and Option B. | 2026-12-08 | commander | founding prompt | Superseded rationale mentioning Wave 2. | D1062-001 |';
@@ -3053,7 +3053,7 @@ test('REQ-GOV-084 scans active docs/decisions.md Decision and rationale cells fo
   assertNewRows(runDocRefs({ root, diff: `${baseSha}..${newRowsSha}` }), '--diff new rows');
 });
 
-test('REQ-GOV-080 REQ-GOV-083 enforces 1 MiB active text cap before reading Markdown anchor targets', (t) => {
+test('REQ-GOV-080 REQ-GOV-089 enforces 1 MiB active text cap before reading Markdown anchor targets', (t) => {
   const maxActiveBytes = 1_048_576;
   const header = '# Sec\n\n';
   const exactContent = `${header}${'a'.repeat(maxActiveBytes - header.length)}`;
@@ -3090,7 +3090,7 @@ test('REQ-GOV-080 REQ-GOV-083 enforces 1 MiB active text cap before reading Mark
     false,
     'valid sibling anchor small.md#sec must not produce a finding',
   );
-  assertActionableBlock(formatFindingText(tooLarge), 'REQ-GOV-080 REQ-GOV-083 oversized anchor target');
+  assertActionableBlock(formatFindingText(tooLarge), 'REQ-GOV-080 REQ-GOV-089 oversized anchor target');
 });
 
 test('REQ-GOV-080 fails closed with exit 3 and sanitized stderr when .gitattributes is a symlink escaping repository root while allowing missing or regular .gitattributes', (t) => {

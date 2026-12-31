@@ -16,7 +16,7 @@
         "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)",
         "mission M4589-001-docs-and-rfcs (v1.10)"
       ],
-      "chars": 68074,
+      "chars": 68076,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -4029,11 +4029,12 @@
         "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer",
         "v1.3–v1.7 by mission M1062-001-rfc0040-r3-and-pr and v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
       ],
-      "chars": 97814,
+      "chars": 111086,
       "created": "2026-12-27",
       "decisions": [
         "D1062-001",
         "D1062-005",
+        "D1062-008",
         "D2432-001",
         "D2882-019",
         "D2ffd-001",
@@ -4086,12 +4087,17 @@
             "055",
             "060..065",
             "070..076",
-            "080..086",
-            "090..093",
+            "080",
+            "085..094",
             "100"
           ],
-          "superseded": 0,
-          "superseded_ids": []
+          "superseded": 4,
+          "superseded_ids": [
+            "REQ-GOV-081",
+            "REQ-GOV-082",
+            "REQ-GOV-083",
+            "REQ-GOV-084"
+          ]
         }
       },
       "requires": [
@@ -4142,7 +4148,7 @@
         "v0.1"
       ],
       "title": "Unified governance lifecycle",
-      "version": "1.10"
+      "version": "1.11"
     },
     {
       "accepted_by": "D1062-003",

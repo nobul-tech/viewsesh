@@ -41,6 +41,5 @@ needs and costs" and "Linux in v0.2" hold the answers. His turn-51
 answer closed v1.3's question, which key signs the v0.2 apt repository
 ("Signing needs and costs": a GPG key, which the Ed25519 manifest key is
 not): its own GPG key, kept on the commander's machine like the manifest
-key, which agents never create, read or hold (D7141-100, RFI 7141-52-3:
-"52-3) yes"; D7141-064). v0.2's change to this RFC specifies the
-repository with that key.
+key, which agents never create, read or hold (D7141-100, D7141-064). v0.2's
+change to this RFC specifies the repository with that key.

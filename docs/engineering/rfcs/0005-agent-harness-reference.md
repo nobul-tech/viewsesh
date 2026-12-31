@@ -91,7 +91,7 @@ in every session.
 - When does the `test-first` hook move to `enforce`? Answered in v1.7
   (RFC-0005,
   ["Gate decisions"](../../../rfcs/0005-agent-harness.md#gate-decisions),
-  REQ-HRN-263, with REQ-HRN-082 superseding REQ-HRN-262 and REQ-HRN-081
+  REQ-HRN-263, REQ-HRN-082 superseding REQ-HRN-262, and REQ-HRN-081
   superseding REQ-HRN-264): `gates:review` makes the decision due after ten
   feature pull requests (D7141-139), with its action, owner and due date;
   `red-first` stays the guarantee either way.
@@ -110,8 +110,8 @@ in every session.
   ["Context profiles"](../../../rfcs/0005-agent-harness.md#context-profiles)
   ("Moving to profiles") says, once the profiles generate within budget
   and their probes pass on all three supported harnesses (D40ff-001), the
-  session commander reports it and asks the commander by RFI; D7141-157
-  (superseding D7141-151) records the answer.
+  session commander reports it and asks the commander by RFI; the
+  commander's D7141-157 superseded D7141-151.
 - Should the guides drop boosters and negations, as Anthropic now
   advises? Answered by the commander (D7141-125): yes; RFC-0005,
   ["Plain and positive instructions"](../../../rfcs/0005-agent-harness.md#plain-and-positive-instructions)

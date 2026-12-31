@@ -997,9 +997,11 @@ function extractIssueRefs(text: string): string[] {
 }
 
 function extractSupersededByReqs(reqText: string, selfId: string): string[] {
+  const m = /^Superseded by\b([^.(\n]*)/i.exec(reqText.trim());
+  const clause = m ? m[1] : '';
   const found: string[] = [];
-  for (const m of reqText.matchAll(REQ_ID_GLOBAL_RE)) {
-    if (m[0] !== selfId) found.push(m[0]);
+  for (const hit of clause.matchAll(REQ_ID_GLOBAL_RE)) {
+    if (hit[0] !== selfId) found.push(hit[0]);
   }
   return uniqueSorted(found);
 }

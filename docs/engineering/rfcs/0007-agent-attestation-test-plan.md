@@ -43,8 +43,8 @@ gap.
 
 ## TC-0007-03
 
-Commit hook and trailer validation cases for v0.0 (#161, #431, `REQ-HRN-108`,
-`REQ-HRN-109`; supersedes `REQ-HRN-106` and `REQ-HRN-107`).
+Commit hook and trailer validation cases for v0.0 (#161, #431, `REQ-HRN-108`
+superseding `REQ-HRN-107`, `REQ-HRN-109` superseding `REQ-HRN-106`).
 
 | Layer | Proves |
 | --- | --- |

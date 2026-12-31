@@ -758,7 +758,7 @@ test('REQ-ING-028 property: generated values keep their type, a type-ambiguous s
 // cursor-cli adapter 0.1.0 read these identity rows' timestamps from the
 // empty key's nested `createdAt` / `createdAtMs` (5 and 7), because its raw
 // number paths gave an empty top-level key's child its sibling's path.
-test('REQ-ING-021, REQ-ING-010: a cursor-cli identity row whose empty key holds its own createdAt takes its timestamp from its top-level field, under an adapter version other than 0.1.0, which stored the nested one', () => {
+test('REQ-ING-041, REQ-ING-010: a cursor-cli identity row whose empty key holds its own createdAt takes its timestamp from its top-level field, under an adapter version other than 0.1.0, which stored the nested one', () => {
   const ident = '{"agentId":"00000000-0000-4000-8000-00000000c0de","createdAt":1700000000007,"":{"createdAt":5}}';
   const manifest = '{"sessionId":"00000000-0000-4000-8000-00000000c0df","createdAtMs":1700000000009,"":{"createdAtMs":7}}';
   const text = (name: string, v: string): SqliteColumnCell => ({ name, t: 'text', v: hexOf(v) });

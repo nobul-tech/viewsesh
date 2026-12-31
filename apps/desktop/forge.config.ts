@@ -53,7 +53,7 @@ export default {
     appBundleId: APP_ID,
     ignore,
   },
-  // Zip archives only, unsigned (D7141-012); installers wait on RFI 8097-2-3.
+  // Zip archives only, unsigned (D7141-012); installers wait on the RFC-0008 unresolved question of which installers ship in v0.1.
   makers: [{ name: '@electron-forge/maker-zip', platforms: ['darwin', 'win32', 'linux'], config: {} }],
   plugins: [{ name: '@electron-forge/plugin-vite', config: vite }, fuses],
 };

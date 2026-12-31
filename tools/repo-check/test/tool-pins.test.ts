@@ -1,4 +1,4 @@
-// Tests for single-source toolchain pins check (RFC-0008 REQ-BLD-132, REQ-BLD-191, D717a-013, D40ff-008, D65ce-018).
+// Tests for single-source toolchain pins check (RFC-0008 REQ-BLD-132, REQ-BLD-232, D717a-013, D40ff-008, D65ce-018).
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -195,9 +195,11 @@ test('REQ-BLD-132 rejects Node archive/sqlite drift, missing version files, reco
   assert.ok(findings.some((f) => f.path === 'package.json' && f.message.includes('packageManager')));
 });
 
-// REQ-BLD-191 (D65ce-018): approvedPackages values are a record path or exactly { record, versions, reason }.
+// REQ-BLD-232 (D65ce-018), which superseded REQ-BLD-191: approvedPackages values are a record path or exactly
+// { record, versions, reason }.
 const scopedValue = (over: JsonObj = {}): JsonObj => ({ record: REC('typescript'), versions: ['7.0.2'], reason: 'D65ce-018', ...over });
 
+// check-refs-allow: REQ-BLD-191 — this fixture has no package-lock.json or docs/decisions.md, so REQ-BLD-232 would reject it; retitle when check:pins adds those lookups (#292)
 test('REQ-BLD-191: accepts a record-path value and a version-scoped object value in approvedPackages', (t) => {
   const dir = makeFixture(t, (pins) => {
     (pins.approvedPackages as JsonObj).typescript = scopedValue();
@@ -208,7 +210,7 @@ test('REQ-BLD-191: accepts a record-path value and a version-scoped object value
   assert.match(out.join(''), /tool-pins: OK/);
 });
 
-test('REQ-BLD-191: rejects approvedPackages objects of another shape, naming the key and the field', (t) => {
+test('REQ-BLD-232: rejects approvedPackages objects of another shape, naming the key and the field', (t) => {
   const dir = makeFixture(t, (pins) => {
     const { record: _omit, ...noRecord } = scopedValue();
     const { versions: _omitVersions, ...noVersions } = scopedValue();
@@ -245,7 +247,7 @@ test('REQ-BLD-191: rejects approvedPackages objects of another shape, naming the
   }
 });
 
-test('REQ-BLD-191 rejects a non-string item in approvedPackages versions, naming the key path and the item', (t) => {
+test('REQ-BLD-232 rejects a non-string item in approvedPackages versions, naming the key path and the item', (t) => {
   const dir = makeFixture(t, (pins) => {
     (pins.approvedPackages as JsonObj).typescript = scopedValue({ versions: ['7.0.2', 7] });
   });
@@ -257,7 +259,7 @@ test('REQ-BLD-191 rejects a non-string item in approvedPackages versions, naming
   assert.doesNotMatch(forKey[0], /7\.0\.2/);
 });
 
-test('REQ-BLD-191: check:pins CLI exits non-zero naming the key and the field of a malformed approvedPackages object', (t) => {
+test('REQ-BLD-232: check:pins CLI exits non-zero naming the key and the field of a malformed approvedPackages object', (t) => {
   const dir = makeFixture(t, (pins) => {
     (pins.approvedPackages as JsonObj).typescript = scopedValue({ note: 'Electron Forge tree' });
   });

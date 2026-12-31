@@ -3,7 +3,7 @@ import type { SqliteColumnCell, SqliteTableDump } from '../ingest/sqlite-worker.
 import { canonicalJson, hashBytes, hashCanonicalJson, SHA256_HEX_RE, splitLines, toHex } from '../provenance/hash.ts';
 import { parseJsonObjectBounded, SECRET_PATTERN_LIST_VERSION, scanSecrets } from './claude-code.ts';
 
-/** Semantic version of the Cursor CLI ingest adapter (REQ-ING-001, REQ-ING-021).
+/** Semantic version of the Cursor CLI ingest adapter (REQ-ING-001, REQ-ING-041).
  * @pre None; immutable SemVer constant.
  * @post Exposes the exact SemVer 2.0.0 version string `'0.1.1'`: 0.1.1 reads an identity row's `createdAt` or `createdAtMs` from its own top-level field where 0.1.0 could read an empty key's nested one.
  * @undefinedBehaviour None. */
@@ -698,7 +698,7 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
   return mkRes({ identity: `cursor-cli:${nativeId}`, sessionNativeId: nativeId, damaged, records, observations, links }, secretCounts, secretTotal);
 }
 
-/** Deterministically parses a Cursor CLI artifact (plain transcript JSONL or isolated 1.x/2.x SQLite dump) without I/O or decryption (REQ-ING-002..034, REQ-PRV-012..019, REQ-SEC-055..109).
+/** Deterministically parses a Cursor CLI artifact (plain transcript JSONL or isolated 1.x/2.x SQLite dump) without I/O or decryption (REQ-ING-002..020, REQ-ING-022..034, REQ-ING-041, REQ-PRV-012..019, REQ-SEC-055..109).
  * @pre `input` carries raw bytes or a pre-extracted read-only SQLite table dump from the isolated parse worker; optional `limits` sets parse caps.
  * @post Returns a deterministic `ParsedTranscriptResult` without mutating `input`, opening files, spawning processes, or decrypting payloads.
  * @undefinedBehaviour Never throws on malformed UTF-8, invalid JSON, corrupt protobuf, missing tables, or hostile limits; emits `unparsed` records or `no-identity` observations. */

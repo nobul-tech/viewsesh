@@ -47,4 +47,4 @@ Answers from RFC-0016 to research notes 65ce-7 and 65ce-9.
 | 65ce-9-5 | Clean the backlog now; when the schedule removes by itself | D65ce-034 | REQ-DLV-051; "Worktree and branch lifecycle" |
 | 65ce-9-6 | Fix F1, investigate F3 | none | Done by mission 65ce-10: PR #146 (`df1eb39`) put `/bin` on the LaunchAgent `PATH` and guarded the `session-context` tests against leaks |
 | 65ce-9-7 | Open the overdue `test-first` decision | D65ce-029 | REQ-DLV-061, 062. Mission 65ce-17 added `gates.yml` in #194. |
-| Session RFI 65ce-10 | Decide `test-first`, add `gates.yml`, specify rollout and gate moves | D65ce-029 | REQ-DLV-060 to 062; "Decision rollout"; "Gate modes" |
+| Session question | Decide `test-first`, add `gates.yml`, specify rollout and gate moves | D65ce-029 | REQ-DLV-061, 062 and 065; "Decision rollout"; "Gate modes" |

@@ -1,5 +1,5 @@
 // Tests for docs/progress.md archive rotation (`npm run check:progress-archive` /
-// `tools/repo-check/src/progress-rotate.ts`): RFC-0015 REQ-PRC-104, D8326-006
+// `tools/repo-check/src/progress-rotate.ts`): RFC-0015 REQ-PRC-133, D8326-006
 // (amended 2026-12-21: keep latest 3 entries only, no minAgeDays constraint).
 //
 // The module is loaded inside each test, so while it is missing every test
@@ -73,7 +73,7 @@ function makeProgressDoc(entries: readonly string[], archiveSection = ''): strin
   return `${header}${entries.join('\n')}${suffix}`;
 }
 
-test('REQ-PRC-104 keeps only the latest 3 entries with no minAgeDays constraint (D8326-006)', async (t) => {
+test('REQ-PRC-133 keeps only the latest 3 entries with no minAgeDays constraint (D8326-006)', async (t) => {
   const { applyProgressRotation } = await load();
   // All four entries share the exact same date; entry 4 must still rotate (no day-count rule).
   const doc = makeProgressDoc([
@@ -99,7 +99,7 @@ test('REQ-PRC-104 keeps only the latest 3 entries with no minAgeDays constraint 
   assert.ok(!shard.includes('session aaaa1111'), 'retained entries are not copied into shard');
 });
 
-test('REQ-PRC-104 never archives Entry 0 even with --keep-entries 1 or a very large Entry 0', async (t) => {
+test('REQ-PRC-133 never archives Entry 0 even with --keep-entries 1 or a very large Entry 0', async (t) => {
   const { applyProgressRotation } = await load();
   const largeBody = Array.from({ length: 120 }, (_, i) => `  - Synthetic bullet ${i + 1} in large Entry 0.`).join('\n');
   const doc = makeProgressDoc([
@@ -121,14 +121,14 @@ test('REQ-PRC-104 never archives Entry 0 even with --keep-entries 1 or a very la
   assert.ok(shard.includes('session entry111') && shard.includes('session entry222'), 'older entries move to shard');
 });
 
-test('REQ-PRC-104 githubSlug normalizes headings to GitHub anchor slugs', async () => {
+test('REQ-PRC-133 githubSlug normalizes headings to GitHub anchor slugs', async () => {
   const { githubSlug } = await load();
   assert.equal(githubSlug('Renderer merge recovery'), 'renderer-merge-recovery');
   assert.equal(githubSlug('2026-12-21: session efcf58c7 (Antigravity, 8326)'), '2026-12-21-session-efcf58c7-antigravity-8326');
   assert.equal(githubSlug('`docs/progress.md` & Archive!'), 'docsprogressmd--archive');
 });
 
-test('REQ-PRC-104 protects entries with inbound progress.md#<slug> anchor references and emits a clear warning', async (t) => {
+test('REQ-PRC-133 protects entries with inbound progress.md#<slug> anchor references and emits a clear warning', async (t) => {
   const { applyProgressRotation } = await load();
   const doc = makeProgressDoc([
     makeEntry('2026-12-21', 'keep0001', '- **Done:**\n  - Latest 0.'),
@@ -159,7 +159,7 @@ test('REQ-PRC-104 protects entries with inbound progress.md#<slug> anchor refere
   assert.ok(shard.includes('session rotate05'), 'unreferenced entry moves to 2026-11.md');
 });
 
-test('REQ-PRC-104 rebases relative Markdown links while preserving external URLs, anchors, absolute paths, inline code, and fenced code blocks', async () => {
+test('REQ-PRC-133 rebases relative Markdown links while preserving external URLs, anchors, absolute paths, inline code, and fenced code blocks', async () => {
   const { rebaseMarkdownLinks } = await load();
   const input = [
     'See [guide](AGENTS.md), [`AGENTS.md`](AGENTS.md), [plan](plans/x.md), [rfc](../rfcs/0007.md), and [dec](./decisions.md#a).',
@@ -190,7 +190,7 @@ test('REQ-PRC-104 rebases relative Markdown links while preserving external URLs
   assert.ok(res.text.includes('```md\n[fenced](plans/x.md)\n[fenced-parent](../rfcs/0007.md)\n```'), 'fenced code block untouched');
 });
 
-test('REQ-PRC-104 merges and deduplicates monthly shards in reverse-chronological order with LF endings and is idempotent on repeated --write', async (t) => {
+test('REQ-PRC-133 merges and deduplicates monthly shards in reverse-chronological order with LF endings and is idempotent on repeated --write', async (t) => {
   const { applyProgressRotation } = await load();
   const existingShard = [
     '# Progress archive — 2026-11',
@@ -233,7 +233,7 @@ test('REQ-PRC-104 merges and deduplicates monthly shards in reverse-chronologica
   assert.equal(fs.readFileSync(path.join(dir, PROGRESS_FILE), 'utf8'), progressAfterFirst, 'progress.md unchanged on repeated write');
 });
 
-test('REQ-PRC-104 maintains trailing ## Archive index table and verifies it with checkProgressArchive and CLI modes', async (t) => {
+test('REQ-PRC-133 maintains trailing ## Archive index table and verifies it with checkProgressArchive and CLI modes', async (t) => {
   const { checkProgressArchive, runCli } = await load();
   const doc = makeProgressDoc([
     makeEntry('2026-12-21', 's0001', '- **Done:**\n  - Entry 0.'),
@@ -322,7 +322,7 @@ test('REQ-PRC-104 maintains trailing ## Archive index table and verifies it with
   assert.equal(runCli(['--check', '--root', dir], capture().io), 1);
 });
 
-test('REQ-PRC-104 validator reports missing-progress-file, undated entries, unexpected shard files, invalid keepEntries, and anchor-scan errors with remediation actions', async (t) => {
+test('REQ-PRC-133 validator reports missing-progress-file, undated entries, unexpected shard files, invalid keepEntries, and anchor-scan errors with remediation actions', async (t) => {
   const { checkProgressArchive, planProgressRotation } = await load();
 
   // keepEntries < 1 throws RangeError instead of silently clamping.

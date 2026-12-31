@@ -69,7 +69,7 @@ function readAllLibraryLogs(libDir: string): { readonly rawText: string; readonl
   return { rawText: rawParts.join(''), records };
 }
 
-test('REQ-SEC-456, REQ-SEC-472, REQ-LOG-004, REQ-LOG-005, REQ-LOG-006, REQ-CLI-104: viewsesh search post-condition flushes search.completed with counts and durations only to library logs and --debug stderr without leaking query text or record content', async () => {
+test('REQ-SEC-456, REQ-SEC-474, REQ-LOG-004, REQ-LOG-005, REQ-LOG-006, REQ-CLI-104: viewsesh search post-condition flushes search.completed with counts and durations only to library logs and --debug stderr without leaking query text or record content', async () => {
   await withTempDir(async (dir) => {
     const h = makeHarness(dir);
     const [queryToken, bodySentinel] = ['quantum_log_sentinel_token', 'secret_record_body_sentinel_value'];

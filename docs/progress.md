@@ -4,6 +4,29 @@ This log records what each session finished, what comes next and what
 blocks progress. [docs/AGENTS.md](AGENTS.md) defines the entry format,
 order and timing.
 
+## 2026-12-30: session 04abba90 (Claude Code, 2f16)
+
+Delivered [#454](https://github.com/nobul-tech/viewsesh/issues/454) in open
+PR `#485`: dated tool-evaluation snapshots become reference-check archives, a
+repo-wide citation sweep clears every blocking `audit:refs` finding, and
+`npm run audit:refs` joins `npm run check` and the CI `guard` job.
+
+- **Done:**
+  - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (squash SHA once
+    merged): implements `D1062-008` in `doc-refs.ts` under `RFC-0040`
+    `REQ-GOV-087` to `089` and `094`, sweeps stale citations in 57 files with
+    no behavior change, wires `audit:refs` into `check` and `guard`, and
+    moves `F-GOV-003` to `passing`.
+- **Next:**
+  - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
+    `#424`): make `check:refs` and `audit:refs` resolve bare-number
+    continuations such as `REQ-BLD-043, 044`, which currently hide
+    superseded IDs from the checker.
+- **Blocked:**
+  - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (unified
+    governance lifecycle) closes after
+    [#454](https://github.com/nobul-tech/viewsesh/issues/454) merges.
+
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 
 Hardened [compliance-verifier.md](../agents/prompts/compliance-verifier.md)
@@ -45,7 +68,7 @@ permissions and `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
     and synced `agents/` prompts and rules (`compliance-verifier.md` v1.9,
     `rfc-reviewer.md` v2.1, `rfc-writer.md` v1.8, `rfcs.md`, `harness.md`).
     Converged and merged Proposed
-    [RFC-0040](../rfcs/0040-governance-lifecycle.md) (v1.7, `REQ-GOV-050`–`100`)
+    [RFC-0040](../rfcs/0040-governance-lifecycle.md) (v1.7, `REQ-GOV-*`)
     and supplements plus coordinated amendments to `RFC-0000`, `0005`, `0008`,
     `0015`, `0016`, `0030`–`0032` (`0032` Rejected per `D2ffd-002`) and `0036`,
     registering `F-GOV-003` and `F-GOV-004` in [features.json](features.json).
@@ -302,7 +325,7 @@ companion supplements, and backfilled `#435`'s squash SHA (`80595d0d`).
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (highest
     priority; v0.0; blocks `#426` and `#357`): author and converge `RFC-0040`
-    (`REQ-GOV-050`–`149`) plus coordinated RFC amendments, then implement
+    (`REQ-GOV-*`) plus coordinated RFC amendments, then implement
     `tools/governance/`, strict inline RFC YAML frontmatter, compact 5-column
     `rfc-summary.md`, `check:refs`/`audit:refs`, lossless migration and
     retirement of all six `357-*.csv` ledgers (`D2ffd-001`–`005`).
@@ -341,59 +364,6 @@ companion supplements, and backfilled `#435`'s squash SHA (`80595d0d`).
     review proof) and
     [#343](https://github.com/nobul-tech/viewsesh/issues/343) (acceptance of
     Proposed `RFC-0022`) wait on explicit commander authorization before
-    activation.
-
-## 2026-12-27: session ses_d51a4e27 (OpenCode, 8ffd)
-
-Added OpenCode V2 project configuration (`D8efc-004`) and backfilled Session
-`8efc`'s latest squash SHA.
-
-- **Done:**
-  - [#435](https://github.com/nobul-tech/viewsesh/pull/435) (`80595d0d`,
-    `M8ffd-003-opencode-jsonc`, part of
-    [#431](https://github.com/nobul-tech/viewsesh/issues/431)): added root
-    `opencode.jsonc` loading [design-principles.md](design-principles.md)
-    (`D7141-048`) and [RFC-0000](../rfcs/0000-rfc-process.md) alongside
-    `AGENTS.md`, verified live JSONC parsing on OpenCode V2 `2.6.7`, and
-    backfilled `#434`'s squash SHA (`c295097a`) in Session `8efc`. Delivered as
-    the first native OpenCode pull request using `RFC-0007` v1.10
-    (`REQ-HRN-108`, `REQ-HRN-109`) `commit-msg` attestation trailers.
-- **Next:**
-  - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (highest
-    priority; co-designed with `#425`; unblocks `#426` and `#357`): audit
-    quarantined `#357` artifacts, specify the unified five-entity governance
-    lifecycle (Decisions, Principles, Requirements, Features, Pull Requests)
-    on top of `D8efc-001`, and add `npm run check:refs`.
-  - [#425](https://github.com/nobul-tech/viewsesh/issues/425) (co-designed
-    with `#424` prior to `#426`): audit Proposed `RFC-0035`, standardize
-    issue templates and linting, and deliver `issue-writer`,
-    `issue-preflight`, and evaluations across all five `v0.0` harnesses
-    (`D8efc-003`, `D8efc-004`).
-  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (follows
-    `#424`; unblocks full `RFC-0039`): store durable review reports under
-    `docs/engineering/reviews/`, define shared templates (`RRR-TEMPLATE.md`),
-    allow all five harnesses' agents to write reviews, and enforce
-    `npm run check:reviews` (`D8efc-002`).
-  - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (bootstrap PR
-    `#432` merged as `81f8b119`; root `opencode.jsonc` landing in this
-    change): draft and converge `rfcs/0039-harness-opencode.md`
-    (`REQ-HOC-001` and up) immediately after `#426` lands, then complete
-    acceptance reviews across the 22 Proposed RFCs (`D8efc-003`, `D8efc-004`).
-- **Blocked:**
-  - [#426](https://github.com/nobul-tech/viewsesh/issues/426) (durable review
-    records and `npm run check:reviews`) waits on `#424`'s unified
-    five-entity lifecycle specification (`D8efc-003`).
-  - [#357](https://github.com/nobul-tech/viewsesh/issues/357) (RFC
-    consolidation) remains quarantined until `#424` completes its audit and
-    retires [357-rfc-consolidation.md](plans/completed/357-rfc-consolidation.md)
-    (`D8326-023`, `D8efc-003`).
-  - [#431](https://github.com/nobul-tech/viewsesh/issues/431) (full
-    `RFC-0039` authoring) waits on `#426` so its review reports persist in
-    `docs/engineering/reviews/rfcs/` (`D8efc-004`).
-  - [#319](https://github.com/nobul-tech/viewsesh/issues/319) (paid API PR
-    review proof) and
-    [#343](https://github.com/nobul-tech/viewsesh/issues/343) (Proposed
-    `RFC-0022` acceptance) require explicit commander approval before
     activation.
 
 ## 2026-12-19: session 01a28ba7 (Codex, 560b)
@@ -513,4 +483,4 @@ recovered three distinct attestations in session
 
 | Period | File | Entries | Date range | Sessions |
 | --- | --- | --- | --- | --- |
-| 2026-12 | [2026-12.md](progress-history/2026-12.md) | 13 | 2026-12-08 to 2026-12-25 | `0de76712`, `efcf58c7`, `01a28baf`, `01a286f1`, `01a2767a`, `00401494`, `27fe3bd6`, `893905db`, `64a39e81` |
+| 2026-12 | [2026-12.md](progress-history/2026-12.md) | 14 | 2026-12-08 to 2026-12-27 | `ses_d51a4e27`, `0de76712`, `efcf58c7`, `01a28baf`, `01a286f1`, `01a2767a`, `00401494`, `27fe3bd6`, `893905db`, `64a39e81` |

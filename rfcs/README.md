@@ -91,7 +91,7 @@ governance and `issue-preflight` (#425, D2ffd-006).
 | Range | RFC |
 | ----- | --- |
 | `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements, `rfc-reviewer`, durable review records and lifecycle rules, `001`–`034` defined, #195, #357, #424, #426, D8326-004, D8326-010, D8326-014, D8326-016, D8efc-002, D2ffd-001, D1062-001, D1062-006, v0.0) |
-| `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`–`086`, `090`–`093`, `100` defined, Accepted D1062-002, D2ffd-001/002/004/005, D1062-001, P25, #424, v0.0/v0.1) |
+| `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`, `085`–`094`, `100` active; `081`–`084` superseded, Accepted D1062-002, D2ffd-001/002/004/005, D1062-001, D1062-008, P25, #424, #454, v0.0/v0.1) |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
 | `REQ-SEC-100` to `149` | 0003 |

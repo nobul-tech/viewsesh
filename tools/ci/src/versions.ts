@@ -9,7 +9,7 @@
 // Exit codes: 0 all match, 1 a difference, 2 usage error, 3 a version file or
 // the pins file missing or unreadable.
 //
-// Python is the first interpreter, in RFI 305f-9's order (`python3.<minor>`,
+// Python is the first interpreter, in Df9cf-007's order (`python3.<minor>`,
 // `python3`, `python`, then on Windows `py -<minor>` and `py -3`), whose
 // version has `.python-version`'s minor; when none has it, the first that runs
 // is reported and the comparison fails.

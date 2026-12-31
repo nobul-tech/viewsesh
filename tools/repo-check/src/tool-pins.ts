@@ -1,4 +1,4 @@
-// Single-source toolchain pins and approvedPackages check (RFC-0008 REQ-BLD-132, REQ-BLD-191, D717a-013, D40ff-008, D65ce-018).
+// Single-source toolchain pins and approvedPackages check (RFC-0008 REQ-BLD-132, REQ-BLD-232, D717a-013, D40ff-008, D65ce-018).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -85,7 +85,7 @@ function collectYamlFiles(root: string): string[] {
   return out;
 }
 
-/** Validates .github/tool-pins.json against version files, workflows, 5-platform tools, and approvedPackages (REQ-BLD-132, REQ-BLD-191). */
+/** Validates .github/tool-pins.json against version files, workflows, 5-platform tools, and approvedPackages (REQ-BLD-132, REQ-BLD-232). */
 export function checkToolPins(root: string): CheckResult {
   const findings: Finding[] = [];
   const checked: string[] = [PINS, '.node-version', '.python-version', 'package.json'];
@@ -193,7 +193,8 @@ export function checkToolPins(root: string): CheckResult {
   if (!cqlBundle) fail(PINS, 'actions.codeql.bundleVersion', 'missing bundleVersion');
   checkRec('actions.codeql.record', str(cql, 'record'));
 
-  // REQ-BLD-191: a value is a record path or a version-scoped object holding exactly record, versions and reason.
+  // REQ-BLD-232, which superseded REQ-BLD-191: a value is a record path or a version-scoped object holding exactly
+  // record, versions and reason. The package-lock.json and docs/decisions.md lookups REQ-BLD-232 adds are open (#186, #292, #376).
   const checkApproval = (pkg: string, val: unknown): void => {
     const key = `approvedPackages.${pkg}`;
     if (!isObject(val)) {

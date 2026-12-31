@@ -364,6 +364,7 @@ test('REQ-SRC-012, REQ-SRC-030, REQ-SRC-031, REQ-SRC-033, REQ-SRC-144, REQ-SRC-1
   });
 });
 
+// check-refs-allow: REQ-SEC-472 — legacy aggregate search-log test awaiting #379 REQ-SEC-474 search.completed reconciliation
 test('REQ-SRC-084, REQ-SRC-233, REQ-SRC-234, REQ-SRC-337, REQ-SRC-338, REQ-SRC-339, REQ-SEC-456, REQ-SEC-472: searchLibrary post-condition enforces 2 s query timeout bound, typed score-free result models, and count/duration-only search logs', async () => {
   await withTempDir(async (dir) => {
     const [lib, logs] = [seedLibrary(dir), [] as S.SearchLogEntry[]];

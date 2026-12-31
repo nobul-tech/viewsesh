@@ -1,5 +1,5 @@
 // Offline unit tests for `npm run ci:dependency-gate`
-// (RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, REQ-BLD-194; RFC-0004 REQ-SEC-166, REQ-SEC-199; D717a-013, D717a-014, D40ff-008, D65ce-018).
+// (RFC-0008 REQ-BLD-233, REQ-BLD-131, REQ-BLD-081, REQ-BLD-231; RFC-0004 REQ-SEC-199; D717a-013, D717a-014, D40ff-008, D65ce-018).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -109,14 +109,14 @@ function mockDeps(routes: Routes): { deps: GateDeps; calls: string[] } {
 }
 const run = (ctx: RepoCtx, routes: Routes, prBody?: string) => runDependencyGate({ ...ctx, prBody }, mockDeps(routes).deps);
 
-test('REQ-BLD-130 fast-paths PRs with zero lockfile or toolchain pin changes using zero network calls', async (t) => {
+test('REQ-BLD-233 fast-paths PRs with zero lockfile or toolchain pin changes using zero network calls', async (t) => {
   const { deps, calls } = mockDeps({});
   const res = await runDependencyGate(makeGitRepo(t, { 'README.md': 'hello\n' }), deps);
   assert.equal(res.exitCode, 0);
   assert.deepEqual(calls, []);
 });
 
-test('REQ-BLD-130 and REQ-SEC-166 pass approved direct npm update that is at least 30 days old', async (t) => {
+test('REQ-BLD-233 and REQ-SEC-199 pass approved direct npm update that is at least 30 days old', async (t) => {
   const ctx = makeGitRepo(t, {
     'package.json': JSON.stringify({ name: '@viewsesh/repo', packageManager: 'npm@12.2.2', devDependencies: { yaml: '2.9.1' } }),
     'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1', 'helper-dep': '1.0.0' }),
@@ -126,7 +126,7 @@ test('REQ-BLD-130 and REQ-SEC-166 pass approved direct npm update that is at lea
   assert.equal(res.checkedNpm, 1);
 });
 
-test('REQ-SEC-166 fails closed on unknown npm package or direct package missing from approvedPackages', async (t) => {
+test('REQ-SEC-199 fails closed on unknown npm package or direct package missing from approvedPackages', async (t) => {
   const ctx = makeGitRepo(t, {
     'package.json': JSON.stringify({
       name: '@viewsesh/repo',
@@ -171,7 +171,7 @@ test('REQ-BLD-081 fails when record omits an OS, lacks Platforms heading, or tra
   assert.ok(r3.violations.some((v) => v.includes('../README.md')));
 });
 
-test('REQ-SEC-166 rejects young npm update without advisory and rejects unapproved young transitive in v0.0', async (t) => {
+test('REQ-SEC-199 rejects young npm update without advisory and rejects unapproved young transitive in v0.0', async (t) => {
   const ctx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1', 'helper-dep': '1.0.1' }) });
   const { deps } = mockDeps({
     [`${NPM}/yaml`]: pack('yaml', { '2.9.0': OLD_ISO, '2.9.1': YOUNG_ISO }, { '2.9.0': m('alice'), '2.9.1': m('alice') }),
@@ -185,7 +185,7 @@ test('REQ-SEC-166 rejects young npm update without advisory and rejects unapprov
   assert.ok(res.violations.some((v) => v.includes('helper-dep') && /transitive/i.test(v) && v.includes('D717a-014')));
 });
 
-test('REQ-SEC-166 allows young approved patch under D7141-070 via OIDC trustedPublisher and non-withdrawn GHSA', async (t) => {
+test('REQ-SEC-199 allows young approved patch under D7141-070 via OIDC trustedPublisher and non-withdrawn GHSA', async (t) => {
   const ctx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) });
   const { deps } = mockDeps({
     [`${NPM}/yaml`]: pack(
@@ -198,7 +198,7 @@ test('REQ-SEC-166 allows young approved patch under D7141-070 via OIDC trustedPu
   assert.equal((await runDependencyGate(ctx, deps)).exitCode, 0);
 });
 
-test('REQ-BLD-130 independently rejects withdrawn advisory, historical patched advisory, unverified publisher, and major bump', async (t) => {
+test('REQ-BLD-233 independently rejects withdrawn advisory, historical patched advisory, unverified publisher, and major bump', async (t) => {
   const patchCtx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) });
   const sameMaint = pack('yaml', { '2.9.0': OLD_ISO, '2.9.1': YOUNG_ISO }, { '2.9.0': m('alice'), '2.9.1': m('alice') }, 'https://github.com/eemeli/yaml');
   const rWithdrawn = await run(patchCtx, {
@@ -233,7 +233,7 @@ test('REQ-BLD-130 independently rejects withdrawn advisory, historical patched a
   assert.ok(rMaj.violations.some((v) => v.includes('yaml') && /major/i.test(v)));
 });
 
-test('REQ-SEC-166 rejects nested duplicate young transitive and missing or non-exact lockfile version', async (t) => {
+test('REQ-SEC-199 rejects nested duplicate young transitive and missing or non-exact lockfile version', async (t) => {
   const ctx = makeGitRepo(t, {
     'package-lock.json': JSON.stringify({
       lockfileVersion: 3,
@@ -252,7 +252,7 @@ test('REQ-SEC-166 rejects nested duplicate young transitive and missing or non-e
   assert.ok(res.violations.some((v) => v.includes('unpinned-dep') && /non-exact/i.test(v)));
 });
 
-test('REQ-BLD-130 retries upstream API errors three times then exits 2 fail closed naming endpoint and HTTP status', async (t) => {
+test('REQ-BLD-233 retries upstream API errors three times then exits 2 fail closed naming endpoint and HTTP status', async (t) => {
   const ctx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) });
   let attempts = 0;
   const { deps } = mockDeps({
@@ -351,7 +351,7 @@ test('REQ-BLD-131 enforces Node max(index.json 23:59:59Z, published_at), Python 
   assert.ok(res.violations.some((v) => v.includes('gh') && v.includes('2.106.1')));
 });
 
-test('REQ-BLD-130 allows young approved patch via prior-version maintainers overlap and OSV or cited release notes', async (t) => {
+test('REQ-BLD-233 allows young approved patch via prior-version maintainers overlap and OSV or cited release notes', async (t) => {
   const ctx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) });
   const yPack = pack('yaml', { '2.9.0': OLD_ISO, '2.9.1': YOUNG_ISO }, { '2.9.0': m('alice'), '2.9.1': m('alice') });
   const rOsv = await run(ctx, {
@@ -409,7 +409,7 @@ test('REQ-BLD-131 rejects unmapped Action pin, missing Node timestamp, and young
   assert.equal(rMaj.exitCode, 1);
 });
 
-test('REQ-BLD-130 verifies first-install young approved package publisher against newest 30-day same-major baseline and fails closed otherwise', async (t) => {
+test('REQ-BLD-233 verifies first-install young approved package publisher against newest 30-day same-major baseline and fails closed otherwise', async (t) => {
   const pins = JSON.parse(baseFiles()['.github/tool-pins.json']) as { approvedPackages: Record<string, string> };
   pins.approvedPackages.electron = REC('electron');
   const setup = makeGitRepo(t, {
@@ -505,7 +505,7 @@ test('REQ-BLD-130 verifies first-install young approved package publisher agains
   assert.ok(rNoBaseline.violations.some((v) => v.includes('electron') && /publisher unverified/i.test(v)));
 });
 
-// REQ-BLD-190 (D65ce-018): version-scoped approvedPackages entries approve exactly the versions they list.
+// REQ-BLD-231 (D65ce-018): version-scoped approvedPackages entries approve exactly the versions they list.
 const PLAT_REC = '# Record\n\n## Platforms\n\nTested on macOS, Windows, and Linux.\n';
 const scoped = (rec: string, versions: string[]): Record<string, unknown> => ({ record: REC(rec), versions, reason: 'D65ce-018' });
 const pinsWith = (extra: Record<string, unknown>): string => {
@@ -516,7 +516,7 @@ const pinsWith = (extra: Record<string, unknown>): string => {
 // YOUNG_ISO is published 2026-12-10T00:00:00Z; 30 days later it is eligible at 2027-01-09T00:00:00Z.
 const [PUB_YOUNG, ELIG_YOUNG] = [/2026-12-10T00:00:00(?:\.000)?Z/, /2027-01-09T00:00:00(?:\.000)?Z/];
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// REQ-BLD-190's remedy: wait until the version is eligible, pin a listed version, or list the version in the entry under a commander decision ID.
+// Remedy of superseded REQ-BLD-190 (REQ-BLD-231 narrows it, #292): wait until the version is eligible, pin a listed version, or list the version in the entry under a commander decision ID.
 const remedy190 = (eligIso: string, ver: string): RegExp =>
   new RegExp(`Remediation: wait until ${escapeRe(eligIso)}, pin a listed version, or list ${escapeRe(ver)} in the entry under a commander decision ID`);
 
@@ -532,7 +532,8 @@ function makeGitRepoOnBase(t: test.TestContext, baseUpdates: Record<string, stri
   return { repo: setup.repo, base: setup.head, head: git(setup.repo, ['rev-parse', 'HEAD']) };
 }
 
-test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: passes a <30d transitive version that a version-scoped approvedPackages entry lists', async (t) => {
+// check-refs-allow: REQ-BLD-190 — legacy version-scoped test awaiting #292 REQ-BLD-231 merge-base commander decision check
+/* check-refs-allow: REQ-BLD-194 — legacy version-scoped test awaiting #292 REQ-BLD-233 approval under REQ-BLD-231 */ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: passes a <30d transitive version that a version-scoped approvedPackages entry lists', async (t) => {
   const ctx = makeGitRepo(t, {
     '.github/tool-pins.json': pinsWith({ tar: scoped('tar', ['8.0.2']) }),
     [REC('tar')]: PLAT_REC,
@@ -543,7 +544,8 @@ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: passes a <30d transitive version that
   assert.equal(res.checkedNpm, 1);
 });
 
-test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: passes a <30d direct version that a version-scoped approvedPackages entry lists', async (t) => {
+// check-refs-allow: REQ-BLD-190 — legacy version-scoped test awaiting #292 REQ-BLD-231 merge-base commander decision check
+/* check-refs-allow: REQ-BLD-194 — legacy version-scoped test awaiting #292 REQ-BLD-233 approval under REQ-BLD-231 */ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: passes a <30d direct version that a version-scoped approvedPackages entry lists', async (t) => {
   const ctx = makeGitRepo(t, {
     '.github/tool-pins.json': pinsWith({ 'cross-spawn': scoped('cross-spawn', ['7.1.2']) }),
     [REC('cross-spawn')]: PLAT_REC,
@@ -557,7 +559,8 @@ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: passes a <30d direct version that a v
   assert.equal(res.checkedNpm, 1);
 });
 
-test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: rejects a <30d direct version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
+// check-refs-allow: REQ-BLD-190 — legacy version-scoped test asserting the old remedy, awaiting #292 REQ-BLD-231 narrower remedy
+/* check-refs-allow: REQ-BLD-194 — legacy version-scoped test awaiting #292 REQ-BLD-233 approval under REQ-BLD-231 */ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: rejects a <30d direct version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
   const ctx = makeGitRepoOnBase(
     t,
     { '.github/tool-pins.json': pinsWith({ yaml: scoped('yaml', ['2.8.4', '2.9.0']) }) },
@@ -583,7 +586,8 @@ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: rejects a <30d direct version its ver
   );
 });
 
-test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: rejects a <30d transitive version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
+// check-refs-allow: REQ-BLD-190 — legacy version-scoped test asserting the old remedy, awaiting #292 REQ-BLD-231 narrower remedy
+/* check-refs-allow: REQ-BLD-194 — legacy version-scoped test awaiting #292 REQ-BLD-233 approval under REQ-BLD-231 */ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: rejects a <30d transitive version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
   const ctx = makeGitRepoOnBase(
     t,
     {
@@ -613,7 +617,7 @@ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: rejects a <30d transitive version its
   );
 });
 
-test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: passes >=30d direct and transitive versions their version-scoped entries do not list', async (t) => {
+test('REQ-BLD-231 REQ-BLD-233 REQ-SEC-199: passes >=30d direct and transitive versions their version-scoped entries do not list', async (t) => {
   const ctx = makeGitRepo(t, {
     '.github/tool-pins.json': pinsWith({ 'cross-spawn': scoped('cross-spawn', ['7.1.2']), tar: scoped('tar', ['8.0.2']) }),
     [REC('cross-spawn')]: PLAT_REC,
@@ -629,6 +633,7 @@ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: passes >=30d direct and transitive ve
   assert.equal(res.checkedNpm, 2);
 });
 
+// check-refs-allow: REQ-BLD-190 — legacy missing-versions test awaiting #292 REQ-BLD-231 malformed-versions diagnostic
 test('REQ-BLD-190 rejects a <30d version when its version-scoped entry holds no versions list, even when an advisory meets D7141-070', async (t) => {
   // An object entry without `versions` approves no version: the gate reads it as an empty list, never as a record-path approval.
   const noVersions = { record: REC('tar'), reason: 'D65ce-018' };
@@ -664,7 +669,7 @@ test('REQ-BLD-190 rejects a <30d version when its version-scoped entry holds no 
   );
 });
 
-// REQ-BLD-190 over real registry output (REQ-HRN-070 via REQ-HRN-073, P15, D65ce-042): npm-packuments.recorded.json holds
+// Superseded REQ-BLD-190 (successor REQ-BLD-231, #292) over real registry output (REQ-HRN-070 via REQ-HRN-073, P15, D65ce-042): npm-packuments.recorded.json holds
 // packuments recorded from registry.npmjs.org, scrubbed to the fields the gate reads; its `recorded` block names the command and UTC date.
 type Recorded = { recorded: { command: string; date: string }; packuments: Record<string, { time: Record<string, string> }> };
 const RECORDED = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'npm-packuments.recorded.json'), 'utf8')) as Recorded;
@@ -678,6 +683,7 @@ const FORGE_PINS = {
   tar: scoped('electron-forge', ['8.0.2']),
 };
 
+// check-refs-allow: REQ-BLD-190 — legacy recorded-packument test awaiting #292 REQ-BLD-231 merge-base commander decision check
 test('REQ-BLD-190 passes <30d direct and transitive versions their version-scoped entries list, over packuments recorded from registry.npmjs.org', async (t) => {
   assert.equal(RECORDED.recorded.date, '2026-12-14T03:18:06Z');
   // Recorded publish times (hand-checked against the fixture): all three are under 30 days old at the recording date.
@@ -698,6 +704,7 @@ test('REQ-BLD-190 passes <30d direct and transitive versions their version-scope
   assert.equal(res.checkedNpm, 3);
 });
 
+// check-refs-allow: REQ-BLD-190 — legacy recorded-packument test asserting the old remedy, awaiting #292 REQ-BLD-231 narrower remedy
 test('REQ-BLD-190 rejects <30d versions their version-scoped entries do not list, over packuments recorded from registry.npmjs.org', async (t) => {
   // tar 8.1.8 was published through npm trusted publishing (recorded _npmUser.trustedPublisher), and the entry still approves only 8.0.2.
   assert.equal(RECORDED.packuments.tar.time['8.1.8'], '2026-12-12T18:01:50.878Z');

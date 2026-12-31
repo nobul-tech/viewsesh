@@ -1,5 +1,5 @@
 // Automated docs/progress.md archive rotation (`npm run progress:rotate`,
-// RFC-0015 REQ-PRC-104; D8326-006 amended 2026-12-21: keep latest 3 entries
+// RFC-0015 REQ-PRC-133; D8326-006 amended 2026-12-21: keep latest 3 entries
 // only, no minAgeDays constraint). Zero third-party dependencies.
 
 import fs from 'node:fs';

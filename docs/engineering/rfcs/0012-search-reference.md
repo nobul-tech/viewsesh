@@ -31,11 +31,12 @@ and mission 7141-79's run on the reference machine (D7141-149, 150).
 | Scale projection (7141-67's added run, in S3) | the approximate index's takeover point: above about 2 million vectors and by 5 million, in v0.2 (Design, "Scale") |
 | Reference-machine run (mission 7141-79, [research 7141-79][m79]) | REQ-SRC-082's 150 ms and REQ-SRC-083 and 230's 300,000 matches, set on the commander's Mac (D7141-149); REQ-SRC-355, a prefix's estimate; the query, keyword and build times and the cap of REQ-SRC-155 kept (Design, "Scale"); blink-8M's speed and quality (Unresolved question 7, D7141-150); a prefix's first page in most-recently-added order left open (Unresolved question 9) |
 
-The commander's rulings on RFIs 44f6-1 and 44f6-2 (yes to both) are
-carried by REQ-SRC-118, 173 and 174, the embed smoke on the signed and
-notarized macOS artifact on RFC-0008's macOS smoke runner, `xcode-27`,
-and by REQ-SEC-464's test row, which runs the CLI under the Node 24
-floor.
+The two rulings of Df9cf-003 (smoke-test embeddings in the Developer ID
+signed macOS build, and include the CLI on the pinned Node floor in OS-level
+connection and DNS tests) are carried by REQ-SRC-118, 173 and 174, the embed
+smoke on the signed and notarized macOS artifact on RFC-0008's macOS smoke
+runner, `xcode-27`, and by REQ-SEC-464's test row, which runs the CLI under
+the Node 24 floor.
 
 ## REF-0012-02
 
@@ -98,8 +99,7 @@ workers and codes in memory). S4's uncapped depth, max(400, 400 × (N /
 20,000)^(2/3)) with no cap, 15,874 at 5,000,000 vectors, cost 206 / 233 ms
 on one thread reading codes and 104 / 121 with four workers and codes in
 memory (all measured on the reference machine). REQ-SRC-155 keeps the cap
-of 1,000 for v0.1, which answers RFI ddbc-3-1 of mission 7141-79 from
-these figures.
+of 1,000 for v0.1, which Df9cf-014 set from these figures.
 
 The query worker reads codes per query only until their background load
 ends (Design, "Semantic leg"), so one thread reading codes is the slowest
@@ -256,28 +256,26 @@ index is Unresolved question 7.
 Resolved questions archived from RFC-0012, "Unresolved questions".
 
 Closed: the model pin stays out of D7141-094's automated moves (v1.1;
-the commander answered "97) yes" to RFI 7141-97, recorded as D7141-117);
-what to do if the runtime fails on a platform (v1.3; spike S1 passed on
-every target it ran, and REQ-SRC-027, 168 and 169 stay the fallback); and
-whether Pause stays, given that embedding always runs (v1.12; the
-commander answered RFI 7141-114 with "114) pause/resume/reindex should
-all be supported actions on embeddings", and Pause lasts until Resume,
-D7141-126; REQ-SRC-207 to 209 and 263 to 285). Closed in v1.13 by
-decisions D7141-129, 131 and 133: which markers keep backups and content
-indexers out of `index/` (derived data, `index/` and `work/` included, is
-excluded from backups and OS indexers with uniform names, and the library
-is marked for indexers to skip, D7141-133; the markers follow RFC-0013
-REQ-SEC-518 to 523); and whether the search and index processes write
-their own product logs or relay them to the main process (logs with no
-library go to the `state` location, D7141-131; logs are capped, with
+the commander answered yes, recorded as D7141-117); what to do if the
+runtime fails on a platform (v1.3; spike S1 passed on every target it ran,
+and REQ-SRC-027, 168 and 169 stay the fallback); and whether Pause stays,
+given that embedding always runs (v1.12; the commander ruled that pause,
+resume and reindex are all supported actions on embeddings, and Pause
+lasts until Resume, D7141-126; REQ-SRC-207 to 209 and 263 to 285). Closed
+in v1.13 by decisions D7141-129, 131 and 133: which markers keep backups
+and content indexers out of `index/` (derived data, `index/` and `work/`
+included, is excluded from backups and OS indexers with uniform names, and
+the library is marked for indexers to skip, D7141-133; the markers follow
+RFC-0013 REQ-SEC-518 to 523); and whether the search and index processes
+write their own product logs or relay them to the main process (logs with
+no library go to the `state` location, D7141-131; logs are capped, with
 30-day retention, D7141-129; both processes relay, RFC-0013 REQ-LOG-011,
 which REQ-SRC-182's test row checks for the search process). Closed in
 v1.17 by D7141-147: the toggle default (`search.semantic` is on by
-default in v0.1, labelled alpha; the commander answered RFI 7141-124
-with "124) yes, labled alpha"). The default decides only whether
-queries use the semantic leg; indexing runs whatever the setting says
-(REQ-SRC-158, 159; D7141-123). No first-run line offers semantic search
-(the RFC-0011 item of "Changes other documents need").
+default in v0.1, labelled alpha, as the commander answered). The default
+decides only whether queries use the semantic leg; indexing runs whatever
+the setting says (REQ-SRC-158, 159; D7141-123). No first-run line offers
+semantic search (the RFC-0011 item of "Changes other documents need").
 
 [s1]: ../../research/7141-67-s1-wasm-runtime.md
 [s2]: ../../research/7141-67-s2-throughput.md
